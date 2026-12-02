@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import AppIcon from '../icons/AppIcon.vue'
+import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
+import { api } from '../api'
+
+const route = useRoute()
+
+const menu = [
+  { id: 'klassen', label: 'Klassen', to: '/lehrer' },
+  { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrer/live-quiz' },
+  { id: 'themen', label: 'Themen', to: '/lehrer/themen' },
+] as const
+
+const klasseId = computed(() => {
+  const id = route.params.klasseId
+  return typeof id === 'string' ? id : null
+})
+
+const klassenName = ref<string | null>(null)
+watch(
+  klasseId,
+  async (id) => {
+    klassenName.value = null
+    if (!id) return
+    const klassen = await api.getKlassen()
+    klassenName.value = klassen.find((k) => k.id === id)?.name ?? null
+  },
+  { immediate: true },
+)
+
+const klassenReiter = computed<Reiter[]>(() => {
+  const basis = `/lehrer/klasse/${klasseId.value ?? ''}`
+  return [
+    { id: 'schueler', label: 'Schüler', to: basis },
+    { id: 'kurse', label: 'Kurse', to: `${basis}/kurse` },
+    { id: 'rangliste', label: 'Rangliste', to: `${basis}/rangliste` },
+  ]
+})
+
+const aktiverReiter = computed(() => route.meta.reiter ?? '')
+</script>
+
+<template>
+  <div class="lehrer">
+    <header class="kopf">
+      <div class="kopf__innen">
+        <RouterLink to="/lehrer" class="logo">Sidequests</RouterLink>
+
+        <nav class="menu" aria-label="Hauptmenü">
+          <RouterLink
+            v-for="punkt in menu"
+            :key="punkt.id"
+            :to="punkt.to"
+            class="menu__punkt"
+            :class="{ 'menu__punkt--aktiv': route.meta.menu === punkt.id }"
+            :aria-current="route.meta.menu === punkt.id ? 'page' : undefined"
+          >
+            {{ punkt.label }}
+          </RouterLink>
+        </nav>
+
+        <div class="kopf__rechts">
+          <button type="button" class="icon-knopf" aria-label="Hilfe" title="Hilfe">
+            <AppIcon name="hilfe" :size="22" />
+          </button>
+          <RouterLink to="/anmelden" class="icon-knopf" aria-label="Abmelden" title="Abmelden">
+            <AppIcon name="abmelden" :size="22" />
+          </RouterLink>
+        </div>
+      </div>
+    </header>
+
+    <main class="inhalt">
+      <template v-if="klasseId">
+        <RouterLink to="/lehrer" class="zurueck">
+          <AppIcon name="winkel-links" :size="18" />
+          Alle Klassen
+        </RouterLink>
+        <p class="klasse-titel">Klasse {{ klassenName ?? klasseId }}</p>
+        <AppTabs :reiter="klassenReiter" :model-value="aktiverReiter" label="Bereiche der Klasse" class="klasse-reiter" />
+      </template>
+
+      <RouterView />
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.kopf {
+  background: var(--farbe-kopf);
+  border-bottom: var(--linie-duenn) solid var(--farbe-linie);
+}
+
+.kopf__innen {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-6);
+  max-width: var(--breite-inhalt);
+  min-height: var(--hoehe-kopf);
+  margin: 0 auto;
+  padding: 0 var(--abstand-5);
+}
+
+.logo {
+  color: var(--farbe-text);
+  font-size: var(--text-titel);
+  font-weight: var(--gewicht-fett);
+  text-decoration: none;
+}
+
+.menu {
+  display: flex;
+  align-self: stretch;
+  gap: var(--abstand-5);
+}
+
+.menu__punkt {
+  display: flex;
+  align-items: center;
+  border-bottom: var(--linie-aktiv) solid transparent;
+  border-top: var(--linie-aktiv) solid transparent;
+  color: var(--farbe-text-leise);
+  font-weight: var(--gewicht-halbfett);
+  text-decoration: none;
+}
+
+.menu__punkt:hover {
+  color: var(--farbe-text);
+}
+
+.menu__punkt--aktiv {
+  color: var(--farbe-text);
+  border-bottom-color: var(--farbe-akzent);
+}
+
+.kopf__rechts {
+  display: flex;
+  gap: var(--abstand-2);
+  margin-left: auto;
+}
+
+.icon-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement);
+  border: 0;
+  border-radius: var(--radius-klein);
+  background: none;
+  color: var(--farbe-text-leise);
+  cursor: pointer;
+}
+
+.icon-knopf:hover {
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+}
+
+.inhalt {
+  max-width: var(--breite-inhalt);
+  margin: 0 auto;
+  padding: var(--abstand-5);
+}
+
+.zurueck {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  min-height: var(--hoehe-bedienelement);
+  color: var(--farbe-text-leise);
+  text-decoration: none;
+}
+
+.zurueck:hover {
+  color: var(--farbe-text);
+}
+
+.klasse-titel {
+  margin: 0 0 var(--abstand-2);
+  color: var(--farbe-text-leise);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.klasse-reiter {
+  margin-bottom: var(--abstand-5);
+}
+</style>

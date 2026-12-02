@@ -1,0 +1,83 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import LehrerLayout from '../layouts/LehrerLayout.vue'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Titel im Browser-Reiter */
+    titel: string
+    /** Welcher Punkt im Hauptmenü aktiv ist */
+    menu?: 'klassen' | 'live-quiz' | 'themen'
+    /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
+    reiter?: 'schueler' | 'kurse' | 'rangliste'
+  }
+}
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', redirect: '/lehrer' },
+    {
+      path: '/anmelden',
+      component: () => import('../pages/AnmeldenPage.vue'),
+      meta: { titel: 'Anmelden' },
+    },
+    {
+      path: '/lehrer',
+      component: LehrerLayout,
+      children: [
+        {
+          path: '',
+          component: () => import('../pages/KlassenPage.vue'),
+          meta: { titel: 'Meine Klassen', menu: 'klassen' },
+        },
+        {
+          path: 'klasse/:klasseId',
+          component: () => import('../pages/KlasseSchuelerPage.vue'),
+          meta: { titel: 'Schüler', menu: 'klassen', reiter: 'schueler' },
+        },
+        {
+          path: 'klasse/:klasseId/kurse',
+          component: () => import('../pages/KlasseKursePage.vue'),
+          meta: { titel: 'Kurse', menu: 'klassen', reiter: 'kurse' },
+        },
+        {
+          path: 'klasse/:klasseId/rangliste',
+          component: () => import('../pages/KlasseRanglistePage.vue'),
+          meta: { titel: 'Rangliste', menu: 'klassen', reiter: 'rangliste' },
+        },
+        {
+          path: 'klasse/:klasseId/schueler/:schuelerId',
+          component: () => import('../pages/SchuelerDetailPage.vue'),
+          meta: { titel: 'Schüler', menu: 'klassen', reiter: 'schueler' },
+        },
+        {
+          path: 'live-quiz',
+          component: () => import('../pages/LiveQuizPage.vue'),
+          meta: { titel: 'Live-Quiz', menu: 'live-quiz' },
+        },
+        {
+          path: 'themen',
+          component: () => import('../pages/ThemenPage.vue'),
+          meta: { titel: 'Themen', menu: 'themen' },
+        },
+      ],
+    },
+    {
+      path: '/bausteine',
+      component: LehrerLayout,
+      children: [
+        { path: '', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
+      ],
+    },
+    {
+      path: '/:pfad(.*)*',
+      component: () => import('../pages/NichtGefundenPage.vue'),
+      meta: { titel: 'Seite nicht gefunden' },
+    },
+  ],
+  scrollBehavior: () => ({ top: 0 }),
+})
+
+router.afterEach((to) => {
+  document.title = `${to.meta.titel} – Sidequests`
+})
