@@ -1,0 +1,37 @@
+# Regeln für alle KIs in diesem Repo
+
+Sidequests ist eine Übungsplattform mit Spielelementen für Schulklassen (Primar, Sek, Kanti).
+Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln gelten immer und sind nicht verhandelbar.
+
+## Sprache und Ton
+- Mit der Lehrperson auf **Deutsch** schreiben (Schweizer Rechtschreibung, «ss» statt «ß»). Einfache Worte, keine unerklärten Fachwörter.
+- Alle Texte in der Oberfläche sind Deutsch (de-CH), kurz und klar. `<html lang="de-CH">`.
+- Bei jedem Schritt, den die Lehrperson selbst tun muss: genaue Klickanleitung und kopierbare Texte.
+
+## Arbeitsweise
+- **Zuerst ein kurzer Plan** (höchstens 15 Zeilen), dann «Soll ich loslegen?». Danach in kleinen Schritten.
+- Eine Änderung pro Schritt, dann kurz prüfen. Kleine, beschriebene Commits auf Deutsch.
+- Am Ende: **Testliste** (was anklicken, was soll passieren) und **Liste offener Punkte**.
+- Das Kontingent der Lehrperson schonen: nie ganze grosse Dateien lesen, gezielt suchen.
+
+## Technik
+- Erlaubt: **Vue 3** (`<script setup lang="ts">`), **TypeScript** (strict), **Vite**, **Vue Router**, **handgeschriebenes CSS** mit CSS-Variablen.
+- **Nicht** verwenden: Tailwind, UI-Bibliotheken (Vuetify, PrimeVue, Element usw.), Nuxt, Pinia/Vuex. Jede weitere Abhängigkeit nur nach Rückfrage.
+- Nie `v-html` mit Eingaben oder Daten benutzen. Texte immer als Text anzeigen.
+- Nichts von fremden Servern laden: **keine** CDN-Skripte, keine Google Fonts, keine externen Bilder.
+- Keine Tracker, kein Analytics von Drittanbietern.
+- Farben, Grössen, Abstände und Radien **nur** über die Design-Tokens in `src/styles/tokens.css`, nie direkt in Komponenten.
+- Seiten greifen **nur** über `src/api/index.ts` auf Daten zu, nie direkt auf Beispieldaten.
+
+## Sicherheit
+- **Nie** Passwörter, Schlüssel oder Tokens ins Repo, in Chat-Ausgaben oder in den Browser-Code schreiben.
+- Später öffentlich sind nur die Supabase-URL und der Anon-Schlüssel. Es gibt nur eine `.env.example` mit leeren Werten. `.env*.local` steht in `.gitignore`.
+
+## Rechtliches
+- **Keine** Figuren, Skins oder Logos von Marvel, Disney, Pokémon, Star Wars, DC, Fortnite, Dragon Ball oder anderen fremden Marken. Platzhalter sind einfache Formen.
+
+## Anhalten und fragen
+- Bevor etwas Geld kostet oder eine Zahlungsmethode braucht.
+- Bevor Dateien gelöscht oder umbenannt werden, die nicht zum aktuellen Auftrag gehören.
+- Wenn der Auftrag und etwas anderes sich widersprechen.
+- Wenn ein Schlüssel oder ein Passwort nötig ist: der Lehrperson sagen, wo sie es findet und wohin sie es einträgt. Es sich **nicht** schicken lassen.
