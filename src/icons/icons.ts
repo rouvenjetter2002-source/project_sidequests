@@ -1,0 +1,59 @@
+/*
+  Lokale Icons. Die Formen stammen aus Lucide (https://lucide.dev), Lizenz ISC.
+  Jedes Icon ist eine Liste von SVG-Elementen (Raster 24 × 24, nur Linien).
+  Neues Icon: Pfade aus der Lucide-SVG-Datei hierher übertragen.
+*/
+
+export interface IconTeil {
+  tag: 'path' | 'circle' | 'rect'
+  attrs: Record<string, string>
+}
+
+const p = (d: string): IconTeil => ({ tag: 'path', attrs: { d } })
+
+export const icons = {
+  stift: [
+    p('M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'),
+    p('m15 5 4 4'),
+  ],
+  schliessen: [p('M18 6 6 18'), p('m6 6 12 12')],
+  'pfeil-links': [p('m12 19-7-7 7-7'), p('M19 12H5')],
+  'pfeil-rechts': [p('M5 12h14'), p('m12 5 7 7-7 7')],
+  'pfeil-unten': [p('m6 9 6 6 6-6')],
+  'winkel-links': [p('m15 18-6-6 6-6')],
+  'winkel-rechts': [p('m9 18 6-6-6-6')],
+  plus: [p('M5 12h14'), p('M12 5v14')],
+  drucker: [
+    p('M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2'),
+    p('M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6'),
+    { tag: 'rect', attrs: { x: '6', y: '14', width: '12', height: '8', rx: '1' } },
+  ],
+  schloss: [
+    { tag: 'rect', attrs: { width: '18', height: '11', x: '3', y: '11', rx: '2', ry: '2' } },
+    p('M7 11V7a5 5 0 0 1 10 0v4'),
+  ],
+  hilfe: [
+    { tag: 'circle', attrs: { cx: '12', cy: '12', r: '10' } },
+    p('M9 9.5a3 2.5 0 016 0c0 2-2 2-3 3.5'),
+    p('M12 17h.01'),
+  ],
+  abmelden: [p('m16 17 5-5-5-5'), p('M21 12H9'), p('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4')],
+  warnung: [
+    p('m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'),
+    p('M12 9v4'),
+    p('M12 17h.01'),
+  ],
+  haken: [p('M20 6 9 17l-5-5')],
+  stern: [
+    p('M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z'),
+  ],
+  personen: [
+    p('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'),
+    p('M16 3.128a4 4 0 0 1 0 7.744'),
+    p('M22 21v-2a4 4 0 0 0-3-3.87'),
+    { tag: 'circle', attrs: { cx: '9', cy: '7', r: '4' } },
+  ],
+} satisfies Record<string, IconTeil[]>
+
+export type IconName = keyof typeof icons
+export const iconNamen = Object.keys(icons) as IconName[]

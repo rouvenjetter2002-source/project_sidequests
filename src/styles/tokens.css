@@ -1,0 +1,78 @@
+/*
+  Design-Tokens: die EINZIGE Stelle für Farben, Grössen, Abstände und Radien.
+  :root            = Lehrer-Thema (Standard: ruhig, flach, dunkel)
+  [data-thema="schueler"] = Schüler-Thema (kommt später, überschreibt nur Variablen)
+*/
+:root {
+  /* Farben */
+  --farbe-seite: #0f1a2b;
+  --farbe-kopf: #0b1424;
+  --farbe-flaeche: #13213a;
+  --farbe-flaeche-hover: #1a2b47;
+  --farbe-rand: #26364f;
+  --farbe-linie: rgba(255, 255, 255, 0.08);
+  --farbe-text: #ffffff;
+  --farbe-text-leise: #b3c4d9;
+  --farbe-akzent: #7ff0d6;
+  --farbe-akzent-dunkel: #47d1b2;
+  --farbe-auf-akzent: #06231c;
+  --farbe-ok: #47d98f;
+  --farbe-warn: #ffc857;
+  --farbe-fehler: #ff6b78;
+  --farbe-auf-signal: #1a1204;
+  --farbe-abdunkeln: rgba(3, 8, 16, 0.7);
+  --farbe-fokus: var(--farbe-akzent);
+
+  /* Stufen- und Rangfarben 1 bis 7 */
+  --rang-1: #e0a06a; /* Bronze */
+  --rang-2: #d5deea; /* Silber */
+  --rang-3: #ffd45a; /* Gold */
+  --rang-4: #a9e6ff; /* Platin */
+  --rang-5: #6fe8a0; /* Smaragd */
+  --rang-6: #8fc4ff; /* Diamant */
+  --rang-7: #ffd24a; /* Champion */
+  --rang-text: #1a1204;
+
+  /* Schrift */
+  --schrift: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-klein: 14px;
+  --text-normal: 16px;
+  --text-gross: 18px;
+  --text-titel: 22px;
+  --text-seite: 38px;
+  --gewicht-normal: 400;
+  --gewicht-mittel: 500;
+  --gewicht-halbfett: 600;
+  --gewicht-fett: 700;
+
+  /* Abstände */
+  --abstand-1: 4px;
+  --abstand-2: 8px;
+  --abstand-3: 12px;
+  --abstand-4: 16px;
+  --abstand-5: 24px;
+  --abstand-6: 32px;
+
+  /* Radien */
+  --radius-klein: 8px;
+  --radius: 12px;
+  --radius-gross: 14px;
+  --radius-rund: 999px;
+
+  /* Masse */
+  --hoehe-bedienelement: 44px;
+  --hoehe-bedienelement-klein: 36px;
+  --hoehe-kopf: 64px;
+  --breite-inhalt: 1280px;
+  --breite-fenster: 520px;
+  --linie-duenn: 1px;
+  --linie-aktiv: 3px;
+  --fokus-rahmen: 2px solid var(--farbe-fokus);
+  --fokus-abstand: 2px;
+  --dauer-kurz: 120ms;
+}
+
+/* Platzhalter für das Schüler-Thema (später füllen) */
+[data-thema='schueler'] {
+  /* z. B. --farbe-seite: …; kommt mit dem Auftrag für die Schüler-Seiten */
+}
