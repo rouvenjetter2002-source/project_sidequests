@@ -1,0 +1,62 @@
+/* Gemeinsames Aussehen für Eingabefelder (AppInput, AppSelect) */
+.feld {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+}
+
+.feld__label {
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  color: var(--farbe-text);
+}
+
+.feld__eingabe {
+  width: 100%;
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-seite);
+  color: var(--farbe-text);
+  font-size: var(--text-normal);
+}
+
+.feld__eingabe::placeholder {
+  color: var(--farbe-text-leise);
+  opacity: 0.7;
+}
+
+.feld__eingabe:hover:not(:disabled) {
+  border-color: var(--farbe-text-leise);
+}
+
+.feld__eingabe:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: 0;
+  border-color: var(--farbe-fokus);
+}
+
+.feld__eingabe:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.feld--fehler .feld__eingabe {
+  border-color: var(--farbe-fehler);
+}
+
+.feld__hinweis {
+  margin: 0;
+  font-size: var(--text-klein);
+  color: var(--farbe-text-leise);
+}
+
+.feld__fehler {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  margin: 0;
+  font-size: var(--text-klein);
+  color: var(--farbe-fehler);
+}

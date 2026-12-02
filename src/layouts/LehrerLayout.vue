@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import AppIcon from '../icons/AppIcon.vue'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
+import AppModal from '../components/ui/AppModal.vue'
 import { api } from '../api'
 
 const route = useRoute()
@@ -39,6 +40,8 @@ const klassenReiter = computed<Reiter[]>(() => {
   ]
 })
 
+const hilfeOffen = ref(false)
+
 const aktiverReiter = computed(() => route.meta.reiter ?? '')
 </script>
 
@@ -62,7 +65,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? '')
         </nav>
 
         <div class="kopf__rechts">
-          <button type="button" class="icon-knopf" aria-label="Hilfe" title="Hilfe">
+          <button type="button" class="icon-knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
             <AppIcon name="hilfe" :size="22" />
           </button>
           <RouterLink to="/anmelden" class="icon-knopf" aria-label="Abmelden" title="Abmelden">
@@ -84,6 +87,10 @@ const aktiverReiter = computed(() => route.meta.reiter ?? '')
 
       <RouterView />
     </main>
+
+    <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
+      <p>Hier steht später eine kurze Anleitung zum Lehrer-Hub.</p>
+    </AppModal>
   </div>
 </template>
 
