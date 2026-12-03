@@ -108,7 +108,10 @@ function themenStand(s: Schueler, fachId: string): ThemaStand[] {
 const ueberschreibungen = new Map<string, ThemaStand>()
 const verwendet = new Map<string, Set<string>>()
 const RUNDENLAENGE = 10
-const STERN_AB = 80
+/** Für einen Stern müssen alle Aufgaben der Runde richtig sein */
+const STERN_AB = 100
+/** So viele Hinweise darf man in einer Runde kaufen und bekommt den Stern trotzdem */
+const HINWEISE_FREI = 1
 
 function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
@@ -333,6 +336,7 @@ export const dummyApi: Api = {
       hintergrund: s.hintergrund,
       coins: s.coins,
       sternAb: STERN_AB,
+      hinweiseFrei: HINWEISE_FREI,
       alleGeloest: pool.length > 0 && frisch.length === 0,
       istMix,
     }
@@ -353,14 +357,14 @@ export const dummyApi: Api = {
     s.coins -= preis
     return Promise.resolve(s.coins)
   },
-  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweisGekauft) => {
+  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise) => {
     const s = schueler.find((x) => x.id === schuelerId)!
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
-    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweisGekauft, stern: false, neueStufe: null, neuerRang: null }
+    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, stern: false, neueStufe: null, neuerRang: null }
     const thema = themaId === 'mix' ? null : themenStand(s, fachId).find((t) => t.themaId === themaId)
     if (!thema) return Promise.resolve(ergebnis)
     const rangVorher = rangAusThemen(themenStand(s, fachId))
-    if (prozent >= STERN_AB && !hinweisGekauft && thema.sterne < MAX_STERNE) {
+    if (prozent >= STERN_AB && hinweise <= HINWEISE_FREI && thema.sterne < MAX_STERNE) {
       const sterne = thema.sterne + 1
       const neu: ThemaStand = { ...thema, sterne, stufe: Math.min(7, sterne + 1) as Stufe, prozent: sterne >= MAX_STERNE ? 100 : 0 }
       ueberschreibungen.set(`${s.id}:${thema.themaId}`, neu)

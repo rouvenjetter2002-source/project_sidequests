@@ -115,7 +115,7 @@ export interface ThemaStand {
   name: string
   /** Aktuelle Stufe, 1 bis 7 (Stufe = Schwierigkeit; 7 Stufen = 7 Ränge) */
   stufe: Stufe
-  /** Fortschritt in der aktuellen Stufe, 0 bis 100. Ab 80 gibt es einen Stern. */
+  /** Fortschritt in der aktuellen Stufe, 0 bis 100. Bei 100 gibt es einen Stern. */
   prozent: number
   /** Verdiente Sterne, 0 bis 7 (ein Stern pro geschaffte Stufe) */
   sterne: number
@@ -188,8 +188,10 @@ export interface Runde {
   hintergrund: string | null
   /** Kontostand zu Beginn der Runde */
   coins: number
-  /** Ab so vielen Prozent gibt es einen Stern (heute fest 80) */
+  /** Ab so vielen Prozent gibt es einen Stern (heute fest 100: alle Aufgaben richtig) */
   sternAb: number
+  /** So viele Hinweise darf man kaufen und bekommt den Stern trotzdem */
+  hinweiseFrei: number
   /** Für das Thema gibt es Aufgaben, aber dieses Kind hat schon alle gelöst */
   alleGeloest: boolean
   /** Mix: zählt für Coins, aber nicht für Sterne */
@@ -202,8 +204,8 @@ export interface RundenErgebnis {
   /** 0 bis 100 */
   prozent: number
   coins: number
-  /** Es wurde ein Hinweis gekauft: dann gibt es keinen Stern */
-  hinweisGekauft: boolean
+  /** Wie viele Hinweise in der Runde gekauft wurden (mehr als erlaubt: kein Stern) */
+  hinweise: number
   stern: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null

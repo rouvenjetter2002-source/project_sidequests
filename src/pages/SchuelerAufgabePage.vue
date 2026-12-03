@@ -20,7 +20,7 @@ const verlauf = ref<('richtig' | 'falsch' | null)[]>([])
 const gewaehlt = ref<number | null>(null)
 const coinsRunde = ref(0)
 const richtigAnzahl = ref(0)
-const hinweisGekauft = ref(false)
+const hinweiseRunde = ref(0)
 /** Wie viele Hinweise der aktuellen Aufgabe schon gekauft sind */
 const hinweiseDa = ref(0)
 const zuWenig = ref(false)
@@ -54,7 +54,7 @@ async function laden() {
   verlauf.value = r.aufgaben.map(() => null)
   coinsRunde.value = 0
   richtigAnzahl.value = 0
-  hinweisGekauft.value = false
+  hinweiseRunde.value = 0
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
 }
@@ -161,7 +161,7 @@ async function hinweisKaufen() {
     return
   }
   zaehle(neu, 0, 400)
-  hinweisGekauft.value = true
+  hinweiseRunde.value += 1
   hinweiseDa.value += 1
 }
 
@@ -181,7 +181,7 @@ function weiter() {
 async function abschliessen() {
   const r = runde.value
   if (!r) return
-  ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweisGekauft.value)
+  ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value)
   if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
   phase.value = 'ende'
 }
@@ -199,7 +199,6 @@ const titelAbschluss = computed(() => {
   const p = ergebnis.value?.prozent ?? 0
   return p >= 80 ? 'Sehr stark!' : p >= 50 ? 'Gut gemacht!' : 'Weiter üben!'
 })
-const bisStern = computed(() => Math.max(0, (runde.value?.sternAb ?? 80) - (ergebnis.value?.prozent ?? 0)))
 const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value.neueStufe !== null)
 </script>
 
@@ -270,7 +269,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             </span>
             <span class="hinweis-knopf__text">
               <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : 'Hinweis kaufen' }}</b>
-              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : 'Kein Stern in dieser Runde' }}</small>
+              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : hinweiseRunde >= (runde?.hinweiseFrei ?? 1) ? 'Kein Stern mehr in dieser Runde' : 'Ein Hinweis ist erlaubt, der Stern bleibt' }}</small>
             </span>
             <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
           </button>
@@ -344,8 +343,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="fortschritt__text">
           <template v-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
-          <template v-else-if="ergebnis.hinweisGekauft && ergebnis.prozent >= runde.sternAb">Du hattest einen Hinweis. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde ohne Hinweis.</template>
-          <template v-else>Noch {{ bisStern }} % bis zum Stern</template>
+          <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast mehr als {{ runde.hinweiseFrei }} Hinweis gekauft. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde mit höchstens {{ runde.hinweiseFrei }} Hinweis.</template>
+          <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
         </div>
       </div>
 
