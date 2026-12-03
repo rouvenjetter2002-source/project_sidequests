@@ -93,4 +93,16 @@ const bild = computed(() => (props.rang ? rangBilder[props.rang.rang.toLowerCase
 .funke { position: absolute; opacity: 0.9; fill: var(--rang-funke); }
 .funke--gross { right: 14px; top: 9px; }
 .funke--klein { right: 30px; bottom: 9px; }
+
+@media (max-width: 760px) {
+  .schild { height: 48px; max-width: 100%; }
+  .schild--champion { height: 54px; }
+  .inhalt { white-space: nowrap; gap: 8px; padding: 0 22px 0 14px; font-size: 18px; }
+  .schild--champion .inhalt { padding-right: 40px; font-size: 18px; letter-spacing: 0.03em; }
+  .inhalt--leer { padding: 0 20px 0 14px; }
+  .symbol { height: 28px; }
+  .schild--champion .symbol { height: 40px; }
+  .funke--gross { top: 7px; right: 12px; }
+  .funke--klein { bottom: 7px; right: 26px; }
+}
 </style>

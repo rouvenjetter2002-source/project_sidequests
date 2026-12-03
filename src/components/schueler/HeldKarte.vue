@@ -168,38 +168,32 @@ const fensterPos = computed(() => ({
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* ---------- Handy: Name und Zahlen links, Karte rechts ---------- */
+/* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
 .held--handy {
   flex: none;
   min-height: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rang rang'
+    'name karte'
+    'zahlen karte';
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 22px 14px 22px 18px;
+  column-gap: 10px;
+  row-gap: 14px;
+  padding: 18px 14px 20px 16px;
   overflow: hidden;
 }
-.held--handy .links {
-  position: relative;
-  left: auto;
-  top: auto;
-  bottom: auto;
-  width: auto;
-  min-width: 0;
-  flex: 1;
-  transform: none;
-  gap: 14px;
-  justify-content: flex-start;
-}
-.held--handy .links--neuling { top: auto; bottom: auto; gap: 14px; }
-.held--handy .name { font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
+.held--handy .links { display: contents; }
+.held--handy .links :deep(.schild) { grid-area: rang; justify-self: start; margin: 0; }
+.held--handy .name { grid-area: name; align-self: end; font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
 .held--handy .name--lang { font-size: 30px; }
 .held--handy .name--neuling { font-size: 44px; }
-.held--handy .zahlen { gap: 16px; flex-wrap: wrap; }
+.held--handy .zahlen { grid-area: zahlen; align-self: start; gap: 16px; flex-wrap: wrap; }
 .held--handy .zahl__bild { height: 44px; }
 .held--handy .streak { height: 40px; }
 .held--handy .stern { height: 38px; }
 .held--handy .zahl__text b { font-size: 24px; }
 .held--handy .zahl__text span { font-size: 14px; }
-.held--handy .karte { position: relative; flex: none; transform: rotate(3deg); margin-right: 2px; }
+.held--handy .karte { grid-area: karte; position: relative; transform: rotate(3deg); margin-right: 2px; }
 </style>
