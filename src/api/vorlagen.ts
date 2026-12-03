@@ -8,7 +8,8 @@ import { formenFuer, zelle, type Form } from './formen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
-const teile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
+/** «1 Teil ist» / «5 Teile sind» */
+const teileSind = (x: number) => (x === 1 ? '1 Teil ist' : `${x} Teile sind`)
 
 /** Zwei Brüche haben den gleichen Wert */
 const gleich = (a: [number, number], b: [number, number]) => a[0] * b[1] === b[0] * a[1]
@@ -59,25 +60,25 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
         },
         antworten: [
           { text: bruch(k, n), feedback: `Richtig! Das Bild hat ${n} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt. Das ergibt ${bruch(k, n)}.` },
-          { text: bruch(m, n), feedback: `${m === 1 ? 'Das ist der ungefärbte Teil' : `Das sind die ${m} ungefärbten Teile`}. Gefragt sind aber die gefärbten Teile: ${k} von ${n}.` },
-          { text: bruch(k, m), feedback: `Der Nenner ${m} zählt nur ${m === 1 ? 'den ungefärbten Teil' : 'die ungefärbten Teile'}. Er muss alle ${n} Teile zählen.` },
-          { text: bruch(n, k), feedback: `Zähler und Nenner sind vertauscht. ${k === 1 ? 'Der 1 gefärbte Teil gehört' : `Die ${k} gefärbten Teile gehören`} nach oben, alle ${n} Teile nach unten.` },
+          { text: bruch(m, n), feedback: `${m === 1 ? 'Das ist das ungefärbte Teil' : `Das sind die ${m} ungefärbten Teile`}. Gefragt sind aber die gefärbten Teile: ${k} von ${n}.` },
+          { text: bruch(k, m), feedback: `Der Nenner ${m} zählt nur ${m === 1 ? 'das ungefärbte Teil' : 'die ungefärbten Teile'}. Er muss alle ${n} Teile zählen.` },
+          { text: bruch(n, k), feedback: `Zähler und Nenner sind vertauscht. ${k === 1 ? 'Das gefärbte Teil gehört' : `Die ${k} gefärbten Teile gehören`} nach oben, alle ${n} Teile nach unten.` },
         ],
         richtig: 0,
         mischen: true,
         hinweise: [
-          'Schau auf das Bild: Wie viele gleich grosse Teile hat er insgesamt? Zähle die gefärbten und die ungefärbten zusammen.',
+          'Schau auf das Bild: Wie viele gleich grosse Teile hat es insgesamt? Zähle die gefärbten und die ungefärbten zusammen.',
           `Das Bild hat ${n} Teile. Diese Zahl steht im Bruch unten (Nenner). Zähle jetzt nur die gefärbten Teile.`,
-          `Es ${k === 1 ? 'ist 1 gefärbter Teil' : `sind ${k} gefärbte Teile`}. ${k === 1 ? 'Er steht' : 'Sie stehen'} oben (Zähler). Setze die Zahlen zusammen: oben die gefärbten, unten alle Teile.`,
+          `Es ${k === 1 ? 'ist 1 gefärbtes Teil' : `sind ${k} gefärbte Teile`}. ${k === 1 ? 'Es steht' : 'Sie stehen'} oben (Zähler). Setze die Zahlen zusammen: oben die gefärbten, unten alle Teile.`,
         ],
         erklaerung: {
           schritte: [
             { titel: 'Alle Teile zählen', text: `${n} Teile. Das ist der Nenner.`, bild: { art: form, n, k, phase: 'alle' } },
-            { titel: 'Gefärbte Teile zählen', text: `${teile(k)} gefärbt. Das ist der Zähler.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
+            { titel: 'Gefärbte Teile zählen', text: `${teileSind(k)} gefärbt. Das ist der Zähler.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
             { titel: 'Bruch schreiben', text: `Oben ${k}, unten ${n}: ${bruch(k, n)}`, bild: { art: form, n, k, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n, k, phase: 'merke' },
-          merke: 'Unten: alle gleich grossen Teile. Oben: die gefärbten Teile.',
+          merke: 'Unten: alle gleich grossen Teile.\nOben: die gefärbten Teile.',
           kontrolle: null,
         },
       })
@@ -128,8 +129,8 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         bild: null,
         antworten: [
           bildAntwort(richtig, `Richtig! Das Bild hat ${n} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt: ${bruch(k, n)}.`),
-          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt, also ${bruch(a[0], n)}. Gesucht ist ${bruch(k, n)}: ${k === 1 ? '1 gefärbter Teil' : `${k} gefärbte Teile`}.`),
-          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt, also ${bruch(b[0], n)}. Gesucht ${k === 1 ? 'ist 1 gefärbter Teil' : `sind ${k} gefärbte Teile`}.`),
+          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt, also ${bruch(a[0], n)}. Gesucht ist ${bruch(k, n)}: ${k === 1 ? '1 gefärbtes Teil' : `${k} gefärbte Teile`}.`),
+          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt, also ${bruch(b[0], n)}. Gesucht ${k === 1 ? 'ist 1 gefärbtes Teil' : `sind ${k} gefärbte Teile`}.`),
           bildAntwort(c, `Hier ${k === 1 ? 'ist 1 Teil' : `sind ${k} Teile`} gefärbt, aber das Bild hat ${c[1]} Teile. Der Nenner ${n} sagt: Das Bild muss ${n} gleich grosse Teile haben.`),
         ],
         richtig: 0,
@@ -142,11 +143,11 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         erklaerung: {
           schritte: [
             { titel: 'Nenner lesen', text: `Unten steht ${n}: Das Bild hat ${n} Teile.`, bild: { art: form, n, k, phase: 'alle' } },
-            { titel: 'Zähler lesen', text: `Oben steht ${k}: ${teile(k)} sind gefärbt.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
+            { titel: 'Zähler lesen', text: `Oben steht ${k}: ${teileSind(k)} gefärbt.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
             { titel: 'Bild finden', text: `So sieht ${bruch(k, n)} aus.`, bild: { art: form, n, k, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n, k, phase: 'merke' },
-          merke: 'Unten: alle gleich grossen Teile. Oben: die gefärbten Teile.',
+          merke: 'Unten: alle gleich grossen Teile.\nOben: die gefärbten Teile.',
           kontrolle: null,
         },
       })
