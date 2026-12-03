@@ -196,4 +196,25 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 @media (prefers-reduced-motion: reduce) {
   .thema { transition: none; }
 }
+
+@media (max-width: 760px) {
+  .fach { margin: 0; gap: 16px; }
+  .zurueck { min-height: 44px; margin: 0; font-size: 18px; }
+  .kopf { height: auto; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px 18px 20px; }
+  .kopf__klein { font-size: 14px; }
+  h1 { font-size: 44px; overflow-wrap: anywhere; }
+  .kopf__rechts { gap: 18px; flex-wrap: wrap; }
+  .sterne img { height: 42px; }
+  .sterne__text b { font-size: 26px; }
+  .sterne__text span { font-size: 14px; }
+  .themen { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
+  .thema { padding: 16px 8px 14px; gap: 4px; min-height: 176px; }
+  .thema__name, .themen--dicht .thema__name { font-size: 18px; line-height: 1.15; overflow-wrap: break-word; hyphens: auto; }
+  .thema__stufe, .themen--dicht .thema__stufe { font-size: 15px; }
+  .thema__prozent, .themen--dicht .thema__prozent { font-size: 38px; margin: 4px 0 6px; }
+  .thema__sterne, .themen--dicht .thema__sterne { gap: 3px; }
+  .thema__sterne img, .themen--dicht .thema__sterne img { height: 17px; }
+  .mix, .themen--dicht .mix { grid-column: 1 / -1; min-height: 120px; padding: 14px; }
+  .mix__name, .themen--dicht .mix__name { font-size: 22px; }
+}
 </style>

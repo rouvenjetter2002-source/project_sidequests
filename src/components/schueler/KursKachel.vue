@@ -94,4 +94,11 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
   background: var(--balken-voll);
   box-shadow: var(--balken-voll-schatten);
 }
+
+@media (max-width: 760px) {
+  .kachel { min-height: 120px; }
+  .kachel__inhalt { padding: 0 14px; gap: 8px; }
+  .kachel__name { font-size: 23px; }
+  .kachel__prozent { font-size: 17px; }
+}
 </style>

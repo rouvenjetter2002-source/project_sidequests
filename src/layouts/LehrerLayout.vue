@@ -194,4 +194,15 @@ const aktiverReiter = computed(() => route.meta.reiter ?? '')
 .klasse-reiter {
   margin-bottom: var(--abstand-5);
 }
+
+@media (max-width: 760px) {
+  /* Zeile 1: Logo und Knöpfe, Zeile 2: Menü zum seitlichen Wischen */
+  .kopf__innen { flex-wrap: wrap; gap: 0 var(--abstand-3); padding: 0 var(--abstand-3); min-height: 0; }
+  .logo { display: flex; align-items: center; min-height: 56px; font-size: 22px; }
+  .kopf__rechts { order: 2; }
+  .menu { order: 3; flex: 1 0 100%; overflow-x: auto; gap: var(--abstand-4); scrollbar-width: none; }
+  .menu__punkt { flex: none; min-height: 48px; white-space: nowrap; font-size: 17px; }
+  .inhalt { padding: var(--abstand-4) var(--abstand-3); }
+  .zurueck { min-height: 48px; }
+}
 </style>

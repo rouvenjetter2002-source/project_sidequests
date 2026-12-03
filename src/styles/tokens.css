@@ -291,6 +291,14 @@
   --text-logo: 25px;
   --text-muenze: 18px;
 
+  /* Handy */
+  --hoehe-kopf-handy: 60px;
+  --hoehe-menue-handy: 64px;
+  --seitenrand-handy: 16px;
+  --text-muenze-handy: 20px;
+  --menue-handy-flaeche: rgba(8, 14, 26, 0.96);
+  --menue-handy-schatten: 0 -10px 24px rgba(0, 0, 0, 0.45);
+
   /* Aufgaben-Seite */
   --aufg-buehne-schatten: 0 14px 22px -12px rgba(0, 0, 0, 0.8), 0 3px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   --aufg-buehne-abdunkeln: linear-gradient(180deg, rgba(6, 12, 24, 0.35), rgba(6, 12, 24, 0.1) 40%, rgba(6, 12, 24, 0.55));
@@ -351,6 +359,7 @@
   --aufg-falsch-hinter: rgba(255, 127, 134, 0.12);
   --aufg-falsch-rand: #ee5560;
   --aufg-leiste-text: #dbe5f0;
+  --aufg-leiste-grund: #1d2c40;
   --aufg-trenner: rgba(255, 255, 255, 0.18);
   --aufg-coin-chip: #223249;
   --aufg-coin-chip-rand: rgba(255, 255, 255, 0.12);

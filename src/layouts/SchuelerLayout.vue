@@ -6,6 +6,7 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
+import { useHandy } from '../composables/handy'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -28,11 +29,17 @@ const HOEHE = 900
 const fenster = ref({ b: 1440, h: HOEHE })
 /** Mindestbreite 1200: schmaler wird die Seite nur noch verkleinert, nicht gequetscht */
 const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / 1200, fenster.value.h / HOEHE)))
-const buehneStil = computed(() => ({
-  zoom: String(massstab.value),
-  width: `${fenster.value.b / massstab.value}px`,
-  height: `${fenster.value.h / massstab.value}px`,
-}))
+const handy = useHandy()
+/** Auf dem Handy wird nichts verkleinert: die Seite fliesst normal und man scrollt von oben nach unten */
+const buehneStil = computed(() =>
+  handy.value
+    ? {}
+    : {
+        zoom: String(massstab.value),
+        width: `${fenster.value.b / massstab.value}px`,
+        height: `${fenster.value.h / massstab.value}px`,
+      },
+)
 function messen() {
   fenster.value = { b: window.innerWidth, h: window.innerHeight }
 }
@@ -68,7 +75,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="aussen">
+  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus }">
   <div class="seite" :style="buehneStil">
     <header class="kopf">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
@@ -319,4 +326,65 @@ button:focus-visible {
 .fehlt {
   max-width: 560px;
 }
+
+/* ---------- Handy ---------- */
+.aussen--handy {
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+.aussen--handy .seite {
+  min-height: 100dvh;
+}
+.aussen--handy .kopf {
+  height: var(--hoehe-kopf-handy);
+  padding: 0 var(--seitenrand-handy);
+  gap: 10px;
+}
+.aussen--handy .logo span {
+  display: none;
+}
+.aussen--handy .rechts {
+  gap: 8px;
+}
+.aussen--handy .muenzen {
+  font-size: var(--text-muenze-handy);
+}
+.aussen--handy .knopf {
+  width: 44px;
+  height: 44px;
+}
+.aussen--handy .inhalt {
+  padding: 16px var(--seitenrand-handy) calc(var(--hoehe-menue-handy) + 28px + env(safe-area-inset-bottom));
+}
+/* Das Menü sitzt als feste Leiste unten, mit grossen Symbolen zum Tippen */
+.aussen--handy .menue {
+  position: fixed;
+  z-index: 50;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--hoehe-menue-handy) + env(safe-area-inset-bottom));
+  margin: 0;
+  gap: 0;
+  padding: 0 4px env(safe-area-inset-bottom);
+  justify-content: space-around;
+  background: var(--menue-handy-flaeche);
+  border-top: 1px solid var(--kopf-linie);
+  box-shadow: var(--menue-handy-schatten);
+}
+.aussen--handy .menue__punkt {
+  flex: 1;
+  width: auto;
+  height: var(--hoehe-menue-handy);
+}
+.aussen--handy .menue__strich {
+  top: 0;
+  bottom: auto;
+}
+/* Bei den Aufgaben ist das Menü unten weg, damit mehr Platz bleibt */
+.aussen--fokus .menue { display: none; }
+.aussen--fokus .inhalt { padding-bottom: 24px; }
 </style>

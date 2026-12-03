@@ -130,4 +130,25 @@ h2 {
   background: var(--karte-flaeche);
   box-shadow: var(--karte-schatten);
 }
+
+@media (max-width: 760px) {
+  .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .unten { grid-template-columns: 1fr; gap: 20px; }
+  h2 { font-size: 22px; }
+  .alle { font-size: 17px; min-height: 44px; }
+  /* Zuletzt: Karten nebeneinander, seitlich wischen */
+  .zuletzt {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 168px;
+    overflow-x: auto;
+    height: auto;
+    margin: 0 calc(-1 * var(--seitenrand-handy));
+    padding: 4px var(--seitenrand-handy) 10px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .zuletzt > * { scroll-snap-align: start; min-height: var(--hoehe-karte); }
+  .abzeichen { height: auto; min-height: var(--hoehe-karte); padding: 12px 14px; flex-wrap: wrap; gap: 8px; }
+}
 </style>

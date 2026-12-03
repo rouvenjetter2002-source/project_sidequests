@@ -58,4 +58,11 @@ const router = useRouter()
 .sterne { display: flex; gap: 3px; margin-top: 5px; }
 .sterne img { height: 15px; width: auto; display: block; }
 .sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
+
+@media (max-width: 760px) {
+  .titel { font-size: 19px; }
+  .fach { font-size: 15px; }
+  .prozent { font-size: 24px; }
+  .sterne img { height: 17px; }
+}
 </style>

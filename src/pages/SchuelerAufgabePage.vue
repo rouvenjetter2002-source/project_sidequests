@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Aufgabe, type Runde, type RundenErgebnis } from '../api'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -28,6 +28,7 @@ const erklaerungOffen = ref(false)
 const erklaerungGelesen = ref(false)
 const ergebnis = ref<RundenErgebnis | null>(null)
 const buchstaben = ['A', 'B', 'C', 'D']
+const untenEl = ref<HTMLElement | null>(null)
 
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
@@ -140,6 +141,10 @@ async function antworten(i: number, ereignis: Event) {
     richtigAnzahl.value += 1
   }
   phase.value = 'antwort'
+  /* Auf dem Handy zur Rückmeldung scrollen, damit «Weiter» sichtbar ist */
+  nextTick(() => {
+    if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  })
   const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins)
   if (richtig) {
     muenzenFliegen(ereignis.currentTarget as HTMLElement | null, coins)
@@ -246,7 +251,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <!-- Unten: Hinweis oder Rückmeldung -->
-      <div class="unten">
+      <div ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
@@ -793,5 +798,71 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 @keyframes fuellen { from { width: 0; } }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+}
+
+@media (max-width: 760px) {
+  .aufgabe { height: auto; gap: 12px; }
+  .titelzeile__thema { font-size: 26px; }
+  .titelzeile__fach { font-size: 13px; }
+  .beenden { height: 44px; padding: 0 16px; font-size: 16px; }
+  .karte { padding: 16px 14px 14px; }
+  .karte--ende { padding: 16px 14px; }
+  .frage { font-size: 28px; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
+  .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+  .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
+  .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
+  .marke { right: 10px; }
+  .marke svg { padding: 6px; width: 20px; height: 20px; }
+  .antwort--richtig, .antwort--falsch { outline-width: 4px; outline-offset: 2px; }
+  /* Unten: Nach der Antwort scrollt die Seite von selbst zur Rückmeldung */
+  .unten { padding-top: 16px; scroll-margin-bottom: 16px; }
+  .leiste { flex-wrap: wrap; gap: 10px 12px; min-height: 0; padding: 12px; background-clip: padding-box; }
+  .leiste--richtig, .leiste--falsch { background-color: var(--aufg-leiste-grund); }
+  .leiste__kreis { width: 48px; height: 48px; }
+  .leiste__kreis svg { width: 24px; height: 24px; }
+  .leiste__titel { font-size: 30px; flex: 1; }
+  .leiste__trenner { display: none; }
+  .leiste__text { order: 3; flex: 1 1 100%; font-size: 22px; }
+  .leiste__rechts { display: contents; }
+  .leiste .coinchip { order: 2; height: 48px; font-size: 22px; padding: 0 14px 0 10px; }
+  .leiste .knopf, .leiste .erklaerung-knopf { order: 4; flex: 1 1 100%; width: auto; height: 56px; font-size: 20px; }
+  .leiste--frage { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 0; overflow: visible; background: none; }
+  .hinweise { flex-direction: column; gap: 10px; }
+  .hinweis { height: auto; min-height: 64px; padding: 10px 14px 10px 10px; gap: 12px; }
+  .hinweis__glut { width: 42px; height: 42px; }
+  .hinweis__text { font-size: 20px; }
+  .hinweis-knopf { width: 100%; height: 72px; }
+  .hinweis-knopf__text { flex: 1; }
+  .hinweis-knopf__text b { font-size: 21px; white-space: nowrap; }
+  .hinweis-knopf__text small { font-size: 13px; }
+  .hinweis-knopf__preis { font-size: 24px; }
+  .knopf { width: 100%; height: 58px; font-size: 21px; }
+  .knopf--zweit { width: 100%; }
+  .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
+  .schleier { position: fixed; z-index: 100; padding: 16px; align-items: flex-end; border-radius: 0; }
+  .erklaerung { padding: 20px 18px; gap: 12px; max-height: 80dvh; overflow: auto; }
+  .erklaerung h3 { font-size: 26px; }
+  .erklaerung p { font-size: 23px; }
+  .erklaerung .knopf { align-self: stretch; }
+  /* Ende der Runde */
+  .ende-kopf { flex-wrap: wrap; gap: 12px 14px; padding-bottom: 14px; }
+  .ende-kreis { width: 60px; height: 60px; }
+  .ende-kreis--stufe { font-size: 30px; }
+  .ende-titel { font-size: 34px; }
+  .ende-klein { font-size: 20px; margin-top: 4px; }
+  .ende-text { flex: 1 1 0; min-width: 0; }
+  .coinchip--gross { height: 52px; flex: 1 1 100%; justify-content: center; }
+  .fortschritt { padding: 20px 0; }
+  .fortschritt__zeile { gap: 12px; flex-wrap: wrap; }
+  .fortschritt__zahl { font-size: 44px; min-width: 0; }
+  .fortschritt__balken { flex: 1 1 120px; height: 24px; }
+  .fortschritt__stern { height: 44px; }
+  .fortschritt__text { margin: 12px 0 0; font-size: 20px; }
+  .belohnungen { flex-direction: column; align-items: stretch; padding: 16px 0; }
+  .belohnung { height: 84px; }
+  .belohnung__gross { font-size: 26px; }
+  .belohnung img { height: 44px; }
+  .belohnung--rang img { height: 56px; }
+  .ende-knoepfe { flex-direction: column-reverse; align-items: stretch; }
 }
 </style>

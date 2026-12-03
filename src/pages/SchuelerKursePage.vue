@@ -275,4 +275,19 @@ h1 {
     transition: none;
   }
 }
+
+@media (max-width: 760px) {
+  .kurse { margin-bottom: 0; }
+  .kopf { height: auto; flex-wrap: wrap; gap: 8px; }
+  h1 { font-size: 26px; }
+  .gesamt { gap: 10px; }
+  .gesamt__text { font-size: 18px; }
+  .leiste { width: 90px; }
+  .raster { grid-template-columns: 1fr; grid-auto-rows: 196px; gap: 14px; }
+  .kurs__mitte { padding: 34px 20px 44px; gap: 6px; }
+  .kurs__name { font-size: 38px; }
+  .kurs__prozent { font-size: 20px; }
+  .kurs__oben { left: 16px; right: 16px; top: 14px; font-size: 16px; }
+  .kurs__unten { left: 16px; right: 16px; bottom: 12px; }
+}
 </style>

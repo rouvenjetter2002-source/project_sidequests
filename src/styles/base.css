@@ -10,6 +10,15 @@ body {
   padding: 0;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overflow-x: hidden;
+}
+
 body {
   min-height: 100vh;
   background: var(--farbe-seite);
@@ -72,4 +81,13 @@ textarea {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Handy: Eingabefelder mindestens 16 px, sonst zoomt das iPhone beim Antippen hinein */
+@media (max-width: 760px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }

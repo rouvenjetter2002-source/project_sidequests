@@ -10,6 +10,8 @@ declare module 'vue-router' {
     menu?: 'klassen' | 'live-quiz' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop' | 'profil'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'rangliste'
+    /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
+    fokus?: boolean
   }
 }
 
@@ -74,7 +76,7 @@ export const router = createRouter({
       children: [
         { path: '', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Start', menu: 'start' } },
         { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
-        { path: 'aufgabe/:fachId/:themaId', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Aufgabe', menu: 'kurse' } },
+        { path: 'aufgabe/:fachId/:themaId', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Aufgabe', menu: 'kurse', fokus: true } },
     { path: 'kurse/:fachId', component: () => import('../pages/SchuelerFachPage.vue'), meta: { titel: 'Fach', menu: 'kurse' } },
         { path: 'fortschritt', component: () => import('../pages/SchuelerFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'fortschritt' } },
         { path: 'rangliste', component: () => import('../pages/SchuelerRanglistePage.vue'), meta: { titel: 'Rangliste', menu: 'rangliste' } },

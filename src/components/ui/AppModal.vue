@@ -173,4 +173,10 @@ onBeforeUnmount(() => {
   padding: var(--abstand-4) var(--abstand-5);
   border-top: var(--linie-duenn) solid var(--farbe-linie);
 }
+
+@media (max-width: 760px) {
+  .hintergrund { padding: var(--abstand-3); align-items: flex-end; }
+  .fenster, .fenster--breit { max-width: 100%; max-height: 90dvh; }
+  .fenster__kopf { padding: var(--abstand-3) var(--abstand-4); }
+}
 </style>

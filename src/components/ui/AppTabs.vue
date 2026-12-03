@@ -120,4 +120,9 @@ function taste(event: KeyboardEvent, index: number) {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+@media (max-width: 760px) {
+  .tabs { gap: var(--abstand-4); overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .tab { flex: none; min-height: 48px; }
+}
 </style>

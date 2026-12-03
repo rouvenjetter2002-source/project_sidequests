@@ -274,4 +274,11 @@ const FIGUR_HOEHE = 196
 .chip--links { left: 18px; }
 .chip--links svg { color: var(--aufg-chip-akzent); }
 .chip--rechts { right: 18px; }
+
+@media (max-width: 760px) {
+  .buehne { height: 210px; min-height: 210px; flex: none; }
+  .chip { top: 10px; height: 36px; font-size: 15px; padding: 0 10px; }
+  .chip--links { left: 10px; }
+  .chip--rechts { right: 10px; }
+}
 </style>

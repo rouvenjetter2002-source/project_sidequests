@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
 import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
+import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
@@ -20,6 +21,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => beobachter?.disconnect())
 
+const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
 const figur = computed(() => (s.value.figur ? figurKarten[s.value.figur] : undefined))
@@ -38,6 +40,11 @@ const kartePos = computed(() => ({
   width: `${mass.value.breite * faktor.value}px`,
   height: `${mass.value.hoehe * faktor.value}px`,
 }))
+/* Auf dem Handy steht die Karte rechts neben dem Namen, kleiner und ohne Verschiebung */
+const kartePosHandy = computed(() => ({
+  width: `${mass.value.breite * 0.58}px`,
+  height: `${mass.value.hoehe * 0.58}px`,
+}))
 const fensterPos = computed(() => ({
   left: `${mass.value.fenster.links}%`,
   top: `${mass.value.fenster.oben}%`,
@@ -47,7 +54,7 @@ const fensterPos = computed(() => ({
 </script>
 
 <template>
-  <section ref="huelle" class="held" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor }">
+  <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor }">
     <img v-if="hintergrund" :src="hintergrund" alt="" class="hintergrund" />
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
 
@@ -72,7 +79,7 @@ const fensterPos = computed(() => ({
       </div>
     </div>
 
-    <div class="karte" :style="kartePos">
+    <div class="karte" :class="{ 'karte--handy': handy }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
         <img v-if="figur" :src="figur" :alt="s.figur ?? ''" class="figur" />
       </div>
@@ -160,4 +167,39 @@ const fensterPos = computed(() => ({
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---------- Handy: Name und Zahlen links, Karte rechts ---------- */
+.held--handy {
+  flex: none;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 22px 14px 22px 18px;
+  overflow: hidden;
+}
+.held--handy .links {
+  position: relative;
+  left: auto;
+  top: auto;
+  bottom: auto;
+  width: auto;
+  min-width: 0;
+  flex: 1;
+  transform: none;
+  gap: 14px;
+  justify-content: flex-start;
+}
+.held--handy .links--neuling { top: auto; bottom: auto; gap: 14px; }
+.held--handy .name { font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
+.held--handy .name--lang { font-size: 30px; }
+.held--handy .name--neuling { font-size: 44px; }
+.held--handy .zahlen { gap: 16px; flex-wrap: wrap; }
+.held--handy .zahl__bild { height: 44px; }
+.held--handy .streak { height: 40px; }
+.held--handy .stern { height: 38px; }
+.held--handy .zahl__text b { font-size: 24px; }
+.held--handy .zahl__text span { font-size: 14px; }
+.held--handy .karte { position: relative; flex: none; transform: rotate(3deg); margin-right: 2px; }
 </style>

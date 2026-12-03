@@ -64,4 +64,12 @@ function waehle(id: string) {
   padding: 0;
   list-style: none;
 }
+
+@media (max-width: 760px) {
+  .waehlen { padding: var(--abstand-4) var(--abstand-3); }
+  h1 { font-size: 30px; }
+  .eintrag { align-items: stretch; gap: var(--abstand-2); }
+  .eintrag :deep(button) { width: 100%; min-height: 52px; font-size: 18px; }
+  .liste { gap: var(--abstand-4); }
+}
 </style>

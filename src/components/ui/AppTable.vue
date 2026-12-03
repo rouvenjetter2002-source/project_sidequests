@@ -146,4 +146,9 @@ tbody tr:last-child td {
   color: var(--farbe-text-leise);
   text-align: center;
 }
+
+@media (max-width: 760px) {
+  /* Tabellen bleiben lesbar und lassen sich seitlich wischen */
+  table { min-width: 520px; }
+}
 </style>

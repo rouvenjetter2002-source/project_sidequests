@@ -292,4 +292,8 @@ function datum(iso: string | null): string {
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
 }
+
+@media (max-width: 760px) {
+  .raster { grid-template-columns: 1fr; }
+}
 </style>
