@@ -4,7 +4,7 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
-import type { Abzeichen, Fach, Fortschritt, Klasse, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import type { Abzeichen, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -21,11 +21,12 @@ const schueler: Schueler[] = [
 ]
 
 const faecher: Fach[] = [
-  { id: 'mathe', name: 'Mathe', istEigenerKurs: false },
-  { id: 'deutsch', name: 'Deutsch', istEigenerKurs: false },
-  { id: 'englisch', name: 'Englisch', istEigenerKurs: false },
-  { id: 'franzoesisch', name: 'Französisch', istEigenerKurs: false },
-  { id: 'lektuere', name: 'Klassenlektüre', istEigenerKurs: true },
+  { id: 'mathe', name: 'Mathe', istEigenerKurs: false, farbe: 'mathe', von: null },
+  { id: 'deutsch', name: 'Deutsch', istEigenerKurs: false, farbe: 'deutsch', von: null },
+  { id: 'englisch', name: 'Englisch', istEigenerKurs: false, farbe: 'englisch', von: null },
+  { id: 'franzoesisch', name: 'Französisch', istEigenerKurs: false, farbe: 'franzoesisch', von: null },
+  { id: 'geografie', name: 'Geografie', istEigenerKurs: true, farbe: 'tuerkis', von: 'Frau Keller' },
+  { id: 'musik', name: 'Musik', istEigenerKurs: true, farbe: 'rosa', von: 'Frau Keller' },
 ]
 
 /** Standard-Themen für die Sek (nach Lehrplan 21). Pro Klasse einstellbar im Lehrer-Hub (später). */
@@ -71,7 +72,12 @@ const themen: Thema[] = [
   { id: 'f8', fachId: 'franzoesisch', name: 'Les questions' },
   { id: 'f9', fachId: 'franzoesisch', name: 'Adjectifs' },
   { id: 'f10', fachId: 'franzoesisch', name: 'Compréhension écrite' },
-  { id: 'l1', fachId: 'lektuere', name: 'Kapitel 1 bis 3' },
+  { id: 'g1', fachId: 'geografie', name: 'Schweiz: Kantone' },
+  { id: 'g2', fachId: 'geografie', name: 'Kontinente' },
+  { id: 'g3', fachId: 'geografie', name: 'Karten lesen' },
+  { id: 'u1', fachId: 'musik', name: 'Notenlehre' },
+  { id: 'u2', fachId: 'musik', name: 'Rhythmus' },
+  { id: 'u3', fachId: 'musik', name: 'Instrumente' },
 ]
 
 /** Fester, aber unterschiedlicher Fortschritt pro Schüler und Thema (ohne Zufall). */
@@ -115,6 +121,7 @@ function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
     fachId: fach.id,
     name: fach.name,
     istEigenerKurs: fach.istEigenerKurs,
+    farbe: fach.farbe,
     rang: rangAusThemen(liste),
     sterne: liste.reduce((a, x) => a + x.sterne, 0),
     sterneMax: liste.length * MAX_STERNE,
@@ -167,6 +174,24 @@ function abzeichenFuer(s: Schueler): Abzeichen[] {
   return ids.map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id }))
 }
 
+function erzeugeKurse(s: Schueler): KursUebersicht[] {
+  const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
+  return faecher.map((f, i) => {
+    const fach = erzeugeFach(s, f.id)!
+    return {
+      fachId: f.id,
+      name: f.name,
+      istEigenerKurs: f.istEigenerKurs,
+      farbe: f.farbe,
+      von: f.von,
+      prozent: vorgabe && i < 4 ? vorgabe.kurse[i] : kursProzent(s, f.id),
+      rang: fach.rang,
+      sterne: fach.sterne,
+      sterneMax: fach.sterneMax,
+    }
+  })
+}
+
 function erzeugeStart(s: Schueler): SchuelerStart {
   const fach = (id: string) => faecher.find((f) => f.id === id)
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
@@ -175,6 +200,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
     fachId: f.id,
     name: f.name,
     istEigenerKurs: f.istEigenerKurs,
+    farbe: f.farbe,
     prozent: vorgabe && i < 4 ? vorgabe.kurse[i] : kursProzent(s, f.id),
   }))
   const zuletzt = vorgabe
@@ -206,6 +232,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
         fachId: t.fachId,
         fachName: fach(t.fachId)?.name ?? '',
         istEigenerKurs: fach(t.fachId)?.istEigenerKurs ?? false,
+        farbe: fach(t.fachId)?.farbe ?? 'gold',
         prozent: z.prozent,
         sterne: z.sterne,
       }
@@ -235,6 +262,10 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return kopie(null)
     return kopie({ schueler: s, fortschritt: themen.map((t) => erzeugeFortschritt(s, t)) })
+  },
+  getSchuelerKurse: (schuelerId) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    return kopie(s ? erzeugeKurse(s) : [])
   },
   getSchuelerFach: (schuelerId, fachId) => {
     const s = schueler.find((x) => x.id === schuelerId)

@@ -1,0 +1,49 @@
+/* Kursfarben: eine Klasse pro Farbe setzt --k1/--k2/--k3 (Verlauf) und --kg (Leuchten). Werte stehen in tokens.css. */
+[class*='farbe-'] {
+  --k1: var(--kurs-gold-1);
+  --k2: var(--kurs-gold-2);
+  --k3: var(--kurs-gold-3);
+  --kg: var(--kurs-gold-glow);
+}
+.farbe-mathe {
+  --k1: var(--kurs-mathe-1);
+  --k2: var(--kurs-mathe-2);
+  --k3: var(--kurs-mathe-3);
+  --kg: var(--kurs-mathe-glow);
+}
+.farbe-deutsch {
+  --k1: var(--kurs-deutsch-1);
+  --k2: var(--kurs-deutsch-2);
+  --k3: var(--kurs-deutsch-3);
+  --kg: var(--kurs-deutsch-glow);
+}
+.farbe-englisch {
+  --k1: var(--kurs-englisch-1);
+  --k2: var(--kurs-englisch-2);
+  --k3: var(--kurs-englisch-3);
+  --kg: var(--kurs-englisch-glow);
+}
+.farbe-franzoesisch {
+  --k1: var(--kurs-franzoesisch-1);
+  --k2: var(--kurs-franzoesisch-2);
+  --k3: var(--kurs-franzoesisch-3);
+  --kg: var(--kurs-franzoesisch-glow);
+}
+.farbe-tuerkis {
+  --k1: var(--kurs-tuerkis-1);
+  --k2: var(--kurs-tuerkis-2);
+  --k3: var(--kurs-tuerkis-3);
+  --kg: var(--kurs-tuerkis-glow);
+}
+.farbe-rosa {
+  --k1: var(--kurs-rosa-1);
+  --k2: var(--kurs-rosa-2);
+  --k3: var(--kurs-rosa-3);
+  --kg: var(--kurs-rosa-glow);
+}
+.farbe-gold {
+  --k1: var(--kurs-gold-1);
+  --k2: var(--kurs-gold-2);
+  --k3: var(--kurs-gold-3);
+  --kg: var(--kurs-gold-glow);
+}

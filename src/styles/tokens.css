@@ -211,6 +211,18 @@
   --kurs-eigen-2: #f0b72f;
   --kurs-eigen-3: #b97a10;
   --kurs-eigen-glow: #ffd24a;
+  --kurs-tuerkis-1: #5ee0d0;
+  --kurs-tuerkis-2: #2fb8a8;
+  --kurs-tuerkis-3: #1a8a80;
+  --kurs-tuerkis-glow: #4ff0dc;
+  --kurs-rosa-1: #ff8fc3;
+  --kurs-rosa-2: #e84d93;
+  --kurs-rosa-3: #b02a68;
+  --kurs-rosa-glow: #ff6eaf;
+  --kurs-gold-1: #ffe066;
+  --kurs-gold-2: #f0b72f;
+  --kurs-gold-3: #b97a10;
+  --kurs-gold-glow: #ffd24a;
   --kachel-glanz: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 52%);
   --kachel-schatten-aussen: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 24px rgba(255, 255, 255, 0.06),
     0 22px 30px -14px rgba(0, 0, 0, 0.8), 0 4px 0 rgba(0, 0, 0, 0.22);
@@ -233,11 +245,20 @@
   --karte-englisch: #b98cec;
   --karte-franzoesisch: #ff9a2e;
   --karte-eigen: #f0b72f;
+  --karte-tuerkis: #5ee0d0;
+  --karte-rosa: #ff8fc3;
+  --karte-gold: #f0b72f;
   --abzeichen-name: #e8eef5;
   --abzeichen-schatten: drop-shadow(0 6px 7px rgba(0, 0, 0, 0.4));
   --stern-aus-deckkraft: 0.28;
   --leer-rand: #52678a;
   --leer-text: #a9b9cb;
+
+  /* Seite «Alle Kurse» */
+  --kurse-balken-leer: #0e1a2c;
+  --kurse-balken-leer-schatten: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+  --kurse-balken-voll: linear-gradient(180deg, #ffd35a, #f0a017);
+  --kurse-von-flaeche: rgba(0, 0, 0, 0.28);
 
   /* Fach-Seite */
   --fach-kopf-glanz: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 52%);

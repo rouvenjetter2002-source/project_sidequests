@@ -5,7 +5,6 @@ import { api, type SchuelerFach } from '../api'
 import { symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 import RangSchild from '../components/schueler/RangSchild.vue'
-import { kursFarbe } from '../components/schueler/kursFarbe'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,7 +21,6 @@ watch(
   { immediate: true },
 )
 
-const farbe = computed(() => (fach.value ? kursFarbe(fach.value.fachId, fach.value.istEigenerKurs) : 'eigen'))
 const rang = computed(() => (fach.value?.rang ? { fachName: fach.value.istEigenerKurs ? fach.value.name : mathName(fach.value.name), rang: fach.value.rang } : null))
 
 /** «Mathe» heisst im Rang-Schild «Mathematik» */
@@ -32,7 +30,7 @@ function mathName(name: string): string {
 </script>
 
 <template>
-  <div v-if="fach" class="fach" :class="`fach--${farbe}`">
+  <div v-if="fach" class="fach" :class="`farbe-${fach.farbe}`">
     <button type="button" class="zurueck" @click="router.push('/schueler/kurse')">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M15 5l-7 7 7 7" />
@@ -85,10 +83,6 @@ function mathName(name: string): string {
 
 <style scoped>
 .fach {
-  --k1: var(--kurs-eigen-1);
-  --k2: var(--kurs-eigen-2);
-  --k3: var(--kurs-eigen-3);
-  --kg: var(--kurs-eigen-glow);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -96,10 +90,6 @@ function mathName(name: string): string {
   margin: -4px 0 -6px;
   min-height: 0;
 }
-.fach--mathe { --k1: var(--kurs-mathe-1); --k2: var(--kurs-mathe-2); --k3: var(--kurs-mathe-3); --kg: var(--kurs-mathe-glow); }
-.fach--deutsch { --k1: var(--kurs-deutsch-1); --k2: var(--kurs-deutsch-2); --k3: var(--kurs-deutsch-3); --kg: var(--kurs-deutsch-glow); }
-.fach--englisch { --k1: var(--kurs-englisch-1); --k2: var(--kurs-englisch-2); --k3: var(--kurs-englisch-3); --kg: var(--kurs-englisch-glow); }
-.fach--franzoesisch { --k1: var(--kurs-franzoesisch-1); --k2: var(--kurs-franzoesisch-2); --k3: var(--kurs-franzoesisch-3); --kg: var(--kurs-franzoesisch-glow); }
 
 button { font-family: inherit; cursor: pointer; }
 

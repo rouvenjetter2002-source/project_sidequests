@@ -1,17 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { ZuletztGespielt } from '../../api'
 import { symbolBilder } from '../../assets/design'
-import { kursFarbe } from './kursFarbe'
 
 const props = defineProps<{ eintrag: ZuletztGespielt }>()
 const router = useRouter()
-const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigenerKurs))
 </script>
 
 <template>
-  <button type="button" class="karte" :class="`karte--${f}`" @click="router.push(`/schueler/kurse/${eintrag.fachId}`)">
+  <button type="button" class="karte" :class="`farbe-${eintrag.farbe}`" @click="router.push(`/schueler/kurse/${eintrag.fachId}`)">
     <span class="titel">{{ eintrag.themaName }}</span>
     <span class="fach">{{ eintrag.fachName }}</span>
     <span class="prozent">{{ eintrag.prozent }}&nbsp;%</span>
@@ -23,7 +20,7 @@ const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigene
 
 <style scoped>
 .karte {
-  --akzent: var(--karte-eigen);
+  --akzent: var(--k1);
   font-family: inherit;
   cursor: pointer;
   display: flex;
@@ -55,10 +52,6 @@ const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigene
     transition: none;
   }
 }
-.karte--mathe { --akzent: var(--karte-mathe); }
-.karte--deutsch { --akzent: var(--karte-deutsch); }
-.karte--englisch { --akzent: var(--karte-englisch); }
-.karte--franzoesisch { --akzent: var(--karte-franzoesisch); }
 .titel { font-size: var(--text-zuletzt-titel); font-weight: 700; letter-spacing: 0; }
 .fach { font-size: var(--text-zuletzt-fach); color: var(--karte-text-leise); }
 .prozent { margin-top: 4px; font-size: var(--text-zuletzt-prozent); font-weight: 700; letter-spacing: 0; color: var(--akzent); }

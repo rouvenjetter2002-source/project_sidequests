@@ -2,17 +2,15 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { KursStand } from '../../api'
-import { kursFarbe } from './kursFarbe'
 
 const props = defineProps<{ kurs: KursStand }>()
 const router = useRouter()
 
-const f = computed(() => kursFarbe(props.kurs.fachId, props.kurs.istEigenerKurs))
 const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 </script>
 
 <template>
-  <button type="button" class="kachel" :class="`kachel--${f}`" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
+  <button type="button" class="kachel" :class="`farbe-${kurs.farbe}`" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
     <span class="kachel__innen" aria-hidden="true" />
     <span class="kachel__inhalt">
       <span class="kachel__name">{{ kurs.name }}</span>
@@ -26,10 +24,6 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 
 <style scoped>
 .kachel {
-  --k1: var(--kurs-eigen-1);
-  --k2: var(--kurs-eigen-2);
-  --k3: var(--kurs-eigen-3);
-  --kg: var(--kurs-eigen-glow);
   position: relative;
   display: block;
   width: 100%;
@@ -65,10 +59,6 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
     transition: none;
   }
 }
-.kachel--mathe { --k1: var(--kurs-mathe-1); --k2: var(--kurs-mathe-2); --k3: var(--kurs-mathe-3); --kg: var(--kurs-mathe-glow); }
-.kachel--deutsch { --k1: var(--kurs-deutsch-1); --k2: var(--kurs-deutsch-2); --k3: var(--kurs-deutsch-3); --kg: var(--kurs-deutsch-glow); }
-.kachel--englisch { --k1: var(--kurs-englisch-1); --k2: var(--kurs-englisch-2); --k3: var(--kurs-englisch-3); --kg: var(--kurs-englisch-glow); }
-.kachel--franzoesisch { --k1: var(--kurs-franzoesisch-1); --k2: var(--kurs-franzoesisch-2); --k3: var(--kurs-franzoesisch-3); --kg: var(--kurs-franzoesisch-glow); }
 .kachel__innen { position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--kachel-schatten-innen); }
 .kachel__inhalt {
   position: absolute;

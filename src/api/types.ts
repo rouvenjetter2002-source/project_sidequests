@@ -34,10 +34,16 @@ export interface Schueler {
 
 export type NamenStil = 'schlicht' | 'minze' | 'gold'
 
+/** Farbe eines Kurses. Die vier Standard-Fächer haben feste Farben, eigene Kurse wählt die Lehrperson. */
+export type KursFarbe = 'mathe' | 'deutsch' | 'englisch' | 'franzoesisch' | 'tuerkis' | 'rosa' | 'gold'
+
 export interface Fach {
   id: Id
   name: string
   istEigenerKurs: boolean
+  farbe: KursFarbe
+  /** Bei eigenen Kursen: wer ihn erstellt hat (z. B. «Frau Keller») */
+  von: string | null
 }
 
 export interface Thema {
@@ -81,6 +87,7 @@ export interface KursStand {
   fachId: Id
   name: string
   istEigenerKurs: boolean
+  farbe: KursFarbe
   /** 0 bis 100 */
   prozent: number
 }
@@ -91,6 +98,7 @@ export interface ZuletztGespielt {
   fachId: Id
   fachName: string
   istEigenerKurs: boolean
+  farbe: KursFarbe
   prozent: number
   /** Wie viele von 7 Sternen erreicht wurden (0 bis 7) */
   sterne: number
@@ -113,11 +121,26 @@ export interface ThemaStand {
   sterne: number
 }
 
+/** Ein Kurs auf der Seite «Alle Kurse» */
+export interface KursUebersicht {
+  fachId: Id
+  name: string
+  istEigenerKurs: boolean
+  farbe: KursFarbe
+  von: string | null
+  /** 0 bis 100 */
+  prozent: number
+  rang: Rang | null
+  sterne: number
+  sterneMax: number
+}
+
 /** Alles, was die Fach-Seite eines Kindes braucht */
 export interface SchuelerFach {
   fachId: Id
   name: string
   istEigenerKurs: boolean
+  farbe: KursFarbe
   /** Rang im Fach: gilt, wenn in ALLEN Themen mindestens so viele Sterne da sind. null = noch kein Rang */
   rang: Rang | null
   sterne: number
