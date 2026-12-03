@@ -72,7 +72,74 @@
   --dauer-kurz: 120ms;
 }
 
-/* Platzhalter für das Schüler-Thema (später füllen) */
+/* Schüler-Thema: überschreibt die Lehrer-Werte, sobald <html data-thema="schueler"> gesetzt ist */
 [data-thema='schueler'] {
-  /* z. B. --farbe-seite: …; kommt mit dem Auftrag für die Schüler-Seiten */
+  /* Flächen */
+  --farbe-seite: #0a0d12;
+  --farbe-kopf: #07090d;
+  --farbe-flaeche: #121a28;
+  --farbe-flaeche-hover: #1a2538;
+  --farbe-text-leise: #aeb9cb;
+
+  /* Kopfzeile */
+  --kopf-linie: linear-gradient(90deg, transparent 0%, rgba(127, 240, 214, 0.5) 50%, transparent 100%);
+  --menue-aus: #a3aec0;
+  --farbe-knopf-kopf: #1c2a47;
+  --farbe-knopf-kopf-rand: #2b3b5e;
+
+  /* Grosse Karte oben (Spieler) */
+  --held-oben: #62728b;
+  --held-unten: #516079;
+  --held-rand: rgba(255, 255, 255, 0.14);
+  --held-text-leise: #cdd6e4;
+  --rang-plakette-flaeche: #0e121a;
+  --rang-plakette-rand: #8795ad;
+  --rang-plakette-text: #c5cfdf;
+  --karte-rand: #4a566b;
+
+  /* Münze, Flamme, Stern */
+  --muenze-hell: #ffe27a;
+  --muenze-dunkel: #e8a100;
+  --muenze-rand: #b27300;
+  --muenze-text: #ffe9a8;
+  --flamme-oben: #ffb02e;
+  --flamme-unten: #ff5a1f;
+  --flamme-innen: #ffe08a;
+  --stern-oben: #ffe566;
+  --stern-unten: #ffa800;
+  --stern-rand: #e08a00;
+
+  /* Kurs-Kacheln: pro Fach eine Farbe (oben, unten, Leuchten) */
+  --kurs-mathe-oben: #85dc62;
+  --kurs-mathe-unten: #2f9a25;
+  --kurs-mathe-glow: rgba(88, 214, 60, 0.38);
+  --kurs-deutsch-oben: #4fa8f0;
+  --kurs-deutsch-unten: #0b5fb4;
+  --kurs-deutsch-glow: rgba(40, 140, 240, 0.38);
+  --kurs-englisch-oben: #c58cea;
+  --kurs-englisch-unten: #7a2fb3;
+  --kurs-englisch-glow: rgba(170, 90, 230, 0.38);
+  --kurs-franzoesisch-oben: #ff9a3c;
+  --kurs-franzoesisch-unten: #e5620a;
+  --kurs-franzoesisch-glow: rgba(255, 130, 30, 0.38);
+  --kurs-eigen-oben: #ffd54a;
+  --kurs-eigen-unten: #d99a00;
+  --kurs-eigen-glow: rgba(255, 200, 60, 0.35);
+  --kachel-rand: rgba(255, 255, 255, 0.35);
+  --kachel-balken-leer: rgba(0, 0, 0, 0.35);
+  --kachel-balken-voll: rgba(255, 255, 255, 0.92);
+  --kachel-text-schatten: 0 1px 3px rgba(0, 0, 0, 0.4);
+
+  /* Leere Felder (gestrichelt) */
+  --leer-rand: rgba(255, 255, 255, 0.32);
+
+  /* Grössen */
+  --text-held: 76px;
+  --text-kachel: 28px;
+  --text-zahl: 24px;
+  --hoehe-kopf: 56px;
+  --hoehe-kachel: 128px;
+  --hoehe-leerfeld: 88px;
+  --hoehe-menue-unten: 64px;
+  --breite-inhalt: 1200px;
 }
