@@ -9,9 +9,9 @@ const einstellung = ref<KlassenEinstellung | null>(null)
 const gespeichert = ref(false)
 
 const pflichtWahl: { wert: ErklaerungPflicht; titel: string; text: string }[] = [
-  { wert: 'erstesMal', titel: 'Beim ersten Mal', text: 'Pflicht nur beim ersten Fehler pro Aufgabenart. Danach freiwillig mit 1 Coin Bonus. (Empfohlen)' },
+  { wert: 'erstesMal', titel: 'Beim ersten Mal', text: 'Pflicht nur beim ersten Fehler pro Aufgabenart. Danach freiwillig und kurz. (Empfohlen)' },
   { wert: 'immer', titel: 'Immer', text: 'Nach jeder falschen Antwort muss die ganze Erklärung angesehen werden.' },
-  { wert: 'freiwillig', titel: 'Nie Pflicht', text: 'Die Erklärung ist immer freiwillig. Wer sie ansieht, bekommt 1 Coin.' },
+  { wert: 'freiwillig', titel: 'Nie Pflicht', text: 'Die Erklärung ist immer freiwillig.' },
 ]
 const tempoWahl = [
   { wert: 1, titel: 'Schnell' },

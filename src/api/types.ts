@@ -244,8 +244,6 @@ export interface Runde {
   aufgaben: Aufgabe[]
   /** Countdown pro Erklärungs-Karte: 1 = so lang wie die Animation der Karte, 2 = doppelt so lang. Stellt später die Lehrperson pro Klasse ein. */
   erklaerungFaktor: number
-  /** Coins für eine freiwillig angesehene Erklärung */
-  erklaerungBonus: number
   /** Einstellung der Klasse des Kindes */
   erklaerungPflicht: ErklaerungPflicht
   /** Aufgabenarten, deren Erklärung das Kind schon gesehen hat */

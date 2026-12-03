@@ -5,12 +5,11 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Erklaerung } from '../../api'
 import BruchText from './BruchText.vue'
 import ErklaerungsBild from './ErklaerungsBild.vue'
-import MuenzeSymbol from './MuenzeSymbol.vue'
 import { bildDauer } from './erklaerungsZeit'
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
 /** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
-const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean; belohnung?: number }>()
+const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
 const merkeKarte = computed(() => ({ titel: 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, merke: true }))
@@ -87,7 +86,6 @@ const UMFANG = 2 * Math.PI * 15
   <div class="erk">
     <div class="erk__kopf">
       <h3 id="erklaerung-titel">Erklärung</h3>
-      <span v-if="belohnung" class="belohnung"><MuenzeSymbol :size="24" />Lies bis zum Schluss: +{{ belohnung }} {{ belohnung === 1 ? 'Coin' : 'Coins' }}</span>
       <ol class="punkte" :aria-label="`Schritt ${karte + 1} von ${karten.length}`">
         <li v-for="(_, i) in karten" :key="i" class="punkt" :class="{ 'punkt--jetzt': i === karte, 'punkt--da': i < karte }" />
       </ol>
@@ -125,7 +123,6 @@ const UMFANG = 2 * Math.PI * 15
 <style scoped>
 .erk { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .erk__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.belohnung { margin-right: auto; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border-radius: 999px; background: var(--aufg-coin-chip); border: 1px solid var(--aufg-coin-chip-rand); font-size: 18px; font-weight: 700; color: var(--aufg-frage-text); white-space: nowrap; }
 .erk h3 { margin: 0; font-size: 30px; color: var(--aufg-gold-text); }
 .punkte { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
 .punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); transition: background 0.2s, transform 0.2s; }
@@ -163,8 +160,6 @@ const UMFANG = 2 * Math.PI * 15
 @media (prefers-reduced-motion: reduce) { .erk__karte, .weiter--frei { animation: none; } }
 
 @media (max-width: 760px) {
-  .erk__kopf { flex-wrap: wrap; }
-  .belohnung { order: 3; flex: 1 1 100%; justify-content: center; margin: 0; font-size: 16px; white-space: normal; }
   .erk h3 { font-size: 24px; }
   .erk__karte--merke { flex-direction: column; align-items: stretch; gap: 12px; }
   .erk__karte--merke .erk__bild { align-self: center; }

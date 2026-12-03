@@ -129,8 +129,6 @@ const RUNDENLAENGE = 10
 const STERN_AB = 100
 /** So viele Hinweise darf man in einer Runde kaufen und bekommt den Stern trotzdem */
 const HINWEISE_FREI = 1
-/** Coins für eine freiwillig angesehene Erklärung */
-const ERKLAERUNG_BONUS = 1
 /* Einstellungen pro Klasse und welche Erklärungen ein Kind schon gesehen hat: im Browser gemerkt */
 const KLASSE_SCHLUESSEL = 'sidequests-test-klasse'
 const GESEHEN_SCHLUESSEL = 'sidequests-test-erklaerung-gesehen'
@@ -393,7 +391,6 @@ export const dummyApi: Api = {
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,
       erklaerungFaktor: einstellungVon(s.klasseId).erklaerungFaktor,
-      erklaerungBonus: ERKLAERUNG_BONUS,
       erklaerungPflicht: einstellungVon(s.klasseId).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
       alleGeloest: pool.length > 0 && frisch.length === 0,
@@ -411,15 +408,14 @@ export const dummyApi: Api = {
     s.coins += coins
     return Promise.resolve(s.coins)
   },
-  erklaerungVerstanden: (schuelerId, vorlage, bonus) => {
+  erklaerungVerstanden: (schuelerId, vorlage) => {
     const s = schueler.find((x) => x.id === schuelerId)
-    if (!s) return Promise.resolve(0)
+    if (!s) return Promise.resolve()
     const liste = erklaerungGesehen[s.id] ?? []
     if (!liste.includes(vorlage)) liste.push(vorlage)
     erklaerungGesehen[s.id] = liste
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
-    s.coins += bonus
-    return Promise.resolve(s.coins)
+    return Promise.resolve()
   },
   getKlassenEinstellung: (klasseId) => Promise.resolve(einstellungVon(klasseId)),
   setzeKlassenEinstellung: (klasseId, aenderung) => {

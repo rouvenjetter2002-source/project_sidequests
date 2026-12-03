@@ -32,8 +32,8 @@ export interface Api {
   startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix'): Promise<Runde | null>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number): Promise<number>
-  /** Das Kind hat die Erklärung einer Aufgabenart angesehen. Bei bonus > 0 gibt es Coins dafür. Gibt den neuen Kontostand zurück */
-  erklaerungVerstanden(schuelerId: Id, vorlage: string, bonus: number): Promise<number>
+  /** Das Kind hat die Erklärung einer Aufgabenart angesehen (merkt es sich) */
+  erklaerungVerstanden(schuelerId: Id, vorlage: string): Promise<void>
   /** Einstellungen der Lehrperson für eine Klasse */
   getKlassenEinstellung(klasseId: Id): Promise<KlassenEinstellung>
   setzeKlassenEinstellung(klasseId: Id, aenderung: Partial<KlassenEinstellung>): Promise<KlassenEinstellung>
