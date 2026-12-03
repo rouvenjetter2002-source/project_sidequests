@@ -71,7 +71,7 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .bild--merke .feld { font-size: 44px; min-width: 56px; }
 .bild--merke .etikett { font-size: 20px; }
 .kreis__gruppe { animation: kreis-rein 0.3s ease-out both; }
-.stueck { fill: rgba(255, 255, 255, 0.92); stroke: var(--aufg-karte); stroke-width: 4; stroke-linejoin: round; }
+.stueck { fill: rgba(255, 255, 255, 0.92); stroke: var(--aufg-knopf-text); stroke-width: 4.5; stroke-linejoin: round; }
 .stueck--gefaerbt { fill: var(--aufg-gold-2); }
 .stueck--gezaehlt { fill: var(--aufg-antwort-a-1); }
 .stueck--animiert { animation: faerben 0.3s ease-out var(--d) both; }
