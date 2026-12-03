@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { startKey } from '../composables/testSchueler'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -9,6 +9,7 @@ import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
+const router = useRouter()
 
 /** Auf der Startseite stehen höchstens vier Kurse, drei zuletzt Gespielte und drei Abzeichen. */
 const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
@@ -23,12 +24,12 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
     <section class="abschnitt" aria-labelledby="kurse-titel">
       <div class="kopfzeile">
         <h2 id="kurse-titel">Deine Kurse</h2>
-        <RouterLink to="/schueler/kurse" class="alle">
+        <button type="button" class="alle" @click="router.push('/schueler/kurse')">
           Alle Kurse
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 5l7 7-7 7" />
           </svg>
-        </RouterLink>
+        </button>
       </div>
       <div class="kacheln">
         <KursKachel v-for="k in kurse" :key="k.fachId" :kurs="k" />
@@ -77,13 +78,17 @@ h2 {
 }
 
 .alle {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-size: var(--text-alle-kurse);
   font-weight: 600;
   color: var(--farbe-text-leise);
-  text-decoration: none;
 }
 
 .alle:hover {

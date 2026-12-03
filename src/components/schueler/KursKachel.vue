@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import type { KursStand } from '../../api'
 import { kursFarbe } from './kursFarbe'
 
 const props = defineProps<{ kurs: KursStand }>()
+const router = useRouter()
 
 const f = computed(() => kursFarbe(props.kurs.fachId, props.kurs.istEigenerKurs))
 const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 </script>
 
 <template>
-  <RouterLink to="/schueler/kurse" class="kachel" :class="`kachel--${f}`">
+  <button type="button" class="kachel" :class="`kachel--${f}`" @click="router.push('/schueler/kurse')">
     <span class="kachel__innen" aria-hidden="true" />
     <span class="kachel__inhalt">
       <span class="kachel__name">{{ kurs.name }}</span>
@@ -20,7 +21,7 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
         <span class="balken__voll" :style="{ width: breite }" />
       </span>
     </span>
-  </RouterLink>
+  </button>
 </template>
 
 <style scoped>
@@ -31,6 +32,11 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
   --kg: var(--kurs-eigen-glow);
   position: relative;
   display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
   height: var(--hoehe-kachel);
   border-radius: var(--radius-kachel);
   overflow: hidden;
@@ -44,38 +50,18 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
   transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
 }
 
-.kachel::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
-  transform: translateX(-120%);
-  transition: transform 0.6s ease;
-  pointer-events: none;
-}
-
 .kachel:hover,
 .kachel:focus-visible {
-  transform: translateY(-6px) scale(1.02);
-  filter: brightness(1.08) saturate(1.1);
-  box-shadow:
-    0 0 38px 2px color-mix(in srgb, var(--kg) 55%, transparent),
-    0 0 80px -10px color-mix(in srgb, var(--kg) 40%, transparent),
-    var(--kachel-schatten-aussen);
-}
-
-.kachel:hover::after,
-.kachel:focus-visible::after {
-  transform: translateX(120%);
+  transform: translateY(-3px);
+  filter: brightness(1.05);
 }
 
 .kachel:active {
-  transform: translateY(-1px) scale(0.99);
+  transform: translateY(-1px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kachel,
-  .kachel::after {
+  .kachel {
     transition: none;
   }
 }

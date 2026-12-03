@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { api, type SchuelerStart } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
@@ -9,6 +9,9 @@ import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueS
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
+const router = useRouter()
+/** Knöpfe statt Links: so blendet der Browser unten keine Adresse ein. */
+const gehe = (ziel: string) => router.push(ziel)
 
 const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
   { id: 'start', label: 'Start', symbol: 'start', to: '/schueler' },
@@ -25,11 +28,7 @@ const BREITE = 1440
 const HOEHE = 900
 const fenster = ref({ b: BREITE, h: HOEHE })
 const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / BREITE, fenster.value.h / HOEHE)))
-const seitenStil = computed(() => ({
-  zoom: String(massstab.value),
-  width: `${fenster.value.b / massstab.value}px`,
-  height: `${fenster.value.h / massstab.value}px`,
-}))
+const buehneStil = computed(() => ({ zoom: String(massstab.value) }))
 function messen() {
   fenster.value = { b: window.innerWidth, h: window.innerHeight }
 }
@@ -65,19 +64,21 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="seite" :style="seitenStil">
+  <div class="aussen">
+  <div class="seite" :style="buehneStil">
     <header class="kopf">
-      <RouterLink to="/schueler" class="logo" aria-current-value="false">
+      <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
         <LogoMarke :size="34" />
         <span>Sidequests</span>
-      </RouterLink>
+      </button>
 
       <nav class="menue" aria-label="Hauptmenü">
-        <RouterLink
+        <button
           v-for="punkt in menu"
           :key="punkt.id"
-          :to="punkt.to"
+          type="button"
           class="menue__punkt"
+          @click="gehe(punkt.to)"
           :class="{ 'menue__punkt--aktiv': route.meta.menu === punkt.id }"
           :aria-label="punkt.label"
           :aria-current="route.meta.menu === punkt.id ? 'page' : undefined"
@@ -85,7 +86,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
         >
           <MenueSymbol :name="punkt.symbol" :size="31" />
           <span v-if="route.meta.menu === punkt.id" class="menue__strich" />
-        </RouterLink>
+        </button>
       </nav>
 
       <div class="rechts">
@@ -100,12 +101,12 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
             <circle class="innen-fuell" cx="12" cy="17.3" r="1.3" />
           </svg>
         </button>
-        <RouterLink to="/schueler/waehlen" class="knopf" aria-label="Abmelden" title="Abmelden">
+        <button type="button" class="knopf" aria-label="Abmelden" title="Abmelden" @click="gehe('/schueler/waehlen')">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.5 5A2 2 0 0 1 5.5 3H11.5v3.6H7.1v10.8H11.5V21H5.5a2 2 0 0 1-2-2z" fill-opacity=".62" />
             <path d="M13.2 6.8 21 12l-7.8 5.2v-3.2H9v-4h4.2z" />
           </svg>
-        </RouterLink>
+        </button>
       </div>
     </header>
 
@@ -114,7 +115,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
       <div v-else-if="geladen" class="fehlt">
         <h1>Kind nicht gefunden</h1>
         <p>Dieses Beispiel-Kind gibt es nicht (mehr).</p>
-        <RouterLink to="/schueler/waehlen">Beispiel-Kind wählen</RouterLink>
+        <button type="button" class="textknopf" @click="gehe('/schueler/waehlen')">Beispiel-Kind wählen</button>
       </div>
     </main>
 
@@ -122,11 +123,22 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
       <p>Hier steht bald eine kurze Erklärung für dich.</p>
     </AppModal>
   </div>
+  </div>
 </template>
 
 <style scoped>
-.seite {
+.aussen {
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
+  background: var(--seite-verlauf);
+}
+
+.seite {
+  width: 1440px;
+  height: 900px;
+  margin: 0 auto;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   background: var(--seite-verlauf);
@@ -142,7 +154,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
   box-sizing: border-box;
   padding: 0 var(--seitenrand);
   flex-shrink: 0;
-  background: var(--kopf-flaeche);
+  background: none;
 }
 
 .kopf::after {
@@ -153,6 +165,22 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
   left: 0;
   height: 1px;
   background: var(--kopf-linie);
+}
+
+.logo,
+.menue__punkt,
+.textknopf {
+  border: 0;
+  padding: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.textknopf {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-alle-kurse);
+  text-decoration: underline;
 }
 
 .logo {
@@ -189,7 +217,6 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 }
 
 .menue__punkt:hover svg {
-  transform: translateY(-2px) scale(1.08);
   filter: drop-shadow(0 0 8px var(--menue-leuchten));
 }
 
@@ -253,8 +280,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 }
 
 .knopf:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.25);
+  filter: brightness(1.2);
 }
 
 .knopf:active {
@@ -287,7 +313,6 @@ button:focus-visible {
   flex-direction: column;
   gap: var(--abstand-abschnitte);
   min-height: 0;
-  overflow: hidden;
 }
 
 .fehlt {

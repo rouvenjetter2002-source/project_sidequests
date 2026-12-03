@@ -1,28 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { useRouter } from 'vue-router'
 import type { ZuletztGespielt } from '../../api'
 import { symbolBilder } from '../../assets/design'
 import { kursFarbe } from './kursFarbe'
 
 const props = defineProps<{ eintrag: ZuletztGespielt }>()
+const router = useRouter()
 const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigenerKurs))
 </script>
 
 <template>
-  <RouterLink to="/schueler/kurse" class="karte" :class="`karte--${f}`">
+  <button type="button" class="karte" :class="`karte--${f}`" @click="router.push('/schueler/kurse')">
     <span class="titel">{{ eintrag.themaName }}</span>
     <span class="fach">{{ eintrag.fachName }}</span>
     <span class="prozent">{{ eintrag.prozent }}&nbsp;%</span>
     <span class="sterne" role="img" :aria-label="`${eintrag.sterne} von 6 Sternen`">
       <img v-for="i in 6" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > eintrag.sterne }" />
     </span>
-  </RouterLink>
+  </button>
 </template>
 
 <style scoped>
 .karte {
   --akzent: var(--karte-eigen);
+  font-family: inherit;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -42,8 +45,8 @@ const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigene
 
 .karte:hover,
 .karte:focus-visible {
-  transform: translateY(-4px);
-  filter: brightness(1.15);
+  transform: translateY(-2px);
+  filter: brightness(1.1);
   border-color: var(--akzent);
 }
 
