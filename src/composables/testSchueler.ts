@@ -6,7 +6,7 @@ import { ref, watch, type InjectionKey, type Ref } from 'vue'
 import type { SchuelerStart } from '../api'
 
 const SCHLUESSEL = 'sidequests-test-schueler'
-/** Standard: «Glitch» (Hugo B.), wie im Vorbild-Bild */
+/** Standard: «Neu angemeldet» (Glitch) */
 const STANDARD = '8'
 
 function lese(): string {

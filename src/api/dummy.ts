@@ -9,7 +9,7 @@ import type { Abzeichen, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schuel
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
 const schueler: Schueler[] = [
-  { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 12, figur: 'fuchs', hintergrund: 'facetten', rahmen: 'silber', namenStil: 'minze' },
+  { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 12, coins: 45, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 3, figur: 'fuchs', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
   { id: '2', name: 'Ben K.', benutzername: 'ben.k', passwort: 'tpwlm807', klasseId: '1', sterne: 35, coins: 95, zuletztAktiv: '2026-12-01T09:40:00', spielername: 'Blitz', serie: 2, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
   { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'wolf', hintergrund: 'nebel', rahmen: 'silber', namenStil: 'minze' },
   { id: '4', name: 'Dario S.', benutzername: 'dario.s', passwort: 'mbzfe369', klasseId: '1', sterne: 12, coins: 40, zuletztAktiv: '2026-11-24T08:05:00', spielername: 'Zimt', serie: 0, figur: 'hase', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
@@ -100,7 +100,8 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string): ThemaStand[] {
-  const vorgabeRang = VORGABEN[VORGABE_VON[s.id] ?? '']?.rang
+  const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
+  const vorgabeRang = vorgabe?.rang
   const rangNr = vorgabeRang ? RAENGE.indexOf(vorgabeRang) + 1 : 0
   return themen
     .filter((t) => t.fachId === fachId)
@@ -108,13 +109,22 @@ function themenStand(s: Schueler, fachId: string): ThemaStand[] {
       const p = erzeugeFortschritt(s, t).prozent
       let sterne = Math.min(6, Math.floor(p / (100 / 7)))
       if (rangNr > 0) sterne = i === 0 ? rangNr : Math.max(sterne, rangNr)
+      if (vorgabe?.anfaenger) {
+        sterne = i < 2 ? 1 : 0
+        return { themaId: t.id, name: t.name, stufe: Math.min(7, sterne + 1) as Stufe, prozent: [45, 30, 20, 10][i % 4], sterne }
+      }
       const prozent = sterne >= MAX_STERNE ? 100 : Math.round(((p * 7) % 100) * 0.79)
       return { themaId: t.id, name: t.name, stufe: Math.min(7, sterne + 1) as Stufe, prozent, sterne }
     })
 }
 
+/** Neu angemeldete Kinder (Beispiel «Glitch») haben erst die vier Standard-Kurse. */
+function faecherFuer(s: Schueler): Fach[] {
+  return s.id === NEU_ANGEMELDET ? faecher.filter((f) => !f.istEigenerKurs) : faecher
+}
+
 function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
-  const fach = faecher.find((f) => f.id === fachId)
+  const fach = faecherFuer(s).find((f) => f.id === fachId)
   if (!fach) return null
   const liste = themenStand(s, fachId)
   return {
@@ -137,12 +147,17 @@ function kursProzent(s: Schueler, fachId: string): number {
 }
 
 /** Fest vorgegebene Beispiel-Werte, damit die Startseite wie im Design aussieht. */
-const VORGABEN: Record<string, { rang: Rang; kurse: number[]; zuletzt: [string, number, number][]; abzeichen: string[] }> = {
-  standard: {
-    rang: 'Silber',
-    kurse: [72, 54, 68, 61],
-    zuletzt: [['m2', 90, 1], ['d5', 70, 2], ['e1', 100, 4]],
-    abzeichen: ['feuerstarter', 'sternensammler', 'sammler'],
+const VORGABEN: Record<
+  string,
+  { rang: Rang | null; anfaenger?: boolean; kurse: number[]; zuletzt: [string, number, number][]; abzeichen: string[] }
+> = {
+  /** Anfänger: ein paar erste Schritte, noch kein Rang */
+  anfaenger: {
+    rang: null,
+    anfaenger: true,
+    kurse: [18, 12, 9, 6],
+    zuletzt: [['m2', 40, 1], ['e1', 30, 1]],
+    abzeichen: ['sammler'],
   },
   profi: {
     rang: 'Champion',
@@ -150,14 +165,9 @@ const VORGABEN: Record<string, { rang: Rang; kurse: number[]; zuletzt: [string, 
     zuletzt: [['m2', 100, 7], ['d4', 95, 6], ['e1', 100, 7]],
     abzeichen: ['perfekte-woche', 'allrounder', 'sterneregen'],
   },
-  zwei: {
-    rang: 'Silber',
-    kurse: [72, 54, 68, 61],
-    zuletzt: [['m2', 90, 1], ['d5', 70, 2], ['e1', 100, 4]],
-    abzeichen: ['feuerstarter', 'sternensammler'],
-  },
 }
-const VORGABE_VON: Record<string, string> = { '1': 'standard', '9': 'standard', '7': 'profi', '2': 'zwei' }
+const NEU_ANGEMELDET = '8'
+const VORGABE_VON: Record<string, string> = { '1': 'anfaenger', '7': 'profi' }
 
 const ABZEICHEN_NAMEN: Record<string, string> = {
   feuerstarter: 'Feuerstarter',
@@ -176,7 +186,7 @@ function abzeichenFuer(s: Schueler): Abzeichen[] {
 
 function erzeugeKurse(s: Schueler): KursUebersicht[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
-  return faecher.map((f, i) => {
+  return faecherFuer(s).map((f, i) => {
     const fach = erzeugeFach(s, f.id)!
     return {
       fachId: f.id,
@@ -196,7 +206,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
   const fach = (id: string) => faecher.find((f) => f.id === id)
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
   const rang = rangAusThemen(themenStand(s, 'mathe'))
-  const kurse = faecher.map((f, i) => ({
+  const kurse = faecherFuer(s).map((f, i) => ({
     fachId: f.id,
     name: f.name,
     istEigenerKurs: f.istEigenerKurs,
@@ -263,6 +273,12 @@ export const dummyApi: Api = {
     if (!s) return kopie(null)
     return kopie({ schueler: s, fortschritt: themen.map((t) => erzeugeFortschritt(s, t)) })
   },
+  getBeispielKinder: () =>
+    kopie([
+      { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null' },
+      { id: '1', titel: 'Anfänger', beschreibung: 'Erste Schritte gemacht, noch kein Rang' },
+      { id: '7', titel: 'Profi', beschreibung: 'Champion, viele Sterne und Abzeichen' },
+    ]),
   getSchuelerKurse: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeKurse(s) : [])

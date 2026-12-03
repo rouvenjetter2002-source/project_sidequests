@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, type Schueler } from '../api'
+import { api, type BeispielKind } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import AppButton from '../components/ui/AppButton.vue'
 import AppPanel from '../components/ui/AppPanel.vue'
 
 const router = useRouter()
-const schueler = ref<Schueler[]>([])
+const kinder = ref<BeispielKind[]>([])
 
 onMounted(async () => {
-  schueler.value = await api.getSchueler('1')
+  kinder.value = await api.getBeispielKinder()
 })
 
 function waehle(id: string) {
@@ -26,10 +26,11 @@ function waehle(id: string) {
       Nur zum Ausprobieren, das ist kein Login. Du siehst die Startseite so, wie das gewählte Kind sie sieht. Später ersetzt
       die richtige Anmeldung diese Seite.
     </p>
-    <AppPanel titel="Kinder der Klasse 5b">
+    <AppPanel titel="Drei Ansichten">
       <ul class="liste">
-        <li v-for="s in schueler" :key="s.id">
-          <AppButton :text="s.spielername" variante="sekundaer" @click="waehle(s.id)" />
+        <li v-for="k in kinder" :key="k.id" class="eintrag">
+          <AppButton :text="k.titel" variante="sekundaer" @click="waehle(k.id)" />
+          <span class="leise">{{ k.beschreibung }}</span>
         </li>
       </ul>
     </AppPanel>
@@ -48,9 +49,16 @@ function waehle(id: string) {
   color: var(--farbe-text-leise);
 }
 
+.eintrag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--abstand-1);
+}
+
 .liste {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--abstand-3);
   margin: 0;
   padding: 0;

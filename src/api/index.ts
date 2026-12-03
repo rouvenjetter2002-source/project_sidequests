@@ -5,6 +5,13 @@
 import type { Fach, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Thema } from './types'
 import { dummyApi } from './dummy'
 
+/** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
+export interface BeispielKind {
+  id: Id
+  titel: string
+  beschreibung: string
+}
+
 export interface Api {
   getKlassen(): Promise<Klasse[]>
   getSchueler(klasseId: Id): Promise<Schueler[]>
@@ -15,6 +22,8 @@ export interface Api {
   getSchuelerDetail(schuelerId: Id): Promise<SchuelerDetail | null>
   /** Startseite eines Kindes. null, wenn es das Kind nicht gibt */
   getSchuelerStart(schuelerId: Id): Promise<SchuelerStart | null>
+  /** Die drei Beispiel-Ansichten (Neu angemeldet, Anfänger, Profi) */
+  getBeispielKinder(): Promise<BeispielKind[]>
   /** Alle Kurse eines Kindes (Seite «Alle Kurse») */
   getSchuelerKurse(schuelerId: Id): Promise<KursUebersicht[]>
   /** Fach-Seite eines Kindes. null, wenn es Kind oder Fach nicht gibt */
