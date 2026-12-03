@@ -100,7 +100,9 @@ const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hinterg
 /** Bevorzugt die freigestellte Figur; fehlt sie noch, dient die Figurenkarte als Ersatz */
 const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
 const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
-const FIGUR_HOEHE = 196
+/** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
+const FIGUR_HOEHE = computed(() => (pixelBreite.value <= 760 ? 110 : 196))
+const FIGUR_BREITE = computed(() => (pixelBreite.value <= 760 ? 150 : 260))
 </script>
 
 <template>
@@ -153,8 +155,8 @@ const FIGUR_HOEHE = 196
       </template>
     </svg>
 
-    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${Math.max(135, figurPunkt.x) * mass}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (freigestellt ? 6 : 30)) * mass}px` }">
-      <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${260 * mass}px` }" />
+    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${Math.max(FIGUR_BREITE / 2 + 5, figurPunkt.x) * mass}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (freigestellt ? 6 : 30)) * mass}px` }">
+      <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
     </div>
 
     <span class="chip chip--links">
