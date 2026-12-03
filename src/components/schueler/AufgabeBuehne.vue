@@ -227,7 +227,7 @@ const FIGUR_HOEHE = 196
 .haken { fill: none; stroke: var(--aufg-frage-text); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
 .kreuz { fill: none; stroke: var(--aufg-frage-text); stroke-width: 4.2; stroke-linecap: round; }
 .knoten-leer { fill: var(--aufg-knoten-leer); stroke: var(--aufg-knoten-leer-rand); stroke-width: 2; }
-.knoten-nr { fill: var(--aufg-knoten-leer-text); font-size: 16px; font-weight: 700; font-family: inherit; }
+.knoten-nr { fill: var(--aufg-knoten-leer-text); font-size: 19px; font-weight: 700; font-family: inherit; }
 .weg-rand { fill: var(--aufg-weg-flaeche); }
 .fahne-schatten { fill: var(--aufg-schatten-mittel); }
 .fahne-sockel { fill: var(--aufg-weg-flaeche); opacity: 0.85; }
@@ -261,14 +261,14 @@ const FIGUR_HOEHE = 196
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  height: 42px;
   box-sizing: border-box;
   padding: 0 14px;
   border-radius: 9px;
   border: 1px solid var(--aufg-chip-rand);
   background: var(--aufg-chip-flaeche);
   color: var(--aufg-chip-text);
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 700;
 }
 .chip--links { left: 18px; }

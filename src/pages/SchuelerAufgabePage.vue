@@ -371,7 +371,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   justify-content: space-between;
 }
 .titelzeile__fach {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -379,7 +379,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .titelzeile__thema {
   margin: 2px 0 0;
-  font-size: 28px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--aufg-frage-text);
@@ -388,14 +388,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 40px;
-  padding: 0 18px;
-  border-radius: 9px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
   border: 1px solid var(--aufg-beenden-rand);
   background: var(--aufg-beenden-flaeche);
   color: var(--aufg-beenden-text);
   font: inherit;
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -421,7 +421,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   margin: 0;
   display: flex;
   align-items: center;
-  min-height: 56px;
+  min-height: 68px;
   font-size: var(--text-aufg-frage);
   font-weight: 700;
   line-height: 1.1;
@@ -442,9 +442,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 72px;
+  height: 88px;
   box-sizing: border-box;
-  padding: 0 18px 0 12px;
+  padding: 0 20px 0 14px;
   border-radius: 14px;
   background: var(--aufg-hinweis-karte);
   border: 1px solid var(--aufg-hinweis-rand);
@@ -453,8 +453,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .hinweis__glut {
   flex: none;
-  width: 46px;
-  height: 46px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -464,8 +464,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-aufstieg-zahl);
 }
 .hinweis__inhalt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.hinweis__etikett { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
-.hinweis__text { font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--aufg-frage-text); }
+.hinweis__etikett { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
+.hinweis__text { font-size: 25px; font-weight: 600; line-height: 1.2; color: var(--aufg-frage-text); }
 @keyframes hinweis-rein { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 .antworten {
@@ -484,7 +484,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 18px;
   height: var(--hoehe-aufg-antwort);
   box-sizing: border-box;
   padding: 0 22px;
@@ -510,13 +510,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .antwort__buchstabe {
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 24px;
   background: var(--aufg-buchstabe-flaeche);
   color: var(--bu);
 }
@@ -546,20 +546,20 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   gap: 20px;
-  min-height: 88px;
+  min-height: 100px;
   box-sizing: border-box;
   padding: 0 14px 0 20px;
   border-radius: 12px;
 }
-.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; height: 88px; min-height: 88px; padding: 0; }
-.leiste__hinweis { font-size: 16px; font-weight: 600; color: var(--aufg-falsch); }
+.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; height: 100px; min-height: 100px; padding: 0; }
+.leiste__hinweis { font-size: 20px; font-weight: 600; color: var(--aufg-falsch); }
 .leiste:not(.leiste--frage) { animation: rein 0.35s ease-out; }
 .leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
 .leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
 .leiste__kreis {
   flex: none;
-  width: 52px;
-  height: 52px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -568,51 +568,51 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .leiste--richtig .leiste__kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
 .leiste--falsch .leiste__kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
-.leiste__titel { flex: none; font-size: 32px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.leiste__titel { flex: none; font-size: 40px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .leiste--richtig .leiste__titel { color: var(--aufg-richtig); }
 .leiste--falsch .leiste__titel { color: var(--aufg-falsch); }
 .leiste__trenner { flex: none; width: 2px; height: 44px; border-radius: 1px; background: var(--aufg-trenner); }
-.leiste__text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 600; color: var(--aufg-leiste-text); }
+.leiste__text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 28px; font-weight: 600; color: var(--aufg-leiste-text); }
 .leiste__rechts { flex: none; display: flex; align-items: center; gap: 12px; }
 
 .coinchip {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
+  height: 58px;
   box-sizing: border-box;
-  padding: 0 20px 0 14px;
+  padding: 0 22px 0 14px;
   border-radius: 12px;
   background: var(--aufg-coin-chip);
   border: 1px solid var(--aufg-coin-chip-rand);
-  font-size: 23px;
+  font-size: 28px;
   font-weight: 700;
   color: var(--aufg-frage-text);
   white-space: nowrap;
 }
-.coinchip--gross { height: 56px; }
+.coinchip--gross { height: 64px; }
 
 .knopf {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  width: 240px;
-  height: 58px;
-  border-radius: 10px;
+  width: 260px;
+  height: 66px;
+  border-radius: 12px;
   border: 0;
   background: var(--aufg-knopf-flaeche);
   box-shadow: var(--aufg-knopf-schatten);
   color: var(--aufg-knopf-text);
   font: inherit;
-  font-size: 18px;
+  font-size: 23px;
   font-weight: 700;
   cursor: pointer;
 }
 .knopf:hover:not(:disabled) { filter: brightness(1.04); }
 .knopf:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 .knopf--zweit {
-  width: 220px;
+  width: 260px;
   border: 2px solid var(--aufg-zweit-rand);
   background: var(--aufg-zweit-flaeche);
   box-shadow: none;
@@ -622,14 +622,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  height: 56px;
-  padding: 0 20px;
-  border-radius: 10px;
+  height: 66px;
+  padding: 0 24px;
+  border-radius: 12px;
   border: 2px solid var(--aufg-gold-rand);
   background: var(--aufg-gold-hinter);
   color: var(--aufg-gold-text);
   font: inherit;
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -639,10 +639,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 14px;
-  height: 72px;
+  gap: 16px;
+  height: 88px;
   box-sizing: border-box;
-  padding: 0 10px 0 12px;
+  padding: 0 12px 0 14px;
   border-radius: 14px;
   border: 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
@@ -666,18 +666,18 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-gold-1);
 }
 .hinweis-knopf__text { display: flex; flex-direction: column; gap: 2px; }
-.hinweis-knopf__text b { font-size: 19px; font-weight: 700; line-height: 1.1; }
-.hinweis-knopf__text small { font-size: 13px; font-weight: 600; opacity: 0.75; }
+.hinweis-knopf__text b { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.hinweis-knopf__text small { font-size: 15px; font-weight: 600; opacity: 0.75; }
 .hinweis-knopf__preis {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 48px;
-  padding: 0 14px 0 10px;
+  height: 56px;
+  padding: 0 16px 0 12px;
   border-radius: 12px;
   background: var(--aufg-hinweis-knopf-symbol);
   color: var(--aufg-frage-text);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 700;
 }
 .hinweis-knopf--leer {
@@ -702,7 +702,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   background: var(--aufg-schleier);
 }
 .erklaerung {
-  width: min(720px, 100%);
+  width: min(900px, 100%);
   box-sizing: border-box;
   padding: 24px 28px;
   border-radius: 12px;
@@ -714,8 +714,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   align-items: flex-start;
   gap: 14px;
 }
-.erklaerung h3 { margin: 0; font-size: 28px; color: var(--aufg-gold-text); }
-.erklaerung p { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.4; color: var(--aufg-frage-text); }
+.erklaerung h3 { margin: 0; font-size: 34px; color: var(--aufg-gold-text); }
+.erklaerung p { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.4; color: var(--aufg-frage-text); }
 .erklaerung .knopf { align-self: flex-end; }
 
 /* Ende */
@@ -729,8 +729,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .ende-kopf--aufstieg { border-bottom-color: var(--aufg-aufstieg-linie); }
 .ende-kreis {
   flex: none;
-  width: 68px;
-  height: 68px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -747,22 +747,22 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-aufstieg-zahl);
 }
 .ende-text { flex: 1; min-width: 0; }
-.ende-titel { margin: 0; font-size: 42px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
+.ende-titel { margin: 0; font-size: 52px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
 .ende-titel--gold { background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.ende-klein { margin-top: 8px; font-size: 22px; font-weight: 500; color: var(--aufg-text-leise); }
+.ende-klein { margin-top: 8px; font-size: 28px; font-weight: 500; color: var(--aufg-text-leise); }
 
 .fortschritt { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .fortschritt__zeile { display: flex; align-items: center; gap: 24px; }
-.fortschritt__zahl { flex: none; min-width: 104px; font-size: 44px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); }
+.fortschritt__zahl { flex: none; min-width: 130px; font-size: 56px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); }
 .fortschritt__balken { flex: 1; position: relative; height: 30px; border-radius: 15px; background: var(--aufg-balken-hinter); box-shadow: var(--aufg-balken-schatten); }
 .fortschritt__fuellung { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 15px; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); }
 .fortschritt__stern { flex: none; height: 60px; width: auto; opacity: 0.45; filter: grayscale(1); }
-.fortschritt__text { margin: 14px 0 0 128px; font-size: 22px; font-weight: 500; color: var(--aufg-text-leise); }
+.fortschritt__text { margin: 14px 0 0 154px; font-size: 28px; font-weight: 500; color: var(--aufg-text-leise); }
 
 .belohnungen { flex: 1; display: flex; align-items: center; gap: 16px; }
 .belohnung {
   flex: 1;
-  height: 84px;
+  height: 104px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -772,12 +772,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   background: var(--aufg-coin-chip);
   border: 2px solid var(--aufg-coin-chip-rand);
 }
-.belohnung img { height: 44px; width: auto; flex: none; }
+.belohnung img { height: 56px; width: auto; flex: none; }
 .belohnung--rang { border-color: var(--aufg-aufstieg-rand); }
-.belohnung--rang img { height: 64px; }
-.belohnung__klein { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--aufg-text-klein); }
+.belohnung--rang img { height: 80px; }
+.belohnung__klein { font-size: 16px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--aufg-text-klein); }
 .belohnung__klein--gold { color: var(--aufg-aufstieg-text); }
-.belohnung__gross { margin-top: 4px; font-size: 28px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
+.belohnung__gross { margin-top: 4px; font-size: 36px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
 
 .ende-knoepfe { display: flex; gap: 14px; justify-content: flex-end; align-items: center; }
 
