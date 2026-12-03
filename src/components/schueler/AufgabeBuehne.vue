@@ -34,11 +34,21 @@ onMounted(() => {
 })
 onUnmounted(() => beobachter?.disconnect())
 
-/** Ist die Bühne niedriger als im Design, wird alles gleichmässig kleiner gezeichnet */
-const mass = computed(() => pixelHoehe.value / HOEHE)
-const breite = computed(() => pixelBreite.value / mass.value)
-
 const anzahl = computed(() => props.verlauf.length)
+
+/** Ist die Bühne niedriger als im Design, wird alles gleichmässig kleiner gezeichnet */
+/** Auf dem Handy läuft der Weg in zwei Reihen (Schlangenlinie), damit die Punkte Platz haben */
+const istHandy = computed(() => pixelBreite.value <= 760)
+const mass = computed(() => (istHandy.value ? 1 : pixelHoehe.value / HOEHE))
+const breite = computed(() => pixelBreite.value / mass.value)
+const viewHoehe = computed(() => (istHandy.value ? pixelHoehe.value : HOEHE))
+const knotenMass = computed(() => (istHandy.value ? 0.82 : 1))
+const fahnenMass = computed(() => (istHandy.value ? 0.62 : 1))
+const REIHE_OBEN = 132
+const REIHE_UNTEN = 226
+const RAND_HANDY = 46
+const reihenLaenge = computed(() => Math.ceil(anzahl.value / 2))
+
 const fertig = computed(() => props.verlauf.filter((v) => v !== null).length)
 
 function hoehe(i: number): number {
@@ -50,36 +60,63 @@ function hoehe(i: number): number {
 
 /** Punkte 1 bis n−1; der letzte Punkt ist die Fahne */
 const punkte = computed(() =>
-  props.verlauf.map((status, i) => ({
-    nr: i + 1,
-    status,
-    x: RAND + ((breite.value - 2 * RAND) * i) / Math.max(1, anzahl.value - 1),
-    y: hoehe(i),
-  })),
+  props.verlauf.map((status, i) => {
+    if (istHandy.value) {
+      const reihe = reihenLaenge.value
+      const schritt = (breite.value - 2 * RAND_HANDY) / Math.max(1, reihe - 1)
+      const oben = i < reihe
+      const nr = oben ? i : i - reihe
+      const x = oben ? RAND_HANDY + nr * schritt : breite.value - RAND_HANDY - nr * schritt
+      const welle = Math.sin(nr * 1.3 + (oben ? 0 : 2)) * 6
+      return { nr: i + 1, status, x, y: (oben ? REIHE_OBEN : REIHE_UNTEN) + welle }
+    }
+    return {
+      nr: i + 1,
+      status,
+      x: RAND + ((breite.value - 2 * RAND) * i) / Math.max(1, anzahl.value - 1),
+      y: hoehe(i),
+    }
+  }),
 )
+
+/** Kurve von einem Punkt zum nächsten; zwischen den zwei Reihen gibt es eine Wende */
+function kurve(von: { x: number; y: number }, nach: { x: number; y: number }, i: number): string {
+  if (istHandy.value && i === reihenLaenge.value) {
+    const aus = 44
+    return `C${von.x + aus} ${von.y} ${nach.x + aus} ${nach.y} ${nach.x} ${nach.y}`
+  }
+  const mitte = (von.x + nach.x) / 2
+  return `C${mitte} ${von.y} ${mitte} ${nach.y} ${nach.x} ${nach.y}`
+}
+const wegStart = computed(() => (istHandy.value ? 8 : 20))
 const weg = computed(() => {
   const p = punkte.value
   if (p.length === 0) return ''
-  let d = `M20 ${p[0].y} L${p[0].x} ${p[0].y}`
-  for (let i = 1; i < p.length; i++) {
-    const mitte = (p[i - 1].x + p[i].x) / 2
-    d += ` C${mitte} ${p[i - 1].y} ${mitte} ${p[i].y} ${p[i].x} ${p[i].y}`
-  }
+  let d = `M${wegStart.value} ${p[0].y} L${p[0].x} ${p[0].y}`
+  for (let i = 1; i < p.length; i++) d += ` ${kurve(p[i - 1], p[i], i)}`
   return d
 })
 /** Ein Stück Weg vor jeder Aufgabe, gefärbt nach der Antwort (grün richtig, rot falsch) */
 const segmente = computed(() => {
   const p = punkte.value
   return p.map((pt, i) => {
-    const von = i === 0 ? { x: 20, y: pt.y } : p[i - 1]
-    const mitte = (von.x + pt.x) / 2
-    return { d: `M${von.x} ${von.y} C${mitte} ${von.y} ${mitte} ${pt.y} ${pt.x} ${pt.y}`, status: pt.status }
+    const von = i === 0 ? { x: wegStart.value, y: pt.y } : p[i - 1]
+    return { d: `M${von.x} ${von.y} ${kurve(von, pt, i)}`, status: pt.status }
   })
 })
+/** Die Figur steht auf dem Punkt ihrer Aufgabe. Bei der letzten Aufgabe vor der Fahne, am Ende direkt daneben. */
 const figurPunkt = computed(() => {
   const p = punkte.value
   if (p.length === 0) return { x: RAND, y: 288 }
-  if (props.position >= p.length - 1) return { x: p[p.length - 1].x - 70, y: p[p.length - 1].y }
+  const letzter = p[p.length - 1]
+  if (props.position >= p.length - 1) {
+    const davor = p[p.length - 2] ?? letzter
+    const richtung = letzter.x >= davor.x ? 1 : -1
+    /* Bei der letzten Aufgabe steht sie auf halbem Weg zur Fahne, am Ende kurz davor */
+    const strecke = Math.abs(letzter.x - davor.x) || 100
+    const abstand = props.position >= p.length ? strecke * 0.22 : strecke * 0.55
+    return { x: letzter.x - richtung * abstand, y: letzter.y }
+  }
   return p[Math.max(0, props.position)]
 })
 
@@ -101,15 +138,16 @@ const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hinterg
 const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
 const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
-const FIGUR_HOEHE = computed(() => (pixelBreite.value <= 760 ? 110 : 196))
-const FIGUR_BREITE = computed(() => (pixelBreite.value <= 760 ? 150 : 260))
+const FIGUR_HOEHE = computed(() => (istHandy.value ? 74 : 196))
+const FIGUR_BREITE = computed(() => (istHandy.value ? 110 : 260))
+const figurX = computed(() => Math.min(pixelBreite.value - FIGUR_BREITE.value / 2 - 4, Math.max(FIGUR_BREITE.value / 2 + 4, figurPunkt.value.x * mass.value)))
 </script>
 
 <template>
   <div ref="buehne" class="buehne" :class="{ 'buehne--schlicht': !bild }">
     <img v-if="bild" class="buehne__bild" :src="bild" alt="" />
     <div v-if="bild" class="buehne__dunkel" />
-    <svg class="buehne__weg" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${HOEHE}`" aria-hidden="true">
+    <svg class="buehne__weg" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
       <defs>
         <linearGradient id="knoten-richtig" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="stop-richtig-1" />
@@ -130,20 +168,32 @@ const FIGUR_BREITE = computed(() => (pixelBreite.value <= 760 ? 150 : 260))
       </template>
 
       <template v-for="(p, i) in punkte" :key="p.nr">
-        <g v-if="i < punkte.length - 1" :key="`${p.nr}-${p.status}`" :class="{ 'knoten-neu': p.status }">
-          <ellipse :cx="p.x" :cy="p.y + 22" rx="19" ry="5" class="schatten" />
-          <template v-if="p.status">
-            <circle :cx="p.x" :cy="p.y" r="21" :fill="p.status === 'richtig' ? 'url(#knoten-richtig)' : 'url(#knoten-falsch)'" />
-            <circle :cx="p.x" :cy="p.y" r="20" class="knoten-ring" />
-            <path v-if="p.status === 'richtig'" :d="`M${p.x - 8} ${p.y + 1}l5.5 5.5 10.5-11.5`" class="haken" />
-            <path v-else :d="`M${p.x - 7} ${p.y - 6}l14 14M${p.x + 7} ${p.y - 6}l-14 14`" class="kreuz" />
-          </template>
-          <template v-else>
-            <circle :cx="p.x" :cy="p.y" r="19" class="knoten-leer" />
-            <text :x="p.x" :y="p.y + 5.5" text-anchor="middle" class="knoten-nr">{{ p.nr }}</text>
-          </template>
+        <g v-if="i < punkte.length - 1" :key="`${p.nr}-${p.status}`" :transform="`translate(${p.x},${p.y}) scale(${knotenMass})`">
+          <g :class="{ 'knoten-neu': p.status }">
+            <ellipse cx="0" cy="22" rx="19" ry="5" class="schatten" />
+            <template v-if="p.status">
+              <circle cx="0" cy="0" r="21" :fill="p.status === 'richtig' ? 'url(#knoten-richtig)' : 'url(#knoten-falsch)'" />
+              <circle cx="0" cy="0" r="20" class="knoten-ring" />
+              <path v-if="p.status === 'richtig'" d="M-8 1l5.5 5.5 10.5-11.5" class="haken" />
+              <path v-else d="M-7 -6l14 14M7 -6l-14 14" class="kreuz" />
+            </template>
+            <template v-else>
+              <circle cx="0" cy="0" r="19" class="knoten-leer" />
+              <text x="0" y="6" text-anchor="middle" class="knoten-nr">{{ p.nr }}</text>
+            </template>
+          </g>
         </g>
-        <g v-else :transform="`translate(${p.x},${p.y})`">
+      </template>
+    </svg>
+
+    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? 2 : freigestellt ? 6 : 30)) * mass}px` }">
+      <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
+    </div>
+
+    <!-- Die Fahne liegt vor der Figur, damit die Figur «bei» der Fahne steht und sie nicht verdeckt -->
+    <svg class="buehne__weg buehne__fahne" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
+      <template v-if="punkte.length">
+        <g :transform="`translate(${punkte[punkte.length - 1].x},${punkte[punkte.length - 1].y}) scale(${fahnenMass})`">
           <ellipse cx="8" cy="9" rx="30" ry="7" class="fahne-schatten" />
           <ellipse cx="0" cy="5" rx="15" ry="5.5" class="weg-rand" />
           <ellipse cx="0" cy="3.5" rx="15" ry="5" class="fahne-sockel" />
@@ -154,10 +204,6 @@ const FIGUR_BREITE = computed(() => (pixelBreite.value <= 760 ? 150 : 260))
         </g>
       </template>
     </svg>
-
-    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${Math.max(FIGUR_BREITE / 2 + 5, figurPunkt.x) * mass}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (freigestellt ? 6 : 30)) * mass}px` }">
-      <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
-    </div>
 
     <span class="chip chip--links">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -204,6 +250,7 @@ const FIGUR_BREITE = computed(() => (pixelBreite.value <= 760 ? 150 : 260))
   position: absolute;
   inset: 0;
 }
+.buehne__fahne { pointer-events: none; }
 .weg {
   fill: none;
   stroke-linecap: round;
@@ -278,7 +325,13 @@ const FIGUR_BREITE = computed(() => (pixelBreite.value <= 760 ? 150 : 260))
 .chip--rechts { right: 18px; }
 
 @media (max-width: 760px) {
-  .buehne { height: 210px; min-height: 210px; flex: none; }
+  .buehne { height: 270px; min-height: 270px; flex: none; }
+  .weg--schatten { stroke-width: 34; }
+  .weg--rand { stroke-width: 30; }
+  .weg--flaeche { stroke-width: 26; }
+  .weg--punkte { stroke-width: 2; stroke-dasharray: 2 10; }
+  .weg--farbe { stroke-width: 26; }
+  .weg--farbe-punkte { stroke-width: 3; }
   .chip { top: 10px; height: 36px; font-size: 15px; padding: 0 10px; }
   .chip--links { left: 10px; }
   .chip--rechts { right: 10px; }
