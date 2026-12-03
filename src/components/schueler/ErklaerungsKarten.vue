@@ -5,8 +5,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Erklaerung } from '../../api'
 import BruchText from './BruchText.vue'
 import ErklaerungsBild from './ErklaerungsBild.vue'
+import { bildDauer } from './erklaerungsZeit'
 
-const props = defineProps<{ erklaerung: Erklaerung; sekunden: number }>()
+/** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
+const props = defineProps<{ erklaerung: Erklaerung; faktor: number }>()
 const emit = defineEmits<{ fertig: [] }>()
 
 const karten = computed(() => [
@@ -21,7 +23,9 @@ const letzte = computed(() => karte.value === karten.value.length - 1)
 const fortschritt = ref(0)
 const freiBis = ref(-1)
 const frei = computed(() => fortschritt.value >= 1)
-const rest = computed(() => Math.max(1, Math.ceil((1 - fortschritt.value) * props.sekunden)))
+/** Der Countdown dauert so lange wie die Animation der Karte */
+const dauer = computed(() => bildDauer(aktuell.value.bild) * props.faktor)
+const rest = computed(() => Math.max(1, Math.ceil((1 - fortschritt.value) * dauer.value)))
 let raf = 0
 
 function starte() {
@@ -36,7 +40,7 @@ function starte() {
   const schritt = (t: number) => {
     if (zuletzt) verstrichen += Math.min(t - zuletzt, 100)
     zuletzt = t
-    fortschritt.value = Math.min(1, verstrichen / (props.sekunden * 1000))
+    fortschritt.value = Math.min(1, verstrichen / (dauer.value * 1000))
     if (fortschritt.value >= 1) {
       freiBis.value = Math.max(freiBis.value, karte.value)
       return

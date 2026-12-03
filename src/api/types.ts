@@ -226,8 +226,8 @@ export interface Runde {
   /** Stufe 1 bis 7: so viele Coins gibt eine richtige Antwort */
   stufe: Stufe
   aufgaben: Aufgabe[]
-  /** So lange läuft der Countdown pro Erklärungs-Karte (Sekunden). Stellt später die Lehrperson pro Klasse ein. */
-  erklaerungSekunden: number
+  /** Countdown pro Erklärungs-Karte: 1 = so lang wie die Animation der Karte, 2 = doppelt so lang. Stellt später die Lehrperson pro Klasse ein. */
+  erklaerungFaktor: number
   /** Figur und Hintergrund des Kindes */
   figur: string | null
   hintergrund: string | null

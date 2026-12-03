@@ -422,7 +422,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Erklärung nach einer falschen Antwort -->
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
         <div class="erklaerung">
-          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :sekunden="runde.erklaerungSekunden" @fertig="verstanden" />
+          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" @fertig="verstanden" />
         </div>
       </div>
     </section>

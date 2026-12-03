@@ -3,14 +3,12 @@
    Die Animation startet, sobald die Karte neu gezeigt wird (die Elternkomponente setzt dafür einen neuen :key). */
 import { computed } from 'vue'
 import type { ErklaerungsBild } from '../../api'
+import { endeAlle as endeAlleZeit, endeGefaerbt as endeGefaerbtZeit, SCHRITT, START } from './erklaerungsZeit'
 
 const props = defineProps<{ bild: ErklaerungsBild }>()
 
 const R = 86
 const punkt = (w: number) => `${(100 + R * Math.sin(w)).toFixed(2)} ${(100 - R * Math.cos(w)).toFixed(2)}`
-
-/** Zeit pro Teil beim Zählen (Sekunden) */
-const SCHRITT = 0.26
 
 const stuecke = computed(() =>
   Array.from({ length: props.bild.n }, (_, i) => {
@@ -26,15 +24,15 @@ const stuecke = computed(() =>
       gefaerbt,
       /* Welche Zahl im Teil steht und wann sie erscheint */
       zahl: phase === 'alle' ? i + 1 : phase === 'gefaerbt' && gefaerbt ? i + 1 : null,
-      verzoegerung: phase === 'alle' ? 0.3 + i * SCHRITT : phase === 'gefaerbt' ? 0.3 + i * (SCHRITT + 0.1) : 0,
+      verzoegerung: phase === 'alle' ? START + i * SCHRITT : phase === 'gefaerbt' ? START + i * (SCHRITT + 0.1) : 0,
     }
   }),
 )
 
 const phase = computed(() => props.bild.phase)
 /** Wann die Zähl-Animation fertig ist, damit der Bruch danach erscheint */
-const endeAlle = computed(() => 0.3 + props.bild.n * SCHRITT + 0.1)
-const endeGefaerbt = computed(() => 0.3 + props.bild.k * (SCHRITT + 0.1) + 0.1)
+const endeAlle = computed(() => endeAlleZeit(props.bild.n))
+const endeGefaerbt = computed(() => endeGefaerbtZeit(props.bild.k))
 const obenVerzoegerung = computed(() => (phase.value === 'gefaerbt' ? endeGefaerbt.value : phase.value === 'bruch' ? 0.3 : 0))
 const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.value : phase.value === 'bruch' ? 0.9 : 0))
 </script>
