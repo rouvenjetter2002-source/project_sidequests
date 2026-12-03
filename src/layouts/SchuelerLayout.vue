@@ -94,7 +94,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
       </nav>
 
       <div class="rechts">
-        <p v-if="start" class="muenzen" :aria-label="`${coinsText(start.schueler.coins)} Coins`">
+        <p v-if="start" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>

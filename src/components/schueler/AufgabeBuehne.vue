@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { figurBilder, figurKarten, hintergrundBilder } from '../../assets/design'
 
 const props = defineProps<{
@@ -9,6 +9,8 @@ const props = defineProps<{
   stufe: number
   figur: string | null
   hintergrund: string | null
+  /** Bei welcher Aufgabe (0 beginnend) die Figur steht */
+  position: number
 }>()
 
 const HOEHE = 330
@@ -58,32 +60,43 @@ const punkte = computed(() =>
 const weg = computed(() => {
   const p = punkte.value
   if (p.length === 0) return ''
-  let d = `M${p[0].x} ${p[0].y}`
+  let d = `M20 ${p[0].y} L${p[0].x} ${p[0].y}`
   for (let i = 1; i < p.length; i++) {
     const mitte = (p[i - 1].x + p[i].x) / 2
     d += ` C${mitte} ${p[i - 1].y} ${mitte} ${p[i].y} ${p[i].x} ${p[i].y}`
   }
   return d
 })
-const gelaufen = computed(() => {
+/** Ein Stück Weg vor jeder Aufgabe, gefärbt nach der Antwort (grün richtig, rot falsch) */
+const segmente = computed(() => {
   const p = punkte.value
-  const bis = Math.max(0, Math.min(fertig.value, p.length) - 1)
-  if (p.length === 0) return ''
-  let d = `M${p[0].x} ${p[0].y}`
-  for (let i = 1; i <= bis; i++) {
-    const mitte = (p[i - 1].x + p[i].x) / 2
-    d += ` C${mitte} ${p[i - 1].y} ${mitte} ${p[i].y} ${p[i].x} ${p[i].y}`
-  }
-  return d
+  return p.map((pt, i) => {
+    const von = i === 0 ? { x: 20, y: pt.y } : p[i - 1]
+    const mitte = (von.x + pt.x) / 2
+    return { d: `M${von.x} ${von.y} C${mitte} ${von.y} ${mitte} ${pt.y} ${pt.x} ${pt.y}`, status: pt.status }
+  })
 })
 const figurPunkt = computed(() => {
   const p = punkte.value
   if (p.length === 0) return { x: RAND, y: 288 }
-  if (fertig.value >= p.length) return { x: p[p.length - 1].x - 70, y: p[p.length - 1].y }
-  return p[Math.max(0, fertig.value - 1)]
+  if (props.position >= p.length - 1) return { x: p[p.length - 1].x - 70, y: p[p.length - 1].y }
+  return p[Math.max(0, props.position)]
 })
 
-const bild = computed(() => hintergrundBilder[props.hintergrund ?? 'wald'])
+/** Kurzes Hüpfen, solange die Figur zum nächsten Punkt läuft */
+const geht = ref(false)
+let gehtZeit: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => props.position,
+  () => {
+    geht.value = true
+    clearTimeout(gehtZeit)
+    gehtZeit = setTimeout(() => (geht.value = false), 800)
+  },
+)
+
+/** Ohne gewählten Hintergrund (z. B. neu angemeldet) bleibt die Bühne schlicht */
+const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
 /** Bevorzugt die freigestellte Figur; fehlt sie noch, dient die Figurenkarte als Ersatz */
 const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
 const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
@@ -91,9 +104,9 @@ const FIGUR_HOEHE = 196
 </script>
 
 <template>
-  <div ref="buehne" class="buehne">
+  <div ref="buehne" class="buehne" :class="{ 'buehne--schlicht': !bild }">
     <img v-if="bild" class="buehne__bild" :src="bild" alt="" />
-    <div class="buehne__dunkel" />
+    <div v-if="bild" class="buehne__dunkel" />
     <svg class="buehne__weg" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${HOEHE}`" aria-hidden="true">
       <defs>
         <linearGradient id="knoten-richtig" x1="0" y1="0" x2="0" y2="1">
@@ -109,11 +122,13 @@ const FIGUR_HOEHE = 196
       <path :d="weg" class="weg weg--rand" />
       <path :d="weg" class="weg weg--flaeche" />
       <path :d="weg" class="weg weg--punkte" />
-      <path v-if="gelaufen" :d="gelaufen" class="weg weg--gruen" />
-      <path v-if="gelaufen" :d="gelaufen" class="weg weg--gruen-punkte" />
+      <template v-for="(seg, i) in segmente" :key="i">
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : ''" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : ''" />
+      </template>
 
       <template v-for="(p, i) in punkte" :key="p.nr">
-        <g v-if="i < punkte.length - 1">
+        <g v-if="i < punkte.length - 1" :key="`${p.nr}-${p.status}`" :class="{ 'knoten-neu': p.status }">
           <ellipse :cx="p.x" :cy="p.y + 22" rx="19" ry="5" class="schatten" />
           <template v-if="p.status">
             <circle :cx="p.x" :cy="p.y" r="21" :fill="p.status === 'richtig' ? 'url(#knoten-richtig)' : 'url(#knoten-falsch)'" />
@@ -138,7 +153,7 @@ const FIGUR_HOEHE = 196
       </template>
     </svg>
 
-    <div class="figur" :style="{ left: `${Math.max(135, figurPunkt.x) * mass}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (freigestellt ? 6 : 30)) * mass}px` }">
+    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${Math.max(135, figurPunkt.x) * mass}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (freigestellt ? 6 : 30)) * mass}px` }">
       <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${260 * mass}px` }" />
     </div>
 
@@ -195,8 +210,14 @@ const FIGUR_HOEHE = 196
 .weg--rand { stroke: var(--aufg-weg-rand); stroke-width: 44; }
 .weg--flaeche { stroke: var(--aufg-weg-flaeche); stroke-width: 38; }
 .weg--punkte { stroke: var(--aufg-weg-punkte); stroke-width: 3; stroke-dasharray: 3 14; }
-.weg--gruen { stroke: var(--aufg-weg-gruen); stroke-opacity: 0.38; stroke-width: 38; }
-.weg--gruen-punkte { stroke: var(--aufg-weg-gruen-hell); stroke-width: 4; stroke-dasharray: 3 14; }
+.weg--farbe { stroke-width: 38; stroke-dasharray: 1; stroke-dashoffset: 1; stroke: transparent; transition: stroke-dashoffset 0.7s ease-out; }
+.weg--farbe.weg--richtig { stroke: var(--aufg-weg-gruen); stroke-opacity: 0.5; stroke-dashoffset: 0; }
+.weg--farbe.weg--falsch { stroke: var(--aufg-weg-rot); stroke-opacity: 0.5; stroke-dashoffset: 0; }
+.weg--farbe-punkte { stroke-width: 4; stroke: transparent; stroke-dasharray: 3 14; }
+.weg--farbe-punkte.weg--richtig-punkte { stroke: var(--aufg-weg-gruen-hell); }
+.weg--farbe-punkte.weg--falsch-punkte { stroke: var(--aufg-weg-rot-hell); }
+.knoten-neu { transform-box: fill-box; transform-origin: center; animation: knoten-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes knoten-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .schatten { fill: var(--aufg-schatten-mittel); }
 .stop-richtig-1 { stop-color: var(--aufg-knoten-richtig-1); }
 .stop-richtig-2 { stop-color: var(--aufg-knoten-richtig-2); }
@@ -217,7 +238,13 @@ const FIGUR_HOEHE = 196
 .figur {
   position: absolute;
   transform: translateX(-50%);
-  transition: left 0.6s ease;
+  transition: left 0.8s cubic-bezier(0.45, 0, 0.25, 1), top 0.8s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.figur--geht img { animation: hupf 0.4s ease-in-out 2; }
+@keyframes hupf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.buehne--schlicht { background: var(--aufg-buehne-schlicht); }
+@media (prefers-reduced-motion: reduce) {
+  .figur, .figur--geht img, .knoten-neu, .weg--farbe { transition: none; animation: none; }
 }
 .figur img {
   display: block;

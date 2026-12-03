@@ -18,7 +18,7 @@ const schueler: Schueler[] = [
   { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'otter', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
   { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 612, coins: 12480, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 87, figur: 'drache', hintergrund: 'galaxie', rahmen: 'drachenschuppen', namenStil: 'gold' },
   { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'fuchs', hintergrund: 'wald', rahmen: 'silber', namenStil: 'minze' },
-  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 60, zuletztAktiv: null, spielername: 'Glitch', serie: 1, figur: 'igel', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 0, zuletztAktiv: null, spielername: 'Glitch', serie: 1, figur: 'igel', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
 ]
 
 const faecher: Fach[] = [

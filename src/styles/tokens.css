@@ -382,6 +382,9 @@
   --aufg-schleier: rgba(6, 12, 24, 0.72);
   --text-aufg-frage: 34px;
   --text-aufg-antwort: 21px;
+  --aufg-buehne-schlicht: linear-gradient(160deg, #1f3047, #0f1a2b);
+  --aufg-weg-rot: #ff6a72;
+  --aufg-weg-rot-hell: #ffc2c5;
   --hoehe-aufg-buehne: 330px;
   --hoehe-aufg-buehne-min: 200px;
   --aufg-schatten-dunkel: rgba(0, 0, 0, 0.45);

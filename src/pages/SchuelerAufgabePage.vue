@@ -71,7 +71,64 @@ function setzeKontostand(coins: number) {
   if (start?.value) start.value.schueler.coins = coins
 }
 
-async function antworten(i: number) {
+/** Zahl im Kopf langsam hoch- oder runterzählen */
+function zaehle(nach: number, verzoegerung = 0, dauer = 600) {
+  const ziel = start?.value?.schueler
+  if (!ziel) return
+  const von = ziel.coins
+  const anfang = performance.now() + verzoegerung
+  const schritt = (jetzt: number) => {
+    const t = Math.min(1, Math.max(0, (jetzt - anfang) / dauer))
+    ziel.coins = Math.round(von + (nach - von) * (1 - Math.pow(1 - t, 3)))
+    if (t < 1) requestAnimationFrame(schritt)
+  }
+  requestAnimationFrame(schritt)
+}
+
+/** Münzen fliegen von der Antwort zum Kontostand oben, der Kontostand zuckt kurz */
+function muenzenFliegen(quelle: HTMLElement | null, anzahl: number) {
+  const ziel = document.querySelector<HTMLElement>('[data-muenzstand]')
+  if (!quelle || !ziel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const q = quelle.getBoundingClientRect()
+  const z = ziel.getBoundingClientRect()
+  const startX = q.right - 60
+  const startY = q.top + q.height / 2
+  const zielX = z.left + 20
+  const zielY = z.top + z.height / 2
+  const n = Math.min(anzahl, 6)
+  for (let i = 0; i < n; i++) {
+    const m = document.createElement('div')
+    Object.assign(m.style, {
+      position: 'fixed', left: `${startX - 14}px`, top: `${startY - 14}px`, width: '28px', height: '28px',
+      borderRadius: '50%', background: 'var(--muenze-flaeche)', boxShadow: 'var(--muenze-schatten)', zIndex: '1000', pointerEvents: 'none',
+    })
+    document.body.appendChild(m)
+    const bogen = -70 - Math.random() * 50
+    const seite = (Math.random() - 0.5) * 120
+    const flug = m.animate(
+      [
+        { transform: 'translate(0,0) scale(0.4)', opacity: 0 },
+        { transform: `translate(${seite}px,${bogen}px) scale(1.2)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${zielX - startX}px,${zielY - startY}px) scale(0.7)`, opacity: 1 },
+      ],
+      { duration: 850, delay: i * 90, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' },
+    )
+    flug.onfinish = () => {
+      m.remove()
+      ziel.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 220 })
+    }
+  }
+  const plus = document.createElement('div')
+  plus.textContent = `+${anzahl}`
+  Object.assign(plus.style, {
+    position: 'fixed', left: `${startX - 60}px`, top: `${startY - 20}px`, zIndex: '1000', pointerEvents: 'none',
+    font: 'inherit', fontSize: '28px', fontWeight: '700', color: 'var(--muenze-text)', textShadow: '0 2px 8px var(--aufg-schatten-dunkel)',
+  })
+  document.body.appendChild(plus)
+  plus.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(-44px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => plus.remove()
+}
+
+async function antworten(i: number, ereignis: Event) {
   const a = aufgabe.value
   if (!a || phase.value !== 'frage') return
   gewaehlt.value = i
@@ -83,7 +140,13 @@ async function antworten(i: number) {
     richtigAnzahl.value += 1
   }
   phase.value = 'antwort'
-  setzeKontostand(await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins))
+  const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins)
+  if (richtig) {
+    muenzenFliegen(ereignis.currentTarget as HTMLElement | null, coins)
+    zaehle(neu, 650, 700)
+  } else {
+    setzeKontostand(neu)
+  }
 }
 
 async function hinweisKaufen() {
@@ -92,7 +155,7 @@ async function hinweisKaufen() {
     zuWenig.value = true
     return
   }
-  setzeKontostand(neu)
+  zaehle(neu, 0, 400)
   hinweisGekauft.value = true
   hinweiseDa.value += 1
 }
@@ -155,18 +218,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </button>
     </div>
 
-    <AufgabeBuehne :verlauf="verlauf" :stufe="runde.stufe" :figur="runde.figur" :hintergrund="runde.hintergrund" />
+    <AufgabeBuehne :verlauf="verlauf" :stufe="runde.stufe" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
       <h2 class="frage"><BruchText :text="aufgabe.frage" /></h2>
-
-      <ul v-if="gekaufteHinweise.length" class="hinweise" aria-label="Gekaufte Hinweise">
-        <li v-for="(h, i) in gekaufteHinweise" :key="i">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
-          <BruchText :text="h" />
-        </li>
-      </ul>
 
       <div class="antworten">
         <div v-for="(text, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
@@ -175,7 +231,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             class="antwort"
             :class="[`antwort--${buchstaben[i].toLowerCase()}`, { 'antwort--richtig': phase === 'antwort' && i === aufgabe.richtig, 'antwort--falsch': phase === 'antwort' && i === gewaehlt && i !== aufgabe.richtig }]"
             :disabled="phase !== 'frage'"
-            @click="antworten(i)"
+            @click="antworten(i, $event)"
           >
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
             <span class="antwort__text"><BruchText :text="text" /></span>
@@ -192,7 +248,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Unten: Hinweis oder Rückmeldung -->
       <div class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
-          <span class="leiste__frei">Stufe {{ runde.stufe }}: {{ coinsProAufgabe }} {{ coinsProAufgabe === 1 ? 'Coin' : 'Coins' }} für eine richtige Antwort</span>
+          <ul class="hinweise" aria-label="Gekaufte Hinweise">
+            <li v-for="(h, i) in gekaufteHinweise" :key="i">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+              <BruchText :text="h" />
+            </li>
+          </ul>
           <span v-if="zuWenig" class="leiste__hinweis" role="status">Du hast zu wenig Coins.</span>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -359,23 +420,26 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .hinweise {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0 auto 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  max-height: 100%;
+  overflow: auto;
 }
 .hinweise li {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 14px;
+  padding: 5px 12px;
   border-radius: 10px;
   border: 1px solid var(--aufg-hinweis-rand);
   background: var(--aufg-hinweis-flaeche);
   color: var(--aufg-hinweis-text);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
+  animation: rein 0.35s ease-out;
 }
 .hinweise svg { flex: none; }
 
@@ -417,8 +481,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .antwort:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
 .antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
 .antwort:disabled { cursor: default; }
-.antwort--richtig { box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
-.antwort--falsch { box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
+.antwort--richtig { animation: richtig-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
+.antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .antwort__buchstabe {
   flex: none;
   width: 36px;
@@ -462,9 +526,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 14px 0 20px;
   border-radius: 12px;
 }
-.leiste--frage { justify-content: flex-end; gap: 16px; min-height: 66px; padding: 0; }
-.leiste__frei { margin-right: auto; font-size: 16px; font-weight: 500; color: var(--aufg-text-leise); }
+.leiste--frage { justify-content: flex-end; gap: 16px; height: 88px; min-height: 88px; padding: 0; overflow: hidden; }
 .leiste__hinweis { font-size: 16px; font-weight: 600; color: var(--aufg-falsch); }
+.leiste:not(.leiste--frage) { animation: rein 0.35s ease-out; }
 .leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
 .leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
 .leiste__kreis {
@@ -644,4 +708,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .leer { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 640px; }
 .leer h1 { margin: 0; font-size: 34px; }
 .leer p { margin: 0; font-size: 19px; color: var(--aufg-text-leise); }
+@keyframes rein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes richtig-pop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes wackeln { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.ende-kopf, .belohnung, .fortschritt, .ende-knoepfe { animation: rein 0.5s ease-out backwards; }
+.belohnung:nth-child(2) { animation-delay: 0.15s; }
+.fortschritt__fuellung { animation: fuellen 0.9s ease-out; }
+@keyframes fuellen { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
 </style>
