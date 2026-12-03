@@ -7,6 +7,17 @@ export interface Klasse {
   name: string
 }
 
+/** Wann muss ein Kind nach einer falschen Antwort die Erklärung ansehen? */
+export type ErklaerungPflicht = 'immer' | 'erstesMal' | 'freiwillig'
+
+/** Einstellungen der Lehrperson für eine Klasse */
+export interface KlassenEinstellung {
+  /** immer = jedes Mal, erstesMal = nur beim ersten Mal pro Aufgabenart, freiwillig = nie Pflicht */
+  erklaerungPflicht: ErklaerungPflicht
+  /** Countdown pro Erklärungs-Karte: 1 = so lang wie die Animation, 2 = doppelt so lang */
+  erklaerungFaktor: number
+}
+
 export interface Schueler {
   id: Id
   name: string
@@ -201,6 +212,8 @@ export interface Erklaerung {
 /** Eine Multiple-Choice-Aufgabe. Brüche werden als {1|2} geschrieben und als Bruch angezeigt. */
 export interface Aufgabe {
   id: Id
+  /** Aufgabenart (Vorlage). Wer deren Erklärung schon gesehen hat, bekommt sie kürzer. */
+  vorlage?: string
   themaId: Id
   /** Zu welcher Stufe (1 bis 7) die Aufgabe gehört: leicht bis schwer */
   stufe: Stufe
@@ -231,6 +244,12 @@ export interface Runde {
   aufgaben: Aufgabe[]
   /** Countdown pro Erklärungs-Karte: 1 = so lang wie die Animation der Karte, 2 = doppelt so lang. Stellt später die Lehrperson pro Klasse ein. */
   erklaerungFaktor: number
+  /** Coins für eine freiwillig angesehene Erklärung */
+  erklaerungBonus: number
+  /** Einstellung der Klasse des Kindes */
+  erklaerungPflicht: ErklaerungPflicht
+  /** Aufgabenarten, deren Erklärung das Kind schon gesehen hat */
+  erklaerungGesehen: string[]
   /** Figur und Hintergrund des Kindes */
   figur: string | null
   hintergrund: string | null

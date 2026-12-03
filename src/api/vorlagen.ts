@@ -51,6 +51,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
       const form = formen[(n + k) % formen.length]
       ergebnis.push({
         id: `bruchteil-gefaerbt-${n}-${k}`,
+        vorlage: 'bruchteil-gefaerbt',
         themaId,
         stufe,
         frage: 'Welcher Bruch ist gefärbt?',
@@ -123,6 +124,7 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       })
       ergebnis.push({
         id: `bruch-zu-bild-${n}-${k}`,
+        vorlage: 'bruch-zu-bild',
         themaId,
         stufe,
         frage: `Welches Bild zeigt ${bruch(k, n)}?`,

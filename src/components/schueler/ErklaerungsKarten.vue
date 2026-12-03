@@ -8,12 +8,14 @@ import ErklaerungsBild from './ErklaerungsBild.vue'
 import { bildDauer } from './erklaerungsZeit'
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
-const props = defineProps<{ erklaerung: Erklaerung; faktor: number }>()
+/** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
+const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
+const merkeKarte = computed(() => ({ titel: 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, merke: true }))
 const karten = computed(() => [
-  ...props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, merke: false })),
-  { titel: 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, merke: true },
+  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, merke: false }))),
+  merkeKarte.value,
 ])
 const karte = ref(0)
 const aktuell = computed(() => karten.value[karte.value])

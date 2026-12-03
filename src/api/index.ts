@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { Fach, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Thema } from './types'
+import type { Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Thema } from './types'
 import { dummyApi } from './dummy'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
@@ -32,6 +32,11 @@ export interface Api {
   startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix'): Promise<Runde | null>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number): Promise<number>
+  /** Das Kind hat die Erklärung einer Aufgabenart angesehen. Bei bonus > 0 gibt es Coins dafür. Gibt den neuen Kontostand zurück */
+  erklaerungVerstanden(schuelerId: Id, vorlage: string, bonus: number): Promise<number>
+  /** Einstellungen der Lehrperson für eine Klasse */
+  getKlassenEinstellung(klasseId: Id): Promise<KlassenEinstellung>
+  setzeKlassenEinstellung(klasseId: Id, aenderung: Partial<KlassenEinstellung>): Promise<KlassenEinstellung>
   /** Nur zum Ausprobieren: vergisst, welche Aufgaben die Beispiel-Kinder schon hatten */
   setzeVerlaufZurueck(): Promise<void>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */

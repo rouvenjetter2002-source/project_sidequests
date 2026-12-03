@@ -32,6 +32,11 @@ const hinweiseDa = ref(0)
 const zuWenig = ref(false)
 const erklaerungOffen = ref(false)
 const erklaerungGelesen = ref(false)
+/** Muss das Kind sich die Erklärung bei dieser falschen Antwort ansehen? (Einstellung der Klasse) */
+const erklaerungPflichtJetzt = ref(false)
+const erklaerungNoetig = computed(() => !richtigGewaehlt.value && erklaerungPflichtJetzt.value && !erklaerungGelesen.value)
+/** Aufgabenart, die das Kind schon kennt: Erklärung kürzer (ausser bei «immer») */
+const erklaerungKurz = computed(() => !!runde.value && !!aufgabe.value && runde.value.erklaerungPflicht !== 'immer' && runde.value.erklaerungGesehen.includes(aufgabe.value.vorlage ?? aufgabe.value.themaId))
 const ergebnis = ref<RundenErgebnis | null>(null)
 const buchstaben = ['A', 'B', 'C', 'D', 'E', 'F']
 const untenEl = ref<HTMLElement | null>(null)
@@ -75,6 +80,7 @@ function neueAufgabe() {
   zuWenig.value = false
   erklaerungOffen.value = false
   erklaerungGelesen.value = false
+  erklaerungPflichtJetzt.value = false
 }
 
 function setzeKontostand(coins: number) {
@@ -151,6 +157,9 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     serie.value += 1
   } else {
     serie.value = 0
+    const r = runde.value
+    const modus = r?.erklaerungPflicht ?? 'immer'
+    erklaerungPflichtJetzt.value = modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId))
   }
   phase.value = 'antwort'
   /* Auf dem Handy zur Rückmeldung scrollen, damit «Weiter» sichtbar ist */
@@ -180,7 +189,7 @@ async function hinweisKaufen() {
 function weiter() {
   const r = runde.value
   if (!r) return
-  if (!richtigGewaehlt.value && !erklaerungGelesen.value) return
+  if (erklaerungNoetig.value) return
   if (nr.value + 1 < r.aufgaben.length) {
     nr.value += 1
     neueAufgabe()
@@ -267,7 +276,7 @@ function taste(e: KeyboardEvent) {
   } else if (phase.value === 'antwort' && e.key === 'Enter') {
     if (erklaerungOffen.value) return
     e.preventDefault()
-    if (!richtigGewaehlt.value && !erklaerungGelesen.value) erklaerungOffen.value = true
+    if (erklaerungNoetig.value) erklaerungOffen.value = true
     else weiter()
   }
 }
@@ -301,9 +310,21 @@ const antwortFaktor = (t: string) => {
   return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
 }
 
-function verstanden() {
-  erklaerungGelesen.value = true
+async function verstanden() {
+  const r = runde.value
+  const a = aufgabe.value
   erklaerungOffen.value = false
+  if (erklaerungGelesen.value || !r || !a) return
+  erklaerungGelesen.value = true
+  const art = a.vorlage ?? a.themaId
+  /* Freiwillig angesehen: kleiner Bonus */
+  const bonus = erklaerungPflichtJetzt.value ? 0 : r.erklaerungBonus
+  const neu = await api.erklaerungVerstanden(testSchuelerId.value, art, bonus)
+  if (!r.erklaerungGesehen.includes(art)) r.erklaerungGesehen.push(art)
+  if (bonus > 0) {
+    muenzenFliegen(document.querySelector<HTMLElement>('.erklaerung-knopf'), bonus)
+    zaehle(neu, 650, 700)
+  }
 }
 
 function beenden() {
@@ -413,8 +434,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <button v-else type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
+              <span v-if="!erklaerungPflichtJetzt && !erklaerungGelesen && runde.erklaerungBonus > 0" class="erklaerung-bonus">+{{ runde.erklaerungBonus }}</span>
             </button>
-            <button type="button" class="knopf" :disabled="!richtigGewaehlt && !erklaerungGelesen" :title="!richtigGewaehlt && !erklaerungGelesen ? 'Schau zuerst die Erklärung an' : ''" @click="weiter">
+            <button type="button" class="knopf" :disabled="erklaerungNoetig" :title="erklaerungNoetig ? 'Schau zuerst die Erklärung an' : ''" @click="weiter">
               Weiter
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
@@ -425,7 +447,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Erklärung nach einer falschen Antwort -->
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
         <div class="erklaerung">
-          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" @fertig="verstanden" />
+          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" @fertig="verstanden" />
         </div>
       </div>
     </section>
@@ -789,6 +811,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   white-space: nowrap;
   cursor: pointer;
 }
+.erklaerung-bonus { margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: var(--aufg-gold-1); color: var(--aufg-knopf-text); font-size: 0.85em; font-weight: 800; }
 .erklaerung-knopf--offen { background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); }
 .hinweis-knopf {
   flex: none;

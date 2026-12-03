@@ -5,7 +5,7 @@
 import type { Api } from './index'
 import { RAENGE } from './types'
 import { aufgabenPool } from './dummyAufgaben'
-import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -129,8 +129,29 @@ const RUNDENLAENGE = 10
 const STERN_AB = 100
 /** So viele Hinweise darf man in einer Runde kaufen und bekommt den Stern trotzdem */
 const HINWEISE_FREI = 1
-/** Countdown in der Erklärung: 1 = so lang wie die Animation (später pro Klasse einstellbar) */
-const ERKLAERUNG_FAKTOR = 1
+/** Coins für eine freiwillig angesehene Erklärung */
+const ERKLAERUNG_BONUS = 1
+/* Einstellungen pro Klasse und welche Erklärungen ein Kind schon gesehen hat: im Browser gemerkt */
+const KLASSE_SCHLUESSEL = 'sidequests-test-klasse'
+const GESEHEN_SCHLUESSEL = 'sidequests-test-erklaerung-gesehen'
+const STANDARD_EINSTELLUNG: KlassenEinstellung = { erklaerungPflicht: 'erstesMal', erklaerungFaktor: 1 }
+function ladeJson<T>(schluessel: string, standard: T): T {
+  try {
+    return (JSON.parse(localStorage.getItem(schluessel) ?? 'null') as T | null) ?? standard
+  } catch {
+    return standard
+  }
+}
+function speichereJson(schluessel: string, wert: unknown) {
+  try {
+    localStorage.setItem(schluessel, JSON.stringify(wert))
+  } catch {
+    /* ohne Speicher geht es trotzdem, nur ohne Merken */
+  }
+}
+const klassenEinstellungen = ladeJson<Record<string, KlassenEinstellung>>(KLASSE_SCHLUESSEL, {})
+const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL, {})
+const einstellungVon = (klasseId: string): KlassenEinstellung => ({ ...STANDARD_EINSTELLUNG, ...klassenEinstellungen[klasseId] })
 
 function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
@@ -371,7 +392,10 @@ export const dummyApi: Api = {
       coins: s.coins,
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,
-      erklaerungFaktor: ERKLAERUNG_FAKTOR,
+      erklaerungFaktor: einstellungVon(s.klasseId).erklaerungFaktor,
+      erklaerungBonus: ERKLAERUNG_BONUS,
+      erklaerungPflicht: einstellungVon(s.klasseId).erklaerungPflicht,
+      erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
       alleGeloest: pool.length > 0 && frisch.length === 0,
       istMix,
     }
@@ -387,9 +411,27 @@ export const dummyApi: Api = {
     s.coins += coins
     return Promise.resolve(s.coins)
   },
+  erklaerungVerstanden: (schuelerId, vorlage, bonus) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    if (!s) return Promise.resolve(0)
+    const liste = erklaerungGesehen[s.id] ?? []
+    if (!liste.includes(vorlage)) liste.push(vorlage)
+    erklaerungGesehen[s.id] = liste
+    speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
+    s.coins += bonus
+    return Promise.resolve(s.coins)
+  },
+  getKlassenEinstellung: (klasseId) => Promise.resolve(einstellungVon(klasseId)),
+  setzeKlassenEinstellung: (klasseId, aenderung) => {
+    klassenEinstellungen[klasseId] = { ...einstellungVon(klasseId), ...aenderung }
+    speichereJson(KLASSE_SCHLUESSEL, klassenEinstellungen)
+    return Promise.resolve(einstellungVon(klasseId))
+  },
   setzeVerlaufZurueck: () => {
     verwendet.clear()
     speichereVerwendet()
+    for (const k of Object.keys(erklaerungGesehen)) delete erklaerungGesehen[k]
+    speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     return Promise.resolve()
   },
   kaufeHinweis: (schuelerId, preis) => {
