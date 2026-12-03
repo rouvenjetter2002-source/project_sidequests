@@ -1,0 +1,245 @@
+<script setup lang="ts">
+/* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { figurKarten, hintergrundBilder } from '../../assets/design'
+
+const props = defineProps<{
+  /** Pro Aufgabe: richtig, falsch oder noch offen */
+  verlauf: ('richtig' | 'falsch' | null)[]
+  stufe: number
+  figur: string | null
+  hintergrund: string | null
+}>()
+
+const HOEHE = 330
+const RAND = 88
+/** Höhe des Weges, aus dem Design (zehn Punkte), dazwischen wird gleichmässig gemischt */
+const WELLE = [288.2, 297.2, 295.8, 285, 272.2, 266, 270.7, 283.1, 294.7, 297.7]
+
+const buehne = ref<HTMLElement | null>(null)
+const pixelBreite = ref(1324)
+const pixelHoehe = ref(HOEHE)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!buehne.value) return
+  const messen = () => {
+    pixelBreite.value = buehne.value?.offsetWidth || 1324
+    pixelHoehe.value = buehne.value?.offsetHeight || HOEHE
+  }
+  messen()
+  beobachter = new ResizeObserver(messen)
+  beobachter.observe(buehne.value)
+})
+onUnmounted(() => beobachter?.disconnect())
+
+/** Ist die Bühne niedriger als im Design, wird alles gleichmässig kleiner gezeichnet */
+const mass = computed(() => pixelHoehe.value / HOEHE)
+const breite = computed(() => pixelBreite.value / mass.value)
+
+const anzahl = computed(() => props.verlauf.length)
+const fertig = computed(() => props.verlauf.filter((v) => v !== null).length)
+
+function hoehe(i: number): number {
+  const t = anzahl.value <= 1 ? 0 : (i / (anzahl.value - 1)) * (WELLE.length - 1)
+  const a = Math.floor(t)
+  const b = Math.min(WELLE.length - 1, a + 1)
+  return WELLE[a] + (WELLE[b] - WELLE[a]) * (t - a)
+}
+
+/** Punkte 1 bis n−1; der letzte Punkt ist die Fahne */
+const punkte = computed(() =>
+  props.verlauf.map((status, i) => ({
+    nr: i + 1,
+    status,
+    x: RAND + ((breite.value - 2 * RAND) * i) / Math.max(1, anzahl.value - 1),
+    y: hoehe(i),
+  })),
+)
+const weg = computed(() => {
+  const p = punkte.value
+  if (p.length === 0) return ''
+  let d = `M${p[0].x} ${p[0].y}`
+  for (let i = 1; i < p.length; i++) {
+    const mitte = (p[i - 1].x + p[i].x) / 2
+    d += ` C${mitte} ${p[i - 1].y} ${mitte} ${p[i].y} ${p[i].x} ${p[i].y}`
+  }
+  return d
+})
+const gelaufen = computed(() => {
+  const p = punkte.value
+  const bis = Math.max(0, Math.min(fertig.value, p.length) - 1)
+  if (p.length === 0) return ''
+  let d = `M${p[0].x} ${p[0].y}`
+  for (let i = 1; i <= bis; i++) {
+    const mitte = (p[i - 1].x + p[i].x) / 2
+    d += ` C${mitte} ${p[i - 1].y} ${mitte} ${p[i].y} ${p[i].x} ${p[i].y}`
+  }
+  return d
+})
+const figurPunkt = computed(() => {
+  const p = punkte.value
+  if (p.length === 0) return { x: RAND, y: 288 }
+  if (fertig.value >= p.length) return { x: p[p.length - 1].x - 70, y: p[p.length - 1].y }
+  return p[Math.max(0, fertig.value - 1)]
+})
+
+const bild = computed(() => hintergrundBilder[props.hintergrund ?? 'wald'])
+const karte = computed(() => (props.figur ? figurKarten[props.figur] : undefined))
+const FIGUR_HOEHE = 196
+</script>
+
+<template>
+  <div ref="buehne" class="buehne">
+    <img v-if="bild" class="buehne__bild" :src="bild" alt="" />
+    <div class="buehne__dunkel" />
+    <svg class="buehne__weg" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${HOEHE}`" aria-hidden="true">
+      <defs>
+        <linearGradient id="knoten-richtig" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="stop-richtig-1" />
+          <stop offset="1" class="stop-richtig-2" />
+        </linearGradient>
+        <linearGradient id="knoten-falsch" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="stop-falsch-1" />
+          <stop offset="1" class="stop-falsch-2" />
+        </linearGradient>
+      </defs>
+      <path :d="weg" class="weg weg--schatten" transform="translate(0,7)" />
+      <path :d="weg" class="weg weg--rand" />
+      <path :d="weg" class="weg weg--flaeche" />
+      <path :d="weg" class="weg weg--punkte" />
+      <path v-if="gelaufen" :d="gelaufen" class="weg weg--gruen" />
+      <path v-if="gelaufen" :d="gelaufen" class="weg weg--gruen-punkte" />
+
+      <template v-for="(p, i) in punkte" :key="p.nr">
+        <g v-if="i < punkte.length - 1">
+          <ellipse :cx="p.x" :cy="p.y + 22" rx="19" ry="5" class="schatten" />
+          <template v-if="p.status">
+            <circle :cx="p.x" :cy="p.y" r="21" :fill="p.status === 'richtig' ? 'url(#knoten-richtig)' : 'url(#knoten-falsch)'" />
+            <circle :cx="p.x" :cy="p.y" r="20" class="knoten-ring" />
+            <path v-if="p.status === 'richtig'" :d="`M${p.x - 8} ${p.y + 1}l5.5 5.5 10.5-11.5`" class="haken" />
+            <path v-else :d="`M${p.x - 7} ${p.y - 6}l14 14M${p.x + 7} ${p.y - 6}l-14 14`" class="kreuz" />
+          </template>
+          <template v-else>
+            <circle :cx="p.x" :cy="p.y" r="19" class="knoten-leer" />
+            <text :x="p.x" :y="p.y + 5.5" text-anchor="middle" class="knoten-nr">{{ p.nr }}</text>
+          </template>
+        </g>
+        <g v-else :transform="`translate(${p.x},${p.y})`">
+          <ellipse cx="8" cy="9" rx="30" ry="7" class="fahne-schatten" />
+          <ellipse cx="0" cy="5" rx="15" ry="5.5" class="weg-rand" />
+          <ellipse cx="0" cy="3.5" rx="15" ry="5" class="fahne-sockel" />
+          <rect x="-2.6" y="-92" width="5.2" height="97" rx="2.6" class="fahne-stange" />
+          <circle cx="0" cy="-95" r="5.5" class="fahne-knauf" />
+          <path d="M2.6 -88C17 -97 29 -80 47 -88C55 -91.5 62 -91 67 -88L59 -68L67 -48C62 -51 55 -51.5 47 -48C29 -40 17 -57 2.6 -48Z" class="fahne-tuch" />
+          <path d="M35 -77l8.5 9-8.5 9-8.5-9z" class="fahne-raute" />
+        </g>
+      </template>
+    </svg>
+
+    <div class="figur" :style="{ left: `${figurPunkt.x}px`, top: `${figurPunkt.y - FIGUR_HOEHE - 8}px` }">
+      <img v-if="karte" :src="karte" :alt="figur ?? ''" :style="{ height: `${FIGUR_HOEHE}px` }" />
+    </div>
+
+    <span class="chip chip--links">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 20h5v-5h5v-5h5V5h3" />
+      </svg>
+      Stufe {{ stufe }}
+    </span>
+    <span class="chip chip--rechts">
+      <svg width="16" height="22" viewBox="-6 -101 76 108" aria-hidden="true">
+        <rect x="-2.6" y="-92" width="5.2" height="97" rx="2.6" class="fahne-stange" />
+        <circle cx="0" cy="-95" r="5.5" class="fahne-knauf" />
+        <path d="M2.6 -88C17 -97 29 -80 47 -88C55 -91.5 62 -91 67 -88L59 -68L67 -48C62 -51 55 -51.5 47 -48C29 -40 17 -57 2.6 -48Z" class="fahne-tuch" />
+      </svg>
+      {{ fertig }} / {{ anzahl }}
+    </span>
+  </div>
+</template>
+
+<style scoped>
+.buehne {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: var(--hoehe-aufg-buehne);
+  min-height: var(--hoehe-aufg-buehne-min);
+  flex: 0 1 var(--hoehe-aufg-buehne);
+  border-radius: 12px;
+  box-shadow: var(--aufg-buehne-schatten);
+}
+.buehne__bild {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+.buehne__dunkel {
+  position: absolute;
+  inset: 0;
+  background: var(--aufg-buehne-abdunkeln);
+}
+.buehne__weg {
+  position: absolute;
+  inset: 0;
+}
+.weg {
+  fill: none;
+  stroke-linecap: round;
+}
+.weg--schatten { stroke: var(--aufg-schatten-dunkel); stroke-width: 50; }
+.weg--rand { stroke: var(--aufg-weg-rand); stroke-width: 44; }
+.weg--flaeche { stroke: var(--aufg-weg-flaeche); stroke-width: 38; }
+.weg--punkte { stroke: var(--aufg-weg-punkte); stroke-width: 3; stroke-dasharray: 3 14; }
+.weg--gruen { stroke: var(--aufg-weg-gruen); stroke-opacity: 0.38; stroke-width: 38; }
+.weg--gruen-punkte { stroke: var(--aufg-weg-gruen-hell); stroke-width: 4; stroke-dasharray: 3 14; }
+.schatten { fill: var(--aufg-schatten-mittel); }
+.stop-richtig-1 { stop-color: var(--aufg-knoten-richtig-1); }
+.stop-richtig-2 { stop-color: var(--aufg-knoten-richtig-2); }
+.stop-falsch-1 { stop-color: var(--aufg-knoten-falsch-1); }
+.stop-falsch-2 { stop-color: var(--aufg-knoten-falsch-2); }
+.knoten-ring { fill: none; stroke: var(--aufg-weiss-leicht); stroke-width: 1.5; }
+.haken { fill: none; stroke: var(--aufg-frage-text); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
+.kreuz { fill: none; stroke: var(--aufg-frage-text); stroke-width: 4.2; stroke-linecap: round; }
+.knoten-leer { fill: var(--aufg-knoten-leer); stroke: var(--aufg-knoten-leer-rand); stroke-width: 2; }
+.knoten-nr { fill: var(--aufg-knoten-leer-text); font-size: 16px; font-weight: 700; font-family: inherit; }
+.weg-rand { fill: var(--aufg-weg-flaeche); }
+.fahne-schatten { fill: var(--aufg-schatten-mittel); }
+.fahne-sockel { fill: var(--aufg-weg-flaeche); opacity: 0.85; }
+.fahne-stange { fill: var(--aufg-fahne-stange); }
+.fahne-knauf { fill: var(--aufg-frage-text); stroke: var(--aufg-fahne-rand); stroke-width: 1.2; }
+.fahne-tuch { fill: var(--aufg-fahne-tuch); stroke: var(--aufg-fahne-rand); stroke-width: 1.6; stroke-linejoin: round; }
+.fahne-raute { fill: var(--aufg-weg-flaeche); fill-opacity: 0.9; }
+.figur {
+  position: absolute;
+  transform: translateX(-50%);
+  transition: left 0.6s ease;
+}
+.figur img {
+  display: block;
+  width: auto;
+  border-radius: 8px;
+  filter: drop-shadow(0 8px 8px var(--aufg-schatten-dunkel));
+}
+.chip {
+  position: absolute;
+  top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--aufg-chip-rand);
+  background: var(--aufg-chip-flaeche);
+  color: var(--aufg-chip-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.chip--links { left: 18px; }
+.chip--links svg { color: var(--aufg-chip-akzent); }
+.chip--rechts { right: 18px; }
+</style>

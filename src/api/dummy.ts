@@ -4,7 +4,8 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
-import type { Abzeichen, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import { aufgabenPool } from './dummyAufgaben'
+import type { Abzeichen, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -100,6 +101,16 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string): ThemaStand[] {
+  return themenStandBasis(s, fachId).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)
+}
+
+/** Was in dieser Sitzung geübt wurde (nur im Speicher, noch nicht dauerhaft) */
+const ueberschreibungen = new Map<string, ThemaStand>()
+const verwendet = new Map<string, Set<string>>()
+const RUNDENLAENGE = 10
+const STERN_AB = 80
+
+function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
   const vorgabeRang = vorgabe?.rang
   const rangNr = vorgabeRang ? RAENGE.indexOf(vorgabeRang) + 1 : 0
@@ -256,6 +267,15 @@ function kopie<T>(wert: T): Promise<T> {
   return Promise.resolve(structuredClone(wert))
 }
 
+function mische<T>(liste: T[]): T[] {
+  const a = [...liste]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
 export const dummyApi: Api = {
   getKlassen: () => kopie(klassen),
   getSchueler: (klasseId) => kopie(schueler.filter((s) => s.klasseId === klasseId)),
@@ -290,5 +310,71 @@ export const dummyApi: Api = {
   getSchuelerStart: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeStart(s) : null)
+  },
+  startRunde: (schuelerId, fachId, themaId) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    const fach = s ? erzeugeFach(s, fachId) : null
+    if (!s || !fach) return kopie(null)
+    const istMix = themaId === 'mix'
+    const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
+    if (!istMix && !gewaehlt) return kopie(null)
+    const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
+    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId))
+    const gesehen = verwendet.get(s.id) ?? new Set<string>()
+    const frisch = pool.filter((a) => !gesehen.has(a.id))
+    const runde: Runde = {
+      fachId: fach.fachId,
+      fachName: fach.name,
+      themaName: istMix ? `Mix aus ${fach.name}` : gewaehlt!.name,
+      farbe: fach.farbe,
+      stufe: istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe,
+      aufgaben: mische(frisch).slice(0, RUNDENLAENGE),
+      figur: s.figur,
+      hintergrund: s.hintergrund,
+      coins: s.coins,
+      sternAb: STERN_AB,
+      alleGeloest: pool.length > 0 && frisch.length === 0,
+      istMix,
+    }
+    return kopie(runde)
+  },
+  aufgabeBeantwortet: (schuelerId, aufgabeId, coins) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    if (!s) return Promise.resolve(0)
+    const menge = verwendet.get(s.id) ?? new Set<string>()
+    menge.add(aufgabeId)
+    verwendet.set(s.id, menge)
+    s.coins += coins
+    return Promise.resolve(s.coins)
+  },
+  kaufeHinweis: (schuelerId, preis) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    if (!s || s.coins < preis) return Promise.resolve(null)
+    s.coins -= preis
+    return Promise.resolve(s.coins)
+  },
+  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweisGekauft) => {
+    const s = schueler.find((x) => x.id === schuelerId)!
+    const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
+    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweisGekauft, stern: false, neueStufe: null, neuerRang: null }
+    const thema = themaId === 'mix' ? null : themenStand(s, fachId).find((t) => t.themaId === themaId)
+    if (!thema) return Promise.resolve(ergebnis)
+    const rangVorher = rangAusThemen(themenStand(s, fachId))
+    if (prozent >= STERN_AB && !hinweisGekauft && thema.sterne < MAX_STERNE) {
+      const sterne = thema.sterne + 1
+      const neu: ThemaStand = { ...thema, sterne, stufe: Math.min(7, sterne + 1) as Stufe, prozent: sterne >= MAX_STERNE ? 100 : 0 }
+      ueberschreibungen.set(`${s.id}:${thema.themaId}`, neu)
+      s.sterne += 1
+      ergebnis.stern = true
+      ergebnis.neueStufe = neu.stufe
+      const rangNachher = rangAusThemen(themenStand(s, fachId))
+      if (rangNachher && rangNachher !== rangVorher) {
+        const fach = faecher.find((f) => f.id === fachId)!
+        ergebnis.neuerRang = { fachName: fach.id === 'mathe' ? 'Mathematik' : fach.name, rang: rangNachher }
+      }
+    } else if (thema.sterne < MAX_STERNE) {
+      ueberschreibungen.set(`${s.id}:${thema.themaId}`, { ...thema, prozent: Math.max(thema.prozent, Math.min(prozent, STERN_AB - 1)) })
+    }
+    return Promise.resolve(ergebnis)
   },
 }

@@ -1,0 +1,647 @@
+<script setup lang="ts">
+import { computed, inject, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { api, type Aufgabe, type Runde, type RundenErgebnis } from '../api'
+import { rangBilder, symbolBilder } from '../assets/design'
+import { startKey, testSchuelerId } from '../composables/testSchueler'
+import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
+import BruchText from '../components/schueler/BruchText.vue'
+import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
+
+const route = useRoute()
+const router = useRouter()
+const start = inject(startKey)
+
+type Phase = 'laden' | 'frage' | 'antwort' | 'ende' | 'fehlt'
+const phase = ref<Phase>('laden')
+const runde = ref<Runde | null>(null)
+const nr = ref(0)
+const verlauf = ref<('richtig' | 'falsch' | null)[]>([])
+const gewaehlt = ref<number | null>(null)
+const coinsRunde = ref(0)
+const richtigAnzahl = ref(0)
+const hinweisGekauft = ref(false)
+/** Wie viele Hinweise der aktuellen Aufgabe schon gekauft sind */
+const hinweiseDa = ref(0)
+const zuWenig = ref(false)
+const erklaerungOffen = ref(false)
+const erklaerungGelesen = ref(false)
+const ergebnis = ref<RundenErgebnis | null>(null)
+const buchstaben = ['A', 'B', 'C', 'D']
+
+const fachId = computed(() => String(route.params.fachId))
+const themaId = computed(() => String(route.params.themaId))
+const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
+const kontostand = computed(() => start?.value?.schueler.coins ?? 0)
+const coinsProAufgabe = computed(() => runde.value?.stufe ?? 1)
+const hinweisPreis = computed(() => Math.max(1, Math.floor(coinsProAufgabe.value / 2)))
+const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value === aufgabe.value.richtig)
+const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
+const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
+const fachLink = computed(() => `/schueler/kurse/${fachId.value}`)
+
+async function laden() {
+  phase.value = 'laden'
+  ergebnis.value = null
+  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value)
+  runde.value = r
+  if (!r) {
+    phase.value = 'fehlt'
+    return
+  }
+  nr.value = 0
+  verlauf.value = r.aufgaben.map(() => null)
+  coinsRunde.value = 0
+  richtigAnzahl.value = 0
+  hinweisGekauft.value = false
+  neueAufgabe()
+  phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+}
+watch([fachId, themaId, testSchuelerId], laden, { immediate: true })
+
+function neueAufgabe() {
+  gewaehlt.value = null
+  hinweiseDa.value = 0
+  zuWenig.value = false
+  erklaerungOffen.value = false
+  erklaerungGelesen.value = false
+}
+
+function setzeKontostand(coins: number) {
+  if (start?.value) start.value.schueler.coins = coins
+}
+
+async function antworten(i: number) {
+  const a = aufgabe.value
+  if (!a || phase.value !== 'frage') return
+  gewaehlt.value = i
+  const richtig = i === a.richtig
+  verlauf.value[nr.value] = richtig ? 'richtig' : 'falsch'
+  const coins = richtig ? coinsProAufgabe.value : 0
+  if (richtig) {
+    coinsRunde.value += coins
+    richtigAnzahl.value += 1
+  }
+  phase.value = 'antwort'
+  setzeKontostand(await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins))
+}
+
+async function hinweisKaufen() {
+  const neu = await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
+  if (neu === null) {
+    zuWenig.value = true
+    return
+  }
+  setzeKontostand(neu)
+  hinweisGekauft.value = true
+  hinweiseDa.value += 1
+}
+
+function weiter() {
+  const r = runde.value
+  if (!r) return
+  if (!richtigGewaehlt.value && !erklaerungGelesen.value) return
+  if (nr.value + 1 < r.aufgaben.length) {
+    nr.value += 1
+    neueAufgabe()
+    phase.value = 'frage'
+  } else {
+    abschliessen()
+  }
+}
+
+async function abschliessen() {
+  const r = runde.value
+  if (!r) return
+  ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweisGekauft.value)
+  if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
+  phase.value = 'ende'
+}
+
+function verstanden() {
+  erklaerungGelesen.value = true
+  erklaerungOffen.value = false
+}
+
+function beenden() {
+  router.push(fachLink.value)
+}
+
+const titelAbschluss = computed(() => {
+  const p = ergebnis.value?.prozent ?? 0
+  return p >= 80 ? 'Sehr stark!' : p >= 50 ? 'Gut gemacht!' : 'Weiter üben!'
+})
+const bisStern = computed(() => Math.max(0, (runde.value?.sternAb ?? 80) - (ergebnis.value?.prozent ?? 0)))
+const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value.neueStufe !== null)
+</script>
+
+<template>
+  <div v-if="phase === 'fehlt'" class="leer" :class="runde ? `farbe-${runde.farbe}` : ''">
+    <h1>{{ runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
+    <p v-if="runde?.alleGeloest">Du hast in diesem Thema schon alle Aufgaben gelöst. Frag deine Lehrperson nach neuen Aufgaben oder probier ein anderes Thema.</p>
+    <p v-else>Für dieses Thema sind noch keine Aufgaben da. Probier ein anderes Thema.</p>
+    <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
+  </div>
+
+  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="`farbe-${runde.farbe}`">
+    <div class="titelzeile">
+      <div>
+        <div class="titelzeile__fach">{{ runde.fachName }}</div>
+        <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
+      </div>
+      <button type="button" class="beenden" @click="beenden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        Beenden
+      </button>
+    </div>
+
+    <AufgabeBuehne :verlauf="verlauf" :stufe="runde.stufe" :figur="runde.figur" :hintergrund="runde.hintergrund" />
+
+    <!-- Frage und Antworten -->
+    <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
+      <h2 class="frage"><BruchText :text="aufgabe.frage" /></h2>
+
+      <ul v-if="gekaufteHinweise.length" class="hinweise" aria-label="Gekaufte Hinweise">
+        <li v-for="(h, i) in gekaufteHinweise" :key="i">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+          <BruchText :text="h" />
+        </li>
+      </ul>
+
+      <div class="antworten">
+        <div v-for="(text, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
+          <button
+            type="button"
+            class="antwort"
+            :class="[`antwort--${buchstaben[i].toLowerCase()}`, { 'antwort--richtig': phase === 'antwort' && i === aufgabe.richtig, 'antwort--falsch': phase === 'antwort' && i === gewaehlt && i !== aufgabe.richtig }]"
+            :disabled="phase !== 'frage'"
+            @click="antworten(i)"
+          >
+            <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
+            <span class="antwort__text"><BruchText :text="text" /></span>
+          </button>
+          <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+          </span>
+          <span v-else-if="phase === 'antwort' && i === gewaehlt" class="marke marke--falsch">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Unten: Hinweis oder Rückmeldung -->
+      <div class="unten">
+        <div v-if="phase === 'frage'" class="leiste leiste--frage">
+          <span class="leiste__frei">Stufe {{ runde.stufe }}: {{ coinsProAufgabe }} {{ coinsProAufgabe === 1 ? 'Coin' : 'Coins' }} für eine richtige Antwort</span>
+          <span v-if="zuWenig" class="leiste__hinweis" role="status">Du hast zu wenig Coins.</span>
+          <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+            <template v-if="kontostand < hinweisPreis">Zu wenig Coins</template>
+            <template v-else>Hinweis kaufen<MuenzeSymbol :size="22" />{{ hinweisPreis }}</template>
+          </button>
+        </div>
+
+        <div v-else class="leiste" :class="richtigGewaehlt ? 'leiste--richtig' : 'leiste--falsch'">
+          <span class="leiste__kreis">
+            <svg v-if="richtigGewaehlt" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+            <svg v-else width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </span>
+          <div class="leiste__titel">{{ richtigGewaehlt ? 'Richtig!' : 'Nicht ganz' }}</div>
+          <div class="leiste__trenner" />
+          <div class="leiste__text">
+            <template v-if="richtigGewaehlt">Das stimmt: <BruchText :text="aufgabe.antworten[aufgabe.richtig]" /></template>
+            <template v-else>Richtig ist <BruchText :text="aufgabe.antworten[aufgabe.richtig]" /></template>
+          </div>
+          <div class="leiste__rechts">
+            <span v-if="richtigGewaehlt" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsProAufgabe }} {{ coinsProAufgabe === 1 ? 'Coin' : 'Coins' }}</span>
+            <button v-else type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !erklaerungGelesen }" @click="erklaerungOffen = true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+              Erklärung ansehen
+            </button>
+            <button type="button" class="knopf" :disabled="!richtigGewaehlt && !erklaerungGelesen" :title="!richtigGewaehlt && !erklaerungGelesen ? 'Schau zuerst die Erklärung an' : ''" @click="weiter">
+              Weiter
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Erklärung nach einer falschen Antwort -->
+      <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
+        <div class="erklaerung">
+          <h3 id="erklaerung-titel">Erklärung</h3>
+          <p><BruchText :text="aufgabe.erklaerung" /></p>
+          <button type="button" class="knopf" @click="verstanden">Verstanden</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ende der Runde -->
+    <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg }" aria-live="polite">
+      <div class="ende-kopf" :class="{ 'ende-kopf--aufstieg': aufstieg }">
+        <span class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
+          <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
+          <svg v-else width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </span>
+        <div class="ende-text">
+          <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Stufe {{ ergebnis.neueStufe }} erreicht!</span><template v-else>{{ titelAbschluss }}</template></h2>
+          <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
+        </div>
+        <span class="coinchip coinchip--gross"><MuenzeSymbol :size="32" />+ {{ ergebnis.coins }} {{ ergebnis.coins === 1 ? 'Coin' : 'Coins' }}</span>
+      </div>
+
+      <div v-if="aufstieg" class="belohnungen">
+        <div class="belohnung">
+          <img :src="symbolBilder.stern" alt="" />
+          <div><div class="belohnung__klein">Belohnung</div><div class="belohnung__gross">+ 1 Stern</div></div>
+        </div>
+        <div v-if="ergebnis.neuerRang" class="belohnung belohnung--rang">
+          <img :src="rangBilder[ergebnis.neuerRang.rang.toLowerCase()]" alt="" />
+          <div><div class="belohnung__klein belohnung__klein--gold">Neuer Rang</div><div class="belohnung__gross">{{ ergebnis.neuerRang.fachName }}: {{ ergebnis.neuerRang.rang }}</div></div>
+        </div>
+      </div>
+
+      <div v-else class="fortschritt">
+        <div class="fortschritt__zeile">
+          <span class="fortschritt__zahl">{{ ergebnis.prozent }} %</span>
+          <div class="fortschritt__balken"><div class="fortschritt__fuellung" :style="{ width: `${ergebnis.prozent}%` }" /></div>
+          <img class="fortschritt__stern" :src="symbolBilder.stern" alt="" />
+        </div>
+        <div class="fortschritt__text">
+          <template v-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
+          <template v-else-if="ergebnis.hinweisGekauft && ergebnis.prozent >= runde.sternAb">Du hattest einen Hinweis. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde ohne Hinweis.</template>
+          <template v-else>Noch {{ bisStern }} % bis zum Stern</template>
+        </div>
+      </div>
+
+      <div class="ende-knoepfe">
+        <button type="button" class="knopf knopf--zweit" @click="laden">Noch eine Runde</button>
+        <button type="button" class="knopf" @click="beenden">
+          Weiter
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </button>
+      </div>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.aufgabe {
+  /* so hoch wie das Fenster (Kopfzeile und Seitenrand abgezogen), damit man nicht scrollen muss */
+  height: calc(100vh - var(--hoehe-kopf) - 48px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.titelzeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.titelzeile__fach {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--aufg-fach);
+}
+.titelzeile__thema {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--aufg-frage-text);
+}
+.beenden {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 9px;
+  border: 1px solid var(--aufg-beenden-rand);
+  background: var(--aufg-beenden-flaeche);
+  color: var(--aufg-beenden-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.beenden:hover { background: var(--aufg-zweit-flaeche); }
+
+.karte {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 14px 28px 18px;
+  border-radius: 12px;
+  background: var(--aufg-karte);
+  box-shadow: var(--aufg-buehne-schatten);
+}
+.karte--ende { padding: 18px 28px 20px; }
+.karte--richtig { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-richtig-rand); }
+.karte--falsch { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-falsch-rand); }
+.karte--aufstieg { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-aufstieg-rand); }
+
+.frage {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  font-size: var(--text-aufg-frage);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--aufg-frage-text);
+}
+.hinweise {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.hinweise li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--aufg-hinweis-rand);
+  background: var(--aufg-hinweis-flaeche);
+  color: var(--aufg-hinweis-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+.hinweise svg { flex: none; }
+
+.antworten {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 24px;
+  margin-top: 10px;
+}
+.antwort-huelle { position: relative; }
+.antwort-huelle--blass { opacity: 0.3; }
+.antwort {
+  --a1: var(--aufg-antwort-a-1);
+  --a2: var(--aufg-antwort-a-2);
+  --kante: var(--aufg-antwort-a-kante);
+  --bu: var(--aufg-antwort-a-buchstabe);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--hoehe-aufg-antwort);
+  box-sizing: border-box;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--a1), var(--a2));
+  box-shadow: 0 4px 0 var(--kante);
+  color: var(--aufg-frage-text);
+  font: inherit;
+  font-size: var(--text-aufg-antwort);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
+.antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.antwort:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
+.antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.antwort:disabled { cursor: default; }
+.antwort--richtig { box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
+.antwort--falsch { box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
+.antwort__buchstabe {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: var(--aufg-buchstabe-flaeche);
+  color: var(--bu);
+}
+.antwort__text { display: inline-flex; align-items: center; }
+.marke {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--aufg-frage-text);
+  box-shadow: 0 2px 6px var(--aufg-schatten-mittel);
+}
+.marke svg {
+  box-sizing: content-box;
+  padding: 9px;
+  border-radius: 50%;
+  color: var(--aufg-frage-text);
+}
+.marke--richtig svg { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); }
+.marke--falsch svg { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); }
+
+.unten { margin-top: auto; padding-top: 14px; }
+.leiste {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 88px;
+  box-sizing: border-box;
+  padding: 0 14px 0 20px;
+  border-radius: 12px;
+}
+.leiste--frage { justify-content: flex-end; gap: 16px; min-height: 66px; padding: 0; }
+.leiste__frei { margin-right: auto; font-size: 16px; font-weight: 500; color: var(--aufg-text-leise); }
+.leiste__hinweis { font-size: 16px; font-weight: 600; color: var(--aufg-falsch); }
+.leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
+.leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
+.leiste__kreis {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--aufg-frage-text);
+}
+.leiste--richtig .leiste__kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
+.leiste--falsch .leiste__kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
+.leiste__titel { flex: none; font-size: 32px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.leiste--richtig .leiste__titel { color: var(--aufg-richtig); }
+.leiste--falsch .leiste__titel { color: var(--aufg-falsch); }
+.leiste__trenner { flex: none; width: 2px; height: 44px; border-radius: 1px; background: var(--aufg-trenner); }
+.leiste__text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 600; color: var(--aufg-leiste-text); }
+.leiste__rechts { flex: none; display: flex; align-items: center; gap: 12px; }
+
+.coinchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 20px 0 14px;
+  border-radius: 12px;
+  background: var(--aufg-coin-chip);
+  border: 1px solid var(--aufg-coin-chip-rand);
+  font-size: 23px;
+  font-weight: 700;
+  color: var(--aufg-frage-text);
+  white-space: nowrap;
+}
+.coinchip--gross { height: 56px; }
+
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 240px;
+  height: 58px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--aufg-knopf-flaeche);
+  box-shadow: var(--aufg-knopf-schatten);
+  color: var(--aufg-knopf-text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.knopf:hover:not(:disabled) { filter: brightness(1.04); }
+.knopf:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+.knopf--zweit {
+  width: 220px;
+  border: 2px solid var(--aufg-zweit-rand);
+  background: var(--aufg-zweit-flaeche);
+  box-shadow: none;
+  color: var(--aufg-chip-text);
+}
+.erklaerung-knopf,
+.hinweis-knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 20px;
+  border-radius: 10px;
+  border: 2px solid var(--aufg-gold-rand);
+  background: var(--aufg-gold-hinter);
+  color: var(--aufg-gold-text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hinweis-knopf { height: 52px; }
+.erklaerung-knopf--offen { background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); }
+.hinweis-knopf:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.schleier {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  border-radius: 12px;
+  background: var(--aufg-schleier);
+}
+.erklaerung {
+  width: min(720px, 100%);
+  box-sizing: border-box;
+  padding: 24px 28px;
+  border-radius: 12px;
+  background: var(--aufg-karte);
+  border: 2px solid var(--aufg-gold-rand);
+  box-shadow: var(--aufg-buehne-schatten);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.erklaerung h3 { margin: 0; font-size: 28px; color: var(--aufg-gold-text); }
+.erklaerung p { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.4; color: var(--aufg-frage-text); }
+.erklaerung .knopf { align-self: flex-end; }
+
+/* Ende */
+.ende-kopf {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 2px 4px 20px;
+  border-bottom: 2px solid var(--aufg-trenner);
+}
+.ende-kopf--aufstieg { border-bottom-color: var(--aufg-aufstieg-linie); }
+.ende-kreis {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--aufg-abschluss-kreis);
+  box-shadow: 0 4px 0 var(--aufg-abschluss-kreis-kante);
+  color: var(--aufg-frage-text);
+}
+.ende-kreis--stufe {
+  background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
+  box-shadow: 0 4px 0 var(--aufg-gold-kante);
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--aufg-aufstieg-zahl);
+}
+.ende-text { flex: 1; min-width: 0; }
+.ende-titel { margin: 0; font-size: 42px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
+.ende-titel--gold { background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ende-klein { margin-top: 8px; font-size: 22px; font-weight: 500; color: var(--aufg-text-leise); }
+
+.fortschritt { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.fortschritt__zeile { display: flex; align-items: center; gap: 24px; }
+.fortschritt__zahl { flex: none; min-width: 104px; font-size: 44px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); }
+.fortschritt__balken { flex: 1; position: relative; height: 30px; border-radius: 15px; background: var(--aufg-balken-hinter); box-shadow: var(--aufg-balken-schatten); }
+.fortschritt__fuellung { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 15px; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); }
+.fortschritt__stern { flex: none; height: 60px; width: auto; opacity: 0.45; filter: grayscale(1); }
+.fortschritt__text { margin: 14px 0 0 128px; font-size: 22px; font-weight: 500; color: var(--aufg-text-leise); }
+
+.belohnungen { flex: 1; display: flex; align-items: center; gap: 16px; }
+.belohnung {
+  flex: 1;
+  height: 84px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: var(--aufg-coin-chip);
+  border: 2px solid var(--aufg-coin-chip-rand);
+}
+.belohnung img { height: 44px; width: auto; flex: none; }
+.belohnung--rang { border-color: var(--aufg-aufstieg-rand); }
+.belohnung--rang img { height: 64px; }
+.belohnung__klein { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--aufg-text-klein); }
+.belohnung__klein--gold { color: var(--aufg-aufstieg-text); }
+.belohnung__gross { margin-top: 4px; font-size: 28px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
+
+.ende-knoepfe { display: flex; gap: 14px; justify-content: flex-end; align-items: center; }
+
+.leer { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 640px; }
+.leer h1 { margin: 0; font-size: 34px; }
+.leer p { margin: 0; font-size: 19px; color: var(--aufg-text-leise); }
+</style>

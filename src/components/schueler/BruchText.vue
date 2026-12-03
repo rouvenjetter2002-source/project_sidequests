@@ -1,0 +1,69 @@
+<script setup lang="ts">
+/* Zeigt Text mit Brüchen: {1|2} wird als Bruch mit Strich dargestellt. Nur Text, kein HTML. */
+import { computed } from 'vue'
+
+const props = defineProps<{ text: string }>()
+
+type Teil = { art: 'text'; text: string } | { art: 'bruch'; zaehler: string; nenner: string }
+
+const teile = computed<Teil[]>(() => {
+  const ergebnis: Teil[] = []
+  const muster = /\{([^|{}]+)\|([^|{}]+)\}/g
+  let ende = 0
+  for (const treffer of props.text.matchAll(muster)) {
+    const start = treffer.index ?? 0
+    if (start > ende) ergebnis.push({ art: 'text', text: props.text.slice(ende, start) })
+    ergebnis.push({ art: 'bruch', zaehler: treffer[1], nenner: treffer[2] })
+    ende = start + treffer[0].length
+  }
+  if (ende < props.text.length) ergebnis.push({ art: 'text', text: props.text.slice(ende) })
+  return ergebnis
+})
+</script>
+
+<template>
+  <span class="bruchtext">
+    <template v-for="(t, i) in teile" :key="i">
+      <span v-if="t.art === 'text'" class="bruchtext__text">{{ t.text }}</span>
+      <span v-else class="bruch" role="math" :aria-label="`${t.zaehler} durch ${t.nenner}`">
+        <span class="bruch__oben">{{ t.zaehler }}</span>
+        <span class="bruch__strich" />
+        <span class="bruch__unten">{{ t.nenner }}</span>
+      </span>
+    </template>
+  </span>
+</template>
+
+<style scoped>
+.bruchtext {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+}
+.bruchtext__text {
+  white-space: pre-wrap;
+}
+.bruch {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  font-size: 0.82em;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.bruch__oben {
+  padding: 0 0.18em 0.06em;
+}
+.bruch__unten {
+  padding: 0.06em 0.18em 0;
+}
+.bruch__strich {
+  width: 100%;
+  height: 0.11em;
+  min-height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+</style>

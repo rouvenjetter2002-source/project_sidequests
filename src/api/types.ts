@@ -157,3 +157,56 @@ export interface SchuelerStart {
   zuletzt: ZuletztGespielt[]
   abzeichen: Abzeichen[]
 }
+
+/** Eine Multiple-Choice-Aufgabe. Brüche werden als {1|2} geschrieben und als Bruch angezeigt. */
+export interface Aufgabe {
+  id: Id
+  themaId: Id
+  frage: string
+  /** Genau vier Antworten (A bis D) */
+  antworten: string[]
+  /** Nummer der richtigen Antwort, 0 bis 3 */
+  richtig: number
+  /** Gehört zu jeder Aufgabe. Wird nach einer falschen Antwort gezeigt. */
+  erklaerung: string
+  /** Kann leer sein. Mehrere Hinweise werden nacheinander gekauft. */
+  hinweise: string[]
+}
+
+/** Eine Übungsrunde. Ohne Aufgaben gibt es für das Thema noch nichts zu üben. */
+export interface Runde {
+  fachId: Id
+  fachName: string
+  /** «Mix aus Mathe» bei der Mischung */
+  themaName: string
+  farbe: KursFarbe
+  /** Stufe 1 bis 7: so viele Coins gibt eine richtige Antwort */
+  stufe: Stufe
+  aufgaben: Aufgabe[]
+  /** Figur und Hintergrund des Kindes */
+  figur: string | null
+  hintergrund: string | null
+  /** Kontostand zu Beginn der Runde */
+  coins: number
+  /** Ab so vielen Prozent gibt es einen Stern (heute fest 80) */
+  sternAb: number
+  /** Für das Thema gibt es Aufgaben, aber dieses Kind hat schon alle gelöst */
+  alleGeloest: boolean
+  /** Mix: zählt für Coins, aber nicht für Sterne */
+  istMix: boolean
+}
+
+export interface RundenErgebnis {
+  richtig: number
+  gesamt: number
+  /** 0 bis 100 */
+  prozent: number
+  coins: number
+  /** Es wurde ein Hinweis gekauft: dann gibt es keinen Stern */
+  hinweisGekauft: boolean
+  stern: boolean
+  /** Neue Stufe, wenn das Kind aufgestiegen ist */
+  neueStufe: Stufe | null
+  /** Neuer Rang im Fach, wenn er sich geändert hat */
+  neuerRang: { fachName: string; rang: Rang } | null
+}
