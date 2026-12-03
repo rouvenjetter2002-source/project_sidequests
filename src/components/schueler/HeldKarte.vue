@@ -185,6 +185,10 @@ const fensterPos = computed(() => ({
   overflow: hidden;
 }
 .held--handy .links { display: contents; }
+/* Ohne eigene Ebene lägen Zahlen und Rang hinter dem Hintergrundbild */
+.held--handy .links :deep(.schild),
+.held--handy .name,
+.held--handy .zahlen { position: relative; z-index: 1; }
 .held--handy .links :deep(.schild) { grid-area: rang; justify-self: start; margin: 0; }
 .held--handy .name { grid-area: name; align-self: end; font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
 .held--handy .name--lang { font-size: 30px; }
