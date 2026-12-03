@@ -78,10 +78,10 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .stueck--gefaerbt { fill: var(--aufg-gold-2); }
 .stueck--gezaehlt { fill: var(--aufg-antwort-a-1); }
 .stueck--animiert { animation: faerben 0.3s ease-out var(--d) both; }
-.zahl { font-size: 22px; font-weight: 800; fill: var(--aufg-knopf-text); animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) both; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.zahl { font-size: 22px; font-weight: 800; fill: var(--aufg-knopf-text); animation: zahl-rein 0.35s ease-out var(--d) both; pointer-events: none; }
 
 .bruch { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto; align-items: center; justify-items: center; column-gap: 18px; }
-.feld { grid-column: 1; min-width: 70px; text-align: center; font-size: 60px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) both; }
+.feld { grid-column: 1; min-width: 70px; text-align: center; font-size: 60px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); animation: feld-rein 0.45s ease-out var(--d) both; }
 .feld--leer { color: var(--aufg-gold-text); opacity: 0.55; }
 .strich { grid-column: 1; width: 100%; height: 6px; border-radius: 4px; background: var(--aufg-frage-text); transform-origin: left; animation: zeichnen 0.35s ease-out var(--d) both; }
 .etikett { grid-column: 2; display: flex; flex-direction: column; justify-self: start; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.5s ease-out 0.5s both; }
@@ -93,7 +93,9 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 @keyframes kreis-rein { from { opacity: 0; } }
 /* Nur die Farbe wechselt (kein Skalieren: auf SVG-Teilen würde es um die Ecke oben links drehen) */
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
-@keyframes pop { from { opacity: 0; transform: scale(0.3); } 60% { transform: scale(1.18); } }
+/* Zahlen blenden nur weich ein (kein Aufploppen) */
+@keyframes zahl-rein { from { opacity: 0; } }
+@keyframes feld-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes zeichnen { from { transform: scaleX(0); } }
 @keyframes einblenden { from { opacity: 0; transform: translateY(6px); } }
 
