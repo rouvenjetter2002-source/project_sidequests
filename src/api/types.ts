@@ -92,13 +92,37 @@ export interface ZuletztGespielt {
   fachName: string
   istEigenerKurs: boolean
   prozent: number
-  /** Wie viele von 6 Sternen erreicht wurden (0 bis 6) */
+  /** Wie viele von 7 Sternen erreicht wurden (0 bis 7) */
   sterne: number
 }
 
 export interface Abzeichen {
   id: Id
   name: string
+}
+
+/** Ein Thema auf der Fach-Seite eines Kindes */
+export interface ThemaStand {
+  themaId: Id
+  name: string
+  /** Aktuelle Stufe, 1 bis 7 (Stufe = Schwierigkeit; 7 Stufen = 7 Ränge) */
+  stufe: Stufe
+  /** Fortschritt in der aktuellen Stufe, 0 bis 100. Ab 80 gibt es einen Stern. */
+  prozent: number
+  /** Verdiente Sterne, 0 bis 7 (ein Stern pro geschaffte Stufe) */
+  sterne: number
+}
+
+/** Alles, was die Fach-Seite eines Kindes braucht */
+export interface SchuelerFach {
+  fachId: Id
+  name: string
+  istEigenerKurs: boolean
+  /** Rang im Fach: gilt, wenn in ALLEN Themen mindestens so viele Sterne da sind. null = noch kein Rang */
+  rang: Rang | null
+  sterne: number
+  sterneMax: number
+  themen: ThemaStand[]
 }
 
 /** Alles, was die Startseite eines Kindes braucht */

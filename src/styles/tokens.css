@@ -239,6 +239,18 @@
   --leer-rand: #52678a;
   --leer-text: #a9b9cb;
 
+  /* Fach-Seite */
+  --fach-kopf-glanz: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 52%);
+  --fach-kopf-schatten: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 22px 30px -14px rgba(0, 0, 0, 0.8), 0 4px 0 rgba(0, 0, 0, 0.22);
+  --fach-kopf-text-leise: rgba(255, 255, 255, 0.85);
+  --thema-flaeche: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 50%), linear-gradient(160deg, #243449, #16233a);
+  --thema-schatten: 0 14px 22px -12px rgba(0, 0, 0, 0.8), 0 3px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --thema-rand: rgba(255, 255, 255, 0.08);
+  --thema-stufe: #8fa3b8;
+  --mix-rand: rgba(255, 255, 255, 0.25);
+  --mix-flaeche: rgba(8, 14, 26, 0.35);
+  --mix-text: #e6eef7;
+
   /* Schriftgrössen */
   --text-held-name: 104px;
   --text-held-name-lang: 92px;

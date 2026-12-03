@@ -11,12 +11,12 @@ const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigene
 </script>
 
 <template>
-  <button type="button" class="karte" :class="`karte--${f}`" @click="router.push('/schueler/kurse')">
+  <button type="button" class="karte" :class="`karte--${f}`" @click="router.push(`/schueler/kurse/${eintrag.fachId}`)">
     <span class="titel">{{ eintrag.themaName }}</span>
     <span class="fach">{{ eintrag.fachName }}</span>
     <span class="prozent">{{ eintrag.prozent }}&nbsp;%</span>
-    <span class="sterne" role="img" :aria-label="`${eintrag.sterne} von 6 Sternen`">
-      <img v-for="i in 6" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > eintrag.sterne }" />
+    <span class="sterne" role="img" :aria-label="`${eintrag.sterne} von 7 Sternen`">
+      <img v-for="i in 7" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > eintrag.sterne }" />
     </span>
   </button>
 </template>

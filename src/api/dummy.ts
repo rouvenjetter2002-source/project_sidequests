@@ -4,7 +4,7 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
-import type { Abzeichen, Fach, Fortschritt, Klasse, Rang, Schueler, SchuelerStart, Stufe, Thema } from './types'
+import type { Abzeichen, Fach, Fortschritt, Klasse, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -28,17 +28,49 @@ const faecher: Fach[] = [
   { id: 'lektuere', name: 'Klassenlektüre', istEigenerKurs: true },
 ]
 
+/** Standard-Themen für die Sek (nach Lehrplan 21). Pro Klasse einstellbar im Lehrer-Hub (später). */
 const themen: Thema[] = [
-  { id: 'm1', fachId: 'mathe', name: 'Zahlenraum bis 1 Million' },
+  { id: 'm1', fachId: 'mathe', name: 'Grundoperationen' },
   { id: 'm2', fachId: 'mathe', name: 'Brüche' },
-  { id: 'm3', fachId: 'mathe', name: 'Flächen und Umfang' },
-  { id: 'm4', fachId: 'mathe', name: 'Bruchrechnen' },
-  { id: 'd1', fachId: 'deutsch', name: 'Zeitformen' },
-  { id: 'd2', fachId: 'deutsch', name: 'Satzglieder' },
-  { id: 'e1', fachId: 'englisch', name: 'Simple Present' },
-  { id: 'e2', fachId: 'englisch', name: 'Vokabeln' },
-  { id: 'f1', fachId: 'franzoesisch', name: 'Les nombres' },
-  { id: 'f2', fachId: 'franzoesisch', name: 'Ma famille' },
+  { id: 'm3', fachId: 'mathe', name: 'Dezimalzahlen' },
+  { id: 'm4', fachId: 'mathe', name: 'Prozente' },
+  { id: 'm5', fachId: 'mathe', name: 'Proportionalität' },
+  { id: 'm6', fachId: 'mathe', name: 'Terme und Gleichungen' },
+  { id: 'm7', fachId: 'mathe', name: 'Flächen und Umfang' },
+  { id: 'm8', fachId: 'mathe', name: 'Körper und Volumen' },
+  { id: 'm9', fachId: 'mathe', name: 'Winkel und Konstruktionen' },
+  { id: 'm10', fachId: 'mathe', name: 'Daten und Wahrscheinlichkeit' },
+  { id: 'm11', fachId: 'mathe', name: 'Grössen' },
+  { id: 'd1', fachId: 'deutsch', name: 'Wortarten' },
+  { id: 'd2', fachId: 'deutsch', name: 'Gross- und Kleinschreibung' },
+  { id: 'd3', fachId: 'deutsch', name: 'Rechtschreibung' },
+  { id: 'd4', fachId: 'deutsch', name: 'Satzglieder' },
+  { id: 'd5', fachId: 'deutsch', name: 'Zeitformen' },
+  { id: 'd6', fachId: 'deutsch', name: '4 Fälle' },
+  { id: 'd7', fachId: 'deutsch', name: 'Kommasetzung' },
+  { id: 'd8', fachId: 'deutsch', name: 'Wortstammregel' },
+  { id: 'd9', fachId: 'deutsch', name: 'Lesen und Verstehen' },
+  { id: 'e1', fachId: 'englisch', name: 'Vocabulary' },
+  { id: 'e2', fachId: 'englisch', name: 'Simple Present' },
+  { id: 'e3', fachId: 'englisch', name: 'Present Progressive' },
+  { id: 'e4', fachId: 'englisch', name: 'Simple Past' },
+  { id: 'e5', fachId: 'englisch', name: 'Present Perfect' },
+  { id: 'e6', fachId: 'englisch', name: 'Future' },
+  { id: 'e7', fachId: 'englisch', name: 'Comparison of adjectives' },
+  { id: 'e8', fachId: 'englisch', name: 'Modal verbs' },
+  { id: 'e9', fachId: 'englisch', name: 'Question forms' },
+  { id: 'e10', fachId: 'englisch', name: 'Prepositions' },
+  { id: 'e11', fachId: 'englisch', name: 'Reading comprehension' },
+  { id: 'f1', fachId: 'franzoesisch', name: 'Vocabulaire' },
+  { id: 'f2', fachId: 'franzoesisch', name: 'Articles et genre' },
+  { id: 'f3', fachId: 'franzoesisch', name: 'Présent' },
+  { id: 'f4', fachId: 'franzoesisch', name: 'Verbes irréguliers' },
+  { id: 'f5', fachId: 'franzoesisch', name: 'Passé composé' },
+  { id: 'f6', fachId: 'franzoesisch', name: 'Futur proche' },
+  { id: 'f7', fachId: 'franzoesisch', name: 'La négation' },
+  { id: 'f8', fachId: 'franzoesisch', name: 'Les questions' },
+  { id: 'f9', fachId: 'franzoesisch', name: 'Adjectifs' },
+  { id: 'f10', fachId: 'franzoesisch', name: 'Compréhension écrite' },
   { id: 'l1', fachId: 'lektuere', name: 'Kapitel 1 bis 3' },
 ]
 
@@ -51,15 +83,43 @@ function erzeugeFortschritt(s: Schueler, t: Thema): Fortschritt {
   return { schuelerId: s.id, themaId: t.id, prozent, stufe, geloest: Math.round((prozent / 100) * gesamt), gesamt }
 }
 
-/** Beispiel-Regel für den Rang in Mathematik: ab wie vielen Sternen welcher Rang gilt. Nur zum Ausprobieren. */
-const RANG_AB_STERNEN = [1, 15, 30, 50, 75, 100, 500]
+const MAX_STERNE = 7
 
-function rangFuerSterne(sterne: number): Rang | null {
-  let stufe = -1
-  RANG_AB_STERNEN.forEach((ab, i) => {
-    if (sterne >= ab) stufe = i
-  })
-  return stufe < 0 ? null : RAENGE[stufe]
+/** Rang im Fach = kleinste Zahl Sterne über alle Themen (0 Sterne = noch kein Rang). */
+function rangAusThemen(liste: ThemaStand[]): Rang | null {
+  if (liste.length === 0) return null
+  const kleinste = Math.min(...liste.map((x) => x.sterne))
+  return kleinste < 1 ? null : RAENGE[Math.min(kleinste, MAX_STERNE) - 1]
+}
+
+/** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
+function themenStand(s: Schueler, fachId: string): ThemaStand[] {
+  const vorgabeRang = VORGABEN[VORGABE_VON[s.id] ?? '']?.rang
+  const rangNr = vorgabeRang ? RAENGE.indexOf(vorgabeRang) + 1 : 0
+  return themen
+    .filter((t) => t.fachId === fachId)
+    .map((t, i) => {
+      const p = erzeugeFortschritt(s, t).prozent
+      let sterne = Math.min(6, Math.floor(p / (100 / 7)))
+      if (rangNr > 0) sterne = i === 0 ? rangNr : Math.max(sterne, rangNr)
+      const prozent = sterne >= MAX_STERNE ? 100 : Math.round(((p * 7) % 100) * 0.79)
+      return { themaId: t.id, name: t.name, stufe: Math.min(7, sterne + 1) as Stufe, prozent, sterne }
+    })
+}
+
+function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
+  const fach = faecher.find((f) => f.id === fachId)
+  if (!fach) return null
+  const liste = themenStand(s, fachId)
+  return {
+    fachId: fach.id,
+    name: fach.name,
+    istEigenerKurs: fach.istEigenerKurs,
+    rang: rangAusThemen(liste),
+    sterne: liste.reduce((a, x) => a + x.sterne, 0),
+    sterneMax: liste.length * MAX_STERNE,
+    themen: liste,
+  }
 }
 
 function kursProzent(s: Schueler, fachId: string): number {
@@ -74,19 +134,19 @@ const VORGABEN: Record<string, { rang: Rang; kurse: number[]; zuletzt: [string, 
   standard: {
     rang: 'Silber',
     kurse: [72, 54, 68, 61],
-    zuletzt: [['m2', 90, 1], ['d1', 70, 2], ['e2', 100, 4]],
+    zuletzt: [['m2', 90, 1], ['d5', 70, 2], ['e1', 100, 4]],
     abzeichen: ['feuerstarter', 'sternensammler', 'sammler'],
   },
   profi: {
     rang: 'Champion',
     kurse: [98, 91, 83, 70],
-    zuletzt: [['m4', 100, 6], ['d2', 95, 5], ['e2', 100, 6]],
+    zuletzt: [['m2', 100, 7], ['d4', 95, 6], ['e1', 100, 7]],
     abzeichen: ['perfekte-woche', 'allrounder', 'sterneregen'],
   },
   zwei: {
     rang: 'Silber',
     kurse: [72, 54, 68, 61],
-    zuletzt: [['m2', 90, 1], ['d1', 70, 2], ['e2', 100, 4]],
+    zuletzt: [['m2', 90, 1], ['d5', 70, 2], ['e1', 100, 4]],
     abzeichen: ['feuerstarter', 'sternensammler'],
   },
 }
@@ -110,7 +170,7 @@ function abzeichenFuer(s: Schueler): Abzeichen[] {
 function erzeugeStart(s: Schueler): SchuelerStart {
   const fach = (id: string) => faecher.find((f) => f.id === id)
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
-  const rang = vorgabe ? vorgabe.rang : rangFuerSterne(s.sterne)
+  const rang = rangAusThemen(themenStand(s, 'mathe'))
   const kurse = faecher.map((f, i) => ({
     fachId: f.id,
     name: f.name,
@@ -123,7 +183,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
         .map((t) => ({ t, f: erzeugeFortschritt(s, t) }))
         .filter((x) => x.f.prozent > 0)
         .slice(0, 3)
-        .map(({ t, f }) => ({ themaId: t.id, prozent: f.prozent, sterne: Math.floor((f.prozent / 100) * 6) }))
+        .map(({ t, f }) => ({ themaId: t.id, prozent: f.prozent, sterne: Math.floor((f.prozent / 100) * 7) }))
   return {
     schueler: {
       id: s.id,
@@ -175,6 +235,10 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return kopie(null)
     return kopie({ schueler: s, fortschritt: themen.map((t) => erzeugeFortschritt(s, t)) })
+  },
+  getSchuelerFach: (schuelerId, fachId) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    return kopie(s ? erzeugeFach(s, fachId) : null)
   },
   getSchuelerStart: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)

@@ -12,7 +12,7 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 </script>
 
 <template>
-  <button type="button" class="kachel" :class="`kachel--${f}`" @click="router.push('/schueler/kurse')">
+  <button type="button" class="kachel" :class="`kachel--${f}`" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
     <span class="kachel__innen" aria-hidden="true" />
     <span class="kachel__inhalt">
       <span class="kachel__name">{{ kurs.name }}</span>
