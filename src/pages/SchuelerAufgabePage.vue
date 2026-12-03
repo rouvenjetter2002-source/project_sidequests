@@ -294,6 +294,8 @@ const bildUrl = computed(() => {
   if (b.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`
   return b.name ? aufgabenBilder[b.name] : undefined
 })
+const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+const bilderAntworten = computed(() => !!aufgabe.value && aufgabe.value.antworten.every((a) => !!a.svg))
 const antwortFaktor = (t: string) => {
   const n = klartext(t).length
   return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
@@ -345,7 +347,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <figure v-if="bildUrl" class="bild"><img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" /></figure>
       </div>
 
-      <div class="antworten">
+      <div class="antworten" :class="{ 'antworten--bilder': bilderAntworten }">
         <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
           <button
             type="button"
@@ -355,7 +357,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             @click="antworten(i, $event.currentTarget as HTMLElement)"
           >
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
-            <span class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
+            <img v-if="antwort.svg" class="antwort__bild" :src="svgUrl(antwort.svg)" :alt="antwort.alt ?? ''" />
+            <span v-else class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -401,8 +404,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__trenner" />
           <div class="leiste__text">
             <span v-if="feedbackText" class="leiste__feedback" :style="{ fontSize: `${feedbackFaktor}em` }"><BruchText :text="feedbackText" /></span>
-            <template v-else-if="richtigGewaehlt">Das stimmt: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>
-            <template v-else>Richtig ist <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>
+            <template v-else-if="richtigGewaehlt">Das stimmt<template v-if="aufgabe.antworten[aufgabe.richtig].text">: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>.</template>
+            <template v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</template>
           </div>
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!</span>
@@ -609,6 +612,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .bild { flex: none; margin: 0; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
 .bild img { display: block; height: 118px; width: auto; max-width: 260px; object-fit: contain; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
+.antworten--bilder { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.antworten--bilder .antwort-huelle:last-child:nth-child(odd) { grid-column: auto; }
+.antworten--bilder .antwort { height: auto; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; }
+.antworten--bilder .antwort__buchstabe { align-self: flex-start; }
+.antwort__bild { display: block; width: 100%; height: 130px; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; background: rgba(255, 255, 255, 0.95); }
 .antwort-huelle--blass { opacity: 0.3; }
 .antwort {
   --a1: var(--aufg-antwort-a-1);
@@ -954,6 +962,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .bild { align-self: center; }
   .bild img { height: 128px; max-width: 100%; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
+  .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .antworten--bilder .antwort { height: auto; padding: 8px; }
+  .antwort__bild { height: 96px; }
   .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
   .marke { right: 10px; }
   .marke svg { padding: 6px; width: 20px; height: 20px; }

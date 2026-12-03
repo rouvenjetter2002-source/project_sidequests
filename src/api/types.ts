@@ -160,7 +160,12 @@ export interface SchuelerStart {
 
 /** Eine Antwortmöglichkeit mit ihrem kurzen Feedback (ein Satz, wenn man sie wählt) */
 export interface AufgabeAntwort {
+  /** Antworttext. Bei einer Bild-Antwort leer lassen. */
   text: string
+  /** Bild-Antwort: fertig gezeichnetes SVG (statt Text) */
+  svg?: string
+  /** Beschreibung des Antwort-Bildes in Worten */
+  alt?: string
   /** Bei der richtigen Antwort: kurze Bestätigung. Bei einer falschen: der typische Denkfehler. Darf leer sein. */
   feedback: string
 }

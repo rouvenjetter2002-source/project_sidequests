@@ -85,3 +85,72 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Welches Bild zeigt den Bruch?» (Brüche, Stufe 1, Multiple Choice mit 4 Bildern).
+ * Die Umkehrung der ersten Vorlage. n = Teile insgesamt (3 bis 12), k = gefärbte Teile.
+ */
+export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let k = 1; k < n; k++) {
+      const formen = formenFuer(n)
+      const form = formen[(n + k + 1) % formen.length]
+      const richtig: [number, number] = [k, n]
+      // Falsch 1: Oben und unten vertauscht gedacht (ungefärbte Teile gefärbt)
+      const a: [number, number] = [n - k, n]
+      // Falsch 2: um ein gefärbtes Teil daneben
+      const kb = k + 1 < n && k + 1 !== n - k ? k + 1 : k - 1
+      const b: [number, number] = [kb, n]
+      // Falsch 3: gleich viele gefärbte Teile, aber andere Gesamtzahl (falscher Nenner)
+      let c: [number, number] | null = null
+      for (const d of [1, -1, 2, -2, 3, -3]) {
+        const n2 = n + d
+        if (n2 > k && n2 >= 2 && n2 <= 14 && formenFuer(n2).includes(form)) {
+          const kandidat: [number, number] = [k, n2]
+          if (![richtig, a, b].some((x) => gleich(x, kandidat))) { c = kandidat; break }
+        }
+      }
+      if (kb < 1 || !c) continue
+      const werte = [richtig, a, b, c]
+      if (werte.some((x, i) => werte.some((y, j) => i < j && gleich(x, y)))) continue
+      const bildAntwort = (w: [number, number], feedback: string) => ({
+        text: '',
+        svg: bildSvg(form, w[1], w[0]),
+        alt: `${formName[form]}, in ${w[1]} gleich grosse Teile geteilt, ${w[0]} davon gefärbt.`,
+        feedback,
+      })
+      ergebnis.push({
+        id: `bruch-zu-bild-${n}-${k}`,
+        themaId,
+        stufe,
+        frage: `Welches Bild zeigt ${bruch(k, n)}?`,
+        bild: null,
+        antworten: [
+          bildAntwort(richtig, `Richtig! Das Bild hat ${n} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt: ${bruch(k, n)}.`),
+          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt, also ${bruch(a[0], n)}. Gesucht ist ${bruch(k, n)}: ${k === 1 ? '1 gefärbter Teil' : `${k} gefärbte Teile`}.`),
+          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt, also ${bruch(b[0], n)}. Gesucht ${k === 1 ? 'ist 1 gefärbter Teil' : `sind ${k} gefärbte Teile`}.`),
+          bildAntwort(c, `Hier ${k === 1 ? 'ist 1 Teil' : `sind ${k} Teile`} gefärbt, aber das Bild hat ${c[1]} Teile. Der Nenner ${n} sagt: Das Bild muss ${n} gleich grosse Teile haben.`),
+        ],
+        richtig: 0,
+        mischen: true,
+        hinweise: [
+          `Die untere Zahl ist der Nenner. Sie sagt, in wie viele gleich grosse Teile das Bild geteilt ist.`,
+          `Der Nenner ist ${n}. Das Bild muss also ${n} gleich grosse Teile haben. Schliesse alle anderen Bilder aus.`,
+          `Der Zähler ist ${k}. Zähle bei den übrigen Bildern die gefärbten Teile. ${k === 1 ? 'Es muss genau 1 Teil gefärbt sein.' : `Es müssen genau ${k} Teile gefärbt sein.`}`,
+        ],
+        erklaerung: {
+          schritte: [
+            { titel: 'Nenner lesen', text: `Unten steht ${n}: Das Bild hat ${n} Teile.`, bild: { art: form, n, k, phase: 'alle' } },
+            { titel: 'Zähler lesen', text: `Oben steht ${k}: ${teile(k)} sind gefärbt.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
+            { titel: 'Bild finden', text: `So sieht ${bruch(k, n)} aus.`, bild: { art: form, n, k, phase: 'bruch' } },
+          ],
+          merkeBild: { art: form, n, k, phase: 'merke' },
+          merke: 'Unten: alle gleich grossen Teile. Oben: die gefärbten Teile.',
+          kontrolle: null,
+        },
+      })
+    }
+  }
+  return ergebnis
+}
