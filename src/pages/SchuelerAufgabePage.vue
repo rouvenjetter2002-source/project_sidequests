@@ -285,8 +285,14 @@ const feedbackText = computed(() => {
   if (!a || gewaehlt.value === null) return ''
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
-const feedbackFaktor = computed(() => (klartext(feedbackText.value).length > 70 ? 0.78 : 1))
-const bildUrl = computed(() => (aufgabe.value?.bild ? aufgabenBilder[aufgabe.value.bild.name] : undefined))
+const feedbackFaktor = computed(() => (klartext(feedbackText.value).length > 70 ? 0.72 : 1))
+/** Bild aus einer Datei oder aus fertig gezeichnetem SVG-Text. Als Bild geladen, also ohne Skripte. */
+const bildUrl = computed(() => {
+  const b = aufgabe.value?.bild
+  if (!b) return undefined
+  if (b.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`
+  return b.name ? aufgabenBilder[b.name] : undefined
+})
 const antwortFaktor = (t: string) => {
   const n = klartext(t).length
   return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
@@ -416,7 +422,15 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
         <div class="erklaerung">
           <h3 id="erklaerung-titel">Erklärung</h3>
-          <p><BruchText :text="aufgabe.erklaerung" /></p>
+          <p class="erk-gefragt"><b>Gefragt ist:</b> <BruchText :text="aufgabe.erklaerung.gefragt" /></p>
+          <ol class="erk-schritte">
+            <li v-for="(schritt, i) in aufgabe.erklaerung.schritte" :key="i">
+              <span class="erk-nr">{{ i + 1 }}</span>
+              <span><b>{{ schritt.titel }}.</b> <BruchText :text="schritt.text" /></span>
+            </li>
+          </ol>
+          <p class="erk-merke"><b>Merke:</b> <BruchText :text="aufgabe.erklaerung.merke" /></p>
+          <p v-if="aufgabe.erklaerung.kontrolle" class="erk-kontrolle"><BruchText :text="aufgabe.erklaerung.kontrolle" /></p>
           <button type="button" class="knopf" @click="verstanden">Verstanden</button>
         </div>
       </div>
@@ -599,10 +613,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 /* Bei 3 oder 5 Antworten füllt die letzte die ganze Zeile */
 .antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .kopf { display: flex; flex-direction: column; }
-.kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 14px; }
+.kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .kopf--bild .frage { flex: 1; min-width: 0; }
 .bild { flex: none; margin: 0; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
-.bild img { display: block; height: 150px; width: auto; max-width: 260px; object-fit: contain; }
+.bild img { display: block; height: 118px; width: auto; max-width: 260px; object-fit: contain; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antwort-huelle--blass { opacity: 0.3; }
 .antwort {
@@ -846,7 +860,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .erklaerung {
   width: min(900px, 100%);
   box-sizing: border-box;
-  padding: 24px 28px;
+  padding: 18px 26px;
+  max-height: 100%;
+  overflow-y: auto;
   border-radius: 12px;
   background: var(--aufg-karte);
   border: 2px solid var(--aufg-gold-rand);
@@ -854,11 +870,18 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
 }
-.erklaerung h3 { margin: 0; font-size: 34px; color: var(--aufg-gold-text); }
+.erklaerung h3 { margin: 0; font-size: 30px; color: var(--aufg-gold-text); }
 .erklaerung p { margin: 0; font-size: 32px; font-weight: 600; line-height: 1.4; color: var(--aufg-frage-text); }
 .erklaerung .knopf { align-self: flex-end; }
+.erklaerung .erk-gefragt { font-size: 23px; font-weight: 500; }
+.erk-schritte { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.erk-schritte li { display: flex; gap: 14px; align-items: flex-start; font-size: 23px; font-weight: 500; line-height: 1.3; color: var(--aufg-frage-text); }
+.erk-schritte b { font-weight: 700; }
+.erk-nr { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 18px; font-weight: 700; }
+.erklaerung .erk-merke { padding: 10px 14px; border-radius: 12px; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 500; }
+.erklaerung .erk-kontrolle { font-size: 18px; font-weight: 500; opacity: 0.8; }
 
 /* Ende */
 .ende-kopf {
@@ -983,10 +1006,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .knopf--zweit { width: 100%; }
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
   .schleier { position: fixed; z-index: 100; padding: 16px; align-items: flex-end; border-radius: 0; }
-  .erklaerung { padding: 20px 18px; gap: 12px; max-height: 80dvh; overflow: auto; }
+  .erklaerung { padding: 20px 18px; gap: 12px; max-height: 86dvh; overflow: auto; }
   .erklaerung h3 { font-size: 26px; }
-  .erklaerung p { font-size: 23px; }
-  .erklaerung .knopf { align-self: stretch; }
+  .erklaerung p { font-size: 19px; }
+  .erklaerung .erk-gefragt, .erk-schritte li { font-size: 19px; }
+  .erk-nr { width: 30px; height: 30px; font-size: 17px; }
+  .erklaerung .erk-merke { font-size: 20px; padding: 10px 12px; }
+  .erklaerung .erk-kontrolle { font-size: 17px; }
+  .erklaerung .knopf { align-self: stretch; position: sticky; bottom: 0; flex: none; box-shadow: 0 -10px 14px var(--aufg-karte); }
   /* Ende der Runde */
   .ende-kopf { flex-wrap: wrap; gap: 12px 14px; padding-bottom: 14px; }
   .ende-kreis { width: 60px; height: 60px; }

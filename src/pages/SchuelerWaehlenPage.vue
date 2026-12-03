@@ -13,6 +13,12 @@ onMounted(async () => {
   kinder.value = await api.getBeispielKinder()
 })
 
+const zurueckgesetzt = ref(false)
+async function verlaufZuruecksetzen() {
+  await api.setzeVerlaufZurueck()
+  zurueckgesetzt.value = true
+}
+
 function waehle(id: string) {
   testSchuelerId.value = id
   router.push('/schueler')
@@ -33,6 +39,11 @@ function waehle(id: string) {
           <span class="leise">{{ k.beschreibung }}</span>
         </li>
       </ul>
+    </AppPanel>
+    <AppPanel titel="Aufgaben-Verlauf">
+      <p class="leise">Jedes Kind bekommt jede Aufgabe nur einmal. Mit diesem Knopf vergessen alle Beispiel-Kinder, welche Aufgaben sie schon hatten, und es geht wieder von vorn los.</p>
+      <AppButton text="Aufgaben-Verlauf zurücksetzen" variante="sekundaer" @click="verlaufZuruecksetzen" />
+      <p v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alle Aufgaben sind wieder frisch.</p>
     </AppPanel>
     <p><RouterLink to="/lehrer">‹ Zurück zum Lehrer-Hub</RouterLink></p>
   </main>

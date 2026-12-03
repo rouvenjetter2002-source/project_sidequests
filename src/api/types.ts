@@ -166,8 +166,23 @@ export interface AufgabeAntwort {
 }
 
 export interface AufgabeBild {
-  name: string
+  /** Dateiname in src/assets/aufgaben (ohne .svg). Entweder «name» oder «svg» ist gesetzt. */
+  name?: string
+  /** Fertig gezeichnete Grafik als SVG-Text, zum Beispiel aus einer Vorlage. Wird nur als Bild angezeigt. */
+  svg?: string
+  /** Beschreibung in Worten, für Kinder mit Sehschwäche */
   alt: string
+}
+
+/** Die Erklärung nach einer falschen Antwort, in festen Teilen */
+export interface Erklaerung {
+  /** Was ist gefragt? */
+  gefragt: string
+  schritte: { titel: string; text: string }[]
+  /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
+  merke: string
+  /** Wie man das Ergebnis prüfen kann (optional) */
+  kontrolle: string | null
 }
 
 /** Eine Multiple-Choice-Aufgabe. Brüche werden als {1|2} geschrieben und als Bruch angezeigt. */
@@ -186,7 +201,7 @@ export interface Aufgabe {
   /** Antworten in zufälliger Reihenfolge zeigen. Aus bei «Alle richtig», «Keine davon» und ähnlichem. */
   mischen: boolean
   /** Gehört zu jeder Aufgabe. Wird nach einer falschen Antwort gezeigt. */
-  erklaerung: string
+  erklaerung: Erklaerung
   /** Kann leer sein. Mehrere Hinweise werden nacheinander gekauft. */
   hinweise: string[]
 }

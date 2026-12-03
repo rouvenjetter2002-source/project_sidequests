@@ -106,7 +106,24 @@ function themenStand(s: Schueler, fachId: string): ThemaStand[] {
 
 /** Was in dieser Sitzung geübt wurde (nur im Speicher, noch nicht dauerhaft) */
 const ueberschreibungen = new Map<string, ThemaStand>()
-const verwendet = new Map<string, Set<string>>()
+/* Welche Aufgaben ein Kind schon hatte. Wird im Browser gemerkt, damit dieselben Zahlen nicht wiederkommen. */
+const VERWENDET_SCHLUESSEL = 'sidequests-test-verwendet'
+function ladeVerwendet(): Map<string, Set<string>> {
+  try {
+    const roh = JSON.parse(localStorage.getItem(VERWENDET_SCHLUESSEL) ?? '{}') as Record<string, string[]>
+    return new Map(Object.entries(roh).map(([id, liste]) => [id, new Set(liste)]))
+  } catch {
+    return new Map()
+  }
+}
+function speichereVerwendet() {
+  try {
+    localStorage.setItem(VERWENDET_SCHLUESSEL, JSON.stringify(Object.fromEntries([...verwendet].map(([id, menge]) => [id, [...menge]]))))
+  } catch {
+    /* ohne Speicher geht es trotzdem, nur ohne Merken */
+  }
+}
+const verwendet = ladeVerwendet()
 const RUNDENLAENGE = 10
 /** Für einen Stern müssen alle Aufgaben der Runde richtig sein */
 const STERN_AB = 100
@@ -363,8 +380,14 @@ export const dummyApi: Api = {
     const menge = verwendet.get(s.id) ?? new Set<string>()
     menge.add(aufgabeId)
     verwendet.set(s.id, menge)
+    speichereVerwendet()
     s.coins += coins
     return Promise.resolve(s.coins)
+  },
+  setzeVerlaufZurueck: () => {
+    verwendet.clear()
+    speichereVerwendet()
+    return Promise.resolve()
   },
   kaufeHinweis: (schuelerId, preis) => {
     const s = schueler.find((x) => x.id === schuelerId)

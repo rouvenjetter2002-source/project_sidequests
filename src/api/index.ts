@@ -32,6 +32,8 @@ export interface Api {
   startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix'): Promise<Runde | null>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number): Promise<number>
+  /** Nur zum Ausprobieren: vergisst, welche Aufgaben die Beispiel-Kinder schon hatten */
+  setzeVerlaufZurueck(): Promise<void>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */
   kaufeHinweis(schuelerId: Id, preis: number): Promise<number | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
