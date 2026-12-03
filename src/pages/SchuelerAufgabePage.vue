@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Aufgabe, type Runde, type RundenErgebnis } from '../api'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -21,6 +21,10 @@ const gewaehlt = ref<number | null>(null)
 const coinsRunde = ref(0)
 const richtigAnzahl = ref(0)
 const hinweiseRunde = ref(0)
+/** Nur Übung der falschen Aufgaben: 1 Coin pro richtige Antwort, kein Stern */
+const uebung = ref(false)
+/** Richtige Antworten hintereinander */
+const serie = ref(0)
 /** Wie viele Hinweise der aktuellen Aufgabe schon gekauft sind */
 const hinweiseDa = ref(0)
 const zuWenig = ref(false)
@@ -34,8 +38,9 @@ const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
 const kontostand = computed(() => start?.value?.schueler.coins ?? 0)
-const coinsProAufgabe = computed(() => runde.value?.stufe ?? 1)
-const hinweisPreis = computed(() => Math.max(1, Math.floor(coinsProAufgabe.value / 2)))
+const coinsProAufgabe = computed(() => (uebung.value ? 1 : (runde.value?.stufe ?? 1)))
+const hinweisPreis = computed(() => Math.max(1, Math.floor((runde.value?.stufe ?? 1) / 2)))
+const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').length)
 const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value === aufgabe.value.richtig)
 const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
@@ -44,6 +49,8 @@ const fachLink = computed(() => `/schueler/kurse/${fachId.value}`)
 async function laden() {
   phase.value = 'laden'
   ergebnis.value = null
+  uebung.value = false
+  serie.value = 0
   const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value)
   runde.value = r
   if (!r) {
@@ -129,7 +136,7 @@ function muenzenFliegen(quelle: HTMLElement | null, anzahl: number) {
   plus.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(-44px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => plus.remove()
 }
 
-async function antworten(i: number, ereignis: Event) {
+async function antworten(i: number, quelle: HTMLElement | null) {
   const a = aufgabe.value
   if (!a || phase.value !== 'frage') return
   gewaehlt.value = i
@@ -139,6 +146,9 @@ async function antworten(i: number, ereignis: Event) {
   if (richtig) {
     coinsRunde.value += coins
     richtigAnzahl.value += 1
+    serie.value += 1
+  } else {
+    serie.value = 0
   }
   phase.value = 'antwort'
   /* Auf dem Handy zur Rückmeldung scrollen, damit «Weiter» sichtbar ist */
@@ -147,7 +157,7 @@ async function antworten(i: number, ereignis: Event) {
   })
   const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins)
   if (richtig) {
-    muenzenFliegen(ereignis.currentTarget as HTMLElement | null, coins)
+    muenzenFliegen(quelle, coins)
     zaehle(neu, 650, 700)
   } else {
     setzeKontostand(neu)
@@ -181,9 +191,96 @@ function weiter() {
 async function abschliessen() {
   const r = runde.value
   if (!r) return
-  ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value)
-  if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
+  if (uebung.value) {
+    const gesamt = r.aufgaben.length
+    ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, stern: false, neueStufe: null, neuerRang: null }
+  } else {
+    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value)
+    if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
+  }
   phase.value = 'ende'
+  if (ergebnis.value.stern) konfetti(ergebnis.value.neuerRang ? 160 : 90)
+}
+
+/** Nur die falsch beantworteten Aufgaben nochmals: Coins ja (1 pro richtige), Stern nein */
+function startUebung() {
+  const r = runde.value
+  if (!r) return
+  const falsch = r.aufgaben.filter((_, i) => verlauf.value[i] === 'falsch')
+  if (falsch.length === 0) return
+  uebung.value = true
+  runde.value = { ...r, aufgaben: falsch }
+  nr.value = 0
+  verlauf.value = falsch.map(() => null)
+  coinsRunde.value = 0
+  richtigAnzahl.value = 0
+  hinweiseRunde.value = 0
+  serie.value = 0
+  ergebnis.value = null
+  neueAufgabe()
+  phase.value = 'frage'
+}
+
+/** Konfetti fällt vom oberen Rand, nur wenn Bewegung erlaubt ist */
+function konfetti(menge: number) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const farben = ['var(--aufg-gold-1)', 'var(--aufg-gold-2)', 'var(--aufg-richtig-1)', 'var(--aufg-falsch-1)', 'var(--aufg-gold-text)']
+  for (let i = 0; i < menge; i++) {
+    const stueck = document.createElement('div')
+    const gr = 8 + Math.random() * 8
+    Object.assign(stueck.style, {
+      position: 'fixed', left: `${Math.random() * window.innerWidth}px`, top: '-20px', width: `${gr}px`, height: `${gr * 0.45}px`,
+      background: farben[i % farben.length], borderRadius: '2px', zIndex: '1000', pointerEvents: 'none',
+    })
+    document.body.appendChild(stueck)
+    const fall = window.innerHeight + 40
+    const seite = (Math.random() - 0.5) * 240
+    const dreh = (Math.random() - 0.5) * 1080
+    stueck.animate(
+      [
+        { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${seite * 0.85}px,${fall * 0.85}px) rotate(${dreh * 0.85}deg)`, opacity: 1, offset: 0.85 },
+        { transform: `translate(${seite}px,${fall}px) rotate(${dreh}deg)`, opacity: 0 },
+      ],
+      { duration: 1800 + Math.random() * 1400, delay: Math.random() * 400, easing: 'cubic-bezier(0.2, 0.6, 0.4, 1)', fill: 'forwards' },
+    ).onfinish = () => stueck.remove()
+  }
+}
+
+/** Tastatur am Computer: A–D oder 1–4 antwortet, H kauft einen Hinweis, Enter geht weiter */
+function taste(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !runde.value) return
+  const ziel = e.target as HTMLElement | null
+  if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
+  const k = e.key.toLowerCase()
+  if (phase.value === 'frage' && aufgabe.value) {
+    const i = k.length === 1 ? Math.max('abcd'.indexOf(k), '1234'.indexOf(k)) : -1
+    if (i >= 0 && i < aufgabe.value.antworten.length) {
+      e.preventDefault()
+      antworten(i, document.querySelectorAll<HTMLElement>('.antwort')[i] ?? null)
+    } else if (k === 'h' && naechsterHinweis.value > 0 && kontostand.value >= hinweisPreis.value) {
+      e.preventDefault()
+      hinweisKaufen()
+    }
+  } else if (phase.value === 'antwort' && e.key === 'Enter') {
+    e.preventDefault()
+    if (erklaerungOffen.value) verstanden()
+    else if (!richtigGewaehlt.value && !erklaerungGelesen.value) erklaerungOffen.value = true
+    else weiter()
+  }
+}
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => window.removeEventListener('keydown', taste))
+
+/** Lange Fragen und Antworten bekommen eine kleinere Schrift */
+const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
+const frageFaktor = computed(() => {
+  const n = klartext(aufgabe.value?.frage ?? '').length
+  return n <= 50 ? 1 : n <= 90 ? 0.82 : n <= 140 ? 0.68 : 0.56
+})
+const antwortFaktor = (t: string) => {
+  const n = klartext(t).length
+  return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
 }
 
 function verstanden() {
@@ -197,6 +294,7 @@ function beenden() {
 
 const titelAbschluss = computed(() => {
   const p = ergebnis.value?.prozent ?? 0
+  if (uebung.value) return p === 100 ? 'Gut geübt!' : 'Weiter üben!'
   return p >= 80 ? 'Sehr stark!' : p >= 50 ? 'Gut gemacht!' : 'Weiter üben!'
 })
 const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value.neueStufe !== null)
@@ -213,7 +311,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="`farbe-${runde.farbe}`">
     <div class="titelzeile">
       <div>
-        <div class="titelzeile__fach">{{ runde.fachName }}</div>
+        <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="uebung"> · Fehler üben</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
       </div>
       <button type="button" class="beenden" @click="beenden">
@@ -226,7 +324,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <h2 class="frage"><BruchText :text="aufgabe.frage" /></h2>
+      <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
 
       <div class="antworten">
         <div v-for="(text, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
@@ -235,10 +333,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             class="antwort"
             :class="[`antwort--${buchstaben[i].toLowerCase()}`, { 'antwort--richtig': phase === 'antwort' && i === aufgabe.richtig, 'antwort--falsch': phase === 'antwort' && i === gewaehlt && i !== aufgabe.richtig }]"
             :disabled="phase !== 'frage'"
-            @click="antworten(i, $event)"
+            @click="antworten(i, $event.currentTarget as HTMLElement)"
           >
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
-            <span class="antwort__text"><BruchText :text="text" /></span>
+            <span class="antwort__text" :style="{ fontSize: `${antwortFaktor(text)}em` }"><BruchText :text="text" /></span>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -269,7 +367,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             </span>
             <span class="hinweis-knopf__text">
               <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : 'Hinweis kaufen' }}</b>
-              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : hinweiseRunde >= (runde?.hinweiseFrei ?? 1) ? 'Kein Stern mehr in dieser Runde' : 'Ein Hinweis ist erlaubt, der Stern bleibt' }}</small>
+              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweiseRunde >= (runde?.hinweiseFrei ?? 1) ? 'Kein Stern mehr in dieser Runde' : 'Ein Hinweis ist erlaubt, der Stern bleibt' }}</small>
             </span>
             <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
           </button>
@@ -287,6 +385,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <template v-else>Richtig ist <BruchText :text="aufgabe.antworten[aufgabe.richtig]" /></template>
           </div>
           <div class="leiste__rechts">
+            <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!</span>
             <span v-if="richtigGewaehlt" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsProAufgabe }} {{ coinsProAufgabe === 1 ? 'Coin' : 'Coins' }}</span>
             <button v-else type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -336,13 +435,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <div v-else class="fortschritt">
-        <div class="fortschritt__zeile">
+        <div v-if="!uebung" class="fortschritt__zeile">
           <span class="fortschritt__zahl">{{ ergebnis.prozent }} %</span>
           <div class="fortschritt__balken"><div class="fortschritt__fuellung" :style="{ width: `${ergebnis.prozent}%` }" /></div>
           <img class="fortschritt__stern" :src="symbolBilder.stern" alt="" />
         </div>
         <div class="fortschritt__text">
-          <template v-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
+          <template v-if="uebung">Das war nur Übung. Dein Stern und deine Stufe bleiben, wie sie sind.</template>
+          <template v-else-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast mehr als {{ runde.hinweiseFrei }} Hinweis gekauft. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde mit höchstens {{ runde.hinweiseFrei }} Hinweis.</template>
           <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
         </div>
@@ -350,6 +450,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div class="ende-knoepfe">
         <button type="button" class="knopf knopf--zweit" @click="laden">Noch eine Runde</button>
+        <button v-if="fehlerAnzahl > 0" type="button" class="knopf knopf--zweit" @click="startUebung">Fehler üben ({{ fehlerAnzahl }})</button>
         <button type="button" class="knopf" @click="beenden">
           Weiter
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -426,7 +527,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   min-height: 68px;
-  font-size: var(--text-aufg-frage);
+  font-size: max(26px, calc(var(--text-aufg-frage) * var(--faktor, 1)));
+  max-height: 190px;
+  overflow-y: auto;
   font-weight: 700;
   line-height: 1.2;
   text-wrap: pretty;
@@ -596,6 +699,17 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   white-space: nowrap;
 }
 .coinchip--gross { height: 64px; }
+.serienchip {
+  display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 18px 0 10px; border-radius: 26px;
+  font-size: 24px; font-weight: 700; white-space: nowrap; color: var(--aufg-gold-text);
+  background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand);
+  animation: serie-pop 0.5s ease-out;
+}
+@keyframes serie-pop { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.serienchip img { height: 34px; width: auto; display: block; }
+.serienchip--stark { box-shadow: 0 0 18px var(--aufg-gold-rand); }
+.serienchip--max { box-shadow: 0 0 28px var(--aufg-gold-1); color: var(--aufg-gold-1); }
+@media (prefers-reduced-motion: reduce) { .serienchip { animation: none; } }
 
 .knopf {
   display: inline-flex;
@@ -807,7 +921,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .beenden { height: 44px; padding: 0 16px; font-size: 16px; }
   .karte { padding: 16px 14px 14px; }
   .karte--ende { padding: 16px 14px; }
-  .frage { font-size: 28px; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
+  .frage { font-size: max(20px, calc(28px * var(--faktor, 1))); max-height: none; overflow: visible; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
   .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
@@ -824,6 +938,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .leiste__trenner { display: none; }
   .leiste__text { order: 3; flex: 1 1 100%; font-size: 22px; }
   .leiste__rechts { display: contents; }
+  .leiste .serienchip { order: 2; height: 48px; font-size: 20px; padding: 0 14px 0 8px; }
   .leiste .coinchip { order: 2; height: 48px; font-size: 22px; padding: 0 14px 0 10px; }
   .leiste .knopf, .leiste .erklaerung-knopf { order: 4; flex: 1 1 100%; width: auto; height: 56px; font-size: 20px; }
   .leiste--frage { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 0; overflow: visible; background: none; }
