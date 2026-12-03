@@ -37,6 +37,20 @@ const f = computed(() => kursFarbe(props.eintrag.fachId, props.eintrag.istEigene
   box-shadow: var(--karte-schatten);
   text-decoration: none;
   color: var(--farbe-text);
+  transition: transform 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+}
+
+.karte:hover,
+.karte:focus-visible {
+  transform: translateY(-4px);
+  filter: brightness(1.15);
+  border-color: var(--akzent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karte {
+    transition: none;
+  }
 }
 .karte--mathe { --akzent: var(--karte-mathe); }
 .karte--deutsch { --akzent: var(--karte-deutsch); }

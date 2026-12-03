@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { api, type SchuelerStart } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
@@ -20,11 +20,28 @@ const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[]
 ]
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
+/** Die Seite ist für 1440 × 900 gebaut und wird auf jeden Bildschirm so angepasst, dass nie gescrollt werden muss. */
+const BREITE = 1440
+const HOEHE = 900
+const fenster = ref({ b: BREITE, h: HOEHE })
+const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / BREITE, fenster.value.h / HOEHE)))
+const seitenStil = computed(() => ({
+  zoom: String(massstab.value),
+  width: `${fenster.value.b / massstab.value}px`,
+  height: `${fenster.value.h / massstab.value}px`,
+}))
+function messen() {
+  fenster.value = { b: window.innerWidth, h: window.innerHeight }
+}
+
 onMounted(() => {
   document.documentElement.dataset.thema = 'schueler'
+  messen()
+  window.addEventListener('resize', messen)
 })
 onBeforeUnmount(() => {
   delete document.documentElement.dataset.thema
+  window.removeEventListener('resize', messen)
 })
 
 const start = ref<SchuelerStart | null>(null)
@@ -48,7 +65,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="seite">
+  <div class="seite" :style="seitenStil">
     <header class="kopf">
       <RouterLink to="/schueler" class="logo" aria-current-value="false">
         <LogoMarke :size="34" />
@@ -109,7 +126,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 
 <style scoped>
 .seite {
-  min-height: 100vh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background: var(--seite-verlauf);
@@ -164,6 +181,16 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
   width: var(--breite-menuepunkt);
   color: var(--menue-aus);
   text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.menue__punkt svg {
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.menue__punkt:hover svg {
+  transform: translateY(-2px) scale(1.08);
+  filter: drop-shadow(0 0 8px var(--menue-leuchten));
 }
 
 .menue__punkt:hover {
@@ -222,6 +249,16 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
   color: var(--knopf-kopf-symbol);
   background: var(--knopf-kopf-flaeche);
   box-shadow: var(--knopf-kopf-schatten);
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.knopf:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.25);
+}
+
+.knopf:active {
+  transform: translateY(1px);
 }
 
 .knopf .innen {
@@ -250,6 +287,7 @@ button:focus-visible {
   flex-direction: column;
   gap: var(--abstand-abschnitte);
   min-height: 0;
+  overflow: hidden;
 }
 
 .fehlt {

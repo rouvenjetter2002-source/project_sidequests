@@ -41,6 +41,43 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
     0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
     0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
     var(--kachel-schatten-aussen);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.kachel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+
+.kachel:hover,
+.kachel:focus-visible {
+  transform: translateY(-6px) scale(1.02);
+  filter: brightness(1.08) saturate(1.1);
+  box-shadow:
+    0 0 38px 2px color-mix(in srgb, var(--kg) 55%, transparent),
+    0 0 80px -10px color-mix(in srgb, var(--kg) 40%, transparent),
+    var(--kachel-schatten-aussen);
+}
+
+.kachel:hover::after,
+.kachel:focus-visible::after {
+  transform: translateX(120%);
+}
+
+.kachel:active {
+  transform: translateY(-1px) scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kachel,
+  .kachel::after {
+    transition: none;
+  }
 }
 .kachel--mathe { --k1: var(--kurs-mathe-1); --k2: var(--kurs-mathe-2); --k3: var(--kurs-mathe-3); --kg: var(--kurs-mathe-glow); }
 .kachel--deutsch { --k1: var(--kurs-deutsch-1); --k2: var(--kurs-deutsch-2); --k3: var(--kurs-deutsch-3); --kg: var(--kurs-deutsch-glow); }

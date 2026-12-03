@@ -59,6 +59,7 @@ const symbol = computed(() => SYMBOLE[look.value.symbol])
 
 <style scoped>
 .medaille { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 100px; }
-.bild { display: block; overflow: visible; filter: var(--abzeichen-schatten); }
+.medaille:hover .bild { transform: translateY(-4px) rotate(-4deg) scale(1.08); }
+.bild { transition: transform 0.25s ease; display: block; overflow: visible; filter: var(--abzeichen-schatten); }
 .name { font-size: var(--text-abzeichen); font-weight: 600; color: var(--abzeichen-name); white-space: nowrap; }
 </style>
