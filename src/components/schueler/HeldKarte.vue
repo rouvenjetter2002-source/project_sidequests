@@ -17,9 +17,11 @@ const lang = computed(() => s.value.spielername.length > 10)
 const tage = computed(() => `${s.value.serie} ${s.value.serie === 1 ? 'Tag' : 'Tage'}`)
 const waldHintergrund = computed(() => s.value.hintergrund === 'wald')
 
+/* Die Karte sitzt im Design 345.5 px vom rechten Rand (Karte 1324 px breit) und etwas unter der Mitte.
+   Als Anteil gerechnet bleibt sie so bei jeder Breite am gleichen Platz. */
 const kartePos = computed(() => ({
-  right: `${mass.value.rechts}px`,
-  top: `${mass.value.oben}px`,
+  left: `calc(73.9% - ${mass.value.breite / 2}px)`,
+  top: `calc(50% + ${mass.value.oben + mass.value.hoehe / 2 - 168}px)`,
   width: `${mass.value.breite}px`,
   height: `${mass.value.hoehe}px`,
 }))
@@ -69,7 +71,8 @@ const fensterPos = computed(() => ({
 <style scoped>
 .held {
   position: relative;
-  height: var(--hoehe-held);
+  flex: 1 1 var(--hoehe-held);
+  min-height: var(--hoehe-held);
   border-radius: var(--radius-held);
   overflow: visible;
   background: var(--held-flaeche);
@@ -140,7 +143,7 @@ const fensterPos = computed(() => ({
 .zahl__text { display: flex; flex-direction: column; line-height: 1.05; }
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
 .zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
-.karte { position: absolute; transform: rotate(4deg); filter: var(--karte-schatten); }
+.karte { position: absolute; transform: translateY(-50%) rotate(4deg); filter: var(--karte-schatten); }
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

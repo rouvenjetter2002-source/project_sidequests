@@ -23,12 +23,16 @@ const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[]
 ]
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
-/** Die Seite ist für 1440 × 900 gebaut und wird auf jeden Bildschirm so angepasst, dass nie gescrollt werden muss. */
-const BREITE = 1440
+/** Die Seite ist für 1440 × 900 gebaut und wird auf jeden Bildschirm so angepasst, dass die Fläche ganz ausgefüllt wird, dass nie gescrollt werden muss. */
 const HOEHE = 900
-const fenster = ref({ b: BREITE, h: HOEHE })
-const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / BREITE, fenster.value.h / HOEHE)))
-const buehneStil = computed(() => ({ zoom: String(massstab.value) }))
+const fenster = ref({ b: 1440, h: HOEHE })
+/** Mindestbreite 1200: schmaler wird die Seite nur noch verkleinert, nicht gequetscht */
+const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / 1200, fenster.value.h / HOEHE)))
+const buehneStil = computed(() => ({
+  zoom: String(massstab.value),
+  width: `${fenster.value.b / massstab.value}px`,
+  height: `${fenster.value.h / massstab.value}px`,
+}))
 function messen() {
   fenster.value = { b: window.innerWidth, h: window.innerHeight }
 }
@@ -135,9 +139,6 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 }
 
 .seite {
-  width: 1440px;
-  height: 900px;
-  margin: 0 auto;
   overflow: visible;
   display: flex;
   flex-direction: column;

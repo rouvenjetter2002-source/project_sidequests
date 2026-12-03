@@ -37,7 +37,7 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
   border: 0;
   font-family: inherit;
   cursor: pointer;
-  height: var(--hoehe-kachel);
+  min-height: var(--hoehe-kachel);
   border-radius: var(--radius-kachel);
   overflow: hidden;
   text-decoration: none;
