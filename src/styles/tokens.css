@@ -134,10 +134,11 @@
   --leer-rand: rgba(255, 255, 255, 0.32);
 
   /* Grössen */
-  --text-held: 76px;
+  --text-held: 92px;
   --text-kachel: 28px;
   --text-zahl: 24px;
-  --hoehe-kopf: 56px;
+  --hoehe-kopf: 52px;
+  --seitenrand: 40px;
   --hoehe-kachel: 128px;
   --hoehe-leerfeld: 88px;
   --hoehe-menue-unten: 64px;

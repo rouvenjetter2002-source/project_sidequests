@@ -1,12 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LehrerLayout from '../layouts/LehrerLayout.vue'
+import SchuelerLayout from '../layouts/SchuelerLayout.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'themen'
+    menu?: 'klassen' | 'live-quiz' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop' | 'profil'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'rangliste'
   }
@@ -60,6 +61,23 @@ export const router = createRouter({
           component: () => import('../pages/ThemenPage.vue'),
           meta: { titel: 'Themen', menu: 'themen' },
         },
+      ],
+    },
+    {
+      path: '/schueler/waehlen',
+      component: () => import('../pages/SchuelerWaehlenPage.vue'),
+      meta: { titel: 'Beispiel-Kind wählen' },
+    },
+    {
+      path: '/schueler',
+      component: SchuelerLayout,
+      children: [
+        { path: '', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Start', menu: 'start' } },
+        { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
+        { path: 'fortschritt', component: () => import('../pages/SchuelerFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'fortschritt' } },
+        { path: 'rangliste', component: () => import('../pages/SchuelerRanglistePage.vue'), meta: { titel: 'Rangliste', menu: 'rangliste' } },
+        { path: 'shop', component: () => import('../pages/SchuelerShopPage.vue'), meta: { titel: 'Shop', menu: 'shop' } },
+        { path: 'profil', component: () => import('../pages/SchuelerProfilPage.vue'), meta: { titel: 'Profil', menu: 'profil' } },
       ],
     },
     {

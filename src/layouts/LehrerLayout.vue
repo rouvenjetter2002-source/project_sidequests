@@ -49,7 +49,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? '')
   <div class="lehrer">
     <header class="kopf">
       <div class="kopf__innen">
-        <RouterLink to="/lehrer" class="logo">Sidequests</RouterLink>
+        <RouterLink to="/lehrer" class="logo" aria-current-value="false">Sidequests</RouterLink>
 
         <nav class="menu" aria-label="Hauptmenü">
           <RouterLink
