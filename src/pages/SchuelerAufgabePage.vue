@@ -249,16 +249,25 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
-            <li v-for="(h, i) in gekaufteHinweise" :key="i">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
-              <BruchText :text="h" />
+            <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
+              <span class="hinweis__glut" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+              </span>
+              <span class="hinweis__inhalt">
+                <span class="hinweis__etikett">Hinweis {{ i + 1 }}</span>
+                <span class="hinweis__text"><BruchText :text="h" /></span>
+              </span>
             </li>
           </ul>
-          <span v-if="zuWenig" class="leiste__hinweis" role="status">Du hast zu wenig Coins.</span>
-          <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
-            <template v-if="kontostand < hinweisPreis">Zu wenig Coins</template>
-            <template v-else>Hinweis kaufen<MuenzeSymbol :size="22" />{{ hinweisPreis }}</template>
+          <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
+            <span class="hinweis-knopf__symbol" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+            </span>
+            <span class="hinweis-knopf__text">
+              <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : 'Hinweis kaufen' }}</b>
+              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : 'Kein Stern in dieser Runde' }}</small>
+            </span>
+            <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
           </button>
         </div>
 
@@ -419,29 +428,45 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-frage-text);
 }
 .hinweise {
+  flex: 1;
+  min-width: 0;
   list-style: none;
-  margin: 0 auto 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 100%;
-  overflow: auto;
+  gap: 12px;
 }
-.hinweise li {
+.hinweis {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 12px;
-  border-radius: 10px;
+  gap: 14px;
+  height: 72px;
+  box-sizing: border-box;
+  padding: 0 18px 0 12px;
+  border-radius: 14px;
+  background: var(--aufg-hinweis-karte);
   border: 1px solid var(--aufg-hinweis-rand);
-  background: var(--aufg-hinweis-flaeche);
-  color: var(--aufg-hinweis-text);
-  font-size: 17px;
-  font-weight: 600;
-  animation: rein 0.35s ease-out;
+  box-shadow: var(--aufg-hinweis-schatten);
+  animation: hinweis-rein 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
-.hinweise svg { flex: none; }
+.hinweis__glut {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
+  box-shadow: 0 3px 0 var(--aufg-gold-kante), 0 0 18px var(--aufg-hinweis-leuchten);
+  color: var(--aufg-aufstieg-zahl);
+}
+.hinweis__inhalt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hinweis__etikett { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
+.hinweis__text { font-size: 19px; font-weight: 600; line-height: 1.2; color: var(--aufg-frage-text); }
+@keyframes hinweis-rein { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 .antworten {
   display: grid;
@@ -526,7 +551,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 14px 0 20px;
   border-radius: 12px;
 }
-.leiste--frage { justify-content: flex-end; gap: 16px; height: 88px; min-height: 88px; padding: 0; overflow: hidden; }
+.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; height: 88px; min-height: 88px; padding: 0; }
 .leiste__hinweis { font-size: 16px; font-weight: 600; color: var(--aufg-falsch); }
 .leiste:not(.leiste--frage) { animation: rein 0.35s ease-out; }
 .leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
@@ -593,8 +618,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   box-shadow: none;
   color: var(--aufg-chip-text);
 }
-.erklaerung-knopf,
-.hinweis-knopf {
+.erklaerung-knopf {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -610,9 +634,61 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   white-space: nowrap;
   cursor: pointer;
 }
-.hinweis-knopf { height: 52px; }
 .erklaerung-knopf--offen { background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); }
-.hinweis-knopf:disabled { opacity: 0.45; cursor: not-allowed; }
+.hinweis-knopf {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  height: 72px;
+  box-sizing: border-box;
+  padding: 0 10px 0 12px;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
+  box-shadow: 0 4px 0 var(--aufg-gold-kante), 0 12px 20px -8px var(--aufg-schatten-dunkel), inset 0 1px 0 var(--aufg-weiss-leicht);
+  color: var(--aufg-aufstieg-zahl);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.hinweis-knopf:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
+.hinweis-knopf:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-gold-kante); }
+.hinweis-knopf__symbol {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--aufg-hinweis-knopf-symbol);
+  color: var(--aufg-gold-1);
+}
+.hinweis-knopf__text { display: flex; flex-direction: column; gap: 2px; }
+.hinweis-knopf__text b { font-size: 19px; font-weight: 700; line-height: 1.1; }
+.hinweis-knopf__text small { font-size: 13px; font-weight: 600; opacity: 0.75; }
+.hinweis-knopf__preis {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px 0 10px;
+  border-radius: 12px;
+  background: var(--aufg-hinweis-knopf-symbol);
+  color: var(--aufg-frage-text);
+  font-size: 22px;
+  font-weight: 700;
+}
+.hinweis-knopf--leer {
+  background: var(--aufg-zweit-flaeche);
+  border: 1px solid var(--aufg-zweit-rand);
+  box-shadow: none;
+  color: var(--aufg-text-leise);
+  cursor: not-allowed;
+}
+.hinweis-knopf--leer .hinweis-knopf__symbol { color: var(--aufg-text-klein); }
+.hinweis-knopf--leer .hinweis-knopf__preis { color: var(--aufg-text-leise); }
 
 .schleier {
   position: absolute;

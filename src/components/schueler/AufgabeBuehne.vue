@@ -91,7 +91,7 @@ watch(
   () => {
     geht.value = true
     clearTimeout(gehtZeit)
-    gehtZeit = setTimeout(() => (geht.value = false), 800)
+    gehtZeit = setTimeout(() => (geht.value = false), 1100)
   },
 )
 
@@ -238,10 +238,11 @@ const FIGUR_HOEHE = 196
 .figur {
   position: absolute;
   transform: translateX(-50%);
-  transition: left 0.8s cubic-bezier(0.45, 0, 0.25, 1), top 0.8s cubic-bezier(0.45, 0, 0.25, 1);
 }
-.figur--geht img { animation: hupf 0.4s ease-in-out 2; }
-@keyframes hupf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+/* Nur beim Weiterlaufen gleiten; beim Öffnen der Seite bleibt die Figur einfach stehen */
+.figur--geht { transition: left 1s cubic-bezier(0.45, 0, 0.25, 1), top 1s cubic-bezier(0.45, 0, 0.25, 1); }
+.figur--geht img { transform-origin: 50% 100%; animation: schritt 0.25s ease-in-out 4; }
+@keyframes schritt { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-1.2deg); } }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
   .figur, .figur--geht img, .knoten-neu, .weg--farbe { transition: none; animation: none; }

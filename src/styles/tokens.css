@@ -376,9 +376,12 @@
   --aufg-aufstieg-zahl: #5a3600;
   --aufg-abschluss-kreis: #2c3f5a;
   --aufg-abschluss-kreis-kante: #16233a;
-  --aufg-hinweis-flaeche: rgba(127, 240, 214, 0.1);
-  --aufg-hinweis-rand: rgba(127, 240, 214, 0.55);
-  --aufg-hinweis-text: #bff7ea;
+  --aufg-hinweis-karte: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 60%), linear-gradient(135deg, rgba(255, 211, 90, 0.16), rgba(255, 211, 90, 0.04));
+  --aufg-hinweis-rand: rgba(255, 211, 90, 0.45);
+  --aufg-hinweis-schatten: 0 10px 18px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --aufg-hinweis-leuchten: rgba(255, 211, 90, 0.45);
+  --aufg-hinweis-etikett: #ffd27a;
+  --aufg-hinweis-knopf-symbol: rgba(60, 36, 0, 0.28);
   --aufg-schleier: rgba(6, 12, 24, 0.72);
   --text-aufg-frage: 34px;
   --text-aufg-antwort: 21px;
