@@ -24,7 +24,15 @@ export interface Schueler {
   serie: number
   /** Name der Spielfigur (Schlüssel für das Bild), null = noch keine */
   figur: string | null
+  /** Hintergrundbild der Spielerkarte (Schlüssel), null = keines */
+  hintergrund: string | null
+  /** Bilderrahmen um die Figurenkarte (Schlüssel) */
+  rahmen: string | null
+  /** Aussehen des Namens auf der Spielerkarte */
+  namenStil: NamenStil
 }
+
+export type NamenStil = 'schlicht' | 'minze' | 'gold'
 
 export interface Fach {
   id: Id
@@ -64,7 +72,10 @@ export interface SchuelerDetail {
 }
 
 /** Was ein Kind über sich selbst sehen darf. Bewusst ohne Passwort und echten Namen. */
-export type SchuelerOeffentlich = Pick<Schueler, 'id' | 'spielername' | 'sterne' | 'coins' | 'serie' | 'figur'>
+export type SchuelerOeffentlich = Pick<
+  Schueler,
+  'id' | 'spielername' | 'sterne' | 'coins' | 'serie' | 'figur' | 'hintergrund' | 'rahmen' | 'namenStil'
+>
 
 export interface KursStand {
   fachId: Id
@@ -81,6 +92,8 @@ export interface ZuletztGespielt {
   fachName: string
   istEigenerKurs: boolean
   prozent: number
+  /** Wie viele von 6 Sternen erreicht wurden (0 bis 6) */
+  sterne: number
 }
 
 export interface Abzeichen {
@@ -91,8 +104,8 @@ export interface Abzeichen {
 /** Alles, was die Startseite eines Kindes braucht */
 export interface SchuelerStart {
   schueler: SchuelerOeffentlich
-  /** null = noch kein Rang */
-  rang: Rang | null
+  /** Der Rang gilt pro Fach (z. B. «Mathematik: Silber»). null = noch kein Rang */
+  rang: { fachName: string; rang: Rang } | null
   kurse: KursStand[]
   zuletzt: ZuletztGespielt[]
   abzeichen: Abzeichen[]

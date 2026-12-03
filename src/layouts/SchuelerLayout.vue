@@ -5,19 +5,18 @@ import { api, type SchuelerStart } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
+import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
-import SchuelerSymbol from '../components/schueler/SchuelerSymbol.vue'
-import type { SymbolName } from '../icons/symbole'
 
 const route = useRoute()
 
-const menu: { id: string; label: string; symbol: SymbolName; to: string }[] = [
-  { id: 'start', label: 'Start', symbol: 'haus', to: '/schueler' },
-  { id: 'kurse', label: 'Kurse', symbol: 'buch', to: '/schueler/kurse' },
-  { id: 'fortschritt', label: 'Fortschritt', symbol: 'balken', to: '/schueler/fortschritt' },
-  { id: 'rangliste', label: 'Rangliste', symbol: 'pokal', to: '/schueler/rangliste' },
-  { id: 'shop', label: 'Shop', symbol: 'tasche', to: '/schueler/shop' },
-  { id: 'profil', label: 'Profil', symbol: 'person', to: '/schueler/profil' },
+const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
+  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler' },
+  { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
+  { id: 'fortschritt', label: 'Fortschritt', symbol: 'fortschritt', to: '/schueler/fortschritt' },
+  { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
+  { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
+  { id: 'profil', label: 'Profil', symbol: 'profil', to: '/schueler/profil' },
 ]
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
@@ -43,44 +42,53 @@ watch(
 )
 
 const hilfeOffen = ref(false)
+
+/** Schweizer Schreibweise: 12’480 */
+const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="schueler">
+  <div class="seite">
     <header class="kopf">
-      <div class="kopf__innen">
-        <RouterLink to="/schueler" class="logo" aria-current-value="false">
-          <LogoMarke :size="30" />
-          <span>Sidequests</span>
+      <RouterLink to="/schueler" class="logo" aria-current-value="false">
+        <LogoMarke :size="34" />
+        <span>Sidequests</span>
+      </RouterLink>
+
+      <nav class="menue" aria-label="Hauptmenü">
+        <RouterLink
+          v-for="punkt in menu"
+          :key="punkt.id"
+          :to="punkt.to"
+          class="menue__punkt"
+          :class="{ 'menue__punkt--aktiv': route.meta.menu === punkt.id }"
+          :aria-label="punkt.label"
+          :aria-current="route.meta.menu === punkt.id ? 'page' : undefined"
+          :title="punkt.label"
+        >
+          <MenueSymbol :name="punkt.symbol" :size="31" />
+          <span v-if="route.meta.menu === punkt.id" class="menue__strich" />
         </RouterLink>
+      </nav>
 
-        <nav class="menue" aria-label="Hauptmenü">
-          <RouterLink
-            v-for="punkt in menu"
-            :key="punkt.id"
-            :to="punkt.to"
-            class="menue__punkt"
-            :class="{ 'menue__punkt--aktiv': route.meta.menu === punkt.id }"
-            :aria-current="route.meta.menu === punkt.id ? 'page' : undefined"
-            :title="punkt.label"
-          >
-            <SchuelerSymbol :name="punkt.symbol" :size="22" />
-            <span class="menue__text">{{ punkt.label }}</span>
-          </RouterLink>
-        </nav>
-
-        <div class="kopf__rechts">
-          <p v-if="start" class="muenzen" :aria-label="`${start.schueler.coins} Coins`">
-            <MuenzeSymbol :size="24" />
-            <span>{{ start.schueler.coins }}</span>
-          </p>
-          <button type="button" class="kopf-knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
-            <SchuelerSymbol name="hilfe" :size="20" />
-          </button>
-          <RouterLink to="/schueler/waehlen" class="kopf-knopf" aria-label="Abmelden" title="Abmelden">
-            <SchuelerSymbol name="abmelden" :size="20" />
-          </RouterLink>
-        </div>
+      <div class="rechts">
+        <p v-if="start" class="muenzen" :aria-label="`${coinsText(start.schueler.coins)} Coins`">
+          <MuenzeSymbol :size="32" />
+          {{ coinsText(start.schueler.coins) }}
+        </p>
+        <button type="button" class="knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path class="innen" d="M9.3 9.6a2.8 2.8 0 1 1 4.2 2.4c-.9.5-1.5 1-1.5 2" fill="none" stroke-width="2.3" stroke-linecap="round" />
+            <circle class="innen-fuell" cx="12" cy="17.3" r="1.3" />
+          </svg>
+        </button>
+        <RouterLink to="/schueler/waehlen" class="knopf" aria-label="Abmelden" title="Abmelden">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3.5 5A2 2 0 0 1 5.5 3H11.5v3.6H7.1v10.8H11.5V21H5.5a2 2 0 0 1-2-2z" fill-opacity=".62" />
+            <path d="M13.2 6.8 21 12l-7.8 5.2v-3.2H9v-4h4.2z" />
+          </svg>
+        </RouterLink>
       </div>
     </header>
 
@@ -100,9 +108,24 @@ const hilfeOffen = ref(false)
 </template>
 
 <style scoped>
+.seite {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--seite-verlauf);
+  color: var(--farbe-text);
+  line-height: 1.2;
+}
+
 .kopf {
   position: relative;
-  background: var(--farbe-kopf);
+  display: flex;
+  align-items: center;
+  height: var(--hoehe-kopf);
+  box-sizing: border-box;
+  padding: 0 var(--seitenrand);
+  flex-shrink: 0;
+  background: var(--kopf-flaeche);
 }
 
 .kopf::after {
@@ -111,155 +134,125 @@ const hilfeOffen = ref(false)
   right: 0;
   bottom: 0;
   left: 0;
-  height: var(--linie-duenn);
+  height: 1px;
   background: var(--kopf-linie);
-}
-
-.kopf__innen {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-5);
-  max-width: var(--breite-inhalt);
-  min-height: var(--hoehe-kopf);
-  margin: 0 auto;
-  padding: 0 var(--seitenrand);
 }
 
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: var(--abstand-2);
-  color: var(--farbe-text);
-  font-size: var(--text-gross);
-  font-weight: var(--gewicht-fett);
+  gap: 11px;
+  color: var(--farbe-text-hell);
+  font-size: var(--text-logo);
+  font-weight: 700;
   text-decoration: none;
 }
 
 .menue {
   display: flex;
-  align-self: stretch;
+  gap: 6px;
+  margin-left: 48px;
+  height: var(--hoehe-kopf);
 }
 
 .menue__punkt {
   position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  padding: 0 var(--abstand-3);
-  color: var(--menue-aus);
-  text-decoration: none;
-  transition: color var(--dauer-kurz);
-}
-
-.menue__punkt:hover,
-.menue__punkt--aktiv {
-  color: var(--farbe-text);
-}
-
-.menue__punkt--aktiv::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 24px;
-  height: var(--linie-aktiv);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-akzent);
-  box-shadow: 0 0 10px var(--farbe-akzent);
-  transform: translateX(-50%);
-}
-
-.menue__text {
-  display: none;
-}
-
-.kopf__rechts {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  margin-left: auto;
-}
-
-.muenzen {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  margin: 0 var(--abstand-2) 0 0;
-  color: var(--muenze-text);
-  font-size: var(--text-gross);
-  font-weight: var(--gewicht-halbfett);
-}
-
-.kopf-knopf {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--hoehe-bedienelement);
-  height: var(--hoehe-bedienelement);
-  border: var(--linie-duenn) solid var(--farbe-knopf-kopf-rand);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-knopf-kopf);
-  color: var(--farbe-text);
-  cursor: pointer;
-  transition: background-color var(--dauer-kurz);
+  height: var(--hoehe-kopf);
+  width: var(--breite-menuepunkt);
+  color: var(--menue-aus);
+  text-decoration: none;
 }
 
-.kopf-knopf:hover {
-  background: var(--farbe-flaeche-hover);
+.menue__punkt:hover {
+  color: var(--menue-an);
+}
+
+.menue__punkt--aktiv {
+  color: var(--menue-an);
+}
+
+.menue__punkt--aktiv svg {
+  filter: drop-shadow(0 0 8px var(--menue-leuchten));
+}
+
+.menue__strich {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--menue-strich);
+  box-shadow: 0 0 14px 1px var(--menue-strich-leuchten);
+}
+
+.rechts {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.muenzen {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  margin: 0;
+  padding-right: 6px;
+  color: var(--muenze-text);
+  font-size: var(--text-muenze);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.knopf {
+  width: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-kopf-knopf);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--knopf-kopf-symbol);
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
+}
+
+.knopf .innen {
+  stroke: var(--knopf-kopf-innen);
+}
+
+.knopf .innen-fuell {
+  fill: var(--knopf-kopf-innen);
+}
+
+.knopf:hover {
+  color: var(--farbe-text-hell);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--farbe-fokus);
+  outline-offset: 2px;
 }
 
 .inhalt {
-  max-width: var(--breite-inhalt);
-  margin: 0 auto;
-  padding: var(--abstand-5) var(--seitenrand) var(--abstand-6);
+  flex: 1;
+  box-sizing: border-box;
+  padding: 24px var(--seitenrand);
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-abschnitte);
+  min-height: 0;
 }
 
 .fehlt {
-  padding-top: var(--abstand-6);
-}
-
-/* Handy: Menü wandert nach unten, mit Beschriftung */
-@media (max-width: 720px) {
-  .kopf__innen {
-    gap: var(--abstand-3);
-    padding: 0 var(--abstand-4);
-  }
-
-  .menue {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 50;
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    min-height: var(--hoehe-menue-unten);
-    padding-bottom: env(safe-area-inset-bottom);
-    border-top: var(--linie-duenn) solid var(--farbe-knopf-kopf-rand);
-    background: var(--farbe-kopf);
-  }
-
-  .menue__punkt {
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    padding: var(--abstand-2) 0;
-  }
-
-  .menue__text {
-    display: block;
-    font-size: 11px;
-    font-weight: var(--gewicht-halbfett);
-  }
-
-  .menue__punkt--aktiv::after {
-    top: 0;
-    bottom: auto;
-  }
-
-  .inhalt {
-    padding: var(--abstand-4) var(--abstand-4) calc(var(--hoehe-menue-unten) + var(--abstand-6));
-  }
+  max-width: 560px;
 }
 </style>

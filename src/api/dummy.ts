@@ -9,14 +9,15 @@ import type { Abzeichen, Fach, Fortschritt, Klasse, Rang, Schueler, SchuelerStar
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
 const schueler: Schueler[] = [
-  { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 42, coins: 130, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 4, figur: 'igel' },
-  { id: '2', name: 'Ben K.', benutzername: 'ben.k', passwort: 'tpwlm807', klasseId: '1', sterne: 35, coins: 95, zuletztAktiv: '2026-12-01T09:40:00', spielername: 'Blitz', serie: 2, figur: 'igel' },
-  { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'igel' },
-  { id: '4', name: 'Dario S.', benutzername: 'dario.s', passwort: 'mbzfe369', klasseId: '1', sterne: 12, coins: 40, zuletztAktiv: '2026-11-24T08:05:00', spielername: 'Zimt', serie: 0, figur: 'igel' },
-  { id: '5', name: 'Elif T.', benutzername: 'elif.t', passwort: 'gqrxa741', klasseId: '1', sterne: 47, coins: 160, zuletztAktiv: '2026-12-02T07:55:00', spielername: 'Echo', serie: 5, figur: 'igel' },
-  { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'igel' },
-  { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 63, coins: 245, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 9, figur: 'igel' },
-  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 60, zuletztAktiv: null, spielername: 'Glitch', serie: 1, figur: 'igel' },
+  { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 12, figur: 'fuchs', hintergrund: 'facetten', rahmen: 'silber', namenStil: 'minze' },
+  { id: '2', name: 'Ben K.', benutzername: 'ben.k', passwort: 'tpwlm807', klasseId: '1', sterne: 35, coins: 95, zuletztAktiv: '2026-12-01T09:40:00', spielername: 'Blitz', serie: 2, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'wolf', hintergrund: 'nebel', rahmen: 'silber', namenStil: 'minze' },
+  { id: '4', name: 'Dario S.', benutzername: 'dario.s', passwort: 'mbzfe369', klasseId: '1', sterne: 12, coins: 40, zuletztAktiv: '2026-11-24T08:05:00', spielername: 'Zimt', serie: 0, figur: 'hase', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '5', name: 'Elif T.', benutzername: 'elif.t', passwort: 'gqrxa741', klasseId: '1', sterne: 47, coins: 160, zuletztAktiv: '2026-12-02T07:55:00', spielername: 'Echo', serie: 5, figur: 'panda', hintergrund: 'wellen', rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'otter', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 612, coins: 12480, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 87, figur: 'drache', hintergrund: 'galaxie', rahmen: 'drachenschuppen', namenStil: 'gold' },
+  { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'fuchs', hintergrund: 'wald', rahmen: 'silber', namenStil: 'minze' },
+  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 60, zuletztAktiv: null, spielername: 'Glitch', serie: 1, figur: 'igel', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
 ]
 
 const faecher: Fach[] = [
@@ -31,10 +32,11 @@ const themen: Thema[] = [
   { id: 'm1', fachId: 'mathe', name: 'Zahlenraum bis 1 Million' },
   { id: 'm2', fachId: 'mathe', name: 'Brüche' },
   { id: 'm3', fachId: 'mathe', name: 'Flächen und Umfang' },
-  { id: 'd1', fachId: 'deutsch', name: 'Wortarten' },
-  { id: 'd2', fachId: 'deutsch', name: 'Gross- und Kleinschreibung' },
+  { id: 'm4', fachId: 'mathe', name: 'Bruchrechnen' },
+  { id: 'd1', fachId: 'deutsch', name: 'Zeitformen' },
+  { id: 'd2', fachId: 'deutsch', name: 'Satzglieder' },
   { id: 'e1', fachId: 'englisch', name: 'Simple Present' },
-  { id: 'e2', fachId: 'englisch', name: 'Food and Drinks' },
+  { id: 'e2', fachId: 'englisch', name: 'Vokabeln' },
   { id: 'f1', fachId: 'franzoesisch', name: 'Les nombres' },
   { id: 'f2', fachId: 'franzoesisch', name: 'Ma famille' },
   { id: 'l1', fachId: 'lektuere', name: 'Kapitel 1 bis 3' },
@@ -49,8 +51,8 @@ function erzeugeFortschritt(s: Schueler, t: Thema): Fortschritt {
   return { schuelerId: s.id, themaId: t.id, prozent, stufe, geloest: Math.round((prozent / 100) * gesamt), gesamt }
 }
 
-/** Beispiel-Regel für den Rang: ab wie vielen Sternen welcher Rang gilt. Nur zum Ausprobieren. */
-const RANG_AB_STERNEN = [1, 15, 30, 50, 75, 100, 150]
+/** Beispiel-Regel für den Rang in Mathematik: ab wie vielen Sternen welcher Rang gilt. Nur zum Ausprobieren. */
+const RANG_AB_STERNEN = [1, 15, 30, 50, 75, 100, 500]
 
 function rangFuerSterne(sterne: number): Rang | null {
   let stufe = -1
@@ -67,32 +69,87 @@ function kursProzent(s: Schueler, fachId: string): number {
   return Math.round(summe / fachThemen.length)
 }
 
+/** Fest vorgegebene Beispiel-Werte, damit die Startseite wie im Design aussieht. */
+const VORGABEN: Record<string, { rang: Rang; kurse: number[]; zuletzt: [string, number, number][]; abzeichen: string[] }> = {
+  standard: {
+    rang: 'Silber',
+    kurse: [72, 54, 68, 61],
+    zuletzt: [['m2', 90, 1], ['d1', 70, 2], ['e2', 100, 4]],
+    abzeichen: ['feuerstarter', 'sternensammler', 'sammler'],
+  },
+  profi: {
+    rang: 'Champion',
+    kurse: [98, 91, 83, 70],
+    zuletzt: [['m4', 100, 6], ['d2', 95, 5], ['e2', 100, 6]],
+    abzeichen: ['perfekte-woche', 'allrounder', 'sterneregen'],
+  },
+  zwei: {
+    rang: 'Silber',
+    kurse: [72, 54, 68, 61],
+    zuletzt: [['m2', 90, 1], ['d1', 70, 2], ['e2', 100, 4]],
+    abzeichen: ['feuerstarter', 'sternensammler'],
+  },
+}
+const VORGABE_VON: Record<string, string> = { '1': 'standard', '9': 'standard', '7': 'profi', '2': 'zwei' }
+
+const ABZEICHEN_NAMEN: Record<string, string> = {
+  feuerstarter: 'Feuerstarter',
+  sternensammler: 'Sternensammler',
+  sammler: 'Sammler',
+  'perfekte-woche': 'Perfekte Woche',
+  allrounder: 'Allrounder',
+  sterneregen: 'Sterneregen',
+}
+
 function abzeichenFuer(s: Schueler): Abzeichen[] {
-  const liste: Abzeichen[] = []
-  if (s.sterne >= 10) liste.push({ id: 'sterne-sammler', name: 'Sterne-Sammler' })
-  if (s.serie >= 3) liste.push({ id: 'dranbleiber', name: 'Dranbleiber' })
-  if (s.sterne >= 50) liste.push({ id: 'sterne-meister', name: 'Sterne-Meister' })
-  return liste
+  const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
+  const ids = vorgabe ? vorgabe.abzeichen : [s.serie >= 7 ? 'feuerstarter' : '', s.sterne >= 100 ? 'sternensammler' : ''].filter(Boolean)
+  return ids.map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id }))
 }
 
 function erzeugeStart(s: Schueler): SchuelerStart {
-  const fachName = (id: string) => faecher.find((f) => f.id === id)
+  const fach = (id: string) => faecher.find((f) => f.id === id)
+  const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
+  const rang = vorgabe ? vorgabe.rang : rangFuerSterne(s.sterne)
+  const kurse = faecher.map((f, i) => ({
+    fachId: f.id,
+    name: f.name,
+    istEigenerKurs: f.istEigenerKurs,
+    prozent: vorgabe && i < 4 ? vorgabe.kurse[i] : kursProzent(s, f.id),
+  }))
+  const zuletzt = vorgabe
+    ? vorgabe.zuletzt.map(([themaId, prozent, sterne]) => ({ themaId, prozent, sterne }))
+    : themen
+        .map((t) => ({ t, f: erzeugeFortschritt(s, t) }))
+        .filter((x) => x.f.prozent > 0)
+        .slice(0, 3)
+        .map(({ t, f }) => ({ themaId: t.id, prozent: f.prozent, sterne: Math.floor((f.prozent / 100) * 6) }))
   return {
-    schueler: { id: s.id, spielername: s.spielername, sterne: s.sterne, coins: s.coins, serie: s.serie, figur: s.figur },
-    rang: rangFuerSterne(s.sterne),
-    kurse: faecher.map((f) => ({ fachId: f.id, name: f.name, istEigenerKurs: f.istEigenerKurs, prozent: kursProzent(s, f.id) })),
-    zuletzt: themen
-      .map((t) => ({ t, f: erzeugeFortschritt(s, t) }))
-      .filter((x) => x.f.prozent > 0)
-      .slice(0, 3)
-      .map(({ t, f }) => ({
+    schueler: {
+      id: s.id,
+      spielername: s.spielername,
+      sterne: s.sterne,
+      coins: s.coins,
+      serie: s.serie,
+      figur: s.figur,
+      hintergrund: s.hintergrund,
+      rahmen: s.rahmen,
+      namenStil: s.namenStil,
+    },
+    rang: rang ? { fachName: 'Mathematik', rang } : null,
+    kurse,
+    zuletzt: zuletzt.map((z) => {
+      const t = themen.find((x) => x.id === z.themaId)!
+      return {
         themaId: t.id,
         themaName: t.name,
         fachId: t.fachId,
-        fachName: fachName(t.fachId)?.name ?? '',
-        istEigenerKurs: fachName(t.fachId)?.istEigenerKurs ?? false,
-        prozent: f.prozent,
-      })),
+        fachName: fach(t.fachId)?.name ?? '',
+        istEigenerKurs: fach(t.fachId)?.istEigenerKurs ?? false,
+        prozent: z.prozent,
+        sterne: z.sterne,
+      }
+    }),
     abzeichen: abzeichenFuer(s),
   }
 }

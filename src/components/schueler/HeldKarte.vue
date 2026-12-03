@@ -1,187 +1,147 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Rang } from '../../api'
-import { figurKarten } from '../../assets/figuren'
-import AppIcon from '../../icons/AppIcon.vue'
-import RangPunkt from '../ui/RangPunkt.vue'
-import FlammeSymbol from './FlammeSymbol.vue'
-import SternSymbol from './SternSymbol.vue'
+import type { SchuelerStart } from '../../api'
+import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
+import RangSchild from './RangSchild.vue'
 
-const props = defineProps<{
-  name: string
-  /** null = noch kein Rang */
-  rang: Rang | null
-  serie: number
-  sterne: number
-  figur: string | null
-}>()
+/* Grosse Spielerkarte oben auf der Startseite */
+const props = defineProps<{ start: SchuelerStart }>()
 
-const bild = computed(() => (props.figur ? figurKarten[props.figur] : undefined))
+const s = computed(() => props.start.schueler)
+const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
+const figur = computed(() => (s.value.figur ? figurKarten[s.value.figur] : undefined))
+const rahmen = computed(() => (s.value.rahmen ? rahmenBilder[s.value.rahmen] : undefined))
+const mass = computed(() => masseFuerRahmen(s.value.rahmen))
+const neuling = computed(() => props.start.rang === null && !hintergrund.value)
+const lang = computed(() => s.value.spielername.length > 10)
+const tage = computed(() => `${s.value.serie} ${s.value.serie === 1 ? 'Tag' : 'Tage'}`)
+const waldHintergrund = computed(() => s.value.hintergrund === 'wald')
+
+const kartePos = computed(() => ({
+  right: `${mass.value.rechts}px`,
+  top: `${mass.value.oben}px`,
+  width: `${mass.value.breite}px`,
+  height: `${mass.value.hoehe}px`,
+}))
+const fensterPos = computed(() => ({
+  left: `${mass.value.fenster.links}%`,
+  top: `${mass.value.fenster.oben}%`,
+  width: `${mass.value.fenster.breite}%`,
+  height: `${mass.value.fenster.hoehe}%`,
+}))
 </script>
 
 <template>
-  <section class="held" aria-label="Dein Stand">
-    <div class="held__text">
-      <p class="plakette">
-        <RangPunkt v-if="rang" :rang="rang" />
-        <template v-else>
-          <AppIcon name="raute" :size="18" />
-          Noch kein Rang
-        </template>
-      </p>
-      <h1 class="held__name">{{ name }}</h1>
-      <ul class="zahlen">
-        <li class="zahl">
-          <FlammeSymbol :size="52" />
-          <div>
-            <strong>{{ serie }}&nbsp;{{ serie === 1 ? 'Tag' : 'Tage' }}</strong>
+  <section class="held" aria-label="Deine Spielerkarte">
+    <img v-if="hintergrund" :src="hintergrund" alt="" class="hintergrund" />
+    <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
+
+    <div class="links" :class="{ 'links--neuling': neuling }">
+      <RangSchild :rang="start.rang" />
+      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
+      <div class="zahlen">
+        <div class="zahl">
+          <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>
+          <span class="zahl__text">
+            <b>{{ tage }}</b>
             <span>Serie</span>
-          </div>
-        </li>
-        <li class="zahl">
-          <SternSymbol :size="52" />
-          <div>
-            <strong>{{ sterne }}</strong>
+          </span>
+        </div>
+        <div class="zahl">
+          <span class="zahl__bild"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" class="stern" /></span>
+          <span class="zahl__text">
+            <b>{{ s.sterne }}</b>
             <span>Sterne</span>
-          </div>
-        </li>
-      </ul>
+          </span>
+        </div>
+      </div>
     </div>
 
-    <figure class="figur">
-      <img v-if="bild" :src="bild" :alt="`Spielfigur von ${name}`" class="figur__bild" />
-      <div v-else class="figur__platzhalter" role="img" :aria-label="`Platzhalter für die Spielfigur von ${name}`">
-        <span class="figur__form" />
+    <div class="karte" :style="kartePos">
+      <div class="fenster" :style="fensterPos">
+        <img v-if="figur" :src="figur" :alt="s.figur ?? ''" class="figur" />
       </div>
-    </figure>
+      <img v-if="rahmen" :src="rahmen" alt="" class="rahmen" />
+    </div>
   </section>
 </template>
 
 <style scoped>
 .held {
   position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 233px;
-  padding: var(--abstand-4) var(--abstand-6) var(--abstand-4) var(--seitenrand);
-  border: var(--linie-duenn) solid var(--held-rand);
-  border-radius: var(--radius-klein);
-  background: linear-gradient(135deg, var(--held-oben), var(--held-unten));
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  height: var(--hoehe-held);
+  border-radius: var(--radius-held);
+  overflow: visible;
+  background: var(--held-flaeche);
+  box-shadow: var(--held-schatten);
+  flex-shrink: 0;
 }
-
-.plakette {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  min-height: 40px;
-  margin: 0;
-  padding: 0 14px 0 12px;
-  border: 2px solid var(--rang-plakette-rand);
-  border-radius: var(--radius-klein);
-  background: var(--rang-plakette-flaeche);
-  color: var(--rang-plakette-text);
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-halbfett);
-}
-
-.held__name {
-  margin: var(--abstand-2) 0 var(--abstand-3);
-  font-size: var(--text-held);
-  font-weight: var(--gewicht-fett);
-  letter-spacing: -0.02em;
-  line-height: 1;
-  overflow-wrap: anywhere;
-}
-
-.zahlen {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--abstand-3) var(--abstand-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.zahl {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-}
-
-.zahl strong {
-  display: block;
-  font-size: var(--text-zahl);
-  font-weight: var(--gewicht-fett);
-  line-height: 1.1;
-}
-
-.zahl span {
-  display: block;
-  color: var(--held-text-leise);
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-halbfett);
-}
-
-.figur {
+.hintergrund {
   position: absolute;
-  top: -12px;
-  right: 16%;
-  width: 168px;
-  aspect-ratio: 2 / 3;
-  margin: 0;
-  border: 4px solid var(--karte-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-flaeche);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  transform: rotate(3deg);
-  overflow: hidden;
-}
-
-.figur__bild {
-  display: block;
+  inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: var(--radius-held);
   object-fit: cover;
+  object-position: right center;
+  display: block;
 }
-
-.figur__platzhalter {
+.abdunkeln {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-held);
+  background: var(--held-abdunkeln);
+}
+.abdunkeln--wald { background: var(--held-abdunkeln-wald); }
+.links {
+  position: absolute;
+  left: 56px;
+  top: 18px;
+  bottom: 18px;
+  gap: 10px;
+  width: 720px;
+  transform: scale(1.1);
+  transform-origin: left center;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(160deg, var(--farbe-flaeche-hover), var(--farbe-kopf));
+  color: var(--farbe-text-hell);
 }
-
-.figur__form {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius);
-  background: var(--farbe-akzent-dunkel);
-  opacity: 0.8;
-  transform: rotate(45deg);
+.links--neuling { top: 28px; bottom: 28px; gap: 16px; }
+.name {
+  margin: 0;
+  font-size: var(--text-held-name);
+  line-height: 1;
+  letter-spacing: 0;
+  font-weight: 700;
 }
-
-@media (max-width: 720px) {
-  .held {
-    min-height: 200px;
-    padding: var(--abstand-4);
-  }
-
-  .held__text {
-    padding-right: 112px;
-  }
-
-  .held__name {
-    font-size: calc(var(--text-held) * 0.55);
-  }
-
-  .figur {
-    top: var(--abstand-3);
-    right: var(--abstand-3);
-    width: 96px;
-    border-width: 3px;
-  }
+.name--lang { font-size: var(--text-held-name-lang); }
+.name--minze {
+  background: var(--name-minze);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: var(--name-minze-filter);
 }
+.name--gold {
+  background: var(--name-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: var(--name-gold-filter);
+}
+.name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
+.name--neuling { font-size: 116px; }
+.zahlen { display: flex; gap: 34px; align-items: center; }
+.zahl { display: flex; align-items: center; gap: 10px; }
+.zahl__bild { display: flex; align-items: center; justify-content: center; height: 68px; }
+.streak { height: 58px; width: auto; display: block; filter: var(--stat-schatten); }
+.stern { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }
+.zahl__text { display: flex; flex-direction: column; line-height: 1.05; }
+.zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
+.zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
+.karte { position: absolute; transform: rotate(4deg); filter: var(--karte-schatten); }
+.fenster { position: absolute; overflow: hidden; border-radius: 3%; }
+.figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
+.rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 </style>

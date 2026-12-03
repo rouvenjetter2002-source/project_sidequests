@@ -1,17 +1,20 @@
 <script setup lang="ts">
-import AppIcon from '../../icons/AppIcon.vue'
-import type { IconName } from '../../icons/icons'
-
-defineProps<{
-  icon: IconName
-  text: string
-}>()
+defineProps<{ icon: 'verlauf' | 'abzeichen'; text: string }>()
 </script>
 
 <template>
   <div class="leer">
-    <AppIcon :name="icon" :size="20" />
-    <span>{{ text }}</span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <template v-if="icon === 'verlauf'">
+        <path d="M4 12a8 8 0 1 0 3-6.2" />
+        <path d="M4 4v4h4" />
+      </template>
+      <template v-else>
+        <circle cx="12" cy="9" r="5.5" />
+        <path d="M8.8 13.5L7 21l5-2.6 5 2.6-1.8-7.5" />
+      </template>
+    </svg>
+    {{ text }}
   </div>
 </template>
 
@@ -20,13 +23,13 @@ defineProps<{
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--abstand-3);
-  min-height: var(--hoehe-leerfeld);
-  padding: var(--abstand-4);
-  border: var(--linie-duenn) dashed var(--leer-rand);
-  border-radius: var(--radius-klein);
-  color: var(--farbe-text-leise);
-  font-size: var(--text-normal);
-  font-weight: var(--gewicht-halbfett);
+  gap: 12px;
+  height: var(--hoehe-karte);
+  border-radius: var(--radius-karte);
+  border: 1.5px dashed var(--leer-rand);
+  color: var(--leer-text);
+  font-size: var(--text-leer);
+  font-weight: 600;
 }
+svg { flex-shrink: 0; }
 </style>

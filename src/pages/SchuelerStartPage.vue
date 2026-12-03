@@ -1,191 +1,124 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
+import { RouterLink } from 'vue-router'
 import { startKey } from '../composables/testSchueler'
-import AppIcon from '../icons/AppIcon.vue'
+import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
-import { kursFarbVariablen } from '../components/schueler/kursFarbe'
+import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
 
-/** Auf der Startseite stehen höchstens vier Kurse. Alle Kurse gibt es unter «Alle Kurse». */
+/** Auf der Startseite stehen höchstens vier Kurse, drei zuletzt Gespielte und drei Abzeichen. */
 const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
+const zuletzt = computed(() => start?.value?.zuletzt.slice(0, 3) ?? [])
+const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
 </script>
 
 <template>
-  <div v-if="start" class="start">
-    <HeldKarte
-      :name="start.schueler.spielername"
-      :rang="start.rang"
-      :serie="start.schueler.serie"
-      :sterne="start.schueler.sterne"
-      :figur="start.schueler.figur"
-    />
+  <template v-if="start">
+    <HeldKarte :start="start" />
 
     <section class="abschnitt" aria-labelledby="kurse-titel">
-      <div class="abschnitt__kopf">
+      <div class="kopfzeile">
         <h2 id="kurse-titel">Deine Kurse</h2>
         <RouterLink to="/schueler/kurse" class="alle">
           Alle Kurse
-          <AppIcon name="winkel-rechts" :size="18" />
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
         </RouterLink>
       </div>
-      <ul class="kacheln">
-        <li v-for="k in kurse" :key="k.fachId"><KursKachel :kurs="k" /></li>
-      </ul>
+      <div class="kacheln">
+        <KursKachel v-for="k in kurse" :key="k.fachId" :kurs="k" />
+      </div>
     </section>
 
     <div class="unten">
       <section class="abschnitt" aria-labelledby="zuletzt-titel">
         <h2 id="zuletzt-titel">Zuletzt</h2>
-        <LeerFeld v-if="start.zuletzt.length === 0" icon="verlauf" text="Noch nichts gespielt" />
-        <ul v-else class="liste">
-          <li v-for="z in start.zuletzt" :key="z.themaId" class="eintrag" :style="kursFarbVariablen(z.fachId, z.istEigenerKurs)">
-            <span class="eintrag__punkt" aria-hidden="true" />
-            <span class="eintrag__text">
-              <strong>{{ z.themaName }}</strong>
-              <span>{{ z.fachName }}</span>
-            </span>
-            <span class="eintrag__prozent">{{ z.prozent }}&nbsp;%</span>
-          </li>
-        </ul>
+        <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch nichts gespielt" />
+        <div v-else class="zuletzt">
+          <ZuletztKarte v-for="z in zuletzt" :key="z.themaId" :eintrag="z" />
+        </div>
       </section>
 
       <section class="abschnitt" aria-labelledby="abzeichen-titel">
         <h2 id="abzeichen-titel">Abzeichen</h2>
-        <LeerFeld v-if="start.abzeichen.length === 0" icon="abzeichen" text="Noch keine Abzeichen" />
-        <ul v-else class="liste liste--reihe">
-          <li v-for="a in start.abzeichen" :key="a.id" class="abzeichen">
-            <AppIcon name="abzeichen" :size="20" />
-            {{ a.name }}
-          </li>
-        </ul>
+        <LeerFeld v-if="abzeichen.length === 0" icon="abzeichen" text="Noch keine Abzeichen" />
+        <div v-else class="abzeichen">
+          <AbzeichenMedaille v-for="a in abzeichen" :key="a.id" :abzeichen="a" />
+        </div>
       </section>
     </div>
-  </div>
+  </template>
 </template>
 
 <style scoped>
-.start {
+.abschnitt {
   display: flex;
   flex-direction: column;
-  gap: var(--abstand-4);
+  gap: 12px;
+  min-width: 0;
 }
 
-.abschnitt h2 {
-  margin: 0 0 var(--abstand-2);
-  font-size: var(--text-gross);
+h2 {
+  margin: 0;
+  font-size: var(--text-abschnitt);
+  letter-spacing: 0;
+  font-weight: 700;
 }
 
-.abschnitt__kopf {
+.kopfzeile {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--abstand-3);
 }
 
 .alle {
   display: inline-flex;
   align-items: center;
-  gap: var(--abstand-1);
-  min-height: var(--hoehe-bedienelement-klein);
+  gap: 4px;
+  font-size: var(--text-alle-kurse);
+  font-weight: 600;
   color: var(--farbe-text-leise);
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-halbfett);
   text-decoration: none;
 }
 
 .alle:hover {
-  color: var(--farbe-text);
+  color: var(--farbe-text-hell);
 }
 
 .kacheln {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--abstand-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 16px;
 }
 
 .unten {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--abstand-4);
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
 }
 
-.liste {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.liste--reihe {
-  flex-direction: row;
-  flex-wrap: wrap;
-}
-
-.eintrag {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-  min-height: var(--hoehe-bedienelement);
-  padding: var(--abstand-2) var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
-}
-
-.eintrag__punkt {
-  flex-shrink: 0;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-rund);
-  background: linear-gradient(180deg, var(--kachel-oben), var(--kachel-unten));
-}
-
-.eintrag__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.eintrag__text span {
-  color: var(--farbe-text-leise);
-  font-size: var(--text-klein);
-}
-
-.eintrag__prozent {
-  margin-left: auto;
-  font-weight: var(--gewicht-fett);
+.zuletzt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  height: var(--hoehe-karte);
 }
 
 .abzeichen {
-  display: inline-flex;
+  display: flex;
+  justify-content: space-evenly;
   align-items: center;
-  gap: var(--abstand-2);
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-flaeche);
-  color: var(--muenze-text);
-  font-weight: var(--gewicht-halbfett);
-}
-
-@media (max-width: 900px) {
-  .kacheln {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 720px) {
-  .unten {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  height: var(--hoehe-karte);
+  box-sizing: border-box;
+  padding: 0 14px;
+  border-radius: var(--radius-karte);
+  border: 1px solid var(--karte-rand);
+  background: var(--karte-flaeche);
+  box-shadow: var(--karte-schatten);
 }
 </style>

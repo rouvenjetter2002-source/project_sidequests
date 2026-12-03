@@ -1,35 +1,39 @@
 <script setup lang="ts">
-import { useId } from 'vue'
-
-withDefaults(defineProps<{ size?: number }>(), { size: 22 })
-const id = useId()
+withDefaults(defineProps<{ size?: number }>(), { size: 32 })
 </script>
 
 <template>
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" :width="size" :height="size" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient :id="`${id}-m`" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" class="hell" />
-        <stop offset="1" class="dunkel" />
-      </linearGradient>
-    </defs>
-    <circle cx="12" cy="12" r="11" :fill="`url(#${id}-m)`" />
-    <circle cx="12" cy="12" r="8.2" fill="none" class="ring" stroke-width="1.6" />
-    <path d="M12 7.6 16.4 12 12 16.4 7.6 12z" class="kern" />
-  </svg>
+  <span class="muenze" :style="{ width: `${size}px`, height: `${size}px` }" aria-hidden="true">
+    <span class="ring" />
+    <svg width="14" height="14" viewBox="0 0 24 24" class="raute">
+      <path d="M12 2.8l7 9.2-7 9.2-7-9.2z" class="raute-dunkel" />
+      <path d="M12 2.8l-7 9.2h7z" class="raute-hell" fill-opacity=".55" />
+    </svg>
+  </span>
 </template>
 
 <style scoped>
-.hell {
-  stop-color: var(--muenze-hell);
-}
-.dunkel {
-  stop-color: var(--muenze-dunkel);
+.muenze {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muenze-flaeche);
+  box-shadow: var(--muenze-schatten);
 }
 .ring {
-  stroke: var(--muenze-rand);
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 2px solid var(--muenze-ring);
+  box-shadow: 0 1px 0 var(--muenze-ring-licht);
 }
-.kern {
-  fill: var(--muenze-rand);
+.raute {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
 }
+.raute-dunkel { fill: var(--muenze-raute); }
+.raute-hell { fill: var(--muenze-raute-licht); }
 </style>

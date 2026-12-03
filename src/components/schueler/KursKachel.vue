@@ -1,98 +1,84 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import type { KursStand } from '../../api'
-import { kursFarbVariablen } from './kursFarbe'
+import { kursFarbe } from './kursFarbe'
 
-const props = defineProps<{
-  kurs: KursStand
-  /** Beschriftung des Fortschrittsbalkens für Vorleseprogramme, z. B. «Fortschritt» */
-  balkenLabel?: string
-}>()
+const props = defineProps<{ kurs: KursStand }>()
 
-const farben = computed(() => kursFarbVariablen(props.kurs.fachId, props.kurs.istEigenerKurs))
+const f = computed(() => kursFarbe(props.kurs.fachId, props.kurs.istEigenerKurs))
+const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 </script>
 
 <template>
-  <RouterLink to="/schueler/kurse" class="kachel" :style="farben">
-    <span class="kachel__name">{{ kurs.name }}</span>
-    <span class="kachel__prozent">{{ kurs.prozent }}&nbsp;%</span>
-    <span
-      class="balken"
-      role="progressbar"
-      :aria-label="`${balkenLabel ?? 'Fortschritt'} ${kurs.name}`"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      :aria-valuenow="kurs.prozent"
-    >
-      <span class="balken__voll" :style="{ width: `${kurs.prozent}%` }" />
+  <RouterLink to="/schueler/kurse" class="kachel" :class="`kachel--${f}`">
+    <span class="kachel__innen" aria-hidden="true" />
+    <span class="kachel__inhalt">
+      <span class="kachel__name">{{ kurs.name }}</span>
+      <span class="kachel__prozent">{{ kurs.prozent }}&nbsp;%</span>
+      <span class="balken" role="progressbar" :aria-valuenow="kurs.prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${kurs.name}: ${kurs.prozent} Prozent`">
+        <span class="balken__voll" :style="{ width: breite }" />
+      </span>
     </span>
   </RouterLink>
 </template>
 
 <style scoped>
 .kachel {
+  --k1: var(--kurs-eigen-1);
+  --k2: var(--kurs-eigen-2);
+  --k3: var(--kurs-eigen-3);
+  --kg: var(--kurs-eigen-glow);
+  position: relative;
+  display: block;
+  height: var(--hoehe-kachel);
+  border-radius: var(--radius-kachel);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--farbe-text-hell);
+  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
+  box-shadow:
+    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
+    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
+    var(--kachel-schatten-aussen);
+}
+.kachel--mathe { --k1: var(--kurs-mathe-1); --k2: var(--kurs-mathe-2); --k3: var(--kurs-mathe-3); --kg: var(--kurs-mathe-glow); }
+.kachel--deutsch { --k1: var(--kurs-deutsch-1); --k2: var(--kurs-deutsch-2); --k3: var(--kurs-deutsch-3); --kg: var(--kurs-deutsch-glow); }
+.kachel--englisch { --k1: var(--kurs-englisch-1); --k2: var(--kurs-englisch-2); --k3: var(--kurs-englisch-3); --kg: var(--kurs-englisch-glow); }
+.kachel--franzoesisch { --k1: var(--kurs-franzoesisch-1); --k2: var(--kurs-franzoesisch-2); --k3: var(--kurs-franzoesisch-3); --kg: var(--kurs-franzoesisch-glow); }
+.kachel__innen { position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--kachel-schatten-innen); }
+.kachel__inhalt {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--abstand-1);
-  min-height: var(--hoehe-kachel);
-  padding: var(--abstand-4) 0;
-  border: var(--linie-duenn) solid var(--kachel-rand);
-  border-radius: var(--radius-klein);
-  background: linear-gradient(180deg, var(--kachel-oben), var(--kachel-unten));
-  box-shadow:
-    0 0 28px var(--kachel-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  color: var(--farbe-text);
+  gap: 10px;
+  padding: 0 26px;
+  box-sizing: border-box;
   text-align: center;
-  text-decoration: none;
-  text-shadow: var(--kachel-text-schatten);
-  transition:
-    transform var(--dauer-kurz),
-    box-shadow var(--dauer-kurz);
 }
-
-.kachel:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 0 36px var(--kachel-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.45);
-}
-
-.kachel__name {
-  font-size: var(--text-kachel);
-  font-weight: var(--gewicht-fett);
-  padding: 0 var(--abstand-2);
-  line-height: 1.15;
-  overflow-wrap: break-word;
-}
-
-.kachel__prozent {
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-fett);
-}
-
+.kachel__name { font-size: var(--text-kachel-fach); line-height: 1.1; font-weight: 700; letter-spacing: 0; text-shadow: var(--kachel-text-schatten); }
+.kachel__prozent { font-size: var(--text-kachel-prozent); font-weight: 600; opacity: 0.95; }
 .balken {
+  position: relative;
   display: block;
-  width: 84%;
-  height: 7px;
-  margin-top: var(--abstand-3);
-  border-radius: var(--radius-rund);
-  background: var(--kachel-balken-leer);
-  overflow: hidden;
+  width: 100%;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 10px;
+  background: var(--balken-leer);
+  box-shadow: var(--balken-leer-schatten);
 }
-
 .balken__voll {
-  display: block;
-  height: 100%;
-  border-radius: var(--radius-rund);
-  background: var(--kachel-balken-voll);
-}
-
-@media (max-width: 720px) {
-  .kachel__name {
-    font-size: calc(var(--text-kachel) * 0.72);
-  }
+  position: absolute;
+  left: 1.5px;
+  top: 1.5px;
+  bottom: 1.5px;
+  min-width: 10px;
+  border-radius: 10px;
+  background: var(--balken-voll);
+  box-shadow: var(--balken-voll-schatten);
 }
 </style>
