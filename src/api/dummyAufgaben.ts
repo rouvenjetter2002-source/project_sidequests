@@ -3,7 +3,7 @@
   Brüche schreibt man als {Zähler|Nenner}. Die echten Aufgaben, Hinweise und Erklärungen
   schreiben Lehrperson und KI später zusammen.
 */
-import type { Aufgabe } from './types'
+import type { Aufgabe, Stufe } from './types'
 
 type Kurz = [string, string[], number, string, string[]?]
 
@@ -31,12 +31,36 @@ const bruchAufgaben: Kurz[] = [
   ['Welcher Bruch ist grösser als 1 ?', ['{3|4}', '{5|5}', '{9|8}', '{1|2}'], 2, 'Ein Bruch ist grösser als 1, wenn der Zähler grösser ist als der Nenner. Bei {9|8} ist 9 grösser als 8.', ['Vergleiche Zähler und Nenner.']],
 ]
 
-export const aufgabenPool: Aufgabe[] = bruchAufgaben.map(([frage, antworten, richtig, erklaerung, hinweise], i) => ({
+/* Vorläufig: die Stufe wird aus der Reihenfolge abgeleitet, bis die echten Aufgaben pro Stufe da sind */
+const aelter: Aufgabe[] = bruchAufgaben.map(([frage, antworten, richtig, erklaerung, hinweise], i) => ({
   id: `m2-${i + 1}`,
   themaId: 'm2',
+  stufe: Math.min(7, 1 + Math.floor(i / 3)) as Stufe,
   frage,
-  antworten,
+  bild: null,
+  antworten: antworten.map((text) => ({ text, feedback: '' })),
   richtig,
+  mischen: true,
   erklaerung,
   hinweise: hinweise ?? [],
 }))
+
+/* Beispiel mit Bild, 3 Antworten und Feedback pro Antwort */
+const mitBild: Aufgabe = {
+  id: 'm2-21',
+  themaId: 'm2',
+  stufe: 1,
+  frage: 'Welcher Bruch ist gefärbt?',
+  bild: { name: 'kreis-3-5', alt: 'Ein Kreis, in 5 gleiche Teile geteilt. 3 Teile sind orange gefärbt.' },
+  antworten: [
+    { text: '{3|5}', feedback: 'Genau: 3 von 5 gleich grossen Teilen sind gefärbt.' },
+    { text: '{3|2}', feedback: 'Du hast die gefärbten Teile mit den ungefärbten verglichen. Der Nenner ist die Zahl aller Teile.' },
+    { text: '{2|5}', feedback: 'Das sind die ungefärbten Teile. Gefragt ist der gefärbte Teil.' },
+  ],
+  richtig: 0,
+  mischen: true,
+  erklaerung: 'Der Kreis hat 5 gleich grosse Teile. Das ist der Nenner. Gefärbt sind 3 davon. Das ist der Zähler. Also {3|5}.',
+  hinweise: ['Wie viele gleich grosse Teile hat der Kreis insgesamt?', 'Wie viele davon sind gefärbt?'],
+}
+
+export const aufgabenPool: Aufgabe[] = [...aelter, mitBild]

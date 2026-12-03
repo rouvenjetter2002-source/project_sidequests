@@ -158,15 +158,33 @@ export interface SchuelerStart {
   abzeichen: Abzeichen[]
 }
 
+/** Eine Antwortmöglichkeit mit ihrem kurzen Feedback (ein Satz, wenn man sie wählt) */
+export interface AufgabeAntwort {
+  text: string
+  /** Bei der richtigen Antwort: kurze Bestätigung. Bei einer falschen: der typische Denkfehler. Darf leer sein. */
+  feedback: string
+}
+
+export interface AufgabeBild {
+  name: string
+  alt: string
+}
+
 /** Eine Multiple-Choice-Aufgabe. Brüche werden als {1|2} geschrieben und als Bruch angezeigt. */
 export interface Aufgabe {
   id: Id
   themaId: Id
+  /** Zu welcher Stufe (1 bis 7) die Aufgabe gehört: leicht bis schwer */
+  stufe: Stufe
   frage: string
-  /** Genau vier Antworten (A bis D) */
-  antworten: string[]
-  /** Nummer der richtigen Antwort, 0 bis 3 */
+  /** Eine einfache Grafik zur Frage (optional). «name» ist der Dateiname in src/assets/aufgaben, «alt» beschreibt sie in Worten. */
+  bild: AufgabeBild | null
+  /** 2 bis 6 Antworten (A bis F) */
+  antworten: AufgabeAntwort[]
+  /** Nummer der richtigen Antwort, 0 beginnend */
   richtig: number
+  /** Antworten in zufälliger Reihenfolge zeigen. Aus bei «Alle richtig», «Keine davon» und ähnlichem. */
+  mischen: boolean
   /** Gehört zu jeder Aufgabe. Wird nach einer falschen Antwort gezeigt. */
   erklaerung: string
   /** Kann leer sein. Mehrere Hinweise werden nacheinander gekauft. */

@@ -2,6 +2,7 @@
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Aufgabe, type Runde, type RundenErgebnis } from '../api'
+import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
@@ -31,7 +32,7 @@ const zuWenig = ref(false)
 const erklaerungOffen = ref(false)
 const erklaerungGelesen = ref(false)
 const ergebnis = ref<RundenErgebnis | null>(null)
-const buchstaben = ['A', 'B', 'C', 'D']
+const buchstaben = ['A', 'B', 'C', 'D', 'E', 'F']
 const untenEl = ref<HTMLElement | null>(null)
 
 const fachId = computed(() => String(route.params.fachId))
@@ -254,7 +255,7 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
-    const i = k.length === 1 ? Math.max('abcd'.indexOf(k), '1234'.indexOf(k)) : -1
+    const i = k.length === 1 ? Math.max('abcdef'.indexOf(k), '123456'.indexOf(k)) : -1
     if (i >= 0 && i < aufgabe.value.antworten.length) {
       e.preventDefault()
       antworten(i, document.querySelectorAll<HTMLElement>('.antwort')[i] ?? null)
@@ -278,6 +279,14 @@ const frageFaktor = computed(() => {
   const n = klartext(aufgabe.value?.frage ?? '').length
   return n <= 50 ? 1 : n <= 90 ? 0.82 : n <= 140 ? 0.68 : 0.56
 })
+/** Kurzes Feedback zur gewählten Antwort. Fehlt es, steht ein Standardsatz da. */
+const feedbackText = computed(() => {
+  const a = aufgabe.value
+  if (!a || gewaehlt.value === null) return ''
+  return a.antworten[gewaehlt.value]?.feedback ?? ''
+})
+const feedbackFaktor = computed(() => (klartext(feedbackText.value).length > 70 ? 0.78 : 1))
+const bildUrl = computed(() => (aufgabe.value?.bild ? aufgabenBilder[aufgabe.value.bild.name] : undefined))
 const antwortFaktor = (t: string) => {
   const n = klartext(t).length
   return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
@@ -324,10 +333,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl }">
+        <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
+        <figure v-if="bildUrl" class="bild"><img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" /></figure>
+      </div>
 
       <div class="antworten">
-        <div v-for="(text, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
+        <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
           <button
             type="button"
             class="antwort"
@@ -336,7 +348,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             @click="antworten(i, $event.currentTarget as HTMLElement)"
           >
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
-            <span class="antwort__text" :style="{ fontSize: `${antwortFaktor(text)}em` }"><BruchText :text="text" /></span>
+            <span class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -381,8 +393,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__titel">{{ richtigGewaehlt ? 'Richtig!' : 'Nicht ganz' }}</div>
           <div class="leiste__trenner" />
           <div class="leiste__text">
-            <template v-if="richtigGewaehlt">Das stimmt: <BruchText :text="aufgabe.antworten[aufgabe.richtig]" /></template>
-            <template v-else>Richtig ist <BruchText :text="aufgabe.antworten[aufgabe.richtig]" /></template>
+            <span v-if="feedbackText" class="leiste__feedback" :style="{ fontSize: `${feedbackFaktor}em` }"><BruchText :text="feedbackText" /></span>
+            <template v-else-if="richtigGewaehlt">Das stimmt: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>
+            <template v-else>Richtig ist <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>
           </div>
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!</span>
@@ -583,6 +596,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   margin-top: 10px;
 }
 .antwort-huelle { position: relative; }
+/* Bei 3 oder 5 Antworten füllt die letzte die ganze Zeile */
+.antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.kopf { display: flex; flex-direction: column; }
+.kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 14px; }
+.kopf--bild .frage { flex: 1; min-width: 0; }
+.bild { flex: none; margin: 0; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
+.bild img { display: block; height: 150px; width: auto; max-width: 260px; object-fit: contain; }
+.leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antwort-huelle--blass { opacity: 0.3; }
 .antwort {
   --a1: var(--aufg-antwort-a-1);
@@ -610,6 +631,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
 .antwort:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
 .antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
@@ -923,6 +946,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .karte--ende { padding: 16px 14px; }
   .frage { font-size: max(20px, calc(28px * var(--faktor, 1))); max-height: none; overflow: visible; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+  .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
+  .bild { align-self: center; }
+  .bild img { height: 150px; max-width: 100%; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
   .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
   .marke { right: 10px; }

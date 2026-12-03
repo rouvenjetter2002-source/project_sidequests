@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img">
+<title>Kreis in 5 gleiche Teile geteilt, 3 Teile sind gefärbt</title>
+<path d="M100 100 L100.00 14.00 A86 86 0 0 1 181.79 73.42 Z" fill="#f5a524" stroke="#33415c" stroke-width="3" stroke-linejoin="round"/>
+<path d="M100 100 L181.79 73.42 A86 86 0 0 1 150.55 169.58 Z" fill="#f5a524" stroke="#33415c" stroke-width="3" stroke-linejoin="round"/>
+<path d="M100 100 L150.55 169.58 A86 86 0 0 1 49.45 169.58 Z" fill="#f5a524" stroke="#33415c" stroke-width="3" stroke-linejoin="round"/>
+<path d="M100 100 L49.45 169.58 A86 86 0 0 1 18.21 73.42 Z" fill="#ffffff" stroke="#33415c" stroke-width="3" stroke-linejoin="round"/>
+<path d="M100 100 L18.21 73.42 A86 86 0 0 1 100.00 14.00 Z" fill="#ffffff" stroke="#33415c" stroke-width="3" stroke-linejoin="round"/>
+</svg>

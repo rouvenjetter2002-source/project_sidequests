@@ -5,7 +5,7 @@
 import type { Api } from './index'
 import { RAENGE } from './types'
 import { aufgabenPool } from './dummyAufgaben'
-import type { Abzeichen, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -270,6 +270,20 @@ function kopie<T>(wert: T): Promise<T> {
   return Promise.resolve(structuredClone(wert))
 }
 
+/** Nimmt zuerst Aufgaben der eigenen Stufe. Reichen sie nicht, kommen die nächsten Stufen dazu (bis genug Aufgaben da sind). */
+function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null): Aufgabe[] {
+  if (stufe === null) return mische(frisch).slice(0, RUNDENLAENGE)
+  const abstaende = [...new Set(frisch.map((a) => Math.abs(a.stufe - stufe)))].sort((x, y) => x - y)
+  return abstaende.flatMap((d) => mische(frisch.filter((a) => Math.abs(a.stufe - stufe) === d))).slice(0, RUNDENLAENGE)
+}
+
+/** Antworten durchmischen, wenn die Aufgabe es erlaubt. Die richtige Antwort wird mitgeführt. */
+function mischeAntworten(a: Aufgabe): Aufgabe {
+  if (!a.mischen) return a
+  const reihenfolge = mische(a.antworten.map((_, i) => i))
+  return { ...a, antworten: reihenfolge.map((i) => a.antworten[i]), richtig: reihenfolge.indexOf(a.richtig) }
+}
+
 function mische<T>(liste: T[]): T[] {
   const a = [...liste]
   for (let i = a.length - 1; i > 0; i--) {
@@ -325,13 +339,14 @@ export const dummyApi: Api = {
     const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId))
     const gesehen = verwendet.get(s.id) ?? new Set<string>()
     const frisch = pool.filter((a) => !gesehen.has(a.id))
+    const stufe = istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
       themaName: istMix ? `Mix aus ${fach.name}` : gewaehlt!.name,
       farbe: fach.farbe,
-      stufe: istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe,
-      aufgaben: mische(frisch).slice(0, RUNDENLAENGE),
+      stufe,
+      aufgaben: waehleAufgaben(frisch, istMix ? null : stufe).map(mischeAntworten),
       figur: s.figur,
       hintergrund: s.hintergrund,
       coins: s.coins,
