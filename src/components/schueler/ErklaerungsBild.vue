@@ -73,11 +73,11 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .bild--merke .feld { font-size: 44px; min-width: 56px; }
 .bild--merke .etikett { font-size: 20px; }
 .bild--merke .etikett small { font-size: 14px; max-width: 150px; }
-.kreis__gruppe { transform-origin: 100px 100px; animation: kreis-rein 0.45s ease-out both; }
+.kreis__gruppe { animation: kreis-rein 0.3s ease-out both; }
 .stueck { fill: rgba(255, 255, 255, 0.92); stroke: var(--aufg-karte); stroke-width: 4; stroke-linejoin: round; }
 .stueck--gefaerbt { fill: var(--aufg-gold-2); }
 .stueck--gezaehlt { fill: var(--aufg-antwort-a-1); }
-.stueck--animiert { animation: faerben 0.35s ease-out var(--d) both; }
+.stueck--animiert { animation: faerben 0.3s ease-out var(--d) both; }
 .zahl { font-size: 22px; font-weight: 800; fill: var(--aufg-knopf-text); animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) both; transform-box: fill-box; transform-origin: center; pointer-events: none; }
 
 .bruch { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto; align-items: center; justify-items: center; column-gap: 18px; }
@@ -90,8 +90,9 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .strich { grid-row: 2; }
 .feld--unten, .etikett--unten { grid-row: 3; }
 
-@keyframes kreis-rein { from { opacity: 0; transform: scale(0.85) rotate(-20deg); } }
-@keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes kreis-rein { from { opacity: 0; } }
+/* Nur die Farbe wechselt (kein Skalieren: auf SVG-Teilen würde es um die Ecke oben links drehen) */
+@keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
 @keyframes pop { from { opacity: 0; transform: scale(0.3); } 60% { transform: scale(1.18); } }
 @keyframes zeichnen { from { transform: scaleX(0); } }
 @keyframes einblenden { from { opacity: 0; transform: translateY(6px); } }

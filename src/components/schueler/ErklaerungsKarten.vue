@@ -151,7 +151,7 @@ const UMFANG = 2 * Math.PI * 15
 .ring__zahl { position: relative; font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
 .ring__haken { position: relative; }
 
-@keyframes karte-rein { from { opacity: 0; transform: translateX(14px); } }
+@keyframes karte-rein { from { opacity: 0; } }
 @keyframes bereit { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .erk__karte, .weiter--frei { animation: none; } }
 
