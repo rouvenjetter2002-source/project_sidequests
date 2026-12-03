@@ -42,10 +42,10 @@ const istHandy = computed(() => pixelBreite.value <= 760)
 const mass = computed(() => (istHandy.value ? 1 : pixelHoehe.value / HOEHE))
 const breite = computed(() => pixelBreite.value / mass.value)
 const viewHoehe = computed(() => (istHandy.value ? pixelHoehe.value : HOEHE))
-const knotenMass = computed(() => (istHandy.value ? 0.82 : 1))
-const fahnenMass = computed(() => (istHandy.value ? 0.62 : 1))
-const REIHE_OBEN = 132
-const REIHE_UNTEN = 226
+const knotenMass = computed(() => (istHandy.value ? 0.72 : 1))
+const fahnenMass = computed(() => (istHandy.value ? 0.46 : 1))
+const REIHE_OBEN = 100
+const REIHE_UNTEN = 164
 const RAND_HANDY = 46
 const reihenLaenge = computed(() => Math.ceil(anzahl.value / 2))
 
@@ -138,8 +138,8 @@ const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hinterg
 const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
 const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
-const FIGUR_HOEHE = computed(() => (istHandy.value ? 74 : 196))
-const FIGUR_BREITE = computed(() => (istHandy.value ? 110 : 260))
+const FIGUR_HOEHE = computed(() => (istHandy.value ? 50 : 196))
+const FIGUR_BREITE = computed(() => (istHandy.value ? 76 : 260))
 const figurX = computed(() => Math.min(pixelBreite.value - FIGUR_BREITE.value / 2 - 4, Math.max(FIGUR_BREITE.value / 2 + 4, figurPunkt.value.x * mass.value)))
 </script>
 
@@ -325,14 +325,14 @@ const figurX = computed(() => Math.min(pixelBreite.value - FIGUR_BREITE.value / 
 .chip--rechts { right: 18px; }
 
 @media (max-width: 760px) {
-  .buehne { height: 270px; min-height: 270px; flex: none; }
-  .weg--schatten { stroke-width: 34; }
-  .weg--rand { stroke-width: 30; }
-  .weg--flaeche { stroke-width: 26; }
+  .buehne { height: 196px; min-height: 196px; flex: none; }
+  .weg--schatten { stroke-width: 28; }
+  .weg--rand { stroke-width: 24; }
+  .weg--flaeche { stroke-width: 20; }
   .weg--punkte { stroke-width: 2; stroke-dasharray: 2 10; }
-  .weg--farbe { stroke-width: 26; }
+  .weg--farbe { stroke-width: 20; }
   .weg--farbe-punkte { stroke-width: 3; }
-  .chip { top: 10px; height: 36px; font-size: 15px; padding: 0 10px; }
+  .chip { top: 8px; height: 30px; font-size: 13px; padding: 0 9px; }
   .chip--links { left: 10px; }
   .chip--rechts { right: 10px; }
 }

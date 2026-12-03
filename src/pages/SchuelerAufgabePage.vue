@@ -952,7 +952,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
-  .bild img { height: 150px; max-width: 100%; }
+  .bild img { height: 128px; max-width: 100%; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
   .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
   .marke { right: 10px; }
