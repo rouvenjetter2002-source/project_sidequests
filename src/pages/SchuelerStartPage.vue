@@ -58,7 +58,7 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
 
 <style scoped>
 .abschnitt--kurse {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 }
 
 .abschnitt {
@@ -103,7 +103,6 @@ h2 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  flex: 1;
 }
 
 .unten {
