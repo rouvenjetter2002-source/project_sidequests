@@ -34,6 +34,8 @@ const erklaerungOffen = ref(false)
 const erklaerungGelesen = ref(false)
 /** Muss das Kind sich die Erklärung bei dieser falschen Antwort ansehen? (Einstellung der Klasse) */
 const erklaerungPflichtJetzt = ref(false)
+const bonusErhalten = ref(false)
+const bonusMoeglich = computed(() => !!runde.value && runde.value.erklaerungBonus > 0 && !erklaerungPflichtJetzt.value && !erklaerungGelesen.value)
 const erklaerungNoetig = computed(() => !richtigGewaehlt.value && erklaerungPflichtJetzt.value && !erklaerungGelesen.value)
 /** Aufgabenart, die das Kind schon kennt: Erklärung kürzer (ausser bei «immer») */
 const erklaerungKurz = computed(() => !!runde.value && !!aufgabe.value && runde.value.erklaerungPflicht !== 'immer' && runde.value.erklaerungGesehen.includes(aufgabe.value.vorlage ?? aufgabe.value.themaId))
@@ -81,6 +83,7 @@ function neueAufgabe() {
   erklaerungOffen.value = false
   erklaerungGelesen.value = false
   erklaerungPflichtJetzt.value = false
+  bonusErhalten.value = false
 }
 
 function setzeKontostand(coins: number) {
@@ -322,6 +325,7 @@ async function verstanden() {
   const neu = await api.erklaerungVerstanden(testSchuelerId.value, art, bonus)
   if (!r.erklaerungGesehen.includes(art)) r.erklaerungGesehen.push(art)
   if (bonus > 0) {
+    bonusErhalten.value = true
     muenzenFliegen(document.querySelector<HTMLElement>('.erklaerung-knopf'), bonus)
     zaehle(neu, 650, 700)
   }
@@ -431,10 +435,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!</span>
             <span v-if="richtigGewaehlt" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsProAufgabe }} {{ coinsProAufgabe === 1 ? 'Coin' : 'Coins' }}</span>
-            <button v-else type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !erklaerungGelesen }" @click="erklaerungOffen = true">
+            <span v-else-if="bonusErhalten" class="coinchip coinchip--bonus"><MuenzeSymbol :size="32" />+ {{ runde.erklaerungBonus }} {{ runde.erklaerungBonus === 1 ? 'Coin' : 'Coins' }} fürs Lesen</span>
+            <button v-else type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !erklaerungGelesen, 'erklaerung-knopf--bonus': bonusMoeglich }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
-              Erklärung ansehen
-              <span v-if="!erklaerungPflichtJetzt && !erklaerungGelesen && runde.erklaerungBonus > 0" class="erklaerung-bonus">+{{ runde.erklaerungBonus }}</span>
+              <span class="erklaerung-knopf__text">
+                <b>Erklärung ansehen</b>
+                <small v-if="bonusMoeglich">Du bekommst dafür {{ runde.erklaerungBonus }} {{ runde.erklaerungBonus === 1 ? 'Coin' : 'Coins' }}</small>
+              </span>
+              <span v-if="bonusMoeglich" class="erklaerung-knopf__preis"><MuenzeSymbol :size="22" />+{{ runde.erklaerungBonus }}</span>
             </button>
             <button type="button" class="knopf" :disabled="erklaerungNoetig" :title="erklaerungNoetig ? 'Schau zuerst die Erklärung an' : ''" @click="weiter">
               Weiter
@@ -447,7 +455,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Erklärung nach einer falschen Antwort -->
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
         <div class="erklaerung">
-          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" @fertig="verstanden" />
+          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :belohnung="bonusMoeglich ? runde.erklaerungBonus : 0" @fertig="verstanden" />
         </div>
       </div>
     </section>
@@ -811,6 +819,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   white-space: nowrap;
   cursor: pointer;
 }
+.erklaerung-knopf--bonus { gap: 14px; padding: 0 12px 0 20px; border-width: 2px; }
+.erklaerung-knopf__text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.erklaerung-knopf__text small { font-size: 15px; font-weight: 600; opacity: 0.85; }
+.erklaerung-knopf__preis { display: inline-flex; align-items: center; gap: 6px; height: 46px; padding: 0 14px 0 10px; border-radius: 10px; background: var(--aufg-coin-chip); border: 1px solid var(--aufg-coin-chip-rand); color: var(--aufg-frage-text); font-size: 24px; font-weight: 800; }
+.coinchip--bonus { font-size: 22px; }
 .erklaerung-bonus { margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: var(--aufg-gold-1); color: var(--aufg-knopf-text); font-size: 0.85em; font-weight: 800; }
 .erklaerung-knopf--offen { background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); }
 .hinweis-knopf {
