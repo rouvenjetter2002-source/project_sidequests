@@ -43,4 +43,5 @@ export interface Api {
 export const api: Api = dummyApi
 
 export type * from './types'
+export { rasterFuer, zelle } from './formen'
 export { RAENGE, rangVonStufe } from './types'

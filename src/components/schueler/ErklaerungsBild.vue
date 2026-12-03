@@ -2,6 +2,7 @@
 /* Das animierte Bild einer Erklärungs-Karte: Kreis mit Teilen und der Bruch daneben.
    Die Animation startet, sobald die Karte neu gezeigt wird (die Elternkomponente setzt dafür einen neuen :key). */
 import { computed } from 'vue'
+import { zelle } from '../../api'
 import type { ErklaerungsBild } from '../../api'
 import { endeAlle as endeAlleZeit, endeGefaerbt as endeGefaerbtZeit, SCHRITT, START } from './erklaerungsZeit'
 
@@ -15,12 +16,16 @@ const stuecke = computed(() =>
     const a0 = (2 * Math.PI * i) / props.bild.n
     const a1 = (2 * Math.PI * (i + 1)) / props.bild.n
     const mitte = (a0 + a1) / 2
+    const art = props.bild.art
+    const z = art === 'kreis' ? null : zelle(art, props.bild.n, i)
     const gefaerbt = i < props.bild.k
     const phase = props.bild.phase
     return {
-      d: `M100 100 L${punkt(a0)} A${R} ${R} 0 0 1 ${punkt(a1)} Z`,
-      x: 100 + 56 * Math.sin(mitte),
-      y: 100 - 56 * Math.cos(mitte) + 7,
+      d: z
+        ? `M${z.x} ${z.y} h${z.breite} v${z.hoehe} h${-z.breite} Z`
+        : `M100 100 L${punkt(a0)} A${R} ${R} 0 0 1 ${punkt(a1)} Z`,
+      x: z ? z.x + z.breite / 2 : 100 + 56 * Math.sin(mitte),
+      y: z ? z.y + z.hoehe / 2 + 7 : 100 - 56 * Math.cos(mitte) + 7,
       gefaerbt,
       /* Welche Zahl im Teil steht und wann sie erscheint */
       zahl: phase === 'alle' ? i + 1 : phase === 'gefaerbt' && gefaerbt ? i + 1 : null,
@@ -30,6 +35,9 @@ const stuecke = computed(() =>
 )
 
 const phase = computed(() => props.bild.phase)
+const formName = computed(() => ({ kreis: 'Kreis', streifen: 'Streifen', rechteck: 'Rechteck' })[props.bild.art])
+/* Schriftgrösse der Zahlen: in schmalen Teilen kleiner */
+const zahlGroesse = computed(() => (props.bild.art === 'kreis' ? 22 : Math.min(22, zelle(props.bild.art, props.bild.n, 0).breite * 0.6)))
 /** Wann die Zähl-Animation fertig ist, damit der Bruch danach erscheint */
 const endeAlle = computed(() => endeAlleZeit(props.bild.n))
 const endeGefaerbt = computed(() => endeGefaerbtZeit(props.bild.k))
@@ -39,7 +47,7 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 
 <template>
   <div class="bild" :class="`bild--${phase}`">
-    <svg class="kreis" viewBox="0 0 200 200" role="img" :aria-label="`Kreis mit ${bild.n} gleich grossen Teilen, ${bild.k} davon gefärbt`">
+    <svg class="kreis" viewBox="0 0 200 200" role="img" :aria-label="`${formName} mit ${bild.n} gleich grossen Teilen, ${bild.k} davon gefärbt`">
       <g class="kreis__gruppe">
         <path
           v-for="(s, i) in stuecke"
@@ -49,7 +57,7 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
           :class="{ 'stueck--gefaerbt': phase !== 'alle' && s.gefaerbt, 'stueck--gezaehlt': phase === 'alle', 'stueck--animiert': phase === 'alle' || (phase === 'gefaerbt' && s.gefaerbt) }"
           :style="{ '--d': `${s.verzoegerung}s` }"
         />
-        <text v-for="(s, i) in stuecke" v-show="s.zahl !== null" :key="`z${i}`" class="zahl" :x="s.x" :y="s.y" text-anchor="middle" :style="{ '--d': `${s.verzoegerung}s` }">{{ s.zahl }}</text>
+        <text v-for="(s, i) in stuecke" v-show="s.zahl !== null" :key="`z${i}`" class="zahl" :x="s.x" :y="s.y" text-anchor="middle" :style="{ fontSize: `${zahlGroesse}px`, '--d': `${s.verzoegerung}s` }">{{ s.zahl }}</text>
       </g>
     </svg>
 

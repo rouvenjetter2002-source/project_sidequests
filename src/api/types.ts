@@ -174,9 +174,9 @@ export interface AufgabeBild {
   alt: string
 }
 
-/** Ein Bild, das in der Erklärung animiert wird. Zeigt einen Kreis mit n Teilen, k davon gefärbt. */
+/** Ein Bild, das in der Erklärung animiert wird. Zeigt einen Kreis, Streifen oder ein Rechteck mit n Teilen, k davon gefärbt. */
 export interface ErklaerungsBild {
-  art: 'kreis'
+  art: 'kreis' | 'streifen' | 'rechteck'
   n: number
   k: number
   /** alle = Teile durchzählen, gefaerbt = gefärbte zählen, bruch = Bruch zusammensetzen, merke = Zähler und Nenner benennen */
