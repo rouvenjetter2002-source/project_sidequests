@@ -84,8 +84,7 @@ const fensterPos = computed(() => ({
 <style scoped>
 .held {
   position: relative;
-  flex: 1.5 1 var(--hoehe-held);
-  min-height: var(--hoehe-held-min);
+  height: var(--hoehe-held);
   border-radius: var(--radius-held);
   overflow: visible;
   background: var(--held-flaeche);

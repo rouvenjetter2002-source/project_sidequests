@@ -21,7 +21,7 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
   <template v-if="start">
     <HeldKarte :start="start" />
 
-    <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
+    <section class="abschnitt" aria-labelledby="kurse-titel">
       <div class="kopfzeile">
         <h2 id="kurse-titel">Deine Kurse</h2>
         <button type="button" class="alle" @click="router.push('/schueler/kurse')">
@@ -57,10 +57,6 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
 </template>
 
 <style scoped>
-.abschnitt--kurse {
-  flex: 1 1 auto;
-}
-
 .abschnitt {
   display: flex;
   flex-direction: column;
@@ -103,7 +99,6 @@ h2 {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
-  flex: 1;
 }
 
 .unten {

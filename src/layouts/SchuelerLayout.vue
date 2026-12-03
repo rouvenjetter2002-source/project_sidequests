@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { api, type SchuelerStart } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
@@ -23,28 +23,11 @@ const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[]
 ]
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
-/** Die Seite ist für 1440 × 900 gebaut und wird auf jeden Bildschirm so angepasst, dass die Fläche ganz ausgefüllt wird, dass nie gescrollt werden muss. */
-const HOEHE = 900
-const fenster = ref({ b: 1440, h: HOEHE })
-/** Mindestbreite 1200: schmaler wird die Seite nur noch verkleinert, nicht gequetscht */
-const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / 1200, fenster.value.h / HOEHE)))
-const buehneStil = computed(() => ({
-  zoom: String(massstab.value),
-  width: `${fenster.value.b / massstab.value}px`,
-  height: `${fenster.value.h / massstab.value}px`,
-}))
-function messen() {
-  fenster.value = { b: window.innerWidth, h: window.innerHeight }
-}
-
 onMounted(() => {
   document.documentElement.dataset.thema = 'schueler'
-  messen()
-  window.addEventListener('resize', messen)
 })
 onBeforeUnmount(() => {
   delete document.documentElement.dataset.thema
-  window.removeEventListener('resize', messen)
 })
 
 const start = ref<SchuelerStart | null>(null)
@@ -68,8 +51,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="aussen">
-  <div class="seite" :style="buehneStil">
+  <div class="seite">
     <header class="kopf">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
         <LogoMarke :size="34" />
@@ -127,19 +109,11 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
       <p>Hier steht bald eine kurze Erklärung für dich.</p>
     </AppModal>
   </div>
-  </div>
 </template>
 
 <style scoped>
-.aussen {
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  background: var(--seite-verlauf);
-}
-
 .seite {
-  overflow: visible;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--seite-verlauf);
