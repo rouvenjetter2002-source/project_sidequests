@@ -827,10 +827,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .leiste .coinchip { order: 2; height: 48px; font-size: 22px; padding: 0 14px 0 10px; }
   .leiste .knopf, .leiste .erklaerung-knopf { order: 4; flex: 1 1 100%; width: auto; height: 56px; font-size: 20px; }
   .leiste--frage { height: auto; min-height: 0; flex-direction: column; align-items: stretch; gap: 10px; padding: 0; overflow: visible; background: none; }
-  .hinweise { flex-direction: column; gap: 10px; }
-  .hinweis { height: auto; min-height: 64px; padding: 10px 14px 10px 10px; gap: 12px; }
+  .hinweise { flex: none; flex-direction: column; gap: 10px; overflow: visible; max-height: none; }
+  .hinweis { flex: none; height: auto; min-height: 72px; padding: 12px 16px 12px 12px; gap: 14px; align-items: center; }
+  .hinweis__inhalt { gap: 4px; }
+  .hinweis__etikett { font-size: 13px; }
   .hinweis__glut { width: 42px; height: 42px; }
-  .hinweis__text { font-size: 20px; }
+  .hinweis__text { font-size: 21px; line-height: 1.3; }
   .hinweis-knopf { width: 100%; height: 72px; }
   .hinweis-knopf__text { flex: 1; }
   .hinweis-knopf__text b { font-size: 21px; white-space: nowrap; }
