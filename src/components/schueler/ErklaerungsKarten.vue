@@ -88,7 +88,6 @@ const UMFANG = 2 * Math.PI * 15
         <li v-for="(_, i) in karten" :key="i" class="punkt" :class="{ 'punkt--jetzt': i === karte, 'punkt--da': i < karte }" />
       </ol>
     </div>
-    <p class="erk__gefragt"><b>Gefragt ist:</b> <BruchText :text="erklaerung.gefragt" /></p>
 
     <div :key="karte" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
       <ErklaerungsBild v-if="aktuell.bild" :key="`b${karte}`" :bild="aktuell.bild" class="erk__bild" />
@@ -127,7 +126,6 @@ const UMFANG = 2 * Math.PI * 15
 .punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); transition: background 0.2s, transform 0.2s; }
 .punkt--da { background: var(--aufg-gold-rand); }
 .punkt--jetzt { background: var(--aufg-gold-1); transform: scale(1.25); }
-.erk__gefragt { margin: 0; font-size: 21px; font-weight: 500; color: var(--aufg-frage-text); opacity: 0.9; }
 
 .erk__karte { display: flex; align-items: center; gap: 32px; min-height: 250px; padding: 10px 0; animation: karte-rein 0.3s ease-out; }
 .erk__bild { flex: none; }
@@ -161,7 +159,6 @@ const UMFANG = 2 * Math.PI * 15
 
 @media (max-width: 760px) {
   .erk h3 { font-size: 24px; }
-  .erk__gefragt { font-size: 17px; }
   .erk__karte--merke { flex-direction: column; align-items: stretch; gap: 12px; }
   .erk__karte--merke .erk__bild { align-self: center; }
   .erk__karte--merke .erk__text p { font-size: 19px; }

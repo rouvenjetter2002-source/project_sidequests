@@ -185,8 +185,6 @@ export interface ErklaerungsBild {
 
 /** Die Erklärung nach einer falschen Antwort: eine Karte pro Schritt, am Ende der Merksatz */
 export interface Erklaerung {
-  /** Was ist gefragt? Steht über allen Karten. */
-  gefragt: string
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null }[]
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string

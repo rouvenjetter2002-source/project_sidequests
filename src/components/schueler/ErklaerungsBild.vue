@@ -57,8 +57,8 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
       <span class="feld feld--oben" :class="{ 'feld--leer': phase === 'alle' }" :style="{ '--d': `${obenVerzoegerung}s` }">{{ phase === 'alle' ? '?' : bild.k }}</span>
       <span class="strich" :style="{ '--d': phase === 'bruch' ? '0.6s' : '0s' }" />
       <span class="feld feld--unten" :style="{ '--d': `${untenVerzoegerung}s` }">{{ bild.n }}</span>
-      <span v-if="phase === 'merke'" class="etikett etikett--oben">Zähler<small>so viele Teile sind gemeint</small></span>
-      <span v-if="phase === 'merke'" class="etikett etikett--unten">Nenner<small>so viele gleich grosse Teile hat das Ganze</small></span>
+      <span v-if="phase === 'merke'" class="etikett etikett--oben">Zähler</span>
+      <span v-if="phase === 'merke'" class="etikett etikett--unten">Nenner</span>
     </div>
   </div>
 </template>
@@ -70,7 +70,6 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .bild--merke .kreis { width: 120px; height: 120px; }
 .bild--merke .feld { font-size: 44px; min-width: 56px; }
 .bild--merke .etikett { font-size: 20px; }
-.bild--merke .etikett small { font-size: 14px; max-width: 150px; }
 .kreis__gruppe { animation: kreis-rein 0.3s ease-out both; }
 .stueck { fill: rgba(255, 255, 255, 0.92); stroke: var(--aufg-karte); stroke-width: 4; stroke-linejoin: round; }
 .stueck--gefaerbt { fill: var(--aufg-gold-2); }
@@ -83,7 +82,6 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .feld--leer { color: var(--aufg-gold-text); opacity: 0.55; }
 .strich { grid-column: 1; width: 100%; height: 6px; border-radius: 4px; background: var(--aufg-frage-text); transform-origin: left; animation: zeichnen 0.35s ease-out var(--d) both; }
 .etikett { grid-column: 2; display: flex; flex-direction: column; justify-self: start; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.5s ease-out 0.5s both; }
-.etikett small { font-size: 16px; font-weight: 500; color: var(--aufg-frage-text); opacity: 0.85; max-width: 200px; line-height: 1.2; }
 .feld--oben, .etikett--oben { grid-row: 1; }
 .strich { grid-row: 2; }
 .feld--unten, .etikett--unten { grid-row: 3; }
@@ -108,6 +106,5 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
   .feld { font-size: 44px; min-width: 52px; }
   .strich { height: 5px; }
   .etikett { font-size: 18px; }
-  .etikett small { font-size: 13px; max-width: 130px; }
 }
 </style>
