@@ -1,11 +1,24 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
 import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
 import RangSchild from './RangSchild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
 const props = defineProps<{ start: SchuelerStart }>()
+
+/* Der Inhalt der Karte wächst mit ihrer Höhe (Design: 336 px = Faktor 1) */
+const huelle = ref<HTMLElement | null>(null)
+const faktor = ref(1)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!huelle.value) return
+  beobachter = new ResizeObserver(() => {
+    if (huelle.value) faktor.value = Math.max(1, huelle.value.offsetHeight / 336)
+  })
+  beobachter.observe(huelle.value)
+})
+onBeforeUnmount(() => beobachter?.disconnect())
 
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
@@ -20,10 +33,10 @@ const waldHintergrund = computed(() => s.value.hintergrund === 'wald')
 /* Die Karte sitzt im Design 345.5 px vom rechten Rand (Karte 1324 px breit) und etwas unter der Mitte.
    Als Anteil gerechnet bleibt sie so bei jeder Breite am gleichen Platz. */
 const kartePos = computed(() => ({
-  left: `calc(73.9% - ${mass.value.breite / 2}px)`,
-  top: `calc(50% + ${mass.value.oben + mass.value.hoehe / 2 - 168}px)`,
-  width: `${mass.value.breite}px`,
-  height: `${mass.value.hoehe}px`,
+  left: `calc(73.9% - ${(mass.value.breite * faktor.value) / 2}px)`,
+  top: `calc(50% + ${(mass.value.oben + mass.value.hoehe / 2 - 168) * faktor.value}px)`,
+  width: `${mass.value.breite * faktor.value}px`,
+  height: `${mass.value.hoehe * faktor.value}px`,
 }))
 const fensterPos = computed(() => ({
   left: `${mass.value.fenster.links}%`,
@@ -34,7 +47,7 @@ const fensterPos = computed(() => ({
 </script>
 
 <template>
-  <section class="held" aria-label="Deine Spielerkarte">
+  <section ref="huelle" class="held" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor }">
     <img v-if="hintergrund" :src="hintergrund" alt="" class="hintergrund" />
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
 
@@ -71,8 +84,8 @@ const fensterPos = computed(() => ({
 <style scoped>
 .held {
   position: relative;
-  flex: 1 1 var(--hoehe-held);
-  min-height: var(--hoehe-held);
+  flex: 1.5 1 var(--hoehe-held);
+  min-height: var(--hoehe-held-min);
   border-radius: var(--radius-held);
   overflow: visible;
   background: var(--held-flaeche);
@@ -98,12 +111,12 @@ const fensterPos = computed(() => ({
 .abdunkeln--wald { background: var(--held-abdunkeln-wald); }
 .links {
   position: absolute;
-  left: 56px;
+  left: calc(56px * var(--faktor));
   top: 18px;
   bottom: 18px;
   gap: 10px;
   width: 720px;
-  transform: scale(1.1);
+  transform: scale(calc(1.1 * var(--faktor)));
   transform-origin: left center;
   display: flex;
   flex-direction: column;
