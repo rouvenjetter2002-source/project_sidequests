@@ -429,7 +429,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   min-height: 68px;
   font-size: var(--text-aufg-frage);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.2;
+  text-wrap: pretty;
   color: var(--aufg-frage-text);
 }
 .hinweise {
@@ -470,7 +471,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .hinweis__inhalt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hinweis__etikett { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
-.hinweis__text { font-size: 25px; font-weight: 600; line-height: 1.2; color: var(--aufg-frage-text); }
+.hinweis__text { font-size: 25px; font-weight: 600; line-height: 1.25; text-wrap: pretty; color: var(--aufg-frage-text); }
 @keyframes hinweis-rein { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 .antworten {

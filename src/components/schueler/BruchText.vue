@@ -36,13 +36,11 @@ const teile = computed<Teil[]>(() => {
 
 <style scoped>
 .bruchtext {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 0.3em;
+  display: inline;
+  overflow-wrap: anywhere;
 }
 .bruchtext__text {
-  white-space: pre-wrap;
+  display: inline;
 }
 .bruch {
   display: inline-flex;
@@ -52,6 +50,8 @@ const teile = computed<Teil[]>(() => {
   font-size: 0.82em;
   font-weight: 700;
   vertical-align: middle;
+  margin: 0 0.12em;
+  white-space: nowrap;
 }
 .bruch__oben {
   padding: 0 0.18em 0.06em;
