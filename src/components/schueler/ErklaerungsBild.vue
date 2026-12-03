@@ -24,7 +24,7 @@ const stuecke = computed(() =>
       gefaerbt,
       /* Welche Zahl im Teil steht und wann sie erscheint */
       zahl: phase === 'alle' ? i + 1 : phase === 'gefaerbt' && gefaerbt ? i + 1 : null,
-      verzoegerung: phase === 'alle' ? START + i * SCHRITT : phase === 'gefaerbt' ? START + i * (SCHRITT + 0.1) : 0,
+      verzoegerung: phase === 'alle' ? START + i * SCHRITT : phase === 'gefaerbt' ? START + i * (SCHRITT + 0.05) : 0,
     }
   }),
 )
@@ -33,8 +33,8 @@ const phase = computed(() => props.bild.phase)
 /** Wann die Zähl-Animation fertig ist, damit der Bruch danach erscheint */
 const endeAlle = computed(() => endeAlleZeit(props.bild.n))
 const endeGefaerbt = computed(() => endeGefaerbtZeit(props.bild.k))
-const obenVerzoegerung = computed(() => (phase.value === 'gefaerbt' ? endeGefaerbt.value : phase.value === 'bruch' ? 0.3 : 0))
-const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.value : phase.value === 'bruch' ? 0.9 : 0))
+const obenVerzoegerung = computed(() => (phase.value === 'gefaerbt' ? endeGefaerbt.value : phase.value === 'bruch' ? 0.15 : 0))
+const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.value : phase.value === 'bruch' ? 0.5 : 0))
 </script>
 
 <template>
@@ -55,7 +55,7 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 
     <div class="bruch" aria-hidden="true">
       <span class="feld feld--oben" :class="{ 'feld--leer': phase === 'alle' }" :style="{ '--d': `${obenVerzoegerung}s` }">{{ phase === 'alle' ? '?' : bild.k }}</span>
-      <span class="strich" :style="{ '--d': phase === 'bruch' ? '0.6s' : '0s' }" />
+      <span class="strich" :style="{ '--d': phase === 'bruch' ? '0.3s' : '0s' }" />
       <span class="feld feld--unten" :style="{ '--d': `${untenVerzoegerung}s` }">{{ bild.n }}</span>
       <span v-if="phase === 'merke'" class="etikett etikett--oben">Zähler</span>
       <span v-if="phase === 'merke'" class="etikett etikett--unten">Nenner</span>
@@ -70,18 +70,18 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 .bild--merke .kreis { width: 120px; height: 120px; }
 .bild--merke .feld { font-size: 44px; min-width: 56px; }
 .bild--merke .etikett { font-size: 20px; }
-.kreis__gruppe { animation: kreis-rein 0.3s ease-out both; }
+.kreis__gruppe { animation: kreis-rein 0.15s ease-out both; }
 .stueck { fill: rgba(255, 255, 255, 0.92); stroke: var(--aufg-knopf-text); stroke-width: 4.5; stroke-linejoin: round; }
 .stueck--gefaerbt { fill: var(--aufg-gold-2); }
 .stueck--gezaehlt { fill: var(--aufg-antwort-a-1); }
-.stueck--animiert { animation: faerben 0.3s ease-out var(--d) both; }
-.zahl { font-size: 22px; font-weight: 800; fill: var(--aufg-knopf-text); animation: zahl-rein 0.35s ease-out var(--d) both; pointer-events: none; }
+.stueck--animiert { animation: faerben 0.18s ease-out var(--d) both; }
+.zahl { font-size: 22px; font-weight: 800; fill: var(--aufg-knopf-text); animation: zahl-rein 0.2s ease-out var(--d) both; pointer-events: none; }
 
 .bruch { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto; align-items: center; justify-items: center; column-gap: 18px; }
-.feld { grid-column: 1; min-width: 70px; text-align: center; font-size: 60px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); animation: feld-rein 0.45s ease-out var(--d) both; }
+.feld { grid-column: 1; min-width: 70px; text-align: center; font-size: 60px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); animation: feld-rein 0.25s ease-out var(--d) both; }
 .feld--leer { color: var(--aufg-gold-text); opacity: 0.55; }
-.strich { grid-column: 1; width: 100%; height: 6px; border-radius: 4px; background: var(--aufg-frage-text); transform-origin: left; animation: zeichnen 0.35s ease-out var(--d) both; }
-.etikett { grid-column: 2; display: flex; flex-direction: column; justify-self: start; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.5s ease-out 0.5s both; }
+.strich { grid-column: 1; width: 100%; height: 6px; border-radius: 4px; background: var(--aufg-frage-text); transform-origin: left; animation: zeichnen 0.2s ease-out var(--d) both; }
+.etikett { grid-column: 2; display: flex; flex-direction: column; justify-self: start; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.3s ease-out 0.25s both; }
 .feld--oben, .etikett--oben { grid-row: 1; }
 .strich { grid-row: 2; }
 .feld--unten, .etikett--unten { grid-row: 3; }
