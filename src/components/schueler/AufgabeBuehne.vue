@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { figurKarten, hintergrundBilder } from '../../assets/design'
+import { figurBilder, figurKarten, hintergrundBilder } from '../../assets/design'
 
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
@@ -84,7 +84,9 @@ const figurPunkt = computed(() => {
 })
 
 const bild = computed(() => hintergrundBilder[props.hintergrund ?? 'wald'])
-const karte = computed(() => (props.figur ? figurKarten[props.figur] : undefined))
+/** Bevorzugt die freigestellte Figur; fehlt sie noch, dient die Figurenkarte als Ersatz */
+const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
+const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
 const FIGUR_HOEHE = 196
 </script>
 
@@ -136,8 +138,8 @@ const FIGUR_HOEHE = 196
       </template>
     </svg>
 
-    <div class="figur" :style="{ left: `${figurPunkt.x}px`, top: `${figurPunkt.y - FIGUR_HOEHE - 8}px` }">
-      <img v-if="karte" :src="karte" :alt="figur ?? ''" :style="{ height: `${FIGUR_HOEHE}px` }" />
+    <div class="figur" :style="{ left: `${Math.max(135, figurPunkt.x) * mass}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (freigestellt ? 6 : 30)) * mass}px` }">
+      <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${260 * mass}px` }" />
     </div>
 
     <span class="chip chip--links">
@@ -220,9 +222,11 @@ const FIGUR_HOEHE = 196
 .figur img {
   display: block;
   width: auto;
-  border-radius: 8px;
+  object-fit: contain;
+  object-position: 50% 100%;
   filter: drop-shadow(0 8px 8px var(--aufg-schatten-dunkel));
 }
+.figur .figur--karte { border-radius: 8px; }
 .chip {
   position: absolute;
   top: 16px;

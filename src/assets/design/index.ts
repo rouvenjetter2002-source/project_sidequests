@@ -12,6 +12,8 @@ function sammle(module: Record<string, string>): Record<string, string> {
 }
 
 export const figurKarten = sammle(import.meta.glob<string>('./karten/*.webp', { eager: true, query: '?url', import: 'default' }))
+/** Freigestellte Figuren (ohne Hintergrund) für die Aufgaben-Seite */
+export const figurBilder = sammle(import.meta.glob<string>('./figuren/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))
