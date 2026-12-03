@@ -1,0 +1,112 @@
+<script setup lang="ts">
+/* Das animierte Bild einer Erklärungs-Karte: Kreis mit Teilen und der Bruch daneben.
+   Die Animation startet, sobald die Karte neu gezeigt wird (die Elternkomponente setzt dafür einen neuen :key). */
+import { computed } from 'vue'
+import type { ErklaerungsBild } from '../../api'
+
+const props = defineProps<{ bild: ErklaerungsBild }>()
+
+const R = 86
+const punkt = (w: number) => `${(100 + R * Math.sin(w)).toFixed(2)} ${(100 - R * Math.cos(w)).toFixed(2)}`
+
+/** Zeit pro Teil beim Zählen (Sekunden) */
+const SCHRITT = 0.26
+
+const stuecke = computed(() =>
+  Array.from({ length: props.bild.n }, (_, i) => {
+    const a0 = (2 * Math.PI * i) / props.bild.n
+    const a1 = (2 * Math.PI * (i + 1)) / props.bild.n
+    const mitte = (a0 + a1) / 2
+    const gefaerbt = i < props.bild.k
+    const phase = props.bild.phase
+    return {
+      d: `M100 100 L${punkt(a0)} A${R} ${R} 0 0 1 ${punkt(a1)} Z`,
+      x: 100 + 56 * Math.sin(mitte),
+      y: 100 - 56 * Math.cos(mitte) + 7,
+      gefaerbt,
+      /* Welche Zahl im Teil steht und wann sie erscheint */
+      zahl: phase === 'alle' ? i + 1 : phase === 'gefaerbt' && gefaerbt ? i + 1 : null,
+      verzoegerung: phase === 'alle' ? 0.3 + i * SCHRITT : phase === 'gefaerbt' ? 0.3 + i * (SCHRITT + 0.1) : 0,
+    }
+  }),
+)
+
+const phase = computed(() => props.bild.phase)
+/** Wann die Zähl-Animation fertig ist, damit der Bruch danach erscheint */
+const endeAlle = computed(() => 0.3 + props.bild.n * SCHRITT + 0.1)
+const endeGefaerbt = computed(() => 0.3 + props.bild.k * (SCHRITT + 0.1) + 0.1)
+const obenVerzoegerung = computed(() => (phase.value === 'gefaerbt' ? endeGefaerbt.value : phase.value === 'bruch' ? 0.3 : 0))
+const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.value : phase.value === 'bruch' ? 0.9 : 0))
+</script>
+
+<template>
+  <div class="bild" :class="`bild--${phase}`">
+    <svg class="kreis" viewBox="0 0 200 200" role="img" :aria-label="`Kreis mit ${bild.n} gleich grossen Teilen, ${bild.k} davon gefärbt`">
+      <g class="kreis__gruppe">
+        <path
+          v-for="(s, i) in stuecke"
+          :key="i"
+          :d="s.d"
+          class="stueck"
+          :class="{ 'stueck--gefaerbt': phase !== 'alle' && s.gefaerbt, 'stueck--gezaehlt': phase === 'alle', 'stueck--animiert': phase === 'alle' || (phase === 'gefaerbt' && s.gefaerbt) }"
+          :style="{ '--d': `${s.verzoegerung}s` }"
+        />
+        <text v-for="(s, i) in stuecke" v-show="s.zahl !== null" :key="`z${i}`" class="zahl" :x="s.x" :y="s.y" text-anchor="middle" :style="{ '--d': `${s.verzoegerung}s` }">{{ s.zahl }}</text>
+      </g>
+    </svg>
+
+    <div class="bruch" aria-hidden="true">
+      <span class="feld feld--oben" :class="{ 'feld--leer': phase === 'alle' }" :style="{ '--d': `${obenVerzoegerung}s` }">{{ phase === 'alle' ? '?' : bild.k }}</span>
+      <span class="strich" :style="{ '--d': phase === 'bruch' ? '0.6s' : '0s' }" />
+      <span class="feld feld--unten" :style="{ '--d': `${untenVerzoegerung}s` }">{{ bild.n }}</span>
+      <span v-if="phase === 'merke'" class="etikett etikett--oben">Zähler<small>so viele Teile sind gemeint</small></span>
+      <span v-if="phase === 'merke'" class="etikett etikett--unten">Nenner<small>so viele gleich grosse Teile hat das Ganze</small></span>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.bild { display: flex; align-items: center; justify-content: center; gap: 28px; min-width: 0; }
+.kreis { flex: none; width: 210px; height: 210px; }
+.bild--merke { gap: 16px; }
+.bild--merke .kreis { width: 120px; height: 120px; }
+.bild--merke .feld { font-size: 44px; min-width: 56px; }
+.bild--merke .etikett { font-size: 20px; }
+.bild--merke .etikett small { font-size: 14px; max-width: 150px; }
+.kreis__gruppe { transform-origin: 100px 100px; animation: kreis-rein 0.45s ease-out both; }
+.stueck { fill: rgba(255, 255, 255, 0.92); stroke: var(--aufg-karte); stroke-width: 4; stroke-linejoin: round; }
+.stueck--gefaerbt { fill: var(--aufg-gold-2); }
+.stueck--gezaehlt { fill: var(--aufg-antwort-a-1); }
+.stueck--animiert { animation: faerben 0.35s ease-out var(--d) both; }
+.zahl { font-size: 22px; font-weight: 800; fill: var(--aufg-knopf-text); animation: pop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) both; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+
+.bruch { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto; align-items: center; justify-items: center; column-gap: 18px; }
+.feld { grid-column: 1; min-width: 70px; text-align: center; font-size: 60px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); animation: pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) var(--d) both; }
+.feld--leer { color: var(--aufg-gold-text); opacity: 0.55; }
+.strich { grid-column: 1; width: 100%; height: 6px; border-radius: 4px; background: var(--aufg-frage-text); transform-origin: left; animation: zeichnen 0.35s ease-out var(--d) both; }
+.etikett { grid-column: 2; display: flex; flex-direction: column; justify-self: start; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.5s ease-out 0.5s both; }
+.etikett small { font-size: 16px; font-weight: 500; color: var(--aufg-frage-text); opacity: 0.85; max-width: 200px; line-height: 1.2; }
+.feld--oben, .etikett--oben { grid-row: 1; }
+.strich { grid-row: 2; }
+.feld--unten, .etikett--unten { grid-row: 3; }
+
+@keyframes kreis-rein { from { opacity: 0; transform: scale(0.85) rotate(-20deg); } }
+@keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.3); } 60% { transform: scale(1.18); } }
+@keyframes zeichnen { from { transform: scaleX(0); } }
+@keyframes einblenden { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kreis__gruppe, .stueck--animiert, .zahl, .feld, .strich, .etikett { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .bild { gap: 18px; }
+  .kreis, .bild--merke .kreis { width: 140px; height: 140px; }
+  .zahl { font-size: 24px; }
+  .feld { font-size: 44px; min-width: 52px; }
+  .strich { height: 5px; }
+  .etikett { font-size: 18px; }
+  .etikett small { font-size: 13px; max-width: 130px; }
+}
+</style>

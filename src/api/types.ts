@@ -174,13 +174,23 @@ export interface AufgabeBild {
   alt: string
 }
 
-/** Die Erklärung nach einer falschen Antwort, in festen Teilen */
+/** Ein Bild, das in der Erklärung animiert wird. Zeigt einen Kreis mit n Teilen, k davon gefärbt. */
+export interface ErklaerungsBild {
+  art: 'kreis'
+  n: number
+  k: number
+  /** alle = Teile durchzählen, gefaerbt = gefärbte zählen, bruch = Bruch zusammensetzen, merke = Zähler und Nenner benennen */
+  phase: 'alle' | 'gefaerbt' | 'bruch' | 'merke'
+}
+
+/** Die Erklärung nach einer falschen Antwort: eine Karte pro Schritt, am Ende der Merksatz */
 export interface Erklaerung {
-  /** Was ist gefragt? */
+  /** Was ist gefragt? Steht über allen Karten. */
   gefragt: string
-  schritte: { titel: string; text: string }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null }[]
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
+  merkeBild: ErklaerungsBild | null
   /** Wie man das Ergebnis prüfen kann (optional) */
   kontrolle: string | null
 }
@@ -216,6 +226,8 @@ export interface Runde {
   /** Stufe 1 bis 7: so viele Coins gibt eine richtige Antwort */
   stufe: Stufe
   aufgaben: Aufgabe[]
+  /** So lange läuft der Countdown pro Erklärungs-Karte (Sekunden). Stellt später die Lehrperson pro Klasse ein. */
+  erklaerungSekunden: number
   /** Figur und Hintergrund des Kindes */
   figur: string | null
   hintergrund: string | null

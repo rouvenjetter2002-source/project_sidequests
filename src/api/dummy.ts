@@ -129,6 +129,8 @@ const RUNDENLAENGE = 10
 const STERN_AB = 100
 /** So viele Hinweise darf man in einer Runde kaufen und bekommt den Stern trotzdem */
 const HINWEISE_FREI = 1
+/** Countdown pro Karte in der Erklärung, in Sekunden (später pro Klasse einstellbar) */
+const ERKLAERUNG_SEKUNDEN = 4
 
 function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
@@ -369,6 +371,7 @@ export const dummyApi: Api = {
       coins: s.coins,
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,
+      erklaerungSekunden: ERKLAERUNG_SEKUNDEN,
       alleGeloest: pool.length > 0 && frisch.length === 0,
       istMix,
     }

@@ -63,10 +63,11 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
         erklaerung: {
           gefragt: 'Der gefärbte Teil des Kreises als Bruch.',
           schritte: [
-            { titel: 'Alle Teile zählen', text: `Der Kreis hat ${n} gleich grosse Teile. Diese Zahl kommt in den Nenner (unten).` },
-            { titel: 'Gefärbte Teile zählen', text: `${teile(k)} ${k === 1 ? 'ist' : 'sind'} gefärbt. Diese Zahl kommt in den Zähler (oben).` },
-            { titel: 'Bruch schreiben', text: `Oben ${k}, unten ${n}. Das ergibt ${bruch(k, n)}.` },
+            { titel: 'Alle Teile zählen', text: `Der Kreis hat ${n} gleich grosse Teile. Diese Zahl kommt in den Nenner (unten).`, bild: { art: 'kreis', n, k, phase: 'alle' } },
+            { titel: 'Gefärbte Teile zählen', text: `${teile(k)} ${k === 1 ? 'ist' : 'sind'} gefärbt. Diese Zahl kommt in den Zähler (oben).`, bild: { art: 'kreis', n, k, phase: 'gefaerbt' } },
+            { titel: 'Bruch schreiben', text: `Oben ${k}, unten ${n}. Das ergibt ${bruch(k, n)}.`, bild: { art: 'kreis', n, k, phase: 'bruch' } },
           ],
+          merkeBild: { art: 'kreis', n, k, phase: 'merke' },
           merke: 'Unten steht, in wie viele gleich grosse Teile das Ganze geteilt ist. Oben steht, wie viele dieser Teile gemeint sind.',
           kontrolle: 'Der Zähler ist kleiner als der Nenner, weil nicht alles gefärbt ist.',
         },

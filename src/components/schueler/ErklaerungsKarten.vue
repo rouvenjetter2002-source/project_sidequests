@@ -1,0 +1,174 @@
+<script setup lang="ts">
+/* Die Erklärung zum Durchklicken: eine Karte pro Schritt, am Ende der Merksatz.
+   «Weiter» ist gesperrt, bis der Kreis-Countdown abgelaufen ist (nur beim ersten Mal pro Karte). */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import type { Erklaerung } from '../../api'
+import BruchText from './BruchText.vue'
+import ErklaerungsBild from './ErklaerungsBild.vue'
+
+const props = defineProps<{ erklaerung: Erklaerung; sekunden: number }>()
+const emit = defineEmits<{ fertig: [] }>()
+
+const karten = computed(() => [
+  ...props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, merke: false })),
+  { titel: 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, merke: true },
+])
+const karte = ref(0)
+const aktuell = computed(() => karten.value[karte.value])
+const letzte = computed(() => karte.value === karten.value.length - 1)
+
+/* Countdown: zählt nur Zeit, in der die Seite sichtbar ist */
+const fortschritt = ref(0)
+const freiBis = ref(-1)
+const frei = computed(() => fortschritt.value >= 1)
+const rest = computed(() => Math.max(1, Math.ceil((1 - fortschritt.value) * props.sekunden)))
+let raf = 0
+
+function starte() {
+  cancelAnimationFrame(raf)
+  if (karte.value <= freiBis.value) {
+    fortschritt.value = 1
+    return
+  }
+  fortschritt.value = 0
+  let zuletzt = 0
+  let verstrichen = 0
+  const schritt = (t: number) => {
+    if (zuletzt) verstrichen += Math.min(t - zuletzt, 100)
+    zuletzt = t
+    fortschritt.value = Math.min(1, verstrichen / (props.sekunden * 1000))
+    if (fortschritt.value >= 1) {
+      freiBis.value = Math.max(freiBis.value, karte.value)
+      return
+    }
+    raf = requestAnimationFrame(schritt)
+  }
+  raf = requestAnimationFrame(schritt)
+}
+watch(karte, starte, { immediate: true })
+
+function weiter() {
+  if (!frei.value) return
+  if (letzte.value) emit('fertig')
+  else karte.value += 1
+}
+function zurueck() {
+  if (karte.value > 0) karte.value -= 1
+}
+
+/* Tastatur: Enter oder Pfeil rechts = weiter, Pfeil links = zurück */
+function taste(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+  if (e.key === 'Enter' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    weiter()
+  } else if (e.key === 'ArrowLeft') {
+    e.preventDefault()
+    zurueck()
+  }
+}
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', taste)
+  cancelAnimationFrame(raf)
+})
+
+const UMFANG = 2 * Math.PI * 15
+</script>
+
+<template>
+  <div class="erk">
+    <div class="erk__kopf">
+      <h3 id="erklaerung-titel">Erklärung</h3>
+      <ol class="punkte" :aria-label="`Schritt ${karte + 1} von ${karten.length}`">
+        <li v-for="(_, i) in karten" :key="i" class="punkt" :class="{ 'punkt--jetzt': i === karte, 'punkt--da': i < karte }" />
+      </ol>
+    </div>
+    <p class="erk__gefragt"><b>Gefragt ist:</b> <BruchText :text="erklaerung.gefragt" /></p>
+
+    <div :key="karte" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
+      <ErklaerungsBild v-if="aktuell.bild" :key="`b${karte}`" :bild="aktuell.bild" class="erk__bild" />
+      <div class="erk__text" :class="{ 'erk__text--merke': aktuell.merke }">
+        <div class="erk__titel"><span v-if="!aktuell.merke" class="nr">{{ karte + 1 }}</span>{{ aktuell.titel }}</div>
+        <p><BruchText :text="aktuell.text" /></p>
+        <p v-if="aktuell.merke && erklaerung.kontrolle" class="erk__kontrolle"><BruchText :text="erklaerung.kontrolle" /></p>
+      </div>
+    </div>
+
+    <div class="erk__fuss">
+      <button v-if="karte > 0" type="button" class="zurueck" @click="zurueck">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Zurück
+      </button>
+      <button type="button" class="weiter" :class="{ 'weiter--frei': frei }" :disabled="!frei" :aria-label="frei ? (letzte ? 'Verstanden' : 'Weiter') : `Weiter, noch ${rest} Sekunden`" @click="weiter">
+        <span class="ring" aria-hidden="true">
+          <svg viewBox="0 0 36 36">
+            <circle class="ring__bahn" cx="18" cy="18" r="15" />
+            <circle class="ring__fuell" cx="18" cy="18" r="15" :stroke-dasharray="UMFANG" :stroke-dashoffset="UMFANG * (1 - fortschritt)" transform="rotate(-90 18 18)" />
+          </svg>
+          <span v-if="!frei" class="ring__zahl">{{ rest }}</span>
+          <svg v-else class="ring__haken" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </span>
+        {{ letzte ? 'Verstanden' : 'Weiter' }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.erk { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.erk__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.erk h3 { margin: 0; font-size: 30px; color: var(--aufg-gold-text); }
+.punkte { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+.punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); transition: background 0.2s, transform 0.2s; }
+.punkt--da { background: var(--aufg-gold-rand); }
+.punkt--jetzt { background: var(--aufg-gold-1); transform: scale(1.25); }
+.erk__gefragt { margin: 0; font-size: 21px; font-weight: 500; color: var(--aufg-frage-text); opacity: 0.9; }
+
+.erk__karte { display: flex; align-items: center; gap: 32px; min-height: 250px; padding: 10px 0; animation: karte-rein 0.3s ease-out; }
+.erk__bild { flex: none; }
+.erk__karte--merke { gap: 20px; min-height: 0; }
+.erk__karte--merke .erk__text p { font-size: 22px; }
+.erk__karte--merke .erk__text { padding: 14px 18px; }
+.erk__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; color: var(--aufg-frage-text); }
+.erk__titel { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
+.nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); font-size: 20px; }
+.erk__text p { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.3; text-wrap: pretty; }
+.erk__text--merke { padding: 16px 20px; border-radius: 14px; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); }
+.erk__text p.erk__kontrolle { font-size: 20px; font-weight: 500; opacity: 0.8; }
+
+.erk__fuss { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.zurueck { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; opacity: 0.8; }
+.zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }
+.weiter { margin-left: auto; display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 24px 0 14px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.95; border: 2px solid var(--aufg-gold-rand); transition: background 0.25s, color 0.25s, opacity 0.25s; }
+.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); animation: bereit 0.4s ease-out; }
+.ring { position: relative; flex: none; width: 38px; height: 38px; display: grid; place-items: center; }
+.ring svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ring__bahn { fill: none; stroke: var(--aufg-gold-rand); stroke-opacity: 0.35; stroke-width: 4; }
+.ring__fuell { fill: none; stroke: var(--aufg-gold-1); stroke-width: 4; stroke-linecap: round; }
+.weiter--frei .ring__bahn { stroke: rgba(0, 0, 0, 0.18); }
+.weiter--frei .ring__fuell { stroke: var(--aufg-knopf-text); }
+.ring__zahl { position: relative; font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
+.ring__haken { position: relative; }
+
+@keyframes karte-rein { from { opacity: 0; transform: translateX(14px); } }
+@keyframes bereit { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .erk__karte, .weiter--frei { animation: none; } }
+
+@media (max-width: 760px) {
+  .erk h3 { font-size: 24px; }
+  .erk__gefragt { font-size: 17px; }
+  .erk__karte--merke { flex-direction: column; align-items: stretch; gap: 12px; }
+  .erk__karte--merke .erk__bild { align-self: center; }
+  .erk__karte--merke .erk__text p { font-size: 19px; }
+  .erk__karte { flex-direction: column; align-items: stretch; gap: 14px; min-height: 0; }
+  .erk__bild { align-self: center; }
+  .erk__titel { font-size: 22px; }
+  .nr { width: 30px; height: 30px; font-size: 17px; }
+  .erk__text p { font-size: 21px; }
+  .erk__text--merke { padding: 12px 14px; }
+  .erk__text p.erk__kontrolle { font-size: 16px; }
+  .weiter { height: 56px; font-size: 20px; flex: 1; justify-content: center; }
+  .zurueck { height: 56px; }
+}
+</style>
