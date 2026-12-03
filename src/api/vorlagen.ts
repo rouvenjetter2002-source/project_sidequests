@@ -77,7 +77,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
             { titel: 'Bruch schreiben', text: `Oben ${k}, unten ${n}: ${bruch(k, n)}`, bild: { art: form, n, k, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n, k, phase: 'merke' },
-          merke: 'Unten: alle gleich grossen Teile. Oben: die gemeinten Teile.',
+          merke: 'Unten: alle gleich grossen Teile. Oben: die gefärbten Teile.',
           kontrolle: null,
         },
       })
