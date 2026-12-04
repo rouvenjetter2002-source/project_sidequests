@@ -18,7 +18,7 @@ const schueler: Schueler[] = [
   { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'otter', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
   { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 612, coins: 12480, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 87, figur: 'drache', hintergrund: 'galaxie', rahmen: 'drachenschuppen', namenStil: 'gold' },
   { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'fuchs', hintergrund: 'wald', rahmen: 'silber', namenStil: 'minze' },
-  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 0, zuletztAktiv: null, spielername: 'Glitch', serie: 1, figur: 'igel', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 0, zuletztAktiv: null, spielername: 'Glitch', serie: 0, figur: 'igel', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
 ]
 
 const faecher: Fach[] = [
@@ -103,6 +103,9 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
 function themenStand(s: Schueler, fachId: string): ThemaStand[] {
   return themenStandBasis(s, fachId).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)
 }
+
+/** Die Ausgangswerte der Beispiel-Kinder, damit «Neu angemeldet» wirklich von vorn beginnt */
+const anfangsWerte = new Map(schueler.map((s) => [s.id, { ...s }]))
 
 /** Was in dieser Sitzung geübt wurde (nur im Speicher, noch nicht dauerhaft) */
 const ueberschreibungen = new Map<string, ThemaStand>()
@@ -381,7 +384,7 @@ export const dummyApi: Api = {
   },
   getBeispielKinder: () =>
     kopie([
-      { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null' },
+      { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null. Jeder Klick setzt alles zurück.' },
       { id: '1', titel: 'Anfänger', beschreibung: 'Erste Schritte gemacht, noch kein Rang' },
       { id: '7', titel: 'Profi', beschreibung: 'Champion, viele Sterne und Abzeichen' },
     ]),
@@ -463,6 +466,19 @@ export const dummyApi: Api = {
     klassenEinstellungen[klasseId] = { ...einstellungVon(klasseId), ...aenderung }
     speichereJson(KLASSE_SCHLUESSEL, klassenEinstellungen)
     return Promise.resolve(einstellungVon(klasseId))
+  },
+  setzeKindZurueck: (schuelerId) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    const anfang = anfangsWerte.get(schuelerId)
+    if (s && anfang) Object.assign(s, anfang)
+    verwendet.delete(schuelerId)
+    speichereVerwendet()
+    delete erklaerungGesehen[schuelerId]
+    speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
+    for (const k of Object.keys(letzteAntworten)) if (k.startsWith(`${schuelerId}:`)) delete letzteAntworten[k]
+    speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
+    for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${schuelerId}:`)) ueberschreibungen.delete(k)
+    return Promise.resolve()
   },
   setzeVerlaufZurueck: () => {
     verwendet.clear()

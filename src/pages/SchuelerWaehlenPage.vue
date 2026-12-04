@@ -19,7 +19,9 @@ async function verlaufZuruecksetzen() {
   zurueckgesetzt.value = true
 }
 
-function waehle(id: string) {
+/** «Neu angemeldet» (Kind 8) beginnt jedes Mal ganz von vorn: nichts bleibt gespeichert */
+async function waehle(id: string) {
+  if (id === '8') await api.setzeKindZurueck(id)
   testSchuelerId.value = id
   router.push('/schueler')
 }

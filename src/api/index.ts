@@ -37,6 +37,8 @@ export interface Api {
   /** Einstellungen der Lehrperson für eine Klasse */
   getKlassenEinstellung(klasseId: Id): Promise<KlassenEinstellung>
   setzeKlassenEinstellung(klasseId: Id, aenderung: Partial<KlassenEinstellung>): Promise<KlassenEinstellung>
+  /** Nur zum Ausprobieren: setzt ein Beispiel-Kind ganz zurück (Coins, Sterne, Serie, Fortschritt, Aufgaben-Verlauf, gesehene Erklärungen) */
+  setzeKindZurueck(schuelerId: Id): Promise<void>
   /** Nur zum Ausprobieren: vergisst, welche Aufgaben die Beispiel-Kinder schon hatten */
   setzeVerlaufZurueck(): Promise<void>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */
