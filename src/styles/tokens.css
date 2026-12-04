@@ -366,6 +366,8 @@
   --aufg-falsch-2: #e0404a;
   --aufg-falsch-kante: #98222b;
   --aufg-falsch-ring: #ff4a55;
+  --aufg-fast-ring: #ffa23a;
+  --aufg-fast-flaeche: rgba(255, 162, 58, 0.14);
   --aufg-falsch-hinter: rgba(255, 127, 134, 0.12);
   --aufg-falsch-rand: #ee5560;
   --aufg-leiste-text: #dbe5f0;

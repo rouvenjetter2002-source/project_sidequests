@@ -48,8 +48,8 @@ const eingabeNenner = ref('')
 const versuch = ref(0)
 const versuchRueck = ref('')
 /** Nach «Prüfen»: welches Feld stimmt (grün) oder nicht (rot) */
-const feldZ = ref<'' | 'richtig' | 'falsch'>('')
-const feldN = ref<'' | 'richtig' | 'falsch'>('')
+const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
+const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const eingabeBereit = computed(() => eingabeZaehler.value !== '' && eingabeNenner.value !== '')
 
 const fachId = computed(() => String(route.params.fachId))
@@ -124,8 +124,9 @@ function pruefen(quelle: HTMLElement | null) {
   const z = Number(eingabeZaehler.value)
   const n = Number(eingabeNenner.value)
   const ganzFalsch = (z === ein.nenner && n === ein.zaehler) || (z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n && !(z === ein.zaehler))
-  feldZ.value = !ganzFalsch && z === ein.zaehler ? 'richtig' : 'falsch'
-  feldN.value = !ganzFalsch && n === ein.nenner ? 'richtig' : 'falsch'
+  /* Vertauscht oder gleicher Wert: «fast» (orange). Sonst stimmt ein Feld (grün) oder nicht (rot). */
+  feldZ.value = ganzFalsch ? 'fast' : z === ein.zaehler ? 'richtig' : 'falsch'
+  feldN.value = ganzFalsch ? 'fast' : n === ein.nenner ? 'richtig' : 'falsch'
   if (z === ein.zaehler && n === ein.nenner) {
     antworten(0, quelle)
     return
@@ -1073,11 +1074,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .feld--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
+.feld--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .feld--richtig { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .feld:disabled { opacity: 0.8; }
 .eingabe .pruefen { width: 190px; height: 54px; font-size: 20px; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); font-size: 20px; line-height: 1.3; }
+.versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); font-size: 20px; line-height: 1.3; }
 
 /* Ende */
 .ende-kopf {
