@@ -182,6 +182,12 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
         <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position ? 'weg--aktuell-punkte' : ''" />
       </template>
 
+      <!-- Hier bist du: grauer Ring flach auf dem Weg, hinter der Figur -->
+      <g v-if="aktuellerKnoten" :transform="`translate(${aktuellerKnoten.x},${aktuellerKnoten.y + 3}) scale(${knotenMass})`">
+        <ellipse cx="0" cy="0" rx="34" ry="12" class="knoten-ring-jetzt" />
+        <ellipse cx="0" cy="0" rx="34" ry="12" class="knoten-puls" />
+      </g>
+
       <template v-for="(p, i) in punkte" :key="p.nr">
         <g v-if="i < punkte.length - 1" :key="`${p.nr}-${p.status}`" :transform="`translate(${p.x},${p.y}) scale(${knotenMass})`">
           <g :class="{ 'knoten-neu': p.status }">
@@ -207,11 +213,6 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
 
     <!-- Die Fahne liegt vor der Figur, damit die Figur «bei» der Fahne steht und sie nicht verdeckt -->
     <svg class="buehne__weg buehne__fahne" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
-      <!-- Hier bist du: grauer Ring um den Punkt, vor der Figur sichtbar -->
-      <g v-if="aktuellerKnoten" :transform="`translate(${aktuellerKnoten.x},${aktuellerKnoten.y}) scale(${knotenMass})`">
-        <circle cx="0" cy="0" r="27" class="knoten-ring-jetzt" />
-        <circle cx="0" cy="0" r="27" class="knoten-puls" />
-      </g>
       <template v-if="punkte.length">
         <g :transform="`translate(${punkte[punkte.length - 1].x},${punkte[punkte.length - 1].y}) scale(${fahnenMass})`">
           <ellipse cx="8" cy="9" rx="30" ry="7" class="fahne-schatten" />

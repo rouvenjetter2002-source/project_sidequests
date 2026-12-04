@@ -967,22 +967,20 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .hinweis-knopf--leer .hinweis-knopf__preis { color: var(--aufg-text-leise); }
 
 .schleier {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 5;
+  z-index: 100;
   display: flex;
-  align-items: center;
+  align-items: safe center;
   justify-content: center;
   padding: 24px;
-  border-radius: 12px;
+  overflow-y: auto;
   background: var(--aufg-schleier);
 }
 .erklaerung {
   width: min(900px, 100%);
   box-sizing: border-box;
   padding: 18px 26px;
-  max-height: 100%;
-  overflow-y: auto;
   border-radius: 12px;
   background: var(--aufg-karte);
   border: 2px solid var(--aufg-gold-rand);
@@ -1126,8 +1124,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .knopf { width: 100%; height: 58px; font-size: 21px; }
   .knopf--zweit { width: 100%; }
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
-  .schleier { position: fixed; z-index: 100; padding: 16px; align-items: flex-end; border-radius: 0; }
-  .erklaerung { padding: 20px 18px; gap: 12px; max-height: 86dvh; overflow: auto; }
+  .schleier { padding: 16px; align-items: safe flex-end; }
+  .erklaerung { padding: 20px 18px; gap: 12px; }
   /* Ende der Runde */
   .ende-kopf { flex-wrap: wrap; gap: 12px 14px; padding-bottom: 14px; }
   .ende-kreis { width: 60px; height: 60px; }
