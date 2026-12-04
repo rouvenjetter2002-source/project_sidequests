@@ -45,10 +45,19 @@ const mass = computed(() => (istHandy.value ? 1 : pixelHoehe.value / HOEHE))
 const breite = computed(() => pixelBreite.value / mass.value)
 const viewHoehe = computed(() => (istHandy.value ? pixelHoehe.value : HOEHE))
 const knotenMass = computed(() => (istHandy.value ? 0.72 : 1))
-const REIHE_OBEN = 82
-const REIHE_UNTEN = 136
+/** Handy: ein gerader Weg, der länger ist als die Bühne. Die Bühne zeigt nur einen Ausschnitt, der mit der Katze mitläuft. */
+const HANDY_Y = 126
 const RAND_HANDY = 46
-const reihenLaenge = computed(() => Math.ceil(anzahl.value / 2))
+const SCHRITT_HANDY = 104
+const weltBreite = computed(() => (istHandy.value ? 2 * RAND_HANDY + Math.max(0, anzahl.value - 1) * SCHRITT_HANDY : breite.value))
+/** Wo die Katze beim Laufen gerade steht (Weltkoordinate, nur Handy); sonst null */
+const laufX = ref<number | null>(null)
+/** Der Ausschnitt folgt der Katze: sie bleibt etwas links der Mitte, an den Enden hält der Weg an */
+const kamera = computed(() => {
+  if (!istHandy.value) return 0
+  const x = laufX.value ?? punkte.value[Math.min(punkte.value.length - 1, Math.max(0, props.position))]?.x ?? 0
+  return Math.min(Math.max(0, weltBreite.value - breite.value), Math.max(0, x - breite.value * 0.35))
+})
 
 /** Bei welcher Aufgabe das Kind gerade ist (am Ende: die letzte) */
 const aktuelleNr = computed(() => Math.min(props.position + 1, props.verlauf.length))
@@ -64,13 +73,7 @@ function hoehe(i: number): number {
 const punkte = computed(() =>
   props.verlauf.map((status, i) => {
     if (istHandy.value) {
-      const reihe = reihenLaenge.value
-      const schritt = (breite.value - 2 * RAND_HANDY) / Math.max(1, reihe - 1)
-      const oben = i < reihe
-      const nr = oben ? i : i - reihe
-      const x = oben ? RAND_HANDY + nr * schritt : breite.value - RAND_HANDY - nr * schritt
-      const welle = Math.sin(nr * 1.3 + (oben ? 0 : 2)) * 6
-      return { nr: i + 1, status, x, y: (oben ? REIHE_OBEN : REIHE_UNTEN) + welle }
+      return { nr: i + 1, status, x: RAND_HANDY + i * SCHRITT_HANDY, y: HANDY_Y }
     }
     return {
       nr: i + 1,
@@ -81,12 +84,8 @@ const punkte = computed(() =>
   }),
 )
 
-/** Kurve von einem Punkt zum nächsten; zwischen den zwei Reihen gibt es eine Wende */
-function kurve(von: { x: number; y: number }, nach: { x: number; y: number }, i: number): string {
-  if (istHandy.value && i === reihenLaenge.value) {
-    const aus = 44
-    return `C${von.x + aus} ${von.y} ${nach.x + aus} ${nach.y} ${nach.x} ${nach.y}`
-  }
+/** Kurve von einem Punkt zum nächsten */
+function kurve(von: { x: number; y: number }, nach: { x: number; y: number }): string {
   const mitte = (von.x + nach.x) / 2
   return `C${mitte} ${von.y} ${mitte} ${nach.y} ${nach.x} ${nach.y}`
 }
@@ -95,7 +94,7 @@ const weg = computed(() => {
   const p = punkte.value
   if (p.length === 0) return ''
   let d = `M${wegStart.value} ${p[0].y} L${p[0].x} ${p[0].y}`
-  for (let i = 1; i < p.length; i++) d += ` ${kurve(p[i - 1], p[i], i)}`
+  for (let i = 1; i < p.length; i++) d += ` ${kurve(p[i - 1], p[i])}`
   return d
 })
 /** Ein Stück Weg vor jeder Aufgabe, gefärbt nach der Antwort (grün richtig, rot falsch) */
@@ -104,7 +103,7 @@ const segmente = computed(() => {
   return p.map((pt, i) => {
     const von = i === 0 ? { x: wegStart.value, y: pt.y } : p[i - 1]
     /* Das Stück vor Punkt i zeigt die Antwort auf die Aufgabe davor (grün/rot) und erscheint erst, wenn die Katze es läuft */
-    return { d: `M${von.x} ${von.y} ${kurve(von, pt, i)}`, status: i > 0 && i <= props.position ? p[i - 1].status : null }
+    return { d: `M${von.x} ${von.y} ${kurve(von, pt)}`, status: i > 0 && i <= props.position ? p[i - 1].status : null }
   })
 })
 /** Die Figur steht auf dem Punkt ihrer Aufgabe, am Ende auf dem letzten Punkt. */
@@ -141,8 +140,9 @@ watch(
     const von = p[Math.min(p.length - 1, Math.max(0, alt))]
     const nach = p[Math.min(p.length - 1, Math.max(0, neu))]
     if (!von || !nach) return
-    const dx = klemmeX(von.x * mass.value) - klemmeX(nach.x * mass.value)
-    const dy = (von.y - nach.y) * mass.value
+    const handy = istHandy.value
+    const dx = handy ? von.x - nach.x : klemmeX(von.x * mass.value) - klemmeX(nach.x * mass.value)
+    const dy = handy ? 0 : (von.y - nach.y) * mass.value
     const weg = Math.hypot(dx, dy)
     cancelAnimationFrame(laufRaf)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -155,6 +155,7 @@ watch(
         frame.value = null
         linie.value = null
         versatz.value = { x: 0, y: 0 }
+        laufX.value = null
         geht.value = false
         return
       }
@@ -164,10 +165,12 @@ watch(
       frame.value = plan.frames[i]
       mischung.value = i < UEBERGANG ? (i + 1) / (UEBERGANG + 1) : 1
       linie.value = fertig
-      versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
+      if (handy) laufX.value = von.x + (nach.x - von.x) * fertig
+      else versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
       laufRaf = requestAnimationFrame(takt)
     }
-    versatz.value = { x: dx, y: dy }
+    if (handy) laufX.value = von.x
+    else versatz.value = { x: dx, y: dy }
     linie.value = 0
     laufRaf = requestAnimationFrame(takt)
   },
@@ -183,14 +186,14 @@ const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
 /** Halbe Breite der Katze: Die Bilder sind alle 431 x 420 gross, also sofort bekannt (kein Nachmessen, kein Springen beim Laden) */
 const figurHalb = computed(() => (FIGUR_HOEHE.value * mass.value * KATZE_BREITE) / KATZE_HOEHE / 2)
 const klemmeX = (x: number) => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, x))
-const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
+const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value.x) - kamera.value : klemmeX(figurPunkt.value.x * mass.value)))
 </script>
 
 <template>
   <div ref="buehne" class="buehne" :class="{ 'buehne--schlicht': !bild }">
     <img v-if="bild" class="buehne__bild" :src="bild" alt="" />
     <div v-if="bild" class="buehne__dunkel" />
-    <svg class="buehne__weg" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
+    <svg class="buehne__weg" :class="{ 'buehne__weg--ausschnitt': istHandy }" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
       <defs>
         <linearGradient id="knoten-richtig" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="stop-richtig-1" />
@@ -201,13 +204,14 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
           <stop offset="1" class="stop-falsch-2" />
         </linearGradient>
       </defs>
+      <g :transform="`translate(${-kamera},0)`">
       <path :d="weg" class="weg weg--schatten" transform="translate(0,7)" />
       <path :d="weg" class="weg weg--rand" />
       <path :d="weg" class="weg weg--flaeche" />
       <path :d="weg" class="weg weg--punkte" />
       <template v-for="(seg, i) in segmente" :key="i">
         <!-- Maske: die weisse Punktlinie wächst im selben Takt wie die Farblinie und die Katze -->
-        <mask :id="`lauf-${i}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="breite" :height="viewHoehe">
+        <mask :id="`lauf-${i}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="weltBreite" :height="viewHoehe">
           <path :d="seg.d" pathLength="1" fill="none" stroke="#fff" stroke-width="40" stroke-dasharray="1" :stroke-dashoffset="linie !== null && i === position ? 1 - linie : 0" />
         </mask>
         <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position || i === 0 ? 'weg--aktuell' : ''" :style="linie !== null && i === position ? { strokeDashoffset: 1 - linie, transition: 'stroke 0.45s ease, stroke-opacity 0.45s ease' } : undefined" />
@@ -235,6 +239,7 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
             </template>
           </g>
         </g>
+      </g>
     </svg>
 
     <div class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
@@ -285,6 +290,11 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
 .buehne__weg {
   position: absolute;
   inset: 0;
+}
+/* Handy: Der Weg läuft links und rechts weich aus */
+.buehne__weg--ausschnitt {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%);
 }
 .weg {
   fill: none;
