@@ -78,9 +78,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
         ],
         erklaerung: {
           schritte: [
-            { titel: 'Alle Teile zählen', text: `${n} Teile. Das ist der Nenner.`, bild: { art: form, n, k, phase: 'alle' } },
-            { titel: 'Gefärbte Teile zählen', text: `${teileSind(k)} gefärbt. Das ist der Zähler.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
-            { titel: 'Bruch schreiben', text: `Oben ${k}, unten ${n}: ${bruch(k, n)}`, bild: { art: form, n, k, phase: 'bruch' } },
+            { titel: 'So geht es', text: `${n} Teile insgesamt: der Nenner.\n${teileSind(k)} gefärbt: der Zähler.`, bild: { art: form, n, k, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n, k, phase: 'merke' },
           merke: 'Unten: alle gleich grossen Teile.\nOben: die gefärbten Teile.',
@@ -149,9 +147,7 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ],
         erklaerung: {
           schritte: [
-            { titel: 'Nenner lesen', text: `Unten steht ${n}: Das Bild hat ${n} Teile.`, bild: { art: form, n, k, phase: 'alle' } },
-            { titel: 'Zähler lesen', text: `Oben steht ${k}: ${teileSind(k)} gefärbt.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
-            { titel: 'Bild finden', text: `So sieht ${bruch(k, n)} aus.`, bild: { art: form, n, k, phase: 'bruch' } },
+            { titel: 'So findest du das Bild', text: `Unten ${n}: Das Bild hat ${n} Teile.\nOben ${k}: ${teileSind(k)} gefärbt.`, bild: { art: form, n, k, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n, k, phase: 'merke' },
           merke: 'Unten: alle gleich grossen Teile.\nOben: die gefärbten Teile.',
@@ -257,9 +253,7 @@ export function ungefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Au
         ],
         erklaerung: {
           schritte: [
-            { titel: 'Alle Teile zählen', text: `${n} Teile. Das ist der Nenner.`, bild: { art: form, n, k, phase: 'alle' } },
-            { titel: 'Ungefärbte Teile zählen', text: `${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt (hier orange gezeigt). Das ist der Zähler.`, bild: { art: form, n, k: m, phase: 'gefaerbt' } },
-            { titel: 'Bruch schreiben', text: `Oben ${m}, unten ${n}: ${bruch(m, n)}`, bild: { art: form, n, k: m, phase: 'bruch' } },
+            { titel: 'So geht es', text: `${n} Teile insgesamt: der Nenner.\n${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt (hier orange gezeigt): der Zähler.`, bild: { art: form, n, k: m, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n, k: m, phase: 'merke' },
           merke: 'Unten: alle gleich grossen Teile.\nOben: die Teile, nach denen gefragt ist.',
@@ -331,9 +325,7 @@ export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         ],
         erklaerung: {
           schritte: [
-            { titel: 'Der Name sagt die Teile', text: d === 2 ? 'Hälfte: 2 gleich grosse Teile.' : `${BRUCHNAME[d]}: ${d} gleich grosse Teile.`, bild: { art: form, n: d, k, phase: 'alle' } },
-            { titel: 'Gefärbte Teile', text: `${wort[0].toUpperCase() + wort.slice(1)}: ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt.`, bild: { art: form, n: d, k, phase: 'gefaerbt' } },
-            { titel: 'Als Bruch', text: `${wort[0].toUpperCase() + wort.slice(1)} schreibt man ${bruch(k, d)}.`, bild: { art: form, n: d, k, phase: 'bruch' } },
+            { titel: 'So geht es', text: `${d === 2 ? 'Hälfte' : BRUCHNAME[d]}: ${d} gleich grosse Teile.\n${wort[0].toUpperCase() + wort.slice(1)}: ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt, also ${bruch(k, d)}.`, bild: { art: form, n: d, k, phase: 'bruch' } },
           ],
           merkeBild: { art: form, n: d, k, phase: 'merke' },
           merke: 'Der Name sagt, in wie viele Teile geteilt ist.\nDie Zahl davor sagt, wie viele gefärbt sind.',
