@@ -510,14 +510,15 @@ export const dummyApi: Api = {
     s.coins -= preis
     return Promise.resolve(s.coins)
   },
-  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise) => {
+  beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) => {
     const s = schueler.find((x) => x.id === schuelerId)!
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
-    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, stern: false, neueStufe: null, neuerRang: null }
+    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null }
     const thema = themaId === 'mix' ? null : themenStand(s, fachId).find((t) => t.themaId === themaId)
     if (!thema) return Promise.resolve(ergebnis)
     const rangVorher = rangAusThemen(themenStand(s, fachId))
-    if (prozent >= STERN_AB && hinweise <= HINWEISE_FREI && thema.sterne < MAX_STERNE) {
+    /* Stern nur, wenn alle Aufgaben gleich beim ersten Versuch richtig waren */
+    if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI && thema.sterne < MAX_STERNE) {
       const sterne = thema.sterne + 1
       const neu: ThemaStand = { ...thema, sterne, stufe: Math.min(7, sterne + 1) as Stufe, prozent: sterne >= MAX_STERNE ? 100 : 0 }
       ueberschreibungen.set(`${s.id}:${thema.themaId}`, neu)

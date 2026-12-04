@@ -342,6 +342,8 @@ export interface RundenErgebnis {
   coins: number
   /** Wie viele Hinweise in der Runde gekauft wurden (mehr als erlaubt: kein Stern) */
   hinweise: number
+  /** Bei wie vielen Aufgaben erst der zweite Versuch richtig war (dann gibt es keinen Stern) */
+  nachtraeglich: number
   stern: boolean
   /** Neue Stufe, wenn das Kind aufgestiegen ist */
   neueStufe: Stufe | null

@@ -46,7 +46,7 @@ export interface Api {
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */
   kaufeHinweis(schuelerId: Id, preis: number): Promise<number | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
-  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number): Promise<RundenErgebnis>
+  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number): Promise<RundenErgebnis>
 }
 
 export const api: Api = dummyApi

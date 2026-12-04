@@ -24,12 +24,20 @@ const verlauf = ref<('richtig' | 'falsch' | null)[]>([])
 const gewaehlt = ref<number | null>(null)
 const coinsRunde = ref(0)
 const richtigAnzahl = ref(0)
+/** Bei wie vielen Aufgaben der zweite Versuch richtig war: wenig Coins, kein Stern */
+const nachtraeglichAnzahl = ref(0)
+/** Coins, Serienbonus und Versuch der Aufgabe, die gerade beantwortet wurde (für die Anzeige) */
+const coinsDiesmal = ref(0)
+const bonusDiesmal = ref(0)
+const zweiterVersuch = ref(false)
 const hinweiseRunde = ref(0)
 /** Nur Übung der falschen Aufgaben: 1 Coin pro richtige Antwort, kein Stern */
 const uebung = ref(false)
 /** Fehler in Folge: nach 2 wird die nächste Aufgabe leichter. Richtige in Folge (= serie): nach 3 schwerer. */
 const fehlerFolge = ref(0)
-/** Richtige Antworten hintereinander */
+/** Zusatz-Coins für eine Serie: ab 3 richtigen in Folge +1, ab 5 +2, ab 7 +3, ab 10 +4 (jede Aufgabe der Serie) */
+const serienBonus = (s: number) => (s >= 10 ? 4 : s >= 7 ? 3 : s >= 5 ? 2 : s >= 3 ? 1 : 0)
+/** Richtige Antworten hintereinander (nur beim ersten Versuch richtig) */
 const serie = ref(0)
 /** Wie viele Hinweise der aktuellen Aufgabe schon gekauft sind */
 const hinweiseDa = ref(0)
@@ -102,6 +110,7 @@ async function laden() {
   verlauf.value = r.aufgaben.map(() => null)
   coinsRunde.value = 0
   richtigAnzahl.value = 0
+  nachtraeglichAnzahl.value = 0
   hinweiseRunde.value = 0
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
@@ -274,12 +283,23 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   gewaehlt.value = i
   const richtig = i === a.richtig
   verlauf.value[nr.value] = richtig ? 'richtig' : 'falsch'
-  const coins = richtig ? coinsProAufgabe.value : 0
+  /* Beim zweiten Versuch richtig: halb so viele Coins, keine Serie, später kein Stern */
+  const zweiter = richtig && versuch.value === 1
+  let coins = 0
+  let bonus = 0
   if (richtig) {
+    if (zweiter) {
+      coins = Math.max(1, Math.floor(coinsProAufgabe.value / 2))
+      serie.value = 0
+      nachtraeglichAnzahl.value += 1
+    } else {
+      serie.value += 1
+      bonus = uebung.value ? 0 : serienBonus(serie.value)
+      coins = coinsProAufgabe.value + bonus
+      fehlerFolge.value = 0
+    }
     coinsRunde.value += coins
     richtigAnzahl.value += 1
-    serie.value += 1
-    fehlerFolge.value = 0
   } else {
     serie.value = 0
     fehlerFolge.value += 1
@@ -287,6 +307,9 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     const modus = r?.erklaerungPflicht ?? 'immer'
     erklaerungPflichtJetzt.value = modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId))
   }
+  coinsDiesmal.value = coins
+  bonusDiesmal.value = bonus
+  zweiterVersuch.value = zweiter
   phase.value = 'antwort'
   /* Auf dem Handy zur Rückmeldung scrollen, damit «Weiter» sichtbar ist */
   nextTick(() => {
@@ -347,9 +370,9 @@ async function abschliessen() {
   if (!r) return
   if (uebung.value) {
     const gesamt = r.aufgaben.length
-    ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, stern: false, neueStufe: null, neuerRang: null }
+    ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null }
   } else {
-    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value)
+    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value)
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
   }
   phase.value = 'ende'
@@ -368,6 +391,7 @@ function startUebung() {
   verlauf.value = falsch.map(() => null)
   coinsRunde.value = 0
   richtigAnzahl.value = 0
+  nachtraeglichAnzahl.value = 0
   hinweiseRunde.value = 0
   serie.value = 0
   ergebnis.value = null
@@ -677,8 +701,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <template v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</template>
           </div>
           <div class="leiste__rechts">
-            <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!</span>
-            <span v-if="richtigGewaehlt" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsProAufgabe }} {{ coinsProAufgabe === 1 ? 'Coin' : 'Coins' }}</span>
+            <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
+            <span v-if="richtigGewaehlt" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
@@ -734,6 +758,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <template v-if="uebung">Das war nur Übung. Dein Stern und deine Stufe bleiben, wie sie sind.</template>
           <template v-else-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast mehr als {{ runde.hinweiseFrei }} Hinweis gekauft. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde mit höchstens {{ runde.hinweiseFrei }} Hinweis.</template>
+          <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
           <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
         </div>
       </div>
@@ -1030,6 +1055,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   animation: serie-pop 0.5s ease-out;
 }
 @keyframes serie-pop { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.serienchip__bonus, .coinchip__zusatz { display: inline; font-size: 0.55em; font-weight: 600; line-height: 1.1; opacity: 0.85; }
 .serienchip img { height: 34px; width: auto; display: block; }
 .serienchip--stark { box-shadow: 0 0 18px var(--aufg-gold-rand); }
 .serienchip--max { box-shadow: 0 0 28px var(--aufg-gold-1); color: var(--aufg-gold-1); }
