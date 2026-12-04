@@ -206,8 +206,12 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
       <path :d="weg" class="weg weg--flaeche" />
       <path :d="weg" class="weg weg--punkte" />
       <template v-for="(seg, i) in segmente" :key="i">
+        <!-- Maske: die weisse Punktlinie wächst im selben Takt wie die Farblinie und die Katze -->
+        <mask :id="`lauf-${i}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="breite" :height="viewHoehe">
+          <path :d="seg.d" pathLength="1" fill="none" stroke="#fff" stroke-width="40" stroke-dasharray="1" :stroke-dashoffset="linie !== null && i === position ? 1 - linie : 0" />
+        </mask>
         <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position || i === 0 ? 'weg--aktuell' : ''" :style="linie !== null && i === position ? { strokeDashoffset: 1 - linie, transition: 'stroke 0.45s ease, stroke-opacity 0.45s ease' } : undefined" />
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position || i === 0 ? 'weg--aktuell-punkte' : ''" :style="linie !== null && i === position ? { strokeOpacity: 0 } : undefined" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position || i === 0 ? 'weg--aktuell-punkte' : ''" :mask="`url(#lauf-${i})`" :style="linie !== null && i === position ? { transition: 'none' } : undefined" />
       </template>
 
       <!-- Hier bist du: grauer Ring flach auf dem Weg, hinter der Figur -->
