@@ -170,7 +170,7 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 /**
  * Vorlage «Zähler und Nenner benennen» (Brüche, Stufe 1, Multiple Choice ohne Bild, immer genau 2 Antworten).
- * Vier Frageformen: untere/obere Zahl (Wort) und «Welche Zahl ist der Nenner/Zähler?» (Zahl).
+ * Zwei Frageformen: «Welche Zahl ist der Nenner/Zähler von …?» (Antwort: eine der zwei Zahlen).
  */
 export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
@@ -191,31 +191,7 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     for (let k = 1; k < n; k++) {
       const formen = formenFuer(n)
       const form = formen[(n + k) % formen.length]
-      // 1 + 2: Wort für die untere / obere Zahl (nur kleine Brüche, sonst gäbe es zu viele gleiche Fragen)
-      if (n <= 8) {
-        for (const unten of [true, false]) {
-          const richtig = unten ? 'Nenner' : 'Zähler'
-          const anders = unten ? 'Zähler' : 'Nenner'
-          ergebnis.push({
-            id: `zn-wort-${unten ? 'unten' : 'oben'}-${n}-${k}`,
-            vorlage: 'zaehler-nenner',
-            schwierigkeit: 1,
-            themaId,
-            stufe,
-            frage: `Wie heisst die ${unten ? 'untere' : 'obere'} Zahl bei ${bruch(k, n)}?`,
-            bild: null,
-            antworten: [
-              { text: richtig, feedback: `Richtig! Die ${unten ? `untere Zahl ${n}` : `obere Zahl ${k}`} heisst ${richtig}.${unten ? ' Sie nennt die Teile.' : ' Sie zählt die gemeinten Teile.'}` },
-              { text: anders, feedback: `Der ${anders} steht ${unten ? 'oben, hier die ' + k : 'unten, hier die ' + n}. Gefragt ist die ${unten ? 'untere' : 'obere'} Zahl.` },
-            ],
-            richtig: 0,
-            mischen: true,
-            hinweise: hinweise(unten, n, k),
-            erklaerung: erklaerung(n, k, form),
-          })
-        }
-      }
-      // 3 + 4: Welche Zahl ist der Nenner / Zähler? Zur Wahl stehen nur die zwei Zahlen des Bruchs.
+      // Welche Zahl ist der Nenner / Zähler? Zur Wahl stehen nur die zwei Zahlen des Bruchs.
       for (const unten of [true, false]) {
         const richtigZahl = unten ? n : k
         const andere = unten ? k : n
