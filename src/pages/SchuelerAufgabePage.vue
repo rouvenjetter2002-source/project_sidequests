@@ -460,7 +460,7 @@ function taste(e: KeyboardEvent) {
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
     if (aufgabe.value.strahl) {
-      if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest('.tipp')) { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
+      if (e.key === 'Enter') { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
     }
     if (aufgabe.value.faerben) {
@@ -599,7 +599,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <StrahlWahl :n="aufgabe.strahl.n" :wahl="strahlWahl" :loesung="phase === 'antwort' && !richtigGewaehlt ? aufgabe.strahl.z : null" :gruen="phase === 'antwort' && richtigGewaehlt" :mitte="!!aufgabe.strahl.mitte" :gesperrt="phase !== 'frage'" @waehle="(i) => (strahlWahl = i)" />
         </div>
         <div class="faerbe-seite">
-          <p v-if="phase === 'frage'" class="faerbe-hilfe">Tippe auf den Strich, wo der Punkt hin soll.</p>
+          <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe den Punkt auf die richtige Stelle.</p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @click="pruefenStrahl($event.currentTarget as HTMLElement)">Prüfen</button>
         </div>
       </div>
