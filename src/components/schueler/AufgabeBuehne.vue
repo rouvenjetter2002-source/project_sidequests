@@ -124,7 +124,10 @@ const aktuellerKnoten = computed(() => {
  * Sie gleitet gleichmässig, und am Ende steht sie ruhig auf dem Stehbild.
  */
 const SCHRITT_LAENGE = 0.7
-const ZYKLUS_MS = 800
+const ZYKLUS_MS = 620
+/** Die letzten 35 % des Wegs bremst die Katze sanft ab (Beine und Position im selben Takt) */
+const BREMS = 0.35
+const BREMS_K = 1 / (1 - BREMS / 2)
 const geht = ref(false)
 const phase = ref<number | null>(null)
 /** Abstand zur Zielstelle, wird beim Laufen von (Start - Ziel) auf 0 gezogen */
@@ -145,17 +148,20 @@ watch(
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     geht.value = true
     const start = performance.now()
+    const dauerMs = zyklen * ZYKLUS_MS * BREMS_K
     const takt = (jetzt: number) => {
-      const t = (jetzt - start) / ZYKLUS_MS
-      if (t >= zyklen) {
+      const u = (jetzt - start) / dauerMs
+      if (u >= 1) {
         phase.value = null
         versatz.value = { x: 0, y: 0 }
         geht.value = false
         return
       }
-      phase.value = t
-      const rest = 1 - t / zyklen
-      versatz.value = { x: dx * rest, y: dy * rest }
+      const a = 1 - BREMS
+      const q = u < a ? u : u - (u - a) ** 2 / (2 * BREMS)
+      const fertig = Math.min(1, q * BREMS_K)
+      phase.value = fertig * zyklen
+      versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
       laufRaf = requestAnimationFrame(takt)
     }
     versatz.value = { x: dx, y: dy }
