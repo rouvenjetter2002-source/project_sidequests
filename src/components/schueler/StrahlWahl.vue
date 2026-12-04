@@ -42,9 +42,13 @@ let modus: 'ruhe' | 'ziehen' | 'gleiten' = 'ruhe'
 let griff = 0
 let fingerT = 0
 let proben: { z: number; t: number }[] = []
+/** Wo der Finger aufgesetzt hat: Bewegt er sich kaum, ist es ein Klick */
+let startT = 0
 
 const ABKLINGEN = 14 // 1/s: wie schnell der Griff-Abstand verschwindet
-const FEDER = 85 // Steifigkeit der Gleitbewegung
+const FEDER_NORMAL = 85 // Steifigkeit der Gleitbewegung nach dem Ziehen
+const FEDER_KLICK = 130 // beim Klicken etwas flotter
+let feder = FEDER_NORMAL
 const DAEMPFUNG = 1.05 // knapp überkritisch: kein Überschwingen
 
 function zeichne() {
@@ -62,8 +66,8 @@ function schritt(jetzt: number) {
     return
   }
   /* Gleiten: Feder mit Anfangsgeschwindigkeit zum Ziel (so läuft der Schwung weich in die Ruhe) */
-  const c = 2 * Math.sqrt(FEDER) * DAEMPFUNG
-  tempo += ((ziel - pos) * FEDER - tempo * c) * dt
+  const c = 2 * Math.sqrt(feder) * DAEMPFUNG
+  tempo += ((ziel - pos) * feder - tempo * c) * dt
   pos += tempo * dt
   if (pos < 0 || pos > props.n) {
     pos = Math.min(props.n, Math.max(0, pos))
@@ -110,6 +114,7 @@ function runter(e: PointerEvent) {
   modus = 'ziehen'
   tempo = 0
   fingerT = stricheBei(e.clientX)
+  startT = fingerT
   /* Drückt man auf den Punkt, sitzt er sofort unter dem Finger; sonst gleitet er in einem Augenblick hin */
   griff = pos - fingerT
   proben = [{ z: performance.now(), t: fingerT }]
@@ -134,6 +139,22 @@ function hoch(e: PointerEvent) {
   if (modus !== 'ziehen') return
   ziehen.value = false
   ;(e.currentTarget as SVGElement).releasePointerCapture?.(e.pointerId)
+  /* Klick (der Finger hat sich kaum bewegt): Der Punkt gleitet weich zum angeklickten Strich */
+  if (Math.abs(fingerT - startT) < 0.25) {
+    tempo = 0
+    ziel = Math.min(props.n, Math.max(0, Math.round(fingerT)))
+    feder = FEDER_KLICK
+    modus = 'gleiten'
+    if (reduziert) {
+      pos = ziel
+      zeichne()
+    }
+    naechster.value = ziel
+    emit('waehle', ziel)
+    los()
+    return
+  }
+  feder = FEDER_NORMAL
   /* Schwung aus den letzten ca. 90 ms: Striche pro Sekunde */
   const jetzt = performance.now()
   const alt = proben[0]
