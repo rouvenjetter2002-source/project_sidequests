@@ -9,6 +9,7 @@ import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
+import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -52,7 +53,9 @@ const versuchRueck = ref('')
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 /** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
-const versuchFast = computed(() => !!aufgabe.value?.faerben || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.strahl || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+/** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
+const strahlWahl = ref<number | null>(null)
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
 const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
@@ -119,6 +122,7 @@ function neueAufgabe() {
   feldZ.value = ''
   feldN.value = ''
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
+  strahlWahl.value = null
 }
 
 /** Nur Ziffern, höchstens 2 Stellen */
@@ -184,6 +188,22 @@ function pruefenFaerben(quelle: HTMLElement | null) {
   }
   /* Zweiter Fehler: Das Bild zeigt die richtige Lösung */
   gefaerbt.value = gefaerbt.value.map((_, i) => i < f.k)
+  antworten(1, quelle)
+}
+
+/** «Prüfen» bei der Zahlenstrahl-Aufgabe: Beim ersten Fehler gibt es einen Hinweis und noch einen Versuch, beim zweiten zählt es als falsch */
+function pruefenStrahl(quelle: HTMLElement | null) {
+  const st = aufgabe.value?.strahl
+  if (!st || phase.value !== 'frage' || strahlWahl.value === null) return
+  if (strahlWahl.value === st.z) {
+    antworten(0, quelle)
+    return
+  }
+  versuchRueck.value = st.rueck[strahlWahl.value] ?? ''
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
   antworten(1, quelle)
 }
 
@@ -439,6 +459,10 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.strahl) {
+      if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest('.tipp')) { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.faerben) {
       if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.matches('.teil')) { e.preventDefault(); pruefenFaerben(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -476,6 +500,7 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
+  if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
   if (a.eingabe) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
@@ -567,6 +592,16 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </label>
         </div>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.strahl" class="eingabe eingabe--strahl">
+        <div class="strahlbild">
+          <StrahlWahl :n="aufgabe.strahl.n" :wahl="strahlWahl" :loesung="phase === 'antwort' && !richtigGewaehlt ? aufgabe.strahl.z : null" :gruen="phase === 'antwort' && richtigGewaehlt" :mitte="!!aufgabe.strahl.mitte" :gesperrt="phase !== 'frage'" @waehle="(i) => (strahlWahl = i)" />
+        </div>
+        <div class="faerbe-seite">
+          <p v-if="phase === 'frage'" class="faerbe-hilfe">Tippe auf den Strich, wo der Punkt hin soll.</p>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @click="pruefenStrahl($event.currentTarget as HTMLElement)">Prüfen</button>
+        </div>
       </div>
 
       <div v-else-if="aufgabe.faerben" class="eingabe eingabe--faerben">
@@ -1144,6 +1179,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
+/* Zahlenstrahl zum Antippen */
+.eingabe--strahl { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
+.strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
+
 /* Färbe-Aufgabe */
 .eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
 .faerbebild { flex: none; width: min(340px, 34vh); height: min(340px, 34vh); min-width: 240px; min-height: 240px; padding: 14px; box-sizing: border-box; }
@@ -1249,6 +1288,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .bild img { height: min(62vw, 250px); max-width: 100%; }
   .eingabe { gap: 14px; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
+  .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }
+  .strahlbild { align-self: center; width: 100%; padding: 10px 12px; }
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }
   .kopf--eingabe .bild img { height: min(40vw, 150px); }

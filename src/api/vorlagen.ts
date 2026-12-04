@@ -1293,3 +1293,129 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Zahlenstrahl: Bruch setzen» (Brüche, Stufe 2).
+ * A/B) Das Kind tippt den Punkt für den Bruch auf den Zahlenstrahl (B mit beschrifteter Mitte).
+ * C) «Welcher Punkt liegt bei …?» (Auswahl A bis D). D) «Näher bei 0 oder näher bei 1?» (Auswahl).
+ */
+export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'zahlenstrahl-setzen'
+  const abschnitte = (x: number) => (x === 1 ? '1 Abschnitt' : `${x} Abschnitte`)
+  const nachAbschnitten = (x: number) => (x === 1 ? 'nach 1 Abschnitt' : `nach ${x} Abschnitten`)
+  const schwerVon = (z: number, n: number): Schwierigkeit => (n >= 7 && (z === 1 || z === n - 1) ? 3 : n <= 6 ? 1 : n <= 8 ? 2 : 3)
+  const alt = (n: number, text: string) => `Ein Zahlenstrahl von 0 bis 1, in ${n} gleich lange Abschnitte geteilt. ${text}`
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => Array.from({ length: anzahl }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / anzahl)])
+  const erklaerung = (n: number, z: number, text: string, merke: string, merkeN = 5, merkeZ = 3): Aufgabe['erklaerung'] => ({
+    schritte: [{ titel: 'So geht es', text, bild: null, zahlenstrahl: { n, z, modus: 'ablesen' } }],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merkeZahlenstrahl: { n: merkeN, z: merkeZ, ruhig: true },
+    merke,
+    kontrolle: null,
+  })
+  const MERKE_SETZEN = 'Nenner: Anzahl Abschnitte zwischen 0 und 1.\nZähler: So viele Abschnitte gehst du von der 0 aus.\nZähle die Abschnitte, nicht die Striche!'
+
+  /** Rückmeldung für jeden Strich, den das Kind antippen kann (0 bis n) */
+  const rueckFuerStriche = (z: number, n: number): string[] =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      if (i === z) return ''
+      if (i === 0) return `Das ist die 0, der Start. Von dort gehst du ${abschnitte(z)} nach rechts.`
+      if (i === n) return `Das ist die 1, das ganze Stück. Gesucht ist ${bruch(z, n)}: ${abschnitte(z)} von der 0 aus.`
+      if (i === z + 1) return 'Du hast die 0 mitgezählt. Die 0 ist der Start und zählt nicht als Abschnitt.'
+      if (i === n - z) return 'Du hast von der 1 aus gezählt. Zähle von der 0 aus.'
+      if (i === z - 1) return 'Das ist ein Abschnitt zu wenig.'
+      return i < z ? `Das ist zu früh: Hier bist du erst ${nachAbschnitten(i)}. Es braucht ${abschnitte(z)}.` : `Das ist zu weit: Hier bist du schon ${nachAbschnitten(i)}. Es braucht ${abschnitte(z)}.`
+    })
+  const antippen = (id: string, z: number, n: number, mitte: boolean) => {
+    ergebnis.push({
+      id: `${vorlage}-${id}-${z}-${n}`,
+      vorlage,
+      schwierigkeit: schwerVon(z, n),
+      themaId,
+      stufe,
+      frage: `Setze ${bruch(z, n)} auf den Zahlenstrahl.`,
+      bild: null,
+      antworten: [{ text: bruch(z, n), feedback: `Richtig! Der Zahlenstrahl hat ${abschnitte(n)}. Der Punkt liegt ${nachAbschnitten(z)}: ${bruch(z, n)}.` }],
+      richtig: 0,
+      mischen: false,
+      strahl: { n, z, mitte, rueck: rueckFuerStriche(z, n) },
+      hinweise: [
+        'Zähle die Abschnitte zwischen 0 und 1. Das ist der Nenner.',
+        'Der Zähler sagt, wie viele Abschnitte du von der 0 aus gehst.',
+        `Zähle von der 0 aus: ${Array.from({ length: Math.min(z, 4) }, (_, i) => i + 1).join(', ')}${z > 4 ? ' …' : ''} Dort setzt du den Punkt.`,
+      ],
+      erklaerung: erklaerung(
+        n,
+        z,
+        `Der Nenner ist ${n}: Der Zahlenstrahl hat ${abschnitte(n)}. Der Zähler ist ${z}: Gehe ${abschnitte(z)} von der 0 aus. Dort setzt du den Punkt.`,
+        MERKE_SETZEN,
+      ),
+    })
+  }
+
+  // A) antippen, B) antippen mit beschrifteter Mitte
+  const alle: [number, number][] = []
+  for (let n = 2; n <= 10; n++) for (let z = 1; z < n; z++) alle.push([z, n])
+  waehle(alle, 24, 0.4).forEach(([z, n]) => antippen('antippen', z, n, false))
+  waehle(alle.filter(([, n]) => n % 2 === 0 && n >= 4), 12, 0.6).forEach(([z, n]) => antippen('mitte', z, n, true))
+
+  // C) Welcher Punkt liegt bei …?
+  const punkteC: [number, number][] = [[3, 8], [2, 5], [5, 6], [3, 4], [4, 9], [1, 6], [5, 8], [2, 7], [7, 10], [3, 5], [4, 7], [6, 8]]
+  punkteC.forEach(([z, n]) => {
+    const kandidaten = [n - z, z + 1, z - 1, z + 2, z - 2].filter((t, i, l) => t >= 1 && t < n && t !== z && l.indexOf(t) === i)
+    const stellen = [z, ...kandidaten.slice(0, 3)].sort((a, b) => a - b)
+    const buchstaben = ['A', 'B', 'C', 'D'].slice(0, stellen.length)
+    ergebnis.push({
+      id: `${vorlage}-punkt-${z}-${n}`,
+      vorlage,
+      schwierigkeit: schwerVon(z, n),
+      themaId,
+      stufe,
+      frage: `Welcher Punkt liegt bei ${bruch(z, n)}?`,
+      bild: { svg: zahlenstrahlSvg({ n, buchstaben: stellen.map((t, i) => ({ z: t, buchstabe: buchstaben[i] })) }), alt: alt(n, `Vier Punkte sind mit den Buchstaben ${buchstaben.join(', ')} beschriftet.`) },
+      antworten: stellen.map((t, i) => ({
+        text: `Punkt ${buchstaben[i]}`,
+        feedback:
+          t === z
+            ? `Richtig! Punkt ${buchstaben[i]} liegt ${nachAbschnitten(z)}: ${bruch(z, n)}.`
+            : `Punkt ${buchstaben[i]} liegt ${nachAbschnitten(t)}, also bei ${bruch(t, n)}. Gesucht ist ${bruch(z, n)}: ${abschnitte(z)} von der 0 aus.`,
+      })),
+      richtig: stellen.indexOf(z),
+      mischen: false,
+      hinweise: ['Zähle die Abschnitte zwischen 0 und 1. Das ist der Nenner.', `Gehe ${abschnitte(z)} von der 0 aus. Welcher Punkt liegt dort?`],
+      erklaerung: erklaerung(
+        n,
+        z,
+        `Der Nenner ist ${n}: Der Zahlenstrahl hat ${abschnitte(n)}. Der Zähler ist ${z}: Gehe ${abschnitte(z)} von der 0 aus. Dort liegt der gesuchte Punkt.`,
+        MERKE_SETZEN,
+      ),
+    })
+  })
+
+  // D) Näher bei 0 oder näher bei 1?
+  const punkteD: [number, number][] = [[3, 8], [1, 4], [2, 5], [4, 5], [5, 8], [7, 10], [4, 8], [3, 6], [5, 10], [2, 7], [6, 7], [3, 5]]
+  const haelfteSatz = (n: number) => (n % 2 === 0 ? `Die Hälfte von ${n} Abschnitten sind ${n / 2} Abschnitte.` : `Die Hälfte von ${n} Abschnitten liegt zwischen ${(n - 1) / 2} und ${(n + 1) / 2} Abschnitten.`)
+  const woerter = ['Näher bei 0', 'Genau in der Mitte', 'Näher bei 1']
+  punkteD.forEach(([z, n]) => {
+    const richtig = 2 * z < n ? 0 : 2 * z === n ? 1 : 2
+    const satz = [`Das ist weniger als die Hälfte, also näher bei 0.`, `Das ist genau die Hälfte: Der Punkt liegt in der Mitte, bei ${bruch(1, 2)}.`, `Das ist mehr als die Hälfte, also näher bei 1.`][richtig]
+    const grund = `${haelfteSatz(n)} Der Punkt liegt ${nachAbschnitten(z)}. ${satz}`
+    ergebnis.push({
+      id: `${vorlage}-nah-${z}-${n}`,
+      vorlage,
+      schwierigkeit: Math.abs(2 * z - n) <= 1 ? 3 : 2,
+      themaId,
+      stufe,
+      frage: `Der Punkt liegt bei ${bruch(z, n)}. Liegt er näher bei 0 oder näher bei 1?`,
+      bild: { svg: zahlenstrahlSvg({ n, z, mitteBeschriftet: true }), alt: alt(n, 'Ein roter Punkt ist markiert.') },
+      antworten: woerter.map((w, i) => ({ text: w, feedback: i === richtig ? `Richtig! ${grund}` : `Nicht ganz. ${grund}` })),
+      richtig,
+      mischen: false,
+      hinweise: [`Die Mitte des Zahlenstrahls liegt bei ${bruch(1, 2)}.`, 'Wie viele Abschnitte sind die Hälfte? Liegt der Punkt davor oder dahinter?'],
+      erklaerung: erklaerung(n, z, grund, 'Die Mitte des Zahlenstrahls ist {1|2}.\nWeniger als die Hälfte der Abschnitte: näher bei 0.\nMehr als die Hälfte: näher bei 1.', 8, 3),
+    })
+  })
+  return ergebnis
+}

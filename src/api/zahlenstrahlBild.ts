@@ -9,9 +9,11 @@ interface Optionen {
   mitteBeschriftet?: boolean
   /** Der Weg vom Punkt bis zur 1 wird grün gezeichnet */
   rest?: boolean
+  /** Mehrere Punkte mit Buchstaben (statt eines Punktes mit Fähnchen) */
+  buchstaben?: { z: number; buchstabe: string }[]
 }
 
-export function zahlenstrahlSvg({ n, z, mitteBeschriftet, rest }: Optionen): string {
+export function zahlenstrahlSvg({ n, z, mitteBeschriftet, rest, buchstaben }: Optionen): string {
   const x0 = 30
   const breite = 340
   const y = 95
@@ -40,6 +42,14 @@ export function zahlenstrahlSvg({ n, z, mitteBeschriftet, rest }: Optionen): str
       `<line x1="${px}" y1="${y}" x2="${px}" y2="38" stroke="${dunkel}" stroke-width="3" stroke-linecap="round"/>`,
       `<path d="M${px} 38 L${px + 30} 49 L${px} 60 Z" fill="#e5484d" stroke="${dunkel}" stroke-width="2" stroke-linejoin="round"/>`,
       `<circle cx="${px}" cy="${y}" r="10" fill="#e5484d" stroke="#ffffff" stroke-width="3.5"/>`,
+    )
+  }
+  for (const b of buchstaben ?? []) {
+    const px = x(b.z)
+    teile.push(
+      `<line x1="${px}" y1="${y}" x2="${px}" y2="58" stroke="${dunkel}" stroke-width="2.5" stroke-linecap="round"/>`,
+      `<text x="${px}" y="50" text-anchor="middle" font-family="sans-serif" font-size="28" font-weight="800" fill="#e5484d">${b.buchstabe}</text>`,
+      `<circle cx="${px}" cy="${y}" r="9" fill="#e5484d" stroke="#ffffff" stroke-width="3.5"/>`,
     )
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" width="400" height="160" shape-rendering="geometricPrecision">${teile.join('')}</svg>`

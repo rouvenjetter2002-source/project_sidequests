@@ -269,6 +269,8 @@ export interface Aufgabe {
   eingabe?: AufgabeEingabe
   /** Färbe-Aufgabe: Das Kind färbt im Bild so viele Teile, wie der Zähler sagt. «antworten» enthält nur die richtige Lösung als Text. */
   faerben?: AufgabeFaerben
+  /** Zahlenstrahl-Aufgabe: Das Kind tippt auf den richtigen Strich. «antworten» enthält nur die richtige Lösung als Text. */
+  strahl?: AufgabeStrahl
 }
 
 /** n gleich grosse Teile, k davon sollen gefärbt werden. In den Rückmeldungen stehen Platzhalter: [ist] gefärbte Teile, [k] gesuchte Teile, [fehlt] fehlende Teile, [zuviel] zu viele Teile. */
@@ -277,6 +279,16 @@ export interface AufgabeFaerben {
   k: number
   form: 'kreis' | 'streifen' | 'rechteck'
   rueck: { zuWenig: string; zuViel: string }
+}
+
+/** Zahlenstrahl-Aufgabe zum Antippen: Das Kind setzt den Punkt für den Bruch z von n auf einen der Striche 0 bis n. */
+export interface AufgabeStrahl {
+  n: number
+  z: number
+  /** In der Mitte steht {1|2} (nur bei geradem n) */
+  mitte?: boolean
+  /** Rückmeldung je nach angetipptem Strich (Index 0 bis n) */
+  rueck: string[]
 }
 
 /** Richtige Zahlen und passende Rückmeldungen für eine Bruch-Eingabe */
