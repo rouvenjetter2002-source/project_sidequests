@@ -332,7 +332,12 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
     const ziel = wunsch[sicherheit][i]
     const naechste = Math.min(...rest.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
     const treffer = rest.filter((a) => Math.abs((a.schwierigkeit ?? 2) - ziel) === naechste)
-    const gewaehlt = treffer[Math.floor(Math.random() * treffer.length)]
+    /* Aufgabenarten abwechseln: zuerst die Art, die in dieser Runde bisher am seltensten dran war */
+    const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+    const anzahl = (a: Aufgabe) => aufgaben.filter((x) => art(x) === art(a)).length
+    const wenigste = Math.min(...treffer.map(anzahl))
+    const faire = treffer.filter((a) => anzahl(a) === wenigste)
+    const gewaehlt = faire[Math.floor(Math.random() * faire.length)]
     aufgaben.push(gewaehlt)
     rest.splice(rest.indexOf(gewaehlt), 1)
   }

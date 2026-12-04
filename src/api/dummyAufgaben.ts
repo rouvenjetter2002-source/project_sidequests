@@ -3,6 +3,10 @@
   Neue Vorlagen kommen in vorlagen.ts und werden hier in die Liste aufgenommen.
 */
 import type { Aufgabe } from './types'
-import { bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben } from './vorlagen'
+import { bruchWortZuBildAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, ungefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben } from './vorlagen'
 
-export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1)]
+export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1),
+  ...zaehlerNennerAufgaben('m2', 1),
+  ...ungefaerbtenBruchteilAufgaben('m2', 1),
+  ...bruchWortZuBildAufgaben('m2', 1),
+]

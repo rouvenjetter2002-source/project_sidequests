@@ -162,3 +162,220 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Weitere Vorlagen für Brüche, Stufe 1
+   --------------------------------------------------------------------------------------------- */
+
+
+/**
+ * Vorlage «Zähler und Nenner benennen» (Brüche, Stufe 1, Multiple Choice ohne Bild).
+ * Vier Frageformen: untere/obere Zahl (Wort) und «Welche Zahl ist der Nenner/Zähler?» (Zahl).
+ */
+export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const erklaerung = (n: number, k: number, form: Form, merke: string): Aufgabe['erklaerung'] => ({
+    schritte: [
+      { titel: 'Unten: der Nenner', text: `Unten steht ${n}. Das ist der Nenner.`, bild: { art: form, n, k, phase: 'alle' } },
+      { titel: 'Oben: der Zähler', text: `Oben steht ${k}. Das ist der Zähler.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
+      { titel: 'Bruch lesen', text: `Oben ${k}, unten ${n}: ${bruch(k, n)}`, bild: { art: form, n, k, phase: 'bruch' } },
+    ],
+    merkeBild: { art: form, n, k, phase: 'merke' },
+    merke,
+    kontrolle: null,
+  })
+  const MERKE = 'Nenner steht unten: Er nennt die Teile.\nZähler steht oben: Er zählt die gemeinten Teile.'
+  const hinweise = (unten: boolean, n: number, k: number): string[] => [
+    'Ein Bruch hat zwei Zahlen: eine oben, eine unten, dazwischen den Bruchstrich.',
+    'Die obere Zahl heisst Zähler. Die untere Zahl heisst Nenner. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.',
+    `Im Bruch ${bruch(k, n)} ist gefragt: ${unten ? `die Zahl unter dem Strich, also die ${n}` : `die Zahl über dem Strich, also die ${k}`}.`,
+  ]
+  for (let n = 3; n <= 12; n++) {
+    for (let k = 1; k < n; k++) {
+      const form = formenFuer(n)[(n + k) % formenFuer(n).length]
+      // 1 + 2: Wort für die untere / obere Zahl (nur kleine Brüche, sonst gäbe es zu viele gleiche Fragen)
+      if (n <= 8) {
+        for (const unten of [true, false]) {
+          const richtig = unten ? 'Nenner' : 'Zähler'
+          const anders = unten ? 'Zähler' : 'Nenner'
+          ergebnis.push({
+            id: `zn-wort-${unten ? 'unten' : 'oben'}-${n}-${k}`,
+            vorlage: 'zaehler-nenner',
+            schwierigkeit: 1,
+            themaId,
+            stufe,
+            frage: `Wie heisst die ${unten ? 'untere' : 'obere'} Zahl bei ${bruch(k, n)}?`,
+            bild: null,
+            antworten: [
+              { text: richtig, feedback: `Richtig! Die ${unten ? `untere Zahl ${n}` : `obere Zahl ${k}`} heisst ${richtig}.${unten ? ' Sie nennt die Teile.' : ' Sie zählt die gemeinten Teile.'}` },
+              { text: anders, feedback: `Der ${anders} steht ${unten ? 'oben, hier die ' + k : 'unten, hier die ' + n}. Gefragt ist die ${unten ? 'untere' : 'obere'} Zahl.` },
+              { text: 'Bruchstrich', feedback: `Der Bruchstrich ist nur der Strich zwischen den Zahlen. Die ${unten ? 'untere' : 'obere'} Zahl heisst ${richtig}.` },
+              { text: 'Ganzes', feedback: `Das Ganze ist die ganze Figur, keine Zahl im Bruch. Die ${unten ? 'untere' : 'obere'} Zahl heisst ${richtig}.` },
+            ],
+            richtig: 0,
+            mischen: true,
+            hinweise: hinweise(unten, n, k),
+            erklaerung: erklaerung(n, k, form, MERKE),
+          })
+        }
+      }
+      // 3 + 4: Welche Zahl ist der Nenner / Zähler?
+      for (const unten of [true, false]) {
+        const richtigZahl = unten ? n : k
+        const andere = unten ? k : n
+        const kandidaten = [richtigZahl, andere, n - k, n + k]
+        // vierte Antwort muss sich von allen anderen unterscheiden
+        const werte = kandidaten.filter((x, i) => kandidaten.indexOf(x) === i)
+        for (const extra of [n + 1, k + 2, n + 2, 2 * n]) if (werte.length < 4 && !werte.includes(extra)) werte.push(extra)
+        if (werte.length < 4) continue
+        const feedback = (x: number): string => {
+          if (x === richtigZahl) return `Richtig! ${x} ist der ${unten ? 'Nenner' : 'Zähler'}: ${unten ? 'Er steht unter dem Strich.' : 'Er steht über dem Strich.'}`
+          if (x === andere) return `${x} ist der ${unten ? 'Zähler' : 'Nenner'} (${unten ? 'oben' : 'unten'}). Gefragt ist der ${unten ? 'Nenner' : 'Zähler'}.`
+          return `${x} steht gar nicht im Bruch ${bruch(k, n)}. Der ${unten ? 'Nenner ist die Zahl unter' : 'Zähler ist die Zahl über'} dem Strich: ${richtigZahl}.`
+        }
+        ergebnis.push({
+          id: `zn-zahl-${unten ? 'nenner' : 'zaehler'}-${n}-${k}`,
+          vorlage: 'zaehler-nenner',
+          schwierigkeit: schwierigkeitVon(n),
+          themaId,
+          stufe,
+          frage: `Welche Zahl ist der ${unten ? 'Nenner' : 'Zähler'} von ${bruch(k, n)}?`,
+          bild: null,
+          antworten: [richtigZahl, ...werte.filter((x) => x !== richtigZahl).slice(0, 3)].map((x) => ({ text: String(x), feedback: feedback(x) })),
+          richtig: 0,
+          mischen: true,
+          hinweise: hinweise(unten, n, k),
+          erklaerung: erklaerung(n, k, form, MERKE),
+        })
+      }
+    }
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Ungefärbten Teil benennen» (Brüche, Stufe 1, Multiple Choice).
+ * Wie die erste Vorlage, aber gefragt ist der Bruch der NICHT gefärbten Teile.
+ */
+export function ungefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let k = 1; k < n; k++) {
+      const m = n - k
+      const werte: [number, number][] = [[m, n], [k, n], [n, m], [m, k]]
+      if (werte.some((a, i) => werte.some((b, j) => i < j && gleich(a, b)))) continue
+      const formen = formenFuer(n)
+      const form = formen[(n + k + 2) % formen.length]
+      ergebnis.push({
+        id: `bruchteil-ungefaerbt-${n}-${k}`,
+        vorlage: 'bruchteil-ungefaerbt',
+        schwierigkeit: schwierigkeitVon(n),
+        themaId,
+        stufe,
+        frage: 'Welcher Bruch ist NICHT gefärbt?',
+        bild: {
+          svg: bildSvg(form, n, k),
+          alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt, die anderen sind weiss.`,
+        },
+        antworten: [
+          { text: bruch(m, n), feedback: `Richtig! Von ${n} Teilen ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt, also ${m === 1 ? 'ist 1 Teil' : `sind ${m}`} nicht gefärbt: ${bruch(m, n)}.` },
+          { text: bruch(k, n), feedback: `Das ist der gefärbte Teil: ${k} von ${n}. Gefragt sind aber die Teile, die NICHT gefärbt sind.` },
+          { text: bruch(n, m), feedback: `Zähler und Nenner sind vertauscht. ${m === 1 ? 'Das ungefärbte Teil gehört' : `Die ${m} ungefärbten Teile gehören`} nach oben, alle ${n} Teile nach unten.` },
+          { text: bruch(m, k), feedback: `Der Nenner ${k} zählt nur die gefärbten Teile. Er muss alle ${n} Teile zählen.` },
+        ],
+        richtig: 0,
+        mischen: true,
+        hinweise: [
+          'Schau auf das Bild: Wie viele gleich grosse Teile hat es insgesamt? Diese Zahl steht unten (Nenner).',
+          `Das Bild hat ${n} Teile. Zähle jetzt nur die weissen Teile, die NICHT gefärbt sind.`,
+          `Es ${m === 1 ? 'ist 1 weisses Teil' : `sind ${m} weisse Teile`}. Das ist der Zähler. Setze zusammen: oben die ungefärbten, unten alle Teile.`,
+        ],
+        erklaerung: {
+          schritte: [
+            { titel: 'Alle Teile zählen', text: `${n} Teile. Das ist der Nenner.`, bild: { art: form, n, k, phase: 'alle' } },
+            { titel: 'Ungefärbte Teile zählen', text: `${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt (hier orange gezeigt). Das ist der Zähler.`, bild: { art: form, n, k: m, phase: 'gefaerbt' } },
+            { titel: 'Bruch schreiben', text: `Oben ${m}, unten ${n}: ${bruch(m, n)}`, bild: { art: form, n, k: m, phase: 'bruch' } },
+          ],
+          merkeBild: { art: form, n, k: m, phase: 'merke' },
+          merke: 'Unten: alle gleich grossen Teile.\nOben: die Teile, nach denen gefragt ist.',
+          kontrolle: null,
+        },
+      })
+    }
+  }
+  return ergebnis
+}
+
+/** Zahlwörter und Namen der Brüche für «Welches Bild zeigt drei Viertel?» */
+const ZAHLWORT = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben']
+const BRUCHNAME: Record<number, string> = { 3: 'Drittel', 4: 'Viertel', 5: 'Fünftel', 6: 'Sechstel', 8: 'Achtel' }
+const bruchWort = (k: number, d: number) => (d === 2 ? 'die Hälfte' : `${ZAHLWORT[k]} ${BRUCHNAME[d]}`)
+
+/**
+ * Vorlage «Bruch in Worten: Welches Bild zeigt die Hälfte, ein Drittel, drei Viertel …?»
+ * (Brüche, Stufe 1, Multiple Choice mit 4 Bildern).
+ */
+export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const d of [2, 3, 4, 5, 6, 8]) {
+    for (let k = 1; k < d; k++) {
+      if (d === 2 && k !== 1) continue
+      const formen = formenFuer(d)
+      const form = formen[(d + k) % formen.length]
+      const a: [number, number] = [d - k, d]
+      const kb = k + 1 < d && k + 1 !== d - k ? k + 1 : k - 1
+      const b: [number, number] = [kb, d]
+      let c: [number, number] | null = null
+      for (const dd of [1, -1, 2, -2, 3]) {
+        const d2 = d + dd
+        if (d2 > k && d2 >= 2 && d2 <= 12 && formenFuer(d2).includes(form)) {
+          const kand: [number, number] = [k, d2]
+          if (![[k, d], a, b].some((x) => gleich(x as [number, number], kand))) { c = kand; break }
+        }
+      }
+      if (kb < 1 || !c) continue
+      const werte: [number, number][] = [[k, d], a, b, c]
+      if (werte.some((x, i) => werte.some((y, j) => i < j && gleich(x, y)))) continue
+      const wort = bruchWort(k, d)
+      const bild = (w: [number, number], feedback: string) => ({
+        text: '',
+        svg: bildSvg(form, w[1], w[0]),
+        alt: `${formName[form]}, in ${w[1]} gleich grosse Teile geteilt, ${w[0]} davon gefärbt.`,
+        feedback,
+      })
+      ergebnis.push({
+        id: `bruchwort-${d}-${k}`,
+        vorlage: 'bruchwort',
+        schwierigkeit: d <= 4 ? 1 : 2,
+        themaId,
+        stufe,
+        frage: `Welches Bild zeigt ${wort}?`,
+        bild: null,
+        antworten: [
+          bild([k, d], `Richtig! ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} heisst ${bruch(k, d)}: Das Bild hat ${d} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt.`),
+          bild(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt: ${bruch(a[0], d)}. Gesucht ist ${wort} = ${bruch(k, d)}.`),
+          bild(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt: ${bruch(b[0], d)}. Gesucht ist ${wort} = ${bruch(k, d)}.`),
+          bild(c, `Hier ist das Ganze in ${c[1]} Teile geteilt. ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} braucht ${d} gleich grosse Teile.`),
+        ],
+        richtig: 0,
+        mischen: true,
+        hinweise: [
+          d === 2 ? 'Die Hälfte heisst: Das Ganze ist in 2 gleich grosse Teile geteilt, 1 Teil ist gemeint.' : `Der Name sagt, in wie viele Teile geteilt ist: ${BRUCHNAME[d]} bedeutet ${d} gleich grosse Teile.`,
+          `Das Bild muss ${d} gleich grosse Teile haben. Schliesse alle anderen Bilder aus.`,
+          `${k === 1 ? 'Es muss genau 1 Teil gefärbt sein' : `Es müssen genau ${k} Teile gefärbt sein`}: ${wort} = ${bruch(k, d)}.`,
+        ],
+        erklaerung: {
+          schritte: [
+            { titel: 'Der Name sagt die Teile', text: d === 2 ? 'Hälfte: 2 gleich grosse Teile.' : `${BRUCHNAME[d]}: ${d} gleich grosse Teile.`, bild: { art: form, n: d, k, phase: 'alle' } },
+            { titel: 'Gefärbte Teile', text: `${wort[0].toUpperCase() + wort.slice(1)}: ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt.`, bild: { art: form, n: d, k, phase: 'gefaerbt' } },
+            { titel: 'Als Bruch', text: `${wort[0].toUpperCase() + wort.slice(1)} schreibt man ${bruch(k, d)}.`, bild: { art: form, n: d, k, phase: 'bruch' } },
+          ],
+          merkeBild: { art: form, n: d, k, phase: 'merke' },
+          merke: 'Der Name sagt, in wie viele Teile geteilt ist.\nDie Zahl davor sagt, wie viele gefärbt sind.',
+          kontrolle: null,
+        },
+      })
+    }
+  }
+  return ergebnis
+}
