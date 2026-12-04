@@ -498,9 +498,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
       <div class="kopf" :class="{ 'kopf--bild': bildUrl }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
-        <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" title="Bild vergrössern" aria-label="Bild vergrössern" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
+        <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
-          <span class="lupe" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg></span>
         </button>
       </div>
 
@@ -531,9 +530,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
             <img v-if="antwort.svg" class="antwort__bild" :src="svgUrl(antwort.svg)" :alt="antwort.alt ?? ''" />
             <span v-else class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
-          </button>
-          <button v-if="antwort.svg" type="button" class="lupe lupe--antwort" :title="`Antwort ${buchstaben[i]} vergrössern`" :aria-label="`Antwort ${buchstaben[i]} vergrössern`" @click.stop="zoomOeffnen(svgUrl(antwort.svg), antwort.alt ?? '', ($event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>('.antwort__bild') ?? null)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -796,24 +792,21 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .kopf { display: flex; flex-direction: column; }
 .kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .kopf--bild .frage { flex: 1; min-width: 0; }
-.bild { position: relative; flex: none; margin: 0; padding: 8px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.95); cursor: zoom-in; transition: transform 0.18s ease, box-shadow 0.18s ease; }
-.bild:hover { transform: scale(1.03); box-shadow: 0 6px 18px var(--aufg-schatten-mittel); }
+.bild { position: relative; flex: none; margin: 0; padding: 10px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.95); cursor: zoom-in; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+
 .bild--zoom { visibility: hidden; }
-.lupe { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); pointer-events: none; }
-.lupe--antwort { top: 10px; right: 10px; bottom: auto; width: 34px; height: 34px; cursor: zoom-in; pointer-events: auto; transition: transform 0.15s ease, filter 0.15s ease; }
-.lupe--antwort:hover { transform: scale(1.12); filter: brightness(1.2); }
 .zoom { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
 .zoom__hinten { position: absolute; inset: 0; background: var(--aufg-schleier); }
 .zoom__karte { will-change: transform; position: relative; box-sizing: border-box; padding: 3%; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 24px 60px var(--aufg-schatten-dunkel); }
 .zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
-.bild img { display: block; height: 118px; width: auto; max-width: 260px; object-fit: contain; }
+.bild img { display: block; height: 250px; width: auto; max-width: 340px; object-fit: contain; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antworten--bilder { grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .antworten--bilder .antwort-huelle:last-child:nth-child(odd) { grid-column: auto; }
 .antworten--bilder .antwort { height: auto; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; }
 .antworten--bilder .antwort__buchstabe { align-self: flex-start; }
-.antwort__bild { display: block; width: 100%; height: 130px; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; background: rgba(255, 255, 255, 0.95); }
+.antwort__bild { display: block; width: 100%; height: 210px; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; background: rgba(255, 255, 255, 0.95); }
 .antwort-huelle--blass { opacity: 0.3; }
 .antwort {
   --a1: var(--aufg-antwort-a-1);
@@ -1180,14 +1173,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
-  .bild img { height: 128px; max-width: 100%; }
+  .bild img { height: min(62vw, 250px); max-width: 100%; }
   .eingabe { gap: 18px; }
   .feld { width: 96px; height: 60px; font-size: 34px; }
   .bruchfeld__strich { width: 130px; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
   .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
   .antworten--bilder .antwort { height: auto; padding: 8px; }
-  .antwort__bild { height: 96px; }
+  .antwort__bild { height: min(36vw, 150px); }
   .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
   .marke { right: 10px; }
   .marke svg { padding: 6px; width: 20px; height: 20px; }
