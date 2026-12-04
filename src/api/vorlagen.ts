@@ -715,7 +715,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     merkeTitel: 'Merke dir',
     merkeBild: null,
     merkeVergleich: { n: 8, zahlen: [3, 5], gross: true, ruhig: true },
-    merke: 'Gleicher Nenner: Die Teile sind gleich gross.\nDer Bruch mit dem grösseren Zähler ist grösser.',
+    merke: 'Gleicher Nenner: gleich grosse Teile.\nDer Bruch mit dem grösseren Zähler ist grösser.',
     kontrolle: null,
   })
   const hinweise = (gross: boolean): string[] => [
@@ -821,5 +821,156 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       })
     }
   }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Grösser oder kleiner? (gleicher Zähler)» (Brüche, Stufe 2, Multiple Choice).
+ * Beide Brüche haben gleich viele gefärbte Teile, aber verschieden viele Teile insgesamt: Je grösser der Nenner, desto kleiner die Teile.
+ * A/B) zwei Streifenbilder (grösser/kleiner), C) ohne Bild, D) drei Brüche, E) «Welcher Satz stimmt?».
+ */
+export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'bruch-vergleichen-zaehler'
+  const wortGross = (gross: boolean) => (gross ? 'grösser' : 'kleiner')
+  /** Leicht: ein Nenner mehr als doppelt so gross; schwer: Nenner liegen nebeneinander */
+  const schwerNenner = (n1: number, n2: number): Schwierigkeit => (n2 - n1 === 1 && n1 >= 5 ? 3 : n2 >= 2 * n1 ? 1 : 2)
+  const karte = (z: number, n: number, feedback: string) => ({
+    text: bruch(z, n),
+    svg: bildSvg('streifen', n, z),
+    alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt, ${z} davon gefärbt.`,
+    feedback,
+  })
+  /** nenner = die Nenner, wie sie im Bild untereinander stehen */
+  const erklaerung = (z: number, nenner: number[], gross: boolean): Aufgabe['erklaerung'] => ({
+    schritte: [
+      {
+        titel: 'So geht es',
+        text: `${nenner.length > 2 ? 'Alle' : 'Beide'} haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Aber je grösser die Zahl unten, desto kleiner sind die Teile. Darum ist der Bruch mit der ${gross ? 'kleineren' : 'grösseren'} Zahl unten ${gross ? 'grösser' : 'kleiner'}.`,
+        bild: null,
+        vergleich: { n: nenner[0], zahlen: nenner.map(() => z), gross, nenner },
+      },
+    ],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merkeVergleich: { n: 4, zahlen: [3, 3], gross: true, ruhig: true, nenner: [4, 8] },
+    merke: 'Gleicher Zähler: gleich viele Teile.\nDer Bruch mit dem kleineren Nenner hat grössere Teile und ist grösser.',
+    kontrolle: null,
+  })
+  const hinweise = (z: number): string[] => [
+    `Beide Brüche haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Worin unterscheiden sie sich?`,
+    'Schau auf die Grösse eines einzelnen Teils: Ist ein Achtel grösser oder kleiner als ein Viertel?',
+    'Stell dir eine Pizza vor: In 8 Stücke geschnitten sind die Stücke kleiner als in 4 Stücke geschnitten.',
+  ]
+  const feedbackRichtig = (z: number, wahl: number, andere: number, gross: boolean) =>
+    `Richtig! Beide haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}, aber ${BRUCHNAME[wahl]} sind ${gross ? 'grösser' : 'kleiner'} als ${BRUCHNAME[andere]}. Darum ist ${bruch(z, wahl)} ${wortGross(gross)}.`
+  const feedbackFalsch = (z: number, gewaehlt: number, richtigN: number, gross: boolean) =>
+    `Fast. Beachte: Je mehr Teile ein Ganzes hat, desto kleiner sind die Teile. ${BRUCHNAME[gewaehlt]} sind ${gross ? 'kleiner' : 'grösser'} als ${BRUCHNAME[richtigN]}, darum ist ${bruch(z, richtigN)} ${wortGross(gross)}.`
+
+  // Alle Möglichkeiten (Zähler 1 bis 4, Nenner 3 bis 10), gleichmässig verteilt ausgewählt
+  const alle: [number, number, number][] = []
+  for (let z = 1; z <= 4; z++) for (let n1 = Math.max(z + 1, 2); n1 <= 9; n1++) for (let n2 = n1 + 1; n2 <= 10; n2++) alle.push([z, n1, n2])
+  const waehle = (anzahl: number, versatz: number) => Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + versatz) * alle.length) / (anzahl + 1))])
+
+  // A/B) zwei Streifenbilder
+  const bildPaare = waehle(40, 0.5)
+  bildPaare.forEach(([z, n1, n2], i) => {
+    const gross = i % 2 === 0
+    const richtigN = gross ? n1 : n2
+    const falschN = gross ? n2 : n1
+    ergebnis.push({
+      id: `${vorlage}-bild-${z}-${n1}-${n2}`,
+      vorlage,
+      schwierigkeit: schwerNenner(n1, n2),
+      themaId,
+      stufe,
+      frage: `Welcher Bruch ist ${wortGross(gross)}?`,
+      bild: null,
+      antworten: [karte(z, richtigN, feedbackRichtig(z, richtigN, falschN, gross)), karte(z, falschN, feedbackFalsch(z, falschN, richtigN, gross))],
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweise(z),
+      erklaerung: erklaerung(z, [n1, n2], gross),
+    })
+  })
+
+  // C) zwei Brüche ohne Bild
+  const ohneBild: [number, number, number][] = [[3, 4, 8], [2, 5, 6], [1, 3, 9], [4, 5, 7], [2, 3, 10], [3, 6, 7], [1, 4, 5], [2, 7, 8]]
+  ohneBild.forEach(([z, n1, n2], i) => {
+    const gross = i % 2 === 1
+    const richtigN = gross ? n1 : n2
+    const falschN = gross ? n2 : n1
+    const [x, y] = i % 4 < 2 ? [n1, n2] : [n2, n1]
+    ergebnis.push({
+      id: `${vorlage}-text-${z}-${n1}-${n2}`,
+      vorlage,
+      schwierigkeit: schwerNenner(n1, n2),
+      themaId,
+      stufe,
+      frage: `Welcher Bruch ist ${wortGross(gross)}: ${bruch(z, x)} oder ${bruch(z, y)}?`,
+      bild: null,
+      antworten: [{ text: bruch(z, richtigN), feedback: feedbackRichtig(z, richtigN, falschN, gross) }, { text: bruch(z, falschN), feedback: feedbackFalsch(z, falschN, richtigN, gross) }],
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweise(z),
+      erklaerung: erklaerung(z, [n1, n2], gross),
+    })
+  })
+
+  // D) drei Brüche mit gleichem Zähler
+  const drei: [number, number[]][] = [[1, [3, 5, 8]], [2, [5, 3, 9]], [3, [4, 7, 10]], [1, [4, 6, 10]], [2, [3, 7, 5]], [3, [5, 8, 6]]]
+  drei.forEach(([z, nenner], i) => {
+    const gross = i % 2 === 0
+    const richtigN = gross ? Math.min(...nenner) : Math.max(...nenner)
+    const rest = nenner.filter((x) => x !== richtigN)
+    ergebnis.push({
+      id: `${vorlage}-drei-${z}-${nenner.join('-')}`,
+      vorlage,
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
+      bild: null,
+      antworten: [
+        { text: bruch(z, richtigN), feedback: `Richtig! Alle drei haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. ${BRUCHNAME[richtigN]} sind ${gross ? 'am grössten' : 'am kleinsten'}, darum ist ${bruch(z, richtigN)} ${gross ? 'der grösste' : 'der kleinste'}.` },
+        ...rest.map((n) => ({
+          text: bruch(z, n),
+          feedback: `Alle drei haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Je grösser die Zahl unten, desto kleiner die Teile. ${gross ? 'Die grössten Teile' : 'Die kleinsten Teile'} hat ${bruch(z, richtigN)}.`,
+        })),
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: [
+        `Alle drei Brüche haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Entscheidend ist die Grösse der Teile.`,
+        `Schau auf die unteren Zahlen: ${nenner.join(', ')}. Welche Teile sind am ${gross ? 'grössten' : 'kleinsten'}?`,
+      ],
+      erklaerung: erklaerung(z, nenner, gross),
+    })
+  })
+
+  // E) Welcher Satz stimmt?
+  const saetze: [number, number, number][] = [[3, 4, 8], [2, 3, 6], [1, 5, 10], [3, 5, 8], [2, 4, 5], [4, 6, 9]]
+  saetze.forEach(([z, n1, n2], i) => {
+    const [x, y] = i % 2 === 0 ? [n1, n2] : [n2, n1]
+    ergebnis.push({
+      id: `${vorlage}-satz-${z}-${n1}-${n2}`,
+      vorlage,
+      schwierigkeit: 2,
+      themaId,
+      stufe,
+      frage: `${bruch(z, x)} und ${bruch(z, y)}: Welcher Satz stimmt?`,
+      bild: null,
+      antworten: [
+        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! Beide haben ${z} Teile gefärbt. ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
+        { text: `${n2} ist grösser als ${n1}, also ist ${bruch(z, n2)} grösser.`, feedback: `Das ist ein häufiger Fehler. Die Zahl unten sagt, in wie viele Teile geteilt wird. Je mehr Teile, desto kleiner sind sie: ${bruch(z, n1)} ist grösser.` },
+        { text: `Beide haben oben ${z}, also sind sie gleich gross.`, feedback: `Die Zahl oben sagt nur, wie viele Teile gemeint sind. Die Teile selbst sind verschieden gross: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}.` },
+        { text: 'Das kann man nicht sagen.', feedback: `Doch, das kann man sagen: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweise(z).slice(0, 2),
+      erklaerung: erklaerung(z, [n1, n2], true),
+    })
+  })
   return ergebnis
 }

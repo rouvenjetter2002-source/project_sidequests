@@ -208,6 +208,8 @@ export interface ErklaerungsVergleich {
   gross: boolean
   /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
   ruhig?: boolean
+  /** Gleicher Zähler: pro Streifen ein eigener Nenner; dann sind «zahlen» überall gleich und «gross» fragt nach dem grösseren Bruch */
+  nenner?: number[]
 }
 export interface Erklaerung {
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich }[]

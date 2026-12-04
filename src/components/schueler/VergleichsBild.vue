@@ -10,12 +10,16 @@ import { START, vergleichSchritt } from './erklaerungsZeit'
 const props = defineProps<{ vergleich: ErklaerungsVergleich }>()
 
 const schritt = computed(() => (props.vergleich.ruhig ? 0 : vergleichSchritt(props.vergleich)))
+/** Wie viele Teile der Streifen in Zeile r hat (bei gleichem Zähler verschieden, sonst überall gleich) */
+const nennerVon = (r: number) => props.vergleich.nenner?.[r] ?? props.vergleich.n
 const zeilen = computed(() => {
   let davor = 0
-  return props.vergleich.zahlen.map((k) => {
+  return props.vergleich.zahlen.map((k, r) => {
+    const n = nennerVon(r)
     const zeile = {
       k,
-      teile: Array.from({ length: props.vergleich.n }, (_, i) => ({ gefaerbt: i < k, verzoegerung: START + (davor + i) * schritt.value })),
+      n,
+      teile: Array.from({ length: n }, (_, i) => ({ gefaerbt: i < k, verzoegerung: START + (davor + i) * schritt.value })),
       fertig: START + (davor + k) * schritt.value,
     }
     davor += k
@@ -23,34 +27,36 @@ const zeilen = computed(() => {
   })
 })
 const ende = computed(() => START + props.vergleich.zahlen.reduce((a, b) => a + b, 0) * schritt.value)
-const sieger = computed(() => {
-  const z = props.vergleich.zahlen
-  return props.vergleich.gross ? Math.max(...z) : Math.min(...z)
+/** Welche Zeile gewinnt: gleicher Nenner → grösster/kleinster Zähler; gleicher Zähler → kleinster Nenner ist der grössere Bruch */
+const siegerZeile = computed(() => {
+  const { zahlen, gross, nenner } = props.vergleich
+  const werte = nenner ? nenner : zahlen
+  const ziel = nenner ? (gross ? Math.min(...werte) : Math.max(...werte)) : gross ? Math.max(...werte) : Math.min(...werte)
+  return werte.indexOf(ziel)
 })
 const satz = computed(() => {
-  const { n, zahlen, gross } = props.vergleich
-  const b = (k: number) => `{${k}|${n}}`
+  const { zahlen, gross } = props.vergleich
+  const b = (r: number) => `{${zahlen[r]}|${nennerVon(r)}}`
   if (zahlen.length === 2) {
-    const andere = zahlen.find((k) => k !== sieger.value) ?? zahlen[0]
-    return `${b(sieger.value)} ist ${gross ? 'grösser' : 'kleiner'} als ${b(andere)}`
+    const andere = siegerZeile.value === 0 ? 1 : 0
+    return `${b(siegerZeile.value)} ist ${gross ? 'grösser' : 'kleiner'} als ${b(andere)}`
   }
-  return `${b(sieger.value)} ist der ${gross ? 'grösste' : 'kleinste'}`
+  return `${b(siegerZeile.value)} ist der ${gross ? 'grösste' : 'kleinste'}`
 })
 const breite = 200
 const hoehe = 40
-const zellBreite = computed(() => breite / props.vergleich.n)
 </script>
 
 <template>
-  <div class="vb" :class="{ 'vb--ruhig': vergleich.ruhig }" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="`Vergleich: ${vergleich.zahlen.map((k) => `${k} von ${vergleich.n} Teilen gefärbt`).join(', ')}`">
-    <div v-for="(z, r) in zeilen" :key="r" class="zeile" :class="{ 'zeile--sieger': z.k === sieger }" :style="{ '--fertig': `${z.fertig}s` }">
+  <div class="vb" :class="{ 'vb--ruhig': vergleich.ruhig }" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="`Vergleich: ${zeilen.map((z) => `${z.k} von ${z.n} Teilen gefärbt`).join(', ')}`">
+    <div v-for="(z, r) in zeilen" :key="r" class="zeile" :class="{ 'zeile--sieger': r === siegerZeile }" :style="{ '--fertig': `${z.fertig}s` }">
       <svg class="streifen" :viewBox="`0 0 ${breite} ${hoehe}`">
         <g v-for="(t, i) in z.teile" :key="i">
-          <rect :x="i * zellBreite" y="0" :width="zellBreite" :height="hoehe" class="teil" :class="{ 'teil--gefaerbt': t.gefaerbt }" :style="{ '--d': `${t.verzoegerung}s` }" />
-          <text v-if="t.gefaerbt && !vergleich.ruhig" :x="i * zellBreite + zellBreite / 2" :y="hoehe / 2 + 7" text-anchor="middle" class="zahl" :style="{ fontSize: `${Math.min(20, zellBreite * 0.6)}px`, '--d': `${t.verzoegerung}s` }">{{ i + 1 }}</text>
+          <rect :x="i * (breite / z.n)" y="0" :width="breite / z.n" :height="hoehe" class="teil" :class="{ 'teil--gefaerbt': t.gefaerbt }" :style="{ '--d': `${t.verzoegerung}s` }" />
+          <text v-if="t.gefaerbt && !vergleich.ruhig" :x="i * (breite / z.n) + breite / z.n / 2" :y="hoehe / 2 + 7" text-anchor="middle" class="zahl" :style="{ fontSize: `${Math.min(20, (breite / z.n) * 0.6)}px`, '--d': `${t.verzoegerung}s` }">{{ i + 1 }}</text>
         </g>
       </svg>
-      <span class="bruch"><BruchText :text="`{${z.k}|${vergleich.n}}`" /></span>
+      <span class="bruch"><BruchText :text="`{${z.k}|${z.n}}`" /></span>
     </div>
     <p class="satz"><BruchText :text="satz" /></p>
   </div>
