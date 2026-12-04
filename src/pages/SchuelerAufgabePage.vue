@@ -1140,7 +1140,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Färbe-Aufgabe */
 .eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
-.faerbebild { flex: none; width: 340px; height: 340px; padding: 14px; box-sizing: border-box; }
+.faerbebild { flex: none; width: min(340px, 34vh); height: min(340px, 34vh); min-width: 240px; min-height: 240px; padding: 14px; box-sizing: border-box; }
 .faerbe-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 300px; }
 .faerbe-hilfe { margin: 0; font-size: 17px; line-height: 1.35; color: var(--aufg-text-klein); }
 

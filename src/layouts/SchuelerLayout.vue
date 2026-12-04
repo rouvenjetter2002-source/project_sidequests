@@ -37,7 +37,8 @@ const buehneStil = computed(() =>
     : {
         zoom: String(massstab.value),
         width: `${fenster.value.b / massstab.value}px`,
-        height: `${fenster.value.h / massstab.value}px`,
+        /* Seiten mit Fokus (Aufgaben) dürfen länger als das Fenster werden: dann wächst die Seite und man scrollt */
+        ...(route.meta.fokus ? { minHeight: `${fenster.value.h / massstab.value}px` } : { height: `${fenster.value.h / massstab.value}px` }),
       },
 )
 function messen() {
@@ -389,4 +390,5 @@ button:focus-visible {
 /* Aufgaben-Seite am Computer: wird der Inhalt länger als das Fenster, scrollt die ganze Seite */
 .aussen--scroll { overflow-x: hidden; overflow-y: auto; }
 .aussen--fokus .inhalt { padding-bottom: 24px; }
+.aussen--scroll .inhalt { flex: 1 0 auto; min-height: auto; }
 </style>
