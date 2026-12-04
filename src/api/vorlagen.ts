@@ -3,13 +3,16 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, Stufe } from './types'
+import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { formenFuer, zelle, type Form } from './formen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
 /** «1 Teil ist» / «5 Teile sind» */
 const teileSind = (x: number) => (x === 1 ? '1 Teil ist' : `${x} Teile sind`)
+
+/** Je mehr Teile, desto schwerer */
+const schwierigkeitVon = (n: number): Schwierigkeit => (n <= 5 ? 1 : n <= 8 ? 2 : 3)
 
 /** Zwei Brüche haben den gleichen Wert */
 const gleich = (a: [number, number], b: [number, number]) => a[0] * b[1] === b[0] * a[1]
@@ -52,6 +55,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
       ergebnis.push({
         id: `bruchteil-gefaerbt-${n}-${k}`,
         vorlage: 'bruchteil-gefaerbt',
+        schwierigkeit: schwierigkeitVon(n),
         themaId,
         stufe,
         frage: 'Welcher Bruch ist gefärbt?',
@@ -125,6 +129,7 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ergebnis.push({
         id: `bruch-zu-bild-${n}-${k}`,
         vorlage: 'bruch-zu-bild',
+        schwierigkeit: schwierigkeitVon(n),
         themaId,
         stufe,
         frage: `Welches Bild zeigt ${bruch(k, n)}?`,

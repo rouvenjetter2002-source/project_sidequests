@@ -25,6 +25,8 @@ const richtigAnzahl = ref(0)
 const hinweiseRunde = ref(0)
 /** Nur Übung der falschen Aufgaben: 1 Coin pro richtige Antwort, kein Stern */
 const uebung = ref(false)
+/** Fehler in Folge: nach 2 wird die nächste Aufgabe leichter. Richtige in Folge (= serie): nach 3 schwerer. */
+const fehlerFolge = ref(0)
 /** Richtige Antworten hintereinander */
 const serie = ref(0)
 /** Wie viele Hinweise der aktuellen Aufgabe schon gekauft sind */
@@ -58,6 +60,7 @@ async function laden() {
   ergebnis.value = null
   uebung.value = false
   serie.value = 0
+  fehlerFolge.value = 0
   const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value)
   runde.value = r
   if (!r) {
@@ -155,8 +158,10 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     coinsRunde.value += coins
     richtigAnzahl.value += 1
     serie.value += 1
+    fehlerFolge.value = 0
   } else {
     serie.value = 0
+    fehlerFolge.value += 1
     const r = runde.value
     const modus = r?.erklaerungPflicht ?? 'immer'
     erklaerungPflichtJetzt.value = modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId))
@@ -166,7 +171,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   nextTick(() => {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
-  const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins)
+  const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig)
   if (richtig) {
     muenzenFliegen(quelle, coins)
     zaehle(neu, 650, 700)
@@ -186,11 +191,28 @@ async function hinweisKaufen() {
   hinweiseDa.value += 1
 }
 
+/** Viele Fehler hintereinander: etwas leichter. Viele richtige hintereinander: etwas schwerer. Das Kind merkt es nicht. */
+function passeNaechsteAufgabeAn(r: NonNullable<typeof runde.value>) {
+  if (uebung.value || !aufgabe.value) return
+  const jetzt = aufgabe.value.schwierigkeit ?? 2
+  const wunsch = fehlerFolge.value >= 2 ? jetzt - 1 : serie.value >= 3 ? jetzt + 1 : null
+  if (wunsch === null) return
+  const ziel = Math.min(3, Math.max(1, wunsch))
+  const platz = nr.value + 1
+  const passend = r.vorrat.filter((a) => (a.schwierigkeit ?? 2) === ziel)
+  if (passend.length === 0) return
+  const neu = passend[Math.floor(Math.random() * passend.length)]
+  const alt = r.aufgaben[platz]
+  r.aufgaben[platz] = neu
+  r.vorrat = [...r.vorrat.filter((a) => a !== neu), alt]
+}
+
 function weiter() {
   const r = runde.value
   if (!r) return
   if (erklaerungNoetig.value) return
   if (nr.value + 1 < r.aufgaben.length) {
+    passeNaechsteAufgabeAn(r)
     nr.value += 1
     neueAufgabe()
     phase.value = 'frage'

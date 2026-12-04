@@ -5,7 +5,7 @@
 import type { Api } from './index'
 import { RAENGE } from './types'
 import { aufgabenPool } from './dummyAufgaben'
-import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -309,10 +309,41 @@ function kopie<T>(wert: T): Promise<T> {
 }
 
 /** Nimmt zuerst Aufgaben der eigenen Stufe. Reichen sie nicht, kommen die nächsten Stufen dazu (bis genug Aufgaben da sind). */
-function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null): Aufgabe[] {
-  if (stufe === null) return mische(frisch).slice(0, RUNDENLAENGE)
-  const abstaende = [...new Set(frisch.map((a) => Math.abs(a.stufe - stufe)))].sort((x, y) => x - y)
-  return abstaende.flatMap((d) => mische(frisch.filter((a) => Math.abs(a.stufe - stufe) === d))).slice(0, RUNDENLAENGE)
+function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+  /* Kandidaten: erst die Aufgaben der eigenen Stufe, dann die nächsten Stufen */
+  let kandidaten: Aufgabe[]
+  if (stufe === null) kandidaten = mische(frisch)
+  else {
+    const abstaende = [...new Set(frisch.map((a) => Math.abs(a.stufe - stufe)))].sort((x, y) => x - y)
+    kandidaten = abstaende.flatMap((d) => mische(frisch.filter((a) => Math.abs(a.stufe - stufe) === d)))
+  }
+  /* Wunsch-Schwierigkeit pro Platz: Unsichere starten leicht, Starke sofort mittel bis schwer */
+  const wunsch: Record<Sicherheit, Schwierigkeit[]> = {
+    unsicher: [1, 1, 2, 2, 1, 2, 2, 2, 2, 2],
+    normal: [2, 2, 1, 2, 3, 2, 2, 3, 2, 2],
+    stark: [2, 3, 2, 3, 3, 2, 3, 3, 3, 3],
+  }
+  const rest = [...kandidaten]
+  const aufgaben: Aufgabe[] = []
+  for (let i = 0; i < RUNDENLAENGE && rest.length > 0; i++) {
+    const ziel = wunsch[sicherheit][i]
+    const naechste = Math.min(...rest.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
+    const treffer = rest.filter((a) => Math.abs((a.schwierigkeit ?? 2) - ziel) === naechste)
+    const gewaehlt = treffer[Math.floor(Math.random() * treffer.length)]
+    aufgaben.push(gewaehlt)
+    rest.splice(rest.indexOf(gewaehlt), 1)
+  }
+  return { aufgaben, vorrat: rest }
+}
+
+/* Die letzten Antworten eines Kindes pro Thema (richtig = true). Wird im Browser gemerkt. */
+const ANTWORTEN_SCHLUESSEL = 'sidequests-test-antworten'
+const letzteAntworten = ladeJson<Record<string, boolean[]>>(ANTWORTEN_SCHLUESSEL, {})
+function sicherheitVon(schuelerId: string, themaIds: Set<string>): Sicherheit {
+  const liste = [...themaIds].flatMap((t) => letzteAntworten[`${schuelerId}:${t}`] ?? []).slice(-10)
+  if (liste.length < 4) return 'normal'
+  const quote = liste.filter(Boolean).length / liste.length
+  return quote < 0.6 ? 'unsicher' : quote > 0.85 ? 'stark' : 'normal'
 }
 
 /** Antworten durchmischen, wenn die Aufgabe es erlaubt. Die richtige Antwort wird mitgeführt. */
@@ -378,13 +409,17 @@ export const dummyApi: Api = {
     const gesehen = verwendet.get(s.id) ?? new Set<string>()
     const frisch = pool.filter((a) => !gesehen.has(a.id))
     const stufe = istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe
+    const sicherheit = sicherheitVon(s.id, themaIds)
+    const auswahl = waehleAufgaben(frisch, istMix ? null : stufe, sicherheit)
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
       themaName: istMix ? `Mix aus ${fach.name}` : gewaehlt!.name,
       farbe: fach.farbe,
       stufe,
-      aufgaben: waehleAufgaben(frisch, istMix ? null : stufe).map(mischeAntworten),
+      aufgaben: auswahl.aufgaben.map(mischeAntworten),
+      vorrat: auswahl.vorrat.map(mischeAntworten),
+      sicherheit,
       figur: s.figur,
       hintergrund: s.hintergrund,
       coins: s.coins,
@@ -398,9 +433,15 @@ export const dummyApi: Api = {
     }
     return kopie(runde)
   },
-  aufgabeBeantwortet: (schuelerId, aufgabeId, coins) => {
+  aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return Promise.resolve(0)
+    const themaId = aufgabenPool.find((a) => a.id === aufgabeId)?.themaId
+    if (themaId) {
+      const schluessel = `${s.id}:${themaId}`
+      letzteAntworten[schluessel] = [...(letzteAntworten[schluessel] ?? []), richtig].slice(-10)
+      speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
+    }
     const menge = verwendet.get(s.id) ?? new Set<string>()
     menge.add(aufgabeId)
     verwendet.set(s.id, menge)
@@ -426,6 +467,8 @@ export const dummyApi: Api = {
   setzeVerlaufZurueck: () => {
     verwendet.clear()
     speichereVerwendet()
+    for (const k of Object.keys(letzteAntworten)) delete letzteAntworten[k]
+    speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
     for (const k of Object.keys(erklaerungGesehen)) delete erklaerungGesehen[k]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     return Promise.resolve()

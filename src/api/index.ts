@@ -30,8 +30,8 @@ export interface Api {
   getSchuelerFach(schuelerId: Id, fachId: Id): Promise<SchuelerFach | null>
   /** Neue Runde mit höchstens 10 Aufgaben, die das Kind noch nicht hatte. themaId «mix» = aus allen Themen. null, wenn es Kind oder Fach nicht gibt */
   startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix'): Promise<Runde | null>
-  /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
-  aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number): Promise<number>
+  /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
+  aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean): Promise<number>
   /** Das Kind hat die Erklärung einer Aufgabenart angesehen (merkt es sich) */
   erklaerungVerstanden(schuelerId: Id, vorlage: string): Promise<void>
   /** Einstellungen der Lehrperson für eine Klasse */

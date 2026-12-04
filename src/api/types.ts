@@ -210,8 +210,16 @@ export interface Erklaerung {
 }
 
 /** Eine Multiple-Choice-Aufgabe. Brüche werden als {1|2} geschrieben und als Bruch angezeigt. */
+/** Wie schwer eine Aufgabe innerhalb ihrer Stufe ist: 1 leicht, 2 mittel, 3 schwer */
+export type Schwierigkeit = 1 | 2 | 3
+
+/** Wie sicher ein Kind in einem Thema gerade ist (nach den letzten Antworten) */
+export type Sicherheit = 'unsicher' | 'normal' | 'stark'
+
 export interface Aufgabe {
   id: Id
+  /** Fehlt sie, gilt «mittel» */
+  schwierigkeit?: Schwierigkeit
   /** Aufgabenart (Vorlage). Wer deren Erklärung schon gesehen hat, bekommt sie kürzer. */
   vorlage?: string
   themaId: Id
@@ -242,6 +250,10 @@ export interface Runde {
   /** Stufe 1 bis 7: so viele Coins gibt eine richtige Antwort */
   stufe: Stufe
   aufgaben: Aufgabe[]
+  /** Weitere frische Aufgaben in anderer Schwierigkeit: die Seite tauscht die nächste Aufgabe dagegen aus, wenn das Kind viele Fehler oder viele richtige Antworten hintereinander hat */
+  vorrat: Aufgabe[]
+  /** Wie sicher das Kind in diesem Thema gerade ist. Bestimmt den Start der Runde. */
+  sicherheit: Sicherheit
   /** Countdown pro Erklärungs-Karte: 1 = so lang wie die Animation der Karte, 2 = doppelt so lang. Stellt später die Lehrperson pro Klasse ein. */
   erklaerungFaktor: number
   /** Einstellung der Klasse des Kindes */
