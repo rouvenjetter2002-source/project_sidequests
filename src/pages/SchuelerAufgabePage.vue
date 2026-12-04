@@ -378,6 +378,11 @@ const bildUrl = computed(() => {
 })
 const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 const bilderAntworten = computed(() => !!aufgabe.value && aufgabe.value.antworten.every((a) => !!a.svg))
+/** Lange Hinweise: zuerst kleinere Schrift, erst danach wächst die Kachel */
+const hinweisFaktor = (t: string) => {
+  const n = klartext(t).length
+  return n <= 90 ? 1 : n <= 140 ? 0.88 : n <= 190 ? 0.78 : 0.7
+}
 const antwortFaktor = (t: string) => {
   const n = klartext(t).length
   return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
@@ -473,7 +478,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
               <span class="hinweis__inhalt">
                 <span class="hinweis__etikett">Hinweis {{ i + 1 }}</span>
-                <span class="hinweis__text"><BruchText :text="h" /></span>
+                <span class="hinweis__text" :style="{ '--f': hinweisFaktor(h) }"><BruchText :text="h" /></span>
               </span>
             </li>
           </ul>
@@ -590,8 +595,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 <style scoped>
 .aufgabe {
-  /* so hoch wie das Fenster (Kopfzeile und Seitenrand abgezogen), damit man nicht scrollen muss */
-  height: calc(100vh - var(--hoehe-kopf) - 48px);
+  /* mindestens so hoch wie das Fenster; wird der Inhalt länger, wächst die Seite und man scrollt */
+  min-height: calc(100vh - var(--hoehe-kopf) - 48px);
   flex: none;
   display: flex;
   flex-direction: column;
@@ -656,8 +661,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   align-items: center;
   min-height: 68px;
   font-size: max(26px, calc(var(--text-aufg-frage) * var(--faktor, 1)));
-  max-height: 190px;
-  overflow-y: auto;
   font-weight: 700;
   line-height: 1.2;
   text-wrap: pretty;
@@ -678,9 +681,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 88px;
+  min-height: 88px;
   box-sizing: border-box;
-  padding: 0 20px 0 14px;
+  padding: 10px 20px 10px 14px;
   border-radius: 14px;
   background: var(--aufg-hinweis-karte);
   border: 1px solid var(--aufg-hinweis-rand);
@@ -701,7 +704,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .hinweis__inhalt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .hinweis__etikett { font-size: 14px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
-.hinweis__text { font-size: 25px; font-weight: 600; line-height: 1.25; text-wrap: pretty; color: var(--aufg-frage-text); }
+.hinweis__text { font-size: calc(25px * var(--f, 1)); font-weight: 600; line-height: 1.25; text-wrap: pretty; color: var(--aufg-frage-text); }
 @keyframes hinweis-rein { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 
 .antworten {
@@ -812,7 +815,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 14px 0 20px;
   border-radius: 12px;
 }
-.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; height: 100px; min-height: 100px; padding: 0; }
+.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; min-height: 100px; padding: 0; }
 .leiste__hinweis { font-size: 20px; font-weight: 600; color: var(--aufg-falsch); }
 .leiste:not(.leiste--frage) { animation: rein 0.35s ease-out; }
 .leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
@@ -1113,7 +1116,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .hinweis__inhalt { gap: 4px; }
   .hinweis__etikett { font-size: 13px; }
   .hinweis__glut { width: 42px; height: 42px; }
-  .hinweis__text { font-size: 21px; line-height: 1.3; }
+  .hinweis__text { font-size: calc(21px * var(--f, 1)); line-height: 1.3; }
   .hinweis-knopf { width: 100%; height: 72px; }
   .hinweis-knopf__text { flex: 1; }
   .hinweis-knopf__text b { font-size: 21px; white-space: nowrap; }

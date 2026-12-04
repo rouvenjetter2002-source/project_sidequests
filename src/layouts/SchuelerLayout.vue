@@ -75,7 +75,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus }">
+  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && route.meta.fokus }">
   <div class="seite" :style="buehneStil">
     <header class="kopf">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
@@ -386,5 +386,7 @@ button:focus-visible {
 }
 /* Bei den Aufgaben ist das Menü unten weg, damit mehr Platz bleibt */
 .aussen--fokus .menue { display: none; }
+/* Aufgaben-Seite am Computer: wird der Inhalt länger als das Fenster, scrollt die ganze Seite */
+.aussen--scroll { overflow-x: hidden; overflow-y: auto; }
 .aussen--fokus .inhalt { padding-bottom: 24px; }
 </style>
