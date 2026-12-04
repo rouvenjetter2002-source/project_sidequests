@@ -120,6 +120,12 @@ const figurPunkt = computed(() => {
   return p[Math.max(0, props.position)]
 })
 
+/** Der Punkt, auf dem das Kind gerade steht (noch ohne Antwort). Bei der letzten Aufgabe ist es die Fahne. */
+const aktuellerKnoten = computed(() => {
+  const p = punkte.value[props.position]
+  return p && props.position < punkte.value.length - 1 && p.status === null ? p : null
+})
+
 /** Kurzes Hüpfen, solange die Figur zum nächsten Punkt läuft */
 const geht = ref(false)
 let gehtZeit: ReturnType<typeof setTimeout> | undefined
@@ -171,8 +177,8 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
       <path :d="weg" class="weg weg--flaeche" />
       <path :d="weg" class="weg weg--punkte" />
       <template v-for="(seg, i) in segmente" :key="i">
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : ''" />
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : ''" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position ? 'weg--aktuell' : ''" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position ? 'weg--aktuell-punkte' : ''" />
       </template>
 
       <template v-for="(p, i) in punkte" :key="p.nr">
@@ -186,7 +192,7 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
               <path v-else d="M-7 -6l14 14M7 -6l-14 14" class="kreuz" />
             </template>
             <template v-else>
-              <circle cx="0" cy="0" r="19" class="knoten-leer" />
+              <circle cx="0" cy="0" r="19" class="knoten-leer" :class="{ 'knoten-leer--jetzt': i === position }" />
               <text x="0" y="6" text-anchor="middle" class="knoten-nr">{{ p.nr }}</text>
             </template>
           </g>
@@ -200,6 +206,11 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
 
     <!-- Die Fahne liegt vor der Figur, damit die Figur «bei» der Fahne steht und sie nicht verdeckt -->
     <svg class="buehne__weg buehne__fahne" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
+      <!-- Hier bist du: grauer Ring um den Punkt, vor der Figur sichtbar -->
+      <g v-if="aktuellerKnoten" :transform="`translate(${aktuellerKnoten.x},${aktuellerKnoten.y}) scale(${knotenMass})`">
+        <circle cx="0" cy="0" r="27" class="knoten-ring-jetzt" />
+        <circle cx="0" cy="0" r="27" class="knoten-puls" />
+      </g>
       <template v-if="punkte.length">
         <g :transform="`translate(${punkte[punkte.length - 1].x},${punkte[punkte.length - 1].y}) scale(${fahnenMass})`">
           <ellipse cx="8" cy="9" rx="30" ry="7" class="fahne-schatten" />
@@ -267,12 +278,19 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
 .weg--rand { stroke: var(--aufg-weg-rand); stroke-width: 44; }
 .weg--flaeche { stroke: var(--aufg-weg-flaeche); stroke-width: 38; }
 .weg--punkte { stroke: var(--aufg-weg-punkte); stroke-width: 3; stroke-dasharray: 3 14; }
-.weg--farbe { stroke-width: 38; stroke-dasharray: 1; stroke-dashoffset: 1; stroke: transparent; transition: stroke-dashoffset 0.7s ease-out; }
+.weg--farbe { stroke-width: 38; stroke-dasharray: 1; stroke-dashoffset: 1; stroke: transparent; transition: stroke-dashoffset 0.7s ease-out, stroke 0.45s ease, stroke-opacity 0.45s ease; }
+/* Hier bist du gerade: erst grau, nach der Antwort wird das Stück grün oder rot */
+.weg--farbe.weg--aktuell { stroke: var(--aufg-weg-grau); stroke-opacity: 0.7; stroke-dashoffset: 0; }
 .weg--farbe.weg--richtig { stroke: var(--aufg-weg-gruen); stroke-opacity: 0.5; stroke-dashoffset: 0; }
 .weg--farbe.weg--falsch { stroke: var(--aufg-weg-rot); stroke-opacity: 0.5; stroke-dashoffset: 0; }
-.weg--farbe-punkte { stroke-width: 4; stroke: transparent; stroke-dasharray: 3 14; }
+.weg--farbe-punkte { stroke-width: 4; stroke: transparent; stroke-dasharray: 3 14; transition: stroke 0.45s ease; }
+.weg--farbe-punkte.weg--aktuell-punkte { stroke: var(--aufg-weg-grau-hell); }
 .weg--farbe-punkte.weg--richtig-punkte { stroke: var(--aufg-weg-gruen-hell); }
 .weg--farbe-punkte.weg--falsch-punkte { stroke: var(--aufg-weg-rot-hell); }
+.knoten-leer--jetzt { stroke: var(--aufg-weg-grau-hell); stroke-width: 3; fill: var(--aufg-knoten-leer); }
+.knoten-ring-jetzt { fill: none; stroke: var(--aufg-weg-grau-hell); stroke-width: 3; opacity: 0.9; }
+.knoten-puls { fill: none; stroke: var(--aufg-weg-grau-hell); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; animation: puls 1.6s ease-out infinite; }
+@keyframes puls { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.5); opacity: 0; } }
 .knoten-neu { transform-box: fill-box; transform-origin: center; animation: knoten-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes knoten-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .schatten { fill: var(--aufg-schatten-mittel); }
@@ -302,7 +320,7 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
 @keyframes schritt { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-1.2deg); } }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
-  .figur, .figur--geht img, .knoten-neu, .weg--farbe { transition: none; animation: none; }
+  .figur, .figur--geht img, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
 }
 .figur img {
   display: block;
