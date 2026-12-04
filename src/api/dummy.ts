@@ -4,7 +4,7 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
-import { aufgabenPool } from './dummyAufgaben'
+import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
@@ -405,7 +405,17 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeStart(s) : null)
   },
-  startRunde: (schuelerId, fachId, themaId) => {
+  getAufgabenTypen: () => {
+    const typen = new Map<string, { vorlage: string; name: string; anzahl: number; fachId: string; themaId: string }>()
+    for (const a of aufgabenPool) {
+      const v = a.vorlage ?? a.themaId
+      const t = typen.get(v)
+      if (t) t.anzahl += 1
+      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, anzahl: 1, fachId: 'mathe', themaId: a.themaId })
+    }
+    return kopie([...typen.values()])
+  },
+  startRunde: (schuelerId, fachId, themaId, nurVorlage) => {
     const s = schueler.find((x) => x.id === schuelerId)
     const fach = s ? erzeugeFach(s, fachId) : null
     if (!s || !fach) return kopie(null)
@@ -413,8 +423,8 @@ export const dummyApi: Api = {
     const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
     if (!istMix && !gewaehlt) return kopie(null)
     const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
-    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId))
-    const gesehen = verwendet.get(s.id) ?? new Set<string>()
+    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (!nurVorlage || a.vorlage === nurVorlage))
+    const gesehen = nurVorlage ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
     const stufe = istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe
     const sicherheit = sicherheitVon(s.id, themaIds)

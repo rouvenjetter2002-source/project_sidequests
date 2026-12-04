@@ -60,7 +60,8 @@ const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').
 const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value === aufgabe.value.richtig)
 const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
-const fachLink = computed(() => `/schueler/kurse/${fachId.value}`)
+const nurVorlage = computed(() => (typeof route.query.vorlage === 'string' ? route.query.vorlage : undefined))
+const fachLink = computed(() => (nurVorlage.value ? '/lehrer/test' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -68,7 +69,7 @@ async function laden() {
   uebung.value = false
   serie.value = 0
   fehlerFolge.value = 0
-  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value)
+  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value)
   runde.value = r
   if (!r) {
     phase.value = 'fehlt'
@@ -82,7 +83,7 @@ async function laden() {
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
 }
-watch([fachId, themaId, testSchuelerId], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null

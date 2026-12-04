@@ -52,6 +52,10 @@ async function aendere(teil: Partial<KlassenEinstellung>) {
       </fieldset>
       <p v-if="gespeichert" class="ok">Gespeichert. Gilt ab der nächsten Runde der Kinder.</p>
     </div>
+    <div class="box">
+      <h2>Zum Testen</h2>
+      <RouterLink to="/lehrer/test">Aufgabentypen einzeln ausprobieren</RouterLink>
+    </div>
   </section>
 </template>
 

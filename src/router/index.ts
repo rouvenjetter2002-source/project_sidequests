@@ -54,6 +54,11 @@ export const router = createRouter({
           meta: { titel: 'Schüler', menu: 'klassen', reiter: 'schueler' },
         },
         {
+          path: 'test',
+          component: () => import('../pages/TestAufgabentypenPage.vue'),
+          meta: { titel: 'Test: Aufgabentypen', menu: 'klassen' },
+        },
+        {
           path: 'live-quiz',
           component: () => import('../pages/LiveQuizPage.vue'),
           meta: { titel: 'Live-Quiz', menu: 'live-quiz' },

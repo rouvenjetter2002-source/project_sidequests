@@ -301,3 +301,12 @@ export interface RundenErgebnis {
   /** Neuer Rang im Fach, wenn er sich geändert hat */
   neuerRang: { fachName: string; rang: Rang } | null
 }
+
+/** Ein Aufgabentyp (Vorlage) für die Testseite */
+export interface AufgabenTyp {
+  vorlage: string
+  name: string
+  anzahl: number
+  fachId: Id
+  themaId: Id
+}

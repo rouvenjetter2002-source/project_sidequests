@@ -7,3 +7,11 @@ import type { Aufgabe } from './types'
 import { bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben } from './vorlagen'
 
 export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1)]
+
+/** Namen der Aufgabentypen (nur für die Testseite) */
+export const vorlagenNamen: Record<string, string> = {
+  'bruchteil-gefaerbt': 'Gefärbten Bruchteil benennen (Auswahl)',
+  'bruch-zu-bild': 'Welches Bild zeigt den Bruch? (Auswahl mit Bildern)',
+  'zaehler-nenner': 'Zähler und Nenner benennen (Auswahl)',
+  'bruch-schreiben': 'Bruch schreiben (Eingabe)',
+}
