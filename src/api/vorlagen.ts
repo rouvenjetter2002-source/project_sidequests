@@ -687,3 +687,136 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   aussage('d4', 1, '«3 von 4» ist dasselbe wie {4|3}.', false, '«3 von 4» heisst: 3 Teile (oben) von 4 Teilen (unten), also {3|4}.', HV)
   return ergebnis
 }
+
+/**
+ * Vorlage «Grösser oder kleiner? (gleicher Nenner)» (Brüche, Stufe 2, Multiple Choice).
+ * A/B) zwei Brüche mit Bild, mal «grösser», mal «kleiner» gefragt. C) zwei Brüche ohne Bild. D) drei Brüche, grösster oder kleinster.
+ * Beide Brüche haben immer den gleichen Nenner: die Teile sind gleich gross, nur die Zahl der gefärbten Teile entscheidet.
+ */
+export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const formFuer = (n: number): Form => (n <= 8 ? 'streifen' : 'rechteck')
+  const bildKarte = (form: Form, k: number, n: number) => ({
+    text: bruch(k, n),
+    svg: bildSvg(form, n, k),
+    alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt, ${k} davon gefärbt.`,
+    feedback: '',
+  })
+  const erklaerung = (n: number, a: number, b: number, gross: boolean): Aufgabe['erklaerung'] => ({
+    schritte: [
+      {
+        titel: 'So geht es',
+        text: `Unten steht bei beiden ${n}: Die Teile sind gleich gross. Jetzt zählst du nur die gefärbten Teile: ${a} gegen ${b}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${gross ? 'grösser' : 'kleiner'}.`,
+        bild: null,
+      },
+    ],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merke: 'Gleicher Nenner: Die Teile sind gleich gross.\nDer Bruch mit dem grösseren Zähler ist grösser.\nBeispiel: {5|8} ist grösser als {3|8}.',
+    kontrolle: null,
+  })
+  const hinweise = (gross: boolean): string[] => [
+    'Beide Brüche haben unten die gleiche Zahl. Das heisst: Die Teile sind gleich gross.',
+    `Schau nur auf die obere Zahl: Wer hat ${gross ? 'mehr' : 'weniger'} gefärbte Teile?`,
+  ]
+  const wortGross = (gross: boolean) => (gross ? 'grösser' : 'kleiner')
+  const feedbackRichtig = (n: number, wahl: number, andere: number, gross: boolean) =>
+    `Richtig! Die Teile sind gleich gross (unten ${n}). ${bruch(wahl, n)} hat ${gross ? '' : 'nur '}${wahl} gefärbte Teile, ${bruch(andere, n)} hat ${gross ? 'nur ' : ''}${andere}.`
+  const feedbackFalsch = (n: number, gewaehlt: number, richtigK: number, gross: boolean) =>
+    `Die Teile sind gleich gross, denn unten steht bei beiden ${n}. Bei ${bruch(gewaehlt, n)} sind ${gewaehlt} Teile gefärbt, bei ${bruch(richtigK, n)} sind es ${richtigK}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${wortGross(gross)}: ${bruch(richtigK, n)}.`
+  const schwerPaar = (n: number, diff: number): Schwierigkeit =>
+    (n <= 5 && diff >= 2) || (n <= 6 && diff >= 3) ? 1 : n >= 9 && diff === 1 ? 3 : 2
+
+  // A/B) zwei Brüche mit Bild
+  let wechsel = 0
+  for (let n = 3; n <= 10; n++) {
+    const paare: [number, number][] = []
+    for (let a = 1; a < n; a++) for (let b = a + 1; b < n; b++) paare.push([a, b])
+    const anzahl = Math.min(6, paare.length)
+    for (let i = 0; i < anzahl; i++) {
+      const [a, b] = paare[Math.floor((i * paare.length) / anzahl)]
+      const gross = wechsel++ % 2 === 0
+      const form = formFuer(n)
+      const richtigK = gross ? b : a
+      const falschK = gross ? a : b
+      const karte1 = { ...bildKarte(form, richtigK, n), feedback: feedbackRichtig(n, richtigK, falschK, gross) }
+      const karte2 = { ...bildKarte(form, falschK, n), feedback: feedbackFalsch(n, falschK, richtigK, gross) }
+      ergebnis.push({
+        id: `bruch-vergleichen-bild-${n}-${a}-${b}`,
+        vorlage: 'bruch-vergleichen',
+        schwierigkeit: schwerPaar(n, b - a),
+        themaId,
+        stufe,
+        frage: `Welcher Bruch ist ${wortGross(gross)}?`,
+        bild: null,
+        antworten: [karte1, karte2],
+        richtig: 0,
+        mischen: true,
+        hinweise: hinweise(gross),
+        erklaerung: erklaerung(n, richtigK, falschK, gross),
+      })
+    }
+  }
+
+  // C) zwei Brüche ohne Bild
+  const ohneBild: [number, number, number][] = [[5, 2, 4], [6, 2, 5]]
+  for (let n = 7; n <= 10; n++) ohneBild.push([n, n - 3, n - 2], [n, 2, n - 1])
+  ohneBild.forEach(([n, a, b], i) => {
+    const gross = i % 2 === 1
+    const richtigK = gross ? b : a
+    const falschK = gross ? a : b
+    ergebnis.push({
+      id: `bruch-vergleichen-text-${n}-${a}-${b}`,
+      vorlage: 'bruch-vergleichen',
+      schwierigkeit: b - a === 1 ? 3 : 2,
+      themaId,
+      stufe,
+      frage: `Welcher Bruch ist ${wortGross(gross)}: ${bruch(a, n)} oder ${bruch(b, n)}?`,
+      bild: null,
+      antworten: [
+        { text: bruch(richtigK, n), feedback: feedbackRichtig(n, richtigK, falschK, gross) },
+        { text: bruch(falschK, n), feedback: feedbackFalsch(n, falschK, richtigK, gross) },
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweise(gross),
+      erklaerung: erklaerung(n, richtigK, falschK, gross),
+    })
+  })
+
+  // D) drei Brüche
+  let w3 = 0
+  for (let n = 6; n <= 10; n++) {
+    const mitte = Math.floor(n / 2)
+    for (const zahlen of [[1, mitte, n - 1], [2, mitte + 1, n - 1]]) {
+      const gross = w3++ % 2 === 0
+      const sortiert = [...zahlen].sort((x, y) => x - y)
+      const richtigK = gross ? sortiert[2] : sortiert[0]
+      const rest = zahlen.filter((x) => x !== richtigK)
+      ergebnis.push({
+        id: `bruch-vergleichen-drei-${n}-${zahlen.join('-')}`,
+        vorlage: 'bruch-vergleichen',
+        schwierigkeit: n >= 9 ? 3 : 2,
+        themaId,
+        stufe,
+        frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
+        bild: null,
+        antworten: [
+          { text: bruch(richtigK, n), feedback: `Richtig! Alle drei haben gleich grosse Teile (unten ${n}). ${bruch(richtigK, n)} hat ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile: ${richtigK}.` },
+          ...rest.map((k) => ({
+            text: bruch(k, n),
+            feedback: `Alle drei Brüche haben gleich grosse Teile (unten ${n}). Der ${gross ? 'grösste' : 'kleinste'} hat ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile: ${bruch(richtigK, n)}. Bei ${bruch(k, n)} sind es ${k}.`,
+          })),
+        ],
+        richtig: 0,
+        mischen: true,
+        hinweise: [
+          'Alle drei Brüche haben unten die gleiche Zahl. Das heisst: Die Teile sind gleich gross.',
+          `Schau nur auf die oberen Zahlen: ${zahlen.join(', ')}. Welche ist die ${gross ? 'grösste' : 'kleinste'}?`,
+        ],
+        erklaerung: erklaerung(n, richtigK, rest[0], gross),
+      })
+    }
+  }
+  return ergebnis
+}

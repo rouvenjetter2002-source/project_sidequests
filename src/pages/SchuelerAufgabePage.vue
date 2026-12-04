@@ -575,7 +575,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
 
-      <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }">
+      <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }" :style="bilderAntworten ? { '--spalten': Math.min(4, aufgabe.antworten.length) } : undefined">
         <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
           <button
             type="button"
@@ -586,7 +586,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           >
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
             <img v-if="antwort.svg" class="antwort__bild" :src="svgUrl(antwort.svg)" :alt="antwort.alt ?? ''" />
-            <span v-else class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
+            <span v-if="antwort.svg && antwort.text" class="antwort__text antwort__beschriftung"><BruchText :text="antwort.text" /></span>
+            <span v-else-if="!antwort.svg" class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -859,7 +860,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
 .bild img { display: block; height: 250px; width: auto; max-width: 340px; object-fit: contain; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
-.antworten--bilder { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.antworten--bilder { grid-template-columns: repeat(var(--spalten, 4), 1fr); gap: 16px; }
+.antwort__beschriftung { align-self: center; font-size: 2em; font-weight: 800; line-height: 1; padding: 4px 0 2px; }
 .antworten--bilder .antwort-huelle:last-child:nth-child(odd) { grid-column: auto; }
 .antworten--bilder .antwort { height: auto; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; }
 .antworten--bilder .antwort__buchstabe { align-self: flex-start; }
