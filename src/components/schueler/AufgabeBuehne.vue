@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { hintergrundBilder } from '../../assets/design'
 import KatzeFigur from './KatzeFigur.vue'
 
@@ -127,7 +127,8 @@ const SCHRITT_LAENGE = 0.7
 const ZYKLUS_MS = 800
 const geht = ref(false)
 const phase = ref<number | null>(null)
-const dauer = ref(1000)
+/** Abstand zur Zielstelle, wird beim Laufen von (Start - Ziel) auf 0 gezogen */
+const versatz = ref({ x: 0, y: 0 })
 let laufRaf = 0
 watch(
   () => props.position,
@@ -136,9 +137,10 @@ watch(
     const von = p[Math.min(p.length - 1, Math.max(0, alt))]
     const nach = p[Math.min(p.length - 1, Math.max(0, neu))]
     if (!von || !nach) return
-    const weg = Math.hypot((nach.x - von.x) * mass.value, (nach.y - von.y) * mass.value)
+    const dx = klemmeX(von.x * mass.value) - klemmeX(nach.x * mass.value)
+    const dy = (von.y - nach.y) * mass.value
+    const weg = Math.hypot(dx, dy)
     const zyklen = Math.max(1, Math.round(weg / (SCHRITT_LAENGE * FIGUR_HOEHE.value * mass.value)))
-    dauer.value = zyklen * ZYKLUS_MS
     cancelAnimationFrame(laufRaf)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     geht.value = true
@@ -147,12 +149,16 @@ watch(
       const t = (jetzt - start) / ZYKLUS_MS
       if (t >= zyklen) {
         phase.value = null
+        versatz.value = { x: 0, y: 0 }
         geht.value = false
         return
       }
       phase.value = t
+      const rest = 1 - t / zyklen
+      versatz.value = { x: dx * rest, y: dy * rest }
       laufRaf = requestAnimationFrame(takt)
     }
+    versatz.value = { x: dx, y: dy }
     laufRaf = requestAnimationFrame(takt)
   },
 )
@@ -162,16 +168,10 @@ onUnmounted(() => cancelAnimationFrame(laufRaf))
 const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
 const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
-const FIGUR_BREITE = computed(() => (istHandy.value ? 80 : 260))
-/** Wirkliche halbe Breite der Figur (je nach Figur verschieden), damit sie genau auf dem Punkt steht und nur am Rand nach innen rutscht */
-const figurBild = ref<InstanceType<typeof KatzeFigur> | null>(null)
-const figurHalb = ref(FIGUR_BREITE.value / 2)
-function messeFigur() {
-  const b = (figurBild.value?.$el as HTMLElement | undefined)?.offsetWidth
-  if (b) figurHalb.value = b / 2
-}
-watch([mass, istHandy], () => nextTick(messeFigur))
-const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, figurPunkt.value.x * mass.value)))
+/** Halbe Breite der Katze: Die Bilder sind alle 431 x 420 gross, also sofort bekannt (kein Nachmessen, kein Springen beim Laden) */
+const figurHalb = computed(() => (FIGUR_HOEHE.value * mass.value * 431) / 420 / 2)
+const klemmeX = (x: number) => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, x))
+const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
 </script>
 
 <template>
@@ -221,8 +221,8 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
         </g>
     </svg>
 
-    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transitionDuration: `${dauer}ms` }">
-      <KatzeFigur ref="figurBild" :hoehe="FIGUR_HOEHE * mass" :phase="phase" @geladen="messeFigur" />
+    <div class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
+      <KatzeFigur :hoehe="FIGUR_HOEHE * mass" :phase="phase" />
     </div>
 
     <span class="chip chip--links">
@@ -314,8 +314,6 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
   position: absolute;
   transform: translateX(-50%);
 }
-/* Nur beim Weiterlaufen gleiten; beim Öffnen der Seite bleibt die Figur einfach stehen */
-.figur--geht { transition-property: left, top; transition-timing-function: linear; }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
   .figur, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
