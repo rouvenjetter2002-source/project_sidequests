@@ -377,6 +377,7 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
             zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.',
             nenner: 'Der Zähler stimmt. Zähle jetzt alle Teile, nicht nur die gefärbten.',
             beide: 'Zähle zuerst alle Teile (Nenner), dann die gefärbten (Zähler).',
+            gleichwertig: `Fast! Dein Bruch hat den gleichen Wert. Hier ist aber gefragt: Wie viele Teile hat das Bild (Nenner), und wie viele davon sind gefärbt (Zähler)?`,
           },
         },
         hinweise: [

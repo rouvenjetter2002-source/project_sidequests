@@ -249,7 +249,7 @@ export interface AufgabeEingabe {
   zaehler: number
   nenner: number
   /** Rückmeldung je nach Fehler */
-  rueck: { vertauscht: string; zaehler: string; nenner: string; beide: string }
+  rueck: { vertauscht: string; zaehler: string; nenner: string; beide: string; gleichwertig: string }
 }
 
 /** Eine Übungsrunde. Ohne Aufgaben gibt es für das Thema noch nichts zu üben. */

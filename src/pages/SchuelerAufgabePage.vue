@@ -120,7 +120,8 @@ function pruefen(quelle: HTMLElement | null) {
     antworten(0, quelle)
     return
   }
-  const rueck = z === ein.nenner && n === ein.zaehler ? ein.rueck.vertauscht : z === ein.zaehler ? ein.rueck.nenner : n === ein.nenner ? ein.rueck.zaehler : ein.rueck.beide
+  const gleichwertig = z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n
+  const rueck = gleichwertig ? ein.rueck.gleichwertig : z === ein.nenner && n === ein.zaehler ? ein.rueck.vertauscht : z === ein.zaehler ? ein.rueck.nenner : n === ein.nenner ? ein.rueck.zaehler : ein.rueck.beide
   if (versuch.value === 0) {
     versuch.value = 1
     versuchRueck.value = rueck
