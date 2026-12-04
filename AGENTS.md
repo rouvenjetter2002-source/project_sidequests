@@ -14,6 +14,8 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - Am Ende: **Testliste** (was anklicken, was soll passieren) und **Liste offener Punkte**.
 - Das Kontingent der Lehrperson schonen: nie ganze grosse Dateien lesen, gezielt suchen.
 
+- **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
+
 ## Technik
 - Erlaubt: **Vue 3** (`<script setup lang="ts">`), **TypeScript** (strict), **Vite**, **Vue Router**, **handgeschriebenes CSS** mit CSS-Variablen.
 - **Nicht** verwenden: Tailwind, UI-Bibliotheken (Vuetify, PrimeVue, Element usw.), Nuxt, Pinia/Vuex. Jede weitere Abhängigkeit nur nach Rückfrage.
