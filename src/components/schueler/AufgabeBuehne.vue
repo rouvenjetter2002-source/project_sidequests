@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { figurBilder, figurKarten, hintergrundBilder } from '../../assets/design'
+import { hintergrundBilder, katzeLauf, katzeSteht } from '../../assets/design'
 
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
@@ -131,12 +131,21 @@ watch(
 
 /** Ohne gewählten Hintergrund (z. B. neu angemeldet) bleibt die Bühne schlicht */
 const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
-/** Bevorzugt die freigestellte Figur; fehlt sie noch, dient die Figurenkarte als Ersatz */
-const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
-const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
+/** Es gibt nur die Katze: Stehbild, beim Weiterlaufen reihum die sechs Laufbilder */
+const lauf = ref(0)
+let laufTimer: ReturnType<typeof setInterval> | undefined
+watch(geht, (an) => {
+  clearInterval(laufTimer)
+  lauf.value = 0
+  if (an && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) laufTimer = setInterval(() => (lauf.value = (lauf.value + 1) % katzeLauf.length), 95)
+})
+onUnmounted(() => { clearInterval(laufTimer); clearTimeout(gehtZeit) })
+/* Laufbilder vorab laden, damit beim ersten Schritt nichts flackert */
+;[katzeSteht, ...katzeLauf].forEach((u) => { new Image().src = u })
+const karte = computed(() => (geht.value ? katzeLauf[lauf.value] : katzeSteht))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
-const FIGUR_HOEHE = computed(() => (istHandy.value ? 44 : 170))
-const FIGUR_BREITE = computed(() => (istHandy.value ? 66 : 220))
+const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
+const FIGUR_BREITE = computed(() => (istHandy.value ? 80 : 260))
 /** Wirkliche halbe Breite der Figur (je nach Figur verschieden), damit sie genau auf dem Punkt steht und nur am Rand nach innen rutscht */
 const figurBild = ref<HTMLImageElement | null>(null)
 const figurHalb = ref(FIGUR_BREITE.value / 2)
@@ -144,7 +153,7 @@ function messeFigur() {
   const b = figurBild.value?.offsetWidth
   if (b) figurHalb.value = b / 2
 }
-watch([mass, istHandy, freigestellt], () => nextTick(messeFigur))
+watch([mass, istHandy], () => nextTick(messeFigur))
 const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, figurPunkt.value.x * mass.value)))
 </script>
 
@@ -195,8 +204,8 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
         </g>
     </svg>
 
-    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? 2 : freigestellt ? -22 : 4)) * mass}px` }">
-      <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
+    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px` }">
+      <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
     </div>
 
     <span class="chip chip--links">
@@ -290,11 +299,9 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
 }
 /* Nur beim Weiterlaufen gleiten; beim Öffnen der Seite bleibt die Figur einfach stehen */
 .figur--geht { transition: left 1s cubic-bezier(0.45, 0, 0.25, 1), top 1s cubic-bezier(0.45, 0, 0.25, 1); }
-.figur--geht img { transform-origin: 50% 100%; animation: schritt 0.25s ease-in-out 4; }
-@keyframes schritt { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-1.2deg); } }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
-  .figur, .figur--geht img, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
+  .figur, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
 }
 .figur img {
   display: block;
@@ -303,7 +310,6 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
   object-position: 50% 100%;
   filter: drop-shadow(0 8px 8px var(--aufg-schatten-dunkel));
 }
-.figur .figur--karte { border-radius: 8px; }
 .chip {
   position: absolute;
   top: 16px;
