@@ -9,9 +9,9 @@ import { api } from '../api'
 const route = useRoute()
 
 const menu = [
-  { id: 'klassen', label: 'Klassen', to: '/lehrer' },
-  { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrer/live-quiz' },
-  { id: 'themen', label: 'Themen', to: '/lehrer/themen' },
+  { id: 'klassen', label: 'Klassen', to: '/lehrperson' },
+  { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrperson/live-quiz' },
+  { id: 'themen', label: 'Themen', to: '/lehrperson/themen' },
 ] as const
 
 const klasseId = computed(() => {
@@ -32,7 +32,7 @@ watch(
 )
 
 const klassenReiter = computed<Reiter[]>(() => {
-  const basis = `/lehrer/klasse/${klasseId.value ?? ''}`
+  const basis = `/lehrperson/klasse/${klasseId.value ?? ''}`
   return [
     { id: 'schueler', label: 'Schüler', to: basis },
     { id: 'kurse', label: 'Kurse', to: `${basis}/kurse` },
@@ -49,7 +49,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? '')
   <div class="lehrer">
     <header class="kopf">
       <div class="kopf__innen">
-        <RouterLink to="/lehrer" class="logo" aria-current-value="false">Sidequests</RouterLink>
+        <RouterLink to="/lehrperson" class="logo" aria-current-value="false">Sidequests</RouterLink>
 
         <nav class="menu" aria-label="Hauptmenü">
           <RouterLink
@@ -77,7 +77,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? '')
 
     <main class="inhalt">
       <template v-if="klasseId">
-        <RouterLink to="/lehrer" class="zurueck">
+        <RouterLink to="/lehrperson" class="zurueck">
           <AppIcon name="winkel-links" :size="18" />
           Alle Klassen
         </RouterLink>

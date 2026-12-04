@@ -32,7 +32,7 @@ async function aendere(teil: Partial<KlassenEinstellung>) {
 <template>
   <section class="klassen">
     <h1>Meine Klassen</h1>
-    <p>Zum Ausprobieren: <RouterLink to="/lehrer/klasse/1">Klasse 5b öffnen</RouterLink> · <RouterLink to="/schueler">Schüler-Startseite ansehen</RouterLink></p>
+    <p>Zum Ausprobieren: <RouterLink to="/lehrperson/klasse/1">Klasse 5b öffnen</RouterLink> · <RouterLink to="/schueler">Schüler-Startseite ansehen</RouterLink></p>
 
     <div v-if="einstellung" class="box">
       <h2>Klasse 5b: Erklärung nach einer falschen Antwort</h2>
@@ -54,7 +54,7 @@ async function aendere(teil: Partial<KlassenEinstellung>) {
     </div>
     <div class="box">
       <h2>Zum Testen</h2>
-      <RouterLink to="/lehrer/test">Aufgabentypen einzeln ausprobieren</RouterLink>
+      <RouterLink to="/lehrperson/test">Aufgabentypen einzeln ausprobieren</RouterLink>
     </div>
   </section>
 </template>

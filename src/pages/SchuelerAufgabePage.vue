@@ -61,7 +61,7 @@ const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value 
 const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
 const nurVorlage = computed(() => (typeof route.query.vorlage === 'string' ? route.query.vorlage : undefined))
-const fachLink = computed(() => (nurVorlage.value ? '/lehrer/test' : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (nurVorlage.value ? '/lehrperson/test' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'

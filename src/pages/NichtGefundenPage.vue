@@ -6,7 +6,7 @@ import AppIcon from '../icons/AppIcon.vue'
   <main class="nicht-gefunden">
     <h1>Seite nicht gefunden</h1>
     <p>Diese Adresse gibt es nicht.</p>
-    <RouterLink to="/lehrer" class="link">
+    <RouterLink to="/lehrperson" class="link">
       <AppIcon name="pfeil-links" :size="18" />
       Zurück zu «Meine Klassen»
     </RouterLink>
