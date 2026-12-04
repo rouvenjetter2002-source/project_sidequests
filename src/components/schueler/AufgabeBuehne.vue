@@ -44,8 +44,8 @@ const breite = computed(() => pixelBreite.value / mass.value)
 const viewHoehe = computed(() => (istHandy.value ? pixelHoehe.value : HOEHE))
 const knotenMass = computed(() => (istHandy.value ? 0.72 : 1))
 const fahnenMass = computed(() => (istHandy.value ? 0.46 : 1))
-const REIHE_OBEN = 100
-const REIHE_UNTEN = 164
+const REIHE_OBEN = 82
+const REIHE_UNTEN = 136
 const RAND_HANDY = 46
 const reihenLaenge = computed(() => Math.ceil(anzahl.value / 2))
 
@@ -138,8 +138,8 @@ const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hinterg
 const freigestellt = computed(() => (props.figur ? figurBilder[props.figur] : undefined))
 const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[props.figur] : undefined))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
-const FIGUR_HOEHE = computed(() => (istHandy.value ? 50 : 196))
-const FIGUR_BREITE = computed(() => (istHandy.value ? 76 : 260))
+const FIGUR_HOEHE = computed(() => (istHandy.value ? 44 : 170))
+const FIGUR_BREITE = computed(() => (istHandy.value ? 66 : 220))
 /** Wirkliche halbe Breite der Figur (je nach Figur verschieden), damit sie genau auf dem Punkt steht und nur am Rand nach innen rutscht */
 const figurBild = ref<HTMLImageElement | null>(null)
 const figurHalb = ref(FIGUR_BREITE.value / 2)
@@ -333,7 +333,7 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
 .chip--rechts { right: 18px; }
 
 @media (max-width: 760px) {
-  .buehne { height: 196px; min-height: 196px; flex: none; }
+  .buehne { height: 172px; min-height: 172px; flex: none; }
   .weg--schatten { stroke-width: 28; }
   .weg--rand { stroke-width: 24; }
   .weg--flaeche { stroke-width: 20; }

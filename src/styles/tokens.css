@@ -405,8 +405,8 @@
   --aufg-buehne-schlicht: linear-gradient(160deg, #1f3047, #0f1a2b);
   --aufg-weg-rot: #ff6a72;
   --aufg-weg-rot-hell: #ffc2c5;
-  --hoehe-aufg-buehne: 330px;
-  --hoehe-aufg-buehne-min: 200px;
+  --hoehe-aufg-buehne: 170px;
+  --hoehe-aufg-buehne-min: 140px;
   --aufg-schatten-dunkel: rgba(0, 0, 0, 0.45);
   --aufg-schatten-mittel: rgba(0, 0, 0, 0.35);
   --aufg-weiss-leicht: rgba(255, 255, 255, 0.55);
