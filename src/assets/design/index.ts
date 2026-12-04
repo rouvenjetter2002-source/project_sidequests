@@ -12,10 +12,19 @@ function sammle(module: Record<string, string>): Record<string, string> {
 }
 
 export const figurKarten = sammle(import.meta.glob<string>('./karten/*.webp', { eager: true, query: '?url', import: 'default' }))
-/** Freigestellte Katze (ohne Hintergrund): ein Stehbild und zwölf Laufbilder für die Aufgaben-Seite */
+/**
+ * Freigestellte Katze (ohne Hintergrund), aus einem Video: Anlauf (start), ein Schritt zum Wiederholen (lauf),
+ * Abbremsen (bremse) und das Stehbild. Zeiten und Wege dazu stehen in katzeAblauf.ts.
+ */
 const katzeBilder = sammle(import.meta.glob<string>('./figuren/katze/*.webp', { eager: true, query: '?url', import: 'default' }))
+const katzeReihe = (vorsatz: string): string[] =>
+  Object.keys(katzeBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => katzeBilder[k])
 export const katzeSteht: string = katzeBilder['steht']
-export const katzeLauf: string[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => katzeBilder[`lauf-${i}`])
+/** Alle Laufbilder hintereinander: erst Anlauf, dann Schritt, dann Abbremsen */
+export const katzeFolge: string[] = [...katzeReihe('start'), ...katzeReihe('lauf'), ...katzeReihe('bremse')]
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))

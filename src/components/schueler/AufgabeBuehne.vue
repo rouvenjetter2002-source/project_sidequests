@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { hintergrundBilder } from '../../assets/design'
 import KatzeFigur from './KatzeFigur.vue'
+import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan } from '../../assets/design/katzeAblauf'
 
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
@@ -119,17 +120,14 @@ const aktuellerKnoten = computed(() => {
 })
 
 /**
- * Die Katze läuft von Punkt zu Punkt. Pro ganzem Schrittzyklus legt sie etwa 0,7 Katzenhöhen zurück
- * (gemessen an den Bildern); so viele Schritte läuft sie, damit die Füsse nicht über den Boden rutschen.
- * Sie gleitet gleichmässig, und am Ende steht sie ruhig auf dem Stehbild.
+ * Die Katze läuft von Punkt zu Punkt. Die Bewegung stammt aus einem echten Video: Anlauf, beliebig viele
+ * ganze Schritte, Abbremsen bis zum Stillstand. Die Zahl der Schritte wird so gewählt, dass die Katze
+ * möglichst genau so weit läuft, wie der Weg lang ist (dann rutschen die Füsse nicht).
+ * Position, Beine und die Linie unten laufen im selben Takt. Am Ende steht sie auf dem Stehbild.
  */
-const SCHRITT_LAENGE = 0.7
-const ZYKLUS_MS = 620
-/** Die letzten 35 % des Wegs bremst die Katze sanft ab (Beine und Position im selben Takt) */
-const BREMS = 0.35
-const BREMS_K = 1 / (1 - BREMS / 2)
 const geht = ref(false)
-const phase = ref<number | null>(null)
+const frame = ref<number | null>(null)
+const mischung = ref(1)
 /** Wie weit die Linie zum neuen Punkt schon gezeichnet ist (0 bis 1); gleicher Takt wie die Katze. null = nicht am Laufen */
 const linie = ref<number | null>(null)
 /** Abstand zur Zielstelle, wird beim Laufen von (Start - Ziel) auf 0 gezogen */
@@ -145,25 +143,25 @@ watch(
     const dx = klemmeX(von.x * mass.value) - klemmeX(nach.x * mass.value)
     const dy = (von.y - nach.y) * mass.value
     const weg = Math.hypot(dx, dy)
-    const zyklen = Math.max(1, Math.round(weg / (SCHRITT_LAENGE * FIGUR_HOEHE.value * mass.value)))
     cancelAnimationFrame(laufRaf)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const plan = katzeLaufplan((weg * KATZE_HOEHE) / (FIGUR_HOEHE.value * mass.value))
     geht.value = true
     const start = performance.now()
-    const dauerMs = zyklen * ZYKLUS_MS * BREMS_K
     const takt = (jetzt: number) => {
-      const u = (jetzt - start) / dauerMs
-      if (u >= 1) {
-        phase.value = null
+      const t = ((jetzt - start) / 1000) * KATZE_FPS
+      if (t >= plan.frames.length) {
+        frame.value = null
         linie.value = null
         versatz.value = { x: 0, y: 0 }
         geht.value = false
         return
       }
-      const a = 1 - BREMS
-      const q = u < a ? u : u - (u - a) ** 2 / (2 * BREMS)
-      const fertig = Math.min(1, q * BREMS_K)
-      phase.value = fertig * zyklen
+      const i = Math.floor(t)
+      const f = t - i
+      const fertig = (plan.x[i] + (plan.x[i + 1] - plan.x[i]) * f) / plan.gesamt
+      frame.value = plan.frames[i]
+      mischung.value = i < UEBERGANG ? (i + 1) / (UEBERGANG + 1) : 1
       linie.value = fertig
       versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
       laufRaf = requestAnimationFrame(takt)
@@ -173,6 +171,8 @@ watch(
     laufRaf = requestAnimationFrame(takt)
   },
 )
+/** Die ersten Bilder werden sanft über das Stehbild geblendet (die Katze steht da noch) */
+const UEBERGANG = 4
 onUnmounted(() => cancelAnimationFrame(laufRaf))
 
 /** Ohne gewählten Hintergrund (z. B. neu angemeldet) bleibt die Bühne schlicht */
@@ -180,7 +180,7 @@ const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hinterg
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
 const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
 /** Halbe Breite der Katze: Die Bilder sind alle 431 x 420 gross, also sofort bekannt (kein Nachmessen, kein Springen beim Laden) */
-const figurHalb = computed(() => (FIGUR_HOEHE.value * mass.value * 431) / 420 / 2)
+const figurHalb = computed(() => (FIGUR_HOEHE.value * mass.value * KATZE_BREITE) / KATZE_HOEHE / 2)
 const klemmeX = (x: number) => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, x))
 const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
 </script>
@@ -233,7 +233,7 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
     </svg>
 
     <div class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
-      <KatzeFigur :hoehe="FIGUR_HOEHE * mass" :phase="phase" />
+      <KatzeFigur :hoehe="FIGUR_HOEHE * mass" :frame="frame" :mix="mischung" />
     </div>
 
     <span class="chip chip--links">
