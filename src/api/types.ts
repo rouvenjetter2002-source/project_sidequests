@@ -307,6 +307,7 @@ export interface AufgabenTyp {
   vorlage: string
   name: string
   anzahl: number
+  stufe: Stufe
   fachId: Id
   themaId: Id
 }

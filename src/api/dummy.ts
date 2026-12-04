@@ -406,12 +406,12 @@ export const dummyApi: Api = {
     return kopie(s ? erzeugeStart(s) : null)
   },
   getAufgabenTypen: () => {
-    const typen = new Map<string, { vorlage: string; name: string; anzahl: number; fachId: string; themaId: string }>()
+    const typen = new Map<string, { vorlage: string; name: string; anzahl: number; stufe: Stufe; fachId: string; themaId: string }>()
     for (const a of aufgabenPool) {
       const v = a.vorlage ?? a.themaId
       const t = typen.get(v)
       if (t) t.anzahl += 1
-      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, anzahl: 1, fachId: 'mathe', themaId: a.themaId })
+      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId })
     }
     return kopie([...typen.values()])
   },
