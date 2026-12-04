@@ -29,34 +29,51 @@ const ziehen = ref(false)
 /** Strich, der dem Punkt gerade am nächsten ist (für den Ring und die Rückmeldung) */
 const naechster = ref(0)
 
-/* Position in Strichen (Kommazahl) und Federbewegung */
+/* Position in Strichen (Kommazahl).
+   Beim Ziehen klebt der Punkt direkt am Finger (wie das Zeitrad am iPhone). Lässt man los, gleitet er mit dem Schwung weiter
+   und kommt weich auf einem Strich zur Ruhe (keine Wipp-Bewegung). */
 let pos = 0
 let ziel = 0
-let tempo = 0
+let tempo = 0 // Striche pro Sekunde
 let raf = 0
 let letzteZeit = 0
-let steifigkeit = 520
-let daempfung = 1
+let modus: 'ruhe' | 'ziehen' | 'gleiten' = 'ruhe'
+/** Beim Drücken neben den Punkt: Der Abstand wird in ca. 0,1 s weich abgebaut, damit nichts springt */
+let griff = 0
+let fingerT = 0
+let proben: { z: number; t: number }[] = []
+
+const ABKLINGEN = 14 // 1/s: wie schnell der Griff-Abstand verschwindet
+const FEDER = 85 // Steifigkeit der Gleitbewegung
+const DAEMPFUNG = 1.05 // knapp überkritisch: kein Überschwingen
 
 function zeichne() {
   markeEl.value?.setAttribute('transform', `translate(${x(pos)} 0)`)
 }
 function schritt(jetzt: number) {
-  const dt = Math.min(0.032, (jetzt - letzteZeit) / 1000 || 0.016)
+  const dt = Math.min(0.034, (jetzt - letzteZeit) / 1000 || 0.016)
   letzteZeit = jetzt
-  const k = steifigkeit
-  const c = 2 * Math.sqrt(k) * daempfung
-  tempo += ((ziel - pos) * k - tempo * c) * dt
+  if (modus === 'ziehen') {
+    griff *= Math.exp(-ABKLINGEN * dt)
+    if (Math.abs(griff) < 0.0005) griff = 0
+    pos = Math.min(props.n, Math.max(0, fingerT + griff))
+    zeichne()
+    raf = requestAnimationFrame(schritt)
+    return
+  }
+  /* Gleiten: Feder mit Anfangsgeschwindigkeit zum Ziel (so läuft der Schwung weich in die Ruhe) */
+  const c = 2 * Math.sqrt(FEDER) * DAEMPFUNG
+  tempo += ((ziel - pos) * FEDER - tempo * c) * dt
   pos += tempo * dt
-  const klemme = Math.min(props.n, Math.max(0, pos))
-  if (klemme !== pos) {
-    pos = klemme
+  if (pos < 0 || pos > props.n) {
+    pos = Math.min(props.n, Math.max(0, pos))
     tempo = 0
   }
   zeichne()
-  if (Math.abs(ziel - pos) < 0.0005 && Math.abs(tempo) < 0.01) {
+  if (Math.abs(ziel - pos) < 0.0008 && Math.abs(tempo) < 0.02) {
     pos = ziel
     tempo = 0
+    modus = 'ruhe'
     zeichne()
     raf = 0
     return
@@ -69,17 +86,6 @@ function los() {
     raf = requestAnimationFrame(schritt)
   }
 }
-function setzeZiel(t: number, weich: 'folgen' | 'einrasten') {
-  ziel = Math.min(props.n, Math.max(0, t))
-  if (weich === 'folgen') {
-    steifigkeit = 700
-    daempfung = 1
-  } else {
-    steifigkeit = 260
-    daempfung = 0.62
-  }
-  los()
-}
 const reduziert = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 function stricheBei(clientX: number): number {
@@ -88,13 +94,12 @@ function stricheBei(clientX: number): number {
   const xAnsicht = ((clientX - r.left) / r.width) * 400
   return Math.min(props.n, Math.max(0, ((xAnsicht - x0) / laenge) * props.n))
 }
-function meldeNaechsten(t: number, vibrieren: boolean) {
+function strichWechsel(t: number) {
   const i = Math.round(t)
   if (i !== naechster.value) {
     naechster.value = i
-    if (vibrieren) navigator.vibrate?.(6)
+    navigator.vibrate?.(6)
   }
-  emit('waehle', i)
 }
 
 function runter(e: PointerEvent) {
@@ -102,35 +107,51 @@ function runter(e: PointerEvent) {
   e.preventDefault()
   ;(e.currentTarget as SVGElement).setPointerCapture?.(e.pointerId)
   ziehen.value = true
-  const t = stricheBei(e.clientX)
-  setzeZiel(t, 'folgen')
+  modus = 'ziehen'
+  tempo = 0
+  fingerT = stricheBei(e.clientX)
+  /* Drückt man auf den Punkt, sitzt er sofort unter dem Finger; sonst gleitet er in einem Augenblick hin */
+  griff = pos - fingerT
+  proben = [{ z: performance.now(), t: fingerT }]
+  naechster.value = Math.round(pos)
+  emit('waehle', Math.round(fingerT))
   if (reduziert) {
-    pos = ziel
+    griff = 0
+    pos = fingerT
     zeichne()
   }
-  meldeNaechsten(t, false)
+  los()
 }
 function bewegt(e: PointerEvent) {
-  if (!ziehen.value || props.gesperrt) return
-  const t = stricheBei(e.clientX)
-  setzeZiel(t, 'folgen')
-  if (reduziert) {
-    pos = ziel
-    zeichne()
-  }
-  meldeNaechsten(t, true)
+  if (modus !== 'ziehen' || props.gesperrt) return
+  fingerT = stricheBei(e.clientX)
+  const jetzt = performance.now()
+  proben.push({ z: jetzt, t: fingerT })
+  while (proben.length > 2 && jetzt - proben[0].z > 90) proben.shift()
+  strichWechsel(fingerT + griff)
 }
 function hoch(e: PointerEvent) {
-  if (!ziehen.value) return
+  if (modus !== 'ziehen') return
   ziehen.value = false
   ;(e.currentTarget as SVGElement).releasePointerCapture?.(e.pointerId)
-  const i = Math.round(stricheBei(e.clientX))
-  setzeZiel(i, 'einrasten')
+  /* Schwung aus den letzten ca. 90 ms: Striche pro Sekunde */
+  const jetzt = performance.now()
+  const alt = proben[0]
+  const dtProbe = Math.max(16, jetzt - alt.z)
+  const schwung = jetzt - proben[proben.length - 1].z > 60 ? 0 : ((fingerT - alt.t) / dtProbe) * 1000
+  tempo = Math.max(-40, Math.min(40, schwung))
+  /* Wie beim iPhone: Wo käme der Schwung zur Ruhe? Dort wird dem nächsten Strich zugerastet. */
+  const ausgelaufen = pos + tempo * 0.35
+  ziel = Math.min(props.n, Math.max(0, Math.round(ausgelaufen)))
+  modus = 'gleiten'
   if (reduziert) {
     pos = ziel
+    tempo = 0
     zeichne()
   }
-  meldeNaechsten(i, false)
+  naechster.value = ziel
+  emit('waehle', ziel)
+  los()
 }
 function taste(e: KeyboardEvent) {
   if (props.gesperrt) return
@@ -142,8 +163,12 @@ function taste(e: KeyboardEvent) {
   else if (e.key === 'End') i = props.n
   if (i === null) return
   e.preventDefault()
-  setzeZiel(i, 'einrasten')
-  meldeNaechsten(i, false)
+  ziel = i
+  tempo = 0
+  modus = 'gleiten'
+  naechster.value = i
+  emit('waehle', i)
+  los()
 }
 
 /* Neue Aufgabe oder neu angefangen: Der Punkt steht wieder blass bei 0 */
@@ -153,6 +178,7 @@ watch(
     if (w === null) {
       pos = ziel = 0
       tempo = 0
+      modus = 'ruhe'
       naechster.value = 0
       cancelAnimationFrame(raf)
       raf = 0
@@ -239,7 +265,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .marke--richtig .fahne, .marke--richtig .kugel, .marke--loesung .fahne, .marke--loesung .kugel { fill: var(--aufg-weg-gruen); }
 .marke { pointer-events: none; }
 .marke__innen { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.18s ease, opacity 0.2s ease; }
-.marke--hoch .marke__innen { transform: scale(1.18) translateY(-3px); filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3)); }
+.marke--hoch .marke__innen { transform: scale(1.18) translateY(-3px); }
 .marke--blass .marke__innen { opacity: 0.45; animation: hinweis 1.6s ease-in-out infinite; }
 .ring { fill: var(--aufg-weg-rot); opacity: 0.22; pointer-events: none; }
 @keyframes hinweis { 50% { opacity: 0.8; } }
