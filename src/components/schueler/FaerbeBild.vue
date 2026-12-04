@@ -24,8 +24,9 @@ function umschalten(i: number) {
   if (!props.gesperrt) emit('umschalten', i)
 }
 
-/* Drüberstreichen: Wer auf ein weisses Teil drückt, färbt alle Teile, über die er streicht. Wer auf ein gefärbtes drückt, nimmt die Farbe weg. */
-let streichen: { modus: boolean; zuletzt: number } | null = null
+/* Drüberstreichen: Wer auf ein weisses Teil drückt, färbt alle Teile, über die er streicht. Wer auf ein gefärbtes drückt, nimmt die Farbe weg.
+   Fährt man auf dem gleichen Weg zurück, wird das zuletzt Gemachte wieder rückgängig gemacht. */
+let streichen: { modus: boolean; pfad: number[]; vorher: boolean[] } | null = null
 function teilBei(x: number, y: number): number | null {
   const el = document.elementFromPoint(x, y) as HTMLElement | null
   const i = el?.dataset?.i
@@ -35,16 +36,24 @@ function runter(e: PointerEvent) {
   if (props.gesperrt) return
   const i = teilBei(e.clientX, e.clientY)
   if (i === null) return
-  streichen = { modus: !props.gefaerbt[i], zuletzt: i }
+  streichen = { modus: !props.gefaerbt[i], pfad: [i], vorher: props.gefaerbt.map(Boolean) }
   ;(e.currentTarget as SVGElement).setPointerCapture?.(e.pointerId)
   emit('setzen', i, streichen.modus)
 }
 function bewegt(e: PointerEvent) {
   if (!streichen) return
   const i = teilBei(e.clientX, e.clientY)
-  if (i === null || i === streichen.zuletzt) return
-  streichen.zuletzt = i
-  if (!!props.gefaerbt[i] !== streichen.modus) emit('setzen', i, streichen.modus)
+  const pfad = streichen.pfad
+  if (i === null || i === pfad[pfad.length - 1]) return
+  if (pfad.length > 1 && i === pfad[pfad.length - 2]) {
+    /* Zurückgefahren: das letzte Teil bekommt seinen alten Zustand wieder */
+    const letztes = pfad.pop() as number
+    emit('setzen', letztes, !!streichen.vorher[letztes])
+    return
+  }
+  if (pfad.includes(i)) return
+  pfad.push(i)
+  emit('setzen', i, streichen.modus)
 }
 function hoch() {
   streichen = null
