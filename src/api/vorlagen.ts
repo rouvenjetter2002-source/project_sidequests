@@ -389,3 +389,53 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Bruch färben» (Brüche, Stufe 1, Teile im Bild anklicken).
+ * n = Teile insgesamt (2 bis 10), k = zu färbende Teile (1 bis n−1). Es zählt die Anzahl, nicht welche Teile. Zwei Versuche.
+ * Die Aufgabe ist ziemlich einfach (Rückmeldung der Lehrperson): alle gelten als leicht.
+ */
+export function bruchFaerbenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 10; n++) {
+    for (let k = 1; k < n; k++) {
+      /* Kreis nur bis 8 Teile, sonst sind die Teile auf dem Handy zu klein zum Tippen */
+      const formen = formenFuer(n).filter((f) => f !== 'kreis' || n <= 8)
+      const form = formen[(n + k) % formen.length]
+      ergebnis.push({
+        id: `bruch-faerben-${n}-${k}`,
+        vorlage: 'bruch-faerben',
+        schwierigkeit: 1,
+        themaId,
+        stufe,
+        frage: `Färbe ${bruch(k, n)}.`,
+        bild: null,
+        antworten: [{ text: bruch(k, n), feedback: `Richtig! ${bruch(k, n)}: ${k} von ${n} Teilen sind gefärbt.` }],
+        richtig: 0,
+        mischen: false,
+        faerben: {
+          n,
+          k,
+          form,
+          rueck: {
+            zuWenig: `Du hast [ist] gefärbt, gesucht sind [k]. Es fehlen noch: [fehlt].`,
+            zuViel: `Du hast [ist] gefärbt, gesucht sind [k]. Zu viel gefärbt: [zuviel].`,
+          },
+        },
+        hinweise: [
+          `Der Nenner sagt, in wie viele Teile das Bild geteilt ist. Hier sind es ${n}.`,
+          `Der Zähler sagt, wie viele Teile du färben musst. Hier ${k === 1 ? 'ist es 1 Teil' : `sind es ${k}`}.`,
+          `Färbe ${k === 1 ? '1 Teil' : `${k} der ${n} Teile`}. Es ist egal, welche.`,
+        ],
+        erklaerung: {
+          schritte: [],
+          merkeTitel: 'Bruch färben',
+          merkeBild: { art: form, n, k, phase: 'merke' },
+          merke: 'Nenner (unten): in wie viele Teile das Bild geteilt ist.\nZähler (oben): wie viele Teile gefärbt werden.',
+          kontrolle: null,
+        },
+      })
+    }
+  }
+  return ergebnis
+}

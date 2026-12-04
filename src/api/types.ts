@@ -242,6 +242,16 @@ export interface Aufgabe {
   hinweise: string[]
   /** Eingabeaufgabe: Das Kind tippt Zähler und Nenner selbst (statt eine Antwort zu wählen). «antworten» enthält dann nur die richtige Lösung als Text. */
   eingabe?: AufgabeEingabe
+  /** Färbe-Aufgabe: Das Kind färbt im Bild so viele Teile, wie der Zähler sagt. «antworten» enthält nur die richtige Lösung als Text. */
+  faerben?: AufgabeFaerben
+}
+
+/** n gleich grosse Teile, k davon sollen gefärbt werden. In den Rückmeldungen stehen Platzhalter: [ist] gefärbte Teile, [k] gesuchte Teile, [fehlt] fehlende Teile, [zuviel] zu viele Teile. */
+export interface AufgabeFaerben {
+  n: number
+  k: number
+  form: 'kreis' | 'streifen' | 'rechteck'
+  rueck: { zuWenig: string; zuViel: string }
 }
 
 /** Richtige Zahlen und passende Rückmeldungen für eine Bruch-Eingabe */

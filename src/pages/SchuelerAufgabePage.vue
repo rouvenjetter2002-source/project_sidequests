@@ -8,6 +8,7 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -51,7 +52,14 @@ const versuchRueck = ref('')
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 /** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
-const versuchFast = computed(() => [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+/** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
+const gefaerbt = ref<boolean[]>([])
+const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
+function faerbeUmschalten(i: number) {
+  if (phase.value !== 'frage') return
+  gefaerbt.value[i] = !gefaerbt.value[i]
+}
 const eingabeBereit = computed(() => eingabeZaehler.value !== '' && eingabeNenner.value !== '')
 
 const fachId = computed(() => String(route.params.fachId))
@@ -102,6 +110,7 @@ function neueAufgabe() {
   versuchRueck.value = ''
   feldZ.value = ''
   feldN.value = ''
+  gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
 }
 
 /** Nur Ziffern, höchstens 2 Stellen */
@@ -141,6 +150,32 @@ function pruefen(quelle: HTMLElement | null) {
     return
   }
   versuchRueck.value = rueck
+  antworten(1, quelle)
+}
+
+/** «Prüfen» bei der Färbe-Aufgabe: zählt nur die Anzahl der gefärbten Teile */
+function pruefenFaerben(quelle: HTMLElement | null) {
+  const f = aufgabe.value?.faerben
+  if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === 0) return
+  const ist = gefaerbtAnzahl.value
+  if (ist === f.k) {
+    antworten(0, quelle)
+    return
+  }
+  const teile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
+  const vorlage = ist < f.k ? f.rueck.zuWenig : f.rueck.zuViel
+  const text = vorlage
+    .replace('[ist]', teile(ist))
+    .replace('[k]', teile(f.k))
+    .replace('[fehlt]', teile(f.k - ist))
+    .replace('[zuviel]', teile(ist - f.k))
+  versuchRueck.value = text
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
+  /* Zweiter Fehler: Das Bild zeigt die richtige Lösung */
+  gefaerbt.value = gefaerbt.value.map((_, i) => i < f.k)
   antworten(1, quelle)
 }
 
@@ -396,6 +431,10 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.faerben) {
+      if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.matches('.teil')) { e.preventDefault(); pruefenFaerben(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.eingabe) {
       if (e.key === 'Enter') { e.preventDefault(); pruefen(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -428,6 +467,7 @@ const frageFaktor = computed(() => {
 const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
+  if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.eingabe) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
@@ -519,6 +559,16 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </label>
         </div>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.faerben" class="eingabe eingabe--faerben">
+        <div class="faerbebild">
+          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" />
+        </div>
+        <div class="faerbe-seite">
+          <p class="faerbe-hilfe">Tippe auf die Teile, die du färben willst. Tippe nochmals, um die Farbe wegzunehmen.</p>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === 0" @click="pruefenFaerben($event.currentTarget as HTMLElement)">Prüfen</button>
+        </div>
       </div>
 
       <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }">
@@ -1084,6 +1134,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
+/* Färbe-Aufgabe */
+.eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
+.faerbebild { flex: none; width: 250px; height: 250px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
+.faerbe-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 300px; }
+.faerbe-hilfe { margin: 0; font-size: 17px; line-height: 1.35; color: var(--aufg-text-klein); }
+
 /* Ende */
 .ende-kopf {
   display: flex;
@@ -1182,6 +1238,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
   .eingabe { gap: 14px; }
+  .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
+  .faerbebild { align-self: center; width: min(78vw, 280px); height: min(78vw, 280px); }
+  .faerbe-seite { max-width: none; align-items: stretch; }
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
   .eingabe .pruefen { width: 100%; height: 52px; }

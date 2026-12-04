@@ -366,6 +366,10 @@
   --aufg-falsch-2: #e0404a;
   --aufg-falsch-kante: #98222b;
   --aufg-falsch-ring: #ff4a55;
+  --aufg-bild-weiss: #ffffff;
+  --aufg-bild-hover: #ffe9c2;
+  --aufg-bild-orange: #f5a524;
+  --aufg-bild-linie: #26324a;
   --aufg-fast-ring: #ffa23a;
   --aufg-fast-flaeche: rgba(255, 162, 58, 0.14);
   --aufg-falsch-hinter: rgba(255, 127, 134, 0.12);
