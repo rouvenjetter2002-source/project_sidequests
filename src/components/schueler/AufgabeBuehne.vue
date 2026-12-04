@@ -125,33 +125,45 @@ watch(
   () => {
     geht.value = true
     clearTimeout(gehtZeit)
-    gehtZeit = setTimeout(() => (geht.value = false), 1100)
+    gehtZeit = setTimeout(() => (geht.value = false), 1000)
   },
 )
 
 /** Ohne gewählten Hintergrund (z. B. neu angemeldet) bleibt die Bühne schlicht */
 const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
-/** Es gibt nur die Katze: Stehbild, beim Weiterlaufen werden die sechs Laufbilder weich ineinander überblendet */
-const LAUF_MS = 150
+/**
+ * Es gibt nur die Katze: Stehbild, beim Weiterlaufen die zwölf Laufbilder, weich überblendet.
+ * Ein Lauf dauert genau einen Schrittzyklus und endet auf dem Stehbild (= erstes Laufbild).
+ * Danach wird nichts mehr geändert, die Katze steht ruhig.
+ */
+const LAUF_MS = 1000
 const laufA = ref(0)
 const laufB = ref(1)
 const mischung = ref(0)
 let laufRaf = 0
-function laufTakt(start: number) {
-  return (jetzt: number) => {
-    const t = (jetzt - start) / LAUF_MS
+function laufStart() {
+  const start = performance.now()
+  const takt = (jetzt: number) => {
+    const t = ((jetzt - start) / LAUF_MS) * katzeLauf.length
+    if (t >= katzeLauf.length) {
+      geht.value = false
+      return
+    }
     const i = Math.floor(t)
     const f = t - i
-    laufA.value = i % katzeLauf.length
+    laufA.value = i
     laufB.value = (i + 1) % katzeLauf.length
     mischung.value = f * f * (3 - 2 * f)
-    laufRaf = requestAnimationFrame(laufTakt(start))
+    laufRaf = requestAnimationFrame(takt)
   }
+  laufRaf = requestAnimationFrame(takt)
 }
 watch(geht, (an) => {
   cancelAnimationFrame(laufRaf)
+  laufA.value = 0
+  laufB.value = 1
   mischung.value = 0
-  if (an && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) laufRaf = requestAnimationFrame(laufTakt(performance.now()))
+  if (an) laufStart()
 })
 const karte = computed(() => (geht.value ? katzeLauf[laufA.value] : katzeSteht))
 const karteB = computed(() => (geht.value ? katzeLauf[laufB.value] : ''))
@@ -220,8 +232,8 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
     </svg>
 
     <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px` }">
-      <img v-if="karteB" :src="karteB" alt="" class="figur__naechste" :style="{ height: `${FIGUR_HOEHE * mass}px`, opacity: mischung }" />
       <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
+      <img v-if="karteB" :src="karteB" alt="" class="figur__naechste" :style="{ height: `${FIGUR_HOEHE * mass}px`, opacity: mischung }" />
     </div>
 
     <span class="chip chip--links">

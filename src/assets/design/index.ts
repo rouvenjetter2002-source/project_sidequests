@@ -12,10 +12,10 @@ function sammle(module: Record<string, string>): Record<string, string> {
 }
 
 export const figurKarten = sammle(import.meta.glob<string>('./karten/*.webp', { eager: true, query: '?url', import: 'default' }))
-/** Freigestellte Katze (ohne Hintergrund): ein Stehbild und sechs Laufbilder für die Aufgaben-Seite */
+/** Freigestellte Katze (ohne Hintergrund): ein Stehbild und zwölf Laufbilder für die Aufgaben-Seite */
 const katzeBilder = sammle(import.meta.glob<string>('./figuren/katze/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const katzeSteht: string = katzeBilder['steht']
-export const katzeLauf: string[] = [1, 2, 3, 4, 5, 6].map((i) => katzeBilder[`lauf-${i}`])
+export const katzeLauf: string[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => katzeBilder[`lauf-${i}`])
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))
