@@ -415,7 +415,7 @@ export const dummyApi: Api = {
     }
     return kopie([...typen.values()])
   },
-  startRunde: (schuelerId, fachId, themaId, nurVorlage) => {
+  startRunde: (schuelerId, fachId, themaId, nurVorlage, nurStufe) => {
     const s = schueler.find((x) => x.id === schuelerId)
     const fach = s ? erzeugeFach(s, fachId) : null
     if (!s || !fach) return kopie(null)
@@ -423,10 +423,10 @@ export const dummyApi: Api = {
     const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
     if (!istMix && !gewaehlt) return kopie(null)
     const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
-    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (!nurVorlage || a.vorlage === nurVorlage))
-    const gesehen = nurVorlage ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
+    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe))
+    const gesehen = nurVorlage || nurStufe ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
-    const stufe = istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe
+    const stufe = nurStufe ?? (istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe)
     const sicherheit = sicherheitVon(s.id, themaIds)
     const auswahl = waehleAufgaben(frisch, istMix ? null : stufe, sicherheit)
     const runde: Runde = {

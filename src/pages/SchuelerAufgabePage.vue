@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type Aufgabe, type Runde, type RundenErgebnis } from '../api'
+import { api, type Aufgabe, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
@@ -77,7 +77,11 @@ const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value 
 const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
 const nurVorlage = computed(() => (typeof route.query.vorlage === 'string' ? route.query.vorlage : undefined))
-const fachLink = computed(() => (nurVorlage.value ? '/lehrperson/test' : `/schueler/kurse/${fachId.value}`))
+const nurStufe = computed(() => {
+  const n = typeof route.query.stufe === 'string' ? Number(route.query.stufe) : 0
+  return n >= 1 && n <= 7 ? (n as Stufe) : undefined
+})
+const fachLink = computed(() => (nurVorlage.value || nurStufe.value ? '/lehrperson/test' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -85,7 +89,7 @@ async function laden() {
   uebung.value = false
   serie.value = 0
   fehlerFolge.value = 0
-  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value)
+  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value)
   runde.value = r
   if (!r) {
     phase.value = 'fehlt'
@@ -99,7 +103,7 @@ async function laden() {
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
 }
-watch([fachId, themaId, testSchuelerId, nurVorlage], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null
