@@ -103,7 +103,8 @@ const segmente = computed(() => {
   const p = punkte.value
   return p.map((pt, i) => {
     const von = i === 0 ? { x: wegStart.value, y: pt.y } : p[i - 1]
-    return { d: `M${von.x} ${von.y} ${kurve(von, pt, i)}`, status: pt.status }
+    /* Das Stück vor Punkt i zeigt die Antwort auf die Aufgabe davor (grün/rot) und erscheint erst, wenn die Katze es läuft */
+    return { d: `M${von.x} ${von.y} ${kurve(von, pt, i)}`, status: i > 0 && i <= props.position ? p[i - 1].status : null }
   })
 })
 /** Die Figur steht auf dem Punkt ihrer Aufgabe, am Ende auf dem letzten Punkt. */
@@ -205,8 +206,8 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
       <path :d="weg" class="weg weg--flaeche" />
       <path :d="weg" class="weg weg--punkte" />
       <template v-for="(seg, i) in segmente" :key="i">
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position ? 'weg--aktuell' : ''" :style="linie !== null && i === position ? { strokeDashoffset: 1 - linie, transition: 'stroke 0.45s ease, stroke-opacity 0.45s ease' } : undefined" />
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position ? 'weg--aktuell-punkte' : ''" :style="linie !== null && i === position ? { strokeOpacity: 0 } : undefined" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position || i === 0 ? 'weg--aktuell' : ''" :style="linie !== null && i === position ? { strokeDashoffset: 1 - linie, transition: 'stroke 0.45s ease, stroke-opacity 0.45s ease' } : undefined" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position || i === 0 ? 'weg--aktuell-punkte' : ''" :style="linie !== null && i === position ? { strokeOpacity: 0 } : undefined" />
       </template>
 
       <!-- Hier bist du: grauer Ring flach auf dem Weg, hinter der Figur -->
@@ -226,7 +227,7 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
             </template>
             <template v-else>
               <circle cx="0" cy="0" r="19" class="knoten-leer" :class="{ 'knoten-leer--jetzt': i === position }" />
-              <text x="0" y="6" text-anchor="middle" class="knoten-nr">{{ p.nr }}</text>
+              <text x="0" y="0" text-anchor="middle" dominant-baseline="central" class="knoten-nr">{{ p.nr }}</text>
             </template>
           </g>
         </g>
@@ -313,7 +314,7 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
 .haken { fill: none; stroke: var(--aufg-frage-text); stroke-width: 4.2; stroke-linecap: round; stroke-linejoin: round; }
 .kreuz { fill: none; stroke: var(--aufg-frage-text); stroke-width: 4.2; stroke-linecap: round; }
 .knoten-leer { fill: var(--aufg-knoten-leer); stroke: var(--aufg-knoten-leer-rand); stroke-width: 2; }
-.knoten-nr { fill: var(--aufg-knoten-leer-text); font-size: 19px; font-weight: 700; font-family: inherit; }
+.knoten-nr { fill: var(--aufg-weg-grau-hell); font-size: 21px; font-weight: 800; font-family: inherit; font-variant-numeric: tabular-nums; }
 .weg-rand { fill: var(--aufg-weg-flaeche); }
 .fahne-schatten { fill: var(--aufg-schatten-mittel); }
 .fahne-sockel { fill: var(--aufg-weg-flaeche); opacity: 0.85; }
