@@ -210,6 +210,8 @@ export interface ErklaerungsVergleich {
   ruhig?: boolean
   /** Gleicher Zähler: pro Streifen ein eigener Nenner; dann sind «zahlen» überall gleich und «gross» fragt nach dem grösseren Bruch */
   nenner?: number[]
+  /** Ein Streifen mit Mittellinie: Ist der Bruch kleiner als, genau oder grösser als die Hälfte? (zahlen[0] von n) */
+  haelfte?: boolean
 }
 export interface Erklaerung {
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich }[]

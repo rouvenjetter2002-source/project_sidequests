@@ -974,3 +974,156 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Kleiner oder grösser als die Hälfte?» (Brüche, Stufe 2, Multiple Choice).
+ * A) Streifenbild mit Mittellinie, B) Bruch als Text, C) «Welcher Bruch ist genau die Hälfte?», D) vier Brüche, einer ist kleiner/grösser als die Hälfte.
+ * Die Antworten A/B sind immer dieselben drei: kleiner / genau / grösser.
+ */
+export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'bruch-haelfte'
+  /** 0 = kleiner, 1 = genau, 2 = grösser als die Hälfte */
+  const lage = (z: number, n: number) => (2 * z < n ? 0 : 2 * z === n ? 1 : 2)
+  const lageWort = ['kleiner als die Hälfte', 'genau die Hälfte', 'grösser als die Hälfte']
+  /** Schwer: direkt neben der Hälfte oder genau die Hälfte */
+  const schwerLage = (z: number, n: number): Schwierigkeit => {
+    const abstand = Math.abs(2 * z - n)
+    return abstand <= 1 ? 3 : abstand <= 2 ? 2 : n <= 6 || abstand >= 4 ? 1 : 2
+  }
+  /** Was die Hälfte ist: «4 Teile» bei geradem n, «zwischen 3 und 4 Teilen» bei ungeradem n */
+  const haelfteText = (n: number) => (n % 2 === 0 ? `${n / 2} Teile` : `zwischen ${(n - 1) / 2} und ${(n + 1) / 2} Teilen`)
+  const mitMitte = (n: number, z: number) =>
+    bildSvg('streifen', n, z).replace('</svg>', '<line x1="100" y1="54" x2="100" y2="146" stroke="#1f9d4a" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/></svg>')
+  const erklaerung = (z: number, n: number): Aufgabe['erklaerung'] => ({
+    schritte: [
+      {
+        titel: 'So geht es',
+        text: `Die Hälfte von ${n} Teilen ist ${haelfteText(n)}. Du hast ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Das ist ${['weniger', 'genau gleich viel', 'mehr'][lage(z, n)]}.`,
+        bild: null,
+        vergleich: { n, zahlen: [z], gross: true, haelfte: true },
+      },
+    ],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merkeVergleich: { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true },
+    merke: 'Verdopple den Zähler und vergleiche mit dem Nenner.\nKleiner: kleiner als die Hälfte.\nGleich: genau die Hälfte.\nGrösser: grösser als die Hälfte.',
+    kontrolle: null,
+  })
+  const hinweise = (n: number): string[] => [
+    `Das Ganze hat ${n} Teile. Wie viele Teile wären die Hälfte davon?`,
+    'Vergleiche: Sind die gefärbten Teile weniger, gleich viele oder mehr als die Hälfte?',
+    'Rechenhilfe: Verdopple den Zähler. Ist das Ergebnis kleiner als der Nenner, ist der Bruch kleiner als die Hälfte.',
+  ]
+  const feedbackZu = (z: number, n: number, w: number): string => {
+    const b = bruch(z, n)
+    const halb = `Die Hälfte von ${n} Teilen ist ${haelfteText(n)}. ${b} hat ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}`
+    return `${halb}: ${['weniger', 'genau gleich viel', 'mehr'][w]}. ${b} ist ${lageWort[w]}.`
+  }
+  const dreiAntworten = (z: number, n: number) => {
+    const richtig = lage(z, n)
+    return lageWort.map((w, i) => ({
+      text: gross1(w),
+      feedback: i === richtig ? `Richtig! ${feedbackZu(z, n, richtig)}` : `Nicht ganz. ${feedbackZu(z, n, richtig)}`,
+    }))
+  }
+  const gross1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+  // Alle Brüche (Nenner 3 bis 10 für Bilder), gleichmässig verteilt
+  const alle: [number, number][] = []
+  for (let n = 3; n <= 10; n++) for (let z = 1; z < n; z++) alle.push([z, n])
+  const waehle = (liste: [number, number][], anzahl: number, versatz: number) => Array.from({ length: anzahl }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / anzahl)])
+
+  // A) Bild mit Mittellinie
+  waehle(alle, 20, 0.3).forEach(([z, n]) => {
+    ergebnis.push({
+      id: `${vorlage}-bild-${z}-${n}`,
+      vorlage,
+      schwierigkeit: schwerLage(z, n),
+      themaId,
+      stufe,
+      frage: 'Wie viel ist gefärbt? Die grüne Linie ist die Mitte.',
+      bild: { svg: mitMitte(n, z), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt, ${z} davon gefärbt, mit einer Linie in der Mitte.` },
+      antworten: dreiAntworten(z, n),
+      richtig: lage(z, n),
+      mischen: false,
+      hinweise: hinweise(n),
+      erklaerung: erklaerung(z, n),
+    })
+  })
+
+  // B) Bruch als Text (Nenner 3 bis 12)
+  const text: [number, number][] = []
+  for (let n = 3; n <= 12; n++) for (let z = 1; z < n; z++) text.push([z, n])
+  waehle(text, 20, 0.7).forEach(([z, n]) => {
+    ergebnis.push({
+      id: `${vorlage}-text-${z}-${n}`,
+      vorlage,
+      schwierigkeit: schwerLage(z, n),
+      themaId,
+      stufe,
+      frage: `Ist ${bruch(z, n)} kleiner oder grösser als die Hälfte?`,
+      bild: null,
+      antworten: dreiAntworten(z, n),
+      richtig: lage(z, n),
+      mischen: false,
+      hinweise: hinweise(n),
+      erklaerung: erklaerung(z, n),
+    })
+  })
+
+  // C) Welcher Bruch ist genau die Hälfte?
+  const genau: [number, number][] = [[4, 8], [3, 6], [5, 10], [2, 4], [6, 12], [4, 8], [3, 6], [5, 10]]
+  genau.forEach(([z, n], i) => {
+    const falsch: [number, number][] = [[z - 1, n], [z + 1, n], [z, n - 1 + (i % 2)]]
+    const optionen = [[z, n], ...falsch.filter(([a, b]) => lage(a, b) !== 1 && a > 0 && a < b)]
+    ergebnis.push({
+      id: `${vorlage}-genau-${i}-${z}-${n}`,
+      vorlage,
+      schwierigkeit: n <= 6 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: 'Welcher Bruch ist genau die Hälfte?',
+      bild: null,
+      antworten: optionen.map(([a, b], j) => ({
+        text: bruch(a, b),
+        feedback: j === 0 ? `Richtig! Die Hälfte von ${b} Teilen sind ${a} Teile. Das ist ${bruch(a, b)}.` : `${bruch(a, b)} ist ${lageWort[lage(a, b)]}. ${feedbackZu(a, b, lage(a, b)).split(': ')[0]}.`,
+      })),
+      richtig: 0,
+      mischen: true,
+      hinweise: ['Die Hälfte hat oben halb so viel wie unten.', 'Verdopple den Zähler. Wenn du den Nenner bekommst, ist es genau die Hälfte.'],
+      erklaerung: erklaerung(z, n),
+    })
+  })
+
+  // D) vier Brüche: einer ist kleiner / grösser als die Hälfte, die anderen nicht
+  const kleinerPool: [number, number][] = [[2, 5], [3, 8], [1, 4], [5, 12], [2, 7], [3, 10], [4, 9], [3, 7], [5, 11], [2, 6]]
+  const groesserPool: [number, number][] = [[3, 5], [5, 8], [4, 6], [7, 12], [5, 9], [7, 10], [4, 7], [6, 11], [3, 4], [5, 6]]
+  const genauPool: [number, number][] = [[4, 8], [3, 6], [5, 10], [2, 4]]
+  for (let i = 0; i < 12; i++) {
+    const kleiner = i % 2 === 0
+    const ziel = kleiner ? 0 : 2
+    const richtigB = (kleiner ? kleinerPool : groesserPool)[Math.floor(i / 2)]
+    // Die anderen drei liegen alle auf der anderen Seite oder genau auf der Hälfte: Genau ein Bruch passt.
+    const gegen = kleiner ? groesserPool : kleinerPool
+    const brueche: [number, number][] = [gegen[(i * 3) % gegen.length], gegen[(i * 3 + 4) % gegen.length], genauPool[i % genauPool.length]]
+    ergebnis.push({
+      id: `${vorlage}-vier-${i}`,
+      vorlage,
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `Welcher Bruch ist ${kleiner ? 'kleiner' : 'grösser'} als die Hälfte?`,
+      bild: null,
+      antworten: [richtigB, ...brueche].map(([z, n], j) => ({
+        text: bruch(z, n),
+        feedback: j === 0 ? `Richtig! ${feedbackZu(z, n, ziel)}` : `Nicht ganz. ${feedbackZu(z, n, lage(z, n))}`,
+      })),
+      richtig: 0,
+      mischen: true,
+      hinweise: ['Rechne bei jedem Bruch: Wie viele Teile wären die Hälfte?', 'Verdopple den Zähler und vergleiche mit dem Nenner.'],
+      erklaerung: erklaerung(richtigB[0], richtigB[1]),
+    })
+  }
+  return ergebnis
+}
