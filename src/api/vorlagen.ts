@@ -598,3 +598,92 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     ], 'Unten steht 3: Das Ganze ist in 3 gleich grosse Teile geteilt.')
   return ergebnis
 }
+
+/**
+ * Vorlage «Stimmt das?» (Brüche, Stufe 1, Theorie): Eine Aussage, zwei feste Antworten «Stimmt» und «Stimmt nicht».
+ * Vier Gruppen: A) Begriffe Zähler/Nenner, B) Zahlen im Bruch, C) Wörter und Zeichen, D) Hälfte, Drittel, Viertel.
+ * Etwa die Hälfte der Aussagen stimmt.
+ */
+export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+  const wort = (k: number, d: number) => `${ZAHLWORT[k]} ${BRUCHNAME[d]}`
+  const schwer = (n: number): Schwierigkeit => (n <= 6 ? 1 : n <= 8 ? 2 : 3)
+  const zaehlerFuer = (n: number) => ((n * 2) % (n - 1)) + 1
+  const erklaerung: Aufgabe['erklaerung'] = {
+    schritte: [
+      {
+        titel: 'So prüfst du eine Aussage',
+        text: 'Schau zuerst, welche Zahl oben steht und welche unten. Oben ist der Zähler, unten der Nenner. Dann vergleichst du mit der Aussage.',
+        bild: null,
+      },
+    ],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merke: 'Zähler (oben): wie viele Teile gemeint sind.\nNenner (unten): in wie viele gleich grosse Teile das Ganze geteilt ist.\n{1|2} ist die Hälfte, {1|3} ein Drittel, {1|4} ein Viertel.\n«3 von 4» ist {3|4}.',
+    kontrolle: null,
+  }
+  /** «fakt» sagt immer, wie es wirklich ist (auch bei einer falschen Aussage). */
+  const aussage = (id: string, schwierigkeit: Schwierigkeit, text: string, wahr: boolean, fakt: string, hinweis2: string) =>
+    ergebnis.push({
+      id: `stimmt-das-${id}`,
+      vorlage: 'stimmt-das',
+      schwierigkeit,
+      themaId,
+      stufe,
+      frage: text,
+      bild: null,
+      antworten: [
+        { text: 'Stimmt', feedback: wahr ? `Richtig! ${fakt}` : `Das stimmt nicht. ${fakt}` },
+        { text: 'Stimmt nicht', feedback: wahr ? `Doch, das stimmt. ${fakt}` : `Richtig! Das stimmt nicht. ${fakt}` },
+      ],
+      richtig: wahr ? 0 : 1,
+      mischen: false,
+      hinweise: ['Oben steht der Zähler, unten der Nenner.', hinweis2],
+      erklaerung,
+    })
+
+  // A) Begriffe
+  const ZN = 'Der Zähler ist die obere Zahl, der Nenner die untere. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.'
+  aussage('a1', 1, 'Der Nenner steht unter dem Bruchstrich.', true, 'Der Nenner ist die untere Zahl.', ZN)
+  aussage('a2', 1, 'Im Nenner steht, in wie viele gleich grosse Teile das Ganze geteilt ist.', true, 'Der Nenner (unten) sagt, in wie viele gleich grosse Teile das Ganze geteilt ist.', ZN)
+  aussage('a3', 1, 'Der Zähler steht über dem Bruchstrich.', true, 'Der Zähler ist die obere Zahl.', ZN)
+  aussage('a4', 1, 'Der Zähler sagt, wie viele Teile gemeint sind.', true, 'Der Zähler (oben) sagt, wie viele Teile gemeint sind.', ZN)
+  aussage('a5', 1, 'Der Zähler steht unter dem Bruchstrich.', false, 'Der Zähler steht über dem Bruchstrich. Unter dem Strich steht der Nenner.', ZN)
+  aussage('a6', 1, 'Der Nenner sagt, wie viele Teile gefärbt sind.', false, 'Wie viele Teile gemeint sind, sagt der Zähler (oben). Der Nenner (unten) sagt, in wie viele Teile geteilt wird.', ZN)
+  aussage('a7', 1, 'Der Nenner steht über dem Bruchstrich.', false, 'Der Nenner steht unter dem Bruchstrich. Über dem Strich steht der Zähler.', ZN)
+  aussage('a8', 1, 'Der Zähler sagt, in wie viele Teile das Ganze geteilt ist.', false, 'Das sagt der Nenner (unten). Der Zähler (oben) sagt, wie viele Teile gemeint sind.', ZN)
+
+  for (let n = 3; n <= 10; n++) {
+    const k = zaehlerFuer(n)
+    const b = bruch(k, n)
+    // B) Zahlen im Bruch: drei Muster, die Wahrheit wechselt
+    const w1 = n % 2 === 0
+    if (n % 4 < 2) {
+      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Nenner ${w1 ? n : k}.`, w1, `Beim Bruch ${b} ist der Nenner ${n} (die untere Zahl). Der Zähler ist ${k}.`, `Bei ${b} steht oben die ${k} und unten die ${n}. Der Nenner ist die untere Zahl.`)
+    } else {
+      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Zähler ${w1 ? k : n}.`, w1, `Beim Bruch ${b} ist der Zähler ${k} (die obere Zahl). Der Nenner ist ${n}.`, `Bei ${b} steht oben die ${k} und unten die ${n}. Der Zähler ist die obere Zahl.`)
+    }
+    const w2 = (n + 1) % 2 === 0
+    aussage(`b2-${n}`, schwer(n), `Bei ${b} ist das Ganze in ${w2 ? n : k} gleich grosse Teile geteilt.`, w2, `Bei ${b} ist das Ganze in ${n} gleich grosse Teile geteilt, denn der Nenner (unten) ist ${n}.`, `Die Zahl, in wie viele Teile geteilt wird, steht unten (Nenner). Bei ${b} ist das die ${n}.`)
+    const w3 = (n + 2) % 2 === 0
+    aussage(`b3-${n}`, schwer(n), `Bei ${b} sind ${w3 ? k : n} Teile gefärbt.`, w3, `Bei ${b} sind ${k} Teile gefärbt, denn der Zähler (oben) ist ${k}. Geteilt ist in ${n} Teile.`, `Wie viele Teile gefärbt sind, sagt der Zähler (oben). Bei ${b} ist das die ${k}.`)
+
+    // C) Wörter und Zeichen
+    const w = wort(k, n)
+    const wahrC = Math.floor(n / 2) % 2 === 0
+    if (n % 2 === 0) {
+      aussage(`c-${n}`, schwer(n), `«${gross(w)}» schreibt man ${wahrC ? b : bruch(n, k)}.`, wahrC, `«${gross(w)}» schreibt man ${b}: ${k} oben (Zähler), und ${BRUCHNAME[n]} heisst ${n} Teile, also ${n} unten (Nenner).`, `Die Zahl vor dem Wort kommt oben hin (${k}). Das Wort sagt, wie viele Teile es gibt: ${BRUCHNAME[n]} = ${n}.`)
+    } else {
+      aussage(`c-${n}`, schwer(n), `${b} liest man «${wahrC ? w : wort(k, n + 1)}».`, wahrC, `${b} liest man «${w}»: oben ${k}, unten ${n} (${BRUCHNAME[n]}).`, `Oben steht ${k}, das ist «${ZAHLWORT[k]}». Unten steht ${n}, das Wort dazu ist ${BRUCHNAME[n]}.`)
+    }
+  }
+
+  // D) Hälfte, Drittel, Viertel
+  const HV = 'Die Hälfte ist {1|2}, ein Drittel ist {1|3}, ein Viertel ist {1|4}. Die untere Zahl sagt, in wie viele Teile geteilt wird.'
+  aussage('d1', 1, 'Die Hälfte schreibt man {1|2}.', true, 'Die Hälfte ist 1 von 2 gleich grossen Teilen: {1|2}.', HV)
+  aussage('d2', 1, 'Ein Viertel schreibt man {1|3}.', false, 'Ein Viertel ist 1 von 4 gleich grossen Teilen: {1|4}. {1|3} ist ein Drittel.', HV)
+  aussage('d3', 1, '«3 von 4» ist dasselbe wie {3|4}.', true, '«3 von 4» heisst: 3 Teile von 4 Teilen, also {3|4}.', HV)
+  aussage('d4', 1, '«3 von 4» ist dasselbe wie {4|3}.', false, '«3 von 4» heisst: 3 Teile (oben) von 4 Teilen (unten), also {3|4}.', HV)
+  return ergebnis
+}

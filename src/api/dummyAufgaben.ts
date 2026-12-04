@@ -4,9 +4,9 @@
   Noch nicht freigegeben (Code ist da, aber nicht geladen): ungefaerbtenBruchteilAufgaben, bruchWortZuBildAufgaben.
 */
 import type { Aufgabe } from './types'
-import { bruchFaerbenAufgaben, bruchSprechenAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben } from './vorlagen'
+import { bruchFaerbenAufgaben, bruchSprechenAufgaben, stimmtDasAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben } from './vorlagen'
 
-export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1)]
+export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1), ...stimmtDasAufgaben('m2', 1)]
 
 /** Namen der Aufgabentypen (nur für die Testseite) */
 export const vorlagenNamen: Record<string, string> = {
@@ -15,5 +15,6 @@ export const vorlagenNamen: Record<string, string> = {
   'zaehler-nenner': 'Zähler und Nenner benennen (Auswahl)',
   'bruch-schreiben': 'Bruch schreiben (Eingabe)',
   'bruch-faerben': 'Bruch färben (Teile anklicken)',
+  'stimmt-das': 'Stimmt das? (Theorie, Stimmt / Stimmt nicht)',
   'bruch-sprechen': 'Brüche sagen und schreiben (Theorie, Auswahl)',
 }
