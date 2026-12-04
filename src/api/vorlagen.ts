@@ -11,6 +11,10 @@ const bruch = (z: number, n: number) => `{${z}|${n}}`
 /** «1 Teil ist» / «5 Teile sind» */
 /** «ein gefärbtes Teil» / «3 gefärbte Teile» */
 const gefaerbteTeile = (z: number) => (z === 1 ? 'ein gefärbtes Teil' : `${z} gefärbte Teile`)
+/** «1 Teil» / «3 Teile» */
+const nTeile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
+/** «ist 1 Teil» / «sind 3 Teile» (Verb vorne: «Bei … ist 1 Teil gefärbt») */
+const sindTeile = (x: number) => (x === 1 ? 'ist 1 Teil' : `sind ${x} Teile`)
 const teileSind = (x: number) => (x === 1 ? '1 Teil ist' : `${x} Teile sind`)
 
 /** Je mehr Teile, desto schwerer */
@@ -486,7 +490,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         schwer(n),
         `Wie schreibt man «${w}» als Bruch?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! «${w}»: ${k} Teile (oben), und ${name} heisst, dass es ${n} gleich grosse Teile gibt (unten).` },
+          { text: bruch(k, n), feedback: `Richtig! «${w}»: ${nTeile(k)} (oben), und ${name} heisst, dass es ${n} gleich grosse Teile gibt (unten).` },
           [
             { text: bruch(n, k), feedback: `Fast: Zähler und Nenner sind vertauscht. Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
             { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} würde ${nahe} Teile heissen. ${name} heisst ${n} gleich grosse Teile: ${bruch(k, n)}.` },
@@ -537,7 +541,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         schwer(n),
         `Eine ${sache} ist in ${n} gleich grosse Stücke geteilt. Du isst ${stuecke(k)}. Welcher Bruch ist das?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! ${k} von ${n} Stücken ist ${bruch(k, n)}: ${k} Teile gegessen (oben), ${n} Teile insgesamt (unten).` },
+          { text: bruch(k, n), feedback: `Richtig! ${k} von ${n} Stücken ist ${bruch(k, n)}: ${nTeile(k)} gegessen (oben), ${n} Teile insgesamt (unten).` },
           [
             { text: bruch(n, k), feedback: `Vertauscht: Oben steht, wie viele Stücke du gegessen hast (${k}), unten, wie viele Stücke es insgesamt gibt (${n}).` },
             { text: bruch(k, n + k), feedback: `Du hast ${k} und ${n} zusammengezählt. Unten steht aber nur, in wie viele Stücke das Ganze geteilt ist: ${n}.` },
@@ -548,7 +552,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           'Oben steht, wie viele Stücke gemeint sind (gegessen). Unten steht, in wie viele Stücke das Ganze geteilt ist.',
           `Gegessen: ${k}. Insgesamt: ${n}.`,
         ],
-        erkl(`«${k} von ${n}»: ${k} Teile sind gemeint (oben), ${n} Teile gibt es insgesamt (unten). Also ${bruch(k, n)}.`),
+        erkl(`«${k} von ${n}»: ${teileSind(k)} gemeint (oben), ${n} Teile gibt es insgesamt (unten). Also ${bruch(k, n)}.`),
       )
     }
   }
@@ -669,7 +673,7 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const w2 = (n + 1) % 2 === 0
     aussage(`b2-${n}`, schwer(n), `Bei ${b} ist das Ganze in ${w2 ? n : k} gleich grosse Teile geteilt.`, w2, `Bei ${b} ist das Ganze in ${n} gleich grosse Teile geteilt, denn der Nenner (unten) ist ${n}.`, `Die Zahl, in wie viele Teile geteilt wird, steht unten (Nenner). Bei ${b} ist das die ${n}.`)
     const w3 = (n + 2) % 2 === 0
-    aussage(`b3-${n}`, schwer(n), `Bei ${b} sind ${w3 ? k : n} Teile gefärbt.`, w3, `Bei ${b} sind ${k} Teile gefärbt, denn der Zähler (oben) ist ${k}. Geteilt ist in ${n} Teile.`, `Wie viele Teile gefärbt sind, sagt der Zähler (oben). Bei ${b} ist das die ${k}.`)
+    aussage(`b3-${n}`, schwer(n), `Bei ${b} ${sindTeile(w3 ? k : n)} gefärbt.`, w3, `Bei ${b} ${sindTeile(k)} gefärbt, denn der Zähler (oben) ist ${k}. Geteilt ist in ${n} Teile.`, `Wie viele Teile gefärbt sind, sagt der Zähler (oben). Bei ${b} ist das die ${k}.`)
 
     // C) Wörter und Zeichen
     const w = wort(k, n)
@@ -726,9 +730,9 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   ]
   const wortGross = (gross: boolean) => (gross ? 'grösser' : 'kleiner')
   const feedbackRichtig = (n: number, wahl: number, andere: number, gross: boolean) =>
-    `Richtig! Die Teile sind gleich gross (unten ${n}). ${bruch(wahl, n)} hat ${gross ? '' : 'nur '}${wahl} gefärbte Teile, ${bruch(andere, n)} hat ${gross ? 'nur ' : ''}${andere}.`
+    `Richtig! Die Teile sind gleich gross (unten ${n}). ${bruch(wahl, n)} hat ${gross ? '' : 'nur '}${gefaerbteTeile(wahl)}, ${bruch(andere, n)} hat ${gross ? 'nur ' : ''}${gefaerbteTeile(andere)}.`
   const feedbackFalsch = (n: number, gewaehlt: number, richtigK: number, gross: boolean) =>
-    `Die Teile sind gleich gross, denn unten steht bei beiden ${n}. Bei ${bruch(gewaehlt, n)} sind ${gewaehlt} Teile gefärbt, bei ${bruch(richtigK, n)} sind es ${richtigK}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${wortGross(gross)}: ${bruch(richtigK, n)}.`
+    `Die Teile sind gleich gross, denn unten steht bei beiden ${n}. Bei ${bruch(gewaehlt, n)} ${sindTeile(gewaehlt)} gefärbt, bei ${bruch(richtigK, n)} ${richtigK === 1 ? 'ist es 1 Teil' : `sind es ${richtigK}`}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${wortGross(gross)}: ${bruch(richtigK, n)}.`
   const schwerPaar = (n: number, diff: number): Schwierigkeit =>
     (n <= 5 && diff >= 2) || (n <= 6 && diff >= 3) ? 1 : n >= 9 && diff === 1 ? 3 : 2
 
@@ -963,7 +967,7 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `${bruch(z, x)} und ${bruch(z, y)}: Welcher Satz stimmt?`,
       bild: null,
       antworten: [
-        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! Beide haben ${z} Teile gefärbt. ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
+        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! Beide haben ${gefaerbteTeile(z)}. ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
         { text: `${n2} ist grösser als ${n1}, also ist ${bruch(z, n2)} grösser.`, feedback: `Das ist ein häufiger Fehler. Die Zahl unten sagt, in wie viele Teile geteilt wird. Je mehr Teile, desto kleiner sind sie: ${bruch(z, n1)} ist grösser.` },
         { text: `Beide haben oben ${z}, also sind sie gleich gross.`, feedback: `Die Zahl oben sagt nur, wie viele Teile gemeint sind. Die Teile selbst sind verschieden gross: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}.` },
         { text: 'Das kann man nicht sagen.', feedback: `Doch, das kann man sagen: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
