@@ -131,18 +131,33 @@ watch(
 
 /** Ohne gewählten Hintergrund (z. B. neu angemeldet) bleibt die Bühne schlicht */
 const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
-/** Es gibt nur die Katze: Stehbild, beim Weiterlaufen reihum die sechs Laufbilder */
-const lauf = ref(0)
-let laufTimer: ReturnType<typeof setInterval> | undefined
+/** Es gibt nur die Katze: Stehbild, beim Weiterlaufen werden die sechs Laufbilder weich ineinander überblendet */
+const LAUF_MS = 150
+const laufA = ref(0)
+const laufB = ref(1)
+const mischung = ref(0)
+let laufRaf = 0
+function laufTakt(start: number) {
+  return (jetzt: number) => {
+    const t = (jetzt - start) / LAUF_MS
+    const i = Math.floor(t)
+    const f = t - i
+    laufA.value = i % katzeLauf.length
+    laufB.value = (i + 1) % katzeLauf.length
+    mischung.value = f * f * (3 - 2 * f)
+    laufRaf = requestAnimationFrame(laufTakt(start))
+  }
+}
 watch(geht, (an) => {
-  clearInterval(laufTimer)
-  lauf.value = 0
-  if (an && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) laufTimer = setInterval(() => (lauf.value = (lauf.value + 1) % katzeLauf.length), 95)
+  cancelAnimationFrame(laufRaf)
+  mischung.value = 0
+  if (an && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) laufRaf = requestAnimationFrame(laufTakt(performance.now()))
 })
-onUnmounted(() => { clearInterval(laufTimer); clearTimeout(gehtZeit) })
+const karte = computed(() => (geht.value ? katzeLauf[laufA.value] : katzeSteht))
+const karteB = computed(() => (geht.value ? katzeLauf[laufB.value] : ''))
+onUnmounted(() => { cancelAnimationFrame(laufRaf); clearTimeout(gehtZeit) })
 /* Laufbilder vorab laden, damit beim ersten Schritt nichts flackert */
 ;[katzeSteht, ...katzeLauf].forEach((u) => { new Image().src = u })
-const karte = computed(() => (geht.value ? katzeLauf[lauf.value] : katzeSteht))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
 const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
 const FIGUR_BREITE = computed(() => (istHandy.value ? 80 : 260))
@@ -205,6 +220,7 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
     </svg>
 
     <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px` }">
+      <img v-if="karteB" :src="karteB" alt="" class="figur__naechste" :style="{ height: `${FIGUR_HOEHE * mass}px`, opacity: mischung }" />
       <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
     </div>
 
@@ -298,11 +314,12 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
   transform: translateX(-50%);
 }
 /* Nur beim Weiterlaufen gleiten; beim Öffnen der Seite bleibt die Figur einfach stehen */
-.figur--geht { transition: left 1s cubic-bezier(0.45, 0, 0.25, 1), top 1s cubic-bezier(0.45, 0, 0.25, 1); }
+.figur--geht { transition: left 1s cubic-bezier(0.25, 0.1, 0.6, 1), top 1s cubic-bezier(0.25, 0.1, 0.6, 1); }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
   .figur, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
 }
+.figur .figur__naechste { position: absolute; left: 0; top: 0; pointer-events: none; }
 .figur img {
   display: block;
   width: auto;
