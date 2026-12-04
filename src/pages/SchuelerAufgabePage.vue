@@ -1062,14 +1062,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 
 /* Eingabe von Zähler und Nenner */
-.kopf--eingabe .bild img { height: 160px; max-width: 240px; }
+.kopf--eingabe .bild img { height: 190px; max-width: 280px; }
 .eingabe { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 0; flex-wrap: wrap; }
 .bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .bruchfeld__zeile { display: flex; align-items: center; gap: 16px; }
-.bruchfeld__name { width: 80px; font-size: 16px; font-weight: 700; color: var(--aufg-gold-1); }
-.bruchfeld__strich { width: 100px; height: 4px; border-radius: var(--radius-rund); background: var(--aufg-frage-text); }
+.bruchfeld__name { width: 86px; font-size: 18px; font-weight: 700; color: var(--aufg-gold-1); }
+.bruchfeld__strich { width: 114px; height: 4px; border-radius: var(--radius-rund); background: var(--aufg-frage-text); }
 .feld {
-  width: 84px; height: 52px; box-sizing: border-box; text-align: center; font: inherit; font-size: 30px; font-weight: 700;
+  width: 98px; height: 60px; box-sizing: border-box; text-align: center; font: inherit; font-size: 36px; font-weight: 700;
   color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
@@ -1077,7 +1077,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .feld--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .feld--richtig { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .feld:disabled { opacity: 0.8; }
-.eingabe .pruefen { width: 190px; height: 54px; font-size: 20px; }
+.eingabe .pruefen { width: 210px; height: 60px; font-size: 22px; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); font-size: 20px; line-height: 1.3; }
 

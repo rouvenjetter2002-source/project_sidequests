@@ -23,7 +23,7 @@ function bildSvg(form: Form, n: number, k: number): string {
   const punkt = (w: number) => `${(100 + r * Math.sin(w)).toFixed(2)} ${(100 - r * Math.cos(w)).toFixed(2)}`
   const stuecke = Array.from({ length: n }, (_, i) => {
     const farbe = i < k ? '#f5a524' : '#ffffff'
-    const rand = `fill="${farbe}" stroke="#33415c" stroke-width="3" stroke-linejoin="round"`
+    const rand = `fill="${farbe}" stroke="#26324a" stroke-width="3.5" stroke-linejoin="round"`
     if (form === 'kreis') {
       const a0 = (2 * Math.PI * i) / n
       const a1 = (2 * Math.PI * (i + 1)) / n
@@ -32,7 +32,7 @@ function bildSvg(form: Form, n: number, k: number): string {
     const z = zelle(form, n, i)
     return `<rect x="${z.x.toFixed(2)}" y="${z.y.toFixed(2)}" width="${z.breite.toFixed(2)}" height="${z.hoehe.toFixed(2)}" ${rand}/>`
   })
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${stuecke.join('')}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" shape-rendering="geometricPrecision">${stuecke.join('')}</svg>`
 }
 
 const formName: Record<Form, string> = { kreis: 'Ein Kreis', streifen: 'Ein Streifen', rechteck: 'Ein Rechteck' }
