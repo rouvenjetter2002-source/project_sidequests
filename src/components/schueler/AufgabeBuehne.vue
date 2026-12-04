@@ -14,7 +14,7 @@ const props = defineProps<{
 }>()
 
 const HOEHE = 330
-const RAND = 88
+const RAND = 118
 /** Höhe des Weges, aus dem Design (zehn Punkte), dazwischen wird gleichmässig gemischt */
 const WELLE = [288.2, 297.2, 295.8, 285, 272.2, 266, 270.7, 283.1, 294.7, 297.7]
 
@@ -43,7 +43,6 @@ const mass = computed(() => (istHandy.value ? 1 : pixelHoehe.value / HOEHE))
 const breite = computed(() => pixelBreite.value / mass.value)
 const viewHoehe = computed(() => (istHandy.value ? pixelHoehe.value : HOEHE))
 const knotenMass = computed(() => (istHandy.value ? 0.72 : 1))
-const fahnenMass = computed(() => (istHandy.value ? 0.46 : 1))
 const REIHE_OBEN = 82
 const REIHE_UNTEN = 136
 const RAND_HANDY = 46
@@ -59,7 +58,7 @@ function hoehe(i: number): number {
   return WELLE[a] + (WELLE[b] - WELLE[a]) * (t - a)
 }
 
-/** Punkte 1 bis n−1; der letzte Punkt ist die Fahne */
+/** Ein Punkt pro Aufgabe (1 bis n) */
 const punkte = computed(() =>
   props.verlauf.map((status, i) => {
     if (istHandy.value) {
@@ -105,26 +104,17 @@ const segmente = computed(() => {
     return { d: `M${von.x} ${von.y} ${kurve(von, pt, i)}`, status: pt.status }
   })
 })
-/** Die Figur steht auf dem Punkt ihrer Aufgabe. Bei der letzten Aufgabe vor der Fahne, am Ende direkt daneben. */
+/** Die Figur steht auf dem Punkt ihrer Aufgabe, am Ende auf dem letzten Punkt. */
 const figurPunkt = computed(() => {
   const p = punkte.value
   if (p.length === 0) return { x: RAND, y: 288 }
-  const letzter = p[p.length - 1]
-  if (props.position >= p.length - 1) {
-    const davor = p[p.length - 2] ?? letzter
-    const richtung = letzter.x >= davor.x ? 1 : -1
-    /* Bei der letzten Aufgabe steht sie auf halbem Weg zur Fahne, am Ende kurz davor */
-    const strecke = Math.abs(letzter.x - davor.x) || 100
-    const abstand = props.position >= p.length ? strecke * 0.22 : strecke * 0.55
-    return { x: letzter.x - richtung * abstand, y: letzter.y }
-  }
-  return p[Math.max(0, props.position)]
+  return p[Math.min(p.length - 1, Math.max(0, props.position))]
 })
 
-/** Der Punkt, auf dem das Kind gerade steht (noch ohne Antwort). Bei der letzten Aufgabe ist es die Fahne. */
+/** Der Punkt, auf dem das Kind gerade steht (noch ohne Antwort) */
 const aktuellerKnoten = computed(() => {
   const p = punkte.value[props.position]
-  return p && props.position < punkte.value.length - 1 && p.status === null ? p : null
+  return p && p.status === null ? p : null
 })
 
 /** Kurzes Hüpfen, solange die Figur zum nächsten Punkt läuft */
@@ -155,13 +145,7 @@ function messeFigur() {
   if (b) figurHalb.value = b / 2
 }
 watch([mass, istHandy, freigestellt], () => nextTick(messeFigur))
-const figurX = computed(() => {
-  const p = punkte.value
-  /* Bei der letzten Aufgabe und am Ende steht die Figur direkt links neben der Fahne, ganz sichtbar und auf derselben Wegkante */
-  const richtung = p.length > 1 && p[p.length - 1].x < p[p.length - 2].x ? -1 : 1
-  const ziel = p.length > 0 && props.position >= p.length - 1 ? p[p.length - 1].x * mass.value - richtung * (figurHalb.value + 22 * fahnenMass.value * mass.value) : figurPunkt.value.x * mass.value
-  return Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, ziel))
-})
+const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, figurPunkt.value.x * mass.value)))
 </script>
 
 <template>
@@ -194,8 +178,7 @@ const figurX = computed(() => {
         <ellipse cx="0" cy="0" rx="34" ry="12" class="knoten-puls" />
       </g>
 
-      <template v-for="(p, i) in punkte" :key="p.nr">
-        <g v-if="i < punkte.length - 1" :key="`${p.nr}-${p.status}`" :transform="`translate(${p.x},${p.y}) scale(${knotenMass})`">
+      <g v-for="(p, i) in punkte" :key="`${p.nr}-${p.status}`" :transform="`translate(${p.x},${p.y}) scale(${knotenMass})`">
           <g :class="{ 'knoten-neu': p.status }">
             <ellipse cx="0" cy="22" rx="19" ry="5" class="schatten" />
             <template v-if="p.status">
@@ -210,27 +193,11 @@ const figurX = computed(() => {
             </template>
           </g>
         </g>
-      </template>
     </svg>
 
     <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? 2 : freigestellt ? -22 : 4)) * mass}px` }">
       <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
     </div>
-
-    <!-- Die Fahne liegt vor der Figur, damit die Figur «bei» der Fahne steht und sie nicht verdeckt -->
-    <svg class="buehne__weg buehne__fahne" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
-      <template v-if="punkte.length">
-        <g :transform="`translate(${punkte[punkte.length - 1].x},${punkte[punkte.length - 1].y}) scale(${fahnenMass})`">
-          <ellipse cx="8" cy="9" rx="30" ry="7" class="fahne-schatten" />
-          <ellipse cx="0" cy="5" rx="15" ry="5.5" class="weg-rand" />
-          <ellipse cx="0" cy="3.5" rx="15" ry="5" class="fahne-sockel" />
-          <rect x="-2.6" y="-92" width="5.2" height="97" rx="2.6" class="fahne-stange" />
-          <circle cx="0" cy="-95" r="5.5" class="fahne-knauf" />
-          <path d="M2.6 -88C17 -97 29 -80 47 -88C55 -91.5 62 -91 67 -88L59 -68L67 -48C62 -51 55 -51.5 47 -48C29 -40 17 -57 2.6 -48Z" class="fahne-tuch" />
-          <path d="M35 -77l8.5 9-8.5 9-8.5-9z" class="fahne-raute" />
-        </g>
-      </template>
-    </svg>
 
     <span class="chip chip--links">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -277,7 +244,6 @@ const figurX = computed(() => {
   position: absolute;
   inset: 0;
 }
-.buehne__fahne { pointer-events: none; }
 .weg {
   fill: none;
   stroke-linecap: round;
