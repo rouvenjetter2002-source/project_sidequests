@@ -91,8 +91,9 @@ function hoch() {
   transform-origin: center;
   transition: fill 0.22s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3), filter 0.22s ease;
 }
-.teil:hover { fill: var(--aufg-faerbe-hover); transform: scale(1.03); }
-.teil:active { transform: scale(0.95); }
+@media (hover: hover) {
+  .teil:hover { fill: var(--aufg-faerbe-hover); }
+}
 .teil--gefaerbt, .teil--gefaerbt:hover { fill: var(--aufg-bild-orange); filter: drop-shadow(0 0 6px var(--aufg-faerbe-glanz)); animation: faerbe-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
 .teil:focus { outline: none; }
 .teil:focus-visible { outline: none; stroke: var(--aufg-gold-1); stroke-width: 5; }
