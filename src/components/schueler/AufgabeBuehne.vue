@@ -49,7 +49,8 @@ const REIHE_UNTEN = 136
 const RAND_HANDY = 46
 const reihenLaenge = computed(() => Math.ceil(anzahl.value / 2))
 
-const fertig = computed(() => props.verlauf.filter((v) => v !== null).length)
+/** Bei welcher Aufgabe das Kind gerade ist (am Ende: die letzte) */
+const aktuelleNr = computed(() => Math.min(props.position + 1, props.verlauf.length))
 
 function hoehe(i: number): number {
   const t = anzahl.value <= 1 ? 0 : (i / (anzahl.value - 1)) * (WELLE.length - 1)
@@ -236,7 +237,7 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
         <circle cx="0" cy="-95" r="5.5" class="fahne-knauf" />
         <path d="M2.6 -88C17 -97 29 -80 47 -88C55 -91.5 62 -91 67 -88L59 -68L67 -48C62 -51 55 -51.5 47 -48C29 -40 17 -57 2.6 -48Z" class="fahne-tuch" />
       </svg>
-      {{ fertig }} / {{ anzahl }}
+      {{ aktuelleNr }} / {{ anzahl }}
     </span>
   </div>
 </template>
