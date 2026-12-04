@@ -12,7 +12,7 @@ import { bildDauer } from './erklaerungsZeit'
 const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
-const merkeKarte = computed(() => ({ titel: 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, merke: true }))
+const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, merke: true }))
 const karten = computed(() => [
   ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, merke: false }))),
   merkeKarte.value,

@@ -169,22 +169,19 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 
 /**
- * Vorlage «Zähler und Nenner benennen» (Brüche, Stufe 1, Multiple Choice ohne Bild).
+ * Vorlage «Zähler und Nenner benennen» (Brüche, Stufe 1, Multiple Choice ohne Bild, immer genau 2 Antworten).
  * Vier Frageformen: untere/obere Zahl (Wort) und «Welche Zahl ist der Nenner/Zähler?» (Zahl).
  */
 export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const erklaerung = (n: number, k: number, form: Form, merke: string): Aufgabe['erklaerung'] => ({
-    schritte: [
-      { titel: 'Unten: der Nenner', text: `Unten steht ${n}. Das ist der Nenner.`, bild: { art: form, n, k, phase: 'alle' } },
-      { titel: 'Oben: der Zähler', text: `Oben steht ${k}. Das ist der Zähler.`, bild: { art: form, n, k, phase: 'gefaerbt' } },
-      { titel: 'Bruch lesen', text: `Oben ${k}, unten ${n}: ${bruch(k, n)}`, bild: { art: form, n, k, phase: 'bruch' } },
-    ],
+  /* Kurze Erklärung: nur die zwei Begriffe, auf einer einzigen Karte */
+  const erklaerung = (n: number, k: number, form: Form): Aufgabe['erklaerung'] => ({
+    schritte: [],
+    merkeTitel: 'Zähler und Nenner',
     merkeBild: { art: form, n, k, phase: 'merke' },
-    merke,
+    merke: 'Zähler (oben): wie viele Teile gemeint sind.\nNenner (unten): in wie viele Teile geteilt wird.',
     kontrolle: null,
   })
-  const MERKE = 'Nenner steht unten: Er nennt die Teile.\nZähler steht oben: Er zählt die gemeinten Teile.'
   const hinweise = (unten: boolean, n: number, k: number): string[] => [
     'Ein Bruch hat zwei Zahlen: eine oben, eine unten, dazwischen den Bruchstrich.',
     'Die obere Zahl heisst Zähler. Die untere Zahl heisst Nenner. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.',
@@ -192,7 +189,8 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   ]
   for (let n = 3; n <= 12; n++) {
     for (let k = 1; k < n; k++) {
-      const form = formenFuer(n)[(n + k) % formenFuer(n).length]
+      const formen = formenFuer(n)
+      const form = formen[(n + k) % formen.length]
       // 1 + 2: Wort für die untere / obere Zahl (nur kleine Brüche, sonst gäbe es zu viele gleiche Fragen)
       if (n <= 8) {
         for (const unten of [true, false]) {
@@ -209,30 +207,18 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
             antworten: [
               { text: richtig, feedback: `Richtig! Die ${unten ? `untere Zahl ${n}` : `obere Zahl ${k}`} heisst ${richtig}.${unten ? ' Sie nennt die Teile.' : ' Sie zählt die gemeinten Teile.'}` },
               { text: anders, feedback: `Der ${anders} steht ${unten ? 'oben, hier die ' + k : 'unten, hier die ' + n}. Gefragt ist die ${unten ? 'untere' : 'obere'} Zahl.` },
-              { text: 'Bruchstrich', feedback: `Der Bruchstrich ist nur der Strich zwischen den Zahlen. Die ${unten ? 'untere' : 'obere'} Zahl heisst ${richtig}.` },
-              { text: 'Ganzes', feedback: `Das Ganze ist die ganze Figur, keine Zahl im Bruch. Die ${unten ? 'untere' : 'obere'} Zahl heisst ${richtig}.` },
             ],
             richtig: 0,
             mischen: true,
             hinweise: hinweise(unten, n, k),
-            erklaerung: erklaerung(n, k, form, MERKE),
+            erklaerung: erklaerung(n, k, form),
           })
         }
       }
-      // 3 + 4: Welche Zahl ist der Nenner / Zähler?
+      // 3 + 4: Welche Zahl ist der Nenner / Zähler? Zur Wahl stehen nur die zwei Zahlen des Bruchs.
       for (const unten of [true, false]) {
         const richtigZahl = unten ? n : k
         const andere = unten ? k : n
-        const kandidaten = [richtigZahl, andere, n - k, n + k]
-        // vierte Antwort muss sich von allen anderen unterscheiden
-        const werte = kandidaten.filter((x, i) => kandidaten.indexOf(x) === i)
-        for (const extra of [n + 1, k + 2, n + 2, 2 * n]) if (werte.length < 4 && !werte.includes(extra)) werte.push(extra)
-        if (werte.length < 4) continue
-        const feedback = (x: number): string => {
-          if (x === richtigZahl) return `Richtig! ${x} ist der ${unten ? 'Nenner' : 'Zähler'}: ${unten ? 'Er steht unter dem Strich.' : 'Er steht über dem Strich.'}`
-          if (x === andere) return `${x} ist der ${unten ? 'Zähler' : 'Nenner'} (${unten ? 'oben' : 'unten'}). Gefragt ist der ${unten ? 'Nenner' : 'Zähler'}.`
-          return `${x} steht gar nicht im Bruch ${bruch(k, n)}. Der ${unten ? 'Nenner ist die Zahl unter' : 'Zähler ist die Zahl über'} dem Strich: ${richtigZahl}.`
-        }
         ergebnis.push({
           id: `zn-zahl-${unten ? 'nenner' : 'zaehler'}-${n}-${k}`,
           vorlage: 'zaehler-nenner',
@@ -241,11 +227,14 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           stufe,
           frage: `Welche Zahl ist der ${unten ? 'Nenner' : 'Zähler'} von ${bruch(k, n)}?`,
           bild: null,
-          antworten: [richtigZahl, ...werte.filter((x) => x !== richtigZahl).slice(0, 3)].map((x) => ({ text: String(x), feedback: feedback(x) })),
+          antworten: [
+            { text: String(richtigZahl), feedback: `Richtig! ${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}: ${unten ? 'Er steht unter dem Strich.' : 'Er steht über dem Strich.'}` },
+            { text: String(andere), feedback: `${andere} ist der ${unten ? 'Zähler (oben)' : 'Nenner (unten)'}. Gefragt ist der ${unten ? 'Nenner' : 'Zähler'}, also die Zahl ${unten ? 'unter' : 'über'} dem Strich: ${richtigZahl}.` },
+          ],
           richtig: 0,
           mischen: true,
           hinweise: hinweise(unten, n, k),
-          erklaerung: erklaerung(n, k, form, MERKE),
+          erklaerung: erklaerung(n, k, form),
         })
       }
     }

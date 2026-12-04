@@ -204,6 +204,8 @@ export interface Erklaerung {
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null }[]
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
+  /** Überschrift der letzten Karte (Standard: «Merke dir») */
+  merkeTitel?: string
   merkeBild: ErklaerungsBild | null
   /** Wie man das Ergebnis prüfen kann (optional) */
   kontrolle: string | null
