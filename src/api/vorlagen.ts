@@ -9,6 +9,8 @@ import { formenFuer, zelle, type Form } from './formen'
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
 /** «1 Teil ist» / «5 Teile sind» */
+/** «ein gefärbtes Teil» / «3 gefärbte Teile» */
+const gefaerbteTeile = (z: number) => (z === 1 ? 'ein gefärbtes Teil' : `${z} gefärbte Teile`)
 const teileSind = (x: number) => (x === 1 ? '1 Teil ist' : `${x} Teile sind`)
 
 /** Je mehr Teile, desto schwerer */
@@ -846,7 +848,7 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
     schritte: [
       {
         titel: 'So geht es',
-        text: `${nenner.length > 2 ? 'Alle' : 'Beide'} haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Aber je grösser die Zahl unten, desto kleiner sind die Teile. Darum ist der Bruch mit der ${gross ? 'kleineren' : 'grösseren'} Zahl unten ${gross ? 'grösser' : 'kleiner'}.`,
+        text: `${nenner.length > 2 ? 'Alle' : 'Beide'} haben ${gefaerbteTeile(z)}. Aber je grösser die Zahl unten, desto kleiner sind die Teile. Darum ist der Bruch mit der ${gross ? 'kleineren' : 'grösseren'} Zahl unten ${gross ? 'grösser' : 'kleiner'}.`,
         bild: null,
         vergleich: { n: nenner[0], zahlen: nenner.map(() => z), gross, nenner },
       },
@@ -858,12 +860,12 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
     kontrolle: null,
   })
   const hinweise = (z: number): string[] => [
-    `Beide Brüche haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Worin unterscheiden sie sich?`,
+    `Beide Brüche haben ${gefaerbteTeile(z)}. Worin unterscheiden sie sich?`,
     'Schau auf die Grösse eines einzelnen Teils: Ist ein Achtel grösser oder kleiner als ein Viertel?',
     'Stell dir eine Pizza vor: In 8 Stücke geschnitten sind die Stücke kleiner als in 4 Stücke geschnitten.',
   ]
   const feedbackRichtig = (z: number, wahl: number, andere: number, gross: boolean) =>
-    `Richtig! Beide haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}, aber ${BRUCHNAME[wahl]} sind ${gross ? 'grösser' : 'kleiner'} als ${BRUCHNAME[andere]}. Darum ist ${bruch(z, wahl)} ${wortGross(gross)}.`
+    `Richtig! Beide haben ${gefaerbteTeile(z)}, aber ${BRUCHNAME[wahl]} sind ${gross ? 'grösser' : 'kleiner'} als ${BRUCHNAME[andere]}. Darum ist ${bruch(z, wahl)} ${wortGross(gross)}.`
   const feedbackFalsch = (z: number, gewaehlt: number, richtigN: number, gross: boolean) =>
     `Fast. Beachte: Je mehr Teile ein Ganzes hat, desto kleiner sind die Teile. ${BRUCHNAME[gewaehlt]} sind ${gross ? 'kleiner' : 'grösser'} als ${BRUCHNAME[richtigN]}, darum ist ${bruch(z, richtigN)} ${wortGross(gross)}.`
 
@@ -932,16 +934,16 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
       bild: null,
       antworten: [
-        { text: bruch(z, richtigN), feedback: `Richtig! Alle drei haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. ${BRUCHNAME[richtigN]} sind ${gross ? 'am grössten' : 'am kleinsten'}, darum ist ${bruch(z, richtigN)} ${gross ? 'der grösste' : 'der kleinste'}.` },
+        { text: bruch(z, richtigN), feedback: `Richtig! Alle drei haben ${gefaerbteTeile(z)}. ${BRUCHNAME[richtigN]} sind ${gross ? 'am grössten' : 'am kleinsten'}, darum ist ${bruch(z, richtigN)} ${gross ? 'der grösste' : 'der kleinste'}.` },
         ...rest.map((n) => ({
           text: bruch(z, n),
-          feedback: `Alle drei haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Je grösser die Zahl unten, desto kleiner die Teile. ${gross ? 'Die grössten Teile' : 'Die kleinsten Teile'} hat ${bruch(z, richtigN)}.`,
+          feedback: `Alle drei haben ${gefaerbteTeile(z)}. Je grösser die Zahl unten, desto kleiner die Teile. ${gross ? 'Die grössten Teile' : 'Die kleinsten Teile'} hat ${bruch(z, richtigN)}.`,
         })),
       ],
       richtig: 0,
       mischen: true,
       hinweise: [
-        `Alle drei Brüche haben ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Entscheidend ist die Grösse der Teile.`,
+        `Alle drei Brüche haben ${gefaerbteTeile(z)}. Entscheidend ist die Grösse der Teile.`,
         `Schau auf die unteren Zahlen: ${nenner.join(', ')}. Welche Teile sind am ${gross ? 'grössten' : 'kleinsten'}?`,
       ],
       erklaerung: erklaerung(z, nenner, gross),
@@ -992,14 +994,14 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     return abstand <= 1 ? 3 : abstand <= 2 ? 2 : n <= 6 || abstand >= 4 ? 1 : 2
   }
   /** Was die Hälfte ist: «4 Teile» bei geradem n, «zwischen 3 und 4 Teilen» bei ungeradem n */
-  const haelfteText = (n: number) => (n % 2 === 0 ? `${n / 2} Teile` : `zwischen ${(n - 1) / 2} und ${(n + 1) / 2} Teilen`)
+  const haelfteSatz = (n: number) => (n % 2 === 0 ? `Die Hälfte von ${n} Teilen sind ${n / 2} Teile.` : `Die Hälfte von ${n} Teilen liegt zwischen ${(n - 1) / 2} und ${(n + 1) / 2} Teilen.`)
   const mitMitte = (n: number, z: number) =>
     bildSvg('streifen', n, z).replace('</svg>', '<line x1="100" y1="54" x2="100" y2="146" stroke="#1f9d4a" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/></svg>')
   const erklaerung = (z: number, n: number): Aufgabe['erklaerung'] => ({
     schritte: [
       {
         titel: 'So geht es',
-        text: `Die Hälfte von ${n} Teilen ist ${haelfteText(n)}. Du hast ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}. Das ist ${['weniger', 'genau gleich viel', 'mehr'][lage(z, n)]}.`,
+        text: `${haelfteSatz(n)} Du hast ${gefaerbteTeile(z)}. Das ist ${['weniger als die Hälfte', 'genau die Hälfte', 'mehr als die Hälfte'][lage(z, n)]}.`,
         bild: null,
         vergleich: { n, zahlen: [z], gross: true, haelfte: true },
       },
@@ -1012,19 +1014,22 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   })
   const hinweise = (n: number): string[] => [
     `Das Ganze hat ${n} Teile. Wie viele Teile wären die Hälfte davon?`,
-    'Vergleiche: Sind die gefärbten Teile weniger, gleich viele oder mehr als die Hälfte?',
+    'Vergleiche: Sind es weniger, gleich viele oder mehr gefärbte Teile als die Hälfte?',
     'Rechenhilfe: Verdopple den Zähler. Ist das Ergebnis kleiner als der Nenner, ist der Bruch kleiner als die Hälfte.',
   ]
-  const feedbackZu = (z: number, n: number, w: number): string => {
+  const vergleichWort = ['weniger als die Hälfte', 'genau die Hälfte', 'mehr als die Hälfte']
+  /** bild = true: Die Frage war «Wie viel ist gefärbt?», also heisst es «mehr/weniger als die Hälfte», sonst «grösser/kleiner» */
+  const feedbackZu = (z: number, n: number, w: number, bild = false): string => {
     const b = bruch(z, n)
-    const halb = `Die Hälfte von ${n} Teilen ist ${haelfteText(n)}. ${b} hat ${z} gefärbte ${z === 1 ? 'Teil' : 'Teile'}`
-    return `${halb}: ${['weniger', 'genau gleich viel', 'mehr'][w]}. ${b} ist ${lageWort[w]}.`
+    const teile = gefaerbteTeile(z)
+    if (bild) return `${haelfteSatz(n)} Gefärbt ${z === 1 ? 'ist 1 Teil' : `sind ${z} Teile`}: Das ist ${vergleichWort[w]}.`
+    return `${haelfteSatz(n)} ${b} hat ${teile}: ${['weniger', 'genau gleich viel', 'mehr'][w]}. ${b} ist ${lageWort[w]}.`
   }
-  const dreiAntworten = (z: number, n: number) => {
+  const dreiAntworten = (z: number, n: number, bild = false) => {
     const richtig = lage(z, n)
-    return lageWort.map((w, i) => ({
+    return (bild ? vergleichWort : lageWort).map((w, i) => ({
       text: gross1(w),
-      feedback: i === richtig ? `Richtig! ${feedbackZu(z, n, richtig)}` : `Nicht ganz. ${feedbackZu(z, n, richtig)}`,
+      feedback: i === richtig ? `Richtig! ${feedbackZu(z, n, richtig, bild)}` : `Nicht ganz. ${feedbackZu(z, n, richtig, bild)}`,
     }))
   }
   const gross1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -1042,9 +1047,9 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schwierigkeit: schwerLage(z, n),
       themaId,
       stufe,
-      frage: 'Wie viel ist gefärbt? Die grüne Linie ist die Mitte.',
+      frage: 'Ist mehr oder weniger als die Hälfte gefärbt? Die grüne Linie ist die Mitte.',
       bild: { svg: mitMitte(n, z), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt, ${z} davon gefärbt, mit einer Linie in der Mitte.` },
-      antworten: dreiAntworten(z, n),
+      antworten: dreiAntworten(z, n, true),
       richtig: lage(z, n),
       mischen: false,
       hinweise: hinweise(n),
@@ -1087,7 +1092,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       bild: null,
       antworten: optionen.map(([a, b], j) => ({
         text: bruch(a, b),
-        feedback: j === 0 ? `Richtig! Die Hälfte von ${b} Teilen sind ${a} Teile. Das ist ${bruch(a, b)}.` : `${bruch(a, b)} ist ${lageWort[lage(a, b)]}. ${feedbackZu(a, b, lage(a, b)).split(': ')[0]}.`,
+        feedback: j === 0 ? `Richtig! Die Hälfte von ${b} Teilen sind ${a} Teile. Das ist ${bruch(a, b)}.` : `${feedbackZu(a, b, lage(a, b))}`,
       })),
       richtig: 0,
       mischen: true,
