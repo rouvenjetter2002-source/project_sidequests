@@ -130,6 +130,8 @@ const BREMS = 0.35
 const BREMS_K = 1 / (1 - BREMS / 2)
 const geht = ref(false)
 const phase = ref<number | null>(null)
+/** Wie weit die Linie zum neuen Punkt schon gezeichnet ist (0 bis 1); gleicher Takt wie die Katze. null = nicht am Laufen */
+const linie = ref<number | null>(null)
 /** Abstand zur Zielstelle, wird beim Laufen von (Start - Ziel) auf 0 gezogen */
 const versatz = ref({ x: 0, y: 0 })
 let laufRaf = 0
@@ -153,6 +155,7 @@ watch(
       const u = (jetzt - start) / dauerMs
       if (u >= 1) {
         phase.value = null
+        linie.value = null
         versatz.value = { x: 0, y: 0 }
         geht.value = false
         return
@@ -161,10 +164,12 @@ watch(
       const q = u < a ? u : u - (u - a) ** 2 / (2 * BREMS)
       const fertig = Math.min(1, q * BREMS_K)
       phase.value = fertig * zyklen
+      linie.value = fertig
       versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
       laufRaf = requestAnimationFrame(takt)
     }
     versatz.value = { x: dx, y: dy }
+    linie.value = 0
     laufRaf = requestAnimationFrame(takt)
   },
 )
@@ -200,8 +205,8 @@ const figurX = computed(() => klemmeX(figurPunkt.value.x * mass.value))
       <path :d="weg" class="weg weg--flaeche" />
       <path :d="weg" class="weg weg--punkte" />
       <template v-for="(seg, i) in segmente" :key="i">
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position ? 'weg--aktuell' : ''" />
-        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position ? 'weg--aktuell-punkte' : ''" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position ? 'weg--aktuell' : ''" :style="linie !== null && i === position ? { strokeDashoffset: 1 - linie, transition: 'stroke 0.45s ease, stroke-opacity 0.45s ease' } : undefined" />
+        <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position ? 'weg--aktuell-punkte' : ''" :style="linie !== null && i === position ? { strokeOpacity: 0 } : undefined" />
       </template>
 
       <!-- Hier bist du: grauer Ring flach auf dem Weg, hinter der Figur -->
