@@ -702,17 +702,20 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt, ${k} davon gefärbt.`,
     feedback: '',
   })
-  const erklaerung = (n: number, a: number, b: number, gross: boolean): Aufgabe['erklaerung'] => ({
+  /** zahlen = die Zähler, wie sie im Bild untereinander stehen */
+  const erklaerung = (n: number, zahlen: number[], gross: boolean): Aufgabe['erklaerung'] => ({
     schritte: [
       {
         titel: 'So geht es',
-        text: `Unten steht bei beiden ${n}: Die Teile sind gleich gross. Jetzt zählst du nur die gefärbten Teile: ${a} gegen ${b}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${gross ? 'grösser' : 'kleiner'}.`,
+        text: `Unten steht überall ${n}: Alle Teile sind gleich gross. Jetzt zählst du nur die gefärbten Teile. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${gross ? 'grösser' : 'kleiner'}.`,
         bild: null,
+        vergleich: { n, zahlen, gross },
       },
     ],
     merkeTitel: 'Merke dir',
     merkeBild: null,
-    merke: 'Gleicher Nenner: Die Teile sind gleich gross.\nDer Bruch mit dem grösseren Zähler ist grösser.\nBeispiel: {5|8} ist grösser als {3|8}.',
+    merkeVergleich: { n: 8, zahlen: [3, 5], gross: true, ruhig: true },
+    merke: 'Gleicher Nenner: Die Teile sind gleich gross.\nDer Bruch mit dem grösseren Zähler ist grösser.',
     kontrolle: null,
   })
   const hinweise = (gross: boolean): string[] => [
@@ -753,7 +756,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
         richtig: 0,
         mischen: true,
         hinweise: hinweise(gross),
-        erklaerung: erklaerung(n, richtigK, falschK, gross),
+        erklaerung: erklaerung(n, gross ? [falschK, richtigK] : [richtigK, falschK], gross),
       })
     }
   }
@@ -780,7 +783,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       richtig: 0,
       mischen: true,
       hinweise: hinweise(gross),
-      erklaerung: erklaerung(n, richtigK, falschK, gross),
+      erklaerung: erklaerung(n, gross ? [falschK, richtigK] : [richtigK, falschK], gross),
     })
   })
 
@@ -814,7 +817,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
           'Alle drei Brüche haben unten die gleiche Zahl. Das heisst: Die Teile sind gleich gross.',
           `Schau nur auf die oberen Zahlen: ${zahlen.join(', ')}. Welche ist die ${gross ? 'grösste' : 'kleinste'}?`,
         ],
-        erklaerung: erklaerung(n, richtigK, rest[0], gross),
+        erklaerung: erklaerung(n, zahlen, gross),
       })
     }
   }

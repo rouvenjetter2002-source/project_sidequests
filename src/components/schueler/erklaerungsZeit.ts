@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsBild } from '../../api'
+import type { ErklaerungsBild, ErklaerungsVergleich } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -20,4 +20,13 @@ export function bildDauer(bild: ErklaerungsBild | null): number {
   const roh =
     bild.phase === 'alle' ? endeAlle(bild.n) + EINBLENDEN : bild.phase === 'gefaerbt' ? endeGefaerbt(bild.k) + EINBLENDEN : bild.phase === 'bruch' ? 0.5 + EINBLENDEN : 0.6
   return Math.max(MINDESTENS, roh)
+}
+
+/** Vergleichsbild: Zeit pro gefärbtem Teil (kürzer, wenn viele Teile gezählt werden) */
+export const vergleichSchritt = (v: ErklaerungsVergleich) => Math.min(0.15, 2.0 / Math.max(1, v.zahlen.reduce((a, b) => a + b, 0)))
+/** Dauer des Vergleichsbilds in Sekunden */
+export function vergleichDauer(v: ErklaerungsVergleich): number {
+  if (v.ruhig) return MINDESTENS
+  const summe = v.zahlen.reduce((a, b) => a + b, 0)
+  return Math.max(MINDESTENS, START + summe * vergleichSchritt(v) + 1.0)
 }

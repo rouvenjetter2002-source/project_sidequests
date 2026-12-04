@@ -200,8 +200,19 @@ export interface ErklaerungsBild {
 }
 
 /** Die Erklärung nach einer falschen Antwort: eine Karte pro Schritt, am Ende der Merksatz */
+/** Bild zum Vergleichen: Streifen untereinander, alle mit n gleich grossen Teilen und «zahlen[i]» gefärbten. */
+export interface ErklaerungsVergleich {
+  n: number
+  zahlen: number[]
+  /** true = der grösste Bruch ist gesucht, false = der kleinste */
+  gross: boolean
+  /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
+  ruhig?: boolean
+}
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich }[]
+  /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
+  merkeVergleich?: ErklaerungsVergleich
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
