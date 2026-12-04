@@ -240,6 +240,16 @@ export interface Aufgabe {
   erklaerung: Erklaerung
   /** Kann leer sein. Mehrere Hinweise werden nacheinander gekauft. */
   hinweise: string[]
+  /** Eingabeaufgabe: Das Kind tippt Zähler und Nenner selbst (statt eine Antwort zu wählen). «antworten» enthält dann nur die richtige Lösung als Text. */
+  eingabe?: AufgabeEingabe
+}
+
+/** Richtige Zahlen und passende Rückmeldungen für eine Bruch-Eingabe */
+export interface AufgabeEingabe {
+  zaehler: number
+  nenner: number
+  /** Rückmeldung je nach Fehler */
+  rueck: { vertauscht: string; zaehler: string; nenner: string; beide: string }
 }
 
 /** Eine Übungsrunde. Ohne Aufgaben gibt es für das Thema noch nichts zu üben. */

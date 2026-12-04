@@ -42,6 +42,13 @@ const erklaerungKurz = computed(() => !!runde.value && !!aufgabe.value && runde.
 const ergebnis = ref<RundenErgebnis | null>(null)
 const buchstaben = ['A', 'B', 'C', 'D', 'E', 'F']
 const untenEl = ref<HTMLElement | null>(null)
+/** Eingabeaufgabe: Zähler und Nenner als Text, Versuch (0 = erster, 1 = zweiter), Rückmeldung nach dem ersten Fehler */
+const eingabeZaehler = ref('')
+const eingabeNenner = ref('')
+const versuch = ref(0)
+const versuchRueck = ref('')
+const eingabeFalsch = ref(false)
+const eingabeBereit = computed(() => eingabeZaehler.value !== '' && eingabeNenner.value !== '')
 
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
@@ -84,6 +91,43 @@ function neueAufgabe() {
   erklaerungOffen.value = false
   erklaerungGelesen.value = false
   erklaerungPflichtJetzt.value = false
+  eingabeZaehler.value = ''
+  eingabeNenner.value = ''
+  versuch.value = 0
+  versuchRueck.value = ''
+  eingabeFalsch.value = false
+}
+
+/** Nur Ziffern, höchstens 2 Stellen */
+function nurZiffern(e: Event, welche: 'z' | 'n') {
+  const el = e.target as HTMLInputElement
+  const t = el.value.replace(/\D/g, '').slice(0, 2)
+  el.value = t
+  if (welche === 'z') eingabeZaehler.value = t
+  else eingabeNenner.value = t
+  eingabeFalsch.value = false
+}
+
+/** «Prüfen»: beim ersten Fehler Rückmeldung und noch ein Versuch, beim zweiten Fehler zählt es als falsch */
+function pruefen(quelle: HTMLElement | null) {
+  const a = aufgabe.value
+  const ein = a?.eingabe
+  if (!a || !ein || phase.value !== 'frage' || !eingabeBereit.value) return
+  const z = Number(eingabeZaehler.value)
+  const n = Number(eingabeNenner.value)
+  if (z === ein.zaehler && n === ein.nenner) {
+    antworten(0, quelle)
+    return
+  }
+  const rueck = z === ein.nenner && n === ein.zaehler ? ein.rueck.vertauscht : z === ein.zaehler ? ein.rueck.nenner : n === ein.nenner ? ein.rueck.zaehler : ein.rueck.beide
+  if (versuch.value === 0) {
+    versuch.value = 1
+    versuchRueck.value = rueck
+    eingabeFalsch.value = true
+    return
+  }
+  versuchRueck.value = rueck
+  antworten(1, quelle)
 }
 
 function setzeKontostand(coins: number) {
@@ -338,6 +382,10 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.eingabe) {
+      if (e.key === 'Enter') { e.preventDefault(); pruefen(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     const i = k.length === 1 ? Math.max('abcdef'.indexOf(k), '123456'.indexOf(k)) : -1
     if (i >= 0 && i < aufgabe.value.antworten.length) {
       e.preventDefault()
@@ -366,6 +414,7 @@ const frageFaktor = computed(() => {
 const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
+  if (a.eingabe) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
 const leisteLang = computed(() => klartext(feedbackText.value).length > 48)
@@ -444,7 +493,22 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
 
-      <div class="antworten" :class="{ 'antworten--bilder': bilderAntworten }">
+      <div v-if="aufgabe.eingabe" class="eingabe" :class="{ 'eingabe--falsch': eingabeFalsch }">
+        <div class="bruchfeld">
+          <label class="bruchfeld__zeile">
+            <input class="feld" :class="{ 'feld--falsch': eingabeFalsch }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZaehler" :disabled="phase !== 'frage'" aria-label="Zähler (oben)" @input="nurZiffern($event, 'z')" />
+            <span class="bruchfeld__name">Zähler</span>
+          </label>
+          <span class="bruchfeld__strich" aria-hidden="true" />
+          <label class="bruchfeld__zeile">
+            <input class="feld" :class="{ 'feld--falsch': eingabeFalsch }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeNenner" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="nurZiffern($event, 'n')" />
+            <span class="bruchfeld__name">Nenner</span>
+          </label>
+        </div>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
+      </div>
+
+      <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }">
         <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
           <button
             type="button"
@@ -472,6 +536,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Unten: Hinweis oder Rückmeldung -->
       <div ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
+          <p v-if="versuchRueck" class="versuch" role="status"><b>Noch nicht ganz.</b> {{ versuchRueck }} Versuche es noch einmal.</p>
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
               <span class="hinweis__glut" aria-hidden="true">
@@ -816,7 +881,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 14px 0 20px;
   border-radius: 12px;
 }
-.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; min-height: 100px; padding: 0; }
+.leiste--frage { justify-content: flex-end; align-items: center; gap: 16px; min-height: 100px; flex-wrap: wrap; padding: 0; }
 .leiste__hinweis { font-size: 20px; font-weight: 600; color: var(--aufg-falsch); }
 .leiste:not(.leiste--frage) { animation: rein 0.35s ease-out; }
 .leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
@@ -991,6 +1056,22 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 10px;
 }
 
+/* Eingabe von Zähler und Nenner */
+.eingabe { display: flex; align-items: center; justify-content: center; gap: 40px; margin-top: 8px; flex-wrap: wrap; }
+.bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.bruchfeld__zeile { display: flex; align-items: center; gap: 16px; }
+.bruchfeld__name { width: 90px; font-size: 19px; font-weight: 700; color: var(--aufg-gold-1); }
+.bruchfeld__strich { width: 150px; height: 5px; border-radius: var(--radius-rund); background: var(--aufg-frage-text); }
+.feld {
+  width: 110px; height: 66px; box-sizing: border-box; text-align: center; font: inherit; font-size: 40px; font-weight: 700;
+  color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
+}
+.feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
+.feld--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
+.feld:disabled { opacity: 0.8; }
+.pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
+.versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); font-size: 20px; line-height: 1.3; }
+
 /* Ende */
 .ende-kopf {
   display: flex;
@@ -1088,6 +1169,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
   .bild img { height: 128px; max-width: 100%; }
+  .eingabe { gap: 18px; }
+  .feld { width: 96px; height: 60px; font-size: 34px; }
+  .bruchfeld__strich { width: 130px; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
   .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
   .antworten--bilder .antwort { height: auto; padding: 8px; }

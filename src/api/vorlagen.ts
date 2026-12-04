@@ -344,3 +344,55 @@ export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Bruch schreiben» (Brüche, Stufe 1, Eingabe von Zähler und Nenner).
+ * n = Teile insgesamt (2 bis 12), k = gefärbte Teile (1 bis n−1). Zwei Versuche.
+ */
+export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 12; n++) {
+    for (let k = 1; k < n; k++) {
+      const formen = formenFuer(n)
+      const form = formen[(n + k) % formen.length]
+      ergebnis.push({
+        id: `bruch-schreiben-${n}-${k}`,
+        vorlage: 'bruch-schreiben',
+        schwierigkeit: schwierigkeitVon(n),
+        themaId,
+        stufe,
+        frage: 'Schreibe den Bruch, der gefärbt ist.',
+        bild: {
+          svg: bildSvg(form, n, k),
+          alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt.`,
+        },
+        antworten: [{ text: bruch(k, n), feedback: `Richtig! Von ${n} Teilen ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt: ${bruch(k, n)}.` }],
+        richtig: 0,
+        mischen: false,
+        eingabe: {
+          zaehler: k,
+          nenner: n,
+          rueck: {
+            vertauscht: 'Fast! Der Zähler steht oben und zählt die gefärbten Teile. Der Nenner steht unten.',
+            zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.',
+            nenner: 'Der Zähler stimmt. Zähle jetzt alle Teile, nicht nur die gefärbten.',
+            beide: 'Zähle zuerst alle Teile (Nenner), dann die gefärbten (Zähler).',
+          },
+        },
+        hinweise: [
+          'Der Nenner ist die Anzahl aller gleich grossen Teile.',
+          'Der Zähler ist die Anzahl der gefärbten Teile.',
+          `Zähle alle Teile: Das sind ${n}. Und jetzt die gefärbten: ${k === 1 ? 'Das ist 1 Teil' : `Das sind ${k}`}.`,
+        ],
+        erklaerung: {
+          schritte: [],
+          merkeTitel: 'Bruch schreiben',
+          merkeBild: { art: form, n, k, phase: 'merke' },
+          merke: 'Zähler (oben): die gefärbten Teile.\nNenner (unten): alle Teile.',
+          kontrolle: null,
+        },
+      })
+    }
+  }
+  return ergebnis
+}
