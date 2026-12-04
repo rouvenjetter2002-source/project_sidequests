@@ -496,7 +496,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <div class="kopf" :class="{ 'kopf--bild': bildUrl }">
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
@@ -1061,19 +1061,21 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 
 /* Eingabe von Zähler und Nenner */
-.eingabe { display: flex; align-items: center; justify-content: center; gap: 40px; margin-top: 8px; flex-wrap: wrap; }
-.bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.kopf--eingabe .bild img { height: 160px; max-width: 240px; }
+.eingabe { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 0; flex-wrap: wrap; }
+.bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .bruchfeld__zeile { display: flex; align-items: center; gap: 16px; }
-.bruchfeld__name { width: 90px; font-size: 19px; font-weight: 700; color: var(--aufg-gold-1); }
-.bruchfeld__strich { width: 150px; height: 5px; border-radius: var(--radius-rund); background: var(--aufg-frage-text); }
+.bruchfeld__name { width: 80px; font-size: 16px; font-weight: 700; color: var(--aufg-gold-1); }
+.bruchfeld__strich { width: 100px; height: 4px; border-radius: var(--radius-rund); background: var(--aufg-frage-text); }
 .feld {
-  width: 110px; height: 66px; box-sizing: border-box; text-align: center; font: inherit; font-size: 40px; font-weight: 700;
+  width: 84px; height: 52px; box-sizing: border-box; text-align: center; font: inherit; font-size: 30px; font-weight: 700;
   color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .feld--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
 .feld--richtig { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .feld:disabled { opacity: 0.8; }
+.eingabe .pruefen { width: 190px; height: 54px; font-size: 20px; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); font-size: 20px; line-height: 1.3; }
 
@@ -1174,9 +1176,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
-  .eingabe { gap: 18px; }
-  .feld { width: 96px; height: 60px; font-size: 34px; }
-  .bruchfeld__strich { width: 130px; }
+  .eingabe { gap: 14px; }
+  .kopf--eingabe .bild img { height: min(40vw, 150px); }
+  .feld { width: 80px; height: 50px; font-size: 28px; }
+  .eingabe .pruefen { width: 100%; height: 52px; }
+  .bruchfeld__strich { width: 100px; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
   .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
   .antworten--bilder .antwort { height: auto; padding: 8px; }
