@@ -56,6 +56,10 @@ const versuchFast = computed(() => !!aufgabe.value?.faerben || [feldZ.value, fel
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
 const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
+function faerbeSetzen(i: number, wert: boolean) {
+  if (phase.value !== 'frage') return
+  gefaerbt.value[i] = wert
+}
 function faerbeUmschalten(i: number) {
   if (phase.value !== 'frage') return
   gefaerbt.value[i] = !gefaerbt.value[i]
@@ -563,10 +567,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.faerben" class="eingabe eingabe--faerben">
         <div class="faerbebild">
-          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" />
+          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" @setzen="faerbeSetzen" />
         </div>
         <div class="faerbe-seite">
-          <p class="faerbe-hilfe">Tippe auf die Teile, die du färben willst. Tippe nochmals, um die Farbe wegzunehmen.</p>
+          <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. Streiche über gefärbte Teile, um die Farbe wegzunehmen.</p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === 0" @click="pruefenFaerben($event.currentTarget as HTMLElement)">Prüfen</button>
         </div>
       </div>

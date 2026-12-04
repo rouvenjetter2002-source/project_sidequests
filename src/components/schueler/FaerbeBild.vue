@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { zelle } from '../../api'
 
 const props = defineProps<{ art: 'kreis' | 'streifen' | 'rechteck'; n: number; gefaerbt: boolean[]; gesperrt: boolean }>()
-const emit = defineEmits<{ (e: 'umschalten', i: number): void }>()
+const emit = defineEmits<{ (e: 'umschalten', i: number): void; (e: 'setzen', i: number, gefaerbt: boolean): void }>()
 
 const R = 86
 const punkt = (w: number) => `${(100 + R * Math.sin(w)).toFixed(2)} ${(100 - R * Math.cos(w)).toFixed(2)}`
@@ -23,21 +23,47 @@ const formName = computed(() => ({ kreis: 'Kreis', streifen: 'Streifen', rechtec
 function umschalten(i: number) {
   if (!props.gesperrt) emit('umschalten', i)
 }
+
+/* Drüberstreichen: Wer auf ein weisses Teil drückt, färbt alle Teile, über die er streicht. Wer auf ein gefärbtes drückt, nimmt die Farbe weg. */
+let streichen: { modus: boolean; zuletzt: number } | null = null
+function teilBei(x: number, y: number): number | null {
+  const el = document.elementFromPoint(x, y) as HTMLElement | null
+  const i = el?.dataset?.i
+  return i === undefined ? null : Number(i)
+}
+function runter(e: PointerEvent) {
+  if (props.gesperrt) return
+  const i = teilBei(e.clientX, e.clientY)
+  if (i === null) return
+  streichen = { modus: !props.gefaerbt[i], zuletzt: i }
+  ;(e.currentTarget as SVGElement).setPointerCapture?.(e.pointerId)
+  emit('setzen', i, streichen.modus)
+}
+function bewegt(e: PointerEvent) {
+  if (!streichen) return
+  const i = teilBei(e.clientX, e.clientY)
+  if (i === null || i === streichen.zuletzt) return
+  streichen.zuletzt = i
+  if (!!props.gefaerbt[i] !== streichen.modus) emit('setzen', i, streichen.modus)
+}
+function hoch() {
+  streichen = null
+}
 </script>
 
 <template>
-  <svg class="faerbe" :class="{ 'faerbe--gesperrt': gesperrt }" viewBox="0 0 200 200" role="group" :aria-label="`${formName} mit ${n} gleich grossen Teilen. Tippe auf Teile, um sie zu färben.`">
+  <svg class="faerbe" :class="{ 'faerbe--gesperrt': gesperrt }" viewBox="0 0 200 200" role="group" @pointerdown.prevent="runter" @pointermove="bewegt" @pointerup="hoch" @pointercancel="hoch" :aria-label="`${formName} mit ${n} gleich grossen Teilen. Tippe auf Teile, um sie zu färben.`">
     <path
       v-for="(d, i) in teile"
       :key="i"
       :d="d"
+      :data-i="i"
       class="teil"
       :class="{ 'teil--gefaerbt': gefaerbt[i] }"
       role="button"
       :tabindex="gesperrt ? -1 : 0"
       :aria-pressed="!!gefaerbt[i]"
       :aria-label="`Teil ${i + 1} von ${n}`"
-      @click="umschalten(i)"
       @keydown.enter.prevent="umschalten(i)"
       @keydown.space.prevent="umschalten(i)"
     />
@@ -45,7 +71,7 @@ function umschalten(i: number) {
 </template>
 
 <style scoped>
-.faerbe { display: block; width: 100%; height: 100%; overflow: visible; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.faerbe { display: block; width: 100%; height: 100%; overflow: visible; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .teil {
   fill: var(--aufg-faerbe-leer);
   stroke: var(--aufg-faerbe-linie);
