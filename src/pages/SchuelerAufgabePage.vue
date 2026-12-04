@@ -315,8 +315,8 @@ async function zoomSchliessen() {
   const karte = zoomKarte.value
   if (!zoom.value) return
   if (karte && zoomQuelle && zoomBewegt && !bewegungAus()) {
-    zoomHintergrund.value?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'both' })
-    const flug = karte.animate([{ transform: 'none' }, { transform: zoomStart(zoomQuelle, karte) }], { duration: 200, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'both' })
+    zoomHintergrund.value?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: 'linear', fill: 'both' })
+    const flug = karte.animate([{ transform: 'none' }, { transform: zoomStart(zoomQuelle, karte) }], { duration: 110, easing: 'ease-out', fill: 'both' })
     await flug.finished.catch(() => undefined)
   }
   zoom.value = null
