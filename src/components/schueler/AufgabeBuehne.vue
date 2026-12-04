@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { hintergrundBilder, katzeLauf, katzeSteht } from '../../assets/design'
+import { hintergrundBilder } from '../../assets/design'
+import KatzeFigur from './KatzeFigur.vue'
 
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
@@ -117,67 +118,56 @@ const aktuellerKnoten = computed(() => {
   return p && p.status === null ? p : null
 })
 
-/** Kurzes Hüpfen, solange die Figur zum nächsten Punkt läuft */
+/**
+ * Die Katze läuft von Punkt zu Punkt. Pro ganzem Schrittzyklus legt sie etwa 0,7 Katzenhöhen zurück
+ * (gemessen an den Bildern); so viele Schritte läuft sie, damit die Füsse nicht über den Boden rutschen.
+ * Sie gleitet gleichmässig, und am Ende steht sie ruhig auf dem Stehbild.
+ */
+const SCHRITT_LAENGE = 0.7
+const ZYKLUS_MS = 800
 const geht = ref(false)
-let gehtZeit: ReturnType<typeof setTimeout> | undefined
+const phase = ref<number | null>(null)
+const dauer = ref(1000)
+let laufRaf = 0
 watch(
   () => props.position,
-  () => {
+  (neu, alt) => {
+    const p = punkte.value
+    const von = p[Math.min(p.length - 1, Math.max(0, alt))]
+    const nach = p[Math.min(p.length - 1, Math.max(0, neu))]
+    if (!von || !nach) return
+    const weg = Math.hypot((nach.x - von.x) * mass.value, (nach.y - von.y) * mass.value)
+    const zyklen = Math.max(1, Math.round(weg / (SCHRITT_LAENGE * FIGUR_HOEHE.value * mass.value)))
+    dauer.value = zyklen * ZYKLUS_MS
+    cancelAnimationFrame(laufRaf)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     geht.value = true
-    clearTimeout(gehtZeit)
-    gehtZeit = setTimeout(() => (geht.value = false), 1000)
+    const start = performance.now()
+    const takt = (jetzt: number) => {
+      const t = (jetzt - start) / ZYKLUS_MS
+      if (t >= zyklen) {
+        phase.value = null
+        geht.value = false
+        return
+      }
+      phase.value = t
+      laufRaf = requestAnimationFrame(takt)
+    }
+    laufRaf = requestAnimationFrame(takt)
   },
 )
+onUnmounted(() => cancelAnimationFrame(laufRaf))
 
 /** Ohne gewählten Hintergrund (z. B. neu angemeldet) bleibt die Bühne schlicht */
 const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
-/**
- * Es gibt nur die Katze: Stehbild, beim Weiterlaufen die zwölf Laufbilder, weich überblendet.
- * Ein Lauf dauert genau einen Schrittzyklus und endet auf dem Stehbild (= erstes Laufbild).
- * Danach wird nichts mehr geändert, die Katze steht ruhig.
- */
-const LAUF_MS = 1000
-const laufA = ref(0)
-const laufB = ref(1)
-const mischung = ref(0)
-let laufRaf = 0
-function laufStart() {
-  const start = performance.now()
-  const takt = (jetzt: number) => {
-    const t = ((jetzt - start) / LAUF_MS) * katzeLauf.length
-    if (t >= katzeLauf.length) {
-      geht.value = false
-      return
-    }
-    const i = Math.floor(t)
-    const f = t - i
-    laufA.value = i
-    laufB.value = (i + 1) % katzeLauf.length
-    mischung.value = f * f * (3 - 2 * f)
-    laufRaf = requestAnimationFrame(takt)
-  }
-  laufRaf = requestAnimationFrame(takt)
-}
-watch(geht, (an) => {
-  cancelAnimationFrame(laufRaf)
-  laufA.value = 0
-  laufB.value = 1
-  mischung.value = 0
-  if (an) laufStart()
-})
-const karte = computed(() => (geht.value ? katzeLauf[laufA.value] : katzeSteht))
-const karteB = computed(() => (geht.value ? katzeLauf[laufB.value] : ''))
-onUnmounted(() => { cancelAnimationFrame(laufRaf); clearTimeout(gehtZeit) })
-/* Laufbilder vorab laden, damit beim ersten Schritt nichts flackert */
-;[katzeSteht, ...katzeLauf].forEach((u) => { new Image().src = u })
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
 const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
 const FIGUR_BREITE = computed(() => (istHandy.value ? 80 : 260))
 /** Wirkliche halbe Breite der Figur (je nach Figur verschieden), damit sie genau auf dem Punkt steht und nur am Rand nach innen rutscht */
-const figurBild = ref<HTMLImageElement | null>(null)
+const figurBild = ref<InstanceType<typeof KatzeFigur> | null>(null)
 const figurHalb = ref(FIGUR_BREITE.value / 2)
 function messeFigur() {
-  const b = figurBild.value?.offsetWidth
+  const b = (figurBild.value?.$el as HTMLElement | undefined)?.offsetWidth
   if (b) figurHalb.value = b / 2
 }
 watch([mass, istHandy], () => nextTick(messeFigur))
@@ -231,9 +221,8 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
         </g>
     </svg>
 
-    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px` }">
-      <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
-      <img v-if="karteB" :src="karteB" alt="" class="figur__naechste" :style="{ height: `${FIGUR_HOEHE * mass}px`, opacity: mischung }" />
+    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transitionDuration: `${dauer}ms` }">
+      <KatzeFigur ref="figurBild" :hoehe="FIGUR_HOEHE * mass" :phase="phase" @geladen="messeFigur" />
     </div>
 
     <span class="chip chip--links">
@@ -326,18 +315,10 @@ const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, 
   transform: translateX(-50%);
 }
 /* Nur beim Weiterlaufen gleiten; beim Öffnen der Seite bleibt die Figur einfach stehen */
-.figur--geht { transition: left 1s cubic-bezier(0.25, 0.1, 0.6, 1), top 1s cubic-bezier(0.25, 0.1, 0.6, 1); }
+.figur--geht { transition-property: left, top; transition-timing-function: linear; }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
   .figur, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
-}
-.figur .figur__naechste { position: absolute; left: 0; top: 0; pointer-events: none; }
-.figur img {
-  display: block;
-  width: auto;
-  object-fit: contain;
-  object-position: 50% 100%;
-  filter: drop-shadow(0 8px 8px var(--aufg-schatten-dunkel));
 }
 .chip {
   position: absolute;
