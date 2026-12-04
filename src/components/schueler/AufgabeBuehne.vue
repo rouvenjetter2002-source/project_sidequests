@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { figurBilder, figurKarten, hintergrundBilder } from '../../assets/design'
 
 const props = defineProps<{
@@ -140,7 +140,15 @@ const karte = computed(() => freigestellt.value ?? (props.figur ? figurKarten[pr
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
 const FIGUR_HOEHE = computed(() => (istHandy.value ? 50 : 196))
 const FIGUR_BREITE = computed(() => (istHandy.value ? 76 : 260))
-const figurX = computed(() => Math.min(pixelBreite.value - FIGUR_BREITE.value / 2 - 4, Math.max(FIGUR_BREITE.value / 2 + 4, figurPunkt.value.x * mass.value)))
+/** Wirkliche halbe Breite der Figur (je nach Figur verschieden), damit sie genau auf dem Punkt steht und nur am Rand nach innen rutscht */
+const figurBild = ref<HTMLImageElement | null>(null)
+const figurHalb = ref(FIGUR_BREITE.value / 2)
+function messeFigur() {
+  const b = figurBild.value?.offsetWidth
+  if (b) figurHalb.value = b / 2
+}
+watch([mass, istHandy, freigestellt], () => nextTick(messeFigur))
+const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, figurPunkt.value.x * mass.value)))
 </script>
 
 <template>
@@ -186,8 +194,8 @@ const figurX = computed(() => Math.min(pixelBreite.value - FIGUR_BREITE.value / 
       </template>
     </svg>
 
-    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? 2 : freigestellt ? 6 : 30)) * mass}px` }">
-      <img v-if="karte" :src="karte" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
+    <div class="figur" :class="{ 'figur--geht': geht }" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? 2 : freigestellt ? -22 : 4)) * mass}px` }">
+      <img v-if="karte" ref="figurBild" :src="karte" @load="messeFigur" :alt="figur ?? ''" :class="{ 'figur--karte': !freigestellt }" :style="{ height: `${FIGUR_HOEHE * mass}px`, maxWidth: `${FIGUR_BREITE * mass}px` }" />
     </div>
 
     <!-- Die Fahne liegt vor der Figur, damit die Figur «bei» der Fahne steht und sie nicht verdeckt -->

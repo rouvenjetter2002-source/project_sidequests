@@ -281,7 +281,57 @@ function konfetti(menge: number) {
 }
 
 /** Tastatur am Computer: A–D oder 1–4 antwortet, H kauft einen Hinweis, Enter geht weiter */
+/* Bild vergrössern: weiche Bewegung von der kleinen Position in die Mitte und zurück */
+const zoom = ref<{ url: string; alt: string; breite: number; hoehe: number } | null>(null)
+const zoomKarte = ref<HTMLElement | null>(null)
+const zoomHintergrund = ref<HTMLElement | null>(null)
+let zoomQuelle: HTMLElement | null = null
+let zoomBewegt = false
+const bewegungAus = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+/** Verschiebung und Verkleinerung, damit die grosse Karte genau auf der kleinen Quelle liegt */
+function zoomStart(quelle: HTMLElement, karte: HTMLElement) {
+  const a = quelle.getBoundingClientRect()
+  const b = karte.getBoundingClientRect()
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2)
+  const dy = a.top + a.height / 2 - (b.top + b.height / 2)
+  return `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`
+}
+async function zoomOeffnen(url: string, alt: string, quelle: HTMLElement | null) {
+  if (zoom.value || !quelle) return
+  const a = quelle.getBoundingClientRect()
+  if (a.width === 0 || a.height === 0) return
+  /* So gross wie möglich, im Seitenverhältnis des kleinen Bildes */
+  const faktor = Math.min((window.innerWidth * 0.9) / a.width, (window.innerHeight * 0.82) / a.height)
+  zoomQuelle = quelle
+  zoom.value = { url, alt, breite: a.width * faktor, hoehe: a.height * faktor }
+  await nextTick()
+  const karte = zoomKarte.value
+  if (!karte || bewegungAus()) return
+  zoomBewegt = true
+  zoomHintergrund.value?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out', fill: 'both' })
+  karte.animate([{ transform: zoomStart(quelle, karte) }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' })
+}
+async function zoomSchliessen() {
+  const karte = zoomKarte.value
+  if (!zoom.value) return
+  if (karte && zoomQuelle && zoomBewegt && !bewegungAus()) {
+    zoomHintergrund.value?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'both' })
+    const flug = karte.animate([{ transform: 'none' }, { transform: zoomStart(zoomQuelle, karte) }], { duration: 380, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'both' })
+    await flug.finished.catch(() => undefined)
+  }
+  zoom.value = null
+  zoomQuelle = null
+  zoomBewegt = false
+}
+
 function taste(e: KeyboardEvent) {
+  if (zoom.value) {
+    if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      zoomSchliessen()
+    }
+    return
+  }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !runde.value) return
   const ziel = e.target as HTMLElement | null
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
@@ -382,7 +432,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
       <div class="kopf" :class="{ 'kopf--bild': bildUrl }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
-        <figure v-if="bildUrl" class="bild"><img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" /></figure>
+        <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" title="Bild vergrössern" aria-label="Bild vergrössern" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
+          <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
+          <span class="lupe" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg></span>
+        </button>
       </div>
 
       <div class="antworten" :class="{ 'antworten--bilder': bilderAntworten }">
@@ -397,6 +450,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
             <img v-if="antwort.svg" class="antwort__bild" :src="svgUrl(antwort.svg)" :alt="antwort.alt ?? ''" />
             <span v-else class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
+          </button>
+          <button v-if="antwort.svg" type="button" class="lupe lupe--antwort" :title="`Antwort ${buchstaben[i]} vergrössern`" :aria-label="`Antwort ${buchstaben[i]} vergrössern`" @click.stop="zoomOeffnen(svgUrl(antwort.svg), antwort.alt ?? '', ($event.currentTarget as HTMLElement).parentElement?.querySelector<HTMLElement>('.antwort__bild') ?? null)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -517,6 +573,19 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
     </section>
   </div>
+
+  <!-- Bild vergrössert: Klick, Esc oder × schliesst es wieder -->
+  <Teleport to="body">
+    <div v-if="zoom" class="zoom" role="dialog" aria-modal="true" aria-label="Bild vergrössert" @click="zoomSchliessen">
+      <div ref="zoomHintergrund" class="zoom__hinten" />
+      <div ref="zoomKarte" class="zoom__karte" :style="{ width: `${zoom.breite}px`, height: `${zoom.hoehe}px` }">
+        <img :src="zoom.url" :alt="zoom.alt" />
+      </div>
+      <button type="button" class="zoom__zu" aria-label="Bild verkleinern" title="Verkleinern (Esc)" @click.stop="zoomSchliessen">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -647,7 +716,17 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .kopf { display: flex; flex-direction: column; }
 .kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .kopf--bild .frage { flex: 1; min-width: 0; }
-.bild { flex: none; margin: 0; padding: 8px; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
+.bild { position: relative; flex: none; margin: 0; padding: 8px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.95); cursor: zoom-in; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.bild:hover { transform: scale(1.03); box-shadow: 0 6px 18px var(--aufg-schatten-mittel); }
+.bild--zoom { visibility: hidden; }
+.lupe { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); pointer-events: none; }
+.lupe--antwort { top: 10px; right: 10px; bottom: auto; width: 34px; height: 34px; cursor: zoom-in; pointer-events: auto; transition: transform 0.15s ease, filter 0.15s ease; }
+.lupe--antwort:hover { transform: scale(1.12); filter: brightness(1.2); }
+.zoom { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+.zoom__hinten { position: absolute; inset: 0; background: var(--aufg-schleier); backdrop-filter: blur(4px); }
+.zoom__karte { position: relative; box-sizing: border-box; padding: 3%; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 24px 60px var(--aufg-schatten-dunkel); }
+.zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
 .bild img { display: block; height: 118px; width: auto; max-width: 260px; object-fit: contain; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antworten--bilder { grid-template-columns: repeat(4, 1fr); gap: 16px; }
