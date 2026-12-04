@@ -155,7 +155,12 @@ function messeFigur() {
   if (b) figurHalb.value = b / 2
 }
 watch([mass, istHandy, freigestellt], () => nextTick(messeFigur))
-const figurX = computed(() => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, figurPunkt.value.x * mass.value)))
+const figurX = computed(() => {
+  const p = punkte.value
+  /* Am Ende steht die Figur direkt links neben der Fahne, ganz sichtbar und auf derselben Wegkante */
+  const ziel = p.length > 0 && props.position >= p.length ? p[p.length - 1].x * mass.value - figurHalb.value - 22 * fahnenMass.value * mass.value : figurPunkt.value.x * mass.value
+  return Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, ziel))
+})
 </script>
 
 <template>

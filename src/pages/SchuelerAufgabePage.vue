@@ -50,6 +50,8 @@ const versuchRueck = ref('')
 /** Nach «Prüfen»: welches Feld stimmt (grün) oder nicht (rot) */
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
+/** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
+const versuchFast = computed(() => [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
 const eingabeBereit = computed(() => eingabeZaehler.value !== '' && eingabeNenner.value !== '')
 
 const fachId = computed(() => String(route.params.fachId))
@@ -544,7 +546,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Unten: Hinweis oder Rückmeldung -->
       <div ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
-          <p v-if="versuchRueck" class="versuch" role="status"><b>Noch nicht ganz.</b> {{ versuchRueck }} Versuche es noch einmal.</p>
+          <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> {{ versuchRueck }} Versuche es noch einmal.</p>
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
               <span class="hinweis__glut" aria-hidden="true">
@@ -1079,7 +1081,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .feld:disabled { opacity: 0.8; }
 .eingabe .pruefen { width: 210px; height: 60px; font-size: 22px; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); font-size: 20px; line-height: 1.3; }
+.versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
+.versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
 /* Ende */
 .ende-kopf {
