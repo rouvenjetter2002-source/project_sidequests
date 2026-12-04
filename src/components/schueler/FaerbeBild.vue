@@ -45,12 +45,31 @@ function umschalten(i: number) {
 </template>
 
 <style scoped>
-.faerbe { display: block; width: 100%; height: 100%; touch-action: manipulation; }
-.teil { fill: var(--aufg-bild-weiss); stroke: var(--aufg-bild-linie); stroke-width: 3.5; stroke-linejoin: round; cursor: pointer; transition: fill 0.15s ease; }
-.teil:hover { fill: var(--aufg-bild-hover); }
-.teil--gefaerbt, .teil--gefaerbt:hover { fill: var(--aufg-bild-orange); }
-.teil:focus-visible { outline: none; stroke: var(--aufg-gold-1); stroke-width: 6; }
-.faerbe--gesperrt .teil { cursor: default; }
-.faerbe--gesperrt .teil:hover { fill: var(--aufg-bild-weiss); }
+.faerbe { display: block; width: 100%; height: 100%; overflow: visible; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.teil {
+  fill: var(--aufg-faerbe-leer);
+  stroke: var(--aufg-faerbe-linie);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 0.22s ease, transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3), filter 0.22s ease;
+}
+.teil:hover { fill: var(--aufg-faerbe-hover); transform: scale(1.03); }
+.teil:active { transform: scale(0.95); }
+.teil--gefaerbt, .teil--gefaerbt:hover { fill: var(--aufg-bild-orange); filter: drop-shadow(0 0 6px var(--aufg-faerbe-glanz)); animation: faerbe-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.teil:focus { outline: none; }
+.teil:focus-visible { outline: none; stroke: var(--aufg-gold-1); stroke-width: 5; }
+.faerbe--gesperrt .teil { cursor: default; transform: none; }
+.faerbe--gesperrt .teil:hover { fill: var(--aufg-faerbe-leer); }
 .faerbe--gesperrt .teil--gefaerbt:hover { fill: var(--aufg-bild-orange); }
+@keyframes faerbe-pop {
+  0% { transform: scale(0.88); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teil, .teil--gefaerbt { transition: none; animation: none; }
+}
 </style>

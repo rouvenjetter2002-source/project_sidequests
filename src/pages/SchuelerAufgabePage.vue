@@ -1136,7 +1136,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Färbe-Aufgabe */
 .eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
-.faerbebild { flex: none; width: 250px; height: 250px; padding: 10px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
+.faerbebild { flex: none; width: 340px; height: 340px; padding: 14px; box-sizing: border-box; }
 .faerbe-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 300px; }
 .faerbe-hilfe { margin: 0; font-size: 17px; line-height: 1.35; color: var(--aufg-text-klein); }
 
@@ -1239,7 +1239,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .bild img { height: min(62vw, 250px); max-width: 100%; }
   .eingabe { gap: 14px; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
-  .faerbebild { align-self: center; width: min(78vw, 280px); height: min(78vw, 280px); }
+  .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
