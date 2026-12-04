@@ -47,7 +47,9 @@ const eingabeZaehler = ref('')
 const eingabeNenner = ref('')
 const versuch = ref(0)
 const versuchRueck = ref('')
-const eingabeFalsch = ref(false)
+/** Nach «Prüfen»: welches Feld stimmt (grün) oder nicht (rot) */
+const feldZ = ref<'' | 'richtig' | 'falsch'>('')
+const feldN = ref<'' | 'richtig' | 'falsch'>('')
 const eingabeBereit = computed(() => eingabeZaehler.value !== '' && eingabeNenner.value !== '')
 
 const fachId = computed(() => String(route.params.fachId))
@@ -96,7 +98,8 @@ function neueAufgabe() {
   eingabeNenner.value = ''
   versuch.value = 0
   versuchRueck.value = ''
-  eingabeFalsch.value = false
+  feldZ.value = ''
+  feldN.value = ''
 }
 
 /** Nur Ziffern, höchstens 2 Stellen */
@@ -104,9 +107,13 @@ function nurZiffern(e: Event, welche: 'z' | 'n') {
   const el = e.target as HTMLInputElement
   const t = el.value.replace(/\D/g, '').slice(0, 2)
   el.value = t
-  if (welche === 'z') eingabeZaehler.value = t
-  else eingabeNenner.value = t
-  eingabeFalsch.value = false
+  if (welche === 'z') {
+    eingabeZaehler.value = t
+    feldZ.value = ''
+  } else {
+    eingabeNenner.value = t
+    feldN.value = ''
+  }
 }
 
 /** «Prüfen»: beim ersten Fehler Rückmeldung und noch ein Versuch, beim zweiten Fehler zählt es als falsch */
@@ -116,6 +123,9 @@ function pruefen(quelle: HTMLElement | null) {
   if (!a || !ein || phase.value !== 'frage' || !eingabeBereit.value) return
   const z = Number(eingabeZaehler.value)
   const n = Number(eingabeNenner.value)
+  const ganzFalsch = (z === ein.nenner && n === ein.zaehler) || (z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n && !(z === ein.zaehler))
+  feldZ.value = !ganzFalsch && z === ein.zaehler ? 'richtig' : 'falsch'
+  feldN.value = !ganzFalsch && n === ein.nenner ? 'richtig' : 'falsch'
   if (z === ein.zaehler && n === ein.nenner) {
     antworten(0, quelle)
     return
@@ -125,7 +135,6 @@ function pruefen(quelle: HTMLElement | null) {
   if (versuch.value === 0) {
     versuch.value = 1
     versuchRueck.value = rueck
-    eingabeFalsch.value = true
     return
   }
   versuchRueck.value = rueck
@@ -495,15 +504,15 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
 
-      <div v-if="aufgabe.eingabe" class="eingabe" :class="{ 'eingabe--falsch': eingabeFalsch }">
+      <div v-if="aufgabe.eingabe" class="eingabe">
         <div class="bruchfeld">
           <label class="bruchfeld__zeile">
-            <input class="feld" :class="{ 'feld--falsch': eingabeFalsch }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZaehler" :disabled="phase !== 'frage'" aria-label="Zähler (oben)" @input="nurZiffern($event, 'z')" />
+            <input class="feld" :class="feldZ ? `feld--${feldZ}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZaehler" :disabled="phase !== 'frage'" aria-label="Zähler (oben)" @input="nurZiffern($event, 'z')" />
             <span class="bruchfeld__name">Zähler</span>
           </label>
           <span class="bruchfeld__strich" aria-hidden="true" />
           <label class="bruchfeld__zeile">
-            <input class="feld" :class="{ 'feld--falsch': eingabeFalsch }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeNenner" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="nurZiffern($event, 'n')" />
+            <input class="feld" :class="feldN ? `feld--${feldN}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeNenner" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="nurZiffern($event, 'n')" />
             <span class="bruchfeld__name">Nenner</span>
           </label>
         </div>
@@ -1070,6 +1079,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .feld--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
+.feld--richtig { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .feld:disabled { opacity: 0.8; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); font-size: 20px; line-height: 1.3; }
