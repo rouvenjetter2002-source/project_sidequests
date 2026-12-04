@@ -317,7 +317,8 @@ async function zoomSchliessen() {
   if (karte && zoomQuelle && zoomBewegt && !bewegungAus()) {
     zoomHintergrund.value?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: 'linear', fill: 'both' })
     const flug = karte.animate([{ transform: 'none' }, { transform: zoomStart(zoomQuelle, karte) }], { duration: 110, easing: 'ease-out', fill: 'both' })
-    await flug.finished.catch(() => undefined)
+    void flug
+    await new Promise((fertig) => setTimeout(fertig, 110))
   }
   zoom.value = null
   zoomQuelle = null
@@ -726,8 +727,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .lupe--antwort { top: 10px; right: 10px; bottom: auto; width: 34px; height: 34px; cursor: zoom-in; pointer-events: auto; transition: transform 0.15s ease, filter 0.15s ease; }
 .lupe--antwort:hover { transform: scale(1.12); filter: brightness(1.2); }
 .zoom { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
-.zoom__hinten { position: absolute; inset: 0; background: var(--aufg-schleier); backdrop-filter: blur(4px); }
-.zoom__karte { position: relative; box-sizing: border-box; padding: 3%; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 24px 60px var(--aufg-schatten-dunkel); }
+.zoom__hinten { position: absolute; inset: 0; background: var(--aufg-schleier); }
+.zoom__karte { will-change: transform; position: relative; box-sizing: border-box; padding: 3%; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 24px 60px var(--aufg-schatten-dunkel); }
 .zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
 .bild img { display: block; height: 118px; width: auto; max-width: 260px; object-fit: contain; }
