@@ -213,10 +213,20 @@ export interface ErklaerungsVergleich {
   /** Ein Streifen mit Mittellinie: Ist der Bruch kleiner als, genau oder grösser als die Hälfte? (zahlen[0] von n) */
   haelfte?: boolean
 }
+/** Bild zum Zahlenstrahl: n Abschnitte zwischen 0 und 1, der Punkt liegt nach z Abschnitten. */
+export interface ErklaerungsZahlenstrahl {
+  n: number
+  z: number
+  /** ablesen: Abschnitte zählen, dann bis zum Punkt (Standard). zaehlen: nur die Abschnitte zählen. rest: auch den Rest bis 1 zeigen. */
+  modus?: 'ablesen' | 'zaehlen' | 'rest'
+  /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
+  ruhig?: boolean
+}
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
+  merkeZahlenstrahl?: ErklaerungsZahlenstrahl
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */

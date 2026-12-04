@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsBild, ErklaerungsVergleich } from '../../api'
+import type { ErklaerungsBild, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -29,4 +29,17 @@ export function vergleichDauer(v: ErklaerungsVergleich): number {
   if (v.ruhig) return MINDESTENS
   const summe = v.zahlen.reduce((a, b) => a + b, 0)
   return Math.max(MINDESTENS, START + summe * vergleichSchritt(v) + 1.0)
+}
+
+/** Zahlenstrahl: Zeit pro gezähltem Abschnitt und pro gefärbtem Abschnitt (Sekunden) */
+export const ZS_ZAEHLEN = 0.12
+export const ZS_FAERBEN = 0.15
+/** t1 = Zählen fertig, ende = alles gezeigt */
+export function zahlenstrahlTakt(zs: ErklaerungsZahlenstrahl) {
+  const t1 = START + zs.n * ZS_ZAEHLEN + 0.3
+  const gefaerbt = zs.modus === 'zaehlen' ? 0 : zs.modus === 'rest' ? zs.n : zs.z
+  return { t1, ende: t1 + gefaerbt * ZS_FAERBEN }
+}
+export function zahlenstrahlDauer(zs: ErklaerungsZahlenstrahl): number {
+  return zs.ruhig ? MINDESTENS : Math.max(MINDESTENS, zahlenstrahlTakt(zs).ende + 1.0)
 }

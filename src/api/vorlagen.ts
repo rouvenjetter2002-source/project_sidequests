@@ -5,6 +5,7 @@
 */
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { formenFuer, zelle, type Form } from './formen'
+import { zahlenstrahlSvg } from './zahlenstrahlBild'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -1134,5 +1135,161 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(richtigB[0], richtigB[1]),
     })
   }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Zahlenstrahl ablesen» (Brüche, Stufe 2, Multiple Choice).
+ * Zahlenstrahl von 0 bis 1, n Abschnitte (2 bis 10). Das Kind lernt: Abschnitte zählen, nicht Striche.
+ * A) Punkt ablesen, B) wie A mit beschrifteter Mitte, C) Abschnitte zählen, D) Wie viel fehlt bis 1?
+ */
+export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'zahlenstrahl-ablesen'
+  const abschnitte = (x: number) => (x === 1 ? '1 Abschnitt' : `${x} Abschnitte`)
+  const schwerVon = (z: number, n: number): Schwierigkeit => (n >= 7 && (z === 1 || z === n - 1) ? 3 : n <= 6 ? 1 : n <= 8 ? 2 : 3)
+  const alt = (n: number, mitPunkt: boolean) => `Ein Zahlenstrahl von 0 bis 1, in ${n} gleich lange Abschnitte geteilt${mitPunkt ? ', mit einem roten Punkt' : ''}.`
+  const hinweiseAblesen = (n: number): string[] => [
+    'Zähle die Abschnitte zwischen 0 und 1, nicht die Striche.',
+    `Die Zahl der Abschnitte ist der Nenner. Hier sind es ${n}.`,
+    'Zähle nun, wie viele Abschnitte der Punkt von der 0 entfernt ist. Das ist der Zähler.',
+  ]
+  const erklaerungAblesen = (n: number, z: number, modus: 'ablesen' | 'zaehlen' | 'rest'): Aufgabe['erklaerung'] => ({
+    schritte: [
+      {
+        titel: 'So geht es',
+        text:
+          modus === 'zaehlen'
+            ? `Zähle die Abschnitte zwischen den Strichen, nicht die Striche. Es sind ${abschnitte(n)}. Der Nenner ist ${n}.`
+            : modus === 'rest'
+              ? `Der Punkt liegt bei ${bruch(z, n)}. Der ganze Zahlenstrahl hat ${abschnitte(n)}. ${z === 1 ? '1 Abschnitt' : `${z} Abschnitte`} ${z === 1 ? 'ist' : 'sind'} schon geschafft, ${n - z === 1 ? 'es fehlt noch 1 Abschnitt' : `es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.`
+              : `Zähle zuerst die Abschnitte zwischen 0 und 1: Es sind ${n}. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}. Also ist es ${bruch(z, n)}.`,
+        bild: null,
+        zahlenstrahl: { n, z, modus },
+      },
+    ],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merkeZahlenstrahl: { n: 5, z: 3, ruhig: true },
+    merke: 'Nenner: Anzahl Abschnitte zwischen 0 und 1.\nZähler: Anzahl Abschnitte von 0 bis zum Punkt.\nZähle die Abschnitte, nicht die Striche!',
+    kontrolle: null,
+  })
+
+  /** Typische Fehler beim Ablesen, in dieser Reihenfolge ausgewählt (drei verschiedene, gültige) */
+  const fehlerAblesen = (z: number, n: number) => {
+    const kandidaten: { z: number; n: number; feedback: string }[] = [
+      { z, n: n + 1, feedback: `Du hast die Striche gezählt (${n + 1}). Zähle die Abschnitte zwischen den Strichen: Es sind ${n}.` },
+      { z: n - z, n, feedback: `Du hast von der 1 aus gezählt. Zähle von der 0 aus: Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
+      { z: z + 1, n, feedback: `Du hast die 0 mitgezählt. Die 0 ist der Start und zählt nicht als Abschnitt. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
+      { z: z - 1, n, feedback: `Du hast einen Abschnitt zu wenig gezählt. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
+      { z, n: n - 1, feedback: `Der Zahlenstrahl hat ${abschnitte(n)}, nicht ${n - 1}. Der Nenner ist ${n}.` },
+      { z: z + 1, n: n + 1, feedback: `Beide Zahlen sind um 1 zu gross: Du hast die Striche gezählt statt der Abschnitte.` },
+    ]
+    const gesehen = new Set([`${z}/${n}`])
+    const ausgewaehlt: typeof kandidaten = []
+    for (const k of kandidaten) {
+      const gueltig = k.z >= 1 && k.z < k.n && !gesehen.has(`${k.z}/${k.n}`)
+      if (gueltig) {
+        gesehen.add(`${k.z}/${k.n}`)
+        ausgewaehlt.push(k)
+      }
+      if (ausgewaehlt.length === 3) break
+    }
+    return ausgewaehlt
+  }
+  const ablesenAufgabe = (id: string, z: number, n: number, mitte: boolean) => {
+    const falsch = fehlerAblesen(z, n)
+    ergebnis.push({
+      id: `${vorlage}-${id}-${z}-${n}`,
+      vorlage,
+      schwierigkeit: schwerVon(z, n),
+      themaId,
+      stufe,
+      frage: 'Welcher Bruch ist markiert?',
+      bild: { svg: zahlenstrahlSvg({ n, z, mitteBeschriftet: mitte }), alt: alt(n, true) },
+      antworten: [
+        { text: bruch(z, n), feedback: `Richtig! Der Zahlenstrahl hat ${abschnitte(n)}. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}: ${bruch(z, n)}.` },
+        ...falsch.map((f) => ({ text: bruch(f.z, f.n), feedback: f.feedback })),
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweiseAblesen(n),
+      erklaerung: erklaerungAblesen(n, z, 'ablesen'),
+    })
+  }
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => Array.from({ length: anzahl }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / anzahl)])
+
+  // A) Punkt ablesen
+  const alle: [number, number][] = []
+  for (let n = 2; n <= 10; n++) for (let z = 1; z < n; z++) alle.push([z, n])
+  waehle(alle, 30, 0.4).forEach(([z, n]) => ablesenAufgabe('ablesen', z, n, false))
+
+  // B) wie A, aber die Mitte ist beschriftet (gerades n, nicht die Hälfte selbst als Punkt bei den meisten)
+  const gerade: [number, number][] = alle.filter(([, n]) => n % 2 === 0 && n >= 4)
+  waehle(gerade, 14, 0.6).forEach(([z, n]) => ablesenAufgabe('mitte', z, n, true))
+
+  // C) Abschnitte zählen
+  for (let n = 3; n <= 10; n++) {
+    const werte = [n - 1, n, n + 1, n + 2].sort((a, b) => a - b)
+    ergebnis.push({
+      id: `${vorlage}-zaehlen-${n}`,
+      vorlage,
+      schwierigkeit: n <= 5 ? 1 : n <= 8 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: 'In wie viele gleich lange Abschnitte ist der Zahlenstrahl zwischen 0 und 1 geteilt?',
+      bild: { svg: zahlenstrahlSvg({ n }), alt: alt(n, false) },
+      antworten: werte.map((w) => ({
+        text: String(w),
+        feedback:
+          w === n
+            ? `Richtig! Zwischen 0 und 1 sind es ${abschnitte(n)}.`
+            : w === n + 1
+              ? `Du hast die Striche gezählt (${n + 1}). Zähle die Abschnitte zwischen den Strichen: Es sind ${n}.`
+              : `Zähle noch einmal: Zwischen 0 und 1 sind es ${abschnitte(n)}.`,
+      })),
+      richtig: werte.indexOf(n),
+      mischen: false,
+      hinweise: ['Ein Abschnitt ist das Stück zwischen zwei Strichen.', 'Zähle die Stücke, nicht die Striche. Es gibt immer einen Strich mehr als Abschnitte.'],
+      erklaerung: erklaerungAblesen(n, n, 'zaehlen'),
+    })
+  }
+
+  // D) Wie viel fehlt noch bis 1?
+  const rest: [number, number][] = [[3, 4], [2, 5], [1, 3], [5, 6], [3, 8], [4, 7], [7, 9], [6, 10]]
+  rest.forEach(([z, n]) => {
+    const kandidaten: { z: number; n: number; feedback: string }[] = [
+      { z, n, feedback: `${bruch(z, n)} ist der Weg von 0 bis zum Punkt. Gesucht ist der Weg vom Punkt bis zur 1.` },
+      { z: n - z + 1, n, feedback: `Du hast einen Abschnitt zu viel gezählt. Zähle nur die Abschnitte zwischen dem Punkt und der 1: ${n - z === 1 ? 'Es ist 1 Abschnitt' : `Es sind ${n - z} Abschnitte`}.` },
+      { z: n - z - 1, n, feedback: `Du hast einen Abschnitt zu wenig gezählt. Zähle alle Abschnitte zwischen dem Punkt und der 1: ${n - z === 1 ? 'Es ist 1 Abschnitt' : `Es sind ${n - z} Abschnitte`}.` },
+      { z: n - z, n: n + 1, feedback: `Der Nenner stimmt nicht: Der Zahlenstrahl hat ${abschnitte(n)}, nicht ${n + 1}.` },
+    ]
+    const gesehen = new Set([`${n - z}/${n}`])
+    const falsch: typeof kandidaten = []
+    for (const k of kandidaten) {
+      if (k.z >= 1 && k.z <= k.n && !gesehen.has(`${k.z}/${k.n}`) && k.z < k.n) {
+        gesehen.add(`${k.z}/${k.n}`)
+        falsch.push(k)
+      }
+      if (falsch.length === 3) break
+    }
+    ergebnis.push({
+      id: `${vorlage}-rest-${z}-${n}`,
+      vorlage,
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `Der Punkt liegt bei ${bruch(z, n)}. Wie viel fehlt noch bis 1?`,
+      bild: { svg: zahlenstrahlSvg({ n, z, rest: true }), alt: alt(n, true) },
+      antworten: [
+        { text: bruch(n - z, n), feedback: `Richtig! Der Zahlenstrahl hat ${abschnitte(n)}. ${z === 1 ? '1 Abschnitt' : `${z} Abschnitte`} ${z === 1 ? 'ist' : 'sind'} geschafft, ${n - z === 1 ? 'es fehlt noch 1 Abschnitt' : `es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
+        ...falsch.map((f) => ({ text: bruch(f.z, f.n), feedback: f.feedback })),
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: ['Der grüne Teil zeigt den Weg vom Punkt bis zur 1. Zähle seine Abschnitte.', `Der Nenner bleibt ${n}: Der Zahlenstrahl hat ${abschnitte(n)}.`],
+      erklaerung: erklaerungAblesen(n, z, 'rest'),
+    })
+  })
   return ergebnis
 }
