@@ -97,13 +97,13 @@ const weg = computed(() => {
   for (let i = 1; i < p.length; i++) d += ` ${kurve(p[i - 1], p[i])}`
   return d
 })
-/** Ein Stück Weg vor jeder Aufgabe, gefärbt nach der Antwort (grün richtig, rot falsch) */
+/** Ein Stück Weg vor jeder Aufgabe, gefärbt nach der Antwort auf diese Aufgabe (grün richtig, rot falsch): sofort nach dem Antworten, hinter der Figur */
 const segmente = computed(() => {
   const p = punkte.value
   return p.map((pt, i) => {
     const von = i === 0 ? { x: wegStart.value, y: pt.y } : p[i - 1]
-    /* Das Stück vor Punkt i zeigt die Antwort auf die Aufgabe davor (grün/rot) und erscheint erst, wenn die Katze es läuft */
-    return { d: `M${von.x} ${von.y} ${kurve(von, pt)}`, status: i > 0 && i <= props.position ? p[i - 1].status : null }
+    /* Das Stück vor Punkt i wird gefärbt, sobald die Aufgabe i beantwortet ist */
+    return { d: `M${von.x} ${von.y} ${kurve(von, pt)}`, status: i <= props.position ? (p[i]?.status ?? null) : null }
   })
 })
 /** Die Figur steht auf dem Punkt ihrer Aufgabe, am Ende auf dem letzten Punkt. */

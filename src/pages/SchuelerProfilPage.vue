@@ -98,12 +98,16 @@ const position = ref(ruhig ? 3 : 0)
 /** Neuer Durchlauf = die Bühne wird neu aufgebaut, damit die Figur nicht rückwärts zum Start läuft */
 const durchlauf = ref(0)
 let takt: number | undefined
-/** Erster Schritt gleich nach kurzer Pause, dann je ein Schritt pro Aufgabe. Am Ziel kurz warten, dann von vorn. */
+/** Wie in einer echten Runde: erst die Antwort (der Weg hinter der Figur färbt sich), dann läuft die Figur weiter. Am Ziel kurz warten, dann von vorn. */
+const beantwortet = ref(ruhig ? 3 : 0)
 function naechster() {
-  const warten = position.value === 0 ? 700 : position.value >= 9 ? 1800 : 3000
+  const warten = position.value === 0 && beantwortet.value === 0 ? 700 : beantwortet.value > position.value ? 1800 : 2600
   takt = window.setTimeout(() => {
-    if (position.value >= 9) {
+    if (beantwortet.value <= position.value) {
+      beantwortet.value = position.value + 1
+    } else if (position.value >= 9) {
       position.value = 0
+      beantwortet.value = 0
       durchlauf.value += 1
     } else {
       position.value += 1
@@ -115,7 +119,7 @@ onMounted(() => {
   if (!ruhig) naechster()
 })
 onBeforeUnmount(() => window.clearTimeout(takt))
-const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < position.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
+const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < beantwortet.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
 
 function rundenendeAnsehen() {
   if (look.value?.effekt === 'konfetti') {
