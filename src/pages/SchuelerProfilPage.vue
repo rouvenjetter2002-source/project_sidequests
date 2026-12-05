@@ -95,10 +95,19 @@ async function zuruecksetzen() {
 /* Vorschau der Aufgabenseite: der Fortschritt läuft in einer Schleife durch zehn Aufgaben */
 const ruhig = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const position = ref(ruhig ? 3 : 0)
+/** Neuer Durchlauf = die Bühne wird neu aufgebaut, damit die Figur nicht rückwärts zum Start läuft */
+const durchlauf = ref(0)
 let takt: number | undefined
 onMounted(() => {
   if (ruhig) return
-  takt = window.setInterval(() => (position.value = (position.value + 1) % 11), 1300)
+  takt = window.setInterval(() => {
+    if (position.value >= 10) {
+      position.value = 0
+      durchlauf.value += 1
+    } else {
+      position.value += 1
+    }
+  }, 3200)
 })
 onBeforeUnmount(() => window.clearInterval(takt))
 const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < position.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
@@ -123,7 +132,7 @@ function rundenendeAnsehen() {
         <h2 id="aufgabe-titel">Deine Aufgabenseite</h2>
         <button type="button" class="link" @click="rundenendeAnsehen">Rundenende ansehen</button>
       </div>
-      <AufgabeBuehne v-if="look.fortschritt === 'weg'" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" />
+      <AufgabeBuehne v-if="look.fortschritt === 'weg'" :key="durchlauf" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" />
       <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="1" :position="position" />
       <p v-if="meldung" class="meldung" role="status">{{ meldung }}</p>
     </section>
