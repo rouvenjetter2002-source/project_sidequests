@@ -2539,3 +2539,61 @@ export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): A
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Zahlenstrahl: Bruch mit anderem Nenner setzen» (Brüche, Stufe 4, Lernziel l4-zahlenstrahl).
+ * Der Zahlenstrahl hat m Abschnitte, der Bruch {z|n} hat einen kleineren Nenner (m = n · f, f = 2 bis 5, m höchstens 20).
+ * Das Kind schreibt den Bruch im Kopf mit dem Nenner m und tippt den Strich z · f an. Zwei Versuche.
+ */
+export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'zahlenstrahl-anderer-nenner'
+  const abschnitte = (x: number) => (x === 1 ? '1 Abschnitt' : `${x} Abschnitte`)
+  for (let n = 2; n <= 6; n++) {
+    for (let f = 2; f <= 5; f++) {
+      const m = n * f
+      if (m < 6 || m > 20) continue
+      for (let z = 1; z < n; z++) {
+        if (teilerGgt(z, n) !== 1) continue
+        const t = z * f
+        const rueck = Array.from({ length: m + 1 }, (_, i) => {
+          if (i === t) return ''
+          if (i === 0) return `Das ist die 0, der Start. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+          if (i === m) return `Das ist die 1. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+          if (i === z) return `Der Zahlenstrahl hat ${abschnitte(m)}, nicht ${n}. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+          if (i === n) return `Der Nenner ${n} ist keine Strichnummer. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+          return i < t ? `Zu früh. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.` : `Zu weit. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+        })
+        ergebnis.push({
+          id: `${vorlage}-${z}-${n}-${m}`,
+          vorlage,
+          schwierigkeit: m >= 15 || f >= 4 ? 3 : f === 2 && m <= 10 ? 1 : 2,
+          themaId,
+          stufe,
+          frage: `Der Zahlenstrahl hat ${abschnitte(m)}.\nSetze ${bruch(z, n)} auf den Zahlenstrahl.`,
+          bild: null,
+          antworten: [{ text: bruch(z, n), feedback: `Richtig! ${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}.` }],
+          richtig: 0,
+          mischen: false,
+          strahl: { n: m, z: t, rueck },
+          hinweise: [
+            `Der Zahlenstrahl hat ${abschnitte(m)}. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`,
+            `${n} · ${f} = ${m}, also ${z} · ${f} = ${t}. Es sind ${bruch(t, m)}.`,
+            `Gehe ${abschnitte(t)} von der 0 aus.`,
+          ],
+          erklaerung: {
+            schritte: [
+              { titel: 'Umschreiben', text: `Der Zahlenstrahl hat ${abschnitte(m)}.\nSchreibe ${bruch(z, n)} mit dem Nenner ${m}.`, bild: null, erweitern: { art: 'keine', n, k: z, f, phase: 'zaehler' } },
+              { titel: 'Abschnitte zählen', text: `Gehe ${abschnitte(t)} von der 0 aus.\nDort liegt ${bruch(z, n)}.`, bild: null, zahlenstrahl: { n: m, z: t, modus: 'ablesen' } },
+            ],
+            merkeBild: null,
+            merkeZahlenstrahl: { n: 12, z: 8, ruhig: true },
+            merke: 'Schreibe den Bruch mit dem Nenner des Zahlenstrahls. Dann zählst du die Abschnitte.',
+            kontrolle: null,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}

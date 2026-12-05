@@ -2,7 +2,7 @@
 /* Brüche ordnen: Unten liegen die Karten, oben sind die Plätze 1, 2, 3 (4).
    Das Kind muss die Karten mit dem Finger oder der Maus auf einen Platz ziehen. Eine Karte auf einem belegten Platz tauscht die Plätze.
    Zieht man eine gelegte Karte nach unten, liegt sie wieder bei den anderen. Mit der Tastatur: Enter legt oder nimmt eine Karte. */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BruchText from './BruchText.vue'
 
 const props = defineProps<{
@@ -15,7 +15,7 @@ const props = defineProps<{
   /** Die richtige Reihenfolge, wird nach dem zweiten Fehler gezeigt */
   loesung: number[] | null
 }>()
-const emit = defineEmits<{ (e: 'aendere', wahl: number[]): void }>()
+const emit = defineEmits<{ (e: 'aendere', wahl: number[]): void; (e: 'zug', aktiv: boolean): void }>()
 
 const plaetze = computed(() => props.loesung ?? props.wahl)
 const frei = computed(() => props.karten.map((_, i) => i).filter((i) => !props.wahl.includes(i)))
@@ -42,6 +42,8 @@ interface Zug {
   gleitet: boolean
 }
 const zug = ref<Zug | null>(null)
+/* Die Seite erfährt, wenn eine Karte gerade gezogen wird oder an ihren Platz gleitet: Ein Klick auf «Prüfen» in dieser Zeit wird nicht verschluckt */
+watch(() => !!zug.value?.aktiv, (a) => emit('zug', a))
 const SCHWELLE = 6
 
 function platzUnter(x: number, y: number): number | null {

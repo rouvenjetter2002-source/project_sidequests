@@ -73,6 +73,10 @@ const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
 const ordnenWahl = ref<number[]>([])  // pro Platz die Nummer der Karte, -1 = leer
 const ordnenMarken = ref<boolean[] | null>(null)
+/** Eine Karte wird gerade gezogen oder gleitet an ihren Platz. Wer in dieser Zeit schon auf «Prüfen» tippt, wird nicht übergangen: Die Prüfung startet, sobald die Karte liegt. */
+const ordnenZug = ref(false)
+const ordnenWartet = ref(false)
+const ordnenFertig = computed(() => !!aufgabe.value?.ordnen && ordnenWahl.value.length === aufgabe.value.ordnen.karten.length && !ordnenWahl.value.includes(-1))
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
 const eingabeZahl = ref('')
 const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
@@ -159,6 +163,8 @@ function neueAufgabe() {
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
+  ordnenZug.value = false
+  ordnenWartet.value = false
   eingabeZahl.value = ''
   feldZahl.value = ''
 }
@@ -335,6 +341,23 @@ function pruefenOrdnen(quelle: HTMLElement | null) {
     return
   }
   antworten(1, quelle)
+}
+
+/** Die Karten wurden anders gelegt. Hat das Kind schon auf «Prüfen» getippt, wird jetzt geprüft. */
+function ordnenGeaendert(w: number[]) {
+  ordnenWahl.value = w
+  ordnenMarken.value = null
+  if (ordnenWartet.value && ordnenFertig.value) {
+    ordnenWartet.value = false
+    pruefenOrdnen(document.querySelector<HTMLElement>('.pruefen'))
+  }
+}
+function ordnenKlick(quelle: HTMLElement | null) {
+  if (!ordnenFertig.value) {
+    ordnenWartet.value = true
+    return
+  }
+  pruefenOrdnen(quelle)
 }
 
 function setzeKontostand(coins: number) {
@@ -765,11 +788,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           :gesperrt="phase !== 'frage'"
           :marken="ordnenMarken"
           :loesung="phase === 'antwort' && !richtigGewaehlt ? aufgabe.ordnen.reihenfolge : null"
-          @aendere="(w) => { ordnenWahl = w; ordnenMarken = null }"
+          @aendere="ordnenGeaendert"
+          @zug="(a) => { ordnenZug = a; if (!a && !ordnenFertig) ordnenWartet = false }"
         />
         <div class="ordnen-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe die Karten auf die Plätze. Die kleinste kommt zuerst. Ziehe eine gelegte Karte nach unten, um sie zurückzulegen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="ordnenWahl.length !== aufgabe.ordnen.karten.length || ordnenWahl.includes(-1)" @click="pruefenOrdnen($event.currentTarget as HTMLElement)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @click="ordnenKlick($event.currentTarget as HTMLElement)">Prüfen</button>
         </div>
       </div>
 
