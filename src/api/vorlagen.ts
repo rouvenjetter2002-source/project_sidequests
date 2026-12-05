@@ -2667,3 +2667,68 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Selbst addieren (Eingabe)» (Brüche, Stufe 5, Lernziel l5-addieren).
+ * {a|n} + {b|n}: Das Kind tippt Zähler und Nenner des Ergebnisses (beide Felder leer, kein Bild).
+ * Die Summe ist kleiner als 1 und lässt sich nicht kürzen. Nenner 3 bis 12.
+ */
+export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const alle: [number, number, number][] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let a = 1; a < n; a++) {
+      for (let b = a; a + b < n; b++) {
+        const s = a + b
+        if (teilerGgt(s, n) !== 1 || a * b === s) continue
+        alle.push([n, a, b])
+      }
+    }
+  }
+  const anzahl = Math.min(40, alle.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.15) * alle.length) / anzahl)])
+  const ergebnis: Aufgabe[] = []
+  auswahl.forEach(([n, a0, b0], i) => {
+    const tausch = i % 2 === 0
+    const a = tausch ? b0 : a0
+    const b = tausch ? a0 : b0
+    const s = a + b
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a, b, phase, ...(ruhig ? { ruhig: true } : {}) })
+    ergebnis.push({
+      id: `addieren-eingabe-${n}-${a}-${b}`,
+      vorlage: 'addieren-eingabe',
+      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Rechne ${bruch(a, n)} + ${bruch(b, n)}. Schreibe das Ergebnis als Bruch.`,
+      bild: null,
+      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${a} ${name} + ${b} ${name} = ${s} ${name}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [`Wie gross sind die Teile? ${name}. Der Nenner bleibt ${n}.`, `Zähle die Zähler zusammen: ${a} + ${b}.`, `Das Ergebnis ist ${bruch(s, n)}.`],
+      eingabe: {
+        zaehler: s,
+        nenner: n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          zaehler: `Der Nenner stimmt. Zähle oben zusammen: ${a} + ${b}.`,
+          nenner: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.`,
+          beide: `Rechne nur oben: ${a} + ${b}. Unten bleibt die ${n}.`,
+          gleichwertig: `Das ist gleich viel. Hier bleibt aber der Nenner ${n}.`,
+        },
+      },
+      erklaerung: {
+        schritte: [
+          { titel: 'Zwei Brüche', text: `Blau: ${a} Teile.\nRosa: ${b} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Zusammenlegen', text: `Lege die Teile zusammen.\n${a} + ${b} = ${s} Teile.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+        ],
+        merkeBild: null,
+        merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
+        merke: 'Gleicher Nenner: Zähler plus Zähler.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  })
+  return ergebnis
+}
