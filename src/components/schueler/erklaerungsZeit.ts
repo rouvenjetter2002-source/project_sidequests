@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsBild, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
+import type { ErklaerungsBild, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -42,4 +42,15 @@ export function zahlenstrahlTakt(zs: ErklaerungsZahlenstrahl) {
 }
 export function zahlenstrahlDauer(zs: ErklaerungsZahlenstrahl): number {
   return zs.ruhig ? MINDESTENS : Math.max(MINDESTENS, zahlenstrahlTakt(zs).ende + 1.0)
+}
+
+/** Mengenbild: Dinge erscheinen, wandern in Gruppen, eine Gruppe leuchtet auf */
+export const ME_ERSCHEINEN = 0.05
+export function mengeTakt(m: ErklaerungsMenge) {
+  const wandern = START + m.n * ME_ERSCHEINEN + 0.6
+  const leuchten = wandern + 1.0
+  return { wandern, leuchten, ende: leuchten + 0.6 }
+}
+export function mengeDauer(m: ErklaerungsMenge): number {
+  return m.ruhig ? MINDESTENS : Math.max(MINDESTENS, mengeTakt(m).ende + 1.0)
 }

@@ -4,6 +4,7 @@
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
+import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
 
@@ -1567,5 +1568,78 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       },
     )
   })
+  return ergebnis
+}
+
+/**
+ * Vorlage «Bruch einer Menge» (Brüche, Stufe 2). Eine Gruppe gleicher Dinge (Äpfel, Kugeln, Sterne), der Bruch hat Zähler 1.
+ * Das Kind tippt die Zahl der Dinge, die {1|d} der Gruppe sind. Zwei Versuche.
+ */
+export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'bruch-menge'
+  const dinge: Record<MengenArt, { sg: string; pl: string; dat: string }> = {
+    apfel: { sg: 'Apfel', pl: 'Äpfel', dat: 'Äpfeln' },
+    kugel: { sg: 'Kugel', pl: 'Kugeln', dat: 'Kugeln' },
+    stern: { sg: 'Stern', pl: 'Sterne', dat: 'Sternen' },
+  }
+  const rechnungen: [number, number][] = [] // [Nenner, Gesamtzahl]
+  ;([[2, [4, 6, 8, 10, 12]], [3, [3, 6, 9, 12]], [4, [4, 8, 12]], [5, [5, 10]]] as [number, number[]][]).forEach(([d, ns]) => ns.forEach((n) => rechnungen.push([d, n])))
+  const arten: MengenArt[] = ['apfel', 'kugel', 'stern']
+  const schwer = (d: number, n: number): Schwierigkeit => (d === 5 || n === 12 ? 3 : d === 3 || n >= 10 ? 2 : 1)
+
+  rechnungen.forEach(([d, n]) =>
+    arten.forEach((art) => {
+      const w = dinge[art]
+      const m = n / d
+      const mText = m === 1 ? `1 ${w.sg}` : `${m} ${w.pl}`
+      const gruppe = m === 1 ? `In jeder Gruppe liegt 1 ${w.sg}.` : `In jeder Gruppe liegen ${m} ${w.pl}.`
+      const rest = n - m
+      ergebnis.push({
+        id: `${vorlage}-${art}-${d}-${n}`,
+        vorlage,
+        schwierigkeit: schwer(d, n),
+        themaId,
+        stufe,
+        frage: `Wie viele ${w.pl} sind ${bruch(1, d)} von ${n} ${w.dat}?`,
+        bild: { svg: mengeSvg(art, n), alt: `${n} ${w.pl} in ${n <= 6 ? 'einer Reihe' : 'zwei Reihen'}.` },
+        antworten: [{ text: String(m), feedback: `Richtig! ${n} ${w.pl} in ${d} gleiche Gruppen geteilt ergibt ${mText} in jeder Gruppe. ${bruch(1, d)} von ${n} ${m === 1 ? 'ist' : 'sind'} ${m}.` }],
+        richtig: 0,
+        mischen: false,
+        zahl: {
+          wert: m,
+          gesamt: n,
+          nenner: d,
+          restZahl: rest,
+          rueck: {
+            gesamt: `Das sind alle ${n} ${w.pl}. Gesucht ist nur ${bruch(1, d)} davon.`,
+            nenner: `Das ist der Nenner. Er sagt, in wie viele gleiche Gruppen du teilst. Gesucht ist, wie viele ${w.pl} in einer Gruppe liegen.`,
+            rest: rest !== m && rest !== d ? `Das sind die übrigen ${w.pl}. Gesucht ist eine Gruppe, nicht der Rest.` : '',
+            sonst: `Teile ${n} ${w.pl} in ${d} gleiche Gruppen. Wie viele ${w.pl} liegen in einer Gruppe?`,
+          },
+        },
+        hinweise: [
+          `Der Nenner sagt, in wie viele gleich grosse Gruppen du die ${w.pl} teilst.`,
+          `Teile die ${n} ${w.pl} in ${d} Gruppen. Wie viele ${w.pl} liegen in einer Gruppe?`,
+          `Rechne: ${n} geteilt durch ${d}.`,
+        ],
+        erklaerung: {
+          schritte: [
+            {
+              titel: 'So geht es',
+              text: `Der Nenner ist ${d}: Teile die ${n} ${w.pl} in ${d} gleiche Gruppen. ${gruppe} Der Zähler ist 1: Du nimmst 1 Gruppe. Das ${m === 1 ? 'ist' : 'sind'} ${mText}.`,
+              bild: null,
+              menge: { art, n, gruppen: d },
+            },
+          ],
+          merkeTitel: 'Merke dir',
+          merkeBild: null,
+          merkeMenge: { art: 'apfel', n: 12, gruppen: 4, ruhig: true },
+          merke: 'Nenner: So viele gleiche Gruppen machst du.\nZähler: So viele Gruppen nimmst du.\nRechne: Anzahl geteilt durch Nenner.\n{1|4} von 12 ist 12 : 4 = 3.',
+          kontrolle: null,
+        },
+      })
+    }),
+  )
   return ergebnis
 }

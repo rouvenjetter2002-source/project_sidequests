@@ -223,10 +223,11 @@ export interface ErklaerungsZahlenstrahl {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
+  merkeMenge?: ErklaerungsMenge
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -273,6 +274,28 @@ export interface Aufgabe {
   strahl?: AufgabeStrahl
   /** Ordnen-Aufgabe: Das Kind tippt die Brüche in der richtigen Reihenfolge an (vom kleinsten zum grössten). «antworten» enthält nur die richtige Reihenfolge als Text. */
   ordnen?: AufgabeOrdnen
+  /** Zahl-Aufgabe: Das Kind tippt eine einzelne Zahl. «antworten» enthält nur die richtige Zahl als Text. */
+  zahl?: AufgabeZahl
+}
+
+/** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */
+export interface AufgabeZahl {
+  wert: number
+  /** Rückmeldungen: «gesamt» = die ganze Menge, «nenner» = der Nenner, «rest» = der Rest (leer, wenn es nicht vorkommt), «sonst» = alles andere */
+  rueck: { gesamt: string; nenner: string; rest: string; sonst: string }
+  /** Eingaben, die als «Rest» gelten (Zahl der übrigen Dinge) und die Menge insgesamt, damit die Seite die Eingabe zuordnen kann */
+  gesamt: number
+  nenner: number
+  restZahl: number
+}
+
+/** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */
+export interface ErklaerungsMenge {
+  art: 'apfel' | 'kugel' | 'stern'
+  n: number
+  gruppen: number
+  /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
+  ruhig?: boolean
 }
 
 /** Brüche ordnen: «karten» stehen gemischt da, «reihenfolge» sind ihre Nummern vom kleinsten zum grössten Bruch. */

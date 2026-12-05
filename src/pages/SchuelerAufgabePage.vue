@@ -62,12 +62,15 @@ const versuchRueck = ref('')
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 /** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
 const ordnenWahl = ref<number[]>([])  // pro Platz die Nummer der Karte, -1 = leer
 const ordnenMarken = ref<boolean[] | null>(null)
+/** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
+const eingabeZahl = ref('')
+const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
 const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
@@ -138,6 +141,8 @@ function neueAufgabe() {
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
+  eingabeZahl.value = ''
+  feldZahl.value = ''
 }
 
 /** Nur Ziffern, höchstens 2 Stellen */
@@ -215,6 +220,34 @@ function pruefenStrahl(quelle: HTMLElement | null) {
     return
   }
   versuchRueck.value = st.rueck[strahlWahl.value] ?? ''
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
+  antworten(1, quelle)
+}
+
+/** Nur Ziffern, höchstens 2 Stellen */
+function nurZiffernZahl(e: Event) {
+  const el = e.target as HTMLInputElement
+  const t = el.value.replace(/\D/g, '').slice(0, 2)
+  el.value = t
+  eingabeZahl.value = t
+  feldZahl.value = ''
+}
+
+/** «Prüfen» bei der Zahl-Aufgabe: Beim ersten Fehler gibt es eine passende Rückmeldung und noch einen Versuch */
+function pruefenZahl(quelle: HTMLElement | null) {
+  const zl = aufgabe.value?.zahl
+  if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
+  const w = Number(eingabeZahl.value)
+  if (w === zl.wert) {
+    feldZahl.value = 'richtig'
+    antworten(0, quelle)
+    return
+  }
+  feldZahl.value = 'falsch'
+  versuchRueck.value = w === zl.gesamt ? zl.rueck.gesamt : w === zl.nenner ? zl.rueck.nenner : zl.rueck.rest && w === zl.restZahl ? zl.rueck.rest : zl.rueck.sonst
   if (versuch.value === 0) {
     versuch.value = 1
     return
@@ -508,6 +541,10 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.zahl) {
+      if (e.key === 'Enter') { e.preventDefault(); pruefenZahl(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.ordnen) {
       if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.matches('.karte')) { e.preventDefault(); pruefenOrdnen(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -553,6 +590,7 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
+  if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
   if (a.eingabe) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
@@ -626,7 +664,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe }">
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.zahl }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
@@ -646,6 +684,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </label>
         </div>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.zahl" class="eingabe">
+        <label class="zahlfeld">
+          <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" aria-label="Anzahl" @input="nurZiffernZahl" />
+          <span class="bruchfeld__name">Anzahl</span>
+        </label>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @click="pruefenZahl($event.currentTarget as HTMLElement)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.ordnen" class="eingabe eingabe--ordnen">
@@ -1250,6 +1296,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
+.zahlfeld .bruchfeld__name { width: auto; }
+.zahlfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* Brüche ordnen */
 .eingabe--ordnen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
 .ordnen-seite { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; }
