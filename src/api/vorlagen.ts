@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsGleichnenner, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -2595,5 +2595,75 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
       }
     }
   }
+  return ergebnis
+}
+
+/** Streifen mit n Teilen: die ersten a blau, die nächsten b rosa, der Rest weiss (für das Addieren in Level 5) */
+function streifenZweiFarbenSvg(n: number, a: number, b: number): string {
+  const teile = Array.from({ length: n }, (_, i) => {
+    const z = zelle('streifen', n, i)
+    const farbe = i < a ? '#4fb3ff' : i < a + b ? '#ff7fb0' : '#ffffff'
+    return `<rect x="${z.x.toFixed(2)}" y="${z.y.toFixed(2)}" width="${z.breite.toFixed(2)}" height="${z.hoehe.toFixed(2)}" fill="${farbe}" stroke="#26324a" stroke-width="3.5" stroke-linejoin="round"/>`
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" shape-rendering="geometricPrecision">${teile.join('')}</svg>`
+}
+
+/**
+ * Vorlage «Addieren mit Bild» (Brüche, Stufe 5, Lernziel l5-addieren, Multiple Choice).
+ * {a|n} + {b|n}: Ein Streifen mit n Teilen, a blau, b rosa. Die Summe ist kleiner als 1 und lässt sich nicht kürzen.
+ * Nenner 3 bis 12.
+ */
+export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const alle: [number, number, number][] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let a = 1; a < n; a++) {
+      for (let b = a; a + b < n; b++) {
+        const s = a + b
+        if (teilerGgt(s, n) !== 1 || a * b === s) continue
+        alle.push([n, a, b])
+      }
+    }
+  }
+  const anzahl = Math.min(40, alle.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
+  const ergebnis: Aufgabe[] = []
+  auswahl.forEach(([n, a0, b0], i) => {
+    const tausch = i % 2 === 1
+    const a = tausch ? b0 : a0
+    const b = tausch ? a0 : b0
+    const s = a + b
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const falsch = [
+      { text: bruch(s, 2 * n), feedback: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.` },
+      ...(a * b < n && a * b !== s ? [{ text: bruch(a * b, n), feedback: `Plus heisst: Die Teile zusammenzählen. ${a} + ${b} = ${s}.` }] : []),
+      { text: bruch(s, n * n), feedback: `Der Nenner sagt nur, wie gross die Teile sind. Er bleibt ${n}.` },
+      { text: bruch(Math.max(a, b), n), feedback: `Du hast nur einen Bruch genommen. Zähle beide Teile zusammen: ${a} + ${b} = ${s}.` },
+    ].slice(0, 3)
+    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a, b, phase, ...(ruhig ? { ruhig: true } : {}) })
+    ergebnis.push({
+      id: `addieren-bild-${n}-${a}-${b}`,
+      vorlage: 'addieren-bild',
+      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Wie viel ist ${bruch(a, n)} + ${bruch(b, n)}?`,
+      bild: { svg: streifenZweiFarbenSvg(n, a, b), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt. ${a} Teile sind blau, ${b} Teile sind rosa.` },
+      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${a} ${name} + ${b} ${name} = ${s} ${name}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [`Wie gross sind die Teile? ${name}.`, `Zähle die gefärbten Teile zusammen: ${a} + ${b}.`, `Der Nenner bleibt ${n}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Zwei Brüche', text: `Blau: ${a} Teile.\nRosa: ${b} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Zusammenlegen', text: `Lege die Teile zusammen.\n${a} + ${b} = ${s} Teile.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+        ],
+        merkeBild: null,
+        merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
+        merke: 'Gleicher Nenner: Zähler plus Zähler.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  })
   return ergebnis
 }

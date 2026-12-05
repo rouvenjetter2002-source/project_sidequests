@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsGleichnenner, ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
+import type { ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -91,4 +91,14 @@ export function gleichnennerTakt(g: ErklaerungsGleichnenner) {
 }
 export function gleichnennerDauer(g: ErklaerungsGleichnenner): number {
   return g.ruhig ? MINDESTENS : Math.max(MINDESTENS, gleichnennerTakt(g).ende + 1.0)
+}
+
+/** Addieren (Level 5): Zeit pro Teil */
+export const AD_TEIL = 0.14
+export function addierenTakt(d: ErklaerungsAddieren) {
+  const ende = d.phase === 'zeigen' ? START + (d.a + d.b) * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + (d.a + d.b) * AD_TEIL * 1.3 + 0.7 : 0.9
+  return { ende }
+}
+export function addierenDauer(d: ErklaerungsAddieren): number {
+  return d.ruhig ? MINDESTENS : Math.max(MINDESTENS, addierenTakt(d).ende + 1.0)
 }

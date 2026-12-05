@@ -406,6 +406,11 @@
   --aufg-gold-text: #ffe49a;
   --aufg-gold-rand: rgba(255, 211, 90, 0.7);
   --aufg-gold-hinter: rgba(255, 211, 90, 0.1);
+  /* Bruchteile beim Rechnen: erster Bruch, zweiter Bruch, nicht gefärbter Teil */
+  --aufg-teil-a: #4fb3ff;
+  --aufg-teil-b: #ff7fb0;
+  --aufg-teil-leer: rgba(255, 255, 255, 0.92);
+  --aufg-teil-rand: #26324a;
   --aufg-knopf-flaeche: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, #7ff0d6, #47d1b2);
   --aufg-knopf-schatten: 0 4px 0 #26806d, 0 14px 20px -8px rgba(0, 0, 0, 0.6), 0 0 22px -4px rgba(95, 224, 192, 0.47), inset 0 1px 0 rgba(255, 255, 255, 0.55);
   --aufg-knopf-text: #05241c;

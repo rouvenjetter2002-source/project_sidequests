@@ -240,8 +240,20 @@ export interface ErklaerungsGleichnenner {
   /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
   ruhig?: boolean
 }
+/**
+ * Bild zum Addieren von Brüchen mit gleichem Nenner: Streifen mit n Teilen.
+ * zeigen: erster Bruch (a Teile, blau) und zweiter Bruch (b Teile, rosa) untereinander. zusammen: Die Teile rutschen in einen dritten Streifen.
+ * ergebnis: Der Streifen mit allen Teilen und die Rechnung. Ohne Animation: «ruhig».
+ */
+export interface ErklaerungsAddieren {
+  n: number
+  a: number
+  b: number
+  phase: 'zeigen' | 'zusammen' | 'ergebnis'
+  ruhig?: boolean
+}
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -249,6 +261,7 @@ export interface Erklaerung {
   merkeErweitern?: ErklaerungsErweitern
   merkeKette?: ErklaerungsKette
   merkeGleichnenner?: ErklaerungsGleichnenner
+  merkeAddieren?: ErklaerungsAddieren
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */

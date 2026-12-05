@@ -1,0 +1,83 @@
+<script setup lang="ts">
+/* Das Bild einer Erklärungs-Karte zum Addieren von Brüchen mit gleichem Nenner (Level 5).
+   Zeigen: zwei Streifen, erster Bruch blau, zweiter Bruch rosa. Zusammen: Die Teile rutschen in einen dritten Streifen.
+   Ergebnis: ein Streifen mit allen Teilen und die Rechnung, der Nenner leuchtet.
+   Die Animation startet, sobald die Karte neu gezeigt wird (die Elternkomponente setzt dafür einen neuen :key). */
+import { computed } from 'vue'
+import type { ErklaerungsAddieren } from '../../api'
+import BruchText from './BruchText.vue'
+import { AD_TEIL, START, addierenTakt } from './erklaerungsZeit'
+
+const props = defineProps<{ addieren: ErklaerungsAddieren }>()
+const d = computed(() => props.addieren)
+const phase = computed(() => d.value.phase)
+const summe = computed(() => d.value.a + d.value.b)
+
+const BREITE = 300
+const RAND = 10
+const HOEHE = 46
+const ZEILE = 62
+const w = computed(() => (BREITE - 2 * RAND) / d.value.n)
+
+interface Teil { x: number; y: number; farbe: 'a' | 'b' | 'leer'; delay: number; dx: number; dy: number; neu: boolean }
+const zeile = (i: number) => RAND + i * ZEILE
+/** Eine Reihe aus n Teilen. «fuell» sagt, welche Teile gefärbt sind (a = blau, b = rosa, sonst leer). */
+function reihe(z: number, farbeVon: (i: number) => 'a' | 'b' | 'leer', delay: (i: number) => number, gleiten?: (i: number) => { dx: number; dy: number }): Teil[] {
+  return Array.from({ length: d.value.n }, (_, i) => {
+    const f = farbeVon(i)
+    const g = gleiten?.(i) ?? { dx: 0, dy: 0 }
+    return { x: RAND + i * w.value, y: zeile(z), farbe: f, delay: delay(i), dx: g.dx, dy: g.dy, neu: f !== 'leer' }
+  })
+}
+const nurA = (i: number) => (i < d.value.a ? ('a' as const) : ('leer' as const))
+const nurB = (i: number) => (i < d.value.b ? ('b' as const) : ('leer' as const))
+const beide = (i: number) => (i < d.value.a ? ('a' as const) : i < summe.value ? ('b' as const) : ('leer' as const))
+const teile = computed<Teil[]>(() => {
+  if (phase.value === 'zeigen') return [...reihe(0, nurA, (i) => START + i * AD_TEIL), ...reihe(1, nurB, (i) => START + (d.value.a + i) * AD_TEIL)]
+  if (phase.value === 'zusammen') {
+    return [
+      ...reihe(0, nurA, () => 0).map((t) => ({ ...t, neu: false })),
+      ...reihe(1, nurB, () => 0).map((t) => ({ ...t, neu: false })),
+      ...reihe(2, beide, (i) => START + i * AD_TEIL * 1.3, (i) => (i < d.value.a ? { dx: 0, dy: -2 * ZEILE } : { dx: -d.value.a * w.value, dy: -ZEILE })),
+    ]
+  }
+  return reihe(0, beide, () => 0).map((t) => ({ ...t, neu: false }))
+})
+const hoehe = computed(() => (phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
+const satz = computed(() => {
+  const { n, a, b } = d.value
+  const links = `{${a}|${n}} + {${b}|${n}}`
+  if (phase.value === 'zeigen') return links
+  if (phase.value === 'zusammen') return `${links} = ?`
+  return `${links} = {${summe.value}|${n}}`
+})
+const ende = computed(() => addierenTakt(d.value).ende)
+const beschreibung = computed(() => `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
+</script>
+
+<template>
+  <div class="ad" :class="[`ad--${phase}`, { 'ad--ruhig': d.ruhig }]" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="beschreibung">
+    <svg class="ad__streifen" :viewBox="`0 0 ${BREITE} ${hoehe}`" aria-hidden="true">
+      <rect v-for="(t, i) in teile" :key="i" class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0 }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--d': `${t.delay}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+    </svg>
+    <p class="ad__satz"><BruchText :text="satz" /></p>
+  </div>
+</template>
+
+<style scoped>
+.ad { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 340px; max-width: 100%; }
+.ad__streifen { width: 100%; height: auto; overflow: visible; }
+.teil { stroke: var(--aufg-teil-rand); stroke-width: 3; stroke-linejoin: round; }
+.teil--leer { fill: var(--aufg-teil-leer); }
+.teil--a { fill: var(--aufg-teil-a); }
+.teil--b { fill: var(--aufg-teil-b); }
+.teil--neu { animation: einblenden 0.2s ease-out var(--d) both; }
+.teil--gleitet { animation: gleiten 0.5s ease-out var(--d) both; }
+.ad__satz { margin: 0; text-align: center; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); animation: einblenden 0.4s ease-out 0.2s both; }
+.ad--ergebnis .ad__satz { color: var(--aufg-gold-text); }
+.ad--ruhig *, .ad--ruhig { animation: none !important; }
+@keyframes einblenden { from { opacity: 0; } }
+@keyframes gleiten { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
+@media (prefers-reduced-motion: reduce) { .ad *, .ad { animation: none !important; } }
+@media (max-width: 760px) { .ad__satz { font-size: 24px; } }
+</style>
