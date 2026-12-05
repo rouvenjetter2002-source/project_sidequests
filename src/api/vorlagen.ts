@@ -2171,13 +2171,13 @@ export function erweiternEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe
       },
       {
         art: 'zaehler',
-        frage: `Erweitere ${bruch(k, n)} mit ${f}. Der Zähler steht schon da. Welcher Nenner fehlt?`,
-        hinweise: ['Erweitern heisst: Oben und unten mal dieselbe Zahl rechnen.', `Oben wurde mal ${f} gerechnet: ${k} · ${f} = ${kk}.`, `Rechne unten dasselbe: ${n} · ${f}.`],
+        frage: `Du erweiterst ${bruch(k, n)}. Der neue Zähler ist ${kk}. Welcher Nenner fehlt?`,
+        hinweise: ['Erweitern heisst: Oben und unten mal dieselbe Zahl rechnen.', `Mit welcher Zahl wurde oben gerechnet? Von ${k} zu ${kk}.`, `Oben: ${k} · ${f} = ${kk}. Rechne unten dasselbe: ${n} · ${f}.`],
       },
       {
         art: 'nenner',
-        frage: `Erweitere ${bruch(k, n)} mit ${f}. Der Nenner steht schon da. Welcher Zähler fehlt?`,
-        hinweise: ['Erweitern heisst: Oben und unten mal dieselbe Zahl rechnen.', `Unten wurde mal ${f} gerechnet: ${n} · ${f} = ${nn}.`, `Rechne oben dasselbe: ${k} · ${f}.`],
+        frage: `Du erweiterst ${bruch(k, n)}. Der neue Nenner ist ${nn}. Welcher Zähler fehlt?`,
+        hinweise: ['Erweitern heisst: Oben und unten mal dieselbe Zahl rechnen.', `Mit welcher Zahl wurde unten gerechnet? Von ${n} zu ${nn}.`, `Unten: ${n} · ${f} = ${nn}. Rechne oben dasselbe: ${k} · ${f}.`],
       },
     ] as const
     for (const a of arten) {
@@ -2196,8 +2196,8 @@ export function erweiternEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe
           ...(a.art === 'zaehler' ? { vorgabe: 'zaehler' as const } : a.art === 'nenner' ? { vorgabe: 'nenner' as const } : {}),
           rueck: {
             vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-            zaehler: a.art === 'nenner' ? `Das stimmt noch nicht. Oben rechnest du ${k} · ${f}.` : `Der Nenner stimmt. Rechne auch oben: ${k} · ${f}.`,
-            nenner: a.art === 'zaehler' ? `Das stimmt noch nicht. Unten rechnest du ${n} · ${f}.` : `Der Zähler stimmt. Rechne auch unten: ${n} · ${f}.`,
+            zaehler: a.art === 'nenner' ? `Das stimmt noch nicht. Mit welcher Zahl wurde unten gerechnet? Rechne oben dasselbe.` : `Der Nenner stimmt. Rechne auch oben: ${k} · ${f}.`,
+            nenner: a.art === 'zaehler' ? `Das stimmt noch nicht. Mit welcher Zahl wurde oben gerechnet? Rechne unten dasselbe.` : `Der Zähler stimmt. Rechne auch unten: ${n} · ${f}.`,
             beide: `Das stimmt noch nicht. Rechne oben und unten mal ${f}.`,
             gleichwertig: `Das ist auch gleichwertig. Hier sollst du aber mit ${f} erweitern: oben und unten mal ${f}.`,
           },
