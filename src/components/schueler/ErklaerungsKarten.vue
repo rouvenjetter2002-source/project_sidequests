@@ -178,7 +178,8 @@ const UMFANG = 2 * Math.PI * 15
   .erk__karte--merke { flex-direction: column; align-items: stretch; gap: 12px; }
   .erk__karte--merke .erk__bild { align-self: center; }
   .erk__karte--merke .erk__text p { font-size: 19px; }
-  .erk__karte { flex-direction: column; align-items: stretch; gap: 14px; min-height: 0; }
+  .erk__karte { flex-direction: column; align-items: stretch; justify-content: center; gap: 14px; min-height: 340px; }
+  .erk__karte--merke { justify-content: flex-start; min-height: 0; }
   .erk__bild { align-self: center; }
   .erk__titel { font-size: 22px; }
   .nr { width: 30px; height: 30px; font-size: 17px; }

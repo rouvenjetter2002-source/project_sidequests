@@ -2654,13 +2654,13 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       hinweise: [`Wie gross sind die Teile? ${name}.`, `Zähle die gefärbten Teile zusammen: ${a} + ${b}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte: [
-          { titel: 'Zwei Brüche', text: `Blau: ${a} Teile.\nRosa: ${b} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Zwei Brüche', text: `Blau: ${a === 1 ? '1 Teil' : `${a} Teile`}.\nRosa: ${b === 1 ? '1 Teil' : `${b} Teile`}.`, bild: null, addieren: er('zeigen') },
           { titel: 'Zusammenlegen', text: `Lege die Teile zusammen.\n${a} + ${b} = ${s} Teile.`, bild: null, addieren: er('zusammen') },
           { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
         ],
         merkeBild: null,
         merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
-        merke: 'Gleicher Nenner: Zähler plus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler plus Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2719,13 +2719,13 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       },
       erklaerung: {
         schritte: [
-          { titel: 'Zwei Brüche', text: `Blau: ${a} Teile.\nRosa: ${b} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Zwei Brüche', text: `Blau: ${a === 1 ? '1 Teil' : `${a} Teile`}.\nRosa: ${b === 1 ? '1 Teil' : `${b} Teile`}.`, bild: null, addieren: er('zeigen') },
           { titel: 'Zusammenlegen', text: `Lege die Teile zusammen.\n${a} + ${b} = ${s} Teile.`, bild: null, addieren: er('zusammen') },
           { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
         ],
         merkeBild: null,
         merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
-        merke: 'Gleicher Nenner: Zähler plus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler plus Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2792,13 +2792,13 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
       hinweise: [`Wie gross sind die Teile? ${name}.`, `Nimm die Zähler weg: ${a} − ${b}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte: [
-          { titel: 'Der Anfang', text: `Das sind ${a} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Der Anfang', text: `Der Streifen hat ${n} Teile.\n${a} davon sind blau.`, bild: null, addieren: er('zeigen') },
           { titel: 'Wegnehmen', text: `Nimm ${b === 1 ? '1 Teil' : `${b} Teile`} weg.\n${a} − ${b} = ${r} ${r === 1 ? 'Teil' : 'Teile'}.`, bild: null, addieren: er('zusammen') },
           { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
         ],
         merkeBild: null,
         merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
-        merke: 'Gleicher Nenner: Zähler minus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler minus Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2853,13 +2853,13 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
       },
       erklaerung: {
         schritte: [
-          { titel: 'Der Anfang', text: `Das sind ${a} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Der Anfang', text: `Der Streifen hat ${n} Teile.\n${a} davon sind blau.`, bild: null, addieren: er('zeigen') },
           { titel: 'Wegnehmen', text: `Nimm ${teile(b)} weg.\n${a} − ${b} = ${r} ${r === 1 ? 'Teil' : 'Teile'}.`, bild: null, addieren: er('zusammen') },
           { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
         ],
         merkeBild: null,
         merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
-        merke: 'Gleicher Nenner: Zähler minus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler minus Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2942,8 +2942,8 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
       },
       erklaerung: {
         schritte: [
-          { titel: 'Gemeinsamer Nenner', text: `Beide Brüche brauchen den gleichen Nenner: ${kgv}.`, bild: null, gleichnenner: gn('reihen') },
-          { titel: 'Umschreiben', text: 'Rechne bei jedem Bruch oben und unten mal dieselbe Zahl.', bild: null, gleichnenner: gn('erweitern') },
+          { titel: 'Gemeinsamer Nenner', text: `Der kleinste gemeinsame Nenner ist ${kgv}.\nEr steht in beiden Reihen.`, bild: null, gleichnenner: gn('reihen') },
+          { titel: 'Umschreiben', text: `Beide Brüche bekommen den Nenner ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
           {
             titel: 'Rechnen',
             text: `Jetzt rechnest du nur oben.\n${A} ${zeichen} ${B} = ${res}`,
@@ -2952,14 +2952,13 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
           },
           {
             titel: 'Ergebnis',
-            text: `${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}\nDer Nenner bleibt ${kgv}.`,
+            text: `Das Ergebnis ist ${bruch(res, kgv)}.\nDer Nenner bleibt ${kgv}.`,
             bild: null,
             ...(streifen ? { addieren: ad('ergebnis') } : { gleichnenner: gn('fertig') }),
           },
         ],
         merkeBild: null,
-        merkeGleichnenner: { phase: 'fertig', a: { z: 1, n: 2 }, b: { z: 1, n: 3 }, kgv: 6, ruhig: true },
-        merke: 'Erst gleichnennerig machen.\nDann Zähler plus (oder minus) Zähler. Der Nenner bleibt.',
+        merke: 'Erst gleichnennerig machen.\nDann nur die Zähler rechnen.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -3032,28 +3031,26 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
           { text: bruch(kz, kgv), feedback: 'Beim Kürzen teilst du oben und unten.' },
         ]
     if (new Set(antworten.map((x) => x.text)).size < 4) return
-    const zeichen = '+'
     const schritte: Aufgabe['erklaerung']['schritte'] = [
       gleichN
         ? { titel: 'Rechnen', text: `Gleicher Nenner.\nOben rechnest du: ${A} + ${B} = ${s}.`, bild: null, ...(streifen ? { addieren: ad('zusammen') } : {}) }
-        : { titel: 'Gleichnennerig', text: `Beide Brüche mit dem Nenner ${kgv}.\n${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)}`, bild: null, gleichnenner: gn('erweitern') },
+        : { titel: 'Gleichnennerig', text: `Beide Brüche bekommen den Nenner ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
       {
         titel: 'Zusammen',
-        text: `${A} + ${B} = ${s}\n${bruch(s, kgv)}`,
+        text: `${A} + ${B} = ${s}\nDer Nenner bleibt ${kgv}.`,
         bild: null,
         ...(streifen ? { addieren: ad('ergebnis') } : { gleichnenner: gn('fertig') }),
       },
     ]
     if (ganz) {
-      schritte.push({ titel: 'Über 1', text: `${kgv} Teile sind ein Ganzes.\n${s} − ${kgv} = ${rest}\n${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}`, bild: null })
+      schritte.push({ titel: 'Über 1', text: `${kgv} Teile sind ein Ganzes.\nEs bleiben ${s} − ${kgv} = ${rest} Teile übrig.\nAlso: 1 und ${bruch(rest, kgv)}.`, bild: null })
     }
     if (g > 1) {
-      schritte.push({
-        titel: 'Kürzen',
-        text: `${bruch(rest, kgv)} geht noch kürzer.\nOben und unten durch ${g}.`,
-        bild: null,
-        erweitern: er('bruch'),
-      })
+      schritte.push(
+        { titel: 'Kürzen', text: `Geht es noch kürzer?\nJa: Oben und unten durch ${g} teilen.`, bild: null, erweitern: er('bruch') },
+        { titel: 'Der Nenner', text: `Unten: ${kgv} : ${g} = ${kn}`, bild: null, erweitern: er('nenner') },
+        { titel: 'Der Zähler', text: `Oben: ${rest} : ${g} = ${kz}`, bild: null, erweitern: er('zaehler') },
+      )
     }
     ergebnis.push({
       id: `ergebnis-kuerzen-${ganz ? 'g' : 'k'}-${a.n}-${a.z}-${b.n}-${b.z}`,
@@ -3083,7 +3080,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         schritte,
         merkeBild: null,
         ...(g > 1 ? { merkeErweitern: er('merke') } : {}),
-        merke: ganz ? 'Mehr als ein Ganzes? Schreibe: ganze Zahl und Rest.\nDen Rest kürzt du, wenn es geht.' : 'Nach dem Rechnen: Kann ich kürzen?\nOben und unten durch dieselbe Zahl.',
+        merke: ganz ? 'Mehr als ein Ganzes?\nSchreibe: ganze Zahl und Rest.\nDen Rest kürzt du, wenn es geht.' : 'Nach dem Rechnen:\nKann ich kürzen?\nOben und unten durch dieselbe Zahl.',
         kontrolle: null,
       },
     })
