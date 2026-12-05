@@ -1897,3 +1897,53 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Kürzen ohne Bild» (Brüche, Stufe 3, Multiple Choice ohne Bild).
+ * {kk|nn} wird mit f gekürzt zu {k|n}. n = 2 bis 8, k = 1 bis n−1, f = 2 bis 5, Nenner vorher höchstens 40.
+ */
+export function kuerzenZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 8; n++) {
+    for (let k = 1; k < n; k++) {
+      for (let f = 2; f <= 5; f++) {
+        const nn = n * f
+        const kk = k * f
+        if (nn > 40) continue
+        const antworten = [
+          { text: bruch(k, n), feedback: `Richtig! ${kk} : ${f} = ${k} und ${nn} : ${f} = ${n}. Der Bruch sieht einfacher aus, ist aber gleich viel: ${bruch(kk, nn)} = ${bruch(k, n)}.` },
+          { text: bruch(kk, n), feedback: `Der Zähler muss auch durch ${f} geteilt werden: ${kk} : ${f} = ${k}.` },
+          { text: bruch(k, nn), feedback: `Der Nenner muss auch durch ${f} geteilt werden: ${nn} : ${f} = ${n}.` },
+          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Zähler und Nenner werden beide durch ${f} geteilt.` },
+        ]
+        if (new Set(antworten.map((a) => a.text)).size < 4) continue
+        const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, kuerzen: true, phase })
+        ergebnis.push({
+          id: `kuerzen-zahlen-${nn}-${kk}-${f}`,
+          vorlage: 'kuerzen-zahlen',
+          schwierigkeit: nn <= 12 ? 1 : nn <= 24 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Du kürzt ${bruch(kk, nn)} mit ${f}. Welchen Bruch bekommst du?`,
+          bild: null,
+          antworten,
+          richtig: 0,
+          mischen: true,
+          hinweise: ['Kürzen heisst: Zähler und Nenner durch dieselbe Zahl teilen.', `Teile zuerst den Zähler: ${kk} : ${f}.`, `Teile jetzt den Nenner: ${nn} : ${f}.`],
+          erklaerung: {
+            schritte: [
+              { titel: 'Der Bruch', text: `Du hast den Bruch ${bruch(kk, nn)}.\nKürzen mit ${f} heisst: oben und unten geteilt durch ${f}.`, bild: null, erweitern: er('bruch') },
+              { titel: 'Der Nenner', text: `Unten: ${nn} : ${f} = ${n}.\nDas ist der neue Nenner.`, bild: null, erweitern: er('nenner') },
+              { titel: 'Der Zähler', text: `Oben: ${kk} : ${f} = ${k}.\nDas ist der neue Zähler.`, bild: null, erweitern: er('zaehler') },
+            ],
+            merkeBild: null,
+            merkeErweitern: er('merke'),
+            merke: 'Zähler und Nenner durch dieselbe Zahl teilen:\nDer Bruch wird einfacher, ist aber gleich viel.',
+            kontrolle: null,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}
