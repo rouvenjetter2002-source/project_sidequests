@@ -350,6 +350,21 @@ function pruefenOrdnen(quelle: HTMLElement | null) {
   antworten(1, quelle)
 }
 
+/* «Prüfen» auf dem Handy: Der Tipp zählt schon beim Loslassen des Fingers. So geht er nicht verloren, wenn der Browser danach keinen Klick meldet
+   (zum Beispiel nach dem Ziehen einer Karte oder wenn die Seite gerade scrollt). Der Klick, der kurz danach doch noch kommt, wird übersprungen. */
+let letzterTipp = 0
+function tippe(e: Event, fn: (el: HTMLElement) => void) {
+  const el = e.currentTarget as HTMLElement
+  if (e.type === 'pointerup') {
+    if ((e as PointerEvent).pointerType !== 'touch') return
+    letzterTipp = Date.now()
+    fn(el)
+    return
+  }
+  if (Date.now() - letzterTipp < 800) return
+  fn(el)
+}
+
 /** Die Karten wurden anders gelegt. Hat das Kind schon auf «Prüfen» getippt, wird jetzt geprüft. */
 function ordnenGeaendert(w: number[]) {
   ordnenWahl.value = w
@@ -762,7 +777,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <input class="feld" :class="feld4[2 * k + 1] ? `feld--${feld4[2 * k + 1]}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="ein4[2 * k + 1]" :disabled="phase !== 'frage'" :aria-label="`Nenner (unten) des ${k === 0 ? 'ersten' : 'zweiten'} Bruchs`" @input="nurZiffern4($event, 2 * k + 1)" />
           </span>
         </div>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefenZwei($event.currentTarget as HTMLElement)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefenZwei)" @click="tippe($event, pruefenZwei)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe" class="eingabe">
@@ -777,7 +792,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="bruchfeld__name">Nenner</span>
           </label>
         </div>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl">
@@ -785,7 +800,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <span class="bruchfeld__name">Anzahl:</span>
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" aria-label="Anzahl" @input="nurZiffernZahl" />
         </label>
-        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @click="pruefenZahl($event.currentTarget as HTMLElement)">Prüfen</button>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.ordnen" class="eingabe eingabe--ordnen">
@@ -800,7 +815,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         />
         <div class="ordnen-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe die Karten auf die Plätze. Die kleinste kommt zuerst. Ziehe eine gelegte Karte nach unten, um sie zurückzulegen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @click="ordnenKlick($event.currentTarget as HTMLElement)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!ordnenFertig && !ordnenZug" @pointerup="tippe($event, ordnenKlick)" @click="tippe($event, ordnenKlick)">Prüfen</button>
         </div>
       </div>
 
@@ -810,7 +825,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="faerbe-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe den Punkt auf die richtige Stelle.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @click="pruefenStrahl($event.currentTarget as HTMLElement)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">Prüfen</button>
         </div>
       </div>
 
@@ -820,7 +835,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="faerbe-seite">
           <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. Streiche über gefärbte Teile, um die Farbe wegzunehmen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === 0" @click="pruefenFaerben($event.currentTarget as HTMLElement)">Prüfen</button>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === 0" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
         </div>
       </div>
 
