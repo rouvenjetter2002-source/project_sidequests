@@ -36,7 +36,7 @@ const minus = computed(() => d.value.op === 'minus')
 const rest = computed(() => d.value.a - d.value.b)
 /** Subtrahieren: a Teile blau. Beim Wegnehmen werden die letzten b Teile rosa, durchgestrichen und verschwinden. */
 const teileMinus = computed<Teil[]>(() => {
-  const { n, a, b } = d.value
+  const { n, a } = d.value
   const r = rest.value
   return Array.from({ length: n }, (_, i): Teil => {
     const x = RAND + i * w.value
