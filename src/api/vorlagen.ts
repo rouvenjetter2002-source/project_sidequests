@@ -2286,3 +2286,72 @@ export function gleichenNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Selbst gleichnennerig machen (Eingabe)» (Brüche, Stufe 4, Lernziel l4-gleichnennerig).
+ * Ein Bruch {z|n} wird auf den gemeinsamen Nenner mit {1|m} gebracht. Zwei Arten:
+ * «nenner»: Der gemeinsame Nenner steht schon da, das Kind tippt den Zähler (leichter).
+ * «ganz»: Das Kind findet den gemeinsamen Nenner selbst und tippt den ganzen Bruch (nur der kleinste ist richtig).
+ * Nenner 2 bis 12, gemeinsamer Nenner höchstens 36. Der umzuschreibende Bruch muss wirklich erweitert werden (Faktor mindestens 2).
+ */
+export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 12; n++) {
+    for (let m = 2; m <= 12; m++) {
+      if (n === m) continue
+      const kgv = (n * m) / teilerGgt(n, m)
+      if (kgv > 36 || kgv === n) continue
+      const f = kgv / n
+      for (const z of n > 2 ? [1, n - 1] : [1]) {
+        const zz = z * f
+        const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k: z, f, phase })
+        const andere = bruch(1, m)
+        for (const art of ['nenner', 'ganz'] as const) {
+          ergebnis.push({
+            id: `gleichnennerig-eingabe-${art}-${n}-${m}-${z}`,
+            vorlage: 'gleichnennerig-eingabe',
+            schwierigkeit: art === 'nenner' ? (kgv <= 12 ? 1 : 2) : kgv <= 12 ? 2 : 3,
+            themaId,
+            stufe,
+            frage:
+              art === 'nenner'
+                ? `Mache ${bruch(z, n)} gleichnennerig mit ${andere}.\nSchreibe ${bruch(z, n)} mit dem Nenner ${kgv}.`
+                : `Mache ${bruch(z, n)} gleichnennerig mit ${andere}.\nSchreibe ${bruch(z, n)} mit dem gemeinsamen Nenner.`,
+            bild: null,
+            antworten: [{ text: bruch(zz, kgv), feedback: `Richtig! ${n} · ${f} = ${kgv} und ${z} · ${f} = ${zz}.` }],
+            richtig: 0,
+            mischen: false,
+            hinweise:
+              art === 'nenner'
+                ? [`Mit welcher Zahl musst du ${n} rechnen, damit ${kgv} herauskommt?`, 'Diese Zahl rechnest du auch beim Zähler.', `${n} · ${f} = ${kgv} und ${z} · ${f} = ${zz}.`]
+                : [`Schreibe die ${n}er-Reihe und die ${m}er-Reihe auf.`, 'Nimm die kleinste Zahl, die in beiden Reihen steht. Das ist der neue Nenner.', `Rechne oben dasselbe wie unten: mal ${f}.`],
+            eingabe: {
+              zaehler: zz,
+              nenner: kgv,
+              ...(art === 'nenner' ? { vorgabe: 'nenner' as const } : {}),
+              rueck: {
+                vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+                zaehler: art === 'nenner' ? `Mit welcher Zahl wurde unten gerechnet? Rechne oben dasselbe.` : `Der Nenner stimmt. Rechne auch oben: ${z} · ${f}.`,
+                nenner: `Dieser Nenner passt nicht für beide Brüche. Suche eine Zahl, die in der ${n}er-Reihe und in der ${m}er-Reihe steht.`,
+                beide: `Rechne oben und unten mal ${f}.`,
+                gleichwertig: `Das ist auch gleichwertig. Hier brauchst du aber den kleinsten gemeinsamen Nenner: ${kgv}.`,
+              },
+            },
+            erklaerung: {
+              schritte: [
+                { titel: 'Der Nenner', text: `Der gemeinsame Nenner ist ${kgv}.\n${n} · ${f} = ${kgv}`, bild: null, erweitern: er('nenner') },
+                { titel: 'Der Zähler', text: `Oben rechnen wir dasselbe:\n${z} · ${f} = ${zz}`, bild: null, erweitern: er('zaehler') },
+                { titel: 'Fertig', text: `${bruch(z, n)} = ${bruch(zz, kgv)}\nJetzt haben beide Brüche den Nenner ${kgv}.`, bild: null, erweitern: er('merke') },
+              ],
+              merkeBild: null,
+              merkeErweitern: er('merke'),
+              merke: 'Was du beim Nenner rechnest, rechnest du auch beim Zähler.',
+              kontrolle: null,
+            },
+          })
+        }
+      }
+    }
+  }
+  return ergebnis
+}
