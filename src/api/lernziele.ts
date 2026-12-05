@@ -37,6 +37,7 @@ export const LERNZIELE: Lernziel[] = [
   /* Level 5: Brüche addieren und subtrahieren */
   { id: 'l5-addieren', stufe: 5, name: 'Brüche mit gleichem Nenner addieren', vorlagen: ['addieren-bild', 'addieren-eingabe'] },
   { id: 'l5-subtrahieren', stufe: 5, name: 'Brüche mit gleichem Nenner subtrahieren', vorlagen: ['subtrahieren-bild', 'subtrahieren-eingabe'] },
+  { id: 'l5-verschieden', stufe: 5, name: 'Brüche mit verschiedenen Nennern addieren und subtrahieren', vorlagen: ['verschieden-rechnen'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */

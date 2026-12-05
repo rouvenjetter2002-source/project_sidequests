@@ -2866,3 +2866,103 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Erst gleichnennerig, dann rechnen (Eingabe)» (Brüche, Stufe 5, Lernziel l5-verschieden).
+ * {z1|n} ± {z2|m} mit verschiedenen Nennern: Das Kind tippt das Ergebnis mit dem kleinsten gemeinsamen Nenner (zwei leere Felder, kein Bild).
+ * Nenner 2 bis 12, gemeinsamer Nenner höchstens 24, beide Brüche schon gekürzt, das Ergebnis liegt zwischen 0 und 1 und lässt sich nicht kürzen. Halb Plus, halb Minus.
+ */
+export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Fall = { n: number; z1: number; m: number; z2: number; kgv: number; plus: boolean }
+  const plusListe: Fall[] = []
+  const minusListe: Fall[] = []
+  for (let n = 2; n <= 12; n++) {
+    for (let m = n + 1; m <= 12; m++) {
+      const kgv = (n * m) / teilerGgt(n, m)
+      if (kgv > 24) continue
+      for (let z1 = 1; z1 < n; z1++) {
+        if (teilerGgt(z1, n) !== 1) continue
+        for (let z2 = 1; z2 < m; z2++) {
+          if (teilerGgt(z2, m) !== 1) continue
+          const A = z1 * (kgv / n)
+          const B = z2 * (kgv / m)
+          if (A + B < kgv && teilerGgt(A + B, kgv) === 1) plusListe.push({ n, z1, m, z2, kgv, plus: true })
+          if (A !== B && teilerGgt(Math.abs(A - B), kgv) === 1) minusListe.push({ n, z1, m, z2, kgv, plus: false })
+        }
+      }
+    }
+  }
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => {
+    const k = Math.min(anzahl, liste.length)
+    return Array.from({ length: k }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / k)])
+  }
+  const faelle = [...waehle(plusListe, 30, 0.35), ...waehle(minusListe, 30, 0.65)]
+  const ergebnis: Aufgabe[] = []
+  faelle.forEach((f, i) => {
+    /* Immer abwechselnd: der kleinere Nenner steht links oder rechts. Beim Minus steht der grössere Bruch links. */
+    let a = { z: f.z1, n: f.n }
+    let b = { z: f.z2, n: f.m }
+    const wertA = a.z * (f.kgv / a.n)
+    const wertB = b.z * (f.kgv / b.n)
+    if (f.plus ? i % 2 === 1 : wertA < wertB) [a, b] = [b, a]
+    const A = a.z * (f.kgv / a.n)
+    const B = b.z * (f.kgv / b.n)
+    const res = f.plus ? A + B : A - B
+    const kgv = f.kgv
+    const zeichen = f.plus ? '+' : '−'
+    const gn = (phase: ErklaerungsGleichnenner['phase']): ErklaerungsGleichnenner => ({ phase, a, b, kgv })
+    const streifen = kgv <= 12
+    const ad = (phase: 'zusammen' | 'ergebnis'): ErklaerungsAddieren => (f.plus ? { n: kgv, a: A, b: B, phase } : { n: kgv, a: A, b: B, phase, op: 'minus' })
+    ergebnis.push({
+      id: `verschieden-rechnen-${f.plus ? 'p' : 'm'}-${a.n}-${a.z}-${b.n}-${b.z}`,
+      vorlage: 'verschieden-rechnen',
+      schwierigkeit: kgv <= 12 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Rechne ${bruch(a.z, a.n)} ${zeichen} ${bruch(b.z, b.n)}. Schreibe das Ergebnis als Bruch.`,
+      bild: null,
+      antworten: [{ text: bruch(res, kgv), feedback: `Richtig! ${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [
+        `Mache beide Brüche gleichnennerig. Der Nenner ist ${kgv}.`,
+        `${bruch(a.z, a.n)} = ${bruch(A, kgv)} und ${bruch(b.z, b.n)} = ${bruch(B, kgv)}.`,
+        `Jetzt rechnest du oben: ${A} ${zeichen} ${B}.`,
+      ],
+      eingabe: {
+        zaehler: res,
+        nenner: kgv,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          zaehler: `Der Nenner stimmt. Schreibe beide Brüche mit dem Nenner ${kgv}. Dann rechnest du nur oben.`,
+          nenner: `Dieser Nenner passt nicht für beide Brüche. Er muss in der ${a.n}er- und in der ${b.n}er-Reihe stehen.`,
+          beide: 'Mache zuerst beide Brüche gleichnennerig. Dann rechnest du nur die Zähler.',
+          gleichwertig: `Das ist gleich viel. Hier brauchst du aber den kleinsten Nenner: ${kgv}.`,
+        },
+      },
+      erklaerung: {
+        schritte: [
+          { titel: 'Gemeinsamer Nenner', text: `Beide Brüche brauchen den gleichen Nenner: ${kgv}.`, bild: null, gleichnenner: gn('reihen') },
+          { titel: 'Umschreiben', text: 'Rechne bei jedem Bruch oben und unten mal dieselbe Zahl.', bild: null, gleichnenner: gn('erweitern') },
+          {
+            titel: 'Rechnen',
+            text: `Jetzt rechnest du nur oben.\n${A} ${zeichen} ${B} = ${res}`,
+            bild: null,
+            ...(streifen ? { addieren: ad('zusammen') } : { gleichnenner: gn('fertig') }),
+          },
+          {
+            titel: 'Ergebnis',
+            text: `${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}\nDer Nenner bleibt ${kgv}.`,
+            bild: null,
+            ...(streifen ? { addieren: ad('ergebnis') } : { gleichnenner: gn('fertig') }),
+          },
+        ],
+        merkeBild: null,
+        merkeGleichnenner: { phase: 'fertig', a: { z: 1, n: 2 }, b: { z: 1, n: 3 }, kgv: 6, ruhig: true },
+        merke: 'Erst gleichnennerig machen.\nDann Zähler plus (oder minus) Zähler. Der Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  })
+  return ergebnis
+}
