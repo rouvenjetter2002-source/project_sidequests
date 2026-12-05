@@ -2237,6 +2237,7 @@ export function gleichenNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       if (kgv > 36) continue
       const varianten: [number, number][] = [[1, 1]]
       if (a > 2) varianten.push([a - 1, 1])
+      if (b > 2) varianten.push([1, b - 1])
       for (const [za, zb] of varianten) {
         const kandidaten: { x: number; feedback: string }[] = [
           { x: a + b, feedback: `${a + b} geht nicht. Man rechnet nicht ${a} + ${b}.` },
@@ -2302,6 +2303,7 @@ export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Au
       const varianten: [number, number][] = [[1, 1]]
       if (n1 > 2) varianten.push([n1 - 1, 1])
       if (m1 > 2) varianten.push([1, m1 - 1])
+      if (n1 > 2 && m1 > 2) varianten.push([n1 - 1, m1 - 1])
       for (const [z1, w1] of varianten) {
         const tausch = (n1 + m1) % 2 === 1
         const a = tausch ? { z: w1, n: m1 } : { z: z1, n: n1 }
@@ -2389,7 +2391,7 @@ export function bruchVergleichenVerschiedenAufgaben(themaId: string, stufe: Stuf
     }
   }
   const auswahl = <T,>(liste: T[], anzahl: number) => Array.from({ length: Math.min(anzahl, liste.length) }, (_, i) => liste[Math.floor(((i + 0.5) * liste.length) / Math.min(anzahl, liste.length))])
-  const paare = [...auswahl(gleich, 14), ...auswahl(gemein, 36), ...auswahl(rest, 34)]
+  const paare = [...auswahl(gleich, 28), ...auswahl(gemein, 72), ...auswahl(rest, 68)]
   const ergebnis: Aufgabe[] = []
   paare.forEach((p, i) => {
     const vertauschen = i % 2 === 1
@@ -2495,7 +2497,7 @@ export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): A
     }
     return aus
   }
-  const alle = [...waehle(saetze(3), 40), ...waehle(saetze(4), 24)]
+  const alle = [...waehle(saetze(3), 80), ...waehle(saetze(4), 48)]
   const ergebnis: Aufgabe[] = []
   for (const { sortiert, kgv, gemein } of alle) {
     let karten = sortiert
@@ -2549,7 +2551,7 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
   const ergebnis: Aufgabe[] = []
   const vorlage = 'zahlenstrahl-anderer-nenner'
   const abschnitte = (x: number) => (x === 1 ? '1 Abschnitt' : `${x} Abschnitte`)
-  for (let n = 2; n <= 6; n++) {
+  for (let n = 2; n <= 10; n++) {
     for (let f = 2; f <= 5; f++) {
       const m = n * f
       if (m < 6 || m > 20) continue
@@ -2624,7 +2626,7 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       }
     }
   }
-  const anzahl = Math.min(40, alle.length)
+  const anzahl = Math.min(80, alle.length)
   const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
   const ergebnis: Aufgabe[] = []
   auswahl.forEach(([n, a0, b0], i) => {
@@ -2684,7 +2686,7 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       }
     }
   }
-  const anzahl = Math.min(40, alle.length)
+  const anzahl = Math.min(80, alle.length)
   const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.15) * alle.length) / anzahl)])
   const ergebnis: Aufgabe[] = []
   auswahl.forEach(([n, a0, b0], i) => {
@@ -2761,7 +2763,7 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
       }
     }
   }
-  const anzahl = Math.min(40, alle.length)
+  const anzahl = Math.min(80, alle.length)
   const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
   const ergebnis: Aufgabe[] = []
   for (const [n, a, b] of auswahl) {
@@ -2820,7 +2822,7 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
       }
     }
   }
-  const anzahl = Math.min(40, alle.length)
+  const anzahl = Math.min(80, alle.length)
   const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.2) * alle.length) / anzahl)])
   const ergebnis: Aufgabe[] = []
   for (const [n, a, b] of auswahl) {
@@ -2896,7 +2898,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
     const k = Math.min(anzahl, liste.length)
     return Array.from({ length: k }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / k)])
   }
-  const faelle = [...waehle(plusListe, 30, 0.35), ...waehle(minusListe, 30, 0.65)]
+  const faelle = [...waehle(plusListe, 60, 0.35), ...waehle(minusListe, 60, 0.65)]
   const ergebnis: Aufgabe[] = []
   faelle.forEach((f, i) => {
     /* Immer abwechselnd: der kleinere Nenner steht links oder rechts. Beim Minus steht der grössere Bruch links. */
@@ -2996,7 +2998,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const k = Math.min(anzahl, liste.length)
     return Array.from({ length: k }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / k)])
   }
-  const faelle = [...waehle(kurz, 20, 0.4).map((f) => ({ f, ganz: false })), ...waehle(ueber, 20, 0.6).map((f) => ({ f, ganz: true }))]
+  const faelle = [...waehle(kurz, 40, 0.4).map((f) => ({ f, ganz: false })), ...waehle(ueber, 40, 0.6).map((f) => ({ f, ganz: true }))]
   const ergebnis: Aufgabe[] = []
   faelle.forEach(({ f, ganz }, i) => {
     let a = { z: f.z1, n: f.n }
