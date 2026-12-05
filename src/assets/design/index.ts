@@ -56,7 +56,7 @@ const animationen: Record<string, FigurAnimation> = {
   katze: { id: 'katze', folge: katzeFolge, steht: katzeSteht, breite: KATZE_BREITE, hoehe: KATZE_HOEHE, fps: KATZE_FPS, plan: katzeLaufplan, anzeige: 1, unten: 0 },
 }
 if (roboterBilder.steht) {
-  animationen.roboter = { id: 'roboter', folge: roboterFolge, steht: roboterBilder.steht, breite: ROBOTER_BREITE, hoehe: ROBOTER_HOEHE, fps: ROBOTER_FPS, plan: roboterPlan, anzeige: 1.15, unten: ROBOTER_UNTEN, hoch: true }
+  animationen.roboter = { id: 'roboter', folge: roboterFolge, steht: roboterBilder.steht, breite: ROBOTER_BREITE, hoehe: ROBOTER_HOEHE, fps: ROBOTER_FPS, plan: roboterPlan, anzeige: 0.95, unten: ROBOTER_UNTEN }
 }
 /** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */
 export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
