@@ -3,6 +3,7 @@
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
 import type { AufgabenTyp, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
@@ -43,6 +44,12 @@ export interface Api {
   setzeKindZurueck(schuelerId: Id): Promise<void>
   /** Nur zum Ausprobieren: vergisst, welche Aufgaben die Beispiel-Kinder schon hatten */
   setzeVerlaufZurueck(): Promise<void>
+  /** Die Sammlung eines Kindes: was es ausgerüstet hat und was es besitzt */
+  getGarderobe(schuelerId: Id): Promise<GarderobeStand>
+  /** Einen Gegenstand ausrüsten. null, wenn es ihn nicht gibt, er nicht zu diesem Bereich gehört oder das Kind ihn nicht besitzt */
+  ruesteAus(schuelerId: Id, kategorie: Kategorie, gegenstandId: string): Promise<Ausruestung | null>
+  /** Alles auf die Basis zurücksetzen */
+  setzeAusruestungZurueck(schuelerId: Id): Promise<Ausruestung>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */
   kaufeHinweis(schuelerId: Id, preis: number): Promise<number | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
@@ -53,4 +60,5 @@ export const api: Api = dummyApi
 
 export type * from './types'
 export { rasterFuer, zelle } from './formen'
+export * from './garderobe'
 export { RAENGE, rangVonStufe } from './types'

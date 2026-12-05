@@ -4,6 +4,7 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
+import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
@@ -152,6 +153,22 @@ function speichereJson(schluessel: string, wert: unknown) {
 }
 const klassenEinstellungen = ladeJson<Record<string, KlassenEinstellung>>(KLASSE_SCHLUESSEL, {})
 const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL, {})
+/* Was jedes Kind ausgerüstet hat (Sammlung): im Browser gemerkt */
+const AUSRUESTUNG_SCHLUESSEL = 'sidequests-test-ausruestung'
+const ausruestungen = ladeJson<Record<string, Partial<Ausruestung>>>(AUSRUESTUNG_SCHLUESSEL, {})
+const besitzVon = (): string[] => KATALOG.filter((g) => ALLES_FREI || g.quelle === 'basis').map((g) => g.id)
+/** Gespeicherte Auswahl, aber nur Gegenstände, die es gibt, die zum Bereich passen und die das Kind besitzt. Sonst gilt die Basis. */
+function ausruestungVon(schuelerId: string): Ausruestung {
+  const gespeichert = ausruestungen[schuelerId] ?? {}
+  const besitz = besitzVon()
+  const ergebnis = { ...BASIS_AUSRUESTUNG }
+  for (const k of Object.keys(BASIS_AUSRUESTUNG) as Kategorie[]) {
+    const id = gespeichert[k]
+    const g = id ? gegenstandVon(id) : undefined
+    if (g && g.kategorie === k && besitz.includes(g.id)) ergebnis[k] = g.id
+  }
+  return ergebnis
+}
 const einstellungVon = (klasseId: string): KlassenEinstellung => ({ ...STANDARD_EINSTELLUNG, ...klassenEinstellungen[klasseId] })
 
 function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
@@ -498,7 +515,25 @@ export const dummyApi: Api = {
     for (const k of Object.keys(letzteAntworten)) if (k.startsWith(`${schuelerId}:`)) delete letzteAntworten[k]
     speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
     for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${schuelerId}:`)) ueberschreibungen.delete(k)
+    delete ausruestungen[schuelerId]
+    speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
     return Promise.resolve()
+  },
+  getGarderobe: (schuelerId) => {
+    const stand: GarderobeStand = { ausruestung: ausruestungVon(schuelerId), besitz: besitzVon() }
+    return Promise.resolve(kopie(stand))
+  },
+  ruesteAus: (schuelerId, kategorie, gegenstandId) => {
+    const g = gegenstandVon(gegenstandId)
+    if (!g || g.kategorie !== kategorie || !besitzVon().includes(g.id)) return Promise.resolve(null)
+    ausruestungen[schuelerId] = { ...ausruestungen[schuelerId], [kategorie]: g.id }
+    speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+    return Promise.resolve(kopie(ausruestungVon(schuelerId)))
+  },
+  setzeAusruestungZurueck: (schuelerId) => {
+    delete ausruestungen[schuelerId]
+    speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+    return Promise.resolve(kopie(ausruestungVon(schuelerId)))
   },
   setzeVerlaufZurueck: () => {
     verwendet.clear()

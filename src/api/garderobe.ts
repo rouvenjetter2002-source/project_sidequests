@@ -1,0 +1,88 @@
+/*
+  Die Sammlung (Garderobe): alles, was ein Kind ausrüsten kann.
+  Neuer Gegenstand = ein neuer Eintrag in KATALOG, sonst nichts. Die Seiten lesen nur, was ausgerüstet ist.
+  Später kommt dazu, was gekauft oder in einer Loot-Box gefunden wurde. Bis dahin sind zum Ausprobieren alle Gegenstände frei.
+*/
+
+/** Die Bereiche der Sammlung, in der Reihenfolge der Reiter */
+export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'sound' | 'rang' | 'abzeichen'
+
+export type Seltenheit = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer'
+
+/** Woher man einen Gegenstand bekommt: basis = gehört allen, shop = kaufen, lootbox = in einer Loot-Box finden */
+export type Quelle = 'basis' | 'shop' | 'lootbox'
+
+export interface KategorieInfo {
+  id: Kategorie
+  /** Name auf dem Reiter */
+  name: string
+  /** Kann man hier etwas ausrüsten? (Abzeichen werden nur angesehen) */
+  ausruestbar: boolean
+  /** Satz, wenn es nur die Basis gibt */
+  leerText: string
+}
+
+export interface Gegenstand {
+  id: string
+  kategorie: Kategorie
+  name: string
+  seltenheit: Seltenheit
+  quelle: Quelle
+  /** Kurze Beschreibung für die Karte */
+  text: string
+}
+
+/** Was ein Kind in jedem Bereich gerade ausgerüstet hat (die Nummer des Gegenstands) */
+export type Ausruestung = Record<Kategorie, string>
+
+export interface GarderobeStand {
+  ausruestung: Ausruestung
+  /** Nummern aller Gegenstände, die das Kind besitzt */
+  besitz: string[]
+}
+
+/** Zum Ausprobieren: alles ist freigeschaltet. Später auf false stellen, dann zählt nur, was gekauft oder gefunden wurde. */
+export const ALLES_FREI = true
+
+export const KATEGORIEN: KategorieInfo[] = [
+  { id: 'figur', name: 'Figuren', ausruestbar: true, leerText: 'Weitere Figuren kommen später.' },
+  { id: 'fortschritt', name: 'Fortschritt', ausruestbar: true, leerText: 'Weitere Anzeigen kommen später.' },
+  { id: 'hintergrund', name: 'Hintergründe', ausruestbar: true, leerText: 'Weitere Hintergründe kommen später.' },
+  { id: 'rahmen', name: 'Rahmen', ausruestbar: true, leerText: 'Weitere Rahmen kommen später.' },
+  { id: 'namen', name: 'Namen', ausruestbar: true, leerText: 'Weitere Namensstile kommen später.' },
+  { id: 'effekt', name: 'Effekte', ausruestbar: true, leerText: 'Weitere Effekte kommen später.' },
+  { id: 'sound', name: 'Sounds', ausruestbar: true, leerText: 'Sounds kommen später.' },
+  { id: 'rang', name: 'Ränge', ausruestbar: true, leerText: 'Weitere Rang-Schilder kommen später.' },
+  { id: 'abzeichen', name: 'Abzeichen', ausruestbar: false, leerText: 'Hier siehst du deine Abzeichen.' },
+]
+
+const basis = (id: string, kategorie: Kategorie, name: string, text: string): Gegenstand => ({ id, kategorie, name, seltenheit: 'gewoehnlich', quelle: 'basis', text })
+
+export const KATALOG: Gegenstand[] = [
+  basis('figur-platzhalter', 'figur', 'Platzhalter', 'Ein graues Bild, wie bei einem neuen Konto.'),
+  { id: 'figur-katze', kategorie: 'figur', name: 'Katze', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Läuft auf dem Weg durch die Aufgaben.' },
+  basis('fortschritt-leiste', 'fortschritt', 'Leiste', 'Zehn Felder: grün für richtig, rot für Fehler.'),
+  { id: 'fortschritt-weg', kategorie: 'fortschritt', name: 'Weg', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Ein Weg mit Stationen, auf dem die Figur läuft.' },
+  basis('hintergrund-schlicht', 'hintergrund', 'Schlicht', 'Ruhiges Grau.'),
+  basis('rahmen-schlicht', 'rahmen', 'Schlicht', 'Ein einfacher Rahmen.'),
+  basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
+  basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
+  { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
+  basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
+  basis('rang-standard', 'rang', 'Standard', 'Das normale Rang-Schild.'),
+]
+
+/** Was jedes Kind am Anfang hat: von jedem Bereich der Basis-Gegenstand */
+export const BASIS_AUSRUESTUNG: Ausruestung = {
+  figur: 'figur-platzhalter',
+  fortschritt: 'fortschritt-leiste',
+  hintergrund: 'hintergrund-schlicht',
+  rahmen: 'rahmen-schlicht',
+  namen: 'namen-schlicht',
+  effekt: 'effekt-keiner',
+  sound: 'sound-aus',
+  rang: 'rang-standard',
+  abzeichen: '',
+}
+
+export const gegenstandVon = (id: string): Gegenstand | undefined => KATALOG.find((g) => g.id === id)
