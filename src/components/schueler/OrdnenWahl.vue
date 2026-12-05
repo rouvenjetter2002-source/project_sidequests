@@ -21,8 +21,9 @@ const plaetze = computed(() => props.loesung ?? props.wahl)
 const frei = computed(() => props.karten.map((_, i) => i).filter((i) => !props.wahl.includes(i)))
 const bruch = (i: number) => `{${props.karten[i].z}|${props.karten[i].n}}`
 
+/* Jede Karte hat unten ihren festen Platz: Nimmt man eine weg, rücken die anderen nicht nach */
 const platzEls: (HTMLElement | null)[] = []
-const ablageEl = ref<HTMLElement | null>(null)
+const ablagePlatzEls: (HTMLElement | null)[] = []
 
 interface Zug {
   karte: number
@@ -103,7 +104,7 @@ function hoch(e: PointerEvent) {
     z.dx = platz.left - z.links
     z.dy = platz.top - z.oben
   } else if (z.von >= 0) {
-    const a = ablageEl.value?.getBoundingClientRect()
+    const a = ablagePlatzEls[z.karte]?.getBoundingClientRect()
     z.dx = (a ? a.left : z.links) - z.links
     z.dy = (a ? a.top : z.oben) - z.oben
   } else {
@@ -169,11 +170,10 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
         <span class="ordnen__nr" :class="{ 'ordnen__nr--da': plaetze[p] !== undefined && plaetze[p] >= 0 }" aria-hidden="true">{{ p + 1 }}</span>
       </div>
     </div>
-    <div ref="ablageEl" class="ordnen__ablage" :class="{ 'ordnen__ablage--leer': frei.length === 0 }" aria-label="Karten zum Ziehen">
-      <TransitionGroup name="karte">
+    <div class="ordnen__ablage" aria-label="Karten zum Ziehen">
+      <div v-for="(_, i) in karten" :key="i" :ref="(el) => (ablagePlatzEls[i] = el as HTMLElement | null)" class="ordnen__ablageplatz">
         <button
-          v-for="i in frei"
-          :key="i"
+          v-if="frei.includes(i)"
           type="button"
           class="karte karte--ablage"
           :class="[`karte--f${i % 5}`, { 'karte--zieht': zieht(i), 'karte--gleitet': zug?.gleitet && zug.karte === i }]"
@@ -188,7 +188,7 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
         >
           <BruchText :text="bruch(i)" />
         </button>
-      </TransitionGroup>
+      </div>
     </div>
   </div>
 </template>
@@ -203,7 +203,8 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 .ordnen__nr { position: absolute; top: -8px; left: -8px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); color: var(--aufg-chip-text); pointer-events: none; }
 .ordnen__nr--da { background: var(--aufg-buchstabe-flaeche); border-color: transparent; color: var(--aufg-knopf-text); }
 .ordnen__ablage { position: relative; display: flex; gap: 16px; flex-wrap: wrap; min-height: 100px; padding-left: 4px; }
-.ordnen__ablage--leer { min-height: 0; }
+.ordnen__ablageplatz { position: relative; width: 112px; height: 84px; }
+.ordnen__ablageplatz .karte { position: absolute; left: 0; top: 0; }
 .karte {
   --a1: var(--aufg-antwort-a-1);
   --a2: var(--aufg-antwort-a-2);
@@ -243,17 +244,14 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 .karte--zieht.karte--gleitet { transition: transform 0.15s ease-out !important; }
 .karte--richtig { --a1: var(--aufg-richtig-1); --a2: var(--aufg-richtig-2); --kante: var(--aufg-richtig-kante); }
 .karte--falsch { --a1: var(--aufg-falsch-1); --a2: var(--aufg-falsch-2); --kante: var(--aufg-falsch-kante); }
-.karte-enter-active, .karte-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
-.karte-enter-from, .karte-leave-to { opacity: 0; transform: scale(0.85); }
-.karte-leave-active { position: absolute; }
-.karte-move { transition: transform 0.2s ease; }
 @media (max-width: 720px) {
   .ordnen { gap: 22px; }
   .ordnen__reihe { gap: 8px; flex-wrap: nowrap; }
   .ordnen__platz { width: 74px; height: 66px; }
   .karte { width: 74px; height: 66px; font-size: 22px; }
   .ordnen__ablage { gap: 10px; }
+  .ordnen__ablageplatz { width: 74px; height: 66px; }
   .ordnen__nr { width: 20px; height: 20px; font-size: 11px; top: -7px; left: -7px; }
 }
-@media (prefers-reduced-motion: reduce) { .karte, .ordnen__leer, .karte-enter-active, .karte-leave-active, .karte-move { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .karte, .ordnen__leer { transition: none; } }
 </style>
