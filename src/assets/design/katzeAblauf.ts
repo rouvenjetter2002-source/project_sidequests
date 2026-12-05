@@ -16,7 +16,7 @@ const LDX = 201.6
 const BX = 261.8
 
 export interface Laufplan {
-  /** Welches Bild (Nummer in katzeFolge) in welchem Takt gezeigt wird */
+  /** Welches Bild (Nummer in der Folge) in welchem Takt gezeigt wird */
   frames: number[]
   /** Zurückgelegter Weg zu Beginn jedes Takts (eine Zahl mehr als frames) */
   x: number[]
@@ -24,26 +24,40 @@ export interface Laufplan {
   gesamt: number
 }
 
+/** Gemessene Wege einer Lauf-Animation: Anlauf, ein Schritt zum Wiederholen, Abbremsen */
+export interface AblaufDaten {
+  START_X: number[]
+  LAUF_X: number[]
+  BREMSE_X: number[]
+  /** Weg bis der Schritt beginnt, Weg pro ganzem Schritt, Weg beim Abbremsen */
+  SX: number
+  LDX: number
+  BX: number
+}
+
 /** Plan für einen Weg der Länge «weg» (in Bildpunkten des Videos): Anlauf, n ganze Schritte, Abbremsen. */
-export function katzeLaufplan(weg: number): Laufplan {
-  const n = Math.max(0, Math.round((weg - SX - BX) / LDX))
+export function laufplan(d: AblaufDaten, weg: number): Laufplan {
+  const n = Math.max(0, Math.round((weg - d.SX - d.BX) / d.LDX))
   const frames: number[] = []
   const x: number[] = []
-  START_X.forEach((v, i) => {
+  d.START_X.forEach((v, i) => {
     frames.push(i)
     x.push(v)
   })
   for (let k = 0; k < n; k++) {
-    LAUF_X.forEach((v, j) => {
-      frames.push(START_X.length + j)
-      x.push(SX + k * LDX + v)
+    d.LAUF_X.forEach((v, j) => {
+      frames.push(d.START_X.length + j)
+      x.push(d.SX + k * d.LDX + v)
     })
   }
-  BREMSE_X.forEach((v, j) => {
-    frames.push(START_X.length + LAUF_X.length + j)
-    x.push(SX + n * LDX + v)
+  d.BREMSE_X.forEach((v, j) => {
+    frames.push(d.START_X.length + d.LAUF_X.length + j)
+    x.push(d.SX + n * d.LDX + v)
   })
-  const gesamt = SX + n * LDX + BX
+  const gesamt = d.SX + n * d.LDX + d.BX
   x.push(gesamt)
   return { frames, x, gesamt }
 }
+
+export const KATZE_DATEN: AblaufDaten = { START_X, LAUF_X, BREMSE_X, SX, LDX, BX }
+export const katzeLaufplan = (weg: number): Laufplan => laufplan(KATZE_DATEN, weg)

@@ -2,6 +2,9 @@
   Bilder aus dem Design. Der Dateiname (ohne .webp) ist der Schlüssel in den Schülerdaten,
   z. B. figur «fuchs» → karten/fuchs.webp. Neues Bild: in den passenden Ordner legen, fertig.
 */
+import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, laufplan, type Laufplan } from './katzeAblauf'
+import { ROBOTER_BREITE, ROBOTER_DATEN, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN } from './roboterAblauf'
+
 function sammle(module: Record<string, string>): Record<string, string> {
   const ergebnis: Record<string, string> = {}
   for (const [pfad, url] of Object.entries(module)) {
@@ -11,6 +14,8 @@ function sammle(module: Record<string, string>): Record<string, string> {
   return ergebnis
 }
 
+/** Hintergrund-Szene hinter einer freigestellten Figur auf der Karte (Dateiname = Figur, z. B. szenen/katze.webp) */
+export const szenenBilder = sammle(import.meta.glob<string>('./szenen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const figurKarten = sammle(import.meta.glob<string>('./karten/*.webp', { eager: true, query: '?url', import: 'default' }))
 /**
  * Freigestellte Katze (ohne Hintergrund), aus einem Video: Anlauf (start), ein Schritt zum Wiederholen (lauf),
@@ -25,6 +30,50 @@ const katzeReihe = (vorsatz: string): string[] =>
 export const katzeSteht: string = katzeBilder['steht']
 /** Alle Laufbilder hintereinander: erst Anlauf, dann Schritt, dann Abbremsen */
 export const katzeFolge: string[] = [...katzeReihe('start'), ...katzeReihe('lauf'), ...katzeReihe('bremse')]
+
+/**
+ * Roboter in drei Stufen (aus Videos freigestellt): je Ordner figuren/roboter-1 bis roboter-3 mit start, lauf, bremse und steht.
+ * Wege dazu in roboterAblauf.ts.
+ */
+const roboterBilder = import.meta.glob<string>('./figuren/roboter-*/*.webp', { eager: true, query: '?url', import: 'default' })
+function roboterStufe(stufe: number): { folge: string[]; steht: string } {
+  const vorsatz = `./figuren/roboter-${stufe}/`
+  const namen = Object.keys(roboterBilder).filter((k) => k.startsWith(vorsatz)).sort()
+  const reihe = (v: string) => namen.filter((k) => k.slice(vorsatz.length).startsWith(`${v}-`)).map((k) => roboterBilder[k])
+  return { folge: [...reihe('start'), ...reihe('lauf'), ...reihe('bremse')], steht: roboterBilder[`${vorsatz}steht.webp`] }
+}
+
+/** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
+export interface FigurAnimation {
+  id: string
+  /** Bilder in der Reihenfolge Anlauf, Schritt, Abbremsen */
+  folge: string[]
+  steht: string
+  /** Grösse eines Bildes in Bildpunkten */
+  breite: number
+  hoehe: number
+  fps: number
+  plan: (weg: number) => Laufplan
+  /** Faktor auf die Anzeigehöhe: Figuren füllen ihr Bild unterschiedlich aus */
+  anzeige: number
+  /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */
+  unten: number
+  /** Höhe des Stehbildes auf der Karte, in Prozent der Kartenhöhe */
+  karte: number
+}
+const animationen: Record<string, FigurAnimation> = {
+  katze: { id: 'katze', folge: katzeFolge, steht: katzeSteht, breite: KATZE_BREITE, hoehe: KATZE_HOEHE, fps: KATZE_FPS, plan: katzeLaufplan, anzeige: 1, unten: 0, karte: 69 },
+}
+for (const stufe of [1, 2, 3]) {
+  const id = `roboter-${stufe}`
+  const bilder = roboterStufe(stufe)
+  if (bilder.steht) {
+    animationen[id] = { id, ...bilder, breite: ROBOTER_BREITE, hoehe: ROBOTER_HOEHE, fps: ROBOTER_FPS, plan: (weg) => laufplan(ROBOTER_DATEN[stufe], weg), anzeige: 0.95, unten: ROBOTER_UNTEN, karte: 92 }
+  }
+}
+/** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */
+export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
+
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))

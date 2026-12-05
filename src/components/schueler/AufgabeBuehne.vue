@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { hintergrundBilder } from '../../assets/design'
-import KatzeFigur from './KatzeFigur.vue'
-import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan } from '../../assets/design/katzeAblauf'
+import { figurAnimation, hintergrundBilder } from '../../assets/design'
+import FigurLaeufer from './FigurLaeufer.vue'
 
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
@@ -146,11 +145,13 @@ watch(
     const weg = Math.hypot(dx, dy)
     cancelAnimationFrame(laufRaf)
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const plan = katzeLaufplan((weg * KATZE_HOEHE) / (FIGUR_HOEHE.value * mass.value))
+    const a = anim.value
+    if (!a) return
+    const plan = a.plan((weg * a.hoehe) / (FIGUR_ANZEIGE.value * mass.value))
     geht.value = true
     const start = performance.now()
     const takt = (jetzt: number) => {
-      const t = ((jetzt - start) / 1000) * KATZE_FPS
+      const t = ((jetzt - start) / 1000) * a.fps
       if (t >= plan.frames.length) {
         frame.value = null
         linie.value = null
@@ -183,8 +184,12 @@ onUnmounted(() => cancelAnimationFrame(laufRaf))
 const bild = computed(() => (props.hintergrund ? hintergrundBilder[props.hintergrund] : undefined))
 /** Auf dem Handy ist die Bühne schmal, darum steht die Figur dort kleiner auf dem Weg */
 const FIGUR_HOEHE = computed(() => (istHandy.value ? 56 : 210))
+/** Die Figur, die gerade läuft (null = keine Figur auf dem Weg) */
+const anim = computed(() => figurAnimation(props.figur))
+/** Gezeichnete Höhe der Figur: je nach Figur etwas grösser oder kleiner */
+const FIGUR_ANZEIGE = computed(() => FIGUR_HOEHE.value * (anim.value?.anzeige ?? 1))
 /** Halbe Breite der Katze: Die Bilder sind alle 431 x 420 gross, also sofort bekannt (kein Nachmessen, kein Springen beim Laden) */
-const figurHalb = computed(() => (FIGUR_HOEHE.value * mass.value * KATZE_BREITE) / KATZE_HOEHE / 2)
+const figurHalb = computed(() => (anim.value ? (FIGUR_ANZEIGE.value * mass.value * anim.value.breite) / anim.value.hoehe / 2 : 0))
 const klemmeX = (x: number) => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, x))
 const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value.x) - kamera.value : klemmeX(figurPunkt.value.x * mass.value)))
 </script>
@@ -242,8 +247,8 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       </g>
     </svg>
 
-    <div v-if="figur" class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
-      <KatzeFigur :hoehe="FIGUR_HOEHE * mass" :frame="frame" :mix="mischung" />
+    <div v-if="anim" class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_ANZEIGE * (1 - anim.unten) - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
+      <FigurLaeufer :anim="anim" :hoehe="FIGUR_ANZEIGE * mass" :frame="frame" :mix="mischung" />
     </div>
 
     <span class="chip chip--links">

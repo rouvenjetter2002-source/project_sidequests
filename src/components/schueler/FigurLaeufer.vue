@@ -1,27 +1,31 @@
 <script setup lang="ts">
 /*
-  Die Katze. Steht sie, ist es ein einzelnes Bild. Läuft sie, werden die Laufbilder auf eine Fläche
+  Eine laufende Figur (Katze, Roboter …). Steht sie, ist es ein einzelnes Bild. Läuft sie, werden die Laufbilder auf eine Fläche
   (Canvas) gezeichnet: kein Bildtausch, dadurch kein Flackern.
-  frame = Nummer in katzeFolge (null = steht). mix = Deckkraft des Laufbilds über dem Stehbild
+  frame = Nummer in anim.folge (null = steht). mix = Deckkraft des Laufbilds über dem Stehbild
   (für den sanften Übergang beim Losgehen).
 */
 import { onMounted, ref, watch } from 'vue'
-import { katzeFolge, katzeSteht } from '../../assets/design'
-import { KATZE_BREITE, KATZE_HOEHE } from '../../assets/design/katzeAblauf'
+import type { FigurAnimation } from '../../assets/design'
 
-const props = defineProps<{ hoehe: number; frame: number | null; mix?: number }>()
+const props = defineProps<{ anim: FigurAnimation; hoehe: number; frame: number | null; mix?: number }>()
 
-const breite = () => (props.hoehe * KATZE_BREITE) / KATZE_HOEHE
+const breite = () => (props.hoehe * props.anim.breite) / props.anim.hoehe
 const zeichenflaeche = ref<HTMLCanvasElement | null>(null)
 
 /* Alle Bilder einmal laden und gemeinsam benutzen */
-const bilder: HTMLImageElement[] = katzeFolge.map((u) => {
-  const b = new Image()
-  b.src = u
-  return b
-})
-const stehBild = new Image()
-stehBild.src = katzeSteht
+let bilder: HTMLImageElement[] = []
+let stehBild = new Image()
+function laden() {
+  bilder = props.anim.folge.map((u) => {
+    const b = new Image()
+    b.src = u
+    return b
+  })
+  stehBild = new Image()
+  stehBild.src = props.anim.steht
+}
+laden()
 
 function zeichne() {
   const c = zeichenflaeche.value
@@ -46,13 +50,20 @@ function zeichne() {
     g.globalAlpha = 1
   }
 }
+watch(
+  () => props.anim.id,
+  () => {
+    laden()
+    zeichne()
+  },
+)
 watch(() => [props.frame, props.mix, props.hoehe], zeichne)
 onMounted(zeichne)
 </script>
 
 <template>
   <span class="katze" :style="{ height: `${hoehe}px`, width: `${breite()}px` }">
-    <img :src="katzeSteht" alt="Katze" class="katze__bild" :style="{ height: `${hoehe}px`, opacity: frame === null ? 1 : 0 }" />
+    <img :src="anim.steht" :alt="anim.id" class="katze__bild" :style="{ height: `${hoehe}px`, opacity: frame === null ? 1 : 0 }" />
     <canvas ref="zeichenflaeche" class="katze__bild katze__lauf" :style="{ width: `${breite()}px`, height: `${hoehe}px` }" />
   </span>
 </template>

@@ -9,7 +9,7 @@ defineProps<{ id: string }>()
 <template>
   <div class="bild" :class="{ 'bild--platzhalter': id === 'figur-platzhalter' }">
     <FigurPlatzhalter v-if="id === 'figur-platzhalter'" />
-    <FigurKarte v-else-if="id === 'figur-katze'" figur="katze" />
+    <FigurKarte v-else-if="id.startsWith('figur-')" :figur="id.slice(6)" />
 
     <div v-else-if="id === 'fortschritt-leiste'" class="leiste">
       <span class="r" /><span class="r" /><span class="f" /><span class="r" /><span /><span /><span />
