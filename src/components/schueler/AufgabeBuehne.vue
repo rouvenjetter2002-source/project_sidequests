@@ -229,7 +229,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       </template>
 
       <!-- Hier bist du: grauer Ring flach auf dem Weg, hinter der Figur -->
-      <g v-if="aktuellerKnoten" :transform="`translate(${aktuellerKnoten.x},${aktuellerKnoten.y + 3}) scale(${knotenMass})`">
+      <g v-if="aktuellerKnoten && !geht" :transform="`translate(${aktuellerKnoten.x},${aktuellerKnoten.y + 3}) scale(${knotenMass})`">
         <ellipse cx="0" cy="0" rx="34" ry="12" class="knoten-ring-jetzt" />
         <ellipse cx="0" cy="0" rx="34" ry="12" class="knoten-puls" />
       </g>

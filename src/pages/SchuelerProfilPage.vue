@@ -106,7 +106,7 @@ let laeuft = false
 function schritt() {
   if (beantwortet.value <= position.value) {
     beantwortet.value = position.value + 1
-    plane(1600)
+    plane(500)
   } else if (position.value >= 9) {
     position.value = 0
     beantwortet.value = 0

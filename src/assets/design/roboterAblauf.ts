@@ -21,9 +21,9 @@ const LDX = 127.2
 const P0 = 6
 
 /** Anteil der Zeit, in dem der Roboter anfährt und abbremst */
-const RAMPE = 0.3
+const RAMPE = 0.15
 /** So viele Bilder lang wird vom Stehbild ein- und wieder ausgeblendet */
-const UEBERBLENDEN = 6
+const UEBERBLENDEN = 3
 
 /** Plan für einen Weg der Länge «weg»: ganze Zyklen, langsamer Anfang und langsames Ende, Überblendung vom und zum Stehbild. */
 export function roboterPlan(weg: number): Laufplan {
