@@ -2113,3 +2113,40 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Selbst kürzen (Eingabe)» (Brüche, Stufe 3): Das Kind tippt den ganz gekürzten Bruch selbst ein.
+ * Gleiche Zahlen und gleiche Erklärung wie «So weit wie möglich kürzen». Nur der ganz gekürzte Bruch ist richtig.
+ */
+export function kuerzenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  return kuerzenMaximalAufgaben(themaId, stufe).map((auswahl) => {
+    const [nn, kk] = auswahl.id.split('-').slice(2).map(Number)
+    const loesung = auswahl.antworten[auswahl.richtig]
+    const teile = Array.from(loesung.text.matchAll(/\d+/g)).map((m) => Number(m[0]))
+    const [a, b] = teile
+    return {
+      ...auswahl,
+      id: `kuerzen-eingabe-${nn}-${kk}`,
+      vorlage: 'kuerzen-eingabe',
+      frage: `Kürze ${bruch(kk, nn)} so weit wie möglich. Schreibe den Bruch.`,
+      antworten: [{ text: loesung.text, feedback: loesung.feedback }],
+      richtig: 0,
+      mischen: false,
+      eingabe: {
+        zaehler: a,
+        nenner: b,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          zaehler: 'Der Nenner stimmt. Kürze auch den Zähler: Beide Zahlen werden durch dieselbe Zahl geteilt.',
+          nenner: 'Der Zähler stimmt. Kürze auch den Nenner: Beide Zahlen werden durch dieselbe Zahl geteilt.',
+          beide: 'Das ist nicht derselbe Wert. Zähler und Nenner müssen beide durch dieselbe Zahl geteilt werden.',
+          gleichwertig: 'Das stimmt schon, dein Bruch ist gleichwertig. Aber es geht noch weiter: Zähler und Nenner lassen sich noch durch dieselbe Zahl teilen.',
+        },
+      },
+      hinweise: [
+        'Suche eine Zahl, durch die sich Zähler und Nenner beide teilen lassen.',
+        'Teile Zähler und Nenner beide durch diese Zahl. Geht es noch weiter?',
+      ],
+    }
+  })
+}
