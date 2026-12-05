@@ -317,8 +317,13 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
   let kandidaten: Aufgabe[]
   if (stufe === null) kandidaten = mische(frisch)
   else {
+    /* Nur so viele Stufen dazunehmen, wie für eine ganze Runde nötig sind: Wer Stufe 1 ist, bekommt nur Aufgaben der Stufe 1 */
     const abstaende = [...new Set(frisch.map((a) => Math.abs(a.stufe - stufe)))].sort((x, y) => x - y)
-    kandidaten = abstaende.flatMap((d) => mische(frisch.filter((a) => Math.abs(a.stufe - stufe) === d)))
+    kandidaten = []
+    for (const d of abstaende) {
+      if (kandidaten.length >= RUNDENLAENGE) break
+      kandidaten.push(...mische(frisch.filter((a) => Math.abs(a.stufe - stufe) === d)))
+    }
   }
   /* Wunsch-Schwierigkeit pro Platz: Unsichere starten leicht, Starke sofort mittel bis schwer */
   const wunsch: Record<Sicherheit, Schwierigkeit[]> = {
