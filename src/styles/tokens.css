@@ -306,6 +306,11 @@
   --sammlung-anprobe: var(--farbe-akzent);
   --sammlung-bild-flaeche: #0b1422;
   --sammlung-radius: 12px;
+  --sammlung-knopf-kante: #2a9c84;
+  --seltenheit-gewoehnlich: #9aa7b8;
+  --seltenheit-selten: #4aa8ff;
+  --seltenheit-episch: #b985ea;
+  --seltenheit-legendaer: #ffc857;
 
   /* Platzhalter-Bild (graue Figur, wie bei einem neuen Konto) */
   --rahmen-schlicht-breite: 3px;

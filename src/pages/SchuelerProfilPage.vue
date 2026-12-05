@@ -19,6 +19,7 @@ const anprobe = ref<Ausruestung | null>(null)
 const besitz = ref<Set<string>>(new Set())
 const tab = ref<Kategorie>('figur')
 const meldung = ref('')
+const filter = ref<Seltenheit | 'alle'>('alle')
 
 async function laden() {
   const stand = await api.getGarderobe(testSchuelerId.value)
@@ -45,7 +46,7 @@ const istBasis = computed(() => !!gespeichert.value && KATEGORIEN.every((k) => g
 const BASIS = (k: Kategorie) => KATALOG.find((g) => g.kategorie === k && g.quelle === 'basis')?.id ?? ''
 
 const gegenstaende = computed(() => {
-  const liste = KATALOG.filter((g) => g.kategorie === tab.value)
+  const liste = KATALOG.filter((g) => g.kategorie === tab.value && (filter.value === 'alle' || g.seltenheit === filter.value))
   /* Basis zuerst */
   return [...liste].sort((a, b) => Number(b.quelle === 'basis') - Number(a.quelle === 'basis'))
 })
@@ -55,10 +56,10 @@ const zaehlung = (k: Kategorie) => {
   return { besitz: alle.filter((g) => besitz.value.has(g.id)).length, alle: alle.length }
 }
 const zaehlerTab = computed(() => zaehlung(tab.value))
-const gesamt = computed(() => ({ besitz: KATALOG.filter((g) => besitz.value.has(g.id)).length, alle: KATALOG.length }))
 
 const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' }
-const markeText = (g: Gegenstand) => (g.quelle === 'basis' ? 'Basis' : SELTENHEIT[g.seltenheit])
+const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
+const markeText = (g: Gegenstand) => SELTENHEIT[g.seltenheit]
 const gesperrtText = (g: Gegenstand) => (g.quelle === 'lootbox' ? 'In Loot-Box' : 'Im Shop')
 
 function anprobieren(g: Gegenstand) {
@@ -127,40 +128,47 @@ function rundenendeAnsehen() {
       <p v-if="meldung" class="meldung" role="status">{{ meldung }}</p>
     </section>
 
-    <section class="abschnitt" aria-labelledby="sammlung-titel">
-      <div class="kopfzeile">
+    <section class="abschnitt abschnitt--sammlung" aria-labelledby="sammlung-titel">
+      <div class="titelzeile">
         <h2 id="sammlung-titel">Sammlung</h2>
-        <span class="zaehler">{{ gesamt.besitz }} von {{ gesamt.alle }} im Besitz</span>
+        <div class="reiter" role="tablist" aria-label="Bereiche der Sammlung">
+          <button v-for="k in KATEGORIEN" :id="`reiter-${k.id}`" :key="k.id" type="button" role="tab" class="reiter__eintrag" :class="{ 'reiter__eintrag--aktiv': tab === k.id }" :aria-selected="tab === k.id" @click="tab = k.id">
+            {{ k.name }}
+          </button>
+        </div>
       </div>
 
-      <div class="reiter" role="tablist" aria-label="Bereiche der Sammlung">
-        <button v-for="k in KATEGORIEN" :id="`reiter-${k.id}`" :key="k.id" type="button" role="tab" class="reiter__eintrag" :class="{ 'reiter__eintrag--aktiv': tab === k.id }" :aria-selected="tab === k.id" @click="tab = k.id">
-          {{ k.name }}
-        </button>
-      </div>
-
-      <div role="tabpanel" :aria-labelledby="`reiter-${tab}`">
+      <div role="tabpanel" :aria-labelledby="`reiter-${tab}`" class="feld">
         <template v-if="tab === 'abzeichen'">
           <LeerFeld v-if="!start?.abzeichen.length" icon="abzeichen" text="Noch keine Abzeichen" />
           <div v-else class="abzeichen"><AbzeichenMedaille v-for="a in start.abzeichen" :key="a.id" :abzeichen="a" /></div>
         </template>
         <template v-else>
-          <ul class="karten">
-            <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="{ 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }">
+          <div class="filterzeile">
+            <div class="filter" role="group" aria-label="Nach Seltenheit filtern">
+              <button v-for="f in FILTER" :key="f.id" type="button" class="chip" :class="[`chip--${f.id}`, { 'chip--aktiv': filter === f.id }]" :aria-pressed="filter === f.id" @click="filter = f.id">
+                <span v-if="f.id !== 'alle'" class="punkt" />{{ f.name }}
+              </button>
+            </div>
+            <span class="zaehler">{{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz</span>
+          </div>
+
+          <ul class="karten" :class="{ 'karten--hoch': tab === 'figur' }">
+            <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
               <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id)" :aria-label="`${g.name} anprobieren`" @click="anprobieren(g)">
                 <GegenstandBild :id="g.id" />
               </button>
               <div class="gegenstand__text">
-                <span class="marke" :class="{ 'marke--basis': g.quelle === 'basis' }">{{ markeText(g) }}</span>
                 <strong>{{ g.name }}</strong>
-                <span class="beschreibung">{{ g.text }}</span>
+                <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ markeText(g) }}</span>
               </div>
-              <span v-if="!besitz.has(g.id)" class="knopf knopf--still">{{ gesperrtText(g) }}</span>
-              <span v-else-if="gespeichert?.[g.kategorie] === g.id" class="knopf knopf--still">Ausgerüstet</span>
+              <span v-if="!besitz.has(g.id)" class="knopf knopf--rand">{{ gesperrtText(g) }}</span>
+              <span v-else-if="gespeichert?.[g.kategorie] === g.id" class="knopf knopf--rand knopf--aktiv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Ausgerüstet</span>
               <button v-else type="button" class="knopf" @click="ausruesten(g)">Ausrüsten</button>
             </li>
           </ul>
-          <p class="leer">{{ tabInfo.leerText }} <span class="zaehler">({{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz)</span></p>
+          <p v-if="gegenstaende.length === 0" class="leer">Hier ist nichts in dieser Seltenheit.</p>
+          <p v-else class="leer">{{ tabInfo.leerText }}</p>
         </template>
       </div>
 
@@ -187,31 +195,52 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .link:disabled { opacity: 0.45; cursor: default; }
 .meldung { margin: 0; color: var(--farbe-text-leise); font-size: 14px; }
 
-.reiter { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--sammlung-rand); }
+.titelzeile { display: flex; align-items: center; gap: 36px; min-width: 0; border-bottom: 1px solid var(--sammlung-rand); }
+.titelzeile h2 { flex: none; padding-bottom: 2px; }
+.reiter { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .reiter::-webkit-scrollbar { display: none; }
-.reiter__eintrag { flex: none; padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 600; cursor: pointer; }
+.reiter__eintrag { flex: none; padding: 14px 16px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 600; cursor: pointer; }
 .reiter__eintrag:hover { color: var(--farbe-text); }
-.reiter__eintrag--aktiv { color: var(--farbe-text); border-bottom-color: var(--sammlung-aktiv); }
-.reiter__eintrag:focus-visible, .gegenstand__bild:focus-visible, .knopf:focus-visible, .link:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
+.reiter__eintrag--aktiv { color: var(--farbe-text); border-bottom-color: var(--farbe-akzent); }
+.reiter__eintrag:focus-visible, .gegenstand__bild:focus-visible, .knopf:focus-visible, .link:focus-visible, .chip:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 
-.karten { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
-.gegenstand { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: var(--radius-karte); background: var(--sammlung-karte); border: 1px solid var(--sammlung-rand); box-shadow: var(--karte-schatten); }
-.gegenstand--anprobe { border-color: var(--sammlung-anprobe); }
-.gegenstand--gesperrt { opacity: 0.55; }
-.gegenstand__bild { display: block; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: var(--radius-klein); overflow: hidden; cursor: pointer; background: none; }
+.feld { display: flex; flex-direction: column; gap: 16px; }
+.filterzeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.filter { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--sammlung-rand); background: var(--sammlung-bild-flaeche); color: var(--farbe-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chip--aktiv { background: var(--farbe-text-hell); color: var(--farbe-seite); border-color: var(--farbe-text-hell); }
+.punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--seltenheit-gewoehnlich); }
+.chip--selten .punkt { background: var(--seltenheit-selten); }
+.chip--episch .punkt { background: var(--seltenheit-episch); }
+.chip--legendaer .punkt { background: var(--seltenheit-legendaer); }
+
+.karten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.gegenstand { display: flex; flex-direction: column; border-radius: var(--radius-karte); overflow: hidden; background: var(--sammlung-karte); border: 1px solid var(--sammlung-rand); border-top: 3px solid var(--seltenheit-gewoehnlich); box-shadow: var(--karte-schatten); }
+.gegenstand--selten { border-top-color: var(--seltenheit-selten); }
+.gegenstand--episch { border-top-color: var(--seltenheit-episch); }
+.gegenstand--legendaer { border-top-color: var(--seltenheit-legendaer); }
+.gegenstand--anprobe { outline: 2px solid var(--sammlung-anprobe); outline-offset: -2px; }
+.gegenstand--gesperrt .gegenstand__bild { opacity: 0.5; }
+.gegenstand__bild :deep(.bild) { position: absolute; inset: 0; }
+.gegenstand__bild { position: relative; overflow: hidden; display: block; aspect-ratio: 4 / 3; width: 100%; padding: 0; border: 0; cursor: pointer; background: none; }
+.karten--hoch .gegenstand__bild { aspect-ratio: 3 / 4; }
 .gegenstand__bild:disabled { cursor: default; }
-.gegenstand__text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
-.gegenstand__text strong { font-size: 17px; }
-.beschreibung { font-size: 13px; color: var(--farbe-text-leise); line-height: 1.35; }
-.marke { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--farbe-text-leise); }
-.marke--basis { color: var(--sammlung-aktiv); }
+.gegenstand__text { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px 8px; text-align: center; }
+.gegenstand__text strong { font-size: 20px; }
+.seltenheit { font-size: 13px; font-weight: 700; color: var(--seltenheit-gewoehnlich); }
+.seltenheit--selten { color: var(--seltenheit-selten); }
+.seltenheit--episch { color: var(--seltenheit-episch); }
+.seltenheit--legendaer { color: var(--seltenheit-legendaer); }
+.gegenstand > .knopf { margin: 6px 14px 14px; }
 
-.knopf { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: var(--radius-klein); border: 1px solid transparent; background: var(--aufg-richtig-2); color: var(--farbe-text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
-.knopf--leise { background: none; border-color: var(--sammlung-rand); color: var(--farbe-text-leise); }
-.knopf--still { background: none; border-color: var(--sammlung-rand); color: var(--farbe-text-leise); cursor: default; }
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: var(--radius-klein); border: 0; background: linear-gradient(180deg, var(--farbe-akzent), var(--farbe-akzent-dunkel)); box-shadow: 0 3px 0 var(--sammlung-knopf-kante); color: var(--farbe-auf-akzent); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.knopf:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--sammlung-knopf-kante); }
+.knopf--leise { background: none; box-shadow: none; border: 1px solid var(--sammlung-rand); color: var(--farbe-text-leise); }
+.knopf--rand { background: none; box-shadow: none; border: 1px solid var(--sammlung-rand); color: var(--farbe-text-leise); cursor: default; }
+.knopf--rand:active { transform: none; }
+.knopf--aktiv { border-color: var(--farbe-akzent); color: var(--farbe-akzent); }
 .zurueck { align-self: flex-start; margin-top: 4px; }
-.leer { margin: 12px 0 0; color: var(--farbe-text-leise); font-size: 14px; }
-.leer .zaehler { font-size: 14px; font-weight: 400; }
+.leer { margin: 0; color: var(--farbe-text-leise); font-size: 14px; }
 .abzeichen { display: flex; flex-wrap: wrap; gap: 16px; }
 
 /* Beim Anprobieren bleibt der Streifen unten sichtbar */
@@ -219,8 +248,10 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .anprobe__knoepfe { display: flex; gap: 8px; }
 
 @media (max-width: 760px) {
+  .titelzeile { flex-direction: column; align-items: stretch; gap: 0; border-bottom: 0; }
+  .reiter { border-bottom: 1px solid var(--sammlung-rand); }
   .karten { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .beschreibung { display: none; }
+  .gegenstand__text strong { font-size: 17px; }
   .anprobe { bottom: calc(var(--hoehe-menue-handy) + 12px); }
 }
 </style>
