@@ -2732,3 +2732,76 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   })
   return ergebnis
 }
+
+/** Streifen mit n Teilen: die ersten r blau, dann b durchgestrichene (weggenommene) rosa Teile, der Rest weiss (Subtrahieren in Level 5) */
+function streifenMinusSvg(n: number, r: number, b: number): string {
+  const teile = Array.from({ length: n }, (_, i) => {
+    const z = zelle('streifen', n, i)
+    const weg = i >= r && i < r + b
+    const farbe = i < r ? '#4fb3ff' : weg ? '#ff7fb0' : '#ffffff'
+    const kreuz = weg
+      ? `<path d="M${(z.x + 5).toFixed(2)} ${(z.y + 5).toFixed(2)} L${(z.x + z.breite - 5).toFixed(2)} ${(z.y + z.hoehe - 5).toFixed(2)} M${(z.x + z.breite - 5).toFixed(2)} ${(z.y + 5).toFixed(2)} L${(z.x + 5).toFixed(2)} ${(z.y + z.hoehe - 5).toFixed(2)}" stroke="#26324a" stroke-width="3.5" stroke-linecap="round" fill="none"/>`
+      : ''
+    return `<rect x="${z.x.toFixed(2)}" y="${z.y.toFixed(2)}" width="${z.breite.toFixed(2)}" height="${z.hoehe.toFixed(2)}" fill="${farbe}" stroke="#26324a" stroke-width="3.5" stroke-linejoin="round"/>${kreuz}`
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" shape-rendering="geometricPrecision">${teile.join('')}</svg>`
+}
+
+/**
+ * Vorlage «Subtrahieren mit Bild» (Brüche, Stufe 5, Lernziel l5-subtrahieren, Multiple Choice).
+ * {a|n} − {b|n}: Ein Streifen mit n Teilen, a Teile sind da, b davon sind durchgestrichen. Das Ergebnis lässt sich nicht kürzen. Nenner 3 bis 12.
+ */
+export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const alle: [number, number, number][] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let a = 2; a < n; a++) {
+      for (let b = 1; b < a; b++) {
+        if (teilerGgt(a - b, n) !== 1) continue
+        alle.push([n, a, b])
+      }
+    }
+  }
+  const anzahl = Math.min(40, alle.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
+  const ergebnis: Aufgabe[] = []
+  for (const [n, a, b] of auswahl) {
+    const r = a - b
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const richtig = bruch(r, n)
+    const kandidaten = [
+      ...(a + b < n ? [{ text: bruch(a + b, n), feedback: `Minus heisst wegnehmen, nicht dazulegen. ${a} − ${b} = ${r}.` }] : []),
+      { text: bruch(r, 2 * n), feedback: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.` },
+      { text: bruch(b, n), feedback: 'Das sind die Teile, die du wegnimmst. Gesucht ist, was übrig bleibt.' },
+      { text: bruch(a, n), feedback: `Du hast nichts weggenommen. Nimm ${b === 1 ? '1 Teil' : `${b} Teile`} weg: ${a} − ${b}.` },
+    ]
+    const gesehen = new Set([richtig])
+    const falsch = kandidaten.filter((k) => !gesehen.has(k.text) && gesehen.add(k.text)).slice(0, 3)
+    if (falsch.length < 3) continue
+    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a, b, phase, op: 'minus', ...(ruhig ? { ruhig: true } : {}) })
+    ergebnis.push({
+      id: `subtrahieren-bild-${n}-${a}-${b}`,
+      vorlage: 'subtrahieren-bild',
+      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Wie viel ist ${bruch(a, n)} − ${bruch(b, n)}?`,
+      bild: { svg: streifenMinusSvg(n, r, b), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt. ${r} Teile sind blau, ${b} Teile sind rosa und durchgestrichen.` },
+      antworten: [{ text: richtig, feedback: `Richtig! ${a} ${name} − ${b} ${name} = ${r} ${name}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [`Wie gross sind die Teile? ${name}.`, `Nimm die Zähler weg: ${a} − ${b}.`, `Der Nenner bleibt ${n}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Der Anfang', text: `Das sind ${a} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Wegnehmen', text: `Nimm ${b === 1 ? '1 Teil' : `${b} Teile`} weg.\n${a} − ${b} = ${r} ${r === 1 ? 'Teil' : 'Teile'}.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+        ],
+        merkeBild: null,
+        merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
+        merke: 'Gleicher Nenner: Zähler minus Zähler.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}

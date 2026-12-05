@@ -19,7 +19,7 @@ const HOEHE = 46
 const ZEILE = 62
 const w = computed(() => (BREITE - 2 * RAND) / d.value.n)
 
-interface Teil { x: number; y: number; farbe: 'a' | 'b' | 'leer'; delay: number; dx: number; dy: number; neu: boolean }
+interface Teil { x: number; y: number; farbe: 'a' | 'b' | 'leer'; delay: number; dx: number; dy: number; neu: boolean; weg?: boolean }
 const zeile = (i: number) => RAND + i * ZEILE
 /** Eine Reihe aus n Teilen. «fuell» sagt, welche Teile gefärbt sind (a = blau, b = rosa, sonst leer). */
 function reihe(z: number, farbeVon: (i: number) => 'a' | 'b' | 'leer', delay: (i: number) => number, gleiten?: (i: number) => { dx: number; dy: number }): Teil[] {
@@ -32,7 +32,21 @@ function reihe(z: number, farbeVon: (i: number) => 'a' | 'b' | 'leer', delay: (i
 const nurA = (i: number) => (i < d.value.a ? ('a' as const) : ('leer' as const))
 const nurB = (i: number) => (i < d.value.b ? ('b' as const) : ('leer' as const))
 const beide = (i: number) => (i < d.value.a ? ('a' as const) : i < summe.value ? ('b' as const) : ('leer' as const))
+const minus = computed(() => d.value.op === 'minus')
+const rest = computed(() => d.value.a - d.value.b)
+/** Subtrahieren: a Teile blau. Beim Wegnehmen werden die letzten b Teile rosa, durchgestrichen und verschwinden. */
+const teileMinus = computed<Teil[]>(() => {
+  const { n, a, b } = d.value
+  const r = rest.value
+  return Array.from({ length: n }, (_, i): Teil => {
+    const x = RAND + i * w.value
+    if (phase.value === 'zeigen') return { x, y: zeile(0), farbe: i < a ? 'a' : 'leer', delay: START + i * AD_TEIL, dx: 0, dy: 0, neu: i < a }
+    if (phase.value === 'zusammen') return { x, y: zeile(0), farbe: i < a ? 'a' : 'leer', delay: START + (i - r) * AD_TEIL * 1.5, dx: 0, dy: 0, neu: false, weg: i >= r && i < a }
+    return { x, y: zeile(0), farbe: i < r ? 'a' : 'leer', delay: 0, dx: 0, dy: 0, neu: false }
+  })
+})
 const teile = computed<Teil[]>(() => {
+  if (minus.value) return teileMinus.value
   if (phase.value === 'zeigen') return [...reihe(0, nurA, (i) => START + i * AD_TEIL), ...reihe(1, nurB, (i) => START + (d.value.a + i) * AD_TEIL)]
   if (phase.value === 'zusammen') {
     return [
@@ -43,22 +57,34 @@ const teile = computed<Teil[]>(() => {
   }
   return reihe(0, beide, () => 0).map((t) => ({ ...t, neu: false }))
 })
-const hoehe = computed(() => (phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
+const hoehe = computed(() => (minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
 const satz = computed(() => {
   const { n, a, b } = d.value
+  if (minus.value) {
+    const l = `{${a}|${n}} − {${b}|${n}}`
+    return phase.value === 'zeigen' ? `{${a}|${n}}` : phase.value === 'zusammen' ? `${l} = ?` : `${l} = {${rest.value}|${n}}`
+  }
   const links = `{${a}|${n}} + {${b}|${n}}`
   if (phase.value === 'zeigen') return links
   if (phase.value === 'zusammen') return `${links} = ?`
   return `${links} = {${summe.value}|${n}}`
 })
 const ende = computed(() => addierenTakt(d.value).ende)
-const beschreibung = computed(() => `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
+const beschreibung = computed(() => minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
 </script>
 
 <template>
   <div class="ad" :class="[`ad--${phase}`, { 'ad--ruhig': d.ruhig }]" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="beschreibung">
     <svg class="ad__streifen" :viewBox="`0 0 ${BREITE} ${hoehe}`" aria-hidden="true">
-      <rect v-for="(t, i) in teile" :key="i" class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0 }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--d': `${t.delay}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+      <rect v-for="(t, i) in teile" :key="i" class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--d': `${t.delay}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+      <g v-if="minus && phase === 'zusammen'" class="kreuze">
+        <template v-for="(t, i) in teile" :key="`k${i}`">
+          <g v-if="t.weg" class="kreuz" :style="{ '--d': `${t.delay + 0.2}s` }">
+            <line :x1="t.x + 6" :y1="t.y + 6" :x2="t.x + w - 6" :y2="t.y + HOEHE - 6" />
+            <line :x1="t.x + w - 6" :y1="t.y + 6" :x2="t.x + 6" :y2="t.y + HOEHE - 6" />
+          </g>
+        </template>
+      </g>
     </svg>
     <p class="ad__satz"><BruchText :text="satz" /></p>
   </div>
@@ -72,11 +98,14 @@ const beschreibung = computed(() => `${d.value.a} von ${d.value.n} Teilen plus $
 .teil--a { fill: var(--aufg-teil-a); }
 .teil--b { fill: var(--aufg-teil-b); }
 .teil--neu { animation: einblenden 0.2s ease-out var(--d) both; }
+.teil--weg { animation: wegnehmen 0.9s ease-in-out var(--d) both; }
+.kreuz line { stroke: var(--aufg-teil-rand); stroke-width: 4; stroke-linecap: round; animation: einblenden 0.2s ease-out var(--d) both; }
 .teil--gleitet { animation: gleiten 0.5s ease-out var(--d) both; }
 .ad__satz { margin: 0; text-align: center; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); animation: einblenden 0.4s ease-out 0.2s both; }
 .ad--ergebnis .ad__satz { color: var(--aufg-gold-text); }
 .ad--ruhig *, .ad--ruhig { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }
+@keyframes wegnehmen { 0% { fill: var(--aufg-teil-a); } 35% { fill: var(--aufg-teil-b); } 100% { fill: var(--aufg-teil-leer); } }
 @keyframes gleiten { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .ad *, .ad { animation: none !important; } }
 @media (max-width: 760px) { .ad__satz { font-size: 24px; } }

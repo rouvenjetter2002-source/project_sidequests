@@ -96,6 +96,7 @@ export function gleichnennerDauer(g: ErklaerungsGleichnenner): number {
 /** Addieren (Level 5): Zeit pro Teil */
 export const AD_TEIL = 0.14
 export function addierenTakt(d: ErklaerungsAddieren) {
+  if (d.op === 'minus') return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + d.b * AD_TEIL * 1.5 + 1.2 : 0.9 }
   const ende = d.phase === 'zeigen' ? START + (d.a + d.b) * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + (d.a + d.b) * AD_TEIL * 1.3 + 0.7 : 0.9
   return { ende }
 }

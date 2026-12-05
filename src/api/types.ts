@@ -250,6 +250,8 @@ export interface ErklaerungsAddieren {
   a: number
   b: number
   phase: 'zeigen' | 'zusammen' | 'ergebnis'
+  /** «minus»: Es sind a Teile da, b davon werden weggenommen (zusammen = wegnehmen). Sonst wird addiert. */
+  op?: 'minus'
   ruhig?: boolean
 }
 export interface Erklaerung {

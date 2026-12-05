@@ -36,6 +36,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l4-zahlenstrahl', stufe: 4, name: 'Brüche mit anderem Nenner am Zahlenstrahl', vorlagen: ['zahlenstrahl-anderer-nenner'] },
   /* Level 5: Brüche addieren und subtrahieren */
   { id: 'l5-addieren', stufe: 5, name: 'Brüche mit gleichem Nenner addieren', vorlagen: ['addieren-bild', 'addieren-eingabe'] },
+  { id: 'l5-subtrahieren', stufe: 5, name: 'Brüche mit gleichem Nenner subtrahieren', vorlagen: ['subtrahieren-bild'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
