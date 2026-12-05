@@ -28,34 +28,40 @@ function zurueck(platz: number) {
   if (props.gesperrt) return
   emit('aendere', props.wahl.filter((_, p) => p !== platz))
 }
-const rolle = (p: number) => (p === 0 ? 'kleinster' : p === props.karten.length - 1 ? 'grösster' : '')
 </script>
 
 <template>
   <div class="ordnen">
     <div class="ordnen__reihe" role="list" aria-label="Plätze vom kleinsten zum grössten Bruch">
-      <template v-for="(_, p) in karten" :key="p">
-        <span v-if="p > 0" class="ordnen__kleiner" aria-hidden="true">&lt;</span>
-        <div class="ordnen__platz" role="listitem">
-          <button
-            v-if="plaetze[p] !== undefined"
-            type="button"
-            class="karte karte--gelegt"
-            :class="{ 'karte--richtig': marken?.[p] === true || loesung !== null, 'karte--falsch': marken?.[p] === false }"
-            :disabled="gesperrt"
-            :aria-label="`Platz ${p + 1}: ${karten[plaetze[p]].z} von ${karten[plaetze[p]].n}. Antippen legt die Karte zurück.`"
-            @click="zurueck(p)"
-          >
-            <BruchText :text="bruch(plaetze[p])" />
-          </button>
-          <span v-else class="ordnen__leer" aria-hidden="true">{{ p + 1 }}</span>
-          <span class="ordnen__name">{{ rolle(p) }}</span>
-        </div>
-      </template>
+      <div v-for="(_, p) in karten" :key="p" class="ordnen__platz" role="listitem">
+        <button
+          v-if="plaetze[p] !== undefined"
+          type="button"
+          class="karte karte--gelegt"
+          :class="[`karte--f${plaetze[p] % 5}`, { 'karte--richtig': marken?.[p] === true || loesung !== null, 'karte--falsch': marken?.[p] === false }]"
+          :disabled="gesperrt"
+          :aria-label="`Platz ${p + 1}: ${karten[plaetze[p]].z} von ${karten[plaetze[p]].n}. Antippen legt die Karte zurück.`"
+          @click="zurueck(p)"
+        >
+          <BruchText :text="bruch(plaetze[p])" />
+        </button>
+        <span v-else class="ordnen__leer" aria-hidden="true" />
+        <span class="ordnen__nr" :class="{ 'ordnen__nr--da': plaetze[p] !== undefined }" aria-hidden="true">{{ p + 1 }}</span>
+      </div>
     </div>
     <div class="ordnen__ablage" :class="{ 'ordnen__ablage--leer': frei.length === 0 }" aria-label="Karten zum Antippen">
       <TransitionGroup name="karte">
-        <button v-for="i in frei" :key="i" type="button" class="karte" :disabled="gesperrt" :aria-label="`${karten[i].z} von ${karten[i].n}. Antippen legt die Karte auf den nächsten freien Platz.`" @click="legen(i)">
+        <button
+          v-for="i in frei"
+          :key="i"
+          type="button"
+          class="karte karte--ablage"
+          :class="`karte--f${i % 5}`"
+          :style="{ '--dreh': `${[-4, 3, -2, 4, -3][i % 5]}deg` }"
+          :disabled="gesperrt"
+          :aria-label="`${karten[i].z} von ${karten[i].n}. Antippen legt die Karte auf den nächsten freien Platz.`"
+          @click="legen(i)"
+        >
           <BruchText :text="bruch(i)" />
         </button>
       </TransitionGroup>
@@ -64,25 +70,25 @@ const rolle = (p: number) => (p === 0 ? 'kleinster' : p === props.karten.length 
 </template>
 
 <style scoped>
-.ordnen { display: flex; flex-direction: column; gap: 22px; align-items: center; width: 100%; }
-.ordnen__reihe { display: flex; align-items: flex-start; justify-content: center; gap: 10px; flex-wrap: nowrap; }
-.ordnen__platz { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.ordnen__kleiner { margin-top: 28px; font-size: 28px; font-weight: 800; color: var(--aufg-text-klein); }
-.ordnen__leer { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; box-sizing: border-box; border-radius: 14px; border: 3px dashed var(--aufg-faerbe-linie); background: var(--aufg-faerbe-leer); color: var(--aufg-text-klein); font-size: 24px; font-weight: 800; }
-.ordnen__name { min-height: 18px; font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
-.ordnen__ablage { position: relative; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; min-height: 100px; }
+.ordnen { display: flex; flex-direction: column; gap: 26px; align-items: flex-start; width: 100%; }
+.ordnen__reihe { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+.ordnen__platz { position: relative; }
+.ordnen__leer { display: block; width: 112px; height: 84px; box-sizing: border-box; border-radius: 14px; border: 2px dashed var(--aufg-faerbe-linie); background: var(--aufg-chip-flaeche); }
+.ordnen__nr { position: absolute; top: -8px; left: -8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); color: var(--aufg-chip-text); pointer-events: none; }
+.ordnen__nr--da { background: var(--aufg-buchstabe-flaeche); border-color: transparent; color: var(--aufg-knopf-text); }
+.ordnen__ablage { position: relative; display: flex; gap: 16px; flex-wrap: wrap; min-height: 100px; padding-left: 4px; }
 .ordnen__ablage--leer { min-height: 0; }
 .karte {
   --a1: var(--aufg-antwort-a-1);
   --a2: var(--aufg-antwort-a-2);
   --kante: var(--aufg-antwort-a-kante);
-  width: 96px;
-  height: 96px;
+  width: 112px;
+  height: 84px;
   box-sizing: border-box;
   border: 0;
   border-radius: 14px;
   background: linear-gradient(180deg, var(--a1), var(--a2));
-  box-shadow: 0 4px 0 var(--kante);
+  box-shadow: 0 5px 0 var(--kante);
   color: var(--aufg-frage-text);
   font: inherit;
   font-size: 30px;
@@ -91,13 +97,18 @@ const rolle = (p: number) => (p === 0 ? 'kleinster' : p === props.karten.length 
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transform: rotate(var(--dreh, 0deg));
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
 }
-.karte:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
-.karte:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.karte--f0 { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); }
+.karte--f1 { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
+.karte--f2 { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
+.karte--f3 { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
+.karte--f4 { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
+.karte:not(:disabled):hover { transform: rotate(var(--dreh, 0deg)) translateY(-3px); filter: brightness(1.06); }
+.karte:not(:disabled):active { transform: rotate(0deg) translateY(2px); box-shadow: 0 2px 0 var(--kante); }
 .karte:disabled { cursor: default; }
 .karte:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 3px; }
-.karte--gelegt { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .karte--richtig { --a1: var(--aufg-richtig-1); --a2: var(--aufg-richtig-2); --kante: var(--aufg-richtig-kante); }
 .karte--falsch { --a1: var(--aufg-falsch-1); --a2: var(--aufg-falsch-2); --kante: var(--aufg-falsch-kante); }
 .karte-enter-active, .karte-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
@@ -105,10 +116,11 @@ const rolle = (p: number) => (p === 0 ? 'kleinster' : p === props.karten.length 
 .karte-leave-active { position: absolute; }
 .karte-move { transition: transform 0.2s ease; }
 @media (max-width: 720px) {
-  .ordnen__reihe { gap: 6px; }
-  .ordnen__leer, .karte { width: 64px; height: 64px; font-size: 22px; }
-  .ordnen__kleiner { margin-top: 20px; font-size: 22px; }
-  .ordnen__name { font-size: 12px; }
+  .ordnen { gap: 22px; }
+  .ordnen__reihe { gap: 8px; flex-wrap: nowrap; }
+  .ordnen__leer, .karte { width: 74px; height: 66px; font-size: 22px; }
+  .ordnen__ablage { gap: 10px; }
+  .ordnen__nr { width: 20px; height: 20px; font-size: 11px; top: -7px; left: -7px; }
 }
 @media (prefers-reduced-motion: reduce) { .karte, .karte-enter-active, .karte-leave-active, .karte-move { transition: none; } }
 </style>

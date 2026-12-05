@@ -1251,8 +1251,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
 /* Brüche ordnen */
-.eingabe--ordnen { flex-direction: column; align-items: center; gap: 18px; margin-top: 4px; }
-.ordnen-seite { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; text-align: center; }
+.eingabe--ordnen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+.ordnen-seite { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; }
+.ordnen-seite .faerbe-hilfe { max-width: 460px; }
+@media (max-width: 720px) { .ordnen-seite { flex-direction: column; align-items: stretch; gap: 10px; } }
 /* Zahlenstrahl zum Antippen */
 .eingabe--strahl { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
