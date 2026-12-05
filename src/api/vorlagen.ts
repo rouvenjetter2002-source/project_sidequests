@@ -2966,3 +2966,127 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Ergebnis kürzen oder über 1» (Brüche, Stufe 5, Lernziel l5-ergebnis).
+ * Zwei Brüche zusammenzählen (gleicher oder verschiedener Nenner, gemeinsamer Nenner höchstens 24).
+ * Hälfte A: Das Ergebnis ist kleiner als 1 und lässt sich kürzen («ganz gekürzt»).
+ * Hälfte B: Das Ergebnis ist grösser als 1 («ganze Zahl und Bruch», der Rest ganz gekürzt). 4 Antworten zum Auswählen.
+ */
+export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Fall = { n: number; z1: number; m: number; z2: number; kgv: number; s: number }
+  const kurz: Fall[] = []
+  const ueber: Fall[] = []
+  for (let n = 2; n <= 12; n++) {
+    for (let m = n; m <= 12; m++) {
+      const kgv = (n * m) / teilerGgt(n, m)
+      if (kgv > 24) continue
+      for (let z1 = 1; z1 < n; z1++) {
+        if (teilerGgt(z1, n) !== 1) continue
+        for (let z2 = 1; z2 < m; z2++) {
+          if (teilerGgt(z2, m) !== 1) continue
+          if (n === m && z2 < z1) continue
+          const s = z1 * (kgv / n) + z2 * (kgv / m)
+          if (s < kgv && teilerGgt(s, kgv) > 1) kurz.push({ n, z1, m, z2, kgv, s })
+          if (s > kgv && s % kgv !== 0) ueber.push({ n, z1, m, z2, kgv, s })
+        }
+      }
+    }
+  }
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => {
+    const k = Math.min(anzahl, liste.length)
+    return Array.from({ length: k }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / k)])
+  }
+  const faelle = [...waehle(kurz, 20, 0.4).map((f) => ({ f, ganz: false })), ...waehle(ueber, 20, 0.6).map((f) => ({ f, ganz: true }))]
+  const ergebnis: Aufgabe[] = []
+  faelle.forEach(({ f, ganz }, i) => {
+    let a = { z: f.z1, n: f.n }
+    let b = { z: f.z2, n: f.m }
+    if (i % 2 === 1) [a, b] = [b, a]
+    const { kgv, s } = f
+    const A = a.z * (kgv / a.n)
+    const B = b.z * (kgv / b.n)
+    const rest = ganz ? s - kgv : s
+    const g = teilerGgt(rest, kgv)
+    const kz = rest / g
+    const kn = kgv / g
+    const streifen = kgv <= 12 && !ganz
+    const gn = (phase: ErklaerungsGleichnenner['phase']): ErklaerungsGleichnenner => ({ phase, a, b, kgv })
+    const ad = (phase: 'zusammen' | 'ergebnis'): ErklaerungsAddieren => ({ n: kgv, a: A, b: B, phase })
+    const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n: kn, k: kz, f: g, kuerzen: true, phase })
+    const gleichN = a.n === b.n
+    const richtigText = ganz ? (g > 1 ? `1 und ${bruch(kz, kn)}` : `1 und ${bruch(rest, kgv)}`) : bruch(kz, kn)
+    const antworten = ganz
+      ? [
+          { text: richtigText, feedback: `Richtig! ${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}${g > 1 ? `, gekürzt: 1 und ${bruch(kz, kn)}` : ''}.` },
+          { text: bruch(s, kgv), feedback: `Das ist gleich viel. Du sollst es aber als ganze Zahl und Bruch schreiben.` },
+          { text: bruch(kz, kn), feedback: 'Da fehlt das Ganze. Das Ergebnis ist grösser als 1.' },
+          g > 1
+            ? { text: `1 und ${bruch(rest, kgv)}`, feedback: `Der Rest lässt sich noch kürzen: oben und unten durch ${g}.` }
+            : { text: `2 und ${bruch(rest, kgv)}`, feedback: 'So viel ist es nicht. Es ist nur ein Ganzes und ein Rest.' },
+        ]
+      : [
+          { text: bruch(kz, kn), feedback: `Richtig! ${bruch(s, kgv)} gekürzt mit ${g} ist ${bruch(kz, kn)}.` },
+          { text: bruch(s, kgv), feedback: `Das ist gleich viel, aber noch nicht gekürzt. Oben und unten durch ${g}.` },
+          { text: bruch(a.z + b.z, a.n + b.n), feedback: 'Die Nenner zählt man nicht zusammen. Mache zuerst gleichnennerig.' },
+          { text: bruch(kz, kgv), feedback: 'Beim Kürzen teilst du oben und unten.' },
+        ]
+    if (new Set(antworten.map((x) => x.text)).size < 4) return
+    const zeichen = '+'
+    const schritte: Aufgabe['erklaerung']['schritte'] = [
+      gleichN
+        ? { titel: 'Rechnen', text: `Gleicher Nenner.\nOben rechnest du: ${A} + ${B} = ${s}.`, bild: null, ...(streifen ? { addieren: ad('zusammen') } : {}) }
+        : { titel: 'Gleichnennerig', text: `Beide Brüche mit dem Nenner ${kgv}.\n${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)}`, bild: null, gleichnenner: gn('erweitern') },
+      {
+        titel: 'Zusammen',
+        text: `${A} + ${B} = ${s}\n${bruch(s, kgv)}`,
+        bild: null,
+        ...(streifen ? { addieren: ad('ergebnis') } : { gleichnenner: gn('fertig') }),
+      },
+    ]
+    if (ganz) {
+      schritte.push({ titel: 'Über 1', text: `${kgv} Teile sind ein Ganzes.\n${s} − ${kgv} = ${rest}\n${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}`, bild: null })
+    }
+    if (g > 1) {
+      schritte.push({
+        titel: 'Kürzen',
+        text: `${bruch(rest, kgv)} geht noch kürzer.\nOben und unten durch ${g}.`,
+        bild: null,
+        erweitern: er('bruch'),
+      })
+    }
+    ergebnis.push({
+      id: `ergebnis-kuerzen-${ganz ? 'g' : 'k'}-${a.n}-${a.z}-${b.n}-${b.z}`,
+      vorlage: 'ergebnis-kuerzen',
+      schwierigkeit: ganz || kgv > 12 ? 3 : 2,
+      themaId,
+      stufe,
+      frage: ganz
+        ? `Rechne ${bruch(a.z, a.n)} + ${bruch(b.z, b.n)}. Schreibe das Ergebnis als ganze Zahl und Bruch. Der Bruch soll ganz gekürzt sein.`
+        : `Rechne ${bruch(a.z, a.n)} + ${bruch(b.z, b.n)}. Wie heisst das Ergebnis, ganz gekürzt?`,
+      bild: null,
+      antworten,
+      richtig: 0,
+      mischen: true,
+      hinweise: ganz
+        ? [
+            `Rechne zuerst.${gleichN ? '' : ` Mache vorher beide Brüche gleichnennerig. Der Nenner ist ${kgv}.`}`,
+            `Das Ergebnis ist ${bruch(s, kgv)}. Wie oft passen ${kgv} Teile hinein? Einmal.`,
+            `Es bleiben ${rest} Teile übrig.${g > 1 ? ` Kürze sie noch durch ${g}.` : ''}`,
+          ]
+        : [
+            `Rechne zuerst.${gleichN ? '' : ` Mache vorher beide Brüche gleichnennerig. Der Nenner ist ${kgv}.`}`,
+            `Das Ergebnis ist ${bruch(s, kgv)}. Lässt es sich kürzen?`,
+            `Teile oben und unten durch ${g}.`,
+          ],
+      erklaerung: {
+        schritte,
+        merkeBild: null,
+        ...(g > 1 ? { merkeErweitern: er('merke') } : {}),
+        merke: ganz ? 'Mehr als ein Ganzes? Schreibe: ganze Zahl und Rest.\nDen Rest kürzt du, wenn es geht.' : 'Nach dem Rechnen: Kann ich kürzen?\nOben und unten durch dieselbe Zahl.',
+        kontrolle: null,
+      },
+    })
+  })
+  return ergebnis
+}
