@@ -139,7 +139,7 @@ const UMFANG = 2 * Math.PI * 15
 .punkt--da { background: var(--aufg-gold-rand); }
 .punkt--jetzt { background: var(--aufg-gold-1); transform: scale(1.25); }
 
-.erk__karte { display: flex; align-items: center; gap: 32px; min-height: 250px; padding: 10px 0; animation: karte-rein 0.3s ease-out; }
+.erk__karte { display: flex; align-items: center; gap: 24px; min-height: 250px; padding: 10px 0; animation: karte-rein 0.3s ease-out; }
 .erk__bild { flex: none; }
 .erk__karte--merke { gap: 20px; min-height: 0; }
 .erk__karte--merke .erk__text p { font-size: 22px; }
@@ -147,7 +147,7 @@ const UMFANG = 2 * Math.PI * 15
 .erk__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; color: var(--aufg-frage-text); }
 .erk__titel { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
 .nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); font-size: 20px; }
-.erk__text p { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.3; text-wrap: balance; white-space: pre-line; }
+.erk__text p { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; text-wrap: pretty; white-space: pre-line; }
 .erk__text--merke { padding: 16px 20px; border-radius: 14px; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); }
 .erk__text p.erk__kontrolle { font-size: 20px; font-weight: 500; opacity: 0.8; }
 

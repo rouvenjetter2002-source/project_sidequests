@@ -36,7 +36,7 @@ const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von $
 </template>
 
 <style scoped>
-.kette { width: 100%; max-width: 440px; height: auto; overflow: visible; }
+.kette { width: 100%; max-width: 340px; height: auto; overflow: visible; }
 .zahl { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; font-family: inherit; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .ist { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; font-family: inherit; dominant-baseline: middle; }
