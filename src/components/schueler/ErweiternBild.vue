@@ -3,6 +3,7 @@
    dann die gefärbten Teile neu zählen. Auf der Merke-Karte stehen vorher und nachher nebeneinander.
    Die Animation startet, sobald die Karte neu gezeigt wird (die Elternkomponente setzt dafür einen neuen :key). */
 import { computed } from 'vue'
+import { pfeilSpitze } from './pfeil'
 import { zelle } from '../../api'
 import type { ErklaerungsErweitern } from '../../api'
 import BruchText from './BruchText.vue'
@@ -74,6 +75,8 @@ const satz = computed(() => {
   return `${startK.value} ${mal.value} ${f} = ${endK.value}  →  {${endK.value}|${endN.value}}`
 })
 const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis' : 'Streifen'} mit ${startN.value} Teilen, ${kuerzen.value ? `je ${props.erweitern.f} Teile werden zusammengefasst` : `jedes Teil wird in ${props.erweitern.f} Teile geteilt`}`)
+const spitzeOben = pfeilSpitze(235, 50, 140, 10)
+const spitzeUnten = pfeilSpitze(235, 6, 140, 46)
 </script>
 
 <template>
@@ -98,7 +101,7 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
     <div v-else class="rechnung" :class="{ 'rechnung--ruhig': phase === 'merke' }" aria-hidden="true">
       <svg class="pfeil" :class="{ 'pfeil--aus': !obenDa }" viewBox="0 0 280 56">
         <path d="M45 50 Q140 10 235 50" pathLength="1" class="bogen" />
-        <path d="M225 39 L235 51 L220 52" class="spitze" />
+        <path :d="spitzeOben" class="spitze" />
         <text x="140" y="18" text-anchor="middle" class="mal">{{ mal }} {{ erweitern.f }}</text>
       </svg>
       <div class="gleichung">
@@ -110,7 +113,7 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
       </div>
       <svg class="pfeil pfeil--unten" :class="{ 'pfeil--aus': !untenDa }" viewBox="0 0 280 56">
         <path d="M45 6 Q140 46 235 6" pathLength="1" class="bogen" />
-        <path d="M225 17 L235 5 L220 4" class="spitze" />
+        <path :d="spitzeUnten" class="spitze" />
         <text x="140" y="54" text-anchor="middle" class="mal">{{ mal }} {{ erweitern.f }}</text>
       </svg>
     </div>

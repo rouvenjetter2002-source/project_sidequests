@@ -4,6 +4,7 @@
    Die Animation startet, sobald die Karte neu gezeigt wird (die Elternkomponente setzt dafür einen neuen :key). */
 import { computed } from 'vue'
 import type { ErklaerungsKette } from '../../api'
+import { pfeilSpitze } from './pfeil'
 
 const props = defineProps<{ kette: ErklaerungsKette }>()
 
@@ -17,7 +18,7 @@ const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von $
 </script>
 
 <template>
-  <svg class="kette" :class="{ 'kette--ruhig': !animiert }" :viewBox="`0 0 ${gesamt} 168`" role="img" :aria-label="beschreibung">
+  <svg class="kette" :class="{ 'kette--ruhig': !animiert }" :viewBox="`0 -16 ${gesamt} 192`" role="img" :aria-label="beschreibung">
     <g v-for="(b, i) in kette.brueche" :key="`b${i}`" class="bruch" :class="{ 'bruch--aus': i > schritt, 'bruch--neu': animiert && i === schritt, 'bruch--ziel': kette.ruhig && i === kette.brueche.length - 1 }">
       <text :x="mitte(i)" y="72" text-anchor="middle" class="zahl">{{ b.z }}</text>
       <line :x1="mitte(i) - 26" :x2="mitte(i) + 26" y1="83" y2="83" class="strich" />
@@ -25,12 +26,12 @@ const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von $
     </g>
     <g v-for="(t, i) in kette.teiler" :key="`p${i}`" class="pfeil" :class="{ 'pfeil--aus': i >= schritt, 'pfeil--neu': animiert && i === schritt - 1 }">
       <text :x="mitte(i) + (BREITE + ABSTAND) / 2" y="83" text-anchor="middle" class="ist">=</text>
-      <path :d="`M${mitte(i) + 30} 52 Q${mitte(i) + (BREITE + ABSTAND) / 2} 8 ${mitte(i + 1) - 30} 52`" pathLength="1" class="bogen" />
-      <path :d="`M${mitte(i + 1) - 41} 41 L${mitte(i + 1) - 30} 53 L${mitte(i + 1) - 46} 54`" class="spitze" />
-      <text :x="mitte(i) + (BREITE + ABSTAND) / 2" y="24" text-anchor="middle" class="mal">: {{ t }}</text>
-      <path :d="`M${mitte(i) + 30} 122 Q${mitte(i) + (BREITE + ABSTAND) / 2} 166 ${mitte(i + 1) - 30} 122`" pathLength="1" class="bogen" />
-      <path :d="`M${mitte(i + 1) - 41} 133 L${mitte(i + 1) - 30} 121 L${mitte(i + 1) - 46} 120`" class="spitze" />
-      <text :x="mitte(i) + (BREITE + ABSTAND) / 2" y="162" text-anchor="middle" class="mal">: {{ t }}</text>
+      <path :d="`M${mitte(i) + 30} 44 Q${mitte(i) + (BREITE + ABSTAND) / 2} -6 ${mitte(i + 1) - 30} 44`" pathLength="1" class="bogen" />
+      <path :d="pfeilSpitze(mitte(i + 1) - 30, 44, mitte(i) + (BREITE + ABSTAND) / 2, -6)" class="spitze" />
+      <text :x="mitte(i) + (BREITE + ABSTAND) / 2" y="9" text-anchor="middle" class="mal">: {{ t }}</text>
+      <path :d="`M${mitte(i) + 30} 122 Q${mitte(i) + (BREITE + ABSTAND) / 2} 172 ${mitte(i + 1) - 30} 122`" pathLength="1" class="bogen" />
+      <path :d="pfeilSpitze(mitte(i + 1) - 30, 122, mitte(i) + (BREITE + ABSTAND) / 2, 172)" class="spitze" />
+      <text :x="mitte(i) + (BREITE + ABSTAND) / 2" y="172" text-anchor="middle" class="mal">: {{ t }}</text>
     </g>
   </svg>
 </template>
