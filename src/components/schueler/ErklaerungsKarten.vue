@@ -98,7 +98,7 @@ const UMFANG = 2 * Math.PI * 15
       <VergleichsBild v-else-if="aktuell.vergleich" :key="`v${karte}`" :vergleich="aktuell.vergleich" class="erk__bild" />
       <ErklaerungsBild v-else-if="aktuell.bild" :key="`b${karte}`" :bild="aktuell.bild" class="erk__bild" />
       <div class="erk__text" :class="{ 'erk__text--merke': aktuell.merke }">
-        <div class="erk__titel"><span v-if="!aktuell.merke" class="nr">{{ karte + 1 }}</span>{{ aktuell.titel }}</div>
+        <div class="erk__titel"><span v-if="!aktuell.merke" class="nr">{{ karte + 1 }}</span><BruchText :text="aktuell.titel" /></div>
         <p><BruchText :text="aktuell.text" /></p>
         <p v-if="aktuell.merke && erklaerung.kontrolle" class="erk__kontrolle"><BruchText :text="erklaerung.kontrolle" /></p>
       </div>
