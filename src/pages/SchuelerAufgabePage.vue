@@ -664,7 +664,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.zahl }">
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe, 'kopf--menge': aufgabe.zahl }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
@@ -686,10 +686,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
       </div>
 
-      <div v-else-if="aufgabe.zahl" class="eingabe">
+      <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl">
         <label class="zahlfeld">
+          <span class="bruchfeld__name">Anzahl:</span>
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" aria-label="Anzahl" @input="nurZiffernZahl" />
-          <span class="bruchfeld__name">Anzahl</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @click="pruefenZahl($event.currentTarget as HTMLElement)">Prüfen</button>
       </div>
@@ -1296,8 +1296,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
-.zahlfeld .bruchfeld__name { width: auto; }
-.zahlfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
+.zahlfeld { display: flex; align-items: center; gap: 14px; }
+.eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
+.kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }
 /* Brüche ordnen */
 .eingabe--ordnen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
 .ordnen-seite { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; }
@@ -1413,6 +1415,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .eingabe { gap: 14px; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }
+  .eingabe--zahl { flex-wrap: wrap; justify-content: flex-start; }
+  .eingabe--zahl .zahlfeld { width: 100%; justify-content: center; }
   .strahlbild { align-self: center; width: 100%; padding: 10px 12px; }
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }

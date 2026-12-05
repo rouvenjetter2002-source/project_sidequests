@@ -47,21 +47,21 @@ export function formPfade(art: MengenArt): Pfad[] {
   return [{ d: sternPunkte, fill: FARBEN.stern, stroke: FARBEN.sternRand, breite: 0.1 }]
 }
 
-/** Bild zur Aufgabe: n gleiche Dinge in einer oder zwei Reihen */
+/** Bild zur Aufgabe: n gleiche Dinge in einer oder zwei Reihen, möglichst gross */
 export function mengeSvg(art: MengenArt, n: number): string {
   const reihen = n <= 6 ? 1 : 2
   const spalten = Math.ceil(n / reihen)
-  const abstand = Math.min(60, 360 / spalten)
-  const gr = 20
-  const hoehe = reihen === 1 ? 70 : 128
+  const abstand = Math.min(72, 380 / spalten)
+  const gr = Math.min(28, abstand * 0.4)
+  const hoehe = reihen === 1 ? 76 : 140
   let inhalt = ''
   for (let i = 0; i < n; i++) {
     const r = Math.floor(i / spalten)
     const imRand = reihen === 2 && r === 1 ? n - spalten : spalten
     const s = i % spalten
     const x = 200 + (s - (imRand - 1) / 2) * abstand
-    const y = reihen === 1 ? hoehe / 2 : 34 + r * 60
-    inhalt += `<g transform="translate(${x.toFixed(1)} ${y}) scale(${gr})">${formPfade(art)
+    const y = reihen === 1 ? hoehe / 2 : 38 + r * 66
+    inhalt += `<g transform="translate(${x.toFixed(1)} ${y}) scale(${gr.toFixed(1)})">${formPfade(art)
       .map((p) => `<path d="${p.d}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="${p.breite}" stroke-linejoin="round" stroke-linecap="round"/>`)
       .join('')}</g>`
   }
