@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
+import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
@@ -82,6 +83,7 @@ const fensterPos = computed(() => ({
     <div class="karte" :class="{ 'karte--handy': handy }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
         <img v-if="figur" :src="figur" :alt="s.figur ?? ''" class="figur" />
+        <FigurPlatzhalter v-else class="figur" />
       </div>
       <img v-if="rahmen" :src="rahmen" alt="" class="rahmen" />
     </div>

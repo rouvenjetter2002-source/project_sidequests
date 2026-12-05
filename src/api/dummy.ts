@@ -169,6 +169,16 @@ function ausruestungVon(schuelerId: string): Ausruestung {
   }
   return ergebnis
 }
+/** Was die Seiten aus der Ausrüstung brauchen: Figur und Hintergrund (null = Basis), Fortschritts-Anzeige, Effekt */
+function darstellungVon(schuelerId: string) {
+  const a = ausruestungVon(schuelerId)
+  return {
+    figur: a.figur === 'figur-katze' ? 'katze' : null,
+    hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
+    fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
+    effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
+  }
+}
 const einstellungVon = (klasseId: string): KlassenEinstellung => ({ ...STANDARD_EINSTELLUNG, ...klassenEinstellungen[klasseId] })
 
 function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
@@ -299,8 +309,8 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       sterne: s.sterne,
       coins: s.coins,
       serie: s.serie,
-      figur: s.figur,
-      hintergrund: s.hintergrund,
+      figur: darstellungVon(s.id).figur,
+      hintergrund: darstellungVon(s.id).hintergrund,
       rahmen: s.rahmen,
       namenStil: s.namenStil,
     },
@@ -460,8 +470,10 @@ export const dummyApi: Api = {
       aufgaben: auswahl.aufgaben.map(mischeAntworten),
       vorrat: auswahl.vorrat.map(mischeAntworten),
       sicherheit,
-      figur: s.figur,
-      hintergrund: s.hintergrund,
+      figur: darstellungVon(s.id).figur,
+      hintergrund: darstellungVon(s.id).hintergrund,
+      fortschritt: darstellungVon(s.id).fortschritt,
+      effekt: darstellungVon(s.id).effekt,
       coins: s.coins,
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,

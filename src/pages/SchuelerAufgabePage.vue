@@ -9,6 +9,7 @@ import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
+import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
@@ -434,7 +435,7 @@ async function abschliessen() {
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
   }
   phase.value = 'ende'
-  if (ergebnis.value.stern) konfetti(ergebnis.value.neuerRang ? 160 : 90)
+  if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
 }
 
 /** Nur die falsch beantworteten Aufgaben nochmals: Coins ja (1 pro richtige), Stern nein */
@@ -660,7 +661,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </button>
     </div>
 
-    <AufgabeBuehne :verlauf="verlauf" :stufe="runde.stufe" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">

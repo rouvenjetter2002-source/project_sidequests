@@ -352,9 +352,13 @@ export interface Runde {
   erklaerungPflicht: ErklaerungPflicht
   /** Aufgabenarten, deren Erklärung das Kind schon gesehen hat */
   erklaerungGesehen: string[]
-  /** Figur und Hintergrund des Kindes */
+  /** Figur und Hintergrund des Kindes (aus der Sammlung). null = die Basis */
   figur: string | null
   hintergrund: string | null
+  /** Wie der Fortschritt gezeigt wird: schlichte Leiste (Basis) oder Weg mit Figur */
+  fortschritt: 'leiste' | 'weg'
+  /** Was am Ende einer Runde mit Stern passiert */
+  effekt: 'keiner' | 'konfetti'
   /** Kontostand zu Beginn der Runde */
   coins: number
   /** Ab so vielen Prozent gibt es einen Stern (heute fest 100: alle Aufgaben richtig) */

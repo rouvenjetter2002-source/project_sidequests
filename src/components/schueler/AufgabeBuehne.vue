@@ -242,7 +242,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       </g>
     </svg>
 
-    <div class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
+    <div v-if="figur" class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_HOEHE - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
       <KatzeFigur :hoehe="FIGUR_HOEHE * mass" :frame="frame" :mix="mischung" />
     </div>
 
