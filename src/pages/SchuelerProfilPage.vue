@@ -2,6 +2,7 @@
 /* Profil = Sammlung (Garderobe): oben die Vorschau, darunter Reiter mit allem, was man ausrüsten kann. */
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
+import { figurAnimation } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
@@ -98,25 +99,38 @@ const position = ref(ruhig ? 3 : 0)
 /** Neuer Durchlauf = die Bühne wird neu aufgebaut, damit die Figur nicht rückwärts zum Start läuft */
 const durchlauf = ref(0)
 let takt: number | undefined
-/** Wie in einer echten Runde: erst die Antwort (der Weg hinter der Figur färbt sich), dann läuft die Figur weiter. Am Ziel kurz warten, dann von vorn. */
+/** Wie in einer echten Runde: erst die Antwort (der Weg hinter der Figur färbt sich), dann läuft die Figur weiter.
+    Die nächste Antwort kommt erst, wenn die Figur angekommen ist. Am Ziel kurz warten, dann von vorn. */
 const beantwortet = ref(ruhig ? 3 : 0)
-function naechster() {
-  const warten = position.value === 0 && beantwortet.value === 0 ? 700 : beantwortet.value > position.value ? 1800 : 2600
-  takt = window.setTimeout(() => {
-    if (beantwortet.value <= position.value) {
-      beantwortet.value = position.value + 1
-    } else if (position.value >= 9) {
-      position.value = 0
-      beantwortet.value = 0
-      durchlauf.value += 1
-    } else {
-      position.value += 1
-    }
-    naechster()
-  }, warten)
+let laeuft = false
+function schritt() {
+  if (beantwortet.value <= position.value) {
+    beantwortet.value = position.value + 1
+    plane(1600)
+  } else if (position.value >= 9) {
+    position.value = 0
+    beantwortet.value = 0
+    durchlauf.value += 1
+    plane(700)
+  } else {
+    position.value += 1
+    laeuft = true
+    /* Falls die Figur nicht meldet, dass sie angekommen ist (keine Figur, wenig Bewegung), geht es nach einer Weile trotzdem weiter */
+    plane(look.value?.fortschritt === 'weg' && figurAnimation(look.value.figur) ? 9000 : 1400)
+  }
+}
+function plane(warten: number) {
+  window.clearTimeout(takt)
+  takt = window.setTimeout(schritt, warten)
+}
+/** Die Figur ist an der nächsten Station angekommen */
+function angekommen() {
+  if (!laeuft) return
+  laeuft = false
+  plane(700)
 }
 onMounted(() => {
-  if (!ruhig) naechster()
+  if (!ruhig) plane(700)
 })
 onBeforeUnmount(() => window.clearTimeout(takt))
 const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < beantwortet.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
@@ -141,7 +155,7 @@ function rundenendeAnsehen() {
         <h2 id="aufgabe-titel">Deine Aufgabenseite</h2>
         <button type="button" class="link" @click="rundenendeAnsehen">Rundenende ansehen</button>
       </div>
-      <AufgabeBuehne v-if="look.fortschritt === 'weg'" :key="durchlauf" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" />
+      <AufgabeBuehne v-if="look.fortschritt === 'weg'" :key="durchlauf" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" @angekommen="angekommen" />
       <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="1" :position="position" />
       <p v-if="meldung" class="meldung" role="status">{{ meldung }}</p>
     </section>

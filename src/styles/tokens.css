@@ -439,6 +439,7 @@
   --aufg-weg-rot-hell: #ffc2c5;
   --hoehe-aufg-buehne: 170px;
   --hoehe-aufg-buehne-min: 140px;
+  --hoehe-aufg-buehne-hoch: 260px;
   --aufg-schatten-dunkel: rgba(0, 0, 0, 0.45);
   --aufg-schatten-mittel: rgba(0, 0, 0, 0.35);
   --aufg-weiss-leicht: rgba(255, 255, 255, 0.55);

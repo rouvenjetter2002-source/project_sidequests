@@ -22,6 +22,8 @@ export interface Laufplan {
   x: number[]
   /** Gesamter Weg */
   gesamt: number
+  /** Deckkraft des Laufbilds über dem Stehbild pro Takt (ohne Angabe: die ersten Bilder werden eingeblendet) */
+  mischung?: number[]
 }
 
 /** Gemessene Wege einer Lauf-Animation: Anlauf, ein Schritt zum Wiederholen, Abbremsen */

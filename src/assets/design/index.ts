@@ -2,8 +2,8 @@
   Bilder aus dem Design. Der Dateiname (ohne .webp) ist der Schlüssel in den Schülerdaten,
   z. B. figur «fuchs» → karten/fuchs.webp. Neues Bild: in den passenden Ordner legen, fertig.
 */
-import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, laufplan, type Laufplan } from './katzeAblauf'
-import { ROBOTER_BREITE, ROBOTER_DATEN, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN } from './roboterAblauf'
+import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, type Laufplan } from './katzeAblauf'
+import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
 function sammle(module: Record<string, string>): Record<string, string> {
   const ergebnis: Record<string, string> = {}
@@ -32,7 +32,7 @@ export const katzeSteht: string = katzeBilder['steht']
 export const katzeFolge: string[] = [...katzeReihe('start'), ...katzeReihe('lauf'), ...katzeReihe('bremse')]
 
 /**
- * Roboter in drei Stufen (aus Videos freigestellt): je Ordner figuren/roboter-1 bis roboter-3 mit start, lauf, bremse und steht.
+ * Roboter in drei Stufen (aus Videos freigestellt): je Ordner figuren/roboter-1 bis roboter-3 mit lauf und steht.
  * Wege dazu in roboterAblauf.ts.
  */
 const roboterBilder = import.meta.glob<string>('./figuren/roboter-*/*.webp', { eager: true, query: '?url', import: 'default' })
@@ -40,7 +40,7 @@ function roboterStufe(stufe: number): { folge: string[]; steht: string } {
   const vorsatz = `./figuren/roboter-${stufe}/`
   const namen = Object.keys(roboterBilder).filter((k) => k.startsWith(vorsatz)).sort()
   const reihe = (v: string) => namen.filter((k) => k.slice(vorsatz.length).startsWith(`${v}-`)).map((k) => roboterBilder[k])
-  return { folge: [...reihe('start'), ...reihe('lauf'), ...reihe('bremse')], steht: roboterBilder[`${vorsatz}steht.webp`] }
+  return { folge: reihe('lauf'), steht: roboterBilder[`${vorsatz}steht.webp`] }
 }
 
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
@@ -60,6 +60,8 @@ export interface FigurAnimation {
   unten: number
   /** Höhe des Stehbildes auf der Karte, in Prozent der Kartenhöhe */
   karte: number
+  /** Die Bühne auf der Aufgaben-Seite wird höher, damit die Figur gross genug ist */
+  hoch?: boolean
 }
 const animationen: Record<string, FigurAnimation> = {
   katze: { id: 'katze', folge: katzeFolge, steht: katzeSteht, breite: KATZE_BREITE, hoehe: KATZE_HOEHE, fps: KATZE_FPS, plan: katzeLaufplan, anzeige: 1, unten: 0, karte: 69 },
@@ -68,7 +70,7 @@ for (const stufe of [1, 2, 3]) {
   const id = `roboter-${stufe}`
   const bilder = roboterStufe(stufe)
   if (bilder.steht) {
-    animationen[id] = { id, ...bilder, breite: ROBOTER_BREITE, hoehe: ROBOTER_HOEHE, fps: ROBOTER_FPS, plan: (weg) => laufplan(ROBOTER_DATEN[stufe], weg), anzeige: 0.95, unten: ROBOTER_UNTEN, karte: 92 }
+    animationen[id] = { id, ...bilder, breite: ROBOTER_BREITE, hoehe: ROBOTER_HOEHE, fps: ROBOTER_FPS, plan: (weg) => roboterPlan(stufe, weg), anzeige: 1.15, unten: ROBOTER_UNTEN, karte: 92, hoch: true }
   }
 }
 /** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */

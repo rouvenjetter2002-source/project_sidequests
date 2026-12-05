@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { figurAnimation, hintergrundBilder } from '../../assets/design'
 import FigurLaeufer from './FigurLaeufer.vue'
 
+const emit = defineEmits<{ angekommen: [] }>()
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
   verlauf: ('richtig' | 'falsch' | null)[]
@@ -144,9 +145,11 @@ watch(
     const dy = handy ? 0 : (von.y - nach.y) * mass.value
     const weg = Math.hypot(dx, dy)
     cancelAnimationFrame(laufRaf)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const a = anim.value
-    if (!a) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !a) {
+      emit('angekommen')
+      return
+    }
     const plan = a.plan((weg * a.hoehe) / (FIGUR_ANZEIGE.value * mass.value))
     geht.value = true
     const start = performance.now()
@@ -158,13 +161,15 @@ watch(
         versatz.value = { x: 0, y: 0 }
         laufX.value = null
         geht.value = false
+        mischung.value = 1
+        emit('angekommen')
         return
       }
       const i = Math.floor(t)
       const f = t - i
       const fertig = (plan.x[i] + (plan.x[i + 1] - plan.x[i]) * f) / plan.gesamt
       frame.value = plan.frames[i]
-      mischung.value = i < UEBERGANG ? (i + 1) / (UEBERGANG + 1) : 1
+      mischung.value = plan.mischung ? plan.mischung[Math.min(i, plan.mischung.length - 1)] : i < UEBERGANG ? (i + 1) / (UEBERGANG + 1) : 1
       linie.value = fertig
       if (handy) laufX.value = von.x + (nach.x - von.x) * fertig
       else versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
@@ -195,7 +200,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 </script>
 
 <template>
-  <div ref="buehne" class="buehne" :class="{ 'buehne--schlicht': !bild }">
+  <div ref="buehne" class="buehne" :class="{ 'buehne--schlicht': !bild, 'buehne--hoch': anim?.hoch }">
     <img v-if="bild" class="buehne__bild" :src="bild" alt="" />
     <div v-if="bild" class="buehne__dunkel" />
     <svg class="buehne__weg" :class="{ 'buehne__weg--ausschnitt': istHandy }" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
@@ -269,6 +274,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 </template>
 
 <style scoped>
+.buehne.buehne--hoch { height: var(--hoehe-aufg-buehne-hoch); min-height: var(--hoehe-aufg-buehne-hoch); flex: none; }
 .buehne {
   position: relative;
   overflow: hidden;
@@ -371,6 +377,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 
 @media (max-width: 760px) {
   .buehne { height: 172px; min-height: 172px; flex: none; }
+  .buehne.buehne--hoch { height: 236px; min-height: 236px; }
   .weg--schatten { stroke-width: 28; }
   .weg--rand { stroke-width: 24; }
   .weg--flaeche { stroke-width: 20; }
