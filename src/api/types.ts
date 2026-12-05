@@ -232,6 +232,8 @@ export interface ErklaerungsGleichnenner {
   phase: 'reihe-a' | 'reihe-b' | 'gemeinsam' | 'reihen' | 'erweitern' | 'vergleich' | 'fertig'
   a: { z: number; n: number }
   b: { z: number; n: number }
+  /** Mehr als zwei Brüche (zum Beispiel beim Ordnen): Dann gilt diese Liste statt a und b. Bei «vergleich» steht sie vom kleinsten zum grössten Bruch. */
+  liste?: { z: number; n: number }[]
   kgv: number
   /** Nur bei «vergleich»: > heisst, der linke Bruch ist grösser */
   zeichen?: '>' | '<' | '='

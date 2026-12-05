@@ -15,38 +15,44 @@ const phase = computed(() => g.value.phase)
 const takt = computed(() => gleichnennerTakt(g.value))
 const istReihe = computed(() => ['reihe-a', 'reihe-b', 'gemeinsam', 'reihen'].includes(phase.value))
 const istErweitern = computed(() => phase.value === 'erweitern')
-const faktorA = computed(() => g.value.kgv / g.value.a.n)
-const faktorB = computed(() => g.value.kgv / g.value.b.n)
-const neuA = computed(() => g.value.a.z * faktorA.value)
-const neuB = computed(() => g.value.b.z * faktorB.value)
+/* Zwei Brüche (a, b) oder eine längere Liste */
+const brueche = computed(() => g.value.liste ?? [g.value.a, g.value.b])
+const viele = computed(() => brueche.value.length > 2)
+const zeilen = computed(() => brueche.value.map((b) => ({ b, f: g.value.kgv / b.n, neu: b.z * (g.value.kgv / b.n) })))
 
 /* Zahlenreihen: Zahl v steht bei x = v / kgv, also stehen gleiche Zahlen genau untereinander */
 const BREITE = 460
 const LINKS = 26
 const LAENGE = BREITE - 2 * LINKS
 const x = (v: number) => LINKS + (v / g.value.kgv) * LAENGE
-const abstand = computed(() => (Math.min(g.value.a.n, g.value.b.n) / g.value.kgv) * LAENGE)
+const abstand = computed(() => (Math.min(...brueche.value.map((b) => b.n)) / g.value.kgv) * LAENGE)
 const r = computed(() => Math.min(19, abstand.value * 0.47))
-const zeigeB = computed(() => phase.value !== 'reihe-a')
-const hoehe = computed(() => (zeigeB.value ? 176 : 92))
-const yA = 58
-const yB = 144
+const ZEILE = computed(() => (viele.value ? 78 : 86))
+const sichtbar = computed(() => (phase.value === 'reihe-a' ? 1 : phase.value === 'reihe-b' ? 2 : brueche.value.length))
+const hoehe = computed(() => 30 + sichtbar.value * ZEILE.value)
+const yReihe = (i: number) => 58 + i * ZEILE.value
 
 interface Chip { v: number; d: number; still: boolean; treffer: boolean }
-const reihe = (n: number, animiert: boolean): Chip[] =>
-  Array.from({ length: g.value.kgv / n }, (_, i) => ({
-    v: n * (i + 1),
-    d: START + i * GN_CHIP,
-    still: !animiert,
-    treffer: n * (i + 1) === g.value.kgv && ['gemeinsam', 'reihen'].includes(phase.value),
-  }))
-const chipsA = computed(() => reihe(g.value.a.n, phase.value !== 'reihe-b' && phase.value !== 'gemeinsam'))
-const chipsB = computed(() => reihe(g.value.b.n, phase.value !== 'gemeinsam'))
+/** Welche Reihe entsteht gerade (animiert), welche steht schon da (still) */
+const animiert = (i: number) => (phase.value === 'reihe-a' ? i === 0 : phase.value === 'reihe-b' ? i === 1 : phase.value === 'reihen')
+const reihen = computed(() =>
+  brueche.value.slice(0, sichtbar.value).map((b, i) => ({
+    n: b.n,
+    y: yReihe(i),
+    chips: Array.from({ length: g.value.kgv / b.n }, (_, k): Chip => ({
+      v: b.n * (k + 1),
+      d: START + k * GN_CHIP,
+      still: !animiert(i),
+      treffer: b.n * (k + 1) === g.value.kgv && ['gemeinsam', 'reihen'].includes(phase.value),
+    })),
+  })),
+)
 const beschreibung = computed(() => {
-  const { a, b, kgv } = g.value
-  if (istReihe.value) return `Die ${a.n}er-Reihe und die ${b.n}er-Reihe. Die erste gleiche Zahl ist ${kgv}.`
-  if (istErweitern.value) return `${a.z} von ${a.n} wird zu ${neuA.value} von ${kgv}, ${b.z} von ${b.n} wird zu ${neuB.value} von ${kgv}.`
-  return `${neuA.value} von ${kgv} und ${neuB.value} von ${kgv}.`
+  const { kgv } = g.value
+  if (istReihe.value) return `${brueche.value.map((b) => `Die ${b.n}er-Reihe`).join(', ')}. Die erste gleiche Zahl ist ${kgv}.`
+  if (istErweitern.value) return zeilen.value.map((z) => `${z.b.z} von ${z.b.n} wird zu ${z.neu} von ${kgv}`).join(', ') + '.'
+  return zeilen.value.map((z) => `${z.neu} von ${kgv}`).join(' und ') + '.'
+
 })
 const ruhig = computed(() => !!g.value.ruhig)
 </script>
@@ -54,25 +60,19 @@ const ruhig = computed(() => !!g.value.ruhig)
 <template>
   <div class="gn" :class="[`gn--${phase}`, { 'gn--ruhig': ruhig }]" role="img" :aria-label="beschreibung">
     <svg v-if="istReihe" class="reihen" :viewBox="`0 0 ${BREITE} ${hoehe}`" aria-hidden="true">
-      <text :x="LINKS - r" y="22" class="reihen__name">{{ g.a.n }}er-Reihe</text>
-      <line :x1="x(0)" :x2="x(g.kgv)" :y1="yA" :y2="yA" class="reihen__linie" />
-      <g v-for="c in chipsA" :key="`a${c.v}`" class="chip" :class="{ 'chip--still': c.still, 'chip--treffer': c.treffer }" :style="{ '--d': `${c.d}s`, '--t': `${takt.treffer}s` }">
-        <circle :cx="x(c.v)" :cy="yA" :r="r" />
-        <text :x="x(c.v)" :y="yA + r * 0.36" text-anchor="middle" :style="{ fontSize: `${r * 1.05}px` }">{{ c.v }}</text>
-      </g>
-      <template v-if="zeigeB">
-        <text :x="LINKS - r" y="108" class="reihen__name">{{ g.b.n }}er-Reihe</text>
-        <line :x1="x(0)" :x2="x(g.kgv)" :y1="yB" :y2="yB" class="reihen__linie" />
-        <g v-for="c in chipsB" :key="`b${c.v}`" class="chip" :class="{ 'chip--still': c.still, 'chip--treffer': c.treffer }" :style="{ '--d': `${c.d}s`, '--t': `${takt.treffer}s` }">
-          <circle :cx="x(c.v)" :cy="yB" :r="r" />
-          <text :x="x(c.v)" :y="yB + r * 0.36" text-anchor="middle" :style="{ fontSize: `${r * 1.05}px` }">{{ c.v }}</text>
+      <template v-for="(reihe, i) in reihen" :key="i">
+        <text :x="LINKS - r" :y="reihe.y - (viele ? 31 : 36)" class="reihen__name">{{ reihe.n }}er-Reihe</text>
+        <line :x1="x(0)" :x2="x(g.kgv)" :y1="reihe.y" :y2="reihe.y" class="reihen__linie" />
+        <g v-for="c in reihe.chips" :key="c.v" class="chip" :class="{ 'chip--still': c.still, 'chip--treffer': c.treffer }" :style="{ '--d': `${c.d}s`, '--t': `${takt.treffer}s` }">
+          <circle :cx="x(c.v)" :cy="reihe.y" :r="r" />
+          <text :x="x(c.v)" :y="reihe.y + r * 0.36" text-anchor="middle" :style="{ fontSize: `${r * 1.05}px` }">{{ c.v }}</text>
         </g>
-        <line v-if="phase === 'gemeinsam' || phase === 'reihen'" :x1="x(g.kgv)" :x2="x(g.kgv)" :y1="yA + r + 4" :y2="yB - r - 4" class="reihen__treffer" :style="{ '--t': `${takt.treffer}s` }" />
       </template>
+      <line v-if="(phase === 'gemeinsam' || phase === 'reihen') && reihen.length > 1" :x1="x(g.kgv)" :x2="x(g.kgv)" :y1="yReihe(0) + r + 4" :y2="yReihe(reihen.length - 1) - r - 4" class="reihen__treffer" :style="{ '--t': `${takt.treffer}s` }" />
     </svg>
 
-    <div v-else-if="istErweitern" class="umschreiben">
-      <div v-for="(z, i) in [{ b: g.a, neu: neuA, f: faktorA }, { b: g.b, neu: neuB, f: faktorB }]" :key="i" class="zeile" :style="{ '--s': `${i * 1.0}s` }">
+    <div v-else-if="istErweitern" class="umschreiben" :class="{ 'umschreiben--viele': viele }">
+      <div v-for="(z, i) in zeilen" :key="i" class="zeile" :style="{ '--s': `${i * 0.8}s` }">
         <span class="bruch"><b>{{ z.b.z }}</b><i /><b>{{ z.b.n }}</b></span>
         <svg class="pfeil" viewBox="0 0 150 56" aria-hidden="true">
           <path d="M8 38 H128" class="pfeil__linie" pathLength="1" />
@@ -83,11 +83,14 @@ const ruhig = computed(() => !!g.value.ruhig)
       </div>
     </div>
 
-    <div v-else class="paar" :class="{ 'paar--vergleich': phase === 'vergleich' }">
-      <span class="bruch"><b :class="{ hell: phase === 'vergleich' }">{{ neuA }}</b><i /><b class="nenner-gold">{{ g.kgv }}</b></span>
-      <span v-if="phase === 'vergleich'" class="zeichen" :class="{ 'zeichen--gleich': g.zeichen === '=' }">{{ g.zeichen ?? '=' }}</span>
-      <span v-else class="und">und</span>
-      <span class="bruch"><b :class="{ hell: phase === 'vergleich' }">{{ neuB }}</b><i /><b class="nenner-gold">{{ g.kgv }}</b></span>
+    <div v-else class="paar" :class="{ 'paar--vergleich': phase === 'vergleich', 'paar--viele': viele }">
+      <template v-for="(z, i) in zeilen" :key="i">
+        <span v-if="i > 0" class="zeichen-klein" :class="{ 'zeichen': phase === 'vergleich' && !viele }">
+          <template v-if="phase === 'vergleich'">{{ viele ? '<' : (g.zeichen ?? '=') }}</template>
+          <template v-else>und</template>
+        </span>
+        <span class="bruch" :style="{ '--i': i }"><b :class="{ hell: phase === 'vergleich' }">{{ z.neu }}</b><i /><b class="nenner-gold">{{ g.kgv }}</b></span>
+      </template>
     </div>
   </div>
 </template>
@@ -95,7 +98,7 @@ const ruhig = computed(() => !!g.value.ruhig)
 <style scoped>
 .gn { display: flex; align-items: center; justify-content: center; width: 400px; max-width: 100%; min-height: 150px; }
 .reihen { width: 100%; height: auto; overflow: visible; }
-.reihen__name { fill: var(--aufg-gold-text); font-size: 19px; font-weight: 800; font-family: inherit; animation: einblenden 0.3s ease-out both; }
+.reihen__name { fill: var(--aufg-gold-text); font-size: 17px; font-weight: 800; font-family: inherit; animation: einblenden 0.3s ease-out both; }
 .reihen__linie { stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-linecap: round; opacity: 0.55; }
 .chip circle { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 2.5; }
 .chip text { fill: var(--aufg-frage-text); font-weight: 800; font-family: inherit; }
@@ -121,13 +124,18 @@ const ruhig = computed(() => !!g.value.ruhig)
 .neu--nenner { color: var(--aufg-gold-text); }
 
 .paar { display: flex; align-items: center; justify-content: center; gap: 26px; }
-.und { font-size: 28px; font-weight: 700; color: var(--aufg-frage-text); }
 .nenner-gold { color: var(--aufg-gold-text); }
 .hell { color: var(--aufg-gold-text); animation: gross 0.5s ease-out 0.2s both; display: inline-block; }
 .zeichen { font-size: 64px; font-weight: 800; line-height: 1; color: var(--aufg-gold-text); animation: einploppen 0.4s ease-out 0.9s both; }
-.paar--vergleich .bruch:last-child b.hell { animation-delay: 0.45s; }
-.paar:not(.paar--vergleich) .bruch { animation: einblenden 0.4s ease-out both; }
-.paar:not(.paar--vergleich) .bruch:last-child { animation-delay: 0.35s; }
+.paar--vergleich .bruch b.hell { animation-delay: calc(0.2s + var(--i) * 0.25s); }
+.paar:not(.paar--vergleich) .bruch { animation: einblenden 0.4s ease-out calc(var(--i) * 0.35s) both; }
+.zeichen-klein { font-size: 28px; font-weight: 700; color: var(--aufg-frage-text); }
+.zeichen-klein.zeichen { font-size: 64px; }
+.paar--viele { gap: 16px; }
+.paar--viele .bruch { font-size: 36px; min-width: 50px; }
+.paar--viele .zeichen-klein { font-size: 40px; font-weight: 800; color: var(--aufg-gold-text); animation: einploppen 0.4s ease-out 1.0s both; }
+.umschreiben--viele { gap: 6px; }
+.umschreiben--viele .bruch { font-size: 34px; min-width: 50px; }
 
 .gn--ruhig *, .gn--ruhig { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }

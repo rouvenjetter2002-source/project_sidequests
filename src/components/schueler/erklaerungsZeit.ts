@@ -80,13 +80,13 @@ export function ketteDauer(k: ErklaerungsKette): number {
 export const GN_CHIP = 0.1
 /** treffer = ab wann die erste gleiche Zahl leuchtet, ende = alles gezeigt */
 export function gleichnennerTakt(g: ErklaerungsGleichnenner) {
-  const na = g.kgv / g.a.n
-  const nb = g.kgv / g.b.n
-  const reihe = g.phase === 'reihe-a' ? na : g.phase === 'reihe-b' ? nb : g.phase === 'reihen' ? Math.max(na, nb) : 0
+  const liste = g.liste ?? [g.a, g.b]
+  const reihen = liste.map((b) => g.kgv / b.n)
+  const reihe = g.phase === 'reihe-a' ? reihen[0] : g.phase === 'reihe-b' ? reihen[1] : g.phase === 'reihen' ? Math.max(...reihen) : 0
   const fertigGezaehlt = START + reihe * GN_CHIP + 0.2
   const treffer = g.phase === 'gemeinsam' ? 0.3 : fertigGezaehlt
   const ende =
-    g.phase === 'reihe-a' || g.phase === 'reihe-b' ? fertigGezaehlt : g.phase === 'gemeinsam' ? treffer + 0.6 : g.phase === 'reihen' ? treffer + 0.7 : g.phase === 'erweitern' ? 2.0 : g.phase === 'vergleich' ? 1.4 : 0.9
+    g.phase === 'reihe-a' || g.phase === 'reihe-b' ? fertigGezaehlt : g.phase === 'gemeinsam' ? treffer + 0.6 : g.phase === 'reihen' ? treffer + 0.7 : g.phase === 'erweitern' ? 0.4 + liste.length * 0.8 : g.phase === 'vergleich' ? 1.4 + (liste.length - 2) * 0.3 : 0.9
   return { treffer, ende }
 }
 export function gleichnennerDauer(g: ErklaerungsGleichnenner): number {

@@ -2453,3 +2453,89 @@ export function bruchVergleichenVerschiedenAufgaben(themaId: string, stufe: Stuf
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Brüche mit verschiedenen Nennern ordnen» (Brüche, Stufe 4, Lernziel l4-ordnen).
+ * 3 oder 4 Brüche zwischen 0 und 1, alle mit verschiedenen Nennern (2 bis 12, gemeinsamer Nenner höchstens 24, damit die Zahlenreihen lesbar bleiben), vom kleinsten zum grössten.
+ * Gemeine Fälle: Die Reihenfolge der Zähler ist nicht die Reihenfolge der Brüche.
+ */
+export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type B = { z: number; n: number }
+  const vorlage = 'bruch-ordnen-verschieden'
+  let samen = 4711
+  const zufall = () => {
+    samen = (samen * 1103515245 + 12345) % 2147483648
+    return samen / 2147483648
+  }
+  const kombis = <T,>(liste: T[], k: number): T[][] => (k === 0 ? [[]] : liste.flatMap((x, i) => kombis(liste.slice(i + 1), k - 1).map((r) => [x, ...r])))
+  const ggt = (a: number, b: number): number => (b === 0 ? a : ggt(b, a % b))
+  const kgvVon = (liste: number[]) => liste.reduce((a, b) => (a * b) / ggt(a, b), 1)
+  const wert = (b: B, kgv: number) => b.z * (kgv / b.n)
+  const waehle = <T,>(liste: T[], anzahl: number): T[] => {
+    const k = Math.min(anzahl, liste.length)
+    return Array.from({ length: k }, (_, i) => liste[Math.floor(((i + 0.5) * liste.length) / k)])
+  }
+  type Satz = { sortiert: B[]; kgv: number; gemein: boolean }
+  const saetze = (anzahl: 3 | 4): Satz[] => {
+    const aus: Satz[] = []
+    for (const nenner of kombis(Array.from({ length: 11 }, (_, i) => i + 2), anzahl)) {
+      const kgv = kgvVon(nenner)
+      if (kgv > 24) continue
+      for (let versuch = 0; versuch < 6; versuch++) {
+        const liste: B[] = nenner.map((n) => ({ z: 1 + Math.floor(zufall() * (n - 1)), n }))
+        const werte = liste.map((b) => wert(b, kgv))
+        if (new Set(werte).size < anzahl) continue
+        const sortiert = [...liste].sort((a, b) => wert(a, kgv) - wert(b, kgv))
+        const nachZaehler = [...liste].sort((a, b) => a.z - b.z || a.n - b.n)
+        const gemein = sortiert.some((b, i) => b !== nachZaehler[i])
+        if (versuch < 5 && !gemein) continue
+        aus.push({ sortiert, kgv, gemein })
+        break
+      }
+    }
+    return aus
+  }
+  const alle = [...waehle(saetze(3), 40), ...waehle(saetze(4), 24)]
+  const ergebnis: Aufgabe[] = []
+  for (const { sortiert, kgv, gemein } of alle) {
+    let karten = sortiert
+    for (let v = 0; v < 20; v++) {
+      karten = [...sortiert].sort(() => zufall() - 0.5)
+      if (karten.some((k, i) => k !== sortiert[i])) break
+    }
+    const zaehlerNeu = sortiert.map((b) => wert(b, kgv))
+    const neu = sortiert.map((b) => bruch(wert(b, kgv), kgv))
+    const grund = `Mit dem Nenner ${kgv}: ${neu.join(' < ')}.`
+    const gn = (phase: ErklaerungsGleichnenner['phase'], ruhig = false): ErklaerungsGleichnenner => ({ phase, a: sortiert[0], b: sortiert[1], liste: sortiert, kgv, ...(ruhig ? { ruhig: true } : {}) })
+    ergebnis.push({
+      id: `${vorlage}-${sortiert.map((b) => `${b.z}_${b.n}`).join('-')}`,
+      vorlage,
+      schwierigkeit: sortiert.length === 4 || gemein ? 3 : kgv <= 12 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: 'Ordne die Brüche vom kleinsten zum grössten.',
+      bild: null,
+      antworten: [{ text: sortiert.map((b) => bruch(b.z, b.n)).join(' < '), feedback: `Richtig! ${grund}` }],
+      richtig: 0,
+      mischen: false,
+      ordnen: { karten, reihenfolge: sortiert.map((b) => karten.indexOf(b)), grund: 'Mache die Brüche gleichnennerig. Dann siehst du, welcher grösser ist.' },
+      hinweise: [
+        'Mache alle Brüche gleichnennerig.',
+        `Der gemeinsame Nenner ist ${kgv}. Schreibe jeden Bruch damit.`,
+        `${[...karten].map((b) => bruch(wert(b, kgv), kgv)).join(', ')}. Ordne die Zähler.`,
+      ],
+      erklaerung: {
+        schritte: [
+          { titel: 'Gemeinsamer Nenner', text: `Alle Brüche brauchen den gleichen Nenner: ${kgv}.`, bild: null, gleichnenner: gn('reihen') },
+          { titel: 'Umschreiben', text: 'Rechne bei jedem Bruch oben und unten mal dieselbe Zahl.', bild: null, gleichnenner: gn('erweitern') },
+          { titel: 'Ordnen', text: `Jetzt vergleichst du nur die Zähler.\n${zaehlerNeu.join(' < ')}`, bild: null, gleichnenner: gn('vergleich') },
+        ],
+        merkeBild: null,
+        merkeGleichnenner: { phase: 'vergleich', a: { z: 1, n: 3 }, b: { z: 1, n: 2 }, liste: [{ z: 1, n: 3 }, { z: 1, n: 2 }, { z: 3, n: 4 }], kgv: 12, ruhig: true },
+        merke: 'Erst gleichnennerig machen. Dann die Zähler ordnen.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}
