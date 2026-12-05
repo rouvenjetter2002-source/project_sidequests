@@ -6,6 +6,7 @@ import type { Api } from './index'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
+import { LERNZIELE, lernzielVon } from './lernziele'
 import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
@@ -329,8 +330,93 @@ function kopie<T>(wert: T): Promise<T> {
   return Promise.resolve(structuredClone(wert))
 }
 
+/** Wunsch-Schwierigkeit pro Platz (nur für die ersten sieben Plätze): Unsichere starten leicht, Starke sofort mittel bis schwer */
+const WUNSCH: Record<Sicherheit, Schwierigkeit[]> = {
+  unsicher: [1, 1, 2, 2, 1, 2, 2],
+  normal: [2, 2, 1, 2, 3, 2, 2],
+  stark: [2, 3, 2, 3, 3, 2, 3],
+}
+
+/**
+ * Runde nach Lernzielen (Stufe 1 bis 3):
+ * - Jedes Lernziel der Stufe kommt mindestens einmal dran, schwächere Lernziele öfter.
+ * - Die letzten drei Plätze sind der «Beweis»: zwei schwerste Aufgaben aus zwei verschiedenen Lernzielen und eine Übung im schwächsten Lernziel.
+ * - Gleiches Lernziel und gleicher Aufgabentyp kommen nie direkt hintereinander.
+ * Gibt es für die Stufe keine Lernziele oder zu wenig Aufgaben, gilt die einfache Auswahl.
+ */
+function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit, schwaeche: (lernzielId: string) => number): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+  const ziele = stufe === null ? [] : LERNZIELE.filter((z) => z.stufe === stufe && frisch.some((a) => a.stufe === stufe && lernzielVon(a.vorlage)?.id === z.id))
+  if (stufe === null || ziele.length < 2) return waehleAufgabenAlt(frisch, stufe, sicherheit)
+  const eigene = frisch.filter((a) => a.stufe === stufe)
+  const imZiel = (zielId: string) => eigene.filter((a) => lernzielVon(a.vorlage)?.id === zielId)
+  const genommen: Aufgabe[] = []
+  const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+
+  /* 1) Plätze pro Lernziel: gleich viele, Rest an die schwächsten */
+  const grundAnzahl = Math.max(1, Math.floor(RUNDENLAENGE / ziele.length))
+  const nachSchwaeche = mische(ziele).sort((x, y) => schwaeche(y.id) - schwaeche(x.id))
+  const platzListe: string[] = ziele.flatMap((z) => Array<string>(grundAnzahl).fill(z.id))
+  for (let i = 0; platzListe.length < RUNDENLAENGE; i++) platzListe.push(nachSchwaeche[i % nachSchwaeche.length].id)
+  platzListe.length = Math.min(platzListe.length, RUNDENLAENGE)
+  const entferne = (zielId: string) => {
+    const i = platzListe.indexOf(zielId)
+    if (i >= 0) platzListe.splice(i, 1)
+  }
+
+  /* 2) Beweis: zwei schwerste aus verschiedenen Lernzielen, dazu eine Übung im schwächsten */
+  const schwerZiele = mische(ziele).slice(0, 2)
+  schwerZiele.forEach((z) => entferne(z.id))
+  const schwaechstes = nachSchwaeche[0].id
+  entferne(schwaechstes)
+
+  /* 3) Aufgabe für einen Platz wählen: passende Schwierigkeit, Aufgabentyp möglichst anders als die letzten beiden */
+  const waehle = (zielId: string, wunsch: Schwierigkeit): Aufgabe | undefined => {
+    const frei = imZiel(zielId).filter((a) => !genommen.includes(a))
+    const pool = frei.length > 0 ? frei : eigene.filter((a) => !genommen.includes(a))
+    if (pool.length === 0) return undefined
+    const abstand = Math.min(...pool.map((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch)))
+    const treffer = pool.filter((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch) === abstand)
+    const letzte = genommen.slice(-2).map(art)
+    const anzahl = (a: Aufgabe) => genommen.filter((x) => art(x) === art(a)).length
+    const anders = treffer.filter((a) => !letzte.includes(art(a)))
+    const kandidaten = anders.length > 0 ? anders : treffer
+    const wenigste = Math.min(...kandidaten.map(anzahl))
+    const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
+    return faire[Math.floor(Math.random() * faire.length)]
+  }
+
+  /* 4) Reihenfolge der ersten Plätze: nie zweimal dasselbe Lernziel direkt hintereinander */
+  const uebrig = mische(platzListe)
+  const reihenfolge: string[] = []
+  while (uebrig.length > 0) {
+    const letztes = reihenfolge[reihenfolge.length - 1]
+    const zaehlen = (id: string) => uebrig.filter((x) => x === id).length
+    const moegliche = [...new Set(uebrig)].filter((id) => id !== letztes)
+    const wahl = (moegliche.length > 0 ? moegliche : [uebrig[0]]).sort((x, y) => zaehlen(y) - zaehlen(x) || Math.random() - 0.5)[0]
+    reihenfolge.push(wahl)
+    uebrig.splice(uebrig.indexOf(wahl), 1)
+  }
+  reihenfolge.forEach((zielId, i) => {
+    const a = waehle(zielId, WUNSCH[sicherheit][i] ?? 2)
+    if (a) genommen.push(a)
+  })
+
+  /* 5) Beweis: schwer, Übung, schwer */
+  const [ziel1, ziel2] = [schwerZiele[0].id, schwerZiele[1]?.id ?? schwerZiele[0].id]
+  const beweis: [string, Schwierigkeit][] =
+    schwaechstes === ziel1 ? [[schwaechstes, 2], [ziel2, 3], [ziel1, 3]]
+    : schwaechstes === ziel2 ? [[schwaechstes, 2], [ziel1, 3], [ziel2, 3]]
+    : [[ziel1, 3], [schwaechstes, 2], [ziel2, 3]]
+  for (const [zielId, wunsch] of beweis) {
+    const a = waehle(zielId, wunsch)
+    if (a) genommen.push(a)
+  }
+  const rest = frisch.filter((a) => !genommen.includes(a))
+  return { aufgaben: genommen, vorrat: mische(rest) }
+}
+
 /** Nimmt zuerst Aufgaben der eigenen Stufe. Reichen sie nicht, kommen die nächsten Stufen dazu (bis genug Aufgaben da sind). */
-function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
   /* Kandidaten: erst die Aufgaben der eigenen Stufe, dann die nächsten Stufen */
   let kandidaten: Aufgabe[]
   if (stufe === null) kandidaten = mische(frisch)
@@ -365,6 +451,19 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
     rest.splice(rest.indexOf(gewaehlt), 1)
   }
   return { aufgaben, vorrat: rest }
+}
+
+/* Pro Kind und Lernziel die letzten Antworten: s = sicher (erster Versuch, ohne Hilfe), h = mit Hilfe (Hinweis oder zweiter Versuch), f = falsch */
+type LernzielEintrag = { e: 's' | 'h' | 'f'; d: number; t: number }
+const LERNZIEL_SCHLUESSEL = 'sidequests-test-lernziele'
+const lernzielStand = ladeJson<Record<string, LernzielEintrag[]>>(LERNZIEL_SCHLUESSEL, {})
+/** 0 = sicher, 1 = schwach. Ohne Daten ein mittlerer Wert, damit neue Lernziele nicht übergangen werden. */
+function schwaecheVon(schuelerId: string, lernzielId: string): number {
+  const liste = (lernzielStand[`${schuelerId}:${lernzielId}`] ?? []).slice(-8)
+  if (liste.length === 0) return 0.3
+  const punkte = liste.reduce((summe, x, i) => summe + (x.e === 'f' ? 1 : x.e === 'h' ? 0.5 : 0) * (1 + i / liste.length), 0)
+  const gewicht = liste.reduce((summe, _, i) => summe + (1 + i / liste.length), 0)
+  return punkte / gewicht
 }
 
 /* Die letzten Antworten eines Kindes pro Thema (richtig = true). Wird im Browser gemerkt. */
@@ -451,7 +550,7 @@ export const dummyApi: Api = {
     const frisch = pool.filter((a) => !gesehen.has(a.id))
     const stufe = nurStufe ?? (istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe)
     const sicherheit = sicherheitVon(s.id, themaIds)
-    const auswahl = waehleAufgaben(frisch, istMix ? null : stufe, sicherheit)
+    const auswahl = waehleAufgaben(frisch, istMix ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
@@ -476,10 +575,18 @@ export const dummyApi: Api = {
     }
     return kopie(runde)
   },
-  aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig) => {
+  aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig, hilfe = false) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return Promise.resolve(0)
-    const themaId = aufgabenPool.find((a) => a.id === aufgabeId)?.themaId
+    const aufgabe = aufgabenPool.find((a) => a.id === aufgabeId)
+    const themaId = aufgabe?.themaId
+    const ziel = lernzielVon(aufgabe?.vorlage)
+    if (aufgabe && ziel) {
+      const k = `${s.id}:${ziel.id}`
+      const eintrag: LernzielEintrag = { e: !richtig ? 'f' : hilfe ? 'h' : 's', d: aufgabe.schwierigkeit ?? 2, t: Date.now() }
+      lernzielStand[k] = [...(lernzielStand[k] ?? []), eintrag].slice(-12)
+      speichereJson(LERNZIEL_SCHLUESSEL, lernzielStand)
+    }
     if (themaId) {
       const schluessel = `${s.id}:${themaId}`
       letzteAntworten[schluessel] = [...(letzteAntworten[schluessel] ?? []), richtig].slice(-10)
@@ -517,6 +624,8 @@ export const dummyApi: Api = {
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     for (const k of Object.keys(letzteAntworten)) if (k.startsWith(`${schuelerId}:`)) delete letzteAntworten[k]
     speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
+    for (const k of Object.keys(lernzielStand)) if (k.startsWith(`${schuelerId}:`)) delete lernzielStand[k]
+    speichereJson(LERNZIEL_SCHLUESSEL, lernzielStand)
     for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${schuelerId}:`)) ueberschreibungen.delete(k)
     delete ausruestungen[schuelerId]
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
@@ -543,6 +652,8 @@ export const dummyApi: Api = {
     speichereVerwendet()
     for (const k of Object.keys(letzteAntworten)) delete letzteAntworten[k]
     speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
+    for (const k of Object.keys(lernzielStand)) delete lernzielStand[k]
+    speichereJson(LERNZIEL_SCHLUESSEL, lernzielStand)
     for (const k of Object.keys(erklaerungGesehen)) delete erklaerungGesehen[k]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     return Promise.resolve()

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type Aufgabe, type Runde, type RundenErgebnis, type Stufe } from '../api'
+import { api, lernzielVon, type Aufgabe, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -378,7 +378,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   nextTick(() => {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
-  const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig)
+  const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
   if (richtig) {
     muenzenFliegen(quelle, coins)
     zaehle(neu, 650, 700)
@@ -406,10 +406,14 @@ function passeNaechsteAufgabeAn(r: NonNullable<typeof runde.value>) {
   if (wunsch === null) return
   const ziel = Math.min(3, Math.max(1, wunsch))
   const platz = nr.value + 1
-  const passend = r.vorrat.filter((a) => (a.schwierigkeit ?? 2) === ziel)
+  const alt = r.aufgaben[platz]
+  if (!alt) return
+  /* Der Ersatz bleibt im selben Lernziel (so wird jedes Lernziel weiter geprüft). Wer Fehler macht, übt das Lernziel der letzten Aufgabe. */
+  const zielId = (fehlerFolge.value >= 2 ? lernzielVon(aufgabe.value.vorlage) : lernzielVon(alt.vorlage))?.id
+  const imZiel = zielId ? r.vorrat.filter((a) => lernzielVon(a.vorlage)?.id === zielId) : r.vorrat
+  const passend = imZiel.filter((a) => (a.schwierigkeit ?? 2) === ziel && a.stufe === alt.stufe && (a.vorlage ?? a.themaId) !== (aufgabe.value?.vorlage ?? aufgabe.value?.themaId))
   if (passend.length === 0) return
   const neu = passend[Math.floor(Math.random() * passend.length)]
-  const alt = r.aufgaben[platz]
   r.aufgaben[platz] = neu
   r.vorrat = [...r.vorrat.filter((a) => a !== neu), alt]
 }

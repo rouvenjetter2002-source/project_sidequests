@@ -5,6 +5,8 @@
 import type { AufgabenTyp, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
+export { lernzielVon, LERNZIELE } from './lernziele'
+export type { Lernziel } from './lernziele'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {
@@ -34,7 +36,7 @@ export interface Api {
   /** Nur zum Testen: alle Aufgabentypen. Mit «nurVorlage» bei startRunde gibt es eine Runde nur mit diesem Typ, mit «nurStufe» nur mit Aufgaben dieser Stufe (alle Typen gemischt). Beides auch mit Aufgaben, die das Kind schon hatte. */
   getAufgabenTypen(): Promise<AufgabenTyp[]>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
-  aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean): Promise<number>
+  aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean, hilfe?: boolean): Promise<number>
   /** Das Kind hat die Erklärung einer Aufgabenart angesehen (merkt es sich) */
   erklaerungVerstanden(schuelerId: Id, vorlage: string): Promise<void>
   /** Einstellungen der Lehrperson für eine Klasse */

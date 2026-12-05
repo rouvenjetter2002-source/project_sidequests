@@ -1,0 +1,37 @@
+/*
+  Lernziele: Jeder Aufgabentyp gehört zu einem Lernziel.
+  Eine Runde prüft jedes Lernziel der Stufe mindestens einmal. Wer alles richtig hat, hat alle Lernziele gezeigt.
+*/
+import type { Stufe } from './types'
+
+export interface Lernziel {
+  id: string
+  stufe: Stufe
+  name: string
+  /** Aufgabentypen (Vorlagen), die zu diesem Lernziel gehören */
+  vorlagen: string[]
+}
+
+export const LERNZIELE: Lernziel[] = [
+  /* Level 1: Brüche erkennen und schreiben */
+  { id: 'l1-erkennen', stufe: 1, name: 'Bruch am Bild erkennen', vorlagen: ['bruchteil-gefaerbt', 'bruch-zu-bild'] },
+  { id: 'l1-zaehler-nenner', stufe: 1, name: 'Zähler und Nenner kennen', vorlagen: ['zaehler-nenner', 'stimmt-das'] },
+  { id: 'l1-schreiben', stufe: 1, name: 'Bruch schreiben und färben', vorlagen: ['bruch-schreiben', 'bruch-faerben'] },
+  { id: 'l1-sprechen', stufe: 1, name: 'Brüche sagen', vorlagen: ['bruch-sprechen'] },
+  /* Level 2: Brüche vergleichen und einordnen */
+  { id: 'l2-vergleichen', stufe: 2, name: 'Brüche vergleichen', vorlagen: ['bruch-vergleichen', 'bruch-vergleichen-zaehler'] },
+  { id: 'l2-haelfte', stufe: 2, name: 'Mit der Hälfte vergleichen', vorlagen: ['bruch-haelfte'] },
+  { id: 'l2-zahlenstrahl', stufe: 2, name: 'Brüche am Zahlenstrahl', vorlagen: ['zahlenstrahl-ablesen', 'zahlenstrahl-setzen'] },
+  { id: 'l2-ordnen', stufe: 2, name: 'Brüche ordnen', vorlagen: ['bruch-ordnen'] },
+  { id: 'l2-menge', stufe: 2, name: 'Bruch einer Menge', vorlagen: ['bruch-menge'] },
+  /* Level 3: Erweitern und Kürzen */
+  { id: 'l3-erweitern', stufe: 3, name: 'Erweitern', vorlagen: ['erweitern-bild', 'erweitern-zahlen', 'erweitern-ergaenzen', 'erweitern-eingabe'] },
+  { id: 'l3-kuerzen', stufe: 3, name: 'Kürzen', vorlagen: ['kuerzen-bild', 'kuerzen-zahlen', 'kuerzen-eingabe'] },
+  { id: 'l3-maximal', stufe: 3, name: 'So weit wie möglich kürzen', vorlagen: ['kuerzen-maximal'] },
+  { id: 'l3-gleichwertig', stufe: 3, name: 'Gleichwertige Brüche erkennen', vorlagen: ['gleichwertig'] },
+]
+
+/** Zu welchem Lernziel gehört ein Aufgabentyp? */
+export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {
+  return vorlage ? LERNZIELE.find((z) => z.vorlagen.includes(vorlage)) : undefined
+}
