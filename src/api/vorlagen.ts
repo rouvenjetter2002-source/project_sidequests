@@ -1697,14 +1697,14 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           ],
           erklaerung: {
             schritte: [
-              { titel: 'Das Bild', text: `Das Bild hat ${n} Teile. ${teileSind(k)} gefärbt.\nDas ist der Bruch ${bruch(k, n)}.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'vorher' } },
-              { titel: 'Jedes Teil teilen', text: `Jedes Teil wird in ${f} Teile geteilt.\nAlle Teile: ${n} · ${f} = ${nn}. Das ist der neue Nenner.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'teilen' } },
-              { titel: 'Auch die gefärbten Teile', text: `Auch die gefärbten Teile werden geteilt.\nGefärbte Teile: ${k} · ${f} = ${kk}. Das ist der neue Zähler.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'faerben' } },
+              { titel: 'Das Bild', text: `Wir starten hier: ${bruch(k, n)}.\n${n} Teile, ${k} davon gefärbt.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'vorher' } },
+              { titel: 'Jedes Teil teilen', text: `Wir schneiden jedes Teil in ${f} Stücke.\nJetzt sind es ${n} · ${f} = ${nn} Teile.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'teilen' } },
+              { titel: 'Auch die gefärbten Teile', text: `Auch die gefärbten Teile sind jetzt kleiner.\nGefärbt sind ${k} · ${f} = ${kk} Teile.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'faerben' } },
             ],
             merkeBild: null,
             merkeErweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'merke' },
-            merke: `Zähler und Nenner mit derselben Zahl multiplizieren:\nDer Bruch sieht anders aus, ist aber gleichwertig.`,
-            kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links. Die Brüche sind gleichwertig.',
+            merke: 'Oben und unten mit derselben Zahl multiplizieren.\nDer Wert bleibt gleich.',
+            kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links.',
           },
         })
       }
@@ -1751,13 +1751,13 @@ export function erweiternZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
           ],
           erklaerung: {
             schritte: [
-              { titel: 'Der Bruch', text: `Du hast den Bruch ${bruch(k, n)}.\nErweitern mit ${f} heisst: oben und unten mal ${f}.`, bild: null, erweitern: er('bruch') },
-              { titel: 'Der Nenner', text: `Unten: ${n} · ${f} = ${nn}.\nDas ist der neue Nenner.`, bild: null, erweitern: er('nenner') },
-              { titel: 'Der Zähler', text: `Oben: ${k} · ${f} = ${kk}.\nDas ist der neue Zähler.`, bild: null, erweitern: er('zaehler') },
+              { titel: 'Der Bruch', text: `Wir starten mit ${bruch(k, n)}.\nWir erweitern mit ${f}: Oben und unten rechnen wir mal ${f}.`, bild: null, erweitern: er('bruch') },
+              { titel: 'Der Nenner', text: `Zuerst unten: ${n} · ${f} = ${nn}.`, bild: null, erweitern: er('nenner') },
+              { titel: 'Der Zähler', text: `Dann oben: ${k} · ${f} = ${kk}.`, bild: null, erweitern: er('zaehler') },
             ],
             merkeBild: null,
             merkeErweitern: er('merke'),
-            merke: 'Zähler und Nenner mit derselben Zahl multiplizieren:\nDer Bruch sieht anders aus, ist aber gleichwertig.',
+            merke: 'Oben und unten mit derselben Zahl multiplizieren.\nDer Wert bleibt gleich.',
             kontrolle: null,
           },
         })
@@ -1819,17 +1819,17 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
                 fehlt === 'zaehler'
                   ? [
                       { titel: 'Die Aufgabe', text: `Die zwei Brüche sind gleichwertig.\nOben fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
-                      { titel: 'Womit wurde erweitert?', text: `Unten: ${n} · ${f} = ${nn}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('nenner') },
-                      { titel: 'Dasselbe oben', text: `Oben gilt dasselbe: ${k} · ${f} = ${kk}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('zaehler') },
+                      { titel: 'Womit wurde erweitert?', text: `Schau zuerst auf die Zahlen, die da sind.\nUnten: ${n} · ${f} = ${nn}. Es wurde mal ${f} gerechnet.`, bild: null, erweitern: er('nenner') },
+                      { titel: 'Dasselbe oben', text: `Oben rechnen wir dasselbe: ${k} · ${f} = ${kk}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('zaehler') },
                     ]
                   : [
                       { titel: 'Die Aufgabe', text: `Die zwei Brüche sind gleichwertig.\nUnten fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
-                      { titel: 'Womit wurde erweitert?', text: `Oben: ${k} · ${f} = ${kk}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('zaehler') },
-                      { titel: 'Dasselbe unten', text: `Unten gilt dasselbe: ${n} · ${f} = ${nn}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('nenner') },
+                      { titel: 'Womit wurde erweitert?', text: `Schau zuerst auf die Zahlen, die da sind.\nOben: ${k} · ${f} = ${kk}. Es wurde mal ${f} gerechnet.`, bild: null, erweitern: er('zaehler') },
+                      { titel: 'Dasselbe unten', text: `Unten rechnen wir dasselbe: ${n} · ${f} = ${nn}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('nenner') },
                     ],
               merkeBild: null,
               merkeErweitern: er('merke'),
-              merke: 'Finde zuerst heraus, mit welcher Zahl erweitert wurde.\nRechne dann die fehlende Stelle genauso.',
+              merke: 'Schau, womit die bekannte Seite gerechnet wurde.\nRechne bei der fehlenden Zahl dasselbe.',
               kontrolle: null,
             },
           })
@@ -1882,14 +1882,14 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           hinweise: ['Wie viele Teile hat das Bild rechts jetzt?', 'Wie viele gefärbte Teile sind es jetzt?', `Teile Zähler und Nenner beide durch ${f}.`],
           erklaerung: {
             schritte: [
-              { titel: 'Das Bild', text: `Das Bild hat ${nn} Teile. ${teileSind(kk)} gefärbt.\nDas ist der Bruch ${bruch(kk, nn)}.`, bild: null, erweitern: er('vorher') },
-              { titel: 'Teile zusammenfassen', text: `Je ${f} Teile werden zu einem Teil.\nAlle Teile: ${nn} : ${f} = ${n}. Das ist der neue Nenner.`, bild: null, erweitern: er('teilen') },
-              { titel: 'Auch die gefärbten Teile', text: `Auch die gefärbten Teile werden zusammengefasst.\nGefärbte Teile: ${kk} : ${f} = ${k}. Das ist der neue Zähler.`, bild: null, erweitern: er('faerben') },
+              { titel: 'Das Bild', text: `Wir starten hier: ${bruch(kk, nn)}.\n${nn} Teile, ${kk} davon gefärbt.`, bild: null, erweitern: er('vorher') },
+              { titel: 'Teile zusammenfassen', text: `Wir fassen je ${f} Teile zu einem grösseren Teil zusammen.\nJetzt sind es ${nn} : ${f} = ${n} Teile.`, bild: null, erweitern: er('teilen') },
+              { titel: 'Auch die gefärbten Teile', text: `Auch die gefärbten Teile werden zusammengefasst.\nGefärbt sind ${kk} : ${f} = ${k} Teile.`, bild: null, erweitern: er('faerben') },
             ],
             merkeBild: null,
             merkeErweitern: er('merke'),
-            merke: 'Zähler und Nenner durch dieselbe Zahl teilen:\nDer Bruch wird einfacher, ist aber gleichwertig.',
-            kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links. Die Brüche sind gleichwertig.',
+            merke: 'Oben und unten durch dieselbe Zahl teilen.\nDer Wert bleibt gleich.',
+            kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links.',
           },
         })
       }
@@ -1932,13 +1932,13 @@ export function kuerzenZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           hinweise: ['Kürzen heisst: Zähler und Nenner durch dieselbe Zahl teilen.', `Teile zuerst den Zähler: ${kk} : ${f}.`, `Teile jetzt den Nenner: ${nn} : ${f}.`],
           erklaerung: {
             schritte: [
-              { titel: 'Der Bruch', text: `Du hast den Bruch ${bruch(kk, nn)}.\nKürzen mit ${f} heisst: oben und unten geteilt durch ${f}.`, bild: null, erweitern: er('bruch') },
-              { titel: 'Der Nenner', text: `Unten: ${nn} : ${f} = ${n}.\nDas ist der neue Nenner.`, bild: null, erweitern: er('nenner') },
-              { titel: 'Der Zähler', text: `Oben: ${kk} : ${f} = ${k}.\nDas ist der neue Zähler.`, bild: null, erweitern: er('zaehler') },
+              { titel: 'Der Bruch', text: `Wir starten mit ${bruch(kk, nn)}.\nWir kürzen mit ${f}: Oben und unten teilen wir durch ${f}.`, bild: null, erweitern: er('bruch') },
+              { titel: 'Der Nenner', text: `Zuerst unten: ${nn} : ${f} = ${n}.`, bild: null, erweitern: er('nenner') },
+              { titel: 'Der Zähler', text: `Dann oben: ${kk} : ${f} = ${k}.`, bild: null, erweitern: er('zaehler') },
             ],
             merkeBild: null,
             merkeErweitern: er('merke'),
-            merke: 'Zähler und Nenner durch dieselbe Zahl teilen:\nDer Bruch wird einfacher, ist aber gleichwertig.',
+            merke: 'Oben und unten durch dieselbe Zahl teilen.\nDer Wert bleibt gleich.',
             kontrolle: null,
           },
         })
@@ -2005,19 +2005,19 @@ export function gleichwertigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
             ],
             erklaerung: {
               schritte: [
-                { titel: 'Die Brüche', text: `Du vergleichst ${bruch(k, n)} und ${bruch(z, m)}.\nSind sie gleichwertig?`, bild: null, erweitern: er('bruch') },
+                { titel: 'Die Brüche', text: `Wir schauen ${bruch(k, n)} und ${bruch(z, m)} an.\nSind sie gleichwertig?`, bild: null, erweitern: er('bruch') },
                 plus
                   ? { titel: 'Der Nenner', text: `Unten wurde ${f} dazugezählt: ${n} + ${f} = ${m}.`, bild: null, erweitern: er('nenner') }
-                  : { titel: 'Der Nenner', text: `Unten: ${n} · ${f} = ${nn}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('nenner') },
+                  : { titel: 'Der Nenner', text: `Unten: ${n} · ${f} = ${nn}.\nEs wurde mal ${f} gerechnet.`, bild: null, erweitern: er('nenner') },
                 plus
-                  ? { titel: 'Der Zähler', text: `Oben wurde auch ${f} dazugezählt: ${k} + ${f} = ${z}.\nDazuzählen ist nicht erweitern. Die Brüche sind nicht gleichwertig.`, bild: null, erweitern: er('zaehler') }
+                  ? { titel: 'Der Zähler', text: `Oben wurde auch ${f} dazugezählt: ${k} + ${f} = ${z}.\nDazuzählen ändert den Wert. Die Brüche sind nicht gleichwertig.`, bild: null, erweitern: er('zaehler') }
                   : stimmt
-                    ? { titel: 'Der Zähler', text: `Oben: ${k} · ${f} = ${kk}. Das passt.\nDie Brüche sind .`, bild: null, erweitern: er('zaehler') }
+                    ? { titel: 'Der Zähler', text: `Oben: ${k} · ${f} = ${kk}. Das passt.\nDie Brüche sind gleichwertig.`, bild: null, erweitern: er('zaehler') }
                     : { titel: 'Der Zähler', text: `Oben müsste ${k} · ${f} = ${kk} stehen. Dort steht aber ${z}.\nDie Brüche sind nicht gleichwertig.`, bild: null, erweitern: er('zaehler') },
               ],
               merkeBild: null,
               merkeErweitern: er('merke'),
-              merke: 'Gleichwertig sind zwei Brüche, wenn Zähler und Nenner mit derselben Zahl multipliziert oder geteilt wurden.\nDazuzählen oder wegnehmen ändert den Wert.',
+              merke: 'Gleichwertig: Oben und unten mit derselben Zahl multiplizieren oder teilen.\nDazuzählen ändert den Wert.',
               kontrolle: null,
             },
           })
@@ -2081,7 +2081,7 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           const von = brueche[i]
           const nach = brueche[i + 1]
           const rechnung = `${von.z} : ${p} = ${nach.z}\n${von.n} : ${p} = ${nach.n}`
-          const frage = i < m - 1 ? `\nGeht es noch weiter? Ja: ${nach.z} und ${nach.n} lassen sich durch ${schritte[i + 1]} teilen.` : `\nWeiter geht es nicht: ${a} und ${b} haben keine gemeinsame Zahl.`
+          const frage = i < m - 1 ? `\nGeht es weiter? Ja, durch ${schritte[i + 1]}.` : `\nGeht es weiter? Nein. Fertig!`
           return { titel: m === 1 ? 'Kürzen' : i === 0 ? 'Erstes Kürzen' : i === m - 1 ? 'Letztes Kürzen' : 'Weiter kürzen', text: rechnung + frage, bild: null, kette: kette(i + 1) }
         })
         ergebnis.push({
@@ -2101,10 +2101,10 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
             'Kürze mit dieser Zahl. Prüfe dann: Geht es noch weiter?',
           ],
           erklaerung: {
-            schritte: [{ titel: 'Die Aufgabe', text: `Du sollst ${bruch(kk, nn)} so weit wie möglich kürzen.\nSuche eine Zahl, durch die sich Zähler und Nenner teilen lassen.`, bild: null, kette: kette(0) }, ...karten],
+            schritte: [{ titel: 'Die Aufgabe', text: `Wir kürzen ${bruch(kk, nn)} so weit wie möglich.\nDazu teilen wir oben und unten durch dieselbe Zahl.`, bild: null, kette: kette(0) }, ...karten],
             merkeBild: null,
             merkeKette: kette(m, true),
-            merke: 'Kürze so lange, bis Zähler und Nenner keine gemeinsame Zahl mehr haben.\nDann ist der Bruch am einfachsten.',
+            merke: 'Kürze, bis es nicht mehr weitergeht.\nDann ist der Bruch am einfachsten.',
             kontrolle: null,
           },
         })
