@@ -1766,3 +1766,76 @@ export function erweiternZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Zähler oder Nenner ergänzen» (Brüche, Stufe 3, Multiple Choice ohne Bild, Zahlen als Antworten).
+ * {k|n} = {?|n·f} oder {k|n} = {k·f|?}. n = 2 bis 8, k = 1 bis n−1, f = 2 bis 5, neuer Nenner höchstens 30.
+ */
+export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 8; n++) {
+    for (let k = 1; k < n; k++) {
+      for (let f = 2; f <= 5; f++) {
+        const nn = n * f
+        const kk = k * f
+        if (nn > 30) continue
+        for (const fehlt of ['zaehler', 'nenner'] as const) {
+          const gesucht = fehlt === 'zaehler' ? kk : nn
+          const antworten =
+            fehlt === 'zaehler'
+              ? [
+                  { text: `${kk}`, feedback: `Richtig! Von ${n} nach ${nn} wurde mal ${f} gerechnet. Darum ${k} · ${f} = ${kk}: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
+                  { text: `${k + nn - n}`, feedback: `Erweitern heisst malnehmen. Von ${n} nach ${nn} wurde mal ${f} gerechnet, nicht plus ${nn - n}.` },
+                  { text: `${nn}`, feedback: `Die Zahl ${nn} steht schon unten. Oben gehört ${k} · ${f} = ${kk} hin.` },
+                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Oben muss die ${k} mal ${f} gerechnet werden: ${kk}.` },
+                ]
+              : [
+                  { text: `${nn}`, feedback: `Richtig! Von ${k} nach ${kk} wurde mal ${f} gerechnet. Darum ${n} · ${f} = ${nn}: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
+                  { text: `${n + kk - k}`, feedback: `Erweitern heisst malnehmen. Von ${k} nach ${kk} wurde mal ${f} gerechnet, nicht plus ${kk - k}.` },
+                  { text: `${kk}`, feedback: `Die Zahl ${kk} steht schon oben. Unten gehört ${n} · ${f} = ${nn} hin.` },
+                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Unten muss die ${n} mal ${f} gerechnet werden: ${nn}.` },
+                ]
+          if (new Set(antworten.map((a) => a.text)).size < 4) continue
+          const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, fehlt, phase })
+          const links = bruch(k, n)
+          const rechts = fehlt === 'zaehler' ? `{?|${nn}}` : `{${kk}|?}`
+          ergebnis.push({
+            id: `erweitern-ergaenzen-${n}-${k}-${f}-${fehlt === 'zaehler' ? 'z' : 'n'}`,
+            vorlage: 'erweitern-ergaenzen',
+            schwierigkeit: nn <= 12 ? 1 : nn <= 20 ? 2 : 3,
+            themaId,
+            stufe,
+            frage: `${links} = ${rechts}. Welche Zahl gehört an die Stelle des Fragezeichens?`,
+            bild: null,
+            antworten,
+            richtig: 0,
+            mischen: true,
+            hinweise:
+              fehlt === 'zaehler'
+                ? ['Schau die Zahlen an, die du schon kennst: Wie wird aus ' + `${n} die ${nn}? Mal wie viel?`, `${n} · ${f} = ${nn}. Es wurde mal ${f} gerechnet.`, `Rechne oben dasselbe: ${k} · ${f}.`]
+                : ['Schau die Zahlen an, die du schon kennst: Wie wird aus ' + `${k} die ${kk}? Mal wie viel?`, `${k} · ${f} = ${kk}. Es wurde mal ${f} gerechnet.`, `Rechne unten dasselbe: ${n} · ${f}.`],
+            erklaerung: {
+              schritte:
+                fehlt === 'zaehler'
+                  ? [
+                      { titel: 'Die Aufgabe', text: `Die zwei Brüche sind gleich viel.\nOben fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
+                      { titel: 'Womit wurde erweitert?', text: `Unten: ${n} · ${f} = ${nn}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('nenner') },
+                      { titel: 'Dasselbe oben', text: `Oben gilt dasselbe: ${k} · ${f} = ${kk}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('zaehler') },
+                    ]
+                  : [
+                      { titel: 'Die Aufgabe', text: `Die zwei Brüche sind gleich viel.\nUnten fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
+                      { titel: 'Womit wurde erweitert?', text: `Oben: ${k} · ${f} = ${kk}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('zaehler') },
+                      { titel: 'Dasselbe unten', text: `Unten gilt dasselbe: ${n} · ${f} = ${nn}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('nenner') },
+                    ],
+              merkeBild: null,
+              merkeErweitern: er('merke'),
+              merke: 'Finde zuerst heraus, mit welcher Zahl erweitert wurde.\nRechne dann die fehlende Stelle genauso.',
+              kontrolle: null,
+            },
+          })
+        }
+      }
+    }
+  }
+  return ergebnis
+}

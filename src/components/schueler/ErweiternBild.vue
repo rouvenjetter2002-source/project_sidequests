@@ -40,9 +40,15 @@ const fein = computed(() => stuecke(nn.value, kk.value, phase.value === 'faerben
 const linien = computed(() => Array.from({ length: nn.value }, (_, i) => ({ d: umriss(nn.value, i).d, d0: START + i * ER_TEILEN })))
 const zahlGroesse = (breite: number) => Math.min(22, breite * 0.6)
 
-/* Ohne Figur: Pfeil oben (Zähler) erst in «zaehler» und «merke», Pfeil unten (Nenner) schon ab «nenner» */
-const obenDa = computed(() => phase.value === 'zaehler' || phase.value === 'merke')
-const untenDa = computed(() => phase.value !== 'bruch')
+/* Ohne Figur. Normal: Pfeil unten (Nenner) ab «nenner», Pfeil oben (Zähler) ab «zaehler».
+   Fehlt der Nenner, kommt erst der Pfeil oben (ab «zaehler»), dann der Pfeil unten (ab «nenner»). */
+const fehlt = computed(() => props.erweitern.fehlt)
+const obenDa = computed(() => (fehlt.value === 'nenner' ? phase.value !== 'bruch' : phase.value === 'zaehler' || phase.value === 'merke'))
+const untenDa = computed(() => (fehlt.value === 'nenner' ? phase.value === 'nenner' || phase.value === 'merke' : phase.value !== 'bruch'))
+/** Welche Zahl im rechten Bruch schon steht (sonst ein Fragezeichen) und welche neu eingeblendet wird */
+const zaehlerSichtbar = computed(() => fehlt.value === 'nenner' || obenDa.value)
+const nennerSichtbar = computed(() => fehlt.value === 'zaehler' || untenDa.value)
+const rechtsDa = computed(() => phase.value !== 'bruch' || !!fehlt.value)
 const zeigeFein = computed(() => phase.value === 'faerben' || phase.value === 'merke')
 const satz = computed(() => {
   const { n, k, f } = props.erweitern
@@ -82,9 +88,9 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
       </svg>
       <div class="gleichung">
         <span class="bruch"><b>{{ erweitern.k }}</b><i /><b>{{ erweitern.n }}</b></span>
-        <span class="ist" :class="{ 'ist--aus': phase === 'bruch' }">=</span>
-        <span class="bruch" :class="{ 'bruch--aus': phase === 'bruch' }">
-          <b class="neu neu--oben" :class="{ 'neu--leer': !obenDa }">{{ obenDa ? kk : '?' }}</b><i /><b class="neu neu--unten">{{ nn }}</b>
+        <span class="ist" :class="{ 'ist--aus': !rechtsDa }">=</span>
+        <span class="bruch" :class="{ 'bruch--aus': !rechtsDa }">
+          <b class="neu" :class="{ 'neu--leer': !zaehlerSichtbar, 'neu--an': !fehlt || fehlt === 'zaehler' }">{{ zaehlerSichtbar ? kk : '?' }}</b><i /><b class="neu" :class="{ 'neu--leer': !nennerSichtbar, 'neu--an': !fehlt || fehlt === 'nenner' }">{{ nennerSichtbar ? nn : '?' }}</b>
         </span>
       </div>
       <svg class="pfeil pfeil--unten" :class="{ 'pfeil--aus': !untenDa }" viewBox="0 0 280 56">
@@ -117,8 +123,7 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
 .pfeil--aus { visibility: hidden; }
 .bruch--aus, .ist--aus { visibility: hidden; }
 .neu--leer { color: var(--aufg-gold-text); opacity: 0.6; }
-.neu--oben:not(.neu--leer) { animation: einblenden 0.3s ease-out 0.5s both; }
-.neu--unten { animation: einblenden 0.3s ease-out 0.5s both; }
+.neu--an:not(.neu--leer) { animation: einblenden 0.3s ease-out 0.5s both; }
 .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .bogen { stroke-dasharray: 1; animation: zeichnen 0.45s ease-out 0.1s both; }
 .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .spitze, .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .mal { animation: einblenden 0.2s ease-out 0.45s both; }
 .rechnung--ruhig * { animation: none !important; }

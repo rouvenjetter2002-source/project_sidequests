@@ -406,6 +406,8 @@ export interface ErklaerungsErweitern {
   n: number
   k: number
   f: number
+  /** Nur ohne Figur: Welche Zahl im rechten Bruch gesucht ist (Fragezeichen). Fehlt die Angabe, sind beide da. */
+  fehlt?: 'zaehler' | 'nenner'
   /** vorher = Teile zählen, teilen = jedes Teil teilen, faerben = gefärbte neu zählen, merke = vorher und nachher nebeneinander */
   phase: 'vorher' | 'teilen' | 'faerben' | 'merke'
     /* ohne Figur (art «keine»): bruch = der Bruch, nenner = Pfeil unten, zaehler = Pfeil oben */
