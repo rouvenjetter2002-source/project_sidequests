@@ -1697,9 +1697,12 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           ],
           erklaerung: {
             schritte: [
-              { titel: 'So geht es', text: `Jedes Teil wird in ${f} Teile geteilt.\nAlle Teile: ${n} · ${f} = ${nn}. Das ist der neue Nenner.\nGefärbte Teile: ${k} · ${f} = ${kk}. Das ist der neue Zähler.`, bild: null },
+              { titel: 'Das Bild', text: `Das Bild hat ${n} Teile. ${teileSind(k)} gefärbt.\nDas ist der Bruch ${bruch(k, n)}.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'vorher' } },
+              { titel: 'Jedes Teil teilen', text: `Jedes Teil wird in ${f} Teile geteilt.\nAlle Teile: ${n} · ${f} = ${nn}. Das ist der neue Nenner.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'teilen' } },
+              { titel: 'Auch die gefärbten Teile', text: `Auch die gefärbten Teile werden geteilt.\nGefärbte Teile: ${k} · ${f} = ${kk}. Das ist der neue Zähler.`, bild: null, erweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'faerben' } },
             ],
             merkeBild: null,
+            merkeErweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'merke' },
             merke: `Zähler und Nenner mit derselben Zahl malnehmen:\nDer Bruch sieht anders aus, ist aber gleich viel.`,
             kontrolle: `${bruch(k, n)} = ${bruch(kk, nn)}: Im Bild ist rechts gleich viel gefärbt wie links.`,
           },

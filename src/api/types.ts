@@ -223,11 +223,12 @@ export interface ErklaerungsZahlenstrahl {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
   merkeMenge?: ErklaerungsMenge
+  merkeErweitern?: ErklaerungsErweitern
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -396,4 +397,14 @@ export interface AufgabenTyp {
   stufe: Stufe
   fachId: Id
   themaId: Id
+}
+
+/** Bild zum Erweitern: eine Figur mit n Teilen (k gefärbt), jedes Teil wird in f Teile geteilt. */
+export interface ErklaerungsErweitern {
+  art: 'kreis' | 'streifen'
+  n: number
+  k: number
+  f: number
+  /** vorher = Teile zählen, teilen = jedes Teil teilen, faerben = gefärbte neu zählen, merke = vorher und nachher nebeneinander */
+  phase: 'vorher' | 'teilen' | 'faerben' | 'merke'
 }

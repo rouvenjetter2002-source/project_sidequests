@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsBild, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
+import type { ErklaerungsBild, ErklaerungsErweitern, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -53,4 +53,17 @@ export function mengeTakt(m: ErklaerungsMenge) {
 }
 export function mengeDauer(m: ErklaerungsMenge): number {
   return m.ruhig ? MINDESTENS : Math.max(MINDESTENS, mengeTakt(m).ende + 1.0)
+}
+
+/** Erweitern: Zeit pro Teil beim Teilen (Sekunden) */
+export const ER_TEILEN = 0.07
+/** Wann die Animation fertig ist (ohne Satz darunter) */
+export function erweiternTakt(e: ErklaerungsErweitern) {
+  const nn = e.n * e.f
+  const kk = e.k * e.f
+  const ende = e.phase === 'vorher' ? START + e.n * SCHRITT + 0.1 : e.phase === 'teilen' ? START + nn * ER_TEILEN + 0.3 : e.phase === 'faerben' ? START + kk * (SCHRITT + 0.05) + 0.1 : 0
+  return { ende }
+}
+export function erweiternDauer(e: ErklaerungsErweitern): number {
+  return e.phase === 'merke' ? MINDESTENS : Math.max(MINDESTENS, erweiternTakt(e).ende + 0.4 + 1.0)
 }
