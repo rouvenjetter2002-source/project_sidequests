@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
-import FigurKarte from './FigurKarte.vue'
+import { figurKarten } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 
 defineProps<{ id: string }>()
@@ -9,7 +9,7 @@ defineProps<{ id: string }>()
 <template>
   <div class="bild" :class="{ 'bild--platzhalter': id === 'figur-platzhalter' }">
     <FigurPlatzhalter v-if="id === 'figur-platzhalter'" />
-    <FigurKarte v-else-if="id.startsWith('figur-')" :figur="id.slice(6)" />
+    <img v-else-if="id.startsWith('figur-')" :src="figurKarten[id.slice(6)]" alt="" class="figurbild" />
 
     <div v-else-if="id === 'fortschritt-leiste'" class="leiste">
       <span class="r" /><span class="r" /><span class="f" /><span class="r" /><span /><span /><span />
@@ -40,6 +40,7 @@ defineProps<{ id: string }>()
 .bild { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--sammlung-bild-flaeche); color: var(--aufg-text-klein); }
 .bild > svg:first-child:not(.ton):not(.weg) { width: 100%; height: 100%; }
 .bild--platzhalter { background: var(--platzhalter-flaeche); }
+.figurbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
 .leiste { display: flex; gap: 3px; width: 70%; }
 .leiste span { flex: 1; height: 8px; border-radius: 8px; background: var(--kurse-balken-leer-schatten, var(--aufg-chip-rand)); background: var(--aufg-chip-rand); }

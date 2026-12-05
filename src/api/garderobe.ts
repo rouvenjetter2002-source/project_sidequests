@@ -61,9 +61,7 @@ const basis = (id: string, kategorie: Kategorie, name: string, text: string): Ge
 export const KATALOG: Gegenstand[] = [
   basis('figur-platzhalter', 'figur', 'Platzhalter', 'Ein graues Bild, wie bei einem neuen Konto.'),
   { id: 'figur-katze', kategorie: 'figur', name: 'Katze', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Läuft auf dem Weg durch die Aufgaben.' },
-  { id: 'figur-roboter-1', kategorie: 'figur', name: 'Roboter', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Geht auf dem Weg durch die Aufgaben.' },
-  { id: 'figur-roboter-2', kategorie: 'figur', name: 'Roboter Stufe 2', seltenheit: 'selten', quelle: 'shop', text: 'Die erste Weiterentwicklung des Roboters.' },
-  { id: 'figur-roboter-3', kategorie: 'figur', name: 'Roboter Stufe 3', seltenheit: 'episch', quelle: 'shop', text: 'Die zweite Weiterentwicklung des Roboters.' },
+  { id: 'figur-roboter', kategorie: 'figur', name: 'Roboter', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Geht auf dem Weg durch die Aufgaben.' },
   basis('fortschritt-leiste', 'fortschritt', 'Leiste', 'Zehn Felder: grün für richtig, rot für Fehler.'),
   { id: 'fortschritt-weg', kategorie: 'fortschritt', name: 'Weg', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Ein Weg mit Stationen, auf dem die Figur läuft.' },
   basis('hintergrund-schlicht', 'hintergrund', 'Schlicht', 'Ruhiges Grau.'),
@@ -93,7 +91,7 @@ export const gegenstandVon = (id: string): Gegenstand | undefined => KATALOG.fin
 /** Was die Seiten aus einer Ausrüstung brauchen: Figur und Hintergrund (null = Basis), Fortschritts-Anzeige, Effekt */
 export function darstellung(a: Ausruestung) {
   return {
-    /* «figur-katze» → «katze», «figur-roboter-2» → «roboter-2»; der Platzhalter ist keine Figur */
+    /* «figur-katze» → «katze», «figur-roboter» → «roboter»; der Platzhalter ist keine Figur */
     figur: a.figur === 'figur-platzhalter' || !a.figur.startsWith('figur-') ? null : a.figur.slice('figur-'.length),
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),

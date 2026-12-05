@@ -1,6 +1,6 @@
 /*
   Ablauf der Roboter-Animation (aus den Videos gemessen, nicht von Hand ändern).
-  Die Bilder liegen in figuren/roboter-1 bis roboter-3: lauf (ein ganzer Schritt-Zyklus zum Wiederholen) und steht.
+  Die Bilder liegen in figuren/roboter: lauf (ein ganzer Schritt-Zyklus zum Wiederholen) und steht.
   Der Roboter läuft pro Station ganze Zyklen. Er beginnt und endet langsam, in der Mitte läuft er im Takt des Videos,
   so rutschen die Füsse nicht, egal wie gross die Figur gezeichnet wird.
   Alle Wege in Bildpunkten der Bilder (Bildhöhe 299).
@@ -13,19 +13,12 @@ export const ROBOTER_FPS = 30
 /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */
 export const ROBOTER_UNTEN = 0.035
 
-interface Zyklus {
-  /** Bilder pro Schritt-Zyklus */
-  N: number
-  /** Weg pro Zyklus */
-  LDX: number
-  /** Bild im Zyklus, das dem Stehen am ähnlichsten sieht (Start und Ende) */
-  P0: number
-}
-export const ROBOTER_ZYKLEN: Record<number, Zyklus> = {
-  1: { N: 20, LDX: 127.2, P0: 6 },
-  2: { N: 24, LDX: 117.4, P0: 6 },
-  3: { N: 32, LDX: 116.8, P0: 9 },
-}
+/** Bilder pro Schritt-Zyklus */
+const N = 20
+/** Weg pro Zyklus */
+const LDX = 127.2
+/** Bild im Zyklus, das dem Stehen am ähnlichsten sieht (Start und Ende) */
+const P0 = 6
 
 /** Anteil der Zeit, in dem der Roboter anfährt und abbremst */
 const RAMPE = 0.3
@@ -33,8 +26,7 @@ const RAMPE = 0.3
 const UEBERBLENDEN = 6
 
 /** Plan für einen Weg der Länge «weg»: ganze Zyklen, langsamer Anfang und langsames Ende, Überblendung vom und zum Stehbild. */
-export function roboterPlan(stufe: number, weg: number): Laufplan {
-  const { N, LDX, P0 } = ROBOTER_ZYKLEN[stufe]
+export function roboterPlan(weg: number): Laufplan {
   const n = Math.max(1, Math.round(weg / LDX))
   const gesamtBilder = n * N
   /* Höchstens ein Bild pro Takt: kein Überspringen */

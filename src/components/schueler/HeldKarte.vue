@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
-import FigurKarte from './FigurKarte.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
-import { figurAnimation, figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
+import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 
@@ -26,7 +25,7 @@ onBeforeUnmount(() => beobachter?.disconnect())
 const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
-const figur = computed(() => (s.value.figur ? (figurAnimation(s.value.figur)?.steht ?? figurKarten[s.value.figur]) : undefined))
+const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
 const rahmen = computed(() => (s.value.rahmen ? rahmenBilder[s.value.rahmen] : undefined))
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
@@ -83,7 +82,7 @@ const fensterPos = computed(() => ({
 
     <div class="karte" :class="{ 'karte--handy': handy, 'karte--basis': !rahmen }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
-        <FigurKarte v-if="s.figur && figur" :figur="s.figur" />
+        <img v-if="figur" :src="figur" alt="" class="figur" />
         <FigurPlatzhalter v-else />
       </div>
       <img v-if="rahmen" :src="rahmen" alt="" class="rahmen" />
