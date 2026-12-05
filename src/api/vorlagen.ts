@@ -1818,12 +1818,12 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
               schritte:
                 fehlt === 'zaehler'
                   ? [
-                      { titel: 'Die Aufgabe', text: `Die zwei Brüche sind .\nOben fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
+                      { titel: 'Die Aufgabe', text: `Die zwei Brüche sind gleichwertig.\nOben fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
                       { titel: 'Womit wurde erweitert?', text: `Unten: ${n} · ${f} = ${nn}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('nenner') },
                       { titel: 'Dasselbe oben', text: `Oben gilt dasselbe: ${k} · ${f} = ${kk}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('zaehler') },
                     ]
                   : [
-                      { titel: 'Die Aufgabe', text: `Die zwei Brüche sind .\nUnten fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
+                      { titel: 'Die Aufgabe', text: `Die zwei Brüche sind gleichwertig.\nUnten fehlt eine Zahl.`, bild: null, erweitern: er('bruch') },
                       { titel: 'Womit wurde erweitert?', text: `Oben: ${k} · ${f} = ${kk}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('zaehler') },
                       { titel: 'Dasselbe unten', text: `Unten gilt dasselbe: ${n} · ${f} = ${nn}.\nDie fehlende Zahl ist ${gesucht}.`, bild: null, erweitern: er('nenner') },
                     ],
@@ -1970,7 +1970,7 @@ export function gleichwertigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           if (!stimmt && z * n === k * m) continue
           const grossLinks = (n + k + f) % 2 === 0
           const frage = grossLinks ? `Sind ${bruch(z, m)} und ${bruch(k, n)} gleichwertig?` : `Sind ${bruch(k, n)} und ${bruch(z, m)} gleichwertig?`
-          const ja = 'Ja, sie sind .'
+          const ja = 'Ja, sie sind gleichwertig.'
           const nein = 'Nein, sie sind nicht gleichwertig.'
           const antworten = stimmt
             ? [
