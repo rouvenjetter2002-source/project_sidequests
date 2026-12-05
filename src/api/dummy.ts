@@ -599,6 +599,21 @@ export const dummyApi: Api = {
     s.coins += coins
     return Promise.resolve(s.coins)
   },
+  getLernzielStand: (schuelerId) =>
+    kopie(
+      LERNZIELE.map((z) => {
+        const liste = (lernzielStand[`${schuelerId}:${z.id}`] ?? []).slice(-8)
+        return {
+          id: z.id,
+          stufe: z.stufe,
+          name: z.name,
+          sicher: liste.filter((x) => x.e === 's').length,
+          mitHilfe: liste.filter((x) => x.e === 'h').length,
+          falsch: liste.filter((x) => x.e === 'f').length,
+          koennen: liste.length === 0 ? null : Math.round((1 - schwaecheVon(schuelerId, z.id)) * 100),
+        }
+      }),
+    ),
   erklaerungVerstanden: (schuelerId, vorlage) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return Promise.resolve()

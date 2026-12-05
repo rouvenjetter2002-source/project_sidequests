@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { api } from '../api'
-import type { AufgabenTyp } from '../api'
+import type { AufgabenTyp, LernzielStand } from '../api'
+import { testSchuelerId } from '../composables/testSchueler'
 
 /* Nur zum Testen: jeden Aufgabentyp einzeln ausprobieren. */
 const typen = ref<AufgabenTyp[]>([])
 /** Alle 7 Stufen, auch die noch leeren */
 const stufen = computed(() => [1, 2, 3, 4, 5, 6, 7].map((n) => ({ nr: n, typen: typen.value.filter((t) => t.stufe === n) })))
+const stand = ref<LernzielStand[]>([])
+const standJe = (nr: number) => stand.value.filter((z) => z.stufe === nr)
 onMounted(async () => {
   typen.value = await api.getAufgabenTypen()
+  stand.value = await api.getLernzielStand(testSchuelerId.value)
 })
 </script>
 
@@ -34,6 +38,16 @@ onMounted(async () => {
           </li>
         </ul>
         <p v-else class="leer">Noch keine Aufgabentypen.</p>
+        <div v-if="standJe(st.nr).length" class="lernziele">
+          <h4>Lernziele des Test-Kindes (aus den letzten Antworten)</h4>
+          <ul>
+            <li v-for="z in standJe(st.nr)" :key="z.id">
+              <span>{{ z.name }}</span>
+              <span v-if="z.koennen === null" class="leise">noch keine Antworten</span>
+              <span v-else>Können {{ z.koennen }} % · sicher {{ z.sicher }} · mit Hilfe {{ z.mitHilfe }} · falsch {{ z.falsch }}</span>
+            </li>
+          </ul>
+        </div>
       </section>
     </div>
   </section>
@@ -49,6 +63,10 @@ h3 { margin: 0; font-size: var(--text-normal); color: var(--farbe-akzent); }
 .stufenkopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--abstand-2); }
 .ganze { color: var(--farbe-akzent); font-size: var(--text-klein, 0.9em); font-weight: 700; }
 .leer { color: var(--farbe-text-leise); }
+.lernziele h4 { margin: var(--abstand-2) 0 var(--abstand-1); font-size: var(--text-klein, 0.9em); color: var(--farbe-text-leise); }
+.lernziele ul { display: flex; flex-direction: column; gap: var(--abstand-1); margin: 0; padding: 0; list-style: none; }
+.lernziele li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--abstand-2); font-size: var(--text-klein, 0.9em); }
+.leise { color: var(--farbe-text-leise); }
 .liste { display: flex; flex-direction: column; gap: var(--abstand-2); margin: 0; padding: 0; list-style: none; }
 .typ { display: flex; justify-content: space-between; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4); border: 2px solid var(--farbe-rand); border-radius: var(--radius); color: var(--farbe-text); text-decoration: none; }
 .typ:hover { border-color: var(--farbe-akzent); }

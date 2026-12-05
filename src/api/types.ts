@@ -433,3 +433,17 @@ export interface ErklaerungsKette {
   /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
   ruhig?: boolean
 }
+
+/** Wie sicher ein Kind ein Lernziel kann (aus den letzten Antworten, nur zum Anzeigen) */
+export interface LernzielStand {
+  id: string
+  stufe: Stufe
+  name: string
+  /** Letzte Antworten: richtig im ersten Versuch und ohne Hilfe */
+  sicher: number
+  /** Richtig, aber mit Hinweis oder im zweiten Versuch */
+  mitHilfe: number
+  falsch: number
+  /** 0 bis 100. Ohne Antworten null */
+  koennen: number | null
+}

@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { AufgabenTyp, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
@@ -37,6 +37,8 @@ export interface Api {
   getAufgabenTypen(): Promise<AufgabenTyp[]>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean, hilfe?: boolean): Promise<number>
+  /** Nur zum Testen und später für das Fortschritt-Panel: wie sicher das Kind jedes Lernziel kann */
+  getLernzielStand(schuelerId: Id): Promise<LernzielStand[]>
   /** Das Kind hat die Erklärung einer Aufgabenart angesehen (merkt es sich) */
   erklaerungVerstanden(schuelerId: Id, vorlage: string): Promise<void>
   /** Einstellungen der Lehrperson für eine Klasse */
