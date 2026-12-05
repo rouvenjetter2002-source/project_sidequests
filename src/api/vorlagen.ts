@@ -2660,7 +2660,7 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ],
         merkeBild: null,
         merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
-        merke: 'Gleicher Nenner:\nZähler plus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler\u00a0plus\u00a0Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2725,7 +2725,7 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         ],
         merkeBild: null,
         merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
-        merke: 'Gleicher Nenner:\nZähler plus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler\u00a0plus\u00a0Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2798,7 +2798,7 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
         ],
         merkeBild: null,
         merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
-        merke: 'Gleicher Nenner:\nZähler minus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler\u00a0minus\u00a0Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2859,7 +2859,7 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
         ],
         merkeBild: null,
         merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
-        merke: 'Gleicher Nenner:\nZähler minus Zähler.\nDer Nenner bleibt.',
+        merke: 'Gleicher Nenner:\nZähler\u00a0minus\u00a0Zähler.\nDer Nenner bleibt.',
         kontrolle: null,
       },
     })
@@ -2943,7 +2943,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
       erklaerung: {
         schritte: [
           { titel: 'Gemeinsamer Nenner', text: `Der kleinste gemeinsame Nenner ist ${kgv}.\nEr steht in beiden Reihen.`, bild: null, gleichnenner: gn('reihen') },
-          { titel: 'Umschreiben', text: `Beide Brüche bekommen den Nenner ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
+          { titel: 'Umschreiben', text: `Der neue Nenner ist ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
           {
             titel: 'Rechnen',
             text: `Jetzt rechnest du nur oben.\n${A} ${zeichen} ${B} = ${res}`,
@@ -3034,7 +3034,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const schritte: Aufgabe['erklaerung']['schritte'] = [
       gleichN
         ? { titel: 'Rechnen', text: `Gleicher Nenner.\nOben rechnest du: ${A} + ${B} = ${s}.`, bild: null, ...(streifen ? { addieren: ad('zusammen') } : {}) }
-        : { titel: 'Gleichnennerig', text: `Beide Brüche bekommen den Nenner ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
+        : { titel: 'Gleichnennerig', text: `Der neue Nenner ist ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
       {
         titel: 'Zusammen',
         text: `${A} + ${B} = ${s}\nDer Nenner bleibt ${kgv}.`,
