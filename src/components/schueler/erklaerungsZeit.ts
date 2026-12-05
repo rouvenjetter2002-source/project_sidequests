@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
+import type { ErklaerungsGleichnenner, ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -74,4 +74,21 @@ export function erweiternDauer(e: ErklaerungsErweitern): number {
 /** Kürzungs-Kette: Ein Pfeil wird gezeichnet, dann blendet der neue Bruch ein */
 export function ketteDauer(k: ErklaerungsKette): number {
   return k.ruhig || k.schritt === 0 ? MINDESTENS : Math.max(MINDESTENS, 0.9 + 1.0)
+}
+
+/** Gleicher Nenner (Level 4): Zeit pro Zahl in einer Reihe */
+export const GN_CHIP = 0.1
+/** treffer = ab wann die erste gleiche Zahl leuchtet, ende = alles gezeigt */
+export function gleichnennerTakt(g: ErklaerungsGleichnenner) {
+  const na = g.kgv / g.a.n
+  const nb = g.kgv / g.b.n
+  const reihe = g.phase === 'reihe-a' ? na : g.phase === 'reihe-b' ? nb : g.phase === 'reihen' ? Math.max(na, nb) : 0
+  const fertigGezaehlt = START + reihe * GN_CHIP + 0.2
+  const treffer = g.phase === 'gemeinsam' ? 0.3 : fertigGezaehlt
+  const ende =
+    g.phase === 'reihe-a' || g.phase === 'reihe-b' ? fertigGezaehlt : g.phase === 'gemeinsam' ? treffer + 0.6 : g.phase === 'reihen' ? treffer + 0.7 : g.phase === 'erweitern' ? 2.0 : g.phase === 'vergleich' ? 1.4 : 0.9
+  return { treffer, ende }
+}
+export function gleichnennerDauer(g: ErklaerungsGleichnenner): number {
+  return g.ruhig ? MINDESTENS : Math.max(MINDESTENS, gleichnennerTakt(g).ende + 1.0)
 }

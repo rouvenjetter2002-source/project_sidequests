@@ -58,13 +58,16 @@ const untenEl = ref<HTMLElement | null>(null)
 /** Eingabeaufgabe: Zähler und Nenner als Text, Versuch (0 = erster, 1 = zweiter), Rückmeldung nach dem ersten Fehler */
 const eingabeZaehler = ref('')
 const eingabeNenner = ref('')
+/** Zwei Brüche gleichnennerig machen: vier Felder (Zähler und Nenner des ersten, dann des zweiten Bruchs) */
+const ein4 = ref(['', '', '', ''])
+const feld4 = ref<('' | 'richtig' | 'fast' | 'falsch')[]>(['', '', '', ''])
 const versuch = ref(0)
 const versuchRueck = ref('')
 /** Nach «Prüfen»: welches Feld stimmt (grün) oder nicht (rot) */
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 /** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
@@ -84,7 +87,7 @@ function faerbeUmschalten(i: number) {
   if (phase.value !== 'frage') return
   gefaerbt.value[i] = !gefaerbt.value[i]
 }
-const eingabeBereit = computed(() => eingabeZaehler.value !== '' && eingabeNenner.value !== '')
+const eingabeBereit = computed(() => (aufgabe.value?.eingabe2 ? ein4.value.every((t) => t !== '') : eingabeZaehler.value !== '' && eingabeNenner.value !== ''))
 
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
@@ -146,6 +149,8 @@ function neueAufgabe() {
   const vor = aufgabe.value?.eingabe
   eingabeZaehler.value = vor?.vorgabe === 'zaehler' ? String(vor.zaehler) : ''
   eingabeNenner.value = vor?.vorgabe === 'nenner' ? String(vor.nenner) : ''
+  ein4.value = ['', '', '', '']
+  feld4.value = ['', '', '', '']
   versuch.value = 0
   versuchRueck.value = ''
   feldZ.value = ''
@@ -170,6 +175,49 @@ function nurZiffern(e: Event, welche: 'z' | 'n') {
     eingabeNenner.value = t
     feldN.value = ''
   }
+}
+
+/** Vier Felder: nur Ziffern, höchstens 2 Stellen */
+function nurZiffern4(e: Event, i: number) {
+  const el = e.target as HTMLInputElement
+  const t = el.value.replace(/\D/g, '').slice(0, 2)
+  el.value = t
+  ein4.value = ein4.value.map((x, k) => (k === i ? t : x))
+  feld4.value = feld4.value.map((x, k) => (k === i ? '' : x))
+}
+
+/** «Prüfen» bei zwei Brüchen: Beide müssen den kleinsten gemeinsamen Nenner haben und richtig umgeschrieben sein */
+function pruefenZwei(quelle: HTMLElement | null) {
+  const a = aufgabe.value
+  const e = a?.eingabe2
+  if (!a || !e || phase.value !== 'frage' || !eingabeBereit.value) return
+  const [z1, n1, z2, n2] = ein4.value.map(Number)
+  const gleichwertig = (z: number, n: number, ur: { z: number; n: number }) => z > 0 && n > 0 && z * ur.n === ur.z * n
+  const getauscht = (z: number, n: number, richtigZ: number) => z === e.nenner && n === richtigZ
+  const alleRichtig = z1 === e.zaehlerA && n1 === e.nenner && z2 === e.zaehlerB && n2 === e.nenner
+  if (alleRichtig) {
+    feld4.value = ['richtig', 'richtig', 'richtig', 'richtig']
+    antworten(0, quelle)
+    return
+  }
+  const beideGleichwertig = gleichwertig(z1, n1, e.a) && gleichwertig(z2, n2, e.b)
+  const gemeinsam = n1 === n2 && n1 % e.a.n === 0 && n1 % e.b.n === 0
+  let rueck: string
+  if (getauscht(z1, n1, e.zaehlerA) || getauscht(z2, n2, e.zaehlerB)) rueck = e.rueck.vertauscht
+  else if (n1 !== n2) rueck = e.rueck.verschieden
+  else if (!gemeinsam) rueck = e.rueck.nichtGemeinsam
+  else if (n1 !== e.nenner) rueck = e.rueck.zuGross
+  else rueck = z1 !== e.zaehlerA && z2 !== e.zaehlerB ? e.rueck.zaehlerBeide : z1 !== e.zaehlerA ? e.rueck.zaehlerA : e.rueck.zaehlerB
+  /* Orange: gleichwertig, aber nicht der kleinste Nenner. Sonst stimmt ein Feld (grün) oder nicht (rot). */
+  const soll = [e.zaehlerA, e.nenner, e.zaehlerB, e.nenner]
+  const ist = [z1, n1, z2, n2]
+  feld4.value = ist.map((x, i) => (beideGleichwertig || getauscht(z1, n1, e.zaehlerA) || getauscht(z2, n2, e.zaehlerB) ? 'fast' : x === soll[i] ? 'richtig' : 'falsch'))
+  versuchRueck.value = rueck
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
+  antworten(1, quelle)
 }
 
 /** «Prüfen»: beim ersten Fehler Rückmeldung und noch ein Versuch, beim zweiten Fehler zählt es als falsch */
@@ -555,6 +603,10 @@ function taste(e: KeyboardEvent) {
       if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.matches('.teil')) { e.preventDefault(); pruefenFaerben(document.querySelector<HTMLElement>('.pruefen')) }
       return
     }
+    if (aufgabe.value.eingabe2) {
+      if (e.key === 'Enter') { e.preventDefault(); pruefenZwei(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.eingabe) {
       if (e.key === 'Enter') { e.preventDefault(); pruefen(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -591,7 +643,7 @@ const feedbackText = computed(() => {
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
-  if (a.eingabe) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
+  if (a.eingabe || a.eingabe2) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
 const leisteLang = computed(() => klartext(feedbackText.value).length > 48)
@@ -663,14 +715,27 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe, 'kopf--menge': aufgabe.zahl }">
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
         </button>
       </div>
 
-      <div v-if="aufgabe.eingabe" class="eingabe">
+      <div v-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
+        <div v-for="(br, k) in [aufgabe.eingabe2.a, aufgabe.eingabe2.b]" :key="k" class="paar">
+          <span class="paar__vorher"><BruchText :text="`{${br.z}|${br.n}}`" /></span>
+          <span class="paar__gleich" aria-hidden="true">=</span>
+          <span class="bruchfeld bruchfeld--klein">
+            <input class="feld" :class="feld4[2 * k] ? `feld--${feld4[2 * k]}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="ein4[2 * k]" :disabled="phase !== 'frage'" :aria-label="`Zähler (oben) des ${k === 0 ? 'ersten' : 'zweiten'} Bruchs`" @input="nurZiffern4($event, 2 * k)" />
+            <span class="bruchfeld__strich" aria-hidden="true" />
+            <input class="feld" :class="feld4[2 * k + 1] ? `feld--${feld4[2 * k + 1]}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="ein4[2 * k + 1]" :disabled="phase !== 'frage'" :aria-label="`Nenner (unten) des ${k === 0 ? 'ersten' : 'zweiten'} Bruchs`" @input="nurZiffern4($event, 2 * k + 1)" />
+          </span>
+        </div>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefenZwei($event.currentTarget as HTMLElement)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.eingabe" class="eingabe">
         <div class="bruchfeld">
           <label class="bruchfeld__zeile">
             <input class="feld" :class="[feldZ ? `feld--${feldZ}` : '', { 'feld--vorgabe': aufgabe.eingabe.vorgabe === 'zaehler' }]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZaehler" :disabled="phase !== 'frage' || aufgabe.eingabe.vorgabe === 'zaehler'" aria-label="Zähler (oben)" @input="nurZiffern($event, 'z')" />
@@ -1290,6 +1355,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
+.eingabe--zwei { gap: 20px 56px; }
+.paar { display: flex; align-items: center; gap: 16px; }
+.paar__vorher { font-size: 40px; font-weight: 800; color: var(--aufg-frage-text); }
+.paar__gleich { font-size: 40px; font-weight: 800; color: var(--aufg-gold-1); }
+.bruchfeld--klein { gap: 6px; }
+.bruchfeld--klein .feld { width: 86px; }
+.bruchfeld--klein .bruchfeld__strich { width: 100px; }
 .feld--vorgabe, .feld--vorgabe:disabled { border-style: dashed; border-color: var(--aufg-gold-rand); opacity: 1; }
 .feld--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
 .feld--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }

@@ -222,14 +222,31 @@ export interface ErklaerungsZahlenstrahl {
   /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
   ruhig?: boolean
 }
+/**
+ * Bild zum gleichen Nenner (Level 4): zwei Brüche a und b, gemeinsamer Nenner kgv.
+ * reihe-a / reihe-b: die Zahlenreihe des ersten / zweiten Nenners entsteht. gemeinsam: beide Reihen stehen da, die erste gleiche Zahl leuchtet.
+ * reihen: beide Reihen entstehen, dann leuchtet die gleiche Zahl. erweitern: beide Brüche werden auf den gemeinsamen Nenner umgeschrieben (Pfeil «· f»).
+ * vergleich: die umgeschriebenen Brüche, die Zähler leuchten, dazwischen erscheint > < oder =. fertig: beide Brüche mit gleichem Nenner.
+ */
+export interface ErklaerungsGleichnenner {
+  phase: 'reihe-a' | 'reihe-b' | 'gemeinsam' | 'reihen' | 'erweitern' | 'vergleich' | 'fertig'
+  a: { z: number; n: number }
+  b: { z: number; n: number }
+  kgv: number
+  /** Nur bei «vergleich»: > heisst, der linke Bruch ist grösser */
+  zeichen?: '>' | '<' | '='
+  /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
+  ruhig?: boolean
+}
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
   merkeMenge?: ErklaerungsMenge
   merkeErweitern?: ErklaerungsErweitern
   merkeKette?: ErklaerungsKette
+  merkeGleichnenner?: ErklaerungsGleichnenner
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -276,6 +293,8 @@ export interface Aufgabe {
   strahl?: AufgabeStrahl
   /** Ordnen-Aufgabe: Das Kind tippt die Brüche in der richtigen Reihenfolge an (vom kleinsten zum grössten). «antworten» enthält nur die richtige Reihenfolge als Text. */
   ordnen?: AufgabeOrdnen
+  /** Zwei Brüche gleichnennerig machen: Das Kind tippt vier Zahlen (Zähler und Nenner beider Brüche). «antworten» enthält nur die richtige Lösung als Text. */
+  eingabe2?: AufgabeEingabeZwei
   /** Zahl-Aufgabe: Das Kind tippt eine einzelne Zahl. «antworten» enthält nur die richtige Zahl als Text. */
   zahl?: AufgabeZahl
 }
@@ -334,6 +353,18 @@ export interface AufgabeEingabe {
   vorgabe?: 'zaehler' | 'nenner'
   /** Rückmeldung je nach Fehler */
   rueck: { vertauscht: string; zaehler: string; nenner: string; beide: string; gleichwertig: string }
+}
+
+/** Zwei gegebene Brüche (a, b) sollen auf den kleinsten gemeinsamen Nenner gebracht werden. Alle Felder sind leer. */
+export interface AufgabeEingabeZwei {
+  a: { z: number; n: number }
+  b: { z: number; n: number }
+  /** Richtige Lösung: der kleinste gemeinsame Nenner und die beiden neuen Zähler */
+  nenner: number
+  zaehlerA: number
+  zaehlerB: number
+  /** Rückmeldung je nach Fehler */
+  rueck: { vertauscht: string; verschieden: string; nichtGemeinsam: string; zuGross: string; zaehlerA: string; zaehlerB: string; zaehlerBeide: string }
 }
 
 /** Eine Übungsrunde. Ohne Aufgaben gibt es für das Thema noch nichts zu üben. */
