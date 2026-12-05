@@ -6,7 +6,7 @@
   <svg class="platzhalter" viewBox="0 0 720 720" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Noch keine Figur ausgewählt">
     <rect width="720" height="720" class="flaeche" />
     <ellipse cx="361" cy="297" rx="141" ry="152" class="figur" />
-    <path d="M78 653C78 520 200 458 361 458C522 458 642 520 642 653Z" class="figur" />
+    <path d="M60 740C60 540 200 462 361 462C522 462 660 540 660 740Z" class="figur" />
   </svg>
 </template>
 
