@@ -66,7 +66,7 @@ const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
-const ordnenWahl = ref<number[]>([])
+const ordnenWahl = ref<number[]>([])  // pro Platz die Nummer der Karte, -1 = leer
 const ordnenMarken = ref<boolean[] | null>(null)
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
@@ -136,7 +136,7 @@ function neueAufgabe() {
   feldN.value = ''
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
   strahlWahl.value = null
-  ordnenWahl.value = []
+  ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
 }
 
@@ -225,7 +225,7 @@ function pruefenStrahl(quelle: HTMLElement | null) {
 /** «Prüfen» bei der Ordnen-Aufgabe: Beim ersten Fehler sagt die Rückmeldung, wie viele Plätze stimmen, und es gibt noch einen Versuch */
 function pruefenOrdnen(quelle: HTMLElement | null) {
   const o = aufgabe.value?.ordnen
-  if (!o || phase.value !== 'frage' || ordnenWahl.value.length !== o.karten.length) return
+  if (!o || phase.value !== 'frage' || ordnenWahl.value.length !== o.karten.length || ordnenWahl.value.includes(-1)) return
   const marken = ordnenWahl.value.map((k, p) => k === o.reihenfolge[p])
   if (marken.every(Boolean)) {
     antworten(0, quelle)
@@ -658,8 +658,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           @aendere="(w) => { ordnenWahl = w; ordnenMarken = null }"
         />
         <div class="ordnen-seite">
-          <p v-if="phase === 'frage'" class="faerbe-hilfe">Tippe die Karten an. Die kleinste kommt zuerst. Tippe eine gelegte Karte an, um sie zurückzulegen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="ordnenWahl.length !== aufgabe.ordnen.karten.length" @click="pruefenOrdnen($event.currentTarget as HTMLElement)">Prüfen</button>
+          <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe die Karten auf die Plätze. Die kleinste kommt zuerst. Ziehe eine gelegte Karte nach unten, um sie zurückzulegen.</p>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="ordnenWahl.length !== aufgabe.ordnen.karten.length || ordnenWahl.includes(-1)" @click="pruefenOrdnen($event.currentTarget as HTMLElement)">Prüfen</button>
         </div>
       </div>
 

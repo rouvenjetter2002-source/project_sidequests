@@ -1,12 +1,13 @@
 <script setup lang="ts">
-/* Brüche ordnen: Unten liegen die Karten, oben sind die Plätze «kleinster» bis «grösster».
-   Eine Karte antippen legt sie auf den nächsten freien Platz. Eine gelegte Karte antippen legt sie zurück. */
-import { computed } from 'vue'
+/* Brüche ordnen: Unten liegen die Karten, oben sind die Plätze 1, 2, 3 (4).
+   Das Kind muss die Karten mit dem Finger oder der Maus auf einen Platz ziehen. Eine Karte auf einem belegten Platz tauscht die Plätze.
+   Zieht man eine gelegte Karte nach unten, liegt sie wieder bei den anderen. Mit der Tastatur: Enter legt oder nimmt eine Karte. */
+import { computed, ref } from 'vue'
 import BruchText from './BruchText.vue'
 
 const props = defineProps<{
   karten: { z: number; n: number }[]
-  /** Nummern der gelegten Karten, in der Reihenfolge der Plätze */
+  /** Pro Platz die Nummer der gelegten Karte, -1 = leer */
   wahl: number[]
   gesperrt: boolean
   /** Nach der Prüfung: pro Platz richtig (true) oder falsch (false). Sonst null. */
@@ -16,51 +17,174 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ (e: 'aendere', wahl: number[]): void }>()
 
-const plaetze = computed(() => (props.loesung ?? props.wahl))
+const plaetze = computed(() => props.loesung ?? props.wahl)
 const frei = computed(() => props.karten.map((_, i) => i).filter((i) => !props.wahl.includes(i)))
 const bruch = (i: number) => `{${props.karten[i].z}|${props.karten[i].n}}`
 
-function legen(i: number) {
-  if (props.gesperrt || props.wahl.length >= props.karten.length) return
-  emit('aendere', [...props.wahl, i])
+const platzEls: (HTMLElement | null)[] = []
+const ablageEl = ref<HTMLElement | null>(null)
+
+interface Zug {
+  karte: number
+  /** Platz, von dem die Karte kommt (-1 = von den Karten unten) */
+  von: number
+  x0: number
+  y0: number
+  /** Ursprüngliche Lage der Karte auf dem Bildschirm */
+  links: number
+  oben: number
+  dx: number
+  dy: number
+  aktiv: boolean
+  ziel: number | null
+  /** Die Karte gleitet nach dem Loslassen an ihren Ort */
+  gleitet: boolean
 }
-function zurueck(platz: number) {
-  if (props.gesperrt) return
-  emit('aendere', props.wahl.filter((_, p) => p !== platz))
+const zug = ref<Zug | null>(null)
+const SCHWELLE = 6
+
+function platzUnter(x: number, y: number): number | null {
+  let bester: number | null = null
+  let abstand = Infinity
+  platzEls.forEach((el, p) => {
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const m = 14 // etwas Spielraum um den Platz
+    if (x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m) {
+      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2))
+      if (d < abstand) {
+        abstand = d
+        bester = p
+      }
+    }
+  })
+  return bester
 }
+
+function runter(e: PointerEvent, karte: number, von: number) {
+  if (props.gesperrt || zug.value) return
+  if (e.pointerType === 'mouse' && e.button !== 0) return
+  const el = e.currentTarget as HTMLElement
+  el.setPointerCapture?.(e.pointerId)
+  const r = el.getBoundingClientRect()
+  zug.value = { karte, von, x0: e.clientX, y0: e.clientY, links: r.left, oben: r.top, dx: 0, dy: 0, aktiv: false, ziel: null, gleitet: false }
+}
+function bewegt(e: PointerEvent) {
+  const z = zug.value
+  if (!z || z.gleitet) return
+  z.dx = e.clientX - z.x0
+  z.dy = e.clientY - z.y0
+  if (!z.aktiv && Math.hypot(z.dx, z.dy) > SCHWELLE) z.aktiv = true
+  if (z.aktiv) z.ziel = platzUnter(e.clientX, e.clientY)
+}
+function neueWahl(z: Zug, ziel: number | null): number[] {
+  const w = [...props.wahl]
+  if (ziel === null) {
+    if (z.von >= 0) w[z.von] = -1 // zurück zu den Karten
+    return w
+  }
+  const dortKarte = w[ziel]
+  if (z.von >= 0) w[z.von] = dortKarte // tauschen (oder den Platz leeren, wenn dort nichts lag)
+  w[ziel] = z.karte
+  return w
+}
+function hoch(e: PointerEvent) {
+  const z = zug.value
+  if (!z || z.gleitet) return
+  ;(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId)
+  if (!z.aktiv) {
+    zug.value = null // nur angetippt: Es muss gezogen werden
+    return
+  }
+  const ziel = z.ziel
+  /* Die Karte gleitet an den Platz (oder zurück), dann wird sie wirklich gesetzt */
+  const platz = ziel !== null ? platzEls[ziel]?.getBoundingClientRect() : null
+  if (platz) {
+    z.dx = platz.left - z.links
+    z.dy = platz.top - z.oben
+  } else if (z.von >= 0) {
+    const a = ablageEl.value?.getBoundingClientRect()
+    z.dx = (a ? a.left : z.links) - z.links
+    z.dy = (a ? a.top : z.oben) - z.oben
+  } else {
+    z.dx = 0
+    z.dy = 0
+  }
+  z.gleitet = true
+  const fertig = () => {
+    if (!zug.value) return
+    const aendert = platz || z.von >= 0
+    const w = neueWahl(z, ziel)
+    zug.value = null
+    if (aendert) emit('aendere', w)
+  }
+  window.setTimeout(fertig, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150)
+}
+function abbruch() {
+  zug.value = null
+}
+
+/** Tastatur: Enter legt die Karte auf den nächsten freien Platz oder nimmt sie wieder weg (Mausklicks haben detail > 0 und zählen nicht) */
+function taste(e: MouseEvent, karte: number, von: number) {
+  if (e.detail !== 0 || props.gesperrt) return
+  const w = [...props.wahl]
+  if (von >= 0) w[von] = -1
+  else {
+    const leer = w.indexOf(-1)
+    if (leer < 0) return
+    w[leer] = karte
+  }
+  emit('aendere', w)
+}
+
+function stil(karte: number): Record<string, string> {
+  const z = zug.value
+  if (!z || z.karte !== karte || !z.aktiv) return {}
+  return { '--dx': `${z.dx}px`, '--dy': `${z.dy}px`, '--s': z.gleitet ? '1' : '1.07' }
+}
+const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 </script>
 
 <template>
   <div class="ordnen">
     <div class="ordnen__reihe" role="list" aria-label="Plätze vom kleinsten zum grössten Bruch">
-      <div v-for="(_, p) in karten" :key="p" class="ordnen__platz" role="listitem">
+      <div v-for="(_, p) in karten" :key="p" :ref="(el) => (platzEls[p] = el as HTMLElement | null)" class="ordnen__platz" :class="{ 'ordnen__platz--ziel': zug?.aktiv && zug.ziel === p && !zug.gleitet }" role="listitem">
+        <span class="ordnen__leer" aria-hidden="true" />
         <button
-          v-if="plaetze[p] !== undefined"
+          v-if="plaetze[p] !== undefined && plaetze[p] >= 0"
           type="button"
           class="karte karte--gelegt"
-          :class="[`karte--f${plaetze[p] % 5}`, { 'karte--richtig': marken?.[p] === true || loesung !== null, 'karte--falsch': marken?.[p] === false }]"
+          :class="[`karte--f${plaetze[p] % 5}`, { 'karte--richtig': marken?.[p] === true || loesung !== null, 'karte--falsch': marken?.[p] === false, 'karte--zieht': zieht(plaetze[p]), 'karte--gleitet': zug?.gleitet && zug.karte === plaetze[p] }]"
+          :style="stil(plaetze[p])"
           :disabled="gesperrt"
-          :aria-label="`Platz ${p + 1}: ${karten[plaetze[p]].z} von ${karten[plaetze[p]].n}. Antippen legt die Karte zurück.`"
-          @click="zurueck(p)"
+          :aria-label="`Platz ${p + 1}: ${karten[plaetze[p]].z} von ${karten[plaetze[p]].n}. Ziehen oder Enter drücken legt die Karte zurück.`"
+          @pointerdown="runter($event, plaetze[p], p)"
+          @pointermove="bewegt"
+          @pointerup="hoch"
+          @pointercancel="abbruch"
+          @click="taste($event, plaetze[p], p)"
         >
           <BruchText :text="bruch(plaetze[p])" />
         </button>
-        <span v-else class="ordnen__leer" aria-hidden="true" />
-        <span class="ordnen__nr" :class="{ 'ordnen__nr--da': plaetze[p] !== undefined }" aria-hidden="true">{{ p + 1 }}</span>
+        <span class="ordnen__nr" :class="{ 'ordnen__nr--da': plaetze[p] !== undefined && plaetze[p] >= 0 }" aria-hidden="true">{{ p + 1 }}</span>
       </div>
     </div>
-    <div class="ordnen__ablage" :class="{ 'ordnen__ablage--leer': frei.length === 0 }" aria-label="Karten zum Antippen">
+    <div ref="ablageEl" class="ordnen__ablage" :class="{ 'ordnen__ablage--leer': frei.length === 0 }" aria-label="Karten zum Ziehen">
       <TransitionGroup name="karte">
         <button
           v-for="i in frei"
           :key="i"
           type="button"
           class="karte karte--ablage"
-          :class="`karte--f${i % 5}`"
-          :style="{ '--dreh': `${[-4, 3, -2, 4, -3][i % 5]}deg` }"
+          :class="[`karte--f${i % 5}`, { 'karte--zieht': zieht(i), 'karte--gleitet': zug?.gleitet && zug.karte === i }]"
+          :style="{ '--dreh': `${[-4, 3, -2, 4, -3][i % 5]}deg`, ...stil(i) }"
           :disabled="gesperrt"
-          :aria-label="`${karten[i].z} von ${karten[i].n}. Antippen legt die Karte auf den nächsten freien Platz.`"
-          @click="legen(i)"
+          :aria-label="`${karten[i].z} von ${karten[i].n}. Auf einen Platz ziehen oder Enter drücken legt die Karte auf den nächsten freien Platz.`"
+          @pointerdown="runter($event, i, -1)"
+          @pointermove="bewegt"
+          @pointerup="hoch"
+          @pointercancel="abbruch"
+          @click="taste($event, i, -1)"
         >
           <BruchText :text="bruch(i)" />
         </button>
@@ -72,9 +196,11 @@ function zurueck(platz: number) {
 <style scoped>
 .ordnen { display: flex; flex-direction: column; gap: 26px; align-items: flex-start; width: 100%; }
 .ordnen__reihe { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
-.ordnen__platz { position: relative; }
-.ordnen__leer { display: block; width: 112px; height: 84px; box-sizing: border-box; border-radius: 14px; border: 2px dashed var(--aufg-faerbe-linie); background: var(--aufg-chip-flaeche); }
-.ordnen__nr { position: absolute; top: -8px; left: -8px; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); color: var(--aufg-chip-text); pointer-events: none; }
+.ordnen__platz { position: relative; width: 112px; height: 84px; }
+.ordnen__leer { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 14px; border: 2px dashed var(--aufg-faerbe-linie); background: var(--aufg-chip-flaeche); transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease; }
+.ordnen__platz--ziel .ordnen__leer { background: var(--aufg-faerbe-hover); border-color: var(--aufg-gold-1); transform: scale(1.05); }
+.ordnen__platz .karte { position: absolute; left: 0; top: 0; }
+.ordnen__nr { position: absolute; top: -8px; left: -8px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); color: var(--aufg-chip-text); pointer-events: none; }
 .ordnen__nr--da { background: var(--aufg-buchstabe-flaeche); border-color: transparent; color: var(--aufg-knopf-text); }
 .ordnen__ablage { position: relative; display: flex; gap: 16px; flex-wrap: wrap; min-height: 100px; padding-left: 4px; }
 .ordnen__ablage--leer { min-height: 0; }
@@ -96,7 +222,11 @@ function zurueck(platz: number) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transform: rotate(var(--dreh, 0deg));
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease, opacity 0.2s ease;
 }
@@ -105,10 +235,12 @@ function zurueck(platz: number) {
 .karte--f2 { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .karte--f3 { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
 .karte--f4 { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
-.karte:not(:disabled):hover { transform: rotate(var(--dreh, 0deg)) translateY(-3px); filter: brightness(1.06); }
-.karte:not(:disabled):active { transform: rotate(0deg) translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.karte:not(:disabled):not(.karte--zieht):hover { transform: rotate(var(--dreh, 0deg)) translateY(-3px); filter: brightness(1.06); }
 .karte:disabled { cursor: default; }
 .karte:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 3px; }
+.karte--zieht { position: relative; z-index: 20; cursor: grabbing; transition: none; transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1.07)) rotate(0deg) !important; box-shadow: 0 14px 18px -8px rgba(0, 0, 0, 0.6), 0 5px 0 var(--kante); }
+.ordnen__platz .karte--zieht { position: absolute; }
+.karte--zieht.karte--gleitet { transition: transform 0.15s ease-out !important; }
 .karte--richtig { --a1: var(--aufg-richtig-1); --a2: var(--aufg-richtig-2); --kante: var(--aufg-richtig-kante); }
 .karte--falsch { --a1: var(--aufg-falsch-1); --a2: var(--aufg-falsch-2); --kante: var(--aufg-falsch-kante); }
 .karte-enter-active, .karte-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
@@ -118,9 +250,10 @@ function zurueck(platz: number) {
 @media (max-width: 720px) {
   .ordnen { gap: 22px; }
   .ordnen__reihe { gap: 8px; flex-wrap: nowrap; }
-  .ordnen__leer, .karte { width: 74px; height: 66px; font-size: 22px; }
+  .ordnen__platz { width: 74px; height: 66px; }
+  .karte { width: 74px; height: 66px; font-size: 22px; }
   .ordnen__ablage { gap: 10px; }
   .ordnen__nr { width: 20px; height: 20px; font-size: 11px; top: -7px; left: -7px; }
 }
-@media (prefers-reduced-motion: reduce) { .karte, .karte-enter-active, .karte-leave-active, .karte-move { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .karte, .ordnen__leer, .karte-enter-active, .karte-leave-active, .karte-move { transition: none; } }
 </style>
