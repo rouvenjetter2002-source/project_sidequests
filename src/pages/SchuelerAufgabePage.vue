@@ -770,8 +770,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
             </span>
             <span class="hinweis-knopf__text">
-              <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Stern wirklich verlieren?' : 'Hinweis kaufen' }}</b>
-              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Dann kein Stern' : 'Achtung: Danach kein Stern mehr') : sternMoeglich ? 'Der Stern bleibt' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
+              <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Wirklich?' : 'Hinweis kaufen' }}</b>
+              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Der Stern ist dann weg' : 'Kostet dich den Stern') : sternMoeglich ? 'Der Stern bleibt' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
             </span>
             <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
           </button>
@@ -1238,13 +1238,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   font-size: 28px;
   font-weight: 700;
 }
-.hinweis-knopf--warnung {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2));
-  box-shadow: 0 4px 0 var(--aufg-falsch-kante), 0 12px 20px -8px var(--aufg-schatten-dunkel), inset 0 1px 0 var(--aufg-weiss-leicht);
-}
-.hinweis-knopf--warnung { color: var(--aufg-frage-text); }
-.hinweis-knopf--warnung .hinweis-knopf__text small { opacity: 1; font-weight: 700; }
-.hinweis-knopf--sicher { outline: 3px solid var(--aufg-falsch-ring); outline-offset: 3px; }
+.hinweis-knopf--warnung .hinweis-knopf__text small { opacity: 1; font-weight: 800; color: var(--aufg-falsch-kante); }
+.hinweis-knopf--warnung .hinweis-knopf__symbol { background: var(--aufg-falsch-kante); color: var(--aufg-frage-text); }
+.hinweis-knopf--sicher { outline: 2px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .hinweis-knopf--leer {
   background: var(--aufg-zweit-flaeche);
   border: 1px solid var(--aufg-zweit-rand);
