@@ -25,6 +25,9 @@ const striche = computed(() => Array.from({ length: props.n + 1 }, (_, i) => i))
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const markeEl = ref<SVGGElement | null>(null)
+const huepfEl = ref<SVGGElement | null>(null)
+const fahneEl = ref<SVGPathElement | null>(null)
+const ringEl = ref<SVGCircleElement | null>(null)
 const ziehen = ref(false)
 /** Strich, der dem Punkt gerade am nächsten ist (für den Ring und die Rückmeldung) */
 const naechster = ref(0)
@@ -40,28 +43,70 @@ let letzteZeit = 0
 let modus: 'ruhe' | 'ziehen' | 'gleiten' = 'ruhe'
 /** Beim Drücken neben den Punkt: Der Abstand wird in ca. 0,1 s weich abgebaut, damit nichts springt */
 let griff = 0
+let griffTempo = 0
+/** Tatsächliche Geschwindigkeit des Punkts (Striche pro Sekunde), damit beim Loslassen nichts ruckt */
+let gemessen = 0
+/** Ring und Landung */
+let ringPos = 0
+let landeZeit = -1
 let fingerT = 0
 let proben: { z: number; t: number }[] = []
 /** Wo der Finger aufgesetzt hat: Bewegt er sich kaum, ist es ein Klick */
 let startT = 0
 
-const ABKLINGEN = 14 // 1/s: wie schnell der Griff-Abstand verschwindet
+const GRIFF_W = 24 // 1/s: Eigenfrequenz der weichen Annäherung beim Drücken (kritisch gedämpft, startet sanft)
 const FEDER_NORMAL = 85 // Steifigkeit der Gleitbewegung nach dem Ziehen
-const FEDER_KLICK = 130 // beim Klicken etwas flotter
+const FEDER_KLICK = 170 // beim Klicken etwas flotter
 let feder = FEDER_NORMAL
 const DAEMPFUNG = 1.05 // knapp überkritisch: kein Überschwingen
 
-function zeichne() {
+/** Fähnchen weht mit der Bewegung und flattert kurz nach dem Aufsetzen; der Punkt federt beim Landen leicht ein */
+function zeichne(jetzt = performance.now()) {
   markeEl.value?.setAttribute('transform', `translate(${x(pos)} 0)`)
+  const v = Math.max(-30, Math.min(30, modus === 'ziehen' ? gemessen : tempo))
+  let welle = 0
+  let sy = 1
+  if (landeZeit >= 0) {
+    const t = (jetzt - landeZeit) / 1000
+    if (t > 0.9) landeZeit = -1
+    else {
+      welle = Math.sin(t * 26) * Math.exp(-t * 5) * 6
+      sy = 1 - 0.1 * Math.exp(-t * 9) * Math.cos(t * 30)
+    }
+  }
+  const fl = 30 - Math.min(9, Math.abs(v) * 0.9)
+  const spitzeY = 49 + Math.max(-7, Math.min(7, -v * 0.5)) + welle
+  fahneEl.value?.setAttribute('d', `M0 38 Q${fl * 0.5} ${38 + (spitzeY - 49) * 0.4 - 2} ${fl} ${spitzeY} Q${fl * 0.5} ${60 + (spitzeY - 49) * 0.4 + 2} 0 60 Z`)
+  huepfEl.value?.setAttribute('transform', `translate(0 ${y}) scale(${2 - sy} ${sy}) translate(0 ${-y})`)
 }
 function schritt(jetzt: number) {
   const dt = Math.min(0.034, (jetzt - letzteZeit) / 1000 || 0.016)
   letzteZeit = jetzt
+  /* Der Ring folgt dem nächsten Strich weich */
+  ringPos += (naechster.value - ringPos) * (1 - Math.exp(-28 * dt))
+  if (Math.abs(naechster.value - ringPos) < 0.002) ringPos = naechster.value
+  ringEl.value?.setAttribute('cx', String(x(ringPos)))
   if (modus === 'ziehen') {
-    griff *= Math.exp(-ABKLINGEN * dt)
-    if (Math.abs(griff) < 0.0005) griff = 0
+    /* Abstand zwischen Punkt und Finger schliesst sich weich (ohne harten Start) */
+    griffTempo += (-GRIFF_W * GRIFF_W * griff - 2 * GRIFF_W * griffTempo) * dt
+    griff += griffTempo * dt
+    if (Math.abs(griff) < 0.0005 && Math.abs(griffTempo) < 0.01) {
+      griff = 0
+      griffTempo = 0
+    }
+    const alt = pos
     pos = Math.min(props.n, Math.max(0, fingerT + griff))
-    zeichne()
+    gemessen += ((pos - alt) / dt - gemessen) * Math.min(1, dt * 25)
+    zeichne(jetzt)
+    raf = requestAnimationFrame(schritt)
+    return
+  }
+  if (modus === 'ruhe') {
+    zeichne(jetzt)
+    if (landeZeit < 0 && ringPos === naechster.value) {
+      raf = 0
+      return
+    }
     raf = requestAnimationFrame(schritt)
     return
   }
@@ -73,13 +118,14 @@ function schritt(jetzt: number) {
     pos = Math.min(props.n, Math.max(0, pos))
     tempo = 0
   }
-  zeichne()
+  zeichne(jetzt)
   if (Math.abs(ziel - pos) < 0.0008 && Math.abs(tempo) < 0.02) {
     pos = ziel
     tempo = 0
     modus = 'ruhe'
-    zeichne()
-    raf = 0
+    landeZeit = jetzt
+    zeichne(jetzt)
+    raf = requestAnimationFrame(schritt) // läuft weiter, bis Flattern und Ring fertig sind
     return
   }
   raf = requestAnimationFrame(schritt)
@@ -117,6 +163,9 @@ function runter(e: PointerEvent) {
   startT = fingerT
   /* Drückt man auf den Punkt, sitzt er sofort unter dem Finger; sonst gleitet er in einem Augenblick hin */
   griff = pos - fingerT
+  griffTempo = 0 // der Punkt steht beim Drücken still
+  gemessen = 0
+  landeZeit = -1
   proben = [{ z: performance.now(), t: fingerT }]
   naechster.value = Math.round(pos)
   emit('waehle', Math.round(fingerT))
@@ -141,7 +190,7 @@ function hoch(e: PointerEvent) {
   ;(e.currentTarget as SVGElement).releasePointerCapture?.(e.pointerId)
   /* Klick (der Finger hat sich kaum bewegt): Der Punkt gleitet weich zum angeklickten Strich */
   if (Math.abs(fingerT - startT) < 0.25) {
-    tempo = 0
+    tempo = gemessen
     ziel = Math.min(props.n, Math.max(0, Math.round(fingerT)))
     feder = FEDER_KLICK
     modus = 'gleiten'
@@ -257,14 +306,16 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
     </g>
 
     <!-- Ring am nächsten Strich, solange man zieht -->
-    <circle v-if="ziehen" :cx="x(naechster)" :cy="y" r="15" class="ring" />
+    <circle ref="ringEl" :cx="x(0)" :cy="y" r="15" class="ring" :class="{ 'ring--an': ziehen }" />
 
     <!-- Der Punkt mit Fähnchen: wird beim Ziehen von Hand bewegt -->
     <g ref="markeEl" class="marke" :class="{ 'marke--richtig': gruen, 'marke--blass': wahl === null, 'marke--hoch': ziehen }">
       <g class="marke__innen">
-        <line x1="0" :y1="y" x2="0" y2="38" class="stange" />
-        <path d="M0 38 L30 49 L0 60 Z" class="fahne" />
-        <circle cx="0" :cy="y" r="10" class="kugel" />
+        <g ref="huepfEl">
+          <line x1="0" :y1="y" x2="0" y2="38" class="stange" />
+          <path ref="fahneEl" d="M0 38 L30 49 L0 60 Z" class="fahne" />
+          <circle cx="0" :cy="y" r="10" class="kugel" />
+        </g>
       </g>
     </g>
   </svg>
@@ -288,7 +339,8 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .marke__innen { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.18s ease, opacity 0.2s ease; }
 .marke--hoch .marke__innen { transform: scale(1.18) translateY(-3px); }
 .marke--blass .marke__innen { opacity: 0.45; animation: hinweis 1.6s ease-in-out infinite; }
-.ring { fill: var(--aufg-weg-rot); opacity: 0.22; pointer-events: none; }
+.ring { fill: var(--aufg-weg-rot); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+.ring--an { opacity: 0.22; }
 @keyframes hinweis { 50% { opacity: 0.8; } }
 @media (prefers-reduced-motion: reduce) { .marke__innen { transition: none; animation: none !important; } }
 </style>
