@@ -15,7 +15,8 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - Am Ende: **Testliste** (was anklicken, was soll passieren) und **Liste offener Punkte**.
 - Das Kontingent der Lehrperson schonen: nie ganze grosse Dateien lesen, gezielt suchen.
 
-- **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
+- **Jede Aufgabe gehört zu einem Lernziel.** Jede neue Vorlage wird in `src/api/lernziele.ts` einem Lernziel zugeordnet (auch ab Level 4). Eine Runde prüft jedes Lernziel der Stufe; ein Stern bedeutet: alle Lernziele erreicht (alle Fragen richtig, nur wenige Hinweise).
+- **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben, **zu welchem Lernziel sie gehört**). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
 
 ## Technik
 - Erlaubt: **Vue 3** (`<script setup lang="ts">`), **TypeScript** (strict), **Vite**, **Vue Router**, **handgeschriebenes CSS** mit CSS-Variablen.

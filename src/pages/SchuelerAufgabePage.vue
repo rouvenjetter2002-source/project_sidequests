@@ -96,6 +96,14 @@ const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').
 const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value === aufgabe.value.richtig)
 const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
+/* Hinweis-Regel für den Stern: Bei einer Frage darf man Hinweise nutzen (bis 2). Die zweite Frage mit Hinweis oder der dritte Hinweis bei einer Frage kostet den Stern.
+   hinweiseRunde zählt: +1 für jede Frage mit Hinweis, +1 wenn bei einer Frage auch der dritte Hinweis gekauft wird. Der Stern bleibt, solange der Zähler höchstens «hinweiseFrei» ist. */
+const HINWEISE_PRO_FRAGE_FREI = 2
+const hinweisZaehlt = computed(() => (hinweiseDa.value === 0 || hinweiseDa.value >= HINWEISE_PRO_FRAGE_FREI ? 1 : 0))
+const sternMoeglich = computed(() => !uebung.value && !runde.value?.istMix && !verlauf.value.includes('falsch') && nachtraeglichAnzahl.value === 0 && hinweiseRunde.value <= (runde.value?.hinweiseFrei ?? 1))
+const hinweisKostetStern = computed(() => sternMoeglich.value && hinweiseRunde.value + hinweisZaehlt.value > (runde.value?.hinweiseFrei ?? 1))
+/** Der Hinweis würde den Stern kosten: erst nach einem zweiten Tippen wird er wirklich gekauft */
+const hinweisWarnung = ref(false)
 const nurVorlage = computed(() => (typeof route.query.vorlage === 'string' ? route.query.vorlage : undefined))
 const nurStufe = computed(() => {
   const n = typeof route.query.stufe === 'string' ? Number(route.query.stufe) : 0
@@ -129,6 +137,7 @@ watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe], laden, { immediat
 function neueAufgabe() {
   gewaehlt.value = null
   hinweiseDa.value = 0
+  hinweisWarnung.value = false
   zuWenig.value = false
   erklaerungOffen.value = false
   erklaerungGelesen.value = false
@@ -388,13 +397,18 @@ async function antworten(i: number, quelle: HTMLElement | null) {
 }
 
 async function hinweisKaufen() {
+  if (hinweisKostetStern.value && !hinweisWarnung.value) {
+    hinweisWarnung.value = true
+    return
+  }
+  hinweisWarnung.value = false
   const neu = await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
   if (neu === null) {
     zuWenig.value = true
     return
   }
   zaehle(neu, 0, 400)
-  hinweiseRunde.value += 1
+  hinweiseRunde.value += hinweisZaehlt.value
   hinweiseDa.value += 1
 }
 
@@ -751,13 +765,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
-          <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
+          <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
             </span>
             <span class="hinweis-knopf__text">
-              <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : 'Hinweis kaufen' }}</b>
-              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweiseRunde >= (runde?.hinweiseFrei ?? 1) ? 'Danach kein Stern mehr' : 'Der Stern bleibt' }}</small>
+              <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Stern wirklich verlieren?' : 'Hinweis kaufen' }}</b>
+              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Dann kein Stern' : 'Achtung: Danach kein Stern mehr') : sternMoeglich ? 'Der Stern bleibt' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
             </span>
             <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
           </button>
@@ -832,7 +846,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <div class="fortschritt__text">
           <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
           <template v-else-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
-          <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast mehr als {{ runde.hinweiseFrei }} Hinweis gekauft. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde mit höchstens {{ runde.hinweiseFrei }} Hinweis.</template>
+          <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
           <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
           <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
         </div>
@@ -1224,6 +1238,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   font-size: 28px;
   font-weight: 700;
 }
+.hinweis-knopf--warnung {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2));
+  box-shadow: 0 4px 0 var(--aufg-falsch-kante), 0 12px 20px -8px var(--aufg-schatten-dunkel), inset 0 1px 0 var(--aufg-weiss-leicht);
+}
+.hinweis-knopf--warnung { color: var(--aufg-frage-text); }
+.hinweis-knopf--warnung .hinweis-knopf__text small { opacity: 1; font-weight: 700; }
+.hinweis-knopf--sicher { outline: 3px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .hinweis-knopf--leer {
   background: var(--aufg-zweit-flaeche);
   border: 1px solid var(--aufg-zweit-rand);

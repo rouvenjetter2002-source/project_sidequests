@@ -34,6 +34,7 @@ onMounted(async () => {
             <RouterLink class="typ" :to="{ path: `/schueler/aufgabe/${t.fachId}/${t.themaId}`, query: { vorlage: t.vorlage } }">
               <strong>{{ t.name }}</strong>
               <span>{{ t.anzahl }} Aufgaben</span>
+              <small :class="t.lernziel ? 'lz' : 'lz lz--fehlt'">{{ t.lernziel ? `Lernziel: ${t.lernziel}` : 'Achtung: noch kein Lernziel!' }}</small>
             </RouterLink>
           </li>
         </ul>
@@ -70,5 +71,8 @@ h3 { margin: 0; font-size: var(--text-normal); color: var(--farbe-akzent); }
 .liste { display: flex; flex-direction: column; gap: var(--abstand-2); margin: 0; padding: 0; list-style: none; }
 .typ { display: flex; justify-content: space-between; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4); border: 2px solid var(--farbe-rand); border-radius: var(--radius); color: var(--farbe-text); text-decoration: none; }
 .typ:hover { border-color: var(--farbe-akzent); }
+.typ { flex-wrap: wrap; }
+.lz { flex-basis: 100%; color: var(--farbe-text-leise); font-size: var(--text-klein, 0.9em); }
+.lz--fehlt { color: var(--farbe-fehler, #ff6b6b); font-weight: 700; }
 .typ span { color: var(--farbe-text-leise); }
 </style>

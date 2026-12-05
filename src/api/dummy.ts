@@ -132,7 +132,7 @@ const verwendet = ladeVerwendet()
 const RUNDENLAENGE = 10
 /** Für einen Stern müssen alle Aufgaben der Runde richtig sein */
 const STERN_AB = 100
-/** So viele Hinweise darf man in einer Runde kaufen und bekommt den Stern trotzdem */
+/** Hinweis-Zähler, bis zu dem der Stern bleibt: Bei 1 Frage darf man Hinweise nutzen (dort höchstens 2). Gezählt wird in der Seite (SchuelerAufgabePage) */
 const HINWEISE_FREI = 1
 /* Einstellungen pro Klasse und welche Erklärungen ein Kind schon gesehen hat: im Browser gemerkt */
 const KLASSE_SCHLUESSEL = 'sidequests-test-klasse'
@@ -528,12 +528,12 @@ export const dummyApi: Api = {
     return kopie(s ? erzeugeStart(s) : null)
   },
   getAufgabenTypen: () => {
-    const typen = new Map<string, { vorlage: string; name: string; anzahl: number; stufe: Stufe; fachId: string; themaId: string }>()
+    const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string }>()
     for (const a of aufgabenPool) {
       const v = a.vorlage ?? a.themaId
       const t = typen.get(v)
       if (t) t.anzahl += 1
-      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId })
+      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId })
     }
     return kopie([...typen.values()])
   },

@@ -368,6 +368,7 @@ export interface Runde {
   /** Ab so vielen Prozent gibt es einen Stern (heute fest 100: alle Aufgaben richtig) */
   sternAb: number
   /** So viele Hinweise darf man kaufen und bekommt den Stern trotzdem */
+  /** Hinweis-Zähler, bis zu dem der Stern bleibt (1 = bei einer Frage darf man Hinweise nutzen, bei dieser höchstens 2) */
   hinweiseFrei: number
   /** Für das Thema gibt es Aufgaben, aber dieses Kind hat schon alle gelöst */
   alleGeloest: boolean
@@ -396,6 +397,8 @@ export interface RundenErgebnis {
 export interface AufgabenTyp {
   vorlage: string
   name: string
+  /** Zu welchem Lernziel der Typ gehört. null = fehlt noch (jede Aufgabe braucht ein Lernziel) */
+  lernziel: string | null
   anzahl: number
   stufe: Stufe
   fachId: Id

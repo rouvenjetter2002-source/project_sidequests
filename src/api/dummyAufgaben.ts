@@ -4,6 +4,7 @@
   Noch nicht freigegeben (Code ist da, aber nicht geladen): ungefaerbtenBruchteilAufgaben, bruchWortZuBildAufgaben.
 */
 import type { Aufgabe } from './types'
+import { lernzielVon } from './lernziele'
 import { bruchFaerbenAufgaben, bruchSprechenAufgaben, stimmtDasAufgaben, bruchVergleichenAufgaben, bruchVergleichenZaehlerAufgaben, bruchHaelfteAufgaben, zahlenstrahlAblesenAufgaben, zahlenstrahlSetzenAufgaben, bruchOrdnenAufgaben, bruchMengeAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben, erweiternBildAufgaben, erweiternZahlenAufgaben, erweiternErgaenzenAufgaben, kuerzenBildAufgaben, kuerzenZahlenAufgaben, gleichwertigAufgaben, kuerzenMaximalAufgaben, kuerzenEingabeAufgaben, erweiternEingabeAufgaben } from './vorlagen'
 
 export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1), ...stimmtDasAufgaben('m2', 1), ...bruchVergleichenAufgaben('m2', 2), ...bruchVergleichenZaehlerAufgaben('m2', 2), ...bruchHaelfteAufgaben('m2', 2), ...zahlenstrahlAblesenAufgaben('m2', 2), ...zahlenstrahlSetzenAufgaben('m2', 2), ...bruchOrdnenAufgaben('m2', 2), ...bruchMengeAufgaben('m2', 2), ...erweiternBildAufgaben('m2', 3), ...erweiternZahlenAufgaben('m2', 3), ...erweiternErgaenzenAufgaben('m2', 3), ...kuerzenBildAufgaben('m2', 3), ...kuerzenZahlenAufgaben('m2', 3), ...gleichwertigAufgaben('m2', 3), ...kuerzenMaximalAufgaben('m2', 3), ...kuerzenEingabeAufgaben('m2', 3), ...erweiternEingabeAufgaben('m2', 3)]
@@ -33,4 +34,10 @@ export const vorlagenNamen: Record<string, string> = {
   'kuerzen-eingabe': 'Selbst kürzen (Eingabe)',
   'erweitern-eingabe': 'Selbst erweitern (Eingabe)',
   'bruch-sprechen': 'Brüche sagen und schreiben (Theorie, Auswahl)',
+}
+
+/* Jede Aufgabe gehört zu einem Lernziel (src/api/lernziele.ts). Fehlt eines, kommt beim Entwickeln eine Warnung. */
+if (import.meta.env.DEV) {
+  const ohne = [...new Set(aufgabenPool.filter((a) => !lernzielVon(a.vorlage)).map((a) => a.vorlage ?? a.themaId))]
+  if (ohne.length > 0) console.warn(`Aufgabentypen ohne Lernziel: ${ohne.join(', ')}. Bitte in src/api/lernziele.ts eintragen.`)
 }
