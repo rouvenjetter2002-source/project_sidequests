@@ -13,8 +13,7 @@ const bruch = (z: number, n: number) => `{${z}|${n}}`
 /** «1 Teil ist» / «5 Teile sind» */
 /** «ein gefärbtes Teil» / «3 gefärbte Teile» */
 const gefaerbteTeile = (z: number) => (z === 1 ? 'ein gefärbtes Teil' : `${z} gefärbte Teile`)
-/** «1 Teil» / «3 Teile» */
-const nTeile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
+
 /** «ist 1 Teil» / «sind 3 Teile» (Verb vorne: «Bei … ist 1 Teil gefärbt») */
 const sindTeile = (x: number) => (x === 1 ? 'ist 1 Teil' : `sind ${x} Teile`)
 const teileSind = (x: number) => (x === 1 ? '1 Teil ist' : `${x} Teile sind`)
@@ -72,10 +71,10 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt.`,
         },
         antworten: [
-          { text: bruch(k, n), feedback: `Richtig! Das Bild hat ${n} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt. Das ergibt ${bruch(k, n)}.` },
-          { text: bruch(m, n), feedback: `${m === 1 ? 'Das ist das ungefärbte Teil' : `Das sind die ${m} ungefärbten Teile`}. Gefragt sind aber die gefärbten Teile: ${k} von ${n}.` },
-          { text: bruch(k, m), feedback: `Der Nenner ${m} zählt nur ${m === 1 ? 'das ungefärbte Teil' : 'die ungefärbten Teile'}. Er muss alle ${n} Teile zählen.` },
-          { text: bruch(n, k), feedback: `Zähler und Nenner sind vertauscht. ${k === 1 ? 'Das gefärbte Teil gehört' : `Die ${k} gefärbten Teile gehören`} nach oben, alle ${n} Teile nach unten.` },
+          { text: bruch(k, n), feedback: `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.` },
+          { text: bruch(m, n), feedback: `Du hast die ungefärbten Teile gezählt. Gefragt sind die gefärbten.` },
+          { text: bruch(k, m), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur ${m === 1 ? 'das ungefärbte' : 'die ungefärbten'}.` },
+          { text: bruch(n, k), feedback: `Vertauscht! Oben stehen die gefärbten Teile (${k}), unten alle (${n}).` },
         ],
         richtig: 0,
         mischen: true,
@@ -141,10 +140,10 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         frage: `Welches Bild zeigt ${bruch(k, n)}?`,
         bild: null,
         antworten: [
-          bildAntwort(richtig, `Richtig! Das Bild hat ${n} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt: ${bruch(k, n)}.`),
-          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt, also ${bruch(a[0], n)}. Gesucht ist ${bruch(k, n)}: ${k === 1 ? '1 gefärbtes Teil' : `${k} gefärbte Teile`}.`),
-          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt, also ${bruch(b[0], n)}. Gesucht ${k === 1 ? 'ist 1 gefärbtes Teil' : `sind ${k} gefärbte Teile`}.`),
-          bildAntwort(c, `Hier ${k === 1 ? 'ist 1 Teil' : `sind ${k} Teile`} gefärbt, aber das Bild hat ${c[1]} Teile. Der Nenner ${n} sagt: Das Bild muss ${n} gleich grosse Teile haben.`),
+          bildAntwort(richtig, `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.`),
+          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt: ${bruch(a[0], n)}. Gesucht ist ${bruch(k, n)}.`),
+          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt: ${bruch(b[0], n)}. Gesucht ist ${bruch(k, n)}.`),
+          bildAntwort(c, `Dieses Bild hat ${c[1]} Teile. Gesucht sind ${n} Teile.`),
         ],
         richtig: 0,
         mischen: true,
@@ -208,8 +207,8 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           frage: `Welche Zahl ist der ${unten ? 'Nenner' : 'Zähler'} von ${bruch(k, n)}?`,
           bild: null,
           antworten: [
-            { text: String(richtigZahl), feedback: `Richtig! ${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}: ${unten ? 'Er steht unter dem Strich.' : 'Er steht über dem Strich.'}` },
-            { text: String(andere), feedback: `${andere} ist der ${unten ? 'Zähler (oben)' : 'Nenner (unten)'}. Gefragt ist der ${unten ? 'Nenner' : 'Zähler'}, also die Zahl ${unten ? 'unter' : 'über'} dem Strich: ${richtigZahl}.` },
+            { text: String(richtigZahl), feedback: `Richtig! ${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}.` },
+            { text: String(andere), feedback: `Nein, ${andere} ist der ${unten ? 'Zähler (oben)' : 'Nenner (unten)'}. Gesucht ist ${richtigZahl}.` },
           ],
           richtig: 0,
           mischen: true,
@@ -247,10 +246,10 @@ export function ungefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Au
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt, die anderen sind weiss.`,
         },
         antworten: [
-          { text: bruch(m, n), feedback: `Richtig! Von ${n} Teilen ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt, also ${m === 1 ? 'ist 1 Teil' : `sind ${m}`} nicht gefärbt: ${bruch(m, n)}.` },
-          { text: bruch(k, n), feedback: `Das ist der gefärbte Teil: ${k} von ${n}. Gefragt sind aber die Teile, die NICHT gefärbt sind.` },
-          { text: bruch(n, m), feedback: `Zähler und Nenner sind vertauscht. ${m === 1 ? 'Das ungefärbte Teil gehört' : `Die ${m} ungefärbten Teile gehören`} nach oben, alle ${n} Teile nach unten.` },
-          { text: bruch(m, k), feedback: `Der Nenner ${k} zählt nur die gefärbten Teile. Er muss alle ${n} Teile zählen.` },
+          { text: bruch(m, n), feedback: `Richtig! ${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt: ${bruch(m, n)}.` },
+          { text: bruch(k, n), feedback: `Das sind die gefärbten Teile. Gefragt sind die ungefärbten.` },
+          { text: bruch(n, m), feedback: `Vertauscht! Oben stehen die ungefärbten Teile (${m}), unten alle (${n}).` },
+          { text: bruch(m, k), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur die gefärbten.` },
         ],
         richtig: 0,
         mischen: true,
@@ -319,10 +318,10 @@ export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         frage: `Welches Bild zeigt ${wort}?`,
         bild: null,
         antworten: [
-          bild([k, d], `Richtig! ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} heisst ${bruch(k, d)}: Das Bild hat ${d} gleich grosse Teile, davon ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt.`),
-          bild(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt: ${bruch(a[0], d)}. Gesucht ist ${wort} = ${bruch(k, d)}.`),
-          bild(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt: ${bruch(b[0], d)}. Gesucht ist ${wort} = ${bruch(k, d)}.`),
-          bild(c, `Hier ist das Ganze in ${c[1]} Teile geteilt. ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} braucht ${d} gleich grosse Teile.`),
+          bild([k, d], `Richtig! ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} ist ${bruch(k, d)}: ${d} Teile, ${k} gefärbt.`),
+          bild(a, `Hier ist ${bruch(a[0], d)} gefärbt. Gesucht ist ${bruch(k, d)}.`),
+          bild(b, `Hier ist ${bruch(b[0], d)} gefärbt. Gesucht ist ${bruch(k, d)}.`),
+          bild(c, `Dieses Bild hat ${c[1]} Teile. Gesucht sind ${d} Teile.`),
         ],
         richtig: 0,
         mischen: true,
@@ -366,18 +365,18 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           svg: bildSvg(form, n, k),
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt.`,
         },
-        antworten: [{ text: bruch(k, n), feedback: `Richtig! Von ${n} Teilen ${k === 1 ? 'ist 1 Teil' : `sind ${k}`} gefärbt: ${bruch(k, n)}.` }],
+        antworten: [{ text: bruch(k, n), feedback: `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.` }],
         richtig: 0,
         mischen: false,
         eingabe: {
           zaehler: k,
           nenner: n,
           rueck: {
-            vertauscht: 'Fast! Der Zähler steht oben und zählt die gefärbten Teile. Der Nenner steht unten.',
+            vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
             zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.',
-            nenner: 'Der Zähler stimmt. Zähle jetzt alle Teile, nicht nur die gefärbten.',
+            nenner: 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten.',
             beide: 'Zähle zuerst alle Teile (Nenner), dann die gefärbten (Zähler).',
-            gleichwertig: `Fast! Dein Bruch hat den gleichen Wert. Hier ist aber gefragt: Wie viele Teile hat das Bild (Nenner), und wie viele davon sind gefärbt (Zähler)?`,
+            gleichwertig: `Fast! Dein Bruch hat den gleichen Wert. Schreibe aber alle Teile unten und die gefärbten oben.`,
           },
         },
         hinweise: [
@@ -426,8 +425,8 @@ export function bruchFaerbenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           k,
           form,
           rueck: {
-            zuWenig: `Du hast [ist] gefärbt, gesucht sind [k]. Es fehlen noch: [fehlt].`,
-            zuViel: `Du hast [ist] gefärbt, gesucht sind [k]. Zu viel gefärbt: [zuviel].`,
+            zuWenig: `Du hast [ist] gefärbt. Es fehlen noch: [fehlt].`,
+            zuViel: `Du hast [ist] gefärbt. Zu viel gefärbt: [zuviel].`,
           },
         },
         hinweise: [
@@ -485,17 +484,17 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       const nahe = n + 1 // falsches Wort: ein Teil mehr
       // A) Wort wird Bruch
       const dritteA = k > 1
-        ? { text: bruch(1, n), feedback: `Das ist nur ein ${name}. Bei «${w}» sind es ${k} davon: ${k} kommt oben hin.` }
-        : { text: bruch(2, n), feedback: `Das wären zwei ${name}. «${w}» ist nur ein Teil, also ${bruch(1, n)}.` }
+        ? { text: bruch(1, n), feedback: `Das ist nur ein ${name}. Bei «${w}» sind es ${k}: ${k} kommt oben hin.` }
+        : { text: bruch(2, n), feedback: `Das wären zwei ${name}. «${w}» ist nur ein Teil: ${bruch(1, n)}.` }
       einfach(
         `wort-${n}-${k}`,
         schwer(n),
         `Wie schreibt man «${w}» als Bruch?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! «${w}»: ${nTeile(k)} (oben), und ${name} heisst, dass es ${n} gleich grosse Teile gibt (unten).` },
+          { text: bruch(k, n), feedback: `Richtig! ${k} oben, ${n} unten (${name}).` },
           [
-            { text: bruch(n, k), feedback: `Fast: Zähler und Nenner sind vertauscht. Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
-            { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} würde ${nahe} Teile heissen. ${name} heisst ${n} gleich grosse Teile: ${bruch(k, n)}.` },
+            { text: bruch(n, k), feedback: `Vertauscht! Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
+            { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} sind ${nahe} Teile. ${name} sind ${n} Teile: ${bruch(k, n)}.` },
             dritteA,
           ],
         ),
@@ -510,17 +509,17 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       const falschNenner = wort(k, nahe)
       const falschZaehler = wort(k + 1 <= 9 ? k + 1 : k - 1, n)
       const dritteB = k >= 2
-        ? { text: gross(wort(n, k)), feedback: `Das ist vertauscht: Der Zähler (${k}) wird zuerst gesagt, der Nenner (${n}) gibt das Wort.` }
-        : { text: gross(wort(k, n >= 5 ? n - 2 : n + 2)), feedback: `Das Wort kommt vom Nenner (unten). Unten steht ${n}, das heisst ${name}.` }
+        ? { text: gross(wort(n, k)), feedback: `Vertauscht! Zuerst kommt der Zähler (${k}), das Wort kommt vom Nenner (${n}).` }
+        : { text: gross(wort(k, n >= 5 ? n - 2 : n + 2)), feedback: `Das Wort kommt vom Nenner. Unten steht ${n}: ${name}.` }
       einfach(
         `lesen-${n}-${k}`,
         schwer(n),
         `Wie liest man ${bruch(k, n)}?`,
         antworten(
-          { text: gross(w), feedback: `Richtig! ${bruch(k, n)}: oben ${k}, unten ${n} (${name}). Also «${w}».` },
+          { text: gross(w), feedback: `Richtig! Oben ${k}, unten ${n} (${name}): «${w}».` },
           [
             { text: gross(falschNenner), feedback: `Unten steht ${n}, nicht ${nahe}. ${n} Teile heissen ${name}.` },
-            { text: gross(falschZaehler), feedback: `Oben steht ${k}, nicht ${k + 1 <= 9 ? k + 1 : k - 1}. Die obere Zahl sagt, wie viele Teile gemeint sind.` },
+            { text: gross(falschZaehler), feedback: `Oben steht ${k}, nicht ${k + 1 <= 9 ? k + 1 : k - 1}.` },
             dritteB,
           ],
         ),
@@ -536,17 +535,17 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       const sache = sachen[(n + k) % sachen.length]
       const stuecke = (x: number) => (x === 1 ? '1 Stück' : `${x} Stücke`)
       const dritteC = k > 1
-        ? { text: bruch(1, n), feedback: `Das wäre nur 1 Stück von ${n}. Du hast ${k} Stücke gegessen: ${bruch(k, n)}.` }
-        : { text: bruch(2, n), feedback: `Das wären 2 Stücke von ${n}. Du hast nur 1 Stück gegessen: ${bruch(1, n)}.` }
+        ? { text: bruch(1, n), feedback: `Das wäre nur 1 Stück. Du hast ${k} gegessen.` }
+        : { text: bruch(2, n), feedback: `Das wären 2 Stücke. Du hast nur 1 gegessen.` }
       einfach(
         `von-${n}-${k}`,
         schwer(n),
         `Eine ${sache} ist in ${n} gleich grosse Stücke geteilt. Du isst ${stuecke(k)}. Welcher Bruch ist das?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! ${k} von ${n} Stücken ist ${bruch(k, n)}: ${nTeile(k)} gegessen (oben), ${n} Teile insgesamt (unten).` },
+          { text: bruch(k, n), feedback: `Richtig! ${k} gegessen (oben), ${n} insgesamt (unten).` },
           [
-            { text: bruch(n, k), feedback: `Vertauscht: Oben steht, wie viele Stücke du gegessen hast (${k}), unten, wie viele Stücke es insgesamt gibt (${n}).` },
-            { text: bruch(k, n + k), feedback: `Du hast ${k} und ${n} zusammengezählt. Unten steht aber nur, in wie viele Stücke das Ganze geteilt ist: ${n}.` },
+            { text: bruch(n, k), feedback: `Vertauscht! Oben: gegessen (${k}). Unten: insgesamt (${n}).` },
+            { text: bruch(k, n + k), feedback: `Unten steht nicht ${k} + ${n}, sondern nur die Zahl aller Stücke: ${n}.` },
             dritteC,
           ],
         ),
@@ -565,44 +564,44 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   d('haelfte-bruch', 'Welcher Bruch ist die Hälfte?',
     { text: bruch(1, 2), feedback: 'Richtig! Die Hälfte ist 1 von 2 gleich grossen Teilen.' },
     [
-      { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: das Ganze ist in 3 Teile geteilt, nicht in 2.' },
-      { text: bruch(2, 1), feedback: 'Vertauscht: Die Hälfte ist 1 Teil von 2, also {1|2}.' },
-      { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: das Ganze ist in 4 Teile geteilt, nicht in 2.' },
+      { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: 3 Teile, nicht 2.' },
+      { text: bruch(2, 1), feedback: 'Vertauscht! Die Hälfte ist {1|2}.' },
+      { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: 4 Teile, nicht 2.' },
     ], 'Hälfte: Das Ganze hat 2 gleich grosse Teile. Du nimmst 1 davon.')
   d('viertel-bruch', 'Welcher Bruch ist ein Viertel?',
     { text: bruch(1, 4), feedback: 'Richtig! Ein Viertel ist 1 von 4 gleich grossen Teilen.' },
     [
-      { text: bruch(4, 1), feedback: 'Vertauscht: Ein Viertel ist 1 Teil von 4, also {1|4}.' },
-      { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: das Ganze ist in 2 Teile geteilt, nicht in 4.' },
-      { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: das Ganze ist in 3 Teile geteilt, nicht in 4.' },
+      { text: bruch(4, 1), feedback: 'Vertauscht! Ein Viertel ist {1|4}.' },
+      { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: 2 Teile, nicht 4.' },
+      { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: 3 Teile, nicht 4.' },
     ], 'Viertel kommt von «vier»: Das Ganze wird in 4 gleich grosse Teile geteilt.')
   d('drittel-bruch', 'Welcher Bruch ist ein Drittel?',
     { text: bruch(1, 3), feedback: 'Richtig! Ein Drittel ist 1 von 3 gleich grossen Teilen.' },
     [
-      { text: bruch(3, 1), feedback: 'Vertauscht: Ein Drittel ist 1 Teil von 3, also {1|3}.' },
-      { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: das Ganze ist in 2 Teile geteilt, nicht in 3.' },
-      { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: das Ganze ist in 4 Teile geteilt, nicht in 3.' },
+      { text: bruch(3, 1), feedback: 'Vertauscht! Ein Drittel ist {1|3}.' },
+      { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: 2 Teile, nicht 3.' },
+      { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: 4 Teile, nicht 3.' },
     ], 'Drittel kommt von «drei»: Das Ganze wird in 3 gleich grosse Teile geteilt.')
   d('haelfte-wort', `Wie sagt man zu ${bruch(1, 2)}?`,
     { text: 'Die Hälfte', feedback: 'Richtig! {1|2} sagt man «die Hälfte».' },
     [
-      { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|2} ist das Ganze in 2 Teile geteilt.' },
-      { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|2} ist das Ganze in 2 Teile geteilt.' },
-      { text: 'Zwei Ganze', feedback: 'Ganze wären mehr als ein Ganzes. {1|2} ist weniger als ein Ganzes: die Hälfte.' },
+      { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|2} sind es 2 Teile.' },
+      { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|2} sind es 2 Teile.' },
+      { text: 'Zwei Ganze', feedback: 'Ganze sind mehr als 1. {1|2} ist weniger als ein Ganzes.' },
     ], 'Unten steht 2: Das Ganze ist in 2 gleich grosse Teile geteilt. Dafür gibt es ein besonderes Wort.')
   d('viertel-wort', `Wie sagt man zu ${bruch(1, 4)}?`,
     { text: 'Ein Viertel', feedback: 'Richtig! {1|4} sagt man «ein Viertel».' },
     [
-      { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|4} ist das Ganze in 4 Teile geteilt.' },
-      { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|4} ist das Ganze in 4 Teile geteilt.' },
-      { text: 'Vier Ganze', feedback: 'Ganze wären mehr als ein Ganzes. {1|4} ist nur ein kleiner Teil: ein Viertel.' },
+      { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|4} sind es 4 Teile.' },
+      { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|4} sind es 4 Teile.' },
+      { text: 'Vier Ganze', feedback: 'Ganze sind mehr als 1. {1|4} ist weniger als ein Ganzes.' },
     ], 'Unten steht 4: Das Ganze ist in 4 gleich grosse Teile geteilt.')
   d('drittel-wort', `Wie sagt man zu ${bruch(1, 3)}?`,
     { text: 'Ein Drittel', feedback: 'Richtig! {1|3} sagt man «ein Drittel».' },
     [
-      { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|3} ist das Ganze in 3 Teile geteilt.' },
-      { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|3} ist das Ganze in 3 Teile geteilt.' },
-      { text: 'Drei Ganze', feedback: 'Ganze wären mehr als ein Ganzes. {1|3} ist nur ein kleiner Teil: ein Drittel.' },
+      { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|3} sind es 3 Teile.' },
+      { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|3} sind es 3 Teile.' },
+      { text: 'Drei Ganze', feedback: 'Ganze sind mehr als 1. {1|3} ist weniger als ein Ganzes.' },
     ], 'Unten steht 3: Das Ganze ist in 3 gleich grosse Teile geteilt.')
   return ergebnis
 }
@@ -654,13 +653,13 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   // A) Begriffe
   const ZN = 'Der Zähler ist die obere Zahl, der Nenner die untere. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.'
   aussage('a1', 1, 'Der Nenner steht unter dem Bruchstrich.', true, 'Der Nenner ist die untere Zahl.', ZN)
-  aussage('a2', 1, 'Im Nenner steht, in wie viele gleich grosse Teile das Ganze geteilt ist.', true, 'Der Nenner (unten) sagt, in wie viele gleich grosse Teile das Ganze geteilt ist.', ZN)
+  aussage('a2', 1, 'Im Nenner steht, in wie viele gleich grosse Teile das Ganze geteilt ist.', true, 'Der Nenner (unten): in wie viele Teile geteilt wird.', ZN)
   aussage('a3', 1, 'Der Zähler steht über dem Bruchstrich.', true, 'Der Zähler ist die obere Zahl.', ZN)
-  aussage('a4', 1, 'Der Zähler sagt, wie viele Teile gemeint sind.', true, 'Der Zähler (oben) sagt, wie viele Teile gemeint sind.', ZN)
-  aussage('a5', 1, 'Der Zähler steht unter dem Bruchstrich.', false, 'Der Zähler steht über dem Bruchstrich. Unter dem Strich steht der Nenner.', ZN)
-  aussage('a6', 1, 'Der Nenner sagt, wie viele Teile gefärbt sind.', false, 'Wie viele Teile gemeint sind, sagt der Zähler (oben). Der Nenner (unten) sagt, in wie viele Teile geteilt wird.', ZN)
-  aussage('a7', 1, 'Der Nenner steht über dem Bruchstrich.', false, 'Der Nenner steht unter dem Bruchstrich. Über dem Strich steht der Zähler.', ZN)
-  aussage('a8', 1, 'Der Zähler sagt, in wie viele Teile das Ganze geteilt ist.', false, 'Das sagt der Nenner (unten). Der Zähler (oben) sagt, wie viele Teile gemeint sind.', ZN)
+  aussage('a4', 1, 'Der Zähler sagt, wie viele Teile gemeint sind.', true, 'Der Zähler (oben): wie viele Teile gemeint sind.', ZN)
+  aussage('a5', 1, 'Der Zähler steht unter dem Bruchstrich.', false, 'Der Zähler steht über dem Strich. Darunter steht der Nenner.', ZN)
+  aussage('a6', 1, 'Der Nenner sagt, wie viele Teile gefärbt sind.', false, 'Das sagt der Zähler (oben).', ZN)
+  aussage('a7', 1, 'Der Nenner steht über dem Bruchstrich.', false, 'Der Nenner steht unter dem Strich.', ZN)
+  aussage('a8', 1, 'Der Zähler sagt, in wie viele Teile das Ganze geteilt ist.', false, 'Das sagt der Nenner (unten).', ZN)
 
   for (let n = 3; n <= 10; n++) {
     const k = zaehlerFuer(n)
@@ -668,20 +667,20 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     // B) Zahlen im Bruch: drei Muster, die Wahrheit wechselt
     const w1 = n % 2 === 0
     if (n % 4 < 2) {
-      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Nenner ${w1 ? n : k}.`, w1, `Beim Bruch ${b} ist der Nenner ${n} (die untere Zahl). Der Zähler ist ${k}.`, `Bei ${b} steht oben die ${k} und unten die ${n}. Der Nenner ist die untere Zahl.`)
+      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Nenner ${w1 ? n : k}.`, w1, `Beim Bruch ${b} ist der Nenner ${n} (unten).`, `Der Nenner ist die untere Zahl: bei ${b} die ${n}.`)
     } else {
-      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Zähler ${w1 ? k : n}.`, w1, `Beim Bruch ${b} ist der Zähler ${k} (die obere Zahl). Der Nenner ist ${n}.`, `Bei ${b} steht oben die ${k} und unten die ${n}. Der Zähler ist die obere Zahl.`)
+      aussage(`b1-${n}`, schwer(n), `Beim Bruch ${b} ist der Zähler ${w1 ? k : n}.`, w1, `Beim Bruch ${b} ist der Zähler ${k} (oben).`, `Der Zähler ist die obere Zahl: bei ${b} die ${k}.`)
     }
     const w2 = (n + 1) % 2 === 0
-    aussage(`b2-${n}`, schwer(n), `Bei ${b} ist das Ganze in ${w2 ? n : k} gleich grosse Teile geteilt.`, w2, `Bei ${b} ist das Ganze in ${n} gleich grosse Teile geteilt, denn der Nenner (unten) ist ${n}.`, `Die Zahl, in wie viele Teile geteilt wird, steht unten (Nenner). Bei ${b} ist das die ${n}.`)
+    aussage(`b2-${n}`, schwer(n), `Bei ${b} ist das Ganze in ${w2 ? n : k} gleich grosse Teile geteilt.`, w2, `Bei ${b} ist das Ganze in ${n} Teile geteilt: Der Nenner ist ${n}.`, `Das sagt der Nenner (unten): bei ${b} die ${n}.`)
     const w3 = (n + 2) % 2 === 0
-    aussage(`b3-${n}`, schwer(n), `Bei ${b} ${sindTeile(w3 ? k : n)} gefärbt.`, w3, `Bei ${b} ${sindTeile(k)} gefärbt, denn der Zähler (oben) ist ${k}. Geteilt ist in ${n} Teile.`, `Wie viele Teile gefärbt sind, sagt der Zähler (oben). Bei ${b} ist das die ${k}.`)
+    aussage(`b3-${n}`, schwer(n), `Bei ${b} ${sindTeile(w3 ? k : n)} gefärbt.`, w3, `Bei ${b} ${sindTeile(k)} gefärbt: Der Zähler ist ${k}.`, `Das sagt der Zähler (oben): bei ${b} die ${k}.`)
 
     // C) Wörter und Zeichen
     const w = wort(k, n)
     const wahrC = Math.floor(n / 2) % 2 === 0
     if (n % 2 === 0) {
-      aussage(`c-${n}`, schwer(n), `«${gross(w)}» schreibt man ${wahrC ? b : bruch(n, k)}.`, wahrC, `«${gross(w)}» schreibt man ${b}: ${k} oben (Zähler), und ${BRUCHNAME[n]} heisst ${n} Teile, also ${n} unten (Nenner).`, `Die Zahl vor dem Wort kommt oben hin (${k}). Das Wort sagt, wie viele Teile es gibt: ${BRUCHNAME[n]} = ${n}.`)
+      aussage(`c-${n}`, schwer(n), `«${gross(w)}» schreibt man ${wahrC ? b : bruch(n, k)}.`, wahrC, `«${gross(w)}» schreibt man ${b}: ${k} oben, ${n} unten (${BRUCHNAME[n]}).`, `Die Zahl vor dem Wort kommt oben hin (${k}). Das Wort sagt, wie viele Teile es gibt: ${BRUCHNAME[n]} = ${n}.`)
     } else {
       aussage(`c-${n}`, schwer(n), `${b} liest man «${wahrC ? w : wort(k, n + 1)}».`, wahrC, `${b} liest man «${w}»: oben ${k}, unten ${n} (${BRUCHNAME[n]}).`, `Oben steht ${k}, das ist «${ZAHLWORT[k]}». Unten steht ${n}, das Wort dazu ist ${BRUCHNAME[n]}.`)
     }
@@ -689,10 +688,10 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
   // D) Hälfte, Drittel, Viertel
   const HV = 'Die Hälfte ist {1|2}, ein Drittel ist {1|3}, ein Viertel ist {1|4}. Die untere Zahl sagt, in wie viele Teile geteilt wird.'
-  aussage('d1', 1, 'Die Hälfte schreibt man {1|2}.', true, 'Die Hälfte ist 1 von 2 gleich grossen Teilen: {1|2}.', HV)
-  aussage('d2', 1, 'Ein Viertel schreibt man {1|3}.', false, 'Ein Viertel ist 1 von 4 gleich grossen Teilen: {1|4}. {1|3} ist ein Drittel.', HV)
-  aussage('d3', 1, '«3 von 4» ist dasselbe wie {3|4}.', true, '«3 von 4» heisst: 3 Teile von 4 Teilen, also {3|4}.', HV)
-  aussage('d4', 1, '«3 von 4» ist dasselbe wie {4|3}.', false, '«3 von 4» heisst: 3 Teile (oben) von 4 Teilen (unten), also {3|4}.', HV)
+  aussage('d1', 1, 'Die Hälfte schreibt man {1|2}.', true, 'Die Hälfte ist {1|2}.', HV)
+  aussage('d2', 1, 'Ein Viertel schreibt man {1|3}.', false, 'Ein Viertel ist {1|4}. {1|3} ist ein Drittel.', HV)
+  aussage('d3', 1, '«3 von 4» ist dasselbe wie {3|4}.', true, '«3 von 4» ist {3|4}.', HV)
+  aussage('d4', 1, '«3 von 4» ist dasselbe wie {4|3}.', false, '«3 von 4»: 3 oben, 4 unten: {3|4}.', HV)
   return ergebnis
 }
 
@@ -732,9 +731,9 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   ]
   const wortGross = (gross: boolean) => (gross ? 'grösser' : 'kleiner')
   const feedbackRichtig = (n: number, wahl: number, andere: number, gross: boolean) =>
-    `Richtig! Die Teile sind gleich gross (unten ${n}). ${bruch(wahl, n)} hat ${gross ? '' : 'nur '}${gefaerbteTeile(wahl)}, ${bruch(andere, n)} hat ${gross ? 'nur ' : ''}${gefaerbteTeile(andere)}.`
-  const feedbackFalsch = (n: number, gewaehlt: number, richtigK: number, gross: boolean) =>
-    `Die Teile sind gleich gross, denn unten steht bei beiden ${n}. Bei ${bruch(gewaehlt, n)} ${sindTeile(gewaehlt)} gefärbt, bei ${bruch(richtigK, n)} ${richtigK === 1 ? 'ist es 1 Teil' : `sind es ${richtigK}`}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${wortGross(gross)}: ${bruch(richtigK, n)}.`
+    `Richtig! Unten steht überall ${n}. ${bruch(wahl, n)} hat ${gross ? 'mehr' : 'weniger'} gefärbte Teile als ${bruch(andere, n)}.`
+  const feedbackFalsch = (n: number, _gewaehlt: number, richtigK: number, gross: boolean) =>
+    `Unten steht bei beiden ${n}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${wortGross(gross)}: ${bruch(richtigK, n)}.`
   const schwerPaar = (n: number, diff: number): Schwierigkeit =>
     (n <= 5 && diff >= 2) || (n <= 6 && diff >= 3) ? 1 : n >= 9 && diff === 1 ? 3 : 2
 
@@ -813,10 +812,10 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
         frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
         bild: null,
         antworten: [
-          { text: bruch(richtigK, n), feedback: `Richtig! Alle drei haben gleich grosse Teile (unten ${n}). ${bruch(richtigK, n)} hat ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile: ${richtigK}.` },
+          { text: bruch(richtigK, n), feedback: `Richtig! Unten steht überall ${n}. ${bruch(richtigK, n)} hat ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile.` },
           ...rest.map((k) => ({
             text: bruch(k, n),
-            feedback: `Alle drei Brüche haben gleich grosse Teile (unten ${n}). Der ${gross ? 'grösste' : 'kleinste'} hat ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile: ${bruch(richtigK, n)}. Bei ${bruch(k, n)} sind es ${k}.`,
+            feedback: `Unten steht überall ${n}. Zähle oben: ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile hat ${bruch(richtigK, n)}.`,
           })),
         ],
         richtig: 0,
@@ -870,10 +869,10 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
     'Schau auf die Grösse eines einzelnen Teils: Ist ein Achtel grösser oder kleiner als ein Viertel?',
     'Stell dir eine Pizza vor: In 8 Stücke geschnitten sind die Stücke kleiner als in 4 Stücke geschnitten.',
   ]
-  const feedbackRichtig = (z: number, wahl: number, andere: number, gross: boolean) =>
-    `Richtig! Beide haben ${gefaerbteTeile(z)}, aber ${BRUCHNAME[wahl]} sind ${gross ? 'grösser' : 'kleiner'} als ${BRUCHNAME[andere]}. Darum ist ${bruch(z, wahl)} ${wortGross(gross)}.`
-  const feedbackFalsch = (z: number, gewaehlt: number, richtigN: number, gross: boolean) =>
-    `Fast. Beachte: Je mehr Teile ein Ganzes hat, desto kleiner sind die Teile. ${BRUCHNAME[gewaehlt]} sind ${gross ? 'kleiner' : 'grösser'} als ${BRUCHNAME[richtigN]}, darum ist ${bruch(z, richtigN)} ${wortGross(gross)}.`
+  const feedbackRichtig = (z: number, wahl: number, _andere: number, gross: boolean) =>
+    `Richtig! Oben steht bei beiden ${z}. ${BRUCHNAME[wahl]} sind ${gross ? 'grösser' : 'kleiner'}: ${bruch(z, wahl)} ist ${wortGross(gross)}.`
+  const feedbackFalsch = (z: number, _gewaehlt: number, richtigN: number, gross: boolean) =>
+    `Fast. Mehr Teile heisst kleinere Teile. Darum ist ${bruch(z, richtigN)} ${wortGross(gross)}.`
 
   // Alle Möglichkeiten (Zähler 1 bis 4, Nenner 3 bis 10), gleichmässig verteilt ausgewählt
   const alle: [number, number, number][] = []
@@ -940,10 +939,10 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
       bild: null,
       antworten: [
-        { text: bruch(z, richtigN), feedback: `Richtig! Alle drei haben ${gefaerbteTeile(z)}. ${BRUCHNAME[richtigN]} sind ${gross ? 'am grössten' : 'am kleinsten'}, darum ist ${bruch(z, richtigN)} ${gross ? 'der grösste' : 'der kleinste'}.` },
+        { text: bruch(z, richtigN), feedback: `Richtig! Oben steht überall ${z}. ${BRUCHNAME[richtigN]} sind ${gross ? 'am grössten' : 'am kleinsten'}: ${bruch(z, richtigN)}.` },
         ...rest.map((n) => ({
           text: bruch(z, n),
-          feedback: `Alle drei haben ${gefaerbteTeile(z)}. Je grösser die Zahl unten, desto kleiner die Teile. ${gross ? 'Die grössten Teile' : 'Die kleinsten Teile'} hat ${bruch(z, richtigN)}.`,
+          feedback: `Oben steht überall ${z}. Je grösser die Zahl unten, desto kleiner die Teile.`,
         })),
       ],
       richtig: 0,
@@ -969,10 +968,10 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `${bruch(z, x)} und ${bruch(z, y)}: Welcher Satz stimmt?`,
       bild: null,
       antworten: [
-        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! Beide haben ${gefaerbteTeile(z)}. ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
-        { text: `${n2} ist grösser als ${n1}, also ist ${bruch(z, n2)} grösser.`, feedback: `Das ist ein häufiger Fehler. Die Zahl unten sagt, in wie viele Teile geteilt wird. Je mehr Teile, desto kleiner sind sie: ${bruch(z, n1)} ist grösser.` },
-        { text: `Beide haben oben ${z}, also sind sie gleich gross.`, feedback: `Die Zahl oben sagt nur, wie viele Teile gemeint sind. Die Teile selbst sind verschieden gross: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}.` },
-        { text: 'Das kann man nicht sagen.', feedback: `Doch, das kann man sagen: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
+        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}: ${bruch(z, n1)} ist grösser.` },
+        { text: `${n2} ist grösser als ${n1}, also ist ${bruch(z, n2)} grösser.`, feedback: `Je mehr Teile, desto kleiner sind sie. ${bruch(z, n1)} ist grösser.` },
+        { text: `Beide haben oben ${z}, also sind sie gleich gross.`, feedback: `Die Teile sind verschieden gross: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}.` },
+        { text: 'Das kann man nicht sagen.', feedback: `Doch: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
       ],
       richtig: 0,
       mischen: true,
@@ -1019,17 +1018,17 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     kontrolle: null,
   })
   const hinweise = (n: number): string[] => [
-    `Das Ganze hat ${n} Teile. Wie viele Teile wären die Hälfte davon?`,
-    'Vergleiche: Sind es weniger, gleich viele oder mehr gefärbte Teile als die Hälfte?',
-    'Rechenhilfe: Verdopple den Zähler. Ist das Ergebnis kleiner als der Nenner, ist der Bruch kleiner als die Hälfte.',
+    `Das Ganze hat ${n} Teile. Wie viele Teile sind die Hälfte?`,
+    'Sind es weniger, gleich viele oder mehr gefärbte Teile als die Hälfte?',
+    'Rechne den Zähler mal 2. Ist das Ergebnis kleiner als der Nenner, ist es weniger als die Hälfte.',
   ]
   const vergleichWort = ['weniger als die Hälfte', 'genau die Hälfte', 'mehr als die Hälfte']
   /** bild = true: Die Frage war «Wie viel ist gefärbt?», also heisst es «mehr/weniger als die Hälfte», sonst «grösser/kleiner» */
   const feedbackZu = (z: number, n: number, w: number, bild = false): string => {
     const b = bruch(z, n)
     const teile = gefaerbteTeile(z)
-    if (bild) return `${haelfteSatz(n)} Gefärbt ${z === 1 ? 'ist 1 Teil' : `sind ${z} Teile`}: Das ist ${vergleichWort[w]}.`
-    return `${haelfteSatz(n)} ${b} hat ${teile}: ${['weniger', 'genau gleich viel', 'mehr'][w]}. ${b} ist ${lageWort[w]}.`
+    if (bild) return `${haelfteSatz(n)} ${z === 1 ? '1 Teil ist' : `${z} Teile sind`} gefärbt: ${vergleichWort[w]}.`
+    return `${haelfteSatz(n)} ${b} hat ${teile}: ${b} ist ${lageWort[w]}.`
   }
   const dreiAntworten = (z: number, n: number, bild = false) => {
     const richtig = lage(z, n)
@@ -1098,7 +1097,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       bild: null,
       antworten: optionen.map(([a, b], j) => ({
         text: bruch(a, b),
-        feedback: j === 0 ? `Richtig! Die Hälfte von ${b} Teilen sind ${a} Teile. Das ist ${bruch(a, b)}.` : `${feedbackZu(a, b, lage(a, b))}`,
+        feedback: j === 0 ? `Richtig! ${a} von ${b} Teilen sind die Hälfte.` : `${feedbackZu(a, b, lage(a, b))}`,
       })),
       richtig: 0,
       mischen: true,
@@ -1179,12 +1178,12 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
   /** Typische Fehler beim Ablesen, in dieser Reihenfolge ausgewählt (drei verschiedene, gültige) */
   const fehlerAblesen = (z: number, n: number) => {
     const kandidaten: { z: number; n: number; feedback: string }[] = [
-      { z, n: n + 1, feedback: `Du hast die Striche gezählt (${n + 1}). Zähle die Abschnitte zwischen den Strichen: Es sind ${n}.` },
-      { z: n - z, n, feedback: `Du hast von der 1 aus gezählt. Zähle von der 0 aus: Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
-      { z: z + 1, n, feedback: `Du hast die 0 mitgezählt. Die 0 ist der Start und zählt nicht als Abschnitt. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
-      { z: z - 1, n, feedback: `Du hast einen Abschnitt zu wenig gezählt. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
-      { z, n: n - 1, feedback: `Der Zahlenstrahl hat ${abschnitte(n)}, nicht ${n - 1}. Der Nenner ist ${n}.` },
-      { z: z + 1, n: n + 1, feedback: `Beide Zahlen sind um 1 zu gross: Du hast die Striche gezählt statt der Abschnitte.` },
+      { z, n: n + 1, feedback: `Du hast die Striche gezählt. Zähle die Abschnitte: Es sind ${n}.` },
+      { z: n - z, n, feedback: `Du hast von der 1 aus gezählt. Starte bei der 0.` },
+      { z: z + 1, n, feedback: `Die 0 ist der Start und zählt nicht mit. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
+      { z: z - 1, n, feedback: `Ein Abschnitt zu wenig. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}.` },
+      { z, n: n - 1, feedback: `Der Zahlenstrahl hat ${abschnitte(n)}. Der Nenner ist ${n}.` },
+      { z: z + 1, n: n + 1, feedback: `Du hast die Striche gezählt statt die Abschnitte.` },
     ]
     const gesehen = new Set([`${z}/${n}`])
     const ausgewaehlt: typeof kandidaten = []
@@ -1209,7 +1208,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
       frage: 'Welcher Bruch ist markiert?',
       bild: { svg: zahlenstrahlSvg({ n, z, mitteBeschriftet: mitte }), alt: alt(n, true) },
       antworten: [
-        { text: bruch(z, n), feedback: `Richtig! Der Zahlenstrahl hat ${abschnitte(n)}. Der Punkt liegt nach ${z === 1 ? '1 Abschnitt' : `${z} Abschnitten`}: ${bruch(z, n)}.` },
+        { text: bruch(z, n), feedback: `Richtig! Nenner ${n} (Abschnitte), Zähler ${z}: ${bruch(z, n)}.` },
         ...falsch.map((f) => ({ text: bruch(f.z, f.n), feedback: f.feedback })),
       ],
       richtig: 0,
@@ -1244,10 +1243,10 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
         text: String(w),
         feedback:
           w === n
-            ? `Richtig! Zwischen 0 und 1 sind es ${abschnitte(n)}.`
+            ? `Richtig! Es sind ${abschnitte(n)}.`
             : w === n + 1
-              ? `Du hast die Striche gezählt (${n + 1}). Zähle die Abschnitte zwischen den Strichen: Es sind ${n}.`
-              : `Zähle noch einmal: Zwischen 0 und 1 sind es ${abschnitte(n)}.`,
+              ? `Du hast die Striche gezählt. Zähle die Abschnitte dazwischen.`
+              : `Zähle noch einmal die Abschnitte zwischen 0 und 1.`,
       })),
       richtig: werte.indexOf(n),
       mischen: false,
@@ -1260,10 +1259,10 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
   const rest: [number, number][] = [[3, 4], [2, 5], [1, 3], [5, 6], [3, 8], [4, 7], [7, 9], [6, 10]]
   rest.forEach(([z, n]) => {
     const kandidaten: { z: number; n: number; feedback: string }[] = [
-      { z, n, feedback: `${bruch(z, n)} ist der Weg von 0 bis zum Punkt. Gesucht ist der Weg vom Punkt bis zur 1.` },
-      { z: n - z + 1, n, feedback: `Du hast einen Abschnitt zu viel gezählt. Zähle nur die Abschnitte zwischen dem Punkt und der 1: ${n - z === 1 ? 'Es ist 1 Abschnitt' : `Es sind ${n - z} Abschnitte`}.` },
-      { z: n - z - 1, n, feedback: `Du hast einen Abschnitt zu wenig gezählt. Zähle alle Abschnitte zwischen dem Punkt und der 1: ${n - z === 1 ? 'Es ist 1 Abschnitt' : `Es sind ${n - z} Abschnitte`}.` },
-      { z: n - z, n: n + 1, feedback: `Der Nenner stimmt nicht: Der Zahlenstrahl hat ${abschnitte(n)}, nicht ${n + 1}.` },
+      { z, n, feedback: `Gesucht ist der Weg vom Punkt bis zur 1, nicht von der 0 bis zum Punkt.` },
+      { z: n - z + 1, n, feedback: `Ein Abschnitt zu viel. Zähle nur zwischen Punkt und 1: ${n - z === 1 ? '1 Abschnitt' : `${n - z} Abschnitte`}.` },
+      { z: n - z - 1, n, feedback: `Ein Abschnitt zu wenig. Zähle zwischen Punkt und 1: ${n - z === 1 ? '1 Abschnitt' : `${n - z} Abschnitte`}.` },
+      { z: n - z, n: n + 1, feedback: `Der Zahlenstrahl hat ${abschnitte(n)}, nicht ${n + 1}.` },
     ]
     const gesehen = new Set([`${n - z}/${n}`])
     const falsch: typeof kandidaten = []
@@ -1283,7 +1282,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
       frage: `Der Punkt liegt bei ${bruch(z, n)}. Wie viel fehlt noch bis 1?`,
       bild: { svg: zahlenstrahlSvg({ n, z, rest: true }), alt: alt(n, true) },
       antworten: [
-        { text: bruch(n - z, n), feedback: `Richtig! Der Zahlenstrahl hat ${abschnitte(n)}. ${z === 1 ? '1 Abschnitt' : `${z} Abschnitte`} ${z === 1 ? 'ist' : 'sind'} geschafft, ${n - z === 1 ? 'es fehlt noch 1 Abschnitt' : `es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
+        { text: bruch(n - z, n), feedback: `Richtig! ${n - z === 1 ? 'Es fehlt noch 1 Abschnitt' : `Es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
         ...falsch.map((f) => ({ text: bruch(f.z, f.n), feedback: f.feedback })),
       ],
       richtig: 0,
@@ -1322,12 +1321,12 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
   const rueckFuerStriche = (z: number, n: number): string[] =>
     Array.from({ length: n + 1 }, (_, i) => {
       if (i === z) return ''
-      if (i === 0) return `Das ist die 0, der Start. Von dort gehst du ${abschnitte(z)} nach rechts.`
-      if (i === n) return `Das ist die 1, das ganze Stück. Gesucht ist ${bruch(z, n)}: ${abschnitte(z)} von der 0 aus.`
-      if (i === z + 1) return 'Du hast die 0 mitgezählt. Die 0 ist der Start und zählt nicht als Abschnitt.'
-      if (i === n - z) return 'Du hast von der 1 aus gezählt. Zähle von der 0 aus.'
-      if (i === z - 1) return 'Das ist ein Abschnitt zu wenig.'
-      return i < z ? `Das ist zu früh: Hier bist du erst ${nachAbschnitten(i)}. Es braucht ${abschnitte(z)}.` : `Das ist zu weit: Hier bist du schon ${nachAbschnitten(i)}. Es braucht ${abschnitte(z)}.`
+      if (i === 0) return `Das ist die 0, der Start. Gehe von dort ${abschnitte(z)} nach rechts.`
+      if (i === n) return `Das ist die 1. Gesucht sind ${abschnitte(z)} von der 0 aus.`
+      if (i === z + 1) return 'Die 0 ist der Start und zählt nicht mit.'
+      if (i === n - z) return 'Starte bei der 0, nicht bei der 1.'
+      if (i === z - 1) return 'Ein Abschnitt zu wenig.'
+      return i < z ? `Zu früh. Du brauchst ${abschnitte(z)}.` : `Zu weit. Du brauchst ${abschnitte(z)}.`
     })
   const antippen = (id: string, z: number, n: number, mitte: boolean) => {
     ergebnis.push({
@@ -1338,7 +1337,7 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Setze ${bruch(z, n)} auf den Zahlenstrahl.`,
       bild: null,
-      antworten: [{ text: bruch(z, n), feedback: `Richtig! Der Zahlenstrahl hat ${abschnitte(n)}. Der Punkt liegt ${nachAbschnitten(z)}: ${bruch(z, n)}.` }],
+      antworten: [{ text: bruch(z, n), feedback: `Richtig! Der Punkt liegt ${nachAbschnitten(z)}: ${bruch(z, n)}.` }],
       richtig: 0,
       mischen: false,
       strahl: { n, z, mitte, rueck: rueckFuerStriche(z, n) },
@@ -1380,8 +1379,8 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
         text: `Punkt ${buchstaben[i]}`,
         feedback:
           t === z
-            ? `Richtig! Punkt ${buchstaben[i]} liegt ${nachAbschnitten(z)}: ${bruch(z, n)}.`
-            : `Punkt ${buchstaben[i]} liegt ${nachAbschnitten(t)}, also bei ${bruch(t, n)}. Gesucht ist ${bruch(z, n)}: ${abschnitte(z)} von der 0 aus.`,
+            ? `Richtig! Punkt ${buchstaben[i]} liegt bei ${bruch(z, n)}.`
+            : `Punkt ${buchstaben[i]} liegt bei ${bruch(t, n)}. Gesucht ist ${bruch(z, n)}: ${abschnitte(z)} von der 0 aus.`,
       })),
       richtig: stellen.indexOf(z),
       mischen: false,
@@ -1498,7 +1497,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle(alleB, 15, 0.7).forEach(({ z, nenner }) => {
     const absteigend = [...nenner].sort((a, b) => b - a)
     const sortiert = absteigend.map((n) => ({ z, n }))
-    const grund = `Oben steht überall ${z}.\nJe grösser die Zahl unten, desto kleiner sind die Stücke.\nDarum ist der Bruch dann kleiner.`
+    const grund = `Oben steht überall ${z}.\nJe grösser die Zahl unten, desto kleiner sind die Stücke.`
     hinzu(
       'zaehler',
       sortiert,
@@ -1555,7 +1554,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   vierer.forEach((sortiert) => {
     const wenig = sortiert.filter((b) => 2 * b.z < b.n)
     const viel = sortiert.filter((b) => 2 * b.z > b.n)
-    const grund = `Vergleiche mit der Hälfte ${bruch(1, 2)}: Weniger als die Hälfte ${wenig.length === 1 ? 'ist' : 'sind'} ${text(wenig)}, mehr als die Hälfte ${viel.length === 1 ? 'ist' : 'sind'} ${text(viel)}. Dann ordnest du in jeder Gruppe.`
+    const grund = `Zuerst zwei Gruppen:\nWeniger als die Hälfte: ${text(wenig)}.\nMehr als die Hälfte: ${text(viel)}.`
     hinzu(
       'gemischt',
       sortiert,
@@ -1612,10 +1611,10 @@ export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           nenner: d,
           restZahl: rest,
           rueck: {
-            gesamt: `Das sind alle ${n} ${w.pl}. Gesucht ist nur ${bruch(1, d)} davon.`,
-            nenner: `Das ist der Nenner. Er sagt, in wie viele gleiche Gruppen du teilst. Gesucht ist, wie viele ${w.pl} in einer Gruppe liegen.`,
-            rest: rest !== m && rest !== d ? `Das sind die übrigen ${w.pl}. Gesucht ist eine Gruppe, nicht der Rest.` : '',
-            sonst: `Teile ${n} ${w.pl} in ${d} gleiche Gruppen. Wie viele ${w.pl} liegen in einer Gruppe?`,
+            gesamt: `Das sind alle ${n} ${w.pl}. Gesucht ist nur eine Gruppe.`,
+            nenner: `Das ist die Anzahl Gruppen. Gesucht: Wie viele ${w.pl} liegen in einer Gruppe?`,
+            rest: rest !== m && rest !== d ? `Das sind die übrigen ${w.pl}. Gesucht ist eine Gruppe.` : '',
+            sonst: `Teile ${n} ${w.pl} in ${d} Gruppen. Wie viele liegen in einer?`,
           },
         },
         hinweise: [
@@ -1668,10 +1667,10 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         const kk = k * f
         if (nn > 12) continue
         const antworten = [
-          { text: bruch(kk, nn), feedback: `Richtig! Aus ${n} Teilen werden ${nn} Teile und aus ${k === 1 ? '1 gefärbten Teil' : `${k} gefärbten Teilen`} werden ${kk}. Der Bruch sieht anders aus, ist aber gleichwertig: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
-          { text: bruch(k, nn), feedback: `Hier wurde nur der Nenner mal ${f} gerechnet. Die gefärbten Teile werden aber auch geteilt: aus ${k} werden ${kk}.` },
-          { text: bruch(kk, n), feedback: `Hier wurde nur der Zähler mal ${f} gerechnet. Auch das ganze Bild hat jetzt mehr Teile: ${nn} statt ${n}.` },
-          { text: bruch(k + f, n + f), feedback: `Hier wurde bei beiden +${f} gerechnet. Richtig ist mal ${f}: Zähler und Nenner werden beide mit ${f} multipliziert.` },
+          { text: bruch(kk, nn), feedback: `Richtig! ${n} · ${f} = ${nn} Teile, ${k} · ${f} = ${kk} gefärbt.` },
+          { text: bruch(k, nn), feedback: `Auch die gefärbten Teile werden mal ${f} gerechnet: ${k} · ${f} = ${kk}.` },
+          { text: bruch(kk, n), feedback: `Auch das Bild hat jetzt mehr Teile: ${n} · ${f} = ${nn}.` },
+          { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen. Oben und unten mal ${f}.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
@@ -1726,10 +1725,10 @@ export function erweiternZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         const kk = k * f
         if (nn > 40) continue
         const antworten = [
-          { text: bruch(kk, nn), feedback: `Richtig! ${k} · ${f} = ${kk} und ${n} · ${f} = ${nn}. Der Bruch sieht anders aus, ist aber gleichwertig: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
-          { text: bruch(k, nn), feedback: `Der Zähler muss auch mal ${f} gerechnet werden: ${k} · ${f} = ${kk}.` },
-          { text: bruch(kk, n), feedback: `Der Nenner muss auch mal ${f} gerechnet werden: ${n} · ${f} = ${nn}.` },
-          { text: bruch(k + f, n + f), feedback: `Erweitern heisst multiplizieren, nicht dazuzählen. Zähler und Nenner werden beide mit ${f} multipliziert.` },
+          { text: bruch(kk, nn), feedback: `Richtig! ${k} · ${f} = ${kk} und ${n} · ${f} = ${nn}.` },
+          { text: bruch(k, nn), feedback: `Auch der Zähler wird mal ${f} gerechnet: ${k} · ${f} = ${kk}.` },
+          { text: bruch(kk, n), feedback: `Auch der Nenner wird mal ${f} gerechnet: ${n} · ${f} = ${nn}.` },
+          { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen. Oben und unten mal ${f}.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, phase })
@@ -1784,16 +1783,16 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
           const antworten =
             fehlt === 'zaehler'
               ? [
-                  { text: `${kk}`, feedback: `Richtig! Von ${n} nach ${nn} wurde mal ${f} gerechnet. Darum ${k} · ${f} = ${kk}: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
-                  { text: `${k + nn - n}`, feedback: `Erweitern heisst multiplizieren. Von ${n} nach ${nn} wurde mal ${f} gerechnet, nicht plus ${nn - n}.` },
-                  { text: `${nn}`, feedback: `Die Zahl ${nn} steht schon unten. Oben gehört ${k} · ${f} = ${kk} hin.` },
-                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Oben muss die ${k} mal ${f} gerechnet werden: ${kk}.` },
+                  { text: `${kk}`, feedback: `Richtig! Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}.` },
+                  { text: `${k + nn - n}`, feedback: `Erweitern heisst mal rechnen, nicht plus. Von ${n} zu ${nn} wurde mal ${f} gerechnet.` },
+                  { text: `${nn}`, feedback: `${nn} steht schon unten. Oben gehört ${kk} hin: ${k} · ${f}.` },
+                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Rechne oben ${k} · ${f} = ${kk}.` },
                 ]
               : [
-                  { text: `${nn}`, feedback: `Richtig! Von ${k} nach ${kk} wurde mal ${f} gerechnet. Darum ${n} · ${f} = ${nn}: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
-                  { text: `${n + kk - k}`, feedback: `Erweitern heisst multiplizieren. Von ${k} nach ${kk} wurde mal ${f} gerechnet, nicht plus ${kk - k}.` },
-                  { text: `${kk}`, feedback: `Die Zahl ${kk} steht schon oben. Unten gehört ${n} · ${f} = ${nn} hin.` },
-                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Unten muss die ${n} mal ${f} gerechnet werden: ${nn}.` },
+                  { text: `${nn}`, feedback: `Richtig! Von ${k} zu ${kk}: mal ${f}. Unten ${n} · ${f} = ${nn}.` },
+                  { text: `${n + kk - k}`, feedback: `Erweitern heisst mal rechnen, nicht plus. Von ${k} zu ${kk} wurde mal ${f} gerechnet.` },
+                  { text: `${kk}`, feedback: `${kk} steht schon oben. Unten gehört ${nn} hin: ${n} · ${f}.` },
+                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Rechne unten ${n} · ${f} = ${nn}.` },
                 ]
           if (new Set(antworten.map((a) => a.text)).size < 4) continue
           const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, fehlt, phase })
@@ -1855,10 +1854,10 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       for (let k = 1; k < n; k++) {
         const kk = k * f
         const antworten = [
-          { text: bruch(k, n), feedback: `Richtig! Aus ${nn} Teilen werden ${n} Teile und aus ${kk} gefärbten Teilen werden ${k}: ${bruch(kk, nn)} = ${bruch(k, n)}.` },
-          { text: bruch(kk, n), feedback: `Hier wurde nur der Nenner durch ${f} geteilt. Auch die gefärbten Teile werden zusammengefasst: aus ${kk} werden ${k}.` },
-          { text: bruch(k, nn), feedback: `Hier wurde nur der Zähler durch ${f} geteilt. Auch das ganze Bild hat jetzt weniger Teile: ${n} statt ${nn}.` },
-          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Zähler und Nenner werden beide durch ${f} geteilt.` },
+          { text: bruch(k, n), feedback: `Richtig! ${nn} : ${f} = ${n} Teile, ${kk} : ${f} = ${k} gefärbt.` },
+          { text: bruch(kk, n), feedback: `Auch die gefärbten Teile werden geteilt: ${kk} : ${f} = ${k}.` },
+          { text: bruch(k, nn), feedback: `Auch das Bild hat jetzt weniger Teile: ${nn} : ${f} = ${n}.` },
+          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Oben und unten durch ${f}.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
@@ -1911,10 +1910,10 @@ export function kuerzenZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         const kk = k * f
         if (nn > 40) continue
         const antworten = [
-          { text: bruch(k, n), feedback: `Richtig! ${kk} : ${f} = ${k} und ${nn} : ${f} = ${n}. Der Bruch sieht einfacher aus, ist aber gleichwertig: ${bruch(kk, nn)} = ${bruch(k, n)}.` },
-          { text: bruch(kk, n), feedback: `Der Zähler muss auch durch ${f} geteilt werden: ${kk} : ${f} = ${k}.` },
-          { text: bruch(k, nn), feedback: `Der Nenner muss auch durch ${f} geteilt werden: ${nn} : ${f} = ${n}.` },
-          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Zähler und Nenner werden beide durch ${f} geteilt.` },
+          { text: bruch(k, n), feedback: `Richtig! ${kk} : ${f} = ${k} und ${nn} : ${f} = ${n}.` },
+          { text: bruch(kk, n), feedback: `Auch der Zähler wird durch ${f} geteilt: ${kk} : ${f} = ${k}.` },
+          { text: bruch(k, nn), feedback: `Auch der Nenner wird durch ${f} geteilt: ${nn} : ${f} = ${n}.` },
+          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Oben und unten durch ${f}.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, kuerzen: true, phase })
@@ -1974,17 +1973,17 @@ export function gleichwertigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           const nein = 'Nein, sie sind nicht gleichwertig.'
           const antworten = stimmt
             ? [
-                { text: ja, feedback: `Richtig! Von ${n} nach ${nn} wurde mal ${f} gerechnet, und ${k} · ${f} = ${kk}. Beide Zahlen passen: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
-                { text: nein, feedback: `Doch, sie sind gleichwertig! Von ${n} nach ${nn} wurde mal ${f} gerechnet, und ${k} · ${f} = ${kk}. Beide Zahlen passen.` },
+                { text: ja, feedback: `Richtig! Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}. Das passt.` },
+                { text: nein, feedback: `Doch! Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}. Das passt.` },
               ]
             : plus
               ? [
-                  { text: nein, feedback: `Richtig! Hier wurde bei beiden ${f} dazugezählt. Gleichwertig wird es nur mit mal oder geteilt.` },
-                  { text: ja, feedback: `Nein. Hier wurde bei beiden ${f} dazugezählt. Gleichwertig sind Brüche nur, wenn oben und unten mit derselben Zahl multipliziert oder geteilt wird.` },
+                  { text: nein, feedback: `Richtig! Bei beiden wurde ${f} dazugezählt. Das ist nicht erweitern.` },
+                  { text: ja, feedback: `Nein. Bei beiden wurde ${f} dazugezählt. Das ist nicht erweitern.` },
                 ]
               : [
-                  { text: nein, feedback: `Richtig! Von ${n} nach ${nn} wurde mal ${f} gerechnet. Dann müsste oben ${kk} stehen, dort steht aber ${z}.` },
-                  { text: ja, feedback: `Nein. Von ${n} nach ${nn} wurde mal ${f} gerechnet. Dann müsste oben ${kk} stehen, dort steht aber ${z}.` },
+                  { text: nein, feedback: `Richtig! Oben müsste ${kk} stehen, nicht ${z}.` },
+                  { text: ja, feedback: `Nein. Oben müsste ${kk} stehen, nicht ${z}.` },
                 ]
           const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, phase, gleich: stimmt, rechts: { z, n: m }, ...(plus ? { op: 'plus' as const } : {}) })
           ergebnis.push({
@@ -2055,16 +2054,16 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         const teilweise = [...new Set([teiler[0], teiler[teiler.length - 1]].filter((d): d is number => d !== undefined))]
         const falsch: { text: string; feedback: string }[] = teilweise.map((d) => ({
           text: bruch(kk / d, nn / d),
-          feedback: `${bruch(kk / d, nn / d)} geht noch weiter. ${kk / d} und ${nn / d} lassen sich beide durch ${g / d} teilen: ${bruch(a, b)}.`,
+          feedback: `${bruch(kk / d, nn / d)} geht noch weiter: Teile noch durch ${g / d}.`,
         }))
         const mehr = [
-          { text: bruch(kk, b), feedback: `Der Zähler muss auch gekürzt werden. Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
-          { text: bruch(a, nn), feedback: `Der Nenner muss auch gekürzt werden. Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
-          { text: bruch(kk - g, nn - g), feedback: `Kürzen heisst teilen, nicht wegnehmen. Zähler und Nenner werden beide durch dieselbe Zahl geteilt.` },
+          { text: bruch(kk, b), feedback: `Auch der Zähler wird gekürzt.` },
+          { text: bruch(a, nn), feedback: `Auch der Nenner wird gekürzt.` },
+          { text: bruch(kk - g, nn - g), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
         ]
         for (const m of mehr) if (falsch.length < 3) falsch.push(m)
         const antworten = [
-          { text: bruch(a, b), feedback: `Richtig! ${kk} und ${nn} lassen sich beide durch ${g} teilen: ${kk} : ${g} = ${a} und ${nn} : ${g} = ${b}. Weiter geht es nicht: ${bruch(a, b)} ist so einfach wie möglich.` },
+          { text: bruch(a, b), feedback: `Richtig! Durch ${g} geteilt: ${a} und ${b}. Weiter geht es nicht.` },
           ...falsch,
         ]
         if (new Set(antworten.map((x) => x.text)).size < 4) continue
@@ -2116,39 +2115,56 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
 
 /**
  * Vorlage «Selbst kürzen (Eingabe)» (Brüche, Stufe 3): Das Kind tippt den ganz gekürzten Bruch selbst ein.
+ * Drei Arten pro Aufgabe: ganzer Bruch, nur den Nenner schreiben (neuer Zähler steht schon da) oder nur den Zähler schreiben (neuer Nenner steht schon da).
  * Gleiche Zahlen und gleiche Erklärung wie «So weit wie möglich kürzen». Nur der ganz gekürzte Bruch ist richtig.
  */
 export function kuerzenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  return kuerzenMaximalAufgaben(themaId, stufe).map((auswahl) => {
+  const ergebnis: Aufgabe[] = []
+  for (const auswahl of kuerzenMaximalAufgaben(themaId, stufe)) {
     const [nn, kk] = auswahl.id.split('-').slice(2).map(Number)
     const loesung = auswahl.antworten[auswahl.richtig]
-    const teile = Array.from(loesung.text.matchAll(/\d+/g)).map((m) => Number(m[0]))
-    const [a, b] = teile
-    return {
-      ...auswahl,
-      id: `kuerzen-eingabe-${nn}-${kk}`,
-      vorlage: 'kuerzen-eingabe',
-      frage: `Kürze ${bruch(kk, nn)} so weit wie möglich. Schreibe den Bruch.`,
-      antworten: [{ text: loesung.text, feedback: loesung.feedback }],
-      richtig: 0,
-      mischen: false,
-      eingabe: {
-        zaehler: a,
-        nenner: b,
-        rueck: {
-          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          zaehler: 'Der Nenner stimmt. Kürze auch den Zähler: Beide Zahlen werden durch dieselbe Zahl geteilt.',
-          nenner: 'Der Zähler stimmt. Kürze auch den Nenner: Beide Zahlen werden durch dieselbe Zahl geteilt.',
-          beide: 'Das ist nicht derselbe Wert. Zähler und Nenner müssen beide durch dieselbe Zahl geteilt werden.',
-          gleichwertig: 'Das stimmt schon, dein Bruch ist gleichwertig. Aber es geht noch weiter: Zähler und Nenner lassen sich noch durch dieselbe Zahl teilen.',
-        },
+    const [a, b] = Array.from(loesung.text.matchAll(/\d+/g)).map((m) => Number(m[0]))
+    const g = kk / a
+    const teilen = 'Suche eine Zahl, durch die du oben und unten teilen kannst.'
+    const arten = [
+      { art: 'ganz', frage: `Kürze ${bruch(kk, nn)} so weit wie möglich. Schreibe den Bruch.`, hinweise: [teilen, 'Teile oben und unten durch diese Zahl. Geht es danach noch weiter?'] },
+      {
+        art: 'zaehler',
+        frage: `Kürze ${bruch(kk, nn)} so weit wie möglich. Der neue Zähler ist ${a}. Welcher Nenner fehlt?`,
+        hinweise: [teilen, `Mit welcher Zahl wurde oben geteilt? Von ${kk} zu ${a}.`, `Oben: ${kk} : ${g} = ${a}. Teile unten dasselbe: ${nn} : ${g}.`],
       },
-      hinweise: [
-        'Suche eine Zahl, durch die du oben und unten teilen kannst.',
-        'Teile oben und unten durch diese Zahl. Geht es danach noch weiter?',
-      ],
+      {
+        art: 'nenner',
+        frage: `Kürze ${bruch(kk, nn)} so weit wie möglich. Der neue Nenner ist ${b}. Welcher Zähler fehlt?`,
+        hinweise: [teilen, `Mit welcher Zahl wurde unten geteilt? Von ${nn} zu ${b}.`, `Unten: ${nn} : ${g} = ${b}. Teile oben dasselbe: ${kk} : ${g}.`],
+      },
+    ] as const
+    for (const v of arten) {
+      ergebnis.push({
+        ...auswahl,
+        id: `kuerzen-eingabe-${v.art}-${nn}-${kk}`,
+        vorlage: 'kuerzen-eingabe',
+        frage: v.frage,
+        antworten: [{ text: loesung.text, feedback: loesung.feedback }],
+        richtig: 0,
+        mischen: false,
+        hinweise: [...v.hinweise],
+        eingabe: {
+          zaehler: a,
+          nenner: b,
+          ...(v.art === 'zaehler' ? { vorgabe: 'zaehler' as const } : v.art === 'nenner' ? { vorgabe: 'nenner' as const } : {}),
+          rueck: {
+            vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+            zaehler: v.art === 'nenner' ? 'Mit welcher Zahl wurde unten geteilt? Teile oben dasselbe.' : 'Der Nenner stimmt. Kürze auch oben.',
+            nenner: v.art === 'zaehler' ? 'Mit welcher Zahl wurde oben geteilt? Teile unten dasselbe.' : 'Der Zähler stimmt. Kürze auch unten.',
+            beide: 'Teile oben und unten durch dieselbe Zahl.',
+            gleichwertig: 'Fast! Das ist gleichwertig, aber es geht noch weiter. Kürze noch einmal.',
+          },
+        },
+      })
     }
-  })
+  }
+  return ergebnis
 }
 
 /**
@@ -2196,9 +2212,9 @@ export function erweiternEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe
           ...(a.art === 'zaehler' ? { vorgabe: 'zaehler' as const } : a.art === 'nenner' ? { vorgabe: 'nenner' as const } : {}),
           rueck: {
             vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-            zaehler: a.art === 'nenner' ? `Das stimmt noch nicht. Mit welcher Zahl wurde unten gerechnet? Rechne oben dasselbe.` : `Der Nenner stimmt. Rechne auch oben: ${k} · ${f}.`,
-            nenner: a.art === 'zaehler' ? `Das stimmt noch nicht. Mit welcher Zahl wurde oben gerechnet? Rechne unten dasselbe.` : `Der Zähler stimmt. Rechne auch unten: ${n} · ${f}.`,
-            beide: `Das stimmt noch nicht. Rechne oben und unten mal ${f}.`,
+            zaehler: a.art === 'nenner' ? `Mit welcher Zahl wurde unten gerechnet? Rechne oben dasselbe.` : `Der Nenner stimmt. Rechne auch oben: ${k} · ${f}.`,
+            nenner: a.art === 'zaehler' ? `Mit welcher Zahl wurde oben gerechnet? Rechne unten dasselbe.` : `Der Zähler stimmt. Rechne auch unten: ${n} · ${f}.`,
+            beide: `Rechne oben und unten mal ${f}.`,
             gleichwertig: `Das ist auch gleichwertig. Hier sollst du aber mit ${f} erweitern: oben und unten mal ${f}.`,
           },
         },
