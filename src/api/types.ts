@@ -271,6 +271,16 @@ export interface Aufgabe {
   faerben?: AufgabeFaerben
   /** Zahlenstrahl-Aufgabe: Das Kind tippt auf den richtigen Strich. «antworten» enthält nur die richtige Lösung als Text. */
   strahl?: AufgabeStrahl
+  /** Ordnen-Aufgabe: Das Kind tippt die Brüche in der richtigen Reihenfolge an (vom kleinsten zum grössten). «antworten» enthält nur die richtige Reihenfolge als Text. */
+  ordnen?: AufgabeOrdnen
+}
+
+/** Brüche ordnen: «karten» stehen gemischt da, «reihenfolge» sind ihre Nummern vom kleinsten zum grössten Bruch. */
+export interface AufgabeOrdnen {
+  karten: { z: number; n: number }[]
+  reihenfolge: number[]
+  /** Warum die Reihenfolge so ist (wird nach einem Fehler gezeigt) */
+  grund: string
 }
 
 /** n gleich grosse Teile, k davon sollen gefärbt werden. In den Rückmeldungen stehen Platzhalter: [ist] gefärbte Teile, [k] gesuchte Teile, [fehlt] fehlende Teile, [zuviel] zu viele Teile. */

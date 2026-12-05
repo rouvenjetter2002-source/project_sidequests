@@ -1419,3 +1419,153 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Brüche ordnen» (Brüche, Stufe 2). Das Kind tippt die Karten vom kleinsten zum grössten Bruch an.
+ * A) gleicher Nenner (3 Karten). B) gleicher Zähler (3 Karten). C) mit der Hälfte {1|2} als Karte (3 Karten). D) vier gemischte Brüche.
+ */
+export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vorlage = 'bruch-ordnen'
+  type B = { z: number; n: number }
+  const vergleiche = (a: B, b: B) => a.z * b.n - b.z * a.n
+  const text = (liste: B[]) => {
+    const t = liste.map((b) => bruch(b.z, b.n))
+    return t.length === 1 ? t[0] : `${t.slice(0, -1).join(', ')} und ${t[t.length - 1]}`
+  }
+  const reihe = (liste: B[]) => liste.map((b) => bruch(b.z, b.n)).join(' < ')
+  /** gleichmässig verteilte Auswahl aus einer langen Liste */
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => Array.from({ length: anzahl }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / anzahl)])
+  /** feste «Zufallszahlen», damit die Aufgaben bei jedem Start gleich sind */
+  let samen = 12345
+  const zufall = () => {
+    samen = (samen * 1103515245 + 12345) % 2147483648
+    return samen / 2147483648
+  }
+  const mischen = (sortiert: B[]): B[] => {
+    let karten = sortiert
+    for (let versuch = 0; versuch < 20; versuch++) {
+      karten = [...sortiert].sort(() => zufall() - 0.5)
+      if (karten.some((k, i) => k !== sortiert[i])) break
+    }
+    return karten
+  }
+  const hinzu = (id: string, sortiert: B[], schwer: Schwierigkeit, grund: string, hinweise: string[], erklaerung: Aufgabe['erklaerung']) => {
+    const karten = mischen(sortiert)
+    const reihenfolge = sortiert.map((b) => karten.indexOf(b))
+    ergebnis.push({
+      id: `${vorlage}-${id}-${sortiert.map((b) => `${b.z}_${b.n}`).join('-')}`,
+      vorlage,
+      schwierigkeit: schwer,
+      themaId,
+      stufe,
+      frage: 'Ordne die Brüche vom kleinsten zum grössten.',
+      bild: null,
+      antworten: [{ text: reihe(sortiert), feedback: `Richtig! ${grund}` }],
+      richtig: 0,
+      mischen: false,
+      ordnen: { karten, reihenfolge, grund },
+      hinweise,
+      erklaerung,
+    })
+  }
+  const kombis = <T,>(liste: T[], k: number): T[][] => (k === 0 ? [[]] : liste.flatMap((x, i) => kombis(liste.slice(i + 1), k - 1).map((r) => [x, ...r])))
+  const merke = (text: string, merkeVergleich: NonNullable<Aufgabe['erklaerung']['merkeVergleich']>): Pick<Aufgabe['erklaerung'], 'merkeTitel' | 'merkeBild' | 'merkeVergleich' | 'merke' | 'kontrolle'> => ({ merkeTitel: 'Merke dir', merkeBild: null, merkeVergleich, merke: text, kontrolle: null })
+
+  // A) gleicher Nenner
+  const alleA: { n: number; zahlen: number[] }[] = []
+  for (let n = 4; n <= 10; n++) kombis(Array.from({ length: n - 1 }, (_, i) => i + 1), 3).forEach((zahlen) => alleA.push({ n, zahlen }))
+  waehle(alleA, 15, 0.3).forEach(({ n, zahlen }) => {
+    const sortiert = zahlen.map((z) => ({ z, n }))
+    const grund = `Alle Brüche haben den Nenner ${n}: Die Stücke sind gleich gross. Je mehr Stücke, desto grösser ist der Bruch.`
+    hinzu(
+      'nenner',
+      sortiert,
+      n <= 6 ? 1 : 2,
+      grund,
+      ['Alle Brüche haben unten die gleiche Zahl. Die Stücke sind gleich gross.', 'Schau nur auf die obere Zahl. Der Bruch mit der kleinsten Zahl oben kommt zuerst.'],
+      {
+        schritte: [{ titel: 'So geht es', text: `Unten steht überall ${n}: Alle Stücke sind gleich gross. Mehr gefärbte Stücke heisst grösser. So ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n, zahlen, gross: true } }],
+        ...merke('Gleicher Nenner: gleich grosse Stücke.\nDer Bruch mit dem grösseren Zähler ist grösser.', { n: 8, zahlen: [2, 5, 7], gross: true, ruhig: true }),
+      },
+    )
+  })
+
+  // B) gleicher Zähler
+  const alleB: { z: number; nenner: number[] }[] = []
+  for (let z = 1; z <= 3; z++) kombis(Array.from({ length: 10 - z }, (_, i) => i + z + 1), 3).forEach((nenner) => alleB.push({ z, nenner }))
+  waehle(alleB, 15, 0.7).forEach(({ z, nenner }) => {
+    const absteigend = [...nenner].sort((a, b) => b - a)
+    const sortiert = absteigend.map((n) => ({ z, n }))
+    const grund = `Alle Brüche haben den Zähler ${z}. Je grösser der Nenner, desto kleiner sind die Stücke. Darum ist der Bruch dann kleiner.`
+    hinzu(
+      'zaehler',
+      sortiert,
+      2,
+      grund,
+      [`Alle Brüche haben oben die gleiche Zahl: ${z}.`, 'Je grösser die Zahl unten, desto kleiner sind die Stücke. Der Bruch mit der grössten Zahl unten ist der kleinste.'],
+      {
+        schritte: [{ titel: 'So geht es', text: `Oben steht überall ${z}. Der Nenner sagt, wie gross die Stücke sind: Grosser Nenner heisst kleine Stücke. So ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: absteigend[0], zahlen: absteigend.map(() => z), gross: true, nenner: absteigend } }],
+        ...merke('Gleicher Zähler: Schau auf den Nenner.\nGrösserer Nenner heisst kleinere Stücke.\nDarum ist der Bruch kleiner.', { n: 8, zahlen: [1, 1, 1], gross: true, ruhig: true, nenner: [8, 4, 2] }),
+      },
+    )
+  })
+
+  // C) mit der Hälfte
+  const kleiner: B[] = []
+  const groesser: B[] = []
+  for (let n = 3; n <= 10; n++)
+    for (let z = 1; z < n; z++) {
+      if (2 * z < n) kleiner.push({ z, n })
+      else if (2 * z > n) groesser.push({ z, n })
+    }
+  const paareC: [B, B][] = []
+  kleiner.forEach((a) => groesser.forEach((b) => a.n !== b.n && a.n !== 2 && b.n !== 2 && paareC.push([a, b])))
+  waehle(paareC, 15, 0.5).forEach(([a, b]) => {
+    const sortiert = [a, { z: 1, n: 2 }, b]
+    const grund = `Vergleiche mit der Hälfte ${bruch(1, 2)}: ${bruch(a.z, a.n)} ist weniger als die Hälfte, ${bruch(b.z, b.n)} ist mehr als die Hälfte.`
+    hinzu(
+      'haelfte',
+      sortiert,
+      2,
+      grund,
+      [`Die Hälfte ist ${bruch(1, 2)}. Lege diese Karte zuerst in die Mitte.`, 'Ein Bruch ist kleiner als die Hälfte, wenn der doppelte Zähler kleiner als der Nenner ist.'],
+      {
+        schritte: [{ titel: 'So geht es', text: `Die Hälfte ${bruch(1, 2)} liegt in der Mitte. Der Bruch ${bruch(b.z, b.n)} ist mehr als die Hälfte, ${bruch(a.z, a.n)} ist weniger. So ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: b.n, zahlen: [b.z], gross: true, haelfte: true } }],
+        ...merke('Vergleiche mit der Hälfte {1|2}.\nWeniger als die Hälfte: kleiner.\nMehr als die Hälfte: grösser.', { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true }),
+      },
+    )
+  })
+
+  // D) vier gemischte Brüche
+  const pool: B[] = []
+  for (let n = 3; n <= 10; n++) for (let z = 1; z < n; z++) if (2 * z !== n) pool.push({ z, n })
+  const vierer: B[][] = []
+  let versuche = 0
+  while (vierer.length < 15 && versuche++ < 5000) {
+    const wahl = new Set<B>()
+    while (wahl.size < 4) wahl.add(pool[Math.floor(zufall() * pool.length)])
+    const liste = [...wahl]
+    const verschieden = liste.every((a, i) => liste.every((b, j) => i === j || (vergleiche(a, b) !== 0 && a.n !== b.n)))
+    const gemischt = liste.some((b) => 2 * b.z < b.n) && liste.some((b) => 2 * b.z > b.n)
+    const doppelt = vierer.some((v) => v.every((b) => liste.includes(b)))
+    if (verschieden && gemischt && !doppelt) vierer.push(liste.sort(vergleiche))
+  }
+  vierer.forEach((sortiert) => {
+    const wenig = sortiert.filter((b) => 2 * b.z < b.n)
+    const viel = sortiert.filter((b) => 2 * b.z > b.n)
+    const grund = `Vergleiche mit der Hälfte ${bruch(1, 2)}: Weniger als die Hälfte ${wenig.length === 1 ? 'ist' : 'sind'} ${text(wenig)}, mehr als die Hälfte ${viel.length === 1 ? 'ist' : 'sind'} ${text(viel)}. Dann ordnest du in jeder Gruppe.`
+    hinzu(
+      'gemischt',
+      sortiert,
+      3,
+      grund,
+      [`Sortiere zuerst: Welche Brüche sind weniger als die Hälfte ${bruch(1, 2)}, welche mehr?`, 'Die Brüche mit weniger als der Hälfte kommen zuerst. Ordne dann in jeder Gruppe.'],
+      {
+        schritte: [{ titel: 'So geht es', text: `Zuerst in zwei Gruppen: Weniger als die Hälfte ${wenig.length === 1 ? 'ist' : 'sind'} ${text(wenig)}. Mehr als die Hälfte ${viel.length === 1 ? 'ist' : 'sind'} ${text(viel)}. Dann ordnest du jede Gruppe. So ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: viel[0].n, zahlen: [viel[0].z], gross: true, haelfte: true } }],
+        ...merke('Sortiere zuerst: weniger oder mehr als die Hälfte {1|2}?\nDann ordnest du in jeder Gruppe.', { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true }),
+      },
+    )
+  })
+  return ergebnis
+}

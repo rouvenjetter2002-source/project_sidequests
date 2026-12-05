@@ -4,9 +4,9 @@
   Noch nicht freigegeben (Code ist da, aber nicht geladen): ungefaerbtenBruchteilAufgaben, bruchWortZuBildAufgaben.
 */
 import type { Aufgabe } from './types'
-import { bruchFaerbenAufgaben, bruchSprechenAufgaben, stimmtDasAufgaben, bruchVergleichenAufgaben, bruchVergleichenZaehlerAufgaben, bruchHaelfteAufgaben, zahlenstrahlAblesenAufgaben, zahlenstrahlSetzenAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben } from './vorlagen'
+import { bruchFaerbenAufgaben, bruchSprechenAufgaben, stimmtDasAufgaben, bruchVergleichenAufgaben, bruchVergleichenZaehlerAufgaben, bruchHaelfteAufgaben, zahlenstrahlAblesenAufgaben, zahlenstrahlSetzenAufgaben, bruchOrdnenAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben } from './vorlagen'
 
-export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1), ...stimmtDasAufgaben('m2', 1), ...bruchVergleichenAufgaben('m2', 2), ...bruchVergleichenZaehlerAufgaben('m2', 2), ...bruchHaelfteAufgaben('m2', 2), ...zahlenstrahlAblesenAufgaben('m2', 2), ...zahlenstrahlSetzenAufgaben('m2', 2)]
+export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1), ...stimmtDasAufgaben('m2', 1), ...bruchVergleichenAufgaben('m2', 2), ...bruchVergleichenZaehlerAufgaben('m2', 2), ...bruchHaelfteAufgaben('m2', 2), ...zahlenstrahlAblesenAufgaben('m2', 2), ...zahlenstrahlSetzenAufgaben('m2', 2), ...bruchOrdnenAufgaben('m2', 2)]
 
 /** Namen der Aufgabentypen (nur für die Testseite) */
 export const vorlagenNamen: Record<string, string> = {
@@ -19,6 +19,7 @@ export const vorlagenNamen: Record<string, string> = {
   'bruch-vergleichen-zaehler': 'Grösser oder kleiner? Gleicher Zähler (Auswahl)',
   'bruch-haelfte': 'Kleiner oder grösser als die Hälfte? (Auswahl)',
   'zahlenstrahl-ablesen': 'Zahlenstrahl ablesen (Auswahl)',
+  'bruch-ordnen': 'Brüche ordnen (Antippen)',
   'zahlenstrahl-setzen': 'Zahlenstrahl: Bruch setzen (Antippen und Auswahl)',
   'stimmt-das': 'Stimmt das? (Theorie, Stimmt / Stimmt nicht)',
   'bruch-sprechen': 'Brüche sagen und schreiben (Theorie, Auswahl)',

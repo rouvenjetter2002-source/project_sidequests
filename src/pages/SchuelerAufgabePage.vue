@@ -10,6 +10,7 @@ import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
+import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -61,9 +62,12 @@ const versuchRueck = ref('')
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 /** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.strahl || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
+/** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
+const ordnenWahl = ref<number[]>([])
+const ordnenMarken = ref<boolean[] | null>(null)
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
 const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
@@ -132,6 +136,8 @@ function neueAufgabe() {
   feldN.value = ''
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
   strahlWahl.value = null
+  ordnenWahl.value = []
+  ordnenMarken.value = null
 }
 
 /** Nur Ziffern, höchstens 2 Stellen */
@@ -209,6 +215,25 @@ function pruefenStrahl(quelle: HTMLElement | null) {
     return
   }
   versuchRueck.value = st.rueck[strahlWahl.value] ?? ''
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
+  antworten(1, quelle)
+}
+
+/** «Prüfen» bei der Ordnen-Aufgabe: Beim ersten Fehler sagt die Rückmeldung, wie viele Plätze stimmen, und es gibt noch einen Versuch */
+function pruefenOrdnen(quelle: HTMLElement | null) {
+  const o = aufgabe.value?.ordnen
+  if (!o || phase.value !== 'frage' || ordnenWahl.value.length !== o.karten.length) return
+  const marken = ordnenWahl.value.map((k, p) => k === o.reihenfolge[p])
+  if (marken.every(Boolean)) {
+    antworten(0, quelle)
+    return
+  }
+  const richtige = marken.filter(Boolean).length
+  ordnenMarken.value = marken
+  versuchRueck.value = `${richtige === 1 ? '1 Karte liegt' : `${richtige} Karten liegen`} auf dem richtigen Platz. ${o.grund}`
   if (versuch.value === 0) {
     versuch.value = 1
     return
@@ -483,6 +508,10 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.ordnen) {
+      if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.matches('.karte')) { e.preventDefault(); pruefenOrdnen(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.strahl) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -524,6 +553,7 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
+  if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
   if (a.eingabe) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
@@ -616,6 +646,21 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </label>
         </div>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @click="pruefen($event.currentTarget as HTMLElement)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.ordnen" class="eingabe eingabe--ordnen">
+        <OrdnenWahl
+          :karten="aufgabe.ordnen.karten"
+          :wahl="ordnenWahl"
+          :gesperrt="phase !== 'frage'"
+          :marken="ordnenMarken"
+          :loesung="phase === 'antwort' && !richtigGewaehlt ? aufgabe.ordnen.reihenfolge : null"
+          @aendere="(w) => { ordnenWahl = w; ordnenMarken = null }"
+        />
+        <div class="ordnen-seite">
+          <p v-if="phase === 'frage'" class="faerbe-hilfe">Tippe die Karten an. Die kleinste kommt zuerst. Tippe eine gelegte Karte an, um sie zurückzulegen.</p>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="ordnenWahl.length !== aufgabe.ordnen.karten.length" @click="pruefenOrdnen($event.currentTarget as HTMLElement)">Prüfen</button>
+        </div>
       </div>
 
       <div v-else-if="aufgabe.strahl" class="eingabe eingabe--strahl">
@@ -1205,6 +1250,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
+/* Brüche ordnen */
+.eingabe--ordnen { flex-direction: column; align-items: center; gap: 18px; margin-top: 4px; }
+.ordnen-seite { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; text-align: center; }
 /* Zahlenstrahl zum Antippen */
 .eingabe--strahl { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
