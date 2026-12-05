@@ -2355,3 +2355,96 @@ export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Au
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Grösser oder kleiner? Verschiedene Nenner» (Brüche, Stufe 4, Lernziel l4-vergleichen).
+ * Zwei Brüche zwischen 0 und 1 mit verschiedenen Nennern (2 bis 12, gemeinsamer Nenner höchstens 36).
+ * Antworten: die beiden Brüche und «Beide sind gleich gross». Jede 6. Aufgabe hat gleich grosse Brüche.
+ * Gemeine Fälle: grösserer Zähler = kleinerer Bruch, oder grösserer Nenner = grösserer Bruch.
+ */
+export function bruchVergleichenVerschiedenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Paar = { n1: number; z1: number; n2: number; z2: number; kgv: number }
+  const gleich: Paar[] = []
+  const gemein: Paar[] = []
+  const rest: Paar[] = []
+  for (let n1 = 2; n1 <= 12; n1++) {
+    for (let n2 = n1 + 1; n2 <= 12; n2++) {
+      const kgv = (n1 * n2) / teilerGgt(n1, n2)
+      if (kgv > 36) continue
+      for (let z1 = 1; z1 < n1; z1++) {
+        for (let z2 = 1; z2 < n2; z2++) {
+          const p = { n1, z1, n2, z2, kgv }
+          const w1 = z1 * (kgv / n1)
+          const w2 = z2 * (kgv / n2)
+          if (w1 === w2) gleich.push(p)
+          else if ((z1 > z2) !== (w1 > w2) || (n1 > n2) !== (w1 < w2)) gemein.push(p)
+          else rest.push(p)
+        }
+      }
+    }
+  }
+  const auswahl = <T,>(liste: T[], anzahl: number) => Array.from({ length: Math.min(anzahl, liste.length) }, (_, i) => liste[Math.floor(((i + 0.5) * liste.length) / Math.min(anzahl, liste.length))])
+  const paare = [...auswahl(gleich, 14), ...auswahl(gemein, 36), ...auswahl(rest, 34)]
+  const ergebnis: Aufgabe[] = []
+  paare.forEach((p, i) => {
+    const vertauschen = i % 2 === 1
+    const gross = i % 3 !== 0
+    const a = vertauschen ? { n: p.n2, z: p.z2 } : { n: p.n1, z: p.z1 }
+    const b = vertauschen ? { n: p.n1, z: p.z1 } : { n: p.n2, z: p.z2 }
+    const A = a.z * (p.kgv / a.n)
+    const B = b.z * (p.kgv / b.n)
+    const istGleich = A === B
+    const wahrA = bruch(a.z, a.n)
+    const wahrB = bruch(b.z, b.n)
+    const rechnung = `${wahrA} = ${bruch(A, p.kgv)} und ${wahrB} = ${bruch(B, p.kgv)}`
+    const wort = gross ? 'grösser' : 'kleiner'
+    const aGewinnt = gross ? A > B : A < B
+    const texte = { a: wahrA, b: wahrB, gl: 'Beide sind gleich gross' }
+    const richtigKey = istGleich ? 'gl' : aGewinnt ? 'a' : 'b'
+    const fb = (key: 'a' | 'b' | 'gl') => {
+      if (key === richtigKey) return istGleich ? `Richtig! Beide sind ${bruch(A, p.kgv)}.` : `Richtig! ${rechnung}. ${Math.max(A, B)} ist mehr als ${Math.min(A, B)}.`
+      if (istGleich) return `Nicht ganz. ${rechnung}. Beide sind gleich gross.`
+      if (key === 'gl') return `Nicht ganz. ${rechnung}. Das ist nicht gleich.`
+      const gewaehlt = key === 'a' ? a : b
+      const andere = key === 'a' ? b : a
+      return gewaehlt.z > andere.z ? 'Der Zähler allein sagt nichts. Mache zuerst beide Brüche gleichnennerig.' : `Nicht ganz. ${rechnung}. Vergleiche die Zähler: ${A} und ${B}.`
+    }
+    const reihenfolge = ['a', 'b', 'gl'] as const
+    const richtigIndex = reihenfolge.indexOf(richtigKey)
+    const er = { art: 'keine' as const, n: a.n, k: a.z, f: p.kgv / a.n, phase: 'bruch' as const }
+    const vergleichBild = !istGleich && p.kgv <= 24 ? { n: p.kgv, zahlen: [A, B], gross } : undefined
+    ergebnis.push({
+      id: `vergleichen-verschieden-${a.n}-${a.z}-${b.n}-${b.z}-${gross ? 'g' : 'k'}`,
+      vorlage: 'bruch-vergleichen-verschieden',
+      schwierigkeit: istGleich ? 2 : (p.z1 > p.z2) !== (p.z1 * (p.kgv / p.n1) > p.z2 * (p.kgv / p.n2)) || p.kgv > 20 ? 3 : p.kgv <= 12 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Welcher Bruch ist ${wort}: ${wahrA} oder ${wahrB}?`,
+      bild: null,
+      antworten: reihenfolge.map((k) => ({ text: texte[k], feedback: fb(k) })),
+      richtig: richtigIndex,
+      mischen: false,
+      hinweise: [
+        'Mache beide Brüche gleichnennerig.',
+        `Der gemeinsame Nenner ist ${p.kgv}. Schreibe beide Brüche damit.`,
+        istGleich ? 'Sind jetzt die Zähler gleich?' : `Jetzt vergleichst du nur die Zähler: ${A} und ${B}.`,
+      ],
+      erklaerung: {
+        schritte: [
+          { titel: 'Gleicher Nenner', text: `Die Nenner sind verschieden.\nDer gemeinsame Nenner ist ${p.kgv}.`, bild: null },
+          { titel: 'Umschreiben', text: rechnung, bild: null, erweitern: er },
+          {
+            titel: 'Zähler vergleichen',
+            text: istGleich ? `Beide Zähler sind ${A}.\nDie Brüche sind gleich gross.` : `Jetzt sind die Nenner gleich.\nDer Bruch mit dem ${gross ? 'grösseren' : 'kleineren'} Zähler ist ${wort}.\n${A > B ? A : B} ist mehr als ${A > B ? B : A}.`,
+            bild: null,
+            ...(vergleichBild ? { vergleich: vergleichBild } : {}),
+          },
+        ],
+        merkeBild: null,
+        merke: 'Erst gleichnennerig machen. Dann die Zähler vergleichen.',
+        kontrolle: null,
+      },
+    })
+  })
+  return ergebnis
+}

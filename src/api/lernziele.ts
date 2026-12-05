@@ -31,6 +31,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l3-gleichwertig', stufe: 3, name: 'Gleichwertige Brüche erkennen', vorlagen: ['gleichwertig'] },
   /* Level 4: Brüche mit verschiedenen Nennern vergleichen */
   { id: 'l4-gleichnennerig', stufe: 4, name: 'Gleichen Nenner finden', vorlagen: ['gleichen-nenner', 'gleichnennerig-eingabe'] },
+  { id: 'l4-vergleichen', stufe: 4, name: 'Brüche mit verschiedenen Nennern vergleichen', vorlagen: ['bruch-vergleichen-verschieden'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
