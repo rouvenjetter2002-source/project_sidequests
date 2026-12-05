@@ -101,6 +101,7 @@ const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweis
 const HINWEISE_PRO_FRAGE_FREI = 2
 const hinweisZaehlt = computed(() => (hinweiseDa.value === 0 || hinweiseDa.value >= HINWEISE_PRO_FRAGE_FREI ? 1 : 0))
 const sternMoeglich = computed(() => !uebung.value && !runde.value?.istMix && !verlauf.value.includes('falsch') && nachtraeglichAnzahl.value === 0 && hinweiseRunde.value <= (runde.value?.hinweiseFrei ?? 1))
+const keinSternMehr = computed(() => !uebung.value && !runde.value?.istMix && !sternMoeglich.value)
 const hinweisKostetStern = computed(() => sternMoeglich.value && hinweiseRunde.value + hinweisZaehlt.value > (runde.value?.hinweiseFrei ?? 1))
 /** Der Hinweis würde den Stern kosten: erst nach einem zweiten Tippen wird er wirklich gekauft */
 const hinweisWarnung = ref(false)
@@ -754,6 +755,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
           <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /> Versuche es noch einmal.</p>
+          <p v-if="keinSternMehr" class="kein-stern" role="status">In dieser Runde gibt es keinen Stern mehr.</p>
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
               <span class="hinweis__glut" aria-hidden="true">
@@ -1296,6 +1298,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .eingabe .pruefen { width: 210px; height: 60px; font-size: 22px; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .versuch { flex: 1 1 100%; margin: 0 0 8px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-falsch-ring); background: var(--aufg-falsch-hinter); font-size: 20px; line-height: 1.3; }
+.kein-stern { flex: 1 1 100%; margin: 0 0 8px; font-size: 18px; color: var(--farbe-text-leise); }
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
