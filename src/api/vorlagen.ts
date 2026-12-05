@@ -1704,7 +1704,7 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
             merkeBild: null,
             merkeErweitern: { art: form === 'streifen' ? 'streifen' : 'kreis', n, k, f, phase: 'merke' },
             merke: `Zähler und Nenner mit derselben Zahl malnehmen:\nDer Bruch sieht anders aus, ist aber gleich viel.`,
-            kontrolle: `${bruch(k, n)} = ${bruch(kk, nn)}: Im Bild ist rechts gleich viel gefärbt wie links.`,
+            kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links.',
           },
         })
       }

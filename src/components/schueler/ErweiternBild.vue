@@ -70,7 +70,24 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
         </template>
       </svg>
     </div>
-    <p class="satz"><BruchText :text="satz" /></p>
+    <p v-if="phase !== 'merke'" class="satz"><BruchText :text="satz" /></p>
+    <div v-else class="rechnung" aria-hidden="true">
+      <svg class="pfeil" viewBox="0 0 280 56">
+        <path d="M45 50 Q140 10 235 50" class="bogen" />
+        <path d="M225 39 L235 51 L220 52" class="spitze" />
+        <text x="140" y="18" text-anchor="middle" class="mal">· {{ erweitern.f }}</text>
+      </svg>
+      <div class="gleichung">
+        <span class="bruch"><b>{{ erweitern.k }}</b><i /><b>{{ erweitern.n }}</b></span>
+        <span class="ist">=</span>
+        <span class="bruch"><b>{{ kk }}</b><i /><b>{{ nn }}</b></span>
+      </div>
+      <svg class="pfeil pfeil--unten" viewBox="0 0 280 56">
+        <path d="M45 6 Q140 46 235 6" class="bogen" />
+        <path d="M225 17 L235 5 L220 4" class="spitze" />
+        <text x="140" y="54" text-anchor="middle" class="mal">· {{ erweitern.f }}</text>
+      </svg>
+    </div>
   </div>
 </template>
 
@@ -88,7 +105,15 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
 .fein { fill: none; stroke: var(--aufg-knopf-text); stroke-width: 2.5; stroke-linejoin: round; animation: einblenden 0.2s ease-out var(--d) both; }
 .zahl { font-weight: 800; fill: var(--aufg-knopf-text); animation: einblenden 0.2s ease-out var(--d) both; pointer-events: none; }
 .satz { margin: 0; text-align: center; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.4s ease-out calc(var(--ende) + 0.1s) both; }
-.er--merke .satz { animation: none; font-size: 30px; }
+.rechnung { display: flex; flex-direction: column; align-items: center; width: 280px; max-width: 100%; }
+.pfeil { width: 100%; height: auto; overflow: visible; }
+.bogen, .spitze { fill: none; stroke: var(--aufg-gold-text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.mal { fill: var(--aufg-gold-text); font-size: 26px; font-weight: 800; font-family: inherit; }
+.gleichung { display: grid; grid-template-columns: 90px 100px 90px; align-items: center; justify-items: center; width: 280px; max-width: 100%; }
+.bruch { display: flex; flex-direction: column; align-items: center; min-width: 60px; font-size: 40px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); }
+.bruch b { font-weight: 800; }
+.bruch i { display: block; width: 100%; height: 5px; border-radius: 3px; background: var(--aufg-frage-text); }
+.ist { font-size: 44px; font-weight: 800; color: var(--aufg-frage-text); }
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
 @keyframes einblenden { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .er * { animation: none !important; } }
