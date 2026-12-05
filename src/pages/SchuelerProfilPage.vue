@@ -98,18 +98,23 @@ const position = ref(ruhig ? 3 : 0)
 /** Neuer Durchlauf = die Bühne wird neu aufgebaut, damit die Figur nicht rückwärts zum Start läuft */
 const durchlauf = ref(0)
 let takt: number | undefined
-onMounted(() => {
-  if (ruhig) return
-  takt = window.setInterval(() => {
-    if (position.value >= 10) {
+/** Erster Schritt gleich nach kurzer Pause, dann je ein Schritt pro Aufgabe. Am Ziel kurz warten, dann von vorn. */
+function naechster() {
+  const warten = position.value === 0 ? 700 : position.value >= 9 ? 1800 : 3000
+  takt = window.setTimeout(() => {
+    if (position.value >= 9) {
       position.value = 0
       durchlauf.value += 1
     } else {
       position.value += 1
     }
-  }, 3200)
+    naechster()
+  }, warten)
+}
+onMounted(() => {
+  if (!ruhig) naechster()
 })
-onBeforeUnmount(() => window.clearInterval(takt))
+onBeforeUnmount(() => window.clearTimeout(takt))
 const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < position.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
 
 function rundenendeAnsehen() {
