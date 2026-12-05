@@ -67,6 +67,13 @@ const versuchRueck = ref('')
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 /** Orange nur, wenn etwas stimmt (eine Zahl richtig, vertauscht oder gleicher Wert). Sonst rot. */
+/* Auf dem Handy liegt die Meldung nach dem ersten Fehler unter dem Bildschirmrand. Darum scrollt die Seite dorthin, sonst sieht es aus, als passiere nichts. */
+watch(versuchRueck, async (t) => {
+  if (!t) return
+  await nextTick()
+  const el = document.querySelector<HTMLElement>('.versuch')
+  el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+})
 const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
