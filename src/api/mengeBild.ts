@@ -52,16 +52,18 @@ export function mengeSvg(art: MengenArt, n: number): string {
   const reihen = n <= 6 ? 1 : 2
   const spalten = Math.ceil(n / reihen)
   const abstand = Math.min(72, 380 / spalten)
-  const gr = Math.min(28, abstand * 0.4)
-  const hoehe = reihen === 1 ? 76 : 140
+  const gr = Math.min(reihen === 1 ? 28 : 21, abstand * 0.4)
+  const hoehe = reihen === 1 ? 86 : 140
+  /* Der Apfel mit Stiel und Blatt reicht weiter nach oben als nach unten: nach unten schieben, damit er mittig sitzt */
+  const versatz = art === 'apfel' ? 0.325 * gr : 0
   let inhalt = ''
   for (let i = 0; i < n; i++) {
     const r = Math.floor(i / spalten)
     const imRand = reihen === 2 && r === 1 ? n - spalten : spalten
     const s = i % spalten
     const x = 200 + (s - (imRand - 1) / 2) * abstand
-    const y = reihen === 1 ? hoehe / 2 : 38 + r * 66
-    inhalt += `<g transform="translate(${x.toFixed(1)} ${y}) scale(${gr.toFixed(1)})">${formPfade(art)
+    const y = (reihen === 1 ? hoehe / 2 : 38 + r * 66) + versatz
+    inhalt += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${gr.toFixed(1)})">${formPfade(art)
       .map((p) => `<path d="${p.d}" fill="${p.fill}" stroke="${p.stroke}" stroke-width="${p.breite}" stroke-linejoin="round" stroke-linecap="round"/>`)
       .join('')}</g>`
   }

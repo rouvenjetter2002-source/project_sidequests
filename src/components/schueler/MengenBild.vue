@@ -11,7 +11,15 @@ const props = defineProps<{ menge: ErklaerungsMenge }>()
 const pfade = computed(() => formPfade(props.menge.art))
 const takt = computed(() => mengeTakt(props.menge))
 const m = computed(() => props.menge.n / props.menge.gruppen)
-const SKALA = computed(() => Math.min(15, (boxB.value - 12) / (m.value <= 2 ? m.value : Math.ceil(m.value / 2)) / 2.2))
+const spaltenInGruppe = computed(() => (m.value <= 2 ? m.value : Math.ceil(m.value / 2)))
+const zeilenInGruppe = computed(() => Math.ceil(m.value / spaltenInGruppe.value))
+const SKALA = computed(() => {
+  const abstand = Math.min(38, (boxB.value - 12) / spaltenInGruppe.value)
+  /* Zwischen zwei Zeilen muss der Apfel (Höhe etwa 2,7 Radien) Platz haben */
+  return Math.min(15, abstand / 2.2, zeilenInGruppe.value > 1 ? abstand / 2.8 : 15)
+})
+/** Der Apfel sitzt mit Stiel und Blatt höher als er tief ist: nach unten schieben, damit er mittig ist */
+const versatz = computed(() => (props.menge.art === 'apfel' ? 0.325 * SKALA.value : 0))
 const LUECKE = 10
 const boxB = computed(() => (360 - LUECKE * (props.menge.gruppen - 1)) / props.menge.gruppen)
 
@@ -44,7 +52,7 @@ const dinge = computed(() => {
   <div class="mb" :class="{ 'mb--ruhig': menge.ruhig }" :style="{ '--wandern': `${takt.wandern}s`, '--leuchten': `${takt.leuchten}s` }" role="img" :aria-label="`${menge.n} gleiche Dinge, in ${menge.gruppen} gleich grosse Gruppen geteilt. In jeder Gruppe sind ${m}.`">
     <svg viewBox="0 0 400 190" class="mb__svg">
       <rect v-for="g in menge.gruppen" :key="`b${g}`" class="box" :class="{ 'box--erste': g === 1 }" :x="20 + (g - 1) * (boxB + LUECKE)" y="48" :width="boxB" height="94" rx="12" />
-      <g v-for="(d, i) in dinge" :key="i" :transform="`translate(${d.endX} ${d.endY})`" :class="{ 'ding--erste': d.gruppe, ding: true }">
+      <g v-for="(d, i) in dinge" :key="i" :transform="`translate(${d.endX} ${d.endY + versatz})`" :class="{ 'ding--erste': d.gruppe, ding: true }">
         <g class="wander" :style="{ '--ax': `${d.startX - d.endX}px`, '--ay': `${d.startY - d.endY}px` }">
           <g class="erscheint" :style="{ '--d': `${d.d}s` }" :transform="`scale(${SKALA})`">
             <path v-for="(p, j) in pfade" :key="j" :d="p.d" :fill="p.fill" :stroke="p.stroke" :stroke-width="p.breite" stroke-linejoin="round" stroke-linecap="round" />
