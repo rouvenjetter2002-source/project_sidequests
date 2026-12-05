@@ -2027,3 +2027,89 @@ export function gleichwertigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/** Primfaktoren einer Zahl, kleinster zuerst (12 → 2, 2, 3) */
+function primfaktoren(x: number): number[] {
+  const ergebnis: number[] = []
+  for (let p = 2; x > 1; p++) while (x % p === 0) { ergebnis.push(p); x /= p }
+  return ergebnis
+}
+const teilerGgt = (a: number, b: number): number => (b === 0 ? a : teilerGgt(b, a % b))
+
+/**
+ * Vorlage «So weit wie möglich kürzen» (Brüche, Stufe 3, Multiple Choice ohne Bild).
+ * Der fertige Bruch {a|b} (b = 2 bis 10, nicht weiter kürzbar) wird mit g (2 bis 12) erweitert: {a·g|b·g}, Nenner höchstens 120.
+ * Je grösser g und je mehr Primfaktoren g hat, desto mehr Kürzungsschritte braucht es.
+ */
+export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let b = 2; b <= 10; b++) {
+    for (let a = 1; a < b; a++) {
+      if (teilerGgt(a, b) !== 1) continue
+      for (const g of [2, 3, 4, 5, 6, 8, 9, 10, 12]) {
+        const kk = a * g
+        const nn = b * g
+        if (nn > 120) continue
+        /* Zu wenig gekürzt: durch den kleinsten und den grössten echten Teiler von g */
+        const teiler = Array.from({ length: g - 2 }, (_, i) => i + 2).filter((d) => g % d === 0)
+        const teilweise = [...new Set([teiler[0], teiler[teiler.length - 1]].filter((d): d is number => d !== undefined))]
+        const falsch: { text: string; feedback: string }[] = teilweise.map((d) => ({
+          text: bruch(kk / d, nn / d),
+          feedback: `${bruch(kk / d, nn / d)} geht noch weiter. ${kk / d} und ${nn / d} lassen sich beide durch ${g / d} teilen: ${bruch(a, b)}.`,
+        }))
+        const mehr = [
+          { text: bruch(kk, b), feedback: `Der Zähler muss auch gekürzt werden. Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
+          { text: bruch(a, nn), feedback: `Der Nenner muss auch gekürzt werden. Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
+          { text: bruch(kk - g, nn - g), feedback: `Kürzen heisst teilen, nicht wegnehmen. Zähler und Nenner werden beide durch dieselbe Zahl geteilt.` },
+        ]
+        for (const m of mehr) if (falsch.length < 3) falsch.push(m)
+        const antworten = [
+          { text: bruch(a, b), feedback: `Richtig! ${kk} und ${nn} lassen sich beide durch ${g} teilen: ${kk} : ${g} = ${a} und ${nn} : ${g} = ${b}. Weiter geht es nicht: ${bruch(a, b)} ist so einfach wie möglich.` },
+          ...falsch,
+        ]
+        if (new Set(antworten.map((x) => x.text)).size < 4) continue
+        /* Die Kette der Kürzungen: durch jeden Primfaktor von g einzeln */
+        const schritte = primfaktoren(g)
+        const brueche = [{ z: kk, n: nn }]
+        for (const p of schritte) {
+          const letzter = brueche[brueche.length - 1]
+          brueche.push({ z: letzter.z / p, n: letzter.n / p })
+        }
+        const kette = (schritt: number, ruhig = false) => ({ brueche, teiler: schritte, schritt, ...(ruhig ? { ruhig: true } : {}) })
+        const m = schritte.length
+        const karten = schritte.map((p, i) => {
+          const von = brueche[i]
+          const nach = brueche[i + 1]
+          const rechnung = `${von.z} : ${p} = ${nach.z}\n${von.n} : ${p} = ${nach.n}`
+          const frage = i < m - 1 ? `\nGeht es noch weiter? Ja: ${nach.z} und ${nach.n} lassen sich durch ${schritte[i + 1]} teilen.` : `\nWeiter geht es nicht: ${a} und ${b} haben keine gemeinsame Zahl.`
+          return { titel: m === 1 ? 'Kürzen' : i === 0 ? 'Erstes Kürzen' : i === m - 1 ? 'Letztes Kürzen' : 'Weiter kürzen', text: rechnung + frage, bild: null, kette: kette(i + 1) }
+        })
+        ergebnis.push({
+          id: `kuerzen-max-${nn}-${kk}`,
+          vorlage: 'kuerzen-maximal',
+          schwierigkeit: m >= 3 ? 3 : m === 2 || nn > 30 ? 2 : 1,
+          themaId,
+          stufe,
+          frage: `Kürze ${bruch(kk, nn)} so weit wie möglich. Welchen Bruch bekommst du?`,
+          bild: null,
+          antworten,
+          richtig: 0,
+          mischen: true,
+          hinweise: [
+            'Suche eine Zahl, durch die sich Zähler und Nenner beide teilen lassen.',
+            'Prüfe die 2, die 3 und die 5. Welche geht bei beiden?',
+            'Kürze mit dieser Zahl. Prüfe dann: Geht es noch weiter?',
+          ],
+          erklaerung: {
+            schritte: [{ titel: 'Die Aufgabe', text: `Du sollst ${bruch(kk, nn)} so weit wie möglich kürzen.\nSuche eine Zahl, durch die sich Zähler und Nenner teilen lassen.`, bild: null, kette: kette(0) }, ...karten],
+            merkeBild: null,
+            merkeKette: kette(m, true),
+            merke: 'Kürze so lange, bis Zähler und Nenner keine gemeinsame Zahl mehr haben.\nDann ist der Bruch am einfachsten.',
+            kontrolle: null,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}

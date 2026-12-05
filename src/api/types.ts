@@ -223,12 +223,13 @@ export interface ErklaerungsZahlenstrahl {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
   merkeMenge?: ErklaerungsMenge
   merkeErweitern?: ErklaerungsErweitern
+  merkeKette?: ErklaerungsKette
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -419,4 +420,14 @@ export interface ErklaerungsErweitern {
   phase: 'vorher' | 'teilen' | 'faerben' | 'merke'
     /* ohne Figur (art «keine»): bruch = der Bruch, nenner = Pfeil unten, zaehler = Pfeil oben */
     | 'bruch' | 'nenner' | 'zaehler'
+}
+
+/** Eine Kette von Kürzungen: {12|18} = {6|9} = {2|3}, zwischen den Brüchen je ein Pfeil «: d». «schritt» = wie viele Pfeile schon gezeigt werden (der letzte wird gezeichnet). */
+export interface ErklaerungsKette {
+  brueche: { z: number; n: number }[]
+  /** Zahlen an den Pfeilen, eine weniger als Brüche */
+  teiler: number[]
+  schritt: number
+  /** Ohne Animation (zum Beispiel auf der Merke-Karte) */
+  ruhig?: boolean
 }

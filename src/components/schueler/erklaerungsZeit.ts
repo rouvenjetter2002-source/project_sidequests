@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsBild, ErklaerungsErweitern, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
+import type { ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -69,4 +69,9 @@ export function erweiternTakt(e: ErklaerungsErweitern) {
 }
 export function erweiternDauer(e: ErklaerungsErweitern): number {
   return e.phase === 'merke' ? MINDESTENS : Math.max(MINDESTENS, erweiternTakt(e).ende + 0.4 + 1.0)
+}
+
+/** Kürzungs-Kette: Ein Pfeil wird gezeichnet, dann blendet der neue Bruch ein */
+export function ketteDauer(k: ErklaerungsKette): number {
+  return k.ruhig || k.schritt === 0 ? MINDESTENS : Math.max(MINDESTENS, 0.9 + 1.0)
 }

@@ -9,16 +9,17 @@ import VergleichsBild from './VergleichsBild.vue'
 import ZahlenstrahlBild from './ZahlenstrahlBild.vue'
 import MengenBild from './MengenBild.vue'
 import ErweiternBild from './ErweiternBild.vue'
-import { bildDauer, erweiternDauer, mengeDauer, vergleichDauer, zahlenstrahlDauer } from './erklaerungsZeit'
+import KuerzenKette from './KuerzenKette.vue'
+import { bildDauer, erweiternDauer, ketteDauer, mengeDauer, vergleichDauer, zahlenstrahlDauer } from './erklaerungsZeit'
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
 /** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
 const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
-const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, merke: true }))
+const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, merke: true }))
 const karten = computed(() => [
-  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, merke: false }))),
+  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, merke: false }))),
   merkeKarte.value,
 ])
 const karte = ref(0)
@@ -30,7 +31,7 @@ const fortschritt = ref(0)
 const freiBis = ref(-1)
 const frei = computed(() => fortschritt.value >= 1)
 /** Der Countdown dauert so lange wie die Animation der Karte */
-const dauer = computed(() => (aktuell.value.erweitern ? erweiternDauer(aktuell.value.erweitern) : aktuell.value.menge ? mengeDauer(aktuell.value.menge) : aktuell.value.zahlenstrahl ? zahlenstrahlDauer(aktuell.value.zahlenstrahl) : aktuell.value.vergleich ? vergleichDauer(aktuell.value.vergleich) : bildDauer(aktuell.value.bild)) * props.faktor)
+const dauer = computed(() => (aktuell.value.kette ? ketteDauer(aktuell.value.kette) : aktuell.value.erweitern ? erweiternDauer(aktuell.value.erweitern) : aktuell.value.menge ? mengeDauer(aktuell.value.menge) : aktuell.value.zahlenstrahl ? zahlenstrahlDauer(aktuell.value.zahlenstrahl) : aktuell.value.vergleich ? vergleichDauer(aktuell.value.vergleich) : bildDauer(aktuell.value.bild)) * props.faktor)
 const rest = computed(() => Math.max(1, Math.ceil((1 - fortschritt.value) * dauer.value)))
 let raf = 0
 
@@ -96,7 +97,8 @@ const UMFANG = 2 * Math.PI * 15
     </div>
 
     <div :key="karte" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
-      <ErweiternBild v-if="aktuell.erweitern" :key="`e${karte}`" :erweitern="aktuell.erweitern" class="erk__bild" />
+      <KuerzenKette v-if="aktuell.kette" :key="`k${karte}`" :kette="aktuell.kette" class="erk__bild" />
+      <ErweiternBild v-else-if="aktuell.erweitern" :key="`e${karte}`" :erweitern="aktuell.erweitern" class="erk__bild" />
       <MengenBild v-else-if="aktuell.menge" :key="`m${karte}`" :menge="aktuell.menge" class="erk__bild" />
       <ZahlenstrahlBild v-else-if="aktuell.zahlenstrahl" :key="`z${karte}`" :zahlenstrahl="aktuell.zahlenstrahl" class="erk__bild" />
       <VergleichsBild v-else-if="aktuell.vergleich" :key="`v${karte}`" :vergleich="aktuell.vergleich" class="erk__bild" />
