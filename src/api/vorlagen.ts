@@ -1643,3 +1643,69 @@ export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   )
   return ergebnis
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Brüche, Stufe 3: Erweitern und Kürzen
+   ------------------------------------------------------------------------------------------------ */
+
+/** Zwei gleiche Figuren nebeneinander: links vorher, rechts nachher (jedes Teil in f Teile geteilt) */
+function erweiternSvg(form: Form, n: number, k: number, f: number): string {
+  const innen = (b: string) => b.replace(/<svg[^>]*>|<\/svg>/g, '')
+  const pfeil = '<path d="M206 100 H250 M238 88 L252 100 L238 112" fill="none" stroke="#26324a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 200" width="920" height="400" shape-rendering="geometricPrecision"><g>${innen(bildSvg(form, n, k))}</g>${pfeil}<g transform="translate(260 0)">${innen(bildSvg(form, n * f, k * f))}</g></svg>`
+}
+
+/**
+ * Vorlage «Erweitern mit Bild» (Brüche, Stufe 3, Multiple Choice mit einem Bild vorher/nachher).
+ * n = Nenner vorher (2 bis 5), k = gefärbte Teile (1 bis n−1), f = Faktor (2 oder 3), neuer Nenner höchstens 12.
+ */
+export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 5; n++) {
+    for (let k = 1; k < n; k++) {
+      for (const f of [2, 3]) {
+        const nn = n * f
+        const kk = k * f
+        if (nn > 12) continue
+        const antworten = [
+          { text: bruch(kk, nn), feedback: `Richtig! Aus ${n} Teilen werden ${nn} Teile und aus ${k === 1 ? '1 gefärbten Teil' : `${k} gefärbten Teilen`} werden ${kk}. Der Bruch sieht anders aus, ist aber gleich viel: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
+          { text: bruch(k, nn), feedback: `Hier wurde nur der Nenner mal ${f} gerechnet. Die gefärbten Teile werden aber auch geteilt: aus ${k} werden ${kk}.` },
+          { text: bruch(kk, n), feedback: `Hier wurde nur der Zähler mal ${f} gerechnet. Auch das ganze Bild hat jetzt mehr Teile: ${nn} statt ${n}.` },
+          { text: bruch(k + f, n + f), feedback: `Hier wurde bei beiden +${f} gerechnet. Richtig ist mal ${f}: Zähler und Nenner werden beide mit ${f} malgenommen.` },
+        ]
+        if (new Set(antworten.map((a) => a.text)).size < 4) continue
+        const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
+        const form = formen[(n + k + f) % formen.length]
+        ergebnis.push({
+          id: `erweitern-bild-${n}-${k}-${f}`,
+          vorlage: 'erweitern-bild',
+          schwierigkeit: nn <= 6 ? 1 : nn <= 9 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Links siehst du ${bruch(k, n)}. Jedes Teil wird in ${f} gleiche Teile geteilt (rechts). Welchen Bruch siehst du dann?`,
+          bild: {
+            svg: erweiternSvg(form, n, k, f),
+            alt: `${formName[form]} links in ${n} gleich grosse Teile geteilt, ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt. Rechts dieselbe Figur, jedes Teil in ${f} Teile geteilt: ${nn} Teile, ${kk} davon gefärbt.`,
+          },
+          antworten,
+          richtig: 0,
+          mischen: true,
+          hinweise: [
+            'Wie viele Teile hat das Bild rechts jetzt insgesamt?',
+            'Jedes gefärbte Teil wurde auch geteilt. Wie viele gefärbte Teile sind es jetzt?',
+            `Rechne Zähler und Nenner beide mal ${f}.`,
+          ],
+          erklaerung: {
+            schritte: [
+              { titel: 'So geht es', text: `Jedes Teil wird in ${f} Teile geteilt.\nAlle Teile: ${n} · ${f} = ${nn}. Das ist der neue Nenner.\nGefärbte Teile: ${k} · ${f} = ${kk}. Das ist der neue Zähler.`, bild: null },
+            ],
+            merkeBild: null,
+            merke: `Zähler und Nenner mit derselben Zahl malnehmen:\nDer Bruch sieht anders aus, ist aber gleich viel.`,
+            kontrolle: `${bruch(k, n)} = ${bruch(kk, nn)}: Im Bild ist rechts gleich viel gefärbt wie links.`,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}
