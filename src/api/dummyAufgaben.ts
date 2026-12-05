@@ -4,9 +4,9 @@
   Noch nicht freigegeben (Code ist da, aber nicht geladen): ungefaerbtenBruchteilAufgaben, bruchWortZuBildAufgaben.
 */
 import type { Aufgabe } from './types'
-import { bruchFaerbenAufgaben, bruchSprechenAufgaben, stimmtDasAufgaben, bruchVergleichenAufgaben, bruchVergleichenZaehlerAufgaben, bruchHaelfteAufgaben, zahlenstrahlAblesenAufgaben, zahlenstrahlSetzenAufgaben, bruchOrdnenAufgaben, bruchMengeAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben, erweiternBildAufgaben, erweiternZahlenAufgaben, erweiternErgaenzenAufgaben } from './vorlagen'
+import { bruchFaerbenAufgaben, bruchSprechenAufgaben, stimmtDasAufgaben, bruchVergleichenAufgaben, bruchVergleichenZaehlerAufgaben, bruchHaelfteAufgaben, zahlenstrahlAblesenAufgaben, zahlenstrahlSetzenAufgaben, bruchOrdnenAufgaben, bruchMengeAufgaben, bruchSchreibenAufgaben, bruchZuBildAufgaben, gefaerbtenBruchteilAufgaben, zaehlerNennerAufgaben, erweiternBildAufgaben, erweiternZahlenAufgaben, erweiternErgaenzenAufgaben, kuerzenBildAufgaben } from './vorlagen'
 
-export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1), ...stimmtDasAufgaben('m2', 1), ...bruchVergleichenAufgaben('m2', 2), ...bruchVergleichenZaehlerAufgaben('m2', 2), ...bruchHaelfteAufgaben('m2', 2), ...zahlenstrahlAblesenAufgaben('m2', 2), ...zahlenstrahlSetzenAufgaben('m2', 2), ...bruchOrdnenAufgaben('m2', 2), ...bruchMengeAufgaben('m2', 2), ...erweiternBildAufgaben('m2', 3), ...erweiternZahlenAufgaben('m2', 3), ...erweiternErgaenzenAufgaben('m2', 3)]
+export const aufgabenPool: Aufgabe[] = [...gefaerbtenBruchteilAufgaben('m2', 1), ...bruchZuBildAufgaben('m2', 1), ...zaehlerNennerAufgaben('m2', 1), ...bruchSchreibenAufgaben('m2', 1), ...bruchFaerbenAufgaben('m2', 1), ...bruchSprechenAufgaben('m2', 1), ...stimmtDasAufgaben('m2', 1), ...bruchVergleichenAufgaben('m2', 2), ...bruchVergleichenZaehlerAufgaben('m2', 2), ...bruchHaelfteAufgaben('m2', 2), ...zahlenstrahlAblesenAufgaben('m2', 2), ...zahlenstrahlSetzenAufgaben('m2', 2), ...bruchOrdnenAufgaben('m2', 2), ...bruchMengeAufgaben('m2', 2), ...erweiternBildAufgaben('m2', 3), ...erweiternZahlenAufgaben('m2', 3), ...erweiternErgaenzenAufgaben('m2', 3), ...kuerzenBildAufgaben('m2', 3)]
 
 /** Namen der Aufgabentypen (nur für die Testseite) */
 export const vorlagenNamen: Record<string, string> = {
@@ -26,5 +26,6 @@ export const vorlagenNamen: Record<string, string> = {
   'erweitern-bild': 'Erweitern mit Bild (Auswahl)',
   'erweitern-zahlen': 'Erweitern ohne Bild (Auswahl)',
   'erweitern-ergaenzen': 'Zähler oder Nenner ergänzen (Auswahl)',
+  'kuerzen-bild': 'Kürzen mit Bild (Auswahl)',
   'bruch-sprechen': 'Brüche sagen und schreiben (Theorie, Auswahl)',
 }

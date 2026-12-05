@@ -1649,10 +1649,10 @@ export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
    ------------------------------------------------------------------------------------------------ */
 
 /** Zwei gleiche Figuren nebeneinander: links vorher, rechts nachher (jedes Teil in f Teile geteilt) */
-function erweiternSvg(form: Form, n: number, k: number, f: number): string {
+function erweiternSvg(form: Form, n: number, k: number, f: number, kuerzen = false): string {
   const innen = (b: string) => b.replace(/<svg[^>]*>|<\/svg>/g, '')
   const pfeil = '<path d="M206 100 H250 M238 88 L252 100 L238 112" fill="none" stroke="#26324a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 200" width="920" height="400" shape-rendering="geometricPrecision"><g>${innen(bildSvg(form, n, k))}</g>${pfeil}<g transform="translate(260 0)">${innen(bildSvg(form, n * f, k * f))}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 200" width="920" height="400" shape-rendering="geometricPrecision"><g>${innen(bildSvg(form, kuerzen ? n * f : n, kuerzen ? k * f : k))}</g>${pfeil}<g transform="translate(260 0)">${innen(bildSvg(form, kuerzen ? n : n * f, kuerzen ? k : k * f))}</g></svg>`
 }
 
 /**
@@ -1834,6 +1834,64 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
             },
           })
         }
+      }
+    }
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Kürzen mit Bild» (Brüche, Stufe 3, Multiple Choice mit einem Bild vorher/nachher).
+ * Links {kk|nn}, rechts werden je f Teile zu einem Teil zusammengefasst: {k|n}.
+ * n = Teile nachher (2 bis 6), k = gefärbte Teile nachher (1 bis n−1), f = 2 bis 4, Teile vorher: 4, 6, 8, 9, 10 oder 12.
+ */
+export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const nn of [4, 6, 8, 9, 10, 12]) {
+    for (let f = 2; f <= 4; f++) {
+      if (nn % f !== 0) continue
+      const n = nn / f
+      if (n < 2) continue
+      for (let k = 1; k < n; k++) {
+        const kk = k * f
+        const antworten = [
+          { text: bruch(k, n), feedback: `Richtig! Aus ${nn} Teilen werden ${n} Teile und aus ${kk} gefärbten Teilen werden ${k}: ${bruch(kk, nn)} = ${bruch(k, n)}.` },
+          { text: bruch(kk, n), feedback: `Hier wurde nur der Nenner durch ${f} geteilt. Auch die gefärbten Teile werden zusammengefasst: aus ${kk} werden ${k}.` },
+          { text: bruch(k, nn), feedback: `Hier wurde nur der Zähler durch ${f} geteilt. Auch das ganze Bild hat jetzt weniger Teile: ${n} statt ${nn}.` },
+          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Zähler und Nenner werden beide durch ${f} geteilt.` },
+        ]
+        if (new Set(antworten.map((a) => a.text)).size < 4) continue
+        const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
+        const form = formen[(nn + k + f) % formen.length]
+        const art = form === 'streifen' ? ('streifen' as const) : ('kreis' as const)
+        const er = (phase: 'vorher' | 'teilen' | 'faerben' | 'merke') => ({ art, n, k, f, kuerzen: true, phase })
+        ergebnis.push({
+          id: `kuerzen-bild-${nn}-${kk}-${f}`,
+          vorlage: 'kuerzen-bild',
+          schwierigkeit: nn <= 6 ? 1 : nn <= 9 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Links siehst du ${bruch(kk, nn)}. Je ${f} Teile werden zu einem Teil zusammengefasst (rechts). Welchen Bruch siehst du dann?`,
+          bild: {
+            svg: erweiternSvg(form, n, k, f, true),
+            alt: `${formName[form]} links in ${nn} gleich grosse Teile geteilt, ${kk === 1 ? '1 Teil ist' : `${kk} Teile sind`} gefärbt. Rechts dieselbe Figur, je ${f} Teile zu einem zusammengefasst: ${n} Teile, ${k} davon gefärbt.`,
+          },
+          antworten,
+          richtig: 0,
+          mischen: true,
+          hinweise: ['Wie viele Teile hat das Bild rechts jetzt?', 'Wie viele gefärbte Teile sind es jetzt?', `Teile Zähler und Nenner beide durch ${f}.`],
+          erklaerung: {
+            schritte: [
+              { titel: 'Das Bild', text: `Das Bild hat ${nn} Teile. ${teileSind(kk)} gefärbt.\nDas ist der Bruch ${bruch(kk, nn)}.`, bild: null, erweitern: er('vorher') },
+              { titel: 'Teile zusammenfassen', text: `Je ${f} Teile werden zu einem Teil.\nAlle Teile: ${nn} : ${f} = ${n}. Das ist der neue Nenner.`, bild: null, erweitern: er('teilen') },
+              { titel: 'Auch die gefärbten Teile', text: `Auch die gefärbten Teile werden zusammengefasst.\nGefärbte Teile: ${kk} : ${f} = ${k}. Das ist der neue Zähler.`, bild: null, erweitern: er('faerben') },
+            ],
+            merkeBild: null,
+            merkeErweitern: er('merke'),
+            merke: 'Zähler und Nenner durch dieselbe Zahl teilen:\nDer Bruch wird einfacher, ist aber gleich viel.',
+            kontrolle: 'Im Bild ist rechts gleich viel gefärbt wie links.',
+          },
+        })
       }
     }
   }
