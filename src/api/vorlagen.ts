@@ -2223,3 +2223,66 @@ export function erweiternEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Gleichen Nenner finden» (Brüche, Stufe 4, Lernziel l4-gleichnennerig).
+ * Zwei Brüche mit verschiedenen Nennern a und b: Welcher Nenner passt für beide? Richtig ist der kleinste gemeinsame Nenner.
+ * Nenner 2 bis 12, der gemeinsame Nenner ist höchstens 36. Zwei Zähler-Varianten pro Paar.
+ */
+export function gleichenNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const reihe = (x: number, bis: number) => Array.from({ length: bis / x }, (_, i) => x * (i + 1)).join(', ')
+  for (let a = 2; a <= 12; a++) {
+    for (let b = a + 1; b <= 12; b++) {
+      const kgv = (a * b) / teilerGgt(a, b)
+      if (kgv > 36) continue
+      const varianten: [number, number][] = [[1, 1]]
+      if (a > 2) varianten.push([a - 1, 1])
+      for (const [za, zb] of varianten) {
+        const kandidaten: { x: number; feedback: string }[] = [
+          { x: a + b, feedback: `${a + b} geht nicht. Man rechnet nicht ${a} + ${b}.` },
+          { x: a * b, feedback: `${a * b} geht auch, aber es gibt einen kleineren. Suche den kleinsten.` },
+          { x: kgv * 2, feedback: `${kgv * 2} geht auch, aber es gibt einen kleineren. Suche den kleinsten.` },
+          { x: b, feedback: `${b} steht nicht in der ${a}er-Reihe.` },
+          { x: a, feedback: `${a} steht nicht in der ${b}er-Reihe.` },
+        ]
+        const gesehen = new Set<number>([kgv])
+        const falsch: { text: string; feedback: string }[] = []
+        for (const k of kandidaten) {
+          if (gesehen.has(k.x) || falsch.length >= 3) continue
+          gesehen.add(k.x)
+          falsch.push({ text: String(k.x), feedback: k.feedback })
+        }
+        if (falsch.length < 3) continue
+        ergebnis.push({
+          id: `gleicher-nenner-${a}-${b}-${za}-${zb}`,
+          vorlage: 'gleichen-nenner',
+          schwierigkeit: kgv === b ? 1 : kgv <= 20 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Du willst ${bruch(za, a)} und ${bruch(zb, b)} vergleichen. Dafür brauchst du gleichnennerige Brüche.\nWelcher Nenner passt für beide?`,
+          bild: null,
+          antworten: [{ text: String(kgv), feedback: `Richtig! ${kgv} steht in der ${a}er-Reihe und in der ${b}er-Reihe.` }, ...falsch],
+          richtig: 0,
+          mischen: true,
+          hinweise: [
+            `Schreibe die ${a}er-Reihe und die ${b}er-Reihe auf.`,
+            'Welche Zahl steht in beiden Reihen?',
+            'Nimm die kleinste Zahl, die in beiden Reihen steht.',
+          ],
+          erklaerung: {
+            schritte: [
+              { titel: `Die ${a}er-Reihe`, text: reihe(a, kgv), bild: null },
+              { titel: `Die ${b}er-Reihe`, text: reihe(b, kgv), bild: null },
+              { titel: 'Die erste gleiche Zahl', text: `${kgv} steht in beiden Reihen.\nDas ist der gemeinsame Nenner.`, bild: null },
+            ],
+            merkeBild: null,
+            merke: 'Der gemeinsame Nenner steht in beiden Reihen. Nimm den kleinsten.',
+            kontrolle: `${kgv} : ${a} = ${kgv / a} und ${kgv} : ${b} = ${kgv / b}. Es geht ohne Rest.`,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}
