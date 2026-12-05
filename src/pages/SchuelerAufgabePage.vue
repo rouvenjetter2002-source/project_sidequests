@@ -771,7 +771,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             </span>
             <span class="hinweis-knopf__text">
               <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Wirklich?' : 'Hinweis kaufen' }}</b>
-              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Der Stern ist dann weg' : 'Kostet dich den Stern') : sternMoeglich ? 'Der Stern bleibt' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
+              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Dann gibt es keinen Stern' : 'Dann gibt es keinen Stern') : sternMoeglich ? 'Stern noch möglich' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
             </span>
             <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
           </button>
