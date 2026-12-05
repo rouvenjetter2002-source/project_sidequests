@@ -46,17 +46,6 @@ const kartePosHandy = computed(() => ({
   width: `${mass.value.breite * 0.58}px`,
   height: `${mass.value.hoehe * 0.58}px`,
 }))
-/* Schlichter Rahmen: gerade, etwas kleiner, bleibt ganz in der Karte */
-const schlichtPos = computed(() => ({
-  left: `calc(73.9% - ${(mass.value.breite * faktor.value * 0.78) / 2}px)`,
-  top: '50%',
-  width: `${mass.value.breite * faktor.value * 0.78}px`,
-  height: `${mass.value.hoehe * faktor.value * 0.78}px`,
-}))
-const schlichtHandy = computed(() => ({
-  width: `${mass.value.breite * 0.5}px`,
-  height: `${mass.value.hoehe * 0.5}px`,
-}))
 const fensterPos = computed(() => ({
   left: `${mass.value.fenster.links}%`,
   top: `${mass.value.fenster.oben}%`,
@@ -91,14 +80,12 @@ const fensterPos = computed(() => ({
       </div>
     </div>
 
-    <div v-if="figur" class="karte" :class="{ 'karte--handy': handy }" :style="handy ? kartePosHandy : kartePos">
+    <div class="karte" :class="{ 'karte--handy': handy, 'karte--basis': !rahmen }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
-        <img :src="figur" :alt="s.figur ?? ''" class="figur" />
+        <img v-if="figur" :src="figur" :alt="s.figur ?? ''" class="figur" />
+        <FigurPlatzhalter v-else />
       </div>
       <img v-if="rahmen" :src="rahmen" alt="" class="rahmen" />
-    </div>
-    <div v-else class="karte karte--schlicht" :class="{ 'karte--handy': handy }" :style="handy ? schlichtHandy : schlichtPos">
-      <FigurPlatzhalter />
     </div>
   </section>
 </template>
@@ -181,7 +168,8 @@ const fensterPos = computed(() => ({
 .karte { position: absolute; transform: translateY(-50%) rotate(4deg); filter: var(--karte-schatten); }
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
-.karte--schlicht { transform: translateY(-50%); filter: none; box-sizing: border-box; overflow: hidden; border: var(--rahmen-schlicht-breite) solid var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); }
+/* Basis-Rahmen: schlichte Fläche rund um das Bild */
+.karte--basis { background: var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); }
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
@@ -216,5 +204,6 @@ const fensterPos = computed(() => ({
 .held--handy .zahl__text b { font-size: 24px; }
 .held--handy .zahl__text span { font-size: 14px; }
 .held--handy .karte { grid-area: karte; position: relative; transform: rotate(3deg); margin-right: 2px; }
-.held--handy .karte--schlicht { transform: none; }
+.held--handy /* Basis-Rahmen: schlichte Fläche rund um das Bild */
+.karte--basis { background: var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); }
 </style>
