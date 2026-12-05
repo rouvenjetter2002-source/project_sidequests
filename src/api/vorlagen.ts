@@ -1712,3 +1712,57 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Erweitern ohne Bild» (Brüche, Stufe 3, Multiple Choice ohne Bild).
+ * n = Nenner (2 bis 8), k = Zähler (1 bis n−1), f = Faktor (2 bis 5), neuer Nenner höchstens 40.
+ */
+export function erweiternZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 8; n++) {
+    for (let k = 1; k < n; k++) {
+      for (let f = 2; f <= 5; f++) {
+        const nn = n * f
+        const kk = k * f
+        if (nn > 40) continue
+        const antworten = [
+          { text: bruch(kk, nn), feedback: `Richtig! ${k} · ${f} = ${kk} und ${n} · ${f} = ${nn}. Der Bruch sieht anders aus, ist aber gleich viel: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
+          { text: bruch(k, nn), feedback: `Der Zähler muss auch mal ${f} gerechnet werden: ${k} · ${f} = ${kk}.` },
+          { text: bruch(kk, n), feedback: `Der Nenner muss auch mal ${f} gerechnet werden: ${n} · ${f} = ${nn}.` },
+          { text: bruch(k + f, n + f), feedback: `Erweitern heisst malnehmen, nicht dazuzählen. Zähler und Nenner werden beide mit ${f} malgenommen.` },
+        ]
+        if (new Set(antworten.map((a) => a.text)).size < 4) continue
+        const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, phase })
+        ergebnis.push({
+          id: `erweitern-zahlen-${n}-${k}-${f}`,
+          vorlage: 'erweitern-zahlen',
+          schwierigkeit: nn <= 12 ? 1 : nn <= 24 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Du erweiterst ${bruch(k, n)} mit ${f}. Welchen Bruch bekommst du?`,
+          bild: null,
+          antworten,
+          richtig: 0,
+          mischen: true,
+          hinweise: [
+            'Erweitern heisst: Zähler und Nenner mit derselben Zahl malnehmen.',
+            `Rechne zuerst den Zähler: ${k} · ${f}.`,
+            `Rechne jetzt den Nenner: ${n} · ${f}.`,
+          ],
+          erklaerung: {
+            schritte: [
+              { titel: 'Der Bruch', text: `Du hast den Bruch ${bruch(k, n)}.\nErweitern mit ${f} heisst: oben und unten mal ${f}.`, bild: null, erweitern: er('bruch') },
+              { titel: 'Der Nenner', text: `Unten: ${n} · ${f} = ${nn}.\nDas ist der neue Nenner.`, bild: null, erweitern: er('nenner') },
+              { titel: 'Der Zähler', text: `Oben: ${k} · ${f} = ${kk}.\nDas ist der neue Zähler.`, bild: null, erweitern: er('zaehler') },
+            ],
+            merkeBild: null,
+            merkeErweitern: er('merke'),
+            merke: 'Zähler und Nenner mit derselben Zahl malnehmen:\nDer Bruch sieht anders aus, ist aber gleich viel.',
+            kontrolle: null,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}

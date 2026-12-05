@@ -40,6 +40,9 @@ const fein = computed(() => stuecke(nn.value, kk.value, phase.value === 'faerben
 const linien = computed(() => Array.from({ length: nn.value }, (_, i) => ({ d: umriss(nn.value, i).d, d0: START + i * ER_TEILEN })))
 const zahlGroesse = (breite: number) => Math.min(22, breite * 0.6)
 
+/* Ohne Figur: Pfeil oben (Zähler) erst in «zaehler» und «merke», Pfeil unten (Nenner) schon ab «nenner» */
+const obenDa = computed(() => phase.value === 'zaehler' || phase.value === 'merke')
+const untenDa = computed(() => phase.value !== 'bruch')
 const zeigeFein = computed(() => phase.value === 'faerben' || phase.value === 'merke')
 const satz = computed(() => {
   const { n, k, f } = props.erweitern
@@ -53,7 +56,7 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
 
 <template>
   <div class="er" :class="[`er--${phase}`]" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="beschreibung">
-    <div class="er__figuren">
+    <div v-if="erweitern.art !== 'keine'" class="er__figuren">
       <svg v-if="phase === 'merke'" class="figur" viewBox="0 0 200 200" aria-hidden="true">
         <path v-for="(s, i) in grob" :key="i" :d="s.d" class="stueck" :class="{ 'stueck--gefaerbt': s.gefaerbt }" />
       </svg>
@@ -70,20 +73,22 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
         </template>
       </svg>
     </div>
-    <p v-if="phase !== 'merke'" class="satz"><BruchText :text="satz" /></p>
-    <div v-else class="rechnung" aria-hidden="true">
-      <svg class="pfeil" viewBox="0 0 280 56">
-        <path d="M45 50 Q140 10 235 50" class="bogen" />
+    <p v-if="phase !== 'merke' && erweitern.art !== 'keine'" class="satz"><BruchText :text="satz" /></p>
+    <div v-else class="rechnung" :class="{ 'rechnung--ruhig': phase === 'merke' }" aria-hidden="true">
+      <svg class="pfeil" :class="{ 'pfeil--aus': !obenDa }" viewBox="0 0 280 56">
+        <path d="M45 50 Q140 10 235 50" pathLength="1" class="bogen" />
         <path d="M225 39 L235 51 L220 52" class="spitze" />
         <text x="140" y="18" text-anchor="middle" class="mal">· {{ erweitern.f }}</text>
       </svg>
       <div class="gleichung">
         <span class="bruch"><b>{{ erweitern.k }}</b><i /><b>{{ erweitern.n }}</b></span>
-        <span class="ist">=</span>
-        <span class="bruch"><b>{{ kk }}</b><i /><b>{{ nn }}</b></span>
+        <span class="ist" :class="{ 'ist--aus': phase === 'bruch' }">=</span>
+        <span class="bruch" :class="{ 'bruch--aus': phase === 'bruch' }">
+          <b class="neu neu--oben" :class="{ 'neu--leer': !obenDa }">{{ obenDa ? kk : '?' }}</b><i /><b class="neu neu--unten">{{ nn }}</b>
+        </span>
       </div>
-      <svg class="pfeil pfeil--unten" viewBox="0 0 280 56">
-        <path d="M45 6 Q140 46 235 6" class="bogen" />
+      <svg class="pfeil pfeil--unten" :class="{ 'pfeil--aus': !untenDa }" viewBox="0 0 280 56">
+        <path d="M45 6 Q140 46 235 6" pathLength="1" class="bogen" />
         <path d="M225 17 L235 5 L220 4" class="spitze" />
         <text x="140" y="54" text-anchor="middle" class="mal">· {{ erweitern.f }}</text>
       </svg>
@@ -109,6 +114,14 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
 .pfeil { width: 100%; height: auto; overflow: visible; }
 .bogen, .spitze { fill: none; stroke: var(--aufg-gold-text); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .mal { fill: var(--aufg-gold-text); font-size: 26px; font-weight: 800; font-family: inherit; }
+.pfeil--aus { visibility: hidden; }
+.bruch--aus, .ist--aus { visibility: hidden; }
+.neu--leer { color: var(--aufg-gold-text); opacity: 0.6; }
+.neu--oben:not(.neu--leer) { animation: einblenden 0.3s ease-out 0.5s both; }
+.neu--unten { animation: einblenden 0.3s ease-out 0.5s both; }
+.rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .bogen { stroke-dasharray: 1; animation: zeichnen 0.45s ease-out 0.1s both; }
+.rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .spitze, .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .mal { animation: einblenden 0.2s ease-out 0.45s both; }
+.rechnung--ruhig * { animation: none !important; }
 .gleichung { display: grid; grid-template-columns: 90px 100px 90px; align-items: center; justify-items: center; width: 280px; max-width: 100%; }
 .bruch { display: flex; flex-direction: column; align-items: center; min-width: 60px; font-size: 40px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); }
 .bruch b { font-weight: 800; }
@@ -116,6 +129,7 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
 .ist { font-size: 44px; font-weight: 800; color: var(--aufg-frage-text); }
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
 @keyframes einblenden { from { opacity: 0; } }
+@keyframes zeichnen { from { stroke-dashoffset: 1; } }
 @media (prefers-reduced-motion: reduce) { .er * { animation: none !important; } }
 @media (max-width: 760px) {
   .figur { width: 150px; height: 150px; }

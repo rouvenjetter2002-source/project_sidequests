@@ -61,7 +61,7 @@ export const ER_TEILEN = 0.07
 export function erweiternTakt(e: ErklaerungsErweitern) {
   const nn = e.n * e.f
   const kk = e.k * e.f
-  const ende = e.phase === 'vorher' ? START + e.n * SCHRITT + 0.1 : e.phase === 'teilen' ? START + nn * ER_TEILEN + 0.3 : e.phase === 'faerben' ? START + kk * (SCHRITT + 0.05) + 0.1 : 0
+  const ende = e.phase === 'vorher' ? START + e.n * SCHRITT + 0.1 : e.phase === 'teilen' ? START + nn * ER_TEILEN + 0.3 : e.phase === 'faerben' ? START + kk * (SCHRITT + 0.05) + 0.1 : e.phase === 'bruch' ? 0.4 : e.phase === 'nenner' || e.phase === 'zaehler' ? 0.9 : 0
   return { ende }
 }
 export function erweiternDauer(e: ErklaerungsErweitern): number {

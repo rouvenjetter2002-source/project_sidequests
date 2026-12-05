@@ -401,10 +401,13 @@ export interface AufgabenTyp {
 
 /** Bild zum Erweitern: eine Figur mit n Teilen (k gefärbt), jedes Teil wird in f Teile geteilt. */
 export interface ErklaerungsErweitern {
-  art: 'kreis' | 'streifen'
+  /** keine = ohne Figur, nur der Bruch mit den Pfeilen */
+  art: 'kreis' | 'streifen' | 'keine'
   n: number
   k: number
   f: number
   /** vorher = Teile zählen, teilen = jedes Teil teilen, faerben = gefärbte neu zählen, merke = vorher und nachher nebeneinander */
   phase: 'vorher' | 'teilen' | 'faerben' | 'merke'
+    /* ohne Figur (art «keine»): bruch = der Bruch, nenner = Pfeil unten, zaehler = Pfeil oben */
+    | 'bruch' | 'nenner' | 'zaehler'
 }
