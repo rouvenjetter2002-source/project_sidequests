@@ -299,6 +299,15 @@
   --menue-handy-flaeche: rgba(8, 14, 26, 0.96);
   --menue-handy-schatten: 0 -10px 24px rgba(0, 0, 0, 0.45);
 
+  /* Sammlung (Profil) */
+  --sammlung-karte: #131f31;
+  --sammlung-karte-hover: #1a2a41;
+  --sammlung-rand: rgba(255, 255, 255, 0.1);
+  --sammlung-aktiv: var(--aufg-richtig-2);
+  --sammlung-anprobe: var(--farbe-akzent);
+  --sammlung-bild-flaeche: #0b1422;
+  --sammlung-radius: 12px;
+
   /* Platzhalter-Bild (graue Figur, wie bei einem neuen Konto) */
   --rahmen-schlicht-breite: 3px;
   --rahmen-schlicht-farbe: #3c4c66;

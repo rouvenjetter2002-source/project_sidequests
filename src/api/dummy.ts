@@ -4,7 +4,7 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
-import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
+import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import type { Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
@@ -169,16 +169,7 @@ function ausruestungVon(schuelerId: string): Ausruestung {
   }
   return ergebnis
 }
-/** Was die Seiten aus der Ausrüstung brauchen: Figur und Hintergrund (null = Basis), Fortschritts-Anzeige, Effekt */
-function darstellungVon(schuelerId: string) {
-  const a = ausruestungVon(schuelerId)
-  return {
-    figur: a.figur === 'figur-katze' ? 'katze' : null,
-    hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
-    fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
-    effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
-  }
-}
+const darstellungVon = (schuelerId: string) => darstellung(ausruestungVon(schuelerId))
 const einstellungVon = (klasseId: string): KlassenEinstellung => ({ ...STANDARD_EINSTELLUNG, ...klassenEinstellungen[klasseId] })
 
 function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {

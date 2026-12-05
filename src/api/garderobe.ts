@@ -86,3 +86,13 @@ export const BASIS_AUSRUESTUNG: Ausruestung = {
 }
 
 export const gegenstandVon = (id: string): Gegenstand | undefined => KATALOG.find((g) => g.id === id)
+
+/** Was die Seiten aus einer Ausrüstung brauchen: Figur und Hintergrund (null = Basis), Fortschritts-Anzeige, Effekt */
+export function darstellung(a: Ausruestung) {
+  return {
+    figur: a.figur === 'figur-katze' ? 'katze' : null,
+    hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
+    fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
+    effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
+  }
+}
