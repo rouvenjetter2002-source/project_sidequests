@@ -2805,3 +2805,64 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Selbst subtrahieren (Eingabe)» (Brüche, Stufe 5, Lernziel l5-subtrahieren).
+ * {a|n} − {b|n}: Das Kind tippt Zähler und Nenner des Ergebnisses (beide Felder leer, kein Bild). Das Ergebnis lässt sich nicht kürzen. Nenner 3 bis 12.
+ */
+export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const alle: [number, number, number][] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let a = 2; a < n; a++) {
+      for (let b = 1; b < a; b++) {
+        if (teilerGgt(a - b, n) !== 1) continue
+        alle.push([n, a, b])
+      }
+    }
+  }
+  const anzahl = Math.min(40, alle.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.2) * alle.length) / anzahl)])
+  const ergebnis: Aufgabe[] = []
+  for (const [n, a, b] of auswahl) {
+    const r = a - b
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const teile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
+    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a, b, phase, op: 'minus', ...(ruhig ? { ruhig: true } : {}) })
+    ergebnis.push({
+      id: `subtrahieren-eingabe-${n}-${a}-${b}`,
+      vorlage: 'subtrahieren-eingabe',
+      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Rechne ${bruch(a, n)} − ${bruch(b, n)}. Schreibe das Ergebnis als Bruch.`,
+      bild: null,
+      antworten: [{ text: bruch(r, n), feedback: `Richtig! ${a} ${name} − ${b} ${name} = ${r} ${name}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [`Wie gross sind die Teile? ${name}. Der Nenner bleibt ${n}.`, `Nimm die Zähler weg: ${a} − ${b}.`, `Das Ergebnis ist ${bruch(r, n)}.`],
+      eingabe: {
+        zaehler: r,
+        nenner: n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          zaehler: `Der Nenner stimmt. Rechne oben: ${a} − ${b}.`,
+          nenner: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.`,
+          beide: `Rechne nur oben: ${a} − ${b}. Unten bleibt die ${n}.`,
+          gleichwertig: `Das ist gleich viel. Hier bleibt aber der Nenner ${n}.`,
+        },
+      },
+      erklaerung: {
+        schritte: [
+          { titel: 'Der Anfang', text: `Das sind ${a} Teile.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Wegnehmen', text: `Nimm ${teile(b)} weg.\n${a} − ${b} = ${r} ${r === 1 ? 'Teil' : 'Teile'}.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+        ],
+        merkeBild: null,
+        merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
+        merke: 'Gleicher Nenner: Zähler minus Zähler.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}
