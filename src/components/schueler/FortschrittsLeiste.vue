@@ -18,7 +18,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 
 <template>
   <div class="leiste" role="img" :aria-label="beschreibung">
-    <span class="nummer"><b>{{ nummer }}</b> von {{ anzahl }}</span>
+    <span class="nummer"><b>Level {{ stufe }}</b><i>·</i>Aufgabe <b>{{ nummer }}</b> von {{ anzahl }}</span>
     <span class="felder">
       <span
         v-for="(v, i) in verlauf"
@@ -33,6 +33,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 <style scoped>
 .leiste { display: flex; align-items: center; gap: 16px; flex-shrink: 0; padding: 4px 2px; }
 .nummer { font-size: 15px; font-weight: 600; color: var(--aufg-text-klein); white-space: nowrap; }
+.nummer i { font-style: normal; margin: 0 8px; opacity: 0.6; }
 .nummer b { color: var(--aufg-frage-text); font-weight: 700; }
 .felder { flex: 1; display: flex; gap: 6px; }
 .feld {
@@ -47,5 +48,5 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 .feld--falsch { background: var(--aufg-falsch-2); }
 .feld--jetzt { background: var(--aufg-chip-rand); }
 @media (prefers-reduced-motion: reduce) { .feld { transition: none; } }
-@media (max-width: 760px) { .felder { gap: 4px; } }
+@media (max-width: 760px) { .leiste { flex-wrap: wrap; gap: 10px; } .felder { flex-basis: 100%; gap: 4px; } }
 </style>

@@ -464,7 +464,7 @@ export const dummyApi: Api = {
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
-      themaName: istMix ? `Mix aus ${fach.name}` : gewaehlt!.name,
+      themaName: nurVorlage ? (vorlagenNamen[nurVorlage] ?? nurVorlage) : istMix ? `Mix aus ${fach.name}` : gewaehlt!.name,
       farbe: fach.farbe,
       stufe,
       aufgaben: auswahl.aufgaben.map(mischeAntworten),
