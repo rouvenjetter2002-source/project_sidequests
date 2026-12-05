@@ -35,7 +35,6 @@ const waldHintergrund = computed(() => s.value.hintergrund === 'wald')
 
 /* Die Karte sitzt im Design 345.5 px vom rechten Rand (Karte 1324 px breit) und etwas unter der Mitte.
    Als Anteil gerechnet bleibt sie so bei jeder Breite am gleichen Platz. */
-const AVATAR = 260
 const kartePos = computed(() => ({
   left: `calc(73.9% - ${(mass.value.breite * faktor.value) / 2}px)`,
   top: `calc(50% + ${(mass.value.oben + mass.value.hoehe / 2 - 168) * faktor.value}px)`,
@@ -47,12 +46,16 @@ const kartePosHandy = computed(() => ({
   width: `${mass.value.breite * 0.58}px`,
   height: `${mass.value.hoehe * 0.58}px`,
 }))
-/* Ohne Figur: ein ruhiger runder Avatar an der gleichen Stelle wie sonst die Karte */
-const avatarPos = computed(() => ({
-  left: `calc(73.9% - ${(AVATAR * faktor.value) / 2}px)`,
+/* Schlichter Rahmen: gerade, etwas kleiner, bleibt ganz in der Karte */
+const schlichtPos = computed(() => ({
+  left: `calc(73.9% - ${(mass.value.breite * faktor.value * 0.78) / 2}px)`,
   top: '50%',
-  width: `${AVATAR * faktor.value}px`,
-  height: `${AVATAR * faktor.value}px`,
+  width: `${mass.value.breite * faktor.value * 0.78}px`,
+  height: `${mass.value.hoehe * faktor.value * 0.78}px`,
+}))
+const schlichtHandy = computed(() => ({
+  width: `${mass.value.breite * 0.5}px`,
+  height: `${mass.value.hoehe * 0.5}px`,
 }))
 const fensterPos = computed(() => ({
   left: `${mass.value.fenster.links}%`,
@@ -94,7 +97,7 @@ const fensterPos = computed(() => ({
       </div>
       <img v-if="rahmen" :src="rahmen" alt="" class="rahmen" />
     </div>
-    <div v-else class="avatar" :class="{ 'avatar--handy': handy }" :style="handy ? undefined : avatarPos">
+    <div v-else class="karte karte--schlicht" :class="{ 'karte--handy': handy }" :style="handy ? schlichtHandy : schlichtPos">
       <FigurPlatzhalter />
     </div>
   </section>
@@ -178,8 +181,7 @@ const fensterPos = computed(() => ({
 .karte { position: absolute; transform: translateY(-50%) rotate(4deg); filter: var(--karte-schatten); }
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
-.avatar { position: absolute; transform: translateY(-50%); border-radius: 50%; overflow: hidden; }
-.avatar--handy { position: relative; grid-area: karte; transform: none; width: 110px; height: 110px; }
+.karte--schlicht { transform: translateY(-50%); filter: none; box-sizing: border-box; overflow: hidden; border: var(--rahmen-schlicht-breite) solid var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); }
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
@@ -214,4 +216,5 @@ const fensterPos = computed(() => ({
 .held--handy .zahl__text b { font-size: 24px; }
 .held--handy .zahl__text span { font-size: 14px; }
 .held--handy .karte { grid-area: karte; position: relative; transform: rotate(3deg); margin-right: 2px; }
+.held--handy .karte--schlicht { transform: none; }
 </style>
