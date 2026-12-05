@@ -330,6 +330,8 @@ export interface AufgabeStrahl {
 export interface AufgabeEingabe {
   zaehler: number
   nenner: number
+  /** Diese Zahl steht schon im Feld (nicht änderbar). Das Kind schreibt nur die andere. */
+  vorgabe?: 'zaehler' | 'nenner'
   /** Rückmeldung je nach Fehler */
   rueck: { vertauscht: string; zaehler: string; nenner: string; beide: string; gleichwertig: string }
 }

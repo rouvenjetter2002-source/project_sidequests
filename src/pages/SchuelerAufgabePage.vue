@@ -133,8 +133,9 @@ function neueAufgabe() {
   erklaerungOffen.value = false
   erklaerungGelesen.value = false
   erklaerungPflichtJetzt.value = false
-  eingabeZaehler.value = ''
-  eingabeNenner.value = ''
+  const vor = aufgabe.value?.eingabe
+  eingabeZaehler.value = vor?.vorgabe === 'zaehler' ? String(vor.zaehler) : ''
+  eingabeNenner.value = vor?.vorgabe === 'nenner' ? String(vor.nenner) : ''
   versuch.value = 0
   versuchRueck.value = ''
   feldZ.value = ''
@@ -172,6 +173,8 @@ function pruefen(quelle: HTMLElement | null) {
   /* Vertauscht oder gleicher Wert: «fast» (orange). Sonst stimmt ein Feld (grün) oder nicht (rot). */
   feldZ.value = ganzFalsch ? 'fast' : z === ein.zaehler ? 'richtig' : 'falsch'
   feldN.value = ganzFalsch ? 'fast' : n === ein.nenner ? 'richtig' : 'falsch'
+  if (ein.vorgabe === 'zaehler') feldZ.value = ''
+  if (ein.vorgabe === 'nenner') feldN.value = ''
   if (z === ein.zaehler && n === ein.nenner) {
     antworten(0, quelle)
     return
@@ -651,12 +654,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-if="aufgabe.eingabe" class="eingabe">
         <div class="bruchfeld">
           <label class="bruchfeld__zeile">
-            <input class="feld" :class="feldZ ? `feld--${feldZ}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZaehler" :disabled="phase !== 'frage'" aria-label="Zähler (oben)" @input="nurZiffern($event, 'z')" />
+            <input class="feld" :class="[feldZ ? `feld--${feldZ}` : '', { 'feld--vorgabe': aufgabe.eingabe.vorgabe === 'zaehler' }]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZaehler" :disabled="phase !== 'frage' || aufgabe.eingabe.vorgabe === 'zaehler'" aria-label="Zähler (oben)" @input="nurZiffern($event, 'z')" />
             <span class="bruchfeld__name">Zähler</span>
           </label>
           <span class="bruchfeld__strich" aria-hidden="true" />
           <label class="bruchfeld__zeile">
-            <input class="feld" :class="feldN ? `feld--${feldN}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeNenner" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="nurZiffern($event, 'n')" />
+            <input class="feld" :class="[feldN ? `feld--${feldN}` : '', { 'feld--vorgabe': aufgabe.eingabe.vorgabe === 'nenner' }]" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeNenner" :disabled="phase !== 'frage' || aufgabe.eingabe.vorgabe === 'nenner'" aria-label="Nenner (unten)" @input="nurZiffern($event, 'n')" />
             <span class="bruchfeld__name">Nenner</span>
           </label>
         </div>
@@ -1264,6 +1267,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
+.feld--vorgabe, .feld--vorgabe:disabled { border-style: dashed; border-color: var(--aufg-gold-rand); opacity: 1; }
 .feld--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
 .feld--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 .feld--richtig { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }

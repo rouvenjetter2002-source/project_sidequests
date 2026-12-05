@@ -2150,3 +2150,60 @@ export function kuerzenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     }
   })
 }
+
+/**
+ * Vorlage «Selbst erweitern (Eingabe)» (Brüche, Stufe 3): Das Kind tippt den erweiterten Bruch selbst ein.
+ * Drei Arten pro Aufgabe: ganzer Bruch, nur den Nenner schreiben (Zähler steht schon da) oder nur den Zähler schreiben (Nenner steht schon da).
+ * Gleiche Zahlen und gleiche Erklärung wie «Erweitern mit Zahlen».
+ */
+export function erweiternEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const auswahl of erweiternZahlenAufgaben(themaId, stufe)) {
+    const [n, k, f] = auswahl.id.split('-').slice(2).map(Number)
+    const nn = n * f
+    const kk = k * f
+    const loesung = auswahl.antworten[auswahl.richtig]
+    const arten = [
+      {
+        art: 'ganz',
+        frage: `Erweitere ${bruch(k, n)} mit ${f}. Schreibe den Bruch.`,
+        hinweise: auswahl.hinweise,
+      },
+      {
+        art: 'zaehler',
+        frage: `Erweitere ${bruch(k, n)} mit ${f}. Der Zähler steht schon da. Welcher Nenner fehlt?`,
+        hinweise: ['Erweitern heisst: Oben und unten mal dieselbe Zahl rechnen.', `Oben wurde mal ${f} gerechnet: ${k} · ${f} = ${kk}.`, `Rechne unten dasselbe: ${n} · ${f}.`],
+      },
+      {
+        art: 'nenner',
+        frage: `Erweitere ${bruch(k, n)} mit ${f}. Der Nenner steht schon da. Welcher Zähler fehlt?`,
+        hinweise: ['Erweitern heisst: Oben und unten mal dieselbe Zahl rechnen.', `Unten wurde mal ${f} gerechnet: ${n} · ${f} = ${nn}.`, `Rechne oben dasselbe: ${k} · ${f}.`],
+      },
+    ] as const
+    for (const a of arten) {
+      ergebnis.push({
+        ...auswahl,
+        id: `erweitern-eingabe-${a.art}-${n}-${k}-${f}`,
+        vorlage: 'erweitern-eingabe',
+        frage: a.frage,
+        antworten: [{ text: loesung.text, feedback: loesung.feedback }],
+        richtig: 0,
+        mischen: false,
+        hinweise: [...a.hinweise],
+        eingabe: {
+          zaehler: kk,
+          nenner: nn,
+          ...(a.art === 'zaehler' ? { vorgabe: 'zaehler' as const } : a.art === 'nenner' ? { vorgabe: 'nenner' as const } : {}),
+          rueck: {
+            vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+            zaehler: a.art === 'nenner' ? `Das stimmt noch nicht. Oben rechnest du ${k} · ${f}.` : `Der Nenner stimmt. Rechne auch oben: ${k} · ${f}.`,
+            nenner: a.art === 'zaehler' ? `Das stimmt noch nicht. Unten rechnest du ${n} · ${f}.` : `Der Zähler stimmt. Rechne auch unten: ${n} · ${f}.`,
+            beide: `Das stimmt noch nicht. Rechne oben und unten mal ${f}.`,
+            gleichwertig: `Das ist auch gleichwertig. Hier sollst du aber mit ${f} erweitern: oben und unten mal ${f}.`,
+          },
+        },
+      })
+    }
+  }
+  return ergebnis
+}
