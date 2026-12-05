@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
-import { figurKarten } from '../../assets/design'
+import FigurKarte from './FigurKarte.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 
 defineProps<{ id: string }>()
@@ -9,7 +9,7 @@ defineProps<{ id: string }>()
 <template>
   <div class="bild" :class="{ 'bild--platzhalter': id === 'figur-platzhalter' }">
     <FigurPlatzhalter v-if="id === 'figur-platzhalter'" />
-    <img v-else-if="id === 'figur-katze' && figurKarten.katze" :src="figurKarten.katze" alt="" class="katze" />
+    <FigurKarte v-else-if="id === 'figur-katze'" figur="katze" />
 
     <div v-else-if="id === 'fortschritt-leiste'" class="leiste">
       <span class="r" /><span class="r" /><span class="f" /><span class="r" /><span /><span /><span />
