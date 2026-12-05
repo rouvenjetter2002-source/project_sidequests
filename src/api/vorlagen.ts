@@ -1947,3 +1947,83 @@ export function kuerzenZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Gleichwertig oder nicht?» (Brüche, Stufe 3, Multiple Choice ohne Bild, zwei feste Antworten).
+ * Je Zahlenkombination (n = 2 bis 8, k = 1 bis n−1, f = 2 bis 5, Nenner höchstens 40) eine Aufgabe:
+ * einmal stimmt es ({k|n} und {k·f|n·f}), einmal nicht (abwechselnd: nur der Nenner passt, oder bei beiden +f gerechnet).
+ */
+export function gleichwertigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 2; n <= 8; n++) {
+    for (let k = 1; k < n; k++) {
+      for (let f = 2; f <= 5; f++) {
+        const nn = n * f
+        const kk = k * f
+        if (nn > 40) continue
+        for (const stimmt of [true, false]) {
+          const plus = !stimmt && (n + k + f) % 2 === 1
+          /* Der zweite Bruch: gleich viel, nur der Nenner passt, oder bei beiden +f */
+          const z = stimmt ? kk : plus ? k + f : kk + 1 < nn ? kk + 1 : kk - 1
+          const m = plus ? n + f : nn
+          if (z < 1 || z >= m) continue
+          if (!stimmt && z * n === k * m) continue
+          const grossLinks = (n + k + f) % 2 === 0
+          const frage = grossLinks ? `Sind ${bruch(z, m)} und ${bruch(k, n)} gleich viel?` : `Sind ${bruch(k, n)} und ${bruch(z, m)} gleich viel?`
+          const ja = 'Ja, sie sind gleich viel.'
+          const nein = 'Nein, sie sind nicht gleich viel.'
+          const antworten = stimmt
+            ? [
+                { text: ja, feedback: `Richtig! Von ${n} nach ${nn} wurde mal ${f} gerechnet, und ${k} · ${f} = ${kk}. Beide Zahlen passen: ${bruch(k, n)} = ${bruch(kk, nn)}.` },
+                { text: nein, feedback: `Doch, sie sind gleich viel! Von ${n} nach ${nn} wurde mal ${f} gerechnet, und ${k} · ${f} = ${kk}. Beide Zahlen passen.` },
+              ]
+            : plus
+              ? [
+                  { text: nein, feedback: `Richtig! Hier wurde bei beiden ${f} dazugezählt. Dazuzählen ändert den Wert. Gleich viel sind Brüche nur, wenn oben und unten mit derselben Zahl malgenommen oder geteilt wird.` },
+                  { text: ja, feedback: `Nein. Hier wurde bei beiden ${f} dazugezählt. Gleich viel sind Brüche nur, wenn oben und unten mit derselben Zahl malgenommen oder geteilt wird.` },
+                ]
+              : [
+                  { text: nein, feedback: `Richtig! Von ${n} nach ${nn} wurde mal ${f} gerechnet. Dann müsste oben ${kk} stehen, dort steht aber ${z}.` },
+                  { text: ja, feedback: `Nein. Von ${n} nach ${nn} wurde mal ${f} gerechnet. Dann müsste oben ${kk} stehen, dort steht aber ${z}.` },
+                ]
+          const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, phase, gleich: stimmt, rechts: { z, n: m }, ...(plus ? { op: 'plus' as const } : {}) })
+          ergebnis.push({
+            id: `gleichwertig-${n}-${k}-${f}-${stimmt ? 'ja' : plus ? 'plus' : 'nenner'}`,
+            vorlage: 'gleichwertig',
+            schwierigkeit: nn <= 12 ? 1 : nn <= 24 ? 2 : 3,
+            themaId,
+            stufe,
+            frage,
+            bild: null,
+            antworten,
+            richtig: 0,
+            mischen: true,
+            hinweise: [
+              `Wie kommt man vom Nenner ${n} zum Nenner ${m}? Wurde malgenommen oder dazugezählt?`,
+              'Gleich viel sind Brüche nur, wenn oben und unten mit derselben Zahl malgenommen oder geteilt wird.',
+              plus ? `Beim Dazuzählen ändert sich der Wert. Zähler und Nenner müssten mal ${f} gerechnet werden.` : `Rechne beim Zähler dasselbe: ${k} · ${f}. Steht das Ergebnis im zweiten Bruch?`,
+            ],
+            erklaerung: {
+              schritte: [
+                { titel: 'Die Brüche', text: `Du vergleichst ${bruch(k, n)} und ${bruch(z, m)}.\nSind sie gleich viel?`, bild: null, erweitern: er('bruch') },
+                plus
+                  ? { titel: 'Der Nenner', text: `Unten wurde ${f} dazugezählt: ${n} + ${f} = ${m}.`, bild: null, erweitern: er('nenner') }
+                  : { titel: 'Der Nenner', text: `Unten: ${n} · ${f} = ${nn}.\nEs wurde mit ${f} erweitert.`, bild: null, erweitern: er('nenner') },
+                plus
+                  ? { titel: 'Der Zähler', text: `Oben wurde auch ${f} dazugezählt: ${k} + ${f} = ${z}.\nDazuzählen ist nicht erweitern. Die Brüche sind nicht gleich viel.`, bild: null, erweitern: er('zaehler') }
+                  : stimmt
+                    ? { titel: 'Der Zähler', text: `Oben: ${k} · ${f} = ${kk}. Das passt.\nDie Brüche sind gleich viel.`, bild: null, erweitern: er('zaehler') }
+                    : { titel: 'Der Zähler', text: `Oben müsste ${k} · ${f} = ${kk} stehen. Dort steht aber ${z}.\nDie Brüche sind nicht gleich viel.`, bild: null, erweitern: er('zaehler') },
+              ],
+              merkeBild: null,
+              merkeErweitern: er('merke'),
+              merke: 'Gleich viel sind zwei Brüche, wenn Zähler und Nenner mit derselben Zahl malgenommen oder geteilt wurden.\nDazuzählen oder wegnehmen ändert den Wert.',
+              kontrolle: null,
+            },
+          })
+        }
+      }
+    }
+  }
+  return ergebnis
+}

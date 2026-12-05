@@ -410,6 +410,11 @@ export interface ErklaerungsErweitern {
   fehlt?: 'zaehler' | 'nenner'
   /** Kürzen statt Erweitern: n und k sind dann der Bruch NACH dem Kürzen, links steht der Bruch mit n·f und k·f (der Pfeil zeigt «: f») */
   kuerzen?: boolean
+  /** Gleichwertig-Prüfung (nur ohne Figur): Der rechte Bruch steht fest, dazwischen «=» (true) oder «≠» (false) */
+  gleich?: boolean
+  rechts?: { z: number; n: number }
+  /** «plus»: Die Pfeile zeigen «+ f» statt «· f» */
+  op?: 'plus'
   /** vorher = Teile zählen, teilen = jedes Teil teilen, faerben = gefärbte neu zählen, merke = vorher und nachher nebeneinander */
   phase: 'vorher' | 'teilen' | 'faerben' | 'merke'
     /* ohne Figur (art «keine»): bruch = der Bruch, nenner = Pfeil unten, zaehler = Pfeil oben */

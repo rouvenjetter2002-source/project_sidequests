@@ -51,9 +51,12 @@ const zahlGroesse = (breite: number) => Math.min(22, breite * 0.6)
 /** Zähler, Nenner, Rechenzeichen für Satz und Pfeile */
 const startK = computed(() => (kuerzen.value ? kk.value : props.erweitern.k))
 const startN = computed(() => (kuerzen.value ? nn.value : props.erweitern.n))
-const endK = computed(() => (kuerzen.value ? props.erweitern.k : kk.value))
-const endN = computed(() => (kuerzen.value ? props.erweitern.n : nn.value))
-const mal = computed(() => (kuerzen.value ? ':' : '·'))
+/** Gleichwertig-Prüfung: Der rechte Bruch steht fest und zwischen den Brüchen steht erst «?», dann «=» oder «≠» */
+const pruefen = computed(() => props.erweitern.gleich !== undefined)
+const endK = computed(() => props.erweitern.rechts?.z ?? (kuerzen.value ? props.erweitern.k : kk.value))
+const endN = computed(() => props.erweitern.rechts?.n ?? (kuerzen.value ? props.erweitern.n : nn.value))
+const mal = computed(() => (props.erweitern.op === 'plus' ? '+' : kuerzen.value ? ':' : '·'))
+const zeichen = computed(() => (!pruefen.value ? '=' : phase.value === 'zaehler' || phase.value === 'merke' ? (props.erweitern.gleich ? '=' : '≠') : '?'))
 
 /* Ohne Figur. Normal: Pfeil unten (Nenner) ab «nenner», Pfeil oben (Zähler) ab «zaehler».
    Fehlt der Nenner, kommt erst der Pfeil oben (ab «zaehler»), dann der Pfeil unten (ab «nenner»). */
@@ -61,9 +64,9 @@ const fehlt = computed(() => props.erweitern.fehlt)
 const obenDa = computed(() => (fehlt.value === 'nenner' ? phase.value !== 'bruch' : phase.value === 'zaehler' || phase.value === 'merke'))
 const untenDa = computed(() => (fehlt.value === 'nenner' ? phase.value === 'nenner' || phase.value === 'merke' : phase.value !== 'bruch'))
 /** Welche Zahl im rechten Bruch schon steht (sonst ein Fragezeichen) und welche neu eingeblendet wird */
-const zaehlerSichtbar = computed(() => fehlt.value === 'nenner' || obenDa.value)
-const nennerSichtbar = computed(() => fehlt.value === 'zaehler' || untenDa.value)
-const rechtsDa = computed(() => phase.value !== 'bruch' || !!fehlt.value)
+const zaehlerSichtbar = computed(() => pruefen.value || fehlt.value === 'nenner' || obenDa.value)
+const nennerSichtbar = computed(() => pruefen.value || fehlt.value === 'zaehler' || untenDa.value)
+const rechtsDa = computed(() => phase.value !== 'bruch' || !!fehlt.value || pruefen.value)
 const satz = computed(() => {
   const f = props.erweitern.f
   if (phase.value === 'vorher') return `{${startK.value}|${startN.value}}`
@@ -100,9 +103,9 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
       </svg>
       <div class="gleichung">
         <span class="bruch"><b>{{ startK }}</b><i /><b>{{ startN }}</b></span>
-        <span class="ist" :class="{ 'ist--aus': !rechtsDa }">=</span>
+        <span class="ist" :class="{ 'ist--aus': !rechtsDa, 'ist--nein': zeichen === '≠' }">{{ zeichen }}</span>
         <span class="bruch" :class="{ 'bruch--aus': !rechtsDa }">
-          <b class="neu" :class="{ 'neu--leer': !zaehlerSichtbar, 'neu--an': !fehlt || fehlt === 'zaehler' }">{{ zaehlerSichtbar ? endK : '?' }}</b><i /><b class="neu" :class="{ 'neu--leer': !nennerSichtbar, 'neu--an': !fehlt || fehlt === 'nenner' }">{{ nennerSichtbar ? endN : '?' }}</b>
+          <b class="neu" :class="{ 'neu--leer': !zaehlerSichtbar, 'neu--an': !pruefen && (!fehlt || fehlt === 'zaehler') }">{{ zaehlerSichtbar ? endK : '?' }}</b><i /><b class="neu" :class="{ 'neu--leer': !nennerSichtbar, 'neu--an': !pruefen && (!fehlt || fehlt === 'nenner') }">{{ nennerSichtbar ? endN : '?' }}</b>
         </span>
       </div>
       <svg class="pfeil pfeil--unten" :class="{ 'pfeil--aus': !untenDa }" viewBox="0 0 280 56">
@@ -145,6 +148,7 @@ const beschreibung = computed(() => `${props.erweitern.art === 'kreis' ? 'Kreis'
 .bruch b { font-weight: 800; }
 .bruch i { display: block; width: 100%; height: 5px; border-radius: 3px; background: var(--aufg-frage-text); }
 .ist { font-size: 44px; font-weight: 800; color: var(--aufg-frage-text); }
+.ist--nein { color: var(--aufg-weg-rot-hell); }
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
 @keyframes einblenden { from { opacity: 0; } }
 @keyframes ausblenden { from { opacity: 1; } to { opacity: 0; } }
