@@ -16,13 +16,13 @@ onMounted(async () => {
   <section class="test">
     <div class="box">
       <h2>Test: Aufgabentypen</h2>
-      <p>Klicke auf einen Aufgabentyp: Du bekommst eine Runde mit 10 Aufgaben nur von diesem Typ. Oder klicke bei einer Stufe auf «Ganze Stufe testen»: Dann kommen 10 gemischte Aufgaben, aber nur aus dieser Stufe. Auch schon gelöste Aufgaben kommen wieder.</p>
+      <p>Klicke auf einen Aufgabentyp: Du bekommst eine Runde mit 10 Aufgaben nur von diesem Typ. Oder klicke bei einem Level auf «Ganzes Level testen»: Dann kommen 10 gemischte Aufgaben, aber nur aus diesem Level. Auch schon gelöste Aufgaben kommen wieder.</p>
       <p>Das Beispiel-Kind (Neu angemeldet, Anfänger, Profi) wählst du wie immer <RouterLink to="/schueler/waehlen">hier</RouterLink>.</p>
       <section v-for="st in stufen" :key="st.nr" class="stufe">
         <div class="stufenkopf">
-          <h3>Stufe {{ st.nr }}</h3>
+          <h3>Level {{ st.nr }}</h3>
           <RouterLink v-if="st.typen.length" class="ganze" :to="{ path: `/schueler/aufgabe/${st.typen[0].fachId}/${st.typen[0].themaId}`, query: { stufe: st.nr } }">
-            Ganze Stufe {{ st.nr }} testen ({{ st.typen.reduce((a, t) => a + t.anzahl, 0) }} Aufgaben)
+            Level {{ st.nr }} ganz testen ({{ st.typen.reduce((a, t) => a + t.anzahl, 0) }} Aufgaben)
           </RouterLink>
         </div>
         <ul v-if="st.typen.length" class="liste">

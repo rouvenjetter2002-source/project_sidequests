@@ -11,7 +11,7 @@ const props = withDefaults(
     /** Wort vor der Zahl für Vorleseprogramme */
     wortStufe?: string
   }>(),
-  { prozent: undefined, groesse: 'normal', wortStufe: 'Stufe' },
+  { prozent: undefined, groesse: 'normal', wortStufe: 'Level' },
 )
 
 const beschreibung = computed(() => {

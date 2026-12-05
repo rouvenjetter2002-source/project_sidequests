@@ -822,7 +822,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <svg v-else width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
         <div class="ende-text">
-          <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Stufe {{ ergebnis.neueStufe }} erreicht!</span><template v-else>{{ titelAbschluss }}</template></h2>
+          <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Level {{ ergebnis.neueStufe }} erreicht!</span><template v-else>{{ titelAbschluss }}</template></h2>
           <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
         </div>
         <span class="coinchip coinchip--gross"><MuenzeSymbol :size="32" />+ {{ ergebnis.coins }} {{ ergebnis.coins === 1 ? 'Coin' : 'Coins' }}</span>
@@ -846,7 +846,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <img class="fortschritt__stern" :src="symbolBilder.stern" alt="" />
         </div>
         <div class="fortschritt__text">
-          <template v-if="uebung">Das war nur Übung. Dein Stern und deine Stufe bleiben, wie sie sind.</template>
+          <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
           <template v-else-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast mehr als {{ runde.hinweiseFrei }} Hinweis gekauft. Darum gibt es in dieser Runde keinen Stern. Probier die nächste Runde mit höchstens {{ runde.hinweiseFrei }} Hinweis.</template>
           <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>

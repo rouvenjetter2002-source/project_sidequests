@@ -250,7 +250,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 20h5v-5h5v-5h5V5h3" />
       </svg>
-      Stufe {{ stufe }}
+      Level {{ stufe }}
     </span>
     <span class="chip chip--rechts">
       <svg width="16" height="22" viewBox="-6 -101 76 108" aria-hidden="true">

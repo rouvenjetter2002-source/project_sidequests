@@ -59,7 +59,7 @@ function mathName(name: string): string {
       <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="router.push(`/schueler/aufgabe/${fach.fachId}/${t.themaId}`)">
         <span class="thema__balken" aria-hidden="true" />
         <span class="thema__name">{{ t.name }}</span>
-        <span class="thema__stufe">Stufe {{ t.stufe }}</span>
+        <span class="thema__stufe">Level {{ t.stufe }}</span>
         <span class="thema__prozent">{{ t.prozent }}&nbsp;%</span>
         <span class="thema__sterne" role="img" :aria-label="`${t.sterne} von 7 Sternen`">
           <img v-for="i in 7" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > t.sterne }" />
