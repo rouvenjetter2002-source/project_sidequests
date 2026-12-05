@@ -7,7 +7,7 @@ defineProps<{ id: string }>()
 </script>
 
 <template>
-  <div class="bild">
+  <div class="bild" :class="{ 'bild--platzhalter': id === 'figur-platzhalter' }">
     <FigurPlatzhalter v-if="id === 'figur-platzhalter'" />
     <img v-else-if="id === 'figur-katze' && figurKarten.katze" :src="figurKarten.katze" alt="" class="katze" />
 
@@ -39,6 +39,7 @@ defineProps<{ id: string }>()
 <style scoped>
 .bild { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--sammlung-bild-flaeche); color: var(--aufg-text-klein); }
 .bild > svg:first-child:not(.ton):not(.weg) { width: 100%; height: 100%; }
+.bild--platzhalter { background: var(--platzhalter-flaeche); }
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
 .leiste { display: flex; gap: 3px; width: 70%; }
 .leiste span { flex: 1; height: 8px; border-radius: 8px; background: var(--kurse-balken-leer-schatten, var(--aufg-chip-rand)); background: var(--aufg-chip-rand); }

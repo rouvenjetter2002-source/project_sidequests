@@ -114,24 +114,58 @@ function rundenendeAnsehen() {
 </script>
 
 <template>
-  <section class="sammlung">
-    <header class="kopf">
-      <h1>Sammlung</h1>
-      <p class="zaehler">{{ gesamt.besitz }} von {{ gesamt.alle }} im Besitz</p>
-    </header>
+  <template v-if="vorschauStart && look">
+    <HeldKarte :start="vorschauStart" />
 
-    <div v-if="vorschauStart && look" class="vorschau" aria-label="Vorschau">
-      <h2 class="klein">So sieht deine Startseite aus</h2>
-      <div class="startvorschau"><HeldKarte :start="vorschauStart" /></div>
-
-      <div class="vorschau__kopf">
-        <h2 class="klein">So sieht deine Aufgabenseite aus</h2>
-        <button type="button" class="knopf knopf--leise" @click="rundenendeAnsehen">Rundenende ansehen</button>
+    <section class="abschnitt" aria-labelledby="aufgabe-titel">
+      <div class="kopfzeile">
+        <h2 id="aufgabe-titel">Deine Aufgabenseite</h2>
+        <button type="button" class="link" @click="rundenendeAnsehen">Rundenende ansehen</button>
       </div>
       <AufgabeBuehne v-if="look.fortschritt === 'weg'" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" />
       <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="1" :position="position" />
       <p v-if="meldung" class="meldung" role="status">{{ meldung }}</p>
-    </div>
+    </section>
+
+    <section class="abschnitt" aria-labelledby="sammlung-titel">
+      <div class="kopfzeile">
+        <h2 id="sammlung-titel">Sammlung</h2>
+        <span class="zaehler">{{ gesamt.besitz }} von {{ gesamt.alle }} im Besitz</span>
+      </div>
+
+      <div class="reiter" role="tablist" aria-label="Bereiche der Sammlung">
+        <button v-for="k in KATEGORIEN" :id="`reiter-${k.id}`" :key="k.id" type="button" role="tab" class="reiter__eintrag" :class="{ 'reiter__eintrag--aktiv': tab === k.id }" :aria-selected="tab === k.id" @click="tab = k.id">
+          {{ k.name }}
+        </button>
+      </div>
+
+      <div role="tabpanel" :aria-labelledby="`reiter-${tab}`">
+        <template v-if="tab === 'abzeichen'">
+          <LeerFeld v-if="!start?.abzeichen.length" icon="abzeichen" text="Noch keine Abzeichen" />
+          <div v-else class="abzeichen"><AbzeichenMedaille v-for="a in start.abzeichen" :key="a.id" :abzeichen="a" /></div>
+        </template>
+        <template v-else>
+          <ul class="karten">
+            <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="{ 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }">
+              <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id)" :aria-label="`${g.name} anprobieren`" @click="anprobieren(g)">
+                <GegenstandBild :id="g.id" />
+              </button>
+              <div class="gegenstand__text">
+                <span class="marke" :class="{ 'marke--basis': g.quelle === 'basis' }">{{ markeText(g) }}</span>
+                <strong>{{ g.name }}</strong>
+                <span class="beschreibung">{{ g.text }}</span>
+              </div>
+              <span v-if="!besitz.has(g.id)" class="knopf knopf--still">{{ gesperrtText(g) }}</span>
+              <span v-else-if="gespeichert?.[g.kategorie] === g.id" class="knopf knopf--still">Ausgerüstet</span>
+              <button v-else type="button" class="knopf" @click="ausruesten(g)">Ausrüsten</button>
+            </li>
+          </ul>
+          <p class="leer">{{ tabInfo.leerText }} <span class="zaehler">({{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz)</span></p>
+        </template>
+      </div>
+
+      <button type="button" class="link zurueck" :disabled="istBasis && !geaendert" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
+    </section>
 
     <div v-if="geaendert" class="anprobe" role="status">
       <span>Du probierst gerade etwas an. Es ist noch nicht gespeichert.</span>
@@ -140,89 +174,53 @@ function rundenendeAnsehen() {
         <button type="button" class="knopf" @click="alleAusruesten">Ausrüsten</button>
       </span>
     </div>
-
-    <div class="reiter" role="tablist" aria-label="Bereiche der Sammlung">
-      <button v-for="k in KATEGORIEN" :id="`reiter-${k.id}`" :key="k.id" type="button" role="tab" class="reiter__eintrag" :class="{ 'reiter__eintrag--aktiv': tab === k.id }" :aria-selected="tab === k.id" @click="tab = k.id">
-        {{ k.name }}
-      </button>
-    </div>
-
-    <div class="bereich" role="tabpanel" :aria-labelledby="`reiter-${tab}`">
-      <template v-if="tab === 'abzeichen'">
-        <LeerFeld v-if="!start?.abzeichen.length" icon="abzeichen" text="Noch keine Abzeichen" />
-        <div v-else class="abzeichen"><AbzeichenMedaille v-for="a in start.abzeichen" :key="a.id" :abzeichen="a" /></div>
-      </template>
-      <template v-else>
-        <p class="zaehler zaehler--tab">{{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz</p>
-        <ul class="karten">
-          <li v-for="g in gegenstaende" :key="g.id" class="karte" :class="{ 'karte--anprobe': anprobe?.[g.kategorie] === g.id, 'karte--gesperrt': !besitz.has(g.id) }">
-            <button type="button" class="karte__bild" :disabled="!besitz.has(g.id)" :aria-label="`${g.name} anprobieren`" @click="anprobieren(g)">
-              <GegenstandBild :id="g.id" />
-            </button>
-            <div class="karte__text">
-              <span class="marke" :class="{ 'marke--basis': g.quelle === 'basis' }">{{ markeText(g) }}</span>
-              <strong>{{ g.name }}</strong>
-              <span class="beschreibung">{{ g.text }}</span>
-            </div>
-            <span v-if="!besitz.has(g.id)" class="knopf knopf--gesperrt">{{ gesperrtText(g) }}</span>
-            <span v-else-if="gespeichert?.[g.kategorie] === g.id" class="knopf knopf--aktiv">Ausgerüstet</span>
-            <button v-else type="button" class="knopf" @click="ausruesten(g)">Ausrüsten</button>
-          </li>
-        </ul>
-        <p class="leer">{{ tabInfo.leerText }}</p>
-      </template>
-    </div>
-
-    <button type="button" class="knopf knopf--leise zurueck" :disabled="istBasis && !geaendert" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
-  </section>
+  </template>
 </template>
 
 <style scoped>
-.sammlung { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font-size: var(--text-seite); font-weight: 700; }
-h2.klein { margin: 0; font-size: 15px; font-weight: 600; color: var(--aufg-text-klein); }
-.zaehler { margin: 0; color: var(--aufg-text-klein); font-size: 15px; }
-.zaehler--tab { margin-bottom: 12px; }
+.abschnitt { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 0 0 auto; }
+h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight: 700; }
+.kopfzeile { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.zaehler { color: var(--farbe-text-leise); font-size: var(--text-alle-kurse); font-weight: 600; }
+.link { border: 0; padding: 0; background: none; font: inherit; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); cursor: pointer; }
+.link:hover:not(:disabled) { color: var(--farbe-text-hell); }
+.link:disabled { opacity: 0.45; cursor: default; }
+.meldung { margin: 0; color: var(--farbe-text-leise); font-size: 14px; }
 
-.vorschau { display: flex; flex-direction: column; gap: 12px; }
-.vorschau__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
-.startvorschau { display: flex; flex-direction: column; height: var(--hoehe-held); }
-.meldung { margin: 0; color: var(--aufg-text-klein); font-size: 14px; }
-
-.anprobe { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--sammlung-radius); border: 1px solid var(--sammlung-anprobe); background: var(--sammlung-karte); font-size: 15px; }
-.anprobe__knoepfe { display: flex; gap: 8px; }
-
-.reiter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--sammlung-rand); }
+.reiter { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--sammlung-rand); }
 .reiter::-webkit-scrollbar { display: none; }
-.reiter__eintrag { flex: none; padding: 12px 14px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--aufg-text-klein); font: inherit; font-weight: 600; cursor: pointer; }
+.reiter__eintrag { flex: none; padding: 10px 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 600; cursor: pointer; }
+.reiter__eintrag:hover { color: var(--farbe-text); }
 .reiter__eintrag--aktiv { color: var(--farbe-text); border-bottom-color: var(--sammlung-aktiv); }
-.reiter__eintrag:focus-visible, .karte__bild:focus-visible, .knopf:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
+.reiter__eintrag:focus-visible, .gegenstand__bild:focus-visible, .knopf:focus-visible, .link:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 
-.karten { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
-.karte { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: var(--sammlung-radius); background: var(--sammlung-karte); border: 2px solid var(--sammlung-rand); }
-.karte--anprobe { border-color: var(--sammlung-anprobe); }
-.karte--gesperrt { opacity: 0.55; }
-.karte__bild { display: block; aspect-ratio: 4 / 3; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; background: none; }
-.karte__bild:disabled { cursor: default; }
-.karte__text { display: flex; flex-direction: column; gap: 3px; flex: 1; }
-.karte__text strong { font-size: 17px; }
-.beschreibung { font-size: 13px; color: var(--aufg-text-klein); line-height: 1.35; }
-.marke { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--aufg-text-klein); }
+.karten { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.gegenstand { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: var(--radius-karte); background: var(--sammlung-karte); border: 1px solid var(--sammlung-rand); box-shadow: var(--karte-schatten); }
+.gegenstand--anprobe { border-color: var(--sammlung-anprobe); }
+.gegenstand--gesperrt { opacity: 0.55; }
+.gegenstand__bild { display: block; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: var(--radius-klein); overflow: hidden; cursor: pointer; background: none; }
+.gegenstand__bild:disabled { cursor: default; }
+.gegenstand__text { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.gegenstand__text strong { font-size: 17px; }
+.beschreibung { font-size: 13px; color: var(--farbe-text-leise); line-height: 1.35; }
+.marke { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--farbe-text-leise); }
 .marke--basis { color: var(--sammlung-aktiv); }
 
-.knopf { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 10px; border: 1px solid transparent; background: var(--aufg-richtig-2); color: var(--farbe-text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+.knopf { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: var(--radius-klein); border: 1px solid transparent; background: var(--aufg-richtig-2); color: var(--farbe-text); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
 .knopf--leise { background: none; border-color: var(--sammlung-rand); color: var(--farbe-text-leise); }
-.knopf--aktiv, .knopf--gesperrt { background: none; border-color: var(--sammlung-rand); color: var(--aufg-text-klein); cursor: default; }
-.knopf:disabled { opacity: 0.45; cursor: default; }
-.zurueck { align-self: flex-start; }
-.leer { margin: 14px 0 0; color: var(--aufg-text-klein); font-size: 14px; }
+.knopf--still { background: none; border-color: var(--sammlung-rand); color: var(--farbe-text-leise); cursor: default; }
+.zurueck { align-self: flex-start; margin-top: 4px; }
+.leer { margin: 12px 0 0; color: var(--farbe-text-leise); font-size: 14px; }
+.leer .zaehler { font-size: 14px; font-weight: 400; }
 .abzeichen { display: flex; flex-wrap: wrap; gap: 16px; }
 
+/* Beim Anprobieren bleibt der Streifen unten sichtbar */
+.anprobe { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-anprobe); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); font-size: 15px; }
+.anprobe__knoepfe { display: flex; gap: 8px; }
+
 @media (max-width: 760px) {
-  h1 { font-size: 28px; }
-  .startvorschau { height: auto; }
   .karten { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .beschreibung { display: none; }
+  .anprobe { bottom: calc(var(--hoehe-menue-handy) + 12px); }
 }
 </style>

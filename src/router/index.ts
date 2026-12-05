@@ -12,6 +12,8 @@ declare module 'vue-router' {
     reiter?: 'schueler' | 'kurse' | 'rangliste'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
     fokus?: boolean
+    /** Am Computer darf die Seite länger als das Fenster sein und scrollt (das Menü bleibt) */
+    scrollt?: boolean
   }
 }
 
@@ -88,7 +90,7 @@ export const router = createRouter({
         { path: 'fortschritt', component: () => import('../pages/SchuelerFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'fortschritt' } },
         { path: 'rangliste', component: () => import('../pages/SchuelerRanglistePage.vue'), meta: { titel: 'Rangliste', menu: 'rangliste' } },
         { path: 'shop', component: () => import('../pages/SchuelerShopPage.vue'), meta: { titel: 'Shop', menu: 'shop' } },
-        { path: 'profil', component: () => import('../pages/SchuelerProfilPage.vue'), meta: { titel: 'Profil', menu: 'profil' } },
+        { path: 'profil', component: () => import('../pages/SchuelerProfilPage.vue'), meta: { titel: 'Profil', menu: 'profil', scrollt: true } },
       ],
     },
     {

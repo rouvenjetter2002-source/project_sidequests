@@ -38,7 +38,7 @@ const buehneStil = computed(() =>
         zoom: String(massstab.value),
         width: `${fenster.value.b / massstab.value}px`,
         /* Seiten mit Fokus (Aufgaben) dürfen länger als das Fenster werden: dann wächst die Seite und man scrollt */
-        ...(route.meta.fokus ? { minHeight: `${fenster.value.h / massstab.value}px` } : { height: `${fenster.value.h / massstab.value}px` }),
+        ...(route.meta.fokus || route.meta.scrollt ? { minHeight: `${fenster.value.h / massstab.value}px` } : { height: `${fenster.value.h / massstab.value}px` }),
       },
 )
 function messen() {
@@ -76,7 +76,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 </script>
 
 <template>
-  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && route.meta.fokus }">
+  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :style="buehneStil">
     <header class="kopf">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
