@@ -3150,8 +3150,8 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           ],
           erklaerung: {
             schritte: [
-              { titel: `${k}-mal derselbe Bruch`, text: `Jeder Streifen zeigt ${bruch(z, n)}.\nDu hast ${k} Streifen.`, bild: null, addieren: er('zeigen') },
-              { titel: 'Zusammenlegen', text: `Lege alle gefärbten Teile in einen Streifen.`, bild: null, addieren: er('zusammen') },
+              { titel: `${k}-mal derselbe Bruch`, text: `Du hast ${k}-mal ${bruch(z, n)}.\nJeder Block ist ${bruch(z, n)}.`, bild: null, addieren: er('zeigen') },
+              { titel: 'Zusammenlegen', text: 'Lege die Blöcke nacheinander in einen Streifen.', bild: null, addieren: er('zusammen') },
               { titel: 'Rechnen', text: `${k} · ${z} = ${s} Teile.\nDie Teile sind immer noch ${name}.`, bild: null, addieren: er('ergebnis') },
             ],
             merkeBild: null,
@@ -3203,8 +3203,8 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
           { titel: 'Der Nenner', text: `Der Nenner bleibt ${n}.\nErgebnis: ${bruch(s, n)}`, bild: null },
         ]
       : [
-          { titel: `${k}-mal derselbe Bruch`, text: `Jeder Streifen zeigt ${bruch(z, n)}.\nDu hast ${k} Streifen.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Zusammenlegen', text: 'Lege alle gefärbten Teile in einen Streifen.', bild: null, addieren: er('zusammen') },
+          { titel: `${k}-mal derselbe Bruch`, text: `Du hast ${k}-mal ${bruch(z, n)}.\nJeder Block ist ${bruch(z, n)}.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Zusammenlegen', text: 'Lege die Blöcke nacheinander in einen Streifen.', bild: null, addieren: er('zusammen') },
           { titel: 'Rechnen', text: `${k} · ${z} = ${s} Teile.\nDie Teile sind immer noch ${name}.`, bild: null, addieren: er('ergebnis') },
         ]
     ergebnis.push({
@@ -3322,6 +3322,92 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         merkeBild: null,
         merkeAddieren: schnitt ? { n: 2, a: 1, b: 0, durch: 3, phase: 'ergebnis', ruhig: true } : { n: 5, a: 4, b: 0, durch: 2, phase: 'ergebnis', ruhig: true },
         merke: schnitt ? 'Bruch geteilt durch Zahl:\nDer Nenner wird mal Zahl.\nDie Teile werden kleiner.' : 'Zähler geteilt durch Zahl.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}
+
+/** Rechteck mit n1 Spalten und n2 Zeilen: z1 Spalten blau, z2 Zeilen rosa, wo beide zusammenkommen violett. */
+function flaecheSvg(n1: number, z1: number, n2: number, z2: number): string {
+  const k = Math.min(180 / n1, 180 / n2)
+  const x0 = (200 - n1 * k) / 2
+  const y0 = (200 - n2 * k) / 2
+  const teile: string[] = []
+  for (let r = 0; r < n2; r++) {
+    for (let c = 0; c < n1; c++) {
+      const a = c < z1
+      const b = r < z2
+      const farbe = a && b ? '#b58cff' : a ? '#4fb3ff' : b ? '#ff7fb0' : '#ffffff'
+      teile.push(`<rect x="${(x0 + c * k).toFixed(2)}" y="${(y0 + r * k).toFixed(2)}" width="${k.toFixed(2)}" height="${k.toFixed(2)}" fill="${farbe}" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/>`)
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" shape-rendering="geometricPrecision">${teile.join('')}</svg>`
+}
+
+/**
+ * Vorlage «Bruch mal Bruch (mit Bild)» (Brüche, Stufe 6, Lernziel l6-brueche, Multiple Choice).
+ * «Wie viel ist {z1|n1} mal {z2|n2}?» Bild: Rechteck mit n1 Spalten und n2 Zeilen, z1 Spalten blau, z2 Zeilen rosa, das Gemeinsame violett.
+ * Nenner 2 bis 6, höchstens 36 Kästchen, beide Brüche und das Ergebnis sind gekürzt. Etwa 60 Aufgaben.
+ */
+export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Fall = { n1: number; z1: number; n2: number; z2: number }
+  const alle: Fall[] = []
+  for (let n1 = 2; n1 <= 6; n1++) {
+    for (let n2 = 2; n2 <= 6; n2++) {
+      for (let z1 = 1; z1 < n1; z1++) {
+        for (let z2 = 1; z2 < n2; z2++) {
+          if (teilerGgt(z1, n1) !== 1 || teilerGgt(z2, n2) !== 1 || teilerGgt(z1 * z2, n1 * n2) !== 1) continue
+          alle.push({ n1, z1, n2, z2 })
+        }
+      }
+    }
+  }
+  const anzahl = Math.min(60, alle.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
+  const kaestchen = (x: number) => (x === 1 ? '1 Kästchen' : `${x} Kästchen`)
+  const ergebnis: Aufgabe[] = []
+  for (const { n1, z1, n2, z2 } of auswahl) {
+    const s = z1 * z2
+    const g = n1 * n2
+    const richtig = bruch(s, g)
+    const kandidaten = [
+      { text: bruch(z1 + z2, n1 + n2), feedback: 'Mal heisst nicht plus. Oben mal oben, unten mal unten.' },
+      { text: bruch(z1 + z2, g), feedback: `Oben wird auch mal gerechnet: ${z1} · ${z2}.` },
+      { text: bruch(s, n1 + n2), feedback: `Unten wird auch mal gerechnet: ${n1} · ${n2}.` },
+      { text: bruch(z1, g), feedback: `Du hast den zweiten Bruch vergessen. Oben: ${z1} · ${z2}.` },
+    ]
+    const gesehen = new Set<string>([richtig])
+    const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
+    if (falsch.length < 3) continue
+    const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n: n1, a: z1, b: 0, flaeche: { n: n2, z: z2 }, phase, ...(ruhig ? { ruhig: true } : {}) })
+    ergebnis.push({
+      id: `mal-bruch-bild-${n1}-${z1}-${n2}-${z2}`,
+      vorlage: 'mal-bruch-bild',
+      schwierigkeit: z1 === 1 && z2 === 1 ? 1 : z1 > 1 && z2 > 1 ? 3 : 2,
+      themaId,
+      stufe,
+      frage: `Wie viel ist ${bruch(z1, n1)} mal ${bruch(z2, n2)}?`,
+      bild: { svg: flaecheSvg(n1, z1, n2, z2), alt: `Ein Rechteck mit ${n1} Spalten und ${n2} Zeilen. ${z1} ${z1 === 1 ? 'Spalte ist' : 'Spalten sind'} blau, ${z2} ${z2 === 1 ? 'Zeile ist' : 'Zeilen sind'} rosa. Wo beide Farben zusammenkommen, ist es violett.` },
+      antworten: [{ text: richtig, feedback: `Richtig! Das Rechteck hat ${g} Kästchen. ${s === 1 ? '1 Kästchen ist' : `${s} Kästchen sind`} beide Male gefärbt.` }, ...falsch.slice(0, 3)],
+      richtig: 0,
+      mischen: true,
+      hinweise: [
+        `Stell dir ein Rechteck vor: ${bruch(z1, n1)} sind Spalten, ${bruch(z2, n2)} sind Zeilen.`,
+        `Wie viele Kästchen hat das Rechteck? ${n1} · ${n2}.`,
+        `Wie viele Kästchen sind beide Male gefärbt? ${z1} · ${z2}.`,
+      ],
+      erklaerung: {
+        schritte: [
+          { titel: 'Der erste Bruch', text: `Das Rechteck hat ${n1} Spalten.\n${z1 === 1 ? '1 Spalte ist' : `${z1} Spalten sind`} blau.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Der zweite Bruch', text: `Jetzt kommen ${n2} Zeilen.\n${z2 === 1 ? '1 Zeile ist' : `${z2} Zeilen sind`} rosa.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Beide gefärbt', text: `Nur die violetten Kästchen zählen.\n${z1} · ${z2} = ${kaestchen(s)}.`, bild: null, addieren: er('bleibt') },
+          { titel: 'Der neue Bruch', text: `Im Ganzen: ${n1} · ${n2} = ${g} Kästchen.\nGefärbt: ${s}. Das ist ${richtig}.`, bild: null, addieren: er('ergebnis') },
+        ],
+        merkeBild: null,
+        merkeAddieren: { n: 2, a: 1, b: 0, flaeche: { n: 3, z: 1 }, phase: 'ergebnis', ruhig: true },
+        merke: 'Bruch mal Bruch:\nOben mal oben.\nUnten mal unten.',
         kontrolle: null,
       },
     })

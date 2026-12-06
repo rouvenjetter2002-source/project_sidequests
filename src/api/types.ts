@@ -256,6 +256,8 @@ export interface ErklaerungsAddieren {
   mal?: number
   /** Teilen: {a|n} geteilt durch `durch`. Ist a nicht durch `durch` teilbar, wird jedes Teil in `durch` kleinere Teile geschnitten (zusammen), sonst werden die a Teile auf Gruppen verteilt. bleibt: Nur ein Teil (eine Gruppe) bleibt gefärbt. */
   durch?: number
+  /** Bruch mal Bruch: Rechteck mit a von n Spalten (blau) und `flaeche.z` von `flaeche.n` Zeilen (rosa). zusammen = beide Farben, bleibt = nur das Gemeinsame bleibt, ergebnis = Ergebnis. */
+  flaeche?: { n: number; z: number }
   ruhig?: boolean
 }
 export interface Erklaerung {

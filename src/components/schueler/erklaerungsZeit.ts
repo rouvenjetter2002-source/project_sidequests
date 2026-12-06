@@ -101,12 +101,14 @@ export function addierenTakt(d: ErklaerungsAddieren) {
   return { ende: addierenTaktRoh(d).ende + (d.phase === 'ergebnis' ? 0 : BAU) }
 }
 function addierenTaktRoh(d: ErklaerungsAddieren) {
+  if (d.flaeche) {
+    return { ende: d.phase === 'zeigen' ? START + d.a * 0.3 + 0.5 : d.phase === 'zusammen' ? START + d.flaeche.z * 0.3 + 1.0 : d.phase === 'bleibt' ? START + 1.6 : 0.9 }
+  }
   if (d.durch) {
-    return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + 1.0 : d.phase === 'bleibt' ? START + d.a * AD_TEIL * 3 + 0.9 : 0.9 }
+    return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? 0.3 + d.n * 0.12 + 1.0 : d.phase === 'bleibt' ? START + d.a * AD_TEIL * 3 + 0.9 : 0.9 }
   }
   if (d.mal) {
-    const alle = d.a * d.mal
-    return { ende: d.phase === 'zeigen' ? START + alle * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + alle * AD_TEIL * 1.3 + 0.7 : 0.9 }
+    return { ende: d.phase === 'zeigen' ? START + d.mal * 0.25 + 0.4 : d.phase === 'zusammen' ? 0.4 + d.mal * 0.45 + 0.8 : 0.9 }
   }
   if (d.op === 'minus') return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + d.b * AD_TEIL * 1.5 + 1.2 : 0.9 }
   const ende = d.phase === 'zeigen' ? START + (d.a + d.b) * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + (d.a + d.b) * AD_TEIL * 1.3 + 0.7 : 0.9
