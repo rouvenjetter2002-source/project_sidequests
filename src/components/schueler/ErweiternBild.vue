@@ -98,7 +98,7 @@ const spitzeUnten = pfeilSpitze(235, 6, 140, 46)
       </svg>
     </div>
     <p v-if="phase !== 'merke' && erweitern.art !== 'keine'" class="satz"><BruchText :text="satz" /></p>
-    <div v-else class="rechnung" :class="{ 'rechnung--ruhig': phase === 'merke' }" aria-hidden="true">
+    <div v-else class="rechnung" :class="{ 'rechnung--ruhig': phase === 'merke', 'rechnung--einzel': !rechtsDa && !obenDa && !untenDa }" aria-hidden="true">
       <svg class="pfeil" :class="{ 'pfeil--aus': !obenDa }" viewBox="0 0 280 56">
         <path d="M45 50 Q140 10 235 50" pathLength="1" class="bogen" />
         <path :d="spitzeOben" class="spitze" />
@@ -146,6 +146,11 @@ const spitzeUnten = pfeilSpitze(235, 6, 140, 46)
 .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .bogen { stroke-dasharray: 1; animation: zeichnen 0.45s ease-out 0.1s both; }
 .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .spitze, .rechnung:not(.rechnung--ruhig) .pfeil:not(.pfeil--aus) .mal { animation: einblenden 0.2s ease-out 0.45s both; }
 .rechnung--ruhig * { animation: none !important; }
+/* Nur der Anfangsbruch: ohne leere Spalten, damit er mittig steht */
+.rechnung--einzel { width: auto; }
+.rechnung--einzel .pfeil, .rechnung--einzel .ist, .rechnung--einzel .bruch--aus { display: none; }
+.rechnung--einzel .gleichung { display: flex; width: auto; }
+.rechnung--einzel .bruch { font-size: 56px; min-width: 80px; padding: 0 8px; }
 .gleichung { display: grid; grid-template-columns: 90px 100px 90px; align-items: center; justify-items: center; width: 280px; max-width: 100%; }
 .bruch { display: flex; flex-direction: column; align-items: center; min-width: 60px; font-size: 40px; font-weight: 800; line-height: 1.05; color: var(--aufg-frage-text); }
 .bruch b { font-weight: 800; }

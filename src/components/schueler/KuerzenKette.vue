@@ -13,12 +13,15 @@ const ABSTAND = 80
 const mitte = (i: number) => BREITE / 2 + i * (BREITE + ABSTAND)
 const gesamt = computed(() => mitte(props.kette.brueche.length - 1) + BREITE / 2)
 const schritt = computed(() => (props.kette.ruhig ? props.kette.teiler.length : props.kette.schritt))
+/* Sichtbarer Teil: nur bis zum aktuellen Bruch. So steht ein einzelner Bruch mittig und das Bild ist nur so breit wie sein Inhalt. */
+const sicht = computed(() => mitte(schritt.value) + BREITE / 2)
+const breite = computed(() => `${(sicht.value / gesamt.value) * 100}%`)
 const animiert = computed(() => !props.kette.ruhig && props.kette.schritt > 0)
 const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von ${b.n}`).join(', gekürzt zu '))
 </script>
 
 <template>
-  <svg class="kette" :class="{ 'kette--ruhig': !animiert }" :viewBox="`0 -16 ${gesamt} 192`" role="img" :aria-label="beschreibung">
+  <svg class="kette" :class="{ 'kette--ruhig': !animiert }" :style="{ width: breite }" :viewBox="`0 -16 ${sicht} 192`" role="img" :aria-label="beschreibung">
     <g v-for="(b, i) in kette.brueche" :key="`b${i}`" class="bruch" :class="{ 'bruch--aus': i > schritt, 'bruch--neu': animiert && i === schritt, 'bruch--ziel': kette.ruhig && i === kette.brueche.length - 1 }">
       <text :x="mitte(i)" y="72" text-anchor="middle" class="zahl">{{ b.z }}</text>
       <line :x1="mitte(i) - 26" :x2="mitte(i) + 26" y1="83" y2="83" class="strich" />
@@ -37,7 +40,7 @@ const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von $
 </template>
 
 <style scoped>
-.kette { width: 100%; max-width: 340px; height: auto; overflow: visible; }
+.kette { width: 100%; max-width: 340px; height: auto; overflow: visible; display: block; margin: 0 auto; }
 .zahl { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; font-family: inherit; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .ist { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; font-family: inherit; dominant-baseline: middle; }

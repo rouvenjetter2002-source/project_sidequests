@@ -341,6 +341,8 @@ const teile = computed<Teil[]>(() => {
 /** Schriftgrösse eines Textteils */
 const schrift = (x: Teil) => (x.gross ? FS.value + 12 : x.klein ? 26 : x.gleich ? 36 : FS.value)
 
+const TEMPO = 0.75
+
 function bauStil(x: Teil): Record<string, string> {
   const s: Record<string, string> = {}
   const farbe = x.wechsel !== undefined && !ruhig.value ? (x.von ?? 'n') : x.farbe
@@ -371,7 +373,8 @@ function bauStil(x: Teil): Record<string, string> {
   } else if (x.tausch) {
     s.transform = `translateY(${x.tausch.dy}px)`
   }
-  if (anim.length) s.animation = anim.join(', ')
+  /* Alles etwas straffer: weniger Leerlauf zwischen den Schritten */
+  if (anim.length) s.animation = anim.join(', ').replace(/(\d+(?:\.\d+)?)s\b/g, (_, n: string) => `${(Number(n) * TEMPO).toFixed(2)}s`)
   return s
 }
 
