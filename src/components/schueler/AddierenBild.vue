@@ -67,7 +67,7 @@ const teileMal = computed<Teil[]>(() => {
   return Array.from({ length: d.value.n }, (_, p): Teil => ({ x: RAND + p * w.value, y: zeile(0), farbe: p < k * z ? (Math.floor(p / z) % 2 === 0 ? 'a' : 'b') : 'leer', delay: 0, dx: 0, dy: 0, neu: false }))
 })
 /** Erst bauen sich alle Teile (weiss) von links nach rechts auf, danach färben sie sich. */
-const bau = (t: Teil) => ((t.x - RAND) / w.value) * 0.025
+const bau = (t: Teil) => ((t.x - RAND) / w.value) * 0.03 + Math.round((t.y - RAND) / ZEILE) * 0.12
 const teile = computed<Teil[]>(() => {
   if (mal.value) return teileMal.value
   if (minus.value) return teileMinus.value
@@ -105,8 +105,8 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
   <div class="ad" :class="[`ad--${phase}`, { 'ad--ruhig': d.ruhig }]" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="beschreibung">
     <svg class="ad__streifen" :viewBox="`0 0 ${BREITE} ${hoehe}`" aria-hidden="true">
       <template v-for="(t, i) in teile" :key="i">
-        <rect v-if="phase === 'zusammen' && t.dy !== 0" class="teil teil--leer" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--b': `${bau(t)}s` }" />
-        <rect class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--d': `${t.delay + BAU}s`, '--b': `${bau(t)}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+        <rect v-if="phase === 'zusammen' && t.dy !== 0" class="teil teil--leer" :x="t.x" :y="t.y" :width="w" :height="HOEHE" rx="7" :style="{ '--b': `${bau(t)}s` }" />
+        <rect class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" rx="7" :style="{ '--d': `${t.delay + BAU}s`, '--b': `${bau(t)}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
       </template>
       <g v-if="minus && phase === 'zusammen'" class="kreuze">
         <template v-for="(t, i) in teile" :key="`k${i}`">
@@ -122,25 +122,24 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
 </template>
 
 <style scoped>
-.ad { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 340px; max-width: 100%; }
+.ad { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 340px; max-width: 100%; padding: 16px 14px 12px; border-radius: var(--radius-gross); background: var(--aufg-teil-flaeche-erk); }
 .ad__streifen { width: 100%; height: auto; overflow: visible; }
-.teil { stroke: var(--aufg-teil-rand); stroke-width: 3; stroke-linejoin: round; }
-.teil--leer { fill: var(--aufg-teil-leer); }
+.teil { stroke: var(--aufg-teil-rand-erk); stroke-width: 2; stroke-linejoin: round; transform-box: fill-box; transform-origin: center; }
+.teil--leer { fill: var(--aufg-teil-leer-erk); }
 .teil--a { fill: var(--aufg-teil-a); }
 .teil--b { fill: var(--aufg-teil-b); }
-.teil { animation: aufbauen 0.2s ease-out var(--b) both; }
-.teil--neu { animation: aufbauen 0.2s ease-out var(--b) both, faerben 0.2s ease-out var(--d) both; }
-.teil--weg { animation: aufbauen 0.2s ease-out var(--b) both, wegnehmen 0.9s ease-in-out var(--d) both; }
-.kreuz line { stroke: var(--aufg-teil-rand); stroke-width: 4; stroke-linecap: round; animation: einblenden 0.2s ease-out var(--d) both; }
-.teil--gleitet { animation: gleiten 0.5s ease-out var(--d) both; }
-.teil--gleitet.teil--neu { animation: gleiten 0.5s ease-out var(--d) both; }
+.teil { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both; }
+.teil--neu { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, faerben 0.3s ease-out var(--d) both; }
+.teil--weg { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, wegnehmen 0.9s ease-in-out var(--d) both; }
+.kreuz line { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; animation: einblenden 0.2s ease-out var(--d) both; }
+.teil--gleitet, .teil--gleitet.teil--neu { animation: gleiten 0.5s ease-out var(--d) both; }
 .ad__satz { margin: 0; text-align: center; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); animation: einblenden 0.4s ease-out 0.2s both; }
 .ad--ergebnis .ad__satz { color: var(--aufg-gold-text); }
 .ad--ruhig *, .ad--ruhig { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }
-@keyframes aufbauen { from { opacity: 0; } }
-@keyframes faerben { from { fill: var(--aufg-teil-leer); } }
-@keyframes wegnehmen { 0% { fill: var(--aufg-teil-a); } 35% { fill: var(--aufg-teil-b); } 100% { fill: var(--aufg-teil-leer); } }
+@keyframes aufbauen { from { opacity: 0; transform: scale(0.55); } }
+@keyframes faerben { from { fill: var(--aufg-teil-leer-erk); } }
+@keyframes wegnehmen { 0% { fill: var(--aufg-teil-a); } 35% { fill: var(--aufg-teil-b); } 100% { fill: var(--aufg-teil-leer-erk); } }
 @keyframes gleiten { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .ad *, .ad { animation: none !important; } }
 @media (max-width: 760px) { .ad__satz { font-size: 24px; } }
