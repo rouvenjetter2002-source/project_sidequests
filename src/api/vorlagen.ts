@@ -3164,3 +3164,79 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Bruch mal ganze Zahl, selbst rechnen» (Brüche, Stufe 6, Lernziel l6-ganze, Eingabe).
+ * «Rechne k · {z|n}. Schreibe das Ergebnis als Bruch.» Zwei leere Felder. Nenner 3 bis 12, k = 2 bis 6.
+ * Das Ergebnis lässt sich nicht kürzen. Zwei Drittel der Aufgaben haben ein Ergebnis unter 1 (mit Streifen in der Erklärung), ein Drittel darüber (ohne Streifen).
+ */
+export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Fall = { n: number; k: number; z: number; ueber: boolean }
+  const unter: Fall[] = []
+  const ueber: Fall[] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let k = 2; k <= 6; k++) {
+      for (let z = 1; z < n; z++) {
+        const s = z * k
+        if (teilerGgt(z, n) !== 1 || teilerGgt(s, n) !== 1) continue
+        if (s < n) unter.push({ n, k, z, ueber: false })
+        else if (s > n) ueber.push({ n, k, z, ueber: true })
+      }
+    }
+  }
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => {
+    const m = Math.min(anzahl, liste.length)
+    return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / m)])
+  }
+  const faelle = [...waehle(unter, 40, 0.3), ...waehle(ueber, 20, 0.6)].sort((x, y) => (x.n + x.k + x.z) % 7 - (y.n + y.k + y.z) % 7)
+  const ergebnis: Aufgabe[] = []
+  for (const { n, k, z, ueber: gross } of faelle) {
+    const s = z * k
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const summeText = Array.from({ length: k }, () => bruch(z, n)).join(' + ')
+    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a: z, b: 0, mal: k, phase, ...(ruhig ? { ruhig: true } : {}) })
+    const schritte: Aufgabe['erklaerung']['schritte'] = gross
+      ? [
+          { titel: `${k}-mal derselbe Bruch`, text: `${k}-mal ${bruch(z, n)} heisst:\n${summeText}`, bild: null },
+          { titel: 'Rechnen', text: `Oben: ${k} · ${z} = ${s}.\nDie Teile sind immer noch ${name}.`, bild: null },
+          { titel: 'Der Nenner', text: `Der Nenner bleibt ${n}.\nErgebnis: ${bruch(s, n)}`, bild: null },
+        ]
+      : [
+          { titel: `${k}-mal derselbe Bruch`, text: `Jeder Streifen zeigt ${bruch(z, n)}.\nDu hast ${k} Streifen.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Zusammenlegen', text: 'Lege alle gefärbten Teile in einen Streifen.', bild: null, addieren: er('zusammen') },
+          { titel: 'Rechnen', text: `${k} · ${z} = ${s} Teile.\nDie Teile sind immer noch ${name}.`, bild: null, addieren: er('ergebnis') },
+        ]
+    ergebnis.push({
+      id: `mal-ganze-eingabe-${k}-${z}-${n}`,
+      vorlage: 'mal-ganze-eingabe',
+      schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Rechne ${k} · ${bruch(z, n)}. Schreibe das Ergebnis als Bruch.${gross ? ' Das Ergebnis darf grösser als 1 sein.' : ''}`,
+      bild: null,
+      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${k}-mal ${z} ${name} sind ${s} ${name}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [`${k}-mal ${bruch(z, n)} heisst: ${summeText}.`, `Rechne oben: ${k} · ${z}.`, `Der Nenner bleibt ${n}.`],
+      eingabe: {
+        zaehler: s,
+        nenner: n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: `Der Nenner bleibt ${n}. Die Teile werden nicht kleiner.`,
+          zaehler: `Der Nenner stimmt. Rechne oben: ${k} · ${z}.`,
+          beide: `Rechne nur oben: ${k} mal ${z}. Unten bleibt der Nenner.`,
+          gleichwertig: `Das ist gleich viel. Der Nenner bleibt aber ${n}.`,
+        },
+      },
+      erklaerung: {
+        schritte,
+        merkeBild: null,
+        ...(gross ? {} : { merkeAddieren: { n: 5, a: 1, b: 0, mal: 3, phase: 'ergebnis' as const, ruhig: true } }),
+        merke: 'Bruch mal Zahl:\nZähler mal Zahl.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}
