@@ -115,4 +115,10 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
   .strich { height: 5px; }
   .etikett { font-size: 18px; }
 }
+@media (max-width: 420px) {
+  .bild { gap: 12px; }
+  .kreis, .bild--merke .kreis { width: 112px; height: 112px; }
+  .feld, .bild--merke .feld { font-size: 38px; min-width: 44px; }
+  .etikett, .bild--merke .etikett { font-size: 16px; }
+}
 </style>

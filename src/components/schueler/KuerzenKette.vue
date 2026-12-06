@@ -14,7 +14,7 @@ const mitte = (i: number) => BREITE / 2 + i * (BREITE + ABSTAND)
 const schritt = computed(() => (props.kette.ruhig ? props.kette.teiler.length : props.kette.schritt))
 /* Sichtbarer Teil: nur bis zum aktuellen Bruch. So steht ein einzelner Bruch mittig und das Bild ist nur so breit wie sein Inhalt. */
 const sicht = computed(() => mitte(schritt.value) + BREITE / 2)
-const breite = computed(() => `${Math.max(96, Math.round(sicht.value * 0.95))}px`)
+const breite = computed(() => `min(${Math.max(96, Math.round(sicht.value * 0.95))}px, 100%)`)
 const animiert = computed(() => !props.kette.ruhig && props.kette.schritt > 0)
 const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von ${b.n}`).join(', gekürzt zu '))
 </script>
