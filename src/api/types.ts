@@ -570,3 +570,29 @@ export interface MixAuswahl {
   farbe: KursFarbe
   themen: MixThema[]
 }
+
+/** Duell: ein Mitschüler, den man herausfordern kann */
+export interface DuellGegner {
+  id: Id
+  name: string
+  spielername: string
+  coins: number
+}
+/** Duell: was zum Spiel gehört (Gegner, Einsatz, höchstes Level, Spiel des Computer-Gegners) */
+export interface DuellInfo {
+  gegnerId: Id
+  gegnerName: string
+  einsatz: number
+  /** Höchstens Aufgaben bis zu diesem Level: das tiefere Level der beiden Kinder in diesem Thema */
+  maxStufe: Stufe
+  /** Nur bis zum echten Duell: so spielt der Gegner (richtig? und wie viele Sekunden er braucht), pro Aufgabe */
+  bot: { richtig: boolean; sekunden: number }[]
+}
+export interface DuellErgebnis {
+  meine: number
+  gegner: number
+  ausgang: 'gewonnen' | 'verloren' | 'unentschieden'
+  /** Coins, die dazukamen (+) oder wegfielen (−) */
+  coinsDelta: number
+  neuerKontostand: number
+}

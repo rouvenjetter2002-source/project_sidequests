@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, lernzielVon, type Aufgabe, type Runde, type RundenErgebnis, type Stufe } from '../api'
+import { api, lernzielVon, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -14,6 +14,8 @@ import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
+import DuellLeiste from '../components/schueler/DuellLeiste.vue'
+import DuellEnde from '../components/schueler/DuellEnde.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,6 +23,58 @@ const start = inject(startKey)
 
 type Phase = 'laden' | 'frage' | 'antwort' | 'ende' | 'fehlt'
 const phase = ref<Phase>('laden')
+
+/* Duell: gegen einen Mitschüler (bis zum echten Duell spielt ein Computer-Gegner) */
+const DUELL_ZEIT = 30
+const duellGegnerId = computed(() => (typeof route.query.gegner === 'string' ? route.query.gegner : null))
+const duellEinsatz = computed(() => Math.max(0, Number(route.query.einsatz) || 0))
+const duell = ref<DuellInfo | null>(null)
+const duellErgebnis = ref<DuellErgebnis | null>(null)
+const meinePunkte = ref(0)
+const gegnerPunkte = ref(0)
+const punkteDiesmal = ref(0)
+const zeitRest = ref(DUELL_ZEIT)
+const gegnerFertig = ref(false)
+const duellZaehler = ref(0)
+let frageStart = 0
+let zeitTimer = 0
+const botPunkte = (k: number) => {
+  const b = duell.value?.bot[k]
+  return b && b.richtig ? 100 + Math.round(100 * Math.max(0, 1 - b.sekunden / DUELL_ZEIT)) : 0
+}
+function stoppeZeit() {
+  window.clearInterval(zeitTimer)
+  zeitTimer = 0
+}
+function starteZeit() {
+  stoppeZeit()
+  frageStart = Date.now()
+  zeitRest.value = DUELL_ZEIT
+  gegnerFertig.value = false
+  zeitTimer = window.setInterval(() => {
+    if (phase.value !== 'frage') return
+    const s = (Date.now() - frageStart) / 1000
+    zeitRest.value = Math.max(0, DUELL_ZEIT - s)
+    gegnerFertig.value = (duell.value?.bot[nr.value]?.sekunden ?? 99) <= s
+    if (s >= DUELL_ZEIT) {
+      stoppeZeit()
+      const a = aufgabe.value
+      if (a) antworten(a.richtig === 0 ? 1 : 0, null)
+    }
+  }, 250)
+}
+/** 3, 2, 1: Alle fangen gleichzeitig an */
+function duellCountdown() {
+  duellZaehler.value = 3
+  const t = window.setInterval(() => {
+    duellZaehler.value -= 1
+    if (duellZaehler.value <= 0) {
+      window.clearInterval(t)
+      starteZeit()
+    }
+  }, 900)
+}
+onBeforeUnmount(stoppeZeit)
 const runde = ref<Runde | null>(null)
 const nr = ref(0)
 const verlauf = ref<('richtig' | 'falsch' | null)[]>([])
@@ -108,7 +162,7 @@ const coinsProAufgabe = computed(() => (uebung.value ? 1 : (runde.value?.stufe ?
 const hinweisPreis = computed(() => Math.max(1, Math.floor((runde.value?.stufe ?? 1) / 2)))
 const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').length)
 const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value === aufgabe.value.richtig)
-const naechsterHinweis = computed(() => (aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
+const naechsterHinweis = computed(() => (!duell.value && aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
 /* Hinweis-Regel für den Stern: Bei einer Frage darf man Hinweise nutzen (bis 2). Die zweite Frage mit Hinweis oder der dritte Hinweis bei einer Frage kostet den Stern.
    hinweiseRunde zählt: +1 für jede Frage mit Hinweis, +1 wenn bei einer Frage auch der dritte Hinweis gekauft wird. Der Stern bleibt, solange der Zähler höchstens «hinweiseFrei» ist. */
@@ -125,7 +179,7 @@ const nurStufe = computed(() => {
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (nurVorlage.value || nurStufe.value ? '/lehrperson/test' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (duellGegnerId.value ? `/schueler/thema/${fachId.value}/${themaId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/test' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -133,7 +187,22 @@ async function laden() {
   uebung.value = false
   serie.value = 0
   fehlerFolge.value = 0
-  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value)
+  stoppeZeit()
+  duell.value = null
+  duellErgebnis.value = null
+  meinePunkte.value = 0
+  gegnerPunkte.value = 0
+  let r: Runde | null
+  if (duellGegnerId.value) {
+    const d = await api.startDuell(testSchuelerId.value, duellGegnerId.value, fachId.value, themaId.value, duellEinsatz.value)
+    r = d?.runde ?? null
+    if (d && r) {
+      r.erklaerungPflicht = 'freiwillig'
+      duell.value = d.duell
+    }
+  } else {
+    r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value)
+  }
   runde.value = r
   if (!r) {
     phase.value = 'fehlt'
@@ -147,8 +216,9 @@ async function laden() {
   hinweiseRunde.value = 0
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  if (duell.value) duellCountdown()
 }
-watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, duellGegnerId], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null
@@ -454,6 +524,21 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   const zweiter = richtig && versuch.value === 1
   let coins = 0
   let bonus = 0
+  if (duell.value) {
+    stoppeZeit()
+    const sek = Math.min(DUELL_ZEIT, (Date.now() - frageStart) / 1000)
+    punkteDiesmal.value = !richtig ? 0 : zweiter ? 50 : 100 + Math.round(100 * (1 - sek / DUELL_ZEIT))
+    meinePunkte.value += punkteDiesmal.value
+    if (richtig) richtigAnzahl.value += 1
+    coinsDiesmal.value = 0
+    bonusDiesmal.value = 0
+    zweiterVersuch.value = zweiter
+    phase.value = 'antwort'
+    nextTick(() => {
+      if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    })
+    return
+  }
   if (richtig) {
     if (zweiter) {
       coins = Math.max(1, Math.floor(coinsProAufgabe.value / 2))
@@ -531,11 +616,13 @@ function weiter() {
   const r = runde.value
   if (!r) return
   if (erklaerungNoetig.value) return
+  if (duell.value) gegnerPunkte.value += botPunkte(nr.value)
   if (nr.value + 1 < r.aufgaben.length) {
-    passeNaechsteAufgabeAn(r)
+    if (!duell.value) passeNaechsteAufgabeAn(r)
     nr.value += 1
     neueAufgabe()
     phase.value = 'frage'
+    if (duell.value) starteZeit()
   } else {
     abschliessen()
   }
@@ -544,6 +631,13 @@ function weiter() {
 async function abschliessen() {
   const r = runde.value
   if (!r) return
+  if (duell.value) {
+    duellErgebnis.value = await api.beendeDuell(testSchuelerId.value, duell.value.gegnerId, duell.value.einsatz, meinePunkte.value, gegnerPunkte.value)
+    if (start?.value) start.value.schueler.coins = duellErgebnis.value.neuerKontostand
+    phase.value = 'ende'
+    if (duellErgebnis.value.ausgang === 'gewonnen' && r.effekt === 'konfetti') konfetti(90)
+    return
+  }
   if (uebung.value) {
     const gesamt = r.aufgaben.length
     ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null }
@@ -760,6 +854,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
     <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :gegner-fertig="gegnerFertig && phase === 'frage'" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
@@ -907,8 +1002,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </div>
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
-            <span v-if="richtigGewaehlt" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
-            <button type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
+            <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ punkteDiesmal }} Punkte</span>
+            <span v-if="richtigGewaehlt && !duell" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
             </button>
@@ -927,6 +1023,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
     </section>
+
+    <!-- Ende des Duells -->
+    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :einsatz="duell.einsatz" @revanche="laden" @fertig="beenden" />
 
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg }" aria-live="polite">
@@ -977,6 +1076,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
     </section>
+  </div>
+
+  <!-- Duell: 3, 2, 1 -->
+  <div v-if="duell && duellZaehler > 0 && phase === 'frage'" class="duell-start" role="status" aria-live="assertive">
+    <div class="duell-start__box">
+      <div class="duell-start__klein">Duell gegen {{ duell.gegnerName }}</div>
+      <div :key="duellZaehler" class="duell-start__zahl">{{ duellZaehler }}</div>
+    </div>
   </div>
 
   <!-- Bild vergrössert: Klick, Esc oder × schliesst es wieder -->
@@ -1609,4 +1716,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .belohnung--rang img { height: 56px; }
   .ende-knoepfe { flex-direction: column-reverse; align-items: stretch; }
 }
+
+.duell-start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--aufg-schleier); }
+.duell-start__box { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); color: var(--farbe-text-hell); }
+.duell-start__klein { font-size: var(--text-gross); font-weight: 600; }
+.duell-start__zahl { font-size: calc(var(--text-seite) * 4); font-weight: 800; line-height: 1; }
 </style>

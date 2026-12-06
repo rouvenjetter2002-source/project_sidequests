@@ -56,7 +56,7 @@ function mathName(name: string): string {
     </section>
 
     <div class="themen" :class="{ 'themen--dicht': fach.themen.length + 1 > 8 }">
-      <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="router.push(`/schueler/aufgabe/${fach.fachId}/${t.themaId}`)">
+      <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="router.push(`/schueler/thema/${fach.fachId}/${t.themaId}`)">
         <span class="thema__balken" aria-hidden="true" />
         <span class="thema__name">{{ t.name }}</span>
         <span class="thema__stufe">Level {{ t.stufe }}</span>
