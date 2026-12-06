@@ -15,6 +15,7 @@ import AddierenBild from './AddierenBild.vue'
 import RechenBild from './RechenBild.vue'
 import BruchReihe from './BruchReihe.vue'
 import TermMaschine from './TermMaschine.vue'
+import TermMerke from './TermMerke.vue'
 import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gleichnennerDauer, ketteDauer, mengeDauer, vergleichDauer, zahlenstrahlDauer } from './erklaerungsZeit'
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
@@ -119,7 +120,8 @@ const UMFANG = 2 * Math.PI * 15
     </div>
 
     <div :key="karte" ref="kartenElement" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
-      <TermMaschine v-if="aktuell.maschine" :key="`t${karte}`" :maschine="aktuell.maschine" class="erk__bild" />
+      <TermMerke v-if="aktuell.merke && aktuell.maschine" :key="`tm${karte}`" :maschine="aktuell.maschine" class="erk__bild" />
+      <TermMaschine v-else-if="aktuell.maschine" :key="`t${karte}`" :maschine="aktuell.maschine" class="erk__bild" />
       <BruchReihe v-else-if="aktuell.reihe" :key="`f${karte}`" :reihe="aktuell.reihe" class="erk__bild" />
       <RechenBild v-else-if="aktuell.rechnen" :key="`r${karte}`" :rechnen="aktuell.rechnen" class="erk__bild" />
       <AddierenBild v-else-if="aktuell.addieren" :key="`a${karte}`" :addieren="aktuell.addieren" class="erk__bild" />

@@ -4610,8 +4610,8 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       ],
       merkeTitel: 'Merke dir',
       merkeBild: null,
-      merkeMaschine: { typ: 'malPlus', a: 2, b: 1, x: 3, phase: 'rechnen', ruhig: true },
-      merke: 'Setze die Zahl für x ein.\nDann rechne. Mal kommt vor Plus und Minus.',
+      merkeMaschine: { typ: 'malPlus', a: 2, b: 1, x: 3, phase: 'rechnen' },
+      merke: 'Erst x ersetzen.\nDann rechnen: Mal kommt vor Plus und Minus.',
       kontrolle: null,
     }
   }
