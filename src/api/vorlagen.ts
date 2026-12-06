@@ -3093,15 +3093,16 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
 /** k Streifen untereinander, jeder in n Teile geteilt, je z Teile gefärbt (abwechselnd blau und rosa). */
 function streifenMalSvg(n: number, z: number, k: number): string {
   const breite = 180 / n
-  const hoeheReihe = 34
-  const luecke = 14
+  const luecke = 12
+  /* Alle Streifen müssen mit Rand in das Bild (200 hoch) passen, auch bei 5 Streifen. */
+  const hoeheReihe = Math.min(34, (176 - (k - 1) * luecke) / k)
   const gesamt = k * hoeheReihe + (k - 1) * luecke
   const y0 = (200 - gesamt) / 2
   const teile: string[] = []
   for (let g = 0; g < k; g++) {
     for (let i = 0; i < n; i++) {
       const farbe = i < z ? (g % 2 === 0 ? '#4fb3ff' : '#ff7fb0') : '#ffffff'
-      teile.push(`<rect x="${(10 + i * breite).toFixed(2)}" y="${(y0 + g * (hoeheReihe + luecke)).toFixed(2)}" width="${breite.toFixed(2)}" height="${hoeheReihe}" fill="${farbe}" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/>`)
+      teile.push(`<rect x="${(10 + i * breite).toFixed(2)}" y="${(y0 + g * (hoeheReihe + luecke)).toFixed(2)}" width="${breite.toFixed(2)}" height="${hoeheReihe.toFixed(2)}" fill="${farbe}" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/>`)
     }
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" shape-rendering="geometricPrecision">${teile.join('')}</svg>`
