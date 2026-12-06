@@ -44,7 +44,7 @@ onMounted(async () => {
   <section class="test">
     <div class="box">
       <h2>Test: Aufgabentypen</h2>
-      <p>Wähle oben ein Thema. Klicke dann bei einem Level auf «Level testen»: Du bekommst 10 gemischte Aufgaben nur aus diesem Level. Oder klicke auf einen Aufgabentyp: Du bekommst 10 Aufgaben nur von diesem Typ. Auch schon gelöste Aufgaben kommen wieder.</p>
+      <p>Wähle oben ein Thema. Klicke dann oben auf «Level testen»: Du bekommst 10 gemischte Aufgaben nur aus diesem Level. Oder klicke auf einen Aufgabentyp: Du bekommst 10 Aufgaben nur von diesem Typ. Auch schon gelöste Aufgaben kommen wieder.</p>
       <p>Das Beispiel-Kind (Neu angemeldet, Anfänger, Profi) wählst du wie immer <RouterLink to="/schueler/waehlen">hier</RouterLink>.</p>
 
       <div class="reiter" role="tablist" aria-label="Thema">
@@ -62,13 +62,23 @@ onMounted(async () => {
         </button>
       </div>
 
+      <div class="schnell" role="group" aria-label="Ganzes Level testen">
+        <template v-for="st in stufen" :key="st.nr">
+          <RouterLink v-if="st.anzahl" class="schnell__knopf" :to="{ path: `/schueler/aufgabe/${fachId}/${aktiv}`, query: { stufe: st.nr } }">
+            Level {{ st.nr }} testen
+            <small>{{ st.anzahl }} Aufgaben</small>
+          </RouterLink>
+          <span v-else class="schnell__knopf schnell__knopf--aus" aria-disabled="true">
+            Level {{ st.nr }}
+            <small>keine Aufgaben</small>
+          </span>
+        </template>
+      </div>
+
       <section v-for="st in stufen" :key="st.nr" class="stufe">
         <div class="stufenkopf">
           <h3>Level {{ st.nr }}</h3>
-          <RouterLink v-if="st.anzahl" class="ganze" :to="{ path: `/schueler/aufgabe/${fachId}/${aktiv}`, query: { stufe: st.nr } }">
-            Level {{ st.nr }} testen ({{ st.anzahl }} Aufgaben)
-          </RouterLink>
-          <span v-else class="leise">Noch keine Aufgaben</span>
+          <span class="leise">{{ st.anzahl ? `${st.anzahl} Aufgaben` : 'Noch keine Aufgaben' }}</span>
         </div>
         <ul v-if="st.typen.length" class="liste">
           <li v-for="t in st.typen" :key="t.vorlage">
@@ -102,8 +112,11 @@ h2 { font-size: var(--text-gross); }
 .stufe { display: flex; flex-direction: column; gap: var(--abstand-2); }
 h3 { margin: 0; font-size: var(--text-normal); color: var(--farbe-akzent); }
 .stufenkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-2); }
-.ganze { display: inline-flex; align-items: center; min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border-radius: var(--radius-rund); background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-size: var(--text-klein); font-weight: var(--gewicht-fett); text-decoration: none; }
-.ganze:hover { background: var(--farbe-akzent-dunkel); }
+.schnell { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--abstand-2); }
+.schnell__knopf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: var(--hoehe-bedienelement); padding: var(--abstand-2) var(--abstand-3); border-radius: var(--radius); background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-size: var(--text-normal); font-weight: var(--gewicht-fett); text-decoration: none; text-align: center; }
+.schnell__knopf:hover { background: var(--farbe-akzent-dunkel); }
+.schnell__knopf small { font-size: var(--text-klein); font-weight: var(--gewicht-normal); }
+.schnell__knopf--aus { background: none; border: 2px dashed var(--farbe-rand); color: var(--farbe-text-leise); }
 .reiter { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
 .reiter__knopf { min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border: 2px solid var(--farbe-rand); border-radius: var(--radius-rund); background: none; color: var(--farbe-text); font: inherit; font-weight: var(--gewicht-halbfett); cursor: pointer; }
 .reiter__knopf:hover { border-color: var(--farbe-akzent); }
