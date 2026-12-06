@@ -49,7 +49,43 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l7-prozent', stufe: 7, name: 'Brüche, Dezimalzahlen und Prozent umwandeln', vorlagen: ['bruch-dezimal-prozent'] },
 ]
 
+/*
+  Thema «Terme und Gleichungen»: Entwurf der Lernziele über alle 7 Level (Level 1 Primar bis Level 7 Kanti).
+  Aufgaben-Vorlagen kommen einzeln dazu (zuerst beschreiben, dann nach dem OK der Lehrperson bauen).
+  Noch zu prüfen: Abgleich mit dem Lehrplan 21.
+*/
+export const LERNZIELE_TERME: Lernziel[] = [
+  /* Level 1 (Primar): Lücken und Regeln */
+  { id: 'tg1-luecken', stufe: 1, name: 'Lücken-Rechnungen lösen', vorlagen: [] },
+  { id: 'tg1-maschine', stufe: 1, name: 'Die Regel einer Rechenmaschine erkennen', vorlagen: [] },
+  /* Level 2 (Primar): Rechenregeln und Gleichgewicht */
+  { id: 'tg2-reihenfolge', stufe: 2, name: 'Rechenreihenfolge: Punkt vor Strich und Klammern', vorlagen: [] },
+  { id: 'tg2-worte', stufe: 2, name: 'Rechnungen in Worten schreiben und lesen', vorlagen: [] },
+  { id: 'tg2-gleichgewicht', stufe: 2, name: 'Gleichgewicht: Beide Seiten sind gleich gross', vorlagen: [] },
+  /* Level 3 (1. Sek): Platzhalter und Terme */
+  { id: 'tg3-platzhalter', stufe: 3, name: 'Den Platzhalter x verstehen', vorlagen: [] },
+  { id: 'tg3-aufstellen', stufe: 3, name: 'Terme aufstellen', vorlagen: [] },
+  { id: 'tg3-berechnen', stufe: 3, name: 'Terme berechnen: Eine Zahl einsetzen', vorlagen: [] },
+  /* Level 4 (1. Sek): Vereinfachen und einfache Gleichungen */
+  { id: 'tg4-vereinfachen', stufe: 4, name: 'Terme vereinfachen', vorlagen: [] },
+  { id: 'tg4-pruefen', stufe: 4, name: 'Gleichungen erkennen und durch Einsetzen prüfen', vorlagen: [] },
+  { id: 'tg4-loesen', stufe: 4, name: 'Einfache Gleichungen lösen', vorlagen: [] },
+  /* Level 5 (1. und 2. Sek): Zwei Schritte und Textaufgaben */
+  { id: 'tg5-zwei-schritte', stufe: 5, name: 'Gleichungen in zwei Schritten lösen', vorlagen: [] },
+  { id: 'tg5-text', stufe: 5, name: 'Textaufgaben in Gleichungen übersetzen und lösen', vorlagen: [] },
+  /* Level 6 (2. und 3. Sek) */
+  { id: 'tg6-klammern', stufe: 6, name: 'Klammern auflösen', vorlagen: [] },
+  { id: 'tg6-beidseitig', stufe: 6, name: 'Gleichungen mit x auf beiden Seiten lösen', vorlagen: [] },
+  { id: 'tg6-formeln', stufe: 6, name: 'Formeln umstellen', vorlagen: [] },
+  { id: 'tg6-text', stufe: 6, name: 'Textaufgaben mit mehreren Schritten lösen', vorlagen: [] },
+  /* Level 7 (Kanti) */
+  { id: 'tg7-binom', stufe: 7, name: 'Binomische Formeln und Ausklammern', vorlagen: [] },
+  { id: 'tg7-quadratisch', stufe: 7, name: 'Quadratische Gleichungen lösen', vorlagen: [] },
+  { id: 'tg7-systeme', stufe: 7, name: 'Gleichungssysteme mit zwei Unbekannten lösen', vorlagen: [] },
+  { id: 'tg7-bruch', stufe: 7, name: 'Bruchgleichungen lösen', vorlagen: [] },
+]
+
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {
-  return vorlage ? LERNZIELE.find((z) => z.vorlagen.includes(vorlage)) : undefined
+  return vorlage ? [...LERNZIELE, ...LERNZIELE_TERME].find((z) => z.vorlagen.includes(vorlage)) : undefined
 }
