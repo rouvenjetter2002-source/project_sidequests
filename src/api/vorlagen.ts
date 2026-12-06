@@ -3508,18 +3508,33 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
  * Art A: gleicher Nenner (4 bis 12). Art B: n2 ist ein Vielfaches von n1, Nenner bis 12 (erst gleichnennerig machen).
  */
 export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  return teilenBruchAufgaben(themaId, stufe, false)
+}
+
+/**
+ * Vorlage «Bruch durch Bruch (Eingabe)» (Brüche, Stufe 6, Lernziel l6-teilen): wie «mit Bild», aber ohne Bild. Das Kind tippt die Zahl.
+ * Grössere Zahlen (Nenner bis 16, Ergebnis 2 bis 9).
+ */
+export function teilenBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  return teilenBruchAufgaben(themaId, stufe, true)
+}
+
+function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): Aufgabe[] {
+  const vorlage = eingabe ? 'teilen-bruch-eingabe' : 'teilen-bruch-bild'
+  const maxN = eingabe ? 16 : 14
+  const maxK = eingabe ? 9 : 8
   type Fall = { n1: number; a1: number; n2: number; b: number; k: number }
   const artA: Fall[] = []
   const artB: Fall[] = []
-  for (let n = 4; n <= 14; n++) {
+  for (let n = 4; n <= maxN; n++) {
     for (let b = 1; b <= 4; b++) {
-      for (let k = 2; k <= 8; k++) {
+      for (let k = 2; k <= maxK; k++) {
         if (b * k < n) artA.push({ n1: n, a1: b * k, n2: n, b, k })
       }
     }
   }
-  for (let n1 = 2; n1 <= 7; n1++) {
-    for (let f = 2; n1 * f <= 15 && f <= 5; f++) {
+  for (let n1 = 2; n1 <= (eingabe ? 8 : 7); n1++) {
+    for (let f = 2; n1 * f <= maxN + 1 && f <= 5; f++) {
       const n2 = n1 * f
       for (let a1 = 1; a1 < n1; a1++) {
         if (teilerGgt(a1, n1) !== 1) continue
@@ -3528,7 +3543,7 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
           const a = a1 * f
           if (a % b !== 0) continue
           const k = a / b
-          if (k >= 2 && k <= 8) artB.push({ n1, a1, n2, b, k })
+          if (k >= 2 && k <= maxK) artB.push({ n1, a1, n2, b, k })
         }
       }
     }
@@ -3537,7 +3552,7 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const m = Math.min(anzahl, liste.length)
     return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / m)])
   }
-  const faelle = [...waehle(artA, 50, 0.4), ...waehle(artB, 50, 0.6)].sort((x, y) => ((x.n1 * 5 + x.k * 3 + x.b) % 7) - ((y.n1 * 5 + y.k * 3 + y.b) % 7))
+  const faelle = [...waehle(artA, eingabe ? 40 : 50, 0.4), ...waehle(artB, eingabe ? 40 : 50, 0.6)].sort((x, y) => ((x.n1 * 5 + x.k * 3 + x.b) % 7) - ((y.n1 * 5 + y.k * 3 + y.b) % 7))
   const ergebnis: Aufgabe[] = []
   for (const { n1, a1, n2, b, k } of faelle) {
     const gleichN = n1 === n2
@@ -3554,7 +3569,7 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     ]
     const gesehen = new Set<string>([String(k)])
     const falsch = kandidaten.filter((x) => x.text !== '0' && !gesehen.has(x.text) && gesehen.add(x.text))
-    if (falsch.length < 3) continue
+    if (!eingabe && falsch.length < 3) continue
     const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', n = n2, anz = a, ruhig = false): ErklaerungsAddieren => ({ n, a: anz, b, passt: true, phase, ...(ruhig ? { ruhig: true } : {}) })
     const schritte: Aufgabe['erklaerung']['schritte'] = [
       gleichN
@@ -3572,28 +3587,46 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     schritte.push(
       { titel: 'Wie oft passt es?', text: `Eine Gruppe sind ${teile(b)} (${bruch(b, n2)}).\nZähle die Gruppen.`, bild: null, addieren: er('zusammen') },
       { titel: 'Das Ergebnis', text: `${a} : ${b} = ${k}\n${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.`, bild: null, addieren: er('ergebnis') },
+      { titel: 'Der Kehrbruch', text: `Tausche Zähler und Nenner.\n${bruch(b, n2)} wird zu ${bruch(n2, b)}.`, bild: null },
+      { titel: 'Mal Kehrbruch', text: `Geteilt durch Bruch heisst: mal Kehrbruch.\n${bruch(a1, n1)} · ${bruch(n2, b)} = ${bruch(a1 * n2, n1 * b)} = ${k}`, bild: null },
     )
     ergebnis.push({
-      id: `teilen-bruch-bild-${n1}-${a1}-${n2}-${b}`,
-      vorlage: 'teilen-bruch-bild',
+      id: `${vorlage}-${n1}-${a1}-${n2}-${b}`,
+      vorlage,
       schwierigkeit: gleichN ? 1 : f === 2 ? 2 : 3,
       themaId,
       stufe,
-      frage: `Rechne ${bruch(a1, n1)} geteilt durch ${bruch(b, n2)}. Wie oft passt ${bruch(b, n2)} in ${bruch(a1, n1)}?`,
-      bild: { svg: streifenZweiFarbenSvg(n1, a1, 0), alt: `Ein Streifen, in ${n1} gleich grosse Teile geteilt. ${a1} ${a1 === 1 ? 'Teil ist' : 'Teile sind'} blau.` },
-      antworten: [{ text: String(k), feedback: `Richtig! ${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.` }, ...falsch.slice(0, 3)],
+      frage: `Rechne ${bruch(a1, n1)} geteilt durch ${bruch(b, n2)}. Wie oft passt ${bruch(b, n2)} in ${bruch(a1, n1)}?${eingabe ? ' Schreibe die Zahl.' : ''}`,
+      bild: eingabe ? null : { svg: streifenZweiFarbenSvg(n1, a1, 0), alt: `Ein Streifen, in ${n1} gleich grosse Teile geteilt. ${a1} ${a1 === 1 ? 'Teil ist' : 'Teile sind'} blau.` },
+      antworten: [{ text: String(k), feedback: `Richtig! ${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.` }, ...(eingabe ? [] : falsch.slice(0, 3))],
       richtig: 0,
-      mischen: true,
+      mischen: !eingabe,
+      ...(eingabe
+        ? {
+            zahl: {
+              wert: k,
+              gesamt: a,
+              nenner: n2,
+              restZahl: k + 1,
+              rueck: {
+                gesamt: `Das sind die Teile im Ganzen. Du suchst: Wie oft passen ${b} ${name} in ${a} ${name}?`,
+                nenner: 'Das ist eine Zahl aus der Aufgabe. Gesucht ist: Wie oft passt der Bruch hinein?',
+                rest: k + 1 !== a && k + 1 !== n2 ? `Fast! Zähle noch einmal: ${a} ${name} in Gruppen zu ${b} ${name}.` : '',
+                sonst: 'Mache beide Brüche gleichnennerig. Dann teilst du Zähler durch Zähler.',
+              },
+            },
+          }
+        : {}),
       hinweise: [
         `Wie gross sind die Teile? ${bruch(b, n2)} sind ${name}.`,
         gleichN ? `Beide Brüche haben den Nenner ${n1}. Zähle Teile.` : `Mache beide Brüche gleichnennerig. Der Nenner ist ${n2}.`,
-        `${bruch(a1, n1)} sind ${a} ${name}. Wie oft passen ${b} ${name} in ${a} ${name}?`,
+        `${bruch(a1, n1)} sind ${a} ${name}. Wie oft passen ${b} ${name} in ${a} ${name}?${eingabe ? ` Rechne ${a} : ${b}.` : ''}`,
       ],
       erklaerung: {
         schritte,
         merkeBild: null,
         merkeAddieren: { n: 8, a: 6, b: 2, passt: true, phase: 'ergebnis', ruhig: true },
-        merke: gleichN ? 'Geteilt durch Bruch:\nWie oft passt er hinein?\nGleicher Nenner:\nZähler\u00a0durch\u00a0Zähler.' : 'Geteilt durch Bruch:\nWie oft passt er hinein?\nErst gleichnennerig machen.',
+        merke: 'Geteilt durch Bruch:\nWie oft passt er hinein?\nOder: mal Kehrbruch.',
         kontrolle: null,
       },
     })
