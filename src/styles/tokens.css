@@ -271,6 +271,11 @@
   --mix-rand: rgba(255, 255, 255, 0.25);
   --mix-flaeche: rgba(8, 14, 26, 0.35);
   --mix-text: #e6eef7;
+  --fort-sicher: #47d98f;
+  --fort-fast: #ffc857;
+  --fort-ueben: #ff8a6b;
+  --fort-neu: #8fa3b8;
+  --fort-leer: rgba(255, 255, 255, 0.14);
 
   /* Schriftgrössen */
   --text-held-name: 104px;
