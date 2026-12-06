@@ -6,10 +6,34 @@ import { testSchuelerId } from '../composables/testSchueler'
 
 /* Nur zum Testen: jeden Aufgabentyp einzeln ausprobieren. */
 const typen = ref<AufgabenTyp[]>([])
-/** Alle 7 Stufen, auch die noch leeren */
-const stufen = computed(() => [1, 2, 3, 4, 5, 6, 7].map((n) => ({ nr: n, typen: typen.value.filter((t) => t.stufe === n) })))
 const stand = ref<LernzielStand[]>([])
-const standJe = (nr: number) => stand.value.filter((z) => z.stufe === nr)
+const GEMERKT = 'sidequests-test-thema'
+const gewaehlt = ref<string>((() => { try { return localStorage.getItem(GEMERKT) ?? '' } catch { return '' } })())
+
+/** Alle Themen, die Aufgaben oder Lernziele haben (Reiter) */
+const themen = computed(() => {
+  const liste = new Map<string, string>()
+  typen.value.forEach((t) => liste.set(t.themaId, t.themaName))
+  stand.value.forEach((z) => {
+    if (z.themaId && !liste.has(z.themaId)) liste.set(z.themaId, z.themaId === 'm6' ? 'Terme und Gleichungen' : z.themaId)
+  })
+  return [...liste].map(([id, name]) => ({ id, name }))
+})
+const aktiv = computed(() => themen.value.find((t) => t.id === gewaehlt.value)?.id ?? themen.value[0]?.id ?? '')
+function waehle(id: string) {
+  gewaehlt.value = id
+  try { localStorage.setItem(GEMERKT, id) } catch { /* ohne Speicher geht es auch */ }
+}
+
+/** Alle 7 Level des gewählten Themas, auch die noch leeren */
+const stufen = computed(() =>
+  [1, 2, 3, 4, 5, 6, 7].map((n) => {
+    const ts = typen.value.filter((t) => t.themaId === aktiv.value && t.stufe === n)
+    return { nr: n, typen: ts, anzahl: ts.reduce((a, t) => a + t.anzahl, 0), lernziele: stand.value.filter((z) => z.themaId === aktiv.value && z.stufe === n) }
+  }),
+)
+const fachId = computed(() => typen.value.find((t) => t.themaId === aktiv.value)?.fachId ?? 'mathe')
+
 onMounted(async () => {
   typen.value = await api.getAufgabenTypen()
   stand.value = await api.getLernzielStand(testSchuelerId.value)
@@ -20,14 +44,31 @@ onMounted(async () => {
   <section class="test">
     <div class="box">
       <h2>Test: Aufgabentypen</h2>
-      <p>Klicke auf einen Aufgabentyp: Du bekommst eine Runde mit 10 Aufgaben nur von diesem Typ. Oder klicke bei einem Level auf «Ganzes Level testen»: Dann kommen 10 gemischte Aufgaben, aber nur aus diesem Level. Auch schon gelöste Aufgaben kommen wieder.</p>
+      <p>Wähle oben ein Thema. Klicke dann bei einem Level auf «Level testen»: Du bekommst 10 gemischte Aufgaben nur aus diesem Level. Oder klicke auf einen Aufgabentyp: Du bekommst 10 Aufgaben nur von diesem Typ. Auch schon gelöste Aufgaben kommen wieder.</p>
       <p>Das Beispiel-Kind (Neu angemeldet, Anfänger, Profi) wählst du wie immer <RouterLink to="/schueler/waehlen">hier</RouterLink>.</p>
+
+      <div class="reiter" role="tablist" aria-label="Thema">
+        <button
+          v-for="t in themen"
+          :key="t.id"
+          type="button"
+          role="tab"
+          class="reiter__knopf"
+          :class="{ 'reiter__knopf--aktiv': t.id === aktiv }"
+          :aria-selected="t.id === aktiv"
+          @click="waehle(t.id)"
+        >
+          {{ t.name }}
+        </button>
+      </div>
+
       <section v-for="st in stufen" :key="st.nr" class="stufe">
         <div class="stufenkopf">
           <h3>Level {{ st.nr }}</h3>
-          <RouterLink v-if="st.typen.length" class="ganze" :to="{ path: `/schueler/aufgabe/${st.typen[0].fachId}/${st.typen[0].themaId}`, query: { stufe: st.nr } }">
-            Level {{ st.nr }} ganz testen ({{ st.typen.reduce((a, t) => a + t.anzahl, 0) }} Aufgaben)
+          <RouterLink v-if="st.anzahl" class="ganze" :to="{ path: `/schueler/aufgabe/${fachId}/${aktiv}`, query: { stufe: st.nr } }">
+            Level {{ st.nr }} testen ({{ st.anzahl }} Aufgaben)
           </RouterLink>
+          <span v-else class="leise">Noch keine Aufgaben</span>
         </div>
         <ul v-if="st.typen.length" class="liste">
           <li v-for="t in st.typen" :key="t.vorlage">
@@ -38,11 +79,10 @@ onMounted(async () => {
             </RouterLink>
           </li>
         </ul>
-        <p v-else class="leer">Noch keine Aufgabentypen.</p>
-        <div v-if="standJe(st.nr).length" class="lernziele">
-          <h4>Lernziele des Test-Kindes (aus den letzten Antworten)</h4>
+        <div v-if="st.lernziele.length" class="lernziele">
+          <h4>Lernziele dieses Levels (Test-Kind, aus den letzten Antworten)</h4>
           <ul>
-            <li v-for="z in standJe(st.nr)" :key="z.id">
+            <li v-for="z in st.lernziele" :key="z.id">
               <span>{{ z.name }}</span>
               <span v-if="z.koennen === null" class="leise">noch keine Antworten</span>
               <span v-else>Können {{ z.koennen }} % · sicher {{ z.sicher }} · mit Hilfe {{ z.mitHilfe }} · falsch {{ z.falsch }}</span>
@@ -61,8 +101,13 @@ h2, p { margin: 0; }
 h2 { font-size: var(--text-gross); }
 .stufe { display: flex; flex-direction: column; gap: var(--abstand-2); }
 h3 { margin: 0; font-size: var(--text-normal); color: var(--farbe-akzent); }
-.stufenkopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--abstand-2); }
-.ganze { color: var(--farbe-akzent); font-size: var(--text-klein, 0.9em); font-weight: 700; }
+.stufenkopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-2); }
+.ganze { display: inline-flex; align-items: center; min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border-radius: var(--radius-rund); background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-size: var(--text-klein); font-weight: var(--gewicht-fett); text-decoration: none; }
+.ganze:hover { background: var(--farbe-akzent-dunkel); }
+.reiter { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
+.reiter__knopf { min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border: 2px solid var(--farbe-rand); border-radius: var(--radius-rund); background: none; color: var(--farbe-text); font: inherit; font-weight: var(--gewicht-halbfett); cursor: pointer; }
+.reiter__knopf:hover { border-color: var(--farbe-akzent); }
+.reiter__knopf--aktiv { background: var(--farbe-akzent); border-color: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
 .leer { color: var(--farbe-text-leise); }
 .lernziele h4 { margin: var(--abstand-2) 0 var(--abstand-1); font-size: var(--text-klein, 0.9em); color: var(--farbe-text-leise); }
 .lernziele ul { display: flex; flex-direction: column; gap: var(--abstand-1); margin: 0; padding: 0; list-style: none; }

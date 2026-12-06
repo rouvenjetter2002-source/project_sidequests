@@ -499,6 +499,7 @@ export interface AufgabenTyp {
   stufe: Stufe
   fachId: Id
   themaId: Id
+  themaName: string
 }
 
 /** Bild zum Erweitern: eine Figur mit n Teilen (k gefärbt), jedes Teil wird in f Teile geteilt. */
@@ -536,6 +537,7 @@ export interface ErklaerungsKette {
 /** Wie sicher ein Kind ein Lernziel kann (aus den letzten Antworten, nur zum Anzeigen) */
 export interface LernzielStand {
   id: string
+  themaId: string
   stufe: Stufe
   name: string
   /** Letzte Antworten: richtig im ersten Versuch und ohne Hilfe */

@@ -6,6 +6,8 @@ import type { Stufe } from './types'
 
 export interface Lernziel {
   id: string
+  /** Zu welchem Thema das Lernziel gehört (wird automatisch gesetzt) */
+  themaId?: string
   stufe: Stufe
   name: string
   /** Aufgabentypen (Vorlagen), die zu diesem Lernziel gehören */
@@ -86,7 +88,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
 ]
 
 /** Alle Lernziele (Brüche und Terme und Gleichungen) */
-export const LERNZIELE: Lernziel[] = [...LERNZIELE_BRUECHE, ...LERNZIELE_TERME]
+export const LERNZIELE: Lernziel[] = [...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {

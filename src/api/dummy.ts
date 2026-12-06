@@ -531,12 +531,12 @@ export const dummyApi: Api = {
     return kopie(s ? erzeugeStart(s) : null)
   },
   getAufgabenTypen: () => {
-    const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string }>()
+    const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string }>()
     for (const a of aufgabenPool) {
       const v = a.vorlage ?? a.themaId
       const t = typen.get(v)
       if (t) t.anzahl += 1
-      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId })
+      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId, themaName: themen.find((t) => t.id === a.themaId)?.name ?? a.themaId })
     }
     return kopie([...typen.values()])
   },
@@ -677,6 +677,7 @@ export const dummyApi: Api = {
         }
         return {
           id: z.id,
+          themaId: z.themaId ?? '',
           stufe: z.stufe,
           name: z.name,
           sicher: liste.filter((x) => x.e === 's').length,
