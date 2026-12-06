@@ -3760,53 +3760,41 @@ export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufg
 
 /**
  * Vorlage «Rechenart erkennen» (Brüche, Stufe 7, Lernziel l7-erkennen, Auswahl).
- * «Welche Rechnung passt zu: «{1|2} von {3|4}»?» Vier Rechnungen mit denselben zwei Brüchen (+, −, ·, :).
- * 24 Aufgaben: je 6 für plus, minus, mal, geteilt. Nenner 2 bis 8. Bei plus und minus gleicher Nenner.
+ * «Welche Rechnung passt zu: «{1|2} von {3|4}»?» Nur Mal («von») und Geteilt («Wie oft passt»), je 12 Aufgaben = 24.
+ * Die falschen Antworten sind vertauschte oder gedrehte Rechnungen mit denselben Brüchen (nie gleichwertig zur richtigen).
  */
 export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  type Art = 'plus' | 'minus' | 'mal' | 'geteilt'
+  type Art = 'mal' | 'geteilt'
   type Fall = { art: Art; a: { z: number; n: number }; b: { z: number; n: number }; satz: string; wort: string }
   const F = (q: { z: number; n: number }) => bruch(q.z, q.n)
   const faelle: Fall[] = []
-  // plus: gleicher Nenner, Summe höchstens ein Ganzes
-  const plusZahlen: [number, number, number][] = [[5, 1, 3], [6, 2, 3], [8, 3, 4], [7, 2, 4], [8, 1, 6], [6, 1, 4]]
-  plusZahlen.forEach(([n, z1, z2], i) => {
-    const a = { z: z1, n }
-    const b = { z: z2, n }
-    faelle.push(i % 2 === 0 ? { art: 'plus', a, b, satz: `${F(a)} und ${F(b)} zusammen`, wort: 'zusammen' } : { art: 'plus', a, b, satz: `${F(a)} dazu ${F(b)}`, wort: 'dazu' })
-  })
-  // minus: gleicher Nenner, erster Bruch grösser
-  const minusZahlen: [number, number, number][] = [[5, 4, 1], [6, 5, 2], [8, 7, 3], [7, 6, 4], [8, 5, 2], [4, 3, 1]]
-  minusZahlen.forEach(([n, z1, z2], i) => {
-    const a = { z: z1, n }
-    const b = { z: z2, n }
-    faelle.push(i % 2 === 0 ? { art: 'minus', a, b, satz: `${F(a)} weniger ${F(b)}`, wort: 'weniger' } : { art: 'minus', a, b, satz: `von ${F(a)} nehmen wir ${F(b)} weg`, wort: 'weg' })
-  })
   // mal: «a von b»
-  const malZahlen: [number, number, number, number][] = [[1, 2, 3, 4], [2, 3, 3, 5], [1, 3, 5, 6], [3, 4, 2, 5], [1, 4, 4, 7], [2, 5, 3, 8]]
+  const malZahlen: [number, number, number, number][] = [[1, 2, 3, 4], [2, 3, 3, 5], [1, 3, 5, 6], [3, 4, 2, 5], [1, 4, 4, 7], [2, 5, 3, 8], [3, 5, 1, 2], [2, 7, 3, 4], [1, 5, 5, 6], [3, 8, 2, 3], [4, 5, 1, 4], [5, 6, 3, 7]]
   for (const [z1, n1, z2, n2] of malZahlen) {
     const a = { z: z1, n: n1 }
     const b = { z: z2, n: n2 }
     faelle.push({ art: 'mal', a, b, satz: `${F(a)} von ${F(b)}`, wort: 'von' })
   }
   // geteilt: «Wie oft passt b in a?», a ist grösser als b
-  const teilenZahlen: [number, number, number, number][] = [[3, 4, 1, 8], [5, 6, 1, 3], [3, 4, 3, 8], [7, 8, 1, 4], [2, 3, 1, 6], [4, 5, 2, 10]]
+  const teilenZahlen: [number, number, number, number][] = [[3, 4, 1, 8], [5, 6, 1, 3], [3, 4, 3, 8], [7, 8, 1, 4], [2, 3, 1, 6], [4, 5, 2, 10], [5, 8, 1, 4], [2, 3, 1, 9], [3, 5, 1, 10], [5, 6, 1, 12], [7, 10, 1, 5], [4, 7, 2, 14]]
   for (const [z1, n1, z2, n2] of teilenZahlen) {
     const a = { z: z1, n: n1 }
     const b = { z: z2, n: n2 }
     faelle.push({ art: 'geteilt', a, b, satz: `Wie oft passt ${F(b)} in ${F(a)}`, wort: 'wie oft passt' })
   }
   const REGEL: Record<Art, string> = {
-    plus: '«und», «dazu» und «zusammen» heissen plus.',
-    minus: '«weniger» und «wegnehmen» heissen minus.',
     mal: '«von» heisst mal.',
     geteilt: '«Wie oft passt» heisst geteilt.',
   }
-  const ZEICHEN: Record<Art, string> = { plus: '+', minus: '−', mal: '·', geteilt: ':' }
-  const ordnung: Art[] = ['plus', 'minus', 'mal', 'geteilt']
+  const ZEICHEN: Record<Art, string> = { mal: '·', geteilt: ':' }
   const ergebnis: Aufgabe[] = faelle.map((f, i) => {
     const rechnung = (art: Art) => `${F(f.a)} ${ZEICHEN[art]} ${F(f.b)}`
-    const falsch = ordnung.filter((x) => x !== f.art).map((x) => ({ text: rechnung(x), feedback: `Nein. ${REGEL[f.art]}` }))
+    const anderes: Art = f.art === 'mal' ? 'geteilt' : 'mal'
+    const falsch = [
+      rechnung(anderes),
+      `${F(f.b)} : ${F(f.a)}`,
+      `${bruch(f.a.n, f.a.z)} ${ZEICHEN[f.art]} ${F(f.b)}`,
+    ].map((text) => ({ text, feedback: `Nein. ${REGEL[f.art]}` }))
     const erkl: Aufgabe['erklaerung']['schritte'] = [
       { titel: 'Das Schlüsselwort', text: `«${f.wort}» heisst ${f.art}.`, bild: null, rechnen: { szene: 'wort', wort: f.wort, zeichen: ZEICHEN[f.art] } },
     ]
@@ -3816,12 +3804,12 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
         { titel: 'Mal rechnen', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a: f.a, b: { z: f.b.n, n: f.b.z } } },
       )
     } else {
-      erkl.push({ titel: 'Rechnen', text: f.art === 'mal' ? 'Oben mal oben.\nUnten mal unten.' : `Oben ${f.art === 'plus' ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.`, bild: null, rechnen: { szene: f.art, a: f.a, b: f.b } })
+      erkl.push({ titel: 'Rechnen', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a: f.a, b: f.b } })
     }
     return {
       id: `rechenart-erkennen-${f.art}-${i}`,
       vorlage: 'rechenart-erkennen',
-      schwierigkeit: f.art === 'plus' || f.art === 'minus' ? 1 : 2,
+      schwierigkeit: f.art === 'mal' ? 1 : 2,
       themaId,
       stufe,
       frage: `Welche Rechnung passt zu: «${f.satz}»?`,
@@ -3829,12 +3817,12 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
       antworten: [{ text: rechnung(f.art), feedback: `Richtig! ${REGEL[f.art]}` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: ['Suche das Schlüsselwort im Satz: und, weniger, von, wie oft.', '«und», «dazu», «zusammen» heissen plus. «weniger» und «wegnehmen» heissen minus.', '«von» heisst mal. «Wie oft passt» heisst geteilt.'],
+      hinweise: ['Suche das Schlüsselwort im Satz: von oder wie oft.', '«von» heisst mal.', '«Wie oft passt» heisst geteilt.'],
       erklaerung: {
         schritte: erkl,
         merkeTitel: 'Schlüsselwörter',
         merkeBild: null,
-        merkeRechnen: { szene: 'woerter', liste: [{ wort: 'und, zusammen', zeichen: '+' }, { wort: 'weniger, weg', zeichen: '−' }, { wort: 'von', zeichen: '·' }, { wort: 'wie oft passt', zeichen: ':' }] },
+        merkeRechnen: { szene: 'woerter', liste: [{ wort: 'von', zeichen: '·' }, { wort: 'wie oft passt', zeichen: ':' }] },
         merke: 'Das Wort im Satz sagt dir die Rechenart.',
         kontrolle: null,
       },
