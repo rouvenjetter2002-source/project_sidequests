@@ -185,7 +185,7 @@ function rundenendeAnsehen() {
             <span class="zaehler">{{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz</span>
           </div>
 
-          <ul class="karten" :class="{ 'karten--hoch': tab === 'figur' }">
+          <ul class="karten" :class="{ 'karten--hoch': tab === 'figur', 'karten--breit': tab === 'hintergrund' }">
             <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
               <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id)" :aria-label="`${g.name} anprobieren`" @click="anprobieren(g)">
                 <GegenstandBild :id="g.id" />
@@ -256,6 +256,9 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .gegenstand__bild :deep(.bild) { position: absolute; inset: 0; }
 .gegenstand__bild { position: relative; overflow: hidden; display: block; aspect-ratio: 4 / 3; width: 100%; padding: 0; border: 0; cursor: pointer; background: none; }
 .karten--hoch .gegenstand__bild { aspect-ratio: 3 / 4; }
+/* Hintergründe sind Querformat (3 : 1) und werden ganz gezeigt, zwei nebeneinander */
+.karten--breit { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+.karten--breit .gegenstand__bild { aspect-ratio: 3 / 1; }
 .gegenstand__bild:disabled { cursor: default; }
 .gegenstand__text { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 12px 8px; text-align: center; }
 .gegenstand__text strong { font-size: 20px; }
@@ -283,6 +286,7 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
   .titelzeile { flex-direction: column; align-items: stretch; gap: 0; border-bottom: 0; }
   .reiter { border-bottom: 1px solid var(--sammlung-rand); }
   .karten { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .karten--breit { grid-template-columns: minmax(0, 1fr); }
   .gegenstand__text strong { font-size: 17px; }
   .anprobe { bottom: calc(var(--hoehe-menue-handy) + 12px); }
 }
