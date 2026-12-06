@@ -4361,7 +4361,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const richtig = `${p} % = ${komma(p)}`
     const falsch = waehle(richtig, [
       { text: `${z} % = ${komma(z)}`, feedback: `Das ist der Zähler allein. Erweitere ${bruch(z, n)} auf den Nenner 100.` },
-      { text: `${p} % = ${String(p / 10).replace('.', ',')}`, feedback: `Prozent heisst Hundertstel. ${p} % sind 0,${p < 10 ? '0' : ''}${p}, nicht mehr.` },
+      { text: `${p} % = ${String(p / 10)}`, feedback: `Prozent heisst Hundertstel. ${p} % sind 0.${p < 10 ? '0' : ''}${p}, nicht mehr.` },
       { text: `${n} % = ${komma(n)}`, feedback: 'Der Nenner allein ist nicht die Lösung. Erweitere auf den Nenner 100.' },
       { text: `${100 - p} % = ${komma(100 - p)}`, feedback: `Das ist der Rest bis 100. Gefragt ist ${bruch(z, n)} selbst.` },
     ], idx)
