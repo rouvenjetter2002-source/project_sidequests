@@ -3449,8 +3449,8 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const kz = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n: g, k: s, f: t, kuerzen: true, phase })
     const schritte: Aufgabe['erklaerung']['schritte'] = [
       { titel: 'Das Rechteck', text: `Blau: ${bruch(z1, n1)}. Rosa: ${bruch(z2, n2)}.\nViolett ist beide Male gefärbt.`, bild: null, addieren: er('bleibt') },
-      { titel: 'Oben und unten', text: `Oben mal oben: ${z1} · ${z2} = ${roh}.\nUnten mal unten: ${n1} · ${n2} = ${g0}.`, bild: null },
-      { titel: 'Das Ergebnis', text: `Das Ergebnis ist ${bruch(roh, g0)}.${kann ? '\nDas geht noch kürzer.' : '\nMehr kannst du nicht kürzen.'}`, bild: null },
+      { titel: 'Oben und unten', text: `Oben mal oben: ${z1} · ${z2} = ${roh}.\nUnten mal unten: ${n1} · ${n2} = ${g0}.`, bild: null, rechnen: { szene: 'mal', a: { z: z1, n: n1 }, b: { z: z2, n: n2 } } },
+      { titel: 'Das Ergebnis', text: `Das Ergebnis ist ${bruch(roh, g0)}.${kann ? '\nDas geht noch kürzer.' : '\nMehr kannst du nicht kürzen.'}`, bild: null, rechnen: { szene: 'mal', a: { z: z1, n: n1 }, b: { z: z2, n: n2 }, ruhig: true } },
     ]
     if (kann) {
       schritte.push(
