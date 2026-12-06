@@ -288,8 +288,14 @@ export interface ErklaerungsRechnen {
   /** Ohne Animation (Endbild), zum Beispiel auf der Merke-Karte */
   ruhig?: boolean
 }
+/** Eine Reihe Kreise mit Bruch und Wort darunter (zum Beispiel Hälfte, Drittel, Viertel) */
+export interface ErklaerungsReihe {
+  faelle: { z: number; n: number; wort?: string }[]
+  /** Ohne Animation (Endbild) */
+  ruhig?: boolean
+}
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -299,6 +305,7 @@ export interface Erklaerung {
   merkeGleichnenner?: ErklaerungsGleichnenner
   merkeAddieren?: ErklaerungsAddieren
   merkeRechnen?: ErklaerungsRechnen
+  merkeReihe?: ErklaerungsReihe
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */

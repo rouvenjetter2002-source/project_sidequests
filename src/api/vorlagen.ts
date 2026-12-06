@@ -461,11 +461,12 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const a = ((n * 2) % (n - 1)) + 1
     return a === n - 1 ? [1, n - 1] : [a, n - 1]
   }
-  const merke = '{1|2} ist die Hälfte\n{1|3} ist ein Drittel\n{1|4} ist ein Viertel\n{3|4} ist drei Viertel\n«3 von 4» ist {3|4}'
-  const erkl = (text: string | null): Aufgabe['erklaerung'] => ({
-    schritte: text ? [{ titel: 'So geht es', text, bild: null }] : [],
+  const merke = 'Oben: wie viele Teile.\nUnten: in wie viele Teile geteilt wird.'
+  const erkl = (text: string | null, n?: number, k?: number, titel = 'Wort und Bruch'): Aufgabe['erklaerung'] => ({
+    schritte: text && n && k ? [{ titel, text, bild: { art: 'kreis', n, k, phase: 'bruch' } }] : [],
     merkeTitel: 'Brüche sagen',
     merkeBild: null,
+    merkeReihe: { faelle: [{ z: 1, n: 2, wort: 'die Hälfte' }, { z: 1, n: 3, wort: 'ein Drittel' }, { z: 1, n: 4, wort: 'ein Viertel' }, { z: 3, n: 4, wort: 'drei Viertel' }] },
     merke,
     kontrolle: null,
   })
@@ -502,7 +503,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           `Die Zahl vor dem Wort («${ZAHLWORT[k]}») kommt nach oben. Das Wort sagt dir die Zahl unten.`,
           `${name} heisst ${n} Teile. Oben steht also ${k}, unten ${n}.`,
         ],
-        erkl(`«${w}»:\nDie ${k} kommt nach oben.\n${name} heisst ${n} Teile: Die ${n} kommt nach unten.\nAlso ${bruch(k, n)}.`),
+        erkl(`«${w}»\nOben: ${k}\nUnten: ${n} (${name})`, n, k, 'Wort wird Bruch'),
       )
 
       // B) Bruch wird Wort
@@ -527,7 +528,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           'Zuerst sagst du die obere Zahl. Die untere Zahl gibt das Wort (Drittel, Viertel …).',
           `Oben steht ${k}, also «${ZAHLWORT[k]}». Unten steht ${n}, das ist ein ${name}.`,
         ],
-        erkl(`${bruch(k, n)}:\nOben steht ${k}. Unten steht ${n}, das heisst ${name}.\nAlso «${w}».`),
+        erkl(`Oben: ${k}\nUnten: ${n} (${name})\nAlso «${w}»`, n, k, 'Bruch wird Wort'),
       )
 
       // C) «3 von 4» wird Bruch
@@ -553,7 +554,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           'Oben: wie viele Stücke du isst. Unten: wie viele Stücke es insgesamt sind.',
           `Gegessen: ${k}. Insgesamt: ${n}.`,
         ],
-        erkl(`«${k} von ${n}»:\nOben: ${k} Stücke gegessen. Unten: ${n} Stücke insgesamt.\nAlso ${bruch(k, n)}.`),
+        erkl(`«${k} von ${n}»\nOben: ${k} gegessen\nUnten: ${n} insgesamt`, n, k, 'Anteil als Bruch'),
       )
     }
   }
@@ -618,16 +619,11 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const schwer = (n: number): Schwierigkeit => (n <= 6 ? 1 : n <= 8 ? 2 : 3)
   const zaehlerFuer = (n: number) => ((n * 2) % (n - 1)) + 1
   const erklaerung: Aufgabe['erklaerung'] = {
-    schritte: [
-      {
-        titel: 'So prüfst du eine Aussage',
-        text: 'Schau: Welche Zahl steht oben (Zähler)?\nWelche steht unten (Nenner)?\nDann prüfst du die Aussage.',
-        bild: null,
-      },
-    ],
-    merkeTitel: 'Merke dir',
+    schritte: [],
+    merkeTitel: 'Zähler und Nenner',
     merkeBild: null,
-    merke: 'Zähler (oben): wie viele Teile.\nNenner (unten): in wie viele Teile geteilt wird.\n{1|2} ist die Hälfte, {1|3} ein Drittel, {1|4} ein Viertel.',
+    merkeReihe: { faelle: [{ z: 1, n: 2, wort: 'die Hälfte' }, { z: 1, n: 3, wort: 'ein Drittel' }, { z: 1, n: 4, wort: 'ein Viertel' }, { z: 3, n: 4, wort: 'drei Viertel' }] },
+    merke: 'Oben (Zähler): wie viele Teile.\nUnten (Nenner): in wie viele Teile geteilt wird.',
     kontrolle: null,
   }
   /** «fakt» sagt immer, wie es wirklich ist (auch bei einer falschen Aussage). */
