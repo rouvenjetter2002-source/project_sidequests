@@ -4530,3 +4530,95 @@ export function titelPolieren(liste: Aufgabe[]): Aufgabe[] {
     return { ...a, erklaerung: { ...e, schritte: e.schritte.map((s) => ({ ...s, titel: neu(s.titel) })) } }
   })
 }
+
+/**
+ * Vorlage «Gleichungen mit Brüchen» (Brüche, Stufe 7, Lernziel l7-gleichung, Eingabe).
+ * «Welcher Bruch fehlt? {1|4} + ? = {3|4}» Zwei leere Felder (Zähler, Nenner).
+ * Drei Typen mit je 20 Aufgaben: plus (a + ? = c), minus mit fehlendem Subtrahenden (a − ? = c) und minus mit fehlendem Minuenden (? − b = c).
+ * Alle Brüche haben denselben Nenner (3 bis 10). Der gesuchte Bruch ist nicht kürzbar. 60 Aufgaben.
+ */
+export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Typ = 'plus' | 'hinten' | 'vorne'
+  type Fall = { typ: Typ; n: number; x: number; y: number }
+  const alle: Record<Typ, Fall[]> = { plus: [], hinten: [], vorne: [] }
+  for (let n = 3; n <= 10; n++) {
+    for (let m = 1; m < n; m++) {
+      if (teilerGgt(m, n) !== 1) continue
+      // plus: x + m = y, y höchstens n − 1
+      for (let x = 1; x + m <= n - 1; x++) alle.plus.push({ typ: 'plus', n, x, y: x + m })
+      // hinten: x − m = y (x ist der erste Bruch), y mindestens 1
+      for (let x = m + 1; x <= n - 1; x++) alle.hinten.push({ typ: 'hinten', n, x, y: x - m })
+      // vorne: m − x = y
+      for (let x = 1; x < m; x++) alle.vorne.push({ typ: 'vorne', n, x, y: m - x })
+    }
+  }
+  const waehle = (liste: Fall[], anzahl: number, versatz: number): Fall[] => {
+    const sortiert = [...liste].sort((p, q) => ((p.n * 7 + p.x * 5 + p.y * 3) % 13) - ((q.n * 7 + q.x * 5 + q.y * 3) % 13))
+    const m = Math.min(anzahl, sortiert.length)
+    return Array.from({ length: m }, (_, i) => sortiert[Math.floor(((i + versatz) * sortiert.length) / m)])
+  }
+  const faelle = [...waehle(alle.plus, 20, 0.3), ...waehle(alle.hinten, 20, 0.5), ...waehle(alle.vorne, 20, 0.7)].sort((p, q) => ((p.n * 5 + p.x * 3 + p.y) % 11) - ((q.n * 5 + q.x * 3 + q.y) % 11))
+  return faelle.map(({ typ, n, x, y }, i): Aufgabe => {
+    const F = (z: number) => bruch(z, n)
+    // gesucht ist der Zähler m
+    const m = typ === 'plus' ? y - x : typ === 'hinten' ? x - y : y + x
+    const frage = typ === 'plus' ? `${F(x)} + ? = ${F(y)}` : typ === 'hinten' ? `${F(x)} − ? = ${F(y)}` : `? − ${F(x)} = ${F(y)}`
+    const weg = typ === 'plus' ? `${y} − ${x} = ${m}` : typ === 'hinten' ? `${x} − ${y} = ${m}` : `${y} + ${x} = ${m}`
+    const wegKurz = typ === 'plus' ? `${y} − ${x}` : typ === 'hinten' ? `${x} − ${y}` : `${y} + ${x}`
+    const erklaerSchritte: Aufgabe['erklaerung']['schritte'] = [
+      {
+        titel: 'Was fehlt?',
+        text: 'Ein Bruch fehlt.\nWir suchen ihn.',
+        bild: null,
+        rechnen: typ === 'plus' ? { szene: 'fehlt', a: { z: x, n }, c: { z: y, n }, zeichen: '+' } : typ === 'hinten' ? { szene: 'fehlt', a: { z: x, n }, c: { z: y, n }, zeichen: '−' } : { szene: 'fehlt', b: { z: x, n }, c: { z: y, n }, zeichen: '−' },
+      },
+      {
+        titel: 'Rückwärts rechnen',
+        text: typ === 'plus' ? `Aus plus wird minus.\nOben: ${weg}.` : typ === 'hinten' ? `Das Ergebnis ist kleiner.\nOben: ${weg}.` : `Aus minus wird plus.\nOben: ${weg}.`,
+        bild: null,
+        rechnen: typ === 'plus' ? { szene: 'minus', a: { z: y, n }, b: { z: x, n } } : typ === 'hinten' ? { szene: 'minus', a: { z: x, n }, b: { z: y, n } } : { szene: 'plus', a: { z: y, n }, b: { z: x, n } },
+      },
+      {
+        titel: 'Die Probe',
+        text: `Setze ${F(m)} ein.\nDas stimmt!`,
+        bild: null,
+        rechnen: typ === 'plus' ? { szene: 'plus', a: { z: x, n }, b: { z: m, n } } : typ === 'hinten' ? { szene: 'minus', a: { z: x, n }, b: { z: m, n } } : { szene: 'minus', a: { z: m, n }, b: { z: x, n } },
+      },
+    ]
+    return {
+      id: `gleichung-brueche-${typ}-${n}-${x}-${y}-${i}`,
+      vorlage: 'gleichung-brueche',
+      schwierigkeit: typ === 'plus' ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Welcher Bruch fehlt? ${frage}`,
+      bild: null,
+      antworten: [{ text: F(m), feedback: `Richtig! ${weg}. Der Nenner bleibt ${n}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [
+        typ === 'plus' ? 'Rechne rückwärts: Aus plus wird minus.' : typ === 'hinten' ? 'Das Ergebnis ist kleiner als der erste Bruch. Rechne die beiden Zähler minus.' : 'Rechne rückwärts: Aus minus wird plus.',
+        'Du kennst zwei Brüche. Rechne mit ihren Zählern. Der Nenner bleibt gleich.',
+        `Rechne oben: ${wegKurz}. Unten bleibt ${n}.`,
+      ],
+      eingabe: {
+        zaehler: m,
+        nenner: n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: `Der Zähler stimmt. Der Nenner bleibt ${n}.`,
+          zaehler: `Der Nenner stimmt. Rechne oben rückwärts: ${wegKurz}.`,
+          beide: `Rechne oben rückwärts: ${wegKurz}. Der Nenner bleibt ${n}.`,
+          gleichwertig: `Das ist gleich viel, aber der Nenner bleibt ${n}.`,
+        },
+      },
+      erklaerung: {
+        schritte: erklaerSchritte,
+        merkeBild: null,
+        merkeRechnen: { szene: 'fehlt', a: { z: 1, n: 5 }, c: { z: 3, n: 5 }, zeichen: '+', ruhig: true },
+        merke: 'Aus plus wird minus.\nAus minus wird plus.\nZum Schluss die Probe.',
+        kontrolle: null,
+      },
+    }
+  })
+}

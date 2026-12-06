@@ -275,9 +275,11 @@ export interface ErklaerungsAddieren {
  * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
  */
 export interface ErklaerungsRechnen {
-  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln' | 'ausdruck' | 'prozent' | 'woerter'
+  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln' | 'ausdruck' | 'prozent' | 'woerter' | 'fehlt'
   a?: { z: number; n: number }
   b?: { z: number; n: number }
+  /** fehlt: Das Ergebnis der Gleichung. Der Bruch, der fehlt (a, b oder c nicht angegeben), wird als «?» gezeigt. */
+  c?: { z: number; n: number }
   ganz?: number
   /** wort: Das Schlüsselwort aus dem Satz und das Rechenzeichen, das daraus wird */
   wort?: string

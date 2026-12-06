@@ -89,6 +89,22 @@ const teile = computed<Teil[]>(() => {
   const zeichen = (x: number, s: string, ein: number, o: { aus?: number; farbe?: Farbe; pop?: boolean } = {}) =>
     t.push({ art: 'text', x, y: LY + 14, text: s, farbe: o.farbe ?? 'n', ein, aus: o.aus, pop: o.pop, gross: true })
 
+  if (r.szene === 'fehlt') {
+    /* Gleichung mit einer fehlenden Zahl: [a] Zeichen [b] = [c]. Der fehlende Bruch ist ein «?». */
+    const xs = [52, 168, 288]
+    const teileGl = [r.a, r.b, r.c]
+    teileGl.forEach((q, i) => {
+      if (q) bruch(xs[i], q.z, q.n, { ein: 0.1 + i * 0.15 })
+      else {
+        bruch(xs[i], '?', '?', { zf: 'g', nf: 'g', pop: 0.9 })
+        t.push({ art: 'pille', x: xs[i], y: 184, text: 'fehlt', farbe: 'g', ein: 1.3 })
+      }
+    })
+    zeichen(110, r.zeichen ?? '+', 0.1)
+    zeichen(226, '=', 0.1)
+    return t
+  }
+
   if (r.szene === 'ausdruck' && r.ausdruck) {
     const { brueche, zeichen: ops, klammer, zuerst } = r.ausdruck
     type El = { art: 'f' | 'op' | 'k'; i: number; w: number; text?: string }
@@ -431,6 +447,7 @@ const beschreibung = computed(() => {
   if (r.szene === 'umwandeln') return 'Beide gemischten Zahlen werden zu unechten Brüchen.'
   if (r.szene === 'ausdruck') return 'Eine Rechnung mit drei Brüchen. Ein Teil leuchtet auf: Er kommt zuerst.'
   if (r.szene === 'woerter') return 'Schlüsselwörter und ihre Rechenzeichen.'
+  if (r.szene === 'fehlt') return 'Eine Gleichung mit einem fehlenden Bruch.'
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''
