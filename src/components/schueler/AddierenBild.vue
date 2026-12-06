@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import type { ErklaerungsAddieren } from '../../api'
 import BruchText from './BruchText.vue'
-import { AD_TEIL, START, addierenTakt } from './erklaerungsZeit'
+import { AD_TEIL, BAU, START, addierenTakt } from './erklaerungsZeit'
 
 const props = defineProps<{ addieren: ErklaerungsAddieren }>()
 const d = computed(() => props.addieren)
@@ -66,6 +66,8 @@ const teileMal = computed<Teil[]>(() => {
   }
   return Array.from({ length: d.value.n }, (_, p): Teil => ({ x: RAND + p * w.value, y: zeile(0), farbe: p < k * z ? (Math.floor(p / z) % 2 === 0 ? 'a' : 'b') : 'leer', delay: 0, dx: 0, dy: 0, neu: false }))
 })
+/** Erst bauen sich alle Teile (weiss) von links nach rechts auf, danach färben sie sich. */
+const bau = (t: Teil) => ((t.x - RAND) / w.value) * 0.025
 const teile = computed<Teil[]>(() => {
   if (mal.value) return teileMal.value
   if (minus.value) return teileMinus.value
@@ -102,10 +104,13 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
 <template>
   <div class="ad" :class="[`ad--${phase}`, { 'ad--ruhig': d.ruhig }]" :style="{ '--ende': `${ende}s` }" role="img" :aria-label="beschreibung">
     <svg class="ad__streifen" :viewBox="`0 0 ${BREITE} ${hoehe}`" aria-hidden="true">
-      <rect v-for="(t, i) in teile" :key="i" class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--d': `${t.delay}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+      <template v-for="(t, i) in teile" :key="i">
+        <rect v-if="phase === 'zusammen' && t.dy !== 0" class="teil teil--leer" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--b': `${bau(t)}s` }" />
+        <rect class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" :style="{ '--d': `${t.delay + BAU}s`, '--b': `${bau(t)}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+      </template>
       <g v-if="minus && phase === 'zusammen'" class="kreuze">
         <template v-for="(t, i) in teile" :key="`k${i}`">
-          <g v-if="t.weg" class="kreuz" :style="{ '--d': `${t.delay + 0.2}s` }">
+          <g v-if="t.weg" class="kreuz" :style="{ '--d': `${t.delay + 0.2 + BAU}s` }">
             <line :x1="t.x + 6" :y1="t.y + 6" :x2="t.x + w - 6" :y2="t.y + HOEHE - 6" />
             <line :x1="t.x + w - 6" :y1="t.y + 6" :x2="t.x + 6" :y2="t.y + HOEHE - 6" />
           </g>
@@ -123,14 +128,18 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
 .teil--leer { fill: var(--aufg-teil-leer); }
 .teil--a { fill: var(--aufg-teil-a); }
 .teil--b { fill: var(--aufg-teil-b); }
-.teil--neu { animation: einblenden 0.2s ease-out var(--d) both; }
-.teil--weg { animation: wegnehmen 0.9s ease-in-out var(--d) both; }
+.teil { animation: aufbauen 0.2s ease-out var(--b) both; }
+.teil--neu { animation: aufbauen 0.2s ease-out var(--b) both, faerben 0.2s ease-out var(--d) both; }
+.teil--weg { animation: aufbauen 0.2s ease-out var(--b) both, wegnehmen 0.9s ease-in-out var(--d) both; }
 .kreuz line { stroke: var(--aufg-teil-rand); stroke-width: 4; stroke-linecap: round; animation: einblenden 0.2s ease-out var(--d) both; }
 .teil--gleitet { animation: gleiten 0.5s ease-out var(--d) both; }
+.teil--gleitet.teil--neu { animation: gleiten 0.5s ease-out var(--d) both; }
 .ad__satz { margin: 0; text-align: center; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); animation: einblenden 0.4s ease-out 0.2s both; }
 .ad--ergebnis .ad__satz { color: var(--aufg-gold-text); }
 .ad--ruhig *, .ad--ruhig { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }
+@keyframes aufbauen { from { opacity: 0; } }
+@keyframes faerben { from { fill: var(--aufg-teil-leer); } }
 @keyframes wegnehmen { 0% { fill: var(--aufg-teil-a); } 35% { fill: var(--aufg-teil-b); } 100% { fill: var(--aufg-teil-leer); } }
 @keyframes gleiten { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .ad *, .ad { animation: none !important; } }

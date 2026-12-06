@@ -95,7 +95,12 @@ export function gleichnennerDauer(g: ErklaerungsGleichnenner): number {
 
 /** Addieren (Level 5): Zeit pro Teil */
 export const AD_TEIL = 0.14
+/** Zeit, in der sich zuerst alle (weissen) Teile aufbauen, bevor sie sich färben */
+export const BAU = 0.4
 export function addierenTakt(d: ErklaerungsAddieren) {
+  return { ende: addierenTaktRoh(d).ende + (d.phase === 'ergebnis' ? 0 : BAU) }
+}
+function addierenTaktRoh(d: ErklaerungsAddieren) {
   if (d.mal) {
     const alle = d.a * d.mal
     return { ende: d.phase === 'zeigen' ? START + alle * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + alle * AD_TEIL * 1.3 + 0.7 : 0.9 }
