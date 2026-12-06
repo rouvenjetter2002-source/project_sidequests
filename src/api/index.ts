@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
@@ -32,7 +32,9 @@ export interface Api {
   /** Fach-Seite eines Kindes. null, wenn es Kind oder Fach nicht gibt */
   getSchuelerFach(schuelerId: Id, fachId: Id): Promise<SchuelerFach | null>
   /** Neue Runde mit höchstens 10 Aufgaben, die das Kind noch nicht hatte. themaId «mix» = aus allen Themen. null, wenn es Kind oder Fach nicht gibt */
-  startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', nurVorlage?: string, nurStufe?: Stufe): Promise<Runde | null>
+  startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', nurVorlage?: string, nurStufe?: Stufe, nurLernziele?: string[]): Promise<Runde | null>
+  /** Mix: alle Themen eines Fachs mit ihren Lernzielen und je einer kleinen Vorschau. null, wenn es das Fach nicht gibt */
+  getMixAuswahl(schuelerId: Id, fachId: Id): Promise<MixAuswahl | null>
   /** Nur zum Testen: alle Aufgabentypen. Mit «nurVorlage» bei startRunde gibt es eine Runde nur mit diesem Typ, mit «nurStufe» nur mit Aufgaben dieser Stufe (alle Typen gemischt). Beides auch mit Aufgaben, die das Kind schon hatte. */
   getAufgabenTypen(): Promise<AufgabenTyp[]>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */

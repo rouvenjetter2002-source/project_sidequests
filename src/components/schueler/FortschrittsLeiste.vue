@@ -7,6 +7,8 @@ const props = defineProps<{
   verlauf: ('richtig' | 'falsch' | null)[]
   stufe: number
   position: number
+  /** Im Mix gibt es keine Level */
+  ohneLevel?: boolean
 }>()
 
 const anzahl = computed(() => props.verlauf.length)
@@ -18,7 +20,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 
 <template>
   <div class="leiste" role="img" :aria-label="beschreibung">
-    <span class="nummer"><b>Level {{ stufe }}</b><i>·</i>Aufgabe <b>{{ nummer }}</b> von {{ anzahl }}</span>
+    <span class="nummer"><template v-if="!ohneLevel"><b>Level {{ stufe }}</b><i>·</i></template>Aufgabe <b>{{ nummer }}</b> von {{ anzahl }}</span>
     <span class="felder">
       <span
         v-for="(v, i) in verlauf"

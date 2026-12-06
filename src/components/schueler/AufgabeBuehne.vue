@@ -14,6 +14,7 @@ const props = defineProps<{
   hintergrund: string | null
   /** Bei welcher Aufgabe (0 beginnend) die Figur steht */
   position: number
+  ohneLevel?: boolean
 }>()
 
 const HOEHE = 330
@@ -257,7 +258,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       <FigurLaeufer :anim="anim" :hoehe="FIGUR_ANZEIGE * mass" :frame="frame" :mix="mischung" />
     </div>
 
-    <span class="chip chip--links">
+    <span v-if="!ohneLevel" class="chip chip--links">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M3 20h5v-5h5v-5h5V5h3" />
       </svg>

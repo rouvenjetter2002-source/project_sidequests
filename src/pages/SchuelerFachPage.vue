@@ -66,12 +66,12 @@ function mathName(name: string): string {
         </span>
       </button>
 
-      <button type="button" class="mix" @click="router.push(`/schueler/aufgabe/${fach.fachId}/mix`)">
+      <button type="button" class="mix" @click="router.push(`/schueler/mix/${fach.fachId}`)">
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
         </svg>
         <span class="mix__name">Mix aus {{ fach.name }}</span>
-        <span class="mix__text">Aufgaben aus allen Themen</span>
+        <span class="mix__text">Wähle selbst, was du üben willst</span>
       </button>
     </div>
   </div>

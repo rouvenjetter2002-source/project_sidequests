@@ -546,3 +546,27 @@ export interface LernzielStand {
   /** 0 bis 100. Ohne Antworten null */
   koennen: number | null
 }
+
+/** Mix: ein Lernziel zum Ankreuzen, mit kleiner Vorschau auf die Aufgaben */
+export interface MixLernziel {
+  id: string
+  name: string
+  anzahl: number
+  /** zum Beispiel «Level 3» oder «Level 1 bis 3» */
+  stufen: string
+  /** Was in diesem Lernziel drankommt (kurze Namen der Aufgabenarten) */
+  arten: string[]
+  /** Eine Beispiel-Frage, die ohne Bild verständlich ist (Text mit {z|n} für Brüche), oder leer */
+  beispiel: string | null
+}
+export interface MixThema {
+  themaId: Id
+  name: string
+  ziele: MixLernziel[]
+}
+export interface MixAuswahl {
+  fachId: Id
+  fachName: string
+  farbe: KursFarbe
+  themen: MixThema[]
+}

@@ -124,7 +124,8 @@ const nurStufe = computed(() => {
   const n = typeof route.query.stufe === 'string' ? Number(route.query.stufe) : 0
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
-const fachLink = computed(() => (nurVorlage.value || nurStufe.value ? '/lehrperson/test' : `/schueler/kurse/${fachId.value}`))
+const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
+const fachLink = computed(() => (nurVorlage.value || nurStufe.value ? '/lehrperson/test' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -132,7 +133,7 @@ async function laden() {
   uebung.value = false
   serie.value = 0
   fehlerFolge.value = 0
-  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value)
+  const r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value)
   runde.value = r
   if (!r) {
     phase.value = 'fehlt'
@@ -147,7 +148,7 @@ async function laden() {
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
 }
-watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null
@@ -757,8 +758,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </button>
     </div>
 
-    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
