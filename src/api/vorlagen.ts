@@ -2657,8 +2657,7 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: {
         schritte: [
           { titel: 'Zwei Brüche', text: `Blau: ${a === 1 ? '1 Teil' : `${a} Teile`}.\nRosa: ${b === 1 ? '1 Teil' : `${b} Teile`}.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Zusammenlegen', text: `Lege die Teile zusammen.\n${a} + ${b} = ${s} Teile.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+          { titel: 'Rechnen', text: 'Oben plus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'plus', a: { z: a, n }, b: { z: b, n } } },
         ],
         merkeBild: null,
         merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
@@ -2722,8 +2721,7 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       erklaerung: {
         schritte: [
           { titel: 'Zwei Brüche', text: `Blau: ${a === 1 ? '1 Teil' : `${a} Teile`}.\nRosa: ${b === 1 ? '1 Teil' : `${b} Teile`}.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Zusammenlegen', text: `Lege die Teile zusammen.\n${a} + ${b} = ${s} Teile.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+          { titel: 'Rechnen', text: 'Oben plus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'plus', a: { z: a, n }, b: { z: b, n } } },
         ],
         merkeBild: null,
         merkeAddieren: { n: 5, a: 1, b: 2, phase: 'ergebnis', ruhig: true },
@@ -2795,8 +2793,7 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
       erklaerung: {
         schritte: [
           { titel: 'Der Anfang', text: `Der Streifen hat ${n} Teile.\n${a} davon sind blau.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Wegnehmen', text: `Nimm ${b === 1 ? '1 Teil' : `${b} Teile`} weg.\n${a} − ${b} = ${r} ${r === 1 ? 'Teil' : 'Teile'}.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+          { titel: 'Rechnen', text: 'Oben minus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'minus', a: { z: a, n }, b: { z: b, n } } },
         ],
         merkeBild: null,
         merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
@@ -2828,7 +2825,6 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
   for (const [n, a, b] of auswahl) {
     const r = a - b
     const name = BRUCHNAME[n] ?? 'Zwölftel'
-    const teile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
     const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a, b, phase, op: 'minus', ...(ruhig ? { ruhig: true } : {}) })
     ergebnis.push({
       id: `subtrahieren-eingabe-${n}-${a}-${b}`,
@@ -2856,8 +2852,7 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
       erklaerung: {
         schritte: [
           { titel: 'Der Anfang', text: `Der Streifen hat ${n} Teile.\n${a} davon sind blau.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Wegnehmen', text: `Nimm ${teile(b)} weg.\n${a} − ${b} = ${r} ${r === 1 ? 'Teil' : 'Teile'}.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Der Nenner', text: `Die Teile sind immer noch ${name}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('ergebnis') },
+          { titel: 'Rechnen', text: 'Oben minus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'minus', a: { z: a, n }, b: { z: b, n } } },
         ],
         merkeBild: null,
         merkeAddieren: { n: 7, a: 5, b: 2, phase: 'ergebnis', op: 'minus', ruhig: true },
@@ -2913,8 +2908,6 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
     const kgv = f.kgv
     const zeichen = f.plus ? '+' : '−'
     const gn = (phase: ErklaerungsGleichnenner['phase']): ErklaerungsGleichnenner => ({ phase, a, b, kgv })
-    const streifen = kgv <= 12
-    const ad = (phase: 'zusammen' | 'ergebnis'): ErklaerungsAddieren => (f.plus ? { n: kgv, a: A, b: B, phase } : { n: kgv, a: A, b: B, phase, op: 'minus' })
     ergebnis.push({
       id: `verschieden-rechnen-${f.plus ? 'p' : 'm'}-${a.n}-${a.z}-${b.n}-${b.z}`,
       vorlage: 'verschieden-rechnen',
@@ -2946,18 +2939,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
         schritte: [
           { titel: 'Gemeinsamer Nenner', text: `Der kleinste gemeinsame Nenner ist ${kgv}.\nEr steht in beiden Reihen.`, bild: null, gleichnenner: gn('reihen') },
           { titel: 'Umschreiben', text: `Der neue Nenner ist ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
-          {
-            titel: 'Rechnen',
-            text: `Jetzt rechnest du nur oben.\n${A} ${zeichen} ${B} = ${res}`,
-            bild: null,
-            ...(streifen ? { addieren: ad('zusammen') } : { gleichnenner: gn('fertig') }),
-          },
-          {
-            titel: 'Ergebnis',
-            text: `Das Ergebnis ist ${bruch(res, kgv)}.\nDer Nenner bleibt ${kgv}.`,
-            bild: null,
-            ...(streifen ? { addieren: ad('ergebnis') } : { gleichnenner: gn('fertig') }),
-          },
+          { titel: 'Rechnen', text: `Oben ${f.plus ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.`, bild: null, rechnen: { szene: f.plus ? 'plus' : 'minus', a: { z: A, n: kgv }, b: { z: B, n: kgv } } },
         ],
         merkeBild: null,
         merke: 'Erst gleichnennerig machen.\nDann nur die Zähler rechnen.\nDer Nenner bleibt.',
@@ -3011,9 +2993,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const g = teilerGgt(rest, kgv)
     const kz = rest / g
     const kn = kgv / g
-    const streifen = kgv <= 12 && !ganz
     const gn = (phase: ErklaerungsGleichnenner['phase']): ErklaerungsGleichnenner => ({ phase, a, b, kgv })
-    const ad = (phase: 'zusammen' | 'ergebnis'): ErklaerungsAddieren => ({ n: kgv, a: A, b: B, phase })
     const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n: kn, k: kz, f: g, kuerzen: true, phase })
     const gleichN = a.n === b.n
     const richtigText = ganz ? (g > 1 ? `1 und ${bruch(kz, kn)}` : `1 und ${bruch(rest, kgv)}`) : bruch(kz, kn)
@@ -3034,15 +3014,8 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         ]
     if (new Set(antworten.map((x) => x.text)).size < 4) return
     const schritte: Aufgabe['erklaerung']['schritte'] = [
-      gleichN
-        ? { titel: 'Rechnen', text: `Gleicher Nenner.\nOben rechnest du: ${A} + ${B} = ${s}.`, bild: null, ...(streifen ? { addieren: ad('zusammen') } : {}) }
-        : { titel: 'Gleichnennerig', text: `Der neue Nenner ist ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') },
-      {
-        titel: 'Zusammen',
-        text: `${A} + ${B} = ${s}\nDer Nenner bleibt ${kgv}.`,
-        bild: null,
-        ...(streifen ? { addieren: ad('ergebnis') } : { gleichnenner: gn('fertig') }),
-      },
+      ...(gleichN ? [] : [{ titel: 'Gleichnennerig', text: `Der neue Nenner ist ${kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: gn('erweitern') }]),
+      { titel: 'Rechnen', text: 'Oben plus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'plus' as const, a: { z: A, n: kgv }, b: { z: B, n: kgv } } },
     ]
     if (ganz) {
       schritte.push({ titel: 'Über 1', text: `${kgv} Teile sind ein Ganzes.\nEs bleiben ${s} − ${kgv} = ${rest} Teile übrig.\nAlso: 1 und ${bruch(rest, kgv)}.`, bild: null })
