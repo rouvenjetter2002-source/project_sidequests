@@ -3834,3 +3834,57 @@ export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufga
     }
   })
 }
+
+/**
+ * Vorlage «Unechter Bruch in gemischte Zahl» (Brüche, Stufe 7, Lernziel l7-gemischt, Auswahl).
+ * «Schreibe {17|5} als gemischte Zahl.» Nenner 2 bis 9, Ganze 1 bis 6, Rest nicht kürzbar. 60 Aufgaben.
+ */
+export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const alle: { g: number; r: number; n: number }[] = []
+  for (let g = 1; g <= 6; g++) for (let n = 2; n <= 9; n++) for (let r = 1; r < n; r++) if (teilerGgt(r, n) === 1) alle.push({ g, r, n })
+  const ordnung = alle.sort((x, y) => ((x.g * 5 + x.r * 7 + x.n * 3) % 19) - ((y.g * 5 + y.r * 7 + y.n * 3) % 19))
+  const anzahl = Math.min(60, ordnung.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => ordnung[Math.floor(((i + 0.5) * ordnung.length) / anzahl)])
+  return auswahl.map(({ g, r, n }, idx): Aufgabe => {
+    const z = g * n + r
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const richtig = `${g} ${bruch(r, n)}`
+    const r2 = r === 1 ? 2 : r - 1
+    const kandidaten = [
+      { text: `${g} ${bruch(r2, n)}`, feedback: `Rechne ${z} − ${g} · ${n}. Das ist der Rest.` },
+      { text: `${g + 1} ${bruch(r, n)}`, feedback: `${g + 1} Ganze wären ${(g + 1) * n} ${name}. Das ist zu viel.` },
+      ...(g >= 2 ? [{ text: `${g - 1} ${bruch(r + n, n)}`, feedback: 'Der Rest muss kleiner als 1 sein. Es passt noch ein Ganzes hinein.' }] : []),
+      { text: `${g} ${bruch(r, z)}`, feedback: `Der Nenner bleibt ${n}.` },
+      ...(g >= 2 ? [{ text: `${n} ${bruch(r, g)}`, feedback: `Der Nenner bleibt ${n}. Zähle, wie oft ${n} in ${z} passt.` }] : []),
+    ]
+    const gesehen = new Set<string>([richtig])
+    const eindeutig = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
+    const falsch = eindeutig.map((_, k) => eindeutig[(k + idx) % eindeutig.length]).slice(0, 3)
+    return {
+      id: `unechte-gemischte-${g}-${r}-${n}`,
+      vorlage: 'unechte-gemischte',
+      schwierigkeit: g <= 2 && n <= 5 ? 1 : g <= 3 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Schreibe ${bruch(z, n)} als gemischte Zahl.`,
+      bild: null,
+      antworten: [{ text: richtig, feedback: `Richtig! ${z} : ${n} = ${g} Rest ${r}. Das sind ${g} Ganze und ${r} ${name}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [
+        `Wie oft passt ${n} in ${z}? Das sind die Ganzen.`,
+        `${g} · ${n} = ${g * n}. Das sind ${g} Ganze.`,
+        `Es bleiben ${z} − ${g * n} = ${r} Teile übrig. Das ist der Rest. Der Nenner bleibt ${n}.`,
+      ],
+      erklaerung: {
+        schritte: [
+          { titel: 'Wie viele Ganze?', text: `1 Ganzes = ${bruch(n, n)}.\n${z} : ${n} = ${g} Rest ${r}`, bild: null, rechnen: { szene: 'gruppen', a: { z, n } } },
+          { titel: 'Das Ergebnis', text: `${bruch(z, n)} = ${g} ${bruch(r, n)}`, bild: null, rechnen: { szene: 'gemischt', a: { z, n } } },
+        ],
+        merkeBild: null,
+        merke: 'Unechter Bruch:\nZähler : Nenner = Ganze.\nDer Rest wird der neue Zähler.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    }
+  })
+}

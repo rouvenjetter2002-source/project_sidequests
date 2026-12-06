@@ -44,7 +44,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l6-teilen', stufe: 6, name: 'Brüche durch Brüche teilen: Wie oft passt er hinein?', vorlagen: ['teilen-bruch-bild', 'teilen-bruch-eingabe', 'kehrbruch-bilden', 'teilen-kehrbruch-wahl'] },
   /* Level 7: Anwenden und Mischen */
   { id: 'l7-erkennen', stufe: 7, name: 'Die passende Rechnung zu einem Satz finden', vorlagen: ['rechenart-erkennen'] },
-  { id: 'l7-gemischt', stufe: 7, name: 'Gemischte Zahlen und unechte Brüche umwandeln', vorlagen: ['gemischte-unechte'] },
+  { id: 'l7-gemischt', stufe: 7, name: 'Gemischte Zahlen und unechte Brüche umwandeln', vorlagen: ['gemischte-unechte', 'unechte-gemischte'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */

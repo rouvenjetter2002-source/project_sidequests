@@ -126,6 +126,8 @@ export function addierenDauer(d: ErklaerungsAddieren): number {
 export function rechnenDauer(r: ErklaerungsRechnen): number {
   if (r.ruhig) return MINDESTENS
   if (r.szene === 'wort') return 2.6
+  if (r.szene === 'gruppen' && r.a) return 0.5 + Math.floor(r.a.z / r.a.n) * 0.4 + 2.2
+  if (r.szene === 'gemischt') return 3.0
   if (r.szene === 'umrechnen') return 3.5
   if (r.szene === 'ganze') return 3.0
   if (r.szene === 'kehr') return 3.5

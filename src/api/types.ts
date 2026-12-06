@@ -267,11 +267,13 @@ export interface ErklaerungsAddieren {
  * ganze: Die Zahl `ganz` wird zum Bruch {ganz|1}.
  * kehr: {a} geteilt durch {b}. Zähler und Nenner von b tauschen den Platz, aus «:» wird «·». Ohne a: nur der Kehrbruch von b.
  * umrechnen: Die ganze Zahl `ganz` wird in Teile umgerechnet: ganz = {b.z|b.n} (b.z = ganz mal b.n).
+ * gruppen: Der unechte Bruch a: Der Zähler wird in Gruppen von der Grösse des Nenners geteilt. Jede Gruppe ist ein Ganzes, der Rest bleibt übrig.
+ * gemischt: {a} = ganze Zahl und Rest.
  * plus / minus: {a} plus oder minus {b} mit gleichem Nenner. Oben wird gerechnet, unten bleibt der Nenner.
  * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
  */
 export interface ErklaerungsRechnen {
-  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen'
+  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt'
   a?: { z: number; n: number }
   b?: { z: number; n: number }
   ganz?: number

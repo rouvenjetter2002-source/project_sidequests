@@ -38,6 +38,10 @@ interface Teil {
   /** Grösse einer Kachel (Leuchtfläche hinter einer Zahl) */
   kw?: number
   kh?: number
+  /** Volle (nicht durchscheinende) Kachel, zum Beispiel ein Ganzes */
+  voll?: boolean
+  klein?: boolean
+  gleich?: boolean
   gross?: boolean
   matt?: boolean
   marker?: boolean
@@ -82,6 +86,46 @@ const teile = computed<Teil[]>(() => {
   }
   const zeichen = (x: number, s: string, ein: number, o: { aus?: number; farbe?: Farbe; pop?: boolean } = {}) =>
     t.push({ art: 'text', x, y: LY + 14, text: s, farbe: o.farbe ?? 'n', ein, aus: o.aus, pop: o.pop, gross: true })
+
+  if (r.szene === 'gruppen' && r.a) {
+    const { z, n } = r.a
+    const g = Math.floor(z / n)
+    const rest = z - g * n
+    const anz = g + 1
+    const w = Math.min(46, (W - 30 - (anz - 1) * 8) / anz)
+    const gesamt = anz * w + (anz - 1) * 8
+    const x0 = (W - gesamt) / 2
+    for (let i = 0; i < g; i++) {
+      const ein = 0.5 + i * 0.4
+      t.push({ art: 'kachel', x: x0 + i * (w + 8), y: 20, kw: w, kh: 52, farbe: 'a', ein, voll: true })
+      t.push({ art: 'text', x: x0 + i * (w + 8) + w / 2, y: 55, text: String(n), farbe: 'n', ein: ein + 0.05, pop: true, klein: true })
+    }
+    const ER = 0.5 + g * 0.4 + 0.2
+    t.push({ art: 'kachel', x: x0 + g * (w + 8), y: 20, kw: w, kh: 52, farbe: 'b', ein: ER, voll: true })
+    t.push({ art: 'text', x: x0 + g * (w + 8) + w / 2, y: 55, text: String(rest), farbe: 'n', ein: ER + 0.05, pop: true, klein: true })
+    // Rechnung: z : n = g Rest r
+    const teilenText: [string, Farbe, number][] = [[String(z), 'n', 0.2], [':', 'n', 0.2], [String(n), 'n', 0.2], ['=', 'n', 0.2], [String(g), 'a', ER + 0.5], ['Rest', 'n', ER + 0.5], [String(rest), 'b', ER + 1.1]]
+    const breiten = teilenText.map(([x]) => (x === 'Rest' ? 84 : x.length * 22 + 6))
+    const total = breiten.reduce((u, v) => u + v + 8, -8)
+    let cx = (W - total) / 2
+    teilenText.forEach(([x, f, ein], i) => {
+      const istRest = x === 'Rest'
+      t.push({ art: 'text', x: cx + breiten[i] / 2, y: 150, text: x, farbe: f, ein, pop: ein > 0.3, klein: istRest, gleich: !istRest })
+      cx += breiten[i] + 8
+    })
+    return t
+  }
+
+  if (r.szene === 'gemischt' && r.a) {
+    const { z, n } = r.a
+    const g = Math.floor(z / n)
+    const rest = z - g * n
+    bruch(62, z, n, { zf: 'n', nf: 'n' })
+    zeichen(128, '=', 0.6)
+    t.push({ art: 'text', x: 196, y: LY + 22, text: String(g), farbe: 'a', ein: 1.2, pop: true, gross: true })
+    bruch(272, rest, n, { zf: 'b', nf: 'n', pop: 2.0 })
+    return t
+  }
 
   if (r.szene === 'umrechnen' && r.ganz !== undefined && r.b) {
     const g = r.ganz
@@ -203,7 +247,7 @@ function bauStil(x: Teil): Record<string, string> {
       s['--dy'] = `${x.flug.dy}px`
       s['--bogen'] = `${x.flug.bogen}px`
       anim.push(`flug 0.75s cubic-bezier(0.45, 0, 0.25, 1) ${x.flug.zeit}s both`)
-    } else if (x.art === 'kachel') anim.push(`kachel 0.5s ease-out ${x.ein}s both`)
+    } else if (x.art === 'kachel') anim.push(x.voll ? `pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) ${x.ein}s both` : `kachel 0.5s ease-out ${x.ein}s both`)
     else if (x.art === 'pfad') anim.push(`zeichnen 0.55s ease-out ${x.ein}s both`)
     else if (x.pop) anim.push(`pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) ${x.ein}s both`)
     else if (x.schieben) anim.push(`schieben 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) ${x.schieben.zeit}s both`)
@@ -246,6 +290,8 @@ const beschreibung = computed(() => {
   const r = props.rechnen
   const f = (q: { z: number; n: number }) => `${q.z} durch ${q.n}`
   if (r.szene === 'umrechnen' && r.b) return `${r.ganz} Ganze sind ${r.b.z} durch ${r.b.n}.`
+  if (r.szene === 'gruppen' && r.a) return `${r.a.z} durch ${r.a.n} ergibt ${Math.floor(r.a.z / r.a.n)} Ganze und Rest ${r.a.z % r.a.n}.`
+  if (r.szene === 'gemischt' && r.a) return `${r.a.z} durch ${r.a.n} ist ${Math.floor(r.a.z / r.a.n)} Ganze und ${r.a.z % r.a.n} durch ${r.a.n}.`
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''
@@ -264,8 +310,8 @@ const beschreibung = computed(() => {
         <marker id="rb-pfeil-g" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="rb__kopf rb__kopf--g" /></marker>
       </defs>
       <template v-for="(x, i) in sichtbarTeile" :key="i">
-        <text v-if="x.art === 'text'" class="rb__zahl" :class="{ 'rb__zahl--gross': x.gross, 'rb__zahl--matt': x.matt }" :x="x.x" :y="x.y" text-anchor="middle" :font-size="x.gross ? FS + 12 : FS" :style="bauStil(x)">{{ x.text }}</text>
-        <rect v-else-if="x.art === 'kachel'" class="rb__kachel" :x="x.x" :y="x.y" :width="x.kw" :height="x.kh" rx="12" :style="bauStil(x)" />
+        <text v-if="x.art === 'text'" class="rb__zahl" :class="{ 'rb__zahl--gross': x.gross, 'rb__zahl--matt': x.matt }" :x="x.x" :y="x.y" text-anchor="middle" :font-size="x.gross ? FS + 12 : x.klein ? 26 : x.gleich ? 36 : FS" :style="bauStil(x)">{{ x.text }}</text>
+        <rect v-else-if="x.art === 'kachel'" class="rb__kachel" :class="{ 'rb__kachel--voll': x.voll }" :x="x.x" :y="x.y" :width="x.kw" :height="x.kh" rx="12" :style="bauStil(x)" />
         <line v-else-if="x.art === 'linie'" class="rb__linie" :x1="x.x" :x2="x.x2" :y1="x.y" :y2="x.y" :style="bauStil(x)" />
         <path v-else-if="x.art === 'pfad'" class="rb__pfad" :class="`rb__pfad--${x.farbe}`" :d="x.pfad" pathLength="1" :marker-end="`url(#rb-pfeil-${x.farbe})`" :marker-start="x.doppelt ? `url(#rb-pfeil-${x.farbe})` : undefined" :style="bauStil(x)" />
         <g v-else class="rb__pille" :style="bauStil(x)">
@@ -295,6 +341,7 @@ const beschreibung = computed(() => {
 .rb__zahl { fill: var(--c); font-weight: 800; transform-box: fill-box; transform-origin: center; }
 .rb__zahl--matt { opacity: 0.45; }
 .rb__kachel { fill: var(--c); opacity: 0.2; transform-box: fill-box; transform-origin: center; }
+.rb__kachel--voll { opacity: 1; }
 .rb__linie { stroke: var(--c); stroke-width: 4; stroke-linecap: round; transform-box: fill-box; transform-origin: center; }
 .rb__pfad { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; opacity: 0.95; }
 .rb__pfad--a { stroke: var(--rb-a); }
