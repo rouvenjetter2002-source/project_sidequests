@@ -76,8 +76,8 @@ const ausgabe = computed(() => (phase.value === 'rechnen' || phase.value === 're
   <svg class="masch" :class="[`masch--${phase}`, { 'masch--ruhig': ruhig }]" viewBox="0 0 500 190" role="img" :aria-label="beschreibung">
     <!-- Eingang -->
     <rect x="6" y="56" width="104" height="64" rx="14" class="ein" />
-    <text x="30" y="98" text-anchor="middle" class="ein__x">x =</text>
-    <text x="84" y="99" text-anchor="middle" class="ein__zahl">{{ maschine.x }}</text>
+    <text x="36" y="99" text-anchor="middle" class="ein__x">x =</text>
+    <text x="86" y="99" text-anchor="middle" class="ein__zahl" :class="{ 'ein__zahl--puls': phase === 'einsetzen' }">{{ maschine.x }}</text>
     <path d="M114 88 H146 M137 79 L146 88 L137 97" class="pfeil" />
 
     <!-- Maschine -->
@@ -85,10 +85,11 @@ const ausgabe = computed(() => (phase.value === 'rechnen' || phase.value === 're
 
     <!-- platzhalter / einsetzen: x steht im Term. Beim Einsetzen macht x zuerst Platz, dann fliegt die Zahl hoch, über die Maschine und von oben in die Lücke. -->
     <g v-if="phase === 'platzhalter' || phase === 'einsetzen'" class="term">
+      <rect v-if="phase === 'einsetzen'" :x="xPlatz.mitte - 26" y="60" width="52" height="52" rx="12" class="luecke" />
       <g v-for="(s, i) in leer" :key="`l${i}`" :class="['stueck', { 'stueck--atmet': s.hl, 'stueck--x-weg': phase === 'einsetzen' && s.x }]">
-        <text :x="s.mitte" y="99" text-anchor="middle" :class="['t', { op: s.art === 'op', hl: s.hl }]">{{ s.t }}</text>
+        <text :x="s.mitte" y="99" text-anchor="middle" :class="['t', { op: s.art === 'op', hl: s.hl, xbuchstabe: s.t === 'x' }]">{{ s.t }}</text>
       </g>
-      <rect v-if="phase === 'einsetzen'" :x="xPlatz.mitte - 24" y="60" width="48" height="52" rx="10" class="luecke" />
+      <text v-if="phase === 'einsetzen'" :x="xPlatz.mitte" y="99" text-anchor="middle" class="t hl stueck--zahl-neu">{{ maschine.x }}</text>
     </g>
 
     <!-- rechnen: Zahlen im Term, der Term leuchtet kurz -->
@@ -120,7 +121,7 @@ const ausgabe = computed(() => (phase.value === 'rechnen' || phase.value === 're
     <text v-if="phase === 'mal'" x="250" y="160" text-anchor="middle" class="unten">{{ zwischen }}</text>
 
     <!-- die fliegende Zahl -->
-    <text v-if="phase === 'einsetzen'" x="84" y="99" text-anchor="middle" class="flug" :style="{ '--dx': `${xPlatz.mitte - 84}px` }">{{ maschine.x }}</text>
+    
 
     <path d="M354 88 H386 M377 79 L386 88 L377 97" class="pfeil pfeil--aus" />
 
@@ -137,10 +138,11 @@ const ausgabe = computed(() => (phase.value === 'rechnen' || phase.value === 're
 <style scoped>
 .masch { width: 420px; max-width: 100%; height: auto; display: block; overflow: visible; }
 .ein { fill: var(--aufg-gold-hinter); stroke: var(--aufg-gold-rand); stroke-width: 3; }
-.ein__x { fill: var(--aufg-gold-text); font-size: 26px; font-weight: 800; font-family: inherit; }
-.ein__zahl { fill: var(--aufg-gold-text); font-size: 34px; font-weight: 800; font-family: inherit; }
+.ein__x { fill: var(--aufg-gold-text); font-size: 34px; font-weight: 800; font-family: inherit; }
+.ein__zahl { fill: var(--aufg-gold-text); font-size: 36px; font-weight: 800; font-family: inherit; }
 .kasten { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 3; }
 .t { fill: var(--aufg-frage-text); font-size: 36px; font-weight: 800; font-family: inherit; }
+.t.xbuchstabe { font-size: 48px; }
 .t.op { fill: var(--aufg-gold-rand); }
 .t.hl { fill: var(--aufg-gold-text); }
 .aus { fill: var(--aufg-antwort-a-2); stroke: var(--aufg-antwort-a-kante); stroke-width: 3; }
@@ -148,21 +150,21 @@ const ausgabe = computed(() => (phase.value === 'rechnen' || phase.value === 're
 .pfeil { fill: none; stroke: var(--aufg-gold-rand); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .klammer { stroke: var(--aufg-gold-text); stroke-width: 4; stroke-linecap: round; fill: none; }
 .unten { fill: var(--aufg-gold-text); font-size: 28px; font-weight: 800; font-family: inherit; }
-.flug { fill: var(--aufg-gold-text); font-size: 34px; font-weight: 800; font-family: inherit; }
 .halten { opacity: 0; }
 .stueck { transform-box: fill-box; transform-origin: center; }
 .masch--ruhig .aus__text--frage { display: none; }
 .masch--rechnen .aus__text--frage, .masch--rest .aus__text--frage { transform-box: fill-box; transform-origin: center; animation: weg 0.4s ease-in 1.8s both; }
 
 /* Zeitleiste: eine Bewegung nach der anderen, überall dieselbe weiche Kurve. */
-.luecke { fill: none; stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-dasharray: 7 6; stroke-linecap: round; opacity: 0; }
+.luecke { fill: var(--aufg-gold-rand); opacity: 0; }
 .klammer--rechnen { stroke-dasharray: 160; }
 
 .masch--platzhalter .stueck--atmet { animation: atmen 1.2s var(--weich) 0.5s 2; }
 
-.masch--einsetzen .stueck--x-weg { animation: weg 0.45s var(--weich-ein) 0.6s both; }
-.masch--einsetzen .luecke { animation: luecke 1.5s ease-in-out 0.8s both; }
-.masch--einsetzen .flug { transform-box: fill-box; transform-origin: center; opacity: 0; animation: fliegen 1.4s linear 1s both; }
+.masch--einsetzen .ein__zahl--puls { transform-box: fill-box; transform-origin: center; animation: atmen 0.9s var(--weich) 0.5s; }
+.masch--einsetzen .luecke { animation: luecke 1.9s ease-in-out 0.6s both; }
+.masch--einsetzen .stueck--x-weg { animation: ausblenden 0.5s ease-in-out 1.1s both; }
+.masch--einsetzen .stueck--zahl-neu { animation: einblenden 0.5s ease-in-out 1.1s both; }
 
 .masch--rechnen .klammer--rechnen { animation: zeichnen 0.6s var(--weich) 0.6s both; }
 .masch--rechnen .pfeil--aus, .masch--rest .pfeil--aus { stroke-dasharray: 60; animation: zeichnen 0.45s var(--weich) 1.45s both; }
@@ -179,23 +181,18 @@ const ausgabe = computed(() => (phase.value === 'rechnen' || phase.value === 're
 .halten { animation: halten var(--ende, 2s) linear both; }
 
 .masch { --weich: cubic-bezier(0.4, 0, 0.2, 1); --weich-ein: cubic-bezier(0.4, 0, 1, 1); --feder: cubic-bezier(0.34, 1.4, 0.64, 1); }
-.masch--ruhig *, .masch--ruhig .flug { animation: none !important; }
-.masch--ruhig .flug, .masch--ruhig .klammer--rechnen { display: none; }
+.masch--ruhig * { animation: none !important; }
+.masch--ruhig .klammer--rechnen { display: none; }
 @keyframes halten { from { opacity: 0.001; } to { opacity: 0; } }
 @keyframes atmen { 50% { transform: scale(1.25); } }
-/* Die Zahl erscheint genau auf der Zahl im Eingang, hebt sich nach oben, fährt über die Maschine und sinkt von oben in die Lücke. */
-@keyframes fliegen {
-  0% { opacity: 1; transform: translate(0, 0) scale(1); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-  26% { opacity: 1; transform: translate(0, -66px) scale(1.25); animation-timing-function: cubic-bezier(0.55, 0, 0.3, 1); }
-  70% { opacity: 1; transform: translate(var(--dx), -66px) scale(1.25); animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
-  100% { opacity: 1; transform: translate(var(--dx), 0) scale(1.06); }
-}
-@keyframes luecke { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
+@keyframes luecke { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 0.22; } }
+@keyframes ausblenden { to { opacity: 0; } }
+@keyframes einblenden { from { opacity: 0; } }
 @keyframes weg { to { opacity: 0; transform: scale(0.6); } }
 @keyframes ankommen { from { opacity: 0; transform: scale(0.6); } }
 @keyframes zeichnen { from { stroke-dashoffset: 160; } to { stroke-dashoffset: 0; } }
 @keyframes rutschen { from { opacity: 0; transform: translateY(-12px); } }
 @keyframes faltet { to { opacity: 0; transform: scale(0.2); } }
 @keyframes rueckt { to { transform: translateX(var(--sx)); } }
-@media (prefers-reduced-motion: reduce) { .masch * { animation: none !important; } .flug, .luecke { display: none; } }
+@media (prefers-reduced-motion: reduce) { .masch * { animation: none !important; } .luecke { display: none; } }
 </style>
