@@ -301,7 +301,7 @@ export interface ErklaerungsReihe {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -312,6 +312,7 @@ export interface Erklaerung {
   merkeAddieren?: ErklaerungsAddieren
   merkeRechnen?: ErklaerungsRechnen
   merkeReihe?: ErklaerungsReihe
+  merkeMaschine?: ErklaerungsMaschine
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -525,6 +526,20 @@ export interface ErklaerungsErweitern {
 }
 
 /** Eine Kette von Kürzungen: {12|18} = {6|9} = {2|3}, zwischen den Brüchen je ein Pfeil «: d». «schritt» = wie viele Pfeile schon gezeigt werden (der letzte wird gezeichnet). */
+/**
+ * Rechenmaschine für Terme: x geht hinein, der Term wird gerechnet, das Ergebnis kommt heraus.
+ * phase: platzhalter (x leuchtet), einsetzen (die Zahl fliegt hinein), rechnen (Ergebnis), mal und rest (Rechnung in zwei Schritten).
+ */
+export interface ErklaerungsMaschine {
+  typ: 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus'
+  a: number
+  b: number
+  x: number
+  phase: 'platzhalter' | 'einsetzen' | 'rechnen' | 'mal' | 'rest'
+  /** Ohne Animation (Endbild), zum Beispiel auf der Merke-Karte */
+  ruhig?: boolean
+}
+
 export interface ErklaerungsKette {
   brueche: { z: number; n: number }[]
   /** Zahlen an den Pfeilen, eine weniger als Brüche */

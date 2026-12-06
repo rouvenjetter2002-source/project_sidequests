@@ -4592,23 +4592,29 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     return liste
   }
 
-  const erklaerung = (f: Fall): Aufgabe['erklaerung'] => ({
-    schritte: [
-      {
-        titel: 'So geht es',
-        text:
-          `Für x setzt du die Zahl ein, die dasteht: x = ${f.x}.\n` +
-          (f.typ === 'plus' || f.typ === 'minus' || f.typ === 'mal'
-            ? `Dann steht da: ${text({ ...f }).replace('x', String(f.x))} = ${wert(f)}.`
-            : `Dann steht da: ${text(f).replace('x', String(f.x))}.\nZuerst mal rechnen: ${f.a} · ${f.x} = ${f.a * f.x}.\nDann ${f.typ === 'malPlus' ? 'plus' : 'minus'} ${f.b}: ${wert(f)}.`),
-        bild: null,
-      },
-    ],
-    merkeTitel: 'Merke dir',
-    merkeBild: null,
-    merke: 'Für x setzt du die Zahl ein, die dasteht.\nDann rechnest du wie gewohnt. Mal kommt vor Plus und Minus.\nBeispiel: x = 3 bei 2 · x + 1 gibt 2 · 3 + 1 = 7.',
-    kontrolle: null,
-  })
+  const erklaerung = (f: Fall): Aufgabe['erklaerung'] => {
+    const m = (phase: 'platzhalter' | 'einsetzen' | 'rechnen' | 'mal' | 'rest') => ({ typ: f.typ, a: f.a, b: f.b, x: f.x, phase })
+    const zwei = f.typ === 'malPlus' || f.typ === 'malMinus'
+    const zeichen = f.typ === 'malMinus' ? 'minus' : 'plus'
+    const mitZahl = text(f).replace('x', String(f.x))
+    return {
+      schritte: [
+        { titel: 'Der Platzhalter', text: 'x steht für eine Zahl.', bild: null, maschine: m('platzhalter') },
+        { titel: 'Zahl einsetzen', text: `Hier ist x = ${f.x}.\nSetze ${f.x} für x ein.`, bild: null, maschine: m('einsetzen') },
+        ...(zwei
+          ? [
+              { titel: 'Zuerst mal', text: `Mal kommt zuerst:\n${f.a} · ${f.x} = ${f.a * f.x}`, bild: null, maschine: m('mal') },
+              { titel: `Dann ${zeichen}`, text: `${f.a * f.x} ${f.typ === 'malMinus' ? '−' : '+'} ${f.b} = ${wert(f)}`, bild: null, maschine: m('rest') },
+            ]
+          : [{ titel: 'Rechnen', text: `${mitZahl} = ${wert(f)}`, bild: null, maschine: m('rechnen') }]),
+      ],
+      merkeTitel: 'Merke dir',
+      merkeBild: null,
+      merkeMaschine: { typ: 'malPlus', a: 2, b: 1, x: 3, phase: 'rechnen', ruhig: true },
+      merke: 'Setze die Zahl für x ein.\nDann rechne. Mal kommt vor Plus und Minus.',
+      kontrolle: null,
+    }
+  }
 
   const schwer = (f: Fall): Schwierigkeit => (f.typ === 'plus' || f.typ === 'minus' ? 1 : f.typ === 'mal' ? 2 : 3)
   const hinweise = (f: Fall): string[] => [
