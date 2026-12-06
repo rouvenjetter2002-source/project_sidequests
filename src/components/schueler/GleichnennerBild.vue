@@ -139,11 +139,11 @@ const ruhig = computed(() => !!g.value.ruhig)
 
 .gn--ruhig *, .gn--ruhig { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }
-@keyframes einploppen { from { opacity: 0; transform: scale(0.4); } }
+@keyframes einploppen { from { opacity: 0; transform: scale(0.9); } }
 @keyframes zeichnen { from { stroke-dashoffset: 1; } }
 @keyframes leuchten { to { fill: var(--aufg-gold-1); stroke: var(--aufg-gold-2); } }
 @keyframes dunkel { to { fill: var(--aufg-knopf-text); } }
-@keyframes gross { 50% { transform: scale(1.35); } }
+@keyframes gross { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .gn *, .gn { animation: none !important; } .chip--treffer circle { fill: var(--aufg-gold-1); } }
 @media (max-width: 760px) {
   .bruch { font-size: 34px; min-width: 50px; }

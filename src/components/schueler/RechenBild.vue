@@ -69,7 +69,7 @@ const zahlen = computed(() => {
   const r = props.rechnen
   const alle: number[] = []
   for (const f of [r.a, r.b, r.kuerzen]) if (f) alle.push(f.z, f.n)
-  if (r.szene === 'mal' && r.a && r.b) alle.push(r.a.z * r.b.z, r.a.n * r.b.n)
+  if ((r.szene === 'mal' || r.szene === 'plus' || r.szene === 'minus') && r.a && r.b) alle.push(r.a.z * r.b.z, r.a.z + r.b.z, r.a.n * r.b.n)
   if (r.ganz !== undefined) alle.push(r.ganz)
   return alle
 })
@@ -283,54 +283,49 @@ const teile = computed<Teil[]>(() => {
   if ((r.szene === 'mal' || r.szene === 'plus' || r.szene === 'minus') && r.a && r.b) {
     const { a, b } = r
     const gleichN = r.szene !== 'mal'
-    const z = r.szene === 'plus' ? a.z + b.z : r.szene === 'minus' ? a.z - b.z : a.z * b.z
+    const z = r.szene === 'mal' ? a.z * b.z : r.szene === 'plus' ? a.z + b.z : a.z - b.z
     const n = gleichN ? a.n : a.n * b.n
     const ax = 52
     const bx = 168
     const rx = 288
-    const kuerzen = r.kuerzen
-    const Z0 = 0.9
-    const N0 = 2.7
-    const FLUG = 0.75
-    bruch(ax, a.z, a.n, { zf: 'a', nf: 'b', zWechsel: Z0, nWechsel: N0 })
+    bruch(ax, a.z, a.n, { zf: 'a', nf: 'b', zWechsel: 1.0, nWechsel: gleichN ? undefined : 2.6, puls: true })
     zeichen(110, r.szene === 'plus' ? '+' : r.szene === 'minus' ? '−' : '·', 0.1)
-    bruch(bx, b.z, b.n, { zf: 'a', nf: 'b', zWechsel: Z0, nWechsel: N0 })
+    bruch(bx, b.z, b.n, { zf: 'a', nf: 'b', zWechsel: 1.0, nWechsel: gleichN ? undefined : 2.6, puls: true })
     zeichen(226, '=', 0.1)
+    const rz = String(z)
+    const rn = String(n)
+    const kuerzen = r.kuerzen
     const rhw = halb(z, n)
-    const rAus = kuerzen ? 5.1 : undefined
-    if (gleichN && !kuerzen) t.push({ art: 'pille', x: rx, y: 184, text: 'Nenner bleibt', farbe: 'g', ein: N0 + 1.6 })
-    // Leuchtflächen hinter den Zahlen, die gleich fliegen
-    const kachel = (x: number, y: number, zahl: number, farbe: Farbe, ein: number) => {
-      const w = String(zahl).length * (FS.value * 0.6) + 14
-      t.push({ art: 'kachel', x: x - w / 2, y: y - FS.value * 0.8 - 5, kw: w, kh: FS.value * 0.8 + 14, farbe, ein })
-    }
-    kachel(ax, ZY, a.z, 'a', Z0)
-    kachel(bx, ZY, b.z, 'a', Z0)
-    kachel(ax, NY, a.n, 'b', N0)
-    kachel(bx, NY, b.n, 'b', N0)
+    const rAus = kuerzen ? 5.0 : undefined
+    const pfAus = kuerzen ? 4.4 : undefined
+    // Platzhalter «?»
+    t.push({ art: 'text', x: rx, y: ZY, text: '?', farbe: 'n', ein: 0.4, aus: 1.6, matt: true })
+    t.push({ art: 'text', x: rx, y: NY, text: '?', farbe: 'n', ein: 0.4, aus: gleichN ? 2.2 : 3.2, matt: true })
     t.push({ art: 'linie', x: rx - rhw, x2: rx + rhw, y: LY, farbe: 'n', ein: 0.4, aus: rAus })
-    // Kopien der Zahlen fliegen zum Ergebnis
-    const kopie = (x: number, y: number, text: number, farbe: Farbe, zeit: number, versatz: number) =>
-      t.push({ art: 'text', x, y, text: String(text), farbe, ein: zeit, flug: { zeit, dx: rx - x + versatz, dy: 0, bogen: 0 } })
-    kopie(ax, ZY, a.z, 'a', Z0 + 0.55, -16)
-    kopie(bx, ZY, b.z, 'a', Z0 + 0.7, 16)
-    kopie(ax, NY, a.n, 'b', N0 + 0.55, -16)
-    kopie(bx, NY, b.n, 'b', N0 + 0.7, 16)
-    t.push({ art: 'text', x: rx, y: ZY, text: String(z), farbe: kuerzen ? 'a' : 'g', von: 'a', ein: Z0 + 0.7 + FLUG - 0.1, pop: true, aus: rAus, wechsel: kuerzen ? undefined : N0 + 0.7 + FLUG + 0.7, puls: true })
-    t.push({ art: 'text', x: rx, y: NY, text: String(n), farbe: kuerzen ? 'b' : 'g', von: 'b', ein: N0 + 0.7 + FLUG - 0.1, pop: true, aus: rAus, wechsel: kuerzen ? undefined : N0 + 0.7 + FLUG + 0.7, puls: true })
+    t.push({ art: 'text', x: rx, y: ZY, text: rz, farbe: kuerzen ? 'a' : 'g', von: 'a', ein: 1.6, pop: true, aus: rAus, wechsel: kuerzen ? undefined : 4.1, puls: true })
+    t.push({ art: 'text', x: rx, y: NY, text: rn, farbe: kuerzen ? 'b' : 'g', von: 'b', ein: gleichN ? 2.2 : 3.2, pop: true, aus: rAus, wechsel: kuerzen ? undefined : gleichN ? 2.6 : 4.1, puls: true })
+    // Pfeile (oben für den Zähler, unten für den Nenner)
+    const pf = (x: number, ziel: number, oben: boolean, ein: number, farbe: Farbe) =>
+      t.push({ art: 'pfad', x: 0, y: 0, farbe, ein, aus: pfAus, marker: true, pfad: oben ? `M ${x} 52 C ${x} 2, ${ziel} 2, ${ziel} 48` : `M ${x} 152 C ${x} 200, ${ziel} 200, ${ziel} 156` })
+    pf(ax, rx - 9, true, 1.0, 'a')
+    pf(bx, rx + 9, true, 1.2, 'a')
+    if (gleichN) t.push({ art: 'pille', x: rx, y: 184, text: 'Nenner bleibt', farbe: 'g', ein: 3.0 })
+    else {
+      pf(ax, rx - 9, false, 2.6, 'b')
+      pf(bx, rx + 9, false, 2.8, 'b')
+    }
     if (kuerzen) {
       const kz = String(kuerzen.z)
       const kn = String(kuerzen.n)
       const ganz = kuerzen.n === 1
-      const K0 = 5.1
-      t.push({ art: 'pille', x: rx, y: 184, text: 'kürzen', farbe: 'g', ein: K0 - 0.5 })
+      t.push({ art: 'pille', x: rx, y: 184, text: 'kürzen', farbe: 'g', ein: 4.5 })
       if (ganz) {
-        t.push({ art: 'text', x: rx, y: LY + 22, text: kz, farbe: 'g', ein: K0, pop: true, puls: true, wechsel: K0, von: 'n', gross: true })
+        t.push({ art: 'text', x: rx, y: LY + 22, text: kz, farbe: 'g', ein: 5.0, pop: true, puls: true, wechsel: 5.0, von: 'n', gross: true })
       } else {
         const hw = halb(kuerzen.z, kuerzen.n)
-        t.push({ art: 'text', x: rx, y: ZY, text: kz, farbe: 'g', ein: K0, pop: true, wechsel: K0, puls: true })
-        t.push({ art: 'linie', x: rx - hw, x2: rx + hw, y: LY, farbe: 'n', ein: K0 })
-        t.push({ art: 'text', x: rx, y: NY, text: kn, farbe: 'g', ein: K0, pop: true, wechsel: K0, puls: true })
+        t.push({ art: 'text', x: rx, y: ZY, text: kz, farbe: 'g', ein: 5.0, pop: true, wechsel: 5.0, puls: true })
+        t.push({ art: 'linie', x: rx - hw, x2: rx + hw, y: LY, farbe: 'n', ein: 5.0 })
+        t.push({ art: 'text', x: rx, y: NY, text: kn, farbe: 'g', ein: 5.0, pop: true, wechsel: 5.0, puls: true })
       }
     }
     return t
@@ -439,7 +434,6 @@ const beschreibung = computed(() => {
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''
-  if (r.a && r.b && r.szene !== 'mal') return `${f(r.a)} ${r.szene === 'plus' ? 'plus' : 'minus'} ${f(r.b)}: Oben wird gerechnet, der Nenner bleibt.`
   if (r.a && r.b) return `${f(r.a)} mal ${f(r.b)}: Oben mal oben, unten mal unten.`
   return ''
 })
@@ -461,8 +455,8 @@ const beschreibung = computed(() => {
         <line v-else-if="x.art === 'linie'" class="rb__linie" :x1="x.x" :x2="x.x2" :y1="x.y" :y2="x.y" :style="bauStil(x)" />
         <path v-else-if="x.art === 'pfad'" class="rb__pfad" :class="`rb__pfad--${x.farbe}`" :d="x.pfad" pathLength="1" :marker-end="`url(#rb-pfeil-${x.farbe})`" :marker-start="x.doppelt ? `url(#rb-pfeil-${x.farbe})` : undefined" :style="bauStil(x)" />
         <g v-else class="rb__pille" :style="bauStil(x)">
-          <rect :x="pilleX(x) - breitePille(x.text) / 2" :y="x.y - 17" :width="breitePille(x.text)" height="30" rx="15" />
-          <text :x="pilleX(x)" :y="x.y + 5" text-anchor="middle">{{ x.text }}</text>
+          <rect :x="x.x - 62" :y="x.y - 17" width="124" height="30" rx="15" />
+          <text :x="x.x" :y="x.y + 5" text-anchor="middle">{{ x.text }}</text>
         </g>
       </template>
       </g>
@@ -505,12 +499,12 @@ const beschreibung = computed(() => {
 <style>
 @keyframes ein { from { opacity: 0; } }
 @keyframes aus { to { opacity: 0; } }
-@keyframes pop { 0% { opacity: 0; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes kachel { from { opacity: 0; transform: scale(0.8); } to { opacity: 0.2; transform: scale(1); } }
+@keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kachel { from { opacity: 0; transform: scale(0.92); } to { opacity: 0.2; transform: scale(1); } }
 @keyframes flug { 0% { opacity: 0; transform: translate(0, 0); } 8% { opacity: 1; } 80% { opacity: 1; transform: translate(var(--dx), var(--dy)); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 @keyframes zeichnen { from { stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 0.95; } to { stroke-dashoffset: 0; } }
 @keyframes faerben { from { fill: var(--von); } to { fill: var(--zu); } }
-@keyframes faerben-puls { 0% { fill: var(--von); transform: scale(1); } 45% { transform: scale(1.35); } 100% { fill: var(--zu); transform: scale(1); } }
+@keyframes faerben-puls { 0% { fill: var(--von); } 100% { fill: var(--zu); } }
 @keyframes tausch { 0% { transform: translate(0, 0); } 50% { transform: translate(var(--dx), calc(var(--dy) * 0.5)); } 100% { transform: translate(0, var(--dy)); } }
 @keyframes schieben { from { opacity: 0; transform: translateX(-170px); } 15% { opacity: 1; } to { transform: translateX(0); } }
 </style>

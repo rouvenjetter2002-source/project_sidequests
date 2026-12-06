@@ -80,7 +80,7 @@ const dinge = computed(() => {
 .mb--ruhig .ding:not(.ding--erste) { opacity: 0.4; }
 .mb--ruhig .wander { animation: none; transform: none; }
 .mb--ruhig .erscheint { animation: none; }
-@keyframes erscheinen { from { opacity: 0; transform: scale(0.4); } }
+@keyframes erscheinen { from { opacity: 0; transform: scale(0.9); } }
 @keyframes wandern { from { transform: translate(var(--ax), var(--ay)); } to { transform: translate(0, 0); } }
 @keyframes box-da { to { opacity: 0.5; } }
 @keyframes box-leuchtet { 0% { opacity: 0.5; } 100% { opacity: 1; fill: var(--aufg-gold-1); fill-opacity: 0.2; stroke: var(--aufg-gold-1); stroke-width: 3.5; stroke-dasharray: 0; } }

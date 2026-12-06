@@ -247,7 +247,7 @@ const beschreibung = computed(() => passt.value ? `${d.value.a} Teile, in Gruppe
 .ad--ergebnis .ad__satz { color: var(--aufg-gold-text); }
 .ad--ruhig *, .ad--ruhig { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }
-@keyframes aufbauen { from { opacity: 0; transform: scale(0.55); } }
+@keyframes aufbauen { from { opacity: 0; transform: scale(0.9); } }
 @keyframes faerben { from { fill: var(--aufg-teil-leer-erk); } }
 @keyframes schneiden { from { transform: translateX(var(--sx)) scaleX(var(--kk)); } }
 @keyframes aus-a { to { fill: var(--aufg-teil-leer-erk); } }

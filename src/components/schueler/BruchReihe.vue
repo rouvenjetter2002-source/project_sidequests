@@ -42,7 +42,7 @@ const faelle = computed(() =>
 .fall__bruch { font-size: 34px; font-weight: 800; color: var(--aufg-frage-text); }
 .fall__wort { font-size: 21px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; max-width: 130px; line-height: 1.15; }
 .reihe--ruhig .fall, .reihe--ruhig .stueck--gefaerbt { animation: none; }
-@keyframes fall-rein { from { opacity: 0; transform: translateY(14px) scale(0.85); } }
+@keyframes fall-rein { from { opacity: 0; transform: translateY(10px) scale(0.95); } }
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
 @media (prefers-reduced-motion: reduce) { .fall, .stueck--gefaerbt { animation: none; } }
 @media (max-width: 760px) {
