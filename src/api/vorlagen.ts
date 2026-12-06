@@ -4704,3 +4704,180 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
     }
   })
 }
+
+/**
+ * Vorlage «Fehler finden» (Brüche, Stufe 7, Lernziel l7-fehler, Auswahl).
+ * «Mia rechnet {1|2} + {1|3} = {2|5}. Was hat Mia falsch gemacht?» Sechs Fehlerarten mal zehn Aufgaben = 60.
+ */
+export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Q = { z: number; n: number }
+  type Fall = {
+    art: string
+    rechnung: string
+    richtig: { text: string; feedback: string }
+    falsch: { text: string; feedback: string }[]
+    fehlerText: string
+    hinweise: string[]
+    schritte: Aufgabe['erklaerung']['schritte']
+    merkeRechnen?: Aufgabe['erklaerung']['merkeRechnen']
+    stufeS: number
+  }
+  const NAMEN = ['Mia', 'Noah', 'Lea', 'Ben', 'Elin', 'Jonas']
+  const F = (q: Q) => bruch(q.z, q.n)
+  const faelle: Fall[] = []
+  const ggt = teilerGgt
+  const kgvZ = (a: number, b: number) => (a * b) / ggt(a, b)
+
+  // 1. Plus: Nenner einfach addiert
+  const plus: [number, number, number, number][] = [[1, 2, 1, 3], [1, 2, 1, 4], [1, 3, 1, 4], [2, 3, 1, 4], [1, 2, 2, 5], [1, 3, 2, 5], [3, 4, 1, 3], [1, 4, 1, 5], [1, 2, 1, 6], [2, 5, 1, 3]]
+  for (const [z1, n1, z2, n2] of plus) {
+    const a = { z: z1, n: n1 }
+    const b = { z: z2, n: n2 }
+    const k = kgvZ(n1, n2)
+    faelle.push({
+      art: 'plus', stufeS: 2,
+      rechnung: `${F(a)} + ${F(b)} = ${bruch(z1 + z2, n1 + n2)}`,
+      richtig: { text: 'Die Nenner wurden einfach zusammengezählt.', feedback: 'Richtig! Die Nenner dürfen nicht zusammengezählt werden. Zuerst müssen sie gleich gemacht werden.' },
+      falsch: [
+        { text: 'Die Zähler wurden falsch zusammengezählt.', feedback: `Nein. ${z1} + ${z2} = ${z1 + z2} stimmt. Der Fehler steckt unten.` },
+        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Nein. Bei plus braucht man keinen Kehrbruch.' },
+        { text: 'Es wurde zu wenig gekürzt.', feedback: 'Nein. Gekürzt wird erst am Schluss. Hier stimmt schon vorher etwas nicht.' },
+      ],
+      fehlerText: `Unten stehen ${n1} und ${n2}.\nBeim Plus-Rechnen bleibt der Nenner gleich.\nEr wird nicht zusammengezählt.`,
+      hinweise: ['Schau, was unten mit den Nennern passiert ist.', 'Beim Plus-Rechnen müssen die Nenner zuerst gleich sein.', `Der gemeinsame Nenner ist ${k}.`],
+      schritte: [{ titel: 'So geht es richtig', text: `Zuerst gleiche Nenner: ${k}.\nDann nur oben zusammenzählen.`, bild: null, gleichnenner: { phase: 'erweitern', a, b, kgv: k } }],
+      merkeRechnen: undefined,
+    })
+  }
+
+  // 2. Mal: Nenner nicht multipliziert
+  const mal: [number, number, number, number][] = [[2, 3, 3, 4], [1, 2, 3, 5], [2, 5, 2, 3], [3, 4, 1, 3], [1, 3, 2, 5], [3, 5, 1, 2], [1, 4, 3, 4], [2, 3, 2, 5], [1, 2, 1, 5], [3, 4, 2, 3]]
+  for (const [z1, n1, z2, n2] of mal) {
+    const a = { z: z1, n: n1 }
+    const b = { z: z2, n: n2 }
+    faelle.push({
+      art: 'mal', stufeS: 2,
+      rechnung: `${F(a)} · ${F(b)} = ${bruch(z1 * z2, n1)}`,
+      richtig: { text: 'Unten wurde nicht mal gerechnet.', feedback: 'Richtig! Beim Mal-Rechnen rechnet man oben mal oben und unten mal unten.' },
+      falsch: [
+        { text: 'Oben wurde falsch gerechnet.', feedback: `Nein. ${z1} · ${z2} = ${z1 * z2} stimmt. Der Fehler steckt unten.` },
+        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Nein. Einen Kehrbruch braucht man nur bei geteilt. Hier steht mal.' },
+        { text: 'Es wurde zu viel gekürzt.', feedback: 'Nein. Hier wurde gar nichts gekürzt.' },
+      ],
+      fehlerText: `Unten steht ${n1}.\nDas ist nur der Nenner vom ersten Bruch.\nUnten muss auch mal gerechnet werden: ${n1} · ${n2}.`,
+      hinweise: ['Rechne selbst nach: Oben mal oben, unten mal unten.', 'Schau, was unten im Ergebnis steht.', `Unten muss ${n1} · ${n2} = ${n1 * n2} stehen.`],
+      schritte: [{ titel: 'So geht es richtig', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a, b } }],
+    })
+  }
+
+  // 3. Geteilt: Kehrbruch vergessen
+  const teilen: [number, number, number, number][] = [[1, 2, 1, 4], [3, 4, 1, 2], [2, 3, 1, 3], [1, 2, 2, 5], [3, 5, 1, 4], [5, 6, 1, 3], [1, 3, 3, 4], [2, 5, 1, 2], [3, 4, 2, 3], [4, 5, 1, 3]]
+  for (const [z1, n1, z2, n2] of teilen) {
+    const a = { z: z1, n: n1 }
+    const b = { z: z2, n: n2 }
+    faelle.push({
+      art: 'geteilt', stufeS: 3,
+      rechnung: `${F(a)} : ${F(b)} = ${bruch(z1 * z2, n1 * n2)}`,
+      richtig: { text: 'Der zweite Bruch wurde nicht umgedreht.', feedback: 'Richtig! Bei geteilt wird der zweite Bruch umgedreht (Kehrbruch). Dann rechnet man mal.' },
+      falsch: [
+        { text: 'Unten wurde falsch gerechnet.', feedback: `Nein. ${n1} · ${n2} = ${n1 * n2} stimmt. Aber vorher hätte man den zweiten Bruch umdrehen müssen.` },
+        { text: 'Der erste Bruch wurde umgedreht.', feedback: 'Nein. Der erste Bruch bleibt, wie er ist. Umgedreht wird der zweite.' },
+        { text: 'Die Nenner wurden zusammengezählt.', feedback: `Nein. Unten steht ${n1 * n2}. Das ist ${n1} · ${n2}.` },
+      ],
+      fehlerText: `Das Zeichen «:» heisst geteilt.\nDann wird der zweite Bruch umgedreht.\nAus ${F(b)} wird ${bruch(z2 === 0 ? 1 : n2, z2)}.`,
+      hinweise: ['Schau auf das Rechenzeichen. Was ist bei «:» besonders?', 'Bei geteilt braucht man den Kehrbruch.', `Drehe ${F(b)} um und rechne dann mal.`],
+      schritte: [
+        { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a, b } },
+        { titel: 'So geht es richtig', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a, b: { z: n2, n: z2 } } },
+      ],
+    })
+  }
+
+  // 4. Gemischte Zahl falsch umgewandelt
+  const gem: [number, number, number][] = [[2, 1, 3], [1, 1, 2], [3, 1, 4], [2, 2, 5], [1, 3, 4], [2, 1, 2], [3, 2, 3], [1, 2, 5], [4, 1, 3], [2, 3, 5]]
+  for (const [g, z, n] of gem) {
+    const name = BRUCHNAME[n]
+    faelle.push({
+      art: 'gemischt', stufeS: 2,
+      rechnung: `${g} ${bruch(z, n)} = ${bruch(g + z, n)}`,
+      richtig: { text: `Die Ganzen wurden nicht in ${name} umgerechnet.`, feedback: `Richtig! ${g} Ganze sind ${g} · ${n} = ${g * n} ${name}. Dazu kommt ${z}.` },
+      falsch: [
+        { text: 'Der Nenner wurde falsch gewählt.', feedback: `Nein. Der Nenner bleibt ${n}. Das stimmt hier.` },
+        { text: 'Der Bruch wurde nicht gekürzt.', feedback: 'Nein. Es geht hier ums Umwandeln, nicht ums Kürzen.' },
+        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Nein. Der Nenner ${n} steht richtig unten.` },
+      ],
+      fehlerText: `${g} Ganze sind nicht einfach ${g}.\nEin Ganzes sind ${n} ${name}.\nDarum: ${g} · ${n} + ${z} = ${g * n + z}.`,
+      hinweise: [`Wie viele ${name} hat ein Ganzes?`, `${g} Ganze sind ${g} · ${n} ${name}.`, `Oben muss ${g} · ${n} + ${z} = ${g * n + z} stehen.`],
+      schritte: [{ titel: 'So geht es richtig', text: `1 Ganzes = ${bruch(n, n)}.\n${g} Ganze = ${bruch(g * n, n)}.`, bild: null, rechnen: { szene: 'umrechnen', ganz: g, b: { z: g * n, n } } }],
+    })
+  }
+
+  // 5. Nur oben gekürzt
+  const oben: [number, number, number][] = [[1, 2, 3], [2, 3, 2], [3, 4, 2], [1, 3, 3], [3, 5, 2], [1, 4, 2], [2, 5, 2], [5, 6, 2], [1, 2, 4], [3, 8, 2]]
+  for (const [z, n, k] of oben) {
+    faelle.push({
+      art: 'oben', stufeS: 2,
+      rechnung: `${bruch(k * z, k * n)} = ${bruch(z, k * n)}`,
+      richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Richtig! Beim Kürzen teilt man oben und unten durch dieselbe Zahl.` },
+      falsch: [
+        { text: 'Es wurde durch eine falsche Zahl geteilt.', feedback: `Nein. Oben stimmt ${k * z} : ${k} = ${z}. Aber unten wurde gar nichts geteilt.` },
+        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Nein. Die Zahl oben ist kleiner geworden. Es wurde also gekürzt, aber nur oben.' },
+        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Nein. Der Nenner ${k * n} steht noch unten.` },
+      ],
+      fehlerText: `Oben wurde durch ${k} geteilt.\nUnten steht aber noch ${k * n}.\nUnten muss auch durch ${k} geteilt werden: ${k * n} : ${k} = ${n}.`,
+      hinweise: ['Schau, was oben und was unten passiert ist.', 'Beim Kürzen teilt man oben und unten durch dieselbe Zahl.', `Teile auch ${k * n} durch ${k}.`],
+      schritte: [{ titel: 'So geht es richtig', text: `Oben und unten durch ${k}.`, bild: null, kette: { brueche: [{ z: k * z, n: k * n }, { z, n }], teiler: [k], schritt: 1 } }],
+    })
+  }
+
+  // 6. Nicht ganz gekürzt
+  const nicht: [number, number, number][] = [[1, 2, 2], [3, 4, 2], [1, 3, 2], [2, 3, 2], [1, 4, 2], [3, 5, 2], [1, 2, 3], [2, 5, 2], [5, 6, 2], [1, 5, 3]]
+  for (const [z, n, b] of nicht) {
+    const gross = 2 * b
+    faelle.push({
+      art: 'nicht', stufeS: 2,
+      rechnung: `${bruch(gross * z, gross * n)} = ${bruch(b * z, b * n)}`,
+      richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Richtig! Man kann noch durch ${b} kürzen. Erst bei ${F({ z, n })} ist man fertig.` },
+      falsch: [
+        { text: 'Es wurde nur oben gekürzt.', feedback: 'Nein. Oben und unten wurden durch 2 geteilt.' },
+        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Nein. Die Zahlen sind kleiner geworden. Es wurde gekürzt.' },
+        { text: 'Es wurde falsch gerechnet.', feedback: `Nein. ${gross * z} : 2 = ${b * z} und ${gross * n} : 2 = ${b * n} stimmen. Aber es geht noch weiter.` },
+      ],
+      fehlerText: `Es wurde nur durch 2 gekürzt.\n${F({ z: b * z, n: b * n })} kann man noch kürzen: durch ${b}.\nDas Ergebnis ist ${F({ z, n })}.`,
+      hinweise: ['Rechne nach: Kann man das Ergebnis noch kürzen?', `Teile oben und unten durch ${b}.`, `Fertig ist man bei ${F({ z, n })}.`],
+      schritte: [{ titel: 'So geht es richtig', text: 'Weiter kürzen, bis es nicht mehr geht.', bild: null, kette: { brueche: [{ z: gross * z, n: gross * n }, { z: b * z, n: b * n }, { z, n }], teiler: [2, b], schritt: 2 } }],
+    })
+  }
+
+  // abwechseln, damit Fehlerarten gemischt kommen
+  const arten = ['plus', 'mal', 'geteilt', 'gemischt', 'oben', 'nicht']
+  const sortiert: Fall[] = []
+  for (let i = 0; i < 10; i++) for (const a of arten) sortiert.push(faelle.filter((f) => f.art === a)[i])
+  return sortiert.map((f, i): Aufgabe => {
+    const name = NAMEN[i % NAMEN.length]
+    return {
+      id: `fehler-finden-${f.art}-${i}`,
+      vorlage: 'fehler-finden',
+      schwierigkeit: f.stufeS as 1 | 2 | 3,
+      themaId,
+      stufe,
+      frage: `${name} rechnet: ${f.rechnung}. Was hat ${name} falsch gemacht?`,
+      bild: null,
+      antworten: [f.richtig, ...f.falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: f.hinweise,
+      erklaerung: {
+        schritte: [
+          { titel: `${name}s Rechnung`, text: f.rechnung, bild: null },
+          { titel: 'Hier liegt der Fehler', text: f.fehlerText, bild: null },
+          ...f.schritte,
+        ],
+        merkeTitel: 'Merke dir',
+        merkeBild: null,
+        merke: 'Prüfe jeden Schritt: Plus braucht gleiche Nenner, mal rechnet oben und unten, geteilt braucht den Kehrbruch.',
+        kontrolle: null,
+      },
+    }
+  })
+}
