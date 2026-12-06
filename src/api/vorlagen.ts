@@ -4248,8 +4248,8 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }
     if (muster === 4) {
       const rest = k - s
-      const nennerZahl = rest === b.n ? -1 : b.n
       const plusZahl = k + s
+      const nennerZahl = [rest, k, plusZahl].includes(b.n) ? -1 : b.n
       return {
         ...basisAufgabe,
         antworten: [{ text: String(rest), feedback: `Richtig! ${F(a)} : ${F(b)} = ${k} Stücke. ${k} − ${s} = ${rest}.` }],
