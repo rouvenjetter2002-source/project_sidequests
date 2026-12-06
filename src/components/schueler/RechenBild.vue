@@ -46,6 +46,8 @@ interface Teil {
   matt?: boolean
   marker?: boolean
   doppelt?: boolean
+  /** Bleibt auch im Endbild (ohne Animation) */
+  bleibt?: boolean
 }
 
 const ruhig = computed(() => {
@@ -182,6 +184,20 @@ const teile = computed<Teil[]>(() => {
     return t
   }
 
+  if (r.szene === 'prozent' && r.a) {
+    /* 100 Punkte: die ersten p leuchten. Rechts steht das Prozent und die Dezimalzahl. */
+    const p = r.a.z
+    const komma = String(p / 100).replace('.', ',')
+    for (let i = 0; i < 100; i++) {
+      const gefuellt = i < p
+      t.push({ art: 'kachel', x: 22 + (i % 10) * 15, y: 24 + Math.floor(i / 10) * 15, kw: 12, kh: 12, farbe: gefuellt ? 'g' : 'n', voll: gefuellt, bleibt: true, ein: gefuellt ? 0.2 + i * 0.012 : 0.1 })
+    }
+    const fertig = 0.5 + p * 0.012
+    t.push({ art: 'text', x: 262, y: 80, text: `${p} %`, farbe: 'g', ein: fertig, pop: true, gross: true })
+    t.push({ art: 'text', x: 262, y: 142, text: `= ${komma}`, farbe: 'a', ein: fertig + 0.9, pop: true, gross: true })
+    return t
+  }
+
   if (r.szene === 'gemischt' && r.a) {
     const { z, n } = r.a
     const g = Math.floor(z / n)
@@ -203,6 +219,17 @@ const teile = computed<Teil[]>(() => {
     t.push({ art: 'text', x: cx, y: NY, text: String(r.b.n), farbe: 'b', ein: 1.4, pop: true })
     t.push({ art: 'pille', x: 248, y: 184, text: `${g} · ${r.b.n}`, farbe: 'g', ein: 2.2 })
     t.push({ art: 'text', x: cx, y: ZY, text: String(r.b.z), farbe: 'a', ein: 2.7, pop: true, wechsel: 2.7, von: 'n', puls: true })
+    return t
+  }
+
+  if (r.szene === 'woerter' && r.liste) {
+    r.liste.forEach((e, i) => {
+      const y = 30 + i * 46
+      const ein = 0.2 + i * 0.6
+      t.push({ art: 'pille', x: 100, y, text: e.wort, farbe: 'g', ein, bleibt: true, pop: true })
+      t.push({ art: 'pfad', x: 0, y: 0, pfad: `M 186 ${y} L 232 ${y}`, farbe: 'g', ein: ein + 0.3, marker: true, bleibt: true })
+      t.push({ art: 'text', x: 284, y: y + 12, text: e.zeichen, farbe: 'g', ein: ein + 0.6, pop: true, gleich: true, bleibt: true })
+    })
     return t
   }
 
@@ -343,10 +370,10 @@ const sichtbarTeile = computed(() => {
   if (!ruhig.value) return teile.value
   const kuerz = !!props.rechnen.kuerzen && props.rechnen.szene === 'mal'
   return teile.value.filter((x) => {
-    if (x.art === 'pfad') return false
+    if (x.art === 'pfad' && !x.bleibt) return false
     if (x.aus !== undefined) return false
-    if (x.art === 'pille') return false
-    if (x.matt || x.flug || x.art === 'kachel') return false
+    if (x.art === 'pille' && !x.bleibt) return false
+    if (x.matt || x.flug || (x.art === 'kachel' && !x.bleibt)) return false
     if (kuerz && x.art !== 'text' && x.art !== 'linie') return false
     return true
   })
@@ -358,8 +385,10 @@ const beschreibung = computed(() => {
   if (r.szene === 'umrechnen' && r.b) return `${r.ganz} Ganze sind ${r.b.z} durch ${r.b.n}.`
   if (r.szene === 'gruppen' && r.a) return `${r.a.z} durch ${r.a.n} ergibt ${Math.floor(r.a.z / r.a.n)} Ganze und Rest ${r.a.z % r.a.n}.`
   if (r.szene === 'gemischt' && r.a) return `${r.a.z} durch ${r.a.n} ist ${Math.floor(r.a.z / r.a.n)} Ganze und ${r.a.z % r.a.n} durch ${r.a.n}.`
+  if (r.szene === 'prozent' && r.a) return `${r.a.z} von 100 Punkten leuchten. Das sind ${r.a.z} Prozent.`
   if (r.szene === 'umwandeln') return 'Beide gemischten Zahlen werden zu unechten Brüchen.'
   if (r.szene === 'ausdruck') return 'Eine Rechnung mit drei Brüchen. Ein Teil leuchtet auf: Er kommt zuerst.'
+  if (r.szene === 'woerter') return 'Schlüsselwörter und ihre Rechenzeichen.'
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''

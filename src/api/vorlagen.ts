@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -2938,6 +2938,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
           { titel: 'Rechnen', text: `Oben ${f.plus ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.`, bild: null, rechnen: { szene: f.plus ? 'plus' : 'minus', a: { z: A, n: kgv }, b: { z: B, n: kgv } } },
         ],
         merkeBild: null,
+        merkeRechnen: { szene: f.plus ? 'plus' : 'minus', a: { z: A, n: kgv }, b: { z: B, n: kgv }, ruhig: true },
         merke: 'Erst gleichnennerig machen.\nDann nur die Zähler rechnen.\nDer Nenner bleibt.',
         kontrolle: null,
       },
@@ -3014,7 +3015,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       { titel: 'Rechnen', text: 'Oben plus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'plus' as const, a: { z: A, n: kgv }, b: { z: B, n: kgv } } },
     ]
     if (ganz) {
-      schritte.push({ titel: 'Über 1', text: `${kgv} Teile sind ein Ganzes.\nEs bleiben ${s} − ${kgv} = ${rest} Teile übrig.\nAlso: 1 und ${bruch(rest, kgv)}.`, bild: null })
+      schritte.push({ titel: 'Ein Ganzes steckt drin', text: `${bruch(s, kgv)} = 1 ${bruch(rest, kgv)}\n${kgv} Teile sind ein Ganzes.`, bild: null, rechnen: { szene: 'gemischt', a: { z: s, n: kgv } } })
     }
     if (g > 1) {
       schritte.push(
@@ -3050,7 +3051,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       erklaerung: {
         schritte,
         merkeBild: null,
-        ...(g > 1 ? { merkeErweitern: er('merke') } : {}),
+        ...(g > 1 ? { merkeErweitern: er('merke') } : ganz ? { merkeRechnen: { szene: 'gemischt' as const, a: { z: s, n: kgv }, ruhig: true } } : { merkeRechnen: { szene: 'plus' as const, a: { z: A, n: kgv }, b: { z: B, n: kgv }, ruhig: true } }),
         merke: ganz ? 'Mehr als ein Ganzes?\nSchreibe: ganze Zahl und Rest.\nDen Rest kürzt du, wenn es geht.' : 'Nach dem Rechnen:\nKann ich kürzen?\nOben und unten durch dieselbe Zahl.',
         kontrolle: null,
       },
@@ -3768,8 +3769,10 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
       hinweise: ['Suche das Schlüsselwort im Satz: und, weniger, von, wie oft.', '«und», «dazu», «zusammen» heissen plus. «weniger» und «wegnehmen» heissen minus.', '«von» heisst mal. «Wie oft passt» heisst geteilt.'],
       erklaerung: {
         schritte: erkl,
+        merkeTitel: 'Schlüsselwörter',
         merkeBild: null,
-        merke: 'und, zusammen = +\nweniger, weg = −\nvon = ·\nwie oft passt = :',
+        merkeRechnen: { szene: 'woerter', liste: [{ wort: 'und, zusammen', zeichen: '+' }, { wort: 'weniger, weg', zeichen: '−' }, { wort: 'von', zeichen: '·' }, { wort: 'wie oft passt', zeichen: ':' }] },
+        merke: 'Das Wort im Satz sagt dir die Rechenart.',
         kontrolle: null,
       },
     }
@@ -4325,10 +4328,11 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       hinweise: [`Erweitere ${bruch(z, n)} so, dass unten 100 steht.`, `${n} · ${f} = 100. Rechne oben auch mal ${f}.`, `${z} · ${f} = ${p}. Also ${bruch(p, 100)}.`],
       erklaerung: {
         schritte: [
-          { titel: 'Unten 100', text: `Prozent heisst Hundertstel.\nErweitere ${bruch(z, n)} auf 100.`, bild: null, erweitern: { art: 'keine', n, k: z, f, phase: 'zaehler' } },
-          { titel: 'Prozent und Komma', text: `${bruch(p, 100)} = ${p} %\n${p} % = ${komma(p)}`, bild: null },
+          { titel: 'Auf Hundertstel erweitern', text: `Prozent heisst Hundertstel.\nErweitere ${bruch(z, n)} auf 100.`, bild: null, erweitern: { art: 'keine', n, k: z, f, phase: 'zaehler' } },
+          { titel: `${p} Prozent`, text: `${bruch(p, 100)} = ${p} % = ${komma(p)}`, bild: null, rechnen: { szene: 'prozent', a: { z: p, n: 100 } } },
         ],
         merkeBild: null,
+        merkeRechnen: { szene: 'prozent', a: { z: 75, n: 100 }, ruhig: true },
         merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
         kontrolle: null,
       },
@@ -4361,10 +4365,11 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       hinweise: [`${p} % heisst ${p} Hundertstel.`, `Schreibe ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
       erklaerung: {
         schritte: [
-          { titel: 'Hundertstel', text: `${p} % = ${bruch(p, 100)}`, bild: null },
+          { titel: `${p} Prozent`, text: `${p} % = ${bruch(p, 100)}`, bild: null, rechnen: { szene: 'prozent', a: { z: p, n: 100 } } },
           { titel: 'Kürzen', text: `Kürze so weit wie möglich.\n${bruch(p, 100)} = ${bruch(z, n)}`, bild: null, erweitern: { art: 'keine', n, k: z, f, kuerzen: true, phase: 'zaehler' } },
         ],
         merkeBild: null,
+        merkeRechnen: { szene: 'prozent', a: { z: p, n: 100 }, ruhig: true },
         merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
         kontrolle: null,
       },
@@ -4396,14 +4401,81 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       hinweise: [`Zwei Stellen nach dem Komma: Hundertstel.`, `${d} = ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
       erklaerung: {
         schritte: [
-          { titel: 'Hundertstel', text: `${d} = ${bruch(p, 100)}`, bild: null },
+          { titel: `${d} = ${p} Hundertstel`, text: `${d} = ${bruch(p, 100)}`, bild: null, rechnen: { szene: 'prozent', a: { z: p, n: 100 } } },
           { titel: 'Kürzen', text: `Kürze so weit wie möglich.\n${bruch(p, 100)} = ${bruch(z, n)}`, bild: null, erweitern: { art: 'keine', n, k: z, f, kuerzen: true, phase: 'zaehler' } },
         ],
         merkeBild: null,
+        merkeRechnen: { szene: 'prozent', a: { z: p, n: 100 }, ruhig: true },
         merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
         kontrolle: null,
       },
     })
   })
   return aufgaben
+}
+
+/**
+ * Gibt jeder Aufgabe, deren Merke-Karte nur Text hätte, ein Bild: das stärkste Bild aus den Schritten (ruhig, ohne Animation).
+ * Reihenfolge: Rechnung mit Klammern, Umwandeln, Schlüsselwort, Gemischte Zahl, danach die Rechnung selbst.
+ */
+export function mitMerkeBild(liste: Aufgabe[]): Aufgabe[] {
+  const rang = ['ausdruck', 'umwandeln', 'wort', 'gemischt', 'gruppen', 'plus', 'minus', 'mal', 'kehr']
+  return liste.map((a) => {
+    const e = a.erklaerung
+    if (!e || e.merkeBild || e.merkeVergleich || e.merkeZahlenstrahl || e.merkeMenge || e.merkeErweitern || e.merkeKette || e.merkeGleichnenner || e.merkeAddieren || e.merkeRechnen || e.merkeReihe) return a
+    const kandidaten = e.schritte.map((s) => s.rechnen).filter((r): r is ErklaerungsRechnen => !!r && rang.includes(r.szene))
+    kandidaten.sort((x, y) => rang.indexOf(x.szene) - rang.indexOf(y.szene))
+    const r = kandidaten[0]
+    if (!r) return a
+    const merkeRechnen: ErklaerungsRechnen = r.szene === 'gruppen' && r.a ? { szene: 'gemischt', a: r.a, ruhig: true } : { ...r, ruhig: true }
+    return { ...a, erklaerung: { ...e, merkeRechnen } }
+  })
+}
+
+/** Verständliche Titel für die Erklärungs-Karten (ersetzt allgemeine Titel wie «So geht es» durch das, worum es auf der Karte geht) */
+const TITEL_ALLGEMEIN: Record<string, string> = {
+  Gleichnennerig: 'Gleiche Nenner',
+  'Gemeinsamer Nenner': 'Gleiche Nenner',
+  'Schritt 1': 'Zuerst',
+  'Schritt 2': 'Dann',
+  Fertig: 'Ergebnis',
+  'Erstes Kürzen': 'Zuerst kürzen',
+  'Weiter kürzen': 'Noch einmal kürzen',
+  'Letztes Kürzen': 'Zum letzten Mal kürzen',
+  'Die gleiche Zahl': 'Gleiche Zahl gefunden',
+  'Stücke weg': 'Stücke abziehen',
+  'Das Bild': 'Zuerst das Bild',
+}
+const TITEL_VORLAGE: Record<string, Record<string, string>> = {
+  'bruchteil-gefaerbt': { 'So geht es': 'Den Bruch ablesen' },
+  'bruch-zu-bild': { 'So findest du das Bild': 'Das passende Bild finden' },
+  'bruch-sprechen': { 'So geht es': 'Wort und Bruch' },
+  'bruch-vergleichen': { 'So geht es': 'Welcher ist grösser?' },
+  'bruch-vergleichen-zaehler': { 'So geht es': 'Welcher ist grösser?' },
+  'bruch-haelfte': { 'So geht es': 'Mehr oder weniger als die Hälfte?' },
+  'zahlenstrahl-ablesen': { 'So geht es': 'Auf dem Zahlenstrahl ablesen' },
+  'zahlenstrahl-setzen': { 'So geht es': 'Auf dem Zahlenstrahl setzen' },
+  'bruch-ordnen': { 'So geht es': 'Der Grösse nach ordnen' },
+  'bruch-menge': { 'So geht es': 'Teile einer Menge' },
+  'erweitern-zahlen': { 'Der Bruch': 'Erweitern', 'Der Nenner': 'Unten mal', 'Der Zähler': 'Oben mal' },
+  'erweitern-eingabe': { 'Der Bruch': 'Erweitern', 'Der Nenner': 'Unten mal', 'Der Zähler': 'Oben mal' },
+  'erweitern-ergaenzen': { 'Die Aufgabe': 'Was fehlt?', 'Dasselbe oben': 'Oben dasselbe', 'Dasselbe unten': 'Unten dasselbe' },
+  'kuerzen-zahlen': { 'Der Bruch': 'Kürzen', 'Der Nenner': 'Unten geteilt', 'Der Zähler': 'Oben geteilt' },
+  gleichwertig: { 'Die Brüche': 'Sind sie gleich?', 'Der Nenner': 'Unten prüfen', 'Der Zähler': 'Oben prüfen' },
+  'kuerzen-maximal': { 'Die Aufgabe': 'Der Bruch' },
+  'kuerzen-eingabe': { 'Die Aufgabe': 'Der Bruch' },
+  'ergebnis-kuerzen': { 'Der Nenner': 'Unten geteilt', 'Der Zähler': 'Oben geteilt' },
+  'addieren-bild': { 'Zwei Brüche': 'Gleiche Nenner' },
+  'addieren-eingabe': { 'Zwei Brüche': 'Gleiche Nenner' },
+  'subtrahieren-bild': { 'Der Anfang': 'Gleiche Nenner' },
+  'subtrahieren-eingabe': { 'Der Anfang': 'Gleiche Nenner' },
+}
+export function titelPolieren(liste: Aufgabe[]): Aufgabe[] {
+  return liste.map((a) => {
+    const e = a.erklaerung
+    if (!e || e.schritte.length === 0) return a
+    const eigene = TITEL_VORLAGE[a.vorlage ?? ''] ?? {}
+    const neu = (t: string) => eigene[t] ?? (/^\p{Lu}\p{L}* isst$/u.test(t) ? 'Davon wird gegessen' : TITEL_ALLGEMEIN[t]) ?? t
+    return { ...a, erklaerung: { ...e, schritte: e.schritte.map((s) => ({ ...s, titel: neu(s.titel) })) } }
+  })
 }

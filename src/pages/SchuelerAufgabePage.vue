@@ -691,8 +691,10 @@ const feedbackText = computed(() => {
   if (a.eingabe || a.eingabe2) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
-const leisteLang = computed(() => klartext(feedbackText.value).length > 48)
-const feedbackFaktor = computed(() => (klartext(feedbackText.value).length > 110 ? 0.85 : 1))
+/* Brüche sind hoch und breit: jeder zählt wie zusätzliche Zeichen */
+const feedbackLaenge = computed(() => klartext(feedbackText.value).length + (feedbackText.value.match(/\{[^|{}]+\|[^|{}]+\}/g)?.length ?? 0) * 8)
+const leisteLang = computed(() => feedbackLaenge.value > 48)
+const feedbackFaktor = computed(() => (feedbackLaenge.value > 110 ? 0.85 : 1))
 /** Bild aus einer Datei oder aus fertig gezeichnetem SVG-Text. Als Bild geladen, also ohne Skripte. */
 const bildUrl = computed(() => {
   const b = aufgabe.value?.bild

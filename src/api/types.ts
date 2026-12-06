@@ -275,13 +275,15 @@ export interface ErklaerungsAddieren {
  * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
  */
 export interface ErklaerungsRechnen {
-  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln' | 'ausdruck'
+  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln' | 'ausdruck' | 'prozent' | 'woerter'
   a?: { z: number; n: number }
   b?: { z: number; n: number }
   ganz?: number
   /** wort: Das Schlüsselwort aus dem Satz und das Rechenzeichen, das daraus wird */
   wort?: string
   zeichen?: string
+  /** woerter: Mehrere Schlüsselwörter untereinander, jedes mit seinem Rechenzeichen */
+  liste?: { wort: string; zeichen: string }[]
   gemischt?: { g: number; z: number; n: number }[]
   ausdruck?: { brueche: { z: number; n: number }[]; zeichen: string[]; klammer?: boolean; zuerst: 0 | 1 }
   kuerzen?: { z: number; n: number }
