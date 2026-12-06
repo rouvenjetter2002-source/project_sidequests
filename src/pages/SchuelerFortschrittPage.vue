@@ -133,29 +133,32 @@ function ueben(fachId: string, themaId: string, zielId: string) {
           </button>
 
           <ul v-if="offen.has(f.fachId + t.themaId)" :id="`liste-${f.fachId}-${t.themaId}`" class="ziele">
-            <li v-for="z in t.ziele" :key="z.id" class="ziel">
-              <span class="ziel__text">
-                <span class="ziel__name">{{ z.name }}</span>
-                <span class="ziel__stufe">Level {{ z.stufe }}</span>
+            <li v-for="z in t.ziele" :key="z.id" class="ziel" :class="`ziel--${z.zustand}`">
+              <span class="ziel__kopf">
+                <span class="ziel__text">
+                  <span class="ziel__name">{{ z.name }}</span>
+                  <span class="ziel__level">Level {{ z.stufe }}</span>
+                </span>
+                <button
+                  v-if="z.zustand === 'ueben' || z.zustand === 'fast'"
+                  type="button"
+                  class="ueben"
+                  @click="ueben(f.fachId, t.themaId, z.id)"
+                >
+                  Üben
+                </button>
               </span>
-              <span class="treppe" role="img" :aria-label="`${WORT[z.zustand]}, Stufe ${stufeNr(z.zustand) + 1} von 4`">
-                <span
-                  v-for="(st, i) in STUFEN"
+              <ol class="stufen" :aria-label="`${WORT[z.zustand]}`">
+                <li
+                  v-for="(st, i) in STUFEN.slice(1)"
                   :key="st"
-                  class="treppe__stufe"
-                  :class="[i <= stufeNr(z.zustand) && z.zustand !== 'neu' ? `zu-${z.zustand}` : '', i === stufeNr(z.zustand) && z.zustand !== 'neu' ? 'treppe__stufe--jetzt' : '']"
-                  :style="{ height: `${12 + i * 9}px` }"
-                />
-              </span>
-              <span class="marke" :class="`zu-${z.zustand}`">{{ WORT[z.zustand] }}</span>
-              <button
-                v-if="z.zustand === 'ueben' || z.zustand === 'fast'"
-                type="button"
-                class="ueben"
-                @click="ueben(f.fachId, t.themaId, z.id)"
-              >
-                Üben
-              </button>
+                  class="stufen__schritt"
+                  :class="{ 'stufen__schritt--da': stufeNr(z.zustand) > i, 'stufen__schritt--jetzt': stufeNr(z.zustand) === i + 1 }"
+                >
+                  <span class="stufen__balken" :class="stufeNr(z.zustand) > i ? `zu-${z.zustand}` : ''" />
+                  <span class="stufen__name">{{ WORT[st] }}</span>
+                </li>
+              </ol>
               <p class="ziel__satz">{{ satz(z) }}</p>
             </li>
           </ul>
@@ -236,34 +239,37 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 }
 .pfeil--offen { transform: rotate(-135deg); }
 
-.ziele { margin: 0; padding: 0 var(--abstand-4) var(--abstand-3); list-style: none; display: flex; flex-direction: column; }
+.ziele { margin: 0; padding: 0 var(--abstand-4) var(--abstand-4); list-style: none; display: flex; flex-direction: column; }
 .ziel {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--abstand-2) var(--abstand-3);
-  padding: var(--abstand-3) 0;
-  border-top: var(--linie-duenn) solid var(--thema-rand);
+  flex-direction: column;
+  gap: var(--abstand-3);
+  margin-top: var(--abstand-3);
+  padding: var(--abstand-4);
+  border-radius: var(--radius);
+  background: var(--mix-flaeche);
+  border: var(--linie-duenn) solid var(--thema-rand);
 }
-.ziel__text { flex: 1 1 220px; display: flex; flex-direction: column; gap: var(--abstand-1); }
-.ziel__name { font-size: var(--text-normal); font-weight: var(--gewicht-mittel); }
-.ziel__stufe { font-size: var(--text-klein); color: var(--farbe-text-leise); }
-
-.treppe { display: flex; align-items: flex-end; gap: var(--abstand-1); height: 40px; }
-.treppe__stufe { width: 22px; border-radius: var(--radius-klein) var(--radius-klein) 0 0; background: var(--fort-leer); }
-.treppe__stufe--jetzt { outline: 2px solid var(--farbe-text-hell); outline-offset: 1px; }
-.ziel__satz { flex: 1 1 100%; margin: 0; font-size: var(--text-klein); color: var(--farbe-text-leise); }
-.marke {
-  padding: var(--abstand-1) var(--abstand-3);
-  border-radius: var(--radius-rund);
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-fett);
-  color: var(--farbe-auf-signal);
-}
+.ziel__kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
+.ziel__text { display: flex; flex-direction: column; gap: var(--abstand-1); min-width: 0; }
+.ziel__name { font-size: var(--text-gross); font-weight: var(--gewicht-halbfett); }
+.ziel__level { font-size: var(--text-klein); color: var(--farbe-text-leise); }
+.ziel__satz { margin: 0; font-size: var(--text-klein); color: var(--farbe-text-leise); }
 .zu-sicher { background: var(--fort-sicher); }
 .zu-fast { background: var(--fort-fast); }
 .zu-ueben { background: var(--fort-ueben); }
 .zu-neu { background: var(--fort-neu); }
+.ziel--neu .ziel__name { color: var(--farbe-text-leise); }
+
+.stufen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--abstand-2); margin: 0; padding: 0; list-style: none; }
+.stufen__schritt { display: flex; flex-direction: column; gap: var(--abstand-1); }
+.stufen__balken { height: 10px; border-radius: var(--radius-rund); background: var(--fort-leer); box-shadow: inset 0 1px 2px var(--farbe-abdunkeln); }
+.stufen__balken.zu-sicher { background: var(--fort-sicher); box-shadow: 0 0 10px color-mix(in srgb, var(--fort-sicher) 55%, transparent); }
+.stufen__balken.zu-fast { background: var(--fort-fast); box-shadow: 0 0 10px color-mix(in srgb, var(--fort-fast) 55%, transparent); }
+.stufen__balken.zu-ueben { background: var(--fort-ueben); box-shadow: 0 0 10px color-mix(in srgb, var(--fort-ueben) 55%, transparent); }
+.stufen__name { font-size: var(--text-klein); color: var(--farbe-text-leise); opacity: 0.55; }
+.stufen__schritt--jetzt .stufen__name { opacity: 1; color: var(--farbe-text-hell); font-weight: var(--gewicht-fett); }
+.stufen__schritt--da .stufen__name { opacity: 0.85; }
 
 .ueben {
   min-height: var(--hoehe-bedienelement-klein);
@@ -276,5 +282,6 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
   color: var(--aufg-knopf-text);
   box-shadow: var(--aufg-knopf-schatten);
 }
-.ueben:focus-visible, .thema__kopf:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
+.ueben:focus-visible, .thema__kopf:hover .thema__name { color: var(--farbe-akzent); }
+.thema__kopf:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
 </style>
