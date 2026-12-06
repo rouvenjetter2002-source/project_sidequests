@@ -1,5 +1,5 @@
 /* Wie lange die Animation einer Erklärungs-Karte dauert. Der Countdown vor «Weiter» ist genau so lang. */
-import type { ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
+import type { ErklaerungsRechnen, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsBild, ErklaerungsErweitern, ErklaerungsKette, ErklaerungsMenge, ErklaerungsVergleich, ErklaerungsZahlenstrahl } from '../../api'
 
 /** Zeit pro Teil beim Zählen (Sekunden) */
 export const SCHRITT = 0.13
@@ -120,4 +120,12 @@ function addierenTaktRoh(d: ErklaerungsAddieren) {
 }
 export function addierenDauer(d: ErklaerungsAddieren): number {
   return d.ruhig ? MINDESTENS : Math.max(MINDESTENS, addierenTakt(d).ende)
+}
+
+/** Rechnen mit Brüchen (Level 6): Länge der Animation. Muss zu RechenBild.vue passen. */
+export function rechnenDauer(r: ErklaerungsRechnen): number {
+  if (r.ruhig) return MINDESTENS
+  if (r.szene === 'ganze') return 3.0
+  if (r.szene === 'kehr') return 3.5
+  return r.kuerzen ? 6.0 : 4.8
 }

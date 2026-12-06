@@ -262,8 +262,23 @@ export interface ErklaerungsAddieren {
   passt?: boolean
   ruhig?: boolean
 }
+/**
+ * Rechnen mit Brüchen als Zahlen-Animation (Level 6).
+ * ganze: Die Zahl `ganz` wird zum Bruch {ganz|1}.
+ * kehr: {a} geteilt durch {b}. Zähler und Nenner von b tauschen den Platz, aus «:» wird «·». Ohne a: nur der Kehrbruch von b.
+ * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
+ */
+export interface ErklaerungsRechnen {
+  szene: 'ganze' | 'kehr' | 'mal'
+  a?: { z: number; n: number }
+  b?: { z: number; n: number }
+  ganz?: number
+  kuerzen?: { z: number; n: number }
+  /** Ohne Animation (Endbild), zum Beispiel auf der Merke-Karte */
+  ruhig?: boolean
+}
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -272,6 +287,7 @@ export interface Erklaerung {
   merkeKette?: ErklaerungsKette
   merkeGleichnenner?: ErklaerungsGleichnenner
   merkeAddieren?: ErklaerungsAddieren
+  merkeRechnen?: ErklaerungsRechnen
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */

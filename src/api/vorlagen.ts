@@ -3130,7 +3130,6 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         const gesehen = new Set<string>([bruch(s, n)])
         const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
         if (falsch.length < 3) continue
-        const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a: z, b: 0, mal: k, phase, ...(ruhig ? { ruhig: true } : {}) })
         const summeText = Array.from({ length: k }, () => bruch(z, n)).join(' + ')
         ergebnis.push({
           id: `mal-ganze-bild-${k}-${z}-${n}`,
@@ -3150,13 +3149,12 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           ],
           erklaerung: {
             schritte: [
-              { titel: `${k}-mal derselbe Bruch`, text: `Du hast ${k}-mal ${bruch(z, n)}.\nJeder Block ist ${bruch(z, n)}.`, bild: null, addieren: er('zeigen') },
-              { titel: 'Zusammenlegen', text: 'Lege die Blöcke nacheinander in einen Streifen.', bild: null, addieren: er('zusammen') },
-              { titel: 'Rechnen', text: `${k} · ${z} = ${s} Teile.\nDie Teile sind immer noch ${name}.`, bild: null, addieren: er('ergebnis') },
+              { titel: 'Eine Zahl ist ein Bruch', text: `${k} ist dasselbe wie {${k}|1}.`, bild: null, rechnen: { szene: 'ganze', ganz: k } },
+              { titel: 'Mal rechnen', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a: { z: k, n: 1 }, b: { z, n } } },
             ],
             merkeBild: null,
-            merkeAddieren: { n: 5, a: 1, b: 0, mal: 3, phase: 'ergebnis', ruhig: true },
-            merke: 'Bruch mal Zahl:\nZähler mal Zahl.\nDer Nenner bleibt.',
+            merkeRechnen: { szene: 'mal', a: { z: 3, n: 1 }, b: { z: 1, n: 4 }, ruhig: true },
+            merke: '3 ist dasselbe wie {3|1}.\nOben mal oben.\nUnten mal unten.',
             kontrolle: null,
           },
         })
@@ -3195,18 +3193,6 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const s = z * k
     const name = BRUCHNAME[n] ?? 'Zwölftel'
     const summeText = Array.from({ length: k }, () => bruch(z, n)).join(' + ')
-    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a: z, b: 0, mal: k, phase, ...(ruhig ? { ruhig: true } : {}) })
-    const schritte: Aufgabe['erklaerung']['schritte'] = gross
-      ? [
-          { titel: `${k}-mal derselbe Bruch`, text: `${k}-mal ${bruch(z, n)} heisst:\n${summeText}`, bild: null },
-          { titel: 'Rechnen', text: `Oben: ${k} · ${z} = ${s}.\nDie Teile sind immer noch ${name}.`, bild: null },
-          { titel: 'Der Nenner', text: `Der Nenner bleibt ${n}.\nErgebnis: ${bruch(s, n)}`, bild: null },
-        ]
-      : [
-          { titel: `${k}-mal derselbe Bruch`, text: `Du hast ${k}-mal ${bruch(z, n)}.\nJeder Block ist ${bruch(z, n)}.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Zusammenlegen', text: 'Lege die Blöcke nacheinander in einen Streifen.', bild: null, addieren: er('zusammen') },
-          { titel: 'Rechnen', text: `${k} · ${z} = ${s} Teile.\nDie Teile sind immer noch ${name}.`, bild: null, addieren: er('ergebnis') },
-        ]
     ergebnis.push({
       id: `mal-ganze-eingabe-${k}-${z}-${n}`,
       vorlage: 'mal-ganze-eingabe',
@@ -3231,10 +3217,13 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         },
       },
       erklaerung: {
-        schritte,
+        schritte: [
+          { titel: 'Eine Zahl ist ein Bruch', text: `${k} ist dasselbe wie {${k}|1}.`, bild: null, rechnen: { szene: 'ganze', ganz: k } },
+          { titel: 'Mal rechnen', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a: { z: k, n: 1 }, b: { z, n } } },
+        ],
         merkeBild: null,
-        ...(gross ? {} : { merkeAddieren: { n: 5, a: 1, b: 0, mal: 3, phase: 'ergebnis' as const, ruhig: true } }),
-        merke: 'Bruch mal Zahl:\nZähler mal Zahl.\nDer Nenner bleibt.',
+        merkeRechnen: { szene: 'mal', a: { z: 3, n: 1 }, b: { z: 1, n: 4 }, ruhig: true },
+        merke: '3 ist dasselbe wie {3|1}.\nOben mal oben.\nUnten mal unten.',
         kontrolle: null,
       },
     })
@@ -3282,19 +3271,6 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const gesehen = new Set<string>([richtig])
     const falsch = kandidaten.filter((x) => !x.text.includes('{0|') && !gesehen.has(x.text) && gesehen.add(x.text))
     if (falsch.length < 3) continue
-    const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a: z, b: 0, durch: k, phase, ...(ruhig ? { ruhig: true } : {}) })
-    const schritte: Aufgabe['erklaerung']['schritte'] = schnitt
-      ? [
-          { titel: 'Der Bruch', text: `Gefärbt ist ${bruch(1, n)}.\nDas teilst du durch ${k}.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Teilen', text: `Jedes Teil wird in ${k} kleinere Teile geschnitten.\nJetzt sind es ${n} · ${k} = ${n * k} Teile.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Ein Teil bleibt', text: `Das gefärbte Stück wird in ${k} gleiche Teile geteilt.\nNur 1 Teil bleibt gefärbt.`, bild: null, addieren: er('bleibt') },
-          { titel: 'Der neue Bruch', text: `${n * k} Teile im Ganzen, 1 Teil gefärbt.\nDas ist ${bruch(1, n * k)}.`, bild: null, addieren: er('ergebnis') },
-        ]
-      : [
-          { titel: 'Der Bruch', text: `Gefärbt sind ${z} Teile.\nDas teilst du durch ${k}.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Gruppen', text: `Verteile die ${z} Teile auf ${k} gleiche Gruppen.\n${z} : ${k} = ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'} pro Gruppe.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Eine Gruppe bleibt', text: `Eine Gruppe bleibt gefärbt: ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('bleibt') },
-        ]
     ergebnis.push({
       id: `teilen-ganze-bild-${k}-${z}-${n}`,
       vorlage: 'teilen-ganze-bild',
@@ -3318,10 +3294,14 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         ? [`Du teilst das gefärbte Stück in ${k} gleiche Teile.`, `Jedes Teil wird in ${k} kleinere Teile geschnitten. Wie viele Teile hat der Streifen dann?`, `Der Nenner ist jetzt ${n} · ${k}.`]
         : [`Du verteilst die ${z} gefärbten Teile auf ${k} gleiche Gruppen.`, `Rechne ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
-        schritte,
+        schritte: [
+          { titel: 'Eine Zahl ist ein Bruch', text: `${k} ist dasselbe wie {${k}|1}.`, bild: null, rechnen: { szene: 'ganze', ganz: k } },
+          { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a: { z, n }, b: { z: k, n: 1 } } },
+          { titel: 'Mal rechnen', text: schnitt ? 'Oben mal oben.\nUnten mal unten.' : 'Oben mal oben.\nUnten mal unten.\nZum Schluss kürzen.', bild: null, rechnen: { szene: 'mal', a: { z, n }, b: { z: 1, n: k }, ...(schnitt ? {} : { kuerzen: { z: z / k, n } }) } },
+        ],
         merkeBild: null,
-        merkeAddieren: schnitt ? { n: 2, a: 1, b: 0, durch: 3, phase: 'ergebnis', ruhig: true } : { n: 5, a: 4, b: 0, durch: 2, phase: 'ergebnis', ruhig: true },
-        merke: schnitt ? 'Bruch geteilt durch Zahl:\nDer Nenner wird mal Zahl.\nDie Teile werden kleiner.' : 'Zähler geteilt durch Zahl.\nDer Nenner bleibt.',
+        merkeRechnen: { szene: 'kehr', a: { z: 1, n: 2 }, b: { z: 3, n: 1 }, ruhig: true },
+        merke: 'Geteilt durch Zahl:\nErst den Kehrbruch.\nDann mal rechnen.',
         kontrolle: null,
       },
     })
@@ -3366,7 +3346,6 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   const anzahl = Math.min(120, alle.length)
   const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
-  const kaestchen = (x: number) => (x === 1 ? '1 Kästchen' : `${x} Kästchen`)
   const ergebnis: Aufgabe[] = []
   for (const { n1, z1, n2, z2 } of auswahl) {
     const s = z1 * z2
@@ -3382,7 +3361,6 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     /* Keine falsche Antwort darf gleich viel wie die richtige sein (zum Beispiel {2|6} und {1|3}). */
     const falsch = kandidaten.filter((x) => x.z * g !== s * x.n && !gesehen.has(x.text) && gesehen.add(x.text))
     if (falsch.length < 3) continue
-    const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n: n1, a: z1, b: 0, flaeche: { n: n2, z: z2 }, phase, ...(ruhig ? { ruhig: true } : {}) })
     ergebnis.push({
       id: `mal-bruch-bild-${n1}-${z1}-${n2}-${z2}`,
       vorlage: 'mal-bruch-bild',
@@ -3401,13 +3379,10 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ],
       erklaerung: {
         schritte: [
-          { titel: 'Der erste Bruch', text: `Das Rechteck hat ${n1} Spalten.\n${z1 === 1 ? '1 Spalte ist' : `${z1} Spalten sind`} blau.`, bild: null, addieren: er('zeigen') },
-          { titel: 'Der zweite Bruch', text: `Jetzt kommen ${n2} Zeilen.\n${z2 === 1 ? '1 Zeile ist' : `${z2} Zeilen sind`} rosa.`, bild: null, addieren: er('zusammen') },
-          { titel: 'Beide gefärbt', text: `Nur die violetten Kästchen zählen.\n${z1} · ${z2} = ${kaestchen(s)}.`, bild: null, addieren: er('bleibt') },
-          { titel: 'Der neue Bruch', text: `Im Ganzen: ${n1} · ${n2} = ${g} Kästchen.\nGefärbt: ${s}. Das ist ${richtig}.`, bild: null, addieren: er('ergebnis') },
+          { titel: 'Mal rechnen', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a: { z: z1, n: n1 }, b: { z: z2, n: n2 } } },
         ],
         merkeBild: null,
-        merkeAddieren: { n: 2, a: 1, b: 0, flaeche: { n: 3, z: 1 }, phase: 'ergebnis', ruhig: true },
+        merkeRechnen: { szene: 'mal', a: { z: 1, n: 2 }, b: { z: 3, n: 4 }, ruhig: true },
         merke: 'Bruch mal Bruch:\nOben mal oben.\nUnten mal unten.',
         kontrolle: null,
       },
@@ -3449,20 +3424,6 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const s = roh / t
     const g = g0 / t
     const kann = t > 1
-    const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n: n1, a: z1, b: 0, flaeche: { n: n2, z: z2 }, phase, ...(ruhig ? { ruhig: true } : {}) })
-    const kz = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n: g, k: s, f: t, kuerzen: true, phase })
-    const schritte: Aufgabe['erklaerung']['schritte'] = [
-      { titel: 'Das Rechteck', text: `Blau: ${bruch(z1, n1)}. Rosa: ${bruch(z2, n2)}.\nViolett ist beide Male gefärbt.`, bild: null, addieren: er('bleibt') },
-      { titel: 'Oben und unten', text: `Oben mal oben: ${z1} · ${z2} = ${roh}.\nUnten mal unten: ${n1} · ${n2} = ${g0}.`, bild: null },
-      { titel: 'Das Ergebnis', text: `Das Ergebnis ist ${bruch(roh, g0)}.${kann ? '\nDas geht noch kürzer.' : '\nMehr kannst du nicht kürzen.'}`, bild: null },
-    ]
-    if (kann) {
-      schritte.push(
-        { titel: 'Kürzen', text: `Oben und unten durch ${t} teilen.`, bild: null, erweitern: kz('bruch') },
-        { titel: 'Der Nenner', text: `Unten: ${g0} : ${t} = ${g}`, bild: null, erweitern: kz('nenner') },
-        { titel: 'Der Zähler', text: `Oben: ${roh} : ${t} = ${s}`, bild: null, erweitern: kz('zaehler') },
-      )
-    }
     ergebnis.push({
       id: `mal-bruch-eingabe-${n1}-${z1}-${n2}-${z2}`,
       vorlage: 'mal-bruch-eingabe',
@@ -3491,9 +3452,11 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         },
       },
       erklaerung: {
-        schritte,
+        schritte: [
+          { titel: 'Mal rechnen', text: kann ? 'Oben mal oben.\nUnten mal unten.\nZum Schluss kürzen.' : 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a: { z: z1, n: n1 }, b: { z: z2, n: n2 }, ...(kann ? { kuerzen: { z: s, n: g } } : {}) } },
+        ],
         merkeBild: null,
-        ...(kann ? { merkeErweitern: kz('merke') } : {}),
+        merkeRechnen: { szene: 'mal', a: { z: 2, n: 3 }, b: { z: 3, n: 4 }, kuerzen: { z: 1, n: 2 }, ruhig: true },
         merke: 'Bruch mal Bruch:\nOben mal oben.\nUnten mal unten.\nDann kürzen.',
         kontrolle: null,
       },
@@ -3559,7 +3522,6 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
     const f = n2 / n1
     const a = a1 * f
     const name = BRUCHNAME[n2] ?? 'Zwölftel'
-    const teile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
     const kandidaten = [
       { text: bruch(a1 * b, n1 * n2), feedback: 'Das wäre mal. Hier fragst du: Wie oft passt der Bruch hinein?' },
       { text: String(k + 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
@@ -3570,26 +3532,6 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
     const gesehen = new Set<string>([String(k)])
     const falsch = kandidaten.filter((x) => x.text !== '0' && !gesehen.has(x.text) && gesehen.add(x.text))
     if (!eingabe && falsch.length < 3) continue
-    const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', n = n2, anz = a, ruhig = false): ErklaerungsAddieren => ({ n, a: anz, b, passt: true, phase, ...(ruhig ? { ruhig: true } : {}) })
-    const schritte: Aufgabe['erklaerung']['schritte'] = [
-      gleichN
-        ? { titel: 'Der Bruch', text: `Gefärbt ist ${bruch(a1, n1)}.\nDas sind ${a} ${name}.`, bild: null, addieren: er('zeigen') }
-        : { titel: 'Der Bruch', text: `Gefärbt ist ${bruch(a1, n1)}.\nGeteilt durch ${bruch(b, n2)}.`, bild: null, addieren: { n: n1, a: a1, b: 0, passt: true, phase: 'zeigen' } },
-    ]
-    if (!gleichN) {
-      schritte.push({
-        titel: 'Gleiche Teile',
-        text: `${bruch(a1, n1)} = ${bruch(a, n2)}.\nJetzt haben beide den Nenner ${n2}.`,
-        bild: null,
-        erweitern: { art: 'keine', n: n1, k: a1, f, phase: 'zaehler' },
-      })
-    }
-    schritte.push(
-      { titel: 'Wie oft passt es?', text: `Eine Gruppe sind ${teile(b)} (${bruch(b, n2)}).\nZähle die Gruppen.`, bild: null, addieren: er('zusammen') },
-      { titel: 'Das Ergebnis', text: `${a} : ${b} = ${k}\n${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.`, bild: null, addieren: er('ergebnis') },
-      { titel: 'Der Kehrbruch', text: `Tausche Zähler und Nenner.\n${bruch(b, n2)} wird zu ${bruch(n2, b)}.`, bild: null },
-      { titel: 'Mal Kehrbruch', text: `Geteilt durch Bruch heisst: mal Kehrbruch.\n${bruch(a1, n1)} · ${bruch(n2, b)} = ${bruch(a1 * n2, n1 * b)} = ${k}`, bild: null },
-    )
     ergebnis.push({
       id: `${vorlage}-${n1}-${a1}-${n2}-${b}`,
       vorlage,
@@ -3612,21 +3554,24 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
                 gesamt: `Das sind die Teile im Ganzen. Du suchst: Wie oft passen ${b} ${name} in ${a} ${name}?`,
                 nenner: 'Das ist eine Zahl aus der Aufgabe. Gesucht ist: Wie oft passt der Bruch hinein?',
                 rest: k + 1 !== a && k + 1 !== n2 ? `Fast! Zähle noch einmal: ${a} ${name} in Gruppen zu ${b} ${name}.` : '',
-                sonst: 'Mache beide Brüche gleichnennerig. Dann teilst du Zähler durch Zähler.',
+                sonst: `Rechne mal den Kehrbruch: ${bruch(a1, n1)} · ${bruch(n2, b)}. Oben mal oben, unten mal unten. Kürze am Schluss.`,
               },
             },
           }
         : {}),
       hinweise: [
-        `Wie gross sind die Teile? ${bruch(b, n2)} sind ${name}.`,
-        gleichN ? `Beide Brüche haben den Nenner ${n1}. Zähle Teile.` : `Mache beide Brüche gleichnennerig. Der Nenner ist ${n2}.`,
-        `${bruch(a1, n1)} sind ${a} ${name}. Wie oft passen ${b} ${name} in ${a} ${name}?${eingabe ? ` Rechne ${a} : ${b}.` : ''}`,
+        `Geteilt durch einen Bruch heisst: mal den Kehrbruch.`,
+        `Der Kehrbruch von ${bruch(b, n2)} ist ${bruch(n2, b)}.`,
+        `Rechne ${bruch(a1, n1)} · ${bruch(n2, b)}. Oben mal oben, unten mal unten. Kürze am Schluss.`,
       ],
       erklaerung: {
-        schritte,
+        schritte: [
+          { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a: { z: a1, n: n1 }, b: { z: b, n: n2 } } },
+          { titel: 'Mal rechnen', text: 'Oben mal oben.\nUnten mal unten.\nZum Schluss kürzen.', bild: null, rechnen: { szene: 'mal', a: { z: a1, n: n1 }, b: { z: n2, n: b }, kuerzen: { z: k, n: 1 } } },
+        ],
         merkeBild: null,
-        merkeAddieren: { n: 8, a: 6, b: 2, passt: true, phase: 'ergebnis', ruhig: true },
-        merke: 'Geteilt durch Bruch:\nWie oft passt er hinein?\nOder: mal Kehrbruch.',
+        merkeRechnen: { szene: 'kehr', a: { z: 3, n: 4 }, b: { z: 1, n: 2 }, ruhig: true },
+        merke: 'Geteilt durch Bruch:\nErst den Kehrbruch.\nDann mal rechnen.',
         kontrolle: null,
       },
     })
@@ -3642,13 +3587,13 @@ function streuen<T>(liste: T[], anzahl: number): T[] {
 
 /**
  * Vorlage «Kehrbruch bilden» (Brüche, Stufe 6, Lernziel l6-teilen).
- * Zähler 1 bis 9, Nenner 2 bis 9, nicht gleich. Etwa 40 Aufgaben.
+ * Zähler 1 bis 9, Nenner 2 bis 9, nicht gleich (etwa 40 Aufgaben), dazu ganze Zahlen 2 bis 9 (zum Beispiel 3 = {3|1}, Kehrbruch {1|3}).
  */
 export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const faelle: { z: number; n: number }[] = []
   for (let n = 2; n <= 9; n++) for (let z = 1; z <= 9; z++) if (z !== n) faelle.push({ z, n })
   const ordnung = faelle.sort((x, y) => ((x.z * 7 + x.n * 3) % 11) - ((y.z * 7 + y.n * 3) % 11))
-  return streuen(ordnung, 40).map(({ z, n }) => {
+  const bruchAufgaben = streuen(ordnung, 40).map(({ z, n }): Aufgabe => {
     const richtig = bruch(n, z)
     const gesehen = new Set<string>([richtig])
     const kandidaten = [
@@ -3676,22 +3621,52 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         `Der Zähler wird zum Nenner: ${z} kommt unten hin. Der Nenner wird zum Zähler: ${n} kommt oben hin.`,
       ],
       erklaerung: {
-        schritte: [
-          { titel: 'Zähler und Nenner', text: `${bruch(z, n)} hat oben die ${z} und unten die ${n}.`, bild: null },
-          { titel: 'Tauschen', text: `Der Kehrbruch tauscht oben und unten.\n${bruch(z, n)} wird zu ${richtig}.`, bild: null },
-          { titel: 'Die Probe', text: `Bruch mal Kehrbruch gibt immer 1.\n${bruch(z, n)} · ${richtig} = ${bruch(z * n, n * z)} = 1`, bild: null },
-        ],
+        schritte: [{ titel: 'Der Kehrbruch', text: 'Tausche oben und unten.', bild: null, rechnen: { szene: 'kehr', b: { z, n } } }],
         merkeBild: null,
-        merke: 'Kehrbruch:\nZähler und Nenner tauschen.\nBruch mal Kehrbruch ist 1.',
+        merkeRechnen: { szene: 'kehr', b: { z: 3, n: 5 }, ruhig: true },
+        merke: 'Kehrbruch:\nOben und unten tauschen.',
         kontrolle: null,
       },
-    } satisfies Aufgabe
+    }
   })
+  const ganzeAufgaben = Array.from({ length: 8 }, (_, i): Aufgabe => {
+    const k = i + 2
+    const richtig = bruch(1, k)
+    return {
+      id: `kehrbruch-bilden-ganz-${k}`,
+      vorlage: 'kehrbruch-bilden',
+      schwierigkeit: 2,
+      themaId,
+      stufe,
+      frage: `Was ist der Kehrbruch von ${k}?`,
+      bild: null,
+      antworten: [
+        { text: richtig, feedback: `Richtig! ${k} ist dasselbe wie ${bruch(k, 1)}. Der Kehrbruch ist ${richtig}.` },
+        { text: String(k), feedback: `Die Zahl muss sich ändern. ${k} ist ${bruch(k, 1)}. Tausche oben und unten.` },
+        { text: bruch(k, k), feedback: `Oben ${k}, unten 1. Der Kehrbruch tauscht beide Zahlen.` },
+        { text: bruch(k + 1, 1), feedback: `Beim Kehrbruch tauschst du oben und unten. Du rechnest nicht plus.` },
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: [`${k} ist dasselbe wie ${bruch(k, 1)}.`, 'Beim Kehrbruch tauschen Zähler und Nenner den Platz.', `Oben steht ${k}, unten steht 1. Tausche die beiden.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Eine Zahl ist ein Bruch', text: `${k} ist dasselbe wie {${k}|1}.`, bild: null, rechnen: { szene: 'ganze', ganz: k } },
+          { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.', bild: null, rechnen: { szene: 'kehr', b: { z: k, n: 1 } } },
+        ],
+        merkeBild: null,
+        merkeRechnen: { szene: 'kehr', b: { z: 3, n: 1 }, ruhig: true },
+        merke: 'Kehrbruch:\nOben und unten tauschen.\n3 ist {3|1}, der Kehrbruch ist {1|3}.',
+        kontrolle: null,
+      },
+    }
+  })
+  return [...bruchAufgaben, ...ganzeAufgaben].sort((x, y) => ((x.id.length * 7 + x.id.charCodeAt(x.id.length - 1)) % 9) - ((y.id.length * 7 + y.id.charCodeAt(y.id.length - 1)) % 9))
 }
 
 /**
  * Vorlage «Geteilt = mal Kehrbruch» (Brüche, Stufe 6, Lernziel l6-teilen).
- * Das Kind wählt die richtige Rechnung mit Kehrbruch. Etwa 40 Aufgaben.
+ * Das Kind wählt die richtige Rechnung mit Kehrbruch. Etwa 40 Aufgaben mit Bruch durch Bruch, dazu 12 mit Bruch durch ganze Zahl.
  */
 export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const brueche: { z: number; n: number }[] = []
@@ -3699,19 +3674,21 @@ export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufg
   const paare: { a: number; b: number; c: number; d: number }[] = []
   for (const x of brueche) for (const y of brueche) if (x.z !== y.z || x.n !== y.n) paare.push({ a: x.z, b: x.n, c: y.z, d: y.n })
   const ordnung = paare.sort((p, q) => ((p.a * 5 + p.b * 3 + p.c * 7 + p.d) % 13) - ((q.a * 5 + q.b * 3 + q.c * 7 + q.d) % 13))
-  return streuen(ordnung, 40).map(({ a, b, c, d }) => {
+  /* c|d ist der Bruch nach dem Geteilt-Zeichen. Bei einer ganzen Zahl k ist es k|1 (die Aufgabe zeigt dann nur «k»). */
+  const baue = (a: number, b: number, c: number, d: number, ganz: boolean): Aufgabe => {
+    const zweiter = ganz ? String(c) : bruch(c, d)
     const richtig = `${bruch(a, b)} · ${bruch(d, c)}`
     return {
       id: `teilen-kehrbruch-wahl-${a}-${b}-${c}-${d}`,
       vorlage: 'teilen-kehrbruch-wahl',
-      schwierigkeit: 2,
+      schwierigkeit: ganz ? 1 : 2,
       themaId,
       stufe,
-      frage: `Du rechnest ${bruch(a, b)} : ${bruch(c, d)} mit dem Kehrbruch. Welche Rechnung stimmt?`,
+      frage: `Du rechnest ${bruch(a, b)} : ${zweiter} mit dem Kehrbruch. Welche Rechnung stimmt?`,
       bild: null,
       antworten: [
-        { text: richtig, feedback: `Richtig! Du rechnest mal den Kehrbruch von ${bruch(c, d)}. Das ist ${bruch(d, c)}.` },
-        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: `Da hast du nur das Zeichen geändert. Der zweite Bruch muss auch gedreht werden.` },
+        { text: richtig, feedback: `Richtig! Du rechnest mal den Kehrbruch von ${ganz ? bruch(c, 1) : bruch(c, d)}. Das ist ${bruch(d, c)}.` },
+        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: 'Da hast du nur das Zeichen geändert. Der zweite Bruch muss auch gedreht werden.' },
         { text: `${bruch(b, a)} · ${bruch(c, d)}`, feedback: 'Du hast den falschen Bruch gedreht. Gedreht wird der Bruch nach dem Geteilt-Zeichen.' },
         { text: `${bruch(b, a)} · ${bruch(d, c)}`, feedback: 'Du hast beide Brüche gedreht. Es wird nur der zweite Bruch gedreht.' },
       ],
@@ -3719,19 +3696,31 @@ export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufg
       mischen: true,
       hinweise: [
         'Geteilt durch einen Bruch heisst: mal den Kehrbruch.',
-        `Welcher Bruch steht nach dem Geteilt-Zeichen? Es ist ${bruch(c, d)}. Den drehst du.`,
+        ganz ? `${c} ist dasselbe wie ${bruch(c, 1)}. Diesen Bruch drehst du.` : `Welcher Bruch steht nach dem Geteilt-Zeichen? Es ist ${bruch(c, d)}. Den drehst du.`,
         `Der Kehrbruch von ${bruch(c, d)} ist ${bruch(d, c)}. Der erste Bruch bleibt ${bruch(a, b)}.`,
       ],
       erklaerung: {
         schritte: [
-          { titel: 'Welcher Bruch?', text: `Nach dem Geteilt-Zeichen steht ${bruch(c, d)}.\nDen Bruch drehst du.`, bild: null },
-          { titel: 'Der Kehrbruch', text: `${bruch(c, d)} wird zu ${bruch(d, c)}.`, bild: null },
-          { titel: 'Mal rechnen', text: `Das Zeichen wird zu mal.\n${bruch(a, b)} : ${bruch(c, d)} = ${richtig}`, bild: null },
+          ...(ganz ? [{ titel: 'Eine Zahl ist ein Bruch', text: `${c} ist dasselbe wie {${c}|1}.`, bild: null, rechnen: { szene: 'ganze' as const, ganz: c } }] : []),
+          { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr' as const, a: { z: a, n: b }, b: { z: c, n: d } } },
         ],
         merkeBild: null,
-        merke: 'Geteilt durch Bruch:\nZweiten Bruch drehen.\nDann mal rechnen.',
+        merkeRechnen: { szene: 'kehr', a: { z: 3, n: 4 }, b: { z: 1, n: 2 }, ruhig: true },
+        merke: 'Geteilt durch Bruch:\nErst den Kehrbruch.\nDann mal rechnen.',
         kontrolle: null,
       },
-    } satisfies Aufgabe
-  })
+    }
+  }
+  const bruchAufgaben = streuen(ordnung, 40).map(({ a, b, c, d }) => baue(a, b, c, d, false))
+  const ganzeAufgaben: Aufgabe[] = []
+  for (let k = 2; k <= 7; k++) {
+    const gewaehlt = new Set<string>()
+    for (const x of [brueche[(k * 5) % brueche.length], brueche[(k * 11 + 3) % brueche.length], brueche[(k * 3 + 7) % brueche.length]]) {
+      if (gewaehlt.size < 2 && !gewaehlt.has(bruch(x.z, x.n))) {
+        gewaehlt.add(bruch(x.z, x.n))
+        ganzeAufgaben.push(baue(x.z, x.n, k, 1, true))
+      }
+    }
+  }
+  return [...bruchAufgaben, ...ganzeAufgaben]
 }
