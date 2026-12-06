@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Die Erklärung zum Durchklicken: eine Karte pro Schritt, am Ende der Merksatz.
    «Weiter» ist gesperrt, bis der Kreis-Countdown abgelaufen ist (nur beim ersten Mal pro Karte). */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Erklaerung } from '../../api'
 import BruchText from './BruchText.vue'
 import ErklaerungsBild from './ErklaerungsBild.vue'
@@ -14,7 +14,7 @@ import GleichnennerBild from './GleichnennerBild.vue'
 import AddierenBild from './AddierenBild.vue'
 import RechenBild from './RechenBild.vue'
 import BruchReihe from './BruchReihe.vue'
-import { bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gleichnennerDauer, ketteDauer, mengeDauer, vergleichDauer, zahlenstrahlDauer } from './erklaerungsZeit'
+import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gleichnennerDauer, ketteDauer, mengeDauer, vergleichDauer, zahlenstrahlDauer } from './erklaerungsZeit'
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
 /** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
@@ -34,8 +34,20 @@ const letzte = computed(() => karte.value === karten.value.length - 1)
 const fortschritt = ref(0)
 const freiBis = ref(-1)
 const frei = computed(() => fortschritt.value >= 1)
-/** Der Countdown dauert so lange wie die Animation der Karte */
-const dauer = computed(() => (aktuell.value.reihe ? (aktuell.value.reihe.ruhig ? 1.5 : 1.4 + aktuell.value.reihe.faelle.length * 0.45) : aktuell.value.rechnen ? rechnenDauer(aktuell.value.rechnen) : aktuell.value.addieren ? addierenDauer(aktuell.value.addieren) : aktuell.value.gleichnenner ? gleichnennerDauer(aktuell.value.gleichnenner) : aktuell.value.kette ? ketteDauer(aktuell.value.kette) : aktuell.value.erweitern ? erweiternDauer(aktuell.value.erweitern) : aktuell.value.menge ? mengeDauer(aktuell.value.menge) : aktuell.value.zahlenstrahl ? zahlenstrahlDauer(aktuell.value.zahlenstrahl) : aktuell.value.vergleich ? vergleichDauer(aktuell.value.vergleich) : bildDauer(aktuell.value.bild)) * props.faktor)
+/** Gemessene Länge der Animationen auf der Karte (Sekunden). Der Countdown endet genau, wenn die letzte Animation fertig ist. */
+const kartenElement = ref<HTMLElement | null>(null)
+const gemessen = ref<number | null>(null)
+function messen() {
+  const el = kartenElement.value
+  if (!el || typeof el.getAnimations !== 'function') return
+  let ende = 0
+  for (const a of el.getAnimations({ subtree: true })) {
+    const t = a.effect?.getComputedTiming()
+    if (t && Number.isFinite(t.endTime)) ende = Math.max(ende, Number(t.endTime))
+  }
+  gemessen.value = Math.max(MINDESTENS, ende / 1000 + 0.15)
+}
+const dauer = computed(() => gemessen.value !== null ? gemessen.value * props.faktor : (aktuell.value.reihe ? (aktuell.value.reihe.ruhig ? 1.5 : 1.4 + aktuell.value.reihe.faelle.length * 0.45) : aktuell.value.rechnen ? rechnenDauer(aktuell.value.rechnen) : aktuell.value.addieren ? addierenDauer(aktuell.value.addieren) : aktuell.value.gleichnenner ? gleichnennerDauer(aktuell.value.gleichnenner) : aktuell.value.kette ? ketteDauer(aktuell.value.kette) : aktuell.value.erweitern ? erweiternDauer(aktuell.value.erweitern) : aktuell.value.menge ? mengeDauer(aktuell.value.menge) : aktuell.value.zahlenstrahl ? zahlenstrahlDauer(aktuell.value.zahlenstrahl) : aktuell.value.vergleich ? vergleichDauer(aktuell.value.vergleich) : bildDauer(aktuell.value.bild)) * props.faktor)
 const rest = computed(() => Math.max(1, Math.ceil((1 - fortschritt.value) * dauer.value)))
 let raf = 0
 
@@ -60,7 +72,12 @@ function starte() {
   }
   raf = requestAnimationFrame(schritt)
 }
-watch(karte, starte, { immediate: true })
+watch(karte, () => {
+  gemessen.value = null
+  starte()
+  nextTick(() => requestAnimationFrame(() => requestAnimationFrame(messen)))
+}, { immediate: true })
+onMounted(() => nextTick(() => requestAnimationFrame(() => requestAnimationFrame(messen))))
 
 function weiter() {
   if (!frei.value) return
@@ -100,7 +117,7 @@ const UMFANG = 2 * Math.PI * 15
       </ol>
     </div>
 
-    <div :key="karte" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
+    <div :key="karte" ref="kartenElement" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
       <BruchReihe v-if="aktuell.reihe" :key="`f${karte}`" :reihe="aktuell.reihe" class="erk__bild" />
       <RechenBild v-else-if="aktuell.rechnen" :key="`r${karte}`" :rechnen="aktuell.rechnen" class="erk__bild" />
       <AddierenBild v-else-if="aktuell.addieren" :key="`a${karte}`" :addieren="aktuell.addieren" class="erk__bild" />
