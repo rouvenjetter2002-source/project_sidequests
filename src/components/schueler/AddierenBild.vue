@@ -85,7 +85,8 @@ const teileMal = computed<Teil[]>(() => {
   const n = d.value.n
   const farbe = (g: number) => (g % 2 === 0 ? ('a' as const) : ('b' as const))
   const luecke = k > 1 ? Math.min(14, (BREITE - 2 * RAND - k * z * w.value) / (k - 1)) : 0
-  const obenX = (g: number, i: number) => RAND + g * (z * w.value + luecke) + i * w.value
+  const oben0 = (BREITE - (k * z * w.value + (k - 1) * luecke)) / 2
+  const obenX = (g: number, i: number) => oben0 + g * (z * w.value + luecke) + i * w.value
   const untenX = (g: number, i: number) => RAND + (g * z + i) * w.value
   if (phase.value === 'zeigen') {
     return Array.from({ length: k * z }, (_, p): Teil => {

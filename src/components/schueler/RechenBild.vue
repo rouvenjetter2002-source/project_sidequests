@@ -394,6 +394,38 @@ const sichtbarTeile = computed(() => {
   })
 })
 
+/** Inhalt waagrecht mittig: Der Endzustand (ohne Teile, die wieder verschwinden) wird in die Bildmitte geschoben. */
+const versatz = computed(() => {
+  let von = Infinity
+  let bis = -Infinity
+  for (const x of sichtbarTeile.value) {
+    if (x.aus !== undefined || x.flug || x.matt) continue
+    let a = x.x
+    let b = x.x
+    if (x.art === 'text') {
+      const w = ((x.text ?? '').length * schrift(x) * 0.6) / 2
+      a = x.x - w
+      b = x.x + w
+    } else if (x.art === 'linie') b = x.x2 ?? x.x
+    else if (x.art === 'kachel') b = x.x + (x.kw ?? 0)
+    else if (x.art === 'pille') {
+      a = pilleX(x) - breitePille(x.text) / 2
+      b = pilleX(x) + breitePille(x.text) / 2
+    } else if (x.art === 'pfad' && x.pfad) {
+      const zahlen = [...x.pfad.matchAll(/[ML]\s*(-?[\d.]+)/g)].map((m) => Number(m[1]))
+      if (zahlen.length) {
+        a = Math.min(...zahlen)
+        b = Math.max(...zahlen)
+      }
+    }
+    von = Math.min(von, a)
+    bis = Math.max(bis, b)
+  }
+  if (!Number.isFinite(von)) return 0
+  const v = W / 2 - (von + bis) / 2
+  return Math.abs(v) < 6 ? 0 : Math.max(-90, Math.min(90, v))
+})
+
 const beschreibung = computed(() => {
   const r = props.rechnen
   const f = (q: { z: number; n: number }) => `${q.z} durch ${q.n}`
@@ -421,6 +453,7 @@ const beschreibung = computed(() => {
         <marker id="rb-pfeil-b" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="rb__kopf rb__kopf--b" /></marker>
         <marker id="rb-pfeil-g" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="rb__kopf rb__kopf--g" /></marker>
       </defs>
+      <g :transform="`translate(${versatz} 0)`">
       <template v-for="(x, i) in sichtbarTeile" :key="i">
         <circle v-if="x.art === 'text' && x.text === '·'" class="rb__zahl" :cx="x.x" :cy="x.y - schrift(x) * 0.33" :r="schrift(x) * 0.13" :style="bauStil(x)" />
         <text v-else-if="x.art === 'text'" class="rb__zahl" :class="{ 'rb__zahl--gross': x.gross, 'rb__zahl--matt': x.matt }" :x="x.x" :y="x.y" text-anchor="middle" :font-size="x.gross ? FS + 12 : x.klein ? 26 : x.gleich ? 36 : FS" :style="bauStil(x)">{{ x.text }}</text>
@@ -432,6 +465,7 @@ const beschreibung = computed(() => {
           <text :x="pilleX(x)" :y="x.y + 5" text-anchor="middle">{{ x.text }}</text>
         </g>
       </template>
+      </g>
     </svg>
   </div>
 </template>
