@@ -710,7 +710,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     schritte: [
       {
         titel: 'So geht es',
-        text: `Unten steht überall ${n}: Alle Teile sind gleich gross.\nDarum zählst du nur die gefärbten Teile.\n${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${gross ? 'grösser' : 'kleiner'}.`,
+        text: `Unten steht überall ${n}: gleich grosse Teile.\n${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${gross ? 'grösser' : 'kleiner'}.`,
         bild: null,
         vergleich: { n, zahlen, gross },
       },
@@ -1010,7 +1010,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     merkeTitel: 'Merke dir',
     merkeBild: null,
     merkeVergleich: { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true },
-    merke: 'Rechne den Zähler mal 2 und vergleiche mit dem Nenner.\nKleiner: weniger als die Hälfte.\nGleich: genau die Hälfte.\nGrösser: mehr als die Hälfte.',
+    merke: 'Zähler mal 2, dann mit dem Nenner vergleichen:\nKleiner: weniger als die Hälfte.\nGleich: genau die Hälfte.\nGrösser: mehr als die Hälfte.',
     kontrolle: null,
   })
   const hinweise = (n: number): string[] => [
@@ -1167,7 +1167,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
     merkeTitel: 'Merke dir',
     merkeBild: null,
     merkeZahlenstrahl: { n: 5, z: 3, ruhig: true },
-    merke: 'Nenner: Anzahl Abschnitte zwischen 0 und 1.\nZähler: Anzahl Abschnitte von 0 bis zum Punkt.\nZähle die Abschnitte, nicht die Striche!',
+    merke: 'Nenner: Abschnitte von 0 bis 1.\nZähler: Abschnitte von 0 bis zum Punkt.\nZähle Abschnitte, nicht Striche!',
     kontrolle: null,
   })
 
@@ -1311,7 +1311,7 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
     merke,
     kontrolle: null,
   })
-  const MERKE_SETZEN = 'Nenner: Anzahl Abschnitte zwischen 0 und 1.\nZähler: So viele Abschnitte gehst du von der 0 aus.\nZähle die Abschnitte, nicht die Striche!'
+  const MERKE_SETZEN = 'Nenner: Abschnitte von 0 bis 1.\nZähler: So viele Abschnitte gehst du von der 0 aus.\nZähle Abschnitte, nicht Striche!'
 
   /** Rückmeldung für jeden Strich, den das Kind antippen kann (0 bis n) */
   const rueckFuerStriche = (z: number, n: number): string[] =>
