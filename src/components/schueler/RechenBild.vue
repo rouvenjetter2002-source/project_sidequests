@@ -234,9 +234,9 @@ const teile = computed<Teil[]>(() => {
   }
 
   if (r.szene === 'wort' && r.wort && r.zeichen) {
-    t.push({ art: 'pille', x: 100, y: 92, text: r.wort, farbe: 'g', ein: 0.2 })
-    t.push({ art: 'pfad', x: 0, y: 0, pfad: 'M 176 92 L 226 92', farbe: 'g', ein: 1.0, marker: true })
-    t.push({ art: 'text', x: 280, y: 118, text: r.zeichen, farbe: 'g', ein: 1.5, pop: true, gross: true, wechsel: 1.5, von: 'n', puls: true })
+    t.push({ art: 'pille', x: 100, y: 92, text: r.wort, farbe: 'g', ein: 0.2, bleibt: true })
+    t.push({ art: 'pfad', x: 0, y: 0, pfad: 'M 176 92 L 226 92', farbe: 'g', ein: 1.0, marker: true, bleibt: true })
+    t.push({ art: 'text', x: 280, y: 110, text: r.zeichen, farbe: 'g', ein: 1.5, pop: true, gross: true, wechsel: 1.5, von: 'n', puls: true })
     return t
   }
 
@@ -338,6 +338,9 @@ const teile = computed<Teil[]>(() => {
   return t
 })
 
+/** Schriftgrösse eines Textteils */
+const schrift = (x: Teil) => (x.gross ? FS.value + 12 : x.klein ? 26 : x.gleich ? 36 : FS.value)
+
 function bauStil(x: Teil): Record<string, string> {
   const s: Record<string, string> = {}
   const farbe = x.wechsel !== undefined && !ruhig.value ? (x.von ?? 'n') : x.farbe
@@ -416,7 +419,8 @@ const beschreibung = computed(() => {
         <marker id="rb-pfeil-g" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="rb__kopf rb__kopf--g" /></marker>
       </defs>
       <template v-for="(x, i) in sichtbarTeile" :key="i">
-        <text v-if="x.art === 'text'" class="rb__zahl" :class="{ 'rb__zahl--gross': x.gross, 'rb__zahl--matt': x.matt }" :x="x.x" :y="x.y" text-anchor="middle" :font-size="x.gross ? FS + 12 : x.klein ? 26 : x.gleich ? 36 : FS" :style="bauStil(x)">{{ x.text }}</text>
+        <circle v-if="x.art === 'text' && x.text === '·'" class="rb__zahl" :cx="x.x" :cy="x.y - schrift(x) * 0.33" :r="schrift(x) * 0.13" :style="bauStil(x)" />
+        <text v-else-if="x.art === 'text'" class="rb__zahl" :class="{ 'rb__zahl--gross': x.gross, 'rb__zahl--matt': x.matt }" :x="x.x" :y="x.y" text-anchor="middle" :font-size="x.gross ? FS + 12 : x.klein ? 26 : x.gleich ? 36 : FS" :style="bauStil(x)">{{ x.text }}</text>
         <rect v-else-if="x.art === 'kachel'" class="rb__kachel" :class="{ 'rb__kachel--voll': x.voll }" :x="x.x" :y="x.y" :width="x.kw" :height="x.kh" rx="12" :style="bauStil(x)" />
         <line v-else-if="x.art === 'linie'" class="rb__linie" :x1="x.x" :x2="x.x2" :y1="x.y" :y2="x.y" :style="bauStil(x)" />
         <path v-else-if="x.art === 'pfad'" class="rb__pfad" :class="`rb__pfad--${x.farbe}`" :d="x.pfad" pathLength="1" :marker-end="`url(#rb-pfeil-${x.farbe})`" :marker-start="x.doppelt ? `url(#rb-pfeil-${x.farbe})` : undefined" :style="bauStil(x)" />
