@@ -3,22 +3,22 @@
   Die Bilder liegen in figuren/roboter: lauf (ein ganzer Schritt-Zyklus zum Wiederholen) und steht.
   Der Roboter läuft pro Station ganze Zyklen. Er beginnt und endet langsam, in der Mitte läuft er im Takt des Videos,
   so rutschen die Füsse nicht, egal wie gross die Figur gezeichnet wird.
-  Alle Wege in Bildpunkten der Bilder (Bildhöhe 299).
+  Alle Wege in Bildpunkten der Bilder (Bildhöhe 400).
 */
 import type { Laufplan } from './katzeAblauf'
 
-export const ROBOTER_BREITE = 264
-export const ROBOTER_HOEHE = 299
-export const ROBOTER_FPS = 30
+export const ROBOTER_BREITE = 255
+export const ROBOTER_HOEHE = 400
+export const ROBOTER_FPS = 60
 /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */
-export const ROBOTER_UNTEN = 0.035
+export const ROBOTER_UNTEN = 0.032
 
 /** Bilder pro Schritt-Zyklus */
-const N = 20
+const N = 56
 /** Weg pro Zyklus */
-const LDX = 127.2
+const LDX = 154.9
 /** Bild im Zyklus, das dem Stehen am ähnlichsten sieht (Start und Ende) */
-const P0 = 6
+const P0 = 12
 
 /** Anteil der Zeit, in dem der Roboter anfährt und abbremst */
 const RAMPE = 0.15
