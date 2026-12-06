@@ -2607,7 +2607,7 @@ function streifenZweiFarbenSvg(n: number, a: number, b: number): string {
 }
 
 /**
- * Vorlage «Addieren mit Bild» (Brüche, Stufe 5, Lernziel l5-addieren, Multiple Choice).
+ * Vorlage «Addieren mit Bild» (Brüche, Stufe 5, Lernziel l5-gleich, Multiple Choice).
  * {a|n} + {b|n}: Ein Streifen mit n Teilen, a blau, b rosa. Die Summe ist kleiner als 1 und lässt sich nicht kürzen.
  * Nenner 3 bis 12.
  */
@@ -2667,7 +2667,7 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 }
 
 /**
- * Vorlage «Selbst addieren (Eingabe)» (Brüche, Stufe 5, Lernziel l5-addieren).
+ * Vorlage «Selbst addieren (Eingabe)» (Brüche, Stufe 5, Lernziel l5-gleich).
  * {a|n} + {b|n}: Das Kind tippt Zähler und Nenner des Ergebnisses (beide Felder leer, kein Bild).
  * Die Summe ist kleiner als 1 und lässt sich nicht kürzen. Nenner 3 bis 12.
  */
@@ -2746,7 +2746,7 @@ function streifenMinusSvg(n: number, r: number, b: number): string {
 }
 
 /**
- * Vorlage «Subtrahieren mit Bild» (Brüche, Stufe 5, Lernziel l5-subtrahieren, Multiple Choice).
+ * Vorlage «Subtrahieren mit Bild» (Brüche, Stufe 5, Lernziel l5-gleich, Multiple Choice).
  * {a|n} − {b|n}: Ein Streifen mit n Teilen, a Teile sind da, b davon sind durchgestrichen. Das Ergebnis lässt sich nicht kürzen. Nenner 3 bis 12.
  */
 export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -2805,7 +2805,7 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
 }
 
 /**
- * Vorlage «Selbst subtrahieren (Eingabe)» (Brüche, Stufe 5, Lernziel l5-subtrahieren).
+ * Vorlage «Selbst subtrahieren (Eingabe)» (Brüche, Stufe 5, Lernziel l5-gleich).
  * {a|n} − {b|n}: Das Kind tippt Zähler und Nenner des Ergebnisses (beide Felder leer, kein Bild). Das Ergebnis lässt sich nicht kürzen. Nenner 3 bis 12.
  */
 export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
