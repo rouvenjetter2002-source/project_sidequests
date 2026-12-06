@@ -125,6 +125,7 @@ export function addierenDauer(d: ErklaerungsAddieren): number {
 /** Rechnen mit Brüchen (Level 6): Länge der Animation. Muss zu RechenBild.vue passen. */
 export function rechnenDauer(r: ErklaerungsRechnen): number {
   if (r.ruhig) return MINDESTENS
+  if (r.szene === 'wort') return 2.6
   if (r.szene === 'ganze') return 3.0
   if (r.szene === 'kehr') return 3.5
   return r.kuerzen ? 6.4 : 5.6

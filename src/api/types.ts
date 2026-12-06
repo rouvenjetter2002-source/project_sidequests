@@ -270,10 +270,13 @@ export interface ErklaerungsAddieren {
  * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
  */
 export interface ErklaerungsRechnen {
-  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus'
+  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort'
   a?: { z: number; n: number }
   b?: { z: number; n: number }
   ganz?: number
+  /** wort: Das Schlüsselwort aus dem Satz und das Rechenzeichen, das daraus wird */
+  wort?: string
+  zeichen?: string
   kuerzen?: { z: number; n: number }
   /** Ohne Animation (Endbild), zum Beispiel auf der Merke-Karte */
   ruhig?: boolean

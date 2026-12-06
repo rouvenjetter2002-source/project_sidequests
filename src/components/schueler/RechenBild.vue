@@ -83,6 +83,13 @@ const teile = computed<Teil[]>(() => {
   const zeichen = (x: number, s: string, ein: number, o: { aus?: number; farbe?: Farbe; pop?: boolean } = {}) =>
     t.push({ art: 'text', x, y: LY + 14, text: s, farbe: o.farbe ?? 'n', ein, aus: o.aus, pop: o.pop, gross: true })
 
+  if (r.szene === 'wort' && r.wort && r.zeichen) {
+    t.push({ art: 'pille', x: 100, y: 92, text: r.wort, farbe: 'g', ein: 0.2 })
+    t.push({ art: 'pfad', x: 0, y: 0, pfad: 'M 176 92 L 226 92', farbe: 'g', ein: 1.0, marker: true })
+    t.push({ art: 'text', x: 280, y: 118, text: r.zeichen, farbe: 'g', ein: 1.5, pop: true, gross: true, wechsel: 1.5, von: 'n', puls: true })
+    return t
+  }
+
   if (r.szene === 'ganze' && r.ganz !== undefined) {
     const g = r.ganz
     t.push({ art: 'text', x: 78, y: LY + 22, text: String(g), farbe: 'n', ein: 0.1, gross: true })
@@ -207,7 +214,7 @@ function bauStil(x: Teil): Record<string, string> {
 }
 
 const pilleX = (x: Teil) => Math.min(x.x, W - 6 - breitePille(x.text) / 2)
-const breitePille = (text?: string) => (text ?? '').length * 10 + 34
+const breitePille = (text?: string) => Math.max(60, (text ?? '').length * 10 + 34)
 
 const sichtbarTeile = computed(() => {
   if (!ruhig.value) return teile.value
@@ -225,6 +232,7 @@ const sichtbarTeile = computed(() => {
 const beschreibung = computed(() => {
   const r = props.rechnen
   const f = (q: { z: number; n: number }) => `${q.z} durch ${q.n}`
+  if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''
   if (r.a && r.b && r.szene !== 'mal') return `${f(r.a)} ${r.szene === 'plus' ? 'plus' : 'minus'} ${f(r.b)}: Oben wird gerechnet, der Nenner bleibt.`

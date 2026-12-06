@@ -42,6 +42,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l6-ganze', stufe: 6, name: 'Brüche mit ganzen Zahlen multiplizieren und teilen', vorlagen: ['mal-ganze-bild', 'mal-ganze-eingabe', 'teilen-ganze-bild'] },
   { id: 'l6-brueche', stufe: 6, name: 'Brüche mit Brüchen multiplizieren', vorlagen: ['mal-bruch-bild', 'mal-bruch-eingabe'] },
   { id: 'l6-teilen', stufe: 6, name: 'Brüche durch Brüche teilen: Wie oft passt er hinein?', vorlagen: ['teilen-bruch-bild', 'teilen-bruch-eingabe', 'kehrbruch-bilden', 'teilen-kehrbruch-wahl'] },
+  /* Level 7: Anwenden und Mischen */
+  { id: 'l7-erkennen', stufe: 7, name: 'Die passende Rechnung zu einem Satz finden', vorlagen: ['rechenart-erkennen'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
