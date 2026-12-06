@@ -12,7 +12,7 @@ export interface Lernziel {
   vorlagen: string[]
 }
 
-export const LERNZIELE: Lernziel[] = [
+export const LERNZIELE_BRUECHE: Lernziel[] = [
   /* Level 1: Brüche erkennen und schreiben */
   { id: 'l1-erkennen', stufe: 1, name: 'Brüche am Bild erkennen und schreiben', vorlagen: ['bruchteil-gefaerbt', 'bruch-zu-bild', 'bruch-schreiben', 'bruch-faerben'] },
   { id: 'l1-zaehler-nenner', stufe: 1, name: 'Zähler und Nenner kennen', vorlagen: ['zaehler-nenner', 'stimmt-das'] },
@@ -65,7 +65,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   /* Level 3 (1. Sek): Platzhalter und Terme */
   { id: 'tg3-platzhalter', stufe: 3, name: 'Den Platzhalter x verstehen', vorlagen: [] },
   { id: 'tg3-aufstellen', stufe: 3, name: 'Terme aufstellen', vorlagen: [] },
-  { id: 'tg3-berechnen', stufe: 3, name: 'Terme berechnen: Eine Zahl einsetzen', vorlagen: [] },
+  { id: 'tg3-berechnen', stufe: 3, name: 'Terme berechnen: Eine Zahl einsetzen', vorlagen: ['term-berechnen'] },
   /* Level 4 (1. Sek): Vereinfachen und einfache Gleichungen */
   { id: 'tg4-vereinfachen', stufe: 4, name: 'Terme vereinfachen', vorlagen: [] },
   { id: 'tg4-pruefen', stufe: 4, name: 'Gleichungen erkennen und durch Einsetzen prüfen', vorlagen: [] },
@@ -85,7 +85,10 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tg7-bruch', stufe: 7, name: 'Bruchgleichungen lösen', vorlagen: [] },
 ]
 
+/** Alle Lernziele (Brüche und Terme und Gleichungen) */
+export const LERNZIELE: Lernziel[] = [...LERNZIELE_BRUECHE, ...LERNZIELE_TERME]
+
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {
-  return vorlage ? [...LERNZIELE, ...LERNZIELE_TERME].find((z) => z.vorlagen.includes(vorlage)) : undefined
+  return vorlage ? LERNZIELE.find((z) => z.vorlagen.includes(vorlage)) : undefined
 }

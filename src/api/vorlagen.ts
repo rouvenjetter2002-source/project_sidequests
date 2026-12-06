@@ -4531,6 +4531,122 @@ export function titelPolieren(liste: Aufgabe[]): Aufgabe[] {
   })
 }
 
+
+/* ------------------------------------------------------------------------------------------------
+   Terme und Gleichungen, Stufe 3: Terme berechnen
+   ------------------------------------------------------------------------------------------------ */
+
+/** Rechenmaschine als Bild: links geht x hinein, in der Mitte steht der Term, rechts kommt das Fragezeichen heraus */
+function termMaschineSvg(term: string, x: number): string {
+  const kasten = (px: number, w: number, text: string, farbe: string, schrift: number, textFarbe: string) =>
+    `<rect x="${px}" y="40" width="${w}" height="60" rx="12" fill="${farbe}" stroke="#26324a" stroke-width="3"/><text x="${px + w / 2}" y="${70 + schrift * 0.35}" text-anchor="middle" font-family="sans-serif" font-size="${schrift}" font-weight="700" fill="${textFarbe}">${text}</text>`
+  const pfeil = (px: number) => `<path d="M${px} 70 H${px + 30} M${px + 22} 62 L${px + 30} 70 L${px + 22} 78" fill="none" stroke="#26324a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140" width="460" height="140" shape-rendering="geometricPrecision">${kasten(10, 100, `x = ${x}`, '#ffd9a0', 26, '#26324a')}${pfeil(114)}${kasten(150, 160, term, '#ffffff', 26, '#26324a')}${pfeil(314)}${kasten(350, 100, '?', '#d7e3f5', 34, '#26324a')}</svg>`
+}
+
+/**
+ * Vorlage «Term berechnen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-berechnen, Multiple Choice).
+ * «Wie viel ist x + 4, wenn x = 3 ist?» Fünf Typen: x + a, x − a, a · x, a · x + b, a · x − b. 24 Aufgaben.
+ */
+export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Typ = 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus'
+  type Fall = { typ: Typ; a: number; b: number; x: number }
+  const faelle: Fall[] = []
+  const nimm = (typ: Typ, liste: [number, number, number][]) => liste.forEach(([a, b, x]) => faelle.push({ typ, a, b, x }))
+  nimm('plus', [[4, 0, 3], [2, 0, 5], [6, 0, 2], [3, 0, 8], [5, 0, 7], [9, 0, 4]])
+  nimm('minus', [[2, 0, 6], [3, 0, 9], [4, 0, 5], [1, 0, 10]])
+  nimm('mal', [[2, 0, 4], [3, 0, 5], [5, 0, 3], [4, 0, 6], [2, 0, 9], [6, 0, 2]])
+  nimm('malPlus', [[2, 1, 4], [3, 2, 5], [4, 3, 2], [5, 4, 3]])
+  nimm('malMinus', [[2, 1, 5], [3, 2, 4], [4, 3, 3], [5, 2, 6]])
+
+  const text = (f: Fall): string =>
+    f.typ === 'plus' ? `x + ${f.a}` : f.typ === 'minus' ? `x − ${f.a}` : f.typ === 'mal' ? `${f.a} · x` : f.typ === 'malPlus' ? `${f.a} · x + ${f.b}` : `${f.a} · x − ${f.b}`
+  const wert = (f: Fall): number =>
+    f.typ === 'plus' ? f.x + f.a : f.typ === 'minus' ? f.x - f.a : f.typ === 'mal' ? f.a * f.x : f.typ === 'malPlus' ? f.a * f.x + f.b : f.a * f.x - f.b
+
+  /** Typische Fehler: Zahl und Rückmeldung dazu */
+  const fehler = (f: Fall): { zahl: number; feedback: string }[] => {
+    const { a, b, x } = f
+    const liste: { zahl: number; feedback: string }[] = []
+    if (f.typ === 'plus') {
+      liste.push({ zahl: x * a, feedback: `Hier steht ein Plus, kein Mal: ${x} + ${a}.` })
+      liste.push({ zahl: Number(`${x}${a}`), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${x} + ${a}.` })
+      liste.push({ zahl: Math.abs(x - a), feedback: `Hier steht ein Plus, kein Minus: ${x} + ${a}.` })
+    } else if (f.typ === 'minus') {
+      liste.push({ zahl: x + a, feedback: `Hier steht ein Minus, kein Plus: ${x} − ${a}.` })
+      liste.push(a - x > 0 ? { zahl: a - x, feedback: `Zuerst kommt x, dann wird ${a} weggenommen: ${x} − ${a}.` } : { zahl: x * a, feedback: `Hier steht ein Minus, kein Mal: ${x} − ${a}.` })
+      liste.push({ zahl: Number(`${x}${a}`), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${x} − ${a}.` })
+    } else if (f.typ === 'mal') {
+      liste.push({ zahl: a + x, feedback: `Zwischen ${a} und x steht ein Mal: ${a} · ${x}.` })
+      liste.push({ zahl: Number(`${a}${x}`), feedback: `${a} · x heisst «${a} mal x», nicht «${a}${x}». Rechne ${a} · ${x}.` })
+      liste.push({ zahl: a * x + a, feedback: `Du hast ${a} einmal zu viel dazugezählt. Rechne nur ${a} · ${x}.` })
+    } else if (f.typ === 'malPlus') {
+      liste.push({ zahl: a * (x + b), feedback: `Zuerst wird mal gerechnet, dann plus: ${a} · ${x} + ${b}.` })
+      liste.push({ zahl: a + x + b, feedback: `Hier steht ein Mal. Rechne ${a} · ${x}, dann + ${b}.` })
+      liste.push({ zahl: a * x, feedback: `Das + ${b} fehlt noch. Rechne ${a} · ${x} + ${b}.` })
+    } else {
+      liste.push({ zahl: a * (x - b), feedback: `Zuerst wird mal gerechnet, dann minus: ${a} · ${x} − ${b}.` })
+      liste.push({ zahl: a * x + b, feedback: `Hier steht ein Minus, kein Plus: ${a} · ${x} − ${b}.` })
+      liste.push({ zahl: a * x, feedback: `Das − ${b} fehlt noch. Rechne ${a} · ${x} − ${b}.` })
+    }
+    return liste
+  }
+
+  const erklaerung = (f: Fall): Aufgabe['erklaerung'] => ({
+    schritte: [
+      {
+        titel: 'So geht es',
+        text:
+          `Für x setzt du die Zahl ein, die dasteht: x = ${f.x}.\n` +
+          (f.typ === 'plus' || f.typ === 'minus' || f.typ === 'mal'
+            ? `Dann steht da: ${text({ ...f }).replace('x', String(f.x))} = ${wert(f)}.`
+            : `Dann steht da: ${text(f).replace('x', String(f.x))}.\nZuerst mal rechnen: ${f.a} · ${f.x} = ${f.a * f.x}.\nDann ${f.typ === 'malPlus' ? 'plus' : 'minus'} ${f.b}: ${wert(f)}.`),
+        bild: null,
+      },
+    ],
+    merkeTitel: 'Merke dir',
+    merkeBild: null,
+    merke: 'Für x setzt du die Zahl ein, die dasteht.\nDann rechnest du wie gewohnt. Mal kommt vor Plus und Minus.\nBeispiel: x = 3 bei 2 · x + 1 gibt 2 · 3 + 1 = 7.',
+    kontrolle: null,
+  })
+
+  const schwer = (f: Fall): Schwierigkeit => (f.typ === 'plus' || f.typ === 'minus' ? 1 : f.typ === 'mal' ? 2 : 3)
+  const hinweise = (f: Fall): string[] => [
+    `Ersetze x durch ${f.x}.`,
+    f.typ === 'malPlus' || f.typ === 'malMinus' ? `Rechne zuerst das Mal: ${f.a} · ${f.x}.` : `Rechne mit der Zahl, die dasteht: ${text(f).replace('x', String(f.x))}.`,
+    `Die Lösung ist ${wert(f)}.`,
+  ]
+
+  return faelle.map((f) => {
+    const richtig = wert(f)
+    const falsche: { zahl: number; feedback: string }[] = []
+    for (const e of fehler(f)) if (e.zahl !== richtig && e.zahl > 0 && !falsche.some((z) => z.zahl === e.zahl)) falsche.push(e)
+    for (let d = 1; falsche.length < 3; d++) {
+      for (const z of [richtig + d, richtig - d]) {
+        if (falsche.length < 3 && z > 0 && z !== richtig && !falsche.some((e) => e.zahl === z)) falsche.push({ zahl: z, feedback: `Rechne genau: ${text(f).replace('x', String(f.x))}.` })
+      }
+    }
+    const antworten = [
+      { text: String(richtig), feedback: `Richtig! ${text(f).replace('x', String(f.x))} = ${richtig}.` },
+      ...falsche.slice(0, 3).map((e) => ({ text: String(e.zahl), feedback: e.feedback })),
+    ]
+    return {
+      id: `term-berechnen-${f.typ}-${f.a}-${f.b}-${f.x}`,
+      vorlage: 'term-berechnen',
+      schwierigkeit: schwer(f),
+      themaId,
+      stufe,
+      frage: `Wie viel ist ${text(f)}, wenn x = ${f.x} ist?`,
+      bild: { svg: termMaschineSvg(text(f), f.x), alt: `Eine Rechenmaschine: Die Zahl ${f.x} geht für x hinein, der Term ${text(f)} wird gerechnet, heraus kommt die gesuchte Zahl.` },
+      antworten,
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweise(f),
+      erklaerung: erklaerung(f),
+    }
+  })
+}
+
 /**
  * Vorlage «Gleichungen mit Brüchen» (Brüche, Stufe 7, Lernziel l7-gleichung, Eingabe).
  * «Welcher Bruch fehlt? {1|2} + ? = {5|6}» Zwei leere Felder (Zähler, Nenner), die Antwort muss gekürzt sein.
