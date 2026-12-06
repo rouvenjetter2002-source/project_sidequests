@@ -3,7 +3,7 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { figurAnimation } from '../assets/design'
-import { effektZeigen } from '../composables/effekte'
+import { konfetti } from '../composables/konfetti'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
@@ -39,7 +39,7 @@ async function startNeuLaden() {
 const look = computed(() => (anprobe.value ? darstellung(anprobe.value) : null))
 const vorschauStart = computed(() => {
   if (!start?.value || !look.value) return null
-  return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund, rahmen: look.value.rahmen, namenStil: look.value.namenStil } }
+  return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund } }
 })
 
 const geaendert = computed(() => !!anprobe.value && !!gespeichert.value && KATEGORIEN.some((k) => anprobe.value![k.id] !== gespeichert.value![k.id]))
@@ -136,8 +136,8 @@ onBeforeUnmount(() => window.clearTimeout(takt))
 const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < beantwortet.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
 
 function rundenendeAnsehen() {
-  if (look.value && look.value.effekt !== 'keiner') {
-    effektZeigen(look.value.effekt, 90)
+  if (look.value?.effekt === 'konfetti') {
+    konfetti(90)
     meldung.value = ''
   } else {
     meldung.value = 'Mit «Kein Effekt» passiert am Ende nichts.'
