@@ -239,8 +239,9 @@ const teile = computed<Teil[]>(() => {
   }
 
   if (r.szene === 'woerter' && r.liste) {
+    const y0 = Math.round((196 - (r.liste.length - 1) * 46) / 2)
     r.liste.forEach((e, i) => {
-      const y = 30 + i * 46
+      const y = y0 + i * 46
       const ein = 0.2 + i * 0.6
       t.push({ art: 'pille', x: 100, y, text: e.wort, farbe: 'g', ein, bleibt: true, pop: true })
       t.push({ art: 'pfad', x: 0, y: 0, pfad: `M 186 ${y} L 232 ${y}`, farbe: 'g', ein: ein + 0.3, marker: true, bleibt: true })
