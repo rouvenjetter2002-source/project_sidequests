@@ -91,17 +91,25 @@ const teile = computed<Teil[]>(() => {
 
   if (r.szene === 'fehlt') {
     /* Gleichung mit einer fehlenden Zahl: [a] Zeichen [b] = [c]. Der fehlende Bruch ist ein «?». */
-    const xs = [52, 168, 288]
-    const teileGl = [r.a, r.b, r.c]
+    /* Mit Zeichen «=» gibt es nur zwei Teile: [ganz] [a] = [c] (zum Beispiel Umwandeln oder Kürzen) */
+    const einzel = r.zeichen === '='
+    const xs = einzel ? [r.ganz ? 112 : 100, 0, 244] : [52, 168, 288]
+    const teileGl = einzel ? [r.a, undefined, r.c] : [r.a, r.b, r.c]
+    const mk = r.markiere
     teileGl.forEach((q, i) => {
-      if (q) bruch(xs[i], q.z, q.n, { ein: 0.1 + i * 0.15 })
+      if (einzel && i === 1) return
+      const wo = (['a', 'b', 'c'] as const)[i]
+      const gold = mk === wo
+      if (q) bruch(xs[i], q.z, q.n, { ein: 0.1 + i * 0.15, zf: gold ? 'g' : undefined, nf: gold ? 'g' : undefined })
       else {
         bruch(xs[i], '?', '?', { zf: 'g', nf: 'g', pop: 0.9 })
         t.push({ art: 'pille', x: xs[i], y: 184, text: 'fehlt', farbe: 'g', ein: 1.3 })
       }
+      if (gold && q) t.push({ art: 'pille', x: xs[i], y: 184, text: 'Fehler', farbe: 'g', ein: 0.9 })
     })
-    zeichen(110, r.zeichen ?? '+', 0.1)
-    zeichen(226, '=', 0.1)
+    if (einzel && r.ganz) zeichen(62, String(r.ganz), 0.1)
+    if (!einzel) zeichen(110, r.zeichen ?? '+', 0.1)
+    zeichen(einzel ? 172 : 226, '=', 0.1)
     return t
   }
 

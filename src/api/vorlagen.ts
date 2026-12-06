@@ -4717,6 +4717,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     richtig: { text: string; feedback: string }
     falsch: { text: string; feedback: string }[]
     fehlerText: string
+    gl: NonNullable<Aufgabe['erklaerung']['schritte'][number]['rechnen']>
     hinweise: string[]
     schritte: Aufgabe['erklaerung']['schritte']
     merkeRechnen?: Aufgabe['erklaerung']['merkeRechnen']
@@ -4737,6 +4738,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     faelle.push({
       art: 'plus', stufeS: 2,
       rechnung: `${F(a)} + ${F(b)} = ${bruch(z1 + z2, n1 + n2)}`,
+      gl: { szene: 'fehlt', a, b, c: { z: z1 + z2, n: n1 + n2 }, zeichen: '+' },
       richtig: { text: 'Die Nenner wurden einfach zusammengezählt.', feedback: 'Richtig! Die Nenner dürfen nicht zusammengezählt werden. Zuerst müssen sie gleich gemacht werden.' },
       falsch: [
         { text: 'Die Zähler wurden falsch zusammengezählt.', feedback: `Nein. ${z1} + ${z2} = ${z1 + z2} stimmt. Der Fehler steckt unten.` },
@@ -4758,6 +4760,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     faelle.push({
       art: 'mal', stufeS: 2,
       rechnung: `${F(a)} · ${F(b)} = ${bruch(z1 * z2, n1)}`,
+      gl: { szene: 'fehlt', a, b, c: { z: z1 * z2, n: n1 }, zeichen: '·' },
       richtig: { text: 'Unten wurde nicht mal gerechnet.', feedback: 'Richtig! Beim Mal-Rechnen rechnet man oben mal oben und unten mal unten.' },
       falsch: [
         { text: 'Oben wurde falsch gerechnet.', feedback: `Nein. ${z1} · ${z2} = ${z1 * z2} stimmt. Der Fehler steckt unten.` },
@@ -4778,6 +4781,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     faelle.push({
       art: 'geteilt', stufeS: 3,
       rechnung: `${F(a)} : ${F(b)} = ${bruch(z1 * z2, n1 * n2)}`,
+      gl: { szene: 'fehlt', a, b, c: { z: z1 * z2, n: n1 * n2 }, zeichen: ':' },
       richtig: { text: 'Der zweite Bruch wurde nicht umgedreht.', feedback: 'Richtig! Bei geteilt wird der zweite Bruch umgedreht (Kehrbruch). Dann rechnet man mal.' },
       falsch: [
         { text: 'Unten wurde falsch gerechnet.', feedback: `Nein. ${n1} · ${n2} = ${n1 * n2} stimmt. Aber vorher hätte man den zweiten Bruch umdrehen müssen.` },
@@ -4800,6 +4804,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     faelle.push({
       art: 'gemischt', stufeS: 2,
       rechnung: `${g} ${bruch(z, n)} = ${bruch(g + z, n)}`,
+      gl: { szene: 'fehlt', a: { z, n }, ganz: g, c: { z: g + z, n }, zeichen: '=' },
       richtig: { text: `Die Ganzen wurden nicht in ${name} umgerechnet.`, feedback: `Richtig! ${g} Ganze sind ${g} · ${n} = ${g * n} ${name}. Dazu kommt ${z}.` },
       falsch: [
         { text: 'Der Nenner wurde falsch gewählt.', feedback: `Nein. Der Nenner bleibt ${n}. Das stimmt hier.` },
@@ -4818,6 +4823,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     faelle.push({
       art: 'oben', stufeS: 2,
       rechnung: `${bruch(k * z, k * n)} = ${bruch(z, k * n)}`,
+      gl: { szene: 'fehlt', a: { z: k * z, n: k * n }, c: { z, n: k * n }, zeichen: '=' },
       richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Richtig! Beim Kürzen teilt man oben und unten durch dieselbe Zahl.` },
       falsch: [
         { text: 'Es wurde durch eine falsche Zahl geteilt.', feedback: `Nein. Oben stimmt ${k * z} : ${k} = ${z}. Aber unten wurde gar nichts geteilt.` },
@@ -4837,6 +4843,7 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     faelle.push({
       art: 'nicht', stufeS: 2,
       rechnung: `${bruch(gross * z, gross * n)} = ${bruch(b * z, b * n)}`,
+      gl: { szene: 'fehlt', a: { z: gross * z, n: gross * n }, c: { z: b * z, n: b * n }, zeichen: '=' },
       richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Richtig! Man kann noch durch ${b} kürzen. Erst bei ${F({ z, n })} ist man fertig.` },
       falsch: [
         { text: 'Es wurde nur oben gekürzt.', feedback: 'Nein. Oben und unten wurden durch 2 geteilt.' },
@@ -4869,8 +4876,8 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       hinweise: f.hinweise,
       erklaerung: {
         schritte: [
-          { titel: `${name}s Rechnung`, text: f.rechnung, bild: null },
-          { titel: 'Hier liegt der Fehler', text: f.fehlerText, bild: null },
+          { titel: `${name}s Rechnung`, text: `So hat ${name} gerechnet.`, bild: null, rechnen: f.gl },
+          { titel: 'Hier liegt der Fehler', text: f.fehlerText, bild: null, rechnen: { ...f.gl, markiere: 'c' } },
           ...f.schritte,
         ],
         merkeTitel: 'Merke dir',

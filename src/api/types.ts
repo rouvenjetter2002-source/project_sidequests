@@ -280,6 +280,8 @@ export interface ErklaerungsRechnen {
   b?: { z: number; n: number }
   /** fehlt: Das Ergebnis der Gleichung. Der Bruch, der fehlt (a, b oder c nicht angegeben), wird als «?» gezeigt. */
   c?: { z: number; n: number }
+  /** fehlt: Dieser Teil der Gleichung wird als Fehler markiert. Mit Zeichen «=» gibt es nur a (mit `ganz`) und c. */
+  markiere?: 'a' | 'b' | 'c'
   ganz?: number
   /** wort: Das Schlüsselwort aus dem Satz und das Rechenzeichen, das daraus wird */
   wort?: string
