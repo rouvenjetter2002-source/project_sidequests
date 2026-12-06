@@ -63,6 +63,10 @@ export const figurAnimation = (id: string | null | undefined): FigurAnimation | 
 
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.webp', { eager: true, query: '?url', import: 'default' }))
+/** Animierte Hintergründe (stumme Endlos-Videos): Dateiname = Name des Hintergrunds, das Standbild liegt als .webp daneben */
+export const hintergrundVideos: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./hintergruende/video/*.mp4', { eager: true, query: '?url', import: 'default' })).map(([pfad, url]) => [pfad.split('/').pop()!.replace('.mp4', ''), url]),
+)
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const symbolBilder = sammle(import.meta.glob<string>('./symbole/*.webp', { eager: true, query: '?url', import: 'default' }))
 

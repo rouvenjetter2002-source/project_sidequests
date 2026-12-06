@@ -5,6 +5,7 @@ import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
+import HintergrundBild from './HintergrundBild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
 const props = defineProps<{ start: SchuelerStart }>()
@@ -56,7 +57,7 @@ const fensterPos = computed(() => ({
 
 <template>
   <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor }">
-    <img v-if="hintergrund" :src="hintergrund" alt="" class="hintergrund" />
+    <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
 
     <div class="links" :class="{ 'links--neuling': neuling }">

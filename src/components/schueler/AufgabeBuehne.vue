@@ -3,6 +3,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { figurAnimation, hintergrundBilder } from '../../assets/design'
 import FigurLaeufer from './FigurLaeufer.vue'
+import HintergrundBild from './HintergrundBild.vue'
 
 const emit = defineEmits<{ angekommen: [] }>()
 const props = defineProps<{
@@ -201,7 +202,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 
 <template>
   <div ref="buehne" class="buehne" :class="{ 'buehne--schlicht': !bild, 'buehne--hoch': anim?.hoch }">
-    <img v-if="bild" class="buehne__bild" :src="bild" alt="" />
+    <HintergrundBild v-if="bild && hintergrund" class="buehne__bild" :name="hintergrund" />
     <div v-if="bild" class="buehne__dunkel" />
     <svg class="buehne__weg" :class="{ 'buehne__weg--ausschnitt': istHandy }" :width="pixelBreite" :height="pixelHoehe" :viewBox="`0 0 ${breite} ${viewHoehe}`" aria-hidden="true">
       <defs>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
-import { figurKarten } from '../../assets/design'
+import { figurKarten, hintergrundBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 
 defineProps<{ id: string }>()
@@ -20,6 +20,7 @@ defineProps<{ id: string }>()
     </svg>
 
     <div v-else-if="id === 'hintergrund-schlicht'" class="schlicht" />
+    <img v-else-if="id.startsWith('hintergrund-')" :src="hintergrundBilder[id.slice(12)]" alt="" class="hgbild" />
     <div v-else-if="id === 'rahmen-schlicht'" class="rahmen"><span /></div>
     <span v-else-if="id === 'namen-schlicht'" class="namen">Aa</span>
 
@@ -49,6 +50,7 @@ defineProps<{ id: string }>()
 .weg { width: 80%; }
 .weg__linie { fill: none; stroke: var(--aufg-chip-rand); stroke-width: 6; stroke-linecap: round; }
 .weg__punkt { fill: var(--aufg-text-klein); }
+.hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .schlicht { width: 100%; height: 100%; background: var(--farbe-seite); }
 .rahmen { width: 42%; height: 72%; border: var(--rahmen-schlicht-breite) solid var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); display: flex; }
 .rahmen span { flex: 1; background: var(--platzhalter-flaeche); }
