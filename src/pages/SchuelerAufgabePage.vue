@@ -693,7 +693,7 @@ const feedbackText = computed(() => {
 })
 /* Brüche sind hoch und breit: jeder zählt wie zusätzliche Zeichen */
 const feedbackLaenge = computed(() => klartext(feedbackText.value).length + (feedbackText.value.match(/\{[^|{}]+\|[^|{}]+\}/g)?.length ?? 0) * 8)
-const leisteLang = computed(() => feedbackLaenge.value > 48)
+const leisteLang = computed(() => feedbackLaenge.value > 34)
 const feedbackFaktor = computed(() => (feedbackLaenge.value > 110 ? 0.85 : 1))
 /** Bild aus einer Datei oder aus fertig gezeichnetem SVG-Text. Als Bild geladen, also ohne Skripte. */
 const bildUrl = computed(() => {

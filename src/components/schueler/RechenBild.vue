@@ -252,6 +252,15 @@ const teile = computed<Teil[]>(() => {
     return t
   }
 
+  if (r.szene === 'kehr' && r.b && !r.a && r.ruhig) {
+    /* Endbild (Merke-Karte): der Bruch, ein Pfeil und sein Kehrbruch */
+    bruch(70, r.b.z, r.b.n, { zf: 'a', nf: 'b' })
+    t.push({ art: 'pfad', x: 0, y: 0, pfad: `M 126 ${LY} L 206 ${LY}`, farbe: 'g', ein: 0, marker: true, bleibt: true })
+    t.push({ art: 'pille', x: 166, y: LY - 22, text: 'tauschen', farbe: 'g', ein: 0, bleibt: true })
+    bruch(272, r.b.n, r.b.z, { zf: 'b', nf: 'a' })
+    return t
+  }
+
   if (r.szene === 'kehr' && r.b) {
     const mitA = !!r.a
     const bx = mitA ? 214 : 170
