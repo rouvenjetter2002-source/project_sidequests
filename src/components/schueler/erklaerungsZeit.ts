@@ -101,6 +101,10 @@ export function addierenTakt(d: ErklaerungsAddieren) {
   return { ende: addierenTaktRoh(d).ende + (d.phase === 'ergebnis' ? 0 : BAU) }
 }
 function addierenTaktRoh(d: ErklaerungsAddieren) {
+  if (d.passt) {
+    const gruppen = d.b > 0 ? d.a / d.b : 1
+    return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + (gruppen - 1) * 0.5 + 0.6 : 0.9 }
+  }
   if (d.flaeche) {
     return { ende: d.phase === 'zeigen' ? START + d.a * 0.3 : d.phase === 'zusammen' ? START + d.flaeche.z * 0.3 : d.phase === 'bleibt' ? START + 1.1 + (d.n + d.flaeche.n) * 0.05 : 0.9 }
   }

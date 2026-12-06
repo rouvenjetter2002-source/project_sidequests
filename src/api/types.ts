@@ -258,6 +258,8 @@ export interface ErklaerungsAddieren {
   durch?: number
   /** Bruch mal Bruch: Rechteck mit a von n Spalten (blau) und `flaeche.z` von `flaeche.n` Zeilen (rosa). zusammen = beide Farben, bleibt = nur das Gemeinsame bleibt, ergebnis = Ergebnis. */
   flaeche?: { n: number; z: number }
+  /** Bruch durch Bruch: a Teile (von n) werden in Gruppen zu je b Teilen eingeteilt. zusammen = Gruppen mit Zahlen, ergebnis = Gruppen und Ergebnis. */
+  passt?: boolean
   ruhig?: boolean
 }
 export interface Erklaerung {

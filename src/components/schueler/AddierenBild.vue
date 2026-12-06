@@ -21,6 +21,8 @@ const durch = computed(() => d.value.durch ?? 0)
 /** Teilen: Schneiden (a nicht durch k teilbar) macht n·k kleine Teile, sonst bleiben es n Teile. */
 const schnitt = computed(() => durch.value > 0 && d.value.a % durch.value !== 0)
 const kleinGanz = computed(() => schnitt.value && phase.value !== 'zeigen')
+const passt = computed(() => !!d.value.passt)
+const ZAHLEN_PLATZ = 26
 const flaeche = computed(() => d.value.flaeche ?? null)
 /** Bruch mal Bruch: Kästchengrösse (quadratisch), das Rechteck steht in der Mitte */
 const kaesten = computed(() => (flaeche.value ? Math.min((BREITE - 2 * RAND) / d.value.n, 170 / flaeche.value.n) : 0))
@@ -130,7 +132,28 @@ const teileFlaeche = computed<Teil[]>(() => {
   }
   return alle
 })
+/** Bruch durch Bruch: Eine Reihe, die a gefärbten Teile werden in Gruppen zu je b Teilen eingeteilt (abwechselnd blau und rosa). */
+const teilePasst = computed<Teil[]>(() => {
+  const a = d.value.a
+  const b = Math.max(1, d.value.b)
+  const y = RAND + ZAHLEN_PLATZ
+  return Array.from({ length: d.value.n }, (_, i): Teil => {
+    const t = { x: RAND + i * w.value, y, dx: 0, dy: 0 }
+    const g = Math.floor(i / b)
+    if (phase.value === 'zeigen') return { ...t, farbe: i < a ? 'a' : 'leer', delay: START + i * AD_TEIL, neu: i < a }
+    if (phase.value === 'zusammen') return { ...t, farbe: i < a ? (g % 2 === 0 ? 'a' : 'b') : 'leer', delay: START + g * 0.5, neu: i < a }
+    return { ...t, farbe: i < a ? (g % 2 === 0 ? 'a' : 'b') : 'leer', delay: 0, neu: false }
+  })
+})
+/** Die Zahl über jeder Gruppe: 1, 2, 3 ... */
+const gruppenZahlen = computed(() => {
+  if (!passt.value || phase.value === 'zeigen') return []
+  const b = Math.max(1, d.value.b)
+  const gruppen = Math.round(d.value.a / b)
+  return Array.from({ length: gruppen }, (_, g) => ({ x: RAND + (g * b + b / 2) * w.value, y: RAND + 16, g, delay: phase.value === 'zusammen' ? START + g * 0.5 + 0.25 : 0 }))
+})
 const teile = computed<Teil[]>(() => {
+  if (passt.value) return teilePasst.value
   if (flaeche.value) return teileFlaeche.value
   if (durch.value) return teileDurch.value
   if (mal.value) return teileMal.value
@@ -145,9 +168,13 @@ const teile = computed<Teil[]>(() => {
   }
   return reihe(0, beide, () => 0).map((t) => ({ ...t, neu: false }))
 })
-const hoehe = computed(() => (flaeche.value ? (phase.value === 'zeigen' ? flaeche.value.n : flaeche.value.n) * kaesten.value + 2 * RAND : durch.value ? HOEHE + 2 * RAND : mal.value ? (phase.value === 'zusammen' ? ZEILE + HOEHE + RAND : HOEHE + 2 * RAND) : minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
+const hoehe = computed(() => (passt.value ? HOEHE + 2 * RAND + ZAHLEN_PLATZ : flaeche.value ? (phase.value === 'zeigen' ? flaeche.value.n : flaeche.value.n) * kaesten.value + 2 * RAND : durch.value ? HOEHE + 2 * RAND : mal.value ? (phase.value === 'zusammen' ? ZEILE + HOEHE + RAND : HOEHE + 2 * RAND) : minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
 const satz = computed(() => {
   const { n, a, b } = d.value
+  if (passt.value) {
+    const l = `{${a}|${n}} : {${b}|${n}}`
+    return phase.value === 'zeigen' ? `{${a}|${n}}` : phase.value === 'ergebnis' ? `${l} = ${Math.round(a / Math.max(1, b))}` : `${l} = ?`
+  }
   if (flaeche.value) {
     const f = flaeche.value
     const l = phase.value === 'zeigen' ? `{${a}|${n}}` : `{${a}|${n}} · {${f.z}|${f.n}}`
@@ -172,7 +199,7 @@ const satz = computed(() => {
   return `${links} = {${summe.value}|${n}}`
 })
 const ende = computed(() => addierenTakt(d.value).ende)
-const beschreibung = computed(() => flaeche.value ? `Ein Rechteck mit ${d.value.n} Spalten und ${flaeche.value.n} Zeilen. ${d.value.a} Spalten und ${flaeche.value.z} Zeilen sind gefärbt.` : durch.value ? `${d.value.a} von ${d.value.n} Teilen geteilt durch ${durch.value}.` : mal.value ? `${mal.value} mal ${d.value.a} von ${d.value.n} Teilen sind ${d.value.a * mal.value} von ${d.value.n} Teilen.` : minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
+const beschreibung = computed(() => passt.value ? `${d.value.a} Teile, in Gruppen zu je ${d.value.b} Teilen.` : flaeche.value ? `Ein Rechteck mit ${d.value.n} Spalten und ${flaeche.value.n} Zeilen. ${d.value.a} Spalten und ${flaeche.value.z} Zeilen sind gefärbt.` : durch.value ? `${d.value.a} von ${d.value.n} Teilen geteilt durch ${durch.value}.` : mal.value ? `${mal.value} mal ${d.value.a} von ${d.value.n} Teilen sind ${d.value.a * mal.value} von ${d.value.n} Teilen.` : minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
 </script>
 
 <template>
@@ -182,6 +209,9 @@ const beschreibung = computed(() => flaeche.value ? `Ein Rechteck mit ${d.value.
         <rect v-if="phase === 'zusammen' && t.dy !== 0" class="teil teil--leer" :x="t.x" :y="t.y" :width="w" :height="t.h ?? hz" rx="7" :style="{ '--b': `${bau(t)}s` }" />
         <rect class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg, 'teil--aus': t.aus, 'teil--schnitt': t.sx !== undefined }]" :x="t.x" :y="t.y" :width="w" :height="t.h ?? hz" rx="7" :style="{ '--d': `${t.delay + BAU}s`, '--b': `${bau(t)}s`, '--sx': `${t.sx ?? 0}px`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
       </template>
+      <g v-if="passt" class="gruppenzahlen">
+        <text v-for="z in gruppenZahlen" :key="z.g" class="gruppenzahl" :x="z.x" :y="z.y" text-anchor="middle" :style="{ '--d': `${z.delay + BAU}s` }">{{ z.g + 1 }}</text>
+      </g>
       <g v-if="minus && phase === 'zusammen'" class="kreuze">
         <template v-for="(t, i) in teile" :key="`k${i}`">
           <g v-if="t.weg" class="kreuz" :style="{ '--d': `${t.delay + 0.2 + BAU}s` }">
@@ -208,6 +238,7 @@ const beschreibung = computed(() => flaeche.value ? `Ein Rechteck mit ${d.value.
 .teil--aus.teil--a { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, aus-a 0.7s ease-in-out var(--d) both; }
 .teil--aus.teil--b { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, aus-b 0.7s ease-in-out var(--d) both; }
 .teil--weg { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, wegnehmen 0.9s ease-in-out var(--d) both; }
+.gruppenzahl { font-size: 18px; font-weight: 800; fill: var(--aufg-gold-text); animation: einblenden 0.25s ease-out var(--d) both; }
 .kreuz line { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; animation: einblenden 0.2s ease-out var(--d) both; }
 .teil--schnitt { transform-origin: 0 50%; animation: schneiden 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d) both; }
 .teil--gleitet, .teil--gleitet.teil--neu { animation: gleiten 0.5s ease-out var(--d) both; }
