@@ -48,6 +48,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l7-rechnen', stufe: 7, name: 'Mit gemischten Zahlen rechnen', vorlagen: ['gemischte-rechnen'] },
   { id: 'l7-punkt-vor-strich', stufe: 7, name: 'Punkt vor Strich und Klammern bei Brüchen', vorlagen: ['mehrere-rechnungen'] },
   { id: 'l7-text', stufe: 7, name: 'Textaufgaben mit Brüchen lösen', vorlagen: ['textaufgabe'] },
+  { id: 'l7-prozent', stufe: 7, name: 'Brüche, Dezimalzahlen und Prozent umwandeln', vorlagen: ['bruch-dezimal-prozent'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */

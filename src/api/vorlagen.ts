@@ -4284,3 +4284,130 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }
   })
 }
+
+/**
+ * Vorlage «Bruch, Dezimalzahl und Prozent» (Brüche, Stufe 7, Lernziel l7-prozent, Auswahl).
+ * Drei Fragearten à 20 Aufgaben: Bruch → Dezimalzahl und Prozent, Prozent → Bruch, Dezimalzahl → Bruch.
+ * Nenner nur 2, 4, 5, 10, 20, 25, 50 (teilen 100). Falsche Antworten haben nie den gleichen Wert wie die richtige.
+ */
+export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const komma = (p: number) => String(p / 100).replace('.', ',')
+  const brueche: { z: number; n: number }[] = []
+  for (const n of [2, 4, 5, 10, 20, 25, 50]) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) brueche.push({ z, n })
+  const pick = (art: number) => {
+    const sortiert = [...brueche].sort((x, y) => ((x.z * 7 + x.n * 3 + art * 5) % 23) - ((y.z * 7 + y.n * 3 + art * 5) % 23))
+    return streuen(sortiert, 20)
+  }
+  const waehle = <T extends { text: string }>(richtig: string, kandidaten: T[], idx: number): T[] => {
+    const gesehen = new Set<string>([richtig])
+    const eindeutig = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
+    return eindeutig.map((_, k) => eindeutig[(k + idx) % eindeutig.length]).slice(0, 3)
+  }
+  const aufgaben: Aufgabe[] = []
+  // A: Bruch → Dezimalzahl und Prozent
+  pick(0).forEach(({ z, n }, idx) => {
+    const f = 100 / n
+    const p = z * f
+    const richtig = `${p} % = ${komma(p)}`
+    const falsch = waehle(richtig, [
+      { text: `${z} % = ${komma(z)}`, feedback: `Das ist der Zähler allein. Erweitere ${bruch(z, n)} auf den Nenner 100.` },
+      { text: `${p} % = ${String(p / 10).replace('.', ',')}`, feedback: `Prozent heisst Hundertstel. ${p} % sind 0,${p < 10 ? '0' : ''}${p}, nicht mehr.` },
+      { text: `${n} % = ${komma(n)}`, feedback: 'Der Nenner allein ist nicht die Lösung. Erweitere auf den Nenner 100.' },
+      { text: `${100 - p} % = ${komma(100 - p)}`, feedback: `Das ist der Rest bis 100. Gefragt ist ${bruch(z, n)} selbst.` },
+    ], idx)
+    aufgaben.push({
+      id: `bruch-dezimal-prozent-a-${z}-${n}`,
+      vorlage: 'bruch-dezimal-prozent',
+      schwierigkeit: n <= 5 || n === 10 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Wie viel Prozent und welche Dezimalzahl ist ${bruch(z, n)}?`,
+      bild: null,
+      antworten: [{ text: richtig, feedback: `Richtig! ${bruch(z, n)} = ${bruch(p, 100)} = ${p} % = ${komma(p)}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [`Erweitere ${bruch(z, n)} so, dass unten 100 steht.`, `${n} · ${f} = 100. Rechne oben auch mal ${f}.`, `${z} · ${f} = ${p}. Also ${bruch(p, 100)}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Unten 100', text: `Prozent heisst Hundertstel.\nErweitere ${bruch(z, n)} auf 100.`, bild: null, erweitern: { art: 'keine', n, k: z, f, phase: 'zaehler' } },
+          { titel: 'Prozent und Komma', text: `${bruch(p, 100)} = ${p} %\n${p} % = ${komma(p)}`, bild: null },
+        ],
+        merkeBild: null,
+        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
+        kontrolle: null,
+      },
+    })
+  })
+  // B: Prozent → Bruch (gekürzt)
+  pick(1).forEach(({ z, n }, idx) => {
+    const f = 100 / n
+    const p = z * f
+    const richtig = bruch(z, n)
+    const kand = [
+      { text: bruch(p, 10), feedback: `Prozent heisst Hundertstel. Der Nenner ist 100, nicht 10.` },
+      { text: bruch(1, p), feedback: `${p} % sind ${p} von 100 Teilen. Der Zähler ist ${p}.` },
+      { text: bruch(100, p), feedback: `Zähler und Nenner sind vertauscht.` },
+      { text: bruch(p, 1000), feedback: `Prozent heisst Hundertstel. Der Nenner ist 100.` },
+      { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
+    ]
+    const falsch = waehle(richtig, kand, idx)
+    aufgaben.push({
+      id: `bruch-dezimal-prozent-b-${z}-${n}`,
+      vorlage: 'bruch-dezimal-prozent',
+      schwierigkeit: n <= 5 || n === 10 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Schreibe ${p} % als Bruch. Kürze so weit wie möglich.`,
+      bild: null,
+      antworten: [{ text: richtig, feedback: `Richtig! ${p} % = ${bruch(p, 100)}. Gekürzt mit ${f}: ${bruch(z, n)}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [`${p} % heisst ${p} Hundertstel.`, `Schreibe ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Hundertstel', text: `${p} % = ${bruch(p, 100)}`, bild: null },
+          { titel: 'Kürzen', text: `Kürze so weit wie möglich.\n${bruch(p, 100)} = ${bruch(z, n)}`, bild: null, erweitern: { art: 'keine', n, k: z, f, kuerzen: true, phase: 'zaehler' } },
+        ],
+        merkeBild: null,
+        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
+        kontrolle: null,
+      },
+    })
+  })
+  // C: Dezimalzahl → Bruch (gekürzt)
+  pick(2).forEach(({ z, n }, idx) => {
+    const f = 100 / n
+    const p = z * f
+    const d = komma(p)
+    const richtig = bruch(z, n)
+    const falsch = waehle(richtig, [
+      { text: bruch(p, 10), feedback: `${d} hat zwei Stellen nach dem Komma. Das sind Hundertstel, der Nenner ist 100.` },
+      { text: bruch(p, 1000), feedback: 'Zwei Stellen nach dem Komma heisst Hundertstel. Der Nenner ist 100.' },
+      { text: bruch(1, p), feedback: `Der Zähler ist ${p}. Schreibe ${bruch(p, 100)} und kürze.` },
+      { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
+    ], idx)
+    aufgaben.push({
+      id: `bruch-dezimal-prozent-c-${z}-${n}`,
+      vorlage: 'bruch-dezimal-prozent',
+      schwierigkeit: n <= 5 || n === 10 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Schreibe ${d} als Bruch. Kürze so weit wie möglich.`,
+      bild: null,
+      antworten: [{ text: richtig, feedback: `Richtig! ${d} = ${bruch(p, 100)} = ${bruch(z, n)}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [`Zwei Stellen nach dem Komma: Hundertstel.`, `${d} = ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Hundertstel', text: `${d} = ${bruch(p, 100)}`, bild: null },
+          { titel: 'Kürzen', text: `Kürze so weit wie möglich.\n${bruch(p, 100)} = ${bruch(z, n)}`, bild: null, erweitern: { art: 'keine', n, k: z, f, kuerzen: true, phase: 'zaehler' } },
+        ],
+        merkeBild: null,
+        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
+        kontrolle: null,
+      },
+    })
+  })
+  return aufgaben
+}
