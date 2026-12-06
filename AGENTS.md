@@ -7,6 +7,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - Mit der Lehrperson auf **Deutsch** schreiben (Schweizer Rechtschreibung, «ss» statt «ß»). Einfache Worte, keine unerklärten Fachwörter.
 - Alle Texte in der Oberfläche sind Deutsch (de-CH), kurz und klar. `<html lang="de-CH">`.
 - **Frage und Antworten müssen sprachlich zusammenpassen** (zum Beispiel «Wie viel ist gefärbt?» → «mehr als die Hälfte», nicht «grösser als die Hälfte»). Grammatik prüfen (Einzahl/Mehrzahl, Fälle). Immer Formulierungen, die Kinder sofort verstehen.
+- **Dezimalzahlen** werden in der Oberfläche immer mit **Punkt** gezeigt (0.75). Gibt ein Kind eine Dezimalzahl ein, zählen **Punkt und Komma** beide als richtig (0.75 und 0,75).
 - Bei jedem Schritt, den die Lehrperson selbst tun muss: genaue Klickanleitung und kopierbare Texte.
 
 ## Arbeitsweise

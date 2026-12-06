@@ -4341,7 +4341,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
  * Nenner nur 2, 4, 5, 10, 20, 25, 50 (teilen 100). Falsche Antworten haben nie den gleichen Wert wie die richtige.
  */
 export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  const komma = (p: number) => String(p / 100).replace('.', ',')
+  const komma = (p: number) => String(p / 100)
   const brueche: { z: number; n: number }[] = []
   for (const n of [2, 4, 5, 10, 20, 25, 50]) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) brueche.push({ z, n })
   const pick = (art: number) => {
@@ -4384,7 +4384,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
         ],
         merkeBild: null,
         merkeRechnen: { szene: 'prozent', a: { z: 75, n: 100 }, ruhig: true },
-        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
+        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0.75.',
         kontrolle: null,
       },
     })
@@ -4421,7 +4421,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
         ],
         merkeBild: null,
         merkeRechnen: { szene: 'prozent', a: { z: p, n: 100 }, ruhig: true },
-        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
+        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0.75.',
         kontrolle: null,
       },
     })
@@ -4433,8 +4433,8 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const d = komma(p)
     const richtig = bruch(z, n)
     const falsch = waehle(richtig, [
-      { text: bruch(p, 10), feedback: `${d} hat zwei Stellen nach dem Komma. Das sind Hundertstel, der Nenner ist 100.` },
-      { text: bruch(p, 1000), feedback: 'Zwei Stellen nach dem Komma heisst Hundertstel. Der Nenner ist 100.' },
+      { text: bruch(p, 10), feedback: `${d} hat zwei Stellen nach dem Punkt. Das sind Hundertstel, der Nenner ist 100.` },
+      { text: bruch(p, 1000), feedback: 'Zwei Stellen nach dem Punkt heissen Hundertstel. Der Nenner ist 100.' },
       { text: bruch(1, p), feedback: `Der Zähler ist ${p}. Schreibe ${bruch(p, 100)} und kürze.` },
       { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
     ], idx)
@@ -4449,7 +4449,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       antworten: [{ text: richtig, feedback: `Richtig! ${d} = ${bruch(p, 100)} = ${bruch(z, n)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: [`Zwei Stellen nach dem Komma: Hundertstel.`, `${d} = ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
+      hinweise: [`Zwei Stellen nach dem Punkt: Hundertstel.`, `${d} = ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
       erklaerung: {
         schritte: [
           { titel: `${d} = ${p} Hundertstel`, text: `${d} = ${bruch(p, 100)}`, bild: null, rechnen: { szene: 'prozent', a: { z: p, n: 100 } } },
@@ -4457,7 +4457,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
         ],
         merkeBild: null,
         merkeRechnen: { szene: 'prozent', a: { z: p, n: 100 }, ruhig: true },
-        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0,75.',
+        merke: 'Prozent heisst Hundertstel.\n{75|100} = 75 % = 0.75.',
         kontrolle: null,
       },
     })

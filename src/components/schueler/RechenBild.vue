@@ -203,7 +203,7 @@ const teile = computed<Teil[]>(() => {
   if (r.szene === 'prozent' && r.a) {
     /* 100 Punkte: die ersten p leuchten. Rechts steht das Prozent und die Dezimalzahl. */
     const p = r.a.z
-    const komma = String(p / 100).replace('.', ',')
+    const komma = String(p / 100)
     for (let i = 0; i < 100; i++) {
       const gefuellt = i < p
       t.push({ art: 'kachel', x: 22 + (i % 10) * 15, y: 24 + Math.floor(i / 10) * 15, kw: 12, kh: 12, farbe: gefuellt ? 'g' : 'n', voll: gefuellt, bleibt: true, ein: gefuellt ? 0.2 + i * 0.012 : 0.1 })
