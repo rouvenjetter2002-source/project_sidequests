@@ -274,7 +274,7 @@ export function ungefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Au
 
 /** Zahlwörter und Namen der Brüche für «Welches Bild zeigt drei Viertel?» */
 const ZAHLWORT = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
-const BRUCHNAME: Record<number, string> = { 2: 'Zweitel', 3: 'Drittel', 4: 'Viertel', 5: 'Fünftel', 6: 'Sechstel', 7: 'Siebtel', 8: 'Achtel', 9: 'Neuntel', 10: 'Zehntel', 11: 'Elftel' }
+const BRUCHNAME: Record<number, string> = { 2: 'Zweitel', 3: 'Drittel', 4: 'Viertel', 5: 'Fünftel', 6: 'Sechstel', 7: 'Siebtel', 8: 'Achtel', 9: 'Neuntel', 10: 'Zehntel', 11: 'Elftel', 12: 'Zwölftel', 13: 'Dreizehntel', 14: 'Vierzehntel', 15: 'Fünfzehntel', 16: 'Sechzehntel' }
 const bruchWort = (k: number, d: number) => (d === 2 ? 'die Hälfte' : `${ZAHLWORT[k]} ${BRUCHNAME[d]}`)
 
 /**
@@ -3115,11 +3115,11 @@ function streifenMalSvg(n: number, z: number, k: number): string {
  */
 export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (let n = 3; n <= 12; n++) {
+  for (let n = 3; n <= 14; n++) {
     for (let k = 2; k <= 5; k++) {
       for (let z = 1; z * k < n; z++) {
         const s = z * k
-        if (teilerGgt(s, n) !== 1 || teilerGgt(z, n) !== 1) continue
+        if (teilerGgt(z, n) !== 1) continue
         const name = BRUCHNAME[n] ?? 'Zwölftel'
         const kandidaten = [
           { text: bruch(s, n * k), feedback: `Der Nenner bleibt ${n}. Er sagt nur, wie gross die Teile sind.` },
@@ -3175,8 +3175,8 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   type Fall = { n: number; k: number; z: number; ueber: boolean }
   const unter: Fall[] = []
   const ueber: Fall[] = []
-  for (let n = 3; n <= 12; n++) {
-    for (let k = 2; k <= 6; k++) {
+  for (let n = 3; n <= 15; n++) {
+    for (let k = 2; k <= 8; k++) {
       for (let z = 1; z < n; z++) {
         const s = z * k
         if (teilerGgt(z, n) !== 1 || teilerGgt(s, n) !== 1) continue
@@ -3189,7 +3189,7 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const m = Math.min(anzahl, liste.length)
     return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / m)])
   }
-  const faelle = [...waehle(unter, 40, 0.3), ...waehle(ueber, 20, 0.6)].sort((x, y) => (x.n + x.k + x.z) % 7 - (y.n + y.k + y.z) % 7)
+  const faelle = [...waehle(unter, 80, 0.3), ...waehle(ueber, 40, 0.6)].sort((x, y) => (x.n + x.k + x.z) % 7 - (y.n + y.k + y.z) % 7)
   const ergebnis: Aufgabe[] = []
   for (const { n, k, z, ueber: gross } of faelle) {
     const s = z * k
@@ -3251,11 +3251,11 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
 export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   type Fall = { n: number; z: number; k: number }
   const faelle: Fall[] = []
-  for (let k = 2; k <= 4; k++) {
-    for (let n = 2; n * k <= 16 && n <= 8; n++) faelle.push({ n, z: 1, k })
+  for (let k = 2; k <= 5; k++) {
+    for (let n = 2; n * k <= 20 && n <= 10; n++) faelle.push({ n, z: 1, k })
   }
-  for (let n = 3; n <= 12; n++) {
-    for (let k = 2; k <= 4; k++) {
+  for (let n = 3; n <= 14; n++) {
+    for (let k = 2; k <= 5; k++) {
       for (let z = k; z < n; z += k) {
         if (teilerGgt(z, n) === 1) faelle.push({ n, z, k })
       }
@@ -3354,17 +3354,17 @@ function flaecheSvg(n1: number, z1: number, n2: number, z2: number): string {
 export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   type Fall = { n1: number; z1: number; n2: number; z2: number }
   const alle: Fall[] = []
-  for (let n1 = 2; n1 <= 6; n1++) {
-    for (let n2 = 2; n2 <= 6; n2++) {
+  for (let n1 = 2; n1 <= 7; n1++) {
+    for (let n2 = 2; n2 <= 7; n2++) {
       for (let z1 = 1; z1 < n1; z1++) {
         for (let z2 = 1; z2 < n2; z2++) {
-          if (teilerGgt(z1, n1) !== 1 || teilerGgt(z2, n2) !== 1 || teilerGgt(z1 * z2, n1 * n2) !== 1) continue
+          if (teilerGgt(z1, n1) !== 1 || teilerGgt(z2, n2) !== 1) continue
           alle.push({ n1, z1, n2, z2 })
         }
       }
     }
   }
-  const anzahl = Math.min(60, alle.length)
+  const anzahl = Math.min(120, alle.length)
   const auswahl = Array.from({ length: anzahl }, (_, i) => alle[Math.floor(((i + 0.5) * alle.length) / anzahl)])
   const kaestchen = (x: number) => (x === 1 ? '1 Kästchen' : `${x} Kästchen`)
   const ergebnis: Aufgabe[] = []
@@ -3373,13 +3373,14 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const g = n1 * n2
     const richtig = bruch(s, g)
     const kandidaten = [
-      { text: bruch(z1 + z2, n1 + n2), feedback: 'Mal heisst nicht plus. Oben mal oben, unten mal unten.' },
-      { text: bruch(z1 + z2, g), feedback: `Oben wird auch mal gerechnet: ${z1} · ${z2}.` },
-      { text: bruch(s, n1 + n2), feedback: `Unten wird auch mal gerechnet: ${n1} · ${n2}.` },
-      { text: bruch(z1, g), feedback: `Du hast den zweiten Bruch vergessen. Oben: ${z1} · ${z2}.` },
-    ]
+      { z: z1 + z2, n: n1 + n2, feedback: 'Mal heisst nicht plus. Oben mal oben, unten mal unten.' },
+      { z: z1 + z2, n: g, feedback: `Oben wird auch mal gerechnet: ${z1} · ${z2}.` },
+      { z: s, n: n1 + n2, feedback: `Unten wird auch mal gerechnet: ${n1} · ${n2}.` },
+      { z: z1, n: g, feedback: `Du hast den zweiten Bruch vergessen. Oben: ${z1} · ${z2}.` },
+    ].map((x) => ({ ...x, text: bruch(x.z, x.n) }))
     const gesehen = new Set<string>([richtig])
-    const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
+    /* Keine falsche Antwort darf gleich viel wie die richtige sein (zum Beispiel {2|6} und {1|3}). */
+    const falsch = kandidaten.filter((x) => x.z * g !== s * x.n && !gesehen.has(x.text) && gesehen.add(x.text))
     if (falsch.length < 3) continue
     const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n: n1, a: z1, b: 0, flaeche: { n: n2, z: z2 }, phase, ...(ruhig ? { ruhig: true } : {}) })
     ergebnis.push({
@@ -3439,7 +3440,7 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const m = Math.min(anzahl, liste.length)
     return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / m)])
   }
-  const faelle = [...waehle(kuerzbar, 30, 0.4), ...waehle(glatt, 30, 0.6)].sort((x, y) => ((x.n1 * 7 + x.z1 * 3 + x.n2 + x.z2) % 11) - ((y.n1 * 7 + y.z1 * 3 + y.n2 + y.z2) % 11))
+  const faelle = [...waehle(kuerzbar, 60, 0.4), ...waehle(glatt, 60, 0.6)].sort((x, y) => ((x.n1 * 7 + x.z1 * 3 + x.n2 + x.z2) % 11) - ((y.n1 * 7 + y.z1 * 3 + y.n2 + y.z2) % 11))
   const ergebnis: Aufgabe[] = []
   for (const { n1, z1, n2, z2 } of faelle) {
     const roh = z1 * z2
@@ -3510,15 +3511,15 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   type Fall = { n1: number; a1: number; n2: number; b: number; k: number }
   const artA: Fall[] = []
   const artB: Fall[] = []
-  for (let n = 4; n <= 12; n++) {
-    for (let b = 1; b <= 3; b++) {
-      for (let k = 2; k <= 6; k++) {
+  for (let n = 4; n <= 14; n++) {
+    for (let b = 1; b <= 4; b++) {
+      for (let k = 2; k <= 8; k++) {
         if (b * k < n) artA.push({ n1: n, a1: b * k, n2: n, b, k })
       }
     }
   }
-  for (let n1 = 2; n1 <= 6; n1++) {
-    for (let f = 2; n1 * f <= 12 && f <= 4; f++) {
+  for (let n1 = 2; n1 <= 7; n1++) {
+    for (let f = 2; n1 * f <= 15 && f <= 5; f++) {
       const n2 = n1 * f
       for (let a1 = 1; a1 < n1; a1++) {
         if (teilerGgt(a1, n1) !== 1) continue
@@ -3527,7 +3528,7 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
           const a = a1 * f
           if (a % b !== 0) continue
           const k = a / b
-          if (k >= 2 && k <= 6) artB.push({ n1, a1, n2, b, k })
+          if (k >= 2 && k <= 8) artB.push({ n1, a1, n2, b, k })
         }
       }
     }
@@ -3536,7 +3537,7 @@ export function teilenBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const m = Math.min(anzahl, liste.length)
     return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / m)])
   }
-  const faelle = [...waehle(artA, 25, 0.4), ...waehle(artB, 25, 0.6)].sort((x, y) => ((x.n1 * 5 + x.k * 3 + x.b) % 7) - ((y.n1 * 5 + y.k * 3 + y.b) % 7))
+  const faelle = [...waehle(artA, 50, 0.4), ...waehle(artB, 50, 0.6)].sort((x, y) => ((x.n1 * 5 + x.k * 3 + x.b) % 7) - ((y.n1 * 5 + y.k * 3 + y.b) % 7))
   const ergebnis: Aufgabe[] = []
   for (const { n1, a1, n2, b, k } of faelle) {
     const gleichN = n1 === n2
