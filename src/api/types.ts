@@ -43,7 +43,8 @@ export interface Schueler {
   namenStil: NamenStil
 }
 
-export type NamenStil = 'schlicht' | 'minze' | 'gold'
+export type NamenStil = 'schlicht' | 'minze' | 'gold' | 'fett' | 'kursiv' | 'verlauf' | 'neon' | 'glitzer' | 'feuer'
+export type RundenEffekt = 'keiner' | 'konfetti' | 'sterne' | 'feuerwerk' | 'blasen' | 'muenzen'
 
 /** Farbe eines Kurses. Die vier Standard-Fächer haben feste Farben, eigene Kurse wählt die Lehrperson. */
 export type KursFarbe = 'mathe' | 'deutsch' | 'englisch' | 'franzoesisch' | 'tuerkis' | 'rosa' | 'gold'
@@ -458,7 +459,7 @@ export interface Runde {
   /** Wie der Fortschritt gezeigt wird: schlichte Leiste (Basis) oder Weg mit Figur */
   fortschritt: 'leiste' | 'weg'
   /** Was am Ende einer Runde mit Stern passiert */
-  effekt: 'keiner' | 'konfetti'
+  effekt: RundenEffekt
   /** Kontostand zu Beginn der Runde */
   coins: number
   /** Ab so vielen Prozent gibt es einen Stern (heute fest 100: alle Aufgaben richtig) */

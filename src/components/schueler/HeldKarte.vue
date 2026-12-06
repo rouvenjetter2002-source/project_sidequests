@@ -62,7 +62,7 @@ const fensterPos = computed(() => ({
 
     <div class="links" :class="{ 'links--neuling': neuling }">
       <RangSchild :rang="start.rang" />
-      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
+      <h1 class="name" :class="[`name--${s.namenStil}`, `ns-${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
           <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>

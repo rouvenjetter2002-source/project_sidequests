@@ -3,6 +3,7 @@ import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/kursfarben.css'
 import './styles/base.css'
+import './styles/namen.css'
 import App from './App.vue'
 import { router } from './router'
 

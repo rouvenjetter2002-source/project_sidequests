@@ -133,6 +133,15 @@
   --name-minze-filter: drop-shadow(0 4px 14px rgba(70, 220, 190, 0.35));
   --name-gold: linear-gradient(180deg, #fff7d0 8%, #ffc83a 55%, #ff7a1a 100%);
   --name-gold-filter: drop-shadow(0 0 22px rgba(255, 140, 30, 0.55)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+  --name-verlauf: linear-gradient(90deg, #ff7eb3 0%, #ff9d4d 100%);
+  --name-verlauf-filter: drop-shadow(0 3px 10px rgba(255, 126, 140, 0.45));
+  --name-neon: #b8ecff;
+  --name-neon-schein: 0 0 6px #7fd8ff, 0 0 16px #35b6ff, 0 0 32px #1b8cff;
+  --name-glitzer: linear-gradient(110deg, #9fb4ff 0%, #9fb4ff 35%, #ffffff 50%, #9fb4ff 65%, #9fb4ff 100%);
+  --name-glitzer-filter: drop-shadow(0 0 10px rgba(150, 180, 255, 0.6));
+  --name-feuer: linear-gradient(0deg, #ffe45c 0%, #ff8a1a 45%, #e8280a 100%);
+  --name-feuer-filter: drop-shadow(0 0 14px rgba(255, 110, 20, 0.75));
+  --name-feuer-filter-hell: drop-shadow(0 0 22px rgba(255, 150, 30, 0.9));
   --name-schlicht-schatten: 0 6px 28px rgba(5, 10, 40, 0.45);
 
   /* Rang-Schilder: Rand (hell, mittel, dunkel), Kante, Innenfläche (oben, unten), Leuchten */

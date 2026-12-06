@@ -1,0 +1,10 @@
+/* Stile für die Namen der Spieler (Sammlung): überall gleich, bei der Spielerkarte und in der Vorschau. Farben nur aus den Tokens. */
+.ns-fett { font-weight: 900; letter-spacing: 0.02em; }
+.ns-kursiv { font-style: italic; }
+.ns-verlauf { background: var(--name-verlauf); -webkit-background-clip: text; background-clip: text; color: transparent; filter: var(--name-verlauf-filter); }
+.ns-neon { color: var(--name-neon); text-shadow: var(--name-neon-schein); }
+.ns-glitzer { background: var(--name-glitzer); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: var(--name-glitzer-filter); animation: ns-glanz 3s linear infinite; }
+.ns-feuer { background: var(--name-feuer); background-size: 100% 140%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: var(--name-feuer-filter); animation: ns-flackern 1.4s ease-in-out infinite alternate; }
+@keyframes ns-glanz { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes ns-flackern { from { background-position: 0 0; filter: var(--name-feuer-filter); } to { background-position: 0 100%; filter: var(--name-feuer-filter-hell); } }
+@media (prefers-reduced-motion: reduce) { .ns-glitzer, .ns-feuer { animation: none; } }

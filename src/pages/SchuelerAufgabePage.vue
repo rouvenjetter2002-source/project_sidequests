@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, lernzielVon, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
-import { konfetti } from '../composables/konfetti'
+import { effektZeigen } from '../composables/effekte'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
@@ -635,7 +635,7 @@ async function abschliessen() {
     duellErgebnis.value = await api.beendeDuell(testSchuelerId.value, duell.value.gegnerId, duell.value.einsatz, meinePunkte.value, gegnerPunkte.value)
     if (start?.value) start.value.schueler.coins = duellErgebnis.value.neuerKontostand
     phase.value = 'ende'
-    if (duellErgebnis.value.ausgang === 'gewonnen' && r.effekt === 'konfetti') konfetti(90)
+    if (duellErgebnis.value.ausgang === 'gewonnen') effektZeigen(r.effekt, 90)
     return
   }
   if (uebung.value) {
@@ -646,7 +646,7 @@ async function abschliessen() {
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
   }
   phase.value = 'ende'
-  if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
+  if (ergebnis.value.stern) effektZeigen(r.effekt, ergebnis.value.neuerRang ? 160 : 90)
 }
 
 /** Nur die falsch beantworteten Aufgaben nochmals: Coins ja (1 pro richtige), Stern nein */
