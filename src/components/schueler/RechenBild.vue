@@ -310,12 +310,12 @@ const teile = computed<Teil[]>(() => {
     kachel(bx, NY, b.n, 'b', N0)
     t.push({ art: 'linie', x: rx - rhw, x2: rx + rhw, y: LY, farbe: 'n', ein: 0.4, aus: rAus })
     // Kopien der Zahlen fliegen zum Ergebnis
-    const kopie = (x: number, y: number, text: number, farbe: Farbe, zeit: number, bogen: number) =>
-      t.push({ art: 'text', x, y, text: String(text), farbe, ein: zeit, flug: { zeit, dx: rx - x, dy: 0, bogen } })
-    kopie(ax, ZY, a.z, 'a', Z0 + 0.55, -38)
-    kopie(bx, ZY, b.z, 'a', Z0 + 0.7, -38)
-    kopie(ax, NY, a.n, 'b', N0 + 0.55, 38)
-    kopie(bx, NY, b.n, 'b', N0 + 0.7, 38)
+    const kopie = (x: number, y: number, text: number, farbe: Farbe, zeit: number, versatz: number) =>
+      t.push({ art: 'text', x, y, text: String(text), farbe, ein: zeit, flug: { zeit, dx: rx - x + versatz, dy: 0, bogen: 0 } })
+    kopie(ax, ZY, a.z, 'a', Z0 + 0.55, -16)
+    kopie(bx, ZY, b.z, 'a', Z0 + 0.7, 16)
+    kopie(ax, NY, a.n, 'b', N0 + 0.55, -16)
+    kopie(bx, NY, b.n, 'b', N0 + 0.7, 16)
     t.push({ art: 'text', x: rx, y: ZY, text: String(z), farbe: kuerzen ? 'a' : 'g', von: 'a', ein: Z0 + 0.7 + FLUG - 0.1, pop: true, aus: rAus, wechsel: kuerzen ? undefined : N0 + 0.7 + FLUG + 0.7, puls: true })
     t.push({ art: 'text', x: rx, y: NY, text: String(n), farbe: kuerzen ? 'b' : 'g', von: 'b', ein: N0 + 0.7 + FLUG - 0.1, pop: true, aus: rAus, wechsel: kuerzen ? undefined : N0 + 0.7 + FLUG + 0.7, puls: true })
     if (kuerzen) {
@@ -349,9 +349,9 @@ function bauStil(x: Teil): Record<string, string> {
       s['--dy'] = `${x.flug.dy}px`
       s['--bogen'] = `${x.flug.bogen}px`
       anim.push(`flug 0.75s cubic-bezier(0.45, 0, 0.25, 1) ${x.flug.zeit}s both`)
-    } else if (x.art === 'kachel') anim.push(x.voll ? `pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) ${x.ein}s both` : `kachel 0.5s ease-out ${x.ein}s both`)
+    } else if (x.art === 'kachel') anim.push(x.voll ? `pop 0.5s ease-out ${x.ein}s both` : `kachel 0.5s ease-out ${x.ein}s both`)
     else if (x.art === 'pfad') anim.push(`zeichnen 0.55s ease-out ${x.ein}s both`)
-    else if (x.pop) anim.push(`pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) ${x.ein}s both`)
+    else if (x.pop) anim.push(`pop 0.5s ease-out ${x.ein}s both`)
     else if (x.schieben) anim.push(`schieben 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) ${x.schieben.zeit}s both`)
     else anim.push(`ein 0.4s ease-out ${x.ein}s both`)
     if (x.wechsel !== undefined) {
@@ -464,9 +464,9 @@ const beschreibung = computed(() => {
 <style>
 @keyframes ein { from { opacity: 0; } }
 @keyframes aus { to { opacity: 0; } }
-@keyframes pop { 0% { opacity: 0; transform: scale(0.55); } 65% { opacity: 1; transform: scale(1.1); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes kachel { from { opacity: 0; transform: scale(0.8); } to { opacity: 0.2; transform: scale(1); } }
-@keyframes flug { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 10% { opacity: 1; } 50% { opacity: 1; transform: translate(calc(var(--dx) * 0.5), var(--bogen)) scale(1.15); } 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.7); } }
+@keyframes flug { 0% { opacity: 0; transform: translate(0, 0); } 8% { opacity: 1; } 80% { opacity: 1; transform: translate(var(--dx), var(--dy)); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)); } }
 @keyframes zeichnen { from { stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 0.95; } to { stroke-dashoffset: 0; } }
 @keyframes faerben { from { fill: var(--von); } to { fill: var(--zu); } }
 @keyframes faerben-puls { 0% { fill: var(--von); transform: scale(1); } 45% { transform: scale(1.35); } 100% { fill: var(--zu); transform: scale(1); } }
