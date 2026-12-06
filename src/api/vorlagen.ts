@@ -3990,6 +3990,44 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   })
 }
 
+/* Gemeinsame Hilfen für die Level-7-Vorlagen mit Brüchen: Rechnen und die passenden Erklärungs-Karten */
+type BkQ = { z: number; n: number }
+type BkOp = '+' | '−' | '·' | ':'
+function bkKuerz(q: BkQ): BkQ {
+  const t = teilerGgt(q.z, q.n)
+  return { z: q.z / t, n: q.n / t }
+}
+function bkKgv(x: number, y: number): number {
+  return (x * y) / teilerGgt(x, y)
+}
+/** Rechnet x op y. «roh» ist das Ergebnis ungekürzt, kgv der gemeinsame Nenner (bei plus und minus), za und zb die erweiterten Zähler. */
+function bkRechne(op: BkOp, x: BkQ, y: BkQ) {
+  if (op === '·') return { roh: { z: x.z * y.z, n: x.n * y.n }, kgv: 0, za: 0, zb: 0 }
+  if (op === ':') return { roh: { z: x.z * y.n, n: x.n * y.z }, kgv: 0, za: 0, zb: 0 }
+  const kgv = bkKgv(x.n, y.n)
+  const za = x.z * (kgv / x.n)
+  const zb = y.z * (kgv / y.n)
+  return { roh: { z: op === '+' ? za + zb : za - zb, n: kgv }, kgv, za, zb }
+}
+/** Die Karten für eine Teilrechnung x op y: Gleichnennerig / Kehrbruch, dann die Rechenkarte (mit Kürzen). */
+function bkKarten(op: BkOp, x: BkQ, y: BkQ, titel: string): Aufgabe['erklaerung']['schritte'] {
+  const r = bkRechne(op, x, y)
+  const erg = bkKuerz(r.roh)
+  const kuerzen = erg.z !== r.roh.z || erg.n !== r.roh.n ? { kuerzen: erg } : {}
+  const nachsatz = Object.keys(kuerzen).length > 0 ? '\nZum Schluss kürzen.' : ''
+  if (op === '·') return [{ titel, text: `Oben mal oben.\nUnten mal unten.${nachsatz}`, bild: null, rechnen: { szene: 'mal', a: x, b: y, ...kuerzen } }]
+  if (op === ':') {
+    return [
+      { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a: x, b: y } },
+      { titel, text: `Oben mal oben.\nUnten mal unten.${nachsatz}`, bild: null, rechnen: { szene: 'mal', a: x, b: { z: y.n, n: y.z }, ...kuerzen } },
+    ]
+  }
+  const schritte: Aufgabe['erklaerung']['schritte'] = []
+  if (x.n !== y.n) schritte.push({ titel: 'Gleichnennerig', text: `Der neue Nenner ist ${r.kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: { phase: 'erweitern', a: x, b: y, kgv: r.kgv } })
+  schritte.push({ titel, text: `Oben ${op === '+' ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.${nachsatz}`, bild: null, rechnen: { szene: op === '+' ? 'plus' : 'minus', a: { z: r.za, n: r.kgv }, b: { z: r.zb, n: r.kgv }, ...kuerzen } })
+  return schritte
+}
+
 /**
  * Vorlage «Mehrere Rechnungen in einer Aufgabe» (Brüche, Stufe 7, Lernziel l7-punkt-vor-strich, Eingabe).
  * «Rechne {1|2} + {1|3} · {3|4}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.» Zwei leere Felder.
@@ -4000,33 +4038,20 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
   type Art = 'A' | 'B' | 'C' | 'D'
   const basis: Q[] = []
   for (let n = 2; n <= 6; n++) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) basis.push({ z, n })
-  const kuerz = (q: Q): Q => {
-    const t = teilerGgt(q.z, q.n)
-    return { z: q.z / t, n: q.n / t }
-  }
-  const kgvVon = (x: number, y: number) => (x * y) / teilerGgt(x, y)
-  type Op = '+' | '−' | '·' | ':'
-  /** Rechnet x op y, gibt das Ergebnis (roh und gekürzt) und den gemeinsamen Nenner zurück. */
-  const rechne = (op: Op, x: Q, y: Q) => {
-    if (op === '·') return { roh: { z: x.z * y.z, n: x.n * y.n }, kgv: 0, za: 0, zb: 0 }
-    if (op === ':') return { roh: { z: x.z * y.n, n: x.n * y.z }, kgv: 0, za: 0, zb: 0 }
-    const kgv = kgvVon(x.n, y.n)
-    const za = x.z * (kgv / x.n)
-    const zb = y.z * (kgv / y.n)
-    return { roh: { z: op === '+' ? za + zb : za - zb, n: kgv }, kgv, za, zb }
-  }
+  const kuerz = bkKuerz
+  const rechne = bkRechne
   type Fall = { art: Art; a: Q; b: Q; c: Q; p: Q; ende: Q }
   const sammle = (art: Art): Fall[] => {
     const liste: Fall[] = []
     for (const a of basis) for (const b of basis) for (const c of basis) {
-      const op1: Op = art === 'A' || art === 'B' ? '·' : art === 'C' ? '+' : '−'
+      const op1: BkOp = art === 'A' || art === 'B' ? '·' : art === 'C' ? '+' : '−'
       const x1 = art === 'A' || art === 'B' ? b : a
       const y1 = art === 'A' || art === 'B' ? c : b
       const r1 = rechne(op1, x1, y1)
       if (r1.roh.z <= 0) continue
       if (r1.kgv > 12) continue
       const p = kuerz(r1.roh)
-      const op2: Op = art === 'A' ? '+' : art === 'B' ? '−' : art === 'C' ? '·' : ':'
+      const op2: BkOp = art === 'A' ? '+' : art === 'B' ? '−' : art === 'C' ? '·' : ':'
       const r2 = art === 'A' || art === 'B' ? rechne(op2, a, p) : rechne(op2, p, c)
       if (r2.roh.z <= 0 || r2.kgv > 12) continue
       const ende = kuerz(r2.roh)
@@ -4039,24 +4064,7 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
   alle.sort((x, y) => ((x.a.n * 5 + x.b.z * 3 + x.c.n) % 7) - ((y.a.n * 5 + y.b.z * 3 + y.c.n) % 7))
   const F = (q: Q) => bruch(q.z, q.n)
 
-  /** Die Karten für eine Teilrechnung x op y: Gleichnennerig / Kehrbruch, dann die Rechenkarte (mit Kürzen). */
-  const karten = (op: Op, x: Q, y: Q, titel: string): Aufgabe['erklaerung']['schritte'] => {
-    const r = rechne(op, x, y)
-    const erg = kuerz(r.roh)
-    const kuerzen = erg.z !== r.roh.z || erg.n !== r.roh.n ? { kuerzen: erg } : {}
-    const nachsatz = Object.keys(kuerzen).length > 0 ? '\nZum Schluss kürzen.' : ''
-    if (op === '·') return [{ titel, text: `Oben mal oben.\nUnten mal unten.${nachsatz}`, bild: null, rechnen: { szene: 'mal', a: x, b: y, ...kuerzen } }]
-    if (op === ':') {
-      return [
-        { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a: x, b: y } },
-        { titel, text: `Oben mal oben.\nUnten mal unten.${nachsatz}`, bild: null, rechnen: { szene: 'mal', a: x, b: { z: y.n, n: y.z }, ...kuerzen } },
-      ]
-    }
-    const schritte: Aufgabe['erklaerung']['schritte'] = []
-    if (x.n !== y.n) schritte.push({ titel: 'Gleichnennerig', text: `Der neue Nenner ist ${r.kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: { phase: 'erweitern', a: x, b: y, kgv: r.kgv } })
-    schritte.push({ titel, text: `Oben ${op === '+' ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.${nachsatz}`, bild: null, rechnen: { szene: op === '+' ? 'plus' : 'minus', a: { z: r.za, n: r.kgv }, b: { z: r.zb, n: r.kgv }, ...kuerzen } })
-    return schritte
-  }
+  const karten = bkKarten
 
   return alle.map(({ art, a, b, c, p, ende }): Aufgabe => {
     const text = art === 'A' ? `${F(a)} + ${F(b)} · ${F(c)}` : art === 'B' ? `${F(a)} − ${F(b)} · ${F(c)}` : art === 'C' ? `(${F(a)} + ${F(b)}) · ${F(c)}` : `(${F(a)} − ${F(b)}) : ${F(c)}`
@@ -4105,6 +4113,173 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
         merkeBild: null,
         merke: 'Klammer zuerst.\nDann mal und geteilt.\nDann plus und minus.',
         kontrolle: null,
+      },
+    }
+  })
+}
+
+/**
+ * Vorlage «Textaufgaben mit zwei Schritten» (Brüche, Stufe 7, Lernziel l7-text, Eingabe).
+ * Vier Muster, je 15 Aufgaben: M1 dazu und weg (+, −), M2 Teil von einem Teil (·), M3 Rest (1 − a, ·, −), M4 Stücke (:, −, Ergebnis eine Zahl).
+ * Nenner 2 bis 8, gemeinsamer Nenner höchstens 12, Endzähler höchstens 40.
+ */
+export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const basis: BkQ[] = []
+  for (let n = 2; n <= 8; n++) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) basis.push({ z, n })
+  const F = (q: BkQ) => bruch(q.z, q.n)
+  const gleich = (x: BkQ, y: BkQ) => x.z === y.z && x.n === y.n
+  const mischen = <T,>(l: T[], f: (x: T) => number) => l.sort((x, y) => f(x) - f(y))
+  const wert = (q: BkQ) => q.z / q.n
+  type Fall = { muster: 1 | 2 | 3 | 4; a: BkQ; b: BkQ; c: BkQ; p: BkQ; m: BkQ; ende: BkQ; k: number; s: number }
+  const leer: BkQ = { z: 1, n: 1 }
+  const m1: Fall[] = []
+  const m2: Fall[] = []
+  const m3: Fall[] = []
+  const m4: Fall[] = []
+  for (const a of basis) {
+    for (const b of basis) {
+      // M2: b von a
+      const r2 = bkRechne('·', b, a)
+      const e2 = bkKuerz(r2.roh)
+      if (e2.z <= 40 && e2.n !== 1) m2.push({ muster: 2, a, b, c: leer, p: e2, m: leer, ende: e2, k: 0, s: 0 })
+      // M3: Leo isst a, Mia isst b vom Rest
+      const eins: BkQ = { z: a.n, n: a.n }
+      const rest = bkKuerz(bkRechne('−', eins, a).roh)
+      const mia = bkKuerz(bkRechne('·', b, rest).roh)
+      const r3 = bkRechne('−', rest, mia)
+      if (r3.kgv <= 12 && r3.roh.z > 0) {
+        const e3 = bkKuerz(r3.roh)
+        if (e3.z <= 40 && e3.n !== 1) m3.push({ muster: 3, a, b, c: leer, p: rest, m: mia, ende: e3, k: 0, s: 0 })
+      }
+      // M4: Band a m, Stücke zu b m
+      const stuecke = a.z * b.n
+      const teil = a.n * b.z
+      if (stuecke % teil === 0) {
+        const k = stuecke / teil
+        for (const s of [2, 3]) if (k >= 4 && k <= 10 && k - s >= 1) m4.push({ muster: 4, a, b, c: leer, p: leer, m: leer, ende: leer, k, s })
+      }
+      for (const c of basis) {
+        // M1: a + b − c, Tank höchstens voll
+        const r1 = bkRechne('+', a, b)
+        if (r1.kgv > 12 || wert(a) + wert(b) > 1) continue
+        const p = bkKuerz(r1.roh)
+        const r1b = bkRechne('−', p, c)
+        if (r1b.kgv > 12 || r1b.roh.z <= 0) continue
+        const e1 = bkKuerz(r1b.roh)
+        if (e1.z <= 40 && e1.n !== 1 && !gleich(p, e1)) m1.push({ muster: 1, a, b, c, p, m: leer, ende: e1, k: 0, s: 0 })
+      }
+    }
+  }
+  const ord = (f: Fall) => (f.a.z * 7 + f.a.n * 3 + f.b.z * 5 + f.b.n * 11 + f.c.z * 13 + f.c.n * 2 + f.s) % 31
+  const alle = [m1, m2, m3, m4].flatMap((l) => streuen(mischen(l, ord), 15))
+  alle.sort((x, y) => ((x.a.n * 5 + x.b.z * 3 + x.muster) % 7) - ((y.a.n * 5 + y.b.z * 3 + y.muster) % 7))
+
+  return alle.map((f, i): Aufgabe => {
+    const { muster, a, b, c, p, m, ende, k, s } = f
+    let frage = ''
+    let teil1 = ''
+    let teil2 = ''
+    let schritte: Aufgabe['erklaerung']['schritte'] = []
+    let hinweise: string[] = []
+    if (muster === 1) {
+      const orte = [
+        `Ein Tank ist zu ${F(a)} gefüllt. Es kommen ${F(b)} dazu. Dann wird ${F(c)} verbraucht. Wie viel ist jetzt im Tank?`,
+        `Ein Becken ist zu ${F(a)} mit Wasser gefüllt. Es kommen ${F(b)} dazu. Dann wird ${F(c)} abgelassen. Wie viel ist jetzt im Becken?`,
+        `Eine Flasche ist zu ${F(a)} gefüllt. Mia füllt ${F(b)} nach. Dann trinkt Leo ${F(c)}. Wie viel ist jetzt in der Flasche?`,
+      ]
+      frage = orte[i % 3]
+      teil1 = `${F(a)} + ${F(b)} = ${F(p)}`
+      teil2 = `${F(p)} − ${F(c)}`
+      schritte = [
+        { titel: 'Die Rechnung', text: `«dazu» heisst plus.\n«weg» heisst minus.`, bild: null, rechnen: { szene: 'ausdruck', ausdruck: { brueche: [a, b, c], zeichen: ['+', '−'], zuerst: 0 } } },
+        ...bkKarten('+', a, b, 'Schritt 1'),
+        ...bkKarten('−', p, c, 'Schritt 2'),
+      ]
+      hinweise = ['Schreibe die Rechnung auf: zuerst plus, dann minus.', `Zuerst: ${teil1}.`, `Jetzt kommt der zweite Schritt: ${teil2}.`]
+    } else if (muster === 2) {
+      const orte = [`Von einer Pizza sind noch ${F(a)} übrig. Mia isst ${F(b)} davon. Wie viel von der ganzen Pizza hat Mia gegessen?`, `Von einem Kuchen sind noch ${F(a)} übrig. Leo isst ${F(b)} davon. Wie viel vom ganzen Kuchen hat Leo gegessen?`]
+      frage = orte[i % 2]
+      teil1 = `${F(b)} · ${F(a)} = ${F(ende)}`
+      schritte = [
+        { titel: 'Das Schlüsselwort', text: '«davon» heisst mal.', bild: null, rechnen: { szene: 'wort', wort: 'davon', zeichen: '·' } },
+        ...bkKarten('·', b, a, 'Rechnen'),
+      ]
+      hinweise = ['«davon» heisst mal.', `Rechne ${F(b)} · ${F(a)}.`, 'Oben mal oben, unten mal unten. Kürze am Schluss.']
+    } else if (muster === 3) {
+      const orte = [`Leo isst ${F(a)} einer Tafel Schokolade. Von dem Rest isst Mia ${F(b)}. Wie viel der ganzen Tafel bleibt übrig?`, `Von einem Kuchen isst Leo ${F(a)}. Von dem Rest isst Mia ${F(b)}. Wie viel vom ganzen Kuchen bleibt übrig?`]
+      frage = orte[i % 2]
+      const eins: BkQ = { z: a.n, n: a.n }
+      teil1 = `1 − ${F(a)} = ${F(p)}. Mia isst ${F(b)} · ${F(p)} = ${F(m)}`
+      teil2 = `${F(p)} − ${F(m)}`
+      schritte = [
+        ...bkKarten('−', eins, a, 'Der Rest'),
+        ...bkKarten('·', b, p, 'Mia isst'),
+        ...bkKarten('−', p, m, 'Das bleibt übrig'),
+      ]
+      hinweise = ['Zuerst: Wie viel ist nach Leo noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1}.`, `Übrig: ${teil2}.`]
+    } else {
+      const orte = [`Ein Band ist ${F(a)} m lang. Es wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`, `Eine Schnur ist ${F(a)} m lang. Sie wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`]
+      frage = orte[i % 2]
+      const rest = k - s
+      schritte = [
+        { titel: 'Das Schlüsselwort', text: '«Stücke zu» heisst geteilt.', bild: null, rechnen: { szene: 'wort', wort: 'Stücke zu', zeichen: ':' } },
+        ...bkKarten(':', a, b, 'Wie viele Stücke?'),
+        { titel: 'Stücke weg', text: `${k} − ${s} = ${rest}\nDie Zahl ${rest} ist ${bruch(rest, 1)}.`, bild: null, rechnen: { szene: 'minus', a: { z: k, n: 1 }, b: { z: s, n: 1 }, kuerzen: { z: rest, n: 1 } } },
+      ]
+      hinweise = [`Wie viele Stücke passen in das Band? Rechne ${F(a)} : ${F(b)}.`, `Das sind ${k} Stücke.`, `Dann werden ${s} Stücke verbraucht: ${k} − ${s}.`]
+    }
+    const basisAufgabe = {
+      id: `textaufgabe-${muster}-${a.z}-${a.n}-${b.z}-${b.n}-${c.z}-${c.n}-${s}`,
+      vorlage: 'textaufgabe',
+      schwierigkeit: (muster === 2 ? 2 : 3) as 2 | 3,
+      themaId,
+      stufe,
+      frage: muster === 4 ? frage : `${frage} Schreibe das Ergebnis als Bruch.`,
+      bild: null,
+      richtig: 0,
+      mischen: false,
+      hinweise,
+      erklaerung: {
+        schritte,
+        merkeBild: null,
+        merke: 'Textaufgabe:\nRechnung aufschreiben.\nDann Schritt für Schritt rechnen.',
+        kontrolle: null,
+      },
+    }
+    if (muster === 4) {
+      const rest = k - s
+      const nennerZahl = rest === b.n ? -1 : b.n
+      const plusZahl = k + s
+      return {
+        ...basisAufgabe,
+        antworten: [{ text: String(rest), feedback: `Richtig! ${F(a)} : ${F(b)} = ${k} Stücke. ${k} − ${s} = ${rest}.` }],
+        zahl: {
+          wert: rest,
+          gesamt: k,
+          nenner: nennerZahl,
+          restZahl: plusZahl,
+          rueck: {
+            gesamt: `Das sind alle Stücke am Anfang. ${s} Stücke werden verbraucht. Es fehlt noch der zweite Schritt.`,
+            nenner: 'Das ist eine Zahl aus der Aufgabe. Rechne zuerst, wie viele Stücke es sind.',
+            rest: 'Verbraucht heisst: wegnehmen. Rechne minus, nicht plus.',
+            sonst: `Schritt 1: ${F(a)} : ${F(b)} = Anzahl der Stücke. Schritt 2: minus ${s}.`,
+          },
+        },
+      }
+    }
+    return {
+      ...basisAufgabe,
+      antworten: [{ text: F(ende), feedback: muster === 2 ? `Richtig! ${teil1}.` : `Richtig! ${muster === 1 ? teil1 + '. ' : ''}${muster === 1 ? `Dann ${teil2} = ${F(ende)}.` : `${teil1}. Übrig: ${teil2} = ${F(ende)}.`}` }],
+      eingabe: {
+        zaehler: ende.z,
+        nenner: ende.n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner beim letzten Schritt.',
+          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge der Rechnung. Welche Zahl kommt zuerst?',
+          beide: 'Schreibe die Rechnung auf: zuerst …, dann … Rechne Schritt für Schritt.',
+          gleichwertig: 'Das ist gleich viel. Kürze noch: oben und unten durch dieselbe Zahl.',
+        },
       },
     }
   })
