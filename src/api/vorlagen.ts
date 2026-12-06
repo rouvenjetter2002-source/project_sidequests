@@ -3089,3 +3089,78 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   })
   return ergebnis
 }
+
+/** k Streifen untereinander, jeder in n Teile geteilt, je z Teile gefärbt (abwechselnd blau und rosa). */
+function streifenMalSvg(n: number, z: number, k: number): string {
+  const breite = 180 / n
+  const hoeheReihe = 34
+  const luecke = 14
+  const gesamt = k * hoeheReihe + (k - 1) * luecke
+  const y0 = (200 - gesamt) / 2
+  const teile: string[] = []
+  for (let g = 0; g < k; g++) {
+    for (let i = 0; i < n; i++) {
+      const farbe = i < z ? (g % 2 === 0 ? '#4fb3ff' : '#ff7fb0') : '#ffffff'
+      teile.push(`<rect x="${(10 + i * breite).toFixed(2)}" y="${(y0 + g * (hoeheReihe + luecke)).toFixed(2)}" width="${breite.toFixed(2)}" height="${hoeheReihe}" fill="${farbe}" stroke="#26324a" stroke-width="3" stroke-linejoin="round"/>`)
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" shape-rendering="geometricPrecision">${teile.join('')}</svg>`
+}
+
+/**
+ * Vorlage «Bruch mal ganze Zahl (mit Bild)» (Brüche, Stufe 6, Lernziel l6-ganze, Multiple Choice).
+ * «Wie viel ist k-mal {z|n}?» Bild: k Streifen mit je z gefärbten Teilen. Ergebnis {k·z|n} ist kleiner als 1 und nicht kürzbar.
+ * Nenner 3 bis 12, k = 2 bis 5.
+ */
+export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 3; n <= 12; n++) {
+    for (let k = 2; k <= 5; k++) {
+      for (let z = 1; z * k < n; z++) {
+        const s = z * k
+        if (teilerGgt(s, n) !== 1 || teilerGgt(z, n) !== 1) continue
+        const name = BRUCHNAME[n] ?? 'Zwölftel'
+        const kandidaten = [
+          { text: bruch(s, n * k), feedback: `Der Nenner bleibt ${n}. Er sagt nur, wie gross die Teile sind.` },
+          { text: bruch(z, n * k), feedback: `Die Teile werden nicht kleiner. Du hast ${k}-mal ${z} Teile.` },
+          { text: bruch(z + k, n), feedback: `${k}-mal heisst nicht plus ${k}. Es heisst: ${k} gleiche Brüche zusammen.` },
+          { text: bruch(k, n), feedback: `Das ist nur die Zahl ${k}. Du hast ${k}-mal ${z} Teile: ${k} · ${z} = ${s}.` },
+        ]
+        const gesehen = new Set<string>([bruch(s, n)])
+        const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
+        if (falsch.length < 3) continue
+        const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a: z, b: 0, mal: k, phase, ...(ruhig ? { ruhig: true } : {}) })
+        const summeText = Array.from({ length: k }, () => bruch(z, n)).join(' + ')
+        ergebnis.push({
+          id: `mal-ganze-bild-${k}-${z}-${n}`,
+          vorlage: 'mal-ganze-bild',
+          schwierigkeit: n <= 6 ? 1 : n <= 9 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Wie viel ist ${k}-mal ${bruch(z, n)}?`,
+          bild: { svg: streifenMalSvg(n, z, k), alt: `${k} Streifen, jeder in ${n} gleich grosse Teile geteilt. In jedem Streifen sind ${z} ${z === 1 ? 'Teil' : 'Teile'} gefärbt.` },
+          antworten: [{ text: bruch(s, n), feedback: `Richtig! ${k}-mal ${z} ${name} sind ${s} ${name}.` }, ...falsch.slice(0, 3)],
+          richtig: 0,
+          mischen: true,
+          hinweise: [
+            `${k}-mal ${bruch(z, n)} heisst: ${summeText}.`,
+            `Die Teile sind ${name}. Wie viele ${name} sind es zusammen? ${k} · ${z}.`,
+            `Der Nenner bleibt ${n}.`,
+          ],
+          erklaerung: {
+            schritte: [
+              { titel: `${k}-mal derselbe Bruch`, text: `Jeder Streifen zeigt ${bruch(z, n)}.\nDu hast ${k} Streifen.`, bild: null, addieren: er('zeigen') },
+              { titel: 'Zusammenlegen', text: `Lege alle gefärbten Teile in einen Streifen.`, bild: null, addieren: er('zusammen') },
+              { titel: 'Rechnen', text: `${k} · ${z} = ${s} Teile.\nDie Teile sind immer noch ${name}.`, bild: null, addieren: er('ergebnis') },
+            ],
+            merkeBild: null,
+            merkeAddieren: { n: 5, a: 1, b: 0, mal: 3, phase: 'ergebnis', ruhig: true },
+            merke: 'Bruch mal Zahl:\nZähler mal Zahl.\nDer Nenner bleibt.',
+            kontrolle: null,
+          },
+        })
+      }
+    }
+  }
+  return ergebnis
+}

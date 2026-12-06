@@ -45,7 +45,29 @@ const teileMinus = computed<Teil[]>(() => {
     return { x, y: zeile(0), farbe: i < r ? 'a' : 'leer', delay: 0, dx: 0, dy: 0, neu: false }
   })
 })
+const mal = computed(() => d.value.mal ?? 0)
+/** Malnehmen: k Reihen mit je a Teilen (abwechselnd blau und rosa), im Schritt «zusammen» rutschen alle Teile in eine letzte Reihe. */
+const teileMal = computed<Teil[]>(() => {
+  const k = mal.value
+  const z = d.value.a
+  const farbe = (g: number) => (g % 2 === 0 ? ('a' as const) : ('b' as const))
+  const reihenTeile = (g: number, delay: (i: number) => number, neu: boolean): Teil[] =>
+    Array.from({ length: d.value.n }, (_, i): Teil => ({ x: RAND + i * w.value, y: zeile(g), farbe: i < z ? farbe(g) : 'leer', delay: delay(i), dx: 0, dy: 0, neu: neu && i < z }))
+  if (phase.value === 'zeigen') return Array.from({ length: k }, (_, g) => reihenTeile(g, (i) => START + (g * z + i) * AD_TEIL, true)).flat()
+  if (phase.value === 'zusammen') {
+    const oben = Array.from({ length: k }, (_, g) => reihenTeile(g, () => 0, false)).flat()
+    const ergebnisReihe = Array.from({ length: d.value.n }, (_, p): Teil => {
+      const g = Math.floor(p / z)
+      const i = p % z
+      const gefuellt = p < k * z
+      return { x: RAND + p * w.value, y: zeile(k), farbe: gefuellt ? farbe(g) : 'leer', delay: START + p * AD_TEIL * 1.3, dx: -g * z * w.value, dy: (g - k) * ZEILE, neu: gefuellt && i >= 0 }
+    })
+    return [...oben, ...ergebnisReihe]
+  }
+  return Array.from({ length: d.value.n }, (_, p): Teil => ({ x: RAND + p * w.value, y: zeile(0), farbe: p < k * z ? (Math.floor(p / z) % 2 === 0 ? 'a' : 'b') : 'leer', delay: 0, dx: 0, dy: 0, neu: false }))
+})
 const teile = computed<Teil[]>(() => {
+  if (mal.value) return teileMal.value
   if (minus.value) return teileMinus.value
   if (phase.value === 'zeigen') return [...reihe(0, nurA, (i) => START + i * AD_TEIL), ...reihe(1, nurB, (i) => START + (d.value.a + i) * AD_TEIL)]
   if (phase.value === 'zusammen') {
@@ -57,9 +79,13 @@ const teile = computed<Teil[]>(() => {
   }
   return reihe(0, beide, () => 0).map((t) => ({ ...t, neu: false }))
 })
-const hoehe = computed(() => (minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
+const hoehe = computed(() => (mal.value ? (phase.value === 'zeigen' ? mal.value : phase.value === 'zusammen' ? mal.value + 1 : 1) * ZEILE + HOEHE - ZEILE + RAND : minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
 const satz = computed(() => {
   const { n, a, b } = d.value
+  if (mal.value) {
+    const l = `${mal.value} · {${a}|${n}}`
+    return phase.value === 'zeigen' ? l : phase.value === 'zusammen' ? `${l} = ?` : `${l} = {${a * mal.value}|${n}}`
+  }
   if (minus.value) {
     const l = `{${a}|${n}} − {${b}|${n}}`
     return phase.value === 'zeigen' ? `{${a}|${n}}` : phase.value === 'zusammen' ? `${l} = ?` : `${l} = {${rest.value}|${n}}`
@@ -70,7 +96,7 @@ const satz = computed(() => {
   return `${links} = {${summe.value}|${n}}`
 })
 const ende = computed(() => addierenTakt(d.value).ende)
-const beschreibung = computed(() => minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
+const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} von ${d.value.n} Teilen sind ${d.value.a * mal.value} von ${d.value.n} Teilen.` : minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
 </script>
 
 <template>
