@@ -146,6 +146,10 @@ const ruhig = computed(() => !!g.value.ruhig)
 @keyframes gross { 50% { transform: scale(1.08); } }
 @media (prefers-reduced-motion: reduce) { .gn *, .gn { animation: none !important; } .chip--treffer circle { fill: var(--aufg-gold-1); } }
 @media (max-width: 760px) {
+  .paar--viele { gap: 6px; }
+  .paar--viele .bruch { font-size: 26px; min-width: 34px; }
+  .paar--viele .zeichen-klein { font-size: 26px; }
+  .umschreiben--viele .bruch { font-size: 26px; min-width: 34px; }
   .bruch { font-size: 34px; min-width: 50px; }
   .pfeil { width: 110px; }
   .zeichen { font-size: 50px; }
