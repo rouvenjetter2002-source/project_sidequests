@@ -249,11 +249,13 @@ export interface ErklaerungsAddieren {
   n: number
   a: number
   b: number
-  phase: 'zeigen' | 'zusammen' | 'ergebnis'
+  phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis'
   /** «minus»: Es sind a Teile da, b davon werden weggenommen (zusammen = wegnehmen). Sonst wird addiert. */
   op?: 'minus'
   /** Malnehmen: Es gibt `mal` Reihen mit je a gefärbten Teilen (b ist dann 0). Zusammen = alle Teile rutschen in eine Reihe. */
   mal?: number
+  /** Teilen: {a|n} geteilt durch `durch`. Ist a nicht durch `durch` teilbar, wird jedes Teil in `durch` kleinere Teile geschnitten (zusammen), sonst werden die a Teile auf Gruppen verteilt. bleibt: Nur ein Teil (eine Gruppe) bleibt gefärbt. */
+  durch?: number
   ruhig?: boolean
 }
 export interface Erklaerung {

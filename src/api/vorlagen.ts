@@ -3241,3 +3241,90 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Bruch geteilt durch ganze Zahl (mit Bild)» (Brüche, Stufe 6, Lernziel l6-ganze, Multiple Choice).
+ * Art A: {1|n} geteilt durch k = {1|n·k} (jedes Teil wird in k kleinere Teile geschnitten), n·k höchstens 16.
+ * Art B: {z|n} geteilt durch k = {z/k|n}, z ist ein Vielfaches von k (die gefärbten Teile werden auf k Gruppen verteilt).
+ * Der Streifen zeigt den Bruch, k = 2 bis 4.
+ */
+export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Fall = { n: number; z: number; k: number }
+  const faelle: Fall[] = []
+  for (let k = 2; k <= 4; k++) {
+    for (let n = 2; n * k <= 16 && n <= 8; n++) faelle.push({ n, z: 1, k })
+  }
+  for (let n = 3; n <= 12; n++) {
+    for (let k = 2; k <= 4; k++) {
+      for (let z = k; z < n; z += k) {
+        if (teilerGgt(z, n) === 1) faelle.push({ n, z, k })
+      }
+    }
+  }
+  const ergebnis: Aufgabe[] = []
+  for (const { n, z, k } of faelle) {
+    const schnitt = z === 1
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const richtig = schnitt ? bruch(1, n * k) : bruch(z / k, n)
+    const kandidaten = schnitt
+      ? [
+          { text: bruch(1, n + k), feedback: `Nicht plus. Jedes Teil wird in ${k} Teile geschnitten: ${n} · ${k} = ${n * k}.` },
+          { text: bruch(k, n), feedback: `Das ist grösser als ${bruch(1, n)}. Teilen macht kleiner.` },
+          { text: bruch(1, k), feedback: `Das ist ein Teil vom Ganzen. Du teilst aber nur ${bruch(1, n)} in ${k} gleiche Teile.` },
+          { text: bruch(k, n * k), feedback: `Oben bleibt 1. Nur der Nenner wird mal ${k}.` },
+        ]
+      : [
+          { text: bruch(z / k, n * k), feedback: `Der Nenner bleibt ${n}. Du verteilst nur die gefärbten Teile.` },
+          { text: bruch(z - k, n), feedback: `Teilen ist nicht minus. Rechne ${z} : ${k}.` },
+          { text: bruch(z / k, n + k), feedback: `Der Nenner bleibt ${n}. Die Teile sind immer noch ${name}.` },
+          { text: bruch(k, n), feedback: `Du teilst die Zahl der gefärbten Teile: ${z} : ${k}.` },
+        ]
+    const gesehen = new Set<string>([richtig])
+    const falsch = kandidaten.filter((x) => !x.text.includes('{0|') && !gesehen.has(x.text) && gesehen.add(x.text))
+    if (falsch.length < 3) continue
+    const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a: z, b: 0, durch: k, phase, ...(ruhig ? { ruhig: true } : {}) })
+    const schritte: Aufgabe['erklaerung']['schritte'] = schnitt
+      ? [
+          { titel: 'Der Bruch', text: `Gefärbt ist ${bruch(1, n)}.\nDas teilst du durch ${k}.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Teilen', text: `Jedes Teil wird in ${k} kleinere Teile geschnitten.\nJetzt sind es ${n} · ${k} = ${n * k} Teile.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Ein Teil bleibt', text: `Das gefärbte Stück wird in ${k} gleiche Teile geteilt.\nNur 1 Teil bleibt gefärbt.`, bild: null, addieren: er('bleibt') },
+          { titel: 'Der neue Bruch', text: `${n * k} Teile im Ganzen, 1 Teil gefärbt.\nDas ist ${bruch(1, n * k)}.`, bild: null, addieren: er('ergebnis') },
+        ]
+      : [
+          { titel: 'Der Bruch', text: `Gefärbt sind ${z} Teile.\nDas teilst du durch ${k}.`, bild: null, addieren: er('zeigen') },
+          { titel: 'Gruppen', text: `Verteile die ${z} Teile auf ${k} gleiche Gruppen.\n${z} : ${k} = ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'} pro Gruppe.`, bild: null, addieren: er('zusammen') },
+          { titel: 'Eine Gruppe bleibt', text: `Eine Gruppe bleibt gefärbt: ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'}.\nDer Nenner bleibt ${n}.`, bild: null, addieren: er('bleibt') },
+        ]
+    ergebnis.push({
+      id: `teilen-ganze-bild-${k}-${z}-${n}`,
+      vorlage: 'teilen-ganze-bild',
+      schwierigkeit: schnitt ? (n * k <= 8 ? 1 : 2) : n <= 8 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Wie viel ist ${bruch(z, n)} geteilt durch ${k}?`,
+      bild: { svg: streifenZweiFarbenSvg(n, z, 0), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt. ${z} ${z === 1 ? 'Teil ist' : 'Teile sind'} blau.` },
+      antworten: [
+        {
+          text: richtig,
+          feedback: schnitt
+            ? `Richtig! Jedes Teil wird in ${k} Teile geschnitten. Das sind ${n * k} Teile im Ganzen.`
+            : `Richtig! ${z} Teile durch ${k} sind ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'}. Der Nenner bleibt ${n}.`,
+        },
+        ...falsch.slice(0, 3),
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: schnitt
+        ? [`Du teilst das gefärbte Stück in ${k} gleiche Teile.`, `Jedes Teil wird in ${k} kleinere Teile geschnitten. Wie viele Teile hat der Streifen dann?`, `Der Nenner ist jetzt ${n} · ${k}.`]
+        : [`Du verteilst die ${z} gefärbten Teile auf ${k} gleiche Gruppen.`, `Rechne ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
+      erklaerung: {
+        schritte,
+        merkeBild: null,
+        merkeAddieren: schnitt ? { n: 2, a: 1, b: 0, durch: 3, phase: 'ergebnis', ruhig: true } : { n: 5, a: 4, b: 0, durch: 2, phase: 'ergebnis', ruhig: true },
+        merke: schnitt ? 'Bruch geteilt durch Zahl:\nDer Nenner wird mal Zahl.\nDie Teile werden kleiner.' : 'Zähler geteilt durch Zahl.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}

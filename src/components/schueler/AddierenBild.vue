@@ -17,9 +17,13 @@ const BREITE = 300
 const RAND = 10
 const HOEHE = 46
 const ZEILE = 62
-const w = computed(() => (BREITE - 2 * RAND) / d.value.n)
+const durch = computed(() => d.value.durch ?? 0)
+/** Teilen: Schneiden (a nicht durch k teilbar) macht n·k kleine Teile, sonst bleiben es n Teile. */
+const schnitt = computed(() => durch.value > 0 && d.value.a % durch.value !== 0)
+const kleinGanz = computed(() => schnitt.value && phase.value !== 'zeigen')
+const w = computed(() => (BREITE - 2 * RAND) / (kleinGanz.value ? d.value.n * durch.value : d.value.n))
 
-interface Teil { x: number; y: number; farbe: 'a' | 'b' | 'leer'; delay: number; dx: number; dy: number; neu: boolean; weg?: boolean }
+interface Teil { x: number; y: number; farbe: 'a' | 'b' | 'leer'; delay: number; dx: number; dy: number; neu: boolean; weg?: boolean; aus?: boolean }
 const zeile = (i: number) => RAND + i * ZEILE
 /** Eine Reihe aus n Teilen. «fuell» sagt, welche Teile gefärbt sind (a = blau, b = rosa, sonst leer). */
 function reihe(z: number, farbeVon: (i: number) => 'a' | 'b' | 'leer', delay: (i: number) => number, gleiten?: (i: number) => { dx: number; dy: number }): Teil[] {
@@ -46,6 +50,28 @@ const teileMinus = computed<Teil[]>(() => {
   })
 })
 const mal = computed(() => d.value.mal ?? 0)
+/** Teilen: Eine Reihe. Siehe ErklaerungsAddieren.durch. */
+const teileDurch = computed<Teil[]>(() => {
+  const k = durch.value
+  const z = d.value.a
+  const n = d.value.n
+  const anzahl = kleinGanz.value ? n * k : n
+  const gruppe = schnitt.value ? 0 : z / k
+  const x = (i: number) => RAND + i * w.value
+  return Array.from({ length: anzahl }, (_, i): Teil => {
+    const t = { x: x(i), y: zeile(0), dx: 0, dy: 0 }
+    if (phase.value === 'zeigen') return { ...t, farbe: i < z ? 'a' : 'leer', delay: START + i * AD_TEIL, neu: i < z }
+    if (schnitt.value) {
+      if (phase.value === 'zusammen') return { ...t, farbe: i < z * k ? 'a' : 'leer', delay: 0, neu: false }
+      if (phase.value === 'bleibt') return { ...t, farbe: i < z * k ? 'a' : 'leer', delay: START + (i - z) * AD_TEIL * 3, neu: false, aus: i >= z && i < z * k }
+      return { ...t, farbe: i < z ? 'a' : 'leer', delay: 0, neu: false }
+    }
+    const g = Math.floor(i / gruppe)
+    if (phase.value === 'zusammen') return { ...t, farbe: i < z ? (g % 2 === 0 ? 'a' : 'b') : 'leer', delay: START + g * 0.35, neu: i < z }
+    if (phase.value === 'bleibt') return { ...t, farbe: i < z ? (g % 2 === 0 ? 'a' : 'b') : 'leer', delay: START + (i - gruppe) * AD_TEIL * 3, neu: false, aus: i >= gruppe && i < z }
+    return { ...t, farbe: i < gruppe ? 'a' : 'leer', delay: 0, neu: false }
+  })
+})
 /** Malnehmen: k Reihen mit je a Teilen (abwechselnd blau und rosa), im Schritt «zusammen» rutschen alle Teile in eine letzte Reihe. */
 const teileMal = computed<Teil[]>(() => {
   const k = mal.value
@@ -69,6 +95,7 @@ const teileMal = computed<Teil[]>(() => {
 /** Erst bauen sich alle Teile (weiss) von links nach rechts auf, danach färben sie sich. */
 const bau = (t: Teil) => ((t.x - RAND) / w.value) * 0.03 + Math.round((t.y - RAND) / ZEILE) * 0.12
 const teile = computed<Teil[]>(() => {
+  if (durch.value) return teileDurch.value
   if (mal.value) return teileMal.value
   if (minus.value) return teileMinus.value
   if (phase.value === 'zeigen') return [...reihe(0, nurA, (i) => START + i * AD_TEIL), ...reihe(1, nurB, (i) => START + (d.value.a + i) * AD_TEIL)]
@@ -81,9 +108,14 @@ const teile = computed<Teil[]>(() => {
   }
   return reihe(0, beide, () => 0).map((t) => ({ ...t, neu: false }))
 })
-const hoehe = computed(() => (mal.value ? (phase.value === 'zeigen' ? mal.value : phase.value === 'zusammen' ? mal.value + 1 : 1) * ZEILE + HOEHE - ZEILE + RAND : minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
+const hoehe = computed(() => (durch.value ? HOEHE + 2 * RAND : mal.value ? (phase.value === 'zeigen' ? mal.value : phase.value === 'zusammen' ? mal.value + 1 : 1) * ZEILE + HOEHE - ZEILE + RAND : minus.value || phase.value === 'ergebnis' ? HOEHE + 2 * RAND : phase.value === 'zeigen' ? ZEILE + HOEHE + RAND : 2 * ZEILE + HOEHE + RAND))
 const satz = computed(() => {
   const { n, a, b } = d.value
+  if (durch.value) {
+    const l = `{${a}|${n}} : ${durch.value}`
+    const erg = schnitt.value ? `{${a}|${n * durch.value}}` : `{${a / durch.value}|${n}}`
+    return phase.value === 'ergebnis' || (phase.value === 'bleibt' && !schnitt.value) ? `${l} = ${erg}` : phase.value === 'zeigen' ? l : `${l} = ?`
+  }
   if (mal.value) {
     const l = `${mal.value} · {${a}|${n}}`
     return phase.value === 'zeigen' ? l : phase.value === 'zusammen' ? `${l} = ?` : `${l} = {${a * mal.value}|${n}}`
@@ -98,7 +130,7 @@ const satz = computed(() => {
   return `${links} = {${summe.value}|${n}}`
 })
 const ende = computed(() => addierenTakt(d.value).ende)
-const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} von ${d.value.n} Teilen sind ${d.value.a * mal.value} von ${d.value.n} Teilen.` : minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
+const beschreibung = computed(() => durch.value ? `${d.value.a} von ${d.value.n} Teilen geteilt durch ${durch.value}.` : mal.value ? `${mal.value} mal ${d.value.a} von ${d.value.n} Teilen sind ${d.value.a * mal.value} von ${d.value.n} Teilen.` : minus.value ? `${d.value.a} von ${d.value.n} Teilen minus ${d.value.b} von ${d.value.n} Teilen sind ${rest.value} von ${d.value.n} Teilen.` : `${d.value.a} von ${d.value.n} Teilen plus ${d.value.b} von ${d.value.n} Teilen sind ${summe.value} von ${d.value.n} Teilen.`)
 </script>
 
 <template>
@@ -106,7 +138,7 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
     <svg class="ad__streifen" :viewBox="`0 0 ${BREITE} ${hoehe}`" aria-hidden="true">
       <template v-for="(t, i) in teile" :key="i">
         <rect v-if="phase === 'zusammen' && t.dy !== 0" class="teil teil--leer" :x="t.x" :y="t.y" :width="w" :height="HOEHE" rx="7" :style="{ '--b': `${bau(t)}s` }" />
-        <rect class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" rx="7" :style="{ '--d': `${t.delay + BAU}s`, '--b': `${bau(t)}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
+        <rect class="teil" :class="[`teil--${t.farbe}`, { 'teil--neu': t.neu, 'teil--gleitet': phase === 'zusammen' && t.dy !== 0, 'teil--weg': t.weg, 'teil--aus': t.aus }]" :x="t.x" :y="t.y" :width="w" :height="HOEHE" rx="7" :style="{ '--d': `${t.delay + BAU}s`, '--b': `${bau(t)}s`, '--dx': `${t.dx}px`, '--dy': `${t.dy}px` }" />
       </template>
       <g v-if="minus && phase === 'zusammen'" class="kreuze">
         <template v-for="(t, i) in teile" :key="`k${i}`">
@@ -130,6 +162,8 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
 .teil--b { fill: var(--aufg-teil-b); }
 .teil { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both; }
 .teil--neu { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, faerben 0.3s ease-out var(--d) both; }
+.teil--aus.teil--a { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, aus-a 0.7s ease-in-out var(--d) both; }
+.teil--aus.teil--b { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, aus-b 0.7s ease-in-out var(--d) both; }
 .teil--weg { animation: aufbauen 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) var(--b) both, wegnehmen 0.9s ease-in-out var(--d) both; }
 .kreuz line { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; animation: einblenden 0.2s ease-out var(--d) both; }
 .teil--gleitet, .teil--gleitet.teil--neu { animation: gleiten 0.5s ease-out var(--d) both; }
@@ -139,6 +173,8 @@ const beschreibung = computed(() => mal.value ? `${mal.value} mal ${d.value.a} v
 @keyframes einblenden { from { opacity: 0; } }
 @keyframes aufbauen { from { opacity: 0; transform: scale(0.55); } }
 @keyframes faerben { from { fill: var(--aufg-teil-leer-erk); } }
+@keyframes aus-a { to { fill: var(--aufg-teil-leer-erk); } }
+@keyframes aus-b { to { fill: var(--aufg-teil-leer-erk); } }
 @keyframes wegnehmen { 0% { fill: var(--aufg-teil-a); } 35% { fill: var(--aufg-teil-b); } 100% { fill: var(--aufg-teil-leer-erk); } }
 @keyframes gleiten { from { opacity: 0.4; transform: translate(var(--dx), var(--dy)); } }
 @media (prefers-reduced-motion: reduce) { .ad *, .ad { animation: none !important; } }
