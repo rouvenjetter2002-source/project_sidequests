@@ -545,6 +545,8 @@ export interface LernzielStand {
   falsch: number
   /** 0 bis 100. Ohne Antworten null */
   koennen: number | null
+  /** Wie viele sichere Antworten bis zur nächsten Stufe (null = schon sicher oder noch nicht gespielt) */
+  naechste: number | null
 }
 
 /** Mix: ein Lernziel zum Ankreuzen, mit kleiner Vorschau auf die Aufgaben */

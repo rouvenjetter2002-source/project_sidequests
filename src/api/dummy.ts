@@ -461,6 +461,9 @@ const lernzielStand = ladeJson<Record<string, LernzielEintrag[]>>(LERNZIEL_SCHLU
 function schwaecheVon(schuelerId: string, lernzielId: string): number {
   const liste = (lernzielStand[`${schuelerId}:${lernzielId}`] ?? []).slice(-8)
   if (liste.length === 0) return 0.3
+  return schwaecheVonListe(liste)
+}
+function schwaecheVonListe(liste: LernzielEintrag[]): number {
   const punkte = liste.reduce((summe, x, i) => summe + (x.e === 'f' ? 1 : x.e === 'h' ? 0.5 : 0) * (1 + i / liste.length), 0)
   const gewicht = liste.reduce((summe, _, i) => summe + (1 + i / liste.length), 0)
   return punkte / gewicht
@@ -661,6 +664,17 @@ export const dummyApi: Api = {
     kopie(
       LERNZIELE.map((z) => {
         const liste = (lernzielStand[`${schuelerId}:${z.id}`] ?? []).slice(-8)
+        const koennen = liste.length === 0 ? null : Math.round((1 - schwaecheVonListe(liste)) * 100)
+        /* Wie viele sichere Antworten bis zur nächsten Stufe (Fast sicher ab 50, Sicher ab 80)? */
+        let naechste: number | null = null
+        if (koennen !== null && koennen < 80) {
+          const ziel = koennen < 50 ? 50 : 80
+          let l = [...liste]
+          for (let n = 1; n <= 8; n++) {
+            l = [...l, { e: 's' } as (typeof liste)[number]].slice(-8)
+            if (Math.round((1 - schwaecheVonListe(l)) * 100) >= ziel) { naechste = n; break }
+          }
+        }
         return {
           id: z.id,
           stufe: z.stufe,
@@ -668,7 +682,8 @@ export const dummyApi: Api = {
           sicher: liste.filter((x) => x.e === 's').length,
           mitHilfe: liste.filter((x) => x.e === 'h').length,
           falsch: liste.filter((x) => x.e === 'f').length,
-          koennen: liste.length === 0 ? null : Math.round((1 - schwaecheVon(schuelerId, z.id)) * 100),
+          koennen,
+          naechste,
         }
       }),
     ),
