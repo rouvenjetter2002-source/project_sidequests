@@ -3633,3 +3633,105 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
   }
   return ergebnis
 }
+
+/** Gleichmässig verteilte Auswahl aus einer Liste (für die Kehrbruch-Vorlagen). */
+function streuen<T>(liste: T[], anzahl: number): T[] {
+  const m = Math.min(anzahl, liste.length)
+  return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + 0.5) * liste.length) / m)])
+}
+
+/**
+ * Vorlage «Kehrbruch bilden» (Brüche, Stufe 6, Lernziel l6-teilen).
+ * Zähler 1 bis 9, Nenner 2 bis 9, nicht gleich. Etwa 40 Aufgaben.
+ */
+export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const faelle: { z: number; n: number }[] = []
+  for (let n = 2; n <= 9; n++) for (let z = 1; z <= 9; z++) if (z !== n) faelle.push({ z, n })
+  const ordnung = faelle.sort((x, y) => ((x.z * 7 + x.n * 3) % 11) - ((y.z * 7 + y.n * 3) % 11))
+  return streuen(ordnung, 40).map(({ z, n }) => {
+    const richtig = bruch(n, z)
+    const gesehen = new Set<string>([richtig])
+    const kandidaten = [
+      { text: bruch(z, n), feedback: 'Da ist nichts getauscht. Beim Kehrbruch tauschst du Zähler und Nenner.' },
+      { text: bruch(n, n), feedback: 'Da ist nur der Zähler getauscht. Der Nenner muss auch tauschen.' },
+      { text: bruch(z, z), feedback: 'Da ist nur der Nenner getauscht. Der Zähler muss auch tauschen.' },
+      ...(z < n ? [{ text: bruch(n - z, n), feedback: 'Das ist der Rest bis zum Ganzen. Beim Kehrbruch tauschst du Zähler und Nenner.' }] : []),
+      { text: bruch(n, z + 1), feedback: 'Zähler und Nenner müssen genau die Zahlen aus dem Bruch sein, nur getauscht.' },
+    ]
+    const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text)).slice(0, 3)
+    return {
+      id: `kehrbruch-bilden-${z}-${n}`,
+      vorlage: 'kehrbruch-bilden',
+      schwierigkeit: z === 1 ? 1 : z < n ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Was ist der Kehrbruch von ${bruch(z, n)}?`,
+      bild: null,
+      antworten: [{ text: richtig, feedback: `Richtig! Der Kehrbruch von ${bruch(z, n)} ist ${richtig}.` }, ...falsch],
+      richtig: 0,
+      mischen: true,
+      hinweise: [
+        'Beim Kehrbruch tauschen Zähler und Nenner den Platz.',
+        `Der Zähler von ${bruch(z, n)} ist ${z}. Der Nenner ist ${n}.`,
+        `Der Zähler wird zum Nenner: ${z} kommt unten hin. Der Nenner wird zum Zähler: ${n} kommt oben hin.`,
+      ],
+      erklaerung: {
+        schritte: [
+          { titel: 'Zähler und Nenner', text: `${bruch(z, n)} hat oben die ${z} und unten die ${n}.`, bild: null },
+          { titel: 'Tauschen', text: `Der Kehrbruch tauscht oben und unten.\n${bruch(z, n)} wird zu ${richtig}.`, bild: null },
+          { titel: 'Die Probe', text: `Bruch mal Kehrbruch gibt immer 1.\n${bruch(z, n)} · ${richtig} = ${bruch(z * n, n * z)} = 1`, bild: null },
+        ],
+        merkeBild: null,
+        merke: 'Kehrbruch:\nZähler und Nenner tauschen.\nBruch mal Kehrbruch ist 1.',
+        kontrolle: null,
+      },
+    } satisfies Aufgabe
+  })
+}
+
+/**
+ * Vorlage «Geteilt = mal Kehrbruch» (Brüche, Stufe 6, Lernziel l6-teilen).
+ * Das Kind wählt die richtige Rechnung mit Kehrbruch. Etwa 40 Aufgaben.
+ */
+export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const brueche: { z: number; n: number }[] = []
+  for (let n = 2; n <= 7; n++) for (let z = 1; z < n; z++) brueche.push({ z, n })
+  const paare: { a: number; b: number; c: number; d: number }[] = []
+  for (const x of brueche) for (const y of brueche) if (x.z !== y.z || x.n !== y.n) paare.push({ a: x.z, b: x.n, c: y.z, d: y.n })
+  const ordnung = paare.sort((p, q) => ((p.a * 5 + p.b * 3 + p.c * 7 + p.d) % 13) - ((q.a * 5 + q.b * 3 + q.c * 7 + q.d) % 13))
+  return streuen(ordnung, 40).map(({ a, b, c, d }) => {
+    const richtig = `${bruch(a, b)} · ${bruch(d, c)}`
+    return {
+      id: `teilen-kehrbruch-wahl-${a}-${b}-${c}-${d}`,
+      vorlage: 'teilen-kehrbruch-wahl',
+      schwierigkeit: 2,
+      themaId,
+      stufe,
+      frage: `Du rechnest ${bruch(a, b)} : ${bruch(c, d)} mit dem Kehrbruch. Welche Rechnung stimmt?`,
+      bild: null,
+      antworten: [
+        { text: richtig, feedback: `Richtig! Du rechnest mal den Kehrbruch von ${bruch(c, d)}. Das ist ${bruch(d, c)}.` },
+        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: `Da hast du nur das Zeichen geändert. Der zweite Bruch muss auch gedreht werden.` },
+        { text: `${bruch(b, a)} · ${bruch(c, d)}`, feedback: 'Du hast den falschen Bruch gedreht. Gedreht wird der Bruch nach dem Geteilt-Zeichen.' },
+        { text: `${bruch(b, a)} · ${bruch(d, c)}`, feedback: 'Du hast beide Brüche gedreht. Es wird nur der zweite Bruch gedreht.' },
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: [
+        'Geteilt durch einen Bruch heisst: mal den Kehrbruch.',
+        `Welcher Bruch steht nach dem Geteilt-Zeichen? Es ist ${bruch(c, d)}. Den drehst du.`,
+        `Der Kehrbruch von ${bruch(c, d)} ist ${bruch(d, c)}. Der erste Bruch bleibt ${bruch(a, b)}.`,
+      ],
+      erklaerung: {
+        schritte: [
+          { titel: 'Welcher Bruch?', text: `Nach dem Geteilt-Zeichen steht ${bruch(c, d)}.\nDen Bruch drehst du.`, bild: null },
+          { titel: 'Der Kehrbruch', text: `${bruch(c, d)} wird zu ${bruch(d, c)}.`, bild: null },
+          { titel: 'Mal rechnen', text: `Das Zeichen wird zu mal.\n${bruch(a, b)} : ${bruch(c, d)} = ${richtig}`, bild: null },
+        ],
+        merkeBild: null,
+        merke: 'Geteilt durch Bruch:\nZweiten Bruch drehen.\nDann mal rechnen.',
+        kontrolle: null,
+      },
+    } satisfies Aufgabe
+  })
+}
