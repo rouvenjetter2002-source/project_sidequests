@@ -4533,90 +4533,172 @@ export function titelPolieren(liste: Aufgabe[]): Aufgabe[] {
 
 /**
  * Vorlage «Gleichungen mit Brüchen» (Brüche, Stufe 7, Lernziel l7-gleichung, Eingabe).
- * «Welcher Bruch fehlt? {1|4} + ? = {3|4}» Zwei leere Felder (Zähler, Nenner).
- * Drei Typen mit je 20 Aufgaben: plus (a + ? = c), minus mit fehlendem Subtrahenden (a − ? = c) und minus mit fehlendem Minuenden (? − b = c).
- * Alle Brüche haben denselben Nenner (3 bis 10). Der gesuchte Bruch ist nicht kürzbar. 60 Aufgaben.
+ * «Welcher Bruch fehlt? {1|2} + ? = {5|6}» Zwei leere Felder (Zähler, Nenner), die Antwort muss gekürzt sein.
+ * Fünf Typen mit je 12 Aufgaben: Plus und Minus mit verschiedenen Nennern, Mal, Geteilt, und zwei Schritte (k · ? + c = y). 60 Aufgaben.
  */
 export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  type Typ = 'plus' | 'hinten' | 'vorne'
-  type Fall = { typ: Typ; n: number; x: number; y: number }
-  const alle: Record<Typ, Fall[]> = { plus: [], hinten: [], vorne: [] }
-  for (let n = 3; n <= 10; n++) {
-    for (let m = 1; m < n; m++) {
-      if (teilerGgt(m, n) !== 1) continue
-      // plus: x + m = y, y höchstens n − 1
-      for (let x = 1; x + m <= n - 1; x++) alle.plus.push({ typ: 'plus', n, x, y: x + m })
-      // hinten: x − m = y (x ist der erste Bruch), y mindestens 1
-      for (let x = m + 1; x <= n - 1; x++) alle.hinten.push({ typ: 'hinten', n, x, y: x - m })
-      // vorne: m − x = y
-      for (let x = 1; x < m; x++) alle.vorne.push({ typ: 'vorne', n, x, y: m - x })
+  type B = { z: number; n: number }
+  type Typ = 'plus' | 'hinten' | 'vorne' | 'mal' | 'geteilt' | 'zwei'
+  type Fall = { typ: Typ; a: B; m: B; y: B; k?: number }
+  const kgvZahl = (x: number, y: number) => (x * y) / teilerGgt(x, y)
+  const kuerze = (z: number, n: number): B => {
+    const g = teilerGgt(z, n)
+    return { z: z / g, n: n / g }
+  }
+  const add = (p: B, q: B) => kuerze(p.z * q.n + q.z * p.n, p.n * q.n)
+  const sub = (p: B, q: B) => kuerze(p.z * q.n - q.z * p.n, p.n * q.n)
+  const mul = (p: B, q: B) => kuerze(p.z * q.z, p.n * q.n)
+  const wert = (q: B) => q.z / q.n
+  const echte = (nMax: number): B[] => {
+    const l: B[] = []
+    for (let n = 2; n <= nMax; n++) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) l.push({ z, n })
+    return l
+  }
+  const E = echte(8)
+  const alle: Record<Typ, Fall[]> = { plus: [], hinten: [], vorne: [], mal: [], geteilt: [], zwei: [] }
+  for (const x of E) {
+    for (const u of E) {
+      if (x.n === u.n || kgvZahl(x.n, u.n) > 24) continue
+      const s = add(x, u)
+      if (s.z <= s.n) alle.plus.push({ typ: 'plus', a: x, m: u, y: s })
+      if (wert(x) > wert(u)) alle.hinten.push({ typ: 'hinten', a: x, m: u, y: sub(x, u) })
+      // vorne: u − x = y (gesucht ist u)
+      if (wert(u) > wert(x)) alle.vorne.push({ typ: 'vorne', a: x, m: u, y: sub(u, x) })
+      const pr = mul(x, u)
+      if (pr.n <= 40 && x.n !== 2 && u.n !== 2) {
+        alle.mal.push({ typ: 'mal', a: x, m: u, y: pr })
+        // geteilt: m : b = y mit b = x, y = u (gesucht ist m = u · x)
+        if (pr.z <= pr.n) alle.geteilt.push({ typ: 'geteilt', a: x, m: pr, y: u })
+      }
+    }
+  }
+  for (const k of [2, 3, 4]) {
+    for (let p = 3; p <= 9; p++) {
+      for (let x = 1; k * x < p; x++) {
+        if (teilerGgt(x, p) !== 1) continue
+        for (let u = 1; k * x + u < p; u++) {
+          if (teilerGgt(u, p) !== 1 || teilerGgt(k * x + u, p) !== 1) continue
+          alle.zwei.push({ typ: 'zwei', a: { z: u, n: p }, m: { z: x, n: p }, y: { z: k * x + u, n: p }, k })
+        }
+      }
     }
   }
   const waehle = (liste: Fall[], anzahl: number, versatz: number): Fall[] => {
-    const sortiert = [...liste].sort((p, q) => ((p.n * 7 + p.x * 5 + p.y * 3) % 13) - ((q.n * 7 + q.x * 5 + q.y * 3) % 13))
+    const sortiert = [...liste].sort((p, q) => ((p.a.n * 7 + p.a.z * 5 + p.m.n * 3 + p.m.z) % 13) - ((q.a.n * 7 + q.a.z * 5 + q.m.n * 3 + q.m.z) % 13))
     const m = Math.min(anzahl, sortiert.length)
     return Array.from({ length: m }, (_, i) => sortiert[Math.floor(((i + versatz) * sortiert.length) / m)])
   }
-  const faelle = [...waehle(alle.plus, 20, 0.3), ...waehle(alle.hinten, 20, 0.5), ...waehle(alle.vorne, 20, 0.7)].sort((p, q) => ((p.n * 5 + p.x * 3 + p.y) % 11) - ((q.n * 5 + q.x * 3 + q.y) % 11))
-  return faelle.map(({ typ, n, x, y }, i): Aufgabe => {
-    const F = (z: number) => bruch(z, n)
-    // gesucht ist der Zähler m
-    const m = typ === 'plus' ? y - x : typ === 'hinten' ? x - y : y + x
-    const frage = typ === 'plus' ? `${F(x)} + ? = ${F(y)}` : typ === 'hinten' ? `${F(x)} − ? = ${F(y)}` : `? − ${F(x)} = ${F(y)}`
-    const weg = typ === 'plus' ? `${y} − ${x} = ${m}` : typ === 'hinten' ? `${x} − ${y} = ${m}` : `${y} + ${x} = ${m}`
-    const wegKurz = typ === 'plus' ? `${y} − ${x}` : typ === 'hinten' ? `${x} − ${y}` : `${y} + ${x}`
-    const erklaerSchritte: Aufgabe['erklaerung']['schritte'] = [
-      {
-        titel: 'Was fehlt?',
-        text: 'Ein Bruch fehlt.\nWir suchen ihn.',
-        bild: null,
-        rechnen: typ === 'plus' ? { szene: 'fehlt', a: { z: x, n }, c: { z: y, n }, zeichen: '+' } : typ === 'hinten' ? { szene: 'fehlt', a: { z: x, n }, c: { z: y, n }, zeichen: '−' } : { szene: 'fehlt', b: { z: x, n }, c: { z: y, n }, zeichen: '−' },
-      },
-      {
-        titel: 'Rückwärts rechnen',
-        text: typ === 'plus' ? `Aus plus wird minus.\nOben: ${weg}.` : typ === 'hinten' ? `Das Ergebnis ist kleiner.\nOben: ${weg}.` : `Aus minus wird plus.\nOben: ${weg}.`,
-        bild: null,
-        rechnen: typ === 'plus' ? { szene: 'minus', a: { z: y, n }, b: { z: x, n } } : typ === 'hinten' ? { szene: 'minus', a: { z: x, n }, b: { z: y, n } } : { szene: 'plus', a: { z: y, n }, b: { z: x, n } },
-      },
-      {
-        titel: 'Die Probe',
-        text: `Setze ${F(m)} ein.\nDas stimmt!`,
-        bild: null,
-        rechnen: typ === 'plus' ? { szene: 'plus', a: { z: x, n }, b: { z: m, n } } : typ === 'hinten' ? { szene: 'minus', a: { z: x, n }, b: { z: m, n } } : { szene: 'minus', a: { z: m, n }, b: { z: x, n } },
-      },
+  const faelle = [
+    ...waehle(alle.plus, 12, 0.3),
+    ...waehle(alle.hinten, 6, 0.4),
+    ...waehle(alle.vorne, 6, 0.6),
+    ...waehle(alle.mal, 12, 0.5),
+    ...waehle(alle.geteilt, 12, 0.5),
+    ...waehle(alle.zwei, 12, 0.5),
+  ].sort((p, q) => ((p.a.n * 5 + p.a.z * 3 + p.y.n + p.y.z) % 11) - ((q.a.n * 5 + q.a.z * 3 + q.y.n + q.y.z) % 11))
+  const F = (q: B) => bruch(q.z, q.n)
+  const kehr = (q: B): B => ({ z: q.n, n: q.z })
+  /** Nur kürzen zeigen, wenn das Produkt p · q wirklich kürzbar ist */
+  const kuerzenWenn = (p: B, q: B, m: B): { kuerzen: B } | Record<string, never> => (teilerGgt(p.z * q.z, p.n * q.n) > 1 ? { kuerzen: m } : {})
+  return faelle.map(({ typ, a, m, y, k }, i): Aufgabe => {
+    const frage =
+      typ === 'plus' ? `${F(a)} + ? = ${F(y)}`
+      : typ === 'hinten' ? `${F(a)} − ? = ${F(y)}`
+      : typ === 'vorne' ? `? − ${F(a)} = ${F(y)}`
+      : typ === 'mal' ? `${F(a)} · ? = ${F(y)}`
+      : typ === 'geteilt' ? `? : ${F(a)} = ${F(y)}`
+      : `${k} · ? + ${F(a)} = ${F(y)}`
+    const kg = typ === 'plus' || typ === 'hinten' ? kgvZahl(a.n, y.n) : typ === 'vorne' ? kgvZahl(y.n, a.n) : 1
+    // Rechenweg als Text und Bild
+    let rechenText = ''
+    let hinweisRechnung = ''
+    let rueckSchritte: Aufgabe['erklaerung']['schritte'] = []
+    const sz = (q: B, g: number) => ({ z: (q.z * g) / q.n, n: g })
+    const gnBild = (v: B, w: B): ErklaerungsGleichnenner => ({ phase: 'erweitern', a: v, b: w, kgv: kgvZahl(v.n, w.n) })
+    const fehltBild = (zeichen: string, voll = false): ErklaerungsRechnen =>
+      typ === 'plus' || typ === 'hinten' ? { szene: 'fehlt', a: a, ...(voll ? { b: m } : {}), c: y, zeichen }
+      : typ === 'vorne' ? { szene: 'fehlt', ...(voll ? { a: m } : {}), b: a, c: y, zeichen }
+      : typ === 'mal' ? { szene: 'fehlt', a: a, ...(voll ? { b: m } : {}), c: y, zeichen }
+      : { szene: 'fehlt', ...(voll ? { a: m } : {}), b: a, c: y, zeichen }
+    if (typ === 'plus' || typ === 'hinten' || typ === 'vorne') {
+      const paar: [B, B] = typ === 'plus' ? [y, a] : typ === 'hinten' ? [a, y] : [y, a]
+      const rueckZeichen = typ === 'vorne' ? 'plus' : 'minus'
+      const grosse = [sz(paar[0], kg), sz(paar[1], kg)]
+      const roh = typ === 'vorne' ? grosse[0].z + grosse[1].z : grosse[0].z - grosse[1].z
+      rechenText = typ === 'plus' ? 'Aus plus wird minus.' : typ === 'hinten' ? 'Das Ergebnis ist kleiner.' : 'Aus minus wird plus.'
+      hinweisRechnung = `Mit dem Nenner ${kg}: ${grosse[0].z} ${typ === 'vorne' ? '+' : '−'} ${grosse[1].z} = ${roh}, dann kürzen.`
+      rueckSchritte = [
+        { titel: 'Gleichnennerig machen', text: `Beide Brüche brauchen den Nenner ${kg}.`, bild: null, gleichnenner: gnBild(paar[0], paar[1]) },
+        {
+          titel: 'Rückwärts rechnen',
+          text: `${rechenText}\nOben: ${grosse[0].z} ${typ === 'vorne' ? '+' : '−'} ${grosse[1].z} = ${roh}.`,
+          bild: null,
+          rechnen: { szene: rueckZeichen === 'plus' ? 'plus' : 'minus', a: grosse[0], b: grosse[1], ...(roh / kg !== m.z / m.n || kg !== m.n ? { kuerzen: m } : {}) },
+        },
+      ]
+    } else if (typ === 'mal') {
+      rechenText = 'Aus mal wird geteilt.'
+      hinweisRechnung = `${F(y)} : ${F(a)} = ${F(y)} · ${F(kehr(a))}.`
+      rueckSchritte = [
+        { titel: 'Rückwärts rechnen', text: 'Aus mal wird geteilt.\nGeteilt durch einen Bruch heisst: mal Kehrbruch.', bild: null, rechnen: { szene: 'kehr', a: y, b: a } },
+        { titel: 'Mal rechnen', text: 'Oben mal oben.\nUnten mal unten.\nZum Schluss kürzen.', bild: null, rechnen: { szene: 'mal', a: y, b: kehr(a), ...kuerzenWenn(y, kehr(a), m) } },
+      ]
+    } else if (typ === 'geteilt') {
+      rechenText = 'Aus geteilt wird mal.'
+      hinweisRechnung = `${F(y)} · ${F(a)}.`
+      rueckSchritte = [
+        { titel: 'Rückwärts rechnen', text: 'Aus geteilt wird mal.\nRechne das Ergebnis mal den Bruch.', bild: null, rechnen: { szene: 'mal', a: y, b: a, ...kuerzenWenn(y, a, m) } },
+      ]
+    } else {
+      const rest = { z: y.z - a.z, n: y.n }
+      rechenText = 'Zuerst minus, dann geteilt.'
+      hinweisRechnung = `${F(y)} − ${F(a)} = ${F(rest)}. Dann geteilt durch ${k}.`
+      rueckSchritte = [
+        { titel: 'Erst minus', text: `Rechne rückwärts, der letzte Schritt zuerst.\nOben: ${y.z} − ${a.z} = ${rest.z}.`, bild: null, rechnen: { szene: 'minus', a: y, b: a } },
+        { titel: `Dann durch ${k}`, text: `${F(rest)} : ${k} = ${F(m)}.\nAus mal wird geteilt.`, bild: null, rechnen: { szene: 'mal', a: rest, b: { z: 1, n: k as number }, ...kuerzenWenn(rest, { z: 1, n: k as number }, m) } },
+      ]
+    }
+    const zeichenErst = typ === 'plus' ? '+' : typ === 'hinten' || typ === 'vorne' ? '−' : typ === 'mal' ? '·' : ':'
+    const erkl: Aufgabe['erklaerung']['schritte'] = [
+      typ === 'zwei'
+        ? { titel: 'Was fehlt?', text: `${k} · ? + ${F(a)} = ${F(y)}\nZwei Schritte, von hinten nach vorne.`, bild: null, rechnen: { szene: 'fehlt', a: { z: k as number, n: 1 }, c: y, zeichen: '·' } }
+        : { titel: 'Was fehlt?', text: 'Ein Bruch fehlt.\nWir suchen ihn.', bild: null, rechnen: fehltBild(zeichenErst) },
+      ...rueckSchritte,
+      { titel: 'Die Probe', text: `Setze ${F(m)} ein.\nDas stimmt!`, bild: null, rechnen: typ === 'zwei' ? { szene: 'fehlt', a: { z: k as number, n: 1 }, b: m, c: { z: y.z - a.z, n: y.n }, zeichen: '·' } : fehltBild(zeichenErst, true) },
     ]
+    const wieder = typ === 'plus' ? 'Rechne rückwärts: Aus plus wird minus.' : typ === 'hinten' ? 'Das Ergebnis ist kleiner. Rechne den ersten Bruch minus das Ergebnis.' : typ === 'vorne' ? 'Rechne rückwärts: Aus minus wird plus.' : typ === 'mal' ? 'Rechne rückwärts: Aus mal wird geteilt.' : typ === 'geteilt' ? 'Rechne rückwärts: Aus geteilt wird mal.' : 'Rechne von hinten: Erst minus, dann geteilt.'
     return {
-      id: `gleichung-brueche-${typ}-${n}-${x}-${y}-${i}`,
+      id: `gleichung-brueche-${typ}-${a.z}-${a.n}-${m.z}-${m.n}-${i}`,
       vorlage: 'gleichung-brueche',
-      schwierigkeit: typ === 'plus' ? 1 : 2,
+      schwierigkeit: typ === 'plus' || typ === 'hinten' ? 2 : 3,
       themaId,
       stufe,
       frage: `Welcher Bruch fehlt? ${frage}`,
       bild: null,
-      antworten: [{ text: F(m), feedback: `Richtig! ${weg}. Der Nenner bleibt ${n}.` }],
+      antworten: [{ text: F(m), feedback: `Richtig! ${F(m)} passt. ${rechenText}` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        typ === 'plus' ? 'Rechne rückwärts: Aus plus wird minus.' : typ === 'hinten' ? 'Das Ergebnis ist kleiner als der erste Bruch. Rechne die beiden Zähler minus.' : 'Rechne rückwärts: Aus minus wird plus.',
-        'Du kennst zwei Brüche. Rechne mit ihren Zählern. Der Nenner bleibt gleich.',
-        `Rechne oben: ${wegKurz}. Unten bleibt ${n}.`,
+        wieder,
+        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? 'Die Nenner sind verschieden. Mache zuerst die Nenner gleich.' : 'Rechne mit den Brüchen, die du kennst. Bei Brüchen geteilt: mal Kehrbruch.',
+        `${hinweisRechnung} Kürze das Ergebnis.`,
       ],
       eingabe: {
-        zaehler: m,
-        nenner: n,
+        zaehler: m.z,
+        nenner: m.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: `Der Zähler stimmt. Der Nenner bleibt ${n}.`,
-          zaehler: `Der Nenner stimmt. Rechne oben rückwärts: ${wegKurz}.`,
-          beide: `Rechne oben rückwärts: ${wegKurz}. Der Nenner bleibt ${n}.`,
-          gleichwertig: `Das ist gleich viel, aber der Nenner bleibt ${n}.`,
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner. Kürze das Ergebnis.',
+          zaehler: 'Der Nenner stimmt. Rechne oben noch einmal rückwärts.',
+          beide: `${wieder} Kürze zum Schluss.`,
+          gleichwertig: 'Das ist gleich viel. Kürze noch weiter.',
         },
       },
       erklaerung: {
-        schritte: erklaerSchritte,
+        schritte: erkl,
         merkeBild: null,
         merkeRechnen: { szene: 'fehlt', a: { z: 1, n: 5 }, c: { z: 3, n: 5 }, zeichen: '+', ruhig: true },
-        merke: 'Aus plus wird minus.\nAus minus wird plus.\nZum Schluss die Probe.',
+        merke: 'Rechne rückwärts:\nAus plus wird minus.\nAus mal wird geteilt.\nMache die Probe.',
         kontrolle: null,
       },
     }

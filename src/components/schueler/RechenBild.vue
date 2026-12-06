@@ -326,8 +326,9 @@ const teile = computed<Teil[]>(() => {
       t.push({ art: 'pfad', x: 0, y: 0, farbe, ein, aus: pfAus, marker: true, pfad: oben ? `M ${x} 52 C ${x} 2, ${ziel} 2, ${ziel} 48` : `M ${x} 152 C ${x} 200, ${ziel} 200, ${ziel} 156` })
     pf(ax, rx - 9, true, 1.0, 'a')
     pf(bx, rx + 9, true, 1.2, 'a')
-    if (gleichN) t.push({ art: 'pille', x: rx, y: 184, text: 'Nenner bleibt', farbe: 'g', ein: 3.0 })
-    else {
+    if (gleichN) {
+      if (!kuerzen) t.push({ art: 'pille', x: rx, y: 184, text: 'Nenner bleibt', farbe: 'g', ein: 3.0 })
+    } else {
       pf(ax, rx - 9, false, 2.6, 'b')
       pf(bx, rx + 9, false, 2.8, 'b')
     }
