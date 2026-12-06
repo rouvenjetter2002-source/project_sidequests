@@ -87,6 +87,49 @@ const teile = computed<Teil[]>(() => {
   const zeichen = (x: number, s: string, ein: number, o: { aus?: number; farbe?: Farbe; pop?: boolean } = {}) =>
     t.push({ art: 'text', x, y: LY + 14, text: s, farbe: o.farbe ?? 'n', ein, aus: o.aus, pop: o.pop, gross: true })
 
+  if (r.szene === 'ausdruck' && r.ausdruck) {
+    const { brueche, zeichen: ops, klammer, zuerst } = r.ausdruck
+    type El = { art: 'f' | 'op' | 'k'; i: number; w: number; text?: string }
+    const els: El[] = []
+    const fw = brueche.map((q) => 2 * halb(q.z, q.n))
+    const offen = klammer ? zuerst : -1
+    brueche.forEach((_, i) => {
+      if (i === offen) els.push({ art: 'k', i, w: 18, text: '(' })
+      els.push({ art: 'f', i, w: fw[i] })
+      if (klammer && i === zuerst + 1) els.push({ art: 'k', i, w: 18, text: ')' })
+      if (i < ops.length) els.push({ art: 'op', i, w: 32, text: ops[i] })
+    })
+    const gesamt = els.reduce((u, e) => u + e.w + 10, -10)
+    let x = Math.max(4, (W - gesamt) / 2)
+    const mitte: number[] = []
+    let spanVon = 0
+    let spanBis = 0
+    for (const e of els) {
+      const cx = x + e.w / 2
+      if (e.art === 'f') {
+        mitte[e.i] = cx
+        if (e.i === zuerst) spanVon = x - (klammer ? 22 : 8)
+        if (e.i === zuerst + 1) spanBis = x + e.w + (klammer ? 22 : 8)
+      }
+      x += e.w + 10
+    }
+    els.forEach((e) => {
+      const cx = (mitte[e.i] ?? 0)
+      if (e.art === 'f') bruch(cx, brueche[e.i].z, brueche[e.i].n, { ein: 0.1 })
+      else {
+        const el = els.indexOf(e)
+        let ex = 0
+        let acc = Math.max(4, (W - gesamt) / 2)
+        for (let k = 0; k < el; k++) acc += els[k].w + 10
+        ex = acc + e.w / 2
+        t.push({ art: 'text', x: ex, y: LY + 16, text: e.text, farbe: 'n', ein: 0.1, gross: true })
+      }
+    })
+    t.push({ art: 'kachel', x: spanVon, y: ZY - 44, kw: spanBis - spanVon, kh: 108, farbe: 'g', ein: 0.9 })
+    t.push({ art: 'pille', x: (spanVon + spanBis) / 2, y: 184, text: 'zuerst', farbe: 'g', ein: 1.2 })
+    return t
+  }
+
   if (r.szene === 'umwandeln' && r.gemischt && r.gemischt.length === 2) {
     const [m1, m2] = r.gemischt
     const xs = [84, 256]
@@ -316,6 +359,7 @@ const beschreibung = computed(() => {
   if (r.szene === 'gruppen' && r.a) return `${r.a.z} durch ${r.a.n} ergibt ${Math.floor(r.a.z / r.a.n)} Ganze und Rest ${r.a.z % r.a.n}.`
   if (r.szene === 'gemischt' && r.a) return `${r.a.z} durch ${r.a.n} ist ${Math.floor(r.a.z / r.a.n)} Ganze und ${r.a.z % r.a.n} durch ${r.a.n}.`
   if (r.szene === 'umwandeln') return 'Beide gemischten Zahlen werden zu unechten Brüchen.'
+  if (r.szene === 'ausdruck') return 'Eine Rechnung mit drei Brüchen. Ein Teil leuchtet auf: Er kommt zuerst.'
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''

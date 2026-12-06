@@ -3989,3 +3989,123 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     }
   })
 }
+
+/**
+ * Vorlage «Mehrere Rechnungen in einer Aufgabe» (Brüche, Stufe 7, Lernziel l7-punkt-vor-strich, Eingabe).
+ * «Rechne {1|2} + {1|3} · {3|4}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.» Zwei leere Felder.
+ * Vier Arten, je 15 Aufgaben: a + b · c, a − b · c, (a + b) · c, (a − b) : c. Nenner 2 bis 6, Endzähler höchstens 40.
+ */
+export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Q = { z: number; n: number }
+  type Art = 'A' | 'B' | 'C' | 'D'
+  const basis: Q[] = []
+  for (let n = 2; n <= 6; n++) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) basis.push({ z, n })
+  const kuerz = (q: Q): Q => {
+    const t = teilerGgt(q.z, q.n)
+    return { z: q.z / t, n: q.n / t }
+  }
+  const kgvVon = (x: number, y: number) => (x * y) / teilerGgt(x, y)
+  type Op = '+' | '−' | '·' | ':'
+  /** Rechnet x op y, gibt das Ergebnis (roh und gekürzt) und den gemeinsamen Nenner zurück. */
+  const rechne = (op: Op, x: Q, y: Q) => {
+    if (op === '·') return { roh: { z: x.z * y.z, n: x.n * y.n }, kgv: 0, za: 0, zb: 0 }
+    if (op === ':') return { roh: { z: x.z * y.n, n: x.n * y.z }, kgv: 0, za: 0, zb: 0 }
+    const kgv = kgvVon(x.n, y.n)
+    const za = x.z * (kgv / x.n)
+    const zb = y.z * (kgv / y.n)
+    return { roh: { z: op === '+' ? za + zb : za - zb, n: kgv }, kgv, za, zb }
+  }
+  type Fall = { art: Art; a: Q; b: Q; c: Q; p: Q; ende: Q }
+  const sammle = (art: Art): Fall[] => {
+    const liste: Fall[] = []
+    for (const a of basis) for (const b of basis) for (const c of basis) {
+      const op1: Op = art === 'A' || art === 'B' ? '·' : art === 'C' ? '+' : '−'
+      const x1 = art === 'A' || art === 'B' ? b : a
+      const y1 = art === 'A' || art === 'B' ? c : b
+      const r1 = rechne(op1, x1, y1)
+      if (r1.roh.z <= 0) continue
+      if (r1.kgv > 12) continue
+      const p = kuerz(r1.roh)
+      const op2: Op = art === 'A' ? '+' : art === 'B' ? '−' : art === 'C' ? '·' : ':'
+      const r2 = art === 'A' || art === 'B' ? rechne(op2, a, p) : rechne(op2, p, c)
+      if (r2.roh.z <= 0 || r2.kgv > 12) continue
+      const ende = kuerz(r2.roh)
+      if (ende.z > 40 || ende.n === 1) continue
+      liste.push({ art, a, b, c, p, ende })
+    }
+    return liste.sort((x, y) => ((x.a.z * 7 + x.a.n * 3 + x.b.z * 5 + x.b.n * 11 + x.c.z * 13 + x.c.n) % 29) - ((y.a.z * 7 + y.a.n * 3 + y.b.z * 5 + y.b.n * 11 + y.c.z * 13 + y.c.n) % 29))
+  }
+  const alle = (['A', 'B', 'C', 'D'] as Art[]).flatMap((art) => streuen(sammle(art), 15))
+  alle.sort((x, y) => ((x.a.n * 5 + x.b.z * 3 + x.c.n) % 7) - ((y.a.n * 5 + y.b.z * 3 + y.c.n) % 7))
+  const F = (q: Q) => bruch(q.z, q.n)
+
+  /** Die Karten für eine Teilrechnung x op y: Gleichnennerig / Kehrbruch, dann die Rechenkarte (mit Kürzen). */
+  const karten = (op: Op, x: Q, y: Q, titel: string): Aufgabe['erklaerung']['schritte'] => {
+    const r = rechne(op, x, y)
+    const erg = kuerz(r.roh)
+    const kuerzen = erg.z !== r.roh.z || erg.n !== r.roh.n ? { kuerzen: erg } : {}
+    const nachsatz = Object.keys(kuerzen).length > 0 ? '\nZum Schluss kürzen.' : ''
+    if (op === '·') return [{ titel, text: `Oben mal oben.\nUnten mal unten.${nachsatz}`, bild: null, rechnen: { szene: 'mal', a: x, b: y, ...kuerzen } }]
+    if (op === ':') {
+      return [
+        { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a: x, b: y } },
+        { titel, text: `Oben mal oben.\nUnten mal unten.${nachsatz}`, bild: null, rechnen: { szene: 'mal', a: x, b: { z: y.n, n: y.z }, ...kuerzen } },
+      ]
+    }
+    const schritte: Aufgabe['erklaerung']['schritte'] = []
+    if (x.n !== y.n) schritte.push({ titel: 'Gleichnennerig', text: `Der neue Nenner ist ${r.kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: { phase: 'erweitern', a: x, b: y, kgv: r.kgv } })
+    schritte.push({ titel, text: `Oben ${op === '+' ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.${nachsatz}`, bild: null, rechnen: { szene: op === '+' ? 'plus' : 'minus', a: { z: r.za, n: r.kgv }, b: { z: r.zb, n: r.kgv }, ...kuerzen } })
+    return schritte
+  }
+
+  return alle.map(({ art, a, b, c, p, ende }): Aufgabe => {
+    const text = art === 'A' ? `${F(a)} + ${F(b)} · ${F(c)}` : art === 'B' ? `${F(a)} − ${F(b)} · ${F(c)}` : art === 'C' ? `(${F(a)} + ${F(b)}) · ${F(c)}` : `(${F(a)} − ${F(b)}) : ${F(c)}`
+    const teil = art === 'A' || art === 'B' ? `${F(b)} · ${F(c)}` : art === 'C' ? `${F(a)} + ${F(b)}` : `${F(a)} − ${F(b)}`
+    const rest = art === 'A' ? `${F(a)} + ${F(p)}` : art === 'B' ? `${F(a)} − ${F(p)}` : art === 'C' ? `${F(p)} · ${F(c)}` : `${F(p)} : ${F(c)}`
+    const ausdruck = {
+      brueche: [a, b, c],
+      zeichen: art === 'A' ? ['+', '·'] : art === 'B' ? ['−', '·'] : art === 'C' ? ['+', '·'] : ['−', ':'],
+      ...(art === 'C' || art === 'D' ? { klammer: true } : {}),
+      zuerst: (art === 'A' || art === 'B' ? 1 : 0) as 0 | 1,
+    }
+    const schritte: Aufgabe['erklaerung']['schritte'] = [
+      { titel: 'Was zuerst?', text: art === 'A' || art === 'B' ? 'Punkt vor Strich.\nMal kommt zuerst.' : 'Klammer zuerst.', bild: null, rechnen: { szene: 'ausdruck', ausdruck } },
+      ...(art === 'A' || art === 'B' ? karten('·', b, c, 'Zuerst rechnen') : art === 'C' ? karten('+', a, b, 'Zuerst rechnen') : karten('−', a, b, 'Zuerst rechnen')),
+      ...(art === 'A' ? karten('+', a, p, 'Dann rechnen') : art === 'B' ? karten('−', a, p, 'Dann rechnen') : art === 'C' ? karten('·', p, c, 'Dann rechnen') : karten(':', p, c, 'Dann rechnen')),
+    ]
+    return {
+      id: `mehrere-rechnungen-${art}-${a.z}-${a.n}-${b.z}-${b.n}-${c.z}-${c.n}`,
+      vorlage: 'mehrere-rechnungen',
+      schwierigkeit: art === 'A' || art === 'C' ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Rechne ${text}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
+      bild: null,
+      antworten: [{ text: F(ende), feedback: `Richtig! Zuerst ${teil} = ${F(p)}. Dann ${rest} = ${F(ende)}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [
+        'Welche Rechnung kommt zuerst? Klammer zuerst. Dann mal und geteilt. Dann plus und minus.',
+        `Zuerst ${teil}. Das ist ${F(p)}.`,
+        `Jetzt bleibt nur noch eine Rechnung: ${rest}.`,
+      ],
+      eingabe: {
+        zaehler: ende.z,
+        nenner: ende.n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner beim letzten Schritt.',
+          zaehler: 'Der Nenner stimmt. Prüfe den Zähler. Hast du die Reihenfolge beachtet? Klammer zuerst, Punkt vor Strich.',
+          beide: 'Welche Rechnung kommt zuerst? Klammer zuerst, dann mal und geteilt, dann plus und minus.',
+          gleichwertig: 'Das ist gleich viel. Kürze noch: oben und unten durch dieselbe Zahl.',
+        },
+      },
+      erklaerung: {
+        schritte,
+        merkeBild: null,
+        merke: 'Klammer zuerst.\nDann mal und geteilt.\nDann plus und minus.',
+        kontrolle: null,
+      },
+    }
+  })
+}

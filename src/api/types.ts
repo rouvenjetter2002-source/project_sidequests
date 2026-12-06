@@ -270,11 +270,12 @@ export interface ErklaerungsAddieren {
  * gruppen: Der unechte Bruch a: Der Zähler wird in Gruppen von der Grösse des Nenners geteilt. Jede Gruppe ist ein Ganzes, der Rest bleibt übrig.
  * gemischt: {a} = ganze Zahl und Rest.
  * umwandeln: Zwei gemischte Zahlen (`gemischt`) werden in unechte Brüche umgewandelt, `zeichen` ist das Rechenzeichen dazwischen.
+ * ausdruck: Eine Rechnung mit drei Brüchen. Das Paar ab `zuerst` (0 oder 1) leuchtet auf: «Das kommt zuerst».
  * plus / minus: {a} plus oder minus {b} mit gleichem Nenner. Oben wird gerechnet, unten bleibt der Nenner.
  * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
  */
 export interface ErklaerungsRechnen {
-  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln'
+  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln' | 'ausdruck'
   a?: { z: number; n: number }
   b?: { z: number; n: number }
   ganz?: number
@@ -282,6 +283,7 @@ export interface ErklaerungsRechnen {
   wort?: string
   zeichen?: string
   gemischt?: { g: number; z: number; n: number }[]
+  ausdruck?: { brueche: { z: number; n: number }[]; zeichen: string[]; klammer?: boolean; zuerst: 0 | 1 }
   kuerzen?: { z: number; n: number }
   /** Ohne Animation (Endbild), zum Beispiel auf der Merke-Karte */
   ruhig?: boolean
