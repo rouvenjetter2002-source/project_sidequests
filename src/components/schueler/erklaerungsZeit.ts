@@ -28,7 +28,7 @@ export const vergleichSchritt = (v: ErklaerungsVergleich) => Math.min(0.15, 2.0 
 export function vergleichDauer(v: ErklaerungsVergleich): number {
   if (v.ruhig) return MINDESTENS
   const summe = v.zahlen.reduce((a, b) => a + b, 0)
-  return Math.max(MINDESTENS, START + summe * vergleichSchritt(v) + 1.0)
+  return Math.max(MINDESTENS, START + summe * vergleichSchritt(v))
 }
 
 /** Zahlenstrahl: Zeit pro gezähltem Abschnitt und pro gefärbtem Abschnitt (Sekunden) */
@@ -41,7 +41,7 @@ export function zahlenstrahlTakt(zs: ErklaerungsZahlenstrahl) {
   return { t1, ende: t1 + gefaerbt * ZS_FAERBEN }
 }
 export function zahlenstrahlDauer(zs: ErklaerungsZahlenstrahl): number {
-  return zs.ruhig ? MINDESTENS : Math.max(MINDESTENS, zahlenstrahlTakt(zs).ende + 1.0)
+  return zs.ruhig ? MINDESTENS : Math.max(MINDESTENS, zahlenstrahlTakt(zs).ende)
 }
 
 /** Mengenbild: Dinge erscheinen, wandern in Gruppen, eine Gruppe leuchtet auf */
@@ -52,7 +52,7 @@ export function mengeTakt(m: ErklaerungsMenge) {
   return { wandern, leuchten, ende: leuchten + 0.6 }
 }
 export function mengeDauer(m: ErklaerungsMenge): number {
-  return m.ruhig ? MINDESTENS : Math.max(MINDESTENS, mengeTakt(m).ende + 1.0)
+  return m.ruhig ? MINDESTENS : Math.max(MINDESTENS, mengeTakt(m).ende)
 }
 
 /** Erweitern: Zeit pro Teil beim Teilen (Sekunden) */
@@ -68,12 +68,12 @@ export function erweiternTakt(e: ErklaerungsErweitern) {
   return { ende }
 }
 export function erweiternDauer(e: ErklaerungsErweitern): number {
-  return e.phase === 'merke' ? MINDESTENS : Math.max(MINDESTENS, erweiternTakt(e).ende + 0.4 + 1.0)
+  return e.phase === 'merke' ? MINDESTENS : Math.max(MINDESTENS, erweiternTakt(e).ende)
 }
 
 /** Kürzungs-Kette: Ein Pfeil wird gezeichnet, dann blendet der neue Bruch ein */
 export function ketteDauer(k: ErklaerungsKette): number {
-  return k.ruhig || k.schritt === 0 ? MINDESTENS : Math.max(MINDESTENS, 0.9 + 1.0)
+  return k.ruhig || k.schritt === 0 ? MINDESTENS : Math.max(MINDESTENS, 0.9)
 }
 
 /** Gleicher Nenner (Level 4): Zeit pro Zahl in einer Reihe */
@@ -90,7 +90,7 @@ export function gleichnennerTakt(g: ErklaerungsGleichnenner) {
   return { treffer, ende }
 }
 export function gleichnennerDauer(g: ErklaerungsGleichnenner): number {
-  return g.ruhig ? MINDESTENS : Math.max(MINDESTENS, gleichnennerTakt(g).ende + 1.0)
+  return g.ruhig ? MINDESTENS : Math.max(MINDESTENS, gleichnennerTakt(g).ende)
 }
 
 /** Addieren (Level 5): Zeit pro Teil */
@@ -102,18 +102,18 @@ export function addierenTakt(d: ErklaerungsAddieren) {
 }
 function addierenTaktRoh(d: ErklaerungsAddieren) {
   if (d.flaeche) {
-    return { ende: d.phase === 'zeigen' ? START + d.a * 0.3 + 0.5 : d.phase === 'zusammen' ? START + d.flaeche.z * 0.3 + 1.0 : d.phase === 'bleibt' ? START + 1.6 : 0.9 }
+    return { ende: d.phase === 'zeigen' ? START + d.a * 0.3 : d.phase === 'zusammen' ? START + d.flaeche.z * 0.3 : d.phase === 'bleibt' ? START + 1.1 + (d.n + d.flaeche.n) * 0.05 : 0.9 }
   }
   if (d.durch) {
-    return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? 0.3 + d.n * 0.12 + 1.0 : d.phase === 'bleibt' ? START + d.a * AD_TEIL * 3 + 0.9 : 0.9 }
+    return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? (d.a % d.durch !== 0 ? (d.n - 1) * 0.12 + 0.8 : START + (d.durch - 1) * 0.35 + 0.3) : d.phase === 'bleibt' ? START + d.a * AD_TEIL * 3 + 0.8 : 0.9 }
   }
   if (d.mal) {
-    return { ende: d.phase === 'zeigen' ? START + d.mal * 0.25 + 0.4 : d.phase === 'zusammen' ? 0.4 + d.mal * 0.45 + 0.8 : 0.9 }
+    return { ende: d.phase === 'zeigen' ? START + d.mal * 0.25 + 0.4 : d.phase === 'zusammen' ? 0.9 + (d.mal - 1) * 0.45 : 0.9 }
   }
   if (d.op === 'minus') return { ende: d.phase === 'zeigen' ? START + d.a * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + d.b * AD_TEIL * 1.5 + 1.2 : 0.9 }
   const ende = d.phase === 'zeigen' ? START + (d.a + d.b) * AD_TEIL + 0.3 : d.phase === 'zusammen' ? START + (d.a + d.b) * AD_TEIL * 1.3 + 0.7 : 0.9
   return { ende }
 }
 export function addierenDauer(d: ErklaerungsAddieren): number {
-  return d.ruhig ? MINDESTENS : Math.max(MINDESTENS, addierenTakt(d).ende + 1.0)
+  return d.ruhig ? MINDESTENS : Math.max(MINDESTENS, addierenTakt(d).ende)
 }
