@@ -128,7 +128,7 @@ function los() {
 
     <div class="leiste">
       <span class="leiste__text">{{ anzahlGewaehlt === 0 ? 'Noch nichts gewählt' : anzahlGewaehlt === 1 ? '1 Lernziel gewählt' : `${anzahlGewaehlt} Lernziele gewählt` }}</span>
-      <button type="button" class="los" :disabled="anzahlGewaehlt === 0" @click="los">Los</button>
+      <button type="button" class="los" :disabled="anzahlGewaehlt === 0" @click="los">Los<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
     </div>
   </div>
   <div v-else-if="geladen" class="fehlt">
@@ -271,18 +271,23 @@ button { font-family: inherit; cursor: pointer; }
 }
 .leiste__text { font-size: var(--text-gross); font-weight: 700; }
 .los {
-  padding: var(--abstand-3) var(--abstand-6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--abstand-2);
+  min-width: 160px;
+  height: 56px;
+  padding: 0 var(--abstand-6);
   border: 0;
-  border-radius: var(--radius-rund);
-  background: linear-gradient(180deg, var(--kurs-gold-1), var(--kurs-gold-2));
-  color: var(--kurs-gold-3);
+  border-radius: var(--radius);
+  background: var(--aufg-knopf-flaeche);
+  box-shadow: var(--aufg-knopf-schatten);
+  color: var(--aufg-knopf-text);
   font-size: var(--text-gross);
-  font-weight: 800;
-  box-shadow: 0 6px 18px -6px var(--kurs-gold-glow);
-  transition: transform 0.15s ease;
+  font-weight: 700;
 }
-.los:hover:not(:disabled) { transform: translateY(-2px); }
-.los:disabled { opacity: 0.4; cursor: not-allowed; }
+.los:hover:not(:disabled) { filter: brightness(1.05); }
+.los:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
 .fehlt { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: flex-start; }
 </style>
