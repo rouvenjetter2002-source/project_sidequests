@@ -269,17 +269,19 @@ export interface ErklaerungsAddieren {
  * umrechnen: Die ganze Zahl `ganz` wird in Teile umgerechnet: ganz = {b.z|b.n} (b.z = ganz mal b.n).
  * gruppen: Der unechte Bruch a: Der Zähler wird in Gruppen von der Grösse des Nenners geteilt. Jede Gruppe ist ein Ganzes, der Rest bleibt übrig.
  * gemischt: {a} = ganze Zahl und Rest.
+ * umwandeln: Zwei gemischte Zahlen (`gemischt`) werden in unechte Brüche umgewandelt, `zeichen` ist das Rechenzeichen dazwischen.
  * plus / minus: {a} plus oder minus {b} mit gleichem Nenner. Oben wird gerechnet, unten bleibt der Nenner.
  * mal: {a} mal {b}. Oben mal oben, unten mal unten. Mit «kuerzen» wird das Ergebnis zum Schluss gekürzt (n = 1: eine ganze Zahl).
  */
 export interface ErklaerungsRechnen {
-  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt'
+  szene: 'ganze' | 'kehr' | 'mal' | 'plus' | 'minus' | 'wort' | 'umrechnen' | 'gruppen' | 'gemischt' | 'umwandeln'
   a?: { z: number; n: number }
   b?: { z: number; n: number }
   ganz?: number
   /** wort: Das Schlüsselwort aus dem Satz und das Rechenzeichen, das daraus wird */
   wort?: string
   zeichen?: string
+  gemischt?: { g: number; z: number; n: number }[]
   kuerzen?: { z: number; n: number }
   /** Ohne Animation (Endbild), zum Beispiel auf der Merke-Karte */
   ruhig?: boolean

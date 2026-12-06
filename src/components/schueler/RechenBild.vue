@@ -87,6 +87,29 @@ const teile = computed<Teil[]>(() => {
   const zeichen = (x: number, s: string, ein: number, o: { aus?: number; farbe?: Farbe; pop?: boolean } = {}) =>
     t.push({ art: 'text', x, y: LY + 14, text: s, farbe: o.farbe ?? 'n', ein, aus: o.aus, pop: o.pop, gross: true })
 
+  if (r.szene === 'umwandeln' && r.gemischt && r.gemischt.length === 2) {
+    const [m1, m2] = r.gemischt
+    const xs = [84, 256]
+    ;[m1, m2].forEach((m, i) => {
+      const cx = xs[i]
+      const hw = halb(m.z, m.n)
+      // gemischte Zahl (verschwindet)
+      t.push({ art: 'text', x: cx - 34, y: LY + 14, text: String(m.g), farbe: 'a', ein: 0.1, aus: 1.2, gross: true })
+      t.push({ art: 'text', x: cx + 22, y: ZY, text: String(m.z), farbe: 'n', ein: 0.1, aus: 1.2 })
+      t.push({ art: 'linie', x: cx + 22 - hw, x2: cx + 22 + hw, y: LY, farbe: 'n', ein: 0.1, aus: 1.2 })
+      t.push({ art: 'text', x: cx + 22, y: NY, text: String(m.n), farbe: 'n', ein: 0.1, aus: 1.2 })
+      // unechter Bruch (erscheint)
+      const uz = m.g * m.n + m.z
+      const uhw = halb(uz, m.n)
+      t.push({ art: 'text', x: cx, y: ZY, text: String(uz), farbe: 'a', ein: 1.8, pop: true })
+      t.push({ art: 'linie', x: cx - uhw, x2: cx + uhw, y: LY, farbe: 'n', ein: 1.8 })
+      t.push({ art: 'text', x: cx, y: NY, text: String(m.n), farbe: 'b', ein: 1.8, pop: true })
+    })
+    zeichen(170, r.zeichen ?? '+', 0.1)
+    t.push({ art: 'pille', x: 170, y: 184, text: 'umwandeln', farbe: 'g', ein: 0.9 })
+    return t
+  }
+
   if (r.szene === 'gruppen' && r.a) {
     const { z, n } = r.a
     const g = Math.floor(z / n)
@@ -196,7 +219,7 @@ const teile = computed<Teil[]>(() => {
     zeichen(226, '=', 0.1)
     const rhw = halb(z, n)
     const rAus = kuerzen ? 5.1 : undefined
-    if (gleichN) t.push({ art: 'pille', x: rx, y: 184, text: 'Nenner bleibt', farbe: 'g', ein: N0 + 1.6 })
+    if (gleichN && !kuerzen) t.push({ art: 'pille', x: rx, y: 184, text: 'Nenner bleibt', farbe: 'g', ein: N0 + 1.6 })
     // Leuchtflächen hinter den Zahlen, die gleich fliegen
     const kachel = (x: number, y: number, zahl: number, farbe: Farbe, ein: number) => {
       const w = String(zahl).length * (FS.value * 0.6) + 14
@@ -292,6 +315,7 @@ const beschreibung = computed(() => {
   if (r.szene === 'umrechnen' && r.b) return `${r.ganz} Ganze sind ${r.b.z} durch ${r.b.n}.`
   if (r.szene === 'gruppen' && r.a) return `${r.a.z} durch ${r.a.n} ergibt ${Math.floor(r.a.z / r.a.n)} Ganze und Rest ${r.a.z % r.a.n}.`
   if (r.szene === 'gemischt' && r.a) return `${r.a.z} durch ${r.a.n} ist ${Math.floor(r.a.z / r.a.n)} Ganze und ${r.a.z % r.a.n} durch ${r.a.n}.`
+  if (r.szene === 'umwandeln') return 'Beide gemischten Zahlen werden zu unechten Brüchen.'
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''

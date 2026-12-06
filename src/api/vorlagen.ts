@@ -3888,3 +3888,104 @@ export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufga
     }
   })
 }
+
+/**
+ * Vorlage «Mit gemischten Zahlen rechnen» (Brüche, Stufe 7, Lernziel l7-rechnen, Eingabe).
+ * «Rechne 1 {1|2} + 2 {1|3}. Schreibe das Ergebnis als unechten Bruch. Kürze, wenn es geht.» Zwei leere Felder.
+ * Je 20 Aufgaben für plus, minus und mal. Ganze 1 bis 4, Nenner 2 bis 6, gemeinsamer Nenner höchstens 12.
+ */
+export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Zahl = { g: number; z: number; n: number }
+  type Art = 'plus' | 'minus' | 'mal'
+  const zahlen: Zahl[] = []
+  for (let n = 2; n <= 6; n++) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) for (let g = 1; g <= 4; g++) zahlen.push({ g, z, n })
+  const unecht = (m: Zahl) => ({ z: m.g * m.n + m.z, n: m.n })
+  const kgvVon = (x: number, y: number) => (x * y) / teilerGgt(x, y)
+  const mix = (m: Zahl) => `${m.g} ${bruch(m.z, m.n)}`
+  const rechne = (art: Art, a: Zahl, b: Zahl) => {
+    const A = unecht(a)
+    const B = unecht(b)
+    if (art === 'mal') return { z: A.z * B.z, n: A.n * B.n, kgv: 0 }
+    const kgv = kgvVon(A.n, B.n)
+    const za = A.z * (kgv / A.n)
+    const zb = B.z * (kgv / B.n)
+    return { z: art === 'plus' ? za + zb : za - zb, n: kgv, kgv }
+  }
+  const fall = (art: Art) => {
+    const k: { a: Zahl; b: Zahl; t: number }[] = []
+    const g: { a: Zahl; b: Zahl; t: number }[] = []
+    for (const a of zahlen) {
+      for (const b of zahlen) {
+        if (art === 'mal' && (a.g > 3 || b.g > 3)) continue
+        if (art === 'minus' && unecht(a).z * unecht(b).n <= unecht(b).z * unecht(a).n) continue
+        const r = rechne(art, a, b)
+        if (r.z <= 0) continue
+        if (art !== 'mal' && r.kgv > 12) continue
+        const t = teilerGgt(r.z, r.n)
+        if (r.z / t > 40 || r.n / t === 1) continue
+        ;(t > 1 ? k : g).push({ a, b, t })
+      }
+    }
+    const sortieren = (l: typeof k) => l.sort((x, y) => ((x.a.g * 7 + x.a.z * 3 + x.a.n + x.b.g * 5 + x.b.z * 11 + x.b.n * 13) % 23) - ((y.a.g * 7 + y.a.z * 3 + y.a.n + y.b.g * 5 + y.b.z * 11 + y.b.n * 13) % 23))
+    return [...streuen(sortieren(k), 10), ...streuen(sortieren(g), 10)]
+  }
+  const ZEICHEN: Record<Art, string> = { plus: '+', minus: '−', mal: '·' }
+  const alle: { art: Art; a: Zahl; b: Zahl; t: number }[] = (['plus', 'minus', 'mal'] as Art[]).flatMap((art) => fall(art).map((f) => ({ art, ...f })))
+  alle.sort((x, y) => ((x.a.g * 3 + x.b.z * 5 + x.a.n) % 7) - ((y.a.g * 3 + y.b.z * 5 + y.a.n) % 7))
+  return alle.map(({ art, a, b, t }): Aufgabe => {
+    const A = unecht(a)
+    const B = unecht(b)
+    const r = rechne(art, a, b)
+    const s = r.z / t
+    const nn = r.n / t
+    const erkl: Aufgabe['erklaerung']['schritte'] = [
+      { titel: 'Erst umwandeln', text: `${mix(a)} = ${bruch(A.z, A.n)}\n${mix(b)} = ${bruch(B.z, B.n)}`, bild: null, rechnen: { szene: 'umwandeln', gemischt: [a, b], zeichen: ZEICHEN[art] } },
+    ]
+    const kuerzen = t > 1 ? { kuerzen: { z: s, n: nn } } : {}
+    if (art === 'mal') {
+      erkl.push({ titel: 'Mal rechnen', text: `Oben mal oben.\nUnten mal unten.${t > 1 ? '\nZum Schluss kürzen.' : ''}`, bild: null, rechnen: { szene: 'mal', a: A, b: B, ...kuerzen } })
+    } else {
+      if (A.n !== B.n) {
+        erkl.push({ titel: 'Gleichnennerig', text: `Der neue Nenner ist ${r.kgv}.\nOben und unten mal dieselbe Zahl.`, bild: null, gleichnenner: { phase: 'erweitern', a: A, b: B, kgv: r.kgv } })
+      }
+      const za = A.z * (r.kgv / A.n)
+      const zb = B.z * (r.kgv / B.n)
+      erkl.push({ titel: 'Rechnen', text: `Oben ${art === 'plus' ? 'plus' : 'minus'} oben.\nUnten bleibt gleich.${t > 1 ? '\nZum Schluss kürzen.' : ''}`, bild: null, rechnen: { szene: art, a: { z: za, n: r.kgv }, b: { z: zb, n: r.kgv }, ...kuerzen } })
+    }
+    const idText = `${art}-${a.g}-${a.z}-${a.n}-${b.g}-${b.z}-${b.n}`
+    return {
+      id: `gemischte-rechnen-${idText}`,
+      vorlage: 'gemischte-rechnen',
+      schwierigkeit: art === 'mal' || t > 1 ? 3 : 2,
+      themaId,
+      stufe,
+      frage: `Rechne ${mix(a)} ${ZEICHEN[art]} ${mix(b)}. Schreibe das Ergebnis als unechten Bruch. Kürze, wenn es geht.`,
+      bild: null,
+      antworten: [{ text: bruch(s, nn), feedback: `Richtig! ${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Das Ergebnis ist ${bruch(r.z, r.n)}${t > 1 ? `, gekürzt ${bruch(s, nn)}` : ''}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [
+        'Wandle zuerst beide gemischten Zahlen in unechte Brüche um.',
+        `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Jetzt ${art === 'mal' ? 'rechnest du oben mal oben und unten mal unten' : 'brauchst du einen gemeinsamen Nenner'}.`,
+        'Kürze das Ergebnis am Schluss.',
+      ],
+      eingabe: {
+        zaehler: s,
+        nenner: nn,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: art === 'mal' ? 'Der Zähler stimmt. Prüfe den Nenner: unten mal unten. Hast du gekürzt?' : 'Der Zähler stimmt. Prüfe den Nenner: Brauchst du einen gemeinsamen Nenner?',
+          zaehler: 'Der Nenner stimmt. Wandle zuerst beide gemischten Zahlen in unechte Brüche um.',
+          beide: 'Gehe Schritt für Schritt: Erst umwandeln, dann rechnen, am Schluss kürzen.',
+          gleichwertig: t > 1 ? `Das ist gleich viel. Kürze noch: oben und unten durch ${t}.` : 'Das ist gleich viel, aber nicht der gesuchte Bruch.',
+        },
+      },
+      erklaerung: {
+        schritte: erkl,
+        merkeBild: null,
+        merke: 'Gemischte Zahlen:\nErst in unechte Brüche umwandeln.\nDann normal rechnen.\nZum Schluss kürzen.',
+        kontrolle: null,
+      },
+    }
+  })
+}

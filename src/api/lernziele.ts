@@ -45,6 +45,7 @@ export const LERNZIELE: Lernziel[] = [
   /* Level 7: Anwenden und Mischen */
   { id: 'l7-erkennen', stufe: 7, name: 'Die passende Rechnung zu einem Satz finden', vorlagen: ['rechenart-erkennen'] },
   { id: 'l7-gemischt', stufe: 7, name: 'Gemischte Zahlen und unechte Brüche umwandeln', vorlagen: ['gemischte-unechte', 'unechte-gemischte'] },
+  { id: 'l7-rechnen', stufe: 7, name: 'Mit gemischten Zahlen rechnen', vorlagen: ['gemischte-rechnen'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
