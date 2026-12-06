@@ -83,6 +83,19 @@ const teile = computed<Teil[]>(() => {
   const zeichen = (x: number, s: string, ein: number, o: { aus?: number; farbe?: Farbe; pop?: boolean } = {}) =>
     t.push({ art: 'text', x, y: LY + 14, text: s, farbe: o.farbe ?? 'n', ein, aus: o.aus, pop: o.pop, gross: true })
 
+  if (r.szene === 'umrechnen' && r.ganz !== undefined && r.b) {
+    const g = r.ganz
+    t.push({ art: 'text', x: 78, y: LY + 22, text: String(g), farbe: 'n', ein: 0.1, gross: true })
+    zeichen(152, '=', 0.8)
+    const cx = 248
+    const hw = halb(r.b.z, r.b.n)
+    t.push({ art: 'linie', x: cx - hw, x2: cx + hw, y: LY, farbe: 'n', ein: 1.3 })
+    t.push({ art: 'text', x: cx, y: NY, text: String(r.b.n), farbe: 'b', ein: 1.4, pop: true })
+    t.push({ art: 'pille', x: 248, y: 184, text: `${g} · ${r.b.n}`, farbe: 'g', ein: 2.2 })
+    t.push({ art: 'text', x: cx, y: ZY, text: String(r.b.z), farbe: 'a', ein: 2.7, pop: true, wechsel: 2.7, von: 'n', puls: true })
+    return t
+  }
+
   if (r.szene === 'wort' && r.wort && r.zeichen) {
     t.push({ art: 'pille', x: 100, y: 92, text: r.wort, farbe: 'g', ein: 0.2 })
     t.push({ art: 'pfad', x: 0, y: 0, pfad: 'M 176 92 L 226 92', farbe: 'g', ein: 1.0, marker: true })
@@ -232,6 +245,7 @@ const sichtbarTeile = computed(() => {
 const beschreibung = computed(() => {
   const r = props.rechnen
   const f = (q: { z: number; n: number }) => `${q.z} durch ${q.n}`
+  if (r.szene === 'umrechnen' && r.b) return `${r.ganz} Ganze sind ${r.b.z} durch ${r.b.n}.`
   if (r.szene === 'wort') return `Das Wort «${r.wort}» heisst: ${r.zeichen}.`
   if (r.szene === 'ganze') return `${r.ganz} ist dasselbe wie ${r.ganz} durch 1.`
   if (r.szene === 'kehr') return r.a && r.b ? `${f(r.a)} geteilt durch ${f(r.b)}. Beim Kehrbruch tauschen Zähler und Nenner den Platz, aus geteilt wird mal.` : r.b ? `Der Kehrbruch von ${f(r.b)} tauscht Zähler und Nenner.` : ''

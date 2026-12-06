@@ -3780,3 +3780,57 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Gemischte Zahl in unechten Bruch» (Brüche, Stufe 7, Lernziel l7-gemischt, Eingabe).
+ * «Schreibe 2 {1|3} als unechten Bruch.» Zwei leere Felder. Ganze 1 bis 5, Nenner 2 bis 9, Bruch nicht kürzbar. 60 Aufgaben.
+ */
+export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const alle: { g: number; z: number; n: number }[] = []
+  for (let g = 1; g <= 5; g++) for (let n = 2; n <= 9; n++) for (let z = 1; z < n; z++) if (teilerGgt(z, n) === 1) alle.push({ g, z, n })
+  const ordnung = alle.sort((x, y) => ((x.g * 7 + x.z * 5 + x.n * 3) % 17) - ((y.g * 7 + y.z * 5 + y.n * 3) % 17))
+  const anzahl = Math.min(60, ordnung.length)
+  const auswahl = Array.from({ length: anzahl }, (_, i) => ordnung[Math.floor(((i + 0.5) * ordnung.length) / anzahl)])
+  return auswahl.map(({ g, z, n }): Aufgabe => {
+    const name = BRUCHNAME[n] ?? 'Zwölftel'
+    const ganzTeile = g * n
+    const s = ganzTeile + z
+    return {
+      id: `gemischte-unechte-${g}-${z}-${n}`,
+      vorlage: 'gemischte-unechte',
+      schwierigkeit: g <= 2 && n <= 5 ? 1 : n <= 7 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Schreibe ${g} ${bruch(z, n)} als unechten Bruch.`,
+      bild: null,
+      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${g} Ganze sind ${ganzTeile} ${name}. Dazu kommen ${z}. Das sind ${s} ${name}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [
+        `Ein Ganzes sind ${n} ${name}. Wie viele ${name} sind ${g} Ganze?`,
+        `${g} · ${n} = ${ganzTeile} ${name}.`,
+        `Dazu kommt noch ${bruch(z, n)}. Wie viele ${name} sind es zusammen?`,
+      ],
+      eingabe: {
+        zaehler: s,
+        nenner: n,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: `Der Zähler stimmt. Der Nenner bleibt ${n}.`,
+          zaehler: `Der Nenner stimmt. Die Ganzen müssen auch in ${name} umgerechnet werden. Rechne ${g} · ${n} + ${z}.`,
+          beide: `Rechne oben: ${g} · ${n} + ${z}. Der Nenner bleibt ${n}.`,
+          gleichwertig: `Das ist gleich viel. Der Nenner bleibt aber ${n}.`,
+        },
+      },
+      erklaerung: {
+        schritte: [
+          { titel: 'Ganze in Teile', text: `1 Ganzes = ${bruch(n, n)}.\n${g} Ganze = ${bruch(ganzTeile, n)}.`, bild: null, rechnen: { szene: 'umrechnen', ganz: g, b: { z: ganzTeile, n } } },
+          { titel: 'Plus der Rest', text: 'Oben plus oben.\nUnten bleibt gleich.', bild: null, rechnen: { szene: 'plus', a: { z: ganzTeile, n }, b: { z, n } } },
+        ],
+        merkeBild: null,
+        merke: 'Gemischte Zahl:\nGanze mal Nenner,\nplus Zähler.\nDer Nenner bleibt.',
+        kontrolle: null,
+      },
+    }
+  })
+}
