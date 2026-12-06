@@ -59,12 +59,18 @@ function los() {
       {{ auswahl.fachName }}
     </button>
 
-    <header class="titel">
-      <h1>Mix aus {{ auswahl.fachName }}</h1>
-      <p>Wähle aus, was du üben willst. Im Mix gibt es keine Level und keine Sterne, nur Coins.</p>
+    <header class="held">
+      <span class="held__symbol" aria-hidden="true">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
+      </span>
+      <div class="held__text">
+        <div class="held__klein">Mix</div>
+        <h1>{{ auswahl.fachName }}: Du wählst</h1>
+        <p>Kreuze an, was du üben willst. Keine Level, keine Sterne, nur Coins.</p>
+      </div>
     </header>
 
-    <div class="reiter" role="tablist" aria-label="Themen">
+    <div class="reiter-huelle"><div class="reiter" role="tablist" aria-label="Themen">
       <button
         v-for="t in auswahl.themen"
         :key="t.themaId"
@@ -78,7 +84,7 @@ function los() {
         {{ t.name }}
         <span v-if="imThema(t.themaId) > 0" class="reiter__zahl">{{ imThema(t.themaId) }}</span>
       </button>
-    </div>
+    </div></div>
 
     <section v-if="thema && thema.ziele.length > 0" class="liste" role="tabpanel" :aria-label="thema.name">
       <div class="liste__kopf">
@@ -155,18 +161,25 @@ button { font-family: inherit; cursor: pointer; }
 }
 .zurueck:hover { color: var(--farbe-text-hell); }
 
-.titel h1 { margin: 0; font-size: var(--text-titel); }
-.titel p { margin: var(--abstand-1) 0 0; color: var(--thema-stufe); font-size: var(--text-normal); }
-
-.reiter {
-  flex: none;
+.held {
   display: flex;
-  gap: var(--abstand-2);
-  overflow-x: auto;
-  padding-bottom: var(--abstand-1);
+  align-items: center;
+  gap: var(--abstand-5);
+  padding: var(--abstand-5) var(--abstand-6);
+  border-radius: var(--radius-held);
+  background: var(--fach-kopf-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
+  box-shadow: 0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent), var(--fach-kopf-schatten);
 }
+.held__symbol { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--radius-rund); background: var(--mix-flaeche); color: var(--farbe-text-hell); }
+.held__klein { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
+.held h1 { margin: var(--abstand-1) 0 0; font-size: var(--text-seite); line-height: 1.1; color: var(--farbe-text-hell); text-shadow: var(--kachel-text-schatten); overflow-wrap: anywhere; }
+.held p { margin: var(--abstand-2) 0 0; font-size: var(--text-normal); color: var(--fach-kopf-text-leise); font-weight: 600; }
+
+.reiter-huelle { position: relative; flex: none; }
+.reiter { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
 .reiter__knopf {
   flex: none;
+  transition: transform 0.15s ease, filter 0.15s ease;
   display: inline-flex;
   align-items: center;
   gap: var(--abstand-2);
@@ -178,7 +191,8 @@ button { font-family: inherit; cursor: pointer; }
   font-size: var(--text-normal);
   font-weight: 600;
 }
-.reiter__knopf--aktiv { border-color: var(--k1); box-shadow: 0 0 0 2px var(--k1); }
+.reiter__knopf:hover { filter: brightness(1.12); }
+.reiter__knopf--aktiv { border-color: var(--k1); background: linear-gradient(160deg, var(--k1) 0%, var(--k2) 100%); box-shadow: 0 0 18px -2px var(--k1); }
 .reiter__knopf--leer { opacity: 0.55; }
 .reiter__zahl {
   min-width: 22px;
@@ -214,9 +228,12 @@ button { font-family: inherit; cursor: pointer; }
   box-shadow: var(--thema-schatten);
   color: var(--farbe-text-hell);
   text-align: left;
+  cursor: pointer;
   min-width: 0;
 }
-.ziel--an { border-color: var(--k1); box-shadow: 0 0 0 2px var(--k1); }
+.ziel { transition: transform 0.15s ease, border-color 0.15s ease; }
+.ziel:hover { transform: translateY(-2px); border-color: var(--k1); }
+.ziel--an { border-color: var(--k1); background: linear-gradient(160deg, color-mix(in srgb, var(--k1) 24%, transparent) 0%, transparent 75%), var(--thema-flaeche); box-shadow: 0 0 18px -4px var(--k1); }
 .ziel__haken {
   flex: none;
   display: grid;
@@ -229,8 +246,8 @@ button { font-family: inherit; cursor: pointer; }
 .ziel--an .ziel__haken { background: var(--k1); border-color: var(--k1); }
 .ziel__text { display: flex; flex-direction: column; gap: var(--abstand-1); min-width: 0; }
 .ziel__name { font-size: var(--text-gross); font-weight: 700; overflow-wrap: anywhere; }
-.ziel__info { font-size: var(--text-klein); color: var(--thema-stufe); }
-.ziel__vorschau { display: flex; flex-direction: column; gap: var(--abstand-1); margin-top: var(--abstand-2); padding-top: var(--abstand-2); border-top: 1px solid var(--thema-rand); }
+.ziel__info { align-self: flex-start; padding: 1px var(--abstand-3); border-radius: var(--radius-rund); background: color-mix(in srgb, var(--k1) 30%, transparent); font-size: var(--text-klein); font-weight: 700; color: var(--farbe-text-hell); }
+.ziel__vorschau { display: flex; flex-direction: column; gap: var(--abstand-2); margin-top: var(--abstand-2); padding: var(--abstand-3); border-radius: var(--radius); background: var(--mix-flaeche); }
 .ziel__vorschau-titel { font-size: var(--text-klein); color: var(--thema-stufe); font-weight: 600; }
 .ziel__arten { display: flex; flex-wrap: wrap; gap: var(--abstand-1); }
 .ziel__art { padding: 2px var(--abstand-2); border-radius: var(--radius-rund); border: 1px solid var(--thema-rand); font-size: var(--text-klein); color: var(--farbe-text-leise); }
@@ -239,6 +256,8 @@ button { font-family: inherit; cursor: pointer; }
 .leer { padding: var(--abstand-6) 0; color: var(--thema-stufe); text-align: center; }
 
 .leiste {
+  backdrop-filter: blur(10px);
+  box-shadow: var(--thema-schatten);
   position: sticky;
   bottom: 0;
   display: flex;
@@ -250,7 +269,7 @@ button { font-family: inherit; cursor: pointer; }
   border: 2px solid var(--thema-rand);
   background: var(--thema-flaeche);
 }
-.leiste__text { font-size: var(--text-normal); font-weight: 600; }
+.leiste__text { font-size: var(--text-gross); font-weight: 700; }
 .los {
   padding: var(--abstand-3) var(--abstand-6);
   border: 0;
@@ -259,7 +278,10 @@ button { font-family: inherit; cursor: pointer; }
   color: var(--kurs-gold-3);
   font-size: var(--text-gross);
   font-weight: 800;
+  box-shadow: 0 6px 18px -6px var(--kurs-gold-glow);
+  transition: transform 0.15s ease;
 }
+.los:hover:not(:disabled) { transform: translateY(-2px); }
 .los:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .fehlt { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: flex-start; }
@@ -268,4 +290,11 @@ button { font-family: inherit; cursor: pointer; }
 <style>
 /* Auf dem Handy liegt unten das Menü: die Leiste «Los» sitzt darüber */
 .aussen--handy .mix .leiste { bottom: calc(var(--hoehe-menue-handy) + var(--abstand-3) + env(safe-area-inset-bottom)); }
+.aussen--handy .mix .held { padding: var(--abstand-4); gap: var(--abstand-3); }
+.aussen--handy .mix .held__symbol { width: 52px; height: 52px; }
+.aussen--handy .mix .held__symbol svg { width: 28px; height: 28px; }
+.aussen--handy .mix .held p { display: none; }
+.aussen--handy .mix .reiter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--seitenrand-handy) * -1); padding: 0 var(--seitenrand-handy); }
+.aussen--handy .mix .reiter::-webkit-scrollbar { display: none; }
 </style>
+
