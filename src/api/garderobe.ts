@@ -61,7 +61,6 @@ const basis = (id: string, kategorie: Kategorie, name: string, text: string): Ge
 export const KATALOG: Gegenstand[] = [
   basis('figur-platzhalter', 'figur', 'Platzhalter', 'Ein graues Bild, wie bei einem neuen Konto.'),
   { id: 'figur-katze', kategorie: 'figur', name: 'Katze', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Läuft auf dem Weg durch die Aufgaben.' },
-  { id: 'figur-phoenix', kategorie: 'figur', name: 'Phönix', seltenheit: 'legendaer', quelle: 'shop', text: 'Die seltenste Figur: Sie fliegt auf Feuerschwingen durch die Aufgaben.' },
   { id: 'figur-roboter', kategorie: 'figur', name: 'Roboter', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Geht auf dem Weg durch die Aufgaben.' },
   basis('fortschritt-leiste', 'fortschritt', 'Leiste', 'Zehn Felder: grün für richtig, rot für Fehler.'),
   { id: 'fortschritt-weg', kategorie: 'fortschritt', name: 'Weg', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Ein Weg mit Stationen, auf dem die Figur läuft.' },
