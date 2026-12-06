@@ -3414,3 +3414,89 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Bruch mal Bruch, selbst rechnen» (Brüche, Stufe 6, Lernziel l6-brueche, Eingabe).
+ * «Rechne {z1|n1} · {z2|n2}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.» Zwei leere Felder.
+ * Nenner 2 bis 6, beide Brüche gekürzt. Etwa die Hälfte der Ergebnisse lässt sich kürzen (richtig ist dann nur die gekürzte Form).
+ */
+export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Fall = { n1: number; z1: number; n2: number; z2: number }
+  const kuerzbar: Fall[] = []
+  const glatt: Fall[] = []
+  for (let n1 = 2; n1 <= 6; n1++) {
+    for (let n2 = 2; n2 <= 6; n2++) {
+      for (let z1 = 1; z1 < n1; z1++) {
+        for (let z2 = 1; z2 < n2; z2++) {
+          if (teilerGgt(z1, n1) !== 1 || teilerGgt(z2, n2) !== 1) continue
+          if (teilerGgt(z1 * z2, n1 * n2) > 1) kuerzbar.push({ n1, z1, n2, z2 })
+          else glatt.push({ n1, z1, n2, z2 })
+        }
+      }
+    }
+  }
+  const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => {
+    const m = Math.min(anzahl, liste.length)
+    return Array.from({ length: m }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / m)])
+  }
+  const faelle = [...waehle(kuerzbar, 30, 0.4), ...waehle(glatt, 30, 0.6)].sort((x, y) => ((x.n1 * 7 + x.z1 * 3 + x.n2 + x.z2) % 11) - ((y.n1 * 7 + y.z1 * 3 + y.n2 + y.z2) % 11))
+  const ergebnis: Aufgabe[] = []
+  for (const { n1, z1, n2, z2 } of faelle) {
+    const roh = z1 * z2
+    const g0 = n1 * n2
+    const t = teilerGgt(roh, g0)
+    const s = roh / t
+    const g = g0 / t
+    const kann = t > 1
+    const er = (phase: 'zeigen' | 'zusammen' | 'bleibt' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n: n1, a: z1, b: 0, flaeche: { n: n2, z: z2 }, phase, ...(ruhig ? { ruhig: true } : {}) })
+    const kz = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n: g, k: s, f: t, kuerzen: true, phase })
+    const schritte: Aufgabe['erklaerung']['schritte'] = [
+      { titel: 'Das Rechteck', text: `Blau: ${bruch(z1, n1)}. Rosa: ${bruch(z2, n2)}.\nViolett ist beide Male gefärbt.`, bild: null, addieren: er('bleibt') },
+      { titel: 'Oben und unten', text: `Oben mal oben: ${z1} · ${z2} = ${roh}.\nUnten mal unten: ${n1} · ${n2} = ${g0}.`, bild: null },
+      { titel: 'Das Ergebnis', text: `Das Ergebnis ist ${bruch(roh, g0)}.${kann ? '\nDas geht noch kürzer.' : '\nMehr kannst du nicht kürzen.'}`, bild: null },
+    ]
+    if (kann) {
+      schritte.push(
+        { titel: 'Kürzen', text: `Oben und unten durch ${t} teilen.`, bild: null, erweitern: kz('bruch') },
+        { titel: 'Der Nenner', text: `Unten: ${g0} : ${t} = ${g}`, bild: null, erweitern: kz('nenner') },
+        { titel: 'Der Zähler', text: `Oben: ${roh} : ${t} = ${s}`, bild: null, erweitern: kz('zaehler') },
+      )
+    }
+    ergebnis.push({
+      id: `mal-bruch-eingabe-${n1}-${z1}-${n2}-${z2}`,
+      vorlage: 'mal-bruch-eingabe',
+      schwierigkeit: kann ? 3 : z1 === 1 && z2 === 1 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Rechne ${bruch(z1, n1)} · ${bruch(z2, n2)}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
+      bild: null,
+      antworten: [{ text: bruch(s, g), feedback: `Richtig! ${bruch(roh, g0)}${kann ? `, gekürzt ${bruch(s, g)}` : ''}.` }],
+      richtig: 0,
+      mischen: false,
+      hinweise: [
+        `Oben mal oben: ${z1} · ${z2}.`,
+        `Unten mal unten: ${n1} · ${n2}.`,
+        'Kannst du das Ergebnis kürzen? Suche eine Zahl, die oben und unten passt.',
+      ],
+      eingabe: {
+        zaehler: s,
+        nenner: g,
+        rueck: {
+          vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
+          nenner: `Der Zähler stimmt. Unten: ${n1} · ${n2}.`,
+          zaehler: `Der Nenner stimmt. Oben: ${z1} · ${z2}.`,
+          beide: 'Oben mal oben, unten mal unten.',
+          gleichwertig: kann ? `Das ist gleich viel. Kürze noch: oben und unten durch ${t}.` : 'Das ist gleich viel, aber nicht der gesuchte Bruch.',
+        },
+      },
+      erklaerung: {
+        schritte,
+        merkeBild: null,
+        ...(kann ? { merkeErweitern: kz('merke') } : {}),
+        merke: 'Bruch mal Bruch:\nOben mal oben.\nUnten mal unten.\nDann kürzen.',
+        kontrolle: null,
+      },
+    })
+  }
+  return ergebnis
+}

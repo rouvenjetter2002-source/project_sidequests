@@ -40,7 +40,7 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'l5-verschieden', stufe: 5, name: 'Brüche mit verschiedenen Nennern addieren und subtrahieren', vorlagen: ['verschieden-rechnen'] },
   { id: 'l5-ergebnis', stufe: 5, name: 'Ergebnisse kürzen und Ergebnisse über 1 schreiben', vorlagen: ['ergebnis-kuerzen'] },
   { id: 'l6-ganze', stufe: 6, name: 'Brüche mit ganzen Zahlen multiplizieren und teilen', vorlagen: ['mal-ganze-bild', 'mal-ganze-eingabe', 'teilen-ganze-bild'] },
-  { id: 'l6-brueche', stufe: 6, name: 'Brüche mit Brüchen multiplizieren', vorlagen: ['mal-bruch-bild'] },
+  { id: 'l6-brueche', stufe: 6, name: 'Brüche mit Brüchen multiplizieren', vorlagen: ['mal-bruch-bild', 'mal-bruch-eingabe'] },
 ]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
