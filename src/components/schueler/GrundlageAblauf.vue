@@ -6,7 +6,14 @@ import { computed } from 'vue'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
-import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
+import { hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
+
+/** Alle Bilder in der Tabelle gleich gross: die breiteste Figur füllt ihre Spalte */
+const tabellenSpalte = (anzahl: number) => Math.min(150, (Math.min(window.innerWidth - 80, 1000) - 130) / anzahl)
+function tabellenSkala(form: 'quadrate' | 'dreiecke', anzahl: number) {
+  const spalte = tabellenSpalte(anzahl)
+  return Math.min(1, (spalte - 16) / (hoelzchenMasse(form, anzahl).b * 64 + 36))
+}
 
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: [] }>()
@@ -150,19 +157,23 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
       <HoelzchenReihe v-if="folge" :folge="folge" />
 
       <div v-if="schritt.art === 'tabelle'" class="ga__tabelle-rahmen">
-        <table class="ga__tabelle">
+        <table class="ga__tabelle" :style="{ '--spalte': `${tabellenSpalte(schritt.zahlen.length)}px` }">
           <tbody>
-            <tr>
+            <tr class="ga__kopfzeile">
               <th scope="row">Figur</th>
               <td v-for="(_, k) in schritt.zahlen" :key="k">{{ k + 1 }}</td>
             </tr>
-            <tr class="ga__plus-zeile" aria-hidden="true">
-              <th />
-              <td v-for="(_, k) in schritt.zahlen" :key="k"><span v-if="k > 0">+{{ schritt.plus }}</span></td>
+            <tr class="ga__bildzeile">
+              <th scope="row">Bild</th>
+              <td v-for="(_, k) in schritt.zahlen" :key="k"><HoelzchenRaster :form="schritt.form" :figur="k + 1" :skala="tabellenSkala(schritt.form, schritt.zahlen.length)" /></td>
             </tr>
             <tr>
               <th scope="row">{{ schritt.name }}</th>
               <td v-for="(n, k) in schritt.zahlen" :key="k" class="ga__zahl">{{ n }}</td>
+            </tr>
+            <tr class="ga__plus-zeile">
+              <th scope="row">Dazu</th>
+              <td v-for="(_, k) in schritt.zahlen" :key="k"><template v-if="k > 0">+{{ schritt.plus }}</template><template v-else>–</template></td>
             </tr>
           </tbody>
         </table>
@@ -257,10 +268,15 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__pruefen { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 56px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
 .ga__pruefen:disabled { opacity: 0.4; cursor: default; }
 .ga__tabelle-rahmen { max-width: 100%; overflow-x: auto; }
-.ga__tabelle { border-collapse: separate; border-spacing: 6px; margin: 0 auto; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); }
-.ga__tabelle th { padding: 8px 14px; text-align: left; font-weight: 700; color: var(--aufg-text-klein); }
-.ga__tabelle td { min-width: 56px; padding: 10px 8px; border-radius: 10px; background: var(--aufg-chip-flaeche); text-align: center; }
-.ga__tabelle .ga__plus-zeile td { background: transparent; padding: 0; color: var(--aufg-gold-text); font-size: 20px; }
+/* Eine richtige Tabelle: Linien zwischen allen Feldern, Kopfzeile und Beschriftung links */
+.ga__tabelle { border-collapse: collapse; margin: 0 auto; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); border: 2px solid var(--aufg-chip-rand); border-radius: 12px; overflow: hidden; background: var(--aufg-chip-flaeche); }
+.ga__tabelle th, .ga__tabelle td { border: 1px solid var(--aufg-chip-rand); text-align: center; vertical-align: middle; }
+.ga__tabelle th { padding: 10px 18px; text-align: left; font-size: 18px; font-weight: 700; color: var(--aufg-text-klein); background: rgba(255, 255, 255, 0.05); white-space: nowrap; }
+.ga__tabelle td { width: var(--spalte, 100px); min-width: 0; padding: 10px 8px; }
+.ga__kopfzeile td { background: rgba(255, 255, 255, 0.08); }
+.ga__bildzeile td { padding: 14px 8px; }
+.ga__bildzeile td > :deep(svg) { display: block; margin: 0 auto; }
+.ga__tabelle .ga__plus-zeile td { color: var(--aufg-gold-text); font-size: 20px; }
 .ga__zahl { color: var(--aufg-chip-akzent); }
 .ga__hinweisknopf { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .ga__hinweisknopf:hover { filter: brightness(1.15); }

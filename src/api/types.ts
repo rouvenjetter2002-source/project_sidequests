@@ -811,7 +811,7 @@ interface GrundlageFrageBasis {
 /** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
   | { id: string; art: 'zeigen'; oben: string; unten: string; folge: GrundlageFolge }
-  | { id: string; art: 'tabelle'; oben: string; unten: string; name: string; zahlen: number[]; plus: number }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke'; name: string; zahlen: number[]; plus: number }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
