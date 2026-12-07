@@ -755,6 +755,9 @@ export interface CheckInRueckblick {
   richtig: string
   weg: string
   ok: boolean
+  /** Die Frage und die Antwort, damit das Feedback sie genau so zeigen kann wie beim Beantworten */
+  frage?: CheckInFrage
+  antwort?: string
   /** Bei «Figur legen»: die richtige Figur zum Zeigen */
   figur?: { form: 'quadrate' | 'dreiecke' | 'sechsecke'; n: number }
 }

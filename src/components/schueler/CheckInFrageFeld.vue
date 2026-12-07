@@ -2,12 +2,13 @@
 /* Eine Frage im Check-In: zeigt die Frage und nimmt die Antwort an (ohne Rückmeldung).
    Die Antwort ist ein Text (siehe istRichtig in api/checkin.ts), so lässt sie sich speichern und beim Zurückblättern wieder zeigen. */
 import { computed } from 'vue'
-import { WEISS_NICHT, type CheckInFrage } from '../../api'
+import { istRichtig, WEISS_NICHT, type CheckInFrage } from '../../api'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFolge from './HoelzchenFolge.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 
-const props = defineProps<{ frage: CheckInFrage; antwort: string }>()
+/** auswertung: Nur ansehen (Feedback). Die richtige Antwort ist grün, eine falsche gewählte rot. */
+const props = defineProps<{ frage: CheckInFrage; antwort: string; auswertung?: boolean }>()
 const emit = defineEmits<{ (e: 'antwort', wert: string): void }>()
 
 const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E']
@@ -16,7 +17,12 @@ const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E']
 const plaetzeAnzahl = computed(() => (props.frage.legen && props.frage.folge ? hoelzchenPlaetze(props.frage.folge.form, props.frage.folge.n + 1).length : 0))
 const gelegt = computed(() => Array.from({ length: plaetzeAnzahl.value }, (_, i) => props.antwort[i] === '1'))
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
+const ok = computed(() => istRichtig(props.frage, props.antwort))
+const weissNicht = computed(() => props.antwort === WEISS_NICHT)
+/** Auswertung beim Legen: zu viel gelegte Hölzchen sind rot */
+const zuViel = computed(() => (props.frage.legen && props.frage.folge ? hoelzchenPlaetze(props.frage.folge.form, props.frage.folge.n + 1).map((p, i) => p.fig > props.frage.folge!.n && gelegt.value[i]) : []))
 function setzen(i: number, wert: boolean) {
+  if (props.auswertung) return
   const l = [...gelegt.value]
   l[i] = wert
   emit('antwort', l.map((x) => (x ? '1' : '0')).join(''))
@@ -32,13 +38,17 @@ function setzen(i: number, wert: boolean) {
     <!-- Hölzchen legen -->
     <template v-if="frage.legen && frage.folge">
       <section class="cf__feld" aria-label="Dein Feld">
-        <h4 class="cf__feld-kopf">Lege hier Figur {{ frage.folge.n }}</h4>
+        <h4 class="cf__feld-kopf">{{ auswertung ? 'Deine Figur' : `Lege hier Figur ${frage.folge.n}` }}</h4>
         <div class="cf__feld-bild">
-          <HoelzchenRaster :form="frage.folge.form" :m="frage.folge.n + 1" :gelegt="gelegt" @setzen="setzen" />
+          <HoelzchenRaster :form="frage.folge.form" :m="frage.folge.n + 1" :gelegt="gelegt" :gesperrt="auswertung" :hell="auswertung && !ok ? frage.folge.n : 0" :falsch="auswertung ? zuViel : undefined" @setzen="setzen" />
         </div>
-        <p class="cf__hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
+        <p v-if="!auswertung" class="cf__hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
       </section>
-      <p class="cf__zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></p>
+      <p v-if="!auswertung" class="cf__zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></p>
+      <section v-else-if="!ok" class="cf__feld cf__feld--richtig" aria-label="So wäre es richtig">
+        <h4 class="cf__feld-kopf">So wäre es richtig: Figur {{ frage.folge.n }}</h4>
+        <div class="cf__feld-bild cf__feld-bild--klein"><HoelzchenRaster :form="frage.folge.form" :figur="frage.folge.n" :skala="0.5" /></div>
+      </section>
     </template>
 
     <!-- Antwort auswählen -->
@@ -50,22 +60,37 @@ function setzen(i: number, wert: boolean) {
         role="radio"
         :aria-checked="antwort === String(i)"
         class="cf__option"
-        :class="[`cf__option--${BUCHSTABEN[i].toLowerCase()}`, { 'cf__option--gewaehlt': antwort === String(i), 'cf__option--blass': antwort !== '' && antwort !== String(i) }]"
+        :class="[
+          `cf__option--${BUCHSTABEN[i].toLowerCase()}`,
+          auswertung
+            ? { 'cf__option--richtig': i === frage.wahl.richtig, 'cf__option--falsch': antwort === String(i) && i !== frage.wahl.richtig, 'cf__option--blass': i !== frage.wahl.richtig && antwort !== String(i) }
+            : { 'cf__option--gewaehlt': antwort === String(i), 'cf__option--blass': antwort !== '' && antwort !== String(i) },
+        ]"
+        :disabled="auswertung"
         @click="emit('antwort', String(i))"
       >
         <span class="cf__buchstabe">{{ BUCHSTABEN[i] }}</span>
         <span class="cf__text">{{ a }}</span>
+        <span v-if="auswertung && i === frage.wahl.richtig" class="cf__marke cf__marke--richtig" aria-label="Richtig">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+        </span>
+        <span v-else-if="auswertung && antwort === String(i)" class="cf__marke cf__marke--falsch" aria-label="Deine Antwort, falsch">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </span>
       </button>
     </div>
 
     <!-- Zahl eintippen -->
     <label v-else-if="frage.zahl !== undefined" class="cf__eingabe">
       <span class="cf__eingabe-text">Deine Antwort:</span>
-      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
+      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :readonly="auswertung" :class="{ 'cf__eingabe--richtig': auswertung && ok, 'cf__eingabe--falsch': auswertung && !ok }" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
+      <span v-if="auswertung && !ok" class="cf__richtig-wert">Richtig: <b>{{ frage.zahl }}</b></span>
     </label>
 
-    <button type="button" class="cf__weiss" :class="{ 'cf__weiss--aktiv': antwort === WEISS_NICHT }" :aria-pressed="antwort === WEISS_NICHT" @click="emit('antwort', antwort === WEISS_NICHT ? '' : WEISS_NICHT)">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.6M12 16.8v.1" /></svg>
+    <p v-if="auswertung && weissNicht" class="cf__weiss-hinweis">Du hast «Weiss ich nicht» gewählt.</p>
+    <p v-else-if="auswertung && antwort.trim() === ''" class="cf__weiss-hinweis">Du hast diese Frage nicht beantwortet.</p>
+
+    <button v-if="!auswertung" type="button" class="cf__weiss" :class="{ 'cf__weiss--aktiv': antwort === WEISS_NICHT }" :aria-pressed="antwort === WEISS_NICHT" @click="emit('antwort', antwort === WEISS_NICHT ? '' : WEISS_NICHT)">
       Weiss ich nicht
     </button>
   </div>
@@ -102,7 +127,20 @@ function setzen(i: number, wert: boolean) {
 .cf__text { display: inline-flex; align-items: center; }
 
 /* Zweit-Knopf wie auf der übrigen Webseite; gewählt bekommt er denselben Ring wie eine gewählte Antwort */
-.cf__weiss { margin-top: 10px; display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: filter 0.12s ease, transform 0.12s ease; }
+.cf__option:disabled { cursor: default; transform: none; filter: none; }
+.cf__option--richtig { outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
+.cf__option--falsch { outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
+.cf__marke { margin-left: auto; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: #fff; }
+.cf__marke--richtig { background: var(--aufg-richtig-2); }
+.cf__marke--falsch { background: var(--aufg-falsch-2); }
+.cf__eingabe input.cf__eingabe--richtig { border-color: var(--aufg-richtig-2); box-shadow: 0 0 0 4px var(--aufg-richtig-ring); }
+.cf__eingabe input.cf__eingabe--falsch { border-color: var(--aufg-falsch-2); box-shadow: 0 0 0 4px var(--aufg-falsch-ring); }
+.cf__richtig-wert { font-size: 24px; font-weight: 700; color: var(--aufg-text-klein); }
+.cf__richtig-wert b { color: var(--aufg-richtig-hell, var(--aufg-weg-gruen-hell)); font-size: 34px; }
+.cf__weiss-hinweis { margin: 0; font-size: 20px !important; font-weight: 600; color: var(--aufg-text-klein); }
+.cf__feld--richtig { background: var(--aufg-richtig-hinter); }
+.cf__feld-bild--klein { display: flex; justify-content: center; }
+.cf__weiss { margin-top: 10px; display: inline-flex; align-items: center; justify-content: center; height: 56px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: filter 0.12s ease, transform 0.12s ease; }
 .cf__weiss:hover { filter: brightness(1.15); transform: translateY(-1px); }
 .cf__weiss--aktiv { border-color: transparent; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); outline: 4px solid var(--aufg-chip-akzent); outline-offset: 3px; }
 .cf__eingabe { display: flex; align-items: center; gap: var(--abstand-3); }

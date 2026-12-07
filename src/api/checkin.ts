@@ -116,5 +116,5 @@ export function rueckblickVon(f: CheckInFrage, antwort: string | undefined): Che
   }
   const figur = f.legen && f.folge ? { form: f.folge.form, n: f.folge.n } : undefined
   const richtig = f.legen && f.folge ? `Figur ${f.folge.n} hat ${hoelzchenAnzahl(f.folge.form, f.folge.n)} Hölzchen` : f.wahl ? f.wahl.antworten[f.wahl.richtig] : String(f.zahl)
-  return { id: f.id, lernziel: f.lernziel, text: f.text, deine, richtig, weg: f.weg, ok: istRichtig(f, antwort), figur }
+  return { id: f.id, lernziel: f.lernziel, text: f.text, deine, richtig, weg: f.weg, ok: istRichtig(f, antwort), figur, frage: f, antwort: antwort ?? '' }
 }

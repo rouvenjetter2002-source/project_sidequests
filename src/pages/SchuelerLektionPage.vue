@@ -10,7 +10,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { rueckblickVon } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
-import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
@@ -270,9 +269,11 @@ async function kontrolleFertig() {
                 </span>
               </button>
               <div v-if="offeneFrage === r.id" class="fb__detail">
-                <p><span>Deine Antwort</span><b>{{ r.deine }}</b></p>
-                <p><span>Richtig</span><b>{{ r.richtig }}</b></p>
-                <HoelzchenRaster v-if="r.figur" :form="r.figur.form" :figur="r.figur.n" :skala="0.45" class="fb__figur" />
+                <CheckInFrageFeld v-if="r.frage" :frage="r.frage" :antwort="r.antwort ?? ''" auswertung />
+                <template v-else>
+                  <p><span>Deine Antwort</span><b>{{ r.deine }}</b></p>
+                  <p><span>Richtig</span><b>{{ r.richtig }}</b></p>
+                </template>
                 <p class="fb__weg">{{ r.weg }}</p>
               </div>
             </li>
@@ -405,13 +406,13 @@ button { font-family: inherit; cursor: pointer; }
 .fb__frage-text { flex: 1; min-width: 0; }
 .fb__pfeil { flex: none; display: grid; transition: transform 0.2s ease; color: var(--aufg-text-klein); }
 .fb__pfeil--offen { transform: rotate(180deg); }
-.fb__detail { display: flex; flex-direction: column; gap: 6px; padding: 4px 14px 14px 58px; }
+.fb__detail { display: flex; flex-direction: column; gap: var(--abstand-3); padding: 8px 14px 16px; }
 .fb__detail p { margin: 0; display: flex; gap: var(--abstand-3); font-size: 18px !important; }
 .fb__detail p span { flex: none; min-width: 120px; color: var(--aufg-text-klein); font-weight: 600; }
 .fb__detail p b { color: var(--aufg-frage-text); }
 .fb__figur { align-self: flex-start; margin: 4px 0; }
 .fb__detail .fb__weg { display: block; padding: 10px 14px; border-radius: 10px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font-size: 18px !important; font-weight: 500; line-height: 1.35; }
-@media (max-width: 760px) { .fb__detail { padding-left: 14px; } .fb__detail p { flex-direction: column; gap: 0; } }
+
 .lek__text { max-width: 640px; line-height: 1.4; }
 .lek__platz { padding: var(--abstand-4); border-radius: 12px; border: 2px dashed var(--aufg-zweit-rand); text-align: center; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }
