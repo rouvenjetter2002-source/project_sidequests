@@ -15,7 +15,7 @@ const themen = computed(() => {
   const liste = new Map<string, string>()
   typen.value.forEach((t) => liste.set(t.themaId, t.themaName))
   stand.value.forEach((z) => {
-    if (z.themaId && !liste.has(z.themaId)) liste.set(z.themaId, z.themaId === 'm6' ? 'Terme und Gleichungen' : z.themaId)
+    if (z.themaId && !liste.has(z.themaId)) liste.set(z.themaId, z.themaId === 'm6' ? 'Terme und Variablen' : z.themaId === 'm12' ? 'Gleichungen' : z.themaId)
   })
   return [...liste].map(([id, name]) => ({ id, name }))
 })
