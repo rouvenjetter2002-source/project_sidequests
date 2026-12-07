@@ -670,13 +670,19 @@ export interface DuellErgebnis {
   neuerKontostand: number
 }
 
-/** Eine Seite einer Lektion */
+/** Wie ausführlich eine Grundlagen-Seite ist: voll (neu), kurz (Kind kann es schon), einfach (hat es noch nicht verstanden) */
+export type ErklaerungVariante = 'voll' | 'kurz' | 'einfach'
+/** Wie schwer die Aufgaben einer Übung sind, je nachdem, wie sicher das Kind ist */
+export type UebungSchwierigkeit = 'leichter' | 'normal' | 'schwerer'
+
+/** Eine Seite einer Lektion. Die Seiten entstehen beim Lernen: die Webseite wählt sie nach dem, was das Kind schon kann. */
 export type LektionSeite =
-  | { art: 'test'; lernziele: string[]; anzahl: number }
-  | { art: 'erklaerung'; lernzielId: string }
-  | { art: 'uebung'; lernzielId: string; anzahl: number }
-  | { art: 'spiel'; lernzielId: string; spiel: string }
-  | { art: 'kontrolle'; lernziele: string[] }
+  /** Check-In «Was kannst du schon?» */
+  | { art: 'test'; lernziele: string[] }
+  | { art: 'erklaerung'; lernzielId: string; variante: ErklaerungVariante }
+  | { art: 'uebung'; lernzielId: string; anzahl: number; schwierigkeit: UebungSchwierigkeit; zusatz: boolean }
+  /** Lernkontrolle «Kannst du alles?» – immer ohne Hinweise, wie in der echten Prüfung */
+  | { art: 'kontrolle'; lernziele: string[]; runde: number }
 
 /** Die drei Niveaus (Differenzierung) einer Lektion; das Kind wählt selbst */
 export type Niveau = 'leicht' | 'mittel' | 'schwer'
@@ -686,11 +692,10 @@ export const NIVEAUS: { id: Niveau; name: string; text: string }[] = [
   { id: 'schwer', name: 'Schwer', text: 'Anspruchsvolle Aufgaben' },
 ]
 
-/** Was ein Niveau einer Lektion enthält: eigene Lernziele und eigene Seiten (Einstufungstest, Erklärungen, Üben, Lernkontrolle) */
+/** Was ein Niveau einer Lektion enthält: seine Lernziele. Die Seiten dazu wählt die Webseite beim Lernen (siehe lektionLauf.ts). */
 export interface LektionNiveau {
   /** Die Lernziele dieses Niveaus (Nummern aus lernziele.ts). Nicht alle Niveaus machen alle Lernziele. */
   lernziele: string[]
-  seiten: LektionSeite[]
 }
 
 /** Eine Lektion: ein geführter Weg durch die Lernziele eines Themas, in drei Niveaus */
@@ -707,9 +712,28 @@ export interface Lektion {
   niveaus: Record<Niveau, LektionNiveau>
 }
 
-/** Wie weit ein Kind in einem Niveau einer Lektion ist: Anzahl der erledigten Seiten */
-export interface LektionFortschritt {
+/** Was ein Kind in einem Lernziel schon gezeigt hat */
+export interface ZielStand {
+  /** Ergebnis des Check-Ins: sicher oder noch nicht (null = noch nicht getestet) */
+  sicher: boolean | null
+  falsch: number
+  /** Wie oft in der Lernkontrolle ein Fehler war */
+  kontrolleFehler: number
+  /** In der Lernkontrolle ohne Hinweise richtig */
+  erreicht: boolean
+}
+
+/** Wo ein Kind in einem Niveau einer Lektion steht. Wird nach jeder Seite gespeichert, damit es beim nächsten Mal weitergeht. */
+export interface LektionLauf {
+  schuelerId: Id
   lektionId: Id
   niveau: Niveau
-  erledigt: number
+  ziele: Record<string, ZielStand>
+  /** Die Seiten, die noch kommen (die erste ist die aktuelle) */
+  offen: LektionSeite[]
+  /** Anzahl erledigter Seiten */
+  gemacht: number
+  /** Wie viel schon gelöst ist (0 bis 100), geht nie zurück */
+  prozent: number
+  erledigt: boolean
 }

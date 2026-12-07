@@ -2,7 +2,7 @@
 /* Modus «Lernen»: die Lektionen eines Themas, gruppiert nach Klasse (1., 2. und 3. Sek). Keine Level. Wenig Text, grosse Kacheln. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, NIVEAUS, type Lektion, type LektionFortschritt, type SchuelerFach } from '../api'
+import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
@@ -12,7 +12,7 @@ const route = useRoute()
 const router = useRouter()
 const fach = ref<SchuelerFach | null>(null)
 const lektionen = ref<Lektion[]>([])
-const stand = ref<LektionFortschritt[]>([])
+const laeufe = ref<LektionLauf[]>([])
 const geladen = ref(false)
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
@@ -24,18 +24,14 @@ watch(
     geladen.value = false
     fach.value = await api.getSchuelerFach(kind, f)
     lektionen.value = await api.getLektionen(f, t)
-    stand.value = await api.getLektionFortschritt(kind)
+    laeufe.value = await api.getLektionLaeufe(kind)
     geladen.value = true
   },
   { immediate: true },
 )
 const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaId.value) ?? null)
-/** Wie viel Prozent der Seiten eines Niveaus erledigt sind */
-const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
-  const gesamt = l.niveaus[n].seiten.length
-  const erledigt = stand.value.find((x) => x.lektionId === l.id && x.niveau === n)?.erledigt ?? 0
-  return gesamt ? Math.min(100, Math.round((erledigt / gesamt) * 100)) : 0
-}
+/** Wie viel Prozent in einem Niveau schon gelöst sind (gespeicherter Stand des Kindes) */
+const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => laeufe.value.find((x) => x.lektionId === l.id && x.niveau === n)?.prozent ?? 0
 /** Die Lektion zeigt den weitesten Stand über alle Niveaus. Für Lektionen gibt es keine Sterne. */
 const weitester = (l: Lektion) => Math.max(...NIVEAUS.map((n) => prozent(l, n.id)))
 /** Die Lektion, bei der gerade das Niveau-Fenster offen ist */
