@@ -2,12 +2,13 @@
 /* Eine Lektion (Modus «Lernen») in einem Niveau. Das Niveau wird in der Übersicht gewählt.
    Die Seiten stehen nicht fest: Check-In, Grundlagen, Üben und Lernkontrolle wählt die Webseite nach dem, was das Kind kann (lektionLauf.ts).
    Nach jeder Seite wird der Stand gespeichert, so geht es nach dem Neuanmelden dort weiter.
-   Die Aufgaben selbst fehlen noch: eine Platzhalter-Fläche lässt das Ergebnis einer Seite einstellen, damit man die Anpassung ausprobieren kann. */
+   Check-In, Üben und Lernkontrolle laufen auf der Aufgabenseite (mit ?lektion=…), Grundlagen werden hier gezeigt. */
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionLauf, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
-import { erledige, neuerLauf, type SeitenErgebnis } from '../api/lektionLauf'
+import { api, LERNZIELE, NIVEAUS, type Erklaerung, type Lektion, type LektionLauf, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
+import { erledige, neuerLauf } from '../api/lektionLauf'
 import { testSchuelerId } from '../composables/testSchueler'
+import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 const route = useRoute()
@@ -37,7 +38,15 @@ watch(
     }
     if (lektion.value && n) {
       const gespeichert = (await api.getLektionLaeufe(kind)).find((x) => x.lektionId === id && x.niveau === n)
-      lauf.value = gespeichert ?? neuerLauf(kind, lektion.value, n)
+      if (gespeichert) lauf.value = gespeichert
+      else {
+        /* Lernziele ohne Aufgaben (noch nicht gebaut) kommen nicht in den Lauf */
+        const ids = lektion.value.niveaus[n].lernziele
+        const inhalte = await Promise.all(ids.map((z) => api.getLernzielInhalt(z)))
+        const mitAufgaben = new Set(ids.filter((_, i) => inhalte[i].aufgaben > 0))
+        lauf.value = neuerLauf(kind, lektion.value, n, (z) => mitAufgaben.has(z))
+        await api.speichereLektionLauf(lauf.value)
+      }
     }
     geladen.value = true
   },
@@ -79,29 +88,33 @@ function beschreibe(s: LektionSeite): { art: string; titel: string; text: string
 }
 const aktuell = computed(() => (seite.value ? beschreibe(seite.value) : null))
 
-/* Platzhalter für das Ergebnis der Seite (später kommt es aus den echten Aufgaben) */
-const wahl = ref<Record<string, boolean>>({})
-const mitFehlern = ref(false)
-watch(seite, () => {
-  wahl.value = {}
-  mitFehlern.value = false
-})
-const zielListe = computed(() => (seite.value && (seite.value.art === 'test' || seite.value.art === 'kontrolle') ? seite.value.lernziele : []))
-/** Ohne Eintrag gilt: sicher beziehungsweise richtig */
-const gut = (id: string) => wahl.value[id] !== false
+/** Grundlagen: die Erklärung des Lernziels (später kommt hier das Applet «Wachsen lassen» dazu) */
+const inhalt = ref<Erklaerung | null>(null)
+watch(
+  seite,
+  async (s) => {
+    inhalt.value = null
+    if (s && s.art === 'erklaerung') inhalt.value = (await api.getLernzielInhalt(s.lernzielId)).erklaerung
+  },
+  { immediate: true },
+)
 
+/** Starten: Check-In, Üben und Lernkontrolle laufen auf der Aufgabenseite */
+function starten() {
+  if (!lektion.value || !niveau.value) return
+  router.push({ path: `/schueler/aufgabe/${lektion.value.fachId}/${lektion.value.themaId}`, query: { lektion: lektion.value.id, niveau: niveau.value } })
+}
 async function weiter() {
-  const s = seite.value
-  if (!lauf.value || !s) return
   /* Eine Seite, die schon gemacht ist oder noch kommt, wird nur angesehen */
   if (!istJetzt.value) {
     ansicht.value++
     return
   }
-  const richtig = Object.fromEntries(zielListe.value.map((id) => [id, gut(id)]))
-  const ergebnis: SeitenErgebnis =
-    s.art === 'test' ? { art: 'test', sicher: richtig } : s.art === 'kontrolle' ? { art: 'kontrolle', richtig } : s.art === 'uebung' ? { art: 'uebung', fehler: mitFehlern.value ? Math.max(1, Math.ceil(s.anzahl / 2)) : 0 } : { art: 'erklaerung' }
-  lauf.value = erledige(lauf.value, ergebnis)
+  starten()
+}
+async function erklaerungFertig() {
+  if (!lauf.value || !istJetzt.value) return
+  lauf.value = erledige(lauf.value, { art: 'erklaerung' })
   await api.speichereLektionLauf(lauf.value)
 }
 async function vonVorn() {
@@ -165,23 +178,11 @@ async function vonVorn() {
       <p v-if="aktuell.text">{{ aktuell.text }}</p>
       <p v-if="!istJetzt" class="lek__hinweis">{{ ansicht < jetzt ? 'Diese Seite hast du schon gemacht.' : 'Diese Seite kommt später.' }}</p>
 
-      <div v-else-if="seite.art !== 'erklaerung'" class="lek__platz">
-        <div class="lek__platz-titel">Platzhalter: So lief es</div>
-        <template v-if="zielListe.length">
-          <button v-for="id in zielListe" :key="id" type="button" class="lek__wahl" :class="{ 'lek__wahl--nein': !gut(id) }" @click="wahl[id] = !gut(id)">
-            <span>{{ lernzielName(id) }}</span>
-            <b>{{ seite.art === 'test' ? (gut(id) ? 'Sicher' : 'Noch nicht sicher') : gut(id) ? 'Richtig' : 'Fehler' }}</b>
-          </button>
-        </template>
-        <button v-else type="button" class="lek__wahl" :class="{ 'lek__wahl--nein': mitFehlern }" @click="mitFehlern = !mitFehlern">
-          <span>Aufgaben</span>
-          <b>{{ mitFehlern ? 'Mit Fehlern' : 'Alle richtig' }}</b>
-        </button>
-      </div>
+      <ErklaerungsKarten v-else-if="seite.art === 'erklaerung' && inhalt" :key="`erk-${lauf.gemacht}`" :erklaerung="inhalt" :faktor="1" :kurz="seite.variante === 'kurz'" @fertig="erklaerungFertig" />
 
-      <footer class="lek__fuss">
+      <footer v-if="!(istJetzt && seite.art === 'erklaerung')" class="lek__fuss">
         <button v-if="ansicht > 0" type="button" class="lek__zweit" @click="ansicht--">Zurück</button>
-        <button type="button" class="lek__weiter" @click="weiter">{{ istJetzt && seite.art === 'test' ? 'Starten' : 'Weiter' }}</button>
+        <button type="button" class="lek__weiter" @click="weiter">{{ istJetzt ? 'Starten' : 'Weiter' }}</button>
       </footer>
     </section>
   </div>
@@ -229,11 +230,6 @@ button { font-family: inherit; cursor: pointer; }
 .lek__seite p { margin: 0; font-size: 22px; font-weight: 500; color: var(--aufg-text-klein); }
 .lek__hinweis { font-size: 18px; }
 .lek__haken { padding: 12px; border-radius: 50%; background: var(--aufg-richtig-hinter); color: var(--aufg-richtig-2); }
-.lek__platz { width: min(100%, 520px); display: flex; flex-direction: column; gap: var(--abstand-2); padding: var(--abstand-3); border-radius: 12px; background: rgba(0, 0, 0, 0.22); }
-.lek__platz-titel { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--aufg-text-klein); }
-.lek__wahl { display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-3); padding: var(--abstand-2) var(--abstand-3); border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.07); color: var(--aufg-frage-text); font-size: var(--text-normal); text-align: left; }
-.lek__wahl b { flex: none; padding: 2px 10px; border-radius: 999px; background: var(--aufg-richtig-hinter); color: var(--aufg-richtig-2); font-size: var(--text-klein); }
-.lek__wahl--nein b { background: var(--aufg-falsch-hinter); color: var(--aufg-falsch); }
 
 .lek__fuss { margin-top: auto; padding-top: 14px; display: flex; justify-content: flex-end; align-items: center; gap: 16px; flex-wrap: wrap; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }

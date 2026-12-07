@@ -25,8 +25,9 @@ export const ANZAHL_UEBUNG_SICHER = 2
 export const ANZAHL_ZUSATZ = 2
 
 /** Ein neuer Lauf: erst der Check-In */
-export function neuerLauf(schuelerId: string, lektion: Lektion, niveau: Niveau): LektionLauf {
-  const lernziele = lektion.niveaus[niveau].lernziele
+/** «verfuegbar»: Lernziele ohne Aufgaben (noch nicht gebaut) kommen nicht in den Lauf */
+export function neuerLauf(schuelerId: string, lektion: Lektion, niveau: Niveau, verfuegbar: (lernzielId: string) => boolean = () => true): LektionLauf {
+  const lernziele = lektion.niveaus[niveau].lernziele.filter(verfuegbar)
   const ziele: Record<string, ZielStand> = {}
   for (const id of lernziele) ziele[id] = { sicher: null, falsch: 0, kontrolleFehler: 0, erreicht: false }
   return { schuelerId, lektionId: lektion.id, niveau, ziele, verlauf: [], offen: [{ art: 'test', lernziele }], gemacht: 0, prozent: 0, erledigt: false }

@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { Lektion, LektionLauf, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { Erklaerung, Lektion, LektionLauf, LektionSeite, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
@@ -41,6 +41,10 @@ export interface Api {
   getSchuelerFach(schuelerId: Id, fachId: Id): Promise<SchuelerFach | null>
   /** Neue Runde mit höchstens 10 Aufgaben, die das Kind noch nicht hatte. themaId «mix» = aus allen Themen. null, wenn es Kind oder Fach nicht gibt */
   startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', nurVorlage?: string, nurStufe?: Stufe, nurLernziele?: string[], nurBisStufe?: Stufe): Promise<Runde | null>
+  /** Lektion: die Aufgaben einer Seite (Check-In, Üben, Lernkontrolle) als Runde. null, wenn die Seite keine Aufgaben hat */
+  startLektionRunde(schuelerId: Id, fachId: Id, themaId: Id, seite: LektionSeite, niveau: Niveau): Promise<Runde | null>
+  /** Lektion: Wie viele Aufgaben ein Lernziel hat und seine Erklärung (für die Seite «Grundlagen») */
+  getLernzielInhalt(lernzielId: string): Promise<{ aufgaben: number; erklaerung: Erklaerung | null }>
   /** Duell: alle Mitschüler der Klasse, die man herausfordern kann */
   getKlassenkameraden(schuelerId: Id): Promise<DuellGegner[]>
   /** Duell: Runde mit 10 Aufgaben aus dem Thema, höchstens bis zum tieferen Level der beiden Kinder. null, wenn es Kind, Gegner oder Thema nicht gibt */

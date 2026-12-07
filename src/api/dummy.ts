@@ -8,7 +8,8 @@ import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, typ
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
-import type { LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import { waehleLektionsAufgaben } from './lektionAufgaben'
+import type { Erklaerung, LektionSeite, Niveau, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -155,7 +156,7 @@ function speichereJson(schluessel: string, wert: unknown) {
   }
 }
 const klassenEinstellungen = ladeJson<Record<string, KlassenEinstellung>>(KLASSE_SCHLUESSEL, {})
-const LEKTION_SCHLUESSEL = 'sidequests-test-lektionen-lauf'
+const LEKTION_SCHLUESSEL = 'sidequests-test-lektionen-lauf-2'
 /** Pro Kind, Lektion und Niveau: wo das Kind steht, Schlüssel «kind:lektion:niveau» */
 const lektionStand = ladeJson<Record<string, LektionLauf>>(LEKTION_SCHLUESSEL, {})
 const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL, {})
@@ -648,6 +649,19 @@ export const dummyApi: Api = {
       istMix: istMix || !!nurBisStufe,
     }
     return kopie(runde)
+  },
+  startLektionRunde: async (schuelerId, fachId, themaId, seite: LektionSeite, niveau: Niveau) => {
+    const ziele = seite.art === 'test' || seite.art === 'kontrolle' ? seite.lernziele : seite.art === 'uebung' ? [seite.lernzielId] : []
+    const aufgaben = waehleLektionsAufgaben(aufgabenPool, seite, niveau)
+    if (ziele.length === 0 || aufgaben.length === 0) return null
+    const runde = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, ziele)
+    if (!runde) return null
+    return kopie({ ...runde, aufgaben: aufgaben.map(mischeAntworten), vorrat: [], alleGeloest: false, istMix: true })
+  },
+  getLernzielInhalt: (lernzielId) => {
+    const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
+    const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null
+    return kopie({ aufgaben: as.length, erklaerung })
   },
   aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig, hilfe = false) => {
     const s = schueler.find((x) => x.id === schuelerId)
