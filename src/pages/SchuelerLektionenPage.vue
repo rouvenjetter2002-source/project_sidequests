@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, NIVEAUS, type Lektion, type LektionFortschritt, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
-import { symbolBilder } from '../assets/design'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 
 const route = useRoute()
@@ -35,11 +34,8 @@ const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
   const erledigt = stand.value.find((x) => x.lektionId === l.id && x.niveau === n)?.erledigt ?? 0
   return gesamt ? Math.min(100, Math.round((erledigt / gesamt) * 100)) : 0
 }
-/** Die Lektion zeigt den weitesten Stand über alle Niveaus; ein Stern pro abgeschlossenes Niveau */
+/** Die Lektion zeigt den weitesten Stand über alle Niveaus. Für Lektionen gibt es keine Sterne. */
 const weitester = (l: Lektion) => Math.max(...NIVEAUS.map((n) => prozent(l, n.id)))
-const SUMME = NIVEAUS.reduce((a, n) => a + n.sterne, 0)
-/** Erreichte Sterne einer Lektion: ein abgeschlossenes Niveau gibt alle seine Sterne */
-const sterneVon = (l: Lektion) => NIVEAUS.reduce((a, n) => a + (prozent(l, n.id) >= 100 ? n.sterne : 0), 0)
 const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })))
 </script>
 
@@ -61,11 +57,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
           <span class="lekt__stand">
             <span class="lekt__bahn" role="progressbar" :aria-valuenow="weitester(l)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weitester(l)} Prozent bearbeitet`"><span class="lekt__fuell" :style="{ width: `${weitester(l)}%` }" /></span>
             <span class="lekt__prozent">{{ weitester(l) }} %</span>
-            <span class="lekt__sterne" role="img" :aria-label="`${sterneVon(l)} von ${SUMME} Sternen`">
-              <span v-for="n in NIVEAUS" :key="n.id" class="lekt__gruppe-sterne">
-                <img v-for="i in n.sterne" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: prozent(l, n.id) < 100 }" />
-              </span>
-            </span>
+            <svg v-if="weitester(l) >= 100" class="lekt__haken" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
           </span>
         </button>
       </div>
@@ -100,10 +92,7 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__bahn { flex: 1; height: 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
 .lekt__fuell { display: block; height: 100%; border-radius: 999px; background: var(--farbe-text-hell); }
 .lekt__prozent { min-width: 3.2em; text-align: right; font-size: var(--text-normal); font-weight: 700; text-shadow: var(--kachel-text-schatten); }
-.lekt__sterne { display: flex; gap: 10px; flex-basis: 100%; }
-.lekt__gruppe-sterne { display: flex; gap: 1px; }
-.lekt__sterne img { height: 24px; width: auto; display: block; filter: var(--stat-schatten); }
-.lekt__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
+.lekt__haken { flex: none; padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
 .lekt__nr { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.25); font-size: 26px; font-weight: 800; text-shadow: var(--kachel-text-schatten); }
 .lekt__name { font-size: 30px; font-weight: 700; line-height: 1.1; text-shadow: var(--kachel-text-schatten); }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }

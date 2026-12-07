@@ -3,7 +3,7 @@
   Nur über src/api/index.ts verwenden, nie direkt aus einer Seite.
 */
 import type { Api } from './index'
-import { RAENGE, NIVEAUS } from './types'
+import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
@@ -202,32 +202,18 @@ function faecherFuer(s: Schueler): Fach[] {
   return s.id === NEU_ANGEMELDET ? faecher.filter((f) => !f.istEigenerKurs) : faecher
 }
 
-/** Sterne aus den Lektionen: Abschluss eines Niveaus gibt leicht 1, mittel 2, schwer 3 Sterne (6 pro Lektion) */
-function lektionSterne(s: Schueler, fachId?: string): { erreicht: number; max: number } {
-  let erreicht = 0
-  let max = 0
-  for (const l of LEKTIONEN.filter((x) => !fachId || x.fachId === fachId)) {
-    for (const n of NIVEAUS) {
-      max += n.sterne
-      if ((lektionStand[`${s.id}:${l.id}:${n.id}`] ?? 0) >= l.niveaus[n.id].seiten.length) erreicht += n.sterne
-    }
-  }
-  return { erreicht, max }
-}
-
 function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
   const fach = faecherFuer(s).find((f) => f.id === fachId)
   if (!fach) return null
   const liste = themenStand(s, fachId)
-  const lektionen = lektionSterne(s, fachId)
   return {
     fachId: fach.id,
     name: fach.name,
     istEigenerKurs: fach.istEigenerKurs,
     farbe: fach.farbe,
     rang: rangAusThemen(liste),
-    sterne: liste.reduce((a, x) => a + x.sterne, 0) + lektionen.erreicht,
-    sterneMax: liste.length * MAX_STERNE + lektionen.max,
+    sterne: liste.reduce((a, x) => a + x.sterne, 0),
+    sterneMax: liste.length * MAX_STERNE,
     themen: liste,
   }
 }
@@ -317,7 +303,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
     schueler: {
       id: s.id,
       spielername: s.spielername,
-      sterne: s.sterne + lektionSterne(s).erreicht,
+      sterne: s.sterne,
       coins: s.coins,
       serie: s.serie,
       figur: darstellungVon(s.id).figur,
