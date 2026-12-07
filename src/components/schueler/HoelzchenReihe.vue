@@ -29,7 +29,8 @@ const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h
     <template v-if="folge.gesucht">
       <li v-if="folge.plus" class="hrr__plus" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li class="hrr__figur">
-        <span class="hrr__bild" :style="{ height: `${hoehe}px` }"><span class="hrr__frage" :style="{ height: `${Math.max(hoehe, 50)}px` }">?</span></span>
+        <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>?</b> Hölzchen</span>
+        <span class="hrr__bild" :style="{ height: `${hoehe}px` }"><span class="hrr__frage" :style="{ height: `${Math.max(hoehe, 50)}px`, width: `${Math.max(hoehe, 70)}px` }">?</span></span>
         <span class="hrr__name">Figur {{ folge.gesucht }}</span>
       </li>
     </template>
@@ -45,5 +46,5 @@ const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h
 .hrr__name { font-size: 18px; font-weight: 700; color: var(--aufg-text-klein); }
 .hrr__plus { align-self: center; margin-top: -30px; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .hrr--anzahl .hrr__plus { margin-top: 0; }
-.hrr__frage { display: grid; place-items: center; width: 70px; border-radius: 12px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 28px; font-weight: 700; }
+.hrr__frage { display: grid; place-items: center; border-radius: 12px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 28px; font-weight: 700; }
 </style>

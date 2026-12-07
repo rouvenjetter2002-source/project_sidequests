@@ -97,32 +97,44 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   const a1 = zwischen(z, 2, 3)
   const H = (f: HForm, n: number) => hoelzchenAnzahl(f, n)
 
-  /* Weitere Beispiele nach einem Fehler: Formen und Figurnummern wechseln */
-  const nochmalReihe = (einleitung: GrundlageSchritt, anzahl: number, bau: (k: number, f: HForm, nr: number) => GrundlageSchritt): GrundlageSchritt[] => {
+  /* Weitere Beispiele: jedes ist neu (andere Form oder andere Figurnummer als die bisherigen), die Formen wechseln sich ab.
+     «nummern» sind die möglichen Figurnummern, «ausser» ist das Beispiel der Hauptfrage. */
+  const nochmalReihe = (einleitung: GrundlageSchritt, nummern: number[], ausser: number, bau: (k: number, f: HForm, nr: number) => GrundlageSchritt): GrundlageSchritt[] => {
     const aus: GrundlageSchritt[] = [einleitung]
-    for (let k = 1; k <= anzahl; k++) aus.push(bau(k, k % 2 === 1 ? form2 : form, k % 2 === 1 ? 2 + (Math.floor(k / 2) % 2) : 3 - (Math.floor(k / 2) % 2)))
+    /* Zuerst jede Figurnummer einmal (nie die der Hauptfrage), die Formen wechseln sich ab; danach noch einmal mit vertauschten Formen */
+    const nrn = mische(z, nummern.filter((n) => n !== ausser))
+    let k = 0
+    for (let runde = 0; runde < 2; runde++) {
+      nrn.forEach((nr, j) => {
+        k++
+        aus.push(bau(k, (j + runde) % 2 === 0 ? form2 : form, nr))
+      })
+    }
     return aus
   }
 
   const f1 = frageDazu(z, 'f1', form, a1)
   f1.nochmal = nochmalReihe(
     nochmalZeigen('f1-z', `Von Figur 1 zu Figur 2 kommen ${plus2} Hölzchen dazu. Von Figur 2 zu Figur 3 wieder ${plus2}.`, { form: form2, bis: 3, hell: 2 }),
-    6,
+    [1, 2, 3, 4],
+    a1,
     (k, f, nr) => frageDazu(z, `f1-n${k}`, f, nr),
   )
 
   const l5 = legenFigur('l5', form, 4)
   l5.nochmal = nochmalReihe(
     nochmalZeigen('l5-z', `Figur 3 hat ${H(form2, 3)} Hölzchen. Es kommen ${plus2} dazu. Figur 4 hat ${H(form2, 4)} Hölzchen.`, { form: form2, bis: 4, hell: 4 }),
-    6,
-    (k, f, nr) => legenFigur(`l5-n${k}`, f, nr + 1),
+    [3, 4, 5],
+    4,
+    (k, f, nr) => legenFigur(`l5-n${k}`, f, nr),
   )
 
   const z7 = zahlFigur('z7', form, 5)
   z7.nochmal = nochmalReihe(
     nochmalZeigen('z7-z', `Figur 4 hat ${H(form2, 4)} Hölzchen. Es kommen ${plus2} dazu: ${H(form2, 4)} + ${plus2} = ${H(form2, 5)}.`, { form: form2, bis: 5, hell: 5, plus: plus2 }),
-    8,
-    (k, f, nr) => zahlFigur(`z7-n${k}`, f, nr + 2),
+    [4, 5, 6, 7],
+    5,
+    (k, f, nr) => zahlFigur(`z7-n${k}`, f, nr),
   )
 
   return [

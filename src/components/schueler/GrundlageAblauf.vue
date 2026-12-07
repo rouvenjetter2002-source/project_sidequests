@@ -36,14 +36,21 @@ const flach = computed<Eintrag[]>(() => {
   const aus: Eintrag[] = []
   props.schritte.forEach((s, i) => {
     aus.push({ s, nr: i + 1, nochmal: false })
-    if (istAufgabe(s) && props.stand.a[s.id] !== undefined && !zaehltRichtig(s)) {
-      let reihe = 0
-      for (const n of s.nochmal ?? []) {
-        aus.push({ s: n, nr: i + 1, nochmal: true })
-        if (!istAufgabe(n)) continue
-        if (props.stand.a[n.id] === undefined) break
-        reihe = zaehltRichtig(n) ? reihe + 1 : 0
-        if (reihe >= (s.serie ?? 2)) break
+    /* Jede Frage braucht mehrere richtige Antworten hintereinander (mindestens 2, bei Rechnen 3), jedes Mal mit einem neuen Beispiel.
+       Klappt die erste nicht, kommt zuerst eine kurze Erklärung. */
+    if (istAufgabe(s) && props.stand.a[s.id] !== undefined) {
+      const erste = zaehltRichtig(s)
+      let reihe = erste ? 1 : 0
+      const noetig = s.serie ?? 2
+      if (reihe < noetig) {
+        for (const n of s.nochmal ?? []) {
+          if (!istAufgabe(n) && erste) continue
+          aus.push({ s: n, nr: i + 1, nochmal: true })
+          if (!istAufgabe(n)) continue
+          if (props.stand.a[n.id] === undefined) break
+          reihe = zaehltRichtig(n) ? reihe + 1 : 0
+          if (reihe >= noetig) break
+        }
       }
     }
   })
@@ -120,7 +127,7 @@ function pruefen() {
 const rueck = computed<{ ok: boolean; text: string } | null>(() => {
   const s = aufgabe.value
   if (!s || !geprueft.value) return null
-  if (zaehltRichtig(s)) return { ok: true, text: s.richtigText }
+  if (zaehltRichtig(s)) return { ok: true, text: flach.value[i.value + 1]?.nochmal ? `${s.richtigText} Jetzt kommt noch ein Beispiel mit anderen Zahlen.` : s.richtigText }
   if (stimmt(s)) return { ok: false, text: 'Richtig, aber du hast einen Hinweis gebraucht. Darum üben wir es noch einmal.' }
   const nochmalSatz = aktuell.value.nochmal ? '' : ' Schauen wir es noch einmal an.'
   if (s.art === 'frage') return { ok: false, text: `Nicht ganz. ${s.optionen[gewaehlt.value ?? 0].warum ?? ''} ${aktuell.value.nochmal ? s.hinweise[1] : 'Schauen wir es noch einmal an.'}` }
