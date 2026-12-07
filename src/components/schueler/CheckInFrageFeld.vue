@@ -50,7 +50,7 @@ function setzen(i: number, wert: boolean) {
         role="radio"
         :aria-checked="antwort === String(i)"
         class="cf__option"
-        :class="{ 'cf__option--gewaehlt': antwort === String(i) }"
+        :class="[`cf__option--${BUCHSTABEN[i].toLowerCase()}`, { 'cf__option--gewaehlt': antwort === String(i), 'cf__option--blass': antwort !== '' && antwort !== String(i) }]"
         @click="emit('antwort', String(i))"
       >
         <span class="cf__buchstabe">{{ BUCHSTABEN[i] }}</span>
@@ -77,12 +77,24 @@ function setzen(i: number, wert: boolean) {
 .cf__zaehler { margin: 0; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 20px !important; font-weight: 700; color: var(--aufg-text-klein); }
 .cf__zaehler b { min-width: 64px; padding: 2px 16px; border-radius: 14px; text-align: center; font-size: 42px; line-height: 1.2; font-weight: 800; color: var(--aufg-gold-text); background: var(--aufg-faerbe-leer); }
 
-.cf__wahl { align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--abstand-3); }
-.cf__option { display: flex; align-items: center; gap: var(--abstand-3); min-height: 72px; padding: 0 var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 26px; font-weight: 700; text-align: left; cursor: pointer; transition: border-color 0.15s ease, transform 0.15s ease; }
-.cf__option:hover { transform: translateY(-2px); }
-.cf__option--gewaehlt { border-color: var(--farbe-akzent); background: var(--aufg-chip-flaeche); }
-.cf__buchstabe { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--aufg-chip-rand); font-size: 20px; }
-.cf__option--gewaehlt .cf__buchstabe { background: var(--farbe-akzent); border-color: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+.cf__wahl { align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin-top: 10px; }
+/* Antworten wie im Solo-Modus: je Buchstabe eine Farbe. Die gewählte hat einen Ring (es gibt keine Rückmeldung «richtig» oder «falsch»). */
+.cf__option {
+  --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
+  display: flex; align-items: center; gap: 18px; height: var(--hoehe-aufg-antwort); box-sizing: border-box; padding: 0 22px; border: 0; border-radius: 12px;
+  background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 4px 0 var(--kante); color: var(--aufg-frage-text);
+  font-family: inherit; font-size: var(--text-aufg-antwort); font-weight: 700; text-align: left; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
+}
+.cf__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
+.cf__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.cf__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.cf__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.cf__option:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.cf__option:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.cf__option--gewaehlt { outline: 5px solid var(--aufg-chip-akzent); outline-offset: 3px; }
+.cf__option--blass { opacity: 0.6; }
+.cf__buchstabe { flex: none; width: 46px; height: 46px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; background: var(--aufg-buchstabe-flaeche); color: var(--bu); }
+.cf__text { display: inline-flex; align-items: center; }
 
 .cf__eingabe { display: flex; align-items: center; gap: var(--abstand-3); }
 .cf__eingabe-text { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); }
@@ -90,6 +102,6 @@ function setzen(i: number, wert: boolean) {
 .cf__eingabe input:focus { outline: none; border-color: var(--farbe-akzent); }
 @media (max-width: 760px) {
   .cf__wahl { grid-template-columns: minmax(0, 1fr); }
-  .cf__option { font-size: 22px; min-height: 64px; }
+  .cf__option { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
 }
 </style>
