@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Der «Zurück»-Knopf der Schüler-Seiten: immer oben links, sagt immer, wohin er führt («Zurück zu Mathe»), und geht immer einen Schritt hoch. */
+/* Der «Zurück»-Knopf der Schüler-Seiten: immer oben links, zeigt links den Pfeil und den Namen der Seite, zu der er führt («‹ Mathe»), und geht immer einen Schritt hoch. */
 import { useRouter } from 'vue-router'
 
 defineProps<{ ziel: string; name: string }>()
@@ -9,7 +9,7 @@ const router = useRouter()
 <template>
   <button type="button" class="zk" @click="router.push(ziel)">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-    Zurück zu {{ name }}
+    {{ name }}
   </button>
 </template>
 
