@@ -1629,8 +1629,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .legen-figur--gesucht .legen-frage { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 14px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 38px; font-weight: 800; }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
 .legen-fuss { display: flex; align-items: center; justify-content: center; gap: 24px; }
-.legen-zaehler { margin: 0; white-space: nowrap; font-size: 19px; color: var(--aufg-text-klein); }
-.legen-zaehler b { color: var(--aufg-frage-text); }
+.legen-zaehler { margin: 0; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 20px; font-weight: 700; color: var(--aufg-text-klein); }
+.legen-zaehler b { min-width: 64px; padding: 2px 16px; border-radius: 14px; text-align: center; font-size: 42px; line-height: 1.2; font-weight: 800; color: var(--aufg-gold-text); background: var(--aufg-gold-hinter); border: 2px solid var(--aufg-gold-rand); font-variant-numeric: tabular-nums; }
 .eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
 .faerbebild { flex: none; width: min(340px, 34vh); height: min(340px, 34vh); min-width: 240px; min-height: 240px; padding: 14px; box-sizing: border-box; }
 .faerbe-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 300px; }
