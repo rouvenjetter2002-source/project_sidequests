@@ -4546,7 +4546,7 @@ function termMaschineSvg(term: string, x: number): string {
 
 /**
  * Vorlage «Term berechnen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-berechnen, Multiple Choice).
- * «Wie viel ist x + 4, wenn x = 3 ist?» Fünf Typen: x + a, x − a, a · x, a · x + b, a · x − b. 24 Aufgaben.
+ * «Wie viel ist x + 4, wenn x = 3 ist?» Drei Typen: x + a, x − a, a · x. 16 Aufgaben. (Terme mit Mal und Plus/Minus folgen in einer eigenen Vorlage zur Reihenfolge.)
  */
 export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   type Typ = 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus'
@@ -4556,8 +4556,6 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   nimm('plus', [[4, 0, 3], [2, 0, 5], [6, 0, 2], [3, 0, 8], [5, 0, 7], [9, 0, 4]])
   nimm('minus', [[2, 0, 6], [3, 0, 9], [4, 0, 5], [1, 0, 10]])
   nimm('mal', [[2, 0, 4], [3, 0, 5], [5, 0, 3], [4, 0, 6], [2, 0, 9], [6, 0, 2]])
-  nimm('malPlus', [[2, 1, 4], [3, 2, 5], [4, 3, 2], [5, 4, 3]])
-  nimm('malMinus', [[2, 1, 5], [3, 2, 4], [4, 3, 3], [5, 2, 6]])
 
   const text = (f: Fall): string =>
     f.typ === 'plus' ? `x + ${f.a}` : f.typ === 'minus' ? `x − ${f.a}` : f.typ === 'mal' ? `${f.a} · x` : f.typ === 'malPlus' ? `${f.a} · x + ${f.b}` : `${f.a} · x − ${f.b}`
@@ -4593,33 +4591,26 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   }
 
   const erklaerung = (f: Fall): Aufgabe['erklaerung'] => {
-    const m = (phase: 'platzhalter' | 'einsetzen' | 'rechnen' | 'mal' | 'rest') => ({ typ: f.typ, a: f.a, b: f.b, x: f.x, phase })
-    const zwei = f.typ === 'malPlus' || f.typ === 'malMinus'
-    const zeichen = f.typ === 'malMinus' ? 'minus' : 'plus'
+    const m = (phase: 'platzhalter' | 'einsetzen' | 'rechnen') => ({ typ: f.typ, a: f.a, b: f.b, x: f.x, phase })
     const mitZahl = text(f).replace('x', String(f.x))
     return {
       schritte: [
-        { titel: 'Der Platzhalter', text: 'x steht für eine Zahl.', bild: null, maschine: m('platzhalter') },
-        { titel: 'Zahl einsetzen', text: `Hier ist x = ${f.x}.\nSetze ${f.x} für x ein.`, bild: null, maschine: m('einsetzen') },
-        ...(zwei
-          ? [
-              { titel: 'Zuerst mal', text: `Mal kommt zuerst:\n${f.a} · ${f.x} = ${f.a * f.x}`, bild: null, maschine: m('mal') },
-              { titel: `Dann ${zeichen}`, text: `${f.a * f.x} ${f.typ === 'malMinus' ? '−' : '+'} ${f.b} = ${wert(f)}`, bild: null, maschine: m('rest') },
-            ]
-          : [{ titel: 'Rechnen', text: `${mitZahl} = ${wert(f)}`, bild: null, maschine: m('rechnen') }]),
+        { titel: 'x ist ein Platzhalter', text: 'x steht für eine Zahl.\nWelche Zahl, wird dir gesagt.', bild: null, maschine: m('platzhalter') },
+        { titel: 'Zahl einsetzen', text: `Es heisst x = ${f.x}.\nSchreibe ${f.x} dorthin, wo x steht.\nAlles andere bleibt.`, bild: null, maschine: m('einsetzen') },
+        { titel: 'Ausrechnen', text: `Jetzt ist es eine normale Rechnung:\n${mitZahl} = ${wert(f)}`, bild: null, maschine: m('rechnen') },
       ],
       merkeTitel: 'Merke dir',
       merkeBild: null,
-      merkeMaschine: { typ: 'malPlus', a: 2, b: 1, x: 3, phase: 'rechnen' },
-      merke: 'Erst x ersetzen.\nDann rechnen: Mal kommt vor Plus und Minus.',
+      merkeMaschine: m('rechnen'),
+      merke: '1. x durch die Zahl ersetzen.\n2. Alles andere abschreiben.\n3. Ausrechnen.',
       kontrolle: null,
     }
   }
 
-  const schwer = (f: Fall): Schwierigkeit => (f.typ === 'plus' || f.typ === 'minus' ? 1 : f.typ === 'mal' ? 2 : 3)
+  const schwer = (f: Fall): Schwierigkeit => (f.typ === 'plus' || f.typ === 'minus' ? 1 : 2)
   const hinweise = (f: Fall): string[] => [
     `Ersetze x durch ${f.x}.`,
-    f.typ === 'malPlus' || f.typ === 'malMinus' ? `Rechne zuerst das Mal: ${f.a} · ${f.x}.` : `Rechne mit der Zahl, die dasteht: ${text(f).replace('x', String(f.x))}.`,
+    `Schreibe ${f.x} dorthin, wo x steht: ${text(f).replace('x', String(f.x))}.`,
     `Die Lösung ist ${wert(f)}.`,
   ]
 

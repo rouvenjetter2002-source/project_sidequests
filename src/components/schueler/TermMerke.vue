@@ -1,47 +1,49 @@
 <script setup lang="ts">
-/* Das Merke-Bild zu Termen: ein Beispiel in drei Zeilen, auf einen Blick zu lesen.
-   Zeile 1: Zahl für x einsetzen. Zeile 2: Malteil zuerst. Zeile 3: Rest. */
+/* Das Merke-Bild zu «Zahl einsetzen»: der ganze Weg in einer Reihe.
+   «5 · x»  →  «5 · 3»  →  «15». Nur die eingesetzte Zahl ist farbig, alles andere bleibt gleich. */
 import { computed } from 'vue'
 import type { ErklaerungsMaschine } from '../../api'
 
 const props = defineProps<{ maschine: ErklaerungsMaschine }>()
 
-const zeichen = computed(() => (props.maschine.typ === 'malMinus' ? '−' : '+'))
-const mal = computed(() => props.maschine.a * props.maschine.x)
-const ergebnis = computed(() => (props.maschine.typ === 'malMinus' ? mal.value - props.maschine.b : mal.value + props.maschine.b))
-const zeilen = computed(() => {
-  const { a, b, x } = props.maschine
-  return [
-    { nr: 1, label: 'x ersetzen', teile: [{ t: String(a) }, { t: '·', op: true }, { t: String(x), hl: true }, { t: zeichen.value, op: true }, { t: String(b) }] },
-    { nr: 2, label: 'Mal zuerst', teile: [{ t: String(mal.value), hl: true }, { t: zeichen.value, op: true }, { t: String(b) }] },
-    { nr: 3, label: zeichen.value === '+' ? 'Dann plus' : 'Dann minus', teile: [{ t: String(ergebnis.value), hl: true }] },
-  ]
+const wert = computed(() => {
+  const { typ, a, x } = props.maschine
+  return typ === 'plus' ? x + a : typ === 'minus' ? x - a : a * x
 })
-const kopf = computed(() => `${props.maschine.a} · x ${zeichen.value} ${props.maschine.b}`)
+/** Der Term als Stücke; «w» steht an der Stelle von x. */
+const stuecke = (w: string, hl: boolean) => {
+  const { typ, a } = props.maschine
+  const z = (t: string, h = false, op = false) => ({ t, h, op })
+  if (typ === 'mal') return [z(String(a)), z('·', false, true), z(w, hl)]
+  return [z(w, hl), z(typ === 'minus' ? '−' : '+', false, true), z(String(a))]
+}
+const vorher = computed(() => stuecke('x', true))
+const nachher = computed(() => stuecke(String(props.maschine.x), true))
 </script>
 
 <template>
-  <div class="mk" role="img" :aria-label="`Beispiel: ${kopf} mit x = ${maschine.x} ergibt ${ergebnis}`">
-    <div class="mk__kopf"><span class="mk__term">{{ kopf }}</span><span class="mk__mit">mit x = {{ maschine.x }}</span></div>
-    <div v-for="z in zeilen" :key="z.nr" class="mk__zeile">
-      <span class="mk__nr">{{ z.nr }}</span>
-      <span class="mk__label">{{ z.label }}</span>
-      <span class="mk__rechnung">
-        <span v-for="(s, i) in z.teile" :key="i" :class="['mk__t', { 'mk__t--op': s.op, 'mk__t--hl': s.hl }]">{{ s.t }}</span>
-      </span>
+  <div class="mw" role="img" :aria-label="`So geht es: x durch ${maschine.x} ersetzen, dann ausrechnen. Ergebnis ${wert}.`">
+    <div class="mw__kasten">
+      <span v-for="(s, i) in vorher" :key="i" :class="['mw__t', { 'mw__t--hl': s.h, 'mw__t--op': s.op }]">{{ s.t }}</span>
     </div>
+    <div class="mw__pfeil"><span class="mw__label">x ersetzen</span></div>
+    <div class="mw__kasten">
+      <span v-for="(s, i) in nachher" :key="i" :class="['mw__t', { 'mw__t--hl': s.h, 'mw__t--op': s.op }]">{{ s.t }}</span>
+    </div>
+    <div class="mw__pfeil"><span class="mw__label">ausrechnen</span></div>
+    <div class="mw__kasten mw__kasten--ergebnis"><span class="mw__t">{{ wert }}</span></div>
   </div>
 </template>
 
 <style scoped>
-.mk { width: 380px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.mk__kopf { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 14px; border-radius: 12px; background: var(--aufg-gold-hinter); border: 2px solid var(--aufg-gold-rand); color: var(--aufg-gold-text); font-weight: 800; font-size: 24px; }
-.mk__mit { font-size: 18px; }
-.mk__zeile { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); }
-.mk__nr { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; background: var(--aufg-gold-rand); color: var(--aufg-zweit-flaeche); }
-.mk__label { color: var(--aufg-gold-text); font-weight: 800; font-size: 18px; }
-.mk__rechnung { display: flex; gap: 8px; align-items: baseline; justify-content: flex-end; min-width: 120px; }
-.mk__t { color: var(--aufg-frage-text); font-weight: 800; font-size: 30px; }
-.mk__t--op { color: var(--aufg-gold-rand); }
-.mk__t--hl { color: var(--aufg-gold-text); }
+.mw { display: flex; align-items: center; width: 460px; max-width: 100%; }
+.mw__kasten { flex: none; display: flex; gap: 8px; align-items: center; justify-content: center; min-width: 96px; height: 72px; padding: 0 14px; border-radius: 14px; background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); }
+.mw__kasten--ergebnis { min-width: 76px; background: var(--aufg-antwort-a-2); border-color: var(--aufg-antwort-a-kante); }
+.mw__t { color: var(--aufg-frage-text); font-weight: 800; font-size: 34px; line-height: 1; }
+.mw__t--op { color: var(--aufg-gold-rand); }
+.mw__t--hl { color: var(--aufg-gold-text); }
+/* Pfeil mit Beschriftung darüber */
+.mw__pfeil { position: relative; flex: 1; min-width: 56px; height: 4px; margin: 0 6px; background: var(--aufg-gold-rand); border-radius: 2px; }
+.mw__pfeil::after { content: ''; position: absolute; right: -2px; top: -7px; width: 14px; height: 14px; border-top: 4px solid var(--aufg-gold-rand); border-right: 4px solid var(--aufg-gold-rand); transform: rotate(45deg); border-radius: 2px; }
+.mw__label { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; color: var(--aufg-gold-text); font-weight: 800; font-size: 15px; }
 </style>
