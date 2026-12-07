@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type SchuelerFach } from '../api'
+import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
+import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 import { symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 import RangSchild from '../components/schueler/RangSchild.vue'
@@ -10,12 +12,25 @@ const route = useRoute()
 const router = useRouter()
 const fach = ref<SchuelerFach | null>(null)
 const geladen = ref(false)
+const themenMitLektionen = ref<Set<string>>(new Set())
+/** Das Thema, bei dem gerade das Auswahl-Fenster offen ist, und die Kachel, an der es hängt */
+const offen = ref<{ themaId: string; anker: HTMLElement } | null>(null)
+const offenThema = computed(() => fach.value?.themen.find((t) => t.themaId === offen.value?.themaId) ?? null)
+const oeffne = (themaId: string, e: MouseEvent) => (offen.value = { themaId, anker: e.currentTarget as HTMLElement })
+const gehe = (pfad: string) => {
+  offen.value = null
+  router.push(pfad)
+}
 
 watch(
   [() => route.params.fachId, testSchuelerId],
   async ([fachId, kind]) => {
     geladen.value = false
     fach.value = await api.getSchuelerFach(kind, String(fachId))
+    /* Welche Themen haben Lektionen? Nur dann gibt es «Lernen» in der Auswahl. */
+    const mit = new Set<string>()
+    for (const t of fach.value?.themen ?? []) if ((await api.getLektionen(String(fachId), t.themaId)).length) mit.add(t.themaId)
+    themenMitLektionen.value = mit
     geladen.value = true
   },
   { immediate: true },
@@ -31,12 +46,7 @@ function mathName(name: string): string {
 
 <template>
   <div v-if="fach" class="fach" :class="`farbe-${fach.farbe}`">
-    <button type="button" class="zurueck" @click="router.push('/schueler/kurse')">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M15 5l-7 7 7 7" />
-      </svg>
-      Alle Kurse
-    </button>
+    <ZurueckKnopf ziel="/schueler/kurse" />
 
     <section class="kopf" aria-label="Fach">
       <div>
@@ -56,7 +66,7 @@ function mathName(name: string): string {
     </section>
 
     <div class="themen" :class="{ 'themen--dicht': fach.themen.length + 1 > 8 }">
-      <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="router.push(`/schueler/thema/${fach.fachId}/${t.themaId}`)">
+      <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="oeffne(t.themaId, $event)">
         <span class="thema__balken" aria-hidden="true" />
         <span class="thema__name">{{ t.name }}</span>
         <span class="thema__stufe">Level {{ t.stufe }}</span>
@@ -75,9 +85,23 @@ function mathName(name: string): string {
       </button>
     </div>
   </div>
-  <div v-else-if="geladen" class="fehlt">
+  <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="`farbe-${fach.farbe}`" @zu="offen = null">
+    <button v-if="themenMitLektionen.has(offenThema.themaId)" type="button" class="ap-zeile" @click="gehe(`/schueler/lektionen/${fach.fachId}/${offenThema.themaId}`)">
+      <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5zM20 5.5C20 4.7 19.3 4 18.5 4H13v15h5.5c.8 0 1.5.7 1.5 1.5z" /></svg></span>
+      <span class="ap-text"><b>Lernen</b><small>Erklärungen und Übungen</small></span>
+    </button>
+    <button type="button" class="ap-zeile" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
+      <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></span>
+      <span class="ap-text"><b>Solo</b><small>Üben, Coins und Sterne sammeln</small></span>
+    </button>
+    <button type="button" class="ap-zeile" @click="gehe(`/schueler/duell/${fach.fachId}/${offenThema.themaId}`)">
+      <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg></span>
+      <span class="ap-text"><b>Duell</b><small>Gegen einen Mitschüler</small></span>
+    </button>
+  </AuswahlPopup>
+  <div v-else-if="geladen && !fach" class="fehlt">
     <h1>Fach nicht gefunden</h1>
-    <button type="button" class="zurueck" @click="router.push('/schueler/kurse')">Alle Kurse</button>
+    <ZurueckKnopf ziel="/schueler/kurse" />
   </div>
 </template>
 
@@ -87,26 +111,12 @@ function mathName(name: string): string {
   display: flex;
   flex-direction: column;
   gap: 18px;
-  margin: -4px 0 -6px;
+  margin: 0 0 -6px;
   min-height: 0;
 }
 
 button { font-family: inherit; cursor: pointer; }
 
-.zurueck {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  margin: 0 0 -6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: var(--text-alle-kurse);
-  font-weight: 600;
-  color: var(--farbe-text-leise);
-}
-.zurueck:hover { color: var(--farbe-text-hell); }
 
 .kopf {
   position: relative;
@@ -199,7 +209,6 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 
 @media (max-width: 760px) {
   .fach { margin: 0; gap: 16px; }
-  .zurueck { min-height: 44px; margin: 0; font-size: 18px; }
   .kopf { height: auto; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px 18px 20px; }
   .kopf__klein { font-size: 14px; }
   h1 { font-size: 44px; overflow-wrap: anywhere; }

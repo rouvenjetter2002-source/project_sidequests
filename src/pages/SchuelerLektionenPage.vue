@@ -5,6 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, NIVEAUS, type Lektion, type LektionFortschritt, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
+import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
+import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -36,20 +38,24 @@ const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
 }
 /** Die Lektion zeigt den weitesten Stand über alle Niveaus. Für Lektionen gibt es keine Sterne. */
 const weitester = (l: Lektion) => Math.max(...NIVEAUS.map((n) => prozent(l, n.id)))
+/** Die Lektion, bei der gerade das Niveau-Fenster offen ist */
+const offen = ref<{ lektion: Lektion; anker: HTMLElement } | null>(null)
+const oeffne = (lektion: Lektion, e: MouseEvent) => (offen.value = { lektion, anker: e.currentTarget as HTMLElement })
+const starte = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
+  offen.value = null
+  router.push(`/schueler/lektion/${l.id}/${n}`)
+}
 const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })))
 </script>
 
 <template>
   <div v-if="fach && thema" class="lekt" :class="`farbe-${fach.farbe}`">
-    <button type="button" class="lekt__zurueck" @click="router.push(`/schueler/thema/${fach.fachId}/${thema.themaId}`)">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-      {{ thema.name }}
-    </button>
+    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" />
     <LernenKopf :klein="`${fach.name} · Lernen`" :titel="thema.name" />
     <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
       <div v-if="g.lektionen.length" class="lekt__liste">
-        <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="lekt__kachel" @click="router.push(`/schueler/lektion/${l.id}`)">
+        <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="lekt__kachel" @click="oeffne(l, $event)">
           <span class="lekt__oben">
             <span class="lekt__nr">{{ i + 1 }}</span>
             <span class="lekt__name">{{ l.name }}</span>
@@ -64,17 +70,27 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
       <p v-else class="lekt__bald">Kommt bald</p>
     </section>
   </div>
-  <div v-else-if="geladen" class="lekt">
+  <AuswahlPopup v-if="fach && offen" :anker="offen.anker" titel="Niveau wählen" :farbe="`farbe-${fach.farbe}`" @zu="offen = null">
+    <button v-for="(n, i) in NIVEAUS" :key="n.id" type="button" class="ap-zeile" @click="starte(offen.lektion, n.id)">
+      <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
+        <span v-for="b in 3" :key="b" :class="{ an: b <= i + 1 }" :style="{ height: `${6 + b * 5}px` }" />
+      </span>
+      <span class="ap-text"><b>{{ n.name }}</b><small>{{ offen.lektion.niveaus[n.id].lernziele.length }} {{ offen.lektion.niveaus[n.id].lernziele.length === 1 ? 'Lernziel' : 'Lernziele' }}</small></span>
+      <span class="ap-rechts">
+        <svg v-if="prozent(offen.lektion, n.id) >= 100" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        <template v-else>{{ prozent(offen.lektion, n.id) }} %</template>
+      </span>
+    </button>
+  </AuswahlPopup>
+  <div v-else-if="geladen && !(fach && thema)" class="lekt">
     <h1>Thema nicht gefunden</h1>
-    <button type="button" class="lekt__zurueck" @click="router.push('/schueler/kurse')">Alle Kurse</button>
+    <ZurueckKnopf ziel="/schueler/kurse" />
   </div>
 </template>
 
 <style scoped>
 .lekt { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
-.lekt__zurueck { display: inline-flex; align-items: center; gap: var(--abstand-1); align-self: flex-start; padding: 0; border: 0; background: none; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); }
-.lekt__zurueck:hover { color: var(--farbe-text-hell); }
 .lekt__gruppe { display: flex; flex-direction: column; gap: var(--abstand-3); }
 .lekt__gruppe h2 { margin: 0; font-size: var(--text-seite); }
 .lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--abstand-4); }
@@ -97,4 +113,10 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__name { font-size: 30px; font-weight: 700; line-height: 1.1; text-shadow: var(--kachel-text-schatten); }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 @media (prefers-reduced-motion: reduce) { .lekt__kachel { transition: none; } }
+</style>
+<style>
+/* Schwierigkeit als 1, 2 oder 3 Balken (Teil des Niveau-Fensters) */
+.ap-balken { display: flex !important; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 8px; box-sizing: border-box; }
+.ap-balken span { width: 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); }
+.ap-balken span.an { background: var(--farbe-text-hell); }
 </style>

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-/* Eine Lektion (Modus «Lernen»). Zuerst wählt das Kind sein Niveau (leicht, mittel, schwer), dann folgt der geführte Weg aus Seiten.
-   Oben der Fortschrittsbalken, unten Zurück und Weiter.
+/* Eine Lektion (Modus «Lernen») in einem Niveau. Das Niveau wird in der Übersicht gewählt. Dann folgt der geführte Weg aus Seiten.
+   Oben links «Zurück» (wie überall), dann der Fortschrittsbalken, unten «Vorherige Seite» und «Weiter».
    Der Rahmen steht; Erklärung, Übung, Test und Kontrolle zeigen noch nur, was kommt. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionFortschritt, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
+import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,6 +30,7 @@ watch(
     fach.value = lektion.value ? await api.getSchuelerFach(testSchuelerId.value, lektion.value.fachId) : null
     stand.value = await api.getLektionFortschritt(testSchuelerId.value)
     geladen.value = true
+    if (lektion.value && !niveau.value) return zurThema()
     startSeite()
   },
   { immediate: true },
@@ -40,17 +42,11 @@ function startSeite() {
   const e = erledigt(niveau.value)
   nr.value = total > 0 && e < total ? e : 0
 }
-const prozentVon = (n: Niveau) => {
-  const gesamt = lektion.value?.niveaus[n].seiten.length ?? 0
-  return gesamt ? Math.min(100, Math.round((erledigt(n) / gesamt) * 100)) : 0
-}
 watch(niveau, async () => {
   stand.value = await api.getLektionFortschritt(testSchuelerId.value)
   startSeite()
 })
 
-/** Farbe der Niveau-Kacheln: leicht grün, mittel blau, schwer orange */
-const NIVEAU_FARBE: Record<Niveau, string> = { leicht: 'farbe-mathe', mittel: 'farbe-deutsch', schwer: 'farbe-franzoesisch' }
 const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
 const seiten = computed(() => (lektion.value && niveau.value ? lektion.value.niveaus[niveau.value].seiten : []))
@@ -74,9 +70,9 @@ function beschreibe(s: LektionSeite): { art: string; titel: string; text: string
 }
 const aktuell = computed(() => (seite.value ? beschreibe(seite.value) : null))
 
-const zurThema = () => (lektion.value ? router.push(`/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}`) : router.push('/schueler/kurse'))
-const waehle = (n: Niveau) => router.push(`/schueler/lektion/${lektionId.value}/${n}`)
-const andersWaehlen = () => router.push(`/schueler/lektion/${lektionId.value}`)
+/** Zurück geht immer zur Lektionen-Übersicht des Themas */
+const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
+const zurThema = () => router.push(zielThema.value)
 async function weiter() {
   if (!niveau.value) return
   /* Diese Seite ist erledigt. Der Fortschritt wird gespeichert, bevor es weitergeht. */
@@ -91,33 +87,10 @@ function zurueck() {
 </script>
 
 <template>
-  <!-- Niveau wählen -->
-  <div v-if="lektion && !niveau" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
-    <LernenKopf :klein="`${lektion.klasse} · Lektion`" :titel="lektion.name">
-      <button type="button" class="lek__ende" @click="zurThema">Zurück</button>
-    </LernenKopf>
-    <h2 class="lek__frage">Welches Niveau möchtest du machen?</h2>
-    <div class="lek__wahl">
-      <button v-for="n in NIVEAUS" :key="n.id" type="button" class="lek__niveau" :class="NIVEAU_FARBE[n.id]" @click="waehle(n.id)">
-        <span class="lek__haken-platz">
-          <svg v-if="prozentVon(n.id) >= 100" class="lek__haken" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        </span>
-        <span class="lek__niveau-name">{{ n.name }}</span>
-        <span class="lek__niveau-ziele">{{ lektion.niveaus[n.id].lernziele.length }} {{ lektion.niveaus[n.id].lernziele.length === 1 ? 'Lernziel' : 'Lernziele' }}</span>
-        <span class="lek__stand">
-          <span class="lek__bahn" role="progressbar" :aria-valuenow="prozentVon(n.id)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozentVon(n.id)} Prozent bearbeitet`"><span class="lek__fuell" :style="{ width: `${prozentVon(n.id)}%` }" /></span>
-          <span class="lek__prozent">{{ prozentVon(n.id) }} %</span>
-        </span>
-      </button>
-    </div>
-  </div>
-
   <!-- Die Lektion -->
-  <div v-else-if="lektion && niveau && seite && aktuell" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
-    <LernenKopf :klein="`${lektion.klasse} · Lektion · ${niveauName}`" :titel="lektion.name">
-      <button type="button" class="lek__ende" @click="andersWaehlen">Niveau wechseln</button>
-      <button type="button" class="lek__ende" @click="zurThema">Beenden</button>
-    </LernenKopf>
+  <div v-if="lektion && niveau && seite && aktuell" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
+    <ZurueckKnopf :ziel="zielThema" />
+    <LernenKopf :klein="`${lektion.klasse} · Lektion · ${niveauName}`" :titel="lektion.name" />
 
     <div class="lek__balken" role="progressbar" :aria-valuenow="nr + 1" :aria-valuemin="1" :aria-valuemax="seiten.length" :aria-label="`Seite ${nr + 1} von ${seiten.length}`">
       <span v-for="(_, i) in seiten" :key="i" class="lek__teil" :class="{ 'lek__teil--da': i < nr, 'lek__teil--jetzt': i === nr }" />
@@ -130,40 +103,20 @@ function zurueck() {
     </section>
 
     <footer class="lek__fuss">
-      <button v-if="nr > 0" type="button" class="lek__zurueck" @click="zurueck">Zurück</button>
+      <button v-if="nr > 0" type="button" class="lek__zurueck" @click="zurueck">Vorherige Seite</button>
       <button type="button" class="lek__weiter" @click="weiter">{{ letzte ? 'Fertig' : seite.art === 'test' ? 'Starten' : 'Weiter' }}</button>
     </footer>
   </div>
 
   <div v-else-if="geladen" class="lek">
     <h1>Lektion nicht gefunden</h1>
-    <button type="button" class="lek__zurueck" @click="router.push('/schueler/kurse')">Alle Kurse</button>
+    <ZurueckKnopf ziel="/schueler/kurse" />
   </div>
 </template>
 
 <style scoped>
 .lek { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
-.lek__ende { padding: var(--abstand-2) var(--abstand-4); border-radius: var(--radius); border: 2px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.12); color: var(--farbe-text-hell); font-weight: 700; font-size: var(--text-normal); }
-.lek__ende:hover { background: rgba(0, 0, 0, 0.25); }
-.lek__frage { margin: 0; font-size: var(--text-seite); }
-.lek__wahl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--abstand-5); }
-.lek__niveau {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--abstand-2);
-  min-height: 240px; padding: var(--abstand-5); border: 0; border-radius: var(--radius-kachel); color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow: 0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent), 0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent), var(--kachel-schatten-aussen);
-  transition: transform 0.22s ease, filter 0.22s ease;
-}
-.lek__niveau:hover, .lek__niveau:focus-visible { transform: translateY(-3px); filter: brightness(1.05); }
-.lek__haken-platz { display: grid; place-items: center; height: 56px; }
-.lek__haken { padding: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
-.lek__niveau-name { font-size: 56px; font-weight: 700; line-height: 1.05; text-shadow: var(--kachel-text-schatten); }
-.lek__niveau-ziele { font-size: var(--text-gross); font-weight: 700; color: var(--fach-kopf-text-leise); }
-.lek__stand { align-self: stretch; display: flex; align-items: center; gap: var(--abstand-2); margin-top: var(--abstand-2); }
-.lek__bahn { flex: 1; height: 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
-.lek__fuell { display: block; height: 100%; border-radius: 999px; background: var(--farbe-text-hell); }
-.lek__prozent { min-width: 3.2em; text-align: right; font-size: var(--text-gross); font-weight: 700; text-shadow: var(--kachel-text-schatten); }
 .lek__balken { display: flex; gap: var(--abstand-1); }
 .lek__teil { flex: 1; height: 12px; border-radius: 999px; background: var(--thema-flaeche); border: 1px solid var(--thema-rand); }
 .lek__teil--da { background: var(--k1); border-color: var(--k1); }
@@ -181,5 +134,4 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zurueck { padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius); border: 0; background: transparent; color: var(--farbe-text-leise); font-weight: 600; font-size: var(--text-gross); }
 .lek__weiter { margin-left: auto; min-width: 180px; padding: var(--abstand-3) var(--abstand-5); border-radius: var(--radius); border: 0; font-weight: 800; font-size: var(--text-seite); color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); }
 .lek__weiter:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-gold-kante); }
-@media (prefers-reduced-motion: reduce) { .lek__niveau { transition: none; } }
 </style>
