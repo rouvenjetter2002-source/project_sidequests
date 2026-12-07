@@ -402,6 +402,8 @@ export interface AufgabeZahl {
   /** Rückmeldung, wenn die Zahl zu klein oder zu gross ist (nach den Einzelfällen in «fehler») */
   zuWenig?: string
   zuViel?: string
+  /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
+  weg?: string
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */

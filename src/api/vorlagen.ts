@@ -5764,6 +5764,8 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         const hinweis1 = vorletzte !== undefined && letzte - vorletzte > 1
           ? `Figur ${vorletzte} hat ${hoelzchenAnzahl(form, vorletzte)} Hölzchen, Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)}. Das sind ${letzte - vorletzte} Schritte. Wie viele Hölzchen kommen bei einem Schritt dazu?`
           : `Wie viele Hölzchen kommen von Figur ${vorletzte ?? 1} zu Figur ${letzte} dazu?`
+        const rechnung = schritte === 1 ? `${hoelzchenAnzahl(form, letzte)} + ${zuwachs} = ${ist}` : `${hoelzchenAnzahl(form, letzte)} + ${schritte} · ${zuwachs} = ${ist}`
+        const weg = `Bei jeder Figur kommen ${zuwachs} Hölzchen dazu. Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}: ${rechnung.replace(/ /g, '\u00a0')}. Figur ${n} hat ${ist} Hölzchen.`
         ergebnis.push({
           id: `figur-zahl-${form}-${n}-${v + 1}`,
           vorlage: 'figur-zahl',
@@ -5772,7 +5774,7 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           stufe,
           frage: `Wie viele Hölzchen hat Figur ${n}?`,
           bild: null,
-          antworten: [{ text: String(ist), feedback: `Richtig! Bei jeder Figur kommen ${zuwachs} Hölzchen dazu. Figur ${n} hat ${ist} Hölzchen.` }],
+          antworten: [{ text: String(ist), feedback: `Richtig! ${weg}` }],
           richtig: 0,
           mischen: false,
           ohneLevel: true,
@@ -5784,6 +5786,7 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
             restZahl: -1,
             etikett: 'Hölzchen:',
             stellen: 2,
+            weg,
             rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
             zuWenig: 'Das ist zu wenig. Es kommen bei jeder neuen Figur Hölzchen dazu.',
             zuViel: 'Das ist zu viel. Schau nochmal, wie viele Hölzchen bei jeder Figur dazukommen.',
@@ -5818,6 +5821,8 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
         const letzte = zeige[zeige.length - 1]
         const vonLetzter = hoelzchenAnzahl(form, letzte)
         const fehlend = ist - vonLetzter
+        const schritteAnz = fehlend / zuwachs
+        const weg = `Figur ${letzte} hat ${vonLetzter} Hölzchen. Bis ${ist} fehlen ${fehlend} Hölzchen. Bei jedem Schritt kommen ${zuwachs} dazu: ${`${fehlend} : ${zuwachs} = ${schritteAnz}`.replace(/ /g, '\u00a0')} Schritte. Figur ${letzte} + ${schritteAnz} Schritte = Figur ${n}.`
         ergebnis.push({
           id: `figur-rueckwaerts-${form}-${n}-${v + 1}`,
           vorlage: 'figur-rueckwaerts',
@@ -5826,7 +5831,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
           stufe,
           frage: `Eine Figur hat ${ist} Hölzchen. Die wievielte Figur ist das?`,
           bild: null,
-          antworten: [{ text: String(n), feedback: `Richtig! Figur ${n} hat ${ist} Hölzchen. Bei jeder Figur kommen ${zuwachs} Hölzchen dazu.` }],
+          antworten: [{ text: String(n), feedback: `Richtig! ${weg}` }],
           richtig: 0,
           mischen: false,
           ohneLevel: true,
@@ -5838,6 +5843,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
             restZahl: -1,
             etikett: 'Figur:',
             stellen: 2,
+            weg,
             rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
             zuWenig: 'Das ist zu früh in der Folge. Die gesuchte Figur kommt später.',
             zuViel: 'Das ist schon zu weit. Die gesuchte Figur kommt früher.',
