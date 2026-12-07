@@ -167,6 +167,7 @@ const fensterPos = computed(() => ({
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
 .zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
 .karte { position: absolute; transform: translateY(-50%) rotate(4deg); filter: var(--karte-schatten); }
+.karte::before { content: ''; position: absolute; inset: -14% -22%; background: var(--karte-halo); z-index: -1; pointer-events: none; }
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 /* Basis-Rahmen: schlichte Fläche rund um das Bild */
