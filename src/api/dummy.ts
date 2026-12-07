@@ -9,6 +9,7 @@ import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
+import { grundlageSchritte } from './grundlagen'
 import type { Erklaerung, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
@@ -651,6 +652,7 @@ export const dummyApi: Api = {
     return kopie(runde)
   },
   getCheckIn: (lektionId, niveau, samen) => kopie(checkInFragen(lektionId, niveau, samen)),
+  getGrundlage: (lernzielId, niveau, samen) => kopie(grundlageSchritte(lernzielId, niveau, samen)),
   getLernzielInhalt: (lernzielId) => {
     const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
     const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null

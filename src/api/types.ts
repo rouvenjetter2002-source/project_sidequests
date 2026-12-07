@@ -764,6 +764,44 @@ export interface CheckInRueckblick {
   figur?: { form: 'quadrate' | 'dreiecke' | 'sechsecke'; n: number }
 }
 
+/** Eine Figurenfolge in einer Grundlage: Anzahl Quadrate oder Dreiecke pro Figur */
+export interface GrundlageFolge {
+  form: 'quadrat' | 'dreieck'
+  zahlen: number[]
+  /** Nummer der Figur (ab 1), deren neue Teile leuchten */
+  leuchten?: number
+  /** Zeigt zwischen den Figuren «+n» */
+  plus?: number
+}
+export interface GrundlageOption {
+  text: string
+  richtig: boolean
+  /** Warum die Antwort falsch ist (wird dem Kind gezeigt) */
+  warum?: string
+}
+/** Ein Schritt einer Grundlage: etwas zeigen oder eine Frage stellen */
+export type GrundlageSchritt =
+  | { id: string; art: 'zeigen'; oben: string; unten: string; folge: GrundlageFolge }
+  | {
+      id: string
+      art: 'frage'
+      frage: string
+      folge: GrundlageFolge
+      optionen: GrundlageOption[]
+      hinweise: [string, string]
+      /** Nummer der Figur, deren neue Teile bei Hinweis 2 und nach der Antwort leuchten */
+      hinweisLeuchten: number
+      richtigText: string
+      /** Schritte, die nach einer falschen Antwort kommen (anderes Beispiel) */
+      nochmal?: GrundlageSchritt[]
+    }
+
+/** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
+export interface GrundlageStand {
+  i: number
+  a: Record<string, number>
+}
+
 export interface CheckInErgebnis {
   richtig: number
   gesamt: number
@@ -787,6 +825,10 @@ export interface LektionLauf {
   checkinRueckblick?: CheckInRueckblick[]
   /** Wo das Kind zuletzt war (damit es beim Wiederkommen genau dort weitergeht) */
   ort?: { ansicht: string; frage: number; grundlage: string; von?: 'start' | 'uebersicht' | 'feedback' }
+  /** Zufallszahl für die Zahlen in den Grundlagen (pro Kind anders) */
+  grundlageSamen?: number
+  /** Stand pro Lernziel in der Grundlage */
+  grundlagen?: Record<string, GrundlageStand>
   /** Ergebnis der Lernkontrolle pro Lernziel (ersetzt danach die Farben des Check-Ins) */
   kontrolleErgebnis?: Record<string, 'gut' | 'fast' | 'noch'>
   /** Wie viel schon gelöst ist (0 bis 100) */

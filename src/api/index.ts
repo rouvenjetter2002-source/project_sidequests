@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
@@ -45,6 +45,7 @@ export interface Api {
   /** Lektion: die 4 bis 6 Fragen des Check-Ins als Runde. null, wenn es zu den Lernzielen keine Aufgaben gibt */
   /** Lektion: Wie viele Aufgaben ein Lernziel hat und seine Erklärung (für die Seite «Grundlagen») */
   getCheckIn(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
+  getGrundlage(lernzielId: Id, niveau: Niveau, samen: number): Promise<GrundlageSchritt[]>
   getLernzielInhalt(lernzielId: string): Promise<{ aufgaben: number; erklaerung: Erklaerung | null }>
   /** Duell: alle Mitschüler der Klasse, die man herausfordern kann */
   getKlassenkameraden(schuelerId: Id): Promise<DuellGegner[]>

@@ -7,10 +7,11 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { rueckblickVon } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
+import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle'
@@ -27,6 +28,7 @@ const ansicht = ref<Ansicht>('start')
 const frage = ref(0)
 const offeneGrundlage = ref('')
 /** Von wo das Kind in den Check-In gekommen ist (damit «Zurück» dorthin führt) */
+const grundlageSchritte = ref<GrundlageSchritt[]>([])
 const von = ref<'start' | 'uebersicht' | 'feedback'>('start')
 /** Die Fragen des Check-Ins für dieses Niveau (leer, wenn es dafür noch keinen Check-In gibt) */
 const fragen = ref<CheckInFrage[]>([])
@@ -78,6 +80,7 @@ watch(
           (ort.ansicht === 'kontrolle' && lauf.value.checkin !== 'offen') ||
           ((ort.ansicht === 'grundlage') && ziele.value.includes(ort.grundlage))
         if (ok) {
+          if (ort.ansicht === 'grundlage') await ladeGrundlage(ort.grundlage)
           ansicht.value = ort.ansicht as Ansicht
           frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
           offeneGrundlage.value = ort.grundlage
@@ -223,9 +226,20 @@ const zusOffen = ref<string[]>([])
 function zusUmschalten(id: string) {
   zusOffen.value = zusOffen.value.includes(id) ? zusOffen.value.filter((x) => x !== id) : [...zusOffen.value, id]
 }
-function grundlageOeffnen(id: string) {
+/** Die Schritte einer Grundlage laden (die Zahlen sind für jedes Kind anders) */
+async function ladeGrundlage(id: string) {
+  if (!lauf.value || !niveau.value) return
+  if (lauf.value.grundlageSamen === undefined) await speichern({ grundlageSamen: Math.floor(Math.random() * 2147483647) + 1 })
+  grundlageSchritte.value = await api.getGrundlage(id, niveau.value, lauf.value.grundlageSamen ?? 1)
+}
+async function grundlageOeffnen(id: string) {
+  await ladeGrundlage(id)
   offeneGrundlage.value = id
   ansicht.value = 'grundlage'
+}
+const grundlageStand = computed(() => lauf.value?.grundlagen?.[offeneGrundlage.value] ?? { i: 0, a: {} })
+async function grundlageStandSetzen(stand: GrundlageStand) {
+  await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [offeneGrundlage.value]: stand } })
 }
 async function grundlageFertig() {
   await alsGesehen(`grundlage-${offeneGrundlage.value}`)
@@ -405,6 +419,14 @@ async function kontrolleFertig() {
     </template>
 
     <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
+    <GrundlageAblauf
+      v-else-if="ansicht === 'grundlage' && grundlageSchritte.length > 0"
+      :schritte="grundlageSchritte"
+      :stand="grundlageStand"
+      :titel="lernzielName(offeneGrundlage)"
+      @stand="grundlageStandSetzen"
+      @uebersicht="ansicht = 'uebersicht'"
+    />
     <template v-else>
       <section class="lek__seite">
         <div class="lek__art">{{ ansicht === 'kontrolle' ? 'Lernkontrolle' : 'Grundlagen' }}</div>
