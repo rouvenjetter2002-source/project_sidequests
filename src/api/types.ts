@@ -565,6 +565,10 @@ export interface ErklaerungsReihenfolge {
   beschriftung?: string
   /** true: statt der Rechnung drei Kacheln in der Reihenfolge Klammern, Mal und Geteilt, Plus und Minus */
   rangfolge?: boolean
+  /** Ergebnis des markierten Teils: der Teil wird zu dieser Zahl */
+  ergebnis?: string
+  /** Beschriftung, die später die erste ersetzt */
+  danach?: string
 }
 
 export interface ErklaerungsPlatzhalter {

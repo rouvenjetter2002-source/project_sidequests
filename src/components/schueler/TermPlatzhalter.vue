@@ -36,9 +36,9 @@ const ergebnis = computed(() => wertVon(p.value.term, p.value.x))
     <!-- zahl -->
     <div v-if="p.phase === 'zahl'" class="tp__spalte">
       <div class="tp__zeile">
-        <span v-for="(s, i) in stuecke(p.term)" :key="i" :class="['tp__t', { 'tp__t--x': s === 'x', 'tp__t--op': istOp(s) }]">{{ s }}</span>
+        <span v-for="(s, i) in stuecke(p.term)" :key="i" :class="['tp__t', { 'tp__t--x': s === 'x', 'tp__t--puls': s === 'x', 'tp__t--op': istOp(s) }]">{{ s }}</span>
       </div>
-      <div v-if="p.beschriftung" class="tp__unter">{{ p.beschriftung }}</div>
+      <div v-if="p.beschriftung" class="tp__unter tp__ein" style="--d: 0.2s">{{ p.beschriftung }}</div>
     </div>
 
     <!-- ersetzt -->
@@ -46,9 +46,9 @@ const ergebnis = computed(() => wertVon(p.value.term, p.value.x))
       <div class="tp__zeile">
         <span v-for="(s, i) in stuecke(p.term)" :key="i" :class="['tp__t', { 'tp__t--x': s === 'x', 'tp__t--op': istOp(s) }]">{{ s }}</span>
       </div>
-      <div class="tp__chip">x = {{ p.x }}</div>
+      <div class="tp__chip tp__ein" style="--d: 0.2s">x = {{ p.x }}</div>
       <div class="tp__zeile">
-        <span v-for="(s, i) in mit(p.term, p.x)" :key="i" :class="['tp__t', { 'tp__t--neu': stuecke(p.term)[i] === 'x', 'tp__t--op': istOp(s) }]">{{ s }}</span>
+        <span v-for="(s, i) in mit(p.term, p.x)" :key="i" :class="['tp__t', 'tp__ein', { 'tp__t--neu': stuecke(p.term)[i] === 'x', 'tp__t--op': istOp(s) }]" :style="{ '--d': stuecke(p.term)[i] === 'x' ? '0.9s' : '0.6s' }">{{ s }}</span>
       </div>
     </div>
 
@@ -56,19 +56,19 @@ const ergebnis = computed(() => wertVon(p.value.term, p.value.x))
     <div v-else-if="p.phase === 'ergebnis'" class="tp__spalte">
       <div class="tp__zeile">
         <span v-for="(s, i) in mit(p.term, p.x)" :key="i" :class="['tp__t', { 'tp__t--neu': stuecke(p.term)[i] === 'x', 'tp__t--op': istOp(s) }]">{{ s }}</span>
-        <span class="tp__t tp__t--op">=</span>
-        <span class="tp__ergebnis">{{ ergebnis }}</span>
+        <span class="tp__t tp__t--op tp__ein" style="--d: 0.3s">=</span>
+        <span class="tp__ergebnis tp__ein" style="--d: 0.6s">{{ ergebnis }}</span>
       </div>
     </div>
 
     <!-- werte -->
     <div v-else class="tp__werte">
       <template v-for="(z, i) in zeilen" :key="i">
-        <div v-if="p.delta && z.delta" class="tp__delta">
+        <div v-if="p.delta && z.delta" class="tp__delta tp__ein" :style="{ '--d': `${i * 0.5 - 0.2}s` }">
           <span>x: +{{ z.delta.x }}</span>
           <span>Wert: +{{ z.delta.wert }}</span>
         </div>
-        <div class="tp__reihe">
+        <div class="tp__reihe tp__ein" :style="{ '--d': `${i * 0.5}s` }">
           <span class="tp__xchip">x = {{ z.x }}</span>
           <span class="tp__rechnung">
             <span v-for="(s, j) in z.teile" :key="j" :class="['tp__t', 'tp__t--klein', { 'tp__t--neu': stuecke(p.term)[j] === 'x', 'tp__t--op': istOp(s) }]">{{ s }}</span>
@@ -99,4 +99,9 @@ const ergebnis = computed(() => wertVon(p.value.term, p.value.x))
 .tp__gleich { color: var(--aufg-gold-rand); font-weight: 800; font-size: 34px; }
 .tp__wert { color: var(--aufg-frage-text); font-weight: 800; font-size: 38px; text-align: center; padding: 2px 8px; border-radius: 10px; background: var(--aufg-antwort-a-2); }
 .tp__delta { display: flex; justify-content: space-between; padding: 0 18px; color: var(--aufg-gold-text); font-weight: 800; font-size: 18px; }
+.tp__ein { animation: tp-ein 0.4s ease-out var(--d, 0s) both; }
+.tp__t--puls { display: inline-block; animation: tp-puls 0.5s ease-in-out 0.3s 2 both; }
+@keyframes tp-ein { from { opacity: 0; } }
+@keyframes tp-puls { 50% { transform: scale(1.25); } }
+@media (prefers-reduced-motion: reduce) { .tp__ein, .tp__t--puls { animation: none; } }
 </style>
