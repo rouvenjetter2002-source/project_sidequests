@@ -301,7 +301,7 @@ export interface ErklaerungsReihe {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -316,6 +316,7 @@ export interface Erklaerung {
   merkeGeschichte?: ErklaerungsGeschichte
   merkePlatzhalter?: ErklaerungsPlatzhalter
   merkeReihenfolge?: ErklaerungsReihenfolge
+  merkeHoelzchen?: ErklaerungsHoelzchen
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -571,6 +572,13 @@ export interface ErklaerungsGeschichte {
  * phase: zahl (x leuchtet im Term), ersetzt (x wird durch die Zahl ersetzt), ergebnis (Rechnung mit Ergebnis),
  * werte (mehrere Zahlen für x untereinander mit dem jeweiligen Wert; delta zeigt dazu, um wie viel es wächst).
  */
+/** Bild mit Hölzchen-Figuren. Eine Figur («figur»), bei «neu» kommen ihre neuen Hölzchen nacheinander dazu. Mit «reihe»: mehrere Figuren nebeneinander mit «+3» dazwischen. */
+export interface ErklaerungsHoelzchen {
+  form: 'quadrate' | 'dreiecke'
+  figur?: number
+  neu?: boolean
+  reihe?: number[]
+}
 /** Rechnung zur Reihenfolge: «teile» wie ['3','+','4','·','2']; «markiert» ist der gelb hinterlegte Teil (von, bis); «beschriftung» steht darunter */
 export interface ErklaerungsReihenfolge {
   teile: string[]

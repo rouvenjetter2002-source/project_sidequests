@@ -18,6 +18,10 @@ const props = defineProps<{
   gelegt?: boolean[]
   gesperrt?: boolean
   hell?: number
+  /** Anzeige: Die Hölzchen, die zu dieser Figur neu dazukommen, erscheinen nacheinander (grün) */
+  neu?: number
+  /** Anzeige: Grösse (Standard 0.62) */
+  skala?: number
   /** Nach dem Prüfen: welche Plätze falsch belegt sind (rot) */
   falsch?: boolean[]
 }>()
@@ -34,6 +38,12 @@ const breite = computed(() => (props.form === 'quadrate' ? maxFig.value : maxFig
 const hoehe = SK + 2 * RAND
 const px = (v: number) => v * SK + RAND
 const voll = (i: number) => !feld.value || !!props.gelegt?.[i]
+/** Reihenfolge der neuen Hölzchen (0, 1, 2 …) für die Verzögerung */
+const neuNr = computed(() => {
+  const m = new Map<number, number>()
+  plaetze.value.filter((h) => h.fig === props.neu).forEach((h, k) => m.set(h.i, k))
+  return m
+})
 
 /* Drüberstreichen: Wer auf einen leeren Platz drückt, legt überall Hölzchen, wo er hinstreicht. Wer auf ein Hölzchen drückt, nimmt Hölzchen weg. */
 let streichen: { modus: boolean; letzter: number } | null = null
@@ -70,7 +80,7 @@ function taste(i: number) {
     class="hr"
     :class="{ 'hr--feld': feld, 'hr--gesperrt': gesperrt }"
     :viewBox="`0 0 ${breite} ${hoehe}`"
-    :style="feld ? undefined : { width: `${breite * 0.62}px` }"
+    :style="feld ? undefined : { width: `${breite * (skala ?? 0.62)}px` }"
     role="group"
     :aria-label="feld ? 'Feld zum Legen der Hölzchen' : `Figur ${figur}`"
     @pointerdown.prevent="runter"
@@ -86,7 +96,7 @@ function taste(i: number) {
         :stroke-width="DICKE + 2"
         stroke-linecap="round"
       />
-      <g class="hr__holz" :class="{ 'hr__holz--voll': voll(h.i), 'hr__holz--hell': hell === h.fig, 'hr__holz--falsch': falsch?.[h.i] }">
+      <g class="hr__holz" :class="{ 'hr__holz--voll': voll(h.i), 'hr__holz--hell': hell === h.fig || neuNr.has(h.i), 'hr__holz--ein': neuNr.has(h.i), 'hr__holz--falsch': falsch?.[h.i] }" :style="neuNr.has(h.i) ? { '--d': `${0.3 + (neuNr.get(h.i) ?? 0) * 0.45}s` } : undefined">
         <line class="hr__rand" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE + 3" stroke-linecap="round" />
         <line class="hr__koerper" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE" stroke-linecap="round" />
         <line class="hr__glanz" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" stroke-width="3" stroke-linecap="round" />
@@ -124,6 +134,8 @@ function taste(i: number) {
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
 }
 .hr__holz--voll { opacity: 1; transform: scale(1); transition: opacity 0.12s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.hr__holz--ein { animation: holz-ein 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d, 0s) both; }
+@keyframes holz-ein { from { opacity: 0; transform: scale(0.4); } }
 .hr__rand { stroke: var(--hoelzchen-rand); transition: stroke 0.2s; }
 .hr__koerper { stroke: var(--hoelzchen); transition: stroke 0.2s; }
 .hr__glanz { stroke: var(--hoelzchen-glanz); opacity: 0.7; transform: translateY(-1.5px); }
@@ -139,5 +151,6 @@ function taste(i: number) {
 .hr__treffer:focus-visible { stroke: var(--aufg-gold-1); stroke-opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) {
   .hr__holz, .hr__holz--voll { transition: none; }
+  .hr__holz--ein { animation: none; }
 }
 </style>

@@ -5688,6 +5688,7 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   for (const form of ['quadrate', 'dreiecke'] as const) {
     const zuwachs = hoelzchenZuwachs(form)
+    const einNeues = form === 'quadrate' ? 'das neue Quadrat' : 'das neue Dreieck'
     for (let n = 2; n <= 8; n++) {
       const vor = hoelzchenAnzahl(form, n - 1)
       const ist = hoelzchenAnzahl(form, n)
@@ -5710,10 +5711,15 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           `Schau die Figuren oben an: Bei jeder neuen Figur kommen gleich viele Hölzchen dazu. Die neuen Hölzchen leuchten im Feld auf.`,
         ],
         erklaerung: {
-          schritte: [],
+          schritte: [
+            { titel: 'Figur 1', text: `Figur 1 hat ${hoelzchenAnzahl(form, 1)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 1 } },
+            { titel: 'Figur 2 entsteht', text: `Für ${einNeues} kommen ${zuwachs} Hölzchen dazu (grün). Figur 2 hat ${hoelzchenAnzahl(form, 2)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 2, neu: true } },
+            { titel: 'Figur 3 entsteht', text: `Wieder kommen ${zuwachs} Hölzchen dazu. Es kommt jedes Mal gleich viel dazu. Figur 3 hat ${hoelzchenAnzahl(form, 3)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 3, neu: true } },
+          ],
           merkeTitel: 'Figurenfolge weiterführen',
           merkeBild: null,
-          merke: `Bei jeder neuen Figur kommen gleich viele Hölzchen dazu.\nHier sind es ${zuwachs} Hölzchen für ein neues ${form === 'quadrate' ? 'Quadrat' : 'Dreieck'}.`,
+          merkeHoelzchen: { form, reihe: [1, 2, 3] },
+          merke: `Bei jeder neuen Figur kommt gleich viel dazu.\nHier sind es immer ${zuwachs} Hölzchen mehr.`,
           kontrolle: null,
         },
       })
