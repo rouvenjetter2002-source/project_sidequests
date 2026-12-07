@@ -5514,7 +5514,8 @@ export function reihenfolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ],
       merkeTitel: 'Merke dir',
       merkeBild: null,
-      merke: '1. Klammern\n2. Mal und Geteilt\n3. Plus und Minus',
+      merkeReihenfolge: { teile: [], rangfolge: true },
+      merke: 'Immer in dieser Reihenfolge rechnen.\nSteht dasselbe Zeichen mehrmals, rechnest du von links nach rechts.',
       kontrolle: null,
     }
   }

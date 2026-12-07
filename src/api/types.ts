@@ -315,6 +315,7 @@ export interface Erklaerung {
   merkeMaschine?: ErklaerungsMaschine
   merkeGeschichte?: ErklaerungsGeschichte
   merkePlatzhalter?: ErklaerungsPlatzhalter
+  merkeReihenfolge?: ErklaerungsReihenfolge
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -562,6 +563,8 @@ export interface ErklaerungsReihenfolge {
   teile: string[]
   markiert?: [number, number]
   beschriftung?: string
+  /** true: statt der Rechnung drei Kacheln in der Reihenfolge Klammern, Mal und Geteilt, Plus und Minus */
+  rangfolge?: boolean
 }
 
 export interface ErklaerungsPlatzhalter {
