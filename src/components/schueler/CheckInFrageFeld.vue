@@ -154,7 +154,8 @@ function setzen(i: number, wert: boolean) {
 .cf__eingabe-text { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); }
 .cf__eingabe input { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; line-height: 1; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
 .cf__eingabe--term input { width: 300px; font-size: 32px; }
-.cf__eingabe--term input::placeholder { font-size: 22px; font-weight: 600; line-height: normal; text-align: center; color: var(--aufg-text-klein); opacity: 0.7; }
+.cf__eingabe--term input:placeholder-shown { font-size: 22px; font-weight: 600; }
+.cf__eingabe--term input::placeholder { font-size: inherit; font-weight: inherit; line-height: 1; text-align: center; color: var(--aufg-text-klein); opacity: 0.7; }
 .cf__eingabe input:disabled { opacity: 1; cursor: default; -webkit-text-fill-color: var(--aufg-frage-text); caret-color: transparent; }
 .cf__eingabe input:focus { outline: none; border-color: var(--farbe-akzent); }
 @media (max-width: 760px) {
