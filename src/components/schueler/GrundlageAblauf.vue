@@ -8,13 +8,18 @@ import FigurenReihe from './FigurenReihe.vue'
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: [] }>()
 
+/** Richtig zählt nur, wenn die Antwort stimmt und das Kind keinen Hinweis gebraucht hat */
+function zaehltRichtig(s: Extract<GrundlageSchritt, { art: 'frage' }>): boolean {
+  const a = props.stand.a[s.id]
+  return a !== undefined && s.optionen[a].richtig && (props.stand.h?.[s.id] ?? 0) === 0
+}
 interface Eintrag { s: GrundlageSchritt; nr: number; nochmal: boolean }
 /** Die Schritte in der richtigen Reihenfolge, mit dem «anderen Beispiel» nach jeder falschen Antwort */
 const flach = computed<Eintrag[]>(() => {
   const aus: Eintrag[] = []
   props.schritte.forEach((s, i) => {
     aus.push({ s, nr: i + 1, nochmal: false })
-    if (s.art === 'frage' && props.stand.a[s.id] !== undefined && !s.optionen[props.stand.a[s.id]].richtig) {
+    if (s.art === 'frage' && props.stand.a[s.id] !== undefined && !zaehltRichtig(s)) {
       /* Weitere Beispiele, bis das Kind zweimal hintereinander richtig hat */
       let reihe = 0
       for (const n of s.nochmal ?? []) {
@@ -22,7 +27,7 @@ const flach = computed<Eintrag[]>(() => {
         if (n.art !== 'frage') continue
         const a = props.stand.a[n.id]
         if (a === undefined) break
-        reihe = n.optionen[a].richtig ? reihe + 1 : 0
+        reihe = zaehltRichtig(n) ? reihe + 1 : 0
         if (reihe >= 2) break
       }
     }
@@ -107,8 +112,9 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
         </div>
         <button v-if="!geprueft && hinweis < 2" type="button" class="ga__hinweisknopf" @click="hinweisOeffnen">{{ hinweis === 0 ? 'Hinweis' : 'Noch ein Hinweis' }}</button>
         <p v-for="h in hinweis" :key="h" class="ga__hinweis">{{ schritt.hinweise[h - 1] }}</p>
-        <p v-if="gewaehltOption" class="ga__rueck" :class="gewaehltOption.richtig ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">
-          <template v-if="gewaehltOption.richtig">{{ schritt.richtigText }}</template>
+        <p v-if="gewaehltOption" class="ga__rueck" :class="zaehltRichtig(schritt) ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">
+          <template v-if="zaehltRichtig(schritt)">{{ schritt.richtigText }}</template>
+          <template v-else-if="gewaehltOption.richtig">Richtig, aber du hast einen Hinweis gebraucht. Darum üben wir es noch einmal.</template>
           <template v-else>Nicht ganz. {{ gewaehltOption.warum }} {{ aktuell.nochmal ? schritt.hinweise[1] : 'Schauen wir es noch einmal an.' }}</template>
         </p>
       </template>
