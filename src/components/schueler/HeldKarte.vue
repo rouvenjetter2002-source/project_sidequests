@@ -188,7 +188,7 @@ const fensterPos = computed(() => ({
   border-radius: calc(20px * var(--f));
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, rgba(0, 0, 0, 0.04) 1px 2px),
-    linear-gradient(145deg, #f2f6fc 0%, #aab6cb 9%, #6c7c98 26%, #3a4863 52%, #2b3650 72%, #5d6d89 90%, #b4bfd2 100%);
+    var(--rahmen-metall);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.5),
     inset 0 calc(2px * var(--f)) 0 rgba(255, 255, 255, 0.55),
