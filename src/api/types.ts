@@ -369,6 +369,8 @@ export interface Aufgabe {
   zahl?: AufgabeZahl
   /** Figur-legen-Aufgabe: Das Kind legt Hölzchen zur Figur n. «antworten» enthält nur die richtige Lösung als Text. */
   legen?: AufgabeLegen
+  /** Hölzchen-Folge, die über dem Zahlenfeld gezeigt wird (bei Zahl-Aufgaben): Das Kind sagt die Hölzchenzahl der Figur n voraus */
+  folge?: AufgabeLegen
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
   ohneLevel?: boolean
 }
@@ -395,6 +397,9 @@ export interface AufgabeZahl {
   stellen?: number
   /** Eigene Rückmeldung für bestimmte falsche Zahlen (wird zuerst geprüft) */
   fehler?: { wert: number; text: string }[]
+  /** Rückmeldung, wenn die Zahl zu klein oder zu gross ist (nach den Einzelfällen in «fehler») */
+  zuWenig?: string
+  zuViel?: string
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */

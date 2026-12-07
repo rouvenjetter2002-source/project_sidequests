@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /* Schlichte Fortschrittsanzeige: «1 von 10» und ein schmales Feld pro Aufgabe
-   (grün = richtig, rot = Fehler, heller Rand = jetzt dran). Gehört zur Basis, der «Weg» mit Figur ist die Alternative. */
+   (grün = richtig, orange = erst beim zweiten Versuch, rot = Fehler, heller Rand = jetzt dran). Gehört zur Basis, der «Weg» mit Figur ist die Alternative. */
 import { computed } from 'vue'
 
 const props = defineProps<{
-  verlauf: ('richtig' | 'falsch' | null)[]
+  verlauf: ('richtig' | 'spaeter' | 'falsch' | null)[]
   stufe: number
   position: number
   /** Im Mix gibt es keine Level */
@@ -14,8 +14,9 @@ const props = defineProps<{
 const anzahl = computed(() => props.verlauf.length)
 const nummer = computed(() => Math.min(props.position + 1, anzahl.value))
 const richtig = computed(() => props.verlauf.filter((v) => v === 'richtig').length)
+const spaeter = computed(() => props.verlauf.filter((v) => v === 'spaeter').length)
 const fehler = computed(() => props.verlauf.filter((v) => v === 'falsch').length)
-const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}, ${richtig.value} richtig, ${fehler.value} Fehler`)
+const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}, ${richtig.value} richtig, ${spaeter.value} erst beim zweiten Versuch, ${fehler.value} Fehler`)
 </script>
 
 <template>
@@ -26,7 +27,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
         v-for="(v, i) in verlauf"
         :key="i"
         class="feld"
-        :class="{ 'feld--richtig': v === 'richtig', 'feld--falsch': v === 'falsch', 'feld--jetzt': v === null && i === position }"
+        :class="{ 'feld--richtig': v === 'richtig', 'feld--spaeter': v === 'spaeter', 'feld--falsch': v === 'falsch', 'feld--jetzt': v === null && i === position }"
       />
     </span>
   </div>
@@ -47,6 +48,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
   transition: background 0.25s ease;
 }
 .feld--richtig { background: var(--aufg-richtig-2); }
+.feld--spaeter { background: var(--aufg-spaeter); }
 .feld--falsch { background: var(--aufg-falsch-2); }
 .feld--jetzt { background: var(--aufg-chip-rand); }
 @media (prefers-reduced-motion: reduce) { .feld { transition: none; } }

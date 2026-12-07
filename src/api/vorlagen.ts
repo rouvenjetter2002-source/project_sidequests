@@ -7,7 +7,7 @@ import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, Erklaerungs
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
-import { einNeuesWort, hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
+import { einNeuesWort, hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -5683,6 +5683,23 @@ export function reihenfolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 /* ---------- Thema «Terme und Variablen», Lernziel «Figurenfolgen weiterführen und darstellen» ---------- */
 
+/** Die Erklärung zur Figurenfolge (4 Karten), gleich für alle Hölzchen-Aufgaben */
+function hoelzchenErklaerung(form: HoelzchenForm): Pick<Aufgabe['erklaerung'], 'schritte' | 'merkeTitel' | 'merkeBild' | 'merkeHoelzchen' | 'merke' | 'kontrolle'> {
+  const zuwachs = hoelzchenZuwachs(form)
+  return {
+    schritte: [
+      { titel: 'Figur 1', text: `Figur 1 hat ${hoelzchenAnzahl(form, 1)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 1 } },
+      { titel: 'Figur 2 entsteht', text: `Für ${einNeuesWort(form)} kommen ${zuwachs} Hölzchen dazu (grün). Figur 2 hat ${hoelzchenAnzahl(form, 2)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 2, neu: true } },
+      { titel: 'Figur 3 entsteht', text: `Wieder kommen ${zuwachs} Hölzchen dazu. Es kommt jedes Mal gleich viel dazu. Figur 3 hat ${hoelzchenAnzahl(form, 3)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 3, neu: true } },
+    ],
+    merkeTitel: 'Figurenfolge weiterführen',
+    merkeBild: null,
+    merkeHoelzchen: { form, reihe: [1, 2, 3] },
+    merke: `Bei jeder neuen Figur kommt gleich viel dazu.\nHier sind es immer ${zuwachs} Hölzchen mehr.`,
+    kontrolle: null,
+  }
+}
+
 /** Figur legen: Das Kind legt Figur n aus Hölzchen.
  *  Leicht: Figur 2 bis 4, alle früheren Figuren sind zu sehen.
  *  Mittel: Figur 5 bis 7, nur Figur 1 bis 3 (oder 1 und 2) sind zu sehen.
@@ -5691,7 +5708,6 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
     const zuwachs = hoelzchenZuwachs(form)
-    const einNeues = einNeuesWort(form)
     for (let n = 2; n <= 10; n++) {
       if (form === 'sechsecke' && n > 6) continue
       const varianten: number[][] = n <= 4 ? [Array.from({ length: n - 1 }, (_, i) => i + 1)] : n <= 7 ? [[1, 2, 3], [1, 2]] : [[1, 2], [1, 3]]
@@ -5722,18 +5738,65 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
             hinweis1,
             `Bei jeder neuen Figur kommen ${zuwachs} Hölzchen dazu. Von Figur ${letzte} bis Figur ${n} sind es ${schritte === 1 ? '1 Schritt' : `${schritte} Schritte`}. Die neuen Hölzchen der Figur ${n} leuchten im Feld auf.`,
           ],
-          erklaerung: {
-            schritte: [
-              { titel: 'Figur 1', text: `Figur 1 hat ${hoelzchenAnzahl(form, 1)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 1 } },
-              { titel: 'Figur 2 entsteht', text: `Für ${einNeues} kommen ${zuwachs} Hölzchen dazu (grün). Figur 2 hat ${hoelzchenAnzahl(form, 2)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 2, neu: true } },
-              { titel: 'Figur 3 entsteht', text: `Wieder kommen ${zuwachs} Hölzchen dazu. Es kommt jedes Mal gleich viel dazu. Figur 3 hat ${hoelzchenAnzahl(form, 3)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 3, neu: true } },
+          erklaerung: hoelzchenErklaerung(form),
+        })
+      })
+    }
+  }
+  return ergebnis
+}
+
+
+/** Wie viele Hölzchen? Das Kind sagt die Hölzchenzahl der Figur n voraus und tippt sie ein.
+ *  Leicht: Figur 3 und 4 (alle früheren Figuren sind zu sehen). Mittel: Figur 5 und 6. Schwer: Figur 8 bis 10 (nur 2 oder 3 Figuren zu sehen). */
+export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
+    const zuwachs = hoelzchenZuwachs(form)
+    for (const n of [3, 4, 5, 6, 8, 9, 10]) {
+      if (form === 'sechsecke' && n > 6) continue
+      const varianten: number[][] = n <= 4 ? [Array.from({ length: n - 1 }, (_, i) => i + 1)] : n <= 6 ? [[1, 2, 3], [1, 2]] : [[1, 2, 3], [1, 2], [1, 3]]
+      varianten.forEach((zeige, v) => {
+        const ist = hoelzchenAnzahl(form, n)
+        const letzte = zeige[zeige.length - 1]
+        const vorletzte = zeige[zeige.length - 2]
+        const schritte = n - letzte
+        const hinweis1 = vorletzte !== undefined && letzte - vorletzte > 1
+          ? `Figur ${vorletzte} hat ${hoelzchenAnzahl(form, vorletzte)} Hölzchen, Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)}. Das sind ${letzte - vorletzte} Schritte. Wie viele Hölzchen kommen bei einem Schritt dazu?`
+          : `Wie viele Hölzchen kommen von Figur ${vorletzte ?? 1} zu Figur ${letzte} dazu?`
+        ergebnis.push({
+          id: `figur-zahl-${form}-${n}-${v + 1}`,
+          vorlage: 'figur-zahl',
+          schwierigkeit: n <= 4 ? 1 : n <= 6 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Wie viele Hölzchen hat Figur ${n}?`,
+          bild: null,
+          antworten: [{ text: String(ist), feedback: `Richtig! Bei jeder Figur kommen ${zuwachs} Hölzchen dazu. Figur ${n} hat ${ist} Hölzchen.` }],
+          richtig: 0,
+          mischen: false,
+          ohneLevel: true,
+          folge: { form, n, zeige },
+          zahl: {
+            wert: ist,
+            gesamt: -1,
+            nenner: -1,
+            restZahl: -1,
+            etikett: 'Hölzchen:',
+            stellen: 2,
+            rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+            zuWenig: 'Das ist zu wenig. Es kommen bei jeder neuen Figur Hölzchen dazu.',
+            zuViel: 'Das ist zu viel. Schau nochmal, wie viele Hölzchen bei jeder Figur dazukommen.',
+            fehler: [
+              { wert: hoelzchenAnzahl(form, letzte), text: `So viele Hölzchen hat schon Figur ${letzte}. Es kommen noch Hölzchen dazu.` },
+              { wert: zuwachs, text: `${zuwachs} Hölzchen kommen bei jeder Figur dazu. Gesucht sind aber alle Hölzchen von Figur ${n}.` },
             ],
-            merkeTitel: 'Figurenfolge weiterführen',
-            merkeBild: null,
-            merkeHoelzchen: { form, reihe: [1, 2, 3] },
-            merke: `Bei jeder neuen Figur kommt gleich viel dazu.\nHier sind es immer ${zuwachs} Hölzchen mehr.`,
-            kontrolle: null,
           },
+          hinweise: [
+            hinweis1,
+            `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}, bei jedem kommen ${zuwachs} Hölzchen dazu.`,
+          ],
+          erklaerung: hoelzchenErklaerung(form),
         })
       })
     }

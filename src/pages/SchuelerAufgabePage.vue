@@ -11,7 +11,8 @@ import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
-import { figurWort, hoelzchenMasse, hoelzchenPlaetze } from '../api/hoelzchen'
+import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
+import { figurWort, hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -79,7 +80,7 @@ function duellCountdown() {
 onBeforeUnmount(stoppeZeit)
 const runde = ref<Runde | null>(null)
 const nr = ref(0)
-const verlauf = ref<('richtig' | 'falsch' | null)[]>([])
+const verlauf = ref<('richtig' | 'spaeter' | 'falsch' | null)[]>([])
 const gewaehlt = ref<number | null>(null)
 const coinsRunde = ref(0)
 const richtigAnzahl = ref(0)
@@ -150,13 +151,6 @@ const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
 const gelegt = ref<boolean[]>([])
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
-/** Alle Vorgabe-Figuren gleich gross, zusammen nicht breiter als die Karte */
-const legenSkala = computed(() => {
-  const l = aufgabe.value?.legen
-  if (!l) return 1
-  const summe = l.zeige.reduce((a, f) => a + hoelzchenMasse(l.form, f).b * 64 + 36 + 40, 0) + 100
-  return Math.min(1.05, Math.min(700, window.innerWidth - 90) / summe)
-})
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 2 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
@@ -438,7 +432,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     return
   }
   feldZahl.value = 'falsch'
-  versuchRueck.value = zl.fehler?.find((f) => f.wert === w)?.text ?? (w === zl.gesamt ? zl.rueck.gesamt : w === zl.nenner ? zl.rueck.nenner : zl.rueck.rest && w === zl.restZahl ? zl.rueck.rest : zl.rueck.sonst)
+  versuchRueck.value = zl.fehler?.find((f) => f.wert === w)?.text ?? (zl.zuWenig && w < zl.wert ? zl.zuWenig : zl.zuViel && w > zl.wert ? zl.zuViel : w === zl.gesamt ? zl.rueck.gesamt : w === zl.nenner ? zl.rueck.nenner : zl.rueck.rest && w === zl.restZahl ? zl.rueck.rest : zl.rueck.sonst)
   if (versuch.value === 0) {
     versuch.value = 1
     return
@@ -563,7 +557,8 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   if (!a || phase.value !== 'frage') return
   gewaehlt.value = i
   const richtig = i === a.richtig
-  verlauf.value[nr.value] = richtig ? 'richtig' : 'falsch'
+  /* Beim zweiten Versuch richtig: orange (beim ersten Mal nicht gewusst) */
+  verlauf.value[nr.value] = richtig ? (versuch.value === 1 ? 'spaeter' : 'richtig') : 'falsch'
   /* Beim zweiten Versuch richtig: halb so viele Coins, keine Serie, später kein Stern */
   const zweiter = richtig && versuch.value === 1
   let coins = 0
@@ -942,7 +937,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">Prüfen</button>
       </div>
 
-      <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl">
+      <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
+        <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" class="zahl-folge" />
         <label class="zahlfeld">
           <span class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
@@ -977,19 +973,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <div v-else-if="aufgabe.legen" class="eingabe eingabe--legen">
-        <section class="legen-teil" aria-label="Die Figurenfolge">
-          <h4 class="legen-kopf">So sieht die Folge aus</h4>
-          <ul class="legen-vorgabe">
-            <li v-for="f in aufgabe.legen.zeige" :key="f" class="legen-figur">
-              <span class="legen-figurbild"><HoelzchenRaster :form="aufgabe.legen.form" :figur="f" :skala="legenSkala" /></span>
-              <span class="legen-name">Figur {{ f }}</span>
-            </li>
-            <li class="legen-figur legen-figur--gesucht" aria-hidden="true">
-              <span class="legen-frage">?</span>
-              <span class="legen-name">Figur {{ aufgabe.legen.n }}</span>
-            </li>
-          </ul>
-        </section>
+        <HoelzchenFolge :folge="aufgabe.legen" />
         <section class="legen-teil legen-teil--feld" aria-label="Dein Feld">
           <h4 class="legen-kopf">Lege hier Figur {{ aufgabe.legen.n }}</h4>
           <div class="legen-bild">
@@ -1607,6 +1591,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
+.eingabe--zahl.eingabe--folge { flex-wrap: wrap; justify-content: center; }
+.zahl-folge { flex: 1 1 100%; }
+.eingabe--folge .zahlfeld .feld { font-size: 40px; }
 .eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
 .kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }
 /* Brüche ordnen */
@@ -1621,12 +1608,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 /* Färbe-Aufgabe */
 .eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
 .legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
-.legen-kopf { margin: 0; font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
-.legen-vorgabe { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 12px 34px; list-style: none; margin: 0; padding: 0; }
-.legen-figur { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.legen-figurbild { display: flex; align-items: center; min-height: 70px; }
-.legen-name { font-size: 16px; font-weight: 700; color: var(--aufg-text-klein); }
-.legen-figur--gesucht .legen-frage { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 14px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 38px; font-weight: 800; }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
 .legen-fuss { display: flex; align-items: center; justify-content: center; gap: 24px; }
 .legen-zaehler { margin: 0; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 20px; font-weight: 700; color: var(--aufg-text-klein); }
@@ -1734,7 +1715,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
   .eingabe { gap: 14px; }
-  .legen-vorgabe { gap: 10px 18px; }
   .legen-bild { padding: 2px 0; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }

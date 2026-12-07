@@ -8,7 +8,7 @@ import HintergrundBild from './HintergrundBild.vue'
 const emit = defineEmits<{ angekommen: [] }>()
 const props = defineProps<{
   /** Pro Aufgabe: richtig, falsch oder noch offen */
-  verlauf: ('richtig' | 'falsch' | null)[]
+  verlauf: ('richtig' | 'spaeter' | 'falsch' | null)[]
   stufe: number
   figur: string | null
   hintergrund: string | null
@@ -211,6 +211,10 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
           <stop offset="0" class="stop-richtig-1" />
           <stop offset="1" class="stop-richtig-2" />
         </linearGradient>
+        <linearGradient id="knoten-spaeter" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" class="stop-spaeter-1" />
+          <stop offset="1" class="stop-spaeter-2" />
+        </linearGradient>
         <linearGradient id="knoten-falsch" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" class="stop-falsch-1" />
           <stop offset="1" class="stop-falsch-2" />
@@ -240,9 +244,9 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
           <g :class="{ 'knoten-neu': p.status }">
             <ellipse cx="0" cy="22" rx="19" ry="5" class="schatten" />
             <template v-if="p.status">
-              <circle cx="0" cy="0" r="21" :fill="p.status === 'richtig' ? 'url(#knoten-richtig)' : 'url(#knoten-falsch)'" />
+              <circle cx="0" cy="0" r="21" :fill="p.status === 'richtig' ? 'url(#knoten-richtig)' : p.status === 'spaeter' ? 'url(#knoten-spaeter)' : 'url(#knoten-falsch)'" />
               <circle cx="0" cy="0" r="20" class="knoten-ring" />
-              <path v-if="p.status === 'richtig'" d="M-8 1l5.5 5.5 10.5-11.5" class="haken" />
+              <path v-if="p.status === 'richtig' || p.status === 'spaeter'" d="M-8 1l5.5 5.5 10.5-11.5" class="haken" />
               <path v-else d="M-7 -6l14 14M7 -6l-14 14" class="kreuz" />
             </template>
             <template v-else>
@@ -321,10 +325,12 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 /* Hier bist du gerade: erst grau, nach der Antwort wird das Stück grün oder rot */
 .weg--farbe.weg--aktuell { stroke: var(--aufg-weg-grau); stroke-opacity: 0.7; stroke-dashoffset: 0; }
 .weg--farbe.weg--richtig { stroke: var(--aufg-weg-gruen); stroke-opacity: 0.5; stroke-dashoffset: 0; }
+.weg--farbe.weg--spaeter { stroke: var(--aufg-weg-orange); stroke-opacity: 0.5; stroke-dashoffset: 0; }
 .weg--farbe.weg--falsch { stroke: var(--aufg-weg-rot); stroke-opacity: 0.5; stroke-dashoffset: 0; }
 .weg--farbe-punkte { stroke-width: 4; stroke: transparent; stroke-dasharray: 3 14; transition: stroke 0.45s ease; }
 .weg--farbe-punkte.weg--aktuell-punkte { stroke: var(--aufg-weg-grau-hell); }
 .weg--farbe-punkte.weg--richtig-punkte { stroke: var(--aufg-weg-gruen-hell); }
+.weg--farbe-punkte.weg--spaeter-punkte { stroke: var(--aufg-weg-orange-hell); }
 .weg--farbe-punkte.weg--falsch-punkte { stroke: var(--aufg-weg-rot-hell); }
 .knoten-leer--jetzt { stroke: var(--aufg-weg-grau-hell); stroke-width: 3; fill: var(--aufg-knoten-leer); }
 .knoten-ring-jetzt { fill: none; stroke: var(--aufg-weg-grau-hell); stroke-width: 3; opacity: 0.9; }
@@ -335,6 +341,8 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 .schatten { fill: var(--aufg-schatten-mittel); }
 .stop-richtig-1 { stop-color: var(--aufg-knoten-richtig-1); }
 .stop-richtig-2 { stop-color: var(--aufg-knoten-richtig-2); }
+.stop-spaeter-1 { stop-color: var(--aufg-knoten-spaeter-1); }
+.stop-spaeter-2 { stop-color: var(--aufg-knoten-spaeter-2); }
 .stop-falsch-1 { stop-color: var(--aufg-knoten-falsch-1); }
 .stop-falsch-2 { stop-color: var(--aufg-knoten-falsch-2); }
 .knoten-ring { fill: none; stroke: var(--aufg-weiss-leicht); stroke-width: 1.5; }
