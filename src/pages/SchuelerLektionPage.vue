@@ -178,47 +178,35 @@ async function kontrolleFertig() {
     <section v-else-if="ansicht === 'uebersicht'" class="lek__seite">
       <div class="lek__art">Übersicht</div>
       <h2>Was willst du machen?</h2>
-      <div class="lek__kacheln">
-        <button type="button" class="lek__kachel" :class="{ 'lek__kachel--da': lauf.checkin === 'fertig' }" @click="checkInKachel">
-          <span class="lek__kachel-oben">
-            <span class="lek__symbol"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5l2.2 2.2L15.5 9.5" /><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 17h8" /></svg></span>
-            <svg v-if="lauf.checkin === 'fertig'" class="lek__haken" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Gemacht"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-          <span class="lek__kachel-mitte">
-            <span class="lek__kachel-teil">Check-In</span>
-            <span class="lek__kachel-name">Was kannst du schon?</span>
-          </span>
-          <span class="lek__status">
-            <span>{{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : lauf.checkin === 'uebersprungen' ? 'Jetzt machen' : 'Starten' }}</span>
-            <svg class="lek__pfeil" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      <div class="kacheln">
+        <button type="button" class="kachel" :class="{ 'kachel--da': lauf.checkin === 'fertig' }" @click="checkInKachel">
+          <span class="kachel__balken" aria-hidden="true" />
+          <span class="kachel__name">Was kannst du schon?</span>
+          <span class="kachel__art">Check-In</span>
+          <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5l2.2 2.2L15.5 9.5" /><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 17h8" /></svg>
+          <span class="kachel__status">
+            <svg v-if="lauf.checkin === 'fertig'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : lauf.checkin === 'uebersprungen' ? 'Jetzt machen' : 'Starten' }}
           </span>
         </button>
-        <button v-for="id in ziele" :key="id" type="button" class="lek__kachel" :class="{ 'lek__kachel--da': gesehen.includes(`grundlage-${id}`) }" @click="grundlageOeffnen(id)">
-          <span class="lek__kachel-oben">
-            <span class="lek__symbol"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg></span>
-            <svg v-if="gesehen.includes(`grundlage-${id}`)" class="lek__haken" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Gemacht"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-          <span class="lek__kachel-mitte">
-            <span class="lek__kachel-teil">Grundlagen</span>
-            <span class="lek__kachel-name">{{ lernzielName(id) }}</span>
-          </span>
-          <span class="lek__status">
-            <span>{{ gesehen.includes(`grundlage-${id}`) ? 'Nochmal ansehen' : 'Anschauen' }}</span>
-            <svg class="lek__pfeil" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="{ 'kachel--da': gesehen.includes(`grundlage-${id}`) }" @click="grundlageOeffnen(id)">
+          <span class="kachel__balken" aria-hidden="true" />
+          <span class="kachel__name">{{ lernzielName(id) }}</span>
+          <span class="kachel__art">Grundlagen</span>
+          <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
+          <span class="kachel__status">
+            <svg v-if="gesehen.includes(`grundlage-${id}`)" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {{ gesehen.includes(`grundlage-${id}`) ? 'Nochmal ansehen' : 'Anschauen' }}
           </span>
         </button>
-        <button type="button" class="lek__kachel" :class="{ 'lek__kachel--da': gesehen.includes('kontrolle') }" @click="ansicht = 'kontrolle'">
-          <span class="lek__kachel-oben">
-            <span class="lek__symbol"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg></span>
-            <svg v-if="gesehen.includes('kontrolle')" class="lek__haken" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Gemacht"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-          </span>
-          <span class="lek__kachel-mitte">
-            <span class="lek__kachel-teil">Lernkontrolle</span>
-            <span class="lek__kachel-name">Kannst du alles?</span>
-          </span>
-          <span class="lek__status">
-            <span>{{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}</span>
-            <svg class="lek__pfeil" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        <button type="button" class="kachel" :class="{ 'kachel--da': gesehen.includes('kontrolle') }" @click="ansicht = 'kontrolle'">
+          <span class="kachel__balken" aria-hidden="true" />
+          <span class="kachel__name">Kannst du alles?</span>
+          <span class="kachel__art">Lernkontrolle</span>
+          <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
+          <span class="kachel__status">
+            <svg v-if="gesehen.includes('kontrolle')" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}
           </span>
         </button>
       </div>
@@ -272,26 +260,21 @@ button { font-family: inherit; cursor: pointer; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 
-.lek__kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: var(--abstand-4); margin-top: var(--abstand-2); }
-.lek__kachel {
-  position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: var(--abstand-3); min-height: 220px; padding: var(--abstand-4) var(--abstand-5); text-align: left;
-  border: 0; border-radius: var(--radius-kachel); color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(rgba(8, 14, 26, 0.32), rgba(8, 14, 26, 0.32)), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+/* Kacheln wie bei den Themen im Solo-Modus */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: var(--abstand-2); }
+.kachel {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 16px 12px;
+  border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell);
+  background: var(--thema-flaeche); box-shadow: var(--thema-schatten); border: 2px solid var(--thema-rand);
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
-.lek__kachel:hover, .lek__kachel:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 22px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
-.lek__kachel-oben { display: flex; align-items: center; justify-content: space-between; }
-.lek__symbol { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
-.lek__haken { flex: none; padding: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); color: var(--aufg-richtig-2); }
-.lek__kachel-mitte { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding-top: 4px; }
-.lek__kachel-teil { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; text-shadow: var(--kachel-text-schatten); }
-.lek__kachel-name { font-size: 28px; font-weight: 700; line-height: 1.12; text-shadow: var(--kachel-text-schatten); }
-.lek__status { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-2); padding: 10px 16px; border-radius: 999px; background: rgba(0, 0, 0, 0.26); font-size: var(--text-normal); font-weight: 700; }
-.lek__kachel:hover .lek__pfeil { transform: translateX(3px); }
-.lek__pfeil { transition: transform 0.2s ease; }
-.lek__kachel--da .lek__status { background: rgba(255, 255, 255, 0.22); }
-@media (prefers-reduced-motion: reduce) { .lek__kachel, .lek__pfeil { transition: none; } }
+.kachel:hover, .kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
+.kachel__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
+.kachel__name { display: flex; align-items: flex-end; justify-content: center; min-height: 3.45em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.kachel__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
+.kachel__symbol { color: var(--k1); margin: 10px 0 8px; }
+.kachel__status { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: var(--k1); }
+@media (prefers-reduced-motion: reduce) { .kachel { transition: none; } }
 
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 260px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }
