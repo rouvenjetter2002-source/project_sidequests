@@ -160,10 +160,6 @@ const gesamtFragen = computed(() => ergebnisse.value.reduce((n, e) => n + e.gesa
 const ampel = (e: { richtig: number; gesamt: number }) => (e.richtig === e.gesamt ? 'gut' : e.richtig > 0 ? 'fast' : 'noch')
 const AMPEL_TEXT = { gut: 'Kannst du schon. Du darfst überspringen.', fast: 'Fast. Schau es dir kurz an.', noch: 'Hier lohnt sich die Grundlage.' }
 const offeneFrage = ref('')
-const hatGrundlage = (id: string) => ziele.value.includes(id)
-function zurGrundlage(id: string) {
-  grundlageOeffnen(id)
-}
 /* 4. Übersicht */
 function checkInKachel() {
   if (lauf.value?.checkin === 'fertig') ansicht.value = 'feedback'
@@ -260,7 +256,6 @@ async function kontrolleFertig() {
               <span class="fb__text">{{ AMPEL_TEXT[ampel(e)] }}</span>
             </div>
             <span class="fb__zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
-            <button v-if="hatGrundlage(e.id)" type="button" class="fb__knopf" @click="zurGrundlage(e.id)">Grundlage anschauen</button>
           </div>
           <ul class="fb__fragen">
             <li v-for="r in e.fragen" :key="r.id" class="fb__frage" :class="r.ok ? 'fb__frage--ok' : 'fb__frage--falsch'">
@@ -401,8 +396,6 @@ button { font-family: inherit; cursor: pointer; }
 .fb__name { font-size: 22px; font-weight: 700; color: var(--aufg-frage-text); }
 .fb__text { font-size: 17px !important; font-weight: 600; color: var(--farbe) !important; }
 .fb__zahl { flex: none; padding: 4px 14px; border-radius: 999px; background: var(--farbe); color: var(--aufg-knopf-text); font-size: 18px; font-weight: 800; }
-.fb__knopf { flex: none; height: 44px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--aufg-chip-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
-.fb__knopf:hover { filter: brightness(1.15); }
 .fb__fragen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .fb__frage { border-radius: 10px; background: var(--aufg-chip-flaeche); }
 .fb__zeile { width: 100%; display: flex; align-items: center; gap: var(--abstand-3); padding: 10px 14px; border: 0; background: transparent; color: var(--aufg-frage-text); font-family: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
