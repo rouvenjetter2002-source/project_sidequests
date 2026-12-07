@@ -1603,7 +1603,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Färbe-Aufgabe */
 .eingabe--legen { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
-.legen-bild { flex: none; width: min(460px, 46vw); padding: 14px; box-sizing: border-box; }
+.legen-bild { flex: none; width: min(520px, 52vw); padding: 14px; box-sizing: border-box; }
 .legen-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 320px; }
 .legen-vorgabe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 22px; list-style: none; margin: 0; padding: 0; }
 .legen-figur { display: flex; flex-direction: column; align-items: center; gap: 4px; }

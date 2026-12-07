@@ -82,26 +82,15 @@ function taste(i: number) {
       <line
         v-if="feld"
         class="hr__platz"
-        :class="{ 'hr__platz--voll': voll(h.i) }"
         :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)"
         :stroke-width="DICKE + 2"
         stroke-linecap="round"
       />
-      <line
-        v-if="voll(h.i)"
-        class="hr__holz"
-        :class="{ 'hr__holz--hell': hell === h.fig, 'hr__holz--falsch': falsch?.[h.i], 'hr__holz--neu': feld }"
-        :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)"
-        :stroke-width="DICKE"
-        stroke-linecap="round"
-      />
-      <line
-        v-else-if="hell === h.fig"
-        class="hr__holz hr__holz--hell hr__holz--geist"
-        :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)"
-        :stroke-width="DICKE"
-        stroke-linecap="round"
-      />
+      <g class="hr__holz" :class="{ 'hr__holz--voll': voll(h.i), 'hr__holz--hell': hell === h.fig, 'hr__holz--falsch': falsch?.[h.i] }">
+        <line class="hr__rand" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE + 3" stroke-linecap="round" />
+        <line class="hr__koerper" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE" stroke-linecap="round" />
+        <line class="hr__glanz" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" stroke-width="3" stroke-linecap="round" />
+      </g>
       <line
         v-if="feld"
         class="hr__treffer"
@@ -124,24 +113,31 @@ function taste(i: number) {
 .hr { display: block; max-width: 100%; height: auto; overflow: visible; }
 .hr--feld { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .hr__platz { stroke: var(--aufg-faerbe-leer); transition: stroke 0.2s; pointer-events: none; }
-.hr__platz--voll { stroke: transparent; }
-.hr__holz { stroke: var(--hoelzchen); transition: stroke 0.2s; pointer-events: none; }
-.hr__holz--neu { animation: holz-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
-.hr__holz--hell { stroke: var(--hoelzchen-hell); }
-.hr__holz--geist { opacity: 0.55; stroke-dasharray: 6 10; }
-.hr__holz--falsch { stroke: var(--aufg-falsch); }
+/* Ein Hölzchen: dunkler Rand, helles Holz, schmaler Glanz. Es wächst aus der Mitte seines Platzes und schrumpft wieder, wenn man es wegnimmt. */
+.hr__holz {
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+}
+.hr__holz--voll { opacity: 1; transform: scale(1); transition: opacity 0.12s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.hr__rand { stroke: var(--hoelzchen-rand); transition: stroke 0.2s; }
+.hr__koerper { stroke: var(--hoelzchen); transition: stroke 0.2s; }
+.hr__glanz { stroke: var(--hoelzchen-glanz); opacity: 0.7; transform: translateY(-1.5px); }
+.hr__holz--hell { opacity: 1; transform: scale(1); }
+.hr__holz--hell:not(.hr__holz--voll) { opacity: 0.55; }
+.hr__holz--hell .hr__koerper { stroke: var(--hoelzchen-hell); }
+.hr__holz--falsch .hr__koerper { stroke: var(--aufg-falsch); }
 .hr__treffer { stroke: transparent; cursor: pointer; outline: none; }
 .hr--gesperrt .hr__treffer { cursor: default; }
 @media (hover: hover) {
-  .hr:not(.hr--gesperrt) .hr__treffer:hover ~ * { opacity: 1; }
-  .hr__platz:has(+ .hr__treffer:hover), .hr__platz:has(+ .hr__holz + .hr__treffer:hover) { stroke: var(--aufg-faerbe-hover); }
+  .hr:not(.hr--gesperrt) .hr__platz:has(+ .hr__holz + .hr__treffer:hover) { stroke: var(--aufg-faerbe-hover); }
 }
 .hr__treffer:focus-visible { stroke: var(--aufg-gold-1); stroke-opacity: 0.5; }
-@keyframes holz-pop {
-  0% { opacity: 0; stroke-width: 4; }
-  100% { opacity: 1; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hr__holz--neu { animation: none; }
+  .hr__holz, .hr__holz--voll { transition: none; }
 }
 </style>
