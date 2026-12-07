@@ -3,11 +3,12 @@
    Die Seiten stehen nicht fest: Check-In, Grundlagen, Üben und Lernkontrolle wählt die Webseite nach dem, was das Kind kann (lektionLauf.ts).
    Nach jeder Seite wird der Stand gespeichert, so geht es nach dem Neuanmelden dort weiter.
    Die Aufgaben selbst fehlen noch: eine Platzhalter-Fläche lässt das Ergebnis einer Seite einstellen, damit man die Anpassung ausprobieren kann. */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionLauf, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
 import { erledige, neuerLauf, type SeitenErgebnis } from '../api/lektionLauf'
 import { testSchuelerId } from '../composables/testSchueler'
+import LernenKopf from '../components/schueler/LernenKopf.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 const route = useRoute()
@@ -56,6 +57,14 @@ watch(jetzt, (j) => (ansicht.value = j), { immediate: true })
 const seite = computed<LektionSeite | null>(() => alle.value[ansicht.value] ?? null)
 const istJetzt = computed(() => ansicht.value === jetzt.value)
 const kurz = (s: LektionSeite) => beschreibe(s).art
+/** Zweite Zeile der Kachel: das Lernziel (beim Check-In und bei der Lernkontrolle gibt es keins) */
+const unterzeile = (s: LektionSeite) => (s.art === 'erklaerung' || s.art === 'uebung' ? lernzielName(s.lernzielId) : '')
+/* Die Kachel der angezeigten Seite bleibt sichtbar, auch wenn viele Seiten da sind */
+const kacheln = ref<HTMLElement | null>(null)
+watch(ansicht, async () => {
+  await nextTick()
+  kacheln.value?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+})
 
 /** Titel und kurzer Text einer Seite */
 function beschreibe(s: LektionSeite): { art: string; titel: string; text: string } {
@@ -107,30 +116,27 @@ async function vonVorn() {
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
     <ZurueckKnopf :ziel="zielThema" :name="themaName" />
-    <header class="lek__kopf">
-      <div class="lek__klein">{{ lektion.klasse }} · {{ niveauName }}</div>
-      <h1>{{ lektion.name }}</h1>
-    </header>
+    <LernenKopf :klein="`${lektion.klasse} · Lektion · ${niveauName}`" :titel="lektion.name">
+      <span class="lek__prozent" :aria-label="`${lauf.prozent} Prozent gelöst`">{{ lauf.prozent }} %</span>
+    </LernenKopf>
 
     <!-- Alle Seiten auf einen Blick: anklicken zum Hin- und Herwechseln -->
-    <nav class="lek__uebersicht" aria-label="Seiten der Lektion">
-      <ol>
-        <li v-for="(s, i) in alle" :key="i">
-          <button
-            type="button"
-            class="lek__punkt"
-            :class="{ 'lek__punkt--da': i < jetzt || lauf.erledigt, 'lek__punkt--jetzt': i === jetzt && !lauf.erledigt, 'lek__punkt--ansicht': i === ansicht && !lauf.erledigt }"
-            :aria-label="`Seite ${i + 1}: ${kurz(s)}`"
-            :aria-current="i === ansicht ? 'step' : undefined"
-            :title="kurz(s)"
-            @click="ansicht = i"
-          >
-            <svg v-if="i < jetzt || lauf.erledigt" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            <template v-else>{{ i + 1 }}</template>
-          </button>
-        </li>
-      </ol>
-      <span class="lek__prozent">{{ lauf.prozent }} %</span>
+    <nav ref="kacheln" class="lek__uebersicht" aria-label="Seiten der Lektion">
+      <button
+        v-for="(s, i) in alle"
+        :key="i"
+        type="button"
+        class="lek__kachel"
+        :class="{ 'lek__kachel--da': i < jetzt || lauf.erledigt, 'lek__kachel--jetzt': i === jetzt && !lauf.erledigt, 'lek__kachel--ansicht': i === ansicht && !lauf.erledigt }"
+        :aria-current="i === ansicht ? 'step' : undefined"
+        @click="ansicht = i"
+      >
+        <span class="lek__kachel-art">
+          {{ kurz(s) }}
+          <svg v-if="i < jetzt || lauf.erledigt" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="gemacht"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+        </span>
+        <span v-if="unterzeile(s)" class="lek__kachel-ziel">{{ unterzeile(s) }}</span>
+      </button>
     </nav>
 
     <!-- Geschafft -->
@@ -186,22 +192,21 @@ async function vonVorn() {
 <style scoped>
 .lek { display: flex; flex-direction: column; gap: var(--abstand-4); color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
-.lek__kopf { border-left: 4px solid var(--k1); padding-left: var(--abstand-3); }
-.lek__klein { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--k1); }
-.lek__kopf h1 { margin: 2px 0 0; font-size: 34px; line-height: 1.1; }
+.lek__prozent { font-size: 40px; font-weight: 700; text-shadow: var(--kachel-text-schatten); }
 
-.lek__uebersicht { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
-.lek__uebersicht ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.lek__punkt {
-  width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%;
-  border: 2px solid var(--thema-rand); background: rgba(255, 255, 255, 0.04); color: var(--farbe-text-leise); font-size: var(--text-klein); font-weight: 700;
-  transition: border-color 0.15s ease, background 0.15s ease;
+.lek__uebersicht { display: flex; gap: var(--abstand-2); overflow-x: auto; padding: 4px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.lek__kachel {
+  position: relative; flex: none; width: 240px; min-height: 62px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: var(--abstand-2) var(--abstand-3);
+  border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); box-shadow: var(--thema-schatten);
+  color: var(--farbe-text-leise); text-align: left; scroll-snap-align: center; opacity: 0.7; transition: transform 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
 }
-.lek__punkt:hover { border-color: color-mix(in srgb, var(--k1) 60%, transparent); }
-.lek__punkt--da { background: color-mix(in srgb, var(--k1) 28%, transparent); border-color: transparent; color: var(--farbe-text-hell); }
-.lek__punkt--jetzt { border-color: var(--k1); color: var(--farbe-text-hell); }
-.lek__punkt--ansicht { background: var(--k1); border-color: var(--k1); color: var(--farbe-text-hell); }
-.lek__prozent { flex: none; font-size: var(--text-gross); font-weight: 700; color: var(--farbe-text-leise); }
+.lek__kachel:hover { opacity: 1; transform: translateY(-2px); }
+.lek__kachel--da { opacity: 0.9; }
+.lek__kachel--jetzt { opacity: 1; }
+.lek__kachel--ansicht { opacity: 1; border-color: var(--k1); color: var(--farbe-text-hell); }
+.lek__kachel-art { display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-2); font-size: var(--text-normal); font-weight: 700; color: inherit; }
+.lek__kachel-art svg { flex: none; color: var(--k1); }
+.lek__kachel-ziel { font-size: var(--text-klein); font-weight: 500; line-height: 1.2; color: var(--farbe-text-leise); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .lek__seite {
   position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--abstand-3); justify-content: center; align-items: center; text-align: center;
@@ -227,5 +232,5 @@ button { font-family: inherit; cursor: pointer; }
 .lek__weiter:active { transform: translateY(1px); }
 .lek__zweit { display: inline-flex; align-items: center; gap: var(--abstand-1); padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius); border: 2px solid var(--thema-rand); background: transparent; color: var(--farbe-text-leise); font-weight: 600; font-size: var(--text-normal); }
 .lek__zweit:hover { color: var(--farbe-text-hell); border-color: color-mix(in srgb, var(--k1) 50%, transparent); }
-@media (max-width: 760px) { .lek__kopf h1 { font-size: 26px; } .lek__seite h2 { font-size: 30px; } .lek__uebersicht { align-items: flex-start; } }
+@media (max-width: 760px) { .lek__seite h2 { font-size: 30px; } .lek__kachel { width: 160px; } .lek__prozent { font-size: 30px; } }
 </style>
