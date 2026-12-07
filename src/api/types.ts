@@ -680,10 +680,11 @@ export type LektionSeite =
 
 /** Die drei Niveaus (Differenzierung) einer Lektion; das Kind wählt selbst */
 export type Niveau = 'leicht' | 'mittel' | 'schwer'
-export const NIVEAUS: { id: Niveau; name: string; text: string }[] = [
-  { id: 'leicht', name: 'Leicht', text: 'Einfache Aufgaben' },
-  { id: 'mittel', name: 'Mittel', text: 'Aufgaben in mittlerer Schwierigkeit' },
-  { id: 'schwer', name: 'Schwer', text: 'Anspruchsvolle Aufgaben' },
+/** «sterne»: so viele Sterne gibt es für den Abschluss des Niveaus */
+export const NIVEAUS: { id: Niveau; name: string; text: string; sterne: number }[] = [
+  { id: 'leicht', name: 'Leicht', text: 'Einfache Aufgaben', sterne: 1 },
+  { id: 'mittel', name: 'Mittel', text: 'Aufgaben in mittlerer Schwierigkeit', sterne: 2 },
+  { id: 'schwer', name: 'Schwer', text: 'Anspruchsvolle Aufgaben', sterne: 3 },
 ]
 
 /** Was ein Niveau einer Lektion enthält: eigene Lernziele und eigene Seiten (Einstufungstest, Erklärungen, Üben, Lernkontrolle) */

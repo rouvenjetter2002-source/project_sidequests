@@ -3,7 +3,7 @@
   Nur über src/api/index.ts verwenden, nie direkt aus einer Seite.
 */
 import type { Api } from './index'
-import { RAENGE } from './types'
+import { RAENGE, NIVEAUS } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
@@ -202,14 +202,14 @@ function faecherFuer(s: Schueler): Fach[] {
   return s.id === NEU_ANGEMELDET ? faecher.filter((f) => !f.istEigenerKurs) : faecher
 }
 
-/** Sterne aus den Lektionen: pro Lektion und Niveau ein Stern, den es für den Abschluss gibt */
+/** Sterne aus den Lektionen: Abschluss eines Niveaus gibt leicht 1, mittel 2, schwer 3 Sterne (6 pro Lektion) */
 function lektionSterne(s: Schueler, fachId?: string): { erreicht: number; max: number } {
   let erreicht = 0
   let max = 0
   for (const l of LEKTIONEN.filter((x) => !fachId || x.fachId === fachId)) {
-    for (const n of ['leicht', 'mittel', 'schwer'] as Niveau[]) {
-      max += 1
-      if ((lektionStand[`${s.id}:${l.id}:${n}`] ?? 0) >= l.niveaus[n].seiten.length) erreicht += 1
+    for (const n of NIVEAUS) {
+      max += n.sterne
+      if ((lektionStand[`${s.id}:${l.id}:${n.id}`] ?? 0) >= l.niveaus[n.id].seiten.length) erreicht += n.sterne
     }
   }
   return { erreicht, max }

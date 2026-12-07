@@ -100,8 +100,8 @@ function zurueck() {
     <h2 class="lek__frage">Welches Niveau möchtest du machen?</h2>
     <div class="lek__wahl">
       <button v-for="n in NIVEAUS" :key="n.id" type="button" class="lek__niveau" :class="NIVEAU_FARBE[n.id]" @click="waehle(n.id)">
-        <span class="lek__sterne" role="img" :aria-label="prozentVon(n.id) >= 100 ? 'Stern erreicht' : 'Stern noch nicht erreicht'">
-          <img :src="symbolBilder.stern" alt="" :class="{ aus: prozentVon(n.id) < 100 }" />
+        <span class="lek__sterne" role="img" :aria-label="`${prozentVon(n.id) >= 100 ? n.sterne : 0} von ${n.sterne} Sternen`">
+          <img v-for="i in n.sterne" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: prozentVon(n.id) < 100 }" />
         </span>
         <span class="lek__niveau-name">{{ n.name }}</span>
         <span class="lek__niveau-ziele">{{ lektion.niveaus[n.id].lernziele.length }} {{ lektion.niveaus[n.id].lernziele.length === 1 ? 'Lernziel' : 'Lernziele' }}</span>
@@ -157,7 +157,7 @@ button { font-family: inherit; cursor: pointer; }
   transition: transform 0.22s ease, filter 0.22s ease;
 }
 .lek__niveau:hover, .lek__niveau:focus-visible { transform: translateY(-3px); filter: brightness(1.05); }
-.lek__sterne { display: flex; height: 56px; }
+.lek__sterne { display: flex; gap: 4px; height: 56px; }
 .lek__sterne img { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }
 .lek__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
 .lek__niveau-name { font-size: 56px; font-weight: 700; line-height: 1.05; text-shadow: var(--kachel-text-schatten); }

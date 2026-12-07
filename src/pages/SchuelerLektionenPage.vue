@@ -37,6 +37,9 @@ const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
 }
 /** Die Lektion zeigt den weitesten Stand über alle Niveaus; ein Stern pro abgeschlossenes Niveau */
 const weitester = (l: Lektion) => Math.max(...NIVEAUS.map((n) => prozent(l, n.id)))
+const SUMME = NIVEAUS.reduce((a, n) => a + n.sterne, 0)
+/** Erreichte Sterne einer Lektion: ein abgeschlossenes Niveau gibt alle seine Sterne */
+const sterneVon = (l: Lektion) => NIVEAUS.reduce((a, n) => a + (prozent(l, n.id) >= 100 ? n.sterne : 0), 0)
 const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })))
 </script>
 
@@ -58,8 +61,10 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
           <span class="lekt__stand">
             <span class="lekt__bahn" role="progressbar" :aria-valuenow="weitester(l)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weitester(l)} Prozent bearbeitet`"><span class="lekt__fuell" :style="{ width: `${weitester(l)}%` }" /></span>
             <span class="lekt__prozent">{{ weitester(l) }} %</span>
-            <span class="lekt__sterne" role="img" :aria-label="`${NIVEAUS.filter((n) => prozent(l, n.id) >= 100).length} von 3 Sternen`">
-              <img v-for="n in NIVEAUS" :key="n.id" :src="symbolBilder.stern" alt="" :class="{ aus: prozent(l, n.id) < 100 }" />
+            <span class="lekt__sterne" role="img" :aria-label="`${sterneVon(l)} von ${SUMME} Sternen`">
+              <span v-for="n in NIVEAUS" :key="n.id" class="lekt__gruppe-sterne">
+                <img v-for="i in n.sterne" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: prozent(l, n.id) < 100 }" />
+              </span>
             </span>
           </span>
         </button>
@@ -91,11 +96,12 @@ button { font-family: inherit; cursor: pointer; }
 }
 .lekt__kachel:hover, .lekt__kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.05); }
 .lekt__oben { display: flex; align-items: center; gap: var(--abstand-3); }
-.lekt__stand { display: flex; align-items: center; gap: var(--abstand-2); }
+.lekt__stand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2); }
 .lekt__bahn { flex: 1; height: 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
 .lekt__fuell { display: block; height: 100%; border-radius: 999px; background: var(--farbe-text-hell); }
 .lekt__prozent { min-width: 3.2em; text-align: right; font-size: var(--text-normal); font-weight: 700; text-shadow: var(--kachel-text-schatten); }
-.lekt__sterne { display: flex; gap: 3px; }
+.lekt__sterne { display: flex; gap: 10px; flex-basis: 100%; }
+.lekt__gruppe-sterne { display: flex; gap: 1px; }
 .lekt__sterne img { height: 24px; width: auto; display: block; filter: var(--stat-schatten); }
 .lekt__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
 .lekt__nr { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.25); font-size: 26px; font-weight: 800; text-shadow: var(--kachel-text-schatten); }
