@@ -72,6 +72,14 @@ watch(
   { immediate: true },
 )
 
+function obenZurueck() {
+  if (ansicht.value === 'uebersicht' || ansicht.value === 'start') router.push(zielThema.value)
+  else {
+    warnung.value = false
+    ansicht.value = 'uebersicht'
+  }
+}
+
 async function speichern(neu: Partial<LektionLauf>) {
   if (!lauf.value) return
   lauf.value = { ...lauf.value, ...neu }
@@ -180,17 +188,16 @@ async function kontrolleFertig() {
 
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
-    <!-- In der Übersicht gibt es «Zurück» zu den Lektionen statt «Beenden» -->
-    <ZurueckKnopf v-if="ansicht === 'uebersicht'" :ziel="zielThema" name="Lektionen" />
+    <!-- Oben links immer «Zurück» (kein «Beenden»): aus der Übersicht zu den Lektionen, sonst in die Übersicht (vor dem Check-In zu den Lektionen) -->
+    <button type="button" class="lek__zurueck" @click="obenZurueck">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      {{ ansicht === 'uebersicht' || ansicht === 'start' ? 'Lektionen' : 'Übersicht' }}
+    </button>
     <div class="lek__titelzeile">
       <div>
         <div class="lek__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
         <h1 class="lek__titel">{{ lektion.name }}</h1>
       </div>
-      <button v-if="ansicht !== 'uebersicht'" type="button" class="lek__beenden" @click="router.push(zielThema)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-        Beenden
-      </button>
     </div>
 
     <!-- Oben: wie viel ist schon bearbeitet -->
@@ -350,6 +357,9 @@ async function kontrolleFertig() {
 <style scoped>
 .lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
 button { font-family: inherit; cursor: pointer; }
+.lek__zurueck { display: inline-flex; align-items: center; gap: var(--abstand-1); align-self: flex-start; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); }
+.lek__zurueck:hover { color: var(--farbe-text-hell); }
+@media (max-width: 760px) { .lek__zurueck { min-height: 44px; font-size: 18px; } }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
 .lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
