@@ -60,7 +60,7 @@ export const LERNZIELE_BRUECHE: Lernziel[] = [
   Thema «Gleichungen» hat noch keine Lernziele.
 */
 export const LERNZIELE_TERME: Lernziel[] = [
-  { id: 'tv-figurenfolgen-weiter', name: 'Figurenfolgen weiterführen und darstellen', vorlagen: [] },
+  { id: 'tv-figurenfolgen-weiter', name: 'Figurenfolgen weiterführen und darstellen', vorlagen: ['figur-legen'] },
   { id: 'tv-figurenfolgen-term', name: 'Figurenfolgen mit einem Term beschreiben', vorlagen: [] },
   { id: 'tv-terme-x', name: 'Terme mit x finden', vorlagen: [] },
   { id: 'tv-proportional', name: 'Proportionale Situationen erkennen', vorlagen: [] },

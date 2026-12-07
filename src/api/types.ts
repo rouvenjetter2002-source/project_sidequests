@@ -366,6 +366,15 @@ export interface Aufgabe {
   eingabe2?: AufgabeEingabeZwei
   /** Zahl-Aufgabe: Das Kind tippt eine einzelne Zahl. «antworten» enthält nur die richtige Zahl als Text. */
   zahl?: AufgabeZahl
+  /** Figur-legen-Aufgabe: Das Kind legt Hölzchen zur Figur n. «antworten» enthält nur die richtige Lösung als Text. */
+  legen?: AufgabeLegen
+}
+
+/** Figur legen: Figur n der Folge wird aus Hölzchen gelegt. Zur Hilfe stehen die Figuren aus «zeige» oben. */
+export interface AufgabeLegen {
+  form: 'quadrate' | 'dreiecke'
+  n: number
+  zeige: number[]
 }
 
 /** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */

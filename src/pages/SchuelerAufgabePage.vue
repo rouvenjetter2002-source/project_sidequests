@@ -10,6 +10,8 @@ import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
+import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
+import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -128,7 +130,7 @@ watch(versuchRueck, async (t) => {
   const el = document.querySelector<HTMLElement>('.versuch')
   el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
 })
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
@@ -144,6 +146,39 @@ const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
 const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
+/** Figur-legen-Aufgabe: welche Plätze ein Hölzchen haben, und welche nach dem Prüfen falsch sind */
+const gelegt = ref<boolean[]>([])
+const gelegtFalsch = ref<boolean[] | undefined>(undefined)
+const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
+const legenHell = computed(() => (gekaufteHinweise.value.length >= 2 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
+function legenUmschalten(i: number) {
+  if (phase.value !== 'frage') return
+  gelegt.value[i] = !gelegt.value[i]
+  gelegtFalsch.value = undefined
+}
+function pruefenLegen(quelle: HTMLElement | null) {
+  const l = aufgabe.value?.legen
+  if (!l || phase.value !== 'frage' || gelegtAnzahl.value === 0) return
+  const plaetze = hoelzchenPlaetze(l.form, l.n + 1)
+  const fehlt = plaetze.filter((p, i) => p.fig <= l.n && !gelegt.value[i]).length
+  const zuViel = plaetze.filter((p, i) => p.fig > l.n && gelegt.value[i]).length
+  if (fehlt === 0 && zuViel === 0) {
+    antworten(0, quelle)
+    return
+  }
+  const wort = (x: number) => (x === 1 ? '1 Hölzchen' : `${x} Hölzchen`)
+  const form = l.form === 'quadrate' ? 'Quadrate' : 'Dreiecke'
+  gelegtFalsch.value = plaetze.map((p, i) => p.fig > l.n && !!gelegt.value[i])
+  versuchRueck.value = fehlt > 0 && zuViel > 0 ? `Die Hölzchen bilden noch keine ${form} in einer Reihe.` : fehlt > 0 ? `Es ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${wort(fehlt)}.` : `Du hast ${wort(zuViel)} zu viel.`
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
+  /* Zweiter Fehler: Das Feld zeigt die richtige Figur */
+  gelegt.value = plaetze.map((p) => p.fig <= l.n)
+  gelegtFalsch.value = undefined
+  antworten(1, quelle)
+}
 function faerbeSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
   gefaerbt.value[i] = wert
@@ -238,6 +273,8 @@ function neueAufgabe() {
   feldZ.value = ''
   feldN.value = ''
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
+  gelegt.value = Array(aufgabe.value?.legen ? hoelzchenPlaetze(aufgabe.value.legen.form, aufgabe.value.legen.n + 1).length : 0).fill(false)
+  gelegtFalsch.value = undefined
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
@@ -739,6 +776,10 @@ function taste(e: KeyboardEvent) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
     }
+    if (aufgabe.value.legen) {
+      if (e.key === 'Enter') { e.preventDefault(); pruefenLegen(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.faerben) {
       if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.matches('.teil')) { e.preventDefault(); pruefenFaerben(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -779,6 +820,7 @@ const frageFaktor = computed(() => {
 const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
+  if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
@@ -924,6 +966,23 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <div class="faerbe-seite">
           <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe den Punkt auf die richtige Stelle.</p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">Prüfen</button>
+        </div>
+      </div>
+
+      <div v-else-if="aufgabe.legen" class="eingabe eingabe--legen">
+        <ul class="legen-vorgabe" aria-label="Vorgegebene Figuren">
+          <li v-for="f in aufgabe.legen.zeige" :key="f" class="legen-figur">
+            <HoelzchenRaster :form="aufgabe.legen.form" :figur="f" />
+            <span class="legen-name">Figur {{ f }}</span>
+          </li>
+        </ul>
+        <p class="faerbe-hilfe">Tippe auf einen Platz, um ein Hölzchen zu legen. Tippe noch einmal, um es wegzunehmen.</p>
+        <div class="legen-feld">
+          <HoelzchenRaster :form="aufgabe.legen.form" :m="aufgabe.legen.n + 1" :gelegt="gelegt" :gesperrt="phase !== 'frage'" :hell="legenHell" :falsch="gelegtFalsch" @umschalten="legenUmschalten" />
+        </div>
+        <div class="legen-fuss">
+          <span class="legen-zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></span>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">Prüfen</button>
         </div>
       </div>
 
@@ -1543,6 +1602,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
 
 /* Färbe-Aufgabe */
+.eingabe--legen { flex-direction: column; align-items: center; gap: 14px; margin-top: 4px; }
+.legen-vorgabe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 36px; justify-content: center; list-style: none; margin: 0; padding: 0; }
+.legen-figur { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.legen-name { font-size: 15px; color: var(--aufg-text-klein); }
+.legen-feld { display: flex; justify-content: center; width: 100%; }
+.legen-fuss { display: flex; align-items: center; gap: 24px; }
+.legen-zaehler { font-size: 19px; color: var(--aufg-text-klein); }
+.legen-zaehler b { color: var(--aufg-frage-text); }
 .eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
 .faerbebild { flex: none; width: min(340px, 34vh); height: min(340px, 34vh); min-width: 240px; min-height: 240px; padding: 14px; box-sizing: border-box; }
 .faerbe-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 300px; }

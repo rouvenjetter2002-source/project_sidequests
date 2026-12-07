@@ -7,6 +7,7 @@ import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, Erklaerungs
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
+import { hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -5677,4 +5678,45 @@ export function reihenfolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
 
   return aufgaben
+}
+
+
+/* ---------- Thema «Terme und Variablen», Lernziel «Figurenfolgen weiterführen und darstellen» ---------- */
+
+/** Figur legen: Das Kind legt Figur n aus Hölzchen. Figur 1 bis 3 sieht es oben. */
+export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const form of ['quadrate', 'dreiecke'] as const) {
+    const zuwachs = hoelzchenZuwachs(form)
+    for (let n = 2; n <= 8; n++) {
+      const vor = hoelzchenAnzahl(form, n - 1)
+      const ist = hoelzchenAnzahl(form, n)
+      const zeige = n <= 4 ? Array.from({ length: n - 1 }, (_, i) => i + 1) : [1, 2, 3]
+      ergebnis.push({
+        id: `figur-legen-${form}-${n}`,
+        vorlage: 'figur-legen',
+        schwierigkeit: n <= 3 ? 1 : n <= 5 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: `Lege Figur ${n}.`,
+        bild: null,
+        antworten: [{ text: `${ist} Hölzchen`, feedback: `Richtig! Figur ${n} hat ${ist} Hölzchen, ${zuwachs} mehr als Figur ${n - 1}.` }],
+        richtig: 0,
+        mischen: false,
+        legen: { form, n, zeige },
+        hinweise: [
+          `Figur ${n - 1} hat ${vor} Hölzchen. Wie viele kommen bei Figur ${n} dazu?`,
+          `Schau die Figuren oben an: Bei jeder neuen Figur kommen gleich viele Hölzchen dazu. Die neuen Hölzchen leuchten im Feld auf.`,
+        ],
+        erklaerung: {
+          schritte: [],
+          merkeTitel: 'Figurenfolge weiterführen',
+          merkeBild: null,
+          merke: `Bei jeder neuen Figur kommen gleich viele Hölzchen dazu.\nHier sind es ${zuwachs} Hölzchen für ein neues ${form === 'quadrate' ? 'Quadrat' : 'Dreieck'}.`,
+          kontrolle: null,
+        },
+      })
+    }
+  }
+  return ergebnis
 }
