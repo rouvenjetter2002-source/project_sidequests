@@ -13,7 +13,7 @@ import { testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
-type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle'
+type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle' | 'nachschlagen'
 
 const route = useRoute()
 const router = useRouter()
@@ -172,6 +172,22 @@ function checkInKachel() {
   if (lauf.value?.checkin === 'fertig') ansicht.value = 'feedback'
   else starten()
 }
+type Zustand = 'gut' | 'fast' | 'noch'
+const ZUSTAND_TEXT: Record<Zustand, string> = { gut: 'Das kannst du', fast: 'Das kannst du noch nicht ganz', noch: 'Das solltest du noch anschauen' }
+/** Wie gut kann das Kind ein Lernziel? Zuletzt zählt die Lernkontrolle, dann «angeschaut», dann der Check-In. Ohne Check-In: noch nicht. */
+function zustand(id: string): Zustand {
+  const k = lauf.value?.kontrolleErgebnis?.[id]
+  if (k) return k
+  if (gesehen.value.includes(`grundlage-${id}`)) return 'gut'
+  const e = lauf.value?.checkin === 'fertig' ? lauf.value.checkinErgebnis[id] : undefined
+  return e ? ampel(e) : 'noch'
+}
+const offeneGrundlagen = computed(() => ziele.value.filter((z) => zustand(z) !== 'gut').length)
+const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0)
+function nachschlagenOeffnen(id: string) {
+  offeneGrundlage.value = id
+  ansicht.value = 'nachschlagen'
+}
 function grundlageOeffnen(id: string) {
   offeneGrundlage.value = id
   ansicht.value = 'grundlage'
@@ -300,36 +316,41 @@ async function kontrolleFertig() {
     <section v-else-if="ansicht === 'uebersicht'" class="lek__seite">
       <div class="lek__art">Übersicht</div>
       <h2>Was willst du machen?</h2>
+      <button v-if="lauf.checkin !== 'offen'" type="button" class="zeile" @click="checkInKachel">
+        <svg class="zeile__symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5l2.2 2.2L15.5 9.5" /><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 17h8" /></svg>
+        <span class="zeile__text">
+          <template v-if="lauf.checkin === 'fertig'">Check-In: <b>{{ gesamtRichtig }} von {{ gesamtFragen }} richtig</b></template>
+          <template v-else>Check-In: <b>übersprungen</b></template>
+        </span>
+        <span class="zeile__aktion">{{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : 'Jetzt machen' }}</span>
+      </button>
       <div class="kacheln">
-        <button type="button" class="kachel" :class="{ 'kachel--da': lauf.checkin === 'fertig' }" @click="checkInKachel">
-          <span class="kachel__balken" aria-hidden="true" />
-          <span class="kachel__name">Was kannst du schon?</span>
-          <span class="kachel__art">Check-In</span>
-          <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5l2.2 2.2L15.5 9.5" /><rect x="4" y="3.5" width="16" height="17" rx="3" /><path d="M8 17h8" /></svg>
-          <span class="kachel__status">
-            <svg v-if="lauf.checkin === 'fertig'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            {{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : lauf.checkin === 'uebersprungen' ? 'Jetzt machen' : 'Starten' }}
-          </span>
-        </button>
-        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="{ 'kachel--da': gesehen.includes(`grundlage-${id}`) }" @click="grundlageOeffnen(id)">
+        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="`kachel--${zustand(id)}`" @click="grundlageOeffnen(id)">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">{{ lernzielName(id) }}</span>
           <span class="kachel__art">Grundlagen</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
           <span class="kachel__status">
-            <svg v-if="gesehen.includes(`grundlage-${id}`)" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            {{ gesehen.includes(`grundlage-${id}`) ? 'Nochmal ansehen' : 'Anschauen' }}
+            <svg v-if="zustand(id) === 'gut'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {{ ZUSTAND_TEXT[zustand(id)] }}
           </span>
         </button>
-        <button type="button" class="kachel" :class="{ 'kachel--da': gesehen.includes('kontrolle') }" @click="ansicht = 'kontrolle'">
+        <button type="button" class="kachel" :class="{ 'kachel--gesperrt': kontrolleGesperrt, 'kachel--gut': gesehen.includes('kontrolle') }" :disabled="kontrolleGesperrt" @click="ansicht = 'kontrolle'">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">Kannst du alles?</span>
           <span class="kachel__art">Lernkontrolle</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
           <span class="kachel__status">
-            <svg v-if="gesehen.includes('kontrolle')" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            {{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}
+            <template v-if="kontrolleGesperrt">Noch {{ offeneGrundlagen }} {{ offeneGrundlagen === 1 ? 'Grundlage' : 'Grundlagen' }} offen</template>
+            <template v-else>{{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}</template>
           </span>
+        </button>
+      </div>
+      <h3 class="nachschlagen__titel">Nachschlagen</h3>
+      <div class="nachschlagen">
+        <button v-for="id in ziele" :key="id" type="button" class="nachschlagen__knopf" @click="nachschlagenOeffnen(id)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
+          Zusammenfassung: {{ lernzielName(id) }}
         </button>
       </div>
     </section>
@@ -337,13 +358,13 @@ async function kontrolleFertig() {
     <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
     <template v-else>
       <section class="lek__seite">
-        <div class="lek__art">{{ ansicht === 'kontrolle' ? 'Lernkontrolle' : 'Grundlagen' }}</div>
+        <div class="lek__art">{{ ansicht === 'kontrolle' ? 'Lernkontrolle' : ansicht === 'nachschlagen' ? 'Nachschlagen' : 'Grundlagen' }}</div>
         <h2>{{ ansicht === 'kontrolle' ? 'Kannst du alles?' : lernzielName(offeneGrundlage) }}</h2>
-        <p class="lek__platz">{{ ansicht === 'kontrolle' ? 'Hier kommt später die Lernkontrolle.' : 'Hier kommt später der Input der Lehrperson mit Animation und Fragen.' }}</p>
+        <p class="lek__platz">{{ ansicht === 'kontrolle' ? 'Hier kommt später die Lernkontrolle.' : ansicht === 'nachschlagen' ? 'Hier kommt später die Zusammenfassung.' : 'Hier kommt später der Input der Lehrperson mit Animation und Fragen.' }}</p>
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
-        <button type="button" class="lek__weiter" @click="ansicht === 'kontrolle' ? kontrolleFertig() : grundlageFertig()">Fertig</button>
+        <button v-if="ansicht !== 'nachschlagen'" type="button" class="lek__weiter" @click="ansicht === 'kontrolle' ? kontrolleFertig() : grundlageFertig()">Fertig</button>
       </footer>
     </template>
   </div>
@@ -430,6 +451,16 @@ button { font-family: inherit; cursor: pointer; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 
+/* Schmale Zeile für den fertigen Check-In */
+.zeile { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; width: 100%; margin-top: var(--abstand-2); padding: 14px 20px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); color: var(--farbe-text-hell); font-size: 18px; }
+.zeile:hover, .zeile:focus-visible { filter: brightness(1.08); }
+.zeile__symbol { color: var(--k1); }
+.zeile__aktion { font-weight: 700; color: var(--k1); }
+.zeile__aktion::before { content: '·'; margin-right: 12px; color: var(--thema-stufe); }
+.nachschlagen__titel { margin: var(--abstand-4) 0 0; text-align: center; font-size: 22px; }
+.nachschlagen { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: var(--abstand-2); }
+.nachschlagen__knopf { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 12px; background: var(--thema-flaeche); border: 2px solid var(--thema-rand); color: var(--farbe-text-hell); font-size: 17px; font-weight: 600; }
+.nachschlagen__knopf:hover, .nachschlagen__knopf:focus-visible { filter: brightness(1.12); }
 /* Kacheln wie bei den Themen im Solo-Modus */
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: var(--abstand-2); }
 .kachel {
@@ -439,6 +470,14 @@ button { font-family: inherit; cursor: pointer; }
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 .kachel:hover, .kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
+.kachel--gut { --ampel: var(--ampel-gut); }
+.kachel--fast { --ampel: var(--ampel-fast); }
+.kachel--noch { --ampel: var(--ampel-noch); }
+.kachel--gut, .kachel--fast, .kachel--noch { border-color: color-mix(in srgb, var(--ampel) 55%, transparent); }
+.kachel--gut .kachel__status, .kachel--fast .kachel__status, .kachel--noch .kachel__status { color: var(--ampel); font-size: 15px; text-align: center; }
+.kachel--gesperrt { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
+.kachel--gesperrt:hover { transform: none; filter: grayscale(1); }
+.kachel--gesperrt .kachel__status { color: var(--thema-stufe); font-size: 15px; }
 .kachel__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .kachel__name { display: flex; align-items: flex-end; justify-content: center; min-height: 3.45em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .kachel__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }

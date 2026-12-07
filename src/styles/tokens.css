@@ -19,6 +19,10 @@
   --farbe-ok: #47d98f;
   --farbe-warn: #ffc857;
   --farbe-fehler: #ff6b78;
+  /* Lernen-Übersicht: wie gut ein Lernziel sitzt */
+  --ampel-gut: #4ccf74;
+  --ampel-fast: #f0b254;
+  --ampel-noch: #ff6b78;
   --farbe-auf-signal: #1a1204;
   --farbe-abdunkeln: rgba(3, 8, 16, 0.7);
   --farbe-fokus: var(--farbe-akzent);

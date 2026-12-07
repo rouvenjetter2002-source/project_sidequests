@@ -785,6 +785,8 @@ export interface LektionLauf {
   checkinSamen?: number
   /** Rückblick auf den letzten abgeschlossenen Check-In */
   checkinRueckblick?: CheckInRueckblick[]
+  /** Ergebnis der Lernkontrolle pro Lernziel (ersetzt danach die Farben des Check-Ins) */
+  kontrolleErgebnis?: Record<string, 'gut' | 'fast' | 'noch'>
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
