@@ -6,9 +6,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionLauf, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
-import { aktuelleSeite, erledige, neuerLauf, type SeitenErgebnis } from '../api/lektionLauf'
+import { erledige, neuerLauf, type SeitenErgebnis } from '../api/lektionLauf'
 import { testSchuelerId } from '../composables/testSchueler'
-import LernenKopf from '../components/schueler/LernenKopf.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 const route = useRoute()
@@ -48,7 +47,15 @@ watch(
 
 const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
-const seite = computed<LektionSeite | null>(() => (lauf.value ? aktuelleSeite(lauf.value) : null))
+/** Alle Seiten in der Reihenfolge: schon gemacht, jetzt, noch offen (die späteren können sich noch ändern) */
+const alle = computed<LektionSeite[]>(() => (lauf.value ? [...(lauf.value.verlauf ?? []), ...lauf.value.offen] : []))
+const jetzt = computed(() => lauf.value?.verlauf?.length ?? 0)
+/** Welche Seite gerade angezeigt wird (das Kind kann hin- und herblättern) */
+const ansicht = ref(0)
+watch(jetzt, (j) => (ansicht.value = j), { immediate: true })
+const seite = computed<LektionSeite | null>(() => alle.value[ansicht.value] ?? null)
+const istJetzt = computed(() => ansicht.value === jetzt.value)
+const kurz = (s: LektionSeite) => beschreibe(s).art
 
 /** Titel und kurzer Text einer Seite */
 function beschreibe(s: LektionSeite): { art: string; titel: string; text: string } {
@@ -79,6 +86,11 @@ const gut = (id: string) => wahl.value[id] !== false
 async function weiter() {
   const s = seite.value
   if (!lauf.value || !s) return
+  /* Eine Seite, die schon gemacht ist oder noch kommt, wird nur angesehen */
+  if (!istJetzt.value) {
+    ansicht.value++
+    return
+  }
   const richtig = Object.fromEntries(zielListe.value.map((id) => [id, gut(id)]))
   const ergebnis: SeitenErgebnis =
     s.art === 'test' ? { art: 'test', sicher: richtig } : s.art === 'kontrolle' ? { art: 'kontrolle', richtig } : s.art === 'uebung' ? { art: 'uebung', fehler: mitFehlern.value ? Math.max(1, Math.ceil(s.anzahl / 2)) : 0 } : { art: 'erklaerung' }
@@ -95,32 +107,52 @@ async function vonVorn() {
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
     <ZurueckKnopf :ziel="zielThema" :name="themaName" />
-    <LernenKopf :klein="`${lektion.klasse} · Lektion · ${niveauName}`" :titel="lektion.name" />
+    <header class="lek__kopf">
+      <div class="lek__klein">{{ lektion.klasse }} · {{ niveauName }}</div>
+      <h1>{{ lektion.name }}</h1>
+    </header>
 
-    <div class="lek__stand">
-      <span class="lek__bahn" role="progressbar" :aria-valuenow="lauf.prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${lauf.prozent} Prozent gelöst`"><span class="lek__fuell" :style="{ width: `${lauf.prozent}%` }" /></span>
+    <!-- Alle Seiten auf einen Blick: anklicken zum Hin- und Herwechseln -->
+    <nav class="lek__uebersicht" aria-label="Seiten der Lektion">
+      <ol>
+        <li v-for="(s, i) in alle" :key="i">
+          <button
+            type="button"
+            class="lek__punkt"
+            :class="{ 'lek__punkt--da': i < jetzt || lauf.erledigt, 'lek__punkt--jetzt': i === jetzt && !lauf.erledigt, 'lek__punkt--ansicht': i === ansicht && !lauf.erledigt }"
+            :aria-label="`Seite ${i + 1}: ${kurz(s)}`"
+            :aria-current="i === ansicht ? 'step' : undefined"
+            :title="kurz(s)"
+            @click="ansicht = i"
+          >
+            <svg v-if="i < jetzt || lauf.erledigt" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            <template v-else>{{ i + 1 }}</template>
+          </button>
+        </li>
+      </ol>
       <span class="lek__prozent">{{ lauf.prozent }} %</span>
-    </div>
+    </nav>
 
     <!-- Geschafft -->
     <section v-if="lauf.erledigt" class="lek__seite">
-      <svg class="lek__haken" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+      <svg class="lek__haken" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
       <h2>Geschafft!</h2>
       <p>Du kannst alles in dieser Lektion.</p>
       <div class="lek__knoepfe">
         <button type="button" class="lek__weiter" @click="router.push(zielThema)">Fertig</button>
-        <button type="button" class="lek__nochmal" @click="vonVorn">Nochmal von vorn</button>
+        <button type="button" class="lek__zweit" @click="vonVorn">Nochmal von vorn</button>
       </div>
     </section>
 
-    <!-- Die aktuelle Seite -->
+    <!-- Die angezeigte Seite -->
     <template v-else-if="seite && aktuell">
-      <section :key="lauf.gemacht" class="lek__seite">
+      <section :key="`${lauf.gemacht}-${ansicht}`" class="lek__seite">
         <div class="lek__art">{{ aktuell.art }}</div>
         <h2>{{ aktuell.titel }}</h2>
         <p v-if="aktuell.text">{{ aktuell.text }}</p>
+        <p v-if="!istJetzt" class="lek__hinweis">{{ ansicht < jetzt ? 'Diese Seite hast du schon gemacht.' : 'Diese Seite kommt später.' }}</p>
 
-        <div v-if="seite.art !== 'erklaerung'" class="lek__platz">
+        <div v-else-if="seite.art !== 'erklaerung'" class="lek__platz">
           <div class="lek__platz-titel">Platzhalter: So lief es</div>
           <template v-if="zielListe.length">
             <button v-for="id in zielListe" :key="id" type="button" class="lek__wahl" :class="{ 'lek__wahl--nein': !gut(id) }" @click="wahl[id] = !gut(id)">
@@ -136,7 +168,11 @@ async function vonVorn() {
       </section>
 
       <footer class="lek__fuss">
-        <button type="button" class="lek__weiter" @click="weiter">{{ seite.art === 'test' ? 'Starten' : 'Weiter' }}</button>
+        <button v-if="ansicht > 0" type="button" class="lek__zweit" @click="ansicht--">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          Zurück
+        </button>
+        <button type="button" class="lek__weiter" @click="weiter">{{ istJetzt && seite.art === 'test' ? 'Starten' : 'Weiter' }}</button>
       </footer>
     </template>
   </div>
@@ -148,30 +184,48 @@ async function vonVorn() {
 </template>
 
 <style scoped>
-.lek { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
+.lek { display: flex; flex-direction: column; gap: var(--abstand-4); color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
-.lek__stand { display: flex; align-items: center; gap: var(--abstand-3); }
-.lek__bahn { flex: 1; height: 12px; border-radius: 999px; background: var(--thema-flaeche); border: 1px solid var(--thema-rand); overflow: hidden; }
-.lek__fuell { display: block; height: 100%; border-radius: 999px; background: var(--k1); transition: width 0.4s ease; }
-.lek__prozent { min-width: 3.4em; text-align: right; font-size: var(--text-gross); font-weight: 700; }
-.lek__seite {
-  display: flex; flex-direction: column; gap: var(--abstand-3); justify-content: center; align-items: center; text-align: center;
-  min-height: 300px; padding: var(--abstand-5); border-radius: var(--radius-kachel);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow: 0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent), var(--kachel-schatten-aussen);
+.lek__kopf { border-left: 4px solid var(--k1); padding-left: var(--abstand-3); }
+.lek__klein { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--k1); }
+.lek__kopf h1 { margin: 2px 0 0; font-size: 34px; line-height: 1.1; }
+
+.lek__uebersicht { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
+.lek__uebersicht ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lek__punkt {
+  width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%;
+  border: 2px solid var(--thema-rand); background: rgba(255, 255, 255, 0.04); color: var(--farbe-text-leise); font-size: var(--text-klein); font-weight: 700;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
-.lek__art { font-size: var(--text-gross); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
-.lek__seite h2 { margin: 0; font-size: 44px; line-height: 1.1; text-shadow: var(--kachel-text-schatten); max-width: 24ch; }
-.lek__seite p { margin: 0; font-size: var(--text-gross); font-weight: 600; color: var(--fach-kopf-text-leise); }
-.lek__haken { padding: 12px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
-.lek__platz { margin-top: var(--abstand-3); width: min(100%, 460px); display: flex; flex-direction: column; gap: var(--abstand-2); padding: var(--abstand-3); border-radius: var(--radius); background: rgba(0, 0, 0, 0.28); }
-.lek__platz-titel { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
-.lek__wahl { display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-3); padding: var(--abstand-2) var(--abstand-3); border: 0; border-radius: var(--radius-klein); background: rgba(255, 255, 255, 0.14); color: var(--farbe-text-hell); font-size: var(--text-normal); text-align: left; }
-.lek__wahl b { flex: none; padding: 2px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.25); font-size: var(--text-klein); }
-.lek__wahl--nein b { background: var(--aufg-gold-1); color: var(--aufg-knopf-text); }
-.lek__fuss { display: flex; justify-content: flex-end; }
+.lek__punkt:hover { border-color: color-mix(in srgb, var(--k1) 60%, transparent); }
+.lek__punkt--da { background: color-mix(in srgb, var(--k1) 28%, transparent); border-color: transparent; color: var(--farbe-text-hell); }
+.lek__punkt--jetzt { border-color: var(--k1); color: var(--farbe-text-hell); }
+.lek__punkt--ansicht { background: var(--k1); border-color: var(--k1); color: var(--farbe-text-hell); }
+.lek__prozent { flex: none; font-size: var(--text-gross); font-weight: 700; color: var(--farbe-text-leise); }
+
+.lek__seite {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: var(--abstand-3); justify-content: center; align-items: center; text-align: center;
+  min-height: 300px; padding: var(--abstand-5); border-radius: var(--radius-kachel);
+  background: var(--thema-flaeche); border: 2px solid var(--thema-rand); box-shadow: var(--thema-schatten);
+}
+.lek__seite::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
+.lek__art { font-size: var(--text-normal); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--k1); }
+.lek__seite h2 { margin: 0; font-size: 40px; line-height: 1.1; max-width: 24ch; }
+.lek__seite p { margin: 0; font-size: var(--text-gross); font-weight: 500; color: var(--farbe-text-leise); }
+.lek__hinweis { font-size: var(--text-normal); }
+.lek__haken { padding: 12px; border-radius: 50%; background: color-mix(in srgb, var(--k1) 30%, transparent); color: var(--farbe-text-hell); }
+.lek__platz { margin-top: var(--abstand-3); width: min(100%, 460px); display: flex; flex-direction: column; gap: var(--abstand-2); padding: var(--abstand-3); border-radius: var(--radius); background: rgba(0, 0, 0, 0.25); }
+.lek__platz-titel { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--farbe-text-leise); }
+.lek__wahl { display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-3); padding: var(--abstand-2) var(--abstand-3); border: 0; border-radius: var(--radius-klein); background: rgba(255, 255, 255, 0.07); color: var(--farbe-text-hell); font-size: var(--text-normal); text-align: left; }
+.lek__wahl b { flex: none; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--k1) 35%, transparent); font-size: var(--text-klein); }
+.lek__wahl--nein b { background: rgba(255, 255, 255, 0.18); }
+
+.lek__fuss { display: flex; justify-content: space-between; align-items: center; gap: var(--abstand-3); }
 .lek__knoepfe { display: flex; gap: var(--abstand-4); align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }
-.lek__nochmal { padding: var(--abstand-3) var(--abstand-4); border: 0; background: transparent; color: var(--farbe-text-hell); font-weight: 600; font-size: var(--text-gross); text-decoration: underline; }
-.lek__weiter { min-width: 180px; padding: var(--abstand-3) var(--abstand-5); border-radius: var(--radius); border: 0; font-weight: 800; font-size: var(--text-seite); color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); }
-.lek__weiter:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-gold-kante); }
+.lek__weiter { margin-left: auto; min-width: 140px; padding: var(--abstand-3) var(--abstand-5); border: 0; border-radius: var(--radius); font-weight: 700; font-size: var(--text-gross); color: var(--farbe-text-hell); background: linear-gradient(180deg, var(--k2), var(--k3)); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); transition: filter 0.15s ease; }
+.lek__weiter:hover, .lek__weiter:focus-visible { filter: brightness(1.1); }
+.lek__weiter:active { transform: translateY(1px); }
+.lek__zweit { display: inline-flex; align-items: center; gap: var(--abstand-1); padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius); border: 2px solid var(--thema-rand); background: transparent; color: var(--farbe-text-leise); font-weight: 600; font-size: var(--text-normal); }
+.lek__zweit:hover { color: var(--farbe-text-hell); border-color: color-mix(in srgb, var(--k1) 50%, transparent); }
+@media (max-width: 760px) { .lek__kopf h1 { font-size: 26px; } .lek__seite h2 { font-size: 30px; } .lek__uebersicht { align-items: flex-start; } }
 </style>

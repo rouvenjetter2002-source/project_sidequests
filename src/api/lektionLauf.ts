@@ -29,7 +29,7 @@ export function neuerLauf(schuelerId: string, lektion: Lektion, niveau: Niveau):
   const lernziele = lektion.niveaus[niveau].lernziele
   const ziele: Record<string, ZielStand> = {}
   for (const id of lernziele) ziele[id] = { sicher: null, falsch: 0, kontrolleFehler: 0, erreicht: false }
-  return { schuelerId, lektionId: lektion.id, niveau, ziele, offen: [{ art: 'test', lernziele }], gemacht: 0, prozent: 0, erledigt: false }
+  return { schuelerId, lektionId: lektion.id, niveau, ziele, verlauf: [], offen: [{ art: 'test', lernziele }], gemacht: 0, prozent: 0, erledigt: false }
 }
 
 export const aktuelleSeite = (lauf: LektionLauf): LektionSeite | null => lauf.offen[0] ?? null
@@ -99,5 +99,5 @@ export function erledige(lauf: LektionLauf, ergebnis: SeitenErgebnis): LektionLa
     }
   }
 
-  return mitProzent({ ...lauf, ziele, offen, gemacht: lauf.gemacht + 1, erledigt })
+  return mitProzent({ ...lauf, ziele, verlauf: [...(lauf.verlauf ?? []), seite], offen, gemacht: lauf.gemacht + 1, erledigt })
 }

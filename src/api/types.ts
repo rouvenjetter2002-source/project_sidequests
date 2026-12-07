@@ -729,6 +729,8 @@ export interface LektionLauf {
   lektionId: Id
   niveau: Niveau
   ziele: Record<string, ZielStand>
+  /** Die Seiten, die das Kind schon gemacht hat (in der Reihenfolge, damit es zurückblättern kann) */
+  verlauf: LektionSeite[]
   /** Die Seiten, die noch kommen (die erste ist die aktuelle) */
   offen: LektionSeite[]
   /** Anzahl erledigter Seiten */
