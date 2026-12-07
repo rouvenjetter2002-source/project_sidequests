@@ -103,12 +103,13 @@ const SILBER: RahmenMass = {
 
 export const rahmenMasse: Record<string, RahmenMass> = {
   silber: SILBER,
+  /* Der schlichte Rahmen ist aus Farbverläufen gebaut: gleichmässig dick, Fenster überall gleich weit vom Rand */
   schlicht: {
-    rechts: 213.0,
-    oben: -25.7,
-    breite: 264.9,
-    hoehe: 397.4,
-    fenster: { links: 5.76, oben: 5.86, breite: 88.48, hoehe: 85.81 },
+    rechts: 220.5,
+    oben: -14.5,
+    breite: 250,
+    hoehe: 375,
+    fenster: { links: 4.6, oben: 3.1, breite: 90.8, hoehe: 93.8 },
   },
   drachenschuppen: {
     rechts: 220.3,
@@ -120,5 +121,5 @@ export const rahmenMasse: Record<string, RahmenMass> = {
 }
 
 export function masseFuerRahmen(rahmen: string | null): RahmenMass {
-  return (rahmen && rahmenMasse[rahmen]) || SILBER
+  return rahmenMasse[rahmen ?? 'schlicht'] || SILBER
 }

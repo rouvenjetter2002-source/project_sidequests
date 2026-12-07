@@ -27,7 +27,8 @@ const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
 const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
-const rahmen = computed(() => (s.value.rahmen ? rahmenBilder[s.value.rahmen] : undefined))
+/* Der schlichte Rahmen wird aus Farbverläufen gebaut (scharf bei jeder Grösse), alle anderen sind Bilder */
+const rahmen = computed(() => (s.value.rahmen && s.value.rahmen !== 'schlicht' ? rahmenBilder[s.value.rahmen] : undefined))
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
 const lang = computed(() => s.value.spielername.length > 10)
@@ -59,6 +60,7 @@ const fensterPos = computed(() => ({
   <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor }">
     <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
+    <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
 
     <div class="links" :class="{ 'links--neuling': neuling }">
       <RangSchild :rang="start.rang" />
@@ -170,8 +172,42 @@ const fensterPos = computed(() => ({
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 /* Basis-Rahmen: schlichte Fläche rund um das Bild */
-/* Basis-Rahmen ohne Bild: gebürstetes Metall */
-.karte--basis { border-radius: 14px; background: linear-gradient(150deg, #aab6cb 0%, #6b7b97 18%, #38465f 48%, #28344b 70%, #5a6a85 100%); }
+/* Dunklerer Bereich hinter der Karte, damit man ihren Schatten sieht */
+.kartenschatten {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(73.9% - 360px * var(--faktor));
+  width: calc(720px * var(--faktor));
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 58% at 50% 54%, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.34) 55%, rgba(0, 0, 0, 0) 100%);
+}
+/* Der schlichte Rahmen: gebürstetes Metall, Kante oben hell, unten dunkel, innen eine feine Fuge. Alles aus Farbverläufen, deshalb gestochen scharf. */
+.karte--basis {
+  --f: var(--faktor, 1);
+  border-radius: calc(20px * var(--f));
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, rgba(0, 0, 0, 0.04) 1px 2px),
+    linear-gradient(145deg, #f2f6fc 0%, #aab6cb 9%, #6c7c98 26%, #3a4863 52%, #2b3650 72%, #5d6d89 90%, #b4bfd2 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    inset 0 calc(2px * var(--f)) 0 rgba(255, 255, 255, 0.55),
+    inset 0 calc(-2px * var(--f)) 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 calc(10px * var(--f)) rgba(0, 0, 0, 0.35);
+}
+.karte--basis::before {
+  content: '';
+  position: absolute;
+  inset: calc(4px * var(--f));
+  border-radius: calc(16px * var(--f));
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.karte--basis .fenster {
+  border-radius: calc(10px * var(--f));
+  box-shadow: 0 0 0 calc(2px * var(--f)) #121a2c, 0 0 0 calc(3px * var(--f)) rgba(255, 255, 255, 0.28), inset 0 0 calc(18px * var(--f)) rgba(0, 0, 0, 0.3);
+}
 /* Das Bild liegt wie unter Glas: feine dunkle Kante innen und ein heller Schimmer von oben links */
 .fenster { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.28); }
 .fenster::after {
