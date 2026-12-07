@@ -16,6 +16,7 @@ import RechenBild from './RechenBild.vue'
 import BruchReihe from './BruchReihe.vue'
 import TermMaschine from './TermMaschine.vue'
 import TermMerke from './TermMerke.vue'
+import TermGeschichte from './TermGeschichte.vue'
 import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gleichnennerDauer, ketteDauer, mengeDauer, vergleichDauer, zahlenstrahlDauer } from './erklaerungsZeit'
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
@@ -23,9 +24,9 @@ import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gle
 const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
-const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, merke: true }))
+const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, merke: true }))
 const karten = computed(() => [
-  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, gleichnenner: s.gleichnenner, addieren: s.addieren, rechnen: s.rechnen, reihe: s.reihe, maschine: s.maschine, merke: false }))),
+  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, gleichnenner: s.gleichnenner, addieren: s.addieren, rechnen: s.rechnen, reihe: s.reihe, maschine: s.maschine, geschichte: s.geschichte, merke: false }))),
   merkeKarte.value,
 ])
 const karte = ref(0)
@@ -120,7 +121,8 @@ const UMFANG = 2 * Math.PI * 15
     </div>
 
     <div :key="karte" ref="kartenElement" class="erk__karte" :class="{ 'erk__karte--merke': aktuell.merke }" aria-live="polite">
-      <TermMerke v-if="aktuell.merke && aktuell.maschine" :key="`tm${karte}`" :maschine="aktuell.maschine" class="erk__bild" />
+      <TermGeschichte v-if="aktuell.geschichte" :key="`tg${karte}`" :geschichte="aktuell.geschichte" class="erk__bild" />
+      <TermMerke v-else-if="aktuell.merke && aktuell.maschine" :key="`tm${karte}`" :maschine="aktuell.maschine" class="erk__bild" />
       <TermMaschine v-else-if="aktuell.maschine" :key="`t${karte}`" :maschine="aktuell.maschine" class="erk__bild" />
       <BruchReihe v-else-if="aktuell.reihe" :key="`f${karte}`" :reihe="aktuell.reihe" class="erk__bild" />
       <RechenBild v-else-if="aktuell.rechnen" :key="`r${karte}`" :rechnen="aktuell.rechnen" class="erk__bild" />

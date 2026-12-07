@@ -4644,6 +4644,118 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   })
 }
 
+/** Bild zur Frage bei «Term aufstellen»: ein Kästchen x mit Punkten (dazu oder weg) oder mehrere gleiche Kästchen (mal) */
+function termGeschichteSvg(art: 'plus' | 'minus' | 'mal', n: number): string {
+  const stift = '#26324a'
+  const kasten = (px: number, w: number, text: string, farbe: string, schrift: number) =>
+    `<rect x="${px}" y="35" width="${w}" height="70" rx="12" fill="${farbe}" stroke="${stift}" stroke-width="3"/><text x="${px + w / 2}" y="${70 + schrift * 0.35}" text-anchor="middle" font-family="sans-serif" font-size="${schrift}" font-weight="700" fill="${stift}">${text}</text>`
+  let inhalt = ''
+  if (art === 'mal') {
+    inhalt = kasten(40, 80, String(n), '#ffffff', 34) + kasten(140, 80, String(n), '#ffffff', 34) + kasten(240, 80, String(n), '#ffffff', 34) + `<text x="370" y="82" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="700" fill="${stift}">…</text>`
+  } else {
+    const links = 40
+    inhalt = kasten(links, 90, 'x', '#ffd9a0', 38) + `<text x="165" y="82" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="700" fill="${stift}">${art === 'plus' ? '+' : '−'}</text>`
+    const proReihe = 4
+    for (let i = 0; i < n; i++) {
+      const cx = 210 + (i % proReihe) * 34
+      const cy = (n > proReihe ? 52 : 70) + Math.floor(i / proReihe) * 36
+      inhalt += `<circle cx="${cx}" cy="${cy}" r="13" fill="#7ec8e3" stroke="${stift}" stroke-width="2.5"/>`
+      if (art === 'minus') inhalt += `<path d="M${cx - 16} ${cy + 10} L${cx + 16} ${cy - 10}" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>`
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140" width="460" height="140" shape-rendering="geometricPrecision">${inhalt}</svg>`
+}
+
+/**
+ * Vorlage «Term aufstellen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-aufstellen, Multiple Choice).
+ * Eine kurze Geschichte mit x, gesucht ist der passende Term. Drei Typen: dazu (x + a), weg (x − a), mal (a · x). 16 Aufgaben.
+ */
+export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Art = 'plus' | 'minus' | 'mal'
+  type Fall = { art: Art; n: number; satz: string; frage: string; xIst: string }
+  const f = (art: Art, n: number, satz: string, frage: string, xIst: string): Fall => ({ art, n, satz, frage, xIst })
+  const faelle: Fall[] = [
+    f('plus', 4, 'Lea hat x Sticker. Sie bekommt 4 Sticker dazu.', 'Welcher Term zeigt, wie viele Sticker sie jetzt hat?', 'wie viele Sticker Lea hat'),
+    f('plus', 5, 'Tim hat x Karten. Er bekommt 5 Karten dazu.', 'Welcher Term zeigt, wie viele Karten er jetzt hat?', 'wie viele Karten Tim hat'),
+    f('plus', 3, 'Anna hat x Franken. Sie bekommt 3 Franken dazu.', 'Welcher Term zeigt, wie viel Geld sie jetzt hat?', 'wie viel Geld Anna hat'),
+    f('plus', 6, 'Noah hat x Murmeln. Er bekommt 6 Murmeln dazu.', 'Welcher Term zeigt, wie viele Murmeln er jetzt hat?', 'wie viele Murmeln Noah hat'),
+    f('plus', 2, 'Mia hat x Bücher. Sie bekommt 2 Bücher dazu.', 'Welcher Term zeigt, wie viele Bücher sie jetzt hat?', 'wie viele Bücher Mia hat'),
+    f('plus', 7, 'Jan hat x Punkte. Er bekommt 7 Punkte dazu.', 'Welcher Term zeigt, wie viele Punkte er jetzt hat?', 'wie viele Punkte Jan hat'),
+    f('minus', 3, 'Noah hat x Franken. Er gibt 3 Franken aus.', 'Welcher Term zeigt, wie viel Geld er noch hat?', 'wie viel Geld Noah hat'),
+    f('minus', 2, 'Lea hat x Sticker. Sie verschenkt 2 Sticker.', 'Welcher Term zeigt, wie viele Sticker sie noch hat?', 'wie viele Sticker Lea hat'),
+    f('minus', 4, 'Tim hat x Äpfel. Er isst 4 Äpfel.', 'Welcher Term zeigt, wie viele Äpfel er noch hat?', 'wie viele Äpfel Tim hat'),
+    f('minus', 5, 'Anna hat x Karten. Sie verliert 5 Karten.', 'Welcher Term zeigt, wie viele Karten sie noch hat?', 'wie viele Karten Anna hat'),
+    f('mal', 5, 'Eine Packung Stifte kostet 5 Franken. Anna kauft x Packungen.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Packungen Anna kauft'),
+    f('mal', 3, 'Ein Heft kostet 3 Franken. Tim kauft x Hefte.', 'Welcher Term zeigt, wie viel Franken er bezahlt?', 'wie viele Hefte Tim kauft'),
+    f('mal', 4, 'In jeder Schachtel liegen 4 Kugeln. Lea hat x Schachteln.', 'Welcher Term zeigt, wie viele Kugeln es insgesamt sind?', 'wie viele Schachteln Lea hat'),
+    f('mal', 6, 'In einem Päckchen sind 6 Sticker. Noah kauft x Päckchen.', 'Welcher Term zeigt, wie viele Sticker er insgesamt hat?', 'wie viele Päckchen Noah kauft'),
+    f('mal', 8, 'Ein Ticket kostet 8 Franken. Mia kauft x Tickets.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Tickets Mia kauft'),
+    f('mal', 2, 'Jedes Team hat 2 Spieler. Es gibt x Teams.', 'Welcher Term zeigt, wie viele Spieler es insgesamt sind?', 'wie viele Teams es gibt'),
+  ]
+  const term = (a: Art, n: number) => (a === 'plus' ? `x + ${n}` : a === 'minus' ? `x − ${n}` : `${n} · x`)
+
+  const antwortenVon = (c: Fall) => {
+    const { art, n } = c
+    const richtig = {
+      text: term(art, n),
+      feedback:
+        art === 'plus' ? `Richtig! Am Anfang sind es x. Dann kommen ${n} dazu: x + ${n}.` : art === 'minus' ? `Richtig! Am Anfang sind es x. Davon gehen ${n} weg: x − ${n}.` : `Richtig! Es sind x Mal gleich viel, jedes Mal ${n}: ${n} · x.`,
+    }
+    const falsch =
+      art === 'plus'
+        ? [
+            { text: `x − ${n}`, feedback: `Es kommen ${n} dazu. Dazu heisst mehr, also plus.` },
+            { text: `${n} − x`, feedback: `Am Anfang sind es x. Dann kommen ${n} dazu: x + ${n}.` },
+            { text: `${n} · x`, feedback: `Mal heisst: gleich viel, mehrmals. Hier kommen einfach ${n} dazu.` },
+          ]
+        : art === 'minus'
+          ? [
+              { text: `x + ${n}`, feedback: `Es geht etwas weg. Weg heisst weniger, also minus.` },
+              { text: `${n} − x`, feedback: `Am Anfang sind es x. Davon gehen ${n} weg: x − ${n}.` },
+              { text: `${n} · x`, feedback: `Mal heisst: gleich viel, mehrmals. Hier gehen ${n} weg.` },
+            ]
+          : [
+              { text: `${n} + x`, feedback: `Es ist x Mal gleich viel. Das heisst mal, nicht plus: ${n} · x.` },
+              { text: `x − ${n}`, feedback: `Hier geht nichts weg. Es ist x Mal gleich viel: ${n} · x.` },
+              { text: `${n} − x`, feedback: `Hier wird nichts abgezogen. Es ist x Mal gleich viel: ${n} · x.` },
+            ]
+    return [richtig, ...falsch]
+  }
+
+  const erklaerung = (c: Fall): Aufgabe['erklaerung'] => {
+    const g = (phase: 'x' | 'was' | 'term' | 'merke') => ({ art: c.art, n: c.n, phase })
+    const was = c.art === 'plus' ? `Es kommen ${c.n} dazu.\nDas heisst mehr: plus.` : c.art === 'minus' ? `Es gehen ${c.n} weg.\nDas heisst weniger: minus.` : `Immer ${c.n}, und das x Mal.\nDas heisst mehrfach: mal.`
+    const schreibe = c.art === 'mal' ? `Schreibe die Zahl, das Zeichen und x:\n${term(c.art, c.n)}` : `Schreibe x, das Zeichen und die Zahl:\n${term(c.art, c.n)}`
+    return {
+      schritte: [
+        { titel: 'Was ist x?', text: `x steht für eine Zahl, die wir nicht kennen.\nHier: ${c.xIst}.`, bild: null, geschichte: g('x') },
+        { titel: 'Was passiert?', text: was, bild: null, geschichte: g('was') },
+        { titel: 'Term schreiben', text: schreibe, bild: null, geschichte: g('term') },
+      ],
+      merkeTitel: 'Merke dir',
+      merkeBild: null,
+      merkeGeschichte: g('merke'),
+      merke: 'Frage dich: Wird es mehr, weniger oder mehrfach gleich viel?\nDann wählst du das Zeichen.',
+      kontrolle: null,
+    }
+  }
+
+  return faelle.map((c, i) => ({
+    id: `term-aufstellen-${c.art}-${c.n}-${i}`,
+    vorlage: 'term-aufstellen',
+    schwierigkeit: (c.art === 'mal' ? 2 : 1) as Schwierigkeit,
+    themaId,
+    stufe,
+    frage: `${c.satz} ${c.frage}`,
+    bild: { svg: termGeschichteSvg(c.art, c.n), alt: c.art === 'plus' ? `Ein Kästchen mit x und ${c.n} Punkten, die dazukommen.` : c.art === 'minus' ? `Ein Kästchen mit x und ${c.n} durchgestrichenen Punkten, die wegfallen.` : `Mehrere gleiche Kästchen mit der Zahl ${c.n}, x Mal.` },
+    antworten: antwortenVon(c),
+    richtig: 0,
+    mischen: true,
+    hinweise: ['Wofür steht x? Für die Zahl, die wir nicht kennen.', 'Wird es mehr, weniger oder mehrfach so viel?', `Der Term ist ${term(c.art, c.n)}.`],
+    erklaerung: erklaerung(c),
+  }))
+}
+
 /**
  * Vorlage «Gleichungen mit Brüchen» (Brüche, Stufe 7, Lernziel l7-gleichung, Eingabe).
  * «Welcher Bruch fehlt? {1|2} + ? = {5|6}» Zwei leere Felder (Zähler, Nenner), die Antwort muss gekürzt sein.

@@ -301,7 +301,7 @@ export interface ErklaerungsReihe {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -313,6 +313,7 @@ export interface Erklaerung {
   merkeRechnen?: ErklaerungsRechnen
   merkeReihe?: ErklaerungsReihe
   merkeMaschine?: ErklaerungsMaschine
+  merkeGeschichte?: ErklaerungsGeschichte
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -530,6 +531,17 @@ export interface ErklaerungsErweitern {
  * Rechenmaschine für Terme: x geht hinein, der Term wird gerechnet, das Ergebnis kommt heraus.
  * phase: platzhalter (x leuchtet), einsetzen (die Zahl fliegt hinein), rechnen (Ergebnis), mal und rest (Rechnung in zwei Schritten).
  */
+/**
+ * Bild zu «Term aufstellen»: eine kleine Geschichte als Bild.
+ * art: plus (etwas kommt dazu), minus (etwas geht weg), mal (gleich viel, mehrmals). n: die Zahl in der Geschichte.
+ * phase: x (was ist x?), was (was passiert?), term (Term schreiben), merke (alle drei Arten).
+ */
+export interface ErklaerungsGeschichte {
+  art: 'plus' | 'minus' | 'mal'
+  n: number
+  phase: 'x' | 'was' | 'term' | 'merke'
+}
+
 export interface ErklaerungsMaschine {
   typ: 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus'
   a: number
