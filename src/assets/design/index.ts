@@ -37,7 +37,13 @@ const roboterFolge: string[] = Object.keys(roboterBilder).filter((k) => k.starts
 
 /** Steingolem (aus einem Video freigestellt): Ordner figuren/steingolem mit lauf-01… und steht. Weg dazu in steingolemAblauf.ts. */
 const golemBilder = sammle(import.meta.glob<string>('./figuren/steingolem/*.webp', { eager: true, query: '?url', import: 'default' }))
-const golemFolge: string[] = Object.keys(golemBilder).filter((k) => k.startsWith('lauf-')).sort().map((k) => golemBilder[k])
+const golemReihe = (vorsatz: string): string[] =>
+  Object.keys(golemBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => golemBilder[k])
+/** Alle Bilder hintereinander: erst Anlauf, dann Schritt, dann Auslaufen */
+const golemFolge: string[] = [...golemReihe('start'), ...golemReihe('lauf'), ...golemReihe('bremse')]
 
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {

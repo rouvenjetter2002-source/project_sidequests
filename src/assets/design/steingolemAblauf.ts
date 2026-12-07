@@ -1,46 +1,25 @@
 /*
   Ablauf der Steingolem-Animation (aus dem Video «schwerer Gang» gemessen, nicht von Hand ändern).
-  Die Bilder liegen in figuren/steingolem: lauf-01 bis lauf-82 (ein ganzer Schritt-Zyklus zum Wiederholen) und steht.
-  Der Golem läuft pro Station ganze Zyklen. Er geht langsam an, in der Mitte läuft er im Takt des Videos (ein Bild pro Takt),
-  so rutschen die Füsse nicht, egal wie gross die Figur gezeichnet wird.
-  Alle Wege in Bildpunkten der Bilder (Bildhöhe 400).
+  Die Bilder liegen in figuren/steingolem und sind die echten Bilder des Videos (60 pro Sekunde):
+  start (er steht und geht schwer an), lauf (ein Doppelschritt zum Wiederholen), bremse (er läuft aus und kommt ruhig zum Stehen), steht.
+  Das Ende ist also genau das Ende des Videos: beide Füsse stehen am Schluss nebeneinander, kein Bein bleibt angehoben.
+  Alle Wege in Bildpunkten des Videos (Bildhöhe 482).
 */
-import type { Laufplan } from './katzeAblauf'
+import { laufplan, type AblaufDaten } from './katzeAblauf'
 
-export const STEINGOLEM_BREITE = 378
-export const STEINGOLEM_HOEHE = 400
+export const STEINGOLEM_BREITE = 456
+export const STEINGOLEM_HOEHE = 482
 export const STEINGOLEM_FPS = 60
 /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */
 export const STEINGOLEM_UNTEN = 0.029
 
-/** Bilder pro Schritt-Zyklus */
-const N = 82
-/** Weg pro Zyklus (203.5 Bildpunkte im Video, umgerechnet auf Bildhöhe 400) */
-const LDX = 168.9
-/** Bild im Zyklus, das dem Stehen am ähnlichsten sieht (Start und Ende, ist auch das Stehbild) */
-const P0 = 21
+const START_X = [0.0, 0.19, 0.54, 0.94, 1.32, 1.62, 1.87, 2.13, 2.35, 2.56, 2.92, 3.38, 4.02, 4.78, 5.77, 6.92, 8.26, 9.68, 11.28, 12.83, 14.59, 16.35, 18.08, 19.94, 21.75, 23.68, 25.62, 27.58, 29.7, 31.69, 33.76, 35.84, 37.9, 40.01, 42.11, 44.32, 46.52, 48.73, 50.94, 53.09, 55.34, 57.53, 59.85, 62.11, 64.66, 66.97, 69.43, 71.75, 74.0, 75.97, 78.03, 79.95, 81.94, 84.01, 86.14, 88.58, 91.2, 93.81, 96.69, 99.74, 102.83, 105.99, 109.15, 111.9, 114.43, 116.95, 119.47, 122.05, 124.7, 127.37, 130.26, 133.16, 136.11, 138.85, 141.36, 143.73, 145.9, 147.81, 149.73, 151.56, 153.48, 155.33, 157.19, 159.19]
+const LAUF_X = [0.0, 2.48, 4.96, 7.44, 9.93, 12.41, 14.89, 17.37, 19.85, 22.33, 24.81, 27.29, 29.78, 32.26, 34.74, 37.22, 39.7, 42.18, 44.66, 47.15, 49.63, 52.11, 54.59, 57.07, 59.55, 62.03, 64.51, 67.0, 69.48, 71.96, 74.44, 76.92, 79.4, 81.88, 84.37, 86.85, 89.33, 91.81, 94.29, 96.77, 99.25, 101.73, 104.22, 106.7, 109.18, 111.66, 114.14, 116.62, 119.1, 121.59, 124.07, 126.55, 129.03, 131.51, 133.99, 136.47, 138.95, 141.44, 143.92, 146.4, 148.88, 151.36, 153.84, 156.32, 158.81, 161.29, 163.77, 166.25, 168.73, 171.21, 173.69, 176.17, 178.66, 181.14, 183.62, 186.1, 188.58, 191.06, 193.54, 196.03, 198.51, 200.99]
+const BREMSE_X = [0.0, 2.48, 4.96, 7.44, 9.93, 12.41, 14.89, 17.37, 19.85, 22.33, 24.81, 27.29, 29.78, 32.26, 34.74, 37.22, 39.7, 42.18, 44.66, 47.15, 49.63, 52.11, 54.59, 57.07, 59.55, 62.03, 65.91, 68.61, 71.18, 73.65, 76.05, 78.29, 80.57, 82.82, 85.04, 87.22, 89.43, 91.65, 93.97, 96.17, 98.54, 100.9, 103.32, 105.58, 107.87, 110.05, 112.15, 114.1, 116.08, 118.01, 119.95, 121.99, 124.12, 126.4, 128.8, 131.26, 133.87, 136.62, 139.41, 142.24, 145.1, 147.9, 150.49, 152.76, 155.03, 157.35, 159.68, 161.94, 164.25, 166.49, 168.64, 170.62, 172.45, 174.16, 175.73, 177.24, 178.65, 180.08, 181.56, 182.96, 184.33, 185.72, 187.07, 188.38, 189.64, 190.79, 192.04, 193.14, 194.31, 195.45, 196.66, 197.83, 199.08, 200.21, 201.38, 202.29, 203.26, 204.08, 204.88, 205.52, 206.24, 206.87, 207.48, 208.01, 208.51, 208.99, 209.37, 209.67, 209.99, 210.27, 210.52, 210.7, 210.97, 211.17, 211.34, 211.53, 211.68, 211.8, 211.92, 212.05, 212.16, 212.23, 212.24, 212.31, 212.34, 212.38, 212.41, 212.43, 212.4, 212.39, 212.35, 212.34, 212.3, 212.27, 212.23, 212.19, 212.14, 212.08, 212.02, 211.99, 211.92, 211.88, 211.84, 211.8, 211.72, 211.62, 211.56, 211.51, 211.39, 211.34, 211.25, 211.19, 211.15]
+/** Weg bis der Schritt beginnt, Weg pro ganzem Doppelschritt, Weg beim Abbremsen */
+const SX = 161.84
+const LDX = 203.47
+const BX = 211.15
 
-/** Anteil der Zeit, in dem der Golem anfährt und abbremst: schwer und langsam */
-const RAMPE = 0.2
-/** So viele Bilder lang wird vom Stehbild ein- und wieder ausgeblendet */
-const UEBERBLENDEN = 3
-
-/** Plan für einen Weg der Länge «weg»: ganze Zyklen, langsamer Anfang und langsames Ende, Überblendung vom und zum Stehbild. */
-export function steingolemPlan(weg: number): Laufplan {
-  const n = Math.max(1, Math.round(weg / LDX))
-  const gesamtBilder = n * N
-  /* Höchstens ein Bild pro Takt: kein Überspringen */
-  const M = Math.ceil(gesamtBilder / (1 - RAMPE))
-  const integral = (u: number) => (u < RAMPE ? (u * u) / (2 * RAMPE) : u <= 1 - RAMPE ? RAMPE / 2 + (u - RAMPE) : 1 - RAMPE - ((1 - u) * (1 - u)) / (2 * RAMPE))
-  const frames: number[] = []
-  const x: number[] = []
-  const mischung: number[] = []
-  for (let i = 0; i < M; i++) {
-    const anteil = integral(i / M) / (1 - RAMPE)
-    frames.push((P0 + Math.floor(anteil * gesamtBilder)) % N)
-    x.push(anteil * n * LDX)
-    mischung.push(Math.min(1, (i + 1) / UEBERBLENDEN, (M - i) / UEBERBLENDEN))
-  }
-  x.push(n * LDX)
-  return { frames, x, gesamt: n * LDX, mischung }
-}
+export const STEINGOLEM_DATEN: AblaufDaten = { START_X, LAUF_X, BREMSE_X, SX, LDX, BX }
+export const steingolemPlan = (weg: number) => laufplan(STEINGOLEM_DATEN, weg)
