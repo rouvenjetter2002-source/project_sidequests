@@ -65,7 +65,7 @@ function beenden() {
   <div v-if="lektion && seite && aktuell" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
     <header class="lek__kopf">
       <div>
-        <div class="lek__klein">Lektion</div>
+        <div class="lek__klein">{{ lektion.klasse }} · Lektion</div>
         <h1>{{ lektion.name }}</h1>
       </div>
       <button type="button" class="lek__ende" @click="beenden">Beenden</button>

@@ -682,7 +682,8 @@ export interface Lektion {
   id: Id
   fachId: Id
   themaId: Id
-  stufe: Stufe
+  /** Für welche Klasse die Lektion gedacht ist (es gibt keine Level im Modus «Lernen») */
+  klasse: '1. Sek' | '2. Sek' | '3. Sek'
   name: string
   beschreibung: string
   seiten: LektionSeite[]

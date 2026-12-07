@@ -44,11 +44,11 @@ const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaI
       <p>Wie möchtest du üben?</p>
     </header>
     <div class="wahl">
-      <button v-for="l in lektionen" :key="l.id" type="button" class="art art--lernen" @click="router.push(`/schueler/lektion/${l.id}`)">
+      <button v-if="lektionen.length" type="button" class="art art--lernen" @click="router.push(`/schueler/lektionen/${fach.fachId}/${thema.themaId}`)">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5zM20 5.5C20 4.7 19.3 4 18.5 4H13v15h5.5c.8 0 1.5.7 1.5 1.5z" /></svg>
         <span class="art__name">Lernen</span>
-        <span class="art__text">{{ l.name }}: Schritt für Schritt mit Erklärungen und Übungen.</span>
-        <span class="art__stufe">Lektion · Level {{ l.stufe }}</span>
+        <span class="art__text">Lektionen für die 1. bis 3. Sek. Du wählst, was du lernen willst.</span>
+        <span class="art__stufe">Mit Erklärungen und Übungen</span>
       </button>
       <button type="button" class="art" @click="router.push(`/schueler/aufgabe/${fach.fachId}/${thema.themaId}`)">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>

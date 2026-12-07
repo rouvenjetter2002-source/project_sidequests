@@ -10,7 +10,7 @@ export const LEKTIONEN: Lektion[] = [
     id: 'm6-platzhalter-rechnen',
     fachId: 'mathe',
     themaId: 'm6',
-    stufe: 3,
+    klasse: '1. Sek',
     name: 'Mit Platzhaltern rechnen',
     beschreibung: 'Du lernst, was x bedeutet, wie du einen Term aufstellst und wie du ihn mit einer Zahl ausrechnest.',
     seiten: [
