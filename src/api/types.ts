@@ -687,5 +687,7 @@ export interface Lektion {
   klasse: '1. Sek' | '2. Sek' | '3. Sek'
   name: string
   beschreibung: string
+  /** Die Lernziele der Lektion (Nummern aus lernziele.ts) */
+  lernziele: string[]
   seiten: LektionSeite[]
 }

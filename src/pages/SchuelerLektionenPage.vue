@@ -2,7 +2,7 @@
 /* Modus «Lernen»: die Lektionen eines Themas, gruppiert nach Klasse (1., 2. und 3. Sek). Keine Level. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type Lektion, type SchuelerFach } from '../api'
+import { api, LERNZIELE, type Lektion, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 
 const route = useRoute()
@@ -25,6 +25,7 @@ watch(
   { immediate: true },
 )
 const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaId.value) ?? null)
+const zielNamen = (l: Lektion) => l.lernziele.map((id) => LERNZIELE.find((z) => z.id === id)?.name ?? id)
 const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })))
 </script>
 
@@ -45,6 +46,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
         <button v-for="l in g.lektionen" :key="l.id" type="button" class="lekt__karte" @click="router.push(`/schueler/lektion/${l.id}`)">
           <span class="lekt__name">{{ l.name }}</span>
           <span class="lekt__text">{{ l.beschreibung }}</span>
+          <ul class="lekt__ziele"><li v-for="n in zielNamen(l)" :key="n">{{ n }}</li></ul>
         </button>
       </div>
       <p v-else class="lekt__bald">Kommt bald.</p>
@@ -71,6 +73,7 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__karte:hover, .lekt__karte:focus-visible { transform: translateY(-3px); filter: brightness(1.08); border-color: var(--k1); }
 .lekt__name { font-size: var(--text-gross); font-weight: 800; }
 .lekt__text { font-size: var(--text-normal); color: var(--farbe-text-leise); }
+.lekt__ziele { margin: var(--abstand-1) 0 0; padding-left: 1.2em; font-size: var(--text-klein); color: var(--thema-stufe); font-weight: 600; }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 @media (prefers-reduced-motion: reduce) { .lekt__karte { transition: none; } }
 </style>
