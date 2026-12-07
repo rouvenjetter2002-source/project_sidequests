@@ -380,6 +380,8 @@ export interface AufgabeLegen {
   form: 'quadrate' | 'dreiecke' | 'sechsecke'
   n: number
   zeige: number[]
+  /** Rückwärts: Gesucht ist die Nummer der Figur, die n Hölzchen hat (das gestrichelte Kästchen zeigt die Hölzchenzahl) */
+  rueckwaerts?: boolean
 }
 
 /** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */

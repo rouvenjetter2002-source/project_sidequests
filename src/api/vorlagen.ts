@@ -5803,3 +5803,58 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+
+/** Welche Figur? (rückwärts) Das Kind weiss, wie viele Hölzchen eine Figur hat, und sagt, die wievielte Figur das ist.
+ *  Mittel: Figur 5 bis 8. Schwer: Figur 9 bis 12 (nur 2 Vorgabe-Figuren, auch mit Lücke). */
+export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
+    const zuwachs = hoelzchenZuwachs(form)
+    for (let n = 5; n <= 12; n++) {
+      const varianten: number[][] = n <= 8 ? [[1, 2, 3], [1, 2]] : [[1, 2], [1, 3]]
+      varianten.forEach((zeige, v) => {
+        const ist = hoelzchenAnzahl(form, n)
+        const letzte = zeige[zeige.length - 1]
+        const vonLetzter = hoelzchenAnzahl(form, letzte)
+        const fehlend = ist - vonLetzter
+        ergebnis.push({
+          id: `figur-rueckwaerts-${form}-${n}-${v + 1}`,
+          vorlage: 'figur-rueckwaerts',
+          schwierigkeit: n <= 8 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Eine Figur hat ${ist} Hölzchen. Die wievielte Figur ist das?`,
+          bild: null,
+          antworten: [{ text: String(n), feedback: `Richtig! Figur ${n} hat ${ist} Hölzchen. Bei jeder Figur kommen ${zuwachs} Hölzchen dazu.` }],
+          richtig: 0,
+          mischen: false,
+          ohneLevel: true,
+          folge: { form, n, zeige, rueckwaerts: true },
+          zahl: {
+            wert: n,
+            gesamt: -1,
+            nenner: -1,
+            restZahl: -1,
+            etikett: 'Figur:',
+            stellen: 2,
+            rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+            zuWenig: 'Das ist zu früh in der Folge. Die gesuchte Figur kommt später.',
+            zuViel: 'Das ist schon zu weit. Die gesuchte Figur kommt früher.',
+            fehler: [
+              { wert: ist, text: 'Das ist die Zahl der Hölzchen. Gesucht ist die Nummer der Figur.' },
+              { wert: n - 1, text: 'Fast. Zähle nochmal nach, wie viele Hölzchen diese Figur hat.' },
+              { wert: n + 1, text: 'Fast. Zähle nochmal nach, wie viele Hölzchen diese Figur hat.' },
+            ],
+          },
+          hinweise: [
+            `Figur ${letzte} hat ${vonLetzter} Hölzchen. Wie viele Schritte brauchst du, bis du bei ${ist} bist?`,
+            `Von ${vonLetzter} bis ${ist} fehlen ${fehlend} Hölzchen. Bei jedem Schritt kommen ${zuwachs} dazu. Wie viele Schritte sind das?`,
+          ],
+          erklaerung: hoelzchenErklaerung(form),
+        })
+      })
+    }
+  }
+  return ergebnis
+}

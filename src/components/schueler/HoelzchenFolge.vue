@@ -2,7 +2,7 @@
 /* Die Folge oben in den Hölzchen-Aufgaben: die gezeigten Figuren und ein «?» für die gesuchte Figur. */
 import { computed } from 'vue'
 import type { AufgabeLegen } from '../../api'
-import { hoelzchenMasse } from '../../api/hoelzchen'
+import { hoelzchenAnzahl, hoelzchenMasse } from '../../api/hoelzchen'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 
 const props = defineProps<{ folge: AufgabeLegen }>()
@@ -22,8 +22,8 @@ const skala = computed(() => {
         <span class="folge__name">Figur {{ f }}</span>
       </li>
       <li class="folge__figur folge__figur--gesucht" aria-hidden="true">
-        <span class="folge__frage">?</span>
-        <span class="folge__name">Figur {{ folge.n }}</span>
+        <span class="folge__frage">{{ folge.rueckwaerts ? hoelzchenAnzahl(folge.form, folge.n) : '?' }}</span>
+        <span class="folge__name">{{ folge.rueckwaerts ? 'Hölzchen' : `Figur ${folge.n}` }}</span>
       </li>
     </ul>
   </section>
