@@ -80,6 +80,13 @@ function setzen(i: number, wert: boolean) {
       </button>
     </div>
 
+    <!-- Term eintippen -->
+    <label v-else-if="frage.term" class="cf__eingabe cf__eingabe--term">
+      <span class="cf__eingabe-text">Dein Term:</span>
+      <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" placeholder="zum Beispiel 7n+2" :disabled="auswertung" :class="{ 'cf__eingabe--richtig': auswertung && ok, 'cf__eingabe--falsch': auswertung && !ok }" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Dein Term" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
+      <span v-if="auswertung && !ok" class="cf__richtig-wert">Richtig: <b>{{ frage.term.a }}{{ frage.term.variable }}+{{ frage.term.b }}</b></span>
+    </label>
+
     <!-- Zahl eintippen -->
     <label v-else-if="frage.zahl !== undefined" class="cf__eingabe">
       <span class="cf__eingabe-text">Deine Antwort:</span>
@@ -146,10 +153,13 @@ function setzen(i: number, wert: boolean) {
 .cf__eingabe { display: flex; align-items: center; gap: var(--abstand-3); }
 .cf__eingabe-text { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); }
 .cf__eingabe input { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
+.cf__eingabe--term input { width: 300px; font-size: 32px; }
+.cf__eingabe--term input::placeholder { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); opacity: 0.7; }
 .cf__eingabe input:disabled { opacity: 1; cursor: default; -webkit-text-fill-color: var(--aufg-frage-text); caret-color: transparent; }
 .cf__eingabe input:focus { outline: none; border-color: var(--farbe-akzent); }
 @media (max-width: 760px) {
   .cf__wahl { grid-template-columns: minmax(0, 1fr); }
+  .cf__eingabe--term input { width: 200px; }
   .cf__option { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
 }
 </style>

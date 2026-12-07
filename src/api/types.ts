@@ -740,6 +740,8 @@ export interface CheckInFrage {
   legen?: boolean
   /** Das Kind tippt eine Zahl ein */
   zahl?: number
+  /** Das Kind schreibt einen Term (a mal Variable plus b). Gleichwertige Schreibweisen zählen: 4n+1, 1+4n, 4·n+1 … */
+  term?: { a: number; b: number; variable: 'n' | 'x' }
   /** Das Kind wählt eine Antwort; richtig = Nummer der richtigen Antwort (ab 0) */
   wahl?: { antworten: string[]; richtig: number }
   /** Der Rechenweg in ein bis zwei Sätzen (wird im Feedback gezeigt) */

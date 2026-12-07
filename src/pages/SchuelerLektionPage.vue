@@ -180,12 +180,14 @@ async function kontrolleFertig() {
 
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
+    <!-- In der Übersicht gibt es «Zurück» zu den Lektionen statt «Beenden» -->
+    <ZurueckKnopf v-if="ansicht === 'uebersicht'" :ziel="zielThema" name="Lektionen" />
     <div class="lek__titelzeile">
       <div>
         <div class="lek__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
         <h1 class="lek__titel">{{ lektion.name }}</h1>
       </div>
-      <button type="button" class="lek__beenden" @click="router.push(zielThema)">
+      <button v-if="ansicht !== 'uebersicht'" type="button" class="lek__beenden" @click="router.push(zielThema)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
         Beenden
       </button>

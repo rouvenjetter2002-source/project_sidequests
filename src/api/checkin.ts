@@ -121,12 +121,126 @@ const leicht = (z: Zufall): CheckInFrage[] => {
   ]
 }
 
+/* Schwer: kein Bild, Zahlen und Tabellen, ungewöhnliche Folgen (zum Beispiel 4n+3), Terme selber schreiben und vergleichen, Gleichungen. */
+const schwer = (z: Zufall): CheckInFrage[] => {
+  const werte = (d: number, c: number) => [1, 2, 3].map((n) => d * n + c)
+  const aufzaehlung = (d: number, c: number) => {
+    const [a, b, e] = werte(d, c)
+    return `Figur 1 hat ${a} Hölzchen, Figur 2 hat ${b} und Figur 3 hat ${e}.`
+  }
+  /* 1. Weitergehen: eine grosse Figur ausrechnen */
+  const d1 = zwischen(z, 3, 6)
+  const c1 = zwischen(z, 2, 5)
+  const n1 = zwischen(z, 8, 12)
+  /* 2. Rückwärts: welche Figur hat so viele Hölzchen? */
+  const d2 = zwischen(z, 3, 6)
+  const c2 = zwischen(z, 2, 5)
+  const k2 = zwischen(z, 12, 20)
+  /* 3. Den Term selber schreiben */
+  const d3 = zwischen(z, 3, 6)
+  const c3 = zwischen(z, 1, 4)
+  /* 4. Zwei Terme vergleichen. Richtig sind  dn+c  und  d(n−1)+(d+c);  falsch sind  dn+(d+c)  und  d(n−1)+c. */
+  const d4 = zwischen(z, 3, 6)
+  const c4 = zwischen(z, 2, 5)
+  const annaRichtig = z() < 0.5
+  const benRichtig = z() < 0.5
+  const richtigerTerm = (stil: number) => (stil === 0 ? `${d4}n+${c4}` : `${d4}(n−1)+${d4 + c4}`)
+  const falscherTerm = (stil: number) => (stil === 0 ? `${d4}n+${d4 + c4}` : `${d4}(n−1)+${c4}`)
+  const annaStil = zwischen(z, 0, 1)
+  const anna = annaRichtig ? richtigerTerm(annaStil) : falscherTerm(annaStil)
+  const ben = benRichtig ? richtigerTerm(1 - annaStil) : falscherTerm(1 - annaStil)
+  const antwort4 = annaRichtig && benRichtig ? 'Beide' : annaRichtig ? 'Nur Anna' : benRichtig ? 'Nur Ben' : 'Keiner'
+  const antworten4 = mische(z, ['Nur Anna', 'Nur Ben', 'Beide', 'Keiner'])
+  /* 5. Gleichung lösen */
+  const d5 = zwischen(z, 3, 8)
+  const c5 = zwischen(z, 2, 9)
+  const x5 = zwischen(z, 12, 25)
+  /* 6. Ab welcher Figur sind es mehr als 100 Hölzchen? */
+  const d6 = zwischen(z, 4, 9)
+  const c6 = zwischen(z, 1, 8)
+  const x6 = Math.floor((100 - c6) / d6) + 1
+  return [
+    { id: 's1', lernziel: A, text: `${aufzaehlung(d1, c1)} Wie viele Hölzchen hat Figur ${n1}?`, zahl: d1 * n1 + c1, weg: `Von Figur zu Figur kommen ${d1} Hölzchen dazu. Figur 1 hat ${d1 + c1}, also ${c1} mehr als ${d1}. Figur ${n1}: ${d1} · ${n1} + ${c1} = ${d1 * n1 + c1}.` },
+    { id: 's2', lernziel: A, text: `${aufzaehlung(d2, c2)} Welche Figur hat ${d2 * k2 + c2} Hölzchen?`, zahl: k2, weg: `Die Figur mit ${d2 * k2 + c2} Hölzchen: zuerst ${c2} abziehen, ${d2 * k2 + c2} − ${c2} = ${d2 * k2}. Dann durch ${d2} teilen: ${d2 * k2} : ${d2} = ${k2}.` },
+    {
+      id: 's3',
+      lernziel: B,
+      text: `Figur 2 hat ${2 * d3 + c3} Hölzchen, Figur 3 hat ${3 * d3 + c3} und Figur 4 hat ${4 * d3 + c3}. Schreibe einen Term für die Anzahl Hölzchen bei Figur n.`,
+      term: { a: d3, b: c3, variable: 'n' },
+      weg: `Es kommen ${d3} Hölzchen pro Figur dazu, also ${d3}n. Figur 1 hat ${d3 + c3}, das sind ${c3} mehr als ${d3}. Der Term ist ${d3}n+${c3}.`,
+    },
+    {
+      id: 's4',
+      lernziel: B,
+      text: `Die Folge hat die Hölzchen ${werte(d4, c4).join(', ')}, … Anna schreibt den Term ${anna}. Ben schreibt den Term ${ben}. Wer hat recht?`,
+      wahl: { antworten: antworten4, richtig: antworten4.indexOf(antwort4) },
+      weg: `Der richtige Term ist ${d4}n+${c4}, denn Figur 1 hat ${d4 + c4}. ${d4}(n−1)+${d4 + c4} ist dasselbe: Man rechnet ${d4}n − ${d4} + ${d4 + c4} = ${d4}n+${c4}.`,
+    },
+    { id: 's5', lernziel: C, text: `${d5}x+${c5} = ${d5 * x5 + c5}. Wie gross ist x?`, zahl: x5, weg: `Zuerst ${c5} abziehen: ${d5}x = ${d5 * x5}. Dann durch ${d5} teilen: x = ${x5}.` },
+    {
+      id: 's6',
+      lernziel: C,
+      text: `Eine Figur hat ${d6}x+${c6} Hölzchen. Ab welcher Figur sind es mehr als 100 Hölzchen?`,
+      zahl: x6,
+      weg: `Figur ${x6 - 1} hat ${d6 * (x6 - 1) + c6} Hölzchen (nicht mehr als 100). Figur ${x6} hat ${d6 * x6 + c6} Hölzchen (mehr als 100).`,
+    },
+  ]
+}
+
 const CHECKIN: Record<string, Partial<Record<Niveau, (z: Zufall) => CheckInFrage[]>>> = {
-  'm6-1-figurenfolgen-terme': { leicht, mittel },
+  'm6-1-figurenfolgen-terme': { leicht, mittel, schwer },
 }
 
 /** Die Check-In-Fragen eines Niveaus für einen Samen (leer, wenn es dafür noch keinen Check-In gibt) */
 export const checkInFragen = (lektionId: string, niveau: Niveau, samen: number): CheckInFrage[] => CHECKIN[lektionId]?.[niveau]?.(zufallVon(samen)) ?? []
+
+/* Einen eingetippten Term auswerten (ohne eval). Erlaubt sind Zahlen, die Variable, + − · * und Klammern, auch «4n» und «4(n+1)». */
+function termWert(text: string, variable: string, v: number): number | null {
+  const t = text.toLowerCase().replace(/\s+/g, '').replace(/[·×]/g, '*').replace(/[−–]/g, '-').replace(/,/g, '.')
+  if (!t || !new RegExp(`^[0-9${variable}+\\-*().]+$`).test(t)) return null
+  const s = t.replace(new RegExp(`(\\d|\\)|${variable})(?=[${variable}(])`, 'g'), '$1*').replace(new RegExp(`(${variable}|\\))(?=\\d)`, 'g'), '$1*')
+  let i = 0
+  const ausdruck = (): number => {
+    let w = produkt()
+    while (s[i] === '+' || s[i] === '-') w = s[i++] === '+' ? w + produkt() : w - produkt()
+    return w
+  }
+  const produkt = (): number => {
+    let w = faktor()
+    while (s[i] === '*') {
+      i++
+      w *= faktor()
+    }
+    return w
+  }
+  const faktor = (): number => {
+    if (s[i] === '-') {
+      i++
+      return -faktor()
+    }
+    if (s[i] === '(') {
+      i++
+      const w = ausdruck()
+      if (s[i++] !== ')') throw new Error('Klammer')
+      return w
+    }
+    if (s[i] === variable) {
+      i++
+      return v
+    }
+    const m = /^\d+(\.\d+)?/.exec(s.slice(i))
+    if (!m) throw new Error('Zahl')
+    i += m[0].length
+    return Number(m[0])
+  }
+  try {
+    const w = ausdruck()
+    return i === s.length && Number.isFinite(w) ? w : null
+  } catch {
+    return null
+  }
+}
+const termStimmt = (text: string, f: NonNullable<CheckInFrage['term']>) => [1, 2, 3, 5, 8].every((v) => termWert(text, f.variable, v) === f.a * v + f.b)
 
 /** Antwort «Weiss ich nicht»: zählt als nicht gekonnt */
 export const WEISS_NICHT = 'weiss'
@@ -138,6 +252,7 @@ export function istRichtig(f: CheckInFrage, antwort: string | undefined): boolea
     const plaetze = hoelzchenPlaetze(f.folge.form, f.folge.n + 1)
     return plaetze.length === antwort.length && plaetze.every((p, i) => (antwort[i] === '1') === (p.fig <= f.folge!.n))
   }
+  if (f.term) return termStimmt(antwort, f.term)
   if (f.wahl) return Number(antwort) === f.wahl.richtig
   if (f.zahl !== undefined) {
     const z = Number(antwort.trim().replace(',', '.'))
@@ -159,9 +274,9 @@ export function rueckblickVon(f: CheckInFrage, antwort: string | undefined): Che
   if (antwort === WEISS_NICHT) deine = 'Weiss ich nicht'
   else if (istBeantwortet(f, antwort)) {
     const a = antwort as string
-    deine = f.legen ? `${a.split('1').length - 1} Hölzchen gelegt` : f.wahl ? (f.wahl.antworten[Number(a)] ?? a) : a.trim()
+    deine = f.legen ? `${a.split('1').length - 1} Hölzchen gelegt` : f.term ? a.trim() : f.wahl ? (f.wahl.antworten[Number(a)] ?? a) : a.trim()
   }
   const figur = f.legen && f.folge ? { form: f.folge.form, n: f.folge.n } : undefined
-  const richtig = f.legen && f.folge ? `Figur ${f.folge.n} hat ${hoelzchenAnzahl(f.folge.form, f.folge.n)} Hölzchen` : f.wahl ? f.wahl.antworten[f.wahl.richtig] : String(f.zahl)
+  const richtig = f.legen && f.folge ? `Figur ${f.folge.n} hat ${hoelzchenAnzahl(f.folge.form, f.folge.n)} Hölzchen` : f.term ? `${f.term.a}${f.term.variable}+${f.term.b}` : f.wahl ? f.wahl.antworten[f.wahl.richtig] : String(f.zahl)
   return { id: f.id, lernziel: f.lernziel, text: f.text, deine, richtig, weg: f.weg, ok: istRichtig(f, antwort), figur, frage: f, antwort: antwort ?? '' }
 }
