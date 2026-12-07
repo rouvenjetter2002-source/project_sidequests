@@ -21,10 +21,10 @@ const CHECKIN: Record<string, Partial<Record<Niveau, CheckInFrage[]>>> = {
         lernziel: B,
         text: 'Welcher Term sagt, wie viele Hölzchen Figur n hat?',
         folge: { form: 'dreiecke', n: 0, zeige: [1, 2, 3] },
-        wahl: { antworten: ['3·n', 'n+2', '2·n+1', '2·(n+1)'], richtig: 2 },
+        wahl: { antworten: ['3n', 'n+2', '2n+1', '2(n+1)'], richtig: 2 },
       },
-      { id: 'm4', lernziel: B, text: 'Der Term ist 5·n+1. Wie viele Hölzchen hat Figur 8?', zahl: 41, folge: { form: 'sechsecke', n: 8, zeige: [1, 2, 3] } },
-      { id: 'm5', lernziel: C, text: 'Eine Figur hat 3·x+1 Hölzchen. Es sind 10 Hölzchen. Wie gross ist x?', zahl: 3 },
+      { id: 'm4', lernziel: B, text: 'Der Term ist 5n+1. Wie viele Hölzchen hat Figur 8?', zahl: 41, folge: { form: 'sechsecke', n: 8, zeige: [1, 2, 3] } },
+      { id: 'm5', lernziel: C, text: 'Eine Figur hat 3x+1 Hölzchen. Es sind 10 Hölzchen. Wie gross ist x?', zahl: 3 },
     ],
   },
 }
