@@ -752,6 +752,8 @@ export const dummyApi: Api = {
     for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${schuelerId}:`)) ueberschreibungen.delete(k)
     delete ausruestungen[schuelerId]
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+    delete zuletztStand[schuelerId]
+    speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },
   getGarderobe: (schuelerId) => {
@@ -779,6 +781,8 @@ export const dummyApi: Api = {
     speichereJson(LERNZIEL_SCHLUESSEL, lernzielStand)
     for (const k of Object.keys(erklaerungGesehen)) delete erklaerungGesehen[k]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
+    for (const k of Object.keys(zuletztStand)) delete zuletztStand[k]
+    speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },
   kaufeHinweis: (schuelerId, preis) => {
