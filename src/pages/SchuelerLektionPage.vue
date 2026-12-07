@@ -7,8 +7,10 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istRichtig, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { rueckblickVon } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
+import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
@@ -116,26 +118,52 @@ function frageZurueck() {
   if (frage.value > 0) frage.value--
   else ansicht.value = lauf.value?.checkin === 'fertig' ? 'feedback' : 'start'
 }
+/** Fragen ohne Antwort (Nummern ab 1) */
+const offeneFragen = computed(() => fragen.value.map((f, i) => ({ f, nr: i + 1 })).filter((x) => !istBeantwortet(x.f, antworten.value[x.f.id])))
+const warnung = ref(false)
+function frageGehe(i: number) {
+  warnung.value = false
+  frage.value = i
+}
 async function frageWeiter() {
+  warnung.value = false
   if (frage.value < fragen.value.length - 1) {
     frage.value++
     return
   }
-  /* Abschliessen: pro Lernziel zählen, wie viele Fragen richtig waren */
-  const ergebnis: Record<string, CheckInErgebnis> = {}
-  for (const f of fragen.value) {
-    const e = ergebnis[f.lernziel] ?? { richtig: 0, gesamt: 0 }
-    e.gesamt++
-    if (istRichtig(f, antworten.value[f.id])) e.richtig++
-    ergebnis[f.lernziel] = e
+  if (offeneFragen.value.length > 0) {
+    warnung.value = true
+    return
   }
-  await speichern({ checkin: 'fertig', checkinErgebnis: ergebnis, checkinAntworten: antworten.value })
+  await abschliessen()
+}
+/** Abschliessen: pro Lernziel zählen, wie viele Fragen richtig waren, und einen Rückblick merken */
+async function abschliessen() {
+  const rueckblick = fragen.value.map((f) => rueckblickVon(f, antworten.value[f.id]))
+  const ergebnis: Record<string, CheckInErgebnis> = {}
+  for (const r of rueckblick) {
+    const e = ergebnis[r.lernziel] ?? { richtig: 0, gesamt: 0 }
+    e.gesamt++
+    if (r.ok) e.richtig++
+    ergebnis[r.lernziel] = e
+  }
+  warnung.value = false
+  await speichern({ checkin: 'fertig', checkinErgebnis: ergebnis, checkinAntworten: antworten.value, checkinRueckblick: rueckblick })
+  offeneFrage.value = ''
   ansicht.value = 'feedback'
 }
 /* 3. Feedback */
-const ergebnisse = computed(() => Object.entries(lauf.value?.checkinErgebnis ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e })))
+const ergebnisse = computed(() => Object.entries(lauf.value?.checkinErgebnis ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e, fragen: (lauf.value?.checkinRueckblick ?? []).filter((r: CheckInRueckblick) => r.lernziel === id) })))
 const gesamtRichtig = computed(() => ergebnisse.value.reduce((n, e) => n + e.richtig, 0))
 const gesamtFragen = computed(() => ergebnisse.value.reduce((n, e) => n + e.gesamt, 0))
+/** Ampel: alles richtig, teils richtig, nichts richtig */
+const ampel = (e: { richtig: number; gesamt: number }) => (e.richtig === e.gesamt ? 'gut' : e.richtig > 0 ? 'fast' : 'noch')
+const AMPEL_TEXT = { gut: 'Kannst du schon. Du darfst überspringen.', fast: 'Fast. Schau es dir kurz an.', noch: 'Hier lohnt sich die Grundlage.' }
+const offeneFrage = ref('')
+const hatGrundlage = (id: string) => ziele.value.includes(id)
+function zurGrundlage(id: string) {
+  grundlageOeffnen(id)
+}
 /* 4. Übersicht */
 function checkInKachel() {
   if (lauf.value?.checkin === 'fertig') ansicht.value = 'feedback'
@@ -190,7 +218,26 @@ async function kontrolleFertig() {
     <template v-else-if="ansicht === 'fragen' && aktuelleFrage">
       <section class="lek__seite">
         <div class="lek__art">Check-In · Frage {{ frage + 1 }} von {{ fragen.length }}</div>
+        <nav class="lek__punkte" aria-label="Fragen">
+          <button
+            v-for="(f, i) in fragen"
+            :key="f.id"
+            type="button"
+            class="lek__punkt"
+            :class="{ 'lek__punkt--da': istBeantwortet(f, antworten[f.id]), 'lek__punkt--jetzt': i === frage }"
+            :aria-current="i === frage ? 'step' : undefined"
+            :aria-label="`Frage ${i + 1}${istBeantwortet(f, antworten[f.id]) ? ', beantwortet' : ', noch offen'}`"
+            @click="frageGehe(i)"
+          >{{ i + 1 }}</button>
+        </nav>
         <CheckInFrageFeld :key="aktuelleFrage.id" :frage="aktuelleFrage" :antwort="antworten[aktuelleFrage.id] ?? ''" @antwort="antwortSetzen" />
+      </section>
+      <section v-if="warnung" class="lek__warnung" role="alert">
+        <p>Du hast {{ offeneFragen.length === 1 ? 'Frage' : 'die Fragen' }} <b>{{ offeneFragen.map((x) => x.nr).join(' und ') }}</b> noch nicht beantwortet.</p>
+        <div class="lek__warnung-knoepfe">
+          <button type="button" class="lek__zweit" @click="frageGehe(offeneFragen[0].nr - 1)">Zu Frage {{ offeneFragen[0].nr }}</button>
+          <button type="button" class="lek__zweit" @click="abschliessen">Trotzdem abschliessen</button>
+        </div>
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="frageZurueck">Zurück</button>
@@ -203,15 +250,38 @@ async function kontrolleFertig() {
       <section class="lek__seite">
         <div class="lek__art">Check-In</div>
         <h2>{{ gesamtRichtig }} von {{ gesamtFragen }} Fragen richtig</h2>
-        <ul class="lek__ergebnis">
-          <li v-for="e in ergebnisse" :key="e.id" :class="{ 'lek__ergebnis--gut': e.richtig === e.gesamt }">
-            <span class="lek__ergebnis-name">{{ e.name }}</span>
-            <span class="lek__ergebnis-zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
-          </li>
-        </ul>
-        <p class="lek__klein">Wo nicht alles richtig war, lohnt es sich, die Grundlagen anzuschauen.</p>
+        <div v-for="e in ergebnisse" :key="e.id" class="fb" :class="`fb--${ampel(e)}`">
+          <div class="fb__kopf">
+            <div class="fb__titel">
+              <span class="fb__name">{{ e.name }}</span>
+              <span class="fb__text">{{ AMPEL_TEXT[ampel(e)] }}</span>
+            </div>
+            <span class="fb__zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
+            <button v-if="hatGrundlage(e.id)" type="button" class="fb__knopf" @click="zurGrundlage(e.id)">Grundlage anschauen</button>
+          </div>
+          <ul class="fb__fragen">
+            <li v-for="r in e.fragen" :key="r.id" class="fb__frage" :class="r.ok ? 'fb__frage--ok' : 'fb__frage--falsch'">
+              <button type="button" class="fb__zeile" :aria-expanded="offeneFrage === r.id" @click="offeneFrage = offeneFrage === r.id ? '' : r.id">
+                <span class="fb__symbol" aria-hidden="true">
+                  <svg v-if="r.ok" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </span>
+                <span class="fb__frage-text">{{ r.text }}</span>
+                <span class="fb__pfeil" :class="{ 'fb__pfeil--offen': offeneFrage === r.id }" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                </span>
+              </button>
+              <div v-if="offeneFrage === r.id" class="fb__detail">
+                <p><span>Deine Antwort</span><b>{{ r.deine }}</b></p>
+                <p><span>Richtig</span><b>{{ r.richtig }}</b></p>
+                <HoelzchenRaster v-if="r.figur" :form="r.figur.form" :figur="r.figur.n" :skala="0.45" class="fb__figur" />
+                <p class="fb__weg">{{ r.weg }}</p>
+              </div>
+            </li>
+          </ul>
+        </div>
       </section>
-      <footer class="lek__unten">
+      <footer class="lek__unten lek__unten--drei">
         <button type="button" class="lek__zweit" @click="starten">Zurück zu den Fragen</button>
         <button type="button" class="lek__zweit lek__zweit--breit" @click="neuMachen">Check-In nochmal machen</button>
         <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Weiter zur Übersicht</button>
@@ -301,10 +371,42 @@ button { font-family: inherit; cursor: pointer; }
 .lek__seite p { margin: 0; font-size: 22px; font-weight: 500; color: var(--aufg-text-klein); }
 .lek__klein { font-size: 18px !important; }
 .lek__weiter:disabled { opacity: 0.4; cursor: default; }
-.lek__ergebnis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--abstand-2); }
-.lek__ergebnis li { display: flex; justify-content: space-between; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); font-size: 22px; font-weight: 600; }
-.lek__ergebnis--gut { border-color: var(--aufg-richtig-2) !important; }
-.lek__ergebnis-zahl { flex: none; font-weight: 700; color: var(--aufg-frage-text); }
+.lek__punkte { display: flex; gap: 10px; flex-wrap: wrap; }
+.lek__punkt { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--aufg-knoten-leer-rand); background: var(--aufg-knoten-leer); color: var(--aufg-knoten-leer-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.lek__punkt--da { border-color: transparent; background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); color: var(--aufg-frage-text); }
+.lek__punkt--jetzt { outline: 3px solid var(--aufg-chip-akzent); outline-offset: 2px; }
+.lek__warnung { display: flex; flex-direction: column; gap: var(--abstand-3); padding: var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-weg-orange); background: var(--aufg-karte); }
+.lek__warnung p { margin: 0; font-size: 22px; font-weight: 600; color: var(--aufg-frage-text); }
+.lek__warnung-knoepfe { display: flex; gap: var(--abstand-3); flex-wrap: wrap; }
+.lek__unten--drei { flex-wrap: wrap; }
+
+/* Feedback: pro Lernziel ein Block mit Ampel, darunter die Fragen zum Aufklappen */
+.fb { --farbe: var(--aufg-weg-gruen); display: flex; flex-direction: column; gap: var(--abstand-2); padding: var(--abstand-3) var(--abstand-4); border-radius: 12px; border: 2px solid var(--farbe); background: var(--aufg-zweit-flaeche); }
+.fb--fast { --farbe: var(--aufg-weg-orange); }
+.fb--noch { --farbe: var(--aufg-knoten-falsch-2); }
+.fb__kopf { display: flex; align-items: center; gap: var(--abstand-3); flex-wrap: wrap; }
+.fb__titel { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 2px; }
+.fb__name { font-size: 22px; font-weight: 700; color: var(--aufg-frage-text); }
+.fb__text { font-size: 17px !important; font-weight: 600; color: var(--farbe) !important; }
+.fb__zahl { flex: none; padding: 4px 14px; border-radius: 999px; background: var(--farbe); color: var(--aufg-knopf-text); font-size: 18px; font-weight: 800; }
+.fb__knopf { flex: none; height: 44px; padding: 0 18px; border-radius: 10px; border: 2px solid var(--aufg-chip-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.fb__knopf:hover { filter: brightness(1.15); }
+.fb__fragen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fb__frage { border-radius: 10px; background: var(--aufg-chip-flaeche); }
+.fb__zeile { width: 100%; display: flex; align-items: center; gap: var(--abstand-3); padding: 10px 14px; border: 0; background: transparent; color: var(--aufg-frage-text); font-family: inherit; font-size: 18px; font-weight: 600; text-align: left; cursor: pointer; }
+.fb__symbol { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--aufg-knopf-text); }
+.fb__frage--ok .fb__symbol { background: var(--aufg-weg-gruen); }
+.fb__frage--falsch .fb__symbol { background: var(--aufg-knoten-falsch-2); color: var(--aufg-frage-text); }
+.fb__frage-text { flex: 1; min-width: 0; }
+.fb__pfeil { flex: none; display: grid; transition: transform 0.2s ease; color: var(--aufg-text-klein); }
+.fb__pfeil--offen { transform: rotate(180deg); }
+.fb__detail { display: flex; flex-direction: column; gap: 6px; padding: 4px 14px 14px 58px; }
+.fb__detail p { margin: 0; display: flex; gap: var(--abstand-3); font-size: 18px !important; }
+.fb__detail p span { flex: none; min-width: 120px; color: var(--aufg-text-klein); font-weight: 600; }
+.fb__detail p b { color: var(--aufg-frage-text); }
+.fb__figur { align-self: flex-start; margin: 4px 0; }
+.fb__detail .fb__weg { display: block; padding: 10px 14px; border-radius: 10px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font-size: 18px !important; font-weight: 500; line-height: 1.35; }
+@media (max-width: 760px) { .fb__detail { padding-left: 14px; } .fb__detail p { flex-direction: column; gap: 0; } }
 .lek__text { max-width: 640px; line-height: 1.4; }
 .lek__platz { padding: var(--abstand-4); border-radius: 12px; border: 2px dashed var(--aufg-zweit-rand); text-align: center; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }

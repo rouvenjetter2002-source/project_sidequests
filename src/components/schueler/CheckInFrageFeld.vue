@@ -2,7 +2,7 @@
 /* Eine Frage im Check-In: zeigt die Frage und nimmt die Antwort an (ohne Rückmeldung).
    Die Antwort ist ein Text (siehe istRichtig in api/checkin.ts), so lässt sie sich speichern und beim Zurückblättern wieder zeigen. */
 import { computed } from 'vue'
-import type { CheckInFrage } from '../../api'
+import { WEISS_NICHT, type CheckInFrage } from '../../api'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFolge from './HoelzchenFolge.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
@@ -61,8 +61,10 @@ function setzen(i: number, wert: boolean) {
     <!-- Zahl eintippen -->
     <label v-else-if="frage.zahl !== undefined" class="cf__eingabe">
       <span class="cf__eingabe-text">Deine Antwort:</span>
-      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :value="antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
+      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
     </label>
+
+    <button type="button" class="cf__weiss" :class="{ 'cf__weiss--aktiv': antwort === WEISS_NICHT }" :aria-pressed="antwort === WEISS_NICHT" @click="emit('antwort', antwort === WEISS_NICHT ? '' : WEISS_NICHT)">Weiss ich nicht</button>
   </div>
 </template>
 
@@ -96,6 +98,9 @@ function setzen(i: number, wert: boolean) {
 .cf__buchstabe { flex: none; width: 46px; height: 46px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; background: var(--aufg-buchstabe-flaeche); color: var(--bu); }
 .cf__text { display: inline-flex; align-items: center; }
 
+.cf__weiss { height: 48px; padding: 0 22px; border-radius: 999px; border: 2px solid var(--aufg-zweit-rand); background: transparent; color: var(--aufg-text-klein); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.cf__weiss:hover { border-color: var(--aufg-chip-rand); color: var(--aufg-frage-text); }
+.cf__weiss--aktiv { border-color: var(--aufg-chip-akzent); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); }
 .cf__eingabe { display: flex; align-items: center; gap: var(--abstand-3); }
 .cf__eingabe-text { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); }
 .cf__eingabe input { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }

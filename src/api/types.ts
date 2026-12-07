@@ -742,6 +742,21 @@ export interface CheckInFrage {
   zahl?: number
   /** Das Kind wählt eine Antwort; richtig = Nummer der richtigen Antwort (ab 0) */
   wahl?: { antworten: string[]; richtig: number }
+  /** Der Rechenweg in ein bis zwei Sätzen (wird im Feedback gezeigt) */
+  weg: string
+}
+
+/** Rückblick auf eine beantwortete Frage (wird gespeichert, damit das Feedback auch nach einem neuen Durchgang noch stimmt) */
+export interface CheckInRueckblick {
+  id: string
+  lernziel: string
+  text: string
+  deine: string
+  richtig: string
+  weg: string
+  ok: boolean
+  /** Bei «Figur legen»: die richtige Figur zum Zeigen */
+  figur?: { form: 'quadrate' | 'dreiecke' | 'sechsecke'; n: number }
 }
 
 export interface CheckInErgebnis {
@@ -763,6 +778,8 @@ export interface LektionLauf {
   checkinAntworten?: Record<string, string>
   /** Zufallszahl, aus der die Zahlen der Check-In-Fragen entstehen (pro Durchgang neu) */
   checkinSamen?: number
+  /** Rückblick auf den letzten abgeschlossenen Check-In */
+  checkinRueckblick?: CheckInRueckblick[]
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean

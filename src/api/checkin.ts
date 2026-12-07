@@ -4,7 +4,7 @@
   Jede Frage gehört zu einem Lernziel (Nummern aus lernziele.ts). Pro Niveau sind es andere Fragen:
   leicht = 4 Fragen, mittel = 5 Fragen, schwer = 6 Fragen.
 */
-import type { CheckInFrage, Niveau } from './types'
+import type { CheckInFrage, CheckInRueckblick, Niveau } from './types'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 
 const A = 'tv-figurenfolgen-weiter'
@@ -49,21 +49,28 @@ const mittel = (z: Zufall): CheckInFrage[] => {
   /* 4. Einen gegebenen Term einsetzen */
   const w4 = hoelzchenZuwachs(f4)
   const n4 = zwischen(z, 7, 12)
-  /* 5. Aus einer Gleichung x berechnen */
+  /* 5. Eine Zahl für x einsetzen */
   const a5 = zwischen(z, 2, 5)
-  const x5 = zwischen(z, 3, 9)
+  const k5 = zwischen(z, 3, 9)
+  /* 6. Aus einer Gleichung x berechnen (eine andere Zahl vor dem x als in Frage 5) */
+  const a6 = mische(z, [2, 3, 4, 5].filter((x) => x !== a5))[0]
+  const x6 = zwischen(z, 3, 9)
+  const g6 = a6 * x6 + 1
+  const zeile = (w: number, n: number) => `Jede Figur hat ${w} Hölzchen mehr als die vorige. Figur ${n}: ${w} · ${n} + 1 = ${w * n + 1}.`
   return [
-    { id: 'm1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: f1, n: n1, zeige: [1, 2, 3] } },
-    { id: 'm2', lernziel: A, text: `Wie viele Hölzchen hat Figur ${n2}?`, zahl: hoelzchenAnzahl(f2, n2), folge: { form: f2, n: n2, zeige: [1, 2, 3] } },
+    { id: 'm1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: f1, n: n1, zeige: [1, 2, 3] }, weg: zeile(hoelzchenZuwachs(f1), n1) },
+    { id: 'm2', lernziel: A, text: `Wie viele Hölzchen hat Figur ${n2}?`, zahl: hoelzchenAnzahl(f2, n2), folge: { form: f2, n: n2, zeige: [1, 2, 3] }, weg: zeile(hoelzchenZuwachs(f2), n2) },
     {
       id: 'm3',
       lernziel: B,
       text: 'Welcher Term sagt, wie viele Hölzchen Figur n hat?',
       folge: { form: f3, n: 0, zeige: [1, 2, 3] },
       wahl: { antworten: antworten3, richtig: antworten3.indexOf(`${w3}n+1`) },
+      weg: `Jede Figur hat ${w3} Hölzchen mehr als die vorige, und am Anfang kommt 1 Hölzchen dazu. Darum ist der Term ${w3}n+1.`,
     },
-    { id: 'm4', lernziel: B, text: `Der Term ist ${w4}n+1. Wie viele Hölzchen hat Figur ${n4}?`, zahl: w4 * n4 + 1, folge: { form: f4, n: n4, zeige: [1, 2, 3] } },
-    { id: 'm5', lernziel: C, text: `Eine Figur hat ${a5}x+1 Hölzchen. Es sind ${a5 * x5 + 1} Hölzchen. Wie gross ist x?`, zahl: x5 },
+    { id: 'm4', lernziel: B, text: `Der Term ist ${w4}n+1. Wie viele Hölzchen hat Figur ${n4}?`, zahl: w4 * n4 + 1, folge: { form: f4, n: n4, zeige: [1, 2, 3] }, weg: `Für n setzt du ${n4} ein: ${w4} · ${n4} + 1 = ${w4 * n4} + 1 = ${w4 * n4 + 1}.` },
+    { id: 'm5', lernziel: C, text: `Wie viel ist ${a5}x+1, wenn x = ${k5} ist?`, zahl: a5 * k5 + 1, weg: `Für x setzt du ${k5} ein: ${a5} · ${k5} + 1 = ${a5 * k5} + 1 = ${a5 * k5 + 1}.` },
+    { id: 'm6', lernziel: C, text: `Eine Figur hat ${a6}x+1 Hölzchen. Es sind ${g6} Hölzchen. Wie gross ist x?`, zahl: x6, weg: `${a6}x+1 = ${g6}. Zuerst 1 abziehen: ${a6}x = ${g6 - 1}. Dann durch ${a6} teilen: x = ${x6}.` },
   ]
 }
 
@@ -73,6 +80,9 @@ const CHECKIN: Record<string, Partial<Record<Niveau, (z: Zufall) => CheckInFrage
 
 /** Die Check-In-Fragen eines Niveaus für einen Samen (leer, wenn es dafür noch keinen Check-In gibt) */
 export const checkInFragen = (lektionId: string, niveau: Niveau, samen: number): CheckInFrage[] => CHECKIN[lektionId]?.[niveau]?.(zufallVon(samen)) ?? []
+
+/** Antwort «Weiss ich nicht»: zählt als nicht gekonnt */
+export const WEISS_NICHT = 'weiss'
 
 /** Eine Antwort ist ein Text: bei «legen» eine Reihe aus 0 und 1 (ein Zeichen pro Platz), bei «wahl» die Nummer, bei «zahl» die Zahl */
 export function istRichtig(f: CheckInFrage, antwort: string | undefined): boolean {
@@ -87,4 +97,24 @@ export function istRichtig(f: CheckInFrage, antwort: string | undefined): boolea
     return Number.isFinite(z) && z === f.zahl
   }
   return false
+}
+
+/** Ob die Frage beantwortet ist (auch «Weiss ich nicht» zählt als Antwort). Beim Legen müssen Hölzchen liegen. */
+export function istBeantwortet(f: CheckInFrage, antwort: string | undefined): boolean {
+  if (antwort === undefined || antwort.trim() === '') return false
+  if (antwort === WEISS_NICHT) return true
+  return f.legen ? antwort.includes('1') : true
+}
+
+/** Was im Feedback zu einer Frage steht */
+export function rueckblickVon(f: CheckInFrage, antwort: string | undefined): CheckInRueckblick {
+  let deine = 'Nicht beantwortet'
+  if (antwort === WEISS_NICHT) deine = 'Weiss ich nicht'
+  else if (istBeantwortet(f, antwort)) {
+    const a = antwort as string
+    deine = f.legen ? `${a.split('1').length - 1} Hölzchen gelegt` : f.wahl ? (f.wahl.antworten[Number(a)] ?? a) : a.trim()
+  }
+  const figur = f.legen && f.folge ? { form: f.folge.form, n: f.folge.n } : undefined
+  const richtig = f.legen && f.folge ? `Figur ${f.folge.n} hat ${hoelzchenAnzahl(f.folge.form, f.folge.n)} Hölzchen` : f.wahl ? f.wahl.antworten[f.wahl.richtig] : String(f.zahl)
+  return { id: f.id, lernziel: f.lernziel, text: f.text, deine, richtig, weg: f.weg, ok: istRichtig(f, antwort), figur }
 }

@@ -6,7 +6,7 @@ import type { CheckInFrage, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegne
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
-export { istRichtig } from './checkin'
+export { istBeantwortet, istRichtig, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
