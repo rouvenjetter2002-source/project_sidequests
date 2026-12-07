@@ -35,6 +35,8 @@ const mische = <T>(z: Zufall, liste: T[]): T[] => {
 }
 const FORMEN: HoelzchenForm[] = ['quadrate', 'dreiecke', 'sechsecke']
 
+const zeile = (w: number, n: number) => `Jede Figur hat ${w} Hölzchen mehr als die vorige. Figur ${n}: ${w} · ${n} + 1 = ${w * n + 1}.`
+
 const mittel = (z: Zufall): CheckInFrage[] => {
   const formen = mische(z, FORMEN)
   const [f1, f2, f3] = formen
@@ -56,7 +58,6 @@ const mittel = (z: Zufall): CheckInFrage[] => {
   const a6 = mische(z, [2, 3, 4, 5].filter((x) => x !== a5))[0]
   const x6 = zwischen(z, 3, 9)
   const g6 = a6 * x6 + 1
-  const zeile = (w: number, n: number) => `Jede Figur hat ${w} Hölzchen mehr als die vorige. Figur ${n}: ${w} · ${n} + 1 = ${w * n + 1}.`
   return [
     { id: 'm1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: f1, n: n1, zeige: [1, 2, 3] }, weg: zeile(hoelzchenZuwachs(f1), n1) },
     { id: 'm2', lernziel: A, text: `Wie viele Hölzchen hat Figur ${n2}?`, zahl: hoelzchenAnzahl(f2, n2), folge: { form: f2, n: n2, zeige: [1, 2, 3] }, weg: zeile(hoelzchenZuwachs(f2), n2) },
@@ -74,8 +75,54 @@ const mittel = (z: Zufall): CheckInFrage[] => {
   ]
 }
 
+/* Leicht: nur Quadrate und Dreiecke, kleine Zahlen, keine Buchstaben. Nur die Lernziele A und B (je 2 Fragen). */
+const leicht = (z: Zufall): CheckInFrage[] => {
+  const [fa, fb] = mische(z, ['quadrate', 'dreiecke'] as HoelzchenForm[])
+  const wa = hoelzchenZuwachs(fa)
+  const wb = hoelzchenZuwachs(fb)
+  /* 1. Figur legen */
+  const n1 = zwischen(z, 4, 6)
+  /* 2. Anzahl Hölzchen auswählen. Falsch: das +1 vergessen, die Figuren einzeln zählen, ein Hölzchen zu viel gerechnet. */
+  const n2 = zwischen(z, 4, 8)
+  const c2 = hoelzchenAnzahl(fb, n2)
+  const zahlen2 = [c2, c2 - 1, (wb + 1) * n2, c2 + 2].sort((x, y) => x - y)
+  /* 3. Wie viele kommen dazu? Falsch ist vor allem «eine ganze Figur» (4 bei Quadraten, 3 bei Dreiecken). */
+  const zahlen3 = ['2', '3', '4', '5']
+  /* 4. Die passende Rechnung für eine Figur auswählen */
+  const n4 = zwischen(z, 5, 9)
+  const r4 = `${wb} · ${n4} + 1`
+  const antworten4 = mische(z, [r4, `${wb + 1} · ${n4}`, `${n4} + ${wb}`, `${wb} + ${n4} + 1`])
+  return [
+    { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: fa, n: n1, zeige: [1, 2, 3] }, weg: zeile(wa, n1) },
+    {
+      id: 'l2',
+      lernziel: A,
+      text: `Wie viele Hölzchen hat Figur ${n2}?`,
+      folge: { form: fb, n: n2, zeige: [1, 2, 3] },
+      wahl: { antworten: zahlen2.map(String), richtig: zahlen2.indexOf(c2) },
+      weg: zeile(wb, n2),
+    },
+    {
+      id: 'l3',
+      lernziel: B,
+      text: 'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
+      folge: { form: fa, n: 0, zeige: [1, 2, 3] },
+      wahl: { antworten: zahlen3, richtig: zahlen3.indexOf(String(wa)) },
+      weg: `Von Figur 1 zu Figur 2 kommen ${wa} Hölzchen dazu: ${hoelzchenAnzahl(fa, 1)} + ${wa} = ${hoelzchenAnzahl(fa, 2)}. Das ist bei jeder neuen Figur so.`,
+    },
+    {
+      id: 'l4',
+      lernziel: B,
+      text: `Welche Rechnung gibt die Hölzchen von Figur ${n4}?`,
+      folge: { form: fb, n: 0, zeige: [1, 2, 3] },
+      wahl: { antworten: antworten4, richtig: antworten4.indexOf(r4) },
+      weg: `Figur ${n4} hat ${r4} = ${wb * n4} + 1 = ${wb * n4 + 1} Hölzchen. Zuerst malnehmen, dann 1 dazu.`,
+    },
+  ]
+}
+
 const CHECKIN: Record<string, Partial<Record<Niveau, (z: Zufall) => CheckInFrage[]>>> = {
-  'm6-1-figurenfolgen-terme': { mittel },
+  'm6-1-figurenfolgen-terme': { leicht, mittel },
 }
 
 /** Die Check-In-Fragen eines Niveaus für einen Samen (leer, wenn es dafür noch keinen Check-In gibt) */
