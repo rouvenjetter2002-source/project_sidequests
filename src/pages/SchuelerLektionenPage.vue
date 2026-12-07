@@ -117,6 +117,6 @@ button { font-family: inherit; cursor: pointer; }
 <style>
 /* Schwierigkeit als 1, 2 oder 3 Balken (Teil des Niveau-Fensters) */
 .ap-balken { display: flex !important; align-items: flex-end; justify-content: center; gap: 3px; padding-bottom: 8px; box-sizing: border-box; }
-.ap-balken span { width: 5px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); }
-.ap-balken span.an { background: var(--farbe-text-hell); }
+.ap-balken span { width: 5px; border-radius: 2px; background: color-mix(in srgb, var(--k1) 35%, transparent); }
+.ap-balken span.an { background: var(--k1); }
 </style>
