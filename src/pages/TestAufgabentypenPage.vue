@@ -28,11 +28,12 @@ function waehle(id: string) {
 /** Alle 7 Level des gewählten Themas, auch die noch leeren */
 const stufen = computed(() =>
   [1, 2, 3, 4, 5, 6, 7].map((n) => {
-    const ts = typen.value.filter((t) => t.themaId === aktiv.value && t.stufe === n)
+    const ts = typen.value.filter((t) => t.themaId === aktiv.value && !t.ohneLevel && t.stufe === n)
     return { nr: n, typen: ts, anzahl: ts.reduce((a, t) => a + t.anzahl, 0), lernziele: stand.value.filter((z) => z.themaId === aktiv.value && z.stufe === n) }
   }),
 )
 const ohneLevel = computed(() => stand.value.filter((z) => z.themaId === aktiv.value && !z.stufe))
+const typenOhneLevel = computed(() => typen.value.filter((t) => t.themaId === aktiv.value && t.ohneLevel))
 const fachId = computed(() => typen.value.find((t) => t.themaId === aktiv.value)?.fachId ?? 'mathe')
 
 onMounted(async () => {
@@ -76,8 +77,17 @@ onMounted(async () => {
         </template>
       </div>
 
-      <section v-if="ohneLevel.length" class="stufe">
+      <section v-if="ohneLevel.length || typenOhneLevel.length" class="stufe">
         <div class="stufenkopf"><h3>Noch ohne Level</h3></div>
+        <ul v-if="typenOhneLevel.length" class="liste">
+          <li v-for="t in typenOhneLevel" :key="t.vorlage">
+            <RouterLink class="typ" :to="{ path: `/schueler/aufgabe/${t.fachId}/${t.themaId}`, query: { vorlage: t.vorlage } }">
+              <strong>{{ t.name }}</strong>
+              <span>{{ t.anzahl }} Aufgaben</span>
+              <small :class="t.lernziel ? 'lz' : 'lz lz--fehlt'">{{ t.lernziel ? `Lernziel: ${t.lernziel}` : 'Achtung: noch kein Lernziel!' }}</small>
+            </RouterLink>
+          </li>
+        </ul>
         <ul>
           <li v-for="z in ohneLevel" :key="z.id">{{ z.name }}</li>
         </ul>

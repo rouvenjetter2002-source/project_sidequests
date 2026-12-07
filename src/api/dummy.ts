@@ -544,12 +544,12 @@ export const dummyApi: Api = {
     return kopie(s ? erzeugeStart(s) : null)
   },
   getAufgabenTypen: () => {
-    const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string }>()
+    const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string; ohneLevel?: boolean }>()
     for (const a of aufgabenPool) {
       const v = a.vorlage ?? a.themaId
       const t = typen.get(v)
       if (t) t.anzahl += 1
-      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId, themaName: themen.find((t) => t.id === a.themaId)?.name ?? a.themaId })
+      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId, themaName: themen.find((t) => t.id === a.themaId)?.name ?? a.themaId, ohneLevel: a.ohneLevel })
     }
     return kopie([...typen.values()])
   },
@@ -560,7 +560,7 @@ export const dummyApi: Api = {
     const themenListe: MixThema[] = fach.themen.map((t) => {
       const ziele: MixLernziel[] = []
       for (const z of LERNZIELE) {
-        const as = aufgabenPool.filter((a) => a.themaId === t.themaId && lernzielVon(a.vorlage)?.id === z.id)
+        const as = aufgabenPool.filter((a) => !a.ohneLevel && a.themaId === t.themaId && lernzielVon(a.vorlage)?.id === z.id)
         if (as.length === 0) continue
         const stufen = [...new Set(as.map((a) => a.stufe))].sort((p, q) => p - q)
         const vorlagen = [...new Set(as.map((a) => a.vorlage))]
@@ -619,7 +619,7 @@ export const dummyApi: Api = {
     const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
     if (!istMix && !gewaehlt) return kopie(null)
     const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
-    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
+    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
     const stufe = nurStufe ?? (istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe)

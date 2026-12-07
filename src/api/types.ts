@@ -368,6 +368,8 @@ export interface Aufgabe {
   zahl?: AufgabeZahl
   /** Figur-legen-Aufgabe: Das Kind legt Hölzchen zur Figur n. «antworten» enthält nur die richtige Lösung als Text. */
   legen?: AufgabeLegen
+  /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
+  ohneLevel?: boolean
 }
 
 /** Figur legen: Figur n der Folge wird aus Hölzchen gelegt. Zur Hilfe stehen die Figuren aus «zeige» oben. */
@@ -519,6 +521,8 @@ export interface AufgabenTyp {
   fachId: Id
   themaId: Id
   themaName: string
+  /** Noch keinem Level zugeordnet: kommt nicht im Solo-Modus, nur auf der Testseite und in Lektionen */
+  ohneLevel?: boolean
 }
 
 /** Bild zum Erweitern: eine Figur mit n Teilen (k gefärbt), jedes Teil wird in f Teile geteilt. */

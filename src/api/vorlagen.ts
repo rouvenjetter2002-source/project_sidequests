@@ -5704,6 +5704,7 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         richtig: 0,
         mischen: false,
         legen: { form, n, zeige },
+        ohneLevel: true,
         hinweise: [
           `Figur ${n - 1} hat ${vor} Hölzchen. Wie viele kommen bei Figur ${n} dazu?`,
           `Schau die Figuren oben an: Bei jeder neuen Figur kommen gleich viele Hölzchen dazu. Die neuen Hölzchen leuchten im Feld auf.`,

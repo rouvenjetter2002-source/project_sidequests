@@ -151,9 +151,9 @@ const gelegt = ref<boolean[]>([])
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 2 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
-function legenUmschalten(i: number) {
+function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
-  gelegt.value[i] = !gelegt.value[i]
+  gelegt.value[i] = wert
   gelegtFalsch.value = undefined
 }
 function pruefenLegen(quelle: HTMLElement | null) {
@@ -970,18 +970,18 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <div v-else-if="aufgabe.legen" class="eingabe eingabe--legen">
-        <ul class="legen-vorgabe" aria-label="Vorgegebene Figuren">
-          <li v-for="f in aufgabe.legen.zeige" :key="f" class="legen-figur">
-            <HoelzchenRaster :form="aufgabe.legen.form" :figur="f" />
-            <span class="legen-name">Figur {{ f }}</span>
-          </li>
-        </ul>
-        <p class="faerbe-hilfe">Tippe auf einen Platz, um ein Hölzchen zu legen. Tippe noch einmal, um es wegzunehmen.</p>
-        <div class="legen-feld">
-          <HoelzchenRaster :form="aufgabe.legen.form" :m="aufgabe.legen.n + 1" :gelegt="gelegt" :gesperrt="phase !== 'frage'" :hell="legenHell" :falsch="gelegtFalsch" @umschalten="legenUmschalten" />
+        <div class="legen-bild">
+          <HoelzchenRaster :form="aufgabe.legen.form" :m="aufgabe.legen.n + 1" :gelegt="gelegt" :gesperrt="phase !== 'frage'" :hell="legenHell" :falsch="gelegtFalsch" @setzen="legenSetzen" />
         </div>
-        <div class="legen-fuss">
-          <span class="legen-zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></span>
+        <div class="legen-seite">
+          <ul class="legen-vorgabe" aria-label="Vorgegebene Figuren">
+            <li v-for="f in aufgabe.legen.zeige" :key="f" class="legen-figur">
+              <HoelzchenRaster :form="aufgabe.legen.form" :figur="f" />
+              <span class="legen-name">Figur {{ f }}</span>
+            </li>
+          </ul>
+          <p class="faerbe-hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
+          <p class="legen-zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">Prüfen</button>
         </div>
       </div>
@@ -1602,13 +1602,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
 
 /* Färbe-Aufgabe */
-.eingabe--legen { flex-direction: column; align-items: center; gap: 14px; margin-top: 4px; }
-.legen-vorgabe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 36px; justify-content: center; list-style: none; margin: 0; padding: 0; }
+.eingabe--legen { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
+.legen-bild { flex: none; width: min(460px, 46vw); padding: 14px; box-sizing: border-box; }
+.legen-seite { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 320px; }
+.legen-vorgabe { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 22px; list-style: none; margin: 0; padding: 0; }
 .legen-figur { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.legen-name { font-size: 15px; color: var(--aufg-text-klein); }
-.legen-feld { display: flex; justify-content: center; width: 100%; }
-.legen-fuss { display: flex; align-items: center; gap: 24px; }
-.legen-zaehler { font-size: 19px; color: var(--aufg-text-klein); }
+.legen-name { font-size: 14px; color: var(--aufg-text-klein); }
+.legen-zaehler { margin: 0; font-size: 19px; color: var(--aufg-text-klein); }
 .legen-zaehler b { color: var(--aufg-frage-text); }
 .eingabe--faerben { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
 .faerbebild { flex: none; width: min(340px, 34vh); height: min(340px, 34vh); min-width: 240px; min-height: 240px; padding: 14px; box-sizing: border-box; }
@@ -1713,6 +1713,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
   .eingabe { gap: 14px; }
+  .eingabe--legen { flex-direction: column; align-items: stretch; gap: 12px; }
+  .legen-bild { align-self: center; width: min(92vw, 460px); }
+  .legen-seite { max-width: none; align-items: stretch; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--zahl { flex-wrap: wrap; justify-content: flex-start; }
