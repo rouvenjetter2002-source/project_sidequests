@@ -72,6 +72,7 @@ const aktuell = computed(() => (seite.value ? beschreibe(seite.value) : null))
 
 /** Zurück geht immer zur Lektionen-Übersicht des Themas */
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
+const themaName = computed(() => fach.value?.themen.find((t) => t.themaId === lektion.value?.themaId)?.name ?? 'Lektionen')
 const zurThema = () => router.push(zielThema.value)
 async function weiter() {
   if (!niveau.value) return
@@ -89,7 +90,7 @@ function zurueck() {
 <template>
   <!-- Die Lektion -->
   <div v-if="lektion && niveau && seite && aktuell" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
-    <ZurueckKnopf :ziel="zielThema" />
+    <ZurueckKnopf :ziel="zielThema" :name="themaName" />
     <LernenKopf :klein="`${lektion.klasse} · Lektion · ${niveauName}`" :titel="lektion.name" />
 
     <div class="lek__balken" role="progressbar" :aria-valuenow="nr + 1" :aria-valuemin="1" :aria-valuemax="seiten.length" :aria-label="`Seite ${nr + 1} von ${seiten.length}`">
@@ -110,7 +111,7 @@ function zurueck() {
 
   <div v-else-if="geladen" class="lek">
     <h1>Lektion nicht gefunden</h1>
-    <ZurueckKnopf ziel="/schueler/kurse" />
+    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
   </div>
 </template>
 

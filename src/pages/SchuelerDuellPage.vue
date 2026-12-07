@@ -58,7 +58,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 <template>
   <div v-if="fach && thema" class="seite" :class="`farbe-${fach.farbe}`">
-    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" />
+    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" :name="fach.name" />
     <header class="titel">
       <h1>Duell: {{ thema.name }}</h1>
       <p>Beide spielen gleichzeitig 10 Aufgaben. Richtig und schnell gibt die meisten Punkte. Es kommen nur Aufgaben bis zum tieferen Level von euch beiden.</p>

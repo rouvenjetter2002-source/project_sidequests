@@ -50,7 +50,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 
 <template>
   <div v-if="fach && thema" class="lekt" :class="`farbe-${fach.farbe}`">
-    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" />
+    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" :name="fach.name" />
     <LernenKopf :klein="`${fach.name} · Lernen`" :titel="thema.name" />
     <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
@@ -84,7 +84,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
   </AuswahlPopup>
   <div v-else-if="geladen && !(fach && thema)" class="lekt">
     <h1>Thema nicht gefunden</h1>
-    <ZurueckKnopf ziel="/schueler/kurse" />
+    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
   </div>
 </template>
 

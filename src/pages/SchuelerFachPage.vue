@@ -46,7 +46,7 @@ function mathName(name: string): string {
 
 <template>
   <div v-if="fach" class="fach" :class="`farbe-${fach.farbe}`">
-    <ZurueckKnopf ziel="/schueler/kurse" />
+    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
 
     <section class="kopf" aria-label="Fach">
       <div>
@@ -101,7 +101,7 @@ function mathName(name: string): string {
   </AuswahlPopup>
   <div v-else-if="geladen && !fach" class="fehlt">
     <h1>Fach nicht gefunden</h1>
-    <ZurueckKnopf ziel="/schueler/kurse" />
+    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
   </div>
 </template>
 
