@@ -8,8 +8,8 @@ import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, typ
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
-import { waehleLektionsAufgaben } from './lektionAufgaben'
-import type { Erklaerung, LektionSeite, Niveau, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import { waehleCheckIn } from './lektionAufgaben'
+import type { Erklaerung, Niveau, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -156,7 +156,7 @@ function speichereJson(schluessel: string, wert: unknown) {
   }
 }
 const klassenEinstellungen = ladeJson<Record<string, KlassenEinstellung>>(KLASSE_SCHLUESSEL, {})
-const LEKTION_SCHLUESSEL = 'sidequests-test-lektionen-lauf-2'
+const LEKTION_SCHLUESSEL = 'sidequests-test-lektionen-lauf-3'
 /** Pro Kind, Lektion und Niveau: wo das Kind steht, Schlüssel «kind:lektion:niveau» */
 const lektionStand = ladeJson<Record<string, LektionLauf>>(LEKTION_SCHLUESSEL, {})
 const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL, {})
@@ -650,11 +650,10 @@ export const dummyApi: Api = {
     }
     return kopie(runde)
   },
-  startLektionRunde: async (schuelerId, fachId, themaId, seite: LektionSeite, niveau: Niveau) => {
-    const ziele = seite.art === 'test' || seite.art === 'kontrolle' ? seite.lernziele : seite.art === 'uebung' ? [seite.lernzielId] : []
-    const aufgaben = waehleLektionsAufgaben(aufgabenPool, seite, niveau)
-    if (ziele.length === 0 || aufgaben.length === 0) return null
-    const runde = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, ziele)
+  startCheckIn: async (schuelerId, fachId, themaId, lernziele: string[], niveau: Niveau) => {
+    const aufgaben = waehleCheckIn(aufgabenPool, lernziele, niveau)
+    if (aufgaben.length === 0) return null
+    const runde = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, lernziele)
     if (!runde) return null
     return kopie({ ...runde, aufgaben: aufgaben.map(mischeAntworten), vorrat: [], alleGeloest: false, istMix: true })
   },

@@ -700,20 +700,6 @@ export interface DuellErgebnis {
   neuerKontostand: number
 }
 
-/** Wie ausführlich eine Grundlagen-Seite ist: voll (neu), kurz (Kind kann es schon), einfach (hat es noch nicht verstanden) */
-export type ErklaerungVariante = 'voll' | 'kurz' | 'einfach'
-/** Wie schwer die Aufgaben einer Übung sind, je nachdem, wie sicher das Kind ist */
-export type UebungSchwierigkeit = 'leichter' | 'normal' | 'schwerer'
-
-/** Eine Seite einer Lektion. Die Seiten entstehen beim Lernen: die Webseite wählt sie nach dem, was das Kind schon kann. */
-export type LektionSeite =
-  /** Check-In «Was kannst du schon?» */
-  | { art: 'test'; lernziele: string[] }
-  | { art: 'erklaerung'; lernzielId: string; variante: ErklaerungVariante }
-  | { art: 'uebung'; lernzielId: string; anzahl: number; schwierigkeit: UebungSchwierigkeit; zusatz: boolean }
-  /** Lernkontrolle «Kannst du alles?» – immer ohne Hinweise, wie in der echten Prüfung */
-  | { art: 'kontrolle'; lernziele: string[]; runde: number }
-
 /** Die drei Niveaus (Differenzierung) einer Lektion; das Kind wählt selbst */
 export type Niveau = 'leicht' | 'mittel' | 'schwer'
 export const NIVEAUS: { id: Niveau; name: string; text: string }[] = [
@@ -722,7 +708,7 @@ export const NIVEAUS: { id: Niveau; name: string; text: string }[] = [
   { id: 'schwer', name: 'Schwer', text: 'Anspruchsvolle Aufgaben' },
 ]
 
-/** Was ein Niveau einer Lektion enthält: seine Lernziele. Die Seiten dazu wählt die Webseite beim Lernen (siehe lektionLauf.ts). */
+/** Was ein Niveau einer Lektion enthält: seine Lernziele. */
 export interface LektionNiveau {
   /** Die Lernziele dieses Niveaus (Nummern aus lernziele.ts). Nicht alle Niveaus machen alle Lernziele. */
   lernziele: string[]
@@ -742,30 +728,21 @@ export interface Lektion {
   niveaus: Record<Niveau, LektionNiveau>
 }
 
-/** Was ein Kind in einem Lernziel schon gezeigt hat */
-export interface ZielStand {
-  /** Ergebnis des Check-Ins: sicher oder noch nicht (null = noch nicht getestet) */
-  sicher: boolean | null
-  falsch: number
-  /** Wie oft in der Lernkontrolle ein Fehler war */
-  kontrolleFehler: number
-  /** In der Lernkontrolle ohne Hinweise richtig */
-  erreicht: boolean
+/** Ergebnis des Check-Ins pro Lernziel: wie viele Fragen richtig waren (ohne Hilfe, beim ersten Versuch) */
+export interface CheckInErgebnis {
+  richtig: number
+  gesamt: number
 }
 
-/** Wo ein Kind in einem Niveau einer Lektion steht. Wird nach jeder Seite gespeichert, damit es beim nächsten Mal weitergeht. */
+/** Wo ein Kind in einem Niveau einer Lektion steht. Wird gespeichert, damit es beim nächsten Mal weitergeht. */
 export interface LektionLauf {
   schuelerId: Id
   lektionId: Id
   niveau: Niveau
-  ziele: Record<string, ZielStand>
-  /** Die Seiten, die das Kind schon gemacht hat (in der Reihenfolge, damit es zurückblättern kann) */
-  verlauf: LektionSeite[]
-  /** Die Seiten, die noch kommen (die erste ist die aktuelle) */
-  offen: LektionSeite[]
-  /** Anzahl erledigter Seiten */
-  gemacht: number
-  /** Wie viel schon gelöst ist (0 bis 100), geht nie zurück */
+  /** offen = noch nicht gemacht, uebersprungen = Kind wollte ihn nicht machen, fertig = gemacht */
+  checkin: 'offen' | 'uebersprungen' | 'fertig'
+  checkinErgebnis: Record<string, CheckInErgebnis>
+  /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
 }

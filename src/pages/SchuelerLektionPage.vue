@@ -1,15 +1,14 @@
 <script setup lang="ts">
-/* Eine Lektion (Modus «Lernen») in einem Niveau. Das Niveau wird in der Übersicht gewählt.
-   Die Seiten stehen nicht fest: Check-In, Grundlagen, Üben und Lernkontrolle wählt die Webseite nach dem, was das Kind kann (lektionLauf.ts).
-   Nach jeder Seite wird der Stand gespeichert, so geht es nach dem Neuanmelden dort weiter.
-   Check-In, Üben und Lernkontrolle laufen auf der Aufgabenseite (mit ?lektion=…), Grundlagen werden hier gezeigt. */
-import { computed, nextTick, ref, watch } from 'vue'
+/* Eine Lektion (Modus «Lernen») in einem Niveau. Alles passiert in diesem Fenster: Check-In, Grundlagen, später Lernkontrolle.
+   Ablauf: Einstieg (Check-In starten oder überspringen) → Fragen → Rückmeldung → Übersicht der Grundlagen.
+   Der Stand wird gespeichert, so geht es nach dem Neuanmelden dort weiter. */
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, type Erklaerung, type Lektion, type LektionLauf, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
-import { erledige, neuerLauf } from '../api/lektionLauf'
+import { api, LERNZIELE, NIVEAUS, type CheckInErgebnis, type Erklaerung, type Lektion, type LektionLauf, type Niveau, type Runde, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
+import SchuelerAufgabePage from './SchuelerAufgabePage.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,11 +16,22 @@ const lektion = ref<Lektion | null>(null)
 const fach = ref<SchuelerFach | null>(null)
 const lauf = ref<LektionLauf | null>(null)
 const geladen = ref(false)
+/** Die Lernziele dieses Niveaus, zu denen es schon Aufgaben gibt (die anderen sind noch nicht gebaut) */
+const ziele = ref<string[]>([])
 const lektionId = computed(() => String(route.params.lektionId))
 const niveau = computed<Niveau | null>(() => {
   const n = String(route.params.niveau ?? '')
   return NIVEAUS.some((x) => x.id === n) ? (n as Niveau) : null
 })
+
+type Ansicht = 'einstieg' | 'fragen' | 'rueckmeldung' | 'grundlagen' | 'grundlage'
+const ansicht = ref<Ansicht>('einstieg')
+const runde = ref<Runde | null>(null)
+const keineFragen = ref(false)
+const offeneGrundlage = ref<string | null>(null)
+const inhalt = ref<Erklaerung | null>(null)
+/** Welche Grundlagen das Kind schon angeschaut hat (nur für die Anzeige) */
+const angeschaut = ref<string[]>([])
 
 /** Zurück geht immer zur Lektionen-Übersicht des Themas */
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
@@ -37,16 +47,12 @@ watch(
       return
     }
     if (lektion.value && n) {
+      const ids = lektion.value.niveaus[n].lernziele
+      const inhalte = await Promise.all(ids.map((z) => api.getLernzielInhalt(z)))
+      ziele.value = ids.filter((_, i) => inhalte[i].aufgaben > 0)
       const gespeichert = (await api.getLektionLaeufe(kind)).find((x) => x.lektionId === id && x.niveau === n)
-      if (gespeichert) lauf.value = gespeichert
-      else {
-        /* Lernziele ohne Aufgaben (noch nicht gebaut) kommen nicht in den Lauf */
-        const ids = lektion.value.niveaus[n].lernziele
-        const inhalte = await Promise.all(ids.map((z) => api.getLernzielInhalt(z)))
-        const mitAufgaben = new Set(ids.filter((_, i) => inhalte[i].aufgaben > 0))
-        lauf.value = neuerLauf(kind, lektion.value, n, (z) => mitAufgaben.has(z))
-        await api.speichereLektionLauf(lauf.value)
-      }
+      lauf.value = gespeichert ?? { schuelerId: kind, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false }
+      ansicht.value = lauf.value.checkin === 'offen' ? 'einstieg' : 'grundlagen'
     }
     geladen.value = true
   },
@@ -55,72 +61,63 @@ watch(
 
 const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
-/** Alle Seiten in der Reihenfolge: schon gemacht, jetzt, noch offen (die späteren können sich noch ändern) */
-const alle = computed<LektionSeite[]>(() => (lauf.value ? [...(lauf.value.verlauf ?? []), ...lauf.value.offen] : []))
-const jetzt = computed(() => lauf.value?.verlauf?.length ?? 0)
-/** Welche Seite gerade angezeigt wird (das Kind kann hin- und herblättern) */
-const ansicht = ref(0)
-watch(jetzt, (j) => (ansicht.value = j), { immediate: true })
-const seite = computed<LektionSeite | null>(() => alle.value[ansicht.value] ?? null)
-const istJetzt = computed(() => ansicht.value === jetzt.value)
-const kurz = (s: LektionSeite) => beschreibe(s).art
-/** Zweite Zeile der Kachel: das Lernziel (beim Check-In und bei der Lernkontrolle gibt es keins) */
-const unterzeile = (s: LektionSeite) => (s.art === 'erklaerung' || s.art === 'uebung' ? lernzielName(s.lernzielId) : '')
-/* Die Kachel der angezeigten Seite bleibt sichtbar, auch wenn viele Seiten da sind */
-const kacheln = ref<HTMLElement | null>(null)
-watch(ansicht, async () => {
-  await nextTick()
-  kacheln.value?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
-})
 
-/** Titel und kurzer Text einer Seite */
-function beschreibe(s: LektionSeite): { art: string; titel: string; text: string } {
-  switch (s.art) {
-    case 'test':
-      return { art: 'Check-In', titel: 'Was kannst du schon?', text: 'Du darfst ihn überspringen.' }
-    case 'erklaerung':
-      return { art: 'Grundlagen', titel: lernzielName(s.lernzielId), text: s.variante === 'kurz' ? 'Das kannst du schon. Kurz zur Erinnerung.' : s.variante === 'einfach' ? 'Noch einmal ganz einfach.' : '' }
-    case 'uebung':
-      return { art: 'Üben', titel: lernzielName(s.lernzielId), text: `${s.anzahl} Aufgaben${s.schwierigkeit === 'schwerer' ? ' · etwas schwerer' : s.schwierigkeit === 'leichter' ? ' · etwas leichter' : ''}` }
-    default:
-      return { art: 'Lernkontrolle', titel: 'Kannst du alles?', text: s.runde > 1 ? 'Noch einmal, ohne Hinweise.' : 'Ohne Hinweise.' }
-  }
+async function speichern(neu: LektionLauf) {
+  lauf.value = neu
+  await api.speichereLektionLauf(neu)
 }
-const aktuell = computed(() => (seite.value ? beschreibe(seite.value) : null))
 
-/** Grundlagen: die Erklärung des Lernziels (später kommt hier das Applet «Wachsen lassen» dazu) */
-const inhalt = ref<Erklaerung | null>(null)
-watch(
-  seite,
-  async (s) => {
-    inhalt.value = null
-    if (s && s.art === 'erklaerung') inhalt.value = (await api.getLernzielInhalt(s.lernzielId)).erklaerung
-  },
-  { immediate: true },
-)
-
-/** Starten: Check-In, Üben und Lernkontrolle laufen auf der Aufgabenseite */
-function starten() {
+/** Check-In starten: die Fragen laufen hier in diesem Fenster */
+async function checkInStarten() {
   if (!lektion.value || !niveau.value) return
-  router.push({ path: `/schueler/aufgabe/${lektion.value.fachId}/${lektion.value.themaId}`, query: { lektion: lektion.value.id, niveau: niveau.value } })
-}
-async function weiter() {
-  /* Eine Seite, die schon gemacht ist oder noch kommt, wird nur angesehen */
-  if (!istJetzt.value) {
-    ansicht.value++
+  keineFragen.value = false
+  const r = await api.startCheckIn(testSchuelerId.value, lektion.value.fachId, lektion.value.themaId, ziele.value, niveau.value)
+  if (!r) {
+    keineFragen.value = true
     return
   }
-  starten()
+  runde.value = r
+  ansicht.value = 'fragen'
 }
-async function erklaerungFertig() {
-  if (!lauf.value || !istJetzt.value) return
-  lauf.value = erledige(lauf.value, { art: 'erklaerung' })
-  await api.speichereLektionLauf(lauf.value)
+async function checkInUeberspringen() {
+  if (lauf.value) await speichern({ ...lauf.value, checkin: 'uebersprungen' })
+  ansicht.value = 'grundlagen'
 }
-async function vonVorn() {
-  if (!lektion.value || !niveau.value) return
-  lauf.value = neuerLauf(testSchuelerId.value, lektion.value, niveau.value)
-  await api.speichereLektionLauf(lauf.value)
+/** Alle Fragen beantwortet: pro Lernziel zählen, wie viele richtig waren (beim ersten Versuch) */
+async function checkInFertig(log: { ziel: string; sauber: boolean }[]) {
+  if (!lauf.value) return
+  const ergebnis: Record<string, CheckInErgebnis> = {}
+  for (const id of ziele.value) {
+    const l = log.filter((e) => e.ziel === id)
+    ergebnis[id] = { richtig: l.filter((e) => e.sauber).length, gesamt: l.length }
+  }
+  runde.value = null
+  await speichern({ ...lauf.value, checkin: 'fertig', checkinErgebnis: ergebnis })
+  ansicht.value = 'rueckmeldung'
+}
+
+const ergebnisse = computed(() => ziele.value.map((id) => ({ id, name: lernzielName(id), ...(lauf.value?.checkinErgebnis[id] ?? { richtig: 0, gesamt: 0 }) })))
+const gesamtRichtig = computed(() => ergebnisse.value.reduce((n, e) => n + e.richtig, 0))
+const gesamtFragen = computed(() => ergebnisse.value.reduce((n, e) => n + e.gesamt, 0))
+/** Kann das Kind schon: alle Fragen zu diesem Lernziel ohne Hilfe und gleich richtig */
+const kannSchon = (id: string) => {
+  const e = lauf.value?.checkinErgebnis[id]
+  return !!e && e.gesamt > 0 && e.richtig === e.gesamt
+}
+const rueckmeldung = computed(() => {
+  if (gesamtFragen.value === 0) return ''
+  if (gesamtRichtig.value === gesamtFragen.value) return 'Super! Du kannst schon alles. Du darfst die Grundlagen überspringen.'
+  if (gesamtRichtig.value === 0) return 'Hier lernst du Neues. Schau dir die Grundlagen in Ruhe an.'
+  return 'Einiges kannst du schon. Bei den anderen Aufgaben helfen dir die Grundlagen.'
+})
+
+async function grundlageOeffnen(id: string) {
+  inhalt.value = (await api.getLernzielInhalt(id)).erklaerung
+  offeneGrundlage.value = id
+  ansicht.value = 'grundlage'
+}
+function grundlageFertig() {
+  if (offeneGrundlage.value && !angeschaut.value.includes(offeneGrundlage.value)) angeschaut.value.push(offeneGrundlage.value)
 }
 </script>
 
@@ -137,52 +134,62 @@ async function vonVorn() {
       </button>
     </div>
 
-    <div class="lek__nummer">
-      <template v-if="!lauf.erledigt">Seite <b>{{ ansicht + 1 }}</b> von {{ alle.length }}<i>·</i></template><b>{{ lauf.prozent }} %</b> gelöst
-    </div>
-
-    <!-- Alle Seiten auf einen Blick: anklicken zum Hin- und Herwechseln -->
-    <nav ref="kacheln" class="lek__uebersicht" aria-label="Seiten der Lektion">
-      <button
-        v-for="(s, i) in alle"
-        :key="i"
-        type="button"
-        class="lek__kachel"
-        :class="{ 'lek__kachel--da': i < jetzt || lauf.erledigt, 'lek__kachel--jetzt': i === jetzt && !lauf.erledigt, 'lek__kachel--ansicht': i === ansicht && !lauf.erledigt }"
-        :aria-current="i === ansicht ? 'step' : undefined"
-        @click="ansicht = i"
-      >
-        <span class="lek__kachel-art">
-          {{ kurz(s) }}
-          <svg v-if="i < jetzt || lauf.erledigt" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="gemacht"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        </span>
-        <span v-if="unterzeile(s)" class="lek__kachel-ziel">{{ unterzeile(s) }}</span>
-      </button>
-    </nav>
-
-    <!-- Geschafft -->
-    <section v-if="lauf.erledigt" class="lek__seite lek__seite--mitte">
-      <svg class="lek__haken" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-      <h2>Geschafft!</h2>
-      <p>Du kannst alles in dieser Lektion.</p>
+    <!-- Einstieg: Check-In -->
+    <section v-if="ansicht === 'einstieg'" class="lek__seite lek__seite--mitte">
+      <div class="lek__art">Check-In</div>
+      <h2>Was kannst du schon?</h2>
+      <p class="lek__text">Du kannst vielleicht schon einiges, was in diesem Unterthema vorkommt. Mit diesem Check findest du heraus, welche Aufgaben du noch brauchst und welche du überspringen kannst.</p>
+      <p v-if="keineFragen" class="lek__hinweis">Zu diesem Niveau gibt es noch keine Fragen. Du kannst den Check-In überspringen.</p>
       <div class="lek__knoepfe">
-        <button type="button" class="lek__weiter" @click="router.push(zielThema)">Fertig</button>
-        <button type="button" class="lek__zweit" @click="vonVorn">Nochmal von vorn</button>
+        <button type="button" class="lek__weiter" @click="checkInStarten">Starten</button>
+        <button type="button" class="lek__zweit lek__zweit--breit" @click="checkInUeberspringen">Check-In überspringen</button>
       </div>
     </section>
 
-    <!-- Die angezeigte Seite -->
-    <section v-else-if="seite && aktuell" :key="`${lauf.gemacht}-${ansicht}`" class="lek__seite">
-      <div class="lek__art">{{ aktuell.art }}</div>
-      <h2>{{ aktuell.titel }}</h2>
-      <p v-if="aktuell.text">{{ aktuell.text }}</p>
-      <p v-if="!istJetzt" class="lek__hinweis">{{ ansicht < jetzt ? 'Diese Seite hast du schon gemacht.' : 'Diese Seite kommt später.' }}</p>
+    <!-- Die Check-In-Fragen, direkt hier -->
+    <SchuelerAufgabePage v-else-if="ansicht === 'fragen' && runde" :key="runde.aufgaben.length + ':' + ziele.join()" :eingebettet="{ runde, ohneHilfe: true }" @fertig="checkInFertig" />
 
-      <ErklaerungsKarten v-else-if="seite.art === 'erklaerung' && inhalt" :key="`erk-${lauf.gemacht}`" :erklaerung="inhalt" :faktor="1" :kurz="seite.variante === 'kurz'" @fertig="erklaerungFertig" />
+    <!-- Rückmeldung -->
+    <section v-else-if="ansicht === 'rueckmeldung'" class="lek__seite">
+      <div class="lek__art">Check-In</div>
+      <h2>{{ gesamtRichtig }} von {{ gesamtFragen }} Fragen richtig</h2>
+      <p>{{ rueckmeldung }}</p>
+      <ul class="lek__ergebnis">
+        <li v-for="e in ergebnisse" :key="e.id" :class="{ 'lek__ergebnis--gut': kannSchon(e.id) }">
+          <span class="lek__ergebnis-name">{{ e.name }}</span>
+          <span class="lek__ergebnis-zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
+        </li>
+      </ul>
+      <footer class="lek__fuss">
+        <button type="button" class="lek__weiter" @click="ansicht = 'grundlagen'">Weiter</button>
+      </footer>
+    </section>
 
-      <footer v-if="!(istJetzt && seite.art === 'erklaerung')" class="lek__fuss">
-        <button v-if="ansicht > 0" type="button" class="lek__zweit" @click="ansicht--">Zurück</button>
-        <button type="button" class="lek__weiter" @click="weiter">{{ istJetzt ? 'Starten' : 'Weiter' }}</button>
+    <!-- Übersicht der Grundlagen -->
+    <section v-else-if="ansicht === 'grundlagen'" class="lek__seite">
+      <div class="lek__art">Grundlagen</div>
+      <h2>Was willst du anschauen?</h2>
+      <p>
+        <template v-if="lauf.checkin === 'fertig'">Nach dem Check-In empfehlen wir dir, was du noch anschauen solltest. Du entscheidest selbst.</template>
+        <template v-else>Such dir aus, was du anschauen willst.</template>
+      </p>
+      <div class="lek__kacheln">
+        <button v-for="id in ziele" :key="id" type="button" class="lek__grundlage" :class="{ 'lek__grundlage--gut': kannSchon(id) }" @click="grundlageOeffnen(id)">
+          <span class="lek__grundlage-name">{{ lernzielName(id) }}</span>
+          <span v-if="kannSchon(id)" class="lek__marke lek__marke--gut">Kannst du schon · kannst du überspringen</span>
+          <span v-else-if="lauf.checkin === 'fertig'" class="lek__marke">Empfohlen</span>
+          <span v-if="angeschaut.includes(id)" class="lek__marke lek__marke--da">Angeschaut</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Eine Grundlage -->
+    <section v-else-if="ansicht === 'grundlage'" class="lek__seite">
+      <div class="lek__art">Grundlagen</div>
+      <h2>{{ offeneGrundlage ? lernzielName(offeneGrundlage) : '' }}</h2>
+      <ErklaerungsKarten v-if="inhalt" :key="offeneGrundlage ?? ''" :erklaerung="inhalt" :faktor="1" @fertig="grundlageFertig" />
+      <footer class="lek__fuss">
+        <button type="button" class="lek__zweit" @click="ansicht = 'grundlagen'">Zurück</button>
       </footer>
     </section>
   </div>
@@ -237,6 +244,21 @@ button { font-family: inherit; cursor: pointer; }
 .lek__weiter:hover { filter: brightness(1.04); }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; width: 200px; height: 66px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 22px; font-weight: 700; }
 .lek__zweit:hover { filter: brightness(1.15); }
+
+.lek__text { max-width: 640px; line-height: 1.4; }
+.lek__zweit--breit { width: 300px; }
+.lek__ergebnis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--abstand-2); }
+.lek__ergebnis li { display: flex; justify-content: space-between; gap: var(--abstand-3); padding: var(--abstand-2) var(--abstand-3); border-radius: 10px; border: 2px solid var(--aufg-zweit-rand); font-size: 20px; font-weight: 600; }
+.lek__ergebnis--gut { border-color: var(--aufg-richtig-2) !important; }
+.lek__ergebnis-zahl { font-weight: 700; color: var(--aufg-frage-text); }
+.lek__kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--abstand-3); }
+.lek__grundlage { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 110px; padding: var(--abstand-3); border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); text-align: left; transition: transform 0.15s ease; }
+.lek__grundlage:hover { transform: translateY(-2px); }
+.lek__grundlage--gut { border-color: var(--aufg-richtig-2); }
+.lek__grundlage-name { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.lek__marke { font-size: var(--text-klein); font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--aufg-chip-flaeche); color: var(--aufg-chip-text); }
+.lek__marke--gut { background: var(--aufg-richtig-hinter); color: var(--aufg-richtig-2); }
+.lek__marke--da { opacity: 0.8; }
 @media (max-width: 760px) {
   .lek__titel { font-size: 26px; }
   .lek__kachel { width: 170px; }

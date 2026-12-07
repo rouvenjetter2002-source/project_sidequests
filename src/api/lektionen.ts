@@ -4,11 +4,11 @@
   Thema «Terme und Variablen», 1. Sek: vier Lektionen mit den zehn Lernzielen aus lernziele.ts.
   Jede Lektion hat drei Niveaus (leicht, mittel, schwer). Das Kind wählt selbst.
   Nicht alle Niveaus machen alle Lernziele. Welche Seiten ein Kind sieht (Check-In, Grundlagen, Üben, Lernkontrolle),
-  entscheidet die Webseite beim Lernen (lektionLauf.ts); die Inhalte der Seiten werden pro Lernziel mit der Lehrperson geplant.
+  die Inhalte der Seiten werden pro Lernziel mit der Lehrperson geplant.
 */
 import type { Lektion, LektionNiveau, Niveau } from './types'
 
-/** Ein Niveau: seine Lernziele. Die Seiten wählt die Webseite beim Lernen nach dem, was das Kind kann (lektionLauf.ts). */
+/** Ein Niveau: seine Lernziele. */
 const niveau = (lernziele: string[]): LektionNiveau => ({ lernziele })
 
 const lektion = (id: string, name: string, beschreibung: string, ziele: Record<Niveau, string[]>): Lektion => ({

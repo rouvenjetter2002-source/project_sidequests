@@ -1,14 +1,11 @@
 /*
-  Welche Aufgaben eine Seite der Lektion bekommt (reine Funktion, ohne Speichern).
-  - Check-In und Lernkontrolle: 2 Aufgaben pro Lernziel
-  - Üben: so viele Aufgaben, wie die Seite sagt, aus einem Lernziel
-  Das Niveau bestimmt die Schwierigkeit (leicht = 1, mittel = 2, schwer = 3). «Schwerer» und «leichter» beim Üben verschieben sie um eine Stufe.
-  Die Aufgaben wechseln zwischen den Aufgabenarten des Lernziels ab und wiederholen sich nicht.
+  Welche Aufgaben der Check-In einer Lektion bekommt (reine Funktion, ohne Speichern).
+  4 bis 6 Fragen zu den Lernzielen des Niveaus, verteilt auf die Lernziele. Das Niveau bestimmt die Schwierigkeit
+  (leicht = 1, mittel = 2, schwer = 3). Die Aufgaben wechseln zwischen den Aufgabenarten des Lernziels ab und wiederholen sich nicht.
 */
-import type { Aufgabe, LektionSeite, Niveau } from './types'
+import type { Aufgabe, Niveau } from './types'
 import { lernzielVon } from './lernziele'
 
-export const ANZAHL_PRO_ZIEL_TEST = 2
 const STUFE: Record<Niveau, number> = { leicht: 1, mittel: 2, schwer: 3 }
 
 const mische = <T>(liste: T[]): T[] => {
@@ -42,14 +39,9 @@ export function waehleFuerZiel(pool: Aufgabe[], lernzielId: string, n: number, s
   return genommen
 }
 
-export function waehleLektionsAufgaben(pool: Aufgabe[], seite: LektionSeite, niveau: Niveau): Aufgabe[] {
-  const basis = STUFE[niveau]
-  if (seite.art === 'test' || seite.art === 'kontrolle') {
-    return seite.lernziele.flatMap((id) => waehleFuerZiel(pool, id, ANZAHL_PRO_ZIEL_TEST, basis))
-  }
-  if (seite.art === 'uebung') {
-    const diff = seite.schwierigkeit === 'schwerer' ? 1 : seite.schwierigkeit === 'leichter' ? -1 : 0
-    return waehleFuerZiel(pool, seite.lernzielId, seite.anzahl, Math.min(3, Math.max(1, basis + diff)))
-  }
-  return []
+/** Check-In: insgesamt 4 bis 6 Fragen, gleichmässig auf die Lernziele verteilt (ein Lernziel allein bekommt 5) */
+export function waehleCheckIn(pool: Aufgabe[], lernziele: string[], niveau: Niveau): Aufgabe[] {
+  if (lernziele.length === 0) return []
+  const proZiel = Math.min(5, Math.max(2, Math.ceil(5 / lernziele.length)))
+  return lernziele.flatMap((id) => waehleFuerZiel(pool, id, proZiel, STUFE[niveau]))
 }
