@@ -64,7 +64,10 @@ function setzen(i: number, wert: boolean) {
       <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
     </label>
 
-    <button type="button" class="cf__weiss" :class="{ 'cf__weiss--aktiv': antwort === WEISS_NICHT }" :aria-pressed="antwort === WEISS_NICHT" @click="emit('antwort', antwort === WEISS_NICHT ? '' : WEISS_NICHT)">Weiss ich nicht</button>
+    <button type="button" class="cf__weiss" :class="{ 'cf__weiss--aktiv': antwort === WEISS_NICHT }" :aria-pressed="antwort === WEISS_NICHT" @click="emit('antwort', antwort === WEISS_NICHT ? '' : WEISS_NICHT)">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.6M12 16.8v.1" /></svg>
+      Weiss ich nicht
+    </button>
   </div>
 </template>
 
@@ -98,9 +101,10 @@ function setzen(i: number, wert: boolean) {
 .cf__buchstabe { flex: none; width: 46px; height: 46px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; background: var(--aufg-buchstabe-flaeche); color: var(--bu); }
 .cf__text { display: inline-flex; align-items: center; }
 
-.cf__weiss { height: 48px; padding: 0 22px; border-radius: 999px; border: 2px solid var(--aufg-zweit-rand); background: transparent; color: var(--aufg-text-klein); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.cf__weiss:hover { border-color: var(--aufg-chip-rand); color: var(--aufg-frage-text); }
-.cf__weiss--aktiv { border-color: var(--aufg-chip-akzent); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); }
+/* Zweit-Knopf wie auf der übrigen Webseite; gewählt bekommt er denselben Ring wie eine gewählte Antwort */
+.cf__weiss { margin-top: 10px; display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: filter 0.12s ease, transform 0.12s ease; }
+.cf__weiss:hover { filter: brightness(1.15); transform: translateY(-1px); }
+.cf__weiss--aktiv { border-color: transparent; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); outline: 4px solid var(--aufg-chip-akzent); outline-offset: 3px; }
 .cf__eingabe { display: flex; align-items: center; gap: var(--abstand-3); }
 .cf__eingabe-text { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); }
 .cf__eingabe input { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
