@@ -11,7 +11,7 @@ const nummern = computed(() => Array.from({ length: props.folge.bis }, (_, i) =>
 /** Alle Figuren gleich gross, zusammen nicht breiter als die Karte */
 const skala = computed(() => {
   const summe = nummern.value.reduce((a, f) => a + hoelzchenMasse(props.folge.form, f).b * 64 + 36 + (props.folge.plus ? 70 : 40), 0) + (props.folge.gesucht ? 120 : 0)
-  return Math.min(0.7, Math.min(820, window.innerWidth - 120) / summe)
+  return Math.min(1, Math.min(860, window.innerWidth - 120) / summe)
 })
 const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h * 64 * skala.value + 36 * skala.value)
 </script>
