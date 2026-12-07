@@ -21,7 +21,7 @@ const lektion = ref<Lektion | null>(null)
 const fach = ref<SchuelerFach | null>(null)
 const lauf = ref<LektionLauf | null>(null)
 const geladen = ref(false)
-/** Die Lernziele dieses Niveaus, zu denen es schon Aufgaben gibt (die anderen sind noch nicht gebaut) */
+/** Alle Lernziele dieses Niveaus (je eine Grundlagen-Kachel) */
 const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('start')
 const frage = ref(0)
@@ -60,8 +60,7 @@ watch(
     }
     if (lektion.value && n) {
       const ids = lektion.value.niveaus[n].lernziele
-      const inhalte = await Promise.all(ids.map((z) => api.getLernzielInhalt(z)))
-      ziele.value = ids.filter((_, i) => inhalte[i].aufgaben > 0)
+      ziele.value = ids
       const gespeichert = (await api.getLektionLaeufe(kind)).find((x) => x.lektionId === id && x.niveau === n)
       lauf.value = { schuelerId: kind, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
       fragen.value = await api.getCheckIn(id, n, lauf.value.checkinSamen ?? 1)
