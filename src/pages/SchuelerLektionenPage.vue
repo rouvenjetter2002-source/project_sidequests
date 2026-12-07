@@ -52,14 +52,12 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
       <h2>{{ g.klasse }}</h2>
       <div v-if="g.lektionen.length" class="lekt__liste">
         <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="lekt__kachel" @click="oeffne(l, $event)">
-          <span class="lekt__oben">
-            <span class="lekt__nr">{{ i + 1 }}</span>
-            <span class="lekt__name">{{ l.name }}</span>
-          </span>
-          <span class="lekt__stand">
-            <span class="lekt__bahn" role="progressbar" :aria-valuenow="weitester(l)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weitester(l)} Prozent bearbeitet`"><span class="lekt__fuell" :style="{ width: `${weitester(l)}%` }" /></span>
-            <span class="lekt__prozent">{{ weitester(l) }} %</span>
-            <svg v-if="weitester(l) >= 100" class="lekt__haken" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          <span class="lekt__balken" aria-hidden="true" />
+          <span class="lekt__name">{{ l.name }}</span>
+          <span class="lekt__art">Lektion {{ i + 1 }}</span>
+          <span class="lekt__prozent" role="progressbar" :aria-valuenow="weitester(l)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weitester(l)} Prozent bearbeitet`">
+            <svg v-if="weitester(l) >= 100" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            <template v-else>{{ weitester(l) }}&nbsp;%</template>
           </span>
         </button>
       </div>
@@ -89,24 +87,20 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 button { font-family: inherit; cursor: pointer; }
 .lekt__gruppe { display: flex; flex-direction: column; gap: var(--abstand-3); }
 .lekt__gruppe h2 { margin: 0; font-size: var(--text-seite); }
-.lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--abstand-4); }
+.lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+/* Kacheln wie bei den Themen im Solo-Modus */
 .lekt__kachel {
-  position: relative; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: var(--abstand-3);
-  min-height: var(--hoehe-kachel); padding: var(--abstand-4) var(--abstand-5); text-align: left;
-  border: 0; border-radius: var(--radius-kachel); color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow: 0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent), 0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent), var(--kachel-schatten-aussen);
-  transition: transform 0.22s ease, filter 0.22s ease;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 200px; padding: 16px 12px;
+  border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell);
+  background: var(--thema-flaeche); box-shadow: var(--thema-schatten); border: 2px solid var(--thema-rand);
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
-.lekt__kachel:hover, .lekt__kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.05); }
-.lekt__oben { display: flex; align-items: center; gap: var(--abstand-3); }
-.lekt__stand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2); }
-.lekt__bahn { flex: 1; height: 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
-.lekt__fuell { display: block; height: 100%; border-radius: 999px; background: var(--farbe-text-hell); }
-.lekt__prozent { min-width: 3.2em; text-align: right; font-size: var(--text-normal); font-weight: 700; text-shadow: var(--kachel-text-schatten); }
-.lekt__haken { flex: none; padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
-.lekt__nr { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.25); font-size: 26px; font-weight: 800; text-shadow: var(--kachel-text-schatten); }
-.lekt__name { font-size: 30px; font-weight: 700; line-height: 1.1; text-shadow: var(--kachel-text-schatten); }
+.lekt__kachel:hover, .lekt__kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
+.lekt__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
+.lekt__name { display: flex; align-items: flex-end; justify-content: center; min-height: 2.3em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.lekt__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
+.lekt__prozent { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; margin-top: 8px; font-size: 52px; font-weight: 700; line-height: 1.1; color: var(--k1); }
+@media (prefers-reduced-motion: reduce) { .lekt__kachel { transition: none; } }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 @media (prefers-reduced-motion: reduce) { .lekt__kachel { transition: none; } }
 </style>
