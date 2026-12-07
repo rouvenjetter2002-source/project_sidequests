@@ -7,8 +7,9 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istRichtig, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
+import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
 
 type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle'
@@ -24,7 +25,9 @@ const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('start')
 const frage = ref(0)
 const offeneGrundlage = ref('')
-const FRAGEN = 5
+/** Die Fragen des Check-Ins für dieses Niveau (leer, wenn es dafür noch keinen Check-In gibt) */
+const fragen = ref<CheckInFrage[]>([])
+const antworten = ref<Record<string, string>>({})
 const lektionId = computed(() => String(route.params.lektionId))
 const niveau = computed<Niveau | null>(() => {
   const n = String(route.params.niveau ?? '')
@@ -58,6 +61,8 @@ watch(
       ziele.value = ids.filter((_, i) => inhalte[i].aufgaben > 0)
       const gespeichert = (await api.getLektionLaeufe(kind)).find((x) => x.lektionId === id && x.niveau === n)
       lauf.value = { schuelerId: kind, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
+      fragen.value = await api.getCheckIn(id, n)
+      antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
       ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'
       frage.value = 0
     }
@@ -87,18 +92,34 @@ async function ueberspringen() {
   ansicht.value = 'uebersicht'
 }
 /* 2. Fragen: vor und zurück, am Ende zum Feedback */
+const aktuelleFrage = computed(() => fragen.value[frage.value] ?? null)
+function antwortSetzen(wert: string) {
+  if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: wert }
+}
 function frageZurueck() {
   if (frage.value > 0) frage.value--
   else ansicht.value = lauf.value?.checkin === 'fertig' ? 'feedback' : 'start'
 }
 async function frageWeiter() {
-  if (frage.value < FRAGEN - 1) {
+  if (frage.value < fragen.value.length - 1) {
     frage.value++
     return
   }
-  await speichern({ checkin: 'fertig' })
+  /* Abschliessen: pro Lernziel zählen, wie viele Fragen richtig waren */
+  const ergebnis: Record<string, CheckInErgebnis> = {}
+  for (const f of fragen.value) {
+    const e = ergebnis[f.lernziel] ?? { richtig: 0, gesamt: 0 }
+    e.gesamt++
+    if (istRichtig(f, antworten.value[f.id])) e.richtig++
+    ergebnis[f.lernziel] = e
+  }
+  await speichern({ checkin: 'fertig', checkinErgebnis: ergebnis, checkinAntworten: antworten.value })
   ansicht.value = 'feedback'
 }
+/* 3. Feedback */
+const ergebnisse = computed(() => Object.entries(lauf.value?.checkinErgebnis ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e })))
+const gesamtRichtig = computed(() => ergebnisse.value.reduce((n, e) => n + e.richtig, 0))
+const gesamtFragen = computed(() => ergebnisse.value.reduce((n, e) => n + e.gesamt, 0))
 /* 4. Übersicht */
 function checkInKachel() {
   if (lauf.value?.checkin === 'fertig') ansicht.value = 'feedback'
@@ -142,22 +163,22 @@ async function kontrolleFertig() {
       <div class="lek__art">Check-In</div>
       <h2>Was kannst du schon?</h2>
       <p class="lek__text">Du kannst vielleicht schon einiges, was in diesem Unterthema vorkommt. Mit diesem Check findest du heraus, welche Aufgaben du noch brauchst und welche du überspringen kannst.</p>
+      <p v-if="fragen.length === 0" class="lek__klein">Für dieses Niveau ist der Check-In noch in Arbeit. Du kannst ihn überspringen.</p>
       <div class="lek__knoepfe">
-        <button type="button" class="lek__weiter" @click="starten">Starten</button>
+        <button type="button" class="lek__weiter" :disabled="fragen.length === 0" @click="starten">Starten</button>
         <button type="button" class="lek__zweit lek__zweit--breit" @click="ueberspringen">Check-In überspringen</button>
       </div>
     </section>
 
     <!-- 2. Fragen zum Check-In -->
-    <template v-else-if="ansicht === 'fragen'">
+    <template v-else-if="ansicht === 'fragen' && aktuelleFrage">
       <section class="lek__seite">
-        <div class="lek__art">Check-In · Frage {{ frage + 1 }} von {{ FRAGEN }}</div>
-        <h2>Frage {{ frage + 1 }}</h2>
-        <p class="lek__platz">Hier kommt später die Frage.</p>
+        <div class="lek__art">Check-In · Frage {{ frage + 1 }} von {{ fragen.length }}</div>
+        <CheckInFrageFeld :key="aktuelleFrage.id" :frage="aktuelleFrage" :antwort="antworten[aktuelleFrage.id] ?? ''" @antwort="antwortSetzen" />
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="frageZurueck">Zurück</button>
-        <button type="button" class="lek__weiter" @click="frageWeiter">{{ frage < FRAGEN - 1 ? 'Weiter' : 'Check-In abschliessen' }}</button>
+        <button type="button" class="lek__weiter" @click="frageWeiter">{{ frage < fragen.length - 1 ? 'Weiter' : 'Check-In abschliessen' }}</button>
       </footer>
     </template>
 
@@ -165,8 +186,14 @@ async function kontrolleFertig() {
     <template v-else-if="ansicht === 'feedback'">
       <section class="lek__seite">
         <div class="lek__art">Check-In</div>
-        <h2>So war dein Check-In</h2>
-        <p class="lek__platz">Hier siehst du später, was du schon kannst und was du noch üben solltest.</p>
+        <h2>{{ gesamtRichtig }} von {{ gesamtFragen }} Fragen richtig</h2>
+        <ul class="lek__ergebnis">
+          <li v-for="e in ergebnisse" :key="e.id" :class="{ 'lek__ergebnis--gut': e.richtig === e.gesamt }">
+            <span class="lek__ergebnis-name">{{ e.name }}</span>
+            <span class="lek__ergebnis-zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
+          </li>
+        </ul>
+        <p class="lek__klein">Wo nicht alles richtig war, lohnt es sich, die Grundlagen anzuschauen.</p>
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="starten">Zurück zu den Fragen</button>
@@ -255,6 +282,12 @@ button { font-family: inherit; cursor: pointer; }
 .lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
 .lek__seite p { margin: 0; font-size: 22px; font-weight: 500; color: var(--aufg-text-klein); }
+.lek__klein { font-size: 18px !important; }
+.lek__weiter:disabled { opacity: 0.4; cursor: default; }
+.lek__ergebnis { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--abstand-2); }
+.lek__ergebnis li { display: flex; justify-content: space-between; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); font-size: 22px; font-weight: 600; }
+.lek__ergebnis--gut { border-color: var(--aufg-richtig-2) !important; }
+.lek__ergebnis-zahl { flex: none; font-weight: 700; color: var(--aufg-frage-text); }
 .lek__text { max-width: 640px; line-height: 1.4; }
 .lek__platz { padding: var(--abstand-4); border-radius: 12px; border: 2px dashed var(--aufg-zweit-rand); text-align: center; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }

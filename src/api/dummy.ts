@@ -8,8 +8,8 @@ import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, typ
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
-import { waehleCheckIn } from './lektionAufgaben'
-import type { Erklaerung, Niveau, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import { checkInFragen } from './checkin'
+import type { Erklaerung, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -650,13 +650,7 @@ export const dummyApi: Api = {
     }
     return kopie(runde)
   },
-  startCheckIn: async (schuelerId, fachId, themaId, lernziele: string[], niveau: Niveau) => {
-    const aufgaben = waehleCheckIn(aufgabenPool, lernziele, niveau)
-    if (aufgaben.length === 0) return null
-    const runde = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, lernziele)
-    if (!runde) return null
-    return kopie({ ...runde, aufgaben: aufgaben.map(mischeAntworten), vorrat: [], alleGeloest: false, istMix: true })
-  },
+  getCheckIn: (lektionId, niveau) => kopie(checkInFragen(lektionId, niveau)),
   getLernzielInhalt: (lernzielId) => {
     const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
     const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null

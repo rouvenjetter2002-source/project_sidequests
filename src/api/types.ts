@@ -729,6 +729,21 @@ export interface Lektion {
 }
 
 /** Ergebnis des Check-Ins pro Lernziel: wie viele Fragen richtig waren (ohne Hilfe, beim ersten Versuch) */
+/** Eine Frage im Check-In (ohne Hinweise und ohne Rückmeldung). Jede Frage gehört zu einem Lernziel. */
+export interface CheckInFrage {
+  id: string
+  lernziel: string
+  text: string
+  /** Bild der Figurenfolge über der Frage (bei «legen» Pflicht: n = die zu legende Figur) */
+  folge?: AufgabeLegen
+  /** Das Kind legt die Hölzchen selbst */
+  legen?: boolean
+  /** Das Kind tippt eine Zahl ein */
+  zahl?: number
+  /** Das Kind wählt eine Antwort; richtig = Nummer der richtigen Antwort (ab 0) */
+  wahl?: { antworten: string[]; richtig: number }
+}
+
 export interface CheckInErgebnis {
   richtig: number
   gesamt: number
@@ -744,6 +759,8 @@ export interface LektionLauf {
   checkinErgebnis: Record<string, CheckInErgebnis>
   /** Welche Seiten das Kind schon angeschaut hat (Nummern wie «checkin-start», «grundlage-…») */
   gesehen: string[]
+  /** Die Antworten im Check-In (Nummer der Frage → Antwort), damit man vor- und zurückblättern kann */
+  checkinAntworten?: Record<string, string>
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
