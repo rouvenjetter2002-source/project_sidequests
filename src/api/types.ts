@@ -780,7 +780,7 @@ export interface CheckInRueckblick {
 
 /** Eine Folge aus Hölzchen-Figuren in einer Grundlage: Figur 1 bis «bis» werden gezeigt */
 export interface GrundlageFolge {
-  form: 'quadrate' | 'dreiecke'
+  form: 'quadrate' | 'dreiecke' | 'sechsecke'
   bis: number
   /** Nummer der Figur, deren neue Hölzchen leuchten */
   hell?: number
@@ -812,11 +812,11 @@ interface GrundlageFrageBasis {
 }
 /** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
-  | { id: string; art: 'zeigen'; oben: string; unten: string; folge: GrundlageFolge }
-  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke'; name: string; zahlen: number[]; plus: number }
+  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; punkte?: string[] }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
-  | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number })
-  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke'; zahlen: number[]; leer: number[]; plus: number })
+  | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number; felder?: number })
+  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */

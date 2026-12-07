@@ -6,14 +6,8 @@ import { computed } from 'vue'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
-import { hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
-
-/** Alle Bilder in der Tabelle gleich gross: die breiteste Figur füllt ihre Spalte */
-const tabellenSpalte = (anzahl: number) => Math.min(150, (Math.min(window.innerWidth - 80, 1000) - 130) / anzahl)
-function tabellenSkala(form: 'quadrate' | 'dreiecke', anzahl: number) {
-  const spalte = tabellenSpalte(anzahl)
-  return Math.min(1, (spalte - 16) / (hoelzchenMasse(form, anzahl).b * 64 + 36))
-}
+import HoelzchenTabelle from './HoelzchenTabelle.vue'
+import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: [] }>()
@@ -88,7 +82,7 @@ const folge = computed(() => {
 const BUCHSTABEN = ['A', 'B', 'C']
 
 /* Hölzchen legen: Alle Plätze bis zur Figur «ziel». Gelegt = Reihe aus 0 und 1 */
-const plaetze = computed(() => (aufgabe.value?.art === 'legen' ? hoelzchenPlaetze(aufgabe.value.folge.form, aufgabe.value.ziel) : []))
+const plaetze = computed(() => (aufgabe.value?.art === 'legen' ? hoelzchenPlaetze(aufgabe.value.folge.form, aufgabe.value.felder ?? aufgabe.value.ziel) : []))
 const gelegt = computed(() => {
   const gespeichert = aufgabe.value ? props.stand.ls?.[aufgabe.value.id] ?? '' : ''
   return plaetze.value.map((_, i) => gespeichert[i] === '1')
@@ -190,28 +184,11 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 
       <HoelzchenReihe v-if="folge" :folge="folge" />
 
-      <div v-if="schritt.art === 'tabelle'" class="ga__tabelle-rahmen">
-        <table class="ga__tabelle" :style="{ '--spalte': `${tabellenSpalte(schritt.zahlen.length)}px` }">
-          <tbody>
-            <tr class="ga__kopfzeile">
-              <th scope="row">Figur</th>
-              <td v-for="(_, k) in schritt.zahlen" :key="k">{{ k + 1 }}</td>
-            </tr>
-            <tr class="ga__bildzeile">
-              <th scope="row">Bild</th>
-              <td v-for="(_, k) in schritt.zahlen" :key="k"><HoelzchenRaster :form="schritt.form" :figur="k + 1" :skala="tabellenSkala(schritt.form, schritt.zahlen.length)" /></td>
-            </tr>
-            <tr>
-              <th scope="row">{{ schritt.name }}</th>
-              <td v-for="(n, k) in schritt.zahlen" :key="k" class="ga__zahl">{{ n }}</td>
-            </tr>
-            <tr class="ga__plus-zeile">
-              <th scope="row">Dazu</th>
-              <td v-for="(_, k) in schritt.zahlen" :key="k"><template v-if="k > 0">+{{ schritt.plus }}</template><template v-else>–</template></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" />
+
+      <ul v-if="schritt.art === 'zeigen' && schritt.punkte" class="ga__ende">
+        <li v-for="pt in schritt.punkte" :key="pt">{{ pt }}</li>
+      </ul>
 
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__unten">{{ schritt.unten }}</p>
 
@@ -239,49 +216,23 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
         <template v-else-if="schritt.art === 'legen'">
           <section class="ga__lege" aria-label="Dein Feld">
             <div class="ga__lege-kopf">{{ geprueft ? 'Deine Figur' : `Lege hier Figur ${schritt.ziel}` }}</div>
-            <div class="ga__lege-bild"><HoelzchenRaster :form="schritt.folge.form" :m="schritt.ziel" :gelegt="gelegt" :gesperrt="geprueft" :falsch="geprueft ? zuViel : undefined" @setzen="legeSetzen" /></div>
+            <div class="ga__lege-bild"><HoelzchenRaster :form="schritt.folge.form" :m="schritt.felder ?? schritt.ziel" :gelegt="gelegt" :gesperrt="geprueft" :falsch="geprueft ? zuViel : undefined" @setzen="legeSetzen" /></div>
           </section>
-          <p v-if="!geprueft" class="ga__tipp">Tippe auf einen Platz oder streiche darüber. Hölzchen: <b>{{ anzahlGelegt }}</b></p>
+          <p v-if="!geprueft" class="ga__tipp">Tippe auf einen Platz oder streiche darüber.<template v-if="!schritt.felder"> Hölzchen: <b>{{ anzahlGelegt }}</b></template></p>
         </template>
 
-        <div v-else-if="schritt.art === 'luecken'" class="ga__tabelle-rahmen">
-          <table class="ga__tabelle" :style="{ '--spalte': `${tabellenSpalte(schritt.zahlen.length)}px` }">
-            <tbody>
-              <tr class="ga__kopfzeile">
-                <th scope="row">Figur</th>
-                <td v-for="(_, k) in schritt.zahlen" :key="k">{{ k + 1 }}</td>
-              </tr>
-              <tr class="ga__bildzeile">
-                <th scope="row">Bild</th>
-                <td v-for="(_, k) in schritt.zahlen" :key="k"><HoelzchenRaster :form="schritt.form" :figur="k + 1" :skala="tabellenSkala(schritt.form, schritt.zahlen.length)" /></td>
-              </tr>
-              <tr>
-                <th scope="row">Hölzchen</th>
-                <td v-for="(n, k) in schritt.zahlen" :key="k" :class="{ 'ga__zahl': !schritt.leer.includes(k) }">
-                  <template v-if="schritt.leer.includes(k)">
-                    <input
-                      class="ga__luecke"
-                      :class="geprueft ? (lueckeStimmt(schritt.leer.indexOf(k)) ? 'ga__luecke--richtig' : 'ga__luecke--falsch') : ''"
-                      type="text"
-                      inputmode="numeric"
-                      autocomplete="off"
-                      :aria-label="`Hölzchen bei Figur ${k + 1}`"
-                      :value="lueckenWerte[schritt.leer.indexOf(k)]"
-                      :disabled="geprueft"
-                      @input="lueckeSetzen(schritt.leer.indexOf(k), ($event.target as HTMLInputElement).value)"
-                      @keydown.enter="pruefen"
-                    />
-                  </template>
-                  <template v-else>{{ n }}</template>
-                </td>
-              </tr>
-              <tr class="ga__plus-zeile">
-                <th scope="row">Dazu</th>
-                <td v-for="(_, k) in schritt.zahlen" :key="k"><template v-if="k > 0">+{{ schritt.plus }}</template><template v-else>–</template></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <HoelzchenTabelle
+          v-else-if="schritt.art === 'luecken'"
+          :form="schritt.form"
+          :zahlen="schritt.zahlen"
+          :plus="schritt.plus"
+          :leer="schritt.leer"
+          :werte="lueckenWerte"
+          :geprueft="geprueft"
+          :richtig="lueckenWerte.map((_, k) => lueckeStimmt(k))"
+          @eingabe="lueckeSetzen"
+          @pruefen="pruefen"
+        />
 
         <div v-else class="ga__eingabe">
           <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="text" :disabled="geprueft" @input="textSetzen(($event.target as HTMLInputElement).value)" @keydown.enter="pruefen" />
@@ -340,21 +291,10 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__feld:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }
 .ga__pruefen { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 56px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
 .ga__pruefen:disabled { opacity: 0.4; cursor: default; }
-.ga__tabelle-rahmen { max-width: 100%; overflow-x: auto; }
 /* Eine richtige Tabelle: Linien zwischen allen Feldern, Kopfzeile und Beschriftung links */
-.ga__tabelle { border-collapse: collapse; margin: 0 auto; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); border: 2px solid var(--aufg-chip-rand); border-radius: 12px; overflow: hidden; background: var(--aufg-chip-flaeche); }
-.ga__tabelle th, .ga__tabelle td { border: 1px solid var(--aufg-chip-rand); text-align: center; vertical-align: middle; }
-.ga__tabelle th { padding: 10px 18px; text-align: left; font-size: 18px; font-weight: 700; color: var(--aufg-text-klein); background: rgba(255, 255, 255, 0.05); white-space: nowrap; }
-.ga__tabelle td { width: var(--spalte, 100px); min-width: 0; padding: 10px 8px; }
 .ga__kopfzeile td { background: rgba(255, 255, 255, 0.08); }
 .ga__bildzeile td { padding: 14px 8px; }
 .ga__bildzeile td > :deep(svg) { display: block; margin: 0 auto; }
-.ga__tabelle .ga__plus-zeile td { color: var(--aufg-gold-text); font-size: 20px; }
-.ga__luecke { width: 100%; max-width: 78px; height: 48px; box-sizing: border-box; text-align: center; font-family: inherit; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); background: rgba(8, 14, 26, 0.7); border: 2px dashed var(--aufg-gold-rand); border-radius: 10px; }
-.ga__luecke:focus { outline: none; border-style: solid; border-color: var(--farbe-akzent); }
-.ga__luecke:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }
-.ga__luecke--richtig { border-style: solid; border-color: var(--aufg-richtig); }
-.ga__luecke--falsch { border-style: solid; border-color: var(--aufg-falsch); }
 .ga__zahl { color: var(--aufg-chip-akzent); }
 .ga__hinweisknopf { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .ga__hinweisknopf:hover { filter: brightness(1.15); }
@@ -376,4 +316,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
   .ga__wahl { grid-template-columns: 1fr; }
   .ga__weiter, .ga__zweit { width: 100%; min-width: 0; }
 }
+.ga__ende { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 560px; text-align: left; }
+.ga__ende li { padding: 8px 12px 8px 36px; position: relative; color: var(--aufg-frage-text); background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); border-radius: 10px; }
+.ga__ende li::before { content: '✓'; position: absolute; left: 12px; color: var(--aufg-richtig); font-weight: 700; }
 </style>
