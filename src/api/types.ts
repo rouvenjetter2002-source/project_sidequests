@@ -678,7 +678,22 @@ export type LektionSeite =
   | { art: 'spiel'; lernzielId: string; spiel: string }
   | { art: 'kontrolle'; lernziele: string[] }
 
-/** Eine Lektion: ein geführter Weg durch die Lernziele eines Themas (Einstufungstest, Grundlagen, Lernkontrolle) */
+/** Die drei Niveaus (Differenzierung) einer Lektion; das Kind wählt selbst */
+export type Niveau = 'leicht' | 'mittel' | 'schwer'
+export const NIVEAUS: { id: Niveau; name: string; text: string }[] = [
+  { id: 'leicht', name: 'Leicht', text: 'Einfache Aufgaben' },
+  { id: 'mittel', name: 'Mittel', text: 'Aufgaben in mittlerer Schwierigkeit' },
+  { id: 'schwer', name: 'Schwer', text: 'Anspruchsvolle Aufgaben' },
+]
+
+/** Was ein Niveau einer Lektion enthält: eigene Lernziele und eigene Seiten (Einstufungstest, Erklärungen, Üben, Lernkontrolle) */
+export interface LektionNiveau {
+  /** Die Lernziele dieses Niveaus (Nummern aus lernziele.ts). Nicht alle Niveaus machen alle Lernziele. */
+  lernziele: string[]
+  seiten: LektionSeite[]
+}
+
+/** Eine Lektion: ein geführter Weg durch die Lernziele eines Themas, in drei Niveaus */
 export interface Lektion {
   id: Id
   fachId: Id
@@ -687,7 +702,7 @@ export interface Lektion {
   klasse: '1. Sek' | '2. Sek' | '3. Sek'
   name: string
   beschreibung: string
-  /** Die Lernziele der Lektion (Nummern aus lernziele.ts) */
+  /** Alle Lernziele der Lektion (über alle Niveaus) */
   lernziele: string[]
-  seiten: LektionSeite[]
+  niveaus: Record<Niveau, LektionNiveau>
 }

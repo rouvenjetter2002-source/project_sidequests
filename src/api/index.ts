@@ -77,4 +77,4 @@ export const api: Api = dummyApi
 export type * from './types'
 export { rasterFuer, zelle } from './formen'
 export * from './garderobe'
-export { RAENGE, rangVonStufe } from './types'
+export { RAENGE, NIVEAUS, rangVonStufe } from './types'
