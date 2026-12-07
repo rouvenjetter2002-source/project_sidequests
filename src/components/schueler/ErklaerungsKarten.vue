@@ -183,7 +183,7 @@ const UMFANG = 2 * Math.PI * 15
 .erk__karte:has(.erk__bild) { animation: none; }
 .erk__karte--merke { gap: 18px; }
 @media (min-width: 761px) { .erk__karte, .erk__karte:has(.erk__bild), .erk__karte--merke { min-height: 398px; } }
-@media (min-width: 761px) { .erk__karte--merke:has(.erk__bild) { flex-direction: column; justify-content: center; } .erk__karte--merke:has(.erk__bild) .erk__text { align-self: stretch; } }
+@media (min-width: 761px) { .erk__karte--merke:has(.erk__bild) { flex-direction: column; justify-content: center; } .erk__karte--merke:has(.erk__bild) .erk__text { align-self: stretch; flex: none; } }
 .erk__karte--merke .erk__text p { font-size: 22px; }
 .erk__karte--merke .erk__text { padding: 14px 18px; }
 .erk__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; color: var(--aufg-frage-text); }
@@ -214,6 +214,7 @@ const UMFANG = 2 * Math.PI * 15
 @media (max-width: 760px) {
   .erk h3 { font-size: 24px; }
   .erk__karte--merke { flex-direction: column; align-items: stretch; gap: 12px; }
+  .erk__karte--merke:has(.erk__bild) .erk__text { flex: none; }
   .erk__karte--merke .erk__bild { align-self: center; }
   .erk__karte--merke .erk__text p { font-size: 19px; }
   .erk__karte { flex-direction: column; align-items: stretch; justify-content: center; gap: 14px; min-height: 340px; }
