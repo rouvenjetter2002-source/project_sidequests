@@ -9,7 +9,7 @@ import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan 
 function sammle(module: Record<string, string>): Record<string, string> {
   const ergebnis: Record<string, string> = {}
   for (const [pfad, url] of Object.entries(module)) {
-    const name = pfad.split('/').pop()?.replace('.webp', '')
+    const name = pfad.split('/').pop()?.replace(/\.(webp|png|jpe?g)$/, '')
     if (name) ergebnis[name] = url
   }
   return ergebnis
@@ -76,7 +76,7 @@ if (golemBilder.steht) {
 export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
 
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
-export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.webp', { eager: true, query: '?url', import: 'default' }))
+export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.{webp,png,jpg,jpeg}', { eager: true, query: '?url', import: 'default' }))
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const symbolBilder = sammle(import.meta.glob<string>('./symbole/*.webp', { eager: true, query: '?url', import: 'default' }))
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Profil = Sammlung (Garderobe): oben die Vorschau, darunter Reiter mit allem, was man ausrüsten kann. */
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { hintergrundBilder } from '../assets/design'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { figurAnimation } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -46,14 +47,17 @@ const geaendert = computed(() => !!anprobe.value && !!gespeichert.value && KATEG
 const istBasis = computed(() => !!gespeichert.value && KATEGORIEN.every((k) => gespeichert.value![k.id] === BASIS(k.id)))
 const BASIS = (k: Kategorie) => KATALOG.find((g) => g.kategorie === k && g.quelle === 'basis')?.id ?? ''
 
+/** Hintergründe ohne Bilddatei werden (noch) nicht gezeigt */
+const hatBild = (g: Gegenstand) => g.kategorie !== 'hintergrund' || g.quelle === 'basis' || !!hintergrundBilder[g.id.slice('hintergrund-'.length)]
+
 const gegenstaende = computed(() => {
-  const liste = KATALOG.filter((g) => g.kategorie === tab.value && (filter.value === 'alle' || g.seltenheit === filter.value))
+  const liste = KATALOG.filter((g) => hatBild(g) && g.kategorie === tab.value && (filter.value === 'alle' || g.seltenheit === filter.value))
   /* Basis zuerst */
   return [...liste].sort((a, b) => Number(b.quelle === 'basis') - Number(a.quelle === 'basis'))
 })
 const tabInfo = computed(() => KATEGORIEN.find((k) => k.id === tab.value)!)
 const zaehlung = (k: Kategorie) => {
-  const alle = KATALOG.filter((g) => g.kategorie === k)
+  const alle = KATALOG.filter((g) => hatBild(g) && g.kategorie === k)
   return { besitz: alle.filter((g) => besitz.value.has(g.id)).length, alle: alle.length }
 }
 const zaehlerTab = computed(() => zaehlung(tab.value))
