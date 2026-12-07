@@ -3,6 +3,7 @@
   z. B. figur «fuchs» → karten/fuchs.webp. Neues Bild: in den passenden Ordner legen, fertig.
 */
 import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, type Laufplan } from './katzeAblauf'
+import { STEINGOLEM_BREITE, STEINGOLEM_FPS, STEINGOLEM_HOEHE, STEINGOLEM_UNTEN, steingolemPlan } from './steingolemAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
 function sammle(module: Record<string, string>): Record<string, string> {
@@ -34,6 +35,10 @@ export const katzeFolge: string[] = [...katzeReihe('start'), ...katzeReihe('lauf
 const roboterBilder = sammle(import.meta.glob<string>('./figuren/roboter/*.webp', { eager: true, query: '?url', import: 'default' }))
 const roboterFolge: string[] = Object.keys(roboterBilder).filter((k) => k.startsWith('lauf-')).sort().map((k) => roboterBilder[k])
 
+/** Steingolem (aus einem Video freigestellt): Ordner figuren/steingolem mit lauf-01… und steht. Weg dazu in steingolemAblauf.ts. */
+const golemBilder = sammle(import.meta.glob<string>('./figuren/steingolem/*.webp', { eager: true, query: '?url', import: 'default' }))
+const golemFolge: string[] = Object.keys(golemBilder).filter((k) => k.startsWith('lauf-')).sort().map((k) => golemBilder[k])
+
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {
   id: string
@@ -57,6 +62,9 @@ const animationen: Record<string, FigurAnimation> = {
 }
 if (roboterBilder.steht) {
   animationen.roboter = { id: 'roboter', folge: roboterFolge, steht: roboterBilder.steht, breite: ROBOTER_BREITE, hoehe: ROBOTER_HOEHE, fps: ROBOTER_FPS, plan: roboterPlan, anzeige: 1.05, unten: ROBOTER_UNTEN }
+}
+if (golemBilder.steht) {
+  animationen.steingolem = { id: 'steingolem', folge: golemFolge, steht: golemBilder.steht, breite: STEINGOLEM_BREITE, hoehe: STEINGOLEM_HOEHE, fps: STEINGOLEM_FPS, plan: steingolemPlan, anzeige: 1, unten: STEINGOLEM_UNTEN }
 }
 /** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */
 export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
