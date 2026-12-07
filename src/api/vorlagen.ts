@@ -4644,31 +4644,9 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   })
 }
 
-/** Bild zur Frage bei «Term aufstellen»: ein Kästchen x mit Punkten (dazu oder weg) oder mehrere gleiche Kästchen (mal) */
-function termGeschichteSvg(art: 'plus' | 'minus' | 'mal', n: number): string {
-  const stift = '#26324a'
-  const kasten = (px: number, w: number, text: string, farbe: string, schrift: number) =>
-    `<rect x="${px}" y="35" width="${w}" height="70" rx="12" fill="${farbe}" stroke="${stift}" stroke-width="3"/><text x="${px + w / 2}" y="${70 + schrift * 0.35}" text-anchor="middle" font-family="sans-serif" font-size="${schrift}" font-weight="700" fill="${stift}">${text}</text>`
-  let inhalt = ''
-  if (art === 'mal') {
-    inhalt = kasten(40, 80, String(n), '#ffffff', 34) + kasten(140, 80, String(n), '#ffffff', 34) + kasten(240, 80, String(n), '#ffffff', 34) + `<text x="370" y="82" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="700" fill="${stift}">…</text>`
-  } else {
-    const links = 40
-    inhalt = kasten(links, 90, 'x', '#ffd9a0', 38) + `<text x="165" y="82" text-anchor="middle" font-family="sans-serif" font-size="40" font-weight="700" fill="${stift}">${art === 'plus' ? '+' : '−'}</text>`
-    const proReihe = 4
-    for (let i = 0; i < n; i++) {
-      const cx = 210 + (i % proReihe) * 34
-      const cy = (n > proReihe ? 52 : 70) + Math.floor(i / proReihe) * 36
-      inhalt += `<circle cx="${cx}" cy="${cy}" r="13" fill="#7ec8e3" stroke="${stift}" stroke-width="2.5"/>`
-      if (art === 'minus') inhalt += `<path d="M${cx - 16} ${cy + 10} L${cx + 16} ${cy - 10}" stroke="#c0392b" stroke-width="4" stroke-linecap="round"/>`
-    }
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140" width="460" height="140" shape-rendering="geometricPrecision">${inhalt}</svg>`
-}
-
 /**
  * Vorlage «Term aufstellen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-aufstellen, Multiple Choice).
- * Eine kurze Geschichte mit x, gesucht ist der passende Term. Drei Typen: dazu (x + a), weg (x − a), mal (a · x). 16 Aufgaben.
+ * Eine kurze Geschichte mit x, gesucht ist der passende Term. Drei Typen: dazu (x + a), weg (x − a), mal (a · x). 30 Aufgaben, ohne Bild (ein Bild würde die Lösung verraten).
  */
 export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   type Art = 'plus' | 'minus' | 'mal'
@@ -4681,16 +4659,30 @@ export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     f('plus', 6, 'Noah hat x Murmeln. Er bekommt 6 Murmeln dazu.', 'Welcher Term zeigt, wie viele Murmeln er jetzt hat?', 'wie viele Murmeln Noah hat'),
     f('plus', 2, 'Mia hat x Bücher. Sie bekommt 2 Bücher dazu.', 'Welcher Term zeigt, wie viele Bücher sie jetzt hat?', 'wie viele Bücher Mia hat'),
     f('plus', 7, 'Jan hat x Punkte. Er bekommt 7 Punkte dazu.', 'Welcher Term zeigt, wie viele Punkte er jetzt hat?', 'wie viele Punkte Jan hat'),
+    f('plus', 8, 'Eva hat x Franken gespart. Sie bekommt 8 Franken Taschengeld dazu.', 'Welcher Term zeigt, wie viel Geld sie jetzt hat?', 'wie viel Geld Eva gespart hat'),
+    f('plus', 9, 'Ben hat x Seiten gelesen. Dann liest er noch 9 Seiten.', 'Welcher Term zeigt, wie viele Seiten er insgesamt gelesen hat?', 'wie viele Seiten Ben zuerst gelesen hat'),
+    f('plus', 3, 'Im Bus sitzen x Personen. An der Haltestelle steigen 3 Personen ein.', 'Welcher Term zeigt, wie viele Personen jetzt im Bus sind?', 'wie viele Personen im Bus sitzen'),
+    f('plus', 6, 'Sara hat x Punkte. Im nächsten Spiel gewinnt sie 6 Punkte.', 'Welcher Term zeigt, wie viele Punkte sie dann hat?', 'wie viele Punkte Sara hat'),
     f('minus', 3, 'Noah hat x Franken. Er gibt 3 Franken aus.', 'Welcher Term zeigt, wie viel Geld er noch hat?', 'wie viel Geld Noah hat'),
     f('minus', 2, 'Lea hat x Sticker. Sie verschenkt 2 Sticker.', 'Welcher Term zeigt, wie viele Sticker sie noch hat?', 'wie viele Sticker Lea hat'),
     f('minus', 4, 'Tim hat x Äpfel. Er isst 4 Äpfel.', 'Welcher Term zeigt, wie viele Äpfel er noch hat?', 'wie viele Äpfel Tim hat'),
     f('minus', 5, 'Anna hat x Karten. Sie verliert 5 Karten.', 'Welcher Term zeigt, wie viele Karten sie noch hat?', 'wie viele Karten Anna hat'),
+    f('minus', 4, 'Im Bus sitzen x Personen. An der Haltestelle steigen 4 Personen aus.', 'Welcher Term zeigt, wie viele Personen jetzt im Bus sind?', 'wie viele Personen im Bus sitzen'),
+    f('minus', 3, 'Ben hat x Seiten Hausaufgaben. 3 Seiten hat er schon gemacht.', 'Welcher Term zeigt, wie viele Seiten noch fehlen?', 'wie viele Seiten Hausaufgaben Ben hat'),
+    f('minus', 2, 'Eva hat x Franken. Sie kauft ein Eis für 2 Franken.', 'Welcher Term zeigt, wie viel Geld sie noch hat?', 'wie viel Geld Eva hat'),
+    f('minus', 6, 'Im Korb liegen x Äpfel. Mia nimmt 6 Äpfel heraus.', 'Welcher Term zeigt, wie viele Äpfel noch im Korb liegen?', 'wie viele Äpfel im Korb liegen'),
+    f('minus', 4, 'Sara hat x Punkte. Sie verliert im Spiel 4 Punkte.', 'Welcher Term zeigt, wie viele Punkte sie dann hat?', 'wie viele Punkte Sara hat'),
+    f('minus', 7, 'Jan hat x Murmeln. Er verschenkt 7 Murmeln.', 'Welcher Term zeigt, wie viele Murmeln er noch hat?', 'wie viele Murmeln Jan hat'),
     f('mal', 5, 'Eine Packung Stifte kostet 5 Franken. Anna kauft x Packungen.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Packungen Anna kauft'),
     f('mal', 3, 'Ein Heft kostet 3 Franken. Tim kauft x Hefte.', 'Welcher Term zeigt, wie viel Franken er bezahlt?', 'wie viele Hefte Tim kauft'),
     f('mal', 4, 'In jeder Schachtel liegen 4 Kugeln. Lea hat x Schachteln.', 'Welcher Term zeigt, wie viele Kugeln es insgesamt sind?', 'wie viele Schachteln Lea hat'),
     f('mal', 6, 'In einem Päckchen sind 6 Sticker. Noah kauft x Päckchen.', 'Welcher Term zeigt, wie viele Sticker er insgesamt hat?', 'wie viele Päckchen Noah kauft'),
     f('mal', 8, 'Ein Ticket kostet 8 Franken. Mia kauft x Tickets.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Tickets Mia kauft'),
     f('mal', 2, 'Jedes Team hat 2 Spieler. Es gibt x Teams.', 'Welcher Term zeigt, wie viele Spieler es insgesamt sind?', 'wie viele Teams es gibt'),
+    f('mal', 7, 'Ein Ball kostet 7 Franken. Eva kauft x Bälle.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Bälle Eva kauft'),
+    f('mal', 3, 'In jedem Zimmer stehen 3 Betten. Das Haus hat x Zimmer.', 'Welcher Term zeigt, wie viele Betten es insgesamt sind?', 'wie viele Zimmer das Haus hat'),
+    f('mal', 9, 'In jeder Tüte sind 9 Bonbons. Ben kauft x Tüten.', 'Welcher Term zeigt, wie viele Bonbons er insgesamt hat?', 'wie viele Tüten Ben kauft'),
+    f('mal', 4, 'Jeder Tisch hat 4 Stühle. Im Raum stehen x Tische.', 'Welcher Term zeigt, wie viele Stühle es insgesamt sind?', 'wie viele Tische im Raum stehen'),
   ]
   const term = (a: Art, n: number) => (a === 'plus' ? `x + ${n}` : a === 'minus' ? `x − ${n}` : `${n} · x`)
 
@@ -4747,7 +4739,7 @@ export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     themaId,
     stufe,
     frage: `${c.satz} ${c.frage}`,
-    bild: { svg: termGeschichteSvg(c.art, c.n), alt: c.art === 'plus' ? `Ein Kästchen mit x und ${c.n} Punkten, die dazukommen.` : c.art === 'minus' ? `Ein Kästchen mit x und ${c.n} durchgestrichenen Punkten, die wegfallen.` : `Mehrere gleiche Kästchen mit der Zahl ${c.n}, x Mal.` },
+    bild: null,
     antworten: antwortenVon(c),
     richtig: 0,
     mischen: true,

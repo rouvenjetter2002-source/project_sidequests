@@ -62,12 +62,11 @@ const arten = [
       </div>
     </div>
 
-    <!-- Merke: die drei Arten -->
+    <!-- Merke: die drei Arten als drei Kacheln -->
     <div v-else class="tg__merke">
-      <div v-for="a in arten" :key="a.zeichen" class="tg__zeile">
-        <span class="tg__wort">{{ a.wort }}</span>
-        <span class="tg__pfeil" />
+      <div v-for="a in arten" :key="a.zeichen" class="tg__kachel">
         <span class="tg__zeichen-kreis">{{ a.zeichen }}</span>
+        <span class="tg__wort">{{ a.wort }}</span>
         <span class="tg__beispiel">{{ a.beispiel }}</span>
       </div>
     </div>
@@ -95,10 +94,9 @@ const arten = [
 .tg__t--hl { color: var(--aufg-gold-text); }
 .tg__t--op { color: var(--aufg-gold-rand); }
 .tg__beschr { color: var(--aufg-gold-text); font-weight: 700; font-size: 17px; min-height: 22px; white-space: nowrap; }
-.tg__merke { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-.tg__zeile { display: grid; grid-template-columns: 1fr 34px 46px 84px; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); }
-.tg__wort { color: var(--aufg-gold-text); font-weight: 800; font-size: 20px; }
-.tg__pfeil { height: 4px; border-radius: 2px; background: var(--aufg-gold-rand); }
-.tg__zeichen-kreis { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); font-weight: 800; font-size: 28px; line-height: 1; }
-.tg__beispiel { color: var(--aufg-frage-text); font-weight: 800; font-size: 26px; text-align: right; }
+.tg__merke { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
+.tg__kachel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 14px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); text-align: center; }
+.tg__zeichen-kreis { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); font-weight: 800; font-size: 36px; line-height: 1; }
+.tg__wort { color: var(--aufg-gold-text); font-weight: 800; font-size: 19px; line-height: 1.2; min-height: 46px; display: grid; place-items: center; }
+.tg__beispiel { color: var(--aufg-frage-text); font-weight: 800; font-size: 30px; line-height: 1; }
 </style>
