@@ -66,6 +66,13 @@ watch(
       ziele.value = ids
       const gespeichert = (await api.getLektionLaeufe(kind)).find((x) => x.lektionId === id && x.niveau === n)
       lauf.value = { schuelerId: kind, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
+      void api.merkeZuletzt(kind, {
+        id: `lektion:${id}`,
+        titel: lektion.value.name,
+        unter: `${fach.value?.name ?? ''} · Lernen`,
+        farbe: fach.value?.farbe ?? 'gold',
+        pfad: `/schueler/lektion/${id}/${n}`,
+      })
       fragen.value = await api.getCheckIn(id, n, lauf.value.checkinSamen ?? 1)
       antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
       ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'

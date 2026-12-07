@@ -103,6 +103,20 @@ export interface KursStand {
   prozent: number
 }
 
+/** Ein Bereich, den das Kind zuletzt geöffnet hat (für «Zuletzt» auf der Startseite) */
+export interface ZuletztEintrag {
+  /** Eindeutig pro Bereich, damit er nicht doppelt vorkommt */
+  id: string
+  titel: string
+  /** Zum Beispiel «Mathe · Lernen» */
+  unter: string
+  farbe: KursFarbe
+  /** Wohin ein Klick führt */
+  pfad: string
+  /** Wann zuletzt geöffnet (Millisekunden) */
+  zeit: number
+}
+
 export interface ZuletztGespielt {
   themaId: Id
   themaName: string

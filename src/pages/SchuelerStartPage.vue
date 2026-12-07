@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { startKey } from '../composables/testSchueler'
+import { api, type ZuletztEintrag } from '../api'
+import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
@@ -13,7 +14,9 @@ const router = useRouter()
 
 /** Auf der Startseite stehen höchstens vier Kurse, drei zuletzt Gespielte und drei Abzeichen. */
 const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
-const zuletzt = computed(() => start?.value?.zuletzt.slice(0, 3) ?? [])
+const zuletzt = ref<ZuletztEintrag[]>([])
+/* Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
+watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).slice(0, 3) }, { immediate: true })
 const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
 </script>
 
@@ -39,9 +42,9 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
     <div class="unten">
       <section class="abschnitt" aria-labelledby="zuletzt-titel">
         <h2 id="zuletzt-titel">Zuletzt</h2>
-        <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch nichts gespielt" />
+        <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch nichts geöffnet" />
         <div v-else class="zuletzt">
-          <ZuletztKarte v-for="z in zuletzt" :key="z.themaId" :eintrag="z" />
+          <ZuletztKarte v-for="z in zuletzt" :key="z.id" :eintrag="z" />
         </div>
       </section>
 

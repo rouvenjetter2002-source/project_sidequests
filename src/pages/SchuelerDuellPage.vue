@@ -31,6 +31,15 @@ watch(
     const start = await api.getSchuelerStart(kind)
     meineCoins.value = start?.schueler.coins ?? 0
     gewaehlt.value = null
+    if (fach.value) {
+      void api.merkeZuletzt(kind, {
+        id: `duell:${f}:${themaId.value}`,
+        titel: fach.value.themen.find((t) => t.themaId === themaId.value)?.name ?? 'Duell',
+        unter: `${fach.value.name} · Duell`,
+        farbe: fach.value.farbe,
+        pfad: `/schueler/duell/${f}/${themaId.value}`,
+      })
+    }
     geladen.value = true
   },
   { immediate: true },

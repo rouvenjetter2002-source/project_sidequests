@@ -21,6 +21,15 @@ watch(
     const erstes = auswahl.value?.themen.find((t) => t.ziele.length > 0) ?? auswahl.value?.themen[0]
     aktiv.value = erstes?.themaId ?? ''
     gewaehlt.value = new Set()
+    if (auswahl.value) {
+      void api.merkeZuletzt(kind, {
+        id: `mix:${auswahl.value.fachId}`,
+        titel: 'Mix',
+        unter: `${auswahl.value.fachName} · Mix`,
+        farbe: auswahl.value.farbe,
+        pfad: `/schueler/mix/${auswahl.value.fachId}`,
+      })
+    }
     geladen.value = true
   },
   { immediate: true },

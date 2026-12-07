@@ -10,7 +10,7 @@ import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import type { Erklaerung, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -502,7 +502,17 @@ function mische<T>(liste: T[]): T[] {
   return a
 }
 
+const ZULETZT_SCHLUESSEL = 'sidequests-test-zuletzt-1'
+const zuletztStand = ladeJson<Record<string, ZuletztEintrag[]>>(ZULETZT_SCHLUESSEL, {})
+
 export const dummyApi: Api = {
+  getZuletzt: (schuelerId) => kopie(zuletztStand[schuelerId] ?? []),
+  merkeZuletzt: (schuelerId, eintrag) => {
+    const rest = (zuletztStand[schuelerId] ?? []).filter((z) => z.id !== eintrag.id)
+    zuletztStand[schuelerId] = [{ ...eintrag, zeit: Date.now() }, ...rest].slice(0, 6)
+    speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
+    return Promise.resolve()
+  },
   getLektionen: (fachId, themaId) => kopie(LEKTIONEN.filter((l) => l.fachId === fachId && l.themaId === themaId)),
   getLektionLaeufe: (schuelerId) => kopie(Object.values(lektionStand).filter((l) => l.schuelerId === schuelerId)),
   speichereLektionLauf: (lauf) => {

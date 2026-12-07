@@ -244,6 +244,15 @@ async function laden() {
     phase.value = 'fehlt'
     return
   }
+  if (!nurVorlage.value && !nurStufe.value && !duellGegnerId.value && themaId.value !== 'mix' && r.aufgaben.length > 0) {
+    void api.merkeZuletzt(testSchuelerId.value, {
+      id: `ueben:${fachId.value}:${themaId.value}`,
+      titel: r.themaName,
+      unter: `${r.fachName} · Üben`,
+      farbe: r.farbe,
+      pfad: `/schueler/aufgabe/${fachId.value}/${themaId.value}`,
+    })
+  }
   nr.value = 0
   verlauf.value = r.aufgaben.map(() => null)
   coinsRunde.value = 0

@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
@@ -25,6 +25,10 @@ export interface Api {
   getLektionLaeufe(schuelerId: Id): Promise<LektionLauf[]>
   /** Merkt sich den Stand des Kindes in einem Niveau, damit es nach dem Neuanmelden weitergeht */
   speichereLektionLauf(lauf: LektionLauf): Promise<void>
+  /** Die zuletzt geöffneten Bereiche eines Kindes (neueste zuerst) */
+  getZuletzt(schuelerId: Id): Promise<ZuletztEintrag[]>
+  /** Merkt sich, dass ein Kind einen Bereich geöffnet hat */
+  merkeZuletzt(schuelerId: Id, eintrag: Omit<ZuletztEintrag, 'zeit'>): Promise<void>
   getKlassen(): Promise<Klasse[]>
   getSchueler(klasseId: Id): Promise<Schueler[]>
   getFaecher(): Promise<Fach[]>

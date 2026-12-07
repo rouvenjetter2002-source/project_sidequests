@@ -1,19 +1,19 @@
 <script setup lang="ts">
+/* Ein zuletzt geöffneter Bereich: Name, Fach mit Art (Lernen, Üben, Duell, Mix) und ein Pfeil. Ein Klick führt direkt wieder dorthin. */
 import { useRouter } from 'vue-router'
-import type { ZuletztGespielt } from '../../api'
-import { symbolBilder } from '../../assets/design'
+import type { ZuletztEintrag } from '../../api'
 
-const props = defineProps<{ eintrag: ZuletztGespielt }>()
+const props = defineProps<{ eintrag: ZuletztEintrag }>()
 const router = useRouter()
 </script>
 
 <template>
-  <button type="button" class="karte" :class="`farbe-${eintrag.farbe}`" @click="router.push(`/schueler/kurse/${eintrag.fachId}`)">
-    <span class="titel">{{ eintrag.themaName }}</span>
-    <span class="fach">{{ eintrag.fachName }}</span>
-    <span class="prozent">{{ eintrag.prozent }}&nbsp;%</span>
-    <span class="sterne" role="img" :aria-label="`${eintrag.sterne} von 7 Sternen`">
-      <img v-for="i in 7" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > eintrag.sterne }" />
+  <button type="button" class="karte" :class="`farbe-${eintrag.farbe}`" @click="router.push(eintrag.pfad)">
+    <span class="titel">{{ eintrag.titel }}</span>
+    <span class="fach">{{ eintrag.unter }}</span>
+    <span class="weiter">
+      Weiter
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
     </span>
   </button>
 </template>
@@ -39,30 +39,14 @@ const router = useRouter()
   color: var(--farbe-text);
   transition: transform 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
 }
-
 .karte:hover,
-.karte:focus-visible {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
-  border-color: var(--akzent);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .karte {
-    transition: none;
-  }
-}
+.karte:focus-visible { transform: translateY(-2px); filter: brightness(1.1); border-color: var(--akzent); }
+@media (prefers-reduced-motion: reduce) { .karte { transition: none; } }
 .titel { font-size: var(--text-zuletzt-titel); font-weight: 700; letter-spacing: 0; }
 .fach { font-size: var(--text-zuletzt-fach); color: var(--karte-text-leise); }
-.prozent { margin-top: 4px; font-size: var(--text-zuletzt-prozent); font-weight: 700; letter-spacing: 0; color: var(--akzent); }
-.sterne { display: flex; gap: 3px; margin-top: 5px; }
-.sterne img { height: 15px; width: auto; display: block; }
-.sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
-
+.weiter { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: var(--text-zuletzt-fach); font-weight: 700; color: var(--akzent); }
 @media (max-width: 760px) {
   .titel { font-size: 19px; }
-  .fach { font-size: 15px; }
-  .prozent { font-size: 24px; }
-  .sterne img { height: 17px; }
+  .fach, .weiter { font-size: 15px; }
 }
 </style>
