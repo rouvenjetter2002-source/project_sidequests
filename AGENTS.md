@@ -19,6 +19,12 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - **Jede Aufgabe gehört zu einem Lernziel.** Jede neue Vorlage wird in `src/api/lernziele.ts` einem Lernziel zugeordnet (auch ab Level 4). Eine Runde prüft jedes Lernziel der Stufe; ein Stern bedeutet: alle Lernziele erreicht (alle Fragen richtig, nur wenige Hinweise).
 - **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben, **zu welchem Lernziel sie gehört**). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
 
+## Erklärungen (Karten mit Bild und Animation)
+- **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.
+- **Eine Erklärung erklärt nur das Lernziel ihrer Vorlage**, nichts Fremdes (zum Beispiel kein «Punkt vor Strich» bei «Zahl einsetzen»). Zuerst überlegen, wie ein Kind es versteht und wie eine Lehrperson es erklären würde.
+- **Aussehen:** alles genau mittig und ausgerichtet, gleiche Dinge gleich gross, nichts gequetscht, Fenster immer gleich hoch.
+- **Animation:** nichts kommt «von irgendwo her». Der Countdown endet genau, wenn sich nichts mehr bewegt (kein Warten am Ende).
+
 ## Technik
 - Erlaubt: **Vue 3** (`<script setup lang="ts">`), **TypeScript** (strict), **Vite**, **Vue Router**, **handgeschriebenes CSS** mit CSS-Variablen.
 - **Nicht** verwenden: Tailwind, UI-Bibliotheken (Vuetify, PrimeVue, Element usw.), Nuxt, Pinia/Vuex. Jede weitere Abhängigkeit nur nach Rückfrage.
