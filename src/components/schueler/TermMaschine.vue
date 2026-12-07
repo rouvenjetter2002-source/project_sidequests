@@ -67,8 +67,6 @@ const rechnung = computed(() => (phase.value === 'rest' ? rest.value : voll.valu
 const zurMitte = (von: number, ziel: number) => ziel - von + (von < ziel ? -17 : 17)
 const klammer = computed(() => ({ von: voll.value[0].mitte - BREITE_ZAHL / 2 + 4, bis: voll.value[2].mitte + BREITE_ZAHL / 2 - 4 }))
 
-/** Sekunden bis zum Ende der Karte. Danach bleibt das Bild noch kurz stehen, bevor «Weiter» frei wird. */
-const ende = computed(() => (phase.value === 'platzhalter' ? 3.0 : phase.value === 'einsetzen' ? 3.6 : phase.value === 'mal' ? 3.4 : 4.0))
 const beschreibung = computed(() => `Rechenmaschine: Für x geht ${m.value.x} hinein, heraus kommt ${wert.value}.`)
 const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'rest')
 </script>
@@ -118,8 +116,6 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
     <!-- das Ergebnis liegt über dem Ausgang, damit man es hineinfliegen sieht -->
     <text v-if="rechnet" :x="MITTE" y="99" text-anchor="middle" class="t hl ergebnis" :style="{ '--dx': `${AUSGANG - MITTE}px` }">{{ wert }}</text>
 
-    <!-- hält die Karte so lange offen, bis die Bewegung gesehen werden konnte -->
-    <rect x="0" y="0" width="1" height="1" class="halten" :style="{ '--ende': `${ende}s` }" />
   </svg>
 </template>
 
@@ -137,25 +133,22 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
 .pfeil { fill: none; stroke: var(--aufg-gold-rand); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
 .klammer { stroke: var(--aufg-gold-text); stroke-width: 4; stroke-linecap: round; fill: none; stroke-dasharray: 160; }
 .feld { fill: var(--aufg-gold-rand); opacity: 0; }
-.halten { opacity: 0; }
 .stueck, .flug, .ergebnis, .zwischen, .aus__text { transform-box: fill-box; transform-origin: center; }
 
 /* Zeitleiste: eine Bewegung nach der anderen, überall dieselbe weiche Kurve. */
-.halten { animation: halten var(--ende, 2s) linear both; }
-
-.masch--platzhalter .stueck--atmet { animation: atmen 1.2s var(--weich) 0.5s 2; }
+.masch--platzhalter .stueck--atmet { animation: atmen 0.8s var(--weich) 0.4s 2; }
 
 /* einsetzen: die Zahl fliegt im Bogen zu x, beide blenden am selben Ort ineinander über */
-.masch--einsetzen .flug { animation: fliegen 1.4s linear 0.8s both; }
-.masch--einsetzen .stueck--x-weg { animation: ausblenden 0.5s ease-in-out 1.85s both; }
-.masch--einsetzen .feld { animation: feld 2.4s ease-in-out 1.0s both; }
+.masch--einsetzen .flug { animation: fliegen 1.2s linear 0.6s both; }
+.masch--einsetzen .stueck--x-weg { animation: ausblenden 0.4s ease-in-out 1.45s both; }
+.masch--einsetzen .feld { animation: feld 1.1s ease-in-out 0.8s both; }
 
 /* rechnen / rest: die äusseren Zahlen schieben sich zusammen, das Ergebnis geht daraus hervor und fliegt in den Ausgang */
-.masch--rechnen .stueck--zu, .masch--rest .stueck--zu { animation: zusammen 0.9s var(--weich) 0.6s both; }
-.masch--rechnen .stueck--op-weg, .masch--rest .stueck--op-weg { animation: ausblenden 0.4s ease-in-out 0.6s both; }
-.masch--rechnen .ergebnis, .masch--rest .ergebnis { animation: ergebnis 2.3s linear 1.1s both; }
-.masch--rechnen .aus__text--frage, .masch--rest .aus__text--frage { animation: ausblenden 0.3s ease-in-out 2.15s both; }
-.masch--rechnen .aus__text--da, .masch--rest .aus__text--da { animation: einblenden 0.4s ease-in-out 2.8s both; }
+.masch--rechnen .stueck--zu, .masch--rest .stueck--zu { animation: zusammen 0.8s var(--weich) 0.5s both; }
+.masch--rechnen .stueck--op-weg, .masch--rest .stueck--op-weg { animation: ausblenden 0.3s ease-in-out 0.5s both; }
+.masch--rechnen .ergebnis, .masch--rest .ergebnis { animation: ergebnis 1.7s linear 0.9s both; }
+.masch--rechnen .aus__text--frage, .masch--rest .aus__text--frage { animation: ausblenden 0.3s ease-in-out 1.9s both; }
+.masch--rechnen .aus__text--da, .masch--rest .aus__text--da { animation: einblenden 0.3s ease-in-out 2.3s both; }
 
 /* mal: Malteil einrahmen, dann zur Zwischenzahl zusammenschieben */
 .masch--mal .klammer { animation: zeichnen 0.5s var(--weich) 0.5s both, ausblenden 0.4s ease-in-out 2.0s both; }
@@ -164,7 +157,6 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
 .masch--mal .stueck--rueckt { animation: rueckt 0.9s var(--weich) 1.3s both; }
 .masch--mal .zwischen { animation: erscheint 0.45s ease-out 1.85s both; }
 
-@keyframes halten { from { opacity: 0.001; } to { opacity: 0; } }
 @keyframes atmen { 50% { transform: scale(1.25); } }
 @keyframes ausblenden { to { opacity: 0; } }
 @keyframes einblenden { from { opacity: 0; } }
@@ -183,9 +175,8 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
 @keyframes ergebnis {
   0% { opacity: 0; transform: scale(0.8); animation-timing-function: ease-out; }
   12% { opacity: 1; transform: scale(1); }
-  40% { opacity: 1; transform: translateX(0) scale(1); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
-  78% { opacity: 1; transform: translateX(var(--dx)) scale(1.11); }
-  92% { opacity: 0; transform: translateX(var(--dx)) scale(1.11); }
+  35% { opacity: 1; transform: translateX(0) scale(1); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  82% { opacity: 1; transform: translateX(var(--dx)) scale(1.11); }
   100% { opacity: 0; transform: translateX(var(--dx)) scale(1.11); }
 }
 @media (prefers-reduced-motion: reduce) {

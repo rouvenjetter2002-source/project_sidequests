@@ -173,7 +173,8 @@ const UMFANG = 2 * Math.PI * 15
 @media (min-width: 900px) { .erk__bild { zoom: 1.2; } }
 .erk__karte:has(.erk__bild) { min-height: 250px; }
 .erk__karte:has(.erk__bild) { animation: none; }
-.erk__karte--merke { gap: 20px; min-height: 0; }
+.erk__karte--merke { gap: 18px; min-height: 0; }
+@media (min-width: 761px) { .erk__karte--merke:has(.erk__bild) { flex-direction: column; justify-content: center; } .erk__karte--merke:has(.erk__bild) .erk__text { align-self: stretch; } }
 .erk__karte--merke .erk__text p { font-size: 22px; }
 .erk__karte--merke .erk__text { padding: 14px 18px; }
 .erk__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; color: var(--aufg-frage-text); }

@@ -36,14 +36,14 @@ const nachher = computed(() => stuecke(String(props.maschine.x), true))
 </template>
 
 <style scoped>
-.mw { display: flex; align-items: center; width: 460px; max-width: 100%; }
-.mw__kasten { flex: none; display: flex; gap: 8px; align-items: center; justify-content: center; min-width: 96px; height: 72px; padding: 0 14px; border-radius: 14px; background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); }
+.mw { display: flex; align-items: center; width: 520px; max-width: 100%; }
+.mw__kasten { flex: none; display: flex; gap: 8px; align-items: center; justify-content: center; min-width: 92px; height: 76px; padding: 0 14px; border-radius: 14px; background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); }
 .mw__kasten--ergebnis { min-width: 76px; background: var(--aufg-antwort-a-2); border-color: var(--aufg-antwort-a-kante); }
 .mw__t { color: var(--aufg-frage-text); font-weight: 800; font-size: 34px; line-height: 1; }
 .mw__t--op { color: var(--aufg-gold-rand); }
 .mw__t--hl { color: var(--aufg-gold-text); }
 /* Pfeil mit Beschriftung darüber */
-.mw__pfeil { position: relative; flex: 1; min-width: 56px; height: 4px; margin: 0 6px; background: var(--aufg-gold-rand); border-radius: 2px; }
+.mw__pfeil { position: relative; flex: 1; min-width: 96px; height: 4px; margin: 0 10px; background: var(--aufg-gold-rand); border-radius: 2px; }
 .mw__pfeil::after { content: ''; position: absolute; right: -2px; top: -7px; width: 14px; height: 14px; border-top: 4px solid var(--aufg-gold-rand); border-right: 4px solid var(--aufg-gold-rand); transform: rotate(45deg); border-radius: 2px; }
-.mw__label { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); white-space: nowrap; color: var(--aufg-gold-text); font-weight: 800; font-size: 15px; }
+.mw__label { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; color: var(--aufg-gold-text); font-weight: 800; font-size: 15px; }
 </style>
