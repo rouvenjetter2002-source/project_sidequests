@@ -4545,59 +4545,93 @@ function termMaschineSvg(term: string, x: number): string {
 }
 
 /**
- * Vorlage «Term berechnen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-berechnen, Multiple Choice).
- * «Wie viel ist x + 4, wenn x = 3 ist?» Drei Typen: x + a, x − a, a · x. 16 Aufgaben. (Terme mit Mal und Plus/Minus folgen in einer eigenen Vorlage zur Reihenfolge.)
+ * Vorlage «Term berechnen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-berechnen).
+ * «Wie viel ist x + 4, wenn x = 3 ist?» Sieben Termformen: x + a, x − a, a + x, a − x, a · x, x : a, a : x.
+ * 48 Aufgaben in drei Schwierigkeiten (12 leicht, 20 mittel, 16 schwer). Ein Teil ist Auswahl (4 Antworten), der Rest wird eingetippt.
+ * Mal vor Plus und Minus kommt hier nicht vor (eigene Vorlage «Reihenfolge»).
  */
 export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  type Typ = 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus'
-  type Fall = { typ: Typ; a: number; b: number; x: number }
+  type Typ = 'plus' | 'minus' | 'plusV' | 'minusV' | 'mal' | 'geteilt' | 'geteiltV'
+  type Fall = { typ: Typ; a: number; b: number; x: number; schwer: Schwierigkeit; eintippen: boolean }
   const faelle: Fall[] = []
-  const nimm = (typ: Typ, liste: [number, number, number][]) => liste.forEach(([a, b, x]) => faelle.push({ typ, a, b, x }))
-  nimm('plus', [[4, 0, 3], [2, 0, 5], [6, 0, 2], [3, 0, 8], [5, 0, 7], [9, 0, 4]])
-  nimm('minus', [[2, 0, 6], [3, 0, 9], [4, 0, 5], [1, 0, 10]])
-  nimm('mal', [[2, 0, 4], [3, 0, 5], [5, 0, 3], [4, 0, 6], [2, 0, 9], [6, 0, 2]])
+  /** Liste von [a, x]; «eintippen»: ab dem wievielten Eintrag eingetippt wird */
+  const nimm = (typ: Typ, schwer: Schwierigkeit, liste: [number, number][], eintippenAb = 99) =>
+    liste.forEach(([a, x], i) => faelle.push({ typ, a, b: 0, x, schwer, eintippen: i >= eintippenAb }))
+  /* leicht: 12, alle zum Auswählen */
+  nimm('plus', 1, [[4, 3], [2, 5], [3, 8], [5, 7]])
+  nimm('minus', 1, [[2, 6], [4, 9], [3, 10], [5, 8]])
+  nimm('mal', 1, [[2, 4], [3, 5], [5, 3], [4, 6]])
+  /* mittel: 20, die Hälfte getippt */
+  nimm('plusV', 2, [[15, 7], [12, 9], [25, 13], [18, 6]], 2)
+  nimm('minusV', 2, [[20, 7], [30, 12], [25, 9], [18, 5]], 2)
+  nimm('geteilt', 2, [[4, 24], [5, 45], [6, 48], [8, 32]], 2)
+  nimm('plus', 2, [[9, 17], [13, 24]], 1)
+  nimm('minus', 2, [[8, 23], [14, 31]], 1)
+  nimm('mal', 2, [[7, 8], [6, 12], [9, 7], [8, 11]], 2)
+  /* schwer: 16, meist getippt */
+  nimm('plus', 3, [[27, 64], [39, 85]], 1)
+  nimm('minus', 3, [[47, 92], [38, 75]], 1)
+  nimm('plusV', 3, [[46, 57], [38, 64]], 1)
+  nimm('minusV', 3, [[100, 37], [80, 45]], 1)
+  nimm('mal', 3, [[12, 15], [25, 8]], 1)
+  nimm('geteilt', 3, [[12, 96], [7, 84], [15, 75]], 1)
+  nimm('geteiltV', 3, [[96, 8], [72, 12], [60, 15]], 1)
 
-  const text = (f: Fall): string =>
-    f.typ === 'plus' ? `x + ${f.a}` : f.typ === 'minus' ? `x − ${f.a}` : f.typ === 'mal' ? `${f.a} · x` : f.typ === 'malPlus' ? `${f.a} · x + ${f.b}` : `${f.a} · x − ${f.b}`
-  const wert = (f: Fall): number =>
-    f.typ === 'plus' ? f.x + f.a : f.typ === 'minus' ? f.x - f.a : f.typ === 'mal' ? f.a * f.x : f.typ === 'malPlus' ? f.a * f.x + f.b : f.a * f.x - f.b
+  const text = (f: Fall): string => {
+    const { a } = f
+    switch (f.typ) {
+      case 'plus': return `x + ${a}`
+      case 'minus': return `x − ${a}`
+      case 'plusV': return `${a} + x`
+      case 'minusV': return `${a} − x`
+      case 'mal': return `${a} · x`
+      case 'geteilt': return `x : ${a}`
+      default: return `${a} : x`
+    }
+  }
+  const wert = (f: Fall): number => {
+    const { a, x } = f
+    switch (f.typ) {
+      case 'plus': case 'plusV': return x + a
+      case 'minus': return x - a
+      case 'minusV': return a - x
+      case 'mal': return a * x
+      case 'geteilt': return x / a
+      default: return a / x
+    }
+  }
+  const mitZahl = (f: Fall) => text(f).replace('x', String(f.x))
+  const nebeneinander = (p: number, q: number) => Number(`${p}${q}`)
 
   /** Typische Fehler: Zahl und Rückmeldung dazu */
   const fehler = (f: Fall): { zahl: number; feedback: string }[] => {
-    const { a, b, x } = f
-    const liste: { zahl: number; feedback: string }[] = []
-    if (f.typ === 'plus') {
-      liste.push({ zahl: x * a, feedback: `Hier steht ein Plus, kein Mal: ${x} + ${a}.` })
-      liste.push({ zahl: Number(`${x}${a}`), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${x} + ${a}.` })
-      liste.push({ zahl: Math.abs(x - a), feedback: `Hier steht ein Plus, kein Minus: ${x} + ${a}.` })
-    } else if (f.typ === 'minus') {
-      liste.push({ zahl: x + a, feedback: `Hier steht ein Minus, kein Plus: ${x} − ${a}.` })
-      liste.push(a - x > 0 ? { zahl: a - x, feedback: `Zuerst kommt x, dann wird ${a} weggenommen: ${x} − ${a}.` } : { zahl: x * a, feedback: `Hier steht ein Minus, kein Mal: ${x} − ${a}.` })
-      liste.push({ zahl: Number(`${x}${a}`), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${x} − ${a}.` })
-    } else if (f.typ === 'mal') {
-      liste.push({ zahl: a + x, feedback: `Zwischen ${a} und x steht ein Mal: ${a} · ${x}.` })
-      liste.push({ zahl: Number(`${a}${x}`), feedback: `${a} · x heisst «${a} mal x», nicht «${a}${x}». Rechne ${a} · ${x}.` })
-      liste.push({ zahl: a * x + a, feedback: `Du hast ${a} einmal zu viel dazugezählt. Rechne nur ${a} · ${x}.` })
-    } else if (f.typ === 'malPlus') {
-      liste.push({ zahl: a * (x + b), feedback: `Zuerst wird mal gerechnet, dann plus: ${a} · ${x} + ${b}.` })
-      liste.push({ zahl: a + x + b, feedback: `Hier steht ein Mal. Rechne ${a} · ${x}, dann + ${b}.` })
-      liste.push({ zahl: a * x, feedback: `Das + ${b} fehlt noch. Rechne ${a} · ${x} + ${b}.` })
-    } else {
-      liste.push({ zahl: a * (x - b), feedback: `Zuerst wird mal gerechnet, dann minus: ${a} · ${x} − ${b}.` })
-      liste.push({ zahl: a * x + b, feedback: `Hier steht ein Minus, kein Plus: ${a} · ${x} − ${b}.` })
-      liste.push({ zahl: a * x, feedback: `Das − ${b} fehlt noch. Rechne ${a} · ${x} − ${b}.` })
+    const { a, x } = f
+    const t = mitZahl(f)
+    switch (f.typ) {
+      case 'plus':
+        return [{ zahl: x * a, feedback: `Hier steht ein Plus, kein Mal: ${t}.` }, { zahl: nebeneinander(x, a), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${t}.` }, { zahl: Math.abs(x - a), feedback: `Hier steht ein Plus, kein Minus: ${t}.` }]
+      case 'plusV':
+        return [{ zahl: a * x, feedback: `Hier steht ein Plus, kein Mal: ${t}.` }, { zahl: nebeneinander(a, x), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${t}.` }, { zahl: Math.abs(a - x), feedback: `Hier steht ein Plus, kein Minus: ${t}.` }]
+      case 'minus':
+        return [{ zahl: x + a, feedback: `Hier steht ein Minus, kein Plus: ${t}.` }, { zahl: a - x > 0 ? a - x : x * a, feedback: a - x > 0 ? `Zuerst kommt x, dann wird ${a} weggenommen: ${t}.` : `Hier steht ein Minus, kein Mal: ${t}.` }, { zahl: nebeneinander(x, a), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${t}.` }]
+      case 'minusV':
+        return [{ zahl: a + x, feedback: `Hier steht ein Minus, kein Plus: ${t}.` }, { zahl: x - a > 0 ? x - a : a * x, feedback: x - a > 0 ? `Zuerst kommt ${a}, davon wird x weggenommen: ${t}.` : `Hier steht ein Minus, kein Mal: ${t}.` }, { zahl: nebeneinander(a, x), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${t}.` }]
+      case 'mal':
+        return [{ zahl: a + x, feedback: `Zwischen ${a} und x steht ein Mal: ${t}.` }, { zahl: nebeneinander(a, x), feedback: `Mal heisst nicht nebeneinander schreiben. Rechne ${t}.` }, { zahl: Math.abs(x - a), feedback: `Zwischen ${a} und x steht ein Mal, kein Minus: ${t}.` }]
+      case 'geteilt':
+        return [{ zahl: x - a, feedback: `Hier steht ein Geteilt, kein Minus: ${t}.` }, { zahl: x * a, feedback: `Hier steht ein Geteilt, kein Mal: ${t}.` }, { zahl: x + a, feedback: `Hier steht ein Geteilt, kein Plus: ${t}.` }]
+      default:
+        return [{ zahl: Math.abs(a - x), feedback: `Hier steht ein Geteilt, kein Minus: ${t}.` }, { zahl: a * x, feedback: `Hier steht ein Geteilt, kein Mal: ${t}.` }, { zahl: a + x, feedback: `Hier steht ein Geteilt, kein Plus: ${t}.` }]
     }
-    return liste
   }
 
   const erklaerung = (f: Fall): Aufgabe['erklaerung'] => {
     const m = (phase: 'platzhalter' | 'einsetzen' | 'rechnen') => ({ typ: f.typ, a: f.a, b: f.b, x: f.x, phase })
-    const mitZahl = text(f).replace('x', String(f.x))
     return {
       schritte: [
         { titel: 'x ist ein Platzhalter', text: 'x steht für eine Zahl.\nWelche Zahl, wird dir gesagt.', bild: null, maschine: m('platzhalter') },
         { titel: 'Zahl einsetzen', text: `Es heisst x = ${f.x}.\nSchreibe ${f.x} dorthin, wo x steht.\nAlles andere bleibt.`, bild: null, maschine: m('einsetzen') },
-        { titel: 'Ausrechnen', text: `Jetzt ist es eine normale Rechnung:\n${mitZahl} = ${wert(f)}`, bild: null, maschine: m('rechnen') },
+        { titel: 'Ausrechnen', text: `Jetzt ist es eine normale Rechnung:\n${mitZahl(f)} = ${wert(f)}`, bild: null, maschine: m('rechnen') },
       ],
       merkeTitel: 'Merke dir',
       merkeBild: null,
@@ -4607,40 +4641,48 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     }
   }
 
-  const schwer = (f: Fall): Schwierigkeit => (f.typ === 'plus' || f.typ === 'minus' ? 1 : 2)
-  const hinweise = (f: Fall): string[] => [
-    `Ersetze x durch ${f.x}.`,
-    `Schreibe ${f.x} dorthin, wo x steht: ${text(f).replace('x', String(f.x))}.`,
-    `Die Lösung ist ${wert(f)}.`,
-  ]
+  const hinweise = (f: Fall): string[] => [`Ersetze x durch ${f.x}.`, `Schreibe ${f.x} dorthin, wo x steht: ${mitZahl(f)}.`, `Die Lösung ist ${wert(f)}.`]
 
   return faelle.map((f) => {
     const richtig = wert(f)
     const falsche: { zahl: number; feedback: string }[] = []
-    for (const e of fehler(f)) if (e.zahl !== richtig && e.zahl > 0 && !falsche.some((z) => z.zahl === e.zahl)) falsche.push(e)
+    for (const e of fehler(f)) if (Number.isInteger(e.zahl) && e.zahl !== richtig && e.zahl > 0 && !falsche.some((z) => z.zahl === e.zahl)) falsche.push(e)
     for (let d = 1; falsche.length < 3; d++) {
       for (const z of [richtig + d, richtig - d]) {
-        if (falsche.length < 3 && z > 0 && z !== richtig && !falsche.some((e) => e.zahl === z)) falsche.push({ zahl: z, feedback: `Rechne genau: ${text(f).replace('x', String(f.x))}.` })
+        if (falsche.length < 3 && z > 0 && z !== richtig && !falsche.some((e) => e.zahl === z)) falsche.push({ zahl: z, feedback: `Rechne genau: ${mitZahl(f)}.` })
       }
     }
-    const antworten = [
-      { text: String(richtig), feedback: `Richtig! ${text(f).replace('x', String(f.x))} = ${richtig}.` },
-      ...falsche.slice(0, 3).map((e) => ({ text: String(e.zahl), feedback: e.feedback })),
-    ]
-    return {
-      id: `term-berechnen-${f.typ}-${f.a}-${f.b}-${f.x}`,
+    const antwort = { text: String(richtig), feedback: `Richtig! ${mitZahl(f)} = ${richtig}.` }
+    const gemeinsam = {
+      id: `term-berechnen-${f.typ}-${f.a}-${f.x}${f.eintippen ? '-e' : ''}`,
       vorlage: 'term-berechnen',
-      schwierigkeit: schwer(f),
+      schwierigkeit: f.schwer,
       themaId,
       stufe,
-      frage: `Wie viel ist ${text(f)}, wenn x = ${f.x} ist?`,
+      frage: `Gegeben ist der Term ${text(f)}. Wie gross ist sein Wert, wenn x = ${f.x} ist?`,
       bild: { svg: termMaschineSvg(text(f), f.x), alt: `Eine Rechenmaschine: Die Zahl ${f.x} geht für x hinein, der Term ${text(f)} wird gerechnet, heraus kommt die gesuchte Zahl.` },
-      antworten,
-      richtig: 0,
-      mischen: true,
       hinweise: hinweise(f),
       erklaerung: erklaerung(f),
     }
+    if (f.eintippen) {
+      return {
+        ...gemeinsam,
+        antworten: [antwort],
+        richtig: 0,
+        mischen: false,
+        zahl: {
+          wert: richtig,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Ergebnis:',
+          stellen: 3,
+          fehler: falsche.map((e) => ({ wert: e.zahl, text: e.feedback })),
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: `Schreibe ${f.x} dorthin, wo x steht: ${mitZahl(f)}. Rechne genau.` },
+        },
+      }
+    }
+    return { ...gemeinsam, antworten: [antwort, ...falsche.slice(0, 3).map((e) => ({ text: String(e.zahl), feedback: e.feedback }))], richtig: 0, mischen: true }
   })
 }
 
@@ -4784,7 +4826,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     faelle.push({
       id: `a-${typ}-${x}-${a}`,
       schwer: typ === 'xx' ? 1 : typ === 'xmx' ? 3 : 2,
-      frage: `x steht für ${x}. Wie viel ist ${term}?`,
+      frage: `Gegeben ist der Term ${term}. Dabei steht x für ${x}. Wie gross ist der Wert des Terms?`,
       richtig: { text: String(richtig), feedback: `Richtig! Jedes x ist ${x}: ${ersetzt} = ${richtig}.` },
       falsch: nurPositiv(liste, richtig),
       hinweise: ['Jedes x wird durch dieselbe Zahl ersetzt.', `Schreibe ${ersetzt}.`, `Die Lösung ist ${richtig}.`],
@@ -4822,7 +4864,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     faelle.push({
       id: `b-${term}`,
       schwer: 2,
-      frage: `Wie viel ist ${term}?`,
+      frage: `Gegeben ist der Term ${term}. Wie gross ist sein Wert?`,
       richtig: { text: kenntNicht, feedback: `Richtig! Erst wenn man x kennt, kann man ${term} ausrechnen.` },
       falsch,
       hinweise: ['Wofür steht x?', 'Kennst du die Zahl für x?', 'Das Ergebnis hängt davon ab, welche Zahl x ist.'],
@@ -4857,7 +4899,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     faelle.push({
       id: `c-${art}-${a}`,
       schwer: 3,
-      frage: `Der Term ${term}. Wie ändert sich sein Wert, wenn x um 1 grösser wird?`,
+      frage: `Gegeben ist der Term ${term}. Wie ändert sich der Wert des Terms, wenn x um 1 grösser wird?`,
       richtig: { text: richtig, feedback: art === 'mal' ? `Richtig! x zählt ${a} Mal. Wird x um 1 grösser, wächst der Wert um ${a}.` : `Richtig! Die ${a} bleibt gleich. Wird x um 1 grösser, wächst der Wert um 1.` },
       falsch,
       hinweise: ['Probiere x = 3 und x = 4 aus.', `Rechne ${term} für beide Zahlen aus und vergleiche.`, `Der Wert wird um ${d} grösser.`],

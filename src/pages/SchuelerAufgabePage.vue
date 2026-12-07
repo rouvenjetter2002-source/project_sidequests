@@ -374,10 +374,10 @@ function pruefenStrahl(quelle: HTMLElement | null) {
   antworten(1, quelle)
 }
 
-/** Nur Ziffern, höchstens 2 Stellen */
+/** Nur Ziffern, höchstens 2 Stellen (oder so viele, wie die Aufgabe erlaubt) */
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
-  const t = el.value.replace(/\D/g, '').slice(0, 2)
+  const t = el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -394,7 +394,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     return
   }
   feldZahl.value = 'falsch'
-  versuchRueck.value = w === zl.gesamt ? zl.rueck.gesamt : w === zl.nenner ? zl.rueck.nenner : zl.rueck.rest && w === zl.restZahl ? zl.rueck.rest : zl.rueck.sonst
+  versuchRueck.value = zl.fehler?.find((f) => f.wert === w)?.text ?? (w === zl.gesamt ? zl.rueck.gesamt : w === zl.nenner ? zl.rueck.nenner : zl.rueck.rest && w === zl.restZahl ? zl.rueck.rest : zl.rueck.sonst)
   if (versuch.value === 0) {
     versuch.value = 1
     return
@@ -895,8 +895,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl">
         <label class="zahlfeld">
-          <span class="bruchfeld__name">Anzahl:</span>
-          <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" aria-label="Anzahl" @input="nurZiffernZahl" />
+          <span class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
+          <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
       </div>

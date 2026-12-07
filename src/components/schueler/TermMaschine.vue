@@ -11,14 +11,23 @@ import type { ErklaerungsMaschine } from '../../api'
 
 const props = defineProps<{ maschine: ErklaerungsMaschine }>()
 
-type Tok = { t: string; art: 'zahl' | 'op'; x?: boolean; hl?: boolean }
+type Tok = { t: string; art: 'zahl' | 'op'; x?: boolean; hl?: boolean; b?: number }
 type Platz = Tok & { mitte: number }
 
 const m = computed(() => props.maschine)
 const phase = computed(() => m.value.phase)
 const wert = computed(() => {
   const { typ, a, b, x } = m.value
-  return typ === 'plus' ? x + a : typ === 'minus' ? x - a : typ === 'mal' ? a * x : typ === 'malPlus' ? a * x + b : a * x - b
+  switch (typ) {
+    case 'plus': case 'plusV': return x + a
+    case 'minus': return x - a
+    case 'minusV': return a - x
+    case 'mal': return a * x
+    case 'geteilt': return x / a
+    case 'geteiltV': return a / x
+    case 'malPlus': return a * x + b
+    default: return a * x - b
+  }
 })
 const zeichen = computed(() => (m.value.typ === 'minus' || m.value.typ === 'malMinus' ? '−' : '+'))
 
@@ -26,20 +35,31 @@ const MITTE = 250
 const AUSGANG = 442
 const BREITE_ZAHL = 42
 const BREITE_OP = 28
-const zahl = (t: string, extra: Partial<Tok> = {}): Tok => ({ t, art: 'zahl', ...extra })
+/** Breite einer Zahl: wächst mit der Anzahl Ziffern (Schriftbreite gemessen) */
+const breiteVon = (t: string) => 12 + 21.6 * t.length
+const zahl = (t: string, extra: Partial<Tok> = {}): Tok => ({ t, art: 'zahl', b: t === 'x' ? breiteVon(String(m.value.x)) : breiteVon(t), ...extra })
 const op = (t: string): Tok => ({ t, art: 'op' })
 
 /** Der Term als Stücke. «w» steht an der Stelle von x. */
 function term(w: string, opts: { xMarke?: boolean; malMarke?: boolean } = {}): Tok[] {
   const { typ, a, b } = m.value
   const h = !!opts.malMarke
-  if (typ === 'plus' || typ === 'minus') return [zahl(w, { x: true, hl: opts.xMarke }), op(zeichen.value), zahl(String(a))]
-  if (typ === 'mal') return [zahl(String(a)), op('·'), zahl(w, { x: true, hl: opts.xMarke })]
-  return [zahl(String(a), { hl: h }), { ...op('·'), hl: h }, zahl(w, { x: true, hl: opts.xMarke || h }), op(zeichen.value), zahl(String(b))]
+  const X = () => zahl(w, { x: true, hl: opts.xMarke })
+  const A = () => zahl(String(a))
+  switch (typ) {
+    case 'plus': return [X(), op('+'), A()]
+    case 'minus': return [X(), op('−'), A()]
+    case 'plusV': return [A(), op('+'), X()]
+    case 'minusV': return [A(), op('−'), X()]
+    case 'mal': return [A(), op('·'), X()]
+    case 'geteilt': return [X(), op(':'), A()]
+    case 'geteiltV': return [A(), op(':'), X()]
+    default: return [zahl(String(a), { hl: h }), { ...op('·'), hl: h }, zahl(w, { x: true, hl: opts.xMarke || h }), op(zeichen.value), zahl(String(b))]
+  }
 }
 /** Stücke auf feste Plätze setzen: so liegt jede Zahl immer an derselben Stelle, ob x oder Zahl darin steht. */
 function plaetze(toks: Tok[]): Platz[] {
-  const breiten = toks.map((s) => (s.art === 'op' ? BREITE_OP : BREITE_ZAHL))
+  const breiten = toks.map((s) => (s.art === 'op' ? BREITE_OP : s.b ?? BREITE_ZAHL))
   let links = MITTE - breiten.reduce((p, q) => p + q, 0) / 2
   return toks.map((s, i) => {
     const p = { ...s, mitte: links + breiten[i] / 2 }
@@ -56,9 +76,11 @@ const rest = computed(() => plaetze([zahl(String(m.value.a * m.value.x)), op(zei
 const xPlatz = computed(() => leer.value.find((s) => s.x) ?? leer.value[0])
 /** Flugweg der Zahl aus dem Eingang zu x */
 /** Mitte der Zahl im Eingang: «x = 3» steht als Ganzes in der Mitte des Kastens (Breiten der Schrift gemessen). */
+const eingangSchrift = computed(() => { const n = String(m.value.x).length; return n >= 3 ? 28 : n === 2 ? 32 : 36 })
 const eingangZahl = computed(() => {
   const n = String(m.value.x).length
-  return 58 + (58.8 + 21.6 * n) / 2 - 10.8 * n
+  const k = eingangSchrift.value / 36
+  return 58 + ((58.8 + 21.6 * n) * k) / 2 - 10.8 * n * k
 })
 const flugX = computed(() => xPlatz.value.mitte - eingangZahl.value)
 /** Bei «rechnen» und «rest»: die drei Stücke, von denen die äusseren zusammenrücken. */
@@ -75,7 +97,7 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
   <svg class="masch" :class="`masch--${phase}`" viewBox="0 0 500 190" role="img" :aria-label="beschreibung">
     <!-- Eingang -->
     <rect x="6" y="56" width="104" height="64" rx="14" class="ein" />
-    <text x="58" y="99" text-anchor="middle" class="ein__zahl">x = {{ maschine.x }}</text>
+    <text x="58" y="99" text-anchor="middle" class="ein__zahl" :style="{ fontSize: `${eingangSchrift}px` }">x = {{ maschine.x }}</text>
     <path d="M114 88 H146 M137 79 L146 88 L137 97" class="pfeil" />
 
     <!-- Maschine -->
@@ -87,7 +109,7 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
       <g v-for="(s, i) in leer" :key="`l${i}`" :class="['stueck', { 'stueck--atmet': s.hl, 'stueck--x-weg': phase === 'einsetzen' && s.x }]">
         <text :x="s.mitte" y="99" text-anchor="middle" :class="['t', { op: s.art === 'op', hl: s.hl, xbuchstabe: s.t === 'x' }]">{{ s.t }}</text>
       </g>
-      <text v-if="phase === 'einsetzen'" :x="eingangZahl" y="99" text-anchor="middle" class="t hl flug" :style="{ '--dx': `${flugX}px` }">{{ maschine.x }}</text>
+      <text v-if="phase === 'einsetzen'" :x="eingangZahl" y="99" text-anchor="middle" class="t hl flug" :style="{ '--dx': `${flugX}px`, '--s1': 36 / eingangSchrift, fontSize: `${eingangSchrift}px` }">{{ maschine.x }}</text>
     </g>
 
     <!-- rechnen / rest: die zwei Zahlen schieben sich zusammen und werden zum Ergebnis -->
@@ -166,8 +188,8 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
 /* Die Zahl löst sich vom Eingang und fliegt in einem sanften Bogen zu x. */
 @keyframes fliegen {
   0% { transform: translate(0, 0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
-  50% { transform: translate(calc(var(--dx) / 2), -50px) scale(1.15); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
-  100% { transform: translate(var(--dx), 0) scale(1); }
+  50% { transform: translate(calc(var(--dx) / 2), -50px) scale(calc((1 + var(--s1)) * 0.575)); animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1); }
+  100% { transform: translate(var(--dx), 0) scale(var(--s1)); }
 }
 @keyframes zusammen { 0%, 25% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--sx)); } }
 @keyframes rueckt { to { transform: translateX(var(--sx)); } }

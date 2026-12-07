@@ -376,6 +376,12 @@ export interface AufgabeZahl {
   gesamt: number
   nenner: number
   restZahl: number
+  /** Beschriftung vor dem Feld (sonst «Anzahl:») */
+  etikett?: string
+  /** Höchstens so viele Ziffern (sonst 2) */
+  stellen?: number
+  /** Eigene Rückmeldung für bestimmte falsche Zahlen (wird zuerst geprüft) */
+  fehler?: { wert: number; text: string }[]
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */
@@ -562,7 +568,7 @@ export interface ErklaerungsPlatzhalter {
 }
 
 export interface ErklaerungsMaschine {
-  typ: 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus'
+  typ: 'plus' | 'minus' | 'mal' | 'malPlus' | 'malMinus' | 'plusV' | 'minusV' | 'geteilt' | 'geteiltV'
   a: number
   b: number
   x: number
