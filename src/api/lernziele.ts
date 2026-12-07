@@ -61,7 +61,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tg1-luecken', stufe: 1, name: 'Lücken-Rechnungen lösen', vorlagen: [] },
   { id: 'tg1-maschine', stufe: 1, name: 'Die Regel einer Rechenmaschine erkennen', vorlagen: [] },
   /* Level 2 (Primar): Rechenregeln und Gleichgewicht */
-  { id: 'tg2-reihenfolge', stufe: 2, name: 'Rechenreihenfolge: Punkt vor Strich und Klammern', vorlagen: [] },
+  { id: 'tg2-reihenfolge', stufe: 2, name: 'Rechenreihenfolge: Punkt vor Strich und Klammern', vorlagen: ['reihenfolge'] },
   { id: 'tg2-worte', stufe: 2, name: 'Rechnungen in Worten schreiben und lesen', vorlagen: [] },
   { id: 'tg2-gleichgewicht', stufe: 2, name: 'Gleichgewicht: Beide Seiten sind gleich gross', vorlagen: [] },
   /* Level 3 (1. Sek): Platzhalter und Terme */

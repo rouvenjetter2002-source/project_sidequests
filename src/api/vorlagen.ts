@@ -5427,3 +5427,253 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }
   })
 }
+
+/* ------------------------------------------------------------------------------------------------
+   Terme und Gleichungen, Stufe 2: Rechenreihenfolge
+   ------------------------------------------------------------------------------------------------ */
+
+/** Rechnet einen Term aus Teilen wie ['3', '+', '4', '·', '2']. «punkt»: Mal und Geteilt vor Plus und Minus, sonst von links nach rechts. Klammern zuerst. */
+function reihenfolgeRechne(tok: string[], punkt: boolean): number {
+  let i = 0
+  const op = (v: number, o: string, w: number): number => (o === '+' ? v + w : o === '−' ? v - w : o === '·' ? v * w : v / w)
+  const faktor = (): number => {
+    if (tok[i] === '(') {
+      i++
+      const v = summe()
+      i++
+      return v
+    }
+    return Number(tok[i++])
+  }
+  const produkt = (): number => {
+    let v = faktor()
+    while (punkt && (tok[i] === '·' || tok[i] === ':')) {
+      const o = tok[i++]
+      v = op(v, o, faktor())
+    }
+    return v
+  }
+  const summe = (): number => {
+    let v = produkt()
+    while (i < tok.length && tok[i] !== ')') {
+      const o = tok[i++]
+      v = op(v, o, produkt())
+    }
+    return v
+  }
+  return summe()
+}
+
+/** Term als Text: «( 3 + 4 ) · 2» → «(3 + 4) · 2» */
+const reihenfolgeText = (tok: string[]): string => tok.join(' ').replace(/\( /g, '(').replace(/ \)/g, ')')
+
+/**
+ * Vorlage «Reihenfolge» (Terme und Gleichungen, Stufe 2, Lernziel tg2-reihenfolge).
+ * 48 Aufgaben: 12 leicht («Was rechnest du zuerst?», Auswahl), 20 mittel (Ergebnis, 10 davon getippt),
+ * 16 schwer (12 längere Terme, 4 mal «Setze Klammern»).
+ */
+export function reihenfolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const teile = (s: string) => s.split(' ')
+  const ohneKlammern = (tok: string[]) => tok.filter((t) => t !== '(' && t !== ')')
+  /** Der Teil, der zuerst gerechnet wird */
+  const zuerst = (tok: string[]): string => {
+    const k = tok.indexOf('(')
+    if (k >= 0) return reihenfolgeText(tok.slice(k + 1, tok.indexOf(')')))
+    const m = tok.findIndex((t) => t === '·' || t === ':')
+    return `${tok[m - 1]} ${tok[m]} ${tok[m + 1]}`
+  }
+  const hatKlammer = (tok: string[]) => tok.includes('(')
+  const hinweise = (tok: string[]): string[] => [
+    hatKlammer(tok) ? 'Was in der Klammer steht, rechnest du zuerst.' : 'Welches Zeichen bindet stärker: Mal oder Plus?',
+    `Rechne zuerst ${zuerst(tok)}.`,
+  ]
+
+  const erklaerung = (): Aufgabe['erklaerung'] => {
+    const bsp = teile('3 + 4 · 2')
+    const klammer = teile('( 3 + 4 ) · 2')
+    return {
+      schritte: [
+        {
+          titel: 'Es gibt eine feste Reihenfolge',
+          text: 'Von links nach rechts gerechnet kommt 14 heraus.\nRichtig ist aber 11.\nDarum gibt es feste Regeln.',
+          bild: null,
+          reihenfolge: { teile: bsp, beschriftung: 'Nicht 14, sondern 11' },
+        },
+        {
+          titel: 'Mal und Geteilt zuerst',
+          text: 'Mal und Geteilt binden stärker als Plus und Minus.\nDarum rechnest du 4 · 2 zuerst:\n3 + 8 = 11',
+          bild: null,
+          reihenfolge: { teile: bsp, markiert: [2, 4], beschriftung: 'zuerst' },
+        },
+        {
+          titel: 'Klammern ganz zuerst',
+          text: 'Was in einer Klammer steht, rechnest du zuerst.\n(3 + 4) · 2 = 7 · 2 = 14',
+          bild: null,
+          reihenfolge: { teile: klammer, markiert: [0, 4], beschriftung: 'zuerst' },
+        },
+      ],
+      merkeTitel: 'Merke dir',
+      merkeBild: null,
+      merke: '1. Klammern\n2. Mal und Geteilt\n3. Plus und Minus',
+      kontrolle: null,
+    }
+  }
+
+  const aufgaben: Aufgabe[] = []
+
+  /* ---------- leicht: Was rechnest du zuerst? ---------- */
+  const leicht = ['3 + 4 · 2', '5 + 2 · 6', '7 − 2 · 3', '9 − 4 · 2', '2 · 5 + 3', '4 · 3 − 1', '6 + 8 : 2', '12 − 6 : 3', '( 3 + 4 ) · 2', '( 8 − 3 ) · 4', '2 · ( 5 + 1 )', '( 9 − 5 ) : 2']
+  for (const s of leicht) {
+    const tok = teile(s)
+    const zahlen = tok.filter((t) => t !== '(' && t !== ')')
+    const [a, o1, b, o2, c] = zahlen
+    const richtig = zuerst(tok)
+    const links = `${a} ${o1} ${b}`
+    const rechts = `${b} ${o2} ${c}`
+    const mitte = [links, rechts].find((p) => p !== richtig) as string
+    const quer1 = `${a} ${o1} ${c}`
+    const quer2 = `${a} ${o2} ${c}`
+    const feedbackFuer = (p: string): string => {
+      if (p === mitte) return hatKlammer(tok) ? `Die Klammer kommt zuerst: ${richtig}.` : `Von links nach rechts geht nicht immer. Mal und Geteilt kommen zuerst: ${richtig}.`
+      return `Diese Zahlen stehen nicht nebeneinander. Zuerst kommt ${richtig}.`
+    }
+    aufgaben.push({
+      id: `reihenfolge-zuerst-${s.replace(/ /g, '')}`,
+      vorlage: 'reihenfolge',
+      schwierigkeit: 1,
+      themaId,
+      stufe,
+      frage: `Gegeben ist die Rechnung ${reihenfolgeText(tok)}. Was rechnest du zuerst?`,
+      bild: null,
+      antworten: [
+        { text: richtig, feedback: `Richtig! Zuerst kommt ${richtig}.` },
+        ...[mitte, quer1, quer2].map((p) => ({ text: p, feedback: feedbackFuer(p) })),
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: hinweise(tok),
+      erklaerung: erklaerung(),
+    })
+  }
+
+  /* ---------- Ergebnis: mittel und schwer ---------- */
+  type Fall = { s: string; schwer: Schwierigkeit; tippen: boolean }
+  const faelle: Fall[] = []
+  const mittel: [string, boolean][] = [
+    ['4 + 3 · 5', false], ['6 + 2 · 7', true], ['8 + 5 · 3', false], ['2 + 6 · 4', true],
+    ['3 · 5 + 4', false], ['4 · 6 + 3', true],
+    ['20 − 3 · 5', false], ['30 − 4 · 6', true], ['18 − 2 · 7', false], ['25 − 3 · 4', true],
+    ['4 · 5 − 3', false], ['6 · 3 − 8', true],
+    ['12 + 8 : 4', false], ['20 + 15 : 5', true], ['30 − 18 : 3', false],
+    ['( 3 + 4 ) · 2', true], ['( 5 + 2 ) · 6', false], ['( 9 − 4 ) · 3', true], ['( 12 − 5 ) · 2', false],
+    ['2 · ( 4 + 3 )', true],
+  ]
+  mittel.forEach(([s, t]) => faelle.push({ s, schwer: 2, tippen: t }))
+  const schwer: [string, boolean][] = [
+    ['2 · 3 + 4 · 5', true], ['3 · 4 + 2 · 6', false], ['5 · 2 + 3 · 4', true], ['6 · 2 + 4 · 3', true],
+    ['20 − 2 · 3 − 4', false], ['5 + 3 · 4 − 2', true], ['10 + 2 · 6 − 5', true],
+    ['5 · 6 − 4 · 3', true], ['8 · 3 − 2 · 5', false],
+    ['( 3 + 4 ) · ( 5 − 2 )', true], ['30 − ( 2 + 3 ) · 4', true], ['( 12 − 4 ) : 2 + 5', false],
+  ]
+  schwer.forEach(([s, t]) => faelle.push({ s, schwer: 3, tippen: t }))
+
+  for (const f of faelle) {
+    const tok = teile(f.s)
+    const richtig = reihenfolgeRechne(tok, true)
+    const z = zuerst(tok)
+    const kandidaten: { zahl: number; feedback: string }[] = []
+    const links = reihenfolgeRechne(tok, false)
+    kandidaten.push({
+      zahl: links,
+      feedback: hatKlammer(tok) ? `Hier fehlt die Klammer: ${z} kommt zuerst.` : `Du hast von links nach rechts gerechnet. Mal und Geteilt kommen zuerst: ${z}.`,
+    })
+    if (hatKlammer(tok)) kandidaten.push({ zahl: reihenfolgeRechne(ohneKlammern(tok), true), feedback: `Die Klammer kommt zuerst: ${z}.` })
+    const zahlen = ohneKlammern(tok)
+    if (zahlen.length === 5) {
+      /* die zwei möglichen Gruppierungen von drei Zahlen */
+      const [a, o1, b, o2, c] = zahlen
+      kandidaten.push({ zahl: reihenfolgeRechne(['(', a, o1, b, ')', o2, c], true), feedback: `Du hast ${a} ${o1} ${b} zuerst gerechnet. Zuerst kommt ${z}.` })
+      kandidaten.push({ zahl: reihenfolgeRechne([a, o1, '(', b, o2, c, ')'], true), feedback: `Du hast ${b} ${o2} ${c} zuerst gerechnet. Zuerst kommt ${z}.` })
+    }
+    const falsche: { zahl: number; feedback: string }[] = []
+    for (const k of kandidaten) if (Number.isInteger(k.zahl) && k.zahl > 0 && k.zahl !== richtig && !falsche.some((e) => e.zahl === k.zahl)) falsche.push(k)
+    for (let d = 1; falsche.length < 3; d++) {
+      for (const zz of [richtig + d, richtig - d]) {
+        if (falsche.length < 3 && zz > 0 && zz !== richtig && !falsche.some((e) => e.zahl === zz)) falsche.push({ zahl: zz, feedback: `Rechne genau. Zuerst kommt ${z}.` })
+      }
+    }
+    const antwort = { text: String(richtig), feedback: `Richtig! Zuerst ${z}, dann der Rest: ${reihenfolgeText(tok)} = ${richtig}.` }
+    const gemeinsam = {
+      id: `reihenfolge-${f.schwer === 2 ? 'mittel' : 'schwer'}-${f.s.replace(/ /g, '')}${f.tippen ? '-e' : ''}`,
+      vorlage: 'reihenfolge',
+      schwierigkeit: f.schwer,
+      themaId,
+      stufe,
+      frage: `Rechne aus: ${reihenfolgeText(tok)}`,
+      bild: null,
+      hinweise: hinweise(tok),
+      erklaerung: erklaerung(),
+    }
+    if (f.tippen) {
+      aufgaben.push({
+        ...gemeinsam,
+        antworten: [antwort],
+        richtig: 0,
+        mischen: false,
+        zahl: {
+          wert: richtig,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Ergebnis:',
+          stellen: 3,
+          fehler: falsche.map((e) => ({ wert: e.zahl, text: e.feedback })),
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: `Rechne zuerst ${z}. Dann den Rest.` },
+        },
+      })
+    } else {
+      aufgaben.push({ ...gemeinsam, antworten: [antwort, ...falsche.slice(0, 3).map((e) => ({ text: String(e.zahl), feedback: e.feedback }))], richtig: 0, mischen: true })
+    }
+  }
+
+  /* ---------- schwer: Setze Klammern ---------- */
+  /** [Zahlen a b c d, gesuchte Form: 0 ohne, 1 (a+b)·c+d, 2 a+b·(c+d), 3 (a+b)·(c+d)] */
+  const klammern: [[number, number, number, number], number][] = [
+    [[2, 3, 4, 1], 3],
+    [[1, 2, 3, 4], 2],
+    [[3, 2, 4, 2], 1],
+    [[2, 4, 3, 1], 1],
+  ]
+  for (const [[a, b, c, d], gesucht] of klammern) {
+    const formen: string[][] = [
+      [String(a), '+', String(b), '·', String(c), '+', String(d)],
+      ['(', String(a), '+', String(b), ')', '·', String(c), '+', String(d)],
+      [String(a), '+', String(b), '·', '(', String(c), '+', String(d), ')'],
+      ['(', String(a), '+', String(b), ')', '·', '(', String(c), '+', String(d), ')'],
+    ]
+    const werte = formen.map((t) => reihenfolgeRechne(t, true))
+    const ziel = werte[gesucht]
+    const ohne = reihenfolgeText(formen[0])
+    const gleichung = (i: number) => `${reihenfolgeText(formen[i])} = ${werte[i]}`
+    const ids = [0, 1, 2, 3]
+    aufgaben.push({
+      id: `reihenfolge-klammern-${a}${b}${c}${d}`,
+      vorlage: 'reihenfolge',
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `Wo müssen Klammern stehen, damit die Rechnung stimmt? ${ohne} = ${ziel}`,
+      bild: null,
+      antworten: [
+        { text: reihenfolgeText(formen[gesucht]), feedback: `Richtig! ${gleichung(gesucht)}.` },
+        ...ids.filter((i) => i !== gesucht).map((i) => ({ text: i === 0 ? `${ohne} (ohne Klammern)` : reihenfolgeText(formen[i]), feedback: `Das ergibt ${werte[i]}, nicht ${ziel}. ${gleichung(i)}.` })),
+      ],
+      richtig: 0,
+      mischen: true,
+      hinweise: ['Probiere die Möglichkeiten aus und rechne jede nach.', 'Was in der Klammer steht, rechnest du zuerst.'],
+      erklaerung: erklaerung(),
+    })
+  }
+
+  return aufgaben
+}

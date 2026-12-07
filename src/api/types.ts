@@ -301,7 +301,7 @@ export interface ErklaerungsReihe {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -557,6 +557,13 @@ export interface ErklaerungsGeschichte {
  * phase: zahl (x leuchtet im Term), ersetzt (x wird durch die Zahl ersetzt), ergebnis (Rechnung mit Ergebnis),
  * werte (mehrere Zahlen für x untereinander mit dem jeweiligen Wert; delta zeigt dazu, um wie viel es wächst).
  */
+/** Rechnung zur Reihenfolge: «teile» wie ['3','+','4','·','2']; «markiert» ist der gelb hinterlegte Teil (von, bis); «beschriftung» steht darunter */
+export interface ErklaerungsReihenfolge {
+  teile: string[]
+  markiert?: [number, number]
+  beschriftung?: string
+}
+
 export interface ErklaerungsPlatzhalter {
   term: string
   x: number
