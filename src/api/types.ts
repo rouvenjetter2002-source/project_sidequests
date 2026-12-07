@@ -784,7 +784,7 @@ export interface GrundlageFolge {
   bis: number
   /** Nummer der Figur, deren neue Hölzchen leuchten */
   hell?: number
-  /** Zeigt über jeder Figur, wie viele Hölzchen sie hat */
+  /** Zeigt über jeder Figur, wie viele Hölzchen sie hat (Standard: ja, false = ausblenden) */
   anzahl?: boolean
   /** Zeigt zwischen den Figuren «+n» */
   plus?: number

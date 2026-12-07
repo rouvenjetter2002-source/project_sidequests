@@ -17,11 +17,11 @@ const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h
 </script>
 
 <template>
-  <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl }" aria-label="Die Figurenfolge">
+  <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false }" aria-label="Die Figurenfolge">
     <template v-for="f in nummern" :key="f">
       <li v-if="folge.plus && f > 1" class="hrr__plus" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li class="hrr__figur">
-        <span v-if="folge.anzahl" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
+        <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
         <span class="hrr__bild" :style="{ height: `${hoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="folge.hell === f ? f : 0" :skala="skala" /></span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
