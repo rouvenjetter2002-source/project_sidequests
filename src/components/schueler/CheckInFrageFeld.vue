@@ -83,7 +83,7 @@ function setzen(i: number, wert: boolean) {
     <!-- Zahl eintippen -->
     <label v-else-if="frage.zahl !== undefined" class="cf__eingabe">
       <span class="cf__eingabe-text">Deine Antwort:</span>
-      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :readonly="auswertung" :class="{ 'cf__eingabe--richtig': auswertung && ok, 'cf__eingabe--falsch': auswertung && !ok }" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
+      <input type="text" inputmode="decimal" autocomplete="off" maxlength="6" :disabled="auswertung" :class="{ 'cf__eingabe--richtig': auswertung && ok, 'cf__eingabe--falsch': auswertung && !ok }" :value="antwort === WEISS_NICHT ? '' : antwort" aria-label="Deine Antwort" @input="emit('antwort', ($event.target as HTMLInputElement).value)" />
       <span v-if="auswertung && !ok" class="cf__richtig-wert">Richtig: <b>{{ frage.zahl }}</b></span>
     </label>
 
@@ -146,6 +146,7 @@ function setzen(i: number, wert: boolean) {
 .cf__eingabe { display: flex; align-items: center; gap: var(--abstand-3); }
 .cf__eingabe-text { font-size: 22px; font-weight: 600; color: var(--aufg-text-klein); }
 .cf__eingabe input { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
+.cf__eingabe input:disabled { opacity: 1; cursor: default; -webkit-text-fill-color: var(--aufg-frage-text); caret-color: transparent; }
 .cf__eingabe input:focus { outline: none; border-color: var(--farbe-akzent); }
 @media (max-width: 760px) {
   .cf__wahl { grid-template-columns: minmax(0, 1fr); }
