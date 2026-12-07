@@ -32,6 +32,7 @@ const stufen = computed(() =>
     return { nr: n, typen: ts, anzahl: ts.reduce((a, t) => a + t.anzahl, 0), lernziele: stand.value.filter((z) => z.themaId === aktiv.value && z.stufe === n) }
   }),
 )
+const ohneLevel = computed(() => stand.value.filter((z) => z.themaId === aktiv.value && !z.stufe))
 const fachId = computed(() => typen.value.find((t) => t.themaId === aktiv.value)?.fachId ?? 'mathe')
 
 onMounted(async () => {
@@ -74,6 +75,13 @@ onMounted(async () => {
           </span>
         </template>
       </div>
+
+      <section v-if="ohneLevel.length" class="stufe">
+        <div class="stufenkopf"><h3>Noch ohne Level</h3></div>
+        <ul>
+          <li v-for="z in ohneLevel" :key="z.id">{{ z.name }}</li>
+        </ul>
+      </section>
 
       <section v-for="st in stufen" :key="st.nr" class="stufe">
         <div class="stufenkopf">

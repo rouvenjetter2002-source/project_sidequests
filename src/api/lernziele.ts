@@ -8,7 +8,8 @@ export interface Lernziel {
   id: string
   /** Zu welchem Thema das Lernziel gehört (wird automatisch gesetzt) */
   themaId?: string
-  stufe: Stufe
+  /** Level 1 bis 7. Fehlt, solange das Lernziel noch keinem Level zugeordnet ist (Thema «Terme und Variablen») */
+  stufe?: Stufe
   name: string
   /** Aufgabentypen (Vorlagen), die zu diesem Lernziel gehören */
   vorlagen: string[]
@@ -54,21 +55,21 @@ export const LERNZIELE_BRUECHE: Lernziel[] = [
 /*
   Thema «Terme und Variablen» (Mathe, 1. Sek): die Lernziele, die die Schülerinnen und Schüler am Ende können.
   Alles ist neu; die alten Lernziele (Level 1 bis 7) sind gelöscht.
-  Noch ohne Level: «stufe» ist nur ein Platzhalter. Aus den Lektionen der 1., 2. und 3. Sek werden später die Level.
+  Noch ohne Level (keine «stufe»): Aus den Lektionen der 1., 2. und 3. Sek werden später die Level.
   Aufgaben-Vorlagen kommen einzeln dazu (zuerst beschreiben, dann nach dem OK der Lehrperson bauen).
   Thema «Gleichungen» hat noch keine Lernziele.
 */
 export const LERNZIELE_TERME: Lernziel[] = [
-  { id: 'tv-figurenfolgen-weiter', stufe: 3, name: 'Figurenfolgen weiterführen und darstellen', vorlagen: [] },
-  { id: 'tv-figurenfolgen-term', stufe: 3, name: 'Figurenfolgen mit einem Term beschreiben', vorlagen: [] },
-  { id: 'tv-terme-x', stufe: 3, name: 'Terme mit x finden', vorlagen: [] },
-  { id: 'tv-proportional', stufe: 3, name: 'Proportionale Situationen erkennen', vorlagen: [] },
-  { id: 'tv-quadratisch', stufe: 3, name: 'Quadratisch wachsende Figurenfolgen', vorlagen: [] },
-  { id: 'tv-strecken', stufe: 3, name: 'Summen mit Variablen auf Strecken darstellen', vorlagen: [] },
-  { id: 'tv-summen-vereinfachen', stufe: 3, name: 'Summenterme vereinfachen', vorlagen: [] },
-  { id: 'tv-klammern', stufe: 3, name: 'Klammern auflösen und vereinfachen', vorlagen: [] },
-  { id: 'tv-rechteck', stufe: 3, name: 'Produkte mit dem Rechteckmodell darstellen', vorlagen: [] },
-  { id: 'tv-teilbarkeit', stufe: 3, name: 'Terme aufstellen und Teilbarkeit begründen', vorlagen: [] },
+  { id: 'tv-figurenfolgen-weiter', name: 'Figurenfolgen weiterführen und darstellen', vorlagen: [] },
+  { id: 'tv-figurenfolgen-term', name: 'Figurenfolgen mit einem Term beschreiben', vorlagen: [] },
+  { id: 'tv-terme-x', name: 'Terme mit x finden', vorlagen: [] },
+  { id: 'tv-proportional', name: 'Proportionale Situationen erkennen', vorlagen: [] },
+  { id: 'tv-quadratisch', name: 'Quadratisch wachsende Figurenfolgen', vorlagen: [] },
+  { id: 'tv-strecken', name: 'Summen mit Variablen auf Strecken darstellen', vorlagen: [] },
+  { id: 'tv-summen-vereinfachen', name: 'Summenterme vereinfachen', vorlagen: [] },
+  { id: 'tv-klammern', name: 'Klammern auflösen und vereinfachen', vorlagen: [] },
+  { id: 'tv-rechteck', name: 'Produkte mit dem Rechteckmodell darstellen', vorlagen: [] },
+  { id: 'tv-teilbarkeit', name: 'Terme aufstellen und Teilbarkeit begründen', vorlagen: [] },
 ]
 
 /** Alle Lernziele (Brüche und Terme und Variablen) */

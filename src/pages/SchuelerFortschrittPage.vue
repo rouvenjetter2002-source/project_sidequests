@@ -136,7 +136,7 @@ function ueben(fachId: string, themaId: string, zielId: string) {
         <li v-for="z in themaVon(f).ziele" :key="z.id" class="ziel" :class="`ziel--${z.zustand}`">
           <span class="ziel__text">
             <span class="ziel__name">{{ z.name }}</span>
-            <span class="ziel__level">Level {{ z.stufe }}</span>
+            <span v-if="z.stufe" class="ziel__level">Level {{ z.stufe }}</span>
           </span>
           <span class="ziel__stand" :class="`text-${z.zustand}`">{{ WORT[z.zustand] }}</span>
           <ol class="stufen" :aria-label="WORT[z.zustand]">

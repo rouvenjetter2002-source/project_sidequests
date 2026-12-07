@@ -682,7 +682,7 @@ export const dummyApi: Api = {
         return {
           id: z.id,
           themaId: z.themaId ?? '',
-          stufe: z.stufe,
+          stufe: z.stufe ?? null,
           name: z.name,
           sicher: liste.filter((x) => x.e === 's').length,
           mitHilfe: liste.filter((x) => x.e === 'h').length,

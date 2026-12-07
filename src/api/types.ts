@@ -606,7 +606,8 @@ export interface ErklaerungsKette {
 export interface LernzielStand {
   id: string
   themaId: string
-  stufe: Stufe
+  /** null, solange das Lernziel noch keinem Level zugeordnet ist */
+  stufe: Stufe | null
   name: string
   /** Letzte Antworten: richtig im ersten Versuch und ohne Hilfe */
   sicher: number
