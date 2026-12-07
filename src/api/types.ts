@@ -786,7 +786,7 @@ export interface LektionLauf {
   /** Rückblick auf den letzten abgeschlossenen Check-In */
   checkinRueckblick?: CheckInRueckblick[]
   /** Wo das Kind zuletzt war (damit es beim Wiederkommen genau dort weitergeht) */
-  ort?: { ansicht: string; frage: number; grundlage: string }
+  ort?: { ansicht: string; frage: number; grundlage: string; von?: 'start' | 'uebersicht' | 'feedback' }
   /** Ergebnis der Lernkontrolle pro Lernziel (ersetzt danach die Farben des Check-Ins) */
   kontrolleErgebnis?: Record<string, 'gut' | 'fast' | 'noch'>
   /** Wie viel schon gelöst ist (0 bis 100) */

@@ -26,6 +26,8 @@ const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('start')
 const frage = ref(0)
 const offeneGrundlage = ref('')
+/** Von wo das Kind in den Check-In gekommen ist (damit «Zurück» dorthin führt) */
+const von = ref<'start' | 'uebersicht' | 'feedback'>('start')
 /** Die Fragen des Check-Ins für dieses Niveau (leer, wenn es dafür noch keinen Check-In gibt) */
 const fragen = ref<CheckInFrage[]>([])
 const antworten = ref<Record<string, string>>({})
@@ -80,6 +82,7 @@ watch(
           ansicht.value = ort.ansicht as Ansicht
           frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
           offeneGrundlage.value = ort.grundlage
+          if (ort.von) von.value = ort.von
         }
       }
     }
@@ -89,21 +92,26 @@ watch(
 )
 
 /* Alles wird laufend gespeichert: wo das Kind ist und was es schon geantwortet hat */
-watch([ansicht, frage, offeneGrundlage, antworten], () => {
+watch([ansicht, frage, offeneGrundlage, antworten, von], () => {
   if (!geladen.value || !lauf.value) return
-  const ort = { ansicht: ansicht.value, frage: frage.value, grundlage: offeneGrundlage.value }
+  const ort = { ansicht: ansicht.value, frage: frage.value, grundlage: offeneGrundlage.value, von: von.value }
   const alt = lauf.value.ort
   const antwortenAlt = lauf.value.checkinAntworten
-  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && antwortenAlt === antworten.value
+  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && alt.von === ort.von && antwortenAlt === antworten.value
   if (!gleich) void speichern({ ort, checkinAntworten: antworten.value })
 }, { deep: true })
 
+/** Wohin der Zurück-Knopf oben links führt: 'lektionen' oder eine Seite dieser Lektion */
+const zurueckZiel = computed<'lektionen' | 'uebersicht' | 'feedback'>(() => {
+  if (ansicht.value === 'start' || ansicht.value === 'uebersicht') return 'lektionen'
+  if (ansicht.value === 'fragen') return von.value === 'start' ? 'lektionen' : von.value
+  return 'uebersicht'
+})
+const zurueckName = computed(() => ({ lektionen: 'Lektionen', uebersicht: 'Übersicht', feedback: 'Feedback' })[zurueckZiel.value])
 function obenZurueck() {
-  if (ansicht.value === 'uebersicht' || ansicht.value === 'start') router.push(zielThema.value)
-  else {
-    warnung.value = false
-    ansicht.value = 'uebersicht'
-  }
+  warnung.value = false
+  if (zurueckZiel.value === 'lektionen') router.push(zielThema.value)
+  else ansicht.value = zurueckZiel.value
 }
 
 async function speichern(neu: Partial<LektionLauf>) {
@@ -119,6 +127,7 @@ async function alsGesehen(id: string) {
 
 /* 1. Check-In */
 async function starten() {
+  von.value = ansicht.value === 'uebersicht' || ansicht.value === 'feedback' ? ansicht.value : 'start'
   frage.value = 0
   /* Beim ersten Mal werden die Zahlen gewürfelt und gespeichert */
   if (lauf.value && lauf.value.checkinSamen === undefined && niveau.value) {
@@ -131,6 +140,7 @@ async function starten() {
 /** Nochmal machen: neue Zahlen, die alten Antworten sind weg (das alte Ergebnis bleibt, bis der neue Check-In fertig ist) */
 async function neuMachen() {
   if (!lauf.value || !niveau.value) return
+  von.value = ansicht.value === 'uebersicht' || ansicht.value === 'feedback' ? ansicht.value : 'start'
   const samen = Math.floor(Math.random() * 2147483647) + 1
   fragen.value = await api.getCheckIn(lauf.value.lektionId, niveau.value, samen)
   antworten.value = {}
@@ -149,7 +159,7 @@ function antwortSetzen(wert: string) {
 }
 function frageZurueck() {
   if (frage.value > 0) frage.value--
-  else ansicht.value = lauf.value?.checkin === 'fertig' ? 'feedback' : 'start'
+  else ansicht.value = von.value
 }
 /** Fragen ohne Antwort (Nummern ab 1) */
 const offeneFragen = computed(() => fragen.value.map((f, i) => ({ f, nr: i + 1 })).filter((x) => !istBeantwortet(x.f, antworten.value[x.f.id])))
@@ -233,7 +243,7 @@ async function kontrolleFertig() {
     <!-- Oben links immer «Zurück» (kein «Beenden»): aus der Übersicht zu den Lektionen, sonst in die Übersicht (vor dem Check-In zu den Lektionen) -->
     <button type="button" class="lek__zurueck" @click="obenZurueck">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-      {{ ansicht === 'uebersicht' || ansicht === 'start' ? 'Lektionen' : 'Übersicht' }}
+      {{ zurueckName }}
     </button>
     <div class="lek__titelzeile">
       <div>
