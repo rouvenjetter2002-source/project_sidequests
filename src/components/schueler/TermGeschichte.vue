@@ -10,19 +10,61 @@ import type { ErklaerungsGeschichte } from '../../api'
 const props = defineProps<{ geschichte: ErklaerungsGeschichte }>()
 
 const g = computed(() => props.geschichte)
-const zeichen = computed(() => (g.value.art === 'plus' ? '+' : g.value.art === 'minus' ? '−' : '·'))
+const neu = computed(() => ['plusV', 'minusV', 'geteilt', 'geteiltV', 'malPlus', 'malMinus'].includes(g.value.art))
+const zeichen = computed(() => {
+  switch (g.value.art) {
+    case 'plus': case 'plusV': case 'malPlus': return '+'
+    case 'minus': case 'minusV': case 'malMinus': return '−'
+    case 'geteilt': case 'geteiltV': return ':'
+    default: return '·'
+  }
+})
 const punkte = computed(() => Array.from({ length: g.value.n }, (_, i) => i))
-const wort = computed(() => (g.value.art === 'plus' ? 'mehr' : g.value.art === 'minus' ? 'weniger' : 'mehrfach'))
+const wort = computed(() => {
+  switch (g.value.art) {
+    case 'plus': case 'plusV': return 'mehr'
+    case 'minus': case 'minusV': return 'weniger'
+    case 'geteilt': case 'geteiltV': return 'verteilen'
+    case 'malPlus': return 'mehrfach, dann mehr'
+    case 'malMinus': return 'mehrfach, dann weniger'
+    default: return 'mehrfach'
+  }
+})
+/** Zwei Kästchen: was am Anfang da ist und was passiert */
+const paar = computed(() => {
+  const n = String(g.value.n)
+  const b = String(g.value.b ?? '')
+  switch (g.value.art) {
+    case 'plusV': return { l: { label: 'Am Anfang', wert: n }, r: { label: 'Dazu', wert: 'x' } }
+    case 'minusV': return { l: { label: 'Am Anfang', wert: n }, r: { label: 'Weg', wert: 'x' } }
+    case 'geteilt': return { l: { label: 'Alles', wert: 'x' }, r: { label: 'Gruppen', wert: n } }
+    case 'geteiltV': return { l: { label: 'Alles', wert: n }, r: { label: 'Gruppen', wert: 'x' } }
+    case 'malPlus': return { l: { label: 'Zuerst', wert: `${n} · x` }, r: { label: 'Dann dazu', wert: b } }
+    default: return { l: { label: 'Zuerst', wert: `${n} · x` }, r: { label: 'Dann weg', wert: b } }
+  }
+})
 /** Der Term mit den Beschriftungen darunter */
-const teile = computed(() => {
-  const { art, n } = g.value
-  if (art === 'mal') return [{ t: String(n), hl: false, text: 'jedes Mal' }, { t: '·', op: true, text: '' }, { t: 'x', hl: true, text: 'x Mal' }]
-  return [{ t: 'x', hl: true, text: 'am Anfang' }, { t: zeichen.value, op: true, text: '' }, { t: String(n), hl: false, text: art === 'plus' ? 'kommt dazu' : 'geht weg' }]
+type Teil = { t: string; hl?: boolean; op?: boolean; text: string }
+const teile = computed<Teil[]>(() => {
+  const { art } = g.value
+  const n = String(g.value.n)
+  const b = String(g.value.b ?? '')
+  switch (art) {
+    case 'mal': return [{ t: n, text: 'jedes Mal' }, { t: '·', op: true, text: '' }, { t: 'x', hl: true, text: 'x Mal' }]
+    case 'plusV': return [{ t: n, text: 'am Anfang' }, { t: '+', op: true, text: '' }, { t: 'x', hl: true, text: 'kommt dazu' }]
+    case 'minusV': return [{ t: n, text: 'am Anfang' }, { t: '−', op: true, text: '' }, { t: 'x', hl: true, text: 'geht weg' }]
+    case 'geteilt': return [{ t: 'x', hl: true, text: 'alles' }, { t: ':', op: true, text: '' }, { t: n, text: 'Gruppen' }]
+    case 'geteiltV': return [{ t: n, text: 'alles' }, { t: ':', op: true, text: '' }, { t: 'x', hl: true, text: 'Gruppen' }]
+    case 'malPlus': return [{ t: n, text: 'jedes Mal' }, { t: '·', op: true, text: '' }, { t: 'x', hl: true, text: 'x Mal' }, { t: '+', op: true, text: '' }, { t: b, text: 'dazu' }]
+    case 'malMinus': return [{ t: n, text: 'jedes Mal' }, { t: '·', op: true, text: '' }, { t: 'x', hl: true, text: 'x Mal' }, { t: '−', op: true, text: '' }, { t: b, text: 'geht weg' }]
+    default: return [{ t: 'x', hl: true, text: 'am Anfang' }, { t: zeichen.value, op: true, text: '' }, { t: n, text: art === 'plus' ? 'kommt dazu' : 'geht weg' }]
+  }
 })
 const arten = [
   { wort: 'mehr', zeichen: '+', beispiel: 'x + 4' },
   { wort: 'weniger', zeichen: '−', beispiel: 'x − 3' },
   { wort: 'mehrfach gleich viel', zeichen: '·', beispiel: '5 · x' },
+  { wort: 'gerecht verteilen', zeichen: ':', beispiel: 'x : 4' },
 ]
 </script>
 
@@ -35,6 +77,15 @@ const arten = [
     </div>
 
     <!-- was passiert -->
+    <div v-else-if="geschichte.phase === 'was' && neu" class="tg__mitte">
+      <div class="tg__reihe">
+        <div class="tg__chip"><span class="tg__chip-label">{{ paar.l.label }}</span><span class="tg__chip-wert">{{ paar.l.wert }}</span></div>
+        <span class="tg__zeichen">{{ zeichen }}</span>
+        <div class="tg__chip"><span class="tg__chip-label">{{ paar.r.label }}</span><span class="tg__chip-wert">{{ paar.r.wert }}</span></div>
+      </div>
+      <div class="tg__unter tg__unter--gold">{{ wort }}</div>
+    </div>
+
     <div v-else-if="geschichte.phase === 'was'" class="tg__mitte">
       <div class="tg__reihe">
         <template v-if="geschichte.art === 'mal'">
@@ -74,7 +125,7 @@ const arten = [
 </template>
 
 <style scoped>
-.tg { width: 440px; max-width: 100%; display: flex; justify-content: center; }
+.tg { width: 520px; max-width: 100%; display: flex; justify-content: center; }
 .tg__mitte { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .tg__reihe { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 84px; }
 .tg__kasten { display: grid; place-items: center; min-width: 84px; height: 84px; border-radius: 14px; border: 3px solid var(--aufg-gold-rand); font-weight: 800; font-size: 44px; line-height: 1; }
@@ -94,9 +145,12 @@ const arten = [
 .tg__t--hl { color: var(--aufg-gold-text); }
 .tg__t--op { color: var(--aufg-gold-rand); }
 .tg__beschr { color: var(--aufg-gold-text); font-weight: 700; font-size: 17px; min-height: 22px; white-space: nowrap; }
-.tg__merke { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; }
+.tg__chip { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 110px; padding: 10px 16px 12px; border-radius: 14px; background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); }
+.tg__chip-label { color: var(--aufg-gold-text); font-weight: 700; font-size: 17px; }
+.tg__chip-wert { color: var(--aufg-frage-text); font-weight: 800; font-size: 40px; line-height: 1.1; white-space: nowrap; }
+.tg__merke { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%; }
 .tg__kachel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px 10px 14px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); text-align: center; }
 .tg__zeichen-kreis { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--aufg-gold-rand); color: var(--aufg-knopf-text); font-weight: 800; font-size: 36px; line-height: 1; }
-.tg__wort { color: var(--aufg-gold-text); font-weight: 800; font-size: 19px; line-height: 1.2; min-height: 46px; display: grid; place-items: center; }
-.tg__beispiel { color: var(--aufg-frage-text); font-weight: 800; font-size: 30px; line-height: 1; }
+.tg__wort { color: var(--aufg-gold-text); font-weight: 800; font-size: 18px; line-height: 1.2; min-height: 46px; display: grid; place-items: center; }
+.tg__beispiel { color: var(--aufg-frage-text); font-weight: 800; font-size: 28px; line-height: 1; }
 </style>

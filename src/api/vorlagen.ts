@@ -4687,106 +4687,240 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
 }
 
 /**
- * Vorlage «Term aufstellen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-aufstellen, Multiple Choice).
- * Eine kurze Geschichte mit x, gesucht ist der passende Term. Drei Typen: dazu (x + a), weg (x − a), mal (a · x). 30 Aufgaben, ohne Bild (ein Bild würde die Lösung verraten).
+ * Vorlage «Term aufstellen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-aufstellen, Multiple Choice, ohne Bild).
+ * Eine kurze Geschichte mit x, gesucht ist der passende Term (oder umgekehrt: zum Term die passende Geschichte).
+ * 54 Aufgaben: 12 leicht (x + a, x − a, a · x), 20 mittel (a + x, a − x, x : a, a : x, 6 umgekehrte), 22 schwer (a · x + b, a · x − b, 6 umgekehrte).
  */
 export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  type Art = 'plus' | 'minus' | 'mal'
-  type Fall = { art: Art; n: number; satz: string; frage: string; xIst: string }
-  const f = (art: Art, n: number, satz: string, frage: string, xIst: string): Fall => ({ art, n, satz, frage, xIst })
-  const faelle: Fall[] = [
-    f('plus', 4, 'Lea hat x Sticker. Sie bekommt 4 Sticker dazu.', 'Welcher Term zeigt, wie viele Sticker sie jetzt hat?', 'wie viele Sticker Lea hat'),
-    f('plus', 5, 'Tim hat x Karten. Er bekommt 5 Karten dazu.', 'Welcher Term zeigt, wie viele Karten er jetzt hat?', 'wie viele Karten Tim hat'),
-    f('plus', 3, 'Anna hat x Franken. Sie bekommt 3 Franken dazu.', 'Welcher Term zeigt, wie viel Geld sie jetzt hat?', 'wie viel Geld Anna hat'),
-    f('plus', 6, 'Noah hat x Murmeln. Er bekommt 6 Murmeln dazu.', 'Welcher Term zeigt, wie viele Murmeln er jetzt hat?', 'wie viele Murmeln Noah hat'),
-    f('plus', 2, 'Mia hat x Bücher. Sie bekommt 2 Bücher dazu.', 'Welcher Term zeigt, wie viele Bücher sie jetzt hat?', 'wie viele Bücher Mia hat'),
-    f('plus', 7, 'Jan hat x Punkte. Er bekommt 7 Punkte dazu.', 'Welcher Term zeigt, wie viele Punkte er jetzt hat?', 'wie viele Punkte Jan hat'),
-    f('plus', 8, 'Eva hat x Franken gespart. Sie bekommt 8 Franken Taschengeld dazu.', 'Welcher Term zeigt, wie viel Geld sie jetzt hat?', 'wie viel Geld Eva gespart hat'),
-    f('plus', 9, 'Ben hat x Seiten gelesen. Dann liest er noch 9 Seiten.', 'Welcher Term zeigt, wie viele Seiten er insgesamt gelesen hat?', 'wie viele Seiten Ben zuerst gelesen hat'),
-    f('plus', 3, 'Im Bus sitzen x Personen. An der Haltestelle steigen 3 Personen ein.', 'Welcher Term zeigt, wie viele Personen jetzt im Bus sind?', 'wie viele Personen im Bus sitzen'),
-    f('plus', 6, 'Sara hat x Punkte. Im nächsten Spiel gewinnt sie 6 Punkte.', 'Welcher Term zeigt, wie viele Punkte sie dann hat?', 'wie viele Punkte Sara hat'),
-    f('minus', 3, 'Noah hat x Franken. Er gibt 3 Franken aus.', 'Welcher Term zeigt, wie viel Geld er noch hat?', 'wie viel Geld Noah hat'),
-    f('minus', 2, 'Lea hat x Sticker. Sie verschenkt 2 Sticker.', 'Welcher Term zeigt, wie viele Sticker sie noch hat?', 'wie viele Sticker Lea hat'),
-    f('minus', 4, 'Tim hat x Äpfel. Er isst 4 Äpfel.', 'Welcher Term zeigt, wie viele Äpfel er noch hat?', 'wie viele Äpfel Tim hat'),
-    f('minus', 5, 'Anna hat x Karten. Sie verliert 5 Karten.', 'Welcher Term zeigt, wie viele Karten sie noch hat?', 'wie viele Karten Anna hat'),
-    f('minus', 4, 'Im Bus sitzen x Personen. An der Haltestelle steigen 4 Personen aus.', 'Welcher Term zeigt, wie viele Personen jetzt im Bus sind?', 'wie viele Personen im Bus sitzen'),
-    f('minus', 3, 'Ben hat x Seiten Hausaufgaben. 3 Seiten hat er schon gemacht.', 'Welcher Term zeigt, wie viele Seiten noch fehlen?', 'wie viele Seiten Hausaufgaben Ben hat'),
-    f('minus', 2, 'Eva hat x Franken. Sie kauft ein Eis für 2 Franken.', 'Welcher Term zeigt, wie viel Geld sie noch hat?', 'wie viel Geld Eva hat'),
-    f('minus', 6, 'Im Korb liegen x Äpfel. Mia nimmt 6 Äpfel heraus.', 'Welcher Term zeigt, wie viele Äpfel noch im Korb liegen?', 'wie viele Äpfel im Korb liegen'),
-    f('minus', 4, 'Sara hat x Punkte. Sie verliert im Spiel 4 Punkte.', 'Welcher Term zeigt, wie viele Punkte sie dann hat?', 'wie viele Punkte Sara hat'),
-    f('minus', 7, 'Jan hat x Murmeln. Er verschenkt 7 Murmeln.', 'Welcher Term zeigt, wie viele Murmeln er noch hat?', 'wie viele Murmeln Jan hat'),
-    f('mal', 5, 'Eine Packung Stifte kostet 5 Franken. Anna kauft x Packungen.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Packungen Anna kauft'),
-    f('mal', 3, 'Ein Heft kostet 3 Franken. Tim kauft x Hefte.', 'Welcher Term zeigt, wie viel Franken er bezahlt?', 'wie viele Hefte Tim kauft'),
-    f('mal', 4, 'In jeder Schachtel liegen 4 Kugeln. Lea hat x Schachteln.', 'Welcher Term zeigt, wie viele Kugeln es insgesamt sind?', 'wie viele Schachteln Lea hat'),
-    f('mal', 6, 'In einem Päckchen sind 6 Sticker. Noah kauft x Päckchen.', 'Welcher Term zeigt, wie viele Sticker er insgesamt hat?', 'wie viele Päckchen Noah kauft'),
-    f('mal', 8, 'Ein Ticket kostet 8 Franken. Mia kauft x Tickets.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Tickets Mia kauft'),
-    f('mal', 2, 'Jedes Team hat 2 Spieler. Es gibt x Teams.', 'Welcher Term zeigt, wie viele Spieler es insgesamt sind?', 'wie viele Teams es gibt'),
-    f('mal', 7, 'Ein Ball kostet 7 Franken. Eva kauft x Bälle.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Bälle Eva kauft'),
-    f('mal', 3, 'In jedem Zimmer stehen 3 Betten. Das Haus hat x Zimmer.', 'Welcher Term zeigt, wie viele Betten es insgesamt sind?', 'wie viele Zimmer das Haus hat'),
-    f('mal', 9, 'In jeder Tüte sind 9 Bonbons. Ben kauft x Tüten.', 'Welcher Term zeigt, wie viele Bonbons er insgesamt hat?', 'wie viele Tüten Ben kauft'),
-    f('mal', 4, 'Jeder Tisch hat 4 Stühle. Im Raum stehen x Tische.', 'Welcher Term zeigt, wie viele Stühle es insgesamt sind?', 'wie viele Tische im Raum stehen'),
+  type Art = 'plus' | 'minus' | 'mal' | 'plusV' | 'minusV' | 'geteilt' | 'geteiltV' | 'malPlus' | 'malMinus'
+  type Antwort = { text: string; feedback: string }
+  type Fall = { id: string; schwer: Schwierigkeit; frage: string; richtig: Antwort; falsch: Antwort[]; hinweise: string[]; erklaerung: Aufgabe['erklaerung'] }
+  const faelle: Fall[] = []
+
+  const term = (art: Art, n: number, b = 0): string => {
+    switch (art) {
+      case 'plus': return `x + ${n}`
+      case 'minus': return `x − ${n}`
+      case 'mal': return `${n} · x`
+      case 'plusV': return `${n} + x`
+      case 'minusV': return `${n} − x`
+      case 'geteilt': return `x : ${n}`
+      case 'geteiltV': return `${n} : x`
+      case 'malPlus': return `${n} · x + ${b}`
+      default: return `${n} · x − ${b}`
+    }
+  }
+  const lesung = (art: Art, n: number, b: number): string => {
+    switch (art) {
+      case 'plus': return `x, dazu kommen ${n}.`
+      case 'minus': return `x, davon gehen ${n} weg.`
+      case 'mal': return `${n}, und das x Mal.`
+      case 'plusV': return `Am Anfang ${n}, dazu kommen x.`
+      case 'minusV': return `Am Anfang ${n}, davon gehen x weg.`
+      case 'geteilt': return `x wird gerecht auf ${n} verteilt.`
+      case 'geteiltV': return `${n} werden gerecht auf x verteilt.`
+      case 'malPlus': return `${n} Mal x, dazu kommen ${b}.`
+      default: return `${n} Mal x, davon gehen ${b} weg.`
+    }
+  }
+  const zeichenText = (art: Art): string => {
+    switch (art) {
+      case 'plus': case 'plusV': return 'Plus heisst: etwas kommt dazu.'
+      case 'minus': case 'minusV': return 'Minus heisst: etwas geht weg.'
+      case 'mal': return 'Mal heisst: gleich viel, mehrmals.'
+      case 'geteilt': case 'geteiltV': return 'Geteilt heisst: gerecht verteilen.'
+      case 'malPlus': return 'Mal heisst gleich viel, mehrmals. Dann kommt etwas dazu.'
+      default: return 'Mal heisst gleich viel, mehrmals. Dann geht etwas weg.'
+    }
+  }
+  const richtigText = (art: Art, n: number, b: number): string => {
+    const t = term(art, n, b)
+    switch (art) {
+      case 'plus': return `Richtig! Am Anfang sind es x. Dann kommen ${n} dazu: ${t}.`
+      case 'minus': return `Richtig! Am Anfang sind es x. Davon gehen ${n} weg: ${t}.`
+      case 'mal': return `Richtig! Es sind x Mal gleich viel, jedes Mal ${n}: ${t}.`
+      case 'plusV': return `Richtig! Am Anfang sind es ${n}. Dazu kommen x: ${t}.`
+      case 'minusV': return `Richtig! Am Anfang sind es ${n}. Davon gehen x weg: ${t}.`
+      case 'geteilt': return `Richtig! Verteilt wird x, es steht zuerst: ${t}.`
+      case 'geteiltV': return `Richtig! Verteilt werden ${n}, es steht zuerst: ${t}.`
+      case 'malPlus': return `Richtig! Zuerst ${n} Mal x, dann kommen ${b} dazu: ${t}.`
+      default: return `Richtig! Zuerst ${n} Mal x, dann gehen ${b} weg: ${t}.`
+    }
+  }
+  /** Falsche Terme mit Rückmeldung */
+  const falscheTerme = (art: Art, n: number, b: number): Antwort[] => {
+    const a = (text: string, feedback: string) => ({ text, feedback })
+    switch (art) {
+      case 'plus': return [a(`x − ${n}`, `Es kommen ${n} dazu. Dazu heisst mehr, also plus.`), a(`${n} − x`, `Am Anfang sind es x. Dann kommen ${n} dazu: x + ${n}.`), a(`${n} · x`, `Mal heisst: gleich viel, mehrmals. Hier kommen einfach ${n} dazu.`)]
+      case 'minus': return [a(`x + ${n}`, `Es geht etwas weg. Weg heisst weniger, also minus.`), a(`${n} − x`, `Am Anfang sind es x. Davon gehen ${n} weg: x − ${n}.`), a(`${n} · x`, `Mal heisst: gleich viel, mehrmals. Hier gehen ${n} weg.`)]
+      case 'mal': return [a(`${n} + x`, `Es ist x Mal gleich viel. Das heisst mal, nicht plus: ${n} · x.`), a(`x − ${n}`, `Hier geht nichts weg. Es ist x Mal gleich viel: ${n} · x.`), a(`${n} − x`, `Hier wird nichts abgezogen. Es ist x Mal gleich viel: ${n} · x.`)]
+      case 'plusV': return [a(`${n} − x`, `Es kommt etwas dazu. Dazu heisst mehr, also plus.`), a(`x − ${n}`, `Es kommt etwas dazu, es geht nichts weg: plus.`), a(`${n} · x`, `Mal heisst: gleich viel, mehrmals. Hier kommt x einfach dazu.`)]
+      case 'minusV': return [a(`x − ${n}`, `Am Anfang sind es ${n}. Davon geht x weg: ${n} − x. Die Reihenfolge ist wichtig.`), a(`${n} + x`, `Es geht etwas weg. Weg heisst weniger, also minus.`), a(`${n} · x`, `Mal heisst: gleich viel, mehrmals. Hier geht x weg.`)]
+      case 'geteilt': return [a(`${n} : x`, `Verteilt wird x. Es steht zuerst: x : ${n}.`), a(`x − ${n}`, `Es wird gerecht verteilt. Das ist geteilt, nicht minus.`), a(`${n} · x`, `Verteilen heisst teilen, nicht mal.`)]
+      case 'geteiltV': return [a(`x : ${n}`, `Verteilt werden ${n}. Es steht zuerst: ${n} : x.`), a(`${n} − x`, `Es wird gerecht verteilt. Das ist geteilt, nicht minus.`), a(`${n} · x`, `Verteilen heisst teilen, nicht mal.`)]
+      case 'malPlus': return [a(`${n} · x − ${b}`, `Es kommen ${b} dazu, es geht nichts weg: plus.`), a(`${n} · ${b} + x`, `x gehört zum Mal: ${n} · x. Dann kommen ${b} dazu.`), a(`${n} + x + ${b}`, `Es wird x Mal ${n} gerechnet: ${n} · x.`)]
+      default: return [a(`${n} · x + ${b}`, `Es geht etwas weg, also minus.`), a(`${n} · ${b} − x`, `x gehört zum Mal: ${n} · x. Dann gehen ${b} weg.`), a(`${n} + x − ${b}`, `Es wird x Mal ${n} gerechnet: ${n} · x.`)]
+    }
+  }
+  const merkeText = 'Frage dich: Was passiert?\nDann wählst du das Zeichen. Was zuerst da ist, steht zuerst.'
+
+  /** Geschichte → Term */
+  const vorwaerts = (id: string, schwer: Schwierigkeit, art: Art, n: number, b: number, satz: string, frage: string, xIst: string) => {
+    const t = term(art, n, b)
+    const g = (phase: 'x' | 'was' | 'term' | 'merke') => ({ art, n, b: b || undefined, phase })
+    const was =
+      art === 'plus' ? `Es kommen ${n} dazu.\nDas heisst mehr: plus.`
+      : art === 'minus' ? `Es gehen ${n} weg.\nDas heisst weniger: minus.`
+      : art === 'mal' ? `Immer ${n}, und das x Mal.\nDas heisst mehrfach: mal.`
+      : art === 'plusV' ? `Am Anfang sind es ${n}.\nDazu kommen x.\nDas heisst mehr: plus.`
+      : art === 'minusV' ? `Am Anfang sind es ${n}.\nDavon gehen x weg.\nDas heisst weniger: minus.`
+      : art === 'geteilt' ? `x wird gerecht auf ${n} verteilt.\nDas heisst teilen: geteilt.`
+      : art === 'geteiltV' ? `${n} wird gerecht auf x verteilt.\nDas heisst teilen: geteilt.`
+      : art === 'malPlus' ? `Zuerst: ${n} Mal x.\nDann kommen ${b} dazu.`
+      : `Zuerst: ${n} Mal x.\nDann gehen ${b} weg.`
+    faelle.push({
+      id,
+      schwer,
+      frage: `${satz} ${frage}`,
+      richtig: { text: t, feedback: richtigText(art, n, b) },
+      falsch: falscheTerme(art, n, b),
+      hinweise: ['Wofür steht x? Für die Zahl, die wir nicht kennen.', art === 'malPlus' || art === 'malMinus' ? 'Was passiert zuerst, was danach?' : 'Was passiert: mehr, weniger, mehrfach oder verteilen?', `Der Term ist ${t}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Was ist x?', text: `x steht für eine Zahl, die wir nicht kennen.\nHier: ${xIst}.`, bild: null, geschichte: g('x') },
+          { titel: 'Was passiert?', text: was, bild: null, geschichte: g('was') },
+          { titel: 'Term schreiben', text: `Was zuerst da ist, steht zuerst:\n${t}`, bild: null, geschichte: g('term') },
+        ],
+        merkeTitel: 'Merke dir',
+        merkeBild: null,
+        merkeGeschichte: g('merke'),
+        merke: merkeText,
+        kontrolle: null,
+      },
+    })
+  }
+
+  /** Term → Geschichte */
+  type Person = { w: string; p: string }
+  const geschichte = (art: Art, n: number, b: number, pe: Person, d: string): string => {
+    switch (art) {
+      case 'plus': return `${pe.w} hat x ${d}. ${pe.p} bekommt ${n} ${d} dazu.`
+      case 'minus': return `${pe.w} hat x ${d}. ${pe.p} gibt ${n} ${d} weg.`
+      case 'mal': return `${pe.w} kauft x Packungen. In jeder Packung sind ${n} ${d}.`
+      case 'plusV': return `${pe.w} hat ${n} ${d}. ${pe.p} bekommt x ${d} dazu.`
+      case 'minusV': return `${pe.w} hat ${n} ${d}. ${pe.p} gibt x ${d} weg.`
+      case 'geteilt': return `${pe.w} verteilt x ${d} gerecht auf ${n} Kinder.`
+      case 'geteiltV': return `${pe.w} verteilt ${n} ${d} gerecht auf x Kinder.`
+      case 'malPlus': return `${pe.w} kauft x Packungen. In jeder Packung sind ${n} ${d}. Dazu bekommt ${pe.p.toLowerCase()} noch ${b} ${d}.`
+      default: return `${pe.w} kauft x Packungen. In jeder Packung sind ${n} ${d}. ${pe.p} gibt ${b} ${d} weg.`
+    }
+  }
+  const rueckwaerts = (id: string, schwer: Schwierigkeit, art: Art, n: number, b: number, falschArten: Art[], pe: Person, d: string) => {
+    const t = term(art, n, b)
+    const g = (phase: 'was' | 'term' | 'merke') => ({ art, n, b: b || undefined, phase })
+    const richtig = geschichte(art, n, b, pe, d)
+    faelle.push({
+      id,
+      schwer,
+      frage: `Gegeben ist der Term ${t}. Welche Geschichte passt dazu?`,
+      richtig: { text: richtig, feedback: `Richtig! ${lesung(art, n, b)} Das passt zu ${t}.` },
+      falsch: falschArten.map((fa) => ({ text: geschichte(fa, n, b, pe, d), feedback: `Diese Geschichte passt zum Term ${term(fa, n, b)}, nicht zu ${t}.` })),
+      hinweise: ['Lies den Term von links nach rechts.', 'Welches Zeichen steht im Term? Was bedeutet es?', `Die Geschichte: ${richtig}`],
+      erklaerung: {
+        schritte: [
+          { titel: 'Den Term lesen', text: `${t} wird von links nach rechts gelesen:\n${lesung(art, n, b)}`, bild: null, geschichte: g('term') },
+          { titel: 'Das Zeichen verrät es', text: zeichenText(art), bild: null, geschichte: g('was') },
+        ],
+        merkeTitel: 'Merke dir',
+        merkeBild: null,
+        merkeGeschichte: g('merke'),
+        merke: merkeText,
+        kontrolle: null,
+      },
+    })
+  }
+
+  /* leicht (12) */
+  vorwaerts('l1', 1, 'plus', 4, 0, 'Lea hat x Sticker. Sie bekommt 4 Sticker dazu.', 'Welcher Term zeigt, wie viele Sticker sie jetzt hat?', 'wie viele Sticker Lea hat')
+  vorwaerts('l2', 1, 'plus', 5, 0, 'Tim hat x Karten. Er bekommt 5 Karten dazu.', 'Welcher Term zeigt, wie viele Karten er jetzt hat?', 'wie viele Karten Tim hat')
+  vorwaerts('l3', 1, 'plus', 3, 0, 'Anna hat x Franken. Sie bekommt 3 Franken dazu.', 'Welcher Term zeigt, wie viel Geld sie jetzt hat?', 'wie viel Geld Anna hat')
+  vorwaerts('l4', 1, 'plus', 6, 0, 'Noah hat x Murmeln. Er bekommt 6 Murmeln dazu.', 'Welcher Term zeigt, wie viele Murmeln er jetzt hat?', 'wie viele Murmeln Noah hat')
+  vorwaerts('l5', 1, 'minus', 3, 0, 'Noah hat x Franken. Er gibt 3 Franken aus.', 'Welcher Term zeigt, wie viel Geld er noch hat?', 'wie viel Geld Noah hat')
+  vorwaerts('l6', 1, 'minus', 2, 0, 'Lea hat x Sticker. Sie verschenkt 2 Sticker.', 'Welcher Term zeigt, wie viele Sticker sie noch hat?', 'wie viele Sticker Lea hat')
+  vorwaerts('l7', 1, 'minus', 4, 0, 'Tim hat x Äpfel. Er isst 4 Äpfel.', 'Welcher Term zeigt, wie viele Äpfel er noch hat?', 'wie viele Äpfel Tim hat')
+  vorwaerts('l8', 1, 'minus', 5, 0, 'Anna hat x Karten. Sie verliert 5 Karten.', 'Welcher Term zeigt, wie viele Karten sie noch hat?', 'wie viele Karten Anna hat')
+  vorwaerts('l9', 1, 'mal', 5, 0, 'Eine Packung Stifte kostet 5 Franken. Anna kauft x Packungen.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Packungen Anna kauft')
+  vorwaerts('l10', 1, 'mal', 3, 0, 'Ein Heft kostet 3 Franken. Tim kauft x Hefte.', 'Welcher Term zeigt, wie viel Franken er bezahlt?', 'wie viele Hefte Tim kauft')
+  vorwaerts('l11', 1, 'mal', 4, 0, 'In jeder Schachtel liegen 4 Kugeln. Lea hat x Schachteln.', 'Welcher Term zeigt, wie viele Kugeln es insgesamt sind?', 'wie viele Schachteln Lea hat')
+  vorwaerts('l12', 1, 'mal', 6, 0, 'In einem Päckchen sind 6 Sticker. Noah kauft x Päckchen.', 'Welcher Term zeigt, wie viele Sticker er insgesamt hat?', 'wie viele Päckchen Noah kauft')
+
+  /* mittel (14 + 6 umgekehrt) */
+  vorwaerts('m1', 2, 'minusV', 20, 0, 'Eine Tafel Schokolade hat 20 Stücke. Lea isst x Stücke.', 'Welcher Term zeigt, wie viele Stücke noch übrig sind?', 'wie viele Stücke Lea isst')
+  vorwaerts('m2', 2, 'minusV', 30, 0, 'Tim hat 30 Franken. Er gibt x Franken aus.', 'Welcher Term zeigt, wie viel Geld er noch hat?', 'wie viel Geld Tim ausgibt')
+  vorwaerts('m3', 2, 'minusV', 45, 0, 'Ein Bus hat 45 Plätze. Es sitzen x Personen darin.', 'Welcher Term zeigt, wie viele Plätze noch frei sind?', 'wie viele Personen im Bus sitzen')
+  vorwaerts('m4', 2, 'minusV', 18, 0, 'Im Korb liegen 18 Äpfel. Mia nimmt x Äpfel heraus.', 'Welcher Term zeigt, wie viele Äpfel noch im Korb liegen?', 'wie viele Äpfel Mia herausnimmt')
+  vorwaerts('m5', 2, 'plusV', 12, 0, 'Lea hat 12 Sticker. Sie bekommt x Sticker dazu.', 'Welcher Term zeigt, wie viele Sticker sie dann hat?', 'wie viele Sticker Lea dazubekommt')
+  vorwaerts('m6', 2, 'plusV', 25, 0, 'Ben hat 25 Franken gespart. Er bekommt x Franken geschenkt.', 'Welcher Term zeigt, wie viel Geld er dann hat?', 'wie viel Geld Ben geschenkt bekommt')
+  vorwaerts('m7', 2, 'plusV', 18, 0, 'In der Klasse sind 18 Kinder. Es kommen x neue Kinder dazu.', 'Welcher Term zeigt, wie viele Kinder es dann sind?', 'wie viele neue Kinder dazukommen')
+  vorwaerts('m8', 2, 'geteilt', 4, 0, 'x Franken werden gerecht auf 4 Kinder verteilt.', 'Welcher Term zeigt, wie viel Franken jedes Kind bekommt?', 'wie viele Franken verteilt werden')
+  vorwaerts('m9', 2, 'geteilt', 5, 0, 'x Bonbons werden gerecht auf 5 Kinder verteilt.', 'Welcher Term zeigt, wie viele Bonbons jedes Kind bekommt?', 'wie viele Bonbons verteilt werden')
+  vorwaerts('m10', 2, 'geteilt', 3, 0, 'Eine Schnur ist x Meter lang. Sie wird in 3 gleich lange Stücke geschnitten.', 'Welcher Term zeigt, wie lang ein Stück ist?', 'wie viele Meter die Schnur lang ist')
+  vorwaerts('m11', 2, 'geteilt', 6, 0, 'x Kinder stehen in 6 gleich grossen Gruppen.', 'Welcher Term zeigt, wie viele Kinder in einer Gruppe stehen?', 'wie viele Kinder es sind')
+  vorwaerts('m12', 2, 'geteiltV', 24, 0, '24 Äpfel werden gerecht auf x Kinder verteilt.', 'Welcher Term zeigt, wie viele Äpfel jedes Kind bekommt?', 'wie viele Kinder es sind')
+  vorwaerts('m13', 2, 'geteiltV', 36, 0, '36 Franken werden gerecht auf x Kinder verteilt.', 'Welcher Term zeigt, wie viel Franken jedes Kind bekommt?', 'wie viele Kinder es sind')
+  vorwaerts('m14', 2, 'geteiltV', 20, 0, 'Ein Seil ist 20 Meter lang. Es wird in x gleich lange Stücke geschnitten.', 'Welcher Term zeigt, wie lang ein Stück ist?', 'wie viele Stücke es werden')
+  const lea = { w: 'Lea', p: 'Sie' }, tim = { w: 'Tim', p: 'Er' }, anna = { w: 'Anna', p: 'Sie' }, noah = { w: 'Noah', p: 'Er' }, mia = { w: 'Mia', p: 'Sie' }, ben = { w: 'Ben', p: 'Er' }
+  rueckwaerts('mr1', 2, 'minusV', 20, 0, ['minus', 'plusV', 'geteiltV'], lea, 'Sticker')
+  rueckwaerts('mr2', 2, 'geteilt', 4, 0, ['geteiltV', 'minus', 'mal'], anna, 'Murmeln')
+  rueckwaerts('mr3', 2, 'plusV', 12, 0, ['minusV', 'mal', 'geteiltV'], ben, 'Karten')
+  rueckwaerts('mr4', 2, 'geteiltV', 24, 0, ['geteilt', 'minusV', 'mal'], mia, 'Äpfel')
+  rueckwaerts('mr5', 2, 'minusV', 15, 0, ['minus', 'plusV', 'mal'], tim, 'Bonbons')
+  rueckwaerts('mr6', 2, 'geteilt', 5, 0, ['geteiltV', 'minus', 'plusV'], noah, 'Bücher')
+
+  /* schwer (16 + 6 umgekehrt) */
+  const heft = [
+    { s: 'Heft', p: 'Hefte', extra: 'eine Mappe' },
+    { s: 'Ticket', p: 'Tickets', extra: 'ein Getränk' },
+    { s: 'Ball', p: 'Bälle', extra: 'ein Seil' },
+    { s: 'Buch', p: 'Bücher', extra: 'ein Lesezeichen' },
   ]
-  const term = (a: Art, n: number) => (a === 'plus' ? `x + ${n}` : a === 'minus' ? `x − ${n}` : `${n} · x`)
+  const namen = [lea, tim, anna, noah, mia, ben]
+  ;([[3, 2], [5, 4], [4, 1], [6, 3]] as [number, number][]).forEach(([a, b], i) => {
+    const h = heft[i], pe = namen[i]
+    vorwaerts(`s${i + 1}`, 3, 'malPlus', a, b, `Ein ${h.s} kostet ${a} Franken. ${pe.w} kauft x ${h.p} und ${h.extra} für ${b} Franken.`, `Welcher Term zeigt, wie viel Franken ${pe.p.toLowerCase()} bezahlt?`, `wie viele ${h.p} ${pe.w} kauft`)
+  })
+  vorwaerts('s5', 3, 'malPlus', 4, 5, 'Lea kauft x Päckchen mit je 4 Stickern. Sie hat schon 5 Sticker.', 'Welcher Term zeigt, wie viele Sticker sie dann hat?', 'wie viele Päckchen Lea kauft')
+  vorwaerts('s6', 3, 'malPlus', 6, 2, 'Tim kauft x Packungen mit je 6 Murmeln. Er hat schon 2 Murmeln.', 'Welcher Term zeigt, wie viele Murmeln er dann hat?', 'wie viele Packungen Tim kauft')
+  vorwaerts('s7', 3, 'malPlus', 2, 5, 'Eine Taxifahrt kostet 5 Franken Grundpreis und 2 Franken pro Kilometer. Es werden x Kilometer gefahren.', 'Welcher Term zeigt, wie viel Franken die Fahrt kostet?', 'wie viele Kilometer gefahren werden')
+  vorwaerts('s8', 3, 'malPlus', 3, 4, 'Ein Mietvelo kostet 4 Franken Grundpreis und 3 Franken pro Stunde. Anna fährt x Stunden.', 'Welcher Term zeigt, wie viel Franken sie bezahlt?', 'wie viele Stunden Anna fährt')
+  ;([[2, 1], [5, 2], [4, 3], [3, 2]] as [number, number][]).forEach(([a, b], i) => {
+    const h = heft[(i + 1) % 4], pe = namen[(i + 2) % 6]
+    vorwaerts(`s${9 + i}`, 3, 'malMinus', a, b, `Ein ${h.s} kostet ${a} Franken. ${pe.w} kauft x ${h.p} und bekommt ${b} Franken Rabatt.`, `Welcher Term zeigt, wie viel Franken ${pe.p.toLowerCase()} bezahlt?`, `wie viele ${h.p} ${pe.w} kauft`)
+  })
+  vorwaerts('s13', 3, 'malMinus', 6, 2, 'In jeder Packung sind 6 Kekse. Tim kauft x Packungen und isst 2 Kekse.', 'Welcher Term zeigt, wie viele Kekse noch übrig sind?', 'wie viele Packungen Tim kauft')
+  vorwaerts('s14', 3, 'malMinus', 8, 3, 'In jeder Schachtel sind 8 Stifte. Lea kauft x Schachteln und verschenkt 3 Stifte.', 'Welcher Term zeigt, wie viele Stifte sie noch hat?', 'wie viele Schachteln Lea kauft')
+  vorwaerts('s15', 3, 'malMinus', 5, 4, 'In jedem Beutel sind 5 Kugeln. Noah hat x Beutel und verliert 4 Kugeln.', 'Welcher Term zeigt, wie viele Kugeln er noch hat?', 'wie viele Beutel Noah hat')
+  vorwaerts('s16', 3, 'malMinus', 4, 1, 'Auf jedem Tisch stehen 4 Gläser. Es gibt x Tische. Ein Glas ist kaputt.', 'Welcher Term zeigt, wie viele Gläser noch ganz sind?', 'wie viele Tische es gibt')
+  rueckwaerts('sr1', 3, 'malPlus', 3, 2, ['malMinus', 'mal', 'plus'], lea, 'Sticker')
+  rueckwaerts('sr2', 3, 'malMinus', 4, 2, ['malPlus', 'mal', 'minus'], tim, 'Karten')
+  rueckwaerts('sr3', 3, 'malPlus', 5, 4, ['malMinus', 'mal', 'plus'], anna, 'Murmeln')
+  rueckwaerts('sr4', 3, 'malMinus', 6, 3, ['malPlus', 'mal', 'minus'], noah, 'Bonbons')
+  rueckwaerts('sr5', 3, 'malPlus', 2, 5, ['malMinus', 'mal', 'plus'], mia, 'Äpfel')
+  rueckwaerts('sr6', 3, 'malMinus', 3, 2, ['malPlus', 'mal', 'minus'], ben, 'Bücher')
 
-  const antwortenVon = (c: Fall) => {
-    const { art, n } = c
-    const richtig = {
-      text: term(art, n),
-      feedback:
-        art === 'plus' ? `Richtig! Am Anfang sind es x. Dann kommen ${n} dazu: x + ${n}.` : art === 'minus' ? `Richtig! Am Anfang sind es x. Davon gehen ${n} weg: x − ${n}.` : `Richtig! Es sind x Mal gleich viel, jedes Mal ${n}: ${n} · x.`,
-    }
-    const falsch =
-      art === 'plus'
-        ? [
-            { text: `x − ${n}`, feedback: `Es kommen ${n} dazu. Dazu heisst mehr, also plus.` },
-            { text: `${n} − x`, feedback: `Am Anfang sind es x. Dann kommen ${n} dazu: x + ${n}.` },
-            { text: `${n} · x`, feedback: `Mal heisst: gleich viel, mehrmals. Hier kommen einfach ${n} dazu.` },
-          ]
-        : art === 'minus'
-          ? [
-              { text: `x + ${n}`, feedback: `Es geht etwas weg. Weg heisst weniger, also minus.` },
-              { text: `${n} − x`, feedback: `Am Anfang sind es x. Davon gehen ${n} weg: x − ${n}.` },
-              { text: `${n} · x`, feedback: `Mal heisst: gleich viel, mehrmals. Hier gehen ${n} weg.` },
-            ]
-          : [
-              { text: `${n} + x`, feedback: `Es ist x Mal gleich viel. Das heisst mal, nicht plus: ${n} · x.` },
-              { text: `x − ${n}`, feedback: `Hier geht nichts weg. Es ist x Mal gleich viel: ${n} · x.` },
-              { text: `${n} − x`, feedback: `Hier wird nichts abgezogen. Es ist x Mal gleich viel: ${n} · x.` },
-            ]
-    return [richtig, ...falsch]
-  }
-
-  const erklaerung = (c: Fall): Aufgabe['erklaerung'] => {
-    const g = (phase: 'x' | 'was' | 'term' | 'merke') => ({ art: c.art, n: c.n, phase })
-    const was = c.art === 'plus' ? `Es kommen ${c.n} dazu.\nDas heisst mehr: plus.` : c.art === 'minus' ? `Es gehen ${c.n} weg.\nDas heisst weniger: minus.` : `Immer ${c.n}, und das x Mal.\nDas heisst mehrfach: mal.`
-    const schreibe = c.art === 'mal' ? `Schreibe die Zahl, das Zeichen und x:\n${term(c.art, c.n)}` : `Schreibe x, das Zeichen und die Zahl:\n${term(c.art, c.n)}`
-    return {
-      schritte: [
-        { titel: 'Was ist x?', text: `x steht für eine Zahl, die wir nicht kennen.\nHier: ${c.xIst}.`, bild: null, geschichte: g('x') },
-        { titel: 'Was passiert?', text: was, bild: null, geschichte: g('was') },
-        { titel: 'Term schreiben', text: schreibe, bild: null, geschichte: g('term') },
-      ],
-      merkeTitel: 'Merke dir',
-      merkeBild: null,
-      merkeGeschichte: g('merke'),
-      merke: 'Frage dich: Wird es mehr, weniger oder mehrfach gleich viel?\nDann wählst du das Zeichen.',
-      kontrolle: null,
-    }
-  }
-
-  return faelle.map((c, i) => ({
-    id: `term-aufstellen-${c.art}-${c.n}-${i}`,
+  return faelle.map((f) => ({
+    id: `term-aufstellen-${f.id}`,
     vorlage: 'term-aufstellen',
-    schwierigkeit: (c.art === 'mal' ? 2 : 1) as Schwierigkeit,
+    schwierigkeit: f.schwer,
     themaId,
     stufe,
-    frage: `${c.satz} ${c.frage}`,
+    frage: f.frage,
     bild: null,
-    antworten: antwortenVon(c),
+    antworten: [f.richtig, ...f.falsch.slice(0, 3)],
     richtig: 0,
     mischen: true,
-    hinweise: ['Wofür steht x? Für die Zahl, die wir nicht kennen.', 'Wird es mehr, weniger oder mehrfach so viel?', `Der Term ist ${term(c.art, c.n)}.`],
-    erklaerung: erklaerung(c),
+    hinweise: f.hinweise,
+    erklaerung: f.erklaerung,
   }))
 }
 

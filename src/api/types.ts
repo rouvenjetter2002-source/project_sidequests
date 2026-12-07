@@ -544,8 +544,10 @@ export interface ErklaerungsErweitern {
  * phase: x (was ist x?), was (was passiert?), term (Term schreiben), merke (alle drei Arten).
  */
 export interface ErklaerungsGeschichte {
-  art: 'plus' | 'minus' | 'mal'
+  art: 'plus' | 'minus' | 'mal' | 'plusV' | 'minusV' | 'geteilt' | 'geteiltV' | 'malPlus' | 'malMinus'
   n: number
+  /** Nur bei malPlus und malMinus: die zweite Zahl */
+  b?: number
   phase: 'x' | 'was' | 'term' | 'merke'
 }
 
