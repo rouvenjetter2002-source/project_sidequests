@@ -772,6 +772,8 @@ export interface GrundlageFolge {
   leuchten?: number
   /** Zeigt zwischen den Figuren «+n» */
   plus?: number
+  /** Nummer einer Figur, die als gestrichelter Rahmen mit «?» gezeigt wird */
+  gesucht?: number
 }
 export interface GrundlageOption {
   text: string
@@ -779,22 +781,24 @@ export interface GrundlageOption {
   /** Warum die Antwort falsch ist (wird dem Kind gezeigt) */
   warum?: string
 }
-/** Ein Schritt einer Grundlage: etwas zeigen oder eine Frage stellen */
+/** Was jede Frage hat: Hinweise, Rückmeldung, und was nach einem Fehler kommt */
+interface GrundlageFrageBasis {
+  id: string
+  folge: GrundlageFolge
+  hinweise: [string, string]
+  richtigText: string
+  /** Schritte, die nach einer falschen Antwort kommen (anderes Beispiel, dann weitere Fragen) */
+  nochmal?: GrundlageSchritt[]
+  /** Wie oft hintereinander richtig (ohne Hinweis) nach einem Fehler nötig ist (Standard 2, bei schweren Fragen mehr) */
+  serie?: number
+}
+/** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
   | { id: string; art: 'zeigen'; oben: string; unten: string; folge: GrundlageFolge }
-  | {
-      id: string
-      art: 'frage'
-      frage: string
-      folge: GrundlageFolge
-      optionen: GrundlageOption[]
-      hinweise: [string, string]
-      /** Nummer der Figur, deren neue Teile bei Hinweis 2 und nach der Antwort leuchten */
-      hinweisLeuchten: number
-      richtigText: string
-      /** Schritte, die nach einer falschen Antwort kommen (anderes Beispiel) */
-      nochmal?: GrundlageSchritt[]
-    }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; name: string; zahlen: number[]; plus: number }
+  | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
+  | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; falschText: string })
+  | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
 export interface GrundlageStand {
@@ -802,6 +806,9 @@ export interface GrundlageStand {
   a: Record<string, number>
   /** Wie viele Hinweise pro Frage geöffnet wurden (bleiben stehen) */
   h?: Record<string, number>
+  /** Angefangene Antworten: gelegte Felder (als Zahl) und eingetippter Text */
+  l?: Record<string, number>
+  t?: Record<string, string>
 }
 
 export interface CheckInErgebnis {

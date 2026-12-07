@@ -4,14 +4,10 @@
    «leuchten» = Nummer der Figur, deren neue Säule leuchtet. «plus» = zeigt zwischen den Figuren «+n». */
 import { computed } from 'vue'
 import type { GrundlageFolge } from '../../api'
+import { saeulenVon } from './figuren'
 
 const props = defineProps<{ folge: GrundlageFolge }>()
-/** Höhe jeder Säule: die erste ist die Startgrösse, alle weiteren haben so viele Teile, wie jedes Mal dazukommen */
-const figuren = computed(() => {
-  const z = props.folge.zahlen
-  const dazu = z.length > 1 ? z[1] - z[0] : 0
-  return z.map((_, f) => Array.from({ length: f + 1 }, (_, k) => (k === 0 ? z[0] : dazu)))
-})
+const figuren = computed(() => props.folge.zahlen.map((_, f) => saeulenVon(props.folge.zahlen, f)))
 </script>
 
 <template>
@@ -27,6 +23,13 @@ const figuren = computed(() => {
         <span class="fr__name">Figur {{ f + 1 }}</span>
       </li>
     </template>
+    <template v-if="folge.gesucht">
+      <li v-if="folge.plus" class="fr__plus" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
+      <li class="fr__figur fr__figur--gesucht">
+        <span class="fr__bild"><span class="fr__frage">?</span></span>
+        <span class="fr__name">Figur {{ folge.gesucht }}</span>
+      </li>
+    </template>
   </ul>
 </template>
 
@@ -40,6 +43,7 @@ const figuren = computed(() => {
 .fr__teil--quadrat { border-radius: 5px; }
 .fr__teil--dreieck { clip-path: polygon(50% 6%, 100% 94%, 0 94%); }
 .fr__teil--neu { background: var(--aufg-gold-text); filter: drop-shadow(0 0 5px var(--aufg-gold-rand)); }
+.fr__frage { display: grid; place-items: center; width: calc(var(--zelle) * 2); height: calc(var(--zelle) * 3 + 10px); border-radius: 8px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 28px; font-weight: 700; }
 .fr__name { font-size: 18px; font-weight: 700; color: var(--aufg-text-klein); }
 .fr__plus { align-self: center; margin-top: -30px; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 </style>

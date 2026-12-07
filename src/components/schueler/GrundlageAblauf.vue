@@ -1,34 +1,41 @@
 <script setup lang="ts">
-/* Eine Grundlage: Schritt für Schritt (zeigen, fragen). Nach einer falschen Antwort kommt dasselbe nochmal mit einem anderen Beispiel.
-   Der Stand (Schritt und Antworten) wird gemeldet und vom Elternteil gespeichert. */
+/* Eine Grundlage: Schritt für Schritt (zeigen, fragen, legen, ausrechnen). Nach einer falschen Antwort (oder wenn ein Hinweis nötig war)
+   kommt ein anderes Beispiel, danach weitere Fragen, bis das Kind mehrmals hintereinander richtig hat.
+   Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
 import { computed } from 'vue'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import FigurenReihe from './FigurenReihe.vue'
+import FigurLegen from './FigurLegen.vue'
 
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: [] }>()
 
-/** Richtig zählt nur, wenn die Antwort stimmt und das Kind keinen Hinweis gebraucht hat */
-function zaehltRichtig(s: Extract<GrundlageSchritt, { art: 'frage' }>): boolean {
+type Aufgabe = Exclude<GrundlageSchritt, { art: 'zeigen' } | { art: 'tabelle' }>
+const istAufgabe = (s: GrundlageSchritt): s is Aufgabe => s.art !== 'zeigen' && s.art !== 'tabelle'
+const hinweiseVon = (s: Aufgabe) => props.stand.h?.[s.id] ?? 0
+/** Stimmt die gegebene Antwort? (ohne an Hinweise zu denken) */
+function stimmt(s: Aufgabe): boolean {
   const a = props.stand.a[s.id]
-  return a !== undefined && s.optionen[a].richtig && (props.stand.h?.[s.id] ?? 0) === 0
+  if (a === undefined) return false
+  return s.art === 'frage' ? s.optionen[a].richtig : a === s.soll
 }
+/** Richtig zählt nur, wenn die Antwort stimmt und das Kind keinen Hinweis gebraucht hat */
+const zaehltRichtig = (s: Aufgabe) => stimmt(s) && hinweiseVon(s) === 0
+
 interface Eintrag { s: GrundlageSchritt; nr: number; nochmal: boolean }
-/** Die Schritte in der richtigen Reihenfolge, mit dem «anderen Beispiel» nach jeder falschen Antwort */
+/** Die Schritte in der richtigen Reihenfolge, mit weiteren Beispielen nach jedem Fehler */
 const flach = computed<Eintrag[]>(() => {
   const aus: Eintrag[] = []
   props.schritte.forEach((s, i) => {
     aus.push({ s, nr: i + 1, nochmal: false })
-    if (s.art === 'frage' && props.stand.a[s.id] !== undefined && !zaehltRichtig(s)) {
-      /* Weitere Beispiele, bis das Kind zweimal hintereinander richtig hat */
+    if (istAufgabe(s) && props.stand.a[s.id] !== undefined && !zaehltRichtig(s)) {
       let reihe = 0
       for (const n of s.nochmal ?? []) {
         aus.push({ s: n, nr: i + 1, nochmal: true })
-        if (n.art !== 'frage') continue
-        const a = props.stand.a[n.id]
-        if (a === undefined) break
+        if (!istAufgabe(n)) continue
+        if (props.stand.a[n.id] === undefined) break
         reihe = zaehltRichtig(n) ? reihe + 1 : 0
-        if (reihe >= 2) break
+        if (reihe >= (s.serie ?? 2)) break
       }
     }
   })
@@ -37,30 +44,64 @@ const flach = computed<Eintrag[]>(() => {
 const i = computed(() => Math.min(props.stand.i, flach.value.length - 1))
 const aktuell = computed(() => flach.value[i.value])
 const schritt = computed(() => aktuell.value.s)
+const aufgabe = computed(() => (istAufgabe(schritt.value) ? schritt.value : null))
 const letzter = computed(() => i.value === flach.value.length - 1)
 
-const gewaehlt = computed(() => (schritt.value.art === 'frage' ? props.stand.a[schritt.value.id] : undefined))
+const gewaehlt = computed(() => (aufgabe.value ? props.stand.a[aufgabe.value.id] : undefined))
 const geprueft = computed(() => gewaehlt.value !== undefined)
-const gewaehltOption = computed(() => (schritt.value.art === 'frage' && gewaehlt.value !== undefined ? schritt.value.optionen[gewaehlt.value] : null))
-const kannWeiter = computed(() => schritt.value.art === 'zeigen' || geprueft.value)
+const kannWeiter = computed(() => !aufgabe.value || geprueft.value)
 
-/** Wie viele Hinweise das Kind bei dieser Frage geöffnet hat. Geöffnete Hinweise bleiben stehen (auch nach der Antwort und nach dem Neuladen). */
-const hinweis = computed(() => (schritt.value.art === 'frage' ? props.stand.h?.[schritt.value.id] ?? 0 : 0))
+/** Wie viele Hinweise bei dieser Frage geöffnet sind. Sie bleiben stehen (auch nach der Antwort und nach dem Neuladen). */
+const hinweis = computed(() => (aufgabe.value ? hinweiseVon(aufgabe.value) : 0))
 function hinweisOeffnen() {
-  if (schritt.value.art === 'frage' && hinweis.value < 2) emit('stand', { ...props.stand, h: { ...props.stand.h, [schritt.value.id]: hinweis.value + 1 } })
+  if (aufgabe.value && hinweis.value < 2) emit('stand', { ...props.stand, h: { ...props.stand.h, [aufgabe.value.id]: hinweis.value + 1 } })
 }
+function antworten(wert: number) {
+  if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, a: { ...props.stand.a, [aufgabe.value.id]: wert } })
+}
+
+/* Figuren: bei einer Frage leuchten die neuen Teile nach der Antwort oder beim zweiten Hinweis */
 const folge = computed(() => {
   const s = schritt.value
+  if (s.art === 'tabelle') return null
   if (s.art !== 'frage') return s.folge
-  const leuchtet = geprueft.value || hinweis.value >= 2
-  return leuchtet ? { ...s.folge, leuchten: s.hinweisLeuchten } : s.folge
+  return geprueft.value || hinweis.value >= 2 ? { ...s.folge, leuchten: s.hinweisLeuchten } : s.folge
 })
 
+/* Antworten wählen */
 const BUCHSTABEN = ['A', 'B', 'C']
-function waehlen(n: number) {
-  if (schritt.value.art !== 'frage' || geprueft.value) return
-  emit('stand', { ...props.stand, a: { ...props.stand.a, [schritt.value.id]: n } })
+
+/* Figur legen */
+const belegt = computed(() => (aufgabe.value ? props.stand.l?.[aufgabe.value.id] ?? 0 : 0))
+const anzahlBelegt = computed(() => [0, 1, 2].filter((k) => (belegt.value & (1 << k)) !== 0).length)
+function legeSetzen(b: number) {
+  if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, l: { ...props.stand.l, [aufgabe.value.id]: b } })
 }
+
+/* Zahl eingeben */
+const text = computed(() => (aufgabe.value ? props.stand.t?.[aufgabe.value.id] ?? '' : ''))
+function textSetzen(w: string) {
+  if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, t: { ...props.stand.t, [aufgabe.value.id]: w.replace(/\D/g, '').slice(0, 3) } })
+}
+const kannPruefen = computed(() => (aufgabe.value?.art === 'legen' ? anzahlBelegt.value > 0 : text.value !== ''))
+function pruefen() {
+  if (!aufgabe.value || geprueft.value || !kannPruefen.value) return
+  antworten(aufgabe.value.art === 'legen' ? anzahlBelegt.value : Number(text.value))
+}
+
+/* Rückmeldung */
+const rueck = computed<{ ok: boolean; text: string } | null>(() => {
+  const s = aufgabe.value
+  if (!s || !geprueft.value) return null
+  if (zaehltRichtig(s)) return { ok: true, text: s.richtigText }
+  if (stimmt(s)) return { ok: false, text: 'Richtig, aber du hast einen Hinweis gebraucht. Darum üben wir es noch einmal.' }
+  const nochmalSatz = aktuell.value.nochmal ? '' : ' Schauen wir es noch einmal an.'
+  if (s.art === 'frage') return { ok: false, text: `Nicht ganz. ${s.optionen[gewaehlt.value ?? 0].warum ?? ''} ${aktuell.value.nochmal ? s.hinweise[1] : 'Schauen wir es noch einmal an.'}` }
+  if (s.art === 'legen') return { ok: false, text: `Nicht ganz. ${s.falschText}${nochmalSatz}` }
+  const bekannt = s.falsch.find((f) => f.wert === gewaehlt.value)
+  return { ok: false, text: `${bekannt ? 'Nicht ganz. ' + bekannt.text : s.falschStandard}${nochmalSatz}` }
+})
+
 function weiter() {
   if (!kannWeiter.value) return
   if (letzter.value) emit('uebersicht')
@@ -83,15 +124,34 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
     <div class="ga__schritt">{{ schrittText }}</div>
 
     <div class="ga__mitte">
-      <p v-if="schritt.art === 'zeigen'" class="ga__oben">{{ schritt.oben }}</p>
+      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__oben">{{ schritt.oben }}</p>
       <h3 v-else class="ga__oben ga__oben--frage">{{ schritt.frage }}</h3>
 
-      <FigurenReihe :folge="folge" />
+      <FigurenReihe v-if="folge" :folge="folge" />
 
-      <p v-if="schritt.art === 'zeigen'" class="ga__unten">{{ schritt.unten }}</p>
+      <div v-if="schritt.art === 'tabelle'" class="ga__tabelle-rahmen">
+        <table class="ga__tabelle">
+          <tbody>
+            <tr>
+              <th scope="row">Figur</th>
+              <td v-for="(_, k) in schritt.zahlen" :key="k">{{ k + 1 }}</td>
+            </tr>
+            <tr class="ga__plus-zeile" aria-hidden="true">
+              <th />
+              <td v-for="(_, k) in schritt.zahlen" :key="k"><span v-if="k > 0">+{{ schritt.plus }}</span></td>
+            </tr>
+            <tr>
+              <th scope="row">{{ schritt.name }}</th>
+              <td v-for="(n, k) in schritt.zahlen" :key="k" class="ga__zahl">{{ n }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__unten">{{ schritt.unten }}</p>
 
       <template v-else>
-        <div class="ga__wahl" role="radiogroup" :aria-label="schritt.frage">
+        <div v-if="schritt.art === 'frage'" class="ga__wahl" role="radiogroup" :aria-label="schritt.frage">
           <button
             v-for="(o, k) in schritt.optionen"
             :key="k"
@@ -104,19 +164,26 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
               geprueft ? { 'ga__option--richtig': o.richtig, 'ga__option--falsch': gewaehlt === k && !o.richtig, 'ga__option--blass': !o.richtig && gewaehlt !== k } : {},
             ]"
             :disabled="geprueft"
-            @click="waehlen(k)"
+            @click="antworten(k)"
           >
             <span class="ga__buchstabe">{{ BUCHSTABEN[k] }}</span>
             <span>{{ o.text }}</span>
           </button>
         </div>
+
+        <template v-else-if="schritt.art === 'legen'">
+          <FigurLegen :form="schritt.folge.form" :zahlen="schritt.folge.zahlen" :figur="4" :belegt="belegt" :gesperrt="geprueft" @belegt="legeSetzen" />
+          <p v-if="!geprueft" class="ga__tipp">Tippe auf die Felder rechts, um die neuen Teile zu legen.</p>
+        </template>
+
+        <div v-else class="ga__eingabe">
+          <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="text" :disabled="geprueft" @input="textSetzen(($event.target as HTMLInputElement).value)" @keydown.enter="pruefen" />
+        </div>
+
+        <button v-if="schritt.art !== 'frage' && !geprueft" type="button" class="ga__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
         <button v-if="!geprueft && hinweis < 2" type="button" class="ga__hinweisknopf" @click="hinweisOeffnen">{{ hinweis === 0 ? 'Hinweis' : 'Noch ein Hinweis' }}</button>
         <p v-for="h in hinweis" :key="h" class="ga__hinweis">{{ schritt.hinweise[h - 1] }}</p>
-        <p v-if="gewaehltOption" class="ga__rueck" :class="zaehltRichtig(schritt) ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">
-          <template v-if="zaehltRichtig(schritt)">{{ schritt.richtigText }}</template>
-          <template v-else-if="gewaehltOption.richtig">Richtig, aber du hast einen Hinweis gebraucht. Darum üben wir es noch einmal.</template>
-          <template v-else>Nicht ganz. {{ gewaehltOption.warum }} {{ aktuell.nochmal ? schritt.hinweise[1] : 'Schauen wir es noch einmal an.' }}</template>
-        </p>
+        <p v-if="rueck" class="ga__rueck" :class="rueck.ok ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">{{ rueck.text }}</p>
       </template>
     </div>
   </section>
@@ -156,6 +223,19 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__option--richtig { outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
 .ga__option--falsch { outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .ga__option--blass { opacity: 0.6; }
+.ga__tipp { margin: 0; font-size: 18px !important; color: var(--aufg-text-klein); }
+.ga__eingabe { display: flex; justify-content: center; }
+.ga__feld { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; line-height: 1; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
+.ga__feld:focus { outline: none; border-color: var(--farbe-akzent); }
+.ga__feld:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }
+.ga__pruefen { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 56px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.ga__pruefen:disabled { opacity: 0.4; cursor: default; }
+.ga__tabelle-rahmen { max-width: 100%; overflow-x: auto; }
+.ga__tabelle { border-collapse: separate; border-spacing: 6px; margin: 0 auto; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); }
+.ga__tabelle th { padding: 8px 14px; text-align: left; font-weight: 700; color: var(--aufg-text-klein); }
+.ga__tabelle td { min-width: 56px; padding: 10px 8px; border-radius: 10px; background: var(--aufg-chip-flaeche); text-align: center; }
+.ga__tabelle .ga__plus-zeile td { background: transparent; padding: 0; color: var(--aufg-gold-text); font-size: 20px; }
+.ga__zahl { color: var(--aufg-chip-akzent); }
 .ga__hinweisknopf { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .ga__hinweisknopf:hover { filter: brightness(1.15); }
 .ga__hinweis, .ga__rueck { margin: 0; max-width: 700px; padding: 12px 18px; border-radius: 12px; font-size: 21px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
