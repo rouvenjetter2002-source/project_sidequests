@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type DuellGegner, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
-import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
+import Krumen from '../components/schueler/Krumen.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -58,7 +58,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 <template>
   <div v-if="fach && thema" class="seite" :class="`farbe-${fach.farbe}`">
-    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" :name="fach.name" />
+    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }, { name: 'Duell' }]" />
     <header class="titel">
       <h1>Duell: {{ thema.name }}</h1>
       <p>Beide spielen gleichzeitig 10 Aufgaben. Richtig und schnell gibt die meisten Punkte. Es kommen nur Aufgaben bis zum tieferen Level von euch beiden.</p>

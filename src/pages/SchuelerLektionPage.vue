@@ -12,7 +12,8 @@ import { rueckblickVon } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
-import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
+import Krumen from '../components/schueler/Krumen.vue'
+import type { Krume } from '../components/schueler/Krumen.vue'
 
 type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle'
 
@@ -103,18 +104,26 @@ watch([ansicht, frage, offeneGrundlage, antworten, von], () => {
   if (!gleich) void speichern({ ort, checkinAntworten: antworten.value })
 }, { deep: true })
 
-/** Wohin der Zurück-Knopf oben links führt: 'lektionen' oder eine Seite dieser Lektion */
-const zurueckZiel = computed<'lektionen' | 'uebersicht' | 'feedback'>(() => {
-  if (ansicht.value === 'start' || ansicht.value === 'uebersicht') return 'lektionen'
-  if (ansicht.value === 'fragen') return von.value === 'start' ? 'lektionen' : von.value
-  return 'uebersicht'
+/** Der Weg oben links: Kurse / Fach / Thema / Lektion / … Jeder Teil davor führt dorthin zurück. */
+const thema = computed(() => fach.value?.themen.find((t) => t.themaId === lektion.value?.themaId) ?? null)
+const weg = computed<Krume[]>(() => {
+  const l = lektion.value
+  const f = fach.value
+  if (!l || !f) return [{ name: 'Alle Kurse', ziel: '/schueler/kurse' }]
+  const kopf: Krume[] = [
+    { name: 'Alle Kurse', ziel: '/schueler/kurse' },
+    { name: f.name, ziel: `/schueler/kurse/${f.fachId}` },
+    { name: thema.value?.name ?? 'Thema', ziel: zielThema.value },
+  ]
+  const hin = (a: Ansicht) => () => { warnung.value = false; ansicht.value = a }
+  const lektionHier: Krume = { name: l.name, klick: hin(lauf.value?.checkin === 'offen' ? 'start' : 'uebersicht') }
+  const ist = ansicht.value
+  if (ist === 'start' || ist === 'uebersicht') return [...kopf, { name: l.name }]
+  if (ist === 'fragen') return [...kopf, lektionHier, ...(von.value === 'feedback' ? [{ name: 'Feedback', klick: hin('feedback') }] : []), { name: 'Check-In' }]
+  if (ist === 'feedback') return [...kopf, lektionHier, { name: 'Feedback' }]
+  if (ist === 'kontrolle') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
+  return [...kopf, lektionHier, { name: lernzielName(offeneGrundlage.value) }]
 })
-const zurueckName = computed(() => ({ lektionen: 'Lektionen', uebersicht: 'Übersicht', feedback: 'Feedback' })[zurueckZiel.value])
-function obenZurueck() {
-  warnung.value = false
-  if (zurueckZiel.value === 'lektionen') router.push(zielThema.value)
-  else ansicht.value = zurueckZiel.value
-}
 
 async function speichern(neu: Partial<LektionLauf>) {
   if (!lauf.value) return
@@ -253,11 +262,7 @@ async function kontrolleFertig() {
 
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
-    <!-- Oben links immer «Zurück» (kein «Beenden»): aus der Übersicht zu den Lektionen, sonst in die Übersicht (vor dem Check-In zu den Lektionen) -->
-    <button type="button" class="lek__zurueck" @click="obenZurueck">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
-      {{ zurueckName }}
-    </button>
+    <Krumen :weg="weg" />
     <div class="lek__titelzeile">
       <div>
         <div class="lek__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
@@ -442,16 +447,13 @@ async function kontrolleFertig() {
 
   <div v-else-if="geladen" class="lek">
     <h1>Lektion nicht gefunden</h1>
-    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
+    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: 'Nicht gefunden' }]" />
   </div>
 </template>
 
 <style scoped>
 .lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
 button { font-family: inherit; cursor: pointer; }
-.lek__zurueck { display: inline-flex; align-items: center; gap: var(--abstand-1); align-self: flex-start; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); }
-.lek__zurueck:hover { color: var(--farbe-text-hell); }
-@media (max-width: 760px) { .lek__zurueck { min-height: 44px; font-size: 18px; } }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
 .lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }

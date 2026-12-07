@@ -6,7 +6,7 @@ import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach } from 
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
-import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
+import Krumen from '../components/schueler/Krumen.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,7 +46,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 
 <template>
   <div v-if="fach && thema" class="lekt" :class="`farbe-${fach.farbe}`">
-    <ZurueckKnopf :ziel="`/schueler/kurse/${fach.fachId}`" :name="fach.name" />
+    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }]" />
     <LernenKopf :klein="`${fach.name} · Lernen`" :titel="thema.name" />
     <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
@@ -78,7 +78,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
   </AuswahlPopup>
   <div v-else-if="geladen && !(fach && thema)" class="lekt">
     <h1>Thema nicht gefunden</h1>
-    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
+    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: 'Nicht gefunden' }]" />
   </div>
 </template>
 

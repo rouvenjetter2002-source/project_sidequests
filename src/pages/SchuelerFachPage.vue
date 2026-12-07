@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type SchuelerFach } from '../api'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
-import ZurueckKnopf from '../components/schueler/ZurueckKnopf.vue'
+import Krumen from '../components/schueler/Krumen.vue'
 import { symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 import RangSchild from '../components/schueler/RangSchild.vue'
@@ -46,7 +46,7 @@ function mathName(name: string): string {
 
 <template>
   <div v-if="fach" class="fach" :class="`farbe-${fach.farbe}`">
-    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
+    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name }]" />
 
     <section class="kopf" aria-label="Fach">
       <div>
@@ -101,7 +101,7 @@ function mathName(name: string): string {
   </AuswahlPopup>
   <div v-else-if="geladen && !fach" class="fehlt">
     <h1>Fach nicht gefunden</h1>
-    <ZurueckKnopf ziel="/schueler/kurse" name="Alle Kurse" />
+    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: 'Nicht gefunden' }]" />
   </div>
 </template>
 
