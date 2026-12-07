@@ -46,7 +46,7 @@ const frageDazu = (z: Zufall, id: string, form: GrundlageFolge['form'], start: n
 
 /** Figurenfolgen weiterführen und darstellen, leicht: Schritt 1 bis 4 */
 const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
-  const s = zwischen(z, 2, 4)
+  const s = zwischen(z, 2, 3)
   const d = zwischen(z, 2, 3)
   /* Anderes Beispiel mit Dreiecken: eigene Zahlen, nicht dieselben wie oben */
   const d2 = zwischen(z, 2, 3)
