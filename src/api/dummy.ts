@@ -8,7 +8,7 @@ import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, typ
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
-import type { DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
+import type { Niveau, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -155,6 +155,9 @@ function speichereJson(schluessel: string, wert: unknown) {
   }
 }
 const klassenEinstellungen = ladeJson<Record<string, KlassenEinstellung>>(KLASSE_SCHLUESSEL, {})
+const LEKTION_SCHLUESSEL = 'sidequests-test-lektionen'
+/** Pro Kind, Lektion und Niveau: Anzahl erledigter Seiten, Schlüssel «kind:lektion:niveau» */
+const lektionStand = ladeJson<Record<string, number>>(LEKTION_SCHLUESSEL, {})
 const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL, {})
 /* Was jedes Kind ausgerüstet hat (Sammlung): im Browser gemerkt */
 const AUSRUESTUNG_SCHLUESSEL = 'sidequests-test-ausruestung'
@@ -499,6 +502,21 @@ function mische<T>(liste: T[]): T[] {
 
 export const dummyApi: Api = {
   getLektionen: (fachId, themaId) => kopie(LEKTIONEN.filter((l) => l.fachId === fachId && l.themaId === themaId)),
+  getLektionFortschritt: (schuelerId) =>
+    kopie(
+      Object.entries(lektionStand)
+        .filter(([k]) => k.startsWith(`${schuelerId}:`))
+        .map(([k, erledigt]) => {
+          const [, lektionId, niveau] = k.split(':')
+          return { lektionId, niveau: niveau as Niveau, erledigt }
+        }),
+    ),
+  setzeLektionFortschritt: (schuelerId, lektionId, niveau, erledigt) => {
+    const k = `${schuelerId}:${lektionId}:${niveau}`
+    lektionStand[k] = Math.max(lektionStand[k] ?? 0, erledigt)
+    speichereJson(LEKTION_SCHLUESSEL, lektionStand)
+    return Promise.resolve()
+  },
   getLektion: (lektionId) => kopie(LEKTIONEN.find((l) => l.id === lektionId) ?? null),
   getKlassen: () => kopie(klassen),
   getSchueler: (klasseId) => kopie(schueler.filter((s) => s.klasseId === klasseId)),
@@ -715,6 +733,8 @@ export const dummyApi: Api = {
     speichereVerwendet()
     delete erklaerungGesehen[schuelerId]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
+    for (const k of Object.keys(lektionStand)) if (k.startsWith(`${schuelerId}:`)) delete lektionStand[k]
+    speichereJson(LEKTION_SCHLUESSEL, lektionStand)
     for (const k of Object.keys(letzteAntworten)) if (k.startsWith(`${schuelerId}:`)) delete letzteAntworten[k]
     speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
     for (const k of Object.keys(lernzielStand)) if (k.startsWith(`${schuelerId}:`)) delete lernzielStand[k]

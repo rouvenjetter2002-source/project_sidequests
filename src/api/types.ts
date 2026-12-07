@@ -706,3 +706,10 @@ export interface Lektion {
   lernziele: string[]
   niveaus: Record<Niveau, LektionNiveau>
 }
+
+/** Wie weit ein Kind in einem Niveau einer Lektion ist: Anzahl der erledigten Seiten */
+export interface LektionFortschritt {
+  lektionId: Id
+  niveau: Niveau
+  erledigt: number
+}

@@ -4,7 +4,7 @@
    Der Rahmen steht; Erklärung, Übung, Test und Kontrolle zeigen noch nur, was kommt. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
+import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionFortschritt, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 
@@ -14,6 +14,7 @@ const lektion = ref<Lektion | null>(null)
 const fach = ref<SchuelerFach | null>(null)
 const geladen = ref(false)
 const nr = ref(0)
+const stand = ref<LektionFortschritt[]>([])
 const lektionId = computed(() => String(route.params.lektionId))
 const niveau = computed<Niveau | null>(() => {
   const n = String(route.params.niveau ?? '')
@@ -26,12 +27,26 @@ watch(
     geladen.value = false
     lektion.value = await api.getLektion(id)
     fach.value = lektion.value ? await api.getSchuelerFach(testSchuelerId.value, lektion.value.fachId) : null
+    stand.value = await api.getLektionFortschritt(testSchuelerId.value)
     geladen.value = true
+    startSeite()
   },
   { immediate: true },
 )
-watch(niveau, () => {
-  nr.value = 0
+/** Erledigte Seiten dieses Niveaus; wer schon alles gemacht hat, beginnt wieder vorne */
+const erledigt = (n: Niveau | null) => (n ? stand.value.find((x) => x.lektionId === lektionId.value && x.niveau === n)?.erledigt ?? 0 : 0)
+function startSeite() {
+  const total = seiten.value.length
+  const e = erledigt(niveau.value)
+  nr.value = total > 0 && e < total ? e : 0
+}
+const prozentVon = (n: Niveau) => {
+  const gesamt = lektion.value?.niveaus[n].seiten.length ?? 0
+  return gesamt ? Math.min(100, Math.round((erledigt(n) / gesamt) * 100)) : 0
+}
+watch(niveau, async () => {
+  stand.value = await api.getLektionFortschritt(testSchuelerId.value)
+  startSeite()
 })
 
 /** Farbe der Niveau-Kacheln: leicht grün, mittel blau, schwer orange */
@@ -62,7 +77,11 @@ const aktuell = computed(() => (seite.value ? beschreibe(seite.value) : null))
 const zurThema = () => (lektion.value ? router.push(`/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}`) : router.push('/schueler/kurse'))
 const waehle = (n: Niveau) => router.push(`/schueler/lektion/${lektionId.value}/${n}`)
 const andersWaehlen = () => router.push(`/schueler/lektion/${lektionId.value}`)
-function weiter() {
+async function weiter() {
+  if (!niveau.value) return
+  /* Diese Seite ist erledigt. Der Fortschritt wird gespeichert, bevor es weitergeht. */
+  await api.setzeLektionFortschritt(testSchuelerId.value, lektionId.value, niveau.value, nr.value + 1)
+  stand.value = await api.getLektionFortschritt(testSchuelerId.value)
   if (letzte.value) zurThema()
   else nr.value++
 }
@@ -85,6 +104,10 @@ function zurueck() {
         </span>
         <span class="lek__niveau-name">{{ n.name }}</span>
         <span class="lek__niveau-ziele">{{ lektion.niveaus[n.id].lernziele.length }} {{ lektion.niveaus[n.id].lernziele.length === 1 ? 'Lernziel' : 'Lernziele' }}</span>
+        <span class="lek__stand">
+          <span class="lek__bahn" role="progressbar" :aria-valuenow="prozentVon(n.id)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozentVon(n.id)} Prozent bearbeitet`"><span class="lek__fuell" :style="{ width: `${prozentVon(n.id)}%` }" /></span>
+          <span class="lek__prozent">{{ prozentVon(n.id) }} %</span>
+        </span>
       </button>
     </div>
   </div>
@@ -137,6 +160,10 @@ button { font-family: inherit; cursor: pointer; }
 .lek__sterne path { fill: var(--aufg-gold-1); stroke: var(--aufg-gold-kante); stroke-width: 1; stroke-linejoin: round; }
 .lek__niveau-name { font-size: 56px; font-weight: 700; line-height: 1.05; text-shadow: var(--kachel-text-schatten); }
 .lek__niveau-ziele { font-size: var(--text-gross); font-weight: 700; color: var(--fach-kopf-text-leise); }
+.lek__stand { align-self: stretch; display: flex; align-items: center; gap: var(--abstand-2); margin-top: var(--abstand-2); }
+.lek__bahn { flex: 1; height: 12px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
+.lek__fuell { display: block; height: 100%; border-radius: 999px; background: var(--farbe-text-hell); }
+.lek__prozent { min-width: 3.2em; text-align: right; font-size: var(--text-gross); font-weight: 700; text-shadow: var(--kachel-text-schatten); }
 .lek__balken { display: flex; gap: var(--abstand-1); }
 .lek__teil { flex: 1; height: 12px; border-radius: 999px; background: var(--thema-flaeche); border: 1px solid var(--thema-rand); }
 .lek__teil--da { background: var(--k1); border-color: var(--k1); }
