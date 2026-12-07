@@ -342,9 +342,10 @@
   --hoelzchen: #e8bf7e;
   --hoelzchen-rand: #a8743a;
   --hoelzchen-glanz: #fbe6bd;
-  --hoelzchen-hell: #ffe3a1;
-  --hoelzchen-hell-rand: #e8a23a;
-  --hoelzchen-leuchten: rgba(255, 190, 80, 0.85);
+  --hoelzchen-hell: #c9ecff;
+  --hoelzchen-hell-2: #7cc4ff;
+  --hoelzchen-hell-rand: #2f7fd6;
+  --hoelzchen-leuchten: rgba(80, 170, 255, 0.9);
   --aufg-beenden-rand: rgba(255, 255, 255, 0.14);
   --aufg-beenden-flaeche: rgba(255, 255, 255, 0.05);
   --aufg-beenden-text: #d3deea;

@@ -16,7 +16,7 @@ function tabellenSkala(form: 'quadrate' | 'dreiecke', anzahl: number) {
 }
 
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
-const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: [] }>()
+const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: [] }>()
 
 type Aufgabe = Exclude<GrundlageSchritt, { art: 'zeigen' } | { art: 'tabelle' }>
 const istAufgabe = (s: GrundlageSchritt): s is Aufgabe => s.art !== 'zeigen' && s.art !== 'tabelle'
@@ -25,6 +25,7 @@ const hinweiseVon = (s: Aufgabe) => props.stand.h?.[s.id] ?? 0
 function stimmt(s: Aufgabe): boolean {
   const a = props.stand.a[s.id]
   if (a === undefined) return false
+  if (s.art === 'luecken') return a === 1
   return s.art === 'frage' ? s.optionen[a].richtig : a === s.soll
 }
 /** Richtig zählt nur, wenn die Antwort stimmt und das Kind keinen Hinweis gebraucht hat */
@@ -78,7 +79,7 @@ function antworten(wert: number) {
 /* Figuren: bei einer Frage leuchten die neuen Teile nach der Antwort oder beim zweiten Hinweis */
 const folge = computed(() => {
   const s = schritt.value
-  if (s.art === 'tabelle') return null
+  if (s.art === 'tabelle' || s.art === 'luecken') return null
   if (s.art !== 'frage') return s.folge
   return geprueft.value || hinweis.value >= 2 ? { ...s.folge, hell: s.hinweisLeuchten } : s.folge
 })
@@ -117,10 +118,35 @@ const text = computed(() => (aufgabe.value ? props.stand.t?.[aufgabe.value.id] ?
 function textSetzen(w: string) {
   if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, t: { ...props.stand.t, [aufgabe.value.id]: w.replace(/\D/g, '').slice(0, 3) } })
 }
-const kannPruefen = computed(() => (aufgabe.value?.art === 'legen' ? anzahlGelegt.value > 0 : text.value !== ''))
+/* Tabelle ergänzen: eine Zahl pro Lücke, gespeichert als «5,8,11» */
+const lueckenWerte = computed(() => {
+  const a = aufgabe.value
+  if (a?.art !== 'luecken') return [] as string[]
+  const teile = (props.stand.t?.[a.id] ?? '').split(',')
+  return a.leer.map((_, k) => teile[k] ?? '')
+})
+function lueckeSetzen(k: number, w: string) {
+  const a = aufgabe.value
+  if (a?.art !== 'luecken' || geprueft.value) return
+  const neu = [...lueckenWerte.value]
+  neu[k] = w.replace(/\D/g, '').slice(0, 3)
+  emit('stand', { ...props.stand, t: { ...props.stand.t, [a.id]: neu.join(',') } })
+}
+/** Pro Lücke: stimmt die Zahl? (erst nach dem Prüfen sichtbar) */
+const lueckeStimmt = (k: number) => {
+  const a = aufgabe.value
+  return a?.art === 'luecken' && Number(lueckenWerte.value[k]) === a.zahlen[a.leer[k]]
+}
+const lueckenAlleStimmen = computed(() => lueckenWerte.value.length > 0 && lueckenWerte.value.every((_, k) => lueckeStimmt(k)))
+const kannPruefen = computed(() => {
+  const a = aufgabe.value
+  if (a?.art === 'luecken') return lueckenWerte.value.every((w) => w !== '')
+  return a?.art === 'legen' ? anzahlGelegt.value > 0 : text.value !== ''
+})
 function pruefen() {
   if (!aufgabe.value || geprueft.value || !kannPruefen.value) return
-  antworten(aufgabe.value.art === 'legen' ? (legenStimmt.value ? 1 : 0) : Number(text.value))
+  if (aufgabe.value.art === 'luecken') antworten(lueckenAlleStimmen.value ? 1 : 0)
+  else antworten(aufgabe.value.art === 'legen' ? (legenStimmt.value ? 1 : 0) : Number(text.value))
 }
 
 /* Rückmeldung */
@@ -132,13 +158,14 @@ const rueck = computed<{ ok: boolean; text: string } | null>(() => {
   const nochmalSatz = aktuell.value.nochmal ? '' : ' Schauen wir es noch einmal an.'
   if (s.art === 'frage') return { ok: false, text: `Nicht ganz. ${s.optionen[gewaehlt.value ?? 0].warum ?? ''} ${aktuell.value.nochmal ? s.hinweise[1] : 'Schauen wir es noch einmal an.'}` }
   if (s.art === 'legen') return { ok: false, text: `Nicht ganz. Figur ${s.ziel} hat ${sollGelegt.value} Hölzchen. Du hast ${anzahlGelegt.value} gelegt.${nochmalSatz}` }
+  if (s.art === 'luecken') return { ok: false, text: `Nicht ganz. Von Zahl zu Zahl kommen immer ${s.plus} dazu. Es fehlen: ${s.leer.map((l) => s.zahlen[l]).join(', ')}.${nochmalSatz}` }
   const bekannt = s.falsch.find((f) => f.wert === gewaehlt.value)
   return { ok: false, text: `${bekannt ? 'Nicht ganz. ' + bekannt.text : s.falschStandard}${nochmalSatz}` }
 })
 
 function weiter() {
   if (!kannWeiter.value) return
-  if (letzter.value) emit('uebersicht')
+  if (letzter.value) emit('fertig')
   else emit('stand', { ...props.stand, i: i.value + 1 })
 }
 function zurueck() {
@@ -217,6 +244,45 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
           <p v-if="!geprueft" class="ga__tipp">Tippe auf einen Platz oder streiche darüber. Hölzchen: <b>{{ anzahlGelegt }}</b></p>
         </template>
 
+        <div v-else-if="schritt.art === 'luecken'" class="ga__tabelle-rahmen">
+          <table class="ga__tabelle" :style="{ '--spalte': `${tabellenSpalte(schritt.zahlen.length)}px` }">
+            <tbody>
+              <tr class="ga__kopfzeile">
+                <th scope="row">Figur</th>
+                <td v-for="(_, k) in schritt.zahlen" :key="k">{{ k + 1 }}</td>
+              </tr>
+              <tr class="ga__bildzeile">
+                <th scope="row">Bild</th>
+                <td v-for="(_, k) in schritt.zahlen" :key="k"><HoelzchenRaster :form="schritt.form" :figur="k + 1" :skala="tabellenSkala(schritt.form, schritt.zahlen.length)" /></td>
+              </tr>
+              <tr>
+                <th scope="row">Hölzchen</th>
+                <td v-for="(n, k) in schritt.zahlen" :key="k" :class="{ 'ga__zahl': !schritt.leer.includes(k) }">
+                  <template v-if="schritt.leer.includes(k)">
+                    <input
+                      class="ga__luecke"
+                      :class="geprueft ? (lueckeStimmt(schritt.leer.indexOf(k)) ? 'ga__luecke--richtig' : 'ga__luecke--falsch') : ''"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      :aria-label="`Hölzchen bei Figur ${k + 1}`"
+                      :value="lueckenWerte[schritt.leer.indexOf(k)]"
+                      :disabled="geprueft"
+                      @input="lueckeSetzen(schritt.leer.indexOf(k), ($event.target as HTMLInputElement).value)"
+                      @keydown.enter="pruefen"
+                    />
+                  </template>
+                  <template v-else>{{ n }}</template>
+                </td>
+              </tr>
+              <tr class="ga__plus-zeile">
+                <th scope="row">Dazu</th>
+                <td v-for="(_, k) in schritt.zahlen" :key="k"><template v-if="k > 0">+{{ schritt.plus }}</template><template v-else>–</template></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <div v-else class="ga__eingabe">
           <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="text" :disabled="geprueft" @input="textSetzen(($event.target as HTMLInputElement).value)" @keydown.enter="pruefen" />
         </div>
@@ -284,6 +350,11 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__bildzeile td { padding: 14px 8px; }
 .ga__bildzeile td > :deep(svg) { display: block; margin: 0 auto; }
 .ga__tabelle .ga__plus-zeile td { color: var(--aufg-gold-text); font-size: 20px; }
+.ga__luecke { width: 100%; max-width: 78px; height: 48px; box-sizing: border-box; text-align: center; font-family: inherit; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); background: rgba(8, 14, 26, 0.7); border: 2px dashed var(--aufg-gold-rand); border-radius: 10px; }
+.ga__luecke:focus { outline: none; border-style: solid; border-color: var(--farbe-akzent); }
+.ga__luecke:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }
+.ga__luecke--richtig { border-style: solid; border-color: var(--aufg-richtig); }
+.ga__luecke--falsch { border-style: solid; border-color: var(--aufg-falsch); }
 .ga__zahl { color: var(--aufg-chip-akzent); }
 .ga__hinweisknopf { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .ga__hinweisknopf:hover { filter: brightness(1.15); }

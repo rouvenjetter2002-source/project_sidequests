@@ -142,13 +142,18 @@ function taste(i: number) {
 .hr__glanz { stroke: var(--hoelzchen-glanz); opacity: 0.7; transform: translateY(-1.5px); }
 .hr__holz--hell { opacity: 1; transform: scale(1); }
 .hr__holz--hell:not(.hr__holz--voll) { opacity: 0.55; }
-.hr__holz--hell { filter: drop-shadow(0 0 3px var(--hoelzchen-leuchten)) drop-shadow(0 0 9px var(--hoelzchen-leuchten)); animation: holz-leuchten 2.4s ease-in-out infinite; }
-.hr__holz--hell.hr__holz--ein { animation: holz-ein 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d, 0s) both, holz-leuchten 2.4s ease-in-out calc(var(--d, 0s) + 0.45s) infinite; }
-.hr__holz--hell .hr__koerper { stroke: var(--hoelzchen-hell); }
+.hr__holz--hell { filter: drop-shadow(0 0 3px var(--hoelzchen-leuchten)) drop-shadow(0 0 10px var(--hoelzchen-leuchten)); animation: holz-leuchten 1.6s ease-in-out infinite; }
+.hr__holz--hell.hr__holz--ein { animation: holz-ein 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d, 0s) both, holz-leuchten 1.6s ease-in-out calc(var(--d, 0s) + 0.45s) infinite; }
+.hr__holz--hell .hr__koerper { stroke: var(--hoelzchen-hell); animation: holz-farbe 1.6s ease-in-out infinite; }
 .hr__holz--hell .hr__rand { stroke: var(--hoelzchen-hell-rand); }
-.hr__holz--hell .hr__glanz { stroke: #fff; opacity: 0.9; }
+.hr__holz--hell .hr__glanz { stroke: #fff; opacity: 0.95; }
 @keyframes holz-leuchten {
-  50% { filter: drop-shadow(0 0 2px var(--hoelzchen-leuchten)) drop-shadow(0 0 5px var(--hoelzchen-leuchten)); }
+  0%, 100% { filter: drop-shadow(0 0 2px var(--hoelzchen-leuchten)) drop-shadow(0 0 5px var(--hoelzchen-leuchten)); }
+  50% { filter: drop-shadow(0 0 4px var(--hoelzchen-leuchten)) drop-shadow(0 0 16px var(--hoelzchen-leuchten)); }
+}
+@keyframes holz-farbe {
+  0%, 100% { stroke: var(--hoelzchen-hell-2); }
+  50% { stroke: var(--hoelzchen-hell); }
 }
 .hr__holz--falsch .hr__koerper { stroke: var(--aufg-falsch); }
 .hr__treffer { stroke: transparent; cursor: pointer; outline: none; }
@@ -159,6 +164,6 @@ function taste(i: number) {
 .hr__treffer:focus-visible { stroke: var(--aufg-gold-1); stroke-opacity: 0.5; }
 @media (prefers-reduced-motion: reduce) {
   .hr__holz, .hr__holz--voll { transition: none; }
-  .hr__holz--ein, .hr__holz--hell { animation: none; }
+  .hr__holz--ein, .hr__holz--hell, .hr__holz--hell .hr__koerper { animation: none; }
 }
 </style>

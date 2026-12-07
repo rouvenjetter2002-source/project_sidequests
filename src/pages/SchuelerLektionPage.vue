@@ -438,6 +438,7 @@ async function kontrolleFertig() {
       :titel="lernzielName(offeneGrundlage)"
       @stand="grundlageStandSetzen"
       @uebersicht="ansicht = 'uebersicht'"
+      @fertig="grundlageFertig"
     />
     <template v-else>
       <section class="lek__seite">

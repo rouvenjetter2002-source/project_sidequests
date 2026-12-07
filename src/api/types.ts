@@ -790,6 +790,8 @@ export interface GrundlageFolge {
   plus?: number
   /** Nummer einer Figur, die als gestrichelter Rahmen mit «?» gezeigt wird */
   gesucht?: number
+  /** Nur Zahlen ohne Bilder: die Hölzchen-Zahlen der Figuren 1, 2, 3 … (dann zählt «bis» nicht) */
+  werte?: number[]
 }
 export interface GrundlageOption {
   text: string
@@ -814,6 +816,7 @@ export type GrundlageSchritt =
   | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke'; name: string; zahlen: number[]; plus: number }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number })
+  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke'; zahlen: number[]; leer: number[]; plus: number })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
