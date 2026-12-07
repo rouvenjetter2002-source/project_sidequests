@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Eine Grundlage: Schritt für Schritt (zeigen, fragen). Nach einer falschen Antwort kommt dasselbe nochmal mit einem anderen Beispiel.
    Der Stand (Schritt und Antworten) wird gemeldet und vom Elternteil gespeichert. */
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import FigurenReihe from './FigurenReihe.vue'
 
@@ -30,8 +30,11 @@ const geprueft = computed(() => gewaehlt.value !== undefined)
 const gewaehltOption = computed(() => (schritt.value.art === 'frage' && gewaehlt.value !== undefined ? schritt.value.optionen[gewaehlt.value] : null))
 const kannWeiter = computed(() => schritt.value.art === 'zeigen' || geprueft.value)
 
-const hinweis = ref(0)
-watch(i, () => { hinweis.value = 0 })
+/** Wie viele Hinweise das Kind bei dieser Frage geöffnet hat. Geöffnete Hinweise bleiben stehen (auch nach der Antwort und nach dem Neuladen). */
+const hinweis = computed(() => (schritt.value.art === 'frage' ? props.stand.h?.[schritt.value.id] ?? 0 : 0))
+function hinweisOeffnen() {
+  if (schritt.value.art === 'frage' && hinweis.value < 2) emit('stand', { ...props.stand, h: { ...props.stand.h, [schritt.value.id]: hinweis.value + 1 } })
+}
 const folge = computed(() => {
   const s = schritt.value
   if (s.art !== 'frage') return s.folge
@@ -42,7 +45,7 @@ const folge = computed(() => {
 const BUCHSTABEN = ['A', 'B', 'C']
 function waehlen(n: number) {
   if (schritt.value.art !== 'frage' || geprueft.value) return
-  emit('stand', { i: props.stand.i, a: { ...props.stand.a, [schritt.value.id]: n } })
+  emit('stand', { ...props.stand, a: { ...props.stand.a, [schritt.value.id]: n } })
 }
 function weiter() {
   if (!kannWeiter.value) return
@@ -93,8 +96,8 @@ const schrittText = computed(() => (aktuell.value.nochmal ? 'Nochmal erklärt' :
             <span>{{ o.text }}</span>
           </button>
         </div>
-        <button v-if="!geprueft && hinweis < 2" type="button" class="ga__hinweisknopf" @click="hinweis++">Hinweis</button>
-        <p v-if="!geprueft && hinweis > 0" class="ga__hinweis">{{ schritt.hinweise[hinweis - 1] }}</p>
+        <button v-if="!geprueft && hinweis < 2" type="button" class="ga__hinweisknopf" @click="hinweisOeffnen">{{ hinweis === 0 ? 'Hinweis' : 'Noch ein Hinweis' }}</button>
+        <p v-for="h in hinweis" :key="h" class="ga__hinweis">{{ schritt.hinweise[h - 1] }}</p>
         <p v-if="gewaehltOption" class="ga__rueck" :class="gewaehltOption.richtig ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">
           <template v-if="gewaehltOption.richtig">{{ schritt.richtigText }}</template>
           <template v-else>Nicht ganz. {{ gewaehltOption.warum }} {{ aktuell.nochmal ? schritt.hinweise[1] : 'Schauen wir es noch einmal an.' }}</template>

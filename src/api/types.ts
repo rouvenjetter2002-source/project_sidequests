@@ -800,6 +800,8 @@ export type GrundlageSchritt =
 export interface GrundlageStand {
   i: number
   a: Record<string, number>
+  /** Wie viele Hinweise pro Frage geöffnet wurden (bleiben stehen) */
+  h?: Record<string, number>
 }
 
 export interface CheckInErgebnis {
