@@ -764,12 +764,12 @@ export interface CheckInRueckblick {
   figur?: { form: 'quadrate' | 'dreiecke' | 'sechsecke'; n: number }
 }
 
-/** Eine Figurenfolge in einer Grundlage: Anzahl Quadrate oder Dreiecke pro Figur */
+/** Eine Folge aus Hölzchen-Figuren in einer Grundlage: Figur 1 bis «bis» werden gezeigt */
 export interface GrundlageFolge {
-  form: 'quadrat' | 'dreieck'
-  zahlen: number[]
-  /** Nummer der Figur (ab 1), deren neue Teile leuchten */
-  leuchten?: number
+  form: 'quadrate' | 'dreiecke'
+  bis: number
+  /** Nummer der Figur, deren neue Hölzchen leuchten */
+  hell?: number
   /** Zeigt zwischen den Figuren «+n» */
   plus?: number
   /** Nummer einer Figur, die als gestrichelter Rahmen mit «?» gezeigt wird */
@@ -797,7 +797,7 @@ export type GrundlageSchritt =
   | { id: string; art: 'zeigen'; oben: string; unten: string; folge: GrundlageFolge }
   | { id: string; art: 'tabelle'; oben: string; unten: string; name: string; zahlen: number[]; plus: number }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
-  | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; falschText: string })
+  | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
@@ -806,8 +806,8 @@ export interface GrundlageStand {
   a: Record<string, number>
   /** Wie viele Hinweise pro Frage geöffnet wurden (bleiben stehen) */
   h?: Record<string, number>
-  /** Angefangene Antworten: gelegte Felder (als Zahl) und eingetippter Text */
-  l?: Record<string, number>
+  /** Angefangene Antworten: gelegte Hölzchen (Reihe aus 0 und 1) und eingetippter Text */
+  ls?: Record<string, string>
   t?: Record<string, string>
 }
 

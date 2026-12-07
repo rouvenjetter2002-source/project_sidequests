@@ -4,8 +4,9 @@
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
 import { computed } from 'vue'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
-import FigurenReihe from './FigurenReihe.vue'
-import FigurLegen from './FigurLegen.vue'
+import HoelzchenRaster from './HoelzchenRaster.vue'
+import HoelzchenReihe from './HoelzchenReihe.vue'
+import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: [] }>()
@@ -65,17 +66,36 @@ const folge = computed(() => {
   const s = schritt.value
   if (s.art === 'tabelle') return null
   if (s.art !== 'frage') return s.folge
-  return geprueft.value || hinweis.value >= 2 ? { ...s.folge, leuchten: s.hinweisLeuchten } : s.folge
+  return geprueft.value || hinweis.value >= 2 ? { ...s.folge, hell: s.hinweisLeuchten } : s.folge
 })
 
 /* Antworten wählen */
 const BUCHSTABEN = ['A', 'B', 'C']
 
-/* Figur legen */
-const belegt = computed(() => (aufgabe.value ? props.stand.l?.[aufgabe.value.id] ?? 0 : 0))
-const anzahlBelegt = computed(() => [0, 1, 2].filter((k) => (belegt.value & (1 << k)) !== 0).length)
-function legeSetzen(b: number) {
-  if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, l: { ...props.stand.l, [aufgabe.value.id]: b } })
+/* Hölzchen legen: Alle Plätze bis zur Figur «ziel». Gelegt = Reihe aus 0 und 1 */
+const plaetze = computed(() => (aufgabe.value?.art === 'legen' ? hoelzchenPlaetze(aufgabe.value.folge.form, aufgabe.value.ziel) : []))
+const gelegt = computed(() => {
+  const gespeichert = aufgabe.value ? props.stand.ls?.[aufgabe.value.id] ?? '' : ''
+  return plaetze.value.map((_, i) => gespeichert[i] === '1')
+})
+const anzahlGelegt = computed(() => gelegt.value.filter(Boolean).length)
+const sollGelegt = computed(() => (aufgabe.value?.art === 'legen' ? hoelzchenAnzahl(aufgabe.value.folge.form, aufgabe.value.ziel) : 0))
+/** Nach dem Prüfen: Hölzchen, die nicht zur Figur gehören, sind rot */
+const zuViel = computed(() => {
+  const a = aufgabe.value
+  const ziel = a?.art === 'legen' ? a.ziel : 0
+  return plaetze.value.map((p, i) => gelegt.value[i] && p.fig > ziel)
+})
+const legenStimmt = computed(() => {
+  const a = aufgabe.value
+  const ziel = a?.art === 'legen' ? a.ziel : 0
+  return plaetze.value.every((p, i) => gelegt.value[i] === p.fig <= ziel)
+})
+function legeSetzen(i: number, wert: boolean) {
+  if (!aufgabe.value || geprueft.value) return
+  const l = [...gelegt.value]
+  l[i] = wert
+  emit('stand', { ...props.stand, ls: { ...props.stand.ls, [aufgabe.value.id]: l.map((x) => (x ? '1' : '0')).join('') } })
 }
 
 /* Zahl eingeben */
@@ -83,10 +103,10 @@ const text = computed(() => (aufgabe.value ? props.stand.t?.[aufgabe.value.id] ?
 function textSetzen(w: string) {
   if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, t: { ...props.stand.t, [aufgabe.value.id]: w.replace(/\D/g, '').slice(0, 3) } })
 }
-const kannPruefen = computed(() => (aufgabe.value?.art === 'legen' ? anzahlBelegt.value > 0 : text.value !== ''))
+const kannPruefen = computed(() => (aufgabe.value?.art === 'legen' ? anzahlGelegt.value > 0 : text.value !== ''))
 function pruefen() {
   if (!aufgabe.value || geprueft.value || !kannPruefen.value) return
-  antworten(aufgabe.value.art === 'legen' ? anzahlBelegt.value : Number(text.value))
+  antworten(aufgabe.value.art === 'legen' ? (legenStimmt.value ? 1 : 0) : Number(text.value))
 }
 
 /* Rückmeldung */
@@ -97,7 +117,7 @@ const rueck = computed<{ ok: boolean; text: string } | null>(() => {
   if (stimmt(s)) return { ok: false, text: 'Richtig, aber du hast einen Hinweis gebraucht. Darum üben wir es noch einmal.' }
   const nochmalSatz = aktuell.value.nochmal ? '' : ' Schauen wir es noch einmal an.'
   if (s.art === 'frage') return { ok: false, text: `Nicht ganz. ${s.optionen[gewaehlt.value ?? 0].warum ?? ''} ${aktuell.value.nochmal ? s.hinweise[1] : 'Schauen wir es noch einmal an.'}` }
-  if (s.art === 'legen') return { ok: false, text: `Nicht ganz. ${s.falschText}${nochmalSatz}` }
+  if (s.art === 'legen') return { ok: false, text: `Nicht ganz. Figur ${s.ziel} hat ${sollGelegt.value} Hölzchen. Du hast ${anzahlGelegt.value} gelegt.${nochmalSatz}` }
   const bekannt = s.falsch.find((f) => f.wert === gewaehlt.value)
   return { ok: false, text: `${bekannt ? 'Nicht ganz. ' + bekannt.text : s.falschStandard}${nochmalSatz}` }
 })
@@ -127,7 +147,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__oben">{{ schritt.oben }}</p>
       <h3 v-else class="ga__oben ga__oben--frage">{{ schritt.frage }}</h3>
 
-      <FigurenReihe v-if="folge" :folge="folge" />
+      <HoelzchenReihe v-if="folge" :folge="folge" />
 
       <div v-if="schritt.art === 'tabelle'" class="ga__tabelle-rahmen">
         <table class="ga__tabelle">
@@ -172,8 +192,11 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
         </div>
 
         <template v-else-if="schritt.art === 'legen'">
-          <FigurLegen :form="schritt.folge.form" :zahlen="schritt.folge.zahlen" :figur="4" :belegt="belegt" :gesperrt="geprueft" @belegt="legeSetzen" />
-          <p v-if="!geprueft" class="ga__tipp">Tippe auf die Felder rechts, um die neuen Teile zu legen.</p>
+          <section class="ga__lege" aria-label="Dein Feld">
+            <div class="ga__lege-kopf">{{ geprueft ? 'Deine Figur' : `Lege hier Figur ${schritt.ziel}` }}</div>
+            <div class="ga__lege-bild"><HoelzchenRaster :form="schritt.folge.form" :m="schritt.ziel" :gelegt="gelegt" :gesperrt="geprueft" :falsch="geprueft ? zuViel : undefined" @setzen="legeSetzen" /></div>
+          </section>
+          <p v-if="!geprueft" class="ga__tipp">Tippe auf einen Platz oder streiche darüber. Hölzchen: <b>{{ anzahlGelegt }}</b></p>
         </template>
 
         <div v-else class="ga__eingabe">
@@ -223,6 +246,9 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__option--richtig { outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
 .ga__option--falsch { outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
 .ga__option--blass { opacity: 0.6; }
+.ga__lege { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(520px, 100%); padding: 10px 14px 14px; box-sizing: border-box; border-radius: 16px; background: var(--aufg-faerbe-leer); }
+.ga__lege-kopf { font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
+.ga__lege-bild { width: 100%; }
 .ga__tipp { margin: 0; font-size: 18px !important; color: var(--aufg-text-klein); }
 .ga__eingabe { display: flex; justify-content: center; }
 .ga__feld { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; line-height: 1; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
