@@ -276,14 +276,14 @@ button { font-family: inherit; cursor: pointer; }
 .lek__kachel {
   position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: var(--abstand-3); min-height: 220px; padding: var(--abstand-4) var(--abstand-5); text-align: left;
   border: 0; border-radius: var(--radius-kachel); color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow: 0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent), 0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent), var(--kachel-schatten-aussen);
-  transition: transform 0.22s ease, filter 0.22s ease;
+  background: var(--kachel-glanz), linear-gradient(rgba(8, 14, 26, 0.32), rgba(8, 14, 26, 0.32)), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
+  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
-.lek__kachel:hover, .lek__kachel:focus-visible { transform: translateY(-4px); filter: brightness(1.06); }
+.lek__kachel:hover, .lek__kachel:focus-visible { transform: translateY(-3px); box-shadow: 0 12px 22px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
 .lek__kachel-oben { display: flex; align-items: center; justify-content: space-between; }
-.lek__symbol { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.25); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-.lek__haken { flex: none; padding: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.9); color: var(--aufg-richtig-2); }
+.lek__symbol { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+.lek__haken { flex: none; padding: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); color: var(--aufg-richtig-2); }
 .lek__kachel-mitte { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding-top: 4px; }
 .lek__kachel-teil { font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; text-shadow: var(--kachel-text-schatten); }
 .lek__kachel-name { font-size: 28px; font-weight: 700; line-height: 1.12; text-shadow: var(--kachel-text-schatten); }
