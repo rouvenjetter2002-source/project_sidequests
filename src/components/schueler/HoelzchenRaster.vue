@@ -7,7 +7,7 @@
   «hell»: die Hölzchen, die bei dieser Figur neu dazukommen, leuchten auf.
 */
 import { computed } from 'vue'
-import { hoelzchenPlaetze, type HoelzchenForm } from '../../api/hoelzchen'
+import { hoelzchenMasse, hoelzchenPlaetze, type HoelzchenForm } from '../../api/hoelzchen'
 
 const props = defineProps<{
   form: HoelzchenForm
@@ -34,8 +34,9 @@ const feld = computed(() => props.gelegt !== undefined)
 const maxFig = computed(() => (feld.value ? props.m ?? 1 : props.figur ?? 1))
 const alle = computed(() => hoelzchenPlaetze(props.form, maxFig.value))
 const plaetze = computed(() => alle.value.map((h, i) => ({ ...h, i })).filter((h) => feld.value || h.fig <= (props.figur ?? 1)))
-const breite = computed(() => (props.form === 'quadrate' ? maxFig.value : maxFig.value / 2 + 0.5) * SK + 2 * RAND)
-const hoehe = SK + 2 * RAND
+const masse = computed(() => hoelzchenMasse(props.form, maxFig.value))
+const breite = computed(() => masse.value.b * SK + 2 * RAND)
+const hoehe = computed(() => masse.value.h * SK + 2 * RAND)
 const px = (v: number) => v * SK + RAND
 const voll = (i: number) => !feld.value || !!props.gelegt?.[i]
 /** Reihenfolge der neuen Hölzchen (0, 1, 2 …) für die Verzögerung */

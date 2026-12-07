@@ -11,7 +11,7 @@ import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
-import { hoelzchenPlaetze } from '../api/hoelzchen'
+import { figurWort, hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -167,7 +167,7 @@ function pruefenLegen(quelle: HTMLElement | null) {
     return
   }
   const wort = (x: number) => (x === 1 ? '1 Hölzchen' : `${x} Hölzchen`)
-  const form = l.form === 'quadrate' ? 'Quadrate' : 'Dreiecke'
+  const form = figurWort(l.form)
   gelegtFalsch.value = plaetze.map((p, i) => p.fig > l.n && !!gelegt.value[i])
   versuchRueck.value = fehlt > 0 && zuViel > 0 ? `Die Hölzchen bilden noch keine ${form} in einer Reihe.` : fehlt > 0 ? `Es ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${wort(fehlt)}.` : `Du hast ${wort(zuViel)} zu viel.`
   if (versuch.value === 0) {

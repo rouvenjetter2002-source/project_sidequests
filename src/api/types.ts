@@ -375,7 +375,7 @@ export interface Aufgabe {
 
 /** Figur legen: Figur n der Folge wird aus Hölzchen gelegt. Zur Hilfe stehen die Figuren aus «zeige» oben. */
 export interface AufgabeLegen {
-  form: 'quadrate' | 'dreiecke'
+  form: 'quadrate' | 'dreiecke' | 'sechsecke'
   n: number
   zeige: number[]
 }
@@ -574,7 +574,7 @@ export interface ErklaerungsGeschichte {
  */
 /** Bild mit Hölzchen-Figuren. Eine Figur («figur»), bei «neu» kommen ihre neuen Hölzchen nacheinander dazu. Mit «reihe»: mehrere Figuren nebeneinander mit «+3» dazwischen. */
 export interface ErklaerungsHoelzchen {
-  form: 'quadrate' | 'dreiecke'
+  form: 'quadrate' | 'dreiecke' | 'sechsecke'
   figur?: number
   neu?: boolean
   reihe?: number[]
