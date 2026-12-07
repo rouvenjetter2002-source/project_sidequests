@@ -55,7 +55,12 @@ const rest = computed(() => plaetze([zahl(String(m.value.a * m.value.x)), op(zei
 
 const xPlatz = computed(() => leer.value.find((s) => s.x) ?? leer.value[0])
 /** Flugweg der Zahl aus dem Eingang zu x */
-const flugX = computed(() => xPlatz.value.mitte - 86)
+/** Mitte der Zahl im Eingang: «x = 3» steht als Ganzes in der Mitte des Kastens (Breiten der Schrift gemessen). */
+const eingangZahl = computed(() => {
+  const n = String(m.value.x).length
+  return 58 + (58.8 + 21.6 * n) / 2 - 10.8 * n
+})
+const flugX = computed(() => xPlatz.value.mitte - eingangZahl.value)
 /** Bei «rechnen» und «rest»: die drei Stücke, von denen die äusseren zusammenrücken. */
 const rechnung = computed(() => (phase.value === 'rest' ? rest.value : voll.value))
 /** Weg einer Zahl zur Mitte, mit etwas Abstand, damit sich zwei Zahlen nie genau überdecken. */
@@ -72,8 +77,7 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
   <svg class="masch" :class="`masch--${phase}`" viewBox="0 0 500 190" role="img" :aria-label="beschreibung">
     <!-- Eingang -->
     <rect x="6" y="56" width="104" height="64" rx="14" class="ein" />
-    <text x="36" y="99" text-anchor="middle" class="ein__x">x =</text>
-    <text x="86" y="99" text-anchor="middle" class="ein__zahl">{{ maschine.x }}</text>
+    <text x="58" y="99" text-anchor="middle" class="ein__zahl">x = {{ maschine.x }}</text>
     <path d="M114 88 H146 M137 79 L146 88 L137 97" class="pfeil" />
 
     <!-- Maschine -->
@@ -85,7 +89,7 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
       <g v-for="(s, i) in leer" :key="`l${i}`" :class="['stueck', { 'stueck--atmet': s.hl, 'stueck--x-weg': phase === 'einsetzen' && s.x }]">
         <text :x="s.mitte" y="99" text-anchor="middle" :class="['t', { op: s.art === 'op', hl: s.hl, xbuchstabe: s.t === 'x' }]">{{ s.t }}</text>
       </g>
-      <text v-if="phase === 'einsetzen'" x="86" y="99" text-anchor="middle" class="t hl flug" :style="{ '--dx': `${flugX}px` }">{{ maschine.x }}</text>
+      <text v-if="phase === 'einsetzen'" :x="eingangZahl" y="99" text-anchor="middle" class="t hl flug" :style="{ '--dx': `${flugX}px` }">{{ maschine.x }}</text>
     </g>
 
     <!-- rechnen / rest: die zwei Zahlen schieben sich zusammen und werden zum Ergebnis -->
@@ -122,7 +126,7 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
 <style scoped>
 .masch { --weich: cubic-bezier(0.4, 0, 0.2, 1); width: 420px; max-width: 100%; height: auto; display: block; overflow: visible; }
 .ein { fill: var(--aufg-gold-hinter); stroke: var(--aufg-gold-rand); stroke-width: 3; }
-.ein__x, .ein__zahl { fill: var(--aufg-gold-text); font-size: 36px; font-weight: 800; font-family: inherit; }
+.ein__zahl { fill: var(--aufg-gold-text); font-size: 36px; font-weight: 800; font-family: inherit; }
 .kasten { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 3; }
 .t { fill: var(--aufg-frage-text); font-size: 36px; font-weight: 800; font-family: inherit; }
 .t.xbuchstabe { font-size: 48px; }
