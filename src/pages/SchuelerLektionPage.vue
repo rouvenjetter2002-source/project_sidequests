@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, type Lektion, type LektionFortschritt, type LektionSeite, type Niveau, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
+import { symbolBilder } from '../assets/design'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 
 const route = useRoute()
@@ -98,9 +99,9 @@ function zurueck() {
     </LernenKopf>
     <h2 class="lek__frage">Welches Niveau möchtest du machen?</h2>
     <div class="lek__wahl">
-      <button v-for="(n, k) in NIVEAUS" :key="n.id" type="button" class="lek__niveau" :class="NIVEAU_FARBE[n.id]" @click="waehle(n.id)">
-        <span class="lek__sterne" aria-hidden="true">
-          <svg v-for="i in k + 1" :key="i" width="40" height="40" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" /></svg>
+      <button v-for="n in NIVEAUS" :key="n.id" type="button" class="lek__niveau" :class="NIVEAU_FARBE[n.id]" @click="waehle(n.id)">
+        <span class="lek__sterne" role="img" :aria-label="prozentVon(n.id) >= 100 ? 'Stern erreicht' : 'Stern noch nicht erreicht'">
+          <img :src="symbolBilder.stern" alt="" :class="{ aus: prozentVon(n.id) < 100 }" />
         </span>
         <span class="lek__niveau-name">{{ n.name }}</span>
         <span class="lek__niveau-ziele">{{ lektion.niveaus[n.id].lernziele.length }} {{ lektion.niveaus[n.id].lernziele.length === 1 ? 'Lernziel' : 'Lernziele' }}</span>
@@ -156,8 +157,9 @@ button { font-family: inherit; cursor: pointer; }
   transition: transform 0.22s ease, filter 0.22s ease;
 }
 .lek__niveau:hover, .lek__niveau:focus-visible { transform: translateY(-3px); filter: brightness(1.05); }
-.lek__sterne { display: flex; gap: 6px; height: 40px; }
-.lek__sterne path { fill: var(--aufg-gold-1); stroke: var(--aufg-gold-kante); stroke-width: 1; stroke-linejoin: round; }
+.lek__sterne { display: flex; height: 56px; }
+.lek__sterne img { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }
+.lek__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
 .lek__niveau-name { font-size: 56px; font-weight: 700; line-height: 1.05; text-shadow: var(--kachel-text-schatten); }
 .lek__niveau-ziele { font-size: var(--text-gross); font-weight: 700; color: var(--fach-kopf-text-leise); }
 .lek__stand { align-self: stretch; display: flex; align-items: center; gap: var(--abstand-2); margin-top: var(--abstand-2); }

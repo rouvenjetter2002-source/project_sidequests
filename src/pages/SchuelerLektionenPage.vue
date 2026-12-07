@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, NIVEAUS, type Lektion, type LektionFortschritt, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
+import { symbolBilder } from '../assets/design'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 
 const route = useRoute()
@@ -57,8 +58,8 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
           <span class="lekt__stand">
             <span class="lekt__bahn" role="progressbar" :aria-valuenow="weitester(l)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weitester(l)} Prozent bearbeitet`"><span class="lekt__fuell" :style="{ width: `${weitester(l)}%` }" /></span>
             <span class="lekt__prozent">{{ weitester(l) }} %</span>
-            <span class="lekt__sterne" aria-hidden="true">
-              <svg v-for="n in NIVEAUS" :key="n.id" width="22" height="22" viewBox="0 0 24 24" :class="{ 'lekt__stern--an': prozent(l, n.id) >= 100 }"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z" /></svg>
+            <span class="lekt__sterne" role="img" :aria-label="`${NIVEAUS.filter((n) => prozent(l, n.id) >= 100).length} von 3 Sternen`">
+              <img v-for="n in NIVEAUS" :key="n.id" :src="symbolBilder.stern" alt="" :class="{ aus: prozent(l, n.id) < 100 }" />
             </span>
           </span>
         </button>
@@ -94,9 +95,9 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__bahn { flex: 1; height: 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.28); overflow: hidden; }
 .lekt__fuell { display: block; height: 100%; border-radius: 999px; background: var(--farbe-text-hell); }
 .lekt__prozent { min-width: 3.2em; text-align: right; font-size: var(--text-normal); font-weight: 700; text-shadow: var(--kachel-text-schatten); }
-.lekt__sterne { display: flex; gap: 2px; }
-.lekt__sterne path { fill: rgba(0, 0, 0, 0.28); stroke: none; }
-.lekt__sterne .lekt__stern--an path { fill: var(--aufg-gold-1); stroke: var(--aufg-gold-kante); stroke-width: 1; stroke-linejoin: round; }
+.lekt__sterne { display: flex; gap: 3px; }
+.lekt__sterne img { height: 24px; width: auto; display: block; filter: var(--stat-schatten); }
+.lekt__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
 .lekt__nr { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.25); font-size: 26px; font-weight: 800; text-shadow: var(--kachel-text-schatten); }
 .lekt__name { font-size: 30px; font-weight: 700; line-height: 1.1; text-shadow: var(--kachel-text-schatten); }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
