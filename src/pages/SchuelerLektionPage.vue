@@ -66,11 +66,37 @@ watch(
       antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
       ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'
       frage.value = 0
+      /* Dort weitermachen, wo das Kind aufgehört hat */
+      const ort = lauf.value.ort
+      if (ort) {
+        const ok =
+          (ort.ansicht === 'start' && lauf.value.checkin === 'offen') ||
+          (ort.ansicht === 'fragen' && fragen.value.length > 0) ||
+          (ort.ansicht === 'feedback' && lauf.value.checkin === 'fertig') ||
+          (ort.ansicht === 'uebersicht' && lauf.value.checkin !== 'offen') ||
+          (ort.ansicht === 'kontrolle' && lauf.value.checkin !== 'offen') ||
+          ((ort.ansicht === 'grundlage' || ort.ansicht === 'nachschlagen') && ziele.value.includes(ort.grundlage))
+        if (ok) {
+          ansicht.value = ort.ansicht as Ansicht
+          frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
+          offeneGrundlage.value = ort.grundlage
+        }
+      }
     }
     geladen.value = true
   },
   { immediate: true },
 )
+
+/* Alles wird laufend gespeichert: wo das Kind ist und was es schon geantwortet hat */
+watch([ansicht, frage, offeneGrundlage, antworten], () => {
+  if (!geladen.value || !lauf.value) return
+  const ort = { ansicht: ansicht.value, frage: frage.value, grundlage: offeneGrundlage.value }
+  const alt = lauf.value.ort
+  const antwortenAlt = lauf.value.checkinAntworten
+  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && antwortenAlt === antworten.value
+  if (!gleich) void speichern({ ort, checkinAntworten: antworten.value })
+}, { deep: true })
 
 function obenZurueck() {
   if (ansicht.value === 'uebersicht' || ansicht.value === 'start') router.push(zielThema.value)
