@@ -20,12 +20,6 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
 
-/* Eingebettet: Die Fragen laufen direkt in der Lernen-Seite (zum Beispiel beim Check-In). Dann gibt es keine Titelzeile,
-   keine Coins und (mit ohneHilfe) weder Hinweise noch Erklärungen. Am Ende meldet die Seite «fertig» mit dem Protokoll. */
-const props = defineProps<{ eingebettet?: { runde: Runde; ohneHilfe: boolean } }>()
-const emit = defineEmits<{ fertig: [log: { ziel: string; sauber: boolean }[]] }>()
-const ohneHilfe = computed(() => props.eingebettet?.ohneHilfe === true)
-
 const route = useRoute()
 const router = useRouter()
 const start = inject(startKey)
@@ -200,11 +194,11 @@ const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
 const kontostand = computed(() => start?.value?.schueler.coins ?? 0)
-const coinsProAufgabe = computed(() => (props.eingebettet ? 0 : uebung.value ? 1 : (runde.value?.stufe ?? 1)))
+const coinsProAufgabe = computed(() => (uebung.value ? 1 : (runde.value?.stufe ?? 1)))
 const hinweisPreis = computed(() => Math.max(1, Math.floor((runde.value?.stufe ?? 1) / 2)))
 const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').length)
 const richtigGewaehlt = computed(() => aufgabe.value !== null && gewaehlt.value === aufgabe.value.richtig)
-const naechsterHinweis = computed(() => (!duell.value && !ohneHilfe.value && aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
+const naechsterHinweis = computed(() => (!duell.value && aufgabe.value && phase.value === 'frage' && hinweiseDa.value < aufgabe.value.hinweise.length ? hinweisPreis.value : 0))
 const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweiseDa.value) ?? [])
 /* Hinweis-Regel für den Stern: Bei einer Frage darf man Hinweise nutzen (bis 2). Die zweite Frage mit Hinweis oder der dritte Hinweis bei einer Frage kostet den Stern.
    hinweiseRunde zählt: +1 für jede Frage mit Hinweis, +1 wenn bei einer Frage auch der dritte Hinweis gekauft wird. Der Stern bleibt, solange der Zähler höchstens «hinweiseFrei» ist. */
@@ -220,8 +214,6 @@ const nurStufe = computed(() => {
   const n = typeof route.query.stufe === 'string' ? Number(route.query.stufe) : 0
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
-/** Pro beantwortete Aufgabe (nur eingebettet): Lernziel und ob sie ohne Hinweis und gleich beim ersten Versuch richtig war */
-const lektionLog = ref<{ ziel: string; sauber: boolean }[]>([])
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
 const fachLink = computed(() => (duellGegnerId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/test' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
 
@@ -236,12 +228,8 @@ async function laden() {
   duellErgebnis.value = null
   meinePunkte.value = 0
   gegnerPunkte.value = 0
-  lektionLog.value = []
   let r: Runde | null
-  if (props.eingebettet) {
-    r = props.eingebettet.runde
-    uebung.value = true
-  } else if (duellGegnerId.value) {
+  if (duellGegnerId.value) {
     const d = await api.startDuell(testSchuelerId.value, duellGegnerId.value, fachId.value, themaId.value, duellEinsatz.value)
     r = d?.runde ?? null
     if (d && r) {
@@ -266,7 +254,7 @@ async function laden() {
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
   if (duell.value) duellCountdown()
 }
-watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, duellGegnerId, () => props.eingebettet], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, duellGegnerId], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null
@@ -573,7 +561,6 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   verlauf.value[nr.value] = richtig ? (versuch.value === 1 ? 'spaeter' : 'richtig') : 'falsch'
   /* Beim zweiten Versuch richtig: halb so viele Coins, keine Serie, später kein Stern */
   const zweiter = richtig && versuch.value === 1
-  if (props.eingebettet) lektionLog.value.push({ ziel: lernzielVon(a.vorlage)?.id ?? '', sauber: richtig && !zweiter && hinweiseDa.value === 0 })
   let coins = 0
   let bonus = 0
   if (duell.value) {
@@ -593,7 +580,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   }
   if (richtig) {
     if (zweiter) {
-      coins = props.eingebettet ? 0 : Math.max(1, Math.floor(coinsProAufgabe.value / 2))
+      coins = Math.max(1, Math.floor(coinsProAufgabe.value / 2))
       serie.value = 0
       nachtraeglichAnzahl.value += 1
     } else {
@@ -609,7 +596,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     fehlerFolge.value += 1
     const r = runde.value
     const modus = r?.erklaerungPflicht ?? 'immer'
-    erklaerungPflichtJetzt.value = !ohneHilfe.value && (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId)))
+    erklaerungPflichtJetzt.value = (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId)))
   }
   coinsDiesmal.value = coins
   bonusDiesmal.value = bonus
@@ -683,10 +670,6 @@ function weiter() {
 async function abschliessen() {
   const r = runde.value
   if (!r) return
-  if (props.eingebettet) {
-    emit('fertig', lektionLog.value)
-    return
-  }
   if (duell.value) {
     duellErgebnis.value = await api.beendeDuell(testSchuelerId.value, duell.value.gegnerId, duell.value.einsatz, meinePunkte.value, gegnerPunkte.value)
     if (start?.value) start.value.schueler.coins = duellErgebnis.value.neuerKontostand
@@ -902,7 +885,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   </div>
 
   <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="`farbe-${runde.farbe}`">
-    <div v-if="!eingebettet" class="titelzeile">
+    <div class="titelzeile">
       <div>
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="uebung"> · Fehler üben</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
@@ -1081,7 +1064,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ punkteDiesmal }} Punkte</span>
             <span v-if="richtigGewaehlt && !duell" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
-            <button v-if="!duell && !ohneHilfe" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
+            <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
             </button>

@@ -742,6 +742,8 @@ export interface LektionLauf {
   /** offen = noch nicht gemacht, uebersprungen = Kind wollte ihn nicht machen, fertig = gemacht */
   checkin: 'offen' | 'uebersprungen' | 'fertig'
   checkinErgebnis: Record<string, CheckInErgebnis>
+  /** Welche Seiten das Kind schon angeschaut hat (Nummern wie «checkin-start», «grundlage-…») */
+  gesehen: string[]
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
