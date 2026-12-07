@@ -217,18 +217,21 @@ async function kontrolleFertig() {
     <!-- 2. Fragen zum Check-In -->
     <template v-else-if="ansicht === 'fragen' && aktuelleFrage">
       <section class="lek__seite">
-        <div class="lek__art">Check-In · Frage {{ frage + 1 }} von {{ fragen.length }}</div>
-        <nav class="lek__punkte" aria-label="Fragen">
-          <button
-            v-for="(f, i) in fragen"
-            :key="f.id"
-            type="button"
-            class="lek__punkt"
-            :class="{ 'lek__punkt--da': istBeantwortet(f, antworten[f.id]), 'lek__punkt--jetzt': i === frage }"
-            :aria-current="i === frage ? 'step' : undefined"
-            :aria-label="`Frage ${i + 1}${istBeantwortet(f, antworten[f.id]) ? ', beantwortet' : ', noch offen'}`"
-            @click="frageGehe(i)"
-          >{{ i + 1 }}</button>
+        <div class="lek__art">Check-In</div>
+        <nav class="lek__felder" aria-label="Fragen">
+          <span class="lek__felder-nr">Frage <b>{{ frage + 1 }}</b> von {{ fragen.length }}</span>
+          <span class="lek__felder-reihe">
+            <button
+              v-for="(f, i) in fragen"
+              :key="f.id"
+              type="button"
+              class="lek__feld"
+              :class="{ 'lek__feld--da': istBeantwortet(f, antworten[f.id]), 'lek__feld--jetzt': i === frage }"
+              :aria-current="i === frage ? 'step' : undefined"
+              :aria-label="`Frage ${i + 1}${istBeantwortet(f, antworten[f.id]) ? ', beantwortet' : ', noch offen'}`"
+              @click="frageGehe(i)"
+            ><span class="lek__feld-balken" /></button>
+          </span>
         </nav>
         <CheckInFrageFeld :key="aktuelleFrage.id" :frage="aktuelleFrage" :antwort="antworten[aktuelleFrage.id] ?? ''" @antwort="antwortSetzen" />
       </section>
@@ -371,10 +374,19 @@ button { font-family: inherit; cursor: pointer; }
 .lek__seite p { margin: 0; font-size: 22px; font-weight: 500; color: var(--aufg-text-klein); }
 .lek__klein { font-size: 18px !important; }
 .lek__weiter:disabled { opacity: 0.4; cursor: default; }
-.lek__punkte { display: flex; gap: 10px; flex-wrap: wrap; }
-.lek__punkt { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--aufg-knoten-leer-rand); background: var(--aufg-knoten-leer); color: var(--aufg-knoten-leer-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.lek__punkt--da { border-color: transparent; background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); color: var(--aufg-frage-text); }
-.lek__punkt--jetzt { outline: 3px solid var(--aufg-chip-akzent); outline-offset: 2px; }
+/* Fragen-Leiste wie die Aufgaben-Leiste im Solo-Modus. Beantwortete Fragen sind türkis (nicht grün, denn es gibt noch keine Rückmeldung). Ein Klick springt zur Frage. */
+.lek__felder { display: flex; align-items: center; gap: 16px; }
+.lek__felder-nr { flex: none; font-size: 15px; font-weight: 600; color: var(--aufg-text-klein); white-space: nowrap; }
+.lek__felder-nr b { color: var(--aufg-frage-text); font-weight: 700; }
+.lek__felder-reihe { flex: 1; display: flex; gap: 6px; }
+.lek__feld { flex: 1; height: 28px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; cursor: pointer; }
+.lek__feld-balken { display: block; width: 100%; height: 10px; border-radius: 10px; background: var(--kurse-balken-leer); box-shadow: var(--kurse-balken-leer-schatten); transition: background 0.25s ease, height 0.15s ease; }
+.lek__feld:hover .lek__feld-balken { height: 14px; }
+.lek__feld--da .lek__feld-balken { background: var(--farbe-akzent-dunkel); box-shadow: none; }
+.lek__feld--jetzt .lek__feld-balken { height: 14px; background: var(--aufg-chip-rand); }
+.lek__feld--da.lek__feld--jetzt .lek__feld-balken { background: var(--farbe-akzent); }
+@media (max-width: 760px) { .lek__felder { flex-wrap: wrap; gap: 4px; } .lek__felder-reihe { flex-basis: 100%; gap: 4px; } }
+@media (prefers-reduced-motion: reduce) { .lek__feld-balken { transition: none; } }
 .lek__warnung { display: flex; flex-direction: column; gap: var(--abstand-3); padding: var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-weg-orange); background: var(--aufg-karte); }
 .lek__warnung p { margin: 0; font-size: 22px; font-weight: 600; color: var(--aufg-frage-text); }
 .lek__warnung-knoepfe { display: flex; gap: var(--abstand-3); flex-wrap: wrap; }
