@@ -15,7 +15,16 @@ const flach = computed<Eintrag[]>(() => {
   props.schritte.forEach((s, i) => {
     aus.push({ s, nr: i + 1, nochmal: false })
     if (s.art === 'frage' && props.stand.a[s.id] !== undefined && !s.optionen[props.stand.a[s.id]].richtig) {
-      for (const n of s.nochmal ?? []) aus.push({ s: n, nr: i + 1, nochmal: true })
+      /* Weitere Beispiele, bis das Kind zweimal hintereinander richtig hat */
+      let reihe = 0
+      for (const n of s.nochmal ?? []) {
+        aus.push({ s: n, nr: i + 1, nochmal: true })
+        if (n.art !== 'frage') continue
+        const a = props.stand.a[n.id]
+        if (a === undefined) break
+        reihe = n.optionen[a].richtig ? reihe + 1 : 0
+        if (reihe >= 2) break
+      }
     }
   })
   return aus
@@ -56,7 +65,7 @@ function zurueck() {
   if (i.value > 0) emit('stand', { ...props.stand, i: i.value - 1 })
   else emit('uebersicht')
 }
-const schrittText = computed(() => (aktuell.value.nochmal ? 'Nochmal erklärt' : `Schritt ${aktuell.value.nr} von ${props.schritte.length}`))
+const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.endsWith('-z') ? 'Nochmal erklärt' : 'Noch ein Beispiel') : `Schritt ${aktuell.value.nr} von ${props.schritte.length}`))
 </script>
 
 <template>

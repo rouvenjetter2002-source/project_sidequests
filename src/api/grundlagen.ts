@@ -48,17 +48,12 @@ const frageDazu = (z: Zufall, id: string, form: GrundlageFolge['form'], start: n
 const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   const s = zwischen(z, 2, 3)
   const d = zwischen(z, 2, 3)
-  /* Anderes Beispiel mit Dreiecken: eigene Zahlen, nicht dieselben wie oben */
+  /* Nach einer falschen Antwort: erst ein anderes Beispiel zeigen, dann neue Fragen mit anderen Zahlen und Formen,
+     bis das Kind zweimal hintereinander richtig hat (höchstens 6 Fragen) */
   const d2 = zwischen(z, 2, 3)
   const s2 = zwischen(z, 1, 3)
-  let s3 = zwischen(z, 1, 3)
-  let d3 = zwischen(z, 2, 3)
-  while (s3 === s2 && d3 === d2) {
-    s3 = zwischen(z, 1, 3)
-    d3 = zwischen(z, 2, 3)
-  }
   const f1 = frageDazu(z, 'f1', 'quadrat', s, d)
-  f1.nochmal = [
+  const nochmal: GrundlageSchritt[] = [
     {
       id: 'f1-z',
       art: 'zeigen',
@@ -66,8 +61,19 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
       unten: `Von Figur 1 zu Figur 2 kommen ${d2} Dreiecke dazu. Von Figur 2 zu Figur 3 wieder ${d2}.`,
       folge: { ...folgeVon('dreieck', s2, d2), leuchten: 2 },
     },
-    frageDazu(z, 'f1-f', 'dreieck', s3, d3),
   ]
+  let vorher = `${s2}-${d2}`
+  for (let k = 1; k <= 6; k++) {
+    let sk = zwischen(z, 1, 3)
+    let dk = zwischen(z, 2, 3)
+    while (`${sk}-${dk}` === vorher) {
+      sk = zwischen(z, 1, 3)
+      dk = zwischen(z, 2, 3)
+    }
+    vorher = `${sk}-${dk}`
+    nochmal.push(frageDazu(z, `f1-n${k}`, k % 2 === 1 ? 'dreieck' : 'quadrat', sk, dk))
+  }
+  f1.nochmal = nochmal
   return [
     { id: 'g1', art: 'zeigen', oben: 'Das ist eine Figurenfolge.', unten: 'Jede Figur ist ein bisschen grösser als die davor.', folge: folgeVon('quadrat', s, d) },
     { id: 'g2', art: 'zeigen', oben: `Von Figur 1 zu Figur 2 kommen ${d} Quadrate dazu.`, unten: 'Schau, welche Quadrate neu sind.', folge: { ...folgeVon('quadrat', s, d), leuchten: 2 } },
