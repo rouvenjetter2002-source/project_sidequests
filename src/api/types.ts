@@ -761,6 +761,8 @@ export interface LektionLauf {
   gesehen: string[]
   /** Die Antworten im Check-In (Nummer der Frage → Antwort), damit man vor- und zurückblättern kann */
   checkinAntworten?: Record<string, string>
+  /** Zufallszahl, aus der die Zahlen der Check-In-Fragen entstehen (pro Durchgang neu) */
+  checkinSamen?: number
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean

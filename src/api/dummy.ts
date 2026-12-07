@@ -650,7 +650,7 @@ export const dummyApi: Api = {
     }
     return kopie(runde)
   },
-  getCheckIn: (lektionId, niveau) => kopie(checkInFragen(lektionId, niveau)),
+  getCheckIn: (lektionId, niveau, samen) => kopie(checkInFragen(lektionId, niveau, samen)),
   getLernzielInhalt: (lernzielId) => {
     const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
     const erklaerung: Erklaerung | null = as.length > 0 ? as[0].erklaerung : null

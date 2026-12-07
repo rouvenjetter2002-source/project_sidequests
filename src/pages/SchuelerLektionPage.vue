@@ -61,7 +61,7 @@ watch(
       ziele.value = ids.filter((_, i) => inhalte[i].aufgaben > 0)
       const gespeichert = (await api.getLektionLaeufe(kind)).find((x) => x.lektionId === id && x.niveau === n)
       lauf.value = { schuelerId: kind, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
-      fragen.value = await api.getCheckIn(id, n)
+      fragen.value = await api.getCheckIn(id, n, lauf.value.checkinSamen ?? 1)
       antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
       ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'
       frage.value = 0
@@ -83,7 +83,23 @@ async function alsGesehen(id: string) {
 }
 
 /* 1. Check-In */
-function starten() {
+async function starten() {
+  frage.value = 0
+  /* Beim ersten Mal werden die Zahlen gewürfelt und gespeichert */
+  if (lauf.value && lauf.value.checkinSamen === undefined && niveau.value) {
+    const samen = Math.floor(Math.random() * 2147483647) + 1
+    fragen.value = await api.getCheckIn(lauf.value.lektionId, niveau.value, samen)
+    await speichern({ checkinSamen: samen })
+  }
+  ansicht.value = 'fragen'
+}
+/** Nochmal machen: neue Zahlen, die alten Antworten sind weg (das alte Ergebnis bleibt, bis der neue Check-In fertig ist) */
+async function neuMachen() {
+  if (!lauf.value || !niveau.value) return
+  const samen = Math.floor(Math.random() * 2147483647) + 1
+  fragen.value = await api.getCheckIn(lauf.value.lektionId, niveau.value, samen)
+  antworten.value = {}
+  await speichern({ checkinSamen: samen, checkinAntworten: {} })
   frage.value = 0
   ansicht.value = 'fragen'
 }
@@ -197,6 +213,7 @@ async function kontrolleFertig() {
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="starten">Zurück zu den Fragen</button>
+        <button type="button" class="lek__zweit lek__zweit--breit" @click="neuMachen">Check-In nochmal machen</button>
         <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Weiter zur Übersicht</button>
       </footer>
     </template>

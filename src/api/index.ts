@@ -44,7 +44,7 @@ export interface Api {
   startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', nurVorlage?: string, nurStufe?: Stufe, nurLernziele?: string[], nurBisStufe?: Stufe): Promise<Runde | null>
   /** Lektion: die 4 bis 6 Fragen des Check-Ins als Runde. null, wenn es zu den Lernzielen keine Aufgaben gibt */
   /** Lektion: Wie viele Aufgaben ein Lernziel hat und seine Erklärung (für die Seite «Grundlagen») */
-  getCheckIn(lektionId: Id, niveau: Niveau): Promise<CheckInFrage[]>
+  getCheckIn(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
   getLernzielInhalt(lernzielId: string): Promise<{ aufgaben: number; erklaerung: Erklaerung | null }>
   /** Duell: alle Mitschüler der Klasse, die man herausfordern kann */
   getKlassenkameraden(schuelerId: Id): Promise<DuellGegner[]>
