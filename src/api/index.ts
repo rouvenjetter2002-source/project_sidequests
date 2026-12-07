@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
+import type { Lektion, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
@@ -16,6 +16,10 @@ export interface BeispielKind {
 }
 
 export interface Api {
+  /** Lektionen eines Themas (Modus «Lernen») */
+  getLektionen(fachId: Id, themaId: Id): Promise<Lektion[]>
+  /** Eine Lektion. null, wenn es sie nicht gibt */
+  getLektion(lektionId: Id): Promise<Lektion | null>
   getKlassen(): Promise<Klasse[]>
   getSchueler(klasseId: Id): Promise<Schueler[]>
   getFaecher(): Promise<Fach[]>

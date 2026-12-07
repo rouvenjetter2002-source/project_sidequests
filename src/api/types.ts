@@ -668,3 +668,22 @@ export interface DuellErgebnis {
   coinsDelta: number
   neuerKontostand: number
 }
+
+/** Eine Seite einer Lektion */
+export type LektionSeite =
+  | { art: 'test'; lernziele: string[]; anzahl: number }
+  | { art: 'erklaerung'; lernzielId: string }
+  | { art: 'uebung'; lernzielId: string; anzahl: number }
+  | { art: 'spiel'; lernzielId: string; spiel: string }
+  | { art: 'kontrolle'; lernziele: string[] }
+
+/** Eine Lektion: ein geführter Weg durch die Lernziele eines Themas (Einstufungstest, Grundlagen, Lernkontrolle) */
+export interface Lektion {
+  id: Id
+  fachId: Id
+  themaId: Id
+  stufe: Stufe
+  name: string
+  beschreibung: string
+  seiten: LektionSeite[]
+}

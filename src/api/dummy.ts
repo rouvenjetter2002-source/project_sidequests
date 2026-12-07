@@ -7,6 +7,7 @@ import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
+import { LEKTIONEN } from './lektionen'
 import type { DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
@@ -496,6 +497,8 @@ function mische<T>(liste: T[]): T[] {
 }
 
 export const dummyApi: Api = {
+  getLektionen: (fachId, themaId) => kopie(LEKTIONEN.filter((l) => l.fachId === fachId && l.themaId === themaId)),
+  getLektion: (lektionId) => kopie(LEKTIONEN.find((l) => l.id === lektionId) ?? null),
   getKlassen: () => kopie(klassen),
   getSchueler: (klasseId) => kopie(schueler.filter((s) => s.klasseId === klasseId)),
   getFaecher: () => kopie(faecher),

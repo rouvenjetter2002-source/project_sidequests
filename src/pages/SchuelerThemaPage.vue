@@ -2,7 +2,7 @@
 /* Nach dem Klick auf ein Thema: Solo (üben, Level und Sterne) oder Duell (gegen einen Mitschüler). */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type SchuelerFach } from '../api'
+import { api, type Lektion, type SchuelerFach } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 
 const route = useRoute()
@@ -21,6 +21,14 @@ watch(
   },
   { immediate: true },
 )
+const lektionen = ref<Lektion[]>([])
+watch(
+  [fachId, themaId],
+  async ([f, t]) => {
+    lektionen.value = await api.getLektionen(f, t)
+  },
+  { immediate: true },
+)
 const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaId.value) ?? null)
 </script>
 
@@ -36,6 +44,12 @@ const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaI
       <p>Wie möchtest du üben?</p>
     </header>
     <div class="wahl">
+      <button v-for="l in lektionen" :key="l.id" type="button" class="art art--lernen" @click="router.push(`/schueler/lektion/${l.id}`)">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5zM20 5.5C20 4.7 19.3 4 18.5 4H13v15h5.5c.8 0 1.5.7 1.5 1.5z" /></svg>
+        <span class="art__name">Lernen</span>
+        <span class="art__text">{{ l.name }}: Schritt für Schritt mit Erklärungen und Übungen.</span>
+        <span class="art__stufe">Lektion · Level {{ l.stufe }}</span>
+      </button>
       <button type="button" class="art" @click="router.push(`/schueler/aufgabe/${fach.fachId}/${thema.themaId}`)">
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>
         <span class="art__name">Solo</span>
@@ -75,7 +89,7 @@ button { font-family: inherit; cursor: pointer; }
 .art:hover, .art:focus-visible { transform: translateY(-3px); filter: brightness(1.08); border-color: var(--k1); }
 .art--duell { border-style: dashed; }
 .art__name { font-size: var(--text-seite); font-weight: 800; }
-.art__text { font-size: var(--text-normal); color: var(--farbe-text-leise); max-width: 28ch; }
+.art__text { font-size: var(--text-normal); color: var(--farbe-text-leise); max-width: 28ch; min-height: 3.9em; }
 .art__stufe { font-size: var(--text-klein); color: var(--thema-stufe); font-weight: 600; }
 .fehlt { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: flex-start; }
 @media (prefers-reduced-motion: reduce) { .art { transition: none; } }
