@@ -167,11 +167,23 @@ const fensterPos = computed(() => ({
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
 .zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
 .karte { position: absolute; transform: translateY(-50%) rotate(4deg); filter: var(--held-karte-schatten); }
-.karte--bild::before { content: ''; position: absolute; inset: -12% -38%; background: var(--held-karte-halo); z-index: -1; pointer-events: none; }
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 /* Basis-Rahmen: schlichte Fläche rund um das Bild */
-.karte--basis { background: var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); }
+/* Basis-Rahmen ohne Bild: gebürstetes Metall */
+.karte--basis { border-radius: 14px; background: linear-gradient(150deg, #aab6cb 0%, #6b7b97 18%, #38465f 48%, #28344b 70%, #5a6a85 100%); }
+/* Das Bild liegt wie unter Glas: feine dunkle Kante innen und ein heller Schimmer von oben links */
+.fenster { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.28); }
+.fenster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 24%, rgba(255, 255, 255, 0) 40%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 22%);
+}
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
@@ -206,6 +218,4 @@ const fensterPos = computed(() => ({
 .held--handy .zahl__text b { font-size: 24px; }
 .held--handy .zahl__text span { font-size: 14px; }
 .held--handy .karte { grid-area: karte; position: relative; transform: rotate(3deg); margin-right: 2px; }
-.held--handy /* Basis-Rahmen: schlichte Fläche rund um das Bild */
-.karte--basis { background: var(--rahmen-schlicht-farbe); border-radius: var(--rahmen-schlicht-radius); }
 </style>
