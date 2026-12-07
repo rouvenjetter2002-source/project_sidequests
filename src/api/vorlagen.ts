@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -4745,6 +4745,152 @@ export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     mischen: true,
     hinweise: ['Wofür steht x? Für die Zahl, die wir nicht kennen.', 'Wird es mehr, weniger oder mehrfach so viel?', `Der Term ist ${term(c.art, c.n)}.`],
     erklaerung: erklaerung(c),
+  }))
+}
+
+/**
+ * Vorlage «Den Platzhalter x verstehen» (Terme und Gleichungen, Stufe 3, Lernziel tg3-platzhalter, Multiple Choice).
+ * Drei Typen: A «x kommt mehrmals vor» (16), B «Man kennt x nicht» (12), C «Wie ändert sich der Wert, wenn x um 1 wächst?» (10). 38 Aufgaben, ohne Bild.
+ */
+export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  type Antwort = { text: string; feedback: string }
+  type Fall = { id: string; schwer: Schwierigkeit; frage: string; richtig: Antwort; falsch: Antwort[]; hinweise: string[]; erklaerung: Aufgabe['erklaerung'] }
+  const faelle: Fall[] = []
+  const nebeneinander = (a: number, b: number) => Number(`${a}${b}`)
+  const nurPositiv = (liste: { zahl: number; feedback: string }[], richtig: number): Antwort[] => {
+    const aus: Antwort[] = []
+    for (const e of liste) if (e.zahl > 0 && e.zahl !== richtig && !aus.some((z) => z.text === String(e.zahl))) aus.push({ text: String(e.zahl), feedback: e.feedback })
+    for (let d = 1; aus.length < 3; d++) for (const z of [richtig + d, richtig - d]) if (aus.length < 3 && z > 0 && z !== richtig && !aus.some((e) => e.text === String(z))) aus.push({ text: String(z), feedback: 'Ersetze jedes x durch dieselbe Zahl und rechne genau.' })
+    return aus.slice(0, 3)
+  }
+
+  /* Typ A: x kommt mehrmals vor */
+  type ATyp = 'xx' | 'xxx' | 'xxm' | 'xxp' | 'xmx'
+  const nimmA = (typ: ATyp, x: number, a = 0) => {
+    const term = typ === 'xx' ? 'x + x' : typ === 'xxx' ? 'x + x + x' : typ === 'xxm' ? `x + x − ${a}` : typ === 'xxp' ? `x + x + ${a}` : 'x · x'
+    const ersetzt = term.split(' ').map((t) => (t === 'x' ? String(x) : t)).join(' ')
+    const richtig = typ === 'xx' ? 2 * x : typ === 'xxx' ? 3 * x : typ === 'xxm' ? 2 * x - a : typ === 'xxp' ? 2 * x + a : x * x
+    const liste =
+      typ === 'xx'
+        ? [{ zahl: nebeneinander(x, x), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${x} + ${x}.` }, { zahl: x, feedback: `Hier steht x zweimal. Beide x sind ${x}: ${x} + ${x}.` }, { zahl: x * x, feedback: `Zwischen den x steht ein Plus, kein Mal: ${x} + ${x}.` }]
+        : typ === 'xxx'
+          ? [{ zahl: Number(String(x).repeat(3)), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${ersetzt}.` }, { zahl: 2 * x, feedback: `Hier steht x dreimal. Alle drei x sind ${x}: ${ersetzt}.` }, { zahl: x * x * x, feedback: `Zwischen den x steht ein Plus, kein Mal: ${ersetzt}.` }]
+          : typ === 'xxm'
+            ? [{ zahl: 2 * x + a, feedback: `Hier steht ein Minus, kein Plus: ${ersetzt}.` }, { zahl: x - a, feedback: `Hier steht x zweimal. Beide x sind ${x}: ${ersetzt}.` }, { zahl: nebeneinander(x, x) - a, feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${ersetzt}.` }]
+            : typ === 'xxp'
+              ? [{ zahl: 2 * x - a, feedback: `Hier steht ein Plus, kein Minus: ${ersetzt}.` }, { zahl: x + a, feedback: `Hier steht x zweimal. Beide x sind ${x}: ${ersetzt}.` }, { zahl: nebeneinander(x, x) + a, feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${ersetzt}.` }]
+              : [{ zahl: 2 * x, feedback: `Zwischen den x steht ein Mal, kein Plus: ${ersetzt}.` }, { zahl: nebeneinander(x, x), feedback: `Die Zahlen werden nicht nebeneinander geschrieben. Rechne ${ersetzt}.` }, { zahl: x, feedback: `Hier steht x zweimal. Beide x sind ${x}: ${ersetzt}.` }]
+    const ph = (phase: 'zahl' | 'ersetzt' | 'ergebnis'): ErklaerungsPlatzhalter => ({ term, x, phase, beschriftung: phase === 'zahl' ? 'jedes x steht für eine Zahl' : undefined })
+    faelle.push({
+      id: `a-${typ}-${x}-${a}`,
+      schwer: typ === 'xx' ? 1 : typ === 'xmx' ? 3 : 2,
+      frage: `x steht für ${x}. Wie viel ist ${term}?`,
+      richtig: { text: String(richtig), feedback: `Richtig! Jedes x ist ${x}: ${ersetzt} = ${richtig}.` },
+      falsch: nurPositiv(liste, richtig),
+      hinweise: ['Jedes x wird durch dieselbe Zahl ersetzt.', `Schreibe ${ersetzt}.`, `Die Lösung ist ${richtig}.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'x ist eine Zahl', text: 'x steht für eine Zahl.\nIm Term kommt x mehrmals vor.', bild: null, platzhalter: ph('zahl') },
+          { titel: 'Jedes x, dieselbe Zahl', text: `Es heisst x = ${x}.\nJedes x wird zu ${x}.`, bild: null, platzhalter: ph('ersetzt') },
+          { titel: 'Ausrechnen', text: `Jetzt ist es eine normale Rechnung:\n${ersetzt} = ${richtig}`, bild: null, platzhalter: ph('ergebnis') },
+        ],
+        merkeTitel: 'Merke dir',
+        merkeBild: null,
+        merkePlatzhalter: ph('ersetzt'),
+        merke: 'Derselbe Buchstabe heisst: dieselbe Zahl.\nErsetze darum jedes x durch die gleiche Zahl.',
+        kontrolle: null,
+      },
+    })
+  }
+  for (const x of [4, 7, 9]) nimmA('xx', x)
+  for (const x of [3, 5, 6]) nimmA('xxx', x)
+  for (const [x, a] of [[6, 3], [8, 5], [5, 4]]) nimmA('xxm', x, a)
+  for (const [x, a] of [[4, 1], [7, 2], [9, 3]]) nimmA('xxp', x, a)
+  for (const x of [3, 4, 5, 6]) nimmA('xmx', x)
+
+  /* Typ B: Man kennt x nicht */
+  const kenntNicht = 'Das hängt davon ab, welche Zahl x ist.'
+  const nimmB = (term: string, a: number) => {
+    const plus = term.includes('+')
+    const mal = term.includes('·')
+    const wert = (x: number) => (plus ? x + a : mal ? a * x : x - a)
+    const kandidaten = [a, 2 * a, a + 1, a + 3, 10, 7, 12, 15]
+    const falsch: Antwort[] = []
+    for (const z of kandidaten) if (falsch.length < 3 && !falsch.some((e) => e.text === String(z))) falsch.push({ text: String(z), feedback: z === a ? `x ist nicht einfach weg. Man kennt die Zahl für x nicht.` : `Man weiss nicht, welche Zahl x ist. Darum kann man nicht ausrechnen.` })
+    const xs = [2, 5, 9]
+    const ph = (phase: 'zahl' | 'werte'): ErklaerungsPlatzhalter => ({ term, x: 2, phase, xs, beschriftung: phase === 'zahl' ? 'welche Zahl, wissen wir nicht' : undefined })
+    faelle.push({
+      id: `b-${term}`,
+      schwer: 2,
+      frage: `Wie viel ist ${term}?`,
+      richtig: { text: kenntNicht, feedback: `Richtig! Erst wenn man x kennt, kann man ${term} ausrechnen.` },
+      falsch,
+      hinweise: ['Wofür steht x?', 'Kennst du die Zahl für x?', 'Das Ergebnis hängt davon ab, welche Zahl x ist.'],
+      erklaerung: {
+        schritte: [
+          { titel: 'x ist eine Zahl', text: 'x steht für eine Zahl.\nWelche Zahl, wissen wir hier nicht.', bild: null, platzhalter: ph('zahl') },
+          { titel: 'Andere Zahl, anderes Ergebnis', text: `Für x = 2 ist es ${wert(2)}.\nFür x = 5 ist es ${wert(5)}.\nFür x = 9 ist es ${wert(9)}.`, bild: null, platzhalter: ph('werte') },
+        ],
+        merkeTitel: 'Merke dir',
+        merkeBild: null,
+        merkePlatzhalter: ph('zahl'),
+        merke: 'Ohne die Zahl für x hat der Term keinen festen Wert.\nDas Ergebnis hängt von x ab.',
+        kontrolle: null,
+      },
+    })
+  }
+  for (const [t, a] of [['x + 5', 5], ['x − 3', 3], ['2 · x', 2], ['x + 8', 8], ['4 · x', 4], ['x − 1', 1], ['x + 2', 2], ['3 · x', 3], ['x − 6', 6], ['6 · x', 6], ['x + 9', 9], ['5 · x', 5]] as [string, number][]) nimmB(t, a)
+
+  /* Typ C: Wie ändert sich der Wert, wenn x um 1 wächst? */
+  const nimmC = (art: 'plus' | 'minus' | 'mal', a: number) => {
+    const term = art === 'plus' ? `x + ${a}` : art === 'minus' ? `x − ${a}` : `${a} · x`
+    const d = art === 'mal' ? a : 1
+    const um = (n: number) => `Er wird um ${n} grösser.`
+    const richtig = um(d)
+    const falsch: Antwort[] =
+      art === 'plus'
+        ? [{ text: um(a), feedback: `Die ${a} bleibt immer gleich. Nur x wird um 1 grösser.` }, { text: 'Er bleibt gleich.', feedback: 'x wird grösser, also ändert sich auch der Wert.' }, { text: 'Er wird um 1 kleiner.', feedback: `Bei ${term} wird der Wert grösser, wenn x grösser wird.` }]
+        : art === 'minus'
+          ? [{ text: `Er wird um ${a} kleiner.`, feedback: `Die ${a} bleibt immer gleich. Wird x um 1 grösser, wird auch der Wert um 1 grösser.` }, { text: 'Er bleibt gleich.', feedback: 'x wird grösser, also ändert sich auch der Wert.' }, { text: 'Er wird um 1 kleiner.', feedback: `Das Minus gehört zur ${a}, nicht zu x. Wird x grösser, wird der Wert grösser.` }]
+          : [{ text: um(1), feedback: `x zählt ${a} Mal. Darum wächst der Wert um ${a}, nicht um 1.` }, { text: 'Er bleibt gleich.', feedback: 'x wird grösser, also ändert sich auch der Wert.' }, { text: `Er wird ${a} Mal so gross.`, feedback: `Er wird nicht ${a} Mal so gross, sondern um ${a} grösser.` }]
+    const ph = (delta: boolean): ErklaerungsPlatzhalter => ({ term, x: 3, phase: 'werte', xs: [3, 4], delta })
+    faelle.push({
+      id: `c-${art}-${a}`,
+      schwer: 3,
+      frage: `Der Term ${term}. Wie ändert sich sein Wert, wenn x um 1 grösser wird?`,
+      richtig: { text: richtig, feedback: art === 'mal' ? `Richtig! x zählt ${a} Mal. Wird x um 1 grösser, wächst der Wert um ${a}.` : `Richtig! Die ${a} bleibt gleich. Wird x um 1 grösser, wächst der Wert um 1.` },
+      falsch,
+      hinweise: ['Probiere x = 3 und x = 4 aus.', `Rechne ${term} für beide Zahlen aus und vergleiche.`, `Der Wert wird um ${d} grösser.`],
+      erklaerung: {
+        schritte: [
+          { titel: 'x kann sich ändern', text: 'x ist nicht immer dieselbe Zahl.\nProbiere x = 3 und x = 4.', bild: null, platzhalter: ph(false) },
+          { titel: 'Was ändert sich?', text: `x wird um 1 grösser.\nDer Wert wird um ${d} grösser.`, bild: null, platzhalter: ph(true) },
+        ],
+        merkeTitel: 'Merke dir',
+        merkeBild: null,
+        merkePlatzhalter: ph(true),
+        merke: 'Bei Plus und Minus wächst der Wert um 1.\nBei Mal wächst er um die Zahl vor x.',
+        kontrolle: null,
+      },
+    })
+  }
+  for (const a of [3, 6, 8]) nimmC('plus', a)
+  for (const a of [2, 5, 4]) nimmC('minus', a)
+  for (const a of [3, 5, 2, 4]) nimmC('mal', a)
+
+  return faelle.map((f) => ({
+    id: `term-platzhalter-${f.id}`,
+    vorlage: 'term-platzhalter',
+    schwierigkeit: f.schwer,
+    themaId,
+    stufe,
+    frage: f.frage,
+    bild: null,
+    antworten: [f.richtig, ...f.falsch.slice(0, 3)],
+    richtig: 0,
+    mischen: true,
+    hinweise: f.hinweise,
+    erklaerung: f.erklaerung,
   }))
 }
 

@@ -301,7 +301,7 @@ export interface ErklaerungsReihe {
   ruhig?: boolean
 }
 export interface Erklaerung {
-  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte }[]
+  schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
   merkeZahlenstrahl?: ErklaerungsZahlenstrahl
@@ -314,6 +314,7 @@ export interface Erklaerung {
   merkeReihe?: ErklaerungsReihe
   merkeMaschine?: ErklaerungsMaschine
   merkeGeschichte?: ErklaerungsGeschichte
+  merkePlatzhalter?: ErklaerungsPlatzhalter
   /** Der Merksatz, bleibt bei jeder Aufgabe eines Typs gleich */
   merke: string
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
@@ -540,6 +541,24 @@ export interface ErklaerungsGeschichte {
   art: 'plus' | 'minus' | 'mal'
   n: number
   phase: 'x' | 'was' | 'term' | 'merke'
+}
+
+/**
+ * Bild zu «Den Platzhalter x verstehen».
+ * term: zum Beispiel «x + x» (Stücke mit Leerzeichen getrennt). x: die Zahl für x.
+ * phase: zahl (x leuchtet im Term), ersetzt (x wird durch die Zahl ersetzt), ergebnis (Rechnung mit Ergebnis),
+ * werte (mehrere Zahlen für x untereinander mit dem jeweiligen Wert; delta zeigt dazu, um wie viel es wächst).
+ */
+export interface ErklaerungsPlatzhalter {
+  term: string
+  x: number
+  phase: 'zahl' | 'ersetzt' | 'ergebnis' | 'werte'
+  /** zahl: Beschriftung unter dem Term */
+  beschriftung?: string
+  /** werte: die Zahlen für x */
+  xs?: number[]
+  /** werte: zeigt, um wie viel x und der Wert wachsen */
+  delta?: boolean
 }
 
 export interface ErklaerungsMaschine {

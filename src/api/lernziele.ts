@@ -65,7 +65,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tg2-worte', stufe: 2, name: 'Rechnungen in Worten schreiben und lesen', vorlagen: [] },
   { id: 'tg2-gleichgewicht', stufe: 2, name: 'Gleichgewicht: Beide Seiten sind gleich gross', vorlagen: [] },
   /* Level 3 (1. Sek): Platzhalter und Terme */
-  { id: 'tg3-platzhalter', stufe: 3, name: 'Den Platzhalter x verstehen', vorlagen: [] },
+  { id: 'tg3-platzhalter', stufe: 3, name: 'Den Platzhalter x verstehen', vorlagen: ['term-platzhalter'] },
   { id: 'tg3-aufstellen', stufe: 3, name: 'Terme aufstellen', vorlagen: ['term-aufstellen'] },
   { id: 'tg3-berechnen', stufe: 3, name: 'Terme berechnen: Eine Zahl einsetzen', vorlagen: ['term-berechnen'] },
   /* Level 4 (1. Sek): Vereinfachen und einfache Gleichungen */
