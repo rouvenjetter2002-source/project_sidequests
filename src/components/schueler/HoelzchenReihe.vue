@@ -28,7 +28,7 @@ const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h
       </li>
       <li v-else class="hrr__figur">
         <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
-        <span class="hrr__bild" :style="{ height: `${hoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="folge.hell === f ? f : 0" :skala="skala" /></span>
+        <span class="hrr__bild" :style="{ height: `${hoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="folge.hell === f ? f : 0" :gruppen="folge.gruppen" :skala="skala" /></span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
     </template>

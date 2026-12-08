@@ -10,6 +10,8 @@ const props = defineProps<{
   zahlen: number[]
   plus: number
   name?: string
+  /** Zeigt eine Zeile «Rechnung» (zum Beispiel 3 · 2 + 1) statt «Dazu» */
+  rechnung?: boolean
   /** Stellen (0 = Figur 1), an denen ein Eingabefeld statt der Zahl steht */
   leer?: number[]
   werte?: string[]
@@ -37,6 +39,7 @@ const skala = computed(() => {
   return Math.min(1, platz / breit)
 })
 const spalte = computed(() => `${Math.min(150, (Math.min(typeof window === 'undefined' ? 1000 : window.innerWidth - 80, 1000) - 130) / n.value)}px`)
+const rechnungVon = (k: number) => `${props.plus} · ${k + 1} + 1`
 const luecke = (k: number) => (props.leer ?? []).indexOf(k)
 const eingabe = (k: number, e: Event) => emit('eingabe', luecke(k), (e.target as HTMLInputElement).value)
 const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'ht__luecke--richtig' : 'ht__luecke--falsch') : '')
@@ -47,12 +50,13 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
     <!-- Handy: eine Zeile pro Figur -->
     <table v-if="schmal" class="ht__tabelle ht__tabelle--schmal">
       <thead>
-        <tr><th scope="col">Figur</th><th scope="col">Bild</th><th scope="col">{{ name ?? 'Hölzchen' }}</th><th scope="col">Dazu</th></tr>
+        <tr><th scope="col">Figur</th><th scope="col">Bild</th><th v-if="rechnung" scope="col">Rechnung</th><th scope="col">{{ name ?? 'Hölzchen' }}</th><th v-if="!rechnung" scope="col">Dazu</th></tr>
       </thead>
       <tbody>
         <tr v-for="(z, k) in zahlen" :key="k">
           <th scope="row" class="ht__nr">{{ k + 1 }}</th>
           <td class="ht__bild"><HoelzchenRaster :form="form" :figur="k + 1" :skala="skala" /></td>
+          <td v-if="rechnung" class="ht__rechnung">{{ rechnungVon(k) }}</td>
           <td :class="{ 'ht__zahl': luecke(k) < 0 }">
             <input
               v-if="luecke(k) >= 0"
@@ -69,7 +73,7 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
             />
             <template v-else>{{ z }}</template>
           </td>
-          <td class="ht__plus">{{ k > 0 ? `+${plus}` : '–' }}</td>
+          <td v-if="!rechnung" class="ht__plus">{{ k > 0 ? `+${plus}` : '–' }}</td>
         </tr>
       </tbody>
     </table>
@@ -84,6 +88,10 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
         <tr class="ht__bildzeile">
           <th scope="row">Bild</th>
           <td v-for="(_, k) in zahlen" :key="k" class="ht__bild"><HoelzchenRaster :form="form" :figur="k + 1" :skala="skala" /></td>
+        </tr>
+        <tr v-if="rechnung" class="ht__rechnungszeile">
+          <th scope="row">Rechnung</th>
+          <td v-for="(_, k) in zahlen" :key="k">{{ rechnungVon(k) }}</td>
         </tr>
         <tr>
           <th scope="row">{{ name ?? 'Hölzchen' }}</th>
@@ -104,7 +112,7 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
             <template v-else>{{ z }}</template>
           </td>
         </tr>
-        <tr class="ht__pluszeile">
+        <tr v-if="!rechnung" class="ht__pluszeile">
           <th scope="row">Dazu</th>
           <td v-for="(_, k) in zahlen" :key="k">{{ k > 0 ? `+${plus}` : '–' }}</td>
         </tr>
@@ -137,5 +145,6 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
 .ht__tabelle--schmal td, .ht__tabelle--schmal .ht__nr { width: auto; padding: 8px 6px; }
 .ht__tabelle--schmal .ht__nr { text-align: center; color: var(--aufg-frage-text); font-size: 22px; background: rgba(255, 255, 255, 0.08); padding: 8px 12px; }
 .ht__tabelle--schmal .ht__luecke { max-width: 84px; height: 52px; font-size: 24px; }
+.ht__rechnungszeile td, .ht__rechnung { color: var(--aufg-gold-text); font-size: 18px; white-space: nowrap; }
 .ht__plus { color: var(--aufg-gold-text); font-size: 18px; }
 </style>

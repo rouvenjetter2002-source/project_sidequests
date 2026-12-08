@@ -6,11 +6,53 @@ import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
 
+defineProps<{ lernziel?: string }>()
 const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 </script>
 
 <template>
-  <article class="zb" aria-label="Zusammenfassung: Figurenfolgen weiterführen und darstellen">
+  <article v-if="lernziel === 'tv-figurenfolgen-term'" class="zb" aria-label="Zusammenfassung: Figurenfolgen mit einem Term beschreiben">
+    <header class="zb__titel">
+      <div class="zb__klein">Merke dir</div>
+      <p class="zb__merke">Jede Figur besteht aus <b>Gruppen</b>, dazu kommt <b>1 Hölzchen</b> am Anfang.</p>
+    </header>
+
+    <section class="zb__beispiel" aria-label="Beispiel">
+      <HoelzchenReihe :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
+      <div class="zb__regel">Figur 3: <b>3</b> Gruppen mit je <b>3</b> Hölzchen, dazu 1 (grau).</div>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">1</div>
+      <h3>Die Rechnung</h3>
+      <HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :gruppen="true" />
+      <p class="zb__rechnung">4 · 3 + 1 = <b>13</b></p>
+      <p class="zb__text">Figur 4 hat 4 Gruppen mit je 3 Hölzchen. Dazu kommt das graue Hölzchen.</p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">2</div>
+      <h3>Eine weit entfernte Figur</h3>
+      <p class="zb__rechnung">Figur 9: 3 · 9 + 1 = <b>28</b></p>
+      <p class="zb__text">Du musst nichts legen. Zuerst malnehmen, dann 1 dazu.</p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">3</div>
+      <h3>Stimmt das? «Figur 8 hat 3 · 8 = 24 Hölzchen.»</h3>
+      <p class="zb__rechnung">3 · 8 + 1 = <b>25</b></p>
+      <p class="zb__text">Nein, das stimmt nicht. Es fehlt das 1 Hölzchen am Anfang.</p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">4</div>
+      <h3>Tabelle mit Rechnung</h3>
+      <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" :rechnung="true" />
+      <p class="zb__text">Rechne jede Rechnung aus, dann hast du die Zahl.</p>
+    </section>
+  </article>
+
+  <article v-else class="zb" aria-label="Zusammenfassung: Figurenfolgen weiterführen und darstellen">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
       <p class="zb__merke">Von Figur zu Figur kommt <b>immer gleich viel</b> dazu.</p>

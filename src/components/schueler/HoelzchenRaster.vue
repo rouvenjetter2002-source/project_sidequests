@@ -18,6 +18,8 @@ const props = defineProps<{
   gelegt?: boolean[]
   gesperrt?: boolean
   hell?: number
+  /** Anzeige: Jede Figur in einer eigenen Farbe (Gruppen), das Anfangs-Hölzchen grau */
+  gruppen?: boolean
   /** Anzeige: Die Hölzchen, die zu dieser Figur neu dazukommen, erscheinen nacheinander (grün) */
   neu?: number
   /** Anzeige: Grösse (Standard 0.62) */
@@ -38,6 +40,9 @@ const masse = computed(() => hoelzchenMasse(props.form, maxFig.value))
 const breite = computed(() => masse.value.b * SK + 2 * RAND)
 const hoehe = computed(() => masse.value.h * SK + 2 * RAND)
 const px = (v: number) => v * SK + RAND
+/** Das Hölzchen am Anfang, das zu keiner Gruppe gehört: bei Quadraten und Dreiecken das erste, bei Sechsecken die linke Seite */
+const anfang = computed(() => (props.form === 'sechsecke' ? 4 : 0))
+const gruppenKlasse = (i: number, fig: number) => (props.gruppen ? (i === anfang.value ? 'hr__g0' : `hr__g${((fig - 1) % 4) + 1}`) : '')
 const voll = (i: number) => !feld.value || !!props.gelegt?.[i]
 /** Reihenfolge der neuen Hölzchen (0, 1, 2 …) für die Verzögerung */
 const neuNr = computed(() => {
@@ -97,7 +102,7 @@ function taste(i: number) {
         :stroke-width="DICKE + 2"
         stroke-linecap="round"
       />
-      <g class="hr__holz" :class="{ 'hr__holz--voll': voll(h.i), 'hr__holz--hell': hell === h.fig || neuNr.has(h.i), 'hr__holz--ein': neuNr.has(h.i), 'hr__holz--falsch': falsch?.[h.i] }" :style="neuNr.has(h.i) ? { '--d': `${0.3 + (neuNr.get(h.i) ?? 0) * 0.45}s` } : undefined">
+      <g class="hr__holz" :class="[gruppenKlasse(h.i, h.fig), { 'hr__holz--voll': voll(h.i), 'hr__holz--hell': hell === h.fig || neuNr.has(h.i), 'hr__holz--ein': neuNr.has(h.i), 'hr__holz--falsch': falsch?.[h.i] }]" :style="neuNr.has(h.i) ? { '--d': `${0.3 + (neuNr.get(h.i) ?? 0) * 0.45}s` } : undefined">
         <line class="hr__rand" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE + 3" stroke-linecap="round" />
         <line class="hr__koerper" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE" stroke-linecap="round" />
         <line class="hr__glanz" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" stroke-width="3" stroke-linecap="round" />
@@ -139,6 +144,11 @@ function taste(i: number) {
 @keyframes holz-ein { from { opacity: 0; transform: scale(0.4); } }
 .hr__rand { stroke: var(--hoelzchen-rand); transition: stroke 0.2s; }
 .hr__koerper { stroke: var(--hoelzchen); transition: stroke 0.2s; }
+.hr__g0 .hr__koerper { stroke: var(--hoelzchen-anfang); }
+.hr__g1 .hr__koerper { stroke: var(--hoelzchen-gruppe-1); }
+.hr__g2 .hr__koerper { stroke: var(--hoelzchen-gruppe-2); }
+.hr__g3 .hr__koerper { stroke: var(--hoelzchen-gruppe-3); }
+.hr__g4 .hr__koerper { stroke: var(--hoelzchen-gruppe-4); }
 .hr__glanz { stroke: var(--hoelzchen-glanz); opacity: 0.7; transform: translateY(-1.5px); }
 .hr__holz--hell { opacity: 1; transform: scale(1); }
 .hr__holz--hell:not(.hr__holz--voll) { opacity: 0.55; }

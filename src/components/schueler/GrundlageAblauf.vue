@@ -185,9 +185,9 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 
       <HoelzchenReihe v-if="folge" :folge="folge" />
 
-      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" />
+      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" />
 
-      <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.punkte" />
+      <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.blatt" :lernziel="schritt.blatt" />
 
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__unten">{{ schritt.unten }}</p>
 
@@ -225,6 +225,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
           :form="schritt.form"
           :zahlen="schritt.zahlen"
           :plus="schritt.plus"
+          :rechnung="schritt.rechnung"
           :leer="schritt.leer"
           :werte="lueckenWerte"
           :geprueft="geprueft"
@@ -265,13 +266,13 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__oben { margin: 0; max-width: 780px; font-size: 32px; font-weight: 700; line-height: 1.2; text-wrap: balance; color: var(--aufg-frage-text); }
 .ga__oben--frage { font-size: 30px; }
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
-.ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 640px; }
+.ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 720px; }
 .ga__wahl--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 .ga__option {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
   display: flex; align-items: center; justify-content: center; gap: 14px; height: 72px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 12px;
   background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 4px 0 var(--kante); color: var(--aufg-frage-text);
-  font-family: inherit; font-size: 30px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
+  font-family: inherit; font-size: 30px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
 }
 .ga__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .ga__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }

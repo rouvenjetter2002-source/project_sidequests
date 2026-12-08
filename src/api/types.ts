@@ -792,6 +792,8 @@ export interface GrundlageFolge {
   anzahl?: boolean
   /** Zeigt zwischen den Figuren «+n» */
   plus?: number
+  /** Färbt die Hölzchen in Gruppen (pro Figur eine Farbe), das erste Hölzchen der Figur 1 ist grau */
+  gruppen?: boolean
   /** Nummer einer Figur, die als gestrichelter Rahmen mit «?» gezeigt wird */
   gesucht?: number
   /** Nur Zahlen ohne Bilder: die Hölzchen-Zahlen der Figuren 1, 2, 3 … (dann zählt «bis» nicht) */
@@ -816,11 +818,11 @@ interface GrundlageFrageBasis {
 }
 /** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
-  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; punkte?: string[] }
-  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number }
+  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; blatt?: string }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number; rechnung?: boolean }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number; felder?: number })
-  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number })
+  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number; rechnung?: boolean })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
