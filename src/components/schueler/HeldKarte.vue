@@ -8,7 +8,8 @@ import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
-const props = defineProps<{ start: SchuelerStart }>()
+const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean }>()
+const emit = defineEmits<{ wechseln: [] }>()
 
 /* Der Inhalt der Karte wächst mit ihrer Höhe (Design: 336 px = Faktor 1) */
 const huelle = ref<HTMLElement | null>(null)
@@ -90,7 +91,17 @@ const fensterPos = computed(() => ({
       </div>
     </div>
 
-    <div class="karte" :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--ohne': !rahmen }" :style="handy ? kartePosHandy : kartePos">
+    <div
+      class="karte"
+      :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--ohne': !rahmen, 'karte--klick': wechselbar }"
+      :style="handy ? kartePosHandy : kartePos"
+      :role="wechselbar ? 'button' : undefined"
+      :tabindex="wechselbar ? 0 : undefined"
+      :aria-label="wechselbar ? 'Figur wechseln' : undefined"
+      @click="wechselbar && emit('wechseln')"
+      @keydown.enter.prevent="wechselbar && emit('wechseln')"
+      @keydown.space.prevent="wechselbar && emit('wechseln')"
+    >
       <div class="fenster" :style="fensterPos">
         <img v-if="figur" :src="figur" alt="" class="figur" />
         <FigurPlatzhalter v-else />
@@ -204,6 +215,8 @@ const fensterPos = computed(() => ({
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: var(--rahmen-leuchten); }
 
 /* Ohne Rahmen: weiche, runde Ecken, Schatten nach hinten und ein sanfter 3D-Rand wie bei einer Comic-Karte */
+.karte--klick { cursor: pointer; }
+.karte--klick:focus-visible { outline: 3px solid var(--farbe-akzent); outline-offset: 6px; border-radius: 6%; }
 .karte--ohne { filter: var(--karte-ohne-schatten); }
 .karte--ohne .fenster { border-radius: 6% / 4.36%; box-shadow: var(--karte-ohne-kante); }
 .karte--ohne .fenster::before {
