@@ -53,6 +53,8 @@ export {
   hubKursSchalten,
 } from './hubKurse'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
+export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT } from './hubFortschritt'
+export type { ThemenStandZeile, HilfeEintrag, HilfeGrund } from './hubFortschritt'
 /* Anmeldung der Kinder */
 export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID } from './echtesKind'
 export {

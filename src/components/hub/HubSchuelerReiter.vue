@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import AppModal from '../ui/AppModal.vue'
+import AppBadge from '../ui/AppBadge.vue'
 import KopierKnopf from '../ui/KopierKnopf.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
@@ -18,6 +19,9 @@ import {
   hubSchuelerErstellen,
   hubSchuelerLaden,
   hubSchuelerLoeschen,
+  hubHilfeLaden,
+  HILFE_TEXT,
+  type HilfeEintrag,
   initialFehler,
   vornameFehler,
   type HubKlasse,
@@ -35,15 +39,24 @@ const alleKinder = ref<HubSchueler[]>([])
 const alleKlassen = ref<HubKlasse[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
+/** Kinder dieser Klasse, die Hilfe brauchen */
+const hilfe = ref<HilfeEintrag[]>([])
+
+function hilfeVon(id: string): HilfeEintrag | undefined {
+  return hilfe.value.find((h) => h.schuelerId === id && h.klasseId === props.klasse.id)
+}
 
 async function laden() {
   ladeFehler.value = ''
   try {
-    const [inKlasse, alle, klassen] = await Promise.all([
+    const [inKlasse, alle, klassen, braucht] = await Promise.all([
       hubSchuelerLaden(props.klasse.id),
       hubSchuelerLaden(),
       hubKlassenLaden(),
+      /* Ohne Hilfe-Angaben geht die Liste trotzdem */
+      hubHilfeLaden().catch(() => []),
     ])
+    hilfe.value = braucht
     schueler.value = inKlasse
     alleKinder.value = alle
     alleKlassen.value = klassen
@@ -259,7 +272,16 @@ function schuelerText(anzahl: number): string {
         </thead>
         <tbody>
           <tr v-for="s in schueler" :key="s.id">
-            <th scope="row" class="name">{{ anzeigename(s) }}</th>
+            <th scope="row" class="name">
+              {{ anzeigename(s) }}
+              <AppBadge
+                v-if="hilfeVon(s.id)"
+                text="Hilfe"
+                variante="hilfe"
+                class="hilfe"
+                :title="hilfeVon(s.id)!.gruende.map((g) => HILFE_TEXT[g]).join(' · ')"
+              />
+            </th>
             <td class="mono">{{ s.benutzername }}</td>
             <td>
               <span v-if="s.startpasswort" class="passwort">
@@ -546,6 +568,10 @@ function schuelerText(anzahl: number): string {
 
 .name {
   font-weight: var(--gewicht-halbfett);
+}
+
+.hilfe {
+  margin-left: var(--abstand-2);
 }
 
 .passwort {

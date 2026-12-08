@@ -11,6 +11,9 @@ import {
   hubKlasseLoeschen,
   hubKlassenLaden,
   hubKlasseUmbenennen,
+  hubHilfeLaden,
+  hilfeProKlasse,
+  hilfeText,
   klassennameFehler,
   KLASSENNAME_MAX,
   type HubKlasse,
@@ -19,11 +22,15 @@ import {
 const klassen = ref<HubKlasse[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
+/** Pro Klasse: wie viele Kinder Hilfe brauchen */
+const hilfe = ref(new Map<string, number>())
 
 async function laden() {
   ladeFehler.value = ''
   try {
-    klassen.value = await hubKlassenLaden()
+    const [liste, braucht] = await Promise.all([hubKlassenLaden(), hubHilfeLaden().catch(() => null)])
+    klassen.value = liste
+    hilfe.value = braucht ? hilfeProKlasse(braucht) : new Map()
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Die Klassen konnten nicht geladen werden.'
   } finally {
@@ -122,6 +129,15 @@ async function loeschen() {
           <span class="kachel__name">{{ klasse.name }}</span>
         </RouterLink>
         <p class="kachel__anzahl">{{ schuelerText(klasse.anzahlSchueler) }}</p>
+        <p
+          v-if="klasse.anzahlSchueler > 0"
+          class="status"
+          :class="{ 'status--hilfe': (hilfe.get(klasse.id) ?? 0) > 0 }"
+          title="Hilfe brauchen Kinder, die in einem Thema 3 Runden hintereinander ohne Stern hatten oder seit 7 Tagen nicht mehr aktiv waren."
+        >
+          <span class="status__punkt" aria-hidden="true" />
+          {{ hilfeText(hilfe.get(klasse.id) ?? 0) }}
+        </p>
         <div class="kachel__fuss">
           <span class="code" :title="`Mit diesem Code melden sich die Kinder der Klasse ${klasse.name} an`">
             Code <strong>{{ klasse.code }}</strong>
@@ -283,6 +299,37 @@ async function loeschen() {
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
+}
+
+.status {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  align-self: flex-start;
+  margin: var(--abstand-3) 0 0;
+  padding: var(--abstand-1) var(--abstand-3);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-seite);
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.status__punkt {
+  width: var(--abstand-2);
+  height: var(--abstand-2);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-ok);
+}
+
+.status--hilfe {
+  color: var(--farbe-fehler);
+}
+
+.status--hilfe .status__punkt {
+  background: var(--farbe-fehler);
 }
 
 .kachel__fuss {

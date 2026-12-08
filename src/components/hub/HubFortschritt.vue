@@ -1,0 +1,135 @@
+<script setup lang="ts">
+/* Fortschritt einer Klasse: Kurs wählen, dann Kinder × Themen mit der Stufe (1–7) und dem Prozent */
+import { computed, ref, watch } from 'vue'
+import AppPillGroup from '../ui/AppPillGroup.vue'
+import AppTable, { type Spalte } from '../ui/AppTable.vue'
+import StufeFeld from '../ui/StufeFeld.vue'
+import AppIcon from '../../icons/AppIcon.vue'
+import {
+  anzeigename,
+  api,
+  GRUNDKURSE,
+  hubSchuelerLaden,
+  hubThemenStandLaden,
+  standVon,
+  type GrundkursId,
+  type HubKlasse,
+  type HubSchueler,
+  type Thema,
+  type ThemenStandZeile,
+} from '../../api'
+
+const props = defineProps<{
+  klasse: HubKlasse
+  /** Eingeschaltete Grundkurse der Klasse */
+  grundkurse: GrundkursId[]
+}>()
+
+const kurse = computed(() => GRUNDKURSE.filter((g) => props.grundkurse.includes(g.id)))
+const kurs = ref<string>(kurse.value[0]?.id ?? '')
+watch(kurse, (liste) => {
+  if (!liste.some((g) => g.id === kurs.value)) kurs.value = liste[0]?.id ?? ''
+})
+
+const kinder = ref<HubSchueler[]>([])
+const stand = ref<ThemenStandZeile[]>([])
+const themen = ref<Thema[]>([])
+const laedt = ref(true)
+const fehler = ref('')
+
+watch(
+  () => props.klasse.id,
+  async (id) => {
+    laedt.value = true
+    fehler.value = ''
+    try {
+      kinder.value = await hubSchuelerLaden(id)
+      stand.value = await hubThemenStandLaden(kinder.value.map((k) => k.id))
+    } catch (e) {
+      fehler.value = e instanceof Error ? e.message : 'Der Fortschritt konnte nicht geladen werden.'
+    } finally {
+      laedt.value = false
+    }
+  },
+  { immediate: true },
+)
+
+watch(
+  kurs,
+  async (id) => {
+    themen.value = id ? await api.getThemen(id) : []
+  },
+  { immediate: true },
+)
+
+const pillen = computed(() => kurse.value.map((g) => ({ id: g.id, label: g.name })))
+const spalten = computed<Spalte[]>(() => [
+  { key: 'name', label: 'Name' },
+  ...themen.value.map((t) => ({ key: t.id, label: t.name, ausrichtung: 'mitte' as const })),
+])
+const zeilen = computed(() => kinder.value.map((k) => ({ id: k.id, name: anzeigename(k) })))
+</script>
+
+<template>
+  <section class="fortschritt" aria-labelledby="fortschritt-titel">
+    <h2 id="fortschritt-titel">Fortschritt</h2>
+    <p v-if="fehler" class="meldung" role="alert">
+      <AppIcon name="warnung" :size="18" />
+      {{ fehler }}
+    </p>
+    <p v-else-if="laedt" class="leise">Fortschritt wird geladen …</p>
+    <p v-else-if="kurse.length === 0" class="leise">In dieser Klasse ist kein Grundkurs eingeschaltet.</p>
+    <template v-else>
+      <AppPillGroup v-model="kurs" :optionen="pillen" label="Kurs wählen" />
+      <AppTable
+        :spalten="spalten"
+        :zeilen="zeilen"
+        zeilen-key="id"
+        :beschriftung="`Fortschritt der Klasse ${klasse.name}`"
+        leer-text="In dieser Klasse sind noch keine Kinder."
+      >
+        <template v-for="t in themen" :key="t.id" #[`zelle-${t.id}`]="{ zeile }">
+          <StufeFeld
+            :stufe="standVon(stand, (zeile as { id: string }).id, t.id).stufe"
+            :prozent="standVon(stand, (zeile as { id: string }).id, t.id).prozent"
+            groesse="klein"
+          />
+        </template>
+      </AppTable>
+      <p class="leise klein">Die Zahl ist die Stufe (1–7). Darunter steht, wie weit das Kind in dieser Stufe ist.</p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.fortschritt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+  min-width: 0;
+}
+
+.fortschritt p {
+  margin: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--text-titel);
+}
+
+.leise {
+  color: var(--farbe-text-leise);
+}
+
+.klein {
+  font-size: var(--text-klein);
+}
+
+.meldung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--abstand-2);
+  color: var(--farbe-fehler);
+}
+</style>

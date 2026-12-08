@@ -2,8 +2,9 @@
 /* Reiter «Kurse» einer Klasse: pro Kurs ein Schalter, ob die Kinder der Klasse ihn sehen */
 import { computed, ref, watch } from 'vue'
 import AppToggle from '../ui/AppToggle.vue'
+import HubFortschritt from './HubFortschritt.vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, hubKursSchalten, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
+import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -63,10 +64,14 @@ async function schalten(wahl: KursWahl, wert: boolean) {
 }
 
 const anzahlAn = computed(() => an.value.size)
+/** Für die Fortschritts-Tabelle: eingeschaltete Grundkurse */
+const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.value.has(`g:${g.id}`)).map((g) => g.id))
 </script>
 
 <template>
+  <HubFortschritt v-if="!laedt" :klasse="klasse" :grundkurse="grundkurseAn" />
   <section class="kurse-reiter">
+    <h2 class="titel-oben">Welche Kurse die Klasse sieht</h2>
     <p class="leise">
       Hier wählst du, welche Kurse die Kinder der Klasse {{ klasse.name }} sehen.
       <template v-if="!laedt">Eingeschaltet: {{ anzahlAn }}.</template>
@@ -125,6 +130,19 @@ const anzahlAn = computed(() => an.value.size)
 h2 {
   margin: var(--abstand-4) 0 0;
   font-size: var(--text-titel);
+}
+
+/* Abstand zur Fortschritts-Tabelle darüber */
+.kurse-reiter {
+  margin-top: var(--abstand-6);
+}
+
+.kurse-reiter .titel-oben {
+  margin-top: 0;
+}
+
+h2:not(.titel-oben) {
+  font-size: var(--text-gross);
 }
 
 .leise {
