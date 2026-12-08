@@ -149,12 +149,17 @@ const fensterPos = computed(() => ({
   object-fit: cover;
   object-position: right center;
   display: block;
+  /* Leicht weichgezeichnet, damit sich die Karte davor abhebt. Das Vergrössern deckt die unscharfen Ränder, der Zuschnitt hält die runden Ecken. */
+  filter: var(--held-hintergrund-filter);
+  transform: scale(1.03);
+  clip-path: inset(1.456% round calc(var(--radius-held) / 1.03));
 }
 .abdunkeln {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-held);
   background: var(--held-abdunkeln);
+  box-shadow: var(--held-vignette);
 }
 .abdunkeln--wald { background: var(--held-abdunkeln-wald); }
 .links {
@@ -216,7 +221,7 @@ const fensterPos = computed(() => ({
   left: calc(73.9% - 360px * var(--faktor));
   width: calc(720px * var(--faktor));
   pointer-events: none;
-  background: radial-gradient(ellipse 50% 58% at 50% 54%, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.34) 55%, rgba(0, 0, 0, 0) 100%);
+  background: var(--held-lichtschein);
 }
 /* Das Bild liegt wie unter Glas: feine dunkle Kante innen und ein heller Schimmer von oben links */
 .fenster { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.28); }
