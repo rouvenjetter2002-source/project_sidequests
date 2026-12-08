@@ -12,6 +12,21 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
 const router = useRouter()
+/* Richtung des Seitenwechsels: nach rechts im Menü oder tiefer hinein = von rechts, sonst von links */
+const richtung = ref<'vor' | 'zurueck'>('vor')
+const tiefe = (pfad: string) => pfad.split('/').filter(Boolean).length
+watch(
+  () => route.fullPath,
+  (neu, alt) => {
+    const nach = router.resolve(neu)
+    const von = router.resolve(alt)
+    const reihenfolge = menu.map((m) => m.id)
+    const a = reihenfolge.indexOf(String(von.meta.menu ?? ''))
+    const b = reihenfolge.indexOf(String(nach.meta.menu ?? ''))
+    richtung.value = a !== b && a >= 0 && b >= 0 ? (b > a ? 'vor' : 'zurueck') : tiefe(nach.path) >= tiefe(von.path) ? 'vor' : 'zurueck'
+  },
+  { flush: 'sync' },
+)
 /** Knöpfe statt Links: so blendet der Browser unten keine Adresse ein. */
 const gehe = (ziel: string) => router.push(ziel)
 
@@ -154,9 +169,9 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
       </div>
     </header>
 
-    <main class="inhalt">
+    <main class="inhalt" :class="`richtung--${richtung}`">
       <RouterView v-if="start" v-slot="{ Component, route: seite }">
-        <Transition name="seitenwechsel" mode="out-in">
+        <Transition name="seitenwechsel">
           <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
         </Transition>
       </RouterView>
@@ -360,7 +375,8 @@ button:focus-visible {
   min-height: 0;
 }
 
-/* Weicher Seitenwechsel: der Inhalt blendet kurz ein und gleitet ein kleines Stück hoch */
+/* Weicher Seitenwechsel: die alte Seite gleitet leise zur Seite und blendet aus, die neue gleitet ein.
+   Die Teile der neuen Seite (Karte, Abschnitte) kommen einer nach dem anderen dazu. */
 .wechsel {
   flex: 1;
   display: flex;
@@ -369,11 +385,38 @@ button:focus-visible {
   min-height: 0;
   min-width: 0;
 }
+.inhalt { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
-  .seitenwechsel-enter-active { transition: opacity 260ms ease, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-  .seitenwechsel-leave-active { transition: opacity 120ms ease; }
-  .seitenwechsel-enter-from { opacity: 0; transform: translateY(12px); }
+  .seitenwechsel-enter-active { transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .seitenwechsel-enter-from { opacity: 0; }
+  .seitenwechsel-enter-active > * { animation: seite-ein 640ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .seitenwechsel-enter-active > :nth-child(2) { animation-delay: 70ms; }
+  .seitenwechsel-enter-active > :nth-child(3) { animation-delay: 140ms; }
+  .seitenwechsel-enter-active > :nth-child(4) { animation-delay: 210ms; }
+  .seitenwechsel-enter-active > :nth-child(n + 5) { animation-delay: 280ms; }
+  .seitenwechsel-leave-active {
+    position: absolute;
+    top: 24px;
+    left: var(--seitenrand);
+    right: var(--seitenrand);
+    pointer-events: none;
+    transition: opacity 220ms ease-in, transform 260ms cubic-bezier(0.4, 0, 1, 1);
+  }
   .seitenwechsel-leave-to { opacity: 0; }
+  .richtung--vor .seitenwechsel-leave-to { transform: translateX(-28px); }
+  .richtung--zurueck .seitenwechsel-leave-to { transform: translateX(28px); }
+  .richtung--vor .seitenwechsel-enter-active > * { --ein-x: 34px; }
+  .richtung--zurueck .seitenwechsel-enter-active > * { --ein-x: -34px; }
+  .aussen--handy .seitenwechsel-leave-active { top: 16px; left: var(--seitenrand-handy); right: var(--seitenrand-handy); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seitenwechsel-enter-active, .seitenwechsel-leave-active { transition: opacity 140ms ease; }
+  .seitenwechsel-enter-from, .seitenwechsel-leave-to { opacity: 0; }
+  .seitenwechsel-leave-active { position: absolute; top: 24px; left: var(--seitenrand); right: var(--seitenrand); }
+}
+@keyframes seite-ein {
+  from { opacity: 0; transform: translate3d(var(--ein-x, 0px), 22px, 0) scale(0.985); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 
 .fehlt {
