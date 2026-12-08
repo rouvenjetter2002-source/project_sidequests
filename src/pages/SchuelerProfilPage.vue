@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Profil = Sammlung (Garderobe): oben die Vorschau, darunter Reiter mit allem, was man ausrüsten kann. */
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { hintergrundBilder } from '../assets/design'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
@@ -10,6 +10,7 @@ import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
+import AufgabenVorschau from '../components/schueler/AufgabenVorschau.vue'
 
 const start = inject(startKey)
 /** Nur echte, angemeldete Kinder können ihr Passwort ändern (nicht die Beispiel-Kinder) */
@@ -65,6 +66,28 @@ const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', sel
 const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
 const markeText = (g: Gegenstand) => SELTENHEIT[g.seltenheit]
 const gesperrtText = (g: Gegenstand) => (g.quelle === 'lootbox' ? 'In Loot-Box' : 'Im Shop')
+
+/** Vorschau-Fenster: Klick auf «Weg» oder «Leiste» zeigt die Aufgabenseite mit der gewählten Figur und dem gewählten Hintergrund */
+const vorschauFortschritt = ref<'weg' | 'leiste' | null>(null)
+const vorschauLook = computed(() => (look.value && vorschauFortschritt.value ? { ...look.value, fortschritt: vorschauFortschritt.value } : null))
+const vorschauName = computed(() => (vorschauFortschritt.value === 'weg' ? 'Weg' : 'Leiste'))
+function vorschauOeffnen(g: Gegenstand) {
+  vorschauFortschritt.value = g.id === 'fortschritt-weg' ? 'weg' : 'leiste'
+}
+function vorschauSchliessen() {
+  vorschauFortschritt.value = null
+}
+function taste(e: KeyboardEvent) {
+  if (e.key === 'Escape') vorschauSchliessen()
+}
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => window.removeEventListener('keydown', taste))
+watch(tab, vorschauSchliessen)
+
+function klickBild(g: Gegenstand) {
+  if (g.kategorie === 'fortschritt') vorschauOeffnen(g)
+  else anprobieren(g)
+}
 
 function anprobieren(g: Gegenstand) {
   if (!anprobe.value || !besitz.value.has(g.id)) return
@@ -127,9 +150,10 @@ async function zuruecksetzen() {
             <span class="zaehler">{{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz</span>
           </div>
 
+          <p v-if="tab === 'fortschritt'" class="hinweis">Klicke auf «Weg» oder «Leiste», dann siehst du die Aufgabenseite mit deiner Figur und deinem Hintergrund.</p>
           <ul class="karten" :class="{ 'karten--hoch': tab === 'figur', 'karten--breit': tab === 'hintergrund' }">
             <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
-              <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id)" :aria-label="`${g.name} anprobieren`" @click="anprobieren(g)">
+              <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id) && g.kategorie !== 'fortschritt'" :aria-label="g.kategorie === 'fortschritt' ? `${g.name}: Aufgabenseite ansehen` : `${g.name} anprobieren`" @click="klickBild(g)">
                 <GegenstandBild :id="g.id" />
               </button>
               <div class="gegenstand__text">
@@ -151,6 +175,16 @@ async function zuruecksetzen() {
     </section>
 
     <PasswortAendern v-if="kind" class="abschnitt" />
+
+    <div v-if="vorschauLook" class="fenster" @click.self="vorschauSchliessen">
+      <div class="fenster__box" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel">
+        <div class="fenster__kopf">
+          <h2 id="vorschau-titel">Aufgabenseite: {{ vorschauName }}</h2>
+          <button type="button" class="knopf knopf--leise" @click="vorschauSchliessen">Schliessen</button>
+        </div>
+        <AufgabenVorschau :look="vorschauLook" />
+      </div>
+    </div>
 
     <div v-if="geaendert" class="anprobe" role="status">
       <span>Du probierst gerade etwas an. Es ist noch nicht gespeichert.</span>
@@ -235,4 +269,8 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
   .gegenstand__text strong { font-size: 17px; }
   .anprobe { bottom: calc(var(--hoehe-menue-handy) + 12px); }
 }
+.hinweis { margin: 0; color: var(--farbe-text-leise); font-size: 15px; }
+.fenster { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
+.fenster__box { display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); max-height: 100%; overflow: auto; padding: 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
+.fenster__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 </style>
