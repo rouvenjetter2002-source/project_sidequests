@@ -2,7 +2,7 @@
 /* Eine Grundlage: Schritt für Schritt (zeigen, fragen, legen, ausrechnen). Nach einer falschen Antwort (oder wenn ein Hinweis nötig war)
    kommt ein anderes Beispiel, danach weitere Fragen, bis das Kind mehrmals hintereinander richtig hat.
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { lehrpersonModus } from '../../composables/testSchueler'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
@@ -181,49 +181,45 @@ const rueck = computed<{ ok: boolean; text: string } | null>(() => {
 })
 
 function weiter() {
+  if (mehrText.value) {
+    sichtbar.value++
+    return
+  }
   if (!kannWeiter.value) return
   if (letzter.value) emit('fertig')
   else emit('stand', { ...props.stand, i: i.value + 1 })
 }
 function zurueck() {
+  if (zeigt.value && sichtbar.value > 1) {
+    sichtbar.value--
+    return
+  }
+  ganz = true
   if (i.value > 0) emit('stand', { ...props.stand, i: i.value - 1 })
   else emit('uebersicht')
 }
 const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.endsWith('-z') ? 'Nochmal erklärt' : 'Noch ein Beispiel') : `Schritt ${aktuell.value.nr} von ${props.schritte.length}`))
 
-/* Erklär-Schritte: Die Schrift kommt Satz für Satz (häppchenweise), das Bild baut sich dazu auf. Mit «Zurück» sieht man den Schritt nochmal. */
+/* Erklär-Schritte: Zuerst steht nur ein kurzer Text. Mit jedem Klick auf «Weiter» kommt der nächste Satz dazu, erst danach geht es zum nächsten Schritt.
+   «Zurück» nimmt zuerst den letzten Satz weg. */
 const zeigt = computed(() => schritt.value.art === 'zeigen' || schritt.value.art === 'tabelle')
-const mitBlatt = computed(() => schritt.value.art === 'zeigen' && !!schritt.value.blatt)
-const animiert = computed(() => zeigt.value && !mitBlatt.value)
-const schluessel = computed(() => `${aktuell.value.s.id}-${aktuell.value.nochmal ? 1 : 0}`)
 const saetze = computed(() => {
-  const t = zeigt.value ? (schritt.value as { unten: string }).unten : ''
+  const t = zeigt.value && !(schritt.value.art === 'zeigen' && schritt.value.blatt) ? (schritt.value as { unten: string }).unten : ''
   return t ? t.split(/(?<=[.!?])\s+/) : []
 })
-const sichtbar = ref(0)
-let timer: ReturnType<typeof setTimeout> | undefined
-const wenigBewegung = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-function naechsterSatz() {
-  if (sichtbar.value >= saetze.value.length) return
-  sichtbar.value++
-  if (sichtbar.value >= saetze.value.length) return
-  /* Pause: so lang, dass ein Kind den Satz lesen kann */
-  timer = setTimeout(naechsterSatz, 700 + saetze.value[sichtbar.value - 1].length * 45)
-}
+const sichtbar = ref(1)
+/** Wer von einem späteren Schritt zurückkommt, sieht den Schritt ganz */
+let ganz = false
 watch(
-  schluessel,
+  () => `${aktuell.value.s.id}-${aktuell.value.nochmal ? 1 : 0}`,
   () => {
-    clearTimeout(timer)
-    if (!animiert.value || wenigBewegung()) {
-      sichtbar.value = saetze.value.length
-      return
-    }
-    sichtbar.value = 0
-    timer = setTimeout(naechsterSatz, 900)
+    sichtbar.value = ganz ? saetze.value.length : 1
+    ganz = false
   },
   { immediate: true },
 )
-onBeforeUnmount(() => clearTimeout(timer))
+/** Zeigt der Schritt noch nicht alle Sätze, kommt mit «Weiter» der nächste dazu */
+const mehrText = computed(() => saetze.value.length > sichtbar.value)
 </script>
 
 <template>
@@ -236,17 +232,17 @@ onBeforeUnmount(() => clearTimeout(timer))
     <div class="ga__schritt">{{ schrittText }}</div>
 
     <div class="ga__mitte">
-      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" :key="schluessel" class="ga__oben" :class="{ 'ga__oben--ein': animiert }">{{ schritt.oben }}</p>
+      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__oben">{{ schritt.oben }}</p>
       <h3 v-else class="ga__oben ga__oben--frage">{{ schritt.frage }}</h3>
 
-      <HoelzchenReihe v-if="folge" :key="schluessel" :folge="folge" :animiert="animiert" />
+      <HoelzchenReihe v-if="folge" :folge="folge" />
 
-      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" :animiert="animiert" :key="schluessel" />
+      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" />
 
       <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.blatt" :lernziel="schritt.blatt" />
 
       <template v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'">
-        <p class="ga__unten"><span v-for="(t, k) in saetze" :key="k" class="ga__satz" :class="{ 'ga__satz--da': k < sichtbar }">{{ t }}{{ ' ' }}</span></p>
+        <p class="ga__unten"><span v-for="(t, k) in saetze.slice(0, sichtbar)" :key="k" class="ga__satz">{{ t }}{{ ' ' }}</span></p>
       </template>
 
       <template v-else>
@@ -311,7 +307,7 @@ onBeforeUnmount(() => clearTimeout(timer))
 
   <footer class="ga__unten-leiste">
     <button type="button" class="ga__zweit" @click="zurueck">Zurück</button>
-    <button type="button" class="ga__weiter" :disabled="!kannWeiter" @click="weiter">{{ letzter ? 'Zur Übersicht' : 'Weiter' }}</button>
+    <button type="button" class="ga__weiter" :disabled="!kannWeiter && !mehrText" @click="weiter">{{ letzter && !mehrText ? 'Zur Übersicht' : 'Weiter' }}</button>
   </footer>
 </template>
 
@@ -331,11 +327,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 .ga__oben { margin: 0; max-width: 780px; font-size: 32px; font-weight: 700; line-height: 1.2; text-wrap: balance; color: var(--aufg-frage-text); }
 .ga__oben--frage { font-size: 30px; }
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
-.ga__satz { opacity: 0; transition: opacity 0.6s ease; }
-.ga__satz--da { opacity: 1; }
-.ga__oben--ein { animation: ga-oben-ein 0.6s ease-out backwards; }
-@keyframes ga-oben-ein { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .ga__satz { transition: none; } .ga__oben--ein { animation: none; } }
+/* Der neue Satz blendet kurz ein */
+.ga__satz:last-child { animation: ga-satz-ein 0.4s ease-out; }
+@keyframes ga-satz-ein { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ga__satz:last-child { animation: none; } }
 .ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 720px; }
 .ga__wahl--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 .ga__option {

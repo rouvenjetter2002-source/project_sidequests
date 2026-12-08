@@ -68,14 +68,3 @@ export function hoelzchenMasse(form: HoelzchenForm, m: number): { b: number; h: 
   const pl = hoelzchenPlaetze(form, m)
   return { b: Math.max(...pl.map((p) => Math.max(p.x1, p.x2))), h: Math.max(...pl.map((p) => Math.max(p.y1, p.y2))) }
 }
-
-/* Aufbau-Animation einer Figurenfolge: Zuerst erscheint, was von der Figur davor schon da ist (AUFBAU_ALT Sekunden),
-   danach fliegen die neuen Hölzchen nacheinander an ihren Platz (je AUFBAU_SCHRITT Sekunden), am Ende eine kurze Pause. */
-export const AUFBAU_ALT = 0.5
-export const AUFBAU_SCHRITT = 0.4
-export const AUFBAU_PAUSE = 0.4
-/** Wie lange der Aufbau von Figur f dauert (in Sekunden) */
-export function aufbauDauer(form: HoelzchenForm, f: number): number {
-  const neu = hoelzchenPlaetze(form, f).filter((h) => h.fig === f).length
-  return (f > 1 ? AUFBAU_ALT : 0) + neu * AUFBAU_SCHRITT + AUFBAU_PAUSE
-}
