@@ -47,7 +47,7 @@ async function waehle(id: string) {
       <AppButton text="Aufgaben-Verlauf zurücksetzen" variante="sekundaer" @click="verlaufZuruecksetzen" />
       <p v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alle Aufgaben sind wieder frisch.</p>
     </AppPanel>
-    <p><RouterLink to="/lehrperson">‹ Zurück zum Lehrer-Hub</RouterLink></p>
+    <p><RouterLink to="/lehrperson-test">‹ Zurück zum Lehrer-Hub</RouterLink></p>
   </main>
 </template>
 

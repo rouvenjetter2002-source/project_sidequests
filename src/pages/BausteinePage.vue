@@ -75,7 +75,7 @@ function datum(iso: string | null): string {
         <AppButton text="Bearbeiten" icon="stift" nur-icon groesse="klein" variante="sekundaer" />
       </div>
       <p class="leise">Router-Wechsel per Knopf:</p>
-      <AppButton text="Zu Klasse 5b" icon="personen" variante="sekundaer" @click="router.push('/lehrperson/klasse/1')" />
+      <AppButton text="Zu Klasse 5b" icon="personen" variante="sekundaer" @click="router.push('/lehrperson-test/klasse/1')" />
     </AppPanel>
 
     <AppPanel titel="AppInput">

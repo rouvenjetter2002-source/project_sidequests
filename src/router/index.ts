@@ -21,15 +21,22 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/lehrperson' },
-    /* Alte Adresse (blieb bei manchen Geräten gespeichert): leitet auf die neue um */
-    { path: '/lehrer/:rest(.*)*', redirect: (to) => `/lehrperson/${[to.params.rest].flat().filter(Boolean).join('/')}` },
+    /* Alte Adresse (blieb bei manchen Geräten gespeichert): leitet auf den alten Lehrer-Bereich um */
+    { path: '/lehrer/:rest(.*)*', redirect: (to) => `/lehrperson-test/${[to.params.rest].flat().filter(Boolean).join('/')}` },
     {
       path: '/anmelden',
       component: () => import('../pages/AnmeldenPage.vue'),
       meta: { titel: 'Anmelden' },
     },
+    /* Neuer Lehrer-Hub (im Aufbau) */
     {
       path: '/lehrperson',
+      component: () => import('../pages/LehrerHubPage.vue'),
+      meta: { titel: 'Lehrer-Hub' },
+    },
+    /* Alter Lehrer-Bereich, bleibt zum Testen */
+    {
+      path: '/lehrperson-test',
       component: LehrerLayout,
       children: [
         {
