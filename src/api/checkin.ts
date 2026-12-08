@@ -75,30 +75,34 @@ const mittel = (z: Zufall): CheckInFrage[] => {
   ]
 }
 
-/* Leicht (für C-Schüler): nur Quadrate und Dreiecke, kleine Zahlen, keine Buchstaben, sehr kurze Texte.
-   Nur die Lernziele A und B, je 2 Fragen. Der Term kommt nur in Worten vor («6 mal 3, plus 1»). Falsch sind nur zwei typische Fehler. */
+/* Leicht (für C-Schüler): nur Quadrate und Dreiecke, alle Zahlen höchstens 20, keine Buchstaben, sehr kurze Texte.
+   Nur die Lernziele A und B, je 2 Fragen. Der Term kommt nur in Worten vor («6 mal 3, plus 1»). Falsch sind nur zwei typische Fehler.
+   Jede Person bekommt andere Aufgaben: Form, Figurnummern und die Reihenfolge der Antworten werden pro Durchgang gewürfelt. */
 const leicht = (z: Zufall): CheckInFrage[] => {
   const [fa, fb] = mische(z, ['quadrate', 'dreiecke'] as HoelzchenForm[])
   const wa = hoelzchenZuwachs(fa)
   const wb = hoelzchenZuwachs(fb)
-  /* 1. Figur 4 legen */
-  /* 2. Figur 5: richtig; falsch: Figur 4 (ein Schritt zu wenig) und das +1 am Anfang vergessen */
-  const c2 = hoelzchenAnzahl(fb, 5)
-  const zahlen2 = [c2, c2 - wb, c2 - 1].sort((x, y) => x - y)
+  /* 1. Figur legen (4 oder 5) */
+  const n1 = zwischen(z, 4, 5)
+  /* 2. Wie viele Hölzchen hat Figur 5 oder 6? Falsch: die Figur davor (ein Schritt zu wenig) und das +1 am Anfang vergessen */
+  const n2 = zwischen(z, 5, 6)
+  const c2 = hoelzchenAnzahl(fb, n2)
+  const zahlen2 = mische(z, [c2, c2 - wb, c2 - 1])
   /* 3. Wie viele kommen dazu? Falsch: eine ganze Figur (zu viel) und eins zu wenig */
-  const zahlen3 = [wa, wa + 1, wa - 1].sort((x, y) => x - y)
-  /* 4. «6 mal w, plus 1». Falsch: das +1 vergessen, oder zuerst +1 gerechnet (w mal 7) */
-  const r4 = wb * 6 + 1
-  const zahlen4 = [r4, wb * 6, wb * 7].sort((x, y) => x - y)
+  const zahlen3 = mische(z, [wa, wa + 1, wa - 1])
+  /* 4. «n mal w, plus 1» mit n = 4 bis 6. Falsch: das +1 vergessen, oder mal und plus verwechselt (n + w + 1) */
+  const n4 = zwischen(z, 4, 6)
+  const r4 = wb * n4 + 1
+  const zahlen4 = mische(z, [r4, wb * n4, n4 + wb + 1])
   return [
-    { id: 'l1', lernziel: A, text: 'Lege Figur 4.', legen: true, folge: { form: fa, n: 4, zeige: [1, 2, 3] }, weg: `Figur 4 hat ${hoelzchenAnzahl(fa, 4)} Hölzchen. Es kommen immer ${wa} dazu.` },
+    { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: fa, n: n1, zeige: [1, 2, 3] }, weg: `Figur ${n1} hat ${hoelzchenAnzahl(fa, n1)} Hölzchen. Es kommen immer ${wa} dazu.` },
     {
       id: 'l2',
       lernziel: A,
-      text: 'Wie viele Hölzchen hat Figur 5?',
-      folge: { form: fb, n: 5, zeige: [1, 2, 3] },
+      text: `Wie viele Hölzchen hat Figur ${n2}?`,
+      folge: { form: fb, n: n2, zeige: [1, 2, 3] },
       wahl: { antworten: zahlen2.map(String), richtig: zahlen2.indexOf(c2) },
-      weg: `Figur 5 hat ${c2}. Immer +${wb}.`,
+      weg: `Figur ${n2} hat ${c2}. Immer +${wb}.`,
     },
     {
       id: 'l3',
@@ -111,10 +115,10 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     {
       id: 'l4',
       lernziel: B,
-      text: `Figur 6: 6 mal\u00a0${wb}, plus\u00a01. Wie viele Hölzchen sind das?`,
+      text: `Figur ${n4}: ${n4} mal\u00a0${wb}, plus\u00a01. Wie viele Hölzchen sind das?`,
       folge: { form: fb, n: 0, zeige: [1, 2, 3] },
       wahl: { antworten: zahlen4.map(String), richtig: zahlen4.indexOf(r4) },
-      weg: `6 mal ${wb} ist ${wb * 6}. Plus 1 ist ${r4}.`,
+      weg: `${n4} mal ${wb} ist ${wb * n4}. Plus 1 ist ${r4}.`,
     },
   ]
 }

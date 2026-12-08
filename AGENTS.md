@@ -15,6 +15,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - **Zuerst ein kurzer Plan** (höchstens 15 Zeilen), dann «Soll ich loslegen?». Danach in kleinen Schritten.
 - Eine Änderung pro Schritt, dann kurz prüfen. Kleine, beschriebene Commits auf Deutsch.
 - Am Ende: **Testliste** (was anklicken, was soll passieren) und **Liste offener Punkte**.
+- **Jede Person bekommt andere Aufgaben**, damit man nicht abschreiben kann: Zahlen, Formen und Figurnummern werden pro Kind und Durchgang gewürfelt, und die Reihenfolge der Antworten wird gemischt (Check-In und Grundlagen).
 - Das Kontingent der Lehrperson schonen: nie ganze grosse Dateien lesen, gezielt suchen.
 
 - **Jede Aufgabe gehört zu einem Lernziel.** Jede neue Vorlage wird in `src/api/lernziele.ts` einem Lernziel zugeordnet (auch ab Level 4). Eine Runde prüft jedes Lernziel der Stufe; ein Stern bedeutet: alle Lernziele erreicht (alle Fragen richtig, nur wenige Hinweise).
@@ -27,6 +28,7 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Der Term kommt zuletzt und gestützt** (zuerst als Lückensatz in Worten, erst danach als Term). Kein Term im Check-In, bevor er erklärt wurde.
 - **Hilfe zuerst über Bild oder Tabelle**, nicht über den Term. Das Bild bleibt beim Rechnen sichtbar.
 - **Check-In:** mindestens 2 Fragen pro Lernziel. Er beginnt leicht und steigt langsam an. Falsche Antworten sind nur 1 bis 2 typische Fehler, nicht vier ähnliche.
+- **Zahlen höchstens 20.** Nur Figurenformen mit kleinem Zuwachs (+2 oder +3), keine Sechsecke. Höchstens Figur 6.
 - Der Check-In darf ein Kind nicht entmutigen: Die ersten Fragen sind lösbar, «Weiss ich nicht» bleibt möglich.
 
 ## Erklärungen (Karten mit Bild und Animation)
