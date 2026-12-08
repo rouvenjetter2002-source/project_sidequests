@@ -28,7 +28,7 @@ const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
 const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
 /* Der schlichte Rahmen wird aus Farbverläufen gebaut (scharf bei jeder Grösse), alle anderen sind Bilder */
-const rahmen = computed(() => (s.value.rahmen && s.value.rahmen !== 'schlicht' ? rahmenBilder[s.value.rahmen] : undefined))
+const rahmen = computed(() => (s.value.rahmen && s.value.rahmen !== 'schlicht' && s.value.rahmen !== 'silber' ? rahmenBilder[s.value.rahmen] : undefined))
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
 const lang = computed(() => s.value.spielername.length > 10)
@@ -83,7 +83,7 @@ const fensterPos = computed(() => ({
       </div>
     </div>
 
-    <div class="karte" :class="{ 'karte--handy': handy, 'karte--basis': !rahmen, 'karte--bild': !!hintergrund }" :style="handy ? kartePosHandy : kartePos">
+    <div class="karte" :class="{ 'karte--handy': handy, 'karte--basis': !rahmen, 'karte--silber': s.rahmen === 'silber', 'karte--bild': !!hintergrund }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
         <img v-if="figur" :src="figur" alt="" class="figur" />
         <FigurPlatzhalter v-else />
@@ -194,6 +194,11 @@ const fensterPos = computed(() => ({
     inset 0 calc(2px * var(--f)) 0 rgba(255, 255, 255, 0.55),
     inset 0 calc(-2px * var(--f)) 0 rgba(0, 0, 0, 0.5),
     inset 0 0 calc(10px * var(--f)) rgba(0, 0, 0, 0.35);
+}
+.karte--silber {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0.03) 1px 2px),
+    linear-gradient(145deg, #ffffff 0%, #d9dce2 10%, #a9adb6 28%, #7d818a 50%, #b4b8c0 72%, #eef0f3 90%, #c9ccd2 100%);
 }
 .karte--basis::before {
   content: '';

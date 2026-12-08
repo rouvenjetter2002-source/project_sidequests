@@ -101,16 +101,20 @@ const SILBER: RahmenMass = {
   fenster: { links: 6.15, oben: 6.25, breite: 87.7, hoehe: 85.09 },
 }
 
+/* Rahmen aus Farbverläufen (schlicht, silber): gleich dick (10 px), das Fenster hat genau das Seitenverhältnis der Karten (1440 × 1980),
+   deshalb sieht man die ganze Karte und nichts wird abgeschnitten */
+const GEZEICHNET: RahmenMass = {
+  rechts: 220.5,
+  oben: 4.85,
+  breite: 250,
+  hoehe: 336.3,
+  fenster: { links: 4, oben: 2.97, breite: 92, hoehe: 94.06 },
+}
+
 export const rahmenMasse: Record<string, RahmenMass> = {
-  silber: SILBER,
+  silber: GEZEICHNET,
   /* Der schlichte Rahmen ist aus Farbverläufen gebaut: gleichmässig dick, Fenster überall gleich weit vom Rand */
-  schlicht: {
-    rechts: 220.5,
-    oben: -14.5,
-    breite: 250,
-    hoehe: 375,
-    fenster: { links: 4.6, oben: 3.1, breite: 90.8, hoehe: 93.8 },
-  },
+  schlicht: GEZEICHNET,
   drachenschuppen: {
     rechts: 220.3,
     oben: -12.9,
