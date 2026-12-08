@@ -452,7 +452,7 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
     /* Ein normales Kind sieht (vorerst) nur sich selbst. Später: Mitschüler mit ihren Spielernamen. */
     alle = [eintrag(s, start.schueler.spielername, true)]
   } else if (klasseId === '1') {
-    alle = schueler.filter((k) => k.klasseId === '1').map((k) => eintrag(k, k.name, false))
+    alle = schueler.filter((k) => k.klasseId === '1').map((k) => eintrag(k, k.name, k.id === s.id))
   } else {
     alle = (RANGLISTE_NAMEN[klasseId] ?? []).map((name, i): RanglistenEintrag => {
       const gesamt = 98 - i * 6 - (i % 3)
@@ -467,6 +467,8 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
         sterne: zeitraum === 'gesamt' ? Math.max(1, gesamt) : Math.max(1, Math.round(gesamt / 3)), ich: false,
       }
     })
+    /* Auch die Lehrperson sieht sich selbst in der Rangliste (wie ein Kind, das neu dazukommt) */
+    alle.push(eintrag(s, s.name, true))
   }
   alle.sort((a, b) => b.sterne - a.sterne)
   alle.forEach((e, i) => { e.platz = i + 1 })

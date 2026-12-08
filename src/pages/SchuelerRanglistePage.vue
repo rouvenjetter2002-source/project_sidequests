@@ -19,7 +19,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </script>
 
 <template>
-  <section v-if="liste" class="rangliste">
+  <section v-if="liste" class="rangliste" :style="{ '--rl-n': liste.eintraege.length + (liste.ich ? 1 : 0) }">
     <header class="kopf">
       <h1>Rangliste</h1>
       <div class="reiter" role="tablist">
@@ -51,7 +51,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </template>
 
 <style scoped>
-.rangliste { --rl-hoehe: clamp(50px, calc((100vh - 380px) / 11), 76px); display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px; min-width: 0; }
+.rangliste { --rl-hoehe: min(72px, calc(562px / var(--rl-n, 11))); display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; min-width: 0; }
 .kopf { display: flex; align-items: baseline; gap: 36px; flex-wrap: wrap; }
 h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 800; }
 .reiter { display: flex; gap: 28px; }
@@ -79,8 +79,8 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
   display: grid;
   grid-template-columns: var(--rl-spalten);
   padding-top: 6px;
+  font-size: 13px;
   border-top: 1px solid var(--farbe-linie);
-  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   color: var(--rl-kopf);
@@ -92,7 +92,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
 .liste { padding: 2px 0 6px; }
 
 .leise { margin: 6px 0 0; text-align: center; font-size: var(--text-normal); color: var(--farbe-text-leise); }
-.dein { display: flex; flex-direction: column; gap: 12px; }
+.dein { display: flex; flex-direction: column; gap: 6px; }
 .dein__titel { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 12px; font-weight: 600; color: var(--rl-kopf); }
 .dein__titel::before, .dein__titel::after { content: ''; flex: 1; height: 1px; background: var(--farbe-linie); }
 
@@ -101,7 +101,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
   .spalten > :nth-child(3), .spalten > :nth-child(4) { display: none; }
   .kopf { gap: 10px 24px; }
   h1 { font-size: 30px; }
-  .rangliste { --rl-hoehe: 62px; }
+  .rangliste { --rl-hoehe: 62px; padding-bottom: 28px; }
   .klasse { width: 100%; margin-left: 0; justify-content: space-between; }
 }
 </style>
