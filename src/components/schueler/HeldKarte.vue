@@ -48,6 +48,14 @@ const kartePosHandy = computed(() => ({
   width: `${mass.value.breite * 0.58}px`,
   height: `${mass.value.hoehe * 0.58}px`,
 }))
+/* Ragt die Karte über den Hintergrund hinaus, bekommt die Seite oben und unten genau so viel Platz dazu (plus ein kleiner Abstand).
+   So berührt der Rahmen weder die Linie unter dem Menü noch die Überschrift darunter. */
+const platz = computed(() => {
+  if (handy.value) return {}
+  const ueberOben = Math.max(0, -mass.value.oben) * faktor.value
+  const ueberUnten = Math.max(0, mass.value.oben + mass.value.hoehe - 336) * faktor.value
+  return { marginTop: `${Math.round(ueberOben + 16)}px`, marginBottom: `${Math.round(ueberUnten + 16)}px` }
+})
 const fensterPos = computed(() => ({
   left: `${mass.value.fenster.links}%`,
   top: `${mass.value.fenster.oben}%`,
@@ -57,7 +65,7 @@ const fensterPos = computed(() => ({
 </script>
 
 <template>
-  <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor }">
+  <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz }">
     <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
     <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
