@@ -106,6 +106,7 @@ function setzen(i: number, wert: boolean) {
 <style scoped>
 .cf { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); width: 100%; }
 .cf__frage { margin: 0; align-self: flex-start; font-size: max(28px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; color: var(--aufg-frage-text); text-wrap: pretty; }
+@media (max-width: 760px) { .cf__frage { font-size: 26px; } }
 .cf :deep(.folge) { align-self: stretch; }
 .cf__feld { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
 .cf__feld-kopf { margin: 0; font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
