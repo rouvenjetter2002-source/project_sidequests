@@ -104,6 +104,7 @@ const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.v
           <AppToggle
             :model-value="an.has(k.id)"
             :label="k.name"
+            hinweis="Sichtbar für die Kinder, sobald der Kurs Themen hat (kommt mit dem Aufgaben-Editor)."
             :gesperrt="speichert.has(k.id)"
             @update:model-value="schalten({ kursId: k.id }, $event)"
           />
