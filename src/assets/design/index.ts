@@ -16,8 +16,6 @@ function sammle(module: Record<string, string>): Record<string, string> {
 }
 
 /** Kartenbild jeder Figur: die Figur in ihrer Szene (Dateiname = Figur, z. B. karten/katze.webp) */
-/** Die Karte oben ist schräg gestellt: Der Browser rechnet schräge Bilder gröber herunter. Darum gibt es sie in 1080 Pixeln Breite (aus dem Original), so bleibt sie scharf. */
-export const figurKartenHero = sammle(import.meta.glob<string>('./karten-hero/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const figurKarten = sammle(import.meta.glob<string>('./karten/*.webp', { eager: true, query: '?url', import: 'default' }))
 /**
  * Freigestellte Katze (ohne Hintergrund), aus einem Video: Anlauf (start), ein Schritt zum Wiederholen (lauf),

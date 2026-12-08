@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
-import { figurKarten, figurKartenHero, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
+import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
@@ -26,7 +26,7 @@ onBeforeUnmount(() => beobachter?.disconnect())
 const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
-const figur = computed(() => (s.value.figur ? (figurKartenHero[s.value.figur] ?? figurKarten[s.value.figur]) : undefined))
+const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
 /* Der schlichte Rahmen wird aus Farbverläufen gebaut (scharf bei jeder Grösse), alle anderen sind Bilder */
 const rahmen = computed(() => (s.value.rahmen && s.value.rahmen !== 'schlicht' && s.value.rahmen !== 'silber' ? rahmenBilder[s.value.rahmen] : undefined))
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
