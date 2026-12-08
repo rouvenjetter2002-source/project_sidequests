@@ -839,6 +839,8 @@ export interface GrundlageFolge {
   bis: number
   /** Nummer der Figur (oder mehrerer Figuren), deren neue Hölzchen leuchten */
   hell?: number | number[]
+  /** Platz für so viele Figuren reservieren (damit nichts verrutscht, wenn «bis» von Satz zu Satz grösser wird) */
+  platz?: number
   /** Nur diese Figuren sind deutlich zu sehen, die anderen werden blass */
   fokus?: number[]
   /** Bei Gruppen: diese Gruppen (1, 2, 3 …) leuchten, in jeder Figur */

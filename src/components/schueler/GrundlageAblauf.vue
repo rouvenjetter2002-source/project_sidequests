@@ -97,7 +97,7 @@ function lehrLoesen(richtig: boolean) {
 const folge = computed(() => {
   const s = schritt.value
   if (s.art === 'tabelle' || s.art === 'luecken') return null
-  if (s.art === 'zeigen' && s.folge && jetzt.value?.folge) return { ...s.folge, ...jetzt.value.folge }
+  if (s.art === 'zeigen' && s.folge && jetztFolge.value) return { ...s.folge, ...jetztFolge.value }
   if (s.art !== 'frage') return s.folge
   return geprueft.value || hinweis.value >= 2 ? { ...s.folge, hell: s.hinweisLeuchten } : s.folge
 })
@@ -218,6 +218,11 @@ const sichtbarerText = computed(() => {
   return saetze.value.slice(von, bis)
 })
 const jetzt = computed(() => haeppchen.value[Math.min(sichtbar.value, haeppchen.value.length) - 1])
+/** Das Bild, das zum aktuellen Satz gehört: Hat ein Satz kein eigenes Bild, bleibt das Bild des Satzes davor stehen */
+const jetztFolge = computed(() => {
+  for (let k = Math.min(sichtbar.value, haeppchen.value.length) - 1; k >= 0; k--) if (haeppchen.value[k].folge) return haeppchen.value[k].folge
+  return undefined
+})
 const sichtbar = ref(1)
 /** Wer von einem späteren Schritt zurückkommt, sieht den Schritt ganz */
 let ganz = false
