@@ -23,7 +23,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 
 ## Leicht-Lektionen (Niveau «leicht», für C-Schüler)
 Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
-- **Sehr kurze Texte.** C-Schüler können nicht gut lesen. Pro Erklärung, Hinweis und Rückmeldung höchstens 1 bis 2 kurze Sätze (etwa 8 Wörter pro Satz). Einfache Wörter, Bilder und Zahlen statt Text.
+- **Kurze, einfache Sätze, aber verständlich.** C-Schüler können nicht gut lesen, brauchen aber eine echte Erklärung: nicht zu wenig Text. Etwa 8 bis 10 Wörter pro Satz, so viele Sätze, wie zum Verstehen nötig sind (Erklärung meist 3 bis 4 Sätze). Immer sagen **warum** (nicht nur «Rechne 10 + 9»), mit Bild, Farbe oder einem Alltagsvergleich (zum Beispiel Schachteln mit Stiften). Jede Rechnung zusätzlich in Worten lesen («3 mal 4, plus 1»). Fehlerrückmeldung: zeigen, **welches Stück** falsch ist.
 - **Kleine Schritte.** Zuerst weiterzeichnen und zählen, dann die Regel erkennen («immer +2»), dann eine Tabelle, dann weit entfernte Figuren. Kleine Zahlen.
 - **Der Term kommt zuletzt und gestützt** (zuerst als Lückensatz in Worten, erst danach als Term). Kein Term im Check-In, bevor er erklärt wurde.
 - **Hilfe zuerst über Bild oder Tabelle**, nicht über den Term. Das Bild bleibt beim Rechnen sichtbar.
