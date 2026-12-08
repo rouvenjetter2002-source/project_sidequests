@@ -1,19 +1,23 @@
 <script setup lang="ts">
 /* Grosse Feier, wenn man etwas gekauft hat: Blitz, Lichtstrahlen, Wellen, Konfetti, Funken und die umgedrehte Karte. */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
-import type { Gegenstand } from '../../api'
-import GegenstandBild from './GegenstandBild.vue'
+import { onBeforeUnmount, onMounted } from 'vue'
 
-const props = defineProps<{ gegenstand: Gegenstand; zaehlerText: string }>()
-const emit = defineEmits<{ zu: []; ausruesten: [] }>()
+/* Allgemeine Feier: Kauf, neuer Rang, neues Abzeichen. Die Karte in der Mitte kommt als Inhalt (Slot) herein. */
+const props = defineProps<{
+  seltenheit: 'gewoehnlich' | 'selten' | 'episch' | 'legendaer'
+  /** Kleine Marke über der Karte, z. B. «Episch» oder «Neuer Rang» */
+  pille: string
+  name: string
+  text: string
+  knopf: string
+  form: 'hoch' | 'breit' | 'quadrat'
+}>()
+const emit = defineEmits<{ zu: []; weiter: [] }>()
 
-const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
 const FARBEN = ['var(--feier-1)', 'var(--feier-2)', 'var(--feier-weiss)', 'var(--aufg-richtig-2)', 'var(--seltenheit-legendaer)', 'var(--seltenheit-selten)']
 const ANZAHL = { gewoehnlich: 42, selten: 58, episch: 78, legendaer: 112 }
-
-const form = computed(() => (props.gegenstand.kategorie === 'hintergrund' ? 'breit' : props.gegenstand.kategorie === 'figur' || props.gegenstand.kategorie === 'rahmen' ? 'hoch' : 'quadrat'))
 /* Zufallswerte einmal beim Öffnen */
-const konfetti = Array.from({ length: ANZAHL[props.gegenstand.seltenheit] }, (_, i) => ({
+const konfetti = Array.from({ length: ANZAHL[props.seltenheit] }, (_, i) => ({
   links: Math.random() * 100,
   dauer: 3.2 + Math.random() * 3.4,
   verzoegerung: 0.5 + Math.random() * 4,
@@ -31,7 +35,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 </script>
 
 <template>
-  <div class="kf" :class="`kf--${gegenstand.seltenheit}`" role="dialog" aria-modal="true" aria-labelledby="kf-name">
+  <div class="kf" :class="`kf--${seltenheit}`" role="dialog" aria-modal="true" aria-labelledby="kf-name">
     <div class="kf__blitz" aria-hidden="true" />
     <div class="kf__strahlen" aria-hidden="true" />
     <div class="kf__strahlen kf__strahlen--zwei" aria-hidden="true" />
@@ -55,14 +59,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
     </button>
 
     <div class="kf__buehne">
-      <span class="kf__pille">{{ SELTENHEIT[gegenstand.seltenheit] }}</span>
+      <span class="kf__pille">{{ pille }}</span>
       <div class="kf__karte" :class="`kf__karte--${form}`">
-        <div class="kf__bild"><GegenstandBild :id="gegenstand.id" /></div>
+        <div class="kf__bild"><slot /></div>
         <span class="kf__glanz" aria-hidden="true" />
       </div>
-      <h2 id="kf-name" class="kf__name">{{ gegenstand.name }}</h2>
-      <p class="kf__text">{{ zaehlerText }}</p>
-      <button type="button" class="kf__knopf" @click="emit('ausruesten')">Jetzt ausrüsten</button>
+      <h2 id="kf-name" class="kf__name">{{ name }}</h2>
+      <p class="kf__text">{{ text }}</p>
+      <button type="button" class="kf__knopf" @click="emit('weiter')">{{ knopf }}</button>
     </div>
   </div>
 </template>

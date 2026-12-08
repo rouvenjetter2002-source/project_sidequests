@@ -19,6 +19,7 @@ import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
+import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -688,13 +689,20 @@ async function abschliessen() {
   }
   if (uebung.value) {
     const gesamt = r.aufgaben.length
-    ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null }
+    ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
   } else {
     ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value)
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
   }
   phase.value = 'ende'
-  if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
+  /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
+  if (ergebnis.value.neuerRang || ergebnis.value.neueAbzeichen.length > 0) belohnungsFeier.value = true
+  else if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
+}
+const belohnungsFeier = ref(false)
+function feierFertig() {
+  belohnungsFeier.value = false
+  if (ergebnis.value?.stern && runde.value?.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
 }
 
 /** Nur die falsch beantworteten Aufgaben nochmals: Coins ja (1 pro richtige), Stern nein */
@@ -1096,6 +1104,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Ende des Duells -->
     <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :einsatz="duell.einsatz" @revanche="laden" @fertig="beenden" />
+
+    <BelohnungsFeier v-if="belohnungsFeier && ergebnis" :rang="ergebnis.neuerRang" :abzeichen="ergebnis.neueAbzeichen" @fertig="feierFertig" />
 
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg }" aria-live="polite">

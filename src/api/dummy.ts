@@ -10,7 +10,7 @@ import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -165,6 +165,49 @@ const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL,
 const AUSRUESTUNG_SCHLUESSEL = 'sidequests-test-ausruestung'
 const ausruestungen = ladeJson<Record<string, Partial<Ausruestung>>>(AUSRUESTUNG_SCHLUESSEL, {})
 /* Was jedes Kind im Shop gekauft hat: im Browser gemerkt */
+/* An welchen Tagen ein Kind geübt hat (für die Flammen): im Browser gemerkt */
+const TAGE_SCHLUESSEL = 'sidequests-test-uebungstage'
+const uebungstage = ladeJson<Record<string, string[]>>(TAGE_SCHLUESSEL, {})
+const tagText = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const vorTagen = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d }
+/** Alle Tage, an denen das Kind geübt hat. Ohne gemerkte Tage zählt die Serie des Beispiel-Kinds rückwärts ab heute. */
+function geuebteTage(s: Schueler): Set<string> {
+  const gemerkt = uebungstage[s.id] ?? []
+  const set = new Set(gemerkt)
+  if (gemerkt.length === 0) for (let i = 0; i < s.serie; i++) set.add(tagText(vorTagen(i)))
+  return set
+}
+/** Heute wurde geübt: Flamme für heute, Serie neu zählen */
+function markiereUebung(s: Schueler) {
+  const set = geuebteTage(s)
+  const heute = tagText(new Date())
+  set.add(heute)
+  uebungstage[s.id] = [...set]
+  speichereJson(TAGE_SCHLUESSEL, uebungstage)
+  let serie = 0
+  while (set.has(tagText(vorTagen(serie)))) serie += 1
+  s.serie = serie
+}
+/** Serie in Tagen: aus den gemerkten Übungstagen, sonst die Zahl des Beispiel-Kinds. Gestern geübt, heute noch nicht: die Serie bleibt. */
+function serieVon(s: Schueler): number {
+  if ((uebungstage[s.id] ?? []).length === 0) return s.serie
+  const set = geuebteTage(s)
+  let i = set.has(tagText(new Date())) ? 0 : 1
+  let serie = 0
+  while (set.has(tagText(vorTagen(i)))) { serie += 1; i += 1 }
+  return serie
+}
+function wocheVon(s: Schueler): WochenTag[] {
+  const set = geuebteTage(s)
+  const heute = new Date()
+  const montag = vorTagen((heute.getDay() + 6) % 7)
+  return ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((kuerzel, i) => {
+    const tag = new Date(montag)
+    tag.setDate(montag.getDate() + i)
+    const text = tagText(tag)
+    return { kuerzel, geuebt: set.has(text), heute: text === tagText(heute), kommt: text > tagText(heute) }
+  })
+}
 const GEKAUFT_SCHLUESSEL = 'sidequests-test-gekauft'
 const gekauft = ladeJson<Record<string, string[]>>(GEKAUFT_SCHLUESSEL, {})
 const besitzVon = (schuelerId: string): string[] => [
@@ -387,6 +430,7 @@ const ABZEICHEN_NAMEN: Record<string, string> = {
   feuerstarter: 'Feuerstarter',
   sternensammler: 'Sternensammler',
   sammler: 'Sammler',
+  'erster-stern': 'Erster Stern',
   'perfekte-woche': 'Perfekte Woche',
   allrounder: 'Allrounder',
   sterneregen: 'Sterneregen',
@@ -394,7 +438,7 @@ const ABZEICHEN_NAMEN: Record<string, string> = {
 
 function abzeichenFuer(s: Schueler): Abzeichen[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
-  const ids = vorgabe ? vorgabe.abzeichen : [s.serie >= 7 ? 'feuerstarter' : '', s.sterne >= 100 ? 'sternensammler' : ''].filter(Boolean)
+  const ids = vorgabe ? vorgabe.abzeichen : [serieVon(s) >= 7 ? 'feuerstarter' : '', s.sterne >= 1 ? 'erster-stern' : '', s.sterne >= 100 ? 'sternensammler' : ''].filter(Boolean)
   return ids.map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id }))
 }
 
@@ -507,7 +551,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       spielername: s.spielername,
       sterne: s.sterne,
       coins: s.coins,
-      serie: s.serie,
+      serie: serieVon(s),
       figur: darstellungVon(s.id).figur,
       hintergrund: darstellungVon(s.id).hintergrund,
       rahmen: ausruestungen[s.id]?.rahmen ? darstellungVon(s.id).rahmen : s.rahmen,
@@ -529,6 +573,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       }
     }),
     abzeichen: abzeichenFuer(s),
+    woche: wocheVon(s),
   }
 }
 
@@ -945,6 +990,8 @@ export const dummyApi: Api = {
     if (s && anfang) Object.assign(s, anfang)
     verwendet.delete(schuelerId)
     speichereVerwendet()
+    delete uebungstage[schuelerId]
+    speichereJson(TAGE_SCHLUESSEL, uebungstage)
     delete erklaerungGesehen[schuelerId]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     for (const k of Object.keys(lektionStand)) if (k.startsWith(`${schuelerId}:`)) delete lektionStand[k]
@@ -1016,9 +1063,15 @@ export const dummyApi: Api = {
   beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) => {
     const s = schueler.find((x) => x.id === schuelerId)!
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
-    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null }
+    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
+    const abzeichenVorher = abzeichenFuer(s).map((a) => a.id)
+    markiereUebung(s)
+    const fertig = () => {
+      ergebnis.neueAbzeichen = abzeichenFuer(s).filter((a) => !abzeichenVorher.includes(a.id))
+      return Promise.resolve(ergebnis)
+    }
     const thema = themaId === 'mix' ? null : themenStand(s, fachId).find((t) => t.themaId === themaId)
-    if (!thema) return Promise.resolve(ergebnis)
+    if (!thema) return fertig()
     const rangVorher = rangAusThemen(themenStand(s, fachId))
     /* Stern nur, wenn alle Aufgaben gleich beim ersten Versuch richtig waren */
     if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI && thema.sterne < MAX_STERNE) {
@@ -1036,6 +1089,6 @@ export const dummyApi: Api = {
     } else if (thema.sterne < MAX_STERNE) {
       ueberschreibungen.set(`${s.id}:${thema.themaId}`, { ...thema, prozent: Math.max(thema.prozent, Math.min(prozent, STERN_AB - 1)) })
     }
-    return Promise.resolve(ergebnis)
+    return fertig()
   },
 }

@@ -173,6 +173,16 @@ export interface SchuelerFach {
   themen: ThemaStand[]
 }
 
+/** Ein Tag der Flammen-Woche (Montag bis Sonntag) */
+export interface WochenTag {
+  kuerzel: string
+  /** An diesem Tag wurde geübt: die Flamme brennt */
+  geuebt: boolean
+  heute: boolean
+  /** Der Tag kommt erst noch */
+  kommt: boolean
+}
+
 /** Alles, was die Startseite eines Kindes braucht */
 export interface SchuelerStart {
   schueler: SchuelerOeffentlich
@@ -181,6 +191,8 @@ export interface SchuelerStart {
   kurse: KursStand[]
   zuletzt: ZuletztGespielt[]
   abzeichen: Abzeichen[]
+  /** Die laufende Woche mit einer Flamme pro Übungstag */
+  woche: WochenTag[]
 }
 
 /** Eine Zeile der Rangliste */
@@ -573,6 +585,8 @@ export interface RundenErgebnis {
   neueStufe: Stufe | null
   /** Neuer Rang im Fach, wenn er sich geändert hat */
   neuerRang: { fachName: string; rang: Rang } | null
+  /** Abzeichen, die mit dieser Runde neu dazugekommen sind */
+  neueAbzeichen: Abzeichen[]
 }
 
 /** Ein Aufgabentyp (Vorlage) für die Testseite */

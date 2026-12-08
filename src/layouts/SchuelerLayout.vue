@@ -155,7 +155,11 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
     </header>
 
     <main class="inhalt">
-      <RouterView v-if="start" />
+      <RouterView v-if="start" v-slot="{ Component, route: seite }">
+        <Transition name="seitenwechsel" mode="out-in">
+          <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
+        </Transition>
+      </RouterView>
       <div v-else-if="geladen" class="fehlt">
         <h1>Kind nicht gefunden</h1>
         <p>Dieses Beispiel-Kind gibt es nicht (mehr).</p>
@@ -354,6 +358,22 @@ button:focus-visible {
   flex-direction: column;
   gap: var(--abstand-abschnitte);
   min-height: 0;
+}
+
+/* Weicher Seitenwechsel: der Inhalt blendet kurz ein und gleitet ein kleines Stück hoch */
+.wechsel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-abschnitte);
+  min-height: 0;
+  min-width: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seitenwechsel-enter-active { transition: opacity 260ms ease, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .seitenwechsel-leave-active { transition: opacity 120ms ease; }
+  .seitenwechsel-enter-from { opacity: 0; transform: translateY(12px); }
+  .seitenwechsel-leave-to { opacity: 0; }
 }
 
 .fehlt {

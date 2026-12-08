@@ -5,6 +5,7 @@ import { api, type ZuletztEintrag } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
+import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
@@ -24,6 +25,8 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
   <template v-if="start">
     <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
+
+    <FlammenWoche :woche="start.woche" :serie="start.schueler.serie" class="flammen" />
 
     <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
       <div class="kopfzeile">
