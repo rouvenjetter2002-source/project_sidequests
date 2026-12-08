@@ -44,12 +44,6 @@ async function laden() {
   }
 }
 
-watch(themaId, () => {
-  laedt.value = true
-  bearbeitung.value = null
-  laden()
-}, { immediate: true })
-
 /* ---------- Filter nach Stufe ---------- */
 const filter = ref('alle')
 const filterOptionen = computed(() => {
@@ -129,6 +123,17 @@ async function loeschen() {
     loeschtGerade.value = false
   }
 }
+
+/* Erst hier, weil der Beobachter sofort läuft und dafür «bearbeitung» schon da sein muss */
+watch(
+  themaId,
+  () => {
+    laedt.value = true
+    bearbeitung.value = null
+    laden()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
