@@ -512,7 +512,7 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
       }
     })
     /* Auch die Lehrperson sieht sich selbst in der Rangliste (wie ein Kind, das neu dazukommt) */
-    alle.push(eintrag(s, s.name, true))
+    alle.push(eintrag(s, 'Lehrperson', true))
   }
   alle.sort((a, b) => b.sterne - a.sterne)
   alle.forEach((e, i) => { e.platz = i + 1 })

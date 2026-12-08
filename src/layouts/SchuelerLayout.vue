@@ -84,7 +84,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', messen)
 })
 
-const start = ref<SchuelerStart | null>(null)
+const startRoh = ref<SchuelerStart | null>(null)
+/* In der Ansicht «Lehrperson» heisst die Person überall «Lehrperson» (statt dem Namen des Beispiel-Kinds) */
+const start = computed<SchuelerStart | null>({
+  get: () => (startRoh.value && lehrpersonModus.value ? { ...startRoh.value, schueler: { ...startRoh.value.schueler, spielername: 'Lehrperson' } } : startRoh.value),
+  set: (v) => { startRoh.value = v },
+})
 const geladen = ref(false)
 provide(startKey, start)
 
