@@ -176,7 +176,7 @@ const fensterPos = computed(() => ({
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
 .zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
 .karte { position: absolute; transform: translateY(-50%); filter: var(--held-karte-schatten); }
-.fenster { position: absolute; overflow: hidden; border-radius: 3%; }
+.fenster { position: absolute; overflow: hidden; border-radius: 3% / 2.18%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 /* Basis-Rahmen: schlichte Fläche rund um das Bild */
 /* Dunklerer Bereich hinter der Karte, damit man ihren Schatten sieht */
