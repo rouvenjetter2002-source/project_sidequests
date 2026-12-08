@@ -192,7 +192,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__unten">{{ schritt.unten }}</p>
 
       <template v-else>
-        <div v-if="schritt.art === 'frage'" class="ga__wahl" role="radiogroup" :aria-label="schritt.frage">
+        <div v-if="schritt.art === 'frage'" class="ga__wahl" :class="{ 'ga__wahl--zwei': schritt.optionen.length === 2 }" role="radiogroup" :aria-label="schritt.frage">
           <button
             v-for="(o, k) in schritt.optionen"
             :key="k"
@@ -266,6 +266,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__oben--frage { font-size: 30px; }
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
 .ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 640px; }
+.ga__wahl--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 .ga__option {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
   display: flex; align-items: center; justify-content: center; gap: 14px; height: 72px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 12px;
@@ -312,7 +313,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
   .ga__oben { font-size: 24px; }
   .ga__oben--frage { font-size: 22px; }
   .ga__unten { font-size: 19px; }
-  .ga__wahl { grid-template-columns: 1fr; }
+  .ga__wahl, .ga__wahl--zwei { grid-template-columns: 1fr; }
   .ga__weiter, .ga__zweit { width: 100%; min-width: 0; }
 }
 </style>
