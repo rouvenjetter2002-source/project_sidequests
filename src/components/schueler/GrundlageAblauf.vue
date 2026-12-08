@@ -4,7 +4,7 @@
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
 import { computed, ref, watch } from 'vue'
 import { lehrpersonModus } from '../../composables/testSchueler'
-import type { GrundlageSchritt, GrundlageStand } from '../../api'
+import type { GrundlageSchritt, GrundlageStand, Haeppchen } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
@@ -97,6 +97,7 @@ function lehrLoesen(richtig: boolean) {
 const folge = computed(() => {
   const s = schritt.value
   if (s.art === 'tabelle' || s.art === 'luecken') return null
+  if (s.art === 'zeigen' && s.folge && jetzt.value?.folge) return { ...s.folge, ...jetzt.value.folge }
   if (s.art !== 'frage') return s.folge
   return geprueft.value || hinweis.value >= 2 ? { ...s.folge, hell: s.hinweisLeuchten } : s.folge
 })
@@ -203,10 +204,20 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 /* Erklär-Schritte: Zuerst steht nur ein kurzer Text. Mit jedem Klick auf «Weiter» kommt der nächste Satz dazu, erst danach geht es zum nächsten Schritt.
    «Zurück» nimmt zuerst den letzten Satz weg. */
 const zeigt = computed(() => schritt.value.art === 'zeigen' || schritt.value.art === 'tabelle')
-const saetze = computed(() => {
-  const t = zeigt.value && !(schritt.value.art === 'zeigen' && schritt.value.blatt) ? (schritt.value as { unten: string }).unten : ''
-  return t ? t.split(/(?<=[.!?])\s+/) : []
+const haeppchen = computed<Haeppchen[]>(() => {
+  const st = schritt.value
+  if (!(st.art === 'zeigen' || st.art === 'tabelle') || (st.art === 'zeigen' && st.blatt)) return []
+  return st.haeppchen ?? st.unten.split(/(?<=[.!?])\s+/).map((text) => ({ text }))
 })
+const saetze = computed(() => haeppchen.value.map((h) => h.text))
+/** Der Text, der jetzt steht: ab dem letzten Satz mit «neu» bis zum aktuellen */
+const sichtbarerText = computed(() => {
+  const bis = Math.min(sichtbar.value, haeppchen.value.length)
+  let von = 0
+  for (let k = 0; k < bis; k++) if (haeppchen.value[k].neu) von = k
+  return saetze.value.slice(von, bis)
+})
+const jetzt = computed(() => haeppchen.value[Math.min(sichtbar.value, haeppchen.value.length) - 1])
 const sichtbar = ref(1)
 /** Wer von einem späteren Schritt zurückkommt, sieht den Schritt ganz */
 let ganz = false
@@ -237,12 +248,12 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
       <HoelzchenReihe v-if="folge" :folge="folge" />
 
-      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" />
+      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" :mark="jetzt?.mark" />
 
       <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.blatt" :lernziel="schritt.blatt" />
 
       <template v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'">
-        <p class="ga__unten"><span v-for="(t, k) in saetze.slice(0, sichtbar)" :key="k" class="ga__satz">{{ t }}{{ ' ' }}</span></p>
+        <p class="ga__unten"><span v-for="(t, k) in sichtbarerText" :key="`${sichtbar}-${k}`" class="ga__satz" :class="{ 'ga__satz--neu': k === sichtbarerText.length - 1 }">{{ t }}{{ ' ' }}</span></p>
       </template>
 
       <template v-else>
@@ -328,9 +339,9 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__oben--frage { font-size: 30px; }
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
 /* Der neue Satz blendet kurz ein */
-.ga__satz:last-child { animation: ga-satz-ein 0.4s ease-out; }
+.ga__satz--neu { animation: ga-satz-ein 0.4s ease-out; }
 @keyframes ga-satz-ein { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ga__satz:last-child { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ga__satz--neu { animation: none; } }
 .ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 720px; }
 .ga__wahl--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 .ga__option {

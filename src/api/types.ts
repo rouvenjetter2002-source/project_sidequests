@@ -837,8 +837,14 @@ export interface CheckInRueckblick {
 export interface GrundlageFolge {
   form: 'quadrate' | 'dreiecke' | 'sechsecke'
   bis: number
-  /** Nummer der Figur, deren neue Hölzchen leuchten */
-  hell?: number
+  /** Nummer der Figur (oder mehrerer Figuren), deren neue Hölzchen leuchten */
+  hell?: number | number[]
+  /** Nur diese Figuren sind deutlich zu sehen, die anderen werden blass */
+  fokus?: number[]
+  /** Bei Gruppen: diese Gruppen (1, 2, 3 …) leuchten, in jeder Figur */
+  gruppe?: number[]
+  /** Bei Gruppen: das graue Hölzchen leuchtet */
+  grau?: boolean
   /** Zeigt über jeder Figur, wie viele Hölzchen sie hat (Standard: ja, false = ausblenden) */
   anzahl?: boolean
   /** Zeigt zwischen den Figuren «+n» */
@@ -849,6 +855,16 @@ export interface GrundlageFolge {
   gesucht?: number
   /** Nur Zahlen ohne Bilder: die Hölzchen-Zahlen der Figuren 1, 2, 3 … (dann zählt «bis» nicht) */
   werte?: number[]
+}
+/** Ein Häppchen einer Erklärung: ein Satz, der mit «Weiter» erscheint, und was dazu im Bild markiert wird */
+export interface Haeppchen {
+  text: string
+  /** Ändert das Bild für diesen Satz (zum Beispiel was leuchtet) */
+  folge?: Partial<GrundlageFolge>
+  /** Bei einer Tabelle: diese Zeilen (Handy: Spalten) leuchten */
+  mark?: ('figur' | 'bild' | 'rechnung' | 'zahl' | 'dazu')[]
+  /** true = der Satz ersetzt den Text davor, sonst kommt er dazu */
+  neu?: boolean
 }
 export interface GrundlageOption {
   text: string
@@ -869,8 +885,8 @@ interface GrundlageFrageBasis {
 }
 /** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
-  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; blatt?: string }
-  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number; rechnung?: boolean }
+  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; blatt?: string; haeppchen?: Haeppchen[] }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number; rechnung?: boolean; haeppchen?: Haeppchen[] }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number; felder?: number })
   | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number; rechnung?: boolean })

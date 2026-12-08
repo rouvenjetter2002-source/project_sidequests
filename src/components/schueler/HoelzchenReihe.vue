@@ -15,6 +15,9 @@ const skala = computed(() => {
   const summe = nummern.value.reduce((a, f) => a + hoelzchenMasse(props.folge.form, f).b * 64 + 36 + (props.folge.plus ? 70 : 40), 0) + (props.folge.gesucht ? 120 : 0)
   return Math.min(1, Math.min(860, window.innerWidth - 120) / summe)
 })
+const hellListe = computed(() => (Array.isArray(props.folge.hell) ? props.folge.hell : props.folge.hell ? [props.folge.hell] : []))
+/** Mit «fokus» sind nur die genannten Figuren deutlich zu sehen */
+const blass = (f: number) => !!props.folge.fokus && !props.folge.fokus.includes(f)
 const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h * 64 * skala.value + 36 * skala.value)
 /** Der «?»-Kasten ist mindestens 50 hoch: so viel Platz bekommen dann alle Bilder in der Reihe, damit nichts über die Schrift ragt */
 const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50) : hoehe.value))
@@ -23,14 +26,14 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 <template>
   <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false && !folge.werte, 'hrr--werte': !!folge.werte }" aria-label="Die Figurenfolge">
     <template v-for="f in nummern" :key="f">
-      <li v-if="folge.plus && f > 1" class="hrr__plus" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
+      <li v-if="folge.plus && f > 1" class="hrr__plus" :class="{ 'hrr__blass': blass(f) }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li v-if="folge.werte" class="hrr__figur">
         <span class="hrr__chip">{{ folge.werte[f - 1] }}</span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
-      <li v-else class="hrr__figur">
+      <li v-else class="hrr__figur" :class="{ 'hrr__blass': blass(f) }">
         <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
-        <span class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="folge.hell === f ? f : 0" :gruppen="folge.gruppen" :skala="skala" /></span>
+        <span class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="hellListe.includes(f) ? f : 0" :gruppen="folge.gruppen" :leucht-gruppen="folge.gruppe" :leucht-grau="folge.grau" :skala="skala" /></span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
     </template>
@@ -50,6 +53,8 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 <style scoped>
 .hrr { display: flex; align-items: flex-start; justify-content: center; gap: 14px clamp(14px, 3vw, 32px); flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
 .hrr__figur { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hrr__figur, .hrr__plus { transition: opacity 0.4s ease; }
+.hrr__blass { opacity: 0.25; }
 .hrr__bild { display: flex; align-items: flex-end; justify-content: center; }
 .hrr__anzahl { font-size: 18px; font-weight: 600; color: var(--aufg-gold-text); }
 .hrr__anzahl b { font-size: 24px; font-weight: 700; }
@@ -61,4 +66,5 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 .hrr--werte .hrr__plus { margin-top: -26px; }
 .hrr__punkte { font-size: 28px; }
 .hrr__frage { display: grid; place-items: center; border-radius: 12px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 28px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .hrr__figur, .hrr__plus { transition: none; } }
 </style>

@@ -1,6 +1,6 @@
 /* Die Grundlagen (Mini-Lektionen, Schritt für Schritt). Die Zahlen sind für jedes Kind anders (Samen). */
 import { hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
-import type { GrundlageFolge, GrundlageSchritt, Niveau } from './types'
+import type { GrundlageFolge, GrundlageSchritt, Haeppchen, Niveau } from './types'
 
 type Zufall = () => number
 const zufallVon = (samen: number): Zufall => {
@@ -29,6 +29,8 @@ type Legen = Extract<GrundlageSchritt, { art: 'legen' }>
 type Zahl = Extract<GrundlageSchritt, { art: 'zahl' }>
 type Luecken = Extract<GrundlageSchritt, { art: 'luecken' }>
 const H = hoelzchenAnzahl
+/** Erklär-Schritt in Häppchen: jeder Satz erscheint mit «Weiter», dazu wird im Bild etwas markiert */
+const zeigenIn = (id: string, oben: string, haeppchen: Haeppchen[], folge: GrundlageFolge): GrundlageSchritt => ({ id, art: 'zeigen', oben, unten: haeppchen.map((h) => h.text).join(' '), folge, haeppchen })
 const nochmalZeigen = (id: string, unten: string, folge: GrundlageFolge): GrundlageSchritt => ({ id, art: 'zeigen', oben: 'Schauen wir es noch einmal an.', unten, folge })
 
 /** Frage «Wie viele Hölzchen kommen von Figur a zu Figur a+1 dazu?» mit den drei Antworten */
@@ -247,18 +249,56 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   t12.nochmal = tNochmal
 
   return [
-    { id: 'g1', art: 'zeigen', oben: 'Das ist eine Figurenfolge aus Hölzchen.', unten: 'Das sind Figur 1, Figur 2 und Figur 3. Jede Figur ist ein bisschen grösser als die davor, denn es kommen neue Hölzchen dazu.', folge: { form, bis: 3, anzahl: true } },
-    { id: 'g2', art: 'zeigen', oben: `Von Figur 1 zu Figur 2 kommen ${plus} Hölzchen dazu.`, unten: `Die neuen Hölzchen leuchten. Zähle sie: Es sind ${plus}. Von Figur 2 zu Figur 3 sind es wieder ${plus} neue.`, folge: { form, bis: 3, hell: 2, anzahl: true } },
+    zeigenIn('g1', 'Das ist eine Figurenfolge aus Hölzchen.', [
+      { text: 'Das sind Figur 1, Figur 2 und Figur 3.' },
+      { text: 'Jede Figur ist ein bisschen grösser als die davor.' },
+      { text: 'Es kommen neue Hölzchen dazu.', folge: { hell: [2, 3] } },
+    ], { form, bis: 3, anzahl: true }),
+    zeigenIn('g2', `Von Figur 1 zu Figur 2 kommen ${plus} Hölzchen dazu.`, [
+      { text: 'Schau auf Figur 1 und Figur 2.', folge: { fokus: [1, 2] } },
+      { text: 'Die neuen Hölzchen leuchten.', folge: { fokus: [1, 2], hell: 2 } },
+      { text: `Zähle sie: Es sind ${plus}.`, folge: { fokus: [1, 2], hell: 2 } },
+      { text: `Von Figur 2 zu Figur 3 sind es wieder ${plus} neue.`, neu: true, folge: { fokus: [2, 3], hell: 3 } },
+    ], { form, bis: 3, anzahl: true }),
     f1,
-    { id: 'g4', art: 'zeigen', oben: 'Es kommen immer gleich viele Hölzchen dazu.', unten: `Hier sind es jedes Mal ${plus}. Das ist die Regel der Figurenfolge. Mit der Regel findest du jede nächste Figur.`, folge: { form, bis: 3, plus, anzahl: true } },
+    zeigenIn('g4', 'Es kommen immer gleich viele Hölzchen dazu.', [
+      { text: `Von Figur 1 zu Figur 2: +${plus}.`, folge: { fokus: [1, 2], hell: 2 } },
+      { text: `Von Figur 2 zu Figur 3: wieder +${plus}.`, folge: { fokus: [2, 3], hell: 3 } },
+      { text: `Es sind jedes Mal +${plus}. Das ist die Regel der Figurenfolge.`, neu: true, folge: { hell: [2, 3] } },
+      { text: 'Mit der Regel findest du jede nächste Figur.' },
+    ], { form, bis: 3, plus, anzahl: true }),
     l5,
-    { id: 'g6', art: 'zeigen', oben: `Figur 4 hat ${H(form, 4)} Hölzchen.`, unten: `Figur 3 hat ${H(form, 3)} Hölzchen. Es kommen ${plus} dazu. Du rechnest ${H(form, 3)} + ${plus} = ${H(form, 4)}.`, folge: { form, bis: 4, hell: 4, anzahl: true } },
+    zeigenIn('g6', `Figur 4 hat ${H(form, 4)} Hölzchen.`, [
+      { text: `Figur 3 hat ${H(form, 3)} Hölzchen.`, folge: { fokus: [3] } },
+      { text: `Es kommen ${plus} dazu.`, folge: { fokus: [3, 4], hell: 4 } },
+      { text: `Du rechnest ${H(form, 3)} + ${plus} = ${H(form, 4)}.`, folge: { fokus: [3, 4], hell: 4 } },
+    ], { form, bis: 4, anzahl: true }),
     z7,
     s8,
     l9,
-    { id: 'g9b', art: 'zeigen', oben: 'Eine Figur weit weg? Rechne einfach weiter.', unten: `Du musst nicht alle Figuren legen. Figur 3 hat ${H(form2, 3)}. Dann immer +${plus2}: Figur 4 hat ${H(form2, 4)}, Figur 5 hat ${H(form2, 5)}. So kommst du Schritt für Schritt zur gesuchten Figur.`, folge: { form: form2, bis: 3, plus: plus2, anzahl: true } },
+    zeigenIn('g9b', 'Eine Figur weit weg? Rechne einfach weiter.', [
+      { text: 'Du musst nicht alle Figuren legen.' },
+      { text: `Figur 3 hat ${H(form2, 3)} Hölzchen.`, folge: { fokus: [3] } },
+      { text: `Dann immer +${plus2}.`, folge: { hell: [2, 3] } },
+      { text: `Figur 4 hat ${H(form2, 4)}, Figur 5 hat ${H(form2, 5)}.`, folge: { bis: 5, fokus: [4, 5], hell: [4, 5] } },
+      { text: 'So kommst du Schritt für Schritt zur gesuchten Figur.', neu: true, folge: { bis: 5 } },
+    ], { form: form2, bis: 3, plus: plus2, anzahl: true }),
     z10,
-    { id: 'g11', art: 'tabelle', oben: 'Eine Tabelle zeigt dasselbe wie die Bilder.', unten: `Oben steht die Figur, unten die Zahl der Hölzchen. Von Zahl zu Zahl kommt immer +${plus} dazu. Gleich ergänzt du selbst die fehlenden Zahlen.`, form, name: 'Hölzchen', zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)), plus },
+    {
+      id: 'g11',
+      art: 'tabelle',
+      oben: 'Eine Tabelle zeigt dasselbe wie die Bilder.',
+      unten: `Oben steht die Figur, unten die Zahl der Hölzchen. Von Zahl zu Zahl kommt immer +${plus} dazu. Gleich ergänzt du selbst die fehlenden Zahlen.`,
+      haeppchen: [
+        { text: 'Oben steht die Figur, unten die Zahl der Hölzchen.', mark: ['figur', 'zahl'] },
+        { text: `Von Zahl zu Zahl kommt immer +${plus} dazu.`, neu: true, mark: ['dazu'] },
+        { text: 'Gleich ergänzt du selbst die fehlenden Zahlen.' },
+      ],
+      form,
+      name: 'Hölzchen',
+      zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)),
+      plus,
+    },
     t12,
     {
       id: 'ende',
@@ -481,9 +521,27 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   ]
 
   return [
-    { id: 'g1', art: 'zeigen', oben: 'Wie viele Hölzchen hat Figur 6?', unten: `Du könntest immer +${d} rechnen. Aber das dauert lange. Es gibt einen Trick, mit dem es schneller geht. Den findest du jetzt.`, folge: { form, bis: 3, plus: d, anzahl: true, gesucht: 6 } },
-    { id: 'g2', art: 'zeigen', oben: 'Schau genau hin: Wie ist Figur 3 gebaut?', unten: `Jede Farbe ist ein ${wort} mit ${d} Hölzchen. Das ist eine Gruppe. Figur 3 hat 3 Gruppen. Dazu kommt 1 graues Hölzchen. Das ist wie 3 Schachteln mit je ${d} Stiften, dazu 1 Stift extra.`, folge: gruppenBild(form) },
-    { id: 'g2b', art: 'zeigen', oben: 'Jetzt rechnen wir Figur 4 aus.', unten: `Figur 4 hat 4 Gruppen. Jede Gruppe hat ${d} Hölzchen. Das ist ${d} mal 4. Dazu kommt das graue Hölzchen. Du rechnest: ${d} · 4 + 1 = ${d * 4} + 1 = ${H(form, 4)}. Rechne immer zuerst das Mal, dann + 1.`, folge: gruppenBild(form, 4) },
+    zeigenIn('g1', 'Wie viele Hölzchen hat Figur 6?', [
+      { text: `Du könntest immer +${d} rechnen.` },
+      { text: 'Aber das dauert lange.' },
+      { text: 'Es gibt einen Trick, mit dem es schneller geht.', neu: true },
+      { text: 'Den findest du jetzt.' },
+    ], { form, bis: 3, plus: d, anzahl: true, gesucht: 6 }),
+    zeigenIn('g2', 'Schau genau hin: Wie ist Figur 3 gebaut?', [
+      { text: `Jede Farbe ist ein ${wort} mit ${d} Hölzchen.`, folge: { fokus: [3], gruppe: [1] } },
+      { text: 'Das ist eine Gruppe.', folge: { fokus: [3], gruppe: [1] } },
+      { text: 'Figur 3 hat 3 Gruppen.', neu: true, folge: { fokus: [3], gruppe: [1, 2, 3] } },
+      { text: 'Dazu kommt 1 graues Hölzchen.', folge: { fokus: [3], grau: true } },
+      { text: `Das ist wie 3 Schachteln mit je ${d} Stiften, dazu 1 Stift extra.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3], grau: true } },
+    ], gruppenBild(form)),
+    zeigenIn('g2b', 'Jetzt rechnen wir Figur 4 aus.', [
+      { text: 'Figur 4 hat 4 Gruppen.', folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
+      { text: `Jede Gruppe hat ${d} Hölzchen.`, folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
+      { text: `Das ist ${d} mal 4.`, folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
+      { text: 'Dazu kommt das graue Hölzchen.', folge: { fokus: [4], grau: true } },
+      { text: `Du rechnest: ${d} · 4 + 1 = ${d * 4} + 1 = ${H(form, 4)}.`, neu: true, folge: { fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
+      { text: 'Rechne immer zuerst das Mal, dann + 1.' },
+    ], gruppenBild(form, 4)),
     f3,
     f4,
     f5,
@@ -491,7 +549,22 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
     f7,
     s8,
     z9,
-    { id: 'g10', art: 'tabelle', oben: 'Eine Tabelle mit Rechnung.', unten: 'Zu jeder Figur steht die Rechnung. Rechne sie aus, dann hast du die Zahl der Hölzchen. Gleich füllst du selbst eine Tabelle aus.', form, name: 'Hölzchen', zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)), plus: d, rechnung: true },
+    {
+      id: 'g10',
+      art: 'tabelle',
+      oben: 'Eine Tabelle mit Rechnung.',
+      unten: 'Zu jeder Figur steht die Rechnung. Rechne sie aus, dann hast du die Zahl der Hölzchen. Gleich füllst du selbst eine Tabelle aus.',
+      haeppchen: [
+        { text: 'Zu jeder Figur steht die Rechnung.', mark: ['rechnung'] },
+        { text: 'Rechne sie aus, dann hast du die Zahl der Hölzchen.', mark: ['rechnung', 'zahl'] },
+        { text: 'Gleich füllst du selbst eine Tabelle aus.', neu: true },
+      ],
+      form,
+      name: 'Hölzchen',
+      zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)),
+      plus: d,
+      rechnung: true,
+    },
     t10,
     { id: 'ende', art: 'zeigen', oben: 'Geschafft! Das hast du gelernt:', unten: 'Jetzt kannst du die Aufgaben machen.', blatt: 'tv-figurenfolgen-term' },
   ]
