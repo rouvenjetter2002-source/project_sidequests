@@ -10,7 +10,7 @@ import HintergrundBild from './HintergrundBild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
 const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean }>()
-const emit = defineEmits<{ wechseln: []; rang: [] }>()
+const emit = defineEmits<{ wechseln: [] }>()
 
 /* Neigung zur Maus: höchstens 7 Grad, nur mit echter Maus */
 const neigung = ref({ x: 0, y: 0 })
@@ -90,8 +90,7 @@ const fensterPos = computed(() => ({
     <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
 
     <div class="links" :class="{ 'links--neuling': neuling }">
-      <button v-if="wechselbar" type="button" class="rang-knopf" aria-label="Rang anzeigen: Wie viele Sterne fehlen noch?" @click="emit('rang')"><RangSchild :rang="start.rang" /></button>
-      <RangSchild v-else :rang="start.rang" />
+      <RangSchild :rang="start.rang" />
       <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
@@ -263,9 +262,6 @@ const fensterPos = computed(() => ({
 /* Weiche, runde Ecken, Schatten nach hinten und ein sanfter 3D-Rand wie bei einer Comic-Karte (mit und ohne Rahmen) */
 .karte--weich { --rs: calc(var(--faktor, 1) * 1.2); border-radius: 6% / 4.36%; }
 .karte--handy.karte--weich { --rs: 0.7; }
-.rang-knopf { display: inline-flex; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 999px; transition: transform 160ms ease; }
-.rang-knopf:hover { transform: translateY(-2px); }
-.rang-knopf:focus-visible { outline: 3px solid var(--farbe-akzent); outline-offset: 4px; }
 .karte--klick { cursor: pointer; }
 .karte--klick:focus-visible { outline: 3px solid var(--farbe-akzent); outline-offset: 6px; }
 .karte--ohne { filter: var(--karte-ohne-schatten); }
@@ -310,7 +306,6 @@ const fensterPos = computed(() => ({
 }
 .held--handy .links { display: contents; }
 /* Ohne eigene Ebene lägen Zahlen und Rang hinter dem Hintergrundbild */
-.held--handy .rang-knopf { grid-area: rang; justify-self: start; }
 .held--handy .links :deep(.schild),
 .held--handy .name,
 .held--handy .zahlen { position: relative; z-index: 1; }

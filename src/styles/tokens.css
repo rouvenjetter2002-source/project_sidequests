@@ -361,6 +361,8 @@
   --sammlung-anprobe: var(--farbe-akzent);
   --sammlung-bild-flaeche: #0b1422;
   --sammlung-radius: 12px;
+  --rang-info-licht: rgba(120, 170, 255, 0.16);
+  --rang-info-schein: rgba(255, 210, 120, 0.55);
   --sammlung-neu: #ff5a7a;
   --sammlung-neu-text: #ffffff;
   --sammlung-knopf-kante: #2a9c84;

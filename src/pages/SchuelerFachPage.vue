@@ -7,10 +7,12 @@ import Krumen from '../components/schueler/Krumen.vue'
 import { symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 import RangSchild from '../components/schueler/RangSchild.vue'
+import RangInfo from '../components/schueler/RangInfo.vue'
 
 const route = useRoute()
 const router = useRouter()
 const fach = ref<SchuelerFach | null>(null)
+const rangInfo = ref(false)
 const geladen = ref(false)
 const themenMitLektionen = ref<Set<string>>(new Set())
 /** Das Thema, bei dem gerade das Auswahl-Fenster offen ist, und die Kachel, an der es hängt */
@@ -54,7 +56,7 @@ function mathName(name: string): string {
         <h1>{{ fach.name }}</h1>
       </div>
       <div class="kopf__rechts">
-        <RangSchild :rang="rang" />
+        <button type="button" class="rang-knopf" aria-label="Rang anzeigen: Wie viele Sterne fehlen noch?" @click="rangInfo = true"><RangSchild :rang="rang" /></button>
         <span class="sterne">
           <img :src="symbolBilder.stern" alt="" />
           <span class="sterne__text">
@@ -64,6 +66,8 @@ function mathName(name: string): string {
         </span>
       </div>
     </section>
+
+    <RangInfo v-if="rangInfo" :fach="fach" :fach-name="rang?.fachName ?? (fach.istEigenerKurs ? fach.name : mathName(fach.name))" @zu="rangInfo = false" />
 
     <div class="themen" :class="{ 'themen--dicht': fach.themen.length + 1 > 8 }">
       <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="oeffne(t.themaId, $event)">
@@ -137,6 +141,9 @@ button { font-family: inherit; cursor: pointer; }
 .kopf__klein { font-size: 18px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
 h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: var(--farbe-text-hell); text-shadow: var(--kachel-text-schatten); }
 .kopf__rechts { display: flex; align-items: center; gap: 36px; }
+.rang-knopf { display: inline-flex; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 999px; transition: transform 160ms ease; }
+.rang-knopf:hover { transform: translateY(-2px); }
+.rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
 .kopf__rechts :deep(.schild) { margin-bottom: 0; align-self: center; }
 .sterne { display: flex; align-items: center; gap: 10px; }
 .sterne img { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }

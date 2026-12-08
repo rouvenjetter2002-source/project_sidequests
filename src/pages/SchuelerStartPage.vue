@@ -5,14 +5,12 @@ import { api, type ZuletztEintrag } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
-import RangInfo from '../components/schueler/RangInfo.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
 const figurWechsel = ref(false)
-const rangInfo = ref(false)
 const router = useRouter()
 
 /** Auf der Startseite stehen höchstens vier Kurse und drei zuletzt Gespielte. */
@@ -24,8 +22,7 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
 
 <template>
   <template v-if="start">
-    <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" @rang="rangInfo = true" />
-    <RangInfo v-if="rangInfo" @zu="rangInfo = false" />
+    <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
