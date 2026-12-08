@@ -1,15 +1,25 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
+import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
-import { figurKarten, hintergrundBilder, masseFuerRahmen, rahmenBilder, symbolBilder } from '../../assets/design'
+import { figurKarten, hintergrundBilder, masseFuerRahmen, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
 const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean }>()
-const emit = defineEmits<{ wechseln: [] }>()
+const emit = defineEmits<{ wechseln: []; rang: [] }>()
+
+/* Neigung zur Maus: höchstens 7 Grad, nur mit echter Maus */
+const neigung = ref({ x: 0, y: 0 })
+function bewegen(e: PointerEvent) {
+  if (handy.value || e.pointerType !== 'mouse') return
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  neigung.value = { x: -((e.clientY - r.top) / r.height - 0.5) * 14, y: ((e.clientX - r.left) / r.width - 0.5) * 14 }
+}
+const gerade = () => { neigung.value = { x: 0, y: 0 } }
 
 /* Der Inhalt der Karte wächst mit ihrer Höhe (Design: 336 px = Faktor 1) */
 const huelle = ref<HTMLElement | null>(null)
@@ -28,7 +38,12 @@ const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
 const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
-const rahmen = computed(() => (s.value.rahmen ? (rahmenBilder[s.value.rahmen] ?? null) : null))
+const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
+const rahmen = computed(() => (s.value.rahmen && RAHMEN.includes(s.value.rahmen) ? s.value.rahmen : null))
+const bildfarben = computed(() => {
+  const f = s.value.figur && s.value.figur !== 'platzhalter' ? s.value.figur : 'platzhalter'
+  return { '--bf0': `var(--bildfarbe-${f}-0, var(--bf0))`, '--bf1': `var(--bildfarbe-${f}-1, var(--bf1))`, '--bf2': `var(--bildfarbe-${f}-2, var(--bf2))` }
+})
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
 const lang = computed(() => s.value.spielername.length > 10)
@@ -71,7 +86,8 @@ const fensterPos = computed(() => ({
     <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
 
     <div class="links" :class="{ 'links--neuling': neuling }">
-      <RangSchild :rang="start.rang" />
+      <button v-if="wechselbar" type="button" class="rang-knopf" aria-label="Rang anzeigen: Wie viele Sterne fehlen noch?" @click="emit('rang')"><RangSchild :rang="start.rang" /></button>
+      <RangSchild v-else :rang="start.rang" />
       <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
@@ -93,8 +109,10 @@ const fensterPos = computed(() => ({
 
     <div
       class="karte"
-      :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--ohne': !rahmen, 'karte--klick': wechselbar }"
-      :style="handy ? kartePosHandy : kartePos"
+      :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--weich': true, 'karte--ohne': !rahmen, 'karte--klick': wechselbar, [`rahmen-${rahmen}`]: !!rahmen, 'rahmen-linie': rahmen === 'glow' || rahmen === 'gold' || rahmen === 'prisma' || rahmen === 'bild' }"
+      :style="[handy ? kartePosHandy : kartePos, bildfarben, { '--kx': `${neigung.x}deg`, '--ky': `${neigung.y}deg` }]"
+      @pointermove="bewegen"
+      @pointerleave="gerade"
       :role="wechselbar ? 'button' : undefined"
       :tabindex="wechselbar ? 0 : undefined"
       :aria-label="wechselbar ? 'Figur wechseln' : undefined"
@@ -106,7 +124,7 @@ const fensterPos = computed(() => ({
         <img v-if="figur" :src="figur" alt="" class="figur" />
         <FigurPlatzhalter v-else />
       </div>
-      <img v-if="rahmen" :src="rahmen" alt="" class="rahmen" />
+      <RahmenLicht v-if="rahmen" />
     </div>
   </section>
 </template>
@@ -186,7 +204,7 @@ const fensterPos = computed(() => ({
 .zahl__text { display: flex; flex-direction: column; line-height: 1.05; }
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
 .zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
-.karte { position: absolute; transform: translateY(-50%); filter: var(--held-karte-schatten); }
+.karte { position: absolute; transform: translateY(-50%); }
 .fenster { position: absolute; overflow: hidden; border-radius: 3% / 2.18%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 /* Basis-Rahmen: schlichte Fläche rund um das Bild */
@@ -212,14 +230,18 @@ const fensterPos = computed(() => ({
     linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 24%, rgba(255, 255, 255, 0) 40%),
     linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 22%);
 }
-.rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: var(--rahmen-leuchten); }
 
-/* Ohne Rahmen: weiche, runde Ecken, Schatten nach hinten und ein sanfter 3D-Rand wie bei einer Comic-Karte */
+/* Weiche, runde Ecken, Schatten nach hinten und ein sanfter 3D-Rand wie bei einer Comic-Karte (mit und ohne Rahmen) */
+.karte--weich { --rs: calc(var(--faktor, 1) * 1.2); border-radius: 6% / 4.36%; }
+.karte--handy.karte--weich { --rs: 0.7; }
+.rang-knopf { display: inline-flex; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 999px; transition: transform 160ms ease; }
+.rang-knopf:hover { transform: translateY(-2px); }
+.rang-knopf:focus-visible { outline: 3px solid var(--farbe-akzent); outline-offset: 4px; }
 .karte--klick { cursor: pointer; }
-.karte--klick:focus-visible { outline: 3px solid var(--farbe-akzent); outline-offset: 6px; border-radius: 6%; }
+.karte--klick:focus-visible { outline: 3px solid var(--farbe-akzent); outline-offset: 6px; }
 .karte--ohne { filter: var(--karte-ohne-schatten); }
-.karte--ohne .fenster { border-radius: 6% / 4.36%; box-shadow: var(--karte-ohne-kante); }
-.karte--ohne .fenster::before {
+.karte--weich .fenster { border-radius: 6% / 4.36%; box-shadow: var(--karte-ohne-kante); }
+.karte--weich .fenster::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -231,9 +253,14 @@ const fensterPos = computed(() => ({
   transition: none; /* beim Wegfahren springt der Schimmer unsichtbar zurück, er läuft nicht rückwärts */
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .karte--ohne:not(.karte--handy) { transition: transform var(--karte-hover-zeit) ease, filter var(--karte-hover-zeit) ease; }
-  .karte--ohne:not(.karte--handy):hover { transform: translateY(calc(-50% - 5px)) scale(1.015); filter: var(--karte-ohne-schatten-hover); }
-  .karte--ohne:hover .fenster::before { transform: translateX(120%); transition: transform 700ms ease; }
+  /* Die Karte hebt sich leicht und neigt sich in Richtung Maus (--kx, --ky kommen aus dem Skript) */
+  .karte--weich:not(.karte--handy) { transition: transform 500ms ease, filter var(--karte-hover-zeit) ease; }
+  .karte--weich:not(.karte--handy):hover {
+    transform: translateY(calc(-50% - 5px)) perspective(900px) rotateX(var(--kx, 0deg)) rotateY(var(--ky, 0deg)) scale(1.015);
+    transition: transform 120ms ease-out, filter var(--karte-hover-zeit) ease;
+  }
+  .karte--ohne:not(.karte--handy):hover { filter: var(--karte-ohne-schatten-hover); }
+  .karte--weich:hover .fenster::before { transform: translateX(120%); transition: transform 700ms ease; }
 }
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
@@ -254,6 +281,7 @@ const fensterPos = computed(() => ({
 }
 .held--handy .links { display: contents; }
 /* Ohne eigene Ebene lägen Zahlen und Rang hinter dem Hintergrundbild */
+.held--handy .rang-knopf { grid-area: rang; justify-self: start; }
 .held--handy .links :deep(.schild),
 .held--handy .name,
 .held--handy .zahlen { position: relative; z-index: 1; }

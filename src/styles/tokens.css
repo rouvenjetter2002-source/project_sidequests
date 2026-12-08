@@ -189,6 +189,13 @@
   --held-abdunkeln: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.3) 40%, rgba(0, 0, 0, 0) 62%);
   --held-abdunkeln-wald: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 60%);
   --rahmen-leuchten: drop-shadow(0 0 2px rgba(200, 220, 255, 0.7)) drop-shadow(0 0 9px rgba(120, 160, 255, 0.45));
+  /* Farben für «Rahmen passend zum Bild» (Rand, Mitte, Schein), je Figur */
+  --bf0: #ffe3b0; --bf1: #ffb066; --bf2: #c79bff;
+  --bildfarbe-platzhalter-0: #cfe0ff; --bildfarbe-platzhalter-1: #8fb0f0; --bildfarbe-platzhalter-2: #6f8bd0;
+  --bildfarbe-katze-0: #ffe3b0; --bildfarbe-katze-1: #f0a24a; --bildfarbe-katze-2: #8fc77a;
+  --bildfarbe-roboter-0: #c9f3f2; --bildfarbe-roboter-1: #5fc7cf; --bildfarbe-roboter-2: #ff9a55;
+  --bildfarbe-steingolem-0: #ffe7b8; --bildfarbe-steingolem-1: #f2b45a; --bildfarbe-steingolem-2: #7fb2e0;
+  --bildfarbe-adler-0: #ffe3b0; --bildfarbe-adler-1: #ffb066; --bildfarbe-adler-2: #c79bff;
   --karte-ohne-schatten: drop-shadow(0 22px 18px rgba(0, 0, 0, 0.5)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.4));
   --karte-ohne-schatten-hover: drop-shadow(0 30px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 9px 8px rgba(0, 0, 0, 0.4));
   --karte-ohne-kante: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -5px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 0 22px rgba(0, 0, 0, 0.25);
@@ -349,6 +356,8 @@
   --sammlung-anprobe: var(--farbe-akzent);
   --sammlung-bild-flaeche: #0b1422;
   --sammlung-radius: 12px;
+  --sammlung-neu: #ff5a7a;
+  --sammlung-neu-text: #ffffff;
   --sammlung-knopf-kante: #2a9c84;
   --seltenheit-gewoehnlich: #9aa7b8;
   --seltenheit-selten: #4aa8ff;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
-import { figurKarten, hintergrundBilder, rahmenBilder } from '../../assets/design'
+import { figurKarten, hintergrundBilder } from '../../assets/design'
+import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 
 defineProps<{ id: string }>()
@@ -22,7 +23,7 @@ defineProps<{ id: string }>()
     <div v-else-if="id === 'hintergrund-schlicht'" class="schlicht" />
     <img v-else-if="id.startsWith('hintergrund-')" :src="hintergrundBilder[id.slice(12)]" alt="" class="hgbild" />
     <span v-else-if="id === 'rahmen-keiner'" class="keiner">–</span>
-    <img v-else-if="id.startsWith('rahmen-') && rahmenBilder[id.slice(7)]" :src="rahmenBilder[id.slice(7)]" alt="" class="rahmenbild" />
+    <span v-else-if="id.startsWith('rahmen-')" class="minikarte" :class="[id.replace('rahmen-', 'rahmen-'), { 'rahmen-linie': id !== 'rahmen-glas' }]"><RahmenLicht /></span>
     <span v-else-if="id === 'namen-schlicht'" class="namen">Aa</span>
 
     <span v-else-if="id === 'effekt-keiner'" class="keiner">–</span>
@@ -53,7 +54,7 @@ defineProps<{ id: string }>()
 .weg__punkt { fill: var(--aufg-text-klein); }
 .hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .schlicht { width: 100%; height: 100%; background: var(--farbe-seite); }
-.rahmenbild { height: 88%; width: auto; max-width: 90%; object-fit: contain; display: block; }
+.minikarte { position: relative; height: 70%; aspect-ratio: 1440 / 1980; border-radius: 6% / 4.36%; background: var(--platzhalter-flaeche); --rs: 0.3; overflow: visible; }
 .namen { font-size: 30px; font-weight: 700; color: var(--farbe-text); }
 .keiner { font-size: 34px; }
 .konfetti { position: relative; width: 70%; height: 60%; }

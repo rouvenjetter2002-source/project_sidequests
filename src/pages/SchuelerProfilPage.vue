@@ -4,6 +4,7 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { hintergrundBilder } from '../assets/design'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { alsGesehenMarkieren, gesehen, gesehenLaden } from '../composables/gesehen'
 import { kindKey } from '../composables/angemeldetesKind'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
@@ -28,6 +29,7 @@ async function laden() {
   gespeichert.value = stand.ausruestung
   anprobe.value = { ...stand.ausruestung }
   besitz.value = new Set(stand.besitz)
+  gesehenLaden(String(testSchuelerId.value), KATALOG.filter((g) => g.quelle === 'basis').map((g) => g.id))
 }
 onMounted(laden)
 watch(testSchuelerId, laden)
@@ -93,7 +95,12 @@ onMounted(() => window.addEventListener('keydown', taste))
 onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 watch(tab, vorschauSchliessen)
 
+/** «Neu»-Pünktchen: besessen, aber noch nie angeklickt */
+const istNeu = (g: Gegenstand) => g.kategorie !== 'abzeichen' && besitz.value.has(g.id) && !gesehen.value.has(g.id)
+const neuInBereich = (k: Kategorie) => KATALOG.some((g) => g.kategorie === k && istNeu(g))
+
 function klickBild(g: Gegenstand) {
+  alsGesehenMarkieren(g.id)
   if (g.kategorie === 'fortschritt') vorschauOeffnen(g)
   else anprobieren(g)
 }
@@ -103,6 +110,7 @@ function anprobieren(g: Gegenstand) {
   anprobe.value = { ...anprobe.value, [g.kategorie]: g.id }
 }
 async function ausruesten(g: Gegenstand) {
+  alsGesehenMarkieren(g.id)
   const neu = await api.ruesteAus(testSchuelerId.value, g.kategorie, g.id)
   if (!neu || !anprobe.value) return
   gespeichert.value = neu
@@ -138,7 +146,7 @@ async function zuruecksetzen() {
         <h2 id="sammlung-titel">Sammlung</h2>
         <div class="reiter" role="tablist" aria-label="Bereiche der Sammlung">
           <button v-for="k in KATEGORIEN" :id="`reiter-${k.id}`" :key="k.id" type="button" role="tab" class="reiter__eintrag" :class="{ 'reiter__eintrag--aktiv': tab === k.id }" :aria-selected="tab === k.id" @click="tab = k.id">
-            {{ k.name }}
+            {{ k.name }}<span v-if="neuInBereich(k.id)" class="neu-punkt" role="img" aria-label="Neu" />
           </button>
         </div>
       </div>
@@ -164,6 +172,7 @@ async function zuruecksetzen() {
             <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
               <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id) && g.kategorie !== 'fortschritt'" :aria-label="g.kategorie === 'fortschritt' ? `${g.name}: Aufgabenseite ansehen` : `${g.name} anprobieren`" @click="klickBild(g)">
                 <GegenstandBild :id="g.id" />
+                <span v-if="istNeu(g)" class="neu-marke">Neu</span>
               </button>
               <div class="gegenstand__text">
                 <strong>{{ g.name }}</strong>
@@ -219,6 +228,8 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .reiter { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .reiter::-webkit-scrollbar { display: none; }
 .reiter__eintrag { flex: none; padding: 14px 16px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 600; cursor: pointer; }
+.neu-punkt { display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: super; border-radius: 50%; background: var(--sammlung-neu); box-shadow: 0 0 6px var(--sammlung-neu); }
+.neu-marke { position: absolute; top: 8px; right: 8px; z-index: 2; padding: 2px 8px; border-radius: 999px; background: var(--sammlung-neu); color: var(--sammlung-neu-text); font-size: 12px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .reiter__eintrag:hover { color: var(--farbe-text); }
 .reiter__eintrag--aktiv { color: var(--farbe-text); border-bottom-color: var(--farbe-akzent); }
 .reiter__eintrag:focus-visible, .gegenstand__bild:focus-visible, .knopf:focus-visible, .link:focus-visible, .chip:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }

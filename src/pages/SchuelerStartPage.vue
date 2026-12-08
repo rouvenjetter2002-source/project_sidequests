@@ -6,12 +6,14 @@ import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
+import RangInfo from '../components/schueler/RangInfo.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
 const figurWechsel = ref(false)
+const rangInfo = ref(false)
 const router = useRouter()
 
 /** Auf der Startseite stehen höchstens vier Kurse, drei zuletzt Gespielte und drei Abzeichen. */
@@ -24,7 +26,8 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
 
 <template>
   <template v-if="start">
-    <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" />
+    <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" @rang="rangInfo = true" />
+    <RangInfo v-if="rangInfo" @zu="rangInfo = false" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
