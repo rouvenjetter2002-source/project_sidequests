@@ -1,9 +1,8 @@
 <script setup lang="ts">
-/* Vorschau der Aufgabenseite neben der Auswahl der Sammlung: Der Fortschritt läuft in einer Schleife durch zehn Aufgaben.
-   Man sieht so, wie Figur, Hintergrund, Fortschritt und Rundenende mit der gewählten Ausrüstung aussehen. */
+/* Vorschau der Aufgabenseite im Fenster der Sammlung: Der Fortschritt läuft in einer Schleife durch zehn Aufgaben.
+   Man sieht so, wie Figur, Hintergrund, Fortschritt mit der gewählten Ausrüstung aussehen. */
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
 import { figurAnimation } from '../../assets/design'
-import { konfetti } from '../../composables/konfetti'
 import AufgabeBuehne from './AufgabeBuehne.vue'
 import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
@@ -50,36 +49,15 @@ onMounted(() => {
 onBeforeUnmount(() => window.clearTimeout(takt))
 const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < beantwortet.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
 
-const meldung = ref('')
-function rundenendeAnsehen() {
-  if (props.look.effekt === 'konfetti') {
-    konfetti(90)
-    meldung.value = ''
-  } else {
-    meldung.value = 'Mit «Kein Effekt» passiert am Ende nichts.'
-    window.setTimeout(() => (meldung.value = ''), 2500)
-  }
-}
 </script>
 
 <template>
-  <section class="vorschau" aria-labelledby="vorschau-titel">
-    <div class="vorschau__kopf">
-      <h3 id="vorschau-titel">So sieht deine Aufgabenseite aus</h3>
-      <button type="button" class="vorschau__link" @click="rundenendeAnsehen">Rundenende ansehen</button>
-    </div>
+  <section class="vorschau" aria-label="Vorschau der Aufgabenseite">
     <AufgabeBuehne v-if="look.fortschritt === 'weg'" :key="durchlauf" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" @angekommen="angekommen" />
     <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="1" :position="position" />
-    <p v-if="meldung" class="vorschau__meldung" role="status">{{ meldung }}</p>
   </section>
 </template>
 
 <style scoped>
 .vorschau { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.vorschau__kopf { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.vorschau h3 { margin: 0; font-size: 18px; font-weight: 700; }
-.vorschau__link { border: 0; padding: 0; background: none; font: inherit; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); cursor: pointer; }
-.vorschau__link:hover { color: var(--farbe-text-hell); }
-.vorschau__link:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
-.vorschau__meldung { margin: 0; color: var(--farbe-text-leise); font-size: 14px; }
 </style>

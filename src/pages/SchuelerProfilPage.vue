@@ -77,7 +77,10 @@ const gesperrtText = (g: Gegenstand) => (g.quelle === 'lootbox' ? 'In Loot-Box' 
 const vorschauFortschritt = ref<'weg' | 'leiste' | null>(null)
 const vorschauLook = computed(() => (look.value && vorschauFortschritt.value ? { ...look.value, fortschritt: vorschauFortschritt.value } : null))
 const vorschauName = computed(() => (vorschauFortschritt.value === 'weg' ? 'Weg' : 'Leiste'))
+/** So breit wie die Seite selbst (Breite der Spielerkarte oben), dann hat die Bühne dieselbe Grösse wie auf der echten Aufgabenseite */
+const vorschauBreite = ref(0)
 function vorschauOeffnen(g: Gegenstand) {
+  vorschauBreite.value = Math.round(document.querySelector('section.held')?.getBoundingClientRect().width ?? 0)
   vorschauFortschritt.value = g.id === 'fortschritt-weg' ? 'weg' : 'leiste'
 }
 function vorschauSchliessen() {
@@ -183,7 +186,7 @@ async function zuruecksetzen() {
     <PasswortAendern v-if="kind" class="abschnitt" />
 
     <div v-if="vorschauLook" class="fenster" @click.self="vorschauSchliessen">
-      <div class="fenster__box" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel">
+      <div class="fenster__box" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel" :style="vorschauBreite ? { width: `min(${vorschauBreite + 32}px, 100%)` } : undefined">
         <div class="fenster__kopf">
           <h2 id="vorschau-titel">Aufgabenseite: {{ vorschauName }}</h2>
           <button type="button" class="knopf knopf--leise" @click="vorschauSchliessen">Schliessen</button>
@@ -277,6 +280,6 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 }
 .hinweis { margin: 0; color: var(--farbe-text-leise); font-size: 15px; }
 .fenster { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
-.fenster__box { display: flex; flex-direction: column; gap: 12px; width: min(760px, 100%); max-height: 100%; overflow: auto; padding: 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
+.fenster__box { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(1200px, 100%); max-height: 100%; overflow: auto; padding: 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
 .fenster__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 </style>
