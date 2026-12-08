@@ -13,7 +13,10 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 const route = useRoute()
 const router = useRouter()
 /* Richtung des Seitenwechsels: nach rechts im Menü oder tiefer hinein = von rechts, sonst von links */
+const aussenEl = ref<HTMLElement | null>(null)
 const richtung = ref<'vor' | 'zurueck'>('vor')
+/* Die neue Seite beginnt oben (am Computer scrollt der äussere Rahmen, am Handy das Fenster) */
+const nachOben = () => { if (aussenEl.value) aussenEl.value.scrollTop = 0 }
 const tiefe = (pfad: string) => pfad.split('/').filter(Boolean).length
 watch(
   () => route.fullPath,
@@ -61,7 +64,17 @@ function messen() {
   fenster.value = { b: window.innerWidth, h: window.innerHeight }
 }
 
+/* Alle Schüler-Seiten im Hintergrund vorladen: so gibt es beim ersten Wechsel keine Pause */
+function seitenVorladen() {
+  for (const r of router.getRoutes()) {
+    const c = r.components?.default
+    if (r.path.startsWith('/schueler') && typeof c === 'function') void (c as () => Promise<unknown>)().catch(() => undefined)
+  }
+}
 onMounted(() => {
+  const leerlauf = (window as Window & { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback
+  if (leerlauf) leerlauf(seitenVorladen)
+  else setTimeout(seitenVorladen, 800)
   document.documentElement.dataset.thema = 'schueler'
   messen()
   window.addEventListener('resize', messen)
@@ -123,7 +136,7 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
 </script>
 
 <template>
-  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
+  <div ref="aussenEl" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :style="buehneStil">
     <header class="kopf">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
@@ -171,7 +184,7 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
 
     <main class="inhalt" :class="`richtung--${richtung}`">
       <RouterView v-if="start" v-slot="{ Component, route: seite }">
-        <Transition name="seitenwechsel">
+        <Transition name="seitenwechsel" mode="out-in" @after-leave="nachOben">
           <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
         </Transition>
       </RouterView>
@@ -387,36 +400,25 @@ button:focus-visible {
 }
 .inhalt { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
-  .seitenwechsel-enter-active { transition: opacity 360ms cubic-bezier(0.22, 1, 0.36, 1); }
-  .seitenwechsel-enter-from { opacity: 0; }
-  .seitenwechsel-enter-active > * { animation: seite-ein 640ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .seitenwechsel-enter-active > :nth-child(2) { animation-delay: 70ms; }
-  .seitenwechsel-enter-active > :nth-child(3) { animation-delay: 140ms; }
-  .seitenwechsel-enter-active > :nth-child(4) { animation-delay: 210ms; }
-  .seitenwechsel-enter-active > :nth-child(n + 5) { animation-delay: 280ms; }
-  .seitenwechsel-leave-active {
-    position: absolute;
-    top: 24px;
-    left: var(--seitenrand);
-    right: var(--seitenrand);
-    pointer-events: none;
-    transition: opacity 220ms ease-in, transform 260ms cubic-bezier(0.4, 0, 1, 1);
-  }
+  /* Jeder Teil einer Seite gleitet beim Erscheinen sanft von unten ein, auch wenn er erst nach dem Laden dazukommt */
+  .wechsel > * { animation: seite-ein 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .wechsel > :nth-child(2) { animation-delay: 50ms; }
+  .wechsel > :nth-child(3) { animation-delay: 100ms; }
+  .wechsel > :nth-child(4) { animation-delay: 150ms; }
+  .wechsel > :nth-child(n + 5) { animation-delay: 200ms; }
+  .richtung--vor .wechsel > * { --ein-x: 18px; }
+  .richtung--zurueck .wechsel > * { --ein-x: -18px; }
+  /* Die alte Seite blendet zuerst ganz schnell aus, dann gleitet die neue ein: nie liegen zwei Seiten übereinander */
+  .seitenwechsel-leave-active { transition: opacity 110ms ease-in; }
   .seitenwechsel-leave-to { opacity: 0; }
-  .richtung--vor .seitenwechsel-leave-to { transform: translateX(-28px); }
-  .richtung--zurueck .seitenwechsel-leave-to { transform: translateX(28px); }
-  .richtung--vor .seitenwechsel-enter-active > * { --ein-x: 34px; }
-  .richtung--zurueck .seitenwechsel-enter-active > * { --ein-x: -34px; }
-  .aussen--handy .seitenwechsel-leave-active { top: 16px; left: var(--seitenrand-handy); right: var(--seitenrand-handy); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .seitenwechsel-enter-active, .seitenwechsel-leave-active { transition: opacity 140ms ease; }
-  .seitenwechsel-enter-from, .seitenwechsel-leave-to { opacity: 0; }
-  .seitenwechsel-leave-active { position: absolute; top: 24px; left: var(--seitenrand); right: var(--seitenrand); }
+  .seitenwechsel-leave-active { transition: opacity 100ms ease; }
+  .seitenwechsel-leave-to { opacity: 0; }
 }
 @keyframes seite-ein {
-  from { opacity: 0; transform: translate3d(var(--ein-x, 0px), 22px, 0) scale(0.985); filter: blur(4px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translate3d(var(--ein-x, 0px), 14px, 0); }
+  to { opacity: 1; transform: none; }
 }
 
 .fehlt {
