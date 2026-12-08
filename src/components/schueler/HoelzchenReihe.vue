@@ -16,6 +16,8 @@ const skala = computed(() => {
   return Math.min(1, Math.min(860, window.innerWidth - 120) / summe)
 })
 const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h * 64 * skala.value + 36 * skala.value)
+/** Der «?»-Kasten ist mindestens 50 hoch: so viel Platz bekommen dann alle Bilder in der Reihe, damit nichts über die Schrift ragt */
+const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50) : hoehe.value))
 </script>
 
 <template>
@@ -28,7 +30,7 @@ const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h
       </li>
       <li v-else class="hrr__figur">
         <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
-        <span class="hrr__bild" :style="{ height: `${hoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="folge.hell === f ? f : 0" :gruppen="folge.gruppen" :skala="skala" /></span>
+        <span class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="folge.hell === f ? f : 0" :gruppen="folge.gruppen" :skala="skala" /></span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
     </template>
@@ -38,7 +40,7 @@ const hoehe = computed(() => hoelzchenMasse(props.folge.form, props.folge.bis).h
       <li class="hrr__figur">
         <span v-if="folge.anzahl !== false && !folge.werte" class="hrr__anzahl"><b>?</b> Hölzchen</span>
         <span v-if="folge.werte" class="hrr__chip hrr__chip--frage">?</span>
-        <span v-else class="hrr__bild" :style="{ height: `${hoehe}px` }"><span class="hrr__frage" :style="{ height: `${Math.max(hoehe, 50)}px`, width: `${Math.max(hoehe, 70)}px` }">?</span></span>
+        <span v-else class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><span class="hrr__frage" :style="{ height: `${bildHoehe}px`, width: `${Math.max(hoehe, 70)}px` }">?</span></span>
         <span class="hrr__name">Figur {{ folge.gesucht }}</span>
       </li>
     </template>
