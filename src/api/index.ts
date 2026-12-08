@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema, ZuletztEintrag } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 import { mitEchtemKind } from './echtesKind'
@@ -138,6 +138,8 @@ export interface Api {
   getSchuelerDetail(schuelerId: Id): Promise<SchuelerDetail | null>
   /** Startseite eines Kindes. null, wenn es das Kind nicht gibt */
   getSchuelerStart(schuelerId: Id): Promise<SchuelerStart | null>
+  /** Rangliste der Klasse (alle Spieler, nach Sternen). null, wenn es das Kind nicht gibt */
+  getRangliste(schuelerId: Id, zeitraum: RanglistenZeitraum): Promise<Rangliste | null>
   /** Die drei Beispiel-Ansichten (Neu angemeldet, Anfänger, Profi) */
   getBeispielKinder(): Promise<BeispielKind[]>
   /** Alle Kurse eines Kindes (Seite «Alle Kurse») */

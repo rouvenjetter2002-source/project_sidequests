@@ -143,7 +143,7 @@ export const router = createRouter({
         { path: 'duell/:fachId/:themaId', component: () => import('../pages/SchuelerDuellPage.vue'), meta: { titel: 'Duell', menu: 'kurse', scrollt: true } },
         { path: 'mix/:fachId', component: () => import('../pages/SchuelerMixPage.vue'), meta: { titel: 'Mix', menu: 'kurse', scrollt: true } },
         { path: 'fortschritt', component: () => import('../pages/SchuelerFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'fortschritt', scrollt: true } },
-        { path: 'rangliste', component: () => import('../pages/SchuelerRanglistePage.vue'), meta: { titel: 'Rangliste', menu: 'rangliste' } },
+        { path: 'rangliste', component: () => import('../pages/SchuelerRanglistePage.vue'), meta: { titel: 'Rangliste', menu: 'rangliste', scrollt: true } },
         { path: 'shop', component: () => import('../pages/SchuelerShopPage.vue'), meta: { titel: 'Shop', menu: 'shop', scrollt: true } },
         { path: 'profil', component: () => import('../pages/SchuelerProfilPage.vue'), meta: { titel: 'Profil', menu: 'profil', scrollt: true } },
       ],

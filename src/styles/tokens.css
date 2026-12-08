@@ -371,6 +371,28 @@
   --rang-info-schein: rgba(255, 210, 120, 0.55);
   --sammlung-neu: #ff5a7a;
   --sammlung-neu-text: #ffffff;
+  /* Rangliste */
+  --rl-zeile: linear-gradient(90deg, rgba(8, 14, 28, 0.96) 0%, rgba(8, 14, 28, 0.82) 45%, rgba(8, 14, 28, 0.5) 100%);
+  --rl-zeile-oben: linear-gradient(90deg, rgba(8, 14, 28, 0.9) 0%, rgba(8, 14, 28, 0.68) 45%, rgba(8, 14, 28, 0.32) 100%);
+  --rl-spalten: 84px minmax(0, 1.5fr) minmax(150px, 1fr) minmax(190px, 1fr) 130px;
+  --rl-rand: rgba(255, 255, 255, 0.07);
+  --rl-ich-rand: #66e0c4;
+  --rl-ich-glow: rgba(102, 224, 196, 0.28);
+  --rl-ich-marke: #5fe0c0;
+  --rl-ich-marke-text: #06231c;
+  --rl-kopf: #8ea2bd;
+  --rl-gold-1: #ffe27a;
+  --rl-gold-2: #d99a14;
+  --rl-silber-1: #f2f5fa;
+  --rl-silber-2: #98a3b5;
+  --rl-bronze-1: #f0b27a;
+  --rl-bronze-2: #b06a2c;
+  --rl-platz-text: #2a1d02;
+  --rl-name-gold: #ffd36a;
+  --rl-name-lila: #c79bff;
+  --rl-name-orange: #ffa77e;
+  --rl-karte-flaeche: #1d2a44;
+  --rl-schatten: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
   --sammlung-knopf-kante: #2a9c84;
   --seltenheit-gewoehnlich: #9aa7b8;
   --seltenheit-selten: #4aa8ff;

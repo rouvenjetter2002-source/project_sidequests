@@ -183,6 +183,30 @@ export interface SchuelerStart {
   abzeichen: Abzeichen[]
 }
 
+/** Eine Zeile der Rangliste */
+export interface RanglistenEintrag {
+  platz: number
+  schuelerId: Id
+  spielername: string
+  figur: string | null
+  hintergrund: string | null
+  rahmen: string | null
+  namenStil: NamenStil
+  rang: { fachName: string; rang: Rang } | null
+  abzeichen: Abzeichen[]
+  sterne: number
+  /** true = das ist das Kind, das die Rangliste ansieht */
+  ich: boolean
+}
+
+export type RanglistenZeitraum = 'gesamt' | 'letzte30'
+
+export interface Rangliste {
+  klasseName: string
+  anzahl: number
+  eintraege: RanglistenEintrag[]
+}
+
 /** Eine Antwortmöglichkeit mit ihrem kurzen Feedback (ein Satz, wenn man sie wählt) */
 export interface AufgabeAntwort {
   /** Antworttext. Bei einer Bild-Antwort leer lassen. */

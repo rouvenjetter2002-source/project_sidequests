@@ -10,7 +10,7 @@ import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -424,6 +424,51 @@ function gewaehlterRang(s: Schueler): { fachName: string; rang: Rang } | null {
   return { fachName: fach.name === 'Mathe' ? 'Mathematik' : fach.name, rang: RAENGE[w.nummer - 1] }
 }
 
+/* Beispiel-Spieler für die Rangliste (erfundene Namen, Platzhalter-Figuren) */
+const RANGLISTE_NAMEN = ['Nordlicht', 'Pixelpanda', 'Fuchs_Max', 'Sternchen', 'Blitzmerker', 'Kometa', 'Zahlenzauber', 'Mondkatze', 'Rechenritter', 'Flinkfeder', 'Quarkfee', 'Turbo_T', 'Wolkenwind', 'Knobli', 'Funkelfritz', 'Lichtblick', 'Mathemaus', 'Schnellstift', 'Glückskeks', 'Denkdrache', 'Sonnenschein']
+const RANGLISTE_FIGUREN = ['katze', 'roboter', 'steingolem', 'adler']
+const RANGLISTE_RAHMEN = ['gold', 'prisma', 'glow', 'glas', 'keiner']
+const RANGLISTE_HINTERGRUENDE = ['nebel', 'aurora', 'wald', 'galaxie', 'lava', 'tiefsee', 'sturm', 'uhrwerk', 'eishoehle', 'wellen']
+const RANGLISTE_ABZEICHEN = ['sternensammler', 'feuerstarter', 'sammler', 'perfekte-woche', 'allrounder', 'sterneregen']
+const NAMEN_STILE: NamenStil[] = ['gold', 'minze', 'schlicht', 'schlicht']
+
+function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum): Rangliste {
+  const start = erzeugeStart(s)
+  const andere = RANGLISTE_NAMEN.map((name, i): RanglistenEintrag => {
+    const gesamt = 96 - i * 4 - (i % 3)
+    const sterne = zeitraum === 'gesamt' ? gesamt : Math.max(2, Math.round(gesamt / 3) + ((i * 7) % 5))
+    return {
+      platz: 0,
+      schuelerId: `rangliste-${i}`,
+      spielername: name,
+      figur: RANGLISTE_FIGUREN[i % RANGLISTE_FIGUREN.length]!,
+      hintergrund: RANGLISTE_HINTERGRUENDE[i % RANGLISTE_HINTERGRUENDE.length]!,
+      rahmen: RANGLISTE_RAHMEN[i % RANGLISTE_RAHMEN.length]!,
+      namenStil: NAMEN_STILE[i % NAMEN_STILE.length]!,
+      rang: { fachName: 'Mathematik', rang: RAENGE[Math.min(6, Math.floor(gesamt / 15))]! },
+      abzeichen: RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })),
+      sterne,
+      ich: false,
+    }
+  })
+  const ich: RanglistenEintrag = {
+    platz: 0,
+    schuelerId: s.id,
+    spielername: start.schueler.spielername,
+    figur: start.schueler.figur,
+    hintergrund: start.schueler.hintergrund,
+    rahmen: start.schueler.rahmen,
+    namenStil: start.schueler.namenStil,
+    rang: start.rang,
+    abzeichen: start.abzeichen,
+    sterne: s.sterne,
+    ich: true,
+  }
+  const alle = [...andere, ich].sort((a, b) => b.sterne - a.sterne || Number(a.ich) - Number(b.ich))
+  alle.forEach((e, i) => { e.platz = i + 1 })
+  return { klasseName: '5b', anzahl: alle.length, eintraege: alle }
+}
+
 function erzeugeStart(s: Schueler): SchuelerStart {
   const fach = (id: string) => faecher.find((f) => f.id === id)
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
@@ -694,6 +739,10 @@ export const dummyApi: Api = {
   getSchuelerStart: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeStart(s) : null)
+  },
+  getRangliste: (schuelerId, zeitraum) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    return kopie(s ? erzeugeRangliste(s, zeitraum) : null)
   },
   getAufgabenTypen: () => {
     const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string; ohneLevel?: boolean }>()
