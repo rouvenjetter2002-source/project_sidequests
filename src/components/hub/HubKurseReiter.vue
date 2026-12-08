@@ -64,12 +64,14 @@ async function schalten(wahl: KursWahl, wert: boolean) {
 }
 
 const anzahlAn = computed(() => an.value.size)
+/** Für die Fortschritts-Tabelle: eingeschaltete eigene Kurse */
+const eigeneAn = computed(() => eigene.value.filter((k) => an.value.has(k.id)))
 /** Für die Fortschritts-Tabelle: eingeschaltete Grundkurse */
 const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.value.has(`g:${g.id}`)).map((g) => g.id))
 </script>
 
 <template>
-  <HubFortschritt v-if="!laedt" :klasse="klasse" :grundkurse="grundkurseAn" />
+  <HubFortschritt v-if="!laedt" :klasse="klasse" :grundkurse="grundkurseAn" :eigene="eigeneAn" />
   <section class="kurse-reiter">
     <h2 class="titel-oben">Welche Kurse die Klasse sieht</h2>
     <p class="leise">
@@ -104,7 +106,7 @@ const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.v
           <AppToggle
             :model-value="an.has(k.id)"
             :label="k.name"
-            hinweis="Sichtbar für die Kinder, sobald der Kurs Themen hat (kommt mit dem Aufgaben-Editor)."
+            hinweis="Die Kinder sehen nur Themen, die schon Aufgaben haben."
             :gesperrt="speichert.has(k.id)"
             @update:model-value="schalten({ kursId: k.id }, $event)"
           />

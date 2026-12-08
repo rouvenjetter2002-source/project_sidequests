@@ -123,3 +123,13 @@ export async function hubKursSchalten(klasseId: string, wahl: KursWahl, an: bool
   const { error } = 'grundkurs' in wahl ? await abfrage.eq('grundkurs', wahl.grundkurs) : await abfrage.eq('kurs_id', wahl.kursId)
   if (error) throw new Error(meldung(error))
 }
+
+/** Ein eigener Kurs, oder null, wenn es ihn nicht gibt (oder er einer anderen Lehrperson gehört) */
+export async function hubKursLaden(id: string): Promise<HubKurs | null> {
+  const { data, error } = await supabase().from('kurse').select('id, name, farbe').eq('id', id).maybeSingle()
+  if (error) {
+    if (error.code === '22P02') return null
+    throw new Error(meldung(error))
+  }
+  return (data as HubKurs | null) ?? null
+}

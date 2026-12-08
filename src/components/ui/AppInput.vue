@@ -13,8 +13,10 @@ const props = withDefaults(
     gesperrt?: boolean
     pflicht?: boolean
     autocomplete?: string
+    /** Mehrzeiliges Feld (Textbereich) mit so vielen Zeilen */
+    zeilen?: number
   }>(),
-  { typ: 'text', platzhalter: undefined, hinweis: undefined, fehler: undefined, autocomplete: 'off' },
+  { typ: 'text', platzhalter: undefined, hinweis: undefined, fehler: undefined, autocomplete: 'off', zeilen: undefined },
 )
 
 const wert = defineModel<string>({ default: '' })
@@ -34,7 +36,20 @@ const beschreibung = computed(
   <div class="feld" :class="{ 'feld--fehler': fehler }">
     <label :for="id" class="feld__label">{{ label }}</label>
     <div class="feld__rahmen">
+      <textarea
+        v-if="zeilen"
+        :id="id"
+        v-model="wert"
+        class="feld__eingabe feld__eingabe--mehrzeilig"
+        :rows="zeilen"
+        :placeholder="platzhalter"
+        :disabled="gesperrt"
+        :required="pflicht"
+        :aria-invalid="fehler ? 'true' : undefined"
+        :aria-describedby="beschreibung"
+      />
       <input
+        v-else
         :id="id"
         v-model="wert"
         class="feld__eingabe"

@@ -49,12 +49,39 @@ export {
   hubKursErstellen,
   hubKursAendern,
   hubKursLoeschen,
+  hubKursLaden,
   hubKlassenKurseLaden,
   hubKursSchalten,
 } from './hubKurse'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
 export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT } from './hubFortschritt'
 export type { ThemenStandZeile, HilfeEintrag, HilfeGrund } from './hubFortschritt'
+export {
+  hubThemenLaden,
+  hubThemaLaden,
+  hubThemaErstellen,
+  hubThemaUmbenennen,
+  hubThemaLoeschen,
+  hubThemenOrdnen,
+  hubAufgabenLaden,
+  hubAufgabeSpeichern,
+  hubAufgabeLoeschen,
+  leererEntwurf,
+  entwurfFehler,
+  entwurfGueltig,
+  antwortEntfernen,
+  themennameFehler,
+  verschieben,
+  THEMENNAME_MAX,
+  FRAGE_MAX,
+  ANTWORT_MAX,
+  HINWEIS_MAX,
+  ERKLAERUNG_MAX,
+  ANTWORTEN_MAX,
+  ANTWORTEN_MIN,
+  HINWEISE_MAX,
+} from './hubAufgaben'
+export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler } from './hubAufgaben'
 /* Anmeldung der Kinder */
 export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID } from './echtesKind'
 export {

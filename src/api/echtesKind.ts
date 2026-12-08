@@ -6,7 +6,7 @@
 */
 import type { Api } from './index'
 import { supabase } from './supabase'
-import { ECHTES_KIND_ID, echtenStandEntfernen, echtenStandSetzen, echtenThemaStandSetzen } from './dummy'
+import { ECHTES_KIND_ID, eigeneKurseSetzen, echtenStandEntfernen, echtenStandSetzen, echtenThemaStandSetzen, type EchterEigenerKurs } from './dummy'
 import { GRUNDKURSE } from './hubKurse'
 
 export { ECHTES_KIND_ID }
@@ -18,11 +18,14 @@ let verbundenMit: string | null = null
 export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   if (verbundenMit === kindId) return true
   const db = supabase()
-  const [stand, kurse] = await Promise.all([
+  const [stand, kurse, eigene] = await Promise.all([
     db.from('themen_stand').select('thema, sterne, prozent').eq('schueler_id', kindId),
     db.rpc('hub_meine_grundkurse'),
+    db.rpc('hub_kind_eigene_kurse'),
   ])
-  if (stand.error || kurse.error) return false
+  if (stand.error || kurse.error || eigene.error) return false
+  /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
+  eigeneKurseSetzen((eigene.data as EchterEigenerKurs[] | null) ?? [])
   echtenStandSetzen(stand.data as { thema: string; sterne: number; prozent: number }[], (kurse.data as string[] | null) ?? [])
   verbundenMit = kindId
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
@@ -35,8 +38,9 @@ export function echtesKindTrennen() {
   echtenStandEntfernen()
 }
 
-function istGrundkurs(fachId: string): boolean {
-  return GRUNDKURSE.some((g) => g.id === fachId)
+/** Grundkurs oder eigener Kurs einer Lehrperson (Kennung im UUID-Format) */
+function wirdGespeichert(fachId: string): boolean {
+  return GRUNDKURSE.some((g) => g.id === fachId) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(fachId)
 }
 
 /** Die Beispieldaten-Schnittstelle, ergänzt ums Speichern der Runden eines echten Kindes */
@@ -45,7 +49,7 @@ export function mitEchtemKind(basis: Api): Api {
     ...basis,
     async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) {
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
-      if (verbundenMit && schuelerId === ECHTES_KIND_ID && themaId !== 'mix' && istGrundkurs(fachId) && gesamt > 0) {
+      if (verbundenMit && schuelerId === ECHTES_KIND_ID && themaId !== 'mix' && wirdGespeichert(fachId) && gesamt > 0) {
         const { data, error } = await supabase().rpc('hub_runde_speichern', {
           p_fach: fachId,
           p_thema: themaId,

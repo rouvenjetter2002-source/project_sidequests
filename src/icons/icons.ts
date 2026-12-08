@@ -20,6 +20,8 @@ export const icons = {
   'pfeil-links': [p('m12 19-7-7 7-7'), p('M19 12H5')],
   'pfeil-rechts': [p('M5 12h14'), p('m12 5 7 7-7 7')],
   'pfeil-unten': [p('m6 9 6 6 6-6')],
+  'pfeil-oben': [p('m18 15-6-6-6 6')],
+  papierkorb: [p('M3 6h18'), p('M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'), p('M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2')],
   'winkel-links': [p('m15 18-6-6 6-6')],
   'winkel-rechts': [p('m9 18 6-6-6-6')],
   plus: [p('M5 12h14'), p('M12 5v14')],

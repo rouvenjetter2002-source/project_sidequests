@@ -1,0 +1,254 @@
+/* Neuer Lehrer-Hub: Themen und Aufgaben in eigenen Kursen (Supabase). Zuerst die Aufgabenart «Auswahl». */
+import { supabase } from './supabase'
+import type { Stufe } from './types'
+
+export interface HubThema {
+  id: string
+  kursId: string
+  name: string
+  reihenfolge: number
+  anzahlAufgaben: number
+}
+
+/** Aufgabe «Auswahl»: eine von 2 bis 6 Antworten ist richtig */
+export interface HubAufgabe {
+  id: string
+  themaId: string
+  art: 'auswahl'
+  stufe: Stufe
+  frage: string
+  antworten: string[]
+  /** Nummer der richtigen Antwort, 0 beginnend */
+  richtig: number
+  mischen: boolean
+  hinweise: string[]
+  erklaerung: string
+}
+
+/** Was im Formular bearbeitet wird (ohne Kennung) */
+export type AufgabenEntwurf = Omit<HubAufgabe, 'id' | 'themaId'>
+
+export const THEMENNAME_MAX = 40
+export const FRAGE_MAX = 300
+export const ANTWORT_MAX = 150
+export const HINWEIS_MAX = 200
+export const ERKLAERUNG_MAX = 600
+export const ANTWORTEN_MIN = 2
+export const ANTWORTEN_MAX = 6
+export const HINWEISE_MAX = 3
+
+export function leererEntwurf(): AufgabenEntwurf {
+  return { art: 'auswahl', stufe: 1, frage: '', antworten: ['', ''], richtig: 0, mischen: true, hinweise: [], erklaerung: '' }
+}
+
+export function themennameFehler(name: string): string | null {
+  const n = name.trim().replace(/\s+/g, ' ')
+  if (n.length === 0) return 'Bitte gib einen Namen ein.'
+  if (n.length > THEMENNAME_MAX) return `Der Name darf höchstens ${THEMENNAME_MAX} Zeichen haben.`
+  return null
+}
+
+/** Fehler im Formular, pro Feld. Leer = alles in Ordnung. */
+export interface EntwurfFehler {
+  frage?: string
+  antworten?: string
+  /** Fehler bei einzelnen Antworten (gleiche Nummer wie die Antwort) */
+  antwort?: Record<number, string>
+  hinweise?: string
+  erklaerung?: string
+}
+
+const sauber = (t: string) => t.trim().replace(/\s+/g, ' ')
+
+export function entwurfFehler(e: AufgabenEntwurf): EntwurfFehler {
+  const f: EntwurfFehler = {}
+  const frage = sauber(e.frage)
+  if (!frage) f.frage = 'Bitte schreibe eine Frage.'
+  else if (frage.length > FRAGE_MAX) f.frage = `Die Frage darf höchstens ${FRAGE_MAX} Zeichen haben.`
+
+  if (e.antworten.length < ANTWORTEN_MIN) f.antworten = `Es braucht mindestens ${ANTWORTEN_MIN} Antworten.`
+  else if (e.antworten.length > ANTWORTEN_MAX) f.antworten = `Es gibt höchstens ${ANTWORTEN_MAX} Antworten.`
+  else if (e.richtig < 0 || e.richtig >= e.antworten.length) f.antworten = 'Markiere die richtige Antwort.'
+
+  const einzel: Record<number, string> = {}
+  const gesehen = new Map<string, number>()
+  e.antworten.forEach((roh, i) => {
+    const a = sauber(roh)
+    if (!a) einzel[i] = 'Diese Antwort ist leer.'
+    else if (a.length > ANTWORT_MAX) einzel[i] = `Höchstens ${ANTWORT_MAX} Zeichen.`
+    else {
+      const schluessel = a.toLocaleLowerCase('de-CH')
+      if (gesehen.has(schluessel)) einzel[i] = 'Diese Antwort gibt es schon.'
+      else gesehen.set(schluessel, i)
+    }
+  })
+  if (Object.keys(einzel).length) f.antwort = einzel
+
+  if (e.hinweise.length > HINWEISE_MAX) f.hinweise = `Höchstens ${HINWEISE_MAX} Hinweise.`
+  else if (e.hinweise.some((h) => !sauber(h))) f.hinweise = 'Ein Hinweis ist leer. Fülle ihn aus oder lösche ihn.'
+  else if (e.hinweise.some((h) => sauber(h).length > HINWEIS_MAX)) f.hinweise = `Ein Hinweis hat mehr als ${HINWEIS_MAX} Zeichen.`
+
+  const erklaerung = sauber(e.erklaerung)
+  if (!erklaerung) f.erklaerung = 'Bitte schreibe eine Erklärung. Sie erscheint, wenn ein Kind falsch antwortet.'
+  else if (erklaerung.length > ERKLAERUNG_MAX) f.erklaerung = `Die Erklärung darf höchstens ${ERKLAERUNG_MAX} Zeichen haben.`
+  return f
+}
+
+export function entwurfGueltig(e: AufgabenEntwurf): boolean {
+  return Object.keys(entwurfFehler(e)).length === 0
+}
+
+/** Antwort entfernen: die Markierung «richtig» wandert mit */
+export function antwortEntfernen(e: AufgabenEntwurf, i: number): AufgabenEntwurf {
+  if (e.antworten.length <= ANTWORTEN_MIN) return e
+  const antworten = e.antworten.filter((_, j) => j !== i)
+  let richtig = e.richtig
+  if (i === e.richtig) richtig = 0
+  else if (i < e.richtig) richtig = e.richtig - 1
+  return { ...e, antworten, richtig }
+}
+
+/** Eintrag in einer Liste um eine Stelle nach oben (-1) oder unten (+1) schieben */
+export function verschieben<T>(liste: T[], i: number, richtung: -1 | 1): T[] {
+  const j = i + richtung
+  if (j < 0 || j >= liste.length) return liste
+  const neu = [...liste]
+  ;[neu[i], neu[j]] = [neu[j] as T, neu[i] as T]
+  return neu
+}
+
+function meldung(fehler: { code?: string; message?: string }): string {
+  if (fehler.code === '23505') return 'In diesem Kurs gibt es schon ein Thema mit diesem Namen.'
+  if (fehler.code === '23514') return 'Etwas an der Aufgabe passt nicht. Bitte prüfe alle Felder.'
+  if (/fetch/i.test(fehler.message ?? '')) return 'Keine Verbindung. Bitte prüfe das Internet und versuche es nochmals.'
+  return 'Etwas hat nicht geklappt. Bitte versuche es nochmals.'
+}
+
+/* ---------- Themen ---------- */
+
+interface ThemaZeile {
+  id: string
+  kurs_id: string
+  name: string
+  reihenfolge: number
+  aufgaben?: { count: number }[]
+}
+
+const THEMA_SPALTEN = 'id, kurs_id, name, reihenfolge, aufgaben(count)'
+
+function zuThema(z: ThemaZeile): HubThema {
+  return { id: z.id, kursId: z.kurs_id, name: z.name, reihenfolge: z.reihenfolge, anzahlAufgaben: z.aufgaben?.[0]?.count ?? 0 }
+}
+
+export async function hubThemenLaden(kursId: string): Promise<HubThema[]> {
+  const { data, error } = await supabase()
+    .from('themen')
+    .select(THEMA_SPALTEN)
+    .eq('kurs_id', kursId)
+    .order('reihenfolge')
+    .order('erstellt_am')
+  if (error) throw new Error(meldung(error))
+  return (data as ThemaZeile[]).map(zuThema)
+}
+
+export async function hubThemaLaden(id: string): Promise<HubThema | null> {
+  const { data, error } = await supabase().from('themen').select(THEMA_SPALTEN).eq('id', id).maybeSingle()
+  if (error) {
+    if (error.code === '22P02') return null
+    throw new Error(meldung(error))
+  }
+  return data ? zuThema(data as ThemaZeile) : null
+}
+
+export async function hubThemaErstellen(kursId: string, name: string, reihenfolge: number): Promise<void> {
+  const fehler = themennameFehler(name)
+  if (fehler) throw new Error(fehler)
+  const { error } = await supabase().from('themen').insert({ kurs_id: kursId, name: sauber(name), reihenfolge })
+  if (error) throw new Error(meldung(error))
+}
+
+export async function hubThemaUmbenennen(id: string, name: string): Promise<void> {
+  const fehler = themennameFehler(name)
+  if (fehler) throw new Error(fehler)
+  const { error } = await supabase().from('themen').update({ name: sauber(name) }).eq('id', id)
+  if (error) throw new Error(meldung(error))
+}
+
+export async function hubThemaLoeschen(id: string): Promise<void> {
+  const { error } = await supabase().from('themen').delete().eq('id', id)
+  if (error) throw new Error(meldung(error))
+}
+
+/** Neue Reihenfolge speichern (Kennungen in der gewünschten Reihenfolge) */
+export async function hubThemenOrdnen(ids: string[]): Promise<void> {
+  const ergebnisse = await Promise.all(ids.map((id, i) => supabase().from('themen').update({ reihenfolge: i }).eq('id', id)))
+  const fehler = ergebnisse.find((r) => r.error)?.error
+  if (fehler) throw new Error(meldung(fehler))
+}
+
+/* ---------- Aufgaben ---------- */
+
+interface AufgabeZeile {
+  id: string
+  thema_id: string
+  art: 'auswahl'
+  stufe: number
+  frage: string
+  inhalt: { antworten: string[]; richtig: number; mischen: boolean }
+  hinweise: string[]
+  erklaerung: string
+}
+
+const AUFGABE_SPALTEN = 'id, thema_id, art, stufe, frage, inhalt, hinweise, erklaerung'
+
+function zuAufgabe(z: AufgabeZeile): HubAufgabe {
+  return {
+    id: z.id,
+    themaId: z.thema_id,
+    art: z.art,
+    stufe: z.stufe as Stufe,
+    frage: z.frage,
+    antworten: z.inhalt.antworten,
+    richtig: z.inhalt.richtig,
+    mischen: z.inhalt.mischen,
+    hinweise: z.hinweise,
+    erklaerung: z.erklaerung,
+  }
+}
+
+function zuZeile(e: AufgabenEntwurf) {
+  return {
+    art: e.art,
+    stufe: e.stufe,
+    frage: sauber(e.frage),
+    inhalt: { antworten: e.antworten.map(sauber), richtig: e.richtig, mischen: e.mischen },
+    hinweise: e.hinweise.map(sauber),
+    erklaerung: sauber(e.erklaerung),
+  }
+}
+
+export async function hubAufgabenLaden(themaId: string): Promise<HubAufgabe[]> {
+  const { data, error } = await supabase()
+    .from('aufgaben')
+    .select(AUFGABE_SPALTEN)
+    .eq('thema_id', themaId)
+    .order('stufe')
+    .order('erstellt_am')
+  if (error) throw new Error(meldung(error))
+  return (data as AufgabeZeile[]).map(zuAufgabe)
+}
+
+/** Neue Aufgabe (ohne id) oder bestehende ändern (mit id) */
+export async function hubAufgabeSpeichern(themaId: string, entwurf: AufgabenEntwurf, id?: string): Promise<void> {
+  if (!entwurfGueltig(entwurf)) throw new Error('Bitte prüfe die markierten Felder.')
+  const zeile = zuZeile(entwurf)
+  const { error } = id
+    ? await supabase().from('aufgaben').update(zeile).eq('id', id)
+    : await supabase().from('aufgaben').insert({ ...zeile, thema_id: themaId })
+  if (error) throw new Error(meldung(error))
+}
+
+export async function hubAufgabeLoeschen(id: string): Promise<void> {
+  const { error } = await supabase().from('aufgaben').delete().eq('id', id)
+  if (error) throw new Error(meldung(error))
+}

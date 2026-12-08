@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { antwortEntfernen, entwurfFehler, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
+
+const gut: AufgabenEntwurf = {
+  art: 'auswahl',
+  stufe: 1,
+  frage: 'Welcher Fluss fliesst durch Basel?',
+  antworten: ['Rhein', 'Aare', 'Reuss'],
+  richtig: 0,
+  mischen: true,
+  hinweise: ['Er fliesst bis in die Nordsee.'],
+  erklaerung: 'Der Rhein fliesst durch Basel.',
+}
+
+describe('Aufgabe «Auswahl» prüfen', () => {
+  it('eine vollständige Aufgabe ist gültig', () => {
+    expect(entwurfGueltig(gut)).toBe(true)
+  })
+
+  it('ein leeres Formular zeigt Fehler bei Frage, Antworten und Erklärung', () => {
+    const f = entwurfFehler(leererEntwurf())
+    expect(f.frage).toBeDefined()
+    expect(f.antwort?.[0]).toBe('Diese Antwort ist leer.')
+    expect(f.erklaerung).toContain('Erklärung')
+  })
+
+  it('erkennt doppelte Antworten (auch mit anderer Gross- und Kleinschreibung)', () => {
+    const f = entwurfFehler({ ...gut, antworten: ['Rhein', ' rhein', 'Aare'] })
+    expect(f.antwort?.[1]).toBe('Diese Antwort gibt es schon.')
+  })
+
+  it('braucht 2 bis 6 Antworten', () => {
+    expect(entwurfFehler({ ...gut, antworten: ['Rhein'] }).antworten).toContain('mindestens 2')
+    expect(entwurfFehler({ ...gut, antworten: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }).antworten).toContain('höchstens 6')
+  })
+
+  it('leere Hinweise und mehr als 3 Hinweise sind nicht erlaubt', () => {
+    expect(entwurfFehler({ ...gut, hinweise: [' '] }).hinweise).toContain('leer')
+    expect(entwurfFehler({ ...gut, hinweise: ['a', 'b', 'c', 'd'] }).hinweise).toContain('Höchstens 3')
+  })
+})
+
+describe('Antworten bearbeiten', () => {
+  it('beim Entfernen wandert die Markierung «richtig» mit', () => {
+    const e = { ...gut, richtig: 2 }
+    expect(antwortEntfernen(e, 0)).toMatchObject({ antworten: ['Aare', 'Reuss'], richtig: 1 })
+    expect(antwortEntfernen(e, 2).richtig).toBe(0)
+  })
+
+  it('weniger als 2 Antworten gehen nicht', () => {
+    const e = { ...gut, antworten: ['Rhein', 'Aare'] }
+    expect(antwortEntfernen(e, 0).antworten).toHaveLength(2)
+  })
+})
+
+describe('Themen', () => {
+  it('Name: 1 bis 40 Zeichen', () => {
+    expect(themennameFehler('Flüsse')).toBeNull()
+    expect(themennameFehler('  ')).toContain('Namen')
+    expect(themennameFehler('x'.repeat(41))).toContain('40')
+  })
+
+  it('verschieben', () => {
+    expect(verschieben(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
+    expect(verschieben(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
+  })
+})

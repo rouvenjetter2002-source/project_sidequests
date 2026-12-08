@@ -15,6 +15,10 @@ describe('Stand eines Kindes in einem Thema', () => {
     expect(standVon(zeilen, 'a', 'm3').stufe).toBe(7)
   })
 
+  it('fertiges Thema eines eigenen Kurses (nur 2 Stufen): Stufe 2, 100 %', () => {
+    expect(standVon([{ schuelerId: 'a', thema: 'x', sterne: 2, prozent: 100 }], 'a', 'x')).toEqual({ stufe: 2, prozent: 100 })
+  })
+
   it('noch nicht geübt: Stufe 1, 0 %', () => {
     expect(standVon(zeilen, 'a', 'm9')).toEqual({ stufe: 1, prozent: 0 })
     expect(standVon(zeilen, 'b', 'm2')).toEqual({ stufe: 1, prozent: 0 })

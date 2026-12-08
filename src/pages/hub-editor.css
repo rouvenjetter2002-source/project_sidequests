@@ -1,0 +1,176 @@
+/* Gemeinsames Aussehen der Editor-Seiten im Lehrer-Hub (Kurs mit Themen, Thema mit Aufgaben) */
+.zurueck {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  min-height: var(--hoehe-bedienelement);
+  color: var(--farbe-text-leise);
+  font-weight: var(--gewicht-halbfett);
+  text-decoration: none;
+}
+
+.zurueck:hover {
+  color: var(--farbe-text);
+}
+
+.kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  margin: var(--abstand-2) 0 var(--abstand-1);
+}
+
+h1 {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  margin: 0;
+  font-size: var(--text-seite);
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+.leise {
+  color: var(--farbe-text-leise);
+}
+
+.unter-titel {
+  margin-bottom: var(--abstand-5);
+}
+
+.meldung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--abstand-2);
+  margin-bottom: var(--abstand-3);
+  color: var(--farbe-fehler);
+}
+
+.punkt {
+  flex: none;
+  width: var(--abstand-4);
+  height: var(--abstand-4);
+  border-radius: var(--radius-rund);
+  background: var(--kurs-farbe);
+}
+
+/* ---------- Liste (Themen oder Aufgaben) ---------- */
+.liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+  list-style: none;
+}
+
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  padding: var(--abstand-3) var(--abstand-4);
+}
+
+.zeile + .zeile {
+  border-top: var(--linie-duenn) solid var(--farbe-linie);
+}
+
+.nummer {
+  flex: none;
+  width: var(--abstand-5);
+  color: var(--farbe-text-leise);
+  font-weight: var(--gewicht-halbfett);
+  text-align: right;
+}
+
+.zeile__link,
+.zeile__inhalt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--farbe-text);
+  text-decoration: none;
+}
+
+.zeile__link:hover .zeile__name {
+  text-decoration: underline;
+}
+
+.zeile__link:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.zeile__name {
+  font-weight: var(--gewicht-halbfett);
+  overflow-wrap: anywhere;
+}
+
+.zeile__anzahl {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+}
+
+.knoepfe-klein {
+  display: flex;
+  flex: none;
+  gap: var(--abstand-1);
+}
+
+.rund {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text-leise);
+  cursor: pointer;
+}
+
+.rund:hover:not(:disabled) {
+  color: var(--farbe-text);
+  background: var(--farbe-flaeche-hover);
+}
+
+.rund--gefahr:hover:not(:disabled) {
+  color: var(--farbe-fehler);
+}
+
+.rund:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rund:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+/* ---------- Fenster ---------- */
+.fenster-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-4);
+}
+
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--abstand-2);
+}
+
+.knoepfe__links {
+  margin-right: auto;
+}

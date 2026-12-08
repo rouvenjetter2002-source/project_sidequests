@@ -27,6 +27,8 @@ export const HILFE_TEXT: Record<HilfeGrund, string> = {
 export function standVon(zeilen: ThemenStandZeile[], schuelerId: string, thema: string): { stufe: Stufe; prozent: number } {
   const z = zeilen.find((x) => x.schuelerId === schuelerId && x.thema === thema)
   if (!z) return { stufe: 1, prozent: 0 }
+  /* Thema fertig (100 %): die letzte geschaffte Stufe zeigen, nicht eine höhere, die es vielleicht gar nicht gibt */
+  if (z.prozent >= 100) return { stufe: Math.min(7, Math.max(1, z.sterne)) as Stufe, prozent: 100 }
   return { stufe: Math.min(7, z.sterne + 1) as Stufe, prozent: z.prozent }
 }
 

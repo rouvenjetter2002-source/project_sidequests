@@ -157,7 +157,7 @@ function farbStil(f: string) {
     </div>
 
     <h2>Meine Kurse</h2>
-    <p class="leise unter-titel">Eigene Kurse siehst nur du. Themen und Aufgaben dafür kommen mit dem Aufgaben-Editor.</p>
+    <p class="leise unter-titel">Eigene Kurse siehst nur du. Klicke auf einen Kurs, um seine Themen und Aufgaben zu bearbeiten.</p>
     <p v-if="laedt" class="leise">Kurse werden geladen …</p>
     <p v-else-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
@@ -165,8 +165,10 @@ function farbStil(f: string) {
     </p>
     <div v-else class="raster">
       <article v-for="kurs in kurse" :key="kurs.id" class="kachel" :style="farbStil(kurs.farbe)">
-        <span class="kachel__name">{{ kurs.name }}</span>
-        <span class="kachel__anzahl">{{ themenText(0) }}</span>
+        <RouterLink :to="`/lehrperson/kurse/${kurs.id}`" class="kachel__link">
+          <span class="kachel__name">{{ kurs.name }}</span>
+        </RouterLink>
+        <span class="kachel__anzahl">Themen und Aufgaben bearbeiten</span>
         <button type="button" class="kachel__stift" :aria-label="`Kurs ${kurs.name} bearbeiten`" :title="`Kurs ${kurs.name} bearbeiten`" @click="oeffneBearbeiten(kurs)">
           <AppIcon name="stift" :size="18" />
         </button>
@@ -324,7 +326,35 @@ function farbStil(f: string) {
   font-weight: var(--gewicht-halbfett);
 }
 
+.kachel__link {
+  color: var(--farbe-text);
+  text-decoration: none;
+}
+
+/* Die ganze Kachel ist klickbar */
+.kachel__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-gross);
+}
+
+.kachel__link:focus-visible {
+  outline: none;
+}
+
+.kachel__link:focus-visible::after {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+article.kachel:hover {
+  border-color: var(--farbe-akzent-dunkel);
+  border-left-color: var(--kurs-farbe);
+}
+
 .kachel__stift {
+  z-index: 1;
   position: absolute;
   top: var(--abstand-4);
   right: var(--abstand-4);

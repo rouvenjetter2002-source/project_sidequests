@@ -1,0 +1,256 @@
+<script setup lang="ts">
+/* Neuer Lehrer-Hub: ein Thema eines eigenen Kurses mit seinen Aufgaben (Liste und Editor) */
+import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import AppButton from '../components/ui/AppButton.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import AppPillGroup from '../components/ui/AppPillGroup.vue'
+import AppIcon from '../icons/AppIcon.vue'
+import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
+import {
+  hubAufgabeLoeschen,
+  hubAufgabenLaden,
+  hubAufgabeSpeichern,
+  hubKursLaden,
+  hubThemaLaden,
+  leererEntwurf,
+  type AufgabenEntwurf,
+  type HubAufgabe,
+  type HubKurs,
+  type HubThema,
+} from '../api'
+
+const route = useRoute()
+const kursId = computed(() => String(route.params.kursId ?? ''))
+const themaId = computed(() => String(route.params.themaId ?? ''))
+
+const kurs = ref<HubKurs | null>(null)
+const thema = ref<HubThema | null>(null)
+const aufgaben = ref<HubAufgabe[]>([])
+const laedt = ref(true)
+const fehler = ref('')
+
+async function laden() {
+  fehler.value = ''
+  try {
+    const [k, t, a] = await Promise.all([hubKursLaden(kursId.value), hubThemaLaden(themaId.value), hubAufgabenLaden(themaId.value)])
+    kurs.value = k
+    thema.value = t && t.kursId === kursId.value ? t : null
+    aufgaben.value = a
+  } catch (e) {
+    fehler.value = e instanceof Error ? e.message : 'Das Thema konnte nicht geladen werden.'
+  } finally {
+    laedt.value = false
+  }
+}
+
+watch(themaId, () => {
+  laedt.value = true
+  bearbeitung.value = null
+  laden()
+}, { immediate: true })
+
+/* ---------- Filter nach Stufe ---------- */
+const filter = ref('alle')
+const filterOptionen = computed(() => {
+  const vorhanden = [...new Set(aufgaben.value.map((a) => a.stufe))].sort()
+  return [{ id: 'alle', label: `Alle (${aufgaben.value.length})` }, ...vorhanden.map((s) => ({ id: String(s), label: `Stufe ${s}` }))]
+})
+const gezeigt = computed(() => (filter.value === 'alle' ? aufgaben.value : aufgaben.value.filter((a) => String(a.stufe) === filter.value)))
+watch(filterOptionen, (o) => {
+  if (!o.some((x) => x.id === filter.value)) filter.value = 'alle'
+})
+
+/* ---------- Bearbeiten ---------- */
+/** null = Liste zeigen; sonst der Editor (mit id = bestehende Aufgabe ändern) */
+const bearbeitung = ref<{ id?: string; start: AufgabenEntwurf; titel: string } | null>(null)
+const speichertGerade = ref(false)
+const speicherFehler = ref('')
+
+function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
+  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, hinweise: [...a.hinweise], erklaerung: a.erklaerung }
+}
+
+function neu() {
+  const start = leererEntwurf()
+  /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
+  if (filter.value !== 'alle') start.stufe = Number(filter.value) as AufgabenEntwurf['stufe']
+  speicherFehler.value = ''
+  bearbeitung.value = { start, titel: 'Neue Aufgabe: Auswahl' }
+}
+
+function bearbeiten(a: HubAufgabe) {
+  speicherFehler.value = ''
+  bearbeitung.value = { id: a.id, start: entwurfVon(a), titel: 'Aufgabe bearbeiten' }
+}
+
+function kopieren(a: HubAufgabe) {
+  speicherFehler.value = ''
+  bearbeitung.value = { start: entwurfVon(a), titel: 'Kopie bearbeiten' }
+}
+
+async function speichern(entwurf: AufgabenEntwurf) {
+  if (speichertGerade.value) return
+  speichertGerade.value = true
+  speicherFehler.value = ''
+  try {
+    await hubAufgabeSpeichern(themaId.value, entwurf, bearbeitung.value?.id)
+    bearbeitung.value = null
+    await laden()
+  } catch (e) {
+    speicherFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    speichertGerade.value = false
+  }
+}
+
+/* ---------- Löschen ---------- */
+const zuLoeschen = ref<HubAufgabe | null>(null)
+const loeschFehler = ref('')
+const loeschtGerade = ref(false)
+const loeschenOffen = computed({
+  get: () => zuLoeschen.value !== null,
+  set: (offen) => {
+    if (!offen) zuLoeschen.value = null
+  },
+})
+
+async function loeschen() {
+  if (!zuLoeschen.value || loeschtGerade.value) return
+  loeschtGerade.value = true
+  loeschFehler.value = ''
+  try {
+    await hubAufgabeLoeschen(zuLoeschen.value.id)
+    zuLoeschen.value = null
+    await laden()
+  } catch (e) {
+    loeschFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    loeschtGerade.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="thema">
+    <RouterLink :to="`/lehrperson/kurse/${kursId}`" class="zurueck">
+      <AppIcon name="winkel-links" :size="18" />
+      {{ kurs ? `Alle Themen in ${kurs.name}` : 'Alle Themen' }}
+    </RouterLink>
+
+    <p v-if="laedt" class="leise">Thema wird geladen …</p>
+    <p v-else-if="fehler" class="meldung" role="alert">
+      <AppIcon name="warnung" :size="18" />
+      {{ fehler }}
+    </p>
+    <p v-else-if="!kurs || !thema" class="leise">Dieses Thema gibt es nicht.</p>
+
+    <template v-else>
+      <div class="kopf">
+        <h1>
+          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }" aria-hidden="true" />
+          {{ thema.name }}
+        </h1>
+        <AppButton v-if="!bearbeitung" text="Neue Aufgabe" icon="plus" @click="neu" />
+      </div>
+
+      <HubAufgabeEditor
+        v-if="bearbeitung"
+        :key="bearbeitung.id ?? bearbeitung.titel"
+        :start="bearbeitung.start"
+        :titel="bearbeitung.titel"
+        :laeuft="speichertGerade"
+        :fehler="speicherFehler"
+        class="editor"
+        @speichern="speichern"
+        @abbrechen="bearbeitung = null"
+      />
+
+      <template v-else>
+        <p class="leise unter-titel">Aufgabenart: Auswahl (eine Antwort ist richtig). Weitere Arten folgen.</p>
+        <p v-if="aufgaben.length === 0" class="leise">Noch keine Aufgaben. Klicke auf «Neue Aufgabe», um die erste zu erstellen.</p>
+        <template v-else>
+          <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Stufe filtern" class="filter" />
+          <ol class="liste">
+            <li v-for="a in gezeigt" :key="a.id" class="zeile">
+              <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
+              <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
+                <span class="zeile__name">{{ a.frage }}</span>
+                <span class="zeile__anzahl">Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+              </button>
+              <span class="knoepfe-klein">
+                <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">
+                  <AppIcon name="kopieren" :size="18" />
+                </button>
+                <button type="button" class="rund" :aria-label="`Aufgabe bearbeiten: ${a.frage}`" title="Bearbeiten" @click="bearbeiten(a)">
+                  <AppIcon name="stift" :size="18" />
+                </button>
+                <button type="button" class="rund rund--gefahr" :aria-label="`Aufgabe löschen: ${a.frage}`" title="Löschen" @click="zuLoeschen = a; loeschFehler = ''">
+                  <AppIcon name="papierkorb" :size="18" />
+                </button>
+              </span>
+            </li>
+          </ol>
+        </template>
+      </template>
+    </template>
+
+    <AppModal v-model:offen="loeschenOffen" titel="Aufgabe löschen?">
+      <div v-if="zuLoeschen" class="fenster-inhalt">
+        <p>Möchtest du diese Aufgabe wirklich löschen? Das kann man nicht rückgängig machen.</p>
+        <p class="leise">«{{ zuLoeschen.frage }}»</p>
+        <p v-if="loeschFehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ loeschFehler }}
+        </p>
+        <div class="knoepfe">
+          <AppButton text="Abbrechen" variante="sekundaer" @click="zuLoeschen = null" />
+          <AppButton :text="loeschtGerade ? 'Einen Moment …' : 'Ja, löschen'" variante="gefahr" :gesperrt="loeschtGerade" @click="loeschen" />
+        </div>
+      </div>
+    </AppModal>
+  </section>
+</template>
+
+<style scoped src="./hub-editor.css"></style>
+
+<style scoped>
+.editor {
+  margin-top: var(--abstand-4);
+}
+
+.filter {
+  margin-bottom: var(--abstand-3);
+}
+
+.zeile__knopf {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.zeile__knopf:hover .zeile__name {
+  text-decoration: underline;
+}
+
+.zeile__knopf:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.stufe {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  border-radius: var(--radius-klein);
+  background: var(--stufe-farbe);
+  color: var(--farbe-auf-signal);
+  font-weight: var(--gewicht-fett);
+}
+</style>

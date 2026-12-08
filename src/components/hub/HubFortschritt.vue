@@ -10,10 +10,12 @@ import {
   api,
   GRUNDKURSE,
   hubSchuelerLaden,
+  hubThemenLaden,
   hubThemenStandLaden,
   standVon,
   type GrundkursId,
   type HubKlasse,
+  type HubKurs,
   type HubSchueler,
   type Thema,
   type ThemenStandZeile,
@@ -23,9 +25,14 @@ const props = defineProps<{
   klasse: HubKlasse
   /** Eingeschaltete Grundkurse der Klasse */
   grundkurse: GrundkursId[]
+  /** Eingeschaltete eigene Kurse der Klasse */
+  eigene: HubKurs[]
 }>()
 
-const kurse = computed(() => GRUNDKURSE.filter((g) => props.grundkurse.includes(g.id)))
+const kurse = computed(() => [
+  ...GRUNDKURSE.filter((g) => props.grundkurse.includes(g.id)).map((g) => ({ id: g.id as string, name: g.name, eigen: false })),
+  ...props.eigene.map((k) => ({ id: k.id, name: k.name, eigen: true })),
+])
 const kurs = ref<string>(kurse.value[0]?.id ?? '')
 watch(kurse, (liste) => {
   if (!liste.some((g) => g.id === kurs.value)) kurs.value = liste[0]?.id ?? ''
@@ -57,12 +64,19 @@ watch(
 watch(
   kurs,
   async (id) => {
-    themen.value = id ? await api.getThemen(id) : []
+    if (!id) {
+      themen.value = []
+      return
+    }
+    const eigen = kurse.value.find((k) => k.id === id)?.eigen
+    themen.value = eigen
+      ? (await hubThemenLaden(id).catch(() => [])).map((t) => ({ id: t.id, fachId: id, name: t.name }))
+      : await api.getThemen(id)
   },
   { immediate: true },
 )
 
-const pillen = computed(() => kurse.value.map((g) => ({ id: g.id, label: g.name })))
+const pillen = computed(() => kurse.value.map((g) => ({ id: g.id, label: g.name, markiert: g.eigen })))
 const spalten = computed<Spalte[]>(() => [
   { key: 'name', label: 'Name' },
   ...themen.value.map((t) => ({ key: t.id, label: t.name, ausrichtung: 'mitte' as const })),
@@ -78,10 +92,12 @@ const zeilen = computed(() => kinder.value.map((k) => ({ id: k.id, name: anzeige
       {{ fehler }}
     </p>
     <p v-else-if="laedt" class="leise">Fortschritt wird geladen …</p>
-    <p v-else-if="kurse.length === 0" class="leise">In dieser Klasse ist kein Grundkurs eingeschaltet.</p>
+    <p v-else-if="kurse.length === 0" class="leise">In dieser Klasse ist kein Kurs eingeschaltet.</p>
     <template v-else>
       <AppPillGroup v-model="kurs" :optionen="pillen" label="Kurs wählen" />
+      <p v-if="themen.length === 0" class="leise">Dieser Kurs hat noch keine Themen.</p>
       <AppTable
+        v-else
         :spalten="spalten"
         :zeilen="zeilen"
         zeilen-key="id"

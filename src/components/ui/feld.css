@@ -27,6 +27,14 @@
   position: relative;
 }
 
+.feld__eingabe--mehrzeilig {
+  display: block;
+  padding: var(--abstand-2) var(--abstand-3);
+  font-family: inherit;
+  line-height: var(--zeilenhoehe-normal);
+  resize: vertical;
+}
+
 .feld__eingabe--mit-knopf {
   padding-right: var(--hoehe-bedienelement);
 }

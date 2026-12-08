@@ -57,6 +57,12 @@ export const router = createRouter({
         },
         { path: 'live-quiz', component: () => import('../pages/HubKommtBaldPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
         { path: 'kurse', component: () => import('../pages/HubKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
+        { path: 'kurse/:kursId', component: () => import('../pages/HubKursPage.vue'), meta: { titel: 'Kurs', menu: 'kurse' } },
+        {
+          path: 'kurse/:kursId/thema/:themaId',
+          component: () => import('../pages/HubThemaPage.vue'),
+          meta: { titel: 'Thema', menu: 'kurse' },
+        },
         /* Alte Adresse */
         { path: 'themen', redirect: '/lehrperson/kurse' },
       ],
