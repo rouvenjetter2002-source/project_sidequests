@@ -420,7 +420,8 @@ button:focus-visible {
 /* Bei den Aufgaben ist das Menü unten weg, damit mehr Platz bleibt */
 .aussen--fokus .menue { display: none; }
 /* Aufgaben-Seite am Computer: wird der Inhalt länger als das Fenster, scrollt die ganze Seite */
-.aussen--scroll { overflow-x: hidden; overflow-y: auto; }
+.aussen--scroll { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+.aussen--scroll::-webkit-scrollbar { display: none; }
 .aussen--fokus .inhalt { padding-bottom: 24px; }
 .aussen--scroll .inhalt { flex: 1 0 auto; min-height: auto; }
 </style>

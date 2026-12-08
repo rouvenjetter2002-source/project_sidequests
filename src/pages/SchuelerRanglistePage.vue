@@ -19,7 +19,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </script>
 
 <template>
-  <section v-if="liste" class="rangliste" :style="{ '--rl-n': liste.eintraege.length + (liste.ich ? 1 : 0) }">
+  <section v-if="liste" class="rangliste">
     <header class="kopf">
       <h1>Rangliste</h1>
       <div class="reiter" role="tablist">
@@ -51,7 +51,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </template>
 
 <style scoped>
-.rangliste { --rl-hoehe: min(72px, calc(562px / var(--rl-n, 11))); display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; min-width: 0; }
+.rangliste { --rl-hoehe: 78px; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
 .kopf { display: flex; align-items: baseline; gap: 36px; flex-wrap: wrap; }
 h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 800; }
 .reiter { display: flex; gap: 28px; }
@@ -92,7 +92,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
 .liste { padding: 2px 0 6px; }
 
 .leise { margin: 6px 0 0; text-align: center; font-size: var(--text-normal); color: var(--farbe-text-leise); }
-.dein { display: flex; flex-direction: column; gap: 6px; }
+.dein { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 26px 0 16px; margin-top: -12px; background: var(--rl-dein-hintergrund); }
 .dein__titel { display: flex; align-items: center; gap: 14px; margin: 0; font-size: 12px; font-weight: 600; color: var(--rl-kopf); }
 .dein__titel::before, .dein__titel::after { content: ''; flex: 1; height: 1px; background: var(--farbe-linie); }
 
