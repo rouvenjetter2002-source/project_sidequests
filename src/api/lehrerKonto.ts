@@ -47,6 +47,8 @@ function meldung(fehler: { code?: string; message?: string; status?: number }): 
       return 'Zu viele Versuche. Bitte warte ein paar Minuten und versuche es nochmals.'
     case 'email_address_invalid':
       return 'Diese E-Mail-Adresse wird nicht angenommen.'
+    case 'signup_disabled':
+      return 'Neue Konten können im Moment nicht erstellt werden. Bitte melde dich bei der Leitung von Sidequests.'
   }
   if (fehler.status === 0 || /fetch/i.test(fehler.message ?? '')) {
     return 'Keine Verbindung. Bitte prüfe das Internet und versuche es nochmals.'
