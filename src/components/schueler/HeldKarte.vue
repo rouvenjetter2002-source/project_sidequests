@@ -168,7 +168,7 @@ const fensterPos = computed(() => ({
 .zahl__text { display: flex; flex-direction: column; line-height: 1.05; }
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
 .zahl__text span { font-size: var(--text-held-klein); font-weight: 600; opacity: 0.85; margin-top: 3px; }
-.karte { position: absolute; transform: translateY(-50%) rotate(4deg); filter: var(--held-karte-schatten); }
+.karte { position: absolute; transform: translateY(-50%); filter: var(--held-karte-schatten); }
 .fenster { position: absolute; overflow: hidden; border-radius: 3%; }
 .figur { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; display: block; }
 /* Basis-Rahmen: schlichte Fläche rund um das Bild */
@@ -258,5 +258,5 @@ const fensterPos = computed(() => ({
 .held--handy .stern { height: 38px; }
 .held--handy .zahl__text b { font-size: 24px; }
 .held--handy .zahl__text span { font-size: 14px; }
-.held--handy .karte { grid-area: karte; position: relative; transform: rotate(3deg); margin-right: 2px; }
+.held--handy .karte { grid-area: karte; position: relative; margin-right: 2px; }
 </style>
