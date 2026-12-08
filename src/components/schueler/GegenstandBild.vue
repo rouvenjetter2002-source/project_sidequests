@@ -21,7 +21,7 @@ defineProps<{ id: string }>()
 
     <div v-else-if="id === 'hintergrund-schlicht'" class="schlicht" />
     <img v-else-if="id.startsWith('hintergrund-')" :src="hintergrundBilder[id.slice(12)]" alt="" class="hgbild" />
-    <img v-else-if="id.startsWith('rahmen-')" :src="rahmenBilder[id.slice(7)]" alt="" class="rahmenbild" />
+    <img v-else-if="id.startsWith('rahmen-')" :src="rahmenBilder.schlicht" alt="" class="rahmenbild" />
     <span v-else-if="id === 'namen-schlicht'" class="namen">Aa</span>
 
     <span v-else-if="id === 'effekt-keiner'" class="keiner">–</span>

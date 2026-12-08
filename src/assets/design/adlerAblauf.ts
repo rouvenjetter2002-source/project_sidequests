@@ -7,7 +7,7 @@
 */
 import type { Laufplan } from './katzeAblauf'
 
-export const ADLER_BREITE = 824
+export const ADLER_BREITE = 904
 export const ADLER_HOEHE = 611
 export const ADLER_FPS = 30
 /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */

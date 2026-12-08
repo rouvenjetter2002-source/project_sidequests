@@ -102,30 +102,11 @@ export interface RahmenMass {
   fenster: { links: number; oben: number; breite: number; hoehe: number }
 }
 
-const SILBER: RahmenMass = {
-  rechts: 213.9,
-  oben: -24.4,
-  breite: 263.1,
-  hoehe: 394.7,
-  fenster: { links: 6.15, oben: 6.25, breite: 87.7, hoehe: 85.09 },
-}
-
 export const rahmenMasse: Record<string, RahmenMass> = {
-  /* Rahmen aus Bildern (1454 × 1922): das Fenster hat das Verhältnis der Karten, die Karte füllt es genau aus */
-  silber: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.31, breite: 86.04, hoehe: 89.44 } },
-  gold: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.36, breite: 85.97, hoehe: 89.33 } },
-  obsidian: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.31, breite: 85.97, hoehe: 89.39 } },
-  /* Schlicht = Titan-Rahmen */
-  schlicht: { rechts: 0, oben: -8, breite: 266.4, hoehe: 352, fenster: { links: 7.01, oben: 5.25, breite: 85.99, hoehe: 89.5 } },
-  drachenschuppen: {
-    rechts: 220.3,
-    oben: -12.9,
-    breite: 250.4,
-    hoehe: 375.6,
-    fenster: { links: 7.32, oben: 7.1, breite: 85.25, hoehe: 83.53 },
-  },
+  /* Dünner Comic-Rahmen (1512 × 2052): das Fenster hat das Verhältnis der Karten, die Karte füllt es genau aus */
+  schlicht: { rechts: 0, oben: -8, breite: 259.4, hoehe: 352, fenster: { links: 2.38, oben: 1.75, breite: 95.24, hoehe: 96.49 } },
 }
 
-export function masseFuerRahmen(rahmen: string | null): RahmenMass {
-  return rahmenMasse[rahmen ?? 'schlicht'] || SILBER
+export function masseFuerRahmen(_rahmen?: string | null): RahmenMass {
+  return rahmenMasse.schlicht
 }
