@@ -64,7 +64,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   display: grid;
   grid-template-columns: var(--rl-spalten);
   align-items: center;
-  height: 74px;
+  height: var(--rl-hoehe, 74px);
   flex-shrink: 0;
   border-radius: var(--radius-gross);
   background: var(--farbe-flaeche);
@@ -83,10 +83,10 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   justify-self: center;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: calc(var(--rl-hoehe, 74px) * 0.5);
+  height: calc(var(--rl-hoehe, 74px) * 0.5);
   border-radius: 50%;
-  font-size: 20px;
+  font-size: calc(var(--rl-hoehe, 74px) * 0.27);
   font-weight: 800;
   color: var(--farbe-text-leise);
 }
@@ -99,7 +99,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .karte {
   position: relative;
   flex: 0 0 auto;
-  height: 66px;
+  height: calc(var(--rl-hoehe, 74px) * 0.9);
   aspect-ratio: 1440 / 1980;
   border-radius: 6% / 4.36%;
   background: var(--rl-karte-flaeche);
@@ -108,29 +108,25 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { width: 100%; height: 100%; object-fit: cover; display: block; }
-.name { font-size: 26px; font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
+.name { font-size: calc(var(--rl-hoehe, 74px) * 0.36); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
 .name--gold { color: var(--rl-name-gold); }
 .name--minze { color: var(--rl-name-lila); }
 .du { flex: 0 0 auto; padding: 2px 9px; border-radius: var(--radius-rund); font-size: 13px; font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 
 .abzeichen { display: flex; align-items: center; gap: 6px; }
 .rang { display: flex; align-items: center; gap: 12px; }
-.rang__bild { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
+.rang__bild { width: calc(var(--rl-hoehe, 74px) * 0.62); height: calc(var(--rl-hoehe, 74px) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
 .rang__text { display: flex; flex-direction: column; line-height: 1.15; }
 .rang__name { font-size: 18px; font-weight: 800; }
 .rang__fach { font-size: 13px; font-weight: 600; color: var(--farbe-text-leise); }
 .rang__leer { font-size: 15px; color: var(--farbe-text-leise); }
 .sterne { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-right: 26px; }
 .sterne__bild { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
-.sterne__zahl { font-size: 30px; font-weight: 800; }
+.sterne__zahl { font-size: calc(var(--rl-hoehe, 74px) * 0.4); font-weight: 800; }
 
 @media (max-width: 820px) {
-  .zeile { height: 70px; }
   .abzeichen, .rang { display: none; }
   .spieler { gap: 12px; }
-  .name { font-size: 20px; }
-  .karte { height: 56px; }
-  .platz { width: 32px; height: 32px; font-size: 17px; }
   .sterne { padding-right: 12px; gap: 6px; }
   .sterne__bild { width: 22px; height: 22px; }
   .sterne__zahl { font-size: 22px; }

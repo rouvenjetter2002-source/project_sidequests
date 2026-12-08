@@ -10,7 +10,7 @@ import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -424,49 +424,61 @@ function gewaehlterRang(s: Schueler): { fachName: string; rang: Rang } | null {
   return { fachName: fach.name === 'Mathe' ? 'Mathematik' : fach.name, rang: RAENGE[w.nummer - 1] }
 }
 
-/* Beispiel-Spieler für die Rangliste (erfundene Namen, Platzhalter-Figuren) */
-const RANGLISTE_NAMEN = ['Nordlicht', 'Pixelpanda', 'Fuchs_Max', 'Sternchen', 'Blitzmerker', 'Kometa', 'Zahlenzauber', 'Mondkatze', 'Rechenritter', 'Flinkfeder', 'Quarkfee', 'Turbo_T', 'Wolkenwind', 'Knobli', 'Funkelfritz', 'Lichtblick', 'Mathemaus', 'Schnellstift', 'Glückskeks', 'Denkdrache', 'Sonnenschein']
+/* Beispiel-Klassen für die Rangliste der Lehrperson (erfundene Namen). Klasse 1 sind die echten Beispiel-Kinder. */
+const RANGLISTE_KLASSEN: Klasse[] = [{ id: '1', name: '5b' }, { id: '2', name: '6a' }, { id: '3', name: '4c' }]
+const RANGLISTE_NAMEN: Record<string, string[]> = {
+  '2': ['Lena B.', 'Noah H.', 'Mia S.', 'Elias F.', 'Sara K.', 'Leon M.', 'Nina W.', 'Jonas R.', 'Lara T.', 'Tim G.', 'Amelie D.', 'Luca P.', 'Emma V.', 'David Z.'],
+  '3': ['Yara A.', 'Matteo C.', 'Zoe L.', 'Rafael O.', 'Alina N.', 'Samuel E.', 'Mila J.', 'Paul U.', 'Lia Y.', 'Ruben Q.', 'Ella X.'],
+}
 const RANGLISTE_FIGUREN = ['katze', 'roboter', 'steingolem', 'adler']
 const RANGLISTE_RAHMEN = ['gold', 'prisma', 'glow', 'glas', 'keiner']
 const RANGLISTE_HINTERGRUENDE = ['nebel', 'aurora', 'wald', 'galaxie', 'lava', 'tiefsee', 'sturm', 'uhrwerk', 'eishoehle', 'wellen']
 const RANGLISTE_ABZEICHEN = ['sternensammler', 'feuerstarter', 'sammler', 'perfekte-woche', 'allrounder', 'sterneregen']
 const NAMEN_STILE: NamenStil[] = ['gold', 'minze', 'schlicht', 'schlicht']
 
-function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum): Rangliste {
+function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: RanglistenAnsicht): Rangliste {
+  const klasseId = ansicht.lehrperson ? (RANGLISTE_KLASSEN.find((k) => k.id === ansicht.klasseId)?.id ?? '1') : s.klasseId
   const start = erzeugeStart(s)
-  const andere = RANGLISTE_NAMEN.map((name, i): RanglistenEintrag => {
-    const gesamt = 96 - i * 4 - (i % 3)
-    const sterne = zeitraum === 'gesamt' ? gesamt : Math.max(2, Math.round(gesamt / 3) + ((i * 7) % 5))
+  const eintrag = (k: Schueler, name: string, ich: boolean): RanglistenEintrag => {
+    const st = erzeugeStart(k)
     return {
-      platz: 0,
-      schuelerId: `rangliste-${i}`,
-      spielername: name,
-      figur: RANGLISTE_FIGUREN[i % RANGLISTE_FIGUREN.length]!,
-      hintergrund: RANGLISTE_HINTERGRUENDE[i % RANGLISTE_HINTERGRUENDE.length]!,
-      rahmen: RANGLISTE_RAHMEN[i % RANGLISTE_RAHMEN.length]!,
-      namenStil: NAMEN_STILE[i % NAMEN_STILE.length]!,
-      rang: { fachName: 'Mathematik', rang: RAENGE[Math.min(6, Math.floor(gesamt / 15))]! },
-      abzeichen: RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })),
-      sterne,
-      ich: false,
+      platz: 0, schuelerId: k.id, spielername: name, figur: st.schueler.figur, hintergrund: st.schueler.hintergrund,
+      rahmen: st.schueler.rahmen, namenStil: st.schueler.namenStil, rang: st.rang, abzeichen: st.abzeichen,
+      sterne: zeitraum === 'gesamt' ? k.sterne : Math.round(k.sterne / 3), ich,
     }
-  })
-  const ich: RanglistenEintrag = {
-    platz: 0,
-    schuelerId: s.id,
-    spielername: start.schueler.spielername,
-    figur: start.schueler.figur,
-    hintergrund: start.schueler.hintergrund,
-    rahmen: start.schueler.rahmen,
-    namenStil: start.schueler.namenStil,
-    rang: start.rang,
-    abzeichen: start.abzeichen,
-    sterne: s.sterne,
-    ich: true,
   }
-  const alle = [...andere, ich].sort((a, b) => b.sterne - a.sterne || Number(a.ich) - Number(b.ich))
+  let alle: RanglistenEintrag[]
+  if (!ansicht.lehrperson) {
+    /* Ein normales Kind sieht (vorerst) nur sich selbst. Später: Mitschüler mit ihren Spielernamen. */
+    alle = [eintrag(s, start.schueler.spielername, true)]
+  } else if (klasseId === '1') {
+    alle = schueler.filter((k) => k.klasseId === '1').map((k) => eintrag(k, k.name, false))
+  } else {
+    alle = (RANGLISTE_NAMEN[klasseId] ?? []).map((name, i): RanglistenEintrag => {
+      const gesamt = 98 - i * 6 - (i % 3)
+      return {
+        platz: 0, schuelerId: `rangliste-${klasseId}-${i}`, spielername: name,
+        figur: RANGLISTE_FIGUREN[(i + Number(klasseId)) % RANGLISTE_FIGUREN.length]!,
+        hintergrund: RANGLISTE_HINTERGRUENDE[(i * 3 + Number(klasseId)) % RANGLISTE_HINTERGRUENDE.length]!,
+        rahmen: RANGLISTE_RAHMEN[i % RANGLISTE_RAHMEN.length]!,
+        namenStil: NAMEN_STILE[i % NAMEN_STILE.length]!,
+        rang: { fachName: 'Mathematik', rang: RAENGE[Math.min(6, Math.floor(gesamt / 15))]! },
+        abzeichen: RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })),
+        sterne: zeitraum === 'gesamt' ? Math.max(1, gesamt) : Math.max(1, Math.round(gesamt / 3)), ich: false,
+      }
+    })
+  }
+  alle.sort((a, b) => b.sterne - a.sterne)
   alle.forEach((e, i) => { e.platz = i + 1 })
-  return { klasseName: '5b', anzahl: alle.length, eintraege: alle }
+  const ich = alle.find((e) => e.ich) ?? null
+  return {
+    klassen: ansicht.lehrperson ? RANGLISTE_KLASSEN : [],
+    klasseId,
+    klasseName: RANGLISTE_KLASSEN.find((k) => k.id === klasseId)?.name ?? '',
+    anzahl: alle.length,
+    eintraege: alle.slice(0, 10),
+    ich: ich && ich.platz > 10 ? ich : null,
+  }
 }
 
 function erzeugeStart(s: Schueler): SchuelerStart {
@@ -740,9 +752,9 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeStart(s) : null)
   },
-  getRangliste: (schuelerId, zeitraum) => {
+  getRangliste: (schuelerId, zeitraum, ansicht) => {
     const s = schueler.find((x) => x.id === schuelerId)
-    return kopie(s ? erzeugeRangliste(s, zeitraum) : null)
+    return kopie(s ? erzeugeRangliste(s, zeitraum, ansicht) : null)
   },
   getAufgabenTypen: () => {
     const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string; ohneLevel?: boolean }>()

@@ -202,9 +202,22 @@ export interface RanglistenEintrag {
 export type RanglistenZeitraum = 'gesamt' | 'letzte30'
 
 export interface Rangliste {
+  /** Alle Klassen, zwischen denen man wechseln kann. Leer = kein Wechsel (normale Kinder). */
+  klassen: Klasse[]
+  klasseId: Id
   klasseName: string
+  /** Wie viele Spieler die Klasse insgesamt hat (angezeigt werden nur die besten 10) */
   anzahl: number
+  /** Die besten 10 */
   eintraege: RanglistenEintrag[]
+  /** Der eigene Platz, falls er nicht unter den besten 10 ist (sonst null) */
+  ich: RanglistenEintrag | null
+}
+
+export interface RanglistenAnsicht {
+  /** Lehrperson: echte Namen, alle Klassen. Sonst sieht ein Kind nur sich selbst (Beispieldaten). */
+  lehrperson: boolean
+  klasseId?: Id
 }
 
 /** Eine Antwortmöglichkeit mit ihrem kurzen Feedback (ein Satz, wenn man sie wählt) */
