@@ -185,14 +185,14 @@ const fensterPos = computed(() => ({
 /* Der schlichte Rahmen: gebürstetes Metall, Kante oben hell, unten dunkel, innen eine feine Fuge. Alles aus Farbverläufen, deshalb gestochen scharf. */
 .karte--basis {
   --f: var(--faktor, 1);
-  border-radius: calc(20px * var(--f));
+  border-radius: calc(12px * var(--f));
   background:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, rgba(0, 0, 0, 0.04) 1px 2px),
     var(--rahmen-metall);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    inset 0 calc(2px * var(--f)) 0 rgba(255, 255, 255, 0.55),
-    inset 0 calc(-2px * var(--f)) 0 rgba(0, 0, 0, 0.5),
+    inset 0 calc(1px * var(--f)) 0 rgba(255, 255, 255, 0.55),
+    inset 0 calc(-1px * var(--f)) 0 rgba(0, 0, 0, 0.5),
     inset 0 0 calc(10px * var(--f)) rgba(0, 0, 0, 0.35);
 }
 .karte--silber {
@@ -203,15 +203,15 @@ const fensterPos = computed(() => ({
 .karte--basis::before {
   content: '';
   position: absolute;
-  inset: calc(4px * var(--f));
-  border-radius: calc(16px * var(--f));
+  inset: calc(1.5px * var(--f));
+  border-radius: calc(10.5px * var(--f));
   pointer-events: none;
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
 .karte--basis .fenster {
-  border-radius: calc(10px * var(--f));
-  box-shadow: 0 0 0 calc(2px * var(--f)) #121a2c, 0 0 0 calc(3px * var(--f)) rgba(255, 255, 255, 0.28), inset 0 0 calc(18px * var(--f)) rgba(0, 0, 0, 0.3);
+  border-radius: calc(6px * var(--f));
+  box-shadow: 0 0 0 calc(1px * var(--f)) #121a2c, inset 0 0 calc(18px * var(--f)) rgba(0, 0, 0, 0.3);
 }
 /* Das Bild liegt wie unter Glas: feine dunkle Kante innen und ein heller Schimmer von oben links */
 .fenster { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.28); }
