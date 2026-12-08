@@ -75,6 +75,12 @@
   --fokus-abstand: 2px;
   --dauer-kurz: 120ms;
 
+  /* Logo (gleiche Farben für Lehrer-Hub und Schüler-Seiten) */
+  --logo-1: #60ebcd;
+  --logo-2: #9affe5;
+  --logo-3: #21bfa0;
+  --logo-4: #65eaca;
+
   /* Lehrer-Hub: Kacheln der Klassen */
   --kachel-breite-min: 280px;
   --kachel-hoehe-min: 160px;
@@ -105,10 +111,6 @@
     rgba(245, 209, 112, 0.35) 70%,
     rgba(245, 209, 112, 0)
   );
-  --logo-1: #60ebcd;
-  --logo-2: #9affe5;
-  --logo-3: #21bfa0;
-  --logo-4: #65eaca;
   --menue-aus: #93a5ba;
   --menue-an: #ffffff;
   --menue-leuchten: rgba(255, 255, 255, 0.35);
