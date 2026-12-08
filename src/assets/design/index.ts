@@ -113,9 +113,9 @@ const GEZEICHNET: RahmenMass = {
 
 export const rahmenMasse: Record<string, RahmenMass> = {
   /* Rahmen aus Bildern (1454 × 1922): das Fenster hat das Verhältnis der Karten, die Karte füllt es genau aus */
-  silber: { rechts: 0, oben: -28.7, breite: 297.5, hoehe: 393.3, fenster: { links: 7.02, oben: 5.31, breite: 86.04, hoehe: 89.44 } },
-  gold: { rechts: 0, oben: -28.8, breite: 297.8, hoehe: 393.6, fenster: { links: 7.02, oben: 5.36, breite: 85.97, hoehe: 89.33 } },
-  obsidian: { rechts: 0, oben: -28.8, breite: 297.8, hoehe: 393.6, fenster: { links: 7.02, oben: 5.31, breite: 85.97, hoehe: 89.39 } },
+  silber: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.31, breite: 86.04, hoehe: 89.44 } },
+  gold: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.36, breite: 85.97, hoehe: 89.33 } },
+  obsidian: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.31, breite: 85.97, hoehe: 89.39 } },
   /* Der schlichte Rahmen ist aus Farbverläufen gebaut: gleichmässig dick, Fenster überall gleich weit vom Rand */
   schlicht: GEZEICHNET,
   drachenschuppen: {

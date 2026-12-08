@@ -48,13 +48,13 @@ const kartePosHandy = computed(() => ({
   width: `${mass.value.breite * 0.58}px`,
   height: `${mass.value.hoehe * 0.58}px`,
 }))
-/* Ragt die Karte über den Hintergrund hinaus, bekommt die Seite oben und unten genau so viel Platz dazu (plus ein kleiner Abstand).
+/* Ragt die Karte über den Hintergrund hinaus, bekommt die Seite oben und unten genau so viel Platz dazu (plus 6 Pixel Abstand).
    So berührt der Rahmen weder die Linie unter dem Menü noch die Überschrift darunter. */
 const platz = computed(() => {
   if (handy.value) return {}
   const ueberOben = Math.max(0, -mass.value.oben) * faktor.value
   const ueberUnten = Math.max(0, mass.value.oben + mass.value.hoehe - 336) * faktor.value
-  return { marginTop: `${Math.round(ueberOben + 16)}px`, marginBottom: `${Math.round(ueberUnten + 16)}px` }
+  return { marginTop: `${Math.round(ueberOben + 6)}px`, marginBottom: `${Math.round(ueberUnten + 6)}px` }
 })
 const fensterPos = computed(() => ({
   left: `${mass.value.fenster.links}%`,
