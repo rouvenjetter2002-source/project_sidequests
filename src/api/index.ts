@@ -33,6 +33,8 @@ export {
   vornameFehler,
   initialFehler,
   gleicherName,
+  mehrBuchstabenErlaubt,
+  initialBereinigen,
   VORNAME_MAX,
 } from './hubSchueler'
 export type { HubSchueler } from './hubSchueler'

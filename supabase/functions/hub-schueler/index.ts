@@ -36,10 +36,11 @@ function pruefeVorname(wert: unknown): string {
   return v
 }
 
+/** Anfang des Nachnamens: 1 bis 3 Buchstaben, z. B. «P» oder «Pi» (bei gleichen Namen) */
 function pruefeInitial(wert: unknown): string {
   const i = typeof wert === 'string' ? wert.trim().replace(/\.$/, '') : ''
-  if (!/^\p{L}$/u.test(i)) throw new Fehler(400, 'Bitte gib genau einen Buchstaben für den Nachnamen ein.')
-  return i.toUpperCase()
+  if (!/^\p{L}{1,3}$/u.test(i)) throw new Fehler(400, 'Bitte gib 1 bis 3 Buchstaben für den Nachnamen ein.')
+  return i.charAt(0).toUpperCase() + i.slice(1).toLowerCase()
 }
 
 function pruefeIds(wert: unknown, max = 50): string[] {

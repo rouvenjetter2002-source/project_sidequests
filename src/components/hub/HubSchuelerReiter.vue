@@ -9,6 +9,8 @@ import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
   gleicherName,
+  initialBereinigen,
+  mehrBuchstabenErlaubt,
   hubKlassenLaden,
   hubKlassenSetzen,
   hubPasswortZuruecksetzen,
@@ -122,18 +124,27 @@ const formular = ref<HTMLFormElement | null>(null)
 /** Das zuletzt hinzugefügte Kind (Bestätigung im Fenster) */
 const zuletzt = ref<HubSchueler | null>(null)
 
+/** Gibt es schon ein Kind mit gleichem Vornamen und 1. Buchstaben? Dann darf man mehr Buchstaben nehmen. */
+const mehrErlaubt = computed(() => mehrBuchstabenErlaubt(schueler.value, vorname.value, initial.value))
 const vornameMeldung = computed(() => (versucht.value ? (vornameFehler(vorname.value) ?? undefined) : undefined))
-const initialMeldung = computed(() => (versucht.value ? (initialFehler(initial.value) ?? undefined) : undefined))
+const initialMeldung = computed(() => {
+  const i = initial.value.trim().replace(/\.$/, '')
+  /* Zu viele Buchstaben sofort melden, sonst erst nach dem Klick */
+  const sofort = i.length > 1 && !mehrErlaubt.value
+  return versucht.value || sofort ? (initialFehler(initial.value, mehrErlaubt.value) ?? undefined) : undefined
+})
 const doppelt = computed(
   () =>
     !vornameFehler(vorname.value) &&
-    !initialFehler(initial.value) &&
+    !initialFehler(initial.value, mehrErlaubt.value) &&
     gleicherName(schueler.value, vorname.value, initial.value),
 )
+/** Der Name, so wie er gespeichert würde, z. B. «Simon P.» */
+const vorschau = computed(() => anzeigename({ vorname: vorname.value.trim().replace(/\s+/g, ' '), initial: initialBereinigen(initial.value) }))
 
 function hinzufuegen() {
   versucht.value = true
-  if (vornameFehler(vorname.value) || initialFehler(initial.value)) return
+  if (vornameFehler(vorname.value) || initialFehler(initial.value, mehrErlaubt.value)) return
   return ausfuehren(async () => {
     zuletzt.value = await hubSchuelerErstellen(vorname.value, initial.value, [props.klasse.id])
     vorname.value = ''
@@ -273,7 +284,7 @@ function schuelerText(anzahl: number): string {
           <AppInput v-model="vorname" label="Vorname" autocomplete="off" pflicht :fehler="vornameMeldung" />
           <AppInput
             v-model="initial"
-            label="Nachname (1. Buchstabe)"
+            :label="mehrErlaubt ? 'Nachname (1 bis 3 Buchstaben)' : 'Nachname (1. Buchstabe)'"
             platzhalter="z. B. P"
             autocomplete="off"
             pflicht
@@ -283,8 +294,9 @@ function schuelerText(anzahl: number): string {
         <p v-if="doppelt" class="warnung" role="status">
           <AppIcon name="warnung" :size="18" />
           <span>
-            «{{ vorname.trim() }} {{ initial.trim().replace(/\.$/, '').toUpperCase() }}.» gibt es in dieser Klasse schon. Das
-            Kind bekommt einen eigenen Benutzernamen mit einer Zahl (zum Beispiel simon.p2).
+            «{{ vorschau }}» gibt es in dieser Klasse schon. Damit man die Kinder unterscheiden kann, darfst du beim
+            Nachnamen bis zu 3 Buchstaben eingeben (zum Beispiel «Pi»). Lässt du es so, bekommt das Kind einen
+            Benutzernamen mit einer Zahl (zum Beispiel simon.p2).
           </span>
         </p>
         <p v-if="fehler" class="meldung" role="alert">

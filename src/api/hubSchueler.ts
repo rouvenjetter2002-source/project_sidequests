@@ -30,17 +30,42 @@ export function vornameFehler(vorname: string): string | null {
   return null
 }
 
-/** Fehlertext für den Anfangsbuchstaben des Nachnamens, oder null, wenn er passt */
-export function initialFehler(initial: string): string | null {
+/** «pi.» -> «Pi» */
+export function initialBereinigen(initial: string): string {
   const i = initial.trim().replace(/\.$/, '')
-  if (!/^\p{L}$/u.test(i)) return 'Bitte gib genau einen Buchstaben ein.'
+  return i.charAt(0).toLocaleUpperCase('de-CH') + i.slice(1).toLocaleLowerCase('de-CH')
+}
+
+function gleich(a: string, b: string): boolean {
+  return a.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de-CH') === b.trim().replace(/\s+/g, ' ').toLocaleLowerCase('de-CH')
+}
+
+/**
+ * Fehlertext für den Anfang des Nachnamens, oder null, wenn er passt.
+ * Normal ist 1 Buchstabe. Bis 3 Buchstaben (z. B. «Pi») nur, wenn es den Namen schon gibt (mehrErlaubt).
+ */
+export function initialFehler(initial: string, mehrErlaubt = false): string | null {
+  const i = initial.trim().replace(/\.$/, '')
+  if (i.length === 0) return 'Bitte gib den 1. Buchstaben ein.'
+  if (!/^\p{L}{1,3}$/u.test(i)) return mehrErlaubt ? 'Bitte gib 1 bis 3 Buchstaben ein.' : 'Bitte gib nur den 1. Buchstaben ein.'
+  if (i.length > 1 && !mehrErlaubt) return 'Bitte gib nur den 1. Buchstaben ein.'
   return null
 }
 
-/** Gibt es in der Liste schon ein Kind mit gleichem Namen (z. B. zweimal «Simon P.»)? */
+/**
+ * Darf man beim Nachnamen mehr Buchstaben nehmen? Ja, wenn es in der Liste schon ein Kind
+ * mit gleichem Vornamen und gleichem 1. Buchstaben gibt (z. B. «Simon P.» -> «Simon Pi.»).
+ */
+export function mehrBuchstabenErlaubt(liste: { vorname: string; initial: string }[], vorname: string, initial: string): boolean {
+  const erster = initialBereinigen(initial).charAt(0)
+  if (!erster || !vorname.trim()) return false
+  return liste.some((s) => gleich(s.vorname, vorname) && gleich(s.initial.charAt(0), erster))
+}
+
+/** Gibt es in der Liste schon ein Kind mit genau gleichem Namen (z. B. zweimal «Simon P.»)? */
 export function gleicherName(liste: { vorname: string; initial: string }[], vorname: string, initial: string): boolean {
-  const name = anzeigename({ vorname: vorname.trim().replace(/\s+/g, ' '), initial: initial.trim().replace(/\.$/, '').toUpperCase() })
-  return liste.some((s) => anzeigename(s).toLocaleLowerCase('de-CH') === name.toLocaleLowerCase('de-CH'))
+  const name = anzeigename({ vorname, initial: initialBereinigen(initial) })
+  return liste.some((s) => gleich(anzeigename(s), name))
 }
 
 function datenbankMeldung(fehler: { code?: string; message?: string }): string {
@@ -87,7 +112,8 @@ export async function hubSchuelerLaden(klasseId?: string): Promise<HubSchueler[]
 }
 
 export async function hubSchuelerErstellen(vorname: string, initial: string, klassen: string[]): Promise<HubSchueler> {
-  const fehler = vornameFehler(vorname) ?? initialFehler(initial)
+  /* Ob mehrere Buchstaben erlaubt sind, entscheidet das Fenster. Hier nur die Grundregel (1 bis 3). */
+  const fehler = vornameFehler(vorname) ?? initialFehler(initial, true)
   if (fehler) throw new Error(fehler)
   return serverAufruf<HubSchueler>({ aktion: 'erstellen', vorname, initial, klassen })
 }

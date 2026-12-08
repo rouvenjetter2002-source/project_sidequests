@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anzeigename, gleicherName, initialFehler, vornameFehler } from './hubSchueler'
+import { anzeigename, gleicherName, initialBereinigen, initialFehler, mehrBuchstabenErlaubt, vornameFehler } from './hubSchueler'
 
 describe('Name eines Kindes', () => {
   it('zeigt Vorname und Anfangsbuchstaben mit Punkt', () => {
@@ -20,13 +20,45 @@ describe('Name eines Kindes', () => {
     expect(vornameFehler('-Simon')).toContain('nur Buchstaben')
   })
 
-  it('verlangt genau einen Buchstaben für den Nachnamen (Punkt erlaubt)', () => {
+  it('verlangt normal genau einen Buchstaben für den Nachnamen (Punkt erlaubt)', () => {
     expect(initialFehler('P')).toBeNull()
     expect(initialFehler('p.')).toBeNull()
     expect(initialFehler('Ö')).toBeNull()
     expect(initialFehler('')).not.toBeNull()
     expect(initialFehler('Pi')).not.toBeNull()
     expect(initialFehler('3')).not.toBeNull()
+  })
+
+  it('erlaubt bis 3 Buchstaben, wenn es den Namen schon gibt', () => {
+    expect(initialFehler('Pi', true)).toBeNull()
+    expect(initialFehler('Pic', true)).toBeNull()
+    expect(initialFehler('Pich', true)).not.toBeNull()
+    expect(initialFehler('P3', true)).not.toBeNull()
+  })
+
+  it('schreibt den Nachnamen-Anfang richtig gross', () => {
+    expect(initialBereinigen('pi.')).toBe('Pi')
+    expect(initialBereinigen(' PI ')).toBe('Pi')
+    expect(initialBereinigen('ö')).toBe('Ö')
+  })
+})
+
+describe('Mehr Buchstaben beim Nachnamen', () => {
+  const klasse = [{ vorname: 'Simon', initial: 'P' }]
+
+  it('sind erlaubt, wenn es Vorname und 1. Buchstaben schon gibt', () => {
+    expect(mehrBuchstabenErlaubt(klasse, 'Simon', 'P')).toBe(true)
+    expect(mehrBuchstabenErlaubt(klasse, 'simon', 'pi')).toBe(true)
+  })
+
+  it('sind nicht erlaubt bei anderem Namen', () => {
+    expect(mehrBuchstabenErlaubt(klasse, 'Simon', 'K')).toBe(false)
+    expect(mehrBuchstabenErlaubt(klasse, 'Sina', 'P')).toBe(false)
+    expect(mehrBuchstabenErlaubt(klasse, '', 'P')).toBe(false)
+  })
+
+  it('«Simon Pi.» ist nicht gleich wie «Simon P.»', () => {
+    expect(gleicherName(klasse, 'Simon', 'Pi')).toBe(false)
   })
 })
 
