@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anzeigename, gleicherName, initialBereinigen, initialFehler, mehrBuchstabenErlaubt, vornameFehler } from './hubSchueler'
+import { anzeigename, gleicherName, initialBereinigen, initialFehler, mehrBuchstabenErlaubt, passtZurSuche, vornameFehler } from './hubSchueler'
 
 describe('Name eines Kindes', () => {
   it('zeigt Vorname und Anfangsbuchstaben mit Punkt', () => {
@@ -40,6 +40,22 @@ describe('Name eines Kindes', () => {
     expect(initialBereinigen('pi.')).toBe('Pi')
     expect(initialBereinigen(' PI ')).toBe('Pi')
     expect(initialBereinigen('ö')).toBe('Ö')
+  })
+})
+
+describe('Suche nach Kindern', () => {
+  const text = 'Zoë M. zoe.m 5a, 6b'
+
+  it('findet Teile von Name, Benutzername und Klasse', () => {
+    expect(passtZurSuche(text, 'zo')).toBe(true)
+    expect(passtZurSuche(text, 'ZOË')).toBe(true)
+    expect(passtZurSuche(text, 'zoe 6b')).toBe(true)
+    expect(passtZurSuche(text, '')).toBe(true)
+  })
+
+  it('findet nichts, wenn ein Wort nicht passt', () => {
+    expect(passtZurSuche(text, 'zoe 4c')).toBe(false)
+    expect(passtZurSuche(text, 'simon')).toBe(false)
   })
 })
 

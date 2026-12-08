@@ -35,6 +35,7 @@ export {
   gleicherName,
   mehrBuchstabenErlaubt,
   initialBereinigen,
+  passtZurSuche,
   VORNAME_MAX,
 } from './hubSchueler'
 export type { HubSchueler } from './hubSchueler'

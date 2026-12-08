@@ -9,6 +9,7 @@ import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
   gleicherName,
+  passtZurSuche,
   initialBereinigen,
   mehrBuchstabenErlaubt,
   hubKlassenLaden,
@@ -100,6 +101,7 @@ function oeffne(neueArt: Art, fuer: HubSchueler | null = null) {
   zuletzt.value = null
   neuesPasswort.value = null
   auswahl.value = neueArt === 'klassen' && fuer ? [...fuer.klassen] : []
+  suche.value = ''
   fensterOffen.value = true
 }
 
@@ -158,6 +160,13 @@ function hinzufuegen() {
 
 /* ---------- Bestehende Kinder ---------- */
 const auswahl = ref<string[]>([])
+const suche = ref('')
+/** Gefilterte Liste. Angehakte Kinder bleiben angehakt, auch wenn sie gerade nicht angezeigt werden. */
+const gefundeneKinder = computed(() =>
+  andereKinder.value.filter((k) =>
+    passtZurSuche(`${anzeigename(k)} ${k.benutzername} ${klassenNamen(k.klassen)}`, suche.value),
+  ),
+)
 
 function bestehendeHinzufuegen() {
   return ausfuehren(async () => {
@@ -312,8 +321,16 @@ function schuelerText(anzahl: number): string {
       <!-- Bestehende Kinder hinzufügen -->
       <div v-else-if="art === 'bestehende'" class="fenster">
         <p class="leise">Diese Kinder sind schon in einer deiner anderen Klassen.</p>
-        <ul class="auswahl">
-          <li v-for="k in andereKinder" :key="k.id">
+        <AppInput
+          v-model="suche"
+          label="Suchen"
+          typ="search"
+          platzhalter="Name, Benutzername oder Klasse"
+          hinweis="Zum Beispiel «simon» oder «lena 5a»"
+        />
+        <p v-if="gefundeneKinder.length === 0" class="leise">Kein Kind gefunden.</p>
+        <ul v-else class="auswahl">
+          <li v-for="k in gefundeneKinder" :key="k.id">
             <label class="auswahl__punkt">
               <input v-model="auswahl" type="checkbox" :value="k.id" />
               <span>
@@ -330,7 +347,7 @@ function schuelerText(anzahl: number): string {
         <div class="knoepfe">
           <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
           <AppButton
-            :text="laeuft ? 'Einen Moment …' : 'Hinzufügen'"
+            :text="laeuft ? 'Einen Moment …' : auswahl.length ? `Hinzufügen (${auswahl.length})` : 'Hinzufügen'"
             :gesperrt="laeuft || auswahl.length === 0"
             @click="bestehendeHinzufuegen"
           />

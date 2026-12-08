@@ -68,6 +68,18 @@ export function gleicherName(liste: { vorname: string; initial: string }[], vorn
   return liste.some((s) => gleich(anzeigename(s), name))
 }
 
+/** Für die Suche: klein, ohne Akzente (Zoë -> zoe, Jürg -> jurg) */
+function suchform(text: string): string {
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('de-CH')
+}
+
+/** Passt ein Text zur Suche? Jedes Suchwort muss irgendwo vorkommen («sim 5b» findet Simon P. aus der 5b). */
+export function passtZurSuche(text: string, suche: string): boolean {
+  const woerter = suchform(suche).split(/\s+/).filter(Boolean)
+  const t = suchform(text)
+  return woerter.every((w) => t.includes(w))
+}
+
 function datenbankMeldung(fehler: { code?: string; message?: string }): string {
   if (/fetch/i.test(fehler.message ?? '')) return 'Keine Verbindung. Bitte prüfe das Internet und versuche es nochmals.'
   return 'Etwas hat nicht geklappt. Bitte versuche es nochmals.'
