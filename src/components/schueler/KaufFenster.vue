@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Frage vor dem Kauf: Vorschau mit dem Gegenstand, Preis, Kontostand und der Knopf «Kaufen». */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { preisVon, type Gegenstand, type SchuelerStart } from '../../api'
 import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
@@ -34,6 +34,19 @@ const vorschauStart = computed<SchuelerStart>(() => {
   }
 })
 
+/* Die Vorschau ist die echte Spielerkarte in Originalgrösse (so wie im Profil), nur passend verkleinert */
+const BREITE = 1324
+const HOEHE = 410
+const huelle = ref<HTMLElement | null>(null)
+const mass = ref(0.8)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!huelle.value) return
+  beobachter = new ResizeObserver(() => { if (huelle.value) mass.value = huelle.value.clientWidth / BREITE })
+  beobachter.observe(huelle.value)
+})
+onBeforeUnmount(() => beobachter?.disconnect())
+
 const taste = (e: KeyboardEvent) => e.key === 'Escape' && emit('zu')
 onMounted(() => window.addEventListener('keydown', taste))
 onBeforeUnmount(() => window.removeEventListener('keydown', taste))
@@ -51,7 +64,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
         <p class="kauf__text">{{ gegenstand.text }}</p>
       </div>
 
-      <div v-if="zeigtKarte" class="kauf__vorschau"><HeldKarte :start="vorschauStart" /></div>
+      <div v-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
+        <div class="kauf__buehne" :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${mass})` }"><HeldKarte :start="vorschauStart" /></div>
+      </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
 
       <div class="kauf__fuss">
@@ -69,7 +84,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 
 <style scoped>
 .kauf { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); }
-.kauf__box { position: relative; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; width: min(960px, 100%); max-height: 100%; overflow: auto; padding: 26px 28px 24px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten), 0 30px 70px rgba(0, 0, 0, 0.5); }
+.kauf__box { position: relative; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box; width: min(1240px, 100%); max-height: 100%; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; padding: 26px 28px 24px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten), 0 30px 70px rgba(0, 0, 0, 0.5); }
 .kauf__zu { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: var(--farbe-text-leise); cursor: pointer; }
 .kauf__zu:hover { color: var(--farbe-text); }
 .kauf__kopf { display: flex; flex-direction: column; gap: 2px; }
@@ -79,7 +94,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__selten--selten { color: var(--seltenheit-selten); }
 .kauf__selten--episch { color: var(--seltenheit-episch); }
 .kauf__selten--legendaer { color: var(--seltenheit-legendaer); }
-.kauf__vorschau { padding: 6px 0; display: flex; flex-direction: column; }
+.kauf__box::-webkit-scrollbar { display: none; }
+.kauf__vorschau { position: relative; width: 100%; margin-bottom: 18px; }
+.kauf__buehne { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; pointer-events: none; }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }
 .kauf__bild :deep(.bild) { position: absolute; inset: 0; }
 .kauf__fuss { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }

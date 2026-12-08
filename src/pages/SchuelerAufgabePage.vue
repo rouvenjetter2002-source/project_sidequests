@@ -1657,7 +1657,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .ende-text { flex: 1; min-width: 0; }
 .ende-titel { margin: 0; font-size: 52px; font-weight: 700; line-height: 1.05; color: var(--aufg-frage-text); }
-.ende-titel--gold { background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ende-titel--gold { padding-bottom: 0.15em; background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ende-klein { margin-top: 8px; font-size: 28px; font-weight: 500; color: var(--aufg-text-leise); }
 
 .fortschritt { flex: 1; display: flex; flex-direction: column; justify-content: center; }

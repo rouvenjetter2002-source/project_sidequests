@@ -208,6 +208,8 @@ const fensterPos = computed(() => ({
   font-weight: 700;
 }
 .name--lang { font-size: var(--text-held-name-lang); }
+/* Farbverlauf-Namen: unten Platz lassen, damit g, p und y nicht abgeschnitten werden */
+.name--minze, .name--gold { padding-bottom: 0.18em; margin-bottom: -0.18em; }
 .name--minze {
   background: var(--name-minze);
   -webkit-background-clip: text;
