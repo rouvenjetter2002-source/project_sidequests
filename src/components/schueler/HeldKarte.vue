@@ -198,6 +198,8 @@ const fensterPos = computed(() => ({
   flex-direction: column;
   justify-content: center;
   color: var(--farbe-text-hell);
+  /* Die Textfläche ragt wegen der Skalierung über die Karte hinaus: sie darf keine Klicks darunter abfangen */
+  pointer-events: none;
 }
 .links--neuling { top: 28px; bottom: 28px; gap: 16px; }
 .name {
