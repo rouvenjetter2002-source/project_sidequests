@@ -10,6 +10,7 @@ import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
+import RaengeAuswahl from '../components/schueler/RaengeAuswahl.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import AufgabenVorschau from '../components/schueler/AufgabenVorschau.vue'
 
@@ -109,6 +110,14 @@ function anprobieren(g: Gegenstand) {
   if (!anprobe.value || !besitz.value.has(g.id)) return
   anprobe.value = { ...anprobe.value, [g.kategorie]: g.id }
 }
+/** Rang-Schild für die Karte wählen (nur Ränge, die man besitzt, sind anklickbar) */
+async function rangWaehlen(id: string) {
+  const neu = await api.ruesteAus(testSchuelerId.value, 'rang', id)
+  if (!neu || !anprobe.value) return
+  gespeichert.value = neu
+  anprobe.value = { ...anprobe.value, rang: id }
+  await startNeuLaden()
+}
 async function ausruesten(g: Gegenstand) {
   alsGesehenMarkieren(g.id)
   const neu = await api.ruesteAus(testSchuelerId.value, g.kategorie, g.id)
@@ -153,7 +162,8 @@ async function zuruecksetzen() {
 
       <div class="sammlung">
       <div role="tabpanel" :aria-labelledby="`reiter-${tab}`" class="feld">
-        <template v-if="tab === 'abzeichen'">
+        <RaengeAuswahl v-if="tab === 'rang'" :gewaehlt="gespeichert?.rang ?? 'rang-standard'" @waehle="rangWaehlen" />
+        <template v-else-if="tab === 'abzeichen'">
           <LeerFeld v-if="!start?.abzeichen.length" icon="abzeichen" text="Noch keine Abzeichen" />
           <div v-else class="abzeichen"><AbzeichenMedaille v-for="a in start.abzeichen" :key="a.id" :abzeichen="a" /></div>
         </template>
