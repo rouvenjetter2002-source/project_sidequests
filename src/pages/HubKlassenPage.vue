@@ -5,6 +5,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import KopierKnopf from '../components/ui/KopierKnopf.vue'
 import {
   hubKlasseErstellen,
   hubKlasseLoeschen,
@@ -124,6 +125,7 @@ async function loeschen() {
         <div class="kachel__fuss">
           <span class="code" :title="`Mit diesem Code melden sich die Kinder der Klasse ${klasse.name} an`">
             Code <strong>{{ klasse.code }}</strong>
+            <KopierKnopf :text="klasse.code" :label="`Code der Klasse ${klasse.name} kopieren`" />
           </span>
         </div>
         <button
@@ -292,11 +294,13 @@ async function loeschen() {
 }
 
 .code {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: var(--abstand-2);
   min-height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-3);
+  padding: 0 var(--abstand-1) 0 var(--abstand-3);
   border: var(--linie-duenn) solid var(--farbe-rand);
   border-radius: var(--radius-rund);
   background: var(--farbe-seite);
