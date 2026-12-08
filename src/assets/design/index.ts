@@ -104,11 +104,11 @@ const SILBER: RahmenMass = {
 /* Rahmen aus Farbverläufen (schlicht, silber): gleich dick (6 px), das Fenster hat genau das Seitenverhältnis der Karten (1440 × 1980),
    deshalb sieht man die ganze Karte und nichts wird abgeschnitten */
 const GEZEICHNET: RahmenMass = {
-  rechts: 220.5,
-  oben: 3.4,
-  breite: 250,
-  hoehe: 339.25,
-  fenster: { links: 2.4, oben: 1.77, breite: 95.2, hoehe: 96.46 },
+  rechts: 211.5,
+  oben: -14,
+  breite: 268,
+  hoehe: 364,
+  fenster: { links: 2.24, oben: 1.65, breite: 95.52, hoehe: 96.7 },
 }
 
 export const rahmenMasse: Record<string, RahmenMass> = {
