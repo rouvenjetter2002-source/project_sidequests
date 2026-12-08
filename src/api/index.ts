@@ -8,6 +8,11 @@ import { dummyApi } from './dummy'
 export { lernzielVon, LERNZIELE } from './lernziele'
 export { istBeantwortet, istRichtig, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
+/* Neuer Lehrer-Hub: echtes Konto über Supabase */
+export { registriereLehrperson, meldeLehrpersonAn, meldeLehrpersonAb, aktuelleLehrperson } from './lehrerKonto'
+export type { Lehrperson, Registrierung, RegistrierungsErgebnis } from './lehrerKonto'
+export { passwortRegeln, passwortGueltig, emailGueltig, nameGueltig } from './passwortRegeln'
+export type { PasswortRegel } from './passwortRegeln'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {

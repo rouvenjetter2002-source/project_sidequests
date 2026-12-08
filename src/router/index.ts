@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LehrerLayout from '../layouts/LehrerLayout.vue'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
+import { aktuelleLehrperson } from '../api'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -14,6 +15,10 @@ declare module 'vue-router' {
     fokus?: boolean
     /** Am Computer darf die Seite länger als das Fenster sein und scrollt (das Menü bleibt) */
     scrollt?: boolean
+    /** Neuer Lehrer-Hub: nur für angemeldete Lehrpersonen */
+    nurLehrperson?: boolean
+    /** Anmelden/Registrieren: wer schon angemeldet ist, kommt direkt in den Hub */
+    nurAbgemeldet?: boolean
   }
 }
 
@@ -32,7 +37,17 @@ export const router = createRouter({
     {
       path: '/lehrperson',
       component: () => import('../pages/LehrerHubPage.vue'),
-      meta: { titel: 'Lehrer-Hub' },
+      meta: { titel: 'Lehrer-Hub', nurLehrperson: true },
+    },
+    {
+      path: '/lehrperson/anmelden',
+      component: () => import('../pages/LehrerAnmeldenPage.vue'),
+      meta: { titel: 'Anmelden', nurAbgemeldet: true },
+    },
+    {
+      path: '/lehrperson/registrieren',
+      component: () => import('../pages/LehrerRegistrierenPage.vue'),
+      meta: { titel: 'Konto erstellen', nurAbgemeldet: true },
     },
     /* Alter Lehrer-Bereich, bleibt zum Testen */
     {
@@ -119,6 +134,20 @@ export const router = createRouter({
     },
   ],
   scrollBehavior: () => ({ top: 0 }),
+})
+
+/* Neuer Lehrer-Hub: ohne Anmeldung geht es zur Anmeldeseite */
+router.beforeEach(async (to) => {
+  if (!to.meta.nurLehrperson && !to.meta.nurAbgemeldet) return true
+  let angemeldet = false
+  try {
+    angemeldet = (await aktuelleLehrperson()) !== null
+  } catch {
+    angemeldet = false
+  }
+  if (to.meta.nurLehrperson && !angemeldet) return '/lehrperson/anmelden'
+  if (to.meta.nurAbgemeldet && angemeldet) return '/lehrperson'
+  return true
 })
 
 router.afterEach((to) => {
