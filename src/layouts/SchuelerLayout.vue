@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { api, type SchuelerStart } from '../api'
+import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { kindKey } from '../composables/angemeldetesKind'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
@@ -59,15 +60,45 @@ const start = ref<SchuelerStart | null>(null)
 const geladen = ref(false)
 provide(startKey, start)
 
+/** Echt angemeldetes Kind (sonst null: dann Beispiel-Kind zum Ausprobieren) */
+const kind = ref<AngemeldetesKind | null>(null)
+provide(kindKey, kind)
+
 watch(
   testSchuelerId,
   async (id) => {
     geladen.value = false
-    start.value = await api.getSchuelerStart(id)
+    const echt = await aktuellesKind().catch(() => null)
+    kind.value = echt
+    if (echt) {
+      /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
+      await echtesKindVerbinden(echt.id).catch(() => false)
+      if (id !== ECHTES_KIND_ID) {
+        testSchuelerId.value = ECHTES_KIND_ID
+        return
+      }
+    }
+    const daten = await api.getSchuelerStart(id)
+    /* Inhalte sind noch Beispieldaten. Der Name kommt schon vom echten Kind. */
+    if (daten && echt) {
+      daten.schueler = { ...daten.schueler, spielername: anzeigename(echt) }
+    }
+    start.value = daten
     geladen.value = true
   },
   { immediate: true },
 )
+
+async function abmelden() {
+  if (kind.value) {
+    await meldeKindAb()
+    echtesKindTrennen()
+    kind.value = null
+    await router.push('/anmelden')
+  } else {
+    await router.push('/schueler/waehlen')
+  }
+}
 
 const hilfeOffen = ref(false)
 
@@ -113,7 +144,7 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
             <circle class="innen-fuell" cx="12" cy="17.3" r="1.3" />
           </svg>
         </button>
-        <button type="button" class="knopf" aria-label="Abmelden" title="Abmelden" @click="gehe('/schueler/waehlen')">
+        <button type="button" class="knopf" aria-label="Abmelden" title="Abmelden" @click="abmelden">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.5 5A2 2 0 0 1 5.5 3H11.5v3.6H7.1v10.8H11.5V21H5.5a2 2 0 0 1-2-2z" fill-opacity=".62" />
             <path d="M13.2 6.8 21 12l-7.8 5.2v-3.2H9v-4h4.2z" />

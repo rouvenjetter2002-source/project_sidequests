@@ -1,0 +1,78 @@
+/* Neuer Lehrer-Hub: Fortschritt der Kinder pro Thema und wer Hilfe braucht (Supabase). */
+import { supabase } from './supabase'
+import type { Stufe } from './types'
+
+export interface ThemenStandZeile {
+  schuelerId: string
+  thema: string
+  sterne: number
+  prozent: number
+}
+
+/** Warum ein Kind Hilfe braucht */
+export type HilfeGrund = 'runden' | 'inaktiv'
+
+export interface HilfeEintrag {
+  klasseId: string
+  schuelerId: string
+  gruende: HilfeGrund[]
+}
+
+export const HILFE_TEXT: Record<HilfeGrund, string> = {
+  runden: 'In einem Thema 3 Runden hintereinander ohne Stern',
+  inaktiv: 'Seit 7 Tagen nicht mehr aktiv',
+}
+
+/** Stufe (1–7) und Prozent eines Kindes in einem Thema. Ohne Eintrag: Stufe 1, 0 %. */
+export function standVon(zeilen: ThemenStandZeile[], schuelerId: string, thema: string): { stufe: Stufe; prozent: number } {
+  const z = zeilen.find((x) => x.schuelerId === schuelerId && x.thema === thema)
+  if (!z) return { stufe: 1, prozent: 0 }
+  /* Thema fertig (100 %): die letzte geschaffte Stufe zeigen, nicht eine höhere, die es vielleicht gar nicht gibt */
+  if (z.prozent >= 100) return { stufe: Math.min(7, Math.max(1, z.sterne)) as Stufe, prozent: 100 }
+  return { stufe: Math.min(7, z.sterne + 1) as Stufe, prozent: z.prozent }
+}
+
+/** Anzahl Kinder pro Klasse, die Hilfe brauchen */
+export function hilfeProKlasse(eintraege: HilfeEintrag[]): Map<string, number> {
+  const anzahl = new Map<string, number>()
+  for (const e of eintraege) anzahl.set(e.klasseId, (anzahl.get(e.klasseId) ?? 0) + 1)
+  return anzahl
+}
+
+/** «Alles in Ordnung», «1 braucht Hilfe», «3 brauchen Hilfe» */
+export function hilfeText(anzahl: number): string {
+  if (anzahl === 0) return 'Alles in Ordnung'
+  return anzahl === 1 ? '1 braucht Hilfe' : `${anzahl} brauchen Hilfe`
+}
+
+function meldung(fehler: { message?: string }): string {
+  if (/fetch/i.test(fehler.message ?? '')) return 'Keine Verbindung. Bitte prüfe das Internet und versuche es nochmals.'
+  return 'Der Fortschritt konnte nicht geladen werden. Bitte versuche es nochmals.'
+}
+
+/** Stand aller Themen der genannten Kinder */
+export async function hubThemenStandLaden(schuelerIds: string[]): Promise<ThemenStandZeile[]> {
+  if (schuelerIds.length === 0) return []
+  const { data, error } = await supabase()
+    .from('themen_stand')
+    .select('schueler_id, thema, sterne, prozent')
+    .in('schueler_id', schuelerIds)
+  if (error) throw new Error(meldung(error))
+  return (data as { schueler_id: string; thema: string; sterne: number; prozent: number }[]).map((z) => ({
+    schuelerId: z.schueler_id,
+    thema: z.thema,
+    sterne: z.sterne,
+    prozent: z.prozent,
+  }))
+}
+
+/** Alle Kinder der Lehrperson, die Hilfe brauchen (pro Klasse) */
+export async function hubHilfeLaden(): Promise<HilfeEintrag[]> {
+  const { data, error } = await supabase().rpc('hub_hilfe_liste')
+  if (error) throw new Error(meldung(error))
+  return (data as { klasse_id: string; schueler_id: string; gruende: HilfeGrund[] }[]).map((z) => ({
+    klasseId: z.klasse_id,
+    schuelerId: z.schueler_id,
+    gruende: z.gruende,
+  }))
+}

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LehrerLayout from '../layouts/LehrerLayout.vue'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
+import { aktuelleLehrperson } from '../api'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -14,6 +15,10 @@ declare module 'vue-router' {
     fokus?: boolean
     /** Am Computer darf die Seite länger als das Fenster sein und scrollt (das Menü bleibt) */
     scrollt?: boolean
+    /** Neuer Lehrer-Hub: nur für angemeldete Lehrpersonen */
+    nurLehrperson?: boolean
+    /** Anmelden/Registrieren: wer schon angemeldet ist, kommt direkt in den Hub */
+    nurAbgemeldet?: boolean
   }
 }
 
@@ -21,15 +26,60 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', redirect: '/lehrperson' },
-    /* Alte Adresse (blieb bei manchen Geräten gespeichert): leitet auf die neue um */
-    { path: '/lehrer/:rest(.*)*', redirect: (to) => `/lehrperson/${[to.params.rest].flat().filter(Boolean).join('/')}` },
+    /* Alte Adresse (blieb bei manchen Geräten gespeichert): leitet auf den alten Lehrer-Bereich um */
+    { path: '/lehrer/:rest(.*)*', redirect: (to) => `/lehrperson-test/${[to.params.rest].flat().filter(Boolean).join('/')}` },
     {
       path: '/anmelden',
       component: () => import('../pages/AnmeldenPage.vue'),
       meta: { titel: 'Anmelden' },
     },
+    /* Neuer Lehrer-Hub (im Aufbau), nur für angemeldete Lehrpersonen */
     {
       path: '/lehrperson',
+      component: () => import('../layouts/HubLayout.vue'),
+      meta: { titel: 'Lehrer-Hub', nurLehrperson: true },
+      children: [
+        { path: '', component: () => import('../pages/HubKlassenPage.vue'), meta: { titel: 'Meine Klassen', menu: 'klassen' } },
+        {
+          path: 'klasse/:klasseId',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'schueler' },
+        },
+        {
+          path: 'klasse/:klasseId/kurse',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'kurse' },
+        },
+        {
+          path: 'klasse/:klasseId/rangliste',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'rangliste' },
+        },
+        { path: 'live-quiz', component: () => import('../pages/HubKommtBaldPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
+        { path: 'kurse', component: () => import('../pages/HubKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
+        { path: 'kurse/:kursId', component: () => import('../pages/HubKursPage.vue'), meta: { titel: 'Kurs', menu: 'kurse' } },
+        {
+          path: 'kurse/:kursId/thema/:themaId',
+          component: () => import('../pages/HubThemaPage.vue'),
+          meta: { titel: 'Thema', menu: 'kurse' },
+        },
+        /* Alte Adresse */
+        { path: 'themen', redirect: '/lehrperson/kurse' },
+      ],
+    },
+    {
+      path: '/lehrperson/anmelden',
+      component: () => import('../pages/LehrerAnmeldenPage.vue'),
+      meta: { titel: 'Anmelden', nurAbgemeldet: true },
+    },
+    {
+      path: '/lehrperson/registrieren',
+      component: () => import('../pages/LehrerRegistrierenPage.vue'),
+      meta: { titel: 'Konto erstellen', nurAbgemeldet: true },
+    },
+    /* Alter Lehrer-Bereich, bleibt zum Testen */
+    {
+      path: '/lehrperson-test',
       component: LehrerLayout,
       children: [
         {
@@ -112,6 +162,20 @@ export const router = createRouter({
     },
   ],
   scrollBehavior: () => ({ top: 0 }),
+})
+
+/* Neuer Lehrer-Hub: ohne Anmeldung geht es zur Anmeldeseite */
+router.beforeEach(async (to) => {
+  if (!to.meta.nurLehrperson && !to.meta.nurAbgemeldet) return true
+  let angemeldet = false
+  try {
+    angemeldet = (await aktuelleLehrperson()) !== null
+  } catch {
+    angemeldet = false
+  }
+  if (to.meta.nurLehrperson && !angemeldet) return '/lehrperson/anmelden'
+  if (to.meta.nurAbgemeldet && angemeldet) return '/lehrperson'
+  return true
 })
 
 router.afterEach((to) => {

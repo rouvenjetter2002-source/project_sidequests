@@ -5,9 +5,109 @@
 import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
+import { mitEchtemKind } from './echtesKind'
 export { lernzielVon, LERNZIELE } from './lernziele'
 export { istBeantwortet, istRichtig, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
+/* Neuer Lehrer-Hub: echtes Konto über Supabase */
+export { registriereLehrperson, meldeLehrpersonAn, meldeLehrpersonAb, aktuelleLehrperson } from './lehrerKonto'
+export type { Lehrperson, Registrierung, RegistrierungsErgebnis } from './lehrerKonto'
+export { passwortRegeln, passwortGueltig, emailGueltig, nameGueltig } from './passwortRegeln'
+export type { PasswortRegel } from './passwortRegeln'
+export {
+  hubKlassenLaden,
+  hubKlasseLaden,
+  hubKlasseErstellen,
+  hubKlasseUmbenennen,
+  hubKlasseLoeschen,
+  klassennameFehler,
+  KLASSENNAME_MAX,
+} from './hubKlassen'
+export type { HubKlasse } from './hubKlassen'
+export {
+  hubSchuelerLaden,
+  hubSchuelerErstellen,
+  hubPasswortZuruecksetzen,
+  hubSchuelerLoeschen,
+  hubKlassenSetzen,
+  anzeigename,
+  vornameFehler,
+  initialFehler,
+  gleicherName,
+  mehrBuchstabenErlaubt,
+  initialBereinigen,
+  passtZurSuche,
+  VORNAME_MAX,
+} from './hubSchueler'
+export type { HubSchueler } from './hubSchueler'
+export {
+  GRUNDKURSE,
+  EIGENE_KURSFARBEN,
+  KURSNAME_MAX,
+  kursnameFehler,
+  hubKurseLaden,
+  hubKursErstellen,
+  hubKursAendern,
+  hubKursLoeschen,
+  hubKursLaden,
+  hubKlassenKurseLaden,
+  hubKursSchalten,
+} from './hubKurse'
+export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
+export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT } from './hubFortschritt'
+export type { ThemenStandZeile, HilfeEintrag, HilfeGrund } from './hubFortschritt'
+export {
+  hubThemenLaden,
+  hubThemaLaden,
+  hubThemaErstellen,
+  hubThemaUmbenennen,
+  hubThemaLoeschen,
+  hubThemenOrdnen,
+  hubAufgabenLaden,
+  hubAufgabeSpeichern,
+  hubAufgabeLoeschen,
+  leererEntwurf,
+  entwurfFehler,
+  entwurfGueltig,
+  entwurfKopie,
+  AUFGABENARTEN,
+  artName,
+  antwortEntfernen,
+  themennameFehler,
+  verschieben,
+  THEMENNAME_MAX,
+  FRAGE_MAX,
+  ANTWORT_MAX,
+  HINWEIS_MAX,
+  ERKLAERUNG_MAX,
+  ANTWORTEN_MAX,
+  ANTWORTEN_MIN,
+  HINWEISE_MAX,
+} from './hubAufgaben'
+export {
+  BILD_ALT_MAX,
+  BILD_ERLAUBT,
+  bildAltFehler,
+  bildDateiFehler,
+  hubBildAdressen,
+  hubBilderAufraeumen,
+  hubBildHochladen,
+} from './hubBilder'
+export type { HubBild } from './hubBilder'
+export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
+/* Anmeldung der Kinder */
+export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID } from './echtesKind'
+export {
+  klasseZumCode,
+  aktuellesKind,
+  meldeKindAn,
+  meldeKindAb,
+  aendereEigenesPasswort,
+  codeBereinigen,
+  kinderPasswortFehler,
+  namenVorschlaege,
+} from './schuelerKonto'
+export type { KlasseZumCode, KlassenKind, AngemeldetesKind } from './schuelerKonto'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {
@@ -86,7 +186,8 @@ export interface Api {
   beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number): Promise<RundenErgebnis>
 }
 
-export const api: Api = dummyApi
+/** Beispieldaten; Runden eines echt angemeldeten Kindes werden zusätzlich in der Datenbank gespeichert */
+export const api: Api = mitEchtemKind(dummyApi)
 
 export type * from './types'
 export { rasterFuer, zelle } from './formen'

@@ -1,0 +1,478 @@
+<script setup lang="ts">
+/* Neuer Lehrer-Hub: «Kurse» – die 4 Grundkurse (fest) und die eigenen Kurse der Lehrperson */
+import { computed, onMounted, ref } from 'vue'
+import AppButton from '../components/ui/AppButton.vue'
+import AppInput from '../components/ui/AppInput.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import AppIcon from '../icons/AppIcon.vue'
+import {
+  api,
+  EIGENE_KURSFARBEN,
+  GRUNDKURSE,
+  hubKursAendern,
+  hubKurseLaden,
+  hubKursErstellen,
+  hubKursLoeschen,
+  kursnameFehler,
+  KURSNAME_MAX,
+  type EigeneKursFarbe,
+  type HubKurs,
+  type Thema,
+} from '../api'
+
+/* ---------- Grundkurse mit ihren Themen ---------- */
+const themen = ref<Record<string, Thema[]>>({})
+
+async function themenLaden() {
+  const listen = await Promise.all(GRUNDKURSE.map((g) => api.getThemen(g.id)))
+  themen.value = Object.fromEntries(GRUNDKURSE.map((g, i) => [g.id, listen[i] ?? []]))
+}
+
+function themenText(anzahl: number): string {
+  if (anzahl === 0) return 'Noch keine Themen'
+  return anzahl === 1 ? '1 Thema' : `${anzahl} Themen`
+}
+
+/** Grundkurs, dessen Themen gerade im Fenster gezeigt werden */
+const gezeigt = ref<(typeof GRUNDKURSE)[number] | null>(null)
+const themenOffen = computed({
+  get: () => gezeigt.value !== null,
+  set: (offen) => {
+    if (!offen) gezeigt.value = null
+  },
+})
+
+/* ---------- Eigene Kurse ---------- */
+const kurse = ref<HubKurs[]>([])
+const laedt = ref(true)
+const ladeFehler = ref('')
+
+async function laden() {
+  ladeFehler.value = ''
+  try {
+    kurse.value = await hubKurseLaden()
+  } catch (e) {
+    ladeFehler.value = e instanceof Error ? e.message : 'Die Kurse konnten nicht geladen werden.'
+  } finally {
+    laedt.value = false
+  }
+}
+
+onMounted(() => {
+  laden()
+  themenLaden()
+})
+
+/* ---------- Fenster: neuer Kurs oder Kurs bearbeiten ---------- */
+const fensterOffen = ref(false)
+/** null = neuer Kurs, sonst der Kurs, der bearbeitet wird */
+const bearbeitet = ref<HubKurs | null>(null)
+const name = ref('')
+const farbe = ref<EigeneKursFarbe>('tuerkis')
+const versucht = ref(false)
+const fehler = ref('')
+const laeuft = ref(false)
+const loeschenFragen = ref(false)
+
+const nameFehler = computed(() => (versucht.value ? (kursnameFehler(name.value) ?? undefined) : undefined))
+const fensterTitel = computed(() => (loeschenFragen.value ? 'Kurs löschen?' : bearbeitet.value ? 'Kurs bearbeiten' : 'Neuer Kurs'))
+
+/** Für einen neuen Kurs: die erste Farbe, die noch kein eigener Kurs hat */
+function freieFarbe(): EigeneKursFarbe {
+  const benutzt = new Set(kurse.value.map((k) => k.farbe))
+  return EIGENE_KURSFARBEN.find((f) => !benutzt.has(f.id))?.id ?? 'tuerkis'
+}
+
+function oeffneNeu() {
+  bearbeitet.value = null
+  name.value = ''
+  farbe.value = freieFarbe()
+  zuruecksetzen()
+  fensterOffen.value = true
+}
+
+function oeffneBearbeiten(kurs: HubKurs) {
+  bearbeitet.value = kurs
+  name.value = kurs.name
+  farbe.value = kurs.farbe
+  zuruecksetzen()
+  fensterOffen.value = true
+}
+
+function zuruecksetzen() {
+  versucht.value = false
+  fehler.value = ''
+  loeschenFragen.value = false
+}
+
+async function speichern() {
+  versucht.value = true
+  fehler.value = ''
+  if (kursnameFehler(name.value) || laeuft.value) return
+  laeuft.value = true
+  try {
+    if (bearbeitet.value) await hubKursAendern(bearbeitet.value.id, name.value, farbe.value)
+    else await hubKursErstellen(name.value, farbe.value)
+    fensterOffen.value = false
+    await laden()
+  } catch (e) {
+    fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    laeuft.value = false
+  }
+}
+
+async function loeschen() {
+  if (!bearbeitet.value || laeuft.value) return
+  laeuft.value = true
+  fehler.value = ''
+  try {
+    await hubKursLoeschen(bearbeitet.value.id)
+    fensterOffen.value = false
+    await laden()
+  } catch (e) {
+    fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    laeuft.value = false
+  }
+}
+
+/** Farbe als CSS-Variable für die Kachel (nur Design-Tokens) */
+function farbStil(f: string) {
+  return { '--kurs-farbe': `var(--kurs-${f}-2)` }
+}
+</script>
+
+<template>
+  <section class="kurse">
+    <h1>Kurse</h1>
+
+    <h2>Grundkurse</h2>
+    <p class="leise unter-titel">Diese Kurse gibt es für alle Klassen. Klicke auf einen Kurs, um seine Themen zu sehen.</p>
+    <div class="raster">
+      <button v-for="g in GRUNDKURSE" :key="g.id" type="button" class="kachel kachel--knopf" :style="farbStil(g.farbe)" @click="gezeigt = g">
+        <span class="kachel__name">{{ g.name }}</span>
+        <span class="kachel__anzahl">{{ themenText(themen[g.id]?.length ?? 0) }}</span>
+      </button>
+    </div>
+
+    <h2>Meine Kurse</h2>
+    <p class="leise unter-titel">Eigene Kurse siehst nur du. Klicke auf einen Kurs, um seine Themen und Aufgaben zu bearbeiten.</p>
+    <p v-if="laedt" class="leise">Kurse werden geladen …</p>
+    <p v-else-if="ladeFehler" class="meldung" role="alert">
+      <AppIcon name="warnung" :size="18" />
+      {{ ladeFehler }}
+    </p>
+    <div v-else class="raster">
+      <article v-for="kurs in kurse" :key="kurs.id" class="kachel" :style="farbStil(kurs.farbe)">
+        <RouterLink :to="`/lehrperson/kurse/${kurs.id}`" class="kachel__link">
+          <span class="kachel__name">{{ kurs.name }}</span>
+        </RouterLink>
+        <span class="kachel__anzahl">Themen und Aufgaben bearbeiten</span>
+        <button type="button" class="kachel__stift" :aria-label="`Kurs ${kurs.name} bearbeiten`" :title="`Kurs ${kurs.name} bearbeiten`" @click="oeffneBearbeiten(kurs)">
+          <AppIcon name="stift" :size="18" />
+        </button>
+      </article>
+
+      <button type="button" class="kachel kachel--neu" @click="oeffneNeu">
+        <AppIcon name="plus" :size="28" />
+        <span>Neuer Kurs</span>
+      </button>
+    </div>
+
+    <!-- Themen eines Grundkurses -->
+    <AppModal v-model:offen="themenOffen" :titel="gezeigt ? `Themen in ${gezeigt.name}` : ''">
+      <div v-if="gezeigt" class="fenster-inhalt">
+        <ol v-if="themen[gezeigt.id]?.length" class="themen">
+          <li v-for="t in themen[gezeigt.id]" :key="t.id">{{ t.name }}</li>
+        </ol>
+        <p v-else class="leise">Dieser Kurs hat noch keine Themen.</p>
+        <div class="knoepfe">
+          <AppButton text="Schliessen" variante="sekundaer" @click="gezeigt = null" />
+        </div>
+      </div>
+    </AppModal>
+
+    <!-- Neuer Kurs / Kurs bearbeiten -->
+    <AppModal v-model:offen="fensterOffen" :titel="fensterTitel">
+      <div v-if="loeschenFragen && bearbeitet" class="fenster-inhalt">
+        <p>
+          Möchtest du den Kurs <strong>{{ bearbeitet.name }}</strong> wirklich löschen? Er verschwindet auch aus allen
+          Klassen. Das kann man nicht rückgängig machen.
+        </p>
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+        <div class="knoepfe">
+          <AppButton text="Abbrechen" variante="sekundaer" @click="loeschenFragen = false" />
+          <AppButton :text="laeuft ? 'Einen Moment …' : 'Ja, löschen'" variante="gefahr" :gesperrt="laeuft" @click="loeschen" />
+        </div>
+      </div>
+
+      <form v-else class="fenster-inhalt" novalidate @submit.prevent="speichern">
+        <AppInput
+          v-model="name"
+          label="Name des Kurses"
+          platzhalter="zum Beispiel Geografie"
+          :hinweis="`Höchstens ${KURSNAME_MAX} Zeichen`"
+          pflicht
+          :fehler="nameFehler"
+        />
+        <fieldset class="farben">
+          <legend>Farbe</legend>
+          <label v-for="f in EIGENE_KURSFARBEN" :key="f.id" class="farbe" :style="farbStil(f.id)" :title="f.name">
+            <input v-model="farbe" type="radio" name="kursfarbe" :value="f.id" class="farbe__wahl" />
+            <span class="farbe__punkt" aria-hidden="true" />
+            <span class="farbe__name">{{ f.name }}</span>
+          </label>
+        </fieldset>
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+        <div class="knoepfe">
+          <AppButton v-if="bearbeitet" text="Kurs löschen" variante="gefahr" class="knoepfe__links" @click="loeschenFragen = true; fehler = ''" />
+          <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
+          <AppButton :text="laeuft ? 'Einen Moment …' : bearbeitet ? 'Speichern' : 'Erstellen'" typ="submit" :gesperrt="laeuft" />
+        </div>
+      </form>
+    </AppModal>
+  </section>
+</template>
+
+<style scoped>
+.kurse h1 {
+  margin: 0 0 var(--abstand-5);
+  font-size: var(--text-seite);
+}
+
+.kurse h2 {
+  margin: var(--abstand-6) 0 var(--abstand-1);
+  font-size: var(--text-titel);
+}
+
+.kurse h1 + h2 {
+  margin-top: 0;
+}
+
+.leise {
+  color: var(--farbe-text-leise);
+}
+
+.unter-titel {
+  margin: 0 0 var(--abstand-4);
+}
+
+.meldung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--abstand-2);
+  margin: 0;
+  color: var(--farbe-fehler);
+}
+
+.raster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--kachel-breite-min), 1fr));
+  gap: var(--abstand-4);
+}
+
+/* ---------- Kachel eines Kurses: farbiger Streifen links ---------- */
+.kachel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--abstand-1);
+  min-height: var(--kachel-hoehe-min);
+  padding: var(--abstand-5);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-left: var(--kurs-streifen) solid var(--kurs-farbe, var(--farbe-rand));
+  border-radius: var(--radius-gross);
+  background: linear-gradient(160deg, var(--farbe-flaeche-hover) 0%, var(--farbe-flaeche) 100%);
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+}
+
+.kachel--knopf {
+  cursor: pointer;
+}
+
+.kachel--knopf:hover {
+  border-color: var(--farbe-akzent-dunkel);
+  border-left-color: var(--kurs-farbe);
+}
+
+.kachel--knopf:focus-visible,
+.kachel--neu:focus-visible,
+.kachel__stift:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.kachel__name {
+  padding-right: var(--hoehe-bedienelement);
+  font-size: var(--text-seite);
+  font-weight: var(--gewicht-fett);
+  line-height: var(--zeilenhoehe-eng);
+  overflow-wrap: anywhere;
+}
+
+.kachel__anzahl {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.kachel__link {
+  color: var(--farbe-text);
+  text-decoration: none;
+}
+
+/* Die ganze Kachel ist klickbar */
+.kachel__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-gross);
+}
+
+.kachel__link:focus-visible {
+  outline: none;
+}
+
+.kachel__link:focus-visible::after {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+article.kachel:hover {
+  border-color: var(--farbe-akzent-dunkel);
+  border-left-color: var(--kurs-farbe);
+}
+
+.kachel__stift {
+  z-index: 1;
+  position: absolute;
+  top: var(--abstand-4);
+  right: var(--abstand-4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text-leise);
+  cursor: pointer;
+}
+
+.kachel__stift:hover {
+  color: var(--farbe-text);
+  background: var(--farbe-flaeche-hover);
+}
+
+.kachel--neu {
+  align-items: center;
+  justify-content: center;
+  gap: var(--abstand-2);
+  border: var(--linie-gestrichelt) dashed var(--farbe-rand);
+  background: transparent;
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
+}
+
+.kachel--neu:hover {
+  border-color: var(--farbe-akzent-dunkel);
+  background: var(--farbe-flaeche);
+}
+
+/* ---------- Fenster ---------- */
+.fenster-inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-4);
+}
+
+.fenster-inhalt p {
+  margin: 0;
+}
+
+.themen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  margin: 0;
+  padding-left: var(--abstand-5);
+}
+
+.farben {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--abstand-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.farben legend {
+  margin-bottom: var(--abstand-2);
+  padding: 0;
+  font-weight: var(--gewicht-halbfett);
+}
+
+.farbe {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.farbe:hover {
+  background: var(--farbe-flaeche-hover);
+}
+
+.farbe:has(.farbe__wahl:checked) {
+  border-color: var(--kurs-farbe);
+  box-shadow: inset 0 0 0 var(--linie-duenn) var(--kurs-farbe);
+}
+
+.farbe:has(.farbe__wahl:focus-visible) {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+/* Das echte Auswahlfeld ist unsichtbar, bleibt aber für Tastatur und Vorlesen da */
+.farbe__wahl {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.farbe__punkt {
+  flex: none;
+  width: var(--abstand-4);
+  height: var(--abstand-4);
+  border-radius: var(--radius-rund);
+  background: var(--kurs-farbe);
+}
+
+.knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--abstand-2);
+}
+
+.knoepfe__links {
+  margin-right: auto;
+}
+</style>

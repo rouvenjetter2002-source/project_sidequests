@@ -1,0 +1,321 @@
+<script setup lang="ts">
+/* Formular für eine Aufgabe «Auswahl», rechts daneben die Vorschau für Kinder */
+import { computed, ref } from 'vue'
+import AppButton from '../ui/AppButton.vue'
+import AppInput from '../ui/AppInput.vue'
+import AppPillGroup from '../ui/AppPillGroup.vue'
+import AppToggle from '../ui/AppToggle.vue'
+import AppIcon from '../../icons/AppIcon.vue'
+import HubAufgabeVorschau from './HubAufgabeVorschau.vue'
+import HubBildFeld from './HubBildFeld.vue'
+import {
+  antwortEntfernen,
+  ANTWORTEN_MAX,
+  ANTWORTEN_MIN,
+  entwurfFehler,
+  entwurfKopie,
+  ERKLAERUNG_MAX,
+  FRAGE_MAX,
+  HINWEISE_MAX,
+  type AufgabenEntwurf,
+  type Stufe,
+} from '../../api'
+
+const props = defineProps<{
+  /** Ausgangswerte (bei einer neuen Aufgabe leer) */
+  start: AufgabenEntwurf
+  titel: string
+  laeuft: boolean
+  /** Fehler vom Speichern (zum Beispiel keine Verbindung) */
+  fehler: string
+}>()
+const emit = defineEmits<{
+  speichern: [entwurf: AufgabenEntwurf]
+  abbrechen: []
+  /** Ein Bild wurde hochgeladen (zum Aufräumen, falls es am Ende nicht gebraucht wird) */
+  hochgeladen: [pfad: string]
+}>()
+
+const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
+const e = ref<AufgabenEntwurf>(entwurfKopie(props.start))
+const versucht = ref(false)
+
+const fehlerListe = computed(() => (versucht.value ? entwurfFehler(e.value) : {}))
+const stufen = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))
+const stufe = computed({
+  get: () => String(e.value.stufe),
+  set: (v: string) => (e.value.stufe = Number(v) as Stufe),
+})
+
+function antwortDazu() {
+  if (e.value.antworten.length < ANTWORTEN_MAX) e.value.antworten.push('')
+}
+
+function antwortWeg(i: number) {
+  e.value = antwortEntfernen(e.value, i)
+}
+
+function hinweisDazu() {
+  if (e.value.hinweise.length < HINWEISE_MAX) e.value.hinweise.push('')
+}
+
+function hinweisWeg(i: number) {
+  e.value.hinweise.splice(i, 1)
+}
+
+function speichern() {
+  versucht.value = true
+  if (Object.keys(entwurfFehler(e.value)).length) return
+  emit('speichern', entwurfKopie(e.value))
+}
+</script>
+
+<template>
+  <section class="editor">
+    <h2>{{ titel }}</h2>
+    <div class="spalten">
+      <form class="formular" novalidate @submit.prevent="speichern">
+        <fieldset class="gruppe">
+          <legend>Stufe</legend>
+          <AppPillGroup v-model="stufe" :optionen="stufen" label="Stufe wählen" />
+          <p class="leise klein">Stufe 1 ist am leichtesten. Die Kinder bekommen zuerst Aufgaben der Stufe 1.</p>
+        </fieldset>
+
+        <AppInput v-model="e.frage" label="Frage" :zeilen="3" pflicht :hinweis="`Höchstens ${FRAGE_MAX} Zeichen`" :fehler="fehlerListe.frage" />
+
+        <HubBildFeld v-model="e.bild" label="Bild zur Frage" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
+
+        <fieldset class="gruppe">
+          <legend>Antworten <span class="leise">(markiere die richtige)</span></legend>
+          <div v-for="(_, i) in e.antworten" :key="i" class="antwort-zeile">
+            <label class="richtig-wahl" :title="`Antwort ${BUCHSTABEN[i]} ist richtig`">
+              <input v-model="e.richtig" type="radio" name="richtig" :value="i" />
+              <span class="richtig-wahl__punkt" aria-hidden="true"><AppIcon name="haken" :size="16" /></span>
+              <span class="nur-vorlesen">Antwort {{ BUCHSTABEN[i] }} ist richtig</span>
+            </label>
+            <AppInput v-model="e.antworten[i]" :label="`Antwort ${BUCHSTABEN[i]}`" :fehler="fehlerListe.antwort?.[i]" class="antwort-feld" />
+            <button
+              type="button"
+              class="rund rund--gefahr"
+              :disabled="e.antworten.length <= ANTWORTEN_MIN"
+              :aria-label="`Antwort ${BUCHSTABEN[i]} entfernen`"
+              title="Antwort entfernen"
+              @click="antwortWeg(i)"
+            >
+              <AppIcon name="papierkorb" :size="18" />
+            </button>
+          </div>
+          <p v-if="fehlerListe.antworten" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fehlerListe.antworten }}</p>
+          <AppButton v-if="e.antworten.length < ANTWORTEN_MAX" text="Antwort hinzufügen" icon="plus" variante="sekundaer" groesse="klein" class="links" @click="antwortDazu" />
+          <AppToggle v-model="e.mischen" label="Antworten mischen" hinweis="Ausschalten, wenn die Reihenfolge wichtig ist (zum Beispiel bei «Alle sind richtig»)." />
+        </fieldset>
+
+        <fieldset class="gruppe">
+          <legend>Hinweise <span class="leise">(freiwillig, höchstens {{ HINWEISE_MAX }})</span></legend>
+          <p class="leise klein">Die Kinder können Hinweise mit Coins kaufen, einen nach dem anderen.</p>
+          <div v-for="(_, i) in e.hinweise" :key="i" class="antwort-zeile">
+            <AppInput v-model="e.hinweise[i]" :label="`Hinweis ${i + 1}`" class="antwort-feld" />
+            <button type="button" class="rund rund--gefahr" :aria-label="`Hinweis ${i + 1} entfernen`" title="Hinweis entfernen" @click="hinweisWeg(i)">
+              <AppIcon name="papierkorb" :size="18" />
+            </button>
+          </div>
+          <p v-if="fehlerListe.hinweise" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fehlerListe.hinweise }}</p>
+          <AppButton v-if="e.hinweise.length < HINWEISE_MAX" text="Hinweis hinzufügen" icon="plus" variante="sekundaer" groesse="klein" class="links" @click="hinweisDazu" />
+        </fieldset>
+
+        <AppInput
+          v-model="e.erklaerung"
+          label="Erklärung"
+          :zeilen="4"
+          pflicht
+          :hinweis="`Erscheint, wenn ein Kind falsch antwortet. Höchstens ${ERKLAERUNG_MAX} Zeichen.`"
+          :fehler="fehlerListe.erklaerung"
+        />
+
+        <HubBildFeld v-model="e.erklaerungBild" label="Bild zur Erklärung" :fehler="fehlerListe.erklaerungBild" @hochgeladen="emit('hochgeladen', $event)" />
+
+        <p v-if="fehler" class="fehler" role="alert"><AppIcon name="warnung" :size="16" /> {{ fehler }}</p>
+        <p v-else-if="versucht && Object.keys(fehlerListe).length" class="fehler" role="alert">
+          <AppIcon name="warnung" :size="16" /> Bitte prüfe die markierten Felder.
+        </p>
+        <div class="knoepfe">
+          <AppButton text="Abbrechen" variante="sekundaer" @click="emit('abbrechen')" />
+          <AppButton :text="laeuft ? 'Einen Moment …' : 'Speichern'" typ="submit" :gesperrt="laeuft" />
+        </div>
+      </form>
+
+      <HubAufgabeVorschau :entwurf="e" class="vorschau" />
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.editor h2 {
+  margin: 0 0 var(--abstand-4);
+  font-size: var(--text-titel);
+}
+
+.spalten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--abstand-6);
+  align-items: start;
+}
+
+.vorschau {
+  position: sticky;
+  top: var(--abstand-4);
+}
+
+@media (max-width: 900px) {
+  .spalten {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vorschau {
+    position: static;
+  }
+}
+
+.formular {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-5);
+}
+
+.gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gruppe legend {
+  margin-bottom: var(--abstand-2);
+  padding: 0;
+  font-weight: var(--gewicht-halbfett);
+}
+
+.gruppe p {
+  margin: 0;
+}
+
+.leise {
+  color: var(--farbe-text-leise);
+  font-weight: normal;
+}
+
+.klein {
+  font-size: var(--text-klein);
+}
+
+.links {
+  align-self: flex-start;
+}
+
+.antwort-zeile {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--abstand-2);
+}
+
+.antwort-feld {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Runder Knopf «richtig»: das echte Auswahlfeld ist unsichtbar, bleibt aber für Tastatur und Vorlesen da */
+.richtig-wahl {
+  position: relative;
+  flex: none;
+  margin-bottom: calc((var(--hoehe-bedienelement) - var(--hoehe-bedienelement-klein)) / 2);
+  cursor: pointer;
+}
+
+.richtig-wahl input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.richtig-wahl__punkt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  color: transparent;
+}
+
+.richtig-wahl:hover .richtig-wahl__punkt {
+  border-color: var(--farbe-ok);
+}
+
+.richtig-wahl input:checked + .richtig-wahl__punkt {
+  border-color: var(--farbe-ok);
+  background: var(--farbe-ok);
+  color: var(--farbe-auf-signal);
+}
+
+.richtig-wahl input:focus-visible + .richtig-wahl__punkt {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.nur-vorlesen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rund {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  margin-bottom: calc((var(--hoehe-bedienelement) - var(--hoehe-bedienelement-klein)) / 2);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text-leise);
+  cursor: pointer;
+}
+
+.rund--gefahr:hover:not(:disabled) {
+  color: var(--farbe-fehler);
+}
+
+.rund:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rund:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.fehler {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  margin: 0;
+  color: var(--farbe-fehler);
+  font-size: var(--text-klein);
+}
+
+.knoepfe {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--abstand-2);
+}
+</style>

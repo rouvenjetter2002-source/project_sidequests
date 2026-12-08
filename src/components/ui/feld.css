@@ -22,6 +22,53 @@
   font-size: var(--text-normal);
 }
 
+/* Rahmen um das Eingabefeld, damit ein Knopf darin Platz hat (z. B. Passwort anzeigen) */
+.feld__rahmen {
+  position: relative;
+}
+
+.feld__eingabe--mehrzeilig {
+  display: block;
+  padding: var(--abstand-2) var(--abstand-3);
+  font-family: inherit;
+  line-height: var(--zeilenhoehe-normal);
+  resize: vertical;
+}
+
+.feld__eingabe--mit-knopf {
+  padding-right: var(--hoehe-bedienelement);
+}
+
+.feld__auge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--hoehe-bedienelement);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-klein);
+  background: transparent;
+  color: var(--farbe-text-leise);
+  cursor: pointer;
+}
+
+.feld__auge:hover:not(:disabled) {
+  color: var(--farbe-text);
+}
+
+.feld__auge:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: calc(-1 * var(--fokus-abstand));
+}
+
+.feld__auge:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .feld__eingabe::placeholder {
   color: var(--farbe-text-leise);
   opacity: 0.7;

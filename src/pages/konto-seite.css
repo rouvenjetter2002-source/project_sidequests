@@ -1,0 +1,88 @@
+/* Gemeinsames Aussehen für «Anmelden» und «Konto erstellen» (Lehrpersonen) */
+.konto-seite {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--abstand-6) var(--abstand-5);
+}
+
+.konto-karte {
+  width: 100%;
+  max-width: var(--breite-fenster);
+  background: var(--farbe-flaeche);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  padding: var(--abstand-6);
+}
+
+.konto-karte h1 {
+  margin: 0;
+  font-size: var(--text-titel);
+}
+
+.leise {
+  margin: var(--abstand-1) 0 0;
+  color: var(--farbe-text-leise);
+}
+
+.formular {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-4);
+  margin-top: var(--abstand-5);
+}
+
+.zeile {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--abstand-4);
+}
+
+@media (max-width: 480px) {
+  .zeile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.regeln {
+  list-style: none;
+  margin: calc(-1 * var(--abstand-2)) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--abstand-1);
+  font-size: var(--text-klein);
+  color: var(--farbe-text-leise);
+}
+
+.regeln li {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+}
+
+.regeln .regel--ok {
+  color: var(--farbe-ok);
+}
+
+.meldung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--abstand-2);
+  margin: 0;
+  color: var(--farbe-fehler);
+}
+
+.wechsel {
+  margin: var(--abstand-5) 0 0;
+  text-align: center;
+  color: var(--farbe-text-leise);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  min-height: var(--hoehe-bedienelement);
+  margin-top: var(--abstand-4);
+}

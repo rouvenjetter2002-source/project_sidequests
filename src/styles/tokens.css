@@ -74,6 +74,69 @@
   --fokus-rahmen: 2px solid var(--farbe-fokus);
   --fokus-abstand: 2px;
   --dauer-kurz: 120ms;
+
+  /* Logo (gleiche Farben für Lehrer-Hub und Schüler-Seiten) */
+  --logo-1: #60ebcd;
+  --logo-2: #9affe5;
+  --logo-3: #21bfa0;
+  --logo-4: #65eaca;
+
+  /* Lehrer-Hub: Kacheln der Klassen */
+  --kachel-breite-min: 280px;
+  --kachel-hoehe-min: 160px;
+  --kurs-streifen: 4px;
+  --linie-gestrichelt: 2px;
+  /* Aufgaben-Editor: Bild in Formular und Vorschau */
+  --bild-feld-hoehe: 200px;
+  --bild-vorschau-hoehe: 220px;
+  --abstand-code: 0.08em;
+  --zeilenhoehe-eng: 1.1;
+  --zeilenhoehe-normal: 1.5;
+  /* Farben der Kurse (Kinderbereich und Lehrer-Hub) */
+  --kurs-mathe-1: #82df58;
+  --kurs-mathe-2: #5bc436;
+  --kurs-mathe-3: #2e9a2c;
+  --kurs-mathe-glow: #7dff4f;
+  --kurs-deutsch-1: #35a0f4;
+  --kurs-deutsch-2: #0070c0;
+  --kurs-deutsch-3: #00468e;
+  --kurs-deutsch-glow: #3aa9ff;
+  --kurs-englisch-1: #b985ea;
+  --kurs-englisch-2: #9148c8;
+  --kurs-englisch-3: #612899;
+  --kurs-englisch-glow: #c07bff;
+  --kurs-franzoesisch-1: #ffa63c;
+  --kurs-franzoesisch-2: #ff7401;
+  --kurs-franzoesisch-3: #cc4d00;
+  --kurs-franzoesisch-glow: #ff9a2e;
+  --kurs-eigen-1: #ffe066;
+  --kurs-eigen-2: #f0b72f;
+  --kurs-eigen-3: #b97a10;
+  --kurs-eigen-glow: #ffd24a;
+  --kurs-tuerkis-1: #5ee0d0;
+  --kurs-tuerkis-2: #2fb8a8;
+  --kurs-tuerkis-3: #1a8a80;
+  --kurs-tuerkis-glow: #4ff0dc;
+  --kurs-rosa-1: #ff8fc3;
+  --kurs-rosa-2: #e84d93;
+  --kurs-rosa-3: #b02a68;
+  --kurs-rosa-glow: #ff6eaf;
+  --kurs-gold-1: #ffe066;
+  --kurs-gold-2: #f0b72f;
+  --kurs-gold-3: #b97a10;
+  --kurs-gold-glow: #ffd24a;
+  --kurs-rot-1: #ff8a7a;
+  --kurs-rot-2: #e5533f;
+  --kurs-rot-3: #a8301f;
+  --kurs-rot-glow: #ff7a66;
+  --kurs-indigo-1: #8c9cff;
+  --kurs-indigo-2: #5b6ee8;
+  --kurs-indigo-3: #3a45a8;
+  --kurs-indigo-glow: #8a9bff;
+  --kurs-oliv-1: #c4d46a;
+  --kurs-oliv-2: #9bad3a;
+  --kurs-oliv-3: #6b7a1e;
+  --kurs-oliv-glow: #d2e56a;
 }
 
 /* Schüler-Thema (nach dem Design «Startseite», 1440 × 900). Überschreibt die Lehrer-Werte, sobald <html data-thema="schueler"> gesetzt ist. */
@@ -98,10 +161,6 @@
     rgba(245, 209, 112, 0.35) 70%,
     rgba(245, 209, 112, 0)
   );
-  --logo-1: #60ebcd;
-  --logo-2: #9affe5;
-  --logo-3: #21bfa0;
-  --logo-4: #65eaca;
   --menue-aus: #93a5ba;
   --menue-an: #ffffff;
   --menue-leuchten: rgba(255, 255, 255, 0.35);
@@ -197,38 +256,6 @@
   --rang-leer-text: rgba(255, 255, 255, 0.58);
 
   /* Kurs-Kacheln: pro Fach drei Farben (oben, Mitte, unten) und Leuchten */
-  --kurs-mathe-1: #82df58;
-  --kurs-mathe-2: #5bc436;
-  --kurs-mathe-3: #2e9a2c;
-  --kurs-mathe-glow: #7dff4f;
-  --kurs-deutsch-1: #35a0f4;
-  --kurs-deutsch-2: #0070c0;
-  --kurs-deutsch-3: #00468e;
-  --kurs-deutsch-glow: #3aa9ff;
-  --kurs-englisch-1: #b985ea;
-  --kurs-englisch-2: #9148c8;
-  --kurs-englisch-3: #612899;
-  --kurs-englisch-glow: #c07bff;
-  --kurs-franzoesisch-1: #ffa63c;
-  --kurs-franzoesisch-2: #ff7401;
-  --kurs-franzoesisch-3: #cc4d00;
-  --kurs-franzoesisch-glow: #ff9a2e;
-  --kurs-eigen-1: #ffe066;
-  --kurs-eigen-2: #f0b72f;
-  --kurs-eigen-3: #b97a10;
-  --kurs-eigen-glow: #ffd24a;
-  --kurs-tuerkis-1: #5ee0d0;
-  --kurs-tuerkis-2: #2fb8a8;
-  --kurs-tuerkis-3: #1a8a80;
-  --kurs-tuerkis-glow: #4ff0dc;
-  --kurs-rosa-1: #ff8fc3;
-  --kurs-rosa-2: #e84d93;
-  --kurs-rosa-3: #b02a68;
-  --kurs-rosa-glow: #ff6eaf;
-  --kurs-gold-1: #ffe066;
-  --kurs-gold-2: #f0b72f;
-  --kurs-gold-3: #b97a10;
-  --kurs-gold-glow: #ffd24a;
   --kachel-glanz: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 52%);
   --kachel-schatten-aussen: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 24px rgba(255, 255, 255, 0.06),
     0 22px 30px -14px rgba(0, 0, 0, 0.8), 0 4px 0 rgba(0, 0, 0, 0.22);

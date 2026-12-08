@@ -215,7 +215,7 @@ const nurStufe = computed(() => {
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (duellGegnerId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/test' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (duellGegnerId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson-test/test' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -847,6 +847,7 @@ const feedbackFaktor = computed(() => (feedbackLaenge.value > 110 ? 0.85 : 1))
 const bildUrl = computed(() => {
   const b = aufgabe.value?.bild
   if (!b) return undefined
+  if (b.url) return b.url
   if (b.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`
   return b.name ? aufgabenBilder[b.name] : undefined
 })
