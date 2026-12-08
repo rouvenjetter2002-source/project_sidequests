@@ -32,12 +32,12 @@ const flach = computed<Eintrag[]>(() => {
   const aus: Eintrag[] = []
   props.schritte.forEach((s, i) => {
     aus.push({ s, nr: i + 1, nochmal: false })
-    /* Jede Frage braucht mehrere richtige Antworten hintereinander (mindestens 2, bei Rechnen 3), jedes Mal mit einem neuen Beispiel.
-       Klappt die erste nicht, kommt zuerst eine kurze Erklärung. */
+    /* Klappt die erste Antwort ohne Hinweis, geht es sofort weiter. Sonst kommt eine kurze Erklärung
+       und ein neues Beispiel, das einmal richtig sein muss. */
     if (istAufgabe(s) && props.stand.a[s.id] !== undefined) {
       const erste = zaehltRichtig(s)
       let reihe = erste ? 1 : 0
-      const noetig = s.serie ?? 2
+      const noetig = 1
       if (reihe < noetig) {
         for (const n of s.nochmal ?? []) {
           if (!istAufgabe(n) && erste) continue

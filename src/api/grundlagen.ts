@@ -135,26 +135,6 @@ const zahlFigur = (id: string, form: HForm, g: number, zeige: number = g - 1): Z
           { wert: plus, text: `So viele kommen dazu. Figur ${g} hat aber auch die Hölzchen von Figur ${g - 1}. ${weg}` },
         ],
     falschStandard: `Nicht ganz. ${weg}`,
-    serie: 3,
-  }
-}
-
-/** Rückwärts: Welche Figur hat N Hölzchen? */
-const rueckwaerts = (id: string, form: HForm, t: number): Zahl => {
-  const plus = hoelzchenZuwachs(form)
-  const n = H(form, t)
-  const weg = `Zuerst 1 abziehen: ${n} − 1 = ${n - 1}. Dann durch ${plus} teilen: ${n - 1} : ${plus} = ${t}. Es ist Figur ${t}.`
-  return {
-    id,
-    art: 'zahl',
-    frage: `Welche Figur hat ${n} Hölzchen?`,
-    folge: { form, bis: 3, plus },
-    soll: t,
-    hinweise: [`Zähle immer ${plus} dazu, bis du ${n} erreichst. Figur 3 hat ${H(form, 3)}.`, `${weg.split(' Es ist')[0]}`],
-    richtigText: `Genau! Figur ${t} hat ${n} Hölzchen.`,
-    falsch: [{ wert: Math.round((n - 1) / plus) === t ? -1 : Math.floor(n / plus), text: `Das 1 Hölzchen vom Anfang gehört nicht zu den Teilen. ${weg}` }],
-    falschStandard: `Nicht ganz. ${weg}`,
-    serie: 3,
   }
 }
 
@@ -173,34 +153,10 @@ const luecken = (id: string, form: HForm, n: number, leer: number[]): Luecken =>
     plus,
     hinweise: [`Es kommen immer ${plus} Hölzchen dazu. Rechne von Zahl zu Zahl.`, `Figur 1 hat ${zahlen[0]}, Figur 2 hat ${zahlen[1]}, Figur 3 hat ${zahlen[2]}. Jedes Mal ${plus} mehr.`],
     richtigText: `Genau! Jede Zahl ist ${plus} grösser als die davor.`,
-    serie: 2,
   }
 }
 
-/** Eine Zahlenfolge ohne Bilder: Wie viele Hölzchen hat Figur g? */
-const zahlenfolge = (id: string, d: number, c: number, g: number): Zahl => {
-  const wert = (n: number) => d * n + c
-  const gezeigt = 4
-  const soll = wert(g)
-  const weg = `Es kommen immer ${d} dazu. Figur ${g} hat ${d} · ${g} + ${c} = ${soll} Hölzchen.`
-  return {
-    id,
-    art: 'zahl',
-    frage: `Wie viele Hölzchen hat Figur ${g}?`,
-    folge: { form: 'quadrate', bis: 0, werte: Array.from({ length: gezeigt }, (_, k) => wert(k + 1)), plus: d, gesucht: g },
-    soll,
-    hinweise: ['Wie viel kommt von Zahl zu Zahl dazu?', `Es kommen ${d} dazu. Rechne weiter: ${wert(gezeigt)} + ${d} = ${wert(gezeigt + 1)}, und so weiter bis Figur ${g}.`],
-    richtigText: `Genau! Figur ${g} hat ${soll} Hölzchen.`,
-    falsch: [
-      { wert: d * g, text: `${d} · ${g} = ${d * g}. ${c === 0 ? '' : `Es fehlen noch ${c} Hölzchen. `}${weg}` },
-      { wert: wert(gezeigt), text: `Das ist die letzte Zahl, die du siehst. Du musst weiterrechnen. ${weg}` },
-    ],
-    falschStandard: `Nicht ganz. ${weg}`,
-    serie: 3,
-  }
-}
-
-/** Figurenfolgen weiterführen und darstellen, leicht: 14 Schritte mit Hölzchen, am Ende ein Überblick.
+/** Figurenfolgen weiterführen und darstellen, leicht: 12 Schritte mit Hölzchen, am Ende ein Überblick.
     Jede Frage braucht mindestens zwei richtige Antworten mit neuen Beispielen. Die Formen (Quadrate, Dreiecke, Sechsecke) wechseln. */
 const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   /* Pro Kind: die Formen werden gemischt. «form» ist die der Erklärung am Anfang, die anderen kommen in den weiteren Beispielen. */
@@ -251,7 +207,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
 
   /* 8: Stimmt das? Wahr und falsch wechseln sich ab, damit man nicht raten kann */
   const wahr8 = z() < 0.5
-  const s8 = stimmtDas('s8', form2, zwischen(z, 5, 6), wahr8, zwischen(z, 0, 2))
+  const s8 = stimmtDas('s8', form2, 5, wahr8, zwischen(z, 0, 2))
   s8.nochmal = nochmalReihe(
     nochmalZeigen('s8-z', `Man kann nicht nur die Hölzchen zählen, man kann sie auch ausrechnen. Figur 3 hat ${H(form3, 3)}. Dann immer +${hoelzchenZuwachs(form3)}.`, { form: form3, bis: 3, plus: hoelzchenZuwachs(form3), anzahl: true }),
     [4, 5, 6, 7, 8],
@@ -260,7 +216,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   )
 
   /* 9: Figur legen, wenn nur drei Figuren da sind. Es sind mehr Plätze da als nötig. */
-  const t9 = zwischen(z, 5, 6)
+  const t9 = 5
   const l9 = legenFern('l9', form2, t9, false)
   l9.nochmal = nochmalReihe(
     nochmalZeigen('l9-z', `Figur 3 hat ${H(form3, 3)} Hölzchen. Es kommen immer ${hoelzchenZuwachs(form3)} dazu. Figur 4 hat ${H(form3, 4)}, Figur 5 hat ${H(form3, 5)}.`, { form: form3, bis: 5, plus: hoelzchenZuwachs(form3), hell: 5 }),
@@ -270,7 +226,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   )
 
   /* 10: Eine weit entfernte Figur ausrechnen */
-  const g10 = zwischen(z, 7, 8)
+  const g10 = zwischen(z, 6, 7)
   const z10 = zahlFigur('z10', form3, g10, 3)
   z10.nochmal = nochmalReihe(
     nochmalZeigen('z10-z', `Man muss nicht alle Figuren legen. Figur 3 hat ${H(form, 3)}. Dann immer +${plus}: ${H(form, 4)}, ${H(form, 5)}, ${H(form, 6)}, ${H(form, 7)} …`, { form, bis: 3, plus, anzahl: true }),
@@ -280,28 +236,11 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   )
 
   /* 12: Tabelle ergänzen (die Erklärung der Tabelle steht direkt davor, in Schritt 11) */
-  const luecken3 = (): number[] => mische(z, [2, 3, 4, 5]).slice(0, 3).sort((x, y) => x - y)
-  const t12 = luecken('t12', form, 6, luecken3())
+  const luecken3 = (): number[] => mische(z, [3, 4, 5]).slice(0, 2).sort((x, y) => x - y)
+  const t12 = luecken('t12', form, 5, luecken3())
   const tNochmal: GrundlageSchritt[] = [nochmalZeigen('t12-z', `In der Tabelle kommt von Zahl zu Zahl immer ${plus2} dazu. So findest du jede fehlende Zahl.`, { form: form2, bis: 3, plus: plus2, anzahl: true })]
-  for (let k = 1; k <= 4; k++) tNochmal.push(luecken(`t12-n${k}`, reihenfolge[k % 3], 5 + (k % 2), luecken3()))
+  for (let k = 1; k <= 4; k++) tNochmal.push(luecken(`t12-n${k}`, reihenfolge[k % 3], 5, luecken3()))
   t12.nochmal = tNochmal
-
-  /* 13: Rückwärts: Welche Figur hat N Hölzchen? */
-  const r13 = rueckwaerts('r13', form3, zwischen(z, 6, 8))
-  r13.nochmal = nochmalReihe(
-    nochmalZeigen('r13-z', `Rückwärts geht es so: Zuerst 1 abziehen, dann durch ${plus2} teilen. Bei ${H(form2, 7)} Hölzchen: ${H(form2, 7)} − 1 = ${H(form2, 7) - 1}, ${H(form2, 7) - 1} : ${plus2} = 7. Es ist Figur 7.`, { form: form2, bis: 3, plus: plus2, anzahl: true }),
-    [5, 6, 7, 8, 9],
-    r13.soll,
-    (k, f, nr) => rueckwaerts(`r13-n${k}`, f, nr),
-  )
-
-  /* 14: Eine Zahlenfolge ohne Bilder */
-  const ds = mische(z, [2, 3, 4, 5])
-  const z14 = zahlenfolge('z14', ds[0], zwischen(z, 0, 1), zwischen(z, 7, 9))
-  z14.nochmal = [
-    nochmalZeigen('z14-z', 'Ob mit Bildern oder nur mit Zahlen: Schau, wie viel von Zahl zu Zahl dazukommt, und rechne weiter.', { form, bis: 0, werte: [5, 8, 11, 14], plus: 3 }),
-    ...[1, 2, 3, 4, 5].map((k) => zahlenfolge(`z14-n${k}`, ds[k % ds.length], zwischen(z, 0, 1), zwischen(z, 6, 10))),
-  ]
 
   return [
     { id: 'g1', art: 'zeigen', oben: 'Das ist eine Figurenfolge aus Hölzchen.', unten: 'Jede Figur ist ein bisschen grösser als die davor.', folge: { form, bis: 3, anzahl: true } },
@@ -316,8 +255,6 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
     z10,
     { id: 'g11', art: 'tabelle', oben: 'Eine Tabelle zeigt dasselbe wie die Bilder.', unten: `Du siehst: Es kommen immer ${plus} Hölzchen dazu. Gleich ergänzt du selber eine Tabelle.`, form, name: 'Hölzchen', zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)), plus },
     t12,
-    r13,
-    z14,
     {
       id: 'ende',
       art: 'zeigen',
@@ -327,8 +264,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
         'Du kannst die nächste Figur legen und ihre Hölzchen ausrechnen.',
         'Auch weit entfernte Figuren rechnest du Schritt für Schritt aus.',
         'Du kannst prüfen, ob eine Aussage über eine Figur stimmt.',
-        'Du kannst eine Tabelle ergänzen und die Figur zu einer Hölzchenzahl finden.',
-        'Das alles geht auch, wenn nur Zahlen gegeben sind.',
+        'Du kannst eine Tabelle ergänzen.',
       ],
       unten: 'Jetzt bist du bereit für die Aufgaben im Check-In und in der Lernkontrolle.',
     },

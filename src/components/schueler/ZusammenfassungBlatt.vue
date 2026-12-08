@@ -64,30 +64,11 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 
     <section class="zb__breit">
       <div class="zb__nr">4</div>
-      <h3>Welche Figur hat 31 Hölzchen?</h3>
-      <p class="zb__text">Zähle immer 3 dazu, bis du bei 31 bist. Zähle die Schritte mit:</p>
-      <div class="zb__kette">
-        <template v-for="(n, k) in [3, 4, 5, 6, 7, 8, 9, 10]" :key="n">
-          <span v-if="k > 0" class="zb__plus">+3</span>
-          <span class="zb__zahl" :class="{ 'zb__zahl--ziel': n === 10 }"><b>{{ hoelzchenAnzahl('quadrate', n) }}</b><small>Figur {{ n }}</small></span>
-        </template>
-      </div>
-      <p class="zb__text">Bei 31 bist du bei <b>Figur 10</b>.</p>
-    </section>
-
-    <section class="zb__breit">
-      <div class="zb__nr">5</div>
       <h3>Tabelle</h3>
       <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" />
       <p class="zb__text">Von Zahl zu Zahl kommt immer gleich viel dazu. So füllst du Lücken aus.</p>
     </section>
 
-    <section class="zb__breit">
-      <div class="zb__nr">6</div>
-      <h3>Auch nur mit Zahlen</h3>
-      <HoelzchenReihe :folge="{ form: 'quadrate', bis: 0, werte: [5, 8, 11, 14], plus: 3, gesucht: 10 }" />
-      <p class="zb__text">Schau, wie viel dazukommt, und rechne weiter.</p>
-    </section>
   </article>
 </template>
 
