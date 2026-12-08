@@ -197,9 +197,12 @@
   --bildfarbe-steingolem-0: #ffe7b8; --bildfarbe-steingolem-1: #f2b45a; --bildfarbe-steingolem-2: #7fb2e0;
   --bildfarbe-adler-0: #ffe3b0; --bildfarbe-adler-1: #ffb066; --bildfarbe-adler-2: #c79bff;
   --held-hintergrund-filter: saturate(0.95);
-  --held-weich-1: 2px;
-  --held-weich-2: 4px;
-  --held-weich-3: 8px;
+  --held-weich-1: 1.5px;
+  --held-weich-2: 2px;
+  --held-weich-3: 3.5px;
+  --held-weich-4: 5px;
+  --held-weich-5: 7px;
+  --held-kante: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -24px 36px -28px rgba(0, 0, 0, 0.6);
   --held-vignette: inset 0 0 140px 20px rgba(4, 8, 16, 0.7);
   --held-lichtschein: radial-gradient(ellipse 34% 58% at 50% 50%, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.07) 55%, rgba(255, 255, 255, 0) 100%);
   --karte-ohne-schatten: drop-shadow(0 22px 18px rgba(0, 0, 0, 0.5)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.4));

@@ -80,12 +80,11 @@ const fensterPos = computed(() => ({
 </script>
 
 <template>
-  <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz }">
+  <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz, ...bildfarben }">
     <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
     <template v-if="hintergrund">
-      <span class="weich weich--1" aria-hidden="true" />
-      <span class="weich weich--2" aria-hidden="true" />
-      <span class="weich weich--3" aria-hidden="true" />
+      <span v-for="n in 5" :key="n" class="weich" :class="`weich--${n}`" aria-hidden="true" />
+      <span class="farbschein" aria-hidden="true" />
     </template>
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
     <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
@@ -168,22 +167,39 @@ const fensterPos = computed(() => ({
 }
 .weich--1 {
   backdrop-filter: blur(var(--held-weich-1));
-  mask-image: radial-gradient(ellipse 62% 150% at 73.9% 50%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 160% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
 }
 .weich--2 {
   backdrop-filter: blur(var(--held-weich-2));
-  mask-image: radial-gradient(ellipse 40% 120% at 73.9% 50%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 62% 140% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
 }
 .weich--3 {
   backdrop-filter: blur(var(--held-weich-3));
-  mask-image: radial-gradient(ellipse 24% 100% at 73.9% 50%, #000 0%, transparent 100%);
+  mask-image: radial-gradient(ellipse 46% 120% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
+}
+.weich--4 {
+  backdrop-filter: blur(var(--held-weich-4));
+  mask-image: radial-gradient(ellipse 32% 105% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
+}
+.weich--5 {
+  backdrop-filter: blur(var(--held-weich-5));
+  mask-image: radial-gradient(ellipse 20% 95% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
+}
+/* Das Licht der Figur fällt weich in den Hintergrund (Farbe aus dem Bild der Figur) */
+.farbschein {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-held);
+  pointer-events: none;
+  background: radial-gradient(ellipse 30% 75% at 73.9% 50%, color-mix(in srgb, var(--bf1) 46%, transparent) 0%, color-mix(in srgb, var(--bf2) 12%, transparent) 55%, transparent 100%);
+  mix-blend-mode: screen;
 }
 .abdunkeln {
   position: absolute;
   inset: 0;
   border-radius: var(--radius-held);
   background: var(--held-abdunkeln);
-  box-shadow: var(--held-vignette);
+  box-shadow: var(--held-vignette), var(--held-kante);
 }
 .abdunkeln--wald { background: var(--held-abdunkeln-wald); }
 .links {
