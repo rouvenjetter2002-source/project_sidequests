@@ -86,7 +86,7 @@ function datenbankMeldung(fehler: { code?: string; message?: string }): string {
 }
 
 /** Ruft das Server-Programm hub-schueler auf */
-async function serverAufruf<T>(daten: Record<string, unknown>): Promise<T> {
+export async function serverAufruf<T>(daten: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase().functions.invoke('hub-schueler', { body: daten })
   if (error) {
     /* Der Server schickt eine deutsche Meldung mit */

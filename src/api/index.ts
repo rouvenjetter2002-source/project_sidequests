@@ -39,6 +39,17 @@ export {
   VORNAME_MAX,
 } from './hubSchueler'
 export type { HubSchueler } from './hubSchueler'
+/* Anmeldung der Kinder */
+export {
+  klasseZumCode,
+  aktuellesKind,
+  meldeKindAn,
+  meldeKindAb,
+  aendereEigenesPasswort,
+  codeBereinigen,
+  kinderPasswortFehler,
+} from './schuelerKonto'
+export type { KlasseZumCode, KlassenKind, AngemeldetesKind } from './schuelerKonto'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {

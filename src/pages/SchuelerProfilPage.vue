@@ -6,6 +6,8 @@ import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstan
 import { figurAnimation } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { kindKey } from '../composables/angemeldetesKind'
+import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
@@ -14,6 +16,8 @@ import HeldKarte from '../components/schueler/HeldKarte.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 
 const start = inject(startKey)
+/** Nur echte, angemeldete Kinder können ihr Passwort ändern (nicht die Beispiel-Kinder) */
+const kind = inject(kindKey, ref(null))
 
 const gespeichert = ref<Ausruestung | null>(null)
 /** Was gerade angeprobiert wird (noch nicht gespeichert) */
@@ -210,6 +214,8 @@ function rundenendeAnsehen() {
 
       <button type="button" class="link zurueck" :disabled="istBasis && !geaendert" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
     </section>
+
+    <PasswortAendern v-if="kind" class="abschnitt" />
 
     <div v-if="geaendert" class="anprobe" role="status">
       <span>Du probierst gerade etwas an. Es ist noch nicht gespeichert.</span>

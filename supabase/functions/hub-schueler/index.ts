@@ -1,5 +1,6 @@
 /*
   Server-Programm des Lehrer-Hubs: Konten für Kinder anlegen, Passwort zurücksetzen, Kind löschen.
+  Ausserdem: ein angemeldetes Kind ändert sein eigenes Passwort.
   Läuft bei Supabase. Den geheimen Schlüssel (SUPABASE_SERVICE_ROLE_KEY) setzt Supabase selbst, er steht nie im Code.
   Jeder Aufruf prüft: angemeldet, Lehrperson, und das Kind / die Klassen gehören dieser Lehrperson.
 */
@@ -64,19 +65,40 @@ Deno.serve(async (req) => {
     const auth = req.headers.get('Authorization') ?? ''
     const nutzer = createClient(URL, ANON, { global: { headers: { Authorization: auth } } })
     const { data: angemeldet } = await nutzer.auth.getUser()
-    const lehrpersonId = angemeldet.user?.id
-    if (!lehrpersonId) throw new Fehler(401, 'Bitte melde dich neu an.')
+    /** Wer gerade angemeldet ist (Lehrperson oder Kind) */
+    const ichId = angemeldet.user?.id
+    if (!ichId) throw new Fehler(401, 'Bitte melde dich neu an.')
 
     const admin = createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } })
-    const { data: lp, error: lpFehler } = await admin.from('lehrpersonen').select('id').eq('id', lehrpersonId).maybeSingle()
+    const eingabe = await req.json().catch(() => ({}))
+
+    /* Ein Kind ändert sein eigenes Passwort (Regel für Kinder: mindestens 6 Zeichen) */
+    if (eingabe.aktion === 'eigenes_passwort') {
+      const { data: ich, error: ichFehler } = await admin.from('schueler').select('id').eq('id', ichId).maybeSingle()
+      if (ichFehler) throw new Error(ichFehler.message)
+      if (!ich) throw new Fehler(403, 'Hier können nur Kinder ihr Passwort ändern.')
+      const aktuell = typeof eingabe.aktuell === 'string' ? eingabe.aktuell : ''
+      const neu = typeof eingabe.neu === 'string' ? eingabe.neu : ''
+      if ([...neu].length < 6) throw new Fehler(400, 'Das neue Passwort braucht mindestens 6 Zeichen.')
+      if ([...neu].length > 50) throw new Fehler(400, 'Das neue Passwort darf höchstens 50 Zeichen haben.')
+      if (neu === aktuell) throw new Fehler(400, 'Das neue Passwort ist gleich wie das alte.')
+      /* Stimmt das aktuelle Passwort? (Probe-Anmeldung, die gleich wieder vergessen wird) */
+      const pruefer = createClient(URL, ANON, { auth: { persistSession: false, autoRefreshToken: false } })
+      const { error: falsch } = await pruefer.auth.signInWithPassword({ email: angemeldet.user!.email ?? '', password: aktuell })
+      if (falsch) throw new Fehler(400, 'Das aktuelle Passwort stimmt nicht.')
+      /* Ändern. Das Startpasswort im Lehrer-Hub verschwindet dabei automatisch. */
+      const { error } = await admin.auth.admin.updateUserById(ichId, { password: neu })
+      if (error) throw new Error(error.message)
+      return antwort({ ok: true })
+    }
+
+    const { data: lp, error: lpFehler } = await admin.from('lehrpersonen').select('id').eq('id', ichId).maybeSingle()
     if (lpFehler) throw new Error(lpFehler.message)
     if (!lp) throw new Fehler(403, 'Nur Lehrpersonen dürfen das.')
 
-    const eingabe = await req.json().catch(() => ({}))
-
     /** Gehört das Kind dieser Lehrperson? */
     async function eigenesKind(id: string) {
-      const { data, error } = await admin.from('schueler').select('id').eq('id', id).eq('lehrperson_id', lehrpersonId).maybeSingle()
+      const { data, error } = await admin.from('schueler').select('id').eq('id', id).eq('lehrperson_id', ichId).maybeSingle()
       if (error) throw new Error(error.message)
       if (!data) throw new Fehler(404, 'Dieses Kind gibt es nicht oder es gehört nicht zu deinem Konto.')
     }
@@ -91,7 +113,7 @@ Deno.serve(async (req) => {
             .from('klassen')
             .select('id', { count: 'exact', head: true })
             .in('id', klassen)
-            .eq('lehrperson_id', lehrpersonId)
+            .eq('lehrperson_id', ichId)
           if (error) throw new Error(error.message)
           if (count !== klassen.length) throw new Fehler(403, 'Diese Klasse gehört nicht zu deinem Konto.')
         }
@@ -117,7 +139,7 @@ Deno.serve(async (req) => {
           const id = neu.user.id
           const { error: e3 } = await admin.rpc('hub_intern_schueler_speichern', {
             p_id: id,
-            p_lehrperson: lehrpersonId,
+            p_lehrperson: ichId,
             p_vorname: vorname,
             p_initial: initial,
             p_benutzername: benutzername,
