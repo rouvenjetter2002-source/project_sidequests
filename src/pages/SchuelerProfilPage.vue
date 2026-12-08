@@ -303,4 +303,8 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .fenster { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
 .fenster__box { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(1200px, 100%); max-height: 100%; overflow: auto; padding: 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
 .fenster__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 760px) {
+  /* Der rechte Rand blendet aus: man sieht, dass die Reiter weitergehen */
+  .reiter { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+}
 </style>

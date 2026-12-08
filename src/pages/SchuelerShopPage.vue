@@ -185,7 +185,12 @@ async function feierAusruesten() {
 @media (max-width: 760px) {
   .karten, .karten--breit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .karten--breit { grid-template-columns: 1fr; }
-  .titelzeile h1 { font-size: 28px; }
+  .titelzeile { gap: 0; }
+  .titelzeile h1 { font-size: 28px; margin-bottom: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .ware { transition: none; } .ware:hover { transform: none; } }
+@media (max-width: 760px) {
+  /* Der rechte Rand blendet aus: man sieht, dass die Reiter weitergehen */
+  .reiter { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+}
 </style>
