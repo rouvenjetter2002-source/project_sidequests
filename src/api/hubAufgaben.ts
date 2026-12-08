@@ -41,6 +41,11 @@ export function leererEntwurf(): AufgabenEntwurf {
   return { art: 'auswahl', stufe: 1, frage: '', antworten: ['', ''], richtig: 0, mischen: true, hinweise: [], erklaerung: '' }
 }
 
+/** Unabhängige Kopie eines Entwurfs. Klappt auch mit Vue-Daten (structuredClone kann diese nicht kopieren). */
+export function entwurfKopie(e: AufgabenEntwurf): AufgabenEntwurf {
+  return { ...e, antworten: [...e.antworten], hinweise: [...e.hinweise] }
+}
+
 export function themennameFehler(name: string): string | null {
   const n = name.trim().replace(/\s+/g, ' ')
   if (n.length === 0) return 'Bitte gib einen Namen ein.'

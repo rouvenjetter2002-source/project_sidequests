@@ -69,6 +69,7 @@ export {
   leererEntwurf,
   entwurfFehler,
   entwurfGueltig,
+  entwurfKopie,
   antwortEntfernen,
   themennameFehler,
   verschieben,

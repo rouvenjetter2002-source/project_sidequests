@@ -12,6 +12,7 @@ import {
   ANTWORTEN_MAX,
   ANTWORTEN_MIN,
   entwurfFehler,
+  entwurfKopie,
   ERKLAERUNG_MAX,
   FRAGE_MAX,
   HINWEISE_MAX,
@@ -30,7 +31,7 @@ const props = defineProps<{
 const emit = defineEmits<{ speichern: [entwurf: AufgabenEntwurf]; abbrechen: [] }>()
 
 const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
-const e = ref<AufgabenEntwurf>(structuredClone(props.start))
+const e = ref<AufgabenEntwurf>(entwurfKopie(props.start))
 const versucht = ref(false)
 
 const fehlerListe = computed(() => (versucht.value ? entwurfFehler(e.value) : {}))
@@ -59,7 +60,7 @@ function hinweisWeg(i: number) {
 function speichern() {
   versucht.value = true
   if (Object.keys(entwurfFehler(e.value)).length) return
-  emit('speichern', structuredClone(e.value))
+  emit('speichern', entwurfKopie(e.value))
 }
 </script>
 

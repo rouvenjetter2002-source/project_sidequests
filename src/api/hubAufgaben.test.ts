@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { antwortEntfernen, entwurfFehler, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
+import { reactive } from 'vue'
+import { antwortEntfernen, entwurfFehler, entwurfKopie, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
 
 const gut: AufgabenEntwurf = {
   art: 'auswahl',
@@ -63,5 +64,16 @@ describe('Themen', () => {
   it('verschieben', () => {
     expect(verschieben(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
     expect(verschieben(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('Entwurf kopieren', () => {
+  it('kopiert auch Vue-Daten, und Änderungen an der Kopie ändern das Original nicht', () => {
+    const original = reactive({ ...gut, antworten: [...gut.antworten], hinweise: [...gut.hinweise] })
+    const kopie = entwurfKopie(original)
+    kopie.antworten.push('Limmat')
+    kopie.hinweise[0] = 'anders'
+    expect(original.antworten).toHaveLength(3)
+    expect(original.hinweise[0]).toBe(gut.hinweise[0])
   })
 })
