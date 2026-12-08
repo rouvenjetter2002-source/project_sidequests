@@ -89,7 +89,7 @@ const legenFigur = (id: string, form: HForm, t: number): Legen => {
   }
 }
 
-/** Figur legen, wenn nur die ersten drei Figuren zu sehen sind. Zwei Arten: «Lege Figur t» oder «Lege die Figur mit N Hölzchen». Es sind zwei Figuren mehr da, als man braucht. */
+/** Figur legen, wenn nur die ersten drei Figuren zu sehen sind. Zwei Arten: «Lege Figur t» oder «Lege die Figur mit N Hölzchen». Es ist eine Figur mehr da, als man braucht. */
 const legenFern = (id: string, form: HForm, t: number, nachZahl: boolean): Legen => {
   const plus = hoelzchenZuwachs(form)
   return {
@@ -98,7 +98,7 @@ const legenFern = (id: string, form: HForm, t: number, nachZahl: boolean): Legen
     frage: nachZahl ? `Lege die Figur mit ${H(form, t)} Hölzchen. Es kommen immer ${plus} dazu.` : `Lege Figur ${t}. Es kommen immer ${plus} Hölzchen dazu.`,
     folge: { form, bis: 3 },
     ziel: t,
-    felder: t + 2,
+    felder: t + 1,
     soll: 1,
     hinweise: nachZahl
       ? [`Figur 3 hat ${H(form, 3)} Hölzchen. Zähle immer ${plus} dazu, bis du ${H(form, t)} erreichst.`, `Figur 3: ${H(form, 3)}, Figur 4: ${H(form, 4)}, Figur 5: ${H(form, 5)} … Welche Figur hat ${H(form, t)}?`]
@@ -216,7 +216,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   )
 
   /* 9: Figur legen, wenn nur drei Figuren da sind. Es sind mehr Plätze da als nötig. */
-  const t9 = 5
+  const t9 = 6
   const l9 = legenFern('l9', form2, t9, false)
   l9.nochmal = nochmalReihe(
     nochmalZeigen('l9-z', `Figur 3 hat ${H(form3, 3)} Hölzchen. Es kommen immer ${hoelzchenZuwachs(form3)} dazu. Figur 4 hat ${H(form3, 4)}, Figur 5 hat ${H(form3, 5)}.`, { form: form3, bis: 5, plus: hoelzchenZuwachs(form3), hell: 5 }),
@@ -226,11 +226,11 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   )
 
   /* 10: Eine weit entfernte Figur ausrechnen */
-  const g10 = zwischen(z, 6, 7)
+  const g10 = 8
   const z10 = zahlFigur('z10', form3, g10, 3)
   z10.nochmal = nochmalReihe(
     nochmalZeigen('z10-z', `Man muss nicht alle Figuren legen. Figur 3 hat ${H(form, 3)}. Dann immer +${plus}: ${H(form, 4)}, ${H(form, 5)}, ${H(form, 6)}, ${H(form, 7)} …`, { form, bis: 3, plus, anzahl: true }),
-    [6, 7, 8, 9, 10],
+    [6, 7, 8, 9],
     g10,
     (k, f, nr) => zahlFigur(`z10-n${k}`, f, nr, 3),
   )
