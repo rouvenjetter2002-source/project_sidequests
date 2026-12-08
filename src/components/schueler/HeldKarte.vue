@@ -201,7 +201,7 @@ const fensterPos = computed(() => ({
     linear-gradient(120deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.07) 24%, rgba(255, 255, 255, 0) 40%),
     linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 22%);
 }
-.rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: var(--rahmen-leuchten); }
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
 .held--handy {
