@@ -6,7 +6,7 @@ export interface HubKlasse {
   name: string
   /** Code für die Anmeldung der Kinder, z. B. K7F3QA */
   code: string
-  /** Anzahl Kinder in der Klasse (kommt mit Schritt 3) */
+  /** Anzahl Kinder in der Klasse */
   anzahlSchueler: number
 }
 
@@ -41,20 +41,24 @@ interface Zeile {
   id: string
   name: string
   code: string
+  /** Von Supabase mitgezählt: Anzahl Kinder in der Klasse */
+  klassen_schueler?: { count: number }[]
 }
 
+const SPALTEN = 'id, name, code, klassen_schueler(count)'
+
 function zuKlasse(z: Zeile): HubKlasse {
-  return { id: z.id, name: z.name, code: z.code, anzahlSchueler: 0 }
+  return { id: z.id, name: z.name, code: z.code, anzahlSchueler: z.klassen_schueler?.[0]?.count ?? 0 }
 }
 
 export async function hubKlassenLaden(): Promise<HubKlasse[]> {
-  const { data, error } = await supabase().from('klassen').select('id, name, code')
+  const { data, error } = await supabase().from('klassen').select(SPALTEN)
   if (error) throw new Error(meldung(error))
   return klassenSortieren((data as Zeile[]).map(zuKlasse))
 }
 
 export async function hubKlasseLaden(id: string): Promise<HubKlasse | null> {
-  const { data, error } = await supabase().from('klassen').select('id, name, code').eq('id', id).maybeSingle()
+  const { data, error } = await supabase().from('klassen').select(SPALTEN).eq('id', id).maybeSingle()
   if (error) {
     /* Ungültige Adresse (keine gültige Kennung): wie «nicht gefunden» behandeln */
     if (error.code === '22P02') return null
@@ -69,7 +73,7 @@ export async function hubKlasseErstellen(name: string): Promise<HubKlasse> {
   const { data, error } = await supabase()
     .from('klassen')
     .insert({ name: klassennameBereinigen(name) })
-    .select('id, name, code')
+    .select(SPALTEN)
     .single()
   if (error) throw new Error(meldung(error))
   return zuKlasse(data as Zeile)

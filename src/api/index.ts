@@ -23,6 +23,19 @@ export {
   KLASSENNAME_MAX,
 } from './hubKlassen'
 export type { HubKlasse } from './hubKlassen'
+export {
+  hubSchuelerLaden,
+  hubSchuelerErstellen,
+  hubPasswortZuruecksetzen,
+  hubSchuelerLoeschen,
+  hubKlassenSetzen,
+  anzeigename,
+  vornameFehler,
+  initialFehler,
+  gleicherName,
+  VORNAME_MAX,
+} from './hubSchueler'
+export type { HubSchueler } from './hubSchueler'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {
