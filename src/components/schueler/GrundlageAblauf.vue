@@ -7,6 +7,7 @@ import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
+import ZusammenfassungBlatt from './ZusammenfassungBlatt.vue'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
@@ -186,9 +187,7 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 
       <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" />
 
-      <ul v-if="schritt.art === 'zeigen' && schritt.punkte" class="ga__ende">
-        <li v-for="pt in schritt.punkte" :key="pt">{{ pt }}</li>
-      </ul>
+      <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.punkte" />
 
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__unten">{{ schritt.unten }}</p>
 
@@ -316,7 +315,4 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
   .ga__wahl { grid-template-columns: 1fr; }
   .ga__weiter, .ga__zweit { width: 100%; min-width: 0; }
 }
-.ga__ende { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-width: 560px; text-align: left; }
-.ga__ende li { padding: 8px 12px 8px 36px; position: relative; color: var(--aufg-frage-text); background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); border-radius: 10px; }
-.ga__ende li::before { content: '✓'; position: absolute; left: 12px; color: var(--aufg-richtig); font-weight: 700; }
 </style>

@@ -11,6 +11,7 @@ import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type Che
 import { rueckblickVon } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
+import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
@@ -421,9 +422,10 @@ async function kontrolleFertig() {
             <span class="zus__name">{{ lernzielName(id) }}</span>
             <span class="zus__aktion">{{ zusOffen.includes(id) ? 'Schliessen' : 'Öffnen' }}</span>
           </button>
-          <div v-if="zusOffen.includes(id)" class="zus__blatt">
+          <div v-if="zusOffen.includes(id)" class="zus__blatt" :class="{ 'zus__blatt--bild': id === 'tv-figurenfolgen-weiter' }">
             <div class="zus__blatt-titel">{{ lernzielName(id) }}</div>
-            <p class="lek__platz">Hier kommt später die Zusammenfassung als Blatt (wie ein PDF).</p>
+            <ZusammenfassungBlatt v-if="id === 'tv-figurenfolgen-weiter'" />
+            <p v-else class="lek__platz">Hier kommt später die Zusammenfassung als Blatt (wie ein PDF).</p>
           </div>
         </div>
       </div>
@@ -545,6 +547,8 @@ button { font-family: inherit; cursor: pointer; }
 .zus__name { flex: 1; }
 .zus__aktion { font-size: 16px; font-weight: 700; color: var(--k1); }
 .zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-hell); color: var(--farbe-kopf); min-height: 220px; display: flex; flex-direction: column; gap: 12px; }
+.zus__blatt--bild { background: transparent; color: var(--farbe-text-hell); padding: 0; min-height: 0; }
+.zus__blatt--bild .zus__blatt-titel { display: none; }
 .zus__blatt-titel { font-size: 22px; font-weight: 700; text-align: center; }
 .zus__blatt .lek__platz { border-color: currentColor; opacity: 0.6; flex: 1; display: flex; align-items: center; justify-content: center; }
 /* Kacheln wie bei den Themen im Solo-Modus */
