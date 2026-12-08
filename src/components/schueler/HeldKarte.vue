@@ -82,6 +82,11 @@ const fensterPos = computed(() => ({
 <template>
   <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz }">
     <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
+    <template v-if="hintergrund">
+      <span class="weich weich--1" aria-hidden="true" />
+      <span class="weich weich--2" aria-hidden="true" />
+      <span class="weich weich--3" aria-hidden="true" />
+    </template>
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
     <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
 
@@ -153,6 +158,25 @@ const fensterPos = computed(() => ({
   filter: var(--held-hintergrund-filter);
   transform: scale(1.03);
   clip-path: inset(1.456% round calc(var(--radius-held) / 1.03));
+}
+/* Weichzeichnung wie ein Verlauf: hinter der Karte am stärksten, nach aussen immer weniger (drei Schichten, die sich übereinanderlegen) */
+.weich {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-held);
+  pointer-events: none;
+}
+.weich--1 {
+  backdrop-filter: blur(var(--held-weich-1));
+  mask-image: radial-gradient(ellipse 62% 150% at 73.9% 50%, #000 0%, transparent 100%);
+}
+.weich--2 {
+  backdrop-filter: blur(var(--held-weich-2));
+  mask-image: radial-gradient(ellipse 40% 120% at 73.9% 50%, #000 0%, transparent 100%);
+}
+.weich--3 {
+  backdrop-filter: blur(var(--held-weich-3));
+  mask-image: radial-gradient(ellipse 24% 100% at 73.9% 50%, #000 0%, transparent 100%);
 }
 .abdunkeln {
   position: absolute;
