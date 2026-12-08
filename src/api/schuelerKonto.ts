@@ -1,6 +1,6 @@
 /* Konto der Kinder: Anmelden mit Klassen-Code oder Benutzername, Abmelden, eigenes Passwort ändern. */
 import { supabase } from './supabase'
-import { serverAufruf } from './hubSchueler'
+import { anzeigename, serverAufruf, suchform } from './hubSchueler'
 
 /** Interne E-Mail-Adresse eines Kindes (Kinder haben keine echte E-Mail) */
 const EMAIL_DOMAIN = 'schueler.sidequests.invalid'
@@ -39,6 +39,26 @@ export function kinderPasswortFehler(passwort: string): string | null {
   if (laenge < 6) return 'Das Passwort braucht mindestens 6 Zeichen.'
   if (laenge > 50) return 'Das Passwort darf höchstens 50 Zeichen haben.'
   return null
+}
+
+/** Höchstens so viele Namen werden bei der Anmeldung vorgeschlagen */
+export const VORSCHLAEGE_MAX = 6
+
+/**
+  Namen, die zur Eingabe passen. Jedes eingegebene Wort muss der Anfang eines Namensteils sein
+  («si» findet «Simon P.», aber nicht «Lisa K.»; «simon p» findet «Simon P.» und «Simon Pi.»).
+  Ohne Eingabe gibt es keine Vorschläge.
+*/
+export function namenVorschlaege(kinder: KlassenKind[], eingabe: string, max = VORSCHLAEGE_MAX): KlassenKind[] {
+  const woerter = suchform(eingabe).split(/[\s.]+/).filter(Boolean)
+  if (woerter.length === 0) return []
+  return kinder
+    .filter((k) => {
+      const teile = suchform(anzeigename(k)).split(/[\s.]+/).filter(Boolean)
+      return woerter.every((w) => teile.some((t) => t.startsWith(w)))
+    })
+    .sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH'))
+    .slice(0, max)
 }
 
 function verbindungsMeldung(fehler: { message?: string }): string {

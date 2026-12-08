@@ -6,7 +6,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
-import { aktuellesKind, anzeigename, codeBereinigen, klasseZumCode, meldeKindAn, type KlasseZumCode, type KlassenKind } from '../api'
+import { aktuellesKind, anzeigename, codeBereinigen, klasseZumCode, meldeKindAn, namenVorschlaege, type KlasseZumCode, type KlassenKind } from '../api'
 
 const router = useRouter()
 
@@ -31,6 +31,8 @@ const klasse = ref<KlasseZumCode | null>(null)
 const kind = ref<KlassenKind | null>(null)
 const passwort = ref('')
 const benutzername = ref('')
+/** Was das Kind bei «Wer bist du?» eintippt */
+const suche = ref('')
 
 onMounted(async () => {
   /* Schon angemeldet? Dann direkt weiter */
@@ -63,6 +65,7 @@ async function codePruefen() {
       return
     }
     klasse.value = gefunden
+    suche.value = ''
     code.value = codeBereinigen(code.value)
     try {
       localStorage.setItem(GEMERKT, code.value)
@@ -83,6 +86,15 @@ const doppelteNamen = computed(() => {
   for (const k of klasse.value?.kinder ?? []) anzahl.set(anzeigename(k), (anzahl.get(anzeigename(k)) ?? 0) + 1)
   return new Set([...anzahl].filter(([, n]) => n > 1).map(([name]) => name))
 })
+
+/** Passende Namen zur Eingabe (erst ab dem ersten Buchstaben) */
+const vorschlaege = computed(() => namenVorschlaege(klasse.value?.kinder ?? [], suche.value))
+
+/** Enter im Suchfeld: weiter, wenn genau ein Name passt */
+function sucheAbschicken() {
+  const [erster] = vorschlaege.value
+  if (vorschlaege.value.length === 1 && erster) waehle(erster)
+}
 
 function waehle(k: KlassenKind) {
   kind.value = k
@@ -111,7 +123,7 @@ async function anmelden(name: string) {
 
 <template>
   <main class="konto-seite">
-    <section ref="karte" class="konto-karte" :class="{ 'konto-karte--breit': schritt === 'name' }">
+    <section ref="karte" class="konto-karte">
       <div class="marke">
         <LogoMarke :size="34" />
         <span>Sidequests</span>
@@ -143,14 +155,20 @@ async function anmelden(name: string) {
         <h1>Wer bist du?</h1>
         <p class="leise">Klasse {{ klasse.name }}</p>
         <p v-if="klasse.kinder.length === 0" class="leer">In dieser Klasse gibt es noch keine Kinder.</p>
-        <ul v-else class="namen">
-          <li v-for="k in klasse.kinder" :key="k.benutzername">
-            <button type="button" class="name-knopf" @click="waehle(k)">
-              <span class="name-knopf__name">{{ anzeigename(k) }}</span>
-              <span v-if="doppelteNamen.has(anzeigename(k))" class="name-knopf__zusatz">{{ k.benutzername }}</span>
-            </button>
-          </li>
-        </ul>
+        <template v-else>
+          <form class="formular" novalidate @submit.prevent="sucheAbschicken">
+            <AppInput v-model="suche" label="Dein Vorname" platzhalter="Tippe die ersten Buchstaben" autocomplete="off" />
+          </form>
+          <ul v-if="vorschlaege.length" class="namen" aria-label="Passende Namen">
+            <li v-for="k in vorschlaege" :key="k.benutzername">
+              <button type="button" class="name-knopf" @click="waehle(k)">
+                <span class="name-knopf__name">{{ anzeigename(k) }}</span>
+                <span v-if="doppelteNamen.has(anzeigename(k))" class="name-knopf__zusatz">{{ k.benutzername }}</span>
+              </button>
+            </li>
+          </ul>
+          <p v-else-if="suche.trim()" class="leer" role="status">Diesen Namen gibt es in der Klasse nicht. Prüfe, ob du richtig geschrieben hast.</p>
+        </template>
       </template>
 
       <!-- 3. Passwort -->
@@ -201,10 +219,6 @@ async function anmelden(name: string) {
 <style scoped src="./konto-seite.css"></style>
 
 <style scoped>
-.konto-karte--breit {
-  max-width: var(--breite-inhalt);
-}
-
 .marke {
   display: flex;
   align-items: center;
@@ -253,10 +267,10 @@ async function anmelden(name: string) {
 }
 
 .namen {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--kachel-breite-min), 1fr));
-  gap: var(--abstand-3);
-  margin: var(--abstand-5) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  margin: var(--abstand-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -267,7 +281,7 @@ async function anmelden(name: string) {
   align-items: flex-start;
   justify-content: center;
   width: 100%;
-  min-height: calc(var(--hoehe-bedienelement) * 1.5);
+  min-height: var(--hoehe-bedienelement);
   padding: var(--abstand-3) var(--abstand-4);
   border: var(--linie-duenn) solid var(--farbe-rand);
   border-radius: var(--radius);

@@ -48,6 +48,7 @@ export {
   aendereEigenesPasswort,
   codeBereinigen,
   kinderPasswortFehler,
+  namenVorschlaege,
 } from './schuelerKonto'
 export type { KlasseZumCode, KlassenKind, AngemeldetesKind } from './schuelerKonto'
 

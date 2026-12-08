@@ -69,7 +69,7 @@ export function gleicherName(liste: { vorname: string; initial: string }[], vorn
 }
 
 /** Für die Suche: klein, ohne Akzente (Zoë -> zoe, Jürg -> jurg) */
-function suchform(text: string): string {
+export function suchform(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('de-CH')
 }
 
