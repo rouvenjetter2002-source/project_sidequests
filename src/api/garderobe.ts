@@ -73,6 +73,8 @@ export const KATALOG: Gegenstand[] = [
   { id: 'hintergrund-bluete', kategorie: 'hintergrund', name: 'Blüte', seltenheit: 'legendaer', quelle: 'shop', text: 'Eine riesige Blüte leuchtet im dunklen Wald.' },
   { id: 'hintergrund-stadt', kategorie: 'hintergrund', name: 'Stadt', seltenheit: 'selten', quelle: 'shop', text: 'Eine Hochbahn fährt nachts durch den Regen.' },
   { id: 'hintergrund-eishoehle', kategorie: 'hintergrund', name: 'Eishöhle', seltenheit: 'selten', quelle: 'shop', text: 'Grünes Licht in einer Höhle aus Eis.' },
+  { id: 'hintergrund-duenen', kategorie: 'hintergrund', name: 'Dünen', seltenheit: 'selten', quelle: 'shop', text: 'Goldenes Licht über einer Wüste aus Sand.' },
+  { id: 'hintergrund-wald', kategorie: 'hintergrund', name: 'Wald', seltenheit: 'selten', quelle: 'shop', text: 'Sonnenstrahlen fallen durch einen alten Wald.' },
   { id: 'hintergrund-ringplanet', kategorie: 'hintergrund', name: 'Ringplanet', seltenheit: 'episch', quelle: 'shop', text: 'Ein roter Planet mit leuchtenden Ringen.' },
   basis('rahmen-schlicht', 'rahmen', 'Schlicht', 'Ein einfacher Rahmen.'),
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
