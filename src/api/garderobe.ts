@@ -41,8 +41,8 @@ export interface GarderobeStand {
   besitz: string[]
 }
 
-/** Zum Ausprobieren: alles ist freigeschaltet. Später auf false stellen, dann zählt nur, was gekauft oder gefunden wurde. */
-export const ALLES_FREI = true
+/** Zum Ausprobieren konnte man alles frei haben. Jetzt zählt nur, was gekauft wurde (oder zur Basis gehört). */
+export const ALLES_FREI = false
 
 export const KATEGORIEN: KategorieInfo[] = [
   { id: 'figur', name: 'Figuren', ausruestbar: true, leerText: 'Weitere Figuren kommen später.' },
@@ -113,4 +113,21 @@ export function darstellung(a: Ausruestung) {
     rahmen: a.rahmen.replace('rahmen-', ''),
     effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
   }
+}
+
+/** Preis im Shop in Coins: richtet sich nach Seltenheit; Figuren sind etwas teurer. Basis-Gegenstände gibt es gratis. */
+export function preisVon(g: Gegenstand): number {
+  if (g.quelle === 'basis') return 0
+  const figur = g.kategorie === 'figur'
+  const preise: Record<Seltenheit, number> = figur
+    ? { gewoehnlich: 250, selten: 700, episch: 1500, legendaer: 3000 }
+    : { gewoehnlich: 150, selten: 400, episch: 800, legendaer: 1600 }
+  return preise[g.seltenheit]
+}
+
+/** Rang-Schild eines Fachs als Gegenstand: «rang-mathe-3» = Gold in Mathe */
+export const rangGegenstandId = (fachId: string, nummer: number) => `rang-${fachId}-${nummer}`
+export function rangAusId(id: string): { fachId: string; nummer: number } | null {
+  const m = /^rang-(.+)-([1-7])$/.exec(id)
+  return m ? { fachId: m[1], nummer: Number(m[2]) } : null
 }

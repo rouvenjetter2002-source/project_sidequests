@@ -182,6 +182,8 @@ export interface Api {
   setzeAusruestungZurueck(schuelerId: Id): Promise<Ausruestung>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */
   kaufeHinweis(schuelerId: Id, preis: number): Promise<number | null>
+  /** Gegenstand im Shop kaufen. null, wenn es ihn nicht gibt, er schon gekauft ist oder die Coins nicht reichen. «gratis»: ohne Coins (Ansicht Lehrperson) */
+  kaufeGegenstand(schuelerId: Id, gegenstandId: string, gratis?: boolean): Promise<{ coins: number; besitz: string[] } | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
   beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number): Promise<RundenErgebnis>
 }

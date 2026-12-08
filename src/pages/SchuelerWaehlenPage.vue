@@ -38,7 +38,7 @@ async function waehle(id: string) {
       Nur zum Ausprobieren, das ist kein Login. Du siehst die Startseite so, wie das gewählte Kind sie sieht. Später ersetzt
       die richtige Anmeldung diese Seite.
     </p>
-    <AppPanel titel="Vier Ansichten">
+    <AppPanel titel="Zwei Ansichten">
       <ul class="liste">
         <li v-for="k in kinder" :key="k.id" class="eintrag">
           <AppButton :text="k.titel" variante="sekundaer" @click="waehle(k.id)" />

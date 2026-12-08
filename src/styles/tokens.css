@@ -360,6 +360,12 @@
   --sammlung-aktiv: var(--aufg-richtig-2);
   --sammlung-anprobe: var(--farbe-akzent);
   --sammlung-bild-flaeche: #0b1422;
+  /* Feier beim Kaufen: je Seltenheit Hauptfarbe, Gegenfarbe und dunkler Grund */
+  --feier-gewoehnlich-1: #6fe7c0; --feier-gewoehnlich-2: #1f8f73; --feier-gewoehnlich-dunkel: #06231d;
+  --feier-selten-1: #74bcff; --feier-selten-2: #2563b8; --feier-selten-dunkel: #07182e;
+  --feier-episch-1: #c79bff; --feier-episch-2: #6b3bb8; --feier-episch-dunkel: #190d30;
+  --feier-legendaer-1: #ffd36b; --feier-legendaer-2: #c8801e; --feier-legendaer-dunkel: #2b1a05;
+  --feier-weiss: #ffffff;
   --sammlung-radius: 12px;
   --rang-info-licht: rgba(120, 170, 255, 0.16);
   --rang-info-schein: rgba(255, 210, 120, 0.55);

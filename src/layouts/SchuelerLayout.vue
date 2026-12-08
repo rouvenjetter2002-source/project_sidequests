@@ -104,7 +104,7 @@ async function abmelden() {
 const hilfeOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
-const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
+const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleString('de-CH').replace(/'/g, '’'))
 </script>
 
 <template>

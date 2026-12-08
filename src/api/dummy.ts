@@ -4,7 +4,7 @@
 */
 import type { Api } from './index'
 import { RAENGE } from './types'
-import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
+import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
@@ -164,16 +164,24 @@ const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL,
 /* Was jedes Kind ausgerüstet hat (Sammlung): im Browser gemerkt */
 const AUSRUESTUNG_SCHLUESSEL = 'sidequests-test-ausruestung'
 const ausruestungen = ladeJson<Record<string, Partial<Ausruestung>>>(AUSRUESTUNG_SCHLUESSEL, {})
-const besitzVon = (): string[] => KATALOG.filter((g) => ALLES_FREI || g.quelle === 'basis').map((g) => g.id)
+/* Was jedes Kind im Shop gekauft hat: im Browser gemerkt */
+const GEKAUFT_SCHLUESSEL = 'sidequests-test-gekauft'
+const gekauft = ladeJson<Record<string, string[]>>(GEKAUFT_SCHLUESSEL, {})
+const besitzVon = (schuelerId: string): string[] => [
+  ...KATALOG.filter((g) => ALLES_FREI || g.quelle === 'basis').map((g) => g.id),
+  ...(gekauft[schuelerId] ?? []).filter((id) => KATALOG.some((g) => g.id === id)),
+]
 /** Gespeicherte Auswahl, aber nur Gegenstände, die es gibt, die zum Bereich passen und die das Kind besitzt. Sonst gilt die Basis. */
 function ausruestungVon(schuelerId: string): Ausruestung {
   const gespeichert = ausruestungen[schuelerId] ?? {}
-  const besitz = besitzVon()
+  const besitz = besitzVon(schuelerId)
   const ergebnis = { ...BASIS_AUSRUESTUNG }
   for (const k of Object.keys(BASIS_AUSRUESTUNG) as Kategorie[]) {
     const id = gespeichert[k]
     const g = id ? gegenstandVon(id) : undefined
     if (g && g.kategorie === k && besitz.includes(g.id)) ergebnis[k] = g.id
+    /* Rang-Schilder gibt es pro Fach; welche das Kind besitzt, prüft die Sammlung */
+    else if (k === 'rang' && id && rangAusId(id)) ergebnis[k] = id
   }
   return ergebnis
 }
@@ -408,6 +416,14 @@ function erzeugeKurse(s: Schueler): KursUebersicht[] {
   })
 }
 
+/** Das Rang-Schild, das das Kind in der Sammlung für die Karte gewählt hat (null = automatisch der höchste Rang) */
+function gewaehlterRang(s: Schueler): { fachName: string; rang: Rang } | null {
+  const w = rangAusId(ausruestungVon(s.id).rang)
+  const fach = w ? faecherFuer(s).find((f) => f.id === w.fachId) : undefined
+  if (!w || !fach) return null
+  return { fachName: fach.name === 'Mathe' ? 'Mathematik' : fach.name, rang: RAENGE[w.nummer - 1] }
+}
+
 function erzeugeStart(s: Schueler): SchuelerStart {
   const fach = (id: string) => faecher.find((f) => f.id === id)
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
@@ -438,7 +454,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       rahmen: ausruestungen[s.id]?.rahmen ? darstellungVon(s.id).rahmen : s.rahmen,
       namenStil: s.namenStil,
     },
-    rang: rang ? { fachName: 'Mathematik', rang } : null,
+    rang: gewaehlterRang(s) ?? (rang ? { fachName: 'Mathematik', rang } : null),
     kurse,
     zuletzt: zuletzt.map((z) => {
       const t = themen.find((x) => x.id === z.themaId)!
@@ -665,9 +681,7 @@ export const dummyApi: Api = {
   getBeispielKinder: () =>
     kopie([
       { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null. Jeder Klick setzt alles zurück.' },
-      { id: '1', titel: 'Anfänger', beschreibung: 'Erste Schritte gemacht, noch kein Rang' },
-      { id: '7', titel: 'Profi', beschreibung: 'Champion, viele Sterne und Abzeichen' },
-      { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Alles ansehen, ohne die richtigen Antworten eintippen zu müssen: Lösung eintragen, Schritte überspringen, Lernkontrolle immer offen. Beginnt bei null.' },
+      { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Unendlich Coins und alle Ränge. Alles ansehen, ohne die richtigen Antworten eintippen zu müssen: Lösung eintragen, Schritte überspringen, Lernkontrolle immer offen. Beginnt bei null.' },
     ]),
   getSchuelerKurse: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
@@ -879,17 +893,24 @@ export const dummyApi: Api = {
     for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${schuelerId}:`)) ueberschreibungen.delete(k)
     delete ausruestungen[schuelerId]
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+    delete gekauft[schuelerId]
+    speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
     delete zuletztStand[schuelerId]
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },
   getGarderobe: (schuelerId) => {
-    const stand: GarderobeStand = { ausruestung: ausruestungVon(schuelerId), besitz: besitzVon() }
+    const stand: GarderobeStand = { ausruestung: ausruestungVon(schuelerId), besitz: besitzVon(schuelerId) }
     return Promise.resolve(kopie(stand))
   },
   ruesteAus: (schuelerId, kategorie, gegenstandId) => {
     const g = gegenstandVon(gegenstandId)
-    if (!g || g.kategorie !== kategorie || !besitzVon().includes(g.id)) return Promise.resolve(null)
+    if (kategorie === 'rang' && rangAusId(gegenstandId)) {
+      ausruestungen[schuelerId] = { ...ausruestungen[schuelerId], rang: gegenstandId }
+      speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+      return Promise.resolve(kopie(ausruestungVon(schuelerId)))
+    }
+    if (!g || g.kategorie !== kategorie || !besitzVon(schuelerId).includes(g.id)) return Promise.resolve(null)
     ausruestungen[schuelerId] = { ...ausruestungen[schuelerId], [kategorie]: g.id }
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
     return Promise.resolve(kopie(ausruestungVon(schuelerId)))
@@ -911,6 +932,17 @@ export const dummyApi: Api = {
     for (const k of Object.keys(zuletztStand)) delete zuletztStand[k]
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
+  },
+  kaufeGegenstand: (schuelerId, gegenstandId, gratis = false) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    const g = gegenstandVon(gegenstandId)
+    if (!s || !g || g.quelle === 'basis' || besitzVon(schuelerId).includes(g.id)) return Promise.resolve(null)
+    const preis = preisVon(g)
+    if (!gratis && s.coins < preis) return Promise.resolve(null)
+    if (!gratis) s.coins -= preis
+    gekauft[schuelerId] = [...(gekauft[schuelerId] ?? []), g.id]
+    speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+    return Promise.resolve({ coins: s.coins, besitz: besitzVon(schuelerId) })
   },
   kaufeHinweis: (schuelerId, preis) => {
     const s = schueler.find((x) => x.id === schuelerId)
