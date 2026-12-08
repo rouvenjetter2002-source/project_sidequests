@@ -133,7 +133,7 @@ export const router = createRouter({
       path: '/schueler',
       component: SchuelerLayout,
       children: [
-        { path: '', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Start', menu: 'start' } },
+        { path: '', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true } },
         { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
         { path: 'aufgabe/:fachId/:themaId', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Aufgabe', menu: 'kurse', fokus: true } },
     { path: 'kurse/:fachId', component: () => import('../pages/SchuelerFachPage.vue'), meta: { titel: 'Fach', menu: 'kurse' } },
