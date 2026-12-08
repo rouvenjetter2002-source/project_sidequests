@@ -258,7 +258,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
       <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.blatt" :lernziel="schritt.blatt" />
 
       <template v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'">
-        <p class="ga__unten"><span v-for="(t, k) in sichtbarerText" :key="`${sichtbar}-${k}`" class="ga__satz" :class="{ 'ga__satz--neu': k === sichtbarerText.length - 1 }">{{ t }}{{ ' ' }}</span></p>
+        <p class="ga__unten"><span v-for="(t, k) in sichtbarerText" :key="`${sichtbar}-${k}`" class="ga__satz" :class="{ 'ga__satz--neu': k === sichtbarerText.length - 1 }"><span v-for="(z, j) in t.split(/(?<=[.!?])\s+/)" :key="j" class="ga__zeile">{{ z }}</span></span></p>
       </template>
 
       <template v-else>
@@ -344,6 +344,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__oben--frage { font-size: 30px; }
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
 /* Der neue Satz blendet kurz ein */
+.ga__satz, .ga__zeile { display: block; }
 .ga__satz--neu { animation: ga-satz-ein 0.4s ease-out; }
 @keyframes ga-satz-ein { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ga__satz--neu { animation: none; } }
