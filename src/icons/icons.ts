@@ -12,6 +12,18 @@ export interface IconTeil {
 const p = (d: string): IconTeil => ({ tag: 'path', attrs: { d } })
 
 export const icons = {
+  /* Aufgabenarten */
+  'art-auswahl': [{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '10' } }, { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3' } }],
+  'art-stimmt': [p('m2 12 3 3 5-6'), p('m15 9 6 6'), p('m21 9-6 6')],
+  'art-zahl': [p('M4 9h16'), p('M4 15h16'), p('M10 3 8 21'), p('M16 3l-2 18')],
+  'art-wort': [p('M4 7V4h16v3'), p('M9 20h6'), p('M12 4v16')],
+  'art-mehrfach': [p('m3 17 2 2 4-4'), p('m3 7 2 2 4-4'), p('M13 6h8'), p('M13 12h8'), p('M13 18h8')],
+  'art-luecken': [p('M3 8h7'), { tag: 'rect', attrs: { x: '13', y: '5', width: '8', height: '6', rx: '1' } }, p('M3 16h18')],
+  'art-verbinden': [{ tag: 'circle', attrs: { cx: '5', cy: '6', r: '2' } }, { tag: 'circle', attrs: { cx: '5', cy: '18', r: '2' } }, { tag: 'circle', attrs: { cx: '19', cy: '6', r: '2' } }, { tag: 'circle', attrs: { cx: '19', cy: '18', r: '2' } }, p('M7 6.5 17 17.5'), p('M7 17.5 17 6.5')],
+  'art-reihenfolge': [p('M10 6h11'), p('M10 12h11'), p('M10 18h11'), p('M4 6h1v4'), p('M4 10h2'), p('M6 18H4c0-1 2-2 2-3s-1-1.5-2-1')],
+  'art-gruppen': [{ tag: 'rect', attrs: { x: '3', y: '3', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '14', y: '3', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '3', y: '14', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '14', y: '14', width: '7', height: '7', rx: '1' } }],
+  'art-bildstelle': [{ tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } }, p('M12 18s-4-3.5-4-7a4 4 0 0 1 8 0c0 3.5-4 7-4 7z'), { tag: 'circle', attrs: { cx: '12', cy: '11', r: '1.5' } }],
+  'art-zahlenstrahl': [p('M2 12h20'), p('M6 9v6'), p('M12 9v6'), p('M18 9v6')],
   stift: [
     p('M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'),
     p('m15 5 4 4'),

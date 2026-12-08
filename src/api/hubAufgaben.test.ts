@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
-import { antwortEntfernen, entwurfFehler, entwurfKopie, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
+import { AUFGABENARTEN, antwortEntfernen, artName, entwurfFehler, entwurfKopie, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
 
 const gut: AufgabenEntwurf = {
   art: 'auswahl',
@@ -75,5 +75,17 @@ describe('Entwurf kopieren', () => {
     kopie.hinweise[0] = 'anders'
     expect(original.antworten).toHaveLength(3)
     expect(original.hinweise[0]).toBe(gut.hinweise[0])
+  })
+})
+
+describe('Aufgabenarten', () => {
+  it('jede Art gibt es nur einmal, und «Auswahl» ist fertig', () => {
+    expect(new Set(AUFGABENARTEN.map((a) => a.id)).size).toBe(AUFGABENARTEN.length)
+    expect(AUFGABENARTEN.find((a) => a.id === 'auswahl')?.fertig).toBe(true)
+  })
+
+  it('Name einer Art', () => {
+    expect(artName('auswahl')).toBe('Auswahl')
+    expect(artName('zahl')).toBe('Zahl eingeben')
   })
 })

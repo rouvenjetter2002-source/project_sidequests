@@ -8,6 +8,8 @@ import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
 import {
+  artName,
+  AUFGABENARTEN,
   hubAufgabeLoeschen,
   hubAufgabenLaden,
   hubAufgabeSpeichern,
@@ -65,7 +67,16 @@ function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
   return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, hinweise: [...a.hinweise], erklaerung: a.erklaerung }
 }
 
+/* ---------- Aufgabenart wählen ---------- */
+const artWahlOffen = ref(false)
+
 function neu() {
+  artWahlOffen.value = true
+}
+
+function artGewaehlt(id: string) {
+  if (id !== 'auswahl') return
+  artWahlOffen.value = false
   const start = leererEntwurf()
   /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
   if (filter.value !== 'alle') start.stufe = Number(filter.value) as AufgabenEntwurf['stufe']
@@ -172,7 +183,7 @@ watch(
       />
 
       <template v-else>
-        <p class="leise unter-titel">Aufgabenart: Auswahl (eine Antwort ist richtig). Weitere Arten folgen.</p>
+        <p class="leise unter-titel">Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart.</p>
         <p v-if="aufgaben.length === 0" class="leise">Noch keine Aufgaben. Klicke auf «Neue Aufgabe», um die erste zu erstellen.</p>
         <template v-else>
           <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Stufe filtern" class="filter" />
@@ -181,7 +192,7 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
               </button>
               <span class="knoepfe-klein">
                 <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">
@@ -199,6 +210,26 @@ watch(
         </template>
       </template>
     </template>
+
+    <AppModal v-model:offen="artWahlOffen" titel="Welche Aufgabenart?" breite="breit">
+      <div class="fenster-inhalt">
+        <p class="leise">Wähle, wie die Kinder antworten sollen.</p>
+        <ul class="arten">
+          <li v-for="art in AUFGABENARTEN" :key="art.id">
+            <button type="button" class="art" :disabled="!art.fertig" @click="artGewaehlt(art.id)">
+              <span class="art__bild" aria-hidden="true"><AppIcon :name="art.icon" :size="28" /></span>
+              <span class="art__text">
+                <span class="art__name">
+                  {{ art.name }}
+                  <span v-if="!art.fertig" class="art__bald">bald</span>
+                </span>
+                <span class="art__satz">{{ art.text }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </div>
+    </AppModal>
 
     <AppModal v-model:offen="loeschenOffen" titel="Aufgabe löschen?">
       <div v-if="zuLoeschen" class="fenster-inhalt">
@@ -257,5 +288,80 @@ watch(
   background: var(--stufe-farbe);
   color: var(--farbe-auf-signal);
   font-weight: var(--gewicht-fett);
+}
+.arten {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--kachel-breite-min), 1fr));
+  gap: var(--abstand-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arten li {
+  display: flex;
+}
+
+.art {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--abstand-3);
+  padding: var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-karte);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.art:hover:not(:disabled) {
+  border-color: var(--farbe-akzent);
+  background: var(--farbe-flaeche-hover);
+}
+
+.art:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.art:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.art__bild {
+  display: inline-flex;
+  flex: none;
+  color: var(--farbe-akzent);
+}
+
+.art__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+}
+
+.art__name {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.art__bald {
+  padding: 0 var(--abstand-2);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-linie);
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-normal);
+}
+
+.art__satz {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
 }
 </style>

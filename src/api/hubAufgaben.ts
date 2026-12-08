@@ -1,6 +1,28 @@
 /* Neuer Lehrer-Hub: Themen und Aufgaben in eigenen Kursen (Supabase). Zuerst die Aufgabenart «Auswahl». */
 import { supabase } from './supabase'
 import type { Stufe } from './types'
+import type { IconName } from '../icons/icons'
+
+/** Alle Aufgabenarten des Editors. «fertig: false» = kommt bald (im Fenster grau). */
+export const AUFGABENARTEN = [
+  { id: 'auswahl', name: 'Auswahl', text: 'Eine von mehreren Antworten ist richtig.', icon: 'art-auswahl', fertig: true },
+  { id: 'stimmt', name: 'Stimmt / Stimmt nicht', text: 'Die Kinder entscheiden, ob eine Aussage stimmt.', icon: 'art-stimmt', fertig: false },
+  { id: 'zahl', name: 'Zahl eingeben', text: 'Die Kinder tippen eine Zahl ein.', icon: 'art-zahl', fertig: false },
+  { id: 'wort', name: 'Wort eingeben', text: 'Die Kinder tippen ein Wort ein.', icon: 'art-wort', fertig: false },
+  { id: 'mehrfach', name: 'Mehrfachauswahl', text: 'Mehrere Antworten können richtig sein.', icon: 'art-mehrfach', fertig: false },
+  { id: 'luecken', name: 'Lückentext', text: 'Die Kinder füllen Lücken in einem Text.', icon: 'art-luecken', fertig: false },
+  { id: 'verbinden', name: 'Verbinden', text: 'Die Kinder verbinden, was zusammengehört.', icon: 'art-verbinden', fertig: false },
+  { id: 'reihenfolge', name: 'Reihenfolge', text: 'Die Kinder bringen Dinge in die richtige Reihenfolge.', icon: 'art-reihenfolge', fertig: false },
+  { id: 'gruppen', name: 'In Gruppen sortieren', text: 'Die Kinder ordnen Dinge den richtigen Gruppen zu.', icon: 'art-gruppen', fertig: false },
+  { id: 'bildstelle', name: 'Stelle im Bild', text: 'Die Kinder tippen auf die richtige Stelle in einem Bild.', icon: 'art-bildstelle', fertig: false },
+  { id: 'zahlenstrahl', name: 'Zahlenstrahl', text: 'Die Kinder setzen eine Zahl auf den Zahlenstrahl.', icon: 'art-zahlenstrahl', fertig: false },
+] as const satisfies readonly { id: string; name: string; text: string; icon: IconName; fertig: boolean }[]
+
+export type AufgabenArtId = (typeof AUFGABENARTEN)[number]['id']
+
+export function artName(id: string): string {
+  return AUFGABENARTEN.find((a) => a.id === id)?.name ?? id
+}
 
 export interface HubThema {
   id: string

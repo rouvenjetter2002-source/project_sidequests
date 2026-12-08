@@ -70,6 +70,8 @@ export {
   entwurfFehler,
   entwurfGueltig,
   entwurfKopie,
+  AUFGABENARTEN,
+  artName,
   antwortEntfernen,
   themennameFehler,
   verschieben,
@@ -82,7 +84,7 @@ export {
   ANTWORTEN_MIN,
   HINWEISE_MAX,
 } from './hubAufgaben'
-export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler } from './hubAufgaben'
+export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
 /* Anmeldung der Kinder */
 export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID } from './echtesKind'
 export {
