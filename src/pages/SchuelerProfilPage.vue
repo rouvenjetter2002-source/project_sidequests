@@ -38,9 +38,15 @@ async function startNeuLaden() {
 }
 
 const look = computed(() => (anprobe.value ? darstellung(anprobe.value) : null))
+/** Beim Anprobieren zeigt die Karte den gewählten Rahmen; wurde nie einer gewählt, bleibt der Rahmen des Kindes */
+const rahmenAnprobe = () => {
+  const r = anprobe.value?.rahmen
+  if (!r || (r === 'rahmen-schlicht' && gespeichert.value?.rahmen === r)) return start?.value?.schueler.rahmen ?? null
+  return r.replace('rahmen-', '')
+}
 const vorschauStart = computed(() => {
   if (!start?.value || !look.value) return null
-  return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund } }
+  return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund, rahmen: rahmenAnprobe() } }
 })
 
 const geaendert = computed(() => !!anprobe.value && !!gespeichert.value && KATEGORIEN.some((k) => anprobe.value![k.id] !== gespeichert.value![k.id]))

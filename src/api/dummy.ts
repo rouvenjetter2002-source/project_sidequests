@@ -435,7 +435,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       serie: s.serie,
       figur: darstellungVon(s.id).figur,
       hintergrund: darstellungVon(s.id).hintergrund,
-      rahmen: s.rahmen,
+      rahmen: ausruestungen[s.id]?.rahmen ? darstellungVon(s.id).rahmen : s.rahmen,
       namenStil: s.namenStil,
     },
     rang: rang ? { fachName: 'Mathematik', rang } : null,

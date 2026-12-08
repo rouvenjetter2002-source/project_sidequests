@@ -76,6 +76,9 @@ export const KATALOG: Gegenstand[] = [
   { id: 'hintergrund-duenen', kategorie: 'hintergrund', name: 'Dünen', seltenheit: 'selten', quelle: 'shop', text: 'Goldenes Licht über einer Wüste aus Sand.' },
   { id: 'hintergrund-wald', kategorie: 'hintergrund', name: 'Wald', seltenheit: 'selten', quelle: 'shop', text: 'Sonnenstrahlen fallen durch einen alten Wald.' },
   basis('rahmen-schlicht', 'rahmen', 'Schlicht', 'Ein einfacher Rahmen.'),
+  { id: 'rahmen-silber', kategorie: 'rahmen', name: 'Silber', seltenheit: 'selten', quelle: 'shop', text: 'Gebürstetes Metall mit Nieten in den Ecken.' },
+  { id: 'rahmen-gold', kategorie: 'rahmen', name: 'Gold', seltenheit: 'episch', quelle: 'shop', text: 'Echtes Gold mit feinen Ranken.' },
+  { id: 'rahmen-obsidian', kategorie: 'rahmen', name: 'Obsidian', seltenheit: 'legendaer', quelle: 'shop', text: 'Schwarzes Vulkanglas mit glühenden Adern.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
@@ -105,6 +108,7 @@ export function darstellung(a: Ausruestung) {
     figur: a.figur === 'figur-platzhalter' || !a.figur.startsWith('figur-') ? null : a.figur.slice('figur-'.length),
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
+    rahmen: a.rahmen.replace('rahmen-', ''),
     effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
   }
 }
