@@ -13,6 +13,16 @@ export { registriereLehrperson, meldeLehrpersonAn, meldeLehrpersonAb, aktuelleLe
 export type { Lehrperson, Registrierung, RegistrierungsErgebnis } from './lehrerKonto'
 export { passwortRegeln, passwortGueltig, emailGueltig, nameGueltig } from './passwortRegeln'
 export type { PasswortRegel } from './passwortRegeln'
+export {
+  hubKlassenLaden,
+  hubKlasseLaden,
+  hubKlasseErstellen,
+  hubKlasseUmbenennen,
+  hubKlasseLoeschen,
+  klassennameFehler,
+  KLASSENNAME_MAX,
+} from './hubKlassen'
+export type { HubKlasse } from './hubKlassen'
 
 /** Nur zum Ausprobieren: welche Beispiel-Kinder man ansehen kann (kein Login) */
 export interface BeispielKind {

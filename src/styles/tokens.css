@@ -74,6 +74,13 @@
   --fokus-rahmen: 2px solid var(--farbe-fokus);
   --fokus-abstand: 2px;
   --dauer-kurz: 120ms;
+
+  /* Lehrer-Hub: Kacheln der Klassen */
+  --kachel-breite-min: 280px;
+  --kachel-hoehe-min: 160px;
+  --linie-gestrichelt: 2px;
+  --abstand-code: 0.08em;
+  --zeilenhoehe-eng: 1.1;
 }
 
 /* Schüler-Thema (nach dem Design «Startseite», 1440 × 900). Überschreibt die Lehrer-Werte, sobald <html data-thema="schueler"> gesetzt ist. */

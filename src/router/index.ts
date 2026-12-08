@@ -33,11 +33,31 @@ export const router = createRouter({
       component: () => import('../pages/AnmeldenPage.vue'),
       meta: { titel: 'Anmelden' },
     },
-    /* Neuer Lehrer-Hub (im Aufbau) */
+    /* Neuer Lehrer-Hub (im Aufbau), nur für angemeldete Lehrpersonen */
     {
       path: '/lehrperson',
-      component: () => import('../pages/LehrerHubPage.vue'),
+      component: () => import('../layouts/HubLayout.vue'),
       meta: { titel: 'Lehrer-Hub', nurLehrperson: true },
+      children: [
+        { path: '', component: () => import('../pages/HubKlassenPage.vue'), meta: { titel: 'Meine Klassen', menu: 'klassen' } },
+        {
+          path: 'klasse/:klasseId',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'schueler' },
+        },
+        {
+          path: 'klasse/:klasseId/kurse',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'kurse' },
+        },
+        {
+          path: 'klasse/:klasseId/rangliste',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'rangliste' },
+        },
+        { path: 'live-quiz', component: () => import('../pages/HubKommtBaldPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
+        { path: 'themen', component: () => import('../pages/HubKommtBaldPage.vue'), meta: { titel: 'Themen', menu: 'themen' } },
+      ],
     },
     {
       path: '/lehrperson/anmelden',
