@@ -215,12 +215,12 @@ const fensterPos = computed(() => ({
   pointer-events: none;
   background: linear-gradient(110deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0) 65%);
   transform: translateX(-120%);
+  transition: none; /* beim Wegfahren springt der Schimmer unsichtbar zurück, er läuft nicht rückwärts */
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .karte--ohne:not(.karte--handy) { transition: transform var(--karte-hover-zeit) ease, filter var(--karte-hover-zeit) ease; }
   .karte--ohne:not(.karte--handy):hover { transform: translateY(calc(-50% - 5px)) scale(1.015); filter: var(--karte-ohne-schatten-hover); }
-  .karte--ohne .fenster::before { transition: transform 700ms ease; }
-  .karte--ohne:hover .fenster::before { transform: translateX(120%); }
+  .karte--ohne:hover .fenster::before { transform: translateX(120%); transition: transform 700ms ease; }
 }
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */

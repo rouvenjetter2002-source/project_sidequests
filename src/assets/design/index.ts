@@ -104,7 +104,7 @@ export interface RahmenMass {
 
 export const rahmenMasse: Record<string, RahmenMass> = {
   /* Dünner leuchtender Rahmen (1476 × 2016): das Fenster hat das Verhältnis der Karten, die Karte füllt es genau aus */
-  schlicht: { rechts: 0, oben: -8, breite: 257.7, hoehe: 352, fenster: { links: 1.22, oben: 0.89, breite: 97.56, hoehe: 98.21 } },
+  schlicht: { rechts: 0, oben: -20, breite: 275.3, hoehe: 376, fenster: { links: 1.22, oben: 0.89, breite: 97.56, hoehe: 98.21 } },
 }
 
 export function masseFuerRahmen(_rahmen?: string | null): RahmenMass {
