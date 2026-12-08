@@ -41,7 +41,7 @@ const look = computed(() => (anprobe.value ? darstellung(anprobe.value) : null))
 /** Beim Anprobieren zeigt die Karte den gewählten Rahmen; wurde nie einer gewählt, bleibt der Rahmen des Kindes */
 const rahmenAnprobe = () => {
   const r = anprobe.value?.rahmen
-  if (!r || (r === 'rahmen-schlicht' && gespeichert.value?.rahmen === r)) return start?.value?.schueler.rahmen ?? null
+  if (!r || (r === 'rahmen-keiner' && gespeichert.value?.rahmen === r)) return start?.value?.schueler.rahmen ?? null
   return r.replace('rahmen-', '')
 }
 const vorschauStart = computed(() => {
