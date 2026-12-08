@@ -189,6 +189,10 @@
   --held-abdunkeln: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.3) 40%, rgba(0, 0, 0, 0) 62%);
   --held-abdunkeln-wald: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 60%);
   --rahmen-leuchten: drop-shadow(0 0 2px rgba(200, 220, 255, 0.7)) drop-shadow(0 0 9px rgba(120, 160, 255, 0.45));
+  --karte-ohne-schatten: drop-shadow(0 22px 18px rgba(0, 0, 0, 0.5)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.4));
+  --karte-ohne-schatten-hover: drop-shadow(0 30px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 9px 8px rgba(0, 0, 0, 0.4));
+  --karte-ohne-kante: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -5px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 0 22px rgba(0, 0, 0, 0.25);
+  --karte-hover-zeit: 280ms;
   --held-karte-schatten: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.16)) drop-shadow(0 28px 22px rgba(0, 0, 0, 0.5)) drop-shadow(0 8px 7px rgba(0, 0, 0, 0.45));
   --rahmen-metall: linear-gradient(145deg, #f4f4f5 0%, #c3c5ca 8%, #8d9097 24%, #5a5d64 48%, #3f4248 70%, #7b7e85 90%, #cfd0d4 100%);
   --held-karte-halo: radial-gradient(closest-side, rgba(255, 238, 210, 0.3), rgba(255, 238, 210, 0.12) 55%, rgba(255, 238, 210, 0));

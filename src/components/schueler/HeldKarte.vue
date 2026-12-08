@@ -90,7 +90,7 @@ const fensterPos = computed(() => ({
       </div>
     </div>
 
-    <div class="karte" :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund }" :style="handy ? kartePosHandy : kartePos">
+    <div class="karte" :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--ohne': !rahmen }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
         <img v-if="figur" :src="figur" alt="" class="figur" />
         <FigurPlatzhalter v-else />
@@ -202,6 +202,26 @@ const fensterPos = computed(() => ({
     linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0) 22%);
 }
 .rahmen { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: var(--rahmen-leuchten); }
+
+/* Ohne Rahmen: weiche, runde Ecken, Schatten nach hinten und ein sanfter 3D-Rand wie bei einer Comic-Karte */
+.karte--ohne { filter: var(--karte-ohne-schatten); }
+.karte--ohne .fenster { border-radius: 6% / 4.36%; box-shadow: var(--karte-ohne-kante); }
+.karte--ohne .fenster::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0) 65%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .karte--ohne:not(.karte--handy) { transition: transform var(--karte-hover-zeit) ease, filter var(--karte-hover-zeit) ease; }
+  .karte--ohne:not(.karte--handy):hover { transform: translateY(calc(-50% - 5px)) scale(1.015); filter: var(--karte-ohne-schatten-hover); }
+  .karte--ohne .fenster::before { transition: transform 700ms ease; }
+  .karte--ohne:hover .fenster::before { transform: translateX(120%); }
+}
 
 /* ---------- Handy: Rang oben über die ganze Breite, darunter Name und Zahlen links, Karte rechts ---------- */
 .held--handy {
