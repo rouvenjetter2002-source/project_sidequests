@@ -4,6 +4,7 @@
 */
 import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, type Laufplan } from './katzeAblauf'
 import { STEINGOLEM_BREITE, STEINGOLEM_FPS, STEINGOLEM_HOEHE, STEINGOLEM_UNTEN, steingolemPlan } from './steingolemAblauf'
+import { ADLER_BREITE, ADLER_FPS, ADLER_HOEHE, ADLER_UNTEN, adlerPlan } from './adlerAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
 function sammle(module: Record<string, string>): Record<string, string> {
@@ -30,6 +31,10 @@ const katzeReihe = (vorsatz: string): string[] =>
 export const katzeSteht: string = katzeBilder['steht']
 /** Alle Laufbilder hintereinander: erst Anlauf, dann Schritt, dann Abbremsen */
 export const katzeFolge: string[] = [...katzeReihe('start'), ...katzeReihe('lauf'), ...katzeReihe('bremse')]
+
+/** Adler (aus einem Video freigestellt): Ordner figuren/adler mit flug-001… und steht. Weg dazu in adlerAblauf.ts. */
+const adlerBilder = sammle(import.meta.glob<string>('./figuren/adler/*.webp', { eager: true, query: '?url', import: 'default' }))
+const adlerFolge: string[] = Object.keys(adlerBilder).filter((k) => k.startsWith('flug-')).sort().map((k) => adlerBilder[k])
 
 /** Roboter (aus einem Video freigestellt): Ordner figuren/roboter mit lauf-01… und steht. Weg dazu in roboterAblauf.ts. */
 const roboterBilder = sammle(import.meta.glob<string>('./figuren/roboter/*.webp', { eager: true, query: '?url', import: 'default' }))
@@ -72,6 +77,10 @@ if (roboterBilder.steht) {
 if (golemBilder.steht) {
   animationen.steingolem = { id: 'steingolem', folge: golemFolge, steht: golemBilder.steht, breite: STEINGOLEM_BREITE, hoehe: STEINGOLEM_HOEHE, fps: STEINGOLEM_FPS, plan: steingolemPlan, anzeige: 1, unten: STEINGOLEM_UNTEN }
 }
+if (adlerBilder.steht) {
+  /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */
+  animationen.adler = { id: 'adler', folge: adlerFolge, steht: adlerBilder.steht, breite: ADLER_BREITE, hoehe: ADLER_HOEHE, fps: ADLER_FPS, plan: adlerPlan, anzeige: 1.4, unten: ADLER_UNTEN }
+}
 /** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */
 export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
 
@@ -101,23 +110,13 @@ const SILBER: RahmenMass = {
   fenster: { links: 6.15, oben: 6.25, breite: 87.7, hoehe: 85.09 },
 }
 
-/* Rahmen aus Farbverläufen (schlicht): gleich dick (6 px), das Fenster hat genau das Seitenverhältnis der Karten (1440 × 1980),
-   deshalb sieht man die ganze Karte und nichts wird abgeschnitten */
-const GEZEICHNET: RahmenMass = {
-  rechts: 211.5,
-  oben: -14,
-  breite: 268,
-  hoehe: 364,
-  fenster: { links: 2.24, oben: 1.65, breite: 95.52, hoehe: 96.7 },
-}
-
 export const rahmenMasse: Record<string, RahmenMass> = {
   /* Rahmen aus Bildern (1454 × 1922): das Fenster hat das Verhältnis der Karten, die Karte füllt es genau aus */
   silber: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.31, breite: 86.04, hoehe: 89.44 } },
   gold: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.36, breite: 85.97, hoehe: 89.33 } },
   obsidian: { rechts: 0, oben: -8, breite: 266.3, hoehe: 352, fenster: { links: 7.02, oben: 5.31, breite: 85.97, hoehe: 89.39 } },
-  /* Der schlichte Rahmen ist aus Farbverläufen gebaut: gleichmässig dick, Fenster überall gleich weit vom Rand */
-  schlicht: GEZEICHNET,
+  /* Schlicht = Titan-Rahmen */
+  schlicht: { rechts: 0, oben: -8, breite: 266.4, hoehe: 352, fenster: { links: 7.01, oben: 5.25, breite: 85.99, hoehe: 89.5 } },
   drachenschuppen: {
     rechts: 220.3,
     oben: -12.9,

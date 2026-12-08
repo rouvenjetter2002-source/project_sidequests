@@ -27,8 +27,7 @@ const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
 const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
-/* Der schlichte Rahmen wird aus Farbverläufen gebaut (scharf bei jeder Grösse), alle anderen sind Bilder */
-const rahmen = computed(() => (s.value.rahmen && s.value.rahmen !== 'schlicht' ? rahmenBilder[s.value.rahmen] : undefined))
+const rahmen = computed(() => rahmenBilder[s.value.rahmen ?? 'schlicht'])
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
 const lang = computed(() => s.value.spielername.length > 10)
@@ -91,7 +90,7 @@ const fensterPos = computed(() => ({
       </div>
     </div>
 
-    <div class="karte" :class="{ 'karte--handy': handy, 'karte--basis': !rahmen, 'karte--bild': !!hintergrund }" :style="handy ? kartePosHandy : kartePos">
+    <div class="karte" :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund }" :style="handy ? kartePosHandy : kartePos">
       <div class="fenster" :style="fensterPos">
         <img v-if="figur" :src="figur" alt="" class="figur" />
         <FigurPlatzhalter v-else />
@@ -189,32 +188,6 @@ const fensterPos = computed(() => ({
   width: calc(720px * var(--faktor));
   pointer-events: none;
   background: radial-gradient(ellipse 50% 58% at 50% 54%, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.34) 55%, rgba(0, 0, 0, 0) 100%);
-}
-/* Der schlichte Rahmen: gebürstetes Metall, Kante oben hell, unten dunkel, innen eine feine Fuge. Alles aus Farbverläufen, deshalb gestochen scharf. */
-.karte--basis {
-  --f: var(--faktor, 1);
-  border-radius: calc(12px * var(--f));
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, rgba(0, 0, 0, 0.04) 1px 2px),
-    var(--rahmen-metall);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    inset 0 calc(1px * var(--f)) 0 rgba(255, 255, 255, 0.55),
-    inset 0 calc(-1px * var(--f)) 0 rgba(0, 0, 0, 0.5),
-    inset 0 0 calc(10px * var(--f)) rgba(0, 0, 0, 0.35);
-}
-.karte--basis::before {
-  content: '';
-  position: absolute;
-  inset: calc(1.5px * var(--f));
-  border-radius: calc(10.5px * var(--f));
-  pointer-events: none;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
-}
-.karte--basis .fenster {
-  border-radius: calc(6px * var(--f));
-  box-shadow: 0 0 0 calc(1px * var(--f)) #121a2c, inset 0 0 calc(18px * var(--f)) rgba(0, 0, 0, 0.3);
 }
 /* Das Bild liegt wie unter Glas: feine dunkle Kante innen und ein heller Schimmer von oben links */
 .fenster { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.28); }
