@@ -54,7 +54,7 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
 
       <section class="abschnitt" aria-labelledby="aktuell-titel">
         <h2 id="aktuell-titel">Aktuelles</h2>
-        <LeerFeld icon="aktuell" text="Gerade ist nichts los. Hier erscheinen bald Live-Quizze, Duelle und Aufgaben deiner Lehrperson." />
+        <LeerFeld icon="aktuell" text="Gerade ist nichts los." />
       </section>
     </div>
   </template>

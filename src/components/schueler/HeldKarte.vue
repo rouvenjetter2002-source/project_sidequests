@@ -83,7 +83,7 @@ const fensterPos = computed(() => ({
   <section ref="huelle" class="held" :class="{ 'held--handy': handy }" aria-label="Deine Spielerkarte" :style="{ '--faktor': faktor, ...platz, ...bildfarben }">
     <HintergrundBild v-if="hintergrund" :name="s.hintergrund!" class="hintergrund" />
     <template v-if="hintergrund">
-      <span v-for="n in 5" :key="n" class="weich" :class="`weich--${n}`" aria-hidden="true" />
+      <span v-for="n in 2" :key="n" class="weich" :class="`weich--${n}`" aria-hidden="true" />
       <span class="farbschein" aria-hidden="true" />
     </template>
     <div v-if="hintergrund" class="abdunkeln" :class="{ 'abdunkeln--wald': waldHintergrund }" />
@@ -153,12 +153,8 @@ const fensterPos = computed(() => ({
   object-fit: cover;
   object-position: right center;
   display: block;
-  /* Leicht weichgezeichnet, damit sich die Karte davor abhebt. Das Vergrössern deckt die unscharfen Ränder, der Zuschnitt hält die runden Ecken. */
-  filter: var(--held-hintergrund-filter);
-  transform: scale(1.03);
-  clip-path: inset(1.456% round calc(var(--radius-held) / 1.03));
 }
-/* Weichzeichnung wie ein Verlauf: hinter der Karte am stärksten, nach aussen immer weniger (drei Schichten, die sich übereinanderlegen) */
+/* Nur direkt um die Karte ein Hauch Weichzeichnung, damit sie heraussticht */
 .weich {
   position: absolute;
   inset: 0;
@@ -167,23 +163,11 @@ const fensterPos = computed(() => ({
 }
 .weich--1 {
   backdrop-filter: blur(var(--held-weich-1));
-  mask-image: radial-gradient(ellipse 80% 160% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 26% 115% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);
 }
 .weich--2 {
   backdrop-filter: blur(var(--held-weich-2));
-  mask-image: radial-gradient(ellipse 62% 140% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
-}
-.weich--3 {
-  backdrop-filter: blur(var(--held-weich-3));
-  mask-image: radial-gradient(ellipse 46% 120% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
-}
-.weich--4 {
-  backdrop-filter: blur(var(--held-weich-4));
-  mask-image: radial-gradient(ellipse 32% 105% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
-}
-.weich--5 {
-  backdrop-filter: blur(var(--held-weich-5));
-  mask-image: radial-gradient(ellipse 20% 95% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.62) 30%, rgba(0, 0, 0, 0.24) 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 17% 100% at 73.9% 50%, #000 0%, rgba(0, 0, 0, 0.5) 60%, transparent 100%);
 }
 /* Das Licht der Figur fällt weich in den Hintergrund (Farbe aus dem Bild der Figur) */
 .farbschein {
@@ -191,7 +175,7 @@ const fensterPos = computed(() => ({
   inset: 0;
   border-radius: var(--radius-held);
   pointer-events: none;
-  background: radial-gradient(ellipse 30% 75% at 73.9% 50%, color-mix(in srgb, var(--bf1) 46%, transparent) 0%, color-mix(in srgb, var(--bf2) 12%, transparent) 55%, transparent 100%);
+  background: radial-gradient(ellipse 30% 75% at 73.9% 50%, color-mix(in srgb, var(--bf1) 22%, transparent) 0%, color-mix(in srgb, var(--bf2) 12%, transparent) 55%, transparent 100%);
   mix-blend-mode: screen;
 }
 .abdunkeln {
@@ -261,7 +245,7 @@ const fensterPos = computed(() => ({
   left: calc(73.9% - 360px * var(--faktor));
   width: calc(720px * var(--faktor));
   pointer-events: none;
-  background: var(--held-lichtschein);
+  background: var(--held-kartenschatten);
 }
 /* Das Bild liegt wie unter Glas: feine dunkle Kante innen und ein heller Schimmer von oben links */
 .fenster { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(0, 0, 0, 0.28); }
