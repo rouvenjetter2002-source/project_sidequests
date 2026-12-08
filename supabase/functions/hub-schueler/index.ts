@@ -67,14 +67,16 @@ Deno.serve(async (req) => {
     if (!lehrpersonId) throw new Fehler(401, 'Bitte melde dich neu an.')
 
     const admin = createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } })
-    const { data: lp } = await admin.from('lehrpersonen').select('id').eq('id', lehrpersonId).maybeSingle()
+    const { data: lp, error: lpFehler } = await admin.from('lehrpersonen').select('id').eq('id', lehrpersonId).maybeSingle()
+    if (lpFehler) throw new Error(lpFehler.message)
     if (!lp) throw new Fehler(403, 'Nur Lehrpersonen dürfen das.')
 
     const eingabe = await req.json().catch(() => ({}))
 
     /** Gehört das Kind dieser Lehrperson? */
     async function eigenesKind(id: string) {
-      const { data } = await admin.from('schueler').select('id').eq('id', id).eq('lehrperson_id', lehrpersonId).maybeSingle()
+      const { data, error } = await admin.from('schueler').select('id').eq('id', id).eq('lehrperson_id', lehrpersonId).maybeSingle()
+      if (error) throw new Error(error.message)
       if (!data) throw new Fehler(404, 'Dieses Kind gibt es nicht oder es gehört nicht zu deinem Konto.')
     }
 
@@ -84,11 +86,12 @@ Deno.serve(async (req) => {
         const initial = pruefeInitial(eingabe.initial)
         const klassen = pruefeIds(eingabe.klassen ?? [])
         if (klassen.length) {
-          const { count } = await admin
+          const { count, error } = await admin
             .from('klassen')
             .select('id', { count: 'exact', head: true })
             .in('id', klassen)
             .eq('lehrperson_id', lehrpersonId)
+          if (error) throw new Error(error.message)
           if (count !== klassen.length) throw new Fehler(403, 'Diese Klasse gehört nicht zu deinem Konto.')
         }
 
