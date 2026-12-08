@@ -72,7 +72,9 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   list-style: none;
   overflow: visible;
 }
-.zeile--ich { box-shadow: inset 0 0 0 2px var(--rl-ich-rand), 0 0 26px var(--rl-ich-glow), var(--rl-schatten); }
+.zeile--ich { z-index: 1; box-shadow: inset 0 0 0 3px var(--rl-ich-rand), 0 0 0 3px var(--rl-ich-glow), 0 0 34px var(--rl-ich-glow), var(--rl-schatten); }
+.zeile.zeile--ich .zeile__abdunkeln { background: linear-gradient(90deg, var(--rl-ich-tint) 0%, var(--rl-zeile) 70%); }
+.zeile--ich .platz { background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 .zeile__bild, .zeile__abdunkeln { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .zeile__bild { object-fit: cover; object-position: 50% 50%; }
 .zeile__abdunkeln { background: var(--rl-zeile); }
@@ -111,7 +113,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
 .name--gold { color: var(--rl-name-gold); }
 .name--minze { color: var(--rl-name-lila); }
-.du { flex: 0 0 auto; padding: 2px 9px; border-radius: var(--radius-rund); font-size: 13px; font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
+.du { flex: 0 0 auto; padding: 4px 14px; border-radius: var(--radius-rund); font-size: 15px; letter-spacing: 0.04em; box-shadow: 0 0 14px var(--rl-ich-glow); font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 
 .abzeichen { --abz-klein: calc(var(--rl-hoehe, 74px) * 0.78); display: flex; align-items: center; gap: 8px; }
 .rang { display: flex; align-items: center; gap: 12px; }

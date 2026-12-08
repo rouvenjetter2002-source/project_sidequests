@@ -304,7 +304,10 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .fenster__box { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(1200px, 100%); max-height: 100%; overflow: auto; padding: 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
 .fenster__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 @media (max-width: 760px) {
-  /* Der rechte Rand blendet aus: man sieht, dass die Reiter weitergehen */
-  .reiter { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  /* Auf dem Handy: alle Reiter sind sichtbar (3 pro Zeile), nichts wird seitlich geschoben */
+  .reiter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; border-bottom: 0; padding: 4px 0 12px; }
+  .reiter__eintrag { margin: 0; padding: 11px 6px; border: 1px solid var(--sammlung-rand); border-radius: var(--radius-rund); text-align: center; font-size: 15px; background: var(--sammlung-karte); touch-action: manipulation; }
+  .reiter__eintrag--aktiv { border-color: var(--farbe-akzent); box-shadow: inset 0 0 0 1px var(--farbe-akzent); }
+  .titelzeile { border-bottom: 0; }
 }
 </style>

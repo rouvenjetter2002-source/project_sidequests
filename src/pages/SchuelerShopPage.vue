@@ -190,7 +190,10 @@ async function feierAusruesten() {
 }
 @media (prefers-reduced-motion: reduce) { .ware { transition: none; } .ware:hover { transform: none; } }
 @media (max-width: 760px) {
-  /* Der rechte Rand blendet aus: man sieht, dass die Reiter weitergehen */
-  .reiter { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  /* Auf dem Handy: alle Reiter sind sichtbar (3 pro Zeile), nichts wird seitlich geschoben */
+  .reiter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; border-bottom: 0; padding: 4px 0 12px; }
+  .reiter__eintrag { margin: 0; padding: 11px 6px; border: 1px solid var(--sammlung-rand); border-radius: var(--radius-rund); text-align: center; font-size: 15px; background: var(--sammlung-karte); touch-action: manipulation; }
+  .reiter__eintrag--aktiv { border-color: var(--farbe-akzent); box-shadow: inset 0 0 0 1px var(--farbe-akzent); }
+  .titelzeile { border-bottom: 0; }
 }
 </style>

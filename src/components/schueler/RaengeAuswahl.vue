@@ -2,7 +2,7 @@
 /* Ränge im Profil: pro Fach die Ränge, die man besitzt, und der, den man gerade freischaltet.
    Ein Klick auf einen eigenen Rang zeigt ihn auf der Spielerkarte. «Automatisch» zeigt immer den höchsten Rang. */
 import { computed, onMounted, ref, watch } from 'vue'
-import { api, RAENGE, rangGegenstandId, rangAusId, type SchuelerFach } from '../../api'
+import { api, RAENGE, rangGegenstandId, type SchuelerFach } from '../../api'
 import { rangBilder } from '../../assets/design'
 import { lehrpersonModus, testSchuelerId } from '../../composables/testSchueler'
 
@@ -49,23 +49,16 @@ const reihen = computed(() =>
     return { fach: f, kacheln }
   }),
 )
-const automatisch = computed(() => !rangAusId(props.gewaehlt))
 const auswahl = (id: string) => emit('waehle', id)
 </script>
 
 <template>
   <div class="ra">
-    <button type="button" class="ra__auto" :class="{ 'ra__auto--aktiv': automatisch }" :aria-pressed="automatisch" @click="auswahl('rang-standard')">
-      <span class="ra__auto-titel">Automatisch</span>
-      <span class="ra__auto-text">Auf deiner Karte steht immer dein höchster Rang.</span>
-      <span v-if="automatisch" class="ra__haken">✓ Gewählt</span>
-    </button>
-
     <section v-for="r in reihen" :key="r.fach.fachId" class="ra__fach" :aria-label="anzeigeName(r.fach)">
       <h3>{{ anzeigeName(r.fach) }}</h3>
       <ul class="ra__reihe">
         <li v-for="k in r.kacheln" :key="k.id">
-          <button type="button" class="ra__kachel" :class="{ 'ra__kachel--zu': !k.besitzt, 'ra__kachel--aktiv': gewaehlt === k.id }" :disabled="!k.besitzt" :aria-pressed="gewaehlt === k.id" @click="auswahl(k.id)">
+          <button type="button" class="ra__kachel" :class="{ 'ra__kachel--zu': !k.besitzt, 'ra__kachel--aktiv': gewaehlt === k.id }" :disabled="!k.besitzt" :aria-pressed="gewaehlt === k.id" @click="auswahl(gewaehlt === k.id ? 'rang-standard' : k.id)">
             <span class="ra__bild">
               <img v-if="k.bild" :src="k.bild" alt="" />
               <span v-if="!k.besitzt" class="ra__schloss" aria-hidden="true">
@@ -87,11 +80,6 @@ const auswahl = (id: string) => emit('waehle', id)
 
 <style scoped>
 .ra { display: flex; flex-direction: column; gap: 22px; }
-.ra__auto { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 14px 18px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--sammlung-karte); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ra__auto--aktiv { border-color: var(--sammlung-aktiv); }
-.ra__auto-titel { font-size: 18px; font-weight: 800; }
-.ra__auto-text { color: var(--farbe-text-leise); }
-.ra__haken { color: var(--sammlung-aktiv); font-weight: 700; margin-top: 4px; }
 .ra__fach h3 { margin: 0 0 10px; font-size: 20px; font-weight: 800; }
 .ra__reihe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
 .ra__kachel { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 14px 10px 12px; border-radius: var(--radius-karte); border: 2px solid var(--sammlung-rand); background: var(--sammlung-karte); box-shadow: var(--karte-schatten); color: inherit; font: inherit; cursor: pointer; transition: transform 160ms ease, border-color 160ms ease; }
@@ -105,6 +93,6 @@ const auswahl = (id: string) => emit('waehle', id)
 .ra__kachel strong { font-size: 18px; }
 .ra__status { font-size: 14px; font-weight: 700; color: var(--farbe-text-leise); }
 .ra__kachel--aktiv .ra__status { color: var(--sammlung-aktiv); }
-.ra__kachel:focus-visible, .ra__auto:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
+.ra__kachel:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ra__kachel { transition: none; } .ra__kachel:hover:not(:disabled) { transform: none; } }
 </style>

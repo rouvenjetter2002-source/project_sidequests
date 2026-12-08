@@ -401,7 +401,7 @@ button:focus-visible {
 .inhalt { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
   /* Jeder Teil einer Seite gleitet beim Erscheinen sanft von unten ein, auch wenn er erst nach dem Laden dazukommt */
-  .wechsel > * { animation: seite-ein 480ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .wechsel > * { animation: seite-ein 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .wechsel > :nth-child(2) { animation-delay: 50ms; }
   .wechsel > :nth-child(3) { animation-delay: 100ms; }
   .wechsel > :nth-child(4) { animation-delay: 150ms; }

@@ -6,20 +6,13 @@ import { symbolBilder } from '../../assets/design'
 
 const props = defineProps<{ woche: WochenTag[]; serie: number }>()
 
-const heuteGeuebt = computed(() => props.woche.some((t) => t.heute && t.geuebt))
-const titel = computed(() => (props.serie === 0 ? 'Zünde deine erste Flamme an!' : `${props.serie} ${props.serie === 1 ? 'Tag' : 'Tage'} in Folge`))
-const hinweis = computed(() => {
-  if (heuteGeuebt.value) return 'Super! Deine Flamme von heute brennt. Bis morgen!'
-  if (props.serie > 0) return 'Übe heute, damit deine Flammen weiterbrennen.'
-  return 'Übe heute eine Runde, dann brennt deine erste Flamme.'
-})
+const titel = computed(() => 'Deine Woche')
 </script>
 
 <template>
   <section class="woche" aria-labelledby="woche-titel">
     <div class="woche__text">
       <h2 id="woche-titel">{{ titel }}</h2>
-      <p>{{ hinweis }}</p>
     </div>
     <ol class="tage">
       <li v-for="t in woche" :key="t.kuerzel" class="tag" :class="{ 'tag--an': t.geuebt, 'tag--heute': t.heute, 'tag--kommt': t.kommt }">
