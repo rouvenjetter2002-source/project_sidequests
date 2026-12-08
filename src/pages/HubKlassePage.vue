@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Rangliste (Inhalte folgen) */
+/* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Rangliste (Rangliste folgt) */
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import KopierKnopf from '../components/ui/KopierKnopf.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
+import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
 import { hubKlasseLaden, type HubKlasse } from '../api'
 
 const route = useRoute()
@@ -43,7 +44,6 @@ const reiter = computed<Reiter[]>(() => {
 const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
 
 const platzhalter: Record<string, string> = {
-  kurse: 'Hier erscheint bald der Fortschritt der Klasse in den Kursen.',
   rangliste: 'Hier erscheint bald die Rangliste der Klasse.',
 }
 </script>
@@ -77,6 +77,7 @@ const platzhalter: Record<string, string> = {
       </div>
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" class="reiter" />
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" />
+      <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
       <p v-else class="leise">{{ platzhalter[aktiverReiter] }}</p>
     </template>
   </section>

@@ -1,0 +1,170 @@
+<script setup lang="ts">
+/* Reiter «Kurse» einer Klasse: pro Kurs ein Schalter, ob die Kinder der Klasse ihn sehen */
+import { computed, ref, watch } from 'vue'
+import AppToggle from '../ui/AppToggle.vue'
+import AppIcon from '../../icons/AppIcon.vue'
+import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, hubKursSchalten, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
+
+const props = defineProps<{ klasse: HubKlasse }>()
+
+const eigene = ref<HubKurs[]>([])
+/** Eingeschaltete Kurse: «g:mathe» für Grundkurse, sonst die Kennung des eigenen Kurses */
+const an = ref(new Set<string>())
+const laedt = ref(true)
+const fehler = ref('')
+/** Kurse, die gerade gespeichert werden */
+const speichert = ref(new Set<string>())
+
+function schluessel(wahl: KursWahl): string {
+  return 'grundkurs' in wahl ? `g:${wahl.grundkurs}` : wahl.kursId
+}
+
+watch(
+  () => props.klasse.id,
+  async (id) => {
+    laedt.value = true
+    fehler.value = ''
+    try {
+      const [kurse, schalter] = await Promise.all([hubKurseLaden(), hubKlassenKurseLaden(id)])
+      eigene.value = kurse
+      an.value = new Set([...schalter.grundkurse.map((g) => `g:${g}`), ...schalter.kurse])
+    } catch (e) {
+      fehler.value = e instanceof Error ? e.message : 'Die Kurse konnten nicht geladen werden.'
+    } finally {
+      laedt.value = false
+    }
+  },
+  { immediate: true },
+)
+
+async function schalten(wahl: KursWahl, wert: boolean) {
+  const s = schluessel(wahl)
+  if (speichert.value.has(s)) return
+  fehler.value = ''
+  /* Sofort zeigen, bei einem Fehler zurückdrehen */
+  const neu = new Set(an.value)
+  if (wert) neu.add(s)
+  else neu.delete(s)
+  an.value = neu
+  speichert.value = new Set(speichert.value).add(s)
+  try {
+    await hubKursSchalten(props.klasse.id, wahl, wert)
+  } catch (e) {
+    const zurueck = new Set(an.value)
+    if (wert) zurueck.delete(s)
+    else zurueck.add(s)
+    an.value = zurueck
+    fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    const fertig = new Set(speichert.value)
+    fertig.delete(s)
+    speichert.value = fertig
+  }
+}
+
+const anzahlAn = computed(() => an.value.size)
+</script>
+
+<template>
+  <section class="kurse-reiter">
+    <p class="leise">
+      Hier wählst du, welche Kurse die Kinder der Klasse {{ klasse.name }} sehen.
+      <template v-if="!laedt">Eingeschaltet: {{ anzahlAn }}.</template>
+    </p>
+
+    <p v-if="fehler" class="meldung" role="alert">
+      <AppIcon name="warnung" :size="18" />
+      {{ fehler }}
+    </p>
+    <p v-if="laedt" class="leise">Kurse werden geladen …</p>
+
+    <template v-else>
+      <h2>Grundkurse</h2>
+      <ul class="liste">
+        <li v-for="g in GRUNDKURSE" :key="g.id" class="zeile">
+          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${g.farbe}-2)` }" aria-hidden="true" />
+          <AppToggle
+            :model-value="an.has(`g:${g.id}`)"
+            :label="g.name"
+            :gesperrt="speichert.has(`g:${g.id}`)"
+            @update:model-value="schalten({ grundkurs: g.id }, $event)"
+          />
+        </li>
+      </ul>
+
+      <h2>Meine Kurse</h2>
+      <ul v-if="eigene.length" class="liste">
+        <li v-for="k in eigene" :key="k.id" class="zeile">
+          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${k.farbe}-2)` }" aria-hidden="true" />
+          <AppToggle
+            :model-value="an.has(k.id)"
+            :label="k.name"
+            :gesperrt="speichert.has(k.id)"
+            @update:model-value="schalten({ kursId: k.id }, $event)"
+          />
+        </li>
+      </ul>
+      <p v-else class="leise">
+        Du hast noch keine eigenen Kurse. Unter <RouterLink to="/lehrperson/kurse">Kurse</RouterLink> kannst du einen erstellen.
+      </p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.kurse-reiter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+}
+
+.kurse-reiter p {
+  margin: 0;
+}
+
+h2 {
+  margin: var(--abstand-4) 0 0;
+  font-size: var(--text-titel);
+}
+
+.leise {
+  color: var(--farbe-text-leise);
+}
+
+.meldung {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--abstand-2);
+  color: var(--farbe-fehler);
+}
+
+.liste {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+  list-style: none;
+}
+
+.zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  padding: var(--abstand-2) var(--abstand-4);
+}
+
+.zeile + .zeile {
+  border-top: var(--linie-duenn) solid var(--farbe-linie);
+}
+
+.punkt {
+  flex: none;
+  width: var(--abstand-3);
+  height: var(--abstand-3);
+  border-radius: var(--radius-rund);
+  background: var(--kurs-farbe);
+}
+</style>

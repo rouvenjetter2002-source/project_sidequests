@@ -13,7 +13,7 @@ const router = useRouter()
 const menu = [
   { id: 'klassen', label: 'Klassen', to: '/lehrperson' },
   { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrperson/live-quiz' },
-  { id: 'themen', label: 'Themen', to: '/lehrperson/themen' },
+  { id: 'kurse', label: 'Kurse', to: '/lehrperson/kurse' },
 ] as const
 
 const hilfeOffen = ref(false)

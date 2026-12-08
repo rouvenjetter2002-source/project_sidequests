@@ -39,6 +39,19 @@ export {
   VORNAME_MAX,
 } from './hubSchueler'
 export type { HubSchueler } from './hubSchueler'
+export {
+  GRUNDKURSE,
+  EIGENE_KURSFARBEN,
+  KURSNAME_MAX,
+  kursnameFehler,
+  hubKurseLaden,
+  hubKursErstellen,
+  hubKursAendern,
+  hubKursLoeschen,
+  hubKlassenKurseLaden,
+  hubKursSchalten,
+} from './hubKurse'
+export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
 /* Anmeldung der Kinder */
 export {
   klasseZumCode,
