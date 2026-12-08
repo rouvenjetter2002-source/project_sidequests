@@ -20,6 +20,15 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - **Jede Aufgabe gehört zu einem Lernziel.** Jede neue Vorlage wird in `src/api/lernziele.ts` einem Lernziel zugeordnet (auch ab Level 4). Eine Runde prüft jedes Lernziel der Stufe; ein Stern bedeutet: alle Lernziele erreicht (alle Fragen richtig, nur wenige Hinweise).
 - **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben, **zu welchem Lernziel sie gehört**). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
 
+## Leicht-Lektionen (Niveau «leicht», für C-Schüler)
+Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
+- **Sehr kurze Texte.** C-Schüler können nicht gut lesen. Pro Erklärung, Hinweis und Rückmeldung höchstens 1 bis 2 kurze Sätze (etwa 8 Wörter pro Satz). Einfache Wörter, Bilder und Zahlen statt Text.
+- **Kleine Schritte.** Zuerst weiterzeichnen und zählen, dann die Regel erkennen («immer +2»), dann eine Tabelle, dann weit entfernte Figuren. Kleine Zahlen.
+- **Der Term kommt zuletzt und gestützt** (zuerst als Lückensatz in Worten, erst danach als Term). Kein Term im Check-In, bevor er erklärt wurde.
+- **Hilfe zuerst über Bild oder Tabelle**, nicht über den Term. Das Bild bleibt beim Rechnen sichtbar.
+- **Check-In:** mindestens 2 Fragen pro Lernziel. Er beginnt leicht und steigt langsam an. Falsche Antworten sind nur 1 bis 2 typische Fehler, nicht vier ähnliche.
+- Der Check-In darf ein Kind nicht entmutigen: Die ersten Fragen sind lösbar, «Weiss ich nicht» bleibt möglich.
+
 ## Erklärungen (Karten mit Bild und Animation)
 - **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.
 - **Eine Erklärung erklärt nur das Lernziel ihrer Vorlage**, nichts Fremdes (zum Beispiel kein «Punkt vor Strich» bei «Zahl einsetzen»). Zuerst überlegen, wie ein Kind es versteht und wie eine Lehrperson es erklären würde.
