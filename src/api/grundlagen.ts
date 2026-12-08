@@ -265,31 +265,34 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   ]
 }
 
-/* ---------- Grundlage B (leicht): Figurenfolgen mit einer Rechnung beschreiben ---------- */
+/* ---------- Grundlage B (leicht): Figurenfolgen mit einer Rechnung beschreiben ----------
+   Erklärt wie eine Lehrperson: erst die Frage stellen, dann gemeinsam entdecken (Gruppen im Bild), dann die Rechnung. */
 
 type Frage = Extract<GrundlageSchritt, { art: 'frage' }>
 const rechnungsText = (form: HForm, n: number) => `${hoelzchenZuwachs(form)} · ${n} + 1`
+const FORMWORT: Record<HForm, string> = { quadrate: 'Quadrat', dreiecke: 'Dreieck', sechsecke: 'Sechseck' }
+const gruppenBild = (form: HForm, bis = 3): GrundlageFolge => ({ form, bis, gruppen: true, anzahl: false })
 
-/** Frage «Aus wie vielen Gruppen besteht Figur n?» */
+/** Frage «Wie viele Gruppen hat Figur n?» */
 const frageGruppen = (z: Zufall, id: string, form: HForm, n: number): Frage => {
   const d = hoelzchenZuwachs(form)
   return {
     id,
     art: 'frage',
-    frage: `Aus wie vielen Gruppen besteht Figur ${n}?`,
-    folge: { form, bis: 3, gruppen: true, anzahl: false },
+    frage: `Wie viele Gruppen hat Figur ${n}?`,
+    folge: gruppenBild(form),
     optionen: mische(z, [
       { text: String(n), richtig: true },
-      { text: String(n - 1), richtig: false, warum: `Das sind die Gruppen von Figur ${n - 1}. Figur ${n} hat eine Gruppe mehr.` },
-      { text: String(n + 1), richtig: false, warum: `Das wäre schon eine Gruppe zu viel.` },
+      { text: String(n - 1), richtig: false, warum: `Das sind die Gruppen von Figur ${n - 1}. Figur ${n} hat eine Gruppe mehr, denn bei jeder neuen Figur kommt eine Gruppe dazu.` },
+      { text: String(n + 1), richtig: false, warum: `Das ist eine Gruppe zu viel. Figur ${n} hat genau ${n} Gruppen.` },
     ]),
-    hinweise: ['Figur 1 hat 1 Gruppe, Figur 2 hat 2 Gruppen, Figur 3 hat 3 Gruppen.', `Jede Gruppe hat ${d} Hölzchen. Das graue Hölzchen am Anfang zählt nicht mit.`],
+    hinweise: ['Zähle die Gruppen bei den Figuren, die du siehst. Was fällt dir auf?', `Figur 1 hat 1 Gruppe, Figur 2 hat 2 Gruppen, Figur 3 hat 3 Gruppen. Die Zahl der Gruppen ist immer gleich wie die Nummer der Figur.`],
     hinweisLeuchten: 3,
-    richtigText: `Genau! Figur ${n} hat ${n} Gruppen mit je ${d} Hölzchen.`,
+    richtigText: `Genau! Figur ${n} hat ${n} Gruppen. Jede Gruppe hat ${d} Hölzchen.`,
   }
 }
 
-/** Frage «Welche Rechnung passt zu Figur n?» (gruppen = Bild mit Farben) */
+/** Frage «Welche Rechnung gibt die Hölzchen von Figur n?» (gruppen = Bild mit Farben) */
 const frageRechnung = (z: Zufall, id: string, form: HForm, n: number, gruppen: boolean): Frage => {
   const d = hoelzchenZuwachs(form)
   const richtig = rechnungsText(form, n)
@@ -297,15 +300,15 @@ const frageRechnung = (z: Zufall, id: string, form: HForm, n: number, gruppen: b
     id,
     art: 'frage',
     frage: `Welche Rechnung gibt die Hölzchen von Figur ${n}?`,
-    folge: { form, bis: 3, gruppen, anzahl: false },
+    folge: { ...gruppenBild(form), gruppen },
     optionen: mische(z, [
       { text: richtig, richtig: true },
-      { text: `${d + 1} · ${n}`, richtig: false, warum: `Das 1 Hölzchen gehört nur einmal an den Anfang, nicht zu jeder Gruppe. Richtig ist ${richtig}.` },
-      { text: `${d} + ${n} + 1`, richtig: false, warum: `Es sind ${n} Gruppen mit je ${d} Hölzchen. Das rechnet man mal, nicht plus. Richtig ist ${richtig}.` },
+      { text: `${d + 1} · ${n}`, richtig: false, warum: `Hier wird zu jeder Gruppe 1 Hölzchen dazugezählt. Das graue Hölzchen gibt es aber nur einmal, ganz am Anfang. Richtig ist ${richtig}.` },
+      { text: `${d} + ${n} + 1`, richtig: false, warum: `Hier wird zusammengezählt. ${n} Gruppen mit je ${d} Hölzchen sind aber ${n} mal ${d}. Richtig ist ${richtig}.` },
     ]),
-    hinweise: [`Wie viele Gruppen hat Figur ${n}? Und wie viele Hölzchen hat jede Gruppe?`, `${n} Gruppen mit je ${d} Hölzchen, dazu 1 Hölzchen am Anfang.`],
+    hinweise: [`Überlege zuerst: Wie viele Gruppen hat Figur ${n}? Und wie viele Hölzchen hat eine Gruppe?`, `Figur ${n} hat ${n} Gruppen zu je ${d} Hölzchen. Das schreibst du als ${n} · ${d}. Dazu kommt das eine graue Hölzchen: + 1.`],
     hinweisLeuchten: 3,
-    richtigText: `Genau! ${richtig} = ${hoelzchenAnzahl(form, n)} Hölzchen.`,
+    richtigText: `Genau! ${richtig} = ${d * n} + 1 = ${hoelzchenAnzahl(form, n)} Hölzchen.`,
   }
 }
 
@@ -318,13 +321,13 @@ const zahlRechnung = (id: string, form: HForm, g: number, gruppen: boolean): Zah
     id,
     art: 'zahl',
     frage: `Wie viele Hölzchen hat Figur ${g}?`,
-    folge: { form, bis: 3, gruppen, anzahl: false, gesucht: g },
+    folge: { ...gruppenBild(form), gruppen, gesucht: g },
     soll,
-    hinweise: [`Figur ${g} hat ${g} Gruppen mit je ${d} Hölzchen, dazu 1 Hölzchen am Anfang.`, `Rechne ${d} · ${g} + 1.`],
+    hinweise: [`Wie viele Gruppen hat Figur ${g}? Wie viele Hölzchen hat jede Gruppe? Und was kommt noch dazu?`, `Rechne zuerst ${g} · ${d}. Dann zähle das graue Hölzchen dazu: + 1.`],
     richtigText: `Genau! Figur ${g} hat ${soll} Hölzchen.`,
     falsch: [
-      { wert: d * g, text: `${d} · ${g} = ${d * g}. Es fehlt noch das 1 Hölzchen am Anfang. ${weg}` },
-      { wert: (d + 1) * g, text: `Das 1 Hölzchen gehört nur einmal an den Anfang, nicht zu jeder Gruppe. ${weg}` },
+      { wert: d * g, text: `${g} · ${d} = ${d * g} sind nur die Gruppen. Das graue Hölzchen am Anfang fehlt noch. ${weg}` },
+      { wert: (d + 1) * g, text: `Das graue Hölzchen gibt es nur einmal, nicht bei jeder Gruppe. ${weg}` },
     ],
     falschStandard: `Nicht ganz. ${weg}`,
   }
@@ -337,15 +340,15 @@ const frageDazuGruppe = (z: Zufall, id: string, form: HForm): Frage => {
     id,
     art: 'frage',
     frage: 'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
-    folge: { form, bis: 3, gruppen: true, anzahl: false },
+    folge: gruppenBild(form),
     optionen: mische(z, [
       { text: String(d), richtig: true },
-      { text: String(d + 1), richtig: false, warum: `Das 1 Hölzchen am Anfang gibt es nur einmal. Bei jeder neuen Figur kommt eine Gruppe dazu: ${d} Hölzchen.` },
-      { text: '1', richtig: false, warum: `Das graue Hölzchen am Anfang gibt es nur einmal. Bei jeder neuen Figur kommt eine ganze Gruppe dazu: ${d} Hölzchen.` },
+      { text: String(d + 1), richtig: false, warum: `Das graue Hölzchen gibt es nur einmal, ganz am Anfang. Bei jeder neuen Figur kommt nur eine Gruppe dazu: ${d} Hölzchen.` },
+      { text: '1', richtig: false, warum: `Das graue Hölzchen gibt es nur einmal. Bei jeder neuen Figur kommt eine ganze Gruppe dazu: ${d} Hölzchen.` },
     ]),
-    hinweise: ['Schau, wie viele Hölzchen eine Gruppe hat.', 'Von Figur zu Figur kommt eine neue Gruppe dazu.'],
+    hinweise: ['Vergleiche Figur 1 und Figur 2: Was ist bei Figur 2 neu?', 'Das Neue ist eine Gruppe. Zähle ihre Hölzchen.'],
     hinweisLeuchten: 3,
-    richtigText: `Genau! Es kommt jedes Mal eine Gruppe dazu: ${d} Hölzchen. Das ist die Zahl vor dem Mal.`,
+    richtigText: `Genau! Bei jeder neuen Figur kommt eine Gruppe dazu: ${d} Hölzchen. Darum steht die ${d} in der Rechnung vor dem Mal.`,
   }
 }
 
@@ -356,6 +359,7 @@ const stimmtRechnung = (id: string, form: HForm, n: number, wahr: boolean, art: 
   const weg = `${rechnungsText(form, n)} = ${d * n} + 1 = ${richtig}.`
   const falschRechnung = art % 2 === 0 ? { r: `${d} · ${n}`, w: d * n } : { r: `${d + 1} · ${n}`, w: (d + 1) * n }
   const behauptung = wahr ? `${rechnungsText(form, n)} = ${richtig}` : `${falschRechnung.r} = ${falschRechnung.w}`
+  const grund = art % 2 === 0 ? 'Da fehlt das graue Hölzchen am Anfang.' : 'Das graue Hölzchen gibt es nur einmal, nicht bei jeder Gruppe.'
   return {
     id,
     art: 'frage',
@@ -363,19 +367,18 @@ const stimmtRechnung = (id: string, form: HForm, n: number, wahr: boolean, art: 
     folge: { form, bis: 3, anzahl: false },
     optionen: wahr
       ? [{ text: 'Ja', richtig: true }, { text: 'Nein', richtig: false, warum: `Doch, das stimmt. ${weg}` }]
-      : [{ text: 'Ja', richtig: false, warum: `Nein, das stimmt nicht. Richtig ist ${weg}` }, { text: 'Nein', richtig: true }],
-    hinweise: [`Rechne selber aus: ${n} Gruppen mit je ${d} Hölzchen, dazu 1 Hölzchen.`, `Die richtige Rechnung ist ${rechnungsText(form, n)}.`],
+      : [{ text: 'Ja', richtig: false, warum: `Nein, das stimmt nicht. ${grund} Richtig ist ${weg}` }, { text: 'Nein', richtig: true }],
+    hinweise: [`Rechne selber aus: Figur ${n} hat ${n} Gruppen mit je ${d} Hölzchen. Dazu kommt 1 graues Hölzchen.`, `Die richtige Rechnung ist ${rechnungsText(form, n)}. Vergleiche sie mit der Aufgabe.`],
     hinweisLeuchten: 3,
-    richtigText: wahr ? `Ja, das stimmt. ${weg}` : `Richtig, das stimmt nicht. Es ist ${weg}`,
+    richtigText: wahr ? `Ja, das stimmt. ${weg}` : `Richtig, das stimmt nicht. ${grund} Es ist ${weg}`,
   }
 }
 
 const tabelleRechnung = (id: string, form: HForm, leer: number[]): Luecken => {
   const l = luecken(id, form, 5, leer)
-  l.frage = 'Ergänze die Tabelle. Welche Zahlen fehlen?'
   l.rechnung = true
-  l.hinweise = [`Rechne jede Rechnung aus: zuerst malnehmen, dann 1 dazu.`, `Zum Beispiel Figur 1: ${rechnungsText(form, 1)} = ${H(form, 1)}.`]
-  l.richtigText = 'Genau! Die Rechnung gibt dir jede Zahl.'
+  l.hinweise = ['Rechne bei jeder leeren Stelle die Rechnung aus: zuerst malnehmen, dann 1 dazu.', `Zum Beispiel Figur 1: ${rechnungsText(form, 1)} = ${H(form, 1)}.`]
+  l.richtigText = 'Genau! Die Rechnung in der Tabelle gibt dir jedes Mal die Zahl.'
   return l
 }
 
@@ -383,6 +386,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   const [form, form2, form3] = mische<HForm>(z, ['quadrate', 'dreiecke', 'sechsecke'])
   const reihenfolge: HForm[] = [form2, form3, form]
   const d = hoelzchenZuwachs(form)
+  const wort = FORMWORT[form]
 
   /* Weitere Beispiele nach einem Fehler: andere Figurnummer, andere Form (zuerst Erklärung, dann neue Aufgaben) */
   const reihe = (einleitung: GrundlageSchritt, nummern: number[], ausser: number, bau: (k: number, f: HForm, nr: number) => GrundlageSchritt): GrundlageSchritt[] => {
@@ -397,28 +401,29 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
     }
     return aus
   }
-  const erklaerung = (id: string, f: HForm, unten: string): GrundlageSchritt => nochmalZeigen(id, unten, { form: f, bis: 3, gruppen: true, anzahl: false })
+  const erklaerung = (id: string, f: HForm, unten: string): GrundlageSchritt => nochmalZeigen(id, unten, gruppenBild(f))
+  const d2 = hoelzchenZuwachs(form2)
+  const d3 = hoelzchenZuwachs(form3)
 
   const f3 = frageGruppen(z, 'f3', form, 4)
   f3.nochmal = reihe(
-    erklaerung('f3-z', form2, `Figur 1 hat 1 Gruppe, Figur 2 hat 2 Gruppen, Figur 3 hat 3 Gruppen. Jede Gruppe hat ${hoelzchenZuwachs(form2)} Hölzchen. Das graue Hölzchen am Anfang gibt es nur einmal.`),
+    erklaerung('f3-z', form2, `Jede Farbe ist eine Gruppe mit ${d2} Hölzchen. Figur 1 hat eine Gruppe, Figur 2 hat zwei Gruppen, Figur 3 hat drei Gruppen. Das graue Hölzchen am Anfang gibt es nur einmal.`),
     [3, 4, 5, 6],
     4,
     (k, f, nr) => frageGruppen(z, `f3-n${k}`, f, nr),
   )
 
-  const n4 = 5
-  const f4 = frageRechnung(z, 'f4', form, n4, true)
+  const f4 = frageRechnung(z, 'f4', form, 5, true)
   f4.nochmal = reihe(
-    erklaerung('f4-z', form2, `Figur 4 hat 4 Gruppen mit je ${hoelzchenZuwachs(form2)} Hölzchen, dazu 1 Hölzchen am Anfang: ${rechnungsText(form2, 4)}.`),
+    erklaerung('f4-z', form2, `Figur 4 hat 4 Gruppen mit je ${d2} Hölzchen. Das rechnest du als 4 · ${d2}. Dazu kommt das graue Hölzchen: ${rechnungsText(form2, 4)}.`),
     [4, 5, 6, 7],
-    n4,
+    5,
     (k, f, nr) => frageRechnung(z, `f4-n${k}`, f, nr, k % 2 === 1),
   )
 
   const f5 = frageRechnung(z, 'f5', form2, 6, false)
   f5.nochmal = reihe(
-    erklaerung('f5-z', form3, `Figur 5 hat 5 Gruppen mit je ${hoelzchenZuwachs(form3)} Hölzchen, dazu 1 Hölzchen am Anfang: ${rechnungsText(form3, 5)}.`),
+    erklaerung('f5-z', form3, `Figur 5 hat 5 Gruppen mit je ${d3} Hölzchen, also 5 · ${d3}. Dazu kommt das graue Hölzchen: ${rechnungsText(form3, 5)}.`),
     [4, 5, 7, 8],
     6,
     (k, f, nr) => frageRechnung(z, `f5-n${k}`, f, nr, false),
@@ -426,7 +431,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
 
   const z6 = zahlRechnung('z6', form3, 7, true)
   z6.nochmal = reihe(
-    erklaerung('z6-z', form, `Figur 4: ${rechnungsText(form, 4)} = ${d * 4} + 1 = ${H(form, 4)}. Zuerst malnehmen, dann 1 dazu.`),
+    erklaerung('z6-z', form, `Beispiel Figur 4: ${rechnungsText(form, 4)}. Zuerst 4 · ${d} = ${d * 4}. Dann das graue Hölzchen dazu: ${d * 4} + 1 = ${H(form, 4)}.`),
     [5, 6, 7, 8],
     7,
     (k, f, nr) => zahlRechnung(`z6-n${k}`, f, nr, k % 2 === 1),
@@ -434,7 +439,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
 
   const f7 = frageDazuGruppe(z, 'f7', form2)
   f7.nochmal = reihe(
-    erklaerung('f7-z', form3, `Bei jeder neuen Figur kommt eine ganze Gruppe dazu: ${hoelzchenZuwachs(form3)} Hölzchen. Das ist die Zahl vor dem Mal.`),
+    erklaerung('f7-z', form3, `Vergleiche Figur 1 und Figur 2: Bei Figur 2 ist eine Gruppe neu, das sind ${d3} Hölzchen. So ist es bei jeder neuen Figur. Darum steht die ${d3} in der Rechnung vor dem Mal.`),
     [1],
     0,
     (k, f) => frageDazuGruppe(z, `f7-n${k}`, f),
@@ -443,7 +448,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   const wahr8 = z() < 0.5
   const s8 = stimmtRechnung('s8', form3, 8, wahr8, zwischen(z, 0, 1))
   s8.nochmal = reihe(
-    erklaerung('s8-z', form, `Prüfe mit der Rechnung: Figur 5 hat ${rechnungsText(form, 5)} = ${d * 5} + 1 = ${H(form, 5)} Hölzchen. Wer das +1 vergisst, rechnet falsch.`),
+    erklaerung('s8-z', form, `So prüfst du: Rechne die Figur mit der richtigen Rechnung aus und vergleiche. Figur 5 hat ${rechnungsText(form, 5)} = ${d * 5} + 1 = ${H(form, 5)} Hölzchen. Wer das +1 vergisst, kommt auf ${d * 5}, und das ist falsch.`),
     [5, 6, 7, 9],
     8,
     (k, f, nr) => stimmtRechnung(`s8-n${k}`, f, nr, k % 2 === 1 ? !wahr8 : wahr8, k),
@@ -451,7 +456,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
 
   const z9 = zahlRechnung('z9', form, 9, false)
   z9.nochmal = reihe(
-    erklaerung('z9-z', form2, `Figur 6: ${rechnungsText(form2, 6)} = ${hoelzchenZuwachs(form2) * 6} + 1 = ${H(form2, 6)}. Zuerst malnehmen, dann 1 dazu.`),
+    erklaerung('z9-z', form2, `Beispiel Figur 6: ${rechnungsText(form2, 6)}. Zuerst 6 · ${d2} = ${d2 * 6}. Dann das graue Hölzchen dazu: ${d2 * 6} + 1 = ${H(form2, 6)}.`),
     [5, 6, 7, 8],
     9,
     (k, f, nr) => zahlRechnung(`z9-n${k}`, f, nr, false),
@@ -460,14 +465,14 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   const luecken2 = (): number[] => mische(z, [2, 3, 4]).slice(0, 2).sort((x, y) => x - y)
   const t10 = tabelleRechnung('t10', form2, luecken2())
   t10.nochmal = [
-    nochmalZeigen('t10-z', `In der Tabelle steht bei jeder Figur die Rechnung. Rechne sie aus, dann hast du die Zahl.`, { form: form3, bis: 3, gruppen: true, anzahl: false }),
+    nochmalZeigen('t10-z', 'In der Tabelle steht zu jeder Figur die Rechnung. Rechne sie aus, dann hast du die Zahl der Hölzchen.', gruppenBild(form3)),
     ...[1, 2, 3].map((k) => tabelleRechnung(`t10-n${k}`, reihenfolge[k % 3], luecken2())),
   ]
 
   return [
-    { id: 'g1', art: 'zeigen', oben: `Figur 10 mit «+${d}» ausrechnen? Das sind 9 Schritte.`, unten: 'Das dauert lange. Mit einer Rechnung geht es schneller.', folge: { form, bis: 3, plus: d, anzahl: true, gesucht: 10 } },
-    { id: 'g2', art: 'zeigen', oben: 'Jede Figur besteht aus Gruppen.', unten: `Jede Gruppe hat ${d} Hölzchen. Dazu kommt 1 graues Hölzchen am Anfang. Figur 3 hat 3 Gruppen: 3 · ${d} + 1 = ${H(form, 3)}.`, folge: { form, bis: 3, gruppen: true, anzahl: false } },
-    { id: 'g2b', art: 'zeigen', oben: 'So viele Gruppen wie die Figurnummer.', unten: `Figur 4 hat 4 Gruppen mit je ${d} Hölzchen, dazu 1 Hölzchen: 4 · ${d} + 1 = ${H(form, 4)}.`, folge: { form, bis: 4, gruppen: true, anzahl: false } },
+    { id: 'g1', art: 'zeigen', oben: 'Wie viele Hölzchen hat Figur 10?', unten: `Du kennst schon einen Weg: immer +${d} rechnen. Bis Figur 10 sind das aber 9 Schritte. Das ist mühsam. Gibt es einen kürzeren Weg? Ja! Den suchen wir jetzt zusammen.`, folge: { form, bis: 3, plus: d, anzahl: true, gesucht: 10 } },
+    { id: 'g2', art: 'zeigen', oben: 'Schau genau hin: Wie ist Figur 3 gebaut?', unten: `Jede Farbe ist ein ${wort}, das neu dazugekommen ist. Das ist eine Gruppe mit ${d} Hölzchen. Figur 3 hat 3 Gruppen. Nur das graue Hölzchen ganz am Anfang gehört zu keiner Gruppe. Das gibt es nur einmal.`, folge: gruppenBild(form) },
+    { id: 'g2b', art: 'zeigen', oben: 'Jetzt rechnen wir Figur 4 aus.', unten: `Figur 4 hat 4 Gruppen. Jede Gruppe hat ${d} Hölzchen: 4 mal ${d}. Dazu kommt das graue Hölzchen. Wir schreiben: 4 · ${d} + 1 = ${d * 4} + 1 = ${H(form, 4)}. Zuerst malnehmen, dann 1 dazu.`, folge: gruppenBild(form, 4) },
     f3,
     f4,
     f5,
@@ -475,7 +480,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
     f7,
     s8,
     z9,
-    { id: 'g10', art: 'tabelle', oben: 'Die Rechnung steht auch in der Tabelle.', unten: `Zuerst malnehmen, dann 1 dazu. Gleich ergänzt du selber eine Tabelle.`, form, name: 'Hölzchen', zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)), plus: d, rechnung: true },
+    { id: 'g10', art: 'tabelle', oben: 'Eine Tabelle mit Rechnung.', unten: 'Zu jeder Figur steht die Rechnung. Rechne sie aus und du hast die Anzahl Hölzchen. Gleich füllst du selber eine Tabelle aus.', form, name: 'Hölzchen', zahlen: [1, 2, 3, 4, 5].map((n) => H(form, n)), plus: d, rechnung: true },
     t10,
     { id: 'ende', art: 'zeigen', oben: 'Geschafft! Das hast du gelernt:', unten: 'Jetzt bist du bereit für die Aufgaben im Check-In und in der Lernkontrolle.', blatt: 'tv-figurenfolgen-term' },
   ]

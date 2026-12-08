@@ -7,9 +7,9 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istBeantwortet, loesungVon, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { rueckblickVon } from '../api'
-import { testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
@@ -176,6 +176,13 @@ const aktuelleFrage = computed(() => fragen.value[frage.value] ?? null)
 function antwortSetzen(wert: string) {
   if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: wert }
 }
+/* Ansicht «Lehrperson»: die richtige Antwort selber eintragen lassen */
+function loesungEintragen() {
+  if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: loesungVon(aktuelleFrage.value) }
+}
+function alleLoesungenEintragen() {
+  antworten.value = { ...antworten.value, ...Object.fromEntries(fragen.value.map((f) => [f.id, loesungVon(f)])) }
+}
 function frageZurueck() {
   if (frage.value > 0) frage.value--
   else ansicht.value = von.value
@@ -238,7 +245,7 @@ function zustand(id: string): Zustand {
   return e ? ampel(e) : 'noch'
 }
 const offeneGrundlagen = computed(() => ziele.value.filter((z) => zustand(z) !== 'gut').length)
-const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0)
+const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0 && !lehrpersonModus.value)
 const zusOffen = ref<string[]>([])
 function zusUmschalten(id: string) {
   zusOffen.value = zusOffen.value.includes(id) ? zusOffen.value.filter((x) => x !== id) : [...zusOffen.value, id]
@@ -316,6 +323,11 @@ async function kontrolleFertig() {
           </span>
         </nav>
         <CheckInFrageFeld :key="aktuelleFrage.id" :frage="aktuelleFrage" :antwort="antworten[aktuelleFrage.id] ?? ''" @antwort="antwortSetzen" />
+        <div v-if="lehrpersonModus" class="lek__lehr" role="group" aria-label="Hilfen für die Lehrperson">
+          <span class="lek__lehr-name">Lehrperson</span>
+          <button type="button" class="lek__zweit" @click="loesungEintragen">Richtige Antwort eintragen</button>
+          <button type="button" class="lek__zweit" @click="alleLoesungenEintragen">Alle Fragen richtig ausfüllen</button>
+        </div>
       </section>
       <section v-if="warnung" class="lek__warnung" role="alert">
         <p>Du hast {{ offeneFragen.length === 1 ? 'Frage' : 'die Fragen' }} <b>{{ offeneFragen.map((x) => x.nr).join(' und ') }}</b> noch nicht beantwortet.</p>
@@ -530,6 +542,8 @@ button { font-family: inherit; cursor: pointer; }
 .fb__detail .fb__weg { display: block; padding: 10px 14px; border-radius: 10px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font-size: 18px !important; font-weight: 500; line-height: 1.35; }
 
 .lek__text { max-width: 640px; line-height: 1.4; }
+.lek__lehr { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: var(--abstand-4); padding: var(--abstand-3); border-radius: 12px; border: 2px dashed var(--aufg-gold-rand); }
+.lek__lehr-name { font-weight: 700; color: var(--aufg-gold-text); }
 .lek__platz { padding: var(--abstand-4); border-radius: 12px; border: 2px dashed var(--aufg-zweit-rand); text-align: center; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }

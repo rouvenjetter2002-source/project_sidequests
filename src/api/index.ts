@@ -7,7 +7,7 @@ import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 import { mitEchtemKind } from './echtesKind'
 export { lernzielVon, LERNZIELE } from './lernziele'
-export { istBeantwortet, istRichtig, rueckblickVon, WEISS_NICHT } from './checkin'
+export { istBeantwortet, istRichtig, loesungVon, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
 /* Neuer Lehrer-Hub: echtes Konto über Supabase */
 export { registriereLehrperson, meldeLehrpersonAn, meldeLehrpersonAb, aktuelleLehrperson } from './lehrerKonto'

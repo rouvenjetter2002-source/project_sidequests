@@ -667,6 +667,7 @@ export const dummyApi: Api = {
       { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null. Jeder Klick setzt alles zurück.' },
       { id: '1', titel: 'Anfänger', beschreibung: 'Erste Schritte gemacht, noch kein Rang' },
       { id: '7', titel: 'Profi', beschreibung: 'Champion, viele Sterne und Abzeichen' },
+      { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Alles ansehen, ohne die richtigen Antworten eintippen zu müssen: Lösung eintragen, Schritte überspringen, Lernkontrolle immer offen. Beginnt bei null.' },
     ]),
   getSchuelerKurse: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)

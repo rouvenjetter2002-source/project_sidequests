@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
-import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
@@ -71,6 +71,7 @@ watch(
     const echt = await aktuellesKind().catch(() => null)
     kind.value = echt
     if (echt) {
+      lehrpersonModus.value = false
       /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
       await echtesKindVerbinden(echt.id).catch(() => false)
       if (id !== ECHTES_KIND_ID) {

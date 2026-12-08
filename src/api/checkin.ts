@@ -261,6 +261,14 @@ export function istRichtig(f: CheckInFrage, antwort: string | undefined): boolea
   return false
 }
 
+/** Die richtige Antwort als Text (für die Ansicht «Lehrperson») */
+export function loesungVon(f: CheckInFrage): string {
+  if (f.legen && f.folge) return hoelzchenPlaetze(f.folge.form, f.folge.n + 1).map((p) => (p.fig <= f.folge!.n ? '1' : '0')).join('')
+  if (f.term) return `${f.term.a}${f.term.variable}+${f.term.b}`
+  if (f.wahl) return String(f.wahl.richtig)
+  return f.zahl !== undefined ? String(f.zahl) : ''
+}
+
 /** Ob die Frage beantwortet ist (auch «Weiss ich nicht» zählt als Antwort). Beim Legen müssen Hölzchen liegen. */
 export function istBeantwortet(f: CheckInFrage, antwort: string | undefined): boolean {
   if (antwort === undefined || antwort.trim() === '') return false

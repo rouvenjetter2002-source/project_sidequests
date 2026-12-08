@@ -3,6 +3,7 @@
    kommt ein anderes Beispiel, danach weitere Fragen, bis das Kind mehrmals hintereinander richtig hat.
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
 import { computed } from 'vue'
+import { lehrpersonModus } from '../../composables/testSchueler'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
@@ -60,7 +61,7 @@ const letzter = computed(() => i.value === flach.value.length - 1)
 
 const gewaehlt = computed(() => (aufgabe.value ? props.stand.a[aufgabe.value.id] : undefined))
 const geprueft = computed(() => gewaehlt.value !== undefined)
-const kannWeiter = computed(() => !aufgabe.value || geprueft.value)
+const kannWeiter = computed(() => !aufgabe.value || geprueft.value || lehrpersonModus.value)
 
 /** Wie viele Hinweise bei dieser Frage geöffnet sind. Sie bleiben stehen (auch nach der Antwort und nach dem Neuladen). */
 const hinweis = computed(() => (aufgabe.value ? hinweiseVon(aufgabe.value) : 0))
@@ -69,6 +70,27 @@ function hinweisOeffnen() {
 }
 function antworten(wert: number) {
   if (aufgabe.value && !geprueft.value) emit('stand', { ...props.stand, a: { ...props.stand.a, [aufgabe.value.id]: wert } })
+}
+
+/* Ansicht «Lehrperson»: eine richtige oder falsche Antwort selber eintragen lassen (damit man alle Erklärungen und Rückmeldungen ansehen kann) */
+function lehrLoesen(richtig: boolean) {
+  const a = aufgabe.value
+  if (!a || geprueft.value) return
+  let wert = 0
+  const t = { ...props.stand.t }
+  const ls = { ...props.stand.ls }
+  if (a.art === 'frage') wert = a.optionen.findIndex((o) => o.richtig === richtig)
+  else if (a.art === 'zahl') {
+    wert = richtig ? a.soll : a.soll + 1
+    t[a.id] = String(wert)
+  } else if (a.art === 'legen') {
+    wert = richtig ? a.soll : 0
+    ls[a.id] = plaetze.value.map((p) => (richtig && p.fig <= a.ziel ? '1' : '0')).join('')
+  } else {
+    wert = richtig ? 1 : 0
+    t[a.id] = a.leer.map((l) => String(a.zahlen[l] + (richtig ? 0 : 1))).join(',')
+  }
+  emit('stand', { ...props.stand, a: { ...props.stand.a, [a.id]: wert }, t, ls })
 }
 
 /* Figuren: bei einer Frage leuchten die neuen Teile nach der Antwort oder beim zweiten Hinweis */
@@ -238,6 +260,11 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
           <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="text" :disabled="geprueft" @input="textSetzen(($event.target as HTMLInputElement).value)" @keydown.enter="pruefen" />
         </div>
 
+        <div v-if="lehrpersonModus && !geprueft" class="ga__lehr" role="group" aria-label="Hilfen für die Lehrperson">
+          <span class="ga__lehr-name">Lehrperson</span>
+          <button type="button" class="ga__hinweisknopf" @click="lehrLoesen(true)">Richtige Antwort</button>
+          <button type="button" class="ga__hinweisknopf" @click="lehrLoesen(false)">Falsche Antwort</button>
+        </div>
         <button v-if="schritt.art !== 'frage' && !geprueft" type="button" class="ga__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
         <button v-if="!geprueft && hinweis < 2" type="button" class="ga__hinweisknopf" @click="hinweisOeffnen">{{ hinweis === 0 ? 'Hinweis' : 'Noch ein Hinweis' }}</button>
         <p v-for="h in hinweis" :key="h" class="ga__hinweis">{{ schritt.hinweise[h - 1] }}</p>
@@ -256,6 +283,8 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 640px; padding: 28px 32px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
 .ga__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
 .ga__titel { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-text-leise); }
+.ga__lehr { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--aufg-gold-rand); }
+.ga__lehr-name { font-weight: 700; color: var(--aufg-gold-text); }
 .ga__punkte { display: flex; gap: 8px; }
 .ga__punkt { flex: 1; height: 8px; border-radius: 4px; background: var(--aufg-chip-flaeche); }
 .ga__punkt--da { background: var(--farbe-akzent-dunkel); }

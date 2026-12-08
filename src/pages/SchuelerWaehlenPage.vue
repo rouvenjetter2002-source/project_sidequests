@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type BeispielKind } from '../api'
-import { testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import AppButton from '../components/ui/AppButton.vue'
 import AppPanel from '../components/ui/AppPanel.vue'
 
@@ -21,8 +21,12 @@ async function verlaufZuruecksetzen() {
 
 /** «Neu angemeldet» (Kind 8) beginnt jedes Mal ganz von vorn: nichts bleibt gespeichert */
 async function waehle(id: string) {
-  if (id === '8') await api.setzeKindZurueck(id)
-  testSchuelerId.value = id
+  /* «Lehrperson» läuft über das Beispiel-Kind 8, aber mit Hilfen zum schnellen Ansehen */
+  const lehrperson = id === 'lehrperson'
+  const kind = lehrperson ? '8' : id
+  if (kind === '8') await api.setzeKindZurueck(kind)
+  lehrpersonModus.value = lehrperson
+  testSchuelerId.value = kind
   router.push('/schueler')
 }
 </script>
@@ -34,7 +38,7 @@ async function waehle(id: string) {
       Nur zum Ausprobieren, das ist kein Login. Du siehst die Startseite so, wie das gewählte Kind sie sieht. Später ersetzt
       die richtige Anmeldung diese Seite.
     </p>
-    <AppPanel titel="Drei Ansichten">
+    <AppPanel titel="Vier Ansichten">
       <ul class="liste">
         <li v-for="k in kinder" :key="k.id" class="eintrag">
           <AppButton :text="k.titel" variante="sekundaer" @click="waehle(k.id)" />
