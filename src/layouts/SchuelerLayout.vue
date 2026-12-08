@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { aktuellesKind, anzeigename, api, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
@@ -68,8 +68,17 @@ watch(
   testSchuelerId,
   async (id) => {
     geladen.value = false
-    const [daten, echt] = await Promise.all([api.getSchuelerStart(id), aktuellesKind().catch(() => null)])
+    const echt = await aktuellesKind().catch(() => null)
     kind.value = echt
+    if (echt) {
+      /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
+      await echtesKindVerbinden(echt.id).catch(() => false)
+      if (id !== ECHTES_KIND_ID) {
+        testSchuelerId.value = ECHTES_KIND_ID
+        return
+      }
+    }
+    const daten = await api.getSchuelerStart(id)
     /* Inhalte sind noch Beispieldaten. Der Name kommt schon vom echten Kind. */
     if (daten && echt) {
       daten.schueler = { ...daten.schueler, spielername: anzeigename(echt) }
@@ -83,6 +92,7 @@ watch(
 async function abmelden() {
   if (kind.value) {
     await meldeKindAb()
+    echtesKindTrennen()
     kind.value = null
     await router.push('/anmelden')
   } else {

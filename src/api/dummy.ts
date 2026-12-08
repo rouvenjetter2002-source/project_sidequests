@@ -199,9 +199,53 @@ function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
     })
 }
 
-/** Neu angemeldete Kinder (Beispiel «Glitch») haben erst die vier Standard-Kurse. */
+/** Neu angemeldete Kinder (Beispiel «Glitch») haben erst die vier Standard-Kurse. Ein echtes Kind nur die eingeschalteten. */
 function faecherFuer(s: Schueler): Fach[] {
-  return s.id === NEU_ANGEMELDET ? faecher.filter((f) => !f.istEigenerKurs) : faecher
+  if (s.id !== NEU_ANGEMELDET) return faecher
+  return faecher.filter((f) => !f.istEigenerKurs && (echteGrundkurse === null || echteGrundkurse.includes(f.id)))
+}
+
+/* ---------- Echt angemeldetes Kind ----------
+  Bis der ganze Kinderbereich an der Datenbank hängt, benutzt ein echtes Kind das Beispiel-Kind «Neu angemeldet»
+  als Grundlage. Sein Stand pro Thema und die eingeschalteten Kurse kommen aus der Datenbank (siehe echtesKind.ts). */
+
+/** Mit diesem Beispiel-Kind läuft ein echtes Kind */
+export const ECHTES_KIND_ID = '8' /* = NEU_ANGEMELDET (weiter unten) */
+/** Eingeschaltete Grundkurse des echten Kindes; null = kein echtes Kind angemeldet */
+let echteGrundkurse: string[] | null = null
+
+/** Stand eines Themas für das echte Kind setzen */
+export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent: number) {
+  const thema = themen.find((t) => t.id === themaId)
+  if (!thema) return
+  ueberschreibungen.set(`${ECHTES_KIND_ID}:${themaId}`, {
+    themaId,
+    name: thema.name,
+    stufe: Math.min(7, sterne + 1) as Stufe,
+    prozent,
+    sterne,
+  })
+}
+
+/** Stand aus der Datenbank übernehmen: Themen ohne Eintrag beginnen bei 0 */
+export function echtenStandSetzen(stand: { thema: string; sterne: number; prozent: number }[], grundkurse: string[]) {
+  echteGrundkurse = [...grundkurse]
+  const nachThema = new Map(stand.map((x) => [x.thema, x]))
+  for (const t of themen) {
+    const x = nachThema.get(t.id)
+    echtenThemaStandSetzen(t.id, x?.sterne ?? 0, x?.prozent ?? 0)
+  }
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  if (kind) kind.sterne = stand.reduce((summe, x) => summe + x.sterne, 0)
+}
+
+/** Echtes Kind abgemeldet: das Beispiel-Kind wieder wie vorher */
+export function echtenStandEntfernen() {
+  echteGrundkurse = null
+  for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${ECHTES_KIND_ID}:`)) ueberschreibungen.delete(k)
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  const anfang = anfangsWerte.get(ECHTES_KIND_ID)
+  if (kind && anfang) kind.sterne = anfang.sterne
 }
 
 function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {

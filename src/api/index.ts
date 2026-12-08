@@ -5,6 +5,7 @@
 import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
+import { mitEchtemKind } from './echtesKind'
 export { lernzielVon, LERNZIELE } from './lernziele'
 export { istBeantwortet, istRichtig, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
@@ -53,6 +54,7 @@ export {
 } from './hubKurse'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
 /* Anmeldung der Kinder */
+export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID } from './echtesKind'
 export {
   klasseZumCode,
   aktuellesKind,
@@ -142,7 +144,8 @@ export interface Api {
   beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number): Promise<RundenErgebnis>
 }
 
-export const api: Api = dummyApi
+/** Beispieldaten; Runden eines echt angemeldeten Kindes werden zusätzlich in der Datenbank gespeichert */
+export const api: Api = mitEchtemKind(dummyApi)
 
 export type * from './types'
 export { rasterFuer, zelle } from './formen'
