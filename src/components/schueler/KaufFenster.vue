@@ -5,6 +5,7 @@ import { preisVon, type Gegenstand, type SchuelerStart } from '../../api'
 import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
+import { useHandy } from '../../composables/handy'
 
 const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean }>()
 const emit = defineEmits<{ zu: []; kaufen: [] }>()
@@ -12,6 +13,7 @@ const emit = defineEmits<{ zu: []; kaufen: [] }>()
 const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
 const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
 
+const handy = useHandy()
 const preis = computed(() => preisVon(props.gegenstand))
 const coins = computed(() => props.start.schueler.coins)
 const reicht = computed(() => props.gratis || coins.value >= preis.value)
@@ -64,7 +66,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
         <p class="kauf__text">{{ gegenstand.text }}</p>
       </div>
 
-      <div v-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
+      <div v-if="zeigtKarte && handy" class="kauf__handy"><HeldKarte :start="vorschauStart" /></div>
+      <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
         <div class="kauf__buehne" :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${mass})` }"><HeldKarte :start="vorschauStart" /></div>
       </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
@@ -95,6 +98,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__selten--episch { color: var(--seltenheit-episch); }
 .kauf__selten--legendaer { color: var(--seltenheit-legendaer); }
 .kauf__box::-webkit-scrollbar { display: none; }
+.kauf__handy { pointer-events: none; display: flex; flex-direction: column; }
 .kauf__vorschau { position: relative; width: 100%; margin-bottom: 18px; }
 .kauf__buehne { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; pointer-events: none; }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }

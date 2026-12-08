@@ -5,7 +5,7 @@ import { api, lernzielVon, type Aufgabe, type DuellErgebnis, type DuellInfo, typ
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
-import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -194,7 +194,8 @@ const eingabeBereit = computed(() => (aufgabe.value?.eingabe2 ? ein4.value.every
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
-const kontostand = computed(() => start?.value?.schueler.coins ?? 0)
+/* Die Lehrperson hat unendlich Coins */
+const kontostand = computed(() => (lehrpersonModus.value ? 999999 : start?.value?.schueler.coins ?? 0))
 const coinsProAufgabe = computed(() => (uebung.value ? 1 : (runde.value?.stufe ?? 1)))
 const hinweisPreis = computed(() => Math.max(1, Math.floor((runde.value?.stufe ?? 1) / 2)))
 const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').length)
@@ -631,12 +632,12 @@ async function hinweisKaufen() {
     return
   }
   hinweisWarnung.value = false
-  const neu = await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
+  const neu = lehrpersonModus.value ? kontostand.value : await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
   if (neu === null) {
     zuWenig.value = true
     return
   }
-  zaehle(neu, 0, 400)
+  if (!lehrpersonModus.value) zaehle(neu, 0, 400)
   hinweiseRunde.value += hinweisZaehlt.value
   hinweiseDa.value += 1
 }

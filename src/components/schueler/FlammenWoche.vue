@@ -52,7 +52,9 @@ p { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); }
 }
 @keyframes flackern { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.1) rotate(2deg); } }
 @media (max-width: 820px) {
-  .woche { flex-direction: column; align-items: flex-start; padding: 16px; }
+  .woche { flex-direction: column; align-items: flex-start; gap: 14px; padding: 14px 16px 12px; }
+  h2 { font-size: 18px; }
+  p { font-size: 14px; }
   .tage { gap: 8px; width: 100%; justify-content: space-between; }
   .tag__flamme { width: 40px; height: 40px; }
   .tag--an .tag__flamme img { width: 28px; height: 28px; }

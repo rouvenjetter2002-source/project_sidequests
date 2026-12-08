@@ -351,7 +351,7 @@
   --hoehe-menue-handy: 64px;
   --seitenrand-handy: 16px;
   --text-muenze-handy: 20px;
-  --menue-handy-flaeche: rgba(8, 14, 26, 0.96);
+  --menue-handy-flaeche: #08101c;
   --menue-handy-schatten: 0 -10px 24px rgba(0, 0, 0, 0.45);
 
   /* Sammlung (Profil) */

@@ -60,8 +60,8 @@ const kartePos = computed(() => ({
 }))
 /* Auf dem Handy steht die Karte rechts neben dem Namen, kleiner und ohne Verschiebung */
 const kartePosHandy = computed(() => ({
-  width: `${mass.value.breite * 0.58}px`,
-  height: `${mass.value.hoehe * 0.58}px`,
+  width: 'min(40vw, 168px)',
+  aspectRatio: `${mass.value.breite} / ${mass.value.hoehe}`,
 }))
 /* Ragt die Karte über den Hintergrund hinaus, bekommt die Seite oben und unten genau so viel Platz dazu (plus 6 Pixel Abstand).
    So berührt der Rahmen weder die Linie unter dem Menü noch die Überschrift darunter. */
@@ -316,10 +316,10 @@ const fensterPos = computed(() => ({
 .held--handy .name--lang { font-size: 30px; }
 .held--handy .name--neuling { font-size: 44px; }
 .held--handy .zahlen { grid-area: zahlen; align-self: start; gap: 16px; flex-wrap: wrap; }
-.held--handy .zahl__bild { height: 44px; }
+.held--handy .zahl__bild { height: 44px; width: 44px; display: flex; align-items: center; justify-content: center; }
 .held--handy .streak { height: 40px; }
 .held--handy .stern { height: 38px; }
-.held--handy .zahl__text b { font-size: 24px; }
+.held--handy .zahl__text b { font-size: 24px; white-space: nowrap; }
 .held--handy .zahl__text span { font-size: 14px; }
-.held--handy .karte { grid-area: karte; position: relative; margin-right: 2px; }
+.held--handy .karte { grid-area: karte; position: relative; transform: none; margin-right: 2px; align-self: center; }
 </style>
