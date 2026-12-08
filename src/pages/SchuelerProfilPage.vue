@@ -6,7 +6,6 @@ import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstan
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import { kindKey } from '../composables/angemeldetesKind'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
-import AufgabenVorschau from '../components/schueler/AufgabenVorschau.vue'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -43,10 +42,6 @@ const vorschauStart = computed(() => {
   return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund } }
 })
 
-/** Die Vorschau der Aufgabenseite steht neben der Auswahl, wo sie zur Auswahl passt */
-const mitVorschau = computed(() => ['figur', 'fortschritt', 'hintergrund', 'effekt'].includes(tab.value))
-/** Bei Figur und Hintergrund zeigt die Vorschau immer den Weg, denn nur dort sieht man beide */
-const vorschauLook = computed(() => (look.value && (tab.value === 'figur' || tab.value === 'hintergrund') ? { ...look.value, fortschritt: 'weg' as const } : look.value!))
 const geaendert = computed(() => !!anprobe.value && !!gespeichert.value && KATEGORIEN.some((k) => anprobe.value![k.id] !== gespeichert.value![k.id]))
 const istBasis = computed(() => !!gespeichert.value && KATEGORIEN.every((k) => gespeichert.value![k.id] === BASIS(k.id)))
 const BASIS = (k: Kategorie) => KATALOG.find((g) => g.kategorie === k && g.quelle === 'basis')?.id ?? ''
@@ -116,8 +111,7 @@ async function zuruecksetzen() {
         </div>
       </div>
 
-      <div class="sammlung" :class="{ 'sammlung--mit': mitVorschau }">
-      <aside v-if="mitVorschau" class="sammlung__vorschau"><AufgabenVorschau :look="vorschauLook" /></aside>
+      <div class="sammlung">
       <div role="tabpanel" :aria-labelledby="`reiter-${tab}`" class="feld">
         <template v-if="tab === 'abzeichen'">
           <LeerFeld v-if="!start?.abzeichen.length" icon="abzeichen" text="Noch keine Abzeichen" />
@@ -187,10 +181,6 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .reiter__eintrag:focus-visible, .gegenstand__bild:focus-visible, .knopf:focus-visible, .link:focus-visible, .chip:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 
 .sammlung { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.sammlung--mit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 28px; align-items: start; }
-.sammlung__vorschau { position: sticky; top: 16px; order: 2; min-width: 0; }
-.sammlung--mit .feld { order: 1; min-width: 0; }
-@media (max-width: 1100px) { .sammlung--mit { grid-template-columns: minmax(0, 1fr); } .sammlung__vorschau { position: static; order: 0; } }
 .feld { display: flex; flex-direction: column; gap: 16px; }
 .filterzeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .filter { display: flex; gap: 8px; flex-wrap: wrap; }
