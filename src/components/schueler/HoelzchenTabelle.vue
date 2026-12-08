@@ -18,6 +18,8 @@ const props = defineProps<{
   geprueft?: boolean
   /** Pro Lücke: stimmt die Zahl? (erst nach dem Prüfen gezeigt) */
   richtig?: boolean[]
+  /** Die Spalten (Handy: Zeilen) erscheinen nacheinander, beim Bild wachsen die Figuren */
+  animiert?: boolean
 }>()
 const emit = defineEmits<{ eingabe: [number, string]; pruefen: [] }>()
 
@@ -42,6 +44,11 @@ const spalte = computed(() => `${Math.min(150, (Math.min(typeof window === 'unde
 const rechnungVon = (k: number) => `${props.plus} · ${k + 1} + 1`
 const luecke = (k: number) => (props.leer ?? []).indexOf(k)
 const eingabe = (k: number, e: Event) => emit('eingabe', luecke(k), (e.target as HTMLInputElement).value)
+/** Spalte k erscheint nach 0.2 + k · 0.8 Sekunden, die Zeilen darin kurz nacheinander */
+const SPALTE = 0.8
+const stil = (k: number, zeile = 0) => (props.animiert ? { '--d': `${(0.2 + k * SPALTE + zeile * 0.12).toFixed(2)}s` } : undefined)
+const ein = computed(() => (props.animiert ? 'ht__ein' : ''))
+const bauen = (k: number) => (props.animiert ? 0.2 + k * SPALTE + 0.2 : undefined)
 const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'ht__luecke--richtig' : 'ht__luecke--falsch') : '')
 </script>
 
@@ -53,9 +60,9 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
         <tr><th scope="col">Figur</th><th scope="col">Bild</th><th v-if="rechnung" scope="col">Rechnung</th><th scope="col">{{ name ?? 'Hölzchen' }}</th><th v-if="!rechnung" scope="col">Dazu</th></tr>
       </thead>
       <tbody>
-        <tr v-for="(z, k) in zahlen" :key="k">
+        <tr v-for="(z, k) in zahlen" :key="k" :class="ein" :style="stil(k)">
           <th scope="row" class="ht__nr">{{ k + 1 }}</th>
-          <td class="ht__bild"><HoelzchenRaster :form="form" :figur="k + 1" :skala="skala" /></td>
+          <td class="ht__bild"><HoelzchenRaster :form="form" :figur="k + 1" :skala="skala" :aufbau="bauen(k)" /></td>
           <td v-if="rechnung" class="ht__rechnung">{{ rechnungVon(k) }}</td>
           <td :class="{ 'ht__zahl': luecke(k) < 0 }">
             <input
@@ -83,19 +90,19 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
       <tbody>
         <tr class="ht__kopf">
           <th scope="row">Figur</th>
-          <td v-for="(_, k) in zahlen" :key="k">{{ k + 1 }}</td>
+          <td v-for="(_, k) in zahlen" :key="k" :class="ein" :style="stil(k, 0)">{{ k + 1 }}</td>
         </tr>
         <tr class="ht__bildzeile">
           <th scope="row">Bild</th>
-          <td v-for="(_, k) in zahlen" :key="k" class="ht__bild"><HoelzchenRaster :form="form" :figur="k + 1" :skala="skala" /></td>
+          <td v-for="(_, k) in zahlen" :key="k" class="ht__bild"><HoelzchenRaster :form="form" :figur="k + 1" :skala="skala" :aufbau="bauen(k)" /></td>
         </tr>
         <tr v-if="rechnung" class="ht__rechnungszeile">
           <th scope="row">Rechnung</th>
-          <td v-for="(_, k) in zahlen" :key="k">{{ rechnungVon(k) }}</td>
+          <td v-for="(_, k) in zahlen" :key="k" :class="ein" :style="stil(k, 3)">{{ rechnungVon(k) }}</td>
         </tr>
         <tr>
           <th scope="row">{{ name ?? 'Hölzchen' }}</th>
-          <td v-for="(z, k) in zahlen" :key="k" :class="{ 'ht__zahl': luecke(k) < 0 }">
+          <td v-for="(z, k) in zahlen" :key="k" :class="[{ 'ht__zahl': luecke(k) < 0 }, ein]" :style="stil(k, 4)">
             <input
               v-if="luecke(k) >= 0"
               class="ht__luecke"
@@ -114,7 +121,7 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
         </tr>
         <tr v-if="!rechnung" class="ht__pluszeile">
           <th scope="row">Dazu</th>
-          <td v-for="(_, k) in zahlen" :key="k">{{ k > 0 ? `+${plus}` : '–' }}</td>
+          <td v-for="(_, k) in zahlen" :key="k" :class="ein" :style="stil(k, 5)">{{ k > 0 ? `+${plus}` : '–' }}</td>
         </tr>
       </tbody>
     </table>
@@ -146,5 +153,8 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
 .ht__tabelle--schmal .ht__nr { text-align: center; color: var(--aufg-frage-text); font-size: 22px; background: rgba(255, 255, 255, 0.08); padding: 8px 12px; }
 .ht__tabelle--schmal .ht__luecke { max-width: 84px; height: 52px; font-size: 24px; }
 .ht__rechnungszeile td, .ht__rechnung { color: var(--aufg-gold-text); font-size: 18px; white-space: nowrap; }
+.ht__ein { animation: ht-ein 0.5s ease-out var(--d, 0s) backwards; }
+@keyframes ht-ein { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ht__ein { animation: none; } }
 .ht__plus { color: var(--aufg-gold-text); font-size: 18px; }
 </style>

@@ -2,7 +2,7 @@
 /* Eine Grundlage: Schritt für Schritt (zeigen, fragen, legen, ausrechnen). Nach einer falschen Antwort (oder wenn ein Hinweis nötig war)
    kommt ein anderes Beispiel, danach weitere Fragen, bis das Kind mehrmals hintereinander richtig hat.
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { lehrpersonModus } from '../../composables/testSchueler'
 import type { GrundlageSchritt, GrundlageStand } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
@@ -190,6 +190,40 @@ function zurueck() {
   else emit('uebersicht')
 }
 const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.endsWith('-z') ? 'Nochmal erklärt' : 'Noch ein Beispiel') : `Schritt ${aktuell.value.nr} von ${props.schritte.length}`))
+
+/* Erklär-Schritte: Die Schrift kommt Satz für Satz (häppchenweise), das Bild baut sich dazu auf. Mit «Zurück» sieht man den Schritt nochmal. */
+const zeigt = computed(() => schritt.value.art === 'zeigen' || schritt.value.art === 'tabelle')
+const mitBlatt = computed(() => schritt.value.art === 'zeigen' && !!schritt.value.blatt)
+const animiert = computed(() => zeigt.value && !mitBlatt.value)
+const schluessel = computed(() => `${aktuell.value.s.id}-${aktuell.value.nochmal ? 1 : 0}`)
+const saetze = computed(() => {
+  const t = zeigt.value ? (schritt.value as { unten: string }).unten : ''
+  return t ? t.split(/(?<=[.!?])\s+/) : []
+})
+const sichtbar = ref(0)
+let timer: ReturnType<typeof setTimeout> | undefined
+const wenigBewegung = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+function naechsterSatz() {
+  if (sichtbar.value >= saetze.value.length) return
+  sichtbar.value++
+  if (sichtbar.value >= saetze.value.length) return
+  /* Pause: so lang, dass ein Kind den Satz lesen kann */
+  timer = setTimeout(naechsterSatz, 700 + saetze.value[sichtbar.value - 1].length * 45)
+}
+watch(
+  schluessel,
+  () => {
+    clearTimeout(timer)
+    if (!animiert.value || wenigBewegung()) {
+      sichtbar.value = saetze.value.length
+      return
+    }
+    sichtbar.value = 0
+    timer = setTimeout(naechsterSatz, 900)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
@@ -202,16 +236,18 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
     <div class="ga__schritt">{{ schrittText }}</div>
 
     <div class="ga__mitte">
-      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__oben">{{ schritt.oben }}</p>
+      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" :key="schluessel" class="ga__oben" :class="{ 'ga__oben--ein': animiert }">{{ schritt.oben }}</p>
       <h3 v-else class="ga__oben ga__oben--frage">{{ schritt.frage }}</h3>
 
-      <HoelzchenReihe v-if="folge" :folge="folge" />
+      <HoelzchenReihe v-if="folge" :key="schluessel" :folge="folge" :animiert="animiert" />
 
-      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" />
+      <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" :animiert="animiert" :key="schluessel" />
 
       <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.blatt" :lernziel="schritt.blatt" />
 
-      <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__unten">{{ schritt.unten }}</p>
+      <template v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'">
+        <p class="ga__unten"><span v-for="(t, k) in saetze" :key="k" class="ga__satz" :class="{ 'ga__satz--da': k < sichtbar }">{{ t }}{{ ' ' }}</span></p>
+      </template>
 
       <template v-else>
         <div v-if="schritt.art === 'frage'" class="ga__wahl" :class="{ 'ga__wahl--zwei': schritt.optionen.length === 2 }" role="radiogroup" :aria-label="schritt.frage">
@@ -295,6 +331,11 @@ const schrittText = computed(() => (aktuell.value.nochmal ? (aktuell.value.s.id.
 .ga__oben { margin: 0; max-width: 780px; font-size: 32px; font-weight: 700; line-height: 1.2; text-wrap: balance; color: var(--aufg-frage-text); }
 .ga__oben--frage { font-size: 30px; }
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
+.ga__satz { opacity: 0; transition: opacity 0.6s ease; }
+.ga__satz--da { opacity: 1; }
+.ga__oben--ein { animation: ga-oben-ein 0.6s ease-out backwards; }
+@keyframes ga-oben-ein { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .ga__satz { transition: none; } .ga__oben--ein { animation: none; } }
 .ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 720px; }
 .ga__wahl--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
 .ga__option {
