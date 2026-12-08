@@ -2,7 +2,7 @@
 /* Vorschau einer Aufgabe «Auswahl», so wie ein Kind sie sieht. Man kann sie ausprobieren. */
 import { computed, ref, watch } from 'vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import type { AufgabenEntwurf } from '../../api'
+import { hubBildAdressen, type AufgabenEntwurf } from '../../api'
 
 const props = defineProps<{ entwurf: AufgabenEntwurf }>()
 
@@ -25,6 +25,24 @@ function nochmals() {
   hinweiseOffen.value = 0
 }
 
+/* Bilder vom Speicher (nur Adressen, die Bilder selbst lädt der Browser) */
+const adressen = ref(new Map<string, string>())
+watch(
+  () => [props.entwurf.bild?.pfad, props.entwurf.erklaerungBild?.pfad],
+  async (pfade) => {
+    const da = pfade.filter((p): p is string => !!p)
+    if (!da.length) return
+    try {
+      adressen.value = await hubBildAdressen(da)
+    } catch {
+      /* Ohne Bild weiter: die Vorschau bleibt brauchbar */
+    }
+  },
+  { immediate: true },
+)
+const bildUrl = computed(() => (props.entwurf.bild ? adressen.value.get(props.entwurf.bild.pfad) : undefined))
+const erklaerungBildUrl = computed(() => (props.entwurf.erklaerungBild ? adressen.value.get(props.entwurf.erklaerungBild.pfad) : undefined))
+
 /* Ändert die Lehrperson etwas, beginnt das Ausprobieren von vorn */
 watch(
   () => JSON.stringify(props.entwurf),
@@ -37,6 +55,7 @@ watch(
     <p class="vorschau__titel">So sieht es das Kind <span class="leise">(zum Ausprobieren anklicken)</span></p>
     <div class="karte">
       <p class="frage">{{ entwurf.frage.trim() || 'Hier steht die Frage.' }}</p>
+      <img v-if="bildUrl" :src="bildUrl" :alt="entwurf.bild?.alt ?? ''" class="bild" />
       <div class="antworten">
         <button
           v-for="(a, i) in entwurf.antworten"
@@ -63,6 +82,7 @@ watch(
       <div v-else-if="fertig" class="erklaerung" role="status">
         <strong>Erklärung</strong>
         <p>{{ entwurf.erklaerung.trim() || 'Hier steht die Erklärung.' }}</p>
+        <img v-if="erklaerungBildUrl" :src="erklaerungBildUrl" :alt="entwurf.erklaerungBild?.alt ?? ''" class="bild" />
       </div>
 
       <div v-if="entwurf.hinweise.length && !fertig" class="hinweise">
@@ -221,5 +241,14 @@ watch(
 
 .nochmals {
   align-self: flex-start;
+}
+.bild {
+  display: block;
+  align-self: center;
+  max-width: 100%;
+  max-height: var(--bild-vorschau-hoehe);
+  margin: 0 auto;
+  border-radius: var(--radius-klein);
+  object-fit: contain;
 }
 </style>

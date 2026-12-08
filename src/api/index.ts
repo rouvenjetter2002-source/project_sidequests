@@ -84,6 +84,16 @@ export {
   ANTWORTEN_MIN,
   HINWEISE_MAX,
 } from './hubAufgaben'
+export {
+  BILD_ALT_MAX,
+  BILD_ERLAUBT,
+  bildAltFehler,
+  bildDateiFehler,
+  hubBildAdressen,
+  hubBilderAufraeumen,
+  hubBildHochladen,
+} from './hubBilder'
+export type { HubBild } from './hubBilder'
 export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
 /* Anmeldung der Kinder */
 export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID } from './echtesKind'

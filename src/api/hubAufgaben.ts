@@ -1,5 +1,6 @@
 /* Neuer Lehrer-Hub: Themen und Aufgaben in eigenen Kursen (Supabase). Zuerst die Aufgabenart «Auswahl». */
 import { supabase } from './supabase'
+import { bildAltFehler, type HubBild } from './hubBilder'
 import type { Stufe } from './types'
 import type { IconName } from '../icons/icons'
 
@@ -45,6 +46,10 @@ export interface HubAufgabe {
   mischen: boolean
   hinweise: string[]
   erklaerung: string
+  /** Bild zur Frage (freiwillig) */
+  bild: HubBild | null
+  /** Bild zur Erklärung (freiwillig) */
+  erklaerungBild: HubBild | null
 }
 
 /** Was im Formular bearbeitet wird (ohne Kennung) */
@@ -60,12 +65,18 @@ export const ANTWORTEN_MAX = 6
 export const HINWEISE_MAX = 3
 
 export function leererEntwurf(): AufgabenEntwurf {
-  return { art: 'auswahl', stufe: 1, frage: '', antworten: ['', ''], richtig: 0, mischen: true, hinweise: [], erklaerung: '' }
+  return { art: 'auswahl', stufe: 1, frage: '', antworten: ['', ''], richtig: 0, mischen: true, hinweise: [], erklaerung: '', bild: null, erklaerungBild: null }
 }
 
 /** Unabhängige Kopie eines Entwurfs. Klappt auch mit Vue-Daten (structuredClone kann diese nicht kopieren). */
 export function entwurfKopie(e: AufgabenEntwurf): AufgabenEntwurf {
-  return { ...e, antworten: [...e.antworten], hinweise: [...e.hinweise] }
+  return {
+    ...e,
+    antworten: [...e.antworten],
+    hinweise: [...e.hinweise],
+    bild: e.bild ? { ...e.bild } : null,
+    erklaerungBild: e.erklaerungBild ? { ...e.erklaerungBild } : null,
+  }
 }
 
 export function themennameFehler(name: string): string | null {
@@ -83,6 +94,9 @@ export interface EntwurfFehler {
   antwort?: Record<number, string>
   hinweise?: string
   erklaerung?: string
+  /** Beschreibung zum Bild der Frage fehlt oder ist zu lang */
+  bild?: string
+  erklaerungBild?: string
 }
 
 const sauber = (t: string) => t.trim().replace(/\s+/g, ' ')
@@ -118,6 +132,11 @@ export function entwurfFehler(e: AufgabenEntwurf): EntwurfFehler {
   const erklaerung = sauber(e.erklaerung)
   if (!erklaerung) f.erklaerung = 'Bitte schreibe eine Erklärung. Sie erscheint, wenn ein Kind falsch antwortet.'
   else if (erklaerung.length > ERKLAERUNG_MAX) f.erklaerung = `Die Erklärung darf höchstens ${ERKLAERUNG_MAX} Zeichen haben.`
+
+  const bild = e.bild && bildAltFehler(e.bild.alt)
+  if (bild) f.bild = bild
+  const erklaerungBild = e.erklaerungBild && bildAltFehler(e.erklaerungBild.alt)
+  if (erklaerungBild) f.erklaerungBild = erklaerungBild
   return f
 }
 
@@ -224,9 +243,11 @@ interface AufgabeZeile {
   inhalt: { antworten: string[]; richtig: number; mischen: boolean }
   hinweise: string[]
   erklaerung: string
+  bild: HubBild | null
+  erklaerung_bild: HubBild | null
 }
 
-const AUFGABE_SPALTEN = 'id, thema_id, art, stufe, frage, inhalt, hinweise, erklaerung'
+const AUFGABE_SPALTEN = 'id, thema_id, art, stufe, frage, inhalt, hinweise, erklaerung, bild, erklaerung_bild'
 
 function zuAufgabe(z: AufgabeZeile): HubAufgabe {
   return {
@@ -240,6 +261,8 @@ function zuAufgabe(z: AufgabeZeile): HubAufgabe {
     mischen: z.inhalt.mischen,
     hinweise: z.hinweise,
     erklaerung: z.erklaerung,
+    bild: z.bild,
+    erklaerungBild: z.erklaerung_bild,
   }
 }
 
@@ -251,6 +274,8 @@ function zuZeile(e: AufgabenEntwurf) {
     inhalt: { antworten: e.antworten.map(sauber), richtig: e.richtig, mischen: e.mischen },
     hinweise: e.hinweise.map(sauber),
     erklaerung: sauber(e.erklaerung),
+    bild: e.bild ? { pfad: e.bild.pfad, alt: sauber(e.bild.alt) } : null,
+    erklaerung_bild: e.erklaerungBild ? { pfad: e.erklaerungBild.pfad, alt: sauber(e.erklaerungBild.alt) } : null,
   }
 }
 

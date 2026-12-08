@@ -27,9 +27,9 @@ import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gle
 const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
-const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, platzhalter: props.erklaerung.merkePlatzhalter, reihenfolge: props.erklaerung.merkeReihenfolge, hoelzchen: props.erklaerung.merkeHoelzchen, merke: true }))
+const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, platzhalter: props.erklaerung.merkePlatzhalter, reihenfolge: props.erklaerung.merkeReihenfolge, hoelzchen: props.erklaerung.merkeHoelzchen, foto: props.erklaerung.merkeFoto, merke: true }))
 const karten = computed(() => [
-  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, gleichnenner: s.gleichnenner, addieren: s.addieren, rechnen: s.rechnen, reihe: s.reihe, maschine: s.maschine, geschichte: s.geschichte, platzhalter: s.platzhalter, reihenfolge: s.reihenfolge, hoelzchen: s.hoelzchen, merke: false }))),
+  ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, gleichnenner: s.gleichnenner, addieren: s.addieren, rechnen: s.rechnen, reihe: s.reihe, maschine: s.maschine, geschichte: s.geschichte, platzhalter: s.platzhalter, reihenfolge: s.reihenfolge, hoelzchen: s.hoelzchen, foto: undefined, merke: false }))),
   merkeKarte.value,
 ])
 const karte = ref(0)
@@ -140,6 +140,7 @@ const UMFANG = 2 * Math.PI * 15
       <ZahlenstrahlBild v-else-if="aktuell.zahlenstrahl" :key="`z${karte}`" :zahlenstrahl="aktuell.zahlenstrahl" class="erk__bild" />
       <VergleichsBild v-else-if="aktuell.vergleich" :key="`v${karte}`" :vergleich="aktuell.vergleich" class="erk__bild" />
       <ErklaerungsBild v-else-if="aktuell.bild" :key="`b${karte}`" :bild="aktuell.bild" class="erk__bild" />
+      <img v-else-if="aktuell.foto" :key="`p${karte}`" :src="aktuell.foto.url" :alt="aktuell.foto.alt" class="erk__bild erk__foto" />
       <div class="erk__text" :class="{ 'erk__text--merke': aktuell.merke }">
         <div class="erk__titel"><span v-if="!aktuell.merke" class="nr">{{ karte + 1 }}</span><BruchText :text="aktuell.titel" /></div>
         <p><BruchText :text="aktuell.text" /></p>
@@ -228,4 +229,6 @@ const UMFANG = 2 * Math.PI * 15
   .weiter { height: 56px; font-size: 20px; flex: 1; justify-content: center; }
   .zurueck { height: 56px; }
 }
+/* Hochgeladenes Bild der Lehrperson */
+.erk__foto { max-width: 100%; max-height: var(--bild-vorschau-hoehe); object-fit: contain; border-radius: var(--radius-klein); }
 </style>

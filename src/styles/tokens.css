@@ -86,6 +86,9 @@
   --kachel-hoehe-min: 160px;
   --kurs-streifen: 4px;
   --linie-gestrichelt: 2px;
+  /* Aufgaben-Editor: Bild in Formular und Vorschau */
+  --bild-feld-hoehe: 200px;
+  --bild-vorschau-hoehe: 220px;
   --abstand-code: 0.08em;
   --zeilenhoehe-eng: 1.1;
   --zeilenhoehe-normal: 1.5;

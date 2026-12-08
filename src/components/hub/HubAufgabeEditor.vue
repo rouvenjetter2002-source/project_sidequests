@@ -7,6 +7,7 @@ import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppToggle from '../ui/AppToggle.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import HubAufgabeVorschau from './HubAufgabeVorschau.vue'
+import HubBildFeld from './HubBildFeld.vue'
 import {
   antwortEntfernen,
   ANTWORTEN_MAX,
@@ -28,7 +29,12 @@ const props = defineProps<{
   /** Fehler vom Speichern (zum Beispiel keine Verbindung) */
   fehler: string
 }>()
-const emit = defineEmits<{ speichern: [entwurf: AufgabenEntwurf]; abbrechen: [] }>()
+const emit = defineEmits<{
+  speichern: [entwurf: AufgabenEntwurf]
+  abbrechen: []
+  /** Ein Bild wurde hochgeladen (zum Aufräumen, falls es am Ende nicht gebraucht wird) */
+  hochgeladen: [pfad: string]
+}>()
 
 const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
 const e = ref<AufgabenEntwurf>(entwurfKopie(props.start))
@@ -77,6 +83,8 @@ function speichern() {
 
         <AppInput v-model="e.frage" label="Frage" :zeilen="3" pflicht :hinweis="`Höchstens ${FRAGE_MAX} Zeichen`" :fehler="fehlerListe.frage" />
 
+        <HubBildFeld v-model="e.bild" label="Bild zur Frage" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
+
         <fieldset class="gruppe">
           <legend>Antworten <span class="leise">(markiere die richtige)</span></legend>
           <div v-for="(_, i) in e.antworten" :key="i" class="antwort-zeile">
@@ -123,6 +131,8 @@ function speichern() {
           :hinweis="`Erscheint, wenn ein Kind falsch antwortet. Höchstens ${ERKLAERUNG_MAX} Zeichen.`"
           :fehler="fehlerListe.erklaerung"
         />
+
+        <HubBildFeld v-model="e.erklaerungBild" label="Bild zur Erklärung" :fehler="fehlerListe.erklaerungBild" @hochgeladen="emit('hochgeladen', $event)" />
 
         <p v-if="fehler" class="fehler" role="alert"><AppIcon name="warnung" :size="16" /> {{ fehler }}</p>
         <p v-else-if="versucht && Object.keys(fehlerListe).length" class="fehler" role="alert">

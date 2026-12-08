@@ -200,6 +200,8 @@ export interface AufgabeBild {
   name?: string
   /** Fertig gezeichnete Grafik als SVG-Text, zum Beispiel aus einer Vorlage. Wird nur als Bild angezeigt. */
   svg?: string
+  /** Adresse eines hochgeladenen Bildes (eigene Aufgaben der Lehrperson) */
+  url?: string
   /** Beschreibung in Worten, für Kinder mit Sehschwäche */
   alt: string
 }
@@ -336,6 +338,8 @@ export interface Erklaerung {
   /** Überschrift der letzten Karte (Standard: «Merke dir») */
   merkeTitel?: string
   merkeBild: ErklaerungsBild | null
+  /** Hochgeladenes Bild der Lehrperson auf der Merke-Karte (eigene Aufgaben) */
+  merkeFoto?: { url: string; alt: string }
   /** Wie man das Ergebnis prüfen kann (optional) */
   kontrolle: string | null
 }

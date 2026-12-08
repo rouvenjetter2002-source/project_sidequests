@@ -6,6 +6,7 @@
 */
 import type { Api } from './index'
 import { supabase } from './supabase'
+import { hubBildAdressen } from './hubBilder'
 import { ECHTES_KIND_ID, eigeneKurseSetzen, echtenStandEntfernen, echtenStandSetzen, echtenThemaStandSetzen, type EchterEigenerKurs } from './dummy'
 import { GRUNDKURSE } from './hubKurse'
 
@@ -25,7 +26,13 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   ])
   if (stand.error || kurse.error || eigene.error) return false
   /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
-  eigeneKurseSetzen((eigene.data as EchterEigenerKurs[] | null) ?? [])
+  const eigeneKurse = (eigene.data as EchterEigenerKurs[] | null) ?? []
+  const pfade = eigeneKurse.flatMap((k) =>
+    k.themen.flatMap((t) => t.aufgaben.flatMap((a) => [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p))),
+  )
+  /* Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
+  const adressen = pfade.length ? await hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
+  eigeneKurseSetzen(eigeneKurse, adressen)
   echtenStandSetzen(stand.data as { thema: string; sterne: number; prozent: number }[], (kurse.data as string[] | null) ?? [])
   verbundenMit = kindId
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */

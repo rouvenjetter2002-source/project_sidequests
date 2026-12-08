@@ -12,6 +12,11 @@ export interface IconTeil {
 const p = (d: string): IconTeil => ({ tag: 'path', attrs: { d } })
 
 export const icons = {
+  bild: [
+    { tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } },
+    { tag: 'circle', attrs: { cx: '9', cy: '9', r: '2' } },
+    p('m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'),
+  ],
   /* Aufgabenarten */
   'art-auswahl': [{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '10' } }, { tag: 'circle', attrs: { cx: '12', cy: '12', r: '3' } }],
   'art-stimmt': [p('m2 12 3 3 5-6'), p('m15 9 6 6'), p('m21 9-6 6')],

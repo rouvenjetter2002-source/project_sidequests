@@ -11,6 +11,7 @@ import {
   artName,
   AUFGABENARTEN,
   hubAufgabeLoeschen,
+  hubBilderAufraeumen,
   hubAufgabenLaden,
   hubAufgabeSpeichern,
   hubKursLaden,
@@ -63,8 +64,28 @@ const bearbeitung = ref<{ id?: string; start: AufgabenEntwurf; titel: string } |
 const speichertGerade = ref(false)
 const speicherFehler = ref('')
 
+/* Bilder, die vielleicht niemand mehr braucht (neu hochgeladen, ersetzt oder entfernt).
+   Nach Speichern oder Abbrechen werden die ungebrauchten gelöscht. */
+const vielleichtUngebraucht = new Set<string>()
+
+function bilderVon(a: { bild: { pfad: string } | null; erklaerungBild: { pfad: string } | null }): string[] {
+  return [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p)
+}
+
+function aufraeumen(pfade: string[]) {
+  if (!pfade.length) return
+  /* Läuft im Hintergrund; klappt es nicht, bleibt höchstens ein Bild zu viel im Speicher */
+  hubBilderAufraeumen(pfade).catch(() => undefined)
+}
+
+function editorZu() {
+  bearbeitung.value = null
+  aufraeumen([...vielleichtUngebraucht])
+  vielleichtUngebraucht.clear()
+}
+
 function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
-  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, hinweise: [...a.hinweise], erklaerung: a.erklaerung }
+  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, hinweise: [...a.hinweise], erklaerung: a.erklaerung, bild: a.bild ? { ...a.bild } : null, erklaerungBild: a.erklaerungBild ? { ...a.erklaerungBild } : null }
 }
 
 /* ---------- Aufgabenart wählen ---------- */
@@ -86,6 +107,7 @@ function artGewaehlt(id: string) {
 
 function bearbeiten(a: HubAufgabe) {
   speicherFehler.value = ''
+  for (const p of bilderVon(a)) vielleichtUngebraucht.add(p)
   bearbeitung.value = { id: a.id, start: entwurfVon(a), titel: 'Aufgabe bearbeiten' }
 }
 
@@ -100,7 +122,7 @@ async function speichern(entwurf: AufgabenEntwurf) {
   speicherFehler.value = ''
   try {
     await hubAufgabeSpeichern(themaId.value, entwurf, bearbeitung.value?.id)
-    bearbeitung.value = null
+    editorZu()
     await laden()
   } catch (e) {
     speicherFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
@@ -125,7 +147,9 @@ async function loeschen() {
   loeschtGerade.value = true
   loeschFehler.value = ''
   try {
+    const bilder = bilderVon(zuLoeschen.value)
     await hubAufgabeLoeschen(zuLoeschen.value.id)
+    aufraeumen(bilder)
     zuLoeschen.value = null
     await laden()
   } catch (e) {
@@ -140,7 +164,7 @@ watch(
   themaId,
   () => {
     laedt.value = true
-    bearbeitung.value = null
+    editorZu()
     laden()
   },
   { immediate: true },
@@ -179,7 +203,8 @@ watch(
         :fehler="speicherFehler"
         class="editor"
         @speichern="speichern"
-        @abbrechen="bearbeitung = null"
+        @abbrechen="editorZu"
+        @hochgeladen="vielleichtUngebraucht.add($event)"
       />
 
       <template v-else>
@@ -192,7 +217,7 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">{{ artName(a.art) }} · Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
               </button>
               <span class="knoepfe-klein">
                 <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">

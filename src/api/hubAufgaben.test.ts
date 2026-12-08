@@ -11,6 +11,8 @@ const gut: AufgabenEntwurf = {
   mischen: true,
   hinweise: ['Er fliesst bis in die Nordsee.'],
   erklaerung: 'Der Rhein fliesst durch Basel.',
+  bild: null,
+  erklaerungBild: null,
 }
 
 describe('Aufgabe «Auswahl» prüfen', () => {
@@ -87,5 +89,21 @@ describe('Aufgabenarten', () => {
   it('Name einer Art', () => {
     expect(artName('auswahl')).toBe('Auswahl')
     expect(artName('zahl')).toBe('Zahl eingeben')
+  })
+})
+
+describe('Bilder in der Aufgabe', () => {
+  const pfad = 'a/b.webp'
+  it('ein Bild braucht eine Beschreibung', () => {
+    expect(entwurfFehler({ ...gut, bild: { pfad, alt: ' ' } }).bild).toContain('Beschreibe')
+    expect(entwurfFehler({ ...gut, erklaerungBild: { pfad, alt: '' } }).erklaerungBild).toContain('Beschreibe')
+    expect(entwurfGueltig({ ...gut, bild: { pfad, alt: 'Der Rhein bei Basel' } })).toBe(true)
+  })
+
+  it('die Kopie hat ein eigenes Bild-Objekt', () => {
+    const original = { ...gut, bild: { pfad, alt: 'Fluss' } }
+    const kopie = entwurfKopie(original)
+    kopie.bild!.alt = 'anders'
+    expect(original.bild.alt).toBe('Fluss')
   })
 })

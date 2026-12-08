@@ -847,6 +847,7 @@ const feedbackFaktor = computed(() => (feedbackLaenge.value > 110 ? 0.85 : 1))
 const bildUrl = computed(() => {
   const b = aufgabe.value?.bild
   if (!b) return undefined
+  if (b.url) return b.url
   if (b.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`
   return b.name ? aufgabenBilder[b.name] : undefined
 })

@@ -257,6 +257,8 @@ export interface EchterEigenerKurs {
       inhalt: { antworten: string[]; richtig: number; mischen: boolean }
       hinweise: string[]
       erklaerung: string
+      bild?: { pfad: string; alt: string } | null
+      erklaerungBild?: { pfad: string; alt: string } | null
     }[]
   }[]
 }
@@ -276,7 +278,8 @@ function eigeneKurseEntfernen() {
 }
 
 /** Eigene Kurse aus der Datenbank übernehmen (vor echtenStandSetzen aufrufen) */
-export function eigeneKurseSetzen(kurse: EchterEigenerKurs[]) {
+/** «adressen»: Anzeige-Adresse pro Bild (Bilder ohne Adresse werden weggelassen) */
+export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<string, string> = new Map()) {
   eigeneKurseEntfernen()
   for (const k of kurse) {
     echteEigeneKurse.add(k.id)
@@ -284,17 +287,26 @@ export function eigeneKurseSetzen(kurse: EchterEigenerKurs[]) {
     for (const t of k.themen) {
       themen.push({ id: t.id, fachId: k.id, name: t.name })
       for (const a of t.aufgaben) {
+        const bildUrl = a.bild ? adressen.get(a.bild.pfad) : undefined
+        const fotoUrl = a.erklaerungBild ? adressen.get(a.erklaerungBild.pfad) : undefined
         aufgabenPool.push({
           id: a.id,
           themaId: t.id,
           stufe: Math.min(7, Math.max(1, a.stufe)) as Stufe,
           frage: a.frage,
-          bild: null,
+          bild: a.bild && bildUrl ? { url: bildUrl, alt: a.bild.alt } : null,
           antworten: a.inhalt.antworten.map((text) => ({ text, feedback: '' })),
           richtig: a.inhalt.richtig,
           mischen: a.inhalt.mischen,
           /* Eine Karte mit dem Text der Lehrperson */
-          erklaerung: { schritte: [], merke: a.erklaerung, merkeTitel: 'Erklärung', merkeBild: null, kontrolle: null },
+          erklaerung: {
+            schritte: [],
+            merke: a.erklaerung,
+            merkeTitel: 'Erklärung',
+            merkeBild: null,
+            ...(a.erklaerungBild && fotoUrl ? { merkeFoto: { url: fotoUrl, alt: a.erklaerungBild.alt } } : {}),
+            kontrolle: null,
+          },
           hinweise: a.hinweise,
         })
       }
