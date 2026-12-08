@@ -2,6 +2,7 @@
 /* Das Lernplakat «Figurenfolgen weiterführen und darstellen» (leicht): alles Wichtige auf einer Seite, mit einem grossen Beispiel.
    Wird am Ende der Grundlage gezeigt und bei «Zusammenfassungen» zum Nachschlagen. */
 import { hoelzchenAnzahl } from '../../api/hoelzchen'
+import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
 
@@ -20,32 +21,59 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
       <div class="zb__regel">Hier kommen immer <b>3</b> Hölzchen dazu.</div>
     </section>
 
-    <div class="zb__raster">
-      <section class="zb__feld">
-        <div class="zb__nr">1</div>
-        <h3>Nächste Figur</h3>
-        <p class="zb__rechnung">13 + 3 = <b>16</b></p>
-        <p class="zb__text">Letzte Figur plus das, was dazukommt.</p>
-      </section>
-      <section class="zb__feld">
-        <div class="zb__nr">2</div>
-        <h3>Weit entfernte Figur</h3>
-        <p class="zb__rechnung">3 · 10 + 1 = <b>31</b></p>
-        <p class="zb__text">Figur 10: dazukommend mal 10, plus der Anfang.</p>
-      </section>
-      <section class="zb__feld">
-        <div class="zb__nr">3</div>
-        <h3>Stimmt das?</h3>
-        <p class="zb__rechnung">3 · 6 + 1 = <b>19</b></p>
-        <p class="zb__text">Hat Figur 6 wirklich 19 Hölzchen? Rechne aus und vergleiche.</p>
-      </section>
-      <section class="zb__feld">
-        <div class="zb__nr">4</div>
-        <h3>Rückwärts</h3>
-        <p class="zb__rechnung">31 − 1 = 30<br />30 : 3 = <b>10</b></p>
-        <p class="zb__text">Erst 1 abziehen, dann teilen: Figur 10.</p>
-      </section>
-    </div>
+    <section class="zb__breit">
+      <div class="zb__nr">1</div>
+      <h3>Wie viele Hölzchen hat die nächste Figur?</h3>
+      <div class="zb__schritt">
+        <div class="zb__fig"><b>10 Hölzchen</b><HoelzchenRaster form="quadrate" :figur="3" :skala="0.8" /><small>Figur 3</small></div>
+        <span class="zb__plus zb__plus--gross">+3</span>
+        <div class="zb__fig"><b>13 Hölzchen</b><HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :hell="4" /><small>Figur 4</small></div>
+      </div>
+      <p class="zb__text">Figur 3 hat 10 Hölzchen. Es kommen 3 dazu.</p>
+      <p class="zb__rechnung">10 + 3 = <b>13</b></p>
+      <p class="zb__text">Figur 4 hat <b>13 Hölzchen</b>.</p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">2</div>
+      <h3>Wie viele Hölzchen hat Figur 10?</h3>
+      <p class="zb__text">Du musst nicht alle Figuren legen. Rechne in Schritten weiter:</p>
+      <div class="zb__kette">
+        <template v-for="(n, k) in [3, 4, 5, 6, 7, 8, 9, 10]" :key="n">
+          <span v-if="k > 0" class="zb__plus">+3</span>
+          <span class="zb__zahl" :class="{ 'zb__zahl--ziel': n === 10 }"><b>{{ hoelzchenAnzahl('quadrate', n) }}</b><small>Figur {{ n }}</small></span>
+        </template>
+      </div>
+      <p class="zb__text">Von Figur 3 bis Figur 10 sind es 7 Schritte.</p>
+      <p class="zb__rechnung">10 + 7 · 3 = <b>31</b></p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">3</div>
+      <h3>Stimmt das? «Figur 6 hat 19 Hölzchen.»</h3>
+      <p class="zb__text">Prüfe es selber. Rechne bis Figur 6 weiter:</p>
+      <div class="zb__kette">
+        <template v-for="(n, k) in [3, 4, 5, 6]" :key="n">
+          <span v-if="k > 0" class="zb__plus">+3</span>
+          <span class="zb__zahl" :class="{ 'zb__zahl--ziel': n === 6 }"><b>{{ hoelzchenAnzahl('quadrate', n) }}</b><small>Figur {{ n }}</small></span>
+        </template>
+      </div>
+      <p class="zb__text">Figur 6 hat 19 Hölzchen. Die Aussage ist richtig: <b class="zb__ja">Ja</b></p>
+      <p class="zb__text">Wäre die Zahl eine andere, wäre die Antwort <b class="zb__nein">Nein</b>.</p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">4</div>
+      <h3>Welche Figur hat 31 Hölzchen?</h3>
+      <p class="zb__text">Zähle immer 3 dazu, bis du bei 31 bist. Zähle die Schritte mit:</p>
+      <div class="zb__kette">
+        <template v-for="(n, k) in [3, 4, 5, 6, 7, 8, 9, 10]" :key="n">
+          <span v-if="k > 0" class="zb__plus">+3</span>
+          <span class="zb__zahl" :class="{ 'zb__zahl--ziel': n === 10 }"><b>{{ hoelzchenAnzahl('quadrate', n) }}</b><small>Figur {{ n }}</small></span>
+        </template>
+      </div>
+      <p class="zb__text">Bei 31 bist du bei <b>Figur 10</b>.</p>
+    </section>
 
     <section class="zb__breit">
       <div class="zb__nr">5</div>
@@ -80,4 +108,19 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 .zb__rechnung b { color: var(--aufg-chip-akzent); }
 .zb__text { margin: 0; font-size: 15px; line-height: 1.4; color: var(--aufg-text-klein); }
 @media (max-width: 700px) { .zb { padding: var(--abstand-3); } .zb__merke { font-size: 22px; } }
+.zb__kette { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 6px; }
+.zb__zahl { display: grid; justify-items: center; gap: 2px; min-width: 64px; padding: 8px 6px; border-radius: var(--radius); background: var(--aufg-karte); border: 1px solid var(--aufg-chip-rand); }
+.zb__zahl b { font-size: 22px; color: var(--aufg-frage-text); }
+.zb__zahl small { font-size: 12px; color: var(--aufg-text-klein); }
+.zb__zahl--ziel { border: 2px solid var(--aufg-gold-rand); }
+.zb__zahl--ziel b { color: var(--aufg-gold-text); }
+.zb__plus { font-size: 15px; font-weight: 700; color: var(--aufg-gold-text); }
+.zb__text b { color: var(--aufg-gold-text); }
+.zb__ja { color: var(--aufg-richtig) !important; }
+.zb__nein { color: var(--aufg-falsch) !important; }
+.zb__schritt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+.zb__fig { display: grid; justify-items: center; gap: 6px; }
+.zb__fig b { font-size: 18px; color: var(--aufg-gold-text); }
+.zb__fig small { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
+.zb__plus--gross { font-size: 24px; }
 </style>
