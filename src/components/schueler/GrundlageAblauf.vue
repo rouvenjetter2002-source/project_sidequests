@@ -139,7 +139,7 @@ const folge = computed(() => {
 })
 
 /* Antworten wählen */
-const BUCHSTABEN = ['A', 'B', 'C']
+const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E']
 
 /* Hölzchen legen: Alle Plätze bis zur Figur «ziel». Gelegt = Reihe aus 0 und 1 */
 const plaetze = computed(() => (aufgabe.value?.art === 'legen' ? hoelzchenPlaetze(aufgabe.value.folge.form, aufgabe.value.felder ?? aufgabe.value.ziel) : []))
@@ -531,6 +531,8 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 }
 .ga__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .ga__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.ga__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.ga__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
 .ga__option:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
 .ga__option:disabled { cursor: default; }
 .ga__buchstabe { flex: none; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; background: var(--aufg-buchstabe-flaeche); color: var(--bu); }

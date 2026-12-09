@@ -52,10 +52,12 @@ const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.na
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
 
 const gesehen = computed(() => lauf.value?.gesehen ?? [])
+/** Die Lektion ist geschafft, wenn die Lernkontrolle bei allen Lernzielen «gut» ist */
+const kontrolleGeschafft = computed(() => !!lauf.value?.kontrolleErgebnis && ziele.value.length > 0 && ziele.value.every((z) => lauf.value?.kontrolleErgebnis?.[z] === 'gut'))
 const checkInErledigt = computed(() => lauf.value?.checkin === 'fertig' || lauf.value?.checkin === 'uebersprungen')
 /** Wie viel ist bearbeitet: der Check-In, jede Grundlage und die Lernkontrolle zählen je einen Teil */
 const teileGesamt = computed(() => ziele.value.length + 2)
-const teileFertig = computed(() => (checkInErledigt.value ? 1 : 0) + ziele.value.filter((z) => gesehen.value.includes(`grundlage-${z}`)).length + (gesehen.value.includes('kontrolle') ? 1 : 0))
+const teileFertig = computed(() => (checkInErledigt.value ? 1 : 0) + ziele.value.filter((z) => gesehen.value.includes(`grundlage-${z}`) || lauf.value?.kontrolleErgebnis?.[z] === 'gut').length + (kontrolleGeschafft.value ? 1 : 0))
 const prozent = computed(() => Math.round((teileFertig.value / teileGesamt.value) * 100))
 
 watch(
@@ -82,7 +84,7 @@ watch(
       })
       fragen.value = await api.getCheckIn(id, n, lauf.value.checkinSamen ?? 1)
       antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
-      kFragen.value = await api.getLernkontrolle(id, n, lauf.value.kontrolleSamen ?? 1)
+      kFragen.value = kFiltern(await api.getLernkontrolle(id, n, lauf.value.kontrolleSamen ?? 1))
       kAntworten.value = { ...(lauf.value.kontrolleAntworten ?? {}) }
       kFrage.value = 0
       ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'
@@ -243,25 +245,33 @@ async function kontrolleOeffnen() {
     ansicht.value = 'kontrolle'
     return
   }
+  if (lauf.value.kontrolleLaeuft) {
+    ansicht.value = 'kfragen'
+    return
+  }
   if (lauf.value.kontrolleRueckblick) {
-    ansicht.value = 'kfeedback'
+    /* Ergebnis da: alles gut oder noch nicht geübt → Auswertung; sonst geübt → zweiter Versuch mit den offenen Lernzielen */
+    if (kontrolleGeschafft.value || offeneGrundlagen.value > 0) ansicht.value = 'kfeedback'
+    else await kNeuMachen()
     return
   }
   if (lauf.value.kontrolleSamen === undefined) {
     const samen = Math.floor(Math.random() * 2147483647) + 1
-    kFragen.value = await api.getLernkontrolle(lauf.value.lektionId, niveau.value, samen)
-    await speichern({ kontrolleSamen: samen })
+    kFragen.value = kFiltern(await api.getLernkontrolle(lauf.value.lektionId, niveau.value, samen))
+    await speichern({ kontrolleSamen: samen, kontrolleLaeuft: true })
   }
   kFrage.value = 0
   ansicht.value = 'kfragen'
 }
 /** Nochmal machen: neue Zahlen, die alten Antworten sind weg (das alte Ergebnis bleibt, bis die neue Lernkontrolle fertig ist) */
-async function kNeuMachen() {
+async function kNeuMachen(alle = false) {
   if (!lauf.value || !niveau.value) return
   const samen = Math.floor(Math.random() * 2147483647) + 1
-  kFragen.value = await api.getLernkontrolle(lauf.value.lektionId, niveau.value, samen)
+  /* Zweiter Versuch: nur die Lernziele, die noch nicht «gut» sind (3 neue Fragen pro Lernziel) */
+  const offen = alle || kontrolleGeschafft.value ? undefined : ziele.value.filter((z) => lauf.value?.kontrolleErgebnis?.[z] !== 'gut')
+  await speichern({ kontrolleSamen: samen, kontrolleAntworten: {}, kontrolleZiele: offen && offen.length < ziele.value.length ? offen : undefined, kontrolleLaeuft: true })
+  kFragen.value = kFiltern(await api.getLernkontrolle(lauf.value.lektionId, niveau.value, samen))
   kAntworten.value = {}
-  await speichern({ kontrolleSamen: samen, kontrolleAntworten: {} })
   kFrage.value = 0
   kWarnung.value = false
   ansicht.value = 'kfragen'
@@ -309,8 +319,10 @@ async function kAbschliessen() {
   const ergebnis: Record<string, 'gut' | 'fast' | 'noch'> = {}
   for (const [id, e] of Object.entries(zahlen)) ergebnis[id] = e.richtig === e.gesamt ? 'gut' : e.richtig >= Math.ceil((e.gesamt * 2) / 3) ? 'fast' : 'noch'
   kWarnung.value = false
-  await speichern({ kontrolleErgebnis: ergebnis, kontrolleZahlen: zahlen, kontrolleAntworten: kAntworten.value, kontrolleRueckblick: rueckblick })
-  await alsGesehen('kontrolle')
+  /* Zweiter Versuch: was vorher «gut» war, bleibt «gut» */
+  const gesamt = lauf.value?.kontrolleZiele ? { ...(lauf.value.kontrolleErgebnis ?? {}), ...ergebnis } : ergebnis
+  await speichern({ kontrolleErgebnis: gesamt, kontrolleZahlen: zahlen, kontrolleAntworten: kAntworten.value, kontrolleRueckblick: rueckblick, kontrolleLaeuft: false, kontrolleGeuebt: [] })
+  if (kontrolleGeschafft.value) await alsGesehen('kontrolle')
   kOffeneFrage.value = ''
   ansicht.value = 'kfeedback'
 }
@@ -320,7 +332,12 @@ const kGesamtFragen = computed(() => kErgebnisse.value.reduce((n, e) => n + e.ge
 const kAmpel = (e: { richtig: number; gesamt: number }): 'gut' | 'fast' | 'noch' => (e.richtig === e.gesamt ? 'gut' : e.richtig >= Math.ceil((e.gesamt * 2) / 3) ? 'fast' : 'noch')
 const K_AMPEL_TEXT = { gut: 'Das kannst du.', fast: 'Fast. Schau dir die Grundlage noch einmal an.', noch: 'Hier hilft die Grundlage noch einmal.' }
 /** Die Kachel «Lernkontrolle» in der Übersicht zeigt das Ergebnis */
-const kKachel = computed<'gut' | 'fast' | null>(() => (lauf.value?.kontrolleRueckblick ? (kErgebnisse.value.every((e) => kAmpel(e) === 'gut') ? 'gut' : 'fast') : null))
+const kKachel = computed<'gut' | 'fast' | null>(() => (lauf.value?.kontrolleErgebnis ? (kontrolleGeschafft.value ? 'gut' : 'fast') : null))
+/** Nur die Lernziele der laufenden Runde (beim zweiten Versuch die offenen) */
+const kFiltern = (liste: CheckInFrage[]) => (lauf.value?.kontrolleZiele ? liste.filter((f) => lauf.value?.kontrolleZiele?.includes(f.lernziel)) : liste)
+/** Schon geschafft, aber in dieser Runde nicht geprüft */
+const kSchonGut = computed(() => ziele.value.filter((z) => lauf.value?.kontrolleErgebnis?.[z] === 'gut' && !kErgebnisse.value.some((e) => e.id === z)).map(lernzielName))
+const naechsteLektion = () => router.push(zielThema.value)
 
 /* 3. Feedback */
 const ergebnisse = computed(() => Object.entries(lauf.value?.checkinErgebnis ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e, fragen: (lauf.value?.checkinRueckblick ?? []).filter((r: CheckInRueckblick) => r.lernziel === id) })))
@@ -347,7 +364,20 @@ function zustand(id: string): Zustand {
 }
 /** Eine Grundlage ist erledigt, wenn das Kind sie angeschaut hat oder schon im Check-In alles konnte (das Ergebnis der Lernkontrolle sperrt sie nicht wieder) */
 const grundlageErledigt = (id: string) => gesehen.value.includes(`grundlage-${id}`) || (lauf.value?.checkin === 'fertig' && !!lauf.value.checkinErgebnis[id] && ampel(lauf.value.checkinErgebnis[id]) === 'gut')
-const offeneGrundlagen = computed(() => ziele.value.filter((z) => !grundlageErledigt(z)).length)
+const offeneGrundlagen = computed(() =>
+  lauf.value?.kontrolleErgebnis
+    ? ziele.value.filter((z) => lauf.value?.kontrolleErgebnis?.[z] !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(z)).length
+    : ziele.value.filter((z) => !grundlageErledigt(z)).length,
+)
+/** Nach der Lernkontrolle: was muss das Kind noch üben? */
+const nochUeben = computed(() => ziele.value.filter((z) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[z] !== 'gut'))
+function kachelText(id: string): string {
+  const k = lauf.value?.kontrolleErgebnis?.[id]
+  if (!k) return ZUSTAND_TEXT[zustand(id)]
+  if (k === 'gut') return 'Das kannst du'
+  if (lauf.value?.kontrolleGeuebt?.includes(id)) return 'Geübt. Jetzt nochmal prüfen'
+  return k === 'fast' ? 'Fast. Das übst du noch' : 'Das übst du noch'
+}
 const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0 && !lehrpersonModus.value)
 const zusOffen = ref<string[]>([])
 function zusUmschalten(id: string) {
@@ -372,7 +402,7 @@ const schluessel = (st: GrundlageSchritt) => {
 async function baueGrundlage(id: string) {
   if (!lauf.value || !niveau.value) return
   const nv = niveau.value
-  const samen = lauf.value.grundlageSamen ?? 1
+  const samen = ((lauf.value.grundlageSamen ?? 1) + (lauf.value.grundlagen?.[id]?.u ?? 0) * 7919) % 2147483647 || 1
   const basis = await api.getGrundlage(id, nv, samen)
   const runden = lauf.value.grundlagen?.[id]?.v ?? {}
   const hoechste = Math.max(0, ...Object.values(runden))
@@ -417,7 +447,19 @@ const grundlageStand = computed(() => lauf.value?.grundlagen?.[offeneGrundlage.v
 async function grundlageStandSetzen(stand: GrundlageStand) {
   await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [offeneGrundlage.value]: stand } })
 }
+/** Nach der Lernkontrolle üben: neue Runde mit neuen Zahlen und Formen, von vorn */
+async function grundlageKachel(id: string) {
+  const k = lauf.value?.kontrolleErgebnis?.[id]
+  if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) {
+    const alt = lauf.value?.grundlagen?.[id]
+    await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [id]: { i: 0, a: {}, u: (alt?.u ?? 0) + 1 } } })
+  }
+  await grundlageOeffnen(id)
+}
 async function grundlageFertig() {
+  const id = offeneGrundlage.value
+  const k = lauf.value?.kontrolleErgebnis?.[id]
+  if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) await speichern({ kontrolleGeuebt: [...(lauf.value?.kontrolleGeuebt ?? []), id] })
   await alsGesehen(`grundlage-${offeneGrundlage.value}`)
   ansicht.value = 'uebersicht'
 }
@@ -543,6 +585,8 @@ async function kontrolleFertig() {
     <section class="lek__seite">
       <div class="lek__art">Übersicht</div>
       <h2>Was willst du machen?</h2>
+      <p v-if="nochUeben.length && !kontrolleGeschafft" class="lek__hinweis">In der Lernkontrolle hast du noch nicht alles geschafft. Übe, was noch fehlt. Danach prüfst du nur diese Teile nochmal.</p>
+      <p v-else-if="kontrolleGeschafft" class="lek__hinweis">Geschafft! Du hast die Lernkontrolle bei allen Teilen bestanden.</p>
       <button v-if="lauf.checkin !== 'offen'" type="button" class="zeile" @click="checkInKachel">
         <svg class="zeile__symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
         <span class="zeile__text">
@@ -552,14 +596,14 @@ async function kontrolleFertig() {
         <span class="zeile__aktion">{{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : 'Jetzt machen' }}</span>
       </button>
       <div class="kacheln">
-        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="`kachel--${zustand(id)}`" @click="grundlageOeffnen(id)">
+        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="`kachel--${zustand(id)}`" @click="grundlageKachel(id)">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">{{ lernzielName(id) }}</span>
-          <span class="kachel__art">Grundlagen</span>
+          <span class="kachel__art">{{ nochUeben.includes(id) ? 'Üben' : 'Grundlagen' }}</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
           <span class="kachel__status">
             <svg v-if="zustand(id) === 'gut'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            {{ ZUSTAND_TEXT[zustand(id)] }}
+            {{ kachelText(id) }}
           </span>
         </button>
         <button type="button" class="kachel" :class="[kKachel ? `kachel--${kKachel}` : { 'kachel--gut': gesehen.includes('kontrolle') }, { 'kachel--gesperrt': kontrolleGesperrt }]" :disabled="kontrolleGesperrt" @click="kontrolleOeffnen">
@@ -568,8 +612,11 @@ async function kontrolleFertig() {
           <span class="kachel__art">Lernkontrolle</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
           <span class="kachel__status">
-            <template v-if="kontrolleGesperrt">Noch {{ offeneGrundlagen }} {{ offeneGrundlagen === 1 ? 'Grundlage' : 'Grundlagen' }} offen</template>
-            <template v-else-if="kKachel">{{ kGesamtRichtig }} von {{ kGesamtFragen }} richtig · Ansehen</template>
+            <template v-if="kontrolleGesperrt && lauf.kontrolleErgebnis">Erst noch {{ offeneGrundlagen === 1 ? 'ein Lernziel' : `${offeneGrundlagen} Lernziele` }} üben</template>
+            <template v-else-if="kontrolleGesperrt">Noch {{ offeneGrundlagen }} {{ offeneGrundlagen === 1 ? 'Grundlage' : 'Grundlagen' }} offen</template>
+            <template v-else-if="kontrolleGeschafft">Geschafft · Ansehen</template>
+            <template v-else-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft">Nochmal prüfen</template>
+            <template v-else-if="lauf.kontrolleLaeuft">Weitermachen</template>
             <template v-else>{{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}</template>
           </span>
         </button>
@@ -668,11 +715,21 @@ async function kontrolleFertig() {
             </li>
           </ul>
         </div>
+      <p v-if="kSchonGut.length" class="lek__hinweis">Schon geschafft: {{ kSchonGut.join(', ') }}.</p>
+      <div v-if="kontrolleGeschafft" class="lek__geschafft">
+        <h2>Geschafft!</h2>
+        <p>Du kannst alles in dieser Lektion. Du darfst zur nächsten Lektion.</p>
+      </div>
+      <p v-else class="lek__hinweis">Auf der Übersicht siehst du genau, was du noch üben musst und was du schon kannst.</p>
       </section>
-      <footer class="lek__unten lek__unten--drei">
+      <footer v-if="kontrolleGeschafft" class="lek__unten lek__unten--drei">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
-        <button type="button" class="lek__zweit lek__zweit--breit" @click="kNeuMachen">Lernkontrolle nochmal machen</button>
-        <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Weiter zur Übersicht</button>
+        <button type="button" class="lek__zweit lek__zweit--breit" @click="kNeuMachen(true)">Lernkontrolle nochmal machen</button>
+        <button type="button" class="lek__weiter" @click="naechsteLektion">Nächste Lektion</button>
+      </footer>
+      <footer v-else class="lek__unten">
+        <span />
+        <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
       </footer>
     </template>
 
@@ -743,6 +800,9 @@ button { font-family: inherit; cursor: pointer; }
 .lek__feld--da.lek__feld--jetzt .lek__feld-balken { background: var(--farbe-akzent); }
 @media (max-width: 760px) { .lek__felder { flex-wrap: wrap; gap: 4px; } .lek__felder-reihe { flex-basis: 100%; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { .lek__feld-balken { transition: none; } }
+.lek__hinweis { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); line-height: 1.5; }
+.lek__geschafft { border: 2px solid var(--aufg-weg-gruen); border-radius: 12px; padding: var(--abstand-4); }
+.lek__geschafft h2, .lek__geschafft p { margin: 0; }
 .lek__warnung { display: flex; flex-direction: column; gap: var(--abstand-3); padding: var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-weg-orange); background: var(--aufg-karte); }
 .lek__warnung p { margin: 0; font-size: 22px; font-weight: 600; color: var(--aufg-frage-text); }
 .lek__warnung-knoepfe { display: flex; gap: var(--abstand-3); flex-wrap: wrap; }

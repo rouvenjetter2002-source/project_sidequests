@@ -947,6 +947,8 @@ export interface GrundlageStand {
   /** Angefangene Antworten: gelegte Hölzchen (Reihe aus 0 und 1) und eingetippter Text */
   ls?: Record<string, string>
   t?: Record<string, string>
+  /** Übungsrunde nach der Lernkontrolle: jede neue Runde würfelt neue Zahlen und Formen (0 oder fehlt = die erste) */
+  u?: number
 }
 
 export interface CheckInErgebnis {
@@ -986,6 +988,12 @@ export interface LektionLauf {
   kontrolleAntworten?: Record<string, string>
   /** Rückblick auf die letzte abgeschlossene Lernkontrolle */
   kontrolleRueckblick?: CheckInRueckblick[]
+  /** Lernkontrolle: nur diese Lernziele werden geprüft (zweiter Versuch). Fehlt = alle */
+  kontrolleZiele?: string[]
+  /** Lernkontrolle: eine neue Runde läuft gerade */
+  kontrolleLaeuft?: boolean
+  /** Lernziele, die das Kind nach der Lernkontrolle nochmal geübt hat */
+  kontrolleGeuebt?: string[]
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
