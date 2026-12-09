@@ -3,10 +3,8 @@
 import { figurKarten, hintergrundBilder } from '../../assets/design'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
-import AufgabeBuehne from './AufgabeBuehne.vue'
 
 defineProps<{ id: string }>()
-const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'falsch', 'richtig', null, null, null, null, null, null]
 </script>
 
 <template>
@@ -17,10 +15,13 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
     <div v-else-if="id === 'fortschritt-leiste'" class="leiste">
       <span class="r" /><span class="r" /><span class="f" /><span class="r" /><span /><span /><span />
     </div>
-    <!-- Der Weg: genau die Bühne aus der Aufgabe, mitten in einer Runde (4 Aufgaben, eine davon falsch) -->
-    <div v-else-if="id === 'fortschritt-weg'" class="wegvorschau" aria-hidden="true">
-      <AufgabeBuehne :verlauf="WEG_VERLAUF" :stufe="1" figur="katze" :hintergrund="null" :position="4" />
-    </div>
+    <!-- Der Weg: nur ein Bild vom Weg mit Stationen (ohne Figur). Die echte Anzeige sieht man im Kauffenster. -->
+    <svg v-else-if="id === 'fortschritt-weg'" viewBox="0 0 160 70" class="weg" aria-hidden="true">
+      <path d="M12 46 C30 56 42 34 62 40 C82 46 94 24 112 30 C126 34 134 26 148 24" class="weg__rand" />
+      <path d="M12 46 C30 56 42 34 62 40 C82 46 94 24 112 30 C126 34 134 26 148 24" class="weg__linie" />
+      <circle cx="12" cy="46" r="6" class="weg__punkt weg__punkt--richtig" /><circle cx="62" cy="40" r="6" class="weg__punkt weg__punkt--falsch" />
+      <circle cx="112" cy="30" r="6" class="weg__punkt weg__punkt--richtig" /><circle cx="148" cy="24" r="6" class="weg__punkt" />
+    </svg>
 
     <div v-else-if="id === 'hintergrund-schlicht'" class="schlicht" />
     <img v-else-if="id.startsWith('hintergrund-')" :src="hintergrundBilder[id.slice(12)]" alt="" class="hgbild" />
@@ -43,7 +44,7 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 
 <style scoped>
 .bild { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--sammlung-bild-flaeche); color: var(--aufg-text-klein); }
-.bild > svg:first-child:not(.ton) { width: 100%; height: 100%; }
+.bild > svg:first-child:not(.ton):not(.weg) { width: 100%; height: 100%; }
 .bild--platzhalter { background: var(--platzhalter-flaeche); }
 .figurbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -51,8 +52,12 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .leiste span { flex: 1; height: 8px; border-radius: 8px; background: var(--kurse-balken-leer-schatten, var(--aufg-chip-rand)); background: var(--aufg-chip-rand); }
 .leiste .r { background: var(--aufg-richtig-2); }
 .leiste .f { background: var(--aufg-falsch-2); }
-.wegvorschau { position: absolute; inset: 0; pointer-events: none; }
-.wegvorschau :deep(.buehne) { height: 100%; min-height: 0; border-radius: 0; box-shadow: none; }
+.weg { width: 84%; }
+.weg__rand { fill: none; stroke: var(--aufg-chip-rand); stroke-width: 13; stroke-linecap: round; }
+.weg__linie { fill: none; stroke: var(--aufg-zweit-flaeche, #243049); stroke-width: 9; stroke-linecap: round; }
+.weg__punkt { fill: var(--aufg-text-klein); stroke: var(--aufg-chip-rand); stroke-width: 2; }
+.weg__punkt--richtig { fill: var(--aufg-richtig-2); }
+.weg__punkt--falsch { fill: var(--aufg-falsch-2); }
 .hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .schlicht { width: 100%; height: 100%; background: var(--farbe-seite); }
 .minikarte { position: relative; height: 70%; aspect-ratio: 1440 / 1980; border-radius: 6% / 4.36%; background: var(--platzhalter-flaeche); --rs: 0.3; overflow: visible; }

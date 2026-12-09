@@ -110,7 +110,7 @@ async function feierAusruesten() {
 
       <ul v-if="waren.length" class="karten" :class="{ 'karten--hoch': hochFormat, 'karten--breit': tab === 'hintergrund' }">
         <li v-for="g in waren" :key="g.id" class="ware" :class="`ware--${g.seltenheit}`">
-          <div class="ware__bild"><GegenstandBild :id="g.id" /></div>
+          <div class="ware__bild" :class="{ 'ware__bild--klick': !besitz.has(g.id) }" :role="besitz.has(g.id) ? undefined : 'button'" :tabindex="besitz.has(g.id) ? undefined : 0" :aria-label="besitz.has(g.id) ? undefined : `${g.name} ansehen`" @click="!besitz.has(g.id) && (kaufen = g)" @keydown.enter="!besitz.has(g.id) && (kaufen = g)"><GegenstandBild :id="g.id" /></div>
           <div class="ware__text">
             <strong>{{ g.name }}</strong>
             <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ SELTENHEIT[g.seltenheit] }}</span>
@@ -164,6 +164,7 @@ async function feierAusruesten() {
 .ware--selten { border-top-color: var(--seltenheit-selten); }
 .ware--episch { border-top-color: var(--seltenheit-episch); }
 .ware--legendaer { border-top-color: var(--seltenheit-legendaer); }
+.ware__bild--klick { cursor: pointer; }
 .ware__bild { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
 .ware__bild :deep(.bild) { position: absolute; inset: 0; }
 .karten--hoch .ware__bild { aspect-ratio: 3 / 4; }

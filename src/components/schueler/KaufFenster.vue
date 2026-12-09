@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { preisVon, type Gegenstand, type SchuelerStart } from '../../api'
 import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
+import AufgabenVorschau from './AufgabenVorschau.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 import { useHandy } from '../../composables/handy'
 
@@ -70,6 +71,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
         <div class="kauf__buehne" :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${mass})` }"><HeldKarte :start="vorschauStart" /></div>
       </div>
+      <div v-else-if="gegenstand.id === 'fortschritt-weg'" class="kauf__weg">
+        <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: 'weg', effekt: 'keiner' }" />
+      </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
 
       <div class="kauf__fuss">
@@ -101,6 +105,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__handy { pointer-events: none; display: flex; flex-direction: column; }
 .kauf__vorschau { position: relative; width: 100%; margin-bottom: 18px; }
 .kauf__buehne { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; pointer-events: none; }
+.kauf__weg { pointer-events: none; }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }
 .kauf__bild :deep(.bild) { position: absolute; inset: 0; }
 .kauf__fuss { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
