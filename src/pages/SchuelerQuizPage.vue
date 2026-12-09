@@ -4,6 +4,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BruchText from '../components/schueler/BruchText.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
+import QuizKonfetti from '../components/schueler/QuizKonfetti.vue'
+import ZaehlZahl from '../components/schueler/ZaehlZahl.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
 import { useQuizUhr } from '../composables/quizUhr'
@@ -53,6 +55,23 @@ const podest = computed(() => {
     .map((platz) => ({ platz, kinder: liste.filter((p) => p.platz === platz), coins: liste.find((p) => p.platz === platz)?.coins ?? 0 }))
     .filter((e) => e.kinder.length > 0)
 })
+
+/* Platz vor der aktuellen Frage: so sieht das Kind in der Auswertung, ob es aufgestiegen ist */
+const rangVorFrage = ref<number | null>(null)
+watch(
+  () => [stand.value?.status, stand.value?.rang] as const,
+  ([status, rang]) => {
+    if (status && status !== 'auswertung' && status !== 'ende' && typeof rang === 'number') rangVorFrage.value = rang
+  },
+  { immediate: true },
+)
+/* Nur Gutes zeigen: wie viele Plätze das Kind gewonnen hat */
+const aufstieg = computed(() => {
+  const s = stand.value
+  if (!s || s.status !== 'auswertung' || rangVorFrage.value === null) return 0
+  return Math.max(0, rangVorFrage.value - s.rang)
+})
+const aufPodest = computed(() => !!stand.value && stand.value.rang <= 3 && stand.value.punkte > 0)
 
 /* ---------- Antworten ---------- */
 const gewaehlt = ref<number[]>([])
@@ -193,11 +212,12 @@ watch(
           <!-- Auswertung -->
           <div v-if="stand.status === 'auswertung'" class="auswertung" :class="{ 'auswertung--richtig': stand.richtig, 'auswertung--falsch': !stand.richtig }" role="status">
             <p class="auswertung__titel">
-              <template v-if="stand.richtig">Richtig! +{{ stand.punkteDiese }} Punkte</template>
+              <template v-if="stand.richtig">Richtig! +<ZaehlZahl :wert="stand.punkteDiese ?? 0" :dauer="800" /> Punkte</template>
               <template v-else-if="stand.beantwortet">Leider falsch.</template>
               <template v-else>Keine Antwort abgegeben.</template>
             </p>
             <p>Du bist auf Platz {{ stand.rang }} von {{ stand.teilnehmerZahl }}.</p>
+            <p v-if="aufstieg > 0" class="aufstieg">▲ {{ aufstieg === 1 ? '1 Platz aufgestiegen!' : `${aufstieg} Plätze aufgestiegen!` }}</p>
             <p class="klein">{{ letzte ? 'Gleich kommt das Ergebnis.' : 'Gleich kommt die nächste Frage.' }}</p>
           </div>
 
@@ -218,9 +238,13 @@ watch(
 
         <!-- Ende -->
         <div v-else-if="stand.status === 'ende'" class="mitte">
+          <QuizKonfetti v-if="aufPodest" :anzahl="40" />
           <h1>Das Quiz ist fertig!</h1>
-          <p class="gross">Du hast Platz {{ stand.rang }} von {{ stand.teilnehmerZahl }} mit {{ stand.punkte }} Punkten.</p>
-          <p v-if="(stand.coinsErhalten ?? 0) > 0" class="coins" role="status">Du bekommst {{ stand.coinsErhalten }} Coins!</p>
+          <div class="fazit" :class="{ 'fazit--podest': aufPodest }" role="status">
+            <p class="fazit__platz"><span>Platz</span> <strong>{{ stand.rang }}</strong> <span>von {{ stand.teilnehmerZahl }}</span></p>
+            <p class="fazit__punkte"><ZaehlZahl :wert="stand.punkte" :dauer="1200" /> Punkte</p>
+            <p v-if="(stand.coinsErhalten ?? 0) > 0" class="fazit__coins">Du bekommst <ZaehlZahl :wert="stand.coinsErhalten ?? 0" :dauer="1200" /> Coins!</p>
+          </div>
           <div v-if="podest.length" class="podest" aria-label="Die ersten drei Plätze">
             <div v-for="e in podest" :key="e.platz" class="podest__platz">
               <ul class="podest__kinder">
@@ -524,6 +548,70 @@ watch(
 
 .erklaerung {
   width: 100%;
+}
+
+.aufstieg {
+  align-self: flex-start;
+  padding: 4px 14px;
+  border-radius: var(--radius-rund);
+  background: var(--aufg-richtig-rand);
+  color: var(--farbe-seite);
+  font-weight: 700;
+  animation: quiz-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
+}
+
+.auswertung {
+  animation: quiz-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.fazit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 20px 16px;
+  border-radius: 16px;
+  border: 3px solid var(--aufg-frage-text);
+  animation: quiz-pop 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.fazit--podest {
+  border-color: var(--farbe-warn);
+}
+
+.fazit__platz {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 22px;
+}
+
+.fazit__platz strong {
+  font-size: 72px;
+  line-height: 1;
+}
+
+.fazit__punkte {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.fazit__coins {
+  padding: 6px 18px;
+  border-radius: var(--radius-rund);
+  background: var(--farbe-warn);
+  color: var(--farbe-seite);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+@keyframes quiz-pop {
+  from { opacity: 0; transform: scale(0.85) translateY(10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aufstieg, .auswertung, .fazit { animation: none; }
 }
 
 .coins {

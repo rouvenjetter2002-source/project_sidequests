@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { QuizPodestPlatz, QuizTeilnehmer } from '../../api'
 import QuizKindKachel from './QuizKindKachel.vue'
+import QuizKonfetti from './QuizKonfetti.vue'
 
 /* Das Podest am Ende des Live-Quiz: die Plätze erscheinen nacheinander (3, 2, 1), beim ersten Platz regnet Konfetti, die Coins zählen hoch. Ohne Ton. */
 const props = defineProps<{
@@ -58,19 +59,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { timers.forEach(clearTimeout); cancelAnimationFrame(raf) })
 
-/* Konfetti: feste, wiederholbare Verteilung (keine Zufallszahlen beim Rendern) */
-const STUECKE = Array.from({ length: 56 }, (_, i) => {
-  const a = (i * 9301 + 49297) % 233280
-  const b = (i * 7919 + 1237) % 10007
-  return {
-    links: (a % 1000) / 10,
-    farbe: (b % 360),
-    dauer: 3.2 + ((a >> 3) % 25) / 10,
-    verzoegerung: ((b >> 2) % 14) / 10,
-    breite: 0.5 + (a % 7) / 10,
-    dreh: (b % 2 ? 1 : -1) * (360 + (a % 540)),
-  }
-})
 </script>
 
 <template>
@@ -112,13 +100,7 @@ const STUECKE = Array.from({ length: 56 }, (_, i) => {
     </Transition>
     <p v-if="rest && podest.length > 0" class="pod__hinweis">Die Coins sind den Kindern gutgeschrieben.</p>
 
-    <div v-if="konfetti" class="pod__konfetti" aria-hidden="true">
-      <i
-        v-for="(k, i) in STUECKE"
-        :key="i"
-        :style="{ left: `${k.links}%`, background: `hsl(${k.farbe} 90% 62%)`, width: `${k.breite}rem`, height: `${k.breite * 1.6}rem`, animationDuration: `${k.dauer}s`, animationDelay: `${k.verzoegerung}s`, '--dreh': `${k.dreh}deg` }"
-      />
-    </div>
+    <QuizKonfetti v-if="konfetti" />
   </section>
 </template>
 
@@ -149,8 +131,5 @@ const STUECKE = Array.from({ length: 56 }, (_, i) => {
 .pod__hinweis { margin: 0; font-size: 1.2rem; opacity: 0.7; }
 .pod-rest-enter-active { transition: opacity 0.7s, transform 0.7s; }
 .pod-rest-enter-from { opacity: 0; transform: translateY(1.2rem); }
-.pod__konfetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; }
-.pod__konfetti i { position: absolute; top: -3rem; border-radius: 0.15rem; animation: konfetti linear both; }
-@keyframes konfetti { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(115vh) rotate(var(--dreh)); opacity: 0.9; } }
 @media (prefers-reduced-motion: reduce) { .pod__oben, .pod__sockel { transition: none; } }
 </style>
