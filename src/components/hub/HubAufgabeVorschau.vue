@@ -1,22 +1,25 @@
 <script setup lang="ts">
-/* Vorschau einer Aufgabe «Auswahl», so wie ein Kind sie sieht. Man kann sie ausprobieren. */
+/* Vorschau einer Aufgabe («Auswahl» oder «Stimmt / Stimmt nicht»), so wie ein Kind sie sieht. Man kann sie ausprobieren. */
 import { computed, ref, watch } from 'vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { hubBildAdressen, type AufgabenEntwurf } from '../../api'
+import { hubBildAdressen, STIMMT_ANTWORTEN, stimmtRichtig, type AufgabenEntwurf } from '../../api'
 
 const props = defineProps<{ entwurf: AufgabenEntwurf }>()
 
 const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
-/** Gewählte Antworten (höchstens zwei Versuche, wie bei den Kindern) */
+/* Die Kinder haben bei jeder Antwort nur einen Versuch */
 const versuche = ref<number[]>([])
 const hinweiseOffen = ref(0)
 
-const fertig = computed(() => versuche.value.includes(props.entwurf.richtig) || versuche.value.length >= 2)
-const geloest = computed(() => versuche.value.includes(props.entwurf.richtig))
-const zweiterVersuch = computed(() => versuche.value.length === 1 && !geloest.value)
+const istStimmt = computed(() => props.entwurf.art === 'stimmt')
+const antworten = computed(() => (istStimmt.value ? STIMMT_ANTWORTEN : props.entwurf.antworten))
+const richtig = computed(() => (istStimmt.value ? stimmtRichtig(props.entwurf.stimmt) : props.entwurf.richtig))
+
+const fertig = computed(() => versuche.value.length >= 1)
+const geloest = computed(() => versuche.value.includes(richtig.value))
 
 function waehle(i: number) {
-  if (fertig.value || versuche.value.includes(i)) return
+  if (fertig.value) return
   versuche.value = [...versuche.value, i]
 }
 
@@ -54,17 +57,17 @@ watch(
   <div class="vorschau" aria-label="Vorschau für Kinder">
     <p class="vorschau__titel">So sieht es das Kind <span class="leise">(zum Ausprobieren anklicken)</span></p>
     <div class="karte">
-      <p class="frage">{{ entwurf.frage.trim() || 'Hier steht die Frage.' }}</p>
+      <p class="frage">{{ entwurf.frage.trim() || (istStimmt ? 'Hier steht die Aussage.' : 'Hier steht die Frage.') }}</p>
       <img v-if="bildUrl" :src="bildUrl" :alt="entwurf.bild?.alt ?? ''" class="bild" />
       <div class="antworten">
         <button
-          v-for="(a, i) in entwurf.antworten"
+          v-for="(a, i) in antworten"
           :key="i"
           type="button"
           class="antwort"
           :class="{
-            'antwort--richtig': fertig && i === entwurf.richtig,
-            'antwort--falsch': versuche.includes(i) && i !== entwurf.richtig,
+            'antwort--richtig': fertig && i === richtig,
+            'antwort--falsch': versuche.includes(i) && i !== richtig,
           }"
           :disabled="fertig || versuche.includes(i)"
           @click="waehle(i)"
@@ -74,8 +77,7 @@ watch(
         </button>
       </div>
 
-      <p v-if="zweiterVersuch" class="rueckmeldung rueckmeldung--falsch" role="status">Leider falsch. Du hast noch einen Versuch.</p>
-      <p v-else-if="geloest" class="rueckmeldung rueckmeldung--richtig" role="status">
+      <p v-if="geloest" class="rueckmeldung rueckmeldung--richtig" role="status">
         <AppIcon name="haken" :size="18" />
         Richtig!
       </p>
@@ -94,7 +96,7 @@ watch(
 
       <button v-if="versuche.length" type="button" class="textknopf nochmals" @click="nochmals">Nochmals ausprobieren</button>
     </div>
-    <p v-if="entwurf.mischen" class="leise klein">Die Kinder sehen die Antworten in zufälliger Reihenfolge.</p>
+    <p v-if="!istStimmt && entwurf.mischen" class="leise klein">Die Kinder sehen die Antworten in zufälliger Reihenfolge.</p>
   </div>
 </template>
 

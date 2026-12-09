@@ -85,7 +85,7 @@ function editorZu() {
 }
 
 function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
-  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, hinweise: [...a.hinweise], erklaerung: a.erklaerung, bild: a.bild ? { ...a.bild } : null, erklaerungBild: a.erklaerungBild ? { ...a.erklaerungBild } : null }
+  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, stimmt: a.stimmt, hinweise: [...a.hinweise], erklaerung: a.erklaerung, bild: a.bild ? { ...a.bild } : null, erklaerungBild: a.erklaerungBild ? { ...a.erklaerungBild } : null }
 }
 
 /* ---------- Aufgabenart wählen ---------- */
@@ -96,19 +96,20 @@ function neu() {
 }
 
 function artGewaehlt(id: string) {
-  if (id !== 'auswahl') return
+  const art = AUFGABENARTEN.find((x) => x.id === id)
+  if (!art?.fertig || (art.id !== 'auswahl' && art.id !== 'stimmt')) return
   artWahlOffen.value = false
-  const start = leererEntwurf()
+  const start = leererEntwurf(art.id)
   /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
   if (filter.value !== 'alle') start.stufe = Number(filter.value) as AufgabenEntwurf['stufe']
   speicherFehler.value = ''
-  bearbeitung.value = { start, titel: 'Neue Aufgabe: Auswahl' }
+  bearbeitung.value = { start, titel: `Neue Aufgabe: ${artName(art.id)}` }
 }
 
 function bearbeiten(a: HubAufgabe) {
   speicherFehler.value = ''
   for (const p of bilderVon(a)) vielleichtUngebraucht.add(p)
-  bearbeitung.value = { id: a.id, start: entwurfVon(a), titel: 'Aufgabe bearbeiten' }
+  bearbeitung.value = { id: a.id, start: entwurfVon(a), titel: `Aufgabe bearbeiten: ${artName(a.art)}` }
 }
 
 function kopieren(a: HubAufgabe) {
@@ -217,7 +218,7 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">{{ artName(a.art) }} · Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
               </button>
               <span class="knoepfe-klein">
                 <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">

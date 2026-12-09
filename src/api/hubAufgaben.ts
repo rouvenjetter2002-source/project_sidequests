@@ -7,7 +7,7 @@ import type { IconName } from '../icons/icons'
 /** Alle Aufgabenarten des Editors. «fertig: false» = kommt bald (im Fenster grau). */
 export const AUFGABENARTEN = [
   { id: 'auswahl', name: 'Auswahl', text: 'Eine von mehreren Antworten ist richtig.', icon: 'art-auswahl', fertig: true },
-  { id: 'stimmt', name: 'Stimmt / Stimmt nicht', text: 'Die Kinder entscheiden, ob eine Aussage stimmt.', icon: 'art-stimmt', fertig: false },
+  { id: 'stimmt', name: 'Stimmt / Stimmt nicht', text: 'Die Kinder entscheiden, ob eine Aussage stimmt.', icon: 'art-stimmt', fertig: true },
   { id: 'zahl', name: 'Zahl eingeben', text: 'Die Kinder tippen eine Zahl ein.', icon: 'art-zahl', fertig: false },
   { id: 'wort', name: 'Wort eingeben', text: 'Die Kinder tippen ein Wort ein.', icon: 'art-wort', fertig: false },
   { id: 'mehrfach', name: 'Mehrfachauswahl', text: 'Mehrere Antworten können richtig sein.', icon: 'art-mehrfach', fertig: false },
@@ -33,17 +33,21 @@ export interface HubThema {
   anzahlAufgaben: number
 }
 
-/** Aufgabe «Auswahl»: eine von 2 bis 6 Antworten ist richtig */
+/** Aufgabe «Auswahl» (eine von 2 bis 6 Antworten ist richtig) oder «Stimmt / Stimmt nicht» (zwei feste Antworten) */
 export interface HubAufgabe {
   id: string
   themaId: string
-  art: 'auswahl'
+  art: 'auswahl' | 'stimmt'
   stufe: Stufe
+  /** Bei «Stimmt / Stimmt nicht»: die Aussage */
   frage: string
+  /** Bei «Stimmt / Stimmt nicht» fest: «Stimmt» und «Stimmt nicht» */
   antworten: string[]
   /** Nummer der richtigen Antwort, 0 beginnend */
   richtig: number
   mischen: boolean
+  /** Nur «Stimmt / Stimmt nicht»: stimmt die Aussage? (null = noch nicht gewählt) */
+  stimmt: boolean | null
   hinweise: string[]
   erklaerung: string
   /** Bild zur Frage (freiwillig) */
@@ -64,8 +68,18 @@ export const ANTWORTEN_MIN = 2
 export const ANTWORTEN_MAX = 6
 export const HINWEISE_MAX = 3
 
-export function leererEntwurf(): AufgabenEntwurf {
-  return { art: 'auswahl', stufe: 1, frage: '', antworten: ['', ''], richtig: 0, mischen: true, hinweise: [], erklaerung: '', bild: null, erklaerungBild: null }
+/** Die zwei festen Antworten bei «Stimmt / Stimmt nicht» */
+export const STIMMT_ANTWORTEN = ['Stimmt', 'Stimmt nicht']
+
+export function leererEntwurf(art: HubAufgabe['art'] = 'auswahl'): AufgabenEntwurf {
+  const gemeinsam = { stufe: 1 as Stufe, frage: '', hinweise: [], erklaerung: '', bild: null, erklaerungBild: null }
+  if (art === 'stimmt') return { ...gemeinsam, art, antworten: [...STIMMT_ANTWORTEN], richtig: 0, mischen: false, stimmt: null }
+  return { ...gemeinsam, art, antworten: ['', ''], richtig: 0, mischen: true, stimmt: null }
+}
+
+/** Nummer der richtigen Antwort einer «Stimmt / Stimmt nicht»-Aufgabe (0 = «Stimmt») */
+export function stimmtRichtig(stimmt: boolean | null): number {
+  return stimmt === false ? 1 : 0
 }
 
 /** Unabhängige Kopie eines Entwurfs. Klappt auch mit Vue-Daten (structuredClone kann diese nicht kopieren). */
@@ -89,6 +103,8 @@ export function themennameFehler(name: string): string | null {
 /** Fehler im Formular, pro Feld. Leer = alles in Ordnung. */
 export interface EntwurfFehler {
   frage?: string
+  /** Bei «Stimmt / Stimmt nicht»: es ist nicht gewählt, ob die Aussage stimmt */
+  stimmt?: string
   antworten?: string
   /** Fehler bei einzelnen Antworten (gleiche Nummer wie die Antwort) */
   antwort?: Record<number, string>
@@ -104,16 +120,20 @@ const sauber = (t: string) => t.trim().replace(/\s+/g, ' ')
 export function entwurfFehler(e: AufgabenEntwurf): EntwurfFehler {
   const f: EntwurfFehler = {}
   const frage = sauber(e.frage)
-  if (!frage) f.frage = 'Bitte schreibe eine Frage.'
-  else if (frage.length > FRAGE_MAX) f.frage = `Die Frage darf höchstens ${FRAGE_MAX} Zeichen haben.`
+  const ist = e.art === 'stimmt' ? 'Aussage' : 'Frage'
+  if (!frage) f.frage = `Bitte schreibe eine ${ist}.`
+  else if (frage.length > FRAGE_MAX) f.frage = `Die ${ist} darf höchstens ${FRAGE_MAX} Zeichen haben.`
 
-  if (e.antworten.length < ANTWORTEN_MIN) f.antworten = `Es braucht mindestens ${ANTWORTEN_MIN} Antworten.`
+  if (e.art === 'stimmt') {
+    if (e.stimmt === null) f.stimmt = 'Bitte wähle, ob die Aussage stimmt oder nicht.'
+  } else if (e.antworten.length < ANTWORTEN_MIN) f.antworten = `Es braucht mindestens ${ANTWORTEN_MIN} Antworten.`
   else if (e.antworten.length > ANTWORTEN_MAX) f.antworten = `Es gibt höchstens ${ANTWORTEN_MAX} Antworten.`
   else if (e.richtig < 0 || e.richtig >= e.antworten.length) f.antworten = 'Markiere die richtige Antwort.'
 
   const einzel: Record<number, string> = {}
   const gesehen = new Map<string, number>()
-  e.antworten.forEach((roh, i) => {
+  /* Bei «Stimmt / Stimmt nicht» sind die Antworten fest */
+  ;(e.art === 'stimmt' ? [] : e.antworten).forEach((roh, i) => {
     const a = sauber(roh)
     if (!a) einzel[i] = 'Diese Antwort ist leer.'
     else if (a.length > ANTWORT_MAX) einzel[i] = `Höchstens ${ANTWORT_MAX} Zeichen.`
@@ -237,10 +257,10 @@ export async function hubThemenOrdnen(ids: string[]): Promise<void> {
 interface AufgabeZeile {
   id: string
   thema_id: string
-  art: 'auswahl'
+  art: 'auswahl' | 'stimmt'
   stufe: number
   frage: string
-  inhalt: { antworten: string[]; richtig: number; mischen: boolean }
+  inhalt: { antworten?: string[]; richtig?: number; mischen?: boolean; stimmt?: boolean }
   hinweise: string[]
   erklaerung: string
   bild: HubBild | null
@@ -250,15 +270,34 @@ interface AufgabeZeile {
 const AUFGABE_SPALTEN = 'id, thema_id, art, stufe, frage, inhalt, hinweise, erklaerung, bild, erklaerung_bild'
 
 function zuAufgabe(z: AufgabeZeile): HubAufgabe {
+  if (z.art === 'stimmt') {
+    const stimmt = z.inhalt.stimmt ?? true
+    return {
+      id: z.id,
+      themaId: z.thema_id,
+      art: 'stimmt',
+      stufe: z.stufe as Stufe,
+      frage: z.frage,
+      antworten: [...STIMMT_ANTWORTEN],
+      richtig: stimmtRichtig(stimmt),
+      mischen: false,
+      stimmt,
+      hinweise: z.hinweise,
+      erklaerung: z.erklaerung,
+      bild: z.bild,
+      erklaerungBild: z.erklaerung_bild,
+    }
+  }
   return {
     id: z.id,
     themaId: z.thema_id,
     art: z.art,
     stufe: z.stufe as Stufe,
     frage: z.frage,
-    antworten: z.inhalt.antworten,
-    richtig: z.inhalt.richtig,
-    mischen: z.inhalt.mischen,
+    antworten: z.inhalt.antworten ?? [],
+    richtig: z.inhalt.richtig ?? 0,
+    mischen: z.inhalt.mischen ?? true,
+    stimmt: null,
     hinweise: z.hinweise,
     erklaerung: z.erklaerung,
     bild: z.bild,
@@ -271,7 +310,7 @@ function zuZeile(e: AufgabenEntwurf) {
     art: e.art,
     stufe: e.stufe,
     frage: sauber(e.frage),
-    inhalt: { antworten: e.antworten.map(sauber), richtig: e.richtig, mischen: e.mischen },
+    inhalt: e.art === 'stimmt' ? { stimmt: e.stimmt } : { antworten: e.antworten.map(sauber), richtig: e.richtig, mischen: e.mischen },
     hinweise: e.hinweise.map(sauber),
     erklaerung: sauber(e.erklaerung),
     bild: e.bild ? { pfad: e.bild.pfad, alt: sauber(e.bild.alt) } : null,
@@ -294,8 +333,10 @@ export async function hubAufgabenLaden(themaId: string): Promise<HubAufgabe[]> {
 export async function hubAufgabeSpeichern(themaId: string, entwurf: AufgabenEntwurf, id?: string): Promise<void> {
   if (!entwurfGueltig(entwurf)) throw new Error('Bitte prüfe die markierten Felder.')
   const zeile = zuZeile(entwurf)
+  /* Die Art einer bestehenden Aufgabe lässt sich nicht ändern */
+  const { art: _art, ...ohneArt } = zeile
   const { error } = id
-    ? await supabase().from('aufgaben').update(zeile).eq('id', id)
+    ? await supabase().from('aufgaben').update(ohneArt).eq('id', id)
     : await supabase().from('aufgaben').insert({ ...zeile, thema_id: themaId })
   if (error) throw new Error(meldung(error))
 }

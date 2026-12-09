@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
-import { AUFGABENARTEN, antwortEntfernen, artName, entwurfFehler, entwurfKopie, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
+import { AUFGABENARTEN, antwortEntfernen, artName, stimmtRichtig, entwurfFehler, entwurfKopie, entwurfGueltig, leererEntwurf, themennameFehler, verschieben, type AufgabenEntwurf } from './hubAufgaben'
 
 const gut: AufgabenEntwurf = {
   art: 'auswahl',
@@ -9,6 +9,7 @@ const gut: AufgabenEntwurf = {
   antworten: ['Rhein', 'Aare', 'Reuss'],
   richtig: 0,
   mischen: true,
+  stimmt: null,
   hinweise: ['Er fliesst bis in die Nordsee.'],
   erklaerung: 'Der Rhein fliesst durch Basel.',
   bild: null,
@@ -105,5 +106,37 @@ describe('Bilder in der Aufgabe', () => {
     const kopie = entwurfKopie(original)
     kopie.bild!.alt = 'anders'
     expect(original.bild.alt).toBe('Fluss')
+  })
+})
+
+describe('Aufgabe «Stimmt / Stimmt nicht»', () => {
+  const aussage = { ...leererEntwurf('stimmt'), frage: 'Der Rhein fliesst durch Basel.', erklaerung: 'Der Rhein fliesst durch Basel.', stimmt: true }
+
+  it('ist als fertig markiert und hat zwei feste Antworten', () => {
+    expect(AUFGABENARTEN.find((a) => a.id === 'stimmt')?.fertig).toBe(true)
+    expect(leererEntwurf('stimmt')).toMatchObject({ art: 'stimmt', antworten: ['Stimmt', 'Stimmt nicht'], mischen: false, stimmt: null })
+  })
+
+  it('eine vollständige Aussage ist gültig (die festen Antworten werden nicht geprüft)', () => {
+    expect(entwurfGueltig(aussage)).toBe(true)
+    expect(entwurfGueltig({ ...aussage, stimmt: false })).toBe(true)
+  })
+
+  it('leer: Aussage, Wahl «stimmt?» und Erklärung fehlen', () => {
+    const f = entwurfFehler(leererEntwurf('stimmt'))
+    expect(f.frage).toBe('Bitte schreibe eine Aussage.')
+    expect(f.stimmt).toContain('stimmt oder nicht')
+    expect(f.erklaerung).toBeDefined()
+    expect(f.antworten).toBeUndefined()
+    expect(f.antwort).toBeUndefined()
+  })
+
+  it('richtige Antwort: «Stimmt» = 0, «Stimmt nicht» = 1', () => {
+    expect(stimmtRichtig(true)).toBe(0)
+    expect(stimmtRichtig(false)).toBe(1)
+  })
+
+  it('«Auswahl» braucht weiterhin keine Wahl «stimmt?»', () => {
+    expect(entwurfFehler(gut).stimmt).toBeUndefined()
   })
 })

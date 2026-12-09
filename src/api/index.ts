@@ -71,6 +71,8 @@ export {
   entwurfGueltig,
   entwurfKopie,
   AUFGABENARTEN,
+  STIMMT_ANTWORTEN,
+  stimmtRichtig,
   artName,
   antwortEntfernen,
   themennameFehler,

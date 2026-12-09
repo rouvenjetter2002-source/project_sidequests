@@ -251,10 +251,10 @@ export interface EchterEigenerKurs {
     name: string
     aufgaben: {
       id: string
-      art: 'auswahl'
+      art: 'auswahl' | 'stimmt'
       stufe: number
       frage: string
-      inhalt: { antworten: string[]; richtig: number; mischen: boolean }
+      inhalt: { antworten?: string[]; richtig?: number; mischen?: boolean; stimmt?: boolean }
       hinweise: string[]
       erklaerung: string
       bild?: { pfad: string; alt: string } | null
@@ -295,9 +295,10 @@ export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<stri
           stufe: Math.min(7, Math.max(1, a.stufe)) as Stufe,
           frage: a.frage,
           bild: a.bild && bildUrl ? { url: bildUrl, alt: a.bild.alt } : null,
-          antworten: a.inhalt.antworten.map((text) => ({ text, feedback: '' })),
-          richtig: a.inhalt.richtig,
-          mischen: a.inhalt.mischen,
+          /* «Stimmt / Stimmt nicht»: zwei feste Antworten, nie gemischt */
+          antworten: (a.art === 'stimmt' ? ['Stimmt', 'Stimmt nicht'] : (a.inhalt.antworten ?? [])).map((text) => ({ text, feedback: '' })),
+          richtig: a.art === 'stimmt' ? (a.inhalt.stimmt === false ? 1 : 0) : (a.inhalt.richtig ?? 0),
+          mischen: a.art === 'stimmt' ? false : (a.inhalt.mischen ?? true),
           /* Eine Karte mit dem Text der Lehrperson */
           erklaerung: {
             schritte: [],

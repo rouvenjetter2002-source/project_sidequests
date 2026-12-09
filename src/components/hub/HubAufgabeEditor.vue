@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Formular für eine Aufgabe «Auswahl», rechts daneben die Vorschau für Kinder */
+/* Formular für eine Aufgabe («Auswahl» oder «Stimmt / Stimmt nicht»), rechts daneben die Vorschau für Kinder */
 import { computed, ref } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
@@ -47,6 +47,16 @@ const stufe = computed({
   set: (v: string) => (e.value.stufe = Number(v) as Stufe),
 })
 
+const istStimmt = computed(() => e.value.art === 'stimmt')
+const stimmtOptionen = [
+  { id: 'ja', label: 'Die Aussage stimmt' },
+  { id: 'nein', label: 'Die Aussage stimmt nicht' },
+]
+const stimmtWahl = computed({
+  get: () => (e.value.stimmt === null ? '' : e.value.stimmt ? 'ja' : 'nein'),
+  set: (v: string) => (e.value.stimmt = v === 'ja'),
+})
+
 function antwortDazu() {
   if (e.value.antworten.length < ANTWORTEN_MAX) e.value.antworten.push('')
 }
@@ -81,11 +91,25 @@ function speichern() {
           <p class="leise klein">Stufe 1 ist am leichtesten. Die Kinder bekommen zuerst Aufgaben der Stufe 1.</p>
         </fieldset>
 
-        <AppInput v-model="e.frage" label="Frage" :zeilen="3" pflicht :hinweis="`Höchstens ${FRAGE_MAX} Zeichen`" :fehler="fehlerListe.frage" />
+        <AppInput
+          v-model="e.frage"
+          :label="istStimmt ? 'Aussage' : 'Frage'"
+          :zeilen="3"
+          pflicht
+          :hinweis="istStimmt ? `Ein ganzer Satz, den die Kinder beurteilen. Höchstens ${FRAGE_MAX} Zeichen.` : `Höchstens ${FRAGE_MAX} Zeichen`"
+          :fehler="fehlerListe.frage"
+        />
 
-        <HubBildFeld v-model="e.bild" label="Bild zur Frage" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
+        <HubBildFeld v-model="e.bild" :label="istStimmt ? 'Bild zur Aussage' : 'Bild zur Frage'" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
 
-        <fieldset class="gruppe">
+        <fieldset v-if="istStimmt" class="gruppe">
+          <legend>Stimmt die Aussage?</legend>
+          <AppPillGroup v-model="stimmtWahl" :optionen="stimmtOptionen" label="Stimmt die Aussage?" />
+          <p class="leise klein">Die Kinder sehen zwei feste Knöpfe: «Stimmt» und «Stimmt nicht». Sie haben nur einen Versuch.</p>
+          <p v-if="fehlerListe.stimmt" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fehlerListe.stimmt }}</p>
+        </fieldset>
+
+        <fieldset v-else class="gruppe">
           <legend>Antworten <span class="leise">(markiere die richtige)</span></legend>
           <div v-for="(_, i) in e.antworten" :key="i" class="antwort-zeile">
             <label class="richtig-wahl" :title="`Antwort ${BUCHSTABEN[i]} ist richtig`">
