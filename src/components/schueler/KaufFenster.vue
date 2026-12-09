@@ -13,12 +13,14 @@ const emit = defineEmits<{ zu: []; kaufen: []; ausruesten: []; imShop: [] }>()
 
 const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
 const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
+const preisText = (n: number | null) => (n === null ? '–' : zahl(n))
 
 const handy = useHandy()
+/** null: Preis nicht geladen (keine Verbindung), dann kann man nicht kaufen */
 const preis = computed(() => preisVon(props.gegenstand))
 const coins = computed(() => props.start.schueler.coins)
-const reicht = computed(() => props.gratis || coins.value >= preis.value)
-const fehlt = computed(() => Math.max(0, preis.value - coins.value))
+const reicht = computed(() => props.gratis || (preis.value !== null && coins.value >= preis.value))
+const fehlt = computed(() => (preis.value === null ? 0 : Math.max(0, preis.value - coins.value)))
 
 /* Vorschau auf der Spielerkarte: so sieht sie mit dem Gegenstand aus */
 const zeigtKarte = computed(() => ['figur', 'hintergrund', 'rahmen'].includes(props.gegenstand.kategorie))
@@ -94,18 +96,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div v-else-if="nurAnsehen" class="kauf__fuss">
         <div class="kauf__preis">
           <span class="kauf__zahl">Noch nicht im Besitz</span>
-          <span class="kauf__klein">{{ gegenstand.quelle === 'lootbox' ? 'Diesen Gegenstand findest du in einer Loot-Box.' : `Im Shop kostet er ${zahl(preis)} Coins.` }}</span>
+          <span class="kauf__klein">{{ gegenstand.quelle === 'lootbox' ? 'Diesen Gegenstand findest du in einer Loot-Box.' : `Im Shop kostet er ${preisText(preis)} Coins.` }}</span>
         </div>
         <button v-if="gegenstand.quelle !== 'lootbox'" type="button" class="kauf__knopf" @click="emit('imShop')">Im Shop ansehen</button>
       </div>
       <div v-else class="kauf__fuss">
         <div class="kauf__preis">
-          <span class="kauf__zahl"><MuenzeSymbol :size="40" />{{ gratis ? 'Gratis' : zahl(preis) }}</span>
+          <span class="kauf__zahl"><MuenzeSymbol :size="40" />{{ gratis ? 'Gratis' : preisText(preis) }}</span>
           <span v-if="gratis" class="kauf__klein">Als Lehrperson hast du unendlich Coins.</span>
-          <span v-else-if="reicht" class="kauf__klein">Du hast {{ zahl(coins) }} Coins. Danach bleiben dir {{ zahl(coins - preis) }}.</span>
+          <span v-else-if="reicht" class="kauf__klein">Du hast {{ zahl(coins) }} Coins. Danach bleiben dir {{ zahl(coins - (preis ?? 0)) }}.</span>
+          <span v-else-if="preis === null" class="kauf__klein kauf__klein--fehlt">Der Preis fehlt noch. Bitte lade die Seite neu.</span>
           <span v-else class="kauf__klein kauf__klein--fehlt">Du hast {{ zahl(coins) }} Coins. Dir fehlen noch {{ zahl(fehlt) }}.</span>
         </div>
-        <button type="button" class="kauf__knopf" :disabled="!reicht || beschaeftigt" @click="emit('kaufen')">{{ reicht ? 'Kaufen' : 'Zu wenig Coins' }}</button>
+        <button type="button" class="kauf__knopf" :disabled="!reicht || beschaeftigt" @click="emit('kaufen')">{{ reicht ? 'Kaufen' : preis === null ? 'Nicht verfügbar' : 'Zu wenig Coins' }}</button>
       </div>
     </div>
   </div>

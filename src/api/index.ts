@@ -51,6 +51,7 @@ export {
   VORNAME_MAX,
 } from './hubSchueler'
 export type { HubSchueler } from './hubSchueler'
+export { shopPreiseLaden } from './shopPreise'
 export { hubCoinsLaden, hubCoinsGeben, coinsBetrag, COINS_MAX } from './hubCoins'
 export {
   GRUNDKURSE,

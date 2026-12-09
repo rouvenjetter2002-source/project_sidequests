@@ -2,7 +2,7 @@
 /* Shop: Gegenstände mit Coins kaufen. Nach dem Kauf gibt es eine grosse Feier. */
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { api, KATALOG, KATEGORIEN, preisVon, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
+import { api, KATALOG, KATEGORIEN, preisVon, shopPreiseLaden, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { alsGesehenMarkieren } from '../composables/gesehen'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -34,7 +34,7 @@ const beschaeftigt = ref(false)
 const meldung = ref('')
 
 async function laden() {
-  const stand = await api.getGarderobe(testSchuelerId.value)
+  const [stand] = await Promise.all([api.getGarderobe(testSchuelerId.value), shopPreiseLaden()])
   besitz.value = new Set(stand.besitz)
   ausgeruestet.value = { ...stand.ausruestung }
   /* Aus dem Profil: «Im Shop ansehen» öffnet gleich den richtigen Bereich und den Gegenstand */
@@ -54,11 +54,13 @@ const waren = computed(() =>
       g.kategorie === tab.value &&
       (filter.value === 'alle' || g.seltenheit === filter.value) &&
       (besitzFilter.value === 'alle' || (besitzFilter.value === 'meine') === besitz.value.has(g.id)),
-  ).sort((a, b) => preisVon(a) - preisVon(b)),
+  ).sort((a, b) => (preisVon(a) ?? Infinity) - (preisVon(b) ?? Infinity)),
 )
 const imBesitz = computed(() => KATALOG.filter((g) => g.kategorie === tab.value && besitz.value.has(g.id)).length)
 const insgesamt = computed(() => KATALOG.filter((g) => g.kategorie === tab.value).length)
 const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
+/** Preis oder «–», solange er nicht geladen ist */
+const preisText = (n: number | null) => (n === null ? '–' : zahl(n))
 const hochFormat = computed(() => tab.value === 'figur' || tab.value === 'rahmen')
 
 const zaehlerText = computed(() => {
@@ -146,7 +148,7 @@ async function feierAusruesten() {
             <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ SELTENHEIT[g.seltenheit] }}</span>
           </div>
           <template v-if="!besitz.has(g.id)">
-            <span class="ware__preis"><MuenzeSymbol :size="28" />{{ lehrpersonModus ? 'Gratis' : zahl(preisVon(g)) }}</span>
+            <span class="ware__preis"><MuenzeSymbol :size="28" />{{ lehrpersonModus ? 'Gratis' : preisText(preisVon(g)) }}</span>
             <button type="button" class="knopf" @click="kaufen = g">Kaufen</button>
           </template>
           <template v-else>

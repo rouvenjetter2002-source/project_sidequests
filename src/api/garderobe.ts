@@ -1,8 +1,9 @@
 /*
   Die Sammlung (Garderobe): alles, was ein Kind ausrüsten kann.
-  Neuer Gegenstand = ein neuer Eintrag in KATALOG, sonst nichts. Die Seiten lesen nur, was ausgerüstet ist.
+  Neuer Gegenstand = ein neuer Eintrag in KATALOG und sein Preis in der Datenbank (neue Datei in supabase/migrations). Die Seiten lesen nur, was ausgerüstet ist.
   Später kommt dazu, was gekauft oder in einer Loot-Box gefunden wurde. Bis dahin sind zum Ausprobieren alle Gegenstände frei.
 */
+import { shallowRef } from 'vue'
 
 /** Die Bereiche der Sammlung, in der Reihenfolge der Reiter */
 export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'sound' | 'rang' | 'abzeichen'
@@ -68,21 +69,21 @@ export const KATALOG: Gegenstand[] = [
   { id: 'fortschritt-weg', kategorie: 'fortschritt', name: 'Weg', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Ein Weg mit Stationen, auf dem die Figur läuft.' },
   basis('hintergrund-schlicht', 'hintergrund', 'Schlicht', 'Ruhiges Grau.'),
   { id: 'hintergrund-himmelstor', kategorie: 'hintergrund', name: 'Himmelstor', seltenheit: 'episch', quelle: 'shop', text: 'Goldenes Licht über einer Burg in den Wolken.' },
-  { id: 'hintergrund-tiefsee', kategorie: 'hintergrund', name: 'Tiefsee', seltenheit: 'selten', quelle: 'shop', text: 'Licht fällt durch das Wasser auf einen Felsbogen.' },
-  { id: 'hintergrund-uhrwerk', kategorie: 'hintergrund', name: 'Uhrwerk', seltenheit: 'episch', quelle: 'shop', text: 'Riesige Zahnräder um eine leuchtende Kugel.' },
+  { id: 'hintergrund-tiefsee', kategorie: 'hintergrund', name: 'Tiefsee', seltenheit: 'episch', quelle: 'shop', text: 'Licht fällt durch das Wasser auf einen Felsbogen.' },
+  { id: 'hintergrund-uhrwerk', kategorie: 'hintergrund', name: 'Uhrwerk', seltenheit: 'legendaer', quelle: 'shop', text: 'Riesige Zahnräder um eine leuchtende Kugel.' },
   { id: 'hintergrund-sturm', kategorie: 'hintergrund', name: 'Sturm', seltenheit: 'legendaer', quelle: 'shop', text: 'Violette Blitze über der Wüste.' },
   { id: 'hintergrund-stadt', kategorie: 'hintergrund', name: 'Stadt', seltenheit: 'selten', quelle: 'shop', text: 'Eine Hochbahn fährt nachts durch den Regen.' },
   { id: 'hintergrund-eishoehle', kategorie: 'hintergrund', name: 'Eishöhle', seltenheit: 'selten', quelle: 'shop', text: 'Grünes Licht in einer Höhle aus Eis.' },
-  { id: 'hintergrund-duenen', kategorie: 'hintergrund', name: 'Dünen', seltenheit: 'selten', quelle: 'shop', text: 'Goldenes Licht über einer Wüste aus Sand.' },
+  { id: 'hintergrund-duenen', kategorie: 'hintergrund', name: 'Dünen', seltenheit: 'episch', quelle: 'shop', text: 'Goldenes Licht über einer Wüste aus Sand.' },
   { id: 'hintergrund-wald', kategorie: 'hintergrund', name: 'Wald', seltenheit: 'selten', quelle: 'shop', text: 'Sonnenstrahlen fallen durch einen alten Wald.' },
-  { id: 'hintergrund-strand', kategorie: 'hintergrund', name: 'Strand', seltenheit: 'selten', quelle: 'shop', text: 'Türkisfarbenes Wasser und Palmen am Strand.' },
+  { id: 'hintergrund-strand', kategorie: 'hintergrund', name: 'Strand', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Türkisfarbenes Wasser und Palmen am Strand.' },
   { id: 'hintergrund-wiese', kategorie: 'hintergrund', name: 'Blumenwiese', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Eine bunte Wiese mit Blumen und einem See.' },
   basis('rahmen-keiner', 'rahmen', 'Kein Rahmen', 'Die Karte hat keinen Rahmen.'),
   { id: 'rahmen-glas', kategorie: 'rahmen', name: 'Glasrand', seltenheit: 'selten', quelle: 'shop', text: 'Die ganze Karte wirkt wie unter Glas.' },
-  { id: 'rahmen-glow', kategorie: 'rahmen', name: 'Farbglühen', seltenheit: 'episch', quelle: 'shop', text: 'Ein starkes Leuchten, das langsam die Farbe wechselt.' },
-  { id: 'rahmen-gold', kategorie: 'rahmen', name: 'Goldkante', seltenheit: 'episch', quelle: 'shop', text: 'Eine weiche Goldlinie mit warmem Schimmer.' },
+  { id: 'rahmen-glow', kategorie: 'rahmen', name: 'Farbglühen', seltenheit: 'selten', quelle: 'shop', text: 'Ein starkes Leuchten, das langsam die Farbe wechselt.' },
+  { id: 'rahmen-gold', kategorie: 'rahmen', name: 'Goldkante', seltenheit: 'selten', quelle: 'shop', text: 'Eine weiche Goldlinie mit warmem Schimmer.' },
   { id: 'rahmen-prisma', kategorie: 'rahmen', name: 'Prismakante', seltenheit: 'legendaer', quelle: 'shop', text: 'Die Farben fliessen sanft um die Karte.' },
-  { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'selten', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
+  { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'episch', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
@@ -117,14 +118,19 @@ export function darstellung(a: Ausruestung) {
   }
 }
 
-/** Preis im Shop in Coins: richtet sich nach Seltenheit; Figuren sind etwas teurer. Basis-Gegenstände gibt es gratis. */
-export function preisVon(g: Gegenstand): number {
+/* Die Preise stehen nur in der Datenbank (Tabelle shop_preise) und werden beim Öffnen des Shops geladen (shopPreise.ts).
+   Reaktiv, damit die Seiten die Preise zeigen, sobald sie da sind. */
+const preise = shallowRef(new Map<string, number>())
+
+/** Preise aus der Datenbank übernehmen */
+export function preiseSetzen(liste: { gegenstand: string; preis: number }[]) {
+  preise.value = new Map(liste.map((z) => [z.gegenstand, z.preis]))
+}
+
+/** Preis im Shop in Coins. Basis-Gegenstände sind gratis. null: Preis (noch) unbekannt, dann kann man ihn nicht kaufen. */
+export function preisVon(g: Gegenstand): number | null {
   if (g.quelle === 'basis') return 0
-  const figur = g.kategorie === 'figur'
-  const preise: Record<Seltenheit, number> = figur
-    ? { gewoehnlich: 250, selten: 700, episch: 1500, legendaer: 3000 }
-    : { gewoehnlich: 150, selten: 400, episch: 800, legendaer: 1600 }
-  return preise[g.seltenheit]
+  return preise.value.get(g.id) ?? null
 }
 
 /** Rang-Schild eines Fachs als Gegenstand: «rang-mathe-3» = Gold in Mathe */

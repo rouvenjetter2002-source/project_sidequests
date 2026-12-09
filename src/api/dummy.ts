@@ -8,6 +8,7 @@ import type { Api } from './index'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
+import { shopPreiseLaden } from './shopPreise'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
@@ -1089,16 +1090,17 @@ export const dummyApi: Api = {
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },
-  kaufeGegenstand: (schuelerId, gegenstandId, gratis = false) => {
+  kaufeGegenstand: async (schuelerId, gegenstandId, gratis = false) => {
+    await shopPreiseLaden()
     const s = schueler.find((x) => x.id === schuelerId)
     const g = gegenstandVon(gegenstandId)
-    if (!s || !g || g.quelle === 'basis' || besitzVon(schuelerId).includes(g.id)) return Promise.resolve(null)
+    if (!s || !g || g.quelle === 'basis' || besitzVon(schuelerId).includes(g.id)) return null
     const preis = preisVon(g)
-    if (!gratis && s.coins < preis) return Promise.resolve(null)
-    if (!gratis) s.coins -= preis
+    if (!gratis && (preis === null || s.coins < preis)) return null
+    if (!gratis && preis !== null) s.coins -= preis
     gekauft[schuelerId] = [...(gekauft[schuelerId] ?? []), g.id]
     speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
-    return Promise.resolve({ coins: s.coins, besitz: besitzVon(schuelerId) })
+    return { coins: s.coins, besitz: besitzVon(schuelerId) }
   },
   kaufeHinweis: (schuelerId, preis) => {
     const s = schueler.find((x) => x.id === schuelerId)
