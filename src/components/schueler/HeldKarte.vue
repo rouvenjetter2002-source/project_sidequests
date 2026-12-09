@@ -5,7 +5,6 @@ import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import { figurKarten, hintergrundBilder, masseFuerRahmen, symbolBilder } from '../../assets/design'
 import { useHandy } from '../../composables/handy'
-import SpielerName from './SpielerName.vue'
 import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
 
@@ -92,7 +91,7 @@ const fensterPos = computed(() => ({
 
     <div class="links" :class="{ 'links--neuling': neuling }">
       <RangSchild :rang="start.rang" />
-      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]"><SpielerName :text="s.spielername" :stil="s.namenStil" /></h1>
+      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
           <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>
@@ -211,6 +210,23 @@ const fensterPos = computed(() => ({
   font-weight: 700;
 }
 .name--lang { font-size: var(--text-held-name-lang); }
+/* Farbverlauf-Namen: unten Platz lassen, damit g, p und y nicht abgeschnitten werden */
+.name--minze, .name--gold { padding-bottom: 0.18em; margin-bottom: -0.18em; }
+.name--minze {
+  background: var(--name-minze);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: var(--name-minze-filter);
+}
+.name--gold {
+  background: var(--name-gold);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: var(--name-gold-filter);
+}
+.name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
 .name--neuling { font-size: 116px; }
 .zahlen { display: flex; gap: 34px; align-items: center; }
 .zahl { display: flex; align-items: center; gap: 10px; }

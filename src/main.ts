@@ -4,7 +4,6 @@ import './styles/tokens.css'
 import './styles/kursfarben.css'
 import './styles/base.css'
 import './styles/rahmen.css'
-import './styles/namen.css'
 import App from './App.vue'
 import { router } from './router'
 
