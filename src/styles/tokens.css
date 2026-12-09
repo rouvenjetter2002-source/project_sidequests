@@ -405,7 +405,8 @@
   --woche-rand: rgba(255, 255, 255, 0.07);
   --woche-schatten: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
   --woche-aus: #0e1729;
-  --woche-an: radial-gradient(circle at 50% 35%, #ffd06a 0%, #ff8a2a 70%, #c8470f 100%);
+  --woche-an: radial-gradient(circle at 50% 40%, #3b2616 0%, #1c1209 100%);
+  --woche-an-ring: rgba(255, 150, 60, 0.75);
   --woche-leuchten: rgba(255, 138, 42, 0.55);
   --woche-heute: #7ff0d6;
   /* Rangliste */

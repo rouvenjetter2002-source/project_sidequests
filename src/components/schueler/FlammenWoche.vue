@@ -33,7 +33,7 @@ p { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); }
 .tag { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .tag__flamme { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: var(--woche-aus); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.45); }
 .tag__flamme img { width: 34px; height: 34px; object-fit: contain; filter: grayscale(1) brightness(0.55); opacity: 0.55; }
-.tag--an .tag__flamme { background: var(--woche-an); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 0 22px var(--woche-leuchten); }
+.tag--an .tag__flamme { background: var(--woche-an); box-shadow: inset 0 0 0 2px var(--woche-an-ring), 0 0 22px var(--woche-leuchten); }
 .tag--an .tag__flamme img { filter: drop-shadow(0 0 8px var(--woche-leuchten)); opacity: 1; width: 40px; height: 40px; }
 .tag--heute .tag__flamme { outline: 3px solid var(--woche-heute); outline-offset: 3px; }
 .tag--kommt .tag__flamme img { opacity: 0.3; }
