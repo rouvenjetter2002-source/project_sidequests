@@ -454,7 +454,7 @@ watch(
           </div>
           <p class="lobby__zahl"><span>{{ rangliste.length }}</span> {{ rangliste.length === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
           <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Kinder, die dabei sind">
-            <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" />
+            <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" />
           </TransitionGroup>
           <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage</p>
         </div>
@@ -1037,7 +1037,8 @@ watch(
 .lobby__hinweis li span { display: grid; place-items: center; flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-weight: var(--gewicht-fett); }
 .lobby__zahl { margin: 0; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); }
 .lobby__zahl span { font-size: calc(var(--text-seite) * 1.4); font-weight: var(--gewicht-fett); color: var(--farbe-akzent); }
-.kinder { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; max-width: 80rem; }
+.kinder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; max-width: 70rem; }
+@media (max-width: 800px) { .kinder { grid-template-columns: minmax(0, 1fr); } }
 .kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
 .kind-enter-from { opacity: 0; transform: translateY(1.5rem) scale(0.6); }
 @media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }

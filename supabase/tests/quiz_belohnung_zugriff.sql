@@ -76,6 +76,7 @@ select public.hub_quiz_erklaerung_zeigen(v::uuid, true) from merk where k = 'qui
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 insert into ergebnis select 'Kind: Erklärung erscheint', (public.hub_quiz_kind_stand(v::uuid) -> 'erklaerung' ->> 'titel') = 'Rhein' from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
+insert into ergebnis select 'Tafel: Kind mit Sterne-Stand', jsonb_typeof((public.hub_quiz_lehrer_stand(v::uuid) -> 'teilnehmer' -> 0 -> 'stand')) = 'array' from merk where k = 'quiz';
 insert into ergebnis select 'Tafel: Kind mit Ausrüstungs-Angabe', jsonb_typeof((public.hub_quiz_lehrer_stand(v::uuid) -> 'teilnehmer' -> 0 -> 'ausruestung')) = 'object' from merk where k = 'quiz';
 insert into ergebnis select 'Namen an der Tafel: standardmässig ja', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'namenZeigen') = 'true' from merk where k = 'quiz';
 select public.hub_quiz_namen_setzen(v::uuid, false) from merk where k = 'quiz';

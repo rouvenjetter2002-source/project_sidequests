@@ -33,7 +33,9 @@ export interface QuizTeilnehmer {
   /** Hat bei der aktuellen Frage schon geantwortet */
   beantwortet: boolean
   /** Was das Kind trägt (für die Karte auf der Tafel) */
-  ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null }
+  ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }
+  /** Sterne pro Thema (für den Rang) */
+  stand?: { thema: string; sterne: number }[]
 }
 
 export interface QuizLehrerStand {
@@ -190,3 +192,6 @@ export const quizErklaerungKarte = (quizId: string, karte: number) =>
 
 export const quizNamenSetzen = (quizId: string, zeigen: boolean) =>
   aufrufen<void>('hub_quiz_namen_setzen', { p_quiz: quizId, p_zeigen: zeigen })
+
+/** Rang eines Kindes für die Anzeige (gewählter Rang, sonst der höchste aus den Sternen) */
+export { rangFuerRangliste as quizKindRang } from './dummy'
