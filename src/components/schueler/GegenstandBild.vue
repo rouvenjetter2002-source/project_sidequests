@@ -1,6 +1,5 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
-import SpielerName from './SpielerName.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { figurKarten, hintergrundBilder } from '../../assets/design'
 import RahmenLicht from './RahmenLicht.vue'
@@ -45,7 +44,6 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
     <span v-else-if="id === 'rahmen-keiner'" class="keiner">–</span>
     <span v-else-if="id.startsWith('rahmen-')" class="minikarte" :class="[id.replace('rahmen-', 'rahmen-'), { 'rahmen-linie': id !== 'rahmen-glas' }]"><RahmenLicht /></span>
     <span v-else-if="id === 'namen-schlicht'" class="namen">Aa</span>
-    <span v-else-if="id.startsWith('namen-')" class="namen namen--bild"><SpielerName text="Rakete" :stil="id.slice(6)" /></span>
 
     <span v-else-if="id === 'effekt-keiner'" class="keiner">–</span>
     <div v-else-if="id === 'effekt-konfetti'" class="konfetti"><span /><span /><span /><span /><span /><span /></div>
@@ -76,8 +74,6 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .schlicht { width: 100%; height: 100%; background: var(--farbe-seite); }
 .minikarte { position: relative; height: 70%; aspect-ratio: 1440 / 1980; border-radius: 6% / 4.36%; background: var(--platzhalter-flaeche); --rs: 0.3; overflow: visible; }
 .namen { font-size: 30px; font-weight: 700; color: var(--farbe-text); }
-.namen--bild { font-size: 46px; color: var(--farbe-text-hell); }
-.bild:has(.namen--bild) { background: linear-gradient(180deg, #566a8d, #3a4c6c); }
 .keiner { font-size: 34px; }
 .konfetti { position: relative; width: 70%; height: 60%; }
 .konfetti span { position: absolute; width: 10px; height: 5px; border-radius: 2px; background: var(--aufg-gold-1); }

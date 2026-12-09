@@ -21,7 +21,7 @@ const reicht = computed(() => props.gratis || coins.value >= preis.value)
 const fehlt = computed(() => Math.max(0, preis.value - coins.value))
 
 /* Vorschau auf der Spielerkarte: so sieht sie mit dem Gegenstand aus */
-const zeigtKarte = computed(() => ['figur', 'hintergrund', 'rahmen', 'namen'].includes(props.gegenstand.kategorie))
+const zeigtKarte = computed(() => ['figur', 'hintergrund', 'rahmen'].includes(props.gegenstand.kategorie))
 const vorschauStart = computed<SchuelerStart>(() => {
   const g = props.gegenstand
   const s = props.start.schueler
@@ -33,7 +33,6 @@ const vorschauStart = computed<SchuelerStart>(() => {
       figur: g.kategorie === 'figur' ? name : s.figur,
       hintergrund: g.kategorie === 'hintergrund' ? name : s.hintergrund,
       rahmen: g.kategorie === 'rahmen' ? name : s.rahmen,
-      namenStil: g.kategorie === 'namen' ? (name as typeof s.namenStil) : s.namenStil,
     },
   }
 })

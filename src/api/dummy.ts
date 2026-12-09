@@ -618,7 +618,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       figur: darstellungVon(s.id).figur,
       hintergrund: darstellungVon(s.id).hintergrund,
       rahmen: ausruestungen[s.id]?.rahmen ? darstellungVon(s.id).rahmen : s.rahmen,
-      namenStil: ausruestungen[s.id]?.namen ? darstellungVon(s.id).namen : s.namenStil,
+      namenStil: s.namenStil,
     },
     rang: gewaehlterRang(s) ?? (rang ? { fachName: 'Mathematik', rang } : null),
     kurse,
