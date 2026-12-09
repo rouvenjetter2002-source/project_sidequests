@@ -1,0 +1,127 @@
+/*
+  Live-Quiz (Supabase): Die Lehrperson startet ein Quiz für eine Klasse, die Kinder machen mit.
+  Die Seiten fragen alle 1.5 Sekunden den Stand ab. Lösung und Punkte rechnet nur die Datenbank.
+*/
+import { supabase } from './supabase'
+
+export type QuizStatus = 'lobby' | 'frage' | 'auswertung' | 'ende'
+
+export const QUIZ_ANZAHL = [5, 10, 15, 20] as const
+export const QUIZ_SEKUNDEN = [10, 20, 30, 45, 60] as const
+/** So oft fragen die Seiten den Stand ab (Millisekunden) */
+export const QUIZ_ABFRAGE_MS = 1500
+
+export interface QuizFrage {
+  frage: string
+  art: 'auswahl' | 'stimmt' | 'mehrfach'
+  antworten: string[]
+  /** Nur bei Mehrfachauswahl mit «Anzahl verraten» */
+  anzahlRichtig: number | null
+  bild: { pfad: string; alt: string } | null
+  /** Nummern der richtigen Antworten, erst in der Auswertung da */
+  richtig?: number[]
+}
+
+export interface QuizTeilnehmer {
+  id: string
+  name: string
+  punkte: number
+  /** Hat bei der aktuellen Frage schon geantwortet */
+  beantwortet: boolean
+}
+
+export interface QuizLehrerStand {
+  status: QuizStatus
+  /** Nummer der aktuellen Frage (0 = erste), in der Lobby -1 */
+  nr: number
+  anzahl: number
+  sekunden: number
+  thema: string
+  /** Sekunden, die noch bleiben (nur während der Frage) */
+  rest: number | null
+  frage: QuizFrage | null
+  /** Nummer der Antwort → wie viele Kinder sie gewählt haben (nur in der Auswertung) */
+  verteilung: Record<string, number> | null
+  richtigAnzahl: number | null
+  teilnehmer: QuizTeilnehmer[]
+}
+
+export interface QuizKindStand {
+  status: QuizStatus
+  nr: number
+  anzahl: number
+  sekunden: number
+  thema: string
+  dabei: boolean
+  rest: number | null
+  frage: QuizFrage | null
+  beantwortet: boolean
+  meineAntwort: number | number[] | null
+  richtig: boolean | null
+  punkteDiese: number | null
+  punkte: number
+  rang: number
+  teilnehmerZahl: number
+  beste: { name: string; punkte: number }[] | null
+}
+
+export interface QuizAktiv {
+  id: string
+  thema: string
+  status: QuizStatus
+}
+
+/** Verständliche Fehlertexte statt der Kennwörter der Datenbank */
+export function quizFehlerText(e: unknown): string {
+  const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : ''
+  if (m.includes('keine_aufgaben')) return 'In diesem Thema gibt es noch keine passenden Aufgaben. Das Live-Quiz braucht «Auswahl», «Stimmt / Stimmt nicht» oder «Mehrfachauswahl».'
+  if (m.includes('klasse_unbekannt')) return 'Diese Klasse gibt es nicht.'
+  if (m.includes('thema_unbekannt')) return 'Dieses Thema gibt es nicht.'
+  if (m.includes('quiz_unbekannt')) return 'Dieses Quiz gibt es nicht mehr.'
+  if (m.includes('frage_vorbei')) return 'Die Zeit für diese Frage ist vorbei.'
+  if (m.includes('nicht_dabei')) return 'Du bist bei diesem Quiz nicht dabei.'
+  return m || 'Etwas hat nicht geklappt. Bitte versuche es noch einmal.'
+}
+
+async function aufrufen<T>(name: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase().rpc(name, args)
+  if (error) throw new Error(quizFehlerText(error))
+  return data as T
+}
+
+/* ---------- Lehrperson ---------- */
+export const quizStarten = (klasseId: string, themaId: string, anzahl: number, sekunden: number) =>
+  aufrufen<string>('hub_quiz_starten', { p_klasse: klasseId, p_thema: themaId, p_anzahl: anzahl, p_sekunden: sekunden })
+export const quizWeiter = (quizId: string) => aufrufen<void>('hub_quiz_weiter', { p_quiz: quizId })
+export const quizBeenden = (quizId: string) => aufrufen<void>('hub_quiz_beenden', { p_quiz: quizId })
+export const quizLehrerStand = (quizId: string) => aufrufen<QuizLehrerStand>('hub_quiz_lehrer_stand', { p_quiz: quizId })
+
+/* ---------- Kinder ---------- */
+export const quizAktiv = () => aufrufen<QuizAktiv | null>('hub_quiz_aktiv')
+export const quizBeitreten = (quizId: string) => aufrufen<void>('hub_quiz_beitreten', { p_quiz: quizId })
+export const quizKindStand = (quizId: string) => aufrufen<QuizKindStand>('hub_quiz_kind_stand', { p_quiz: quizId })
+export const quizAntworten = (quizId: string, antwort: number | number[]) => aufrufen<void>('hub_quiz_antworten', { p_quiz: quizId, p_antwort: antwort })
+
+/* ---------- Anzeige ---------- */
+
+/** Der Hinweis über den Antworten */
+export function quizHilfeText(f: QuizFrage): string {
+  if (f.art === 'mehrfach') return f.anzahlRichtig ? `Wähle ${f.anzahlRichtig === 1 ? '1 Antwort' : `${f.anzahlRichtig} Antworten`}.` : 'Wähle alle richtigen Antworten.'
+  return ''
+}
+
+/** Sekunden als ganze Zahl nach oben gerundet (so zeigt der Countdown nie 0, solange noch Zeit bleibt) */
+export function restSekunden(rest: number | null): number {
+  return rest === null ? 0 : Math.max(0, Math.ceil(rest))
+}
+
+/** Ordnet Teilnehmer: viele Punkte zuerst, bei gleichen Punkten nach Name */
+export function nachPunkten<T extends { name: string; punkte: number }>(liste: T[]): T[] {
+  return [...liste].sort((a, b) => b.punkte - a.punkte || a.name.localeCompare(b.name, 'de-CH'))
+}
+
+/** Anteil der Zeit, der noch bleibt (0 bis 1, für den Balken) */
+export function zeitAnteil(rest: number | null, sekunden: number): number {
+  if (rest === null || sekunden <= 0) return 0
+  return Math.min(1, Math.max(0, rest / sekunden))
+}

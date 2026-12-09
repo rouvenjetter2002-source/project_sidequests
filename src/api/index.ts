@@ -87,6 +87,7 @@ export {
   HINWEISE_MAX,
 } from './hubAufgaben'
 export * from './arten'
+export * from './hubQuiz'
 export {
   EINHEIT_MAX,
   FEHLER_ZAHLEN_MAX,
