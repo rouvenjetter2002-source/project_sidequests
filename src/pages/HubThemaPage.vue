@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: ein Thema eines eigenen Kurses mit seinen Aufgaben (Liste und Editor) */
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
@@ -27,6 +27,7 @@ import {
 } from '../api'
 
 const route = useRoute()
+const router = useRouter()
 const kursId = computed(() => String(route.params.kursId ?? ''))
 const themaId = computed(() => String(route.params.themaId ?? ''))
 
@@ -87,6 +88,25 @@ function editorZu() {
   vielleichtUngebraucht.clear()
 }
 
+/* Der Editor hat einen eigenen Schritt im Verlauf (?editor=1): «Zurück» im Browser schliesst ihn und führt zur Aufgabenliste, nicht zur Themenliste */
+function editorOeffnen(b: NonNullable<typeof bearbeitung.value>) {
+  bearbeitung.value = b
+  router.push({ query: { ...route.query, editor: '1' } })
+}
+
+/** Editor per Knopf schliessen (Abbrechen) */
+function editorSchliessen() {
+  if (route.query.editor) router.back()
+  else editorZu()
+}
+
+watch(
+  () => route.query.editor,
+  (v) => {
+    if (!v && bearbeitung.value) editorZu()
+  },
+)
+
 function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
   const { id: _id, themaId: _themaId, ...entwurf } = a
   return entwurfKopie(entwurf)
@@ -107,18 +127,18 @@ function artGewaehlt(id: string) {
   /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
   if (filter.value !== 'alle') start.stufe = Number(filter.value) as AufgabenEntwurf['stufe']
   speicherFehler.value = ''
-  bearbeitung.value = { start, titel: `Neue Aufgabe: ${artName(art.id)}` }
+  editorOeffnen({ start, titel: `Neue Aufgabe: ${artName(art.id)}` })
 }
 
 function bearbeiten(a: HubAufgabe) {
   speicherFehler.value = ''
   for (const p of bilderVon(a)) vielleichtUngebraucht.add(p)
-  bearbeitung.value = { id: a.id, start: entwurfVon(a), titel: `Aufgabe bearbeiten: ${artName(a.art)}` }
+  editorOeffnen({ id: a.id, start: entwurfVon(a), titel: `Aufgabe bearbeiten: ${artName(a.art)}` })
 }
 
 function kopieren(a: HubAufgabe) {
   speicherFehler.value = ''
-  bearbeitung.value = { start: entwurfVon(a), titel: 'Kopie bearbeiten' }
+  editorOeffnen({ start: entwurfVon(a), titel: 'Kopie bearbeiten' })
 }
 
 async function speichern(entwurf: AufgabenEntwurf) {
@@ -128,6 +148,7 @@ async function speichern(entwurf: AufgabenEntwurf) {
   try {
     await hubAufgabeSpeichern(themaId.value, entwurf, bearbeitung.value?.id)
     editorZu()
+    if (route.query.editor) router.replace({ query: {} })
     await laden()
   } catch (e) {
     speicherFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
@@ -170,6 +191,7 @@ watch(
   () => {
     laedt.value = true
     editorZu()
+    if (route.query.editor) router.replace({ query: {} })
     laden()
   },
   { immediate: true },
@@ -208,7 +230,7 @@ watch(
         :fehler="speicherFehler"
         class="editor"
         @speichern="speichern"
-        @abbrechen="editorZu"
+        @abbrechen="editorSchliessen"
         @hochgeladen="vielleichtUngebraucht.add($event)"
       />
 
