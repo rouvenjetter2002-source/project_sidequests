@@ -315,6 +315,14 @@ watch(
 )
 const uhr = useQuizUhr(stand)
 const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
+/* Welche Ansicht gerade zu sehen ist: wechselt sie, blendet die Tafel weich über */
+const ansicht = computed(() => {
+  const s = stand.value
+  if (!s) return ''
+  if (s.status === 'frage') return vorlauf.value ? `vorlauf${s.nr}` : `frage${s.nr}`
+  if (s.status === 'auswertung') return `${phase.value === 'rangliste' ? 'rangliste' : 'ergebnis'}${s.nr}`
+  return s.status
+})
 const countdown = computed(() => restSekunden(uhr.rest.value))
 /* Letzte 5 Sekunden der Frage: roter Rand pulsiert */
 const eilt = computed(() => stand.value?.status === 'frage' && !vorlauf.value && uhr.rest.value !== null && uhr.rest.value <= 5)
@@ -522,6 +530,8 @@ watch(
           <p v-if="abfrageFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Verbindung: {{ abfrageFehler }}</p>
 
           <main class="tafel-voll__inhalt">
+        <Transition name="ansicht" mode="out-in">
+        <div :key="ansicht" class="ansicht">
         <!-- Lobby -->
         <div v-if="stand.status === 'lobby'" class="lobby">
           <div class="lobby__hinweis">
@@ -539,7 +549,7 @@ watch(
         </div>
 
         <!-- Vorlauf: 3, 2, 1 -->
-        <QuizVorlauf v-else-if="vorlauf" :sekunden="uhr.startIn.value" :kopf="`Frage ${stand.nr + 1} von ${stand.anzahl}`" fuss="Mach dich bereit!" />
+        <QuizVorlauf v-else-if="vorlauf" :sekunden="uhr.startIn.value" :kopf="`Frage ${stand.nr + 1} von ${stand.anzahl}`" :nr="stand.nr" :anzahl="stand.anzahl" :thema="stand.thema" fuss="Mach dich bereit!" />
 
         <!-- Frage an der Tafel -->
         <template v-else-if="stand.status === 'frage' && stand.frage">
@@ -611,6 +621,8 @@ watch(
         </div>
 
             <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
+        </div>
+        </Transition>
           </main>
 
           <nav class="steuerleiste" :class="{ 'steuerleiste--weg': !leisteSichtbar }" aria-label="Steuerung">
@@ -1116,6 +1128,14 @@ watch(
 @media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }
 
 .leiste { display: flex; align-items: center; gap: var(--abstand-4); }
+
+/* ---------- Weiche Übergänge zwischen den Ansichten ---------- */
+.ansicht { display: flex; flex-direction: column; gap: 1.2rem; flex: 1; }
+.ansicht-enter-active { transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.ansicht-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
+.ansicht-enter-from { opacity: 0; transform: translateY(1.6rem) scale(0.98); }
+.ansicht-leave-to { opacity: 0; transform: translateY(-0.8rem) scale(0.99); }
+@media (prefers-reduced-motion: reduce) { .ansicht-enter-active, .ansicht-leave-active { transition: opacity 0.2s; } .ansicht-enter-from, .ansicht-leave-to { transform: none; } }
 
 /* ---------- Vollbild-Tafel ---------- */
 .tafel-voll {
