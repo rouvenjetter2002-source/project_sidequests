@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: Live-Quiz. Starten, Lobby, Fragen, Auswertung, Rangliste. Die Kinder machen auf ihrem Gerät mit. */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
@@ -10,6 +10,7 @@ import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
 import { useQuizUhr } from '../composables/quizUhr'
 import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
+import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
   grundkursFragen,
@@ -213,6 +214,20 @@ async function weiter() {
   }
 }
 
+/* Tastatur: Leertaste oder Pfeil rechts = weiter (Frage beenden, nächste Frage); nicht während «3, 2, 1» und nicht in der Lobby */
+function taste(e: KeyboardEvent) {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+  if (e.key !== ' ' && e.key !== 'ArrowRight') return
+  const ziel = e.target as HTMLElement | null
+  if (ziel && (ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.tagName === 'BUTTON' || ziel.isContentEditable)) return
+  const s = stand.value
+  if (!s || s.status === 'lobby' || s.status === 'ende' || vorlauf.value || s.erklaerungOffen) return
+  e.preventDefault()
+  void weiter()
+}
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => window.removeEventListener('keydown', taste))
+
 async function beenden() {
   if (!quizId.value) return
   try {
@@ -261,6 +276,8 @@ const podest = computed(() => {
     .filter((e) => e.kinder.length > 0)
 })
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
+/* Während der Frage nach Namen geordnet, damit niemand den Stand der Rangliste erraten kann */
+const nachName = computed(() => [...rangliste.value].sort((a, b) => a.name.localeCompare(b.name, 'de-CH')))
 const hatGeantwortet = computed(() => rangliste.value.filter((t) => t.beantwortet).length)
 const uhr = useQuizUhr(stand)
 const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
@@ -461,6 +478,26 @@ watch(
 
         <!-- Vorlauf: 3, 2, 1 -->
         <QuizVorlauf v-else-if="vorlauf" :sekunden="uhr.startIn.value" :kopf="`Frage ${stand.nr + 1} von ${stand.anzahl}`" fuss="Mach dich bereit!" />
+
+        <!-- Frage an der Tafel -->
+        <template v-else-if="stand.status === 'frage' && stand.frage">
+          <QuizTafelFrage
+            :frage="stand.frage"
+            :bild-url="bildUrl"
+            :nr="stand.nr"
+            :anzahl="stand.anzahl"
+            :thema="stand.thema"
+            :countdown="countdown"
+            :anteil="zeitAnteil(uhr.rest.value, stand.sekunden)"
+            :teilnehmer="nachName"
+            :namen-zeigen="stand.namenZeigen"
+          />
+          <div class="leiste">
+            <AppButton :text="weiterLaeuft ? 'Einen Moment …' : 'Frage beenden'" :gesperrt="weiterLaeuft" @click="weiter" />
+            <p class="leise klein">Leertaste oder Pfeil rechts beendet die Frage.</p>
+          </div>
+          <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
+        </template>
 
         <!-- Frage und Auswertung -->
         <div v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage" class="spiel">
@@ -1043,4 +1080,5 @@ watch(
 .kind-enter-from { opacity: 0; transform: translateY(1.5rem) scale(0.6); }
 @media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }
 
+.leiste { display: flex; align-items: center; gap: var(--abstand-4); }
 </style>

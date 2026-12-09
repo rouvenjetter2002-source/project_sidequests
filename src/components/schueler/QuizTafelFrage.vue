@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { BASIS_AUSRUESTUNG, darstellung, quizHilfeText, type QuizFrage, type QuizTeilnehmer } from '../../api'
+import { figurKarten } from '../../assets/design'
+import BruchText from './BruchText.vue'
+import FigurPlatzhalter from './FigurPlatzhalter.vue'
+
+/* Die Frage an der Tafel: sieht aus wie im Solo-Modus und bei den Kindern, nur gross. Nur zum Anschauen. */
+const props = defineProps<{
+  frage: QuizFrage
+  bildUrl?: string
+  nr: number
+  anzahl: number
+  thema: string
+  countdown: number
+  /** Anteil der Zeit, der noch übrig ist (0 bis 1) */
+  anteil: number
+  teilnehmer: QuizTeilnehmer[]
+  namenZeigen: boolean
+}>()
+
+const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
+const FARBEN = ['a', 'b', 'c', 'd', 'e', 'f']
+const knapp = computed(() => props.countdown <= 5)
+const fertig = computed(() => props.teilnehmer.filter((t) => t.beantwortet).length)
+const figurVon = (t: QuizTeilnehmer) => {
+  const a = Object.fromEntries(Object.entries(t.ausruestung ?? {}).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>
+  const f = darstellung({ ...BASIS_AUSRUESTUNG, ...a }).figur
+  return f ? figurKarten[f] : undefined
+}
+</script>
+
+<template>
+  <section class="tafel" data-thema="schueler" aria-label="Frage">
+    <header class="tafel__kopf">
+      <span>{{ thema }}</span>
+      <span>Frage {{ nr + 1 }} von {{ anzahl }}</span>
+    </header>
+
+    <div class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
+      <span class="zeit__zahl" :class="{ 'zeit__zahl--knapp': knapp }">{{ countdown }}</span>
+      <span class="zeit__balken"><span class="zeit__fuell" :class="{ 'zeit__fuell--knapp': knapp }" :style="{ width: `${Math.round(anteil * 100)}%` }" /></span>
+    </div>
+
+    <div class="frage-zeile" :class="{ 'frage-zeile--bild': bildUrl }">
+      <h1 class="frage"><BruchText :text="frage.frage" /></h1>
+      <img v-if="bildUrl" :src="bildUrl" :alt="frage.bild?.alt ?? ''" class="bild" />
+    </div>
+    <p v-if="quizHilfeText(frage)" class="hilfe">{{ quizHilfeText(frage) }}</p>
+
+    <ul class="antworten">
+      <li v-for="(a, i) in frage.antworten" :key="i" class="antwort" :class="`antwort--${FARBEN[i]}`">
+        <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
+        <span class="antwort__text"><BruchText :text="a" /></span>
+      </li>
+    </ul>
+
+    <footer class="stand">
+      <p class="stand__zahl"><strong>{{ fertig }}</strong> von {{ teilnehmer.length }} haben geantwortet</p>
+      <ul v-if="namenZeigen" class="chips" aria-label="Wer hat schon geantwortet?">
+        <li v-for="t in teilnehmer" :key="t.id" class="chip" :class="{ 'chip--da': t.beantwortet }">
+          <span class="chip__karte">
+            <img v-if="figurVon(t)" :src="figurVon(t)" alt="" />
+            <FigurPlatzhalter v-else />
+          </span>
+          <span class="chip__name">{{ t.name }}</span>
+        </li>
+      </ul>
+      <span v-else class="stand__balken"><span :style="{ width: teilnehmer.length ? `${Math.round((fertig / teilnehmer.length) * 100)}%` : '0%' }" /></span>
+    </footer>
+  </section>
+</template>
+
+<style scoped>
+.tafel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.6rem 2rem 1.4rem;
+  border-radius: 1.4rem;
+  background: var(--aufg-flaeche, linear-gradient(180deg, #1b2c48, #0e1930));
+  color: var(--aufg-frage-text);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.tafel__kopf { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.3rem; font-weight: 600; opacity: 0.8; }
+.zeit { display: flex; align-items: center; gap: 1.2rem; }
+.zeit__zahl { min-width: 2.2ch; font-size: 3.2rem; font-weight: 800; text-align: right; line-height: 1; transition: color 0.3s; }
+.zeit__zahl--knapp { color: #ff6b6b; }
+.zeit__balken { flex: 1; height: 1.4rem; border-radius: 0.7rem; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.zeit__fuell { display: block; height: 100%; border-radius: inherit; background: var(--aufg-antwort-a-1); transition: width 0.12s linear, background 0.4s; }
+.zeit__fuell--knapp { background: #ff5252; }
+.frage-zeile { display: flex; align-items: center; gap: 2rem; }
+.frage-zeile--bild { justify-content: space-between; }
+.frage { margin: 0; flex: 1; font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.15; text-wrap: pretty; }
+.bild { flex: none; max-width: 38%; max-height: 18rem; padding: 0.6rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.95); object-fit: contain; }
+.hilfe { margin: 0; font-size: 1.5rem; opacity: 0.85; }
+.antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
+.antwort {
+  --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
+  display: flex; align-items: center; gap: 1.3rem; min-height: 7.5rem; padding: 0.8rem 1.6rem;
+  border-radius: 1rem; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 0.35rem 0 var(--kante);
+  font-size: clamp(1.9rem, 3.2vw, 2.8rem); font-weight: 700; overflow-wrap: anywhere;
+}
+.antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
+.antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
+.antwort__buchstabe { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 4.2rem; height: 4.2rem; border-radius: 1rem; background: var(--aufg-buchstabe-flaeche); color: var(--bu); font-size: 2.3rem; }
+.stand { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 0.4rem; }
+.stand__zahl { margin: 0; font-size: 1.5rem; font-weight: 600; opacity: 0.9; }
+.stand__zahl strong { font-size: 2rem; color: var(--aufg-antwort-a-1); }
+.stand__balken { display: block; height: 0.9rem; border-radius: 0.45rem; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.stand__balken span { display: block; height: 100%; background: var(--aufg-antwort-a-1); transition: width 0.4s; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.chip { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 1rem 0.3rem 0.35rem; border-radius: 0.8rem; background: rgba(255, 255, 255, 0.07); opacity: 0.4; filter: grayscale(0.8); transition: opacity 0.4s, filter 0.4s, transform 0.4s, background 0.4s; }
+.chip--da { opacity: 1; filter: none; background: rgba(127, 240, 214, 0.2); box-shadow: inset 0 0 0 2px #7ff0d6; transform: scale(1.04); }
+.chip__karte { display: block; width: 2.4rem; aspect-ratio: 1440 / 1980; overflow: hidden; border-radius: 0.35rem; background: var(--platzhalter-flaeche); }
+.chip__karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.chip__name { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 800px) { .antworten { grid-template-columns: 1fr; } .frage-zeile--bild { flex-direction: column; } .bild { max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .chip, .zeit__fuell { transition: none; } }
+</style>
