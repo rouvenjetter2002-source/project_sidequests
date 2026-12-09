@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { aktuellesKind, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
@@ -116,7 +116,7 @@ watch(
     const daten = await api.getSchuelerStart(id)
     /* Inhalte sind noch Beispieldaten. Der Name kommt schon vom echten Kind. */
     if (daten && echt) {
-      daten.schueler = { ...daten.schueler, spielername: anzeigename(echt) }
+      daten.schueler = { ...daten.schueler, spielername: echt.vorname }
     }
     start.value = daten
     geladen.value = true
@@ -140,7 +140,7 @@ async function waehleStartfigur(figurId: string) {
       return
     }
     const daten = await api.getSchuelerStart(ECHTES_KIND_ID)
-    if (daten && kind.value) startRoh.value = { ...daten, schueler: { ...daten.schueler, spielername: anzeigename(kind.value) } }
+    if (daten && kind.value) startRoh.value = { ...daten, schueler: { ...daten.schueler, spielername: kind.value.vorname } }
     startfigurOffen.value = false
   } finally {
     startfigurLaeuft.value = false

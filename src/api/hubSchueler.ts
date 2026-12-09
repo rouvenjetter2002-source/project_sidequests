@@ -21,6 +21,24 @@ export function anzeigename(s: { vorname: string; initial: string }): string {
   return `${s.vorname} ${s.initial}.`
 }
 
+/**
+  Der kürzeste eindeutige Name jedes Kindes einer Klasse (gleiche Reihenfolge wie die Liste):
+  «Mia», wenn der Vorname nur einmal vorkommt; sonst mit dem Anfang des Nachnamens,
+  so kurz wie möglich: «Julian G.», «Julian R.»; bei gleichem Anfang mehr Buchstaben: «Julian We.», «Julian Wi.».
+*/
+export function eindeutigeNamen(liste: { vorname: string; initial: string }[]): string[] {
+  const schluessel = (v: string) => v.trim().replace(/\s+/g, ' ').toLowerCase()
+  const anfang = (i: string, n: number) => i.replace(/\.$/, '').slice(0, n).toLowerCase()
+  return liste.map((k) => {
+    const gleich = liste.filter((j) => j !== k && schluessel(j.vorname) === schluessel(k.vorname))
+    if (gleich.length === 0) return k.vorname
+    const vollLaenge = k.initial.replace(/\.$/, '').length
+    let n = 1
+    while (n < vollLaenge && gleich.some((j) => anfang(j.initial, n) === anfang(k.initial, n))) n += 1
+    return `${k.vorname} ${k.initial.replace(/\.$/, '').slice(0, n)}.`
+  })
+}
+
 /** Fehlertext für den Vornamen, oder null, wenn er passt */
 export function vornameFehler(vorname: string): string | null {
   const v = vorname.trim().replace(/\s+/g, ' ')

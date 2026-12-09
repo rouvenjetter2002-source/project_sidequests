@@ -9,6 +9,7 @@
 import type { Api } from './index'
 import type { LektionLauf } from './types'
 import { supabase } from './supabase'
+import { eindeutigeNamen } from './hubSchueler'
 import { hubBildAdressen } from './hubBilder'
 import { lektionZusammenfassung } from './hubLernen'
 import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
@@ -201,7 +202,10 @@ export function mitEchtemKind(basis: Api): Api {
       if (!echt(schuelerId)) return basis.getKlassenkameraden(schuelerId)
       const { data, error } = await supabase().rpc('hub_kind_klassenkameraden')
       if (error || !data) return []
-      const liste = data as { id: string; name: string; coins: number }[]
+      const alle = data as { id: string; vorname: string; initial: string; coins: number; ich: boolean }[]
+      /* Die Namen werden zusammen mit dem Kind selbst eindeutig gemacht, gezeigt werden nur die anderen */
+      const namen = eindeutigeNamen(alle)
+      const liste = alle.map((k, i) => ({ ...k, name: namen[i] ?? k.vorname })).filter((k) => !k.ich)
       for (const k of liste) kameradenNamen.set(k.id, k.name)
       return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins }))
     },

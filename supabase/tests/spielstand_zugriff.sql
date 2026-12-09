@@ -69,7 +69,7 @@ select public.hub_ausruestung_zuruecksetzen();
 insert into ergebnis select 'Ausrüstung zurückgesetzt', ausruestung = '{}' from public.hub_kind_spielstand();
 
 -- Duell: Kind 1 gegen Kind 3 (gleiche Klasse)
-insert into ergebnis select 'Mitschüler sichtbar, fremde Klasse nicht', count(*) = 1 and bool_and(name = 'Testdrei M.') from public.hub_kind_klassenkameraden();
+insert into ergebnis select 'Mitschüler sichtbar, fremde Klasse nicht', count(*) = 1 and bool_and(vorname = 'Testdrei' and initial = 'M') from public.hub_kind_klassenkameraden() where not ich;
 do $$ begin perform public.hub_duell_starten('00000000-0000-0000-0000-0000000000c2', 'mathe', 'm2', 10); insert into ergebnis values ('kein Duell gegen fremde Klasse', false);
   exception when raise_exception then insert into ergebnis values ('kein Duell gegen fremde Klasse', true); end $$;
 do $$ begin perform public.hub_duell_starten('00000000-0000-0000-0000-0000000000c3', 'mathe', 'm2', 7); insert into ergebnis values ('nur erlaubte Einsätze', false);

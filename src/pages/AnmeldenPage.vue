@@ -6,7 +6,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
-import { aktuellesKind, anzeigename, codeBereinigen, klasseZumCode, meldeKindAn, namenVorschlaege, type KlasseZumCode, type KlassenKind } from '../api'
+import { aktuellesKind, codeBereinigen, eindeutigeNamen, klasseZumCode, meldeKindAn, namenVorschlaege, type KlasseZumCode, type KlassenKind } from '../api'
 
 const router = useRouter()
 
@@ -92,10 +92,17 @@ async function codePruefen() {
   }
 }
 
-/** Namen, die es in der Klasse mehrmals gibt: dort zusätzlich den Benutzernamen zeigen */
+/** Kürzester eindeutiger Name jedes Kindes: «Mia», bei gleichen Vornamen «Julian G.» oder «Julian We.» */
+const kurzNamen = computed(() => {
+  const kinder = klasse.value?.kinder ?? []
+  const namen = eindeutigeNamen(kinder)
+  return new Map(kinder.map((k, i) => [k.benutzername, namen[i] ?? k.vorname]))
+})
+const kurzName = (k: KlassenKind) => kurzNamen.value.get(k.benutzername) ?? k.vorname
+/** Bleibt ein Name trotzdem doppelt (gleiche Buchstaben), hilft der Benutzername */
 const doppelteNamen = computed(() => {
   const anzahl = new Map<string, number>()
-  for (const k of klasse.value?.kinder ?? []) anzahl.set(anzeigename(k), (anzahl.get(anzeigename(k)) ?? 0) + 1)
+  for (const name of kurzNamen.value.values()) anzahl.set(name, (anzahl.get(name) ?? 0) + 1)
   return new Set([...anzahl].filter(([, n]) => n > 1).map(([name]) => name))
 })
 
@@ -174,8 +181,8 @@ async function anmelden(name: string) {
           <ul v-if="vorschlaege.length" class="namen" aria-label="Passende Namen">
             <li v-for="k in vorschlaege" :key="k.benutzername">
               <button type="button" class="name-knopf" @click="waehle(k)">
-                <span class="name-knopf__name">{{ anzeigename(k) }}</span>
-                <span v-if="doppelteNamen.has(anzeigename(k))" class="name-knopf__zusatz">{{ k.benutzername }}</span>
+                <span class="name-knopf__name">{{ kurzName(k) }}</span>
+                <span v-if="doppelteNamen.has(kurzName(k))" class="name-knopf__zusatz">{{ k.benutzername }}</span>
               </button>
             </li>
           </ul>
@@ -189,7 +196,7 @@ async function anmelden(name: string) {
           <AppIcon name="winkel-links" :size="18" />
           Das bin ich nicht
         </button>
-        <h1>Hallo {{ anzeigename(kind) }}</h1>
+        <h1>Hallo {{ kind.vorname }}</h1>
         <form class="formular" novalidate @submit.prevent="anmelden(kind.benutzername)">
           <AppInput v-model="passwort" label="Passwort" typ="password" autocomplete="current-password" pflicht />
           <p v-if="fehler" class="meldung" role="alert">

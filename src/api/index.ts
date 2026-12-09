@@ -42,6 +42,7 @@ export {
   hubSchuelerLoeschen,
   hubKlassenSetzen,
   anzeigename,
+  eindeutigeNamen,
   vornameFehler,
   initialFehler,
   gleicherName,
