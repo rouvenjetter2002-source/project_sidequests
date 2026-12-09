@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/* Formular für eine Aufgabe «Auswahl», rechts daneben die Vorschau für Kinder */
+/* Formular für eine Aufgabe (alle Aufgabenarten), rechts daneben die Vorschau für Kinder */
 import { computed, ref } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppToggle from '../ui/AppToggle.vue'
 import AppIcon from '../../icons/AppIcon.vue'
+import HubArtFelder from './HubArtFelder.vue'
 import HubAufgabeVorschau from './HubAufgabeVorschau.vue'
 import HubBildFeld from './HubBildFeld.vue'
 import {
@@ -14,7 +15,10 @@ import {
   ANTWORTEN_MIN,
   entwurfFehler,
   entwurfKopie,
+  EINHEIT_MAX,
   ERKLAERUNG_MAX,
+  FEHLER_ZAHLEN_MAX,
+  FEHLERTEXT_MAX,
   FRAGE_MAX,
   HINWEISE_MAX,
   type AufgabenEntwurf,
@@ -45,6 +49,25 @@ const stufen = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe 
 const stufe = computed({
   get: () => String(e.value.stufe),
   set: (v: string) => (e.value.stufe = Number(v) as Stufe),
+})
+
+const istStimmt = computed(() => e.value.art === 'stimmt')
+const istZahl = computed(() => e.value.art === 'zahl')
+
+function zahlFehlerDazu() {
+  if (e.value.zahlFehler.length < FEHLER_ZAHLEN_MAX) e.value.zahlFehler.push({ wert: '', text: '' })
+}
+
+function zahlFehlerWeg(i: number) {
+  e.value.zahlFehler.splice(i, 1)
+}
+const stimmtOptionen = [
+  { id: 'ja', label: 'Die Aussage stimmt' },
+  { id: 'nein', label: 'Die Aussage stimmt nicht' },
+]
+const stimmtWahl = computed({
+  get: () => (e.value.stimmt === null ? '' : e.value.stimmt ? 'ja' : 'nein'),
+  set: (v: string) => (e.value.stimmt = v === 'ja'),
 })
 
 function antwortDazu() {
@@ -81,11 +104,53 @@ function speichern() {
           <p class="leise klein">Stufe 1 ist am leichtesten. Die Kinder bekommen zuerst Aufgaben der Stufe 1.</p>
         </fieldset>
 
-        <AppInput v-model="e.frage" label="Frage" :zeilen="3" pflicht :hinweis="`Höchstens ${FRAGE_MAX} Zeichen`" :fehler="fehlerListe.frage" />
+        <AppInput
+          v-model="e.frage"
+          :label="istStimmt ? 'Aussage' : 'Frage'"
+          :zeilen="3"
+          pflicht
+          :hinweis="istStimmt ? `Ein ganzer Satz, den die Kinder beurteilen. Höchstens ${FRAGE_MAX} Zeichen.` : `Höchstens ${FRAGE_MAX} Zeichen`"
+          :fehler="fehlerListe.frage"
+        />
 
-        <HubBildFeld v-model="e.bild" label="Bild zur Frage" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
+        <HubBildFeld v-model="e.bild" :label="istStimmt ? 'Bild zur Aussage' : 'Bild zur Frage'" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
+        <p v-if="e.art === 'bildstelle'" class="leise klein">Bei «Stelle im Bild» ist das Bild die Aufgabe: Die Kinder tippen darauf.</p>
 
-        <fieldset class="gruppe">
+        <fieldset v-if="istStimmt" class="gruppe">
+          <legend>Stimmt die Aussage?</legend>
+          <AppPillGroup v-model="stimmtWahl" :optionen="stimmtOptionen" label="Stimmt die Aussage?" />
+          <p class="leise klein">Die Kinder sehen zwei feste Knöpfe: «Stimmt» und «Stimmt nicht». Sie haben nur einen Versuch.</p>
+          <p v-if="fehlerListe.stimmt" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fehlerListe.stimmt }}</p>
+        </fieldset>
+
+        <HubArtFelder v-else-if="e.neu" :neu="e.neu" :fehler="fehlerListe.neu ?? {}" :bild-pfad="e.bild?.pfad ?? null" />
+
+        <template v-else-if="istZahl">
+          <fieldset class="gruppe">
+            <legend>Richtige Zahl</legend>
+            <div class="zahl-zeile">
+              <AppInput v-model="e.zahlWert" label="Richtige Zahl" pflicht class="zahl-feld" :fehler="fehlerListe.zahlWert" />
+              <AppInput v-model="e.zahlEinheit" label="Einheit (freiwillig)" class="zahl-feld" :fehler="fehlerListe.zahlEinheit" :hinweis="`zum Beispiel cm, höchstens ${EINHEIT_MAX} Zeichen`" />
+              <AppInput v-model="e.zahlToleranz" label="Ungefähr reicht (freiwillig)" class="zahl-feld" :fehler="fehlerListe.zahlToleranz" hinweis="so weit daneben ist noch richtig" />
+            </div>
+            <p class="leise klein">Dezimalzahlen mit Punkt oder Komma, zum Beispiel 0.75. Die Kinder dürfen beides tippen. Ohne «Ungefähr reicht» muss die Zahl genau stimmen.</p>
+          </fieldset>
+
+          <fieldset class="gruppe">
+            <legend>Typische Fehler <span class="leise">(freiwillig, höchstens {{ FEHLER_ZAHLEN_MAX }})</span></legend>
+            <p class="leise klein">Eine falsche Zahl, die Kinder oft tippen, mit einem Satz dazu. Beispiel: Zahl 2, Satz «Du hast gerechnet 7 - 5. Hier musst du aber plus rechnen.»</p>
+            <div v-for="(z, i) in e.zahlFehler" :key="i" class="antwort-zeile">
+              <AppInput v-model="z.wert" :label="`Falsche Zahl ${i + 1}`" class="zahl-feld" />
+              <AppInput v-model="z.text" :label="`Satz dazu ${i + 1}`" :hinweis="`Höchstens ${FEHLERTEXT_MAX} Zeichen`" :fehler="fehlerListe.zahlFehler?.[i]" class="antwort-feld" />
+              <button type="button" class="rund rund--gefahr" :aria-label="`Typischen Fehler ${i + 1} entfernen`" title="Entfernen" @click="zahlFehlerWeg(i)">
+                <AppIcon name="papierkorb" :size="18" />
+              </button>
+            </div>
+            <AppButton v-if="e.zahlFehler.length < FEHLER_ZAHLEN_MAX" text="Typischen Fehler hinzufügen" icon="plus" variante="sekundaer" groesse="klein" class="links" @click="zahlFehlerDazu" />
+          </fieldset>
+        </template>
+
+        <fieldset v-else class="gruppe">
           <legend>Antworten <span class="leise">(markiere die richtige)</span></legend>
           <div v-for="(_, i) in e.antworten" :key="i" class="antwort-zeile">
             <label class="richtig-wahl" :title="`Antwort ${BUCHSTABEN[i]} ist richtig`">
@@ -219,6 +284,17 @@ function speichern() {
   display: flex;
   align-items: flex-end;
   gap: var(--abstand-2);
+}
+
+.zahl-feld {
+  flex: 0 0 var(--zahl-feld-breite);
+  min-width: 0;
+}
+
+.zahl-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-3);
 }
 
 .antwort-feld {

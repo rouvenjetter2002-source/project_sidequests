@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Anmeldung der Kinder: Klassen-Code -> eigenen Namen antippen -> Passwort. Oder direkt mit Benutzername. */
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -26,7 +26,10 @@ function leseCode(): string {
   }
 }
 
-const code = ref(leseCode())
+/* Ein Link mit ?code=K7F3QA geht direkt zur Namenswahl dieser Klasse */
+const route = useRoute()
+const ausLink = typeof route.query.code === 'string' ? codeBereinigen(route.query.code) : ''
+const code = ref(ausLink.length === 6 ? ausLink : leseCode())
 const klasse = ref<KlasseZumCode | null>(null)
 const kind = ref<KlassenKind | null>(null)
 const passwort = ref('')
@@ -37,9 +40,18 @@ const suche = ref('')
 onMounted(async () => {
   /* Schon angemeldet? Dann direkt weiter */
   try {
-    if (await aktuellesKind()) await router.replace('/schueler')
+    if (await aktuellesKind()) {
+      await router.replace('/schueler')
+      return
+    }
   } catch {
     /* keine Verbindung: Anmeldeseite trotzdem zeigen */
+  }
+  /* Der Code ist schon bekannt (zuletzt benutzt oder aus einem Link): gleich zur Namenswahl.
+     Klappt das nicht, bleibt die Code-Eingabe stehen, ohne Fehlermeldung. */
+  if (codeBereinigen(code.value).length === 6) {
+    await codePruefen()
+    if (schritt.value === 'code') fehler.value = ''
   }
 })
 

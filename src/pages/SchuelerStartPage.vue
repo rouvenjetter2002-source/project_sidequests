@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, type ZuletztEintrag } from '../api'
+import { api, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
@@ -11,6 +12,18 @@ import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
+
+/* Live-Quiz: läuft eines für meine Klasse? Nur für angemeldete Kinder; ohne Anmeldung (Beispiel-Kinder) hört das Fragen nach dem ersten Fehler auf. */
+let quizAus = false
+const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
+  if (quizAus) return null
+  try {
+    return await quizAktiv()
+  } catch {
+    quizAus = true
+    return null
+  }
+}, 3000)
 const figurWechsel = ref(false)
 const router = useRouter()
 
@@ -27,6 +40,11 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <FlammenWoche :woche="start.woche" :serie="start.schueler.serie" class="flammen" />
+
+    <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
+      <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>
+      <span class="quiz-banner__knopf">Mitmachen</span>
+    </RouterLink>
 
     <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
       <div class="kopfzeile">
@@ -61,6 +79,29 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
 </template>
 
 <style scoped>
+.quiz-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: var(--aufg-knopf-flaeche);
+  box-shadow: var(--aufg-knopf-schatten);
+  color: var(--aufg-knopf-text);
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.quiz-banner__knopf {
+  flex: none;
+  padding: 8px 18px;
+  border-radius: 10px;
+  background: var(--aufg-knopf-text);
+  color: var(--aufg-frage-text);
+}
+
 .abschnitt--kurse {
   flex: 0 0 auto;
 }

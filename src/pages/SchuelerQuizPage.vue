@@ -1,0 +1,472 @@
+<script setup lang="ts">
+/* Live-Quiz auf dem Gerät des Kindes: mitmachen, antworten, Auswertung, Rangliste */
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import BruchText from '../components/schueler/BruchText.vue'
+import { useAbfrage } from '../composables/abfrage'
+import {
+  QUIZ_ABFRAGE_MS,
+  quizAntworten,
+  quizBeitreten,
+  quizBildAdresse,
+  quizHilfeText,
+  quizKindStand,
+  restSekunden,
+  zeitAnteil,
+} from '../api'
+
+const route = useRoute()
+const router = useRouter()
+const quizId = computed(() => String(route.params.quizId ?? ''))
+const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
+const FARBEN = ['a', 'b', 'c', 'd', 'e', 'f']
+
+const beigetreten = ref(false)
+const startFehler = ref('')
+
+async function beitreten() {
+  try {
+    await quizBeitreten(quizId.value)
+    beigetreten.value = true
+  } catch (e) {
+    startFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+  }
+}
+beitreten()
+
+const { stand, fehler, jetzt } = useAbfrage(async () => (beigetreten.value ? quizKindStand(quizId.value) : null), QUIZ_ABFRAGE_MS)
+watch(beigetreten, () => jetzt())
+
+/* ---------- Antworten ---------- */
+const gewaehlt = ref<number[]>([])
+const sendet = ref(false)
+const sendeFehler = ref('')
+
+/* Bei jeder neuen Frage von vorn */
+watch(
+  () => [stand.value?.nr, stand.value?.status === 'frage'],
+  () => {
+    gewaehlt.value = []
+    sendeFehler.value = ''
+  },
+)
+
+async function abschicken(antwort: number | number[]) {
+  if (sendet.value || !stand.value || stand.value.beantwortet || stand.value.status !== 'frage') return
+  sendet.value = true
+  sendeFehler.value = ''
+  try {
+    await quizAntworten(quizId.value, antwort)
+    await jetzt()
+  } catch (e) {
+    sendeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+    await jetzt()
+  } finally {
+    sendet.value = false
+  }
+}
+
+function tippe(i: number) {
+  const f = stand.value?.frage
+  if (!f || stand.value?.beantwortet) return
+  if (f.art === 'mehrfach') {
+    gewaehlt.value = gewaehlt.value.includes(i) ? gewaehlt.value.filter((x) => x !== i) : [...gewaehlt.value, i]
+  } else {
+    abschicken(i)
+  }
+}
+
+/* Die gewählten Antworten: bei Mehrfachauswahl aus der Anzeige, sonst die abgegebene */
+const meine = computed<number[]>(() => {
+  const a = stand.value?.meineAntwort
+  if (stand.value?.beantwortet && a !== null && a !== undefined) return Array.isArray(a) ? a : [a]
+  return gewaehlt.value
+})
+const istRichtig = (i: number) => stand.value?.frage?.richtig?.includes(i) ?? false
+
+const countdown = computed(() => restSekunden(stand.value?.rest ?? null))
+const zeitBreite = computed(() => `${Math.round(zeitAnteil(stand.value?.rest ?? null, stand.value?.sekunden ?? 1) * 100)}%`)
+const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
+
+/* Bild der Frage */
+const bildUrl = ref<string | undefined>()
+watch(
+  /* Als Text vergleichen: jede Abfrage liefert ein neues Objekt, das Bild soll aber nicht jedes Mal neu geladen werden */
+  () => JSON.stringify(stand.value?.frage?.bild ?? null),
+  async () => {
+    const bild = stand.value?.frage?.bild
+    bildUrl.value = undefined
+    if (!bild) return
+    try {
+      bildUrl.value = await quizBildAdresse(bild)
+    } catch {
+      /* ohne Bild weiter */
+    }
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <section class="quiz">
+    <p v-if="startFehler" class="meldung" role="alert">{{ startFehler }}</p>
+    <p v-else-if="!stand && !fehler" class="warte">Live-Quiz wird geladen …</p>
+    <p v-else-if="!stand" class="meldung" role="alert">{{ fehler }}</p>
+
+    <template v-else>
+      <div class="karte">
+        <p class="kopf">
+          <span>{{ stand.thema }}</span>
+          <span v-if="stand.status === 'frage' || stand.status === 'auswertung'">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
+          <span v-if="stand.status !== 'lobby'" class="punkte">{{ stand.punkte }} Punkte</span>
+        </p>
+
+        <!-- Lobby -->
+        <div v-if="stand.status === 'lobby'" class="mitte">
+          <h1>Du bist dabei!</h1>
+          <p class="gross">Gleich geht es los. Warte, bis die Lehrperson das Quiz beginnt.</p>
+          <p class="klein">{{ stand.teilnehmerZahl }} {{ stand.teilnehmerZahl === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
+        </div>
+
+        <!-- Frage -->
+        <template v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage">
+          <div v-if="stand.status === 'frage'" class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
+            <span class="zeit__zahl">{{ countdown }}</span>
+            <span class="zeit__balken"><span class="zeit__fuell" :style="{ width: zeitBreite }" /></span>
+          </div>
+          <h1 class="frage"><BruchText :text="stand.frage.frage" /></h1>
+          <p v-if="quizHilfeText(stand.frage) && stand.status === 'frage'" class="klein">{{ quizHilfeText(stand.frage) }}</p>
+          <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
+
+          <div class="antworten">
+            <button
+              v-for="(a, i) in stand.frage.antworten"
+              :key="i"
+              type="button"
+              class="antwort"
+              :class="[
+                `antwort--${FARBEN[i]}`,
+                {
+                  'antwort--gewaehlt': meine.includes(i) && stand.status === 'frage',
+                  'antwort--blass': stand.status === 'frage' && stand.beantwortet && !meine.includes(i),
+                  'antwort--richtig': stand.status === 'auswertung' && istRichtig(i),
+                  'antwort--falsch': stand.status === 'auswertung' && meine.includes(i) && !istRichtig(i),
+                  'antwort--weg': stand.status === 'auswertung' && !istRichtig(i) && !meine.includes(i),
+                },
+              ]"
+              :disabled="stand.status !== 'frage' || stand.beantwortet || sendet"
+              :aria-pressed="stand.frage.art === 'mehrfach' ? meine.includes(i) : undefined"
+              @click="tippe(i)"
+            >
+              <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
+              <span><BruchText :text="a" /></span>
+            </button>
+          </div>
+
+          <button v-if="stand.status === 'frage' && stand.frage.art === 'mehrfach' && !stand.beantwortet" type="button" class="knopf" :disabled="!gewaehlt.length || sendet" @click="abschicken(gewaehlt)">Antworten</button>
+          <p v-if="sendeFehler" class="meldung" role="alert">{{ sendeFehler }}</p>
+          <p v-if="stand.status === 'frage' && stand.beantwortet" class="klein" role="status">Antwort abgegeben. Warte auf die anderen …</p>
+
+          <!-- Auswertung -->
+          <div v-if="stand.status === 'auswertung'" class="auswertung" :class="{ 'auswertung--richtig': stand.richtig, 'auswertung--falsch': !stand.richtig }" role="status">
+            <p class="auswertung__titel">
+              <template v-if="stand.richtig">Richtig! +{{ stand.punkteDiese }} Punkte</template>
+              <template v-else-if="stand.beantwortet">Leider falsch.</template>
+              <template v-else>Keine Antwort abgegeben.</template>
+            </p>
+            <p>Du bist auf Platz {{ stand.rang }} von {{ stand.teilnehmerZahl }}.</p>
+            <p class="klein">{{ letzte ? 'Gleich kommt das Ergebnis.' : 'Gleich kommt die nächste Frage.' }}</p>
+          </div>
+        </template>
+
+        <!-- Ende -->
+        <div v-else-if="stand.status === 'ende'" class="mitte">
+          <h1>Das Quiz ist fertig!</h1>
+          <p class="gross">Du hast Platz {{ stand.rang }} von {{ stand.teilnehmerZahl }} mit {{ stand.punkte }} Punkten.</p>
+          <ol v-if="stand.beste" class="beste" aria-label="Die Besten">
+            <li v-for="(b, i) in stand.beste" :key="i"><span class="beste__platz">{{ i + 1 }}</span> {{ b.name }} <span class="beste__punkte">{{ b.punkte }}</span></li>
+          </ol>
+          <button type="button" class="knopf" @click="router.push('/schueler')">Zur Startseite</button>
+        </div>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.quiz {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--aufg-frage-text);
+}
+
+.quiz p,
+.quiz h1 {
+  margin: 0;
+}
+
+.warte {
+  font-size: 22px;
+}
+
+.meldung {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--aufg-falsch-1);
+  color: var(--aufg-frage-text);
+  font-weight: 700;
+}
+
+.karte {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+  padding: 18px 28px 22px;
+  border-radius: 12px;
+  background: var(--aufg-karte);
+  box-shadow: var(--aufg-buehne-schatten);
+}
+
+.kopf {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  font-size: 18px;
+  opacity: 0.85;
+}
+
+.punkte {
+  font-weight: 700;
+}
+
+.mitte {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 0;
+  text-align: center;
+}
+
+.mitte h1,
+.frage {
+  font-size: 34px;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.gross {
+  font-size: 24px;
+}
+
+.klein {
+  font-size: 18px;
+  opacity: 0.85;
+}
+
+.zeit {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.zeit__zahl {
+  min-width: 2.5ch;
+  font-size: 34px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.zeit__balken {
+  flex: 1;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.zeit__fuell {
+  display: block;
+  height: 100%;
+  background: var(--aufg-antwort-a-1);
+  transition: width 1.5s linear;
+}
+
+.bild {
+  align-self: center;
+  max-width: 100%;
+  max-height: 260px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  object-fit: contain;
+}
+
+.antworten {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.antwort {
+  --a1: var(--aufg-antwort-a-1);
+  --a2: var(--aufg-antwort-a-2);
+  --kante: var(--aufg-antwort-a-kante);
+  --bu: var(--aufg-antwort-a-buchstabe);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 84px;
+  box-sizing: border-box;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--a1), var(--a2));
+  box-shadow: 0 4px 0 var(--kante);
+  color: var(--aufg-frage-text);
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
+.antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
+
+.antwort:disabled {
+  cursor: default;
+}
+
+.antwort:not(:disabled):hover {
+  filter: brightness(1.05);
+}
+
+.antwort:focus-visible {
+  outline: 4px solid var(--aufg-frage-text);
+  outline-offset: 3px;
+}
+
+.antwort--gewaehlt {
+  outline: 5px solid var(--aufg-frage-text);
+  outline-offset: 3px;
+}
+
+.antwort--blass,
+.antwort--weg {
+  opacity: 0.35;
+}
+
+.antwort--richtig {
+  box-shadow: none;
+  outline: 5px solid var(--aufg-richtig-ring);
+  outline-offset: 3px;
+}
+
+.antwort--falsch {
+  box-shadow: none;
+  outline: 5px solid var(--aufg-falsch-ring);
+  outline-offset: 3px;
+}
+
+.antwort__buchstabe {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  background: var(--aufg-buchstabe-flaeche);
+  color: var(--bu);
+  font-size: 24px;
+}
+
+.knopf {
+  align-self: center;
+  width: 260px;
+  height: 66px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--aufg-knopf-flaeche);
+  box-shadow: var(--aufg-knopf-schatten);
+  color: var(--aufg-knopf-text);
+  font: inherit;
+  font-size: 23px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.knopf:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.auswertung {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  border: 3px solid var(--aufg-falsch-rand);
+  font-size: 20px;
+}
+
+.auswertung--richtig {
+  border-color: var(--aufg-richtig-rand);
+}
+
+.auswertung__titel {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.beste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 280px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 22px;
+}
+
+.beste li {
+  display: flex;
+  gap: 14px;
+}
+
+.beste__platz {
+  min-width: 2ch;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.beste__punkte {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .antworten {
+    grid-template-columns: 1fr;
+  }
+
+  .karte {
+    padding: 14px 16px 18px;
+  }
+
+  .frage,
+  .mitte h1 {
+    font-size: 26px;
+  }
+}
+</style>

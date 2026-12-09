@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: ein Thema eines eigenen Kurses mit seinen Aufgaben (Liste und Editor) */
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
@@ -10,6 +10,7 @@ import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
 import {
   artName,
   AUFGABENARTEN,
+  entwurfKopie,
   hubAufgabeLoeschen,
   hubBilderAufraeumen,
   hubAufgabenLaden,
@@ -17,6 +18,8 @@ import {
   hubKursLaden,
   hubThemaLaden,
   leererEntwurf,
+  neuKurz,
+  zahlMitEinheit,
   type AufgabenEntwurf,
   type HubAufgabe,
   type HubKurs,
@@ -24,6 +27,7 @@ import {
 } from '../api'
 
 const route = useRoute()
+const router = useRouter()
 const kursId = computed(() => String(route.params.kursId ?? ''))
 const themaId = computed(() => String(route.params.themaId ?? ''))
 
@@ -84,8 +88,28 @@ function editorZu() {
   vielleichtUngebraucht.clear()
 }
 
+/* Der Editor hat einen eigenen Schritt im Verlauf (?editor=1): «Zurück» im Browser schliesst ihn und führt zur Aufgabenliste, nicht zur Themenliste */
+function editorOeffnen(b: NonNullable<typeof bearbeitung.value>) {
+  bearbeitung.value = b
+  router.push({ query: { ...route.query, editor: '1' } })
+}
+
+/** Editor per Knopf schliessen (Abbrechen) */
+function editorSchliessen() {
+  if (route.query.editor) router.back()
+  else editorZu()
+}
+
+watch(
+  () => route.query.editor,
+  (v) => {
+    if (!v && bearbeitung.value) editorZu()
+  },
+)
+
 function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
-  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, hinweise: [...a.hinweise], erklaerung: a.erklaerung, bild: a.bild ? { ...a.bild } : null, erklaerungBild: a.erklaerungBild ? { ...a.erklaerungBild } : null }
+  const { id: _id, themaId: _themaId, ...entwurf } = a
+  return entwurfKopie(entwurf)
 }
 
 /* ---------- Aufgabenart wählen ---------- */
@@ -96,24 +120,25 @@ function neu() {
 }
 
 function artGewaehlt(id: string) {
-  if (id !== 'auswahl') return
+  const art = AUFGABENARTEN.find((x) => x.id === id)
+  if (!art?.fertig) return
   artWahlOffen.value = false
-  const start = leererEntwurf()
+  const start = leererEntwurf(art.id)
   /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
   if (filter.value !== 'alle') start.stufe = Number(filter.value) as AufgabenEntwurf['stufe']
   speicherFehler.value = ''
-  bearbeitung.value = { start, titel: 'Neue Aufgabe: Auswahl' }
+  editorOeffnen({ start, titel: `Neue Aufgabe: ${artName(art.id)}` })
 }
 
 function bearbeiten(a: HubAufgabe) {
   speicherFehler.value = ''
   for (const p of bilderVon(a)) vielleichtUngebraucht.add(p)
-  bearbeitung.value = { id: a.id, start: entwurfVon(a), titel: 'Aufgabe bearbeiten' }
+  editorOeffnen({ id: a.id, start: entwurfVon(a), titel: `Aufgabe bearbeiten: ${artName(a.art)}` })
 }
 
 function kopieren(a: HubAufgabe) {
   speicherFehler.value = ''
-  bearbeitung.value = { start: entwurfVon(a), titel: 'Kopie bearbeiten' }
+  editorOeffnen({ start: entwurfVon(a), titel: 'Kopie bearbeiten' })
 }
 
 async function speichern(entwurf: AufgabenEntwurf) {
@@ -123,6 +148,7 @@ async function speichern(entwurf: AufgabenEntwurf) {
   try {
     await hubAufgabeSpeichern(themaId.value, entwurf, bearbeitung.value?.id)
     editorZu()
+    if (route.query.editor) router.replace({ query: {} })
     await laden()
   } catch (e) {
     speicherFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
@@ -165,6 +191,7 @@ watch(
   () => {
     laedt.value = true
     editorZu()
+    if (route.query.editor) router.replace({ query: {} })
     laden()
   },
   { immediate: true },
@@ -203,7 +230,7 @@ watch(
         :fehler="speicherFehler"
         class="editor"
         @speichern="speichern"
-        @abbrechen="editorZu"
+        @abbrechen="editorSchliessen"
         @hochgeladen="vielleichtUngebraucht.add($event)"
       />
 
@@ -217,7 +244,7 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">{{ artName(a.art) }} · Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten<template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.neu">Richtig: {{ neuKurz(a.neu) }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
               </button>
               <span class="knoepfe-klein">
                 <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">

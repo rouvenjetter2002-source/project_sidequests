@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, lernzielVon, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
+import { api, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
 import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
+import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -145,6 +146,10 @@ const ordnenFertig = computed(() => !!aufgabe.value?.ordnen && ordnenWahl.value.
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
 const eingabeZahl = ref('')
 const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
+/* «Zahl eingeben» (Aufgaben der Lehrperson): freie Eingabe mit Punkt oder Komma */
+const eingabeFrei = ref('')
+const feldFrei = ref<'' | 'richtig' | 'falsch'>('')
+const freiMeldung = ref('')
 /** Färbe-Aufgabe: welche Teile gerade gefärbt sind */
 const gefaerbt = ref<boolean[]>([])
 const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
@@ -294,6 +299,9 @@ function neueAufgabe() {
   ordnenWartet.value = false
   eingabeZahl.value = ''
   feldZahl.value = ''
+  eingabeFrei.value = ''
+  feldFrei.value = ''
+  freiMeldung.value = ''
 }
 
 /** Nur Ziffern, höchstens 2 Stellen */
@@ -430,6 +438,45 @@ function nurZiffernZahl(e: Event) {
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
+}
+
+function nurZahlZeichen(e: Event) {
+  const el = e.target as HTMLInputElement
+  const t = el.value.replace(/[^0-9.,-]/g, '').slice(0, 12)
+  el.value = t
+  eingabeFrei.value = t
+  feldFrei.value = ''
+  freiMeldung.value = ''
+}
+
+/** Eine der 8 weiteren Aufgabenarten wurde geprüft (nur ein Versuch) */
+function eigeneAbgabe(res: Pruefung) {
+  if (phase.value !== 'frage') return
+  versuchRueck.value = res.rueck
+  antworten(res.richtig ? 0 : 1, document.querySelector<HTMLElement>('.karte'))
+}
+
+function freiEnter() {
+  pruefenFrei(document.querySelector<HTMLElement>('.pruefen'))
+}
+
+/** «Prüfen» bei «Zahl eingeben»: nur ein Versuch. Eine Eingabe, die keine Zahl ist, zählt nicht als Versuch. */
+function pruefenFrei(quelle: HTMLElement | null) {
+  const fz = aufgabe.value?.freieZahl
+  if (!fz || phase.value !== 'frage' || eingabeFrei.value === '') return
+  const n = liesZahl(eingabeFrei.value)
+  if (n === null) {
+    freiMeldung.value = 'Bitte gib eine Zahl ein.'
+    return
+  }
+  if (zahlStimmt(n, fz.wert, fz.toleranz)) {
+    feldFrei.value = 'richtig'
+    antworten(0, quelle)
+    return
+  }
+  feldFrei.value = 'falsch'
+  versuchRueck.value = fz.fehler.find((f) => f.wert === n)?.text ?? ''
+  antworten(1, quelle)
 }
 
 /** «Prüfen» bei der Zahl-Aufgabe: Beim ersten Fehler gibt es eine passende Rückmeldung und noch einen Versuch */
@@ -784,6 +831,11 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.eigeneArt) return
+    if (aufgabe.value.freieZahl) {
+      if (e.key === 'Enter') { e.preventDefault(); pruefenFrei(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.zahl) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenZahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -840,8 +892,10 @@ const frageFaktor = computed(() => {
 const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
+  if (a.eigeneArt) return gewaehlt.value === a.richtig ? '' : versuchRueck.value
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
+  if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : a.zahl.weg ?? `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
@@ -921,14 +975,18 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl }">
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
         </button>
       </div>
 
-      <div v-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
+      <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
+        <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+      </div>
+
+      <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
         <div v-for="(br, k) in [aufgabe.eingabe2.a, aufgabe.eingabe2.b]" :key="k" class="paar">
           <span class="paar__vorher"><BruchText :text="`{${br.z}|${br.n}}`" /></span>
           <span class="paar__gleich" aria-hidden="true">=</span>
@@ -963,6 +1021,15 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.freieZahl" class="eingabe eingabe--frei">
+        <label class="zahlfeld">
+          <input class="feld feld--frei" :class="feldFrei ? `feld--${feldFrei}` : ''" type="text" inputmode="decimal" autocomplete="off" maxlength="12" :value="eingabeFrei" :disabled="phase !== 'frage'" aria-label="Deine Zahl" @input="nurZahlZeichen" @keydown.enter.prevent="freiEnter" />
+          <span v-if="aufgabe.freieZahl.einheit" class="einheit">{{ aufgabe.freieZahl.einheit }}</span>
+        </label>
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeFrei === ''" @pointerup="tippe($event, pruefenFrei)" @click="tippe($event, pruefenFrei)">Prüfen</button>
+        <p v-if="freiMeldung" class="frei-meldung" role="alert">{{ freiMeldung }}</p>
       </div>
 
       <div v-else-if="aufgabe.ordnen" class="eingabe eingabe--ordnen">
@@ -1593,6 +1660,33 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .eingabe--zwei { gap: 20px 56px; }
+.eingabe--frei { gap: 16px 28px; }
+/* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */
+.eingabe--art {
+  display: block;
+  margin-top: 12px;
+  --art-text: var(--aufg-frage-text);
+  --art-leise: rgba(255, 255, 255, 0.72);
+  --art-flaeche: rgba(255, 255, 255, 0.08);
+  --art-rand: rgba(255, 255, 255, 0.4);
+  --art-akzent: #47d1b2;
+  --art-auf-akzent: #05241c;
+  --art-ok: #2fe06b;
+  --art-fehler: #ff6b75;
+  --art-schrift: 22px;
+  --art-haken: 30px;
+  --art-marke: 30px;
+  --art-punkt: 22px;
+  --art-bild-hoehe: 340px;
+  --art-gruppe-hoehe: 120px;
+  --art-platz: 120px;
+}
+.eingabe--art :deep(.pruefen) { min-height: 52px; font-size: 22px; }
+.eingabe--art :deep(.karte), .eingabe--art :deep(.wahl) { min-height: 52px; font-size: 22px; }
+.eingabe--art :deep(.feld), .eingabe--art :deep(.luecke--feld) { font-size: 22px; }
+.feld--frei { width: 220px; }
+.einheit { margin-left: 12px; font-size: 30px; font-weight: 700; color: var(--aufg-frage-text); }
+.frei-meldung { flex-basis: 100%; margin: 0; text-align: center; font-size: 18px; font-weight: 700; color: var(--aufg-falsch-ring); }
 .paar { display: flex; align-items: center; gap: 16px; }
 .paar__vorher { font-size: 40px; font-weight: 800; color: var(--aufg-frage-text); }
 .paar__gleich { font-size: 40px; font-weight: 800; color: var(--aufg-gold-1); }

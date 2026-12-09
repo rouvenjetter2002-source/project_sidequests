@@ -46,6 +46,9 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
 const platzhalter: Record<string, string> = {
   rangliste: 'Hier erscheint bald die Rangliste der Klasse.',
 }
+
+/* Anmelde-Link: öffnet die Anmeldung der Kinder gleich bei der Namenswahl dieser Klasse */
+const origin = window.location.origin
 </script>
 
 <template>
@@ -73,6 +76,8 @@ const platzhalter: Record<string, string> = {
         <span class="code" :title="`Mit diesem Code melden sich die Kinder der Klasse ${klasse.name} an`">
           Klassen-Code <strong>{{ klasse.code }}</strong>
           <KopierKnopf :text="klasse.code" :label="`Code der Klasse ${klasse.name} kopieren`" />
+          <span class="link-name">Anmelde-Link</span>
+          <KopierKnopf :text="`${origin}/anmelden?code=${klasse.code}`" :label="`Anmelde-Link der Klasse ${klasse.name} kopieren`" />
         </span>
       </div>
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" class="reiter" />
@@ -123,6 +128,10 @@ h1 {
   background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
+}
+
+.link-name {
+  margin-left: var(--abstand-3);
 }
 
 .code strong {
