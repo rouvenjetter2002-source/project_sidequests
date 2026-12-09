@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
-import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import RahmenLicht from './RahmenLicht.vue'
 
 /* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
@@ -12,12 +11,20 @@ const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const rahmen = computed(() => (props.eintrag.rahmen && RAHMEN.includes(props.eintrag.rahmen) ? props.eintrag.rahmen : null))
 const bild = computed(() => (props.eintrag.hintergrund ? hintergrundBilder[props.eintrag.hintergrund] : undefined))
 const rangBild = computed(() => (props.eintrag.rang ? rangBilder[props.eintrag.rang.rang.toLowerCase()] : undefined))
-const platzArt = computed(() => (props.eintrag.platz <= 3 ? `platz--${props.eintrag.platz}` : ''))
+const leer = computed(() => props.eintrag.sterne === 0)
+const initiale = computed(() => props.eintrag.spielername.trim().charAt(0).toUpperCase())
+/* Jedes Kind bekommt aus seinem Namen immer dieselbe ruhige Farbe */
+const initialFarbe = computed(() => {
+  let h = 0
+  for (const c of props.eintrag.spielername) h = (h * 31 + c.charCodeAt(0)) % 360
+  return `linear-gradient(160deg, hsl(${h} 45% 38%), hsl(${(h + 40) % 360} 50% 22%))`
+})
+const platzArt = computed(() => (props.eintrag.platz <= 3 && !leer.value ? `platz--${props.eintrag.platz}` : ''))
 const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 </script>
 
 <template>
-  <li class="zeile" :class="{ 'zeile--top': eintrag.platz <= 3, 'zeile--ich': eintrag.ich }">
+  <li class="zeile" :class="{ 'zeile--top': eintrag.platz <= 3 && !leer, 'zeile--ich': eintrag.ich, 'zeile--leer': leer }">
     <img v-if="bild" :src="bild" alt="" class="zeile__bild" />
     <span v-else class="zeile__schlicht" />
     <span class="zeile__abdunkeln" />
@@ -27,7 +34,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
     <span class="spieler">
       <span class="karte" :class="[rahmen ? `rahmen-${rahmen}` : '', { 'rahmen-linie': rahmen && rahmen !== 'glas' }]">
         <span class="karte__fenster">
-          <FigurPlatzhalter v-if="!eintrag.figur" />
+          <span v-if="!eintrag.figur" class="karte__initial" :style="{ background: initialFarbe }">{{ initiale }}</span>
           <img v-else :src="figurKarten[eintrag.figur]" alt="" class="karte__figur" />
         </span>
         <RahmenLicht v-if="rahmen" />
@@ -44,7 +51,10 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
           <span class="rang__fach">{{ kurzName(eintrag.rang.fachName) }}</span>
         </span>
       </template>
-      <span v-else class="rang__leer">Noch kein Rang</span>
+      <template v-else>
+        <img :src="rangBilder['bronze']" alt="" class="rang__bild rang__geist" />
+        <span class="rang__text"><span class="rang__leer">Noch kein Rang</span></span>
+      </template>
     </span>
 
     <span class="sterne">
@@ -107,6 +117,10 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { width: 100%; height: 100%; object-fit: cover; display: block; }
+.karte__initial { display: grid; place-items: center; width: 100%; height: 100%; font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; color: rgba(255, 255, 255, 0.92); }
+.rang__geist { filter: grayscale(1) brightness(0.8); opacity: 0.3; }
+.zeile--leer .sterne { opacity: 0.55; }
+.zeile--leer .sterne__bild { filter: grayscale(1) brightness(0.9); }
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
 .name--gold { color: var(--rl-name-gold); }
 .name--minze { color: var(--rl-name-lila); }

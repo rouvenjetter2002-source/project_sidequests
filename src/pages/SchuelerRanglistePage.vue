@@ -51,7 +51,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </template>
 
 <style scoped>
-.rangliste { --rl-hoehe: 78px; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
+.rangliste { --rl-hoehe: 78px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
 .kopf { display: flex; align-items: baseline; gap: 36px; flex-wrap: wrap; }
 h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 800; }
 .reiter { display: flex; gap: 28px; }
