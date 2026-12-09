@@ -48,6 +48,11 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - Farben, Grössen, Abstände und Radien **nur** über die Design-Tokens in `src/styles/tokens.css`, nie direkt in Komponenten.
 - Seiten greifen **nur** über `src/api/index.ts` auf Daten zu, nie direkt auf Beispieldaten.
 
+## Datenbank (Supabase)
+- **Alles wird in der Datenbank gespeichert**, nichts Wichtiges nur im Browser.
+- Jede Änderung an der Datenbank ist eine **neue Datei** in `supabase/migrations` und eine **neue Zeile ganz unten** in `supabase/reihenfolge.txt`. Beim Hochladen auf main spielt GitHub sie automatisch ein (`.github/workflows/datenbank.yml`). Schon eingespielte Dateien **nie ändern**, sondern eine neue Datei schreiben.
+- **Shop-Preise stehen nur in der Datenbank** (Tabelle `shop_preise`). Ein neuer Gegenstand braucht einen Eintrag im Katalog (`src/api/garderobe.ts`) und eine Migration mit seinem Preis.
+
 ## Sicherheit
 - **Nie** Passwörter, Schlüssel oder Tokens ins Repo, in Chat-Ausgaben oder in den Browser-Code schreiben.
 - Später öffentlich sind nur die Supabase-URL und der Anon-Schlüssel. Es gibt nur eine `.env.example` mit leeren Werten. `.env*.local` steht in `.gitignore`.
