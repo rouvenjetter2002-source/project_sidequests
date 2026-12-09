@@ -236,7 +236,7 @@ const luecken = (id: string, form: HForm, n: number, leer: number[]): Luecken =>
     folge: { form, bis: 0 },
     form,
     zahlen,
-    leer,
+    leer: leer.filter((l) => l >= 0 && l < n),
     plus,
     hinweise: [`Es kommen immer ${plus} Hölzchen dazu. Rechne von Zahl zu Zahl.`, `Figur 1 hat ${zahlen[0]}, Figur 2 hat ${zahlen[1]}, Figur 3 hat ${zahlen[2]}. Jedes Mal ${plus} mehr.`],
     richtigText: `Genau! Jede Zahl ist ${plus} grösser als die davor.`,
@@ -349,7 +349,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
   ]
 
   /* 12: Tabelle ergänzen (die Erklärung der Tabelle steht direkt davor, in Schritt 11) */
-  const luecken3 = (): number[] => mische(z, [3, 4, 5]).slice(0, 2).sort((x, y) => x - y)
+  const luecken3 = (): number[] => mische(z, [2, 3, 4]).slice(0, 2).sort((x, y) => x - y)
   const t12 = luecken('t12', form, 5, luecken3())
   const tNochmal: GrundlageSchritt[] = [nochmalZeigen('t12-z', `Von Zahl zu Zahl immer +${plus2}. So findest du die fehlende Zahl.`, { form: form2, bis: 3, plus: plus2, anzahl: true })]
   for (let k = 1; k <= 4; k++) tNochmal.push(luecken(`t12-n${k}`, reihenfolge[k % 3], 5, luecken3()))
