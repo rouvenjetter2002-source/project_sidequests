@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Profil = Sammlung (Garderobe): oben die Vorschau, darunter Reiter mit allem, was man ausrüsten kann. */
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { hintergrundBilder } from '../assets/design'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
@@ -74,6 +75,8 @@ const zaehlerTab = computed(() => zaehlung(tab.value))
 const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' }
 const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
 const markeText = (g: Gegenstand) => SELTENHEIT[g.seltenheit]
+const router = useRouter()
+const imShopAnsehen = (g: Gegenstand) => router.push({ path: '/schueler/shop', query: { ansehen: g.id } })
 const gesperrtText = (g: Gegenstand) => (g.quelle === 'lootbox' ? 'In Loot-Box' : 'Im Shop')
 
 /** Vorschau-Fenster: Klick auf «Weg» oder «Leiste» zeigt die Aufgabenseite mit der gewählten Figur und dem gewählten Hintergrund */
@@ -183,12 +186,16 @@ async function zuruecksetzen() {
               <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id) && g.kategorie !== 'fortschritt'" :aria-label="g.kategorie === 'fortschritt' ? `${g.name}: Aufgabenseite ansehen` : `${g.name} anprobieren`" @click="klickBild(g)">
                 <GegenstandBild :id="g.id" />
                 <span v-if="istNeu(g)" class="neu-marke">Neu</span>
+                <span v-if="!besitz.has(g.id)" class="schloss" aria-hidden="true">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor" fill-opacity="0.25" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+                </span>
               </button>
               <div class="gegenstand__text">
                 <strong>{{ g.name }}</strong>
                 <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ markeText(g) }}</span>
               </div>
-              <span v-if="!besitz.has(g.id)" class="knopf knopf--rand">{{ gesperrtText(g) }}</span>
+              <button v-if="!besitz.has(g.id) && g.quelle !== 'lootbox'" type="button" class="knopf knopf--rand" @click="imShopAnsehen(g)">Im Shop ansehen</button>
+              <span v-else-if="!besitz.has(g.id)" class="knopf knopf--rand">{{ gesperrtText(g) }}</span>
               <span v-else-if="gespeichert?.[g.kategorie] === g.id" class="knopf knopf--rand knopf--aktiv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Ausgerüstet</span>
               <button v-else type="button" class="knopf" @click="ausruesten(g)">Ausrüsten</button>
             </li>
@@ -261,7 +268,8 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .gegenstand--episch { border-top-color: var(--seltenheit-episch); }
 .gegenstand--legendaer { border-top-color: var(--seltenheit-legendaer); }
 .gegenstand--anprobe { outline: 2px solid var(--sammlung-anprobe); outline-offset: -2px; }
-.gegenstand--gesperrt .gegenstand__bild { opacity: 0.5; }
+.gegenstand--gesperrt .gegenstand__bild :deep(.bild) { opacity: 0.45; }
+.schloss { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(8, 12, 22, 0.78); border: 2px solid var(--farbe-text-leise); color: var(--farbe-text); pointer-events: none; }
 .gegenstand__bild :deep(.bild) { position: absolute; inset: 0; }
 .gegenstand__bild { position: relative; overflow: hidden; display: block; aspect-ratio: 4 / 3; width: 100%; padding: 0; border: 0; cursor: pointer; background: none; }
 .karten--hoch .gegenstand__bild { aspect-ratio: 3 / 4; }

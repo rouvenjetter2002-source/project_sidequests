@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Shop: Gegenstände mit Coins kaufen. Nach dem Kauf gibt es eine grosse Feier. */
 import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api, KATALOG, KATEGORIEN, preisVon, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { alsGesehenMarkieren } from '../composables/gesehen'
@@ -18,6 +19,7 @@ const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', sel
 const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
 const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt: 'Fortschrittsbalken', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', sound: 'Sounds' }
 
+const route = useRoute()
 const tab = ref<Kategorie>('figur')
 const filter = ref<Seltenheit | 'alle'>('alle')
 const besitz = ref<Set<string>>(new Set())
@@ -31,6 +33,12 @@ async function laden() {
   const stand = await api.getGarderobe(testSchuelerId.value)
   besitz.value = new Set(stand.besitz)
   ausgeruestet.value = { ...stand.ausruestung }
+  /* Aus dem Profil: «Im Shop ansehen» öffnet gleich den richtigen Bereich und den Gegenstand */
+  const wunsch = typeof route.query.ansehen === 'string' ? KATALOG.find((g) => g.id === route.query.ansehen) : undefined
+  if (wunsch && tabs.some((k) => k.id === wunsch.kategorie)) {
+    tab.value = wunsch.kategorie
+    if (!besitz.value.has(wunsch.id)) kaufen.value = wunsch
+  }
 }
 onMounted(laden)
 watch(testSchuelerId, laden)
