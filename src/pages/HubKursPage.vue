@@ -143,9 +143,6 @@ async function loeschen() {
         </h1>
         <AppButton text="Neues Thema" icon="plus" @click="oeffne(null)" />
       </div>
-      <p class="leise unter-titel">
-        Jedes Thema ist ein Lernziel. Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.
-      </p>
 
       <p v-if="ordnenFehler" class="meldung" role="alert">
         <AppIcon name="warnung" :size="18" />

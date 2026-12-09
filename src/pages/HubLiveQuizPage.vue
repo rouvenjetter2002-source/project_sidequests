@@ -215,7 +215,6 @@ watch(
     <!-- Vorbereiten -->
     <template v-if="!quizId">
       <h1>Live-Quiz</h1>
-      <p class="leise">Die Kinder einer Klasse spielen gleichzeitig auf ihrem Gerät. Du siehst, wer schon geantwortet hat, und am Ende die Rangliste. Es gibt dafür keine Coins und keine Sterne.</p>
 
       <p v-if="ladeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ ladeFehler }}</p>
       <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Kindern.</p>

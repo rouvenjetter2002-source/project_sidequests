@@ -148,7 +148,6 @@ function farbStil(f: string) {
     <h1>Kurse</h1>
 
     <h2>Grundkurse</h2>
-    <p class="leise unter-titel">Diese Kurse gibt es für alle Klassen. Klicke auf einen Kurs, um seine Themen zu sehen.</p>
     <div class="raster">
       <button v-for="g in GRUNDKURSE" :key="g.id" type="button" class="kachel kachel--knopf" :style="farbStil(g.farbe)" @click="gezeigt = g">
         <span class="kachel__name">{{ g.name }}</span>
@@ -157,7 +156,6 @@ function farbStil(f: string) {
     </div>
 
     <h2>Meine Kurse</h2>
-    <p class="leise unter-titel">Eigene Kurse siehst nur du. Klicke auf einen Kurs, um seine Themen und Aufgaben zu bearbeiten.</p>
     <p v-if="laedt" class="leise">Kurse werden geladen …</p>
     <p v-else-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />

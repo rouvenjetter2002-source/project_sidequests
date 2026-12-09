@@ -74,10 +74,7 @@ const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.v
   <HubFortschritt v-if="!laedt" :klasse="klasse" :grundkurse="grundkurseAn" :eigene="eigeneAn" />
   <section class="kurse-reiter">
     <h2 class="titel-oben">Welche Kurse die Klasse sieht</h2>
-    <p class="leise">
-      Hier wählst du, welche Kurse die Kinder der Klasse {{ klasse.name }} sehen.
-      <template v-if="!laedt">Eingeschaltet: {{ anzahlAn }}.</template>
-    </p>
+    <p v-if="!laedt" class="leise">Eingeschaltet: {{ anzahlAn }}</p>
 
     <p v-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />

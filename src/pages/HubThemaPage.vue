@@ -235,7 +235,6 @@ watch(
       />
 
       <template v-else>
-        <p class="leise unter-titel">Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart.</p>
         <p v-if="aufgaben.length === 0" class="leise">Noch keine Aufgaben. Klicke auf «Neue Aufgabe», um die erste zu erstellen.</p>
         <template v-else>
           <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Stufe filtern" class="filter" />
