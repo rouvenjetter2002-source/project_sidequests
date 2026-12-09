@@ -316,6 +316,8 @@ watch(
 const uhr = useQuizUhr(stand)
 const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
 const countdown = computed(() => restSekunden(uhr.rest.value))
+/* Letzte 5 Sekunden der Frage: roter Rand pulsiert */
+const eilt = computed(() => stand.value?.status === 'frage' && !vorlauf.value && uhr.rest.value !== null && uhr.rest.value <= 5)
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 const weiterText = computed(() => {
   const s = stand.value
@@ -508,8 +510,10 @@ watch(
       <p v-else-if="!stand" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ abfrageFehler }}</p>
 
       <Teleport v-else to="body">
-        <div class="tafel-voll" :class="`tafel-voll--${stand.status}`" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
-          <header class="tafel-voll__kopf">
+        <div class="tafel-voll" :class="[`tafel-voll--${stand.status}`, { 'tafel-voll--eilt': eilt }]" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
+          <div class="tafel-voll__licht" aria-hidden="true"><i /><i /><i /></div>
+          <div class="tafel-voll__rand" aria-hidden="true" />
+          <header v-if="stand.status !== 'frage' && !(stand.status === 'auswertung' && phase === 'antworten')" class="tafel-voll__kopf">
             <span class="tafel-voll__thema">{{ stand.thema }}</span>
             <span v-if="stand.status !== 'lobby' && stand.status !== 'ende'" class="tafel-voll__nr">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
             <span v-else-if="stand.status === 'lobby'" class="tafel-voll__nr">Warte, bis alle Kinder dabei sind</span>
@@ -1124,7 +1128,38 @@ watch(
   padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 6rem;
   overflow-y: auto;
   color: #fff;
-  background: radial-gradient(90% 70% at 50% 0%, #1a2d52 0%, #0b1428 55%, #050914 100%);
+  --licht-a: #2b4f9e;
+  --licht-b: #1f7a8c;
+  --licht-c: #5b3a9e;
+  background: #070c1a;
+  isolation: isolate;
+}
+.tafel-voll--frage { --licht-a: #1f6fb8; --licht-b: #1a9c8a; --licht-c: #3a56c4; }
+.tafel-voll--auswertung { --licht-a: #8a6a1f; --licht-b: #2f8a5a; --licht-c: #6a3a9e; }
+.tafel-voll--ende { --licht-a: #9e6b1f; --licht-b: #9e3a6b; --licht-c: #3a56c4; }
+.tafel-voll__licht { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.tafel-voll__licht i {
+  position: absolute;
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.4;
+  background: var(--licht-a);
+  transition: background 1.5s;
+  animation: licht-a 26s ease-in-out infinite alternate;
+}
+.tafel-voll__licht i:nth-child(2) { background: var(--licht-b); animation-name: licht-b; animation-duration: 32s; }
+.tafel-voll__licht i:nth-child(3) { background: var(--licht-c); animation-name: licht-c; animation-duration: 38s; }
+@keyframes licht-a { from { left: -20vmax; top: -25vmax; } to { left: 35vw; top: 5vh; } }
+@keyframes licht-b { from { right: -25vmax; top: 10vh; } to { right: 20vw; top: -20vmax; } }
+@keyframes licht-c { from { left: 10vw; bottom: -30vmax; } to { left: 50vw; bottom: -15vmax; } }
+.tafel-voll__rand { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; box-shadow: inset 0 0 8rem 1rem rgba(255, 40, 60, 0.75); transition: opacity 0.6s; }
+.tafel-voll--eilt .tafel-voll__rand { opacity: 1; animation: rand-puls 1s ease-in-out infinite; }
+@keyframes rand-puls { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .tafel-voll__licht i { animation: none; }
+  .tafel-voll--eilt .tafel-voll__rand { animation: none; opacity: 0.8; }
 }
 .tafel-voll__kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.5rem; font-weight: 700; color: #b8c7e0; }
 .tafel-voll__thema { color: #fff; font-size: 1.9rem; }
