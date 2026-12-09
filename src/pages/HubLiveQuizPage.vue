@@ -604,7 +604,8 @@ watch(
         <QuizTafelPodest v-else-if="stand.status === 'ende'" :podest="stand.podest ?? []" :teilnehmer="rangliste" :uebrige="uebrige" />
 
 
-            <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
+        <!-- Sicherheitsnetz: nie eine leere Tafel zeigen -->
+        <p v-else class="leise" role="status">Einen Moment …</p>
         <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
         </div>
         </Transition>
