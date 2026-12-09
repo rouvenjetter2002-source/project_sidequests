@@ -12,7 +12,6 @@ const props = defineProps<{
   rest: number
   zeit: number
   /** Der Gegner hat bei dieser Aufgabe schon geantwortet */
-  gegnerFertig: boolean
   /** Läuft die Zeit gerade? (Nicht nach der Antwort) */
   laeuft: boolean
 }>()
@@ -31,7 +30,7 @@ const vorn = computed(() => (props.meine === props.gegner ? 'gleich' : props.mei
       </span>
       <span class="einsatz"><MuenzeSymbol :size="18" />{{ einsatz }}</span>
       <span class="seite seite--rechts" :class="{ 'seite--vorn': vorn === 'er' }">
-        <span class="seite__name">{{ gegnerName }}<span v-if="gegnerFertig" class="fertig" title="Hat geantwortet"> ✓</span></span>
+        <span class="seite__name">{{ gegnerName }}</span>
         <b class="seite__zahl">{{ gegner }}</b>
       </span>
     </div>

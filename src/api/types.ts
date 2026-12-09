@@ -792,8 +792,6 @@ export interface DuellInfo {
   einsatz: number
   /** Höchstens Aufgaben bis zu diesem Level: das tiefere Level der beiden Kinder in diesem Thema */
   maxStufe: Stufe
-  /** Nur bis zum echten Duell: so spielt der Gegner (richtig? und wie viele Sekunden er braucht), pro Aufgabe */
-  bot: { richtig: boolean; sekunden: number }[]
 }
 export interface DuellErgebnis {
   meine: number

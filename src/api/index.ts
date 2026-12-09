@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { UebungStufe, UebungsFrage } from './uebung'
 import { dummyApi } from './dummy'
@@ -210,10 +210,6 @@ export interface Api {
   getLernzielInhalt(lernzielId: string): Promise<{ aufgaben: number; erklaerung: Erklaerung | null }>
   /** Duell: alle Mitschüler der Klasse, die man herausfordern kann */
   getKlassenkameraden(schuelerId: Id): Promise<DuellGegner[]>
-  /** Duell: Runde mit 10 Aufgaben aus dem Thema, höchstens bis zum tieferen Level der beiden Kinder. null, wenn es Kind, Gegner oder Thema nicht gibt */
-  startDuell(schuelerId: Id, gegnerId: Id, fachId: Id, themaId: Id, einsatz: number): Promise<{ runde: Runde; duell: DuellInfo } | null>
-  /** Duell zu Ende: Der Gewinner bekommt den Einsatz vom Verlierer. Gibt das Ergebnis zurück */
-  beendeDuell(schuelerId: Id, gegnerId: Id, einsatz: number, meine: number, gegner: number): Promise<DuellErgebnis>
   /** Live-Duell: Die Aufgaben für beide Kinder, gleich für beide (bestimmt durch «seed»), bis zum Level «maxStufe» */
   startDuellRunde(schuelerId: Id, fachId: Id, themaId: Id, maxStufe: Stufe, anzahl: number, seed: number): Promise<Runde | null>
   /** Live-Duell abgerechnet: Coins sind verschoben worden. Gibt den neuen Kontostand zurück. */

@@ -31,7 +31,7 @@ import {
 } from './dummy'
 import type { Ausruestung } from './garderobe'
 import { BASIS_AUSRUESTUNG, darstellung } from './garderobe'
-import type { DuellErgebnis, ErklaerungPflicht, RanglistenEintrag } from './types'
+import type { ErklaerungPflicht, RanglistenEintrag } from './types'
 import { GRUNDKURSE } from './hubKurse'
 
 export { ECHTES_KIND_ID }
@@ -92,8 +92,6 @@ async function lernstandSpeichern(...teile: LernstandTeil[]) {
   await Promise.all(teile.map((teil) => supabase().rpc('hub_lernstand_setzen', { p_teil: teil, p_wert: echterLernstand(teil) })))
 }
 
-/** Laufendes Duell des echten Kindes (Kennung in der Datenbank) */
-let laufendesDuell: { id: string; gegnerId: string } | null = null
 /** Namen der Mitschüler (für die Duell-Anzeige) */
 const kameradenNamen = new Map<string, string>()
 
@@ -102,7 +100,6 @@ export const kameradenName = (id: string): string => kameradenNamen.get(id) ?? '
 
 export function echtesKindTrennen() {
   verbundenMit = null
-  laufendesDuell = null
   kameradenNamen.clear()
   echtenStandEntfernen()
 }
@@ -235,45 +232,6 @@ export function mitEchtemKind(basis: Api): Api {
       const liste = alle.map((k, i) => ({ ...k, name: namen[i] ?? k.vorname })).filter((k) => !k.ich)
       for (const k of liste) kameradenNamen.set(k.id, k.name)
       return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins }))
-    },
-    async startDuell(schuelerId, gegnerId, fachId, themaId, einsatz) {
-      if (!echt(schuelerId)) return basis.startDuell(schuelerId, gegnerId, fachId, themaId, einsatz)
-      laufendesDuell = null
-      const db = supabase()
-      const start = await db.rpc('hub_duell_starten', { p_gegner: gegnerId, p_fach: fachId, p_thema: themaId, p_einsatz: einsatz })
-      const zeile = (start.data as { duell_id: string; max_stufe: number }[] | null)?.[0]
-      if (start.error || !zeile) return null
-      const maxStufe = Math.min(7, Math.max(1, zeile.max_stufe)) as 1 | 2 | 3 | 4 | 5 | 6 | 7
-      const runde = await basis.startRunde(schuelerId, fachId, themaId, undefined, undefined, undefined, maxStufe)
-      if (!runde || runde.aufgaben.length === 0) return null
-      const anzahl = Math.min(20, runde.aufgaben.length)
-      runde.aufgaben = runde.aufgaben.slice(0, anzahl)
-      const wurf = await db.rpc('hub_duell_wuerfeln', { p_duell: zeile.duell_id, p_anzahl: anzahl })
-      if (wurf.error || !Array.isArray(wurf.data)) return null
-      laufendesDuell = { id: zeile.duell_id, gegnerId }
-      const bot = (wurf.data as { richtig: boolean; sekunden: number }[]).map((b) => ({ richtig: !!b.richtig, sekunden: Number(b.sekunden) }))
-      return { runde, duell: { gegnerId, gegnerName: kameradenNamen.get(gegnerId) ?? 'Mitschüler', einsatz, maxStufe, bot } }
-    },
-    async coinsVerschoben(schuelerId, delta) {
-      if (!echt(schuelerId)) return basis.coinsVerschoben(schuelerId, delta)
-      const neu = Math.max(0, echteCoins() + delta)
-      echteCoinsSetzen(neu)
-      return neu
-    },
-    async beendeDuell(schuelerId, gegnerId, einsatz, meine, gegner) {
-      if (!echt(schuelerId) || !laufendesDuell || laufendesDuell.gegnerId !== gegnerId) {
-        return basis.beendeDuell(schuelerId, gegnerId, einsatz, meine, gegner)
-      }
-      const duellId = laufendesDuell.id
-      laufendesDuell = null
-      const { data, error } = await supabase().rpc('hub_duell_beenden', { p_duell: duellId, p_meine: Math.max(0, Math.round(meine)) })
-      const z = (data as { meine: number; gegner: number; ausgang: DuellErgebnis['ausgang']; coins_delta: number; neuer_kontostand: number }[] | null)?.[0]
-      if (error || !z) {
-        /* Nicht gespeichert: Coins bleiben, wie sie sind */
-        return { meine, gegner, ausgang: 'unentschieden', coinsDelta: 0, neuerKontostand: echteCoins() }
-      }
-      echteCoinsSetzen(z.neuer_kontostand)
-      return { meine: z.meine, gegner: z.gegner, ausgang: z.ausgang, coinsDelta: z.coins_delta, neuerKontostand: z.neuer_kontostand }
     },
     async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)

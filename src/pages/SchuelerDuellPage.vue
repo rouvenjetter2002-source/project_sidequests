@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Duell vorbereiten: Mitschüler wählen, Einsatz wählen, herausfordern. */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, ECHTES_KIND_ID, liveDuellEinladen, liveDuellFehlerText, type DuellGegner, type SchuelerFach } from '../api'
 import { liveDuellUebernehmen } from '../composables/liveDuell'
@@ -19,7 +19,6 @@ const geladen = ref(false)
 const gewaehlt = ref<string | null>(null)
 const einsatz = ref(5)
 const wartet = ref(false)
-let timer = 0
 
 const EINSAETZE = [5, 10, 20, 50]
 
@@ -53,31 +52,25 @@ const moeglich = (e: number) => e <= hoechst.value
 watch([der, hoechst], () => {
   if (!moeglich(einsatz.value)) einsatz.value = [...EINSAETZE].reverse().find(moeglich) ?? 0
 })
-const kannStarten = computed(() => !!der.value && einsatz.value > 0 && moeglich(einsatz.value) && !wartet.value)
+/* Duelle gibt es nur mit echten Mitschülern. Ein Test-Kind (Lehrperson-Ansicht) hat keine. */
+const echtesKind = computed(() => testSchuelerId.value === ECHTES_KIND_ID)
+const kannStarten = computed(() => echtesKind.value && !!der.value && einsatz.value > 0 && moeglich(einsatz.value) && !wartet.value)
 
 const fehler = ref('')
 async function herausfordern() {
   if (!der.value || !kannStarten.value) return
   wartet.value = true
   fehler.value = ''
-  /* Echtes Kind: Einladung an den Mitschüler (das Fenster oben zeigt das Warten und die Antwort) */
-  if (testSchuelerId.value === ECHTES_KIND_ID) {
-    try {
-      const d = await liveDuellEinladen(der.value.id, fachId.value, themaId.value, einsatz.value)
-      if (d) liveDuellUebernehmen(d)
-    } catch (e) {
-      fehler.value = liveDuellFehlerText((e as Error).message)
-    } finally {
-      wartet.value = false
-    }
-    return
+  /* Einladung an den Mitschüler (das Fenster oben zeigt das Warten und die Antwort) */
+  try {
+    const d = await liveDuellEinladen(der.value.id, fachId.value, themaId.value, einsatz.value)
+    if (d) liveDuellUebernehmen(d)
+  } catch (e) {
+    fehler.value = liveDuellFehlerText((e as Error).message)
+  } finally {
+    wartet.value = false
   }
-  /* Bis zum echten Duell nimmt der Computer die Herausforderung immer nach kurzer Zeit an */
-  timer = window.setTimeout(() => {
-    router.push({ path: `/schueler/aufgabe/${fachId.value}/${themaId.value}`, query: { gegner: der.value!.id, einsatz: String(einsatz.value) } })
-  }, 1800)
 }
-onBeforeUnmount(() => window.clearTimeout(timer))
 </script>
 
 <template>
@@ -85,12 +78,15 @@ onBeforeUnmount(() => window.clearTimeout(timer))
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }, { name: 'Duell' }]" />
     <header class="titel">
       <h1>Duell: {{ thema.name }}</h1>
-      <p>Beide spielen gleichzeitig 10 Aufgaben. Richtig und schnell gibt die meisten Punkte. Es kommen nur Aufgaben bis zum tieferen Level von euch beiden.</p>
+      <p>Ihr spielt gleichzeitig 10 Aufgaben. Richtig und schnell gibt die meisten Punkte. Es kommen nur Aufgaben bis zum tieferen Level von euch beiden.</p>
+      <p v-if="!echtesKind" class="info">Als Test-Kind kannst du niemanden herausfordern. Duelle spielen echte Kinder aus einer Klasse.</p>
+      <p v-else class="info">Dein Mitschüler muss die Einladung innerhalb von 60 Sekunden annehmen. Wer mitten im Duell aufgibt, verliert.</p>
     </header>
 
     <section aria-label="Gegner wählen">
       <h2>1. Wen möchtest du herausfordern?</h2>
-      <div class="gegner">
+      <p v-if="gegner.length === 0" class="hinweis">Noch niemand aus deiner Klasse ist da. Sobald andere Kinder dabei sind, kannst du sie hier herausfordern.</p>
+      <div v-else class="gegner">
         <button v-for="g in gegner" :key="g.id" type="button" class="g" :class="{ 'g--an': g.id === gewaehlt }" :aria-pressed="g.id === gewaehlt" @click="gewaehlt = g.id">
           <span class="g__kreis" aria-hidden="true">{{ g.name.slice(0, 1) }}</span>
           <span class="g__text">
@@ -114,8 +110,9 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
     <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
     <div class="unten">
+      <p v-if="der && einsatz > 0" class="zusammen">Du setzt {{ einsatz }} Coins gegen {{ der.name }}. Wer gewinnt, bekommt {{ einsatz }} Coins vom anderen.</p>
       <button type="button" class="los" :disabled="!kannStarten" @click="herausfordern">
-        <template v-if="wartet">{{ der?.name }} nimmt an …</template>
+        <template v-if="wartet">Einladung wird geschickt …</template>
         <template v-else-if="!der">Wähle zuerst einen Mitschüler</template>
         <template v-else>{{ der.name }} herausfordern</template>
       </button>
@@ -155,7 +152,9 @@ h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
 }
 .e--an { border-color: var(--k1); box-shadow: 0 0 0 2px var(--k1); }
 .e:disabled { opacity: 0.35; cursor: not-allowed; }
-.unten { display: flex; justify-content: flex-end; }
+.info { margin: var(--abstand-2) 0 0; color: var(--thema-stufe); font-size: var(--text-normal); max-width: 60ch; }
+.unten { display: flex; align-items: center; justify-content: flex-end; gap: var(--abstand-4); flex-wrap: wrap; }
+.zusammen { margin: 0; color: var(--farbe-text-hell); font-size: var(--text-normal); font-weight: 600; }
 .los {
   padding: var(--abstand-4) var(--abstand-6); border: 0; border-radius: var(--radius-rund);
   background: linear-gradient(180deg, var(--kurs-gold-1), var(--kurs-gold-2)); color: var(--kurs-gold-3); font-size: var(--text-gross); font-weight: 800;

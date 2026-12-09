@@ -30,24 +30,17 @@ const start = inject(startKey)
 type Phase = 'laden' | 'frage' | 'antwort' | 'ende' | 'fehlt'
 const phase = ref<Phase>('laden')
 
-/* Duell: gegen einen Mitschüler (bis zum echten Duell spielt ein Computer-Gegner) */
+/* Duell: gegen einen Mitschüler (live, siehe unten) */
 const DUELL_ZEIT = 30
-const duellGegnerId = computed(() => (typeof route.query.gegner === 'string' ? route.query.gegner : null))
-const duellEinsatz = computed(() => Math.max(0, Number(route.query.einsatz) || 0))
 const duell = ref<DuellInfo | null>(null)
 const duellErgebnis = ref<DuellErgebnis | null>(null)
 const meinePunkte = ref(0)
 const gegnerPunkte = ref(0)
 const punkteDiesmal = ref(0)
 const zeitRest = ref(DUELL_ZEIT)
-const gegnerFertig = ref(false)
 const duellZaehler = ref(0)
 let frageStart = 0
 let zeitTimer = 0
-const botPunkte = (k: number) => {
-  const b = duell.value?.bot[k]
-  return b && b.richtig ? 100 + Math.round(100 * Math.max(0, 1 - b.sekunden / DUELL_ZEIT)) : 0
-}
 function stoppeZeit() {
   window.clearInterval(zeitTimer)
   zeitTimer = 0
@@ -56,12 +49,10 @@ function starteZeit() {
   stoppeZeit()
   frageStart = Date.now()
   zeitRest.value = DUELL_ZEIT
-  gegnerFertig.value = false
   zeitTimer = window.setInterval(() => {
     if (phase.value !== 'frage') return
     const s = (Date.now() - frageStart) / 1000
     zeitRest.value = Math.max(0, DUELL_ZEIT - s)
-    gegnerFertig.value = (duell.value?.bot[nr.value]?.sekunden ?? 99) <= s
     if (s >= DUELL_ZEIT) {
       stoppeZeit()
       const a = aufgabe.value
@@ -289,7 +280,7 @@ const nurStufe = computed(() => {
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (duellGegnerId.value || liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -316,16 +307,9 @@ async function laden() {
       r = await api.startDuellRunde(testSchuelerId.value, d.fach, d.thema, d.maxStufe as Stufe, d.anzahl, d.seed)
       if (r) {
         const andere = liveIchBinH.value ? d.gegnerId : d.herausfordererId
-        duell.value = { gegnerId: andere, gegnerName: kameradenName(andere) || 'Mitschüler', einsatz: d.einsatz, maxStufe: d.maxStufe as Stufe, bot: [] }
+        duell.value = { gegnerId: andere, gegnerName: kameradenName(andere) || 'Mitschüler', einsatz: d.einsatz, maxStufe: d.maxStufe as Stufe }
         gegnerPunkte.value = liveIchBinH.value ? d.punkteG : d.punkteH
       }
-    }
-  } else if (duellGegnerId.value) {
-    const d = await api.startDuell(testSchuelerId.value, duellGegnerId.value, fachId.value, themaId.value, duellEinsatz.value)
-    r = d?.runde ?? null
-    if (d && r) {
-      r.erklaerungPflicht = 'freiwillig'
-      duell.value = d.duell
     }
   } else {
     r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value)
@@ -335,7 +319,7 @@ async function laden() {
     phase.value = 'fehlt'
     return
   }
-  if (!nurVorlage.value && !nurStufe.value && !duellGegnerId.value && !liveId.value && themaId.value !== 'mix' && r.aufgaben.length > 0) {
+  if (!nurVorlage.value && !nurStufe.value && !liveId.value && themaId.value !== 'mix' && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
       titel: r.themaName,
@@ -355,7 +339,7 @@ async function laden() {
   if (duell.value) duellCountdown()
   if (duell.value && liveId.value) liveBeat = window.setInterval(liveSende, 10000)
 }
-watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, duellGegnerId, liveId], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, liveId], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null
@@ -799,7 +783,6 @@ function weiter() {
   const r = runde.value
   if (!r) return
   if (erklaerungNoetig.value) return
-  if (duell.value && !liveId.value) gegnerPunkte.value += botPunkte(nr.value)
   if (nr.value + 1 < r.aufgaben.length) {
     if (!duell.value) passeNaechsteAufgabeAn(r)
     nr.value += 1
@@ -825,13 +808,6 @@ async function abschliessen() {
     stoppeZeit()
     phase.value = 'ende'
     await liveFertigMelden()
-    return
-  }
-  if (duell.value) {
-    duellErgebnis.value = await api.beendeDuell(testSchuelerId.value, duell.value.gegnerId, duell.value.einsatz, meinePunkte.value, gegnerPunkte.value)
-    if (start?.value) start.value.schueler.coins = duellErgebnis.value.neuerKontostand
-    phase.value = 'ende'
-    if (duellErgebnis.value.ausgang === 'gewonnen' && r.effekt === 'konfetti') konfetti(90)
     return
   }
   if (uebung.value) {
@@ -1075,7 +1051,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
     <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :gegner-fertig="gegnerFertig && phase === 'frage'" :laeuft="phase === 'frage'" />
+    <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">

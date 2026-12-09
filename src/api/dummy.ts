@@ -15,7 +15,7 @@ import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
 import { uebungsFrage } from './uebung'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { Erklaerung, KursFarbe, LektionLauf, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -950,20 +950,6 @@ export const dummyApi: Api = {
     if (!s) return kopie([])
     return kopie(schueler.filter((x) => x.klasseId === s.klasseId && x.id !== s.id).map((x) => ({ id: x.id, name: x.name, spielername: x.spielername, coins: x.coins })))
   },
-  startDuell: async (schuelerId, gegnerId, fachId, themaId, einsatz) => {
-    const ich = schueler.find((x) => x.id === schuelerId)
-    const er = schueler.find((x) => x.id === gegnerId)
-    if (!ich || !er || ich.id === er.id) return kopie(null)
-    const meineStufe = erzeugeFach(ich, fachId)?.themen.find((t) => t.themaId === themaId)?.stufe
-    const seineStufe = erzeugeFach(er, fachId)?.themen.find((t) => t.themaId === themaId)?.stufe
-    if (!meineStufe || !seineStufe) return kopie(null)
-    const maxStufe = Math.min(meineStufe, seineStufe) as Stufe
-    const runde = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, undefined, maxStufe)
-    if (!runde || runde.aufgaben.length === 0) return kopie(null)
-    /* Computer-Gegner: trifft meistens, braucht 4 bis 20 Sekunden (je höher das Level, desto länger) */
-    const bot = runde.aufgaben.map(() => ({ richtig: Math.random() < 0.7, sekunden: Math.round(40 + Math.random() * 120 + maxStufe * 5) / 10 }))
-    return kopie({ runde, duell: { gegnerId: er.id, gegnerName: er.name, einsatz, maxStufe, bot } })
-  },
   startDuellRunde: async (schuelerId, fachId, themaId, maxStufe, anzahl, seed) => {
     const s = schueler.find((x) => x.id === schuelerId)
     const basis = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, undefined, maxStufe)
@@ -979,25 +965,6 @@ export const dummyApi: Api = {
     if (!s) return Promise.resolve(0)
     s.coins = Math.max(0, s.coins + delta)
     return Promise.resolve(s.coins)
-  },
-  beendeDuell: (schuelerId, gegnerId, einsatz, meine, gegner) => {
-    const ich = schueler.find((x) => x.id === schuelerId)
-    const er = schueler.find((x) => x.id === gegnerId)
-    const ausgang = meine > gegner ? 'gewonnen' : meine < gegner ? 'verloren' : 'unentschieden'
-    let delta = 0
-    if (ich && er && ausgang !== 'unentschieden') {
-      const verlierer = ausgang === 'gewonnen' ? er : ich
-      delta = Math.min(einsatz, verlierer.coins)
-      if (ausgang === 'gewonnen') {
-        ich.coins += delta
-        er.coins -= delta
-      } else {
-        ich.coins -= delta
-        er.coins += delta
-      }
-      delta = ausgang === 'gewonnen' ? delta : -delta
-    }
-    return Promise.resolve({ meine, gegner, ausgang, coinsDelta: delta, neuerKontostand: ich?.coins ?? 0 } as DuellErgebnis)
   },
   startRunde: (schuelerId, fachId, themaId, nurVorlage, nurStufe, nurLernziele, nurBisStufe) => {
     const s = schueler.find((x) => x.id === schuelerId)

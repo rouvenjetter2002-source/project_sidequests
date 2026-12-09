@@ -1,4 +1,4 @@
--- Prüft den Spielstand: Coins, Shop, Ausrüstung, Lernstand, Duelle, «Coins geben» und Klassen-Einstellungen.
+-- Prüft den Spielstand: Coins, Shop, Ausrüstung, Lernstand, «Coins geben» und Klassen-Einstellungen.
 -- Ändert nichts (alles wird zurückgenommen). Jede Zeile im Ergebnis soll in der Spalte «ok» true zeigen.
 begin;
 create temp table ergebnis(test text, ok boolean) on commit drop;
@@ -70,40 +70,8 @@ insert into ergebnis select 'Ausrüstung zurückgesetzt', ausruestung = '{}' fro
 
 -- Duell: Kind 1 gegen Kind 3 (gleiche Klasse)
 insert into ergebnis select 'Mitschüler sichtbar, fremde Klasse nicht', count(*) = 1 and bool_and(vorname = 'Testdrei' and initial = 'M') from public.hub_kind_klassenkameraden() where not ich;
-do $$ begin perform public.hub_duell_starten('00000000-0000-0000-0000-0000000000c2', 'mathe', 'm2', 10); insert into ergebnis values ('kein Duell gegen fremde Klasse', false);
-  exception when raise_exception then insert into ergebnis values ('kein Duell gegen fremde Klasse', true); end $$;
-do $$ begin perform public.hub_duell_starten('00000000-0000-0000-0000-0000000000c3', 'mathe', 'm2', 7); insert into ergebnis values ('nur erlaubte Einsätze', false);
-  exception when raise_exception then insert into ergebnis values ('nur erlaubte Einsätze', true); end $$;
-reset role;
--- Kind 3 bekommt 30 Coins
-update public.kind_spielstand set coins = 30 where schueler_id = '00000000-0000-0000-0000-0000000000c3';
-insert into public.kind_spielstand (schueler_id, coins) values ('00000000-0000-0000-0000-0000000000c3', 30) on conflict do nothing;
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-create temp table d1 as select * from public.hub_duell_starten('00000000-0000-0000-0000-0000000000c3', 'mathe', 'm2', 50);
-insert into ergebnis select 'Duell gestartet, höchstes Level 1', max_stufe = 1 from d1;
-do $$ begin perform public.hub_duell_beenden((select duell_id from d1), 0); insert into ergebnis values ('ohne Würfeln kein Ende', false);
-  exception when raise_exception then insert into ergebnis values ('ohne Würfeln kein Ende', true); end $$;
-insert into ergebnis select 'Computer-Gegner gewürfelt', jsonb_array_length(public.hub_duell_wuerfeln((select duell_id from d1), 5)) = 5;
-do $$ begin perform public.hub_duell_wuerfeln((select duell_id from d1), 1); insert into ergebnis values ('nur einmal würfeln', false);
-  exception when raise_exception then insert into ergebnis values ('nur einmal würfeln', true); end $$;
-do $$ begin perform public.hub_duell_beenden((select duell_id from d1), 1000); insert into ergebnis values ('zu schnell beendet abgelehnt', false);
-  exception when raise_exception then insert into ergebnis values ('zu schnell beendet abgelehnt', true); end $$;
-reset role;
-update public.duelle set gestartet = now() - interval '2 minutes';
-set local role authenticated;
-select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-do $$ begin perform public.hub_duell_beenden((select duell_id from d1), 1001); insert into ergebnis values ('unmögliche Punkte abgelehnt', false);
-  exception when raise_exception then insert into ergebnis values ('unmögliche Punkte abgelehnt', true); end $$;
-insert into ergebnis select 'Sieg: Gewinner bekommt, was der Gegner hat (30 statt 50)', ausgang = 'gewonnen' and coins_delta = 30 and neuer_kontostand = 4501 + 30
-  from public.hub_duell_beenden((select duell_id from d1), 1000);
-do $$ begin perform public.hub_duell_beenden((select duell_id from d1), 1000); insert into ergebnis values ('Duell nur einmal abrechnen', false);
-  exception when raise_exception then insert into ergebnis values ('Duell nur einmal abrechnen', true); end $$;
-select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated"}',true);
-insert into ergebnis select 'Gegner hat die Coins verloren (gespeichert)', coins = 0 from public.hub_kind_spielstand();
-insert into ergebnis select 'Gegner sieht das Duell und die Buchung', (select count(*) from public.duelle) = 1 and (select sum(betrag) from public.coins_buchungen where grund = 'duell') = -30;
-do $$ begin perform public.hub_duell_starten('00000000-0000-0000-0000-0000000000c1', 'mathe', 'm2', 5); insert into ergebnis values ('ohne Coins kein Duell', false);
-  exception when raise_exception then insert into ergebnis values ('ohne Coins kein Duell', true); end $$;
+do $$ begin perform public.hub_duell_starten('00000000-0000-0000-0000-0000000000c3', 'mathe', 'm2', 10); insert into ergebnis values ('altes Duell gibt es nicht mehr', false);
+  exception when undefined_function then insert into ergebnis values ('altes Duell gibt es nicht mehr', true); end $$;
 
 -- Klassen-Einstellung: Lehrperson ändert, Kind bekommt sie
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
