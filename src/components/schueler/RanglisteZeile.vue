@@ -19,6 +19,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 <template>
   <li class="zeile" :class="{ 'zeile--top': eintrag.platz <= 3, 'zeile--ich': eintrag.ich }">
     <img v-if="bild" :src="bild" alt="" class="zeile__bild" />
+    <span v-else class="zeile__schlicht" />
     <span class="zeile__abdunkeln" />
 
     <span class="platz" :class="platzArt">{{ eintrag.platz }}</span>
@@ -70,11 +71,12 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .zeile--ich { z-index: 1; box-shadow: inset 0 0 0 3px var(--rl-ich-rand), 0 0 0 3px var(--rl-ich-glow), 0 0 34px var(--rl-ich-glow), var(--rl-schatten); }
 .zeile.zeile--ich .zeile__abdunkeln { background: linear-gradient(90deg, var(--rl-ich-tint) 0%, var(--rl-zeile) 70%); }
 .zeile--ich .platz { background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
+.zeile__schlicht { position: absolute; inset: 0; border-radius: inherit; background: var(--rl-schlicht); }
 .zeile__bild, .zeile__abdunkeln { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .zeile__bild { object-fit: cover; object-position: 50% 50%; }
 .zeile__abdunkeln { background: var(--rl-zeile); }
 .zeile--top .zeile__abdunkeln { background: var(--rl-zeile-oben); }
-.zeile > :not(.zeile__bild):not(.zeile__abdunkeln) { position: relative; }
+.zeile > :not(.zeile__bild):not(.zeile__schlicht):not(.zeile__abdunkeln) { position: relative; }
 
 .platz {
   justify-self: center;
