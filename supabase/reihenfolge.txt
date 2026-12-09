@@ -22,5 +22,5 @@
 20261210_hub_lernen.sql
 20261210_hub_grundkurs_eigene_themen.sql
 20261210_hub_runden_pro_kurs.sql
-20261210_hub_shop_preise_lehrperson.sql
 20261211_hub_shop_preise_namen.sql
+20261212_hub_shop_preise_lehrperson.sql
