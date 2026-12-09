@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /* Shop: Gegenstände mit Coins kaufen. Nach dem Kauf gibt es eine grosse Feier. */
 import { computed, inject, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { api, KATALOG, KATEGORIEN, preisVon, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { alsGesehenMarkieren } from '../composables/gesehen'
+import HeldKarte from '../components/schueler/HeldKarte.vue'
 import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import KaufFeier from '../components/schueler/KaufFeier.vue'
 import KaufFenster from '../components/schueler/KaufFenster.vue'
@@ -12,14 +14,18 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 const start = inject(startKey)
 
 /* Im Shop gibt es diese Bereiche */
-const BEREICHE: Kategorie[] = ['figur', 'hintergrund', 'rahmen', 'namen', 'effekt', 'sound']
+const BEREICHE: Kategorie[] = ['figur', 'fortschritt', 'hintergrund', 'rahmen', 'namen', 'effekt', 'sound']
 const tabs = KATEGORIEN.filter((k) => BEREICHE.includes(k.id))
 const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' }
 const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
-const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', sound: 'Sounds' }
+const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt: 'Fortschrittsbalken', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', sound: 'Sounds' }
 
+const route = useRoute()
 const tab = ref<Kategorie>('figur')
 const filter = ref<Seltenheit | 'alle'>('alle')
+/* Alle, nur die eigenen oder nur die, die man noch nicht hat */
+const BESITZ_FILTER = [{ id: 'alle', name: 'Alle' }, { id: 'meine', name: 'Meine' }, { id: 'offen', name: 'Noch nicht gekauft' }] as const
+const besitzFilter = ref<'alle' | 'meine' | 'offen'>('alle')
 const besitz = ref<Set<string>>(new Set())
 const ausgeruestet = ref<Record<string, string>>({})
 const kaufen = ref<Gegenstand | null>(null)
@@ -31,13 +37,24 @@ async function laden() {
   const stand = await api.getGarderobe(testSchuelerId.value)
   besitz.value = new Set(stand.besitz)
   ausgeruestet.value = { ...stand.ausruestung }
+  /* Aus dem Profil: «Im Shop ansehen» öffnet gleich den richtigen Bereich und den Gegenstand */
+  const wunsch = typeof route.query.ansehen === 'string' ? KATALOG.find((g) => g.id === route.query.ansehen) : undefined
+  if (wunsch && tabs.some((k) => k.id === wunsch.kategorie)) {
+    tab.value = wunsch.kategorie
+    kaufen.value = wunsch
+  }
 }
 onMounted(laden)
 watch(testSchuelerId, laden)
 
 const info = computed(() => tabs.find((k) => k.id === tab.value))
 const waren = computed(() =>
-  KATALOG.filter((g) => g.kategorie === tab.value && g.quelle !== 'basis' && (filter.value === 'alle' || g.seltenheit === filter.value)).sort((a, b) => preisVon(a) - preisVon(b)),
+  KATALOG.filter(
+    (g) =>
+      g.kategorie === tab.value &&
+      (filter.value === 'alle' || g.seltenheit === filter.value) &&
+      (besitzFilter.value === 'alle' || (besitzFilter.value === 'meine') === besitz.value.has(g.id)),
+  ).sort((a, b) => preisVon(a) - preisVon(b)),
 )
 const imBesitz = computed(() => KATALOG.filter((g) => g.kategorie === tab.value && besitz.value.has(g.id)).length)
 const insgesamt = computed(() => KATALOG.filter((g) => g.kategorie === tab.value).length)
@@ -80,6 +97,15 @@ async function ausruesten(g: Gegenstand) {
   alsGesehenMarkieren(g.id)
   await neuLaden()
 }
+async function zuruecksetzen() {
+  await api.setzeAusruestungZurueck(testSchuelerId.value)
+  await neuLaden()
+}
+async function ausruestenAusFenster() {
+  const g = kaufen.value
+  kaufen.value = null
+  if (g) await ausruesten(g)
+}
 async function feierAusruesten() {
   const g = feier.value
   feier.value = null
@@ -89,6 +115,7 @@ async function feierAusruesten() {
 
 <template>
   <section v-if="start" class="shop">
+    <HeldKarte :start="start" />
     <div class="titelzeile">
       <h1>Shop</h1>
       <div class="reiter" role="tablist" aria-label="Bereiche des Shops">
@@ -105,12 +132,15 @@ async function feierAusruesten() {
         </div>
         <span class="zaehler">{{ imBesitz }} von {{ insgesamt }} im Besitz</span>
       </div>
+      <div class="filter" role="group" aria-label="Nach Besitz filtern">
+        <button v-for="f in BESITZ_FILTER" :key="f.id" type="button" class="chip" :class="{ 'chip--aktiv': besitzFilter === f.id }" :aria-pressed="besitzFilter === f.id" @click="besitzFilter = f.id">{{ f.name }}</button>
+      </div>
 
       <p v-if="meldung" class="meldung" role="alert">{{ meldung }}</p>
 
-      <ul v-if="waren.length" class="karten" :class="{ 'karten--hoch': hochFormat, 'karten--breit': tab === 'hintergrund' }">
+      <ul v-if="waren.length" class="karten" :class="{ 'karten--hoch': hochFormat, 'karten--breit': tab === 'hintergrund' || tab === 'fortschritt' }">
         <li v-for="g in waren" :key="g.id" class="ware" :class="`ware--${g.seltenheit}`">
-          <div class="ware__bild"><GegenstandBild :id="g.id" /></div>
+          <div class="ware__bild ware__bild--klick" role="button" tabindex="0" :aria-label="`${g.name} ansehen`" @click="kaufen = g" @keydown.enter="kaufen = g"><GegenstandBild :id="g.id" /></div>
           <div class="ware__text">
             <strong>{{ g.name }}</strong>
             <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ SELTENHEIT[g.seltenheit] }}</span>
@@ -126,11 +156,12 @@ async function feierAusruesten() {
           </template>
         </li>
       </ul>
-      <p v-else class="leer">{{ waren.length === 0 && filter === 'alle' ? 'Hier kommt bald etwas dazu.' : 'Hier ist nichts in dieser Seltenheit.' }}</p>
-      <p v-if="info && waren.length" class="leer">{{ info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
+      <p v-else class="leer">{{ filter === 'alle' && besitzFilter === 'alle' ? 'Bald mehr.' : 'Hier ist nichts mit dieser Auswahl.' }}</p>
+      <button type="button" class="zurueck" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
+      <p v-if="info && waren.length" class="leer">{{ WORT[tab] ?? info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
     </div>
 
-    <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" @zu="kaufen = null" @kaufen="jetztKaufen" />
+    <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />
     <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" knopf="Jetzt ausrüsten" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'figur' || feier.kategorie === 'rahmen' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
       <GegenstandBild :id="feier.id" />
     </KaufFeier>
@@ -164,6 +195,7 @@ async function feierAusruesten() {
 .ware--selten { border-top-color: var(--seltenheit-selten); }
 .ware--episch { border-top-color: var(--seltenheit-episch); }
 .ware--legendaer { border-top-color: var(--seltenheit-legendaer); }
+.ware__bild--klick { cursor: pointer; }
 .ware__bild { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
 .ware__bild :deep(.bild) { position: absolute; inset: 0; }
 .karten--hoch .ware__bild { aspect-ratio: 3 / 4; }
@@ -176,6 +208,8 @@ async function feierAusruesten() {
 .seltenheit--episch { color: var(--seltenheit-episch); }
 .seltenheit--legendaer { color: var(--seltenheit-legendaer); }
 .ware__preis { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px 8px; font-size: 24px; font-weight: 800; }
+.zurueck { align-self: center; margin: 4px 0; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--sammlung-rand); background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 700; cursor: pointer; }
+.zurueck:hover { color: var(--farbe-text); border-color: var(--farbe-text-leise); }
 .ware__preis--leise { font-size: 16px; color: var(--farbe-text-leise); font-weight: 700; }
 .knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #8ff0d0, #45d3ae); color: var(--feier-gewoehnlich-dunkel); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--sammlung-knopf-kante); }
 .knopf:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }

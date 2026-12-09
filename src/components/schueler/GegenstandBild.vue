@@ -1,10 +1,25 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { figurKarten, hintergrundBilder } from '../../assets/design'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
+import AufgabeBuehne from './AufgabeBuehne.vue'
+import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
 defineProps<{ id: string }>()
+/* Die Leiste wird in der Breite der Aufgabenseite gebaut und verkleinert, damit sie genau so aussieht wie dort (Text links, Felder daneben) */
+const LEISTE_BREITE = 640
+const leistenHuelle = ref<HTMLElement | null>(null)
+const leistenMass = ref(0.4)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!leistenHuelle.value) return
+  beobachter = new ResizeObserver(() => { if (leistenHuelle.value) leistenMass.value = (leistenHuelle.value.clientWidth * 0.94) / LEISTE_BREITE })
+  beobachter.observe(leistenHuelle.value)
+})
+onBeforeUnmount(() => beobachter?.disconnect())
+const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'falsch', 'richtig', null, null, null, null, null, null]
 </script>
 
 <template>
@@ -12,13 +27,17 @@ defineProps<{ id: string }>()
     <FigurPlatzhalter v-if="id === 'figur-platzhalter'" />
     <img v-else-if="id.startsWith('figur-')" :src="figurKarten[id.slice(6)]" alt="" class="figurbild" />
 
-    <div v-else-if="id === 'fortschritt-leiste'" class="leiste">
-      <span class="r" /><span class="r" /><span class="f" /><span class="r" /><span /><span /><span />
+    <!-- Die Leiste: die echte Anzeige aus der Aufgabe als Bild (mitten in einer Runde) -->
+    <div v-else-if="id === 'fortschritt-leiste'" ref="leistenHuelle" class="leistenvorschau" aria-hidden="true">
+      <div class="leistenvorschau__innen" :style="{ width: `${LEISTE_BREITE}px`, transform: `translateY(-50%) scale(${leistenMass})` }">
+        <FortschrittsLeiste :verlauf="WEG_VERLAUF" :stufe="1" :position="4" />
+      </div>
     </div>
-    <svg v-else-if="id === 'fortschritt-weg'" viewBox="0 0 120 50" class="weg" aria-hidden="true">
-      <path d="M8 36 C30 44 40 22 62 28 C84 34 94 14 112 20" class="weg__linie" />
-      <circle cx="8" cy="36" r="4" class="weg__punkt" /><circle cx="62" cy="28" r="4" class="weg__punkt" /><circle cx="112" cy="20" r="4" class="weg__punkt" />
-    </svg>
+
+    <!-- Der Weg: die echte Anzeige aus der Aufgabe als Bild (mitten in einer Runde, ohne Figur, ohne Bewegung) -->
+    <div v-else-if="id === 'fortschritt-weg'" class="wegvorschau" aria-hidden="true">
+      <AufgabeBuehne :verlauf="WEG_VERLAUF" :stufe="1" :figur="null" :hintergrund="null" :position="4" />
+    </div>
 
     <div v-else-if="id === 'hintergrund-schlicht'" class="schlicht" />
     <img v-else-if="id.startsWith('hintergrund-')" :src="hintergrundBilder[id.slice(12)]" alt="" class="hgbild" />
@@ -41,17 +60,16 @@ defineProps<{ id: string }>()
 
 <style scoped>
 .bild { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--sammlung-bild-flaeche); color: var(--aufg-text-klein); }
-.bild > svg:first-child:not(.ton):not(.weg) { width: 100%; height: 100%; }
+.bild > svg:first-child:not(.ton) { width: 100%; height: 100%; }
 .bild--platzhalter { background: var(--platzhalter-flaeche); }
 .figurbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
-.leiste { display: flex; gap: 3px; width: 70%; }
-.leiste span { flex: 1; height: 8px; border-radius: 8px; background: var(--kurse-balken-leer-schatten, var(--aufg-chip-rand)); background: var(--aufg-chip-rand); }
-.leiste .r { background: var(--aufg-richtig-2); }
-.leiste .f { background: var(--aufg-falsch-2); }
-.weg { width: 80%; }
-.weg__linie { fill: none; stroke: var(--aufg-chip-rand); stroke-width: 6; stroke-linecap: round; }
-.weg__punkt { fill: var(--aufg-text-klein); }
+.leistenvorschau { position: absolute; inset: 0; pointer-events: none; }
+.leistenvorschau__innen { position: absolute; left: 3%; top: 50%; transform-origin: 0 0; }
+.leistenvorschau :deep(.leiste) { flex-wrap: nowrap; gap: 16px; }
+.leistenvorschau :deep(.felder) { flex: 1; flex-basis: auto; gap: 6px; }
+.wegvorschau { position: absolute; inset: 0; pointer-events: none; }
+.wegvorschau :deep(.buehne) { height: 100%; min-height: 0; border-radius: 0; box-shadow: none; }
 .hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }
 .schlicht { width: 100%; height: 100%; background: var(--farbe-seite); }
 .minikarte { position: relative; height: 70%; aspect-ratio: 1440 / 1980; border-radius: 6% / 4.36%; background: var(--platzhalter-flaeche); --rs: 0.3; overflow: visible; }

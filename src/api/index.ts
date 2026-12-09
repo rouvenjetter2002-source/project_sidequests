@@ -4,11 +4,14 @@
 */
 import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
+import type { UebungStufe, UebungsFrage } from './uebung'
 import { dummyApi } from './dummy'
 import { mitEchtemKind } from './echtesKind'
 export { lernzielVon, LERNZIELE } from './lernziele'
 export { istBeantwortet, istRichtig, loesungVon, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
+export { uebungStart, uebungWeiter } from './uebung'
+export type { UebungStand, UebungStufe, UebungsFrage } from './uebung'
 /* Neuer Lehrer-Hub: echtes Konto über Supabase */
 export {
   registriereLehrperson,
@@ -177,6 +180,8 @@ export interface Api {
   /** Lektion: Wie viele Aufgaben ein Lernziel hat und seine Erklärung (für die Seite «Grundlagen») */
   getCheckIn(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
   getLernkontrolle(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
+  /** Üben nach der Lernkontrolle: die nächste Frage zur Stufe (1 bis 3), nie dieselbe Aufgabenart zweimal hintereinander */
+  getUebungsFrage(lernzielId: Id, stufe: UebungStufe, samen: number, nr: number, letzteArt?: number): Promise<UebungsFrage | null>
   getGrundlage(lernzielId: Id, niveau: Niveau, samen: number): Promise<GrundlageSchritt[]>
   getLernzielInhalt(lernzielId: string): Promise<{ aufgaben: number; erklaerung: Erklaerung | null }>
   /** Duell: alle Mitschüler der Klasse, die man herausfordern kann */

@@ -4,11 +4,12 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { preisVon, type Gegenstand, type SchuelerStart } from '../../api'
 import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
+import AufgabenVorschau from './AufgabenVorschau.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 import { useHandy } from '../../composables/handy'
 
-const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean }>()
-const emit = defineEmits<{ zu: []; kaufen: [] }>()
+const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean; imBesitz?: boolean; ausgeruestet?: boolean; nurAnsehen?: boolean }>()
+const emit = defineEmits<{ zu: []; kaufen: []; ausruesten: []; imShop: [] }>()
 
 const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
 const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
@@ -36,16 +37,24 @@ const vorschauStart = computed<SchuelerStart>(() => {
   }
 })
 
-/* Die Vorschau ist die echte Spielerkarte in Originalgrösse (so wie im Profil), nur passend verkleinert */
-const BREITE = 1324
-const HOEHE = 410
+/* Die Vorschau ist die echte Spielerkarte genau so gross wie auf der Startseite (Breite der Seite, Höhe aus dem Design),
+   nur passend verkleinert, wenn das Fenster schmaler ist */
+function seitenBreite() {
+  const inhalt = document.querySelector('main.inhalt')
+  if (!inhalt) return 1184
+  const st = getComputedStyle(inhalt)
+  return Math.round(inhalt.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) || 1184
+}
+const BREITE = ref(seitenBreite())
+const HOEHE = ref(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hoehe-held')) || 380)
 const huelle = ref<HTMLElement | null>(null)
 const mass = ref(0.8)
 let beobachter: ResizeObserver | null = null
 onMounted(() => {
   if (!huelle.value) return
-  beobachter = new ResizeObserver(() => { if (huelle.value) mass.value = huelle.value.clientWidth / BREITE })
-  beobachter.observe(huelle.value)
+  const aussen = huelle.value.parentElement ?? huelle.value
+  beobachter = new ResizeObserver(() => { mass.value = Math.min(1, aussen.clientWidth / BREITE.value) })
+  beobachter.observe(aussen)
 })
 onBeforeUnmount(() => beobachter?.disconnect())
 
@@ -67,12 +76,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       </div>
 
       <div v-if="zeigtKarte && handy" class="kauf__handy"><HeldKarte :start="vorschauStart" /></div>
-      <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
+      <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ width: `${BREITE * mass}px`, height: `${HOEHE * mass}px` }">
         <div class="kauf__buehne" :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${mass})` }"><HeldKarte :start="vorschauStart" /></div>
+      </div>
+      <div v-else-if="gegenstand.kategorie === 'fortschritt'" class="kauf__weg">
+        <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: gegenstand.id === 'fortschritt-weg' ? 'weg' : 'leiste', effekt: 'keiner' }" />
       </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
 
-      <div class="kauf__fuss">
+      <div v-if="imBesitz" class="kauf__fuss">
+        <div class="kauf__preis">
+          <span class="kauf__zahl">Im Besitz</span>
+          <span class="kauf__klein">{{ ausgeruestet ? 'Das hast du gerade ausgerüstet.' : 'Du kannst es jetzt ausrüsten.' }}</span>
+        </div>
+        <button type="button" class="kauf__knopf" :disabled="ausgeruestet || beschaeftigt" @click="emit('ausruesten')">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
+      </div>
+      <div v-else-if="nurAnsehen" class="kauf__fuss">
+        <div class="kauf__preis">
+          <span class="kauf__zahl">Noch nicht im Besitz</span>
+          <span class="kauf__klein">{{ gegenstand.quelle === 'lootbox' ? 'Diesen Gegenstand findest du in einer Loot-Box.' : `Im Shop kostet er ${zahl(preis)} Coins.` }}</span>
+        </div>
+        <button v-if="gegenstand.quelle !== 'lootbox'" type="button" class="kauf__knopf" @click="emit('imShop')">Im Shop ansehen</button>
+      </div>
+      <div v-else class="kauf__fuss">
         <div class="kauf__preis">
           <span class="kauf__zahl"><MuenzeSymbol :size="40" />{{ gratis ? 'Gratis' : zahl(preis) }}</span>
           <span v-if="gratis" class="kauf__klein">Als Lehrperson hast du unendlich Coins.</span>
@@ -99,8 +125,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__selten--legendaer { color: var(--seltenheit-legendaer); }
 .kauf__box::-webkit-scrollbar { display: none; }
 .kauf__handy { pointer-events: none; display: flex; flex-direction: column; }
-.kauf__vorschau { position: relative; width: 100%; margin-bottom: 18px; }
+.kauf__vorschau { position: relative; align-self: center; max-width: 100%; margin: 24px 0 44px; }
 .kauf__buehne { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; pointer-events: none; }
+.kauf__weg { pointer-events: none; flex: none; }
+/* Genau so hoch wie in der Aufgabe: die Bühne darf hier nicht schrumpfen */
+.kauf__weg :deep(.buehne:not(.buehne--hoch)) { flex: none; height: var(--hoehe-aufg-buehne); min-height: var(--hoehe-aufg-buehne); }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }
 .kauf__bild :deep(.bild) { position: absolute; inset: 0; }
 .kauf__fuss { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }

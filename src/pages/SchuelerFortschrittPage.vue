@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { api, type KursUebersicht, type LernzielStand, type MixAuswahl, type SchuelerStart } from '../api'
 import { symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
+import RaengeAbzeichen from '../components/schueler/RaengeAbzeichen.vue'
 
 type Zustand = 'neu' | 'ueben' | 'fast' | 'sicher'
 interface Ziel { id: string; name: string; stufe: number; zustand: Zustand; sicher: number; gespielt: number; naechste: number | null }
@@ -157,6 +158,7 @@ function ueben(fachId: string, themaId: string, zielId: string) {
         </li>
       </ul>
     </section>
+    <RaengeAbzeichen />
   </div>
 </template>
 

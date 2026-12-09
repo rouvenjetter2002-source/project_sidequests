@@ -673,6 +673,16 @@ export interface ErklaerungsHoelzchen {
   figur?: number
   neu?: boolean
   reihe?: number[]
+  /** Jede Gruppe in einer eigenen Farbe, das graue Hölzchen extra */
+  gruppen?: boolean
+  /** Unter der Figur erscheinen die Gruppen 1, 2, 3 … nacheinander (in den Farben der Gruppen) */
+  zaehlen?: boolean
+  /** Rechnungen, die unter dem Bild nacheinander erscheinen. Das letzte Stück mit «=» leuchtet. */
+  zeilen?: string[]
+  /** Bei «reihe»: Text unter jeder Figur statt der Hölzchenzahl */
+  beschriftung?: string[]
+  /** Kein Bild, nur die Zeilen */
+  ohneBild?: boolean
 }
 /** Rechnung zur Reihenfolge: «teile» wie ['3','+','4','·','2']; «markiert» ist der gelb hinterlegte Teil (von, bis); «beschriftung» steht darunter */
 export interface ErklaerungsReihenfolge {
