@@ -548,6 +548,14 @@ export interface AufgabeEingabeZwei {
 }
 
 /** Eine Übungsrunde. Ohne Aufgaben gibt es für das Thema noch nichts zu üben. */
+/** Eine Aufgabe, bei der ein Kind in einer Runde einen Fehler gemacht hat (für die Auswertung der Lehrperson) */
+export interface RundenFehler {
+  id: string
+  /** Vorlage der Aufgabe: gleiche Vorlage = gleiche Art Fehler, auch wenn die Zahlen anders sind */
+  vorlage?: string
+  frage: string
+}
+
 export interface Runde {
   fachId: Id
   fachName: string

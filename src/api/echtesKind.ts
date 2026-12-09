@@ -204,7 +204,7 @@ export function mitEchtemKind(basis: Api): Api {
       echteCoinsSetzen(z.neuer_kontostand)
       return { meine: z.meine, gegner: z.gegner, ausgang: z.ausgang, coinsDelta: z.coins_delta, neuerKontostand: z.neuer_kontostand }
     },
-    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) {
+    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
       if (verbundenMit && schuelerId === ECHTES_KIND_ID && themaId !== 'mix' && wirdGespeichert(fachId) && gesamt > 0) {
         const { data, error } = await supabase().rpc('hub_runde_speichern', {
@@ -214,6 +214,7 @@ export function mitEchtemKind(basis: Api): Api {
           p_gesamt: gesamt,
           p_hinweise: hinweise,
           p_nachtraeglich: nachtraeglich,
+          p_fehler: (fehler ?? []).slice(0, 50),
         })
         const zeile = (data as { sterne: number; prozent: number; stern: boolean }[] | null)?.[0]
         /* Die Datenbank hat das letzte Wort */

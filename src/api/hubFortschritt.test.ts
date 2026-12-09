@@ -79,3 +79,12 @@ describe('Rangliste und Aktivität', () => {
     expect(vorTagenText('2026-12-05T08:00:00Z', jetzt)).toBe('vor 5 Tagen')
   })
 })
+
+import { trefferProzent } from './hubFortschritt'
+
+describe('trefferProzent', () => {
+  it('rechnet den Anteil richtiger Antworten', () => {
+    expect(trefferProzent({ richtig: 3, gesamt: 4 })).toBe(75)
+    expect(trefferProzent({ richtig: 0, gesamt: 0 })).toBe(0)
+  })
+})

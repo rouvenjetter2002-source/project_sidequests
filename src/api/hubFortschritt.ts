@@ -117,3 +117,53 @@ export async function hubHilfeLaden(): Promise<HilfeEintrag[]> {
     gruende: z.gruende,
   }))
 }
+
+/** Runden eines Kindes (alle Themen zusammen) */
+export interface RundenStand {
+  schuelerId: string
+  runden: number
+  richtig: number
+  gesamt: number
+  letzte: string | null
+}
+
+/** Ein häufiger Fehler der Klasse */
+export interface FehlerZeile {
+  schluessel: string
+  /** Beispiel-Frage (bei Vorlagen mit wechselnden Zahlen: eine davon) */
+  frage: string
+  fach: string
+  thema: string
+  anzahl: number
+  kinder: number
+}
+
+/** Anteil richtiger Antworten in Prozent (0, wenn noch nichts gespielt wurde) */
+export function trefferProzent(r: Pick<RundenStand, 'richtig' | 'gesamt'>): number {
+  return r.gesamt === 0 ? 0 : Math.round((r.richtig * 100) / r.gesamt)
+}
+
+export async function hubRundenStandLaden(klasseId: string): Promise<RundenStand[]> {
+  const { data, error } = await supabase().rpc('hub_runden_stand', { p_klasse: klasseId })
+  if (error) throw new Error(meldung(error))
+  return (data as { schueler_id: string; runden: number; richtig: number; gesamt: number; letzte: string | null }[]).map((z) => ({
+    schuelerId: z.schueler_id,
+    runden: Number(z.runden),
+    richtig: Number(z.richtig),
+    gesamt: Number(z.gesamt),
+    letzte: z.letzte,
+  }))
+}
+
+export async function hubFehlerLaden(klasseId: string, limit = 8): Promise<FehlerZeile[]> {
+  const { data, error } = await supabase().rpc('hub_fehler_haeufig', { p_klasse: klasseId, p_limit: limit })
+  if (error) throw new Error(meldung(error))
+  return (data as { schluessel: string; frage: string | null; fach: string; thema: string; anzahl: number; kinder: number }[]).map((z) => ({
+    schluessel: z.schluessel,
+    frage: z.frage ?? '',
+    fach: z.fach,
+    thema: z.thema,
+    anzahl: Number(z.anzahl),
+    kinder: Number(z.kinder),
+  }))
+}
