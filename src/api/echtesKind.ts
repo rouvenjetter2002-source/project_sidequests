@@ -9,8 +9,10 @@
 import type { Api } from './index'
 import { supabase } from './supabase'
 import { hubBildAdressen } from './hubBilder'
+import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
 import {
   ECHTES_KIND_ID,
+  ausgeblendetSetzen,
   eigeneKurseSetzen,
   echteAusruestungSetzen,
   echteCoins,
@@ -61,6 +63,9 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
     lernstand: sp.lernstand ?? {},
     einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor) },
   })
+  /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
+  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ({ themen: new Set<string>(), aufgaben: new Set<string>() }))
+  ausgeblendetSetzen(weg.themen, weg.aufgaben)
   verbundenMit = kindId
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
   await db.rpc('hub_kind_aktiv')

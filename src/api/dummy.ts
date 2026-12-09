@@ -111,7 +111,7 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string): ThemaStand[] {
-  return themenStandBasis(s, fachId).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)
+  return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId)).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)
 }
 
 /** Die Ausgangswerte der Beispiel-Kinder, damit «Neu angemeldet» wirklich von vorn beginnt */
@@ -271,6 +271,16 @@ export const ECHTES_KIND_ID = '8' /* = NEU_ANGEMELDET (weiter unten) */
 /** Eingeschaltete Grundkurse des echten Kindes; null = kein echtes Kind angemeldet */
 let echteGrundkurse: string[] | null = null
 
+/** Für das echte Kind ausgeblendet (pro Klasse von der Lehrperson eingestellt): Themen und einzelne Aufgaben */
+let ausgeblendetThemen = new Set<string>()
+let ausgeblendetAufgaben = new Set<string>()
+export function ausgeblendetSetzen(themenIds: Set<string>, aufgabenIds: Set<string>) {
+  ausgeblendetThemen = themenIds
+  ausgeblendetAufgaben = aufgabenIds
+}
+const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: string) =>
+  kindId === ECHTES_KIND_ID && (ausgeblendetThemen.has(themaId) || (aufgabeId !== undefined && ausgeblendetAufgaben.has(aufgabeId)))
+
 /** Stand eines Themas für das echte Kind setzen */
 export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent: number) {
   const thema = themen.find((t) => t.id === themaId)
@@ -417,6 +427,7 @@ function istEchterEigenerKurs(fachId: string): boolean {
 export function echtenStandEntfernen() {
   eigeneKurseEntfernen()
   echteGrundkurse = null
+  ausgeblendetSetzen(new Set(), new Set())
   for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${ECHTES_KIND_ID}:`)) ueberschreibungen.delete(k)
   const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
   const anfang = anfangsWerte.get(ECHTES_KIND_ID)
@@ -923,7 +934,7 @@ export const dummyApi: Api = {
     const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
     if (!istMix && !gewaehlt) return kopie(null)
     const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
-    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
+    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))

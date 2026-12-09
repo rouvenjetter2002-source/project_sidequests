@@ -100,6 +100,7 @@ export {
 } from './hubAufgaben'
 export * from './arten'
 export * from './hubQuiz'
+export * from './hubAusblenden'
 export { grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet } from './hubQuizGrund'
 export type { QuizGrundFrage } from './hubQuizGrund'
 export {

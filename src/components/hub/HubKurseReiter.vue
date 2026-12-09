@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /* Reiter «Kurse» einer Klasse: pro Kurs ein Schalter, ob die Kinder der Klasse ihn sehen */
 import { computed, ref, watch } from 'vue'
+import AppButton from '../ui/AppButton.vue'
 import AppToggle from '../ui/AppToggle.vue'
+import HubKlasseThemen from './HubKlasseThemen.vue'
 import HubFortschritt from './HubFortschritt.vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
+import { api, GRUNDKURSE, hubKlassenKurseLaden, hubThemenLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -63,6 +65,24 @@ async function schalten(wahl: KursWahl, wert: boolean) {
   }
 }
 
+/* Themen eines Kurses zeigen (zum Ein- und Ausblenden), erst beim Öffnen laden */
+const themenOffen = ref<string | null>(null)
+const themenListe = ref<{ id: string; name: string }[]>([])
+async function themenZeigen(schluesselKurs: string, grundkurs: GrundkursId | null) {
+  if (themenOffen.value === schluesselKurs) {
+    themenOffen.value = null
+    return
+  }
+  themenOffen.value = null
+  fehler.value = ''
+  try {
+    themenListe.value = grundkurs ? (await api.getThemen(grundkurs)).map((t) => ({ id: t.id, name: t.name })) : (await hubThemenLaden(schluesselKurs)).map((t) => ({ id: t.id, name: t.name }))
+    themenOffen.value = schluesselKurs
+  } catch (e) {
+    fehler.value = e instanceof Error ? e.message : 'Die Themen konnten nicht geladen werden.'
+  }
+}
+
 const anzahlAn = computed(() => an.value.size)
 /** Für die Fortschritts-Tabelle: eingeschaltete eigene Kurse */
 const eigeneAn = computed(() => eigene.value.filter((k) => an.value.has(k.id)))
@@ -85,28 +105,36 @@ const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.v
     <template v-else>
       <h2>Grundkurse</h2>
       <ul class="liste">
-        <li v-for="g in GRUNDKURSE" :key="g.id" class="zeile">
-          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${g.farbe}-2)` }" aria-hidden="true" />
-          <AppToggle
-            :model-value="an.has(`g:${g.id}`)"
-            :label="g.name"
-            :gesperrt="speichert.has(`g:${g.id}`)"
-            @update:model-value="schalten({ grundkurs: g.id }, $event)"
-          />
+        <li v-for="g in GRUNDKURSE" :key="g.id" class="eintrag">
+          <div class="zeile">
+            <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${g.farbe}-2)` }" aria-hidden="true" />
+            <AppToggle
+              :model-value="an.has(`g:${g.id}`)"
+              :label="g.name"
+              :gesperrt="speichert.has(`g:${g.id}`)"
+              @update:model-value="schalten({ grundkurs: g.id }, $event)"
+            />
+            <AppButton v-if="an.has(`g:${g.id}`)" :text="themenOffen === `g:${g.id}` ? 'Themen schliessen' : 'Themen'" variante="sekundaer" groesse="klein" class="zeile__themen" @click="themenZeigen(`g:${g.id}`, g.id)" />
+          </div>
+          <HubKlasseThemen v-if="themenOffen === `g:${g.id}`" :key="`g:${g.id}`" :klasse-id="klasse.id" :themen="themenListe" />
         </li>
       </ul>
 
       <h2>Meine Kurse</h2>
       <ul v-if="eigene.length" class="liste">
-        <li v-for="k in eigene" :key="k.id" class="zeile">
-          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${k.farbe}-2)` }" aria-hidden="true" />
-          <AppToggle
-            :model-value="an.has(k.id)"
-            :label="k.name"
-            hinweis="Die Kinder sehen nur Themen, die schon Aufgaben haben."
-            :gesperrt="speichert.has(k.id)"
-            @update:model-value="schalten({ kursId: k.id }, $event)"
-          />
+        <li v-for="k in eigene" :key="k.id" class="eintrag">
+          <div class="zeile">
+            <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${k.farbe}-2)` }" aria-hidden="true" />
+            <AppToggle
+              :model-value="an.has(k.id)"
+              :label="k.name"
+              hinweis="Die Kinder sehen nur Themen, die schon Aufgaben haben."
+              :gesperrt="speichert.has(k.id)"
+              @update:model-value="schalten({ kursId: k.id }, $event)"
+            />
+            <AppButton v-if="an.has(k.id)" :text="themenOffen === k.id ? 'Themen schliessen' : 'Themen'" variante="sekundaer" groesse="klein" class="zeile__themen" @click="themenZeigen(k.id, null)" />
+          </div>
+          <HubKlasseThemen v-if="themenOffen === k.id" :key="k.id" :klasse-id="klasse.id" :themen="themenListe" />
         </li>
       </ul>
       <p v-else class="leise">
@@ -174,7 +202,11 @@ h2:not(.titel-oben) {
   padding: var(--abstand-2) var(--abstand-4);
 }
 
-.zeile + .zeile {
+.zeile__themen {
+  margin-left: auto;
+}
+
+.eintrag + .eintrag {
   border-top: var(--linie-duenn) solid var(--farbe-linie);
 }
 

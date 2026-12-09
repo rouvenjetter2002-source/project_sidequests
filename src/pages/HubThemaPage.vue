@@ -5,10 +5,12 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
 import {
+  type AusblendArt,
   artName,
   AUFGABENARTEN,
   entwurfKopie,
@@ -197,6 +199,9 @@ watch(
   },
   { immediate: true },
 )
+/* Für welche Klassen sichtbar? (Fenster) */
+const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 </script>
 
 <template>
@@ -252,9 +257,10 @@ watch(
                 :label="`Weitere Aktionen: ${a.frage}`"
                 :punkte="[
                   { id: 'kopieren', text: 'Kopieren', icon: 'kopieren' },
+                  { id: 'sichtbar', text: 'Für Klassen ausblenden', icon: 'auge' },
                   { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
                 ]"
-                @waehle="(id) => (id === 'kopieren' ? kopieren(a) : ((zuLoeschen = a), (loeschFehler = '')))"
+                @waehle="(id) => (id === 'kopieren' ? kopieren(a) : id === 'sichtbar' ? (sichtbarFuer = { art: 'aufgabe', objekt: a.id, titel: 'Wer sieht diese Aufgabe?' }) : ((zuLoeschen = a), (loeschFehler = '')))"
               />
             </li>
           </ol>
@@ -279,6 +285,16 @@ watch(
             </button>
           </li>
         </ul>
+      </div>
+    </AppModal>
+
+    <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
+      <div v-if="sichtbarFuer" class="fenster-inhalt">
+        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <div class="knoepfe">
+          <AppButton text="Fertig" @click="sichtbarFuer = null" />
+        </div>
       </div>
     </AppModal>
 

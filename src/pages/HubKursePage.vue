@@ -4,8 +4,10 @@ import { computed, onMounted, ref } from 'vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
+  type AusblendArt,
   api,
   EIGENE_KURSFARBEN,
   GRUNDKURSE,
@@ -141,6 +143,9 @@ async function loeschen() {
 function farbStil(f: string) {
   return { '--kurs-farbe': `var(--kurs-${f}-2)` }
 }
+/* Für welche Klassen sichtbar? (Fenster) */
+const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 </script>
 
 <template>
@@ -182,11 +187,24 @@ function farbStil(f: string) {
     <AppModal v-model:offen="themenOffen" :titel="gezeigt ? `Themen in ${gezeigt.name}` : ''">
       <div v-if="gezeigt" class="fenster-inhalt">
         <ol v-if="themen[gezeigt.id]?.length" class="themen">
-          <li v-for="t in themen[gezeigt.id]" :key="t.id">{{ t.name }}</li>
+          <li v-for="t in themen[gezeigt.id]" :key="t.id" class="themen__zeile">
+            <span>{{ t.name }}</span>
+            <AppButton :text="`Sichtbarkeit von ${t.name}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="sichtbarFuer = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }" />
+          </li>
         </ol>
         <p v-else class="leise">Dieser Kurs hat noch keine Themen.</p>
         <div class="knoepfe">
           <AppButton text="Schliessen" variante="sekundaer" @click="gezeigt = null" />
+        </div>
+      </div>
+    </AppModal>
+
+    <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
+      <div v-if="sichtbarFuer" class="fenster-inhalt">
+        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <div class="knoepfe">
+          <AppButton text="Fertig" @click="sichtbarFuer = null" />
         </div>
       </div>
     </AppModal>
@@ -397,6 +415,13 @@ article.kachel:hover {
 
 .fenster-inhalt p {
   margin: 0;
+}
+
+.themen__zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
 }
 
 .themen {
