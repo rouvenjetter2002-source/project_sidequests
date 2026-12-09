@@ -167,6 +167,14 @@ function heuteText(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 const vorbei = (e: AktuellesEintrag) => (e.datum ?? '') < heuteText()
+/** Vorschläge zum Antippen: sie füllen das Textfeld, die Lehrperson kann den Text danach noch ändern */
+const TERMIN_VORLAGEN = ['Prüfung: ', 'Ausflug: ', 'Abgabe: ', 'Elternabend', 'Kein Unterricht']
+const MITTEILUNG_VORLAGEN = [
+  'Morgen bitte das Heft mitbringen.',
+  'Bitte den Zettel unterschreiben lassen und zurückbringen.',
+  'Morgen ist Turnen. Bitte Turnsachen mitbringen.',
+  'Die Hausaufgaben stehen im Plan. Bitte bis morgen erledigen.',
+]
 const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`
 </script>
 
@@ -189,6 +197,9 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
       <div class="block">
         <h2>Termine</h2>
         <form class="formular" novalidate @submit.prevent="terminSpeichern">
+          <div class="vorlagen" role="group" aria-label="Vorschläge für den Titel">
+            <button v-for="v in TERMIN_VORLAGEN" :key="v" type="button" class="vorlage" @click="terminText = v">{{ v.trim() }}</button>
+          </div>
           <AppInput v-model="terminText" label="Titel" platzhalter="z. B. Prüfung Brüche" autocomplete="off" pflicht :fehler="terminTextMeldung" :hinweis="zaehler(terminText)" />
           <div class="zeile">
             <AppInput v-model="terminDatum" typ="date" label="Datum" pflicht :fehler="terminDatumMeldung" />
@@ -223,6 +234,9 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
       <div class="block">
         <h2>Mitteilungen</h2>
         <form class="formular" novalidate @submit.prevent="mitteilungSpeichern">
+          <div class="vorlagen" role="group" aria-label="Vorschläge für die Mitteilung">
+            <button v-for="v in MITTEILUNG_VORLAGEN" :key="v" type="button" class="vorlage" @click="mitteilungText = v">{{ v }}</button>
+          </div>
           <AppInput
             v-model="mitteilungText"
             label="Neue Mitteilung"
@@ -292,6 +306,21 @@ h2 {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--abstand-3);
 }
+
+.vorlagen { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
+.vorlage {
+  padding: var(--abstand-1) var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+  font-size: var(--text-klein);
+  text-align: left;
+  cursor: pointer;
+}
+.vorlage:hover { border-color: var(--farbe-akzent); }
+.vorlage:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
 
 .knoepfe {
   display: flex;
