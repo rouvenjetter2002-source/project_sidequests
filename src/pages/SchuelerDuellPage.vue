@@ -2,7 +2,8 @@
 /* Duell vorbereiten: Mitschüler wählen, Einsatz wählen, herausfordern. */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type DuellGegner, type SchuelerFach } from '../api'
+import { api, ECHTES_KIND_ID, liveDuellEinladen, liveDuellFehlerText, type DuellGegner, type SchuelerFach } from '../api'
+import { liveDuellUebernehmen } from '../composables/liveDuell'
 import { testSchuelerId } from '../composables/testSchueler'
 import Krumen from '../components/schueler/Krumen.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
@@ -54,9 +55,23 @@ watch([der, hoechst], () => {
 })
 const kannStarten = computed(() => !!der.value && einsatz.value > 0 && moeglich(einsatz.value) && !wartet.value)
 
-function herausfordern() {
+const fehler = ref('')
+async function herausfordern() {
   if (!der.value || !kannStarten.value) return
   wartet.value = true
+  fehler.value = ''
+  /* Echtes Kind: Einladung an den Mitschüler (das Fenster oben zeigt das Warten und die Antwort) */
+  if (testSchuelerId.value === ECHTES_KIND_ID) {
+    try {
+      const d = await liveDuellEinladen(der.value.id, fachId.value, themaId.value, einsatz.value)
+      if (d) liveDuellUebernehmen(d)
+    } catch (e) {
+      fehler.value = liveDuellFehlerText((e as Error).message)
+    } finally {
+      wartet.value = false
+    }
+    return
+  }
   /* Bis zum echten Duell nimmt der Computer die Herausforderung immer nach kurzer Zeit an */
   timer = window.setTimeout(() => {
     router.push({ path: `/schueler/aufgabe/${fachId.value}/${themaId.value}`, query: { gegner: der.value!.id, einsatz: String(einsatz.value) } })
@@ -97,6 +112,7 @@ onBeforeUnmount(() => window.clearTimeout(timer))
       <p v-if="der && hoechst === 0" class="warnung">Einer von euch hat keine Coins. Dann ist kein Einsatz möglich.</p>
     </section>
 
+    <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
     <div class="unten">
       <button type="button" class="los" :disabled="!kannStarten" @click="herausfordern">
         <template v-if="wartet">{{ der?.name }} nimmt an …</template>
@@ -120,6 +136,7 @@ button { font-family: inherit; cursor: pointer; }
 .titel p { margin: var(--abstand-1) 0 0; color: var(--thema-stufe); font-size: var(--text-normal); max-width: 60ch; }
 h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
 .hinweis { margin: 0 0 var(--abstand-3); color: var(--thema-stufe); font-size: var(--text-normal); }
+.fehler { margin: 0; color: var(--farbe-fehler); font-size: var(--text-normal); font-weight: 600; }
 .warnung { margin: var(--abstand-3) 0 0; color: var(--farbe-text-leise); }
 .gegner { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--abstand-3); }
 .g {

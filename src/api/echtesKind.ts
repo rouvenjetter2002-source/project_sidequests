@@ -97,6 +97,9 @@ let laufendesDuell: { id: string; gegnerId: string } | null = null
 /** Namen der Mitschüler (für die Duell-Anzeige) */
 const kameradenNamen = new Map<string, string>()
 
+/** Name eines Mitschülers (leer, solange die Namen nicht geladen sind) */
+export const kameradenName = (id: string): string => kameradenNamen.get(id) ?? ''
+
 export function echtesKindTrennen() {
   verbundenMit = null
   laufendesDuell = null

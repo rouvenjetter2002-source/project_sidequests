@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
+import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
 import { aktuellesKind, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
@@ -80,6 +82,7 @@ onMounted(() => {
   window.addEventListener('resize', messen)
 })
 onBeforeUnmount(() => {
+  liveDuellBeenden()
   delete document.documentElement.dataset.thema
   window.removeEventListener('resize', messen)
 })
@@ -107,6 +110,9 @@ watch(
       lehrpersonModus.value = false
       /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
       await echtesKindVerbinden(echt.id).catch(() => false)
+      /* Namen der Mitschüler und Einladungen zum Duell */
+      await api.getKlassenkameraden(ECHTES_KIND_ID).catch(() => [])
+      liveDuellStarten(echt.id)
       if (id !== ECHTES_KIND_ID) {
         testSchuelerId.value = ECHTES_KIND_ID
         return
@@ -149,6 +155,7 @@ async function waehleStartfigur(figurId: string) {
 async function abmelden() {
   if (kind.value) {
     await meldeKindAb()
+    liveDuellBeenden()
     echtesKindTrennen()
     kind.value = null
     await router.push('/anmelden')
@@ -231,6 +238,7 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
       </div>
     </main>
 
+    <LiveDuellFenster v-if="kind" />
     <StartFigurWahl v-if="startfigurOffen" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
