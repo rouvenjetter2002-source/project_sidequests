@@ -2,6 +2,7 @@
   Beispieldaten. Alle Namen und Passwörter sind ERFUNDEN.
   Nur über src/api/index.ts verwenden, nie direkt aus einer Seite.
 */
+import { zahlMitEinheit } from './zahlEingabe'
 import type { Api } from './index'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
@@ -251,10 +252,19 @@ export interface EchterEigenerKurs {
     name: string
     aufgaben: {
       id: string
-      art: 'auswahl' | 'stimmt'
+      art: 'auswahl' | 'stimmt' | 'zahl'
       stufe: number
       frage: string
-      inhalt: { antworten?: string[]; richtig?: number; mischen?: boolean; stimmt?: boolean }
+      inhalt: {
+        antworten?: string[]
+        richtig?: number
+        mischen?: boolean
+        stimmt?: boolean
+        wert?: number
+        einheit?: string
+        toleranz?: number
+        fehler?: { wert: number; text: string }[]
+      }
       hinweise: string[]
       erklaerung: string
       bild?: { pfad: string; alt: string } | null
@@ -296,9 +306,11 @@ export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<stri
           frage: a.frage,
           bild: a.bild && bildUrl ? { url: bildUrl, alt: a.bild.alt } : null,
           /* «Stimmt / Stimmt nicht»: zwei feste Antworten, nie gemischt */
-          antworten: (a.art === 'stimmt' ? ['Stimmt', 'Stimmt nicht'] : (a.inhalt.antworten ?? [])).map((text) => ({ text, feedback: '' })),
-          richtig: a.art === 'stimmt' ? (a.inhalt.stimmt === false ? 1 : 0) : (a.inhalt.richtig ?? 0),
-          mischen: a.art === 'stimmt' ? false : (a.inhalt.mischen ?? true),
+          /* «Zahl eingeben»: «antworten» hat nur die richtige Lösung als Text, die Prüfung macht die Seite */
+          antworten: (a.art === 'stimmt' ? ['Stimmt', 'Stimmt nicht'] : a.art === 'zahl' ? [zahlMitEinheit(a.inhalt.wert ?? 0, a.inhalt.einheit ?? '')] : (a.inhalt.antworten ?? [])).map((text) => ({ text, feedback: '' })),
+          richtig: a.art === 'stimmt' ? (a.inhalt.stimmt === false ? 1 : 0) : a.art === 'zahl' ? 0 : (a.inhalt.richtig ?? 0),
+          mischen: a.art === 'auswahl' ? (a.inhalt.mischen ?? true) : false,
+          ...(a.art === 'zahl' ? { freieZahl: { wert: a.inhalt.wert ?? 0, einheit: a.inhalt.einheit ?? '', toleranz: a.inhalt.toleranz ?? 0, fehler: a.inhalt.fehler ?? [] } } : {}),
           /* Eine Karte mit dem Text der Lehrperson */
           erklaerung: {
             schritte: [],

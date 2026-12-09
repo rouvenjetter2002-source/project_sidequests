@@ -87,6 +87,16 @@ export {
   HINWEISE_MAX,
 } from './hubAufgaben'
 export {
+  EINHEIT_MAX,
+  FEHLER_ZAHLEN_MAX,
+  FEHLERTEXT_MAX,
+  liesZahl,
+  zahlFeldFehler,
+  zahlMitEinheit,
+  zahlStimmt,
+  zahlText,
+} from './zahlEingabe'
+export {
   BILD_ALT_MAX,
   BILD_ERLAUBT,
   bildAltFehler,

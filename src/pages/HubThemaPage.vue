@@ -10,6 +10,7 @@ import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
 import {
   artName,
   AUFGABENARTEN,
+  entwurfKopie,
   hubAufgabeLoeschen,
   hubBilderAufraeumen,
   hubAufgabenLaden,
@@ -17,6 +18,7 @@ import {
   hubKursLaden,
   hubThemaLaden,
   leererEntwurf,
+  zahlMitEinheit,
   type AufgabenEntwurf,
   type HubAufgabe,
   type HubKurs,
@@ -85,7 +87,8 @@ function editorZu() {
 }
 
 function entwurfVon(a: HubAufgabe): AufgabenEntwurf {
-  return { art: a.art, stufe: a.stufe, frage: a.frage, antworten: [...a.antworten], richtig: a.richtig, mischen: a.mischen, stimmt: a.stimmt, hinweise: [...a.hinweise], erklaerung: a.erklaerung, bild: a.bild ? { ...a.bild } : null, erklaerungBild: a.erklaerungBild ? { ...a.erklaerungBild } : null }
+  const { id: _id, themaId: _themaId, ...entwurf } = a
+  return entwurfKopie(entwurf)
 }
 
 /* ---------- Aufgabenart wählen ---------- */
@@ -97,7 +100,7 @@ function neu() {
 
 function artGewaehlt(id: string) {
   const art = AUFGABENARTEN.find((x) => x.id === id)
-  if (!art?.fertig || (art.id !== 'auswahl' && art.id !== 'stimmt')) return
+  if (!art?.fertig || (art.id !== 'auswahl' && art.id !== 'stimmt' && art.id !== 'zahl')) return
   artWahlOffen.value = false
   const start = leererEntwurf(art.id)
   /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
@@ -218,7 +221,7 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
               </button>
               <span class="knoepfe-klein">
                 <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">

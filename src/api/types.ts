@@ -377,6 +377,8 @@ export interface Aufgabe {
   eingabe?: AufgabeEingabe
   /** Färbe-Aufgabe: Das Kind färbt im Bild so viele Teile, wie der Zähler sagt. «antworten» enthält nur die richtige Lösung als Text. */
   faerben?: AufgabeFaerben
+  /** Zahl-eingeben-Aufgabe der Lehrperson (eigene Kurse): Das Kind tippt eine Zahl (Punkt und Komma gelten beide). «antworten» enthält nur die richtige Lösung als Text. */
+  freieZahl?: AufgabeFreieZahl
   /** Zahlenstrahl-Aufgabe: Das Kind tippt auf den richtigen Strich. «antworten» enthält nur die richtige Lösung als Text. */
   strahl?: AufgabeStrahl
   /** Ordnen-Aufgabe: Das Kind tippt die Brüche in der richtigen Reihenfolge an (vom kleinsten zum grössten). «antworten» enthält nur die richtige Reihenfolge als Text. */
@@ -400,6 +402,17 @@ export interface AufgabeLegen {
   zeige: number[]
   /** Rückwärts: Gesucht ist die Nummer der Figur, die n Hölzchen hat (das gestrichelte Kästchen zeigt die Hölzchenzahl) */
   rueckwaerts?: boolean
+}
+
+/** Eine Zahl eintippen, mit der Lösung aus den eigenen Kursen der Lehrperson */
+export interface AufgabeFreieZahl {
+  wert: number
+  /** Steht hinter dem Eingabefeld (darf leer sein) */
+  einheit: string
+  /** So weit daneben ist noch richtig (0 = genau) */
+  toleranz: number
+  /** Typische falsche Zahlen mit eigener Rückmeldung */
+  fehler: { wert: number; text: string }[]
 }
 
 /** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */

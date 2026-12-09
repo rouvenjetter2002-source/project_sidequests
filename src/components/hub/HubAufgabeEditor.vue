@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Formular für eine Aufgabe («Auswahl» oder «Stimmt / Stimmt nicht»), rechts daneben die Vorschau für Kinder */
+/* Formular für eine Aufgabe («Auswahl», «Stimmt / Stimmt nicht» oder «Zahl eingeben»), rechts daneben die Vorschau für Kinder */
 import { computed, ref } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
@@ -14,7 +14,10 @@ import {
   ANTWORTEN_MIN,
   entwurfFehler,
   entwurfKopie,
+  EINHEIT_MAX,
   ERKLAERUNG_MAX,
+  FEHLER_ZAHLEN_MAX,
+  FEHLERTEXT_MAX,
   FRAGE_MAX,
   HINWEISE_MAX,
   type AufgabenEntwurf,
@@ -48,6 +51,15 @@ const stufe = computed({
 })
 
 const istStimmt = computed(() => e.value.art === 'stimmt')
+const istZahl = computed(() => e.value.art === 'zahl')
+
+function zahlFehlerDazu() {
+  if (e.value.zahlFehler.length < FEHLER_ZAHLEN_MAX) e.value.zahlFehler.push({ wert: '', text: '' })
+}
+
+function zahlFehlerWeg(i: number) {
+  e.value.zahlFehler.splice(i, 1)
+}
 const stimmtOptionen = [
   { id: 'ja', label: 'Die Aussage stimmt' },
   { id: 'nein', label: 'Die Aussage stimmt nicht' },
@@ -108,6 +120,31 @@ function speichern() {
           <p class="leise klein">Die Kinder sehen zwei feste Knöpfe: «Stimmt» und «Stimmt nicht». Sie haben nur einen Versuch.</p>
           <p v-if="fehlerListe.stimmt" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fehlerListe.stimmt }}</p>
         </fieldset>
+
+        <template v-else-if="istZahl">
+          <fieldset class="gruppe">
+            <legend>Richtige Zahl</legend>
+            <div class="zahl-zeile">
+              <AppInput v-model="e.zahlWert" label="Richtige Zahl" pflicht class="zahl-feld" :fehler="fehlerListe.zahlWert" />
+              <AppInput v-model="e.zahlEinheit" label="Einheit (freiwillig)" class="zahl-feld" :fehler="fehlerListe.zahlEinheit" :hinweis="`zum Beispiel cm, höchstens ${EINHEIT_MAX} Zeichen`" />
+              <AppInput v-model="e.zahlToleranz" label="Ungefähr reicht (freiwillig)" class="zahl-feld" :fehler="fehlerListe.zahlToleranz" hinweis="so weit daneben ist noch richtig" />
+            </div>
+            <p class="leise klein">Dezimalzahlen mit Punkt oder Komma, zum Beispiel 0.75. Die Kinder dürfen beides tippen. Ohne «Ungefähr reicht» muss die Zahl genau stimmen.</p>
+          </fieldset>
+
+          <fieldset class="gruppe">
+            <legend>Typische Fehler <span class="leise">(freiwillig, höchstens {{ FEHLER_ZAHLEN_MAX }})</span></legend>
+            <p class="leise klein">Eine falsche Zahl, die Kinder oft tippen, mit einem Satz dazu. Beispiel: Zahl 2, Satz «Du hast gerechnet 7 - 5. Hier musst du aber plus rechnen.»</p>
+            <div v-for="(z, i) in e.zahlFehler" :key="i" class="antwort-zeile">
+              <AppInput v-model="z.wert" :label="`Falsche Zahl ${i + 1}`" class="zahl-feld" />
+              <AppInput v-model="z.text" :label="`Satz dazu ${i + 1}`" :hinweis="`Höchstens ${FEHLERTEXT_MAX} Zeichen`" :fehler="fehlerListe.zahlFehler?.[i]" class="antwort-feld" />
+              <button type="button" class="rund rund--gefahr" :aria-label="`Typischen Fehler ${i + 1} entfernen`" title="Entfernen" @click="zahlFehlerWeg(i)">
+                <AppIcon name="papierkorb" :size="18" />
+              </button>
+            </div>
+            <AppButton v-if="e.zahlFehler.length < FEHLER_ZAHLEN_MAX" text="Typischen Fehler hinzufügen" icon="plus" variante="sekundaer" groesse="klein" class="links" @click="zahlFehlerDazu" />
+          </fieldset>
+        </template>
 
         <fieldset v-else class="gruppe">
           <legend>Antworten <span class="leise">(markiere die richtige)</span></legend>
@@ -243,6 +280,17 @@ function speichern() {
   display: flex;
   align-items: flex-end;
   gap: var(--abstand-2);
+}
+
+.zahl-feld {
+  flex: 0 0 var(--zahl-feld-breite);
+  min-width: 0;
+}
+
+.zahl-zeile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-3);
 }
 
 .antwort-feld {

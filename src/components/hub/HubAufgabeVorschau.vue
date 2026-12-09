@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/* Vorschau einer Aufgabe («Auswahl» oder «Stimmt / Stimmt nicht»), so wie ein Kind sie sieht. Man kann sie ausprobieren. */
+/* Vorschau einer Aufgabe («Auswahl», «Stimmt / Stimmt nicht» oder «Zahl eingeben»), so wie ein Kind sie sieht. Man kann sie ausprobieren. */
 import { computed, ref, watch } from 'vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { hubBildAdressen, STIMMT_ANTWORTEN, stimmtRichtig, type AufgabenEntwurf } from '../../api'
+import { hubBildAdressen, liesZahl, STIMMT_ANTWORTEN, stimmtRichtig, zahlMitEinheit, zahlStimmt, type AufgabenEntwurf } from '../../api'
 
 const props = defineProps<{ entwurf: AufgabenEntwurf }>()
 
@@ -15,8 +15,42 @@ const istStimmt = computed(() => props.entwurf.art === 'stimmt')
 const antworten = computed(() => (istStimmt.value ? STIMMT_ANTWORTEN : props.entwurf.antworten))
 const richtig = computed(() => (istStimmt.value ? stimmtRichtig(props.entwurf.stimmt) : props.entwurf.richtig))
 
-const fertig = computed(() => versuche.value.length >= 1)
-const geloest = computed(() => versuche.value.includes(richtig.value))
+/* «Zahl eingeben»: die Kinder tippen eine Zahl (Punkt und Komma gelten beide) */
+const istZahl = computed(() => props.entwurf.art === 'zahl')
+const zahlEingabe = ref('')
+const zahlErgebnis = ref<{ richtig: boolean; text: string } | null>(null)
+const zahlMeldung = ref('')
+const richtigeZahl = computed(() => (liesZahl(props.entwurf.zahlWert) === null ? '' : zahlMitEinheit(liesZahl(props.entwurf.zahlWert) as number, props.entwurf.zahlEinheit)))
+
+watch(zahlEingabe, (v) => {
+  const sauber = v.replace(/[^0-9.,-]/g, '')
+  if (sauber !== v) zahlEingabe.value = sauber
+  zahlMeldung.value = ''
+})
+
+function pruefenZahl() {
+  if (zahlErgebnis.value) return
+  const eingabe = liesZahl(zahlEingabe.value)
+  if (eingabe === null) {
+    zahlMeldung.value = 'Bitte gib eine Zahl ein.'
+    return
+  }
+  const wert = liesZahl(props.entwurf.zahlWert)
+  if (wert === null) {
+    zahlMeldung.value = 'Trage zuerst links die richtige Zahl ein.'
+    return
+  }
+  const toleranz = liesZahl(props.entwurf.zahlToleranz) ?? 0
+  if (zahlStimmt(eingabe, wert, toleranz)) {
+    zahlErgebnis.value = { richtig: true, text: '' }
+    return
+  }
+  const bekannt = props.entwurf.zahlFehler.find((f) => liesZahl(f.wert) === eingabe)
+  zahlErgebnis.value = { richtig: false, text: bekannt?.text.trim() ?? '' }
+}
+
+const fertig = computed(() => (istZahl.value ? zahlErgebnis.value !== null : versuche.value.length >= 1))
+const geloest = computed(() => (istZahl.value ? zahlErgebnis.value?.richtig === true : versuche.value.includes(richtig.value)))
 
 function waehle(i: number) {
   if (fertig.value) return
@@ -25,6 +59,9 @@ function waehle(i: number) {
 
 function nochmals() {
   versuche.value = []
+  zahlEingabe.value = ''
+  zahlErgebnis.value = null
+  zahlMeldung.value = ''
   hinweiseOffen.value = 0
 }
 
@@ -59,7 +96,24 @@ watch(
     <div class="karte">
       <p class="frage">{{ entwurf.frage.trim() || (istStimmt ? 'Hier steht die Aussage.' : 'Hier steht die Frage.') }}</p>
       <img v-if="bildUrl" :src="bildUrl" :alt="entwurf.bild?.alt ?? ''" class="bild" />
-      <div class="antworten">
+      <div v-if="istZahl" class="zahl-eingabe">
+        <input
+          v-model="zahlEingabe"
+          class="zahl-eingabe__feld"
+          :class="{ 'zahl-eingabe__feld--richtig': zahlErgebnis?.richtig, 'zahl-eingabe__feld--falsch': zahlErgebnis && !zahlErgebnis.richtig }"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="12"
+          :disabled="fertig"
+          aria-label="Deine Zahl"
+          @keydown.enter.prevent="pruefenZahl"
+        />
+        <span v-if="entwurf.zahlEinheit.trim()" class="zahl-eingabe__einheit">{{ entwurf.zahlEinheit.trim() }}</span>
+        <button type="button" class="zahl-eingabe__knopf" :disabled="fertig || zahlEingabe === ''" @click="pruefenZahl">Prüfen</button>
+      </div>
+      <p v-if="zahlMeldung" class="rueckmeldung rueckmeldung--falsch" role="alert">{{ zahlMeldung }}</p>
+      <div v-else-if="!istZahl" class="antworten">
         <button
           v-for="(a, i) in antworten"
           :key="i"
@@ -83,6 +137,8 @@ watch(
       </p>
       <div v-else-if="fertig" class="erklaerung" role="status">
         <strong>Erklärung</strong>
+        <p v-if="istZahl && zahlErgebnis?.text">{{ zahlErgebnis.text }}</p>
+        <p v-if="istZahl && richtigeZahl">Richtig ist: {{ richtigeZahl }}.</p>
         <p>{{ entwurf.erklaerung.trim() || 'Hier steht die Erklärung.' }}</p>
         <img v-if="erklaerungBildUrl" :src="erklaerungBildUrl" :alt="entwurf.erklaerungBild?.alt ?? ''" class="bild" />
       </div>
@@ -94,7 +150,7 @@ watch(
         </button>
       </div>
 
-      <button v-if="versuche.length" type="button" class="textknopf nochmals" @click="nochmals">Nochmals ausprobieren</button>
+      <button v-if="versuche.length || zahlErgebnis" type="button" class="textknopf nochmals" @click="nochmals">Nochmals ausprobieren</button>
     </div>
     <p v-if="!istStimmt && entwurf.mischen" class="leise klein">Die Kinder sehen die Antworten in zufälliger Reihenfolge.</p>
   </div>
@@ -138,6 +194,65 @@ watch(
   font-size: var(--text-gross);
   font-weight: var(--gewicht-halbfett);
   overflow-wrap: anywhere;
+}
+
+.zahl-eingabe {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+}
+
+.zahl-eingabe__feld {
+  width: var(--zahl-feld-breite);
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+  font-size: var(--text-titel);
+  text-align: center;
+}
+
+.zahl-eingabe__feld:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.zahl-eingabe__feld--richtig {
+  border-color: var(--farbe-ok);
+}
+
+.zahl-eingabe__feld--falsch {
+  border-color: var(--farbe-fehler);
+}
+
+.zahl-eingabe__einheit {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-titel);
+}
+
+.zahl-eingabe__knopf {
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-4);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--farbe-akzent);
+  color: var(--farbe-auf-akzent);
+  font: inherit;
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
+}
+
+.zahl-eingabe__knopf:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zahl-eingabe__knopf:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
 }
 
 .antworten {

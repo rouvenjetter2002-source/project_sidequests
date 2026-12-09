@@ -10,6 +10,10 @@ const gut: AufgabenEntwurf = {
   richtig: 0,
   mischen: true,
   stimmt: null,
+  zahlWert: '',
+  zahlEinheit: '',
+  zahlToleranz: '',
+  zahlFehler: [],
   hinweise: ['Er fliesst bis in die Nordsee.'],
   erklaerung: 'Der Rhein fliesst durch Basel.',
   bild: null,
@@ -138,5 +142,46 @@ describe('Aufgabe «Stimmt / Stimmt nicht»', () => {
 
   it('«Auswahl» braucht weiterhin keine Wahl «stimmt?»', () => {
     expect(entwurfFehler(gut).stimmt).toBeUndefined()
+  })
+})
+
+describe('Aufgabe «Zahl eingeben»', () => {
+  const zahlAufgabe = { ...leererEntwurf('zahl'), frage: 'Wie viel ist 7 + 5?', erklaerung: '7 und 5 zusammen sind 12.', zahlWert: '12' }
+
+  it('ist als fertig markiert, ohne Antwortliste', () => {
+    expect(AUFGABENARTEN.find((a) => a.id === 'zahl')?.fertig).toBe(true)
+    expect(leererEntwurf('zahl')).toMatchObject({ art: 'zahl', antworten: [], zahlWert: '', zahlFehler: [] })
+  })
+
+  it('eine vollständige Aufgabe ist gültig, auch mit Komma, Einheit und Toleranz', () => {
+    expect(entwurfGueltig(zahlAufgabe)).toBe(true)
+    expect(entwurfGueltig({ ...zahlAufgabe, zahlWert: '0,75', zahlEinheit: 'cm', zahlToleranz: '0.05' })).toBe(true)
+  })
+
+  it('leer: Frage, Zahl und Erklärung fehlen (keine Fehler bei den Antworten)', () => {
+    const f = entwurfFehler(leererEntwurf('zahl'))
+    expect(f.frage).toBeDefined()
+    expect(f.zahlWert).toContain('Zahl')
+    expect(f.erklaerung).toBeDefined()
+    expect(f.antworten).toBeUndefined()
+    expect(f.antwort).toBeUndefined()
+  })
+
+  it('keine Zahl, zu viele Stellen, Einheit zu lang, Toleranz negativ', () => {
+    expect(entwurfFehler({ ...zahlAufgabe, zahlWert: 'zwölf' }).zahlWert).toContain('keine Zahl')
+    expect(entwurfFehler({ ...zahlAufgabe, zahlWert: '0.1234' }).zahlWert).toContain('3 Stellen')
+    expect(entwurfFehler({ ...zahlAufgabe, zahlEinheit: 'Kilometer!!' }).zahlEinheit).toContain('10')
+    expect(entwurfFehler({ ...zahlAufgabe, zahlToleranz: '-1' }).zahlToleranz).toContain('ab 0')
+  })
+
+  it('typische Fehler: Zahl und Satz nötig, nicht die richtige Zahl, nicht doppelt', () => {
+    const mit = (zahlFehler: { wert: string; text: string }[]) => entwurfFehler({ ...zahlAufgabe, zahlFehler }).zahlFehler
+    expect(mit([{ wert: '2', text: 'Du hast minus gerechnet.' }])).toBeUndefined()
+    expect(mit([{ wert: '', text: 'x' }])?.[0]).toContain('Zahl')
+    expect(mit([{ wert: '2', text: ' ' }])?.[0]).toContain('Satz')
+    expect(mit([{ wert: '12', text: 'x' }])?.[0]).toContain('richtige Zahl')
+    expect(mit([{ wert: '12,0', text: 'x' }])?.[0]).toContain('richtige Zahl')
+    expect(mit([{ wert: '2', text: 'a' }, { wert: '2,0', text: 'b' }])?.[1]).toContain('schon')
+    expect(mit([1, 2, 3, 4].map((n) => ({ wert: String(n), text: 'x' })))?.[3]).toContain('Höchstens 3')
   })
 })

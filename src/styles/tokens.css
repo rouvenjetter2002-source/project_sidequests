@@ -89,6 +89,7 @@
   /* Aufgaben-Editor: Bild in Formular und Vorschau */
   --bild-feld-hoehe: 200px;
   --bild-vorschau-hoehe: 220px;
+  --zahl-feld-breite: 9rem;
   --abstand-code: 0.08em;
   --zeilenhoehe-eng: 1.1;
   --zeilenhoehe-normal: 1.5;
