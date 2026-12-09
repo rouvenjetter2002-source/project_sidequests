@@ -1,54 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import glasEis from '../../assets/namen/glas-eis/zeichen.json'
-
-/* Der Spielername. Schlichte Stile sind normale Schrift; «Bild-Stile» setzen den Namen aus Buchstaben-Bildern zusammen.
-   Fehlt ein Zeichen im Bilder-Satz (zum Beispiel ein Umlaut), erscheint der Name stattdessen in normaler Schrift. */
-
-interface Zeichen { w: number; h: number; basis: number }
-interface Satz { ref: number; zeichen: Record<string, Zeichen> }
-
-const props = defineProps<{ text: string; stil: string }>()
-
-const bilder = import.meta.glob<string>('../../assets/namen/*/*.webp', { eager: true, query: '?url', import: 'default' })
-const SAETZE: Record<string, Satz> = { 'glas-eis': glasEis as Satz }
-
-/* 1 Bild-Pixel in em: die Grossbuchstaben sind so hoch wie bei der normalen Schrift (etwa 0.72 em) */
-const MASS = 0.72
-const LUECKE = 0.02
-const LEERZEICHEN = 0.28
-
-interface Teil { leer: boolean; src?: string; hoehe?: number; breite?: number; tief?: number }
-
-const teile = computed<Teil[] | null>(() => {
-  const satz = SAETZE[props.stil]
-  if (!satz) return null
-  const k = MASS / satz.ref
-  const aus: Teil[] = []
-  for (const z of Array.from(props.text)) {
-    if (z === ' ') { aus.push({ leer: true }); continue }
-    const m = satz.zeichen[z]
-    const url = bilder[`../../assets/namen/${props.stil}/u${z.codePointAt(0)!.toString(16).padStart(4, '0')}.webp`]
-    if (!m || !url) return null
-    aus.push({ leer: false, src: url, hoehe: m.h * k, breite: m.w * k, tief: (m.h - m.basis) * k })
-  }
-  return aus
-})
+/* Der Spielername. «glas-eis» ist ein Namensstil aus mehreren Schichten (Schatten, Glaskörper, Lichtreflex, Kante);
+   alle anderen Stile sind normale Schrift (Farbe und Schatten kommen vom Aufrufer). */
+defineProps<{ text: string; stil: string }>()
 </script>
 
 <template>
-  <span v-if="teile" class="sname" role="img" :aria-label="text">
-    <template v-for="(t, i) in teile" :key="i">
-      <span v-if="t.leer" class="sname__leer" aria-hidden="true" />
-      <img v-else :src="t.src" alt="" aria-hidden="true" draggable="false"
-        :style="{ height: `${t.hoehe}em`, width: `${t.breite}em`, verticalAlign: `${-t.tief!}em` }" />
-    </template>
+  <span v-if="stil === 'glas-eis'" class="sname sname--glas-eis" role="img" :aria-label="text">
+    <span class="sname__mass" aria-hidden="true">{{ text }}</span>
+    <span class="sname__l sname__schatten" aria-hidden="true">{{ text }}</span>
+    <span class="sname__l sname__koerper" aria-hidden="true">{{ text }}</span>
+    <span class="sname__l sname__unten" aria-hidden="true">{{ text }}</span>
+    <span class="sname__l sname__reflex" aria-hidden="true">{{ text }}</span>
+    <span class="sname__l sname__streifen" aria-hidden="true">{{ text }}</span>
+    <span class="sname__l sname__kante" aria-hidden="true">{{ text }}</span>
   </span>
   <span v-else>{{ text }}</span>
 </template>
-
-<style scoped>
-.sname { display: inline-block; white-space: nowrap; line-height: 1; letter-spacing: 0; user-select: none; }
-.sname img { display: inline-block; margin-right: calc(v-bind('LUECKE') * 1em); }
-.sname__leer { display: inline-block; width: calc(v-bind('LEERZEICHEN') * 1em); }
-</style>
