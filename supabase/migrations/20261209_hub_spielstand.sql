@@ -104,10 +104,11 @@ create table public.duelle (
   fach text not null,
   thema text not null,
   einsatz int not null check (einsatz in (5, 10, 20, 50)),
-  anzahl int not null check (anzahl between 1 and 20),
+  -- Anzahl Aufgaben und Spiel des Computer-Gegners: erst nach dem Würfeln (zweiter Schritt)
+  anzahl int check (anzahl between 1 and 20),
   max_stufe int not null check (max_stufe between 1 and 7),
   -- Pro Aufgabe: {"richtig": true, "sekunden": 8.4}
-  bot jsonb not null,
+  bot jsonb,
   gestartet timestamptz not null default now(),
   beendet timestamptz,
   meine_punkte int,
@@ -393,9 +394,9 @@ $$;
 -- Duell starten. Regeln:
 -- * Gegner ist in einer gemeinsamen Klasse, Einsatz 5, 10, 20 oder 50, das Kind hat genug Coins.
 -- * Höchstens 5 Duelle pro Tag gegen dasselbe Kind und 30 Duelle pro Tag insgesamt.
--- * Die Datenbank würfelt, wie der Computer-Gegner spielt.
-create or replace function public.hub_duell_starten(p_gegner uuid, p_fach text, p_thema text, p_einsatz int, p_anzahl int)
-returns table (duell_id uuid, max_stufe int, bot jsonb)
+-- * Gibt das höchste Level zurück (das tiefere der beiden Kinder). Danach: hub_duell_wuerfeln.
+create or replace function public.hub_duell_starten(p_gegner uuid, p_fach text, p_thema text, p_einsatz int)
+returns table (duell_id uuid, max_stufe int)
 language plpgsql
 volatile
 security definer
@@ -405,7 +406,6 @@ declare
   ich uuid := public.hub_intern_ich_kind();
   stand public.kind_spielstand;
   stufe int;
-  wuerfel jsonb;
   neu uuid;
 begin
   if p_gegner is null or p_gegner = ich or not exists (
@@ -414,7 +414,7 @@ begin
   ) then
     raise exception 'kein_gegner';
   end if;
-  if p_einsatz not in (5, 10, 20, 50) or p_anzahl is null or p_anzahl < 1 or p_anzahl > 20
+  if p_einsatz is null or p_einsatz not in (5, 10, 20, 50)
      or p_thema is null or p_thema !~ '^[a-z0-9_-]{1,30}$' or p_fach is null or char_length(p_fach) > 60 then
     raise exception 'ungueltiges_duell';
   end if;
@@ -431,12 +431,37 @@ begin
     coalesce((select least(t.sterne + 1, 7) from public.themen_stand t where t.schueler_id = ich and t.thema = p_thema), 1),
     coalesce((select least(t.sterne + 1, 7) from public.themen_stand t where t.schueler_id = p_gegner and t.thema = p_thema), 1)
   ) into stufe;
-  -- Computer-Gegner: trifft meistens, braucht 4 bis 20 Sekunden (je höher das Level, desto länger)
-  select jsonb_agg(jsonb_build_object('richtig', random() < 0.7, 'sekunden', round((40 + random() * 120 + stufe * 5)::numeric) / 10))
+  insert into public.duelle (schueler_id, gegner_id, fach, thema, einsatz, max_stufe)
+    values (ich, p_gegner, p_fach, p_thema, p_einsatz, stufe) returning id into neu;
+  return query select neu, stufe;
+end;
+$$;
+
+-- Zweiter Schritt: Die Aufgaben stehen fest. Die Datenbank würfelt, wie der Computer-Gegner spielt
+-- (trifft meistens, braucht 4 bis 20 Sekunden, je höher das Level, desto länger). Nur einmal pro Duell.
+create or replace function public.hub_duell_wuerfeln(p_duell uuid, p_anzahl int)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  ich uuid := public.hub_intern_ich_kind();
+  d public.duelle;
+  wuerfel jsonb;
+begin
+  select * into d from public.duelle x where x.id = p_duell and x.schueler_id = ich for update;
+  if not found or d.bot is not null or d.gestartet < now() - interval '10 minutes' then
+    raise exception 'kein_duell';
+  end if;
+  if p_anzahl is null or p_anzahl < 1 or p_anzahl > 20 then
+    raise exception 'ungueltiges_duell';
+  end if;
+  select jsonb_agg(jsonb_build_object('richtig', random() < 0.7, 'sekunden', round((40 + random() * 120 + d.max_stufe * 5)::numeric) / 10))
     into wuerfel from generate_series(1, p_anzahl);
-  insert into public.duelle (schueler_id, gegner_id, fach, thema, einsatz, anzahl, max_stufe, bot)
-    values (ich, p_gegner, p_fach, p_thema, p_einsatz, p_anzahl, stufe, wuerfel) returning id into neu;
-  return query select neu, stufe, wuerfel;
+  update public.duelle set anzahl = p_anzahl, bot = wuerfel, gestartet = now() where id = d.id;
+  return wuerfel;
 end;
 $$;
 
@@ -460,7 +485,7 @@ declare
   kontostand int;
 begin
   select * into d from public.duelle x where x.id = p_duell and x.schueler_id = ich for update;
-  if not found or d.beendet is not null then
+  if not found or d.beendet is not null or d.bot is null then
     raise exception 'kein_duell';
   end if;
   -- Pro Aufgabe braucht man mindestens 2 Sekunden; nach einer Stunde gilt das Duell nicht mehr
@@ -548,7 +573,8 @@ revoke execute on function public.hub_shop_kaufen(text) from public, anon;
 revoke execute on function public.hub_ausruesten(text, text) from public, anon;
 revoke execute on function public.hub_ausruestung_zuruecksetzen() from public, anon;
 revoke execute on function public.hub_kind_klassenkameraden() from public, anon;
-revoke execute on function public.hub_duell_starten(uuid, text, text, int, int) from public, anon;
+revoke execute on function public.hub_duell_starten(uuid, text, text, int) from public, anon;
+revoke execute on function public.hub_duell_wuerfeln(uuid, int) from public, anon;
 revoke execute on function public.hub_duell_beenden(uuid, int) from public, anon;
 revoke execute on function public.hub_coins_geben(uuid, int) from public, anon;
 revoke execute on function public.hub_coins_liste() from public, anon;
@@ -561,7 +587,8 @@ grant execute on function public.hub_shop_kaufen(text) to authenticated;
 grant execute on function public.hub_ausruesten(text, text) to authenticated;
 grant execute on function public.hub_ausruestung_zuruecksetzen() to authenticated;
 grant execute on function public.hub_kind_klassenkameraden() to authenticated;
-grant execute on function public.hub_duell_starten(uuid, text, text, int, int) to authenticated;
+grant execute on function public.hub_duell_starten(uuid, text, text, int) to authenticated;
+grant execute on function public.hub_duell_wuerfeln(uuid, int) to authenticated;
 grant execute on function public.hub_duell_beenden(uuid, int) to authenticated;
 grant execute on function public.hub_coins_geben(uuid, int) to authenticated;
 grant execute on function public.hub_coins_liste() to authenticated;

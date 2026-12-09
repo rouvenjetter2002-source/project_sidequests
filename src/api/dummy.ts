@@ -420,6 +420,7 @@ export function echtenStandEntfernen() {
   const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
   const anfang = anfangsWerte.get(ECHTES_KIND_ID)
   if (kind && anfang) kind.sterne = anfang.sterne
+  echtenSpielstandEntfernen()
 }
 
 function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
@@ -944,8 +945,8 @@ export const dummyApi: Api = {
       coins: s.coins,
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,
-      erklaerungFaktor: einstellungVon(s.klasseId).erklaerungFaktor,
-      erklaerungPflicht: einstellungVon(s.klasseId).erklaerungPflicht,
+      erklaerungFaktor: einstellungFuer(s).erklaerungFaktor,
+      erklaerungPflicht: einstellungFuer(s).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
       alleGeloest: pool.length > 0 && frisch.length === 0,
       istMix: istMix || !!nurBisStufe,
@@ -1134,4 +1135,121 @@ export const dummyApi: Api = {
     }
     return fertig()
   },
+}
+
+/* ------------------------------------------------------------------
+   Spielstand des echten Kindes: kommt aus der Datenbank (siehe echtesKind.ts).
+   Hier wird er in die Beispieldaten des Kindes «Neu angemeldet» gelegt und wieder herausgelesen.
+------------------------------------------------------------------ */
+
+/** Teile des Lernstands, wie sie in der Datenbank heissen */
+export type LernstandTeil = 'zuletzt' | 'lektionen' | 'lernziele' | 'antworten' | 'verwendet' | 'gesehen' | 'uebungstage'
+
+export interface EchterSpielstand {
+  coins: number
+  besitz: string[]
+  ausruestung: Partial<Ausruestung>
+  lernstand: Partial<Record<LernstandTeil, unknown>>
+  einstellung: KlassenEinstellung
+}
+
+/** Klassen-Einstellung des echten Kindes (null = keines angemeldet) */
+let echteEinstellung: KlassenEinstellung | null = null
+const einstellungFuer = (s: Schueler): KlassenEinstellung =>
+  s.id === ECHTES_KIND_ID && echteEinstellung ? echteEinstellung : einstellungVon(s.klasseId)
+
+const PRAEFIX = `${ECHTES_KIND_ID}:`
+/** Einträge «8:…» aus einer Sammlung als Objekt ohne Vorsilbe */
+const ohnePraefix = <T>(sammlung: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(sammlung).filter(([k]) => k.startsWith(PRAEFIX)).map(([k, v]) => [k.slice(PRAEFIX.length), v]))
+/** Alle Einträge «8:…» einer Sammlung löschen und durch neue ersetzen */
+function ersetzeMitPraefix<T>(sammlung: Record<string, T>, neu: Record<string, T>) {
+  for (const k of Object.keys(sammlung)) if (k.startsWith(PRAEFIX)) delete sammlung[k]
+  for (const [k, v] of Object.entries(neu)) sammlung[PRAEFIX + k] = v
+}
+const istObjekt = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+const alsListe = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : [])
+
+/** Ein Teil des Lernstands des echten Kindes, so wie er gespeichert wird */
+export function echterLernstand(teil: LernstandTeil): unknown {
+  const id = ECHTES_KIND_ID
+  switch (teil) {
+    case 'zuletzt':
+      return zuletztStand[id] ?? []
+    case 'lektionen':
+      return Object.values(lektionStand).filter((l) => l.schuelerId === id)
+    case 'lernziele':
+      return ohnePraefix(lernzielStand)
+    case 'antworten':
+      return ohnePraefix(letzteAntworten)
+    case 'verwendet':
+      return [...(verwendet.get(id) ?? [])].slice(-1500)
+    case 'gesehen':
+      return erklaerungGesehen[id] ?? []
+    case 'uebungstage':
+      return (uebungstage[id] ?? []).slice(-400)
+  }
+}
+
+/** Spielstand aus der Datenbank übernehmen (beim Anmelden). Was fehlt, ist leer. */
+export function echtenSpielstandSetzen(stand: EchterSpielstand) {
+  const id = ECHTES_KIND_ID
+  const kind = schueler.find((x) => x.id === id)
+  const l = stand.lernstand
+  if (kind) {
+    kind.coins = stand.coins
+    kind.serie = 0
+  }
+  gekauft[id] = [...stand.besitz]
+  speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+  ausruestungen[id] = { ...stand.ausruestung }
+  speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+  zuletztStand[id] = alsListe<ZuletztEintrag>(l.zuletzt)
+  speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
+  for (const k of Object.keys(lektionStand)) if (k.startsWith(PRAEFIX)) delete lektionStand[k]
+  for (const lauf of alsListe<LektionLauf>(l.lektionen)) lektionStand[`${id}:${lauf.lektionId}:${lauf.niveau}`] = { ...lauf, schuelerId: id }
+  speichereJson(LEKTION_SCHLUESSEL, lektionStand)
+  ersetzeMitPraefix(lernzielStand, istObjekt(l.lernziele) ? (l.lernziele as Record<string, LernzielEintrag[]>) : {})
+  speichereJson(LERNZIEL_SCHLUESSEL, lernzielStand)
+  ersetzeMitPraefix(letzteAntworten, istObjekt(l.antworten) ? (l.antworten as Record<string, boolean[]>) : {})
+  speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
+  verwendet.set(id, new Set(alsListe<string>(l.verwendet)))
+  speichereVerwendet()
+  erklaerungGesehen[id] = alsListe<string>(l.gesehen)
+  speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
+  uebungstage[id] = alsListe<string>(l.uebungstage)
+  speichereJson(TAGE_SCHLUESSEL, uebungstage)
+  echteEinstellung = { ...stand.einstellung }
+}
+
+/** Aktuelle Coins des echten Kindes */
+export const echteCoins = (): number => schueler.find((x) => x.id === ECHTES_KIND_ID)?.coins ?? 0
+
+/** Coins und Besitz des echten Kindes nach einer Antwort der Datenbank */
+export function echteCoinsSetzen(coins: number, besitz?: string[]) {
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  if (kind) kind.coins = coins
+  if (besitz) {
+    gekauft[ECHTES_KIND_ID] = [...besitz]
+    speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+  }
+}
+
+/** Ausrüstung des echten Kindes, wie sie die Datenbank gespeichert hat */
+export function echteAusruestungSetzen(ausruestung: Partial<Ausruestung>) {
+  ausruestungen[ECHTES_KIND_ID] = { ...ausruestung }
+  speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+}
+
+/** Echtes Kind abgemeldet: nichts von seinem Spielstand bleibt im Browser */
+function echtenSpielstandEntfernen() {
+  echteEinstellung = null
+  echtenSpielstandSetzen({ coins: 0, besitz: [], ausruestung: {}, lernstand: {}, einstellung: STANDARD_EINSTELLUNG })
+  echteEinstellung = null
+  const anfang = anfangsWerte.get(ECHTES_KIND_ID)
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  if (kind && anfang) {
+    kind.coins = anfang.coins
+    kind.serie = anfang.serie
+  }
 }

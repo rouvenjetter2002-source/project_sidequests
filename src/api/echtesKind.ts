@@ -2,12 +2,29 @@
   Verbindet ein echt angemeldetes Kind mit der Datenbank:
   - beim Öffnen: Stand pro Thema und eingeschaltete Kurse laden, «zuletzt aktiv» merken
   - nach jeder Runde: Ergebnis speichern (die Datenbank entscheidet über den Stern)
-  Alles andere (Coins, Garderobe, Duelle) läuft vorerst weiter über die Beispieldaten im Browser.
+  - Spielstand: Coins, Shop, Ausrüstung, Duelle und Lernstand (Lektionen, Lernziele, zuletzt …)
+    Coins und Käufe rechnet die Datenbank selbst; der Lernstand wird nach jeder Änderung gespeichert.
+  Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
 import type { Api } from './index'
 import { supabase } from './supabase'
 import { hubBildAdressen } from './hubBilder'
-import { ECHTES_KIND_ID, eigeneKurseSetzen, echtenStandEntfernen, echtenStandSetzen, echtenThemaStandSetzen, type EchterEigenerKurs } from './dummy'
+import {
+  ECHTES_KIND_ID,
+  eigeneKurseSetzen,
+  echteAusruestungSetzen,
+  echteCoins,
+  echteCoinsSetzen,
+  echtenSpielstandSetzen,
+  echtenStandEntfernen,
+  echtenStandSetzen,
+  echtenThemaStandSetzen,
+  echterLernstand,
+  type EchterEigenerKurs,
+  type LernstandTeil,
+} from './dummy'
+import type { Ausruestung } from './garderobe'
+import type { DuellErgebnis, ErklaerungPflicht } from './types'
 import { GRUNDKURSE } from './hubKurse'
 
 export { ECHTES_KIND_ID }
@@ -19,12 +36,15 @@ let verbundenMit: string | null = null
 export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   if (verbundenMit === kindId) return true
   const db = supabase()
-  const [stand, kurse, eigene] = await Promise.all([
+  const [stand, kurse, eigene, spiel] = await Promise.all([
     db.from('themen_stand').select('thema, sterne, prozent').eq('schueler_id', kindId),
     db.rpc('hub_meine_grundkurse'),
     db.rpc('hub_kind_eigene_kurse'),
+    db.rpc('hub_kind_spielstand'),
   ])
-  if (stand.error || kurse.error || eigene.error) return false
+  if (stand.error || kurse.error || eigene.error || spiel.error) return false
+  const sp = (spiel.data as SpielstandZeile[] | null)?.[0]
+  if (!sp) return false
   /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
   const eigeneKurse = (eigene.data as EchterEigenerKurs[] | null) ?? []
   const pfade = eigeneKurse.flatMap((k) =>
@@ -34,14 +54,43 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   const adressen = pfade.length ? await hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
   eigeneKurseSetzen(eigeneKurse, adressen)
   echtenStandSetzen(stand.data as { thema: string; sterne: number; prozent: number }[], (kurse.data as string[] | null) ?? [])
+  echtenSpielstandSetzen({
+    coins: sp.coins,
+    besitz: sp.besitz ?? [],
+    ausruestung: sp.ausruestung ?? {},
+    lernstand: sp.lernstand ?? {},
+    einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor) },
+  })
   verbundenMit = kindId
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
   await db.rpc('hub_kind_aktiv')
   return true
 }
 
+/** So liefert die Datenbank den Spielstand (hub_kind_spielstand) */
+interface SpielstandZeile {
+  coins: number
+  besitz: string[] | null
+  ausruestung: Partial<Ausruestung> | null
+  lernstand: Record<string, unknown> | null
+  erklaerung_pflicht: ErklaerungPflicht
+  erklaerung_faktor: number | string
+}
+
+/** Einen Teil des Lernstands speichern. Ein Fehler stört das Kind nicht; beim nächsten Speichern geht der ganze Teil mit. */
+async function lernstandSpeichern(...teile: LernstandTeil[]) {
+  await Promise.all(teile.map((teil) => supabase().rpc('hub_lernstand_setzen', { p_teil: teil, p_wert: echterLernstand(teil) })))
+}
+
+/** Laufendes Duell des echten Kindes (Kennung in der Datenbank) */
+let laufendesDuell: { id: string; gegnerId: string } | null = null
+/** Namen der Mitschüler (für die Duell-Anzeige) */
+const kameradenNamen = new Map<string, string>()
+
 export function echtesKindTrennen() {
   verbundenMit = null
+  laufendesDuell = null
+  kameradenNamen.clear()
   echtenStandEntfernen()
 }
 
@@ -52,8 +101,104 @@ function wirdGespeichert(fachId: string): boolean {
 
 /** Die Beispieldaten-Schnittstelle, ergänzt ums Speichern der Runden eines echten Kindes */
 export function mitEchtemKind(basis: Api): Api {
+  /** Gilt für das echte, verbundene Kind? */
+  const echt = (schuelerId: string) => verbundenMit !== null && schuelerId === ECHTES_KIND_ID
   return {
     ...basis,
+    async merkeZuletzt(schuelerId, eintrag) {
+      await basis.merkeZuletzt(schuelerId, eintrag)
+      if (echt(schuelerId)) await lernstandSpeichern('zuletzt')
+    },
+    async speichereLektionLauf(lauf) {
+      await basis.speichereLektionLauf(lauf)
+      if (echt(lauf.schuelerId)) await lernstandSpeichern('lektionen')
+    },
+    async erklaerungVerstanden(schuelerId, vorlage) {
+      await basis.erklaerungVerstanden(schuelerId, vorlage)
+      if (echt(schuelerId)) await lernstandSpeichern('gesehen')
+    },
+    async aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe) {
+      const neu = await basis.aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe)
+      if (!echt(schuelerId)) return neu
+      const [gutschrift] = await Promise.all([
+        coins > 0 ? supabase().rpc('hub_coins_aufgabe', { p_coins: Math.min(11, Math.round(coins)) }) : null,
+        lernstandSpeichern('lernziele', 'antworten'),
+      ])
+      /* Die Datenbank hat das letzte Wort */
+      if (gutschrift && !gutschrift.error && typeof gutschrift.data === 'number') {
+        echteCoinsSetzen(gutschrift.data)
+        return gutschrift.data
+      }
+      return neu
+    },
+    async kaufeHinweis(schuelerId, preis) {
+      if (!echt(schuelerId)) return basis.kaufeHinweis(schuelerId, preis)
+      const { data, error } = await supabase().rpc('hub_coins_hinweis', { p_preis: preis })
+      if (error || typeof data !== 'number') return null
+      echteCoinsSetzen(data)
+      return data
+    },
+    async kaufeGegenstand(schuelerId, gegenstandId, gratis) {
+      if (!echt(schuelerId) || gratis) return basis.kaufeGegenstand(schuelerId, gegenstandId, gratis)
+      const { data, error } = await supabase().rpc('hub_shop_kaufen', { p_gegenstand: gegenstandId })
+      const zeile = (data as { coins: number; besitz: string[] }[] | null)?.[0]
+      if (error || !zeile) return null
+      echteCoinsSetzen(zeile.coins, zeile.besitz)
+      const garderobe = await basis.getGarderobe(schuelerId)
+      return { coins: zeile.coins, besitz: garderobe.besitz }
+    },
+    async ruesteAus(schuelerId, kategorie, gegenstandId) {
+      if (!echt(schuelerId)) return basis.ruesteAus(schuelerId, kategorie, gegenstandId)
+      const { data, error } = await supabase().rpc('hub_ausruesten', { p_kategorie: kategorie, p_gegenstand: gegenstandId })
+      if (error || !data) return null
+      echteAusruestungSetzen(data as Partial<Ausruestung>)
+      return (await basis.getGarderobe(schuelerId)).ausruestung
+    },
+    async setzeAusruestungZurueck(schuelerId) {
+      if (echt(schuelerId)) await supabase().rpc('hub_ausruestung_zuruecksetzen')
+      return basis.setzeAusruestungZurueck(schuelerId)
+    },
+    async getKlassenkameraden(schuelerId) {
+      if (!echt(schuelerId)) return basis.getKlassenkameraden(schuelerId)
+      const { data, error } = await supabase().rpc('hub_kind_klassenkameraden')
+      if (error || !data) return []
+      const liste = data as { id: string; name: string; coins: number }[]
+      for (const k of liste) kameradenNamen.set(k.id, k.name)
+      return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins }))
+    },
+    async startDuell(schuelerId, gegnerId, fachId, themaId, einsatz) {
+      if (!echt(schuelerId)) return basis.startDuell(schuelerId, gegnerId, fachId, themaId, einsatz)
+      laufendesDuell = null
+      const db = supabase()
+      const start = await db.rpc('hub_duell_starten', { p_gegner: gegnerId, p_fach: fachId, p_thema: themaId, p_einsatz: einsatz })
+      const zeile = (start.data as { duell_id: string; max_stufe: number }[] | null)?.[0]
+      if (start.error || !zeile) return null
+      const maxStufe = Math.min(7, Math.max(1, zeile.max_stufe)) as 1 | 2 | 3 | 4 | 5 | 6 | 7
+      const runde = await basis.startRunde(schuelerId, fachId, themaId, undefined, undefined, undefined, maxStufe)
+      if (!runde || runde.aufgaben.length === 0) return null
+      const anzahl = Math.min(20, runde.aufgaben.length)
+      runde.aufgaben = runde.aufgaben.slice(0, anzahl)
+      const wurf = await db.rpc('hub_duell_wuerfeln', { p_duell: zeile.duell_id, p_anzahl: anzahl })
+      if (wurf.error || !Array.isArray(wurf.data)) return null
+      laufendesDuell = { id: zeile.duell_id, gegnerId }
+      const bot = (wurf.data as { richtig: boolean; sekunden: number }[]).map((b) => ({ richtig: !!b.richtig, sekunden: Number(b.sekunden) }))
+      return { runde, duell: { gegnerId, gegnerName: kameradenNamen.get(gegnerId) ?? 'Mitschüler', einsatz, maxStufe, bot } }
+    },
+    async beendeDuell(schuelerId, gegnerId, einsatz, meine, gegner) {
+      if (!echt(schuelerId) || !laufendesDuell || laufendesDuell.gegnerId !== gegnerId) {
+        return basis.beendeDuell(schuelerId, gegnerId, einsatz, meine, gegner)
+      }
+      const duellId = laufendesDuell.id
+      laufendesDuell = null
+      const { data, error } = await supabase().rpc('hub_duell_beenden', { p_duell: duellId, p_meine: Math.max(0, Math.round(meine)) })
+      const z = (data as { meine: number; gegner: number; ausgang: DuellErgebnis['ausgang']; coins_delta: number; neuer_kontostand: number }[] | null)?.[0]
+      if (error || !z) {
+        /* Nicht gespeichert: Coins bleiben, wie sie sind */
+        return { meine, gegner, ausgang: 'unentschieden', coinsDelta: 0, neuerKontostand: echteCoins() }
+      }
+      echteCoinsSetzen(z.neuer_kontostand)
+      return { meine: z.meine, gegner: z.gegner, ausgang: z.ausgang, coinsDelta: z.coins_delta, neuerKontostand: z.neuer_kontostand }
+    },
     async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) {
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
       if (verbundenMit && schuelerId === ECHTES_KIND_ID && themaId !== 'mix' && wirdGespeichert(fachId) && gesamt > 0) {
@@ -69,6 +214,8 @@ export function mitEchtemKind(basis: Api): Api {
         /* Die Datenbank hat das letzte Wort */
         if (!error && zeile) echtenThemaStandSetzen(themaId, zeile.sterne, zeile.prozent)
       }
+      /* Übungstage (Flammen-Serie) und schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
+      if (echt(schuelerId)) await lernstandSpeichern('uebungstage', 'verwendet')
       return ergebnis
     },
   }
