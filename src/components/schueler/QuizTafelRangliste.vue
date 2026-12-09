@@ -42,6 +42,13 @@ const punkteAnzeige = (t: QuizTeilnehmer) => {
   const v = props.vorher[t.id] ?? t.punkte
   return Math.round(v + (t.punkte - v) * fortschritt.value)
 }
+/* Wie viele Plätze ist das Kind durch diese Frage nach oben gerutscht? (erst wenn die neue Reihenfolge gezeigt wird) */
+const aufstieg = (t: QuizTeilnehmer) => {
+  if (!hatVorher.value || !neuSortiert.value) return 0
+  const platzAlt = 1 + alt.value.filter((x) => (props.vorher[x.id] ?? 0) > (props.vorher[t.id] ?? 0)).length
+  const platzNeu = 1 + neu.value.filter((x) => x.punkte > t.punkte).length
+  return Math.max(0, platzAlt - platzNeu)
+}
 const delta = (t: QuizTeilnehmer) => (hatVorher.value && neuSortiert.value ? Math.max(0, t.punkte - (props.vorher[t.id] ?? t.punkte)) : 0)
 </script>
 
@@ -58,6 +65,7 @@ const delta = (t: QuizTeilnehmer) => (hatVorher.value && neuSortiert.value ? Mat
         :platz="platzVon(t)"
         :punkte="punkteAnzeige(t)"
         :delta="delta(t)"
+        :aufstieg="aufstieg(t)"
         hoehe="6.4rem"
       />
     </TransitionGroup>

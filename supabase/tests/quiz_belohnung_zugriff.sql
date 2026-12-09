@@ -78,6 +78,23 @@ insert into ergebnis select 'Kind: Erklärung erscheint', (public.hub_quiz_kind_
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 insert into ergebnis select 'Tafel: Kind mit Sterne-Stand', jsonb_typeof((public.hub_quiz_lehrer_stand(v::uuid) -> 'teilnehmer' -> 0 -> 'stand')) = 'array' from merk where k = 'quiz';
 insert into ergebnis select 'Tafel: Kind mit Ausrüstungs-Angabe', jsonb_typeof((public.hub_quiz_lehrer_stand(v::uuid) -> 'teilnehmer' -> 0 -> 'ausruestung')) = 'object' from merk where k = 'quiz';
+insert into ergebnis select 'Highlight: schnellste richtige Antwort', (public.hub_quiz_lehrer_stand(v::uuid) -> 'highlights' -> 'schnellster' ->> 'sekunden')::numeric = 3 from merk where k = 'quiz';
+insert into ergebnis select 'Highlight: noch keine Serie nach einer Frage', (public.hub_quiz_lehrer_stand(v::uuid) -> 'highlights' -> 'serien') = '[]'::jsonb from merk where k = 'quiz';
+-- Serie: Kind 1 hat die Fragen 1 und 2 auch richtig (und bei Frage 3 gerade), Kind 2 nicht → nur Kind 1 hat eine Serie von 3
+reset role;
+update public.quizze set nr = 2 where id = (select v::uuid from merk where k = 'quiz');
+insert into public.quiz_antworten select v::uuid, 1, '00000000-0000-0000-0000-0000000000c1', '1', true, 100, 3 from merk where k = 'quiz';
+insert into public.quiz_antworten select v::uuid, 2, '00000000-0000-0000-0000-0000000000c1', '1', true, 100, 3 from merk where k = 'quiz';
+insert into public.quiz_antworten select v::uuid, 1, '00000000-0000-0000-0000-0000000000c2', '1', false, 0, 3 from merk where k = 'quiz';
+insert into public.quiz_antworten select v::uuid, 2, '00000000-0000-0000-0000-0000000000c2', '1', true, 100, 3 from merk where k = 'quiz';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
+insert into ergebnis select 'Highlight: Serie von 3 nur für Kind 1', jsonb_array_length(public.hub_quiz_lehrer_stand(v::uuid) -> 'highlights' -> 'serien') = 1 and (public.hub_quiz_lehrer_stand(v::uuid) -> 'highlights' -> 'serien' -> 0 ->> 'laenge') = '3' from merk where k = 'quiz';
+reset role;
+delete from public.quiz_antworten where quiz_id = (select v::uuid from merk where k = 'quiz') and nr in (1, 2);
+update public.quizze set nr = 0 where id = (select v::uuid from merk where k = 'quiz');
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 insert into ergebnis select 'Namen an der Tafel: standardmässig ja', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'namenZeigen') = 'true' from merk where k = 'quiz';
 select public.hub_quiz_namen_setzen(v::uuid, false) from merk where k = 'quiz';
 insert into ergebnis select 'Namen an der Tafel: ausschalten', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'namenZeigen') = 'false' from merk where k = 'quiz';

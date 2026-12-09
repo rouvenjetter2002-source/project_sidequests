@@ -36,3 +36,4 @@
 20261222_hub_quiz_rangliste_figur.sql
 20261223_hub_quiz_vorlauf.sql
 20261224_hub_quiz_rangliste_rang.sql
+20261225_hub_quiz_highlights.sql

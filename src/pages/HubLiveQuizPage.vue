@@ -581,6 +581,14 @@ watch(
               :namen-zeigen="false"
               :auswertung="{ richtig: stand.frage.richtig ?? [], verteilung: stand.verteilung ?? {}, richtigAnzahl: stand.richtigAnzahl ?? 0 }"
             />
+            <ul v-if="stand.highlights && (stand.highlights.schnellster || stand.highlights.serien.length)" class="lichtblicke" aria-label="Lichtblicke">
+              <li v-if="stand.highlights.schnellster" class="lichtblick lichtblick--blitz">
+                <span aria-hidden="true">⚡</span> Am schnellsten richtig: <strong>{{ stand.highlights.schnellster.name }}</strong> in {{ stand.highlights.schnellster.sekunden.toFixed(1) }} Sekunden
+              </li>
+              <li v-for="e in stand.highlights.serien.slice(0, 3)" :key="e.name" class="lichtblick lichtblick--serie">
+                <span aria-hidden="true">🔥</span> <strong>{{ e.name }}</strong> hat {{ e.laenge }} in Folge richtig
+              </li>
+            </ul>
             <div class="erklaerung-leiste">
               <AppButton
                 v-if="stand.erklaerung"
@@ -1128,6 +1136,14 @@ watch(
 @media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }
 
 .leiste { display: flex; align-items: center; gap: var(--abstand-4); }
+
+/* ---------- Lichtblicke nach der Frage ---------- */
+.lichtblicke { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.lichtblick { padding: 0.7rem 1.3rem; border-radius: 999px; font-size: 1.5rem; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); animation: lichtblick-rein 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.lichtblick--blitz { background: rgba(255, 214, 90, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 214, 90, 0.5); }
+.lichtblick--serie { background: rgba(255, 120, 60, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 140, 80, 0.5); animation-delay: 0.35s; }
+@keyframes lichtblick-rein { from { opacity: 0; transform: translateY(0.8rem) scale(0.9); } }
+@media (prefers-reduced-motion: reduce) { .lichtblick { animation: none; } }
 
 /* ---------- Weiche Übergänge zwischen den Ansichten ---------- */
 .ansicht { display: flex; flex-direction: column; gap: 1.2rem; flex: 1; }

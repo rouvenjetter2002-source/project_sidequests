@@ -50,6 +50,8 @@ export interface QuizLehrerStand {
   /** Sekunden bis die Frage beginnt (Vorlauf «3, 2, 1»); 0 oder null = läuft schon */
   startIn: number | null
   frage: QuizFrage | null
+  /** Lichtblicke nach der Frage (nur in der Auswertung): schnellste richtige Antwort und Serien ab 3 richtigen in Folge */
+  highlights?: { schnellster: { name: string; sekunden: number } | null; serien: { name: string; laenge: number }[] } | null
   /** Nummer der Antwort → wie viele Kinder sie gewählt haben (nur in der Auswertung) */
   verteilung: Record<string, number> | null
   richtigAnzahl: number | null
