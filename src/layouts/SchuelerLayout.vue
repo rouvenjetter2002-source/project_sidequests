@@ -90,7 +90,14 @@ onBeforeUnmount(() => {
 const startRoh = ref<SchuelerStart | null>(null)
 /* In der Ansicht «Lehrperson» heisst die Person überall «Lehrperson» (statt dem Namen des Beispiel-Kinds) */
 const start = computed<SchuelerStart | null>({
-  get: () => (startRoh.value && lehrpersonModus.value ? { ...startRoh.value, schueler: { ...startRoh.value.schueler, spielername: 'Lehrperson' } } : startRoh.value),
+  /* Name: Lehrperson in der Lehrer-Ansicht, bei einem echten Kind immer sein Vorname (egal, wer die Daten neu geladen hat) */
+  get: () => {
+    const roh = startRoh.value
+    if (!roh) return null
+    if (lehrpersonModus.value) return { ...roh, schueler: { ...roh.schueler, spielername: 'Lehrperson' } }
+    if (kind.value) return { ...roh, schueler: { ...roh.schueler, spielername: kind.value.vorname } }
+    return roh
+  },
   set: (v) => { startRoh.value = v },
 })
 const geladen = ref(false)
