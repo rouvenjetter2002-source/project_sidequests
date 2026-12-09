@@ -107,6 +107,18 @@ const themaSpalten: Spalte[] = [
   { key: '_stufe', label: 'Stufe und Fortschritt', ausrichtung: 'mitte' },
 ]
 const fehlerVon = (themaId: string) => fehlerListe.value.filter((f) => f.thema === themaId)
+/** Überblick der Klasse: pro Kind eine Spalte je Kurs */
+const klassenSpalten = computed<Spalte[]>(() => [
+  { key: 'name', label: 'Name' },
+  ...kurse.value.map((k) => ({ key: `kurs:${k.id}`, label: k.name, ausrichtung: 'mitte' as const })),
+])
+/** Sterne eines Kindes in den Themen eines Kurses, und wie viele Sterne es dort höchstens gibt (7 pro Thema) */
+function sterneImKurs(kindId: string, kursId: string): { sterne: number; moeglich: number } {
+  const themen = themenVon.value[kursId] ?? []
+  const ids = new Set(themen.map((t) => t.id))
+  const sterne = stand.value.filter((z) => z.schuelerId === kindId && ids.has(z.thema)).reduce((summe, z) => summe + z.sterne, 0)
+  return { sterne, moeglich: themen.length * 7 }
+}
 const themenText = (n: number) => (n === 1 ? '1 Thema' : `${n} Themen`)
 </script>
 
@@ -119,6 +131,21 @@ const themenText = (n: number) => (n === 1 ? '1 Thema' : `${n} Themen`)
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
     <p v-else-if="kurse.length === 0" class="leise">In dieser Klasse ist kein Kurs eingeschaltet.</p>
     <template v-else>
+      <AppAufklapp titel="Überblick über die Klasse" zusatz="pro Kurs" offen>
+        <AppTable :spalten="klassenSpalten" :zeilen="zeilen" zeilen-key="id" :beschriftung="`Überblick der Klasse ${klasse.name} pro Kurs`" leer-text="In dieser Klasse sind noch keine Kinder.">
+          <template v-for="k in kurse" :key="k.id" #[`zelle-kurs:${k.id}`]="{ zeile }">
+            <div class="kurszelle">
+              <span class="kurszelle__sterne">★ {{ sterneImKurs((zeile as { id: string }).id, k.id).sterne }} <span class="leise klein">von {{ sterneImKurs((zeile as { id: string }).id, k.id).moeglich }}</span></span>
+              <span class="leise klein">
+                {{ rundenVon((zeile as { id: string }).id, k.id) ? `${rundenVon((zeile as { id: string }).id, k.id)!.runden} Runden · ${trefferProzent(rundenVon((zeile as { id: string }).id, k.id)!)} % richtig` : 'noch keine Runde' }}
+              </span>
+              <AppBadge v-if="brauchtHilfe((zeile as { id: string }).id, k.id)" text="Hilfe nötig" variante="hilfe" :title="HILFE_TEXT.runden" />
+            </div>
+          </template>
+        </AppTable>
+        <p class="leise klein">Sterne: so viele hat das Kind in den Themen des Kurses gesammelt. Mehr Einzelheiten stehen weiter unten bei jedem Kurs.</p>
+      </AppAufklapp>
+
       <AppAufklapp v-for="k in kurse" :key="k.id" :titel="k.name" :zusatz="`${themenText(themenVon[k.id]?.length ?? 0)} · ${anzahlHilfe(k.id) ? `${anzahlHilfe(k.id)} brauchen Hilfe` : 'Niemand braucht Hilfe'}`">
         <AppAufklapp :titel="`Überblick ${k.name}`" :ebene="2" offen>
           <AppTable :spalten="ueberblick" :zeilen="zeilen" zeilen-key="id" :beschriftung="`Überblick ${k.name} der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">
@@ -183,6 +210,17 @@ const themenText = (n: number) => (n === 1 ? '1 Thema' : `${n} Themen`)
 h3 {
   margin: 0;
   font-size: var(--text-gross);
+}
+
+.kurszelle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-1);
+}
+
+.kurszelle__sterne {
+  font-weight: var(--gewicht-halbfett);
 }
 
 .fehler-block {
