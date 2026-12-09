@@ -45,7 +45,7 @@ export interface Schueler {
   namenStil: NamenStil
 }
 
-export type NamenStil = 'schlicht' | 'minze' | 'gold'
+export type NamenStil = 'schlicht' | 'minze' | 'eis' | 'gold' | 'feuer' | 'regenbogen'
 
 /** Farbe eines Kurses. Die vier Standard-Fächer haben feste Farben, eigene Kurse wählt die Lehrperson. */
 export type KursFarbe = 'mathe' | 'deutsch' | 'englisch' | 'franzoesisch' | 'tuerkis' | 'rosa' | 'gold' | 'rot' | 'indigo' | 'oliv'

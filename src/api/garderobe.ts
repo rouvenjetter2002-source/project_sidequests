@@ -5,6 +5,8 @@
 */
 
 /** Die Bereiche der Sammlung, in der Reihenfolge der Reiter */
+import type { NamenStil } from './types'
+
 export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'sound' | 'rang' | 'abzeichen'
 
 export type Seltenheit = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer'
@@ -84,6 +86,11 @@ export const KATALOG: Gegenstand[] = [
   { id: 'rahmen-prisma', kategorie: 'rahmen', name: 'Prismakante', seltenheit: 'legendaer', quelle: 'shop', text: 'Die Farben fliessen sanft um die Karte.' },
   { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'selten', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
+  { id: 'namen-minze', kategorie: 'namen', name: 'Minze', seltenheit: 'selten', quelle: 'shop', text: 'Glänzend und frisch wie ein Minzbonbon.' },
+  { id: 'namen-eis', kategorie: 'namen', name: 'Eis', seltenheit: 'selten', quelle: 'shop', text: 'Kühles Blau mit einem frostigen Leuchten.' },
+  { id: 'namen-gold', kategorie: 'namen', name: 'Gold', seltenheit: 'episch', quelle: 'shop', text: 'Echtes Metall mit warmem Schimmer.' },
+  { id: 'namen-feuer', kategorie: 'namen', name: 'Feuer', seltenheit: 'episch', quelle: 'shop', text: 'Heller Kern, nach unten glutrot.' },
+  { id: 'namen-regenbogen', kategorie: 'namen', name: 'Regenbogen', seltenheit: 'legendaer', quelle: 'shop', text: 'Alle Farben fliessen durch deinen Namen.' },
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
   basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
@@ -113,6 +120,7 @@ export function darstellung(a: Ausruestung) {
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
     rahmen: a.rahmen.replace('rahmen-', ''),
+    namen: a.namen.replace('namen-', '') as NamenStil,
     effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
   }
 }
