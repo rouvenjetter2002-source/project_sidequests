@@ -5,6 +5,7 @@ import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, ech
 import { kindKey } from '../composables/angemeldetesKind'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
+import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
 import { useHandy } from '../composables/handy'
@@ -39,7 +40,6 @@ const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[]
   { id: 'fortschritt', label: 'Fortschritt', symbol: 'fortschritt', to: '/schueler/fortschritt' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
-  { id: 'profil', label: 'Profil', symbol: 'profil', to: '/schueler/profil' },
 ]
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
@@ -135,6 +135,7 @@ async function abmelden() {
 }
 
 const hilfeOffen = ref(false)
+const kontoOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
 const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleString('de-CH').replace(/'/g, '’'))
@@ -171,6 +172,9 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>
+        <button type="button" class="knopf" aria-label="Mein Konto" title="Mein Konto" @click="kontoOffen = true">
+          <MenueSymbol name="profil" :size="24" />
+        </button>
         <button type="button" class="knopf" aria-label="Hilfe" title="Hilfe" @click="hilfeOffen = true">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <circle cx="12" cy="12" r="10" />
@@ -199,6 +203,11 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
         <button type="button" class="textknopf" @click="gehe('/schueler/waehlen')">Beispiel-Kind wählen</button>
       </div>
     </main>
+
+    <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
+      <PasswortAendern v-if="kind" />
+      <p v-else>Als Beispiel-Kind hast du kein eigenes Passwort.</p>
+    </AppModal>
 
     <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
       <p>Hier steht bald eine kurze Erklärung für dich.</p>

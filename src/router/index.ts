@@ -8,7 +8,7 @@ declare module 'vue-router' {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop' | 'profil'
+    menu?: 'klassen' | 'live-quiz' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'rangliste'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
@@ -158,7 +158,7 @@ export const router = createRouter({
         { path: 'fortschritt', component: () => import('../pages/SchuelerFortschrittPage.vue'), meta: { titel: 'Fortschritt', menu: 'fortschritt', scrollt: true } },
         { path: 'rangliste', component: () => import('../pages/SchuelerRanglistePage.vue'), meta: { titel: 'Rangliste', menu: 'rangliste', scrollt: true } },
         { path: 'shop', component: () => import('../pages/SchuelerShopPage.vue'), meta: { titel: 'Shop', menu: 'shop', scrollt: true } },
-        { path: 'profil', component: () => import('../pages/SchuelerProfilPage.vue'), meta: { titel: 'Profil', menu: 'profil', scrollt: true } },
+        { path: 'profil', redirect: '/schueler/shop' },
       ],
     },
     {

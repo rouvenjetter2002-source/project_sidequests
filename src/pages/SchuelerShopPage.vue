@@ -97,6 +97,10 @@ async function ausruesten(g: Gegenstand) {
   alsGesehenMarkieren(g.id)
   await neuLaden()
 }
+async function zuruecksetzen() {
+  await api.setzeAusruestungZurueck(testSchuelerId.value)
+  await neuLaden()
+}
 async function ausruestenAusFenster() {
   const g = kaufen.value
   kaufen.value = null
@@ -153,6 +157,7 @@ async function feierAusruesten() {
         </li>
       </ul>
       <p v-else class="leer">{{ filter === 'alle' && besitzFilter === 'alle' ? 'Bald mehr.' : 'Hier ist nichts mit dieser Auswahl.' }}</p>
+      <button type="button" class="zurueck" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
       <p v-if="info && waren.length" class="leer">{{ WORT[tab] ?? info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
     </div>
 
@@ -203,6 +208,8 @@ async function feierAusruesten() {
 .seltenheit--episch { color: var(--seltenheit-episch); }
 .seltenheit--legendaer { color: var(--seltenheit-legendaer); }
 .ware__preis { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px 8px; font-size: 24px; font-weight: 800; }
+.zurueck { align-self: center; margin: 4px 0; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--sammlung-rand); background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 700; cursor: pointer; }
+.zurueck:hover { color: var(--farbe-text); border-color: var(--farbe-text-leise); }
 .ware__preis--leise { font-size: 16px; color: var(--farbe-text-leise); font-weight: 700; }
 .knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #8ff0d0, #45d3ae); color: var(--feier-gewoehnlich-dunkel); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--sammlung-knopf-kante); }
 .knopf:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }
