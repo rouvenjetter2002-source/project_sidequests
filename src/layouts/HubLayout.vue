@@ -25,7 +25,7 @@ const HILFE = {
   kurse: ['Grundkurse gibt es für alle Klassen. Eigene Kurse siehst nur du.', 'Klicke auf einen Kurs, um seine Themen zu sehen.', 'In einem Thema erstellst du die Aufgaben.'],
   kurs: ['Ein Kurs besteht aus Themen. Jedes Thema ist ein Lernziel.', 'Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.', 'Mit «Neues Thema» legst du ein Thema an.'],
   thema: ['Hier stehen die Aufgaben dieses Themas.', 'Klicke auf eine Aufgabe, um sie zu bearbeiten.', 'Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart, danach füllst du das Formular aus. Rechts siehst du, wie es das Kind sieht.'],
-  'live-quiz': ['Beim Live-Quiz spielen alle Kinder einer Klasse gleichzeitig auf ihrem Gerät.', 'Wähle Klasse, Thema, Anzahl Fragen und Zeit, dann starte das Quiz.', 'Du siehst, wer schon geantwortet hat, und am Ende die Rangliste. Es gibt dafür keine Coins und keine Sterne.'],
+  'live-quiz': ['Beim Live-Quiz spielen alle Kinder einer Klasse gleichzeitig auf ihrem Gerät.', 'Wähle Klasse, Thema, Anzahl Fragen und Zeit, dann starte das Quiz.', 'Aus eigenen Kursen kommen Auswahl-, Stimmt- und Mehrfachauswahl-Aufgaben, aus den Grundkursen alle Aufgaben, bei denen man eine Antwort antippt. Du siehst, wer schon geantwortet hat, und am Ende die Rangliste. Es gibt dafür keine Coins und keine Sterne.'],
 } as const
 
 const hilfeText = computed(() => {
