@@ -7,8 +7,10 @@
   Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
 import type { Api } from './index'
+import type { LektionLauf } from './types'
 import { supabase } from './supabase'
 import { hubBildAdressen } from './hubBilder'
+import { lektionZusammenfassung } from './hubLernen'
 import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
 import {
   ECHTES_KIND_ID,
@@ -104,6 +106,18 @@ function wirdGespeichert(fachId: string): boolean {
   return GRUNDKURSE.some((g) => g.id === fachId) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(fachId)
 }
 
+/** Zuletzt geschickte Zusammenfassung pro Lektion und Niveau, damit nicht bei jedem Blättern etwas gesendet wird */
+const zuletztGesendet = new Map<string, string>()
+
+async function lektionSenden(lauf: LektionLauf) {
+  const z = lektionZusammenfassung(lauf)
+  const schluessel = `${z.p_lektion}:${z.p_niveau}`
+  const text = JSON.stringify(z)
+  if (zuletztGesendet.get(schluessel) === text) return
+  const { error } = await supabase().rpc('hub_lektion_speichern', z)
+  if (!error) zuletztGesendet.set(schluessel, text)
+}
+
 /** Die Beispieldaten-Schnittstelle, ergänzt ums Speichern der Runden eines echten Kindes */
 export function mitEchtemKind(basis: Api): Api {
   /** Gilt für das echte, verbundene Kind? */
@@ -116,7 +130,11 @@ export function mitEchtemKind(basis: Api): Api {
     },
     async speichereLektionLauf(lauf) {
       await basis.speichereLektionLauf(lauf)
-      if (echt(lauf.schuelerId)) await lernstandSpeichern('lektionen')
+      if (echt(lauf.schuelerId)) {
+        await lernstandSpeichern('lektionen')
+        /* Für die Lehrperson: ein Fehler hier stört das Kind nicht */
+        await lektionSenden(lauf).catch(() => undefined)
+      }
     },
     async erklaerungVerstanden(schuelerId, vorlage) {
       await basis.erklaerungVerstanden(schuelerId, vorlage)

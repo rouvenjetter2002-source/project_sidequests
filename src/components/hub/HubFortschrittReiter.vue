@@ -3,12 +3,13 @@
 import { computed, ref, watch } from 'vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import HubFortschritt from './HubFortschritt.vue'
+import HubLernen from './HubLernen.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId, type HubKlasse, type HubKurs } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
-const ansicht = ref('solo')
+const ansicht = ref('lernen')
 const optionen = [
   { id: 'lernen', label: 'Lernen' },
   { id: 'solo', label: 'Solo' },
@@ -49,10 +50,7 @@ const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.v
     </p>
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
     <HubFortschritt v-else-if="ansicht === 'solo'" :klasse="klasse" :grundkurse="grundkurseAn" :eigene="eigeneAn" />
-    <div v-else class="bald">
-      <p><strong>Lernen</strong> zeigt später, welche Lernziele ein Kind erreicht hat, wo es gerade steht (Check-In, Lektion, Lernkontrolle) und auf welchem Niveau (leicht, mittel, schwer).</p>
-      <p class="leise">Dafür muss das Programm diese Ergebnisse zuerst in der Datenbank speichern. Das ist noch nicht gebaut.</p>
-    </div>
+    <HubLernen v-else :klasse="klasse" />
   </section>
 </template>
 
@@ -63,17 +61,6 @@ const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.v
   gap: var(--abstand-4);
 }
 
-.bald {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-2);
-  max-width: var(--formular-breite);
-  padding: var(--abstand-5);
-  border: var(--linie-gestrichelt) dashed var(--farbe-rand);
-  border-radius: var(--radius-gross);
-}
-
-.bald p,
 .reiter > p {
   margin: 0;
 }
