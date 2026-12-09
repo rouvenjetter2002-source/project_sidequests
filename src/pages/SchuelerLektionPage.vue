@@ -840,14 +840,14 @@ async function kontrolleFertig() {
           </div>
         </div>
       </Teleport>
-      <div v-if="uPhase !== 'frage'" class="lek__leiste" :class="uPhase === 'richtig' ? 'lek__leiste--richtig' : 'lek__leiste--falsch'" role="status">
-        <span class="lek__leiste-kreis" aria-hidden="true">
+      <div v-if="uPhase !== 'frage'" class="lek__rueckleiste" :class="uPhase === 'richtig' ? 'lek__rueckleiste--richtig' : 'lek__rueckleiste--falsch'" role="status">
+        <span class="lek__rueckleiste-kreis" aria-hidden="true">
           <svg v-if="uPhase === 'richtig'" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
           <svg v-else width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </span>
-        <div class="lek__leiste-titel">{{ uPhase === 'richtig' ? 'Richtig!' : 'Nicht ganz' }}</div>
-        <div class="lek__leiste-text">{{ uPhase === 'tipp' ? uFrage.uebung.hinweise[0] : uFrage.weg }}</div>
-        <div class="lek__leiste-rechts">
+        <div class="lek__rueckleiste-titel">{{ uPhase === 'richtig' ? 'Richtig!' : 'Nicht ganz' }}</div>
+        <div class="lek__rueckleiste-text">{{ uPhase === 'tipp' ? uFrage.uebung.hinweise[0] : uFrage.weg }}</div>
+        <div class="lek__rueckleiste-rechts">
           <button v-if="uPhase !== 'richtig' && uFrage.uebung.erklaerung" type="button" class="lek__erkl-knopf" @click="uErklaerung = true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
             Erklärung ansehen
@@ -1053,19 +1053,19 @@ button { font-family: inherit; cursor: pointer; }
 }
 
 /* Üben: Rückmeldeleiste und Erklärungsfenster wie im Solo-Modus */
-.lek__leiste { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; box-sizing: border-box; padding: 14px 16px 14px 20px; border-radius: 12px; }
-.lek__leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
-.lek__leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
-.lek__leiste-kreis { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--aufg-frage-text); }
-.lek__leiste--richtig .lek__leiste-kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
-.lek__leiste--falsch .lek__leiste-kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
-.lek__leiste-titel { flex: none; font-size: 34px; font-weight: 700; line-height: 1; white-space: nowrap; }
-.lek__leiste--richtig .lek__leiste-titel { color: var(--aufg-richtig); }
-.lek__leiste--falsch .lek__leiste-titel { color: var(--aufg-falsch); }
-.lek__leiste-text { flex: 1; min-width: 220px; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--aufg-leiste-text); text-wrap: pretty; }
-.lek__leiste-rechts { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lek__rueckleiste { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; box-sizing: border-box; padding: 14px 16px 14px 20px; border-radius: 12px; }
+.lek__rueckleiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
+.lek__rueckleiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
+.lek__rueckleiste-kreis { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--aufg-frage-text); }
+.lek__rueckleiste--richtig .lek__rueckleiste-kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
+.lek__rueckleiste--falsch .lek__rueckleiste-kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
+.lek__rueckleiste-titel { flex: none; font-size: 34px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.lek__rueckleiste--richtig .lek__rueckleiste-titel { color: var(--aufg-richtig); }
+.lek__rueckleiste--falsch .lek__rueckleiste-titel { color: var(--aufg-falsch); }
+.lek__rueckleiste-text { flex: 1; min-width: 220px; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--aufg-leiste-text); text-wrap: pretty; }
+.lek__rueckleiste-rechts { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .lek__erkl-knopf { display: inline-flex; align-items: center; gap: 10px; height: 66px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); font: inherit; font-size: 22px; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .lek__schleier { position: fixed; inset: 0; z-index: 100; display: flex; align-items: safe center; justify-content: center; padding: 24px; overflow-y: auto; background: var(--aufg-schleier); }
 .lek__erklaerung { width: min(900px, 100%); box-sizing: border-box; padding: 18px 26px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-gold-rand); box-shadow: var(--aufg-buehne-schatten); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-@media (max-width: 700px) { .lek__leiste-rechts, .lek__leiste-rechts > button { width: 100%; } .lek__leiste-titel { font-size: 28px; } .lek__schleier { padding: 8px; } .lek__erklaerung { padding: 12px; } }
+@media (max-width: 700px) { .lek__rueckleiste-rechts, .lek__rueckleiste-rechts > button { width: 100%; } .lek__rueckleiste-titel { font-size: 28px; } .lek__schleier { padding: 8px; } .lek__erklaerung { padding: 12px; } }
 </style>
