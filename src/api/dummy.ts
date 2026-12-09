@@ -849,6 +849,8 @@ export const dummyApi: Api = {
   getBeispielKinder: () =>
     kopie([
       { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null. Jeder Klick setzt alles zurück.' },
+      { id: '9', titel: 'Anfänger', beschreibung: 'Schon ein paar Aufgaben gelöst: wenig Coins, erste Ränge. Gut, um den Anfang zu sehen.' },
+      { id: '7', titel: 'Profi', beschreibung: 'Schon viel gespielt: viele Coins, hoher Rang, Rangliste und Duelle gefüllt.' },
       { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Unendlich Coins und alle Ränge. Alles ansehen, ohne die richtigen Antworten eintippen zu müssen: Lösung eintragen, Schritte überspringen, Lernkontrolle immer offen. Beginnt bei null.' },
     ]),
   getSchuelerKurse: (schuelerId) => {

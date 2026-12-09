@@ -1,14 +1,13 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import LehrerLayout from '../layouts/LehrerLayout.vue'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
-import { aktuelleLehrperson } from '../api'
+import { aktuelleLehrperson, aktuellesKind } from '../api'
 
 declare module 'vue-router' {
   interface RouteMeta {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
+    menu?: 'klassen' | 'live-quiz' | 'testen' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'rangliste'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
@@ -28,7 +27,7 @@ export const router = createRouter({
     /* Die normale Adresse führt zur Anmeldung der Kinder; wer schon angemeldet ist, kommt von dort direkt weiter. Die Lehrpersonen gehen bewusst auf /lehrperson. */
     { path: '/', redirect: '/anmelden' },
     /* Alte Adresse (blieb bei manchen Geräten gespeichert): leitet auf den alten Lehrer-Bereich um */
-    { path: '/lehrer/:rest(.*)*', redirect: (to) => `/lehrperson-test/${[to.params.rest].flat().filter(Boolean).join('/')}` },
+    { path: '/lehrer/:rest(.*)*', redirect: '/lehrperson' },
     {
       path: '/anmelden',
       component: () => import('../pages/AnmeldenPage.vue'),
@@ -62,6 +61,9 @@ export const router = createRouter({
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'rangliste' },
         },
         { path: 'live-quiz', component: () => import('../pages/HubLiveQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
+        { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
+        { path: 'testen', component: () => import('../pages/HubTestenPage.vue'), meta: { titel: 'Seite testen', menu: 'testen' } },
+        { path: 'testen/aufgaben', component: () => import('../pages/TestAufgabentypenPage.vue'), meta: { titel: 'Test: Aufgabentypen', menu: 'testen' } },
         { path: 'kurse', component: () => import('../pages/HubKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
         { path: 'kurse/:kursId', component: () => import('../pages/HubKursPage.vue'), meta: { titel: 'Kurs', menu: 'kurse' } },
         {
@@ -94,58 +96,9 @@ export const router = createRouter({
       component: () => import('../pages/LehrerNeuesPasswortPage.vue'),
       meta: { titel: 'Neues Passwort' },
     },
-    /* Alter Lehrer-Bereich, bleibt zum Testen */
-    {
-      path: '/lehrperson-test',
-      component: LehrerLayout,
-      children: [
-        {
-          path: '',
-          component: () => import('../pages/KlassenPage.vue'),
-          meta: { titel: 'Meine Klassen', menu: 'klassen' },
-        },
-        {
-          path: 'klasse/:klasseId',
-          component: () => import('../pages/KlasseSchuelerPage.vue'),
-          meta: { titel: 'Schüler', menu: 'klassen', reiter: 'schueler' },
-        },
-        {
-          path: 'klasse/:klasseId/kurse',
-          component: () => import('../pages/KlasseKursePage.vue'),
-          meta: { titel: 'Kurse', menu: 'klassen', reiter: 'kurse' },
-        },
-        {
-          path: 'klasse/:klasseId/rangliste',
-          component: () => import('../pages/KlasseRanglistePage.vue'),
-          meta: { titel: 'Rangliste', menu: 'klassen', reiter: 'rangliste' },
-        },
-        {
-          path: 'klasse/:klasseId/schueler/:schuelerId',
-          component: () => import('../pages/SchuelerDetailPage.vue'),
-          meta: { titel: 'Schüler', menu: 'klassen', reiter: 'schueler' },
-        },
-        {
-          path: 'test',
-          component: () => import('../pages/TestAufgabentypenPage.vue'),
-          meta: { titel: 'Test: Aufgabentypen', menu: 'klassen' },
-        },
-        {
-          path: 'live-quiz',
-          component: () => import('../pages/LiveQuizPage.vue'),
-          meta: { titel: 'Live-Quiz', menu: 'live-quiz' },
-        },
-        {
-          path: 'themen',
-          component: () => import('../pages/ThemenPage.vue'),
-          meta: { titel: 'Themen', menu: 'themen' },
-        },
-      ],
-    },
-    {
-      path: '/schueler/waehlen',
-      component: () => import('../pages/SchuelerWaehlenPage.vue'),
-      meta: { titel: 'Beispiel-Kind wählen' },
-    },
+    /* Alte Adressen (Lesezeichen): führen in den neuen Lehrer-Hub */
+    { path: '/lehrperson-test/:rest(.*)*', redirect: '/lehrperson' },
+    { path: '/schueler/waehlen', redirect: '/lehrperson/testen' },
     {
       path: '/schueler',
       component: SchuelerLayout,
@@ -166,13 +119,7 @@ export const router = createRouter({
         { path: 'profil', redirect: '/schueler/shop' },
       ],
     },
-    {
-      path: '/bausteine',
-      component: LehrerLayout,
-      children: [
-        { path: '', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
-      ],
-    },
+    { path: '/bausteine', redirect: '/lehrperson/bausteine' },
     {
       path: '/:pfad(.*)*',
       component: () => import('../pages/NichtGefundenPage.vue'),
@@ -180,6 +127,17 @@ export const router = createRouter({
     },
   ],
   scrollBehavior: () => ({ top: 0 }),
+})
+
+/* Kinder-Seiten: nur für ein angemeldetes Kind oder für eine angemeldete Lehrperson (zum Testen). Geprüft wird beim Betreten. */
+router.beforeEach(async (to, from) => {
+  if (!to.path.startsWith('/schueler') || from.path.startsWith('/schueler')) return true
+  try {
+    if ((await aktuellesKind()) !== null || (await aktuelleLehrperson()) !== null) return true
+  } catch {
+    /* nicht erreichbar: wie nicht angemeldet */
+  }
+  return '/anmelden'
 })
 
 /* Neuer Lehrer-Hub: ohne Anmeldung geht es zur Anmeldeseite */

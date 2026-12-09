@@ -130,7 +130,7 @@ async function abmelden() {
     kind.value = null
     await router.push('/anmelden')
   } else {
-    await router.push('/schueler/waehlen')
+    await router.push('/lehrperson/testen')
   }
 }
 
@@ -148,6 +148,10 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
         <LogoMarke :size="34" />
         <span>Sidequests</span>
+      </button>
+
+      <button v-if="!kind" type="button" class="testband" @click="gehe('/lehrperson/testen')">
+        {{ lehrpersonModus ? 'Du testest als Lehrperson' : 'Du testest als Test-Kind' }} · Zurück zum Lehrer-Hub
       </button>
 
       <nav class="menue" aria-label="Hauptmenü">
@@ -199,14 +203,14 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
       </RouterView>
       <div v-else-if="geladen" class="fehlt">
         <h1>Kind nicht gefunden</h1>
-        <p>Dieses Beispiel-Kind gibt es nicht (mehr).</p>
-        <button type="button" class="textknopf" @click="gehe('/schueler/waehlen')">Beispiel-Kind wählen</button>
+        <p>Dieses Test-Kind gibt es nicht (mehr).</p>
+        <button type="button" class="textknopf" @click="gehe('/lehrperson/testen')">Zurück zum Lehrer-Hub</button>
       </div>
     </main>
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
       <PasswortAendern v-if="kind" />
-      <p v-else>Als Beispiel-Kind hast du kein eigenes Passwort.</p>
+      <p v-else>Als Test-Kind hast du kein eigenes Passwort.</p>
     </AppModal>
 
     <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
@@ -278,6 +282,32 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
   font-size: var(--text-logo);
   font-weight: 700;
   text-decoration: none;
+}
+
+.testband {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 8px 18px;
+  border: 1px solid var(--kopf-linie);
+  border-radius: 999px;
+  background: rgb(20 28 48 / 0.95);
+  color: var(--farbe-text-hell);
+  font: inherit;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.testband:hover {
+  background: rgb(255 255 255 / 0.16);
+  color: var(--farbe-text-hell);
+}
+
+.aussen--handy .testband {
+  display: none;
 }
 
 .menue {

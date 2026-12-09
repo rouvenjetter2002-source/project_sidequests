@@ -221,8 +221,6 @@ async function anmelden(name: string) {
 
       <p class="fuss klein">
         <RouterLink to="/lehrperson/anmelden">Für Lehrpersonen</RouterLink>
-        ·
-        <RouterLink to="/schueler/waehlen">Zum Ausprobieren: Beispiel-Kind</RouterLink>
       </p>
     </section>
   </main>
