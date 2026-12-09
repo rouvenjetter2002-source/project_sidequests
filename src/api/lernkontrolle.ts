@@ -84,7 +84,7 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     lernziel: B,
     text: `Welche Rechnung gibt die Hölzchen von Figur ${n1}?`,
     reihe: { form: fb, bis: 3, gruppen: true, anzahl: false },
-    wahl: wahl(z, rechnung(pb, n1), [`${pb + 1} · ${n1}`, `${pb} + ${n1} + 1`]),
+    wahl: wahl(z, rechnung(pb, n1), [`${pb} · ${n1}`, `${pb} · ${n1 + 1}`, `${pb + 1} · ${n1} + 1`, `${pb} + ${n1} + 1`]),
     weg: `Figur ${n1} hat ${n1} Gruppen mit je ${pb} Hölzchen, dazu 1 graues Hölzchen: ${rechnung(pb, n1)} = ${pb * n1} + 1 = ${H(fb, n1)}.`,
   }
 
@@ -94,7 +94,7 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     lernziel: B,
     text: 'Welcher Term passt zu dieser Folge?',
     reihe: { form: fa, bis: 3, gruppen: false, anzahl: false },
-    wahl: wahl(z, `${pa}n+1`, [`${pa}n`, `${pa}+n+1`]),
+    wahl: wahl(z, `${pa}n+1`, [`${pa}n`, `${pa + 1}n+1`, `${pa}+n+1`, `n+${pa + 1}`]),
     weg: `Eine Gruppe hat ${pa} Hölzchen, und es sind n Gruppen: ${pa}n. Dazu kommt 1 graues Hölzchen: ${pa}n+1.`,
   }
 
