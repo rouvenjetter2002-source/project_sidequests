@@ -160,5 +160,9 @@ h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
   background: linear-gradient(180deg, var(--kurs-gold-1), var(--kurs-gold-2)); color: var(--kurs-gold-3); font-size: var(--text-gross); font-weight: 800;
 }
 .los:disabled { opacity: 0.45; cursor: not-allowed; }
+@media (max-width: 700px) {
+  .unten { flex-direction: column; align-items: stretch; }
+  .los { width: 100%; }
+}
 .fehlt { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: flex-start; }
 </style>
