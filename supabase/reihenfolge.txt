@@ -17,4 +17,10 @@
 20261209_hub_live_quiz_grundkurse.sql
 20261209_hub_spielstand.sql
 20261209_hub_shop_preise_strand_wiese.sql
+20261210_hub_ausblenden.sql
+20261210_hub_runden.sql
+20261210_hub_lernen.sql
+20261210_hub_grundkurs_eigene_themen.sql
+20261210_hub_runden_pro_kurs.sql
 20261210_hub_shop_preise_lehrperson.sql
+20261211_hub_shop_preise_namen.sql

@@ -57,7 +57,7 @@ do $$ begin perform public.hub_coins_geben('00000000-0000-0000-0000-0000000000c1
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 do $$ begin perform public.hub_coins_geben('00000000-0000-0000-0000-0000000000c1', 5000); insert into ergebnis values ('Kind kann sich selbst keine Coins geben', false);
   exception when raise_exception then insert into ergebnis values ('Kind kann sich selbst keine Coins geben', true); end $$;
-insert into ergebnis select 'Kauf zieht echten Preis ab', coins = 5001 - 250 and besitz = '{figur-katze}' from public.hub_shop_kaufen('figur-katze');
+insert into ergebnis select 'Kauf zieht echten Preis ab', coins = 5001 - 500 and besitz = '{figur-katze}' from public.hub_shop_kaufen('figur-katze');
 insert into ergebnis select 'zweimal kaufen geht nicht', count(*) = 0 from public.hub_shop_kaufen('figur-katze');
 insert into ergebnis select 'Basis kann man nicht kaufen', count(*) = 0 from public.hub_shop_kaufen('figur-platzhalter');
 insert into ergebnis select 'Unbekanntes kann man nicht kaufen', count(*) = 0 from public.hub_shop_kaufen('figur-gibtesnicht');
@@ -95,7 +95,7 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 do $$ begin perform public.hub_duell_beenden((select duell_id from d1), 1001); insert into ergebnis values ('unmögliche Punkte abgelehnt', false);
   exception when raise_exception then insert into ergebnis values ('unmögliche Punkte abgelehnt', true); end $$;
-insert into ergebnis select 'Sieg: Gewinner bekommt, was der Gegner hat (30 statt 50)', ausgang = 'gewonnen' and coins_delta = 30 and neuer_kontostand = 4751 + 30
+insert into ergebnis select 'Sieg: Gewinner bekommt, was der Gegner hat (30 statt 50)', ausgang = 'gewonnen' and coins_delta = 30 and neuer_kontostand = 4501 + 30
   from public.hub_duell_beenden((select duell_id from d1), 1000);
 do $$ begin perform public.hub_duell_beenden((select duell_id from d1), 1000); insert into ergebnis values ('Duell nur einmal abrechnen', false);
   exception when raise_exception then insert into ergebnis values ('Duell nur einmal abrechnen', true); end $$;
