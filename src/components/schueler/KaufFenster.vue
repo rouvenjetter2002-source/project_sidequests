@@ -8,8 +8,8 @@ import AufgabenVorschau from './AufgabenVorschau.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 import { useHandy } from '../../composables/handy'
 
-const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean }>()
-const emit = defineEmits<{ zu: []; kaufen: [] }>()
+const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean; imBesitz?: boolean; ausgeruestet?: boolean }>()
+const emit = defineEmits<{ zu: []; kaufen: []; ausruesten: [] }>()
 
 const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
 const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
@@ -76,7 +76,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
 
-      <div class="kauf__fuss">
+      <div v-if="imBesitz" class="kauf__fuss">
+        <div class="kauf__preis">
+          <span class="kauf__zahl">Im Besitz</span>
+          <span class="kauf__klein">{{ ausgeruestet ? 'Das hast du gerade ausgerüstet.' : 'Du kannst es jetzt ausrüsten.' }}</span>
+        </div>
+        <button type="button" class="kauf__knopf" :disabled="ausgeruestet || beschaeftigt" @click="emit('ausruesten')">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
+      </div>
+      <div v-else class="kauf__fuss">
         <div class="kauf__preis">
           <span class="kauf__zahl"><MuenzeSymbol :size="40" />{{ gratis ? 'Gratis' : zahl(preis) }}</span>
           <span v-if="gratis" class="kauf__klein">Als Lehrperson hast du unendlich Coins.</span>

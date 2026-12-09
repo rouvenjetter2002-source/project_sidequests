@@ -37,7 +37,7 @@ async function laden() {
   const wunsch = typeof route.query.ansehen === 'string' ? KATALOG.find((g) => g.id === route.query.ansehen) : undefined
   if (wunsch && tabs.some((k) => k.id === wunsch.kategorie)) {
     tab.value = wunsch.kategorie
-    if (!besitz.value.has(wunsch.id)) kaufen.value = wunsch
+    kaufen.value = wunsch
   }
 }
 onMounted(laden)
@@ -88,6 +88,11 @@ async function ausruesten(g: Gegenstand) {
   alsGesehenMarkieren(g.id)
   await neuLaden()
 }
+async function ausruestenAusFenster() {
+  const g = kaufen.value
+  kaufen.value = null
+  if (g) await ausruesten(g)
+}
 async function feierAusruesten() {
   const g = feier.value
   feier.value = null
@@ -118,7 +123,7 @@ async function feierAusruesten() {
 
       <ul v-if="waren.length" class="karten" :class="{ 'karten--hoch': hochFormat, 'karten--breit': tab === 'hintergrund' || tab === 'fortschritt' }">
         <li v-for="g in waren" :key="g.id" class="ware" :class="`ware--${g.seltenheit}`">
-          <div class="ware__bild" :class="{ 'ware__bild--klick': !besitz.has(g.id) }" :role="besitz.has(g.id) ? undefined : 'button'" :tabindex="besitz.has(g.id) ? undefined : 0" :aria-label="besitz.has(g.id) ? undefined : `${g.name} ansehen`" @click="!besitz.has(g.id) && (kaufen = g)" @keydown.enter="!besitz.has(g.id) && (kaufen = g)"><GegenstandBild :id="g.id" /></div>
+          <div class="ware__bild ware__bild--klick" role="button" tabindex="0" :aria-label="`${g.name} ansehen`" @click="kaufen = g" @keydown.enter="kaufen = g"><GegenstandBild :id="g.id" /></div>
           <div class="ware__text">
             <strong>{{ g.name }}</strong>
             <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ SELTENHEIT[g.seltenheit] }}</span>
@@ -138,7 +143,7 @@ async function feierAusruesten() {
       <p v-if="info && waren.length" class="leer">{{ WORT[tab] ?? info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
     </div>
 
-    <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" @zu="kaufen = null" @kaufen="jetztKaufen" />
+    <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />
     <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" knopf="Jetzt ausrüsten" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'figur' || feier.kategorie === 'rahmen' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
       <GegenstandBild :id="feier.id" />
     </KaufFeier>
