@@ -4,7 +4,7 @@
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
 import { computed, ref, watch } from 'vue'
 import { lehrpersonModus } from '../../composables/testSchueler'
-import type { GrundlageSchritt, GrundlageStand, Haeppchen } from '../../api'
+import type { GrundlageFolge, GrundlageSchritt, GrundlageStand, Haeppchen } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
@@ -236,7 +236,18 @@ const jetztFolge = computed(() => {
   for (let k = aktuellK; k >= 0; k--) {
     const h = haeppchen.value[k]
     if (!h.folge) continue
-    return k === aktuellK && h.folgeRichtig && eingabeFertig.value ? { ...h.folge, ...h.folgeRichtig } : h.folge
+    const f: Partial<GrundlageFolge> = k === aktuellK && h.folgeRichtig && eingabeFertig.value ? { ...h.folge, ...h.folgeRichtig } : { ...h.folge }
+    /* Die Figuren, die schon erschienen sind, bleiben stehen: «bis» kommt vom letzten Satz, der es gesetzt hat */
+    if (f.bis === undefined) {
+      for (let j = k - 1; j >= 0; j--) {
+        const b = haeppchen.value[j].folge?.bis
+        if (b !== undefined) {
+          f.bis = b
+          break
+        }
+      }
+    }
+    return f
   }
   return undefined
 })
