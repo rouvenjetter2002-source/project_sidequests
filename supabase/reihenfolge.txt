@@ -33,3 +33,5 @@
 20261219_hub_quiz_belohnung.sql
 20261220_hub_quiz_erklaerung_karte.sql
 20261221_hub_quiz_namen_zeigen.sql
+20261222_hub_quiz_rangliste_figur.sql
+20261223_hub_quiz_vorlauf.sql

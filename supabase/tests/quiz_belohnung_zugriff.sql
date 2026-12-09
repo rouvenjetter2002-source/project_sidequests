@@ -55,6 +55,11 @@ select public.hub_quiz_weiter(v::uuid) from merk where k = 'quiz';
 do $$ declare q uuid := (select v::uuid from merk where k = 'quiz'); begin perform public.hub_quiz_erklaerung_zeigen(q, true); insert into ergebnis values ('Erklärung nicht während der Frage', false);
   exception when others then insert into ergebnis values ('Erklärung nicht während der Frage', sqlerrm = 'quiz_unbekannt'); end $$;
 
+insert into ergebnis select 'Vorlauf: Tafel zählt 3, 2, 1', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'startIn')::numeric > 1 and (public.hub_quiz_lehrer_stand(v::uuid) ->> 'rest')::numeric <= 20 from merk where k = 'quiz';
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
+do $$ declare q uuid := (select v::uuid from merk where k = 'quiz'); begin perform public.hub_quiz_antworten(q, '1'::jsonb); insert into ergebnis values ('Vorlauf: vorher keine Antwort', false); exception when others then insert into ergebnis values ('Vorlauf: vorher keine Antwort', sqlerrm = 'noch_nicht'); end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
+
 -- Antworten: Kind 1 bekommt 800, Kind 2 bekommt 300 Punkte (direkt eingetragen; wenn alle geantwortet haben, geht es von selbst zur Auswertung)
 reset role;
 insert into public.quiz_antworten select v::uuid, 0, '00000000-0000-0000-0000-0000000000c1', '1', true, 800, 3 from merk where k = 'quiz';
@@ -71,6 +76,7 @@ select public.hub_quiz_erklaerung_zeigen(v::uuid, true) from merk where k = 'qui
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 insert into ergebnis select 'Kind: Erklärung erscheint', (public.hub_quiz_kind_stand(v::uuid) -> 'erklaerung' ->> 'titel') = 'Rhein' from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
+insert into ergebnis select 'Tafel: Kind mit Ausrüstungs-Angabe', jsonb_typeof((public.hub_quiz_lehrer_stand(v::uuid) -> 'teilnehmer' -> 0 -> 'ausruestung')) = 'object' from merk where k = 'quiz';
 insert into ergebnis select 'Namen an der Tafel: standardmässig ja', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'namenZeigen') = 'true' from merk where k = 'quiz';
 select public.hub_quiz_namen_setzen(v::uuid, false) from merk where k = 'quiz';
 insert into ergebnis select 'Namen an der Tafel: ausschalten', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'namenZeigen') = 'false' from merk where k = 'quiz';

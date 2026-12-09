@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
+import { useQuizUhr } from '../composables/quizUhr'
 import {
   QUIZ_ABFRAGE_MS,
   quizAntworten,
@@ -99,8 +100,11 @@ const meine = computed<number[]>(() => {
 })
 const istRichtig = (i: number) => stand.value?.frage?.richtig?.includes(i) ?? false
 
-const countdown = computed(() => restSekunden(stand.value?.rest ?? null))
-const zeitBreite = computed(() => `${Math.round(zeitAnteil(stand.value?.rest ?? null, stand.value?.sekunden ?? 1) * 100)}%`)
+const uhr = useQuizUhr(stand)
+const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
+const vorlaufZahl = computed(() => Math.ceil(uhr.startIn.value))
+const countdown = computed(() => restSekunden(uhr.rest.value))
+const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand.value?.sekunden ?? 1) * 100)}%`)
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 
 /* Bild der Frage */
@@ -142,6 +146,13 @@ watch(
           <p class="gross">Gleich geht es los. Warte, bis die Lehrperson das Quiz beginnt.</p>
           <p class="klein">{{ stand.teilnehmerZahl }} {{ stand.teilnehmerZahl === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
           <p class="klein">Coins am Ende: Platz 1: {{ stand.belohnung[0] }}, Platz 2: {{ stand.belohnung[1] }}, Platz 3: {{ stand.belohnung[2] }}</p>
+        </div>
+
+        <!-- Vorlauf: 3, 2, 1 -->
+        <div v-else-if="vorlauf" class="mitte" role="timer" aria-live="assertive">
+          <p class="gross">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</p>
+          <p :key="vorlaufZahl" class="vorlauf">{{ vorlaufZahl }}</p>
+          <p class="klein">Gleich geht es los. Schau nach vorne.</p>
         </div>
 
         <!-- Frage -->
@@ -583,4 +594,7 @@ watch(
     font-size: 26px;
   }
 }
+.vorlauf { margin: 0; font-size: 9rem; line-height: 1; font-weight: 800; color: var(--farbe-akzent); animation: vorlauf-zahl 1s ease-out; }
+@keyframes vorlauf-zahl { from { transform: scale(1.6); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vorlauf { animation: none; } }
 </style>

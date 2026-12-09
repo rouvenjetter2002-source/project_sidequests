@@ -32,6 +32,8 @@ export interface QuizTeilnehmer {
   punkte: number
   /** Hat bei der aktuellen Frage schon geantwortet */
   beantwortet: boolean
+  /** Was das Kind trägt (für die Karte auf der Tafel) */
+  ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null }
 }
 
 export interface QuizLehrerStand {
@@ -43,6 +45,8 @@ export interface QuizLehrerStand {
   thema: string
   /** Sekunden, die noch bleiben (nur während der Frage) */
   rest: number | null
+  /** Sekunden bis die Frage beginnt (Vorlauf «3, 2, 1»); 0 oder null = läuft schon */
+  startIn: number | null
   frage: QuizFrage | null
   /** Nummer der Antwort → wie viele Kinder sie gewählt haben (nur in der Auswertung) */
   verteilung: Record<string, number> | null
@@ -77,6 +81,8 @@ export interface QuizKindStand {
   thema: string
   dabei: boolean
   rest: number | null
+  /** Sekunden bis die Frage beginnt (Vorlauf «3, 2, 1»); 0 oder null = läuft schon */
+  startIn: number | null
   frage: QuizFrage | null
   beantwortet: boolean
   meineAntwort: number | number[] | null
@@ -109,6 +115,7 @@ export function quizFehlerText(e: unknown): string {
   if (m.includes('klasse_unbekannt')) return 'Diese Klasse gibt es nicht.'
   if (m.includes('thema_unbekannt')) return 'Dieses Thema gibt es nicht.'
   if (m.includes('quiz_unbekannt')) return 'Dieses Quiz gibt es nicht mehr.'
+  if (m.includes('noch_nicht')) return 'Die Frage beginnt gleich.'
   if (m.includes('frage_vorbei')) return 'Die Zeit für diese Frage ist vorbei.'
   if (m.includes('nicht_dabei')) return 'Du bist bei diesem Quiz nicht dabei.'
   return m || 'Etwas hat nicht geklappt. Bitte versuche es noch einmal.'

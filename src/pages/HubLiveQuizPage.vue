@@ -8,6 +8,9 @@ import AppIcon from '../icons/AppIcon.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
+import { useQuizUhr } from '../composables/quizUhr'
+import FigurPlatzhalter from '../components/schueler/FigurPlatzhalter.vue'
+import { figurKarten } from '../assets/design'
 import {
   grundkursFragen,
   hubEigeneGrundkursThemen,
@@ -259,8 +262,15 @@ const podest = computed(() => {
 })
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 const hatGeantwortet = computed(() => rangliste.value.filter((t) => t.beantwortet).length)
-const countdown = computed(() => restSekunden(stand.value?.rest ?? null))
-const zeitBreite = computed(() => `${Math.round(zeitAnteil(stand.value?.rest ?? null, stand.value?.sekunden ?? 1) * 100)}%`)
+const uhr = useQuizUhr(stand)
+const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
+const vorlaufZahl = computed(() => Math.ceil(uhr.startIn.value))
+const countdown = computed(() => restSekunden(uhr.rest.value))
+const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand.value?.sekunden ?? 1) * 100)}%`)
+const kindFigur = (t: { ausruestung?: { figur?: string | null } }) => {
+  const f = t.ausruestung?.figur
+  return f && f.startsWith('figur-') && f !== 'figur-platzhalter' ? figurKarten[f.slice('figur-'.length)] : undefined
+}
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 const weiterText = computed(() => {
   const s = stand.value
@@ -439,13 +449,31 @@ watch(
         <p v-if="abfrageFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Verbindung: {{ abfrageFehler }}</p>
 
         <!-- Lobby -->
-        <div v-if="stand.status === 'lobby'" class="buehne">
-          <p class="gross">Die Kinder öffnen ihre Startseite und tippen auf «Live-Quiz: Mitmachen».</p>
-          <p class="zahl">{{ rangliste.length }} {{ rangliste.length === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
-          <ul class="chips" aria-label="Kinder, die dabei sind">
-            <li v-for="t in rangliste" :key="t.id" class="chip">{{ t.name }}</li>
-          </ul>
+        <div v-if="stand.status === 'lobby'" class="lobby">
+          <div class="lobby__hinweis">
+            <h2>So machst du mit</h2>
+            <ol>
+              <li><span>1</span>Öffne deine Startseite.</li>
+              <li><span>2</span>Tippe auf «Live-Quiz: Mitmachen».</li>
+            </ol>
+          </div>
+          <p class="lobby__zahl"><span>{{ rangliste.length }}</span> {{ rangliste.length === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
+          <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Kinder, die dabei sind">
+            <li v-for="t in rangliste" :key="t.id" class="kind">
+              <span class="kind__karte">
+                <img v-if="kindFigur(t)" :src="kindFigur(t)" alt="" />
+                <FigurPlatzhalter v-else />
+              </span>
+              <span class="kind__name">{{ t.name }}</span>
+            </li>
+          </TransitionGroup>
           <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage</p>
+        </div>
+
+        <!-- Vorlauf: 3, 2, 1 -->
+        <div v-else-if="vorlauf" class="vorlauf" role="timer" aria-live="assertive">
+          <p class="vorlauf__text">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</p>
+          <p :key="vorlaufZahl" class="vorlauf__zahl">{{ vorlaufZahl }}</p>
         </div>
 
         <!-- Frage und Auswertung -->
@@ -1013,4 +1041,29 @@ watch(
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Lobby ---------- */
+.lobby { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-5); padding: var(--abstand-6) var(--abstand-4); text-align: center; }
+.lobby__hinweis { padding: var(--abstand-5) var(--abstand-6); border-radius: var(--radius-gross); background: var(--farbe-flaeche); border: var(--linie-duenn) solid var(--farbe-rand); }
+.lobby__hinweis h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-seite); }
+.lobby__hinweis ol { display: flex; flex-direction: column; gap: var(--abstand-3); margin: 0; padding: 0; list-style: none; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); text-align: left; }
+.lobby__hinweis li { display: flex; align-items: center; gap: var(--abstand-4); }
+.lobby__hinweis li span { display: grid; place-items: center; flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-weight: var(--gewicht-fett); }
+.lobby__zahl { margin: 0; font-size: calc(var(--text-titel) * 1.2); font-weight: var(--gewicht-halbfett); }
+.lobby__zahl span { font-size: calc(var(--text-seite) * 1.4); font-weight: var(--gewicht-fett); color: var(--farbe-akzent); }
+.kinder { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-4); margin: 0; padding: 0; list-style: none; width: 100%; }
+.kind { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-2); width: 7.5rem; }
+.kind__karte { display: block; width: 100%; aspect-ratio: 1440 / 1980; overflow: hidden; border-radius: var(--radius-gross); background: var(--platzhalter-flaeche); box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.5); }
+.kind__karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.kind__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-titel); font-weight: var(--gewicht-fett); }
+.kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
+.kind-enter-from { opacity: 0; transform: translateY(1.5rem) scale(0.6); }
+@media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }
+
+/* ---------- Vorlauf 3, 2, 1 ---------- */
+.vorlauf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--abstand-3); min-height: 24rem; text-align: center; }
+.vorlauf__text { margin: 0; font-size: var(--text-titel); font-weight: var(--gewicht-halbfett); color: var(--farbe-text-leise); }
+.vorlauf__zahl { margin: 0; font-size: 14rem; line-height: 1; font-weight: var(--gewicht-fett); color: var(--farbe-akzent); animation: vorlauf-zahl 1s ease-out; }
+@keyframes vorlauf-zahl { from { transform: scale(1.6); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .vorlauf__zahl { animation: none; } }
 </style>
