@@ -27,6 +27,24 @@ function stimmt(s: Aufgabe): boolean {
 /** Richtig zählt nur, wenn die Antwort stimmt und das Kind keinen Hinweis gebraucht hat */
 const zaehltRichtig = (s: Aufgabe) => stimmt(s) && hinweiseVon(s) === 0
 
+/* «Fertig» geht erst, wenn genug Fragen gekonnt sind: sofort richtig (ohne Hinweis), oder nach einem Fehler ein weiteres Beispiel richtig.
+   Wer etwas gleich richtig hat, muss nichts wiederholen. Die Lehrperson darf immer weiter. */
+const hauptAufgaben = computed(() => props.schritte.filter(istAufgabe))
+const istGekonnt = (s: Aufgabe) => zaehltRichtig(s) || (s.nochmal ?? []).some((n) => istAufgabe(n) && props.stand.a[n.id] !== undefined && zaehltRichtig(n))
+const ungekonnt = computed(() => hauptAufgaben.value.filter((s) => !istGekonnt(s)))
+const noetigGekonnt = computed(() => Math.ceil(hauptAufgaben.value.length * 0.75))
+const anzahlGekonnt = computed(() => hauptAufgaben.value.length - ungekonnt.value.length)
+const bestanden = computed(() => lehrpersonModus.value || anzahlGekonnt.value >= noetigGekonnt.value)
+/** Die Fragen, die noch nicht sassen, noch einmal machen: ihre Antworten werden gelöscht, es geht bei der ersten davon weiter */
+function nochmalUeben() {
+  const erste = ungekonnt.value[0]
+  if (!erste) return
+  const ids = new Set(ungekonnt.value.flatMap((s) => [s.id, ...(s.nochmal ?? []).map((n) => n.id)]))
+  const ohne = <T,>(o: Record<string, T> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !ids.has(k)))
+  const ziel = Math.max(0, flach.value.findIndex((e) => e.s.id === erste.id && !e.nochmal))
+  emit('stand', { ...props.stand, i: ziel, a: ohne(props.stand.a), h: ohne(props.stand.h), t: ohne(props.stand.t), ls: ohne(props.stand.ls) })
+}
+
 interface Eintrag { s: GrundlageSchritt; nr: number; nochmal: boolean }
 /** Die Schritte in der richtigen Reihenfolge, mit weiteren Beispielen nach jedem Fehler */
 const flach = computed<Eintrag[]>(() => {
@@ -254,7 +272,8 @@ function weiter() {
     return
   }
   if (!kannWeiter.value) return
-  if (letzter.value) emit('fertig')
+  if (letzter.value && !bestanden.value) nochmalUeben()
+  else if (letzter.value) emit('fertig')
   else emit('stand', { ...props.stand, i: i.value + 1 })
 }
 function zurueck() {
@@ -370,6 +389,8 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__oben">{{ schritt.oben }}</p>
       <h3 v-else class="ga__oben ga__oben--frage">{{ schritt.frage }}</h3>
 
+      <p v-if="letzter && !bestanden && !mehrText" class="ga__rueck ga__rueck--falsch" role="status">Das hat noch nicht ganz geklappt: {{ anzahlGekonnt }} von {{ hauptAufgaben.length }} Fragen gekonnt. Du brauchst {{ noetigGekonnt }}. Übe die Fragen noch einmal, die noch nicht sassen.</p>
+
       <HoelzchenReihe v-if="folge" :folge="folge" />
 
       <HoelzchenTabelle v-if="schritt.art === 'tabelle'" :form="schritt.form" :zahlen="schritt.zahlen" :plus="schritt.plus" :name="schritt.name" :rechnung="schritt.rechnung" :mark="jetzt?.mark" />
@@ -472,7 +493,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
   <footer class="ga__unten-leiste">
     <button type="button" class="ga__zweit" @click="zurueck">Zurück</button>
-    <button type="button" class="ga__weiter" :disabled="eingabeOffen || (!kannWeiter && !mehrText)" @click="weiter">{{ letzter && !mehrText ? 'Zur Übersicht' : 'Weiter' }}</button>
+    <button type="button" class="ga__weiter" :disabled="eingabeOffen || (!kannWeiter && !mehrText)" @click="weiter">{{ letzter && !mehrText ? (bestanden ? 'Zur Übersicht' : 'Nochmal üben') : 'Weiter' }}</button>
   </footer>
 </template>
 
