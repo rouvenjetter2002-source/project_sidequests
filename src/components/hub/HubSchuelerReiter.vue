@@ -86,7 +86,7 @@ function klassenNamen(ids: string[]): string {
 }
 
 /* ---------- Ein Fenster für alle Aktionen ---------- */
-type Art = 'neu' | 'mehrere' | 'bestehende' | 'passwort' | 'klassen' | 'coins' | 'loeschen'
+type Art = 'neu' | 'mehrere' | 'bestehende' | 'passwort' | 'klassen' | 'loeschen'
 const fensterOffen = ref(false)
 const art = ref<Art>('neu')
 const kind = ref<HubSchueler | null>(null)
@@ -106,8 +106,6 @@ const fensterTitel = computed(() => {
       return `Neues Passwort für ${name}`
     case 'klassen':
       return `Klassen von ${name}`
-    case 'coins':
-      return `Coins für ${name}`
     case 'loeschen':
       return `${name} löschen?`
   }
@@ -124,8 +122,6 @@ function oeffne(neueArt: Art, fuer: HubSchueler | null = null) {
   versucht.value = false
   zuletzt.value = null
   neuesPasswort.value = null
-  betrag.value = ''
-  gegeben.value = null
   namenText.value = ''
   mehrereErgebnis.value = null
   auswahl.value = neueArt === 'klassen' && fuer ? [...fuer.klassen] : []
@@ -272,24 +268,45 @@ function klassenSpeichern() {
 /** Coins pro Kind (Kennung → Coins) */
 const coins = ref(new Map<string, number>())
 const coinsVon = (id: string) => coins.value.get(id) ?? 0
-const betrag = ref('')
-/** Nach dem Speichern: so viele wurden gegeben (negativ: abgezogen) */
-const gegeben = ref<number | null>(null)
+/** Was in der Spalte «Coins geben» eingetippt wurde (Kennung → Text) */
+const eingaben = ref<Record<string, string>>({})
+const coinsFehler = ref<Record<string, string>>({})
+/** Letzte Änderung pro Kind, als Rückmeldung (Kennung → Betrag, negativ: abgezogen) */
+const coinsGegeben = ref<Record<string, number>>({})
+const coinsLaeuft = ref<string | null>(null)
 
-function coinsSpeichern() {
-  const k = kind.value
-  if (!k) return
-  const zahl = coinsBetrag(betrag.value)
+async function coinsGeben(k: HubSchueler) {
+  if (coinsLaeuft.value) return
+  const zahl = coinsBetrag(eingaben.value[k.id] ?? '')
   if (typeof zahl === 'string') {
-    fehler.value = zahl
+    coinsFehler.value = { ...coinsFehler.value, [k.id]: zahl }
     return
   }
-  return ausfuehren(async () => {
+  coinsFehler.value = { ...coinsFehler.value, [k.id]: '' }
+  coinsLaeuft.value = k.id
+  try {
     const neu = await hubCoinsGeben(k.id, zahl)
     coins.value = new Map(coins.value).set(k.id, neu)
-    gegeben.value = zahl
-  })
+    coinsGegeben.value = { ...coinsGegeben.value, [k.id]: zahl }
+    eingaben.value = { ...eingaben.value, [k.id]: '' }
+  } catch (e) {
+    coinsFehler.value = { ...coinsFehler.value, [k.id]: e instanceof Error ? e.message : 'Etwas hat nicht geklappt.' }
+  } finally {
+    coinsLaeuft.value = null
+  }
 }
+
+/** Beim Tippen verschwindet die alte Rückmeldung */
+function coinsGetippt(id: string) {
+  if (coinsFehler.value[id]) coinsFehler.value = { ...coinsFehler.value, [id]: '' }
+  if (coinsGegeben.value[id] !== undefined) {
+    const rest = { ...coinsGegeben.value }
+    delete rest[id]
+    coinsGegeben.value = rest
+  }
+}
+
+const vorzeichen = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toLocaleString('de-CH')}`
 
 /* ---------- Löschen ---------- */
 const andereKlassenDesKindes = computed(() =>
@@ -345,6 +362,7 @@ function schuelerText(anzahl: number): string {
             <th scope="col">Benutzername</th>
             <th scope="col">Passwort</th>
             <th scope="col" class="zahl">Coins</th>
+            <th scope="col">Coins geben</th>
             <th scope="col"><span class="unsichtbar">Aktionen</span></th>
           </tr>
         </thead>
@@ -369,10 +387,27 @@ function schuelerText(anzahl: number): string {
               <span v-else class="leise klein">vom Kind geändert</span>
             </td>
             <td class="zahl">{{ coinsVon(s.id).toLocaleString('de-CH') }}</td>
+            <td class="coinsgeben">
+              <form class="coinsgeben__zeile" novalidate @submit.prevent="coinsGeben(s)">
+                <input
+                  v-model="eingaben[s.id]"
+                  class="coinsgeben__feld"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  placeholder="50 oder -20"
+                  :aria-label="`Coins für ${anzeigename(s)}: Zahl eintippen, mit Minus abziehen`"
+                  :aria-invalid="coinsFehler[s.id] ? 'true' : undefined"
+                  @input="coinsGetippt(s.id)"
+                />
+                <AppButton text="Geben" typ="submit" groesse="klein" variante="sekundaer" :gesperrt="coinsLaeuft === s.id || !(eingaben[s.id] ?? '').trim()" />
+              </form>
+              <p v-if="coinsFehler[s.id]" class="coinsgeben__meldung coinsgeben__meldung--fehler" role="alert">{{ coinsFehler[s.id] }}</p>
+              <p v-else-if="coinsGegeben[s.id] !== undefined" class="coinsgeben__meldung" role="status">{{ vorzeichen(coinsGegeben[s.id]!) }} Coins</p>
+            </td>
             <td class="aktionen">
               <AppButton :text="`Neues Passwort für ${anzeigename(s)}`" icon="schluessel" nur-icon groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
               <AppButton text="Klassen" icon="gruppe" groesse="klein" variante="sekundaer" @click="oeffne('klassen', s)" />
-              <AppButton text="Coins" groesse="klein" variante="sekundaer" @click="oeffne('coins', s)" />
               <AppButton :text="`${anzeigename(s)} löschen`" icon="papierkorb" nur-icon groesse="klein" variante="gefahr" @click="oeffne('loeschen', s)" />
             </td>
           </tr>
@@ -559,33 +594,6 @@ function schuelerText(anzahl: number): string {
           <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
           <AppButton :text="laeuft ? 'Einen Moment …' : 'Speichern'" :gesperrt="laeuft" @click="klassenSpeichern" />
         </div>
-      </div>
-
-      <!-- Löschen -->
-      <!-- Coins geben oder abziehen -->
-      <div v-else-if="art === 'coins' && kind" class="fenster">
-        <template v-if="gegeben !== null">
-          <p>
-            <strong>{{ anzeigename(kind) }}</strong>
-            {{ gegeben > 0 ? `hat ${gegeben.toLocaleString('de-CH')} Coins bekommen.` : `wurden ${(-gegeben).toLocaleString('de-CH')} Coins abgezogen.` }}
-            Neuer Kontostand: <strong>{{ coinsVon(kind.id).toLocaleString('de-CH') }} Coins</strong>.
-          </p>
-          <div class="knoepfe">
-            <AppButton text="Fertig" @click="fensterOffen = false" />
-          </div>
-        </template>
-        <form v-else novalidate @submit.prevent="coinsSpeichern">
-          <p>Im Moment hat {{ anzeigename(kind) }} <strong>{{ coinsVon(kind.id).toLocaleString('de-CH') }} Coins</strong>.</p>
-          <AppInput v-model="betrag" label="Wie viele Coins?" hinweis="Mit Minus abziehen, zum Beispiel -20" pflicht />
-          <p v-if="fehler" class="meldung" role="alert">
-            <AppIcon name="warnung" :size="18" />
-            {{ fehler }}
-          </p>
-          <div class="knoepfe">
-            <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
-            <AppButton :text="laeuft ? 'Einen Moment …' : 'Speichern'" typ="submit" :gesperrt="laeuft" />
-          </div>
-        </form>
       </div>
 
       <div v-else-if="art === 'loeschen' && kind" class="fenster">
@@ -786,6 +794,39 @@ function schuelerText(anzahl: number): string {
 }
 
 .vorschauliste__fehler {
+  color: var(--farbe-fehler);
+}
+
+.coinsgeben__zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+}
+
+.coinsgeben__feld {
+  width: 120px;
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-seite);
+  color: var(--farbe-text);
+  font: inherit;
+  font-size: var(--text-normal);
+}
+
+.coinsgeben__feld:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.coinsgeben__meldung {
+  margin: var(--abstand-1) 0 0;
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+}
+
+.coinsgeben__meldung--fehler {
   color: var(--farbe-fehler);
 }
 
