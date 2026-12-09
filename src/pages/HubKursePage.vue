@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: «Kurse» – die 4 Grundkurse (fest) und die eigenen Kurse der Lehrperson */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
@@ -10,6 +11,8 @@ import {
   type AusblendArt,
   api,
   EIGENE_KURSFARBEN,
+  hubBegleitkursHolen,
+  hubEigeneGrundkursThemen,
   GRUNDKURSE,
   hubKursAendern,
   hubKurseLaden,
@@ -37,6 +40,35 @@ function themenText(anzahl: number): string {
 
 /** Grundkurs, dessen Themen gerade im Fenster gezeigt werden */
 const gezeigt = ref<(typeof GRUNDKURSE)[number] | null>(null)
+const router = useRouter()
+/** Eigene Themen der Lehrperson im gezeigten Grundkurs */
+const eigeneThemen = ref<{ id: string; name: string; anzahlAufgaben: number }[]>([])
+const eigeneLaden = ref(false)
+const eigeneFehler = ref('')
+watch(gezeigt, async (g) => {
+  eigeneThemen.value = []
+  eigeneFehler.value = ''
+  if (!g) return
+  eigeneLaden.value = true
+  try {
+    eigeneThemen.value = await hubEigeneGrundkursThemen(g.id)
+  } catch (e) {
+    eigeneFehler.value = e instanceof Error ? e.message : 'Das konnte nicht geladen werden.'
+  } finally {
+    eigeneLaden.value = false
+  }
+})
+/** Öffnet die Themenseite der eigenen Themen dieses Grundkurses (der Begleit-Kurs wird bei Bedarf angelegt) */
+async function eigeneOeffnen() {
+  if (!gezeigt.value) return
+  eigeneFehler.value = ''
+  try {
+    const id = await hubBegleitkursHolen(gezeigt.value.id)
+    await router.push(`/lehrperson/kurse/${id}`)
+  } catch (e) {
+    eigeneFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  }
+}
 const themenOffen = computed({
   get: () => gezeigt.value !== null,
   set: (offen) => {
@@ -193,7 +225,21 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
           </li>
         </ol>
         <p v-else class="leise">Dieser Kurs hat noch keine Themen.</p>
+        <h3 class="themen__titel">Meine Themen</h3>
+        <p v-if="eigeneLaden" class="leise">Wird geladen …</p>
+        <ul v-else-if="eigeneThemen.length" class="themen">
+          <li v-for="t in eigeneThemen" :key="t.id" class="themen__zeile">
+            <span>{{ t.name }}</span>
+            <span class="leise">{{ t.anzahlAufgaben === 1 ? '1 Aufgabe' : `${t.anzahlAufgaben} Aufgaben` }}</span>
+          </li>
+        </ul>
+        <p v-else class="leise">Du hast hier noch keine eigenen Themen. Sie sehen nur deine Klassen.</p>
+        <p v-if="eigeneFehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ eigeneFehler }}
+        </p>
         <div class="knoepfe">
+          <AppButton text="Eigene Themen bearbeiten" icon="plus" @click="eigeneOeffnen" />
           <AppButton text="Schliessen" variante="sekundaer" @click="gezeigt = null" />
         </div>
       </div>
@@ -415,6 +461,11 @@ article.kachel:hover {
 
 .fenster-inhalt p {
   margin: 0;
+}
+
+.themen__titel {
+  margin: var(--abstand-3) 0 0;
+  font-size: var(--text-gross);
 }
 
 .themen__zeile {

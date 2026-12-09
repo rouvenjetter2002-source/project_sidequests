@@ -12,6 +12,7 @@ import {
   GRUNDKURSE,
   HILFE_TEXT,
   hubHilfeLaden,
+  hubEigeneGrundkursThemen,
   hubFehlerLaden,
   hubRundenStandLaden,
   hubSchuelerLaden,
@@ -91,7 +92,11 @@ watch(
     const eigen = kurse.value.find((k) => k.id === id)?.eigen
     themen.value = eigen
       ? (await hubThemenLaden(id).catch(() => [])).map((t) => ({ id: t.id, fachId: id, name: t.name }))
-      : await api.getThemen(id)
+      : [
+          ...(await api.getThemen(id)),
+          /* Eigene Themen der Lehrperson in diesem Grundkurs */
+          ...(await hubEigeneGrundkursThemen(id as GrundkursId).catch(() => [])).map((t) => ({ id: t.id, fachId: id, name: t.name })),
+        ]
   },
   { immediate: true },
 )

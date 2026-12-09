@@ -5,7 +5,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppToggle from '../ui/AppToggle.vue'
 import HubKlasseThemen from './HubKlasseThemen.vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { api, GRUNDKURSE, hubKlassenKurseLaden, hubThemenLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
+import { api, GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubThemenLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -75,7 +75,7 @@ async function themenZeigen(schluesselKurs: string, grundkurs: GrundkursId | nul
   themenOffen.value = null
   fehler.value = ''
   try {
-    themenListe.value = grundkurs ? (await api.getThemen(grundkurs)).map((t) => ({ id: t.id, name: t.name })) : (await hubThemenLaden(schluesselKurs)).map((t) => ({ id: t.id, name: t.name }))
+    themenListe.value = grundkurs ? [...(await api.getThemen(grundkurs)), ...(await hubEigeneGrundkursThemen(grundkurs).catch(() => []))].map((t) => ({ id: t.id, name: t.name })) : (await hubThemenLaden(schluesselKurs)).map((t) => ({ id: t.id, name: t.name }))
     themenOffen.value = schluesselKurs
   } catch (e) {
     fehler.value = e instanceof Error ? e.message : 'Die Themen konnten nicht geladen werden.'

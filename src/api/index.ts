@@ -58,6 +58,8 @@ export {
   KURSNAME_MAX,
   kursnameFehler,
   hubKurseLaden,
+  hubBegleitkursHolen,
+  hubEigeneGrundkursThemen,
   hubKursErstellen,
   hubKursAendern,
   hubKursLoeschen,

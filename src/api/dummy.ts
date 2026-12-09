@@ -311,6 +311,8 @@ export interface EchterEigenerKurs {
   id: string
   name: string
   farbe: KursFarbe
+  /** Gesetzt bei einem Begleit-Kurs: seine Themen erscheinen im Grundkurs statt als eigener Kurs */
+  grundkurs?: string | null
   themen: {
     id: string
     name: string
@@ -341,9 +343,11 @@ export interface EchterEigenerKurs {
 
 /** Kennungen der eigenen Kurse, die gerade für das echte Kind in faecher, themen und aufgabenPool stehen */
 const echteEigeneKurse = new Set<string>()
+/** Eigene Themen der Lehrperson, die in einem Grundkurs stehen (Kennungen der Themen) */
+const echteBegleitThemen = new Set<string>()
 
 function eigeneKurseEntfernen() {
-  const themaIds = new Set(themen.filter((t) => echteEigeneKurse.has(t.fachId)).map((t) => t.id))
+  const themaIds = new Set(themen.filter((t) => echteEigeneKurse.has(t.fachId) || echteBegleitThemen.has(t.id)).map((t) => t.id))
   const behalte = <T,>(liste: T[], weg: (x: T) => boolean) => {
     for (let i = liste.length - 1; i >= 0; i--) if (weg(liste[i] as T)) liste.splice(i, 1)
   }
@@ -351,6 +355,7 @@ function eigeneKurseEntfernen() {
   behalte(themen, (t) => themaIds.has(t.id))
   behalte(aufgabenPool, (a) => themaIds.has(a.themaId))
   echteEigeneKurse.clear()
+  echteBegleitThemen.clear()
 }
 
 /** Eigene Kurse aus der Datenbank übernehmen (vor echtenStandSetzen aufrufen) */
@@ -358,10 +363,13 @@ function eigeneKurseEntfernen() {
 export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<string, string> = new Map()) {
   eigeneKurseEntfernen()
   for (const k of kurse) {
-    echteEigeneKurse.add(k.id)
-    faecher.push({ id: k.id, name: k.name, istEigenerKurs: true, farbe: k.farbe, von: null })
+    if (!k.grundkurs) {
+      echteEigeneKurse.add(k.id)
+      faecher.push({ id: k.id, name: k.name, istEigenerKurs: true, farbe: k.farbe, von: null })
+    }
     for (const t of k.themen) {
-      themen.push({ id: t.id, fachId: k.id, name: t.name })
+      if (k.grundkurs) echteBegleitThemen.add(t.id)
+      themen.push({ id: t.id, fachId: k.grundkurs ?? k.id, name: t.name })
       for (const a of t.aufgaben) {
         const bildUrl = a.bild ? adressen.get(a.bild.pfad) : undefined
         const fotoUrl = a.erklaerungBild ? adressen.get(a.erklaerungBild.pfad) : undefined
@@ -936,7 +944,7 @@ export const dummyApi: Api = {
     const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
     const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
-    const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
+    const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
     const stufe = nurStufe ?? (istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe)
     const sicherheit = sicherheitVon(s.id, themaIds)
