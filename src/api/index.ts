@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { UebungStufe, UebungsFrage } from './uebung'
 import { dummyApi } from './dummy'
@@ -59,6 +59,8 @@ export {
   KURSNAME_MAX,
   kursnameFehler,
   hubKurseLaden,
+  hubBegleitkursHolen,
+  hubEigeneGrundkursThemen,
   hubKursErstellen,
   hubKursAendern,
   hubKursLoeschen,
@@ -67,8 +69,8 @@ export {
   hubKursSchalten,
 } from './hubKurse'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
-export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT } from './hubFortschritt'
-export type { ThemenStandZeile, HilfeEintrag, HilfeGrund } from './hubFortschritt'
+export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText } from './hubFortschritt'
+export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'
 export {
   hubThemenLaden,
   hubThemaLaden,
@@ -101,6 +103,8 @@ export {
 } from './hubAufgaben'
 export * from './arten'
 export * from './hubQuiz'
+export * from './hubAusblenden'
+export * from './hubLernen'
 export { grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet } from './hubQuizGrund'
 export type { QuizGrundFrage } from './hubQuizGrund'
 export {
@@ -219,7 +223,7 @@ export interface Api {
   /** Gegenstand im Shop kaufen. null, wenn es ihn nicht gibt, er schon gekauft ist oder die Coins nicht reichen. «gratis»: ohne Coins (Ansicht Lehrperson) */
   kaufeGegenstand(schuelerId: Id, gegenstandId: string, gratis?: boolean): Promise<{ coins: number; besitz: string[] } | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
-  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number): Promise<RundenErgebnis>
+  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number, fehler?: RundenFehler[]): Promise<RundenErgebnis>
 }
 
 /** Beispieldaten; Runden eines echt angemeldeten Kindes werden zusätzlich in der Datenbank gespeichert */

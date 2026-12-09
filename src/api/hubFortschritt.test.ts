@@ -43,3 +43,48 @@ describe('Wer braucht Hilfe', () => {
     expect(hilfeText(3)).toBe('3 brauchen Hilfe')
   })
 })
+
+import { letzteAktivitaet, ranglisteAus, vorTagenText } from './hubFortschritt'
+
+describe('Rangliste und Aktivität', () => {
+  const kinder = [
+    { id: 'a', name: 'Anna' },
+    { id: 'b', name: 'Ben' },
+    { id: 'c', name: 'Cara' },
+    { id: 'd', name: 'Dino' },
+  ]
+  const z = (schuelerId: string, thema: string, sterne: number, zuletzt: string | null = null) => ({ schuelerId, thema, sterne, prozent: 0, zuletzt })
+
+  it('zählt Sterne aller Themen zusammen und ordnet absteigend', () => {
+    const r = ranglisteAus(kinder, [z('a', 'm1', 2), z('a', 'm2', 1), z('b', 'm1', 5), z('c', 'm1', 1)])
+    expect(r.map((x) => [x.id, x.sterne])).toEqual([['b', 5], ['a', 3], ['c', 1], ['d', 0]])
+    expect(r.map((x) => x.rang)).toEqual([1, 2, 3, 4])
+  })
+
+  it('gleich viele Sterne = gleicher Rang, danach springt die Zählung', () => {
+    const r = ranglisteAus(kinder, [z('a', 'm1', 3), z('b', 'm1', 3), z('c', 'm1', 1)])
+    expect(r.map((x) => x.rang)).toEqual([1, 1, 3, 4])
+  })
+
+  it('letzte Aktivität ist die jüngste Runde', () => {
+    expect(letzteAktivitaet([z('a', 'm1', 1, '2026-12-01T10:00:00Z'), z('a', 'm2', 1, '2026-12-05T10:00:00Z')], 'a')).toBe('2026-12-05T10:00:00Z')
+    expect(letzteAktivitaet([], 'a')).toBeNull()
+  })
+
+  it('Text für die letzte Aktivität', () => {
+    const jetzt = new Date('2026-12-10T12:00:00Z')
+    expect(vorTagenText(null, jetzt)).toBe('noch nie')
+    expect(vorTagenText('2026-12-10T08:00:00Z', jetzt)).toBe('heute')
+    expect(vorTagenText('2026-12-09T08:00:00Z', jetzt)).toBe('gestern')
+    expect(vorTagenText('2026-12-05T08:00:00Z', jetzt)).toBe('vor 5 Tagen')
+  })
+})
+
+import { trefferProzent } from './hubFortschritt'
+
+describe('trefferProzent', () => {
+  it('rechnet den Anteil richtiger Antworten', () => {
+    expect(trefferProzent({ richtig: 3, gesamt: 4 })).toBe(75)
+    expect(trefferProzent({ richtig: 0, gesamt: 0 })).toBe(0)
+  })
+})

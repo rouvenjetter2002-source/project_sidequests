@@ -1,0 +1,58 @@
+/*
+  Themen und einzelne Aufgaben pro Klasse ausblenden (für die Kinder ganz unsichtbar).
+  «objekt» ist bei eigenen Kursen die Kennung aus der Datenbank, bei Grundkursen die Kennung aus dem Programm.
+*/
+import { supabase } from './supabase'
+
+export type AusblendArt = 'thema' | 'aufgabe'
+export interface Ausgeblendet {
+  art: AusblendArt
+  objekt: string
+}
+
+/** Zeilen aus der Datenbank → zwei Mengen, damit man schnell nachsehen kann */
+export function ausgeblendetMengen(zeilen: Ausgeblendet[]): { themen: Set<string>; aufgaben: Set<string> } {
+  return {
+    themen: new Set(zeilen.filter((z) => z.art === 'thema').map((z) => z.objekt)),
+    aufgaben: new Set(zeilen.filter((z) => z.art === 'aufgabe').map((z) => z.objekt)),
+  }
+}
+
+function fehlerText(fehler: { message?: string }): string {
+  return /fetch/i.test(fehler.message ?? '')
+    ? 'Keine Verbindung. Bitte prüfe das Internet und versuche es nochmals.'
+    : 'Etwas hat nicht geklappt. Bitte versuche es nochmals.'
+}
+
+/** Was ist in dieser Klasse ausgeblendet? */
+export async function hubAusgeblendetKlasse(klasseId: string): Promise<{ themen: Set<string>; aufgaben: Set<string> }> {
+  const { data, error } = await supabase().from('klassen_ausgeblendet').select('art, objekt').eq('klasse_id', klasseId)
+  if (error) throw new Error(fehlerText(error))
+  return ausgeblendetMengen(data as Ausgeblendet[])
+}
+
+/** In welchen meiner Klassen ist dieses Thema (oder diese Aufgabe) ausgeblendet? Gibt die Kennungen der Klassen zurück. */
+export async function hubAusgeblendetIn(art: AusblendArt, objekt: string): Promise<Set<string>> {
+  const { data, error } = await supabase().from('klassen_ausgeblendet').select('klasse_id').eq('art', art).eq('objekt', objekt)
+  if (error) throw new Error(fehlerText(error))
+  return new Set((data as { klasse_id: string }[]).map((z) => z.klasse_id))
+}
+
+/** Blendet ein Thema oder eine Aufgabe in einer Klasse aus (ausblenden = true) oder wieder ein */
+export async function hubAusblendenSchalten(klasseId: string, art: AusblendArt, objekt: string, ausblenden: boolean): Promise<void> {
+  if (ausblenden) {
+    const { error } = await supabase().from('klassen_ausgeblendet').insert({ klasse_id: klasseId, art, objekt })
+    /* Schon ausgeblendet (zum Beispiel in einem zweiten Fenster): in Ordnung */
+    if (error && error.code !== '23505') throw new Error(fehlerText(error))
+    return
+  }
+  const { error } = await supabase().from('klassen_ausgeblendet').delete().eq('klasse_id', klasseId).eq('art', art).eq('objekt', objekt)
+  if (error) throw new Error(fehlerText(error))
+}
+
+/** Für ein angemeldetes Kind: was ist in all seinen Klassen ausgeblendet? */
+export async function hubKindAusgeblendet(): Promise<Ausgeblendet[]> {
+  const { data, error } = await supabase().rpc('hub_kind_ausgeblendet')
+  if (error) throw new Error(fehlerText(error))
+  return (data as Ausgeblendet[] | null) ?? []
+}

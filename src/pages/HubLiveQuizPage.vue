@@ -9,6 +9,8 @@ import BruchText from '../components/schueler/BruchText.vue'
 import { useAbfrage } from '../composables/abfrage'
 import {
   grundkursFragen,
+  hubEigeneGrundkursThemen,
+  type GrundkursId,
   GRUNDKURSE,
   hubKlassenLaden,
   hubKurseLaden,
@@ -50,7 +52,7 @@ const quelleOptionen = [
   { id: 'grund', label: 'Grundkurse (Mathe, Deutsch, …)' },
 ]
 const fachId = ref<string>(GRUNDKURSE[0].id)
-const grundThemen = ref<{ id: string; name: string; anzahl: number }[]>([])
+const grundThemen = ref<{ id: string; name: string; anzahl: number; eigen?: boolean }[]>([])
 const grundThemaId = ref('')
 const stufe = ref('alle')
 const stufenOptionen = [{ id: 'alle', label: 'Alle Stufen' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))]
@@ -93,7 +95,12 @@ watch(
     grundThemen.value = []
     grundThemaId.value = ''
     try {
-      grundThemen.value = await quizGrundkursThemen(fachId.value)
+      const normale = await quizGrundkursThemen(fachId.value)
+      /* Eigene Themen der Lehrperson in diesem Grundkurs */
+      const eigene = (await hubEigeneGrundkursThemen(fachId.value as GrundkursId).catch(() => []))
+        .filter((t) => t.anzahlAufgaben > 0)
+        .map((t) => ({ id: t.id, name: `${t.name} (eigenes Thema)`, anzahl: t.anzahlAufgaben, eigen: true }))
+      grundThemen.value = [...normale, ...eigene]
       grundThemaId.value = grundThemen.value[0]?.id ?? ''
     } catch (e) {
       ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -101,6 +108,20 @@ watch(
   },
   { immediate: true },
 )
+
+/* Ablauf in Schritten: Thema → (Stufe) → Fragen und Zeit → Start. Bei eigenen Kursen gibt es keinen Stufen-Schritt. */
+const schrittNamen = computed(() => (quelle.value === 'grund' ? ['Thema', 'Stufe', 'Fragen und Zeit', 'Start'] : ['Thema', 'Fragen und Zeit', 'Start']))
+const schritt = ref(0)
+const aktuellerSchritt = computed(() => schrittNamen.value[Math.min(schritt.value, schrittNamen.value.length - 1)])
+const naechster = () => (schritt.value = Math.min(schritt.value + 1, schrittNamen.value.length - 1))
+const zurueck = () => (schritt.value = Math.max(schritt.value - 1, 0))
+const klasseName = computed(() => klassen.value.find((k) => k.id === klasseId.value)?.name ?? '')
+const themaName = computed(() =>
+  quelle.value === 'eigen'
+    ? (themaMitAufgaben.value.find((t) => t.id === themaId.value)?.name ?? '')
+    : `${GRUNDKURSE.find((g) => g.id === fachId.value)?.name ?? ''}: ${grundThemen.value.find((t) => t.id === grundThemaId.value)?.name ?? ''}`,
+)
+const stufeText = computed(() => (stufe.value === 'alle' ? 'Alle Stufen' : `Stufe ${stufe.value}`))
 
 const kannStarten = computed(() => !!klasseId.value && (quelle.value === 'eigen' ? !!themaId.value : !!grundThemaId.value))
 
@@ -128,8 +149,9 @@ async function starten() {
   startFehler.value = ''
   try {
     let id: string
-    if (quelle.value === 'eigen') {
-      id = await quizStarten(klasseId.value, themaId.value, Number(anzahl.value), Number(sekunden.value))
+    const gewaehlt = grundThemen.value.find((t) => t.id === grundThemaId.value)
+    if (quelle.value === 'eigen' || gewaehlt?.eigen) {
+      id = await quizStarten(klasseId.value, quelle.value === 'eigen' ? themaId.value : grundThemaId.value, Number(anzahl.value), Number(sekunden.value))
     } else {
       const fragen = grundkursFragen(grundThemaId.value, Number(anzahl.value), stufe.value === 'alle' ? null : Number(stufe.value))
       if (fragen.length === 0) throw new Error('Für diese Stufe gibt es in diesem Thema keine passenden Aufgaben. Wähle «Alle Stufen» oder eine andere Stufe.')
@@ -215,69 +237,99 @@ watch(
     <!-- Vorbereiten -->
     <template v-if="!quizId">
       <h1>Live-Quiz</h1>
-      <p class="leise">Die Kinder einer Klasse spielen gleichzeitig auf ihrem Gerät. Du siehst, wer schon geantwortet hat, und am Ende die Rangliste. Es gibt dafür keine Coins und keine Sterne.</p>
 
       <p v-if="ladeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ ladeFehler }}</p>
       <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Kindern.</p>
-      <p v-else-if="kurse.length === 0" class="leise">Du hast noch keinen eigenen Kurs. Das Live-Quiz nutzt Aufgaben aus deinen eigenen Kursen (Menü «Kurse»).</p>
 
       <form v-else class="formular" @submit.prevent="starten">
-        <label class="feld">
-          <span class="feld__name">Klasse</span>
-          <select v-model="klasseId" class="auswahl">
-            <option v-for="k in klassen" :key="k.id" :value="k.id">{{ k.name }}</option>
-          </select>
-        </label>
-        <fieldset class="gruppe">
-          <legend>Woher kommen die Fragen?</legend>
+        <ol class="schritte" aria-label="Schritte">
+          <li v-for="(n, i) in schrittNamen" :key="n" class="schritte__punkt" :class="{ 'schritte__punkt--aktiv': i === schritt, 'schritte__punkt--fertig': i < schritt }" :aria-current="i === schritt ? 'step' : undefined">
+            <span class="schritte__nr">{{ i + 1 }}</span>
+            <span class="schritte__name">{{ n }}</span>
+          </li>
+        </ol>
+
+        <!-- 1. Klasse und Thema -->
+        <div v-if="aktuellerSchritt === 'Thema'" class="schritt">
+          <h2>Welches Thema?</h2>
+          <label class="feld">
+            <span class="feld__name">Klasse</span>
+            <select v-model="klasseId" class="auswahl">
+              <option v-for="k in klassen" :key="k.id" :value="k.id">{{ k.name }}</option>
+            </select>
+          </label>
           <AppPillGroup v-model="quelle" :optionen="quelleOptionen" label="Woher kommen die Fragen?" />
-        </fieldset>
-        <template v-if="quelle === 'eigen'">
-          <label class="feld">
-            <span class="feld__name">Kurs</span>
-            <select v-model="kursId" class="auswahl">
-              <option v-for="k in kurse" :key="k.id" :value="k.id">{{ k.name }}</option>
-            </select>
-          </label>
-          <label class="feld">
-            <span class="feld__name">Thema</span>
-            <select v-model="themaId" class="auswahl" :disabled="themaMitAufgaben.length === 0">
-              <option v-for="t in themaMitAufgaben" :key="t.id" :value="t.id">{{ t.name }} ({{ t.anzahlAufgaben }} Aufgaben)</option>
-            </select>
-            <span v-if="themen.length && themaMitAufgaben.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben.</span>
-          </label>
-        </template>
-        <template v-else>
-          <label class="feld">
-            <span class="feld__name">Kurs</span>
-            <select v-model="fachId" class="auswahl">
-              <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
-            </select>
-          </label>
-          <label class="feld">
-            <span class="feld__name">Thema</span>
-            <select v-model="grundThemaId" class="auswahl" :disabled="grundThemen.length === 0">
-              <option v-for="t in grundThemen" :key="t.id" :value="t.id">{{ t.name }}</option>
-            </select>
-            <span v-if="grundThemen.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben, die im Live-Quiz gehen.</span>
-          </label>
+          <template v-if="quelle === 'eigen'">
+            <p v-if="kurse.length === 0" class="leise">Du hast noch keinen eigenen Kurs. Wähle «Grundkurse» oder erstelle unter «Kurse» einen eigenen Kurs.</p>
+            <template v-else>
+              <label class="feld">
+                <span class="feld__name">Kurs</span>
+                <select v-model="kursId" class="auswahl">
+                  <option v-for="k in kurse" :key="k.id" :value="k.id">{{ k.name }}</option>
+                </select>
+              </label>
+              <label class="feld">
+                <span class="feld__name">Thema</span>
+                <select v-model="themaId" class="auswahl" :disabled="themaMitAufgaben.length === 0">
+                  <option v-for="t in themaMitAufgaben" :key="t.id" :value="t.id">{{ t.name }} ({{ t.anzahlAufgaben }} Aufgaben)</option>
+                </select>
+                <span v-if="themen.length && themaMitAufgaben.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben.</span>
+              </label>
+            </template>
+          </template>
+          <template v-else>
+            <label class="feld">
+              <span class="feld__name">Kurs</span>
+              <select v-model="fachId" class="auswahl">
+                <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
+              </select>
+            </label>
+            <label class="feld">
+              <span class="feld__name">Thema</span>
+              <select v-model="grundThemaId" class="auswahl" :disabled="grundThemen.length === 0">
+                <option v-for="t in grundThemen" :key="t.id" :value="t.id">{{ t.name }}</option>
+              </select>
+              <span v-if="grundThemen.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben, die im Live-Quiz gehen.</span>
+            </label>
+          </template>
+        </div>
+
+        <!-- 2. Stufe (nur Grundkurse) -->
+        <div v-else-if="aktuellerSchritt === 'Stufe'" class="schritt">
+          <h2>Welche Stufe?</h2>
+          <p v-if="grundThemen.find((t) => t.id === grundThemaId)?.eigen" class="leise klein">Bei eigenen Themen kommen Aufgaben aus allen Stufen vor.</p>
+          <AppPillGroup v-model="stufe" :optionen="stufenOptionen" label="Welche Stufe?" />
+        </div>
+
+        <!-- 3. Fragen und Zeit -->
+        <div v-else-if="aktuellerSchritt === 'Fragen und Zeit'" class="schritt">
+          <h2>Wie viele Fragen, wie viel Zeit?</h2>
           <fieldset class="gruppe">
-            <legend>Welche Stufe?</legend>
-            <AppPillGroup v-model="stufe" :optionen="stufenOptionen" label="Welche Stufe?" />
+            <legend>Anzahl Fragen</legend>
+            <AppPillGroup v-model="anzahl" :optionen="anzahlOptionen" label="Anzahl Fragen" />
           </fieldset>
-        </template>
-        <fieldset class="gruppe">
-          <legend>Wie viele Fragen?</legend>
-          <AppPillGroup v-model="anzahl" :optionen="anzahlOptionen" label="Anzahl Fragen" />
-        </fieldset>
-        <fieldset class="gruppe">
-          <legend>Zeit pro Frage</legend>
-          <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage" />
-        </fieldset>
-        <p class="leise klein">Bei eigenen Kursen werden Aufgaben der Arten «Auswahl», «Stimmt / Stimmt nicht» und «Mehrfachauswahl» gefragt, bei den Grundkursen alle normalen Aufgaben, bei denen man eine Antwort auswählt (nicht solche, bei denen man tippt, zieht oder färbt). Die Fragen sind zufällig gemischt. Gibt es weniger Aufgaben als gewünscht, werden es weniger Fragen.</p>
-        <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
+          <fieldset class="gruppe">
+            <legend>Zeit pro Frage</legend>
+            <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage" />
+          </fieldset>
+        </div>
+
+        <!-- 4. Start -->
+        <div v-else class="schritt">
+          <h2>Bereit?</h2>
+          <dl class="zusammen">
+            <div><dt>Klasse</dt><dd>{{ klasseName }}</dd></div>
+            <div><dt>Thema</dt><dd>{{ themaName }}</dd></div>
+            <div v-if="quelle === 'grund'"><dt>Stufe</dt><dd>{{ stufeText }}</dd></div>
+            <div><dt>Fragen</dt><dd>{{ anzahl }}, je {{ sekunden }} Sekunden</dd></div>
+          </dl>
+          <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
+        </div>
+
         <div class="knoepfe">
-          <AppButton :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !kannStarten" />
+          <AppButton v-if="schritt > 0" text="Zurück" variante="sekundaer" icon="winkel-links" @click="zurueck" />
+          <AppButton v-if="aktuellerSchritt !== 'Start'" text="Weiter" icon="pfeil-rechts" icon-rechts :gesperrt="aktuellerSchritt === 'Thema' && !kannStarten" @click="naechster" />
+          <AppButton v-else :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !kannStarten" />
         </div>
       </form>
     </template>
@@ -443,6 +495,98 @@ watch(
 .knoepfe {
   display: flex;
   gap: var(--abstand-2);
+}
+
+/* ---------- Schritte beim Vorbereiten ---------- */
+.formular {
+  max-width: var(--formular-breite);
+}
+
+.schritte {
+  display: flex;
+  gap: var(--abstand-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.schritte__punkt {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  color: var(--farbe-text-leise);
+}
+
+.schritte__nr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  border: var(--linie-mittel) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  font-weight: var(--gewicht-fett);
+}
+
+.schritte__punkt--aktiv {
+  color: var(--farbe-text);
+}
+
+.schritte__punkt--aktiv .schritte__nr {
+  border-color: var(--farbe-akzent);
+  background: var(--farbe-akzent);
+  color: var(--farbe-auf-akzent);
+}
+
+.schritte__punkt--fertig .schritte__nr {
+  border-color: var(--farbe-akzent-dunkel);
+  color: var(--farbe-text);
+}
+
+@media (max-width: 600px) {
+  .schritte__name {
+    display: none;
+  }
+  .schritte__punkt--aktiv .schritte__name {
+    display: inline;
+  }
+}
+
+.schritt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-4);
+  padding: var(--abstand-5);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+}
+
+.schritt h2 {
+  margin: 0;
+  font-size: var(--text-titel);
+}
+
+.zusammen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  margin: 0;
+}
+
+.zusammen div {
+  display: flex;
+  gap: var(--abstand-4);
+}
+
+.zusammen dt {
+  width: 6rem;
+  color: var(--farbe-text-leise);
+}
+
+.zusammen dd {
+  margin: 0;
+  font-weight: var(--gewicht-halbfett);
 }
 
 .kopf {

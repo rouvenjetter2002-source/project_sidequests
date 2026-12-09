@@ -1,13 +1,18 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: «Kurse» – die 4 Grundkurse (fest) und die eigenen Kurse der Lehrperson */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
+  type AusblendArt,
   api,
   EIGENE_KURSFARBEN,
+  hubBegleitkursHolen,
+  hubEigeneGrundkursThemen,
   GRUNDKURSE,
   hubKursAendern,
   hubKurseLaden,
@@ -35,6 +40,35 @@ function themenText(anzahl: number): string {
 
 /** Grundkurs, dessen Themen gerade im Fenster gezeigt werden */
 const gezeigt = ref<(typeof GRUNDKURSE)[number] | null>(null)
+const router = useRouter()
+/** Eigene Themen der Lehrperson im gezeigten Grundkurs */
+const eigeneThemen = ref<{ id: string; name: string; anzahlAufgaben: number }[]>([])
+const eigeneLaden = ref(false)
+const eigeneFehler = ref('')
+watch(gezeigt, async (g) => {
+  eigeneThemen.value = []
+  eigeneFehler.value = ''
+  if (!g) return
+  eigeneLaden.value = true
+  try {
+    eigeneThemen.value = await hubEigeneGrundkursThemen(g.id)
+  } catch (e) {
+    eigeneFehler.value = e instanceof Error ? e.message : 'Das konnte nicht geladen werden.'
+  } finally {
+    eigeneLaden.value = false
+  }
+})
+/** Öffnet die Themenseite der eigenen Themen dieses Grundkurses (der Begleit-Kurs wird bei Bedarf angelegt) */
+async function eigeneOeffnen() {
+  if (!gezeigt.value) return
+  eigeneFehler.value = ''
+  try {
+    const id = await hubBegleitkursHolen(gezeigt.value.id)
+    await router.push(`/lehrperson/kurse/${id}`)
+  } catch (e) {
+    eigeneFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  }
+}
 const themenOffen = computed({
   get: () => gezeigt.value !== null,
   set: (offen) => {
@@ -141,6 +175,9 @@ async function loeschen() {
 function farbStil(f: string) {
   return { '--kurs-farbe': `var(--kurs-${f}-2)` }
 }
+/* Für welche Klassen sichtbar? (Fenster) */
+const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 </script>
 
 <template>
@@ -148,7 +185,6 @@ function farbStil(f: string) {
     <h1>Kurse</h1>
 
     <h2>Grundkurse</h2>
-    <p class="leise unter-titel">Diese Kurse gibt es für alle Klassen. Klicke auf einen Kurs, um seine Themen zu sehen.</p>
     <div class="raster">
       <button v-for="g in GRUNDKURSE" :key="g.id" type="button" class="kachel kachel--knopf" :style="farbStil(g.farbe)" @click="gezeigt = g">
         <span class="kachel__name">{{ g.name }}</span>
@@ -157,7 +193,6 @@ function farbStil(f: string) {
     </div>
 
     <h2>Meine Kurse</h2>
-    <p class="leise unter-titel">Eigene Kurse siehst nur du. Klicke auf einen Kurs, um seine Themen und Aufgaben zu bearbeiten.</p>
     <p v-if="laedt" class="leise">Kurse werden geladen …</p>
     <p v-else-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
@@ -184,11 +219,38 @@ function farbStil(f: string) {
     <AppModal v-model:offen="themenOffen" :titel="gezeigt ? `Themen in ${gezeigt.name}` : ''">
       <div v-if="gezeigt" class="fenster-inhalt">
         <ol v-if="themen[gezeigt.id]?.length" class="themen">
-          <li v-for="t in themen[gezeigt.id]" :key="t.id">{{ t.name }}</li>
+          <li v-for="t in themen[gezeigt.id]" :key="t.id" class="themen__zeile">
+            <span>{{ t.name }}</span>
+            <AppButton :text="`Sichtbarkeit von ${t.name}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="sichtbarFuer = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }" />
+          </li>
         </ol>
         <p v-else class="leise">Dieser Kurs hat noch keine Themen.</p>
+        <h3 class="themen__titel">Meine Themen</h3>
+        <p v-if="eigeneLaden" class="leise">Wird geladen …</p>
+        <ul v-else-if="eigeneThemen.length" class="themen">
+          <li v-for="t in eigeneThemen" :key="t.id" class="themen__zeile">
+            <span>{{ t.name }}</span>
+            <span class="leise">{{ t.anzahlAufgaben === 1 ? '1 Aufgabe' : `${t.anzahlAufgaben} Aufgaben` }}</span>
+          </li>
+        </ul>
+        <p v-else class="leise">Du hast hier noch keine eigenen Themen. Sie sehen nur deine Klassen.</p>
+        <p v-if="eigeneFehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ eigeneFehler }}
+        </p>
         <div class="knoepfe">
+          <AppButton text="Eigene Themen bearbeiten" icon="plus" @click="eigeneOeffnen" />
           <AppButton text="Schliessen" variante="sekundaer" @click="gezeigt = null" />
+        </div>
+      </div>
+    </AppModal>
+
+    <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
+      <div v-if="sichtbarFuer" class="fenster-inhalt">
+        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <div class="knoepfe">
+          <AppButton text="Fertig" @click="sichtbarFuer = null" />
         </div>
       </div>
     </AppModal>
@@ -314,10 +376,11 @@ function farbStil(f: string) {
 
 .kachel__name {
   padding-right: var(--hoehe-bedienelement);
-  font-size: var(--text-seite);
+  font-size: var(--text-kachel);
   font-weight: var(--gewicht-fett);
   line-height: var(--zeilenhoehe-eng);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .kachel__anzahl {
@@ -399,6 +462,18 @@ article.kachel:hover {
 
 .fenster-inhalt p {
   margin: 0;
+}
+
+.themen__titel {
+  margin: var(--abstand-3) 0 0;
+  font-size: var(--text-gross);
+}
+
+.themen__zeile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
 }
 
 .themen {

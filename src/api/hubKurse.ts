@@ -69,7 +69,8 @@ function meldung(fehler: { code?: string; message?: string }): string {
 }
 
 export async function hubKurseLaden(): Promise<HubKurs[]> {
-  const { data, error } = await supabase().from('kurse').select('id, name, farbe')
+  /* Die unsichtbaren Begleit-Kurse (eigene Themen in Grundkursen) gehören nicht in diese Liste */
+  const { data, error } = await supabase().from('kurse').select('id, name, farbe').is('grundkurs', null)
   if (error) throw new Error(meldung(error))
   return kurseSortieren(data as HubKurs[])
 }
@@ -132,4 +133,26 @@ export async function hubKursLaden(id: string): Promise<HubKurs | null> {
     throw new Error(meldung(error))
   }
   return (data as HubKurs | null) ?? null
+}
+
+/** Der unsichtbare Kurs mit den eigenen Themen dieses Grundkurses. Wird angelegt, wenn es ihn noch nicht gibt. */
+export async function hubBegleitkursHolen(grundkurs: GrundkursId): Promise<string> {
+  const { data, error } = await supabase().rpc('hub_begleitkurs', { p_grundkurs: grundkurs })
+  if (error) throw new Error(meldung(error))
+  return data as string
+}
+
+/** Eigene Themen der Lehrperson in einem Grundkurs (leer, wenn es noch keine gibt). Legt nichts an. */
+export async function hubEigeneGrundkursThemen(grundkurs: GrundkursId): Promise<{ id: string; name: string; anzahlAufgaben: number }[]> {
+  const { data, error } = await supabase().from('kurse').select('id').eq('grundkurs', grundkurs).maybeSingle()
+  if (error) throw new Error(meldung(error))
+  if (!data) return []
+  const { data: themen, error: fehler } = await supabase()
+    .from('themen')
+    .select('id, name, aufgaben(count)')
+    .eq('kurs_id', (data as { id: string }).id)
+    .order('reihenfolge')
+    .order('erstellt_am')
+  if (fehler) throw new Error(meldung(fehler))
+  return (themen as { id: string; name: string; aufgaben?: { count: number }[] }[]).map((t) => ({ id: t.id, name: t.name, anzahlAufgaben: t.aufgaben?.[0]?.count ?? 0 }))
 }

@@ -7,10 +7,14 @@
   Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
 import type { Api } from './index'
+import type { LektionLauf } from './types'
 import { supabase } from './supabase'
 import { hubBildAdressen } from './hubBilder'
+import { lektionZusammenfassung } from './hubLernen'
+import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
 import {
   ECHTES_KIND_ID,
+  ausgeblendetSetzen,
   eigeneKurseSetzen,
   echteAusruestungSetzen,
   echteCoins,
@@ -61,6 +65,9 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
     lernstand: sp.lernstand ?? {},
     einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor) },
   })
+  /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
+  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ({ themen: new Set<string>(), aufgaben: new Set<string>() }))
+  ausgeblendetSetzen(weg.themen, weg.aufgaben)
   verbundenMit = kindId
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
   await db.rpc('hub_kind_aktiv')
@@ -99,6 +106,18 @@ function wirdGespeichert(fachId: string): boolean {
   return GRUNDKURSE.some((g) => g.id === fachId) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(fachId)
 }
 
+/** Zuletzt geschickte Zusammenfassung pro Lektion und Niveau, damit nicht bei jedem Blättern etwas gesendet wird */
+const zuletztGesendet = new Map<string, string>()
+
+async function lektionSenden(lauf: LektionLauf) {
+  const z = lektionZusammenfassung(lauf)
+  const schluessel = `${z.p_lektion}:${z.p_niveau}`
+  const text = JSON.stringify(z)
+  if (zuletztGesendet.get(schluessel) === text) return
+  const { error } = await supabase().rpc('hub_lektion_speichern', z)
+  if (!error) zuletztGesendet.set(schluessel, text)
+}
+
 /** Die Beispieldaten-Schnittstelle, ergänzt ums Speichern der Runden eines echten Kindes */
 export function mitEchtemKind(basis: Api): Api {
   /** Gilt für das echte, verbundene Kind? */
@@ -111,7 +130,11 @@ export function mitEchtemKind(basis: Api): Api {
     },
     async speichereLektionLauf(lauf) {
       await basis.speichereLektionLauf(lauf)
-      if (echt(lauf.schuelerId)) await lernstandSpeichern('lektionen')
+      if (echt(lauf.schuelerId)) {
+        await lernstandSpeichern('lektionen')
+        /* Für die Lehrperson: ein Fehler hier stört das Kind nicht */
+        await lektionSenden(lauf).catch(() => undefined)
+      }
     },
     async erklaerungVerstanden(schuelerId, vorlage) {
       await basis.erklaerungVerstanden(schuelerId, vorlage)
@@ -199,7 +222,7 @@ export function mitEchtemKind(basis: Api): Api {
       echteCoinsSetzen(z.neuer_kontostand)
       return { meine: z.meine, gegner: z.gegner, ausgang: z.ausgang, coinsDelta: z.coins_delta, neuerKontostand: z.neuer_kontostand }
     },
-    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) {
+    async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
       if (verbundenMit && schuelerId === ECHTES_KIND_ID && themaId !== 'mix' && wirdGespeichert(fachId) && gesamt > 0) {
         const { data, error } = await supabase().rpc('hub_runde_speichern', {
@@ -209,6 +232,7 @@ export function mitEchtemKind(basis: Api): Api {
           p_gesamt: gesamt,
           p_hinweise: hinweise,
           p_nachtraeglich: nachtraeglich,
+          p_fehler: (fehler ?? []).slice(0, 50),
         })
         const zeile = (data as { sterne: number; prozent: number; stern: boolean }[] | null)?.[0]
         /* Die Datenbank hat das letzte Wort */

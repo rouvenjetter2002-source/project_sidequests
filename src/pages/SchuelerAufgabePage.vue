@@ -725,6 +725,13 @@ function weiter() {
   }
 }
 
+/** Aufgaben, bei denen schon der erste Versuch falsch war (für die Auswertung der Lehrperson) */
+function fehlerDerRunde(r: { aufgaben: { id: string; vorlage?: string; frage: string }[] }) {
+  return r.aufgaben
+    .filter((_, i) => verlauf.value[i] === 'falsch' || verlauf.value[i] === 'spaeter')
+    .map((a) => ({ id: a.id, vorlage: a.vorlage, frage: klartext(a.frage).slice(0, 200) }))
+}
+
 async function abschliessen() {
   const r = runde.value
   if (!r) return
@@ -739,7 +746,7 @@ async function abschliessen() {
     const gesamt = r.aufgaben.length
     ergebnis.value = { richtig: richtigAnzahl.value, gesamt, prozent: gesamt === 0 ? 0 : Math.round((richtigAnzahl.value / gesamt) * 100), coins: coinsRunde.value, hinweise: hinweiseRunde.value, nachtraeglich: 0, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
   } else {
-    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value)
+    ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
   }
   phase.value = 'ende'
