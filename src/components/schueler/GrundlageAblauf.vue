@@ -268,6 +268,13 @@ const eingabeRueck = computed(() => {
   if (st.ok) return { ok: true, text: e.richtig }
   return { ok: false, text: st.fertig ? e.loesung : e.falsch }
 })
+/** Lehrperson: die richtige (oder eine falsche) Antwort sofort eingeben */
+function lehrEingabe(richtig: boolean) {
+  const e = jetztEingabe.value
+  if (!e) return
+  eingabeText.value = String(richtig ? e.soll : e.soll + 1)
+  eingabePruefen()
+}
 function eingabePruefen() {
   const e = jetztEingabe.value
   const t = eingabeText.value.trim().replace(',', '.')
@@ -307,6 +314,11 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
           <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="eingabeFertig ? (eingabeStand?.wert ?? '') : eingabeText" :disabled="eingabeFertig" @input="eingabeText = ($event.target as HTMLInputElement).value" @keydown.enter="eingabePruefen" />
           <span v-if="jetztEingabe.einheit" class="ga__einheit">{{ jetztEingabe.einheit }}</span>
           <button v-if="!eingabeFertig" type="button" class="ga__pruefen" :disabled="!eingabeText.trim()" @click="eingabePruefen">Prüfen</button>
+        </div>
+        <div v-if="lehrpersonModus && jetztEingabe && !eingabeFertig" class="ga__lehr" role="group" aria-label="Hilfen für die Lehrperson">
+          <span class="ga__lehr-name">Lehrperson</span>
+          <button type="button" class="ga__hinweisknopf" @click="lehrEingabe(true)">Richtige Antwort</button>
+          <button type="button" class="ga__hinweisknopf" @click="lehrEingabe(false)">Falsche Antwort</button>
         </div>
         <p v-if="eingabeRueck" class="ga__rueck" :class="eingabeRueck.ok ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">{{ eingabeRueck.text }}</p>
       </template>
