@@ -18,3 +18,27 @@ if ('serviceWorker' in navigator) {
     .catch(() => {})
   if ('caches' in window) caches.keys().then((k) => k.forEach((n) => caches.delete(n))).catch(() => {})
 }
+
+/*
+  Nach einer neuen Fassung der Seite gibt es die alten Programmteile nicht mehr. Wer die Seite noch offen hatte,
+  bekommt dann «Failed to fetch dynamically imported module». Dann einmal neu laden, damit die neue Fassung kommt.
+*/
+function einmalNeuLaden() {
+  const schluessel = 'neuGeladenWegenUpdate'
+  const zuletzt = Number(sessionStorage.getItem(schluessel) ?? 0)
+  if (Date.now() - zuletzt < 10_000) return
+  sessionStorage.setItem(schluessel, String(Date.now()))
+  window.location.reload()
+}
+window.addEventListener('vite:preloadError', (e) => {
+  e.preventDefault()
+  einmalNeuLaden()
+})
+router.onError((fehler, nach) => {
+  if (/dynamically imported module|Importing a module script failed|Unable to preload/i.test(String(fehler?.message ?? fehler))) {
+    const zuletzt = Number(sessionStorage.getItem('neuGeladenWegenUpdate') ?? 0)
+    if (Date.now() - zuletzt < 10_000) return
+    sessionStorage.setItem('neuGeladenWegenUpdate', String(Date.now()))
+    window.location.assign(nach.fullPath)
+  }
+})
