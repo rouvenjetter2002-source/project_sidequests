@@ -28,24 +28,24 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 <template>
   <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false && !folge.werte, 'hrr--werte': !!folge.werte }" aria-label="Die Figurenfolge">
     <template v-for="f in nummern" :key="f">
-      <li v-if="folge.plus && f > 1" class="hrr__plus" :class="{ 'hrr__blass': blass(f), 'hrr__weg': weg(f) }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
+      <li v-if="folge.plus && f > 1" class="hrr__plus" :class="{ 'hrr__blass': blass(f), 'hrr__weg': weg(f), 'hrr__plus--hell': folge.plusHell && !blass(f) }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li v-if="folge.werte" class="hrr__figur">
         <span class="hrr__chip">{{ folge.werte[f - 1] }}</span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
       <li v-else class="hrr__figur" :class="{ 'hrr__blass': blass(f), 'hrr__weg': weg(f) }" :aria-hidden="weg(f)">
         <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
-        <span class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="hellListe.includes(f) ? f : 0" :gruppen="folge.gruppen" :leucht-gruppen="folge.gruppe" :leucht-grau="folge.grau" :skala="skala" /></span>
+        <span class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="!blass(f) && hellListe.includes(f) ? f : 0" :gruppen="folge.gruppen" :leucht-gruppen="blass(f) ? undefined : folge.gruppe" :leucht-grau="blass(f) ? false : folge.grau" :skala="skala" /></span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
     </template>
     <template v-if="folge.gesucht">
-      <li v-if="folge.plus && !luecke" class="hrr__plus" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
+      <li v-if="folge.plus && !luecke" class="hrr__plus" :class="{ 'hrr__plus--hell': folge.plusHell }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li v-if="luecke" class="hrr__plus hrr__punkte" aria-hidden="true"><span>…</span></li>
       <li class="hrr__figur">
         <span v-if="folge.anzahl !== false && !folge.werte" class="hrr__anzahl"><b>?</b> Hölzchen</span>
         <span v-if="folge.werte" class="hrr__chip hrr__chip--frage">?</span>
-        <span v-else class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><span class="hrr__frage" :style="{ height: `${bildHoehe}px`, width: `${Math.max(hoehe, 70)}px` }">?</span></span>
+        <span v-else class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><span class="hrr__frage" :class="{ 'hrr__frage--hell': folge.frageHell }" :style="{ height: `${bildHoehe}px`, width: `${Math.max(hoehe, 70)}px` }">?</span></span>
         <span class="hrr__name">Figur {{ folge.gesucht }}</span>
       </li>
     </template>
@@ -67,6 +67,10 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 .hrr__chip { display: grid; place-items: center; min-width: 76px; height: 60px; padding: 0 12px; border-radius: 12px; background: var(--aufg-chip-flaeche); border: 2px solid var(--aufg-chip-rand); color: var(--aufg-chip-akzent); font-size: 30px; font-weight: 700; }
 .hrr__chip--frage { background: transparent; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); }
 .hrr--werte .hrr__plus { margin-top: -26px; }
+.hrr__plus--hell span { display: inline-block; color: var(--aufg-gold-1); text-shadow: 0 0 8px var(--hoelzchen-leuchten), 0 0 16px var(--hoelzchen-leuchten); animation: hrr-puls 1.4s ease-in-out infinite; }
+.hrr__frage--hell { border-style: solid; box-shadow: 0 0 10px var(--hoelzchen-leuchten), inset 0 0 10px var(--hoelzchen-leuchten); animation: hrr-puls 1.4s ease-in-out infinite; }
+@keyframes hrr-puls { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .hrr__plus--hell span, .hrr__frage--hell { animation: none; } }
 .hrr__punkte { font-size: 28px; }
 .hrr__frage { display: grid; place-items: center; border-radius: 12px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 28px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .hrr__figur, .hrr__plus { transition: none; } }

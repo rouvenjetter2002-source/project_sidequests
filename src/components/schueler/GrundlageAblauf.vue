@@ -182,6 +182,7 @@ const rueck = computed<{ ok: boolean; text: string } | null>(() => {
 })
 
 function weiter() {
+  if (eingabeOffen.value) return
   if (mehrText.value) {
     sichtbar.value++
     return
@@ -209,6 +210,7 @@ const haeppchen = computed<Haeppchen[]>(() => {
   if (!(st.art === 'zeigen' || st.art === 'tabelle') || (st.art === 'zeigen' && st.blatt)) return []
   return st.haeppchen ?? st.unten.split(/(?<=[.!?])\s+/).map((text) => ({ text }))
 })
+const sichtbar = ref(1)
 const saetze = computed(() => haeppchen.value.map((h) => h.text))
 /** Der Text, der jetzt steht: ab dem letzten Satz mit «neu» bis zum aktuellen */
 const sichtbarerText = computed(() => {
@@ -218,12 +220,6 @@ const sichtbarerText = computed(() => {
   return saetze.value.slice(von, bis)
 })
 const jetzt = computed(() => haeppchen.value[Math.min(sichtbar.value, haeppchen.value.length) - 1])
-/** Das Bild, das zum aktuellen Satz gehört: Hat ein Satz kein eigenes Bild, bleibt das Bild des Satzes davor stehen */
-const jetztFolge = computed(() => {
-  for (let k = Math.min(sichtbar.value, haeppchen.value.length) - 1; k >= 0; k--) if (haeppchen.value[k].folge) return haeppchen.value[k].folge
-  return undefined
-})
-const sichtbar = ref(1)
 /** Wer von einem späteren Schritt zurückkommt, sieht den Schritt ganz */
 let ganz = false
 watch(
@@ -234,6 +230,43 @@ watch(
   },
   { immediate: true },
 )
+/** Das Bild, das zum aktuellen Satz gehört: Hat ein Satz kein eigenes Bild, bleibt das Bild des Satzes davor stehen */
+const jetztFolge = computed(() => {
+  const aktuellK = Math.min(sichtbar.value, haeppchen.value.length) - 1
+  for (let k = aktuellK; k >= 0; k--) {
+    const h = haeppchen.value[k]
+    if (!h.folge) continue
+    return k === aktuellK && h.folgeRichtig && eingabeFertig.value ? { ...h.folge, ...h.folgeRichtig } : h.folge
+  }
+  return undefined
+})
+/* Fragen in der Erklärung: Das Kind gibt eine Zahl ein. Richtig oder zweiter Fehler: weiter. Erster Fehler: Tipp und nochmal. */
+interface EingabeStand { versuche: number; ok: boolean; fertig: boolean; wert: string }
+const eingaben = ref<Record<string, EingabeStand>>({})
+const eingabeText = ref('')
+const jetztEingabe = computed(() => jetzt.value?.eingabe)
+const eingabeKey = computed(() => `${aktuell.value.s.id}-${aktuell.value.nochmal ? 1 : 0}-${sichtbar.value}`)
+const eingabeStand = computed<EingabeStand | undefined>(() => eingaben.value[eingabeKey.value])
+const eingabeFertig = computed(() => !jetztEingabe.value || !!eingabeStand.value?.fertig)
+/** Solange die Frage offen ist, geht «Weiter» nicht (die Lehrperson darf überspringen) */
+const eingabeOffen = computed(() => !!jetztEingabe.value && !eingabeFertig.value && !lehrpersonModus.value)
+const eingabeRueck = computed(() => {
+  const e = jetztEingabe.value
+  const st = eingabeStand.value
+  if (!e || !st) return null
+  if (st.ok) return { ok: true, text: e.richtig }
+  return { ok: false, text: st.fertig ? e.loesung : e.falsch }
+})
+function eingabePruefen() {
+  const e = jetztEingabe.value
+  const t = eingabeText.value.trim().replace(',', '.')
+  if (!e || t === '' || Number.isNaN(Number(t)) || eingabeFertig.value) return
+  const alt = eingaben.value[eingabeKey.value] ?? { versuche: 0, ok: false, fertig: false, wert: '' }
+  const ok = Number(t) === e.soll
+  const versuche = alt.versuche + 1
+  eingaben.value = { ...eingaben.value, [eingabeKey.value]: { versuche, ok, fertig: ok || versuche >= 2, wert: eingabeText.value.trim() } }
+  eingabeText.value = ''
+}
 /** Zeigt der Schritt noch nicht alle Sätze, kommt mit «Weiter» der nächste dazu */
 const mehrText = computed(() => saetze.value.length > sichtbar.value)
 </script>
@@ -259,6 +292,12 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
       <template v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'">
         <p class="ga__unten"><span v-for="(t, k) in sichtbarerText" :key="`${sichtbar}-${k}`" class="ga__satz" :class="{ 'ga__satz--neu': k === sichtbarerText.length - 1 }"><span v-for="(z, j) in t.split(/(?<=[.!?])\s+/)" :key="j" class="ga__zeile">{{ z }}</span></span></p>
+        <div v-if="jetztEingabe" class="ga__eingabe">
+          <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="eingabeFertig ? (eingabeStand?.wert ?? '') : eingabeText" :disabled="eingabeFertig" @input="eingabeText = ($event.target as HTMLInputElement).value" @keydown.enter="eingabePruefen" />
+          <span v-if="jetztEingabe.einheit" class="ga__einheit">{{ jetztEingabe.einheit }}</span>
+          <button v-if="!eingabeFertig" type="button" class="ga__pruefen" :disabled="!eingabeText.trim()" @click="eingabePruefen">Prüfen</button>
+        </div>
+        <p v-if="eingabeRueck" class="ga__rueck" :class="eingabeRueck.ok ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">{{ eingabeRueck.text }}</p>
       </template>
 
       <template v-else>
@@ -323,7 +362,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
   <footer class="ga__unten-leiste">
     <button type="button" class="ga__zweit" @click="zurueck">Zurück</button>
-    <button type="button" class="ga__weiter" :disabled="!kannWeiter && !mehrText" @click="weiter">{{ letzter && !mehrText ? 'Zur Übersicht' : 'Weiter' }}</button>
+    <button type="button" class="ga__weiter" :disabled="eingabeOffen || (!kannWeiter && !mehrText)" @click="weiter">{{ letzter && !mehrText ? 'Zur Übersicht' : 'Weiter' }}</button>
   </footer>
 </template>
 
@@ -345,6 +384,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__unten { margin: 0; max-width: 780px; font-size: 24px; font-weight: 500; line-height: 1.3; text-wrap: balance; color: var(--aufg-text-leise); }
 /* Der neue Satz blendet kurz ein */
 .ga__satz, .ga__zeile { display: block; }
+.ga__einheit { font-size: 20px; font-weight: 600; color: var(--aufg-text-leise); }
 .ga__satz--neu { animation: ga-satz-ein 0.4s ease-out; }
 @keyframes ga-satz-ein { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ga__satz--neu { animation: none; } }
@@ -368,7 +408,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__lege-kopf { font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
 .ga__lege-bild { width: 100%; }
 .ga__tipp { margin: 0; font-size: 18px !important; color: var(--aufg-text-klein); }
-.ga__eingabe { display: flex; justify-content: center; }
+.ga__eingabe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
 .ga__feld { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; line-height: 1; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
 .ga__feld:focus { outline: none; border-color: var(--farbe-akzent); }
 .ga__feld:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }

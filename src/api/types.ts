@@ -847,6 +847,10 @@ export interface GrundlageFolge {
   gruppe?: number[]
   /** Bei Gruppen: das graue Hölzchen leuchtet */
   grau?: boolean
+  /** Die «+n» zwischen den Figuren leuchten */
+  plusHell?: boolean
+  /** Der Rahmen mit «?» leuchtet */
+  frageHell?: boolean
   /** Zeigt über jeder Figur, wie viele Hölzchen sie hat (Standard: ja, false = ausblenden) */
   anzahl?: boolean
   /** Zeigt zwischen den Figuren «+n» */
@@ -867,6 +871,21 @@ export interface Haeppchen {
   mark?: ('figur' | 'bild' | 'rechnung' | 'zahl' | 'dazu')[]
   /** true = der Satz ersetzt den Text davor, sonst kommt er dazu */
   neu?: boolean
+  /** Der Satz ist eine Frage: Das Kind gibt eine Zahl ein. Erst danach geht es mit «Weiter» weiter. */
+  eingabe?: HaeppchenEingabe
+  /** Das Bild, sobald die Frage beantwortet ist (zum Beispiel leuchten dann die gezählten Hölzchen) */
+  folgeRichtig?: Partial<GrundlageFolge>
+}
+export interface HaeppchenEingabe {
+  soll: number
+  /** Steht neben dem Feld, zum Beispiel «neue Hölzchen» */
+  einheit?: string
+  /** Rückmeldung bei richtiger Antwort */
+  richtig: string
+  /** Rückmeldung beim ersten Fehler (mit Tipp) */
+  falsch: string
+  /** Nach dem zweiten Fehler: die Lösung wird gezeigt */
+  loesung: string
 }
 export interface GrundlageOption {
   text: string
