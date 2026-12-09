@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import { api, KATALOG, KATEGORIEN, preisVon, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import { alsGesehenMarkieren } from '../composables/gesehen'
+import HeldKarte from '../components/schueler/HeldKarte.vue'
 import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import KaufFeier from '../components/schueler/KaufFeier.vue'
 import KaufFenster from '../components/schueler/KaufFenster.vue'
@@ -22,6 +23,9 @@ const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt
 const route = useRoute()
 const tab = ref<Kategorie>('figur')
 const filter = ref<Seltenheit | 'alle'>('alle')
+/* Alle, nur die eigenen oder nur die, die man noch nicht hat */
+const BESITZ_FILTER = [{ id: 'alle', name: 'Alle' }, { id: 'meine', name: 'Meine' }, { id: 'offen', name: 'Noch nicht gekauft' }] as const
+const besitzFilter = ref<'alle' | 'meine' | 'offen'>('alle')
 const besitz = ref<Set<string>>(new Set())
 const ausgeruestet = ref<Record<string, string>>({})
 const kaufen = ref<Gegenstand | null>(null)
@@ -45,7 +49,12 @@ watch(testSchuelerId, laden)
 
 const info = computed(() => tabs.find((k) => k.id === tab.value))
 const waren = computed(() =>
-  KATALOG.filter((g) => g.kategorie === tab.value && g.quelle !== 'basis' && (filter.value === 'alle' || g.seltenheit === filter.value)).sort((a, b) => preisVon(a) - preisVon(b)),
+  KATALOG.filter(
+    (g) =>
+      g.kategorie === tab.value &&
+      (filter.value === 'alle' || g.seltenheit === filter.value) &&
+      (besitzFilter.value === 'alle' || (besitzFilter.value === 'meine') === besitz.value.has(g.id)),
+  ).sort((a, b) => preisVon(a) - preisVon(b)),
 )
 const imBesitz = computed(() => KATALOG.filter((g) => g.kategorie === tab.value && besitz.value.has(g.id)).length)
 const insgesamt = computed(() => KATALOG.filter((g) => g.kategorie === tab.value).length)
@@ -102,6 +111,7 @@ async function feierAusruesten() {
 
 <template>
   <section v-if="start" class="shop">
+    <HeldKarte :start="start" />
     <div class="titelzeile">
       <h1>Shop</h1>
       <div class="reiter" role="tablist" aria-label="Bereiche des Shops">
@@ -117,6 +127,9 @@ async function feierAusruesten() {
           </button>
         </div>
         <span class="zaehler">{{ imBesitz }} von {{ insgesamt }} im Besitz</span>
+      </div>
+      <div class="filter" role="group" aria-label="Nach Besitz filtern">
+        <button v-for="f in BESITZ_FILTER" :key="f.id" type="button" class="chip" :class="{ 'chip--aktiv': besitzFilter === f.id }" :aria-pressed="besitzFilter === f.id" @click="besitzFilter = f.id">{{ f.name }}</button>
       </div>
 
       <p v-if="meldung" class="meldung" role="alert">{{ meldung }}</p>
@@ -139,7 +152,7 @@ async function feierAusruesten() {
           </template>
         </li>
       </ul>
-      <p v-else class="leer">{{ waren.length === 0 && filter === 'alle' ? 'Hier kommt bald etwas dazu.' : 'Hier ist nichts in dieser Seltenheit.' }}</p>
+      <p v-else class="leer">{{ filter === 'alle' && besitzFilter === 'alle' ? 'Bald mehr.' : 'Hier ist nichts mit dieser Auswahl.' }}</p>
       <p v-if="info && waren.length" class="leer">{{ WORT[tab] ?? info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
     </div>
 
