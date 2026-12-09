@@ -878,6 +878,8 @@ export interface Haeppchen {
 }
 export interface HaeppchenEingabe {
   soll: number
+  /** Ein erster, sanfter Hinweis (Knopf «Hinweis»), bevor das Kind einen Fehler macht */
+  hinweis: string
   /** Steht neben dem Feld, zum Beispiel «neue Hölzchen» */
   einheit?: string
   /** Rückmeldung bei richtiger Antwort */

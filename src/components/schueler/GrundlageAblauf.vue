@@ -321,6 +321,8 @@ const jetztFolge = computed(() => {
 interface EingabeStand { versuche: number; ok: boolean; fertig: boolean; wert: string }
 const eingaben = ref<Record<string, EingabeStand>>({})
 const eingabeText = ref('')
+/** Bei welchen Fragen in der Erklärung der Hinweis geöffnet ist */
+const eingabeHinweis = ref<Record<string, boolean>>({})
 const jetztEingabe = computed(() => jetzt.value?.eingabe)
 const eingabeKey = computed(() => `${aktuell.value.s.id}-${aktuell.value.nochmal ? 1 : 0}-${sichtbar.value}`)
 const eingabeStand = computed<EingabeStand | undefined>(() => eingaben.value[eingabeKey.value])
@@ -386,6 +388,8 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
           <button type="button" class="ga__hinweisknopf" @click="lehrEingabe(true)">Richtige Antwort</button>
           <button type="button" class="ga__hinweisknopf" @click="lehrEingabe(false)">Falsche Antwort</button>
         </div>
+        <button v-if="jetztEingabe && !eingabeFertig && !eingabeHinweis[eingabeKey]" type="button" class="ga__hinweisknopf" @click="eingabeHinweis = { ...eingabeHinweis, [eingabeKey]: true }">Hinweis</button>
+        <p v-if="jetztEingabe && eingabeHinweis[eingabeKey]" class="ga__hinweis">{{ jetztEingabe.hinweis }}</p>
         <p v-if="eingabeRueck" class="ga__rueck" :class="eingabeRueck.ok ? 'ga__rueck--richtig' : 'ga__rueck--falsch'" role="status">{{ eingabeRueck.text }}</p>
       </template>
 
