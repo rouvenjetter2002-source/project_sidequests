@@ -29,7 +29,7 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Kleine Schritte.** Zuerst weiterzeichnen und zählen, dann die Regel erkennen («immer +2»), dann eine Tabelle, dann weit entfernte Figuren. Kleine Zahlen.
 - **Der Term kommt zuletzt und gestützt** (zuerst als Lückensatz in Worten, erst danach als Term). Kein Term im Check-In, bevor er erklärt wurde.
 - **Hilfe zuerst über Bild oder Tabelle**, nicht über den Term. Das Bild bleibt beim Rechnen sichtbar.
-- **Check-In:** mindestens 2 Fragen pro Lernziel. Er beginnt leicht und steigt langsam an. Falsche Antworten sind nur 1 bis 2 typische Fehler, nicht vier ähnliche.
+- **Check-In:** mindestens 2 Fragen pro Lernziel. Er beginnt leicht und steigt langsam an. Wahlfragen haben immer mindestens 4 Antworten: jede falsche Antwort ist ein anderer typischer Fehler, und keine ist auf den ersten Blick falsch (nicht vier ähnliche).
 - **Zahlen höchstens 20.** Nur Figurenformen mit kleinem Zuwachs (+2 oder +3), keine Sechsecke. Höchstens Figur 6.
 - Der Check-In darf ein Kind nicht entmutigen: Die ersten Fragen sind lösbar, «Weiss ich nicht» bleibt möglich.
 

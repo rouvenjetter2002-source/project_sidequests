@@ -3,6 +3,12 @@ import { hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
 import type { GrundlageFolge, GrundlageSchritt, Haeppchen, Niveau } from './types'
 
 type Zufall = () => number
+/** Wahlfragen haben 4 Antworten: die richtige steht vorn, doppelte Texte fallen weg, es bleiben die ersten vier */
+const vier = <T extends { text: string }>(liste: T[]): T[] => {
+  const gesehen = new Set<string>()
+  return liste.filter((o) => (gesehen.has(o.text) ? false : (gesehen.add(o.text), true))).slice(0, 4)
+}
+
 const zufallVon = (samen: number): Zufall => {
   let a = samen >>> 0
   return () => {
@@ -42,11 +48,13 @@ const frageDazu = (z: Zufall, id: string, form: HForm, a: number): FrageDazu => 
     art: 'frage',
     frage: `Wie viele Hölzchen kommen von Figur ${a} zu Figur ${a + 1} dazu?`,
     folge: { form, bis: a + 1 },
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: String(plus), richtig: true },
       { text: String(H(form, a)), richtig: false, warum: `So viele Hölzchen hat Figur ${a}.` },
       { text: String(H(form, a + 1)), richtig: false, warum: `So viele Hölzchen hat Figur ${a + 1} insgesamt.` },
-    ]),
+      { text: String(plus + 1), richtig: false, warum: `Das ist eins zu viel. Zähle nur die neuen Hölzchen: ${plus}.` },
+      { text: String(plus + 2), richtig: false, warum: `Das ist zu viel. Zähle nur die neuen Hölzchen: ${plus}.` },
+    ])),
     hinweise: [`Vergleiche Figur ${a} und Figur ${a + 1}: Welche Hölzchen sind neu?`, 'Die neuen Hölzchen leuchten. Zähle sie.'],
     hinweisLeuchten: a + 1,
     richtigText: `Genau! Es kommen ${plus} Hölzchen dazu.`,
@@ -179,11 +187,12 @@ const fehlerFinden = (z: Zufall, id: string): FrageDazu => {
     art: 'frage',
     frage: 'Eine Zahl passt nicht zur Regel. Welche?',
     folge: { form: 'quadrate', bis: 0, werte: gezeigt, anzahl: false },
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: String(gezeigt[e]), richtig: true },
       { text: String(gezeigt[e - 1]), richtig: false, warum: `Die ${gezeigt[e - 1]} passt zur Regel.` },
       { text: String(gezeigt[e - 2]), richtig: false, warum: `Die ${gezeigt[e - 2]} passt zur Regel.` },
-    ]),
+      { text: String(gezeigt[e + 1]), richtig: false, warum: `Die ${gezeigt[e + 1]} passt zur Regel.` },
+    ])),
     hinweise: ['Wie viel kommt am Anfang von Zahl zu Zahl dazu? Prüfe dann jede Zahl.', `Die ersten Zahlen: ${v[0]}, ${v[1]}. Immer +${d}. Rechne Zahl für Zahl weiter.`],
     hinweisLeuchten: e + 1,
     richtigText: `Genau! Nach ${v[e - 1]} muss ${v[e]} kommen (+${d}), nicht ${gezeigt[e]}.`,
@@ -201,11 +210,13 @@ const welcheFolgePasst = (z: Zufall, id: string): FrageDazu => {
     art: 'frage',
     frage: `Figur 1 hat ${s}. Von Figur zu Figur kommen immer ${d} dazu. Welche Zahlenfolge passt?`,
     folge: { form: 'quadrate', bis: 0 },
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: richtig, richtig: true },
       { text: folge(s + d, d), richtig: false, warum: `Figur 1 hat ${s}, nicht ${s + d}. Richtig ist ${richtig}.` },
       { text: folge(s, d + 1), richtig: false, warum: `Hier kommen immer ${d + 1} dazu. Es sollen ${d} sein. Richtig ist ${richtig}.` },
-    ]),
+      { text: folge(s, d - 1), richtig: false, warum: `Hier kommen immer ${d - 1} dazu. Es sollen ${d} sein. Richtig ist ${richtig}.` },
+      { text: folge(s - 1, d), richtig: false, warum: `Figur 1 hat ${s}, nicht ${s - 1}. Richtig ist ${richtig}.` },
+    ])),
     hinweise: [`Die erste Zahl ist ${s}. Wie heisst die zweite Zahl?`, `${s} + ${d} = ${s + d}. Dann wieder +${d}.`],
     hinweisLeuchten: 0,
     richtigText: `Genau! Du beginnst bei ${s} und rechnest immer +${d}.`,
@@ -510,11 +521,13 @@ const frageGruppen = (z: Zufall, id: string, form: HForm, n: number): Frage => {
     art: 'frage',
     frage: `Wie viele Gruppen hat Figur ${n}?`,
     folge: gruppenBild(form),
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: String(n), richtig: true },
       { text: String(n - 1), richtig: false, warum: `Das ist Figur ${n - 1}. Es kommt eine Gruppe dazu.` },
       { text: String(n + 1), richtig: false, warum: `Eine zu viel. Figur ${n} hat ${n} Gruppen.` },
-    ]),
+      { text: String(d), richtig: false, warum: `Das sind die Hölzchen einer Gruppe. Gefragt sind die Gruppen: ${n}.` },
+      { text: String(n + 2), richtig: false, warum: `Das sind zu viele. Figur ${n} hat ${n} Gruppen.` },
+    ])),
     hinweise: ['Zähle die Gruppen bei den Figuren.', 'Figur 1: 1 Gruppe. Figur 2: 2 Gruppen. Figur 3: 3 Gruppen.'],
     hinweisLeuchten: 3,
     richtigText: `Genau! Figur ${n} hat ${n} Gruppen. Jede Gruppe hat ${d} Hölzchen.`,
@@ -530,11 +543,13 @@ const frageRechnung = (z: Zufall, id: string, form: HForm, n: number, gruppen: b
     art: 'frage',
     frage: `Welche Rechnung gibt die Hölzchen von Figur ${n}?`,
     folge: { ...gruppenBild(form), gruppen },
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: richtig, richtig: true },
       { text: `${d + 1} · ${n}`, richtig: false, warum: `Das graue Hölzchen gibt es nur einmal, es wird nicht mit gezählt. Richtig ist ${richtig}.` },
       { text: `${d} + ${n} + 1`, richtig: false, warum: `Es sind ${n} Gruppen mit je ${d} Hölzchen: ${d} mal ${n}, nicht ${d} plus ${n}. Richtig ist ${richtig}.` },
-    ]),
+      { text: `${d} · ${n}`, richtig: false, warum: `Das graue Hölzchen fehlt. Es gibt es einmal, darum + 1. Richtig ist ${richtig}.` },
+      { text: `${d} · ${n + 1} + 1`, richtig: false, warum: `Figur ${n} hat ${n} Gruppen, nicht ${n + 1}. Richtig ist ${richtig}.` },
+    ])),
     hinweise: ['Wie viele Gruppen hat die Figur? Wie viele Hölzchen hat eine Gruppe?', `Eine Gruppe hat ${d} Hölzchen, und es sind ${n} Gruppen: ${d} · ${n}. Dazu 1 graues Hölzchen: + 1.`],
     hinweisLeuchten: 3,
     richtigText: `Genau! ${richtig} = ${d * n} + 1 = ${hoelzchenAnzahl(form, n)} Hölzchen.`,
@@ -570,11 +585,12 @@ const frageDazuGruppe = (z: Zufall, id: string, form: HForm): Frage => {
     art: 'frage',
     frage: 'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
     folge: gruppenBild(form),
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: String(d), richtig: true },
       { text: String(d + 1), richtig: false, warum: `Das graue Hölzchen gibt es nur einmal. Es kommt eine Gruppe dazu: ${d}.` },
       { text: '1', richtig: false, warum: `Es kommt eine ganze Gruppe dazu: ${d} Hölzchen.` },
-    ]),
+      { text: String(2 * d), richtig: false, warum: `Es kommt nur eine Gruppe dazu, nicht zwei: ${d} Hölzchen.` },
+    ])),
     hinweise: ['Vergleiche Figur 1 und 2: Was ist neu?', 'Das Neue ist eine Gruppe. Zähle ihre Hölzchen.'],
     hinweisLeuchten: 3,
     richtigText: `Genau! Es kommt eine Gruppe dazu: ${d} Hölzchen. Darum steht die ${d} vor dem Mal.`,
@@ -615,11 +631,13 @@ const frageTerm = (z: Zufall, id: string, form: HForm, gruppen: boolean): Frage 
     art: 'frage',
     frage: 'Welcher Term passt zu dieser Folge?',
     folge: { ...gruppenBild(form), gruppen },
-    optionen: mische(z, [
+    optionen: mische(z, vier([
       { text: richtig, richtig: true },
       { text: `${d}n`, richtig: false, warum: `Das graue Hölzchen fehlt. Es gibt es einmal, darum + 1. Richtig ist ${richtig}.` },
       { text: `${d}+n+1`, richtig: false, warum: `Eine Gruppe hat ${d} Hölzchen, und es sind n Gruppen: ${d} mal n, also ${d}n. Richtig ist ${richtig}.` },
-    ]),
+      { text: `${d + 1}n+1`, richtig: false, warum: `Das graue Hölzchen gibt es nur einmal, nicht in jeder Gruppe. Richtig ist ${richtig}.` },
+      { text: `n+${d + 1}`, richtig: false, warum: `Eine Gruppe hat ${d} Hölzchen, und es sind n Gruppen: ${d}n. Richtig ist ${richtig}.` },
+    ])),
     hinweise: [`Wie viele Hölzchen hat eine Gruppe? Diese Zahl steht vor dem n.`, `Es sind n Gruppen mit je ${d} Hölzchen: ${d}n. Dazu kommt 1 graues Hölzchen: +1.`],
     hinweisLeuchten: 3,
     richtigText: `Genau! Figur n hat ${richtig} Hölzchen.`,

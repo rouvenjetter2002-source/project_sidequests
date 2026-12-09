@@ -75,25 +75,29 @@ const mittel = (z: Zufall): CheckInFrage[] => {
   ]
 }
 
-/* Leicht (für C-Schüler): nur Quadrate und Dreiecke, alle Zahlen höchstens 20, keine Buchstaben, sehr kurze Texte.
-   Nur die Lernziele A und B, je 2 Fragen. Der Term kommt nur in Worten vor («6 mal 3, plus 1»). Falsch sind nur zwei typische Fehler.
-   Jede Person bekommt andere Aufgaben: Form, Figurnummern und die Reihenfolge der Antworten werden pro Durchgang gewürfelt. */
+/* Leicht (für C-Schüler): nur Quadrate und Dreiecke, alle Zahlen höchstens 20, keine Buchstaben, kurze Texte.
+   Nur die Lernziele A und B, je 2 Fragen. Der Term kommt nur in Worten vor («4 mal 3, plus 1»).
+   Wahlfragen haben 4 Antworten. Jede falsche Antwort ist ein anderer typischer Fehler, keine ist auf den ersten Blick falsch.
+   Reihenfolge: leicht anfangen, langsam steigen. Jede Person bekommt andere Aufgaben (Form, Figurnummern, Reihenfolge der Antworten). */
 const leicht = (z: Zufall): CheckInFrage[] => {
   const [fa, fb] = mische(z, ['quadrate', 'dreiecke'] as HoelzchenForm[])
   const wa = hoelzchenZuwachs(fa)
   const wb = hoelzchenZuwachs(fb)
   /* 1. Figur legen (4 oder 5) */
   const n1 = zwischen(z, 4, 5)
-  /* 2. Wie viele Hölzchen hat Figur 5 oder 6? Falsch: die Figur davor (ein Schritt zu wenig) und das +1 am Anfang vergessen */
+  /* 2. Wie viele Hölzchen hat Figur 5 oder 6? Falsch: die Figur davor, die Figur danach, eins zu wenig */
   const n2 = zwischen(z, 5, 6)
   const c2 = hoelzchenAnzahl(fb, n2)
-  const zahlen2 = mische(z, [c2, c2 - wb, c2 - 1])
-  /* 3. Wie viele kommen dazu? Falsch: eine ganze Figur (zu viel) und eins zu wenig */
-  const zahlen3 = mische(z, [wa, wa + 1, wa - 1])
-  /* 4. «n mal w, plus 1» mit n = 4 bis 6. Falsch: das +1 vergessen, oder mal und plus verwechselt (n + w + 1) */
-  const n4 = zwischen(z, 4, 6)
-  const r4 = wb * n4 + 1
-  const zahlen4 = mische(z, [r4, wb * n4, n4 + wb + 1])
+  const zahlen2 = mische(z, [c2, c2 - wb, c2 + wb, c2 - 1])
+  /* 3. «n mal w, plus 1» ausrechnen (n = 4 bis 6). Falsch: das +1 vergessen, plus statt mal, eine Gruppe zu viel */
+  const n3 = zwischen(z, 4, 6)
+  const r3 = wb * n3 + 1
+  const zahlen3 = mische(z, [r3, wb * n3, n3 + wb + 1, r3 + wb])
+  /* 4. Welche Rechnung gehört zur Figur (Bild mit farbigen Gruppen)? Falsch: das graue Hölzchen vergessen, plus statt mal, falsche Gruppengrösse */
+  const n4 = zwischen(z, 4, 5)
+  const rechnung = (n: number, w: number, plus: boolean) => (plus ? `${n} plus ${w}, plus\u00a01` : `${n} mal\u00a0${w}, plus\u00a01`)
+  const richtig4 = rechnung(n4, wb, false)
+  const antworten4 = mische(z, [richtig4, `${n4} mal\u00a0${wb}`, rechnung(n4, wb, true), `${n4} mal\u00a0${wb + 1}, plus\u00a01`])
   return [
     { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: fa, n: n1, zeige: [1, 2, 3] }, weg: `Figur ${n1} hat ${hoelzchenAnzahl(fa, n1)} Hölzchen. Es kommen immer ${wa} dazu.` },
     {
@@ -107,18 +111,18 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     {
       id: 'l3',
       lernziel: B,
-      text: 'Wie viele Hölzchen kommen von Figur zu Figur dazu?',
-      folge: { form: fa, n: 0, zeige: [1, 2, 3] },
-      wahl: { antworten: zahlen3.map(String), richtig: zahlen3.indexOf(wa) },
-      weg: `Es kommen ${wa} dazu. Immer.`,
+      text: `Figur ${n3}: ${n3} mal\u00a0${wb}, plus\u00a01. Wie viele Hölzchen sind das?`,
+      folge: { form: fb, n: 0, zeige: [1, 2, 3] },
+      wahl: { antworten: zahlen3.map(String), richtig: zahlen3.indexOf(r3) },
+      weg: `${n3} mal ${wb} ist ${wb * n3}. Plus 1 ist ${r3}.`,
     },
     {
       id: 'l4',
       lernziel: B,
-      text: `Figur ${n4}: ${n4} mal\u00a0${wb}, plus\u00a01. Wie viele Hölzchen sind das?`,
-      folge: { form: fb, n: 0, zeige: [1, 2, 3] },
-      wahl: { antworten: zahlen4.map(String), richtig: zahlen4.indexOf(r4) },
-      weg: `${n4} mal ${wb} ist ${wb * n4}. Plus 1 ist ${r4}.`,
+      text: `Welche Rechnung gibt die Hölzchen von Figur ${n4}?`,
+      reihe: { form: fb, bis: 3, gruppen: true, anzahl: false },
+      wahl: { antworten: antworten4, richtig: antworten4.indexOf(richtig4) },
+      weg: `Figur ${n4} hat ${n4} Gruppen mit je ${wb} Hölzchen, dazu 1 graues Hölzchen: ${n4} mal ${wb}, plus 1.`,
     },
   ]
 }
