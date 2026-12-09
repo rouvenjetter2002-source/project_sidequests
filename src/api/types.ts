@@ -949,6 +949,8 @@ export interface GrundlageStand {
   t?: Record<string, string>
   /** Übungsrunde nach der Lernkontrolle: jede neue Runde würfelt neue Zahlen und Formen (0 oder fehlt = die erste) */
   u?: number
+  /** Übung nach der Lernkontrolle: zu welcher Runde der Lernkontrolle sie gehört (Zufallszahl der Lernkontrolle) */
+  e?: number
 }
 
 export interface CheckInErgebnis {

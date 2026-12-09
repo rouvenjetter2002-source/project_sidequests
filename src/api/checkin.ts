@@ -5,7 +5,7 @@
   leicht = 4 Fragen, mittel = 5 Fragen, schwer = 6 Fragen.
 */
 import type { CheckInFrage, CheckInRueckblick, Niveau } from './types'
-import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
+import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs, TERM_FORMEN, WEITER_FORMEN, type HoelzchenForm } from './hoelzchen'
 
 const A = 'tv-figurenfolgen-weiter'
 const B = 'tv-figurenfolgen-term'
@@ -80,8 +80,9 @@ const mittel = (z: Zufall): CheckInFrage[] => {
    Wahlfragen haben 4 Antworten. Jede falsche Antwort ist ein anderer typischer Fehler, keine ist auf den ersten Blick falsch.
    Reihenfolge: leicht anfangen, langsam steigen. Jede Person bekommt andere Aufgaben (Form, Figurnummern, Reihenfolge der Antworten). */
 const leicht = (z: Zufall): CheckInFrage[] => {
-  /* Jede Frage hat ihre eigene Figurenform: keine Folge kommt im Check-In zweimal vor */
-  const [f1, f2, f3, f4] = mische<HoelzchenForm>(z, LEICHTE_FORMEN)
+  /* Jede Frage hat ihre eigene Folge, auch mit anderen Zahlen: Weiterführen (Frage 1 und 2) mit Treppe, Zickzack oder Rechtecken, Rechnung (Frage 3 und 4) mit Quadraten und Dreiecken */
+  const [f1, f2] = mische<HoelzchenForm>(z, WEITER_FORMEN)
+  const [f3, f4] = mische<HoelzchenForm>(z, TERM_FORMEN)
   const w1 = hoelzchenZuwachs(f1)
   const w2 = hoelzchenZuwachs(f2)
   const w3 = hoelzchenZuwachs(f3)

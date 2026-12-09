@@ -11,7 +11,7 @@ import HoelzchenTabelle from './HoelzchenTabelle.vue'
 import ZusammenfassungBlatt from './ZusammenfassungBlatt.vue'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 
-const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string }>()
+const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string; art?: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: [] }>()
 
 type Aufgabe = Exclude<GrundlageSchritt, { art: 'zeigen' } | { art: 'tabelle' }>
@@ -380,7 +380,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
 <template>
   <section class="ga">
-    <div class="ga__art">Grundlagen</div>
+    <div class="ga__art">{{ art ?? 'Grundlagen' }}</div>
     <h2 class="ga__titel">{{ titel }}</h2>
     <div class="ga__punkte" aria-hidden="true">
       <span v-for="(_, k) in schritte" :key="k" class="ga__punkt" :class="{ 'ga__punkt--da': k + 1 < aktuell.nr, 'ga__punkt--jetzt': k + 1 === aktuell.nr }" />

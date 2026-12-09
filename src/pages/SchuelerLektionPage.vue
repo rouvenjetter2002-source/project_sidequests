@@ -28,7 +28,10 @@ const geladen = ref(false)
 const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('start')
 const frage = ref(0)
+/** Die offene Grundlage. «u:» davor heisst: die Übung nach der Lernkontrolle (eigener Stand, neue Zahlen, ohne Erklärungen) */
 const offeneGrundlage = ref('')
+const grundlageIdVon = (schluessel: string) => schluessel.replace(/^u:/, '')
+const uebungAktiv = computed(() => offeneGrundlage.value.startsWith('u:'))
 /** Von wo das Kind in den Check-In gekommen ist (damit «Zurück» dorthin führt) */
 const grundlageSchritte = ref<GrundlageSchritt[]>([])
 const von = ref<'start' | 'uebersicht' | 'feedback'>('start')
@@ -100,7 +103,7 @@ watch(
           (ort.ansicht === 'kontrolle' && lauf.value.checkin !== 'offen') ||
           (ort.ansicht === 'kfragen' && kFragen.value.length > 0 && lauf.value.kontrolleSamen !== undefined) ||
           (ort.ansicht === 'kfeedback' && !!lauf.value.kontrolleRueckblick) ||
-          ((ort.ansicht === 'grundlage') && ziele.value.includes(ort.grundlage))
+          ((ort.ansicht === 'grundlage') && ziele.value.includes(grundlageIdVon(ort.grundlage)))
         if (ok) {
           if (ort.ansicht === 'grundlage') await ladeGrundlage(ort.grundlage)
           ansicht.value = ort.ansicht as Ansicht
@@ -144,7 +147,7 @@ const weg = computed<Krume[]>(() => {
   if (ist === 'fragen') return [...kopf, lektionHier, ...(von.value === 'feedback' ? [{ name: 'Feedback', klick: hin('feedback') }] : []), { name: 'Check-In' }]
   if (ist === 'feedback') return [...kopf, lektionHier, { name: 'Feedback' }]
   if (ist === 'kontrolle' || ist === 'kfragen' || ist === 'kfeedback') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
-  return [...kopf, lektionHier, { name: lernzielName(offeneGrundlage.value) }]
+  return [...kopf, lektionHier, { name: (uebungAktiv.value ? 'Üben: ' : '') + lernzielName(grundlageIdVon(offeneGrundlage.value)) }]
 })
 
 async function speichern(neu: Partial<LektionLauf>) {
@@ -371,15 +374,11 @@ const offeneGrundlagen = computed(() =>
 )
 /** Nach der Lernkontrolle: was muss das Kind noch üben? */
 const nochUeben = computed(() => ziele.value.filter((z) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[z] !== 'gut'))
-function kachelText(id: string): string {
-  const k = lauf.value?.kontrolleErgebnis?.[id]
-  if (!k) return ZUSTAND_TEXT[zustand(id)]
-  if (k === 'gut') return 'Das kannst du'
-  if (lauf.value?.kontrolleGeuebt?.includes(id)) return 'Geübt. Jetzt nochmal prüfen'
-  return k === 'fast' ? 'Fast. Das übst du noch' : 'Das übst du noch'
-}
 const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0 && !lehrpersonModus.value)
 const zusOffen = ref<string[]>([])
+/** Zusammenfassung während der Übung auf- oder zugeklappt */
+const zusUebung = ref(false)
+watch(offeneGrundlage, () => { zusUebung.value = false })
 function zusUmschalten(id: string) {
   zusOffen.value = zusOffen.value.includes(id) ? zusOffen.value.filter((x) => x !== id) : [...zusOffen.value, id]
 }
@@ -399,12 +398,14 @@ const schluessel = (st: GrundlageSchritt) => {
   return JSON.stringify(teile)
 }
 /** Fragen, die das Kind nochmal üben muss, bekommen neue Zahlen und Formen (anderer Samen, immer eine andere Fassung als vorher); alles andere bleibt, wie es war */
-async function baueGrundlage(id: string) {
+async function baueGrundlage(schluesselId: string) {
   if (!lauf.value || !niveau.value) return
   const nv = niveau.value
-  const samen = ((lauf.value.grundlageSamen ?? 1) + (lauf.value.grundlagen?.[id]?.u ?? 0) * 7919) % 2147483647 || 1
+  const id = grundlageIdVon(schluesselId)
+  const uebung = schluesselId !== id
+  const samen = ((lauf.value.grundlageSamen ?? 1) + (lauf.value.grundlagen?.[schluesselId]?.u ?? 0) * 7919) % 2147483647 || 1
   const basis = await api.getGrundlage(id, nv, samen)
-  const runden = lauf.value.grundlagen?.[id]?.v ?? {}
+  const runden = lauf.value.grundlagen?.[schluesselId]?.v ?? {}
   const hoechste = Math.max(0, ...Object.values(runden))
   const zwischenspeicher = new Map<number, GrundlageSchritt[]>()
   const fassung = async (sm: number) => {
@@ -429,7 +430,8 @@ async function baueGrundlage(id: string) {
     }
     aus.push(aktuell)
   }
-  grundlageSchritte.value = aus
+  /* Übung: nur die Aufgaben, ohne die Erklärungen (der Schluss bleibt) */
+  grundlageSchritte.value = uebung ? aus.filter((st) => st.art !== 'zeigen' || st.id === 'ende') : aus
 }
 /** Wurden Fragen neu gewürfelt, werden die Schritte neu aufgebaut */
 watch(
@@ -447,20 +449,22 @@ const grundlageStand = computed(() => lauf.value?.grundlagen?.[offeneGrundlage.v
 async function grundlageStandSetzen(stand: GrundlageStand) {
   await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [offeneGrundlage.value]: stand } })
 }
-/** Nach der Lernkontrolle üben: neue Runde mit neuen Zahlen und Formen, von vorn */
-async function grundlageKachel(id: string) {
-  const k = lauf.value?.kontrolleErgebnis?.[id]
-  if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) {
-    const alt = lauf.value?.grundlagen?.[id]
-    await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [id]: { i: 0, a: {}, u: (alt?.u ?? 0) + 1 } } })
-  }
-  await grundlageOeffnen(id)
+/** Übung nach der Lernkontrolle: neue Aufgaben mit neuen Zahlen und Formen. Pro Runde der Lernkontrolle einmal von vorn, danach nur ansehen. */
+async function uebungOeffnen(id: string) {
+  const schluessel = `u:${id}`
+  const alt = lauf.value?.grundlagen?.[schluessel]
+  const gleicheRunde = alt?.e === lauf.value?.kontrolleSamen
+  if (!gleicheRunde) await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [schluessel]: { i: 0, a: {}, u: (alt?.u ?? 0) + 1, e: lauf.value?.kontrolleSamen } } })
+  await ladeGrundlage(schluessel)
+  offeneGrundlage.value = schluessel
+  ansicht.value = 'grundlage'
 }
 async function grundlageFertig() {
-  const id = offeneGrundlage.value
-  const k = lauf.value?.kontrolleErgebnis?.[id]
-  if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) await speichern({ kontrolleGeuebt: [...(lauf.value?.kontrolleGeuebt ?? []), id] })
-  await alsGesehen(`grundlage-${offeneGrundlage.value}`)
+  const id = grundlageIdVon(offeneGrundlage.value)
+  if (uebungAktiv.value) {
+    const k = lauf.value?.kontrolleErgebnis?.[id]
+    if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) await speichern({ kontrolleGeuebt: [...(lauf.value?.kontrolleGeuebt ?? []), id] })
+  } else await alsGesehen(`grundlage-${id}`)
   ansicht.value = 'uebersicht'
 }
 async function kontrolleFertig() {
@@ -585,7 +589,7 @@ async function kontrolleFertig() {
     <section class="lek__seite">
       <div class="lek__art">Übersicht</div>
       <h2>Was willst du machen?</h2>
-      <p v-if="nochUeben.length && !kontrolleGeschafft" class="lek__hinweis">In der Lernkontrolle hast du noch nicht alles geschafft. Übe, was noch fehlt. Danach prüfst du nur diese Teile nochmal.</p>
+      <p v-if="nochUeben.length && !kontrolleGeschafft" class="lek__hinweis">In der Lernkontrolle hast du noch nicht alles geschafft. Schau dir die Grundlagen an und mache die Übungen. Danach prüfst du nur diese Teile nochmal.</p>
       <p v-else-if="kontrolleGeschafft" class="lek__hinweis">Geschafft! Du hast die Lernkontrolle bei allen Teilen bestanden.</p>
       <button v-if="lauf.checkin !== 'offen'" type="button" class="zeile" @click="checkInKachel">
         <svg class="zeile__symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
@@ -596,14 +600,14 @@ async function kontrolleFertig() {
         <span class="zeile__aktion">{{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : 'Jetzt machen' }}</span>
       </button>
       <div class="kacheln">
-        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="`kachel--${zustand(id)}`" @click="grundlageKachel(id)">
+        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="`kachel--${zustand(id)}`" @click="grundlageOeffnen(id)">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">{{ lernzielName(id) }}</span>
-          <span class="kachel__art">{{ nochUeben.includes(id) ? 'Üben' : 'Grundlagen' }}</span>
+          <span class="kachel__art">Grundlagen</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
           <span class="kachel__status">
             <svg v-if="zustand(id) === 'gut'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            {{ kachelText(id) }}
+            {{ ZUSTAND_TEXT[zustand(id)] }}
           </span>
         </button>
         <button type="button" class="kachel" :class="[kKachel ? `kachel--${kKachel}` : { 'kachel--gut': gesehen.includes('kontrolle') }, { 'kachel--gesperrt': kontrolleGesperrt }]" :disabled="kontrolleGesperrt" @click="kontrolleOeffnen">
@@ -619,6 +623,13 @@ async function kontrolleFertig() {
             <template v-else-if="lauf.kontrolleLaeuft">Weitermachen</template>
             <template v-else>{{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}</template>
           </span>
+        </button>
+        <button v-for="id in nochUeben" :key="`u-${id}`" type="button" class="kachel kachel--uebung" :class="`kachel--${lauf.kontrolleErgebnis?.[id] ?? 'noch'}`" @click="uebungOeffnen(id)">
+          <span class="kachel__balken" aria-hidden="true" />
+          <span class="kachel__name">{{ lernzielName(id) }}</span>
+          <span class="kachel__art">Üben</span>
+          <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></svg>
+          <span class="kachel__status">{{ lauf.kontrolleGeuebt?.includes(id) ? 'Geübt. Jetzt nochmal prüfen' : 'Das übst du noch' }}</span>
         </button>
       </div>
     </section>
@@ -734,19 +745,35 @@ async function kontrolleFertig() {
     </template>
 
     <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
-    <GrundlageAblauf
-      v-else-if="ansicht === 'grundlage' && grundlageSchritte.length > 0"
-      :schritte="grundlageSchritte"
-      :stand="grundlageStand"
-      :titel="lernzielName(offeneGrundlage)"
-      @stand="grundlageStandSetzen"
-      @uebersicht="ansicht = 'uebersicht'"
-      @fertig="grundlageFertig"
+    <template v-else-if="ansicht === 'grundlage' && grundlageSchritte.length > 0">
+      <GrundlageAblauf
+        :schritte="grundlageSchritte"
+        :stand="grundlageStand"
+        :titel="lernzielName(grundlageIdVon(offeneGrundlage))"
+        :art="uebungAktiv ? 'Üben' : 'Grundlagen'"
+        @stand="grundlageStandSetzen"
+        @uebersicht="ansicht = 'uebersicht'"
+        @fertig="grundlageFertig"
     />
+      <!-- Bei den Übungen: die Zusammenfassung ist jederzeit da -->
+      <section v-if="uebungAktiv" class="lek__seite zus zus--uebung">
+        <div class="zus__eintrag">
+          <button type="button" class="zus__kopf" :aria-expanded="zusUebung" @click="zusUebung = !zusUebung">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
+            <span class="zus__name">Zusammenfassung</span>
+            <span class="zus__aktion">{{ zusUebung ? 'Schliessen' : 'Öffnen' }}</span>
+          </button>
+          <div v-if="zusUebung" class="zus__blatt zus__blatt--bild">
+            <div class="zus__blatt-titel">{{ lernzielName(grundlageIdVon(offeneGrundlage)) }}</div>
+            <ZusammenfassungBlatt :lernziel="grundlageIdVon(offeneGrundlage)" />
+          </div>
+        </div>
+      </section>
+    </template>
     <template v-else>
       <section class="lek__seite">
         <div class="lek__art">{{ ansicht === 'kontrolle' ? 'Lernkontrolle' : 'Grundlagen' }}</div>
-        <h2>{{ ansicht === 'kontrolle' ? 'Kannst du alles?' : lernzielName(offeneGrundlage) }}</h2>
+        <h2>{{ ansicht === 'kontrolle' ? 'Kannst du alles?' : lernzielName(grundlageIdVon(offeneGrundlage)) }}</h2>
         <p class="lek__platz">{{ ansicht === 'kontrolle' ? 'Hier kommt später die Lernkontrolle.' : 'Hier kommt später der Input der Lehrperson mit Animation und Fragen.' }}</p>
       </section>
       <footer class="lek__unten">

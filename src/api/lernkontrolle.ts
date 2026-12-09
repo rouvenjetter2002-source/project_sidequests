@@ -4,7 +4,7 @@
   Niveau «leicht» (Lektion 1): drei Fragen pro Lernziel. Neue Zahlen und Formen, dazu zwei kleine Transfer-Fragen pro Lernziel.
 */
 import type { CheckInFrage, Niveau } from './types'
-import { hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
+import { hoelzchenAnzahl, hoelzchenZuwachs, TERM_FORMEN, WEITER_FORMEN, type HoelzchenForm } from './hoelzchen'
 
 const A = 'tv-figurenfolgen-weiter'
 const B = 'tv-figurenfolgen-term'
@@ -39,7 +39,9 @@ const wahl = (z: Zufall, richtig: string, falsch: string[]) => {
 
 const leicht = (z: Zufall): CheckInFrage[] => {
   /* Jede Frage mit Bild hat ihre eigene Form: keine Folge kommt in der Lernkontrolle zweimal vor */
-  const [f1, f2, f3, f4, f5] = mische<HoelzchenForm>(z, LEICHTE_FORMEN)
+  const [f1, f2] = mische<HoelzchenForm>(z, WEITER_FORMEN)
+  const [f3, f4] = mische<HoelzchenForm>(z, TERM_FORMEN)
+  const f5 = TERM_FORMEN[zwischen(z, 0, 1)]
   const p1 = hoelzchenZuwachs(f1)
   const p2 = hoelzchenZuwachs(f2)
   const p3 = hoelzchenZuwachs(f3)
@@ -57,8 +59,14 @@ const leicht = (z: Zufall): CheckInFrage[] => {
   }
 
   /* A2: Zahlenfolge ohne Bild */
-  const d = zwischen(z, 2, 3)
-  const s = d === 3 ? zwischen(z, 3, 5) : zwischen(z, 3, 9)
+  /* Die Zahlenfolge ist eine andere als die Folgen mit Bild */
+  const bekannt = new Set([f1, f2, f3, f4].map((f) => [1, 2, 3].map((n) => H(f, n)).join(',')))
+  const wuerfeln = () => {
+    const dd = zwischen(z, 2, 3)
+    return { d: dd, s: dd === 3 ? zwischen(z, 3, 5) : zwischen(z, 3, 9) }
+  }
+  let { d, s } = wuerfeln()
+  for (let k = 0; k < 40 && bekannt.has([s, s + d, s + 2 * d].join(',')); k++) ({ d, s } = wuerfeln())
   const werte = [s, s + d, s + 2 * d]
   const a2: CheckInFrage = {
     id: 'k-a2',
@@ -107,8 +115,7 @@ const leicht = (z: Zufall): CheckInFrage[] => {
   const b3: CheckInFrage = {
     id: 'k-b3',
     lernziel: B,
-    text: `Der Term ${p5}n+1 gehört zu dieser Folge. Wie viele Hölzchen hat Figur ${n3b}?`,
-    reihe: { form: f5, bis: 3, gruppen: false, anzahl: false },
+    text: `Für eine Figurenfolge gilt der Term ${p5}n+1. Wie viele Hölzchen hat Figur ${n3b}?`,
     zahl: H(f5, n3b),
     weg: `Für n kommt ${n3b}: ${p5} · ${n3b} + 1 = ${p5 * n3b} + 1 = ${H(f5, n3b)}.`,
   }
