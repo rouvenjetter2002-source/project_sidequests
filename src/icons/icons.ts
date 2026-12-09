@@ -29,6 +29,22 @@ export const icons = {
   'art-gruppen': [{ tag: 'rect', attrs: { x: '3', y: '3', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '14', y: '3', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '3', y: '14', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '14', y: '14', width: '7', height: '7', rx: '1' } }],
   'art-bildstelle': [{ tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } }, p('M12 18s-4-3.5-4-7a4 4 0 0 1 8 0c0 3.5-4 7-4 7z'), { tag: 'circle', attrs: { cx: '12', cy: '11', r: '1.5' } }],
   'art-zahlenstrahl': [p('M2 12h20'), p('M6 9v6'), p('M12 9v6'), p('M18 9v6')],
+  mehr: [
+    { tag: 'circle', attrs: { cx: '12', cy: '12', r: '1' } },
+    { tag: 'circle', attrs: { cx: '19', cy: '12', r: '1' } },
+    { tag: 'circle', attrs: { cx: '5', cy: '12', r: '1' } },
+  ],
+  link: [p('M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'), p('M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71')],
+  schluessel: [
+    p('M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z'),
+    { tag: 'circle', attrs: { cx: '16.5', cy: '7.5', r: '.5' } },
+  ],
+  gruppe: [
+    p('M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'),
+    { tag: 'circle', attrs: { cx: '9', cy: '7', r: '4' } },
+    p('M22 21v-2a4 4 0 0 0-3-3.87'),
+    p('M16 3.13a4 4 0 0 1 0 7.75'),
+  ],
   stift: [
     p('M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z'),
     p('m15 5 4 4'),

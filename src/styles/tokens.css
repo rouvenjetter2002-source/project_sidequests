@@ -111,6 +111,9 @@
   --bildstelle-schatten: rgba(0, 0, 0, 0.6);
   --bildstelle-gebiet: rgba(60, 180, 100, 0.25);
   --abstand-code: 0.08em;
+  --menue-breite: 13rem;
+  --text-beamer: clamp(3rem, 12vw, 6rem);
+  --ebene-menue: 20;
   --zeilenhoehe-eng: 1.1;
   --zeilenhoehe-normal: 1.5;
   /* Farben der Kurse (Kinderbereich und Lehrer-Hub) */

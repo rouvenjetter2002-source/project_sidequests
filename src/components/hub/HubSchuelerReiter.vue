@@ -325,10 +325,10 @@ function schuelerText(anzahl: number): string {
             </td>
             <td class="zahl">{{ coinsVon(s.id).toLocaleString('de-CH') }}</td>
             <td class="aktionen">
-              <AppButton text="Neues Passwort" groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
-              <AppButton text="Klassen" groesse="klein" variante="sekundaer" @click="oeffne('klassen', s)" />
+              <AppButton :text="`Neues Passwort für ${anzeigename(s)}`" icon="schluessel" nur-icon groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
+              <AppButton text="Klassen" icon="gruppe" groesse="klein" variante="sekundaer" @click="oeffne('klassen', s)" />
               <AppButton text="Coins" groesse="klein" variante="sekundaer" @click="oeffne('coins', s)" />
-              <AppButton text="Löschen" groesse="klein" variante="gefahr" @click="oeffne('loeschen', s)" />
+              <AppButton :text="`${anzeigename(s)} löschen`" icon="papierkorb" nur-icon groesse="klein" variante="gefahr" @click="oeffne('loeschen', s)" />
             </td>
           </tr>
         </tbody>
