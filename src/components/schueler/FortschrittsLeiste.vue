@@ -7,7 +7,7 @@ const props = defineProps<{
   verlauf: ('richtig' | 'spaeter' | 'falsch' | null)[]
   stufe: number
   position: number
-  /** Im Mix gibt es keine Level */
+  /** Ohne Level (zum Beispiel Check-In) */
   ohneLevel?: boolean
 }>()
 

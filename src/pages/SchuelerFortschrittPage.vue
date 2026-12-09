@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, type KursUebersicht, type LernzielStand, type MixAuswahl, type SchuelerStart } from '../api'
+import { api, type KursUebersicht, type LernzielStand, type LernzielUebersicht, type SchuelerStart } from '../api'
 import { symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 import RaengeAbzeichen from '../components/schueler/RaengeAbzeichen.vue'
@@ -50,7 +50,7 @@ watch(
     const proId = new Map(stand.map((z) => [z.id, z]))
     const liste: Fach[] = []
     for (const k of ku) {
-      const mix: MixAuswahl | null = await api.getMixAuswahl(id, k.fachId)
+      const mix: LernzielUebersicht | null = await api.getLernzielUebersicht(id, k.fachId)
       if (!mix) continue
       const themen = mix.themen
         .map((t) => {
@@ -167,7 +167,7 @@ function ueben(fachId: string, themaId: string, zielId: string) {
 button { font-family: inherit; cursor: pointer; color: inherit; }
 .fach { display: flex; flex-direction: column; gap: 18px; }
 
-.leer { margin: 0; padding: var(--abstand-4); border-radius: var(--radius-kachel); background: var(--mix-flaeche); border: 2px solid var(--thema-rand); font-size: var(--text-gross); }
+.leer { margin: 0; padding: var(--abstand-4); border-radius: var(--radius-kachel); background: var(--fortschritt-flaeche); border: 2px solid var(--thema-rand); font-size: var(--text-gross); }
 
 /* Kopf wie auf der Fach-Seite */
 .kopf {

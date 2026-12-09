@@ -280,7 +280,7 @@ const nurStufe = computed(() => {
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -319,7 +319,7 @@ async function laden() {
     phase.value = 'fehlt'
     return
   }
-  if (!nurVorlage.value && !nurStufe.value && !liveId.value && themaId.value !== 'mix' && r.aufgaben.length > 0) {
+  if (!nurVorlage.value && !nurStufe.value && !liveId.value && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
       titel: r.themaName,
@@ -1304,7 +1304,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
         <div class="fortschritt__text">
           <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
-          <template v-else-if="runde.istMix">Der Mix gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
+          <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
           <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
           <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>

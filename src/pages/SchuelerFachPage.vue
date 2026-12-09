@@ -79,14 +79,6 @@ function mathName(name: string): string {
           <img v-for="i in 7" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > t.sterne }" />
         </span>
       </button>
-
-      <button type="button" class="mix" @click="router.push(`/schueler/mix/${fach.fachId}`)">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
-        </svg>
-        <span class="mix__name">Mix aus {{ fach.name }}</span>
-        <span class="mix__text">Wähle selbst, was du üben willst</span>
-      </button>
     </div>
   </div>
   <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="`farbe-${fach.farbe}`" @zu="offen = null">
@@ -189,20 +181,6 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 .thema__sterne img { height: 24px; width: auto; display: block; }
 .thema__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
 
-.mix {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  border-radius: var(--radius-kachel);
-  border: 2.5px dashed var(--mix-rand);
-  background: var(--mix-flaeche);
-  color: var(--mix-text);
-}
-.mix:hover, .mix:focus-visible { border-color: var(--k1); }
-.mix__name { font-size: 26px; font-weight: 700; }
-.mix__text { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
 
 /* Viele Themen (mehr als 2 Reihen): etwas kleiner, damit alles ohne Scrollen passt */
 .themen--dicht .thema { gap: 3px; }
@@ -211,8 +189,6 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 .themen--dicht .thema__prozent { font-size: 38px; margin: 4px 0 6px; }
 .themen--dicht .thema__sterne { gap: 4px; }
 .themen--dicht .thema__sterne img { height: 18px; }
-.themen--dicht .mix__name { font-size: 22px; }
-.themen--dicht .mix { gap: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
   .thema { transition: none; }
@@ -235,7 +211,5 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
   .thema__prozent, .themen--dicht .thema__prozent { font-size: 38px; margin: 4px 0 6px; }
   .thema__sterne, .themen--dicht .thema__sterne { gap: 3px; }
   .thema__sterne img, .themen--dicht .thema__sterne img { height: 17px; }
-  .mix, .themen--dicht .mix { grid-column: 1 / -1; min-height: 120px; padding: 14px; }
-  .mix__name, .themen--dicht .mix__name { font-size: 22px; }
 }
 </style>

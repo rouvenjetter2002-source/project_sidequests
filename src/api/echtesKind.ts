@@ -235,7 +235,7 @@ export function mitEchtemKind(basis: Api): Api {
     },
     async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {
       const ergebnis = await basis.beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich)
-      if (verbundenMit && schuelerId === ECHTES_KIND_ID && themaId !== 'mix' && wirdGespeichert(fachId) && gesamt > 0) {
+      if (verbundenMit && schuelerId === ECHTES_KIND_ID && wirdGespeichert(fachId) && gesamt > 0) {
         const { data, error } = await supabase().rpc('hub_runde_speichern', {
           p_fach: fachId,
           p_thema: themaId,

@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, LernzielUebersicht, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { UebungStufe, UebungsFrage } from './uebung'
 import { dummyApi } from './dummy'
@@ -199,7 +199,7 @@ export interface Api {
   /** Fach-Seite eines Kindes. null, wenn es Kind oder Fach nicht gibt */
   getSchuelerFach(schuelerId: Id, fachId: Id): Promise<SchuelerFach | null>
   /** Neue Runde mit höchstens 10 Aufgaben, die das Kind noch nicht hatte. themaId «mix» = aus allen Themen. null, wenn es Kind oder Fach nicht gibt */
-  startRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', nurVorlage?: string, nurStufe?: Stufe, nurLernziele?: string[], nurBisStufe?: Stufe): Promise<Runde | null>
+  startRunde(schuelerId: Id, fachId: Id, themaId: Id, nurVorlage?: string, nurStufe?: Stufe, nurLernziele?: string[], nurBisStufe?: Stufe): Promise<Runde | null>
   /** Lektion: die 4 bis 6 Fragen des Check-Ins als Runde. null, wenn es zu den Lernzielen keine Aufgaben gibt */
   /** Lektion: Wie viele Aufgaben ein Lernziel hat und seine Erklärung (für die Seite «Grundlagen») */
   getCheckIn(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
@@ -214,8 +214,8 @@ export interface Api {
   startDuellRunde(schuelerId: Id, fachId: Id, themaId: Id, maxStufe: Stufe, anzahl: number, seed: number): Promise<Runde | null>
   /** Live-Duell abgerechnet: Coins sind verschoben worden. Gibt den neuen Kontostand zurück. */
   coinsVerschoben(schuelerId: Id, delta: number): Promise<number>
-  /** Mix: alle Themen eines Fachs mit ihren Lernzielen und je einer kleinen Vorschau. null, wenn es das Fach nicht gibt */
-  getMixAuswahl(schuelerId: Id, fachId: Id): Promise<MixAuswahl | null>
+  /** Alle Themen eines Fachs mit ihren Lernzielen. null, wenn es das Fach nicht gibt */
+  getLernzielUebersicht(schuelerId: Id, fachId: Id): Promise<LernzielUebersicht | null>
   /** Nur zum Testen: alle Aufgabentypen. Mit «nurVorlage» bei startRunde gibt es eine Runde nur mit diesem Typ, mit «nurStufe» nur mit Aufgaben dieser Stufe (alle Typen gemischt). Beides auch mit Aufgaben, die das Kind schon hatte. */
   getAufgabenTypen(): Promise<AufgabenTyp[]>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
@@ -246,7 +246,7 @@ export interface Api {
   /** Gegenstand im Shop kaufen. null, wenn es ihn nicht gibt, er schon gekauft ist oder die Coins nicht reichen. «gratis»: ohne Coins (Ansicht Lehrperson) */
   kaufeGegenstand(schuelerId: Id, gegenstandId: string, gratis?: boolean): Promise<{ coins: number; besitz: string[] } | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
-  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number, fehler?: RundenFehler[]): Promise<RundenErgebnis>
+  beendeRunde(schuelerId: Id, fachId: Id, themaId: Id, richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number, fehler?: RundenFehler[]): Promise<RundenErgebnis>
 }
 
 /** Beispieldaten; Runden eines echt angemeldeten Kindes werden zusätzlich in der Datenbank gespeichert */

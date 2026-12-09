@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Ein zuletzt geöffneter Bereich: Name, Fach mit Art (Lernen, Üben, Duell, Mix) und ein Pfeil. Ein Klick führt direkt wieder dorthin. */
+/* Ein zuletzt geöffneter Bereich: Name, Fach mit Art (Lernen, Üben, Duell) und ein Pfeil. Ein Klick führt direkt wieder dorthin. */
 import { useRouter } from 'vue-router'
 import type { ZuletztEintrag } from '../../api'
 

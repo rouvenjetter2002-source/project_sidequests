@@ -347,9 +347,9 @@
   --thema-schatten: 0 14px 22px -12px rgba(0, 0, 0, 0.8), 0 3px 0 rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --thema-rand: rgba(255, 255, 255, 0.08);
   --thema-stufe: #8fa3b8;
-  --mix-rand: rgba(255, 255, 255, 0.25);
-  --mix-flaeche: rgba(8, 14, 26, 0.35);
-  --mix-text: #e6eef7;
+  --fortschritt-rand: rgba(255, 255, 255, 0.25);
+  --fortschritt-flaeche: rgba(8, 14, 26, 0.35);
+  --fortschritt-text: #e6eef7;
   --fort-sicher: #47d98f;
   --fort-fast: #ffc857;
   --fort-ueben: #ff8a6b;

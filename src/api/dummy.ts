@@ -15,7 +15,7 @@ import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
 import { uebungsFrage } from './uebung'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -925,21 +925,14 @@ export const dummyApi: Api = {
     }
     return kopie([...typen.values()])
   },
-  getMixAuswahl: (schuelerId, fachId) => {
+  getLernzielUebersicht: (schuelerId, fachId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     const fach = s ? erzeugeFach(s, fachId) : null
     if (!s || !fach) return kopie(null)
-    const themenListe: MixThema[] = fach.themen.map((t) => {
-      const ziele: MixLernziel[] = []
+    const themenListe: UebersichtThema[] = fach.themen.map((t) => {
+      const ziele: UebersichtLernziel[] = []
       for (const z of LERNZIELE) {
-        const as = aufgabenPool.filter((a) => !a.ohneLevel && a.themaId === t.themaId && lernzielVon(a.vorlage)?.id === z.id)
-        if (as.length === 0) continue
-        const stufen = [...new Set(as.map((a) => a.stufe))].sort((p, q) => p - q)
-        const vorlagen = [...new Set(as.map((a) => a.vorlage))]
-        const arten = vorlagen.map((v) => (vorlagenNamen[v ?? ''] ?? v ?? '').replace(/\s*\([^)]*\)\s*$/, ''))
-        const ohneBild = as.filter((a) => a.bild === null && a.frage.length < 90).sort((p, q) => (p.schwierigkeit ?? 2) - (q.schwierigkeit ?? 2))
-        const beispiel = ohneBild.length > 0 ? ohneBild[Math.floor(ohneBild.length / 3)].frage : null
-        ziele.push({ id: z.id, name: z.name, anzahl: as.length, arten, beispiel, stufen: stufen.length === 1 ? `Level ${stufen[0]}` : `Level ${stufen[0]} bis ${stufen[stufen.length - 1]}` })
+        if (aufgabenPool.some((a) => !a.ohneLevel && a.themaId === t.themaId && lernzielVon(a.vorlage)?.id === z.id)) ziele.push({ id: z.id, name: z.name })
       }
       return { themaId: t.themaId, name: t.name, ziele }
     })
@@ -953,7 +946,7 @@ export const dummyApi: Api = {
   startDuellRunde: async (schuelerId, fachId, themaId, maxStufe, anzahl, seed) => {
     const s = schueler.find((x) => x.id === schuelerId)
     const basis = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, undefined, maxStufe)
-    if (!s || !basis || themaId === 'mix') return kopie(null)
+    if (!s || !basis) return kopie(null)
     const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && a.themaId === themaId && !a.ohneLevel && a.stufe <= maxStufe)
     basis.aufgaben = aufgabenFuerDuell(pool, anzahl, seed).map(mischeAntworten)
     basis.vorrat = []
@@ -970,21 +963,20 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     const fach = s ? erzeugeFach(s, fachId) : null
     if (!s || !fach) return kopie(null)
-    const istMix = themaId === 'mix'
-    const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
-    if (!istMix && !gewaehlt) return kopie(null)
-    const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
+    const gewaehlt = fach.themen.find((t) => t.themaId === themaId)
+    if (!gewaehlt) return kopie(null)
+    const themaIds = new Set([themaId])
     const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
-    const stufe = nurStufe ?? (istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe)
+    const stufe = nurStufe ?? gewaehlt.stufe
     const sicherheit = sicherheitVon(s.id, themaIds)
-    const auswahl = waehleAufgaben(frisch, istMix || nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
+    const auswahl = waehleAufgaben(frisch, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
-      themaName: nurVorlage ? (vorlagenNamen[nurVorlage] ?? nurVorlage).replace(/\s*\([^)]*\)\s*$/, '') : istMix ? `Mix aus ${fach.name}` : gewaehlt!.name,
+      themaName: nurVorlage ? (vorlagenNamen[nurVorlage] ?? nurVorlage).replace(/\s*\([^)]*\)\s*$/, '') : gewaehlt.name,
       farbe: fach.farbe,
       stufe,
       aufgaben: auswahl.aufgaben.map(mischeAntworten),
@@ -1001,7 +993,7 @@ export const dummyApi: Api = {
       erklaerungPflicht: einstellungFuer(s).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
       alleGeloest: pool.length > 0 && frisch.length === 0,
-      istMix: istMix || !!nurBisStufe,
+      istMix: !!nurBisStufe,
     }
     return kopie(runde)
   },
@@ -1172,7 +1164,7 @@ export const dummyApi: Api = {
       ergebnis.neueAbzeichen = abzeichenFuer(s).filter((a) => !abzeichenVorher.includes(a.id))
       return Promise.resolve(ergebnis)
     }
-    const thema = themaId === 'mix' ? null : themenStand(s, fachId).find((t) => t.themaId === themaId)
+    const thema = themenStand(s, fachId).find((t) => t.themaId === themaId)
     if (!thema) return fertig()
     const rangVorher = rangAusThemen(themenStand(s, fachId))
     /* Stern nur, wenn alle Aufgaben gleich beim ersten Versuch richtig waren */
