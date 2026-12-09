@@ -9,6 +9,8 @@ import BruchText from '../components/schueler/BruchText.vue'
 import { useAbfrage } from '../composables/abfrage'
 import {
   grundkursFragen,
+  hubEigeneGrundkursThemen,
+  type GrundkursId,
   GRUNDKURSE,
   hubKlassenLaden,
   hubKurseLaden,
@@ -50,7 +52,7 @@ const quelleOptionen = [
   { id: 'grund', label: 'Grundkurse (Mathe, Deutsch, …)' },
 ]
 const fachId = ref<string>(GRUNDKURSE[0].id)
-const grundThemen = ref<{ id: string; name: string; anzahl: number }[]>([])
+const grundThemen = ref<{ id: string; name: string; anzahl: number; eigen?: boolean }[]>([])
 const grundThemaId = ref('')
 const stufe = ref('alle')
 const stufenOptionen = [{ id: 'alle', label: 'Alle Stufen' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))]
@@ -93,7 +95,12 @@ watch(
     grundThemen.value = []
     grundThemaId.value = ''
     try {
-      grundThemen.value = await quizGrundkursThemen(fachId.value)
+      const normale = await quizGrundkursThemen(fachId.value)
+      /* Eigene Themen der Lehrperson in diesem Grundkurs */
+      const eigene = (await hubEigeneGrundkursThemen(fachId.value as GrundkursId).catch(() => []))
+        .filter((t) => t.anzahlAufgaben > 0)
+        .map((t) => ({ id: t.id, name: `${t.name} (eigenes Thema)`, anzahl: t.anzahlAufgaben, eigen: true }))
+      grundThemen.value = [...normale, ...eigene]
       grundThemaId.value = grundThemen.value[0]?.id ?? ''
     } catch (e) {
       ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -142,8 +149,9 @@ async function starten() {
   startFehler.value = ''
   try {
     let id: string
-    if (quelle.value === 'eigen') {
-      id = await quizStarten(klasseId.value, themaId.value, Number(anzahl.value), Number(sekunden.value))
+    const gewaehlt = grundThemen.value.find((t) => t.id === grundThemaId.value)
+    if (quelle.value === 'eigen' || gewaehlt?.eigen) {
+      id = await quizStarten(klasseId.value, quelle.value === 'eigen' ? themaId.value : grundThemaId.value, Number(anzahl.value), Number(sekunden.value))
     } else {
       const fragen = grundkursFragen(grundThemaId.value, Number(anzahl.value), stufe.value === 'alle' ? null : Number(stufe.value))
       if (fragen.length === 0) throw new Error('Für diese Stufe gibt es in diesem Thema keine passenden Aufgaben. Wähle «Alle Stufen» oder eine andere Stufe.')
@@ -289,6 +297,7 @@ watch(
         <!-- 2. Stufe (nur Grundkurse) -->
         <div v-else-if="aktuellerSchritt === 'Stufe'" class="schritt">
           <h2>Welche Stufe?</h2>
+          <p v-if="grundThemen.find((t) => t.id === grundThemaId)?.eigen" class="leise klein">Bei eigenen Themen kommen Aufgaben aus allen Stufen vor.</p>
           <AppPillGroup v-model="stufe" :optionen="stufenOptionen" label="Welche Stufe?" />
         </div>
 
