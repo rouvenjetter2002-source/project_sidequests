@@ -8,6 +8,7 @@ import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
 import HubFortschrittReiter from '../components/hub/HubFortschrittReiter.vue'
+import HubAktuellesReiter from '../components/hub/HubAktuellesReiter.vue'
 import HubRangliste from '../components/hub/HubRangliste.vue'
 import { hubKlasseLaden, type HubKlasse } from '../api'
 
@@ -42,6 +43,7 @@ const reiter = computed<Reiter[]>(() => {
     { id: 'kurse', label: 'Kurse', to: `${basis}/kurse` },
     { id: 'fortschritt', label: 'Fortschritt', to: `${basis}/fortschritt` },
     { id: 'rangliste', label: 'Rangliste', to: `${basis}/rangliste` },
+    { id: 'aktuelles', label: 'Aktuelles', to: `${basis}/aktuelles` },
   ]
 })
 const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
@@ -75,6 +77,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" />
       <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
       <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
+      <HubAktuellesReiter v-else-if="aktiverReiter === 'aktuelles'" :klasse="klasse" />
       <HubRangliste v-else :klasse="klasse" />
     </template>
   </section>

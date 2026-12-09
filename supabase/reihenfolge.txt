@@ -26,3 +26,4 @@
 20261212_hub_shop_preise_lehrperson.sql
 20261213_hub_startfigur.sql
 20261214_hub_kind_namen.sql
+20261215_hub_aktuelles.sql

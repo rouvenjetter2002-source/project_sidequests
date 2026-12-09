@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { api, kindAktuelles, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
+import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
@@ -24,6 +25,9 @@ const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
     return null
   }
 }, 3000)
+/* Aktuelles der Lehrperson: nur für angemeldete Kinder. Beispiel-Kinder und Fehler zeigen einfach «nichts los». */
+const aktuelles = ref<AktuellesFuerKind[]>([])
+kindAktuelles().then((liste) => { aktuelles.value = liste }).catch(() => { aktuelles.value = [] })
 const figurWechsel = ref(false)
 const router = useRouter()
 
@@ -72,7 +76,8 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
 
       <section class="abschnitt" aria-labelledby="aktuell-titel">
         <h2 id="aktuell-titel">Aktuelles</h2>
-        <LeerFeld icon="aktuell" text="Gerade ist nichts los." />
+        <AktuellesListe v-if="aktuelles.length" :eintraege="aktuelles" />
+        <LeerFeld v-else icon="aktuell" text="Gerade ist nichts los." />
       </section>
     </div>
   </template>

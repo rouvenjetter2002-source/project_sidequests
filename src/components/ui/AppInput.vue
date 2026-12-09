@@ -5,7 +5,7 @@ import AppIcon from '../../icons/AppIcon.vue'
 const props = withDefaults(
   defineProps<{
     label: string
-    typ?: 'text' | 'password' | 'email' | 'number' | 'search'
+    typ?: 'text' | 'password' | 'email' | 'number' | 'search' | 'date'
     platzhalter?: string
     hinweis?: string
     /** Fehlermeldung. Wenn gesetzt, wird das Feld rot markiert. */
