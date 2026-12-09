@@ -6,6 +6,7 @@ import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import FigurWechsel from '../components/schueler/FigurWechsel.vue'
+import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
@@ -29,6 +30,14 @@ const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
 const aktuelles = ref<AktuellesFuerKind[]>([])
 kindAktuelles().then((liste) => { aktuelles.value = liste }).catch(() => { aktuelles.value = [] })
 const figurWechsel = ref(false)
+const rangFenster = ref(false)
+/** Rang für die Karte wählen (nur Ränge, die man besitzt, lassen sich wählen) */
+async function rangWaehlen(id: string) {
+  const neu = await api.ruesteAus(testSchuelerId.value, 'rang', id)
+  if (!neu) return
+  if (start) start.value = await api.getSchuelerStart(testSchuelerId.value)
+  rangFenster.value = false
+}
 const router = useRouter()
 
 /** Auf der Startseite stehen höchstens vier Kurse und drei zuletzt Gespielte. */
@@ -40,7 +49,8 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
 
 <template>
   <template v-if="start">
-    <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" />
+    <HeldKarte :start="start" wechselbar rang-waehlbar @wechseln="figurWechsel = true" @rang="rangFenster = true" />
+    <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
     <FlammenWoche :woche="start.woche" :serie="start.schueler.serie" class="flammen" />

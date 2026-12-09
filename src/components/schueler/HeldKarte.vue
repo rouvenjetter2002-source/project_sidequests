@@ -9,8 +9,8 @@ import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
-const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean }>()
-const emit = defineEmits<{ wechseln: [] }>()
+const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean; rangWaehlbar?: boolean }>()
+const emit = defineEmits<{ wechseln: []; rang: [] }>()
 
 /* Neigung zur Maus: höchstens 7 Grad, nur mit echter Maus */
 const neigung = ref({ x: 0, y: 0 })
@@ -90,7 +90,16 @@ const fensterPos = computed(() => ({
     <div v-if="hintergrund && !handy" class="kartenschatten" aria-hidden="true" />
 
     <div class="links" :class="{ 'links--neuling': neuling }">
-      <RangSchild :rang="start.rang" />
+      <RangSchild
+        :rang="start.rang"
+        :class="{ 'schild--klick': rangWaehlbar }"
+        :role="rangWaehlbar ? 'button' : undefined"
+        :tabindex="rangWaehlbar ? 0 : undefined"
+        :aria-label="rangWaehlbar ? 'Meine Ränge ansehen und wählen' : undefined"
+        @click.stop="rangWaehlbar && emit('rang')"
+        @keydown.enter.stop.prevent="rangWaehlbar && emit('rang')"
+        @keydown.space.stop.prevent="rangWaehlbar && emit('rang')"
+      />
       <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
@@ -324,4 +333,7 @@ const fensterPos = computed(() => ({
 .held--handy .zahl__text b { font-size: 24px; white-space: nowrap; }
 .held--handy .zahl__text span { font-size: 14px; }
 .held--handy .karte { grid-area: karte; position: relative; transform: none; margin-right: 2px; align-self: center; }
+.links :deep(.schild--klick) { pointer-events: auto; cursor: pointer; transition: filter 160ms ease, transform 160ms ease; }
+.links :deep(.schild--klick:hover) { filter: brightness(1.12); transform: translateY(-2px); }
+.links :deep(.schild--klick:focus-visible) { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
 </style>
