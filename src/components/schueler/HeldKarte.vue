@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import SpielerName from './SpielerName.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
 import RahmenLicht from './RahmenLicht.vue'
@@ -92,7 +91,7 @@ const fensterPos = computed(() => ({
 
     <div class="links" :class="{ 'links--neuling': neuling }">
       <RangSchild :rang="start.rang" />
-      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]"><SpielerName :text="s.spielername" :stil="s.namenStil" /></h1>
+      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
           <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>
@@ -227,8 +226,7 @@ const fensterPos = computed(() => ({
   color: transparent;
   filter: var(--name-gold-filter);
 }
-.name--schlicht, .name--glas-eis { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
-.name--glas-eis :deep(img) { filter: drop-shadow(0 0.04em 0.05em rgba(0, 0, 0, 0.35)); }
+.name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
 .name--neuling { font-size: 116px; }
 .zahlen { display: flex; gap: 34px; align-items: center; }
 .zahl { display: flex; align-items: center; gap: 10px; }
