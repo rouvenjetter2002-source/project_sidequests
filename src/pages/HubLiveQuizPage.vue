@@ -9,6 +9,7 @@ import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
 import { useQuizUhr } from '../composables/quizUhr'
 import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
+import QuizTafelPodest from '../components/schueler/QuizTafelPodest.vue'
 import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
@@ -277,13 +278,6 @@ const mitPlatz = computed(() =>
     return { ...t, platz, coins }
   }),
 )
-/* Podest: pro Platz (1 bis 3) die Kinder; Reihenfolge links 2, Mitte 1, rechts 3 */
-const podest = computed(() => {
-  const liste = stand.value?.podest ?? []
-  return [2, 1, 3]
-    .map((platz) => ({ platz, kinder: liste.filter((p) => p.platz === platz), coins: liste.find((p) => p.platz === platz)?.coins ?? 0 }))
-    .filter((e) => e.kinder.length > 0)
-})
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 /* Während der Frage nach Namen geordnet, damit niemand den Stand der Rangliste erraten kann */
 const nachName = computed(() => [...rangliste.value].sort((a, b) => a.name.localeCompare(b.name, 'de-CH')))
@@ -607,28 +601,11 @@ watch(
         </template>
 
         <!-- Ende -->
-        <div v-else-if="stand.status === 'ende'" class="buehne">
-          <h2 class="frage">Das Podest</h2>
-          <p v-if="podest.length === 0" class="leise">Niemand hat Punkte geholt.</p>
-          <div v-else class="podest" aria-label="Die ersten drei Plätze">
-            <div v-for="e in podest" :key="e.platz" class="podest__platz" :class="`podest__platz--${e.platz}`">
-              <ul class="podest__kinder">
-                <li v-for="k in e.kinder" :key="k.name">{{ k.name }} <span class="leise">{{ k.punkte }}</span></li>
-              </ul>
-              <p v-if="e.coins > 0" class="podest__coins">+{{ e.coins }} Coins</p>
-              <div class="podest__sockel"><span>{{ e.platz }}</span></div>
-            </div>
-          </div>
-          <template v-if="uebrige.length > 0">
-            <h3 class="rang__titel">Alle anderen</h3>
-            <ol class="beste" aria-label="Alle anderen">
-              <li v-for="t in uebrige" :key="t.id"><span class="beste__platz">{{ t.platz }}</span> {{ t.name }} <span class="beste__punkte">{{ t.punkte }}</span></li>
-            </ol>
-          </template>
-          <p v-if="podest.length > 0" class="leise klein">Die Coins sind den Kindern gutgeschrieben.</p>
-        </div>
+        <QuizTafelPodest v-else-if="stand.status === 'ende'" :podest="stand.podest ?? []" :teilnehmer="rangliste" :uebrige="uebrige" />
+
 
             <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
+        <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
         </div>
         </Transition>
           </main>
@@ -1057,56 +1034,6 @@ watch(
 .erklaerung {
   width: 100%;
 }
-
-/* ---------- Podest am Ende ---------- */
-.podest {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: var(--abstand-3);
-  align-self: stretch;
-}
-
-.podest__platz {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--abstand-2);
-  max-width: 14rem;
-  text-align: center;
-}
-
-.podest__kinder {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-gross);
-  font-weight: var(--gewicht-halbfett);
-}
-
-.podest__coins {
-  font-weight: var(--gewicht-fett);
-  color: var(--farbe-warn);
-}
-
-.podest__sockel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  border-radius: var(--radius) var(--radius) 0 0;
-  color: var(--farbe-seite);
-  font-size: var(--text-kachel);
-  font-weight: var(--gewicht-fett);
-}
-
-.podest__platz--1 .podest__sockel { height: var(--quiz-podest-1); background: var(--rang-3); }
-.podest__platz--2 .podest__sockel { height: var(--quiz-podest-2); background: var(--rang-2); }
-.podest__platz--3 .podest__sockel { height: var(--quiz-podest-3); background: var(--rang-1); }
 
 @media (max-width: 900px) {
   .spiel {
