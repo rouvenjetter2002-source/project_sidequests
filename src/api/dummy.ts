@@ -110,6 +110,17 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
   return kleinste < 1 ? null : RAENGE[Math.min(kleinste, MAX_STERNE) - 1]
 }
 
+/** Rang-Schild eines Kindes für die Rangliste: das gewählte aus der Sammlung, sonst der höchste Rang in Mathematik */
+export function rangFuerRangliste(ausruestung: Record<string, string>, stand: { thema: string; sterne: number }[]): { fachName: string; rang: Rang } | null {
+  const w = ausruestung.rang ? rangAusId(ausruestung.rang) : null
+  const gewaehlt = w ? faecher.find((f) => f.id === w.fachId) : undefined
+  if (w && gewaehlt) return { fachName: gewaehlt.name === 'Mathe' ? 'Mathematik' : gewaehlt.name, rang: RAENGE[w.nummer - 1] }
+  const nachThema = new Map(stand.map((x) => [x.thema, x.sterne]))
+  const mathe = themen.filter((t) => t.fachId === 'mathe').map((t) => ({ sterne: nachThema.get(t.id) ?? 0 }))
+  const rang = rangAusThemen(mathe as ThemaStand[])
+  return rang ? { fachName: 'Mathematik', rang } : null
+}
+
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string): ThemaStand[] {
   return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId)).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)

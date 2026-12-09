@@ -27,3 +27,4 @@
 20261213_hub_startfigur.sql
 20261214_hub_kind_namen.sql
 20261215_hub_aktuelles.sql
+20261216_hub_kind_rangliste.sql

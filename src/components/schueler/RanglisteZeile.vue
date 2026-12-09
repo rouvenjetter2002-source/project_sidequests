@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
-import AbzeichenMedaille from './AbzeichenMedaille.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import RahmenLicht from './RahmenLicht.vue'
 
-/* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Abzeichen, Rang, Sterne. */
+/* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
 const props = defineProps<{ eintrag: RanglistenEintrag }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
@@ -34,10 +33,6 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
       </span>
       <span class="name" :class="`name--${eintrag.namenStil}`">{{ eintrag.spielername }}</span>
       <span v-if="eintrag.ich" class="du">Du</span>
-    </span>
-
-    <span class="abzeichen">
-      <AbzeichenMedaille v-for="a in eintrag.abzeichen" :key="a.id" :abzeichen="a" klein :title="a.name" />
     </span>
 
     <span class="rang">
@@ -115,7 +110,6 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .name--minze { color: var(--rl-name-lila); }
 .du { flex: 0 0 auto; padding: 4px 14px; border-radius: var(--radius-rund); font-size: 15px; letter-spacing: 0.04em; box-shadow: 0 0 14px var(--rl-ich-glow); font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 
-.abzeichen { --abz-klein: calc(var(--rl-hoehe, 74px) * 0.78); display: flex; align-items: center; gap: 8px; }
 .rang { display: flex; align-items: center; gap: 12px; }
 .rang__bild { width: calc(var(--rl-hoehe, 74px) * 0.62); height: calc(var(--rl-hoehe, 74px) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
 .rang__text { display: flex; flex-direction: column; line-height: 1.15; }
@@ -127,7 +121,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .sterne__zahl { font-size: calc(var(--rl-hoehe, 74px) * 0.46); font-weight: 800; }
 
 @media (max-width: 820px) {
-  .abzeichen, .rang { display: none; }
+  .rang { display: none; }
   .spieler { gap: 12px; }
   .sterne { padding-right: 12px; gap: 6px; }
   .sterne__bild { width: 22px; height: 22px; }

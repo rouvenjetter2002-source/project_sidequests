@@ -34,7 +34,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
     </header>
 
     <div class="spalten" aria-hidden="true">
-      <span class="spalten__platz">Platz</span><span>Spieler</span><span>Abzeichen</span><span>Rang</span><span class="spalten__sterne">Sterne</span>
+      <span class="spalten__platz">Platz</span><span>Spieler</span><span>Rang</span><span class="spalten__sterne">Sterne</span>
     </div>
 
     <ol class="liste" aria-label="Rangliste der Klasse">
@@ -98,7 +98,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
 
 @media (max-width: 820px) {
   .rangliste { --rl-spalten: 52px minmax(0, 1fr) 84px; }
-  .spalten > :nth-child(3), .spalten > :nth-child(4) { display: none; }
+  .spalten > :nth-child(3) { display: none; }
   .kopf { gap: 10px 24px; }
   h1 { font-size: 30px; }
   .rangliste { --rl-hoehe: 62px; padding-bottom: 28px; }
