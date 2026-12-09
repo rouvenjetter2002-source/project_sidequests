@@ -799,8 +799,8 @@ async function kontrolleFertig() {
         <button type="button" class="lek__zweit lek__zweit--breit" @click="kNeuMachen(true)">Lernkontrolle nochmal machen</button>
         <button type="button" class="lek__weiter" @click="naechsteLektion">Nächste Lektion</button>
       </footer>
-      <footer v-else class="lek__unten">
-        <span />
+      <footer v-else class="lek__unten lek__unten--drei">
+        <button type="button" class="lek__zweit lek__zweit--breit" @click="kNeuMachen(true)">Lernkontrolle nochmal machen</button>
         <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
       </footer>
     </template>
