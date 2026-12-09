@@ -50,6 +50,7 @@ insert into ergebnis select 'Kind sieht die Belohnung', (public.hub_quiz_kind_st
 insert into ergebnis select 'Rangliste in der Lobby noch nicht sichtbar', (public.hub_quiz_kind_stand(v::uuid) -> 'beste') is null or (public.hub_quiz_kind_stand(v::uuid) -> 'beste') = 'null'::jsonb from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
 select public.hub_quiz_beitreten(v::uuid) from merk where k = 'quiz';
+insert into ergebnis select 'Kind: Lobby zeigt die anderen Kinder mit Karte', jsonb_array_length(public.hub_quiz_kind_stand(v::uuid) -> 'lobbyKinder') = 2 and jsonb_typeof(public.hub_quiz_kind_stand(v::uuid) -> 'lobbyKinder' -> 0 -> 'ausruestung') = 'object' from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 select public.hub_quiz_weiter(v::uuid) from merk where k = 'quiz';
 do $$ declare q uuid := (select v::uuid from merk where k = 'quiz'); begin perform public.hub_quiz_erklaerung_zeigen(q, true); insert into ergebnis values ('Erklärung nicht während der Frage', false);
@@ -69,6 +70,7 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000
 insert into ergebnis select 'Auswertung', (public.hub_quiz_lehrer_stand(v::uuid) ->> 'status') = 'auswertung' from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 insert into ergebnis select 'Kind: Erklärung noch versteckt', (public.hub_quiz_kind_stand(v::uuid) -> 'erklaerung') = 'null'::jsonb or (public.hub_quiz_kind_stand(v::uuid) -> 'erklaerung') is null from merk where k = 'quiz';
+insert into ergebnis select 'Kind: Spielerkarte in der Rangliste', jsonb_typeof(public.hub_quiz_kind_stand(v::uuid) -> 'beste' -> 0 -> 'ausruestung') = 'object' from merk where k = 'quiz';
 insert into ergebnis select 'Kind: Rangliste sichtbar', jsonb_array_length(public.hub_quiz_kind_stand(v::uuid) -> 'beste') = 2 from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 insert into ergebnis select 'Lehrperson sieht Erklärung der Frage', (public.hub_quiz_lehrer_stand(v::uuid) -> 'erklaerung' ->> 'titel') = 'Rhein' from merk where k = 'quiz';

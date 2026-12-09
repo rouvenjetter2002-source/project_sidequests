@@ -95,7 +95,9 @@ export interface QuizKindStand {
   punkte: number
   rang: number
   teilnehmerZahl: number
-  beste: { name: string; punkte: number }[] | null
+  beste: { name: string; punkte: number; ausruestung?: QuizTeilnehmer['ausruestung']; stand?: QuizTeilnehmer['stand'] }[] | null
+  /** Nur in der Lobby: wer schon dabei ist (für die Spielerkarten) */
+  lobbyKinder?: { name: string; ausruestung?: QuizTeilnehmer['ausruestung']; stand?: QuizTeilnehmer['stand'] }[] | null
   belohnung: [number, number, number]
   /** Erscheint, sobald die Lehrperson die Erklärung zeigt */
   erklaerung: Erklaerung | null

@@ -7,7 +7,7 @@ import RahmenLicht from './RahmenLicht.vue'
 import { hintergrundFuer } from './standardHintergrund'
 
 /* Ein Kind in der Lobby des Live-Quiz: Hintergrund, Spielerkarte mit Rahmen und Name, wie in der Rangliste. */
-const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string }>()
+const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const d = computed(() => {
@@ -27,7 +27,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 </script>
 
 <template>
-  <li class="kachel" :style="hoehe ? { '--hoehe': hoehe } : undefined">
+  <li class="kachel" :class="{ 'kachel--kompakt': kompakt }" :style="hoehe ? { '--hoehe': hoehe } : undefined">
     <img v-if="bild" :src="bild" alt="" class="kachel__bild" />
     <span class="kachel__abdunkeln" />
     <span v-if="aufstieg" class="aufstieg" :title="`${aufstieg} Plätze nach oben`">▲ {{ aufstieg }}</span>
@@ -90,6 +90,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 .kachel__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--hoehe) * 0.25); font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
 .rang { flex: 0 0 auto; display: flex; align-items: center; gap: var(--abstand-3); }
 .rang__bild { width: calc(var(--hoehe) * 0.62); height: calc(var(--hoehe) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
+.kachel--kompakt .rang__text { display: none; }
 .rang__text { display: flex; flex-direction: column; line-height: 1.15; }
 .rang__name { font-size: calc(var(--hoehe) * 0.16); font-weight: 800; }
 .rang__fach { font-size: calc(var(--hoehe) * 0.11); font-weight: 600; color: #a9b8cf; }

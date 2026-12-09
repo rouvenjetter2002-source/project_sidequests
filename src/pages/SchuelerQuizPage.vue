@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BruchText from '../components/schueler/BruchText.vue'
+import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import QuizKonfetti from '../components/schueler/QuizKonfetti.vue'
 import ZaehlZahl from '../components/schueler/ZaehlZahl.vue'
@@ -167,6 +168,9 @@ watch(
           <h1>Du bist dabei!</h1>
           <p class="gross">Gleich geht es los. Warte, bis die Lehrperson das Quiz beginnt.</p>
           <p class="klein">{{ stand.teilnehmerZahl }} {{ stand.teilnehmerZahl === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
+          <TransitionGroup v-if="stand.lobbyKinder?.length" tag="ul" name="kind" class="lobby__kinder" aria-label="Kinder, die dabei sind">
+            <QuizKindKachel v-for="k in stand.lobbyKinder" :key="k.name" :name="k.name" :ausruestung="k.ausruestung" :stand="k.stand" hoehe="4.4rem" kompakt />
+          </TransitionGroup>
           <p class="klein">Coins am Ende: Platz 1: {{ stand.belohnung[0] }}, Platz 2: {{ stand.belohnung[1] }}, Platz 3: {{ stand.belohnung[2] }}</p>
         </div>
 
@@ -233,8 +237,8 @@ watch(
           <!-- Rangliste: immer sichtbar -->
           <div v-if="bestePlatz.length" class="rang">
             <h2 class="rang__titel">Rangliste</h2>
-            <ol class="beste" aria-label="Die Besten">
-              <li v-for="(b, i) in bestePlatz" :key="i" :class="`beste--${b.platz}`"><span class="beste__platz">{{ b.platz }}</span> {{ b.name }} <span class="beste__punkte">{{ b.punkte }}</span></li>
+            <ol class="beste beste--karten" aria-label="Die Besten">
+              <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" hoehe="4.6rem" kompakt />
               <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ stand.rang }}</span> Du <span class="beste__punkte">{{ stand.punkte }}</span></li>
             </ol>
           </div>
@@ -727,6 +731,16 @@ watch(
 .lobby__ring i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--aufg-richtig-rand); animation: quiz-welle 2.4s ease-out infinite; }
 .lobby__ring i:nth-child(2) { animation-delay: 1.2s; }
 @keyframes quiz-welle { from { transform: scale(0.75); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+
+.lobby__kinder { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
+@media (min-width: 560px) { .lobby__kinder { grid-template-columns: 1fr 1fr; } }
+.kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
+.kind-enter-from { opacity: 0; transform: translateY(14px) scale(0.7); }
+.beste--karten { gap: 8px; }
+.beste--karten .beste__ich { padding: 10px 14px; }
+
+.kopf > span { white-space: nowrap; }
+.kopf > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 @media (prefers-reduced-motion: reduce) {
   .karte, .karte--knapp, .antwort, .antwort--richtig, .auswertung, .auswertung__zeichen, .lobby__ring i { animation: none; }
