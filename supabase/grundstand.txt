@@ -1,0 +1,18 @@
+# Diese Änderungen hat die Lehrperson von Hand in Supabase eingefügt, bevor es die automatische Übernahme gab.
+# Beim allerersten Lauf werden sie nur als «schon eingespielt» vermerkt und nicht nochmals ausgeführt.
+20261208_hub_lehrpersonen.sql
+20261208_hub_klassen.sql
+20261208_hub_schueler.sql
+20261208_hub_rechte_server.sql
+20261208_hub_nachname_bis_drei_buchstaben.sql
+20261208_hub_kinder_anmeldung.sql
+20261208_hub_kurse.sql
+20261208_hub_fortschritt.sql
+20261208_hub_aufgaben.sql
+20261208_hub_aufgaben_bilder.sql
+20261209_hub_aufgaben_stimmt.sql
+20261209_hub_aufgaben_zahl.sql
+20261209_hub_aufgaben_weitere_arten.sql
+20261209_hub_live_quiz.sql
+20261209_hub_live_quiz_grundkurse.sql
+20261209_hub_spielstand.sql

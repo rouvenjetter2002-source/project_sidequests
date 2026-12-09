@@ -1,0 +1,31 @@
+# Datenbank aktualisieren: Neue Dateien in supabase/migrations werden beim Hochladen auf main
+# automatisch in Supabase eingespielt. Braucht den geheimen Schlüssel SUPABASE_DB_URL.
+name: Datenbank aktualisieren
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/reihenfolge.txt'
+      - 'supabase/einspielen.sh'
+  # Von Hand starten: GitHub → Actions → «Datenbank aktualisieren» → Run workflow
+  workflow_dispatch:
+
+# Nie zwei Läufe gleichzeitig
+concurrency:
+  group: datenbank
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  einspielen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neue Datenbank-Änderungen einspielen
+        run: bash supabase/einspielen.sh
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
