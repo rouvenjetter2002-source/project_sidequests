@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, kindAktuelles, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { api, kindAktuelles, kindAktuellesGesehen, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -28,7 +28,17 @@ const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
 }, 3000)
 /* Aktuelles der Lehrperson: nur für angemeldete Kinder. Beispiel-Kinder und Fehler zeigen einfach «nichts los». */
 const aktuelles = ref<AktuellesFuerKind[]>([])
-kindAktuelles().then((liste) => { aktuelles.value = liste }).catch(() => { aktuelles.value = [] })
+const neuAnzahl = computed(() => aktuelles.value.filter((e) => !e.gesehen).length)
+let gesehenTimer = 0
+kindAktuelles()
+  .then((liste) => {
+    aktuelles.value = liste
+    /* Nach ein paar Sekunden gilt alles als gesehen. Das «Neu» bleibt bis zum nächsten Besuch stehen. */
+    const neu = liste.filter((e) => !e.gesehen).map((e) => e.id)
+    if (neu.length > 0) gesehenTimer = window.setTimeout(() => void kindAktuellesGesehen(neu).catch(() => undefined), 4000)
+  })
+  .catch(() => { aktuelles.value = [] })
+onBeforeUnmount(() => window.clearTimeout(gesehenTimer))
 const figurWechsel = ref(false)
 const rangFenster = ref(false)
 /** Rang für die Karte wählen (nur Ränge, die man besitzt, lassen sich wählen) */
@@ -85,7 +95,7 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
       </section>
 
       <section class="abschnitt" aria-labelledby="aktuell-titel">
-        <h2 id="aktuell-titel">Aktuelles</h2>
+        <h2 id="aktuell-titel">Aktuelles<span v-if="neuAnzahl" class="neu-zahl" :aria-label="`${neuAnzahl} neu`">{{ neuAnzahl }}</span></h2>
         <AktuellesListe v-if="aktuelles.length" :eintraege="aktuelles" />
         <LeerFeld v-else icon="aktuell" text="Gerade ist nichts los." />
       </section>
@@ -134,6 +144,7 @@ h2 {
   letter-spacing: 0;
   font-weight: 700;
 }
+.neu-zahl { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: var(--farbe-akzent); color: var(--aufg-knopf-text); font-size: 15px; font-weight: 800; vertical-align: middle; box-sizing: border-box; }
 
 .kopfzeile {
   display: flex;

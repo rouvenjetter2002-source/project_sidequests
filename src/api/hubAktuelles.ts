@@ -21,6 +21,8 @@ export interface AktuellesEintrag {
 /** So kommt ein Eintrag für ein Kind an (mit dem Namen der Klasse) */
 export interface AktuellesFuerKind extends AktuellesEintrag {
   klasse: string
+  /** Das Kind hat den Eintrag schon gesehen (sonst «Neu») */
+  gesehen: boolean
 }
 
 export interface AktuellesEingabe {
@@ -40,6 +42,7 @@ interface Zeile {
   fach_farbe: KursFarbe | null
   erstellt_am: string
   klasse?: string
+  gesehen?: boolean
 }
 
 const SPALTEN = 'id, art, text, datum, fach_name, fach_farbe, erstellt_am'
@@ -122,7 +125,14 @@ export async function hubAktuellesLoeschen(id: string): Promise<void> {
 export async function kindAktuelles(): Promise<AktuellesFuerKind[]> {
   const { data, error } = await supabase().rpc('hub_kind_aktuelles')
   if (error) throw new Error(meldung(error))
-  return (data as Zeile[]).map((z) => ({ ...zuEintrag(z), klasse: z.klasse ?? '' }))
+  return (data as Zeile[]).map((z) => ({ ...zuEintrag(z), klasse: z.klasse ?? '', gesehen: z.gesehen ?? true }))
+}
+
+/** Das Kind hat diese Einträge gesehen: die Datenbank merkt es sich für alle seine Geräte */
+export async function kindAktuellesGesehen(ids: string[]): Promise<void> {
+  if (ids.length === 0) return
+  const { error } = await supabase().rpc('hub_kind_aktuelles_gesehen', { p_ids: ids })
+  if (error) throw new Error(meldung(error))
 }
 
 const WOCHENTAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']

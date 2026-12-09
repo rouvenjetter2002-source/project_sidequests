@@ -20,6 +20,7 @@ const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klass
           <span>{{ t.datum ? terminDatumText(t.datum) : '' }}</span>
         </div>
         <div class="termin__text">
+          <span v-if="!t.gesehen" class="neu">Neu</span>
           <span v-if="t.fachName" class="fach">{{ t.fachName }}</span>
           <span>{{ t.text }}</span>
           <span v-if="mehrereKlassen" class="klasse">{{ t.klasse }}</span>
@@ -28,7 +29,7 @@ const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klass
     </ul>
     <ul v-if="mitteilungen.length" class="mitteilungen" aria-label="Mitteilungen">
       <li v-for="m in mitteilungen" :key="m.id" class="mitteilung">
-        <span class="mitteilung__datum">{{ mitteilungDatumText(m.erstelltAm) }}<template v-if="mehrereKlassen"> · {{ m.klasse }}</template></span>
+        <span class="mitteilung__datum"><span v-if="!m.gesehen" class="neu">Neu</span>{{ mitteilungDatumText(m.erstelltAm) }}<template v-if="mehrereKlassen"> · {{ m.klasse }}</template></span>
         <span>{{ m.text }}</span>
       </li>
     </ul>
@@ -43,6 +44,7 @@ ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; lis
 .termin__tag strong { font-size: 18px; color: var(--farbe-text); }
 .termin__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .fach { align-self: flex-start; padding: 1px 10px; border-radius: 999px; background: var(--akzent); color: var(--farbe-text); font-size: 13px; font-weight: 700; }
+.neu { align-self: flex-start; display: inline-block; margin-right: 8px; padding: 1px 10px; border-radius: 999px; background: var(--farbe-akzent); color: var(--aufg-knopf-text); font-size: 12px; font-weight: 800; }
 .klasse { color: var(--farbe-text-leise); font-size: 13px; font-weight: 500; }
 .mitteilung { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: var(--radius-karte); border: 1px solid var(--karte-rand); background: var(--karte-flaeche); overflow-wrap: anywhere; }
 .mitteilung__datum { color: var(--farbe-text-leise); font-size: 13px; font-weight: 600; }

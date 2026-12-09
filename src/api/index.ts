@@ -81,6 +81,7 @@ export {
   hubAktuellesAendern,
   hubAktuellesLoeschen,
   kindAktuelles,
+  kindAktuellesGesehen,
   terminDatumText,
   terminAbstandText,
   mitteilungDatumText,
