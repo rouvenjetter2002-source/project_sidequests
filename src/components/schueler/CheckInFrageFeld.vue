@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { istRichtig, WEISS_NICHT, type CheckInFrage } from '../../api'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFolge from './HoelzchenFolge.vue'
+import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 
 /** auswertung: Nur ansehen (Feedback). Die richtige Antwort ist grün, eine falsche gewählte rot. */
@@ -33,7 +34,8 @@ function setzen(i: number, wert: boolean) {
   <div class="cf">
     <h2 class="cf__frage">{{ frage.text }}</h2>
 
-    <HoelzchenFolge v-if="frage.folge" :folge="frage.folge" :ohne-gesucht="!frage.legen && frage.zahl === undefined" />
+    <HoelzchenReihe v-if="frage.reihe" :folge="frage.reihe" />
+    <HoelzchenFolge v-else-if="frage.folge" :folge="frage.folge" :ohne-gesucht="!frage.legen && frage.zahl === undefined" />
 
     <!-- Hölzchen legen -->
     <template v-if="frage.legen && frage.folge">

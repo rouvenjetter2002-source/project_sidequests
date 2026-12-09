@@ -813,6 +813,8 @@ export interface CheckInFrage {
   term?: { a: number; b: number; variable: 'n' | 'x' }
   /** Das Kind wählt eine Antwort; richtig = Nummer der richtigen Antwort (ab 0) */
   wahl?: { antworten: string[]; richtig: number }
+  /** Bild als Figurenreihe (Gruppen, Zahlenfolge, gesuchte Figur) statt der einfachen Figurenfolge */
+  reihe?: GrundlageFolge
   /** Der Rechenweg in ein bis zwei Sätzen (wird im Feedback gezeigt) */
   weg: string
 }
@@ -959,6 +961,14 @@ export interface LektionLauf {
   grundlagen?: Record<string, GrundlageStand>
   /** Ergebnis der Lernkontrolle pro Lernziel (ersetzt danach die Farben des Check-Ins) */
   kontrolleErgebnis?: Record<string, 'gut' | 'fast' | 'noch'>
+  /** Lernkontrolle: wie viele Fragen pro Lernziel richtig waren */
+  kontrolleZahlen?: Record<string, CheckInErgebnis>
+  /** Lernkontrolle: Zufallszahl für die Zahlen (pro Durchgang neu) */
+  kontrolleSamen?: number
+  /** Lernkontrolle: die Antworten (Frage → Antwort), damit man vor- und zurückblättern kann */
+  kontrolleAntworten?: Record<string, string>
+  /** Rückblick auf die letzte abgeschlossene Lernkontrolle */
+  kontrolleRueckblick?: CheckInRueckblick[]
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
