@@ -24,6 +24,7 @@ import {
   quizBelohnungSetzen,
   quizBildAdresse,
   quizErklaerungKarte,
+  quizNamenSetzen,
   quizErklaerungZeigen,
   quizErklaerungenSetzen,
   quizGrundkursThemen,
@@ -69,6 +70,8 @@ const coins1 = ref('20')
 const coins2 = ref('10')
 const coins3 = ref('5')
 const belohnungText = computed(() => `Platz 1: ${coins1.value}, Platz 2: ${coins2.value}, Platz 3: ${coins3.value} Coins`)
+const namenZeigen = ref('ja')
+const NAMEN_WAHL = [{ id: 'ja', label: 'Ja, Namen zeigen' }, { id: 'nein', label: 'Nein, nur die Anzahl' }]
 const sekunden = ref('20')
 const ladeFehler = ref('')
 const startFehler = ref('')
@@ -178,6 +181,7 @@ async function starten() {
         fragen.map(({ erklaerung: _e, ...frage }) => frage),
       )
     }
+    await quizNamenSetzen(id, namenZeigen.value === 'ja').catch(() => undefined)
     await quizBelohnungSetzen(id, [Number(coins1.value), Number(coins2.value), Number(coins3.value)])
     /* Fehlt eine Erklärung oder klappt das Speichern nicht, läuft das Quiz trotzdem */
     if (erklaerungen.some((e) => e)) await quizErklaerungenSetzen(id, erklaerungen).catch(() => undefined)
@@ -390,12 +394,18 @@ watch(
         <!-- 5. Start -->
         <div v-else class="schritt">
           <h2>Bereit?</h2>
+          <fieldset class="gruppe">
+            <legend>Namen an der Tafel</legend>
+            <AppPillGroup v-model="namenZeigen" :optionen="NAMEN_WAHL" label="Namen an der Tafel" />
+            <p class="leise klein">Die Tafel zeigt dann, wer schon geantwortet hat und wer noch nicht. Ob jemand richtig oder falsch liegt, steht nie vorne.</p>
+          </fieldset>
           <dl class="zusammen">
             <div><dt>Klasse</dt><dd>{{ klasseName }}</dd></div>
             <div><dt>Thema</dt><dd>{{ themaName }}</dd></div>
             <div v-if="quelle === 'grund'"><dt>Stufe</dt><dd>{{ stufeText }}</dd></div>
             <div><dt>Fragen</dt><dd>{{ anzahl }}, je {{ sekunden }} Sekunden</dd></div>
             <div><dt>Coins</dt><dd>{{ belohnungText }}</dd></div>
+            <div><dt>Namen an der Tafel</dt><dd>{{ namenZeigen === 'ja' ? 'Ja' : 'Nein' }}</dd></div>
           </dl>
           <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
         </div>

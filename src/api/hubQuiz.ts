@@ -56,6 +56,8 @@ export interface QuizLehrerStand {
   erklaerungOffen: boolean
   /** Welche Karte der Erklärung die Lehrperson gerade zeigt (0 = erste) */
   erklaerungKarte: number
+  /** Zeigt die Tafel die Namen (wer schon geantwortet hat)? */
+  namenZeigen: boolean
   /** Die ersten drei Plätze (nur am Ende) */
   podest: QuizPodestPlatz[] | null
 }
@@ -178,3 +180,6 @@ export async function quizBildAdresse(b: QuizFrage['bild'], sekunden = 3600): Pr
 
 export const quizErklaerungKarte = (quizId: string, karte: number) =>
   aufrufen<void>('hub_quiz_erklaerung_karte', { p_quiz: quizId, p_karte: karte })
+
+export const quizNamenSetzen = (quizId: string, zeigen: boolean) =>
+  aufrufen<void>('hub_quiz_namen_setzen', { p_quiz: quizId, p_zeigen: zeigen })
