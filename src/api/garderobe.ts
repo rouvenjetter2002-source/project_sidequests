@@ -75,6 +75,8 @@ export const KATALOG: Gegenstand[] = [
   { id: 'hintergrund-eishoehle', kategorie: 'hintergrund', name: 'Eishöhle', seltenheit: 'selten', quelle: 'shop', text: 'Grünes Licht in einer Höhle aus Eis.' },
   { id: 'hintergrund-duenen', kategorie: 'hintergrund', name: 'Dünen', seltenheit: 'selten', quelle: 'shop', text: 'Goldenes Licht über einer Wüste aus Sand.' },
   { id: 'hintergrund-wald', kategorie: 'hintergrund', name: 'Wald', seltenheit: 'selten', quelle: 'shop', text: 'Sonnenstrahlen fallen durch einen alten Wald.' },
+  { id: 'hintergrund-strand', kategorie: 'hintergrund', name: 'Strand', seltenheit: 'selten', quelle: 'shop', text: 'Türkisfarbenes Wasser und Palmen am Strand.' },
+  { id: 'hintergrund-wiese', kategorie: 'hintergrund', name: 'Blumenwiese', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Eine bunte Wiese mit Blumen und einem See.' },
   basis('rahmen-keiner', 'rahmen', 'Kein Rahmen', 'Die Karte hat keinen Rahmen.'),
   { id: 'rahmen-glas', kategorie: 'rahmen', name: 'Glasrand', seltenheit: 'selten', quelle: 'shop', text: 'Die ganze Karte wirkt wie unter Glas.' },
   { id: 'rahmen-glow', kategorie: 'rahmen', name: 'Farbglühen', seltenheit: 'episch', quelle: 'shop', text: 'Ein starkes Leuchten, das langsam die Farbe wechselt.' },
