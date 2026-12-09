@@ -108,7 +108,7 @@ const figurVon = (t: QuizTeilnehmer) => {
 .zeit__zahl { min-width: 2.2ch; font-size: 3.2rem; font-weight: 800; text-align: right; line-height: 1; transition: color 0.3s; }
 .zeit__zahl--knapp { color: #ff6b6b; }
 .zeit__balken { flex: 1; height: 1.4rem; border-radius: 0.7rem; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
-.zeit__fuell { display: block; height: 100%; border-radius: inherit; background: var(--aufg-antwort-a-1); transition: width 0.12s linear, background 0.4s; }
+.zeit__fuell { display: block; height: 100%; border-radius: inherit; background: var(--aufg-antwort-a-1); transition: background 0.4s; }
 .zeit__fuell--knapp { background: #ff5252; }
 .frage-zeile { display: flex; align-items: center; gap: 2rem; }
 .frage-zeile--bild { justify-content: space-between; }

@@ -219,16 +219,23 @@ function taste(e: KeyboardEvent) {
   const ziel = e.target as HTMLElement | null
   if (ziel && (ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.tagName === 'BUTTON' || ziel.isContentEditable)) return
   const s = stand.value
-  if (!s || s.status === 'lobby' || s.status === 'ende' || vorlauf.value || s.erklaerungOffen) return
+  if (!s || s.status === 'lobby' || s.status === 'ende' || vorlauf.value) return
+  /* Bei offener Erklärung gehört der Pfeil rechts den Erklärungskarten */
+  if (s.erklaerungOffen && e.key === 'ArrowRight') return
   e.preventDefault()
-  if (s.status === 'auswertung' && phase.value === 'antworten') {
-    phase.value = 'rangliste'
-    return
-  }
-  void weiter()
+  leisteZeigen()
+  hauptKlick()
 }
-onMounted(() => window.addEventListener('keydown', taste))
-onBeforeUnmount(() => window.removeEventListener('keydown', taste))
+onMounted(() => {
+  window.addEventListener('keydown', taste)
+  document.addEventListener('fullscreenchange', vollbildGeaendert)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', taste)
+  document.removeEventListener('fullscreenchange', vollbildGeaendert)
+  if (leisteTimer) clearTimeout(leisteTimer)
+  if (document.fullscreenElement) void document.exitFullscreen()
+})
 
 async function beenden() {
   if (!quizId.value) return
@@ -280,18 +287,20 @@ const podest = computed(() => {
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 /* Während der Frage nach Namen geordnet, damit niemand den Stand der Rangliste erraten kann */
 const nachName = computed(() => [...rangliste.value].sort((a, b) => a.name.localeCompare(b.name, 'de-CH')))
-/* Auswertung in Schritten: erst die Antworten, nach ein paar Sekunden von selbst die Rangliste */
+/* Auswertung: erst bleibt die Frage mit den Ergebnissen stehen, die Rangliste kommt erst auf Klick der Lehrperson */
 const phase = ref<'antworten' | 'rangliste'>('antworten')
-let phasenTimer: ReturnType<typeof setTimeout> | null = null
 watch(
   () => (stand.value?.status === 'auswertung' ? `a${stand.value.nr}` : ''),
-  (k) => {
-    if (phasenTimer) clearTimeout(phasenTimer)
-    phase.value = 'antworten'
-    if (k) phasenTimer = setTimeout(() => { phase.value = 'rangliste' }, 5000)
-  },
+  () => { phase.value = 'antworten' },
 )
-onBeforeUnmount(() => { if (phasenTimer) clearTimeout(phasenTimer) })
+async function zurRangliste() {
+  phase.value = 'rangliste'
+  /* Eine offene Erklärung schliesst sich, damit auch die Kinder wieder den Stand sehen */
+  if (stand.value?.erklaerungOffen && quizId.value) {
+    await quizErklaerungZeigen(quizId.value, false).catch(() => undefined)
+    await jetzt()
+  }
+}
 /* Punkte vor der Frage: Wird gemerkt, solange die Frage läuft, damit die Rangliste zeigen kann, wer aufgestiegen ist */
 const vorherPunkte = ref<Record<string, number>>({})
 let vorherNr = -1
@@ -315,6 +324,37 @@ const weiterText = computed(() => {
   if (s.status === 'frage') return 'Frage beenden'
   return letzte.value ? 'Zum Ergebnis' : 'Nächste Frage'
 })
+const hauptText = computed(() => {
+  const s = stand.value
+  if (!s) return ''
+  if (weiterLaeuft.value) return 'Einen Moment …'
+  if (s.status === 'ende') return 'Neues Quiz'
+  if (s.status === 'auswertung' && phase.value === 'antworten') return 'Zur Rangliste'
+  return weiterText.value
+})
+function hauptKlick() {
+  const s = stand.value
+  if (!s) return
+  if (s.status === 'ende') void neuesQuiz()
+  else if (s.status === 'auswertung' && phase.value === 'antworten') void zurRangliste()
+  else void weiter()
+}
+/* Steuerleiste: blendet sich während der Frage aus, sobald die Maus ruht */
+const leisteSichtbar = ref(true)
+let leisteTimer: ReturnType<typeof setTimeout> | null = null
+function leisteZeigen() {
+  leisteSichtbar.value = true
+  if (leisteTimer) clearTimeout(leisteTimer)
+  const s = stand.value?.status
+  if (s === 'frage' || s === 'auswertung') leisteTimer = setTimeout(() => { leisteSichtbar.value = false }, 3500)
+}
+watch(() => stand.value?.status, leisteZeigen)
+const istVollbild = ref(false)
+const vollbildGeaendert = () => { istVollbild.value = !!document.fullscreenElement }
+function vollbildUmschalten() {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void document.documentElement.requestFullscreen?.().catch(() => undefined)
+}
 
 /* Bild der Frage (nur die Adresse, das Bild lädt der Browser) */
 const bildUrl = ref<string | undefined>()
@@ -467,21 +507,17 @@ watch(
       <p v-if="!stand && !abfrageFehler" class="leise">Quiz wird geladen …</p>
       <p v-else-if="!stand" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ abfrageFehler }}</p>
 
-      <template v-else>
-        <header class="kopf">
-          <div>
-            <h1>{{ stand.thema }}</h1>
-            <p class="leise">
-              <template v-if="stand.status === 'lobby'">Warte, bis alle Kinder dabei sind.</template>
-              <template v-else-if="stand.status === 'ende'">Das Quiz ist fertig.</template>
-              <template v-else>Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</template>
-            </p>
-          </div>
-          <AppButton v-if="stand.status !== 'ende'" text="Quiz abbrechen" variante="sekundaer" @click="beenden" />
-        </header>
+      <Teleport v-else to="body">
+        <div class="tafel-voll" :class="`tafel-voll--${stand.status}`" @mousemove="leisteZeigen" @pointerdown="leisteZeigen">
+          <header class="tafel-voll__kopf">
+            <span class="tafel-voll__thema">{{ stand.thema }}</span>
+            <span v-if="stand.status !== 'lobby' && stand.status !== 'ende'" class="tafel-voll__nr">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
+            <span v-else-if="stand.status === 'lobby'" class="tafel-voll__nr">Warte, bis alle Kinder dabei sind</span>
+          </header>
 
-        <p v-if="abfrageFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Verbindung: {{ abfrageFehler }}</p>
+          <p v-if="abfrageFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Verbindung: {{ abfrageFehler }}</p>
 
+          <main class="tafel-voll__inhalt">
         <!-- Lobby -->
         <div v-if="stand.status === 'lobby'" class="lobby">
           <div class="lobby__hinweis">
@@ -514,41 +550,38 @@ watch(
             :teilnehmer="nachName"
             :namen-zeigen="stand.namenZeigen"
           />
-          <div class="leiste">
-            <p class="leise klein">Leertaste oder Pfeil rechts beendet die Frage.</p>
-          </div>
-          <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
         </template>
 
-        <!-- Auswertung an der Tafel: erst die Antworten, dann die Rangliste, auf Wunsch die Erklärung -->
+        <!-- Auswertung an der Tafel: die Frage bleibt stehen, auf Wunsch die Erklärung darunter; erst auf Klick die Rangliste -->
         <template v-else-if="stand.status === 'auswertung' && stand.frage">
-          <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung" data-thema="schueler">
-            <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="tafel" @karte="erklaerungKarteMelden" />
-          </div>
-          <QuizTafelFrage
-            v-else-if="phase === 'antworten'"
-            :frage="stand.frage"
-            :bild-url="bildUrl"
-            :nr="stand.nr"
-            :anzahl="stand.anzahl"
-            :thema="stand.thema"
-            :countdown="0"
-            :anteil="0"
-            :teilnehmer="nachName"
-            :namen-zeigen="false"
-            :auswertung="{ richtig: stand.frage.richtig ?? [], verteilung: stand.verteilung ?? {}, richtigAnzahl: stand.richtigAnzahl ?? 0 }"
-          />
-          <QuizTafelRangliste v-else :key="`rl${stand.nr}`" :liste="mitPlatz" :vorher="vorherPunkte" />
-          <div v-if="phase === 'rangliste'" class="erklaerung-leiste">
-            <AppButton
-              v-if="stand.erklaerung"
-              :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
-              :variante="stand.erklaerungOffen ? 'sekundaer' : 'primaer'"
-              :gesperrt="erklaerungLaeuft"
-              @click="erklaerungUmschalten"
+          <template v-if="phase === 'antworten'">
+            <QuizTafelFrage
+              :frage="stand.frage"
+              :bild-url="bildUrl"
+              :nr="stand.nr"
+              :anzahl="stand.anzahl"
+              :thema="stand.thema"
+              :countdown="0"
+              :anteil="0"
+              :teilnehmer="nachName"
+              :namen-zeigen="false"
+              :auswertung="{ richtig: stand.frage.richtig ?? [], verteilung: stand.verteilung ?? {}, richtigAnzahl: stand.richtigAnzahl ?? 0 }"
             />
-            <p v-else class="leise klein">Zu dieser Frage gibt es keine Erklärung.</p>
-          </div>
+            <div class="erklaerung-leiste">
+              <AppButton
+                v-if="stand.erklaerung"
+                :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
+                :variante="stand.erklaerungOffen ? 'sekundaer' : 'primaer'"
+                :gesperrt="erklaerungLaeuft"
+                @click="erklaerungUmschalten"
+              />
+              <p v-else class="leise klein">Zu dieser Frage gibt es keine Erklärung.</p>
+            </div>
+            <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung" data-thema="schueler">
+              <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="tafel" @karte="erklaerungKarteMelden" />
+            </div>
+          </template>
+          <QuizTafelRangliste v-else :key="`rl${stand.nr}`" :liste="mitPlatz" :vorher="vorherPunkte" />
         </template>
 
         <!-- Ende -->
@@ -573,12 +606,16 @@ watch(
           <p v-if="podest.length > 0" class="leise klein">Die Coins sind den Kindern gutgeschrieben.</p>
         </div>
 
-        <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
-        <div class="knoepfe">
-          <AppButton v-if="stand.status === 'ende'" text="Neues Quiz" @click="neuesQuiz" />
-          <AppButton v-else :text="weiterLaeuft ? 'Einen Moment …' : weiterText" :gesperrt="weiterLaeuft" @click="weiter" />
+            <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
+          </main>
+
+          <nav class="steuerleiste" :class="{ 'steuerleiste--weg': !leisteSichtbar }" aria-label="Steuerung">
+            <AppButton :text="istVollbild ? 'Vollbild beenden' : 'Vollbild'" variante="sekundaer" @click="vollbildUmschalten" />
+            <AppButton :text="hauptText" :gesperrt="weiterLaeuft" @click="hauptKlick" />
+            <AppButton v-if="stand.status !== 'ende'" text="Quiz abbrechen" variante="sekundaer" @click="beenden" />
+          </nav>
         </div>
-      </template>
+      </Teleport>
     </template>
   </section>
 </template>
@@ -1075,4 +1112,37 @@ watch(
 @media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }
 
 .leiste { display: flex; align-items: center; gap: var(--abstand-4); }
+
+/* ---------- Vollbild-Tafel ---------- */
+.tafel-voll {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 1.2rem clamp(1rem, 4vw, 3.5rem) 6rem;
+  overflow-y: auto;
+  color: #fff;
+  background: radial-gradient(90% 70% at 50% 0%, #1a2d52 0%, #0b1428 55%, #050914 100%);
+}
+.tafel-voll__kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.5rem; font-weight: 700; color: #b8c7e0; }
+.tafel-voll__thema { color: #fff; font-size: 1.9rem; }
+.tafel-voll__inhalt { display: flex; flex-direction: column; gap: 1.2rem; width: 100%; max-width: 90rem; margin-inline: auto; flex: 1; }
+.steuerleiste {
+  position: fixed;
+  left: 50%;
+  bottom: 1.2rem;
+  z-index: 101;
+  display: flex;
+  gap: var(--abstand-3);
+  padding: var(--abstand-3);
+  border-radius: 1.2rem;
+  background: rgba(8, 14, 28, 0.86);
+  box-shadow: 0 0.6rem 2rem rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transform: translateX(-50%);
+  transition: opacity 0.4s, transform 0.4s;
+}
+.steuerleiste--weg { opacity: 0; pointer-events: none; transform: translate(-50%, 1rem); }
+@media (prefers-reduced-motion: reduce) { .steuerleiste { transition: none; } }
 </style>
