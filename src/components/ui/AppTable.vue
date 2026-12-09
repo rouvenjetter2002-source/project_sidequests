@@ -109,12 +109,41 @@ th {
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
   text-align: left;
+  overflow-wrap: break-word;
+  hyphens: auto;
   border-bottom: var(--linie-duenn) solid var(--farbe-rand);
 }
 
 td {
   padding: var(--abstand-3) var(--abstand-4);
   border-bottom: var(--linie-duenn) solid var(--farbe-linie);
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+
+/* Erste Spalte (Name): bleibt ganz auf einer Zeile und beim Scrollen sichtbar */
+th:first-child,
+td:first-child {
+  position: sticky;
+  left: 0;
+  white-space: nowrap;
+  font-weight: var(--gewicht-halbfett);
+}
+
+td:first-child {
+  background: var(--farbe-flaeche);
+}
+
+th:first-child {
+  z-index: 2;
+}
+
+tbody tr:nth-child(even) td {
+  background: var(--farbe-flaeche-hover);
+}
+
+tbody tr:hover td {
+  background: var(--farbe-kopf);
 }
 
 tbody tr:last-child td {

@@ -292,10 +292,11 @@ async function loeschen() {
 .kachel__name {
   display: block;
   padding-right: var(--hoehe-bedienelement);
-  font-size: var(--text-seite);
+  font-size: var(--text-kachel);
   font-weight: var(--gewicht-fett);
   line-height: var(--zeilenhoehe-eng);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .kachel__anzahl {

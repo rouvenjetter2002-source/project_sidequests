@@ -376,10 +376,11 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
 .kachel__name {
   padding-right: var(--hoehe-bedienelement);
-  font-size: var(--text-seite);
+  font-size: var(--text-kachel);
   font-weight: var(--gewicht-fett);
   line-height: var(--zeilenhoehe-eng);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .kachel__anzahl {

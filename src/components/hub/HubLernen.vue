@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Fortschritt «Lernen»: pro Lektion, wo jedes Kind steht, auf welchem Niveau und wie die Lernziele sitzen */
 import { computed, ref, watch } from 'vue'
-import AppPillGroup from '../ui/AppPillGroup.vue'
+import AppAufklapp from '../ui/AppAufklapp.vue'
 import AppTable, { type Spalte } from '../ui/AppTable.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
@@ -23,7 +23,6 @@ import {
 const props = defineProps<{ klasse: HubKlasse }>()
 
 const lektionen = ref<Lektion[]>([])
-const lektionId = ref('')
 const kinder = ref<HubSchueler[]>([])
 const stand = ref<LernenZeile[]>([])
 const laedt = ref(true)
@@ -37,7 +36,6 @@ watch(
     try {
       /* Bisher gibt es Lektionen nur für Mathe, Thema «Terme und Variablen» */
       lektionen.value = await api.getLektionen('mathe', 'm6')
-      if (!lektionen.value.some((l) => l.id === lektionId.value)) lektionId.value = lektionen.value[0]?.id ?? ''
       kinder.value = await hubSchuelerLaden(id)
       stand.value = await hubLektionenStandLaden(id)
     } catch (e) {
@@ -49,8 +47,6 @@ watch(
   { immediate: true },
 )
 
-const pillen = computed(() => lektionen.value.map((l) => ({ id: l.id, label: l.name })))
-const lektion = computed(() => lektionen.value.find((l) => l.id === lektionId.value))
 const spalten: Spalte[] = [
   { key: 'name', label: 'Name' },
   { key: 'niveau', label: 'Niveau' },
@@ -59,15 +55,16 @@ const spalten: Spalte[] = [
 ]
 const zeilen = computed(() => kinder.value.map((k) => ({ id: k.id, name: anzeigename(k) })))
 
-const zeileVon = (kindId: string) => neuesteZeile(stand.value, kindId, lektionId.value)
+const zeileVon = (kindId: string, l: Lektion) => neuesteZeile(stand.value, kindId, l.id)
+const kinderAnzahl = (l: Lektion) => kinder.value.filter((k) => zeileVon(k.id, l)).length
 const niveauName = (z: LernenZeile | undefined) => NIVEAUS.find((n) => n.id === z?.niveau)?.name ?? '–'
 /** Lernziele des Niveaus, auf dem das Kind arbeitet (sonst alle der Lektion) */
-function zieleVon(z: LernenZeile | undefined): { id: string; name: string }[] {
-  const ids = z ? (lektion.value?.niveaus[z.niveau].lernziele ?? []) : (lektion.value?.lernziele ?? [])
-  return ids.map((id) => ({ id, name: LERNZIELE.find((l) => l.id === id)?.name ?? id }))
+function zieleVon(z: LernenZeile | undefined, l: Lektion): { id: string; name: string }[] {
+  const ids = z ? (l.niveaus[z.niveau].lernziele ?? []) : l.lernziele
+  return ids.map((id) => ({ id, name: LERNZIELE.find((x) => x.id === id)?.name ?? id }))
 }
 const STUFE_TEXT = { gut: 'sitzt', fast: 'fast', noch: 'noch nicht' } as const
-const erreicht = (z: LernenZeile | undefined) => zieleVon(z).filter((l) => lernzielStufe(z, l.id) === 'gut').length
+const erreicht = (z: LernenZeile | undefined, l: Lektion) => zieleVon(z, l).filter((x) => lernzielStufe(z, x.id) === 'gut').length
 </script>
 
 <template>
@@ -79,30 +76,35 @@ const erreicht = (z: LernenZeile | undefined) => zieleVon(z).filter((l) => lernz
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
     <p v-else-if="lektionen.length === 0" class="leise">Es gibt noch keine Lektionen.</p>
     <template v-else>
-      <AppPillGroup v-model="lektionId" :optionen="pillen" label="Lektion wählen" />
-      <AppTable :spalten="spalten" :zeilen="zeilen" zeilen-key="id" :beschriftung="`Lernstand der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">
-        <template #zelle-niveau="{ zeile }">{{ niveauName(zeileVon((zeile as { id: string }).id)) }}</template>
-        <template #zelle-stand="{ zeile }">{{ lernenStandText(zeileVon((zeile as { id: string }).id)) }}</template>
-        <template #zelle-ziele="{ zeile }">
-          <template v-if="zeileVon((zeile as { id: string }).id)">
-            <span class="anzahl">{{ erreicht(zeileVon((zeile as { id: string }).id)) }} von {{ zieleVon(zeileVon((zeile as { id: string }).id)).length }}</span>
-            <ul class="ziele">
-              <li
-                v-for="l in zieleVon(zeileVon((zeile as { id: string }).id))"
-                :key="l.id"
-                class="ziel"
-                :class="`ziel--${lernzielStufe(zeileVon((zeile as { id: string }).id), l.id) ?? 'offen'}`"
-                :title="`${l.name}: ${STUFE_TEXT[lernzielStufe(zeileVon((zeile as { id: string }).id), l.id) ?? 'noch'] ?? ''}`"
-              >
-                <span class="ziel__punkt" aria-hidden="true" />
-                {{ l.name }}
-                <span class="nur-vorlesen">: {{ lernzielStufe(zeileVon((zeile as { id: string }).id), l.id) ? STUFE_TEXT[lernzielStufe(zeileVon((zeile as { id: string }).id), l.id)!] : 'noch nicht gemacht' }}</span>
-              </li>
-            </ul>
-          </template>
-          <span v-else class="leise">–</span>
-        </template>
-      </AppTable>
+      <AppAufklapp titel="Mathe" zusatz="1 Thema" offen>
+        <AppAufklapp titel="Terme und Variablen" :zusatz="lektionen.length === 1 ? '1 Lektion' : `${lektionen.length} Lektionen`" :ebene="2" offen>
+          <AppAufklapp v-for="l in lektionen" :key="l.id" :titel="l.name" :zusatz="`${kinderAnzahl(l)} von ${kinder.length} Kindern gestartet`" :ebene="2">
+            <AppTable :spalten="spalten" :zeilen="zeilen" zeilen-key="id" :beschriftung="`${l.name}: Lernstand der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">
+              <template #zelle-niveau="{ zeile }">{{ niveauName(zeileVon((zeile as { id: string }).id, l)) }}</template>
+              <template #zelle-stand="{ zeile }">{{ lernenStandText(zeileVon((zeile as { id: string }).id, l)) }}</template>
+              <template #zelle-ziele="{ zeile }">
+                <template v-if="zeileVon((zeile as { id: string }).id, l)">
+                  <span class="anzahl">{{ erreicht(zeileVon((zeile as { id: string }).id, l), l) }} von {{ zieleVon(zeileVon((zeile as { id: string }).id, l), l).length }}</span>
+                  <ul class="ziele">
+                    <li
+                      v-for="x in zieleVon(zeileVon((zeile as { id: string }).id, l), l)"
+                      :key="x.id"
+                      class="ziel"
+                      :class="`ziel--${lernzielStufe(zeileVon((zeile as { id: string }).id, l), x.id) ?? 'offen'}`"
+                      :title="`${x.name}: ${STUFE_TEXT[lernzielStufe(zeileVon((zeile as { id: string }).id, l), x.id) ?? 'noch'] ?? ''}`"
+                    >
+                      <span class="ziel__punkt" aria-hidden="true" />
+                      {{ x.name }}
+                      <span class="nur-vorlesen">: {{ lernzielStufe(zeileVon((zeile as { id: string }).id, l), x.id) ? STUFE_TEXT[lernzielStufe(zeileVon((zeile as { id: string }).id, l), x.id)!] : 'noch nicht gemacht' }}</span>
+                    </li>
+                  </ul>
+                </template>
+                <span v-else class="leise">–</span>
+              </template>
+            </AppTable>
+          </AppAufklapp>
+        </AppAufklapp>
+      </AppAufklapp>
       <p class="leise klein">Ein grüner Punkt heisst «sitzt», gelb «fast», rot «noch nicht». Nach der Lernkontrolle zählt ihr Ergebnis, vorher das Ergebnis des Check-Ins. Ein grauer Punkt heisst, dass das Lernziel noch nicht gemacht wurde.</p>
     </template>
   </section>
