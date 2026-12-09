@@ -41,6 +41,7 @@ async function absenden() {
       <form class="formular" novalidate @submit.prevent="absenden">
         <AppInput v-model="email" label="E-Mail-Adresse" typ="email" autocomplete="email" pflicht />
         <AppInput v-model="passwort" label="Passwort" typ="password" autocomplete="current-password" pflicht />
+        <RouterLink to="/lehrperson/passwort-vergessen" class="vergessen">Passwort vergessen?</RouterLink>
 
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />

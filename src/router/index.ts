@@ -78,6 +78,17 @@ export const router = createRouter({
       component: () => import('../pages/LehrerRegistrierenPage.vue'),
       meta: { titel: 'Konto erstellen', nurAbgemeldet: true },
     },
+    {
+      path: '/lehrperson/passwort-vergessen',
+      component: () => import('../pages/LehrerPasswortVergessenPage.vue'),
+      meta: { titel: 'Passwort vergessen', nurAbgemeldet: true },
+    },
+    /* Ziel des Links aus der E-Mail. Supabase meldet die Person dabei an, darum kein «nurAbgemeldet». */
+    {
+      path: '/lehrperson/neues-passwort',
+      component: () => import('../pages/LehrerNeuesPasswortPage.vue'),
+      meta: { titel: 'Neues Passwort' },
+    },
     /* Alter Lehrer-Bereich, bleibt zum Testen */
     {
       path: '/lehrperson-test',

@@ -86,3 +86,10 @@
   min-height: var(--hoehe-bedienelement);
   margin-top: var(--abstand-4);
 }
+
+/* «Passwort vergessen?» rechtsbündig direkt unter dem Passwort-Feld */
+.vergessen {
+  align-self: flex-end;
+  margin-top: calc(-1 * var(--abstand-2));
+  font-size: var(--text-klein);
+}
