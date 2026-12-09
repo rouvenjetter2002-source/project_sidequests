@@ -124,6 +124,8 @@ const uhr = useQuizUhr(stand)
 const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
 const countdown = computed(() => restSekunden(uhr.rest.value))
 const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand.value?.sekunden ?? 1) * 100)}%`)
+/* Letzte 5 Sekunden: Zahl und Balken werden rot */
+const knapp = computed(() => stand.value?.status === 'frage' && !vorlauf.value && uhr.rest.value !== null && uhr.rest.value <= 5)
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 
 /* Bild der Frage */
@@ -152,7 +154,7 @@ watch(
     <p v-else-if="!stand" class="meldung" role="alert">{{ fehler }}</p>
 
     <template v-else>
-      <div class="karte">
+      <div class="karte" :class="{ 'karte--knapp': knapp }">
         <p class="kopf">
           <span>{{ stand.thema }}</span>
           <span v-if="stand.status === 'frage' || stand.status === 'auswertung'">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
@@ -161,6 +163,7 @@ watch(
 
         <!-- Lobby -->
         <div v-if="stand.status === 'lobby'" class="mitte">
+          <span class="lobby__ring" aria-hidden="true"><i /><i /><b>✓</b></span>
           <h1>Du bist dabei!</h1>
           <p class="gross">Gleich geht es los. Warte, bis die Lehrperson das Quiz beginnt.</p>
           <p class="klein">{{ stand.teilnehmerZahl }} {{ stand.teilnehmerZahl === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
@@ -173,8 +176,8 @@ watch(
         <!-- Frage -->
         <template v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage">
           <div v-if="stand.status === 'frage'" class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
-            <span class="zeit__zahl">{{ countdown }}</span>
-            <span class="zeit__balken"><span class="zeit__fuell" :style="{ width: zeitBreite }" /></span>
+            <span class="zeit__zahl" :class="{ 'zeit__zahl--knapp': knapp }">{{ countdown }}</span>
+            <span class="zeit__balken"><span class="zeit__fuell" :class="{ 'zeit__fuell--knapp': knapp }" :style="{ width: zeitBreite }" /></span>
           </div>
           <h1 class="frage"><BruchText :text="stand.frage.frage" /></h1>
           <p v-if="quizHilfeText(stand.frage) && stand.status === 'frage'" class="klein">{{ quizHilfeText(stand.frage) }}</p>
@@ -211,6 +214,7 @@ watch(
 
           <!-- Auswertung -->
           <div v-if="stand.status === 'auswertung'" class="auswertung" :class="{ 'auswertung--richtig': stand.richtig, 'auswertung--falsch': !stand.richtig }" role="status">
+            <span class="auswertung__zeichen" aria-hidden="true">{{ stand.richtig ? '✓' : stand.beantwortet ? '✕' : '–' }}</span>
             <p class="auswertung__titel">
               <template v-if="stand.richtig">Richtig! +<ZaehlZahl :wert="stand.punkteDiese ?? 0" :dauer="800" /> Punkte</template>
               <template v-else-if="stand.beantwortet">Leider falsch.</template>
@@ -230,7 +234,7 @@ watch(
           <div v-if="bestePlatz.length" class="rang">
             <h2 class="rang__titel">Rangliste</h2>
             <ol class="beste" aria-label="Die Besten">
-              <li v-for="(b, i) in bestePlatz" :key="i"><span class="beste__platz">{{ b.platz }}</span> {{ b.name }} <span class="beste__punkte">{{ b.punkte }}</span></li>
+              <li v-for="(b, i) in bestePlatz" :key="i" :class="`beste--${b.platz}`"><span class="beste__platz">{{ b.platz }}</span> {{ b.name }} <span class="beste__punkte">{{ b.punkte }}</span></li>
               <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ stand.rang }}</span> Du <span class="beste__punkte">{{ stand.punkte }}</span></li>
             </ol>
           </div>
@@ -677,5 +681,54 @@ watch(
   .mitte h1 {
     font-size: 26px;
   }
+}
+
+/* ---------- Feinschliff wie an der Tafel (Aufbau und Farben bleiben wie im Solo-Modus) ---------- */
+.quiz { position: relative; }
+.karte { position: relative; animation: quiz-rein 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both; box-shadow: var(--aufg-buehne-schatten), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.karte--knapp { animation: quiz-rein 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both, quiz-knapp 1s ease-in-out infinite; }
+@keyframes quiz-rein { from { opacity: 0; transform: translateY(14px); } }
+@keyframes quiz-knapp { 0%, 100% { box-shadow: var(--aufg-buehne-schatten), inset 0 0 0 1px rgba(255, 255, 255, 0.1); } 50% { box-shadow: var(--aufg-buehne-schatten), inset 0 0 0 3px var(--aufg-falsch-rand), 0 0 28px var(--aufg-falsch-rand); } }
+
+.zeit__zahl { transition: color 0.3s; }
+.zeit__zahl--knapp { color: var(--aufg-falsch-rand); }
+.zeit__balken { height: 16px; border-radius: 8px; }
+.zeit__fuell { border-radius: inherit; box-shadow: 0 0 14px var(--aufg-antwort-a-1); transition: width 0.3s linear, background 0.4s, box-shadow 0.4s; }
+.zeit__fuell--knapp { background: var(--aufg-falsch-rand); box-shadow: 0 0 14px var(--aufg-falsch-rand); }
+
+.antwort { box-shadow: 0 4px 0 var(--kante), inset 0 2px 0 rgba(255, 255, 255, 0.35); transition: transform 0.12s, opacity 0.5s, box-shadow 0.12s; animation: quiz-antwort 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.antwort:nth-child(2) { animation-delay: 60ms; }
+.antwort:nth-child(3) { animation-delay: 120ms; }
+.antwort:nth-child(4) { animation-delay: 180ms; }
+@keyframes quiz-antwort { from { opacity: 0; transform: translateY(12px) scale(0.95); } }
+.antwort:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--kante), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+.antwort--gewaehlt { transform: scale(1.02); box-shadow: 0 4px 0 var(--kante), 0 0 26px var(--a1); }
+.antwort--richtig { animation: quiz-richtig 1s ease-out both; box-shadow: 0 0 24px var(--aufg-richtig-ring); }
+@keyframes quiz-richtig { 35% { transform: scale(1.03); } }
+.antwort--falsch { box-shadow: 0 0 18px var(--aufg-falsch-ring); }
+
+.auswertung { position: relative; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 16px; padding: 16px 18px; background: rgba(255, 255, 255, 0.06); animation: quiz-pop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.auswertung--richtig { box-shadow: 0 0 34px rgba(80, 220, 130, 0.25); }
+.auswertung__zeichen { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--aufg-falsch-rand); color: var(--farbe-seite); font-size: 36px; font-weight: 800; animation: quiz-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.15s both; }
+.auswertung--richtig .auswertung__zeichen { background: var(--aufg-richtig-rand); }
+.auswertung > p { flex: 1 1 60%; }
+.auswertung > p:not(.auswertung__titel) { flex-basis: 100%; }
+@keyframes quiz-pop { from { opacity: 0; transform: scale(0.8); } }
+
+.beste li { padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.beste__platz { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
+.beste--1 .beste__platz, .beste--2 .beste__platz, .beste--3 .beste__platz { color: var(--farbe-seite); }
+.beste--1 .beste__platz { background: linear-gradient(180deg, #ffe27a, #d99a14); }
+.beste--2 .beste__platz { background: linear-gradient(180deg, #f2f5fa, #98a3b5); }
+.beste--3 .beste__platz { background: linear-gradient(180deg, #f0b27a, #b06a2c); }
+
+.lobby__ring { position: relative; display: grid; place-items: center; width: 100px; height: 100px; }
+.lobby__ring b { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(160deg, var(--aufg-richtig-rand), var(--aufg-antwort-a-1)); color: var(--farbe-seite); font-size: 42px; box-shadow: 0 0 26px var(--aufg-richtig-rand); }
+.lobby__ring i { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--aufg-richtig-rand); animation: quiz-welle 2.4s ease-out infinite; }
+.lobby__ring i:nth-child(2) { animation-delay: 1.2s; }
+@keyframes quiz-welle { from { transform: scale(0.75); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .karte, .karte--knapp, .antwort, .antwort--richtig, .auswertung, .auswertung__zeichen, .lobby__ring i { animation: none; }
 }
 </style>
