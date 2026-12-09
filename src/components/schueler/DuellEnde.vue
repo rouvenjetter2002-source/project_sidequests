@@ -44,8 +44,8 @@ defineEmits<{ revanche: []; fertig: [] }>()
 <style scoped>
 .ende { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-4); padding: var(--abstand-6) var(--abstand-4); border-radius: var(--radius-gross); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: var(--farbe-text-hell); text-align: center; }
 .titel { margin: 0; font-size: var(--text-seite); }
-.stand { display: flex; align-items: center; justify-content: center; gap: var(--abstand-5); flex-wrap: wrap; }
-.seite { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius-gross); border: 2px solid var(--thema-rand); }
+.stand { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--abstand-4); width: 100%; max-width: 420px; }
+.seite { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: var(--abstand-3) var(--abstand-4); border-radius: var(--radius-gross); border: 2px solid var(--thema-rand); }
 .seite--sieg { border-color: var(--k1); box-shadow: 0 0 0 2px var(--k1); }
 .seite__name { font-size: var(--text-normal); color: var(--thema-stufe); font-weight: 600; overflow-wrap: anywhere; }
 .seite__zahl { font-size: var(--text-seite); font-variant-numeric: tabular-nums; }
