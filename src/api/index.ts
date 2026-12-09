@@ -216,6 +216,10 @@ export interface Api {
   getGarderobe(schuelerId: Id): Promise<GarderobeStand>
   /** Einen Gegenstand ausrüsten. null, wenn es ihn nicht gibt, er nicht zu diesem Bereich gehört oder das Kind ihn nicht besitzt */
   ruesteAus(schuelerId: Id, kategorie: Kategorie, gegenstandId: string): Promise<Ausruestung | null>
+  /** Muss das Kind noch seine erste Figur wählen? (nur echte Kinder, beim ersten Anmelden) */
+  getStartfigurOffen(schuelerId: Id): Promise<boolean>
+  /** Erste Figur wählen (gratis, gleich ausgerüstet): «figur-katze», «figur-roboter» oder «figur-platzhalter». null, wenn es nicht klappt */
+  waehleStartfigur(schuelerId: Id, figurId: string): Promise<Ausruestung | null>
   /** Alles auf die Basis zurücksetzen */
   setzeAusruestungZurueck(schuelerId: Id): Promise<Ausruestung>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */

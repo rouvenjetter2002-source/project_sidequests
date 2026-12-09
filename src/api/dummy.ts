@@ -1093,6 +1093,9 @@ export const dummyApi: Api = {
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
     return Promise.resolve(kopie(ausruestungVon(schuelerId)))
   },
+  /* Beispiel-Kinder haben ihre Figur schon; die Wahl gibt es nur bei echten Kindern */
+  getStartfigurOffen: async () => false,
+  waehleStartfigur: async () => null,
   setzeAusruestungZurueck: (schuelerId) => {
     delete ausruestungen[schuelerId]
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)

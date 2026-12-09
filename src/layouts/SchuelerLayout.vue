@@ -5,6 +5,7 @@ import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, ech
 import { kindKey } from '../composables/angemeldetesKind'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
+import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
@@ -119,9 +120,32 @@ watch(
     }
     start.value = daten
     geladen.value = true
+    /* Erste Anmeldung: zuerst die Figur wählen */
+    startfigurOffen.value = !!echt && (await api.getStartfigurOffen(ECHTES_KIND_ID).catch(() => false))
   },
   { immediate: true },
 )
+
+const startfigurOffen = ref(false)
+const startfigurLaeuft = ref(false)
+const startfigurFehler = ref('')
+async function waehleStartfigur(figurId: string) {
+  if (startfigurLaeuft.value) return
+  startfigurLaeuft.value = true
+  startfigurFehler.value = ''
+  try {
+    const gewaehlt = await api.waehleStartfigur(ECHTES_KIND_ID, figurId)
+    if (!gewaehlt) {
+      startfigurFehler.value = 'Das hat nicht geklappt. Versuche es nochmals.'
+      return
+    }
+    const daten = await api.getSchuelerStart(ECHTES_KIND_ID)
+    if (daten && kind.value) startRoh.value = { ...daten, schueler: { ...daten.schueler, spielername: anzeigename(kind.value) } }
+    startfigurOffen.value = false
+  } finally {
+    startfigurLaeuft.value = false
+  }
+}
 
 async function abmelden() {
   if (kind.value) {
@@ -207,6 +231,8 @@ const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleStri
         <button type="button" class="textknopf" @click="gehe('/lehrperson/testen')">Zurück zum Lehrer-Hub</button>
       </div>
     </main>
+
+    <StartFigurWahl v-if="startfigurOffen" :beschaeftigt="startfigurLaeuft" :fehler="startfigurFehler" @waehle="waehleStartfigur" />
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
       <PasswortAendern v-if="kind" />

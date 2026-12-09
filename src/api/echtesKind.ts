@@ -177,6 +177,22 @@ export function mitEchtemKind(basis: Api): Api {
       echteAusruestungSetzen(data as Partial<Ausruestung>)
       return (await basis.getGarderobe(schuelerId)).ausruestung
     },
+    async getStartfigurOffen(schuelerId) {
+      if (!echt(schuelerId)) return false
+      const { data, error } = await supabase().rpc('hub_startfigur_offen')
+      /* Klappt die Abfrage nicht, stört die Wahl das Kind nicht */
+      return !error && data === true
+    },
+    async waehleStartfigur(schuelerId, figurId) {
+      if (!echt(schuelerId)) return null
+      const { data, error } = await supabase().rpc('hub_startfigur_waehlen', { p_figur: figurId })
+      if (error || !data) return null
+      const garderobe = await basis.getGarderobe(schuelerId)
+      const besitz = figurId === 'figur-platzhalter' || garderobe.besitz.includes(figurId) ? garderobe.besitz : [...garderobe.besitz, figurId]
+      echteCoinsSetzen(echteCoins(), besitz)
+      echteAusruestungSetzen(data as Partial<Ausruestung>)
+      return (await basis.getGarderobe(schuelerId)).ausruestung
+    },
     async setzeAusruestungZurueck(schuelerId) {
       if (echt(schuelerId)) await supabase().rpc('hub_ausruestung_zuruecksetzen')
       return basis.setzeAusruestungZurueck(schuelerId)

@@ -113,6 +113,17 @@ insert into ergebnis select 'Kind bekommt Klassen-Einstellung', erklaerung_pflic
 update public.klassen set erklaerung_pflicht = 'freiwillig';
 insert into ergebnis select 'Kind kann Klassen-Einstellung nicht ändern', erklaerung_pflicht = 'immer' from public.hub_kind_spielstand();
 
+-- Erste Figur (Kind 3 hat schon eine Spielstand-Zeile, aber noch keine Figur gewählt)
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c3","role":"authenticated"}',true);
+insert into ergebnis select 'Startfigur: zuerst offen', public.hub_startfigur_offen();
+insert into ergebnis select 'Startfigur: fremde Figur abgelehnt', public.hub_startfigur_waehlen('figur-adler') is null;
+insert into ergebnis select 'Startfigur: Roboter gewählt und ausgerüstet', public.hub_startfigur_waehlen('figur-roboter')->>'figur' = 'figur-roboter';
+insert into ergebnis select 'Startfigur: Roboter gehört dem Kind, Coins unverändert', besitz = '{figur-roboter}' and coins = 0 from public.hub_kind_spielstand();
+insert into ergebnis select 'Startfigur: danach nicht mehr offen', not public.hub_startfigur_offen();
+insert into ergebnis select 'Startfigur: zweite Wahl ändert nichts', public.hub_startfigur_waehlen('figur-katze')->>'figur' = 'figur-roboter';
+
 -- Ohne Anmeldung
 reset role;
 set local role anon;
