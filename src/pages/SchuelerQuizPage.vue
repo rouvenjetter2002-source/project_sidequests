@@ -188,44 +188,61 @@ watch(
           <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
 
           <div class="antworten">
-            <button
+            <div
               v-for="(a, i) in stand.frage.antworten"
               :key="i"
-              type="button"
-              class="antwort"
-              :class="[
-                `antwort--${FARBEN[i]}`,
-                {
-                  'antwort--gewaehlt': meine.includes(i) && stand.status === 'frage',
-                  'antwort--blass': stand.status === 'frage' && stand.beantwortet && !meine.includes(i),
-                  'antwort--richtig': stand.status === 'auswertung' && istRichtig(i),
-                  'antwort--falsch': stand.status === 'auswertung' && meine.includes(i) && !istRichtig(i),
-                  'antwort--weg': stand.status === 'auswertung' && !istRichtig(i) && !meine.includes(i),
-                },
-              ]"
-              :disabled="stand.status !== 'frage' || stand.beantwortet || sendet"
-              :aria-pressed="stand.frage.art === 'mehrfach' ? meine.includes(i) : undefined"
-              @click="tippe(i)"
+              class="antwort-huelle"
+              :class="{ 'antwort-huelle--blass': (stand.status === 'frage' && stand.beantwortet && !meine.includes(i)) || (stand.status === 'auswertung' && !istRichtig(i) && !meine.includes(i)) }"
             >
-              <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
-              <span><BruchText :text="a" /></span>
-            </button>
+              <button
+                type="button"
+                class="antwort"
+                :class="[
+                  `antwort--${FARBEN[i]}`,
+                  {
+                    'antwort--gewaehlt': meine.includes(i) && stand.status === 'frage',
+                    'antwort--richtig': stand.status === 'auswertung' && istRichtig(i),
+                    'antwort--falsch': stand.status === 'auswertung' && meine.includes(i) && !istRichtig(i),
+                  },
+                ]"
+                :disabled="stand.status !== 'frage' || stand.beantwortet || sendet"
+                :aria-pressed="stand.frage.art === 'mehrfach' ? meine.includes(i) : undefined"
+                @click="tippe(i)"
+              >
+                <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
+                <span class="antwort__text"><BruchText :text="a" /></span>
+              </button>
+              <span v-if="stand.status === 'auswertung' && istRichtig(i)" class="marke marke--richtig">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+              </span>
+              <span v-else-if="stand.status === 'auswertung' && meine.includes(i)" class="marke marke--falsch">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </span>
+            </div>
           </div>
 
           <button v-if="stand.status === 'frage' && stand.frage.art === 'mehrfach' && !stand.beantwortet" type="button" class="knopf" :disabled="!gewaehlt.length || sendet" @click="abschicken(gewaehlt)">Antworten</button>
           <p v-if="sendeFehler" class="meldung" role="alert">{{ sendeFehler }}</p>
           <p v-if="stand.status === 'frage' && stand.beantwortet" class="klein" role="status">Antwort abgegeben. Warte auf die anderen …</p>
 
-          <!-- Auswertung -->
-          <div v-if="stand.status === 'auswertung'" class="auswertung" :class="{ 'auswertung--richtig': stand.richtig, 'auswertung--falsch': !stand.richtig }" role="status">
-            <span class="auswertung__zeichen" aria-hidden="true">{{ stand.richtig ? '✓' : stand.beantwortet ? '✕' : '–' }}</span>
-            <p class="auswertung__titel">
-              <template v-if="stand.richtig">Richtig! +<ZaehlZahl :wert="stand.punkteDiese ?? 0" :dauer="800" /> Punkte</template>
-              <template v-else-if="stand.beantwortet">Leider falsch.</template>
-              <template v-else>Keine Antwort abgegeben.</template>
-            </p>
-            <p>Du bist auf Platz {{ stand.rang }} von {{ stand.teilnehmerZahl }}.</p>
-            <p v-if="aufstieg > 0" class="aufstieg">▲ {{ aufstieg === 1 ? '1 Platz aufgestiegen!' : `${aufstieg} Plätze aufgestiegen!` }}</p>
+          <!-- Rückmeldung: wie unten im Solo-Modus -->
+          <div v-if="stand.status === 'auswertung'" class="unten">
+            <div class="leiste" :class="stand.richtig ? 'leiste--richtig' : 'leiste--falsch'" role="status">
+              <span class="leiste__kreis">
+                <svg v-if="stand.richtig" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                <svg v-else width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </span>
+              <div class="leiste__titel">{{ stand.richtig ? 'Richtig!' : stand.beantwortet ? 'Nicht ganz' : 'Keine Antwort' }}</div>
+              <div class="leiste__trenner" />
+              <div class="leiste__text">Du bist auf Platz {{ stand.rang }} von {{ stand.teilnehmerZahl }}.</div>
+              <div class="leiste__rechts">
+                <span v-if="aufstieg > 0" :key="aufstieg" class="serienchip">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+                  {{ aufstieg }} {{ aufstieg === 1 ? 'Platz' : 'Plätze' }} höher
+                </span>
+                <span v-if="stand.richtig" class="coinchip">+ {{ stand.punkteDiese }} Punkte</span>
+              </div>
+            </div>
             <p class="klein">{{ letzte ? 'Gleich kommt das Ergebnis.' : 'Gleich kommt die nächste Frage.' }}</p>
           </div>
 
@@ -325,8 +342,7 @@ watch(
   text-align: center;
 }
 
-.mitte h1,
-.frage {
+.mitte h1 {
   font-size: 34px;
   line-height: 1.2;
   text-wrap: pretty;
@@ -379,89 +395,16 @@ watch(
   object-fit: contain;
 }
 
-.antworten {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
 
-.antwort {
-  --a1: var(--aufg-antwort-a-1);
-  --a2: var(--aufg-antwort-a-2);
-  --kante: var(--aufg-antwort-a-kante);
-  --bu: var(--aufg-antwort-a-buchstabe);
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 84px;
-  box-sizing: border-box;
-  padding: 10px 20px;
-  border: 0;
-  border-radius: 12px;
-  background: linear-gradient(180deg, var(--a1), var(--a2));
-  box-shadow: 0 4px 0 var(--kante);
-  color: var(--aufg-frage-text);
-  font: inherit;
-  font-size: 24px;
-  font-weight: 700;
-  text-align: left;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
 
-.antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
-.antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
-.antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
-.antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 
-.antwort:disabled {
-  cursor: default;
-}
 
-.antwort:not(:disabled):hover {
-  filter: brightness(1.05);
-}
 
-.antwort:focus-visible {
-  outline: 4px solid var(--aufg-frage-text);
-  outline-offset: 3px;
-}
 
-.antwort--gewaehlt {
-  outline: 5px solid var(--aufg-frage-text);
-  outline-offset: 3px;
-}
 
-.antwort--blass,
-.antwort--weg {
-  opacity: 0.35;
-}
 
-.antwort--richtig {
-  box-shadow: none;
-  outline: 5px solid var(--aufg-richtig-ring);
-  outline-offset: 3px;
-}
 
-.antwort--falsch {
-  box-shadow: none;
-  outline: 5px solid var(--aufg-falsch-ring);
-  outline-offset: 3px;
-}
 
-.antwort__buchstabe {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
-  background: var(--aufg-buchstabe-flaeche);
-  color: var(--bu);
-  font-size: 24px;
-}
 
 .knopf {
   align-self: center;
@@ -484,24 +427,8 @@ watch(
   box-shadow: none;
 }
 
-.auswertung {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  border: 3px solid var(--aufg-falsch-rand);
-  font-size: 20px;
-}
 
-.auswertung--richtig {
-  border-color: var(--aufg-richtig-rand);
-}
 
-.auswertung__titel {
-  font-size: 26px;
-  font-weight: 700;
-}
 
 .beste {
   display: flex;
@@ -558,19 +485,6 @@ watch(
   width: 100%;
 }
 
-.aufstieg {
-  align-self: flex-start;
-  padding: 4px 14px;
-  border-radius: var(--radius-rund);
-  background: var(--aufg-richtig-rand);
-  color: var(--farbe-seite);
-  font-weight: 700;
-  animation: quiz-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.4s both;
-}
-
-.auswertung {
-  animation: quiz-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
 
 .fazit {
   display: flex;
@@ -686,39 +600,6 @@ watch(
     font-size: 26px;
   }
 }
-
-/* ---------- Feinschliff wie an der Tafel (Aufbau und Farben bleiben wie im Solo-Modus) ---------- */
-.quiz { position: relative; }
-.karte { position: relative; animation: quiz-rein 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both; box-shadow: var(--aufg-buehne-schatten), inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
-.karte--knapp { animation: quiz-rein 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both, quiz-knapp 1s ease-in-out infinite; }
-@keyframes quiz-rein { from { opacity: 0; transform: translateY(14px); } }
-@keyframes quiz-knapp { 0%, 100% { box-shadow: var(--aufg-buehne-schatten), inset 0 0 0 1px rgba(255, 255, 255, 0.1); } 50% { box-shadow: var(--aufg-buehne-schatten), inset 0 0 0 3px var(--aufg-falsch-rand), 0 0 28px var(--aufg-falsch-rand); } }
-
-.zeit__zahl { transition: color 0.3s; }
-.zeit__zahl--knapp { color: var(--aufg-falsch-rand); }
-.zeit__balken { height: 16px; border-radius: 8px; }
-.zeit__fuell { border-radius: inherit; box-shadow: 0 0 14px var(--aufg-antwort-a-1); transition: width 0.3s linear, background 0.4s, box-shadow 0.4s; }
-.zeit__fuell--knapp { background: var(--aufg-falsch-rand); box-shadow: 0 0 14px var(--aufg-falsch-rand); }
-
-.antwort { box-shadow: 0 4px 0 var(--kante), inset 0 2px 0 rgba(255, 255, 255, 0.35); transition: transform 0.12s, opacity 0.5s, box-shadow 0.12s; animation: quiz-antwort 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-.antwort:nth-child(2) { animation-delay: 60ms; }
-.antwort:nth-child(3) { animation-delay: 120ms; }
-.antwort:nth-child(4) { animation-delay: 180ms; }
-@keyframes quiz-antwort { from { opacity: 0; transform: translateY(12px) scale(0.95); } }
-.antwort:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 var(--kante), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
-.antwort--gewaehlt { transform: scale(1.02); box-shadow: 0 4px 0 var(--kante), 0 0 26px var(--a1); }
-.antwort--richtig { animation: quiz-richtig 1s ease-out both; box-shadow: 0 0 24px var(--aufg-richtig-ring); }
-@keyframes quiz-richtig { 35% { transform: scale(1.03); } }
-.antwort--falsch { box-shadow: 0 0 18px var(--aufg-falsch-ring); }
-
-.auswertung { position: relative; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 16px; padding: 16px 18px; background: rgba(255, 255, 255, 0.06); animation: quiz-pop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
-.auswertung--richtig { box-shadow: 0 0 34px rgba(80, 220, 130, 0.25); }
-.auswertung__zeichen { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--aufg-falsch-rand); color: var(--farbe-seite); font-size: 36px; font-weight: 800; animation: quiz-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.15s both; }
-.auswertung--richtig .auswertung__zeichen { background: var(--aufg-richtig-rand); }
-.auswertung > p { flex: 1 1 60%; }
-.auswertung > p:not(.auswertung__titel) { flex-basis: 100%; }
-@keyframes quiz-pop { from { opacity: 0; transform: scale(0.8); } }
-
 .beste li { padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .beste__platz { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
 .beste--1 .beste__platz, .beste--2 .beste__platz, .beste--3 .beste__platz { color: var(--farbe-seite); }
@@ -733,7 +614,6 @@ watch(
 @keyframes quiz-welle { from { transform: scale(0.75); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
 
 .lobby__kinder { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; margin: 4px 0 0; padding: 0; list-style: none; }
-@media (min-width: 560px) { .lobby__kinder { grid-template-columns: 1fr 1fr; } }
 .kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
 .kind-enter-from { opacity: 0; transform: translateY(14px) scale(0.7); }
 .beste--karten { gap: 8px; }
@@ -742,7 +622,96 @@ watch(
 .kopf > span { white-space: nowrap; }
 .kopf > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-@media (prefers-reduced-motion: reduce) {
-  .karte, .karte--knapp, .antwort, .antwort--richtig, .auswertung, .auswertung__zeichen, .lobby__ring i { animation: none; }
+
+/* ---------- Aussehen wie im Solo-Modus (Werte aus SchuelerAufgabePage) ---------- */
+.karte { position: relative; padding: 14px 28px 18px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
+.frage { display: flex; align-items: center; min-height: 68px; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
+.antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 24px; margin-top: 10px; }
+.antwort-huelle { position: relative; transition: opacity 0.3s; }
+.antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.antwort-huelle--blass { opacity: 0.3; }
+.antwort {
+  --a1: var(--aufg-antwort-a-1);
+  --a2: var(--aufg-antwort-a-2);
+  --kante: var(--aufg-antwort-a-kante);
+  --bu: var(--aufg-antwort-a-buchstabe);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: var(--hoehe-aufg-antwort);
+  box-sizing: border-box;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--a1), var(--a2));
+  box-shadow: 0 4px 0 var(--kante);
+  color: var(--aufg-frage-text);
+  font: inherit;
+  font-size: var(--text-aufg-antwort);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
 }
+.antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
+.antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
+.antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
+.antwort:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
+.antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.antwort:disabled { cursor: default; }
+.antwort:focus-visible { outline: 4px solid var(--aufg-frage-text); outline-offset: 3px; }
+.antwort--gewaehlt { box-shadow: none; outline: 5px solid var(--aufg-frage-text); outline-offset: 3px; }
+.antwort--richtig { animation: richtig-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
+.antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
+.antwort__buchstabe { flex: none; width: 46px; height: 46px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; background: var(--aufg-buchstabe-flaeche); color: var(--bu); }
+.antwort__text { display: inline-flex; align-items: center; }
+.marke { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: inline-flex; padding: 3px; border-radius: 50%; background: var(--aufg-frage-text); box-shadow: 0 2px 6px var(--aufg-schatten-mittel); }
+.marke svg { box-sizing: content-box; padding: 9px; border-radius: 50%; color: var(--aufg-frage-text); }
+.marke--richtig svg { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); }
+.marke--falsch svg { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); }
+@keyframes richtig-pop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
+@keyframes wackeln { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+
+.unten { padding-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.leiste { display: flex; align-items: center; gap: 20px; min-height: 100px; box-sizing: border-box; padding: 0 14px 0 20px; border-radius: 12px; animation: rein 0.35s ease-out; }
+.leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
+.leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
+.leiste__kreis { flex: none; width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--aufg-frage-text); }
+.leiste--richtig .leiste__kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
+.leiste--falsch .leiste__kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
+.leiste__titel { flex: none; font-size: 40px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.leiste--richtig .leiste__titel { color: var(--aufg-richtig); }
+.leiste--falsch .leiste__titel { color: var(--aufg-falsch); }
+.leiste__trenner { flex: none; width: 2px; height: 44px; border-radius: 1px; background: var(--aufg-trenner); }
+.leiste__text { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 28px; font-weight: 600; color: var(--aufg-leiste-text); }
+.leiste__rechts { flex: none; display: flex; align-items: center; gap: 12px; }
+.coinchip { display: inline-flex; align-items: center; gap: 10px; height: 58px; box-sizing: border-box; padding: 0 22px 0 14px; border-radius: 12px; background: var(--aufg-coin-chip); border: 1px solid var(--aufg-coin-chip-rand); font-size: 28px; font-weight: 700; color: var(--aufg-frage-text); white-space: nowrap; }
+.serienchip { display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 18px 0 10px; border-radius: 26px; font-size: 24px; font-weight: 700; white-space: nowrap; color: var(--aufg-gold-text); background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); animation: serie-pop 0.5s ease-out; }
+@keyframes serie-pop { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes rein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 760px) {
+  .karte { padding: 14px 14px 16px; }
+  .frage { font-size: max(20px, 28px); min-height: 0; margin-bottom: 6px; }
+  .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+  .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
+  .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
+  .marke { right: 10px; }
+  .marke svg { padding: 6px; width: 20px; height: 20px; }
+  .antwort--richtig, .antwort--falsch { outline-width: 4px; outline-offset: 2px; }
+  .leiste { flex-wrap: wrap; gap: 10px 12px; min-height: 0; padding: 12px; background-clip: padding-box; }
+  .leiste--richtig, .leiste--falsch { background-color: var(--aufg-leiste-grund); }
+  .leiste__kreis { width: 48px; height: 48px; }
+  .leiste__kreis svg { width: 24px; height: 24px; }
+  .leiste__titel { font-size: 30px; flex: 1; }
+  .leiste__trenner { display: none; }
+  .leiste__text { order: 3; flex: 1 1 100%; font-size: 22px; }
+  .leiste__rechts { display: contents; }
+  .leiste .serienchip { order: 2; height: 48px; font-size: 20px; padding: 0 14px 0 8px; }
+  .leiste .coinchip { order: 2; height: 48px; font-size: 22px; padding: 0 14px 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .leiste, .serienchip, .antwort--richtig, .antwort--falsch { animation: none; } }
 </style>
