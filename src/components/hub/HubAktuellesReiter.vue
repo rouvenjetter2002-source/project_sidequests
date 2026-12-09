@@ -280,6 +280,20 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
   max-width: 760px;
 }
 
+/* Am Computer: Termine links, Mitteilungen rechts */
+@media (min-width: 1000px) {
+  .aktuelles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: var(--abstand-6);
+    max-width: 1200px;
+  }
+  .aktuelles > p {
+    grid-column: 1 / -1;
+  }
+}
+
 .einleitung {
   margin: 0;
 }
