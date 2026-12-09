@@ -473,7 +473,7 @@ watch(
               <p v-else class="leise klein">Zu dieser Frage gibt es keine Erklärung.</p>
               <p v-if="stand.erklaerung && !stand.erklaerungOffen" class="leise klein">Die Erklärung erscheint dann auf den Geräten aller Kinder.</p>
             </div>
-            <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung">
+            <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung" data-thema="schueler">
               <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" />
             </div>
           </template>
