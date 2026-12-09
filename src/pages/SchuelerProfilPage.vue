@@ -3,17 +3,16 @@
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { hintergrundBilder } from '../assets/design'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
-import { figurAnimation } from '../assets/design'
-import { konfetti } from '../composables/konfetti'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { alsGesehenMarkieren, gesehen, gesehenLaden } from '../composables/gesehen'
 import { kindKey } from '../composables/angemeldetesKind'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
 import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
-import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
-import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
+import RaengeAuswahl from '../components/schueler/RaengeAuswahl.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
+import AufgabenVorschau from '../components/schueler/AufgabenVorschau.vue'
 
 const start = inject(startKey)
 /** Nur echte, angemeldete Kinder können ihr Passwort ändern (nicht die Beispiel-Kinder) */
@@ -24,7 +23,6 @@ const gespeichert = ref<Ausruestung | null>(null)
 const anprobe = ref<Ausruestung | null>(null)
 const besitz = ref<Set<string>>(new Set())
 const tab = ref<Kategorie>('figur')
-const meldung = ref('')
 const filter = ref<Seltenheit | 'alle'>('alle')
 
 async function laden() {
@@ -32,6 +30,7 @@ async function laden() {
   gespeichert.value = stand.ausruestung
   anprobe.value = { ...stand.ausruestung }
   besitz.value = new Set(stand.besitz)
+  gesehenLaden(String(testSchuelerId.value), KATALOG.filter((g) => g.quelle === 'basis').map((g) => g.id))
 }
 onMounted(laden)
 watch(testSchuelerId, laden)
@@ -42,9 +41,15 @@ async function startNeuLaden() {
 }
 
 const look = computed(() => (anprobe.value ? darstellung(anprobe.value) : null))
+/** Beim Anprobieren zeigt die Karte den gewählten Rahmen; wurde nie einer gewählt, bleibt der Rahmen des Kindes */
+const rahmenAnprobe = () => {
+  const r = anprobe.value?.rahmen
+  if (!r || (r === 'rahmen-keiner' && gespeichert.value?.rahmen === r)) return start?.value?.schueler.rahmen ?? null
+  return r.replace('rahmen-', '')
+}
 const vorschauStart = computed(() => {
   if (!start?.value || !look.value) return null
-  return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund } }
+  return { ...start.value, schueler: { ...start.value.schueler, figur: look.value.figur, hintergrund: look.value.hintergrund, rahmen: rahmenAnprobe() } }
 })
 
 const geaendert = computed(() => !!anprobe.value && !!gespeichert.value && KATEGORIEN.some((k) => anprobe.value![k.id] !== gespeichert.value![k.id]))
@@ -71,11 +76,50 @@ const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name:
 const markeText = (g: Gegenstand) => SELTENHEIT[g.seltenheit]
 const gesperrtText = (g: Gegenstand) => (g.quelle === 'lootbox' ? 'In Loot-Box' : 'Im Shop')
 
+/** Vorschau-Fenster: Klick auf «Weg» oder «Leiste» zeigt die Aufgabenseite mit der gewählten Figur und dem gewählten Hintergrund */
+const vorschauFortschritt = ref<'weg' | 'leiste' | null>(null)
+const vorschauLook = computed(() => (look.value && vorschauFortschritt.value ? { ...look.value, fortschritt: vorschauFortschritt.value } : null))
+const vorschauName = computed(() => (vorschauFortschritt.value === 'weg' ? 'Weg' : 'Leiste'))
+/** So breit wie die Seite selbst (Breite der Spielerkarte oben), dann hat die Bühne dieselbe Grösse wie auf der echten Aufgabenseite */
+const vorschauBreite = ref(0)
+function vorschauOeffnen(g: Gegenstand) {
+  vorschauBreite.value = Math.round(document.querySelector('section.held')?.getBoundingClientRect().width ?? 0)
+  vorschauFortschritt.value = g.id === 'fortschritt-weg' ? 'weg' : 'leiste'
+}
+function vorschauSchliessen() {
+  vorschauFortschritt.value = null
+}
+function taste(e: KeyboardEvent) {
+  if (e.key === 'Escape') vorschauSchliessen()
+}
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => window.removeEventListener('keydown', taste))
+watch(tab, vorschauSchliessen)
+
+/** «Neu»-Pünktchen: besessen, aber noch nie angeklickt */
+const istNeu = (g: Gegenstand) => g.kategorie !== 'abzeichen' && besitz.value.has(g.id) && !gesehen.value.has(g.id)
+const neuInBereich = (k: Kategorie) => KATALOG.some((g) => g.kategorie === k && istNeu(g))
+
+function klickBild(g: Gegenstand) {
+  alsGesehenMarkieren(g.id)
+  if (g.kategorie === 'fortschritt') vorschauOeffnen(g)
+  else anprobieren(g)
+}
+
 function anprobieren(g: Gegenstand) {
   if (!anprobe.value || !besitz.value.has(g.id)) return
   anprobe.value = { ...anprobe.value, [g.kategorie]: g.id }
 }
+/** Rang-Schild für die Karte wählen (nur Ränge, die man besitzt, sind anklickbar) */
+async function rangWaehlen(id: string) {
+  const neu = await api.ruesteAus(testSchuelerId.value, 'rang', id)
+  if (!neu || !anprobe.value) return
+  gespeichert.value = neu
+  anprobe.value = { ...anprobe.value, rang: id }
+  await startNeuLaden()
+}
 async function ausruesten(g: Gegenstand) {
+  alsGesehenMarkieren(g.id)
   const neu = await api.ruesteAus(testSchuelerId.value, g.kategorie, g.id)
   if (!neu || !anprobe.value) return
   gespeichert.value = neu
@@ -100,86 +144,26 @@ async function zuruecksetzen() {
   anprobe.value = { ...basis }
   await startNeuLaden()
 }
-
-/* Vorschau der Aufgabenseite: der Fortschritt läuft in einer Schleife durch zehn Aufgaben */
-const ruhig = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const position = ref(ruhig ? 3 : 0)
-/** Neuer Durchlauf = die Bühne wird neu aufgebaut, damit die Figur nicht rückwärts zum Start läuft */
-const durchlauf = ref(0)
-let takt: number | undefined
-/** Wie in einer echten Runde: erst die Antwort (der Weg hinter der Figur färbt sich), dann läuft die Figur weiter.
-    Die nächste Antwort kommt erst, wenn die Figur angekommen ist. Am Ziel kurz warten, dann von vorn. */
-const beantwortet = ref(ruhig ? 3 : 0)
-let laeuft = false
-function schritt() {
-  if (beantwortet.value <= position.value) {
-    beantwortet.value = position.value + 1
-    plane(500)
-  } else if (position.value >= 9) {
-    position.value = 0
-    beantwortet.value = 0
-    durchlauf.value += 1
-    plane(700)
-  } else {
-    position.value += 1
-    laeuft = true
-    /* Falls die Figur nicht meldet, dass sie angekommen ist (keine Figur, wenig Bewegung), geht es nach einer Weile trotzdem weiter */
-    plane(look.value?.fortschritt === 'weg' && figurAnimation(look.value.figur) ? 9000 : 1400)
-  }
-}
-function plane(warten: number) {
-  window.clearTimeout(takt)
-  takt = window.setTimeout(schritt, warten)
-}
-/** Die Figur ist an der nächsten Station angekommen */
-function angekommen() {
-  if (!laeuft) return
-  laeuft = false
-  plane(700)
-}
-onMounted(() => {
-  if (!ruhig) plane(700)
-})
-onBeforeUnmount(() => window.clearTimeout(takt))
-const verlauf = computed<('richtig' | 'falsch' | null)[]>(() => Array.from({ length: 10 }, (_, i) => (i < beantwortet.value ? (i === 2 ? 'falsch' : 'richtig') : null)))
-
-function rundenendeAnsehen() {
-  if (look.value?.effekt === 'konfetti') {
-    konfetti(90)
-    meldung.value = ''
-  } else {
-    meldung.value = 'Mit «Kein Effekt» passiert am Ende nichts.'
-    window.setTimeout(() => (meldung.value = ''), 2500)
-  }
-}
 </script>
 
 <template>
   <template v-if="vorschauStart && look">
     <HeldKarte :start="vorschauStart" />
 
-    <section class="abschnitt" aria-labelledby="aufgabe-titel">
-      <div class="kopfzeile">
-        <h2 id="aufgabe-titel">Deine Aufgabenseite</h2>
-        <button type="button" class="link" @click="rundenendeAnsehen">Rundenende ansehen</button>
-      </div>
-      <AufgabeBuehne v-if="look.fortschritt === 'weg'" :key="durchlauf" :verlauf="verlauf" :stufe="1" :figur="look.figur" :hintergrund="look.hintergrund" :position="position" @angekommen="angekommen" />
-      <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="1" :position="position" />
-      <p v-if="meldung" class="meldung" role="status">{{ meldung }}</p>
-    </section>
-
     <section class="abschnitt abschnitt--sammlung" aria-labelledby="sammlung-titel">
       <div class="titelzeile">
         <h2 id="sammlung-titel">Sammlung</h2>
         <div class="reiter" role="tablist" aria-label="Bereiche der Sammlung">
           <button v-for="k in KATEGORIEN" :id="`reiter-${k.id}`" :key="k.id" type="button" role="tab" class="reiter__eintrag" :class="{ 'reiter__eintrag--aktiv': tab === k.id }" :aria-selected="tab === k.id" @click="tab = k.id">
-            {{ k.name }}
+            {{ k.name }}<span v-if="neuInBereich(k.id)" class="neu-punkt" role="img" aria-label="Neu" />
           </button>
         </div>
       </div>
 
+      <div class="sammlung">
       <div role="tabpanel" :aria-labelledby="`reiter-${tab}`" class="feld">
-        <template v-if="tab === 'abzeichen'">
+        <RaengeAuswahl v-if="tab === 'rang'" :gewaehlt="gespeichert?.rang ?? 'rang-standard'" @waehle="rangWaehlen" />
+        <template v-else-if="tab === 'abzeichen'">
           <LeerFeld v-if="!start?.abzeichen.length" icon="abzeichen" text="Noch keine Abzeichen" />
           <div v-else class="abzeichen"><AbzeichenMedaille v-for="a in start.abzeichen" :key="a.id" :abzeichen="a" /></div>
         </template>
@@ -193,10 +177,12 @@ function rundenendeAnsehen() {
             <span class="zaehler">{{ zaehlerTab.besitz }} von {{ zaehlerTab.alle }} im Besitz</span>
           </div>
 
+          <p v-if="tab === 'fortschritt'" class="hinweis">Klicke auf «Weg» oder «Leiste», dann siehst du die Aufgabenseite mit deiner Figur und deinem Hintergrund.</p>
           <ul class="karten" :class="{ 'karten--hoch': tab === 'figur', 'karten--breit': tab === 'hintergrund' }">
             <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
-              <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id)" :aria-label="`${g.name} anprobieren`" @click="anprobieren(g)">
+              <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id) && g.kategorie !== 'fortschritt'" :aria-label="g.kategorie === 'fortschritt' ? `${g.name}: Aufgabenseite ansehen` : `${g.name} anprobieren`" @click="klickBild(g)">
                 <GegenstandBild :id="g.id" />
+                <span v-if="istNeu(g)" class="neu-marke">Neu</span>
               </button>
               <div class="gegenstand__text">
                 <strong>{{ g.name }}</strong>
@@ -211,11 +197,22 @@ function rundenendeAnsehen() {
           <p v-else class="leer">{{ tabInfo.leerText }}</p>
         </template>
       </div>
+      </div>
 
       <button type="button" class="link zurueck" :disabled="istBasis && !geaendert" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
     </section>
 
     <PasswortAendern v-if="kind" class="abschnitt" />
+
+    <div v-if="vorschauLook" class="fenster" @click.self="vorschauSchliessen">
+      <div class="fenster__box" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel" :style="vorschauBreite ? { width: `min(${vorschauBreite + 32}px, 100%)` } : undefined">
+        <div class="fenster__kopf">
+          <h2 id="vorschau-titel">Aufgabenseite: {{ vorschauName }}</h2>
+          <button type="button" class="knopf knopf--leise" @click="vorschauSchliessen">Schliessen</button>
+        </div>
+        <AufgabenVorschau :look="vorschauLook" />
+      </div>
+    </div>
 
     <div v-if="geaendert" class="anprobe" role="status">
       <span>Du probierst gerade etwas an. Es ist noch nicht gespeichert.</span>
@@ -235,17 +232,19 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .link { border: 0; padding: 0; background: none; font: inherit; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); cursor: pointer; }
 .link:hover:not(:disabled) { color: var(--farbe-text-hell); }
 .link:disabled { opacity: 0.45; cursor: default; }
-.meldung { margin: 0; color: var(--farbe-text-leise); font-size: 14px; }
 
 .titelzeile { display: flex; align-items: center; gap: 36px; min-width: 0; border-bottom: 1px solid var(--sammlung-rand); }
 .titelzeile h2 { flex: none; padding-bottom: 2px; }
 .reiter { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .reiter::-webkit-scrollbar { display: none; }
 .reiter__eintrag { flex: none; padding: 14px 16px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 600; cursor: pointer; }
+.neu-punkt { display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: super; border-radius: 50%; background: var(--sammlung-neu); box-shadow: 0 0 6px var(--sammlung-neu); }
+.neu-marke { position: absolute; top: 8px; right: 8px; z-index: 2; padding: 2px 8px; border-radius: 999px; background: var(--sammlung-neu); color: var(--sammlung-neu-text); font-size: 12px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .reiter__eintrag:hover { color: var(--farbe-text); }
 .reiter__eintrag--aktiv { color: var(--farbe-text); border-bottom-color: var(--farbe-akzent); }
 .reiter__eintrag:focus-visible, .gegenstand__bild:focus-visible, .knopf:focus-visible, .link:focus-visible, .chip:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 
+.sammlung { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .feld { display: flex; flex-direction: column; gap: 16px; }
 .filterzeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .filter { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -299,5 +298,16 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
   .karten--breit { grid-template-columns: minmax(0, 1fr); }
   .gegenstand__text strong { font-size: 17px; }
   .anprobe { bottom: calc(var(--hoehe-menue-handy) + 12px); }
+}
+.hinweis { margin: 0; color: var(--farbe-text-leise); font-size: 15px; }
+.fenster { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, 0.7); }
+.fenster__box { display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(1200px, 100%); max-height: 100%; overflow: auto; padding: 16px; border-radius: var(--radius-karte); border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
+.fenster__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 760px) {
+  /* Auf dem Handy: alle Reiter sind sichtbar (3 pro Zeile), nichts wird seitlich geschoben */
+  .reiter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; border-bottom: 0; padding: 4px 0 12px; }
+  .reiter__eintrag { margin: 0; padding: 11px 6px; border: 1px solid var(--sammlung-rand); border-radius: var(--radius-rund); text-align: center; font-size: 15px; background: var(--sammlung-karte); touch-action: manipulation; }
+  .reiter__eintrag--aktiv { border-color: var(--farbe-akzent); box-shadow: inset 0 0 0 1px var(--farbe-akzent); }
+  .titelzeile { border-bottom: 0; }
 }
 </style>

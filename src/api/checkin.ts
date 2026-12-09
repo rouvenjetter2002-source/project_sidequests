@@ -75,48 +75,50 @@ const mittel = (z: Zufall): CheckInFrage[] => {
   ]
 }
 
-/* Leicht: nur Quadrate und Dreiecke, kleine Zahlen, keine Buchstaben. Nur die Lernziele A und B (je 2 Fragen). */
+/* Leicht (für C-Schüler): nur Quadrate und Dreiecke, alle Zahlen höchstens 20, keine Buchstaben, sehr kurze Texte.
+   Nur die Lernziele A und B, je 2 Fragen. Der Term kommt nur in Worten vor («6 mal 3, plus 1»). Falsch sind nur zwei typische Fehler.
+   Jede Person bekommt andere Aufgaben: Form, Figurnummern und die Reihenfolge der Antworten werden pro Durchgang gewürfelt. */
 const leicht = (z: Zufall): CheckInFrage[] => {
   const [fa, fb] = mische(z, ['quadrate', 'dreiecke'] as HoelzchenForm[])
   const wa = hoelzchenZuwachs(fa)
   const wb = hoelzchenZuwachs(fb)
-  /* 1. Figur legen */
-  const n1 = zwischen(z, 4, 6)
-  /* 2. Anzahl Hölzchen auswählen. Falsch: das +1 vergessen, die Figuren einzeln zählen, ein Hölzchen zu viel gerechnet. */
-  const n2 = zwischen(z, 4, 8)
+  /* 1. Figur legen (4 oder 5) */
+  const n1 = zwischen(z, 4, 5)
+  /* 2. Wie viele Hölzchen hat Figur 5 oder 6? Falsch: die Figur davor (ein Schritt zu wenig) und das +1 am Anfang vergessen */
+  const n2 = zwischen(z, 5, 6)
   const c2 = hoelzchenAnzahl(fb, n2)
-  const zahlen2 = [c2, c2 - 1, (wb + 1) * n2, c2 + 2].sort((x, y) => x - y)
-  /* 3. Wie viele kommen dazu? Falsch ist vor allem «eine ganze Figur» (4 bei Quadraten, 3 bei Dreiecken). */
-  const zahlen3 = ['2', '3', '4', '5']
-  /* 4. Die passende Rechnung für eine Figur auswählen */
-  const n4 = zwischen(z, 5, 9)
-  const r4 = `${wb} · ${n4} + 1`
-  const antworten4 = mische(z, [r4, `${wb + 1} · ${n4}`, `${n4} + ${wb}`, `${wb} + ${n4} + 1`])
+  const zahlen2 = mische(z, [c2, c2 - wb, c2 - 1])
+  /* 3. Wie viele kommen dazu? Falsch: eine ganze Figur (zu viel) und eins zu wenig */
+  const zahlen3 = mische(z, [wa, wa + 1, wa - 1])
+  /* 4. «n mal w, plus 1» mit n = 4 bis 6. Falsch: das +1 vergessen, oder mal und plus verwechselt (n + w + 1) */
+  const n4 = zwischen(z, 4, 6)
+  const r4 = wb * n4 + 1
+  const zahlen4 = mische(z, [r4, wb * n4, n4 + wb + 1])
   return [
-    { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: fa, n: n1, zeige: [1, 2, 3] }, weg: zeile(wa, n1) },
+    { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: fa, n: n1, zeige: [1, 2, 3] }, weg: `Figur ${n1} hat ${hoelzchenAnzahl(fa, n1)} Hölzchen. Es kommen immer ${wa} dazu.` },
     {
       id: 'l2',
       lernziel: A,
       text: `Wie viele Hölzchen hat Figur ${n2}?`,
       folge: { form: fb, n: n2, zeige: [1, 2, 3] },
       wahl: { antworten: zahlen2.map(String), richtig: zahlen2.indexOf(c2) },
-      weg: zeile(wb, n2),
+      weg: `Figur ${n2} hat ${c2}. Immer +${wb}.`,
     },
     {
       id: 'l3',
       lernziel: B,
-      text: 'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
+      text: 'Wie viele Hölzchen kommen von Figur zu Figur dazu?',
       folge: { form: fa, n: 0, zeige: [1, 2, 3] },
-      wahl: { antworten: zahlen3, richtig: zahlen3.indexOf(String(wa)) },
-      weg: `Von Figur 1 zu Figur 2 kommen ${wa} Hölzchen dazu: ${hoelzchenAnzahl(fa, 1)} + ${wa} = ${hoelzchenAnzahl(fa, 2)}. Das ist bei jeder neuen Figur so.`,
+      wahl: { antworten: zahlen3.map(String), richtig: zahlen3.indexOf(wa) },
+      weg: `Es kommen ${wa} dazu. Immer.`,
     },
     {
       id: 'l4',
       lernziel: B,
-      text: `Welche Rechnung gibt die Hölzchen von Figur ${n4}?`,
+      text: `Figur ${n4}: ${n4} mal\u00a0${wb}, plus\u00a01. Wie viele Hölzchen sind das?`,
       folge: { form: fb, n: 0, zeige: [1, 2, 3] },
-      wahl: { antworten: antworten4, richtig: antworten4.indexOf(r4) },
-      weg: `Figur ${n4} hat ${r4} = ${wb * n4} + 1 = ${wb * n4 + 1} Hölzchen. Zuerst malnehmen, dann 1 dazu.`,
+      wahl: { antworten: zahlen4.map(String), richtig: zahlen4.indexOf(r4) },
+      weg: `${n4} mal ${wb} ist ${wb * n4}. Plus 1 ist ${r4}.`,
     },
   ]
 }
@@ -259,6 +261,14 @@ export function istRichtig(f: CheckInFrage, antwort: string | undefined): boolea
     return Number.isFinite(z) && z === f.zahl
   }
   return false
+}
+
+/** Die richtige Antwort als Text (für die Ansicht «Lehrperson») */
+export function loesungVon(f: CheckInFrage): string {
+  if (f.legen && f.folge) return hoelzchenPlaetze(f.folge.form, f.folge.n + 1).map((p) => (p.fig <= f.folge!.n ? '1' : '0')).join('')
+  if (f.term) return `${f.term.a}${f.term.variable}+${f.term.b}`
+  if (f.wahl) return String(f.wahl.richtig)
+  return f.zahl !== undefined ? String(f.zahl) : ''
 }
 
 /** Ob die Frage beantwortet ist (auch «Weiss ich nicht» zählt als Antwort). Beim Legen müssen Hölzchen liegen. */

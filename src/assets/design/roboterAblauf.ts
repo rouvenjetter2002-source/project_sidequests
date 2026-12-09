@@ -1,24 +1,24 @@
 /*
-  Ablauf der Roboter-Animation (aus den Videos gemessen, nicht von Hand ändern).
+  Ablauf der Roboter-Animation (aus dem Video «fliessender Gang» (1600×900, 60 Bilder pro Sekunde) gemessen, nicht von Hand ändern).
   Die Bilder liegen in figuren/roboter: lauf (ein ganzer Schritt-Zyklus zum Wiederholen) und steht.
   Der Roboter läuft pro Station ganze Zyklen. Er beginnt und endet langsam, in der Mitte läuft er im Takt des Videos,
   so rutschen die Füsse nicht, egal wie gross die Figur gezeichnet wird.
-  Alle Wege in Bildpunkten der Bilder (Bildhöhe 400).
+  Alle Wege in Bildpunkten der Bilder (Bildhöhe 594).
 */
 import type { Laufplan } from './katzeAblauf'
 
-export const ROBOTER_BREITE = 255
-export const ROBOTER_HOEHE = 400
+export const ROBOTER_BREITE = 354
+export const ROBOTER_HOEHE = 594
 export const ROBOTER_FPS = 60
 /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */
-export const ROBOTER_UNTEN = 0.032
+export const ROBOTER_UNTEN = 0.025
 
 /** Bilder pro Schritt-Zyklus */
 const N = 56
 /** Weg pro Zyklus */
-const LDX = 154.9
+const LDX = 226.9
 /** Bild im Zyklus, das dem Stehen am ähnlichsten sieht (Start und Ende) */
-const P0 = 12
+const P0 = 25
 
 /** Anteil der Zeit, in dem der Roboter anfährt und abbremst */
 const RAMPE = 0.15

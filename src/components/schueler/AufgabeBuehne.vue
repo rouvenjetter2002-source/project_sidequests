@@ -250,7 +250,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
               <path v-else d="M-7 -6l14 14M7 -6l-14 14" class="kreuz" />
             </template>
             <template v-else>
-              <circle cx="0" cy="0" r="19" class="knoten-leer" :class="{ 'knoten-leer--jetzt': i === position }" />
+              <circle cx="0" cy="0" r="19" class="knoten-leer" :class="{ 'knoten-leer--jetzt': i === position && !geht }" />
               <text x="0" y="0" text-anchor="middle" dominant-baseline="central" class="knoten-nr">{{ p.nr }}</text>
             </template>
           </g>

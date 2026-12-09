@@ -6,26 +6,27 @@ import { zahlMitEinheit } from './zahlEingabe'
 import { istNeueArt, neuAusDb, neuKurz, type NeueArtId } from './arten'
 import type { Api } from './index'
 import { RAENGE } from './types'
-import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
+import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
+import { lernkontrolleFragen } from './lernkontrolle'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
 const schueler: Schueler[] = [
-  { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 12, coins: 45, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 3, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
-  { id: '2', name: 'Ben K.', benutzername: 'ben.k', passwort: 'tpwlm807', klasseId: '1', sterne: 35, coins: 95, zuletztAktiv: '2026-12-01T09:40:00', spielername: 'Blitz', serie: 2, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
-  { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'katze', hintergrund: 'nebel', rahmen: 'silber', namenStil: 'minze' },
-  { id: '4', name: 'Dario S.', benutzername: 'dario.s', passwort: 'mbzfe369', klasseId: '1', sterne: 12, coins: 40, zuletztAktiv: '2026-11-24T08:05:00', spielername: 'Zimt', serie: 0, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
-  { id: '5', name: 'Elif T.', benutzername: 'elif.t', passwort: 'gqrxa741', klasseId: '1', sterne: 47, coins: 160, zuletztAktiv: '2026-12-02T07:55:00', spielername: 'Echo', serie: 5, figur: 'katze', hintergrund: 'wellen', rahmen: 'schlicht', namenStil: 'schlicht' },
-  { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
-  { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 612, coins: 12480, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 87, figur: 'katze', hintergrund: 'galaxie', rahmen: 'drachenschuppen', namenStil: 'gold' },
-  { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'katze', hintergrund: 'wald', rahmen: 'silber', namenStil: 'minze' },
-  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 0, zuletztAktiv: null, spielername: 'Glitch', serie: 0, figur: 'katze', hintergrund: null, rahmen: 'schlicht', namenStil: 'schlicht' },
+  { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 12, coins: 45, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 3, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
+  { id: '2', name: 'Ben K.', benutzername: 'ben.k', passwort: 'tpwlm807', klasseId: '1', sterne: 35, coins: 95, zuletztAktiv: '2026-12-01T09:40:00', spielername: 'Blitz', serie: 2, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
+  { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'katze', hintergrund: 'nebel', rahmen: 'keiner', namenStil: 'minze' },
+  { id: '4', name: 'Dario S.', benutzername: 'dario.s', passwort: 'mbzfe369', klasseId: '1', sterne: 12, coins: 40, zuletztAktiv: '2026-11-24T08:05:00', spielername: 'Zimt', serie: 0, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
+  { id: '5', name: 'Elif T.', benutzername: 'elif.t', passwort: 'gqrxa741', klasseId: '1', sterne: 47, coins: 160, zuletztAktiv: '2026-12-02T07:55:00', spielername: 'Echo', serie: 5, figur: 'katze', hintergrund: 'wellen', rahmen: 'keiner', namenStil: 'schlicht' },
+  { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
+  { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 612, coins: 12480, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 87, figur: 'katze', hintergrund: 'galaxie', rahmen: 'keiner', namenStil: 'gold' },
+  { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'katze', hintergrund: 'wald', rahmen: 'keiner', namenStil: 'minze' },
+  { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 0, zuletztAktiv: null, spielername: 'Glitch', serie: 0, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
 ]
 
 const faecher: Fach[] = [
@@ -166,16 +167,67 @@ const erklaerungGesehen = ladeJson<Record<string, string[]>>(GESEHEN_SCHLUESSEL,
 /* Was jedes Kind ausgerüstet hat (Sammlung): im Browser gemerkt */
 const AUSRUESTUNG_SCHLUESSEL = 'sidequests-test-ausruestung'
 const ausruestungen = ladeJson<Record<string, Partial<Ausruestung>>>(AUSRUESTUNG_SCHLUESSEL, {})
-const besitzVon = (): string[] => KATALOG.filter((g) => ALLES_FREI || g.quelle === 'basis').map((g) => g.id)
+/* Was jedes Kind im Shop gekauft hat: im Browser gemerkt */
+/* An welchen Tagen ein Kind geübt hat (für die Flammen): im Browser gemerkt */
+const TAGE_SCHLUESSEL = 'sidequests-test-uebungstage'
+const uebungstage = ladeJson<Record<string, string[]>>(TAGE_SCHLUESSEL, {})
+const tagText = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const vorTagen = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return d }
+/** Alle Tage, an denen das Kind geübt hat. Ohne gemerkte Tage zählt die Serie des Beispiel-Kinds rückwärts ab heute. */
+function geuebteTage(s: Schueler): Set<string> {
+  const gemerkt = uebungstage[s.id] ?? []
+  const set = new Set(gemerkt)
+  if (gemerkt.length === 0) for (let i = 0; i < s.serie; i++) set.add(tagText(vorTagen(i)))
+  return set
+}
+/** Heute wurde geübt: Flamme für heute, Serie neu zählen */
+function markiereUebung(s: Schueler) {
+  const set = geuebteTage(s)
+  const heute = tagText(new Date())
+  set.add(heute)
+  uebungstage[s.id] = [...set]
+  speichereJson(TAGE_SCHLUESSEL, uebungstage)
+  let serie = 0
+  while (set.has(tagText(vorTagen(serie)))) serie += 1
+  s.serie = serie
+}
+/** Serie in Tagen: aus den gemerkten Übungstagen, sonst die Zahl des Beispiel-Kinds. Gestern geübt, heute noch nicht: die Serie bleibt. */
+function serieVon(s: Schueler): number {
+  if ((uebungstage[s.id] ?? []).length === 0) return s.serie
+  const set = geuebteTage(s)
+  let i = set.has(tagText(new Date())) ? 0 : 1
+  let serie = 0
+  while (set.has(tagText(vorTagen(i)))) { serie += 1; i += 1 }
+  return serie
+}
+function wocheVon(s: Schueler): WochenTag[] {
+  const set = geuebteTage(s)
+  const heute = new Date()
+  const montag = vorTagen((heute.getDay() + 6) % 7)
+  return ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((kuerzel, i) => {
+    const tag = new Date(montag)
+    tag.setDate(montag.getDate() + i)
+    const text = tagText(tag)
+    return { kuerzel, geuebt: set.has(text), heute: text === tagText(heute), kommt: text > tagText(heute) }
+  })
+}
+const GEKAUFT_SCHLUESSEL = 'sidequests-test-gekauft'
+const gekauft = ladeJson<Record<string, string[]>>(GEKAUFT_SCHLUESSEL, {})
+const besitzVon = (schuelerId: string): string[] => [
+  ...KATALOG.filter((g) => ALLES_FREI || g.quelle === 'basis').map((g) => g.id),
+  ...(gekauft[schuelerId] ?? []).filter((id) => KATALOG.some((g) => g.id === id)),
+]
 /** Gespeicherte Auswahl, aber nur Gegenstände, die es gibt, die zum Bereich passen und die das Kind besitzt. Sonst gilt die Basis. */
 function ausruestungVon(schuelerId: string): Ausruestung {
   const gespeichert = ausruestungen[schuelerId] ?? {}
-  const besitz = besitzVon()
+  const besitz = besitzVon(schuelerId)
   const ergebnis = { ...BASIS_AUSRUESTUNG }
   for (const k of Object.keys(BASIS_AUSRUESTUNG) as Kategorie[]) {
     const id = gespeichert[k]
     const g = id ? gegenstandVon(id) : undefined
     if (g && g.kategorie === k && besitz.includes(g.id)) ergebnis[k] = g.id
+    /* Rang-Schilder gibt es pro Fach; welche das Kind besitzt, prüft die Sammlung */
+    else if (k === 'rang' && id && rangAusId(id)) ergebnis[k] = id
   }
   return ergebnis
 }
@@ -420,6 +472,7 @@ const ABZEICHEN_NAMEN: Record<string, string> = {
   feuerstarter: 'Feuerstarter',
   sternensammler: 'Sternensammler',
   sammler: 'Sammler',
+  'erster-stern': 'Erster Stern',
   'perfekte-woche': 'Perfekte Woche',
   allrounder: 'Allrounder',
   sterneregen: 'Sterneregen',
@@ -427,7 +480,7 @@ const ABZEICHEN_NAMEN: Record<string, string> = {
 
 function abzeichenFuer(s: Schueler): Abzeichen[] {
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
-  const ids = vorgabe ? vorgabe.abzeichen : [s.serie >= 7 ? 'feuerstarter' : '', s.sterne >= 100 ? 'sternensammler' : ''].filter(Boolean)
+  const ids = vorgabe ? vorgabe.abzeichen : [serieVon(s) >= 7 ? 'feuerstarter' : '', s.sterne >= 1 ? 'erster-stern' : '', s.sterne >= 100 ? 'sternensammler' : ''].filter(Boolean)
   return ids.map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id }))
 }
 
@@ -447,6 +500,73 @@ function erzeugeKurse(s: Schueler): KursUebersicht[] {
       sterneMax: fach.sterneMax,
     }
   })
+}
+
+/** Das Rang-Schild, das das Kind in der Sammlung für die Karte gewählt hat (null = automatisch der höchste Rang) */
+function gewaehlterRang(s: Schueler): { fachName: string; rang: Rang } | null {
+  const w = rangAusId(ausruestungVon(s.id).rang)
+  const fach = w ? faecherFuer(s).find((f) => f.id === w.fachId) : undefined
+  if (!w || !fach) return null
+  return { fachName: fach.name === 'Mathe' ? 'Mathematik' : fach.name, rang: RAENGE[w.nummer - 1] }
+}
+
+/* Beispiel-Klassen für die Rangliste der Lehrperson (erfundene Namen). Klasse 1 sind die echten Beispiel-Kinder. */
+const RANGLISTE_KLASSEN: Klasse[] = [{ id: '1', name: '5b' }, { id: '2', name: '6a' }, { id: '3', name: '4c' }]
+const RANGLISTE_NAMEN: Record<string, string[]> = {
+  '2': ['Lena B.', 'Noah H.', 'Mia S.', 'Elias F.', 'Sara K.', 'Leon M.', 'Nina W.', 'Jonas R.', 'Lara T.', 'Tim G.', 'Amelie D.', 'Luca P.', 'Emma V.', 'David Z.'],
+  '3': ['Yara A.', 'Matteo C.', 'Zoe L.', 'Rafael O.', 'Alina N.', 'Samuel E.', 'Mila J.', 'Paul U.', 'Lia Y.', 'Ruben Q.', 'Ella X.'],
+}
+const RANGLISTE_FIGUREN = ['katze', 'roboter', 'steingolem', 'adler']
+const RANGLISTE_RAHMEN = ['gold', 'prisma', 'glow', 'glas', 'keiner']
+const RANGLISTE_HINTERGRUENDE = ['nebel', 'aurora', 'wald', 'galaxie', 'lava', 'tiefsee', 'sturm', 'uhrwerk', 'eishoehle', 'wellen']
+const RANGLISTE_ABZEICHEN = ['sternensammler', 'feuerstarter', 'sammler', 'perfekte-woche', 'allrounder', 'sterneregen']
+const NAMEN_STILE: NamenStil[] = ['gold', 'minze', 'schlicht', 'schlicht']
+
+function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: RanglistenAnsicht): Rangliste {
+  const klasseId = ansicht.lehrperson ? (RANGLISTE_KLASSEN.find((k) => k.id === ansicht.klasseId)?.id ?? '1') : s.klasseId
+  const start = erzeugeStart(s)
+  const eintrag = (k: Schueler, name: string, ich: boolean): RanglistenEintrag => {
+    const st = erzeugeStart(k)
+    return {
+      platz: 0, schuelerId: k.id, spielername: name, figur: st.schueler.figur, hintergrund: st.schueler.hintergrund,
+      rahmen: st.schueler.rahmen, namenStil: st.schueler.namenStil, rang: st.rang, abzeichen: st.abzeichen,
+      sterne: zeitraum === 'gesamt' ? k.sterne : Math.round(k.sterne / 3), ich,
+    }
+  }
+  let alle: RanglistenEintrag[]
+  if (!ansicht.lehrperson) {
+    /* Ein normales Kind sieht (vorerst) nur sich selbst. Später: Mitschüler mit ihren Spielernamen. */
+    alle = [eintrag(s, start.schueler.spielername, true)]
+  } else if (klasseId === '1') {
+    alle = schueler.filter((k) => k.klasseId === '1').map((k) => eintrag(k, k.name, k.id === s.id))
+  } else {
+    alle = (RANGLISTE_NAMEN[klasseId] ?? []).map((name, i): RanglistenEintrag => {
+      const gesamt = 98 - i * 6 - (i % 3)
+      return {
+        platz: 0, schuelerId: `rangliste-${klasseId}-${i}`, spielername: name,
+        figur: RANGLISTE_FIGUREN[(i + Number(klasseId)) % RANGLISTE_FIGUREN.length]!,
+        hintergrund: RANGLISTE_HINTERGRUENDE[(i * 3 + Number(klasseId)) % RANGLISTE_HINTERGRUENDE.length]!,
+        rahmen: RANGLISTE_RAHMEN[i % RANGLISTE_RAHMEN.length]!,
+        namenStil: NAMEN_STILE[i % NAMEN_STILE.length]!,
+        rang: { fachName: 'Mathematik', rang: RAENGE[Math.min(6, Math.floor(gesamt / 15))]! },
+        abzeichen: RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })),
+        sterne: zeitraum === 'gesamt' ? Math.max(1, gesamt) : Math.max(1, Math.round(gesamt / 3)), ich: false,
+      }
+    })
+    /* Auch die Lehrperson sieht sich selbst in der Rangliste (wie ein Kind, das neu dazukommt) */
+    alle.push(eintrag(s, 'Lehrperson', true))
+  }
+  alle.sort((a, b) => b.sterne - a.sterne)
+  alle.forEach((e, i) => { e.platz = i + 1 })
+  const ich = alle.find((e) => e.ich) ?? null
+  return {
+    klassen: ansicht.lehrperson ? RANGLISTE_KLASSEN : [],
+    klasseId,
+    klasseName: RANGLISTE_KLASSEN.find((k) => k.id === klasseId)?.name ?? '',
+    anzahl: alle.length,
+    eintraege: alle.slice(0, 10),
+    ich: ich && ich.platz > 10 ? ich : null,
+  }
 }
 
 function erzeugeStart(s: Schueler): SchuelerStart {
@@ -473,13 +593,13 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       spielername: s.spielername,
       sterne: s.sterne,
       coins: s.coins,
-      serie: s.serie,
+      serie: serieVon(s),
       figur: darstellungVon(s.id).figur,
       hintergrund: darstellungVon(s.id).hintergrund,
-      rahmen: s.rahmen,
+      rahmen: ausruestungen[s.id]?.rahmen ? darstellungVon(s.id).rahmen : s.rahmen,
       namenStil: s.namenStil,
     },
-    rang: rang ? { fachName: 'Mathematik', rang } : null,
+    rang: gewaehlterRang(s) ?? (rang ? { fachName: 'Mathematik', rang } : null),
     kurse,
     zuletzt: zuletzt.map((z) => {
       const t = themen.find((x) => x.id === z.themaId)!
@@ -495,6 +615,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       }
     }),
     abzeichen: abzeichenFuer(s),
+    woche: wocheVon(s),
   }
 }
 
@@ -706,8 +827,7 @@ export const dummyApi: Api = {
   getBeispielKinder: () =>
     kopie([
       { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null. Jeder Klick setzt alles zurück.' },
-      { id: '1', titel: 'Anfänger', beschreibung: 'Erste Schritte gemacht, noch kein Rang' },
-      { id: '7', titel: 'Profi', beschreibung: 'Champion, viele Sterne und Abzeichen' },
+      { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Unendlich Coins und alle Ränge. Alles ansehen, ohne die richtigen Antworten eintippen zu müssen: Lösung eintragen, Schritte überspringen, Lernkontrolle immer offen. Beginnt bei null.' },
     ]),
   getSchuelerKurse: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
@@ -720,6 +840,10 @@ export const dummyApi: Api = {
   getSchuelerStart: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeStart(s) : null)
+  },
+  getRangliste: (schuelerId, zeitraum, ansicht) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    return kopie(s ? erzeugeRangliste(s, zeitraum, ansicht) : null)
   },
   getAufgabenTypen: () => {
     const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string; ohneLevel?: boolean }>()
@@ -829,6 +953,7 @@ export const dummyApi: Api = {
     return kopie(runde)
   },
   getCheckIn: (lektionId, niveau, samen) => kopie(checkInFragen(lektionId, niveau, samen)),
+  getLernkontrolle: (lektionId, niveau, samen) => kopie(lernkontrolleFragen(lektionId, niveau, samen)),
   getGrundlage: (lernzielId, niveau, samen) => kopie(grundlageSchritte(lernzielId, niveau, samen)),
   getLernzielInhalt: (lernzielId) => {
     const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)
@@ -908,6 +1033,8 @@ export const dummyApi: Api = {
     if (s && anfang) Object.assign(s, anfang)
     verwendet.delete(schuelerId)
     speichereVerwendet()
+    delete uebungstage[schuelerId]
+    speichereJson(TAGE_SCHLUESSEL, uebungstage)
     delete erklaerungGesehen[schuelerId]
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     for (const k of Object.keys(lektionStand)) if (k.startsWith(`${schuelerId}:`)) delete lektionStand[k]
@@ -919,17 +1046,24 @@ export const dummyApi: Api = {
     for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${schuelerId}:`)) ueberschreibungen.delete(k)
     delete ausruestungen[schuelerId]
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+    delete gekauft[schuelerId]
+    speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
     delete zuletztStand[schuelerId]
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },
   getGarderobe: (schuelerId) => {
-    const stand: GarderobeStand = { ausruestung: ausruestungVon(schuelerId), besitz: besitzVon() }
+    const stand: GarderobeStand = { ausruestung: ausruestungVon(schuelerId), besitz: besitzVon(schuelerId) }
     return Promise.resolve(kopie(stand))
   },
   ruesteAus: (schuelerId, kategorie, gegenstandId) => {
     const g = gegenstandVon(gegenstandId)
-    if (!g || g.kategorie !== kategorie || !besitzVon().includes(g.id)) return Promise.resolve(null)
+    if (kategorie === 'rang' && rangAusId(gegenstandId)) {
+      ausruestungen[schuelerId] = { ...ausruestungen[schuelerId], rang: gegenstandId }
+      speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+      return Promise.resolve(kopie(ausruestungVon(schuelerId)))
+    }
+    if (!g || g.kategorie !== kategorie || !besitzVon(schuelerId).includes(g.id)) return Promise.resolve(null)
     ausruestungen[schuelerId] = { ...ausruestungen[schuelerId], [kategorie]: g.id }
     speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
     return Promise.resolve(kopie(ausruestungVon(schuelerId)))
@@ -952,6 +1086,17 @@ export const dummyApi: Api = {
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },
+  kaufeGegenstand: (schuelerId, gegenstandId, gratis = false) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    const g = gegenstandVon(gegenstandId)
+    if (!s || !g || g.quelle === 'basis' || besitzVon(schuelerId).includes(g.id)) return Promise.resolve(null)
+    const preis = preisVon(g)
+    if (!gratis && s.coins < preis) return Promise.resolve(null)
+    if (!gratis) s.coins -= preis
+    gekauft[schuelerId] = [...(gekauft[schuelerId] ?? []), g.id]
+    speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+    return Promise.resolve({ coins: s.coins, besitz: besitzVon(schuelerId) })
+  },
   kaufeHinweis: (schuelerId, preis) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s || s.coins < preis) return Promise.resolve(null)
@@ -961,9 +1106,15 @@ export const dummyApi: Api = {
   beendeRunde: (schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich) => {
     const s = schueler.find((x) => x.id === schuelerId)!
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
-    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null }
+    const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
+    const abzeichenVorher = abzeichenFuer(s).map((a) => a.id)
+    markiereUebung(s)
+    const fertig = () => {
+      ergebnis.neueAbzeichen = abzeichenFuer(s).filter((a) => !abzeichenVorher.includes(a.id))
+      return Promise.resolve(ergebnis)
+    }
     const thema = themaId === 'mix' ? null : themenStand(s, fachId).find((t) => t.themaId === themaId)
-    if (!thema) return Promise.resolve(ergebnis)
+    if (!thema) return fertig()
     const rangVorher = rangAusThemen(themenStand(s, fachId))
     /* Stern nur, wenn alle Aufgaben gleich beim ersten Versuch richtig waren */
     if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI && thema.sterne < MAX_STERNE) {
@@ -981,6 +1132,6 @@ export const dummyApi: Api = {
     } else if (thema.sterne < MAX_STERNE) {
       ueberschreibungen.set(`${s.id}:${thema.themaId}`, { ...thema, prozent: Math.max(thema.prozent, Math.min(prozent, STERN_AB - 1)) })
     }
-    return Promise.resolve(ergebnis)
+    return fertig()
   },
 }

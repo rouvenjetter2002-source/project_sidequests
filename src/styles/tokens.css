@@ -209,7 +209,24 @@
     inset 0 -14px 24px rgba(0, 0, 0, 0.18);
   --held-abdunkeln: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.3) 40%, rgba(0, 0, 0, 0) 62%);
   --held-abdunkeln-wald: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0) 60%);
-  --held-karte-schatten: drop-shadow(-1px -1px 0 rgba(255, 255, 255, 0.32)) drop-shadow(0 28px 22px rgba(0, 0, 0, 0.5)) drop-shadow(0 8px 7px rgba(0, 0, 0, 0.45));
+  --rahmen-leuchten: drop-shadow(0 0 2px rgba(200, 220, 255, 0.7)) drop-shadow(0 0 9px rgba(120, 160, 255, 0.45));
+  /* Farben für «Rahmen passend zum Bild» (Rand, Mitte, Schein), je Figur */
+  --bf0: #ffe3b0; --bf1: #ffb066; --bf2: #c79bff;
+  --bildfarbe-platzhalter-0: #cfe0ff; --bildfarbe-platzhalter-1: #8fb0f0; --bildfarbe-platzhalter-2: #6f8bd0;
+  --bildfarbe-katze-0: #ffe3b0; --bildfarbe-katze-1: #f0a24a; --bildfarbe-katze-2: #8fc77a;
+  --bildfarbe-roboter-0: #c9f3f2; --bildfarbe-roboter-1: #5fc7cf; --bildfarbe-roboter-2: #ff9a55;
+  --bildfarbe-steingolem-0: #ffe7b8; --bildfarbe-steingolem-1: #f2b45a; --bildfarbe-steingolem-2: #7fb2e0;
+  --bildfarbe-adler-0: #ffe3b0; --bildfarbe-adler-1: #ffb066; --bildfarbe-adler-2: #c79bff;
+  --held-weich-1: 1.5px;
+  --held-weich-2: 2.5px;
+  --held-kante: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -24px 36px -28px rgba(0, 0, 0, 0.6);
+  --held-vignette: inset 0 0 110px 10px rgba(4, 8, 16, 0.45);
+  --held-kartenschatten: radial-gradient(ellipse 50% 58% at 50% 54%, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.3) 55%, rgba(0, 0, 0, 0) 100%);
+  --karte-ohne-schatten: drop-shadow(0 22px 18px rgba(0, 0, 0, 0.5)) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.4));
+  --karte-ohne-schatten-hover: drop-shadow(0 30px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 9px 8px rgba(0, 0, 0, 0.4));
+  --karte-ohne-kante: inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -5px 8px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.35), inset 0 0 22px rgba(0, 0, 0, 0.25);
+  --karte-hover-zeit: 280ms;
+  --held-karte-schatten: drop-shadow(0 0 1px rgba(255, 255, 255, 0.55)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.16)) drop-shadow(0 28px 22px rgba(0, 0, 0, 0.5)) drop-shadow(0 8px 7px rgba(0, 0, 0, 0.45));
   --rahmen-metall: linear-gradient(145deg, #f4f4f5 0%, #c3c5ca 8%, #8d9097 24%, #5a5d64 48%, #3f4248 70%, #7b7e85 90%, #cfd0d4 100%);
   --held-karte-halo: radial-gradient(closest-side, rgba(255, 238, 210, 0.3), rgba(255, 238, 210, 0.12) 55%, rgba(255, 238, 210, 0));
   --stat-schatten: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
@@ -355,7 +372,7 @@
   --hoehe-menue-handy: 64px;
   --seitenrand-handy: 16px;
   --text-muenze-handy: 20px;
-  --menue-handy-flaeche: rgba(8, 14, 26, 0.96);
+  --menue-handy-flaeche: #08101c;
   --menue-handy-schatten: 0 -10px 24px rgba(0, 0, 0, 0.45);
 
   /* Sammlung (Profil) */
@@ -364,7 +381,49 @@
   --sammlung-aktiv: var(--aufg-richtig-2);
   --sammlung-anprobe: var(--farbe-akzent);
   --sammlung-bild-flaeche: #0b1422;
+  /* Feier beim Kaufen: je Seltenheit Hauptfarbe, Gegenfarbe und dunkler Grund */
+  --feier-gewoehnlich-1: #6fe7c0; --feier-gewoehnlich-2: #1f8f73; --feier-gewoehnlich-dunkel: #06231d;
+  --feier-selten-1: #74bcff; --feier-selten-2: #2563b8; --feier-selten-dunkel: #07182e;
+  --feier-episch-1: #c79bff; --feier-episch-2: #6b3bb8; --feier-episch-dunkel: #190d30;
+  --feier-legendaer-1: #ffd36b; --feier-legendaer-2: #c8801e; --feier-legendaer-dunkel: #2b1a05;
+  --feier-weiss: #ffffff;
   --sammlung-radius: 12px;
+  --rang-info-licht: rgba(120, 170, 255, 0.16);
+  --rang-info-schein: rgba(255, 210, 120, 0.55);
+  --sammlung-neu: #ff5a7a;
+  --sammlung-neu-text: #ffffff;
+  /* Flammen-Woche */
+  --woche-flaeche: linear-gradient(135deg, #16233d 0%, #101b31 100%);
+  --woche-rand: rgba(255, 255, 255, 0.07);
+  --woche-schatten: 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+  --woche-aus: #0e1729;
+  --woche-an: radial-gradient(circle at 50% 35%, #ffd06a 0%, #ff8a2a 70%, #c8470f 100%);
+  --woche-leuchten: rgba(255, 138, 42, 0.55);
+  --woche-heute: #7ff0d6;
+  /* Rangliste */
+  --rl-zeile: linear-gradient(90deg, rgba(8, 14, 28, 0.96) 0%, rgba(8, 14, 28, 0.82) 45%, rgba(8, 14, 28, 0.5) 100%);
+  --rl-zeile-oben: linear-gradient(90deg, rgba(8, 14, 28, 0.9) 0%, rgba(8, 14, 28, 0.68) 45%, rgba(8, 14, 28, 0.32) 100%);
+  --rl-spalten: 84px minmax(0, 1.5fr) minmax(150px, 1fr) minmax(190px, 1fr) 130px;
+  --rl-dein-hintergrund: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(3, 6, 12, 0.96) 22%);
+  --rl-rand: rgba(255, 255, 255, 0.07);
+  --rl-ich-rand: #66e0c4;
+  --rl-ich-glow: rgba(102, 224, 196, 0.38);
+  --rl-ich-tint: rgba(40, 170, 140, 0.55);
+  --rl-ich-marke: #5fe0c0;
+  --rl-ich-marke-text: #06231c;
+  --rl-kopf: #8ea2bd;
+  --rl-gold-1: #ffe27a;
+  --rl-gold-2: #d99a14;
+  --rl-silber-1: #f2f5fa;
+  --rl-silber-2: #98a3b5;
+  --rl-bronze-1: #f0b27a;
+  --rl-bronze-2: #b06a2c;
+  --rl-platz-text: #2a1d02;
+  --rl-name-gold: #ffd36a;
+  --rl-name-lila: #c79bff;
+  --rl-name-orange: #ffa77e;
+  --rl-karte-flaeche: #1d2a44;
+  --rl-schatten: 0 10px 24px -10px rgba(0, 0, 0, 0.7);
   --sammlung-knopf-kante: #2a9c84;
   --seltenheit-gewoehnlich: #9aa7b8;
   --seltenheit-selten: #4aa8ff;
@@ -390,6 +449,11 @@
   --hoelzchen: #e8bf7e;
   --hoelzchen-rand: #a8743a;
   --hoelzchen-glanz: #fbe6bd;
+  --hoelzchen-anfang: #9aa4b2;
+  --hoelzchen-gruppe-1: #ff9db0;
+  --hoelzchen-gruppe-2: #8fe07a;
+  --hoelzchen-gruppe-3: #c4a3ff;
+  --hoelzchen-gruppe-4: #5fd9cb;
   --hoelzchen-hell: #c9ecff;
   --hoelzchen-hell-2: #7cc4ff;
   --hoelzchen-hell-rand: #2f7fd6;

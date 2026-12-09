@@ -2,14 +2,55 @@
 /* Das Lernplakat «Figurenfolgen weiterführen und darstellen» (leicht): alles Wichtige auf einer Seite, mit einem grossen Beispiel.
    Wird am Ende der Grundlage gezeigt und bei «Zusammenfassungen» zum Nachschlagen. */
 import { hoelzchenAnzahl } from '../../api/hoelzchen'
+import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
 
+defineProps<{ lernziel?: string }>()
 const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 </script>
 
 <template>
-  <article class="zb" aria-label="Zusammenfassung: Figurenfolgen weiterführen und darstellen">
+  <article v-if="lernziel === 'tv-figurenfolgen-term'" class="zb" aria-label="Zusammenfassung: Figurenfolgen mit einer Rechnung beschreiben">
+    <header class="zb__titel">
+      <div class="zb__klein">Merke dir</div>
+      <p class="zb__merke">Jede Figur besteht aus <b>Gruppen</b>. Dazu kommt <b>1 graues Hölzchen</b>.</p>
+    </header>
+
+    <section class="zb__beispiel" aria-label="Beispiel">
+      <HoelzchenReihe :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
+      <div class="zb__regel">Figur 3: <b>3</b> Gruppen mit je <b>3</b> Hölzchen, dazu 1 graues.</div>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">1</div>
+      <h3>Die Rechnung für Figur 4</h3>
+      <HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :gruppen="true" />
+      <div class="zb__teile" aria-label="Rechnung 3 mal 4 plus 1">
+        <span class="zb__teil"><b>3</b><small>je Gruppe</small></span>
+        <span class="zb__op">·</span>
+        <span class="zb__teil"><b>4</b><small>Gruppen</small></span>
+        <span class="zb__op">+</span>
+        <span class="zb__teil zb__teil--grau"><b>1</b><small>grau</small></span>
+      </div>
+      <p class="zb__rechnung">3 · 4 + 1 = 12 + 1 = <b>13</b></p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">2</div>
+      <h3>Tabelle mit Rechnung</h3>
+      <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" :rechnung="true" />
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">3</div>
+      <h3>Der Term</h3>
+      <p class="zb__rechnung"><b>3n+1</b></p>
+      <p class="zb__text">n ist die Nummer der Figur. Figur 5: 3 · 5 + 1 = <b>16</b></p>
+    </section>
+  </article>
+
+  <article v-else class="zb" aria-label="Zusammenfassung: Figurenfolgen weiterführen und darstellen">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
       <p class="zb__merke">Von Figur zu Figur kommt <b>immer gleich viel</b> dazu.</p>
@@ -20,46 +61,23 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
       <div class="zb__regel">Hier kommen immer <b>3</b> Hölzchen dazu.</div>
     </section>
 
-    <div class="zb__raster">
-      <section class="zb__feld">
-        <div class="zb__nr">1</div>
-        <h3>Nächste Figur</h3>
-        <p class="zb__rechnung">13 + 3 = <b>16</b></p>
-        <p class="zb__text">Letzte Figur plus das, was dazukommt.</p>
-      </section>
-      <section class="zb__feld">
-        <div class="zb__nr">2</div>
-        <h3>Weit entfernte Figur</h3>
-        <p class="zb__rechnung">3 · 10 + 1 = <b>31</b></p>
-        <p class="zb__text">Figur 10: dazukommend mal 10, plus der Anfang.</p>
-      </section>
-      <section class="zb__feld">
-        <div class="zb__nr">3</div>
-        <h3>Stimmt das?</h3>
-        <p class="zb__rechnung">3 · 6 + 1 = <b>19</b></p>
-        <p class="zb__text">Hat Figur 6 wirklich 19 Hölzchen? Rechne aus und vergleiche.</p>
-      </section>
-      <section class="zb__feld">
-        <div class="zb__nr">4</div>
-        <h3>Rückwärts</h3>
-        <p class="zb__rechnung">31 − 1 = 30<br />30 : 3 = <b>10</b></p>
-        <p class="zb__text">Erst 1 abziehen, dann teilen: Figur 10.</p>
-      </section>
-    </div>
+    <section class="zb__breit">
+      <div class="zb__nr">1</div>
+      <h3>Die nächste Figur</h3>
+      <div class="zb__schritt">
+        <div class="zb__fig"><b>10 Hölzchen</b><HoelzchenRaster form="quadrate" :figur="3" :skala="0.8" /><small>Figur 3</small></div>
+        <span class="zb__plus zb__plus--gross">+3</span>
+        <div class="zb__fig"><b>13 Hölzchen</b><HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :hell="4" /><small>Figur 4</small></div>
+      </div>
+      <p class="zb__rechnung">10 + 3 = <b>13</b></p>
+    </section>
 
     <section class="zb__breit">
-      <div class="zb__nr">5</div>
+      <div class="zb__nr">2</div>
       <h3>Tabelle</h3>
       <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" />
-      <p class="zb__text">Von Zahl zu Zahl kommt immer gleich viel dazu. So füllst du Lücken aus.</p>
     </section>
 
-    <section class="zb__breit">
-      <div class="zb__nr">6</div>
-      <h3>Auch nur mit Zahlen</h3>
-      <HoelzchenReihe :folge="{ form: 'quadrate', bis: 0, werte: [5, 8, 11, 14], plus: 3, gesucht: 10 }" />
-      <p class="zb__text">Schau, wie viel dazukommt, und rechne weiter.</p>
-    </section>
   </article>
 </template>
 
@@ -80,4 +98,28 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 .zb__rechnung b { color: var(--aufg-chip-akzent); }
 .zb__text { margin: 0; font-size: 15px; line-height: 1.4; color: var(--aufg-text-klein); }
 @media (max-width: 700px) { .zb { padding: var(--abstand-3); } .zb__merke { font-size: 22px; } }
+.zb__kette { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 6px; }
+.zb__zahl { display: grid; justify-items: center; gap: 2px; min-width: 64px; padding: 8px 6px; border-radius: var(--radius); background: var(--aufg-karte); border: 1px solid var(--aufg-chip-rand); }
+.zb__zahl b { font-size: 22px; color: var(--aufg-frage-text); }
+.zb__zahl small { font-size: 12px; color: var(--aufg-text-klein); }
+.zb__zahl--ziel { border: 2px solid var(--aufg-gold-rand); }
+.zb__zahl--ziel b { color: var(--aufg-gold-text); }
+.zb__plus { font-size: 15px; font-weight: 700; color: var(--aufg-gold-text); }
+.zb__text b { color: var(--aufg-gold-text); }
+.zb__ja { color: var(--aufg-richtig) !important; }
+.zb__nein { color: var(--aufg-falsch) !important; }
+.zb__schritt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
+.zb__fig { display: grid; justify-items: center; gap: 6px; }
+.zb__fig b { font-size: 18px; color: var(--aufg-gold-text); }
+.zb__fig small { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
+.zb__plus--gross { font-size: 24px; }
+.zb__teile { display: flex; flex-wrap: nowrap; justify-content: center; align-items: stretch; gap: 6px; width: 100%; }
+.zb__teil { display: grid; justify-items: center; gap: 2px; flex: 1 1 0; min-width: 0; max-width: 130px; align-content: start; padding: 8px 4px; border-radius: var(--radius); background: var(--aufg-karte); border: 2px solid var(--aufg-gold-rand); }
+.zb__teil b { font-size: 24px; color: var(--aufg-gold-text); }
+.zb__teil small { font-size: 12px; line-height: 1.2; color: var(--aufg-text-klein); }
+.zb__teil--grau { border-color: var(--aufg-chip-rand); }
+.zb__teil--grau b { color: var(--aufg-frage-text); }
+.zb__op { align-self: center; flex: none; font-size: 22px; font-weight: 700; color: var(--aufg-frage-text); }
+.zb__schritte { margin: 0; padding-left: 22px; text-align: left; display: grid; gap: 4px; font-size: 15px; line-height: 1.4; color: var(--aufg-text-klein); }
+.zb__schritte b { color: var(--aufg-gold-text); }
 </style>

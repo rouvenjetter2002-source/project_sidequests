@@ -4,8 +4,9 @@ import { useRouter } from 'vue-router'
 import { api, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
-import AbzeichenMedaille from '../components/schueler/AbzeichenMedaille.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
+import FigurWechsel from '../components/schueler/FigurWechsel.vue'
+import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
@@ -23,19 +24,22 @@ const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
     return null
   }
 }, 3000)
+const figurWechsel = ref(false)
 const router = useRouter()
 
-/** Auf der Startseite stehen höchstens vier Kurse, drei zuletzt Gespielte und drei Abzeichen. */
+/** Auf der Startseite stehen höchstens vier Kurse und drei zuletzt Gespielte. */
 const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
 const zuletzt = ref<ZuletztEintrag[]>([])
 /* Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
 watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).slice(0, 3) }, { immediate: true })
-const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
 </script>
 
 <template>
   <template v-if="start">
-    <HeldKarte :start="start" />
+    <HeldKarte :start="start" wechselbar @wechseln="figurWechsel = true" />
+    <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
+
+    <FlammenWoche :woche="start.woche" :serie="start.schueler.serie" class="flammen" />
 
     <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
       <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>
@@ -66,12 +70,9 @@ const abzeichen = computed(() => start?.value?.abzeichen.slice(0, 3) ?? [])
         </div>
       </section>
 
-      <section class="abschnitt" aria-labelledby="abzeichen-titel">
-        <h2 id="abzeichen-titel">Abzeichen</h2>
-        <LeerFeld v-if="abzeichen.length === 0" icon="abzeichen" text="Noch keine Abzeichen" />
-        <div v-else class="abzeichen">
-          <AbzeichenMedaille v-for="a in abzeichen" :key="a.id" :abzeichen="a" />
-        </div>
+      <section class="abschnitt" aria-labelledby="aktuell-titel">
+        <h2 id="aktuell-titel">Aktuelles</h2>
+        <LeerFeld icon="aktuell" text="Gerade ist nichts los." />
       </section>
     </div>
   </template>
@@ -162,18 +163,6 @@ h2 {
   height: var(--hoehe-karte);
 }
 
-.abzeichen {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: center;
-  height: var(--hoehe-karte);
-  box-sizing: border-box;
-  padding: 0 14px;
-  border-radius: var(--radius-karte);
-  border: 1px solid var(--karte-rand);
-  background: var(--karte-flaeche);
-  box-shadow: var(--karte-schatten);
-}
 
 @media (max-width: 760px) {
   .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -193,6 +182,5 @@ h2 {
     scrollbar-width: none;
   }
   .zuletzt > * { scroll-snap-align: start; min-height: var(--hoehe-karte); }
-  .abzeichen { height: auto; min-height: var(--hoehe-karte); padding: 12px 14px; flex-wrap: wrap; gap: 8px; }
 }
 </style>

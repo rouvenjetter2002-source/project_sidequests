@@ -7,16 +7,16 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istBeantwortet, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istBeantwortet, loesungVon, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { rueckblickVon } from '../api'
-import { testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
 
-type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle'
+type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle' | 'kfragen' | 'kfeedback'
 
 const route = useRoute()
 const router = useRouter()
@@ -35,6 +35,12 @@ const von = ref<'start' | 'uebersicht' | 'feedback'>('start')
 /** Die Fragen des Check-Ins für dieses Niveau (leer, wenn es dafür noch keinen Check-In gibt) */
 const fragen = ref<CheckInFrage[]>([])
 const antworten = ref<Record<string, string>>({})
+/** Die Lernkontrolle: Fragen, Antworten und welche Frage gerade dran ist (läuft wie der Check-In) */
+const kFragen = ref<CheckInFrage[]>([])
+const kAntworten = ref<Record<string, string>>({})
+const kFrage = ref(0)
+const kWarnung = ref(false)
+const kOffeneFrage = ref('')
 const lektionId = computed(() => String(route.params.lektionId))
 const niveau = computed<Niveau | null>(() => {
   const n = String(route.params.niveau ?? '')
@@ -76,6 +82,9 @@ watch(
       })
       fragen.value = await api.getCheckIn(id, n, lauf.value.checkinSamen ?? 1)
       antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
+      kFragen.value = await api.getLernkontrolle(id, n, lauf.value.kontrolleSamen ?? 1)
+      kAntworten.value = { ...(lauf.value.kontrolleAntworten ?? {}) }
+      kFrage.value = 0
       ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'
       frage.value = 0
       /* Dort weitermachen, wo das Kind aufgehört hat */
@@ -87,11 +96,14 @@ watch(
           (ort.ansicht === 'feedback' && lauf.value.checkin === 'fertig') ||
           (ort.ansicht === 'uebersicht' && lauf.value.checkin !== 'offen') ||
           (ort.ansicht === 'kontrolle' && lauf.value.checkin !== 'offen') ||
+          (ort.ansicht === 'kfragen' && kFragen.value.length > 0 && lauf.value.kontrolleSamen !== undefined) ||
+          (ort.ansicht === 'kfeedback' && !!lauf.value.kontrolleRueckblick) ||
           ((ort.ansicht === 'grundlage') && ziele.value.includes(ort.grundlage))
         if (ok) {
           if (ort.ansicht === 'grundlage') await ladeGrundlage(ort.grundlage)
           ansicht.value = ort.ansicht as Ansicht
-          frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
+          if (ort.ansicht === 'kfragen') kFrage.value = Math.min(Math.max(ort.frage, 0), Math.max(kFragen.value.length - 1, 0))
+          else frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
           offeneGrundlage.value = ort.grundlage
           if (ort.von) von.value = ort.von
         }
@@ -103,13 +115,13 @@ watch(
 )
 
 /* Alles wird laufend gespeichert: wo das Kind ist und was es schon geantwortet hat */
-watch([ansicht, frage, offeneGrundlage, antworten, von], () => {
+watch([ansicht, frage, kFrage, offeneGrundlage, antworten, kAntworten, von], () => {
   if (!geladen.value || !lauf.value) return
-  const ort = { ansicht: ansicht.value, frage: frage.value, grundlage: offeneGrundlage.value, von: von.value }
+  const ort = { ansicht: ansicht.value, frage: ansicht.value === 'kfragen' ? kFrage.value : frage.value, grundlage: offeneGrundlage.value, von: von.value }
   const alt = lauf.value.ort
   const antwortenAlt = lauf.value.checkinAntworten
-  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && alt.von === ort.von && antwortenAlt === antworten.value
-  if (!gleich) void speichern({ ort, checkinAntworten: antworten.value })
+  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && alt.von === ort.von && antwortenAlt === antworten.value && lauf.value.kontrolleAntworten === kAntworten.value
+  if (!gleich) void speichern({ ort, checkinAntworten: antworten.value, ...(Object.keys(kAntworten.value).length || lauf.value.kontrolleAntworten ? { kontrolleAntworten: kAntworten.value } : {}) })
 }, { deep: true })
 
 /** Der Weg oben links: Kurse / Fach / Thema / Lektion / … Jeder Teil davor führt dorthin zurück. */
@@ -129,7 +141,7 @@ const weg = computed<Krume[]>(() => {
   if (ist === 'start' || ist === 'uebersicht') return [...kopf, { name: l.name }]
   if (ist === 'fragen') return [...kopf, lektionHier, ...(von.value === 'feedback' ? [{ name: 'Feedback', klick: hin('feedback') }] : []), { name: 'Check-In' }]
   if (ist === 'feedback') return [...kopf, lektionHier, { name: 'Feedback' }]
-  if (ist === 'kontrolle') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
+  if (ist === 'kontrolle' || ist === 'kfragen' || ist === 'kfeedback') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
   return [...kopf, lektionHier, { name: lernzielName(offeneGrundlage.value) }]
 })
 
@@ -176,6 +188,13 @@ const aktuelleFrage = computed(() => fragen.value[frage.value] ?? null)
 function antwortSetzen(wert: string) {
   if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: wert }
 }
+/* Ansicht «Lehrperson»: die richtige Antwort selber eintragen lassen */
+function loesungEintragen() {
+  if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: loesungVon(aktuelleFrage.value) }
+}
+function alleLoesungenEintragen() {
+  antworten.value = { ...antworten.value, ...Object.fromEntries(fragen.value.map((f) => [f.id, loesungVon(f)])) }
+}
 function frageZurueck() {
   if (frage.value > 0) frage.value--
   else ansicht.value = von.value
@@ -214,6 +233,95 @@ async function abschliessen() {
   offeneFrage.value = ''
   ansicht.value = 'feedback'
 }
+/* Lernkontrolle: wie der Check-In, aber nach den Grundlagen und mit anderen Fragen */
+const kAktuelle = computed(() => kFragen.value[kFrage.value] ?? null)
+const kHatFragen = computed(() => kFragen.value.length > 0)
+/** Die Lernkontrolle öffnen: schon gemacht → Feedback, sonst neue Fragen (die Zahlen werden beim ersten Mal gewürfelt und gespeichert) */
+async function kontrolleOeffnen() {
+  if (!lauf.value || !niveau.value) return
+  if (!kHatFragen.value) {
+    ansicht.value = 'kontrolle'
+    return
+  }
+  if (lauf.value.kontrolleRueckblick) {
+    ansicht.value = 'kfeedback'
+    return
+  }
+  if (lauf.value.kontrolleSamen === undefined) {
+    const samen = Math.floor(Math.random() * 2147483647) + 1
+    kFragen.value = await api.getLernkontrolle(lauf.value.lektionId, niveau.value, samen)
+    await speichern({ kontrolleSamen: samen })
+  }
+  kFrage.value = 0
+  ansicht.value = 'kfragen'
+}
+/** Nochmal machen: neue Zahlen, die alten Antworten sind weg (das alte Ergebnis bleibt, bis die neue Lernkontrolle fertig ist) */
+async function kNeuMachen() {
+  if (!lauf.value || !niveau.value) return
+  const samen = Math.floor(Math.random() * 2147483647) + 1
+  kFragen.value = await api.getLernkontrolle(lauf.value.lektionId, niveau.value, samen)
+  kAntworten.value = {}
+  await speichern({ kontrolleSamen: samen, kontrolleAntworten: {} })
+  kFrage.value = 0
+  kWarnung.value = false
+  ansicht.value = 'kfragen'
+}
+function kAntwortSetzen(wert: string) {
+  if (kAktuelle.value) kAntworten.value = { ...kAntworten.value, [kAktuelle.value.id]: wert }
+}
+function kLoesungEintragen() {
+  if (kAktuelle.value) kAntworten.value = { ...kAntworten.value, [kAktuelle.value.id]: loesungVon(kAktuelle.value) }
+}
+function kAlleLoesungenEintragen() {
+  kAntworten.value = { ...kAntworten.value, ...Object.fromEntries(kFragen.value.map((f) => [f.id, loesungVon(f)])) }
+}
+function kFrageZurueck() {
+  if (kFrage.value > 0) kFrage.value--
+  else ansicht.value = 'uebersicht'
+}
+const kOffeneFragen = computed(() => kFragen.value.map((f, i) => ({ f, nr: i + 1 })).filter((x) => !istBeantwortet(x.f, kAntworten.value[x.f.id])))
+function kFrageGehe(i: number) {
+  kWarnung.value = false
+  kFrage.value = i
+}
+async function kFrageWeiter() {
+  kWarnung.value = false
+  if (kFrage.value < kFragen.value.length - 1) {
+    kFrage.value++
+    return
+  }
+  if (kOffeneFragen.value.length > 0) {
+    kWarnung.value = true
+    return
+  }
+  await kAbschliessen()
+}
+/** Pro Lernziel zählen: alles richtig = gut, höchstens ein Fehler bei drei Fragen = fast, sonst noch */
+async function kAbschliessen() {
+  const rueckblick = kFragen.value.map((f) => rueckblickVon(f, kAntworten.value[f.id]))
+  const zahlen: Record<string, CheckInErgebnis> = {}
+  for (const r of rueckblick) {
+    const e = zahlen[r.lernziel] ?? { richtig: 0, gesamt: 0 }
+    e.gesamt++
+    if (r.ok) e.richtig++
+    zahlen[r.lernziel] = e
+  }
+  const ergebnis: Record<string, 'gut' | 'fast' | 'noch'> = {}
+  for (const [id, e] of Object.entries(zahlen)) ergebnis[id] = e.richtig === e.gesamt ? 'gut' : e.richtig >= Math.ceil((e.gesamt * 2) / 3) ? 'fast' : 'noch'
+  kWarnung.value = false
+  await speichern({ kontrolleErgebnis: ergebnis, kontrolleZahlen: zahlen, kontrolleAntworten: kAntworten.value, kontrolleRueckblick: rueckblick })
+  await alsGesehen('kontrolle')
+  kOffeneFrage.value = ''
+  ansicht.value = 'kfeedback'
+}
+const kErgebnisse = computed(() => Object.entries(lauf.value?.kontrolleZahlen ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e, fragen: (lauf.value?.kontrolleRueckblick ?? []).filter((r: CheckInRueckblick) => r.lernziel === id) })))
+const kGesamtRichtig = computed(() => kErgebnisse.value.reduce((n, e) => n + e.richtig, 0))
+const kGesamtFragen = computed(() => kErgebnisse.value.reduce((n, e) => n + e.gesamt, 0))
+const kAmpel = (e: { richtig: number; gesamt: number }): 'gut' | 'fast' | 'noch' => (e.richtig === e.gesamt ? 'gut' : e.richtig >= Math.ceil((e.gesamt * 2) / 3) ? 'fast' : 'noch')
+const K_AMPEL_TEXT = { gut: 'Das kannst du.', fast: 'Fast. Schau dir die Grundlage noch einmal an.', noch: 'Hier hilft die Grundlage noch einmal.' }
+/** Die Kachel «Lernkontrolle» in der Übersicht zeigt das Ergebnis */
+const kKachel = computed<'gut' | 'fast' | null>(() => (lauf.value?.kontrolleRueckblick ? (kErgebnisse.value.every((e) => kAmpel(e) === 'gut') ? 'gut' : 'fast') : null))
+
 /* 3. Feedback */
 const ergebnisse = computed(() => Object.entries(lauf.value?.checkinErgebnis ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e, fragen: (lauf.value?.checkinRueckblick ?? []).filter((r: CheckInRueckblick) => r.lernziel === id) })))
 const gesamtRichtig = computed(() => ergebnisse.value.reduce((n, e) => n + e.richtig, 0))
@@ -237,8 +345,10 @@ function zustand(id: string): Zustand {
   const e = lauf.value?.checkin === 'fertig' ? lauf.value.checkinErgebnis[id] : undefined
   return e ? ampel(e) : 'noch'
 }
-const offeneGrundlagen = computed(() => ziele.value.filter((z) => zustand(z) !== 'gut').length)
-const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0)
+/** Eine Grundlage ist erledigt, wenn das Kind sie angeschaut hat oder schon im Check-In alles konnte (das Ergebnis der Lernkontrolle sperrt sie nicht wieder) */
+const grundlageErledigt = (id: string) => gesehen.value.includes(`grundlage-${id}`) || (lauf.value?.checkin === 'fertig' && !!lauf.value.checkinErgebnis[id] && ampel(lauf.value.checkinErgebnis[id]) === 'gut')
+const offeneGrundlagen = computed(() => ziele.value.filter((z) => !grundlageErledigt(z)).length)
+const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0 && !lehrpersonModus.value)
 const zusOffen = ref<string[]>([])
 function zusUmschalten(id: string) {
   zusOffen.value = zusOffen.value.includes(id) ? zusOffen.value.filter((x) => x !== id) : [...zusOffen.value, id]
@@ -247,8 +357,57 @@ function zusUmschalten(id: string) {
 async function ladeGrundlage(id: string) {
   if (!lauf.value || !niveau.value) return
   if (lauf.value.grundlageSamen === undefined) await speichern({ grundlageSamen: Math.floor(Math.random() * 2147483647) + 1 })
-  grundlageSchritte.value = await api.getGrundlage(id, niveau.value, lauf.value.grundlageSamen ?? 1)
+  await baueGrundlage(id)
 }
+/** Woran man erkennt, ob zwei Fassungen einer Frage gleich sind (Fragetext, Antworten, Lösung, Lücken) */
+const schluessel = (st: GrundlageSchritt) => {
+  if (st.art === 'zeigen' || st.art === 'tabelle') return st.id
+  const teile: unknown[] = [st.frage]
+  if (st.art === 'frage') teile.push(st.optionen.map((o) => o.text).sort())
+  else if (st.art === 'luecken') teile.push(st.zahlen, st.leer)
+  else if (st.art === 'zahl' || st.art === 'legen') teile.push(st.soll, st.folge.form, st.folge.werte ?? [])
+  return JSON.stringify(teile)
+}
+/** Fragen, die das Kind nochmal üben muss, bekommen neue Zahlen und Formen (anderer Samen, immer eine andere Fassung als vorher); alles andere bleibt, wie es war */
+async function baueGrundlage(id: string) {
+  if (!lauf.value || !niveau.value) return
+  const nv = niveau.value
+  const samen = lauf.value.grundlageSamen ?? 1
+  const basis = await api.getGrundlage(id, nv, samen)
+  const runden = lauf.value.grundlagen?.[id]?.v ?? {}
+  const hoechste = Math.max(0, ...Object.values(runden))
+  const zwischenspeicher = new Map<number, GrundlageSchritt[]>()
+  const fassung = async (sm: number) => {
+    if (!zwischenspeicher.has(sm)) zwischenspeicher.set(sm, await api.getGrundlage(id, nv, sm))
+    return zwischenspeicher.get(sm) ?? []
+  }
+  const aus: GrundlageSchritt[] = []
+  for (const st of basis) {
+    let aktuell = st
+    const benutzt = new Set([schluessel(st)])
+    for (let r = 1; r <= (runden[st.id] ?? 0) && r <= hoechste; r++) {
+      let gefunden = aktuell
+      for (let k = 0; k < 14; k++) {
+        const kandidat = (await fassung((samen + (r * 17 + k) * 104729) % 2147483647 || 1)).find((x) => x.id === st.id)
+        if (kandidat && !benutzt.has(schluessel(kandidat))) {
+          gefunden = kandidat
+          break
+        }
+      }
+      aktuell = gefunden
+      benutzt.add(schluessel(aktuell))
+    }
+    aus.push(aktuell)
+  }
+  grundlageSchritte.value = aus
+}
+/** Wurden Fragen neu gewürfelt, werden die Schritte neu aufgebaut */
+watch(
+  () => JSON.stringify(lauf.value?.grundlagen?.[offeneGrundlage.value]?.v ?? {}),
+  () => {
+    if (ansicht.value === 'grundlage' && offeneGrundlage.value) void baueGrundlage(offeneGrundlage.value)
+  },
+)
 async function grundlageOeffnen(id: string) {
   await ladeGrundlage(id)
   offeneGrundlage.value = id
@@ -316,6 +475,11 @@ async function kontrolleFertig() {
           </span>
         </nav>
         <CheckInFrageFeld :key="aktuelleFrage.id" :frage="aktuelleFrage" :antwort="antworten[aktuelleFrage.id] ?? ''" @antwort="antwortSetzen" />
+        <div v-if="lehrpersonModus" class="lek__lehr" role="group" aria-label="Hilfen für die Lehrperson">
+          <span class="lek__lehr-name">Lehrperson</span>
+          <button type="button" class="lek__zweit" @click="loesungEintragen">Richtige Antwort eintragen</button>
+          <button type="button" class="lek__zweit" @click="alleLoesungenEintragen">Alle Fragen richtig ausfüllen</button>
+        </div>
       </section>
       <section v-if="warnung" class="lek__warnung" role="alert">
         <p>Du hast {{ offeneFragen.length === 1 ? 'Frage' : 'die Fragen' }} <b>{{ offeneFragen.map((x) => x.nr).join(' und ') }}</b> noch nicht beantwortet.</p>
@@ -398,13 +562,14 @@ async function kontrolleFertig() {
             {{ ZUSTAND_TEXT[zustand(id)] }}
           </span>
         </button>
-        <button type="button" class="kachel" :class="{ 'kachel--gesperrt': kontrolleGesperrt, 'kachel--gut': gesehen.includes('kontrolle') }" :disabled="kontrolleGesperrt" @click="ansicht = 'kontrolle'">
+        <button type="button" class="kachel" :class="[kKachel ? `kachel--${kKachel}` : { 'kachel--gut': gesehen.includes('kontrolle') }, { 'kachel--gesperrt': kontrolleGesperrt }]" :disabled="kontrolleGesperrt" @click="kontrolleOeffnen">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">Kannst du alles?</span>
           <span class="kachel__art">Lernkontrolle</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
           <span class="kachel__status">
             <template v-if="kontrolleGesperrt">Noch {{ offeneGrundlagen }} {{ offeneGrundlagen === 1 ? 'Grundlage' : 'Grundlagen' }} offen</template>
+            <template v-else-if="kKachel">{{ kGesamtRichtig }} von {{ kGesamtFragen }} richtig · Ansehen</template>
             <template v-else>{{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}</template>
           </span>
         </button>
@@ -422,14 +587,93 @@ async function kontrolleFertig() {
             <span class="zus__name">{{ lernzielName(id) }}</span>
             <span class="zus__aktion">{{ zusOffen.includes(id) ? 'Schliessen' : 'Öffnen' }}</span>
           </button>
-          <div v-if="zusOffen.includes(id)" class="zus__blatt" :class="{ 'zus__blatt--bild': id === 'tv-figurenfolgen-weiter' }">
+          <div v-if="zusOffen.includes(id)" class="zus__blatt" :class="{ 'zus__blatt--bild': id === 'tv-figurenfolgen-weiter' || id === 'tv-figurenfolgen-term' }">
             <div class="zus__blatt-titel">{{ lernzielName(id) }}</div>
-            <ZusammenfassungBlatt v-if="id === 'tv-figurenfolgen-weiter'" />
+            <ZusammenfassungBlatt v-if="id === 'tv-figurenfolgen-weiter' || id === 'tv-figurenfolgen-term'" :lernziel="id" />
             <p v-else class="lek__platz">Hier kommt später die Zusammenfassung als Blatt (wie ein PDF).</p>
           </div>
         </div>
       </div>
     </section>
+    </template>
+
+    <!-- Lernkontrolle: Fragen -->
+    <template v-else-if="ansicht === 'kfragen' && kAktuelle">
+      <section class="lek__seite">
+        <div class="lek__art">Lernkontrolle</div>
+        <nav class="lek__felder" aria-label="Fragen">
+          <span class="lek__felder-nr">Frage <b>{{ kFrage + 1 }}</b> von {{ kFragen.length }}</span>
+          <span class="lek__felder-reihe">
+            <button
+              v-for="(f, i) in kFragen"
+              :key="f.id"
+              type="button"
+              class="lek__feld"
+              :class="{ 'lek__feld--da': istBeantwortet(f, kAntworten[f.id]), 'lek__feld--jetzt': i === kFrage }"
+              :aria-current="i === kFrage ? 'step' : undefined"
+              :aria-label="`Frage ${i + 1}${istBeantwortet(f, kAntworten[f.id]) ? ', beantwortet' : ', noch offen'}`"
+              @click="kFrageGehe(i)"
+            ><span class="lek__feld-balken" /></button>
+          </span>
+        </nav>
+        <CheckInFrageFeld :key="kAktuelle.id" :frage="kAktuelle" :antwort="kAntworten[kAktuelle.id] ?? ''" @antwort="kAntwortSetzen" />
+        <div v-if="lehrpersonModus" class="lek__lehr" role="group" aria-label="Hilfen für die Lehrperson">
+          <span class="lek__lehr-name">Lehrperson</span>
+          <button type="button" class="lek__zweit" @click="kLoesungEintragen">Richtige Antwort eintragen</button>
+          <button type="button" class="lek__zweit" @click="kAlleLoesungenEintragen">Alle Fragen richtig ausfüllen</button>
+        </div>
+      </section>
+      <section v-if="kWarnung" class="lek__warnung" role="alert">
+        <p>Du hast {{ kOffeneFragen.length === 1 ? 'Frage' : 'die Fragen' }} <b>{{ kOffeneFragen.map((x) => x.nr).join(' und ') }}</b> noch nicht beantwortet.</p>
+        <div class="lek__warnung-knoepfe">
+          <button type="button" class="lek__zweit" @click="kFrageGehe(kOffeneFragen[0].nr - 1)">Zu Frage {{ kOffeneFragen[0].nr }}</button>
+          <button type="button" class="lek__zweit" @click="kAbschliessen">Trotzdem abschliessen</button>
+        </div>
+      </section>
+      <footer class="lek__unten">
+        <button type="button" class="lek__zweit" @click="kFrageZurueck">Zurück</button>
+        <button type="button" class="lek__weiter" @click="kFrageWeiter">{{ kFrage < kFragen.length - 1 ? 'Weiter' : 'Lernkontrolle abschliessen' }}</button>
+      </footer>
+    </template>
+
+    <!-- Lernkontrolle: Feedback -->
+    <template v-else-if="ansicht === 'kfeedback'">
+      <section class="lek__seite">
+        <div class="lek__art">Lernkontrolle</div>
+        <h2>{{ kGesamtRichtig }} von {{ kGesamtFragen }} Fragen richtig</h2>
+        <div v-for="e in kErgebnisse" :key="e.id" class="fb" :class="`fb--${kAmpel(e)}`">
+          <div class="fb__kopf">
+            <div class="fb__titel">
+              <span class="fb__name">{{ e.name }}</span>
+              <span class="fb__text">{{ K_AMPEL_TEXT[kAmpel(e)] }}</span>
+            </div>
+            <span class="fb__zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
+          </div>
+          <ul class="fb__fragen">
+            <li v-for="r in e.fragen" :key="r.id" class="fb__frage" :class="r.ok ? 'fb__frage--ok' : 'fb__frage--falsch'">
+              <button type="button" class="fb__zeile" :aria-expanded="kOffeneFrage === r.id" @click="kOffeneFrage = kOffeneFrage === r.id ? '' : r.id">
+                <span class="fb__symbol" aria-hidden="true">
+                  <svg v-if="r.ok" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </span>
+                <span class="fb__frage-text">{{ r.text }}</span>
+                <span class="fb__pfeil" :class="{ 'fb__pfeil--offen': kOffeneFrage === r.id }" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                </span>
+              </button>
+              <div v-if="kOffeneFrage === r.id" class="fb__detail">
+                <CheckInFrageFeld v-if="r.frage" :frage="r.frage" :antwort="r.antwort ?? ''" auswertung />
+                <p class="fb__weg">{{ r.weg }}</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <footer class="lek__unten lek__unten--drei">
+        <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
+        <button type="button" class="lek__zweit lek__zweit--breit" @click="kNeuMachen">Lernkontrolle nochmal machen</button>
+        <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Weiter zur Übersicht</button>
+      </footer>
     </template>
 
     <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
@@ -530,6 +774,8 @@ button { font-family: inherit; cursor: pointer; }
 .fb__detail .fb__weg { display: block; padding: 10px 14px; border-radius: 10px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font-size: 18px !important; font-weight: 500; line-height: 1.35; }
 
 .lek__text { max-width: 640px; line-height: 1.4; }
+.lek__lehr { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: var(--abstand-4); padding: var(--abstand-3); border-radius: 12px; border: 2px dashed var(--aufg-gold-rand); }
+.lek__lehr-name { font-weight: 700; color: var(--aufg-gold-text); }
 .lek__platz { padding: var(--abstand-4); border-radius: 12px; border: 2px dashed var(--aufg-zweit-rand); text-align: center; }
 .lek__knoepfe { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; margin-top: var(--abstand-3); }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }

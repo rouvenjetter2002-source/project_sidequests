@@ -18,6 +18,11 @@ const props = defineProps<{
   gelegt?: boolean[]
   gesperrt?: boolean
   hell?: number
+  /** Anzeige (mit Gruppen): diese Gruppen leuchten, und das graue Hölzchen, wenn «leuchtGrau» gesetzt ist */
+  leuchtGruppen?: number[]
+  leuchtGrau?: boolean
+  /** Anzeige: Jede Figur in einer eigenen Farbe (Gruppen), das Anfangs-Hölzchen grau */
+  gruppen?: boolean
   /** Anzeige: Die Hölzchen, die zu dieser Figur neu dazukommen, erscheinen nacheinander (grün) */
   neu?: number
   /** Anzeige: Grösse (Standard 0.62) */
@@ -38,6 +43,14 @@ const masse = computed(() => hoelzchenMasse(props.form, maxFig.value))
 const breite = computed(() => masse.value.b * SK + 2 * RAND)
 const hoehe = computed(() => masse.value.h * SK + 2 * RAND)
 const px = (v: number) => v * SK + RAND
+/** Das Hölzchen am Anfang, das zu keiner Gruppe gehört: bei Quadraten und Dreiecken das erste, bei Sechsecken die linke Seite */
+const anfang = computed(() => (props.form === 'sechsecke' ? 4 : 0))
+const gruppenKlasse = (i: number, fig: number) => (props.gruppen ? (i === anfang.value ? 'hr__g0' : `hr__g${((fig - 1) % 4) + 1}`) : '')
+/** Leuchtet dieses Hölzchen? Entweder gehört es zu den neuen der Figur («hell»), zu einer markierten Gruppe oder ist das graue */
+const leuchtet = (i: number, fig: number) =>
+  props.hell === fig || (props.gruppen && ((i === anfang.value && !!props.leuchtGrau) || (i !== anfang.value && !!props.leuchtGruppen?.includes(fig))))
+/** Ist in dieser Figur etwas markiert, treten die anderen Hölzchen zurück (blasser), damit klar ist, was gemeint ist */
+const hatMarke = computed(() => !feld.value && (!!props.hell || !!props.leuchtGruppen?.length || !!props.leuchtGrau))
 const voll = (i: number) => !feld.value || !!props.gelegt?.[i]
 /** Reihenfolge der neuen Hölzchen (0, 1, 2 …) für die Verzögerung */
 const neuNr = computed(() => {
@@ -97,7 +110,7 @@ function taste(i: number) {
         :stroke-width="DICKE + 2"
         stroke-linecap="round"
       />
-      <g class="hr__holz" :class="{ 'hr__holz--voll': voll(h.i), 'hr__holz--hell': hell === h.fig || neuNr.has(h.i), 'hr__holz--ein': neuNr.has(h.i), 'hr__holz--falsch': falsch?.[h.i] }" :style="neuNr.has(h.i) ? { '--d': `${0.3 + (neuNr.get(h.i) ?? 0) * 0.45}s` } : undefined">
+      <g class="hr__holz" :class="[gruppenKlasse(h.i, h.fig), { 'hr__holz--voll': voll(h.i), 'hr__holz--hell': leuchtet(h.i, h.fig) || neuNr.has(h.i), 'hr__holz--ein': neuNr.has(h.i), 'hr__holz--zurueck': hatMarke && !leuchtet(h.i, h.fig), 'hr__holz--falsch': falsch?.[h.i] }]" :style="neuNr.has(h.i) ? { '--d': `${0.3 + (neuNr.get(h.i) ?? 0) * 0.45}s` } : undefined">
         <line class="hr__rand" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE + 3" stroke-linecap="round" />
         <line class="hr__koerper" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" :stroke-width="DICKE" stroke-linecap="round" />
         <line class="hr__glanz" :x1="px(h.x1)" :y1="px(h.y1)" :x2="px(h.x2)" :y2="px(h.y2)" stroke-width="3" stroke-linecap="round" />
@@ -137,14 +150,25 @@ function taste(i: number) {
 .hr__holz--voll { opacity: 1; transform: scale(1); transition: opacity 0.12s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 .hr__holz--ein { animation: holz-ein 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d, 0s) both; }
 @keyframes holz-ein { from { opacity: 0; transform: scale(0.4); } }
+.hr__holz--voll.hr__holz--zurueck { opacity: 0.35; filter: none; }
 .hr__rand { stroke: var(--hoelzchen-rand); transition: stroke 0.2s; }
 .hr__koerper { stroke: var(--hoelzchen); transition: stroke 0.2s; }
+.hr__g0 .hr__koerper { stroke: var(--hoelzchen-anfang); }
+.hr__g1 .hr__koerper { stroke: var(--hoelzchen-gruppe-1); }
+.hr__g2 .hr__koerper { stroke: var(--hoelzchen-gruppe-2); }
+.hr__g3 .hr__koerper { stroke: var(--hoelzchen-gruppe-3); }
+.hr__g4 .hr__koerper { stroke: var(--hoelzchen-gruppe-4); }
 .hr__glanz { stroke: var(--hoelzchen-glanz); opacity: 0.7; transform: translateY(-1.5px); }
 .hr__holz--hell { opacity: 1; transform: scale(1); }
 .hr__holz--hell:not(.hr__holz--voll) { opacity: 0.55; }
 .hr__holz--hell { filter: drop-shadow(0 0 3px var(--hoelzchen-leuchten)) drop-shadow(0 0 10px var(--hoelzchen-leuchten)); animation: holz-leuchten 1.6s ease-in-out infinite; }
 .hr__holz--hell.hr__holz--ein { animation: holz-ein 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) var(--d, 0s) both, holz-leuchten 1.6s ease-in-out calc(var(--d, 0s) + 0.45s) infinite; }
 .hr__holz--hell .hr__koerper { stroke: var(--hoelzchen-hell); animation: holz-farbe 1.6s ease-in-out infinite; }
+.hr__holz--hell.hr__g0 .hr__koerper { stroke: var(--hoelzchen-anfang); animation: none; }
+.hr__holz--hell.hr__g1 .hr__koerper { stroke: var(--hoelzchen-gruppe-1); animation: none; }
+.hr__holz--hell.hr__g2 .hr__koerper { stroke: var(--hoelzchen-gruppe-2); animation: none; }
+.hr__holz--hell.hr__g3 .hr__koerper { stroke: var(--hoelzchen-gruppe-3); animation: none; }
+.hr__holz--hell.hr__g4 .hr__koerper { stroke: var(--hoelzchen-gruppe-4); animation: none; }
 .hr__holz--hell .hr__rand { stroke: var(--hoelzchen-hell-rand); }
 .hr__holz--hell .hr__glanz { stroke: #fff; opacity: 0.95; }
 @keyframes holz-leuchten {

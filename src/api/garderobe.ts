@@ -41,8 +41,8 @@ export interface GarderobeStand {
   besitz: string[]
 }
 
-/** Zum Ausprobieren: alles ist freigeschaltet. Später auf false stellen, dann zählt nur, was gekauft oder gefunden wurde. */
-export const ALLES_FREI = true
+/** Zum Ausprobieren konnte man alles frei haben. Jetzt zählt nur, was gekauft wurde (oder zur Basis gehört). */
+export const ALLES_FREI = false
 
 export const KATEGORIEN: KategorieInfo[] = [
   { id: 'figur', name: 'Figuren', ausruestbar: true, leerText: 'Weitere Figuren kommen später.' },
@@ -63,6 +63,7 @@ export const KATALOG: Gegenstand[] = [
   { id: 'figur-katze', kategorie: 'figur', name: 'Katze', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Läuft auf dem Weg durch die Aufgaben.' },
   { id: 'figur-roboter', kategorie: 'figur', name: 'Roboter', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Geht auf dem Weg durch die Aufgaben.' },
   { id: 'figur-steingolem', kategorie: 'figur', name: 'Steingolem', seltenheit: 'episch', quelle: 'shop', text: 'Schwer und stark: Er stapft Schritt für Schritt durch die Aufgaben.' },
+  { id: 'figur-adler', kategorie: 'figur', name: 'Adler', seltenheit: 'legendaer', quelle: 'shop', text: 'Gleitet hoch über den Wolken und den Bergen.' },
   basis('fortschritt-leiste', 'fortschritt', 'Leiste', 'Zehn Felder: grün für richtig, rot für Fehler.'),
   { id: 'fortschritt-weg', kategorie: 'fortschritt', name: 'Weg', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Ein Weg mit Stationen, auf dem die Figur läuft.' },
   basis('hintergrund-schlicht', 'hintergrund', 'Schlicht', 'Ruhiges Grau.'),
@@ -70,11 +71,16 @@ export const KATALOG: Gegenstand[] = [
   { id: 'hintergrund-tiefsee', kategorie: 'hintergrund', name: 'Tiefsee', seltenheit: 'selten', quelle: 'shop', text: 'Licht fällt durch das Wasser auf einen Felsbogen.' },
   { id: 'hintergrund-uhrwerk', kategorie: 'hintergrund', name: 'Uhrwerk', seltenheit: 'episch', quelle: 'shop', text: 'Riesige Zahnräder um eine leuchtende Kugel.' },
   { id: 'hintergrund-sturm', kategorie: 'hintergrund', name: 'Sturm', seltenheit: 'legendaer', quelle: 'shop', text: 'Violette Blitze über der Wüste.' },
-  { id: 'hintergrund-bluete', kategorie: 'hintergrund', name: 'Blüte', seltenheit: 'legendaer', quelle: 'shop', text: 'Eine riesige Blüte leuchtet im dunklen Wald.' },
   { id: 'hintergrund-stadt', kategorie: 'hintergrund', name: 'Stadt', seltenheit: 'selten', quelle: 'shop', text: 'Eine Hochbahn fährt nachts durch den Regen.' },
   { id: 'hintergrund-eishoehle', kategorie: 'hintergrund', name: 'Eishöhle', seltenheit: 'selten', quelle: 'shop', text: 'Grünes Licht in einer Höhle aus Eis.' },
-  { id: 'hintergrund-ringplanet', kategorie: 'hintergrund', name: 'Ringplanet', seltenheit: 'episch', quelle: 'shop', text: 'Ein roter Planet mit leuchtenden Ringen.' },
-  basis('rahmen-schlicht', 'rahmen', 'Schlicht', 'Ein einfacher Rahmen.'),
+  { id: 'hintergrund-duenen', kategorie: 'hintergrund', name: 'Dünen', seltenheit: 'selten', quelle: 'shop', text: 'Goldenes Licht über einer Wüste aus Sand.' },
+  { id: 'hintergrund-wald', kategorie: 'hintergrund', name: 'Wald', seltenheit: 'selten', quelle: 'shop', text: 'Sonnenstrahlen fallen durch einen alten Wald.' },
+  basis('rahmen-keiner', 'rahmen', 'Kein Rahmen', 'Die Karte hat keinen Rahmen.'),
+  { id: 'rahmen-glas', kategorie: 'rahmen', name: 'Glasrand', seltenheit: 'selten', quelle: 'shop', text: 'Die ganze Karte wirkt wie unter Glas.' },
+  { id: 'rahmen-glow', kategorie: 'rahmen', name: 'Farbglühen', seltenheit: 'episch', quelle: 'shop', text: 'Ein starkes Leuchten, das langsam die Farbe wechselt.' },
+  { id: 'rahmen-gold', kategorie: 'rahmen', name: 'Goldkante', seltenheit: 'episch', quelle: 'shop', text: 'Eine weiche Goldlinie mit warmem Schimmer.' },
+  { id: 'rahmen-prisma', kategorie: 'rahmen', name: 'Prismakante', seltenheit: 'legendaer', quelle: 'shop', text: 'Die Farben fliessen sanft um die Karte.' },
+  { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'selten', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
@@ -87,7 +93,7 @@ export const BASIS_AUSRUESTUNG: Ausruestung = {
   figur: 'figur-platzhalter',
   fortschritt: 'fortschritt-leiste',
   hintergrund: 'hintergrund-schlicht',
-  rahmen: 'rahmen-schlicht',
+  rahmen: 'rahmen-keiner',
   namen: 'namen-schlicht',
   effekt: 'effekt-keiner',
   sound: 'sound-aus',
@@ -104,6 +110,24 @@ export function darstellung(a: Ausruestung) {
     figur: a.figur === 'figur-platzhalter' || !a.figur.startsWith('figur-') ? null : a.figur.slice('figur-'.length),
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
+    rahmen: a.rahmen.replace('rahmen-', ''),
     effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
   }
+}
+
+/** Preis im Shop in Coins: richtet sich nach Seltenheit; Figuren sind etwas teurer. Basis-Gegenstände gibt es gratis. */
+export function preisVon(g: Gegenstand): number {
+  if (g.quelle === 'basis') return 0
+  const figur = g.kategorie === 'figur'
+  const preise: Record<Seltenheit, number> = figur
+    ? { gewoehnlich: 250, selten: 700, episch: 1500, legendaer: 3000 }
+    : { gewoehnlich: 150, selten: 400, episch: 800, legendaer: 1600 }
+  return preise[g.seltenheit]
+}
+
+/** Rang-Schild eines Fachs als Gegenstand: «rang-mathe-3» = Gold in Mathe */
+export const rangGegenstandId = (fachId: string, nummer: number) => `rang-${fachId}-${nummer}`
+export function rangAusId(id: string): { fachId: string; nummer: number } | null {
+  const m = /^rang-(.+)-([1-7])$/.exec(id)
+  return m ? { fachId: m[1], nummer: Number(m[2]) } : null
 }

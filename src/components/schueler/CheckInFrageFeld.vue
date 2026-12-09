@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { istRichtig, WEISS_NICHT, type CheckInFrage } from '../../api'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFolge from './HoelzchenFolge.vue'
+import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 
 /** auswertung: Nur ansehen (Feedback). Die richtige Antwort ist grün, eine falsche gewählte rot. */
@@ -33,7 +34,8 @@ function setzen(i: number, wert: boolean) {
   <div class="cf">
     <h2 class="cf__frage">{{ frage.text }}</h2>
 
-    <HoelzchenFolge v-if="frage.folge" :folge="frage.folge" :ohne-gesucht="!frage.legen && frage.zahl === undefined" />
+    <HoelzchenReihe v-if="frage.reihe" :folge="frage.reihe" />
+    <HoelzchenFolge v-else-if="frage.folge" :folge="frage.folge" :ohne-gesucht="!frage.legen && frage.zahl === undefined" />
 
     <!-- Hölzchen legen -->
     <template v-if="frage.legen && frage.folge">
@@ -106,6 +108,7 @@ function setzen(i: number, wert: boolean) {
 <style scoped>
 .cf { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); width: 100%; }
 .cf__frage { margin: 0; align-self: flex-start; font-size: max(28px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; color: var(--aufg-frage-text); text-wrap: pretty; }
+@media (max-width: 760px) { .cf__frage { font-size: 26px; } }
 .cf :deep(.folge) { align-self: stretch; }
 .cf__feld { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
 .cf__feld-kopf { margin: 0; font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }

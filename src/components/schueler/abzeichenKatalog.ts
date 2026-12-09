@@ -23,6 +23,11 @@ export const ABZEICHEN: Record<string, AbzeichenLook> = {
     symbol: 'stern',
     farben: ['#f6d36a', '#8a6212', '#8a6212', '#f6d36a', '#8a6212', '#2c3f86', '#171f4e', '#ffe083', '#e9a21e'],
   },
+  'erster-stern': {
+    form: 'kreis',
+    symbol: 'stern',
+    farben: ['#e8c8a0', '#7a4a22', '#7a4a22', '#e8c8a0', '#7a4a22', '#3a5a9a', '#1a2c58', '#ffe6b0', '#f0a840'],
+  },
   sammler: {
     form: 'kreis',
     symbol: 'truhe',

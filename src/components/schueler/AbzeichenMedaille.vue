@@ -3,7 +3,7 @@ import { computed, useId } from 'vue'
 import type { Abzeichen } from '../../api'
 import { ABZEICHEN, ABZEICHEN_STANDARD, FORMEN, SYMBOLE } from './abzeichenKatalog'
 
-const props = defineProps<{ abzeichen: Abzeichen }>()
+const props = defineProps<{ abzeichen: Abzeichen; klein?: boolean }>()
 
 const id = useId()
 const look = computed(() => ABZEICHEN[props.abzeichen.id] ?? ABZEICHEN_STANDARD)
@@ -13,8 +13,8 @@ const symbol = computed(() => SYMBOLE[look.value.symbol])
 </script>
 
 <template>
-  <div class="medaille">
-    <svg width="78" height="78" viewBox="0 0 64 64" aria-hidden="true" class="bild">
+  <div class="medaille" :class="{ 'medaille--klein': klein }">
+    <svg :width="klein ? 40 : 78" :height="klein ? 40 : 78" viewBox="0 0 64 64" aria-hidden="true" class="bild">
       <defs>
         <linearGradient :id="`${id}f`" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" :stop-color="f[0]" />
@@ -53,12 +53,14 @@ const symbol = computed(() => SYMBOLE[look.value.symbol])
         </g>
       </g>
     </svg>
-    <span class="name">{{ abzeichen.name }}</span>
+    <span v-if="!klein" class="name">{{ abzeichen.name }}</span>
   </div>
 </template>
 
 <style scoped>
 .medaille { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 100px; }
+.medaille--klein { min-width: 0; }
+.medaille--klein .bild { width: var(--abz-klein, 40px); height: var(--abz-klein, 40px); }
 .bild { display: block; overflow: visible; filter: var(--abzeichen-schatten); }
 .name { font-size: var(--text-abzeichen); font-weight: 600; color: var(--abzeichen-name); white-space: nowrap; }
 </style>

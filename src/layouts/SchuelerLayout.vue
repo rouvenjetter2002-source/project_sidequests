@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { aktuellesKind, anzeigename, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
-import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
@@ -12,6 +12,24 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
 const router = useRouter()
+/* Richtung des Seitenwechsels: nach rechts im Menü oder tiefer hinein = von rechts, sonst von links */
+const aussenEl = ref<HTMLElement | null>(null)
+const richtung = ref<'vor' | 'zurueck'>('vor')
+/* Die neue Seite beginnt oben (am Computer scrollt der äussere Rahmen, am Handy das Fenster) */
+const nachOben = () => { if (aussenEl.value) aussenEl.value.scrollTop = 0 }
+const tiefe = (pfad: string) => pfad.split('/').filter(Boolean).length
+watch(
+  () => route.fullPath,
+  (neu, alt) => {
+    const nach = router.resolve(neu)
+    const von = router.resolve(alt)
+    const reihenfolge = menu.map((m) => m.id)
+    const a = reihenfolge.indexOf(String(von.meta.menu ?? ''))
+    const b = reihenfolge.indexOf(String(nach.meta.menu ?? ''))
+    richtung.value = a !== b && a >= 0 && b >= 0 ? (b > a ? 'vor' : 'zurueck') : tiefe(nach.path) >= tiefe(von.path) ? 'vor' : 'zurueck'
+  },
+  { flush: 'sync' },
+)
 /** Knöpfe statt Links: so blendet der Browser unten keine Adresse ein. */
 const gehe = (ziel: string) => router.push(ziel)
 
@@ -46,7 +64,17 @@ function messen() {
   fenster.value = { b: window.innerWidth, h: window.innerHeight }
 }
 
+/* Alle Schüler-Seiten im Hintergrund vorladen: so gibt es beim ersten Wechsel keine Pause */
+function seitenVorladen() {
+  for (const r of router.getRoutes()) {
+    const c = r.components?.default
+    if (r.path.startsWith('/schueler') && typeof c === 'function') void (c as () => Promise<unknown>)().catch(() => undefined)
+  }
+}
 onMounted(() => {
+  const leerlauf = (window as Window & { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback
+  if (leerlauf) leerlauf(seitenVorladen)
+  else setTimeout(seitenVorladen, 800)
   document.documentElement.dataset.thema = 'schueler'
   messen()
   window.addEventListener('resize', messen)
@@ -56,7 +84,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', messen)
 })
 
-const start = ref<SchuelerStart | null>(null)
+const startRoh = ref<SchuelerStart | null>(null)
+/* In der Ansicht «Lehrperson» heisst die Person überall «Lehrperson» (statt dem Namen des Beispiel-Kinds) */
+const start = computed<SchuelerStart | null>({
+  get: () => (startRoh.value && lehrpersonModus.value ? { ...startRoh.value, schueler: { ...startRoh.value.schueler, spielername: 'Lehrperson' } } : startRoh.value),
+  set: (v) => { startRoh.value = v },
+})
 const geladen = ref(false)
 provide(startKey, start)
 
@@ -71,6 +104,7 @@ watch(
     const echt = await aktuellesKind().catch(() => null)
     kind.value = echt
     if (echt) {
+      lehrpersonModus.value = false
       /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
       await echtesKindVerbinden(echt.id).catch(() => false)
       if (id !== ECHTES_KIND_ID) {
@@ -103,11 +137,11 @@ async function abmelden() {
 const hilfeOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
-const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
+const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleString('de-CH').replace(/'/g, '’'))
 </script>
 
 <template>
-  <div class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
+  <div ref="aussenEl" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :style="buehneStil">
     <header class="kopf">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
@@ -153,8 +187,12 @@ const coinsText = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
       </div>
     </header>
 
-    <main class="inhalt">
-      <RouterView v-if="start" />
+    <main class="inhalt" :class="`richtung--${richtung}`">
+      <RouterView v-if="start" v-slot="{ Component, route: seite }">
+        <Transition name="seitenwechsel" mode="out-in" @after-leave="nachOben">
+          <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
+        </Transition>
+      </RouterView>
       <div v-else-if="geladen" class="fehlt">
         <h1>Kind nicht gefunden</h1>
         <p>Dieses Beispiel-Kind gibt es nicht (mehr).</p>
@@ -355,6 +393,39 @@ button:focus-visible {
   min-height: 0;
 }
 
+/* Weicher Seitenwechsel: die alte Seite gleitet leise zur Seite und blendet aus, die neue gleitet ein.
+   Die Teile der neuen Seite (Karte, Abschnitte) kommen einer nach dem anderen dazu. */
+.wechsel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-abschnitte);
+  min-height: 0;
+  min-width: 0;
+}
+.inhalt { position: relative; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Jeder Teil einer Seite gleitet beim Erscheinen sanft von unten ein, auch wenn er erst nach dem Laden dazukommt */
+  .wechsel > * { animation: seite-ein 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .wechsel > :nth-child(2) { animation-delay: 50ms; }
+  .wechsel > :nth-child(3) { animation-delay: 100ms; }
+  .wechsel > :nth-child(4) { animation-delay: 150ms; }
+  .wechsel > :nth-child(n + 5) { animation-delay: 200ms; }
+  .richtung--vor .wechsel > * { --ein-x: 18px; }
+  .richtung--zurueck .wechsel > * { --ein-x: -18px; }
+  /* Die alte Seite blendet zuerst ganz schnell aus, dann gleitet die neue ein: nie liegen zwei Seiten übereinander */
+  .seitenwechsel-leave-active { transition: opacity 110ms ease-in; }
+  .seitenwechsel-leave-to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seitenwechsel-leave-active { transition: opacity 100ms ease; }
+  .seitenwechsel-leave-to { opacity: 0; }
+}
+@keyframes seite-ein {
+  from { opacity: 0; transform: translate3d(var(--ein-x, 0px), 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
 .fehlt {
   max-width: 560px;
 }
@@ -419,7 +490,8 @@ button:focus-visible {
 /* Bei den Aufgaben ist das Menü unten weg, damit mehr Platz bleibt */
 .aussen--fokus .menue { display: none; }
 /* Aufgaben-Seite am Computer: wird der Inhalt länger als das Fenster, scrollt die ganze Seite */
-.aussen--scroll { overflow-x: hidden; overflow-y: auto; }
+.aussen--scroll { overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+.aussen--scroll::-webkit-scrollbar { display: none; }
 .aussen--fokus .inhalt { padding-bottom: 24px; }
 .aussen--scroll .inhalt { flex: 1 0 auto; min-height: auto; }
 </style>

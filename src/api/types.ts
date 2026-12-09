@@ -174,6 +174,16 @@ export interface SchuelerFach {
   themen: ThemaStand[]
 }
 
+/** Ein Tag der Flammen-Woche (Montag bis Sonntag) */
+export interface WochenTag {
+  kuerzel: string
+  /** An diesem Tag wurde geübt: die Flamme brennt */
+  geuebt: boolean
+  heute: boolean
+  /** Der Tag kommt erst noch */
+  kommt: boolean
+}
+
 /** Alles, was die Startseite eines Kindes braucht */
 export interface SchuelerStart {
   schueler: SchuelerOeffentlich
@@ -182,6 +192,45 @@ export interface SchuelerStart {
   kurse: KursStand[]
   zuletzt: ZuletztGespielt[]
   abzeichen: Abzeichen[]
+  /** Die laufende Woche mit einer Flamme pro Übungstag */
+  woche: WochenTag[]
+}
+
+/** Eine Zeile der Rangliste */
+export interface RanglistenEintrag {
+  platz: number
+  schuelerId: Id
+  spielername: string
+  figur: string | null
+  hintergrund: string | null
+  rahmen: string | null
+  namenStil: NamenStil
+  rang: { fachName: string; rang: Rang } | null
+  abzeichen: Abzeichen[]
+  sterne: number
+  /** true = das ist das Kind, das die Rangliste ansieht */
+  ich: boolean
+}
+
+export type RanglistenZeitraum = 'gesamt' | 'letzte30'
+
+export interface Rangliste {
+  /** Alle Klassen, zwischen denen man wechseln kann. Leer = kein Wechsel (normale Kinder). */
+  klassen: Klasse[]
+  klasseId: Id
+  klasseName: string
+  /** Wie viele Spieler die Klasse insgesamt hat (angezeigt werden nur die besten 10) */
+  anzahl: number
+  /** Die besten 10 */
+  eintraege: RanglistenEintrag[]
+  /** Der eigene Platz, falls er nicht unter den besten 10 ist (sonst null) */
+  ich: RanglistenEintrag | null
+}
+
+export interface RanglistenAnsicht {
+  /** Lehrperson: echte Namen, alle Klassen. Sonst sieht ein Kind nur sich selbst (Beispieldaten). */
+  lehrperson: boolean
+  klasseId?: Id
 }
 
 /** Eine Antwortmöglichkeit mit ihrem kurzen Feedback (ein Satz, wenn man sie wählt) */
@@ -552,6 +601,8 @@ export interface RundenErgebnis {
   neueStufe: Stufe | null
   /** Neuer Rang im Fach, wenn er sich geändert hat */
   neuerRang: { fachName: string; rang: Rang } | null
+  /** Abzeichen, die mit dieser Runde neu dazugekommen sind */
+  neueAbzeichen: Abzeichen[]
 }
 
 /** Ein Aufgabentyp (Vorlage) für die Testseite */
@@ -778,6 +829,8 @@ export interface CheckInFrage {
   term?: { a: number; b: number; variable: 'n' | 'x' }
   /** Das Kind wählt eine Antwort; richtig = Nummer der richtigen Antwort (ab 0) */
   wahl?: { antworten: string[]; richtig: number }
+  /** Bild als Figurenreihe (Gruppen, Zahlenfolge, gesuchte Figur) statt der einfachen Figurenfolge */
+  reihe?: GrundlageFolge
   /** Der Rechenweg in ein bis zwei Sätzen (wird im Feedback gezeigt) */
   weg: string
 }
@@ -802,16 +855,57 @@ export interface CheckInRueckblick {
 export interface GrundlageFolge {
   form: 'quadrate' | 'dreiecke' | 'sechsecke'
   bis: number
-  /** Nummer der Figur, deren neue Hölzchen leuchten */
-  hell?: number
+  /** Nummer der Figur (oder mehrerer Figuren), deren neue Hölzchen leuchten */
+  hell?: number | number[]
+  /** Platz für so viele Figuren reservieren (damit nichts verrutscht, wenn «bis» von Satz zu Satz grösser wird) */
+  platz?: number
+  /** Nur diese Figuren sind deutlich zu sehen, die anderen werden blass */
+  fokus?: number[]
+  /** Bei Gruppen: diese Gruppen (1, 2, 3 …) leuchten, in jeder Figur */
+  gruppe?: number[]
+  /** Bei Gruppen: das graue Hölzchen leuchtet */
+  grau?: boolean
+  /** Die «+n» zwischen den Figuren leuchten */
+  plusHell?: boolean
+  /** Der Rahmen mit «?» leuchtet */
+  frageHell?: boolean
   /** Zeigt über jeder Figur, wie viele Hölzchen sie hat (Standard: ja, false = ausblenden) */
   anzahl?: boolean
   /** Zeigt zwischen den Figuren «+n» */
   plus?: number
+  /** Färbt die Hölzchen in Gruppen (pro Figur eine Farbe), das erste Hölzchen der Figur 1 ist grau */
+  gruppen?: boolean
   /** Nummer einer Figur, die als gestrichelter Rahmen mit «?» gezeigt wird */
   gesucht?: number
   /** Nur Zahlen ohne Bilder: die Hölzchen-Zahlen der Figuren 1, 2, 3 … (dann zählt «bis» nicht) */
   werte?: number[]
+}
+/** Ein Häppchen einer Erklärung: ein Satz, der mit «Weiter» erscheint, und was dazu im Bild markiert wird */
+export interface Haeppchen {
+  text: string
+  /** Ändert das Bild für diesen Satz (zum Beispiel was leuchtet) */
+  folge?: Partial<GrundlageFolge>
+  /** Bei einer Tabelle: diese Zeilen (Handy: Spalten) leuchten */
+  mark?: ('figur' | 'bild' | 'rechnung' | 'zahl' | 'dazu')[]
+  /** true = der Satz ersetzt den Text davor, sonst kommt er dazu */
+  neu?: boolean
+  /** Der Satz ist eine Frage: Das Kind gibt eine Zahl ein. Erst danach geht es mit «Weiter» weiter. */
+  eingabe?: HaeppchenEingabe
+  /** Das Bild, sobald die Frage beantwortet ist (zum Beispiel leuchten dann die gezählten Hölzchen) */
+  folgeRichtig?: Partial<GrundlageFolge>
+}
+export interface HaeppchenEingabe {
+  soll: number
+  /** Ein erster, sanfter Hinweis (Knopf «Hinweis»), bevor das Kind einen Fehler macht */
+  hinweis: string
+  /** Steht neben dem Feld, zum Beispiel «neue Hölzchen» */
+  einheit?: string
+  /** Rückmeldung bei richtiger Antwort */
+  richtig: string
+  /** Rückmeldung beim ersten Fehler (mit Tipp) */
+  falsch: string
+  /** Nach dem zweiten Fehler: die Lösung wird gezeigt */
+  loesung: string
 }
 export interface GrundlageOption {
   text: string
@@ -832,17 +926,21 @@ interface GrundlageFrageBasis {
 }
 /** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
-  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; punkte?: string[] }
-  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number }
+  | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; blatt?: string; haeppchen?: Haeppchen[] }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number; rechnung?: boolean; haeppchen?: Haeppchen[] }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number; felder?: number })
-  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number })
+  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number; rechnung?: boolean })
+  /** Das Kind erfindet selbst eine Folge (variante «folge»: erste Zahl und Zuwachs) oder einen Term (variante «term»: Hölzchen pro Gruppe und graue Hölzchen) und rechnet damit zwei Figuren aus */
+  | (GrundlageFrageBasis & { art: 'erfinde'; frage: string; variante: 'folge' | 'term' })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
 export interface GrundlageStand {
   i: number
   a: Record<string, number>
+  /** «Nochmal üben»: pro Frage, wie oft sie schon mit neuen Zahlen gewürfelt wurde (0 oder fehlt = die erste Fassung) */
+  v?: Record<string, number>
   /** Wie viele Hinweise pro Frage geöffnet wurden (bleiben stehen) */
   h?: Record<string, number>
   /** Angefangene Antworten: gelegte Hölzchen (Reihe aus 0 und 1) und eingetippter Text */
@@ -879,6 +977,14 @@ export interface LektionLauf {
   grundlagen?: Record<string, GrundlageStand>
   /** Ergebnis der Lernkontrolle pro Lernziel (ersetzt danach die Farben des Check-Ins) */
   kontrolleErgebnis?: Record<string, 'gut' | 'fast' | 'noch'>
+  /** Lernkontrolle: wie viele Fragen pro Lernziel richtig waren */
+  kontrolleZahlen?: Record<string, CheckInErgebnis>
+  /** Lernkontrolle: Zufallszahl für die Zahlen (pro Durchgang neu) */
+  kontrolleSamen?: number
+  /** Lernkontrolle: die Antworten (Frage → Antwort), damit man vor- und zurückblättern kann */
+  kontrolleAntworten?: Record<string, string>
+  /** Rückblick auf die letzte abgeschlossene Lernkontrolle */
+  kontrolleRueckblick?: CheckInRueckblick[]
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ icon: 'verlauf' | 'abzeichen'; text: string }>()
+defineProps<{ icon: 'verlauf' | 'abzeichen' | 'aktuell'; text: string }>()
 </script>
 
 <template>
@@ -8,6 +8,9 @@ defineProps<{ icon: 'verlauf' | 'abzeichen'; text: string }>()
       <template v-if="icon === 'verlauf'">
         <path d="M4 12a8 8 0 1 0 3-6.2" />
         <path d="M4 4v4h4" />
+      </template>
+      <template v-else-if="icon === 'aktuell'">
+        <path d="M13 2L4 14h7l-1 8 9-12h-7z" />
       </template>
       <template v-else>
         <circle cx="12" cy="9" r="5.5" />

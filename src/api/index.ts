@@ -2,12 +2,12 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Stufe, Thema, ZuletztEintrag } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, DuellInfo, DuellErgebnis, MixAuswahl, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import { dummyApi } from './dummy'
 import { mitEchtemKind } from './echtesKind'
 export { lernzielVon, LERNZIELE } from './lernziele'
-export { istBeantwortet, istRichtig, rueckblickVon, WEISS_NICHT } from './checkin'
+export { istBeantwortet, istRichtig, loesungVon, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
 /* Neuer Lehrer-Hub: echtes Konto über Supabase */
 export { registriereLehrperson, meldeLehrpersonAn, meldeLehrpersonAb, aktuelleLehrperson } from './lehrerKonto'
@@ -154,6 +154,8 @@ export interface Api {
   getSchuelerDetail(schuelerId: Id): Promise<SchuelerDetail | null>
   /** Startseite eines Kindes. null, wenn es das Kind nicht gibt */
   getSchuelerStart(schuelerId: Id): Promise<SchuelerStart | null>
+  /** Rangliste der Klasse (die besten 10 und der eigene Platz). null, wenn es das Kind nicht gibt */
+  getRangliste(schuelerId: Id, zeitraum: RanglistenZeitraum, ansicht: RanglistenAnsicht): Promise<Rangliste | null>
   /** Die drei Beispiel-Ansichten (Neu angemeldet, Anfänger, Profi) */
   getBeispielKinder(): Promise<BeispielKind[]>
   /** Alle Kurse eines Kindes (Seite «Alle Kurse») */
@@ -165,6 +167,7 @@ export interface Api {
   /** Lektion: die 4 bis 6 Fragen des Check-Ins als Runde. null, wenn es zu den Lernzielen keine Aufgaben gibt */
   /** Lektion: Wie viele Aufgaben ein Lernziel hat und seine Erklärung (für die Seite «Grundlagen») */
   getCheckIn(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
+  getLernkontrolle(lektionId: Id, niveau: Niveau, samen: number): Promise<CheckInFrage[]>
   getGrundlage(lernzielId: Id, niveau: Niveau, samen: number): Promise<GrundlageSchritt[]>
   getLernzielInhalt(lernzielId: string): Promise<{ aufgaben: number; erklaerung: Erklaerung | null }>
   /** Duell: alle Mitschüler der Klasse, die man herausfordern kann */
@@ -198,6 +201,8 @@ export interface Api {
   setzeAusruestungZurueck(schuelerId: Id): Promise<Ausruestung>
   /** Hinweis kaufen. Gibt den neuen Kontostand zurück, oder null bei zu wenig Coins */
   kaufeHinweis(schuelerId: Id, preis: number): Promise<number | null>
+  /** Gegenstand im Shop kaufen. null, wenn es ihn nicht gibt, er schon gekauft ist oder die Coins nicht reichen. «gratis»: ohne Coins (Ansicht Lehrperson) */
+  kaufeGegenstand(schuelerId: Id, gegenstandId: string, gratis?: boolean): Promise<{ coins: number; besitz: string[] } | null>
   /** Runde abschliessen: Stern, Aufstieg und neuer Rang */
   beendeRunde(schuelerId: Id, fachId: Id, themaId: Id | 'mix', richtig: number, gesamt: number, coins: number, hinweise: number, nachtraeglich: number): Promise<RundenErgebnis>
 }

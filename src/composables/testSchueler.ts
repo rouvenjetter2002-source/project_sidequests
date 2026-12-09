@@ -29,3 +29,21 @@ watch(testSchuelerId, (id) => {
 
 /** Das Schüler-Layout lädt die Startdaten einmal und gibt sie an alle Seiten weiter. */
 export const startKey: InjectionKey<Ref<SchuelerStart | null>> = Symbol('schuelerStart')
+
+/* Ansicht «Lehrperson»: alles ansehen, ohne die richtigen Antworten eingeben zu müssen (Lösung eintragen, überspringen, Lernkontrolle offen) */
+const LEHR_SCHLUESSEL = 'sidequests-test-lehrperson'
+function leseLehr(): boolean {
+  try {
+    return localStorage.getItem(LEHR_SCHLUESSEL) === '1'
+  } catch {
+    return false
+  }
+}
+export const lehrpersonModus = ref(leseLehr())
+watch(lehrpersonModus, (an) => {
+  try {
+    localStorage.setItem(LEHR_SCHLUESSEL, an ? '1' : '0')
+  } catch {
+    /* ohne Speicher geht es trotzdem, nur ohne Merken */
+  }
+})
