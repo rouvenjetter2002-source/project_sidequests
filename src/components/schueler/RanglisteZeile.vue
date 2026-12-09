@@ -106,7 +106,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .karte {
   position: relative;
   flex: 0 0 auto;
-  height: calc(var(--rl-hoehe, 74px) * 1.1);
+  height: calc(var(--rl-hoehe, 74px) * 0.84);
   aspect-ratio: 1440 / 1980;
   border-radius: 6% / 4.36%;
   background: var(--rl-karte-flaeche);
