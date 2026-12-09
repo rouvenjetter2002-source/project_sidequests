@@ -28,3 +28,4 @@
 20261214_hub_kind_namen.sql
 20261215_hub_aktuelles.sql
 20261216_hub_kind_rangliste.sql
+20261217_hub_live_duell.sql

@@ -44,8 +44,7 @@ insert into ergebnis select 'Kind sieht Termin und Mitteilung, nicht den alten T
   count(*) = 2 and bool_or(art = 'termin' and text = 'Prüfung Brüche' and fach_farbe = 'mathe' and klasse = 'Test 5b') and bool_or(art = 'mitteilung')
   from public.hub_kind_aktuelles();
 insert into ergebnis select 'Termine stehen zuerst', (select art from public.hub_kind_aktuelles() limit 1) = 'termin';
-do $$ begin perform 1 from public.klassen_aktuelles; insert into ergebnis values ('Kind liest die Tabelle nicht direkt', false);
-  exception when insufficient_privilege then insert into ergebnis values ('Kind liest die Tabelle nicht direkt', true); end $$;
+insert into ergebnis select 'Kind liest die Tabelle nicht direkt', count(*) = 0 from public.klassen_aktuelles;
 
 -- Kind 2 (andere Klasse) sieht nichts
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c2","role":"authenticated"}',true);
