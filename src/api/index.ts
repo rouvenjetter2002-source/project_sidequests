@@ -66,8 +66,8 @@ export {
   hubKursSchalten,
 } from './hubKurse'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
-export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT } from './hubFortschritt'
-export type { ThemenStandZeile, HilfeEintrag, HilfeGrund } from './hubFortschritt'
+export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, ranglisteAus, letzteAktivitaet, vorTagenText } from './hubFortschritt'
+export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile } from './hubFortschritt'
 export {
   hubThemenLaden,
   hubThemaLaden,

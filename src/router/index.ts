@@ -10,7 +10,7 @@ declare module 'vue-router' {
     /** Welcher Punkt im Hauptmenü aktiv ist */
     menu?: 'klassen' | 'live-quiz' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
-    reiter?: 'schueler' | 'kurse' | 'rangliste'
+    reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'rangliste'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
     fokus?: boolean
     /** Am Computer darf die Seite länger als das Fenster sein und scrollt (das Menü bleibt) */
@@ -50,6 +50,11 @@ export const router = createRouter({
           path: 'klasse/:klasseId/kurse',
           component: () => import('../pages/HubKlassePage.vue'),
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'kurse' },
+        },
+        {
+          path: 'klasse/:klasseId/fortschritt',
+          component: () => import('../pages/HubKlassePage.vue'),
+          meta: { titel: 'Klasse', menu: 'klassen', reiter: 'fortschritt' },
         },
         {
           path: 'klasse/:klasseId/rangliste',

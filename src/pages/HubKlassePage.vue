@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Rangliste (Rangliste folgt) */
+/* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
@@ -7,6 +7,8 @@ import AppIcon from '../icons/AppIcon.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
+import HubFortschrittReiter from '../components/hub/HubFortschrittReiter.vue'
+import HubRangliste from '../components/hub/HubRangliste.vue'
 import { hubKlasseLaden, type HubKlasse } from '../api'
 
 const route = useRoute()
@@ -38,14 +40,11 @@ const reiter = computed<Reiter[]>(() => {
   return [
     { id: 'schueler', label: 'Schüler', to: basis },
     { id: 'kurse', label: 'Kurse', to: `${basis}/kurse` },
+    { id: 'fortschritt', label: 'Fortschritt', to: `${basis}/fortschritt` },
     { id: 'rangliste', label: 'Rangliste', to: `${basis}/rangliste` },
   ]
 })
 const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
-
-const platzhalter: Record<string, string> = {
-  rangliste: 'Hier erscheint bald die Rangliste der Klasse.',
-}
 </script>
 
 <template>
@@ -75,7 +74,8 @@ const platzhalter: Record<string, string> = {
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" class="reiter" />
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" />
       <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
-      <p v-else class="leise">{{ platzhalter[aktiverReiter] }}</p>
+      <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
+      <HubRangliste v-else :klasse="klasse" />
     </template>
   </section>
 </template>

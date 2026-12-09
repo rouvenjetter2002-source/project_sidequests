@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppToggle from '../ui/AppToggle.vue'
 import HubKlasseThemen from './HubKlasseThemen.vue'
-import HubFortschritt from './HubFortschritt.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import { api, GRUNDKURSE, hubKlassenKurseLaden, hubThemenLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
 
@@ -84,14 +83,9 @@ async function themenZeigen(schluesselKurs: string, grundkurs: GrundkursId | nul
 }
 
 const anzahlAn = computed(() => an.value.size)
-/** Für die Fortschritts-Tabelle: eingeschaltete eigene Kurse */
-const eigeneAn = computed(() => eigene.value.filter((k) => an.value.has(k.id)))
-/** Für die Fortschritts-Tabelle: eingeschaltete Grundkurse */
-const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.value.has(`g:${g.id}`)).map((g) => g.id))
 </script>
 
 <template>
-  <HubFortschritt v-if="!laedt" :klasse="klasse" :grundkurse="grundkurseAn" :eigene="eigeneAn" />
   <section class="kurse-reiter">
     <h2 class="titel-oben">Welche Kurse die Klasse sieht</h2>
     <p v-if="!laedt" class="leise">Eingeschaltet: {{ anzahlAn }}</p>

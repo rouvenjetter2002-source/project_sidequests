@@ -4,14 +4,20 @@ import { computed, ref, watch } from 'vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppTable, { type Spalte } from '../ui/AppTable.vue'
 import StufeFeld from '../ui/StufeFeld.vue'
+import AppBadge from '../ui/AppBadge.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
   api,
   GRUNDKURSE,
+  HILFE_TEXT,
+  hubHilfeLaden,
   hubSchuelerLaden,
   hubThemenLaden,
   hubThemenStandLaden,
+  letzteAktivitaet,
+  vorTagenText,
+  type HilfeEintrag,
   standVon,
   type GrundkursId,
   type HubKlasse,
@@ -43,6 +49,8 @@ const stand = ref<ThemenStandZeile[]>([])
 const themen = ref<Thema[]>([])
 const laedt = ref(true)
 const fehler = ref('')
+const hilfe = ref<HilfeEintrag[]>([])
+const hilfeVon = (id: string) => hilfe.value.find((h) => h.schuelerId === id)
 
 watch(
   () => props.klasse.id,
@@ -52,6 +60,7 @@ watch(
     try {
       kinder.value = await hubSchuelerLaden(id)
       stand.value = await hubThemenStandLaden(kinder.value.map((k) => k.id))
+      hilfe.value = (await hubHilfeLaden().catch(() => [])).filter((h) => h.klasseId === id)
     } catch (e) {
       fehler.value = e instanceof Error ? e.message : 'Der Fortschritt konnte nicht geladen werden.'
     } finally {
@@ -79,14 +88,15 @@ watch(
 const pillen = computed(() => kurse.value.map((g) => ({ id: g.id, label: g.name, markiert: g.eigen })))
 const spalten = computed<Spalte[]>(() => [
   { key: 'name', label: 'Name' },
+  { key: '_hilfe', label: 'Hilfe', ausrichtung: 'mitte' as const },
+  { key: '_zuletzt', label: 'Zuletzt aktiv' },
   ...themen.value.map((t) => ({ key: t.id, label: t.name, ausrichtung: 'mitte' as const })),
 ])
 const zeilen = computed(() => kinder.value.map((k) => ({ id: k.id, name: anzeigename(k) })))
 </script>
 
 <template>
-  <section class="fortschritt" aria-labelledby="fortschritt-titel">
-    <h2 id="fortschritt-titel">Fortschritt</h2>
+  <section class="fortschritt" aria-label="Fortschritt Solo">
     <p v-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
@@ -104,6 +114,18 @@ const zeilen = computed(() => kinder.value.map((k) => ({ id: k.id, name: anzeige
         :beschriftung="`Fortschritt der Klasse ${klasse.name}`"
         leer-text="In dieser Klasse sind noch keine Kinder."
       >
+        <template #zelle-_hilfe="{ zeile }">
+          <AppBadge
+            v-if="hilfeVon((zeile as { id: string }).id)"
+            text="Hilfe nötig"
+            variante="hilfe"
+            :title="hilfeVon((zeile as { id: string }).id)!.gruende.map((g) => HILFE_TEXT[g]).join(' · ')"
+          />
+          <span v-else class="leise">–</span>
+        </template>
+        <template #zelle-_zuletzt="{ zeile }">
+          {{ vorTagenText(letzteAktivitaet(stand, (zeile as { id: string }).id)) }}
+        </template>
         <template v-for="t in themen" :key="t.id" #[`zelle-${t.id}`]="{ zeile }">
           <StufeFeld
             :stufe="standVon(stand, (zeile as { id: string }).id, t.id).stufe"

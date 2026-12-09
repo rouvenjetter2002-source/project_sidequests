@@ -21,7 +21,7 @@ const hilfeOffen = ref(false)
 /* Kurze Anleitung für die Seite, auf der man gerade ist (das Fragezeichen oben rechts) */
 const HILFE = {
   klassen: ['Hier siehst du alle deine Klassen.', 'Mit «Neue Klasse» legst du eine an. Klicke auf eine Klasse, um ihre Kinder zu sehen.', 'Über «⋯» bearbeitest du eine Klasse.'],
-  klasse: ['Hier verwaltest du die Klasse.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter. Im Reiter «Kurse» wählst du, was die Klasse sieht.', 'Mit «Kinder einladen» zeigst du den Klassen-Code und den Anmelde-Link.'],
+  klasse: ['Hier verwaltest du die Klasse.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter, im Reiter «Kurse», was die Klasse sieht. «Fortschritt» zeigt, wer wo steht und wer Hilfe braucht, die «Rangliste» zählt Sterne.', 'Mit «Kinder einladen» zeigst du den Klassen-Code und den Anmelde-Link.'],
   kurse: ['Grundkurse gibt es für alle Klassen. Eigene Kurse siehst nur du.', 'Klicke auf einen Kurs, um seine Themen zu sehen.', 'In einem Thema erstellst du die Aufgaben.'],
   kurs: ['Ein Kurs besteht aus Themen. Jedes Thema ist ein Lernziel.', 'Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.', 'Mit «Neues Thema» legst du ein Thema an.'],
   thema: ['Hier stehen die Aufgaben dieses Themas.', 'Klicke auf eine Aufgabe, um sie zu bearbeiten.', 'Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart, danach füllst du das Formular aus. Rechts siehst du, wie es das Kind sieht.'],
