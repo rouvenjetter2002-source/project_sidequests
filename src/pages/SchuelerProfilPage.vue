@@ -178,7 +178,7 @@ async function zuruecksetzen() {
           </div>
 
           <p v-if="tab === 'fortschritt'" class="hinweis">Klicke auf «Weg» oder «Leiste», dann siehst du die Aufgabenseite mit deiner Figur und deinem Hintergrund.</p>
-          <ul class="karten" :class="{ 'karten--hoch': tab === 'figur', 'karten--breit': tab === 'hintergrund' }">
+          <ul class="karten" :class="{ 'karten--hoch': tab === 'figur', 'karten--breit': tab === 'hintergrund' || tab === 'fortschritt' }">
             <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
               <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id) && g.kategorie !== 'fortschritt'" :aria-label="g.kategorie === 'fortschritt' ? `${g.name}: Aufgabenseite ansehen` : `${g.name} anprobieren`" @click="klickBild(g)">
                 <GegenstandBild :id="g.id" />

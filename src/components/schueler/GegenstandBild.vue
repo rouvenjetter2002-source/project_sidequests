@@ -4,6 +4,7 @@ import { figurKarten, hintergrundBilder } from '../../assets/design'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import AufgabeBuehne from './AufgabeBuehne.vue'
+import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
 defineProps<{ id: string }>()
 const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'falsch', 'richtig', null, null, null, null, null, null]
@@ -14,9 +15,11 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
     <FigurPlatzhalter v-if="id === 'figur-platzhalter'" />
     <img v-else-if="id.startsWith('figur-')" :src="figurKarten[id.slice(6)]" alt="" class="figurbild" />
 
-    <div v-else-if="id === 'fortschritt-leiste'" class="leiste">
-      <span class="r" /><span class="r" /><span class="f" /><span class="r" /><span /><span /><span />
+    <!-- Die Leiste: die echte Anzeige aus der Aufgabe als Bild (mitten in einer Runde) -->
+    <div v-else-if="id === 'fortschritt-leiste'" class="leistenvorschau" aria-hidden="true">
+      <FortschrittsLeiste :verlauf="WEG_VERLAUF" :stufe="1" :position="4" />
     </div>
+
     <!-- Der Weg: die echte Anzeige aus der Aufgabe als Bild (mitten in einer Runde, ohne Figur, ohne Bewegung) -->
     <div v-else-if="id === 'fortschritt-weg'" class="wegvorschau" aria-hidden="true">
       <AufgabeBuehne :verlauf="WEG_VERLAUF" :stufe="1" :figur="null" :hintergrund="null" :position="4" />
@@ -47,10 +50,9 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .bild--platzhalter { background: var(--platzhalter-flaeche); }
 .figurbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
-.leiste { display: flex; gap: 3px; width: 70%; }
-.leiste span { flex: 1; height: 8px; border-radius: 8px; background: var(--kurse-balken-leer-schatten, var(--aufg-chip-rand)); background: var(--aufg-chip-rand); }
-.leiste .r { background: var(--aufg-richtig-2); }
-.leiste .f { background: var(--aufg-falsch-2); }
+.leistenvorschau { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 5%; pointer-events: none; }
+.leistenvorschau :deep(.leiste) { width: 100%; flex-wrap: wrap; gap: 10px; }
+.leistenvorschau :deep(.felder) { flex-basis: 100%; gap: 4px; }
 .wegvorschau { position: absolute; inset: 0; pointer-events: none; }
 .wegvorschau :deep(.buehne) { height: 100%; min-height: 0; border-radius: 0; box-shadow: none; }
 .hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }

@@ -108,7 +108,7 @@ async function feierAusruesten() {
 
       <p v-if="meldung" class="meldung" role="alert">{{ meldung }}</p>
 
-      <ul v-if="waren.length" class="karten" :class="{ 'karten--hoch': hochFormat, 'karten--breit': tab === 'hintergrund' }">
+      <ul v-if="waren.length" class="karten" :class="{ 'karten--hoch': hochFormat, 'karten--breit': tab === 'hintergrund' || tab === 'fortschritt' }">
         <li v-for="g in waren" :key="g.id" class="ware" :class="`ware--${g.seltenheit}`">
           <div class="ware__bild" :class="{ 'ware__bild--klick': !besitz.has(g.id) }" :role="besitz.has(g.id) ? undefined : 'button'" :tabindex="besitz.has(g.id) ? undefined : 0" :aria-label="besitz.has(g.id) ? undefined : `${g.name} ansehen`" @click="!besitz.has(g.id) && (kaufen = g)" @keydown.enter="!besitz.has(g.id) && (kaufen = g)"><GegenstandBild :id="g.id" /></div>
           <div class="ware__text">
