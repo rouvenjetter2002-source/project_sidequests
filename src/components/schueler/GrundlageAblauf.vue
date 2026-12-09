@@ -21,7 +21,7 @@ const hinweiseVon = (s: Aufgabe) => props.stand.h?.[s.id] ?? 0
 function stimmt(s: Aufgabe): boolean {
   const a = props.stand.a[s.id]
   if (a === undefined) return false
-  if (s.art === 'luecken') return a === 1
+  if (s.art === 'luecken' || s.art === 'erfinde') return a === 1
   return s.art === 'frage' ? s.optionen[a].richtig : a === s.soll
 }
 /** Richtig zählt nur, wenn die Antwort stimmt und das Kind keinen Hinweis gebraucht hat */
@@ -83,6 +83,12 @@ function lehrLoesen(richtig: boolean) {
   else if (a.art === 'zahl') {
     wert = richtig ? a.soll : a.soll + 1
     t[a.id] = String(wert)
+  } else if (a.art === 'erfinde') {
+    const w = a.variante === 'folge' ? [4, 3] : [3, 2]
+    const fs = erfindeFragen(a.variante)
+    const aw = fs.map((k) => erfindeWert(a.variante, w[0], w[1], k) + (richtig ? 0 : 1))
+    t[a.id] = [w[0], w[1], ...aw].join(',')
+    wert = richtig ? 1 : 0
   } else if (a.art === 'legen') {
     wert = richtig ? a.soll : 0
     ls[a.id] = plaetze.value.map((p) => (richtig && p.fig <= a.ziel ? '1' : '0')).join('')
@@ -94,12 +100,22 @@ function lehrLoesen(richtig: boolean) {
 }
 
 /* Figuren: bei einer Frage leuchten die neuen Teile nach der Antwort oder beim zweiten Hinweis */
-const folge = computed(() => {
+const folgeRoh = computed(() => {
   const s = schritt.value
   if (s.art === 'tabelle' || s.art === 'luecken') return null
+  if (s.art === 'erfinde') {
+    const [x, y] = erfindeWahl.value
+    if (s.variante !== 'folge' || !x || !y) return null
+    return { form: 'quadrate' as const, bis: 3, werte: [0, 1, 2].map((k) => x + k * y), plus: y, gesucht: 4 }
+  }
   if (s.art === 'zeigen' && s.folge && jetztFolge.value) return { ...s.folge, ...jetztFolge.value }
   if (s.art !== 'frage') return s.folge
   return geprueft.value || hinweis.value >= 2 ? { ...s.folge, hell: s.hinweisLeuchten } : s.folge
+})
+/** Ohne Figuren, Zahlen und Rahmen gibt es kein Bild */
+const folge = computed(() => {
+  const f = folgeRoh.value
+  return f && (f.werte || f.bis > 0 || f.gesucht) ? f : null
 })
 
 /* Antworten wählen */
@@ -131,6 +147,52 @@ function legeSetzen(i: number, wert: boolean) {
   emit('stand', { ...props.stand, ls: { ...props.stand.ls, [aufgabe.value.id]: l.map((x) => (x ? '1' : '0')).join('') } })
 }
 
+/* Erfinden: gespeichert als «erste Zahl, Zuwachs, Antwort 1, Antwort 2» (bei einem Term: «Hölzchen pro Gruppe, graue Hölzchen, …») */
+const erfindeTeile = computed(() => (aufgabe.value?.art === 'erfinde' ? (props.stand.t?.[aufgabe.value.id] ?? '').split(',') : []))
+const erfindeWahl = computed<[number, number]>(() => {
+  const t = erfindeTeile.value
+  if (aufgabe.value?.art !== 'erfinde') return [0, 0]
+  return [Number(t[0]) || 0, Number(t[1]) || 0]
+})
+const ERFINDE_WAHL = {
+  folge: { a: { name: 'Wähle die erste Zahl.', werte: [2, 3, 4, 5, 6, 7, 8], vor: '' }, b: { name: 'Wähle, wie viel immer dazukommt.', werte: [2, 3], vor: '+' } },
+  term: { a: { name: 'Wähle, wie viele Hölzchen eine Gruppe hat.', werte: [2, 3, 4], vor: '' }, b: { name: 'Wähle, wie viele graue Hölzchen es gibt.', werte: [1, 2, 3], vor: '' } },
+}
+const erfindeFragen = (v: 'folge' | 'term') => (v === 'folge' ? [4, 5] : [3, 4])
+const erfindeWert = (v: 'folge' | 'term', x: number, y: number, k: number) => (v === 'folge' ? x + (k - 1) * y : x * k + y)
+const erfindeAntworten = computed(() => [erfindeTeile.value[2] ?? '', erfindeTeile.value[3] ?? ''])
+const erfindeSoll = computed(() => {
+  const a = aufgabe.value
+  if (a?.art !== 'erfinde') return [] as number[]
+  const [x, y] = erfindeWahl.value
+  return erfindeFragen(a.variante).map((k) => erfindeWert(a.variante, x, y, k))
+})
+const erfindeStimmt = (k: number) => Number(erfindeAntworten.value[k]) === erfindeSoll.value[k]
+/** Die erfundene Folge oder der erfundene Term in Worten */
+const erfindeText = computed(() => {
+  const a = aufgabe.value
+  if (a?.art !== 'erfinde') return ''
+  const [x, y] = erfindeWahl.value
+  if (!x || !y) return ''
+  return a.variante === 'folge' ? 'Wie geht deine Folge weiter?' : `Dein Term heisst ${x}n+${y}.`
+})
+function erfindeSetzen(idx: number, w: string) {
+  const a = aufgabe.value
+  if (a?.art !== 'erfinde' || geprueft.value) return
+  const t = [...erfindeTeile.value]
+  while (t.length < 4) t.push('')
+  t[idx] = idx < 2 ? w : w.replace(/\D/g, '').slice(0, 3)
+  emit('stand', { ...props.stand, t: { ...props.stand.t, [a.id]: t.join(',') } })
+}
+/** Die Lösung der eigenen Folge, für die Rückmeldung */
+const erfindeLoesung = computed(() => {
+  const a = aufgabe.value
+  if (a?.art !== 'erfinde') return ''
+  const [x, y] = erfindeWahl.value
+  if (a.variante === 'folge') return `Deine Zahlenfolge geht so weiter: ${[1, 2, 3, 4, 5].map((k) => erfindeWert('folge', x, y, k)).join(', ')}. Immer +${y}.`
+  return `Dein Term heisst ${x}n+${y}. Figur 3: ${x} · 3 + ${y} = ${erfindeSoll.value[0]}. Figur 4: ${x} · 4 + ${y} = ${erfindeSoll.value[1]}.`
+})
+
 /* Zahl eingeben */
 const text = computed(() => (aufgabe.value ? props.stand.t?.[aufgabe.value.id] ?? '' : ''))
 function textSetzen(w: string) {
@@ -159,11 +221,13 @@ const lueckenAlleStimmen = computed(() => lueckenWerte.value.length > 0 && lueck
 const kannPruefen = computed(() => {
   const a = aufgabe.value
   if (a?.art === 'luecken') return lueckenWerte.value.every((w) => w !== '')
+  if (a?.art === 'erfinde') return erfindeWahl.value[0] > 0 && erfindeWahl.value[1] > 0 && erfindeAntworten.value.every((w) => w !== '')
   return a?.art === 'legen' ? anzahlGelegt.value > 0 : text.value !== ''
 })
 function pruefen() {
   if (!aufgabe.value || geprueft.value || !kannPruefen.value) return
   if (aufgabe.value.art === 'luecken') antworten(lueckenAlleStimmen.value ? 1 : 0)
+  else if (aufgabe.value.art === 'erfinde') antworten(erfindeSoll.value.every((_, k) => erfindeStimmt(k)) ? 1 : 0)
   else antworten(aufgabe.value.art === 'legen' ? (legenStimmt.value ? 1 : 0) : Number(text.value))
 }
 
@@ -171,11 +235,13 @@ function pruefen() {
 const rueck = computed<{ ok: boolean; text: string } | null>(() => {
   const s = aufgabe.value
   if (!s || !geprueft.value) return null
+  if (s.art === 'erfinde' && zaehltRichtig(s)) return { ok: true, text: `Genau! ${erfindeLoesung.value}` }
   if (zaehltRichtig(s)) return { ok: true, text: flach.value[i.value + 1]?.nochmal ? `${s.richtigText} Jetzt kommt noch ein Beispiel mit anderen Zahlen.` : s.richtigText }
   if (stimmt(s)) return { ok: false, text: 'Richtig, aber du hast einen Hinweis gebraucht. Darum üben wir es noch einmal.' }
   const nochmalSatz = aktuell.value.nochmal ? '' : ' Schauen wir es noch einmal an.'
   if (s.art === 'frage') return { ok: false, text: `Nicht ganz. ${s.optionen[gewaehlt.value ?? 0].warum ?? ''} ${aktuell.value.nochmal ? s.hinweise[1] : 'Schauen wir es noch einmal an.'}` }
   if (s.art === 'legen') return { ok: false, text: `Nicht ganz. Figur ${s.ziel} hat ${sollGelegt.value} Hölzchen. Du hast ${anzahlGelegt.value} gelegt.${nochmalSatz}` }
+  if (s.art === 'erfinde') return { ok: false, text: `Nicht ganz. ${erfindeLoesung.value}` }
   if (s.art === 'luecken') return { ok: false, text: `Nicht ganz. Von Zahl zu Zahl kommen immer ${s.plus} dazu. Es fehlen: ${s.leer.map((l) => s.zahlen[l]).join(', ')}.${nochmalSatz}` }
   const bekannt = s.falsch.find((f) => f.wert === gewaehlt.value)
   return { ok: false, text: `${bekannt ? 'Nicht ganz. ' + bekannt.text : s.falschStandard}${nochmalSatz}` }
@@ -366,6 +432,23 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
           @pruefen="pruefen"
         />
 
+        <div v-else-if="schritt.art === 'erfinde'" class="ga__erfinde">
+          <p class="ga__unten">{{ schritt.variante === 'folge' ? 'Du bestimmst die Regel. Dann rechnest du weiter.' : 'Figur n besteht aus n Gruppen und einigen grauen Hölzchen.' }}</p>
+          <div v-for="(g, gk) in [ERFINDE_WAHL[schritt.variante].a, ERFINDE_WAHL[schritt.variante].b]" :key="gk" class="ga__wahlzeile">
+            <span class="ga__wahlname">{{ gk + 1 }}. {{ g.name }}</span>
+            <span class="ga__zahlknoepfe" role="radiogroup" :aria-label="g.name">
+              <button v-for="w in g.werte" :key="w" type="button" role="radio" :aria-checked="erfindeWahl[gk] === w" class="ga__zahlknopf" :class="{ 'ga__zahlknopf--an': erfindeWahl[gk] === w }" :disabled="geprueft" @click="erfindeSetzen(gk, String(w))">{{ g.vor }}{{ w }}</button>
+            </span>
+          </div>
+          <template v-if="erfindeText">
+            <p class="ga__erfindetext">{{ erfindeText }}</p>
+            <div v-for="(k, kk) in erfindeFragen(schritt.variante)" :key="k" class="ga__eingabe">
+              <span class="ga__einheit">{{ schritt.variante === 'folge' ? `Zahl bei Figur ${k}:` : `Hölzchen bei Figur ${k}:` }}</span>
+              <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Figur ${k}`" :value="erfindeAntworten[kk]" :disabled="geprueft" :class="{ 'ga__feld--richtig': geprueft && erfindeStimmt(kk), 'ga__feld--falsch': geprueft && !erfindeStimmt(kk) }" @input="erfindeSetzen(2 + kk, ($event.target as HTMLInputElement).value)" @keydown.enter="pruefen" />
+            </div>
+          </template>
+        </div>
+
         <div v-else class="ga__eingabe">
           <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="text" :disabled="geprueft" @input="textSetzen(($event.target as HTMLInputElement).value)" @keydown.enter="pruefen" />
         </div>
@@ -433,6 +516,16 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__tipp { margin: 0; font-size: 18px !important; color: var(--aufg-text-klein); }
 .ga__eingabe { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; }
 .ga__feld { width: 160px; height: 72px; box-sizing: border-box; padding: 0 16px; line-height: 1; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font-family: inherit; font-size: 38px; font-weight: 700; text-align: center; }
+.ga__erfinde { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.ga__wahlzeile { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ga__wahlname { font-size: 20px; font-weight: 600; color: var(--aufg-text-leise); }
+.ga__zahlknoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ga__zahlknopf { min-width: 56px; height: 52px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 24px; font-weight: 700; cursor: pointer; }
+.ga__zahlknopf--an { border-color: var(--farbe-akzent); background: var(--aufg-chip-akzent); color: var(--aufg-frage-text); }
+.ga__zahlknopf:disabled { cursor: default; }
+.ga__erfindetext { margin: 4px 0 0; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); }
+.ga__feld--richtig { border-color: var(--farbe-akzent); }
+.ga__feld--falsch { border-color: var(--aufg-gold-rand); }
 .ga__feld:focus { outline: none; border-color: var(--farbe-akzent); }
 .ga__feld:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }
 .ga__pruefen { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 56px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }

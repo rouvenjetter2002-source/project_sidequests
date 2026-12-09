@@ -911,6 +911,8 @@ export type GrundlageSchritt =
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number; felder?: number })
   | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number; rechnung?: boolean })
+  /** Das Kind erfindet selbst eine Folge (variante «folge»: erste Zahl und Zuwachs) oder einen Term (variante «term»: Hölzchen pro Gruppe und graue Hölzchen) und rechnet damit zwei Figuren aus */
+  | (GrundlageFrageBasis & { art: 'erfinde'; frage: string; variante: 'folge' | 'term' })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })
 
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */

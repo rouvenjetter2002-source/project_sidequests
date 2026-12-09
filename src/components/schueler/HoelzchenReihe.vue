@@ -13,7 +13,7 @@ const luecke = computed(() => (props.folge.gesucht ?? 0) > nummern.value.length 
 /** Alle Figuren gleich gross, zusammen nicht breiter als die Karte */
 const skala = computed(() => {
   const summe = nummern.value.reduce((a, f) => a + hoelzchenMasse(props.folge.form, f).b * 64 + 36 + (props.folge.plus ? 70 : 40), 0) + (props.folge.gesucht ? 120 : 0)
-  return Math.min(1, Math.min(860, window.innerWidth - 170) / summe)
+  return Math.min(1, (window.innerWidth <= 760 ? window.innerWidth - (nummern.value.length + (props.folge.gesucht ? 1 : 0) >= 5 ? 200 : 140) : Math.min(760, window.innerWidth - 240)) / summe)
 })
 const hellListe = computed(() => (Array.isArray(props.folge.hell) ? props.folge.hell : props.folge.hell ? [props.folge.hell] : []))
 /** Mit «fokus» sind nur die genannten Figuren deutlich zu sehen */
@@ -26,7 +26,7 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 </script>
 
 <template>
-  <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false && !folge.werte, 'hrr--werte': !!folge.werte }" aria-label="Die Figurenfolge">
+  <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false && !folge.werte, 'hrr--werte': !!folge.werte, 'hrr--dicht': nummern.length + (folge.gesucht ? 1 : 0) >= 5 }" aria-label="Die Figurenfolge">
     <template v-for="f in nummern" :key="f">
       <li v-if="folge.plus && f > 1" class="hrr__plus" :class="{ 'hrr__blass': blass(f), 'hrr__weg': weg(f), 'hrr__plus--hell': folge.plusHell && !blass(f) }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li v-if="folge.werte" class="hrr__figur">
@@ -34,7 +34,7 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
       <li v-else class="hrr__figur" :class="{ 'hrr__blass': blass(f), 'hrr__weg': weg(f) }" :aria-hidden="weg(f)">
-        <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> Hölzchen</span>
+        <span v-if="folge.anzahl !== false" class="hrr__anzahl"><b>{{ hoelzchenAnzahl(folge.form, f) }}</b> <span class="hrr__wort">Hölzchen</span></span>
         <span class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><HoelzchenRaster :form="folge.form" :figur="f" :hell="!blass(f) && hellListe.includes(f) ? f : 0" :gruppen="folge.gruppen" :leucht-gruppen="blass(f) ? undefined : folge.gruppe" :leucht-grau="blass(f) ? false : folge.grau" :skala="skala" /></span>
         <span class="hrr__name">Figur {{ f }}</span>
       </li>
@@ -43,7 +43,7 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
       <li v-if="folge.plus && !luecke" class="hrr__plus" :class="{ 'hrr__plus--hell': folge.plusHell }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li v-if="luecke" class="hrr__plus hrr__punkte" aria-hidden="true"><span>…</span></li>
       <li class="hrr__figur">
-        <span v-if="folge.anzahl !== false && !folge.werte" class="hrr__anzahl"><b>?</b> Hölzchen</span>
+        <span v-if="folge.anzahl !== false && !folge.werte" class="hrr__anzahl"><b>?</b> <span class="hrr__wort">Hölzchen</span></span>
         <span v-if="folge.werte" class="hrr__chip hrr__chip--frage">?</span>
         <span v-else class="hrr__bild" :style="{ height: `${bildHoehe}px` }"><span class="hrr__frage" :class="{ 'hrr__frage--hell': folge.frageHell }" :style="{ height: `${bildHoehe}px`, width: `${Math.max(hoehe, 70)}px` }">?</span></span>
         <span class="hrr__name">Figur {{ folge.gesucht }}</span>
@@ -76,11 +76,14 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 @media (prefers-reduced-motion: reduce) { .hrr__figur, .hrr__plus { transition: none; } }
 /* Handy: Zahl über dem Wort «Hölzchen», damit drei bis vier Figuren nebeneinander Platz haben */
 @media (max-width: 760px) {
-  .hrr { gap: 14px 6px; }
+  .hrr { gap: 14px 3px; flex-wrap: nowrap; }
   .hrr__figur { gap: 8px; }
   .hrr__anzahl { display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 1.1; }
   .hrr__anzahl b { font-size: 20px; }
-  .hrr__name { font-size: 14px; }
-  .hrr__plus { font-size: 18px; }
+  .hrr--dicht .hrr__wort { display: none; }
+  .hrr__name { font-size: 12px; }
+  .hrr__chip { min-width: 40px; height: 44px; padding: 0 6px; font-size: 22px; border-width: 1px; }
+  .hrr--werte .hrr__plus { margin-top: -22px; }
+  .hrr__plus { font-size: 14px; margin-left: 0; margin-right: 0; }
 }
 </style>
