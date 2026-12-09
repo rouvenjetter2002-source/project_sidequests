@@ -7,7 +7,7 @@ import RahmenLicht from './RahmenLicht.vue'
 import { hintergrundFuer } from './standardHintergrund'
 
 /* Ein Kind in der Lobby des Live-Quiz: Hintergrund, Spielerkarte mit Rahmen und Name, wie in der Rangliste. */
-const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean }>()
+const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean; als?: 'li' | 'span' }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const d = computed(() => {
@@ -27,7 +27,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 </script>
 
 <template>
-  <li class="kachel" :class="{ 'kachel--kompakt': kompakt }" :style="hoehe ? { '--hoehe': hoehe } : undefined">
+  <component :is="als ?? 'li'" class="kachel" :class="{ 'kachel--kompakt': kompakt }" :style="hoehe ? { '--hoehe': hoehe } : undefined">
     <img v-if="bild" :src="bild" alt="" class="kachel__bild" />
     <span class="kachel__abdunkeln" />
     <span v-if="aufstieg" class="aufstieg" :title="`${aufstieg} Plätze nach oben`">▲ {{ aufstieg }}</span>
@@ -51,7 +51,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
       <span class="punkte__zahl">{{ punkte }}</span>
       <span v-if="delta" class="punkte__delta">+{{ delta }}</span>
     </span>
-  </li>
+  </component>
 </template>
 
 <style scoped>

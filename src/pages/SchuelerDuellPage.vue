@@ -7,6 +7,7 @@ import { liveDuellUebernehmen } from '../composables/liveDuell'
 import { testSchuelerId } from '../composables/testSchueler'
 import Krumen from '../components/schueler/Krumen.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
+import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -88,11 +89,8 @@ async function herausfordern() {
       <p v-if="gegner.length === 0" class="hinweis">Noch niemand aus deiner Klasse ist da. Sobald andere Kinder dabei sind, kannst du sie hier herausfordern.</p>
       <div v-else class="gegner">
         <button v-for="g in gegner" :key="g.id" type="button" class="g" :class="{ 'g--an': g.id === gewaehlt }" :aria-pressed="g.id === gewaehlt" @click="gewaehlt = g.id">
-          <span class="g__kreis" aria-hidden="true">{{ g.name.slice(0, 1) }}</span>
-          <span class="g__text">
-            <span class="g__name">{{ g.name }}</span>
-            <span class="g__coins"><MuenzeSymbol :size="16" />{{ g.coins }}</span>
-          </span>
+          <QuizKindKachel als="span" :name="g.name" :ausruestung="g.ausruestung" :stand="g.stand" hoehe="5rem" kompakt />
+          <span class="g__coins"><MuenzeSymbol :size="16" />{{ g.coins }}</span>
         </button>
       </div>
     </section>
@@ -135,16 +133,11 @@ h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
 .hinweis { margin: 0 0 var(--abstand-3); color: var(--thema-stufe); font-size: var(--text-normal); }
 .fehler { margin: 0; color: var(--farbe-fehler); font-size: var(--text-normal); font-weight: 600; }
 .warnung { margin: var(--abstand-3) 0 0; color: var(--farbe-text-leise); }
-.gegner { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--abstand-3); }
-.g {
-  display: flex; align-items: center; gap: var(--abstand-3); padding: var(--abstand-3) var(--abstand-4);
-  border-radius: var(--radius-gross); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: var(--farbe-text-hell); text-align: left; min-width: 0;
-}
+.gegner { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--abstand-3); }
+.g { display: flex; flex-direction: column; gap: var(--abstand-2); padding: 0; border: 2px solid transparent; border-radius: var(--radius-gross); background: none; color: var(--farbe-text-hell); text-align: left; min-width: 0; }
 .g--an { border-color: var(--k1); box-shadow: 0 0 0 2px var(--k1); }
-.g__kreis { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-rund); background: var(--k1); font-weight: 800; font-size: var(--text-gross); }
-.g__text { display: flex; flex-direction: column; min-width: 0; }
-.g__name { font-weight: 700; font-size: var(--text-normal); overflow-wrap: anywhere; }
-.g__coins { display: inline-flex; align-items: center; gap: var(--abstand-1); color: var(--thema-stufe); font-size: var(--text-klein); }
+.g:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
+.g__coins { display: inline-flex; align-items: center; gap: var(--abstand-1); padding: 0 var(--abstand-3) var(--abstand-2); color: var(--thema-stufe); font-size: var(--text-klein); }
 .einsatz { display: flex; flex-wrap: wrap; gap: var(--abstand-3); }
 .e {
   display: inline-flex; align-items: center; gap: var(--abstand-2); padding: var(--abstand-3) var(--abstand-5);

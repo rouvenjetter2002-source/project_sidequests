@@ -777,6 +777,9 @@ export interface DuellGegner {
   name: string
   spielername: string
   coins: number
+  /** Figur, Rahmen, Hintergrund und Rang für die Spielerkarte (nur bei echten Kindern) */
+  ausruestung?: Record<string, string | null | undefined>
+  stand?: { thema: string; sterne: number }[]
 }
 /** Duell: was zum Spiel gehört (Gegner, Einsatz, höchstes Level, Spiel des Computer-Gegners) */
 export interface DuellInfo {

@@ -38,3 +38,4 @@
 20261224_hub_quiz_rangliste_rang.sql
 20261225_hub_quiz_highlights.sql
 20261226_hub_quiz_kind_karten.sql
+20261227_hub_kind_kameraden_karten.sql
