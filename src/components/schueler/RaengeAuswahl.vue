@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Ränge im Profil: pro Fach die Ränge, die man besitzt, und der, den man gerade freischaltet.
-   Ein Klick auf einen eigenen Rang zeigt ihn auf der Spielerkarte. «Automatisch» zeigt immer den höchsten Rang. */
+   Ein Klick auf einen eigenen Rang zeigt ihn auf der Spielerkarte. */
 import { computed, onMounted, ref, watch } from 'vue'
 import { api, RAENGE, rangGegenstandId, type SchuelerFach } from '../../api'
 import { rangBilder } from '../../assets/design'

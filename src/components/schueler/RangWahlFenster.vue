@@ -7,8 +7,7 @@ import RaengeAuswahl from './RaengeAuswahl.vue'
 
 const emit = defineEmits<{ zu: []; waehle: [id: string] }>()
 
-const STANDARD = 'rang-standard'
-const gewaehlt = ref(STANDARD)
+const gewaehlt = ref('rang-standard')
 const schliessen = ref<HTMLButtonElement | null>(null)
 
 const taste = (e: KeyboardEvent) => e.key === 'Escape' && emit('zu')
@@ -16,7 +15,7 @@ onMounted(async () => {
   window.addEventListener('keydown', taste)
   schliessen.value?.focus()
   const stand = await api.getGarderobe(testSchuelerId.value)
-  gewaehlt.value = stand.ausruestung.rang ?? STANDARD
+  gewaehlt.value = stand.ausruestung.rang ?? 'rang-standard'
 })
 onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 </script>
@@ -33,11 +32,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
           <p>Wähle den Rang, der auf deiner Karte stehen soll. Ränge mit Schloss bekommst du mit mehr Sternen.</p>
         </header>
         <RaengeAuswahl :gewaehlt="gewaehlt" @waehle="emit('waehle', $event)" />
-        <footer class="rf__fuss">
-          <button type="button" class="rf__auto" :class="{ 'rf__auto--aktiv': gewaehlt === STANDARD }" :aria-pressed="gewaehlt === STANDARD" @click="emit('waehle', STANDARD)">
-            {{ gewaehlt === STANDARD ? '✓ ' : '' }}Immer meinen höchsten Rang zeigen
-          </button>
-        </footer>
       </div>
     </div>
   </Teleport>
@@ -49,13 +43,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .rf__box::-webkit-scrollbar { display: none; }
 .rf__zu { position: absolute; top: 14px; right: 14px; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 0; background: transparent; color: var(--farbe-text-leise); cursor: pointer; }
 .rf__zu:hover { color: var(--farbe-text); }
-.rf__zu:focus-visible, .rf__auto:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
+.rf__zu:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
 .rf__kopf h2 { margin: 0; font-size: 36px; font-weight: 800; }
 .rf__kopf p { margin: 6px 0 0; color: var(--farbe-text-leise); font-size: var(--text-gross); }
-.rf__fuss { display: flex; justify-content: center; }
-.rf__auto { min-height: 48px; padding: 0 22px; border-radius: 14px; border: 2px solid var(--sammlung-rand); background: var(--sammlung-karte); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
-.rf__auto:hover { border-color: var(--sammlung-aktiv); }
-.rf__auto--aktiv { border-color: var(--sammlung-aktiv); color: var(--sammlung-aktiv); }
 /* Alle 7 Ränge eines Fachs in einer Reihe, solange es Platz hat */
 @media (min-width: 900px) { .rf :deep(.ra__reihe) { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; } .rf :deep(.ra__kachel) { padding: 12px 6px 10px; } }
 @media (max-width: 760px) { .rf__box { padding: 22px 16px 18px; } .rf__kopf h2 { font-size: 28px; } }
