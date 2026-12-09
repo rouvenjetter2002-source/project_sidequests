@@ -5,7 +5,7 @@
   leicht = 4 Fragen, mittel = 5 Fragen, schwer = 6 Fragen.
 */
 import type { CheckInFrage, CheckInRueckblick, Niveau } from './types'
-import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 
 const A = 'tv-figurenfolgen-weiter'
 const B = 'tv-figurenfolgen-term'
@@ -80,49 +80,52 @@ const mittel = (z: Zufall): CheckInFrage[] => {
    Wahlfragen haben 4 Antworten. Jede falsche Antwort ist ein anderer typischer Fehler, keine ist auf den ersten Blick falsch.
    Reihenfolge: leicht anfangen, langsam steigen. Jede Person bekommt andere Aufgaben (Form, Figurnummern, Reihenfolge der Antworten). */
 const leicht = (z: Zufall): CheckInFrage[] => {
-  const [fa, fb] = mische(z, ['quadrate', 'dreiecke'] as HoelzchenForm[])
-  const wa = hoelzchenZuwachs(fa)
-  const wb = hoelzchenZuwachs(fb)
+  /* Jede Frage hat ihre eigene Figurenform: keine Folge kommt im Check-In zweimal vor */
+  const [f1, f2, f3, f4] = mische<HoelzchenForm>(z, LEICHTE_FORMEN)
+  const w1 = hoelzchenZuwachs(f1)
+  const w2 = hoelzchenZuwachs(f2)
+  const w3 = hoelzchenZuwachs(f3)
+  const w4 = hoelzchenZuwachs(f4)
   /* 1. Figur legen (4 oder 5) */
   const n1 = zwischen(z, 4, 5)
   /* 2. Wie viele Hölzchen hat Figur 5 oder 6? Falsch: die Figur davor, die Figur danach, eins zu wenig */
   const n2 = zwischen(z, 5, 6)
-  const c2 = hoelzchenAnzahl(fb, n2)
-  const zahlen2 = mische(z, [c2, c2 - wb, c2 + wb, c2 - 1])
+  const c2 = hoelzchenAnzahl(f2, n2)
+  const zahlen2 = mische(z, [c2, c2 - w2, c2 + w2, c2 - 1])
   /* 3. «n mal w, plus 1» ausrechnen (n = 4 bis 6). Falsch: das +1 vergessen, plus statt mal, eine Gruppe zu viel */
   const n3 = zwischen(z, 4, 6)
-  const r3 = wb * n3 + 1
-  const zahlen3 = mische(z, [r3, wb * n3, n3 + wb + 1, r3 + wb])
+  const r3 = w3 * n3 + 1
+  const zahlen3 = mische(z, [r3, w3 * n3, n3 + w3 + 1, r3 + w3])
   /* 4. Welche Rechnung gehört zur Figur (Bild mit farbigen Gruppen)? Falsch: das graue Hölzchen vergessen, plus statt mal, falsche Gruppengrösse */
   const n4 = zwischen(z, 4, 5)
   const rechnung = (n: number, w: number, plus: boolean) => (plus ? `${n} plus ${w}, plus\u00a01` : `${n} mal\u00a0${w}, plus\u00a01`)
-  const richtig4 = rechnung(n4, wb, false)
-  const antworten4 = mische(z, [richtig4, `${n4} mal\u00a0${wb}`, rechnung(n4, wb, true), `${n4} mal\u00a0${wb + 1}, plus\u00a01`])
+  const richtig4 = rechnung(n4, w4, false)
+  const antworten4 = mische(z, [richtig4, `${n4} mal\u00a0${w4}`, rechnung(n4, w4, true), `${n4} mal\u00a0${w4 + 1}, plus\u00a01`])
   return [
-    { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: fa, n: n1, zeige: [1, 2, 3] }, weg: `Figur ${n1} hat ${hoelzchenAnzahl(fa, n1)} Hölzchen. Es kommen immer ${wa} dazu.` },
+    { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: f1, n: n1, zeige: [1, 2, 3] }, weg: `Figur ${n1} hat ${hoelzchenAnzahl(f1, n1)} Hölzchen. Es kommen immer ${w1} dazu.` },
     {
       id: 'l2',
       lernziel: A,
       text: `Wie viele Hölzchen hat Figur ${n2}?`,
-      folge: { form: fb, n: n2, zeige: [1, 2, 3] },
+      folge: { form: f2, n: n2, zeige: [1, 2, 3] },
       wahl: { antworten: zahlen2.map(String), richtig: zahlen2.indexOf(c2) },
-      weg: `Figur ${n2} hat ${c2}. Immer +${wb}.`,
+      weg: `Figur ${n2} hat ${c2}. Immer +${w2}.`,
     },
     {
       id: 'l3',
       lernziel: B,
-      text: `Figur ${n3}: ${n3} mal\u00a0${wb}, plus\u00a01. Wie viele Hölzchen sind das?`,
-      folge: { form: fb, n: 0, zeige: [1, 2, 3] },
+      text: `Figur ${n3}: ${n3} mal\u00a0${w3}, plus\u00a01. Wie viele Hölzchen sind das?`,
+      folge: { form: f3, n: 0, zeige: [1, 2, 3] },
       wahl: { antworten: zahlen3.map(String), richtig: zahlen3.indexOf(r3) },
-      weg: `${n3} mal ${wb} ist ${wb * n3}. Plus 1 ist ${r3}.`,
+      weg: `${n3} mal ${w3} ist ${w3 * n3}. Plus 1 ist ${r3}.`,
     },
     {
       id: 'l4',
       lernziel: B,
       text: `Welche Rechnung gibt die Hölzchen von Figur ${n4}?`,
-      reihe: { form: fb, bis: 3, gruppen: true, anzahl: false },
+      reihe: { form: f4, bis: 3, gruppen: true, anzahl: false },
       wahl: { antworten: antworten4, richtig: antworten4.indexOf(richtig4) },
-      weg: `Figur ${n4} hat ${n4} Gruppen mit je ${wb} Hölzchen, dazu 1 graues Hölzchen: ${n4} mal ${wb}, plus 1.`,
+      weg: `Figur ${n4} hat ${n4} Gruppen mit je ${w4} Hölzchen, dazu 1 graues Hölzchen: ${n4} mal ${w4}, plus 1.`,
     },
   ]
 }

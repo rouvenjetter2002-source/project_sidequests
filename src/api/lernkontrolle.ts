@@ -4,7 +4,7 @@
   Niveau «leicht» (Lektion 1): drei Fragen pro Lernziel. Neue Zahlen und Formen, dazu zwei kleine Transfer-Fragen pro Lernziel.
 */
 import type { CheckInFrage, Niveau } from './types'
-import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 
 const A = 'tv-figurenfolgen-weiter'
 const B = 'tv-figurenfolgen-term'
@@ -38,18 +38,22 @@ const wahl = (z: Zufall, richtig: string, falsch: string[]) => {
 }
 
 const leicht = (z: Zufall): CheckInFrage[] => {
-  const [fa, fb] = mische<HoelzchenForm>(z, ['quadrate', 'dreiecke'])
-  const pa = hoelzchenZuwachs(fa)
-  const pb = hoelzchenZuwachs(fb)
+  /* Jede Frage mit Bild hat ihre eigene Form: keine Folge kommt in der Lernkontrolle zweimal vor */
+  const [f1, f2, f3, f4, f5] = mische<HoelzchenForm>(z, LEICHTE_FORMEN)
+  const p1 = hoelzchenZuwachs(f1)
+  const p2 = hoelzchenZuwachs(f2)
+  const p3 = hoelzchenZuwachs(f3)
+  const p4 = hoelzchenZuwachs(f4)
+  const p5 = hoelzchenZuwachs(f5)
 
   /* A1: eine Figur weiter weg (Figur 5), neue Zahlen und Form */
   const a1: CheckInFrage = {
     id: 'k-a1',
     lernziel: A,
     text: 'Wie viele Hölzchen hat Figur 5?',
-    reihe: { form: fa, bis: 3, anzahl: true, gesucht: 5 },
-    zahl: H(fa, 5),
-    weg: `Von Figur zu Figur kommen immer ${pa} Hölzchen dazu. Figur 3: ${H(fa, 3)}, Figur 4: ${H(fa, 4)}, Figur 5: ${H(fa, 5)}.`,
+    reihe: { form: f1, bis: 3, anzahl: true, gesucht: 5 },
+    zahl: H(f1, 5),
+    weg: `Von Figur zu Figur kommen immer ${p1} Hölzchen dazu. Figur 3: ${H(f1, 3)}, Figur 4: ${H(f1, 4)}, Figur 5: ${H(f1, 5)}.`,
   }
 
   /* A2: Zahlenfolge ohne Bild */
@@ -70,10 +74,10 @@ const leicht = (z: Zufall): CheckInFrage[] => {
   const a3: CheckInFrage = {
     id: 'k-a3',
     lernziel: A,
-    text: `Eine Figur hat ${H(fb, n3)} Hölzchen. Welche Figur ist das?`,
-    reihe: { form: fb, bis: 3, anzahl: true },
+    text: `Eine Figur hat ${H(f2, n3)} Hölzchen. Welche Figur ist das?`,
+    reihe: { form: f2, bis: 3, anzahl: true },
     zahl: n3,
-    weg: `Figur 3 hat ${H(fb, 3)}. Immer +${pb}: Figur 4 hat ${H(fb, 4)}, Figur 5 hat ${H(fb, 5)}, Figur 6 hat ${H(fb, 6)}. Gesucht ist Figur ${n3}.`,
+    weg: `Figur 3 hat ${H(f2, 3)}. Immer +${p2}: Figur 4 hat ${H(f2, 4)}, Figur 5 hat ${H(f2, 5)}, Figur 6 hat ${H(f2, 6)}. Gesucht ist Figur ${n3}.`,
   }
 
   /* B1: die Rechnung zu einer Figur (Bild mit farbigen Gruppen) */
@@ -83,9 +87,9 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     id: 'k-b1',
     lernziel: B,
     text: `Welche Rechnung gibt die Hölzchen von Figur ${n1}?`,
-    reihe: { form: fb, bis: 3, gruppen: true, anzahl: false },
-    wahl: wahl(z, rechnung(pb, n1), [`${pb} · ${n1}`, `${pb} · ${n1 + 1}`, `${pb + 1} · ${n1} + 1`, `${pb} + ${n1} + 1`]),
-    weg: `Figur ${n1} hat ${n1} Gruppen mit je ${pb} Hölzchen, dazu 1 graues Hölzchen: ${rechnung(pb, n1)} = ${pb * n1} + 1 = ${H(fb, n1)}.`,
+    reihe: { form: f3, bis: 3, gruppen: true, anzahl: false },
+    wahl: wahl(z, rechnung(p3, n1), [`${p3} · ${n1}`, `${p3} · ${n1 + 1}`, `${p3 + 1} · ${n1} + 1`, `${p3} + ${n1} + 1`]),
+    weg: `Figur ${n1} hat ${n1} Gruppen mit je ${p3} Hölzchen, dazu 1 graues Hölzchen: ${rechnung(p3, n1)} = ${p3 * n1} + 1 = ${H(f3, n1)}.`,
   }
 
   /* B2: der Term zu einer Folge, ohne Farben (die Gruppen muss man selbst sehen) */
@@ -93,9 +97,9 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     id: 'k-b2',
     lernziel: B,
     text: 'Welcher Term passt zu dieser Folge?',
-    reihe: { form: fa, bis: 3, gruppen: false, anzahl: false },
-    wahl: wahl(z, `${pa}n+1`, [`${pa}n`, `${pa + 1}n+1`, `${pa}+n+1`, `n+${pa + 1}`]),
-    weg: `Eine Gruppe hat ${pa} Hölzchen, und es sind n Gruppen: ${pa}n. Dazu kommt 1 graues Hölzchen: ${pa}n+1.`,
+    reihe: { form: f4, bis: 3, gruppen: false, anzahl: false },
+    wahl: wahl(z, `${p4}n+1`, [`${p4}n`, `${p4 + 1}n+1`, `${p4}+n+1`, `n+${p4 + 1}`]),
+    weg: `Eine Gruppe hat ${p4} Hölzchen, und es sind n Gruppen: ${p4}n. Dazu kommt 1 graues Hölzchen: ${p4}n+1.`,
   }
 
   /* B3: den Term benutzen (andere Nummer als in B1) */
@@ -103,10 +107,10 @@ const leicht = (z: Zufall): CheckInFrage[] => {
   const b3: CheckInFrage = {
     id: 'k-b3',
     lernziel: B,
-    text: `Der Term ${pb}n+1 gehört zu dieser Folge. Wie viele Hölzchen hat Figur ${n3b}?`,
-    reihe: { form: fb, bis: 3, gruppen: false, anzahl: false },
-    zahl: H(fb, n3b),
-    weg: `Für n kommt ${n3b}: ${pb} · ${n3b} + 1 = ${pb * n3b} + 1 = ${H(fb, n3b)}.`,
+    text: `Der Term ${p5}n+1 gehört zu dieser Folge. Wie viele Hölzchen hat Figur ${n3b}?`,
+    reihe: { form: f5, bis: 3, gruppen: false, anzahl: false },
+    zahl: H(f5, n3b),
+    weg: `Für n kommt ${n3b}: ${p5} · ${n3b} + 1 = ${p5 * n3b} + 1 = ${H(f5, n3b)}.`,
   }
 
   return [a1, b1, a2, b2, a3, b3]

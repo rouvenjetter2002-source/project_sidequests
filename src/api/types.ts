@@ -1,5 +1,6 @@
 /* Datentypen der Plattform. Später kommen dieselben Daten aus Supabase. */
 import type { NeueArtId } from './arten'
+import type { HoelzchenForm } from './hoelzchen'
 
 export type Id = string
 
@@ -449,7 +450,7 @@ export interface Aufgabe {
 
 /** Figur legen: Figur n der Folge wird aus Hölzchen gelegt. Zur Hilfe stehen die Figuren aus «zeige» oben. */
 export interface AufgabeLegen {
-  form: 'quadrate' | 'dreiecke' | 'sechsecke'
+  form: HoelzchenForm
   n: number
   zeige: number[]
   /** Rückwärts: Gesucht ist die Nummer der Figur, die n Hölzchen hat (das gestrichelte Kästchen zeigt die Hölzchenzahl) */
@@ -668,7 +669,7 @@ export interface ErklaerungsGeschichte {
  */
 /** Bild mit Hölzchen-Figuren. Eine Figur («figur»), bei «neu» kommen ihre neuen Hölzchen nacheinander dazu. Mit «reihe»: mehrere Figuren nebeneinander mit «+3» dazwischen. */
 export interface ErklaerungsHoelzchen {
-  form: 'quadrate' | 'dreiecke' | 'sechsecke'
+  form: HoelzchenForm
   figur?: number
   neu?: boolean
   reihe?: number[]
@@ -848,12 +849,12 @@ export interface CheckInRueckblick {
   frage?: CheckInFrage
   antwort?: string
   /** Bei «Figur legen»: die richtige Figur zum Zeigen */
-  figur?: { form: 'quadrate' | 'dreiecke' | 'sechsecke'; n: number }
+  figur?: { form: HoelzchenForm; n: number }
 }
 
 /** Eine Folge aus Hölzchen-Figuren in einer Grundlage: Figur 1 bis «bis» werden gezeigt */
 export interface GrundlageFolge {
-  form: 'quadrate' | 'dreiecke' | 'sechsecke'
+  form: HoelzchenForm
   bis: number
   /** Nummer der Figur (oder mehrerer Figuren), deren neue Hölzchen leuchten */
   hell?: number | number[]
@@ -927,10 +928,10 @@ interface GrundlageFrageBasis {
 /** Ein Schritt einer Grundlage: etwas zeigen, eine Tabelle zeigen oder eine Frage stellen */
 export type GrundlageSchritt =
   | { id: string; art: 'zeigen'; oben: string; unten: string; folge?: GrundlageFolge; blatt?: string; haeppchen?: Haeppchen[] }
-  | { id: string; art: 'tabelle'; oben: string; unten: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; name: string; zahlen: number[]; plus: number; rechnung?: boolean; haeppchen?: Haeppchen[] }
+  | { id: string; art: 'tabelle'; oben: string; unten: string; form: HoelzchenForm; name: string; zahlen: number[]; plus: number; rechnung?: boolean; haeppchen?: Haeppchen[] }
   | (GrundlageFrageBasis & { art: 'frage'; frage: string; optionen: GrundlageOption[]; hinweisLeuchten: number })
   | (GrundlageFrageBasis & { art: 'legen'; frage: string; soll: number; ziel: number; felder?: number })
-  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: 'quadrate' | 'dreiecke' | 'sechsecke'; zahlen: number[]; leer: number[]; plus: number; rechnung?: boolean })
+  | (GrundlageFrageBasis & { art: 'luecken'; frage: string; form: HoelzchenForm; zahlen: number[]; leer: number[]; plus: number; rechnung?: boolean })
   /** Das Kind erfindet selbst eine Folge (variante «folge»: erste Zahl und Zuwachs) oder einen Term (variante «term»: Hölzchen pro Gruppe und graue Hölzchen) und rechnet damit zwei Figuren aus */
   | (GrundlageFrageBasis & { art: 'erfinde'; frage: string; variante: 'folge' | 'term' })
   | (GrundlageFrageBasis & { art: 'zahl'; frage: string; soll: number; falsch: { wert: number; text: string }[]; falschStandard: string })

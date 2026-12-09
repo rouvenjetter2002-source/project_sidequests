@@ -3,7 +3,10 @@
   und Dreiecke in einer Reihe (Figur n = n Dreiecke, 2n+1 Hölzchen).
   Jedes Hölzchen hat einen festen Platz. «fig» ist die kleinste Figur, zu der es gehört.
 */
-export type HoelzchenForm = 'quadrate' | 'dreiecke' | 'sechsecke'
+export type HoelzchenForm = 'quadrate' | 'dreiecke' | 'sechsecke' | 'treppe' | 'zickzack' | 'rechtecke'
+
+/** Die Formen für «leicht» (Zuwachs +2 oder +3). So gibt es genug verschiedene Folgen, damit keine Folge in einer Runde zweimal vorkommt. */
+export const LEICHTE_FORMEN: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
 
 export interface Hoelzchen {
   x1: number
@@ -16,12 +19,33 @@ export interface Hoelzchen {
 /** Alle Hölzchen-Plätze bis und mit Figur m. Einheit: 1 = Seitenlänge */
 export function hoelzchenPlaetze(form: HoelzchenForm, m: number): Hoelzchen[] {
   const l: Hoelzchen[] = []
-  if (form === 'quadrate') {
+  if (form === 'quadrate' || form === 'rechtecke') {
+    /* Rechtecke sind doppelt so hoch wie die Quadrate */
+    const h = form === 'rechtecke' ? 2 : 1
     for (let k = 1; k <= m; k++) {
-      if (k === 1) l.push({ x1: 0, y1: 0, x2: 0, y2: 1, fig: 1 })
+      if (k === 1) l.push({ x1: 0, y1: 0, x2: 0, y2: h, fig: 1 })
       l.push({ x1: k - 1, y1: 0, x2: k, y2: 0, fig: k })
-      l.push({ x1: k - 1, y1: 1, x2: k, y2: 1, fig: k })
-      l.push({ x1: k, y1: 0, x2: k, y2: 1, fig: k })
+      l.push({ x1: k - 1, y1: h, x2: k, y2: h, fig: k })
+      l.push({ x1: k, y1: 0, x2: k, y2: h, fig: k })
+    }
+    return l
+  }
+  if (form === 'treppe') {
+    /* Das erste Hölzchen liegt waagrecht, jede Stufe sind zwei Hölzchen: eines nach unten, eines nach rechts */
+    l.push({ x1: 0, y1: 0, x2: 1, y2: 0, fig: 1 })
+    for (let k = 1; k <= m; k++) {
+      l.push({ x1: k, y1: k - 1, x2: k, y2: k, fig: k })
+      l.push({ x1: k, y1: k, x2: k + 1, y2: k, fig: k })
+    }
+    return l
+  }
+  if (form === 'zickzack') {
+    /* Ein Zickzack-Band: das erste Hölzchen geht nach oben, jede Figur hängt zwei Hölzchen an */
+    const punkt = (i: number) => ({ x: i / 2, y: i % 2 === 0 ? 1 : 0 })
+    for (let i = 0; i <= 2 * m; i++) {
+      const p = punkt(i)
+      const q = punkt(i + 1)
+      l.push({ x1: p.x, y1: p.y, x2: q.x, y2: q.y, fig: Math.max(1, Math.ceil(i / 2)) })
     }
     return l
   }
@@ -58,11 +82,11 @@ export function hoelzchenPlaetze(form: HoelzchenForm, m: number): Hoelzchen[] {
 }
 
 /** Anzahl Hölzchen der Figur n */
-export const hoelzchenAnzahl = (form: HoelzchenForm, n: number) => (form === 'quadrate' ? 3 * n + 1 : form === 'dreiecke' ? 2 * n + 1 : 5 * n + 1)
+export const hoelzchenAnzahl = (form: HoelzchenForm, n: number) => hoelzchenZuwachs(form) * n + 1
 /** Wie viele Hölzchen von einer Figur zur nächsten dazukommen */
-export const hoelzchenZuwachs = (form: HoelzchenForm) => (form === 'quadrate' ? 3 : form === 'dreiecke' ? 2 : 5)
-export const figurWort = (form: HoelzchenForm) => (form === 'quadrate' ? 'Quadrate' : form === 'dreiecke' ? 'Dreiecke' : 'Sechsecke')
-export const einNeuesWort = (form: HoelzchenForm) => (form === 'quadrate' ? 'das neue Quadrat' : form === 'dreiecke' ? 'das neue Dreieck' : 'das neue Sechseck')
+export const hoelzchenZuwachs = (form: HoelzchenForm) => (form === 'quadrate' || form === 'rechtecke' ? 3 : form === 'sechsecke' ? 5 : 2)
+export const figurWort = (form: HoelzchenForm) => ({ quadrate: 'Quadrate', dreiecke: 'Dreiecke', sechsecke: 'Sechsecke', treppe: 'Stufen', zickzack: 'Zacken', rechtecke: 'Rechtecke' })[form]
+export const einNeuesWort = (form: HoelzchenForm) => ({ quadrate: 'das neue Quadrat', dreiecke: 'das neue Dreieck', sechsecke: 'das neue Sechseck', treppe: 'die neue Stufe', zickzack: 'der neue Zacken', rechtecke: 'das neue Rechteck' })[form]
 /** Grösse der Figur 1 bis m in Seitenlängen (Breite, Höhe) */
 export function hoelzchenMasse(form: HoelzchenForm, m: number): { b: number; h: number } {
   const pl = hoelzchenPlaetze(form, m)
