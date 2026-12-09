@@ -25,13 +25,13 @@ select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-00000000
 insert into ergebnis select 'Fremdes Löschen wirkungslos', count(*) = 1 from public.klassen_ausgeblendet;
 -- Kind in 2 Klassen: nur in einer ausgeblendet -> sichtbar
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-insert into ergebnis select 'Kind: nur in einer Klasse ausgeblendet = sichtbar', jsonb_array_length(public.hub_kind_ausgeblendet()) = 0;
+insert into ergebnis select 'Kind: in einer Klasse ausgeblendet = unsichtbar', jsonb_array_length(public.hub_kind_ausgeblendet()) = 1;
 do $$ begin insert into public.klassen_ausgeblendet (klasse_id, art, objekt) values ('00000000-0000-0000-0000-00000000aa01','thema','z'); insert into ergebnis values ('Kind darf nicht ausblenden', false);
  exception when others then insert into ergebnis values ('Kind darf nicht ausblenden', true); end $$;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 insert into public.klassen_ausgeblendet (klasse_id, art, objekt) values ('00000000-0000-0000-0000-00000000aa02','thema','mathe-bruch');
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
-insert into ergebnis select 'Kind: in allen Klassen ausgeblendet = unsichtbar', public.hub_kind_ausgeblendet() = '[{"art":"thema","objekt":"mathe-bruch"}]'::jsonb;
+insert into ergebnis select 'Kind: in zwei Klassen ausgeblendet = nur einmal genannt', public.hub_kind_ausgeblendet() = '[{"art":"thema","objekt":"mathe-bruch"}]'::jsonb;
 reset role;
 select test, ok from ergebnis where not ok union all select 'GEPRUEFT: ' || count(*), bool_and(ok) from ergebnis;
 rollback;
