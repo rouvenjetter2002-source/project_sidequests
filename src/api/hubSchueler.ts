@@ -86,6 +86,50 @@ export function gleicherName(liste: { vorname: string; initial: string }[], vorn
   return liste.some((s) => gleich(anzeigename(s), name))
 }
 
+/** So viele Zeilen darf man auf einmal einfügen */
+export const NAMENLISTE_MAX = 60
+
+export interface GelesenerName {
+  /** Die Zeile, wie sie eingetippt wurde */
+  zeile: string
+  vorname: string
+  /** Anfang des Nachnamens (bis 3 Buchstaben), so wie er gespeichert wird */
+  initial: string
+  /** Fehlertext, wenn die Zeile nicht passt */
+  fehler: string | null
+}
+
+/**
+  Liest eine Liste von Namen, einen pro Zeile: «Julian Wenkler», «Wenkler, Julian» oder «Julian W».
+  Das letzte Wort ist der Nachname (ohne Komma), bei «Nachname, Vorname» steht er vor dem Komma.
+  Gespeichert werden nur die ersten 3 Buchstaben des Nachnamens. Zahlen am Anfang («1.», «2)») und Leerzeilen werden übersprungen.
+*/
+export function namenListeLesen(text: string): GelesenerName[] {
+  const zeilen = text
+    .split(/\r?\n/)
+    .map((z) => z.trim().replace(/^\d+\s*[.)]\s*/, '').trim())
+    .filter(Boolean)
+  return zeilen.map((zeile) => {
+    let vorname: string
+    let nachname: string
+    if (zeile.includes(',')) {
+      const [vorn, ...rest] = zeile.split(',').reverse()
+      vorname = (vorn ?? '').trim()
+      nachname = rest.reverse().join(' ').trim()
+    } else {
+      const woerter = zeile.replace(/\s+/g, ' ').split(' ')
+      nachname = woerter.length > 1 ? (woerter.pop() ?? '') : ''
+      vorname = woerter.join(' ')
+    }
+    vorname = vorname.replace(/\s+/g, ' ')
+    const buchstaben = [...nachname.replace(/\.$/, '')].filter((c) => /\p{L}/u.test(c)).slice(0, 3).join('')
+    if (!nachname) return { zeile, vorname, initial: '', fehler: 'Der Nachname fehlt.' }
+    if (!buchstaben) return { zeile, vorname, initial: '', fehler: 'Der Nachname braucht Buchstaben.' }
+    const fehler = vornameFehler(vorname)
+    return { zeile, vorname, initial: initialBereinigen(buchstaben), fehler }
+  })
+}
+
 /** Für die Suche: klein, ohne Akzente (Zoë -> zoe, Jürg -> jurg) */
 export function suchform(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('de-CH')

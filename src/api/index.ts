@@ -43,6 +43,8 @@ export {
   hubKlassenSetzen,
   anzeigename,
   eindeutigeNamen,
+  namenListeLesen,
+  NAMENLISTE_MAX,
   vornameFehler,
   initialFehler,
   gleicherName,
@@ -51,7 +53,7 @@ export {
   passtZurSuche,
   VORNAME_MAX,
 } from './hubSchueler'
-export type { HubSchueler } from './hubSchueler'
+export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
 export { hubCoinsLaden, hubCoinsGeben, coinsBetrag, COINS_MAX } from './hubCoins'
 export {

@@ -27,6 +27,8 @@ import {
   type HilfeEintrag,
   initialFehler,
   vornameFehler,
+  namenListeLesen,
+  NAMENLISTE_MAX,
   type HubKlasse,
   type HubSchueler,
 } from '../../api'
@@ -84,7 +86,7 @@ function klassenNamen(ids: string[]): string {
 }
 
 /* ---------- Ein Fenster für alle Aktionen ---------- */
-type Art = 'neu' | 'bestehende' | 'passwort' | 'klassen' | 'coins' | 'loeschen'
+type Art = 'neu' | 'mehrere' | 'bestehende' | 'passwort' | 'klassen' | 'coins' | 'loeschen'
 const fensterOffen = ref(false)
 const art = ref<Art>('neu')
 const kind = ref<HubSchueler | null>(null)
@@ -96,6 +98,8 @@ const fensterTitel = computed(() => {
   switch (art.value) {
     case 'neu':
       return `Schüler zu ${props.klasse.name} hinzufügen`
+    case 'mehrere':
+      return `Mehrere Schüler zu ${props.klasse.name} hinzufügen`
     case 'bestehende':
       return `Bestehende Schüler zu ${props.klasse.name} hinzufügen`
     case 'passwort':
@@ -122,6 +126,8 @@ function oeffne(neueArt: Art, fuer: HubSchueler | null = null) {
   neuesPasswort.value = null
   betrag.value = ''
   gegeben.value = null
+  namenText.value = ''
+  mehrereErgebnis.value = null
   auswahl.value = neueArt === 'klassen' && fuer ? [...fuer.klassen] : []
   suche.value = ''
   fensterOffen.value = true
@@ -177,6 +183,44 @@ function hinzufuegen() {
     await laden()
     await nextTick()
     formular.value?.querySelector('input')?.focus()
+  })
+}
+
+/* ---------- Mehrere Kinder auf einmal ---------- */
+const namenText = ref('')
+const gelesen = computed(() => namenListeLesen(namenText.value))
+const gueltige = computed(() => gelesen.value.filter((g) => !g.fehler))
+const zuViele = computed(() => gelesen.value.length > NAMENLISTE_MAX)
+/** Namen, die es in der Klasse (oder weiter oben in der Liste) schon mit gleichem Anfang gibt */
+const schonDa = computed(() => {
+  const gesehen = schueler.value.map((s) => anzeigename(s).toLowerCase())
+  return gelesen.value.map((g) => {
+    if (g.fehler) return false
+    const name = anzeigename({ vorname: g.vorname, initial: g.initial }).toLowerCase()
+    const doppelt = gesehen.includes(name)
+    gesehen.push(name)
+    return doppelt
+  })
+})
+const mehrereErgebnis = ref<{ ok: number; fehlgeschlagen: string[] } | null>(null)
+
+function mehrereHinzufuegen() {
+  if (gueltige.value.length === 0 || zuViele.value) return
+  return ausfuehren(async () => {
+    const offen: string[] = []
+    let ok = 0
+    for (const g of gueltige.value) {
+      try {
+        await hubSchuelerErstellen(g.vorname, g.initial, [props.klasse.id])
+        ok += 1
+      } catch {
+        offen.push(g.zeile)
+      }
+    }
+    /* Was nicht geklappt hat und was falsch geschrieben war, bleibt zum Verbessern stehen */
+    namenText.value = [...gelesen.value.filter((g) => g.fehler).map((g) => g.zeile), ...offen].join('\n')
+    mehrereErgebnis.value = { ok, fehlgeschlagen: offen }
+    await laden()
   })
 }
 
@@ -279,6 +323,7 @@ function schuelerText(anzahl: number): string {
           variante="sekundaer"
           @click="oeffne('bestehende')"
         />
+        <AppButton text="Mehrere Schüler" icon="personen" variante="sekundaer" @click="oeffne('mehrere')" />
         <AppButton text="Schüler" icon="plus" @click="oeffne('neu')" />
       </div>
     </div>
@@ -372,6 +417,53 @@ function schuelerText(anzahl: number): string {
         <div class="knoepfe">
           <AppButton :text="zuletzt ? 'Fertig' : 'Abbrechen'" variante="sekundaer" @click="fensterOffen = false" />
           <AppButton :text="laeuft ? 'Einen Moment …' : 'Hinzufügen'" typ="submit" :gesperrt="laeuft" />
+        </div>
+      </form>
+
+      <!-- Mehrere Kinder auf einmal -->
+      <form v-else-if="art === 'mehrere'" class="fenster" novalidate @submit.prevent="mehrereHinzufuegen">
+        <p v-if="mehrereErgebnis" class="erfolg" role="status">
+          <AppIcon name="haken" :size="18" />
+          <span>
+            {{ mehrereErgebnis.ok === 1 ? '1 Schüler ist dabei.' : `${mehrereErgebnis.ok} Schüler sind dabei.` }}
+            Benutzername und Passwort stehen in der Liste.
+          </span>
+        </p>
+        <p v-if="mehrereErgebnis?.fehlgeschlagen.length" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          <span>Diese Zeilen haben nicht geklappt. Sie stehen unten noch im Feld.</span>
+        </p>
+        <AppInput
+          v-model="namenText"
+          label="Namen, einen pro Zeile"
+          :zeilen="8"
+          platzhalter="Julian Wenkler&#10;Mia Berger&#10;Leon Roth"
+          hinweis="Vorname und Nachname, zum Beispiel «Julian Wenkler». Auch «Wenkler, Julian» geht. Du kannst eine Liste aus Word oder Excel einfügen."
+        />
+        <ul v-if="gelesen.length" class="vorschauliste" aria-label="So werden die Namen gelesen">
+          <li v-for="(g, i) in gelesen" :key="`${i}-${g.zeile}`" :class="{ 'vorschauliste__fehler': g.fehler }">
+            <template v-if="g.fehler"><strong>{{ g.zeile }}</strong>: {{ g.fehler }}</template>
+            <template v-else>
+              <strong>{{ g.vorname }}</strong>, Nachname beginnt mit «{{ g.initial }}»
+              <span v-if="schonDa[i]" class="leise klein"> · gleicher Name wie ein anderes Kind, bekommt eine Zahl im Benutzernamen</span>
+            </template>
+          </li>
+        </ul>
+        <p v-if="zuViele" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          Das sind zu viele auf einmal. Bitte höchstens {{ NAMENLISTE_MAX }} Namen einfügen.
+        </p>
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+        <div class="knoepfe">
+          <AppButton :text="mehrereErgebnis ? 'Fertig' : 'Abbrechen'" variante="sekundaer" @click="fensterOffen = false" />
+          <AppButton
+            :text="laeuft ? 'Einen Moment …' : gueltige.length ? `${gueltige.length} hinzufügen` : 'Hinzufügen'"
+            typ="submit"
+            :gesperrt="laeuft || gueltige.length === 0 || zuViele"
+          />
         </div>
       </form>
 
@@ -681,6 +773,20 @@ function schuelerText(anzahl: number): string {
 .zahl {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+.vorschauliste {
+  max-height: 220px;
+  margin: 0;
+  padding: var(--abstand-2) var(--abstand-3) var(--abstand-2) var(--abstand-5);
+  overflow-y: auto;
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius);
+  font-size: var(--text-klein);
+}
+
+.vorschauliste__fehler {
+  color: var(--farbe-fehler);
 }
 
 .zeile {
