@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { kameradenName, liveDuellAbbrechen, liveDuellAntworten, liveDuellFehlerText } from '../../api'
 import { EINLADUNG_SEKUNDEN, liveDuell, liveDuellUebernehmen, liveFrist, liveHinweis, liveMeinId } from '../../composables/liveDuell'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 
 /* Fenster über der ganzen Seite: Einladung bekommen, auf Antwort warten, Duell angenommen. */
+const router = useRouter()
+const route = useRoute()
 const jetzt = ref(Date.now())
 let uhr = 0
 onMounted(() => { uhr = window.setInterval(() => (jetzt.value = Date.now()), 250) })
@@ -18,7 +21,18 @@ const andererName = computed(() => {
 })
 const sekunden = computed(() => Math.max(0, Math.ceil((liveFrist.value - jetzt.value) / 1000)))
 const anteil = computed(() => Math.min(100, Math.max(0, (sekunden.value / EINLADUNG_SEKUNDEN) * 100)))
-const sichtbar = computed(() => !!liveDuell.value || !!liveHinweis.value)
+const sichtbar = computed(() => (!!liveDuell.value && liveDuell.value.status === 'offen') || (!liveDuell.value && !!liveHinweis.value))
+
+/* Das Duell läuft: beide Kinder gehen zur Aufgaben-Seite */
+watch(
+  () => liveDuell.value,
+  (d) => {
+    if (!d || d.status !== 'laeuft') return
+    if (route.query.live === d.id) return
+    void router.replace({ path: `/schueler/aufgabe/${d.fach}/${d.thema}`, query: { live: d.id } })
+  },
+  { immediate: true },
+)
 
 const wartet = ref(false)
 const fehler = ref('')
@@ -84,17 +98,6 @@ function schliesseHinweis() {
         <p v-if="fehler" class="ld__fehler" role="alert">{{ fehler }}</p>
         <div class="ld__knoepfe">
           <button type="button" class="ld__knopf" :disabled="wartet" @click="abbrechen">Zurückziehen</button>
-        </div>
-      </template>
-
-      <!-- Angenommen (das Spielen kommt im nächsten Schritt) -->
-      <template v-else-if="liveDuell && liveDuell.status === 'laeuft'">
-        <p class="ld__klein">Duell</p>
-        <h2 id="ld-titel" class="ld__titel">Duell mit {{ andererName }}</h2>
-        <p class="ld__text">Das Duell ist angenommen. Das Spiel selbst kommt bald.</p>
-        <p v-if="fehler" class="ld__fehler" role="alert">{{ fehler }}</p>
-        <div class="ld__knoepfe">
-          <button type="button" class="ld__knopf" :disabled="wartet" @click="abbrechen">Beenden</button>
         </div>
       </template>
 

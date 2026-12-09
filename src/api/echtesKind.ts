@@ -254,6 +254,12 @@ export function mitEchtemKind(basis: Api): Api {
       const bot = (wurf.data as { richtig: boolean; sekunden: number }[]).map((b) => ({ richtig: !!b.richtig, sekunden: Number(b.sekunden) }))
       return { runde, duell: { gegnerId, gegnerName: kameradenNamen.get(gegnerId) ?? 'Mitschüler', einsatz, maxStufe, bot } }
     },
+    async coinsVerschoben(schuelerId, delta) {
+      if (!echt(schuelerId)) return basis.coinsVerschoben(schuelerId, delta)
+      const neu = Math.max(0, echteCoins() + delta)
+      echteCoinsSetzen(neu)
+      return neu
+    },
     async beendeDuell(schuelerId, gegnerId, einsatz, meine, gegner) {
       if (!echt(schuelerId) || !laufendesDuell || laufendesDuell.gegnerId !== gegnerId) {
         return basis.beendeDuell(schuelerId, gegnerId, einsatz, meine, gegner)

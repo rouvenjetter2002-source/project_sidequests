@@ -8,6 +8,8 @@ export const liveDuell = ref<LiveDuell | null>(null)
 export const liveHinweis = ref('')
 /** Bis wann eine Einladung gilt, nach der Uhr dieses Geräts (Millisekunden) */
 export const liveFrist = ref(0)
+/** Das Duell, das gerade zu Ende gegangen ist (mit Punkten und Ausgang), solange die Duell-Seite es braucht */
+export const liveEnde = ref<LiveDuell | null>(null)
 export const EINLADUNG_SEKUNDEN = 60
 
 let meinId = ''
@@ -24,11 +26,13 @@ export function liveDuellUebernehmen(d: LiveDuell) {
   if (aktiv) {
     fristSetzen(d)
     liveHinweis.value = ''
+    if (liveEnde.value && liveEnde.value.id !== d.id) liveEnde.value = null
     liveDuell.value = d
     return
   }
   /* Ein Duell, das zu Ende ist: nur beachten, wenn es das aktuelle war */
   if (!aktuell || aktuell.id !== d.id) return
+  liveEnde.value = d
   const name = kameradenName(d.herausfordererId === meinId ? d.gegnerId : d.herausfordererId) || 'Dein Mitschüler'
   if (d.herausfordererId === meinId) {
     if (d.status === 'abgelehnt') liveHinweis.value = `${name} hat abgelehnt.`
@@ -50,6 +54,7 @@ export function liveDuellBeenden() {
   beenden = null
   meinId = ''
   liveDuell.value = null
+  liveEnde.value = null
   liveHinweis.value = ''
 }
 

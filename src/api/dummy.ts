@@ -807,6 +807,41 @@ function sicherheitVon(schuelerId: string, themaIds: Set<string>): Sicherheit {
 }
 
 /** Antworten durchmischen, wenn die Aufgabe es erlaubt. Die richtige Antwort wird mitgeführt. */
+/** Zufallszahlen, die bei gleicher Startzahl immer gleich sind (Live-Duell: beide Kinder bekommen dieselben Aufgaben) */
+function zufallAusSeed(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Aufgaben für ein Live-Duell: unabhängig vom Kind, nur vom Pool und der Startzahl abhängig. Verschiedene Aufgabenarten zuerst, leichte vor schweren. */
+export function aufgabenFuerDuell(pool: Aufgabe[], anzahl: number, seed: number): Aufgabe[] {
+  const zufall = zufallAusSeed(seed)
+  const sortiert = [...pool].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  for (let i = sortiert.length - 1; i > 0; i--) {
+    const j = Math.floor(zufall() * (i + 1))
+    ;[sortiert[i], sortiert[j]] = [sortiert[j], sortiert[i]]
+  }
+  const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+  const genommen: Aufgabe[] = []
+  const arten = new Set<string>()
+  for (const a of sortiert) {
+    if (genommen.length >= anzahl) break
+    if (!arten.has(art(a))) { arten.add(art(a)); genommen.push(a) }
+  }
+  for (const a of sortiert) {
+    if (genommen.length >= anzahl) break
+    if (!genommen.includes(a)) genommen.push(a)
+  }
+  /* Leicht vor schwer (sort ist stabil: gleiche Stufen bleiben in der gewürfelten Reihenfolge) */
+  return genommen.sort((a, b) => a.stufe - b.stufe)
+}
+
 function mischeAntworten(a: Aufgabe): Aufgabe {
   if (!a.mischen) return a
   const reihenfolge = mische(a.antworten.map((_, i) => i))
@@ -928,6 +963,22 @@ export const dummyApi: Api = {
     /* Computer-Gegner: trifft meistens, braucht 4 bis 20 Sekunden (je höher das Level, desto länger) */
     const bot = runde.aufgaben.map(() => ({ richtig: Math.random() < 0.7, sekunden: Math.round(40 + Math.random() * 120 + maxStufe * 5) / 10 }))
     return kopie({ runde, duell: { gegnerId: er.id, gegnerName: er.name, einsatz, maxStufe, bot } })
+  },
+  startDuellRunde: async (schuelerId, fachId, themaId, maxStufe, anzahl, seed) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    const basis = await dummyApi.startRunde(schuelerId, fachId, themaId, undefined, undefined, undefined, maxStufe)
+    if (!s || !basis || themaId === 'mix') return kopie(null)
+    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && a.themaId === themaId && !a.ohneLevel && a.stufe <= maxStufe)
+    basis.aufgaben = aufgabenFuerDuell(pool, anzahl, seed).map(mischeAntworten)
+    basis.vorrat = []
+    basis.erklaerungPflicht = 'freiwillig'
+    return kopie(basis)
+  },
+  coinsVerschoben: (schuelerId, delta) => {
+    const s = schueler.find((x) => x.id === schuelerId)
+    if (!s) return Promise.resolve(0)
+    s.coins = Math.max(0, s.coins + delta)
+    return Promise.resolve(s.coins)
   },
   beendeDuell: (schuelerId, gegnerId, einsatz, meine, gegner) => {
     const ich = schueler.find((x) => x.id === schuelerId)

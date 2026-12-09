@@ -214,6 +214,10 @@ export interface Api {
   startDuell(schuelerId: Id, gegnerId: Id, fachId: Id, themaId: Id, einsatz: number): Promise<{ runde: Runde; duell: DuellInfo } | null>
   /** Duell zu Ende: Der Gewinner bekommt den Einsatz vom Verlierer. Gibt das Ergebnis zurück */
   beendeDuell(schuelerId: Id, gegnerId: Id, einsatz: number, meine: number, gegner: number): Promise<DuellErgebnis>
+  /** Live-Duell: Die Aufgaben für beide Kinder, gleich für beide (bestimmt durch «seed»), bis zum Level «maxStufe» */
+  startDuellRunde(schuelerId: Id, fachId: Id, themaId: Id, maxStufe: Stufe, anzahl: number, seed: number): Promise<Runde | null>
+  /** Live-Duell abgerechnet: Coins sind verschoben worden. Gibt den neuen Kontostand zurück. */
+  coinsVerschoben(schuelerId: Id, delta: number): Promise<number>
   /** Mix: alle Themen eines Fachs mit ihren Lernzielen und je einer kleinen Vorschau. null, wenn es das Fach nicht gibt */
   getMixAuswahl(schuelerId: Id, fachId: Id): Promise<MixAuswahl | null>
   /** Nur zum Testen: alle Aufgabentypen. Mit «nurVorlage» bei startRunde gibt es eine Runde nur mit diesem Typ, mit «nurStufe» nur mit Aufgaben dieser Stufe (alle Typen gemischt). Beides auch mit Aufgaben, die das Kind schon hatte. */

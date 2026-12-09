@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
+import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
+import { liveDuell, liveDuellUebernehmen, liveEnde, liveMeinId } from '../composables/liveDuell'
 import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
@@ -79,7 +80,73 @@ function duellCountdown() {
     }
   }, 900)
 }
-onBeforeUnmount(stoppeZeit)
+/* Live-Duell: beide Kinder spielen gleichzeitig dieselben Aufgaben. Die Punkte des anderen kommen von der Datenbank. */
+const liveId = computed(() => (typeof route.query.live === 'string' ? route.query.live : null))
+const liveIchBinH = ref(true)
+const liveMeldung = ref('')
+let liveBeat = 0
+let liveEndeBehandelt = false
+const liveAnzahlGespielt = () => verlauf.value.filter((v) => v !== null).length
+function liveSende() {
+  const id = liveId.value
+  if (!id || !duell.value || liveEndeBehandelt) return
+  void liveDuellPunkte(id, meinePunkte.value, liveAnzahlGespielt()).catch(() => undefined)
+}
+function liveStop() {
+  window.clearInterval(liveBeat)
+  liveBeat = 0
+}
+watch(liveDuell, (d) => {
+  if (!d || d.id !== liveId.value) return
+  gegnerPunkte.value = liveIchBinH.value ? d.punkteG : d.punkteH
+})
+watch(liveEnde, (d) => {
+  if (d && d.id === liveId.value) void liveAbgeschlossen(d)
+})
+async function liveAbgeschlossen(d: LiveDuell) {
+  if (liveEndeBehandelt) return
+  liveEndeBehandelt = true
+  stoppeZeit()
+  liveStop()
+  const meine = liveIchBinH.value ? d.punkteH : d.punkteG
+  const gegner = liveIchBinH.value ? d.punkteG : d.punkteH
+  gegnerPunkte.value = gegner
+  if (!d.ausgang) {
+    liveMeldung.value = 'Das Duell wurde abgebrochen. Es wurde nichts abgerechnet.'
+    phase.value = 'ende'
+    return
+  }
+  const gewonnen = d.ausgang === (liveIchBinH.value ? 'herausforderer' : 'gegner')
+  const verloren = d.ausgang === (liveIchBinH.value ? 'gegner' : 'herausforderer')
+  const delta = gewonnen ? d.coins : verloren ? -d.coins : 0
+  const neu = await api.coinsVerschoben(testSchuelerId.value, delta)
+  if (start?.value) start.value.schueler.coins = neu
+  duellErgebnis.value = { meine, gegner, ausgang: gewonnen ? 'gewonnen' : verloren ? 'verloren' : 'unentschieden', coinsDelta: delta, neuerKontostand: neu }
+  phase.value = 'ende'
+  if (gewonnen && runde.value?.effekt === 'konfetti') konfetti(90)
+}
+async function liveFertigMelden() {
+  const id = liveId.value
+  if (!id) return
+  /* Pro Aufgabe sind mindestens 2 Sekunden nötig: bei «zu früh» kurz warten und nochmals melden */
+  for (let i = 0; i < 8; i++) {
+    try {
+      const neu = await liveDuellFertig(id, meinePunkte.value)
+      if (neu) liveDuellUebernehmen(neu)
+      return
+    } catch (e) {
+      if (!(e as Error).message.includes('ungueltige_zeit')) return
+      await new Promise((ok) => setTimeout(ok, 2500))
+    }
+  }
+}
+onBeforeUnmount(() => {
+  stoppeZeit()
+  liveStop()
+  /* Wer die Seite mitten im Duell verlässt, gibt auf */
+  const id = liveId.value
+  if (id && duell.value && !liveEndeBehandelt) void liveDuellAbbrechen(id).then((d) => d && liveDuellUebernehmen(d)).catch(() => undefined)
+})
 const runde = ref<Runde | null>(null)
 const nr = ref(0)
 const verlauf = ref<('richtig' | 'spaeter' | 'falsch' | null)[]>([])
@@ -222,7 +289,7 @@ const nurStufe = computed(() => {
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (duellGegnerId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (duellGegnerId.value || liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : themaId.value === 'mix' ? `/schueler/mix/${fachId.value}` : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -235,8 +302,25 @@ async function laden() {
   duellErgebnis.value = null
   meinePunkte.value = 0
   gegnerPunkte.value = 0
+  liveStop()
+  liveEndeBehandelt = false
+  liveMeldung.value = ''
   let r: Runde | null
-  if (duellGegnerId.value) {
+  if (liveId.value) {
+    const id = liveId.value
+    const d = (liveDuell.value?.id === id ? liveDuell.value : null) ?? (await liveDuellStand(id).catch(() => null))
+    r = null
+    if (d && d.status === 'laeuft') {
+      const ich = (await aktuellesKind().catch(() => null))?.id ?? liveMeinId()
+      liveIchBinH.value = d.herausfordererId === ich
+      r = await api.startDuellRunde(testSchuelerId.value, d.fach, d.thema, d.maxStufe as Stufe, d.anzahl, d.seed)
+      if (r) {
+        const andere = liveIchBinH.value ? d.gegnerId : d.herausfordererId
+        duell.value = { gegnerId: andere, gegnerName: kameradenName(andere) || 'Mitschüler', einsatz: d.einsatz, maxStufe: d.maxStufe as Stufe, bot: [] }
+        gegnerPunkte.value = liveIchBinH.value ? d.punkteG : d.punkteH
+      }
+    }
+  } else if (duellGegnerId.value) {
     const d = await api.startDuell(testSchuelerId.value, duellGegnerId.value, fachId.value, themaId.value, duellEinsatz.value)
     r = d?.runde ?? null
     if (d && r) {
@@ -251,7 +335,7 @@ async function laden() {
     phase.value = 'fehlt'
     return
   }
-  if (!nurVorlage.value && !nurStufe.value && !duellGegnerId.value && themaId.value !== 'mix' && r.aufgaben.length > 0) {
+  if (!nurVorlage.value && !nurStufe.value && !duellGegnerId.value && !liveId.value && themaId.value !== 'mix' && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
       titel: r.themaName,
@@ -269,8 +353,9 @@ async function laden() {
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
   if (duell.value) duellCountdown()
+  if (duell.value && liveId.value) liveBeat = window.setInterval(liveSende, 10000)
 }
-watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, duellGegnerId], laden, { immediate: true })
+watch([fachId, themaId, testSchuelerId, nurVorlage, nurStufe, nurLernziele, duellGegnerId, liveId], laden, { immediate: true })
 
 function neueAufgabe() {
   gewaehlt.value = null
@@ -626,6 +711,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     const sek = Math.min(DUELL_ZEIT, (Date.now() - frageStart) / 1000)
     punkteDiesmal.value = !richtig ? 0 : zweiter ? 50 : 100 + Math.round(100 * (1 - sek / DUELL_ZEIT))
     meinePunkte.value += punkteDiesmal.value
+    liveSende()
     if (richtig) richtigAnzahl.value += 1
     coinsDiesmal.value = 0
     bonusDiesmal.value = 0
@@ -713,7 +799,7 @@ function weiter() {
   const r = runde.value
   if (!r) return
   if (erklaerungNoetig.value) return
-  if (duell.value) gegnerPunkte.value += botPunkte(nr.value)
+  if (duell.value && !liveId.value) gegnerPunkte.value += botPunkte(nr.value)
   if (nr.value + 1 < r.aufgaben.length) {
     if (!duell.value) passeNaechsteAufgabeAn(r)
     nr.value += 1
@@ -735,6 +821,12 @@ function fehlerDerRunde(r: { aufgaben: { id: string; vorlage?: string; frage: st
 async function abschliessen() {
   const r = runde.value
   if (!r) return
+  if (duell.value && liveId.value) {
+    stoppeZeit()
+    phase.value = 'ende'
+    await liveFertigMelden()
+    return
+  }
   if (duell.value) {
     duellErgebnis.value = await api.beendeDuell(testSchuelerId.value, duell.value.gegnerId, duell.value.einsatz, meinePunkte.value, gegnerPunkte.value)
     if (start?.value) start.value.schueler.coins = duellErgebnis.value.neuerKontostand
@@ -946,6 +1038,11 @@ async function verstanden() {
 
 function beenden() {
   router.push(fachLink.value)
+}
+/** Nochmals gegeneinander: zurück zur Auswahl (eine neue Einladung) */
+function revanche() {
+  if (liveId.value) router.push(`/schueler/duell/${fachId.value}/${themaId.value}`)
+  else void laden()
 }
 
 const titelAbschluss = computed(() => {
@@ -1178,7 +1275,19 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     </section>
 
     <!-- Ende des Duells -->
-    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :einsatz="duell.einsatz" @revanche="laden" @fertig="beenden" />
+    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :einsatz="duell.einsatz" @revanche="revanche" @fertig="beenden" />
+
+    <!-- Live-Duell: ich bin fertig, der andere spielt noch -->
+    <section v-else-if="phase === 'ende' && liveId && !duellErgebnis" class="live-wartet" aria-live="polite">
+      <template v-if="liveMeldung">
+        <h2>{{ liveMeldung }}</h2>
+        <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
+      </template>
+      <template v-else>
+        <h2>Du bist fertig!</h2>
+        <p>Du hast {{ meinePunkte }} Punkte. Wir warten auf {{ duell?.gegnerName }} …</p>
+      </template>
+    </section>
 
     <BelohnungsFeier v-if="belohnungsFeier && ergebnis" :rang="ergebnis.neuerRang" :abzeichen="ergebnis.neueAbzeichen" @fertig="feierFertig" />
 
@@ -1912,6 +2021,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .ende-zweit .knopf--zweit { width: 100%; }
 }
 
+.live-wartet { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); padding: var(--abstand-7, var(--abstand-6)) var(--abstand-5); text-align: center; color: var(--farbe-text-hell); }
+.live-wartet h2 { margin: 0; font-size: var(--text-titel); }
+.live-wartet p { margin: 0; font-size: var(--text-gross); }
 .duell-start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: var(--aufg-schleier); }
 .duell-start__box { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); color: var(--farbe-text-hell); }
 .duell-start__klein { font-size: var(--text-gross); font-weight: 600; }
