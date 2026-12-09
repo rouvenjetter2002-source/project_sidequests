@@ -12,6 +12,7 @@ import { LERNZIELE, lernzielVon } from './lernziele'
 import { LEKTIONEN } from './lektionen'
 import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
+import { uebungsFrage } from './uebung'
 import { grundlageSchritte } from './grundlagen'
 import type { Erklaerung, KursFarbe, LektionLauf, DuellErgebnis, MixLernziel, MixThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
@@ -954,6 +955,7 @@ export const dummyApi: Api = {
   },
   getCheckIn: (lektionId, niveau, samen) => kopie(checkInFragen(lektionId, niveau, samen)),
   getLernkontrolle: (lektionId, niveau, samen) => kopie(lernkontrolleFragen(lektionId, niveau, samen)),
+  getUebungsFrage: (lernzielId, stufe, samen, nr, letzteArt) => kopie(uebungsFrage(lernzielId, stufe, samen, nr, letzteArt)),
   getGrundlage: (lernzielId, niveau, samen) => kopie(grundlageSchritte(lernzielId, niveau, samen)),
   getLernzielInhalt: (lernzielId) => {
     const as = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === lernzielId)

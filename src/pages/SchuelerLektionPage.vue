@@ -7,16 +7,17 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istBeantwortet, loesungVon, LERNZIELE, NIVEAUS, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { rueckblickVon } from '../api'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
+import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
 
-type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle' | 'kfragen' | 'kfeedback'
+type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle' | 'kfragen' | 'kfeedback' | 'uebung'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,10 +29,7 @@ const geladen = ref(false)
 const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('start')
 const frage = ref(0)
-/** Die offene Grundlage. «u:» davor heisst: die Übung nach der Lernkontrolle (eigener Stand, neue Zahlen, ohne Erklärungen) */
 const offeneGrundlage = ref('')
-const grundlageIdVon = (schluessel: string) => schluessel.replace(/^u:/, '')
-const uebungAktiv = computed(() => offeneGrundlage.value.startsWith('u:'))
 /** Von wo das Kind in den Check-In gekommen ist (damit «Zurück» dorthin führt) */
 const grundlageSchritte = ref<GrundlageSchritt[]>([])
 const von = ref<'start' | 'uebersicht' | 'feedback'>('start')
@@ -103,10 +101,11 @@ watch(
           (ort.ansicht === 'kontrolle' && lauf.value.checkin !== 'offen') ||
           (ort.ansicht === 'kfragen' && kFragen.value.length > 0 && lauf.value.kontrolleSamen !== undefined) ||
           (ort.ansicht === 'kfeedback' && !!lauf.value.kontrolleRueckblick) ||
-          ((ort.ansicht === 'grundlage') && ziele.value.includes(grundlageIdVon(ort.grundlage)))
+          ((ort.ansicht === 'grundlage' || ort.ansicht === 'uebung') && ziele.value.includes(ort.grundlage))
         if (ok) {
           if (ort.ansicht === 'grundlage') await ladeGrundlage(ort.grundlage)
-          ansicht.value = ort.ansicht as Ansicht
+          if (ort.ansicht === 'uebung') await uebungOeffnen(ort.grundlage)
+          else ansicht.value = ort.ansicht as Ansicht
           if (ort.ansicht === 'kfragen') kFrage.value = Math.min(Math.max(ort.frage, 0), Math.max(kFragen.value.length - 1, 0))
           else frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
           offeneGrundlage.value = ort.grundlage
@@ -147,7 +146,8 @@ const weg = computed<Krume[]>(() => {
   if (ist === 'fragen') return [...kopf, lektionHier, ...(von.value === 'feedback' ? [{ name: 'Feedback', klick: hin('feedback') }] : []), { name: 'Check-In' }]
   if (ist === 'feedback') return [...kopf, lektionHier, { name: 'Feedback' }]
   if (ist === 'kontrolle' || ist === 'kfragen' || ist === 'kfeedback') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
-  return [...kopf, lektionHier, { name: (uebungAktiv.value ? 'Üben: ' : '') + lernzielName(grundlageIdVon(offeneGrundlage.value)) }]
+  if (ist === 'uebung') return [...kopf, lektionHier, { name: `Üben: ${lernzielName(offeneGrundlage.value)}` }]
+  return [...kopf, lektionHier, { name: lernzielName(offeneGrundlage.value) }]
 })
 
 async function speichern(neu: Partial<LektionLauf>) {
@@ -376,9 +376,6 @@ const offeneGrundlagen = computed(() =>
 const nochUeben = computed(() => ziele.value.filter((z) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[z] !== 'gut'))
 const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0 && !lehrpersonModus.value)
 const zusOffen = ref<string[]>([])
-/** Zusammenfassung während der Übung auf- oder zugeklappt */
-const zusUebung = ref(false)
-watch(offeneGrundlage, () => { zusUebung.value = false })
 function zusUmschalten(id: string) {
   zusOffen.value = zusOffen.value.includes(id) ? zusOffen.value.filter((x) => x !== id) : [...zusOffen.value, id]
 }
@@ -398,14 +395,12 @@ const schluessel = (st: GrundlageSchritt) => {
   return JSON.stringify(teile)
 }
 /** Fragen, die das Kind nochmal üben muss, bekommen neue Zahlen und Formen (anderer Samen, immer eine andere Fassung als vorher); alles andere bleibt, wie es war */
-async function baueGrundlage(schluesselId: string) {
+async function baueGrundlage(id: string) {
   if (!lauf.value || !niveau.value) return
   const nv = niveau.value
-  const id = grundlageIdVon(schluesselId)
-  const uebung = schluesselId !== id
-  const samen = ((lauf.value.grundlageSamen ?? 1) + (lauf.value.grundlagen?.[schluesselId]?.u ?? 0) * 7919) % 2147483647 || 1
+  const samen = lauf.value.grundlageSamen ?? 1
   const basis = await api.getGrundlage(id, nv, samen)
-  const runden = lauf.value.grundlagen?.[schluesselId]?.v ?? {}
+  const runden = lauf.value.grundlagen?.[id]?.v ?? {}
   const hoechste = Math.max(0, ...Object.values(runden))
   const zwischenspeicher = new Map<number, GrundlageSchritt[]>()
   const fassung = async (sm: number) => {
@@ -430,8 +425,7 @@ async function baueGrundlage(schluesselId: string) {
     }
     aus.push(aktuell)
   }
-  /* Übung: nur die Aufgaben, ohne die Erklärungen (der Schluss bleibt) */
-  grundlageSchritte.value = uebung ? aus.filter((st) => st.art !== 'zeigen' || st.id === 'ende') : aus
+  grundlageSchritte.value = aus
 }
 /** Wurden Fragen neu gewürfelt, werden die Schritte neu aufgebaut */
 watch(
@@ -449,23 +443,90 @@ const grundlageStand = computed(() => lauf.value?.grundlagen?.[offeneGrundlage.v
 async function grundlageStandSetzen(stand: GrundlageStand) {
   await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [offeneGrundlage.value]: stand } })
 }
-/** Übung nach der Lernkontrolle: neue Aufgaben mit neuen Zahlen und Formen. Pro Runde der Lernkontrolle einmal von vorn, danach nur ansehen. */
-async function uebungOeffnen(id: string) {
-  const schluessel = `u:${id}`
-  const alt = lauf.value?.grundlagen?.[schluessel]
-  const gleicheRunde = alt?.e === lauf.value?.kontrolleSamen
-  if (!gleicheRunde) await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [schluessel]: { i: 0, a: {}, u: (alt?.u ?? 0) + 1, e: lauf.value?.kontrolleSamen } } })
-  await ladeGrundlage(schluessel)
-  offeneGrundlage.value = schluessel
-  ansicht.value = 'grundlage'
-}
 async function grundlageFertig() {
-  const id = grundlageIdVon(offeneGrundlage.value)
-  if (uebungAktiv.value) {
-    const k = lauf.value?.kontrolleErgebnis?.[id]
-    if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) await speichern({ kontrolleGeuebt: [...(lauf.value?.kontrolleGeuebt ?? []), id] })
-  } else await alsGesehen(`grundlage-${id}`)
+  await alsGesehen(`grundlage-${offeneGrundlage.value}`)
   ansicht.value = 'uebersicht'
+}
+/* Üben nach der Lernkontrolle: endlos, der Computer wählt die Schwierigkeit (Stufe 1 bis 3) */
+const uStand = ref<UebungStand | null>(null)
+const uFrage = ref<UebungsFrage | null>(null)
+const uAntwort = ref('')
+type UPhase = 'frage' | 'tipp' | 'richtig' | 'loesung'
+const uPhase = ref<UPhase>('frage')
+const uHinweise = ref(0)
+const uGewertet = ref(false)
+const uErklaerung = ref(false)
+const uKannWeg = ref(false)
+const zusUebung = ref(false)
+async function uNaechste() {
+  if (!uStand.value) return
+  const letzte = uFrage.value?.uebung.art
+  uFrage.value = await api.getUebungsFrage(offeneGrundlage.value, uStand.value.stufe, uStand.value.samen, uStand.value.n, letzte)
+  uAntwort.value = ''
+  uPhase.value = 'frage'
+  uHinweise.value = 0
+  uGewertet.value = false
+  uErklaerung.value = false
+}
+async function uebungOeffnen(id: string) {
+  offeneGrundlage.value = id
+  uFrage.value = null
+  uKannWeg.value = false
+  zusUebung.value = false
+  uStand.value = uebungStart(lauf.value?.kontrolleErgebnis?.[id], Math.floor(Math.random() * 2147483647) + 1)
+  await uNaechste()
+  ansicht.value = 'uebung'
+}
+/** Die erste Antwort entscheidet: gleich richtig und ohne Tipp = richtig. Sonst falsch (für die Stufe). */
+function uWerten(richtig: boolean) {
+  if (uGewertet.value || !uStand.value) return
+  uGewertet.value = true
+  uStand.value = uebungWeiter(uStand.value, richtig && uHinweise.value === 0)
+}
+function uPruefen() {
+  const f = uFrage.value
+  if (!f || !istBeantwortet(f, uAntwort.value)) return
+  if (istRichtig(f, uAntwort.value)) {
+    uWerten(true)
+    uPhase.value = 'richtig'
+  } else if (uPhase.value === 'tipp') {
+    uWerten(false)
+    uAntwort.value = loesungVon(f)
+    uPhase.value = 'loesung'
+  } else {
+    uWerten(false)
+    uPhase.value = 'tipp'
+  }
+}
+function uHinweis() {
+  if (uFrage.value && uHinweise.value < uFrage.value.uebung.hinweise.length) uHinweise.value++
+}
+function uLehrFalsch() {
+  const f = uFrage.value
+  if (!f) return
+  uAntwort.value = f.wahl ? String((f.wahl.richtig + 1) % f.wahl.antworten.length) : f.legen ? '1' : '999'
+}
+async function uGeuebtMarkieren() {
+  const id = offeneGrundlage.value
+  const k = lauf.value?.kontrolleErgebnis?.[id]
+  if (k && k !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(id)) await speichern({ kontrolleGeuebt: [...(lauf.value?.kontrolleGeuebt ?? []), id] })
+}
+async function uGenug() {
+  await uGeuebtMarkieren()
+  ansicht.value = 'uebersicht'
+}
+async function uZurKontrolle() {
+  await uGeuebtMarkieren()
+  /* Die Lernkontrolle ist offen, wenn alle offenen Lernziele geübt sind. Sonst zeigt die Übersicht, was noch fehlt. */
+  if (offeneGrundlagen.value > 0) ansicht.value = 'uebersicht'
+  else await kontrolleOeffnen()
+}
+/** «Du kannst das» wieder wegnehmen und weiter üben (kommt nach 4 weiteren richtigen Antworten wieder) */
+function uWeiterUeben() {
+  if (uStand.value) uStand.value = { ...uStand.value, kann: false, serie3: 0 }
+}
+async function uWeiter() {
+  if (uPhase.value === 'richtig' || uPhase.value === 'loesung') await uNaechste()
 }
 async function kontrolleFertig() {
   await alsGesehen('kontrolle')
@@ -744,19 +805,53 @@ async function kontrolleFertig() {
       </footer>
     </template>
 
-    <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
-    <template v-else-if="ansicht === 'grundlage' && grundlageSchritte.length > 0">
-      <GrundlageAblauf
-        :schritte="grundlageSchritte"
-        :stand="grundlageStand"
-        :titel="lernzielName(grundlageIdVon(offeneGrundlage))"
-        :art="uebungAktiv ? 'Üben' : 'Grundlagen'"
-        @stand="grundlageStandSetzen"
-        @uebersicht="ansicht = 'uebersicht'"
-        @fertig="grundlageFertig"
-    />
-      <!-- Bei den Übungen: die Zusammenfassung ist jederzeit da -->
-      <section v-if="uebungAktiv" class="lek__seite zus zus--uebung">
+    <!-- Üben nach der Lernkontrolle: wie Check-In und Lernkontrolle, aber ohne Ende und mit Rückmeldung -->
+    <template v-else-if="ansicht === 'uebung' && uFrage && uStand">
+      <section class="lek__seite">
+        <div class="lek__art">Üben</div>
+        <div class="lek__uebung-ziel">{{ lernzielName(offeneGrundlage) }}</div>
+        <CheckInFrageFeld
+          :key="uFrage.id + '-' + uStand.n + '-' + uPhase"
+          :frage="uFrage"
+          :antwort="uAntwort"
+          :auswertung="uPhase === 'richtig' || uPhase === 'loesung'"
+          @antwort="(w: string) => (uAntwort = w)"
+        />
+        <p v-if="uHinweise > 0 && uPhase !== 'richtig'" class="lek__rueck lek__rueck--hinweis">{{ uFrage.uebung.hinweise.slice(0, uHinweise).join(' ') }}</p>
+        <p v-if="uPhase === 'richtig'" class="lek__rueck lek__rueck--richtig">Richtig. {{ uFrage.weg }}</p>
+        <p v-else-if="uPhase === 'tipp'" class="lek__rueck lek__rueck--falsch">Nicht ganz. {{ uFrage.uebung.hinweise[0] }}</p>
+        <p v-else-if="uPhase === 'loesung'" class="lek__rueck lek__rueck--falsch">Nicht ganz. {{ uFrage.weg }}</p>
+        <div v-if="uPhase === 'tipp' || uPhase === 'loesung'" class="lek__lehr lek__lehr--ruhig">
+          <button v-if="uFrage.uebung.erklaerung" type="button" class="lek__zweit" @click="uErklaerung = true">Erklärung ansehen</button>
+          <button v-else type="button" class="lek__zweit" @click="zusUebung = true">Zusammenfassung ansehen</button>
+        </div>
+        <div v-if="uStand.kann" class="lek__kann" role="status">
+          <b>Du kannst das.</b>
+          <span>Die letzten Aufgaben waren richtig, auch die schweren.</span>
+          <div class="lek__kann-knoepfe">
+            <button type="button" class="lek__zweit" @click="uWeiterUeben">Weiter üben</button>
+            <button type="button" class="lek__weiter" @click="uZurKontrolle">Lernkontrolle wiederholen</button>
+          </div>
+        </div>
+        <div v-if="lehrpersonModus" class="lek__lehr" role="group" aria-label="Hilfen für die Lehrperson">
+          <span class="lek__lehr-name">Lehrperson</span>
+          <button type="button" class="lek__zweit" @click="uAntwort = loesungVon(uFrage)">Richtige Antwort</button>
+          <button type="button" class="lek__zweit" @click="uLehrFalsch">Falsche Antwort</button>
+          <span class="lek__lehr-stufe">Stufe {{ uStand.stufe }}</span>
+        </div>
+      </section>
+      <section v-if="uErklaerung && uFrage.uebung.erklaerung" class="lek__seite">
+        <ErklaerungsKarten :erklaerung="uFrage.uebung.erklaerung" :faktor="1" @fertig="uErklaerung = false" />
+      </section>
+      <footer class="lek__unten">
+        <button type="button" class="lek__zweit" @click="uGenug">Genug geübt</button>
+        <span class="lek__unten-mitte">
+          <button v-if="uPhase === 'frage' || uPhase === 'tipp'" type="button" class="lek__zweit" :disabled="uHinweise >= uFrage.uebung.hinweise.length" @click="uHinweis">Hinweis</button>
+        </span>
+        <button v-if="uPhase === 'frage' || uPhase === 'tipp'" type="button" class="lek__weiter" :disabled="!istBeantwortet(uFrage, uAntwort)" @click="uPruefen">Prüfen</button>
+        <button v-else type="button" class="lek__weiter" @click="uWeiter">Weiter</button>
+      </footer>
+      <section class="lek__seite zus zus--uebung">
         <div class="zus__eintrag">
           <button type="button" class="zus__kopf" :aria-expanded="zusUebung" @click="zusUebung = !zusUebung">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
@@ -764,16 +859,27 @@ async function kontrolleFertig() {
             <span class="zus__aktion">{{ zusUebung ? 'Schliessen' : 'Öffnen' }}</span>
           </button>
           <div v-if="zusUebung" class="zus__blatt zus__blatt--bild">
-            <div class="zus__blatt-titel">{{ lernzielName(grundlageIdVon(offeneGrundlage)) }}</div>
-            <ZusammenfassungBlatt :lernziel="grundlageIdVon(offeneGrundlage)" />
+            <div class="zus__blatt-titel">{{ lernzielName(offeneGrundlage) }}</div>
+            <ZusammenfassungBlatt :lernziel="offeneGrundlage" />
           </div>
         </div>
       </section>
     </template>
+
+    <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
+    <GrundlageAblauf
+      v-else-if="ansicht === 'grundlage' && grundlageSchritte.length > 0"
+      :schritte="grundlageSchritte"
+      :stand="grundlageStand"
+      :titel="lernzielName(offeneGrundlage)"
+      @stand="grundlageStandSetzen"
+      @uebersicht="ansicht = 'uebersicht'"
+      @fertig="grundlageFertig"
+    />
     <template v-else>
       <section class="lek__seite">
         <div class="lek__art">{{ ansicht === 'kontrolle' ? 'Lernkontrolle' : 'Grundlagen' }}</div>
-        <h2>{{ ansicht === 'kontrolle' ? 'Kannst du alles?' : lernzielName(grundlageIdVon(offeneGrundlage)) }}</h2>
+        <h2>{{ ansicht === 'kontrolle' ? 'Kannst du alles?' : lernzielName(offeneGrundlage) }}</h2>
         <p class="lek__platz">{{ ansicht === 'kontrolle' ? 'Hier kommt später die Lernkontrolle.' : 'Hier kommt später der Input der Lehrperson mit Animation und Fragen.' }}</p>
       </section>
       <footer class="lek__unten">
@@ -830,6 +936,17 @@ button { font-family: inherit; cursor: pointer; }
 .lek__hinweis { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); line-height: 1.5; }
 .lek__geschafft { border: 2px solid var(--aufg-weg-gruen); border-radius: 12px; padding: var(--abstand-4); }
 .lek__geschafft h2, .lek__geschafft p { margin: 0; }
+.lek__uebung-ziel { color: var(--farbe-text-leise); font-size: var(--text-normal); font-weight: 600; }
+.lek__seite p.lek__rueck { margin: 0; padding: 12px 18px; border-radius: 12px; font-size: 20px; font-weight: 600; line-height: 1.35; text-align: left; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); }
+.lek__seite p.lek__rueck--richtig { border: 2px solid var(--aufg-richtig-2); }
+.lek__seite p.lek__rueck--falsch { border: 2px solid var(--aufg-falsch-2); }
+.lek__seite p.lek__rueck--hinweis { background: var(--aufg-hinweis-karte); border: 2px solid var(--aufg-hinweis-rand); color: var(--aufg-hinweis-etikett); }
+.lek__lehr.lek__lehr--ruhig { border: 0; padding: 0; margin-top: 0; }
+.lek__lehr-stufe { color: var(--aufg-gold-text); font-weight: 700; }
+.lek__kann { display: flex; flex-direction: column; gap: var(--abstand-3); padding: var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-weg-gruen); }
+.lek__kann b { font-size: 24px; }
+.lek__kann-knoepfe { display: flex; flex-wrap: wrap; gap: var(--abstand-3); }
+.lek__unten-mitte { display: flex; gap: var(--abstand-3); }
 .lek__warnung { display: flex; flex-direction: column; gap: var(--abstand-3); padding: var(--abstand-4); border-radius: 12px; border: 2px solid var(--aufg-weg-orange); background: var(--aufg-karte); }
 .lek__warnung p { margin: 0; font-size: 22px; font-weight: 600; color: var(--aufg-frage-text); }
 .lek__warnung-knoepfe { display: flex; gap: var(--abstand-3); flex-wrap: wrap; }
