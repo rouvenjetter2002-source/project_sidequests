@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BruchText from '../components/schueler/BruchText.vue'
+import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
 import { useQuizUhr } from '../composables/quizUhr'
@@ -102,7 +103,6 @@ const istRichtig = (i: number) => stand.value?.frage?.richtig?.includes(i) ?? fa
 
 const uhr = useQuizUhr(stand)
 const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
-const vorlaufZahl = computed(() => Math.ceil(uhr.startIn.value))
 const countdown = computed(() => restSekunden(uhr.rest.value))
 const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand.value?.sekunden ?? 1) * 100)}%`)
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
@@ -149,11 +149,7 @@ watch(
         </div>
 
         <!-- Vorlauf: 3, 2, 1 -->
-        <div v-else-if="vorlauf" class="mitte" role="timer" aria-live="assertive">
-          <p class="gross">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</p>
-          <p :key="vorlaufZahl" class="vorlauf">{{ vorlaufZahl }}</p>
-          <p class="klein">Gleich geht es los. Schau nach vorne.</p>
-        </div>
+        <QuizVorlauf v-else-if="vorlauf" klein :sekunden="uhr.startIn.value" :kopf="`Frage ${stand.nr + 1} von ${stand.anzahl}`" fuss="Schau nach vorne!" />
 
         <!-- Frage -->
         <template v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage">
@@ -594,7 +590,4 @@ watch(
     font-size: 26px;
   }
 }
-.vorlauf { margin: 0; font-size: 9rem; line-height: 1; font-weight: 800; color: var(--farbe-akzent); animation: vorlauf-zahl 1s ease-out; }
-@keyframes vorlauf-zahl { from { transform: scale(1.6); opacity: 0; } 25% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vorlauf { animation: none; } }
 </style>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
-import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
+import { figurKarten, rangBilder, symbolBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
+import { hintergrundFuer } from './standardHintergrund'
 import RahmenLicht from './RahmenLicht.vue'
 
 /* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
@@ -10,14 +11,7 @@ const props = defineProps<{ eintrag: RanglistenEintrag }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const rahmen = computed(() => (props.eintrag.rahmen && RAHMEN.includes(props.eintrag.rahmen) ? props.eintrag.rahmen : null))
-/* Ohne eigenen Hintergrund bekommt jedes Kind aus seinem Namen immer dasselbe schöne Bild */
-const STANDARD = ['aurora', 'nebel', 'galaxie', 'tiefsee', 'wald', 'wellen', 'stadt', 'eishoehle']
-const bild = computed(() => {
-  if (props.eintrag.hintergrund) return hintergrundBilder[props.eintrag.hintergrund]
-  let h = 0
-  for (const c of props.eintrag.spielername) h = (h * 31 + c.charCodeAt(0)) % 997
-  return hintergrundBilder[STANDARD[h % STANDARD.length]]
-})
+const bild = computed(() => hintergrundFuer(props.eintrag.spielername, props.eintrag.hintergrund))
 const rangBild = computed(() => (props.eintrag.rang ? rangBilder[props.eintrag.rang.rang.toLowerCase()] : undefined))
 const leer = computed(() => props.eintrag.sterne === 0)
 const platzArt = computed(() => (props.eintrag.platz <= 3 && !leer.value ? `platz--${props.eintrag.platz}` : ''))
