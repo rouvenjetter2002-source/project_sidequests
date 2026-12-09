@@ -38,14 +38,30 @@ const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klass
 
 <style scoped>
 .liste { display: flex; flex-direction: column; gap: 12px; min-height: var(--hoehe-karte); }
-ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.termin { display: flex; align-items: center; gap: 14px; padding: 8px 14px; border-radius: var(--radius-karte); border: 1px solid var(--karte-rand); border-left: 6px solid var(--akzent); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
-.termin__tag { display: flex; flex-direction: column; min-width: 86px; font-size: 14px; color: var(--farbe-text-leise); }
-.termin__tag strong { font-size: 18px; color: var(--farbe-text); }
-.termin__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-.fach { align-self: flex-start; padding: 1px 10px; border-radius: 999px; background: var(--akzent); color: var(--farbe-text); font-size: 13px; font-weight: 700; }
+ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.termin, .mitteilung {
+  position: relative;
+  border-radius: var(--radius-kachel);
+  border: 2px solid var(--thema-rand);
+  background: var(--thema-flaeche);
+  box-shadow: var(--thema-schatten);
+  overflow: hidden;
+}
+.termin { display: flex; align-items: center; gap: 16px; padding: 12px 16px 12px 20px; }
+.termin::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--akzent); }
+.termin__tag { display: flex; flex-direction: column; min-width: 92px; font-size: 15px; font-weight: 500; color: var(--thema-stufe); }
+.termin__tag strong { white-space: nowrap; font-size: 20px; font-weight: 700; color: var(--farbe-text-hell); }
+.termin__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; font-size: 18px; font-weight: 700; color: var(--farbe-text-hell); }
+.fach { align-self: flex-start; padding: 1px 10px; border-radius: 999px; background: var(--akzent); color: var(--farbe-text-hell); font-size: 13px; font-weight: 700; }
+.klasse { color: var(--thema-stufe); font-size: 14px; font-weight: 500; }
+.mitteilung { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; overflow-wrap: anywhere; font-size: 17px; font-weight: 500; color: var(--farbe-text-hell); }
+.mitteilung__datum { color: var(--thema-stufe); font-size: 14px; font-weight: 700; }
 .neu { align-self: flex-start; display: inline-block; margin-right: 8px; padding: 1px 10px; border-radius: 999px; background: var(--farbe-akzent); color: var(--aufg-knopf-text); font-size: 12px; font-weight: 800; }
-.klasse { color: var(--farbe-text-leise); font-size: 13px; font-weight: 500; }
-.mitteilung { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: var(--radius-karte); border: 1px solid var(--karte-rand); background: var(--karte-flaeche); overflow-wrap: anywhere; }
-.mitteilung__datum { color: var(--farbe-text-leise); font-size: 13px; font-weight: 600; }
+@media (max-width: 760px) {
+  .termin { gap: 12px; padding: 10px 12px 10px 16px; }
+  .termin__tag { min-width: 0; flex: none; }
+  .termin__tag strong { font-size: 18px; }
+  .termin__text { font-size: 16px; }
+  .mitteilung { font-size: 16px; }
+}
 </style>
