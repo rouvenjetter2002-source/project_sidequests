@@ -30,3 +30,4 @@
 20261216_hub_kind_rangliste.sql
 20261217_hub_live_duell.sql
 20261218_hub_duell_alt_entfernen.sql
+20261219_hub_quiz_belohnung.sql
