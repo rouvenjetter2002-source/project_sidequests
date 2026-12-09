@@ -11,19 +11,16 @@ import {
   api,
   GRUNDKURSE,
   HILFE_TEXT,
-  hubHilfeLaden,
   hubEigeneGrundkursThemen,
   hubFehlerLaden,
-  hubRundenStandLaden,
+  hubRundenProKursLaden,
   hubSchuelerLaden,
   hubThemenLaden,
   hubThemenStandLaden,
-  letzteAktivitaet,
   trefferProzent,
   type FehlerZeile,
-  type RundenStand,
+  type KursRundenStand,
   vorTagenText,
-  type HilfeEintrag,
   standVon,
   type GrundkursId,
   type HubKlasse,
@@ -49,12 +46,15 @@ const kinder = ref<HubSchueler[]>([])
 const stand = ref<ThemenStandZeile[]>([])
 const laedt = ref(true)
 const fehler = ref('')
-const hilfe = ref<HilfeEintrag[]>([])
-const runden = ref<RundenStand[]>([])
+const runden = ref<KursRundenStand[]>([])
 const fehlerListe = ref<FehlerZeile[]>([])
-const rundenVon = (id: string) => runden.value.find((r) => r.schuelerId === id)
+const rundenVon = (kindId: string, kursId: string) => runden.value.find((r) => r.schuelerId === kindId && r.fach === kursId)
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
-const hilfeVon = (id: string) => hilfe.value.find((h) => h.schuelerId === id)
+/** Braucht das Kind in diesem Kurs Hilfe? (3 Runden hintereinander ohne Stern in einem Thema) */
+const brauchtHilfe = (kindId: string, kursId: string) => (rundenVon(kindId, kursId)?.ohneStern ?? 0) >= 3
+const anzahlHilfe = (kursId: string) => kinder.value.filter((k) => brauchtHilfe(k.id, kursId)).length
+/** Letzte Runde eines Kindes in diesem Kurs */
+const zuletztVon = (kindId: string, kursId: string) => vorTagenText(rundenVon(kindId, kursId)?.letzte ?? null)
 
 watch(
   () => props.klasse.id,
@@ -64,9 +64,8 @@ watch(
     try {
       kinder.value = await hubSchuelerLaden(id)
       stand.value = await hubThemenStandLaden(kinder.value.map((k) => k.id))
-      runden.value = await hubRundenStandLaden(id).catch(() => [])
+      runden.value = await hubRundenProKursLaden(id).catch(() => [])
       fehlerListe.value = await hubFehlerLaden(id).catch(() => [])
-      hilfe.value = (await hubHilfeLaden().catch(() => [])).filter((h) => h.klasseId === id)
     } catch (e) {
       fehler.value = e instanceof Error ? e.message : 'Der Fortschritt konnte nicht geladen werden.'
     } finally {
@@ -108,7 +107,6 @@ const themaSpalten: Spalte[] = [
   { key: '_stufe', label: 'Stufe und Fortschritt', ausrichtung: 'mitte' },
 ]
 const fehlerVon = (themaId: string) => fehlerListe.value.filter((f) => f.thema === themaId)
-const anzahlHilfe = computed(() => hilfe.value.length)
 const themenText = (n: number) => (n === 1 ? '1 Thema' : `${n} Themen`)
 </script>
 
@@ -121,31 +119,28 @@ const themenText = (n: number) => (n === 1 ? '1 Thema' : `${n} Themen`)
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
     <p v-else-if="kurse.length === 0" class="leise">In dieser Klasse ist kein Kurs eingeschaltet.</p>
     <template v-else>
-      <AppAufklapp titel="Überblick über die Klasse" :zusatz="anzahlHilfe ? `${anzahlHilfe} brauchen Hilfe` : 'Niemand braucht Hilfe'" offen>
-        <AppTable :spalten="ueberblick" :zeilen="zeilen" zeilen-key="id" :beschriftung="`Überblick der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">
-          <template #zelle-_hilfe="{ zeile }">
-            <AppBadge
-              v-if="hilfeVon((zeile as { id: string }).id)"
-              text="Hilfe nötig"
-              variante="hilfe"
-              :title="hilfeVon((zeile as { id: string }).id)!.gruende.map((g) => HILFE_TEXT[g]).join(' · ')"
-            />
-            <span v-else class="leise">–</span>
-          </template>
-          <template #zelle-_runden="{ zeile }">
-            <template v-if="rundenVon((zeile as { id: string }).id)?.runden">
-              {{ rundenVon((zeile as { id: string }).id)!.runden }}
-              <span class="leise klein">({{ trefferProzent(rundenVon((zeile as { id: string }).id)!) }} % richtig)</span>
+      <AppAufklapp v-for="k in kurse" :key="k.id" :titel="k.name" :zusatz="`${themenText(themenVon[k.id]?.length ?? 0)} · ${anzahlHilfe(k.id) ? `${anzahlHilfe(k.id)} brauchen Hilfe` : 'Niemand braucht Hilfe'}`">
+        <AppAufklapp :titel="`Überblick ${k.name}`" :ebene="2" offen>
+          <AppTable :spalten="ueberblick" :zeilen="zeilen" zeilen-key="id" :beschriftung="`Überblick ${k.name} der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">
+            <template #zelle-_hilfe="{ zeile }">
+              <AppBadge
+                v-if="brauchtHilfe((zeile as { id: string }).id, k.id)"
+                text="Hilfe nötig"
+                variante="hilfe"
+                :title="HILFE_TEXT.runden"
+              />
+              <span v-else class="leise">–</span>
             </template>
-            <span v-else class="leise">–</span>
-          </template>
-          <template #zelle-_zuletzt="{ zeile }">
-            {{ vorTagenText(letzteAktivitaet(stand, (zeile as { id: string }).id)) }}
-          </template>
-        </AppTable>
-      </AppAufklapp>
-
-      <AppAufklapp v-for="k in kurse" :key="k.id" :titel="k.name" :zusatz="themenText(themenVon[k.id]?.length ?? 0)">
+            <template #zelle-_runden="{ zeile }">
+              <template v-if="rundenVon((zeile as { id: string }).id, k.id)">
+                {{ rundenVon((zeile as { id: string }).id, k.id)!.runden }}
+                <span class="leise klein">({{ trefferProzent(rundenVon((zeile as { id: string }).id, k.id)!) }} % richtig)</span>
+              </template>
+              <span v-else class="leise">–</span>
+            </template>
+            <template #zelle-_zuletzt="{ zeile }">{{ zuletztVon((zeile as { id: string }).id, k.id) }}</template>
+          </AppTable>
+        </AppAufklapp>
         <p v-if="!themenVon[k.id]?.length" class="leise">Dieser Kurs hat noch keine Themen.</p>
         <AppAufklapp v-for="t in themenVon[k.id]" :key="t.id" :titel="t.name" :ebene="2">
           <AppTable :spalten="themaSpalten" :zeilen="zeilen" zeilen-key="id" :beschriftung="`${t.name}: Fortschritt der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">

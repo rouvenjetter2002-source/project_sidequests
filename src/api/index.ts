@@ -68,8 +68,8 @@ export {
   hubKursSchalten,
 } from './hubKurse'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
-export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText } from './hubFortschritt'
-export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, FehlerZeile } from './hubFortschritt'
+export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText } from './hubFortschritt'
+export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'
 export {
   hubThemenLaden,
   hubThemaLaden,

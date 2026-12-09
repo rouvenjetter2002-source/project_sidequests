@@ -167,3 +167,23 @@ export async function hubFehlerLaden(klasseId: string, limit = 8): Promise<Fehle
     kinder: Number(z.kinder),
   }))
 }
+
+/** Runden eines Kindes in einem Kurs (Fach). «ohneStern»: längste Serie von Runden ohne Stern in einem Thema des Kurses. */
+export interface KursRundenStand extends RundenStand {
+  fach: string
+  ohneStern: number
+}
+
+export async function hubRundenProKursLaden(klasseId: string): Promise<KursRundenStand[]> {
+  const { data, error } = await supabase().rpc('hub_runden_stand_kurs', { p_klasse: klasseId })
+  if (error) throw new Error(meldung(error))
+  return (data as { schueler_id: string; fach: string; runden: number; richtig: number; gesamt: number; letzte: string | null; ohne_stern: number }[]).map((z) => ({
+    schuelerId: z.schueler_id,
+    fach: z.fach,
+    runden: Number(z.runden),
+    richtig: Number(z.richtig),
+    gesamt: Number(z.gesamt),
+    letzte: z.letzte,
+    ohneStern: Number(z.ohne_stern),
+  }))
+}
