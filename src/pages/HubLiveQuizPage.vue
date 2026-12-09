@@ -5,11 +5,11 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
-import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
 import { useQuizUhr } from '../composables/quizUhr'
 import QuizKindKachel from '../components/schueler/QuizKindKachel.vue'
+import QuizTafelRangliste from '../components/schueler/QuizTafelRangliste.vue'
 import QuizTafelFrage from '../components/schueler/QuizTafelFrage.vue'
 import QuizVorlauf from '../components/schueler/QuizVorlauf.vue'
 import {
@@ -32,7 +32,6 @@ import {
   quizErklaerungZeigen,
   quizErklaerungenSetzen,
   quizGrundkursThemen,
-  quizHilfeText,
   quizLehrerStand,
   quizStarten,
   quizStartenMitFragen,
@@ -47,7 +46,6 @@ import {
 
 const route = useRoute()
 const router = useRouter()
-const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
 
 /* ---------- Quiz vorbereiten ---------- */
 const klassen = ref<HubKlasse[]>([])
@@ -223,6 +221,10 @@ function taste(e: KeyboardEvent) {
   const s = stand.value
   if (!s || s.status === 'lobby' || s.status === 'ende' || vorlauf.value || s.erklaerungOffen) return
   e.preventDefault()
+  if (s.status === 'auswertung' && phase.value === 'antworten') {
+    phase.value = 'rangliste'
+    return
+  }
   void weiter()
 }
 onMounted(() => window.addEventListener('keydown', taste))
@@ -278,11 +280,33 @@ const podest = computed(() => {
 const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 /* Während der Frage nach Namen geordnet, damit niemand den Stand der Rangliste erraten kann */
 const nachName = computed(() => [...rangliste.value].sort((a, b) => a.name.localeCompare(b.name, 'de-CH')))
-const hatGeantwortet = computed(() => rangliste.value.filter((t) => t.beantwortet).length)
+/* Auswertung in Schritten: erst die Antworten, nach ein paar Sekunden von selbst die Rangliste */
+const phase = ref<'antworten' | 'rangliste'>('antworten')
+let phasenTimer: ReturnType<typeof setTimeout> | null = null
+watch(
+  () => (stand.value?.status === 'auswertung' ? `a${stand.value.nr}` : ''),
+  (k) => {
+    if (phasenTimer) clearTimeout(phasenTimer)
+    phase.value = 'antworten'
+    if (k) phasenTimer = setTimeout(() => { phase.value = 'rangliste' }, 5000)
+  },
+)
+onBeforeUnmount(() => { if (phasenTimer) clearTimeout(phasenTimer) })
+/* Punkte vor der Frage: Wird gemerkt, solange die Frage läuft, damit die Rangliste zeigen kann, wer aufgestiegen ist */
+const vorherPunkte = ref<Record<string, number>>({})
+let vorherNr = -1
+watch(
+  () => stand.value,
+  (s) => {
+    if (s?.status === 'frage' && s.nr !== vorherNr && uhr.startIn.value > 0) {
+      vorherNr = s.nr
+      vorherPunkte.value = Object.fromEntries(s.teilnehmer.map((t) => [t.id, t.punkte]))
+    }
+  },
+)
 const uhr = useQuizUhr(stand)
 const vorlauf = computed(() => stand.value?.status === 'frage' && uhr.startIn.value > 0)
 const countdown = computed(() => restSekunden(uhr.rest.value))
-const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand.value?.sekunden ?? 1) * 100)}%`)
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 const weiterText = computed(() => {
   const s = stand.value
@@ -291,8 +315,6 @@ const weiterText = computed(() => {
   if (s.status === 'frage') return 'Frage beenden'
   return letzte.value ? 'Zum Ergebnis' : 'Nächste Frage'
 })
-const wieViele = (i: number) => stand.value?.verteilung?.[String(i)] ?? 0
-const istRichtig = (i: number) => stand.value?.frage?.richtig?.includes(i) ?? false
 
 /* Bild der Frage (nur die Adresse, das Bild lädt der Browser) */
 const bildUrl = ref<string | undefined>()
@@ -493,69 +515,41 @@ watch(
             :namen-zeigen="stand.namenZeigen"
           />
           <div class="leiste">
-            <AppButton :text="weiterLaeuft ? 'Einen Moment …' : 'Frage beenden'" :gesperrt="weiterLaeuft" @click="weiter" />
             <p class="leise klein">Leertaste oder Pfeil rechts beendet die Frage.</p>
           </div>
           <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
         </template>
 
-        <!-- Frage und Auswertung -->
-        <div v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage" class="spiel">
-         <div class="buehne">
-          <div v-if="stand.status === 'frage'" class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
-            <span class="zeit__zahl">{{ countdown }}</span>
-            <span class="zeit__balken"><span class="zeit__fuell" :style="{ width: zeitBreite }" /></span>
+        <!-- Auswertung an der Tafel: erst die Antworten, dann die Rangliste, auf Wunsch die Erklärung -->
+        <template v-else-if="stand.status === 'auswertung' && stand.frage">
+          <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung" data-thema="schueler">
+            <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="tafel" @karte="erklaerungKarteMelden" />
           </div>
-          <h2 class="frage"><BruchText :text="stand.frage.frage" /></h2>
-          <p v-if="quizHilfeText(stand.frage)" class="leise">{{ quizHilfeText(stand.frage) }}</p>
-          <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
-          <ul class="antworten">
-            <li
-              v-for="(a, i) in stand.frage.antworten"
-              :key="i"
-              class="antwort"
-              :class="{ 'antwort--richtig': stand.status === 'auswertung' && istRichtig(i), 'antwort--falsch': stand.status === 'auswertung' && !istRichtig(i) }"
-            >
-              <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
-              <span class="antwort__text"><BruchText :text="a" /></span>
-              <span v-if="stand.status === 'auswertung'" class="antwort__zahl">{{ wieViele(i) }}</span>
-            </li>
-          </ul>
-
-          <p v-if="stand.status === 'frage'" class="zahl">{{ hatGeantwortet }} von {{ rangliste.length }} haben geantwortet</p>
-          <template v-else>
-            <p class="zahl">{{ stand.richtigAnzahl ?? 0 }} von {{ rangliste.length }} {{ (stand.richtigAnzahl ?? 0) === 1 && rangliste.length === 1 ? 'war' : 'waren' }} richtig</p>
-            <div class="erklaerung-leiste">
-              <AppButton
-                v-if="stand.erklaerung"
-                :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
-                :variante="stand.erklaerungOffen ? 'sekundaer' : 'primaer'"
-                :gesperrt="erklaerungLaeuft"
-                @click="erklaerungUmschalten"
-              />
-              <p v-else class="leise klein">Zu dieser Frage gibt es keine Erklärung.</p>
-              <p v-if="stand.erklaerung && !stand.erklaerungOffen" class="leise klein">Die Erklärung erscheint dann auf den Geräten aller Kinder.</p>
-            </div>
-            <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung" data-thema="schueler">
-              <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="tafel" @karte="erklaerungKarteMelden" />
-            </div>
-          </template>
-         </div>
-         <aside class="rang" aria-label="Rangliste">
-           <h2 class="rang__titel">Rangliste</h2>
-           <p v-if="mitPlatz.length === 0" class="leise klein">Noch niemand dabei.</p>
-           <ol class="rang__liste">
-             <li v-for="t in mitPlatz.slice(0, 10)" :key="t.id" class="rang__zeile" :class="{ [`rang__zeile--${t.platz}`]: t.platz <= 3 && t.punkte > 0 }">
-               <span class="beste__platz">{{ t.platz }}</span>
-               <span class="rang__name">{{ t.name }}</span>
-               <span v-if="stand.status === 'auswertung' && t.beantwortet === false" class="rang__stumm">–</span>
-               <span class="beste__punkte">{{ t.punkte }}</span>
-             </li>
-           </ol>
-           <p v-if="mitPlatz.length > 10" class="leise klein">und {{ mitPlatz.length - 10 }} weitere</p>
-           <p class="leise klein rang__belohnung">Coins am Ende: Platz 1: {{ stand.belohnung[0] }}, Platz 2: {{ stand.belohnung[1] }}, Platz 3: {{ stand.belohnung[2] }}</p>
-         </aside>
-        </div>
+          <QuizTafelFrage
+            v-else-if="phase === 'antworten'"
+            :frage="stand.frage"
+            :bild-url="bildUrl"
+            :nr="stand.nr"
+            :anzahl="stand.anzahl"
+            :thema="stand.thema"
+            :countdown="0"
+            :anteil="0"
+            :teilnehmer="nachName"
+            :namen-zeigen="false"
+            :auswertung="{ richtig: stand.frage.richtig ?? [], verteilung: stand.verteilung ?? {}, richtigAnzahl: stand.richtigAnzahl ?? 0 }"
+          />
+          <QuizTafelRangliste v-else :key="`rl${stand.nr}`" :liste="mitPlatz" :vorher="vorherPunkte" />
+          <div v-if="phase === 'rangliste'" class="erklaerung-leiste">
+            <AppButton
+              v-if="stand.erklaerung"
+              :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
+              :variante="stand.erklaerungOffen ? 'sekundaer' : 'primaer'"
+              :gesperrt="erklaerungLaeuft"
+              @click="erklaerungUmschalten"
+            />
+            <p v-else class="leise klein">Zu dieser Frage gibt es keine Erklärung.</p>
+          </div>
+        </template>
 
         <!-- Ende -->
         <div v-else-if="stand.status === 'ende'" class="buehne">

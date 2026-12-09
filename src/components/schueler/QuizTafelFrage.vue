@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { BASIS_AUSRUESTUNG, darstellung, quizHilfeText, type QuizFrage, type QuizTeilnehmer } from '../../api'
 import { figurKarten } from '../../assets/design'
 import BruchText from './BruchText.vue'
@@ -17,10 +17,27 @@ const props = defineProps<{
   anteil: number
   teilnehmer: QuizTeilnehmer[]
   namenZeigen: boolean
+  /** Nur in der Auswertung: richtige Antworten und wie viele Kinder welche gewählt haben */
+  auswertung?: { richtig: number[]; verteilung: Record<string, number>; richtigAnzahl: number }
 }>()
 
 const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
 const FARBEN = ['a', 'b', 'c', 'd', 'e', 'f']
+/* Zahlen zählen nach kurzer Pause von 0 hoch */
+const fortschritt = ref(props.auswertung ? 0 : 1)
+let raf = 0
+onMounted(() => {
+  if (!props.auswertung) return
+  const start = performance.now() + 900
+  const schritt = (t: number) => {
+    fortschritt.value = Math.min(1, Math.max(0, (t - start) / 1100))
+    if (fortschritt.value < 1) raf = requestAnimationFrame(schritt)
+  }
+  raf = requestAnimationFrame(schritt)
+})
+onBeforeUnmount(() => cancelAnimationFrame(raf))
+const gezaehlt = (n: number) => Math.round(n * fortschritt.value)
+const istRichtig = (i: number) => props.auswertung?.richtig.includes(i) ?? false
 const knapp = computed(() => props.countdown <= 5)
 const fertig = computed(() => props.teilnehmer.filter((t) => t.beantwortet).length)
 const figurVon = (t: QuizTeilnehmer) => {
@@ -37,7 +54,7 @@ const figurVon = (t: QuizTeilnehmer) => {
       <span>Frage {{ nr + 1 }} von {{ anzahl }}</span>
     </header>
 
-    <div class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
+    <div v-if="!auswertung" class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
       <span class="zeit__zahl" :class="{ 'zeit__zahl--knapp': knapp }">{{ countdown }}</span>
       <span class="zeit__balken"><span class="zeit__fuell" :class="{ 'zeit__fuell--knapp': knapp }" :style="{ width: `${Math.round(anteil * 100)}%` }" /></span>
     </div>
@@ -49,13 +66,17 @@ const figurVon = (t: QuizTeilnehmer) => {
     <p v-if="quizHilfeText(frage)" class="hilfe">{{ quizHilfeText(frage) }}</p>
 
     <ul class="antworten">
-      <li v-for="(a, i) in frage.antworten" :key="i" class="antwort" :class="`antwort--${FARBEN[i]}`">
+      <li v-for="(a, i) in frage.antworten" :key="i" class="antwort" :class="[`antwort--${FARBEN[i]}`, auswertung && (istRichtig(i) ? 'antwort--richtig' : 'antwort--weg')]">
         <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
         <span class="antwort__text"><BruchText :text="a" /></span>
+        <span v-if="auswertung" class="antwort__zahl">{{ gezaehlt(auswertung.verteilung[String(i)] ?? 0) }}</span>
       </li>
     </ul>
 
-    <footer class="stand">
+    <footer v-if="auswertung" class="stand">
+      <p class="stand__zahl"><strong>{{ gezaehlt(auswertung.richtigAnzahl) }}</strong> von {{ teilnehmer.length }} waren richtig</p>
+    </footer>
+    <footer v-else class="stand">
       <p class="stand__zahl"><strong>{{ fertig }}</strong> von {{ teilnehmer.length }} haben geantwortet</p>
       <ul v-if="namenZeigen" class="chips" aria-label="Wer hat schon geantwortet?">
         <li v-for="t in teilnehmer" :key="t.id" class="chip" :class="{ 'chip--da': t.beantwortet }">
@@ -120,4 +141,10 @@ const figurVon = (t: QuizTeilnehmer) => {
 .chip__name { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 800px) { .antworten { grid-template-columns: 1fr; } .frage-zeile--bild { flex-direction: column; } .bild { max-width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .chip, .zeit__fuell { transition: none; } }
+.antwort { transition: opacity 0.6s, transform 0.6s, filter 0.6s; }
+.antwort--richtig { animation: richtig-leuchten 1.2s ease-out 0.4s both; outline: 0.35rem solid #fff; outline-offset: 0.3rem; box-shadow: 0 0 3rem 0.6rem rgba(127, 240, 214, 0.55); z-index: 1; position: relative; }
+.antwort--weg { opacity: 0.28; filter: grayscale(0.7); transform: scale(0.98); transition-delay: 0.4s; }
+.antwort__zahl { margin-left: auto; min-width: 2.6ch; padding: 0.1rem 1rem; border-radius: 0.8rem; background: rgba(0, 0, 0, 0.25); font-size: 0.9em; text-align: center; }
+@keyframes richtig-leuchten { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .antwort--richtig { animation: none; } }
 </style>

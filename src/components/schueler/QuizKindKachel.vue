@@ -7,7 +7,7 @@ import RahmenLicht from './RahmenLicht.vue'
 import { hintergrundFuer } from './standardHintergrund'
 
 /* Ein Kind in der Lobby des Live-Quiz: Hintergrund, Spielerkarte mit Rahmen und Name, wie in der Rangliste. */
-const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[] }>()
+const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; hoehe?: string }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const d = computed(() => {
@@ -27,9 +27,10 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 </script>
 
 <template>
-  <li class="kachel">
+  <li class="kachel" :style="hoehe ? { '--hoehe': hoehe } : undefined">
     <img v-if="bild" :src="bild" alt="" class="kachel__bild" />
     <span class="kachel__abdunkeln" />
+    <span v-if="platz" class="platz" :class="platz <= 3 && (punkte ?? 0) > 0 ? `platz--${platz}` : ''">{{ platz }}</span>
     <span class="karte" :class="[rahmen ? `rahmen-${rahmen}` : '', { 'rahmen-linie': rahmen && rahmen !== 'glas' }]">
       <span class="karte__fenster">
         <img v-if="figur" :src="figur" alt="" class="karte__figur" />
@@ -44,6 +45,10 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
         <span class="rang__name">{{ rang.rang }}</span>
         <span class="rang__fach">{{ rang.fachName }}</span>
       </span>
+    </span>
+    <span v-if="punkte !== undefined" class="punkte">
+      <span class="punkte__zahl">{{ punkte }}</span>
+      <span v-if="delta" class="punkte__delta">+{{ delta }}</span>
     </span>
   </li>
 </template>
@@ -81,10 +86,19 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { display: block; width: 100%; height: 100%; object-fit: cover; }
-.kachel__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 2.4rem; font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.kachel__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(var(--hoehe) * 0.25); font-weight: 800; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
 .rang { flex: 0 0 auto; display: flex; align-items: center; gap: var(--abstand-3); }
 .rang__bild { width: calc(var(--hoehe) * 0.62); height: calc(var(--hoehe) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
 .rang__text { display: flex; flex-direction: column; line-height: 1.15; }
-.rang__name { font-size: 1.5rem; font-weight: 800; }
-.rang__fach { font-size: 1.05rem; font-weight: 600; color: #a9b8cf; }
+.rang__name { font-size: calc(var(--hoehe) * 0.16); font-weight: 800; }
+.rang__fach { font-size: calc(var(--hoehe) * 0.11); font-weight: 600; color: #a9b8cf; }
+.platz { flex: 0 0 auto; display: grid; place-items: center; width: calc(var(--hoehe) * 0.42); height: calc(var(--hoehe) * 0.42); border-radius: 50%; font-size: calc(var(--hoehe) * 0.22); font-weight: 800; color: #a9b8cf; }
+.platz--1, .platz--2, .platz--3 { color: #2a1d02; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 4px 10px rgba(0, 0, 0, 0.5); }
+.platz--1 { background: linear-gradient(180deg, #ffe27a, #d99a14); }
+.platz--2 { background: linear-gradient(180deg, #f2f5fa, #98a3b5); }
+.platz--3 { background: linear-gradient(180deg, #f0b27a, #b06a2c); }
+.punkte { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.05; min-width: 6ch; }
+.punkte__zahl { font-size: calc(var(--hoehe) * 0.34); font-weight: 800; color: #ffd45a; }
+.punkte__delta { font-size: calc(var(--hoehe) * 0.2); font-weight: 800; color: #7ff0d6; animation: delta-rein 0.5s ease-out; }
+@keyframes delta-rein { from { opacity: 0; transform: translateY(0.4rem); } }
 </style>
