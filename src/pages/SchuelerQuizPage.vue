@@ -2,12 +2,13 @@
 /* Live-Quiz auf dem Gerät des Kindes: mitmachen, antworten, Auswertung, Rangliste */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BruchText from '../components/schueler/BruchText.vue'
 import { useAbfrage } from '../composables/abfrage'
 import {
-  hubBildAdressen,
   QUIZ_ABFRAGE_MS,
   quizAntworten,
   quizBeitreten,
+  quizBildAdresse,
   quizHilfeText,
   quizKindStand,
   restSekunden,
@@ -90,12 +91,14 @@ const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value
 /* Bild der Frage */
 const bildUrl = ref<string | undefined>()
 watch(
-  () => stand.value?.frage?.bild?.pfad,
-  async (pfad) => {
+  /* Als Text vergleichen: jede Abfrage liefert ein neues Objekt, das Bild soll aber nicht jedes Mal neu geladen werden */
+  () => JSON.stringify(stand.value?.frage?.bild ?? null),
+  async () => {
+    const bild = stand.value?.frage?.bild
     bildUrl.value = undefined
-    if (!pfad) return
+    if (!bild) return
     try {
-      bildUrl.value = (await hubBildAdressen([pfad], 3600)).get(pfad)
+      bildUrl.value = await quizBildAdresse(bild)
     } catch {
       /* ohne Bild weiter */
     }
@@ -131,7 +134,7 @@ watch(
             <span class="zeit__zahl">{{ countdown }}</span>
             <span class="zeit__balken"><span class="zeit__fuell" :style="{ width: zeitBreite }" /></span>
           </div>
-          <h1 class="frage">{{ stand.frage.frage }}</h1>
+          <h1 class="frage"><BruchText :text="stand.frage.frage" /></h1>
           <p v-if="quizHilfeText(stand.frage) && stand.status === 'frage'" class="klein">{{ quizHilfeText(stand.frage) }}</p>
           <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
 
@@ -156,7 +159,7 @@ watch(
               @click="tippe(i)"
             >
               <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
-              <span>{{ a }}</span>
+              <span><BruchText :text="a" /></span>
             </button>
           </div>
 

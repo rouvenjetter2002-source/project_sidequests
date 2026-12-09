@@ -1,0 +1,60 @@
+/*
+  Live-Quiz mit den normalen Aufgaben der Grundkurse (Mathe, Deutsch, …).
+  Diese Aufgaben liegen im Programm. Hier werden die passenden ausgewählt (nur «Antwort wählen», nur Text als Antwort,
+  Bild nur als fertige Grafik) und beim Start des Quiz an die Datenbank geschickt.
+*/
+import { aufgabenPool } from './dummyAufgaben'
+import { api } from './index'
+import type { Aufgabe, Id } from './types'
+import { mischen } from './arten'
+
+export interface QuizGrundFrage {
+  frage: string
+  antworten: string[]
+  richtig: number
+  bild: { svg: string; alt: string } | { name: string; alt: string } | null
+}
+
+/** Eignet sich die Aufgabe fürs Live-Quiz? (Antworten wählen, nur Text, Frage und Bild nicht zu lang) */
+export function fuersQuizGeeignet(a: Aufgabe): boolean {
+  if (a.ohneLevel || a.eingabe || a.eingabe2 || a.faerben || a.freieZahl || a.eigeneArt || a.strahl || a.ordnen || a.zahl || a.legen || a.folge) return false
+  if (a.frage.trim().length === 0 || a.frage.length > 300) return false
+  if (a.antworten.length < 2 || a.antworten.length > 6) return false
+  if (a.richtig < 0 || a.richtig >= a.antworten.length) return false
+  if (a.antworten.some((x) => x.svg || !x.text.trim() || x.text.length > 150)) return false
+  const b = a.bild
+  if (b && (b.url || !(b.svg ? b.svg.length <= 30000 : !!b.name) || b.alt.length > 300)) return false
+  /* Zwei gleiche Antworten würden das Quiz unklar machen */
+  return new Set(a.antworten.map((x) => x.text.trim().toLocaleLowerCase('de-CH'))).size === a.antworten.length
+}
+
+/** Geeignete Aufgaben eines Themas, optional nur einer Stufe */
+export function quizAufgabenVon(themaId: Id, stufe: number | null = null): Aufgabe[] {
+  return aufgabenPool.filter((a) => a.themaId === themaId && (stufe === null || a.stufe === stufe) && fuersQuizGeeignet(a))
+}
+
+/** Wählt zufällig «anzahl» verschiedene Fragen. Aufgaben mit gleicher Frage und gleicher richtiger Antwort kommen nur einmal vor. */
+export function grundkursFragen(themaId: Id, anzahl: number, stufe: number | null = null, zufall: () => number = Math.random): QuizGrundFrage[] {
+  const gesehen = new Set<string>()
+  const ergebnis: QuizGrundFrage[] = []
+  for (const a of mischen(quizAufgabenVon(themaId, stufe), zufall)) {
+    const schluessel = `${a.frage}|${a.antworten[a.richtig]?.text}`
+    if (gesehen.has(schluessel)) continue
+    gesehen.add(schluessel)
+    const reihe = a.mischen ? mischen(a.antworten.map((_, i) => i), zufall) : a.antworten.map((_, i) => i)
+    ergebnis.push({
+      frage: a.frage.trim(),
+      antworten: reihe.map((i) => (a.antworten[i] as { text: string }).text.trim()),
+      richtig: reihe.indexOf(a.richtig),
+      bild: a.bild ? (a.bild.svg ? { svg: a.bild.svg, alt: a.bild.alt } : { name: a.bild.name as string, alt: a.bild.alt }) : null,
+    })
+    if (ergebnis.length >= anzahl) break
+  }
+  return ergebnis
+}
+
+/** Die Themen eines Grundkurses mit der Zahl der Aufgaben, die im Quiz vorkommen können */
+export async function quizGrundkursThemen(fachId: Id): Promise<{ id: Id; name: string; anzahl: number }[]> {
+  const themen = await api.getThemen(fachId)
+  return themen.map((t) => ({ id: t.id, name: t.name, anzahl: quizAufgabenVon(t.id).length })).filter((t) => t.anzahl > 0)
+}

@@ -5,9 +5,11 @@ import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import BruchText from '../components/schueler/BruchText.vue'
 import { useAbfrage } from '../composables/abfrage'
 import {
-  hubBildAdressen,
+  grundkursFragen,
+  GRUNDKURSE,
   hubKlassenLaden,
   hubKurseLaden,
   hubThemenLaden,
@@ -16,9 +18,12 @@ import {
   QUIZ_ANZAHL,
   QUIZ_SEKUNDEN,
   quizBeenden,
+  quizBildAdresse,
+  quizGrundkursThemen,
   quizHilfeText,
   quizLehrerStand,
   quizStarten,
+  quizStartenMitFragen,
   quizWeiter,
   restSekunden,
   zeitAnteil,
@@ -38,6 +43,17 @@ const themen = ref<HubThema[]>([])
 const klasseId = ref('')
 const kursId = ref('')
 const themaId = ref('')
+/* Woher kommen die Fragen: aus eigenen Kursen oder aus den normalen Aufgaben der Grundkurse */
+const quelle = ref<'eigen' | 'grund'>('eigen')
+const quelleOptionen = [
+  { id: 'eigen', label: 'Meine eigenen Kurse' },
+  { id: 'grund', label: 'Grundkurse (Mathe, Deutsch, …)' },
+]
+const fachId = ref<string>(GRUNDKURSE[0].id)
+const grundThemen = ref<{ id: string; name: string; anzahl: number }[]>([])
+const grundThemaId = ref('')
+const stufe = ref('alle')
+const stufenOptionen = [{ id: 'alle', label: 'Alle Stufen' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))]
 const anzahl = ref('10')
 const sekunden = ref('20')
 const ladeFehler = ref('')
@@ -70,6 +86,24 @@ watch(kursId, async (id) => {
   }
 })
 
+watch(
+  [quelle, fachId],
+  async () => {
+    if (quelle.value !== 'grund') return
+    grundThemen.value = []
+    grundThemaId.value = ''
+    try {
+      grundThemen.value = await quizGrundkursThemen(fachId.value)
+      grundThemaId.value = grundThemen.value[0]?.id ?? ''
+    } catch (e) {
+      ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+    }
+  },
+  { immediate: true },
+)
+
+const kannStarten = computed(() => !!klasseId.value && (quelle.value === 'eigen' ? !!themaId.value : !!grundThemaId.value))
+
 /* ---------- Laufendes Quiz (steht in der Adresse, damit Neuladen es nicht verliert) ---------- */
 const quizId = computed(() => (typeof route.query.quiz === 'string' ? route.query.quiz : ''))
 
@@ -89,11 +123,20 @@ watch(abfrageFehler, (f) => {
 })
 
 async function starten() {
-  if (startetGerade.value || !klasseId.value || !themaId.value) return
+  if (startetGerade.value || !kannStarten.value) return
   startetGerade.value = true
   startFehler.value = ''
   try {
-    const id = await quizStarten(klasseId.value, themaId.value, Number(anzahl.value), Number(sekunden.value))
+    let id: string
+    if (quelle.value === 'eigen') {
+      id = await quizStarten(klasseId.value, themaId.value, Number(anzahl.value), Number(sekunden.value))
+    } else {
+      const fragen = grundkursFragen(grundThemaId.value, Number(anzahl.value), stufe.value === 'alle' ? null : Number(stufe.value))
+      if (fragen.length === 0) throw new Error('Für diese Stufe gibt es in diesem Thema keine passenden Aufgaben. Wähle «Alle Stufen» oder eine andere Stufe.')
+      const fach = GRUNDKURSE.find((g) => g.id === fachId.value)?.name ?? ''
+      const thema = grundThemen.value.find((t) => t.id === grundThemaId.value)?.name ?? ''
+      id = await quizStartenMitFragen(klasseId.value, `${fach}: ${thema}`.slice(0, 60), Number(sekunden.value), fragen)
+    }
     await router.push({ query: { quiz: id } })
   } catch (e) {
     startFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -151,12 +194,14 @@ const istRichtig = (i: number) => stand.value?.frage?.richtig?.includes(i) ?? fa
 /* Bild der Frage (nur die Adresse, das Bild lädt der Browser) */
 const bildUrl = ref<string | undefined>()
 watch(
-  () => stand.value?.frage?.bild?.pfad,
-  async (pfad) => {
+  /* Als Text vergleichen: jede Abfrage liefert ein neues Objekt, das Bild soll aber nicht jedes Mal neu geladen werden */
+  () => JSON.stringify(stand.value?.frage?.bild ?? null),
+  async () => {
+    const bild = stand.value?.frage?.bild
     bildUrl.value = undefined
-    if (!pfad) return
+    if (!bild) return
     try {
-      bildUrl.value = (await hubBildAdressen([pfad])).get(pfad)
+      bildUrl.value = await quizBildAdresse(bild)
     } catch {
       /* ohne Bild weiter */
     }
@@ -183,19 +228,44 @@ watch(
             <option v-for="k in klassen" :key="k.id" :value="k.id">{{ k.name }}</option>
           </select>
         </label>
-        <label class="feld">
-          <span class="feld__name">Kurs</span>
-          <select v-model="kursId" class="auswahl">
-            <option v-for="k in kurse" :key="k.id" :value="k.id">{{ k.name }}</option>
-          </select>
-        </label>
-        <label class="feld">
-          <span class="feld__name">Thema</span>
-          <select v-model="themaId" class="auswahl" :disabled="themaMitAufgaben.length === 0">
-            <option v-for="t in themaMitAufgaben" :key="t.id" :value="t.id">{{ t.name }} ({{ t.anzahlAufgaben }} Aufgaben)</option>
-          </select>
-          <span v-if="themen.length && themaMitAufgaben.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben.</span>
-        </label>
+        <fieldset class="gruppe">
+          <legend>Woher kommen die Fragen?</legend>
+          <AppPillGroup v-model="quelle" :optionen="quelleOptionen" label="Woher kommen die Fragen?" />
+        </fieldset>
+        <template v-if="quelle === 'eigen'">
+          <label class="feld">
+            <span class="feld__name">Kurs</span>
+            <select v-model="kursId" class="auswahl">
+              <option v-for="k in kurse" :key="k.id" :value="k.id">{{ k.name }}</option>
+            </select>
+          </label>
+          <label class="feld">
+            <span class="feld__name">Thema</span>
+            <select v-model="themaId" class="auswahl" :disabled="themaMitAufgaben.length === 0">
+              <option v-for="t in themaMitAufgaben" :key="t.id" :value="t.id">{{ t.name }} ({{ t.anzahlAufgaben }} Aufgaben)</option>
+            </select>
+            <span v-if="themen.length && themaMitAufgaben.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben.</span>
+          </label>
+        </template>
+        <template v-else>
+          <label class="feld">
+            <span class="feld__name">Kurs</span>
+            <select v-model="fachId" class="auswahl">
+              <option v-for="g in GRUNDKURSE" :key="g.id" :value="g.id">{{ g.name }}</option>
+            </select>
+          </label>
+          <label class="feld">
+            <span class="feld__name">Thema</span>
+            <select v-model="grundThemaId" class="auswahl" :disabled="grundThemen.length === 0">
+              <option v-for="t in grundThemen" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+            <span v-if="grundThemen.length === 0" class="leise klein">In diesem Kurs gibt es noch keine Aufgaben, die im Live-Quiz gehen.</span>
+          </label>
+          <fieldset class="gruppe">
+            <legend>Welche Stufe?</legend>
+            <AppPillGroup v-model="stufe" :optionen="stufenOptionen" label="Welche Stufe?" />
+          </fieldset>
+        </template>
         <fieldset class="gruppe">
           <legend>Wie viele Fragen?</legend>
           <AppPillGroup v-model="anzahl" :optionen="anzahlOptionen" label="Anzahl Fragen" />
@@ -204,10 +274,10 @@ watch(
           <legend>Zeit pro Frage</legend>
           <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage" />
         </fieldset>
-        <p class="leise klein">Gefragt werden Aufgaben der Arten «Auswahl», «Stimmt / Stimmt nicht» und «Mehrfachauswahl», zufällig gemischt. Gibt es weniger Aufgaben als gewünscht, werden es weniger Fragen.</p>
+        <p class="leise klein">Bei eigenen Kursen werden Aufgaben der Arten «Auswahl», «Stimmt / Stimmt nicht» und «Mehrfachauswahl» gefragt, bei den Grundkursen alle normalen Aufgaben, bei denen man eine Antwort auswählt (nicht solche, bei denen man tippt, zieht oder färbt). Die Fragen sind zufällig gemischt. Gibt es weniger Aufgaben als gewünscht, werden es weniger Fragen.</p>
         <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
         <div class="knoepfe">
-          <AppButton :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !themaId" />
+          <AppButton :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !kannStarten" />
         </div>
       </form>
     </template>
@@ -248,7 +318,7 @@ watch(
             <span class="zeit__zahl">{{ countdown }}</span>
             <span class="zeit__balken"><span class="zeit__fuell" :style="{ width: zeitBreite }" /></span>
           </div>
-          <h2 class="frage">{{ stand.frage.frage }}</h2>
+          <h2 class="frage"><BruchText :text="stand.frage.frage" /></h2>
           <p v-if="quizHilfeText(stand.frage)" class="leise">{{ quizHilfeText(stand.frage) }}</p>
           <img v-if="bildUrl" :src="bildUrl" :alt="stand.frage.bild?.alt ?? ''" class="bild" />
           <ul class="antworten">
@@ -259,7 +329,7 @@ watch(
               :class="{ 'antwort--richtig': stand.status === 'auswertung' && istRichtig(i), 'antwort--falsch': stand.status === 'auswertung' && !istRichtig(i) }"
             >
               <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
-              <span class="antwort__text">{{ a }}</span>
+              <span class="antwort__text"><BruchText :text="a" /></span>
               <span v-if="stand.status === 'auswertung'" class="antwort__zahl">{{ wieViele(i) }}</span>
             </li>
           </ul>

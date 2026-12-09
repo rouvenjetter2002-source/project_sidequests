@@ -88,6 +88,8 @@ export {
 } from './hubAufgaben'
 export * from './arten'
 export * from './hubQuiz'
+export { grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet } from './hubQuizGrund'
+export type { QuizGrundFrage } from './hubQuizGrund'
 export {
   EINHEIT_MAX,
   FEHLER_ZAHLEN_MAX,

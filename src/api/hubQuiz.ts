@@ -2,6 +2,8 @@
   Live-Quiz (Supabase): Die Lehrperson startet ein Quiz für eine Klasse, die Kinder machen mit.
   Die Seiten fragen alle 1.5 Sekunden den Stand ab. Lösung und Punkte rechnet nur die Datenbank.
 */
+import { aufgabenBilder } from '../assets/aufgaben'
+import { hubBildAdressen } from './hubBilder'
 import { supabase } from './supabase'
 
 export type QuizStatus = 'lobby' | 'frage' | 'auswertung' | 'ende'
@@ -17,7 +19,8 @@ export interface QuizFrage {
   antworten: string[]
   /** Nur bei Mehrfachauswahl mit «Anzahl verraten» */
   anzahlRichtig: number | null
-  bild: { pfad: string; alt: string } | null
+  /** Eigenes Bild (Speicher), fertig gezeichnetes SVG oder Datei im Programm */
+  bild: { pfad?: string; svg?: string; name?: string; alt: string } | null
   /** Nummern der richtigen Antworten, erst in der Auswertung da */
   richtig?: number[]
 }
@@ -92,6 +95,9 @@ async function aufrufen<T>(name: string, args?: Record<string, unknown>): Promis
 /* ---------- Lehrperson ---------- */
 export const quizStarten = (klasseId: string, themaId: string, anzahl: number, sekunden: number) =>
   aufrufen<string>('hub_quiz_starten', { p_klasse: klasseId, p_thema: themaId, p_anzahl: anzahl, p_sekunden: sekunden })
+/** Quiz mit fertig ausgewählten Fragen (Grundkurse), siehe hubQuizGrund.ts */
+export const quizStartenMitFragen = (klasseId: string, thema: string, sekunden: number, fragen: unknown[]) =>
+  aufrufen<string>('hub_quiz_starten_fragen', { p_klasse: klasseId, p_thema: thema, p_sekunden: sekunden, p_fragen: fragen })
 export const quizWeiter = (quizId: string) => aufrufen<void>('hub_quiz_weiter', { p_quiz: quizId })
 export const quizBeenden = (quizId: string) => aufrufen<void>('hub_quiz_beenden', { p_quiz: quizId })
 export const quizLehrerStand = (quizId: string) => aufrufen<QuizLehrerStand>('hub_quiz_lehrer_stand', { p_quiz: quizId })
@@ -124,4 +130,13 @@ export function nachPunkten<T extends { name: string; punkte: number }>(liste: T
 export function zeitAnteil(rest: number | null, sekunden: number): number {
   if (rest === null || sekunden <= 0) return 0
   return Math.min(1, Math.max(0, rest / sekunden))
+}
+
+/** Adresse zum Anzeigen des Bildes einer Frage (Speicher, SVG oder Datei im Programm). Als Bild geladen, also ohne Skripte. */
+export async function quizBildAdresse(b: QuizFrage['bild'], sekunden = 3600): Promise<string | undefined> {
+  if (!b) return undefined
+  if (b.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`
+  if (b.name) return aufgabenBilder[b.name]
+  if (b.pfad) return (await hubBildAdressen([b.pfad], sekunden)).get(b.pfad)
+  return undefined
 }
