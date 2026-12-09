@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Kleines Bild für eine Karte in der Sammlung. Nur einfache Formen. */
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { figurKarten, hintergrundBilder } from '../../assets/design'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
@@ -7,6 +8,17 @@ import AufgabeBuehne from './AufgabeBuehne.vue'
 import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
 defineProps<{ id: string }>()
+/* Die Leiste wird in der Breite der Aufgabenseite gebaut und verkleinert, damit sie genau so aussieht wie dort (Text links, Felder daneben) */
+const LEISTE_BREITE = 640
+const leistenHuelle = ref<HTMLElement | null>(null)
+const leistenMass = ref(0.4)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!leistenHuelle.value) return
+  beobachter = new ResizeObserver(() => { if (leistenHuelle.value) leistenMass.value = (leistenHuelle.value.clientWidth * 0.94) / LEISTE_BREITE })
+  beobachter.observe(leistenHuelle.value)
+})
+onBeforeUnmount(() => beobachter?.disconnect())
 const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'falsch', 'richtig', null, null, null, null, null, null]
 </script>
 
@@ -16,8 +28,10 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
     <img v-else-if="id.startsWith('figur-')" :src="figurKarten[id.slice(6)]" alt="" class="figurbild" />
 
     <!-- Die Leiste: die echte Anzeige aus der Aufgabe als Bild (mitten in einer Runde) -->
-    <div v-else-if="id === 'fortschritt-leiste'" class="leistenvorschau" aria-hidden="true">
-      <FortschrittsLeiste :verlauf="WEG_VERLAUF" :stufe="1" :position="4" />
+    <div v-else-if="id === 'fortschritt-leiste'" ref="leistenHuelle" class="leistenvorschau" aria-hidden="true">
+      <div class="leistenvorschau__innen" :style="{ width: `${LEISTE_BREITE}px`, transform: `translateY(-50%) scale(${leistenMass})` }">
+        <FortschrittsLeiste :verlauf="WEG_VERLAUF" :stufe="1" :position="4" />
+      </div>
     </div>
 
     <!-- Der Weg: die echte Anzeige aus der Aufgabe als Bild (mitten in einer Runde, ohne Figur, ohne Bewegung) -->
@@ -50,9 +64,10 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .bild--platzhalter { background: var(--platzhalter-flaeche); }
 .figurbild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .katze { width: 100%; height: 100%; object-fit: cover; display: block; }
-.leistenvorschau { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 5%; pointer-events: none; }
-.leistenvorschau :deep(.leiste) { width: 100%; flex-wrap: wrap; gap: 10px; }
-.leistenvorschau :deep(.felder) { flex-basis: 100%; gap: 4px; }
+.leistenvorschau { position: absolute; inset: 0; pointer-events: none; }
+.leistenvorschau__innen { position: absolute; left: 3%; top: 50%; transform-origin: 0 0; }
+.leistenvorschau :deep(.leiste) { flex-wrap: nowrap; gap: 16px; }
+.leistenvorschau :deep(.felder) { flex: 1; flex-basis: auto; gap: 6px; }
 .wegvorschau { position: absolute; inset: 0; pointer-events: none; }
 .wegvorschau :deep(.buehne) { height: 100%; min-height: 0; border-radius: 0; box-shadow: none; }
 .hgbild { width: 100%; height: 100%; object-fit: cover; display: block; }
