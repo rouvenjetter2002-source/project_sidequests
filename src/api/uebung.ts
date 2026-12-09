@@ -106,6 +106,25 @@ const erklaerungA = (form: HoelzchenForm): Erklaerung => {
   }
 }
 
+/** Die Erklärung zum Term (4 Karten mit Gruppen-Bild und Rechnung, am Ende der Merksatz) */
+const erklaerungB = (form: HoelzchenForm): Erklaerung => {
+  const w = hoelzchenZuwachs(form)
+  const r = (n: number) => `${n} mal${NBSP}${w}, plus${NBSP}1`
+  return {
+    schritte: [
+      { titel: 'Gruppen zählen', text: 'Figur 4 besteht aus 4 Gruppen. Jede Gruppe hat eine eigene Farbe. Dazu kommt 1 graues Hölzchen.', bild: null, hoelzchen: { form, figur: 4, gruppen: true, zaehlen: true } },
+      { titel: 'Die Rechnung', text: `Jede Gruppe hat ${w} Hölzchen. 4 Gruppen sind 4 mal ${w}. Dazu kommt das graue Hölzchen: ${r(4)}. Das sind ${H(form, 4)} Hölzchen.`, bild: null, hoelzchen: { form, figur: 4, gruppen: true, zeilen: [`4 mal${NBSP}${w}`, 'plus 1', `= ${H(form, 4)}`] } },
+      { titel: 'Für jede Figur', text: `Bei jeder Figur ist es dieselbe Rechnung. Nur die Zahl der Gruppen ändert sich. Für diese Zahl schreiben wir n. So entsteht der Term ${w}n+1.`, bild: null, hoelzchen: { form, reihe: [1, 2, 3], gruppen: true, beschriftung: [r(1), r(2), r(3)], zeilen: [`n mal${NBSP}${w}, plus${NBSP}1`, `${w}n+1`] } },
+      { titel: 'Zahl einsetzen', text: `Wie viele Hölzchen hat Figur 6? Für n setzen wir 6 ein: ${r(6)}. Das sind ${H(form, 6)} Hölzchen.`, bild: null, hoelzchen: { form, ohneBild: true, zeilen: [`${w}n+1`, 'n = 6', r(6), `= ${H(form, 6)}`] } },
+    ],
+    merkeTitel: 'Term einer Figurenfolge',
+    merkeBild: null,
+    merkeHoelzchen: { form, ohneBild: true, zeilen: [`${w}n+1`] },
+    merke: `Die Zahl vor dem n sagt, wie viele Hölzchen eine Gruppe hat: ${w}.\nDas +1 ist das graue Hölzchen.\nFür n setzt du die Nummer der Figur ein.`,
+    kontrolle: null,
+  }
+}
+
 type Erzeuger = (z: Zufall, nr: number) => UebungsFrage
 
 const aForm = (z: Zufall) => LEICHTE_FORMEN[zwischen(z, 0, LEICHTE_FORMEN.length - 1)]
@@ -236,7 +255,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
       return {
         id: `u${nr}`, lernziel: B, text: `Wie viele Gruppen hat Figur ${n}?`, reihe: { form: f, bis: 3, gruppen: true, anzahl: false }, wahl: wahl(z, String(n), [String(n - 1), String(n + 1), String(hoelzchenZuwachs(f)), String(n + 2)]),
         weg: `Jede Figur hat so viele Gruppen, wie ihre Nummer sagt. Figur ${n} hat ${n} Gruppen.`,
-        uebung: { art: 11, hinweise: ['Jede Farbe ist eine Gruppe. Wie viele Gruppen haben Figur 1, 2 und 3?', 'Figur 1: 1 Gruppe. Figur 2: 2 Gruppen. Figur 3: 3 Gruppen.'] },
+        uebung: { art: 11, hinweise: ['Jede Farbe ist eine Gruppe. Wie viele Gruppen haben Figur 1, 2 und 3?', 'Figur 1: 1 Gruppe. Figur 2: 2 Gruppen. Figur 3: 3 Gruppen.'], erklaerung: erklaerungB(f) },
       }
     },
     /* Hölzchen pro Gruppe */
@@ -246,7 +265,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
       return {
         id: `u${nr}`, lernziel: B, text: 'Wie viele Hölzchen hat eine Gruppe?', reihe: { form: f, bis: 3, gruppen: true, anzahl: false }, wahl: wahl(z, String(w), [String(w + 1), '1', String(2 * w), String(w - 1)]),
         weg: `Eine Gruppe hat ${w} Hölzchen. Das graue Hölzchen gehört zu keiner Gruppe.`,
-        uebung: { art: 12, hinweise: ['Zähle die Hölzchen einer Farbe.', 'Das graue Hölzchen gehört nicht zu einer Gruppe.'] },
+        uebung: { art: 12, hinweise: ['Zähle die Hölzchen einer Farbe.', 'Das graue Hölzchen gehört nicht zu einer Gruppe.'], erklaerung: erklaerungB(f) },
       }
     },
     /* Rechnung ausrechnen */
@@ -257,7 +276,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
       return {
         id: `u${nr}`, lernziel: B, text: `Figur ${n}: ${rechnung(n, w)}. Wie viele Hölzchen sind das?`, reihe: { form: f, bis: 3, anzahl: false }, zahl: w * n + 1,
         weg: `${n} mal ${w} ist ${w * n}. Plus 1 ist ${w * n + 1}.`,
-        uebung: { art: 13, hinweise: [`Rechne zuerst ${n} mal ${w}.`, `${n} mal ${w} ist ${w * n}. Dazu kommt 1 graues Hölzchen.`] },
+        uebung: { art: 13, hinweise: [`Rechne zuerst ${n} mal ${w}.`, `${n} mal ${w} ist ${w * n}. Dazu kommt 1 graues Hölzchen.`], erklaerung: erklaerungB(f) },
       }
     },
   ],
@@ -271,7 +290,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
         id: `u${nr}`, lernziel: B, text: `Welche Rechnung gibt die Hölzchen von Figur ${n}?`, reihe: { form: f, bis: 3, gruppen: true, anzahl: false },
         wahl: wahl(z, rechnung(n, w), [`${n} mal${NBSP}${w}`, `${n} plus ${w}, plus${NBSP}1`, `${n} mal${NBSP}${w + 1}, plus${NBSP}1`, `${n + 1} mal${NBSP}${w}, plus${NBSP}1`]),
         weg: `Figur ${n} hat ${n} Gruppen mit je ${w} Hölzchen, dazu 1 graues Hölzchen: ${rechnung(n, w)}.`,
-        uebung: { art: 14, hinweise: ['Wie viele Gruppen hat die Figur? Wie viele Hölzchen hat eine Gruppe?', `Eine Gruppe hat ${w} Hölzchen. Dazu kommt 1 graues Hölzchen.`] },
+        uebung: { art: 14, hinweise: ['Wie viele Gruppen hat die Figur? Wie viele Hölzchen hat eine Gruppe?', `Eine Gruppe hat ${w} Hölzchen. Dazu kommt 1 graues Hölzchen.`], erklaerung: erklaerungB(f) },
       }
     },
     /* Wie viele Hölzchen, mit Farben */
@@ -281,7 +300,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
       return {
         id: `u${nr}`, lernziel: B, text: `Wie viele Hölzchen hat Figur ${n}?`, reihe: { form: f, bis: 3, gruppen: true, anzahl: false, gesucht: n }, zahl: H(f, n),
         weg: `Figur ${n} hat ${n} Gruppen mit je ${hoelzchenZuwachs(f)} Hölzchen: ${rechnung(n, hoelzchenZuwachs(f))} = ${H(f, n)}.`,
-        uebung: { art: 15, hinweise: ['Wie viele Gruppen hat Figur ' + n + '? Wie viele Hölzchen hat eine Gruppe?', `Rechne ${n} mal ${hoelzchenZuwachs(f)}. Dazu kommt das graue Hölzchen.`] },
+        uebung: { art: 15, hinweise: ['Wie viele Gruppen hat Figur ' + n + '? Wie viele Hölzchen hat eine Gruppe?', `Rechne ${n} mal ${hoelzchenZuwachs(f)}. Dazu kommt das graue Hölzchen.`], erklaerung: erklaerungB(f) },
       }
     },
     /* Welche Rechnung, ohne Farben */
@@ -293,7 +312,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
         id: `u${nr}`, lernziel: B, text: `Welche Rechnung gibt die Hölzchen von Figur ${n}?`, reihe: { form: f, bis: 3, gruppen: false, anzahl: false },
         wahl: wahl(z, rechnung(n, w), [`${n} mal${NBSP}${w}`, `${n} plus ${w}, plus${NBSP}1`, `${n} mal${NBSP}${w + 1}, plus${NBSP}1`, `${n + 1} mal${NBSP}${w}, plus${NBSP}1`]),
         weg: `Figur ${n} hat ${n} Gruppen mit je ${w} Hölzchen, dazu 1 graues Hölzchen: ${rechnung(n, w)}.`,
-        uebung: { art: 16, hinweise: ['Suche die Gruppen selbst. Wie viele Hölzchen kommen von Figur zu Figur dazu?', `Eine Gruppe hat ${w} Hölzchen. Dazu kommt 1 Hölzchen am Anfang.`] },
+        uebung: { art: 16, hinweise: ['Suche die Gruppen selbst. Wie viele Hölzchen kommen von Figur zu Figur dazu?', `Eine Gruppe hat ${w} Hölzchen. Dazu kommt 1 Hölzchen am Anfang.`], erklaerung: erklaerungB(f) },
       }
     },
   ],
@@ -306,7 +325,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
         id: `u${nr}`, lernziel: B, text: 'Welcher Term passt zu dieser Folge?', reihe: { form: f, bis: 3, gruppen: false, anzahl: false },
         wahl: wahl(z, `${w}n+1`, [`${w}n`, `${w + 1}n+1`, `${w}+n+1`, `n+${w + 1}`]),
         weg: `Eine Gruppe hat ${w} Hölzchen, und es sind n Gruppen: ${w}n. Dazu kommt 1 graues Hölzchen: ${w}n+1.`,
-        uebung: { art: 17, hinweise: ['Wie viele Hölzchen hat eine Gruppe? Diese Zahl steht vor dem n.', `Es sind n Gruppen mit je ${w} Hölzchen: ${w}n. Dazu kommt 1 Hölzchen.`] },
+        uebung: { art: 17, hinweise: ['Wie viele Hölzchen hat eine Gruppe? Diese Zahl steht vor dem n.', `Es sind n Gruppen mit je ${w} Hölzchen: ${w}n. Dazu kommt 1 Hölzchen.`], erklaerung: erklaerungB(f) },
       }
     },
     /* Term einsetzen */
@@ -317,7 +336,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
       return {
         id: `u${nr}`, lernziel: B, text: `Für eine Figurenfolge gilt der Term ${w}n+1. Wie viele Hölzchen hat Figur ${n}?`, zahl: H(f, n),
         weg: `Für n kommt ${n}: ${w} · ${n} + 1 = ${w * n} + 1 = ${H(f, n)}.`,
-        uebung: { art: 18, hinweise: [`Setze für n die Zahl ${n} ein.`, `${w}n heisst ${w} mal ${n}. Dazu kommt + 1.`] },
+        uebung: { art: 18, hinweise: [`Setze für n die Zahl ${n} ein.`, `${w}n heisst ${w} mal ${n}. Dazu kommt + 1.`], erklaerung: erklaerungB(f) },
       }
     },
     /* Welche Figur zum Term */
@@ -328,7 +347,7 @@ const B_STUFEN: Record<UebungStufe, Erzeuger[]> = {
       return {
         id: `u${nr}`, lernziel: B, text: `Für eine Figurenfolge gilt der Term ${w}n+1. Eine Figur hat ${H(f, n)} Hölzchen. Welche Figur ist das?`, zahl: n,
         weg: `Ohne das graue Hölzchen sind es ${H(f, n) - 1}. Das sind ${n} Gruppen mit je ${w}: ${w} · ${n} + 1 = ${H(f, n)}. Es ist Figur ${n}.`,
-        uebung: { art: 19, hinweise: [`Ohne das +1 sind es ${H(f, n) - 1} Hölzchen. Wie viele Gruppen zu ${w} Hölzchen sind das?`, `Probiere ${w} mal 4, plus 1. Sind das zu wenig, probiere eine grössere Nummer.`] },
+        uebung: { art: 19, hinweise: [`Ohne das +1 sind es ${H(f, n) - 1} Hölzchen. Wie viele Gruppen zu ${w} Hölzchen sind das?`, `Probiere ${w} mal 4, plus 1. Sind das zu wenig, probiere eine grössere Nummer.`], erklaerung: erklaerungB(f) },
       }
     },
   ],
