@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SpielerName from './SpielerName.vue'
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
@@ -32,7 +33,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
         </span>
         <RahmenLicht v-if="rahmen" />
       </span>
-      <span class="name" :class="`name--${eintrag.namenStil}`">{{ eintrag.spielername }}</span>
+      <span class="name" :class="`name--${eintrag.namenStil}`"><SpielerName :text="eintrag.spielername" :stil="eintrag.namenStil" /></span>
       <span v-if="eintrag.ich" class="du">Du</span>
     </span>
 
@@ -111,6 +112,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { width: 100%; height: 100%; object-fit: cover; display: block; }
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
+.name--glas-eis { text-shadow: none; }
 .name--gold { color: var(--rl-name-gold); }
 .name--minze { color: var(--rl-name-lila); }
 .du { flex: 0 0 auto; padding: 4px 14px; border-radius: var(--radius-rund); font-size: 15px; letter-spacing: 0.04em; box-shadow: 0 0 14px var(--rl-ich-glow); font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
