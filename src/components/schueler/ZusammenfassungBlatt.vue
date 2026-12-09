@@ -63,6 +63,15 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
       <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" :rechnung="true" />
       <p class="zb__text">Rechne jede Rechnung aus. Das Ergebnis schreibst du unter die Figur.</p>
     </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">5</div>
+      <h3>Der Term für jede Figur</h3>
+      <p class="zb__text">Eine Gruppe hat 3 Hölzchen. Es sind n Gruppen, dazu kommt 1 graues Hölzchen.</p>
+      <p class="zb__rechnung"><b>3n+1</b></p>
+      <p class="zb__text">In Worten: Hölzchen pro Gruppe, mal Nummer der Figur, plus 1.</p>
+      <p class="zb__text">Für n setzt du die Nummer der Figur ein. Bei Figur 5: 3 · 5 + 1 = <b>16</b>.</p>
+    </section>
   </article>
 
   <article v-else class="zb" aria-label="Zusammenfassung: Figurenfolgen weiterführen und darstellen">
@@ -121,6 +130,18 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
       <h3>Tabelle</h3>
       <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" />
       <p class="zb__text">Von Zahl zu Zahl kommt immer +3 dazu. Eine Zahl fehlt? Nimm die Zahl links davon und rechne +3.</p>
+    </section>
+
+    <section class="zb__breit">
+      <div class="zb__nr">5</div>
+      <h3>Auch ohne Bilder</h3>
+      <div class="zb__kette">
+        <template v-for="(w, k) in [3, 6, 9]" :key="w">
+          <span v-if="k > 0" class="zb__plus">+3</span>
+          <span class="zb__zahl"><b>{{ w }}</b><small>Figur {{ k + 1 }}</small></span>
+        </template>
+      </div>
+      <p class="zb__text">Eine Zahlenfolge funktioniert gleich: Wie viel kommt dazu? Dann rechnest du weiter.</p>
     </section>
 
   </article>
