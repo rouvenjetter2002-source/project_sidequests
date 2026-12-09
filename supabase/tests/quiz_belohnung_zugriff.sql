@@ -70,6 +70,15 @@ insert into ergebnis select 'Lehrperson sieht Erklärung der Frage', (public.hub
 select public.hub_quiz_erklaerung_zeigen(v::uuid, true) from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
 insert into ergebnis select 'Kind: Erklärung erscheint', (public.hub_quiz_kind_stand(v::uuid) -> 'erklaerung' ->> 'titel') = 'Rhein' from merk where k = 'quiz';
+insert into ergebnis select 'Kind: Erklärung beginnt bei Karte 0', (public.hub_quiz_kind_stand(v::uuid) ->> 'erklaerungKarte') = '0' from merk where k = 'quiz';
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
+select public.hub_quiz_erklaerung_karte(v::uuid, 2) from merk where k = 'quiz';
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
+insert into ergebnis select 'Kind sieht die Karte der Lehrperson', (public.hub_quiz_kind_stand(v::uuid) ->> 'erklaerungKarte') = '2' from merk where k = 'quiz';
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);
+do $$ declare q uuid := (select v::uuid from merk where k = 'quiz'); begin perform public.hub_quiz_erklaerung_karte(q, 1); insert into ergebnis values ('Kind darf die Karte nicht wechseln', false); exception when others then insert into ergebnis values ('Kind darf die Karte nicht wechseln', true); end $$;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}',true);
+do $$ declare q uuid := (select v::uuid from merk where k = 'quiz'); begin perform public.hub_quiz_erklaerung_karte(q, 1); insert into ergebnis values ('Fremde Lehrperson darf die Karte nicht wechseln', false); exception when others then insert into ergebnis values ('Fremde Lehrperson darf die Karte nicht wechseln', true); end $$;
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}',true);
 select public.hub_quiz_weiter(v::uuid) from merk where k = 'quiz';
 select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}',true);

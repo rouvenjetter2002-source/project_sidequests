@@ -31,3 +31,4 @@
 20261217_hub_live_duell.sql
 20261218_hub_duell_alt_entfernen.sql
 20261219_hub_quiz_belohnung.sql
+20261220_hub_quiz_erklaerung_karte.sql

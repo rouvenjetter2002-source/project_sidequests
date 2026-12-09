@@ -24,8 +24,9 @@ import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gle
 
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
 /** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
-const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean }>()
-const emit = defineEmits<{ fertig: [] }>()
+/** modus «tafel»: Die Lehrperson klickt weiter und meldet die Karte. «zuschauer»: nur ansehen, die Karte kommt von aussen (karteExtern). */
+const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean; modus?: 'tafel' | 'zuschauer'; karteExtern?: number }>()
+const emit = defineEmits<{ fertig: []; karte: [nr: number] }>()
 
 const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, platzhalter: props.erklaerung.merkePlatzhalter, reihenfolge: props.erklaerung.merkeReihenfolge, hoelzchen: props.erklaerung.merkeHoelzchen, foto: props.erklaerung.merkeFoto, merke: true }))
 const karten = computed(() => [
@@ -35,6 +36,9 @@ const karten = computed(() => [
 const karte = ref(0)
 const aktuell = computed(() => karten.value[karte.value])
 const letzte = computed(() => karte.value === karten.value.length - 1)
+const zuschauer = computed(() => props.modus === 'zuschauer')
+watch(() => props.karteExtern, (v) => { if (zuschauer.value && typeof v === 'number') karte.value = Math.max(0, Math.min(v, karten.value.length - 1)) }, { immediate: true })
+watch(karte, (k) => { if (props.modus === 'tafel') emit('karte', k) })
 
 /* Countdown: zählt nur Zeit, in der die Seite sichtbar ist */
 const fortschritt = ref(0)
@@ -86,12 +90,12 @@ watch(karte, () => {
 onMounted(() => nextTick(() => requestAnimationFrame(() => requestAnimationFrame(messen))))
 
 function weiter() {
-  if (!frei.value) return
-  if (letzte.value) emit('fertig')
+  if (zuschauer.value || !frei.value) return
+  if (letzte.value) { if (props.modus !== 'tafel') emit('fertig') }
   else karte.value += 1
 }
 function zurueck() {
-  if (karte.value > 0) karte.value -= 1
+  if (!zuschauer.value && karte.value > 0) karte.value -= 1
 }
 
 /* Tastatur: Enter oder Pfeil rechts = weiter, Pfeil links = zurück */
@@ -148,12 +152,12 @@ const UMFANG = 2 * Math.PI * 15
       </div>
     </div>
 
-    <div class="erk__fuss">
+    <div v-if="!zuschauer" class="erk__fuss">
       <button v-if="karte > 0" type="button" class="zurueck" @click="zurueck">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         Zurück
       </button>
-      <button type="button" class="weiter" :class="{ 'weiter--frei': frei }" :disabled="!frei" :aria-label="frei ? (letzte ? 'Verstanden' : 'Weiter') : `Weiter, noch ${rest} Sekunden`" @click="weiter">
+      <button v-if="!(modus === 'tafel' && letzte)" type="button" class="weiter" :class="{ 'weiter--frei': frei }" :disabled="!frei" :aria-label="frei ? (letzte ? 'Verstanden' : 'Weiter') : `Weiter, noch ${rest} Sekunden`" @click="weiter">
         <span class="ring" aria-hidden="true">
           <svg viewBox="0 0 36 36">
             <circle class="ring__bahn" cx="18" cy="18" r="15" />

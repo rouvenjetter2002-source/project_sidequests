@@ -196,7 +196,7 @@ watch(
 
           <!-- Erklärung: erscheint, sobald die Lehrperson sie zeigt -->
           <div v-if="stand.status === 'auswertung' && stand.erklaerung" class="erklaerung">
-            <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" />
+            <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="zuschauer" :karte-extern="stand.erklaerungKarte" />
           </div>
 
           <!-- Rangliste: immer sichtbar -->

@@ -54,6 +54,8 @@ export interface QuizLehrerStand {
   erklaerung: Erklaerung | null
   /** Sehen die Kinder die Erklärung gerade? */
   erklaerungOffen: boolean
+  /** Welche Karte der Erklärung die Lehrperson gerade zeigt (0 = erste) */
+  erklaerungKarte: number
   /** Die ersten drei Plätze (nur am Ende) */
   podest: QuizPodestPlatz[] | null
 }
@@ -85,6 +87,8 @@ export interface QuizKindStand {
   belohnung: [number, number, number]
   /** Erscheint, sobald die Lehrperson die Erklärung zeigt */
   erklaerung: Erklaerung | null
+  /** Karte, die die Lehrperson gerade zeigt */
+  erklaerungKarte: number
   podest: QuizPodestPlatz[] | null
   /** Coins, die dieses Kind am Ende bekommen hat (nur am Ende) */
   coinsErhalten: number | null
@@ -171,3 +175,6 @@ export async function quizBildAdresse(b: QuizFrage['bild'], sekunden = 3600): Pr
   if (b.pfad) return (await hubBildAdressen([b.pfad], sekunden)).get(b.pfad)
   return undefined
 }
+
+export const quizErklaerungKarte = (quizId: string, karte: number) =>
+  aufrufen<void>('hub_quiz_erklaerung_karte', { p_quiz: quizId, p_karte: karte })

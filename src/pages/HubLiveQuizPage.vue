@@ -23,6 +23,7 @@ import {
   quizBeenden,
   quizBelohnungSetzen,
   quizBildAdresse,
+  quizErklaerungKarte,
   quizErklaerungZeigen,
   quizErklaerungenSetzen,
   quizGrundkursThemen,
@@ -215,6 +216,7 @@ async function beenden() {
 }
 
 /* Erklärung zur aktuellen Frage: erscheint auf den Geräten aller Kinder */
+const erklaerungKarteMelden = (nr: number) => { if (quizId.value) void quizErklaerungKarte(quizId.value, nr).catch(() => undefined) }
 const erklaerungLaeuft = ref(false)
 async function erklaerungUmschalten() {
   if (erklaerungLaeuft.value || !quizId.value || !stand.value) return
@@ -474,7 +476,7 @@ watch(
               <p v-if="stand.erklaerung && !stand.erklaerungOffen" class="leise klein">Die Erklärung erscheint dann auf den Geräten aller Kinder.</p>
             </div>
             <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung" data-thema="schueler">
-              <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" />
+              <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="tafel" @karte="erklaerungKarteMelden" />
             </div>
           </template>
          </div>
