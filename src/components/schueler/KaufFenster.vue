@@ -8,8 +8,8 @@ import AufgabenVorschau from './AufgabenVorschau.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 import { useHandy } from '../../composables/handy'
 
-const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean; imBesitz?: boolean; ausgeruestet?: boolean }>()
-const emit = defineEmits<{ zu: []; kaufen: []; ausruesten: [] }>()
+const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean; imBesitz?: boolean; ausgeruestet?: boolean; nurAnsehen?: boolean }>()
+const emit = defineEmits<{ zu: []; kaufen: []; ausruesten: []; imShop: [] }>()
 
 const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
 const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
@@ -71,8 +71,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
         <div class="kauf__buehne" :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${mass})` }"><HeldKarte :start="vorschauStart" /></div>
       </div>
-      <div v-else-if="gegenstand.id === 'fortschritt-weg'" class="kauf__weg">
-        <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: 'weg', effekt: 'keiner' }" />
+      <div v-else-if="gegenstand.kategorie === 'fortschritt'" class="kauf__weg">
+        <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: gegenstand.id === 'fortschritt-weg' ? 'weg' : 'leiste', effekt: 'keiner' }" />
       </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
 
@@ -82,6 +82,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
           <span class="kauf__klein">{{ ausgeruestet ? 'Das hast du gerade ausgerüstet.' : 'Du kannst es jetzt ausrüsten.' }}</span>
         </div>
         <button type="button" class="kauf__knopf" :disabled="ausgeruestet || beschaeftigt" @click="emit('ausruesten')">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
+      </div>
+      <div v-else-if="nurAnsehen" class="kauf__fuss">
+        <div class="kauf__preis">
+          <span class="kauf__zahl">Noch nicht im Besitz</span>
+          <span class="kauf__klein">{{ gegenstand.quelle === 'lootbox' ? 'Diesen Gegenstand findest du in einer Loot-Box.' : `Im Shop kostet er ${zahl(preis)} Coins.` }}</span>
+        </div>
+        <button v-if="gegenstand.quelle !== 'lootbox'" type="button" class="kauf__knopf" @click="emit('imShop')">Im Shop ansehen</button>
       </div>
       <div v-else class="kauf__fuss">
         <div class="kauf__preis">

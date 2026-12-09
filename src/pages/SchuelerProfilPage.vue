@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Profil = Sammlung (Garderobe): oben die Vorschau, darunter Reiter mit allem, was man ausrüsten kann. */
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { hintergrundBilder } from '../assets/design'
 import { api, darstellung, KATALOG, KATEGORIEN, type Ausruestung, type Gegenstand, type Kategorie, type Seltenheit } from '../api'
@@ -13,7 +13,7 @@ import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
 import RaengeAuswahl from '../components/schueler/RaengeAuswahl.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
-import AufgabenVorschau from '../components/schueler/AufgabenVorschau.vue'
+import KaufFenster from '../components/schueler/KaufFenster.vue'
 
 const start = inject(startKey)
 /** Nur echte, angemeldete Kinder können ihr Passwort ändern (nicht die Beispiel-Kinder) */
@@ -79,25 +79,14 @@ const router = useRouter()
 const imShopAnsehen = (g: Gegenstand) => router.push({ path: '/schueler/shop', query: { ansehen: g.id } })
 const gesperrtText = (g: Gegenstand) => (g.quelle === 'lootbox' ? 'In Loot-Box' : 'Im Shop')
 
-/** Vorschau-Fenster: Klick auf «Weg» oder «Leiste» zeigt die Aufgabenseite mit der gewählten Figur und dem gewählten Hintergrund */
-const vorschauFortschritt = ref<'weg' | 'leiste' | null>(null)
-const vorschauLook = computed(() => (look.value && vorschauFortschritt.value ? { ...look.value, fortschritt: vorschauFortschritt.value } : null))
-const vorschauName = computed(() => (vorschauFortschritt.value === 'weg' ? 'Weg' : 'Leiste'))
-/** So breit wie die Seite selbst (Breite der Spielerkarte oben), dann hat die Bühne dieselbe Grösse wie auf der echten Aufgabenseite */
-const vorschauBreite = ref(0)
-function vorschauOeffnen(g: Gegenstand) {
-  vorschauBreite.value = Math.round(document.querySelector('section.held')?.getBoundingClientRect().width ?? 0)
-  vorschauFortschritt.value = g.id === 'fortschritt-weg' ? 'weg' : 'leiste'
+/** Klick auf ein Bild: Vorschau-Fenster wie im Shop, nur ohne «Kaufen» */
+const ansehen = ref<Gegenstand | null>(null)
+watch(tab, () => (ansehen.value = null))
+async function ausruestenAusFenster() {
+  const g = ansehen.value
+  ansehen.value = null
+  if (g) await ausruesten(g)
 }
-function vorschauSchliessen() {
-  vorschauFortschritt.value = null
-}
-function taste(e: KeyboardEvent) {
-  if (e.key === 'Escape') vorschauSchliessen()
-}
-onMounted(() => window.addEventListener('keydown', taste))
-onBeforeUnmount(() => window.removeEventListener('keydown', taste))
-watch(tab, vorschauSchliessen)
 
 /** «Neu»-Pünktchen: besessen, aber noch nie angeklickt */
 const istNeu = (g: Gegenstand) => g.kategorie !== 'abzeichen' && besitz.value.has(g.id) && !gesehen.value.has(g.id)
@@ -105,13 +94,7 @@ const neuInBereich = (k: Kategorie) => KATALOG.some((g) => g.kategorie === k && 
 
 function klickBild(g: Gegenstand) {
   alsGesehenMarkieren(g.id)
-  if (g.kategorie === 'fortschritt') vorschauOeffnen(g)
-  else anprobieren(g)
-}
-
-function anprobieren(g: Gegenstand) {
-  if (!anprobe.value || !besitz.value.has(g.id)) return
-  anprobe.value = { ...anprobe.value, [g.kategorie]: g.id }
+  ansehen.value = g
 }
 /** Rang-Schild für die Karte wählen (nur Ränge, die man besitzt, sind anklickbar) */
 async function rangWaehlen(id: string) {
@@ -183,7 +166,7 @@ async function zuruecksetzen() {
           <p v-if="tab === 'fortschritt'" class="hinweis">Klicke auf «Weg» oder «Leiste», dann siehst du die Aufgabenseite mit deiner Figur und deinem Hintergrund.</p>
           <ul class="karten" :class="{ 'karten--hoch': tab === 'figur', 'karten--breit': tab === 'hintergrund' || tab === 'fortschritt' }">
             <li v-for="g in gegenstaende" :key="g.id" class="gegenstand" :class="[`gegenstand--${g.seltenheit}`, { 'gegenstand--anprobe': anprobe?.[g.kategorie] === g.id, 'gegenstand--gesperrt': !besitz.has(g.id) }]">
-              <button type="button" class="gegenstand__bild" :disabled="!besitz.has(g.id) && g.kategorie !== 'fortschritt'" :aria-label="g.kategorie === 'fortschritt' ? `${g.name}: Aufgabenseite ansehen` : `${g.name} anprobieren`" @click="klickBild(g)">
+              <button type="button" class="gegenstand__bild" :aria-label="`${g.name} ansehen`" @click="klickBild(g)">
                 <GegenstandBild :id="g.id" />
                 <span v-if="istNeu(g)" class="neu-marke">Neu</span>
                 <span v-if="!besitz.has(g.id)" class="schloss" aria-hidden="true">
@@ -194,7 +177,7 @@ async function zuruecksetzen() {
                 <strong>{{ g.name }}</strong>
                 <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ markeText(g) }}</span>
               </div>
-              <button v-if="!besitz.has(g.id) && g.quelle !== 'lootbox'" type="button" class="knopf knopf--rand" @click="imShopAnsehen(g)">Im Shop ansehen</button>
+              <button v-if="!besitz.has(g.id) && g.quelle !== 'lootbox'" type="button" class="knopf knopf--shop" @click="imShopAnsehen(g)">Im Shop ansehen</button>
               <span v-else-if="!besitz.has(g.id)" class="knopf knopf--rand">{{ gesperrtText(g) }}</span>
               <span v-else-if="gespeichert?.[g.kategorie] === g.id" class="knopf knopf--rand knopf--aktiv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Ausgerüstet</span>
               <button v-else type="button" class="knopf" @click="ausruesten(g)">Ausrüsten</button>
@@ -211,15 +194,7 @@ async function zuruecksetzen() {
 
     <PasswortAendern v-if="kind" class="abschnitt" />
 
-    <div v-if="vorschauLook" class="fenster" @click.self="vorschauSchliessen">
-      <div class="fenster__box" role="dialog" aria-modal="true" aria-labelledby="vorschau-titel" :style="vorschauBreite ? { width: `min(${vorschauBreite + 32}px, 100%)` } : undefined">
-        <div class="fenster__kopf">
-          <h2 id="vorschau-titel">Aufgabenseite: {{ vorschauName }}</h2>
-          <button type="button" class="knopf knopf--leise" @click="vorschauSchliessen">Schliessen</button>
-        </div>
-        <AufgabenVorschau :look="vorschauLook" />
-      </div>
-    </div>
+    <KaufFenster v-if="ansehen && start" :gegenstand="ansehen" :start="start" :gratis="false" :beschaeftigt="false" nur-ansehen :im-besitz="besitz.has(ansehen.id)" :ausgeruestet="gespeichert?.[ansehen.kategorie] === ansehen.id" @zu="ansehen = null" @ausruesten="ausruestenAusFenster" @im-shop="imShopAnsehen(ansehen)" />
 
     <div v-if="geaendert" class="anprobe" role="status">
       <span>Du probierst gerade etwas an. Es ist noch nicht gespeichert.</span>
@@ -290,6 +265,9 @@ h2 { margin: 0; font-size: var(--text-abschnitt); letter-spacing: 0; font-weight
 .knopf--leise { background: none; box-shadow: none; border: 1px solid var(--sammlung-rand); color: var(--farbe-text-leise); }
 .knopf--rand { background: none; box-shadow: none; border: 1px solid var(--sammlung-rand); color: var(--farbe-text-leise); cursor: default; }
 .knopf--rand:active { transform: none; }
+.knopf--shop { background: color-mix(in srgb, var(--farbe-akzent) 14%, transparent); border: 1px solid var(--farbe-akzent); box-shadow: 0 3px 0 color-mix(in srgb, var(--farbe-akzent) 35%, transparent); color: var(--farbe-akzent); transition: background 0.15s, transform 0.1s; }
+.knopf--shop:hover { background: color-mix(in srgb, var(--farbe-akzent) 26%, transparent); }
+.knopf--shop:active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--farbe-akzent) 35%, transparent); }
 .knopf--aktiv { border-color: var(--farbe-akzent); color: var(--farbe-akzent); }
 .zurueck { align-self: flex-start; margin-top: 4px; }
 .leer { margin: 0; color: var(--farbe-text-leise); font-size: 14px; }
