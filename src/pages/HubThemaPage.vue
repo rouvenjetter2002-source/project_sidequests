@@ -18,6 +18,7 @@ import {
   hubKursLaden,
   hubThemaLaden,
   leererEntwurf,
+  neuKurz,
   zahlMitEinheit,
   type AufgabenEntwurf,
   type HubAufgabe,
@@ -100,7 +101,7 @@ function neu() {
 
 function artGewaehlt(id: string) {
   const art = AUFGABENARTEN.find((x) => x.id === id)
-  if (!art?.fertig || (art.id !== 'auswahl' && art.id !== 'stimmt' && art.id !== 'zahl')) return
+  if (!art?.fertig) return
   artWahlOffen.value = false
   const start = leererEntwurf(art.id)
   /* Neue Aufgaben bekommen die Stufe, die gerade gefiltert ist */
@@ -221,7 +222,7 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.neu">Richtig: {{ neuKurz(a.neu) }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
               </button>
               <span class="knoepfe-klein">
                 <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">

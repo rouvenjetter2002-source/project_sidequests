@@ -10,6 +10,7 @@ const gut: AufgabenEntwurf = {
   richtig: 0,
   mischen: true,
   stimmt: null,
+  neu: null,
   zahlWert: '',
   zahlEinheit: '',
   zahlToleranz: '',

@@ -90,6 +90,19 @@
   --bild-feld-hoehe: 200px;
   --bild-vorschau-hoehe: 220px;
   --zahl-feld-breite: 9rem;
+  --wort-feld-breite: 14rem;
+  /* Verbinden: Farben der Zahlenmarken */
+  --verbinden-farbe-1: #b07d00;
+  --verbinden-farbe-2: #1f6fb5;
+  --verbinden-farbe-3: #a63d78;
+  --verbinden-farbe-4: #2f7d48;
+  --verbinden-farbe-5: #6c47b8;
+  --verbinden-farbe-6: #b84e1a;
+  --verbinden-marke-text: #ffffff;
+  /* Stelle im Bild */
+  --bildstelle-rand: #ffffff;
+  --bildstelle-schatten: rgba(0, 0, 0, 0.6);
+  --bildstelle-gebiet: rgba(60, 180, 100, 0.25);
   --abstand-code: 0.08em;
   --zeilenhoehe-eng: 1.1;
   --zeilenhoehe-normal: 1.5;

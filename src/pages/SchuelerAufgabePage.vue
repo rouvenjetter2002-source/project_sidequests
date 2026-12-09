@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, lernzielVon, liesZahl, zahlStimmt, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
+import { api, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type Runde, type RundenErgebnis, type Stufe } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
+import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -446,6 +447,13 @@ function nurZahlZeichen(e: Event) {
   freiMeldung.value = ''
 }
 
+/** Eine der 8 weiteren Aufgabenarten wurde geprüft (nur ein Versuch) */
+function eigeneAbgabe(res: Pruefung) {
+  if (phase.value !== 'frage') return
+  versuchRueck.value = res.rueck
+  antworten(res.richtig ? 0 : 1, document.querySelector<HTMLElement>('.karte'))
+}
+
 function freiEnter() {
   pruefenFrei(document.querySelector<HTMLElement>('.pruefen'))
 }
@@ -814,6 +822,7 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
+    if (aufgabe.value.eigeneArt) return
     if (aufgabe.value.freieZahl) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenFrei(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -874,6 +883,7 @@ const frageFaktor = computed(() => {
 const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
+  if (a.eigeneArt) return gewaehlt.value === a.richtig ? '' : versuchRueck.value
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
@@ -963,7 +973,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
 
-      <div v-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
+      <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
+        <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+      </div>
+
+      <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
         <div v-for="(br, k) in [aufgabe.eingabe2.a, aufgabe.eingabe2.b]" :key="k" class="paar">
           <span class="paar__vorher"><BruchText :text="`{${br.z}|${br.n}}`" /></span>
           <span class="paar__gleich" aria-hidden="true">=</span>
@@ -1636,6 +1650,29 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .eingabe--zwei { gap: 20px 56px; }
 .eingabe--frei { gap: 16px 28px; }
+/* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */
+.eingabe--art {
+  display: block;
+  margin-top: 12px;
+  --art-text: var(--aufg-frage-text);
+  --art-leise: rgba(255, 255, 255, 0.72);
+  --art-flaeche: rgba(255, 255, 255, 0.08);
+  --art-rand: rgba(255, 255, 255, 0.4);
+  --art-akzent: #47d1b2;
+  --art-auf-akzent: #05241c;
+  --art-ok: #2fe06b;
+  --art-fehler: #ff6b75;
+  --art-schrift: 22px;
+  --art-haken: 30px;
+  --art-marke: 30px;
+  --art-punkt: 22px;
+  --art-bild-hoehe: 340px;
+  --art-gruppe-hoehe: 120px;
+  --art-platz: 120px;
+}
+.eingabe--art :deep(.pruefen) { min-height: 52px; font-size: 22px; }
+.eingabe--art :deep(.karte), .eingabe--art :deep(.wahl) { min-height: 52px; font-size: 22px; }
+.eingabe--art :deep(.feld), .eingabe--art :deep(.luecke--feld) { font-size: 22px; }
 .feld--frei { width: 220px; }
 .einheit { margin-left: 12px; font-size: 30px; font-weight: 700; color: var(--aufg-frage-text); }
 .frei-meldung { flex-basis: 100%; margin: 0; text-align: center; font-size: 18px; font-weight: 700; color: var(--aufg-falsch-ring); }

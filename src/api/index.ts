@@ -86,6 +86,7 @@ export {
   ANTWORTEN_MIN,
   HINWEISE_MAX,
 } from './hubAufgaben'
+export * from './arten'
 export {
   EINHEIT_MAX,
   FEHLER_ZAHLEN_MAX,

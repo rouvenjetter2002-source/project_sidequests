@@ -3,6 +3,7 @@
   Nur über src/api/index.ts verwenden, nie direkt aus einer Seite.
 */
 import { zahlMitEinheit } from './zahlEingabe'
+import { istNeueArt, neuAusDb, neuKurz, type NeueArtId } from './arten'
 import type { Api } from './index'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
@@ -252,7 +253,7 @@ export interface EchterEigenerKurs {
     name: string
     aufgaben: {
       id: string
-      art: 'auswahl' | 'stimmt' | 'zahl'
+      art: 'auswahl' | 'stimmt' | 'zahl' | NeueArtId
       stufe: number
       frage: string
       inhalt: {
@@ -264,6 +265,8 @@ export interface EchterEigenerKurs {
         einheit?: string
         toleranz?: number
         fehler?: { wert: number; text: string }[]
+        /* Die 8 weiteren Arten haben eigene Felder, siehe arten.ts */
+        [feld: string]: unknown
       }
       hinweise: string[]
       erklaerung: string
@@ -299,6 +302,31 @@ export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<stri
       for (const a of t.aufgaben) {
         const bildUrl = a.bild ? adressen.get(a.bild.pfad) : undefined
         const fotoUrl = a.erklaerungBild ? adressen.get(a.erklaerungBild.pfad) : undefined
+        /* Die 8 weiteren Arten: die Seite zeigt den Baustein ArtAufgabe, «antworten» hat nur die Lösung als Text */
+        if (istNeueArt(a.art)) {
+          if (a.art === 'bildstelle' && !bildUrl) continue
+          aufgabenPool.push({
+            id: a.id,
+            themaId: t.id,
+            stufe: Math.min(7, Math.max(1, a.stufe)) as Stufe,
+            frage: a.frage,
+            bild: null,
+            antworten: [{ text: neuKurz(neuAusDb(a.art, a.inhalt)), feedback: '' }],
+            richtig: 0,
+            mischen: false,
+            eigeneArt: { art: a.art, inhalt: a.inhalt, bild: a.art === 'bildstelle' && a.bild && bildUrl ? { url: bildUrl, alt: a.bild.alt } : null },
+            erklaerung: {
+              schritte: [],
+              merke: a.erklaerung,
+              merkeTitel: 'Erklärung',
+              merkeBild: null,
+              ...(a.erklaerungBild && fotoUrl ? { merkeFoto: { url: fotoUrl, alt: a.erklaerungBild.alt } } : {}),
+              kontrolle: null,
+            },
+            hinweise: a.hinweise,
+          })
+          continue
+        }
         aufgabenPool.push({
           id: a.id,
           themaId: t.id,

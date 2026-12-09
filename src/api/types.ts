@@ -1,4 +1,5 @@
 /* Datentypen der Plattform. Später kommen dieselben Daten aus Supabase. */
+import type { NeueArtId } from './arten'
 
 export type Id = string
 
@@ -379,6 +380,8 @@ export interface Aufgabe {
   faerben?: AufgabeFaerben
   /** Zahl-eingeben-Aufgabe der Lehrperson (eigene Kurse): Das Kind tippt eine Zahl (Punkt und Komma gelten beide). «antworten» enthält nur die richtige Lösung als Text. */
   freieZahl?: AufgabeFreieZahl
+  /** Eine der 8 weiteren Aufgabenarten der Lehrperson (Wort, Mehrfachauswahl, …): die Seite zeigt den Baustein ArtAufgabe */
+  eigeneArt?: { art: NeueArtId; inhalt: unknown; bild: { url: string; alt: string } | null }
   /** Zahlenstrahl-Aufgabe: Das Kind tippt auf den richtigen Strich. «antworten» enthält nur die richtige Lösung als Text. */
   strahl?: AufgabeStrahl
   /** Ordnen-Aufgabe: Das Kind tippt die Brüche in der richtigen Reihenfolge an (vom kleinsten zum grössten). «antworten» enthält nur die richtige Reihenfolge als Text. */
