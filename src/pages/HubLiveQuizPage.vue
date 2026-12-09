@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: Live-Quiz. Starten, Lobby, Fragen, Auswertung, Rangliste. Die Kinder machen auf ihrem Gerät mit. */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
@@ -317,6 +317,13 @@ const ansicht = computed(() => {
   if (s.status === 'auswertung') return `${phase.value === 'rangliste' ? 'rangliste' : 'ergebnis'}${s.nr}`
   return s.status
 })
+/* Tritt beim Zeichnen ein Fehler auf, zeigt die Tafel ihn an, statt leer zu bleiben */
+const anzeigeFehler = ref('')
+const neuLaden = () => window.location.reload()
+onErrorCaptured((e) => {
+  anzeigeFehler.value = e instanceof Error ? e.message : String(e)
+  return false
+})
 const countdown = computed(() => restSekunden(uhr.rest.value))
 /* Letzte 5 Sekunden der Frage: roter Rand pulsiert */
 const eilt = computed(() => stand.value?.status === 'frage' && !vorlauf.value && uhr.rest.value !== null && uhr.rest.value <= 5)
@@ -523,8 +530,9 @@ watch(
 
           <p v-if="abfrageFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Verbindung: {{ abfrageFehler }}</p>
 
+          <p v-if="anzeigeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Anzeige-Fehler: {{ anzeigeFehler }} <button type="button" @click="neuLaden">Seite neu laden</button></p>
+
           <main class="tafel-voll__inhalt">
-        <Transition name="ansicht" mode="out-in">
         <div :key="ansicht" class="ansicht">
         <!-- Lobby -->
         <div v-if="stand.status === 'lobby'" class="lobby">
@@ -608,7 +616,6 @@ watch(
         <p v-else class="leise" role="status">Einen Moment …</p>
         <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
         </div>
-        </Transition>
           </main>
 
           <nav class="steuerleiste" :class="{ 'steuerleiste--weg': !leisteSichtbar }" aria-label="Steuerung">
@@ -1073,13 +1080,12 @@ watch(
 @keyframes lichtblick-rein { from { opacity: 0; transform: translateY(0.8rem) scale(0.9); } }
 @media (prefers-reduced-motion: reduce) { .lichtblick { animation: none; } }
 
-/* ---------- Weiche Übergänge zwischen den Ansichten ---------- */
-.ansicht { display: flex; flex-direction: column; gap: 1.2rem; flex: 1; }
-.ansicht-enter-active { transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1); }
-.ansicht-leave-active { transition: opacity 0.25s ease, transform 0.25s ease; }
-.ansicht-enter-from { opacity: 0; transform: translateY(1.6rem) scale(0.98); }
-.ansicht-leave-to { opacity: 0; transform: translateY(-0.8rem) scale(0.99); }
-@media (prefers-reduced-motion: reduce) { .ansicht-enter-active, .ansicht-leave-active { transition: opacity 0.2s; } .ansicht-enter-from, .ansicht-leave-to { transform: none; } }
+/* ---------- Weiche Übergänge ----------
+   Die neue Ansicht gleitet ein (reine CSS-Animation). Absichtlich ohne «Transition mit Warten»:
+   Wechselt der Stand mitten im Übergang, könnte sonst die Tafel leer bleiben. */
+.ansicht { display: flex; flex-direction: column; gap: 1.2rem; flex: 1; animation: ansicht-rein 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes ansicht-rein { from { opacity: 0; transform: translateY(1.4rem) scale(0.985); } }
+@media (prefers-reduced-motion: reduce) { .ansicht { animation: none; } }
 
 /* ---------- Vollbild-Tafel ---------- */
 .tafel-voll {
