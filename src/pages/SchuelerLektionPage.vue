@@ -817,14 +817,7 @@ async function kontrolleFertig() {
           :auswertung="uPhase === 'richtig' || uPhase === 'loesung'"
           @antwort="(w: string) => (uAntwort = w)"
         />
-        <p v-if="uHinweise > 0 && uPhase !== 'richtig'" class="lek__rueck lek__rueck--hinweis">{{ uFrage.uebung.hinweise.slice(0, uHinweise).join(' ') }}</p>
-        <p v-if="uPhase === 'richtig'" class="lek__rueck lek__rueck--richtig">Richtig. {{ uFrage.weg }}</p>
-        <p v-else-if="uPhase === 'tipp'" class="lek__rueck lek__rueck--falsch">Nicht ganz. {{ uFrage.uebung.hinweise[0] }}</p>
-        <p v-else-if="uPhase === 'loesung'" class="lek__rueck lek__rueck--falsch">Nicht ganz. {{ uFrage.weg }}</p>
-        <div v-if="uPhase === 'tipp' || uPhase === 'loesung'" class="lek__lehr lek__lehr--ruhig">
-          <button v-if="uFrage.uebung.erklaerung" type="button" class="lek__zweit" @click="uErklaerung = true">Erklärung ansehen</button>
-          <button v-else type="button" class="lek__zweit" @click="zusUebung = true">Zusammenfassung ansehen</button>
-        </div>
+        <p v-if="uHinweise > 0 && uPhase === 'frage'" class="lek__rueck lek__rueck--hinweis">{{ uFrage.uebung.hinweise.slice(0, uHinweise).join(' ') }}</p>
         <div v-if="uStand.kann" class="lek__kann" role="status">
           <b>Du kannst das.</b>
           <span>Die letzten Aufgaben waren richtig, auch die schweren.</span>
@@ -840,16 +833,36 @@ async function kontrolleFertig() {
           <span class="lek__lehr-stufe">Stufe {{ uStand.stufe }}</span>
         </div>
       </section>
-      <section v-if="uErklaerung && uFrage.uebung.erklaerung" class="lek__seite">
-        <ErklaerungsKarten :erklaerung="uFrage.uebung.erklaerung" :faktor="1" @fertig="uErklaerung = false" />
-      </section>
+      <Teleport to="body">
+        <div v-if="uErklaerung && uFrage.uebung.erklaerung" class="lek__schleier" role="dialog" aria-modal="true" aria-label="Erklärung">
+          <div class="lek__erklaerung">
+            <ErklaerungsKarten :erklaerung="uFrage.uebung.erklaerung" :faktor="1" @fertig="uErklaerung = false" />
+          </div>
+        </div>
+      </Teleport>
+      <div v-if="uPhase !== 'frage'" class="lek__leiste" :class="uPhase === 'richtig' ? 'lek__leiste--richtig' : 'lek__leiste--falsch'" role="status">
+        <span class="lek__leiste-kreis" aria-hidden="true">
+          <svg v-if="uPhase === 'richtig'" width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+          <svg v-else width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </span>
+        <div class="lek__leiste-titel">{{ uPhase === 'richtig' ? 'Richtig!' : 'Nicht ganz' }}</div>
+        <div class="lek__leiste-text">{{ uPhase === 'tipp' ? uFrage.uebung.hinweise[0] : uFrage.weg }}</div>
+        <div class="lek__leiste-rechts">
+          <button v-if="uPhase !== 'richtig' && uFrage.uebung.erklaerung" type="button" class="lek__erkl-knopf" @click="uErklaerung = true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
+            Erklärung ansehen
+          </button>
+          <button v-else-if="uPhase !== 'richtig'" type="button" class="lek__erkl-knopf" @click="zusUebung = true">Zusammenfassung ansehen</button>
+          <button v-if="uPhase !== 'tipp'" type="button" class="lek__weiter" @click="uWeiter">Weiter</button>
+        </div>
+      </div>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="uGenug">Genug geübt</button>
         <span class="lek__unten-mitte">
           <button v-if="uPhase === 'frage' || uPhase === 'tipp'" type="button" class="lek__zweit" :disabled="uHinweise >= uFrage.uebung.hinweise.length" @click="uHinweis">Hinweis</button>
         </span>
         <button v-if="uPhase === 'frage' || uPhase === 'tipp'" type="button" class="lek__weiter" :disabled="!istBeantwortet(uFrage, uAntwort)" @click="uPruefen">Prüfen</button>
-        <button v-else type="button" class="lek__weiter" @click="uWeiter">Weiter</button>
+        <span v-else />
       </footer>
       <section class="lek__seite zus zus--uebung">
         <div class="zus__eintrag">
@@ -1038,4 +1051,21 @@ button { font-family: inherit; cursor: pointer; }
   .lek__weiter, .lek__zweit { width: 100%; min-width: 0; }
   .lek__leiste-text { display: none; }
 }
+
+/* Üben: Rückmeldeleiste und Erklärungsfenster wie im Solo-Modus */
+.lek__leiste { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; box-sizing: border-box; padding: 14px 16px 14px 20px; border-radius: 12px; }
+.lek__leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
+.lek__leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
+.lek__leiste-kreis { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--aufg-frage-text); }
+.lek__leiste--richtig .lek__leiste-kreis { background: linear-gradient(180deg, var(--aufg-richtig-1), var(--aufg-richtig-2)); box-shadow: 0 4px 0 var(--aufg-richtig-kante); }
+.lek__leiste--falsch .lek__leiste-kreis { background: linear-gradient(180deg, var(--aufg-falsch-1), var(--aufg-falsch-2)); box-shadow: 0 4px 0 var(--aufg-falsch-kante); }
+.lek__leiste-titel { flex: none; font-size: 34px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.lek__leiste--richtig .lek__leiste-titel { color: var(--aufg-richtig); }
+.lek__leiste--falsch .lek__leiste-titel { color: var(--aufg-falsch); }
+.lek__leiste-text { flex: 1; min-width: 220px; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--aufg-leiste-text); text-wrap: pretty; }
+.lek__leiste-rechts { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lek__erkl-knopf { display: inline-flex; align-items: center; gap: 10px; height: 66px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); font: inherit; font-size: 22px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.lek__schleier { position: fixed; inset: 0; z-index: 100; display: flex; align-items: safe center; justify-content: center; padding: 24px; overflow-y: auto; background: var(--aufg-schleier); }
+.lek__erklaerung { width: min(900px, 100%); box-sizing: border-box; padding: 18px 26px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-gold-rand); box-shadow: var(--aufg-buehne-schatten); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+@media (max-width: 700px) { .lek__leiste-rechts, .lek__leiste-rechts > button { width: 100%; } .lek__leiste-titel { font-size: 28px; } .lek__schleier { padding: 8px; } .lek__erklaerung { padding: 12px; } }
 </style>
