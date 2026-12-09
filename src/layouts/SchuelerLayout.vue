@@ -38,7 +38,6 @@ const gehe = (ziel: string) => router.push(ziel)
 const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
   { id: 'start', label: 'Start', symbol: 'start', to: '/schueler' },
   { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
-  { id: 'fortschritt', label: 'Fortschritt', symbol: 'fortschritt', to: '/schueler/fortschritt' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
 ]

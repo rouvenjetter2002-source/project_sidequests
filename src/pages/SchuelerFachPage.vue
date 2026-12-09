@@ -102,6 +102,10 @@ function mathName(name: string): string {
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg></span>
       <span class="ap-text"><b>Duell</b><small>Gegen einen Mitschüler</small></span>
     </button>
+    <button type="button" class="ap-zeile" @click="gehe(`/schueler/fortschritt/${fach.fachId}/${offenThema.themaId}`)">
+      <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V11M12 21V4M19 21v-7" /></svg></span>
+      <span class="ap-text"><b>Fortschritt</b><small>Das kannst du schon</small></span>
+    </button>
   </AuswahlPopup>
   <div v-else-if="geladen && !fach" class="fehlt">
     <h1>Fach nicht gefunden</h1>
