@@ -1,12 +1,14 @@
 <script setup lang="ts">
-/* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Rangliste (Rangliste folgt) */
+/* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
-import KopierKnopf from '../components/ui/KopierKnopf.vue'
+import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
+import HubFortschrittReiter from '../components/hub/HubFortschrittReiter.vue'
+import HubRangliste from '../components/hub/HubRangliste.vue'
 import { hubKlasseLaden, type HubKlasse } from '../api'
 
 const route = useRoute()
@@ -38,17 +40,11 @@ const reiter = computed<Reiter[]>(() => {
   return [
     { id: 'schueler', label: 'Schüler', to: basis },
     { id: 'kurse', label: 'Kurse', to: `${basis}/kurse` },
+    { id: 'fortschritt', label: 'Fortschritt', to: `${basis}/fortschritt` },
     { id: 'rangliste', label: 'Rangliste', to: `${basis}/rangliste` },
   ]
 })
 const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
-
-const platzhalter: Record<string, string> = {
-  rangliste: 'Hier erscheint bald die Rangliste der Klasse.',
-}
-
-/* Anmelde-Link: öffnet die Anmeldung der Kinder gleich bei der Namenswahl dieser Klasse */
-const origin = window.location.origin
 </script>
 
 <template>
@@ -73,17 +69,13 @@ const origin = window.location.origin
     <template v-else>
       <div class="kopf">
         <h1>{{ klasse.name }}</h1>
-        <span class="code" :title="`Mit diesem Code melden sich die Kinder der Klasse ${klasse.name} an`">
-          Klassen-Code <strong>{{ klasse.code }}</strong>
-          <KopierKnopf :text="klasse.code" :label="`Code der Klasse ${klasse.name} kopieren`" />
-          <span class="link-name">Anmelde-Link</span>
-          <KopierKnopf :text="`${origin}/anmelden?code=${klasse.code}`" :label="`Anmelde-Link der Klasse ${klasse.name} kopieren`" />
-        </span>
+        <HubEinladen :klasse="klasse" />
       </div>
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" class="reiter" />
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" />
       <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
-      <p v-else class="leise">{{ platzhalter[aktiverReiter] }}</p>
+      <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
+      <HubRangliste v-else :klasse="klasse" />
     </template>
   </section>
 </template>
@@ -113,30 +105,6 @@ const origin = window.location.origin
 h1 {
   margin: 0;
   font-size: var(--text-seite);
-}
-
-.code {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  min-height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-1) 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text-leise);
-  font-size: var(--text-klein);
-}
-
-.link-name {
-  margin-left: var(--abstand-3);
-}
-
-.code strong {
-  color: var(--farbe-text);
-  letter-spacing: var(--abstand-code);
 }
 
 .reiter {

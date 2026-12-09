@@ -111,7 +111,7 @@ function rangAusThemen(liste: ThemaStand[]): Rang | null {
 
 /** Stand pro Thema, fest berechnet. Kinder mit Design-Vorgabe bekommen genau den vorgegebenen Rang. */
 function themenStand(s: Schueler, fachId: string): ThemaStand[] {
-  return themenStandBasis(s, fachId).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)
+  return themenStandBasis(s, fachId).filter((t) => !fuerKindAusgeblendet(s.id, t.themaId)).map((t) => ueberschreibungen.get(`${s.id}:${t.themaId}`) ?? t)
 }
 
 /** Die Ausgangswerte der Beispiel-Kinder, damit «Neu angemeldet» wirklich von vorn beginnt */
@@ -271,6 +271,16 @@ export const ECHTES_KIND_ID = '8' /* = NEU_ANGEMELDET (weiter unten) */
 /** Eingeschaltete Grundkurse des echten Kindes; null = kein echtes Kind angemeldet */
 let echteGrundkurse: string[] | null = null
 
+/** Für das echte Kind ausgeblendet (pro Klasse von der Lehrperson eingestellt): Themen und einzelne Aufgaben */
+let ausgeblendetThemen = new Set<string>()
+let ausgeblendetAufgaben = new Set<string>()
+export function ausgeblendetSetzen(themenIds: Set<string>, aufgabenIds: Set<string>) {
+  ausgeblendetThemen = themenIds
+  ausgeblendetAufgaben = aufgabenIds
+}
+const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: string) =>
+  kindId === ECHTES_KIND_ID && (ausgeblendetThemen.has(themaId) || (aufgabeId !== undefined && ausgeblendetAufgaben.has(aufgabeId)))
+
 /** Stand eines Themas für das echte Kind setzen */
 export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent: number) {
   const thema = themen.find((t) => t.id === themaId)
@@ -301,6 +311,8 @@ export interface EchterEigenerKurs {
   id: string
   name: string
   farbe: KursFarbe
+  /** Gesetzt bei einem Begleit-Kurs: seine Themen erscheinen im Grundkurs statt als eigener Kurs */
+  grundkurs?: string | null
   themen: {
     id: string
     name: string
@@ -331,9 +343,11 @@ export interface EchterEigenerKurs {
 
 /** Kennungen der eigenen Kurse, die gerade für das echte Kind in faecher, themen und aufgabenPool stehen */
 const echteEigeneKurse = new Set<string>()
+/** Eigene Themen der Lehrperson, die in einem Grundkurs stehen (Kennungen der Themen) */
+const echteBegleitThemen = new Set<string>()
 
 function eigeneKurseEntfernen() {
-  const themaIds = new Set(themen.filter((t) => echteEigeneKurse.has(t.fachId)).map((t) => t.id))
+  const themaIds = new Set(themen.filter((t) => echteEigeneKurse.has(t.fachId) || echteBegleitThemen.has(t.id)).map((t) => t.id))
   const behalte = <T,>(liste: T[], weg: (x: T) => boolean) => {
     for (let i = liste.length - 1; i >= 0; i--) if (weg(liste[i] as T)) liste.splice(i, 1)
   }
@@ -341,6 +355,7 @@ function eigeneKurseEntfernen() {
   behalte(themen, (t) => themaIds.has(t.id))
   behalte(aufgabenPool, (a) => themaIds.has(a.themaId))
   echteEigeneKurse.clear()
+  echteBegleitThemen.clear()
 }
 
 /** Eigene Kurse aus der Datenbank übernehmen (vor echtenStandSetzen aufrufen) */
@@ -348,10 +363,13 @@ function eigeneKurseEntfernen() {
 export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<string, string> = new Map()) {
   eigeneKurseEntfernen()
   for (const k of kurse) {
-    echteEigeneKurse.add(k.id)
-    faecher.push({ id: k.id, name: k.name, istEigenerKurs: true, farbe: k.farbe, von: null })
+    if (!k.grundkurs) {
+      echteEigeneKurse.add(k.id)
+      faecher.push({ id: k.id, name: k.name, istEigenerKurs: true, farbe: k.farbe, von: null })
+    }
     for (const t of k.themen) {
-      themen.push({ id: t.id, fachId: k.id, name: t.name })
+      if (k.grundkurs) echteBegleitThemen.add(t.id)
+      themen.push({ id: t.id, fachId: k.grundkurs ?? k.id, name: t.name })
       for (const a of t.aufgaben) {
         const bildUrl = a.bild ? adressen.get(a.bild.pfad) : undefined
         const fotoUrl = a.erklaerungBild ? adressen.get(a.erklaerungBild.pfad) : undefined
@@ -417,10 +435,12 @@ function istEchterEigenerKurs(fachId: string): boolean {
 export function echtenStandEntfernen() {
   eigeneKurseEntfernen()
   echteGrundkurse = null
+  ausgeblendetSetzen(new Set(), new Set())
   for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${ECHTES_KIND_ID}:`)) ueberschreibungen.delete(k)
   const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
   const anfang = anfangsWerte.get(ECHTES_KIND_ID)
   if (kind && anfang) kind.sterne = anfang.sterne
+  echtenSpielstandEntfernen()
 }
 
 function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
@@ -922,9 +942,9 @@ export const dummyApi: Api = {
     const gewaehlt = istMix ? null : fach.themen.find((t) => t.themaId === themaId)
     if (!istMix && !gewaehlt) return kopie(null)
     const themaIds = new Set(istMix ? fach.themen.map((t) => t.themaId) : [themaId])
-    const pool = aufgabenPool.filter((a) => themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
+    const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
-    const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
+    const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
     const stufe = nurStufe ?? (istMix ? (Math.min(...fach.themen.map((t) => t.stufe)) as Stufe) : gewaehlt!.stufe)
     const sicherheit = sicherheitVon(s.id, themaIds)
@@ -945,8 +965,8 @@ export const dummyApi: Api = {
       coins: s.coins,
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,
-      erklaerungFaktor: einstellungVon(s.klasseId).erklaerungFaktor,
-      erklaerungPflicht: einstellungVon(s.klasseId).erklaerungPflicht,
+      erklaerungFaktor: einstellungFuer(s).erklaerungFaktor,
+      erklaerungPflicht: einstellungFuer(s).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
       alleGeloest: pool.length > 0 && frisch.length === 0,
       istMix: istMix || !!nurBisStufe,
@@ -1136,4 +1156,121 @@ export const dummyApi: Api = {
     }
     return fertig()
   },
+}
+
+/* ------------------------------------------------------------------
+   Spielstand des echten Kindes: kommt aus der Datenbank (siehe echtesKind.ts).
+   Hier wird er in die Beispieldaten des Kindes «Neu angemeldet» gelegt und wieder herausgelesen.
+------------------------------------------------------------------ */
+
+/** Teile des Lernstands, wie sie in der Datenbank heissen */
+export type LernstandTeil = 'zuletzt' | 'lektionen' | 'lernziele' | 'antworten' | 'verwendet' | 'gesehen' | 'uebungstage'
+
+export interface EchterSpielstand {
+  coins: number
+  besitz: string[]
+  ausruestung: Partial<Ausruestung>
+  lernstand: Partial<Record<LernstandTeil, unknown>>
+  einstellung: KlassenEinstellung
+}
+
+/** Klassen-Einstellung des echten Kindes (null = keines angemeldet) */
+let echteEinstellung: KlassenEinstellung | null = null
+const einstellungFuer = (s: Schueler): KlassenEinstellung =>
+  s.id === ECHTES_KIND_ID && echteEinstellung ? echteEinstellung : einstellungVon(s.klasseId)
+
+const PRAEFIX = `${ECHTES_KIND_ID}:`
+/** Einträge «8:…» aus einer Sammlung als Objekt ohne Vorsilbe */
+const ohnePraefix = <T>(sammlung: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(sammlung).filter(([k]) => k.startsWith(PRAEFIX)).map(([k, v]) => [k.slice(PRAEFIX.length), v]))
+/** Alle Einträge «8:…» einer Sammlung löschen und durch neue ersetzen */
+function ersetzeMitPraefix<T>(sammlung: Record<string, T>, neu: Record<string, T>) {
+  for (const k of Object.keys(sammlung)) if (k.startsWith(PRAEFIX)) delete sammlung[k]
+  for (const [k, v] of Object.entries(neu)) sammlung[PRAEFIX + k] = v
+}
+const istObjekt = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x)
+const alsListe = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : [])
+
+/** Ein Teil des Lernstands des echten Kindes, so wie er gespeichert wird */
+export function echterLernstand(teil: LernstandTeil): unknown {
+  const id = ECHTES_KIND_ID
+  switch (teil) {
+    case 'zuletzt':
+      return zuletztStand[id] ?? []
+    case 'lektionen':
+      return Object.values(lektionStand).filter((l) => l.schuelerId === id)
+    case 'lernziele':
+      return ohnePraefix(lernzielStand)
+    case 'antworten':
+      return ohnePraefix(letzteAntworten)
+    case 'verwendet':
+      return [...(verwendet.get(id) ?? [])].slice(-1500)
+    case 'gesehen':
+      return erklaerungGesehen[id] ?? []
+    case 'uebungstage':
+      return (uebungstage[id] ?? []).slice(-400)
+  }
+}
+
+/** Spielstand aus der Datenbank übernehmen (beim Anmelden). Was fehlt, ist leer. */
+export function echtenSpielstandSetzen(stand: EchterSpielstand) {
+  const id = ECHTES_KIND_ID
+  const kind = schueler.find((x) => x.id === id)
+  const l = stand.lernstand
+  if (kind) {
+    kind.coins = stand.coins
+    kind.serie = 0
+  }
+  gekauft[id] = [...stand.besitz]
+  speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+  ausruestungen[id] = { ...stand.ausruestung }
+  speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+  zuletztStand[id] = alsListe<ZuletztEintrag>(l.zuletzt)
+  speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
+  for (const k of Object.keys(lektionStand)) if (k.startsWith(PRAEFIX)) delete lektionStand[k]
+  for (const lauf of alsListe<LektionLauf>(l.lektionen)) lektionStand[`${id}:${lauf.lektionId}:${lauf.niveau}`] = { ...lauf, schuelerId: id }
+  speichereJson(LEKTION_SCHLUESSEL, lektionStand)
+  ersetzeMitPraefix(lernzielStand, istObjekt(l.lernziele) ? (l.lernziele as Record<string, LernzielEintrag[]>) : {})
+  speichereJson(LERNZIEL_SCHLUESSEL, lernzielStand)
+  ersetzeMitPraefix(letzteAntworten, istObjekt(l.antworten) ? (l.antworten as Record<string, boolean[]>) : {})
+  speichereJson(ANTWORTEN_SCHLUESSEL, letzteAntworten)
+  verwendet.set(id, new Set(alsListe<string>(l.verwendet)))
+  speichereVerwendet()
+  erklaerungGesehen[id] = alsListe<string>(l.gesehen)
+  speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
+  uebungstage[id] = alsListe<string>(l.uebungstage)
+  speichereJson(TAGE_SCHLUESSEL, uebungstage)
+  echteEinstellung = { ...stand.einstellung }
+}
+
+/** Aktuelle Coins des echten Kindes */
+export const echteCoins = (): number => schueler.find((x) => x.id === ECHTES_KIND_ID)?.coins ?? 0
+
+/** Coins und Besitz des echten Kindes nach einer Antwort der Datenbank */
+export function echteCoinsSetzen(coins: number, besitz?: string[]) {
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  if (kind) kind.coins = coins
+  if (besitz) {
+    gekauft[ECHTES_KIND_ID] = [...besitz]
+    speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
+  }
+}
+
+/** Ausrüstung des echten Kindes, wie sie die Datenbank gespeichert hat */
+export function echteAusruestungSetzen(ausruestung: Partial<Ausruestung>) {
+  ausruestungen[ECHTES_KIND_ID] = { ...ausruestung }
+  speichereJson(AUSRUESTUNG_SCHLUESSEL, ausruestungen)
+}
+
+/** Echtes Kind abgemeldet: nichts von seinem Spielstand bleibt im Browser */
+function echtenSpielstandEntfernen() {
+  echteEinstellung = null
+  echtenSpielstandSetzen({ coins: 0, besitz: [], ausruestung: {}, lernstand: {}, einstellung: STANDARD_EINSTELLUNG })
+  echteEinstellung = null
+  const anfang = anfangsWerte.get(ECHTES_KIND_ID)
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  if (kind && anfang) {
+    kind.coins = anfang.coins
+    kind.serie = anfang.serie
+  }
 }

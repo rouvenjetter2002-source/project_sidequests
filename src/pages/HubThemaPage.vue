@@ -3,11 +3,14 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
+import AppMenue from '../components/ui/AppMenue.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
 import {
+  type AusblendArt,
   artName,
   AUFGABENARTEN,
   entwurfKopie,
@@ -196,6 +199,9 @@ watch(
   },
   { immediate: true },
 )
+/* Für welche Klassen sichtbar? (Fenster) */
+const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 </script>
 
 <template>
@@ -235,7 +241,6 @@ watch(
       />
 
       <template v-else>
-        <p class="leise unter-titel">Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart.</p>
         <p v-if="aufgaben.length === 0" class="leise">Noch keine Aufgaben. Klicke auf «Neue Aufgabe», um die erste zu erstellen.</p>
         <template v-else>
           <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Stufe filtern" class="filter" />
@@ -244,19 +249,19 @@ watch(
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
-                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.neu">Richtig: {{ neuKurz(a.neu) }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }} · {{ a.antworten.length }} Antworten</template><template v-if="a.bild || a.erklaerungBild"> · mit Bild</template><template v-if="a.hinweise.length"> · {{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</template></span>
+                <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.neu">Richtig: {{ neuKurz(a.neu) }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }}</template></span>
               </button>
-              <span class="knoepfe-klein">
-                <button type="button" class="rund" :aria-label="`Aufgabe kopieren: ${a.frage}`" title="Kopieren" @click="kopieren(a)">
-                  <AppIcon name="kopieren" :size="18" />
-                </button>
-                <button type="button" class="rund" :aria-label="`Aufgabe bearbeiten: ${a.frage}`" title="Bearbeiten" @click="bearbeiten(a)">
-                  <AppIcon name="stift" :size="18" />
-                </button>
-                <button type="button" class="rund rund--gefahr" :aria-label="`Aufgabe löschen: ${a.frage}`" title="Löschen" @click="zuLoeschen = a; loeschFehler = ''">
-                  <AppIcon name="papierkorb" :size="18" />
-                </button>
-              </span>
+              <span v-if="a.bild || a.erklaerungBild" class="zeile__symbol" title="Mit Bild"><AppIcon name="bild" :size="18" /><span class="nur-vorlesen">Mit Bild</span></span>
+              <span v-if="a.hinweise.length" class="zeile__symbol" :title="a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise`"><AppIcon name="gluehbirne" :size="18" /><span class="nur-vorlesen">{{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</span></span>
+              <AppMenue
+                :label="`Weitere Aktionen: ${a.frage}`"
+                :punkte="[
+                  { id: 'kopieren', text: 'Kopieren', icon: 'kopieren' },
+                  { id: 'sichtbar', text: 'Für Klassen ausblenden', icon: 'auge' },
+                  { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
+                ]"
+                @waehle="(id) => (id === 'kopieren' ? kopieren(a) : id === 'sichtbar' ? (sichtbarFuer = { art: 'aufgabe', objekt: a.id, titel: 'Wer sieht diese Aufgabe?' }) : ((zuLoeschen = a), (loeschFehler = '')))"
+              />
             </li>
           </ol>
         </template>
@@ -280,6 +285,16 @@ watch(
             </button>
           </li>
         </ul>
+      </div>
+    </AppModal>
+
+    <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
+      <div v-if="sichtbarFuer" class="fenster-inhalt">
+        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <div class="knoepfe">
+          <AppButton text="Fertig" @click="sichtbarFuer = null" />
+        </div>
       </div>
     </AppModal>
 
@@ -327,6 +342,12 @@ watch(
 .zeile__knopf:focus-visible {
   outline: var(--fokus-rahmen);
   outline-offset: var(--fokus-abstand);
+}
+
+.zeile__symbol {
+  display: inline-flex;
+  flex: none;
+  color: var(--farbe-text-leise);
 }
 
 .stufe {

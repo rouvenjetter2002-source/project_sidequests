@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Rahmen des neuen Lehrer-Hubs: Kopfzeile mit Logo, Menü, Hilfe und Abmelden */
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import AppIcon from '../icons/AppIcon.vue'
 import AppModal from '../components/ui/AppModal.vue'
@@ -12,11 +12,30 @@ const router = useRouter()
 
 const menu = [
   { id: 'klassen', label: 'Klassen', to: '/lehrperson' },
-  { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrperson/live-quiz' },
   { id: 'kurse', label: 'Kurse', to: '/lehrperson/kurse' },
+  { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrperson/live-quiz' },
 ] as const
 
 const hilfeOffen = ref(false)
+
+/* Kurze Anleitung für die Seite, auf der man gerade ist (das Fragezeichen oben rechts) */
+const HILFE = {
+  klassen: ['Hier siehst du alle deine Klassen.', 'Mit «Neue Klasse» legst du eine an. Klicke auf eine Klasse, um ihre Kinder zu sehen.', 'Über «⋯» bearbeitest du eine Klasse.'],
+  klasse: ['Hier verwaltest du die Klasse.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter, im Reiter «Kurse», was die Klasse sieht. «Fortschritt» zeigt, wer wo steht und wer Hilfe braucht, die «Rangliste» zählt Sterne.', 'Mit «Kinder einladen» zeigst du den Klassen-Code und den Anmelde-Link.'],
+  kurse: ['Grundkurse gibt es für alle Klassen. Eigene Kurse siehst nur du.', 'Klicke auf einen Kurs, um seine Themen zu sehen.', 'In einem Thema erstellst du die Aufgaben.'],
+  kurs: ['Ein Kurs besteht aus Themen. Jedes Thema ist ein Lernziel.', 'Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.', 'Mit «Neues Thema» legst du ein Thema an.'],
+  thema: ['Hier stehen die Aufgaben dieses Themas.', 'Klicke auf eine Aufgabe, um sie zu bearbeiten.', 'Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart, danach füllst du das Formular aus. Rechts siehst du, wie es das Kind sieht.'],
+  'live-quiz': ['Beim Live-Quiz spielen alle Kinder einer Klasse gleichzeitig auf ihrem Gerät.', 'Wähle Klasse, Thema, Anzahl Fragen und Zeit, dann starte das Quiz.', 'Aus eigenen Kursen kommen Auswahl-, Stimmt- und Mehrfachauswahl-Aufgaben, aus den Grundkursen alle Aufgaben, bei denen man eine Antwort antippt. Du siehst, wer schon geantwortet hat, und am Ende die Rangliste. Es gibt dafür keine Coins und keine Sterne.'],
+} as const
+
+const hilfeText = computed(() => {
+  const pfad = route.path
+  if (pfad.includes('/thema/')) return HILFE.thema
+  if (/\/kurse\/[^/]+$/.test(pfad)) return HILFE.kurs
+  if (pfad.includes('/klasse/')) return HILFE.klasse
+  const m = route.meta.menu
+  return m === 'kurse' ? HILFE.kurse : m === 'live-quiz' ? HILFE['live-quiz'] : HILFE.klassen
+})
 
 async function abmelden() {
   await meldeLehrpersonAb()
@@ -61,8 +80,8 @@ async function abmelden() {
       <RouterView />
     </main>
 
-    <AppModal v-model:offen="hilfeOffen" titel="Hilfe">
-      <p>Hier steht später eine kurze Anleitung zum Lehrer-Hub.</p>
+    <AppModal v-model:offen="hilfeOffen" titel="So geht es hier">
+      <p v-for="satz in hilfeText" :key="satz" class="hilfe-satz">{{ satz }}</p>
     </AppModal>
   </div>
 </template>
@@ -150,7 +169,11 @@ async function abmelden() {
 .inhalt {
   max-width: var(--breite-inhalt);
   margin: 0 auto;
-  padding: var(--abstand-5);
+  padding: var(--abstand-6) var(--abstand-5);
+}
+
+.hilfe-satz {
+  margin: 0 0 var(--abstand-3);
 }
 
 @media (max-width: 760px) {

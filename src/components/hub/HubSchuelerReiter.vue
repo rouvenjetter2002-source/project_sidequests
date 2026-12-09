@@ -9,6 +9,9 @@ import KopierKnopf from '../ui/KopierKnopf.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
+  coinsBetrag,
+  hubCoinsGeben,
+  hubCoinsLaden,
   gleicherName,
   passtZurSuche,
   initialBereinigen,
@@ -49,14 +52,16 @@ function hilfeVon(id: string): HilfeEintrag | undefined {
 async function laden() {
   ladeFehler.value = ''
   try {
-    const [inKlasse, alle, klassen, braucht] = await Promise.all([
+    const [inKlasse, alle, klassen, braucht, kontostaende] = await Promise.all([
       hubSchuelerLaden(props.klasse.id),
       hubSchuelerLaden(),
       hubKlassenLaden(),
-      /* Ohne Hilfe-Angaben geht die Liste trotzdem */
+      /* Ohne Hilfe-Angaben und Coins geht die Liste trotzdem */
       hubHilfeLaden().catch(() => []),
+      hubCoinsLaden().catch(() => new Map<string, number>()),
     ])
     hilfe.value = braucht
+    coins.value = kontostaende
     schueler.value = inKlasse
     alleKinder.value = alle
     alleKlassen.value = klassen
@@ -79,7 +84,7 @@ function klassenNamen(ids: string[]): string {
 }
 
 /* ---------- Ein Fenster für alle Aktionen ---------- */
-type Art = 'neu' | 'bestehende' | 'passwort' | 'klassen' | 'loeschen'
+type Art = 'neu' | 'bestehende' | 'passwort' | 'klassen' | 'coins' | 'loeschen'
 const fensterOffen = ref(false)
 const art = ref<Art>('neu')
 const kind = ref<HubSchueler | null>(null)
@@ -97,6 +102,8 @@ const fensterTitel = computed(() => {
       return `Neues Passwort für ${name}`
     case 'klassen':
       return `Klassen von ${name}`
+    case 'coins':
+      return `Coins für ${name}`
     case 'loeschen':
       return `${name} löschen?`
   }
@@ -113,6 +120,8 @@ function oeffne(neueArt: Art, fuer: HubSchueler | null = null) {
   versucht.value = false
   zuletzt.value = null
   neuesPasswort.value = null
+  betrag.value = ''
+  gegeben.value = null
   auswahl.value = neueArt === 'klassen' && fuer ? [...fuer.klassen] : []
   suche.value = ''
   fensterOffen.value = true
@@ -215,6 +224,29 @@ function klassenSpeichern() {
   })
 }
 
+/* ---------- Coins ---------- */
+/** Coins pro Kind (Kennung → Coins) */
+const coins = ref(new Map<string, number>())
+const coinsVon = (id: string) => coins.value.get(id) ?? 0
+const betrag = ref('')
+/** Nach dem Speichern: so viele wurden gegeben (negativ: abgezogen) */
+const gegeben = ref<number | null>(null)
+
+function coinsSpeichern() {
+  const k = kind.value
+  if (!k) return
+  const zahl = coinsBetrag(betrag.value)
+  if (typeof zahl === 'string') {
+    fehler.value = zahl
+    return
+  }
+  return ausfuehren(async () => {
+    const neu = await hubCoinsGeben(k.id, zahl)
+    coins.value = new Map(coins.value).set(k.id, neu)
+    gegeben.value = zahl
+  })
+}
+
 /* ---------- Löschen ---------- */
 const andereKlassenDesKindes = computed(() =>
   kind.value ? kind.value.klassen.filter((id) => id !== props.klasse.id) : [],
@@ -267,6 +299,7 @@ function schuelerText(anzahl: number): string {
             <th scope="col">Name</th>
             <th scope="col">Benutzername</th>
             <th scope="col">Passwort</th>
+            <th scope="col" class="zahl">Coins</th>
             <th scope="col"><span class="unsichtbar">Aktionen</span></th>
           </tr>
         </thead>
@@ -290,10 +323,12 @@ function schuelerText(anzahl: number): string {
               </span>
               <span v-else class="leise klein">vom Kind geändert</span>
             </td>
+            <td class="zahl">{{ coinsVon(s.id).toLocaleString('de-CH') }}</td>
             <td class="aktionen">
-              <AppButton text="Neues Passwort" groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
-              <AppButton text="Klassen" groesse="klein" variante="sekundaer" @click="oeffne('klassen', s)" />
-              <AppButton text="Löschen" groesse="klein" variante="gefahr" @click="oeffne('loeschen', s)" />
+              <AppButton :text="`Neues Passwort für ${anzeigename(s)}`" icon="schluessel" nur-icon groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
+              <AppButton text="Klassen" icon="gruppe" groesse="klein" variante="sekundaer" @click="oeffne('klassen', s)" />
+              <AppButton text="Coins" groesse="klein" variante="sekundaer" @click="oeffne('coins', s)" />
+              <AppButton :text="`${anzeigename(s)} löschen`" icon="papierkorb" nur-icon groesse="klein" variante="gefahr" @click="oeffne('loeschen', s)" />
             </td>
           </tr>
         </tbody>
@@ -435,6 +470,32 @@ function schuelerText(anzahl: number): string {
       </div>
 
       <!-- Löschen -->
+      <!-- Coins geben oder abziehen -->
+      <div v-else-if="art === 'coins' && kind" class="fenster">
+        <template v-if="gegeben !== null">
+          <p>
+            <strong>{{ anzeigename(kind) }}</strong>
+            {{ gegeben > 0 ? `hat ${gegeben.toLocaleString('de-CH')} Coins bekommen.` : `wurden ${(-gegeben).toLocaleString('de-CH')} Coins abgezogen.` }}
+            Neuer Kontostand: <strong>{{ coinsVon(kind.id).toLocaleString('de-CH') }} Coins</strong>.
+          </p>
+          <div class="knoepfe">
+            <AppButton text="Fertig" @click="fensterOffen = false" />
+          </div>
+        </template>
+        <form v-else novalidate @submit.prevent="coinsSpeichern">
+          <p>Im Moment hat {{ anzeigename(kind) }} <strong>{{ coinsVon(kind.id).toLocaleString('de-CH') }} Coins</strong>.</p>
+          <AppInput v-model="betrag" label="Wie viele Coins?" hinweis="Mit Minus abziehen, zum Beispiel -20" pflicht />
+          <p v-if="fehler" class="meldung" role="alert">
+            <AppIcon name="warnung" :size="18" />
+            {{ fehler }}
+          </p>
+          <div class="knoepfe">
+            <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
+            <AppButton :text="laeuft ? 'Einen Moment …' : 'Speichern'" typ="submit" :gesperrt="laeuft" />
+          </div>
+        </form>
+      </div>
+
       <div v-else-if="art === 'loeschen' && kind" class="fenster">
         <p>
           Möchtest du <strong>{{ anzeigename(kind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden
@@ -604,6 +665,22 @@ function schuelerText(anzahl: number): string {
 
 .fenster > p {
   margin: 0;
+}
+
+.fenster > form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-4);
+}
+
+.fenster > form > p {
+  margin: 0;
+}
+
+/* Zahlen rechtsbündig, Ziffern gleich breit */
+.zahl {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .zeile {

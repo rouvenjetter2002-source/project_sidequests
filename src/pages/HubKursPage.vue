@@ -5,8 +5,10 @@ import { useRoute } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
+  type AusblendArt,
   hubKursLaden,
   hubThemaErstellen,
   hubThemaLoeschen,
@@ -119,6 +121,9 @@ async function loeschen() {
     laeuft.value = false
   }
 }
+/* Für welche Klassen sichtbar? (Fenster) */
+const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
+const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
 </script>
 
 <template>
@@ -143,9 +148,6 @@ async function loeschen() {
         </h1>
         <AppButton text="Neues Thema" icon="plus" @click="oeffne(null)" />
       </div>
-      <p class="leise unter-titel">
-        Jedes Thema ist ein Lernziel. Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.
-      </p>
 
       <p v-if="ordnenFehler" class="meldung" role="alert">
         <AppIcon name="warnung" :size="18" />
@@ -167,6 +169,9 @@ async function loeschen() {
             <button type="button" class="rund" :disabled="i === themen.length - 1" :aria-label="`${t.name} nach unten schieben`" :title="'Nach unten'" @click="schiebe(i, 1)">
               <AppIcon name="pfeil-unten" :size="18" />
             </button>
+            <button type="button" class="rund" :aria-label="`Wer sieht ${t.name}?`" title="Für welche Klassen sichtbar" @click="sichtbarFuer = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }">
+              <AppIcon name="auge" :size="18" />
+            </button>
             <button type="button" class="rund" :aria-label="`${t.name} umbenennen`" title="Umbenennen" @click="oeffne(t)">
               <AppIcon name="stift" :size="18" />
             </button>
@@ -177,6 +182,16 @@ async function loeschen() {
         </li>
       </ol>
     </template>
+
+    <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
+      <div v-if="sichtbarFuer" class="fenster-inhalt">
+        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
+        <div class="knoepfe">
+          <AppButton text="Fertig" @click="sichtbarFuer = null" />
+        </div>
+      </div>
+    </AppModal>
 
     <AppModal v-model:offen="fensterOffen" :titel="fensterTitel">
       <div v-if="loeschenFragen && bearbeitet" class="fenster-inhalt">

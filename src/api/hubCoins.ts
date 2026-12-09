@@ -1,0 +1,29 @@
+/* Coins der Kinder im Lehrer-Hub: anzeigen und schenken (oder abziehen). Die Datenbank prüft, ob es die eigenen Kinder sind. */
+import { supabase } from './supabase'
+
+/** Höchstens so viele Coins auf einmal geben oder abziehen */
+export const COINS_MAX = 100000
+
+/** Coins aller eigenen Kinder: Kennung → Coins */
+export async function hubCoinsLaden(): Promise<Map<string, number>> {
+  const { data, error } = await supabase().rpc('hub_coins_liste')
+  if (error) throw new Error('Die Coins konnten nicht geladen werden.')
+  return new Map(((data as { schueler_id: string; coins: number }[] | null) ?? []).map((z) => [z.schueler_id, z.coins]))
+}
+
+/** Prüft die Eingabe. Gibt den Betrag zurück oder eine Fehlermeldung. */
+export function coinsBetrag(text: string): number | string {
+  const t = text.trim().replace(/[’'\s]/g, '')
+  if (!/^[+-]?\d+$/.test(t)) return 'Bitte gib eine ganze Zahl ein, zum Beispiel 50 oder -20.'
+  const zahl = Number(t)
+  if (zahl === 0) return 'Bitte gib eine Zahl ein, die nicht 0 ist.'
+  if (Math.abs(zahl) > COINS_MAX) return `Höchstens ${COINS_MAX.toLocaleString('de-CH')} Coins auf einmal.`
+  return zahl
+}
+
+/** Einem eigenen Kind Coins geben (negativ: abziehen). Gibt den neuen Kontostand zurück. */
+export async function hubCoinsGeben(schuelerId: string, betrag: number): Promise<number> {
+  const { data, error } = await supabase().rpc('hub_coins_geben', { p_schueler: schuelerId, p_betrag: betrag })
+  if (error || typeof data !== 'number') throw new Error('Die Coins konnten nicht gespeichert werden. Bitte versuche es nochmals.')
+  return data
+}

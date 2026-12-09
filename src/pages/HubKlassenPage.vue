@@ -5,7 +5,8 @@ import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
-import KopierKnopf from '../components/ui/KopierKnopf.vue'
+import AppMenue from '../components/ui/AppMenue.vue'
+import HubEinladen from '../components/hub/HubEinladen.vue'
 import {
   hubKlasseErstellen,
   hubKlasseLoeschen,
@@ -74,6 +75,11 @@ function oeffneBearbeiten(klasse: HubKlasse) {
   fensterOffen.value = true
 }
 
+function oeffneLoeschen(klasse: HubKlasse) {
+  oeffneBearbeiten(klasse)
+  loeschenFragen.value = true
+}
+
 function zuruecksetzen() {
   versucht.value = false
   fehler.value = ''
@@ -139,20 +145,18 @@ async function loeschen() {
           {{ hilfeText(hilfe.get(klasse.id) ?? 0) }}
         </p>
         <div class="kachel__fuss">
-          <span class="code" :title="`Mit diesem Code melden sich die Kinder der Klasse ${klasse.name} an`">
-            Code <strong>{{ klasse.code }}</strong>
-            <KopierKnopf :text="klasse.code" :label="`Code der Klasse ${klasse.name} kopieren`" />
-          </span>
+          <span class="einladen"><HubEinladen :klasse="klasse" /></span>
         </div>
-        <button
-          type="button"
-          class="kachel__stift"
-          :aria-label="`Klasse ${klasse.name} bearbeiten`"
-          :title="`Klasse ${klasse.name} bearbeiten`"
-          @click="oeffneBearbeiten(klasse)"
-        >
-          <AppIcon name="stift" :size="18" />
-        </button>
+        <div class="kachel__menue">
+          <AppMenue
+            :label="`Weitere Aktionen für Klasse ${klasse.name}`"
+            :punkte="[
+              { id: 'name', text: 'Umbenennen', icon: 'stift' },
+              { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
+            ]"
+            @waehle="(id) => (id === 'name' ? oeffneBearbeiten(klasse) : oeffneLoeschen(klasse))"
+          />
+        </div>
       </article>
 
       <button type="button" class="kachel kachel--neu" @click="oeffneNeu">
@@ -288,10 +292,11 @@ async function loeschen() {
 .kachel__name {
   display: block;
   padding-right: var(--hoehe-bedienelement);
-  font-size: var(--text-seite);
+  font-size: var(--text-kachel);
   font-weight: var(--gewicht-fett);
   line-height: var(--zeilenhoehe-eng);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .kachel__anzahl {
@@ -340,52 +345,17 @@ async function loeschen() {
   border-top: var(--linie-duenn) solid var(--farbe-linie);
 }
 
-.code {
+.einladen {
   position: relative;
   z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  min-height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-1) 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-seite);
-  color: var(--farbe-text-leise);
-  font-size: var(--text-klein);
 }
 
-.code strong {
-  color: var(--farbe-text);
-  letter-spacing: var(--abstand-code);
-}
-
-/* Stift oben rechts: liegt über dem Link der Kachel */
-.kachel__stift {
+/* «⋯» oben rechts: liegt über dem Link der Kachel */
+.kachel__menue {
   position: absolute;
   top: var(--abstand-4);
   right: var(--abstand-4);
   z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--hoehe-bedienelement-klein);
-  height: var(--hoehe-bedienelement-klein);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text-leise);
-  cursor: pointer;
-}
-
-.kachel__stift:hover {
-  color: var(--farbe-text);
-  background: var(--farbe-flaeche-hover);
-}
-
-.kachel__stift:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
 }
 
 /* ---------- Kachel «Neue Klasse» ---------- */
