@@ -12,11 +12,11 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 const start = inject(startKey)
 
 /* Im Shop gibt es diese Bereiche */
-const BEREICHE: Kategorie[] = ['figur', 'hintergrund', 'rahmen', 'namen', 'effekt', 'sound']
+const BEREICHE: Kategorie[] = ['figur', 'fortschritt', 'hintergrund', 'rahmen', 'namen', 'effekt', 'sound']
 const tabs = KATEGORIEN.filter((k) => BEREICHE.includes(k.id))
 const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' }
 const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
-const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', sound: 'Sounds' }
+const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt: 'Fortschrittsbalken', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', sound: 'Sounds' }
 
 const tab = ref<Kategorie>('figur')
 const filter = ref<Seltenheit | 'alle'>('alle')
@@ -127,7 +127,7 @@ async function feierAusruesten() {
         </li>
       </ul>
       <p v-else class="leer">{{ waren.length === 0 && filter === 'alle' ? 'Hier kommt bald etwas dazu.' : 'Hier ist nichts in dieser Seltenheit.' }}</p>
-      <p v-if="info && waren.length" class="leer">{{ info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
+      <p v-if="info && waren.length" class="leer">{{ WORT[tab] ?? info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
     </div>
 
     <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" @zu="kaufen = null" @kaufen="jetztKaufen" />
