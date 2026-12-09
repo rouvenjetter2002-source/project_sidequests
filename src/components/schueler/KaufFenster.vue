@@ -105,7 +105,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__handy { pointer-events: none; display: flex; flex-direction: column; }
 .kauf__vorschau { position: relative; width: 100%; margin-bottom: 18px; }
 .kauf__buehne { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; pointer-events: none; }
-.kauf__weg { pointer-events: none; }
+.kauf__weg { pointer-events: none; flex: none; }
+/* Genau so hoch wie in der Aufgabe: die Bühne darf hier nicht schrumpfen */
+.kauf__weg :deep(.buehne:not(.buehne--hoch)) { flex: none; height: var(--hoehe-aufg-buehne); min-height: var(--hoehe-aufg-buehne); }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }
 .kauf__bild :deep(.bild) { position: absolute; inset: 0; }
 .kauf__fuss { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
