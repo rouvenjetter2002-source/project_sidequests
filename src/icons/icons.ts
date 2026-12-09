@@ -29,6 +29,7 @@ export const icons = {
   'art-gruppen': [{ tag: 'rect', attrs: { x: '3', y: '3', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '14', y: '3', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '3', y: '14', width: '7', height: '7', rx: '1' } }, { tag: 'rect', attrs: { x: '14', y: '14', width: '7', height: '7', rx: '1' } }],
   'art-bildstelle': [{ tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } }, p('M12 18s-4-3.5-4-7a4 4 0 0 1 8 0c0 3.5-4 7-4 7z'), { tag: 'circle', attrs: { cx: '12', cy: '11', r: '1.5' } }],
   'art-zahlenstrahl': [p('M2 12h20'), p('M6 9v6'), p('M12 9v6'), p('M18 9v6')],
+  gluehbirne: [p('M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'), p('M9 18h6'), p('M10 22h4')],
   mehr: [
     { tag: 'circle', attrs: { cx: '12', cy: '12', r: '1' } },
     { tag: 'circle', attrs: { cx: '19', cy: '12', r: '1' } },
