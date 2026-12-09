@@ -24,7 +24,7 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 
     <section class="zb__breit">
       <div class="zb__nr">1</div>
-      <h3>So liest du die Rechnung</h3>
+      <h3>Die Rechnung für Figur 4</h3>
       <HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :gruppen="true" />
       <div class="zb__teile" aria-label="Rechnung 3 mal 4 plus 1">
         <span class="zb__teil"><b>3</b><small>je Gruppe</small></span>
@@ -33,44 +33,20 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
         <span class="zb__op">+</span>
         <span class="zb__teil zb__teil--grau"><b>1</b><small>grau</small></span>
       </div>
-      <p class="zb__text">Lies die Rechnung so: «3 Hölzchen je Gruppe, mal 4 Gruppen, plus 1 graues». <b>3 mal 4</b> sind 12. Dazu kommt das graue Hölzchen: 12 + 1 = <b>13</b>.</p>
-      <p class="zb__text">Wie bei 4 Schachteln mit je 3 Stiften und 1 Stift extra.</p>
+      <p class="zb__rechnung">3 · 4 + 1 = 12 + 1 = <b>13</b></p>
     </section>
 
     <section class="zb__breit">
       <div class="zb__nr">2</div>
-      <h3>Eine Figur weit weg: nichts legen, nur rechnen</h3>
-      <p class="zb__text">Frage dich zwei Dinge:</p>
-      <ol class="zb__schritte">
-        <li>Wie viele Hölzchen hat <b>eine Gruppe</b>? Hier: 3.</li>
-        <li>Wie viele <b>Gruppen</b> hat die Figur? Figur 6 hat 6 Gruppen.</li>
-      </ol>
-      <p class="zb__rechnung">3 · 6 + 1 = 18 + 1 = <b>19</b></p>
-      <p class="zb__text">Die Nummer der Figur ist die Zahl der Gruppen. Rechne zuerst das Mal, dann + 1.</p>
+      <h3>Tabelle mit Rechnung</h3>
+      <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" :rechnung="true" />
     </section>
 
     <section class="zb__breit">
       <div class="zb__nr">3</div>
-      <h3>Stimmt das? «Figur 5 hat 3 · 5 = 15 Hölzchen.»</h3>
-      <p class="zb__text">Rechne selber und vergleiche:</p>
-      <p class="zb__rechnung">3 · 5 + 1 = 15 + 1 = <b>16</b></p>
-      <p class="zb__text">Es sind 16, nicht 15. Die Aussage ist <b class="zb__nein">falsch</b>. In der Aussage fehlt das graue Hölzchen.</p>
-    </section>
-
-    <section class="zb__breit">
-      <div class="zb__nr">4</div>
-      <h3>Tabelle mit Rechnung</h3>
-      <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" :rechnung="true" />
-      <p class="zb__text">Rechne jede Rechnung aus. Das Ergebnis schreibst du unter die Figur.</p>
-    </section>
-
-    <section class="zb__breit">
-      <div class="zb__nr">5</div>
-      <h3>Der Term für jede Figur</h3>
-      <p class="zb__text">Eine Gruppe hat 3 Hölzchen. Es sind n Gruppen, dazu kommt 1 graues Hölzchen.</p>
+      <h3>Der Term</h3>
       <p class="zb__rechnung"><b>3n+1</b></p>
-      <p class="zb__text">In Worten: Hölzchen pro Gruppe, mal Nummer der Figur, plus 1.</p>
-      <p class="zb__text">Für n setzt du die Nummer der Figur ein. Bei Figur 5: 3 · 5 + 1 = <b>16</b>.</p>
+      <p class="zb__text">n ist die Nummer der Figur. Figur 5: 3 · 5 + 1 = <b>16</b></p>
     </section>
   </article>
 
@@ -93,55 +69,13 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
         <span class="zb__plus zb__plus--gross">+3</span>
         <div class="zb__fig"><b>13 Hölzchen</b><HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :hell="4" /><small>Figur 4</small></div>
       </div>
-      <p class="zb__text">Du nimmst die Zahl der Figur davor: <b>10</b>. Dazu kommen die neuen Hölzchen: <b>+3</b>.</p>
       <p class="zb__rechnung">10 + 3 = <b>13</b></p>
     </section>
 
     <section class="zb__breit">
       <div class="zb__nr">2</div>
-      <h3>Eine Figur weit weg: Wie viele Hölzchen hat Figur 6?</h3>
-      <p class="zb__text">Du musst nicht alle Figuren legen. Gehe Schritt für Schritt von Figur 3 aus. Jeder Schritt ist +3.</p>
-      <div class="zb__kette">
-        <template v-for="(n, k) in [3, 4, 5, 6]" :key="n">
-          <span v-if="k > 0" class="zb__plus">+3</span>
-          <span class="zb__zahl" :class="{ 'zb__zahl--ziel': n === 6 }"><b>{{ hoelzchenAnzahl('quadrate', n) }}</b><small>Figur {{ n }}</small></span>
-        </template>
-      </div>
-      <p class="zb__text">Du hast 3 Schritte gemacht. Figur 6 hat <b>19 Hölzchen</b>.</p>
-      <p class="zb__text">Eine Abkürzung für später: 3 Schritte mit je +3 sind 9. Dann 10 + 9 = 19.</p>
-    </section>
-
-    <section class="zb__breit">
-      <div class="zb__nr">3</div>
-      <h3>Stimmt das? «Figur 5 hat 16 Hölzchen.»</h3>
-      <p class="zb__text">Rechne selber, bis du bei Figur 5 bist, und vergleiche:</p>
-      <div class="zb__kette">
-        <template v-for="(n, k) in [3, 4, 5]" :key="n">
-          <span v-if="k > 0" class="zb__plus">+3</span>
-          <span class="zb__zahl" :class="{ 'zb__zahl--ziel': n === 5 }"><b>{{ hoelzchenAnzahl('quadrate', n) }}</b><small>Figur {{ n }}</small></span>
-        </template>
-      </div>
-      <p class="zb__text">Du hast 16 gerechnet. In der Aussage steht auch 16. Gleich: <b class="zb__ja">Ja</b></p>
-      <p class="zb__text">Würde dort 15 stehen, wäre es nicht gleich: <b class="zb__nein">Nein</b>.</p>
-    </section>
-
-    <section class="zb__breit">
-      <div class="zb__nr">4</div>
       <h3>Tabelle</h3>
       <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" />
-      <p class="zb__text">Von Zahl zu Zahl kommt immer +3 dazu. Eine Zahl fehlt? Nimm die Zahl links davon und rechne +3.</p>
-    </section>
-
-    <section class="zb__breit">
-      <div class="zb__nr">5</div>
-      <h3>Auch ohne Bilder</h3>
-      <div class="zb__kette">
-        <template v-for="(w, k) in [3, 6, 9]" :key="w">
-          <span v-if="k > 0" class="zb__plus">+3</span>
-          <span class="zb__zahl"><b>{{ w }}</b><small>Figur {{ k + 1 }}</small></span>
-        </template>
-      </div>
-      <p class="zb__text">Eine Zahlenfolge funktioniert gleich: Wie viel kommt dazu? Dann rechnest du weiter.</p>
     </section>
 
   </article>
