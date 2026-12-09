@@ -5,6 +5,7 @@
 import { aufgabenBilder } from '../assets/aufgaben'
 import { hubBildAdressen } from './hubBilder'
 import { supabase } from './supabase'
+import type { Erklaerung } from './types'
 
 export type QuizStatus = 'lobby' | 'frage' | 'auswertung' | 'ende'
 
@@ -47,6 +48,21 @@ export interface QuizLehrerStand {
   verteilung: Record<string, number> | null
   richtigAnzahl: number | null
   teilnehmer: QuizTeilnehmer[]
+  /** Coins für Platz 1, 2 und 3 */
+  belohnung: [number, number, number]
+  /** Erklärung zur aktuellen Frage (nur in der Auswertung, null = keine hinterlegt) */
+  erklaerung: Erklaerung | null
+  /** Sehen die Kinder die Erklärung gerade? */
+  erklaerungOffen: boolean
+  /** Die ersten drei Plätze (nur am Ende) */
+  podest: QuizPodestPlatz[] | null
+}
+
+export interface QuizPodestPlatz {
+  platz: number
+  name: string
+  punkte: number
+  coins: number
 }
 
 export interface QuizKindStand {
@@ -66,6 +82,12 @@ export interface QuizKindStand {
   rang: number
   teilnehmerZahl: number
   beste: { name: string; punkte: number }[] | null
+  belohnung: [number, number, number]
+  /** Erscheint, sobald die Lehrperson die Erklärung zeigt */
+  erklaerung: Erklaerung | null
+  podest: QuizPodestPlatz[] | null
+  /** Coins, die dieses Kind am Ende bekommen hat (nur am Ende) */
+  coinsErhalten: number | null
 }
 
 export interface QuizAktiv {
@@ -98,6 +120,15 @@ export const quizStarten = (klasseId: string, themaId: string, anzahl: number, s
 /** Quiz mit fertig ausgewählten Fragen (Grundkurse), siehe hubQuizGrund.ts */
 export const quizStartenMitFragen = (klasseId: string, thema: string, sekunden: number, fragen: unknown[]) =>
   aufrufen<string>('hub_quiz_starten_fragen', { p_klasse: klasseId, p_thema: thema, p_sekunden: sekunden, p_fragen: fragen })
+/** Coins für Platz 1, 2 und 3 (nur solange das Quiz in der Lobby ist) */
+export const quizBelohnungSetzen = (quizId: string, coins: [number, number, number]) =>
+  aufrufen<void>('hub_quiz_belohnung_setzen', { p_quiz: quizId, p_platz1: coins[0], p_platz2: coins[1], p_platz3: coins[2] })
+/** Erklärungen in der Reihenfolge der Fragen (null = keine Erklärung) */
+export const quizErklaerungenSetzen = (quizId: string, liste: (Erklaerung | null)[]) =>
+  aufrufen<void>('hub_quiz_erklaerungen_setzen', { p_quiz: quizId, p_liste: liste })
+/** Erklärung der aktuellen Frage für alle Kinder zeigen oder verstecken (nur in der Auswertung) */
+export const quizErklaerungZeigen = (quizId: string, zeigen: boolean) =>
+  aufrufen<void>('hub_quiz_erklaerung_zeigen', { p_quiz: quizId, p_zeigen: zeigen })
 export const quizWeiter = (quizId: string) => aufrufen<void>('hub_quiz_weiter', { p_quiz: quizId })
 export const quizBeenden = (quizId: string) => aufrufen<void>('hub_quiz_beenden', { p_quiz: quizId })
 export const quizLehrerStand = (quizId: string) => aufrufen<QuizLehrerStand>('hub_quiz_lehrer_stand', { p_quiz: quizId })

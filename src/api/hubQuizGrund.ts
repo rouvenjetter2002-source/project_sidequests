@@ -5,7 +5,7 @@
 */
 import { aufgabenPool } from './dummyAufgaben'
 import { api } from './index'
-import type { Aufgabe, Id } from './types'
+import type { Aufgabe, Erklaerung, Id } from './types'
 import { mischen } from './arten'
 
 export interface QuizGrundFrage {
@@ -13,6 +13,8 @@ export interface QuizGrundFrage {
   antworten: string[]
   richtig: number
   bild: { svg: string; alt: string } | { name: string; alt: string } | null
+  /** Die Erklärung der Aufgabe (wird nicht an die Datenbank der Frage geschickt, sondern separat gespeichert) */
+  erklaerung: Erklaerung | null
 }
 
 /** Eignet sich die Aufgabe fürs Live-Quiz? (Antworten wählen, nur Text, Frage und Bild nicht zu lang) */
@@ -46,6 +48,7 @@ export function grundkursFragen(themaId: Id, anzahl: number, stufe: number | nul
       frage: a.frage.trim(),
       antworten: reihe.map((i) => (a.antworten[i] as { text: string }).text.trim()),
       richtig: reihe.indexOf(a.richtig),
+      erklaerung: a.erklaerung && a.erklaerung.schritte?.length > 0 && JSON.stringify(a.erklaerung).length <= 35000 ? a.erklaerung : null,
       bild: a.bild ? (a.bild.svg ? { svg: a.bild.svg, alt: a.bild.alt } : { name: a.bild.name as string, alt: a.bild.alt }) : null,
     })
     if (ergebnis.length >= anzahl) break

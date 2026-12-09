@@ -20,7 +20,9 @@ import {
   QUIZ_ANZAHL,
   QUIZ_SEKUNDEN,
   quizBeenden,
+  quizBelohnungSetzen,
   quizBildAdresse,
+  quizErklaerungenSetzen,
   quizGrundkursThemen,
   quizHilfeText,
   quizLehrerStand,
@@ -31,6 +33,7 @@ import {
   zeitAnteil,
   type HubKlasse,
   type HubKurs,
+  type Erklaerung,
   type HubThema,
 } from '../api'
 
@@ -57,6 +60,12 @@ const grundThemaId = ref('')
 const stufe = ref('alle')
 const stufenOptionen = [{ id: 'alle', label: 'Alle Stufen' }, ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stufe ${n}` }))]
 const anzahl = ref('10')
+/* Coins für Platz 1, 2 und 3 */
+const COINS_WAHL = [0, 5, 10, 15, 20, 30, 50].map((n) => ({ id: String(n), label: String(n) }))
+const coins1 = ref('20')
+const coins2 = ref('10')
+const coins3 = ref('5')
+const belohnungText = computed(() => `Platz 1: ${coins1.value}, Platz 2: ${coins2.value}, Platz 3: ${coins3.value} Coins`)
 const sekunden = ref('20')
 const ladeFehler = ref('')
 const startFehler = ref('')
@@ -109,8 +118,8 @@ watch(
   { immediate: true },
 )
 
-/* Ablauf in Schritten: Thema → (Stufe) → Fragen und Zeit → Start. Bei eigenen Kursen gibt es keinen Stufen-Schritt. */
-const schrittNamen = computed(() => (quelle.value === 'grund' ? ['Thema', 'Stufe', 'Fragen und Zeit', 'Start'] : ['Thema', 'Fragen und Zeit', 'Start']))
+/* Ablauf in Schritten: Thema → (Stufe) → Fragen und Zeit → Belohnung → Start. Bei eigenen Kursen gibt es keinen Stufen-Schritt. */
+const schrittNamen = computed(() => (quelle.value === 'grund' ? ['Thema', 'Stufe', 'Fragen und Zeit', 'Belohnung', 'Start'] : ['Thema', 'Fragen und Zeit', 'Belohnung', 'Start']))
 const schritt = ref(0)
 const aktuellerSchritt = computed(() => schrittNamen.value[Math.min(schritt.value, schrittNamen.value.length - 1)])
 const naechster = () => (schritt.value = Math.min(schritt.value + 1, schrittNamen.value.length - 1))
@@ -149,6 +158,7 @@ async function starten() {
   startFehler.value = ''
   try {
     let id: string
+    let erklaerungen: (Erklaerung | null)[] = []
     const gewaehlt = grundThemen.value.find((t) => t.id === grundThemaId.value)
     if (quelle.value === 'eigen' || gewaehlt?.eigen) {
       id = await quizStarten(klasseId.value, quelle.value === 'eigen' ? themaId.value : grundThemaId.value, Number(anzahl.value), Number(sekunden.value))
@@ -157,8 +167,17 @@ async function starten() {
       if (fragen.length === 0) throw new Error('Für diese Stufe gibt es in diesem Thema keine passenden Aufgaben. Wähle «Alle Stufen» oder eine andere Stufe.')
       const fach = GRUNDKURSE.find((g) => g.id === fachId.value)?.name ?? ''
       const thema = grundThemen.value.find((t) => t.id === grundThemaId.value)?.name ?? ''
-      id = await quizStartenMitFragen(klasseId.value, `${fach}: ${thema}`.slice(0, 60), Number(sekunden.value), fragen)
+      erklaerungen = fragen.map((f) => f.erklaerung)
+      id = await quizStartenMitFragen(
+        klasseId.value,
+        `${fach}: ${thema}`.slice(0, 60),
+        Number(sekunden.value),
+        fragen.map(({ erklaerung: _e, ...frage }) => frage),
+      )
     }
+    await quizBelohnungSetzen(id, [Number(coins1.value), Number(coins2.value), Number(coins3.value)])
+    /* Fehlt eine Erklärung oder klappt das Speichern nicht, läuft das Quiz trotzdem */
+    if (erklaerungen.some((e) => e)) await quizErklaerungenSetzen(id, erklaerungen).catch(() => undefined)
     await router.push({ query: { quiz: id } })
   } catch (e) {
     startFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
@@ -314,7 +333,25 @@ watch(
           </fieldset>
         </div>
 
-        <!-- 4. Start -->
+        <!-- 4. Belohnung -->
+        <div v-else-if="aktuellerSchritt === 'Belohnung'" class="schritt">
+          <h2>Wie viele Coins gibt es?</h2>
+          <p class="leise klein">Am Ende bekommen die ersten drei Plätze Coins. Wer gleich viele Punkte hat, bekommt gleich viele Coins. Wer keine Punkte hat, bekommt nichts.</p>
+          <fieldset class="gruppe">
+            <legend>Platz 1</legend>
+            <AppPillGroup v-model="coins1" :optionen="COINS_WAHL" label="Coins für Platz 1" />
+          </fieldset>
+          <fieldset class="gruppe">
+            <legend>Platz 2</legend>
+            <AppPillGroup v-model="coins2" :optionen="COINS_WAHL" label="Coins für Platz 2" />
+          </fieldset>
+          <fieldset class="gruppe">
+            <legend>Platz 3</legend>
+            <AppPillGroup v-model="coins3" :optionen="COINS_WAHL" label="Coins für Platz 3" />
+          </fieldset>
+        </div>
+
+        <!-- 5. Start -->
         <div v-else class="schritt">
           <h2>Bereit?</h2>
           <dl class="zusammen">
@@ -322,6 +359,7 @@ watch(
             <div><dt>Thema</dt><dd>{{ themaName }}</dd></div>
             <div v-if="quelle === 'grund'"><dt>Stufe</dt><dd>{{ stufeText }}</dd></div>
             <div><dt>Fragen</dt><dd>{{ anzahl }}, je {{ sekunden }} Sekunden</dd></div>
+            <div><dt>Coins</dt><dd>{{ belohnungText }}</dd></div>
           </dl>
           <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
         </div>
