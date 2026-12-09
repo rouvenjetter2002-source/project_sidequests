@@ -921,6 +921,8 @@ export type GrundlageSchritt =
 export interface GrundlageStand {
   i: number
   a: Record<string, number>
+  /** «Nochmal üben»: pro Frage, wie oft sie schon mit neuen Zahlen gewürfelt wurde (0 oder fehlt = die erste Fassung) */
+  v?: Record<string, number>
   /** Wie viele Hinweise pro Frage geöffnet wurden (bleiben stehen) */
   h?: Record<string, number>
   /** Angefangene Antworten: gelegte Hölzchen (Reihe aus 0 und 1) und eingetippter Text */

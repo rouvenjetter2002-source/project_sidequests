@@ -42,7 +42,9 @@ function nochmalUeben() {
   const ids = new Set(ungekonnt.value.flatMap((s) => [s.id, ...(s.nochmal ?? []).map((n) => n.id)]))
   const ohne = <T,>(o: Record<string, T> | undefined) => Object.fromEntries(Object.entries(o ?? {}).filter(([k]) => !ids.has(k)))
   const ziel = Math.max(0, flach.value.findIndex((e) => e.s.id === erste.id && !e.nochmal))
-  emit('stand', { ...props.stand, i: ziel, a: ohne(props.stand.a), h: ohne(props.stand.h), t: ohne(props.stand.t), ls: ohne(props.stand.ls) })
+  const v = { ...props.stand.v }
+  for (const st of ungekonnt.value) v[st.id] = (v[st.id] ?? 0) + 1
+  emit('stand', { ...props.stand, i: ziel, a: ohne(props.stand.a), h: ohne(props.stand.h), t: ohne(props.stand.t), ls: ohne(props.stand.ls), v })
 }
 
 interface Eintrag { s: GrundlageSchritt; nr: number; nochmal: boolean }

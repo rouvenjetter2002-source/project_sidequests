@@ -254,8 +254,57 @@ function zusUmschalten(id: string) {
 async function ladeGrundlage(id: string) {
   if (!lauf.value || !niveau.value) return
   if (lauf.value.grundlageSamen === undefined) await speichern({ grundlageSamen: Math.floor(Math.random() * 2147483647) + 1 })
-  grundlageSchritte.value = await api.getGrundlage(id, niveau.value, lauf.value.grundlageSamen ?? 1)
+  await baueGrundlage(id)
 }
+/** Woran man erkennt, ob zwei Fassungen einer Frage gleich sind (Fragetext, Antworten, Lösung, Lücken) */
+const schluessel = (st: GrundlageSchritt) => {
+  if (st.art === 'zeigen' || st.art === 'tabelle') return st.id
+  const teile: unknown[] = [st.frage]
+  if (st.art === 'frage') teile.push(st.optionen.map((o) => o.text).sort())
+  else if (st.art === 'luecken') teile.push(st.zahlen, st.leer)
+  else if (st.art === 'zahl' || st.art === 'legen') teile.push(st.soll, st.folge.form, st.folge.werte ?? [])
+  return JSON.stringify(teile)
+}
+/** Fragen, die das Kind nochmal üben muss, bekommen neue Zahlen und Formen (anderer Samen, immer eine andere Fassung als vorher); alles andere bleibt, wie es war */
+async function baueGrundlage(id: string) {
+  if (!lauf.value || !niveau.value) return
+  const nv = niveau.value
+  const samen = lauf.value.grundlageSamen ?? 1
+  const basis = await api.getGrundlage(id, nv, samen)
+  const runden = lauf.value.grundlagen?.[id]?.v ?? {}
+  const hoechste = Math.max(0, ...Object.values(runden))
+  const zwischenspeicher = new Map<number, GrundlageSchritt[]>()
+  const fassung = async (sm: number) => {
+    if (!zwischenspeicher.has(sm)) zwischenspeicher.set(sm, await api.getGrundlage(id, nv, sm))
+    return zwischenspeicher.get(sm) ?? []
+  }
+  const aus: GrundlageSchritt[] = []
+  for (const st of basis) {
+    let aktuell = st
+    const benutzt = new Set([schluessel(st)])
+    for (let r = 1; r <= (runden[st.id] ?? 0) && r <= hoechste; r++) {
+      let gefunden = aktuell
+      for (let k = 0; k < 14; k++) {
+        const kandidat = (await fassung((samen + (r * 17 + k) * 104729) % 2147483647 || 1)).find((x) => x.id === st.id)
+        if (kandidat && !benutzt.has(schluessel(kandidat))) {
+          gefunden = kandidat
+          break
+        }
+      }
+      aktuell = gefunden
+      benutzt.add(schluessel(aktuell))
+    }
+    aus.push(aktuell)
+  }
+  grundlageSchritte.value = aus
+}
+/** Wurden Fragen neu gewürfelt, werden die Schritte neu aufgebaut */
+watch(
+  () => JSON.stringify(lauf.value?.grundlagen?.[offeneGrundlage.value]?.v ?? {}),
+  () => {
+    if (ansicht.value === 'grundlage' && offeneGrundlage.value) void baueGrundlage(offeneGrundlage.value)
+  },
+)
 async function grundlageOeffnen(id: string) {
   await ladeGrundlage(id)
   offeneGrundlage.value = id
