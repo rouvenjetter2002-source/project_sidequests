@@ -37,16 +37,24 @@ const vorschauStart = computed<SchuelerStart>(() => {
   }
 })
 
-/* Die Vorschau ist die echte Spielerkarte in Originalgrösse (so wie im Profil), nur passend verkleinert */
-const BREITE = 1324
-const HOEHE = 410
+/* Die Vorschau ist die echte Spielerkarte genau so gross wie auf der Startseite (Breite der Seite, Höhe aus dem Design),
+   nur passend verkleinert, wenn das Fenster schmaler ist */
+function seitenBreite() {
+  const inhalt = document.querySelector('main.inhalt')
+  if (!inhalt) return 1184
+  const st = getComputedStyle(inhalt)
+  return Math.round(inhalt.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight)) || 1184
+}
+const BREITE = ref(seitenBreite())
+const HOEHE = ref(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hoehe-held')) || 380)
 const huelle = ref<HTMLElement | null>(null)
 const mass = ref(0.8)
 let beobachter: ResizeObserver | null = null
 onMounted(() => {
   if (!huelle.value) return
-  beobachter = new ResizeObserver(() => { if (huelle.value) mass.value = huelle.value.clientWidth / BREITE })
-  beobachter.observe(huelle.value)
+  const aussen = huelle.value.parentElement ?? huelle.value
+  beobachter = new ResizeObserver(() => { mass.value = Math.min(1, aussen.clientWidth / BREITE.value) })
+  beobachter.observe(aussen)
 })
 onBeforeUnmount(() => beobachter?.disconnect())
 
@@ -68,7 +76,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       </div>
 
       <div v-if="zeigtKarte && handy" class="kauf__handy"><HeldKarte :start="vorschauStart" /></div>
-      <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ height: `${HOEHE * mass}px` }">
+      <div v-else-if="zeigtKarte" ref="huelle" class="kauf__vorschau" :style="{ width: `${BREITE * mass}px`, height: `${HOEHE * mass}px` }">
         <div class="kauf__buehne" :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${mass})` }"><HeldKarte :start="vorschauStart" /></div>
       </div>
       <div v-else-if="gegenstand.kategorie === 'fortschritt'" class="kauf__weg">
@@ -117,7 +125,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__selten--legendaer { color: var(--seltenheit-legendaer); }
 .kauf__box::-webkit-scrollbar { display: none; }
 .kauf__handy { pointer-events: none; display: flex; flex-direction: column; }
-.kauf__vorschau { position: relative; width: 100%; margin-bottom: 18px; }
+.kauf__vorschau { position: relative; align-self: center; max-width: 100%; margin: 24px 0 44px; }
 .kauf__buehne { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; transform-origin: 0 0; pointer-events: none; }
 .kauf__weg { pointer-events: none; flex: none; }
 /* Genau so hoch wie in der Aufgabe: die Bühne darf hier nicht schrumpfen */
