@@ -988,6 +988,8 @@ export const dummyApi: Api = {
   aufgabeBeantwortet: (schuelerId, aufgabeId, coins, richtig, hilfe = false) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return Promise.resolve(0)
+    /* Eine richtige Antwort genügt: Flamme für heute, Serie steigt */
+    if (richtig) markiereUebung(s)
     const aufgabe = aufgabenPool.find((a) => a.id === aufgabeId)
     const themaId = aufgabe?.themaId
     const ziel = lernzielVon(aufgabe?.vorlage)
@@ -1137,7 +1139,6 @@ export const dummyApi: Api = {
     const prozent = gesamt === 0 ? 0 : Math.round((richtig / gesamt) * 100)
     const ergebnis: RundenErgebnis = { richtig, gesamt, prozent, coins, hinweise, nachtraeglich, stern: false, neueStufe: null, neuerRang: null, neueAbzeichen: [] }
     const abzeichenVorher = abzeichenFuer(s).map((a) => a.id)
-    markiereUebung(s)
     const fertig = () => {
       ergebnis.neueAbzeichen = abzeichenFuer(s).filter((a) => !abzeichenVorher.includes(a.id))
       return Promise.resolve(ergebnis)

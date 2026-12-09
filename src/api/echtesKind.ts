@@ -145,7 +145,7 @@ export function mitEchtemKind(basis: Api): Api {
       if (!echt(schuelerId)) return neu
       const [gutschrift] = await Promise.all([
         coins > 0 ? supabase().rpc('hub_coins_aufgabe', { p_coins: Math.min(11, Math.round(coins)) }) : null,
-        lernstandSpeichern('lernziele', 'antworten'),
+        richtig ? lernstandSpeichern('lernziele', 'antworten', 'uebungstage') : lernstandSpeichern('lernziele', 'antworten'),
       ])
       /* Die Datenbank hat das letzte Wort */
       if (gutschrift && !gutschrift.error && typeof gutschrift.data === 'number') {
