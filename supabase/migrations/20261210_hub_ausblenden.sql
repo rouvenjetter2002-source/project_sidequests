@@ -27,7 +27,7 @@ revoke all on public.klassen_ausgeblendet from anon, authenticated;
 grant select, delete on public.klassen_ausgeblendet to authenticated;
 grant insert (klasse_id, art, objekt) on public.klassen_ausgeblendet to authenticated;
 
--- Für das Kind: was ist in mindestens einer seiner Klassen ausgeblendet?
+-- Für das Kind: was ist in allen seinen Klassen ausgeblendet? (Ist es in einer Klasse sichtbar, bleibt es sichtbar.)
 create or replace function public.hub_kind_ausgeblendet()
 returns jsonb
 language sql
@@ -35,11 +35,16 @@ stable
 security definer
 set search_path = ''
 as $$
+  with meine as (
+    select ks.klasse_id from public.klassen_schueler ks where ks.schueler_id = (select auth.uid())
+  )
   select coalesce(jsonb_agg(jsonb_build_object('art', x.art, 'objekt', x.objekt)), '[]'::jsonb)
   from (
-    select distinct a.art, a.objekt
+    select a.art, a.objekt
     from public.klassen_ausgeblendet a
-    where a.klasse_id in (select ks.klasse_id from public.klassen_schueler ks where ks.schueler_id = (select auth.uid()))
+    where a.klasse_id in (select klasse_id from meine)
+    group by a.art, a.objekt
+    having count(*) = (select count(*) from meine)
   ) x;
 $$;
 
