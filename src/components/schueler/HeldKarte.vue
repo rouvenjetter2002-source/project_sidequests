@@ -227,7 +227,8 @@ const fensterPos = computed(() => ({
   color: transparent;
   filter: var(--name-gold-filter);
 }
-.name--schlicht, .name--glas-eis, .name--gold-metall { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
+.name--schlicht, .name--glas-eis { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
+.name--glas-eis :deep(img) { filter: drop-shadow(0 0.04em 0.05em rgba(0, 0, 0, 0.35)); }
 .name--neuling { font-size: 116px; }
 .zahlen { display: flex; gap: 34px; align-items: center; }
 .zahl { display: flex; align-items: center; gap: 10px; }

@@ -86,7 +86,6 @@ export const KATALOG: Gegenstand[] = [
   { id: 'rahmen-prisma', kategorie: 'rahmen', name: 'Prismakante', seltenheit: 'legendaer', quelle: 'shop', text: 'Die Farben fliessen sanft um die Karte.' },
   { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'selten', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
-  { id: 'namen-gold-metall', kategorie: 'namen', name: 'Gold', seltenheit: 'episch', quelle: 'shop', text: 'Dein Name aus glänzendem Gold mit feinen Verzierungen.' },
   { id: 'namen-glas-eis', kategorie: 'namen', name: 'Glas Eis', seltenheit: 'selten', quelle: 'shop', text: 'Dein Name aus dickem, durchsichtigem Eisglas.' },
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
@@ -117,7 +116,7 @@ export function darstellung(a: Ausruestung) {
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
     rahmen: a.rahmen.replace('rahmen-', ''),
-    namen: (a.namen === 'namen-glas-eis' ? 'glas-eis' : a.namen === 'namen-gold-metall' ? 'gold-metall' : 'schlicht') as NamenStil,
+    namen: (a.namen === 'namen-glas-eis' ? 'glas-eis' : 'schlicht') as NamenStil,
     effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
   }
 }
