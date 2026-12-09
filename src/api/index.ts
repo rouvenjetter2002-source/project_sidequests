@@ -10,7 +10,15 @@ export { lernzielVon, LERNZIELE } from './lernziele'
 export { istBeantwortet, istRichtig, loesungVon, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
 /* Neuer Lehrer-Hub: echtes Konto über Supabase */
-export { registriereLehrperson, meldeLehrpersonAn, meldeLehrpersonAb, aktuelleLehrperson } from './lehrerKonto'
+export {
+  registriereLehrperson,
+  meldeLehrpersonAn,
+  meldeLehrpersonAb,
+  aktuelleLehrperson,
+  schickePasswortLink,
+  linkFuerNeuesPasswortGueltig,
+  setzeNeuesPasswort,
+} from './lehrerKonto'
 export type { Lehrperson, Registrierung, RegistrierungsErgebnis } from './lehrerKonto'
 export { passwortRegeln, passwortGueltig, emailGueltig, nameGueltig } from './passwortRegeln'
 export type { PasswortRegel } from './passwortRegeln'

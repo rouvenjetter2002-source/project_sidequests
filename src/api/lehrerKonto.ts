@@ -40,6 +40,8 @@ function meldung(fehler: { code?: string; message?: string; status?: number }): 
     case 'user_already_exists':
     case 'email_exists':
       return 'Mit dieser E-Mail-Adresse gibt es schon ein Konto. Bitte melde dich an.'
+    case 'same_password':
+      return 'Das neue Passwort muss anders sein als das alte.'
     case 'weak_password':
       return 'Das Passwort ist zu schwach. Bitte beachte die Regeln.'
     case 'over_email_send_rate_limit':
@@ -83,6 +85,30 @@ export async function meldeLehrpersonAn(email: string, passwort: string): Promis
     throw new Error('Zu dieser E-Mail-Adresse gibt es kein Konto für Lehrpersonen.')
   }
   return person
+}
+
+/** Schickt eine E-Mail mit einem Link zum Festlegen eines neuen Passworts.
+    Supabase meldet nicht, ob es die Adresse gibt; so verrät die Seite das auch nicht. */
+export async function schickePasswortLink(email: string): Promise<void> {
+  const { error } = await supabase().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/lehrperson/neues-passwort`,
+  })
+  if (error) throw new Error(meldung(error))
+}
+
+/** Prüft, ob der Link aus der E-Mail gültig war. Supabase liest ihn selbst aus der Adresse. */
+export async function linkFuerNeuesPasswortGueltig(): Promise<boolean> {
+  const hinweise = new URLSearchParams(window.location.hash.slice(1))
+  if (hinweise.has('error') || hinweise.has('error_code')) return false
+  const { data } = await supabase().auth.getSession()
+  return data.session !== null
+}
+
+/** Speichert das neue Passwort der angemeldeten Lehrperson */
+export async function setzeNeuesPasswort(passwort: string): Promise<void> {
+  const { error } = await supabase().auth.updateUser({ password: passwort })
+  if (error) throw new Error(meldung(error))
+  gemerkt = null
 }
 
 export async function meldeLehrpersonAb(): Promise<void> {
