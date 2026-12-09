@@ -25,7 +25,8 @@ declare module 'vue-router' {
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/lehrperson' },
+    /* Die normale Adresse führt zur Anmeldung der Kinder; wer schon angemeldet ist, kommt von dort direkt weiter. Die Lehrpersonen gehen bewusst auf /lehrperson. */
+    { path: '/', redirect: '/anmelden' },
     /* Alte Adresse (blieb bei manchen Geräten gespeichert): leitet auf den alten Lehrer-Bereich um */
     { path: '/lehrer/:rest(.*)*', redirect: (to) => `/lehrperson-test/${[to.params.rest].flat().filter(Boolean).join('/')}` },
     {
