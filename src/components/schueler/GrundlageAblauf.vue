@@ -274,7 +274,7 @@ const zeigt = computed(() => schritt.value.art === 'zeigen' || schritt.value.art
 const haeppchen = computed<Haeppchen[]>(() => {
   const st = schritt.value
   if (!(st.art === 'zeigen' || st.art === 'tabelle') || (st.art === 'zeigen' && st.blatt)) return []
-  return st.haeppchen ?? st.unten.split(/(?<=[.!?])\s+/).map((text) => ({ text }))
+  return st.haeppchen ?? st.unten.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9])/).map((text) => ({ text }))
 })
 const sichtbar = ref(1)
 const saetze = computed(() => haeppchen.value.map((h) => h.text))
@@ -375,7 +375,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
       <ZusammenfassungBlatt v-if="schritt.art === 'zeigen' && schritt.blatt" :lernziel="schritt.blatt" />
 
       <template v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'">
-        <p class="ga__unten"><span v-for="(t, k) in sichtbarerText" :key="`${sichtbar}-${k}`" class="ga__satz" :class="{ 'ga__satz--neu': k === sichtbarerText.length - 1 }"><span v-for="(z, j) in t.split(/(?<=[.!?])\s+/)" :key="j" class="ga__zeile">{{ z }}</span></span></p>
+        <p class="ga__unten"><span v-for="(t, k) in sichtbarerText" :key="`${sichtbar}-${k}`" class="ga__satz" :class="{ 'ga__satz--neu': k === sichtbarerText.length - 1 }"><span v-for="(z, j) in t.split(/(?<=[.!?])\s+(?=[A-ZÄÖÜ0-9])/)" :key="j" class="ga__zeile">{{ z }}</span></span></p>
         <div v-if="jetztEingabe" class="ga__eingabe">
           <input class="ga__feld" type="text" inputmode="numeric" autocomplete="off" aria-label="Deine Antwort" :value="eingabeFertig ? (eingabeStand?.wert ?? '') : eingabeText" :disabled="eingabeFertig" @input="eingabeText = ($event.target as HTMLInputElement).value" @keydown.enter="eingabePruefen" />
           <span v-if="jetztEingabe.einheit" class="ga__einheit">{{ jetztEingabe.einheit }}</span>
