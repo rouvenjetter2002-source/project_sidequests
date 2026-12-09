@@ -51,7 +51,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
 </template>
 
 <style scoped>
-.rangliste { --rl-hoehe: 78px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
+.rangliste { --rl-hoehe: 104px; width: 100%; max-width: 72rem; margin-inline: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 0; min-width: 0; }
 .kopf { display: flex; align-items: baseline; gap: 36px; flex-wrap: wrap; }
 h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 800; }
 .reiter { display: flex; gap: 28px; }
@@ -88,8 +88,8 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
 .spalten__platz { text-align: center; }
 .spalten__sterne { text-align: right; padding-right: 26px; }
 
-.liste, .dein__liste { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
-.liste { padding: 2px 0 6px; }
+.liste, .dein__liste { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; }
+.liste { padding: 8px 0 8px; }
 
 .leise { margin: 6px 0 0; text-align: center; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 .dein { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 6px; padding: 26px 0 16px; margin-top: -12px; background: var(--rl-dein-hintergrund); }
@@ -101,7 +101,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
   .spalten > :nth-child(3) { display: none; }
   .kopf { gap: 10px 24px; }
   h1 { font-size: 30px; }
-  .rangliste { --rl-hoehe: 62px; padding-bottom: 28px; }
+  .rangliste { --rl-hoehe: 82px; padding-bottom: 28px; }
   .klasse { width: 100%; margin-left: 0; justify-content: space-between; }
 }
 </style>

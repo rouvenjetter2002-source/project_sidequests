@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
+import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import RahmenLicht from './RahmenLicht.vue'
 
 /* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
@@ -9,16 +10,16 @@ const props = defineProps<{ eintrag: RanglistenEintrag }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const rahmen = computed(() => (props.eintrag.rahmen && RAHMEN.includes(props.eintrag.rahmen) ? props.eintrag.rahmen : null))
-const bild = computed(() => (props.eintrag.hintergrund ? hintergrundBilder[props.eintrag.hintergrund] : undefined))
+/* Ohne eigenen Hintergrund bekommt jedes Kind aus seinem Namen immer dasselbe schöne Bild */
+const STANDARD = ['aurora', 'nebel', 'galaxie', 'tiefsee', 'wald', 'wellen', 'stadt', 'eishoehle']
+const bild = computed(() => {
+  if (props.eintrag.hintergrund) return hintergrundBilder[props.eintrag.hintergrund]
+  let h = 0
+  for (const c of props.eintrag.spielername) h = (h * 31 + c.charCodeAt(0)) % 997
+  return hintergrundBilder[STANDARD[h % STANDARD.length]]
+})
 const rangBild = computed(() => (props.eintrag.rang ? rangBilder[props.eintrag.rang.rang.toLowerCase()] : undefined))
 const leer = computed(() => props.eintrag.sterne === 0)
-const initiale = computed(() => props.eintrag.spielername.trim().charAt(0).toUpperCase())
-/* Jedes Kind bekommt aus seinem Namen immer dieselbe ruhige Farbe */
-const initialFarbe = computed(() => {
-  let h = 0
-  for (const c of props.eintrag.spielername) h = (h * 31 + c.charCodeAt(0)) % 360
-  return `linear-gradient(160deg, hsl(${h} 45% 38%), hsl(${(h + 40) % 360} 50% 22%))`
-})
 const platzArt = computed(() => (props.eintrag.platz <= 3 && !leer.value ? `platz--${props.eintrag.platz}` : ''))
 const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 </script>
@@ -34,7 +35,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
     <span class="spieler">
       <span class="karte" :class="[rahmen ? `rahmen-${rahmen}` : '', { 'rahmen-linie': rahmen && rahmen !== 'glas' }]">
         <span class="karte__fenster">
-          <span v-if="!eintrag.figur" class="karte__initial" :style="{ background: initialFarbe }">{{ initiale }}</span>
+          <FigurPlatzhalter v-if="!eintrag.figur" />
           <img v-else :src="figurKarten[eintrag.figur]" alt="" class="karte__figur" />
         </span>
         <RahmenLicht v-if="rahmen" />
@@ -51,10 +52,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
           <span class="rang__fach">{{ kurzName(eintrag.rang.fachName) }}</span>
         </span>
       </template>
-      <template v-else>
-        <img :src="rangBilder['bronze']" alt="" class="rang__bild rang__geist" />
-        <span class="rang__text"><span class="rang__leer">Noch kein Rang</span></span>
-      </template>
+
     </span>
 
     <span class="sterne">
@@ -108,7 +106,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .karte {
   position: relative;
   flex: 0 0 auto;
-  height: calc(var(--rl-hoehe, 74px) * 0.94);
+  height: calc(var(--rl-hoehe, 74px) * 1.1);
   aspect-ratio: 1440 / 1980;
   border-radius: 6% / 4.36%;
   background: var(--rl-karte-flaeche);
@@ -117,8 +115,6 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { width: 100%; height: 100%; object-fit: cover; display: block; }
-.karte__initial { display: grid; place-items: center; width: 100%; height: 100%; font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; color: rgba(255, 255, 255, 0.92); }
-.rang__geist { filter: grayscale(1) brightness(0.8); opacity: 0.3; }
 .zeile--leer .sterne { opacity: 0.55; }
 .zeile--leer .sterne__bild { filter: grayscale(1) brightness(0.9); }
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
@@ -139,6 +135,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 @media (max-width: 820px) {
   .rang { display: none; }
   .spieler { gap: 12px; }
+  .name { font-size: calc(var(--rl-hoehe, 74px) * 0.3); }
   .sterne { padding-right: 12px; gap: 6px; }
   .sterne__bild { width: 22px; height: 22px; }
   .sterne__zahl { font-size: 22px; }
