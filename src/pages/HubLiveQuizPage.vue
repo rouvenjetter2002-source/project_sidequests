@@ -6,6 +6,7 @@ import AppButton from '../components/ui/AppButton.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import BruchText from '../components/schueler/BruchText.vue'
+import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import { useAbfrage } from '../composables/abfrage'
 import {
   grundkursFragen,
@@ -22,6 +23,7 @@ import {
   quizBeenden,
   quizBelohnungSetzen,
   quizBildAdresse,
+  quizErklaerungZeigen,
   quizErklaerungenSetzen,
   quizGrundkursThemen,
   quizHilfeText,
@@ -212,12 +214,44 @@ async function beenden() {
   }
 }
 
+/* Erklärung zur aktuellen Frage: erscheint auf den Geräten aller Kinder */
+const erklaerungLaeuft = ref(false)
+async function erklaerungUmschalten() {
+  if (erklaerungLaeuft.value || !quizId.value || !stand.value) return
+  erklaerungLaeuft.value = true
+  steuerFehler.value = ''
+  try {
+    await quizErklaerungZeigen(quizId.value, !stand.value.erklaerungOffen)
+    await jetzt()
+  } catch (e) {
+    steuerFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+  } finally {
+    erklaerungLaeuft.value = false
+  }
+}
+
 function neuesQuiz() {
   router.replace({ query: {} })
 }
 
 /* ---------- Anzeige ---------- */
 const rangliste = computed(() => nachPunkten(stand.value?.teilnehmer ?? []))
+/* Platz nach Punkten: gleiche Punkte = gleicher Platz. Coins gibt es nur für Platz 1 bis 3 und nur mit Punkten. */
+const mitPlatz = computed(() =>
+  rangliste.value.map((t) => {
+    const platz = 1 + rangliste.value.filter((x) => x.punkte > t.punkte).length
+    const coins = t.punkte > 0 && platz <= 3 ? (stand.value?.belohnung?.[platz - 1] ?? 0) : 0
+    return { ...t, platz, coins }
+  }),
+)
+/* Podest: pro Platz (1 bis 3) die Kinder; Reihenfolge links 2, Mitte 1, rechts 3 */
+const podest = computed(() => {
+  const liste = stand.value?.podest ?? []
+  return [2, 1, 3]
+    .map((platz) => ({ platz, kinder: liste.filter((p) => p.platz === platz), coins: liste.find((p) => p.platz === platz)?.coins ?? 0 }))
+    .filter((e) => e.kinder.length > 0)
+})
+const uebrige = computed(() => mitPlatz.value.filter((t) => t.platz > 3 || t.punkte === 0))
 const hatGeantwortet = computed(() => rangliste.value.filter((t) => t.beantwortet).length)
 const countdown = computed(() => restSekunden(stand.value?.rest ?? null))
 const zeitBreite = computed(() => `${Math.round(zeitAnteil(stand.value?.rest ?? null, stand.value?.sekunden ?? 1) * 100)}%`)
@@ -403,7 +437,8 @@ watch(
         </div>
 
         <!-- Frage und Auswertung -->
-        <div v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage" class="buehne">
+        <div v-else-if="(stand.status === 'frage' || stand.status === 'auswertung') && stand.frage" class="spiel">
+         <div class="buehne">
           <div v-if="stand.status === 'frage'" class="zeit" role="timer" :aria-label="`Noch ${countdown} Sekunden`">
             <span class="zeit__zahl">{{ countdown }}</span>
             <span class="zeit__balken"><span class="zeit__fuell" :style="{ width: zeitBreite }" /></span>
@@ -427,19 +462,58 @@ watch(
           <p v-if="stand.status === 'frage'" class="zahl">{{ hatGeantwortet }} von {{ rangliste.length }} haben geantwortet</p>
           <template v-else>
             <p class="zahl">{{ stand.richtigAnzahl ?? 0 }} von {{ rangliste.length }} {{ (stand.richtigAnzahl ?? 0) === 1 && rangliste.length === 1 ? 'war' : 'waren' }} richtig</p>
-            <ol class="beste" aria-label="Die Besten bisher">
-              <li v-for="(t, i) in rangliste.slice(0, 5)" :key="t.id"><span class="beste__platz">{{ i + 1 }}</span> {{ t.name }} <span class="beste__punkte">{{ t.punkte }}</span></li>
-            </ol>
+            <div class="erklaerung-leiste">
+              <AppButton
+                v-if="stand.erklaerung"
+                :text="stand.erklaerungOffen ? 'Erklärung verstecken' : 'Erklärung zeigen'"
+                :variante="stand.erklaerungOffen ? 'sekundaer' : 'primaer'"
+                :gesperrt="erklaerungLaeuft"
+                @click="erklaerungUmschalten"
+              />
+              <p v-else class="leise klein">Zu dieser Frage gibt es keine Erklärung.</p>
+              <p v-if="stand.erklaerung && !stand.erklaerungOffen" class="leise klein">Die Erklärung erscheint dann auf den Geräten aller Kinder.</p>
+            </div>
+            <div v-if="stand.erklaerung && stand.erklaerungOffen" class="erklaerung">
+              <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" />
+            </div>
           </template>
+         </div>
+         <aside class="rang" aria-label="Rangliste">
+           <h2 class="rang__titel">Rangliste</h2>
+           <p v-if="mitPlatz.length === 0" class="leise klein">Noch niemand dabei.</p>
+           <ol class="rang__liste">
+             <li v-for="t in mitPlatz.slice(0, 10)" :key="t.id" class="rang__zeile" :class="{ [`rang__zeile--${t.platz}`]: t.platz <= 3 && t.punkte > 0 }">
+               <span class="beste__platz">{{ t.platz }}</span>
+               <span class="rang__name">{{ t.name }}</span>
+               <span v-if="stand.status === 'auswertung' && t.beantwortet === false" class="rang__stumm">–</span>
+               <span class="beste__punkte">{{ t.punkte }}</span>
+             </li>
+           </ol>
+           <p v-if="mitPlatz.length > 10" class="leise klein">und {{ mitPlatz.length - 10 }} weitere</p>
+           <p class="leise klein rang__belohnung">Coins am Ende: Platz 1: {{ stand.belohnung[0] }}, Platz 2: {{ stand.belohnung[1] }}, Platz 3: {{ stand.belohnung[2] }}</p>
+         </aside>
         </div>
 
         <!-- Ende -->
         <div v-else-if="stand.status === 'ende'" class="buehne">
-          <h2 class="frage">Rangliste</h2>
-          <p v-if="rangliste.length === 0" class="leise">Es hat niemand mitgemacht.</p>
-          <ol class="beste beste--gross" aria-label="Rangliste">
-            <li v-for="(t, i) in rangliste" :key="t.id"><span class="beste__platz">{{ i + 1 }}</span> {{ t.name }} <span class="beste__punkte">{{ t.punkte }}</span></li>
-          </ol>
+          <h2 class="frage">Das Podest</h2>
+          <p v-if="podest.length === 0" class="leise">Niemand hat Punkte geholt.</p>
+          <div v-else class="podest" aria-label="Die ersten drei Plätze">
+            <div v-for="e in podest" :key="e.platz" class="podest__platz" :class="`podest__platz--${e.platz}`">
+              <ul class="podest__kinder">
+                <li v-for="k in e.kinder" :key="k.name">{{ k.name }} <span class="leise">{{ k.punkte }}</span></li>
+              </ul>
+              <p v-if="e.coins > 0" class="podest__coins">+{{ e.coins }} Coins</p>
+              <div class="podest__sockel"><span>{{ e.platz }}</span></div>
+            </div>
+          </div>
+          <template v-if="uebrige.length > 0">
+            <h3 class="rang__titel">Alle anderen</h3>
+            <ol class="beste" aria-label="Alle anderen">
+              <li v-for="t in uebrige" :key="t.id"><span class="beste__platz">{{ t.platz }}</span> {{ t.name }} <span class="beste__punkte">{{ t.punkte }}</span></li>
+            </ol>
+          </template>
+          <p v-if="podest.length > 0" class="leise klein">Die Coins sind den Kindern gutgeschrieben.</p>
         </div>
 
         <p v-if="steuerFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ steuerFehler }}</p>
@@ -789,6 +863,137 @@ watch(
 .beste__punkte {
   margin-left: auto;
   font-weight: var(--gewicht-fett);
+}
+
+/* ---------- Rangliste neben der Frage ---------- */
+.spiel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--quiz-rangliste-breite);
+  gap: var(--abstand-4);
+  align-items: start;
+}
+
+.rang {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+}
+
+.rang__titel {
+  margin: 0;
+  font-size: var(--text-gross);
+}
+
+.rang__liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rang__zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  padding: var(--abstand-1) var(--abstand-2);
+  border-radius: var(--radius-klein);
+}
+
+.rang__zeile--1 { background: color-mix(in srgb, var(--rang-3) 22%, transparent); }
+.rang__zeile--2 { background: color-mix(in srgb, var(--rang-2) 18%, transparent); }
+.rang__zeile--3 { background: color-mix(in srgb, var(--rang-1) 22%, transparent); }
+
+.rang__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rang__stumm {
+  margin-left: auto;
+  color: var(--farbe-text-leise);
+}
+
+.rang__stumm + .beste__punkte {
+  margin-left: var(--abstand-2);
+}
+
+.rang__belohnung {
+  padding-top: var(--abstand-2);
+  border-top: var(--linie-duenn) solid var(--farbe-rand);
+}
+
+.erklaerung-leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-3);
+}
+
+.erklaerung {
+  width: 100%;
+}
+
+/* ---------- Podest am Ende ---------- */
+.podest {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--abstand-3);
+  align-self: stretch;
+}
+
+.podest__platz {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-2);
+  max-width: 14rem;
+  text-align: center;
+}
+
+.podest__kinder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-gross);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.podest__coins {
+  font-weight: var(--gewicht-fett);
+  color: var(--farbe-warn);
+}
+
+.podest__sockel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--farbe-seite);
+  font-size: var(--text-kachel);
+  font-weight: var(--gewicht-fett);
+}
+
+.podest__platz--1 .podest__sockel { height: var(--quiz-podest-1); background: var(--rang-3); }
+.podest__platz--2 .podest__sockel { height: var(--quiz-podest-2); background: var(--rang-2); }
+.podest__platz--3 .podest__sockel { height: var(--quiz-podest-3); background: var(--rang-1); }
+
+@media (max-width: 900px) {
+  .spiel {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 700px) {

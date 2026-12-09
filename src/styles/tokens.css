@@ -94,7 +94,10 @@
   --zahl-feld-breite: 9rem;
   --wort-feld-breite: 14rem;
   /* Live-Quiz (Lehrperson) */
-  --quiz-breite: 60rem;
+  --quiz-breite: 80rem;
+  --quiz-podest-1: 9rem;
+  --quiz-podest-2: 6.5rem;
+  --quiz-podest-3: 4.5rem;
   --quiz-bild-hoehe: 16rem;
   --quiz-antwort-hoehe: 4.5rem;
   --quiz-rangliste-breite: 18rem;
