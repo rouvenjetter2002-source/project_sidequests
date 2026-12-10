@@ -196,7 +196,7 @@ const anim = computed(() => figurAnimation(props.figur))
 /** Gezeichnete Höhe der Figur: je nach Figur etwas grösser oder kleiner */
 const FIGUR_ANZEIGE = computed(() => FIGUR_HOEHE.value * (anim.value?.anzeige ?? 1))
 /** Halbe Breite der Katze: Die Bilder sind alle 431 x 420 gross, also sofort bekannt (kein Nachmessen, kein Springen beim Laden) */
-const figurHalb = computed(() => (anim.value ? (FIGUR_ANZEIGE.value * mass.value * anim.value.breite) / anim.value.hoehe / 2 : 0))
+const figurHalb = computed(() => (anim.value ? ((FIGUR_ANZEIGE.value * mass.value * anim.value.breite) / anim.value.hoehe) * (anim.value.halbeBreite ?? 0.5) : 0))
 const klemmeX = (x: number) => Math.min(pixelBreite.value - figurHalb.value - 4, Math.max(figurHalb.value + 4, x))
 const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value.x) - kamera.value : klemmeX(figurPunkt.value.x * mass.value)))
 </script>

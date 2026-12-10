@@ -65,6 +65,9 @@ export interface FigurAnimation {
   anzeige: number
   /** Leerer Rand unter den Füssen, als Anteil der Bildhöhe */
   unten: number
+  /** Wie viel der Bildbreite die stehende Figur links und rechts der Mitte braucht (ohne Angabe: das ganze Bild).
+   *  Damit steht eine Figur mit breitem Bild (Adler mit Platz für die Flügel) trotzdem auf dem ersten Punkt. */
+  halbeBreite?: number
   /** Die Bühne auf der Aufgaben-Seite wird höher, damit die Figur gross genug ist */
   hoch?: boolean
 }
@@ -79,7 +82,7 @@ if (golemBilder.steht) {
 }
 if (adlerBilder.steht) {
   /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */
-  animationen.adler = { id: 'adler', folge: adlerFolge, steht: adlerBilder.steht, breite: ADLER_BREITE, hoehe: ADLER_HOEHE, fps: ADLER_FPS, plan: adlerPlan, anzeige: 1.4, unten: ADLER_UNTEN }
+  animationen.adler = { id: 'adler', folge: adlerFolge, steht: adlerBilder.steht, breite: ADLER_BREITE, hoehe: ADLER_HOEHE, fps: ADLER_FPS, plan: adlerPlan, anzeige: 1.4, unten: ADLER_UNTEN, halbeBreite: 0.23 }
 }
 /** null = diese Figur läuft nicht (Platzhalter oder unbekannt) */
 export const figurAnimation = (id: string | null | undefined): FigurAnimation | null => (id ? (animationen[id] ?? null) : null)
