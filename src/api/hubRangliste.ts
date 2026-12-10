@@ -37,3 +37,29 @@ export async function hubRanglisteLaden(klasseId: string, zeitraum: RanglistenZe
   if (error) throw new Error('Die Rangliste konnte nicht geladen werden.')
   return ranglistenEintraege((data ?? []) as RanglistenRohZeile[])
 }
+
+/**
+ * Sterne live: ruft «neuLaden» auf, sobald in der Klasse jemand einen Stern bekommt (Signal der Datenbank),
+ * zur Sicherheit zusätzlich alle 10 Sekunden (nicht, wenn die Seite versteckt ist).
+ * Ohne «klasseId» kommen die Signale aller Klassen, die man sehen darf (für Kinder: die eigene Klasse).
+ * Gibt eine Funktion zum Beenden zurück.
+ */
+export function sterneLiveBeobachten(neuLaden: () => void, klasseId?: string): () => void {
+  let kanal: ReturnType<ReturnType<typeof supabase>['channel']> | null = null
+  try {
+    const db = supabase()
+    kanal = db
+      .channel(`sterne-live-${klasseId ?? 'alle'}-${Math.random().toString(36).slice(2, 8)}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'klassen_signal', ...(klasseId ? { filter: `klasse_id=eq.${klasseId}` } : {}) }, () => neuLaden())
+      .subscribe()
+  } catch {
+    kanal = null // keine Verbindung zur Datenbank (Beispieldaten): nur nachfragen
+  }
+  const timer = window.setInterval(() => {
+    if (!document.hidden) neuLaden()
+  }, 10_000)
+  return () => {
+    window.clearInterval(timer)
+    if (kanal) void supabase().removeChannel(kanal)
+  }
+}

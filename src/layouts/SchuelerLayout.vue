@@ -91,14 +91,15 @@ const startRoh = ref<SchuelerStart | null>(null)
 /* In der Ansicht «Lehrperson» heisst die Person überall «Lehrperson» (statt dem Namen des Beispiel-Kinds) */
 const start = computed<SchuelerStart | null>({
   /* Name: Lehrperson in der Lehrer-Ansicht, bei einem echten Kind immer sein Vorname (egal, wer die Daten neu geladen hat) */
+  /* Wichtig: Für Kinder die echten Daten zurückgeben, keine Kopie. Sonst kommen Änderungen (zum Beispiel neue Coins nach einer Aufgabe) nicht oben an. */
   get: () => {
     const roh = startRoh.value
     if (!roh) return null
     if (lehrpersonModus.value) return { ...roh, schueler: { ...roh.schueler, spielername: 'Lehrperson' } }
-    if (kind.value) return { ...roh, schueler: { ...roh.schueler, spielername: kind.value.vorname } }
     return roh
   },
-  set: (v) => { startRoh.value = v },
+  /* Der Vorname des echten Kindes wird schon beim Speichern eingesetzt */
+  set: (v) => { startRoh.value = v && kind.value && !lehrpersonModus.value ? { ...v, schueler: { ...v.schueler, spielername: kind.value.vorname } } : v },
 })
 const geladen = ref(false)
 provide(startKey, start)

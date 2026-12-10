@@ -42,8 +42,14 @@ interface Zug {
   ziel: number | null
   /** Die Karte gleitet nach dem Loslassen an ihren Ort */
   gleitet: boolean
+  /** Die Schülerseite wird je nach Bildschirm verkleinert (CSS «zoom»). dx und dy sind Bildschirm-Pixel, verschoben wird in Seiten-Pixeln. */
+  massstab: number
+  /** Wo die Karte angefasst wurde (in Prozent): Dort bleibt sie beim Vergrössern unter dem Finger */
+  griffX: number
+  griffY: number
 }
 const zug = ref<Zug | null>(null)
+const wurzel = ref<HTMLElement | null>(null)
 /* Die Seite erfährt, wenn eine Karte gerade gezogen wird oder an ihren Platz gleitet: Ein Klick auf «Prüfen» in dieser Zeit wird nicht verschluckt */
 watch(() => !!zug.value?.aktiv, (a) => emit('zug', a))
 const SCHWELLE = 6
@@ -72,7 +78,9 @@ function runter(e: PointerEvent, karte: number, von: number) {
   const el = e.currentTarget as HTMLElement
   el.setPointerCapture?.(e.pointerId)
   const r = el.getBoundingClientRect()
-  zug.value = { karte, von, x0: e.clientX, y0: e.clientY, links: r.left, oben: r.top, breite: r.width, hoehe: r.height, dx: 0, dy: 0, aktiv: false, ziel: null, gleitet: false }
+  const w = wurzel.value
+  const massstab = w && w.offsetWidth > 0 ? w.getBoundingClientRect().width / w.offsetWidth : 1
+  zug.value = { karte, von, x0: e.clientX, y0: e.clientY, links: r.left, oben: r.top, breite: r.width, hoehe: r.height, dx: 0, dy: 0, aktiv: false, ziel: null, gleitet: false, massstab: massstab > 0 ? massstab : 1, griffX: r.width > 0 ? ((e.clientX - r.left) / r.width) * 100 : 50, griffY: r.height > 0 ? ((e.clientY - r.top) / r.height) * 100 : 50 }
 }
 function bewegt(e: PointerEvent) {
   const z = zug.value
@@ -145,13 +153,14 @@ function taste(e: MouseEvent, karte: number, von: number) {
 function stil(karte: number): Record<string, string> {
   const z = zug.value
   if (!z || z.karte !== karte || !z.aktiv) return {}
-  return { '--dx': `${z.dx}px`, '--dy': `${z.dy}px`, '--s': z.gleitet ? '1' : '1.07' }
+  /* Bildschirm-Pixel in Seiten-Pixel umrechnen: So bleibt die Karte genau unter dem Finger oder der Maus */
+  return { '--dx': `${z.dx / z.massstab}px`, '--dy': `${z.dy / z.massstab}px`, '--s': z.gleitet ? '1' : '1.07', transformOrigin: `${z.griffX}% ${z.griffY}%` }
 }
 const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 </script>
 
 <template>
-  <div class="ordnen">
+  <div ref="wurzel" class="ordnen">
     <div class="ordnen__reihe" role="list" aria-label="Plätze vom kleinsten zum grössten Bruch">
       <div v-for="(_, p) in karten" :key="p" :ref="(el) => (platzEls[p] = el as HTMLElement | null)" class="ordnen__platz" :class="{ 'ordnen__platz--ziel': zug?.aktiv && zug.ziel === p && !zug.gleitet }" role="listitem">
         <span class="ordnen__leer" aria-hidden="true" />
