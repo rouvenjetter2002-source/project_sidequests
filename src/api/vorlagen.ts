@@ -350,6 +350,55 @@ export function mitRechnenMitmach(liste: Aufgabe[], op: 'plus' | 'minus'): Aufga
   })
 }
 
+/** Beispiele (n, a, b) für «Bruch mal Zahl» (b-mal a/n) und «Bruch geteilt durch Zahl» (a/n : b, a durch b teilbar) */
+const RECHNEN_MAL: [number, number, number][] = [[7, 1, 3], [8, 2, 3], [6, 1, 4], [9, 2, 4], [5, 1, 2], [7, 2, 3], [9, 1, 4], [8, 3, 2]]
+const RECHNEN_GETEILT: [number, number, number][] = [[6, 4, 2], [8, 6, 3], [7, 4, 2], [9, 6, 2], [8, 4, 2], [9, 6, 3], [5, 4, 2], [7, 6, 3]]
+
+/** Mitmach-Erklärung «Bruch mal Zahl» oder «Bruch geteilt durch Zahl» (Zähler wird mal genommen oder geteilt). */
+export function mitMalTeilenMitmach(liste: Aufgabe[], op: 'mal' | 'geteilt'): Aufgabe[] {
+  const beispiele = op === 'mal' ? RECHNEN_MAL : RECHNEN_GETEILT
+  return liste.map((x, index) => {
+    const q = x.erklaerung.schritte.map((st) => st.addieren).find((e) => e && (op === 'mal' ? e.mal !== undefined : e.durch !== undefined))
+    if (op === 'geteilt' && q && q.a === 1) return x
+    const k = q ? (op === 'mal' ? q.mal! : q.durch!) : 0
+    const gueltig = q && q.n >= 4 && q.n <= 9 && k >= 2 && k <= 4 && q.a >= 1 && (op === 'mal' ? q.a * k < q.n : q.a % k === 0 && q.a < q.n)
+    const [n, a, b] = gueltig ? [q.n, q.a, k] : beispiele[index % beispiele.length]
+    const andere = beispiele.filter(([fn, fa, fb]) => fn !== n && !(fa === a && fb === b))
+    const [qn, qa, qb] = andere[(index + n + a) % andere.length]
+    return { ...x, erklaerung: { ...x.erklaerung, rechnenMitmach: { op, n, a, b, frage: { n: qn, a: qa, b: qb } } } }
+  })
+}
+
+/** Beispiele (z1, n1, z2, n2) für «Bruch mal Bruch»: Ergebnis lässt sich nicht kürzen */
+const FLAECHE_BEISPIELE: [number, number, number, number][] = [[1, 2, 1, 3], [1, 3, 1, 4], [1, 2, 3, 4], [1, 3, 2, 5], [2, 3, 2, 5], [1, 4, 1, 3], [3, 4, 1, 5], [1, 2, 1, 5], [2, 3, 1, 5]]
+
+/** Mitmach-Erklärung «Bruch mal Bruch» (Rechteck). Zahlen der Aufgabe, wenn klein und nicht kürzbar. */
+export function mitFlaecheMitmach(liste: Aufgabe[]): Aufgabe[] {
+  return liste.map((x, index) => {
+    const q = x.erklaerung.schritte.map((st) => st.addieren).find((e) => e && e.flaeche)
+    const gueltig = q && q.n <= 6 && q.flaeche!.n <= 6 && teilerGgt(q.a * q.flaeche!.z, q.n * q.flaeche!.n) === 1
+    const [z1, n1, z2, n2] = gueltig ? [q.a, q.n, q.flaeche!.z, q.flaeche!.n] : FLAECHE_BEISPIELE[index % FLAECHE_BEISPIELE.length]
+    const andere = FLAECHE_BEISPIELE.filter(([a, b, c, d]) => !(a === z1 && b === n1 && c === z2 && d === n2))
+    const [qz1, qn1, qz2, qn2] = andere[(index + n1 + z1) % andere.length]
+    return { ...x, erklaerung: { ...x.erklaerung, flaecheMitmach: { n1, z1, n2, z2, frage: { n1: qn1, z1: qz1, n2: qn2, z2: qz2 } } } }
+  })
+}
+
+/** Beispiele (n, a, b) für «Bruch durch Bruch»: a/n : b/n, a ist ein Vielfaches von b, a < n */
+const TEILEN_BEISPIELE: [number, number, number][] = [[7, 6, 2], [8, 6, 3], [9, 8, 2], [6, 4, 2], [9, 6, 2], [8, 4, 2], [9, 8, 4], [7, 4, 2]]
+
+/** Mitmach-Erklärung «Bruch durch Bruch» (Wie oft passt er hinein? Kehrbruch). Zahlen der Aufgabe, wenn der Nenner gleich und klein ist. */
+export function mitTeilenBruchMitmach(liste: Aufgabe[]): Aufgabe[] {
+  return liste.map((x, index) => {
+    const r = x.erklaerung.schritte.map((st) => st.rechnen).find((e) => e && e.szene === 'kehr' && e.a && e.b)
+    const gueltig = r && r.a && r.b && r.a.n === r.b.n && r.a.n <= 9 && r.a.z < r.a.n && r.b.z >= 2 && r.a.z % r.b.z === 0
+    const [n, a, b] = gueltig ? [r!.a!.n, r!.a!.z, r!.b!.z] : TEILEN_BEISPIELE[index % TEILEN_BEISPIELE.length]
+    const andere = TEILEN_BEISPIELE.filter(([fn, fa, fb]) => !(fn === n && fa === a && fb === b))
+    const [qn, qa, qb] = andere[(index + n + a) % andere.length]
+    return { ...x, erklaerung: { ...x.erklaerung, teilenMitmach: { n, a, b, frage: { n: qn, a: qa, b: qb } } } }
+  })
+}
+
 /** Kleine Beispiele (n, k, f) für die Erklärung zum Erweitern und Kürzen: höchstens 12 Teile im feinen Streifen */
 const ERWEITERN_BEISPIELE: [number, number, number][] = [[2, 1, 2], [3, 1, 2], [3, 2, 2], [4, 1, 2], [4, 3, 2], [2, 1, 3], [3, 1, 3], [4, 1, 3], [5, 2, 2], [4, 2, 3]]
 

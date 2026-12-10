@@ -395,7 +395,23 @@ export interface ErklaerungsErweiternMitmach {
 }
 /** Addieren (a/n + b/n) oder Subtrahieren (a/n − b/n) mit gleichem Nenner. frage = andere Zahlen für die Mini-Frage. */
 export interface ErklaerungsRechnenMitmach {
-  op: 'plus' | 'minus'
+  /** plus/minus: a/n ± b/n. mal: b-mal a/n. geteilt: a/n : b (a durch b teilbar). */
+  op: 'plus' | 'minus' | 'mal' | 'geteilt'
+  n: number
+  a: number
+  b: number
+  frage: { n: number; a: number; b: number }
+}
+/** Bruch mal Bruch: z1/n1 ⋅ z2/n2 als Rechteck. frage = andere Zahlen für die Mini-Frage. */
+export interface ErklaerungsFlaecheMitmach {
+  n1: number
+  z1: number
+  n2: number
+  z2: number
+  frage: { n1: number; z1: number; n2: number; z2: number }
+}
+/** Bruch durch Bruch mit gleichem Nenner: a/n : b/n, a ist ein Vielfaches von b (a < n). frage = andere Zahlen. */
+export interface ErklaerungsTeilenMitmach {
   n: number
   a: number
   b: number
@@ -436,6 +452,10 @@ export interface Erklaerung {
   erweiternMitmach?: ErklaerungsErweiternMitmach
   /** Mitmach-Erklärung zum Addieren oder Subtrahieren (gleicher Nenner) */
   rechnenMitmach?: ErklaerungsRechnenMitmach
+  /** Mitmach-Erklärung zu Bruch mal Bruch (Rechteck) */
+  flaecheMitmach?: ErklaerungsFlaecheMitmach
+  /** Mitmach-Erklärung zu Bruch durch Bruch (Wie oft passt er hinein? Kehrbruch) */
+  teilenMitmach?: ErklaerungsTeilenMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
