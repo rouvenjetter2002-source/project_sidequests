@@ -595,6 +595,7 @@
   --aufg-schleier: rgba(6, 12, 24, 0.72);
   --text-aufg-frage: 44px;
   --text-aufg-antwort: 28px;
+  --breite-aufg-breitbild: 560px;
   --aufg-buehne-schlicht: linear-gradient(160deg, #1f3047, #0f1a2b);
   --aufg-weg-rot: #ff6a72;
   --aufg-weg-rot-hell: #ffc2c5;

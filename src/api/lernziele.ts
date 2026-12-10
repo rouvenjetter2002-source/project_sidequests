@@ -76,6 +76,8 @@ export const LERNZIELE_TERME: Lernziel[] = [
 export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w1-arten', stufe: 1, name: 'Winkelarten erkennen (spitz, recht, stumpf, gestreckt, überstumpf)', vorlagen: ['winkel-art', 'winkel-uhr'] },
   { id: 'w1-teile', stufe: 1, name: 'Teile eines Winkels benennen und Winkel vergleichen', vorlagen: ['winkel-teile', 'winkel-vergleichen'] },
+  { id: 'w2-messen', stufe: 2, name: 'Winkel mit dem Geodreieck messen (auch über 180°)', vorlagen: ['winkel-messen', 'winkel-ueberstumpf'] },
+  { id: 'w2-schaetzen', stufe: 2, name: 'Winkel schätzen und in Grad angeben', vorlagen: ['winkel-schaetzen', 'winkel-uhr-grad'] },
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */

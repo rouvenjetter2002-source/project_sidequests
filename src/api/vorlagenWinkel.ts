@@ -380,9 +380,321 @@ export function winkelVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgab
   return ergebnis
 }
 
-/** Alle Aufgaben des Themas (bisher nur Level 1) */
+/* ---------------- Level 2: Winkel schätzen und messen ---------------- */
+
+/**
+ * Geodreieck (halber Kreis) mit zwei Skalen und einem Winkel, dessen Scheitel im Nullpunkt liegt.
+ * «links» = der erste Schenkel zeigt nach links (dann gilt die innere Skala).
+ */
+function geodreieckSvg(g: number, links: boolean): string {
+  const v: Punkt = [0, 0]
+  const R = 200
+  const teile: string[] = [`<path d="M${-R} 0 A${R} ${R} 0 0 1 ${R} 0 Z" fill="#dbeafe" fill-opacity="0.75" stroke="#5b7aa8" stroke-width="2.5"/>`]
+  for (let t = 0; t <= 180; t += 5) {
+    const lang = t % 10 === 0
+    const a = hin(v, t, R)
+    const b = hin(v, t, R - (lang ? 16 : 9))
+    teile.push(`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="#5b7aa8" stroke-width="${lang ? 2 : 1.2}"/>`)
+    if (lang) {
+      // Zahlen aufrecht, damit Kinder sie gut lesen; bei 0 und 180 etwas über die Grundlinie
+      const hoch = t === 0 || t === 180 ? -12 : 0
+      const aussen = hin(v, t, R - 34)
+      const innen = hin(v, t, R - 62)
+      teile.push(`<text x="${aussen[0].toFixed(1)}" y="${(aussen[1] + hoch).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="15" font-weight="700" fill="${LINIE}">${t}</text>`)
+      teile.push(`<text x="${innen[0].toFixed(1)}" y="${(innen[1] + hoch).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-size="13" font-weight="600" fill="#5b7aa8">${180 - t}</text>`)
+    }
+  }
+  const start = links ? 180 - g : 0
+  const e1 = hin(v, links ? 180 : 0, R + 24)
+  const e2 = hin(v, links ? 180 - g : g, R + 24)
+  teile.push(sektor(v, start, g, 30, ORANGE_HELL, LINIE))
+  for (const e of [e1, e2]) teile.push(`<line x1="0" y1="0" x2="${e[0].toFixed(1)}" y2="${e[1].toFixed(1)}" stroke="${LINIE}" stroke-width="4" stroke-linecap="round"/>`)
+  teile.push(`<circle cx="0" cy="0" r="5" fill="${LINIE}"/>`)
+  return rahmen([[-R - 24, 0], [R + 24, 0], [0, -R], e2, [0, 12]], 12, teile.join(''))
+}
+
+const MESSEN_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Zwei Skalen', text: 'Auf dem Geodreieck stehen zwei Reihen mit Zahlen von 0 bis 180. Die eine zählt von rechts nach links, die andere von links nach rechts.', bild: null },
+    { titel: 'Richtig anlegen', text: 'Die Mitte vom Geodreieck liegt genau auf dem Scheitelpunkt. Ein Schenkel liegt auf der Linie, wo die 0 steht.', bild: null },
+    { titel: 'Welche Skala?', text: 'Nimm die Skala, die bei diesem Schenkel mit 0 beginnt. Zähle von 0 aus weiter bis zum anderen Schenkel.', bild: null },
+    { titel: 'Prüfen', text: 'Ein spitzer Winkel hat weniger als 90°. Ein stumpfer Winkel hat mehr als 90°. So merkst du, ob du die richtige Skala genommen hast.', bild: null },
+  ],
+  merkeTitel: 'Winkel messen',
+  merke: 'Mitte auf den Scheitelpunkt.\nEin Schenkel auf die 0.\nAuf der Skala ablesen, die bei diesem Schenkel mit 0 beginnt.',
+  merkeBild: null,
+  kontrolle: 'Spitzer Winkel: weniger als 90°. Stumpfer Winkel: mehr als 90°.',
+}
+
+/**
+ * Vorlage «Winkel am Geodreieck ablesen» (Lernziel w2-messen, Zahl eintippen).
+ * Typischer Fehler: an der falschen Skala ablesen (180 − g).
+ */
+export function winkelMessenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let g = 15; g <= 165; g += 5) {
+    for (const links of [false, true]) {
+      if (g % 10 !== 0 && (g + (links ? 5 : 0)) % 20 === 15) continue
+      const skala = links ? 'innere' : 'äussere'
+      const weg = `Der erste Schenkel liegt ${links ? 'links' : 'rechts'} auf der 0 der ${skala}n Skala. Auf dieser Skala zeigt der andere Schenkel auf ${g}. Der Winkel misst ${g}°.`
+      const art = artVon(g)
+      ergebnis.push({
+        id: `winkel-messen-${g}-${links ? 'l' : 'r'}`,
+        vorlage: 'winkel-messen',
+        schwierigkeit: g % 10 !== 0 ? 3 : links ? 2 : 1,
+        themaId,
+        stufe,
+        frage: 'Wie gross ist der gefärbte Winkel? Lies am Geodreieck ab.',
+        bild: { breit: true, svg: geodreieckSvg(g, links), alt: `Ein Geodreieck liegt auf einem Winkel. Der erste Schenkel zeigt nach ${links ? 'links' : 'rechts'}.` },
+        antworten: [{ text: `${g}°`, feedback: `Richtig! ${weg}` }],
+        richtig: 0,
+        mischen: false,
+        zahl: {
+          wert: g,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Grad:',
+          stellen: 3,
+          weg,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: `Das stimmt noch nicht. Der Winkel ist ${art === 'recht' ? 'genau ein rechter Winkel' : ART_TEXT[art]}. Zähle auf der Skala, die beim ersten Schenkel mit 0 beginnt.` },
+          fehler: g === 90 ? [] : [{ wert: 180 - g, text: `Du hast auf der falschen Skala abgelesen. Der Winkel ist ${ART_TEXT[art]}, also ${g < 90 ? 'weniger' : 'mehr'} als 90°. Nimm die Skala, die beim ${links ? 'linken' : 'rechten'} Schenkel mit 0 beginnt.` }],
+        },
+        hinweise: [`Der erste Schenkel liegt ${links ? 'links' : 'rechts'}. Welche Skala hat dort die 0?`, `Der Winkel ist ${ART_TEXT[art]}. Die Zahl ist also ${g < 90 ? 'kleiner' : g > 90 ? 'grösser' : 'genau'} ${g === 90 ? '90' : 'als 90'}.`],
+        erklaerung: MESSEN_ERKLAERUNG,
+      })
+    }
+  }
+  return ergebnis
+}
+
+const UEBERSTUMPF_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Ein ganzer Kreis', text: 'Dreht sich ein Schenkel einmal ganz herum, sind das 360°. Das ist ein Vollwinkel.', bild: null },
+    { titel: 'Zwei Winkel zusammen', text: 'Zwei Schenkel teilen den ganzen Kreis in zwei Winkel: einen kleinen und einen grossen. Zusammen sind sie immer 360°.', bild: null },
+    { titel: 'Den grossen Winkel finden', text: 'Das Geodreieck misst nur bis 180°. Darum misst du den kleinen Winkel. Dann rechnest du 360° minus den kleinen Winkel.', bild: null },
+  ],
+  merkeTitel: 'Überstumpfe Winkel',
+  merke: 'Kleiner Winkel + grosser Winkel = 360°.\nGrosser Winkel = 360° − kleiner Winkel.',
+  merkeBild: null,
+  kontrolle: 'Ein überstumpfer Winkel ist immer grösser als 180°.',
+}
+
+/** Bild: überstumpfer Winkel gefärbt, der kleine Winkel mit seiner Gradzahl beschriftet */
+function ueberstumpfSvg(klein: number, dreh: number): string {
+  const v: Punkt = [0, 0]
+  const e1 = hin(v, dreh, 120)
+  const e2 = hin(v, dreh + klein, 120)
+  const gross = sektor(v, dreh + klein, 360 - klein, 34, ORANGE_HELL, LINIE)
+  const kleinBogen = sektor(v, dreh, klein, 48, 'none', '#5b7aa8')
+  const t = hin(v, dreh + klein / 2, 74)
+  const text = `<text x="${t[0].toFixed(1)}" y="${(t[1] + 7).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#2f5c9e">${klein}°</text>`
+  const linie = (e: Punkt) => `<line x1="0" y1="0" x2="${e[0].toFixed(1)}" y2="${e[1].toFixed(1)}" stroke="${LINIE}" stroke-width="4.5" stroke-linecap="round"/>`
+  return rahmen([v, e1, e2, hin(v, dreh + klein / 2, 96), ...bogenPunkte(v, dreh + klein, 360 - klein, 34)], 20, gross + kleinBogen + linie(e1) + linie(e2) + text + `<circle cx="0" cy="0" r="4.5" fill="${LINIE}"/>`)
+}
+
+/**
+ * Vorlage «Überstumpfen Winkel berechnen» (Lernziel w2-messen, Zahl eintippen).
+ * Der kleine Winkel ist angeschrieben, gesucht ist der grosse (gefärbte). Typische Fehler: 180 − klein, den kleinen Winkel abschreiben.
+ */
+export function winkelUeberstumpfAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const kleine = [30, 40, 45, 60, 70, 80, 90, 100, 110, 120, 135, 150, 160]
+  kleine.forEach((k, i) => {
+    const dreh = [0, 50, 120, 200, 300][i % 5]
+    const g = 360 - k
+    const weg = `Zusammen sind die beiden Winkel 360°. Also: 360° − ${k}° = ${g}°.`
+    ergebnis.push({
+      id: `winkel-ueberstumpf-${k}`,
+      vorlage: 'winkel-ueberstumpf',
+      schwierigkeit: k % 10 === 0 && k <= 90 ? 1 : k % 10 === 0 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Der kleine Winkel misst ${k}°. Wie gross ist der gefärbte Winkel?`,
+      bild: { svg: ueberstumpfSvg(k, dreh), alt: `Zwei Schenkel. Der kleine Winkel ist mit ${k} Grad beschriftet, der grosse Winkel aussen herum ist gefärbt.` },
+      antworten: [{ text: `${g}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: {
+        wert: g,
+        gesamt: -1,
+        nenner: -1,
+        restZahl: -1,
+        etikett: 'Grad:',
+        stellen: 3,
+        weg,
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Der gefärbte Winkel ist überstumpf, also grösser als 180°.' },
+        fehler: [
+          { wert: k, text: `${k}° ist der kleine Winkel. Gesucht ist der grosse, gefärbte Winkel aussen herum.` },
+          ...(k === 90 ? [] : [{ wert: 180 - k, text: 'Du hast mit 180° gerechnet. Ein ganzer Kreis hat aber 360°.' }]),
+        ],
+      },
+      hinweise: ['Beide Winkel zusammen bilden einen ganzen Kreis: 360°.', `Rechne 360° − ${k}°.`],
+      erklaerung: UEBERSTUMPF_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+const SCHAETZEN_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Feste Winkel als Hilfe', text: 'Diese Winkel kennst du schon: Die Papierecke hat 90°. Eine gerade Linie hat 180°. Ein ganzer Kreis hat 360°.', bild: null },
+    { titel: 'Die Hälfte der Papierecke', text: 'Faltest du die Papierecke in der Mitte, entsteht ein Winkel von 45°.', bild: null },
+    { titel: 'So schätzt du', text: 'Vergleiche zuerst: Ist der Winkel kleiner oder grösser als 90°? Ist er kleiner oder grösser als 180°? Dann suchst du die Zahl, die am besten passt.', bild: null },
+  ],
+  merkeTitel: 'Winkel schätzen',
+  merke: '45°: halbe Papierecke\n90°: Papierecke\n180°: gerade Linie\n360°: ganzer Kreis',
+  merkeBild: null,
+  kontrolle: null,
+}
+
+/**
+ * Vorlage «Winkel schätzen» (Lernziel w2-schaetzen, Auswahl mit 4 Antworten).
+ * Die falschen Antworten: der Winkel vom anderen Schenkel aus (180 − g), die falsche Winkelart, zu grob geschätzt.
+ */
+export function winkelSchaetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const grade = [20, 30, 45, 60, 80, 100, 120, 135, 150, 170, 210, 240, 270, 300]
+  const drehungen = [0, 40, 150, 260]
+  for (const g of grade) {
+    for (const d of drehungen) {
+      const art = artVon(g)
+      const kandidaten = [180 - g, g + 40, g - 40, 360 - g, g + 70, g - 70, 90, 180]
+      const falsch: number[] = []
+      for (const c of kandidaten) {
+        if (falsch.length === 3) break
+        if (c < 10 || c > 350 || [g, ...falsch].some((x) => Math.abs(x - c) < 25)) continue
+        falsch.push(c)
+      }
+      const text = (x: number) => `etwa ${x}°`
+      ergebnis.push({
+        id: `winkel-schaetzen-${g}-${d}`,
+        vorlage: 'winkel-schaetzen',
+        schwierigkeit: [45, 90, 180, 270].includes(g) ? 1 : g < 180 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: 'Wie gross ist der gefärbte Winkel ungefähr?',
+        bild: { svg: winkelSvg({ grad: g, dreh: d, r: g > 180 ? 28 : 36 }), alt: 'Ein Winkel mit zwei Schenkeln. Der gefärbte Bogen zeigt den gemeinten Winkel.' },
+        antworten: [
+          { text: text(g), feedback: `Richtig! Der Winkel ist ${ART_TEXT[art]} und misst etwa ${g}°.` },
+          ...falsch.map((x) => ({
+            text: text(x),
+            feedback: artVon(x) !== art
+              ? `Nein. ${x}° wäre ${ART_TEXT[artVon(x)]}. Der gefärbte Winkel ist aber ${ART_TEXT[art]}. Er misst etwa ${g}°.`
+              : `Nein. Die Winkelart stimmt, aber ${x}° ist ${x > g ? 'zu gross' : 'zu klein'}. Der gefärbte Winkel misst etwa ${g}°.`,
+          })),
+        ],
+        richtig: 0,
+        mischen: true,
+        hinweise: ['Ist der Winkel kleiner oder grösser als die Papierecke (90°)? Und als eine gerade Linie (180°)?', g < 90 ? 'Vergleiche mit der halben Papierecke: 45°.' : g < 180 ? 'Wie viel grösser als die Papierecke ist der Winkel ungefähr?' : 'Wie viel grösser als eine gerade Linie (180°) ist der Winkel ungefähr?'],
+        erklaerung: SCHAETZEN_ERKLAERUNG,
+      })
+    }
+  }
+  return ergebnis
+}
+
+/** Uhr nur mit dem Minutenzeiger: er startet bei der 12 (gestrichelt) und ist um «minuten» weitergelaufen */
+function minutenSvg(minuten: number): string {
+  const v: Punkt = [0, 0]
+  const R = 100
+  const striche = Array.from({ length: 60 }, (_, i) => {
+    const gross = i % 5 === 0
+    const a = hin(v, 90 - 6 * i, R - 6)
+    const b = hin(v, 90 - 6 * i, R - (gross ? 18 : 11))
+    return `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${LINIE}" stroke-width="${gross ? 3.5 : 1.5}" stroke-linecap="round"/>`
+  }).join('')
+  const zahlen = Array.from({ length: 12 }, (_, i) => {
+    const q = hin(v, 90 - 30 * i, R - 34)
+    return `<text x="${q[0].toFixed(1)}" y="${(q[1] + 7).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="${LINIE}">${i === 0 ? 12 : i}</text>`
+  }).join('')
+  const ziel = 90 - 6 * minuten
+  const feld = sektor(v, ziel, 6 * minuten, 30, ORANGE_HELL, LINIE)
+  const e0 = hin(v, 90, 80)
+  const e1 = hin(v, ziel, 80)
+  const inhalt = `<circle cx="0" cy="0" r="${R}" fill="#ffffff" stroke="${LINIE}" stroke-width="5"/>${striche}${zahlen}${feld}<line x1="0" y1="0" x2="${e0[0].toFixed(1)}" y2="${e0[1].toFixed(1)}" stroke="#8a97ab" stroke-width="5" stroke-dasharray="8 7" stroke-linecap="round"/><line x1="0" y1="0" x2="${e1[0].toFixed(1)}" y2="${e1[1].toFixed(1)}" stroke="${LINIE}" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="0" r="7" fill="${LINIE}"/>`
+  return rahmen([[-R, -R], [R, R]], 8, inhalt)
+}
+
+const UHR_GRAD_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Die Uhr ist ein Kreis', text: 'Ein Zeiger, der einmal ganz herum läuft, dreht sich um 360°.', bild: null },
+    { titel: 'Von Zahl zu Zahl', text: 'Auf der Uhr stehen 12 Zahlen. 360° : 12 = 30°. Von einer Zahl zur nächsten sind es also 30°.', bild: null },
+    { titel: 'Von Minute zu Minute', text: 'Eine Stunde hat 60 Minuten. 360° : 60 = 6°. In einer Minute dreht sich der Minutenzeiger um 6°.', bild: null },
+  ],
+  merkeTitel: 'Winkel an der Uhr',
+  merke: 'Von Zahl zu Zahl: 30°.\nIn 1 Minute dreht sich der Minutenzeiger um 6°.',
+  merkeBild: null,
+  kontrolle: 'Um 3 Uhr sind es 90°, um 6 Uhr 180°.',
+}
+
+/**
+ * Vorlage «Grad an der Uhr» (Lernziel w2-schaetzen, Zahl eintippen).
+ * A) Volle Stunden: Winkel zwischen den Zeigern (der kleinere). B) Um wie viel Grad dreht sich der Minutenzeiger in m Minuten?
+ */
+export function winkelUhrGradAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const zahl = (wert: number, weg: string, sonst: string, fehler: { wert: number; text: string }[]) => ({
+    wert, gesamt: -1, nenner: -1, restZahl: -1, etikett: 'Grad:', stellen: 3, weg,
+    rueck: { gesamt: '', nenner: '', rest: '', sonst },
+    fehler: fehler.filter((f) => f.wert !== wert),
+  })
+  for (let h = 1; h <= 11; h++) {
+    const schritte = Math.min(h, 12 - h)
+    const g = 30 * schritte
+    const weg = `Zwischen den Zeigern liegen ${schritte} ${schritte === 1 ? 'Abstand' : 'Abstände'} von Zahl zu Zahl. ${schritte} · 30° = ${g}°.`
+    ergebnis.push({
+      id: `winkel-uhr-grad-h${h}`,
+      vorlage: 'winkel-uhr-grad',
+      schwierigkeit: h === 3 || h === 6 || h === 9 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `Die Uhr zeigt ${h} Uhr. Wie gross ist der gefärbte Winkel zwischen den Zeigern?`,
+      bild: { svg: uhrSvg(h), alt: `Eine Uhr. Der kurze Zeiger zeigt auf die ${h}, der lange Zeiger auf die 12.` },
+      antworten: [{ text: `${g}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahl(g, weg, 'Das stimmt noch nicht. Zähle die Abstände von Zahl zu Zahl. Jeder Abstand ist 30°.', [
+        { wert: schritte, text: `${schritte} ist die Zahl der Abstände. Jeder Abstand ist aber 30°.` },
+        { wert: 360 - g, text: 'Das ist der grosse Winkel aussen herum. Gesucht ist der kleine, gefärbte Winkel.' },
+        { wert: 5 * schritte, text: 'Du hast mit 5 gerechnet, wie bei den Minuten. Von Zahl zu Zahl sind es aber 30°.' },
+      ]),
+      hinweise: ['Von einer Zahl zur nächsten sind es 30°.', `Zähle die Abstände zwischen den Zeigern. Dann rechne mal 30°.`],
+      erklaerung: UHR_GRAD_ERKLAERUNG,
+    })
+  }
+  for (const m of [5, 10, 15, 20, 25, 30, 40, 45, 50]) {
+    const g = 6 * m
+    const weg = `In 1 Minute dreht sich der Minutenzeiger um 6°. ${m} · 6° = ${g}°.`
+    ergebnis.push({
+      id: `winkel-uhr-grad-m${m}`,
+      vorlage: 'winkel-uhr-grad',
+      schwierigkeit: m === 15 || m === 30 ? 1 : m % 15 === 0 || m === 10 || m === 20 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Der Minutenzeiger läuft ${m} Minuten weiter. Um wie viel Grad dreht er sich?`,
+      bild: { svg: minutenSvg(m), alt: `Eine Uhr. Gestrichelt: der Minutenzeiger am Anfang bei der 12. Durchgezogen: der Minutenzeiger ${m} Minuten später.` },
+      antworten: [{ text: `${g}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahl(g, weg, 'Das stimmt noch nicht. Ein ganzer Kreis hat 360°, und eine Stunde hat 60 Minuten.', [
+        { wert: m, text: `${m} ist die Zahl der Minuten. Gesucht sind die Grad: Jede Minute sind 6°.` },
+        { wert: 30 * m, text: 'Du hast mit 30° gerechnet. 30° sind es von Zahl zu Zahl, also für 5 Minuten. Für 1 Minute sind es 6°.' },
+        { wert: 360 - g, text: 'Das ist der Rest bis zum ganzen Kreis. Gesucht ist der gefärbte Winkel.' },
+      ]),
+      hinweise: ['Von Zahl zu Zahl sind es 5 Minuten und 30°.', `Rechne: In 1 Minute sind es 6°. Wie viel ist ${m} · 6°?`],
+      erklaerung: UHR_GRAD_ERKLAERUNG,
+    })
+  }
+  return ergebnis
+}
+
+/** Alle Aufgaben des Themas (bisher Level 1 und 2) */
 export function winkelAufgaben(themaId: string): Aufgabe[] {
-  return [...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1)]
+  return [
+    ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
+    ...winkelMessenAufgaben(themaId, 2), ...winkelUeberstumpfAufgaben(themaId, 2), ...winkelSchaetzenAufgaben(themaId, 2), ...winkelUhrGradAufgaben(themaId, 2),
+  ]
 }
 
 /** Namen der Aufgabentypen (für die Testseite) */
@@ -391,4 +703,8 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'winkel-uhr': 'Winkel an der Uhr (Auswahl)',
   'winkel-teile': 'Teile eines Winkels (Auswahl)',
   'winkel-vergleichen': 'Welcher Winkel ist grösser? (Auswahl)',
+  'winkel-messen': 'Winkel am Geodreieck ablesen (Eingabe)',
+  'winkel-ueberstumpf': 'Überstumpfen Winkel berechnen (Eingabe)',
+  'winkel-schaetzen': 'Winkel schätzen (Auswahl)',
+  'winkel-uhr-grad': 'Grad an der Uhr (Eingabe)',
 }
