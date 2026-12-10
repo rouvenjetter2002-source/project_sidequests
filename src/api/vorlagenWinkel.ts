@@ -937,12 +937,294 @@ export function winkelPaareAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   return ergebnis
 }
 
-/** Alle Aufgaben des Themas (bisher Level 1 bis 3) */
+/* ---------------- Level 4: Winkelsumme in Figuren ---------------- */
+
+interface Ecke { wert: number; art: 'gegeben' | 'gesucht' | 'leer'; text: string }
+
+/** Ein Vieleck aus Punkten (gegen den Uhrzeiger) mit Winkelbögen an den Ecken */
+function vieleckSvg(ecken: Punkt[], winkel: Ecke[], dreh: number): string {
+  // Drehen und in SVG-Koordinaten (y nach unten) umrechnen
+  const c = Math.cos((dreh * Math.PI) / 180)
+  const s = Math.sin((dreh * Math.PI) / 180)
+  const q = ecken.map(([x, y]): Punkt => [x * c - y * s, -(x * s + y * c)])
+  const n = q.length
+  const teile: string[] = []
+  const punkte: Punkt[] = [...q]
+  const richtung = (a: Punkt, b: Punkt) => (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.PI
+  winkel.forEach((w, i) => {
+    if (w.art === 'leer') return
+    const p0 = q[i]
+    const nach = q[(i + 1) % n]
+    const start = richtung(p0, nach)
+    const r = w.wert < 40 ? 40 : 30
+    if (w.wert === 90 && w.art === 'gegeben') {
+      const a = hin(p0, start, 22)
+      const b = hin(p0, start + 90, 22)
+      const m = hin(p0, start + 45, 22 * Math.SQRT2)
+      teile.push(`<path d="M${p(a)} L${p(m)} L${p(b)}" fill="none" stroke="${BLAU}" stroke-width="3"/><circle cx="${hin(p0, start + 45, 13)[0].toFixed(1)}" cy="${hin(p0, start + 45, 13)[1].toFixed(1)}" r="3" fill="${BLAU}"/>`)
+    } else {
+      teile.push(sektor(p0, start, w.wert, r, w.art === 'gesucht' ? ORANGE_HELL : BLAU_HELL, w.art === 'gesucht' ? LINIE : BLAU))
+    }
+    const abstand = w.wert < 35 ? 72 : w.wert < 60 ? 58 : w.wert === 90 && w.art === 'gegeben' ? 46 : 50
+    const t = hin(p0, start + w.wert / 2, abstand)
+    teile.push(`<text x="${t[0].toFixed(1)}" y="${(t[1] + 7).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="${w.art === 'gesucht' ? '#9a5b00' : BLAU}">${w.text}</text>`)
+    punkte.push([t[0] - 22, t[1] - 12], [t[0] + 22, t[1] + 12])
+  })
+  teile.unshift(`<polygon points="${q.map(p).join(' ')}" fill="#ffffff" stroke="${LINIE}" stroke-width="4.5" stroke-linejoin="round"/>`)
+  return rahmen(punkte, 16, teile.join(''))
+}
+
+/** Dreieck mit den Innenwinkeln a (bei A), b (bei B), c (bei C); Grundseite 300 */
+function dreieckPunkte(a: number, b: number): Punkt[] {
+  const c = 180 - a - b
+  const rad = Math.PI / 180
+  const ac = (300 * Math.sin(b * rad)) / Math.sin(c * rad)
+  return [[0, 0], [300, 0], [ac * Math.cos(a * rad), ac * Math.sin(a * rad)]]
+}
+
+/** Viereck mit den Innenwinkeln w[0..3] (gegen den Uhrzeiger, Summe 360) */
+function viereckPunkte(w: number[]): Punkt[] | null {
+  const rad = Math.PI / 180
+  const th = [0, 180 - w[1]]
+  th.push(th[1] + 180 - w[2])
+  th.push(th[2] + 180 - w[3])
+  const u = th.map((t) => [Math.cos(t * rad), Math.sin(t * rad)])
+  for (const [l1, l2] of [[240, 170], [200, 200], [260, 140], [180, 240]]) {
+    // l1 u0 + l2 u1 + l3 u2 + l4 u3 = 0 nach l3, l4 auflösen
+    const rx = -(l1 * u[0][0] + l2 * u[1][0])
+    const ry = -(l1 * u[0][1] + l2 * u[1][1])
+    const det = u[2][0] * u[3][1] - u[3][0] * u[2][1]
+    if (Math.abs(det) < 1e-6) continue
+    const l3 = (rx * u[3][1] - u[3][0] * ry) / det
+    const l4 = (u[2][0] * ry - rx * u[2][1]) / det
+    if (l3 < 90 || l4 < 90 || l3 > 420 || l4 > 420) continue
+    const a: Punkt = [0, 0]
+    const b: Punkt = [l1, 0]
+    const c: Punkt = [b[0] + l2 * u[1][0], b[1] + l2 * u[1][1]]
+    const d: Punkt = [c[0] + l3 * u[2][0], c[1] + l3 * u[2][1]]
+    return [a, b, c, d]
+  }
+  return null
+}
+
+const DREIECK_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Drei Ecken abreissen', text: 'Schneide ein Dreieck aus Papier aus. Reisse die drei Ecken ab und lege sie mit den Spitzen aneinander.', bild: null },
+    { titel: 'Eine gerade Linie', text: 'Die drei Ecken ergeben zusammen genau eine gerade Linie. Eine gerade Linie hat 180°.', bild: null },
+    { titel: 'Immer 180°', text: 'Das klappt bei jedem Dreieck. Die drei Winkel im Dreieck sind zusammen immer 180°. Den fehlenden Winkel findest du mit 180° minus die beiden bekannten Winkel.', bild: null },
+  ],
+  merkeTitel: 'Winkelsumme im Dreieck',
+  merke: 'α + β + γ = 180°\nFehlender Winkel = 180° − die beiden bekannten Winkel.',
+  merkeBild: null,
+  kontrolle: 'Zähle zur Probe alle drei Winkel zusammen: Es müssen 180° sein.',
+}
+
+/**
+ * Vorlage «Fehlender Winkel im Dreieck» (Lernziel w4-dreieck, Zahl eintippen).
+ * Zwei Winkel sind angeschrieben, auch rechtwinklige Dreiecke (mit Quadrat-Zeichen).
+ * Typische Fehler: mit 360° gerechnet, die Summe der bekannten Winkel eingetippt, nur einen Winkel abgezogen.
+ */
+export function dreieckWinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const saetze: [number, number][] = [[60, 70], [50, 60], [40, 80], [70, 45], [35, 65], [55, 75], [30, 100], [110, 40], [45, 105], [45, 45], [80, 65], [40, 95], [90, 35], [90, 50], [90, 62], [30, 90], [60, 60], [75, 75]]
+  saetze.forEach(([a, b], i) => {
+    const c = 180 - a - b
+    const gesucht = i % 3
+    const w = [a, b, c]
+    const ziel = w[gesucht]
+    const bekannt = w.filter((_, j) => j !== gesucht)
+    const ecken: Ecke[] = w.map((x, j) => ({ wert: x, art: j === gesucht ? 'gesucht' : 'gegeben', text: j === gesucht ? '?' : `${x}°` }))
+    const dreh = [0, 25, 160, 250, 320][i % 5]
+    const weg = `Im Dreieck sind alle Winkel zusammen 180°. ${bekannt[0]}° + ${bekannt[1]}° = ${bekannt[0] + bekannt[1]}°. 180° − ${bekannt[0] + bekannt[1]}° = ${ziel}°.`
+    const rechtwinklig = bekannt.includes(90)
+    ergebnis.push({
+      id: `dreieck-winkel-${a}-${b}-${gesucht}`,
+      vorlage: 'dreieck-winkel',
+      schwierigkeit: bekannt.every((x) => x % 10 === 0) ? (rechtwinklig ? 2 : 1) : rechtwinklig ? 2 : 3,
+      themaId,
+      stufe,
+      frage: 'Wie gross ist der gefärbte Winkel im Dreieck?',
+      bild: { svg: vieleckSvg(dreieckPunkte(a, b), ecken, dreh), alt: `Ein Dreieck. Bekannt sind ${bekannt[0]} Grad und ${bekannt[1]} Grad. Der dritte Winkel hat ein Fragezeichen.` },
+      antworten: [{ text: `${ziel}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahlFeld(ziel, weg, 'Das stimmt noch nicht. Alle drei Winkel zusammen müssen 180° geben.', [
+        { wert: 360 - bekannt[0] - bekannt[1], text: 'Du hast mit 360° gerechnet. Im Dreieck sind alle Winkel zusammen 180°.' },
+        { wert: bekannt[0] + bekannt[1], text: `${bekannt[0] + bekannt[1]}° sind die beiden bekannten Winkel zusammen. Gesucht ist, was bis 180° noch fehlt.` },
+        { wert: 180 - bekannt[0], text: `Du hast nur ${bekannt[0]}° abgezogen. Ziehe beide bekannten Winkel ab.` },
+        { wert: 180 - bekannt[1], text: `Du hast nur ${bekannt[1]}° abgezogen. Ziehe beide bekannten Winkel ab.` },
+      ]),
+      hinweise: ['Alle drei Winkel im Dreieck sind zusammen 180°.', `Zähle ${bekannt[0]}° und ${bekannt[1]}° zusammen. Was fehlt noch bis 180°?`],
+      erklaerung: DREIECK_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+/**
+ * Vorlage «Gibt es dieses Dreieck?» (Lernziel w4-dreieck, 4 Antworten in fester Reihenfolge).
+ * Drei Winkel ohne Bild. Die falschen Antworten: mit 360° verwechselt, mehr/weniger falsch eingeschätzt.
+ */
+export function dreieckMoeglichAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const tripel: [number, number, number][] = [
+    [60, 60, 60], [50, 60, 70], [90, 45, 45], [100, 40, 40], [30, 60, 90], [20, 75, 85], [110, 35, 35],
+    [60, 70, 80], [90, 50, 60], [100, 50, 40], [45, 45, 100],
+    [50, 50, 70], [30, 60, 80], [40, 40, 90], [20, 30, 120],
+    [90, 90, 90], [120, 120, 120],
+  ]
+  tripel.forEach((t, i) => {
+    const summe = t[0] + t[1] + t[2]
+    const antworten = [
+      { text: 'Ja, zusammen sind sie 180°.', ok: summe === 180 },
+      { text: 'Nein, zusammen sind sie mehr als 180°.', ok: summe > 180 },
+      { text: 'Nein, zusammen sind sie weniger als 180°.', ok: summe < 180 },
+      { text: 'Ja, zusammen sind sie 360°.', ok: false },
+    ]
+    const fakt = `${t[0]}° + ${t[1]}° + ${t[2]}° = ${summe}°.`
+    const urteil = summe === 180 ? 'Das sind genau 180°: Das Dreieck gibt es.' : `Das sind ${summe > 180 ? 'mehr' : 'weniger'} als 180°: Dieses Dreieck gibt es nicht.`
+    ergebnis.push({
+      id: `dreieck-moeglich-${i}`,
+      vorlage: 'dreieck-moeglich',
+      schwierigkeit: summe === 360 ? 1 : Math.abs(summe - 180) >= 20 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Ein Dreieck soll die Winkel ${t[0]}°, ${t[1]}° und ${t[2]}° haben. Gibt es dieses Dreieck?`,
+      bild: null,
+      antworten: antworten.map((x, j) => ({
+        text: x.text,
+        feedback: x.ok ? `Richtig! ${fakt} ${urteil}` : j === 3 ? `Nein. Im Dreieck sind die Winkel zusammen 180°, nicht 360°. ${fakt} ${urteil}` : `Nein. ${fakt} ${urteil}`,
+      })),
+      richtig: antworten.findIndex((x) => x.ok),
+      mischen: false,
+      hinweise: ['Zähle alle drei Winkel zusammen.', 'Bei einem Dreieck müssen es genau 180° sein.'],
+      erklaerung: DREIECK_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+const VIERECK_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Eine Diagonale', text: 'Zeichne im Viereck eine Linie von einer Ecke zur gegenüberliegenden Ecke. Diese Linie heisst Diagonale.', bild: null },
+    { titel: 'Zwei Dreiecke', text: 'Die Diagonale teilt das Viereck in zwei Dreiecke. Jedes Dreieck hat zusammen 180°.', bild: null },
+    { titel: 'Zusammen 360°', text: 'Zwei Dreiecke ergeben 2 · 180° = 360°. Darum sind die vier Winkel im Viereck zusammen immer 360°.', bild: null },
+  ],
+  merkeTitel: 'Winkelsumme im Viereck',
+  merke: 'Im Viereck sind alle vier Winkel zusammen 360°.\nFehlender Winkel = 360° − die drei bekannten Winkel.',
+  merkeBild: null,
+  kontrolle: 'Zähle zur Probe alle vier Winkel zusammen: Es müssen 360° sein.',
+}
+
+/**
+ * Vorlage «Fehlender Winkel im Viereck» (Lernziel w4-viereck, Zahl eintippen).
+ * Drei Winkel angeschrieben. Typische Fehler: mit 180° gerechnet, Summe der bekannten eingetippt, «alle 90°» angenommen.
+ */
+export function viereckWinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const saetze: number[][] = [[90, 90, 120], [100, 80, 70], [110, 70, 110], [60, 120, 100], [85, 95, 80], [120, 75, 85], [95, 105, 70], [130, 60, 90], [80, 100, 115], [70, 125, 95], [100, 100, 100], [75, 85, 110]]
+  saetze.forEach((bekannt, i) => {
+    const summe = bekannt.reduce((x, y) => x + y, 0)
+    const fehlt = 360 - summe
+    const pos = i % 4
+    const alle = [...bekannt.slice(0, pos), fehlt, ...bekannt.slice(pos)]
+    const punkte = viereckPunkte(alle)
+    if (!punkte) return
+    const ecken: Ecke[] = alle.map((x, j) => ({ wert: x, art: j === pos ? 'gesucht' : 'gegeben', text: j === pos ? '?' : `${x}°` }))
+    const plus = bekannt.map((x) => `${x}°`).join(' + ')
+    const weg = `Im Viereck sind alle Winkel zusammen 360°. ${plus} = ${summe}°. 360° − ${summe}° = ${fehlt}°.`
+    ergebnis.push({
+      id: `viereck-winkel-${i}`,
+      vorlage: 'viereck-winkel',
+      schwierigkeit: bekannt.filter((x) => x === 90).length >= 2 ? 1 : bekannt.every((x) => x % 10 === 0) ? 2 : 3,
+      themaId,
+      stufe,
+      frage: 'Wie gross ist der gefärbte Winkel im Viereck?',
+      bild: { svg: vieleckSvg(punkte, ecken, [0, 20, 200, 300][i % 4]), alt: `Ein Viereck. Bekannt sind ${bekannt.map((x) => `${x} Grad`).join(', ')}. Ein Winkel hat ein Fragezeichen.` },
+      antworten: [{ text: `${fehlt}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahlFeld(fehlt, weg, 'Das stimmt noch nicht. Alle vier Winkel zusammen müssen 360° geben.', [
+        { wert: summe, text: `${summe}° sind die drei bekannten Winkel zusammen. Gesucht ist, was bis 360° noch fehlt.` },
+        { wert: 90, text: 'Nicht jedes Viereck hat rechte Winkel. Rechne mit der Winkelsumme 360°.' },
+        ...(summe < 180 ? [{ wert: 180 - summe, text: 'Du hast mit 180° gerechnet. Im Viereck sind alle Winkel zusammen 360°.' }] : []),
+      ]),
+      hinweise: ['Alle vier Winkel im Viereck sind zusammen 360°.', `Zähle zuerst zusammen: ${plus}. Was fehlt noch bis 360°?`],
+      erklaerung: VIERECK_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+/** Regelmässiges Vieleck mit allen Diagonalen von einer Ecke aus; die Dreiecke abwechselnd gefärbt */
+function zerlegtSvg(n: number): string {
+  const R = 110
+  const q: Punkt[] = Array.from({ length: n }, (_, i) => hin([0, 0], 270 - 180 / n + (360 * i) / n, R))
+  const dreiecke = Array.from({ length: n - 2 }, (_, i) => `<polygon points="${[q[0], q[i + 1], q[i + 2]].map(p).join(' ')}" fill="${i % 2 === 0 ? ORANGE_HELL : BLAU_HELL}" stroke="none"/>`)
+  const diagonalen = Array.from({ length: n - 3 }, (_, i) => `<line x1="${q[0][0].toFixed(1)}" y1="${q[0][1].toFixed(1)}" x2="${q[i + 2][0].toFixed(1)}" y2="${q[i + 2][1].toFixed(1)}" stroke="${LINIE}" stroke-width="3" stroke-dasharray="9 6"/>`)
+  return rahmen(q, 14, dreiecke.join('') + `<polygon points="${q.map(p).join(' ')}" fill="none" stroke="${LINIE}" stroke-width="4.5" stroke-linejoin="round"/>` + diagonalen.join(''))
+}
+
+const VIELECK_NAME: Record<number, string> = { 4: 'Viereck', 5: 'Fünfeck', 6: 'Sechseck', 7: 'Siebeneck', 8: 'Achteck' }
+
+/**
+ * Vorlage «Winkelsumme im Vieleck» (Lernziel w4-viereck, Zahl eintippen).
+ * A) In wie viele Dreiecke teilen die Diagonalen? B) Wie gross ist die Winkelsumme? (Anzahl Dreiecke · 180°)
+ */
+export function vieleckSummeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let n = 4; n <= 8; n++) {
+    const name = VIELECK_NAME[n]
+    const d = n - 2
+    const summe = 180 * d
+    const bild = { svg: zerlegtSvg(n), alt: `Ein ${name}. Von einer Ecke aus gehen gestrichelte Linien zu den anderen Ecken. Sie teilen das ${name} in Dreiecke.` }
+    const wegA = `Die gestrichelten Linien teilen das ${name} in ${d} Dreiecke. Es sind immer 2 weniger als Ecken: ${n} − 2 = ${d}.`
+    ergebnis.push({
+      id: `vieleck-summe-a${n}`,
+      vorlage: 'vieleck-summe',
+      schwierigkeit: n <= 5 ? 1 : 2,
+      themaId,
+      stufe,
+      frage: `In wie viele Dreiecke ist das ${name} geteilt?`,
+      bild,
+      antworten: [{ text: String(d), feedback: `Richtig! ${wegA}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: { wert: d, gesamt: -1, nenner: -1, restZahl: -1, etikett: 'Dreiecke:', stellen: 1, weg: wegA, rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Zähle die gefärbten Dreiecke noch einmal.' }, fehler: [{ wert: n, text: `${n} ist die Zahl der Ecken. Zähle die gefärbten Dreiecke.` }, { wert: n - 3, text: `${n - 3} ist die Zahl der gestrichelten Linien. Zähle die Dreiecke dazwischen.` }].filter((f) => f.wert !== d) },
+      hinweise: ['Zähle die gefärbten Flächen.', 'Jede Fläche ist ein Dreieck.'],
+      erklaerung: VIERECK_ERKLAERUNG,
+    })
+    const wegB = `Das ${name} besteht aus ${d} Dreiecken. Jedes hat 180°. ${d} · 180° = ${summe}°.`
+    ergebnis.push({
+      id: `vieleck-summe-b${n}`,
+      vorlage: 'vieleck-summe',
+      schwierigkeit: n === 4 ? 1 : n <= 6 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: `Wie gross sind alle Winkel im ${name} zusammen?`,
+      bild,
+      antworten: [{ text: `${summe}°`, feedback: `Richtig! ${wegB}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahlFeld(summe, wegB, 'Das stimmt noch nicht. Zähle die Dreiecke und rechne mal 180°.', [
+        { wert: 180 * n, text: `Du hast mit ${n} Dreiecken gerechnet. Es sind aber nur ${d} Dreiecke.` },
+        { wert: 90 * n, text: `Du hast ${n} · 90° gerechnet. Nur beim Rechteck sind alle Winkel 90°. Rechne mit den Dreiecken.` },
+        { wert: 360, text: '360° ist die Winkelsumme im Viereck. Zähle hier die Dreiecke.' },
+      ]),
+      hinweise: ['Jedes Dreieck hat zusammen 180°.', `Es sind ${d} Dreiecke. Rechne ${d} · 180°.`],
+      erklaerung: VIERECK_ERKLAERUNG,
+    })
+  }
+  return ergebnis
+}
+
+/** Alle Aufgaben des Themas (bisher Level 1 bis 4) */
 export function winkelAufgaben(themaId: string): Aufgabe[] {
   return [
     ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
     ...winkelMessenAufgaben(themaId, 2), ...winkelUeberstumpfAufgaben(themaId, 2), ...winkelSchaetzenAufgaben(themaId, 2), ...winkelUhrGradAufgaben(themaId, 2),
     ...nebenwinkelAufgaben(themaId, 3), ...vollwinkelAufgaben(themaId, 3), ...scheitelwinkelAufgaben(themaId, 3), ...winkelPaareAufgaben(themaId, 3),
+    ...dreieckWinkelAufgaben(themaId, 4), ...dreieckMoeglichAufgaben(themaId, 4), ...viereckWinkelAufgaben(themaId, 4), ...vieleckSummeAufgaben(themaId, 4),
   ]
 }
 
@@ -960,4 +1242,8 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'vollwinkel': 'Winkel rund um einen Punkt (Eingabe)',
   'scheitelwinkel': 'Winkel an zwei Geraden berechnen (Eingabe)',
   'winkel-paare': 'Scheitelwinkel oder Nebenwinkel? (Auswahl)',
+  'dreieck-winkel': 'Fehlender Winkel im Dreieck (Eingabe)',
+  'dreieck-moeglich': 'Gibt es dieses Dreieck? (Auswahl)',
+  'viereck-winkel': 'Fehlender Winkel im Viereck (Eingabe)',
+  'vieleck-summe': 'Winkelsumme im Vieleck (Eingabe)',
 }

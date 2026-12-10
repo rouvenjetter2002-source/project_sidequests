@@ -80,6 +80,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w2-schaetzen', stufe: 2, name: 'Winkel schätzen und in Grad angeben', vorlagen: ['winkel-schaetzen', 'winkel-uhr-grad'] },
   { id: 'w3-neben', stufe: 3, name: 'Nebenwinkel und Winkel rund um einen Punkt berechnen', vorlagen: ['nebenwinkel', 'vollwinkel'] },
   { id: 'w3-scheitel', stufe: 3, name: 'Scheitelwinkel und Nebenwinkel an zwei Geraden', vorlagen: ['scheitelwinkel', 'winkel-paare'] },
+  { id: 'w4-dreieck', stufe: 4, name: 'Winkelsumme im Dreieck (180°)', vorlagen: ['dreieck-winkel', 'dreieck-moeglich'] },
+  { id: 'w4-viereck', stufe: 4, name: 'Winkelsumme im Viereck und im Vieleck', vorlagen: ['viereck-winkel', 'vieleck-summe'] },
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
