@@ -3246,10 +3246,10 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         if (teilerGgt(z, n) !== 1) continue
         const name = BRUCHNAME[n] ?? 'Zwölftel'
         const kandidaten = [
-          { text: bruch(s, n * k), feedback: `Der Nenner bleibt ${n}. Er sagt nur, wie gross die Teile sind.` },
-          { text: bruch(z, n * k), feedback: `Die Teile werden nicht kleiner. Du hast ${k}-mal ${z} Teile.` },
-          { text: bruch(z + k, n), feedback: `${k}-mal heisst nicht plus ${k}. Es heisst: ${k} gleiche Brüche zusammen.` },
-          { text: bruch(k, n), feedback: `Das ist nur die Zahl ${k}. Du hast ${k}-mal ${z} Teile: ${k} · ${z} = ${s}.` },
+          { text: bruch(s, n * k), feedback: `Der Nenner bleibt ${n}.` },
+          { text: bruch(z, n * k), feedback: `Der Nenner bleibt ${n}. Multipliziere nur den Zähler: ${k} · ${z}.` },
+          { text: bruch(z + k, n), feedback: `Multipliziere den Zähler: ${k} · ${z}.` },
+          { text: bruch(k, n), feedback: `Multipliziere den Zähler: ${k} · ${z} = ${s}.` },
         ]
         const gesehen = new Set<string>([bruch(s, n)])
         const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3264,12 +3264,12 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           stufe,
           frage: `Wie viel ist ${k}-mal ${bruch(z, n)}?`,
           bild: { svg: streifenMalSvg(n, z, k), alt: `${k} Streifen, jeder in ${n} gleich grosse Teile geteilt. In jedem Streifen sind ${z} ${z === 1 ? 'Teil' : 'Teile'} gefärbt.` },
-          antworten: [{ text: bruch(s, n), feedback: `Richtig! ${k}-mal ${z} ${name} sind ${s} ${name}.` }, ...falsch.slice(0, 3)],
+          antworten: [{ text: bruch(s, n), feedback: `${k}-mal ${z} ${name} sind ${s} ${name}.` }, ...falsch.slice(0, 3)],
           richtig: 0,
           mischen: true,
           hinweise: [
             `${k}-mal ${bruch(z, n)} heisst: ${summeText}.`,
-            `Die Teile sind ${name}. Wie viele ${name} sind es zusammen? ${k} · ${z}.`,
+            `Multipliziere den Zähler: ${k} · ${z}.`,
             `Der Nenner bleibt ${n}.`,
           ],
           erklaerung: {
@@ -3339,18 +3339,18 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Rechne ${k} · ${bruch(z, n)}. Schreibe das Ergebnis als Bruch.${gross ? ' Das Ergebnis darf grösser als 1 sein.' : ''}`,
       bild: null,
-      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${k}-mal ${z} ${name} sind ${s} ${name}.` }],
+      antworten: [{ text: bruch(s, n), feedback: `${k}-mal ${z} ${name} sind ${s} ${name}.` }],
       richtig: 0,
       mischen: false,
-      hinweise: [`${k}-mal ${bruch(z, n)} heisst: ${summeText}.`, `Rechne oben: ${k} · ${z}.`, `Der Nenner bleibt ${n}.`],
+      hinweise: [`${k}-mal ${bruch(z, n)} heisst: ${summeText}.`, `Multipliziere den Zähler: ${k} · ${z}.`, `Der Nenner bleibt ${n}.`],
       eingabe: {
         zaehler: s,
         nenner: n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: `Der Nenner bleibt ${n}. Die Teile werden nicht kleiner.`,
-          zaehler: `Der Nenner stimmt. Rechne oben: ${k} · ${z}.`,
-          beide: `Rechne nur oben: ${k} mal ${z}. Unten bleibt der Nenner.`,
+          nenner: `Der Nenner bleibt ${n}.`,
+          zaehler: `Der Nenner stimmt. Multipliziere den Zähler: ${k} · ${z}.`,
+          beide: `Multipliziere den Zähler: ${k} · ${z}. Der Nenner bleibt ${n}.`,
           gleichwertig: `Das ist gleich viel. Der Nenner bleibt aber ${n}.`,
         },
       },
@@ -3388,20 +3388,19 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   const ergebnis: Aufgabe[] = []
   for (const { n, z, k } of faelle) {
     const schnitt = z === 1
-    const name = BRUCHNAME[n] ?? 'Zwölftel'
     const richtig = schnitt ? bruch(1, n * k) : bruch(z / k, n)
     const kandidaten = schnitt
       ? [
-          { text: bruch(1, n + k), feedback: `Nicht plus. Jedes Teil wird in ${k} Teile geschnitten: ${n} · ${k} = ${n * k}.` },
-          { text: bruch(k, n), feedback: `Das ist grösser als ${bruch(1, n)}. Teilen macht kleiner.` },
-          { text: bruch(1, k), feedback: `Das ist ein Teil vom Ganzen. Du teilst aber nur ${bruch(1, n)} in ${k} gleiche Teile.` },
-          { text: bruch(k, n * k), feedback: `Oben bleibt 1. Nur der Nenner wird mal ${k}.` },
+          { text: bruch(1, n + k), feedback: `Multipliziere den Nenner: ${n} · ${k} = ${n * k}.` },
+          { text: bruch(k, n), feedback: `Das ist grösser als ${bruch(1, n)}.` },
+          { text: bruch(1, k), feedback: `Der Nenner ist ${n} · ${k}, nicht ${k}.` },
+          { text: bruch(k, n * k), feedback: `Der Zähler bleibt 1. Multipliziere nur den Nenner: ${n} · ${k}.` },
         ]
       : [
-          { text: bruch(z / k, n * k), feedback: `Der Nenner bleibt ${n}. Du verteilst nur die gefärbten Teile.` },
-          { text: bruch(z - k, n), feedback: `Teilen ist nicht minus. Rechne ${z} : ${k}.` },
-          { text: bruch(z / k, n + k), feedback: `Der Nenner bleibt ${n}. Die Teile sind immer noch ${name}.` },
-          { text: bruch(k, n), feedback: `Du teilst die Zahl der gefärbten Teile: ${z} : ${k}.` },
+          { text: bruch(z / k, n * k), feedback: `Der Nenner bleibt ${n}.` },
+          { text: bruch(z - k, n), feedback: `Teile den Zähler: ${z} : ${k}.` },
+          { text: bruch(z / k, n + k), feedback: `Der Nenner bleibt ${n}.` },
+          { text: bruch(k, n), feedback: `Teile den Zähler: ${z} : ${k}.` },
         ]
     const gesehen = new Set<string>([richtig])
     const falsch = kandidaten.filter((x) => !x.text.includes('{0|') && !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3431,16 +3430,16 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         {
           text: richtig,
           feedback: schnitt
-            ? `Richtig! Jedes Teil wird in ${k} Teile geschnitten. Das sind ${n * k} Teile im Ganzen.`
-            : `Richtig! ${z} Teile durch ${k} sind ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'}. Der Nenner bleibt ${n}.`,
+            ? `${n} · ${k} = ${n * k} Teile im Ganzen.`
+            : `${z} : ${k} = ${z / k}. Der Nenner bleibt ${n}.`,
         },
         ...falsch.slice(0, 3),
       ],
       richtig: 0,
       mischen: true,
       hinweise: schnitt
-        ? [`Du teilst das gefärbte Stück in ${k} gleiche Teile.`, `Jedes Teil wird in ${k} kleinere Teile geschnitten. Wie viele Teile hat der Streifen dann?`, `Der Nenner ist jetzt ${n} · ${k}.`]
-        : [`Du verteilst die ${z} gefärbten Teile auf ${k} gleiche Gruppen.`, `Rechne ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
+        ? [`Jedes Teil wird in ${k} kleinere Teile geschnitten.`, `Der Nenner sagt, wie viele Teile es im Ganzen gibt: ${n} · ${k}.`, 'Der Zähler bleibt 1.']
+        : [`Verteile die ${z} gefärbten Teile auf ${k} Gruppen.`, `Teile den Zähler: ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte,
         merkeBild: null,
@@ -3497,10 +3496,10 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const g = n1 * n2
     const richtig = bruch(s, g)
     const kandidaten = [
-      { z: z1 + z2, n: n1 + n2, feedback: 'Mal heisst nicht plus. Oben mal oben, unten mal unten.' },
-      { z: z1 + z2, n: g, feedback: `Oben wird auch mal gerechnet: ${z1} · ${z2}.` },
-      { z: s, n: n1 + n2, feedback: `Unten wird auch mal gerechnet: ${n1} · ${n2}.` },
-      { z: z1, n: g, feedback: `Du hast den zweiten Bruch vergessen. Oben: ${z1} · ${z2}.` },
+      { z: z1 + z2, n: n1 + n2, feedback: `Multipliziere die Zähler: ${z1} · ${z2}. Multipliziere die Nenner: ${n1} · ${n2}.` },
+      { z: z1 + z2, n: g, feedback: `Multipliziere die Zähler: ${z1} · ${z2}.` },
+      { z: s, n: n1 + n2, feedback: `Multipliziere die Nenner: ${n1} · ${n2}.` },
+      { z: z1, n: g, feedback: `Multipliziere die Zähler: ${z1} · ${z2}.` },
     ].map((x) => ({ ...x, text: bruch(x.z, x.n) }))
     const gesehen = new Set<string>([richtig])
     /* Keine falsche Antwort darf gleich viel wie die richtige sein (zum Beispiel {2|6} und {1|3}). */
@@ -3515,13 +3514,13 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: `Wie viel ist ${bruch(z1, n1)} mal ${bruch(z2, n2)}?`,
       bild: { svg: flaecheSvg(n1, z1, n2, z2), alt: `Ein Rechteck mit ${n1} Spalten und ${n2} Zeilen. ${z1} ${z1 === 1 ? 'Spalte ist' : 'Spalten sind'} blau, ${z2} ${z2 === 1 ? 'Zeile ist' : 'Zeilen sind'} rosa. Wo beide Farben zusammenkommen, ist es violett.` },
-      antworten: [{ text: richtig, feedback: `Richtig! Das Rechteck hat ${g} Kästchen. ${s === 1 ? '1 Kästchen ist' : `${s} Kästchen sind`} beide Male gefärbt.` }, ...falsch.slice(0, 3)],
+      antworten: [{ text: richtig, feedback: `Das Rechteck hat ${g} Kästchen. ${s === 1 ? '1 Kästchen ist' : `${s} Kästchen sind`} beide Male gefärbt.` }, ...falsch.slice(0, 3)],
       richtig: 0,
       mischen: true,
       hinweise: [
-        `Stell dir ein Rechteck vor: ${bruch(z1, n1)} sind Spalten, ${bruch(z2, n2)} sind Zeilen.`,
-        `Wie viele Kästchen hat das Rechteck? ${n1} · ${n2}.`,
-        `Wie viele Kästchen sind beide Male gefärbt? ${z1} · ${z2}.`,
+        `Denke dir ein Rechteck: ${bruch(z1, n1)} sind Spalten, ${bruch(z2, n2)} sind Zeilen.`,
+        `Der Nenner ist die Zahl aller Kästchen: ${n1} · ${n2}.`,
+        `Der Zähler ist die Zahl der Kästchen, die beide Male gefärbt sind: ${z1} · ${z2}.`,
       ],
       erklaerung: {
         schritte: [
@@ -3595,12 +3594,12 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Rechne ${bruch(z1, n1)} · ${bruch(z2, n2)}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
       bild: null,
-      antworten: [{ text: bruch(s, g), feedback: `Richtig! ${bruch(roh, g0)}${kann ? `, gekürzt ${bruch(s, g)}` : ''}.` }],
+      antworten: [{ text: bruch(s, g), feedback: `${bruch(roh, g0)}${kann ? `, gekürzt ${bruch(s, g)}` : ''}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        `Oben mal oben: ${z1} · ${z2}.`,
-        `Unten mal unten: ${n1} · ${n2}.`,
+        `Multipliziere die Zähler: ${z1} · ${z2}.`,
+        `Multipliziere die Nenner: ${n1} · ${n2}.`,
         'Kannst du das Ergebnis kürzen? Suche eine Zahl, die oben und unten passt.',
       ],
       eingabe: {
@@ -3608,8 +3607,8 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         nenner: g,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: `Der Zähler stimmt. Unten: ${n1} · ${n2}.`,
-          zaehler: `Der Nenner stimmt. Oben: ${z1} · ${z2}.`,
+          nenner: `Der Zähler stimmt. Multipliziere die Nenner: ${n1} · ${n2}.`,
+          zaehler: `Der Nenner stimmt. Multipliziere die Zähler: ${z1} · ${z2}.`,
           beide: 'Oben mal oben, unten mal unten.',
           gleichwertig: kann ? `Das ist gleich viel. Kürze noch: oben und unten durch ${t}.` : 'Das ist gleich viel, aber nicht der gesuchte Bruch.',
         },
@@ -3684,11 +3683,11 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
     const a = a1 * f
     const name = BRUCHNAME[n2] ?? 'Zwölftel'
     const kandidaten = [
-      { text: bruch(a1 * b, n1 * n2), feedback: 'Das wäre mal. Hier fragst du: Wie oft passt der Bruch hinein?' },
+      { text: bruch(a1 * b, n1 * n2), feedback: 'Hier wird geteilt, nicht multipliziert.' },
       { text: String(k + 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
       { text: String(k - 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
-      { text: bruch(1, k), feedback: 'Das ist andersherum. Du fragst: Wie oft passt der kleine Bruch in den grossen?' },
-      { text: String(a), feedback: `Das sind die Teile im Ganzen. Du suchst: Wie oft passen ${b} ${name} hinein?` },
+      { text: bruch(1, k), feedback: 'Das ist umgekehrt. Der kleine Bruch passt in den grossen.' },
+      { text: String(a), feedback: `Das ist der Zähler des ersten Bruchs.` },
     ]
     const gesehen = new Set<string>([String(k)])
     const falsch = kandidaten.filter((x) => x.text !== '0' && !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3701,7 +3700,7 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
       stufe,
       frage: `Rechne ${bruch(a1, n1)} geteilt durch ${bruch(b, n2)}. Wie oft passt ${bruch(b, n2)} in ${bruch(a1, n1)}?${eingabe ? ' Schreibe die Zahl.' : ''}`,
       bild: eingabe ? null : { svg: streifenZweiFarbenSvg(n1, a1, 0), alt: `Ein Streifen, in ${n1} gleich grosse Teile geteilt. ${a1} ${a1 === 1 ? 'Teil ist' : 'Teile sind'} blau.` },
-      antworten: [{ text: String(k), feedback: `Richtig! ${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.` }, ...(eingabe ? [] : falsch.slice(0, 3))],
+      antworten: [{ text: String(k), feedback: `${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.` }, ...(eingabe ? [] : falsch.slice(0, 3))],
       richtig: 0,
       mischen: !eingabe,
       ...(eingabe
@@ -3712,10 +3711,10 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
               nenner: n2,
               restZahl: k + 1,
               rueck: {
-                gesamt: `Das sind die Teile im Ganzen. Du suchst: Wie oft passen ${b} ${name} in ${a} ${name}?`,
-                nenner: 'Das ist eine Zahl aus der Aufgabe. Gesucht ist: Wie oft passt der Bruch hinein?',
-                rest: k + 1 !== a && k + 1 !== n2 ? `Fast! Zähle noch einmal: ${a} ${name} in Gruppen zu ${b} ${name}.` : '',
-                sonst: `Rechne mal den Kehrbruch: ${bruch(a1, n1)} · ${bruch(n2, b)}. Oben mal oben, unten mal unten. Kürze am Schluss.`,
+                gesamt: `Das ist der Zähler des ersten Bruchs.`,
+                nenner: 'Das ist der Nenner. Gesucht ist, wie oft der Bruch hineinpasst.',
+                rest: k + 1 !== a && k + 1 !== n2 ? `Zähle die Gruppen noch einmal.` : '',
+                sonst: `Rechne mal den Kehrbruch: ${bruch(a1, n1)} · ${bruch(n2, b)}. Kürze am Schluss.`,
               },
             },
           }
@@ -3723,7 +3722,7 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
       hinweise: [
         `Geteilt durch einen Bruch heisst: mal den Kehrbruch.`,
         `Der Kehrbruch von ${bruch(b, n2)} ist ${bruch(n2, b)}.`,
-        `Rechne ${bruch(a1, n1)} · ${bruch(n2, b)}. Oben mal oben, unten mal unten. Kürze am Schluss.`,
+        `Rechne ${bruch(a1, n1)} · ${bruch(n2, b)}. Multipliziere die Zähler und die Nenner. Kürze am Schluss.`,
       ],
       erklaerung: {
         schritte: [
@@ -3758,11 +3757,11 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const richtig = bruch(n, z)
     const gesehen = new Set<string>([richtig])
     const kandidaten = [
-      { text: bruch(z, n), feedback: 'Da ist nichts getauscht. Beim Kehrbruch tauschst du Zähler und Nenner.' },
-      { text: bruch(n, n), feedback: 'Da ist nur der Zähler getauscht. Der Nenner muss auch tauschen.' },
-      { text: bruch(z, z), feedback: 'Da ist nur der Nenner getauscht. Der Zähler muss auch tauschen.' },
-      ...(z < n ? [{ text: bruch(n - z, n), feedback: 'Das ist der Rest bis zum Ganzen. Beim Kehrbruch tauschst du Zähler und Nenner.' }] : []),
-      { text: bruch(n, z + 1), feedback: 'Zähler und Nenner müssen genau die Zahlen aus dem Bruch sein, nur getauscht.' },
+      { text: bruch(z, n), feedback: 'Zähler und Nenner müssen tauschen.' },
+      { text: bruch(n, n), feedback: `Der Zähler stimmt. Der Nenner muss ${z} werden.` },
+      { text: bruch(z, z), feedback: `Der Nenner stimmt. Der Zähler muss ${n} werden.` },
+      ...(z < n ? [{ text: bruch(n - z, n), feedback: 'Zähler und Nenner tauschen. Es wird nicht subtrahiert.' }] : []),
+      { text: bruch(n, z + 1), feedback: `Der Nenner muss ${z} sein.` },
     ]
     const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text)).slice(0, 3)
     return {
@@ -3773,7 +3772,7 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Was ist der Kehrbruch von ${bruch(z, n)}?`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! Der Kehrbruch von ${bruch(z, n)} ist ${richtig}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `Der Kehrbruch von ${bruch(z, n)} ist ${richtig}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [
@@ -3802,10 +3801,10 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       frage: `Was ist der Kehrbruch von ${k}?`,
       bild: null,
       antworten: [
-        { text: richtig, feedback: `Richtig! ${k} ist dasselbe wie ${bruch(k, 1)}. Der Kehrbruch ist ${richtig}.` },
-        { text: String(k), feedback: `Die Zahl muss sich ändern. ${k} ist ${bruch(k, 1)}. Tausche oben und unten.` },
-        { text: bruch(k, k), feedback: `Oben ${k}, unten 1. Der Kehrbruch tauscht beide Zahlen.` },
-        { text: bruch(k + 1, 1), feedback: `Beim Kehrbruch tauschst du oben und unten. Du rechnest nicht plus.` },
+        { text: richtig, feedback: `${k} ist dasselbe wie ${bruch(k, 1)}. Der Kehrbruch ist ${richtig}.` },
+        { text: String(k), feedback: `${k} ist ${bruch(k, 1)}. Tausche Zähler und Nenner.` },
+        { text: bruch(k, k), feedback: 'Der Zähler muss 1 sein.' },
+        { text: bruch(k + 1, 1), feedback: 'Zähler und Nenner tauschen. Es wird nicht addiert.' },
       ],
       richtig: 0,
       mischen: true,
@@ -3848,10 +3847,10 @@ export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufg
       frage: `Du rechnest ${bruch(a, b)} : ${zweiter} mit dem Kehrbruch. Welche Rechnung stimmt?`,
       bild: null,
       antworten: [
-        { text: richtig, feedback: `Richtig! Du rechnest mal den Kehrbruch von ${ganz ? bruch(c, 1) : bruch(c, d)}. Das ist ${bruch(d, c)}.` },
-        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: 'Da hast du nur das Zeichen geändert. Der zweite Bruch muss auch gedreht werden.' },
-        { text: `${bruch(b, a)} · ${bruch(c, d)}`, feedback: 'Du hast den falschen Bruch gedreht. Gedreht wird der Bruch nach dem Geteilt-Zeichen.' },
-        { text: `${bruch(b, a)} · ${bruch(d, c)}`, feedback: 'Du hast beide Brüche gedreht. Es wird nur der zweite Bruch gedreht.' },
+        { text: richtig, feedback: `Du rechnest mal den Kehrbruch von ${ganz ? bruch(c, 1) : bruch(c, d)}. Das ist ${bruch(d, c)}.` },
+        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: 'Auch der zweite Bruch muss umgedreht werden.' },
+        { text: `${bruch(b, a)} · ${bruch(c, d)}`, feedback: 'Umgedreht wird der Bruch nach dem «:».' },
+        { text: `${bruch(b, a)} · ${bruch(d, c)}`, feedback: 'Nur der zweite Bruch wird umgedreht.' },
       ],
       richtig: 0,
       mischen: true,
