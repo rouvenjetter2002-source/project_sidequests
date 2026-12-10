@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, kindAktuelles, kindAktuellesGesehen, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
@@ -55,6 +55,14 @@ const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
 const zuletzt = ref<ZuletztEintrag[]>([])
 /* Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
 watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).slice(0, 3) }, { immediate: true })
+/* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
+onMounted(async () => { if (start) start.value = await api.getSchuelerStart(testSchuelerId.value) })
+/* «Zuletzt» zeigt die aktuelle Fachfarbe (der Fachname steht vor dem « · » im Text) */
+const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
+  const fachName = z.unter.split(' · ')[0]
+  const k = start?.value?.kurse.find((x) => x.name === fachName)
+  return k ? { ...z, farbe: k.farbe } : z
+}))
 </script>
 
 <template>
@@ -90,7 +98,7 @@ watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id))
         <h2 id="zuletzt-titel">Zuletzt</h2>
         <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch nichts geöffnet" />
         <div v-else class="zuletzt">
-          <ZuletztKarte v-for="z in zuletzt" :key="z.id" :eintrag="z" />
+          <ZuletztKarte v-for="z in zuletztFarbig" :key="z.id" :eintrag="z" />
         </div>
       </section>
 

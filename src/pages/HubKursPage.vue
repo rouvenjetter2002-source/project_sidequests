@@ -30,6 +30,7 @@ import {
   type HubKlasse,
   type HubKurs,
   type HubThema,
+  farbPunkt,
 } from '../api'
 
 const route = useRoute()
@@ -235,7 +236,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
     <p v-else-if="!kurs" class="leise">Diesen Kurs gibt es nicht.</p>
 
     <template v-else>
-      <header class="held" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }">
+      <header class="held" :style="{ '--kurs-farbe': farbPunkt(kurs.farbe) }">
         <div>
           <h1>{{ kurs.name }}</h1>
           <p class="leise">{{ themen.length === 1 ? '1 Thema' : `${themen.length} Themen` }} · {{ aufgabenText(anzahlAufgaben) }}</p>

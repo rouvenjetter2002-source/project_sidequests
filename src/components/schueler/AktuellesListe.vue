@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* «Aktuelles» auf der Startseite: Termine der Lehrperson (mit Fach-Farbe) und ihre neuesten Mitteilungen. */
 import { computed } from 'vue'
-import { mitteilungDatumText, terminAbstandText, terminDatumText, type AktuellesFuerKind } from '../../api'
+import { mitteilungDatumText, terminAbstandText, terminDatumText, type AktuellesFuerKind, farbPunkt } from '../../api'
 
 const props = defineProps<{ eintraege: AktuellesFuerKind[] }>()
 
@@ -14,7 +14,7 @@ const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klass
 <template>
   <div class="liste">
     <ul v-if="termine.length" class="termine" aria-label="Termine">
-      <li v-for="t in termine" :key="t.id" class="termin" :style="{ '--akzent': t.fachFarbe ? `var(--kurs-${t.fachFarbe}-2)` : 'var(--leer-rand)' }">
+      <li v-for="t in termine" :key="t.id" class="termin" :style="{ '--akzent': t.fachFarbe ? farbPunkt(t.fachFarbe) : 'var(--leer-rand)' }">
         <div class="termin__tag">
           <strong>{{ t.datum ? terminAbstandText(t.datum) : '' }}</strong>
           <span>{{ t.datum ? terminDatumText(t.datum) : '' }}</span>

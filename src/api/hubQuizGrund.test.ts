@@ -40,4 +40,12 @@ describe('Live-Quiz mit Grundkurs-Aufgaben', () => {
   it('unbekanntes Thema gibt keine Fragen', () => {
     expect(grundkursFragen('gibt-es-nicht', 5)).toEqual([])
   })
+
+  it('Brüche: jede Frage hat eine Erklärung, auch wenn sie nur aus dem Merksatz besteht', () => {
+    for (const stufe of [1, 2, 3]) {
+      const fragen = grundkursFragen('m2', 500, stufe)
+      expect(fragen.length).toBeGreaterThan(0)
+      expect(fragen.filter((f) => !f.erklaerung)).toEqual([])
+    }
+  })
 })

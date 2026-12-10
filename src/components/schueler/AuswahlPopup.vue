@@ -3,7 +3,7 @@
    Ein Klick daneben oder «Esc» schliesst es wieder. Der Inhalt (Zeilen mit der Klasse «ap-zeile») kommt von aussen. */
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = defineProps<{ anker: HTMLElement; titel: string; farbe: string }>()
+const props = defineProps<{ anker: HTMLElement; titel: string; farbe: string; farbeStil?: Record<string, string> }>()
 const emit = defineEmits<{ zu: [] }>()
 
 const BREITE = 300
@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
       :class="[farbe, { 'ap--oben': lage.oben }]"
       role="dialog"
       :aria-label="titel"
-      :style="{ left: `${lage.left}px`, top: `${lage.top}px`, width: `${BREITE}px`, '--pfeil': `${lage.pfeil}px` }"
+      :style="{ ...farbeStil, left: `${lage.left}px`, top: `${lage.top}px`, width: `${BREITE}px`, '--pfeil': `${lage.pfeil}px` }"
     >
       <div class="ap__titel">{{ titel }}</div>
       <slot />

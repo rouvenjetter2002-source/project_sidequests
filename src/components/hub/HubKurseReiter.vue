@@ -5,7 +5,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppToggle from '../ui/AppToggle.vue'
 import HubKlasseThemen from './HubKlasseThemen.vue'
 import AppIcon from '../../icons/AppIcon.vue'
-import { api, GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubThemenLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl } from '../../api'
+import { api, GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubThemenLaden, hubKurseLaden, hubKursSchalten, type GrundkursId, type HubKlasse, type HubKurs, type KursWahl, farbPunkt } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -101,7 +101,7 @@ const anzahlAn = computed(() => an.value.size)
       <ul class="liste">
         <li v-for="g in GRUNDKURSE" :key="g.id" class="eintrag">
           <div class="zeile">
-            <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${g.farbe}-2)` }" aria-hidden="true" />
+            <span class="punkt" :style="{ '--kurs-farbe': farbPunkt(g.farbe) }" aria-hidden="true" />
             <AppToggle
               :model-value="an.has(`g:${g.id}`)"
               :label="g.name"
@@ -118,7 +118,7 @@ const anzahlAn = computed(() => an.value.size)
       <ul v-if="eigene.length" class="liste">
         <li v-for="k in eigene" :key="k.id" class="eintrag">
           <div class="zeile">
-            <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${k.farbe}-2)` }" aria-hidden="true" />
+            <span class="punkt" :style="{ '--kurs-farbe': farbPunkt(k.farbe) }" aria-hidden="true" />
             <AppToggle
               :model-value="an.has(k.id)"
               :label="k.name"

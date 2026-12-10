@@ -2,7 +2,7 @@
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe } from '../api'
+import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -1030,14 +1030,14 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 </script>
 
 <template>
-  <div v-if="phase === 'fehlt'" class="leer" :class="runde ? `farbe-${runde.farbe}` : ''">
+  <div v-if="phase === 'fehlt'" class="leer" :class="runde ? farbKlasse(runde.farbe) : ''" :style="runde ? farbStil(runde.farbe) : undefined">
     <h1>{{ runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
     <p v-if="runde?.alleGeloest">Du hast in diesem Thema schon alle Aufgaben gelöst. Frag deine Lehrperson nach neuen Aufgaben oder probier ein anderes Thema.</p>
     <p v-else>Für dieses Thema sind noch keine Aufgaben da. Probier ein anderes Thema.</p>
     <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
   </div>
 
-  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="`farbe-${runde.farbe}`">
+  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="farbKlasse(runde.farbe)" :style="farbStil(runde.farbe)">
     <div class="titelzeile">
       <div>
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="uebung"> · Fehler üben</template></div>
@@ -1367,7 +1367,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--aufg-fach);
+  color: var(--k1, var(--aufg-fach));
 }
 .titelzeile__thema {
   margin: 2px 0 0;

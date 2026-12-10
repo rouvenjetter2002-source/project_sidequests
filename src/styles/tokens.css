@@ -5,6 +5,14 @@
 */
 :root {
   /* Farben */
+  /* Farbwähler (Fläche, Farbband, Regler) */
+  --farbwahl-weiss: #ffffff;
+  --farbwahl-schwarz: #000000;
+  --farbwahl-band: linear-gradient(90deg, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%);
+  --farbwahl-flaeche-hoehe: 190px;
+  --farbwahl-regler: 24px;
+  --farbwahl-band-hoehe: 14px;
+  --farbwahl-regler-schatten: 0 0 0 2px rgba(0, 0, 0, 0.18), 0 3px 10px rgba(0, 0, 0, 0.45);
   --farbe-seite: #0f1a2b;
   --farbe-kopf: #0b1424;
   --farbe-flaeche: #13213a;

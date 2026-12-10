@@ -2,7 +2,7 @@
 /* Duell vorbereiten: Mitschüler wählen, Einsatz wählen, herausfordern. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, liveDuellEinladen, liveDuellFehlerText, type DuellGegner, type SchuelerFach } from '../api'
+import { api, ECHTES_KIND_ID, liveDuellEinladen, liveDuellFehlerText, type DuellGegner, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { liveDuellUebernehmen } from '../composables/liveDuell'
 import { testSchuelerId } from '../composables/testSchueler'
 import Krumen from '../components/schueler/Krumen.vue'
@@ -75,7 +75,7 @@ async function herausfordern() {
 </script>
 
 <template>
-  <div v-if="fach && thema" class="seite" :class="`farbe-${fach.farbe}`">
+  <div v-if="fach && thema" class="seite" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }, { name: 'Duell' }]" />
     <header class="titel">
       <h1>Duell: {{ thema.name }}</h1>
