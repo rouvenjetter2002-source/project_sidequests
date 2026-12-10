@@ -129,3 +129,21 @@ describe('Mitmach-Erklärung gemischte Zahl und unechter Bruch', () => {
     }
   })
 })
+
+describe('Mitmach-Erklärung mit Auswahlfragen: restliche Level-7-Vorlagen', () => {
+  it('gemischte Zahlen rechnen, Textaufgabe, Gleichung, Fehler finden', () => {
+    for (const v of ['gemischte-rechnen', 'textaufgabe', 'gleichung-brueche', 'fehler-finden']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k.length, a.id).toBe(3)
+        for (const x of k) {
+          expect(x.optionen.length).toBe(3)
+          expect(x.richtig).toBeLessThan(3)
+          expect(new Set(x.optionen).size).toBe(3)
+        }
+      }
+    }
+  })
+})

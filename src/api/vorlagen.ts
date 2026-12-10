@@ -433,6 +433,61 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
             ? karte('Jetzt du!', '0.75 als Bruch', ['75/10', '7/5', '3/4'], 2, '0.75 sind 75 Hundertstel. Kürze 75/100.', '0.75 = 75/100 = 3/4.')
             : karte('Jetzt du!', '3/5 in Prozent', ['35 %', '60 %', '15 %'], 1, 'Erweitere 3/5 auf Hundertstel.', '3/5 = 60/100 = 60 %.'),
       ]
+    } else if (x.vorlage === 'gemischte-rechnen') {
+      const art = x.id.replace('gemischte-rechnen-', '').split('-')[0]
+      const zeichen = art === 'mal' ? '⋅' : art === 'plus' ? '+' : art === 'minus' ? '−' : ':'
+      const zweite =
+        art === 'mal' ? karte('Und jetzt?', '5/2 ⋅ 4/3', ['Zähler plus Zähler', 'Zähler mal Zähler, Nenner mal Nenner', 'Zweiten Bruch umdrehen'], 1, 'Bei mal werden die Zähler und die Nenner multipliziert.', '5/2 ⋅ 4/3 = 20/6 = 10/3.')
+        : art === 'geteilt' ? karte('Und jetzt?', '5/2 : 4/3', ['Zähler durch Zähler', 'Zweiten Bruch umdrehen, dann mal', 'Gleiche Nenner machen'], 1, 'Bei «:» wird der zweite Bruch umgedreht.', '5/2 : 4/3 = 5/2 ⋅ 3/4 = 15/8.')
+        : karte('Und jetzt?', `5/2 ${zeichen} 4/3`, [`Zähler ${zeichen} Zähler und Nenner ${zeichen} Nenner`, 'Zuerst gleiche Nenner machen: 6', 'Zweiten Bruch umdrehen'], 1, 'Die Nenner müssen zuerst gleich sein.', art === 'plus' ? '5/2 + 4/3 = 15/6 + 8/6 = 23/6.' : '5/2 − 4/3 = 15/6 − 8/6 = 7/6.')
+      karten = [
+        karte('Was ist der erste Schritt?', `2 1/2 ${zeichen} 1 1/3`, ['Ganze und Brüche einzeln rechnen', 'In unechte Brüche umwandeln', 'Nur die Brüche rechnen'], 1, 'Mit gemischten Zahlen rechnet man nicht direkt.', '2 1/2 = 5/2 und 1 1/3 = 4/3.'),
+        zweite,
+        karte('Jetzt du!', 'Wandle 2 1/3 in einen unechten Bruch um.', ['5/3', '7/3', '6/3'], 1, 'Rechne 2 ⋅ 3 + 1. Der Nenner bleibt 3.', '2 ⋅ 3 + 1 = 7. Also 7/3.'),
+      ]
+    } else if (x.vorlage === 'textaufgabe') {
+      const muster = x.id.replace('textaufgabe-', '')[0]
+      karten = muster === '1' ? [
+        karte('Welche Rechenart ist «dazu»?', '«dazu»', ['plus', 'minus', 'mal'], 0, '«dazu» heisst, es wird mehr.', '«dazu» heisst plus.'),
+        karte('Welche Rechenart ist «weg»?', '«weg»', ['plus', 'minus', 'geteilt'], 1, '«weg» heisst, es wird weniger.', '«weg» heisst minus.'),
+        karte('Jetzt du!', '1/2 Liter, dann kommt 1/4 Liter dazu, dann gehen 1/8 Liter weg.', ['1/2 − 1/4 + 1/8', '1/2 + 1/4 − 1/8', '1/2 + 1/4 + 1/8'], 1, 'Zuerst «dazu» (plus), dann «weg» (minus).', 'Die Rechnung ist 1/2 + 1/4 − 1/8.'),
+      ] : muster === '2' ? [
+        karte('Welche Rechenart ist «davon»?', '«davon»', ['plus', 'mal', 'geteilt'], 1, 'Ein Teil von einem Teil.', '«davon» heisst mal.'),
+        karte('Welche Rechnung passt?', '1/2 von 3/4', ['3/4 + 1/2', '3/4 : 1/2', '3/4 ⋅ 1/2'], 2, '«von» und «davon» heissen mal.', '1/2 von 3/4 ist 3/4 ⋅ 1/2 = 3/8.'),
+        karte('Jetzt du!', '2/3 davon sind 1/4.', ['2/3 + 1/4', '2/3 ⋅ 1/4', '2/3 : 1/4'], 1, '«davon» heisst mal.', '2/3 ⋅ 1/4 = 2/12 = 1/6.'),
+      ] : muster === '3' ? [
+        karte('Wie viel ist noch da?', '1/3 ist weg. Das Ganze ist 1.', ['1 + 1/3', '1 − 1/3', '1/3'], 1, 'Vom Ganzen wird weggenommen.', '1 − 1/3 = 2/3.'),
+        karte('Und danach?', 'Von den übrigen 2/3 isst Mia die Hälfte.', ['2/3 − 1/2', '2/3 + 1/2', '2/3 ⋅ 1/2'], 2, '«die Hälfte von» heisst mal.', '2/3 ⋅ 1/2 = 1/3.'),
+        karte('Jetzt du!', 'Von 1 Kuchen sind 1/4 weg. Wie viel ist noch da?', ['1 − 1/4', '1/4', '1 + 1/4'], 0, 'Vom Ganzen wird weggenommen.', '1 − 1/4 = 3/4.'),
+      ] : [
+        karte('Welche Rechenart ist «Stücke zu»?', '«Stücke zu»', ['mal', 'geteilt', 'plus'], 1, 'Du suchst, wie oft ein Stück hineinpasst.', '«Stücke zu» heisst geteilt.'),
+        karte('Welche Rechnung passt?', 'Wie viele Stücke zu 1/4 hat ein Band von 3/4?', ['3/4 ⋅ 1/4', '3/4 : 1/4', '3/4 − 1/4'], 1, 'Wie oft passt 1/4 in 3/4?', '3/4 : 1/4 = 3 Stücke.'),
+        karte('Jetzt du!', 'Wie viele Stücke zu 1/8 hat ein Band von 1/2?', ['1/2 ⋅ 1/8', '1/8 : 1/2', '1/2 : 1/8'], 2, 'Der grosse Bruch steht vorne.', '1/2 : 1/8 = 4 Stücke.'),
+      ]
+    } else if (x.vorlage === 'gleichung-brueche') {
+      const typ = x.id.replace('gleichung-brueche-', '').split('-')[0]
+      const mal = typ === 'mal' || typ === 'geteilt' || typ === 'zwei'
+      karten = [
+        karte('Wie rechnest du rückwärts?', 'x + 1/4 = 3/4', ['x = 3/4 + 1/4', 'x = 3/4 − 1/4', 'x = 3/4 : 1/4'], 1, 'Aus plus wird minus.', 'Aus plus wird minus: x = 3/4 − 1/4 = 1/2.'),
+        karte('Wie rechnest du rückwärts?', 'x ⋅ 2/3 = 1/2', ['x = 1/2 ⋅ 2/3', 'x = 1/2 : 2/3', 'x = 1/2 − 2/3'], 1, 'Aus mal wird geteilt.', 'Aus mal wird geteilt: x = 1/2 : 2/3 = 1/2 ⋅ 3/2 = 3/4.'),
+        mal
+          ? karte('Jetzt du!', 'x : 1/2 = 3/4', ['x = 3/4 : 1/2', 'x = 3/4 ⋅ 1/2', 'x = 3/4 − 1/2'], 1, 'Aus geteilt wird mal.', 'Aus geteilt wird mal: x = 3/4 ⋅ 1/2 = 3/8.')
+          : karte('Jetzt du!', 'x − 1/4 = 1/2', ['x = 1/2 − 1/4', 'x = 1/2 + 1/4', 'x = 1/2 : 1/4'], 1, 'Aus minus wird plus.', 'Aus minus wird plus: x = 1/2 + 1/4 = 3/4.'),
+      ]
+    } else if (x.vorlage === 'fehler-finden') {
+      const art = x.id.replace('fehler-finden-', '').split('-')[0]
+      const mini =
+        art === 'mal' ? karte('Jetzt du!', 'Leo rechnet 1/2 ⋅ 1/3 = 1/5.', ['Der Kehrbruch fehlt.', 'Unten wurde nicht mal gerechnet.', 'Oben wurde falsch gerechnet.'], 1, 'Prüfe den Nenner: 2 ⋅ 3.', 'Der Nenner ist 2 ⋅ 3 = 6, nicht 2 + 3. Richtig ist 1/6.')
+        : art === 'geteilt' ? karte('Jetzt du!', 'Leo rechnet 3/4 : 1/2 = 3/8.', ['Es wurde nicht gekürzt.', 'Der Nenner ist falsch.', 'Der zweite Bruch wurde nicht umgedreht.'], 2, 'Was ist bei «:» besonders?', 'Richtig: 3/4 ⋅ 2/1 = 6/4 = 3/2.')
+        : art === 'gemischt' ? karte('Jetzt du!', 'Mia schreibt 2 1/3 = 3/3.', ['Die Ganzen wurden nicht in Drittel umgerechnet.', 'Der Nenner ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Rechne 2 ⋅ 3 + 1.', '2 ⋅ 3 + 1 = 7. Richtig ist 7/3.')
+        : art === 'oben' ? karte('Jetzt du!', 'Mia kürzt 4/8 = 2/8.', ['Der Nenner ist grösser geworden.', 'Es wurde nicht ganz gekürzt.', 'Nur der Zähler wurde gekürzt.'], 2, 'Wurde der Nenner auch geteilt?', 'Zähler und Nenner durch 2: 4/8 = 2/4.')
+        : art === 'nicht' ? karte('Jetzt du!', 'Mia kürzt 4/8 = 2/4.', ['Es wurde erweitert.', 'Nur der Zähler wurde gekürzt.', 'Es wurde nicht ganz gekürzt.'], 2, 'Lässt sich 2/4 noch kürzen?', '2/4 lässt sich noch durch 2 kürzen: 1/2.')
+        : karte('Jetzt du!', 'Mia rechnet 1/3 + 1/4 = 2/7.', ['Die Nenner wurden zusammengezählt.', 'Der Zähler ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Prüfe den Nenner.', 'Zuerst gleiche Nenner: 4/12 + 3/12 = 7/12.')
+      karten = [
+        karte('Was hat Mia falsch gemacht?', 'Mia rechnet 1/2 + 1/3 = 2/5.', ['Die Zähler sind falsch.', 'Es wurde nicht gekürzt.', 'Die Nenner wurden zusammengezählt.'], 2, 'Prüfe den Nenner.', 'Bei plus müssen die Nenner zuerst gleich sein: 3/6 + 2/6 = 5/6.'),
+        karte('Was hat Leo falsch gemacht?', 'Leo rechnet 1/2 : 1/4 = 1/8.', ['Der zweite Bruch wurde nicht umgedreht.', 'Der Nenner ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Was ist bei «:» besonders?', 'Bei «:» wird der zweite Bruch umgedreht: 1/2 ⋅ 4/1 = 2.'),
+        mini,
+      ]
     }
     return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
   })
