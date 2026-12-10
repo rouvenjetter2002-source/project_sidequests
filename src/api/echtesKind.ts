@@ -27,12 +27,11 @@ import {
   echterLernstand,
   type EchterEigenerKurs,
   type LernstandTeil,
-  rangFuerRangliste,
 } from './dummy'
 import type { Ausruestung } from './garderobe'
-import { BASIS_AUSRUESTUNG, darstellung } from './garderobe'
-import type { ErklaerungPflicht, RanglistenEintrag } from './types'
+import type { ErklaerungPflicht } from './types'
 import { GRUNDKURSE } from './hubKurse'
+import { ranglistenEintraege, type RanglistenRohZeile } from './hubRangliste'
 
 export { ECHTES_KIND_ID }
 
@@ -214,18 +213,8 @@ export function mitEchtemKind(basis: Api): Api {
       if (!echt(schuelerId) || ansicht.lehrperson) return basis.getRangliste(schuelerId, zeitraum, ansicht)
       const { data, error } = await supabase().rpc('hub_kind_rangliste', { p_zeitraum: zeitraum })
       if (error || !data) return null
-      const alle = data as { id: string; vorname: string; initial: string; ausruestung: Record<string, string>; stand: { thema: string; sterne: number }[]; sterne: number; ich: boolean; klasse_name: string }[]
-      const namen = eindeutigeNamen(alle)
-      const eintraege: RanglistenEintrag[] = alle
-        .map((k, i) => {
-          const d = darstellung({ ...BASIS_AUSRUESTUNG, ...k.ausruestung })
-          return {
-            platz: 0, schuelerId: k.id, spielername: namen[i] ?? k.vorname, figur: d.figur, hintergrund: d.hintergrund, rahmen: d.rahmen,
-            namenStil: 'schlicht' as const, rang: rangFuerRangliste(k.ausruestung, k.stand), abzeichen: [], sterne: k.sterne, ich: k.ich,
-          }
-        })
-        .sort((a, b) => b.sterne - a.sterne || a.spielername.localeCompare(b.spielername, 'de-CH'))
-      eintraege.forEach((e, i) => { e.platz = i > 0 && eintraege[i - 1].sterne === e.sterne ? eintraege[i - 1].platz : i + 1 })
+      const alle = data as (RanglistenRohZeile & { klasse_name: string })[]
+      const eintraege = ranglistenEintraege(alle)
       const ich = eintraege.find((e) => e.ich) ?? null
       return {
         klassen: [], klasseId: 'klasse', klasseName: alle[0]?.klasse_name ?? '', anzahl: eintraege.length,
