@@ -262,7 +262,7 @@ function tippWeg() {
             <tr>
               <th class="ecke" rowspan="3" scope="col">Name</th>
               <th v-for="t in raster" :key="t.thema.id" :colspan="t.lektionen.reduce((n, l) => n + l.spalten.length, 0) + 1" class="thema anfang thema-anfang" scope="colgroup">
-                <span class="thema__name">{{ t.thema.name }}</span>
+                <span class="thema__name"><span class="thema__text">{{ t.thema.name }}</span></span>
               </th>
             </tr>
             <tr>
@@ -338,7 +338,8 @@ function tippWeg() {
 
       <ul class="legende" aria-label="Bedeutung der Kästchen">
         <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Check-In, Grundlagen (keine Bewertung)</li>
-        <li><span class="probe probe--gut" aria-hidden="true" />50 % oder mehr richtig</li>
+        <li><span class="probe probe--gut" aria-hidden="true" />alles richtig</li>
+        <li><span class="probe probe--mittel" aria-hidden="true" />50 % oder mehr richtig</li>
         <li><span class="probe probe--hilfe" aria-hidden="true" />unter 50 % richtig: braucht Hilfe</li>
         <li><span class="probe probe--leer" aria-hidden="true" />noch nicht gemacht</li>
         <li><span class="probe probe--nichtDabei" aria-hidden="true">–</span>gehört nicht zum Niveau</li>
@@ -635,6 +636,12 @@ tbody tr:hover .name__knopf {
   white-space: nowrap;
 }
 
+/* Der Themenname bleibt beim Scrollen links neben den Namen stehen */
+.thema__text {
+  position: sticky;
+  left: calc(var(--raster-name-breite) + var(--raster-thema-abstand));
+}
+
 .lektion {
   text-align: left;
   vertical-align: bottom;
@@ -753,6 +760,13 @@ tbody tr:hover .name__knopf {
 .probe--gut {
   background: var(--raster-gut);
   color: var(--raster-gut-text);
+  box-shadow: var(--flaeche-glanz);
+}
+
+.zelle--mittel,
+.probe--mittel {
+  background: var(--raster-mittel);
+  color: var(--raster-mittel-text);
   box-shadow: var(--flaeche-glanz);
 }
 

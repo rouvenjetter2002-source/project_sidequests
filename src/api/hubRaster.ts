@@ -88,9 +88,11 @@ export type ZellArt =
   | 'nichtDabei'
   /** Ohne Bewertung (Niveau, Check-In, Grundlagen) */
   | 'neutral'
-  /** 50 % oder mehr richtig */
+  /** Alles richtig (grün) */
   | 'gut'
-  /** Unter 50 % richtig: braucht Hilfe */
+  /** 50 % oder mehr, aber nicht alles richtig (orange) */
+  | 'mittel'
+  /** Unter 50 % richtig: braucht Hilfe (rot) */
   | 'hilfe'
 
 export interface Zelle {
@@ -116,7 +118,8 @@ const niveauName = (n: Niveau) => NIVEAUS.find((x) => x.id === n)?.name ?? n
 function summe(e: Record<string, { richtig: number; gesamt: number }>): { richtig: number; gesamt: number } {
   return Object.values(e).reduce((s, x) => ({ richtig: s.richtig + x.richtig, gesamt: s.gesamt + x.gesamt }), { richtig: 0, gesamt: 0 })
 }
-const bewertet = (richtig: number, gesamt: number): ZellArt => (gesamt > 0 && richtig * 2 < gesamt ? 'hilfe' : 'gut')
+const bewertet = (richtig: number, gesamt: number): ZellArt =>
+  gesamt > 0 && richtig >= gesamt ? 'gut' : richtig * 2 >= gesamt ? 'mittel' : 'hilfe'
 const wann = (iso: string | null | undefined) => (iso ? ` · ${vorTagenText(iso)}` : '')
 
 /** Was in einem Kästchen steht (für ein Kind und eine Spalte) */

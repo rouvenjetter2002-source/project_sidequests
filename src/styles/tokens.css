@@ -138,8 +138,10 @@
   --raster-radius: 9px;
   --raster-gut: linear-gradient(180deg, #3fbf7f 0%, #2f9e68 100%);
   --raster-gut-text: #ffffff;
-  --raster-hilfe: linear-gradient(180deg, #f2a33a 0%, #d9861d 100%);
-  --raster-hilfe-text: #1b1206;
+  --raster-mittel: linear-gradient(180deg, #f2a33a 0%, #d9861d 100%);
+  --raster-mittel-text: #1b1206;
+  --raster-hilfe: linear-gradient(180deg, #ef5f6c 0%, #cf3f4e 100%);
+  --raster-hilfe-text: #ffffff;
   --raster-neutral-rand: #3a4d6b;
   --raster-neutral-text: #dfe8f3;
   --raster-stern: #fff3b0;

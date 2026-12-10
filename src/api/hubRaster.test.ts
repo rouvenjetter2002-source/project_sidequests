@@ -47,7 +47,8 @@ describe('Fortschritt-Raster', () => {
 
   it('Lernkontrolle: unter 50 % braucht Hilfe', () => {
     expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 2, gesamt: 5 } } })]))).toMatchObject({ art: 'hilfe', haupt: '2/5' })
-    expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 3, gesamt: 6 } } })])).art).toBe('gut')
+    expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 3, gesamt: 6 } } })])).art).toBe('mittel')
+    expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 6, gesamt: 6 } } })])).art).toBe('gut')
   })
 
   it('Solo: Stufe und letzte Runde, nach Aufstieg die Sterne', () => {
