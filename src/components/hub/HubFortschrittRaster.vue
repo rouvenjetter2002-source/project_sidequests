@@ -16,6 +16,9 @@ import {
   hubSchuelerLaden,
   hubSoloStandLaden,
   hubThemenLaden,
+  hubFortschrittWahlLaden,
+  hubFortschrittWahlSpeichern,
+  lektionenVon,
   rasterThema,
   sterneLiveBeobachten,
   zelleVon,
@@ -85,18 +88,33 @@ watch(
 )
 onBeforeUnmount(() => liveStopp?.())
 
-/* Kurs wählen (zuerst der erste eingeschaltete) */
+/* ---------- Wahl oben: Fach und Themen (pro Klasse in der Datenbank gemerkt) ---------- */
 const kursId = ref('')
+/** Gewählte Themen über alle Fächer (so bleibt die Wahl pro Fach erhalten, wenn man das Fach wechselt) */
+const gewaehlt = ref<string[]>([])
+const wahlGeladen = ref(false)
+const kursOptionen = computed(() => props.kurse.map((k) => ({ wert: k.id, label: k.name })))
+
 watch(
-  () => props.kurse,
-  (liste) => {
-    if (!liste.some((k) => k.id === kursId.value)) kursId.value = liste[0]?.id ?? ''
+  () => props.klasse.id,
+  async (id) => {
+    wahlGeladen.value = false
+    const w = await hubFortschrittWahlLaden(id)
+    if (id !== props.klasse.id) return
+    kursId.value = w.fach && props.kurse.some((k) => k.id === w.fach) ? w.fach : (props.kurse[0]?.id ?? '')
+    gewaehlt.value = w.themen
+    wahlGeladen.value = true
   },
   { immediate: true },
 )
-const kursOptionen = computed(() => props.kurse.map((k) => ({ wert: k.id, label: k.name })))
+watch(
+  () => props.kurse,
+  (liste) => {
+    if (wahlGeladen.value && !liste.some((k) => k.id === kursId.value)) kursId.value = liste[0]?.id ?? ''
+  },
+)
 
-/* Themen des gewählten Kurses */
+/* Themen des gewählten Fachs */
 const themen = ref<Thema[]>([])
 const themenLaden = ref(false)
 watch(
@@ -124,14 +142,44 @@ watch(
   { immediate: true },
 )
 
-const raster = computed<RasterThema[]>(() => themen.value.map(rasterThema))
+/* Noch nichts gewählt in diesem Fach: die Themen, in denen die Kinder schon gearbeitet haben (sonst das erste) */
+watch([themen, wahlGeladen, laedt], () => {
+  if (!wahlGeladen.value || laedt.value || themen.value.length === 0) return
+  if (themen.value.some((t) => gewaehlt.value.includes(t.id))) return
+  const mitArbeit = themen.value.filter((t) => solo.value.some((z) => z.thema === t.id) || lernen.value.some((z) => lektionenVon(t).some((l) => l.id === z.lektion)))
+  gewaehlt.value = [...gewaehlt.value, ...(mitArbeit.length > 0 ? mitArbeit : themen.value.slice(0, 1)).map((t) => t.id)]
+})
+
+const istGewaehlt = (id: string) => gewaehlt.value.includes(id)
+function themaSchalten(id: string) {
+  gewaehlt.value = istGewaehlt(id) ? gewaehlt.value.filter((x) => x !== id) : [...gewaehlt.value, id]
+  merken()
+}
+function alleWaehlen(an: boolean) {
+  const hier = new Set(themen.value.map((t) => t.id))
+  const andere = gewaehlt.value.filter((x) => !hier.has(x))
+  gewaehlt.value = an ? [...andere, ...hier] : andere
+  merken()
+}
+watch(kursId, (_neu, alt) => {
+  if (alt && wahlGeladen.value) merken()
+})
+/* Speichern kurz nach der letzten Änderung (nicht bei jedem Klick einzeln) */
+let merkenUhr = 0
+function merken() {
+  clearTimeout(merkenUhr)
+  const id = props.klasse.id
+  merkenUhr = window.setTimeout(() => void hubFortschrittWahlSpeichern(id, { fach: kursId.value || null, themen: gewaehlt.value }).catch(() => {}), 600)
+}
+onBeforeUnmount(() => clearTimeout(merkenUhr))
+
+/* ---------- Raster ---------- */
+/** Gewählte Themen in der Reihenfolge des Fachs */
+const raster = computed<RasterThema[]>(() => themen.value.filter((t) => istGewaehlt(t.id)).map(rasterThema))
 const daten = computed(() => ({ lernen: lernen.value, solo: solo.value }))
-/** Alle Spalten der Reihe nach, mit Merkmal «beginnt eine neue Gruppe» (für den Abstand) */
+/** Alle Spalten der Reihe nach (pro Thema zuerst Solo, dann die Lektionen), mit «beginnt eine neue Gruppe» für den Abstand */
 const spalten = computed(() =>
-  raster.value.flatMap((t) => [
-    ...t.lektionen.flatMap((l) => l.spalten.map((s, i) => ({ s, anfang: i === 0 }))),
-    { s: t.solo, anfang: t.lektionen.length === 0 },
-  ]),
+  raster.value.flatMap((t) => [{ s: t.solo, anfang: true, themaAnfang: true }, ...t.lektionen.flatMap((l) => l.spalten.map((s, i) => ({ s, anfang: i === 0, themaAnfang: false })))]),
 )
 const zellen = computed(() => {
   const aus = new Map<string, Zelle[]>()
@@ -142,14 +190,16 @@ const zellen = computed(() => {
 function kopfText(s: RasterSpalte): string {
   if (s.art === 'niveau') return 'Niveau'
   if (s.art === 'checkin') return 'Check-In'
-  if (s.art === 'grundlage') return s.name
-  if (s.art === 'kontrolle') return 'Lernkontrolle'
+  if (s.art === 'grundlage') return `G${s.nr}`
+  if (s.art === 'kontrolle') return 'Kontrolle'
   return 'Solo'
 }
 function kopfTitel(s: RasterSpalte): string {
-  if (s.art === 'niveau') return 'Niveau: L = Leicht, M = Mittel, S = Schwer'
-  if (s.art === 'grundlage') return `Grundlage: ${s.name}`
-  return kopfText(s)
+  if (s.art === 'niveau') return 'Niveau des Kindes in dieser Lektion: L = Leicht, M = Mittel, S = Schwer'
+  if (s.art === 'checkin') return 'Check-In: wie viele Fragen richtig waren (keine Bewertung)'
+  if (s.art === 'grundlage') return `Grundlage ${s.nr}: ${s.name}`
+  if (s.art === 'kontrolle') return 'Lernkontrolle: wie viele Fragen richtig waren (letzter Durchgang)'
+  return 'Solo-Modus: Stufe und letzte Runde'
 }
 
 function zumKind(kindId: string) {
@@ -169,19 +219,41 @@ function tippWeg() {
 
 <template>
   <section class="fortschritt" aria-label="Fortschritt der Klasse">
-    <div class="kopf">
-      <p class="erklaerung">Ein Kästchen pro Kind und Teil. Fahre mit der Maus darüber für Einzelheiten, ein Klick öffnet die Seite des Kindes.</p>
-      <AppSelect v-if="kurse.length > 1" v-model="kursId" label="Kurs" :optionen="kursOptionen" class="kurswahl" />
+    <div class="wahl">
+      <div class="wahl__zeile">
+        <AppSelect v-model="kursId" label="Fach" :optionen="kursOptionen" class="wahl__fach" />
+        <p class="erklaerung">Wähle ein oder mehrere Themen. Fahre mit der Maus über ein Kästchen für Einzelheiten; ein Klick öffnet die Seite des Kindes.</p>
+      </div>
+      <div v-if="themen.length > 0" class="themen" role="group" aria-label="Themen wählen">
+        <button
+          v-for="t in themen"
+          :key="t.id"
+          type="button"
+          class="chip"
+          :class="{ 'chip--an': istGewaehlt(t.id) }"
+          :aria-pressed="istGewaehlt(t.id)"
+          @click="themaSchalten(t.id)"
+        >
+          <span class="chip__haken" aria-hidden="true"><AppIcon name="haken" :size="14" /></span>
+          {{ t.name }}
+        </button>
+        <span class="themen__alle">
+          <button type="button" class="textknopf" @click="alleWaehlen(true)">Alle</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="textknopf" @click="alleWaehlen(false)">Keine</button>
+        </span>
+      </div>
     </div>
 
     <p v-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
     </p>
-    <p v-else-if="laedt || themenLaden" class="leise">Wird geladen …</p>
+    <p v-else-if="laedt || themenLaden || !wahlGeladen" class="leise">Wird geladen …</p>
     <AppLeer v-else-if="kurse.length === 0" icon="raute" titel="Noch kein Kurs eingeschaltet" text="Schalte im Reiter «Kurse» einen Kurs für diese Klasse ein. Dann siehst du hier den Fortschritt." />
     <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Kinder" text="Füge im Reiter «Schüler» Kinder hinzu. Dann siehst du hier, wie weit sie sind." />
-    <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Dieser Kurs hat noch keine Themen" />
+    <AppLeer v-else-if="themen.length === 0" icon="raute" titel="Dieses Fach hat noch keine Themen" />
+    <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Kein Thema gewählt" text="Wähle oben ein oder mehrere Themen. Dann erscheint hier der Fortschritt deiner Klasse." />
 
     <template v-else>
       <div class="rahmen" tabindex="0" aria-label="Raster, seitlich scrollbar">
@@ -189,24 +261,48 @@ function tippWeg() {
           <thead>
             <tr>
               <th class="ecke" rowspan="3" scope="col">Name</th>
-              <th v-for="t in raster" :key="t.thema.id" :colspan="t.lektionen.reduce((n, l) => n + l.spalten.length, 0) + 1" class="thema anfang" scope="colgroup">
-                <span class="thema__name">{{ t.thema.name }}</span>
+              <th v-for="t in raster" :key="t.thema.id" :colspan="t.lektionen.reduce((n, l) => n + l.spalten.length, 0) + 1" class="thema anfang thema-anfang" scope="colgroup">
+                <span class="thema__name"><span class="thema__text">{{ t.thema.name }}</span></span>
               </th>
             </tr>
             <tr>
               <template v-for="t in raster" :key="t.thema.id">
-                <th v-for="l in t.lektionen" :key="l.lektion.id" :colspan="l.spalten.length" class="lektion anfang" scope="colgroup" :title="l.lektion.name">
-                  <span class="lektion__name">{{ l.lektion.name }}</span>
+                <th
+                  class="lektion lektion--solo anfang thema-anfang"
+                  rowspan="2"
+                  scope="col"
+                  :aria-label="kopfTitel(t.solo)"
+                  @mouseenter="tippZeigen(kopfTitel(t.solo), $event)"
+                  @mouseleave="tippWeg"
+                >
+                  <span class="teil__text">Solo</span>
                 </th>
-                <th class="lektion lektion--solo" :class="{ anfang: t.lektionen.length === 0 }" rowspan="2" scope="col" title="Solo-Modus: Stufe und letzte Runde">
-                  <span class="lektion__name">Solo</span>
+                <th
+                  v-for="l in t.lektionen"
+                  :key="l.lektion.id"
+                  :colspan="l.spalten.length"
+                  class="lektion anfang"
+                  scope="colgroup"
+                  @mouseenter="tippZeigen(`Lektion «${l.lektion.name}»`, $event)"
+                  @mouseleave="tippWeg"
+                >
+                  <span class="lektion__name">{{ l.lektion.name }}</span>
                 </th>
               </template>
             </tr>
             <tr>
               <template v-for="t in raster" :key="t.thema.id">
                 <template v-for="l in t.lektionen" :key="l.lektion.id">
-                  <th v-for="(s, i) in l.spalten" :key="i" class="teil" :class="{ anfang: i === 0, 'teil--schmal': s.art === 'niveau' }" scope="col" :title="kopfTitel(s)">
+                  <th
+                    v-for="(s, i) in l.spalten"
+                    :key="i"
+                    class="teil"
+                    :class="{ anfang: i === 0, 'teil--schmal': s.art === 'niveau' }"
+                    scope="col"
+                    :aria-label="kopfTitel(s)"
+                    @mouseenter="tippZeigen(kopfTitel(s), $event)"
+                    @mouseleave="tippWeg"
+                  >
                     <span class="teil__text">{{ kopfText(s) }}</span>
                   </th>
                 </template>
@@ -218,7 +314,7 @@ function tippWeg() {
               <th class="name" scope="row">
                 <button type="button" class="name__knopf" :title="`Seite von ${anzeigename(k)} öffnen`" @click="zumKind(k.id)">{{ anzeigename(k) }}</button>
               </th>
-              <td v-for="(z, i) in zellen.get(k.id)" :key="i" :class="{ anfang: spalten[i]?.anfang }">
+              <td v-for="(z, i) in zellen.get(k.id)" :key="i" :class="{ anfang: spalten[i]?.anfang, 'thema-anfang': spalten[i]?.themaAnfang }">
                 <button
                   type="button"
                   class="zelle"
@@ -242,11 +338,13 @@ function tippWeg() {
 
       <ul class="legende" aria-label="Bedeutung der Kästchen">
         <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Check-In, Grundlagen (keine Bewertung)</li>
-        <li><span class="probe probe--gut" aria-hidden="true" />50 % oder mehr richtig</li>
+        <li><span class="probe probe--gut" aria-hidden="true" />alles richtig</li>
+        <li><span class="probe probe--mittel" aria-hidden="true" />50 % oder mehr richtig</li>
         <li><span class="probe probe--hilfe" aria-hidden="true" />unter 50 % richtig: braucht Hilfe</li>
         <li><span class="probe probe--leer" aria-hidden="true" />noch nicht gemacht</li>
         <li><span class="probe probe--nichtDabei" aria-hidden="true">–</span>gehört nicht zum Niveau</li>
         <li><span class="legende__zeichen" aria-hidden="true">L M S</span>Leicht, Mittel, Schwer</li>
+        <li><span class="legende__zeichen" aria-hidden="true">G1 G2</span>Grundlagen (Name beim Darüberfahren)</li>
         <li><span class="legende__zeichen legende__zeichen--stern" aria-hidden="true">★</span>gerade aufgestiegen (Anzahl Sterne)</li>
       </ul>
     </template>
@@ -268,12 +366,107 @@ function tippWeg() {
   margin: 0;
 }
 
-.kopf {
+.wahl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-4);
+  padding: var(--abstand-4) var(--abstand-5);
+  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
+}
+
+.wahl__zeile {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--abstand-4);
+  gap: var(--abstand-5);
   flex-wrap: wrap;
+}
+
+.wahl__fach {
+  min-width: 14rem;
+}
+
+.wahl__zeile .erklaerung {
+  padding-bottom: var(--abstand-2);
+}
+
+.themen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  padding: var(--abstand-1) var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-feld);
+  color: var(--farbe-text-leise);
+  font: inherit;
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
+  transition: background var(--dauer-kurz), color var(--dauer-kurz), border-color var(--dauer-kurz);
+}
+
+.chip:hover {
+  color: var(--farbe-text);
+  border-color: var(--raster-neutral-rand);
+}
+
+.chip__haken {
+  display: inline-grid;
+  place-items: center;
+  width: 0;
+  overflow: hidden;
+  transition: width var(--dauer-kurz);
+}
+
+.chip--an {
+  border-color: var(--farbe-akzent);
+  background: var(--farbe-menue-aktiv);
+  color: var(--farbe-akzent);
+}
+
+.chip--an .chip__haken {
+  width: 14px;
+}
+
+.chip:focus-visible,
+.textknopf:focus-visible {
+  outline: var(--linie-aktiv) solid var(--farbe-fokus);
+  outline-offset: var(--linie-mittel);
+}
+
+.themen__alle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  margin-left: var(--abstand-2);
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+}
+
+.textknopf {
+  padding: var(--abstand-1);
+  border: 0;
+  border-radius: var(--radius-klein);
+  background: none;
+  color: var(--farbe-text-leise);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.textknopf:hover {
+  color: var(--farbe-text);
 }
 
 .erklaerung,
@@ -283,9 +476,6 @@ function tippWeg() {
   max-width: 40rem;
 }
 
-.kurswahl {
-  min-width: 14rem;
-}
 
 .meldung {
   display: flex;
@@ -302,6 +492,34 @@ function tippWeg() {
   background: var(--raster-kopf-flaeche);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   padding: 0 var(--abstand-4) var(--abstand-4) 0;
+}
+
+.rahmen {
+  scrollbar-width: thin;
+  scrollbar-color: var(--raster-scroll-daumen) transparent;
+}
+
+.rahmen::-webkit-scrollbar {
+  width: var(--raster-scroll-breite);
+  height: var(--raster-scroll-breite);
+}
+
+.rahmen::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rahmen::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--radius-rund);
+  background: var(--raster-scroll-daumen) padding-box;
+}
+
+.rahmen::-webkit-scrollbar-thumb:hover {
+  background: var(--raster-scroll-daumen-hover) padding-box;
+}
+
+.rahmen::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 .rahmen:focus-visible {
@@ -322,6 +540,19 @@ function tippWeg() {
 
 .anfang {
   padding-left: var(--raster-gruppen-abstand) !important;
+}
+
+/* Zwischen den Themen: mehr Platz und eine feine Linie */
+.thema-anfang {
+  padding-left: var(--raster-thema-abstand) !important;
+  background-image: linear-gradient(var(--farbe-rand-sanft), var(--farbe-rand-sanft));
+  background-size: var(--linie-duenn) 100%;
+  background-repeat: no-repeat;
+  background-position: calc(var(--raster-thema-abstand) / 2) 0;
+}
+
+thead th.thema-anfang {
+  background-color: var(--raster-kopf-flaeche);
 }
 
 thead {
@@ -405,6 +636,12 @@ tbody tr:hover .name__knopf {
   white-space: nowrap;
 }
 
+/* Der Themenname bleibt beim Scrollen links neben den Namen stehen */
+.thema__text {
+  position: sticky;
+  left: calc(var(--raster-name-breite) + var(--raster-thema-abstand));
+}
+
 .lektion {
   text-align: left;
   vertical-align: bottom;
@@ -426,14 +663,6 @@ tbody tr:hover .name__knopf {
 .lektion--solo {
   vertical-align: bottom;
   text-align: center;
-}
-
-.lektion--solo .lektion__name {
-  padding-bottom: var(--abstand-2);
-  border-bottom: 0;
-  color: var(--farbe-text-leise);
-  font-size: var(--raster-text-klein);
-  font-weight: var(--gewicht-halbfett);
 }
 
 .teil {
@@ -531,6 +760,13 @@ tbody tr:hover .name__knopf {
 .probe--gut {
   background: var(--raster-gut);
   color: var(--raster-gut-text);
+  box-shadow: var(--flaeche-glanz);
+}
+
+.zelle--mittel,
+.probe--mittel {
+  background: var(--raster-mittel);
+  color: var(--raster-mittel-text);
   box-shadow: var(--flaeche-glanz);
 }
 
