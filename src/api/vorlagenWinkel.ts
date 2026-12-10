@@ -1464,7 +1464,311 @@ export function dreieckArtAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   return ergebnis
 }
 
-/** Alle Aufgaben des Themas (bisher Level 1 bis 5) */
+/* ---------------- Level 6: Grundkonstruktionen ---------------- */
+
+/** Bausteine einer Konstruktionszeichnung (Mathe-Koordinaten, y nach oben) */
+type Teil =
+  | { typ: 'strecke'; a: Punkt; b: Punkt; farbe?: string; dicke?: number; gestrichelt?: boolean }
+  | { typ: 'bogen'; m: Punkt; r: number; von: number; bis: number }
+  | { typ: 'punkt'; p: Punkt; text?: string; richtung?: number; ohnePunkt?: boolean }
+  | { typ: 'rechter'; p: Punkt; richtung: number }
+
+const ZIRKEL = '#8a97ab'
+
+/** Zeichnet die Bausteine, um «dreh» Grad gedreht */
+function konstruktionSvg(teile: Teil[], dreh: number): string {
+  const c = Math.cos((dreh * Math.PI) / 180)
+  const s = Math.sin((dreh * Math.PI) / 180)
+  const rot = ([x, y]: Punkt): Punkt => [x * c - y * s, -(x * s + y * c)]
+  const svg: string[] = []
+  const punkte: Punkt[] = []
+  for (const t of teile) {
+    if (t.typ === 'strecke') {
+      const a = rot(t.a)
+      const b = rot(t.b)
+      punkte.push(a, b)
+      svg.push(`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${t.farbe ?? LINIE}" stroke-width="${t.dicke ?? 4}" stroke-linecap="round"${t.gestrichelt ? ' stroke-dasharray="8 7"' : ''}/>`)
+    } else if (t.typ === 'bogen') {
+      const m = rot(t.m)
+      const a = hin(m, t.von + dreh, t.r)
+      const b = hin(m, t.bis + dreh, t.r)
+      punkte.push(...bogenPunkte(m, t.von + dreh, t.bis - t.von, t.r))
+      svg.push(`<path d="M${p(a)} A${t.r} ${t.r} 0 ${t.bis - t.von > 180 ? 1 : 0} 0 ${p(b)}" fill="none" stroke="${ZIRKEL}" stroke-width="2.5"/>`)
+    } else if (t.typ === 'punkt') {
+      const q = rot(t.p)
+      punkte.push(q)
+      if (!t.ohnePunkt) svg.push(`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" fill="${LINIE}"/>`)
+      if (t.text) {
+        const l = hin(q, (t.richtung ?? 90) + dreh, 22)
+        punkte.push([l[0] - 14, l[1] - 14], [l[0] + 14, l[1] + 14])
+        svg.push(`<text x="${l[0].toFixed(1)}" y="${(l[1] + 8).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="${LINIE}">${t.text}</text>`)
+      }
+    } else {
+      const q = rot(t.p)
+      const a = hin(q, t.richtung + dreh, 16)
+      const b = hin(q, t.richtung + 90 + dreh, 16)
+      const m = hin(q, t.richtung + 45 + dreh, 16 * Math.SQRT2)
+      const d = hin(q, t.richtung + 45 + dreh, 9)
+      svg.push(`<path d="M${p(a)} L${p(m)} L${p(b)}" fill="none" stroke="${BLAU}" stroke-width="2.5"/><circle cx="${d[0].toFixed(1)}" cy="${d[1].toFixed(1)}" r="2.6" fill="${BLAU}"/>`)
+    }
+  }
+  // Konstruierte Linien zuletzt (oben), damit sie gut sichtbar sind
+  return rahmen(punkte, 16, svg.join(''))
+}
+
+type Konstruktion = 'mittelsenkrechte' | 'winkelhalbierende' | 'lot' | 'parallele'
+const KONSTRUKTIONEN: Konstruktion[] = ['mittelsenkrechte', 'winkelhalbierende', 'lot', 'parallele']
+const K_NAME: Record<Konstruktion, string> = { mittelsenkrechte: 'Mittelsenkrechte', winkelhalbierende: 'Winkelhalbierende', lot: 'Lot', parallele: 'Parallele' }
+
+/** Fertige Konstruktion als Bausteine. «v» verändert die Form ein wenig (0 bis 2). */
+function konstruktionTeile(k: Konstruktion, v: number): Teil[] {
+  const o = ORANGE
+  if (k === 'mittelsenkrechte') {
+    const h = 90 + 15 * v
+    const r = 130 + 10 * v
+    const y = Math.sqrt(r * r - h * h)
+    const wB = (Math.atan2(y, h) * 180) / Math.PI
+    return [
+      { typ: 'strecke', a: [-h, 0], b: [h, 0] },
+      { typ: 'bogen', m: [-h, 0], r, von: wB - 18, bis: wB + 18 }, { typ: 'bogen', m: [-h, 0], r, von: -wB - 18, bis: -wB + 18 },
+      { typ: 'bogen', m: [h, 0], r, von: 180 - wB - 18, bis: 180 - wB + 18 }, { typ: 'bogen', m: [h, 0], r, von: 180 + wB - 18, bis: 180 + wB + 18 },
+      { typ: 'strecke', a: [0, -y - 30], b: [0, y + 30], farbe: o, dicke: 4.5 },
+      { typ: 'rechter', p: [0, 0], richtung: 0 },
+      { typ: 'punkt', p: [-h, 0], text: 'A', richtung: 200 }, { typ: 'punkt', p: [h, 0], text: 'B', richtung: 340 },
+    ]
+  }
+  if (k === 'winkelhalbierende') {
+    const a = 70 + 20 * v
+    const r1 = 90
+    const p1 = hinM([0, 0], 0, r1)
+    const p2 = hinM([0, 0], a, r1)
+    const r2 = r1
+    const abst = 2 * r1 * Math.sin(((a / 2) * Math.PI) / 180) / 2
+    const tief = Math.sqrt(r2 * r2 - abst * abst)
+    const mitte = hinM([0, 0], a / 2, r1 * Math.cos(((a / 2) * Math.PI) / 180))
+    const x = hinM(mitte, a / 2, tief)
+    const w1 = (Math.atan2(x[1] - p1[1], x[0] - p1[0]) * 180) / Math.PI
+    const w2 = (Math.atan2(x[1] - p2[1], x[0] - p2[0]) * 180) / Math.PI
+    return [
+      { typ: 'strecke', a: [0, 0], b: hinM([0, 0], 0, 220) }, { typ: 'strecke', a: [0, 0], b: hinM([0, 0], a, 220) },
+      { typ: 'bogen', m: [0, 0], r: r1, von: -10, bis: a + 10 },
+      { typ: 'bogen', m: p1, r: r2, von: w1 - 15, bis: w1 + 15 }, { typ: 'bogen', m: p2, r: r2, von: w2 - 15, bis: w2 + 15 },
+      { typ: 'strecke', a: [0, 0], b: hinM([0, 0], a / 2, 240), farbe: o, dicke: 4.5 },
+      { typ: 'punkt', p: [0, 0], text: 'S', richtung: 180 + a / 2 },
+    ]
+  }
+  if (k === 'lot') {
+    const d = 100 + 10 * v
+    const r = 130
+    const x = Math.sqrt(r * r - d * d)
+    const r2 = 110
+    const unten = -Math.sqrt(r2 * r2 - x * x)
+    const w = (Math.atan2(unten, -x) * 180) / Math.PI
+    return [
+      { typ: 'strecke', a: [-190, 0], b: [190, 0] },
+      { typ: 'bogen', m: [0, d], r, von: 270 - 35 - 5 * v, bis: 270 + 35 + 5 * v },
+      { typ: 'bogen', m: [x, 0], r: r2, von: w - 15, bis: w + 15 }, { typ: 'bogen', m: [-x, 0], r: r2, von: 180 - w - 15, bis: 180 - w + 15 },
+      { typ: 'strecke', a: [0, d + 20], b: [0, unten - 15], farbe: o, dicke: 4.5 },
+      { typ: 'rechter', p: [0, 0], richtung: 0 },
+      { typ: 'punkt', p: [0, d], text: 'P', richtung: 20 },
+      { typ: 'punkt', p: [175, 0], text: 'g', richtung: 300, ohnePunkt: true },
+    ]
+  }
+  const d = 90 + 15 * v
+  return [
+    { typ: 'strecke', a: [-190, 0], b: [190, 0] },
+    { typ: 'strecke', a: [-40, d], b: [-40, 0], gestrichelt: true, farbe: ZIRKEL, dicke: 3 },
+    { typ: 'rechter', p: [-40, 0], richtung: 0 },
+    { typ: 'rechter', p: [-40, d], richtung: 270 },
+    { typ: 'strecke', a: [-190, d], b: [190, d], farbe: o, dicke: 4.5 },
+    { typ: 'punkt', p: [-40, d], text: 'P', richtung: 135 },
+    { typ: 'punkt', p: [175, 0], text: 'g', richtung: 300, ohnePunkt: true },
+  ]
+}
+/** Wie hin(), aber in Mathe-Koordinaten (y nach oben) */
+const hinM = (v: Punkt, grad: number, l: number): Punkt => [v[0] + l * Math.cos((grad * Math.PI) / 180), v[1] + l * Math.sin((grad * Math.PI) / 180)]
+
+const KONSTRUKTION_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Mittelsenkrechte', text: 'Sie geht senkrecht durch die Mitte einer Strecke AB. Jeder Punkt auf ihr ist gleich weit von A und von B entfernt.', bild: null },
+    { titel: 'Winkelhalbierende', text: 'Sie teilt einen Winkel in zwei gleich grosse Winkel. Jeder Punkt auf ihr ist gleich weit von beiden Schenkeln entfernt.', bild: null },
+    { titel: 'Lot', text: 'Das Lot geht von einem Punkt P senkrecht auf eine Gerade g. Es ist der kürzeste Weg von P zu g.', bild: null },
+    { titel: 'Parallele', text: 'Eine Parallele zu g hat überall den gleichen Abstand zu g. Die beiden Geraden schneiden sich nie.', bild: null },
+  ],
+  merkeTitel: 'Grundkonstruktionen',
+  merke: 'Mittelsenkrechte: gleich weit von A und B.\nWinkelhalbierende: gleich weit von beiden Schenkeln.\nLot: senkrecht, kürzester Weg.\nParallele: überall gleicher Abstand.',
+  merkeBild: null,
+  kontrolle: null,
+}
+
+const K_ERKENNEN: Record<Konstruktion, string> = {
+  mittelsenkrechte: 'Die orange Linie geht senkrecht durch die Mitte der Strecke AB. Das ist die Mittelsenkrechte.',
+  winkelhalbierende: 'Die orange Linie teilt den Winkel bei S in zwei gleich grosse Teile. Das ist die Winkelhalbierende.',
+  lot: 'Die orange Linie geht von P senkrecht auf die Gerade g. Das ist das Lot.',
+  parallele: 'Die orange Linie geht durch P und hat überall den gleichen Abstand zu g. Das ist die Parallele.',
+}
+
+/**
+ * Vorlage «Welche Konstruktion ist das?» (Lernziel w6-konstruieren, 4 Antworten in fester Reihenfolge).
+ * Die fertige Konstruktion mit Zirkelbögen, die konstruierte Linie orange.
+ */
+export function konstruktionErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const k of KONSTRUKTIONEN) {
+    for (let v = 0; v < 3; v++) {
+      for (const dreh of [0, 35, 160]) {
+        ergebnis.push({
+          id: `konstruktion-erkennen-${k}-${v}-${dreh}`,
+          vorlage: 'konstruktion-erkennen',
+          schwierigkeit: dreh === 0 ? 1 : 2,
+          themaId,
+          stufe,
+          frage: 'Welche Linie wurde hier konstruiert? Sie ist orange.',
+          bild: { svg: konstruktionSvg(konstruktionTeile(k, v), dreh), alt: 'Eine Konstruktion mit Zirkelbögen. Die konstruierte Linie ist orange.' },
+          antworten: KONSTRUKTIONEN.map((x) => ({ text: x === 'lot' ? 'das Lot' : x === 'parallele' ? 'eine Parallele' : `die ${K_NAME[x]}`, feedback: x === k ? `Richtig! ${K_ERKENNEN[k]}` : `Nein. ${K_ERKENNEN[k]}` })),
+          richtig: KONSTRUKTIONEN.indexOf(k),
+          mischen: false,
+          hinweise: ['Was ist gegeben: eine Strecke AB, ein Winkel bei S oder ein Punkt P und eine Gerade g?', 'Steht die orange Linie senkrecht? Teilt sie etwas in zwei gleiche Teile?'],
+          erklaerung: KONSTRUKTION_ERKLAERUNG,
+        })
+      }
+    }
+  }
+  return ergebnis
+}
+
+const SCHRITTE: Record<Konstruktion, { schritte: string[]; falsch: string; warum: string }> = {
+  mittelsenkrechte: {
+    schritte: ['Zirkel in A einstechen, weiter als die halbe Strecke öffnen und einen Bogen über und unter AB zeichnen.', 'Mit der gleichen Zirkelöffnung in B einstechen und wieder einen Bogen über und unter AB zeichnen.', 'Die beiden Schnittpunkte der Bögen mit einer Geraden verbinden.'],
+    falsch: 'Den Zirkel weniger weit als die halbe Strecke öffnen.',
+    warum: 'Ist der Zirkel weniger weit als die halbe Strecke geöffnet, schneiden sich die Bögen nicht.',
+  },
+  winkelhalbierende: {
+    schritte: ['Zirkel im Scheitelpunkt S einstechen und einen Bogen zeichnen, der beide Schenkel schneidet.', 'In beiden Schnittpunkten mit gleicher Zirkelöffnung einstechen und je einen Bogen im Winkelfeld zeichnen.', 'Den Scheitelpunkt S mit dem Schnittpunkt der beiden Bögen verbinden.'],
+    falsch: 'Bei den beiden Bögen im Winkelfeld die Zirkelöffnung verändern.',
+    warum: 'Die beiden Bögen im Winkelfeld brauchen die gleiche Zirkelöffnung. Sonst liegt der Schnittpunkt nicht in der Mitte.',
+  },
+  lot: {
+    schritte: ['Zirkel in P einstechen und einen Bogen zeichnen, der die Gerade g zweimal schneidet.', 'In beiden Schnittpunkten mit gleicher Zirkelöffnung einstechen und je einen Bogen auf der anderen Seite von g zeichnen.', 'P mit dem Schnittpunkt der beiden Bögen verbinden.'],
+    falsch: 'Zirkel in P einstechen und einen Bogen zeichnen, der g nicht erreicht.',
+    warum: 'Der erste Bogen muss die Gerade g zweimal schneiden. Sonst fehlen die beiden Punkte für den nächsten Schritt.',
+  },
+  parallele: {
+    schritte: ['Von P aus das Lot auf die Gerade g zeichnen.', 'Das Geodreieck in P so anlegen, dass seine Mittellinie genau auf dem Lot liegt.', 'Entlang der langen Kante eine Gerade durch P zeichnen.'],
+    falsch: 'Durch P eine Linie zeichnen, die ungefähr gleich schräg aussieht wie g.',
+    warum: 'Nach Augenmass wird die Linie nicht genau parallel. Sie muss senkrecht auf dem Lot stehen, so wie g.',
+  },
+}
+
+/**
+ * Vorlage «Was ist Schritt 1, 2 oder 3?» (Lernziel w6-konstruieren, 4 Antworten gemischt).
+ * Die drei Schritte der Konstruktion und ein typischer Fehler als falsche Antwort.
+ */
+export function konstruktionReihenfolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const k of KONSTRUKTIONEN) {
+    const { schritte, falsch, warum } = SCHRITTE[k]
+    const ziel = k === 'mittelsenkrechte' ? 'die Mittelsenkrechte der Strecke AB' : k === 'winkelhalbierende' ? 'die Winkelhalbierende des Winkels bei S' : k === 'lot' ? 'das Lot von P auf die Gerade g' : 'die Parallele zu g durch P'
+    schritte.forEach((richtig, n) => {
+      const andere = schritte.filter((_, j) => j !== n)
+      ergebnis.push({
+        id: `konstruktion-reihenfolge-${k}-${n + 1}`,
+        vorlage: 'konstruktion-reihenfolge',
+        schwierigkeit: n === 0 ? 1 : n === 2 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: `Du konstruierst ${ziel}. Was ist Schritt ${n + 1}?`,
+        bild: { svg: konstruktionSvg(konstruktionTeile(k, 1), 0), alt: 'Die fertige Konstruktion zur Hilfe. Die konstruierte Linie ist orange.' },
+        antworten: [
+          { text: richtig, feedback: `Richtig! Das ist Schritt ${n + 1}.` },
+          ...andere.map((x) => ({ text: x, feedback: `Das ist Schritt ${schritte.indexOf(x) + 1}. Schritt ${n + 1} heisst: ${richtig}` })),
+          { text: falsch, feedback: `Nein. ${warum}` },
+        ],
+        richtig: 0,
+        mischen: true,
+        hinweise: ['Schau die fertige Konstruktion an: Welche Bögen wurden zuerst gezeichnet?', 'Die gerade Linie zeichnet man immer zuletzt.'],
+        erklaerung: KONSTRUKTION_ERKLAERUNG,
+      })
+    })
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Was gilt für die Linie?» (Lernziel w6-eigenschaften, 4 Antworten gemischt).
+ * Eigenschaften der vier Grundkonstruktionen, auch umgekehrt gefragt.
+ */
+export function konstruktionEigenschaftAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const fragen: { id: string; frage: string; richtig: string; falsch: [string, string][]; s: Schwierigkeit }[] = [
+    { id: 'ms-punkt', frage: 'Was gilt für jeden Punkt auf der Mittelsenkrechten der Strecke AB?', richtig: 'Er ist gleich weit von A und von B entfernt.', falsch: [['Er ist gleich weit von zwei Schenkeln entfernt.', 'Das gilt für die Winkelhalbierende.'], ['Er liegt auf der Strecke AB.', 'Nur ein Punkt der Mittelsenkrechten liegt auf AB: die Mitte.'], ['Er ist der Mittelpunkt von AB.', 'Es gibt nur einen Mittelpunkt. Die Mittelsenkrechte hat viele Punkte.']], s: 1 },
+    { id: 'ms-winkel', frage: 'Wie schneidet die Mittelsenkrechte die Strecke AB?', richtig: 'In der Mitte und rechtwinklig.', falsch: [['In der Mitte, aber schräg.', 'Die Mittelsenkrechte steht senkrecht auf AB: 90°.'], ['Rechtwinklig, aber irgendwo.', 'Sie geht genau durch die Mitte von AB.'], ['Gar nicht, sie ist parallel zu AB.', 'Sie schneidet AB in der Mitte.']], s: 1 },
+    { id: 'wh-punkt', frage: 'Was gilt für jeden Punkt auf der Winkelhalbierenden?', richtig: 'Er ist gleich weit von beiden Schenkeln entfernt.', falsch: [['Er ist gleich weit von zwei Punkten A und B entfernt.', 'Das gilt für die Mittelsenkrechte.'], ['Er ist gleich weit vom Scheitelpunkt entfernt.', 'Die Punkte sind verschieden weit vom Scheitelpunkt entfernt.'], ['Er liegt auf einem Schenkel.', 'Die Winkelhalbierende liegt zwischen den Schenkeln.']], s: 2 },
+    { id: 'wh-teilt', frage: 'Was macht die Winkelhalbierende mit dem Winkel?', richtig: 'Sie teilt ihn in zwei gleich grosse Winkel.', falsch: [['Sie verdoppelt ihn.', 'Sie halbiert den Winkel, sie verdoppelt ihn nicht.'], ['Sie teilt ihn in zwei rechte Winkel.', 'Zwei rechte Winkel gibt es nur, wenn der Winkel 180° hat.'], ['Sie teilt den gegenüberliegenden Schenkel in zwei gleiche Teile.', 'Sie teilt den Winkel, nicht eine Strecke.']], s: 1 },
+    { id: 'lot-winkel', frage: 'Welchen Winkel bildet das Lot mit der Geraden g?', richtig: '90°', falsch: [['45°', 'Das Lot steht senkrecht auf g.'], ['180°', '180° wäre eine gerade Linie. Das Lot steht senkrecht auf g.'], ['Das hängt vom Punkt P ab.', 'Egal wo P liegt: Das Lot steht immer senkrecht auf g.']], s: 1 },
+    { id: 'lot-kurz', frage: 'Was ist der kürzeste Weg von einem Punkt P zu einer Geraden g?', richtig: 'Das Lot von P auf g.', falsch: [['Eine Parallele zu g durch P.', 'Die Parallele trifft g nie.'], ['Jeder Weg von P zu g ist gleich lang.', 'Schräge Wege sind länger als der senkrechte.'], ['Eine schräge Linie von P zu g.', 'Schräge Wege sind länger als der senkrechte.']], s: 2 },
+    { id: 'par-abstand', frage: 'Was gilt für eine Parallele h zur Geraden g?', richtig: 'h hat überall den gleichen Abstand zu g.', falsch: [['h schneidet g rechtwinklig.', 'Das wäre eine Senkrechte, keine Parallele.'], ['h schneidet g irgendwo weit weg.', 'Parallelen schneiden sich nie.'], ['h ist immer kürzer als g.', 'Geraden sind unendlich lang. Wichtig ist der gleiche Abstand.']], s: 1 },
+    { id: 'um-ms', frage: 'Alle Punkte, die gleich weit von A und von B entfernt sind, liegen auf …', richtig: 'der Mittelsenkrechten von AB.', falsch: [['der Winkelhalbierenden.', 'Die Winkelhalbierende gehört zu zwei Schenkeln, nicht zu zwei Punkten.'], ['einer Parallelen zu AB.', 'Eine Parallele zu AB hat überall den gleichen Abstand zur Strecke, nicht zu A und B.'], ['der Strecke AB.', 'Nur die Mitte von AB ist gleich weit von A und B entfernt.']], s: 2 },
+    { id: 'um-wh', frage: 'Alle Punkte im Winkelfeld, die gleich weit von beiden Schenkeln entfernt sind, liegen auf …', richtig: 'der Winkelhalbierenden.', falsch: [['der Mittelsenkrechten.', 'Die Mittelsenkrechte gehört zu zwei Punkten, nicht zu zwei Schenkeln.'], ['einem Lot.', 'Ein Lot steht senkrecht auf einer Geraden.'], ['einem Schenkel.', 'Auf einem Schenkel ist der Abstand zu diesem Schenkel 0.']], s: 2 },
+    { id: 'um-par', frage: 'Alle Punkte auf einer Seite von g, die genau 3 cm von g entfernt sind, liegen auf …', richtig: 'einer Parallelen zu g.', falsch: [['einem Lot auf g.', 'Auf dem Lot hat jeder Punkt einen anderen Abstand zu g.'], ['einem Kreis um einen Punkt von g.', 'Ein Kreis hat den gleichen Abstand zu einem Punkt, nicht zu einer Geraden.'], ['der Mittelsenkrechten.', 'Die Mittelsenkrechte gehört zu einer Strecke AB.']], s: 3 },
+  ]
+  for (const f of fragen) {
+    ergebnis.push({
+      id: `konstruktion-eigenschaft-${f.id}`,
+      vorlage: 'konstruktion-eigenschaft',
+      schwierigkeit: f.s,
+      themaId,
+      stufe,
+      frage: f.frage,
+      bild: null,
+      antworten: [{ text: f.richtig, feedback: 'Richtig!' }, ...f.falsch.map(([text, warum]) => ({ text, feedback: `Nein. ${warum}` }))],
+      richtig: 0,
+      mischen: true,
+      hinweise: ['Denke an das Bild der Konstruktion.', 'Mittelsenkrechte: zwei Punkte. Winkelhalbierende: zwei Schenkel. Lot: senkrecht. Parallele: gleicher Abstand.'],
+      erklaerung: KONSTRUKTION_ERKLAERUNG,
+    })
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Mit den Eigenschaften rechnen» (Lernziel w6-eigenschaften, Zahl eintippen).
+ * Halbe Strecke, gleicher Abstand zu A und B, halber Winkel, gleicher Abstand zur Parallelen.
+ */
+export function konstruktionRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const neu = (id: string, s: Schwierigkeit, frage: string, wert: number, einheit: 'cm' | 'Grad', weg: string, fehler: { wert: number; text: string }[], hinweise: [string, string]) =>
+    ergebnis.push({
+      id: `konstruktion-rechnen-${id}`,
+      vorlage: 'konstruktion-rechnen',
+      schwierigkeit: s,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: [{ text: einheit === 'cm' ? `${wert} cm` : `${wert}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: { ...zahlFeld(wert, weg, 'Das stimmt noch nicht. Denke an die Eigenschaft der Linie.', fehler), etikett: einheit === 'cm' ? 'cm:' : 'Grad:' },
+      hinweise,
+      erklaerung: KONSTRUKTION_ERKLAERUNG,
+    })
+  for (const l of [6, 8, 10, 12, 14, 16]) {
+    neu(`ms-halb-${l}`, 1, `Die Strecke AB ist ${l} cm lang. Die Mittelsenkrechte schneidet AB im Punkt M. Wie lang ist AM?`, l / 2, 'cm', `Die Mittelsenkrechte geht durch die Mitte von AB. ${l} cm : 2 = ${l / 2} cm.`, [{ wert: l, text: `${l} cm ist die ganze Strecke AB. M liegt in der Mitte.` }], ['Die Mittelsenkrechte geht genau durch die Mitte von AB.', `Rechne ${l} cm : 2.`])
+  }
+  for (const [d, ab] of [[5, 6], [7, 10], [9, 8], [4, 6], [11, 12]]) {
+    neu(`ms-gleich-${d}`, 2, `Die Strecke AB ist ${ab} cm lang. Der Punkt P liegt auf der Mittelsenkrechten von AB und ist ${d} cm von A entfernt. Wie weit ist P von B entfernt?`, d, 'cm', `Jeder Punkt auf der Mittelsenkrechten ist gleich weit von A und von B entfernt: ${d} cm.`, [{ wert: ab / 2, text: `${ab / 2} cm ist die halbe Strecke AB. Gesucht ist der Abstand von P zu B.` }, { wert: ab, text: `${ab} cm ist die Strecke AB. Gesucht ist der Abstand von P zu B.` }], ['Was gilt für jeden Punkt auf der Mittelsenkrechten?', 'P ist gleich weit von A und von B entfernt.'])
+  }
+  for (const w of [40, 60, 80, 90, 110, 130, 150, 70, 50]) {
+    neu(`wh-${w}`, w % 20 === 0 ? 1 : 2, `Ein Winkel misst ${w}°. Die Winkelhalbierende teilt ihn. Wie gross ist jeder der beiden Teile?`, w / 2, 'Grad', `Die Winkelhalbierende teilt den Winkel in zwei gleich grosse Teile. ${w}° : 2 = ${w / 2}°.`, [{ wert: w, text: `${w}° ist der ganze Winkel. Teile ihn durch 2.` }, { wert: 2 * w, text: 'Die Winkelhalbierende halbiert den Winkel, sie verdoppelt ihn nicht.' }, { wert: 90 - w / 2, text: `Du hast mit 90° gerechnet. Rechne ${w}° : 2.` }], ['Die Winkelhalbierende teilt den Winkel in zwei gleich grosse Teile.', `Rechne ${w}° : 2.`])
+  }
+  for (const a of [2, 3, 4, 5, 6]) {
+    neu(`par-${a}`, 2, `Die Gerade h ist parallel zu g. Der Abstand von h zu g ist ${a} cm. Der Punkt Q liegt auf h. Wie weit ist Q von g entfernt?`, a, 'cm', `Eine Parallele hat überall den gleichen Abstand zu g. Q ist also ${a} cm von g entfernt.`, [{ wert: 2 * a, text: 'Der Abstand verändert sich nicht. Eine Parallele hat überall den gleichen Abstand.' }], ['Was gilt für eine Parallele zu g?', 'Der Abstand ist überall gleich gross.'])
+  }
+  return ergebnis
+}
+
+/** Alle Aufgaben des Themas (bisher Level 1 bis 6) */
 export function winkelAufgaben(themaId: string): Aufgabe[] {
   return [
     ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
@@ -1472,6 +1776,7 @@ export function winkelAufgaben(themaId: string): Aufgabe[] {
     ...nebenwinkelAufgaben(themaId, 3), ...vollwinkelAufgaben(themaId, 3), ...scheitelwinkelAufgaben(themaId, 3), ...winkelPaareAufgaben(themaId, 3),
     ...dreieckWinkelAufgaben(themaId, 4), ...dreieckMoeglichAufgaben(themaId, 4), ...viereckWinkelAufgaben(themaId, 4), ...vieleckSummeAufgaben(themaId, 4),
     ...parallelenWinkelAufgaben(themaId, 5), ...parallelenPaareAufgaben(themaId, 5), ...gleichschenkligAufgaben(themaId, 5), ...dreieckArtAufgaben(themaId, 5),
+    ...konstruktionErkennenAufgaben(themaId, 6), ...konstruktionReihenfolgeAufgaben(themaId, 6), ...konstruktionEigenschaftAufgaben(themaId, 6), ...konstruktionRechnenAufgaben(themaId, 6),
   ]
 }
 
@@ -1497,4 +1802,8 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'parallelen-paare': 'Stufen-, Wechsel-, Scheitel- oder Nebenwinkel? (Auswahl)',
   'gleichschenklig': 'Winkel im gleichschenkligen Dreieck (Eingabe)',
   'dreieck-art': 'Was für ein Dreieck ist das? (Auswahl)',
+  'konstruktion-erkennen': 'Welche Konstruktion ist das? (Auswahl)',
+  'konstruktion-reihenfolge': 'Konstruktion: Was ist Schritt 1, 2, 3? (Auswahl)',
+  'konstruktion-eigenschaft': 'Was gilt für die Linie? (Auswahl)',
+  'konstruktion-rechnen': 'Mit den Eigenschaften rechnen (Eingabe)',
 }

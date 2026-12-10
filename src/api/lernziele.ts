@@ -84,6 +84,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w4-viereck', stufe: 4, name: 'Winkelsumme im Viereck und im Vieleck', vorlagen: ['viereck-winkel', 'vieleck-summe'] },
   { id: 'w5-parallelen', stufe: 5, name: 'Stufen- und Wechselwinkel an Parallelen', vorlagen: ['parallelen-winkel', 'parallelen-paare'] },
   { id: 'w5-dreiecke', stufe: 5, name: 'Gleichschenklige und gleichseitige Dreiecke', vorlagen: ['gleichschenklig', 'dreieck-art'] },
+  { id: 'w6-konstruieren', stufe: 6, name: 'Grundkonstruktionen erkennen und Schritte ordnen', vorlagen: ['konstruktion-erkennen', 'konstruktion-reihenfolge'] },
+  { id: 'w6-eigenschaften', stufe: 6, name: 'Eigenschaften der Grundkonstruktionen nutzen', vorlagen: ['konstruktion-eigenschaft', 'konstruktion-rechnen'] },
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
