@@ -72,8 +72,14 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-teilbarkeit', name: 'Terme aufstellen und Teilbarkeit begründen', vorlagen: [] },
 ]
 
-/** Alle Lernziele (Brüche und Terme und Variablen) */
-export const LERNZIELE: Lernziel[] = [...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' }))]
+/* TEST: Winkel und Konstruktionen (Aufgaben in vorlagenWinkel.ts). Zum Löschen: diesen Block und «...LERNZIELE_WINKEL…» unten entfernen. */
+export const LERNZIELE_WINKEL: Lernziel[] = [
+  { id: 'w1-arten', stufe: 1, name: 'Winkelarten erkennen (spitz, recht, stumpf, gestreckt, überstumpf)', vorlagen: ['winkel-art', 'winkel-uhr'] },
+  { id: 'w1-teile', stufe: 1, name: 'Teile eines Winkels benennen und Winkel vergleichen', vorlagen: ['winkel-teile', 'winkel-vergleichen'] },
+]
+
+/** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
+export const LERNZIELE: Lernziel[] = [...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {
