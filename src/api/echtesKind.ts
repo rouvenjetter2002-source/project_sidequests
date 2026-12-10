@@ -100,6 +100,12 @@ export async function kindFachFarbeSetzen(fachId: string, farbe: string | null):
 }
 
 /** Holt die aktuellen Coins des echten Kindes aus der Datenbank (zum Beispiel nach einem Quiz, bei dem die Lehrperson Coins vergeben hat). null: kein echtes Kind oder es hat nicht geklappt. */
+/** Lebenszeichen für «gerade online» (die Lehrperson sieht es unter «Aktivität») */
+export async function kindDa(): Promise<void> {
+  if (verbundenMit === null) return
+  await supabase().rpc('kind_da')
+}
+
 export async function echteCoinsFrischLaden(): Promise<number | null> {
   if (verbundenMit === null) return null
   const { data, error } = await supabase().rpc('hub_kind_spielstand')

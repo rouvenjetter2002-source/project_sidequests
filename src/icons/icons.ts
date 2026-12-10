@@ -124,6 +124,9 @@ export const icons = {
     p('M22 21v-2a4 4 0 0 0-3-3.87'),
     { tag: 'circle', attrs: { cx: '9', cy: '7', r: '4' } },
   ],
+  muenze: [{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } }, p('M12 7.5 15 12l-3 4.5L9 12Z')],
+  tasche: [p('M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'), p('M3 6h18'), p('M16 10a4 4 0 0 1-8 0')],
+  buch: [p('M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'), p('M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z')],
 } satisfies Record<string, IconTeil[]>
 
 export type IconName = keyof typeof icons

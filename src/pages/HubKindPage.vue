@@ -1,13 +1,28 @@
 <script setup lang="ts">
-/* Ein Kind: Sterne pro Thema, letzte Runden, häufige Fehler */
+/* Ein Kind: Reiter «Übersicht» (Sterne pro Thema, häufige Fehler, letzte Runden), «Verlauf» (alles, nach Tagen) und «Coins» */
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
+import AppInput from '../components/ui/AppInput.vue'
+import AppButton from '../components/ui/AppButton.vue'
+import HubVerlaufListe from '../components/hub/HubVerlaufListe.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppLeer from '../components/ui/AppLeer.vue'
 import AppMuenze from '../components/ui/AppMuenze.vue'
 import {
   anzeigename,
   api,
+  buchungText,
+  coinsBetrag,
+  hubAktivitaetLaden,
+  hubAktivitaetUebersichtLaden,
+  hubCoinsGeben,
+  hubCoinsVerlauf,
+  hubThemenNamenLaden,
+  istOnline,
+  wannText,
+  type AktivitaetEintrag,
+  type CoinsBuchung,
   GRUNDKURSE,
   haeufigeFehler,
   hubCoinsLaden,
@@ -24,6 +39,7 @@ import {
 } from '../api'
 
 const route = useRoute()
+const router = useRouter()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
 const schuelerId = computed(() => String(route.params.schuelerId ?? ''))
 
@@ -35,6 +51,80 @@ const kursNamen = ref(new Map<string, string>())
 const themaNamen = ref(new Map<string, string>())
 const laedt = ref(true)
 const fehler = ref('')
+const onlineAm = ref<string | null>(null)
+
+/* Reiter: steht in der Adresse (?reiter=verlauf), damit ein Link direkt dorthin führen kann */
+type KindReiter = 'uebersicht' | 'verlauf' | 'coins'
+const reiter = computed<KindReiter>(() => {
+  const r = route.query.reiter
+  return r === 'verlauf' || r === 'coins' ? r : 'uebersicht'
+})
+const reiterListe: Reiter[] = [
+  { id: 'uebersicht', label: 'Übersicht' },
+  { id: 'verlauf', label: 'Verlauf' },
+  { id: 'coins', label: 'Coins' },
+]
+const reiterWaehlen = (id: string) => void router.replace({ query: { ...route.query, reiter: id === 'uebersicht' ? undefined : id } })
+
+/* Verlauf: alles ausser kleinen Hinweis-Abzügen (die stehen unter «Coins») */
+const verlauf = ref<AktivitaetEintrag[] | null>(null)
+const verlaufFehler = ref('')
+const alleThemen = ref(new Map<string, string>())
+async function verlaufLaden() {
+  verlaufFehler.value = ''
+  try {
+    const [v, t] = await Promise.all([hubAktivitaetLaden(klasseId.value, schuelerId.value, 300), hubThemenNamenLaden(klasseId.value).catch(() => new Map<string, string>())])
+    verlauf.value = v.filter((e) => !(e.art === 'coins' && e.grund === 'hinweis'))
+    alleThemen.value = t
+  } catch (e) {
+    verlaufFehler.value = e instanceof Error ? e.message : 'Der Verlauf konnte nicht geladen werden.'
+  }
+}
+
+/* Coins: alle Buchungen und Coins geben */
+const buchungen = ref<CoinsBuchung[] | null>(null)
+const betrag = ref('')
+const coinsFehler = ref('')
+const coinsMeldung = ref('')
+const coinsLaeuft = ref(false)
+async function buchungenLaden() {
+  try {
+    buchungen.value = await hubCoinsVerlauf(schuelerId.value, 100)
+  } catch (e) {
+    coinsFehler.value = e instanceof Error ? e.message : 'Der Verlauf konnte nicht geladen werden.'
+  }
+}
+async function coinsGeben() {
+  if (coinsLaeuft.value) return
+  coinsMeldung.value = ''
+  const zahl = coinsBetrag(betrag.value)
+  if (typeof zahl === 'string') {
+    coinsFehler.value = zahl
+    return
+  }
+  coinsFehler.value = ''
+  coinsLaeuft.value = true
+  try {
+    coins.value = await hubCoinsGeben(schuelerId.value, zahl)
+    coinsMeldung.value = zahl >= 0 ? `${zahl.toLocaleString('de-CH')} Coins gegeben.` : `${(-zahl).toLocaleString('de-CH')} Coins abgezogen.`
+    betrag.value = ''
+    void buchungenLaden()
+    verlauf.value = null
+  } catch (e) {
+    coinsFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    coinsLaeuft.value = false
+  }
+}
+
+watch(
+  [reiter, schuelerId],
+  ([r]) => {
+    if (r === 'verlauf' && verlauf.value === null) void verlaufLaden()
+    if (r === 'coins' && buchungen.value === null) void buchungenLaden()
+  },
+  { immediate: true },
+)
 
 /** Namen zu den Kennungen in den Runden (Grundkurse und eigene Kurse) */
 async function namenLaden(faecher: string[]) {
@@ -60,11 +150,23 @@ watch(
   async (id) => {
     laedt.value = true
     fehler.value = ''
+    verlauf.value = null
+    buchungen.value = null
+    coinsMeldung.value = ''
+    coinsFehler.value = ''
+    if (reiter.value === 'verlauf') void verlaufLaden()
+    if (reiter.value === 'coins') void buchungenLaden()
     try {
       const kinder = await hubSchuelerLaden(klasseId.value)
       kind.value = kinder.find((k) => k.id === id) ?? null
       if (!kind.value) return
-      const [r, c, z] = await Promise.all([hubKindRunden(id), hubCoinsLaden(), hubZuletztAktivLaden()])
+      const [r, c, z, u] = await Promise.all([
+        hubKindRunden(id),
+        hubCoinsLaden(),
+        hubZuletztAktivLaden(),
+        hubAktivitaetUebersichtLaden(klasseId.value).catch(() => []),
+      ])
+      onlineAm.value = u.find((x) => x.schuelerId === id)?.onlineAm ?? null
       await namenLaden([...new Set(r.map((x) => x.fach))])
       runden.value = r
       coins.value = c.get(id) ?? 0
@@ -85,6 +187,7 @@ const kursName = (fach: string) => kursNamen.value.get(fach) ?? 'Gelöschter Kur
 const themaName = (id: string) => themaNamen.value.get(id) ?? 'Gelöschtes Thema'
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
 const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
+const online = computed(() => istOnline(onlineAm.value))
 </script>
 
 <template>
@@ -99,7 +202,13 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
     <p v-else-if="!kind" class="leise">Dieses Kind gibt es in der Klasse nicht.</p>
 
     <template v-else>
-      <h1>{{ anzeigename(kind) }}</h1>
+      <div class="kopfzeile">
+        <h1>{{ anzeigename(kind) }}</h1>
+        <span class="status" :class="{ 'status--online': online }">
+          <span class="status__punkt" aria-hidden="true" />
+          {{ online ? 'gerade online' : `zuletzt aktiv ${wannText(zuletzt)}` }}
+        </span>
+      </div>
 
       <div class="zahlen">
         <div class="karte zahl">
@@ -116,11 +225,47 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
         </div>
         <div class="karte zahl">
           <span class="zahl__zeichen"><AppIcon name="uhr" :size="22" /></span>
-          <span><strong>{{ vorTagenText(zuletzt) }}</strong><span class="leise">Zuletzt aktiv</span></span>
+          <span><strong>{{ online ? 'jetzt' : vorTagenText(zuletzt) }}</strong><span class="leise">Zuletzt aktiv</span></span>
         </div>
       </div>
 
-      <AppLeer v-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald das Kind im Solo-Modus übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
+      <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Kindes" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
+
+      <template v-if="reiter === 'verlauf'">
+        <div class="karte">
+          <p v-if="verlaufFehler" class="schlecht" role="alert">{{ verlaufFehler }}</p>
+          <p v-else-if="verlauf === null" class="leise">Wird geladen …</p>
+          <AppLeer v-else-if="verlauf.length === 0" icon="verlauf" titel="Noch nichts passiert" text="Sobald das Kind übt, ein Duell spielt oder Coins bekommt, steht es hier." />
+          <HubVerlaufListe v-else :eintraege="verlauf" :themen="alleThemen" />
+        </div>
+      </template>
+
+      <template v-else-if="reiter === 'coins'">
+        <div class="karte coins">
+          <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ coins.toLocaleString('de-CH') }}</strong> Coins</p>
+          <form class="geben" novalidate @submit.prevent="coinsGeben">
+            <AppInput v-model="betrag" label="Coins geben" hinweis="Mit Minus abziehen, zum Beispiel -20" :fehler="coinsFehler || undefined" />
+            <AppButton :text="coinsLaeuft ? 'Einen Moment …' : 'Geben'" typ="submit" :gesperrt="coinsLaeuft" />
+          </form>
+          <p v-if="coinsMeldung" class="gut" role="status">{{ coinsMeldung }}</p>
+        </div>
+        <div class="karte">
+          <h2>Alle Buchungen</h2>
+          <p v-if="buchungen === null" class="leise">Wird geladen …</p>
+          <p v-else-if="buchungen.length === 0" class="leise">Noch keine Buchungen.</p>
+          <ul v-else>
+            <li v-for="(b, i) in buchungen" :key="i">
+              <span class="text">
+                <span class="titel">{{ buchungText(b) }}</span>
+                <span class="leise klein">{{ datum(b.zeit) }}</span>
+              </span>
+              <strong :class="b.betrag >= 0 ? 'plus' : 'minus'">{{ b.betrag >= 0 ? '+' : '−' }}{{ Math.abs(b.betrag).toLocaleString('de-CH') }}</strong>
+            </li>
+          </ul>
+        </div>
+      </template>
+
+      <AppLeer v-else-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald das Kind im Solo-Modus übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
 
       <template v-else>
         <div class="karte">
@@ -290,5 +435,92 @@ li + li {
 
 .stern--da :deep(svg) {
   fill: var(--farbe-muenze-dunkel);
+}
+</style>
+
+<style scoped>
+.kopfzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--abstand-2) var(--abstand-4);
+}
+
+.kopfzeile h1 {
+  margin: 0;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+}
+
+.status__punkt {
+  width: var(--punkt-groesse);
+  height: var(--punkt-groesse);
+  border-radius: var(--radius-rund);
+  border: var(--linie-duenn) solid var(--farbe-text-leise);
+}
+
+.status--online {
+  color: var(--farbe-ok);
+}
+
+.status--online .status__punkt {
+  border-color: transparent;
+  background: var(--farbe-ok);
+  box-shadow: 0 0 0 var(--linie-mittel) var(--aktivitaet-online-ring);
+}
+
+.reiter {
+  align-self: flex-start;
+}
+
+.coins {
+  display: grid;
+  gap: var(--abstand-3);
+}
+
+.kontostand {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  margin: 0;
+  font-size: var(--text-gross);
+}
+
+.kontostand strong {
+  font-size: var(--text-titel);
+}
+
+.geben {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--abstand-3);
+  max-width: var(--formular-breite);
+}
+
+.geben > :first-child {
+  flex: 1;
+}
+
+.geben > :last-child {
+  margin-top: calc(var(--text-klein) * 1.5 + var(--abstand-1));
+}
+
+.gut {
+  margin: 0;
+  color: var(--farbe-ok);
+}
+
+.plus {
+  color: var(--farbe-ok);
+}
+
+.minus {
+  color: var(--farbe-text-leise);
 }
 </style>

@@ -155,7 +155,7 @@ export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtI
 export { entwurfAlsZeile } from './hubAufgaben'
 export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 /* Anmeldung der Kinder */
-export { echtesKindVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
+export { echtesKindVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindDa, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,
@@ -283,3 +283,4 @@ export {
 export { aufgabenAusText, type EingefuegteAufgabe } from './hubEinfuegen'
 export { kursAlsDatei, kursDateiLesen, kursImportieren, type KursDatei } from './hubKursDatei'
 export * from './hubRaster'
+export * from './hubAktivitaet'

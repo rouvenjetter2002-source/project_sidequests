@@ -130,6 +130,16 @@
   --raster-name-breite: 9.5rem;
   --raster-luecke: 4px;
   --raster-gruppen-abstand: 18px;
+  /* Aktivität */
+  --aktivitaet-marke: 1.5rem;
+  --aktivitaet-zahl-breite: 8.5rem;
+  --aktivitaet-name-breite: 13rem;
+  --aktivitaet-wert-breite: 6.5rem;
+  --aktivitaet-wann-breite: 7rem;
+  --aktivitaet-symbol: 28px;
+  --aktivitaet-zeit-breite: 2.75rem;
+  --aktivitaet-wert-min: 3rem;
+  --aktivitaet-online-ring: rgba(63, 191, 127, 0.25);
   --raster-solo-schleier-breite: 64px;
   --raster-thema-abstand: 32px;
   --raster-scroll-breite: 10px;
