@@ -399,6 +399,45 @@ export function mitTeilenBruchMitmach(liste: Aufgabe[]): Aufgabe[] {
   })
 }
 
+/** Mitmach-Erklärung mit Auswahlfragen für Rechenart erkennen, Punkt vor Strich und Prozent (nach Art der Aufgabe). */
+export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
+  const karte = (titel: string, satz: string, optionen: string[], richtig: number, tipp: string, erklaerung: string) => ({ titel, satz, optionen, richtig, tipp, erklaerung })
+  return liste.map((x) => {
+    let karten: NonNullable<Aufgabe['erklaerung']['wahlMitmach']>['karten'] | null = null
+    if (x.vorlage === 'rechenart-erkennen') {
+      const mal = x.id.startsWith('rechenart-erkennen-mal')
+      karten = [
+        karte('Welches Wort verrät die Rechenart?', '1/2 von 3/4', ['1/2', 'von', '3/4'], 1, 'Es ist ein Wort, keine Zahl.', '«von» heisst mal: 1/2 ⋅ 3/4.'),
+        karte('Was heisst «wie oft passt»?', 'Wie oft passt 1/8 in 3/4?', ['plus', 'mal', 'geteilt'], 2, 'Du suchst, wie oft ein kleiner Bruch in einen grossen passt.', '«Wie oft passt» heisst geteilt: 3/4 : 1/8.'),
+        mal
+          ? karte('Jetzt du!', '2/3 von 3/5', ['2/3 : 3/5', '2/3 ⋅ 3/5', '3/5 : 2/3'], 1, '«von» heisst mal.', '«von» heisst mal: 2/3 ⋅ 3/5.')
+          : karte('Jetzt du!', 'Wie oft passt 1/4 in 5/6?', ['5/6 ⋅ 1/4', '1/4 : 5/6', '5/6 : 1/4'], 2, '«Wie oft passt» heisst geteilt. Der grosse Bruch steht vorne.', '«Wie oft passt» heisst geteilt: 5/6 : 1/4.'),
+      ]
+    } else if (x.vorlage === 'mehrere-rechnungen') {
+      const klammer = x.id.startsWith('mehrere-rechnungen-C') || x.id.startsWith('mehrere-rechnungen-D')
+      karten = [
+        karte('Was rechnest du zuerst?', '1/2 + 1/3 ⋅ 3/4', ['1/2 + 1/3', '1/3 ⋅ 3/4', 'Das ist egal'], 1, 'Punkt vor Strich: Mal und geteilt kommen vor plus und minus.', 'Zuerst 1/3 ⋅ 3/4 = 1/4. Dann 1/2 + 1/4.'),
+        karte('Was rechnest du zuerst?', '(1/2 + 1/3) ⋅ 3/4', ['1/3 ⋅ 3/4', 'Die Klammer: 1/2 + 1/3', 'Das ist egal'], 1, 'Was in der Klammer steht, kommt immer zuerst.', 'Zuerst die Klammer: 1/2 + 1/3 = 5/6. Dann 5/6 ⋅ 3/4.'),
+        klammer
+          ? karte('Jetzt du!', '(3/4 − 1/4) : 1/2', ['Die Klammer: 3/4 − 1/4', '1/4 : 1/2', 'Das ist egal'], 0, 'Was in der Klammer steht, kommt immer zuerst.', 'Zuerst die Klammer: 3/4 − 1/4 = 1/2. Dann 1/2 : 1/2.')
+          : karte('Jetzt du!', '1/2 − 1/4 ⋅ 2/3', ['1/2 − 1/4', 'Das ist egal', '1/4 ⋅ 2/3'], 2, 'Punkt vor Strich: Mal kommt vor minus.', 'Zuerst 1/4 ⋅ 2/3 = 1/6. Dann 1/2 − 1/6.'),
+      ]
+    } else if (x.vorlage === 'bruch-dezimal-prozent') {
+      const art = x.id.replace('bruch-dezimal-prozent-', '')[0]
+      karten = [
+        karte('Was heisst Prozent?', '25 %', ['25 Hundertstel', '25 Zehntel', '25 Ganze'], 0, 'Prozent heisst «von hundert».', '25 % = 25/100.'),
+        karte('Wie kommst du auf Hundertstel?', 'Erweitere 1/4 auf Hundertstel.', ['Oben und unten ⋅ 4', 'Oben und unten ⋅ 25', 'Nur unten ⋅ 25'], 1, 'Rechne 4 ⋅ ? = 100.', '1/4 = 25/100 = 25 % = 0.25.'),
+        art === 'b'
+          ? karte('Jetzt du!', '40 % als Bruch', ['4/100', '2/5', '1/40'], 1, 'Schreibe 40/100 und kürze.', '40 % = 40/100 = 2/5.')
+          : art === 'c'
+            ? karte('Jetzt du!', '0.75 als Bruch', ['75/10', '7/5', '3/4'], 2, '0.75 sind 75 Hundertstel. Kürze 75/100.', '0.75 = 75/100 = 3/4.')
+            : karte('Jetzt du!', '3/5 in Prozent', ['35 %', '60 %', '15 %'], 1, 'Erweitere 3/5 auf Hundertstel.', '3/5 = 60/100 = 60 %.'),
+      ]
+    }
+    return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
+  })
+}
+
 /** Kleine Beispiele (n, k, f) für die Erklärung zum Erweitern und Kürzen: höchstens 12 Teile im feinen Streifen */
 const ERWEITERN_BEISPIELE: [number, number, number][] = [[2, 1, 2], [3, 1, 2], [3, 2, 2], [4, 1, 2], [4, 3, 2], [2, 1, 3], [3, 1, 3], [4, 1, 3], [5, 2, 2], [4, 2, 3]]
 

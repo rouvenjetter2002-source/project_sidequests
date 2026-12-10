@@ -417,6 +417,20 @@ export interface ErklaerungsTeilenMitmach {
   b: number
   frage: { n: number; a: number; b: number }
 }
+/** Mitmach-Erklärung aus Karten mit je einer Auswahlfrage. Die letzte Karte ist die Mini-Frage («Jetzt du!»). */
+export interface ErklaerungsWahlMitmach {
+  karten: {
+    titel: string
+    /** Die Rechnung oder der Satz, um den es geht */
+    satz: string
+    optionen: string[]
+    richtig: number
+    /** Kurzer Tipp nach dem ersten Fehler */
+    tipp: string
+    /** Erklärung nach der richtigen Antwort (oder nach dem zweiten Fehler) */
+    erklaerung: string
+  }[]
+}
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -456,6 +470,8 @@ export interface Erklaerung {
   flaecheMitmach?: ErklaerungsFlaecheMitmach
   /** Mitmach-Erklärung zu Bruch durch Bruch (Wie oft passt er hinein? Kehrbruch) */
   teilenMitmach?: ErklaerungsTeilenMitmach
+  /** Mitmach-Erklärung mit Auswahlfragen (Rechenart erkennen, Punkt vor Strich, Prozent) */
+  wahlMitmach?: ErklaerungsWahlMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
