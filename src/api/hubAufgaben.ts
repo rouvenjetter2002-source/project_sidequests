@@ -1,4 +1,5 @@
 /* Neuer Lehrer-Hub: Themen und Aufgaben in eigenen Kursen (Supabase). Zuerst die Aufgabenart «Auswahl». */
+import type { EigeneAufgabeZeile } from './eigeneAufgabe'
 import { supabase } from './supabase'
 import { bildAltFehler, type HubBild } from './hubBilder'
 import { istNeueArt, leererNeuEntwurf, neuAusDb, neuFehler, neuKopie, neuZuDb, type Fehler, type NeuEntwurf, type NeueArtId } from './arten'
@@ -469,4 +470,10 @@ export async function hubAufgabeLoeschen(id: string): Promise<void> {
   /* Landet im Papierkorb */
   const { error } = await supabase().rpc('hub_in_papierkorb', { p_art: 'aufgabe', p_id: id })
   if (error) throw new Error(meldung(error))
+}
+
+/** Für die Vorschau im Editor: der Entwurf so, wie er nach dem Speichern in der Datenbank stünde */
+export function entwurfAlsZeile(e: AufgabenEntwurf, id: string): EigeneAufgabeZeile {
+  const z = zuZeile(e)
+  return { id, art: z.art, stufe: z.stufe, frage: z.frage, inhalt: z.inhalt as EigeneAufgabeZeile['inhalt'], hinweise: z.hinweise, erklaerung: z.erklaerung, bild: z.bild, erklaerungBild: z.erklaerung_bild }
 }

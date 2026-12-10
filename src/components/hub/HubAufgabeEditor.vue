@@ -32,6 +32,10 @@ const props = defineProps<{
   laeuft: boolean
   /** Fehler vom Speichern (zum Beispiel keine Verbindung) */
   fehler: string
+  /** Für die Vorschau: Kurs und Thema, wie das Kind sie oben auf der Seite sieht */
+  kursName?: string
+  themaName?: string
+  farbe?: string
 }>()
 const emit = defineEmits<{
   speichern: [entwurf: AufgabenEntwurf]
@@ -209,7 +213,7 @@ function speichern() {
         </div>
       </form>
 
-      <HubAufgabeVorschau :entwurf="e" class="vorschau" />
+      <HubAufgabeVorschau :entwurf="e" :kurs-name="kursName" :thema-name="themaName" :farbe="farbe" class="vorschau" />
     </div>
   </section>
 </template>

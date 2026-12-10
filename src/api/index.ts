@@ -152,6 +152,8 @@ export {
 } from './hubBilder'
 export type { HubBild } from './hubBilder'
 export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
+export { entwurfAlsZeile } from './hubAufgaben'
+export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 /* Anmeldung der Kinder */
 export { echtesKindVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
 export * from './hubLiveDuell'
