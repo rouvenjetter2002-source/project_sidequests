@@ -2,11 +2,11 @@
 /* Erklärung zum Mitmachen für «Bruch schreiben».
    Das Kind tippt die Teile an und zählt, setzt Zähler und Nenner selbst ein und löst zum Schluss eine Mini-Frage.
    «Weiter» geht erst, wenn die Aufgabe auf der Karte gelöst ist: Wer die Anweisung nicht liest, kommt nicht weiter. */
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { zelle } from '../../api'
 import type { ErklaerungsBruchSchreiben } from '../../api'
 
-const props = defineProps<{ daten: ErklaerungsBruchSchreiben }>()
+const props = defineProps<{ daten: ErklaerungsBruchSchreiben; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
 const R = 86
@@ -58,7 +58,7 @@ const alleGezaehlt = computed(() => gezaehlt.value.length >= props.daten.n)
 const alleGefaerbt = computed(() => gefaerbtGezaehlt.value.length >= props.daten.k)
 const bruchFertig = computed(() => platziert.value.z && platziert.value.n)
 
-const geschafft = computed(() => [alleGezaehlt.value, alleGefaerbt.value, bruchFertig.value, zeigeLoesung.value][schritt.value])
+const geschafft = computed(() => !!props.ohneSperre || [alleGezaehlt.value, alleGefaerbt.value, bruchFertig.value, zeigeLoesung.value][schritt.value])
 const aufforderung = computed(() => [
   'Tippe zuerst alle Teile an.',
   'Tippe zuerst alle gefärbten Teile an.',
@@ -111,10 +111,15 @@ function karteWaehlen(art: 'z' | 'n') {
 function platzTippen(platz: 'z' | 'n') {
   if (platziert.value[platz]) return
   if (!gewaehlt.value) {
-    meldung.value = 'Tippe zuerst eine Karte an.'
+    meldung.value = 'Tippe zuerst eine Karte an oder ziehe sie in den Bruch.'
     return
   }
-  if (gewaehlt.value === platz) {
+  legen(gewaehlt.value, platz)
+}
+/** Eine Karte auf einen Platz im Bruch legen (angetippt oder gezogen) */
+function legen(art: 'z' | 'n', platz: 'z' | 'n') {
+  if (platziert.value[platz] || platziert.value[art]) return
+  if (art === platz) {
     platziert.value = { ...platziert.value, [platz]: true }
     gewaehlt.value = null
     meldung.value = ''
@@ -122,9 +127,71 @@ function platzTippen(platz: 'z' | 'n') {
     else feiern(8)
   } else {
     wackelPlatz.value = platz
-    meldung.value = platz === 'z' ? 'Oben stehen die gefärbten Teile.' : 'Unten stehen alle Teile.'
+    meldung.value = platz === 'z' ? 'Oben steht der Zähler: die gefärbten Teile.' : 'Unten steht der Nenner: alle Teile.'
     window.setTimeout(() => { wackelPlatz.value = null }, 500)
   }
+}
+
+/* ---------- Karten ziehen (Maus und Finger) ---------- */
+const zug = ref<{ art: 'z' | 'n'; x: number; y: number; bewegt: boolean; startX: number; startY: number } | null>(null)
+const ueberPlatz = ref<'z' | 'n' | null>(null)
+let gerade = false
+function platzUnter(x: number, y: number): 'z' | 'n' | null {
+  const el = document.elementFromPoint(x, y)?.closest('[data-platz]')
+  const p = el?.getAttribute('data-platz')
+  return p === 'z' || p === 'n' ? p : null
+}
+function zugStart(e: PointerEvent, art: 'z' | 'n') {
+  if (platziert.value[art] || (e.pointerType === 'mouse' && e.button !== 0)) return
+  zug.value = { art, x: e.clientX, y: e.clientY, bewegt: false, startX: e.clientX, startY: e.clientY }
+  window.addEventListener('pointermove', zugBewegt)
+  window.addEventListener('pointerup', zugEnde)
+  window.addEventListener('pointercancel', zugAbbruch)
+}
+function zugBewegt(e: PointerEvent) {
+  const z = zug.value
+  if (!z) return
+  z.x = e.clientX
+  z.y = e.clientY
+  if (!z.bewegt && Math.hypot(z.x - z.startX, z.y - z.startY) > 8) {
+    z.bewegt = true
+    gewaehlt.value = null
+    meldung.value = ''
+  }
+  ueberPlatz.value = z.bewegt ? platzUnter(z.x, z.y) : null
+}
+function zugAufraeumen() {
+  window.removeEventListener('pointermove', zugBewegt)
+  window.removeEventListener('pointerup', zugEnde)
+  window.removeEventListener('pointercancel', zugAbbruch)
+  zug.value = null
+  ueberPlatz.value = null
+}
+function zugEnde(e: PointerEvent) {
+  const z = zug.value
+  if (!z) return
+  const ziel = z.bewegt ? platzUnter(e.clientX, e.clientY) : null
+  if (z.bewegt) {
+    gerade = true
+    window.setTimeout(() => { gerade = false }, 50)
+    if (ziel) legen(z.art, ziel)
+    else meldung.value = 'Ziehe die Karte auf einen Platz im Bruch.'
+  }
+  zugAufraeumen()
+}
+function zugAbbruch() { zugAufraeumen() }
+function karteKlick(art: 'z' | 'n') {
+  if (gerade) return
+  karteWaehlen(art)
+}
+onBeforeUnmount(zugAufraeumen)
+
+function zurueck() {
+  if (schritt.value === 0) return
+  funken.value = []
+  meldung.value = ''
+  gewaehlt.value = null
+  schritt.value -= 1
 }
 
 const ziffern = (t: string) => t.replace(/[^0-9]/g, '').slice(0, 2)
@@ -158,8 +225,8 @@ function pruefen() {
   if (z === nn && n === kk) rueckmeldung.value = 'Fast! Der Zähler steht oben, der Nenner unten.'
   else if (n === nn) { rueckmeldung.value = 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.'; hilfe.value = 'gefaerbt' }
   else if (z === kk) { rueckmeldung.value = 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten.'; hilfe.value = 'alle' }
-  else if (z * nn === n * kk) rueckmeldung.value = 'Fast! Schreibe alle Teile unten und die gefärbten oben.'
-  else { rueckmeldung.value = 'Zähle erst alle Teile. Diese Zahl kommt nach unten.'; hilfe.value = 'alle' }
+  else if (z * nn === n * kk) rueckmeldung.value = 'Fast! Der Nenner (alle Teile) steht unten, der Zähler (gefärbte Teile) oben.'
+  else { rueckmeldung.value = 'Zähle erst alle Teile. Diese Zahl ist der Nenner und kommt nach unten.'; hilfe.value = 'alle' }
 }
 
 const weiterVersteckt = ref(false)
@@ -240,10 +307,10 @@ const aufgabeFrage = computed(() => props.daten.frage)
         <p v-else-if="schritt === 1 && !alleGefaerbt" class="bs__satz">Tippe nur die gefärbten Teile an.</p>
         <p v-else-if="schritt === 1" class="bs__satz bs__satz--rein"><b class="z">{{ daten.k }} {{ daten.k === 1 ? 'Teil ist' : 'Teile sind' }}</b> gefärbt. Das ist der <b class="z">Zähler</b>: Er zählt die gefärbten Teile.</p>
         <p v-else-if="schritt === 2 && !bruchFertig" class="bs__satz">Wohin gehört was? Tippe eine Karte an und dann ihren Platz im Bruch.</p>
-        <p v-else-if="schritt === 2" class="bs__satz bs__satz--rein"><b class="z">Oben: gefärbt.</b> <b class="n">Unten: alle.</b> So schreibst du {{ daten.k }}/{{ daten.n }}.</p>
+        <p v-else-if="schritt === 2" class="bs__satz bs__satz--rein">Oben der <b class="z">Zähler</b> (gefärbt), unten der <b class="n">Nenner</b> (alle). So schreibst du {{ daten.k }}/{{ daten.n }}.</p>
         <p v-else-if="schritt === 3 && ergebnis === 'offen'" class="bs__satz">Schreibe den Bruch, der gefärbt ist.</p>
-        <p v-else-if="ergebnis === 'richtig'" class="bs__satz bs__satz--rein bs__satz--ok"><b>Richtig!</b> {{ aufgabeFrage.k === 1 ? '1 Teil ist' : `${aufgabeFrage.k} Teile sind` }} von {{ aufgabeFrage.n }} gefärbt: {{ aufgabeFrage.k }}/{{ aufgabeFrage.n }}.</p>
-        <p v-else class="bs__satz bs__satz--rein bs__satz--loesung">Das Bild hat <b class="n">{{ aufgabeFrage.n }} Teile</b>. <b class="z">{{ aufgabeFrage.k }} davon</b> sind gefärbt. Richtig ist <b>{{ aufgabeFrage.k }}/{{ aufgabeFrage.n }}</b>.</p>
+        <p v-else-if="ergebnis === 'richtig'" class="bs__satz bs__satz--rein bs__satz--ok"><b>Richtig!</b> Der Zähler {{ aufgabeFrage.k }} zählt die gefärbten Teile, der Nenner {{ aufgabeFrage.n }} alle Teile: {{ aufgabeFrage.k }}/{{ aufgabeFrage.n }}.</p>
+        <p v-else class="bs__satz bs__satz--rein bs__satz--loesung">Das Bild hat <b class="n">{{ aufgabeFrage.n }} Teile</b>: Das ist der Nenner. <b class="z">{{ aufgabeFrage.k }} davon</b> sind gefärbt: Das ist der Zähler. Richtig ist <b>{{ aufgabeFrage.k }}/{{ aufgabeFrage.n }}</b>.</p>
         <div class="bs__melde" aria-live="polite">
           <p v-if="meldung" :key="meldung" class="bs__meldung">{{ meldung }}</p>
           <p v-else-if="schritt === 3 && rueckmeldung && ergebnis === 'offen'" :key="rueckmeldung + versuche" class="bs__meldung bs__meldung--fehler">{{ rueckmeldung }}</p>
@@ -269,17 +336,17 @@ const aufgabeFrage = computed(() => props.daten.frage)
 
         <!-- Karten 1 bis 3: der Bruch entsteht -->
         <div v-if="schritt <= 2" class="bruch">
-          <button type="button" class="feld feld--oben" :class="{ 'feld--voll': bruchOben !== null, 'feld--wackel': wackelPlatz === 'z', 'feld--ziel': schritt === 2 && gewaehlt && !platziert.z }" :disabled="schritt !== 2 || platziert.z" aria-label="Zähler, oben im Bruch" @click="platzTippen('z')">
+          <button type="button" data-platz="z" class="feld feld--oben" :class="{ 'feld--darueber': ueberPlatz === 'z', 'feld--voll': bruchOben !== null, 'feld--wackel': wackelPlatz === 'z', 'feld--ziel': schritt === 2 && gewaehlt && !platziert.z }" :disabled="schritt !== 2 || platziert.z" aria-label="Zähler, oben im Bruch" @click="platzTippen('z')">
             <span v-if="bruchOben !== null" :key="`o${bruchOben}`" class="feld__zahl feld__zahl--z">{{ bruchOben }}</span>
             <span v-else class="feld__leer">?</span>
           </button>
           <span class="strich" />
-          <button type="button" class="feld feld--unten" :class="{ 'feld--voll': bruchUnten !== null, 'feld--matt': schritt === 1, 'feld--wackel': wackelPlatz === 'n', 'feld--ziel': schritt === 2 && gewaehlt && !platziert.n }" :disabled="schritt !== 2 || platziert.n" aria-label="Nenner, unten im Bruch" @click="platzTippen('n')">
+          <button type="button" data-platz="n" class="feld feld--unten" :class="{ 'feld--darueber': ueberPlatz === 'n', 'feld--voll': bruchUnten !== null, 'feld--matt': schritt === 1, 'feld--wackel': wackelPlatz === 'n', 'feld--ziel': schritt === 2 && gewaehlt && !platziert.n }" :disabled="schritt !== 2 || platziert.n" aria-label="Nenner, unten im Bruch" @click="platzTippen('n')">
             <span v-if="bruchUnten !== null" :key="`u${bruchUnten}`" class="feld__zahl feld__zahl--n">{{ bruchUnten }}</span>
             <span v-else class="feld__leer">?</span>
           </button>
-          <span class="etikett etikett--oben" :class="{ 'etikett--aus': !(schritt === 1 && alleGefaerbt) }">Zähler</span>
-          <span class="etikett etikett--unten" :class="{ 'etikett--matt': schritt === 1, 'etikett--aus': !((schritt === 0 && alleGezaehlt) || schritt === 1) }">Nenner</span>
+          <span class="etikett etikett--oben" :class="{ 'etikett--aus': !((schritt === 1 && alleGefaerbt) || (schritt === 2 && platziert.z)) }">Zähler</span>
+          <span class="etikett etikett--unten" :class="{ 'etikett--matt': schritt === 1, 'etikett--aus': !((schritt === 0 && alleGezaehlt) || schritt === 1 || (schritt === 2 && platziert.n)) }">Nenner</span>
         </div>
 
         <!-- Karte 4: Eingabe -->
@@ -291,14 +358,23 @@ const aufgabeFrage = computed(() => props.daten.frage)
         </div>
 
         <!-- Karte 3: Die zwei Karten zum Einsetzen -->
-        <div v-if="schritt === 2" class="karten">
-          <button type="button" class="kk kk--z" :class="{ 'kk--an': gewaehlt === 'z', 'kk--weg': platziert.z }" :disabled="platziert.z" @click="karteWaehlen('z')">gefärbte Teile</button>
-          <button type="button" class="kk kk--n" :class="{ 'kk--an': gewaehlt === 'n', 'kk--weg': platziert.n }" :disabled="platziert.n" @click="karteWaehlen('n')">alle Teile</button>
+        <div v-if="schritt === 2" class="karten" :class="{ 'karten--zu': bruchFertig }">
+          <button type="button" class="kk kk--z" :class="{ 'kk--an': gewaehlt === 'z', 'kk--weg': platziert.z, 'kk--zieht': zug?.art === 'z' && zug.bewegt }" :disabled="platziert.z" @pointerdown="zugStart($event, 'z')" @click="karteKlick('z')"><span class="kk__wort">Zähler</span><span class="kk__text">gefärbte Teile</span></button>
+          <button type="button" class="kk kk--n" :class="{ 'kk--an': gewaehlt === 'n', 'kk--weg': platziert.n, 'kk--zieht': zug?.art === 'n' && zug.bewegt }" :disabled="platziert.n" @pointerdown="zugStart($event, 'n')" @click="karteKlick('n')"><span class="kk__wort">Nenner</span><span class="kk__text">alle Teile</span></button>
         </div>
       </div>
     </div>
 
+    <!-- Die Karte, die gerade gezogen wird -->
+    <div v-if="zug && zug.bewegt" class="kk kk--geist" :class="zug.art === 'z' ? 'kk--z' : 'kk--n'" :style="{ left: `${zug.x}px`, top: `${zug.y}px` }" aria-hidden="true">
+      <span class="kk__wort">{{ zug.art === 'z' ? 'Zähler' : 'Nenner' }}</span><span class="kk__text">{{ zug.art === 'z' ? 'gefärbte Teile' : 'alle Teile' }}</span>
+    </div>
+
     <div class="bs__fuss">
+      <button v-if="schritt > 0" type="button" class="zurueck" @click="zurueck">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Zurück
+      </button>
       <span v-if="!geschafft" class="bs__sperre">{{ aufforderung }}</span>
       <button type="button" class="weiter" :class="{ 'weiter--frei': geschafft }" :disabled="!geschafft" @click="weiter">
         <svg v-if="geschafft" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -402,6 +478,21 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .kk--z { background: linear-gradient(180deg, var(--aufg-antwort-b-1), var(--aufg-antwort-b-2)); box-shadow: 0 4px 0 var(--aufg-antwort-b-kante); }
 .kk--n { background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); animation-delay: 0.1s; }
 .kk--an { transform: translateY(-5px) scale(1.06); box-shadow: 0 0 0 4px var(--aufg-antwort-e-1), 0 8px 0 rgba(0, 0, 0, 0.25); }
+.kk { touch-action: none; user-select: none; -webkit-user-select: none; }
+.kk--zieht { opacity: 0.35; }
+.kk--geist { position: fixed; z-index: 300; margin: 0; transform: translate(-50%, -50%) scale(1.08) rotate(-3deg); pointer-events: none; animation: none; box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--aufg-antwort-e-1); }
+.feld--darueber { border-color: var(--aufg-antwort-e-1); background: var(--aufg-faerbe-hover); box-shadow: 0 0 0 6px var(--aufg-faerbe-hover); }
+.zurueck { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; margin-right: auto; border: 0; border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; opacity: 0.8; }
+.zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }
+.kk__wort { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; }
+.kk__text { display: block; font-size: 16px; font-weight: 600; opacity: 0.85; }
+/* Platz neben dem Bruch für die Beschriftung, die nach dem Einsetzen erscheint */
+@media (min-width: 761px) {
+  .karten { margin-left: 90px; max-width: 320px; transition: max-width 0.6s ease 0.5s, margin-left 0.6s ease 0.5s, opacity 0.4s ease 0.5s; }
+  /* Sind beide Karten eingesetzt, rückt der Bruch mit dem Bild sanft in die Mitte */
+  .karten--zu { max-width: 0; margin-left: -36px; opacity: 0; overflow: hidden; }
+}
+@media (max-width: 760px) { .karten--zu { display: none; } }
 .kk--weg { opacity: 0; transform: scale(0.6); pointer-events: none; }
 
 /* Fuss: Weiter-Knopf */
@@ -444,6 +535,7 @@ const aufgabeFrage = computed(() => props.daten.frage)
   .karten { width: 100%; flex-direction: row; }
   .kk { flex: 1; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }
+  .zurueck { height: 56px; }
   .bs__fuss { flex-wrap: wrap; justify-content: stretch; }
   .bs__sperre { width: 100%; text-align: center; font-size: 16px; }
 }

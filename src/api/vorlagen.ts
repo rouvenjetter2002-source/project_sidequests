@@ -17,7 +17,6 @@ const gefaerbteTeile = (z: number) => (z === 1 ? 'ein gefärbtes Teil' : `${z} g
 
 /** «ist 1 Teil» / «sind 3 Teile» (Verb vorne: «Bei … ist 1 Teil gefärbt») */
 const sindTeile = (x: number) => (x === 1 ? 'ist 1 Teil' : `sind ${x} Teile`)
-const teileSind = (x: number) => (x === 1 ? '1 Teil ist' : `${x} Teile sind`)
 
 /** Je mehr Teile, desto schwerer */
 const schwierigkeitVon = (n: number): Schwierigkeit => (n <= 5 ? 1 : n <= 8 ? 2 : 3)
@@ -72,26 +71,20 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt.`,
         },
         antworten: [
-          { text: bruch(k, n), feedback: `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.` },
-          { text: bruch(m, n), feedback: `Du hast die ungefärbten Teile gezählt. Gefragt sind die gefärbten.` },
-          { text: bruch(k, m), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur ${m === 1 ? 'das ungefärbte' : 'die ungefärbten'}.` },
-          { text: bruch(n, k), feedback: `Vertauscht! Oben stehen die gefärbten Teile (${k}), unten alle (${n}).` },
+          { text: bruch(k, n), feedback: `Der Zähler ${k} zählt die gefärbten Teile, der Nenner ${n} alle Teile: ${bruch(k, n)}.` },
+          { text: bruch(m, n), feedback: `Du hast die ungefärbten Teile gezählt. Der Zähler (oben) zählt die gefärbten Teile: ${k}.` },
+          { text: bruch(k, m), feedback: `Der Nenner (unten) zählt alle ${n} Teile, nicht nur ${m === 1 ? 'das ungefärbte' : 'die ungefärbten'}.` },
+          { text: bruch(n, k), feedback: `Vertauscht! Der Zähler (gefärbte Teile: ${k}) steht oben, der Nenner (alle Teile: ${n}) unten.` },
         ],
         richtig: 0,
         mischen: true,
+        hinweisBild: { form, n, k },
         hinweise: [
-          'Zähle alle Teile im Bild. Die gefärbten und die weissen.',
-          `Das Bild hat ${n} Teile. Diese Zahl kommt nach unten (Nenner).`,
-          `${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt. Diese Zahl kommt nach oben (Zähler).`,
+          'Zähle alle Teile. Das ist der Nenner (unten).',
+          'Zähle die gefärbten Teile. Das ist der Zähler (oben).',
+          `Das Bild hat ${n} Teile: Das ist der Nenner. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt: Das ist der Zähler.`,
         ],
-        erklaerung: {
-          schritte: [
-            { titel: 'So geht es', text: `${n} Teile insgesamt: der Nenner.\n${teileSind(k)} gefärbt: der Zähler.`, bild: { art: form, n, k, phase: 'bruch' } },
-          ],
-          merkeBild: { art: form, n, k, phase: 'merke' },
-          merke: 'Unten: alle gleich grossen Teile.\nOben: die gefärbten Teile.',
-          kontrolle: null,
-        },
+        erklaerung: bruchBildErklaerung(form, n, k),
       })
     }
   }
@@ -141,26 +134,19 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         frage: `Welches Bild zeigt ${bruch(k, n)}?`,
         bild: null,
         antworten: [
-          bildAntwort(richtig, `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.`),
-          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt: ${bruch(a[0], n)}. Gesucht ist ${bruch(k, n)}.`),
-          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt: ${bruch(b[0], n)}. Gesucht ist ${bruch(k, n)}.`),
-          bildAntwort(c, `Dieses Bild hat ${c[1]} Teile. Gesucht sind ${n} Teile.`),
+          bildAntwort(richtig, `Der Zähler ${k} zählt die gefärbten Teile, der Nenner ${n} alle Teile: ${bruch(k, n)}.`),
+          bildAntwort(a, `Hier ${a[0] === 1 ? 'ist 1 Teil' : `sind ${a[0]} Teile`} gefärbt: Der Zähler ist ${a[0]}. Gesucht ist der Zähler ${k}.`),
+          bildAntwort(b, `Hier ${b[0] === 1 ? 'ist 1 Teil' : `sind ${b[0]} Teile`} gefärbt: Der Zähler ist ${b[0]}. Gesucht ist der Zähler ${k}.`),
+          bildAntwort(c, `Dieses Bild hat ${c[1]} Teile: Der Nenner ist ${c[1]}. Gesucht ist der Nenner ${n}.`),
         ],
         richtig: 0,
         mischen: true,
         hinweise: [
-          `Die untere Zahl ist der Nenner. Sie sagt, in wie viele Teile das Bild geteilt ist.`,
-          `Der Nenner ist ${n}. Suche Bilder mit ${n} Teilen.`,
-          `Der Zähler ist ${k}. ${k === 1 ? 'Genau 1 Teil muss' : `Genau ${k} Teile müssen`} gefärbt sein.`,
+          `Die untere Zahl ist der Nenner. Sie sagt, wie viele Teile das ganze Bild hat.`,
+          `Der Nenner ist ${n}. Zähle bei jedem Bild alle Teile und suche Bilder mit ${n} Teilen.`,
+          `Der Zähler ist ${k}. ${k === 1 ? 'Genau 1 Teil muss' : `Genau ${k} Teile müssen`} gefärbt sein. Zähle die gefärbten Teile.`,
         ],
-        erklaerung: {
-          schritte: [
-            { titel: 'So findest du das Bild', text: `Unten ${n}: Das Bild hat ${n} Teile.\nOben ${k}: ${teileSind(k)} gefärbt.`, bild: { art: form, n, k, phase: 'bruch' } },
-          ],
-          merkeBild: { art: form, n, k, phase: 'merke' },
-          merke: 'Unten: alle gleich grossen Teile.\nOben: die gefärbten Teile.',
-          kontrolle: null,
-        },
+        erklaerung: bruchBildErklaerung(form, n, k),
       })
     }
   }
@@ -178,14 +164,6 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
  */
 export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  /* Kurze Erklärung: nur die zwei Begriffe, auf einer einzigen Karte */
-  const erklaerung = (n: number, k: number, form: Form): Aufgabe['erklaerung'] => ({
-    schritte: [],
-    merkeTitel: 'Zähler und Nenner',
-    merkeBild: { art: form, n, k, phase: 'merke' },
-    merke: 'Zähler (oben): wie viele Teile gemeint sind.\nNenner (unten): in wie viele Teile geteilt wird.',
-    kontrolle: null,
-  })
   const hinweise = (unten: boolean, n: number, k: number): string[] => [
     'Ein Bruch hat zwei Zahlen: eine oben, eine unten, dazwischen den Bruchstrich.',
     'Die obere Zahl heisst Zähler. Die untere Zahl heisst Nenner. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.',
@@ -214,7 +192,7 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           richtig: 0,
           mischen: true,
           hinweise: hinweise(unten, n, k),
-          erklaerung: erklaerung(n, k, form),
+          erklaerung: bruchBildErklaerung(form, n, k),
         })
       }
     }
@@ -355,6 +333,39 @@ function miniFrage(n: number, k: number, form: Form): { form: Form; n: number; k
   return { form: fform, n: fn, k: fk }
 }
 
+/** Mitmach-Erklärung «Zwei Brüche vergleichen» (Streifen): gleicher Nenner oder gleicher Zähler. Die Mini-Frage nutzt andere Zahlen und die andere Richtung (grösser/kleiner). */
+function vergleichMitmach(art: 'nenner' | 'zaehler', x: number, zahlen: number[], gross: boolean): NonNullable<Aufgabe['erklaerung']['mitmachVergleich']> {
+  if (art === 'nenner') {
+    const n = x
+    const klein = Math.min(...zahlen)
+    const grossK = Math.max(...zahlen)
+    const fn = n <= 6 ? n + 2 : n - 2
+    const ka = (klein % (fn - 1)) + 1
+    let kb = ((grossK + 1) % (fn - 1)) + 1
+    if (kb === ka) kb = (kb % (fn - 1)) + 1
+    return { art, a: { k: klein, n }, b: { k: grossK, n }, frage: { a: { k: ka, n: fn }, b: { k: kb, n: fn }, gross: !gross } }
+  }
+  const z = x
+  const nGross = Math.max(...zahlen)
+  const nKlein = Math.min(...zahlen)
+  const z2 = z <= 2 ? z + 1 : z - 1
+  const n1 = z2 + 1 + (nKlein % 2)
+  const n2 = n1 + 2 + (z % 2)
+  return { art, a: { k: z, n: nGross }, b: { k: z, n: nKlein }, frage: { a: { k: z2, n: n2 }, b: { k: z2, n: n1 }, gross: !gross } }
+}
+
+/** Mitmach-Erklärung «Zähler und Nenner am Bild» (wie bei «Bruch schreiben»): gilt für alle Vorlagen, die Zähler und Nenner am Bild üben. */
+function bruchBildErklaerung(form: Form, n: number, k: number, titel = 'Zähler und Nenner'): Aufgabe['erklaerung'] {
+  return {
+    bruchSchreiben: { form, n, k, frage: miniFrage(n, k, form) },
+    schritte: [],
+    merkeTitel: titel,
+    merkeBild: { art: form, n, k, phase: 'merke' },
+    merke: 'Zähler (oben): die gefärbten Teile.\nNenner (unten): alle Teile.',
+    kontrolle: null,
+  }
+}
+
 /**
  * Vorlage «Bruch schreiben» (Brüche, Stufe 1, Eingabe von Zähler und Nenner).
  * n = Teile insgesamt (2 bis 12), k = gefärbte Teile (1 bis n−1). Zwei Versuche.
@@ -376,7 +387,7 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           svg: bildSvg(form, n, k),
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt.`,
         },
-        antworten: [{ text: bruch(k, n), feedback: `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.` }],
+        antworten: [{ text: bruch(k, n), feedback: `Der Zähler ${k} zählt die gefärbten Teile, der Nenner ${n} alle Teile: ${bruch(k, n)}.` }],
         richtig: 0,
         mischen: false,
         eingabe: {
@@ -384,16 +395,18 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           nenner: n,
           rueck: {
             vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-            zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.',
-            nenner: 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten.',
-            beide: 'Zähle zuerst alle Teile (Nenner), dann die gefärbten (Zähler).',
-            gleichwertig: `Fast! Dein Bruch hat den gleichen Wert. Schreibe aber alle Teile unten und die gefärbten oben.`,
+            zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal: Das ist der Zähler.',
+            nenner: 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten: Das ist der Nenner.',
+            beide: 'Zähle zuerst alle Teile. Das ist der Nenner und kommt nach unten.',
+            gleichwertig: 'Fast! Der Nenner (alle Teile) steht unten, der Zähler (gefärbte Teile) oben.',
           },
+          loesung: `Das Bild hat ${n} Teile: Das ist der Nenner. ${k} davon ${k === 1 ? 'ist' : 'sind'} gefärbt: Das ist der Zähler.`,
         },
+        hinweisBild: { form, n, k },
         hinweise: [
-          'Der Nenner (unten) zeigt: Wie viele Teile sind es insgesamt?',
-          'Der Zähler (oben) zeigt: Wie viele Teile sind gefärbt?',
-          `Zähle alle Teile: Das sind ${n}. Und jetzt die gefärbten: ${k === 1 ? 'Das ist 1 Teil' : `Das sind ${k}`}.`,
+          'Zähle alle Teile. Das ist der Nenner (unten).',
+          'Zähle die gefärbten Teile. Das ist der Zähler (oben).',
+          `Das Bild hat ${n} Teile: Das ist der Nenner. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt: Das ist der Zähler.`,
         ],
         erklaerung: {
           bruchSchreiben: { form, n, k, frage: miniFrage(n, k, form) },
@@ -429,7 +442,7 @@ export function bruchFaerbenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stufe,
         frage: `Färbe ${bruch(k, n)}.`,
         bild: null,
-        antworten: [{ text: bruch(k, n), feedback: `Richtig! ${bruch(k, n)}: ${k} von ${n} Teilen sind gefärbt.` }],
+        antworten: [{ text: bruch(k, n), feedback: `Der Zähler ${k} sagt, wie viele Teile gefärbt sind. Der Nenner ${n} sagt, wie viele Teile es gibt: ${bruch(k, n)}.` }],
         richtig: 0,
         mischen: false,
         faerben: {
@@ -437,22 +450,16 @@ export function bruchFaerbenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           k,
           form,
           rueck: {
-            zuWenig: `Du hast [ist] gefärbt. Es fehlen noch: [fehlt].`,
-            zuViel: `Du hast [ist] gefärbt. Zu viel gefärbt: [zuviel].`,
+            zuWenig: `Du hast [ist] gefärbt. Es fehlen noch: [fehlt]. Der Zähler ${k} sagt, wie viele Teile gefärbt sein müssen.`,
+            zuViel: `Du hast [ist] gefärbt. Zu viel gefärbt: [zuviel]. Der Zähler ${k} sagt, wie viele Teile gefärbt sein müssen.`,
           },
         },
         hinweise: [
-          `Der Nenner ist ${n}. Das Bild hat ${n} Teile.`,
-          `Der Zähler ist ${k}. Du färbst ${k === 1 ? '1 Teil' : `${k} Teile`}.`,
+          `Der Nenner (unten) ist ${n}: Das Bild hat ${n} Teile.`,
+          `Der Zähler (oben) ist ${k}: Du färbst ${k === 1 ? '1 Teil' : `${k} Teile`}.`,
           `Färbe ${k === 1 ? '1 Teil' : `${k} der ${n} Teile`}. Du kannst selbst wählen, welche.`,
         ],
-        erklaerung: {
-          schritte: [],
-          merkeTitel: 'Bruch färben',
-          merkeBild: { art: form, n, k, phase: 'merke' },
-          merke: 'Nenner (unten): in wie viele Teile das Bild geteilt ist.\nZähler (oben): wie viele Teile gefärbt werden.',
-          kontrolle: null,
-        },
+        erklaerung: bruchBildErklaerung(form, n, k, 'Bruch färben'),
       })
     }
   }
@@ -630,13 +637,11 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const wort = (k: number, d: number) => `${ZAHLWORT[k]} ${BRUCHNAME[d]}`
   const schwer = (n: number): Schwierigkeit => (n <= 6 ? 1 : n <= 8 ? 2 : 3)
   const zaehlerFuer = (n: number) => ((n * 2) % (n - 1)) + 1
-  const erklaerung: Aufgabe['erklaerung'] = {
-    schritte: [],
-    merkeTitel: 'Zähler und Nenner',
-    merkeBild: null,
-    merkeReihe: { faelle: [{ z: 1, n: 2, wort: 'die Hälfte' }, { z: 1, n: 3, wort: 'ein Drittel' }, { z: 1, n: 4, wort: 'ein Viertel' }, { z: 3, n: 4, wort: 'drei Viertel' }] },
-    merke: 'Oben (Zähler): wie viele Teile.\nUnten (Nenner): in wie viele Teile geteilt wird.',
-    kontrolle: null,
+  let zaehlerStand = 0
+  const erklaerung = (): Aufgabe['erklaerung'] => {
+    const beispiele: [Form, number, number][] = [['kreis', 4, 3], ['streifen', 5, 2], ['rechteck', 6, 1], ['kreis', 3, 2], ['streifen', 8, 5]]
+    const [f, bn, bk] = beispiele[zaehlerStand++ % beispiele.length]
+    return bruchBildErklaerung(f, bn, bk)
   }
   /** «fakt» sagt immer, wie es wirklich ist (auch bei einer falschen Aussage). */
   const aussage = (id: string, schwierigkeit: Schwierigkeit, text: string, wahr: boolean, fakt: string, hinweis2: string) =>
@@ -655,7 +660,7 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       richtig: wahr ? 0 : 1,
       mischen: false,
       hinweise: ['Oben steht der Zähler, unten der Nenner.', hinweis2],
-      erklaerung,
+      erklaerung: erklaerung(),
     })
 
   // A) Begriffe
@@ -719,6 +724,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   })
   /** zahlen = die Zähler, wie sie im Bild untereinander stehen */
   const erklaerung = (n: number, zahlen: number[], gross: boolean): Aufgabe['erklaerung'] => ({
+    mitmachVergleich: vergleichMitmach('nenner', n, zahlen, gross),
     schritte: [
       {
         titel: 'So geht es',
@@ -858,6 +864,7 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
   })
   /** nenner = die Nenner, wie sie im Bild untereinander stehen */
   const erklaerung = (z: number, nenner: number[], gross: boolean): Aufgabe['erklaerung'] => ({
+    mitmachVergleich: vergleichMitmach('zaehler', z, nenner, gross),
     schritte: [
       {
         titel: 'So geht es',
@@ -1493,6 +1500,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       grund,
       ['Alle Brüche haben unten die gleiche Zahl. Die Stücke sind gleich gross.', 'Schau nur auf die obere Zahl. Der Bruch mit der kleinsten Zahl oben kommt zuerst.'],
       {
+        mitmachVergleich: vergleichMitmach('nenner', n, zahlen, true),
         schritte: [{ titel: 'So geht es', text: `Unten steht überall ${n}: Alle Stücke sind gleich gross.\nMehr gefärbte Stücke heisst grösser.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n, zahlen, gross: true } }],
         ...merke('Gleicher Nenner: gleich grosse Stücke.\nDer Bruch mit dem grösseren Zähler ist grösser.', { n: 8, zahlen: [2, 5, 7], gross: true, ruhig: true }),
       },
@@ -1513,6 +1521,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       grund,
       [`Alle Brüche haben oben die gleiche Zahl: ${z}.`, 'Je grösser die Zahl unten, desto kleiner sind die Stücke. Der Bruch mit der grössten Zahl unten ist der kleinste.'],
       {
+        mitmachVergleich: vergleichMitmach('zaehler', z, nenner, true),
         schritte: [{ titel: 'So geht es', text: `Oben steht überall ${z}.\nGrosse Zahl unten heisst kleine Stücke.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: absteigend[0], zahlen: absteigend.map(() => z), gross: true, nenner: absteigend } }],
         ...merke('Gleicher Zähler: Schau auf den Nenner.\nGrösserer Nenner heisst kleinere Stücke.\nDarum ist der Bruch kleiner.', { n: 8, zahlen: [1, 1, 1], gross: true, ruhig: true, nenner: [8, 4, 2] }),
       },

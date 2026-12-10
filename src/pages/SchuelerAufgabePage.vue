@@ -12,6 +12,7 @@ import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
@@ -181,6 +182,14 @@ const ein4 = ref(['', '', '', ''])
 const feld4 = ref<('' | 'richtig' | 'fast' | 'falsch')[]>(['', '', '', ''])
 const versuch = ref(0)
 const versuchRueck = ref('')
+/** Welche Bild-Animation zum Fehler gezeigt wird (0 = keine, 1 = alle Teile zählen, 2 = gefärbte zählen) */
+const fehlerModus = ref<0 | 1 | 2>(0)
+/** Welche Bild-Animation das Bild gerade zeigt: gekaufter Hinweis, sonst Tipp zum Fehler, nach dem zweiten Fehler die Teile durchgezählt */
+const bildModus = computed(() => {
+  if (!aufgabe.value?.hinweisBild) return 0
+  if (phase.value === 'antwort') return gewaehlt.value !== aufgabe.value.richtig ? 1 : 0
+  return hinweiseDa.value > 0 ? hinweiseDa.value : fehlerModus.value
+})
 /** Nach «Prüfen»: welches Feld stimmt (grün) oder nicht (rot) */
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
@@ -386,6 +395,7 @@ function neueAufgabe() {
   feld4.value = ['', '', '', '']
   versuch.value = 0
   versuchRueck.value = ''
+  fehlerModus.value = 0
   feldZ.value = ''
   feldN.value = ''
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
@@ -479,6 +489,8 @@ function pruefen(quelle: HTMLElement | null) {
   }
   const gleichwertig = z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n
   const rueck = gleichwertig ? ein.rueck.gleichwertig : z === ein.nenner && n === ein.zaehler ? ein.rueck.vertauscht : z === ein.zaehler ? ein.rueck.nenner : n === ein.nenner ? ein.rueck.zaehler : ein.rueck.beide
+  /* Bild-Hinweis zum Fehler (nur «Bruch schreiben»): Nenner falsch oder beides falsch → alle Teile zählen, Zähler falsch → gefärbte zählen */
+  if (ein.vorgabe === undefined && aufgabe.value?.hinweisBild) fehlerModus.value = gleichwertig || (z === ein.nenner && n === ein.zaehler) ? 0 : n === ein.nenner ? 2 : 1
   if (versuch.value === 0) {
     versuch.value = 1
     versuchRueck.value = rueck
@@ -935,6 +947,11 @@ function taste(e: KeyboardEvent) {
     }
     return
   }
+  if (erklaerungOffen.value && e.key === 'Escape' && !erklaerungNoetig.value) {
+    e.preventDefault()
+    erklaerungOffen.value = false
+    return
+  }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !runde.value) return
   const ziel = e.target as HTMLElement | null
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
@@ -1008,7 +1025,7 @@ const feedbackText = computed(() => {
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : a.zahl.weg ?? `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
-  if (a.eingabe || a.eingabe2) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
+  if (a.eingabe || a.eingabe2) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${a.eingabe?.loesung ?? versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
 /* Brüche sind hoch und breit: jeder zählt wie zusätzliche Zeichen */
@@ -1094,7 +1111,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
-          <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
+          <BruchHinweisBild v-if="aufgabe.hinweisBild && bildModus > 0" :key="`hb${aufgabe.id}-${bildModus}-${versuch}`" :bild="aufgabe.hinweisBild" :hinweise="bildModus" class="hbild-gross" />
+          <img v-else :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
         </button>
       </div>
 
@@ -1281,8 +1299,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Erklärung nach einer falschen Antwort -->
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
-        <div class="erklaerung">
-          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" @fertig="verstanden" />
+        <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }">
+          <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
         </div>
       </div>
     </section>
@@ -1519,6 +1540,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
 .bild img { display: block; height: 250px; width: auto; max-width: 340px; object-fit: contain; }
+.bild .hbild-gross { height: 250px; width: 250px; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antworten--bilder { grid-template-columns: repeat(var(--spalten, 4), 1fr); gap: 16px; }
 .antwort__beschriftung { align-self: center; font-size: 2em; font-weight: 800; line-height: 1; padding: 4px 0 2px; }
@@ -1768,7 +1790,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   overflow-y: auto;
   background: var(--aufg-schleier);
 }
+.erklaerung__zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
+.erklaerung__zu:hover { background: var(--aufg-zweit-flaeche); }
+.erklaerung--schliessbar :deep(.punkte) { margin-right: 46px; }
 .erklaerung {
+  position: relative;
   width: min(900px, 100%);
   box-sizing: border-box;
   padding: 18px 26px;
@@ -1784,6 +1810,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Eingabe von Zähler und Nenner */
 .kopf--eingabe .bild img { height: 190px; max-width: 280px; }
+.kopf--eingabe .bild .hbild-gross { height: 190px; width: 190px; }
 .eingabe { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 0; flex-wrap: wrap; }
 .bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .bruchfeld__zeile { display: flex; align-items: center; gap: 16px; }
@@ -1965,6 +1992,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
+  .bild .hbild-gross { height: min(62vw, 250px); width: min(62vw, 250px); }
   .eingabe { gap: 14px; }
   .legen-bild { padding: 2px 0; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -1975,6 +2003,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
+  .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }

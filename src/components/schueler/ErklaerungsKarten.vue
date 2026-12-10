@@ -6,6 +6,7 @@ import type { Erklaerung } from '../../api'
 import BruchText from './BruchText.vue'
 import ErklaerungsBild from './ErklaerungsBild.vue'
 import BruchSchreibenErklaerung from './BruchSchreibenErklaerung.vue'
+import VergleichErklaerung from './VergleichErklaerung.vue'
 import VergleichsBild from './VergleichsBild.vue'
 import ZahlenstrahlBild from './ZahlenstrahlBild.vue'
 import MengenBild from './MengenBild.vue'
@@ -26,11 +27,12 @@ import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gle
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
 /** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
 /** modus «tafel»: Die Lehrperson klickt weiter und meldet die Karte. «zuschauer»: nur ansehen, die Karte kommt von aussen (karteExtern). */
-const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean; modus?: 'tafel' | 'zuschauer'; karteExtern?: number }>()
+/** ohneSperre: «Weiter» ist nicht gesperrt (zum Beispiel wenn das Kind die Erklärung freiwillig ansieht) */
+const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean; modus?: 'tafel' | 'zuschauer'; karteExtern?: number; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: []; karte: [nr: number] }>()
 
 /** Erklärung zum Mitmachen (Kinder in der Aufgabe). Tafel, Zuschauer und «kurz» zeigen weiter nur den Merksatz. */
-const mitmachen = computed(() => !!props.erklaerung.bruchSchreiben && !props.kurz && !props.modus)
+const mitmachen = computed(() => (!!props.erklaerung.bruchSchreiben || !!props.erklaerung.mitmachVergleich) && !props.kurz && !props.modus)
 const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, platzhalter: props.erklaerung.merkePlatzhalter, reihenfolge: props.erklaerung.merkeReihenfolge, hoelzchen: props.erklaerung.merkeHoelzchen, foto: props.erklaerung.merkeFoto, merke: true }))
 const karten = computed(() => [
   ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, gleichnenner: s.gleichnenner, addieren: s.addieren, rechnen: s.rechnen, reihe: s.reihe, maschine: s.maschine, geschichte: s.geschichte, platzhalter: s.platzhalter, reihenfolge: s.reihenfolge, hoelzchen: s.hoelzchen, foto: undefined, merke: false }))),
@@ -46,7 +48,7 @@ watch(karte, (k) => { if (props.modus === 'tafel') emit('karte', k) })
 /* Countdown: zählt nur Zeit, in der die Seite sichtbar ist */
 const fortschritt = ref(0)
 const freiBis = ref(-1)
-const frei = computed(() => fortschritt.value >= 1)
+const frei = computed(() => !!props.ohneSperre || fortschritt.value >= 1)
 /** Gemessene Länge der Animationen auf der Karte (Sekunden). Der Countdown endet genau, wenn die letzte Animation fertig ist. */
 const kartenElement = ref<HTMLElement | null>(null)
 const gemessen = ref<number | null>(null)
@@ -122,7 +124,8 @@ const UMFANG = 2 * Math.PI * 15
 </script>
 
 <template>
-  <BruchSchreibenErklaerung v-if="mitmachen && erklaerung.bruchSchreiben" :daten="erklaerung.bruchSchreiben" @fertig="emit('fertig')" />
+  <BruchSchreibenErklaerung v-if="mitmachen && erklaerung.bruchSchreiben" :daten="erklaerung.bruchSchreiben" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
+  <VergleichErklaerung v-else-if="mitmachen && erklaerung.mitmachVergleich" :daten="erklaerung.mitmachVergleich" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <div v-else class="erk">
     <div class="erk__kopf">
       <h3 id="erklaerung-titel">Erklärung</h3>
