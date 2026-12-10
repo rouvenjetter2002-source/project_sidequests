@@ -376,7 +376,7 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           svg: bildSvg(form, n, k),
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt.`,
         },
-        antworten: [{ text: bruch(k, n), feedback: `Richtig! ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} von ${n} gefärbt: ${bruch(k, n)}.` }],
+        antworten: [{ text: bruch(k, n), feedback: `Der Zähler ${k} zählt die gefärbten Teile, der Nenner ${n} alle Teile: ${bruch(k, n)}.` }],
         richtig: 0,
         mischen: false,
         eingabe: {
@@ -384,11 +384,12 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           nenner: n,
           rueck: {
             vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-            zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.',
-            nenner: 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten.',
-            beide: 'Zähle zuerst alle Teile (Nenner), dann die gefärbten (Zähler).',
-            gleichwertig: `Fast! Dein Bruch hat den gleichen Wert. Schreibe aber alle Teile unten und die gefärbten oben.`,
+            zaehler: 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal: Das ist der Zähler.',
+            nenner: 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten: Das ist der Nenner.',
+            beide: 'Zähle zuerst alle Teile. Das ist der Nenner und kommt nach unten.',
+            gleichwertig: 'Fast! Der Nenner (alle Teile) steht unten, der Zähler (gefärbte Teile) oben.',
           },
+          loesung: `Das Bild hat ${n} Teile: Das ist der Nenner. ${k} davon ${k === 1 ? 'ist' : 'sind'} gefärbt: Das ist der Zähler.`,
         },
         hinweisBild: { form, n, k },
         hinweise: [

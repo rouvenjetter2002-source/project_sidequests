@@ -182,6 +182,14 @@ const ein4 = ref(['', '', '', ''])
 const feld4 = ref<('' | 'richtig' | 'fast' | 'falsch')[]>(['', '', '', ''])
 const versuch = ref(0)
 const versuchRueck = ref('')
+/** Welche Bild-Animation zum Fehler gezeigt wird (0 = keine, 1 = alle Teile zählen, 2 = gefärbte zählen) */
+const fehlerModus = ref<0 | 1 | 2>(0)
+/** Welche Bild-Animation das Bild gerade zeigt: gekaufter Hinweis, sonst Tipp zum Fehler, nach dem zweiten Fehler die Teile durchgezählt */
+const bildModus = computed(() => {
+  if (!aufgabe.value?.hinweisBild) return 0
+  if (phase.value === 'antwort') return gewaehlt.value !== aufgabe.value.richtig ? 1 : 0
+  return hinweiseDa.value > 0 ? hinweiseDa.value : fehlerModus.value
+})
 /** Nach «Prüfen»: welches Feld stimmt (grün) oder nicht (rot) */
 const feldZ = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
 const feldN = ref<'' | 'richtig' | 'fast' | 'falsch'>('')
@@ -387,6 +395,7 @@ function neueAufgabe() {
   feld4.value = ['', '', '', '']
   versuch.value = 0
   versuchRueck.value = ''
+  fehlerModus.value = 0
   feldZ.value = ''
   feldN.value = ''
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
@@ -480,6 +489,8 @@ function pruefen(quelle: HTMLElement | null) {
   }
   const gleichwertig = z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n
   const rueck = gleichwertig ? ein.rueck.gleichwertig : z === ein.nenner && n === ein.zaehler ? ein.rueck.vertauscht : z === ein.zaehler ? ein.rueck.nenner : n === ein.nenner ? ein.rueck.zaehler : ein.rueck.beide
+  /* Bild-Hinweis zum Fehler (nur «Bruch schreiben»): Nenner falsch oder beides falsch → alle Teile zählen, Zähler falsch → gefärbte zählen */
+  if (ein.vorgabe === undefined && aufgabe.value?.hinweisBild) fehlerModus.value = gleichwertig || (z === ein.nenner && n === ein.zaehler) ? 0 : n === ein.nenner ? 2 : 1
   if (versuch.value === 0) {
     versuch.value = 1
     versuchRueck.value = rueck
@@ -1009,7 +1020,7 @@ const feedbackText = computed(() => {
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : a.zahl.weg ?? `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
-  if (a.eingabe || a.eingabe2) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
+  if (a.eingabe || a.eingabe2) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${a.eingabe?.loesung ?? versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   return a.antworten[gewaehlt.value]?.feedback ?? ''
 })
 /* Brüche sind hoch und breit: jeder zählt wie zusätzliche Zeichen */
@@ -1095,7 +1106,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
-          <BruchHinweisBild v-if="aufgabe.hinweisBild && hinweiseDa > 0 && phase === 'frage'" :key="`hb${aufgabe.id}-${hinweiseDa}`" :bild="aufgabe.hinweisBild" :hinweise="hinweiseDa" class="hbild-gross" />
+          <BruchHinweisBild v-if="aufgabe.hinweisBild && bildModus > 0" :key="`hb${aufgabe.id}-${bildModus}-${versuch}`" :bild="aufgabe.hinweisBild" :hinweise="bildModus" class="hbild-gross" />
           <img v-else :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
         </button>
       </div>

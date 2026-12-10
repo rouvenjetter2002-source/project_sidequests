@@ -557,6 +557,8 @@ export interface AufgabeEingabe {
   vorgabe?: 'zaehler' | 'nenner'
   /** Rückmeldung je nach Fehler */
   rueck: { vertauscht: string; zaehler: string; nenner: string; beide: string; gleichwertig: string }
+  /** Rückmeldung nach dem zweiten Fehler (statt der Rückmeldung des ersten Fehlers). Der Satz «Richtig ist …» steht dahinter. */
+  loesung?: string
 }
 
 /** Zwei gegebene Brüche (a, b) sollen auf den kleinsten gemeinsamen Nenner gebracht werden. Alle Felder sind leer. */
