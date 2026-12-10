@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Fortschritt einer Klasse: Kurs wählen, dann Kinder × Themen mit der Stufe (1–7) und dem Prozent */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppAufklapp from '../ui/AppAufklapp.vue'
 import AppTable, { type Spalte } from '../ui/AppTable.vue'
@@ -23,6 +23,7 @@ import {
   type KursRundenStand,
   vorTagenText,
   standVon,
+  sterneLiveBeobachten,
   type GrundkursId,
   type HubKlasse,
   type HubKurs,
@@ -75,6 +76,37 @@ watch(
   },
   { immediate: true },
 )
+
+/* Sterne live: Bekommt ein Kind der Klasse einen Stern, werden Stand und Runden sofort neu geladen (ohne «wird geladen») */
+let leiseLaeuft = false
+async function leiseNeuLaden() {
+  if (leiseLaeuft || laedt.value || kinder.value.length === 0) return
+  leiseLaeuft = true
+  const id = props.klasse.id
+  try {
+    const neuerStand = await hubThemenStandLaden(kinder.value.map((k) => k.id))
+    const neueRunden = await hubRundenProKursLaden(id).catch(() => runden.value)
+    const neueFehler = await hubFehlerLaden(id).catch(() => fehlerListe.value)
+    if (id !== props.klasse.id) return
+    stand.value = neuerStand
+    runden.value = neueRunden
+    fehlerListe.value = neueFehler
+  } catch {
+    /* Beim nächsten Mal klappt es wieder */
+  } finally {
+    leiseLaeuft = false
+  }
+}
+let liveStopp: (() => void) | null = null
+watch(
+  () => props.klasse.id,
+  (id) => {
+    liveStopp?.()
+    liveStopp = sterneLiveBeobachten(() => void leiseNeuLaden(), id)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => liveStopp?.())
 
 /** Themen jedes eingeschalteten Kurses */
 const themenVon = ref<Record<string, Thema[]>>({})

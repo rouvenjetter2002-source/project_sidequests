@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /* Reiter «Rangliste» einer Klasse: genau gleich wie die Rangliste auf der Schülerseite, aber mit allen Kindern */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import RanglisteAnsicht from '../schueler/RanglisteAnsicht.vue'
-import { hubRanglisteLaden, type HubKlasse, type Rangliste, type RanglistenEintrag, type RanglistenZeitraum } from '../../api'
+import { hubRanglisteLaden, sterneLiveBeobachten, type HubKlasse, type Rangliste, type RanglistenEintrag, type RanglistenZeitraum } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -23,6 +23,30 @@ watch(
   },
   { immediate: true },
 )
+
+/* Sterne live: Bekommt ein Kind der Klasse einen Stern, lädt die Rangliste sofort neu (ohne «wird geladen») */
+let leiseLaeuft = false
+async function leiseNeuLaden() {
+  if (leiseLaeuft) return
+  leiseLaeuft = true
+  try {
+    eintraege.value = await hubRanglisteLaden(props.klasse.id, zeitraum.value)
+  } catch {
+    /* Beim nächsten Mal klappt es wieder */
+  } finally {
+    leiseLaeuft = false
+  }
+}
+let liveStopp: (() => void) | null = null
+watch(
+  () => props.klasse.id,
+  (id) => {
+    liveStopp?.()
+    liveStopp = sterneLiveBeobachten(() => void leiseNeuLaden(), id)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => liveStopp?.())
 
 const liste = computed<Rangliste | null>(() =>
   eintraege.value
