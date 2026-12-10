@@ -102,6 +102,9 @@
   --quiz-antwort-hoehe: 4.5rem;
   --quiz-rangliste-breite: 18rem;
   /* Live-Quiz-Tafel: etwas grösser als der Solo-Modus, damit man es am Beamer gut liest */
+  --text-tafel-kopf: 1.1rem;
+  --text-tafel-thema: 1.4rem;
+  --text-tafel-zeit: 2.4rem;
   --text-tafel-frage: clamp(1.9rem, 3.2vw, 2.9rem);
   --text-tafel-antwort: clamp(1.4rem, 2.1vw, 1.9rem);
   --text-tafel-buchstabe: 1.6rem;
