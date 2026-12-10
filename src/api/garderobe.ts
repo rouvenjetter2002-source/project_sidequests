@@ -83,6 +83,8 @@ export const KATALOG: Gegenstand[] = [
   { id: 'rahmen-glow', kategorie: 'rahmen', name: 'Farbglühen', seltenheit: 'selten', quelle: 'shop', text: 'Ein starkes Leuchten, das langsam die Farbe wechselt.' },
   { id: 'rahmen-gold', kategorie: 'rahmen', name: 'Goldkante', seltenheit: 'selten', quelle: 'shop', text: 'Eine weiche Goldlinie mit warmem Schimmer.' },
   { id: 'rahmen-prisma', kategorie: 'rahmen', name: 'Prismakante', seltenheit: 'legendaer', quelle: 'shop', text: 'Die Farben fliessen sanft um die Karte.' },
+  { id: 'rahmen-smaragd', kategorie: 'rahmen', name: 'Smaragd', seltenheit: 'episch', quelle: 'shop', text: 'Ein tiefgrüner Edelstein mit leuchtenden Facetten.' },
+  { id: 'rahmen-diamant', kategorie: 'rahmen', name: 'Diamant', seltenheit: 'legendaer', quelle: 'shop', text: 'Eisweisser Glanz, Regenbogen-Reflexe und funkelnde Sterne.' },
   { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'episch', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),

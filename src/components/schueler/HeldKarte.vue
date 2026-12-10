@@ -38,7 +38,7 @@ const handy = useHandy()
 const s = computed(() => props.start.schueler)
 const hintergrund = computed(() => (s.value.hintergrund ? hintergrundBilder[s.value.hintergrund] : undefined))
 const figur = computed(() => (s.value.figur ? (figurKarten[s.value.figur]) : undefined))
-const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
+const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild', 'smaragd', 'diamant']
 const rahmen = computed(() => (s.value.rahmen && RAHMEN.includes(s.value.rahmen) ? s.value.rahmen : null))
 const bildfarben = computed(() => {
   const f = s.value.figur && s.value.figur !== 'platzhalter' ? s.value.figur : 'platzhalter'
@@ -121,7 +121,7 @@ const fensterPos = computed(() => ({
 
     <div
       class="karte"
-      :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--weich': true, 'karte--ohne': !rahmen, 'karte--klick': wechselbar, [`rahmen-${rahmen}`]: !!rahmen, 'rahmen-linie': rahmen === 'glow' || rahmen === 'gold' || rahmen === 'prisma' || rahmen === 'bild' }"
+      :class="{ 'karte--handy': handy, 'karte--bild': !!hintergrund, 'karte--weich': true, 'karte--ohne': !rahmen, 'karte--klick': wechselbar, [`rahmen-${rahmen}`]: !!rahmen, 'rahmen-linie': rahmen === 'glow' || rahmen === 'gold' || rahmen === 'prisma' || rahmen === 'bild' || rahmen === 'smaragd' || rahmen === 'diamant' }"
       :style="[handy ? kartePosHandy : kartePos, bildfarben, { '--kx': `${neigung.x}deg`, '--ky': `${neigung.y}deg` }]"
       @pointermove="bewegen"
       @pointerleave="gerade"

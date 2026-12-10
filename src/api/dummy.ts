@@ -554,7 +554,7 @@ const RANGLISTE_NAMEN: Record<string, string[]> = {
   '3': ['Yara A.', 'Matteo C.', 'Zoe L.', 'Rafael O.', 'Alina N.', 'Samuel E.', 'Mila J.', 'Paul U.', 'Lia Y.', 'Ruben Q.', 'Ella X.'],
 }
 const RANGLISTE_FIGUREN = ['katze', 'roboter', 'steingolem', 'adler']
-const RANGLISTE_RAHMEN = ['gold', 'prisma', 'glow', 'glas', 'keiner']
+const RANGLISTE_RAHMEN = ['smaragd', 'diamant', 'gold', 'prisma', 'glow', 'glas', 'keiner']
 const RANGLISTE_HINTERGRUENDE = ['nebel', 'aurora', 'wald', 'galaxie', 'lava', 'tiefsee', 'sturm', 'uhrwerk', 'eishoehle', 'wellen']
 const RANGLISTE_ABZEICHEN = ['sternensammler', 'feuerstarter', 'sammler', 'perfekte-woche', 'allrounder', 'sterneregen']
 const NAMEN_STILE: NamenStil[] = ['gold', 'minze', 'schlicht', 'schlicht']

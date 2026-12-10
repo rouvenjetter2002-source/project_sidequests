@@ -8,7 +8,7 @@ import RahmenLicht from './RahmenLicht.vue'
 /* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
 const props = defineProps<{ eintrag: RanglistenEintrag }>()
 
-const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
+const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild', 'smaragd', 'diamant']
 const rahmen = computed(() => (props.eintrag.rahmen && RAHMEN.includes(props.eintrag.rahmen) ? props.eintrag.rahmen : null))
 const bild = computed(() => (props.eintrag.hintergrund ? hintergrundBilder[props.eintrag.hintergrund] : undefined))
 const rangBild = computed(() => (props.eintrag.rang ? rangBilder[props.eintrag.rang.rang.toLowerCase()] : undefined))
