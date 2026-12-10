@@ -55,7 +55,7 @@ export {
 } from './hubSchueler'
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
-export { hubCoinsLaden, hubCoinsGeben, coinsBetrag, COINS_MAX } from './hubCoins'
+export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX } from './hubCoins'
 export {
   GRUNDKURSE,
   EIGENE_KURSFARBEN,
@@ -149,7 +149,7 @@ export {
 export type { HubBild } from './hubBilder'
 export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
 /* Anmeldung der Kinder */
-export { echtesKindVerbinden, echtesKindTrennen, echteCoinsFrischLaden, ECHTES_KIND_ID, kameradenName } from './echtesKind'
+export { echtesKindVerbinden, echtesKindTrennen, echteCoinsFrischLaden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,

@@ -34,6 +34,8 @@ interface Zug {
   /** Ursprüngliche Lage der Karte auf dem Bildschirm */
   links: number
   oben: number
+  breite: number
+  hoehe: number
   dx: number
   dy: number
   aktiv: boolean
@@ -46,19 +48,19 @@ const zug = ref<Zug | null>(null)
 watch(() => !!zug.value?.aktiv, (a) => emit('zug', a))
 const SCHWELLE = 6
 
-function platzUnter(x: number, y: number): number | null {
+/* Welcher Platz ist der Karte am nächsten? Zählt, wo die Karte selbst liegt (nicht der Finger): Liegt die Mitte der Karte nahe genug bei einem Platz, passt sie dort hinein. */
+function platzFuerKarte(z: Zug): number | null {
+  const cx = z.links + z.dx + z.breite / 2
+  const cy = z.oben + z.dy + z.hoehe / 2
   let bester: number | null = null
   let abstand = Infinity
   platzEls.forEach((el, p) => {
     if (!el) return
     const r = el.getBoundingClientRect()
-    const m = 14 // etwas Spielraum um den Platz
-    if (x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m) {
-      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2))
-      if (d < abstand) {
-        abstand = d
-        bester = p
-      }
+    const d = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2))
+    if (d < abstand && d <= Math.max(r.width, r.height) * 0.85) {
+      abstand = d
+      bester = p
     }
   })
   return bester
@@ -70,7 +72,7 @@ function runter(e: PointerEvent, karte: number, von: number) {
   const el = e.currentTarget as HTMLElement
   el.setPointerCapture?.(e.pointerId)
   const r = el.getBoundingClientRect()
-  zug.value = { karte, von, x0: e.clientX, y0: e.clientY, links: r.left, oben: r.top, dx: 0, dy: 0, aktiv: false, ziel: null, gleitet: false }
+  zug.value = { karte, von, x0: e.clientX, y0: e.clientY, links: r.left, oben: r.top, breite: r.width, hoehe: r.height, dx: 0, dy: 0, aktiv: false, ziel: null, gleitet: false }
 }
 function bewegt(e: PointerEvent) {
   const z = zug.value
@@ -78,7 +80,7 @@ function bewegt(e: PointerEvent) {
   z.dx = e.clientX - z.x0
   z.dy = e.clientY - z.y0
   if (!z.aktiv && Math.hypot(z.dx, z.dy) > SCHWELLE) z.aktiv = true
-  if (z.aktiv) z.ziel = platzUnter(e.clientX, e.clientY)
+  if (z.aktiv) z.ziel = platzFuerKarte(z)
 }
 function neueWahl(z: Zug, ziel: number | null): number[] {
   const w = [...props.wahl]
@@ -196,7 +198,7 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
 </template>
 
 <style scoped>
-.ordnen { display: flex; flex-direction: column; gap: 26px; align-items: flex-start; width: 100%; }
+.ordnen { padding-top: 14px; display: flex; flex-direction: column; gap: 26px; align-items: flex-start; width: 100%; }
 .ordnen__reihe { display: flex; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .ordnen__platz { position: relative; width: 112px; height: 84px; }
 .ordnen__leer { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 14px; border: 2px dashed var(--aufg-faerbe-linie); background: var(--aufg-chip-flaeche); transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease; }

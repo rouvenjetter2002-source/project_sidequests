@@ -86,6 +86,9 @@ export async function echteCoinsFrischLaden(): Promise<number | null> {
   return sp.coins
 }
 
+/** Neue Coins (aus einer Live-Meldung) im lokalen Stand übernehmen */
+export const echteCoinsUebernehmen = (coins: number) => echteCoinsSetzen(coins)
+
 /** So liefert die Datenbank den Spielstand (hub_kind_spielstand) */
 interface SpielstandZeile {
   coins: number
