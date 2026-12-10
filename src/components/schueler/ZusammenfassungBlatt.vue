@@ -51,9 +51,9 @@ const drucken = () => window.print()
 .zb-druck { display: none; }
 @media print {
   @page { size: A4; margin: 0; }
-  html, body { background: var(--farbe-seite) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: var(--farbe-seite) !important; width: 210mm !important; min-width: 0 !important; max-width: 210mm !important; min-height: 297mm !important; margin: 0 !important; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body > *:not(.zb-druck) { display: none !important; }
-  .zb-druck { display: block; width: 100%; padding: 8mm; box-sizing: border-box; }
+  .zb-druck { display: block; width: 210mm; max-width: 210mm; min-height: 297mm; padding: 8mm; box-sizing: border-box; background: var(--farbe-seite); }
   .zb-druck .zb { max-width: none; margin: 0; grid-template-columns: 1fr 1fr; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .zb-druck .zb__aus { display: grid !important; }
   .zb-druck .zb__titel, .zb-druck .zb__beispiel, .zb-druck .zb__voll { grid-column: 1 / -1; }
