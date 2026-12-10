@@ -740,14 +740,15 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     kontrolle: null,
   })
   const hinweise = (gross: boolean): string[] => [
-    'Beide Brüche haben unten die gleiche Zahl. Das heisst: Die Teile sind gleich gross.',
-    `Schau nur auf die obere Zahl: Wer hat ${gross ? 'mehr' : 'weniger'} gefärbte Teile?`,
+    'Die Nenner (unten) sind gleich. Das heisst: Alle Teile sind gleich gross.',
+    `Vergleiche die Zähler (oben). Sie zählen die gefärbten Teile: Wer hat ${gross ? 'mehr' : 'weniger'}?`,
+    `Bei gleichem Nenner gilt: ${gross ? 'Der Bruch mit dem grösseren Zähler ist grösser.' : 'Der Bruch mit dem kleineren Zähler ist kleiner.'}`,
   ]
   const wortGross = (gross: boolean) => (gross ? 'grösser' : 'kleiner')
   const feedbackRichtig = (n: number, wahl: number, andere: number, gross: boolean) =>
-    `Richtig! Unten steht überall ${n}. ${bruch(wahl, n)} hat ${gross ? 'mehr' : 'weniger'} gefärbte Teile als ${bruch(andere, n)}.`
+    `Beide haben den Nenner ${n}: gleich grosse Teile. Der Zähler ${wahl} ist ${gross ? 'grösser' : 'kleiner'} als ${andere}, darum ist ${bruch(wahl, n)} ${gross ? 'grösser' : 'kleiner'}.`
   const feedbackFalsch = (n: number, _gewaehlt: number, richtigK: number, gross: boolean) =>
-    `Unten steht bei beiden ${n}. ${gross ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${wortGross(gross)}: ${bruch(richtigK, n)}.`
+    `Beide haben den Nenner ${n}: gleich grosse Teile. Vergleiche die Zähler: ${richtigK} ist ${gross ? 'grösser' : 'kleiner'} als ${_gewaehlt}, darum ist ${bruch(richtigK, n)} ${wortGross(gross)}.`
   const schwerPaar = (n: number, diff: number): Schwierigkeit =>
     (n <= 5 && diff >= 2) || (n <= 6 && diff >= 3) ? 1 : n >= 9 && diff === 1 ? 3 : 2
 
@@ -826,17 +827,17 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
         frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
         bild: null,
         antworten: [
-          { text: bruch(richtigK, n), feedback: `Richtig! Unten steht überall ${n}. ${bruch(richtigK, n)} hat ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile.` },
+          { text: bruch(richtigK, n), feedback: `Alle haben den Nenner ${n}: gleich grosse Teile. Der Zähler ${richtigK} ist ${gross ? 'am grössten' : 'am kleinsten'}, darum ist ${bruch(richtigK, n)} ${gross ? 'am grössten' : 'am kleinsten'}.` },
           ...rest.map((k) => ({
             text: bruch(k, n),
-            feedback: `Unten steht überall ${n}. Zähle oben: ${gross ? 'am meisten' : 'am wenigsten'} gefärbte Teile hat ${bruch(richtigK, n)}.`,
+            feedback: `Alle haben den Nenner ${n}: gleich grosse Teile. Vergleiche die Zähler: ${richtigK} ist ${gross ? 'am grössten' : 'am kleinsten'}, darum ist ${bruch(richtigK, n)} ${gross ? 'am grössten' : 'am kleinsten'}.`,
           })),
         ],
         richtig: 0,
         mischen: true,
         hinweise: [
-          'Unten steht überall dieselbe Zahl. Die Teile sind gleich gross.',
-          `Schau nur auf die oberen Zahlen: ${zahlen.join(', ')}. Welche ist die ${gross ? 'grösste' : 'kleinste'}?`,
+          'Die Nenner (unten) sind gleich. Das heisst: Alle Teile sind gleich gross.',
+          `Vergleiche die Zähler (oben): ${zahlen.join(', ')}. Welche Zahl ist die ${gross ? 'grösste' : 'kleinste'}?`,
         ],
         erklaerung: erklaerung(n, zahlen, gross),
       })
@@ -880,14 +881,14 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
     kontrolle: null,
   })
   const hinweise = (z: number): string[] => [
-    `Beide Brüche haben ${gefaerbteTeile(z)}. Worin unterscheiden sie sich?`,
-    'Schau auf die Grösse eines einzelnen Teils: Ist ein Achtel grösser oder kleiner als ein Viertel?',
+    `Beide Brüche haben den gleichen Zähler: ${z}. Beide haben ${gefaerbteTeile(z)}.`,
+    'Vergleiche die Nenner (unten). Ein Ganzes in mehr Teile geteilt gibt kleinere Teile. Ist ein Achtel grösser oder kleiner als ein Viertel?',
     'Stell dir eine Pizza vor: In 8 Stücke geschnitten sind die Stücke kleiner als in 4 Stücke geschnitten.',
   ]
   const feedbackRichtig = (z: number, wahl: number, _andere: number, gross: boolean) =>
-    `Richtig! Oben steht bei beiden ${z}. ${BRUCHNAME[wahl]} sind ${gross ? 'grösser' : 'kleiner'}: ${bruch(z, wahl)} ist ${wortGross(gross)}.`
+    `Beide haben den Zähler ${z}. Der Nenner ${wahl} ist ${gross ? 'kleiner' : 'grösser'} als ${_andere}: ${gross ? 'weniger Teile, also grössere Teile' : 'mehr Teile, also kleinere Teile'}. Darum ist ${bruch(z, wahl)} ${wortGross(gross)}.`
   const feedbackFalsch = (z: number, _gewaehlt: number, richtigN: number, gross: boolean) =>
-    `Fast. Mehr Teile heisst kleinere Teile. Darum ist ${bruch(z, richtigN)} ${wortGross(gross)}.`
+    `Beide haben den Zähler ${z}. Der Nenner ${_gewaehlt} ist ${gross ? 'grösser' : 'kleiner'} als ${richtigN}: ${gross ? 'mehr Teile, also kleinere Teile' : 'weniger Teile, also grössere Teile'}. Darum ist ${bruch(z, richtigN)} ${wortGross(gross)}.`
 
   // Alle Möglichkeiten (Zähler 1 bis 4, Nenner 3 bis 10), gleichmässig verteilt ausgewählt
   const alle: [number, number, number][] = []
@@ -954,17 +955,17 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `Welcher Bruch ist der ${gross ? 'grösste' : 'kleinste'}?`,
       bild: null,
       antworten: [
-        { text: bruch(z, richtigN), feedback: `Richtig! Oben steht überall ${z}. ${BRUCHNAME[richtigN]} sind ${gross ? 'am grössten' : 'am kleinsten'}: ${bruch(z, richtigN)}.` },
+        { text: bruch(z, richtigN), feedback: `Alle haben den Zähler ${z}. Der Nenner ${richtigN} ist ${gross ? 'am kleinsten' : 'am grössten'}: ${gross ? 'weniger Teile, also grössere Teile' : 'mehr Teile, also kleinere Teile'}. Darum ist ${bruch(z, richtigN)} ${gross ? 'am grössten' : 'am kleinsten'}.` },
         ...rest.map((n) => ({
           text: bruch(z, n),
-          feedback: `Oben steht überall ${z}. Je grösser die Zahl unten, desto kleiner die Teile.`,
+          feedback: `Alle haben den Zähler ${z}. Vergleiche die Nenner: Je grösser der Nenner, desto kleiner die Teile.`,
         })),
       ],
       richtig: 0,
       mischen: true,
       hinweise: [
-        `Alle drei Brüche haben ${gefaerbteTeile(z)}. Es kommt auf die Grösse der Teile an.`,
-        `Schau auf die unteren Zahlen: ${nenner.join(', ')}. Je grösser die Zahl unten, desto kleiner die Teile.`,
+        `Alle drei Brüche haben den gleichen Zähler: ${z}. Es kommt auf die Grösse der Teile an.`,
+        `Vergleiche die Nenner (unten): ${nenner.join(', ')}. Je grösser der Nenner, desto kleiner die Teile.`,
       ],
       erklaerung: erklaerung(z, nenner, gross),
     })
@@ -1498,7 +1499,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       sortiert,
       n <= 6 ? 1 : 2,
       grund,
-      ['Alle Brüche haben unten die gleiche Zahl. Die Stücke sind gleich gross.', 'Schau nur auf die obere Zahl. Der Bruch mit der kleinsten Zahl oben kommt zuerst.'],
+      ['Die Nenner (unten) sind gleich. Das heisst: Die Stücke sind gleich gross.', 'Vergleiche die Zähler (oben). Der Bruch mit dem kleinsten Zähler kommt zuerst.'],
       {
         mitmachVergleich: vergleichMitmach('nenner', n, zahlen, true),
         schritte: [{ titel: 'So geht es', text: `Unten steht überall ${n}: Alle Stücke sind gleich gross.\nMehr gefärbte Stücke heisst grösser.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n, zahlen, gross: true } }],
@@ -1519,7 +1520,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       sortiert,
       2,
       grund,
-      [`Alle Brüche haben oben die gleiche Zahl: ${z}.`, 'Je grösser die Zahl unten, desto kleiner sind die Stücke. Der Bruch mit der grössten Zahl unten ist der kleinste.'],
+      [`Alle Brüche haben den gleichen Zähler: ${z}.`, 'Vergleiche die Nenner (unten): Je grösser der Nenner, desto kleiner sind die Stücke. Der Bruch mit dem grössten Nenner ist der kleinste.'],
       {
         mitmachVergleich: vergleichMitmach('zaehler', z, nenner, true),
         schritte: [{ titel: 'So geht es', text: `Oben steht überall ${z}.\nGrosse Zahl unten heisst kleine Stücke.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: absteigend[0], zahlen: absteigend.map(() => z), gross: true, nenner: absteigend } }],
