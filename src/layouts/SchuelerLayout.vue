@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindDa, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
@@ -120,13 +120,22 @@ async function coinsFrischen() {
 }
 let coinsTimer = 0
 
-const sichtbarWieder = () => { if (!document.hidden) void coinsFrischen() }
+/* «Gerade online»: jede Minute ein kurzes Lebenszeichen, solange die Seite sichtbar ist */
+let daTimer = 0
+function daMelden() {
+  if (!kind.value || lehrpersonModus.value || route.meta.vorschau || document.hidden) return
+  void kindDa().catch(() => undefined)
+}
+
+const sichtbarWieder = () => { if (!document.hidden) { void coinsFrischen(); daMelden() } }
 onMounted(() => {
+  daTimer = window.setInterval(daMelden, 60_000)
   coinsTimer = window.setInterval(() => void coinsFrischen(), 5_000)
   document.addEventListener('visibilitychange', sichtbarWieder)
 })
 onBeforeUnmount(() => {
   window.clearInterval(coinsTimer)
+  window.clearInterval(daTimer)
   coinsLive?.()
   document.removeEventListener('visibilitychange', sichtbarWieder)
 })
@@ -135,6 +144,8 @@ watch(() => route.path, () => void coinsFrischen())
 /** Echt angemeldetes Kind (sonst null: dann Beispiel-Kind zum Ausprobieren) */
 const kind = ref<AngemeldetesKind | null>(null)
 provide(kindKey, kind)
+/* Gleich nach dem Anmelden einmal melden */
+watch(() => kind.value?.id, () => daMelden())
 
 let coinsLive: (() => void) | null = null
 /* Live-Meldung der Datenbank: Sobald sich die Coins des Kindes ändern, steht die neue Zahl oben (auf der Aufgabenseite zählt die Animation selbst) */
