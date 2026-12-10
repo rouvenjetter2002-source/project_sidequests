@@ -76,7 +76,7 @@ const mittel = (z: Zufall): CheckInFrage[] => {
 }
 
 /* Leicht (für C-Schüler): nur Quadrate und Dreiecke, alle Zahlen höchstens 20, keine Buchstaben, kurze Texte.
-   Nur die Lernziele A und B, je 2 Fragen. Der Term kommt nur in Worten vor («4 mal 3, plus 1»).
+   Nur die Lernziele A und B, je 2 Fragen. Rechnungen stehen immer als Zeichen («4 ⋅ 3 + 1»), nie in Worten.
    Wahlfragen haben 4 Antworten. Jede falsche Antwort ist ein anderer typischer Fehler, keine ist auf den ersten Blick falsch.
    Reihenfolge: leicht anfangen, langsam steigen. Jede Person bekommt andere Aufgaben (Form, Figurnummern, Reihenfolge der Antworten). */
 const leicht = (z: Zufall): CheckInFrage[] => {
@@ -93,15 +93,15 @@ const leicht = (z: Zufall): CheckInFrage[] => {
   const n2 = zwischen(z, 5, 6)
   const c2 = hoelzchenAnzahl(f2, n2)
   const zahlen2 = mische(z, [c2, c2 - w2, c2 + w2, c2 - 1])
-  /* 3. «n mal w, plus 1» ausrechnen (n = 4 bis 6). Falsch: das +1 vergessen, plus statt mal, eine Gruppe zu viel */
+  /* 3. «n ⋅ w + 1» ausrechnen (n = 4 bis 6). Falsch: das +1 vergessen, plus statt mal, eine Gruppe zu viel */
   const n3 = zwischen(z, 4, 6)
   const r3 = w3 * n3 + 1
   const zahlen3 = mische(z, [r3, w3 * n3, n3 + w3 + 1, r3 + w3])
   /* 4. Welche Rechnung gehört zur Figur (Bild mit farbigen Gruppen)? Falsch: das graue Hölzchen vergessen, plus statt mal, falsche Gruppengrösse */
   const n4 = zwischen(z, 4, 5)
-  const rechnung = (n: number, w: number, plus: boolean) => (plus ? `${n} plus ${w}, plus\u00a01` : `${n} mal\u00a0${w}, plus\u00a01`)
+  const rechnung = (n: number, w: number, plus: boolean) => (plus ? `${n}\u00a0+\u00a0${w}\u00a0+\u00a01` : `${n}\u00a0⋅\u00a0${w}\u00a0+\u00a01`)
   const richtig4 = rechnung(n4, w4, false)
-  const antworten4 = mische(z, [richtig4, `${n4} mal\u00a0${w4}`, rechnung(n4, w4, true), `${n4} mal\u00a0${w4 + 1}, plus\u00a01`])
+  const antworten4 = mische(z, [richtig4, `${n4}\u00a0⋅\u00a0${w4}`, rechnung(n4, w4, true), `${n4}\u00a0⋅\u00a0${w4 + 1}\u00a0+\u00a01`])
   return [
     { id: 'l1', lernziel: A, text: `Lege Figur ${n1}.`, legen: true, folge: { form: f1, n: n1, zeige: [1, 2, 3] }, weg: `Figur ${n1} hat ${hoelzchenAnzahl(f1, n1)} Hölzchen. Es kommen immer ${w1} dazu.` },
     {
@@ -115,10 +115,10 @@ const leicht = (z: Zufall): CheckInFrage[] => {
     {
       id: 'l3',
       lernziel: B,
-      text: `Figur ${n3}: ${n3} mal\u00a0${w3}, plus\u00a01. Wie viele Hölzchen sind das?`,
+      text: `Figur ${n3}: ${n3}\u00a0⋅\u00a0${w3}\u00a0+\u00a01. Wie viele Hölzchen sind das?`,
       folge: { form: f3, n: 0, zeige: [1, 2, 3] },
       wahl: { antworten: zahlen3.map(String), richtig: zahlen3.indexOf(r3) },
-      weg: `${n3} mal ${w3} ist ${w3 * n3}. Plus 1 ist ${r3}.`,
+      weg: `${n3} ⋅ ${w3} = ${w3 * n3}. Dazu + 1 gibt ${r3}.`,
     },
     {
       id: 'l4',
@@ -126,7 +126,7 @@ const leicht = (z: Zufall): CheckInFrage[] => {
       text: `Welche Rechnung gibt die Hölzchen von Figur ${n4}?`,
       reihe: { form: f4, bis: 3, gruppen: true, anzahl: false },
       wahl: { antworten: antworten4, richtig: antworten4.indexOf(richtig4) },
-      weg: `Figur ${n4} hat ${n4} Gruppen mit je ${w4} Hölzchen, dazu 1 graues Hölzchen: ${n4} mal ${w4}, plus 1.`,
+      weg: `Figur ${n4} hat ${n4} Gruppen mit je ${w4} Hölzchen, dazu 1 graues Hölzchen: ${n4} ⋅ ${w4} + 1.`,
     },
   ]
 }

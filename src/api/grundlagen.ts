@@ -510,7 +510,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
    Erklärt wie eine Lehrperson: erst die Frage stellen, dann gemeinsam entdecken (Gruppen im Bild), dann die Rechnung. */
 
 type Frage = Extract<GrundlageSchritt, { art: 'frage' }>
-const rechnungsText = (form: HForm, n: number) => `${hoelzchenZuwachs(form)} · ${n} + 1`
+const rechnungsText = (form: HForm, n: number) => `${hoelzchenZuwachs(form)} ⋅ ${n} + 1`
 const gruppenBild = (form: HForm, bis = 3): GrundlageFolge => ({ form, bis, gruppen: true, anzahl: false })
 
 /** Frage «Wie viele Gruppen hat Figur n?» */
@@ -545,12 +545,12 @@ const frageRechnung = (z: Zufall, id: string, form: HForm, n: number, gruppen: b
     folge: { ...gruppenBild(form), gruppen },
     optionen: mische(z, vier([
       { text: richtig, richtig: true },
-      { text: `${d + 1} · ${n}`, richtig: false, warum: `Das graue Hölzchen gibt es nur einmal, es wird nicht mit gezählt. Richtig ist ${richtig}.` },
-      { text: `${d} + ${n} + 1`, richtig: false, warum: `Es sind ${n} Gruppen mit je ${d} Hölzchen: ${d} mal ${n}, nicht ${d} plus ${n}. Richtig ist ${richtig}.` },
-      { text: `${d} · ${n}`, richtig: false, warum: `Das graue Hölzchen fehlt. Es gibt es einmal, darum + 1. Richtig ist ${richtig}.` },
-      { text: `${d} · ${n + 1} + 1`, richtig: false, warum: `Figur ${n} hat ${n} Gruppen, nicht ${n + 1}. Richtig ist ${richtig}.` },
+      { text: `${d + 1} ⋅ ${n}`, richtig: false, warum: `Das graue Hölzchen gibt es nur einmal, es wird nicht mit gezählt. Richtig ist ${richtig}.` },
+      { text: `${d} + ${n} + 1`, richtig: false, warum: `Es sind ${n} Gruppen mit je ${d} Hölzchen: ${d} ⋅ ${n}, nicht ${d} + ${n}. Richtig ist ${richtig}.` },
+      { text: `${d} ⋅ ${n}`, richtig: false, warum: `Das graue Hölzchen fehlt. Es gibt es einmal, darum + 1. Richtig ist ${richtig}.` },
+      { text: `${d} ⋅ ${n + 1} + 1`, richtig: false, warum: `Figur ${n} hat ${n} Gruppen, nicht ${n + 1}. Richtig ist ${richtig}.` },
     ])),
-    hinweise: ['Wie viele Gruppen hat die Figur? Wie viele Hölzchen hat eine Gruppe?', `Eine Gruppe hat ${d} Hölzchen, und es sind ${n} Gruppen: ${d} · ${n}. Dazu 1 graues Hölzchen: + 1.`],
+    hinweise: ['Wie viele Gruppen hat die Figur? Wie viele Hölzchen hat eine Gruppe?', `Eine Gruppe hat ${d} Hölzchen, und es sind ${n} Gruppen: ${d} ⋅ ${n}. Dazu 1 graues Hölzchen: + 1.`],
     hinweisLeuchten: 3,
     richtigText: `Genau! ${richtig} = ${d * n} + 1 = ${hoelzchenAnzahl(form, n)} Hölzchen.`,
   }
@@ -567,7 +567,7 @@ const zahlRechnung = (id: string, form: HForm, g: number, gruppen: boolean): Zah
     frage: `Wie viele Hölzchen hat Figur ${g}?`,
     folge: { ...gruppenBild(form), gruppen, gesucht: g },
     soll,
-    hinweise: ['Wie viele Gruppen? Wie viele Hölzchen pro Gruppe?', `Eine Gruppe hat ${d} Hölzchen, und es sind ${g} Gruppen. Rechne ${d} · ${g}. Dann + 1.`],
+    hinweise: ['Wie viele Gruppen? Wie viele Hölzchen pro Gruppe?', `Eine Gruppe hat ${d} Hölzchen, und es sind ${g} Gruppen. Rechne ${d} ⋅ ${g}. Dann + 1.`],
     richtigText: `Genau! Figur ${g} hat ${soll} Hölzchen.`,
     falsch: [
       { wert: d * g, text: `Das graue Hölzchen fehlt. ${weg}` },
@@ -602,7 +602,7 @@ const stimmtRechnung = (id: string, form: HForm, n: number, wahr: boolean, art: 
   const d = hoelzchenZuwachs(form)
   const richtig = hoelzchenAnzahl(form, n)
   const weg = `${rechnungsText(form, n)} = ${d * n} + 1 = ${richtig}.`
-  const falschRechnung = art % 2 === 0 ? { r: `${d} · ${n}`, w: d * n } : { r: `${d + 1} · ${n}`, w: (d + 1) * n }
+  const falschRechnung = art % 2 === 0 ? { r: `${d} ⋅ ${n}`, w: d * n } : { r: `${d + 1} ⋅ ${n}`, w: (d + 1) * n }
   const behauptung = wahr ? `${rechnungsText(form, n)} = ${richtig}` : `${falschRechnung.r} = ${falschRechnung.w}`
   const grund = art % 2 === 0 ? 'Das graue Hölzchen fehlt.' : 'Das graue Hölzchen gibt es nur einmal.'
   return {
@@ -634,7 +634,7 @@ const frageTerm = (z: Zufall, id: string, form: HForm, gruppen: boolean): Frage 
     optionen: mische(z, vier([
       { text: richtig, richtig: true },
       { text: `${d}n`, richtig: false, warum: `Das graue Hölzchen fehlt. Es gibt es einmal, darum + 1. Richtig ist ${richtig}.` },
-      { text: `${d}+n+1`, richtig: false, warum: `Eine Gruppe hat ${d} Hölzchen, und es sind n Gruppen: ${d} mal n, also ${d}n. Richtig ist ${richtig}.` },
+      { text: `${d}+n+1`, richtig: false, warum: `Eine Gruppe hat ${d} Hölzchen, und es sind n Gruppen: das ist ${d}n. Richtig ist ${richtig}.` },
       { text: `${d + 1}n+1`, richtig: false, warum: `Das graue Hölzchen gibt es nur einmal, nicht in jeder Gruppe. Richtig ist ${richtig}.` },
       { text: `n+${d + 1}`, richtig: false, warum: `Eine Gruppe hat ${d} Hölzchen, und es sind n Gruppen: ${d}n. Richtig ist ${richtig}.` },
     ])),
@@ -648,18 +648,18 @@ const frageTerm = (z: Zufall, id: string, form: HForm, gruppen: boolean): Frage 
 const zahlTerm = (id: string, form: HForm, n: number): Zahl => {
   const d = hoelzchenZuwachs(form)
   const soll = hoelzchenAnzahl(form, n)
-  const weg = `Für n kommt ${n}: ${d} · ${n} + 1 = ${d * n} + 1 = ${soll}.`
+  const weg = `Für n kommt ${n}: ${d} ⋅ ${n} + 1 = ${d * n} + 1 = ${soll}.`
   return {
     id,
     art: 'zahl',
     frage: `Der Term ${termText(form)} gehört zu dieser Folge. Wie viele Hölzchen hat Figur ${n}?`,
     folge: { ...gruppenBild(form), gruppen: false },
     soll,
-    hinweise: [`Setze für n die Zahl ${n} ein.`, `${d}n heisst ${d} mal ${n}. Dazu kommt + 1.`],
+    hinweise: [`Setze für n die Zahl ${n} ein.`, `${d}n heisst ${d} ⋅ ${n}. Dazu kommt + 1.`],
     richtigText: `Genau! ${weg}`,
     falsch: [
       { wert: d * n, text: `Das +1 fehlt. ${weg}` },
-      { wert: d + n + 1, text: `${d}n heisst ${d} mal ${n}, nicht ${d} plus ${n}. ${weg}` },
+      { wert: d + n + 1, text: `${d}n heisst ${d} ⋅ ${n}, nicht ${d} + ${n}. ${weg}` },
     ],
     falschStandard: `Nicht ganz. ${weg}`,
   }
@@ -675,14 +675,14 @@ const welcheFigurTerm = (id: string, form: HForm, n: number): Zahl => {
     frage: `Der Term ${termText(form)} gehört zu dieser Folge. Eine Figur hat ${h} Hölzchen. Welche Figur ist das?`,
     folge: { ...gruppenBild(form), gruppen: false },
     soll: n,
-    hinweise: [`Ohne das graue Hölzchen sind es ${h - 1} Hölzchen. Wie viele Gruppen zu ${d} Hölzchen sind das?`, `Probiere ${d} mal 3, plus 1. Sind das zu wenig, probiere eine grössere Nummer.`],
-    richtigText: `Genau! ${d} · ${n} + 1 = ${h}. Es ist Figur ${n}.`,
+    hinweise: [`Ohne das graue Hölzchen sind es ${h - 1} Hölzchen. Wie viele Gruppen zu ${d} Hölzchen sind das?`, `Probiere ${d} ⋅ 3 + 1. Sind das zu wenig, probiere eine grössere Nummer.`],
+    richtigText: `Genau! ${d} ⋅ ${n} + 1 = ${h}. Es ist Figur ${n}.`,
     falsch: [
       { wert: h, text: `Das ist die Zahl der Hölzchen. Gesucht ist die Nummer der Figur: ${n}.` },
       { wert: n - 1, text: `Für n = ${n - 1} kommen ${H(form, n - 1)} heraus. Gesucht sind ${h}: Figur ${n}.` },
       { wert: n + 1, text: `Für n = ${n + 1} kommen ${H(form, n + 1)} heraus. Gesucht sind ${h}: Figur ${n}.` },
     ],
-    falschStandard: `Nicht ganz. ${d} · ${n} + 1 = ${h}. Es ist Figur ${n}.`,
+    falschStandard: `Nicht ganz. ${d} ⋅ ${n} + 1 = ${h}. Es ist Figur ${n}.`,
   }
 }
 
@@ -737,7 +737,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   f4.nochmal = reihe(
     erklaerung('f4-z', form2, [
       { text: 'Figur 3 hat 3 Gruppen.', folge: { fokus: [3], gruppe: [1, 2, 3] } },
-      { text: `Jede Gruppe hat ${d2} Hölzchen: ${d2} mal 3.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3] } },
+      { text: `Jede Gruppe hat ${d2} Hölzchen: ${d2} ⋅ 3.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3] } },
       { text: 'Dazu kommt das graue Hölzchen.', neu: true, folge: { fokus: [3], grau: true } },
       { text: `Die Rechnung heisst ${rechnungsText(form2, 3)}.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3], grau: true } },
     ]),
@@ -751,7 +751,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   f5.nochmal = reihe(
     erklaerung('f5-z', form3, [
       { text: 'Figur 4 hat 4 Gruppen.', folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
-      { text: `Jede Gruppe hat ${d3} Hölzchen: ${d3} mal 4.`, neu: true, folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
+      { text: `Jede Gruppe hat ${d3} Hölzchen: ${d3} ⋅ 4.`, neu: true, folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
       { text: 'Dazu kommt das graue Hölzchen.', neu: true, folge: { fokus: [4], grau: true } },
       { text: `Die Rechnung heisst ${rechnungsText(form3, 4)}.`, neu: true, folge: { fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
     ], 4),
@@ -765,7 +765,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   z6.nochmal = reihe(
     erklaerung('z6-z', form, [
       { text: 'Hier ein Beispiel mit Figur 3.', folge: { fokus: [3] } },
-      { text: `Zuerst die Gruppen: ${d} mal 3 = ${d * 3}.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3] } },
+      { text: `Zuerst die Gruppen: ${d} ⋅ 3 = ${d * 3}.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3] } },
       { text: `Dann das graue Hölzchen: ${d * 3} + 1 = ${H(form, 3)}.`, neu: true, folge: { fokus: [3], gruppe: [1, 2, 3], grau: true } },
     ]),
     [3, 4, 5, 6],
@@ -819,8 +819,8 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   z13.nochmal = [
     erklaerung('z13-z', form, [
       { text: 'Für n setzt du die Nummer der Figur ein.', folge: { fokus: [3] } },
-      { text: `Bei Figur 4 ist n = 4. Der Term ${termText(form)} wird zu ${d3} · 4 + 1.`, neu: true, folge: { bis: 4, fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
-      { text: `${d3} · 4 = ${d3 * 4}, dazu 1: ${H(form, 4)} Hölzchen.`, neu: true },
+      { text: `Bei Figur 4 ist n = 4. Der Term ${termText(form)} wird zu ${d3} ⋅ 4 + 1.`, neu: true, folge: { bis: 4, fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
+      { text: `${d3} ⋅ 4 = ${d3 * 4}, dazu 1: ${H(form, 4)} Hölzchen.`, neu: true },
     ], 4),
     zahlTerm('z13-n1', form, n13 === 5 ? 6 : 5),
     zahlTerm('z13-n2', form2, n13 === 5 ? 6 : 5),
@@ -845,7 +845,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
   wt.nochmal = [
     erklaerung('wt-z', form, [
       { text: `Der Term ${termText(form)} gibt die Hölzchen von Figur n.`, folge: { fokus: [3] } },
-      { text: `Probiere Nummern aus. Figur 4: ${d3} · 4 + 1 = ${H(form, 4)}.`, neu: true },
+      { text: `Probiere Nummern aus. Figur 4: ${d3} ⋅ 4 + 1 = ${H(form, 4)}.`, neu: true },
       { text: 'Probiere weiter, bis du die gegebene Zahl erreichst.', neu: true },
     ]),
     welcheFigurTerm('wt-n1', form, nt === 5 ? 4 : 5),
@@ -896,10 +896,10 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
       { text: 'Figur 4 hat 4 Gruppen.', folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
       { text: `Jede Gruppe hat ${d} Hölzchen.`, folge: { fokus: [4], gruppe: [1, 2, 3, 4] } },
       {
-        text: 'Wie viele Hölzchen sind das zusammen?',
+        text: 'Wie viele Hölzchen hat es in allen Gruppen zusammen?',
         folge: { fokus: [4] },
         folgeRichtig: { gruppe: [1, 2, 3, 4] },
-        eingabe: { hinweis: `Es sind 4 Gruppen mit je ${d} Hölzchen. Das ist 4 mal ${d}.`, soll: d * 4, einheit: 'Hölzchen', richtig: `Genau: ${d} mal 4 sind ${d * 4}.`, falsch: `Nicht ganz. 4 Gruppen mit je ${d} Hölzchen: ${d} · 4.`, loesung: `${d} mal 4 sind ${d * 4}.` },
+        eingabe: { hinweis: `Es sind 4 Gruppen mit je ${d} Hölzchen. Das ist 4 ⋅ ${d}.`, soll: d * 4, einheit: 'Hölzchen', richtig: `Genau: ${d} ⋅ 4 = ${d * 4}.`, falsch: `Nicht ganz. 4 Gruppen mit je ${d} Hölzchen: ${d} ⋅ 4.`, loesung: `${d} ⋅ 4 = ${d * 4}.` },
       },
       { text: 'Dazu kommt das graue Hölzchen.', neu: true, folge: { fokus: [4], grau: true } },
       {
@@ -909,7 +909,7 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
         folgeRichtig: { gruppe: [1, 2, 3, 4], grau: true },
         eingabe: { hinweis: `Die Gruppen haben ${d * 4} Hölzchen. Dazu kommt das graue Hölzchen.`, soll: H(form, 4), einheit: 'Hölzchen', richtig: `Genau: ${d * 4} + 1 = ${H(form, 4)}.`, falsch: `Nicht ganz. Die Gruppen haben ${d * 4} Hölzchen, dazu kommt 1.`, loesung: `${d * 4} + 1 = ${H(form, 4)}. Figur 4 hat ${H(form, 4)} Hölzchen.` },
       },
-      { text: `Die Rechnung heisst ${d} · 4 + 1.`, neu: true, folge: { fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
+      { text: `Die Rechnung heisst ${d} ⋅ 4 + 1.`, neu: true, folge: { fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
     ], gruppenBild(form, 4)),
     f3,
     f4,
@@ -935,10 +935,10 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
     },
     t10,
     zeigenIn('g11', 'Eine Rechnung für jede Figur', [
-      { text: `Für Figur 3 rechnest du ${d} · 3 + 1.`, folge: { fokus: [3], gruppe: [1, 2, 3], grau: true } },
-      { text: `Für Figur 4 rechnest du ${d} · 4 + 1.`, neu: true, folge: { bis: 4, fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
+      { text: `Für Figur 3 rechnest du ${d} ⋅ 3 + 1.`, folge: { fokus: [3], gruppe: [1, 2, 3], grau: true } },
+      { text: `Für Figur 4 rechnest du ${d} ⋅ 4 + 1.`, neu: true, folge: { bis: 4, fokus: [4], gruppe: [1, 2, 3, 4], grau: true } },
       {
-        text: `Figur 5: ${d} · ? + 1.\nWelche Zahl gehört auf das Fragezeichen?`,
+        text: `Figur 5: ${d} ⋅ ? + 1.\nWelche Zahl gehört auf das Fragezeichen?`,
         neu: true,
         folge: { bis: 4, fokus: [4] },
         eingabe: { hinweis: 'Bei Figur 3 steht die 3 hinter dem Mal, bei Figur 4 die 4.', soll: 5, richtig: 'Genau: Die Nummer der Figur steht hinter dem Mal. Bei Figur 5 ist es die 5.', falsch: 'Nicht ganz. Bei Figur 3 steht 3, bei Figur 4 steht 4. Und bei Figur 5?', loesung: 'Es ist die 5: die Nummer der Figur.' },
@@ -952,9 +952,9 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
       { text: 'Eine Rechnung mit einem Buchstaben heisst Term.' },
       { text: `Der Term ${termText(form)} gehört zu dieser Folge.` },
       {
-        text: `${termText(form)} heisst ${d} mal n, plus 1.\nSetze für n die Zahl 4 ein. Wie viele Hölzchen hat Figur 4?`,
+        text: `${termText(form)}: Hier ist n die Nummer der Figur.\nSetze für n die Zahl 4 ein. Wie viele Hölzchen hat Figur 4?`,
         neu: true,
-        eingabe: { hinweis: `Setze für n die Zahl 4 ein: ${d} mal 4, dann plus 1.`, soll: H(form, 4), einheit: 'Hölzchen', richtig: `Genau: ${d} · 4 + 1 = ${d * 4} + 1 = ${H(form, 4)}. Figur 4 hat ${H(form, 4)} Hölzchen.`, falsch: `Nicht ganz. Zuerst ${d} mal 4, dann + 1.`, loesung: `${d} · 4 = ${d * 4}, dazu + 1: ${H(form, 4)}.` },
+        eingabe: { hinweis: `Setze für n die Zahl 4 ein: ${d} ⋅ 4 + 1.`, soll: H(form, 4), einheit: 'Hölzchen', richtig: `Genau: ${d} ⋅ 4 + 1 = ${d * 4} + 1 = ${H(form, 4)}. Figur 4 hat ${H(form, 4)} Hölzchen.`, falsch: `Nicht ganz. Zuerst ${d} mal 4, dann + 1.`, loesung: `${d} ⋅ 4 = ${d * 4}, dazu + 1: ${H(form, 4)}.` },
       },
     ], { form, bis: 3, platz: 4, anzahl: false, gruppen: true }),
     f12,
