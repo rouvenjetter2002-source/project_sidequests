@@ -2500,9 +2500,9 @@ export function gleichenNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       if (b > 2) varianten.push([1, b - 1])
       for (const [za, zb] of varianten) {
         const kandidaten: { x: number; feedback: string }[] = [
-          { x: a + b, feedback: `${a + b} geht nicht. Man rechnet nicht ${a} + ${b}.` },
-          { x: a * b, feedback: `${a * b} geht auch, aber es gibt einen kleineren. Suche den kleinsten.` },
-          { x: kgv * 2, feedback: `${kgv * 2} geht auch, aber es gibt einen kleineren. Suche den kleinsten.` },
+          { x: a + b, feedback: `${a + b} steht nicht in der ${a}er-Reihe und der ${b}er-Reihe.` },
+          { x: a * b, feedback: `Es gibt einen kleineren gemeinsamen Nenner.` },
+          { x: kgv * 2, feedback: `Es gibt einen kleineren gemeinsamen Nenner.` },
           { x: b, feedback: `${b} steht nicht in der ${a}er-Reihe.` },
           { x: a, feedback: `${a} steht nicht in der ${b}er-Reihe.` },
         ]
@@ -2581,12 +2581,12 @@ export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Au
           stufe,
           frage: `Mache ${bruch(a.z, a.n)} und ${bruch(b.z, b.n)} gleichnennerig.\nNimm den kleinsten gemeinsamen Nenner. Schreibe beide Brüche.`,
           bild: null,
-          antworten: [{ text: `${bruch(A, kgv)} und ${bruch(B, kgv)}`, feedback: `Richtig! Beide Brüche haben den Nenner ${kgv}.` }],
+          antworten: [{ text: `${bruch(A, kgv)} und ${bruch(B, kgv)}`, feedback: `Beide Brüche haben den Nenner ${kgv}.` }],
           richtig: 0,
           mischen: false,
           hinweise: [
             `Schreibe die ${a.n}er-Reihe und die ${b.n}er-Reihe auf. Welche Zahl steht in beiden?`,
-            `Der Nenner ist ${kgv}. Mit welcher Zahl rechnest du bei jedem Bruch?`,
+            `Der Nenner ist ${kgv}. Womit erweiterst du jeden Bruch?`,
             `${bruch(a.z, a.n)}: ${a.n} · ${fa} = ${kgv}, also ${a.z} · ${fa} = ${A}.\n${bruch(b.z, b.n)}: ${b.n} · ${fb} = ${kgv}, also ${b.z} · ${fb} = ${B}.`,
           ],
           eingabe2: {
@@ -2598,11 +2598,11 @@ export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Au
             rueck: {
               vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
               verschieden: 'Beide Brüche brauchen den gleichen Nenner.',
-              nichtGemeinsam: `Dieser Nenner passt nicht für beide. Er muss in der ${a.n}er- und in der ${b.n}er-Reihe stehen.`,
-              zuGross: 'Das geht auch, aber hier brauchst du den kleinsten Nenner.',
-              zaehlerA: `Der Nenner stimmt. Beim ersten Bruch musst du oben auch mal ${fa} rechnen.`,
-              zaehlerB: `Der Nenner stimmt. Beim zweiten Bruch musst du oben auch mal ${fb} rechnen.`,
-              zaehlerBeide: `Der Nenner stimmt. Rechne oben dasselbe wie unten: beim ersten Bruch mal ${fa}, beim zweiten mal ${fb}.`,
+              nichtGemeinsam: `Der Nenner muss in der ${a.n}er- und in der ${b.n}er-Reihe stehen.`,
+              zuGross: 'Es gibt einen kleineren gemeinsamen Nenner.',
+              zaehlerA: `Der Nenner stimmt. Erweitere beim ersten Bruch auch den Zähler mit ${fa}.`,
+              zaehlerB: `Der Nenner stimmt. Erweitere beim zweiten Bruch auch den Zähler mit ${fb}.`,
+              zaehlerBeide: `Der Nenner stimmt. Erweitere die Zähler: erster Bruch mit ${fa}, zweiter mit ${fb}.`,
             },
           },
           erklaerung: {
@@ -2669,12 +2669,12 @@ export function bruchVergleichenVerschiedenAufgaben(themaId: string, stufe: Stuf
     const texte = { a: wahrA, b: wahrB, gl: 'Beide sind gleich gross' }
     const richtigKey = istGleich ? 'gl' : aGewinnt ? 'a' : 'b'
     const fb = (key: 'a' | 'b' | 'gl') => {
-      if (key === richtigKey) return istGleich ? `Richtig! Beide sind ${bruch(A, p.kgv)}.` : `Richtig! ${rechnung}. ${Math.max(A, B)} ist mehr als ${Math.min(A, B)}.`
-      if (istGleich) return `Nicht ganz. ${rechnung}. Beide sind gleich gross.`
-      if (key === 'gl') return `Nicht ganz. ${rechnung}. Das ist nicht gleich.`
+      if (key === richtigKey) return istGleich ? `Beide sind ${bruch(A, p.kgv)}.` : `${rechnung}. ${Math.max(A, B)} ist mehr als ${Math.min(A, B)}.`
+      if (istGleich) return `${rechnung}. Beide sind gleich gross.`
+      if (key === 'gl') return `${rechnung}. Die Zähler sind verschieden.`
       const gewaehlt = key === 'a' ? a : b
       const andere = key === 'a' ? b : a
-      return gewaehlt.z > andere.z ? 'Der Zähler allein sagt nichts. Mache zuerst beide Brüche gleichnennerig.' : `Nicht ganz. ${rechnung}. Vergleiche die Zähler: ${A} und ${B}.`
+      return gewaehlt.z > andere.z ? 'Mache zuerst beide Brüche gleichnennerig.' : `${rechnung}. Vergleiche die Zähler: ${A} und ${B}.`
     }
     const reihenfolge = ['a', 'b', 'gl'] as const
     const richtigIndex = reihenfolge.indexOf(richtigKey)
@@ -2777,10 +2777,10 @@ export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): A
       stufe,
       frage: 'Ordne die Brüche vom kleinsten zum grössten.',
       bild: null,
-      antworten: [{ text: sortiert.map((b) => bruch(b.z, b.n)).join(' < '), feedback: `Richtig! ${grund}` }],
+      antworten: [{ text: sortiert.map((b) => bruch(b.z, b.n)).join(' < '), feedback: grund }],
       richtig: 0,
       mischen: false,
-      ordnen: { karten, reihenfolge: sortiert.map((b) => karten.indexOf(b)), grund: 'Mache die Brüche gleichnennerig. Dann siehst du, welcher grösser ist.' },
+      ordnen: { karten, reihenfolge: sortiert.map((b) => karten.indexOf(b)), grund: 'Mache die Brüche gleichnennerig. Dann vergleichst du die Zähler.' },
       hinweise: [
         'Mache alle Brüche gleichnennerig.',
         `Der gemeinsame Nenner ist ${kgv}. Schreibe jeden Bruch damit.`,
@@ -2820,11 +2820,11 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
         const t = z * f
         const rueck = Array.from({ length: m + 1 }, (_, i) => {
           if (i === t) return ''
-          if (i === 0) return `Das ist die 0, der Start. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          if (i === m) return `Das ist die 1. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          if (i === z) return `Der Zahlenstrahl hat ${abschnitte(m)}, nicht ${n}. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          if (i === n) return `Der Nenner ${n} ist keine Strichnummer. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          return i < t ? `Zu früh. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.` : `Zu weit. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+          if (i === 0) return 'Das ist die 0.'
+          if (i === m) return 'Das ist die 1.'
+          if (i === z) return `Der Nenner ist ${m}, nicht ${n}.`
+          if (i === n) return `${n} ist der Nenner, nicht die Strichnummer.`
+          return i < t ? `Zu früh. Erweitere ${bruch(z, n)} auf den Nenner ${m}.` : `Zu weit. Erweitere ${bruch(z, n)} auf den Nenner ${m}.`
         })
         ergebnis.push({
           id: `${vorlage}-${z}-${n}-${m}`,
@@ -2834,13 +2834,13 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
           stufe,
           frage: `Der Zahlenstrahl hat ${abschnitte(m)}.\nSetze ${bruch(z, n)} auf den Zahlenstrahl.`,
           bild: null,
-          antworten: [{ text: bruch(z, n), feedback: `Richtig! ${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}.` }],
+          antworten: [{ text: bruch(z, n), feedback: `${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}.` }],
           richtig: 0,
           mischen: false,
           strahl: { n: m, z: t, rueck },
           hinweise: [
-            `Der Zahlenstrahl hat ${abschnitte(m)}. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`,
-            `${n} · ${f} = ${m}, also ${z} · ${f} = ${t}. Es sind ${bruch(t, m)}.`,
+            `Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`,
+            `Erweitere mit ${f}: ${n} · ${f} = ${m} und ${z} · ${f} = ${t}.`,
             `Gehe ${abschnitte(t)} von der 0 aus.`,
           ],
           erklaerung: {
