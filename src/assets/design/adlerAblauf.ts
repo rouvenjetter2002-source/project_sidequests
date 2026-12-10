@@ -2,7 +2,7 @@
   Ablauf der Adler-Animation (aus dem Video «Start, Flug, Landung» gemessen, nicht von Hand ändern).
   Die Bilder liegen in figuren/adler: flug (jedes zweite Bild des Videos, 30 pro Sekunde, vom Abheben bis zur Landung) und steht.
   Der Adler fliegt nicht im Takt wiederholter Schritte, sondern einmal vom Start bis zur Landung. Die Bilder zeigen den ganzen Flug
-  (auch die Höhe), darum ist das Bild hoch. Der Weg ist so lang wie im Video; die Seite streckt ihn auf die Länge zwischen zwei Punkten.
+  (auch die Höhe), darum ist das Bild hoch. Start und Landung bleiben wie im Video, nur der Flug in der Luft wird gestreckt (siehe adlerPlan).
   Der Adler steht in jedem Bild so, dass Körper und Füsse (nicht der Flügel oder Schwanz) auf der Bildmitte liegen; so landet er mittig auf dem Punkt wie die anderen Figuren.
   Alle Wege in Bildpunkten des Videos (Bildhöhe 619).
 */
