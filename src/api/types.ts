@@ -393,6 +393,14 @@ export interface ErklaerungsErweiternMitmach {
   f: number
   frage: { n: number; k: number; f: number }
 }
+/** Addieren (a/n + b/n) oder Subtrahieren (a/n − b/n) mit gleichem Nenner. frage = andere Zahlen für die Mini-Frage. */
+export interface ErklaerungsRechnenMitmach {
+  op: 'plus' | 'minus'
+  n: number
+  a: number
+  b: number
+  frage: { n: number; a: number; b: number }
+}
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -426,6 +434,8 @@ export interface Erklaerung {
   mengeMitmach?: ErklaerungsMengeMitmach
   /** Mitmach-Erklärung zum Erweitern oder Kürzen (Bild wird feiner oder gröber) */
   erweiternMitmach?: ErklaerungsErweiternMitmach
+  /** Mitmach-Erklärung zum Addieren oder Subtrahieren (gleicher Nenner) */
+  rechnenMitmach?: ErklaerungsRechnenMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich

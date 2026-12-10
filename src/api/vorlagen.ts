@@ -333,6 +333,23 @@ function miniFrage(n: number, k: number, form: Form): { form: Form; n: number; k
   return { form: fform, n: fn, k: fk }
 }
 
+/** Beispiele (n, a, b) für die Erklärung zum Addieren und Subtrahieren mit gleichem Nenner */
+const RECHNEN_PLUS: [number, number, number][] = [[5, 1, 2], [6, 2, 3], [7, 3, 2], [8, 3, 4], [4, 1, 2], [6, 1, 3], [8, 2, 3], [5, 2, 2]]
+const RECHNEN_MINUS: [number, number, number][] = [[5, 3, 1], [6, 5, 2], [7, 4, 1], [8, 6, 3], [4, 3, 2], [6, 4, 3], [8, 7, 2], [5, 4, 3]]
+
+/** Mitmach-Erklärung «Addieren» oder «Subtrahieren» für eine Liste von Aufgaben (Zahlen der Aufgabe, wenn sie klein genug sind). */
+export function mitRechnenMitmach(liste: Aufgabe[], op: 'plus' | 'minus'): Aufgabe[] {
+  const beispiele = op === 'plus' ? RECHNEN_PLUS : RECHNEN_MINUS
+  return liste.map((x, index) => {
+    const q = x.erklaerung.schritte.map((s) => s.addieren).find((e) => e && e.mal === undefined && e.durch === undefined && !e.flaeche)
+    const gueltig = q && q.n >= 3 && q.n <= 8 && q.a >= 1 && q.b >= 1 && (op === 'plus' ? q.a + q.b < q.n : q.a > q.b)
+    const [n, a, b] = gueltig ? [q.n, q.a, q.b] : beispiele[index % beispiele.length]
+    const andere = beispiele.filter(([fn, fa, fb]) => fn !== n && !(fa === a && fb === b))
+    const [qn, qa, qb] = andere[(index + n + a) % andere.length]
+    return { ...x, erklaerung: { ...x.erklaerung, rechnenMitmach: { op, n, a, b, frage: { n: qn, a: qa, b: qb } } } }
+  })
+}
+
 /** Kleine Beispiele (n, k, f) für die Erklärung zum Erweitern und Kürzen: höchstens 12 Teile im feinen Streifen */
 const ERWEITERN_BEISPIELE: [number, number, number][] = [[2, 1, 2], [3, 1, 2], [3, 2, 2], [4, 1, 2], [4, 3, 2], [2, 1, 3], [3, 1, 3], [4, 1, 3], [5, 2, 2], [4, 2, 3]]
 
