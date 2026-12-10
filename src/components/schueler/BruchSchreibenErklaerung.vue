@@ -244,8 +244,10 @@ const aufgabeFrage = computed(() => props.daten.frage)
         <p v-else-if="schritt === 3 && ergebnis === 'offen'" class="bs__satz">Schreibe den Bruch, der gefärbt ist.</p>
         <p v-else-if="ergebnis === 'richtig'" class="bs__satz bs__satz--rein bs__satz--ok"><b>Richtig!</b> {{ aufgabeFrage.k === 1 ? '1 Teil ist' : `${aufgabeFrage.k} Teile sind` }} von {{ aufgabeFrage.n }} gefärbt: {{ aufgabeFrage.k }}/{{ aufgabeFrage.n }}.</p>
         <p v-else class="bs__satz bs__satz--rein bs__satz--loesung">Das Bild hat <b class="n">{{ aufgabeFrage.n }} Teile</b>. <b class="z">{{ aufgabeFrage.k }} davon</b> sind gefärbt. Richtig ist <b>{{ aufgabeFrage.k }}/{{ aufgabeFrage.n }}</b>.</p>
-        <p v-if="meldung" :key="meldung" class="bs__meldung">{{ meldung }}</p>
-        <p v-if="schritt === 3 && rueckmeldung && ergebnis === 'offen'" :key="rueckmeldung + versuche" class="bs__meldung bs__meldung--fehler">{{ rueckmeldung }}</p>
+        <div class="bs__melde" aria-live="polite">
+          <p v-if="meldung" :key="meldung" class="bs__meldung">{{ meldung }}</p>
+          <p v-else-if="schritt === 3 && rueckmeldung && ergebnis === 'offen'" :key="rueckmeldung + versuche" class="bs__meldung bs__meldung--fehler">{{ rueckmeldung }}</p>
+        </div>
       </div>
 
       <!-- Bild und Bruch -->
@@ -276,8 +278,8 @@ const aufgabeFrage = computed(() => props.daten.frage)
             <span v-if="bruchUnten !== null" :key="`u${bruchUnten}`" class="feld__zahl feld__zahl--n">{{ bruchUnten }}</span>
             <span v-else class="feld__leer">?</span>
           </button>
-          <span v-if="(schritt === 1 && alleGefaerbt) || (schritt === 2 && platziert.z)" class="etikett etikett--oben">Zähler</span>
-          <span v-if="(schritt === 0 && alleGezaehlt) || (schritt === 1) || (schritt === 2 && platziert.n)" class="etikett etikett--unten" :class="{ 'etikett--matt': schritt === 1 }">Nenner</span>
+          <span class="etikett etikett--oben" :class="{ 'etikett--aus': !((schritt === 1 && alleGefaerbt) || (schritt === 2 && platziert.z)) }">Zähler</span>
+          <span class="etikett etikett--unten" :class="{ 'etikett--matt': schritt === 1, 'etikett--aus': !((schritt === 0 && alleGezaehlt) || schritt === 1 || (schritt === 2 && platziert.n)) }">Nenner</span>
         </div>
 
         <!-- Karte 4: Eingabe -->
@@ -316,16 +318,17 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .punkt--da { background: var(--aufg-gold-rand); }
 .punkt--jetzt { background: var(--aufg-gold-1); transform: scale(1.25); }
 
-.bs__karte { display: flex; flex-direction: column; gap: 14px; min-height: 398px; padding: 6px 0; animation: karte-rein 0.35s ease-out; }
+.bs__karte { display: flex; flex-direction: column; gap: 6px; min-height: 480px; padding: 6px 0; animation: karte-rein 0.35s ease-out; }
 .bs__karte--weg { opacity: 0; }
-.bs__text { display: flex; flex-direction: column; gap: 8px; color: var(--aufg-frage-text); min-height: 96px; }
-.bs__titel { display: flex; align-items: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
+.bs__text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--aufg-frage-text); min-height: 170px; }
+.bs__titel { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
 .nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; animation: nr-pop 0.5s ease-out; }
 .bs__satz { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .bs__satz--rein { animation: satz-rein 0.45s ease-out; }
 .bs__satz--ok { color: var(--aufg-richtig); }
 .bs__satz b.z { color: var(--aufg-antwort-b-1); }
 .bs__satz b.n { color: var(--aufg-antwort-a-1); }
+.bs__melde { min-height: 46px; display: flex; align-items: flex-start; justify-content: center; }
 .bs__meldung { margin: 0; font-size: 20px; font-weight: 600; color: var(--aufg-antwort-e-1); animation: satz-rein 0.3s ease-out; }
 .bs__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
@@ -357,8 +360,8 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .funke { position: absolute; left: 0; top: 0; width: var(--g); height: var(--g); border-radius: 30%; opacity: 0; animation: funke 0.9s cubic-bezier(0.15, 0.7, 0.3, 1) both; }
 
 /* Der Bruch */
-.bruch { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; column-gap: 16px; row-gap: 6px; }
-.bruch--eingabe { grid-template-columns: auto auto auto; }
+.bruch { position: relative; display: grid; grid-template-columns: auto; align-items: center; justify-items: center; row-gap: 6px; }
+.bruch--eingabe { grid-template-columns: auto auto; column-gap: 16px; }
 .feld { grid-column: 1; min-width: 96px; height: 78px; display: grid; place-items: center; border-radius: 14px; border: 3px dashed var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 56px; font-weight: 800; padding: 0; cursor: default; transition: border-color 0.2s, background 0.2s, transform 0.2s; }
 .feld:disabled { opacity: 1; }
 .feld--voll { border-style: solid; border-color: transparent; background: transparent; }
@@ -374,10 +377,13 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .feld--oben, .etikett--oben { grid-row: 1; }
 .strich { grid-row: 2; }
 .feld--unten, .etikett--unten { grid-row: 3; }
-.etikett { grid-column: 2; justify-self: start; font-size: 24px; font-weight: 700; animation: satz-rein 0.4s ease-out; }
+.etikett { position: absolute; left: 100%; margin-left: 18px; height: 78px; display: flex; align-items: center; white-space: nowrap; font-size: 24px; font-weight: 700; animation: satz-rein 0.4s ease-out; }
+.etikett--oben { top: 0; }
+.etikett--unten { bottom: 0; }
 .etikett--oben { color: var(--aufg-antwort-b-1); }
 .etikett--unten { color: var(--aufg-antwort-a-1); }
 .etikett--matt { opacity: 0.45; }
+.etikett--aus { visibility: hidden; }
 
 .bruch--eingabe .eingabe { grid-column: 1; width: 96px; height: 78px; box-sizing: border-box; text-align: center; font: inherit; font-size: 48px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 14px; outline: none; }
 .bruch--eingabe .eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
@@ -428,10 +434,12 @@ const aufgabeFrage = computed(() => props.daten.frage)
   .bs__titel { font-size: 22px; }
   .bs__satz { font-size: 21px; }
   .bs__karte { min-height: 0; }
+  .bs__text { min-height: 0; }
+  .bs__melde { min-height: 40px; }
   .bs__buehne { gap: 18px; }
   .bs__bildfeld { width: 210px; height: 210px; }
   .feld, .bruch--eingabe .eingabe { min-width: 80px; width: 80px; height: 66px; font-size: 44px; }
-  .etikett { font-size: 19px; }
+  .etikett { font-size: 19px; height: 66px; margin-left: 12px; }
   .kk { min-width: 0; width: 100%; font-size: 20px; }
   .karten { width: 100%; flex-direction: row; }
   .kk { flex: 1; }
