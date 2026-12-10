@@ -417,7 +417,16 @@ export type Schwierigkeit = 1 | 2 | 3
 /** Wie sicher ein Kind in einem Thema gerade ist (nach den letzten Antworten) */
 export type Sicherheit = 'unsicher' | 'normal' | 'stark'
 
+/** Bild mit Hinweis-Animation (Bruch schreiben): Hinweis 1 zählt alle Teile, Hinweis 2 die gefärbten */
+export interface AufgabeHinweisBild {
+  form: 'kreis' | 'streifen' | 'rechteck'
+  n: number
+  k: number
+}
+
 export interface Aufgabe {
+  /** Das Bild wird nach einem gekauften Hinweis animiert gezeigt */
+  hinweisBild?: AufgabeHinweisBild
   id: Id
   /** Fehlt sie, gilt «mittel» */
   schwierigkeit?: Schwierigkeit

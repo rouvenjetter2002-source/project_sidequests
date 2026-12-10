@@ -390,10 +390,11 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
             gleichwertig: `Fast! Dein Bruch hat den gleichen Wert. Schreibe aber alle Teile unten und die gefärbten oben.`,
           },
         },
+        hinweisBild: { form, n, k },
         hinweise: [
-          'Der Nenner (unten) zeigt: Wie viele Teile sind es insgesamt?',
-          'Der Zähler (oben) zeigt: Wie viele Teile sind gefärbt?',
-          `Zähle alle Teile: Das sind ${n}. Und jetzt die gefärbten: ${k === 1 ? 'Das ist 1 Teil' : `Das sind ${k}`}.`,
+          'Zähle alle Teile. Das ist der Nenner (unten).',
+          'Zähle die gefärbten Teile. Das ist der Zähler (oben).',
+          `Das Bild hat ${n} Teile: Das ist der Nenner. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} gefärbt: Das ist der Zähler.`,
         ],
         erklaerung: {
           bruchSchreiben: { form, n, k, frage: miniFrage(n, k, form) },

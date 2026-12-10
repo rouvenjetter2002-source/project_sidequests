@@ -12,6 +12,7 @@ import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
@@ -1094,7 +1095,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
-          <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
+          <BruchHinweisBild v-if="aufgabe.hinweisBild && hinweiseDa > 0 && phase === 'frage'" :key="`hb${aufgabe.id}-${hinweiseDa}`" :bild="aufgabe.hinweisBild" :hinweise="hinweiseDa" class="hbild-gross" />
+          <img v-else :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
         </button>
       </div>
 
@@ -1519,6 +1521,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
 .bild img { display: block; height: 250px; width: auto; max-width: 340px; object-fit: contain; }
+.bild .hbild-gross { height: 250px; width: 250px; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antworten--bilder { grid-template-columns: repeat(var(--spalten, 4), 1fr); gap: 16px; }
 .antwort__beschriftung { align-self: center; font-size: 2em; font-weight: 800; line-height: 1; padding: 4px 0 2px; }
@@ -1784,6 +1787,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Eingabe von Zähler und Nenner */
 .kopf--eingabe .bild img { height: 190px; max-width: 280px; }
+.kopf--eingabe .bild .hbild-gross { height: 190px; width: 190px; }
 .eingabe { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 0; flex-wrap: wrap; }
 .bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .bruchfeld__zeile { display: flex; align-items: center; gap: 16px; }
@@ -1965,6 +1969,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
+  .bild .hbild-gross { height: min(62vw, 250px); width: min(62vw, 250px); }
   .eingabe { gap: 14px; }
   .legen-bild { padding: 2px 0; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
@@ -1975,6 +1980,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
+  .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
