@@ -46,6 +46,11 @@ export const router = createRouter({
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'schueler' },
         },
         {
+          path: 'klasse/:klasseId/kind/:schuelerId',
+          component: () => import('../pages/HubKindPage.vue'),
+          meta: { titel: 'Kind', menu: 'klassen' },
+        },
+        {
           path: 'klasse/:klasseId/kurse',
           component: () => import('../pages/HubKlassePage.vue'),
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'kurse' },

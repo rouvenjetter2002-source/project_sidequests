@@ -16,6 +16,8 @@ const props = defineProps<{
   modelValue: string
   /** Beschriftung für Vorleseprogramme, z. B. «Bereiche der Klasse» */
   label: string
+  /** «felder»: Reiter als Schalter in einem Rahmen (Lehrer-Hub) */
+  art?: 'linie' | 'felder'
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [id: string] }>()
@@ -45,7 +47,7 @@ function taste(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <nav v-if="alsLinks" class="tabs" :aria-label="label">
+  <nav v-if="alsLinks" class="tabs" :class="{ 'tabs--felder': art === 'felder' }" :aria-label="label">
     <template v-for="r in reiter" :key="r.id">
       <span v-if="r.gesperrt || !r.to" class="tab tab--gesperrt" aria-disabled="true">{{ r.label }}</span>
       <RouterLink
@@ -61,7 +63,7 @@ function taste(event: KeyboardEvent, index: number) {
     </template>
   </nav>
 
-  <div v-else class="tabs" role="tablist" :aria-label="label">
+  <div v-else class="tabs" :class="{ 'tabs--felder': art === 'felder' }" role="tablist" :aria-label="label">
     <button
       v-for="(r, i) in reiter"
       :key="r.id"
@@ -119,6 +121,30 @@ function taste(event: KeyboardEvent, index: number) {
   color: var(--farbe-text-leise);
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.tabs--felder {
+  width: fit-content;
+  max-width: 100%;
+  gap: var(--abstand-1);
+  padding: var(--abstand-1);
+  border: var(--linie-duenn) solid var(--farbe-linie);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-kopf);
+  overflow-x: auto;
+}
+
+.tabs--felder .tab {
+  min-height: var(--hoehe-bedienelement-klein);
+  margin: 0;
+  padding: 0 var(--abstand-4);
+  border: 0;
+  border-radius: var(--radius-klein);
+  white-space: nowrap;
+}
+
+.tabs--felder .tab--aktiv {
+  background: var(--farbe-flaeche-hover);
 }
 
 @media (max-width: 760px) {

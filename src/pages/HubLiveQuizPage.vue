@@ -84,11 +84,26 @@ const anzahlOptionen = QUIZ_ANZAHL.map((n) => ({ id: String(n), label: `${n} Fra
 const sekundenOptionen = QUIZ_SEKUNDEN.map((n) => ({ id: String(n), label: `${n} s` }))
 const themaMitAufgaben = computed(() => themen.value.filter((t) => t.anzahlAufgaben > 0))
 
+/** Thema, das in der Adresse mitkam */
+let wunsch = ''
+
 onMounted(async () => {
   try {
     ;[klassen.value, kurse.value] = await Promise.all([hubKlassenLaden(), hubKurseLaden()])
     klasseId.value = klassen.value[0]?.id ?? ''
-    kursId.value = kurse.value[0]?.id ?? ''
+    /* «Als Live-Quiz spielen» beim Thema: Kurs und Thema sind schon gewählt */
+    const wunschKurs = String(route.query.kurs ?? '')
+    const wunschThema = String(route.query.thema ?? '')
+    if (wunschThema && !kurse.value.some((k) => k.id === wunschKurs)) {
+      for (const g of GRUNDKURSE) {
+        if (!(await hubEigeneGrundkursThemen(g.id)).some((t) => t.id === wunschThema)) continue
+        wunsch = wunschThema
+        fachId.value = g.id
+        quelle.value = 'grund'
+        break
+      }
+    } else wunsch = wunschThema
+    kursId.value = (kurse.value.find((k) => k.id === wunschKurs) ?? kurse.value[0])?.id ?? ''
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
   }
@@ -100,7 +115,8 @@ watch(kursId, async (id) => {
   if (!id) return
   try {
     themen.value = await hubThemenLaden(id)
-    themaId.value = themen.value.find((t) => t.anzahlAufgaben > 0)?.id ?? ''
+    const mit = themen.value.filter((t) => t.anzahlAufgaben > 0)
+    themaId.value = (mit.find((t) => t.id === wunsch) ?? mit[0])?.id ?? ''
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
   }
@@ -119,7 +135,7 @@ watch(
         .filter((t) => t.anzahlAufgaben > 0)
         .map((t) => ({ id: t.id, name: `${t.name} (eigenes Thema)`, anzahl: t.anzahlAufgaben, eigen: true }))
       grundThemen.value = [...normale, ...eigene]
-      grundThemaId.value = grundThemen.value[0]?.id ?? ''
+      grundThemaId.value = (grundThemen.value.find((t) => t.id === wunsch) ?? grundThemen.value[0])?.id ?? ''
     } catch (e) {
       ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
     }

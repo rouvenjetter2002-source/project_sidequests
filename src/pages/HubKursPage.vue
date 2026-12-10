@@ -1,10 +1,13 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: ein eigener Kurs mit seinen Themen (erstellen, umbenennen, ordnen, löschen) */
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import AppMenue from '../components/ui/AppMenue.vue'
+import AppLeer from '../components/ui/AppLeer.vue'
+import HubPapierkorb from '../components/hub/HubPapierkorb.vue'
 import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
@@ -18,12 +21,20 @@ import {
   themennameFehler,
   THEMENNAME_MAX,
   verschieben,
+  umsetzen,
+  hubKlassenLaden,
+  hubKlassenMitKurs,
+  hubKursSchalten,
+  hubKurseLaden,
+  kursAlsDatei,
+  type HubKlasse,
   type HubKurs,
   type HubThema,
   farbPunkt,
 } from '../api'
 
 const route = useRoute()
+const router = useRouter()
 const kursId = computed(() => String(route.params.kursId ?? ''))
 
 const kurs = ref<HubKurs | null>(null)
@@ -39,12 +50,69 @@ async function laden() {
     const [k, t] = await Promise.all([hubKursLaden(kursId.value), hubThemenLaden(kursId.value)])
     kurs.value = k
     themen.value = t
+    await klassenLaden()
   } catch (e) {
     fehler.value = e instanceof Error ? e.message : 'Der Kurs konnte nicht geladen werden.'
   } finally {
     laedt.value = false
   }
 }
+
+/* ---------- Welche Klassen haben den Kurs? ---------- */
+const klassen = ref<HubKlasse[]>([])
+const mitKurs = ref(new Set<string>())
+/** Eigene Themen in einem Grundkurs: dafür wird nichts verteilt */
+const istBegleit = ref(true)
+const klasseLaeuft = ref('')
+
+async function klassenLaden() {
+  const [alle, eigene, mit] = await Promise.all([hubKlassenLaden(), hubKurseLaden(), hubKlassenMitKurs(kursId.value)])
+  klassen.value = alle
+  istBegleit.value = !eigene.some((k) => k.id === kursId.value)
+  mitKurs.value = new Set(mit)
+}
+
+async function verteilen(klasseId: string) {
+  if (klasseLaeuft.value) return
+  klasseLaeuft.value = klasseId
+  ordnenFehler.value = ''
+  const an = !mitKurs.value.has(klasseId)
+  try {
+    await hubKursSchalten(klasseId, { kursId: kursId.value }, an)
+    const neu = new Set(mitKurs.value)
+    if (an) neu.add(klasseId)
+    else neu.delete(klasseId)
+    mitKurs.value = neu
+  } catch (e) {
+    ordnenFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+  } finally {
+    klasseLaeuft.value = ''
+  }
+}
+
+/* ---------- Als Datei sichern ---------- */
+const exportiert = ref(false)
+
+async function exportieren() {
+  if (!kurs.value || exportiert.value) return
+  exportiert.value = true
+  ordnenFehler.value = ''
+  try {
+    const datei = await kursAlsDatei(kurs.value)
+    const url = URL.createObjectURL(new Blob([JSON.stringify(datei)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `Kurs ${kurs.value.name.replace(/[\\/:*?"<>|]/g, '-')}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    ordnenFehler.value = e instanceof Error ? e.message : 'Die Datei konnte nicht erstellt werden.'
+  } finally {
+    exportiert.value = false
+  }
+}
+
+const korbOffen = ref(false)
 
 watch(kursId, () => {
   laedt.value = true
@@ -56,9 +124,8 @@ function aufgabenText(n: number): string {
   return n === 1 ? '1 Aufgabe' : `${n} Aufgaben`
 }
 
-async function schiebe(i: number, richtung: -1 | 1) {
+async function reihenfolge(neu: HubThema[]) {
   const vorher = themen.value
-  const neu = verschieben(vorher, i, richtung)
   if (neu === vorher) return
   themen.value = neu
   ordnenFehler.value = ''
@@ -69,6 +136,33 @@ async function schiebe(i: number, richtung: -1 | 1) {
     ordnenFehler.value = e instanceof Error ? e.message : 'Die Reihenfolge konnte nicht gespeichert werden.'
   }
 }
+const schiebe = (i: number, richtung: -1 | 1) => reihenfolge(verschieben(themen.value, i, richtung))
+
+/* Ziehen mit der Maus (auf dem Tablet gehen die Einträge im Menü) */
+const gezogen = ref<number | null>(null)
+function fallenLassen(ziel: number) {
+  if (gezogen.value !== null) reihenfolge(umsetzen(themen.value, gezogen.value, ziel))
+  gezogen.value = null
+}
+
+function menue(i: number) {
+  return [
+    ...(i > 0 ? [{ id: 'hoch', text: 'Nach oben', icon: 'pfeil-oben' as const }] : []),
+    ...(i < themen.value.length - 1 ? [{ id: 'runter', text: 'Nach unten', icon: 'pfeil-unten' as const }] : []),
+    { id: 'sichtbar', text: 'Für Klassen ausblenden', icon: 'auge-zu' as const },
+    { id: 'umbenennen', text: 'Umbenennen', icon: 'stift' as const },
+    { id: 'loeschen', text: 'Löschen', icon: 'papierkorb' as const, gefahr: true },
+  ]
+}
+
+function waehle(id: string, t: HubThema, i: number) {
+  if (id === 'hoch') schiebe(i, -1)
+  else if (id === 'runter') schiebe(i, 1)
+  else if (id === 'sichtbar') sichtbarFuer.value = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }
+  else oeffne(t, id === 'loeschen')
+}
+
+const anzahlAufgaben = computed(() => themen.value.reduce((n, t) => n + t.anzahlAufgaben, 0))
 
 /* ---------- Fenster: neues Thema, umbenennen, löschen ---------- */
 const fensterOffen = ref(false)
@@ -142,6 +236,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
     <p v-else-if="!kurs" class="leise">Diesen Kurs gibt es nicht.</p>
 
     <template v-else>
+<<<<<<< HEAD
       <div class="kopf">
         <h1>
           <span class="punkt" :style="{ '--kurs-farbe': farbPunkt(kurs.farbe) }" aria-hidden="true" />
@@ -149,40 +244,84 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
         </h1>
         <AppButton text="Neues Thema" icon="plus" @click="oeffne(null)" />
       </div>
+=======
+      <header class="held" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }">
+        <div>
+          <h1>{{ kurs.name }}</h1>
+          <p class="leise">{{ themen.length === 1 ? '1 Thema' : `${themen.length} Themen` }} · {{ aufgabenText(anzahlAufgaben) }}</p>
+        </div>
+        <div class="held__knoepfe">
+          <AppButton text="Neues Thema" icon="plus" @click="oeffne(null)" />
+          <AppButton :text="exportiert ? 'Einen Moment …' : 'Als Datei sichern'" icon="herunterladen" variante="sekundaer" :gesperrt="exportiert" @click="exportieren" />
+          <AppButton text="Papierkorb" icon="papierkorb" variante="sekundaer" @click="korbOffen = true" />
+        </div>
+      </header>
+>>>>>>> origin/main
 
       <p v-if="ordnenFehler" class="meldung" role="alert">
         <AppIcon name="warnung" :size="18" />
         {{ ordnenFehler }}
       </p>
 
-      <p v-if="themen.length === 0" class="leise">Noch keine Themen. Klicke auf «Neues Thema», um das erste zu erstellen.</p>
+      <div v-if="!istBegleit" class="klassen">
+        <h2>Diesen Kurs sehen</h2>
+        <p v-if="!klassen.length" class="leise">Du hast noch keine Klasse.</p>
+        <div v-else class="klassen__liste">
+          <button
+            v-for="k in klassen"
+            :key="k.id"
+            type="button"
+            class="klasse"
+            :class="{ 'klasse--an': mitKurs.has(k.id) }"
+            :aria-pressed="mitKurs.has(k.id)"
+            :disabled="klasseLaeuft === k.id"
+            @click="verteilen(k.id)"
+          >
+            <AppIcon :name="mitKurs.has(k.id) ? 'haken' : 'plus'" :size="18" />
+            {{ k.name }}
+          </button>
+        </div>
+        <p v-if="klassen.length" class="leise klein">Tippe eine Klasse an, um ihr den Kurs zu geben oder wieder wegzunehmen.</p>
+      </div>
+
+      <AppLeer v-if="themen.length === 0" icon="stift" titel="Noch keine Themen" text="Ein Kurs besteht aus Themen, zum Beispiel «Flüsse». In jedes Thema kommen die Aufgaben.">
+        <AppButton text="Erstes Thema erstellen" icon="plus" @click="oeffne(null)" />
+      </AppLeer>
       <ol v-else class="liste">
-        <li v-for="(t, i) in themen" :key="t.id" class="zeile">
+        <li
+          v-for="(t, i) in themen"
+          :key="t.id"
+          class="zeile"
+          :class="{ 'zeile--gezogen': gezogen === i }"
+          draggable="true"
+          @dragstart="gezogen = i"
+          @dragend="gezogen = null"
+          @dragover.prevent
+          @drop.prevent="fallenLassen(i)"
+        >
+          <span class="griff" title="Zum Sortieren ziehen" aria-hidden="true"><AppIcon name="ziehen" :size="18" /></span>
           <span class="nummer" aria-hidden="true">{{ i + 1 }}</span>
-          <RouterLink :to="`/lehrperson/kurse/${kurs.id}/thema/${t.id}`" class="zeile__link">
+          <RouterLink :to="`/lehrperson/kurse/${kurs.id}/thema/${t.id}`" class="zeile__link" draggable="false">
             <span class="zeile__name">{{ t.name }}</span>
             <span class="zeile__anzahl">{{ aufgabenText(t.anzahlAufgaben) }}</span>
           </RouterLink>
-          <span class="knoepfe-klein">
-            <button type="button" class="rund" :disabled="i === 0" :aria-label="`${t.name} nach oben schieben`" :title="'Nach oben'" @click="schiebe(i, -1)">
-              <AppIcon name="pfeil-oben" :size="18" />
-            </button>
-            <button type="button" class="rund" :disabled="i === themen.length - 1" :aria-label="`${t.name} nach unten schieben`" :title="'Nach unten'" @click="schiebe(i, 1)">
-              <AppIcon name="pfeil-unten" :size="18" />
-            </button>
-            <button type="button" class="rund" :aria-label="`Wer sieht ${t.name}?`" title="Für welche Klassen sichtbar" @click="sichtbarFuer = { art: 'thema', objekt: t.id, titel: `Wer sieht «${t.name}»?` }">
-              <AppIcon name="auge" :size="18" />
-            </button>
-            <button type="button" class="rund" :aria-label="`${t.name} umbenennen`" title="Umbenennen" @click="oeffne(t)">
-              <AppIcon name="stift" :size="18" />
-            </button>
-            <button type="button" class="rund rund--gefahr" :aria-label="`${t.name} löschen`" title="Löschen" @click="oeffne(t, true)">
-              <AppIcon name="papierkorb" :size="18" />
-            </button>
-          </span>
+          <AppButton
+            v-if="t.anzahlAufgaben > 0"
+            :text="`${t.name} als Live-Quiz spielen`"
+            icon="abspielen"
+            nur-icon
+            groesse="klein"
+            variante="sekundaer"
+            @click="router.push({ path: '/lehrperson/live-quiz', query: { kurs: kurs.id, thema: t.id } })"
+          />
+          <AppMenue :label="`Weitere Aktionen für ${t.name}`" :punkte="menue(i)" @waehle="waehle($event, t, i)" />
         </li>
       </ol>
     </template>
+
+    <AppModal v-model:offen="korbOffen" titel="Papierkorb" breite="breit">
+      <HubPapierkorb v-if="korbOffen" :kurs-id="kursId" @geaendert="laden" />
+    </AppModal>
 
     <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
       <div v-if="sichtbarFuer" class="fenster-inhalt">
@@ -199,7 +338,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
         <p>
           Möchtest du das Thema <strong>{{ bearbeitet.name }}</strong> wirklich löschen?
           <template v-if="bearbeitet.anzahlAufgaben > 0">Auch seine {{ aufgabenText(bearbeitet.anzahlAufgaben) }} werden gelöscht.</template>
-          Das kann man nicht rückgängig machen.
+          Es kommt in den Papierkorb, dort kannst du es zurückholen.
         </p>
         <p v-if="fensterFehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
@@ -233,3 +372,85 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 </template>
 
 <style scoped src="./hub-editor.css"></style>
+
+<style scoped>
+.held {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  margin: var(--abstand-2) 0 var(--abstand-4);
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-left: var(--abstand-2) solid var(--kurs-farbe);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+  box-shadow: var(--schatten-karte);
+}
+
+.held__knoepfe,
+.klassen__liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
+}
+
+.klassen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
+  margin-bottom: var(--abstand-4);
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+  box-shadow: var(--schatten-karte);
+}
+
+.klassen h2 {
+  margin: 0;
+  font-size: var(--text-basis);
+}
+
+.klasse {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  min-height: var(--hoehe-bedienelement-klein);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-rund);
+  background: none;
+  color: var(--farbe-text-leise);
+  font: inherit;
+  cursor: pointer;
+}
+
+.klasse--an {
+  border-color: var(--farbe-akzent);
+  background: var(--farbe-akzent-sanft);
+  color: var(--farbe-text);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.klasse:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.klein {
+  font-size: var(--text-klein);
+}
+
+.griff {
+  display: inline-flex;
+  flex: none;
+  color: var(--farbe-text-leise);
+  cursor: grab;
+}
+
+.zeile--gezogen {
+  opacity: 0.5;
+}
+</style>

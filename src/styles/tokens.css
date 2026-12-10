@@ -26,6 +26,16 @@
   --farbe-auf-akzent: #06231c;
   --farbe-ok: #47d98f;
   --farbe-warn: #ffc857;
+  /* Weiche Hintergründe für Symbole, Auswahl und Coins */
+  --farbe-akzent-sanft: rgba(127, 240, 214, 0.11);
+  --farbe-warn-sanft: rgba(255, 200, 87, 0.14);
+  --farbe-muenze-sanft: rgba(255, 212, 90, 0.1);
+  --farbe-muenze-rand: rgba(255, 212, 90, 0.28);
+  --farbe-muenze-dunkel: #c8941c;
+  --schatten-karte: 0 8px 24px rgba(0, 0, 0, 0.22);
+  --schatten-leiste: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --punkt-groesse: 8px;
+  --coins-feld-breite: 6.5rem;
   --farbe-fehler: #ff6b78;
   /* Lernen-Übersicht: wie gut ein Lernziel sitzt */
   --ampel-gut: #4ccf74;
@@ -612,7 +622,6 @@
   --hoehe-aufg-buehne-hoch: 260px;
   --aufg-schatten-dunkel: rgba(0, 0, 0, 0.45);
   --aufg-schatten-mittel: rgba(0, 0, 0, 0.35);
-  --aufg-flug-schatten: rgba(0, 0, 0, 0.6);
   --aufg-weiss-leicht: rgba(255, 255, 255, 0.55);
   --hoehe-aufg-antwort: 76px;
 
