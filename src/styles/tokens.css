@@ -101,6 +101,29 @@
   --logo-3: #21bfa0;
   --logo-4: #65eaca;
 
+  /* Lehrer-Hub: Tiefe und Glanz (Hintergrund mit sanftem Licht, Flächen mit leichtem Verlauf) */
+  --hub-hintergrund: radial-gradient(1100px 520px at 8% -12%, rgba(127, 240, 214, 0.075), transparent 62%),
+    radial-gradient(900px 520px at 100% -8%, rgba(140, 156, 255, 0.085), transparent 60%), var(--farbe-seite);
+  --flaeche-verlauf: linear-gradient(180deg, #172843 0%, #12203a 100%);
+  --flaeche-verlauf-hover: linear-gradient(180deg, #1c2f4e 0%, #162644 100%);
+  --flaeche-glanz: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --schatten-flaeche: 0 14px 34px -18px rgba(0, 0, 0, 0.75);
+  --schatten-flaeche-hover: 0 20px 44px -18px rgba(0, 0, 0, 0.85);
+  --farbe-rand-sanft: rgba(148, 178, 220, 0.14);
+  --farbe-kopf-glas: rgba(10, 19, 34, 0.72);
+  --unschaerfe-kopf: blur(14px);
+  --farbe-menue-aktiv: rgba(127, 240, 214, 0.1);
+  --farbe-zeile-hover: rgba(255, 255, 255, 0.025);
+  --buchstaben-titel: -0.02em;
+  --ebene-kopf: 30;
+  --dauer-mittel: 180ms;
+  --klassen-zeichen: 56px;
+  --klassen-zeichen-klein: 44px;
+  --anheben: -2px;
+  --farbe-fehler-sanft: rgba(255, 107, 120, 0.12);
+  --klassen-zeichen-text: #ffffff;
+  --klassen-zeichen-schatten: 0 1px 2px rgba(0, 0, 0, 0.35);
+
   /* Lehrer-Hub: Kacheln der Klassen */
   --kachel-breite-min: 280px;
   --kachel-hoehe-min: 160px;

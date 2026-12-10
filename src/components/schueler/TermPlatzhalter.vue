@@ -103,5 +103,4 @@ const ergebnis = computed(() => wertVon(p.value.term, p.value.x))
 .tp__t--puls { display: inline-block; animation: tp-puls 0.5s ease-in-out 0.3s 2 both; }
 @keyframes tp-ein { from { opacity: 0; } }
 @keyframes tp-puls { 50% { transform: scale(1.25); } }
-@media (prefers-reduced-motion: reduce) { .tp__ein, .tp__t--puls { animation: none; } }
 </style>

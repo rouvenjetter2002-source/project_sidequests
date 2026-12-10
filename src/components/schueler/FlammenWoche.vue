@@ -40,9 +40,7 @@ p { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); }
 .tag__name { font-size: var(--text-klein); font-weight: 700; color: var(--farbe-text-leise); }
 .tag--heute .tag__name { color: var(--farbe-text); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-@media (prefers-reduced-motion: no-preference) {
   .tag--an.tag--heute .tag__flamme img { animation: flackern 1.6s ease-in-out infinite; }
-}
 @keyframes flackern { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.1) rotate(2deg); } }
 @media (max-width: 820px) {
   .woche { flex-direction: column; align-items: flex-start; gap: 14px; padding: 14px 16px 12px; }

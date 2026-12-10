@@ -22,9 +22,10 @@ withDefaults(
 <style scoped>
 .panel {
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 .panel--eng {

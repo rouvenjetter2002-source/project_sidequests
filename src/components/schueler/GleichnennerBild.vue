@@ -144,7 +144,6 @@ const ruhig = computed(() => !!g.value.ruhig)
 @keyframes leuchten { to { fill: var(--aufg-gold-1); stroke: var(--aufg-gold-2); } }
 @keyframes dunkel { to { fill: var(--aufg-knopf-text); } }
 @keyframes gross { 50% { transform: scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .gn *, .gn { animation: none !important; } .chip--treffer circle { fill: var(--aufg-gold-1); } }
 @media (max-width: 760px) {
   .paar--viele { gap: 6px; }
   .paar--viele .bruch { font-size: 26px; min-width: 34px; }

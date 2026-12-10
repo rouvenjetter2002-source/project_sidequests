@@ -942,7 +942,6 @@ button { font-family: inherit; cursor: pointer; }
 .lek__feld--jetzt .lek__feld-balken { height: 14px; background: var(--aufg-chip-rand); }
 .lek__feld--da.lek__feld--jetzt .lek__feld-balken { background: var(--farbe-akzent); }
 @media (max-width: 760px) { .lek__felder { flex-wrap: wrap; gap: 4px; } .lek__felder-reihe { flex-basis: 100%; gap: 4px; } }
-@media (prefers-reduced-motion: reduce) { .lek__feld-balken { transition: none; } }
 .lek__hinweis { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); line-height: 1.5; }
 .lek__geschafft { border: 2px solid var(--aufg-weg-gruen); border-radius: 12px; padding: var(--abstand-4); }
 .lek__geschafft h2, .lek__geschafft p { margin: 0; }
@@ -1034,7 +1033,6 @@ button { font-family: inherit; cursor: pointer; }
 .kachel__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
 .kachel__symbol { color: var(--k1); margin: 10px 0 8px; }
 .kachel__status { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: var(--k1); }
-@media (prefers-reduced-motion: reduce) { .kachel { transition: none; } }
 
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 260px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }

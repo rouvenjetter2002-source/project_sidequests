@@ -128,9 +128,10 @@ function taste(event: KeyboardEvent, index: number) {
   max-width: 100%;
   gap: var(--abstand-1);
   padding: var(--abstand-1);
-  border: var(--linie-duenn) solid var(--farbe-linie);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-kopf);
+  background: var(--farbe-kopf-glas);
+  box-shadow: var(--flaeche-glanz);
   overflow-x: auto;
 }
 
@@ -144,7 +145,9 @@ function taste(event: KeyboardEvent, index: number) {
 }
 
 .tabs--felder .tab--aktiv {
-  background: var(--farbe-flaeche-hover);
+  background: var(--farbe-menue-aktiv);
+  color: var(--farbe-akzent);
+  box-shadow: var(--flaeche-glanz);
 }
 
 @media (max-width: 760px) {

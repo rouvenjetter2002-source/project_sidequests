@@ -100,9 +100,7 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__name { display: flex; align-items: flex-end; justify-content: center; min-height: 2.3em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .lekt__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
 .lekt__prozent { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; margin-top: 8px; font-size: 52px; font-weight: 700; line-height: 1.1; color: var(--k1); }
-@media (prefers-reduced-motion: reduce) { .lekt__kachel { transition: none; } }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
-@media (prefers-reduced-motion: reduce) { .lekt__kachel { transition: none; } }
 </style>
 <style>
 /* Schwierigkeit als 1, 2 oder 3 Balken (Teil des Niveau-Fensters) */

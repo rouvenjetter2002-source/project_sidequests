@@ -103,9 +103,6 @@ const untenVerzoegerung = computed(() => (phase.value === 'alle' ? endeAlle.valu
 @keyframes zeichnen { from { transform: scaleX(0); } }
 @keyframes einblenden { from { opacity: 0; transform: translateY(6px); } }
 
-@media (prefers-reduced-motion: reduce) {
-  .kreis__gruppe, .stueck--animiert, .zahl, .feld, .strich, .etikett { animation: none; }
-}
 
 @media (max-width: 760px) {
   .bild { gap: 18px; }

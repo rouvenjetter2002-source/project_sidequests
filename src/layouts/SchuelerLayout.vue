@@ -529,7 +529,6 @@ button:focus-visible {
   min-width: 0;
 }
 .inhalt { position: relative; }
-@media (prefers-reduced-motion: no-preference) {
   /* Jeder Teil einer Seite gleitet beim Erscheinen sanft von unten ein, auch wenn er erst nach dem Laden dazukommt */
   .wechsel > * { animation: seite-ein 480ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   .wechsel > :nth-child(2) { animation-delay: 50ms; }
@@ -541,11 +540,6 @@ button:focus-visible {
   /* Die alte Seite blendet zuerst ganz schnell aus, dann gleitet die neue ein: nie liegen zwei Seiten übereinander */
   .seitenwechsel-leave-active { transition: opacity 110ms ease-in; }
   .seitenwechsel-leave-to { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .seitenwechsel-leave-active { transition: opacity 100ms ease; }
-  .seitenwechsel-leave-to { opacity: 0; }
-}
 @keyframes seite-ein {
   from { opacity: 0; transform: translate3d(var(--ein-x, 0px), 14px, 0); }
   to { opacity: 1; transform: none; }

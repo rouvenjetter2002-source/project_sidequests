@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 /* Die Bühne oben auf der Aufgaben-Seite: Weg mit einem Punkt pro Aufgabe, Figur und Fahne am Ziel. */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { figurAnimation, hintergrundBilder } from '../../assets/design'
@@ -148,7 +149,7 @@ watch(
     const weg = Math.hypot(dx, dy)
     cancelAnimationFrame(laufRaf)
     const a = anim.value
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !a) {
+    if (bewegungAus() || !a) {
       emit('angekommen')
       return
     }
@@ -362,9 +363,6 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
   transform: translateX(-50%);
 }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
-@media (prefers-reduced-motion: reduce) {
-  .figur, .knoten-neu, .weg--farbe, .knoten-puls { transition: none; animation: none; }
-}
 .chip {
   position: absolute;
   top: 16px;

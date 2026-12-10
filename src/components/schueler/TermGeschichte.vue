@@ -155,5 +155,4 @@ const arten = [
 .tg__beispiel { color: var(--aufg-frage-text); font-weight: 800; font-size: 28px; line-height: 1; }
 .tg__ein { animation: tg-ein 0.4s ease-out var(--d, 0s) both; }
 @keyframes tg-ein { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .tg__ein { animation: none; } }
 </style>

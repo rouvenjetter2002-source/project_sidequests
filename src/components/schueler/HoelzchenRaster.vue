@@ -186,8 +186,4 @@ function taste(i: number) {
   .hr:not(.hr--gesperrt) .hr__platz:has(+ .hr__holz + .hr__treffer:hover) { stroke: var(--aufg-faerbe-hover); }
 }
 .hr__treffer:focus-visible { stroke: var(--aufg-gold-1); stroke-opacity: 0.5; }
-@media (prefers-reduced-motion: reduce) {
-  .hr__holz, .hr__holz--voll { transition: none; }
-  .hr__holz--ein, .hr__holz--hell, .hr__holz--hell .hr__koerper { animation: none; }
-}
 </style>

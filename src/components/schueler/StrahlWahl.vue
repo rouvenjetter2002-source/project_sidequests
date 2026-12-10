@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 /* Ein Zahlenstrahl von 0 bis 1 mit n Abschnitten. Das Kind zieht den Punkt wie einen Regler (wie am iPhone):
    Man kann überall auf den Strahl drücken, der Punkt folgt dem Finger weich und rastet beim Loslassen mit einer
    kleinen Federbewegung auf dem nächsten Strich ein. Mit den Pfeiltasten geht es auch. */
@@ -122,7 +123,7 @@ function los() {
     raf = requestAnimationFrame(schritt)
   }
 }
-const reduziert = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const reduziert = bewegungAus()
 
 function stricheBei(clientX: number): number {
   const r = svgEl.value?.getBoundingClientRect()
@@ -326,5 +327,4 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .ring { fill: var(--aufg-weg-rot); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 .ring--an { opacity: 0.22; }
 @keyframes hinweis { 50% { opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .marke__innen { transition: none; animation: none !important; } }
 </style>

@@ -201,11 +201,4 @@ const rechnet = computed(() => phase.value === 'rechnen' || phase.value === 'res
   82% { opacity: 1; transform: translateX(var(--dx)) scale(1.11); }
   100% { opacity: 0; transform: translateX(var(--dx)) scale(1.11); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .masch * { animation: none !important; }
-  .flug, .feld, .masch--einsetzen .stueck--x-weg, .stueck--zu, .stueck--op-weg, .klammer, .masch--rechnen .aus__text--frage, .masch--rest .aus__text--frage { display: none; }
-  .masch--mal .stueck--rueckt { transform: translateX(var(--sx)); }
-  .masch--mal .zwischen { opacity: 1; }
-  .ergebnis { opacity: 0; }
-}
 </style>

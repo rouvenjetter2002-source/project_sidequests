@@ -51,6 +51,5 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 .feld--spaeter { background: var(--aufg-spaeter); }
 .feld--falsch { background: var(--aufg-falsch-2); }
 .feld--jetzt { background: var(--aufg-chip-rand); }
-@media (prefers-reduced-motion: reduce) { .feld { transition: none; } }
 @media (max-width: 760px) { .leiste { flex-wrap: wrap; gap: 10px; } .felder { flex-basis: 100%; gap: 4px; } }
 </style>

@@ -6,6 +6,7 @@ import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
+import HubKlassenZeichen from '../components/hub/HubKlassenZeichen.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import AppToggle from '../components/ui/AppToggle.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
@@ -52,7 +53,7 @@ async function laden() {
 onMounted(laden)
 
 function schuelerText(anzahl: number): string {
-  return anzahl === 1 ? '1 Schüler' : `${anzahl} Schüler`
+  return anzahl === 1 ? '1 Kind' : `${anzahl} Kinder`
 }
 
 /* ---------- Fenster: neue Klasse oder Klasse bearbeiten ---------- */
@@ -146,6 +147,8 @@ async function loeschen() {
 }
 
 /* B) Kinder ohne Klasse: einer Klasse zuteilen oder löschen */
+/** Kinder in allen Klassen zusammen (ein Kind in zwei Klassen zählt einmal) */
+const kinderGesamt = computed(() => (alleKinder.value.length > 0 ? alleKinder.value.filter((k) => k.klassen.length > 0).length : klassen.value.reduce((n, k) => n + k.anzahlSchueler, 0)))
 const ohneKlasse = computed(() => alleKinder.value.filter((k) => k.klassen.length === 0).sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH')))
 const klassenOptionen = computed(() => klassen.value.map((k) => ({ wert: k.id, label: k.name })))
 /** Gewählte Klasse pro Kind */
@@ -196,7 +199,15 @@ async function ohneLoeschen() {
 
 <template>
   <section class="klassen">
-    <h1>Meine Klassen</h1>
+    <div class="seitenkopf">
+      <div>
+        <h1>Meine Klassen</h1>
+        <p v-if="!laedt && !ladeFehler && klassen.length > 0" class="seitenkopf__info">
+          {{ klassen.length }} {{ klassen.length === 1 ? 'Klasse' : 'Klassen' }} · {{ kinderGesamt }} {{ kinderGesamt === 1 ? 'Kind' : 'Kinder' }}
+        </p>
+      </div>
+      <AppButton v-if="!laedt && !ladeFehler" text="Neue Klasse" icon="plus" @click="oeffneNeu" />
+    </div>
 
     <p v-if="laedt" class="leise">Klassen werden geladen …</p>
     <p v-else-if="ladeFehler" class="meldung" role="alert">
@@ -206,10 +217,15 @@ async function ohneLoeschen() {
 
     <div v-else class="raster">
       <article v-for="klasse in klassen" :key="klasse.id" class="kachel">
+        <HubKlassenZeichen :id="klasse.id" :name="klasse.name" class="kachel__zeichen" />
         <RouterLink :to="`/lehrperson/klasse/${klasse.id}`" class="kachel__link">
           <span class="kachel__name">{{ klasse.name }}</span>
         </RouterLink>
-        <p class="kachel__anzahl">{{ schuelerText(klasse.anzahlSchueler) }}</p>
+        <p class="kachel__anzahl">
+          {{ schuelerText(klasse.anzahlSchueler) }}
+          <span aria-hidden="true">·</span>
+          Code <span class="kachel__code">{{ klasse.code }}</span>
+        </p>
         <p
           v-if="klasse.anzahlSchueler > 0"
           class="status"
@@ -221,6 +237,7 @@ async function ohneLoeschen() {
         </p>
         <div class="kachel__fuss">
           <span class="einladen"><HubEinladen :klasse="klasse" /></span>
+          <span class="kachel__oeffnen" aria-hidden="true">Öffnen <AppIcon name="winkel-rechts" :size="16" /></span>
         </div>
         <div class="kachel__menue">
           <AppMenue
@@ -234,7 +251,7 @@ async function ohneLoeschen() {
         </div>
       </article>
 
-      <button type="button" class="kachel kachel--neu" @click="oeffneNeu">
+      <button v-if="klassen.length === 0" type="button" class="kachel kachel--neu" @click="oeffneNeu">
         <AppIcon name="plus" :size="28" />
         <span>Neue Klasse</span>
       </button>
@@ -427,9 +444,25 @@ async function ohneLoeschen() {
   white-space: nowrap;
 }
 
+.seitenkopf {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--abstand-4);
+  margin-bottom: var(--abstand-6);
+}
+
 .klassen h1 {
-  margin: 0 0 var(--abstand-5);
+  margin: 0;
   font-size: var(--text-seite);
+  line-height: var(--zeilenhoehe-eng);
+}
+
+.seitenkopf__info {
+  margin: var(--abstand-2) 0 0;
+  color: var(--farbe-text-leise);
+  font-weight: var(--gewicht-mittel);
 }
 
 .leise {
@@ -461,14 +494,22 @@ async function ohneLoeschen() {
   flex-direction: column;
   min-height: var(--kachel-hoehe-min);
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: linear-gradient(160deg, var(--farbe-flaeche-hover) 0%, var(--farbe-flaeche) 100%);
-  transition: border-color var(--dauer-kurz), transform var(--dauer-kurz);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
+  transition: border-color var(--dauer-mittel) ease, transform var(--dauer-mittel) ease, box-shadow var(--dauer-mittel) ease;
 }
 
 .kachel:hover {
   border-color: var(--farbe-akzent-dunkel);
+  background: var(--flaeche-verlauf-hover);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche-hover);
+  transform: translateY(var(--anheben));
+}
+
+.kachel__zeichen {
+  margin-bottom: var(--abstand-4);
 }
 
 .kachel__link {
@@ -493,9 +534,10 @@ async function ohneLoeschen() {
 .kachel__name {
   display: block;
   padding-right: var(--hoehe-bedienelement);
-  font-size: var(--text-kachel);
+  font-size: var(--text-titel);
   font-weight: var(--gewicht-fett);
   line-height: var(--zeilenhoehe-eng);
+  letter-spacing: var(--buchstaben-titel);
   overflow-wrap: break-word;
   hyphens: auto;
 }
@@ -504,7 +546,13 @@ async function ohneLoeschen() {
   margin: var(--abstand-1) 0 0;
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
+  font-weight: var(--gewicht-mittel);
+}
+
+.kachel__code {
+  color: var(--farbe-text);
   font-weight: var(--gewicht-halbfett);
+  letter-spacing: var(--abstand-code);
 }
 
 .status {
@@ -515,9 +563,6 @@ async function ohneLoeschen() {
   gap: var(--abstand-2);
   align-self: flex-start;
   margin: var(--abstand-3) 0 0;
-  padding: var(--abstand-1) var(--abstand-3);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-seite);
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
@@ -531,6 +576,9 @@ async function ohneLoeschen() {
 }
 
 .status--hilfe {
+  padding: var(--abstand-1) var(--abstand-3);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-fehler-sanft);
   color: var(--farbe-fehler);
 }
 
@@ -541,9 +589,24 @@ async function ohneLoeschen() {
 .kachel__fuss {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   margin-top: auto;
-  padding-top: var(--abstand-3);
-  border-top: var(--linie-duenn) solid var(--farbe-linie);
+  padding-top: var(--abstand-4);
+}
+
+.kachel__oeffnen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  transition: color var(--dauer-mittel) ease, transform var(--dauer-mittel) ease;
+}
+
+.kachel:hover .kachel__oeffnen {
+  color: var(--farbe-akzent);
+  transform: translateX(var(--abstand-1));
 }
 
 .einladen {
@@ -564,9 +627,10 @@ async function ohneLoeschen() {
   align-items: center;
   justify-content: center;
   gap: var(--abstand-2);
-  border: var(--linie-gestrichelt) dashed var(--farbe-rand);
+  border: var(--linie-gestrichelt) dashed var(--farbe-rand-sanft);
   background: transparent;
-  color: var(--farbe-text);
+  box-shadow: none;
+  color: var(--farbe-text-leise);
   font: inherit;
   font-weight: var(--gewicht-halbfett);
   cursor: pointer;
@@ -574,7 +638,9 @@ async function ohneLoeschen() {
 
 .kachel--neu:hover {
   border-color: var(--farbe-akzent-dunkel);
-  background: var(--farbe-flaeche);
+  background: var(--farbe-akzent-sanft);
+  box-shadow: none;
+  color: var(--farbe-akzent);
 }
 
 .kachel--neu:focus-visible {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 /* Das Bild einer Erklärungs-Karte beim Rechnen mit Brüchen (Level 6): grosse Zahlen, die sich bewegen.
    ganze: Eine Zahl wird zum Bruch ({3|1}).
    kehr: Zähler und Nenner tauschen den Platz, aus «:» wird «·».
@@ -53,7 +54,7 @@ interface Teil {
 const ruhig = computed(() => {
   if (props.rechnen.ruhig) return true
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return bewegungAus()
   } catch {
     return false
   }

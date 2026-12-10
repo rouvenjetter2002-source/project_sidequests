@@ -70,10 +70,8 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 .hrr__plus--hell span { display: inline-block; color: var(--aufg-gold-1); text-shadow: 0 0 8px var(--hoelzchen-leuchten), 0 0 16px var(--hoelzchen-leuchten); animation: hrr-puls 1.4s ease-in-out infinite; }
 .hrr__frage--hell { border-style: solid; box-shadow: 0 0 10px var(--hoelzchen-leuchten), inset 0 0 10px var(--hoelzchen-leuchten); animation: hrr-puls 1.4s ease-in-out infinite; }
 @keyframes hrr-puls { 50% { opacity: 0.6; } }
-@media (prefers-reduced-motion: reduce) { .hrr__plus--hell span, .hrr__frage--hell { animation: none; } }
 .hrr__punkte { font-size: 28px; }
 .hrr__frage { display: grid; place-items: center; border-radius: 12px; border: 3px dashed var(--aufg-gold-rand); color: var(--aufg-gold-text); font-size: 28px; font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .hrr__figur, .hrr__plus { transition: none; } }
 /* Handy: Zahl über dem Wort «Hölzchen», damit drei bis vier Figuren nebeneinander Platz haben */
 @media (max-width: 760px) {
   .hrr { gap: 14px 3px; flex-wrap: nowrap; }

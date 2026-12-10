@@ -161,7 +161,6 @@ const spitzeUnten = pfeilSpitze(235, 6, 140, 46)
 @keyframes einblenden { from { opacity: 0; } }
 @keyframes ausblenden { from { opacity: 1; } to { opacity: 0; } }
 @keyframes zeichnen { from { stroke-dashoffset: 1; } }
-@media (prefers-reduced-motion: reduce) { .er * { animation: none !important; } }
 @media (max-width: 760px) {
   .figur { width: 150px; height: 150px; }
   .er--merke .figur { width: 100px; height: 100px; }

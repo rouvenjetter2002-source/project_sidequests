@@ -254,6 +254,5 @@ const beschreibung = computed(() => passt.value ? `${d.value.a} Teile, in Gruppe
 @keyframes aus-b { to { fill: var(--aufg-teil-leer-erk); } }
 @keyframes wegnehmen { 0% { fill: var(--aufg-teil-a); } 35% { fill: var(--aufg-teil-b); } 100% { fill: var(--aufg-teil-leer-erk); } }
 @keyframes gleiten { from { transform: translate(var(--dx), var(--dy)); } }
-@media (prefers-reduced-motion: reduce) { .ad *, .ad { animation: none !important; } }
 @media (max-width: 760px) { .ad__satz { font-size: 24px; } }
 </style>

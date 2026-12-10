@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
@@ -189,7 +190,7 @@ watch(versuchRueck, async (t) => {
   if (!t) return
   await nextTick()
   const el = document.querySelector<HTMLElement>('.versuch')
-  el?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  el?.scrollIntoView({ block: 'nearest', behavior: bewegungAus() ? 'auto' : 'smooth' })
 })
 const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
@@ -639,7 +640,7 @@ function zaehle(nach: number, verzoegerung = 0, dauer = 600) {
 /** Münzen fliegen von der Antwort zum Kontostand oben, der Kontostand zuckt kurz */
 function muenzenFliegen(quelle: HTMLElement | null, anzahl: number) {
   const ziel = document.querySelector<HTMLElement>('[data-muenzstand]')
-  if (!quelle || !ziel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!quelle || !ziel || bewegungAus()) return
   const q = quelle.getBoundingClientRect()
   const z = ziel.getBoundingClientRect()
   const startX = q.right - 60
@@ -855,7 +856,6 @@ const zoomKarte = ref<HTMLElement | null>(null)
 const zoomHintergrund = ref<HTMLElement | null>(null)
 let zoomQuelle: HTMLElement | null = null
 let zoomBewegt = false
-const bewegungAus = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Verschiebung und Verkleinerung, damit die grosse Karte genau auf der kleinen Quelle liegt */
 function zoomStart(quelle: HTMLElement, karte: HTMLElement) {
   const a = quelle.getBoundingClientRect()
@@ -1618,7 +1618,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .serienchip img { height: 34px; width: auto; display: block; }
 .serienchip--stark { box-shadow: 0 0 18px var(--aufg-gold-rand); }
 .serienchip--max { box-shadow: 0 0 28px var(--aufg-gold-1); color: var(--aufg-gold-1); }
-@media (prefers-reduced-motion: reduce) { .serienchip { animation: none; } }
 
 .knopf {
   display: inline-flex;
@@ -1908,9 +1907,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .kachel:nth-child(3) { animation-delay: 0.3s; }
 .fortschritt__fuellung { animation: fuellen 0.9s ease-out; }
 @keyframes fuellen { from { width: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}
 
 /* Langes Feedback: Titel und Knöpfe oben, der Text bekommt darunter die ganze Breite */
 @media (min-width: 761px) {

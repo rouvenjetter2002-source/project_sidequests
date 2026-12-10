@@ -187,13 +187,11 @@
 @keyframes rahmen-schimmer { 0% { --sw: -30%; } 55%, 100% { --sw: 130%; } }
 @keyframes rahmen-funkeln { 0%, 100% { opacity: 0.15; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.06); } }
 @keyframes rahmen-licht { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: no-preference) {
   .karte.rahmen-smaragd { animation: rahmen-dreh-edel 16s linear infinite, rahmen-schimmer 8s ease-in-out infinite; }
   .karte.rahmen-diamant { animation: rahmen-dreh-edel 9s linear infinite, rahmen-schimmer 6s ease-in-out infinite; }
   .karte.rahmen-diamant .rahmen-glanz::before { animation: rahmen-funkeln 2.6s ease-in-out infinite; }
   .karte.rahmen-diamant .rahmen-glanz::after { animation: rahmen-funkeln 2.6s ease-in-out 1.3s infinite; }
   .karte.rahmen-smaragd .rahmen-glanz { animation: rahmen-licht 4s ease-in-out infinite; }
-}
 
 .rahmen-smaragd .rahmen-lage::after, .rahmen-diamant .rahmen-lage::after { opacity: 0.45; }
 
@@ -201,9 +199,7 @@
 @keyframes rahmen-farbe { to { --h: 360; } }
 @keyframes rahmen-dreh { to { --a: 360deg; } }
 @keyframes rahmen-atmen { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: no-preference) {
   .karte.rahmen-glow { animation: rahmen-farbe 9s linear infinite; }
   /* sanft: langsame Drehung, ein zarter Perlmutt-Streifen alle paar Sekunden und ein leises Atmen des Lichts */
   .karte.rahmen-prisma { animation: rahmen-dreh 20s linear infinite, rahmen-schimmer 10s ease-in-out infinite; }
   .karte.rahmen-prisma .rahmen-glanz { animation: rahmen-atmen 6s ease-in-out infinite; }
-}

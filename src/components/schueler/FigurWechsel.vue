@@ -75,5 +75,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .fw__figur--aktuell { border-color: var(--sammlung-aktiv); }
 .fw__bild { display: block; aspect-ratio: 1440 / 1980; border-radius: var(--sammlung-radius); overflow: hidden; }
 .fw__name { font-weight: 700; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .fw__figur { transition: none; } .fw__figur:hover { transform: none; } }
 </style>

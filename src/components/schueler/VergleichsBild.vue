@@ -83,7 +83,6 @@ const hoehe = 40
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
 @keyframes einblenden { from { opacity: 0; transform: translateY(6px); } }
 @keyframes sieger { to { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); } }
-@media (prefers-reduced-motion: reduce) { .vb * { animation: none !important; } }
 @media (max-width: 760px) {
   .vb { width: 100%; }
   .zeile .bruch { font-size: 28px; min-width: 44px; }
