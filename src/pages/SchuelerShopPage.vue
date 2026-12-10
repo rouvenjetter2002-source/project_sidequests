@@ -164,7 +164,7 @@ async function feierAusruesten() {
     </div>
 
     <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />
-    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" knopf="Jetzt ausrüsten" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'figur' || feier.kategorie === 'rahmen' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
+    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" knopf="Jetzt ausrüsten" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
       <GegenstandBild :id="feier.id" />
     </KaufFeier>
   </section>

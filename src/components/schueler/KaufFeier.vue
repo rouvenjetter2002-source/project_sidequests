@@ -10,7 +10,7 @@ const props = defineProps<{
   name: string
   text: string
   knopf: string
-  form: 'hoch' | 'breit' | 'quadrat'
+  form: 'hoch' | 'breit' | 'quadrat' | 'rahmen'
 }>()
 const emit = defineEmits<{ zu: []; weiter: [] }>()
 
@@ -123,6 +123,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
   animation: kf-karte 1500ms 250ms cubic-bezier(0.18, 0.9, 0.25, 1) both, kf-schweben 4.5s 1.8s ease-in-out infinite;
 }
 .kf__karte--hoch { height: min(54vh, 560px); aspect-ratio: 1440 / 1980; }
+.kf__karte--rahmen { height: min(54vh, 560px); aspect-ratio: 1440 / 1980; border: 0; border-radius: 0; overflow: visible; background: none; box-shadow: none; }
+/* Beim Rahmen ist die Karte selbst der Rahmen: keine zweite Umrandung darum herum */
+.kf__karte--rahmen .kf__bild :deep(.bild) { overflow: visible; background: none; }
+.kf__karte--rahmen .kf__bild :deep(.minikarte) { height: 100%; --rs: 1.9; }
+.kf__karte--rahmen .kf__glanz { display: none; }
 .kf__karte--breit { width: min(80vw, 640px); aspect-ratio: 16 / 7; }
 .kf__karte--quadrat { width: min(40vh, 300px); aspect-ratio: 1; }
 .kf__bild { position: absolute; inset: 0; }
@@ -154,7 +159,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
   .kf__konfetti, .kf__funken, .kf__ringe, .kf__blitz { display: none; }
 }
 @media (max-height: 640px) {
-  .kf__karte--hoch { height: 40vh; }
+  .kf__karte--hoch, .kf__karte--rahmen { height: 40vh; }
   .kf__name { font-size: 40px; }
 }
 </style>
