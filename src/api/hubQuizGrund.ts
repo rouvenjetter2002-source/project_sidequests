@@ -49,7 +49,8 @@ export function grundkursFragen(themaId: Id, anzahl: number, stufe: number | nul
       frage: a.frage.trim(),
       antworten: reihe.map((i) => (a.antworten[i] as { text: string }).text.trim()),
       richtig: reihe.indexOf(a.richtig),
-      erklaerung: a.erklaerung && a.erklaerung.schritte?.length > 0 && JSON.stringify(a.erklaerung).length <= 35000 ? a.erklaerung : null,
+      /* Auch eine Erklärung nur mit Merksatz (ohne Schritte) zählt: sie erscheint als eine Karte */
+      erklaerung: a.erklaerung && ((a.erklaerung.schritte?.length ?? 0) > 0 || !!a.erklaerung.merke?.trim()) && JSON.stringify(a.erklaerung).length <= 35000 ? a.erklaerung : null,
       bild: a.bild ? (a.bild.svg ? { svg: a.bild.svg, alt: a.bild.alt } : { name: a.bild.name as string, alt: a.bild.alt }) : null,
     })
     if (ergebnis.length >= anzahl) break
