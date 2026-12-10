@@ -45,7 +45,8 @@ export async function hubEndgueltigLoeschen(id: string): Promise<void> {
 
 /* ---------- Reihenfolge der Aufgaben ---------- */
 export async function hubAufgabenOrdnen(ids: string[]): Promise<void> {
-  const antworten = await Promise.all(ids.map((id, i) => supabase().from('aufgaben').update({ reihenfolge: i }).eq('id', id)))
+  /* Zahlen unter 0: neue Aufgaben haben 0 und kommen darum hinten dazu */
+  const antworten = await Promise.all(ids.map((id, i) => supabase().from('aufgaben').update({ reihenfolge: i - ids.length }).eq('id', id)))
   const fehler = antworten.find((a) => a.error)?.error
   if (fehler) throw new Error(meldung(fehler))
 }

@@ -447,6 +447,7 @@ export async function hubAufgabenLaden(themaId: string): Promise<HubAufgabe[]> {
     .select(AUFGABE_SPALTEN)
     .eq('thema_id', themaId)
     .order('stufe')
+    .order('reihenfolge')
     .order('erstellt_am')
   if (error) throw new Error(meldung(error))
   return (data as AufgabeZeile[]).map(zuAufgabe)
