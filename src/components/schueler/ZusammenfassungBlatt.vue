@@ -26,7 +26,7 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
       <div class="zb__nr">1</div>
       <h3>Die Rechnung für Figur 4</h3>
       <HoelzchenRaster form="quadrate" :figur="4" :skala="0.8" :gruppen="true" />
-      <div class="zb__teile" aria-label="Rechnung 3 mal 4 plus 1">
+      <div class="zb__teile" aria-label="Rechnung 3 ⋅ 4 + 1">
         <span class="zb__teil"><b>3</b><small>je Gruppe</small></span>
         <span class="zb__op">·</span>
         <span class="zb__teil"><b>4</b><small>Gruppen</small></span>

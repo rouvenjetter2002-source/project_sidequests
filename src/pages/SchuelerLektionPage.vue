@@ -547,7 +547,6 @@ async function kontrolleFertig() {
     <!-- Oben: wie viel ist schon bearbeitet -->
     <div class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
       <div class="lek__balken"><div class="lek__fuellung" :style="{ width: `${prozent}%` }"></div></div>
-      <div class="lek__leiste-text"><b>{{ prozent }} %</b> bearbeitet</div>
     </div>
 
     <!-- 1. Check-In -->
@@ -920,8 +919,6 @@ button { font-family: inherit; cursor: pointer; }
 .lek__leiste { display: flex; align-items: center; gap: var(--abstand-3); }
 .lek__balken { flex: 1; height: 12px; border-radius: 999px; background: var(--aufg-zweit-flaeche); overflow: hidden; }
 .lek__fuellung { height: 100%; border-radius: 999px; background: var(--aufg-richtig-2); transition: width 0.4s ease; }
-.lek__leiste-text { flex: none; font-size: 15px; font-weight: 600; color: var(--aufg-text-klein); }
-.lek__leiste-text b { color: var(--aufg-frage-text); font-weight: 700; }
 
 .lek__seite {
   position: relative; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 420px; padding: 28px 32px;
@@ -1049,7 +1046,6 @@ button { font-family: inherit; cursor: pointer; }
   .lek__seite { padding: 18px; min-height: 360px; }
   .lek__seite h2 { font-size: 28px; }
   .lek__weiter, .lek__zweit { width: 100%; min-width: 0; }
-  .lek__leiste-text { display: none; }
 }
 
 /* Üben: Rückmeldeleiste und Erklärungsfenster wie im Solo-Modus */
