@@ -49,3 +49,4 @@
 20261211_hub_papierkorb_statistik.sql
 20270102_fachfarben.sql
 20270103_hub_fortschritt_raster.sql
+20270104_hub_fortschritt_wahl.sql

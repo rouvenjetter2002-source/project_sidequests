@@ -42,7 +42,7 @@ export async function hubSoloStandLaden(klasseId: string): Promise<SoloZeile[]> 
 export type RasterSpalte =
   | { art: 'niveau'; lektion: Lektion }
   | { art: 'checkin'; lektion: Lektion }
-  | { art: 'grundlage'; lektion: Lektion; lernziel: string; name: string }
+  | { art: 'grundlage'; lektion: Lektion; lernziel: string; name: string; nr: number }
   | { art: 'kontrolle'; lektion: Lektion }
   | { art: 'solo'; thema: Thema }
 
@@ -64,7 +64,7 @@ export function lektionenVon(thema: Thema): Lektion[] {
   return LEKTIONEN.filter((l) => l.fachId === thema.fachId && l.themaId === thema.id)
 }
 
-/** Die Spalten eines Themas: pro Lektion Niveau, Check-In, eine Grundlage pro Lernziel, Lernkontrolle; dann Solo */
+/** Die Spalten eines Themas: Solo (gehört zu keiner Lektion, steht darum zuerst), dann pro Lektion Niveau, Check-In, eine Grundlage pro Lernziel, Lernkontrolle */
 export function rasterThema(thema: Thema): RasterThema {
   const lektionen = lektionenVon(thema).map((lektion) => {
     /* Grundlagen: jedes Lernziel, das in irgendeinem Niveau eine Grundlage hat (in der Reihenfolge der Lektion) */
@@ -72,7 +72,7 @@ export function rasterThema(thema: Thema): RasterThema {
     const spalten: RasterSpalte[] = [
       { art: 'niveau', lektion },
       { art: 'checkin', lektion },
-      ...mitGrundlage.map((lz) => ({ art: 'grundlage' as const, lektion, lernziel: lz, name: lernzielName(lz) })),
+      ...mitGrundlage.map((lz, i) => ({ art: 'grundlage' as const, lektion, lernziel: lz, name: lernzielName(lz), nr: i + 1 })),
       { art: 'kontrolle', lektion },
     ]
     return { lektion, spalten }
@@ -172,4 +172,25 @@ export function zelleVon(spalte: RasterSpalte, kindId: string, name: string, d: 
     return { art: bewertet(gut, stufen.length), haupt: `${gut}/${stufen.length}`, oben: 'Ziele', satz: `${name}: Lernkontrolle der ${ort}: ${gut} von ${stufen.length} Lernzielen erreicht.` }
   }
   return { art: 'leer', haupt: '', satz: `${name}: Lernkontrolle der ${ort} noch nicht gemacht.` }
+}
+
+/** Was die Lehrperson im Fortschritt zuletzt gewählt hat (pro Klasse gespeichert) */
+export interface FortschrittWahl {
+  fach: string | null
+  themen: string[]
+}
+
+export async function hubFortschrittWahlLaden(klasseId: string): Promise<FortschrittWahl> {
+  const { data, error } = await supabase().from('klassen').select('fortschritt_wahl').eq('id', klasseId).maybeSingle()
+  if (error || !data) return { fach: null, themen: [] }
+  const w = (data as { fortschritt_wahl: { fach?: unknown; themen?: unknown } | null }).fortschritt_wahl ?? {}
+  return {
+    fach: typeof w.fach === 'string' ? w.fach : null,
+    themen: Array.isArray(w.themen) ? w.themen.filter((t): t is string => typeof t === 'string').slice(0, 100) : [],
+  }
+}
+
+/** Wahl speichern. Klappt es nicht (zum Beispiel ohne Internet), bleibt die Anzeige trotzdem, wie gewählt. */
+export async function hubFortschrittWahlSpeichern(klasseId: string, wahl: FortschrittWahl): Promise<void> {
+  await supabase().from('klassen').update({ fortschritt_wahl: { fach: wahl.fach, themen: wahl.themen.slice(0, 100) } }).eq('id', klasseId)
 }

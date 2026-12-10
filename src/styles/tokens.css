@@ -130,6 +130,10 @@
   --raster-name-breite: 9.5rem;
   --raster-luecke: 4px;
   --raster-gruppen-abstand: 18px;
+  --raster-thema-abstand: 32px;
+  --raster-scroll-breite: 10px;
+  --raster-scroll-daumen: rgba(148, 178, 220, 0.28);
+  --raster-scroll-daumen-hover: rgba(148, 178, 220, 0.45);
   --raster-hoehe-max: calc(100vh - 15rem);
   --raster-radius: 9px;
   --raster-gut: linear-gradient(180deg, #3fbf7f 0%, #2f9e68 100%);
