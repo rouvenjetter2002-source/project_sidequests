@@ -360,8 +360,8 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .funke { position: absolute; left: 0; top: 0; width: var(--g); height: var(--g); border-radius: 30%; opacity: 0; animation: funke 0.9s cubic-bezier(0.15, 0.7, 0.3, 1) both; }
 
 /* Der Bruch */
-.bruch { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: center; column-gap: 16px; row-gap: 6px; }
-.bruch--eingabe { grid-template-columns: auto auto auto; }
+.bruch { position: relative; display: grid; grid-template-columns: auto; align-items: center; justify-items: center; row-gap: 6px; }
+.bruch--eingabe { grid-template-columns: auto auto; column-gap: 16px; }
 .feld { grid-column: 1; min-width: 96px; height: 78px; display: grid; place-items: center; border-radius: 14px; border: 3px dashed var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 56px; font-weight: 800; padding: 0; cursor: default; transition: border-color 0.2s, background 0.2s, transform 0.2s; }
 .feld:disabled { opacity: 1; }
 .feld--voll { border-style: solid; border-color: transparent; background: transparent; }
@@ -377,7 +377,9 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .feld--oben, .etikett--oben { grid-row: 1; }
 .strich { grid-row: 2; }
 .feld--unten, .etikett--unten { grid-row: 3; }
-.etikett { grid-column: 2; justify-self: start; font-size: 24px; font-weight: 700; animation: satz-rein 0.4s ease-out; }
+.etikett { position: absolute; left: 100%; margin-left: 18px; height: 78px; display: flex; align-items: center; white-space: nowrap; font-size: 24px; font-weight: 700; animation: satz-rein 0.4s ease-out; }
+.etikett--oben { top: 0; }
+.etikett--unten { bottom: 0; }
 .etikett--oben { color: var(--aufg-antwort-b-1); }
 .etikett--unten { color: var(--aufg-antwort-a-1); }
 .etikett--matt { opacity: 0.45; }
@@ -437,7 +439,7 @@ const aufgabeFrage = computed(() => props.daten.frage)
   .bs__buehne { gap: 18px; }
   .bs__bildfeld { width: 210px; height: 210px; }
   .feld, .bruch--eingabe .eingabe { min-width: 80px; width: 80px; height: 66px; font-size: 44px; }
-  .etikett { font-size: 19px; }
+  .etikett { font-size: 19px; height: 66px; margin-left: 12px; }
   .kk { min-width: 0; width: 100%; font-size: 20px; }
   .karten { width: 100%; flex-direction: row; }
   .kk { flex: 1; }
