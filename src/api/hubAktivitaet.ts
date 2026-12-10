@@ -206,7 +206,7 @@ export function aktivitaetText(e: AktivitaetEintrag, themen: Map<string, string>
   }
 }
 
-/** Kinder, die Hilfe brauchen: letzte Solo-Runde (ohne Stern) oder letzte Lernkontrolle unter 50 % */
+/** Kinder, deren letzte Solo-Runde (ohne Stern) oder letzte Lernkontrolle unter 50 % lag */
 export function kinderMitHilfe(
   solo: { schuelerId: string; richtig: number; gesamt: number; stern: boolean }[],
   lernen: { schuelerId: string; kontrolleZahlen: Record<string, { richtig: number; gesamt: number }> }[],

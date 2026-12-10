@@ -793,6 +793,10 @@ const MENUE: MenuePunkt[] = [
             <strong :class="b.betrag >= 0 ? 'plus' : 'minus'">{{ b.betrag >= 0 ? '+' : '−' }}{{ Math.abs(b.betrag).toLocaleString('de-CH') }}</strong>
           </li>
         </ul>
+        <RouterLink :to="`/lehrperson/klasse/${klasse.id}/kind/${kind.id}?reiter=verlauf`" class="alles-link">
+          Alles von {{ anzeigename(kind) }} ansehen
+          <AppIcon name="pfeil-rechts" :size="16" />
+        </RouterLink>
         <div class="knoepfe">
           <AppButton text="Schliessen" variante="sekundaer" @click="fensterOffen = false" />
         </div>
@@ -845,6 +849,20 @@ const MENUE: MenuePunkt[] = [
 </template>
 
 <style scoped>
+.alles-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  margin-top: var(--abstand-2);
+  color: var(--farbe-akzent);
+  font-weight: var(--gewicht-halbfett);
+  text-decoration: none;
+}
+
+.alles-link:hover {
+  text-decoration: underline;
+}
+
 .person__link {
   color: inherit;
   text-decoration: none;

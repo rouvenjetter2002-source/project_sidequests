@@ -166,11 +166,11 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
               :class="{ 'zahl--hilfe': zahlen.hilfe > 0, 'zahl--an': nurHilfe }"
               :aria-pressed="nurHilfe"
               :disabled="zahlen.hilfe === 0"
-              :title="zahlen.hilfe > 0 ? (nurHilfe ? 'Wieder alle zeigen' : 'Nur diese Kinder zeigen') : 'Niemand braucht gerade Hilfe'"
+              :title="zahlen.hilfe > 0 ? (nurHilfe ? 'Wieder alle zeigen' : 'Nur diese Kinder zeigen') : 'Niemand hatte zuletzt unter 50 %'"
               @click="nurHilfe = !nurHilfe"
             >
               <span class="zahl__wert">{{ zahlen.hilfe }}</span>
-              <span class="zahl__text">{{ zahlen.hilfe === 1 ? 'braucht' : 'brauchen' }} Hilfe</span>
+              <span class="zahl__text">zuletzt unter 50 %</span>
             </button>
           </li>
         </ul>
@@ -178,7 +178,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
 
       <div class="karte liste">
         <div class="liste__kopf">
-          <h2 class="titel">{{ nurHilfe ? 'Brauchen Hilfe' : 'Letzte Tätigkeit' }}</h2>
+          <h2 class="titel">{{ nurHilfe ? 'Zuletzt unter 50 %' : 'Letzte Tätigkeit' }}</h2>
           <button v-if="nurHilfe" type="button" class="textknopf" @click="nurHilfe = false">Alle zeigen</button>
           <span v-else class="leise klein">Aktualisiert sich von selbst</span>
         </div>
@@ -192,7 +192,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
               />
               <span class="zeile__name">
                 {{ anzeigename(z.kind) }}
-                <span v-if="hilfe.has(z.kind.id)" class="hilfe-marke" title="Letzte Runde oder Lernkontrolle unter 50 %">braucht Hilfe</span>
+                <span v-if="hilfe.has(z.kind.id)" class="hilfe-marke" title="Letzte Solo-Runde oder Lernkontrolle unter 50 %">unter 50 %</span>
               </span>
               <template v-if="z.a?.letzte">
                 <span class="zeile__was">
