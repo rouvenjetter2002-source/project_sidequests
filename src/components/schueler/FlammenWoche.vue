@@ -48,8 +48,9 @@ p { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-normal); }
   .woche { flex-direction: column; align-items: flex-start; gap: 14px; padding: 14px 16px 12px; }
   h2 { font-size: 18px; }
   p { font-size: 14px; }
-  .tage { gap: 8px; width: 100%; justify-content: space-between; }
-  .tag__flamme { width: 40px; height: 40px; }
+  .tage { gap: 4px; width: 100%; }
+  .tag { flex: 1 1 0; min-width: 0; }
+  .tag__flamme { width: min(40px, 100%); height: auto; aspect-ratio: 1; }
   .tag--an .tag__flamme img { width: 28px; height: 28px; }
   .tag__flamme img { width: 24px; height: 24px; }
 }
