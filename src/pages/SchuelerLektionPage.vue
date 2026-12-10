@@ -911,7 +911,7 @@ async function kontrolleFertig() {
 .lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
 button { font-family: inherit; cursor: pointer; }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
-.lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
+.lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
 .lek__beenden { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 10px; border: 1px solid var(--aufg-beenden-rand); background: var(--aufg-beenden-flaeche); color: var(--aufg-beenden-text); font-size: 18px; font-weight: 600; }
 .lek__beenden:hover { background: var(--aufg-zweit-flaeche); }
@@ -925,7 +925,7 @@ button { font-family: inherit; cursor: pointer; }
   border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten);
 }
 .lek__seite--mitte { align-items: center; justify-content: center; text-align: center; }
-.lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
+.lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
 .lek__seite p { margin: 0; font-size: 22px; font-weight: 500; color: var(--aufg-text-klein); }
 .lek__klein { font-size: 18px !important; }

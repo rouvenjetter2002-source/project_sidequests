@@ -1367,7 +1367,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--aufg-fach);
+  color: var(--k1, var(--aufg-fach));
 }
 .titelzeile__thema {
   margin: 2px 0 0;

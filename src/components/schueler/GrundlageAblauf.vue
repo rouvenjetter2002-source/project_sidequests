@@ -551,7 +551,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
 <style scoped>
 .ga { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 640px; padding: 28px 32px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
-.ga__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-fach); }
+.ga__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .ga__titel { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-text-leise); }
 .ga__lehr { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 2px dashed var(--aufg-gold-rand); }
 .ga__lehr-name { font-weight: 700; color: var(--aufg-gold-text); }
