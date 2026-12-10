@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { zelle } from '../../api'
 import type { ErklaerungsBruchSchreiben } from '../../api'
 
-const props = defineProps<{ daten: ErklaerungsBruchSchreiben }>()
+const props = defineProps<{ daten: ErklaerungsBruchSchreiben; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
 const R = 86
@@ -58,7 +58,7 @@ const alleGezaehlt = computed(() => gezaehlt.value.length >= props.daten.n)
 const alleGefaerbt = computed(() => gefaerbtGezaehlt.value.length >= props.daten.k)
 const bruchFertig = computed(() => platziert.value.z && platziert.value.n)
 
-const geschafft = computed(() => [alleGezaehlt.value, alleGefaerbt.value, bruchFertig.value, zeigeLoesung.value][schritt.value])
+const geschafft = computed(() => !!props.ohneSperre || [alleGezaehlt.value, alleGefaerbt.value, bruchFertig.value, zeigeLoesung.value][schritt.value])
 const aufforderung = computed(() => [
   'Tippe zuerst alle Teile an.',
   'Tippe zuerst alle gefärbten Teile an.',

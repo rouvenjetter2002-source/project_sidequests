@@ -947,6 +947,11 @@ function taste(e: KeyboardEvent) {
     }
     return
   }
+  if (erklaerungOffen.value && e.key === 'Escape' && !erklaerungNoetig.value) {
+    e.preventDefault()
+    erklaerungOffen.value = false
+    return
+  }
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !runde.value) return
   const ziel = e.target as HTMLElement | null
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
@@ -1294,8 +1299,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Erklärung nach einer falschen Antwort -->
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
-        <div class="erklaerung">
-          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" @fertig="verstanden" />
+        <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }">
+          <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
         </div>
       </div>
     </section>
@@ -1782,7 +1790,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   overflow-y: auto;
   background: var(--aufg-schleier);
 }
+.erklaerung__zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
+.erklaerung__zu:hover { background: var(--aufg-zweit-flaeche); }
+.erklaerung--schliessbar :deep(.punkte) { margin-right: 46px; }
 .erklaerung {
+  position: relative;
   width: min(900px, 100%);
   box-sizing: border-box;
   padding: 18px 26px;

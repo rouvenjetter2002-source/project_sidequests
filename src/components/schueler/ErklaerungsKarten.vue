@@ -26,7 +26,8 @@ import { MINDESTENS, bildDauer, erweiternDauer, addierenDauer, rechnenDauer, gle
 /** faktor: 1 = Countdown so lang wie die Animation der Karte (später pro Klasse einstellbar) */
 /** kurz: nur die Merke-Karte (für Kinder, die die Erklärung dieser Aufgabenart schon kennen) */
 /** modus «tafel»: Die Lehrperson klickt weiter und meldet die Karte. «zuschauer»: nur ansehen, die Karte kommt von aussen (karteExtern). */
-const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean; modus?: 'tafel' | 'zuschauer'; karteExtern?: number }>()
+/** ohneSperre: «Weiter» ist nicht gesperrt (zum Beispiel wenn das Kind die Erklärung freiwillig ansieht) */
+const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boolean; modus?: 'tafel' | 'zuschauer'; karteExtern?: number; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: []; karte: [nr: number] }>()
 
 /** Erklärung zum Mitmachen (Kinder in der Aufgabe). Tafel, Zuschauer und «kurz» zeigen weiter nur den Merksatz. */
@@ -46,7 +47,7 @@ watch(karte, (k) => { if (props.modus === 'tafel') emit('karte', k) })
 /* Countdown: zählt nur Zeit, in der die Seite sichtbar ist */
 const fortschritt = ref(0)
 const freiBis = ref(-1)
-const frei = computed(() => fortschritt.value >= 1)
+const frei = computed(() => !!props.ohneSperre || fortschritt.value >= 1)
 /** Gemessene Länge der Animationen auf der Karte (Sekunden). Der Countdown endet genau, wenn die letzte Animation fertig ist. */
 const kartenElement = ref<HTMLElement | null>(null)
 const gemessen = ref<number | null>(null)
@@ -122,7 +123,7 @@ const UMFANG = 2 * Math.PI * 15
 </script>
 
 <template>
-  <BruchSchreibenErklaerung v-if="mitmachen && erklaerung.bruchSchreiben" :daten="erklaerung.bruchSchreiben" @fertig="emit('fertig')" />
+  <BruchSchreibenErklaerung v-if="mitmachen && erklaerung.bruchSchreiben" :daten="erklaerung.bruchSchreiben" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <div v-else class="erk">
     <div class="erk__kopf">
       <h3 id="erklaerung-titel">Erklärung</h3>
