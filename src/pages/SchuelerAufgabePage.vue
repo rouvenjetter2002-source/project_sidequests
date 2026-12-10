@@ -259,7 +259,7 @@ const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
 /* Die Lehrperson hat unendlich Coins */
-const kontostand = computed(() => (lehrpersonModus.value ? 999999 : start?.value?.schueler.coins ?? 0))
+const kontostand = computed(() => (lehrpersonModus.value || vorschau.value ? 999999 : start?.value?.schueler.coins ?? 0))
 const coinsProAufgabe = computed(() => (uebung.value ? 1 : (runde.value?.stufe ?? 1)))
 const hinweisPreis = computed(() => Math.max(1, Math.floor((runde.value?.stufe ?? 1) / 2)))
 const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').length)
@@ -275,6 +275,32 @@ const keinSternMehr = computed(() => !uebung.value && !runde.value?.istMix && !s
 const hinweisKostetStern = computed(() => sternMoeglich.value && hinweiseRunde.value + hinweisZaehlt.value > (runde.value?.hinweiseFrei ?? 1))
 /** Der Hinweis würde den Stern kosten: erst nach einem zweiten Tippen wird er wirklich gekauft */
 const hinweisWarnung = ref(false)
+/* Vorschau im Editor der Lehrperson: genau diese Seite, aber mit einer einzigen Aufgabe aus dem Editor.
+   Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
+const vorschau = computed(() => route.meta.vorschau === true)
+interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe'] }
+const vorschauDaten = ref<VorschauDaten | null>(null)
+function vorschauRunde(d: VorschauDaten): Runde {
+  return {
+    fachId: 'vorschau', fachName: d.fachName, themaName: d.themaName, farbe: d.farbe, stufe: d.aufgabe.stufe,
+    aufgaben: [d.aufgabe], vorrat: [], sicherheit: 'normal', erklaerungFaktor: 1, erklaerungPflicht: 'immer',
+    erklaerungGesehen: [], figur: null, hintergrund: null, fortschritt: 'leiste', effekt: 'keiner', coins: 0, sternAb: 100,
+    hinweiseFrei: 1, alleGeloest: false, istMix: false,
+  }
+}
+function vorschauNachricht(e: MessageEvent) {
+  if (e.origin !== window.location.origin || e.source !== window.parent) return
+  const d = e.data as { typ?: string } & Partial<VorschauDaten>
+  if (d?.typ !== 'sidequests-vorschau' || !d.aufgabe) return
+  vorschauDaten.value = { aufgabe: d.aufgabe, fachName: d.fachName ?? '', themaName: d.themaName ?? '', farbe: d.farbe ?? 'mathe' }
+  void laden()
+}
+onMounted(() => {
+  if (!vorschau.value) return
+  window.addEventListener('message', vorschauNachricht)
+  window.parent.postMessage({ typ: 'sidequests-vorschau-bereit' }, window.location.origin)
+})
+onBeforeUnmount(() => window.removeEventListener('message', vorschauNachricht))
 const nurVorlage = computed(() => (typeof route.query.vorlage === 'string' ? route.query.vorlage : undefined))
 const nurStufe = computed(() => {
   const n = typeof route.query.stufe === 'string' ? Number(route.query.stufe) : 0
@@ -312,6 +338,9 @@ async function laden() {
         gegnerPunkte.value = liveIchBinH.value ? d.punkteG : d.punkteH
       }
     }
+  } else if (vorschau.value) {
+    r = vorschauDaten.value ? vorschauRunde(vorschauDaten.value) : null
+    if (!r) return
   } else {
     r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value)
   }
@@ -735,7 +764,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   nextTick(() => {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
-  const neu = await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
+  const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
   if (richtig) {
     muenzenFliegen(quelle, coins)
     zaehle(neu, 650, 700)
@@ -750,12 +779,12 @@ async function hinweisKaufen() {
     return
   }
   hinweisWarnung.value = false
-  const neu = lehrpersonModus.value ? kontostand.value : await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
+  const neu = lehrpersonModus.value || vorschau.value ? kontostand.value : await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
   if (neu === null) {
     zuWenig.value = true
     return
   }
-  if (!lehrpersonModus.value) zaehle(neu, 0, 400)
+  if (!lehrpersonModus.value && !vorschau.value) zaehle(neu, 0, 400)
   hinweiseRunde.value += hinweisZaehlt.value
   hinweiseDa.value += 1
 }
@@ -805,6 +834,11 @@ function fehlerDerRunde(r: { aufgaben: { id: string; vorlage?: string; frage: st
 async function abschliessen() {
   const r = runde.value
   if (!r) return
+  /* Vorschau: nach der Aufgabe beginnt sie von vorne */
+  if (vorschau.value) {
+    void laden()
+    return
+  }
   if (duell.value && liveId.value) {
     stoppeZeit()
     phase.value = 'ende'
@@ -1008,11 +1042,13 @@ async function verstanden() {
   if (erklaerungGelesen.value || !r || !a) return
   erklaerungGelesen.value = true
   const art = a.vorlage ?? a.themaId
+  if (vorschau.value) return
   await api.erklaerungVerstanden(testSchuelerId.value, art)
   if (!r.erklaerungGesehen.includes(art)) r.erklaerungGesehen.push(art)
 }
 
 function beenden() {
+  if (vorschau.value) return void laden()
   router.push(fachLink.value)
 }
 /** Nochmals gegeneinander: zurück zur Auswahl (eine neue Einladung) */
@@ -1223,8 +1259,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__trenner" />
           <div class="leiste__text">
             <span v-if="feedbackText" class="leiste__feedback" :style="{ fontSize: `${feedbackFaktor}em` }"><BruchText :text="feedbackText" /></span>
-            <template v-else-if="richtigGewaehlt">Das stimmt<template v-if="aufgabe.antworten[aufgabe.richtig].text">: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>.</template>
-            <template v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</template>
+            <!-- Ein einziges Stück, sonst setzt die Leiste Abstände zwischen Wörter und Punkt -->
+            <span v-else-if="richtigGewaehlt">Das stimmt<template v-if="aufgabe.antworten[aufgabe.richtig].text">: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>.</span>
+            <span v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</span>
           </div>
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>

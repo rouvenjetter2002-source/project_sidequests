@@ -1,80 +1,45 @@
 <script setup lang="ts">
-/* Vorschau einer Aufgabe (alle Aufgabenarten), so wie ein Kind sie sieht. Man kann sie ausprobieren. */
-import { computed, ref, watch } from 'vue'
+/*
+ * Vorschau einer Aufgabe: hier läuft die echte Aufgabenseite der Kinder (in einem kleinen Fenster).
+ * So sieht die Lehrperson genau das, was das Kind sieht, und kann es ausprobieren.
+ * Die Aufgabe kommt aus dem Formular und wird mit derselben Umwandlung wie für die Kinder vorbereitet.
+ */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AppIcon from '../../icons/AppIcon.vue'
-import ArtAufgabe from '../aufgaben/ArtAufgabe.vue'
-import { hubBildAdressen, liesZahl, neuFehler, neuZuDb, type NeueArtId, type Pruefung, STIMMT_ANTWORTEN, stimmtRichtig, zahlMitEinheit, zahlStimmt, type AufgabenEntwurf } from '../../api'
+import { eigeneAufgabeZuAufgabe, entwurfAlsZeile, hubBildAdressen, istNeueArt, neuFehler, type AufgabenEntwurf, type KursFarbe } from '../../api'
 
-const props = defineProps<{ entwurf: AufgabenEntwurf }>()
+const props = defineProps<{
+  entwurf: AufgabenEntwurf
+  /** Name und Farbe des Kurses und Name des Themas (wie beim Kind oben auf der Seite) */
+  kursName?: string
+  themaName?: string
+  farbe?: string
+  /** Im Fenster mit eigenem Titel: den Titel hier weglassen */
+  ohneTitel?: boolean
+}>()
 
-const BUCHSTABEN = ['A', 'B', 'C', 'D', 'E', 'F']
-/* Die Kinder haben bei jeder Antwort nur einen Versuch */
-const versuche = ref<number[]>([])
-const hinweiseOffen = ref(0)
+/* So gross ist das Fenster des Kindes (ein üblicher Laptop). Es wird auf die Breite der Spalte verkleinert. */
+const ansichten = {
+  computer: { breite: 1280, hoehe: 800, text: 'Computer' },
+  handy: { breite: 390, hoehe: 780, text: 'Handy' },
+} as const
+type Ansicht = keyof typeof ansichten
+const ansicht = ref<Ansicht>('computer')
+const virtuell = computed(() => ansichten[ansicht.value])
 
-const istStimmt = computed(() => props.entwurf.art === 'stimmt')
-const antworten = computed(() => (istStimmt.value ? STIMMT_ANTWORTEN : props.entwurf.antworten))
-const richtig = computed(() => (istStimmt.value ? stimmtRichtig(props.entwurf.stimmt) : props.entwurf.richtig))
-
-/* «Zahl eingeben»: die Kinder tippen eine Zahl (Punkt und Komma gelten beide) */
-const istZahl = computed(() => props.entwurf.art === 'zahl')
-const zahlEingabe = ref('')
-const zahlErgebnis = ref<{ richtig: boolean; text: string } | null>(null)
-const zahlMeldung = ref('')
-const richtigeZahl = computed(() => (liesZahl(props.entwurf.zahlWert) === null ? '' : zahlMitEinheit(liesZahl(props.entwurf.zahlWert) as number, props.entwurf.zahlEinheit)))
-
-watch(zahlEingabe, (v) => {
-  const sauber = v.replace(/[^0-9.,-]/g, '')
-  if (sauber !== v) zahlEingabe.value = sauber
-  zahlMeldung.value = ''
+const router = useRouter()
+const adresse = router.resolve('/schueler/vorschau').href
+const fenster = ref<HTMLIFrameElement | null>(null)
+const rahmen = ref<HTMLElement | null>(null)
+const platz = ref(0)
+const massstab = computed(() => (platz.value > 0 ? Math.min(1, platz.value / virtuell.value.breite) : 0))
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!rahmen.value) return
+  beobachter = new ResizeObserver(([e]) => (platz.value = e.contentRect.width))
+  beobachter.observe(rahmen.value)
 })
-
-function pruefenZahl() {
-  if (zahlErgebnis.value) return
-  const eingabe = liesZahl(zahlEingabe.value)
-  if (eingabe === null) {
-    zahlMeldung.value = 'Bitte gib eine Zahl ein.'
-    return
-  }
-  const wert = liesZahl(props.entwurf.zahlWert)
-  if (wert === null) {
-    zahlMeldung.value = 'Trage zuerst links die richtige Zahl ein.'
-    return
-  }
-  const toleranz = liesZahl(props.entwurf.zahlToleranz) ?? 0
-  if (zahlStimmt(eingabe, wert, toleranz)) {
-    zahlErgebnis.value = { richtig: true, text: '' }
-    return
-  }
-  const bekannt = props.entwurf.zahlFehler.find((f) => liesZahl(f.wert) === eingabe)
-  zahlErgebnis.value = { richtig: false, text: bekannt?.text.trim() ?? '' }
-}
-
-/* Die 8 weiteren Arten: der Baustein ArtAufgabe prüft selbst, hier steht nur das Ergebnis */
-const istNeu = computed(() => !!props.entwurf.neu)
-const neuErgebnis = ref<Pruefung | null>(null)
-const artKey = ref(0)
-const neuLeer = computed(() => (props.entwurf.neu ? Object.keys(neuFehler(props.entwurf.neu)).length > 0 : true))
-const neuInhalt = computed(() => (props.entwurf.neu && !neuLeer.value ? neuZuDb(props.entwurf.neu) : null))
-const neuBild = computed(() => (bildUrl.value && props.entwurf.bild ? { url: bildUrl.value, alt: props.entwurf.bild.alt } : null))
-
-const fertig = computed(() => (istNeu.value ? neuErgebnis.value !== null : istZahl.value ? zahlErgebnis.value !== null : versuche.value.length >= 1))
-const geloest = computed(() => (istNeu.value ? neuErgebnis.value?.richtig === true : istZahl.value ? zahlErgebnis.value?.richtig === true : versuche.value.includes(richtig.value)))
-
-function waehle(i: number) {
-  if (fertig.value) return
-  versuche.value = [...versuche.value, i]
-}
-
-function nochmals() {
-  versuche.value = []
-  zahlEingabe.value = ''
-  zahlErgebnis.value = null
-  zahlMeldung.value = ''
-  neuErgebnis.value = null
-  artKey.value++
-  hinweiseOffen.value = 0
-}
 
 /* Bilder vom Speicher (nur Adressen, die Bilder selbst lädt der Browser) */
 const adressen = ref(new Map<string, string>())
@@ -91,89 +56,109 @@ watch(
   },
   { immediate: true },
 )
-const bildUrl = computed(() => (props.entwurf.bild ? adressen.value.get(props.entwurf.bild.pfad) : undefined))
-const erklaerungBildUrl = computed(() => (props.entwurf.erklaerungBild ? adressen.value.get(props.entwurf.erklaerungBild.pfad) : undefined))
 
-/* Ändert die Lehrperson etwas, beginnt das Ausprobieren von vorn */
+/* Noch nicht alles ausgefüllt: die Aufgabe kann das Kind so noch nicht lösen */
+const fehlt = computed(() => {
+  const e = props.entwurf
+  if (istNeueArt(e.art)) {
+    if (!e.neu || Object.keys(neuFehler(e.neu)).length > 0) return 'Fülle links alle Felder aus. Dann erscheint hier die Aufgabe.'
+    if (e.art === 'bildstelle' && !(e.bild && adressen.value.get(e.bild.pfad))) return 'Lade links ein Bild hoch. Dann erscheint hier die Aufgabe.'
+  }
+  return ''
+})
+
+function aufgabeJetzt() {
+  if (fehlt.value) return null
+  const zeile = entwurfAlsZeile(props.entwurf, 'vorschau')
+  const a = eigeneAufgabeZuAufgabe(zeile, 'vorschau', adressen.value)
+  if (!a) return null
+  /* Platzhalter, solange die Frage leer ist */
+  if (!a.frage.trim()) a.frage = props.entwurf.art === 'stimmt' ? 'Hier steht die Aussage.' : 'Hier steht die Frage.'
+  return a
+}
+
+let bereit = false
+function senden() {
+  const ziel = fenster.value?.contentWindow
+  const aufgabe = aufgabeJetzt()
+  if (!ziel || !bereit || !aufgabe) return
+  ziel.postMessage(
+    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: props.kursName ?? 'Mein Kurs', themaName: props.themaName ?? 'Thema', farbe: (props.farbe ?? 'mathe') as KursFarbe })),
+    window.location.origin,
+  )
+}
+
+function nachricht(e: MessageEvent) {
+  if (e.origin !== window.location.origin || e.source !== fenster.value?.contentWindow) return
+  if ((e.data as { typ?: string })?.typ !== 'sidequests-vorschau-bereit') return
+  bereit = true
+  senden()
+}
+onMounted(() => window.addEventListener('message', nachricht))
+onBeforeUnmount(() => {
+  window.removeEventListener('message', nachricht)
+  beobachter?.disconnect()
+  clearTimeout(warte)
+})
+
+/* Beim Tippen: kurz warten, dann die Aufgabe neu schicken (sie beginnt dabei von vorn) */
+let warte = 0
 watch(
-  () => JSON.stringify(props.entwurf),
-  () => nochmals(),
+  () => [JSON.stringify(props.entwurf), adressen.value],
+  () => {
+    clearTimeout(warte)
+    warte = window.setTimeout(senden, 350)
+  },
 )
+
+/* Neu laden: wichtig beim Wechsel zwischen Computer und Handy (die Seite richtet sich beim Start ein) */
+const schluessel = ref(0)
+function nochmals() {
+  senden()
+}
+function ansichtWaehlen(a: Ansicht) {
+  if (ansicht.value === a) return
+  ansicht.value = a
+  bereit = false
+  schluessel.value++
+}
 </script>
 
 <template>
   <div class="vorschau" aria-label="Vorschau für Kinder">
-    <p class="vorschau__titel">So sieht es das Kind <span class="leise">(zum Ausprobieren anklicken)</span></p>
-    <div class="karte">
-      <p class="frage">{{ entwurf.frage.trim() || (istStimmt ? 'Hier steht die Aussage.' : 'Hier steht die Frage.') }}</p>
-      <img v-if="bildUrl" :src="bildUrl" :alt="entwurf.bild?.alt ?? ''" class="bild" />
-      <ArtAufgabe
-        v-if="istNeu && neuInhalt && (entwurf.art !== 'bildstelle' || neuBild)"
-        :key="artKey"
-        :art="entwurf.art as NeueArtId"
-        :inhalt="neuInhalt"
-        :bild="entwurf.art === 'bildstelle' ? neuBild : null"
-        @abgeben="neuErgebnis = $event"
-      />
-      <p v-else-if="istNeu" class="leise">{{ entwurf.art === 'bildstelle' && !entwurf.bild ? 'Lade zuerst ein Bild hoch und klicke links auf die richtige Stelle.' : 'Fülle zuerst die Felder links aus, dann kannst du es hier ausprobieren.' }}</p>
-      <div v-else-if="istZahl" class="zahl-eingabe">
-        <input
-          v-model="zahlEingabe"
-          class="zahl-eingabe__feld"
-          :class="{ 'zahl-eingabe__feld--richtig': zahlErgebnis?.richtig, 'zahl-eingabe__feld--falsch': zahlErgebnis && !zahlErgebnis.richtig }"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          maxlength="12"
-          :disabled="fertig"
-          aria-label="Deine Zahl"
-          @keydown.enter.prevent="pruefenZahl"
-        />
-        <span v-if="entwurf.zahlEinheit.trim()" class="zahl-eingabe__einheit">{{ entwurf.zahlEinheit.trim() }}</span>
-        <button type="button" class="zahl-eingabe__knopf" :disabled="fertig || zahlEingabe === ''" @click="pruefenZahl">Prüfen</button>
-      </div>
-      <p v-if="zahlMeldung" class="rueckmeldung rueckmeldung--falsch" role="alert">{{ zahlMeldung }}</p>
-      <div v-else-if="!istZahl && !istNeu" class="antworten">
+    <div class="kopf">
+      <p class="titel">{{ ohneTitel ? '' : 'So sieht es das Kind' }}</p>
+      <div class="wahl" role="group" aria-label="Gerät">
         <button
-          v-for="(a, i) in antworten"
-          :key="i"
+          v-for="(a, id) in ansichten"
+          :key="id"
           type="button"
-          class="antwort"
-          :class="{
-            'antwort--richtig': fertig && i === richtig,
-            'antwort--falsch': versuche.includes(i) && i !== richtig,
-          }"
-          :disabled="fertig || versuche.includes(i)"
-          @click="waehle(i)"
+          class="wahl__knopf"
+          :class="{ 'wahl__knopf--aktiv': ansicht === id }"
+          :aria-pressed="ansicht === id"
+          @click="ansichtWaehlen(id)"
         >
-          <span class="antwort__buchstabe">{{ BUCHSTABEN[i] }}</span>
-          <span class="antwort__text">{{ a.trim() || '…' }}</span>
+          {{ a.text }}
         </button>
       </div>
-
-      <p v-if="geloest" class="rueckmeldung rueckmeldung--richtig" role="status">
-        <AppIcon name="haken" :size="18" />
-        Richtig!
-      </p>
-      <div v-else-if="fertig" class="erklaerung" role="status">
-        <strong>Erklärung</strong>
-        <p v-if="istNeu && neuErgebnis?.rueck">{{ neuErgebnis.rueck }}</p>
-        <p v-if="istZahl && zahlErgebnis?.text">{{ zahlErgebnis.text }}</p>
-        <p v-if="istZahl && richtigeZahl">Richtig ist: {{ richtigeZahl }}.</p>
-        <p>{{ entwurf.erklaerung.trim() || 'Hier steht die Erklärung.' }}</p>
-        <img v-if="erklaerungBildUrl" :src="erklaerungBildUrl" :alt="entwurf.erklaerungBild?.alt ?? ''" class="bild" />
-      </div>
-
-      <div v-if="entwurf.hinweise.length && !fertig" class="hinweise">
-        <p v-for="(h, i) in entwurf.hinweise.slice(0, hinweiseOffen)" :key="i" class="hinweis">💡 {{ h.trim() || '…' }}</p>
-        <button v-if="hinweiseOffen < entwurf.hinweise.length" type="button" class="textknopf" @click="hinweiseOffen++">
-          Hinweis {{ hinweiseOffen + 1 }} ansehen
-        </button>
-      </div>
-
-      <button v-if="versuche.length || zahlErgebnis || neuErgebnis" type="button" class="textknopf nochmals" @click="nochmals">Nochmals ausprobieren</button>
+      <button type="button" class="nochmals" title="Aufgabe nochmals von vorne" @click="nochmals">
+        <AppIcon name="verlauf" :size="16" />
+        Nochmals
+      </button>
     </div>
-    <p v-if="!istStimmt && !istNeu && entwurf.mischen" class="leise klein">Die Kinder sehen die Antworten in zufälliger Reihenfolge.</p>
+    <div ref="rahmen" class="rahmen" :style="{ height: `${virtuell.hoehe * massstab}px`, maxWidth: `${virtuell.breite}px` }">
+      <iframe
+        v-if="massstab > 0"
+        ref="fenster"
+        :key="schluessel"
+        :src="adresse"
+        title="Vorschau: die Aufgabe, wie das Kind sie sieht"
+        class="fenster"
+        :style="{ width: `${virtuell.breite}px`, height: `${virtuell.hoehe}px`, transform: `scale(${massstab})` }"
+      />
+      <p v-if="fehlt" class="fehlt">{{ fehlt }}</p>
+    </div>
+    <p class="leise">Zum Ausprobieren anklicken. Es wird nichts gespeichert.<template v-if="entwurf.art === 'auswahl' && entwurf.mischen"> Beim Kind ist die Reihenfolge der Antworten gemischt.</template></p>
   </div>
 </template>
 
@@ -188,205 +173,95 @@ watch(
   margin: 0;
 }
 
-.vorschau__titel {
+.kopf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
+}
+
+.titel {
   font-weight: var(--gewicht-halbfett);
+  margin-right: auto !important;
+}
+
+.wahl {
+  display: inline-flex;
+  padding: var(--abstand-1);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-feld);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+}
+
+.wahl__knopf,
+.nochmals {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  padding: var(--abstand-1) var(--abstand-3);
+  border: 0;
+  border-radius: var(--radius-rund);
+  background: transparent;
+  color: var(--farbe-text-leise);
+  font: inherit;
+  font-size: var(--text-klein);
+  cursor: pointer;
+}
+
+.wahl__knopf--aktiv {
+  background: var(--farbe-menue-aktiv);
+  color: var(--farbe-text);
+}
+
+.nochmals {
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  background: var(--farbe-feld);
+  color: var(--farbe-text);
+}
+
+.wahl__knopf:hover,
+.nochmals:hover {
+  background: var(--farbe-zeile-hover);
+}
+
+.wahl__knopf:focus-visible,
+.nochmals:focus-visible {
+  outline: var(--linie-aktiv) solid var(--farbe-fokus);
+  outline-offset: var(--linie-mittel);
+}
+
+.rahmen {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  box-shadow: var(--schatten-flaeche);
+  background: var(--farbe-feld);
+}
+
+.fenster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.fehlt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--abstand-5);
+  text-align: center;
+  background: var(--farbe-feld);
+  backdrop-filter: blur(var(--unschaerfe-kopf));
 }
 
 .leise {
   color: var(--farbe-text-leise);
-  font-weight: normal;
-}
-
-.klein {
   font-size: var(--text-klein);
-}
-
-.karte {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-4);
-  padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
-  background: var(--farbe-seite);
-}
-
-.frage {
-  font-size: var(--text-gross);
-  font-weight: var(--gewicht-halbfett);
-  overflow-wrap: anywhere;
-}
-
-.zahl-eingabe {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-}
-
-.zahl-eingabe__feld {
-  width: var(--zahl-feld-breite);
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text);
-  font: inherit;
-  font-size: var(--text-titel);
-  text-align: center;
-}
-
-.zahl-eingabe__feld:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
-}
-
-.zahl-eingabe__feld--richtig {
-  border-color: var(--farbe-ok);
-}
-
-.zahl-eingabe__feld--falsch {
-  border-color: var(--farbe-fehler);
-}
-
-.zahl-eingabe__einheit {
-  color: var(--farbe-text-leise);
-  font-size: var(--text-titel);
-}
-
-.zahl-eingabe__knopf {
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-4);
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--farbe-akzent);
-  color: var(--farbe-auf-akzent);
-  font: inherit;
-  font-weight: var(--gewicht-halbfett);
-  cursor: pointer;
-}
-
-.zahl-eingabe__knopf:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.zahl-eingabe__knopf:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
-}
-
-.antworten {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--abstand-2);
-}
-
-.antwort {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-  min-height: var(--hoehe-bedienelement);
-  padding: var(--abstand-2) var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.antwort:hover:not(:disabled) {
-  border-color: var(--farbe-akzent-dunkel);
-}
-
-.antwort:disabled {
-  cursor: default;
-}
-
-.antwort:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
-}
-
-.antwort__buchstabe {
-  flex: none;
-  color: var(--farbe-text-leise);
-  font-weight: var(--gewicht-fett);
-}
-
-.antwort__text {
-  overflow-wrap: anywhere;
-}
-
-.antwort--richtig {
-  border-color: var(--farbe-ok);
-  box-shadow: inset 0 0 0 var(--linie-duenn) var(--farbe-ok);
-}
-
-.antwort--falsch {
-  border-color: var(--farbe-fehler);
-  opacity: 0.7;
-}
-
-.rueckmeldung {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  font-weight: var(--gewicht-halbfett);
-}
-
-.rueckmeldung--richtig {
-  color: var(--farbe-ok);
-}
-
-.rueckmeldung--falsch {
-  color: var(--farbe-warn);
-}
-
-.erklaerung {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-1);
-  padding: var(--abstand-3);
-  border-left: var(--kurs-streifen) solid var(--farbe-akzent);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
-}
-
-.hinweise {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--abstand-2);
-}
-
-.hinweis {
-  color: var(--farbe-text-leise);
-}
-
-.textknopf {
-  min-height: var(--hoehe-bedienelement-klein);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--farbe-akzent);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.nochmals {
-  align-self: flex-start;
-}
-.bild {
-  display: block;
-  align-self: center;
-  max-width: 100%;
-  max-height: var(--bild-vorschau-hoehe);
-  margin: 0 auto;
-  border-radius: var(--radius-klein);
-  object-fit: contain;
 }
 </style>

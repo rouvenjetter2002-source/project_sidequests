@@ -336,6 +336,9 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
         :titel="bearbeitung.titel"
         :laeuft="speichertGerade"
         :fehler="speicherFehler"
+        :kurs-name="kurs?.name"
+        :thema-name="thema?.name"
+        :farbe="kurs?.farbe"
         class="editor"
         @speichern="speichern"
         @abbrechen="editorSchliessen"
@@ -395,7 +398,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
     </template>
 
     <AppModal v-model:offen="vorschauOffen" titel="So sieht es das Kind" breite="breit">
-      <HubAufgabeVorschau v-if="vorschau" :key="vorschau.id" :entwurf="vorschau" />
+      <HubAufgabeVorschau v-if="vorschau" :key="vorschau.id" :entwurf="vorschau" :kurs-name="kurs?.name" :thema-name="thema?.name" :farbe="kurs?.farbe" ohne-titel />
     </AppModal>
 
     <AppModal v-model:offen="vieleOffen" titel="Viele Aufgaben einfügen" breite="breit">

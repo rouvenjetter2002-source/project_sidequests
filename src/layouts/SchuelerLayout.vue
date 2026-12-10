@@ -221,19 +221,20 @@ const hilfeOffen = ref(false)
 const kontoOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
-const coinsText = (n: number) => (lehrpersonModus.value ? '∞' : n.toLocaleString('de-CH').replace(/'/g, '’'))
+/* In der Vorschau im Editor: ein Beispiel-Kontostand, wie ihn ein Kind hätte */
+const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.value ? '∞' : n.toLocaleString('de-CH').replace(/'/g, '’'))
 </script>
 
 <template>
   <div ref="aussenEl" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :style="buehneStil">
-    <header class="kopf">
+    <header class="kopf" :inert="route.meta.vorschau === true || undefined">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
         <LogoMarke :size="34" />
         <span>Sidequests</span>
       </button>
 
-      <button v-if="!kind" type="button" class="testband" @click="gehe('/lehrperson/testen')">
+      <button v-if="!kind && !route.meta.vorschau" type="button" class="testband" @click="gehe('/lehrperson/testen')">
         {{ lehrpersonModus ? 'Du testest als Lehrperson' : 'Du testest als Test-Kind' }} · Zurück zum Lehrer-Hub
       </button>
 
