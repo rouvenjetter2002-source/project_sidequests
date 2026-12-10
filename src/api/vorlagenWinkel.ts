@@ -689,11 +689,260 @@ export function winkelUhrGradAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   return ergebnis
 }
 
-/** Alle Aufgaben des Themas (bisher Level 1 und 2) */
+/* ---------------- Level 3: Winkel an Geraden ---------------- */
+
+const BLAU = '#2f5c9e'
+const BLAU_HELL = '#dbeafe'
+
+interface Sektor { start: number; weite: number; art: 'gegeben' | 'gesucht'; text: string }
+
+/** Strahlen ab einem Punkt (Richtungen in Grad) und gefärbte Winkel mit Beschriftung */
+function strahlenSvg(richtungen: number[], sektoren: Sektor[]): string {
+  const v: Punkt = [0, 0]
+  const L = 130
+  const teile: string[] = []
+  const punkte: Punkt[] = [v]
+  for (const s of sektoren) {
+    const r = s.weite < 40 ? 46 : 36
+    teile.push(sektor(v, s.start, s.weite, r, s.art === 'gesucht' ? ORANGE_HELL : BLAU_HELL, s.art === 'gesucht' ? LINIE : BLAU))
+    const abstand = s.weite < 40 ? 78 : s.weite < 70 ? 66 : 58
+    const t = hin(v, s.start + s.weite / 2, abstand)
+    teile.push(`<text x="${t[0].toFixed(1)}" y="${(t[1] + 7).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="${s.art === 'gesucht' ? '#9a5b00' : BLAU}">${s.text}</text>`)
+    punkte.push([t[0] - 24, t[1] - 14], [t[0] + 24, t[1] + 12])
+  }
+  for (const d of richtungen) {
+    const e = hin(v, d, L)
+    punkte.push(e)
+    teile.push(`<line x1="0" y1="0" x2="${e[0].toFixed(1)}" y2="${e[1].toFixed(1)}" stroke="${LINIE}" stroke-width="4.5" stroke-linecap="round"/>`)
+  }
+  teile.push(`<circle cx="0" cy="0" r="4.5" fill="${LINIE}"/>`)
+  return rahmen(punkte, 18, teile.join(''))
+}
+
+const NEBEN_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Eine gerade Linie', text: 'Eine gerade Linie ist ein gestreckter Winkel. Er misst 180°.', bild: null },
+    { titel: 'Ein Strahl teilt ihn', text: 'Geht vom Punkt auf der Linie ein Strahl weg, entstehen zwei Winkel. Sie liegen nebeneinander und heissen Nebenwinkel.', bild: null },
+    { titel: 'Zusammen 180°', text: 'Die beiden Nebenwinkel füllen zusammen die gerade Linie. Darum sind sie zusammen immer 180°. Den fehlenden Winkel findest du mit 180° minus den bekannten Winkel.', bild: null },
+  ],
+  merkeTitel: 'Nebenwinkel',
+  merke: 'Nebenwinkel sind zusammen 180°.\nFehlender Winkel = 180° − bekannter Winkel.',
+  merkeBild: null,
+  kontrolle: 'Rechne zur Probe: Beide Winkel zusammen müssen 180° geben.',
+}
+
+const zahlFeld = (wert: number, weg: string, sonst: string, fehler: { wert: number; text: string }[]) => ({
+  wert, gesamt: -1, nenner: -1, restZahl: -1, etikett: 'Grad:', stellen: 3, weg,
+  rueck: { gesamt: '', nenner: '', rest: '', sonst },
+  fehler: fehler.filter((f, i, alle) => f.wert !== wert && f.wert > 0 && alle.findIndex((x) => x.wert === f.wert) === i),
+})
+
+/**
+ * Vorlage «Nebenwinkel berechnen» (Lernziel w3-neben, Zahl eintippen).
+ * Eine gerade Linie, ein Strahl. Ein Winkel ist angeschrieben, der andere gesucht.
+ * Typische Fehler: mit 360° gerechnet, mit 90° gerechnet, den bekannten Winkel abgeschrieben.
+ */
+export function nebenwinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (let a = 20; a <= 160; a += 5) {
+    for (const d of [0, 30, 160]) {
+      if ((a / 5 + d / 10) % 2 === 1) continue
+      const b = 180 - a
+      const gegebenLinks = (a + d) % 4 === 0
+      // Linie von d bis d+180, Strahl bei d+a (gegeben rechts) oder d+b (gegeben links)
+      const strahl = gegebenLinks ? d + b : d + a
+      const sektoren: Sektor[] = gegebenLinks
+        ? [{ start: d, weite: b, art: 'gesucht', text: '?' }, { start: d + b, weite: a, art: 'gegeben', text: `${a}°` }]
+        : [{ start: d, weite: a, art: 'gegeben', text: `${a}°` }, { start: d + a, weite: b, art: 'gesucht', text: '?' }]
+      const weg = `Beide Winkel zusammen sind eine gerade Linie: 180°. 180° − ${a}° = ${b}°.`
+      ergebnis.push({
+        id: `nebenwinkel-${a}-${d}`,
+        vorlage: 'nebenwinkel',
+        schwierigkeit: a % 10 === 0 && d === 0 ? 1 : a % 10 === 0 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: `Ein Winkel misst ${a}°. Wie gross ist der gefärbte Nebenwinkel?`,
+        bild: { svg: strahlenSvg([d, d + 180, strahl], sektoren), alt: `Eine gerade Linie und ein Strahl. Ein Winkel ist mit ${a} Grad beschriftet, der andere hat ein Fragezeichen.` },
+        antworten: [{ text: `${b}°`, feedback: `Richtig! ${weg}` }],
+        richtig: 0,
+        mischen: false,
+        zahl: zahlFeld(b, weg, `Das stimmt noch nicht. Beide Winkel zusammen müssen 180° geben.`, [
+          { wert: 360 - a, text: 'Du hast mit 360° gerechnet. Die beiden Winkel liegen aber an einer geraden Linie: zusammen 180°.' },
+          { wert: Math.abs(90 - a), text: 'Du hast mit 90° gerechnet. Die beiden Winkel bilden zusammen eine gerade Linie, also 180°.' },
+          { wert: a, text: `${a}° ist der bekannte Winkel. Gesucht ist der andere, gefärbte Winkel.` },
+        ]),
+        hinweise: ['Die beiden Winkel liegen an einer geraden Linie. Wie viel Grad hat eine gerade Linie?', `Rechne 180° − ${a}°.`],
+        erklaerung: NEBEN_ERKLAERUNG,
+      })
+    }
+  }
+  return ergebnis
+}
+
+const VOLL_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Rund um einen Punkt', text: 'Gehen von einem Punkt mehrere Strahlen weg, entstehen mehrere Winkel. Zusammen füllen sie einen ganzen Kreis.', bild: null },
+    { titel: 'Zusammen 360°', text: 'Ein ganzer Kreis hat 360°. Alle Winkel rund um den Punkt sind zusammen also 360°.', bild: null },
+    { titel: 'Den fehlenden Winkel finden', text: 'Zähle zuerst die bekannten Winkel zusammen. Rechne dann 360° minus diese Summe.', bild: null },
+  ],
+  merkeTitel: 'Vollwinkel',
+  merke: 'Alle Winkel rund um einen Punkt sind zusammen 360°.',
+  merkeBild: null,
+  kontrolle: 'Zähle zur Probe alle Winkel zusammen: Es müssen 360° sein.',
+}
+
+/**
+ * Vorlage «Winkel rund um einen Punkt» (Lernziel w3-neben, Zahl eintippen).
+ * 3 oder 4 Winkel um einen Punkt, einer fehlt. Typische Fehler: mit 180° gerechnet, die Summe der bekannten Winkel eingetippt.
+ */
+export function vollwinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const saetze: number[][] = [
+    [120, 100], [150, 90], [90, 90], [130, 110], [100, 140], [160, 80], [110, 125], [95, 145],
+    [90, 80, 110], [100, 60, 120], [70, 90, 85], [120, 45, 90], [60, 100, 75], [80, 80, 80], [110, 55, 95], [45, 135, 90],
+  ]
+  saetze.forEach((bekannt, i) => {
+    const summe = bekannt.reduce((x, y) => x + y, 0)
+    const fehlt = 360 - summe
+    const dreh = [0, 70, 200, 300][i % 4]
+    const position = i % (bekannt.length + 1)
+    const alle = [...bekannt.slice(0, position), fehlt, ...bekannt.slice(position)]
+    const sektoren: Sektor[] = []
+    const richtungen: number[] = []
+    let start = dreh
+    alle.forEach((w, j) => {
+      richtungen.push(start)
+      sektoren.push({ start, weite: w, art: j === position ? 'gesucht' : 'gegeben', text: j === position ? '?' : `${w}°` })
+      start += w
+    })
+    const plus = bekannt.map((x) => `${x}°`).join(' + ')
+    const weg = `Alle Winkel zusammen sind 360°. ${plus} = ${summe}°. 360° − ${summe}° = ${fehlt}°.`
+    ergebnis.push({
+      id: `vollwinkel-${i}`,
+      vorlage: 'vollwinkel',
+      schwierigkeit: bekannt.length === 2 && bekannt.every((x) => x % 10 === 0) ? 1 : bekannt.length === 2 ? 2 : 3,
+      themaId,
+      stufe,
+      frage: 'Wie gross ist der gefärbte Winkel?',
+      bild: { svg: strahlenSvg(richtungen, sektoren), alt: `${alle.length} Winkel rund um einen Punkt. Bekannt sind ${bekannt.map((x) => `${x} Grad`).join(', ')}. Ein Winkel hat ein Fragezeichen.` },
+      antworten: [{ text: `${fehlt}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahlFeld(fehlt, weg, 'Das stimmt noch nicht. Alle Winkel rund um den Punkt müssen zusammen 360° geben.', [
+        { wert: summe, text: `${summe}° sind die bekannten Winkel zusammen. Gesucht ist, was bis 360° noch fehlt.` },
+        ...(summe < 180 ? [{ wert: 180 - summe, text: 'Du hast mit 180° gerechnet. Die Winkel liegen aber rund um einen Punkt: zusammen 360°.' }] : []),
+      ]),
+      hinweise: ['Alle Winkel rund um einen Punkt sind zusammen 360°.', `Zähle zuerst zusammen: ${plus}. Was fehlt noch bis 360°?`],
+      erklaerung: VOLL_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+const SCHEITEL_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Zwei Geraden kreuzen sich', text: 'Kreuzen sich zwei Geraden, entstehen vier Winkel. Je zwei liegen einander gegenüber.', bild: null },
+    { titel: 'Gegenüber: gleich gross', text: 'Winkel, die einander gegenüberliegen, heissen Scheitelwinkel. Sie sind immer gleich gross.', bild: null },
+    { titel: 'Nebeneinander: zusammen 180°', text: 'Winkel, die nebeneinander an einer Geraden liegen, heissen Nebenwinkel. Sie sind zusammen 180°.', bild: null },
+  ],
+  merkeTitel: 'Scheitelwinkel und Nebenwinkel',
+  merke: 'Scheitelwinkel (gegenüber): gleich gross.\nNebenwinkel (nebeneinander): zusammen 180°.',
+  merkeBild: null,
+  kontrolle: 'Alle vier Winkel zusammen sind 360°.',
+}
+
+/** Vier Winkel an zwei sich kreuzenden Geraden: Sektor i (0 bis 3), beginnend bei Richtung d */
+const kreuzSektor = (d: number, a: number, i: number): { start: number; weite: number } => {
+  const starts = [d, d + a, d + 180, d + 180 + a]
+  return { start: starts[i], weite: i % 2 === 0 ? a : 180 - a }
+}
+
+/**
+ * Vorlage «Winkel an zwei Geraden berechnen» (Lernziel w3-scheitel, Zahl eintippen).
+ * Ein Winkel ist bekannt, gesucht ist der gegenüberliegende (gleich gross) oder ein danebenliegender (180° − a).
+ */
+export function scheitelwinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const a of [30, 40, 50, 55, 60, 65, 70, 75, 80, 100, 110, 120, 125, 135, 140, 150]) {
+    for (const [gesucht, d] of [[2, 10], [1, 0], [3, 30], [2, 100]] as [number, number][]) {
+      const gegeben = (a + d) % 20 === 0 ? 1 : 0
+      const wertVon = (i: number) => (i % 2 === 0 ? a : 180 - a)
+      const g0 = wertVon(gegeben)
+      const ziel = (gegeben + gesucht) % 4
+      const w = wertVon(ziel)
+      const gegenueber = (ziel - gegeben + 4) % 4 === 2
+      const weg = gegenueber ? `Die beiden Winkel liegen einander gegenüber. Scheitelwinkel sind gleich gross: ${w}°.` : `Die beiden Winkel liegen nebeneinander an einer Geraden. 180° − ${g0}° = ${w}°.`
+      const s0 = kreuzSektor(d, a, gegeben)
+      const s1 = kreuzSektor(d, a, ziel)
+      ergebnis.push({
+        id: `scheitelwinkel-${a}-${gesucht}-${d}`,
+        vorlage: 'scheitelwinkel',
+        schwierigkeit: gegenueber ? 1 : a % 10 === 0 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: 'Zwei Geraden kreuzen sich. Wie gross ist der gefärbte Winkel?',
+        bild: { svg: strahlenSvg([d, d + a, d + 180, d + 180 + a], [{ ...s0, art: 'gegeben', text: `${g0}°` }, { ...s1, art: 'gesucht', text: '?' }]), alt: `Zwei Geraden kreuzen sich. Ein Winkel ist mit ${g0} Grad beschriftet. Der gefärbte Winkel liegt ${gegenueber ? 'gegenüber' : 'daneben'}.` },
+        antworten: [{ text: `${w}°`, feedback: `Richtig! ${weg}` }],
+        richtig: 0,
+        mischen: false,
+        zahl: zahlFeld(w, weg, 'Das stimmt noch nicht. Liegt der gefärbte Winkel gegenüber oder daneben?', [
+          { wert: 180 - w, text: gegenueber ? 'Der gefärbte Winkel liegt gegenüber, nicht daneben. Gegenüberliegende Winkel sind gleich gross.' : 'Der gefärbte Winkel liegt daneben, nicht gegenüber. Nebeneinander sind die Winkel zusammen 180°.' },
+          { wert: 360 - g0, text: 'Du hast mit 360° gerechnet. Zwei Winkel nebeneinander an einer Geraden sind zusammen 180°.' },
+        ]),
+        hinweise: ['Liegt der gefärbte Winkel gegenüber vom bekannten Winkel oder direkt daneben?', 'Gegenüber: gleich gross. Daneben: zusammen 180°.'],
+        erklaerung: SCHEITEL_ERKLAERUNG,
+      })
+    }
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Scheitelwinkel oder Nebenwinkel?» (Lernziel w3-scheitel, 4 Antworten in fester Reihenfolge).
+ * Zwei Winkel α und β sind gefärbt. Die Antwort nennt Namen und Regel; die falschen verwechseln Namen oder Regel.
+ */
+export function winkelPaareAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const paare: [number, number][] = [[0, 2], [1, 3], [0, 1], [1, 2], [2, 3], [3, 0]]
+  for (const a of [40, 60, 70, 110, 130]) {
+    paare.forEach(([i, j], k) => {
+      const d = [0, 20, 80, 150, 200, 300][(k + a / 10) % 6]
+      const scheitel = (j - i + 4) % 4 === 2
+      const antworten = [
+        { text: 'Scheitelwinkel: gleich gross', ok: scheitel },
+        { text: 'Nebenwinkel: zusammen 180°', ok: !scheitel },
+        { text: 'Scheitelwinkel: zusammen 180°', ok: false },
+        { text: 'Nebenwinkel: gleich gross', ok: false },
+      ]
+      const regel = scheitel ? 'α und β liegen einander gegenüber. Das sind Scheitelwinkel, und sie sind gleich gross.' : 'α und β liegen nebeneinander an einer Geraden. Das sind Nebenwinkel, und sie sind zusammen 180°.'
+      ergebnis.push({
+        id: `winkel-paare-${a}-${i}${j}`,
+        vorlage: 'winkel-paare',
+        schwierigkeit: a === 40 || a === 130 ? 1 : 2,
+        themaId,
+        stufe,
+        frage: 'Wie heissen die Winkel α und β, und was gilt für sie?',
+        bild: { svg: strahlenSvg([d, d + a, d + 180, d + 180 + a], [{ ...kreuzSektor(d, a, i), art: 'gegeben', text: 'α' }, { ...kreuzSektor(d, a, j), art: 'gesucht', text: 'β' }]), alt: `Zwei Geraden kreuzen sich. Die Winkel Alpha und Beta liegen ${scheitel ? 'einander gegenüber' : 'nebeneinander'}.` },
+        antworten: antworten.map((x) => ({
+          text: x.text,
+          feedback: x.ok ? `Richtig! ${regel}` : x.text.startsWith(scheitel ? 'Scheitel' : 'Neben') ? `Der Name stimmt, aber die Regel nicht. ${regel}` : `Nein. ${regel}`,
+        })),
+        richtig: antworten.findIndex((x) => x.ok),
+        mischen: false,
+        hinweise: ['Liegen α und β einander gegenüber oder nebeneinander?', 'Gegenüber: Scheitelwinkel. Nebeneinander an einer Geraden: Nebenwinkel.'],
+        erklaerung: SCHEITEL_ERKLAERUNG,
+      })
+    })
+  }
+  return ergebnis
+}
+
+/** Alle Aufgaben des Themas (bisher Level 1 bis 3) */
 export function winkelAufgaben(themaId: string): Aufgabe[] {
   return [
     ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
     ...winkelMessenAufgaben(themaId, 2), ...winkelUeberstumpfAufgaben(themaId, 2), ...winkelSchaetzenAufgaben(themaId, 2), ...winkelUhrGradAufgaben(themaId, 2),
+    ...nebenwinkelAufgaben(themaId, 3), ...vollwinkelAufgaben(themaId, 3), ...scheitelwinkelAufgaben(themaId, 3), ...winkelPaareAufgaben(themaId, 3),
   ]
 }
 
@@ -707,4 +956,8 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'winkel-ueberstumpf': 'Überstumpfen Winkel berechnen (Eingabe)',
   'winkel-schaetzen': 'Winkel schätzen (Auswahl)',
   'winkel-uhr-grad': 'Grad an der Uhr (Eingabe)',
+  'nebenwinkel': 'Nebenwinkel berechnen (Eingabe)',
+  'vollwinkel': 'Winkel rund um einen Punkt (Eingabe)',
+  'scheitelwinkel': 'Winkel an zwei Geraden berechnen (Eingabe)',
+  'winkel-paare': 'Scheitelwinkel oder Nebenwinkel? (Auswahl)',
 }
