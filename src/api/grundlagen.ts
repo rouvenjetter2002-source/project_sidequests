@@ -452,9 +452,9 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
     ], { form, bis: 3, anzahl: true }),
     l5,
     s8,
-    zeigenIn('g9b', 'Eine Figur weit weg', [
+    zeigenIn('g9b', 'Figur 5, ohne alle Figuren zu legen', [
       { text: 'Du musst nicht alle Figuren legen.', folge: { bis: 3 } },
-      { text: `Du kennst Figur 3: ${H(form2, 3)} Hölzchen.`, neu: true, folge: { bis: 3, fokus: [3] } },
+      { text: `Figur 3 → ${H(form2, 3)} Hölzchen.`, neu: true, folge: { bis: 3, fokus: [3] } },
       { text: `Von Figur zu Figur kommen immer ${plus2} dazu.`, folge: { bis: 3, hell: [2, 3], plus: plus2, plusHell: true } },
       {
         text: 'Wie viele Hölzchen hat Figur 5?',

@@ -76,7 +76,7 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
             />
             <template v-else>{{ z }}</template>
           </td>
-          <td v-if="!rechnung" class="ht__plus" :class="m('dazu')">{{ k > 0 ? `+${plus}` : '–' }}</td>
+          <td v-if="!rechnung" class="ht__plus" :class="m('dazu')">{{ k > 0 ? `↓ +${plus}` : '–' }}</td>
         </tr>
       </tbody>
     </table>
@@ -115,9 +115,14 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
             <template v-else>{{ z }}</template>
           </td>
         </tr>
-        <tr v-if="!rechnung" class="ht__pluszeile" :class="m('dazu')">
-          <th scope="row">Dazu</th>
-          <td v-for="(_, k) in zahlen" :key="k">{{ k > 0 ? `+${plus}` : '–' }}</td>
+        <tr v-if="!rechnung" class="ht__pfeilzeile" :class="m('dazu')" aria-label="Was von Zahl zu Zahl dazukommt">
+          <th scope="row" class="ht__leer" />
+          <td v-for="(_, k) in zahlen" :key="k" class="ht__leer">
+            <span v-if="k > 0" class="ht__pfeil">
+              <svg viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="M3 2 C 20 32, 80 32, 96 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" /><path d="M88 10 L97 5 L97 16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <b>+{{ plus }}</b>
+            </span>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -135,7 +140,12 @@ const klasse = (k: number) => (props.geprueft ? (props.richtig?.[luecke(k)] ? 'h
 .ht__bildzeile td { padding: 14px 8px; }
 .ht__bild :deep(svg) { display: block; margin: 0 auto; }
 .ht__zahl { color: var(--aufg-chip-akzent); }
-.ht__pluszeile td { color: var(--aufg-gold-text); font-size: 20px; }
+.ht__tabelle .ht__leer { border: 0; background: none; padding: 0; }
+.ht__pfeilzeile td { position: relative; height: 62px; color: var(--aufg-gold-text); }
+/* Der Pfeil geht von der Mitte der Spalte davor bis zur Mitte dieser Spalte */
+.ht__pfeil { position: absolute; left: -50%; top: 2px; width: 100%; height: 56px; display: block; }
+.ht__pfeil svg { display: block; width: 100%; height: 34px; overflow: visible; }
+.ht__pfeil b { position: absolute; left: 0; right: 0; top: 34px; text-align: center; font-size: 20px; }
 .ht__luecke { width: 100%; max-width: 78px; height: 48px; box-sizing: border-box; text-align: center; font-family: inherit; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); background: rgba(8, 14, 26, 0.7); border: 2px dashed var(--aufg-gold-rand); border-radius: 10px; }
 .ht__luecke:focus { outline: none; border-style: solid; border-color: var(--farbe-akzent); }
 .ht__luecke:disabled { opacity: 1; -webkit-text-fill-color: var(--aufg-frage-text); }
