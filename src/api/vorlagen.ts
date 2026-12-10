@@ -488,6 +488,32 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
         karte('Was hat Leo falsch gemacht?', 'Leo rechnet 1/2 : 1/4 = 1/8.', ['Der zweite Bruch wurde nicht umgedreht.', 'Der Nenner ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Was ist bei «:» besonders?', 'Bei «:» wird der zweite Bruch umgedreht: 1/2 ⋅ 4/1 = 2.'),
         mini,
       ]
+    } else if (x.vorlage === 'gleichen-nenner' || x.vorlage === 'gleichnennerig-eingabe') {
+      karten = [
+        karte('Warum braucht man gleiche Nenner?', '1/2 und 1/3', ['Die Teile sind verschieden gross.', 'Die Zähler sind verschieden.', 'Die Brüche sind gleich gross.'], 0, 'Halbe und Drittel sind nicht gleich gross.', 'Halbe und Drittel sind verschieden gross. Mit gleichen Nennern sind die Teile gleich gross.'),
+        karte('Welcher Nenner passt für beide?', '1/2 und 1/3', ['5', '6', '3'], 1, 'Suche eine Zahl in der 2er-Reihe und in der 3er-Reihe.', '6 steht in der 2er-Reihe und in der 3er-Reihe.'),
+        x.vorlage === 'gleichen-nenner'
+          ? karte('Jetzt du!', '1/4 und 1/6: Welcher ist der kleinste gemeinsame Nenner?', ['10', '12', '24'], 1, 'Suche die kleinste Zahl in der 4er-Reihe und in der 6er-Reihe.', '12 steht in der 4er-Reihe und in der 6er-Reihe. 24 geht auch, aber 12 ist kleiner.')
+          : karte('Jetzt du!', 'Mache 1/2 und 1/3 gleichnennerig.', ['2/4 und 3/4', '3/6 und 2/6', '1/6 und 1/6'], 1, 'Der gemeinsame Nenner ist 6. Erweitere beide Brüche.', '1/2 = 3/6 und 1/3 = 2/6.'),
+      ]
+    } else if (x.vorlage === 'bruch-vergleichen-verschieden') {
+      karten = [
+        karte('Was machst du zuerst?', '2/3 oder 3/4?', ['Die Zähler vergleichen', 'Gleichnennerig machen', 'Die Nenner vergleichen'], 1, 'Verschiedene Teile kann man nicht direkt vergleichen.', 'Zuerst gleichnennerig machen: 2/3 = 8/12 und 3/4 = 9/12.'),
+        karte('Welcher Bruch ist grösser?', '8/12 oder 9/12?', ['8/12', '9/12', 'Beide sind gleich gross'], 1, 'Bei gleichen Nennern entscheidet der Zähler.', '9/12 ist grösser. Also ist 3/4 grösser als 2/3.'),
+        karte('Jetzt du!', '1/2 oder 3/5: Welcher Bruch ist grösser?', ['1/2', '3/5', 'Beide sind gleich gross'], 1, 'Mache beide Brüche zehntel.', '1/2 = 5/10 und 3/5 = 6/10. 6/10 ist grösser.'),
+      ]
+    } else if (x.vorlage === 'bruch-ordnen-verschieden') {
+      karten = [
+        karte('Was machst du zuerst?', '1/2, 1/3, 1/4', ['Alle gleichnennerig machen', 'Nach dem Zähler ordnen', 'Nach dem Nenner ordnen'], 0, 'Die Teile müssen gleich gross sein.', 'Gemeinsamer Nenner 12: 1/2 = 6/12, 1/3 = 4/12, 1/4 = 3/12.'),
+        karte('Wie ordnest du dann?', '6/12, 4/12, 3/12', ['3/12 < 4/12 < 6/12', '6/12 < 4/12 < 3/12', '4/12 < 3/12 < 6/12'], 0, 'Gleiche Nenner: Der kleinste Zähler ist der kleinste Bruch.', 'Also 1/4 < 1/3 < 1/2.'),
+        karte('Jetzt du!', '1/2, 2/3, 3/4: Ordne vom kleinsten zum grössten.', ['3/4 < 2/3 < 1/2', '1/2 < 2/3 < 3/4', '2/3 < 1/2 < 3/4'], 1, 'Mache zuerst alle Nenner gleich: 12.', '1/2 = 6/12, 2/3 = 8/12, 3/4 = 9/12. Also 1/2 < 2/3 < 3/4.'),
+      ]
+    } else if (x.vorlage === 'zahlenstrahl-anderer-nenner') {
+      karten = [
+        karte('Wo liegt der Punkt?', '1/3 auf einem Zahlenstrahl mit 6 Abschnitten', ['Nach 1 Abschnitt', 'Nach 2 Abschnitten', 'Nach 3 Abschnitten'], 1, 'Schreibe 1/3 mit dem Nenner 6.', '1/3 = 2/6. Der Punkt liegt nach 2 Abschnitten.'),
+        karte('Wo liegt der Punkt?', '3/4 auf einem Zahlenstrahl mit 8 Abschnitten', ['Nach 3 Abschnitten', 'Nach 6 Abschnitten', 'Nach 4 Abschnitten'], 1, 'Schreibe 3/4 mit dem Nenner 8.', '3/4 = 6/8. Der Punkt liegt nach 6 Abschnitten.'),
+        karte('Jetzt du!', '2/5 auf einem Zahlenstrahl mit 10 Abschnitten', ['Nach 2 Abschnitten', 'Nach 5 Abschnitten', 'Nach 4 Abschnitten'], 2, 'Schreibe 2/5 mit dem Nenner 10.', '2/5 = 4/10. Der Punkt liegt nach 4 Abschnitten.'),
+      ]
     }
     return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
   })

@@ -147,3 +147,20 @@ describe('Mitmach-Erklärung mit Auswahlfragen: restliche Level-7-Vorlagen', () 
     }
   })
 })
+
+describe('Mitmach-Erklärung mit Auswahlfragen: Level 4', () => {
+  it('alle fünf Vorlagen haben drei gültige Karten', () => {
+    for (const v of ['gleichen-nenner', 'gleichnennerig-eingabe', 'bruch-vergleichen-verschieden', 'bruch-ordnen-verschieden', 'zahlenstrahl-anderer-nenner']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k.length, a.id).toBe(3)
+        for (const x of k) {
+          expect(x.richtig).toBeLessThan(x.optionen.length)
+          expect(new Set(x.optionen).size).toBe(x.optionen.length)
+        }
+      }
+    }
+  })
+})
