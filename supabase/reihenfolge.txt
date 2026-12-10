@@ -40,3 +40,4 @@
 20261226_hub_quiz_kind_karten.sql
 20261227_hub_kind_kameraden_karten.sql
 20261228_hub_aktuelles_gesehen.sql
+20261229_hub_quiz_eigene_erklaerung.sql
