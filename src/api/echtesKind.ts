@@ -77,6 +77,16 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   return true
 }
 
+/** Holt die aktuellen Coins des echten Kindes aus der Datenbank (zum Beispiel nach einem Quiz, bei dem die Lehrperson Coins vergeben hat). null: kein echtes Kind oder es hat nicht geklappt. */
+export async function echteCoinsFrischLaden(): Promise<number | null> {
+  if (verbundenMit === null) return null
+  const { data, error } = await supabase().rpc('hub_kind_spielstand')
+  const sp = (data as SpielstandZeile[] | null)?.[0]
+  if (error || !sp) return null
+  echteCoinsSetzen(sp.coins, sp.besitz ?? undefined)
+  return sp.coins
+}
+
 /** So liefert die Datenbank den Spielstand (hub_kind_spielstand) */
 interface SpielstandZeile {
   coins: number

@@ -148,7 +148,7 @@ export {
 export type { HubBild } from './hubBilder'
 export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
 /* Anmeldung der Kinder */
-export { echtesKindVerbinden, echtesKindTrennen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
+export { echtesKindVerbinden, echtesKindTrennen, echteCoinsFrischLaden, ECHTES_KIND_ID, kameradenName } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,

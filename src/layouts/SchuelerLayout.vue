@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { aktuellesKind, api, ECHTES_KIND_ID, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { aktuellesKind, api, ECHTES_KIND_ID, echteCoinsFrischLaden, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
@@ -102,6 +102,32 @@ const start = computed<SchuelerStart | null>({
 })
 const geladen = ref(false)
 provide(startKey, start)
+
+/* Coins automatisch aktualisieren (zum Beispiel nach einem Quiz): alle 10 Sekunden, beim Zurückkehren zur Seite und beim Seitenwechsel.
+   Auf der Aufgabenseite nicht, dort zählt die Münzen-Animation selbst. */
+let coinsLaeuft = false
+async function coinsFrischen() {
+  if (coinsLaeuft || !kind.value || lehrpersonModus.value || document.hidden || route.path.startsWith('/schueler/aufgabe')) return
+  coinsLaeuft = true
+  try {
+    const c = await echteCoinsFrischLaden()
+    const roh = startRoh.value
+    if (c !== null && roh && roh.schueler.coins !== c) startRoh.value = { ...roh, schueler: { ...roh.schueler, coins: c } }
+  } finally {
+    coinsLaeuft = false
+  }
+}
+let coinsTimer = 0
+const sichtbarWieder = () => { if (!document.hidden) void coinsFrischen() }
+onMounted(() => {
+  coinsTimer = window.setInterval(() => void coinsFrischen(), 10_000)
+  document.addEventListener('visibilitychange', sichtbarWieder)
+})
+onBeforeUnmount(() => {
+  window.clearInterval(coinsTimer)
+  document.removeEventListener('visibilitychange', sichtbarWieder)
+})
+watch(() => route.path, () => void coinsFrischen())
 
 /** Echt angemeldetes Kind (sonst null: dann Beispiel-Kind zum Ausprobieren) */
 const kind = ref<AngemeldetesKind | null>(null)
