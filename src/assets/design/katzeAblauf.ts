@@ -24,10 +24,6 @@ export interface Laufplan {
   gesamt: number
   /** Deckkraft des Laufbilds über dem Stehbild pro Takt (ohne Angabe: die ersten Bilder werden eingeblendet) */
   mischung?: number[]
-  /** Nur beim Fliegen: zusätzliche Höhe über dem Video pro Takt (Bildpunkte, eine Zahl mehr als frames) */
-  hebung?: number[]
-  /** Nur beim Fliegen: Höhe der Füsse über dem Boden pro Takt, für den Schatten (Bildpunkte, eine Zahl mehr als frames) */
-  boden?: number[]
 }
 
 /** Gemessene Wege einer Lauf-Animation: Anlauf, ein Schritt zum Wiederholen, Abbremsen */
