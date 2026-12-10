@@ -60,7 +60,7 @@ onMounted(async () => { if (start) start.value = await api.getSchuelerStart(test
 /* «Zuletzt» zeigt die aktuelle Fachfarbe (der Fachname steht vor dem « · » im Text) */
 const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
   const fachName = z.unter.split(' · ')[0]
-  const k = start?.value?.kurse.find((x) => x.fachName === fachName)
+  const k = start?.value?.kurse.find((x) => x.name === fachName)
   return k ? { ...z, farbe: k.farbe } : z
 }))
 </script>
