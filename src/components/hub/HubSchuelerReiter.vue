@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: Reiter «Schüler» einer Klasse – Liste, hinzufügen, Passwort, Klassen, löschen */
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import AppModal from '../ui/AppModal.vue'
@@ -10,6 +10,7 @@ import AppIcon from '../../icons/AppIcon.vue'
 import {
   anzeigename,
   coinsBetrag,
+  coinsLiveBeobachten,
   hubCoinsGeben,
   hubCoinsLaden,
   gleicherName,
@@ -76,6 +77,24 @@ async function laden() {
 }
 
 onMounted(laden)
+
+/* Coins ständig aktuell: Live-Meldung der Datenbank, zur Sicherheit zusätzlich alle 10 Sekunden nachfragen */
+let coinsStopp: (() => void) | null = null
+let coinsTimer = 0
+onMounted(() => {
+  coinsStopp = coinsLiveBeobachten((id, c) => {
+    if (coins.value.get(id) !== c) coins.value = new Map(coins.value).set(id, c)
+  })
+  coinsTimer = window.setInterval(async () => {
+    if (document.hidden) return
+    const neu = await hubCoinsLaden().catch(() => null)
+    if (neu) coins.value = neu
+  }, 10_000)
+})
+onBeforeUnmount(() => {
+  coinsStopp?.()
+  window.clearInterval(coinsTimer)
+})
 watch(() => props.klasse.id, laden)
 
 const andereKinder = computed(() => alleKinder.value.filter((k) => !k.klassen.includes(props.klasse.id)))

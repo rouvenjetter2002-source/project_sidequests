@@ -27,3 +27,20 @@ export async function hubCoinsGeben(schuelerId: string, betrag: number): Promise
   if (error || typeof data !== 'number') throw new Error('Die Coins konnten nicht gespeichert werden. Bitte versuche es nochmals.')
   return data
 }
+
+/**
+ * Meldet jede Änderung der Coins sofort (Live-Meldung von Supabase). Ein Kind bekommt nur seine eigenen Änderungen,
+ * die Lehrperson die ihrer Kinder (das bestimmt die Datenbank). Zur Sicherheit fragt zusätzlich ein Timer nach.
+ * «nurKind»: nur dieses Kind beobachten. Gibt eine Funktion zurück, die alles beendet.
+ */
+export function coinsLiveBeobachten(bei: (kindId: string, coins: number) => void, nurKind?: string): () => void {
+  const db = supabase()
+  const kanal = db
+    .channel(`coins-live-${nurKind ?? 'alle'}-${Math.random().toString(36).slice(2, 8)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'kind_spielstand', ...(nurKind ? { filter: `schueler_id=eq.${nurKind}` } : {}) }, (p) => {
+      const z = p.new as { schueler_id?: unknown; coins?: unknown } | null
+      if (z && typeof z.schueler_id === 'string' && typeof z.coins === 'number') bei(z.schueler_id, z.coins)
+    })
+    .subscribe()
+  return () => void db.removeChannel(kanal)
+}
