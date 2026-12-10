@@ -117,12 +117,8 @@
   --buchstaben-titel: -0.02em;
   --ebene-kopf: 30;
   --dauer-mittel: 180ms;
-  --klassen-zeichen: 56px;
-  --klassen-zeichen-klein: 44px;
   --anheben: -2px;
   --farbe-fehler-sanft: rgba(255, 107, 120, 0.12);
-  --klassen-zeichen-text: #ffffff;
-  --klassen-zeichen-schatten: 0 1px 2px rgba(0, 0, 0, 0.35);
 
   /* Lehrer-Hub: Kacheln der Klassen */
   --kachel-breite-min: 280px;

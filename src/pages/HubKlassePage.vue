@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
-import HubKlassenZeichen from '../components/hub/HubKlassenZeichen.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
@@ -71,7 +70,6 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
 
     <template v-else>
       <div class="kopf">
-        <HubKlassenZeichen :id="klasse.id" :name="klasse.name" gross />
         <div class="kopf__text">
           <h1>{{ klasse.name }}</h1>
           <p class="kopf__info">
