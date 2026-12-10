@@ -237,6 +237,7 @@ const fensterPos = computed(() => ({
 }
 .name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
 .name--neuling { font-size: 116px; }
+.name--neuling.name--lang { font-size: var(--text-held-name-lang); }
 .zahlen { display: flex; gap: 34px; align-items: center; }
 .zahl { display: flex; align-items: center; gap: 10px; }
 .zahl__bild { display: flex; align-items: center; justify-content: center; height: 68px; }
@@ -326,6 +327,7 @@ const fensterPos = computed(() => ({
 .held--handy .name { grid-area: name; align-self: end; font-size: 40px; line-height: 1.05; overflow-wrap: anywhere; }
 .held--handy .name--lang { font-size: 30px; }
 .held--handy .name--neuling { font-size: 44px; }
+.held--handy .name--neuling.name--lang { font-size: 30px; }
 .held--handy .zahlen { grid-area: zahlen; align-self: start; gap: 16px; flex-wrap: wrap; }
 .held--handy .zahl__bild { height: 44px; width: 44px; display: flex; align-items: center; justify-content: center; }
 .held--handy .streak { height: 40px; }

@@ -128,8 +128,9 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 
 @media (max-width: 820px) {
   .rang { display: none; }
-  .spieler { gap: 12px; }
-  .name { font-size: calc(var(--rl-hoehe, 74px) * 0.3); }
+  .spieler { gap: 8px; }
+  .name { font-size: calc(var(--rl-hoehe, 74px) * 0.26); }
+  .du { padding: 2px 8px; font-size: 12px; }
   .sterne { padding-right: 12px; gap: 6px; }
   .sterne__bild { width: 22px; height: 22px; }
   .sterne__zahl { font-size: 22px; }
