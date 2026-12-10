@@ -6,7 +6,6 @@ import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
-import HubKlassenZeichen from '../components/hub/HubKlassenZeichen.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import AppToggle from '../components/ui/AppToggle.vue'
 import AppSelect from '../components/ui/AppSelect.vue'
@@ -217,7 +216,6 @@ async function ohneLoeschen() {
 
     <div v-else class="raster">
       <article v-for="klasse in klassen" :key="klasse.id" class="kachel">
-        <HubKlassenZeichen :id="klasse.id" :name="klasse.name" class="kachel__zeichen" />
         <RouterLink :to="`/lehrperson/klasse/${klasse.id}`" class="kachel__link">
           <span class="kachel__name">{{ klasse.name }}</span>
         </RouterLink>
@@ -237,7 +235,6 @@ async function ohneLoeschen() {
         </p>
         <div class="kachel__fuss">
           <span class="einladen"><HubEinladen :klasse="klasse" /></span>
-          <span class="kachel__oeffnen" aria-hidden="true">Öffnen <AppIcon name="winkel-rechts" :size="16" /></span>
         </div>
         <div class="kachel__menue">
           <AppMenue
@@ -508,10 +505,6 @@ async function ohneLoeschen() {
   transform: translateY(var(--anheben));
 }
 
-.kachel__zeichen {
-  margin-bottom: var(--abstand-4);
-}
-
 .kachel__link {
   color: var(--farbe-text);
   text-decoration: none;
@@ -589,24 +582,8 @@ async function ohneLoeschen() {
 .kachel__fuss {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   margin-top: auto;
   padding-top: var(--abstand-4);
-}
-
-.kachel__oeffnen {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--abstand-1);
-  color: var(--farbe-text-leise);
-  font-size: var(--text-klein);
-  font-weight: var(--gewicht-halbfett);
-  transition: color var(--dauer-mittel) ease, transform var(--dauer-mittel) ease;
-}
-
-.kachel:hover .kachel__oeffnen {
-  color: var(--farbe-akzent);
-  transform: translateX(var(--abstand-1));
 }
 
 .einladen {

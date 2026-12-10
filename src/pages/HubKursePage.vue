@@ -448,10 +448,12 @@ async function importieren(ereignis: Event) {
   gap: var(--abstand-1);
   min-height: var(--kachel-hoehe-min);
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-left: var(--kurs-streifen) solid var(--kurs-farbe, var(--farbe-rand));
   border-radius: var(--radius-gross);
-  background: linear-gradient(160deg, var(--farbe-flaeche-hover) 0%, var(--farbe-flaeche) 100%);
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--kurs-farbe, transparent) 16%, transparent) 0%, transparent 70%), var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
+  transition: transform var(--dauer-mittel) ease, box-shadow var(--dauer-mittel) ease;
   color: var(--farbe-text);
   font: inherit;
   text-align: left;
@@ -463,7 +465,8 @@ async function importieren(ereignis: Event) {
 
 .kachel--knopf:hover {
   border-color: var(--farbe-akzent-dunkel);
-  border-left-color: var(--kurs-farbe);
+  border-left-color: var(--kurs-farbe);  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche-hover);
+  transform: translateY(var(--anheben));
 }
 
 .kachel--knopf:focus-visible,
@@ -512,7 +515,8 @@ async function importieren(ereignis: Event) {
 
 article.kachel:hover {
   border-color: var(--farbe-akzent-dunkel);
-  border-left-color: var(--kurs-farbe);
+  border-left-color: var(--kurs-farbe);  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche-hover);
+  transform: translateY(var(--anheben));
 }
 
 .kachel__stift {

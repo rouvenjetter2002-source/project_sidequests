@@ -288,7 +288,7 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
     column-gap: var(--abstand-6);
-    max-width: 1200px;
+    max-width: none;
   }
   .aktuelles > p {
     grid-column: 1 / -1;
@@ -302,12 +302,25 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
 .block {
   display: flex;
   flex-direction: column;
-  gap: var(--abstand-3);
+  gap: var(--abstand-4);
+  padding: var(--abstand-5);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 h2 {
   margin: 0;
   font-size: var(--text-titel);
+}
+
+.block > .leise {
+  margin: 0;
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) dashed var(--farbe-rand-sanft);
+  border-radius: var(--radius);
+  text-align: center;
 }
 
 .formular {
@@ -325,9 +338,9 @@ h2 {
 .vorlagen { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
 .vorlage {
   padding: var(--abstand-1) var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-rund);
-  background: var(--farbe-flaeche);
+  background: var(--farbe-zeile-hover);
   color: var(--farbe-text);
   font: inherit;
   font-size: var(--text-klein);
@@ -359,9 +372,9 @@ h2 {
   flex-wrap: wrap;
   gap: var(--abstand-3);
   padding: var(--abstand-3) var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius);
-  background: var(--farbe-flaeche);
+  background: var(--farbe-zeile-hover);
 }
 
 .eintrag--vorbei {

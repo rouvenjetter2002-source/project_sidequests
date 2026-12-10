@@ -102,10 +102,22 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
       <h1>{{ anzeigename(kind) }}</h1>
 
       <div class="zahlen">
-        <div class="karte"><strong>{{ sterne }}</strong><span class="leise">Themen mit Stern</span></div>
-        <div class="karte"><strong>{{ runden.length >= 100 ? '100+' : runden.length }}</strong><span class="leise">Runden</span></div>
-        <div class="karte"><strong class="mit-muenze"><AppMuenze />{{ coins }}</strong><span class="leise">Coins</span></div>
-        <div class="karte"><strong>{{ vorTagenText(zuletzt) }}</strong><span class="leise">Zuletzt aktiv</span></div>
+        <div class="karte zahl">
+          <span class="zahl__zeichen zahl__zeichen--stern"><AppIcon name="stern" :size="22" /></span>
+          <span><strong>{{ sterne }}</strong><span class="leise">Themen mit Stern</span></span>
+        </div>
+        <div class="karte zahl">
+          <span class="zahl__zeichen"><AppIcon name="verlauf" :size="22" /></span>
+          <span><strong>{{ runden.length >= 100 ? '100+' : runden.length }}</strong><span class="leise">Runden</span></span>
+        </div>
+        <div class="karte zahl">
+          <span class="zahl__zeichen zahl__zeichen--muenze"><AppMuenze :size="24" /></span>
+          <span><strong>{{ coins }}</strong><span class="leise">Coins</span></span>
+        </div>
+        <div class="karte zahl">
+          <span class="zahl__zeichen"><AppIcon name="uhr" :size="22" /></span>
+          <span><strong>{{ vorTagenText(zuletzt) }}</strong><span class="leise">Zuletzt aktiv</span></span>
+        </div>
       </div>
 
       <AppLeer v-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald das Kind im Solo-Modus übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
@@ -168,38 +180,65 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
   align-self: flex-start;
 }
 
+h1 {
+  margin: 0 0 var(--abstand-2);
+  font-size: var(--text-seite);
+  line-height: var(--zeilenhoehe-eng);
+}
+
 .zahlen {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
   gap: var(--abstand-3);
 }
 
-.zahlen .karte {
+.zahl {
   display: flex;
-  flex-direction: column;
-}
-
-.zahlen strong {
-  font-size: var(--text-seite);
-}
-
-.mit-muenze {
-  display: inline-flex;
   align-items: center;
-  gap: var(--abstand-2);
+  gap: var(--abstand-3);
+}
+
+.zahl strong {
+  display: block;
+  font-size: var(--text-titel);
+  letter-spacing: var(--buchstaben-titel);
+}
+
+.zahl .leise {
+  font-size: var(--text-klein);
+}
+
+.zahl__zeichen {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement);
+  border-radius: var(--radius);
+  background: var(--farbe-akzent-sanft);
+  color: var(--farbe-akzent);
+}
+
+.zahl__zeichen--stern {
+  background: var(--farbe-warn-sanft);
+  color: var(--farbe-warn);
+}
+
+.zahl__zeichen--muenze {
+  background: var(--farbe-muenze-sanft);
 }
 
 .karte {
-  padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  padding: var(--abstand-4) var(--abstand-5);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
-  box-shadow: var(--schatten-karte);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 h2 {
-  margin: 0 0 var(--abstand-2);
-  font-size: var(--text-basis);
+  margin: 0 0 var(--abstand-3);
+  font-size: var(--text-gross);
 }
 
 ul {

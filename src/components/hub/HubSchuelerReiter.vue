@@ -453,6 +453,7 @@ const initialen = (s: HubSchueler) => `${s.vorname.charAt(0)}${s.initial.charAt(
 const farbeVon = (id: string) => (schueler.value.findIndex((s) => s.id === id) % 6) + 1
 
 const MENUE: MenuePunkt[] = [
+  { id: 'passwort', text: 'Neues Passwort', icon: 'schluessel' },
   { id: 'klassen', text: 'Klassen ändern', icon: 'gruppe' },
   { id: 'coins', text: 'Coins-Verlauf' },
   { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
@@ -543,10 +544,10 @@ const MENUE: MenuePunkt[] = [
                   <span class="mono">{{ s.startpasswort }}</span>
                   <KopierKnopf :text="s.startpasswort" :label="`Passwort von ${anzeigename(s)} kopieren`" />
                 </span>
-                <span v-else class="leise klein">vom Kind geändert</span>
+                <span v-else class="leise" title="Das Kind hat sein Passwort selbst geändert."><span aria-hidden="true">–</span><span class="unsichtbar">vom Kind geändert</span></span>
               </td>
               <td>
-                <span class="aktiv">
+                <span class="aktiv" :class="{ 'aktiv--nie': aktivStufe(zuletztVon(s.id)) === 'nie' }">
                   <span class="aktiv__punkt" :class="`aktiv__punkt--${aktivStufe(zuletztVon(s.id))}`" aria-hidden="true" />
                   {{ vorTagenText(zuletztVon(s.id)) }}
                 </span>
@@ -558,14 +559,14 @@ const MENUE: MenuePunkt[] = [
                 </button>
               </td>
             <td class="coinsgeben">
-              <form class="coinsgeben__zeile" novalidate @submit.prevent="coinsGeben(s)">
+              <form class="coinsgeben__zeile" :class="{ 'coinsgeben__zeile--sichtbar': (eingaben[s.id] ?? '').trim() || coinsFehler[s.id] || coinsGegeben[s.id] !== undefined }" novalidate @submit.prevent="coinsGeben(s)">
                 <input
                   v-model="eingaben[s.id]"
                   class="coinsgeben__feld"
                   type="text"
                   inputmode="numeric"
                   autocomplete="off"
-                  placeholder="50 / -20"
+                  placeholder="z. B. 50"
                   :aria-label="`Coins für ${anzeigename(s)}: Zahl eintippen, mit Minus abziehen`"
                   :aria-invalid="coinsFehler[s.id] ? 'true' : undefined"
                   @input="coinsGetippt(s.id)"
@@ -577,7 +578,6 @@ const MENUE: MenuePunkt[] = [
             </td>
               <td>
                 <span class="aktionen">
-                  <AppButton :text="`Neues Passwort für ${anzeigename(s)}`" icon="schluessel" nur-icon groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
                   <AppMenue :punkte="MENUE" :label="`Weitere Aktionen für ${anzeigename(s)}`" @waehle="oeffne($event as Art, s)" />
                 </span>
               </td>
@@ -872,11 +872,11 @@ const MENUE: MenuePunkt[] = [
   display: flex;
   align-items: center;
   gap: var(--abstand-3);
-  padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  padding: var(--abstand-4) var(--abstand-5);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: linear-gradient(160deg, var(--farbe-flaeche-hover), var(--farbe-flaeche));
-  box-shadow: var(--schatten-karte);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 .zahlkarte__zeichen {
@@ -901,6 +901,7 @@ const MENUE: MenuePunkt[] = [
 .zahlkarte strong {
   display: block;
   font-size: var(--text-titel);
+  letter-spacing: var(--buchstaben-titel);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1058,10 +1059,10 @@ const MENUE: MenuePunkt[] = [
 /* ---------- Tabelle ---------- */
 /* Kein «overflow» auf breiten Bildschirmen, sonst würde das «⋯»-Menü abgeschnitten */
 .tabelle-rahmen {
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
-  box-shadow: var(--schatten-karte);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 @media (max-width: 960px) {
@@ -1085,6 +1086,9 @@ const MENUE: MenuePunkt[] = [
 }
 
 .tabelle thead th {
+  padding-top: var(--abstand-4);
+  padding-bottom: var(--abstand-4);
+  border-bottom-color: var(--farbe-rand-sanft);
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
@@ -1095,8 +1099,12 @@ const MENUE: MenuePunkt[] = [
   border-bottom: 0;
 }
 
+.tabelle tbody tr {
+  transition: background var(--dauer-mittel) ease;
+}
+
 .tabelle tbody tr:hover {
-  background: var(--farbe-flaeche-hover);
+  background: var(--farbe-zeile-hover);
 }
 
 .tabelle tbody tr.zeile--markiert {
@@ -1294,6 +1302,24 @@ const MENUE: MenuePunkt[] = [
   display: flex;
   align-items: center;
   gap: var(--abstand-2);
+}
+
+/* Ruhige Liste: das Feld zum Coins-Geben erscheint erst, wenn man mit der Maus über die Zeile fährt
+   (oder mit der Tastatur hineinspringt). Auf Tablets und Handys ist es immer sichtbar. */
+@media (hover: hover) {
+  .coinsgeben__zeile {
+    opacity: 0;
+    transition: opacity var(--dauer-mittel) ease;
+  }
+  .tabelle tbody tr:hover .coinsgeben__zeile,
+  .coinsgeben__zeile:focus-within,
+  .coinsgeben__zeile--sichtbar {
+    opacity: 1;
+  }
+}
+
+.aktiv--nie {
+  color: var(--farbe-text-leise);
 }
 
 .coinsgeben__feld {
