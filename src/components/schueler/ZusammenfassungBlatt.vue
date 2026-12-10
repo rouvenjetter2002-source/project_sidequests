@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Das Lernplakat: am Bildschirm Teil für Teil (Pfeil-Tasten blättern), gedruckt alles auf einer A4-Seite im selben Aussehen.
    Wird am Ende der Grundlage gezeigt und bei «Zusammenfassungen» zum Nachschlagen. */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 
 const props = defineProps<{ lernziel?: string }>()
@@ -14,43 +14,54 @@ function taste(e: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', taste))
 onBeforeUnmount(() => window.removeEventListener('keydown', taste))
-const drucken = () => window.print()
+/* Die Druckfassung gibt es nur, solange gedruckt wird, und nur für das Blatt, bei dem «Drucken» angeklickt wurde */
+const druckt = ref(false)
+async function drucken() {
+  druckt.value = true
+  await nextTick()
+  const fertig = () => { druckt.value = false; window.removeEventListener('afterprint', fertig) }
+  window.addEventListener('afterprint', fertig)
+  window.print()
+}
 </script>
 
 <template>
   <div class="zbw">
-    <ZusammenfassungInhalt :lernziel="lernziel" :aktiv="aktiv" />
-  <nav class="zb__nav zb__keindruck" aria-label="Zusammenfassung durchblättern">
-    <button type="button" class="zb__pfeil" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
-    <span class="zb__punkte" aria-hidden="true"><i v-for="k in anzahl" :key="k" :class="{ 'zb__punkt--jetzt': k - 1 === aktiv }" /></span>
-    <button type="button" class="zb__pfeil" :disabled="aktiv === anzahl - 1" aria-label="Nächster Teil" @click="blaettern(1)">→</button>
-    <button type="button" class="zb__drucken" @click="drucken">Drucken</button>
-  </nav>
+    <button type="button" class="zb__pfeil zb__pfeil--links zb__keindruck" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
+    <ZusammenfassungInhalt class="zbw__inhalt" :lernziel="lernziel" :aktiv="aktiv" />
+    <button type="button" class="zb__pfeil zb__pfeil--rechts zb__keindruck" :disabled="aktiv === anzahl - 1" aria-label="Nächster Teil" @click="blaettern(1)">→</button>
+    <nav class="zb__nav zb__keindruck" aria-label="Zusammenfassung durchblättern">
+      <span class="zb__punkte" aria-hidden="true"><i v-for="k in anzahl" :key="k" :class="{ 'zb__punkt--jetzt': k - 1 === aktiv }" /></span>
+      <button type="button" class="zb__drucken" @click="drucken">Drucken</button>
+    </nav>
   </div>
   <!-- Druckfassung: liegt direkt im body, ist am Bildschirm unsichtbar und beim Drucken das Einzige, was man sieht -->
-  <Teleport to="body">
+  <Teleport v-if="druckt" to="body">
     <div class="zb-druck" aria-hidden="true"><ZusammenfassungInhalt :lernziel="lernziel" :aktiv="-1" /></div>
   </Teleport>
 </template>
 
 <style scoped>
-.zbw { display: grid; gap: var(--abstand-3); width: 100%; }
+.zbw { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--abstand-3); width: 100%; }
+.zbw__inhalt { min-width: 0; }
+.zb__nav { grid-column: 1 / -1; }
 .zb__nav { display: flex; justify-content: center; align-items: center; gap: var(--abstand-3); }
 .zb__pfeil { width: 56px; height: 48px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 700; cursor: pointer; }
 .zb__pfeil:disabled { opacity: 0.35; cursor: default; }
 .zb__punkte { display: inline-flex; gap: 8px; }
+@media (max-width: 700px) { .zbw { gap: var(--abstand-2); } .zb__pfeil { width: 40px; } }
 .zb__punkte i { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-chip-rand); }
 .zb__punkte i.zb__punkt--jetzt { background: var(--aufg-gold-text); }
-.zb__drucken { margin-left: var(--abstand-3); height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-gold-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.zb__drucken { height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-gold-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 </style>
 
 <style>
 .zb-druck { display: none; }
 @media print {
   @page { size: A4; margin: 0; }
-  html, body { background: var(--farbe-seite) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: var(--farbe-seite) !important; width: 210mm !important; min-width: 0 !important; max-width: 210mm !important; min-height: 297mm !important; margin: 0 !important; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body > *:not(.zb-druck) { display: none !important; }
-  .zb-druck { display: block; width: 100%; padding: 8mm; box-sizing: border-box; }
+  .zb-druck { display: block; width: 210mm; max-width: 210mm; min-height: 297mm; padding: 8mm; box-sizing: border-box; background: var(--farbe-seite); }
   .zb-druck .zb { max-width: none; margin: 0; grid-template-columns: 1fr 1fr; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .zb-druck .zb__aus { display: grid !important; }
   .zb-druck .zb__titel, .zb-druck .zb__beispiel, .zb-druck .zb__voll { grid-column: 1 / -1; }
