@@ -158,6 +158,8 @@ export function mitEchtemKind(basis: Api): Api {
     async aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe) {
       const neu = await basis.aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe)
       if (!echt(schuelerId)) return neu
+      /* Aufgaben der Lehrperson haben eine Datenbank-Kennung: für ihre Aufgaben-Statistik merken (ohne zu warten) */
+      if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(aufgabeId)) void supabase().rpc('hub_aufgabe_statistik', { p_aufgabe: aufgabeId, p_richtig: richtig }).then()
       const [gutschrift] = await Promise.all([
         coins > 0 ? supabase().rpc('hub_coins_aufgabe', { p_coins: Math.min(11, Math.round(coins)) }) : null,
         richtig ? lernstandSpeichern('lernziele', 'antworten', 'uebungstage') : lernstandSpeichern('lernziele', 'antworten'),

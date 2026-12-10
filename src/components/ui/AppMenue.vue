@@ -85,6 +85,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   z-index: 1;
 }
 
+.menue:focus-within {
+  z-index: 5;
+}
+
 .menue__knopf {
   display: inline-flex;
   align-items: center;

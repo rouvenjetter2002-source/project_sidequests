@@ -55,7 +55,8 @@ export {
 } from './hubSchueler'
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
-export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX } from './hubCoins'
+export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
+export type { CoinsBuchung } from './hubCoins'
 export {
   GRUNDKURSE,
   EIGENE_KURSFARBEN,
@@ -125,7 +126,7 @@ export * from './arten'
 export * from './hubQuiz'
 export * from './hubAusblenden'
 export * from './hubLernen'
-export { grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet } from './hubQuizGrund'
+export { grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
 export type { QuizGrundFrage } from './hubQuizGrund'
 export {
   EINHEIT_MAX,
@@ -258,3 +259,21 @@ export type * from './types'
 export { rasterFuer, zelle } from './formen'
 export * from './garderobe'
 export { RAENGE, NIVEAUS, rangVonStufe } from './types'
+
+export {
+  hubPapierkorbLaden,
+  hubWiederherstellen,
+  hubEndgueltigLoeschen,
+  hubAufgabenOrdnen,
+  umsetzen,
+  hubKlassenMitKurs,
+  hubAufgabenStatistikLaden,
+  hubKindRunden,
+  themenAusRunden,
+  haeufigeFehler,
+  type PapierkorbEintrag,
+  type AufgabenStatistik,
+  type KindRunde,
+} from './hubKursExtras'
+export { aufgabenAusText, type EingefuegteAufgabe } from './hubEinfuegen'
+export { kursAlsDatei, kursDateiLesen, kursImportieren, type KursDatei } from './hubKursDatei'

@@ -7,6 +7,7 @@ import { aufgabenPool } from './dummyAufgaben'
 import { api } from './index'
 import type { Aufgabe, Erklaerung, Id } from './types'
 import { mischen } from './arten'
+import { entwurfGueltig, leererEntwurf, type AufgabenEntwurf } from './hubAufgaben'
 
 export interface QuizGrundFrage {
   frage: string
@@ -60,4 +61,30 @@ export function grundkursFragen(themaId: Id, anzahl: number, stufe: number | nul
 export async function quizGrundkursThemen(fachId: Id): Promise<{ id: Id; name: string; anzahl: number }[]> {
   const themen = await api.getThemen(fachId)
   return themen.map((t) => ({ id: t.id, name: t.name, anzahl: quizAufgabenVon(t.id).length })).filter((t) => t.anzahl > 0)
+}
+
+/** Brüche stehen im Programm als {1|2} */
+const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2').replace(/\s+/g, ' ').trim()
+
+/** Aufgaben eines Grundkurs-Themas, die sich als eigene Aufgabe übernehmen lassen («Antwort wählen» ohne Bild) */
+export function grundkursVorlagen(themaId: Id, hoechstens = 60): AufgabenEntwurf[] {
+  const gesehen = new Set<string>()
+  const ergebnis: AufgabenEntwurf[] = []
+  for (const a of quizAufgabenVon(themaId)) {
+    if (a.bild) continue
+    const e = leererEntwurf('auswahl')
+    e.stufe = a.stufe
+    e.frage = klartext(a.frage)
+    e.antworten = a.antworten.map((x) => klartext(x.text))
+    e.richtig = a.richtig
+    e.mischen = a.mischen
+    e.hinweise = a.hinweise.map(klartext).filter((h) => h && h.length <= 200).slice(0, 3)
+    e.erklaerung = klartext((a.erklaerung?.schritte ?? []).map((x) => x.text).join(' ')).slice(0, 600) || `Richtig ist: ${e.antworten[e.richtig]}`
+    const schluessel = `${e.frage}|${e.antworten[e.richtig]}`
+    if (gesehen.has(schluessel) || !entwurfGueltig(e)) continue
+    gesehen.add(schluessel)
+    ergebnis.push(e)
+    if (ergebnis.length >= hoechstens) break
+  }
+  return ergebnis.sort((a, b) => a.stufe - b.stufe)
 }

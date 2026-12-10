@@ -46,3 +46,4 @@
 20261231_pruefung_live.sql
 20261231_sterne_live.sql
 20261231_rahmen_smaragd_diamant.sql
+20261211_hub_papierkorb_statistik.sql

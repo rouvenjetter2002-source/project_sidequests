@@ -3,10 +3,14 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
-import AppMenue from '../components/ui/AppMenue.vue'
+import AppMenue, { type MenuePunkt } from '../components/ui/AppMenue.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
+import AppLeer from '../components/ui/AppLeer.vue'
+import HubAufgabeVorschau from '../components/hub/HubAufgabeVorschau.vue'
+import HubViele from '../components/hub/HubViele.vue'
+import HubVorlagen from '../components/hub/HubVorlagen.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import HubAufgabeEditor from '../components/hub/HubAufgabeEditor.vue'
 import {
@@ -23,6 +27,10 @@ import {
   leererEntwurf,
   neuKurz,
   zahlMitEinheit,
+  hubAufgabenOrdnen,
+  hubAufgabenStatistikLaden,
+  umsetzen,
+  type AufgabenStatistik,
   type AufgabenEntwurf,
   type HubAufgabe,
   type HubKurs,
@@ -47,6 +55,8 @@ async function laden() {
     kurs.value = k
     thema.value = t && t.kursId === kursId.value ? t : null
     aufgaben.value = a
+    /* Die Zahlen sind Zugabe: ohne sie geht die Liste trotzdem */
+    statistik.value = await hubAufgabenStatistikLaden(a.map((x) => x.id)).catch(() => new Map())
   } catch (e) {
     fehler.value = e instanceof Error ? e.message : 'Das Thema konnte nicht geladen werden.'
   } finally {
@@ -54,16 +64,97 @@ async function laden() {
   }
 }
 
-/* ---------- Filter nach Stufe ---------- */
+/* ---------- Suchen und filtern (Stufe, Art, Wort) ---------- */
 const filter = ref('alle')
+const artFilter = ref('alle')
+const suche = ref('')
 const filterOptionen = computed(() => {
   const vorhanden = [...new Set(aufgaben.value.map((a) => a.stufe))].sort()
   return [{ id: 'alle', label: `Alle (${aufgaben.value.length})` }, ...vorhanden.map((s) => ({ id: String(s), label: `Stufe ${s}` }))]
 })
-const gezeigt = computed(() => (filter.value === 'alle' ? aufgaben.value : aufgaben.value.filter((a) => String(a.stufe) === filter.value)))
+const vorhandeneArten = computed(() => [...new Set(aufgaben.value.map((a) => a.art))])
+const wort = computed(() => suche.value.trim().toLocaleLowerCase('de-CH'))
+const gezeigt = computed(() =>
+  aufgaben.value.filter(
+    (a) =>
+      (filter.value === 'alle' || String(a.stufe) === filter.value) &&
+      (artFilter.value === 'alle' || a.art === artFilter.value) &&
+      (!wort.value || [a.frage, ...a.antworten, a.erklaerung].join(' ').toLocaleLowerCase('de-CH').includes(wort.value)),
+  ),
+)
 watch(filterOptionen, (o) => {
   if (!o.some((x) => x.id === filter.value)) filter.value = 'alle'
 })
+watch(vorhandeneArten, (arten) => {
+  if (artFilter.value !== 'alle' && !arten.some((x) => x === artFilter.value)) artFilter.value = 'alle'
+})
+
+/* ---------- Reihenfolge: ziehen oder «nach oben / unten», immer innerhalb einer Stufe ---------- */
+const sortierbar = computed(() => artFilter.value === 'alle' && !wort.value)
+const gezogen = ref<string | null>(null)
+const ordnenFehler = ref('')
+
+async function setze(vonId: string, nachId: string) {
+  const von = aufgaben.value.findIndex((a) => a.id === vonId)
+  const nach = aufgaben.value.findIndex((a) => a.id === nachId)
+  const stufe = aufgaben.value[von]?.stufe
+  if (stufe === undefined || aufgaben.value[nach]?.stufe !== stufe) return
+  const vorher = aufgaben.value
+  const neu = umsetzen(vorher, von, nach)
+  if (neu === vorher) return
+  aufgaben.value = neu
+  ordnenFehler.value = ''
+  try {
+    await hubAufgabenOrdnen(neu.filter((a) => a.stufe === stufe).map((a) => a.id))
+  } catch (e) {
+    aufgaben.value = vorher
+    ordnenFehler.value = e instanceof Error ? e.message : 'Die Reihenfolge konnte nicht gespeichert werden.'
+  }
+}
+
+function nachbar(a: HubAufgabe, richtung: -1 | 1): HubAufgabe | undefined {
+  const gleiche = aufgaben.value.filter((x) => x.stufe === a.stufe)
+  return gleiche[gleiche.findIndex((x) => x.id === a.id) + richtung]
+}
+
+function fallenLassen(zielId: string) {
+  if (gezogen.value) setze(gezogen.value, zielId)
+  gezogen.value = null
+}
+
+/* ---------- Statistik, Vorschau, Menü, Fenster ---------- */
+const statistik = ref(new Map<string, AufgabenStatistik>())
+
+const vorschau = ref<HubAufgabe | null>(null)
+const vorschauOffen = computed({ get: () => vorschau.value !== null, set: (v) => { if (!v) vorschau.value = null } })
+const vieleOffen = ref(false)
+const vorlagenOffen = ref(false)
+
+async function eingefuegt() {
+  vieleOffen.value = false
+  vorlagenOffen.value = false
+  await laden()
+}
+
+function menue(a: HubAufgabe): MenuePunkt[] {
+  const punkte: MenuePunkt[] = [{ id: 'kopieren', text: 'Duplizieren', icon: 'kopieren' }]
+  if (sortierbar.value && nachbar(a, -1)) punkte.push({ id: 'hoch', text: 'Nach oben', icon: 'pfeil-oben' })
+  if (sortierbar.value && nachbar(a, 1)) punkte.push({ id: 'runter', text: 'Nach unten', icon: 'pfeil-unten' })
+  punkte.push({ id: 'sichtbar', text: 'Für Klassen ausblenden', icon: 'auge-zu' }, { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true })
+  return punkte
+}
+
+function waehle(id: string, a: HubAufgabe) {
+  if (id === 'kopieren') kopieren(a)
+  else if (id === 'hoch' || id === 'runter') {
+    const ziel = nachbar(a, id === 'hoch' ? -1 : 1)
+    if (ziel) setze(a.id, ziel.id)
+  } else if (id === 'sichtbar') sichtbarFuer.value = { art: 'aufgabe', objekt: a.id, titel: 'Wer sieht diese Aufgabe?' }
+  else {
+    zuLoeschen.value = a
+    loeschFehler.value = ''
+  }
+}
 
 /* ---------- Bearbeiten ---------- */
 /** null = Liste zeigen; sonst der Editor (mit id = bestehende Aufgabe ändern) */
@@ -176,9 +267,8 @@ async function loeschen() {
   loeschtGerade.value = true
   loeschFehler.value = ''
   try {
-    const bilder = bilderVon(zuLoeschen.value)
+    /* Die Bilder bleiben, solange die Aufgabe im Papierkorb liegt */
     await hubAufgabeLoeschen(zuLoeschen.value.id)
-    aufraeumen(bilder)
     zuLoeschen.value = null
     await laden()
   } catch (e) {
@@ -219,13 +309,24 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
     <p v-else-if="!kurs || !thema" class="leise">Dieses Thema gibt es nicht.</p>
 
     <template v-else>
-      <div class="kopf">
-        <h1>
-          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }" aria-hidden="true" />
-          {{ thema.name }}
-        </h1>
-        <AppButton v-if="!bearbeitung" text="Neue Aufgabe" icon="plus" @click="neu" />
-      </div>
+      <header class="held" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }">
+        <div>
+          <h1>{{ thema.name }}</h1>
+          <p class="leise">{{ aufgaben.length === 1 ? '1 Aufgabe' : `${aufgaben.length} Aufgaben` }}</p>
+        </div>
+        <div v-if="!bearbeitung" class="held__knoepfe">
+          <AppButton text="Neue Aufgabe" icon="plus" @click="neu" />
+          <AppButton text="Viele einfügen" icon="hochladen" variante="sekundaer" @click="vieleOffen = true" />
+          <AppButton text="Aus Grundkurs" icon="kopieren" variante="sekundaer" @click="vorlagenOffen = true" />
+          <AppButton
+            v-if="aufgaben.length"
+            text="Als Live-Quiz spielen"
+            icon="abspielen"
+            variante="sekundaer"
+            @click="router.push({ path: '/lehrperson/live-quiz', query: { kurs: kursId, thema: themaId } })"
+          />
+        </div>
+      </header>
 
       <HubAufgabeEditor
         v-if="bearbeitung"
@@ -241,32 +342,68 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
       />
 
       <template v-else>
-        <p v-if="aufgaben.length === 0" class="leise">Noch keine Aufgaben. Klicke auf «Neue Aufgabe», um die erste zu erstellen.</p>
+        <AppLeer v-if="aufgaben.length === 0" icon="stift" titel="Noch keine Aufgaben" text="Erstelle eine Aufgabe, füge viele aus Word oder Excel ein oder übernimm welche aus einem Grundkurs.">
+          <AppButton text="Erste Aufgabe erstellen" icon="plus" @click="neu" />
+        </AppLeer>
         <template v-else>
+          <div class="werkzeuge">
+            <label class="suche">
+              <AppIcon name="suche" :size="18" />
+              <input v-model="suche" type="search" placeholder="Wort suchen" aria-label="Aufgaben durchsuchen" />
+            </label>
+            <select v-model="artFilter" class="art-wahl" aria-label="Nach Aufgabenart filtern">
+              <option value="alle">Alle Arten</option>
+              <option v-for="art in vorhandeneArten" :key="art" :value="art">{{ artName(art) }}</option>
+            </select>
+          </div>
           <AppPillGroup v-model="filter" :optionen="filterOptionen" label="Nach Stufe filtern" class="filter" />
-          <ol class="liste">
-            <li v-for="a in gezeigt" :key="a.id" class="zeile">
+          <p v-if="ordnenFehler" class="meldung" role="alert">{{ ordnenFehler }}</p>
+          <p v-if="gezeigt.length === 0" class="leise">Keine Aufgabe passt zu deiner Suche.</p>
+          <ol v-else class="liste">
+            <li
+              v-for="a in gezeigt"
+              :key="a.id"
+              class="zeile"
+              :class="{ 'zeile--gezogen': gezogen === a.id }"
+              :draggable="sortierbar"
+              @dragstart="gezogen = a.id"
+              @dragend="gezogen = null"
+              @dragover.prevent
+              @drop.prevent="fallenLassen(a.id)"
+            >
+              <span v-if="sortierbar" class="griff" title="Zum Sortieren ziehen" aria-hidden="true"><AppIcon name="ziehen" :size="18" /></span>
               <span class="stufe" :title="`Stufe ${a.stufe}`" :style="{ '--stufe-farbe': `var(--rang-${a.stufe})` }">{{ a.stufe }}</span>
               <button type="button" class="zeile__inhalt zeile__knopf" @click="bearbeiten(a)">
                 <span class="zeile__name">{{ a.frage }}</span>
                 <span class="zeile__anzahl">{{ artName(a.art) }} · <template v-if="a.art === 'stimmt'">Die Aussage {{ a.stimmt ? 'stimmt' : 'stimmt nicht' }}</template><template v-else-if="a.neu">Richtig: {{ neuKurz(a.neu) }}</template><template v-else-if="a.art === 'zahl'">Richtig: {{ zahlMitEinheit(Number(a.zahlWert), a.zahlEinheit) }}</template><template v-else>Richtig: {{ a.antworten[a.richtig] }}</template></span>
               </button>
+              <span
+                v-if="statistik.get(a.id)"
+                class="stat"
+                :class="{ 'stat--schwer': statistik.get(a.id)!.richtig * 2 < statistik.get(a.id)!.kinder }"
+                title="So viele Kinder hatten die Aufgabe beim letzten Mal richtig"
+              >{{ statistik.get(a.id)!.richtig }} von {{ statistik.get(a.id)!.kinder }} richtig</span>
               <span v-if="a.bild || a.erklaerungBild" class="zeile__symbol" title="Mit Bild"><AppIcon name="bild" :size="18" /><span class="nur-vorlesen">Mit Bild</span></span>
               <span v-if="a.hinweise.length" class="zeile__symbol" :title="a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise`"><AppIcon name="gluehbirne" :size="18" /><span class="nur-vorlesen">{{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</span></span>
-              <AppMenue
-                :label="`Weitere Aktionen: ${a.frage}`"
-                :punkte="[
-                  { id: 'kopieren', text: 'Kopieren', icon: 'kopieren' },
-                  { id: 'sichtbar', text: 'Für Klassen ausblenden', icon: 'auge' },
-                  { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
-                ]"
-                @waehle="(id) => (id === 'kopieren' ? kopieren(a) : id === 'sichtbar' ? (sichtbarFuer = { art: 'aufgabe', objekt: a.id, titel: 'Wer sieht diese Aufgabe?' }) : ((zuLoeschen = a), (loeschFehler = '')))"
-              />
+              <AppButton :text="`So sieht es das Kind: ${a.frage}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="vorschau = a" />
+              <AppMenue :label="`Weitere Aktionen: ${a.frage}`" :punkte="menue(a)" @waehle="waehle($event, a)" />
             </li>
           </ol>
         </template>
       </template>
     </template>
+
+    <AppModal v-model:offen="vorschauOffen" titel="So sieht es das Kind" breite="breit">
+      <HubAufgabeVorschau v-if="vorschau" :key="vorschau.id" :entwurf="vorschau" />
+    </AppModal>
+
+    <AppModal v-model:offen="vieleOffen" titel="Viele Aufgaben einfügen" breite="breit">
+      <HubViele v-if="vieleOffen" :thema-id="themaId" @fertig="eingefuegt" @abbrechen="vieleOffen = false" />
+    </AppModal>
+
+    <AppModal v-model:offen="vorlagenOffen" titel="Aus einem Grundkurs übernehmen" breite="breit">
+      <HubVorlagen v-if="vorlagenOffen" :thema-id="themaId" @fertig="eingefuegt" @abbrechen="vorlagenOffen = false" />
+    </AppModal>
 
     <AppModal v-model:offen="artWahlOffen" titel="Welche Aufgabenart?" breite="breit">
       <div class="fenster-inhalt">
@@ -300,7 +437,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
     <AppModal v-model:offen="loeschenOffen" titel="Aufgabe löschen?">
       <div v-if="zuLoeschen" class="fenster-inhalt">
-        <p>Möchtest du diese Aufgabe wirklich löschen? Das kann man nicht rückgängig machen.</p>
+        <p>Die Aufgabe kommt in den Papierkorb. Auf der Kursseite kannst du sie zurückholen.</p>
         <p class="leise">«{{ zuLoeschen.frage }}»</p>
         <p v-if="loeschFehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
@@ -324,6 +461,121 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
 .filter {
   margin-bottom: var(--abstand-3);
+}
+
+.held {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+  margin: var(--abstand-2) 0 var(--abstand-4);
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-left: var(--abstand-2) solid var(--kurs-farbe);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+  box-shadow: var(--schatten-karte);
+}
+
+.held__knoepfe {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
+}
+
+.werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
+  margin-bottom: var(--abstand-3);
+}
+
+.suche {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--abstand-2);
+  max-width: 22rem;
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text-leise);
+}
+
+.suche input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--farbe-text);
+  font: inherit;
+}
+
+.suche:focus-within {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.suche input:focus {
+  outline: 0;
+}
+
+.art-wahl {
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+}
+
+.griff {
+  display: inline-flex;
+  flex: none;
+  color: var(--farbe-text-leise);
+  cursor: grab;
+}
+
+.zeile--gezogen {
+  opacity: 0.5;
+}
+
+.stat {
+  flex: none;
+  padding: 0 var(--abstand-2);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-akzent-sanft);
+  font-size: var(--text-klein);
+  white-space: nowrap;
+}
+
+.stat--schwer {
+  background: var(--farbe-warn-sanft);
+}
+
+/* Handy: die Frage bekommt die ganze Breite, Knöpfe rücken darunter */
+@media (max-width: 640px) {
+  .zeile {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .zeile__knopf {
+    flex: 1 1 70%;
+  }
+
+  .griff,
+  .zeile__symbol {
+    display: none;
+  }
+
+  .stat {
+    margin-right: auto;
+  }
 }
 
 .zeile__knopf {
