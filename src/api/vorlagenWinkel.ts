@@ -689,6 +689,156 @@ export function winkelUhrGradAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   return ergebnis
 }
 
+/* Winkel bezeichnen (gehört zu Level 2, Lernziel w2-messen) */
+
+const GRIECH = ['α', 'β', 'γ', 'δ']
+const GRIECH_NAME = ['Alpha', 'Beta', 'Gamma', 'Delta']
+
+const BEZEICHNEN_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Ecken', text: 'Die Ecken einer Figur heissen A, B, C und so weiter. Man beschriftet sie gegen den Uhrzeiger.', bild: null },
+    { titel: 'Griechische Buchstaben', text: 'Der Winkel bei A heisst α (Alpha). Bei B heisst er β (Beta), bei C γ (Gamma), bei D δ (Delta). Der 1. Buchstabe gehört zur 1. Ecke, der 2. zur 2. Ecke.', bild: null },
+    { titel: 'Mit drei Punkten', text: 'Man kann einen Winkel auch mit drei Punkten nennen, zum Beispiel ∢ASB. Der Scheitelpunkt S steht immer in der Mitte.', bild: null },
+    { titel: 'Die Richtung', text: 'Man liest gegen den Uhrzeiger: vom Schenkel durch A zum Schenkel durch B. ∢BSA ist darum der andere Winkel, aussen herum.', bild: null },
+  ],
+  merkeTitel: 'Winkel bezeichnen',
+  merke: 'α bei A, β bei B, γ bei C, δ bei D.\n∢ASB: Der Scheitelpunkt steht in der Mitte.\nGegen den Uhrzeiger: vom Schenkel SA zum Schenkel SB.',
+  merkeBild: null,
+  kontrolle: null,
+}
+
+/** Figur mit beschrifteten Ecken A, B, C (, D); eine Ecke kann orange markiert sein */
+function eckenSvg(ecken: Punkt[], dreh: number, markiert: number | null): string {
+  const c = Math.cos((dreh * Math.PI) / 180)
+  const s = Math.sin((dreh * Math.PI) / 180)
+  const roh = ecken.map(([x, y]): Punkt => [x * c - y * s, -(x * s + y * c)])
+  const ausdehnung = Math.max(Math.max(...roh.map((r) => r[0])) - Math.min(...roh.map((r) => r[0])), Math.max(...roh.map((r) => r[1])) - Math.min(...roh.map((r) => r[1])))
+  const q = roh.map(([x, y]): Punkt => [(x * 280) / ausdehnung, (y * 280) / ausdehnung])
+  const n = q.length
+  const mitte: Punkt = [q.reduce((a, b) => a + b[0], 0) / n, q.reduce((a, b) => a + b[1], 0) / n]
+  const richtung = (a: Punkt, b: Punkt) => (Math.atan2(-(b[1] - a[1]), b[0] - a[0]) * 180) / Math.PI
+  const teile: string[] = [`<polygon points="${q.map(p).join(' ')}" fill="#ffffff" stroke="${LINIE}" stroke-width="4.5" stroke-linejoin="round"/>`]
+  const punkte: Punkt[] = [...q]
+  if (markiert !== null) {
+    const p0 = q[markiert]
+    const start = richtung(p0, q[(markiert + 1) % n])
+    let weite = richtung(p0, q[(markiert + n - 1) % n]) - start
+    weite = ((weite % 360) + 360) % 360
+    teile.push(sektor(p0, start, weite, 38, ORANGE, LINIE))
+  }
+  q.forEach((e, i) => {
+    const weg = richtung(mitte, e)
+    const t = hin(e, weg, 26)
+    teile.push(`<circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="4.5" fill="${LINIE}"/><text x="${t[0].toFixed(1)}" y="${(t[1] + 8).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="24" font-weight="700" fill="${LINIE}">${'ABCD'[i]}</text>`)
+    punkte.push([t[0] - 12, t[1] - 14], [t[0] + 12, t[1] + 12])
+  })
+  return rahmen(punkte, 14, teile.join(''))
+}
+
+/**
+ * Vorlage «Winkel bezeichnen» (Lernziel w2-messen).
+ * A) Ein Winkel im Dreieck oder Viereck ist orange: α, β, γ oder δ? (3 oder 4 Antworten)
+ * B) Bei welcher Ecke liegt γ? (3 oder 4 Antworten)
+ * C) Winkel mit drei Punkten: ∢ASB. Falsch: Richtung vertauscht, Scheitelpunkt nicht in der Mitte (4 Antworten).
+ */
+export function winkelBezeichnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const figuren: { id: string; ecken: Punkt[] }[] = [
+    { id: 'd1', ecken: dreieckPunkte(50, 65) },
+    { id: 'd2', ecken: dreieckPunkte(40, 100) },
+    { id: 'd3', ecken: dreieckPunkte(75, 45) },
+    { id: 'd4', ecken: dreieckPunkte(90, 40) },
+  ]
+  for (const w of [[80, 100, 85, 95], [65, 115, 75, 105], [100, 75, 110, 75]]) {
+    const e = viereckPunkte(w)
+    if (e) figuren.push({ id: `v${w[0]}-${w[1]}`, ecken: e })
+  }
+  const ecke = (i: number) => `${GRIECH[i]} (${GRIECH_NAME[i]}) gehört zur Ecke ${'ABCD'[i]}.`
+  for (const f of figuren) {
+    const n = f.ecken.length
+    const figurName = n === 3 ? 'Dreieck' : 'Viereck'
+    // A) Wie heisst der orange Winkel?
+    for (let i = 0; i < n; i++) {
+      for (const dreh of n === 4 ? [0, 130, 190] : [0, 130, 250]) {
+        if ((i + dreh / 10) % 2 === 1 && n === 4) continue
+        ergebnis.push({
+          id: `winkel-bezeichnen-a-${f.id}-${i}-${dreh}`,
+          vorlage: 'winkel-bezeichnen',
+          schwierigkeit: dreh === 0 ? 1 : 2,
+          themaId,
+          stufe,
+          frage: `Im ${figurName} ist ein Winkel orange. Wie heisst er?`,
+          bild: { svg: eckenSvg(f.ecken, dreh, i), alt: `Ein ${figurName} mit den Ecken ${'ABCD'.slice(0, n).split('').join(', ')}. Der Winkel bei ${'ABCD'[i]} ist orange.` },
+          antworten: GRIECH.slice(0, n).map((g, j) => ({ text: g, feedback: j === i ? `Richtig! Der orange Winkel liegt bei ${'ABCD'[i]}. ${ecke(i)}` : `Nein. ${ecke(j)} Der orange Winkel liegt bei ${'ABCD'[i]}, also heisst er ${GRIECH[i]}.` })),
+          richtig: i,
+          mischen: false,
+          hinweise: ['Bei welchem Buchstaben liegt der orange Winkel?', 'α gehört zu A, β zu B, γ zu C, δ zu D.'],
+          erklaerung: BEZEICHNEN_ERKLAERUNG,
+        })
+      }
+    }
+    // B) Bei welcher Ecke liegt …?
+    for (let i = 0; i < n; i++) {
+      const dreh = [40, 200][i % 2]
+      ergebnis.push({
+        id: `winkel-bezeichnen-b-${f.id}-${i}`,
+        vorlage: 'winkel-bezeichnen',
+        schwierigkeit: 2,
+        themaId,
+        stufe,
+        frage: `Bei welcher Ecke liegt der Winkel ${GRIECH[i]}?`,
+        bild: { svg: eckenSvg(f.ecken, dreh, null), alt: `Ein ${figurName} mit den Ecken ${'ABCD'.slice(0, n).split('').join(', ')}.` },
+        antworten: 'ABCD'.slice(0, n).split('').map((b, j) => ({ text: `bei ${b}`, feedback: j === i ? `Richtig! ${ecke(i)}` : `Nein. Bei ${b} liegt ${GRIECH[j]}. ${ecke(i)}` })),
+        richtig: i,
+        mischen: false,
+        hinweise: ['α ist der 1. griechische Buchstabe, β der 2., γ der 3., δ der 4.', 'Der 1. Buchstabe gehört zu A, der 2. zu B, der 3. zu C, der 4. zu D.'],
+        erklaerung: BEZEICHNEN_ERKLAERUNG,
+      })
+    }
+  }
+  // C) Winkel mit drei Punkten
+  const saetze = [['A', 'S', 'B'], ['P', 'Q', 'R'], ['C', 'M', 'D'], ['E', 'F', 'G']]
+  const grade = [40, 65, 100, 135]
+  const drehungen = [0, 70, 150, 220, 300]
+  saetze.forEach(([x, v, y], si) => {
+    grade.forEach((g, gi) => {
+      for (const k of [0, 1, 2]) {
+        const dreh = drehungen[(si + gi + 2 * k) % drehungen.length]
+        // Die Buchstaben manchmal tauschen, damit der Scheitelpunkt nicht immer der mittlere Buchstabe im Alphabet ist
+        const [s1, sv, s2] = k === 1 ? [v, x, y] : k === 2 ? [x, y, v] : [x, v, y]
+        const o: Punkt = [0, 0]
+        const e1 = hin(o, dreh, 120)
+        const e2 = hin(o, dreh + g, 120)
+        const richtig = `∢${s1}${sv}${s2}`
+        const antworten: AufgabeAntwort[] = [
+          { text: richtig, feedback: `Richtig! Der Scheitelpunkt ${sv} steht in der Mitte. Gegen den Uhrzeiger geht es vom Schenkel durch ${s1} zum Schenkel durch ${s2}.` },
+          { text: `∢${s2}${sv}${s1}`, feedback: `Nein. ∢${s2}${sv}${s1} geht gegen den Uhrzeiger von ${s2} nach ${s1}. Das ist der andere Winkel, aussen herum. Richtig ist ${richtig}.` },
+          { text: `∢${sv}${s1}${s2}`, feedback: `Nein. Der Scheitelpunkt ${sv} muss in der Mitte stehen. Richtig ist ${richtig}.` },
+          { text: `∢${s1}${s2}${sv}`, feedback: `Nein. Der Scheitelpunkt ${sv} muss in der Mitte stehen, nicht am Ende. Richtig ist ${richtig}.` },
+        ]
+        ergebnis.push({
+          id: `winkel-bezeichnen-c-${si}-${g}-${k}`,
+          vorlage: 'winkel-bezeichnen',
+          schwierigkeit: 3,
+          themaId,
+          stufe,
+          frage: 'Wie heisst der orange Winkel? Man liest gegen den Uhrzeiger.',
+          bild: {
+            svg: winkelSvg({ grad: g, dreh, markiere: 'winkel', punkte: [[s1, e1, dreh - 90], [sv, o, dreh + g / 2 + 180], [s2, e2, dreh + g + 90]] }),
+            alt: `Ein Winkel mit dem Scheitelpunkt ${sv}. Auf den Schenkeln liegen die Punkte ${s1} und ${s2}.`,
+          },
+          antworten,
+          richtig: 0,
+          mischen: true,
+          hinweise: ['Welcher Punkt ist der Scheitelpunkt? Er steht in der Mitte.', 'Gegen den Uhrzeiger: Mit welchem Schenkel beginnt der orange Winkel?'],
+          erklaerung: BEZEICHNEN_ERKLAERUNG,
+        })
+      }
+    })
+  })
+  return ergebnis
+}
+
 /* ---------------- Level 3: Winkel an Geraden ---------------- */
 
 const BLAU = '#2f5c9e'
@@ -1516,9 +1666,9 @@ function konstruktionSvg(teile: Teil[], dreh: number): string {
   return rahmen(punkte, 16, svg.join(''))
 }
 
-type Konstruktion = 'mittelsenkrechte' | 'winkelhalbierende' | 'lot' | 'parallele'
-const KONSTRUKTIONEN: Konstruktion[] = ['mittelsenkrechte', 'winkelhalbierende', 'lot', 'parallele']
-const K_NAME: Record<Konstruktion, string> = { mittelsenkrechte: 'Mittelsenkrechte', winkelhalbierende: 'Winkelhalbierende', lot: 'Lot', parallele: 'Parallele' }
+type Konstruktion = 'mittelsenkrechte' | 'winkelhalbierende' | 'lot' | 'senkrechte' | 'parallele'
+const KONSTRUKTIONEN: Konstruktion[] = ['mittelsenkrechte', 'winkelhalbierende', 'lot', 'senkrechte', 'parallele']
+const K_NAME: Record<Konstruktion, string> = { mittelsenkrechte: 'Mittelsenkrechte', winkelhalbierende: 'Winkelhalbierende', lot: 'Lot', senkrechte: 'Senkrechte', parallele: 'Parallele' }
 
 /** Fertige Konstruktion als Bausteine. «v» verändert die Form ein wenig (0 bis 2). */
 function konstruktionTeile(k: Konstruktion, v: number): Teil[] {
@@ -1574,6 +1724,22 @@ function konstruktionTeile(k: Konstruktion, v: number): Teil[] {
       { typ: 'punkt', p: [175, 0], text: 'g', richtung: 300, ohnePunkt: true },
     ]
   }
+  if (k === 'senkrechte') {
+    // P liegt auf g: zuerst zwei Punkte auf g gleich weit von P, dann zwei gleich grosse Bögen darüber
+    const r1 = 70 + 10 * v
+    const r2 = 125
+    const y = Math.sqrt(r2 * r2 - r1 * r1)
+    const w = (Math.atan2(y, -r1) * 180) / Math.PI
+    return [
+      { typ: 'strecke', a: [-190, 0], b: [190, 0] },
+      { typ: 'bogen', m: [0, 0], r: r1, von: -18, bis: 18 }, { typ: 'bogen', m: [0, 0], r: r1, von: 162, bis: 198 },
+      { typ: 'bogen', m: [r1, 0], r: r2, von: w - 15, bis: w + 15 }, { typ: 'bogen', m: [-r1, 0], r: r2, von: 180 - w - 15, bis: 180 - w + 15 },
+      { typ: 'strecke', a: [0, -40], b: [0, y + 30], farbe: o, dicke: 4.5 },
+      { typ: 'rechter', p: [0, 0], richtung: 0 },
+      { typ: 'punkt', p: [0, 0], text: 'P', richtung: 225 },
+      { typ: 'punkt', p: [175, 0], text: 'g', richtung: 300, ohnePunkt: true },
+    ]
+  }
   const d = 90 + 15 * v
   return [
     { typ: 'strecke', a: [-190, 0], b: [190, 0] },
@@ -1592,11 +1758,12 @@ const KONSTRUKTION_ERKLAERUNG: Erklaerung = {
   schritte: [
     { titel: 'Mittelsenkrechte', text: 'Sie geht senkrecht durch die Mitte einer Strecke AB. Jeder Punkt auf ihr ist gleich weit von A und von B entfernt.', bild: null },
     { titel: 'Winkelhalbierende', text: 'Sie teilt einen Winkel in zwei gleich grosse Winkel. Jeder Punkt auf ihr ist gleich weit von beiden Schenkeln entfernt.', bild: null },
-    { titel: 'Lot', text: 'Das Lot geht von einem Punkt P senkrecht auf eine Gerade g. Es ist der kürzeste Weg von P zu g.', bild: null },
+    { titel: 'Lot', text: 'Das Lot geht von einem Punkt P senkrecht auf eine Gerade g. P liegt nicht auf g. Das Lot ist der kürzeste Weg von P zu g.', bild: null },
+    { titel: 'Senkrechte in P', text: 'Hier liegt der Punkt P auf der Geraden g. Die Senkrechte geht durch P und steht senkrecht auf g: 90°.', bild: null },
     { titel: 'Parallele', text: 'Eine Parallele zu g hat überall den gleichen Abstand zu g. Die beiden Geraden schneiden sich nie.', bild: null },
   ],
   merkeTitel: 'Grundkonstruktionen',
-  merke: 'Mittelsenkrechte: gleich weit von A und B.\nWinkelhalbierende: gleich weit von beiden Schenkeln.\nLot: senkrecht, kürzester Weg.\nParallele: überall gleicher Abstand.',
+  merke: 'Mittelsenkrechte: gleich weit von A und B.\nWinkelhalbierende: gleich weit von beiden Schenkeln.\nLot: P liegt nicht auf g, senkrecht, kürzester Weg.\nSenkrechte in P: P liegt auf g, senkrecht.\nParallele: überall gleicher Abstand.',
   merkeBild: null,
   kontrolle: null,
 }
@@ -1604,7 +1771,8 @@ const KONSTRUKTION_ERKLAERUNG: Erklaerung = {
 const K_ERKENNEN: Record<Konstruktion, string> = {
   mittelsenkrechte: 'Die orange Linie geht senkrecht durch die Mitte der Strecke AB. Das ist die Mittelsenkrechte.',
   winkelhalbierende: 'Die orange Linie teilt den Winkel bei S in zwei gleich grosse Teile. Das ist die Winkelhalbierende.',
-  lot: 'Die orange Linie geht von P senkrecht auf die Gerade g. Das ist das Lot.',
+  lot: 'Die orange Linie geht von P senkrecht auf die Gerade g. P liegt nicht auf g. Das ist das Lot.',
+  senkrechte: 'Der Punkt P liegt auf der Geraden g. Die orange Linie steht in P senkrecht auf g. Das ist die Senkrechte in P.',
   parallele: 'Die orange Linie geht durch P und hat überall den gleichen Abstand zu g. Das ist die Parallele.',
 }
 
@@ -1625,10 +1793,10 @@ export function konstruktionErkennenAufgaben(themaId: string, stufe: Stufe): Auf
           stufe,
           frage: 'Welche Linie wurde hier konstruiert? Sie ist orange.',
           bild: { svg: konstruktionSvg(konstruktionTeile(k, v), dreh), alt: 'Eine Konstruktion mit Zirkelbögen. Die konstruierte Linie ist orange.' },
-          antworten: KONSTRUKTIONEN.map((x) => ({ text: x === 'lot' ? 'das Lot' : x === 'parallele' ? 'eine Parallele' : `die ${K_NAME[x]}`, feedback: x === k ? `Richtig! ${K_ERKENNEN[k]}` : `Nein. ${K_ERKENNEN[k]}` })),
+          antworten: KONSTRUKTIONEN.map((x) => ({ text: x === 'lot' ? 'das Lot von P auf g' : x === 'senkrechte' ? 'die Senkrechte in P' : x === 'parallele' ? 'eine Parallele' : `die ${K_NAME[x]}`, feedback: x === k ? `Richtig! ${K_ERKENNEN[k]}` : `Nein. ${K_ERKENNEN[k]}` })),
           richtig: KONSTRUKTIONEN.indexOf(k),
           mischen: false,
-          hinweise: ['Was ist gegeben: eine Strecke AB, ein Winkel bei S oder ein Punkt P und eine Gerade g?', 'Steht die orange Linie senkrecht? Teilt sie etwas in zwei gleiche Teile?'],
+          hinweise: ['Was ist gegeben: eine Strecke AB, ein Winkel bei S oder ein Punkt P und eine Gerade g?', 'Steht die orange Linie senkrecht? Liegt P auf g oder daneben?'],
           erklaerung: KONSTRUKTION_ERKLAERUNG,
         })
       }
@@ -1653,6 +1821,11 @@ const SCHRITTE: Record<Konstruktion, { schritte: string[]; falsch: string; warum
     falsch: 'Zirkel in P einstechen und einen Bogen zeichnen, der g nicht erreicht.',
     warum: 'Der erste Bogen muss die Gerade g zweimal schneiden. Sonst fehlen die beiden Punkte für den nächsten Schritt.',
   },
+  senkrechte: {
+    schritte: ['Zirkel in P einstechen und auf beiden Seiten von P einen kleinen Bogen zeichnen, der g schneidet.', 'Den Zirkel weiter öffnen. In beiden Schnittpunkten einstechen und je einen Bogen über g zeichnen.', 'P mit dem Schnittpunkt der beiden Bögen verbinden.'],
+    falsch: 'Für die Bögen über g den Zirkel gleich weit öffnen wie beim ersten Bogen.',
+    warum: 'Mit der gleichen Öffnung treffen sich die Bögen nur in P. Es gibt keinen neuen Punkt. Der Zirkel muss weiter geöffnet sein.',
+  },
   parallele: {
     schritte: ['Von P aus das Lot auf die Gerade g zeichnen.', 'Das Geodreieck in P so anlegen, dass seine Mittellinie genau auf dem Lot liegt.', 'Entlang der langen Kante eine Gerade durch P zeichnen.'],
     falsch: 'Durch P eine Linie zeichnen, die ungefähr gleich schräg aussieht wie g.',
@@ -1668,7 +1841,7 @@ export function konstruktionReihenfolgeAufgaben(themaId: string, stufe: Stufe): 
   const ergebnis: Aufgabe[] = []
   for (const k of KONSTRUKTIONEN) {
     const { schritte, falsch, warum } = SCHRITTE[k]
-    const ziel = k === 'mittelsenkrechte' ? 'die Mittelsenkrechte der Strecke AB' : k === 'winkelhalbierende' ? 'die Winkelhalbierende des Winkels bei S' : k === 'lot' ? 'das Lot von P auf die Gerade g' : 'die Parallele zu g durch P'
+    const ziel = k === 'mittelsenkrechte' ? 'die Mittelsenkrechte der Strecke AB' : k === 'winkelhalbierende' ? 'die Winkelhalbierende des Winkels bei S' : k === 'lot' ? 'das Lot von P auf die Gerade g' : k === 'senkrechte' ? 'die Senkrechte zur Geraden g im Punkt P (P liegt auf g)' : 'die Parallele zu g durch P'
     schritte.forEach((richtig, n) => {
       const andere = schritte.filter((_, j) => j !== n)
       ergebnis.push({
@@ -1706,6 +1879,7 @@ export function konstruktionEigenschaftAufgaben(themaId: string, stufe: Stufe): 
     { id: 'wh-punkt', frage: 'Was gilt für jeden Punkt auf der Winkelhalbierenden?', richtig: 'Er ist gleich weit von beiden Schenkeln entfernt.', falsch: [['Er ist gleich weit von zwei Punkten A und B entfernt.', 'Das gilt für die Mittelsenkrechte.'], ['Er ist gleich weit vom Scheitelpunkt entfernt.', 'Die Punkte sind verschieden weit vom Scheitelpunkt entfernt.'], ['Er liegt auf einem Schenkel.', 'Die Winkelhalbierende liegt zwischen den Schenkeln.']], s: 2 },
     { id: 'wh-teilt', frage: 'Was macht die Winkelhalbierende mit dem Winkel?', richtig: 'Sie teilt ihn in zwei gleich grosse Winkel.', falsch: [['Sie verdoppelt ihn.', 'Sie halbiert den Winkel, sie verdoppelt ihn nicht.'], ['Sie teilt ihn in zwei rechte Winkel.', 'Zwei rechte Winkel gibt es nur, wenn der Winkel 180° hat.'], ['Sie teilt den gegenüberliegenden Schenkel in zwei gleiche Teile.', 'Sie teilt den Winkel, nicht eine Strecke.']], s: 1 },
     { id: 'lot-winkel', frage: 'Welchen Winkel bildet das Lot mit der Geraden g?', richtig: '90°', falsch: [['45°', 'Das Lot steht senkrecht auf g.'], ['180°', '180° wäre eine gerade Linie. Das Lot steht senkrecht auf g.'], ['Das hängt vom Punkt P ab.', 'Egal wo P liegt: Das Lot steht immer senkrecht auf g.']], s: 1 },
+    { id: 'sk-lot', frage: 'Was ist der Unterschied zwischen dem Lot von P auf g und der Senkrechten in P?', richtig: 'Beim Lot liegt P neben g, bei der Senkrechten liegt P auf g.', falsch: [['Beim Lot liegt P auf g, bei der Senkrechten liegt P neben g.', 'Es ist umgekehrt: Beim Lot liegt P neben g.'], ['Das Lot steht senkrecht auf g, die Senkrechte steht schräg.', 'Beide stehen senkrecht auf g: 90°.'], ['Das Lot ist parallel zu g.', 'Das Lot steht senkrecht auf g. Parallel ist die Parallele.']], s: 2 },
     { id: 'lot-kurz', frage: 'Was ist der kürzeste Weg von einem Punkt P zu einer Geraden g?', richtig: 'Das Lot von P auf g.', falsch: [['Eine Parallele zu g durch P.', 'Die Parallele trifft g nie.'], ['Jeder Weg von P zu g ist gleich lang.', 'Schräge Wege sind länger als der senkrechte.'], ['Eine schräge Linie von P zu g.', 'Schräge Wege sind länger als der senkrechte.']], s: 2 },
     { id: 'par-abstand', frage: 'Was gilt für eine Parallele h zur Geraden g?', richtig: 'h hat überall den gleichen Abstand zu g.', falsch: [['h schneidet g rechtwinklig.', 'Das wäre eine Senkrechte, keine Parallele.'], ['h schneidet g irgendwo weit weg.', 'Parallelen schneiden sich nie.'], ['h ist immer kürzer als g.', 'Geraden sind unendlich lang. Wichtig ist der gleiche Abstand.']], s: 1 },
     { id: 'um-ms', frage: 'Alle Punkte, die gleich weit von A und von B entfernt sind, liegen auf …', richtig: 'der Mittelsenkrechten von AB.', falsch: [['der Winkelhalbierenden.', 'Die Winkelhalbierende gehört zu zwei Schenkeln, nicht zu zwei Punkten.'], ['einer Parallelen zu AB.', 'Eine Parallele zu AB hat überall den gleichen Abstand zur Strecke, nicht zu A und B.'], ['der Strecke AB.', 'Nur die Mitte von AB ist gleich weit von A und B entfernt.']], s: 2 },
@@ -2029,7 +2203,7 @@ export function thaleskreisAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 export function winkelAufgaben(themaId: string): Aufgabe[] {
   return [
     ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
-    ...winkelMessenAufgaben(themaId, 2), ...winkelUeberstumpfAufgaben(themaId, 2), ...winkelSchaetzenAufgaben(themaId, 2), ...winkelUhrGradAufgaben(themaId, 2),
+    ...winkelMessenAufgaben(themaId, 2), ...winkelUeberstumpfAufgaben(themaId, 2), ...winkelSchaetzenAufgaben(themaId, 2), ...winkelUhrGradAufgaben(themaId, 2), ...winkelBezeichnenAufgaben(themaId, 2),
     ...nebenwinkelAufgaben(themaId, 3), ...vollwinkelAufgaben(themaId, 3), ...scheitelwinkelAufgaben(themaId, 3), ...winkelPaareAufgaben(themaId, 3),
     ...dreieckWinkelAufgaben(themaId, 4), ...dreieckMoeglichAufgaben(themaId, 4), ...viereckWinkelAufgaben(themaId, 4), ...vieleckSummeAufgaben(themaId, 4),
     ...parallelenWinkelAufgaben(themaId, 5), ...parallelenPaareAufgaben(themaId, 5), ...gleichschenkligAufgaben(themaId, 5), ...dreieckArtAufgaben(themaId, 5),
@@ -2048,6 +2222,7 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'winkel-ueberstumpf': 'Überstumpfen Winkel berechnen (Eingabe)',
   'winkel-schaetzen': 'Winkel schätzen (Auswahl)',
   'winkel-uhr-grad': 'Grad an der Uhr (Eingabe)',
+  'winkel-bezeichnen': 'Winkel bezeichnen (Auswahl)',
   'nebenwinkel': 'Nebenwinkel berechnen (Eingabe)',
   'vollwinkel': 'Winkel rund um einen Punkt (Eingabe)',
   'scheitelwinkel': 'Winkel an zwei Geraden berechnen (Eingabe)',
