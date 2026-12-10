@@ -2711,10 +2711,10 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const s = a + b
     const name = BRUCHNAME[n] ?? 'Zwölftel'
     const falsch = [
-      { text: bruch(s, 2 * n), feedback: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.` },
-      ...(a * b < n && a * b !== s ? [{ text: bruch(a * b, n), feedback: `Plus heisst: Die Teile zusammenzählen. ${a} + ${b} = ${s}.` }] : []),
-      { text: bruch(s, n * n), feedback: `Der Nenner sagt nur, wie gross die Teile sind. Er bleibt ${n}.` },
-      { text: bruch(Math.max(a, b), n), feedback: `Du hast nur einen Bruch genommen. Zähle beide Teile zusammen: ${a} + ${b} = ${s}.` },
+      { text: bruch(s, 2 * n), feedback: `Der Nenner bleibt ${n}.` },
+      ...(a * b < n && a * b !== s ? [{ text: bruch(a * b, n), feedback: `Addiere die Zähler: ${a} + ${b} = ${s}.` }] : []),
+      { text: bruch(s, n * n), feedback: `Der Nenner bleibt ${n}, nur die Zähler werden addiert.` },
+      { text: bruch(Math.max(a, b), n), feedback: `Addiere beide Zähler: ${a} + ${b} = ${s}.` },
     ].slice(0, 3)
     const er = (phase: 'zeigen' | 'zusammen' | 'ergebnis', ruhig = false): ErklaerungsAddieren => ({ n, a, b, phase, ...(ruhig ? { ruhig: true } : {}) })
     ergebnis.push({
@@ -2725,10 +2725,10 @@ export function addierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: `Wie viel ist ${bruch(a, n)} + ${bruch(b, n)}?`,
       bild: { svg: streifenZweiFarbenSvg(n, a, b), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt. ${a} Teile sind blau, ${b} Teile sind rosa.` },
-      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${a} ${name} + ${b} ${name} = ${s} ${name}.` }, ...falsch],
+      antworten: [{ text: bruch(s, n), feedback: `${a} ${name} + ${b} ${name} = ${s} ${name}.` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: [`Wie gross sind die Teile? ${name}.`, `Zähle die gefärbten Teile zusammen: ${a} + ${b}.`, `Der Nenner bleibt ${n}.`],
+      hinweise: [`Der Nenner sagt, wie gross die Teile sind: ${name}.`, `Addiere die Zähler: ${a} + ${b}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte: [
           { titel: 'Zwei Brüche', text: `Blau: ${a === 1 ? '1 Teil' : `${a} Teile`}.\nRosa: ${b === 1 ? '1 Teil' : `${b} Teile`}.`, bild: null, addieren: er('zeigen') },
@@ -2779,17 +2779,17 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Rechne ${bruch(a, n)} + ${bruch(b, n)}. Schreibe das Ergebnis als Bruch.`,
       bild: null,
-      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${a} ${name} + ${b} ${name} = ${s} ${name}.` }],
+      antworten: [{ text: bruch(s, n), feedback: `${a} ${name} + ${b} ${name} = ${s} ${name}.` }],
       richtig: 0,
       mischen: false,
-      hinweise: [`Wie gross sind die Teile? ${name}. Der Nenner bleibt ${n}.`, `Zähle die Zähler zusammen: ${a} + ${b}.`, `Das Ergebnis ist ${bruch(s, n)}.`],
+      hinweise: [`Der Nenner bleibt ${n}.`, `Addiere die Zähler: ${a} + ${b}.`, `Das Ergebnis ist ${bruch(s, n)}.`],
       eingabe: {
         zaehler: s,
         nenner: n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          zaehler: `Der Nenner stimmt. Zähle oben zusammen: ${a} + ${b}.`,
-          nenner: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.`,
+          zaehler: `Der Nenner stimmt. Addiere die Zähler: ${a} + ${b}.`,
+          nenner: `Der Nenner bleibt ${n}.`,
           beide: `Rechne nur oben: ${a} + ${b}. Unten bleibt die ${n}.`,
           gleichwertig: `Das ist gleich viel. Hier bleibt aber der Nenner ${n}.`,
         },
@@ -2846,10 +2846,10 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
     const name = BRUCHNAME[n] ?? 'Zwölftel'
     const richtig = bruch(r, n)
     const kandidaten = [
-      ...(a + b < n ? [{ text: bruch(a + b, n), feedback: `Minus heisst wegnehmen, nicht dazulegen. ${a} − ${b} = ${r}.` }] : []),
-      { text: bruch(r, 2 * n), feedback: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.` },
-      { text: bruch(b, n), feedback: 'Das sind die Teile, die du wegnimmst. Gesucht ist, was übrig bleibt.' },
-      { text: bruch(a, n), feedback: `Du hast nichts weggenommen. Nimm ${b === 1 ? '1 Teil' : `${b} Teile`} weg: ${a} − ${b}.` },
+      ...(a + b < n ? [{ text: bruch(a + b, n), feedback: `Subtrahiere die Zähler: ${a} − ${b} = ${r}.` }] : []),
+      { text: bruch(r, 2 * n), feedback: `Der Nenner bleibt ${n}.` },
+      { text: bruch(b, n), feedback: `Das ist der zweite Zähler. Rechne ${a} − ${b}.` },
+      { text: bruch(a, n), feedback: `Subtrahiere die Zähler: ${a} − ${b}.` },
     ]
     const gesehen = new Set([richtig])
     const falsch = kandidaten.filter((k) => !gesehen.has(k.text) && gesehen.add(k.text)).slice(0, 3)
@@ -2863,10 +2863,10 @@ export function subtrahierenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe
       stufe,
       frage: `Wie viel ist ${bruch(a, n)} − ${bruch(b, n)}?`,
       bild: { svg: streifenMinusSvg(n, r, b), alt: `Ein Streifen, in ${n} gleich grosse Teile geteilt. ${r} Teile sind blau, ${b} Teile sind rosa und durchgestrichen.` },
-      antworten: [{ text: richtig, feedback: `Richtig! ${a} ${name} − ${b} ${name} = ${r} ${name}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${a} ${name} − ${b} ${name} = ${r} ${name}.` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: [`Wie gross sind die Teile? ${name}.`, `Nimm die Zähler weg: ${a} − ${b}.`, `Der Nenner bleibt ${n}.`],
+      hinweise: [`Der Nenner sagt, wie gross die Teile sind: ${name}.`, `Subtrahiere die Zähler: ${a} − ${b}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte: [
           { titel: 'Der Anfang', text: `Der Streifen hat ${n} Teile.\n${a} davon sind blau.`, bild: null, addieren: er('zeigen') },
@@ -2913,17 +2913,17 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Rechne ${bruch(a, n)} − ${bruch(b, n)}. Schreibe das Ergebnis als Bruch.`,
       bild: null,
-      antworten: [{ text: bruch(r, n), feedback: `Richtig! ${a} ${name} − ${b} ${name} = ${r} ${name}.` }],
+      antworten: [{ text: bruch(r, n), feedback: `${a} ${name} − ${b} ${name} = ${r} ${name}.` }],
       richtig: 0,
       mischen: false,
-      hinweise: [`Wie gross sind die Teile? ${name}. Der Nenner bleibt ${n}.`, `Nimm die Zähler weg: ${a} − ${b}.`, `Das Ergebnis ist ${bruch(r, n)}.`],
+      hinweise: [`Der Nenner bleibt ${n}.`, `Subtrahiere die Zähler: ${a} − ${b}.`, `Das Ergebnis ist ${bruch(r, n)}.`],
       eingabe: {
         zaehler: r,
         nenner: n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          zaehler: `Der Nenner stimmt. Rechne oben: ${a} − ${b}.`,
-          nenner: `Der Nenner bleibt gleich. Die Teile sind immer noch ${name}.`,
+          zaehler: `Der Nenner stimmt. Subtrahiere die Zähler: ${a} − ${b}.`,
+          nenner: `Der Nenner bleibt ${n}.`,
           beide: `Rechne nur oben: ${a} − ${b}. Unten bleibt die ${n}.`,
           gleichwertig: `Das ist gleich viel. Hier bleibt aber der Nenner ${n}.`,
         },
