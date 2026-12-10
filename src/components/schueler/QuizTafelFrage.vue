@@ -112,22 +112,22 @@ const figurVon = (t: QuizTeilnehmer) => {
 .zeit__fuell--knapp { background: #ff5252; }
 .frage-zeile { display: flex; align-items: center; gap: 2rem; }
 .frage-zeile--bild { justify-content: space-between; }
-.frage { margin: 0; flex: 1; font-size: clamp(2.6rem, 5.2vw, 4.4rem); line-height: 1.15; text-wrap: pretty; }
-.bild { flex: none; max-width: 38%; max-height: 18rem; padding: 0.6rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.95); object-fit: contain; }
+.frage { margin: 0; flex: 1; font-size: var(--text-tafel-frage); line-height: 1.15; text-wrap: pretty; }
+.bild { flex: none; max-width: 38%; max-height: var(--hoehe-tafel-bild); padding: 0.6rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.95); object-fit: contain; }
 .hilfe { margin: 0; font-size: 1.5rem; opacity: 0.85; }
 .antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
 .antwort {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
-  display: flex; align-items: center; gap: 1.3rem; min-height: 7.5rem; padding: 0.8rem 1.6rem;
+  display: flex; align-items: center; gap: 1.3rem; min-height: var(--hoehe-tafel-antwort); padding: 0.6rem 1.3rem;
   border-radius: 1rem; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 0.35rem 0 var(--kante);
-  font-size: clamp(1.9rem, 3.2vw, 2.8rem); font-weight: 700; overflow-wrap: anywhere;
+  font-size: var(--text-tafel-antwort); font-weight: 700; overflow-wrap: anywhere;
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
 .antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
-.antwort__buchstabe { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 4.2rem; height: 4.2rem; border-radius: 1rem; background: var(--aufg-buchstabe-flaeche); color: var(--bu); font-size: 2.3rem; }
+.antwort__buchstabe { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--groesse-tafel-buchstabe); height: var(--groesse-tafel-buchstabe); border-radius: 0.8rem; background: var(--aufg-buchstabe-flaeche); color: var(--bu); font-size: var(--text-tafel-buchstabe); }
 .stand { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 0.4rem; }
 .stand__zahl { margin: 0; font-size: 1.5rem; font-weight: 600; opacity: 0.9; }
 .stand__zahl strong { font-size: 2rem; color: var(--aufg-antwort-a-1); }
