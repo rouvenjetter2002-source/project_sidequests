@@ -10,6 +10,7 @@ import { mitEchtemKind } from './echtesKind'
 export { lernzielVon, LERNZIELE } from './lernziele'
 export { istBeantwortet, istRichtig, loesungVon, rueckblickVon, WEISS_NICHT } from './checkin'
 export type { Lernziel } from './lernziele'
+export { farbKlasse, farbStil, farbPunkt, farbHex, istHexFarbe, hexBereinigen, farbenAusHex } from './fachfarbe'
 export { uebungStart, uebungWeiter } from './uebung'
 export type { UebungStand, UebungStufe, UebungsFrage } from './uebung'
 /* Neuer Lehrer-Hub: echtes Konto über Supabase */
@@ -70,6 +71,8 @@ export {
   hubKursLaden,
   hubKlassenKurseLaden,
   hubKursSchalten,
+  hubGrundkursFarbenLaden,
+  hubGrundkursFarbeSetzen,
 } from './hubKurse'
 export {
   AKTUELLES_TEXT_MAX,
@@ -87,7 +90,7 @@ export {
   mitteilungDatumText,
 } from './hubAktuelles'
 export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt } from './hubAktuelles'
-export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe } from './hubKurse'
+export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe, KursFarbWert } from './hubKurse'
 export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText } from './hubFortschritt'
 export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'
 export { hubRanglisteLaden, sterneLiveBeobachten } from './hubRangliste'
@@ -149,7 +152,7 @@ export {
 export type { HubBild } from './hubBilder'
 export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtId } from './hubAufgaben'
 /* Anmeldung der Kinder */
-export { echtesKindVerbinden, echtesKindTrennen, echteCoinsFrischLaden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
+export { echtesKindVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,

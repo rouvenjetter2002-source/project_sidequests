@@ -2,9 +2,11 @@
 /* Neuer Lehrer-Hub: «Kurse» – die 4 Grundkurse (fest) und die eigenen Kurse der Lehrperson */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import AppAufklapp from '../components/ui/AppAufklapp.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
+import FarbWaehler from '../components/ui/FarbWaehler.vue'
 import HubSichtbarkeit from '../components/hub/HubSichtbarkeit.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import {
@@ -20,9 +22,15 @@ import {
   hubKursLoeschen,
   kursnameFehler,
   KURSNAME_MAX,
-  type EigeneKursFarbe,
+  type GrundkursId,
+  type KursFarbWert,
   type HubKurs,
   type Thema,
+  farbPunkt,
+  farbHex,
+  hexBereinigen,
+  hubGrundkursFarbenLaden,
+  hubGrundkursFarbeSetzen,
 } from '../api'
 
 /* ---------- Grundkurse mit ihren Themen ---------- */
@@ -102,7 +110,13 @@ const fensterOffen = ref(false)
 /** null = neuer Kurs, sonst der Kurs, der bearbeitet wird */
 const bearbeitet = ref<HubKurs | null>(null)
 const name = ref('')
-const farbe = ref<EigeneKursFarbe>('tuerkis')
+/** Farbe des Kurses im Fenster: ein Name aus der Liste oder ein HEX-Code */
+const farbe = ref<KursFarbWert>('tuerkis')
+/** Der Farbwähler arbeitet mit HEX; so lange er nicht benutzt wird, bleibt der Farbname erhalten */
+const farbeHex = computed({
+  get: () => farbHex(farbe.value),
+  set: (v: string) => { const h = hexBereinigen(v); if (h && h !== farbHex(farbe.value)) farbe.value = h },
+})
 const versucht = ref(false)
 const fehler = ref('')
 const laeuft = ref(false)
@@ -112,7 +126,7 @@ const nameFehler = computed(() => (versucht.value ? (kursnameFehler(name.value) 
 const fensterTitel = computed(() => (loeschenFragen.value ? 'Kurs löschen?' : bearbeitet.value ? 'Kurs bearbeiten' : 'Neuer Kurs'))
 
 /** Für einen neuen Kurs: die erste Farbe, die noch kein eigener Kurs hat */
-function freieFarbe(): EigeneKursFarbe {
+function freieFarbe(): KursFarbWert {
   const benutzt = new Set(kurse.value.map((k) => k.farbe))
   return EIGENE_KURSFARBEN.find((f) => !benutzt.has(f.id))?.id ?? 'tuerkis'
 }
@@ -173,8 +187,40 @@ async function loeschen() {
 
 /** Farbe als CSS-Variable für die Kachel (nur Design-Tokens) */
 function farbStil(f: string) {
-  return { '--kurs-farbe': `var(--kurs-${f}-2)` }
+  return { '--kurs-farbe': farbPunkt(f) }
 }
+/* ---------- Farben der Grundkurse (gelten für alle Klassen dieser Lehrperson) ---------- */
+const grundFarben = ref<Partial<Record<GrundkursId, `#${string}`>>>({})
+const grundFarbeHex = ref('#2FB8A8')
+const grundFarbeFehler = ref('')
+const grundFarbeLaeuft = ref(false)
+const grundFarbeGeaendert = computed(() => !!gezeigt.value && grundFarbeHex.value !== (grundFarben.value[gezeigt.value.id] ?? farbHex(gezeigt.value.farbe)))
+watch(gezeigt, (g) => {
+  grundFarbeFehler.value = ''
+  if (g) grundFarbeHex.value = grundFarben.value[g.id] ?? farbHex(g.farbe)
+})
+onMounted(() => { hubGrundkursFarbenLaden().then((k) => (grundFarben.value = k)).catch(() => undefined) })
+async function grundFarbeSpeichern(neu: string | null) {
+  if (!gezeigt.value || grundFarbeLaeuft.value) return
+  const id = gezeigt.value.id
+  const hex = neu === null ? null : hexBereinigen(neu)
+  if (neu !== null && !hex) return
+  grundFarbeLaeuft.value = true
+  grundFarbeFehler.value = ''
+  try {
+    await hubGrundkursFarbeSetzen(id, hex)
+    const kopie = { ...grundFarben.value }
+    if (hex) kopie[id] = hex
+    else delete kopie[id]
+    grundFarben.value = kopie
+    grundFarbeHex.value = hex ?? farbHex(gezeigt.value.farbe)
+  } catch (e) {
+    grundFarbeFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    grundFarbeLaeuft.value = false
+  }
+}
+
 /* Für welche Klassen sichtbar? (Fenster) */
 const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
 const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
@@ -186,7 +232,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
     <h2>Grundkurse</h2>
     <div class="raster">
-      <button v-for="g in GRUNDKURSE" :key="g.id" type="button" class="kachel kachel--knopf" :style="farbStil(g.farbe)" @click="gezeigt = g">
+      <button v-for="g in GRUNDKURSE" :key="g.id" type="button" class="kachel kachel--knopf" :style="farbStil(grundFarben[g.id] ?? g.farbe)" @click="gezeigt = g">
         <span class="kachel__name">{{ g.name }}</span>
         <span class="kachel__anzahl">{{ themenText(themen[g.id]?.length ?? 0) }}</span>
       </button>
@@ -238,6 +284,20 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
           <AppIcon name="warnung" :size="18" />
           {{ eigeneFehler }}
         </p>
+        <AppAufklapp :titel="`Farbe von ${gezeigt.name} ändern`" :ebene="2">
+          <div class="farbblock">
+            <p class="leise">Diese Farbe sehen deine Schüler. Jedes Kind kann sie bei sich selbst nochmals ändern.</p>
+            <FarbWaehler v-model="grundFarbeHex" :label="`Farbe von ${gezeigt.name}`" class="kurs-farbwahl" />
+            <p v-if="grundFarbeFehler" class="meldung" role="alert">
+              <AppIcon name="warnung" :size="18" />
+              {{ grundFarbeFehler }}
+            </p>
+            <div class="knoepfe">
+              <AppButton text="Standardfarbe" variante="sekundaer" :gesperrt="grundFarbeLaeuft || !grundFarben[gezeigt.id]" @click="grundFarbeSpeichern(null)" />
+              <AppButton :text="grundFarbeLaeuft ? 'Einen Moment …' : 'Farbe speichern'" :gesperrt="grundFarbeLaeuft || !grundFarbeGeaendert" @click="grundFarbeSpeichern(grundFarbeHex)" />
+            </div>
+          </div>
+        </AppAufklapp>
         <div class="knoepfe">
           <AppButton text="Eigene Themen bearbeiten" icon="plus" @click="eigeneOeffnen" />
           <AppButton text="Schliessen" variante="sekundaer" @click="gezeigt = null" />
@@ -289,6 +349,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
             <span class="farbe__name">{{ f.name }}</span>
           </label>
         </fieldset>
+        <FarbWaehler v-model="farbeHex" label="Eigene Farbe wählen" class="kurs-farbwahl" />
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
           {{ fehler }}
@@ -482,6 +543,16 @@ article.kachel:hover {
   gap: var(--abstand-2);
   margin: 0;
   padding-left: var(--abstand-5);
+}
+
+.kurs-farbwahl {
+  max-width: none;
+}
+
+.farbblock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
 }
 
 .farben {

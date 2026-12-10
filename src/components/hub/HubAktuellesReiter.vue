@@ -21,6 +21,7 @@ import {
   type AktuellesEintrag,
   type HubKlasse,
   type HubKurs,
+  farbPunkt,
 } from '../../api'
 import type { KursFarbe } from '../../api/types'
 
@@ -218,7 +219,7 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
               <p class="eintrag__kopf">
                 <strong>{{ t.datum ? terminDatumText(t.datum) : '' }}</strong>
                 <span class="leise">{{ t.datum ? (vorbei(t) ? `vorbei, Kinder sehen ihn nicht mehr (${terminAbstandText(t.datum)})` : terminAbstandText(t.datum)) : '' }}</span>
-                <span v-if="t.fachName && t.fachFarbe" class="fach" :style="{ '--fach-farbe': `var(--kurs-${t.fachFarbe}-2)` }">{{ t.fachName }}</span>
+                <span v-if="t.fachName && t.fachFarbe" class="fach" :style="{ '--fach-farbe': farbPunkt(t.fachFarbe) }">{{ t.fachName }}</span>
               </p>
               <p class="eintrag__text">{{ t.text }}</p>
             </div>

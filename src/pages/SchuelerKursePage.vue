@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, type KursUebersicht } from '../api'
+import { api, type KursUebersicht, farbKlasse, farbStil } from '../api'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 
@@ -38,7 +38,7 @@ const rangName = (k: KursUebersicht) => (k.name === 'Mathe' ? 'Mathematik' : k.n
     </div>
 
     <div class="raster">
-      <button v-for="k in kurse" :key="k.fachId" type="button" class="kurs" :class="`farbe-${k.farbe}`" @click="router.push(`/schueler/kurse/${k.fachId}`)">
+      <button v-for="k in kurse" :key="k.fachId" type="button" class="kurs" :class="farbKlasse(k.farbe)" :style="farbStil(k.farbe)" @click="router.push(`/schueler/kurse/${k.fachId}`)">
         <span class="kurs__innen" aria-hidden="true" />
         <span class="kurs__mitte">
           <span class="kurs__name">{{ k.name }}</span>

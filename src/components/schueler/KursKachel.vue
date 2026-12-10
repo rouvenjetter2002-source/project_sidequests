@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { farbKlasse, farbStil } from '../../api'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import type { KursStand } from '../../api'
@@ -10,7 +11,7 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 </script>
 
 <template>
-  <button type="button" class="kachel" :class="`farbe-${kurs.farbe}`" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
+  <button type="button" class="kachel" :class="farbKlasse(kurs.farbe)" :style="farbStil(kurs.farbe)" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
     <span class="kachel__innen" aria-hidden="true" />
     <span class="kachel__inhalt">
       <span class="kachel__name">{{ kurs.name }}</span>

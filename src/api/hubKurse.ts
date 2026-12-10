@@ -24,10 +24,13 @@ export const EIGENE_KURSFARBEN = [
 
 export type EigeneKursFarbe = (typeof EIGENE_KURSFARBEN)[number]['id']
 
+/** Farbe eines eigenen Kurses: ein Name aus der Liste oder ein HEX-Code */
+export type KursFarbWert = EigeneKursFarbe | `#${string}`
+
 export interface HubKurs {
   id: string
   name: string
-  farbe: EigeneKursFarbe
+  farbe: KursFarbWert
 }
 
 /** Welche Kurse eine Klasse sieht */
@@ -75,7 +78,7 @@ export async function hubKurseLaden(): Promise<HubKurs[]> {
   return kurseSortieren(data as HubKurs[])
 }
 
-export async function hubKursErstellen(name: string, farbe: EigeneKursFarbe): Promise<HubKurs> {
+export async function hubKursErstellen(name: string, farbe: KursFarbWert): Promise<HubKurs> {
   const fehler = kursnameFehler(name)
   if (fehler) throw new Error(fehler)
   const { data, error } = await supabase()
@@ -87,10 +90,34 @@ export async function hubKursErstellen(name: string, farbe: EigeneKursFarbe): Pr
   return data as HubKurs
 }
 
-export async function hubKursAendern(id: string, name: string, farbe: EigeneKursFarbe): Promise<void> {
+export async function hubKursAendern(id: string, name: string, farbe: KursFarbWert): Promise<void> {
   const fehler = kursnameFehler(name)
   if (fehler) throw new Error(fehler)
   const { error } = await supabase().from('kurse').update({ name: kursnameBereinigen(name), farbe }).eq('id', id)
+  if (error) throw new Error(meldung(error))
+}
+
+/** Eigene Farben der Grundkurse, die die Lehrperson für alle ihre Klassen eingestellt hat (nur geänderte stehen drin) */
+export async function hubGrundkursFarbenLaden(): Promise<Partial<Record<GrundkursId, `#${string}`>>> {
+  const { data, error } = await supabase().from('lehrer_fachfarben').select('fach_id, farbe')
+  if (error) throw new Error(meldung(error))
+  const karte: Partial<Record<GrundkursId, `#${string}`>> = {}
+  for (const z of (data ?? []) as { fach_id: GrundkursId; farbe: `#${string}` }[]) karte[z.fach_id] = z.farbe
+  return karte
+}
+
+/** Farbe eines Grundkurses einstellen; null stellt die Standardfarbe wieder her */
+export async function hubGrundkursFarbeSetzen(id: GrundkursId, farbe: `#${string}` | null): Promise<void> {
+  const db = supabase()
+  if (farbe === null) {
+    const { error } = await db.from('lehrer_fachfarben').delete().eq('fach_id', id)
+    if (error) throw new Error(meldung(error))
+    return
+  }
+  const { data: nutzer } = await db.auth.getUser()
+  const lehrpersonId = nutzer.user?.id
+  if (!lehrpersonId) throw new Error('Bitte melde dich neu an.')
+  const { error } = await db.from('lehrer_fachfarben').upsert({ lehrperson_id: lehrpersonId, fach_id: id, farbe })
   if (error) throw new Error(meldung(error))
 }
 

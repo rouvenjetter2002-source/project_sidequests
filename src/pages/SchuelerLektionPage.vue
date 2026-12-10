@@ -7,7 +7,7 @@
    Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
+import { api, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { rueckblickVon } from '../api'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
@@ -535,7 +535,7 @@ async function kontrolleFertig() {
 </script>
 
 <template>
-  <div v-if="lektion && lauf" class="lek" :class="fach ? `farbe-${fach.farbe}` : ''">
+  <div v-if="lektion && lauf" class="lek" :class="fach ? farbKlasse(fach.farbe) : ''" :style="fach ? farbStil(fach.farbe) : undefined">
     <Krumen :weg="weg" />
     <div class="lek__titelzeile">
       <div>

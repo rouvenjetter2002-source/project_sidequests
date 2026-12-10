@@ -2,7 +2,7 @@
 /* Modus «Lernen»: die Lektionen eines Themas, gruppiert nach Klasse (1., 2. und 3. Sek). Keine Level. Wenig Text, grosse Kacheln. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach } from '../api'
+import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
@@ -45,7 +45,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 </script>
 
 <template>
-  <div v-if="fach && thema" class="lekt" :class="`farbe-${fach.farbe}`">
+  <div v-if="fach && thema" class="lekt" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }]" />
     <LernenKopf :klein="`${fach.name} · Lernen`" :titel="thema.name" />
     <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
@@ -64,7 +64,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
       <p v-else class="lekt__bald">Kommt bald</p>
     </section>
   </div>
-  <AuswahlPopup v-if="fach && offen" :anker="offen.anker" titel="Niveau wählen" :farbe="`farbe-${fach.farbe}`" @zu="offen = null">
+  <AuswahlPopup v-if="fach && offen" :anker="offen.anker" titel="Niveau wählen" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
     <button v-for="(n, i) in NIVEAUS" :key="n.id" type="button" class="ap-zeile" @click="starte(offen.lektion, n.id)">
       <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
         <span v-for="b in 3" :key="b" :class="{ an: b <= i + 1 }" :style="{ height: `${6 + b * 5}px` }" />

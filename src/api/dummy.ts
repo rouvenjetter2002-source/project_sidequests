@@ -378,6 +378,7 @@ export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<stri
     if (!k.grundkurs) {
       echteEigeneKurse.add(k.id)
       faecher.push({ id: k.id, name: k.name, istEigenerKurs: true, farbe: k.farbe, von: null })
+      standardFarben.set(k.id, k.farbe)
     }
     for (const t of k.themen) {
       if (k.grundkurs) echteBegleitThemen.add(t.id)
@@ -436,6 +437,7 @@ export function eigeneKurseSetzen(kurse: EchterEigenerKurs[], adressen: Map<stri
       }
     }
   }
+  fachFarbenAnwenden()
 }
 
 /** Gehört das Fach zu einem eigenen Kurs des echten Kindes? */
@@ -443,9 +445,39 @@ function istEchterEigenerKurs(fachId: string): boolean {
   return echteEigeneKurse.has(fachId)
 }
 
+/* Fachfarben: Standardfarbe jedes Fachs und die Farben, die das Kind oder seine Lehrperson eingestellt haben */
+const standardFarben = new Map<string, KursFarbe>()
+let fachFarbenKarte: Record<string, string> = {}
+
+function fachFarbenAnwenden() {
+  for (const f of faecher) {
+    if (!standardFarben.has(f.id)) standardFarben.set(f.id, f.farbe)
+    f.farbe = (fachFarbenKarte[f.id] as KursFarbe | undefined) ?? standardFarben.get(f.id) ?? f.farbe
+  }
+}
+
+/** Alle eingestellten Fachfarben übernehmen (Kennung des Fachs → HEX-Code) */
+export function fachFarbenSetzen(karte: Record<string, string>) {
+  fachFarbenKarte = { ...karte }
+  fachFarbenAnwenden()
+}
+
+/** Eine Fachfarbe ändern; null stellt die Standardfarbe (oder die der Lehrperson) wieder her. */
+export function fachFarbeLokal(fachId: string, farbe: string | null, ersatz?: string) {
+  if (farbe) fachFarbenKarte[fachId] = farbe
+  else if (ersatz) fachFarbenKarte[fachId] = ersatz
+  else delete fachFarbenKarte[fachId]
+  fachFarbenAnwenden()
+}
+
+/** Welche Farbe hat das Fach, wenn das Kind nichts eingestellt hat? */
+export const fachStandardFarbe = (fachId: string): KursFarbe | undefined => standardFarben.get(fachId) ?? faecher.find((f) => f.id === fachId)?.farbe
+
 /** Echtes Kind abgemeldet: das Beispiel-Kind wieder wie vorher */
 export function echtenStandEntfernen() {
   eigeneKurseEntfernen()
+  fachFarbenKarte = {}
+  fachFarbenAnwenden()
   echteGrundkurse = null
   ausgeblendetSetzen(new Set(), new Set())
   for (const k of [...ueberschreibungen.keys()]) if (k.startsWith(`${ECHTES_KIND_ID}:`)) ueberschreibungen.delete(k)

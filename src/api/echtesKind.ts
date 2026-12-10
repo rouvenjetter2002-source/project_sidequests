@@ -15,6 +15,8 @@ import { lektionZusammenfassung } from './hubLernen'
 import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
 import {
   ECHTES_KIND_ID,
+  fachFarbeLokal,
+  fachFarbenSetzen,
   ausgeblendetSetzen,
   eigeneKurseSetzen,
   echteAusruestungSetzen,
@@ -42,11 +44,12 @@ let verbundenMit: string | null = null
 export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   if (verbundenMit === kindId) return true
   const db = supabase()
-  const [stand, kurse, eigene, spiel] = await Promise.all([
+  const [stand, kurse, eigene, spiel, farben] = await Promise.all([
     db.from('themen_stand').select('thema, sterne, prozent').eq('schueler_id', kindId),
     db.rpc('hub_meine_grundkurse'),
     db.rpc('hub_kind_eigene_kurse'),
     db.rpc('hub_kind_spielstand'),
+    db.rpc('hub_kind_fachfarben'),
   ])
   if (stand.error || kurse.error || eigene.error || spiel.error) return false
   const sp = (spiel.data as SpielstandZeile[] | null)?.[0]
@@ -58,6 +61,8 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   )
   /* Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
   const adressen = pfade.length ? await hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
+  /* Fachfarben: klappt das Laden nicht, gelten die Standardfarben */
+  fachFarbenSetzen(Object.fromEntries(((farben.data as { fach_id: string; farbe: string }[] | null) ?? []).map((z) => [z.fach_id, z.farbe])))
   eigeneKurseSetzen(eigeneKurse, adressen)
   echtenStandSetzen(stand.data as { thema: string; sterne: number; prozent: number }[], (kurse.data as string[] | null) ?? [])
   echtenSpielstandSetzen({
@@ -73,6 +78,24 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   verbundenMit = kindId
   /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
   await db.rpc('hub_kind_aktiv')
+  return true
+}
+
+/** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.
+    Bei einem echten Kind wird sie in der Datenbank gespeichert. Das Beispiel-Kind der Lehrperson merkt sie sich nur bis zum Neuladen. */
+export async function kindFachFarbeSetzen(fachId: string, farbe: string | null): Promise<boolean> {
+  if (verbundenMit !== null) {
+    const { error } = await supabase().rpc('hub_kind_fachfarbe_setzen', { p_fach: fachId, p_farbe: farbe })
+    if (error) return false
+    /* Zurücksetzen: gilt jetzt die Farbe der Lehrperson (falls es eine gibt), sonst die Standardfarbe */
+    if (farbe === null) {
+      const neu = await supabase().rpc('hub_kind_fachfarben')
+      const z = ((neu.data as { fach_id: string; farbe: string }[] | null) ?? []).find((x) => x.fach_id === fachId)
+      fachFarbeLokal(fachId, null, z?.farbe)
+      return true
+    }
+  }
+  fachFarbeLokal(fachId, farbe)
   return true
 }
 

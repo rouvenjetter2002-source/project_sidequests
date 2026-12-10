@@ -27,6 +27,7 @@ import {
   type HubAufgabe,
   type HubKurs,
   type HubThema,
+  farbPunkt,
 } from '../api'
 
 const route = useRoute()
@@ -221,7 +222,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
     <template v-else>
       <div class="kopf">
         <h1>
-          <span class="punkt" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }" aria-hidden="true" />
+          <span class="punkt" :style="{ '--kurs-farbe': farbPunkt(kurs.farbe) }" aria-hidden="true" />
           {{ thema.name }}
         </h1>
         <AppButton v-if="!bearbeitung" text="Neue Aufgabe" icon="plus" @click="neu" />

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, type LernzielStand, type LernzielUebersicht, type SchuelerFach } from '../api'
+import { api, type LernzielStand, type LernzielUebersicht, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import Krumen from '../components/schueler/Krumen.vue'
 import { testSchuelerId } from '../composables/testSchueler'
 
@@ -70,7 +70,7 @@ watch(
 </script>
 
 <template>
-  <div v-if="fach && thema" class="seite" :class="`farbe-${fach.farbe}`">
+  <div v-if="fach && thema" class="seite" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: 'Fortschritt' }]" />
     <header class="titel">
       <div class="klein">Fortschritt · {{ fach.name }}</div>

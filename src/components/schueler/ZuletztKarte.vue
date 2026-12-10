@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { farbKlasse, farbStil } from '../../api'
 /* Ein zuletzt geöffneter Bereich: Name, Fach mit Art (Lernen, Üben, Duell) und ein Pfeil. Ein Klick führt direkt wieder dorthin. */
 import { useRouter } from 'vue-router'
 import type { ZuletztEintrag } from '../../api'
@@ -8,7 +9,7 @@ const router = useRouter()
 </script>
 
 <template>
-  <button type="button" class="karte" :class="`farbe-${eintrag.farbe}`" @click="router.push(eintrag.pfad)">
+  <button type="button" class="karte" :class="farbKlasse(eintrag.farbe)" :style="farbStil(eintrag.farbe)" @click="router.push(eintrag.pfad)">
     <span class="titel">{{ eintrag.titel }}</span>
     <span class="fach">{{ eintrag.unter }}</span>
     <span class="weiter">
