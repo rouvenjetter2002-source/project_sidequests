@@ -74,7 +74,6 @@ const beschreibung = computed(() => `Zahlenstrahl von 0 bis 1 mit ${props.zahlen
 .satz { margin: 0; text-align: center; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); animation: einblenden 0.4s ease-out calc(var(--ende) + 0.2s) both; }
 .zs--ruhig * { animation: none !important; }
 @keyframes einblenden { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .zs * { animation: none !important; } }
 @media (max-width: 760px) {
   .zs { width: 100%; }
   .satz { font-size: 22px; }

@@ -85,5 +85,4 @@ const UMFANG = 2 * Math.PI * 88
 .vl__welle { position: absolute; inset: 6%; border-radius: 50%; border: 3px solid var(--vl-1); opacity: 0; animation: vl-welle 1s ease-out; }
 @keyframes vl-pop { from { transform: scale(1.7); opacity: 0; } 60% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
 @keyframes vl-welle { from { transform: scale(0.9); opacity: 0.7; } to { transform: scale(1.5); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .vl__zahl, .vl__welle { animation: none; } }
 </style>

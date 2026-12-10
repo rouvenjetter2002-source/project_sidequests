@@ -291,7 +291,7 @@ const fensterPos = computed(() => ({
   transform: translateX(-120%);
   transition: none; /* beim Wegfahren springt der Schimmer unsichtbar zurück, er läuft nicht rückwärts */
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) {
   /* Die Karte hebt sich leicht und neigt sich in Richtung Maus (--kx, --ky kommen aus dem Skript) */
   .karte--weich:not(.karte--handy) { transition: transform 500ms ease, filter var(--karte-hover-zeit) ease; }
   .karte--weich:not(.karte--handy):hover {

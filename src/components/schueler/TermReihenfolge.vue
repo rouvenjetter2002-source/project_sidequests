@@ -84,5 +84,4 @@ const rang = [
 @keyframes tr-ein { from { opacity: 0; } }
 @keyframes tr-aus { to { opacity: 0; } }
 @keyframes tr-rahmen { from { background: transparent; border-color: transparent; } to { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-rand); } }
-@media (prefers-reduced-motion: reduce) { .tr__gruppe, .tr__inhalt, .tr__erg, .tr__text, .tr__ein { animation: none !important; } .tr__gruppe { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-rand); } }
 </style>

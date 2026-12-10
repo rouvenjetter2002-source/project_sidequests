@@ -44,7 +44,6 @@ const faelle = computed(() =>
 .reihe--ruhig .fall, .reihe--ruhig .stueck--gefaerbt { animation: none; }
 @keyframes fall-rein { from { opacity: 0; transform: translateY(10px) scale(0.95); } }
 @keyframes faerben { from { fill: rgba(255, 255, 255, 0.92); } }
-@media (prefers-reduced-motion: reduce) { .fall, .stueck--gefaerbt { animation: none; } }
 @media (max-width: 760px) {
   .reihe { gap: 12px; }
   .fall__kreis { width: 84px; height: 84px; }

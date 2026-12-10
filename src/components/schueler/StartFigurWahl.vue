@@ -66,5 +66,4 @@ const kartenBild = (id: string) => figurKarten[id.replace(/^figur-/, '')]
 .start__fehler { margin: 0; color: var(--aufg-falsch-2); }
 .karte:focus-visible, .start__knopf:focus-visible, .start__lieber:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
 @media (max-width: 520px) { .start__box { padding: var(--abstand-4); } .start__box h2 { font-size: 26px; } .start__liste { gap: var(--abstand-3); } .karte__name { font-size: 18px; } }
-@media (prefers-reduced-motion: reduce) { .karte { transition: none; } }
 </style>

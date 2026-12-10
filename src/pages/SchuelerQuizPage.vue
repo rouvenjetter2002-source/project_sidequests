@@ -532,9 +532,6 @@ watch(
   from { opacity: 0; transform: scale(0.85) translateY(10px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .aufstieg, .auswertung, .fazit { animation: none; }
-}
 
 .coins {
   padding: 8px 18px;
@@ -713,5 +710,4 @@ watch(
   .leiste .serienchip { order: 2; height: 48px; font-size: 20px; padding: 0 14px 0 8px; }
   .leiste .coinchip { order: 2; height: 48px; font-size: 22px; padding: 0 14px 0 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .leiste, .serienchip, .antwort--richtig, .antwort--falsch { animation: none; } }
 </style>

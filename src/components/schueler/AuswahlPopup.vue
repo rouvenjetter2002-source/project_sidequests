@@ -84,5 +84,4 @@ onBeforeUnmount(() => {
 .ap-text small { font-size: var(--text-klein); font-weight: 500; color: var(--farbe-text-leise); }
 .ap-rechts { flex: none; font-size: var(--text-normal); font-weight: 700; color: var(--farbe-text-leise); display: flex; align-items: center; gap: 6px; }
 @keyframes ap-auf { from { opacity: 0; transform: translateY(-4px) scale(0.97); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ap { animation: none; } .ap-zeile { transition: none; } }
 </style>

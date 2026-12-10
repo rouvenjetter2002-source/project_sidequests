@@ -105,7 +105,4 @@ function hoch() {
   60% { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .teil, .teil--gefaerbt { transition: none; animation: none; }
-}
 </style>

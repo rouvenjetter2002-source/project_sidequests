@@ -41,7 +41,6 @@ const router = useRouter()
 }
 .karte:hover,
 .karte:focus-visible { transform: translateY(-2px); filter: brightness(1.1); border-color: var(--akzent); }
-@media (prefers-reduced-motion: reduce) { .karte { transition: none; } }
 .titel { font-size: var(--text-zuletzt-titel); font-weight: 700; letter-spacing: 0; }
 .fach { font-size: var(--text-zuletzt-fach); color: var(--karte-text-leise); }
 .weiter { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: var(--text-zuletzt-fach); font-weight: 700; color: var(--akzent); }

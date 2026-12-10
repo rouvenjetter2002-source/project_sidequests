@@ -140,11 +140,9 @@ const figurVon = (t: QuizTeilnehmer) => {
 .chip__karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .chip__name { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 800px) { .antworten { grid-template-columns: 1fr; } .frage-zeile--bild { flex-direction: column; } }
-@media (prefers-reduced-motion: reduce) { .chip, .zeit__fuell { transition: none; } }
 .antwort { transition: opacity 0.6s, transform 0.6s, filter 0.6s; }
 .antwort--richtig { animation: richtig-leuchten 1.2s ease-out 0.4s both; outline: 0.35rem solid #fff; outline-offset: 0.3rem; box-shadow: 0 0 3rem 0.6rem rgba(127, 240, 214, 0.55); z-index: 1; position: relative; }
 .antwort--weg { opacity: 0.28; filter: grayscale(0.7); transform: scale(0.98); transition-delay: 0.4s; }
 .antwort__zahl { margin-left: auto; min-width: 2.6ch; padding: 0.1rem 1rem; border-radius: 0.8rem; background: rgba(0, 0, 0, 0.25); font-size: 0.9em; text-align: center; }
 @keyframes richtig-leuchten { 0% { transform: scale(1); } 35% { transform: scale(1.035); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .antwort--richtig { animation: none; } }
 </style>

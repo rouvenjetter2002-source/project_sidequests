@@ -190,9 +190,6 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 .themen--dicht .thema__sterne { gap: 4px; }
 .themen--dicht .thema__sterne img { height: 18px; }
 
-@media (prefers-reduced-motion: reduce) {
-  .thema { transition: none; }
-}
 
 @media (max-width: 760px) {
   .fach { margin: 0; gap: 16px; }

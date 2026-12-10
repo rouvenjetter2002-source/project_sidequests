@@ -214,7 +214,6 @@ const UMFANG = 2 * Math.PI * 15
 
 @keyframes karte-rein { from { opacity: 0; } }
 @keyframes bereit { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } }
-@media (prefers-reduced-motion: reduce) { .erk__karte, .weiter--frei { animation: none; } }
 
 @media (max-width: 760px) {
   .erk h3 { font-size: 24px; }

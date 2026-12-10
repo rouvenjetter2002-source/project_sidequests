@@ -224,7 +224,6 @@ async function feierAusruesten() {
   .titelzeile { gap: 0; }
   .titelzeile h1 { font-size: 28px; margin-bottom: 4px; }
 }
-@media (prefers-reduced-motion: reduce) { .ware { transition: none; } .ware:hover { transform: none; } }
 @media (max-width: 760px) {
   /* Auf dem Handy: alle Reiter sind sichtbar (3 pro Zeile), nichts wird seitlich geschoben */
   .reiter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; border-bottom: 0; padding: 4px 0 12px; }

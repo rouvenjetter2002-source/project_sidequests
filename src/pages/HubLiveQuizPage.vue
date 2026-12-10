@@ -1084,7 +1084,6 @@ watch(
 @media (max-width: 800px) { .kinder { grid-template-columns: minmax(0, 1fr); } }
 .kind-enter-active { transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.3s; }
 .kind-enter-from { opacity: 0; transform: translateY(1.5rem) scale(0.6); }
-@media (prefers-reduced-motion: reduce) { .kind-enter-active { transition: none; } }
 
 .leiste { display: flex; align-items: center; gap: var(--abstand-4); }
 
@@ -1094,14 +1093,12 @@ watch(
 .lichtblick--blitz { background: rgba(255, 214, 90, 0.18); box-shadow: inset 0 0 0 1px rgba(255, 214, 90, 0.5); }
 .lichtblick--serie { background: rgba(255, 120, 60, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 140, 80, 0.5); animation-delay: 0.35s; }
 @keyframes lichtblick-rein { from { opacity: 0; transform: translateY(0.8rem) scale(0.9); } }
-@media (prefers-reduced-motion: reduce) { .lichtblick { animation: none; } }
 
 /* ---------- Weiche Übergänge ----------
    Die neue Ansicht gleitet ein (reine CSS-Animation). Absichtlich ohne «Transition mit Warten»:
    Wechselt der Stand mitten im Übergang, könnte sonst die Tafel leer bleiben. */
 .ansicht { display: flex; flex-direction: column; gap: 1.2rem; flex: 1; animation: ansicht-rein 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes ansicht-rein { from { opacity: 0; transform: translateY(1.4rem) scale(0.985); } }
-@media (prefers-reduced-motion: reduce) { .ansicht { animation: none; } }
 
 /* ---------- Vollbild-Tafel ---------- */
 .tafel-voll {
@@ -1143,10 +1140,6 @@ watch(
 .tafel-voll__rand { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; box-shadow: inset 0 0 8rem 1rem rgba(255, 40, 60, 0.75); transition: opacity 0.6s; }
 .tafel-voll--eilt .tafel-voll__rand { opacity: 1; animation: rand-puls 1s ease-in-out infinite; }
 @keyframes rand-puls { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .tafel-voll__licht i { animation: none; }
-  .tafel-voll--eilt .tafel-voll__rand { animation: none; opacity: 0.8; }
-}
 .tafel-voll__kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: var(--text-tafel-kopf); font-weight: 700; color: #b8c7e0; }
 .tafel-voll__thema { color: #fff; font-size: var(--text-tafel-thema); }
 .tafel-voll__inhalt { display: flex; flex-direction: column; gap: 1.2rem; width: 100%; max-width: 90rem; margin-inline: auto; flex: 1; }
@@ -1165,5 +1158,4 @@ watch(
   transition: opacity 0.4s, transform 0.4s;
 }
 .steuerleiste--weg { opacity: 0; pointer-events: none; transform: translate(-50%, 1rem); }
-@media (prefers-reduced-motion: reduce) { .steuerleiste { transition: none; } }
 </style>

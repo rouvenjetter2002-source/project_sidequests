@@ -113,5 +113,4 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .ri__thema--fertig { border-color: var(--aufg-richtig-2); }
 .ri__thema--fertig .ri__status { color: var(--aufg-richtig-2); }
 @media (max-width: 560px) { .ri__liste { grid-template-columns: 1fr; } .ri__titel { font-size: 24px; } }
-@media (prefers-reduced-motion: reduce) { .ri__fuell { transition: none; } }
 </style>

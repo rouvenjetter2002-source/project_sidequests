@@ -53,5 +53,4 @@ const beschreibung = computed(() => props.kette.brueche.map((b) => `${b.z} von $
 .bruch--neu { animation: einblenden 0.3s ease-out 0.6s both; }
 @keyframes zeichnen { from { stroke-dashoffset: 1; } }
 @keyframes einblenden { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .kette * { animation: none !important; } }
 </style>

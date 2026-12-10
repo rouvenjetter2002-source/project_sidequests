@@ -570,7 +570,6 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__einheit { font-size: 20px; font-weight: 600; color: var(--aufg-text-leise); }
 .ga__satz--neu { animation: ga-satz-ein 0.4s ease-out; }
 @keyframes ga-satz-ein { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ga__satz--neu { animation: none; } }
 .ga__wahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 560px; margin: 0 auto; }
 /* Bei 3 oder 5 Antworten steht die letzte in der Mitte, so breit wie eine andere */
 .ga__wahl > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }

@@ -1,6 +1,7 @@
+import { bewegungAus } from './bewegung'
 /** Konfetti fällt vom oberen Rand, nur wenn Bewegung erlaubt ist */
 export function konfetti(menge: number) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (bewegungAus()) return
   const farben = ['var(--aufg-gold-1)', 'var(--aufg-gold-2)', 'var(--aufg-richtig-1)', 'var(--aufg-falsch-1)', 'var(--aufg-gold-text)']
   for (let i = 0; i < menge; i++) {
     const stueck = document.createElement('div')

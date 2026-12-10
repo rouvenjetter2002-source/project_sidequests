@@ -67,5 +67,4 @@ const vorn = computed(() => (props.meine === props.gegner ? 'gleich' : props.mei
   .duell { padding: var(--abstand-3) var(--abstand-4); }
   .stand { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .zeit__fuellung, .kampf__ich { transition: none; } }
 </style>

@@ -154,10 +154,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 @keyframes kf-name { from { opacity: 0; transform: translateY(24px) scale(0.8); letter-spacing: 0.3em; filter: blur(10px); } to { opacity: 1; transform: none; letter-spacing: 0; filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--feier-1) 60%, transparent)); } }
 @keyframes kf-hoch { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .kf *, .kf { animation: none !important; }
-  .kf__konfetti, .kf__funken, .kf__ringe, .kf__blitz { display: none; }
-}
 @media (max-height: 640px) {
   .kf__karte--hoch, .kf__karte--rahmen { height: 40vh; }
   .kf__name { font-size: 40px; }

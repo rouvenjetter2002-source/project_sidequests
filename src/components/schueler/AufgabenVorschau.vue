@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 /* Vorschau der Aufgabenseite im Fenster der Sammlung: Der Fortschritt läuft in einer Schleife durch zehn Aufgaben.
    Man sieht so, wie Figur, Hintergrund, Fortschritt mit der gewählten Ausrüstung aussehen. */
 import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
@@ -8,7 +9,7 @@ import FortschrittsLeiste from './FortschrittsLeiste.vue'
 
 const props = defineProps<{ look: { figur: string | null; hintergrund: string | null; fortschritt: 'weg' | 'leiste'; effekt: 'konfetti' | 'keiner' } }>()
 
-const ruhig = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const ruhig = bewegungAus()
 const position = ref(ruhig ? 3 : 0)
 /** Neuer Durchlauf = die Bühne wird neu aufgebaut, damit die Figur nicht rückwärts zum Start läuft */
 const durchlauf = ref(0)

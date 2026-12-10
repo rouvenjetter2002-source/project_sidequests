@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 /* Brüche ordnen: Unten liegen die Karten, oben sind die Plätze 1, 2, 3 (4).
    Das Kind muss die Karten mit dem Finger oder der Maus auf einen Platz ziehen. Eine Karte auf einem belegten Platz tauscht die Plätze.
    Zieht man eine gelegte Karte nach unten, liegt sie wieder bei den anderen. Mit der Tastatur: Enter legt oder nimmt eine Karte. */
@@ -131,7 +132,7 @@ function hoch(e: PointerEvent) {
     zug.value = null
     if (aendert) emit('aendere', w)
   }
-  window.setTimeout(fertig, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150)
+  window.setTimeout(fertig, bewegungAus() ? 0 : 150)
 }
 function abbruch() {
   zug.value = null
@@ -266,5 +267,4 @@ const zieht = (karte: number) => !!zug.value?.aktiv && zug.value.karte === karte
   .ordnen__ablageplatz { width: 74px; height: 66px; }
   .ordnen__nr { width: 20px; height: 20px; font-size: 11px; top: -7px; left: -7px; }
 }
-@media (prefers-reduced-motion: reduce) { .karte, .ordnen__leer { transition: none; } }
 </style>

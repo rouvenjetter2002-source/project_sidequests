@@ -54,11 +54,6 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
   transform: translateY(-1px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kachel {
-    transition: none;
-  }
-}
 .kachel__innen { position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--kachel-schatten-innen); }
 .kachel__inhalt {
   position: absolute;

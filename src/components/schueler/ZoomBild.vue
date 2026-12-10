@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 
 /* Ein Bild, das man mit einem Klick gross machen kann (wie im Solo-Modus).
@@ -10,7 +11,6 @@ const quelle = ref<HTMLElement | null>(null)
 const karte = ref<HTMLElement | null>(null)
 const hintergrund = ref<HTMLElement | null>(null)
 let bewegt = false
-const bewegungAus = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Verschiebung und Verkleinerung, damit die grosse Karte genau auf dem kleinen Bild liegt */
 function start(q: HTMLElement, k: HTMLElement) {
@@ -93,5 +93,4 @@ onBeforeUnmount(() => document.removeEventListener('keydown', taste, true))
 .zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
 @media (max-width: 800px) { .bild { max-width: 100%; } }
-@media (prefers-reduced-motion: reduce) { .bild { transition: none; } }
 </style>

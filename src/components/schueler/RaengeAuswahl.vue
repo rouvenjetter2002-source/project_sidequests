@@ -94,5 +94,4 @@ const auswahl = (id: string) => emit('waehle', id)
 .ra__status { font-size: 14px; font-weight: 700; color: var(--farbe-text-leise); }
 .ra__kachel--aktiv .ra__status { color: var(--sammlung-aktiv); }
 .ra__kachel:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .ra__kachel { transition: none; } .ra__kachel:hover:not(:disabled) { transform: none; } }
 </style>

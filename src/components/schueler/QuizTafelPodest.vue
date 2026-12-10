@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { QuizPodestPlatz, QuizTeilnehmer } from '../../api'
 import QuizKindKachel from './QuizKindKachel.vue'
@@ -12,7 +13,7 @@ const props = defineProps<{
   uebrige: (QuizTeilnehmer & { platz: number })[]
 }>()
 
-const leiseModus = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const leiseModus = bewegungAus()
 
 /* Links Platz 2, Mitte Platz 1, rechts Platz 3. Gibt es keinen Platz, bleibt die Stufe leer. */
 const spalten = computed(() =>
@@ -131,5 +132,4 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); cancelAnimationFrame(raf) 
 .pod__hinweis { margin: 0; font-size: 1.2rem; opacity: 0.7; }
 .pod-rest-enter-active { transition: opacity 0.7s, transform 0.7s; }
 .pod-rest-enter-from { opacity: 0; transform: translateY(1.2rem); }
-@media (prefers-reduced-motion: reduce) { .pod__oben, .pod__sockel { transition: none; } }
 </style>

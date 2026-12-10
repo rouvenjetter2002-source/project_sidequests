@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 /* Eine Zahl, die beim Erscheinen von 0 (oder von «von») bis zum Wert hochzählt. Bei «weniger Bewegung» steht sie sofort da. */
 const props = defineProps<{ wert: number; von?: number; dauer?: number }>()
-const leise = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const leise = bewegungAus()
 const angezeigt = ref(leise ? props.wert : (props.von ?? 0))
 let raf = 0
 function lauf() {

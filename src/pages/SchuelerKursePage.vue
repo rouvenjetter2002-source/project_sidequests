@@ -270,11 +270,6 @@ h1 {
   display: block;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kurs {
-    transition: none;
-  }
-}
 
 @media (max-width: 760px) {
   .kurse { margin-bottom: 0; }

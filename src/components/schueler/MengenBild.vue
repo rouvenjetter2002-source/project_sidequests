@@ -86,6 +86,5 @@ const dinge = computed(() => {
 @keyframes box-leuchtet { 0% { opacity: 0.5; } 100% { opacity: 1; fill: var(--aufg-gold-1); fill-opacity: 0.2; stroke: var(--aufg-gold-1); stroke-width: 3.5; stroke-dasharray: 0; } }
 @keyframes dimmen { to { opacity: 0.4; } }
 @keyframes zahl-da { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mb * { animation: none !important; } .box { opacity: 0.5; } .zahl { opacity: 1; } }
 @media (max-width: 760px) { .mb { width: 100%; } }
 </style>

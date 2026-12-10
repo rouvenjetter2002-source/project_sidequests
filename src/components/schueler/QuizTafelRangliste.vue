@@ -79,5 +79,4 @@ const delta = (t: QuizTeilnehmer) => (hatVorher.value && neuSortiert.value ? Mat
 .rl__liste { display: flex; flex-direction: column; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
 .rl-move { transition: transform 0.9s cubic-bezier(0.3, 0.9, 0.3, 1); }
 .rl__mehr { margin: 0; font-size: 1.3rem; opacity: 0.7; }
-@media (prefers-reduced-motion: reduce) { .rl-move { transition: none; } }
 </style>

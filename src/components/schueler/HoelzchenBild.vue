@@ -85,5 +85,4 @@ const chipStart = computed(() => `${0.3 + zuwachs.value * 0.45 + 0.1}s`)
 .hb--reihe .hb__zeilen { flex-basis: 100%; }
 .hb--reihe .hb__zahl { font-size: 15px; text-align: center; }
 @keyframes hb-ein { from { opacity: 0; transform: scale(0.8); } }
-@media (prefers-reduced-motion: reduce) { .hb__ein { animation: none; } }
 </style>

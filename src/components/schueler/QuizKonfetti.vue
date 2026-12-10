@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { bewegungAus } from '../../composables/bewegung'
 /* Konfetti, das einmal über den Bildschirm fällt. Feste Verteilung (keine Zufallszahlen beim Rendern). Bei «weniger Bewegung» wird nichts gezeigt. */
 const props = defineProps<{ anzahl?: number }>()
-const leise = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const leise = bewegungAus()
 const STUECKE = Array.from({ length: props.anzahl ?? 56 }, (_, i) => {
   const a = (i * 9301 + 49297) % 233280
   const b = (i * 7919 + 1237) % 10007
