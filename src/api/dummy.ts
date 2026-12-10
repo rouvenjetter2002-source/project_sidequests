@@ -511,7 +511,11 @@ const ABZEICHEN_NAMEN: Record<string, string> = {
   sterneregen: 'Sterneregen',
 }
 
+/** Abzeichen gibt es vorerst noch nicht: Kinder bekommen keine und sehen keine. Später auf true stellen. */
+export const ABZEICHEN_AKTIV = false
+
 function abzeichenFuer(s: Schueler): Abzeichen[] {
+  if (!ABZEICHEN_AKTIV) return []
   const vorgabe = VORGABEN[VORGABE_VON[s.id] ?? '']
   const ids = vorgabe ? vorgabe.abzeichen : [serieVon(s) >= 7 ? 'feuerstarter' : '', s.sterne >= 1 ? 'erster-stern' : '', s.sterne >= 100 ? 'sternensammler' : ''].filter(Boolean)
   return ids.map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id }))
@@ -582,7 +586,7 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
         rahmen: RANGLISTE_RAHMEN[i % RANGLISTE_RAHMEN.length]!,
         namenStil: NAMEN_STILE[i % NAMEN_STILE.length]!,
         rang: { fachName: 'Mathematik', rang: RAENGE[Math.min(6, Math.floor(gesamt / 15))]! },
-        abzeichen: RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })),
+        abzeichen: ABZEICHEN_AKTIV ? RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })) : [],
         sterne: zeitraum === 'gesamt' ? Math.max(1, gesamt) : Math.max(1, Math.round(gesamt / 3)), ich: false,
       }
     })
