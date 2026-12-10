@@ -105,8 +105,8 @@
 
 /* ---------- Edelstein-Rahmen: breite, facettierte Kante mit funkelnden Sternen ---------- */
 .rahmen-smaragd, .rahmen-diamant { --a: 0deg; --sw: -30%; }
-.rahmen-smaragd { --d: 13px; }
-.rahmen-diamant { --d: 10px; }
+.rahmen-smaragd { --d: 6px; }
+.rahmen-diamant { --d: 5px; }
 /* zwei grosse Funkelsterne (Kern + vier Strahlen), versetzt blinkend */
 .rahmen-smaragd .rahmen-glanz::before, .rahmen-smaragd .rahmen-glanz::after,
 .rahmen-diamant .rahmen-glanz::before, .rahmen-diamant .rahmen-glanz::after {
