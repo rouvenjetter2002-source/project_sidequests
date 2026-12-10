@@ -295,7 +295,8 @@ export async function hubThemaUmbenennen(id: string, name: string): Promise<void
 }
 
 export async function hubThemaLoeschen(id: string): Promise<void> {
-  const { error } = await supabase().from('themen').delete().eq('id', id)
+  /* Landet mit seinen Aufgaben im Papierkorb */
+  const { error } = await supabase().rpc('hub_in_papierkorb', { p_art: 'thema', p_id: id })
   if (error) throw new Error(meldung(error))
 }
 
@@ -464,6 +465,7 @@ export async function hubAufgabeSpeichern(themaId: string, entwurf: AufgabenEntw
 }
 
 export async function hubAufgabeLoeschen(id: string): Promise<void> {
-  const { error } = await supabase().from('aufgaben').delete().eq('id', id)
+  /* Landet im Papierkorb */
+  const { error } = await supabase().rpc('hub_in_papierkorb', { p_art: 'aufgabe', p_id: id })
   if (error) throw new Error(meldung(error))
 }

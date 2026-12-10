@@ -533,7 +533,7 @@ const MENUE: MenuePunkt[] = [
               <th scope="row">
                 <span class="person">
                   <span class="person__kreis" :class="`person__kreis--${farbeVon(s.id)}`" aria-hidden="true">{{ initialen(s) }}</span>
-                  {{ anzeigename(s) }}
+                  <RouterLink class="person__link" :to="`/lehrperson/klasse/${klasse.id}/kind/${s.id}`" title="Sterne, Runden und Fehler ansehen">{{ anzeigename(s) }}</RouterLink>
                   <AppBadge v-if="hilfeVon(s.id)" text="Hilfe" variante="hilfe" :title="hilfeVon(s.id)!.gruende.map((g) => HILFE_TEXT[g]).join(' · ')" />
                 </span>
               </th>
@@ -845,6 +845,20 @@ const MENUE: MenuePunkt[] = [
 </template>
 
 <style scoped>
+.person__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.person__link:hover {
+  text-decoration: underline;
+}
+
+.person__link:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
 .zahlen {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));

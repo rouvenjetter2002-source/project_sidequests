@@ -132,7 +132,12 @@ export async function hubBildAdressen(pfade: string[], sekunden = 3600): Promise
  */
 export async function hubBilderAufraeumen(pfade: string[]): Promise<void> {
   const weg: string[] = []
+  /* Bilder von Aufgaben im Papierkorb bleiben, damit man sie zurückholen kann */
+  const korb = await supabase().from('papierkorb').select('daten')
+  if (korb.error) return
+  const imKorb = JSON.stringify(korb.data ?? [])
   for (const p of new Set(pfade)) {
+    if (imKorb.includes(p)) continue
     const { count, error } = await supabase()
       .from('aufgaben')
       .select('id', { count: 'exact', head: true })

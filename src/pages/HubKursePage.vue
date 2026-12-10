@@ -12,6 +12,8 @@ import {
   api,
   EIGENE_KURSFARBEN,
   hubBegleitkursHolen,
+  kursDateiLesen,
+  kursImportieren,
   hubEigeneGrundkursThemen,
   GRUNDKURSE,
   hubKursAendern,
@@ -178,6 +180,29 @@ function farbStil(f: string) {
 /* Für welche Klassen sichtbar? (Fenster) */
 const sichtbarFuer = ref<{ art: AusblendArt; objekt: string; titel: string } | null>(null)
 const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v) => { if (!v) sichtbarFuer.value = null } })
+
+/* ---------- Kurs aus einer Datei laden ---------- */
+const dateiFeld = ref<HTMLInputElement | null>(null)
+const importiert = ref(false)
+const importMeldung = ref('')
+
+async function importieren(ereignis: Event) {
+  const feld = ereignis.target as HTMLInputElement
+  const datei = feld.files?.[0]
+  feld.value = ''
+  if (!datei || importiert.value) return
+  importiert.value = true
+  importMeldung.value = 'Der Kurs wird geladen. Bitte warte und lass die Seite offen.'
+  try {
+    const e = await kursImportieren(kursDateiLesen(await datei.text()))
+    importMeldung.value = `«${e.kurs.name}» ist da: ${e.aufgaben} Aufgaben.${e.ausgelassen ? ` ${e.ausgelassen} Aufgaben konnten nicht übernommen werden.` : ''}`
+    await laden()
+  } catch (e) {
+    importMeldung.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+  } finally {
+    importiert.value = false
+  }
+}
 </script>
 
 <template>
@@ -192,7 +217,12 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
       </button>
     </div>
 
-    <h2>Meine Kurse</h2>
+    <div class="meine-kopf">
+      <h2>Meine Kurse</h2>
+      <AppButton :text="importiert ? 'Einen Moment …' : 'Kurs aus Datei laden'" icon="hochladen" variante="sekundaer" groesse="klein" :gesperrt="importiert" @click="dateiFeld?.click()" />
+      <input ref="dateiFeld" type="file" accept=".json,application/json" class="nur-vorlesen" tabindex="-1" aria-label="Kurs-Datei wählen" @change="importieren" />
+    </div>
+    <p v-if="importMeldung" role="status">{{ importMeldung }}</p>
     <p v-if="laedt" class="leise">Kurse werden geladen …</p>
     <p v-else-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
@@ -304,6 +334,14 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 </template>
 
 <style scoped>
+.meine-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+}
+
 .kurse h1 {
   margin: 0 0 var(--abstand-5);
   font-size: var(--text-seite);
