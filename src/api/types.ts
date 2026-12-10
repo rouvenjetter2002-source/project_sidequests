@@ -369,6 +369,12 @@ export interface ErklaerungsReihe {
   /** Ohne Animation (Endbild) */
   ruhig?: boolean
 }
+/** Zahlenstrahl von 0 bis 1 mit n Abschnitten und einem Punkt nach z Abschnitten. frage = anderer Zahlenstrahl für die Mini-Frage. */
+export interface ErklaerungsStrahlMitmach {
+  n: number
+  z: number
+  frage: { n: number; z: number }
+}
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -396,6 +402,8 @@ export interface Erklaerung {
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
   mitmachVergleich?: ErklaerungsMitmachVergleich
+  /** Mitmach-Erklärung zum Zahlenstrahl (Abschnitte zählen, Zähler und Nenner) */
+  strahlMitmach?: ErklaerungsStrahlMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich

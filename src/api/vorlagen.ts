@@ -333,6 +333,15 @@ function miniFrage(n: number, k: number, form: Form): { form: Form; n: number; k
   return { form: fform, n: fn, k: fk }
 }
 
+/** Mitmach-Erklärung «Bruch am Zahlenstrahl»: Abschnitte zählen (Nenner), bis zum Punkt zählen (Zähler), Mini-Frage mit anderem Zahlenstrahl. */
+function strahlMitmach(n: number, z: number): NonNullable<Aufgabe['erklaerung']['strahlMitmach']> {
+  const gn = Math.max(2, Math.min(n, 12))
+  const gz = Math.min(Math.max(z, 1), gn - 1)
+  const fn = gn <= 6 ? gn + 2 : gn - 2
+  const fz = ((gz + 1) % (fn - 1)) + 1
+  return { n: gn, z: gz, frage: { n: fn, z: fz } }
+}
+
 /** Mitmach-Erklärung «Zwei Brüche vergleichen» (Streifen): gleicher Nenner oder gleicher Zähler. Die Mini-Frage nutzt andere Zahlen und die andere Richtung (grösser/kleiner). */
 function vergleichMitmach(art: 'nenner' | 'zaehler', x: number, zahlen: number[], gross: boolean): NonNullable<Aufgabe['erklaerung']['mitmachVergleich']> {
   if (art === 'nenner') {
@@ -1171,6 +1180,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
     'Zähle jetzt: Wie viele Abschnitte ist der Punkt von der 0 entfernt? Das ist der Zähler.',
   ]
   const erklaerungAblesen = (n: number, z: number, modus: 'ablesen' | 'zaehlen' | 'rest'): Aufgabe['erklaerung'] => ({
+    strahlMitmach: strahlMitmach(n, modus === 'zaehlen' ? 2 : z),
     schritte: [
       {
         titel: 'So geht es',
@@ -1324,6 +1334,7 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
   const alt = (n: number, text: string) => `Ein Zahlenstrahl von 0 bis 1, in ${n} gleich lange Abschnitte geteilt. ${text}`
   const waehle = <T,>(liste: T[], anzahl: number, versatz: number): T[] => Array.from({ length: anzahl }, (_, i) => liste[Math.floor(((i + versatz) * liste.length) / anzahl)])
   const erklaerung = (n: number, z: number, text: string, merke: string, merkeN = 5, merkeZ = 3): Aufgabe['erklaerung'] => ({
+    strahlMitmach: strahlMitmach(n, z),
     schritte: [{ titel: 'So geht es', text, bild: null, zahlenstrahl: { n, z, modus: 'ablesen' } }],
     merkeTitel: 'Merke dir',
     merkeBild: null,
