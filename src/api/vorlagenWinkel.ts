@@ -942,11 +942,14 @@ export function winkelPaareAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 interface Ecke { wert: number; art: 'gegeben' | 'gesucht' | 'leer'; text: string }
 
 /** Ein Vieleck aus Punkten (gegen den Uhrzeiger) mit Winkelbögen an den Ecken */
-function vieleckSvg(ecken: Punkt[], winkel: Ecke[], dreh: number): string {
+function vieleckSvg(ecken: Punkt[], winkel: Ecke[], dreh: number, gleicheSeiten: number[] = []): string {
   // Drehen und in SVG-Koordinaten (y nach unten) umrechnen
   const c = Math.cos((dreh * Math.PI) / 180)
   const s = Math.sin((dreh * Math.PI) / 180)
-  const q = ecken.map(([x, y]): Punkt => [x * c - y * s, -(x * s + y * c)])
+  const roh = ecken.map(([x, y]): Punkt => [x * c - y * s, -(x * s + y * c)])
+  // Alle Figuren gleich gross zeichnen (längste Ausdehnung 300), damit die Schrift überall gleich gross wirkt
+  const ausdehnung = Math.max(Math.max(...roh.map((r) => r[0])) - Math.min(...roh.map((r) => r[0])), Math.max(...roh.map((r) => r[1])) - Math.min(...roh.map((r) => r[1])))
+  const q = roh.map(([x, y]): Punkt => [(x * 300) / ausdehnung, (y * 300) / ausdehnung])
   const n = q.length
   const teile: string[] = []
   const punkte: Punkt[] = [...q]
@@ -971,6 +974,16 @@ function vieleckSvg(ecken: Punkt[], winkel: Ecke[], dreh: number): string {
     punkte.push([t[0] - 22, t[1] - 12], [t[0] + 22, t[1] + 12])
   })
   teile.unshift(`<polygon points="${q.map(p).join(' ')}" fill="#ffffff" stroke="${LINIE}" stroke-width="4.5" stroke-linejoin="round"/>`)
+  // Gleich lange Seiten: ein kleiner Strich quer über die Mitte (Seite i geht von Ecke i zu Ecke i+1)
+  for (const i of gleicheSeiten) {
+    const a0 = q[i]
+    const b0 = q[(i + 1) % n]
+    const m: Punkt = [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2]
+    const quer = richtung(a0, b0) + 90
+    const x1 = hin(m, quer, 11)
+    const x2 = hin(m, quer, -11)
+    teile.push(`<line x1="${x1[0].toFixed(1)}" y1="${x1[1].toFixed(1)}" x2="${x2[0].toFixed(1)}" y2="${x2[1].toFixed(1)}" stroke="${LINIE}" stroke-width="4" stroke-linecap="round"/>`)
+  }
   return rahmen(punkte, 16, teile.join(''))
 }
 
@@ -1218,13 +1231,247 @@ export function vieleckSummeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   return ergebnis
 }
 
-/** Alle Aufgaben des Themas (bisher Level 1 bis 4) */
+/* ---------------- Level 5: Parallelen und besondere Dreiecke ---------------- */
+
+/** Zwei waagrechte Parallelen und eine schräge Gerade (Richtung t). Oben Kreuzung 1, unten Kreuzung 2. Winkel-Positionen 0 bis 3 wie bei kreuzSektor. */
+function parallelenSvg(t: number, markierungen: { kreuzung: 1 | 2; pos: number; art: 'gegeben' | 'gesucht'; text: string }[]): string {
+  const H = 130
+  const k2: Punkt = [0, 0]
+  const k1: Punkt = [H / Math.tan((t * Math.PI) / 180), -H]
+  const breite = 190
+  const links = Math.min(k1[0], k2[0]) - breite
+  const rechts = Math.max(k1[0], k2[0]) + breite
+  const teile: string[] = []
+  const punkte: Punkt[] = [[links, -H], [rechts, 0]]
+  for (const m of markierungen) {
+    const k = m.kreuzung === 1 ? k1 : k2
+    const s = kreuzSektor(0, t, m.pos)
+    teile.push(sektor(k, s.start, s.weite, s.weite < 40 ? 42 : 32, m.art === 'gesucht' ? ORANGE_HELL : BLAU_HELL, m.art === 'gesucht' ? LINIE : BLAU))
+    const tp = hin(k, s.start + s.weite / 2, s.weite < 40 ? 72 : s.weite < 70 ? 60 : 54)
+    teile.push(`<text x="${tp[0].toFixed(1)}" y="${(tp[1] + 7).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="${m.art === 'gesucht' ? '#9a5b00' : BLAU}">${m.text}</text>`)
+    punkte.push([tp[0] - 22, tp[1] - 12], [tp[0] + 22, tp[1] + 12])
+  }
+  const linie = (a: Punkt, b: Punkt, dicke = 4.5) => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${LINIE}" stroke-width="${dicke}" stroke-linecap="round"/>`
+  teile.push(linie([links, -H], [rechts, -H]), linie([links, 0], [rechts, 0]))
+  // Pfeile zeigen: die beiden Linien sind parallel
+  for (const y of [-H, 0]) {
+    const x = rechts - 40
+    teile.push(`<path d="M${x - 8} ${y - 8} L${x} ${y} L${x - 8} ${y + 8}" fill="none" stroke="${LINIE}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`)
+  }
+  const e1 = hin(k1, t, 70)
+  const e2 = hin(k2, t + 180, 70)
+  punkte.push(e1, e2)
+  teile.push(linie(e2, e1))
+  teile.push(`<circle cx="${k1[0].toFixed(1)}" cy="${k1[1].toFixed(1)}" r="4.5" fill="${LINIE}"/><circle cx="0" cy="0" r="4.5" fill="${LINIE}"/>`)
+  return rahmen(punkte, 14, teile.join(''))
+}
+
+const PARALLELEN_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Zwei Kreuzungen', text: 'Eine Gerade schneidet zwei Parallelen. So entstehen zwei Kreuzungen mit je vier Winkeln.', bild: null },
+    { titel: 'Stufenwinkel', text: 'Schiebst du die obere Kreuzung entlang der schrägen Geraden nach unten, passt sie genau auf die untere. Winkel an der gleichen Stelle heissen Stufenwinkel. Sie sind gleich gross.', bild: null },
+    { titel: 'Wechselwinkel', text: 'Die beiden Winkel zwischen den Parallelen, schräg gegenüber auf verschiedenen Seiten der schrägen Geraden, heissen Wechselwinkel. Auch sie sind gleich gross.', bild: null },
+    { titel: 'Alle anderen', text: 'Ist ein Winkel nicht gleich gross, dann ist er der Nebenwinkel davon. Dann rechnest du 180° minus den bekannten Winkel.', bild: null },
+  ],
+  merkeTitel: 'Winkel an Parallelen',
+  merke: 'Stufenwinkel: gleich gross.\nWechselwinkel: gleich gross.\nSonst: zusammen 180°.',
+  merkeBild: null,
+  kontrolle: 'Spitze Winkel sind gleich gross wie die anderen spitzen Winkel, stumpfe wie die anderen stumpfen.',
+}
+
+/**
+ * Vorlage «Winkel an Parallelen berechnen» (Lernziel w5-parallelen, Zahl eintippen).
+ * Ein Winkel an der oberen Kreuzung ist bekannt, gesucht ist einer an der unteren.
+ * Gleiche «Sorte» (beide spitz oder beide stumpf) → gleich gross, sonst 180° − a.
+ */
+export function parallelenWinkelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const t of [40, 50, 55, 60, 65, 70, 110, 115, 120, 125, 130, 140]) {
+    for (const [i, j] of [[0, 0], [2, 0], [1, 1], [3, 1], [0, 1], [3, 0], [2, 2], [1, 3]] as [number, number][]) {
+      if ((t / 5 + i + j) % 3 === 0) continue
+      const wert = (x: number) => (x % 2 === 0 ? t : 180 - t)
+      const a = wert(i)
+      const w = wert(j)
+      const gleich = i % 2 === j % 2
+      const beziehung = i === j ? 'Stufenwinkel' : (i === 2 && j === 0) || (i === 3 && j === 1) ? 'Wechselwinkel' : null
+      const weg = gleich
+        ? `${beziehung ? `Die beiden Winkel sind ${beziehung}.` : 'Die beiden Winkel sind gleich gross (über einen Stufenwinkel).'} Sie sind gleich gross: ${w}°.`
+        : `Unten an der gleichen Stelle wie oben liegt der Stufenwinkel mit ${a}°. Der gefärbte Winkel ist sein Nebenwinkel: 180° − ${a}° = ${w}°.`
+      ergebnis.push({
+        id: `parallelen-winkel-${t}-${i}${j}`,
+        vorlage: 'parallelen-winkel',
+        schwierigkeit: i === j ? 1 : gleich ? 2 : 3,
+        themaId,
+        stufe,
+        frage: 'Die beiden waagrechten Linien sind parallel. Wie gross ist der gefärbte Winkel?',
+        bild: { svg: parallelenSvg(t, [{ kreuzung: 1, pos: i, art: 'gegeben', text: `${a}°` }, { kreuzung: 2, pos: j, art: 'gesucht', text: '?' }]), alt: `Zwei parallele Linien und eine schräge Gerade. Oben ist ein Winkel mit ${a} Grad beschriftet, unten hat ein Winkel ein Fragezeichen.` },
+        antworten: [{ text: `${w}°`, feedback: `Richtig! ${weg}` }],
+        richtig: 0,
+        mischen: false,
+        zahl: zahlFeld(w, weg, 'Das stimmt noch nicht. Ist der gefärbte Winkel gleich gross wie der bekannte oder sein Nebenwinkel?', [
+          { wert: 180 - w, text: gleich ? 'Der gefärbte Winkel ist gleich gross wie der bekannte, nicht sein Nebenwinkel. Beide sind ' + (w < 90 ? 'spitz.' : 'stumpf.') : `Der bekannte Winkel ist ${a < 90 ? 'spitz' : 'stumpf'}, der gefärbte aber ${w < 90 ? 'spitz' : 'stumpf'}. Darum sind sie nicht gleich gross.` },
+          { wert: 360 - a, text: 'Du hast mit 360° gerechnet. Nebenwinkel sind zusammen 180°.' },
+        ]),
+        hinweise: ['Schiebe die obere Kreuzung in Gedanken entlang der schrägen Geraden nach unten.', `Ist der gefärbte Winkel ${a < 90 ? 'spitz wie' : 'stumpf wie'} der bekannte? Dann ist er gleich gross. Sonst rechne 180° − ${a}°.`],
+        erklaerung: PARALLELEN_ERKLAERUNG,
+      })
+    }
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Welche Winkel sind das?» (Lernziel w5-parallelen, 4 Antworten in fester Reihenfolge).
+ * α und β sind gefärbt: Stufenwinkel, Wechselwinkel, Scheitelwinkel oder Nebenwinkel.
+ */
+export function parallelenPaareAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const NAMEN = ['Stufenwinkel', 'Wechselwinkel', 'Scheitelwinkel', 'Nebenwinkel'] as const
+  const ERKL: Record<(typeof NAMEN)[number], string> = {
+    Stufenwinkel: 'α und β liegen an verschiedenen Kreuzungen an der gleichen Stelle. Das sind Stufenwinkel.',
+    Wechselwinkel: 'α und β liegen zwischen den Parallelen, schräg gegenüber auf verschiedenen Seiten der schrägen Geraden. Das sind Wechselwinkel.',
+    Scheitelwinkel: 'α und β liegen an der gleichen Kreuzung einander gegenüber. Das sind Scheitelwinkel.',
+    Nebenwinkel: 'α und β liegen an der gleichen Kreuzung nebeneinander. Das sind Nebenwinkel.',
+  }
+  type Fall = { k: [1 | 2, 1 | 2]; pos: [number, number]; name: (typeof NAMEN)[number] }
+  const faelle: Fall[] = [
+    { k: [1, 2], pos: [0, 0], name: 'Stufenwinkel' }, { k: [1, 2], pos: [1, 1], name: 'Stufenwinkel' }, { k: [1, 2], pos: [2, 2], name: 'Stufenwinkel' }, { k: [1, 2], pos: [3, 3], name: 'Stufenwinkel' },
+    { k: [1, 2], pos: [2, 0], name: 'Wechselwinkel' }, { k: [1, 2], pos: [3, 1], name: 'Wechselwinkel' },
+    { k: [1, 1], pos: [0, 2], name: 'Scheitelwinkel' }, { k: [2, 2], pos: [1, 3], name: 'Scheitelwinkel' },
+    { k: [1, 1], pos: [0, 1], name: 'Nebenwinkel' }, { k: [2, 2], pos: [2, 3], name: 'Nebenwinkel' },
+  ]
+  for (const t of [50, 65, 115, 130]) {
+    faelle.forEach((f, n) => {
+      ergebnis.push({
+        id: `parallelen-paare-${t}-${n}`,
+        vorlage: 'parallelen-paare',
+        schwierigkeit: f.name === 'Stufenwinkel' || f.name === 'Nebenwinkel' ? 1 : f.name === 'Scheitelwinkel' ? 2 : 3,
+        themaId,
+        stufe,
+        frage: 'Die beiden waagrechten Linien sind parallel. Wie heissen die Winkel α und β?',
+        bild: { svg: parallelenSvg(t, [{ kreuzung: f.k[0], pos: f.pos[0], art: 'gegeben', text: 'α' }, { kreuzung: f.k[1], pos: f.pos[1], art: 'gesucht', text: 'β' }]), alt: `Zwei parallele Linien und eine schräge Gerade mit den Winkeln Alpha und Beta.` },
+        antworten: NAMEN.map((x) => ({ text: x, feedback: x === f.name ? `Richtig! ${ERKL[f.name]}` : `Nein. ${ERKL[f.name]}` })),
+        richtig: NAMEN.indexOf(f.name),
+        mischen: false,
+        hinweise: ['Liegen α und β an der gleichen Kreuzung oder an verschiedenen?', 'Gleiche Kreuzung: gegenüber oder nebeneinander? Verschiedene Kreuzungen: gleiche Stelle oder schräg gegenüber zwischen den Parallelen?'],
+        erklaerung: PARALLELEN_ERKLAERUNG,
+      })
+    })
+  }
+  return ergebnis
+}
+
+const BESONDERE_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Gleichschenklig', text: 'Ein gleichschenkliges Dreieck hat zwei gleich lange Seiten. Man zeichnet sie mit einem kleinen Strich. Die beiden Winkel unten an der dritten Seite sind gleich gross.', bild: null },
+    { titel: 'Spitze bekannt', text: 'Kennst du den Winkel an der Spitze, rechnest du zuerst 180° minus diesen Winkel. Der Rest gehört zu den zwei gleichen Winkeln. Darum teilst du ihn durch 2.', bild: null },
+    { titel: 'Gleichseitig', text: 'Ein gleichseitiges Dreieck hat drei gleich lange Seiten. Alle drei Winkel sind gleich gross: 180° : 3 = 60°.', bild: null },
+  ],
+  merkeTitel: 'Besondere Dreiecke',
+  merke: 'Gleichschenklig: zwei gleiche Winkel.\nGleichseitig: alle Winkel 60°.',
+  merkeBild: null,
+  kontrolle: 'Zähle zur Probe alle drei Winkel zusammen: Es müssen 180° sein.',
+}
+
+/**
+ * Vorlage «Winkel im gleichschenkligen Dreieck» (Lernziel w5-dreiecke, Zahl eintippen).
+ * A) Spitze bekannt, ein Basiswinkel gesucht: (180 − γ) : 2. B) Basiswinkel bekannt, Spitze gesucht: 180 − 2β. C) Basiswinkel bekannt, der andere gesucht.
+ * Typische Fehler: nicht durch 2 geteilt, nur einmal abgezogen.
+ */
+export function gleichschenkligAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const spitzen = [20, 30, 40, 50, 70, 80, 90, 100, 110, 120, 130, 140]
+  spitzen.forEach((g, i) => {
+    const b = (180 - g) / 2
+    for (const fall of ['a', 'b', 'c'] as const) {
+    const dreh = [0, 30, 180, 270][(i + fall.charCodeAt(0)) % 4]
+    // Ecken: A (links unten), B (rechts unten), C (Spitze); Seiten AC (2) und BC (1) gleich lang
+    const ecken: Ecke[] = [
+      { wert: b, art: fall === 'a' || fall === 'c' ? 'gesucht' : 'gegeben', text: fall === 'b' ? `${b}°` : '?' },
+      { wert: b, art: fall === 'c' ? 'gegeben' : 'leer', text: `${b}°` },
+      { wert: g, art: fall === 'a' ? 'gegeben' : fall === 'b' ? 'gesucht' : 'leer', text: fall === 'a' ? `${g}°` : '?' },
+    ]
+    const ziel = fall === 'b' ? g : b
+    const weg = fall === 'a'
+      ? `Für die zwei gleichen Winkel bleiben 180° − ${g}° = ${180 - g}°. Geteilt durch 2: ${180 - g}° : 2 = ${b}°.`
+      : fall === 'b'
+        ? `Die beiden unteren Winkel sind gleich: 2 · ${b}° = ${2 * b}°. 180° − ${2 * b}° = ${g}°.`
+        : `Die beiden Winkel an der Grundseite sind im gleichschenkligen Dreieck gleich gross: ${b}°.`
+    const fehler = fall === 'a'
+      ? [{ wert: 180 - g, text: `${180 - g}° ist für beide gleichen Winkel zusammen. Teile noch durch 2.` }, { wert: g, text: 'Der Winkel an der Spitze ist anders gross als die beiden unteren Winkel.' }]
+      : fall === 'b'
+        ? [{ wert: 180 - b, text: `Du hast nur einen Winkel abgezogen. Es gibt zwei gleiche Winkel mit ${b}°.` }, { wert: b, text: 'Der Winkel an der Spitze ist nicht gleich wie die unteren Winkel. Rechne 180° minus beide unteren Winkel.' }]
+        : [{ wert: 180 - 2 * b, text: 'Das ist der Winkel an der Spitze. Gesucht ist der andere Winkel unten.' }, { wert: 180 - b, text: 'Die beiden unteren Winkel sind gleich gross, nicht zusammen 180°.' }]
+    ergebnis.push({
+      id: `gleichschenklig-${g}-${fall}`,
+      vorlage: 'gleichschenklig',
+      schwierigkeit: fall === 'c' ? 1 : fall === 'b' ? 2 : 3,
+      themaId,
+      stufe,
+      frage: 'Das Dreieck ist gleichschenklig. Wie gross ist der gefärbte Winkel?',
+      bild: { svg: vieleckSvg(dreieckPunkte(b, b), ecken, dreh, [1, 2]), alt: `Ein gleichschenkliges Dreieck. Zwei Seiten haben einen kleinen Strich: Sie sind gleich lang.` },
+      antworten: [{ text: `${ziel}°`, feedback: `Richtig! ${weg}` }],
+      richtig: 0,
+      mischen: false,
+      zahl: zahlFeld(ziel, weg, 'Das stimmt noch nicht. Im gleichschenkligen Dreieck sind die beiden Winkel an der Grundseite gleich gross.', fehler),
+      hinweise: ['Die beiden Winkel zwischen der Grundseite und den gleich langen Seiten sind gleich gross.', fall === 'a' ? `Rechne zuerst 180° − ${g}°. Dann teile durch 2.` : fall === 'b' ? `Rechne 180° − ${b}° − ${b}°.` : 'Welcher Winkel ist gleich gross wie der bekannte?'],
+      erklaerung: BESONDERE_ERKLAERUNG,
+    })
+    }
+  })
+  return ergebnis
+}
+
+/**
+ * Vorlage «Was für ein Dreieck ist das?» (Lernziel w5-dreiecke, 4 Antworten in fester Reihenfolge).
+ * Zwei oder drei Winkel sind genannt (den dritten muss man manchmal ausrechnen). Jedes Tripel passt zu genau einer Antwort.
+ */
+export function dreieckArtAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const ARTEN = ['gleichseitig', 'gleichschenklig', 'rechtwinklig', 'stumpfwinklig'] as const
+  type DArt = (typeof ARTEN)[number]
+  const faelle: [number, number, number, DArt][] = [
+    [60, 60, 60, 'gleichseitig'],
+    [50, 50, 80, 'gleichschenklig'], [70, 70, 40, 'gleichschenklig'], [75, 30, 75, 'gleichschenklig'], [80, 20, 80, 'gleichschenklig'],
+    [90, 30, 60, 'rechtwinklig'], [90, 25, 65, 'rechtwinklig'], [55, 90, 35, 'rechtwinklig'], [20, 70, 90, 'rechtwinklig'],
+    [110, 40, 30, 'stumpfwinklig'], [25, 125, 30, 'stumpfwinklig'], [100, 35, 45, 'stumpfwinklig'], [20, 25, 135, 'stumpfwinklig'],
+  ]
+  const GRUND: Record<DArt, string> = {
+    gleichseitig: 'Alle drei Winkel sind 60°: Das Dreieck ist gleichseitig.',
+    gleichschenklig: 'Zwei Winkel sind gleich gross: Das Dreieck ist gleichschenklig.',
+    rechtwinklig: 'Ein Winkel ist genau 90°: Das Dreieck ist rechtwinklig.',
+    stumpfwinklig: 'Ein Winkel ist grösser als 90°: Das Dreieck ist stumpfwinklig.',
+  }
+  faelle.forEach(([a, b, c, art], i) => {
+    for (const nurZwei of [false, true]) {
+      const dritter = nurZwei ? ` Der dritte Winkel ist ${c}°: 180° − ${a}° − ${b}° = ${c}°.` : ''
+      ergebnis.push({
+        id: `dreieck-art-${i}-${nurZwei ? 2 : 3}`,
+        vorlage: 'dreieck-art',
+        schwierigkeit: nurZwei ? 3 : art === 'gleichseitig' || art === 'rechtwinklig' ? 1 : 2,
+        themaId,
+        stufe,
+        frage: nurZwei ? `Ein Dreieck hat die Winkel ${a}° und ${b}°. Was für ein Dreieck ist es?` : `Ein Dreieck hat die Winkel ${a}°, ${b}° und ${c}°. Was für ein Dreieck ist es?`,
+        bild: null,
+        antworten: ARTEN.map((x) => ({ text: x, feedback: x === art ? `Richtig!${dritter} ${GRUND[art]}` : art === 'gleichseitig' && x === 'gleichschenklig' ? 'Fast. Ein gleichseitiges Dreieck ist auch gleichschenklig. Alle drei Winkel sind aber 60°: Das genauere Wort ist gleichseitig.' : `Nein.${dritter} ${GRUND[art]}` })),
+        richtig: ARTEN.indexOf(art),
+        mischen: false,
+        hinweise: nurZwei ? [`Rechne zuerst den dritten Winkel aus: 180° − ${a}° − ${b}°.`, 'Sind zwei Winkel gleich? Ist ein Winkel 90° oder grösser?'] : ['Sind zwei oder drei Winkel gleich gross?', 'Ist ein Winkel genau 90° oder grösser als 90°?'],
+        erklaerung: BESONDERE_ERKLAERUNG,
+      })
+    }
+  })
+  return ergebnis
+}
+
+/** Alle Aufgaben des Themas (bisher Level 1 bis 5) */
 export function winkelAufgaben(themaId: string): Aufgabe[] {
   return [
     ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
     ...winkelMessenAufgaben(themaId, 2), ...winkelUeberstumpfAufgaben(themaId, 2), ...winkelSchaetzenAufgaben(themaId, 2), ...winkelUhrGradAufgaben(themaId, 2),
     ...nebenwinkelAufgaben(themaId, 3), ...vollwinkelAufgaben(themaId, 3), ...scheitelwinkelAufgaben(themaId, 3), ...winkelPaareAufgaben(themaId, 3),
     ...dreieckWinkelAufgaben(themaId, 4), ...dreieckMoeglichAufgaben(themaId, 4), ...viereckWinkelAufgaben(themaId, 4), ...vieleckSummeAufgaben(themaId, 4),
+    ...parallelenWinkelAufgaben(themaId, 5), ...parallelenPaareAufgaben(themaId, 5), ...gleichschenkligAufgaben(themaId, 5), ...dreieckArtAufgaben(themaId, 5),
   ]
 }
 
@@ -1246,4 +1493,8 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'dreieck-moeglich': 'Gibt es dieses Dreieck? (Auswahl)',
   'viereck-winkel': 'Fehlender Winkel im Viereck (Eingabe)',
   'vieleck-summe': 'Winkelsumme im Vieleck (Eingabe)',
+  'parallelen-winkel': 'Winkel an Parallelen berechnen (Eingabe)',
+  'parallelen-paare': 'Stufen-, Wechsel-, Scheitel- oder Nebenwinkel? (Auswahl)',
+  'gleichschenklig': 'Winkel im gleichschenkligen Dreieck (Eingabe)',
+  'dreieck-art': 'Was für ein Dreieck ist das? (Auswahl)',
 }

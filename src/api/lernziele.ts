@@ -82,6 +82,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w3-scheitel', stufe: 3, name: 'Scheitelwinkel und Nebenwinkel an zwei Geraden', vorlagen: ['scheitelwinkel', 'winkel-paare'] },
   { id: 'w4-dreieck', stufe: 4, name: 'Winkelsumme im Dreieck (180°)', vorlagen: ['dreieck-winkel', 'dreieck-moeglich'] },
   { id: 'w4-viereck', stufe: 4, name: 'Winkelsumme im Viereck und im Vieleck', vorlagen: ['viereck-winkel', 'vieleck-summe'] },
+  { id: 'w5-parallelen', stufe: 5, name: 'Stufen- und Wechselwinkel an Parallelen', vorlagen: ['parallelen-winkel', 'parallelen-paare'] },
+  { id: 'w5-dreiecke', stufe: 5, name: 'Gleichschenklige und gleichseitige Dreiecke', vorlagen: ['gleichschenklig', 'dreieck-art'] },
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
