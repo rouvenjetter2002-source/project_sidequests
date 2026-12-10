@@ -966,6 +966,8 @@ export type GrundlageSchritt =
 /** Wo das Kind in einer Grundlage steht: Schritt und gewählte Antworten (Schritt-Nummer → Nummer der Antwort) */
 export interface GrundlageStand {
   i: number
+  /** Nummer des Schritts, bei dem das Kind gerade ist (für den Fortschritt der Lehrperson) */
+  n?: number
   a: Record<string, number>
   /** «Nochmal üben»: pro Frage, wie oft sie schon mit neuen Zahlen gewürfelt wurde (0 oder fehlt = die erste Fassung) */
   v?: Record<string, number>

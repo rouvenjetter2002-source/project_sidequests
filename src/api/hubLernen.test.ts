@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { lernenStandText, lernzielStufe, lektionZusammenfassung, neuesteZeile, type LernenZeile } from './hubLernen'
+import { grundlagenStand, lernenStandText, lernzielStufe, lektionZusammenfassung, neuesteZeile, type LernenZeile } from './hubLernen'
+import { LEKTIONEN } from './lektionen'
 import type { LektionLauf } from './types'
 
 const zeile = (extra: Partial<LernenZeile> = {}): LernenZeile => ({
-  schuelerId: 'a', lektion: 'l1', niveau: 'mittel', checkin: 'offen', checkinErgebnis: {}, kontrolleErgebnis: {}, prozent: 0, erledigt: false, aktualisiert: '2026-12-01T10:00:00Z', ...extra,
+  schuelerId: 'a', lektion: 'l1', niveau: 'mittel', checkin: 'offen', checkinErgebnis: {}, kontrolleErgebnis: {}, prozent: 0, erledigt: false, aktualisiert: '2026-12-01T10:00:00Z', grundlagen: {}, kontrolleZahlen: {}, ...extra,
 })
 
 describe('Lernstand', () => {
@@ -38,5 +39,19 @@ describe('Lernstand', () => {
     const z = lektionZusammenfassung(lauf)
     expect(z.p_prozent).toBe(100)
     expect(z.p_lektion).toBe('l1')
+  })
+
+  it('Grundlagen: Schritt, Anzahl Schritte, fertig (nur begonnene)', () => {
+    const lektion = LEKTIONEN[0]
+    const [a, b] = lektion.niveaus.leicht.lernziele
+    const c = lektion.niveaus.mittel.lernziele[2]
+    const lauf = { schuelerId: 's', lektionId: lektion.id, niveau: 'leicht', checkin: 'fertig', checkinErgebnis: {}, gesehen: [`grundlage-${b}`], prozent: 0, erledigt: false, grundlagen: { [a]: { i: 3, a: {}, n: 2 } } } as LektionLauf
+    const stand = grundlagenStand(lauf)
+    expect(stand[a]).toMatchObject({ schritt: 2, fertig: false })
+    expect(stand[a].gesamt).toBeGreaterThan(1)
+    expect(stand[b]).toMatchObject({ fertig: true })
+    expect(stand[b].schritt).toBe(stand[b].gesamt)
+    /* Lernziel ohne Grundlage in diesem Niveau: kein Eintrag */
+    expect(stand[c]).toBeUndefined()
   })
 })

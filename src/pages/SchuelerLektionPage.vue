@@ -443,6 +443,13 @@ const grundlageStand = computed(() => lauf.value?.grundlagen?.[offeneGrundlage.v
 async function grundlageStandSetzen(stand: GrundlageStand) {
   await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [offeneGrundlage.value]: stand } })
 }
+/** Schritt-Nummer für die Lehrperson merken (nur wenn sie sich geändert hat) */
+async function grundlageSchrittMerken(nr: number) {
+  const id = offeneGrundlage.value
+  const alt = lauf.value?.grundlagen?.[id]
+  if (!id || alt?.n === nr) return
+  await speichern({ grundlagen: { ...(lauf.value?.grundlagen ?? {}), [id]: { ...(alt ?? { i: 0, a: {} }), n: nr } } })
+}
 async function grundlageFertig() {
   await alsGesehen(`grundlage-${offeneGrundlage.value}`)
   ansicht.value = 'uebersicht'
@@ -885,6 +892,7 @@ async function kontrolleFertig() {
       :stand="grundlageStand"
       :titel="lernzielName(offeneGrundlage)"
       @stand="grundlageStandSetzen"
+      @schritt="grundlageSchrittMerken"
       @uebersicht="ansicht = 'uebersicht'"
       @fertig="grundlageFertig"
     />
