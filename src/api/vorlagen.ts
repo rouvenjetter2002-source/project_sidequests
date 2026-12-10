@@ -333,6 +333,27 @@ function miniFrage(n: number, k: number, form: Form): { form: Form; n: number; k
   return { form: fform, n: fn, k: fk }
 }
 
+/** Mitmach-Erklärung «Zwei Brüche vergleichen» (Streifen): gleicher Nenner oder gleicher Zähler. Die Mini-Frage nutzt andere Zahlen und die andere Richtung (grösser/kleiner). */
+function vergleichMitmach(art: 'nenner' | 'zaehler', x: number, zahlen: number[], gross: boolean): NonNullable<Aufgabe['erklaerung']['mitmachVergleich']> {
+  if (art === 'nenner') {
+    const n = x
+    const klein = Math.min(...zahlen)
+    const grossK = Math.max(...zahlen)
+    const fn = n <= 6 ? n + 2 : n - 2
+    const ka = (klein % (fn - 1)) + 1
+    let kb = ((grossK + 1) % (fn - 1)) + 1
+    if (kb === ka) kb = (kb % (fn - 1)) + 1
+    return { art, a: { k: klein, n }, b: { k: grossK, n }, frage: { a: { k: ka, n: fn }, b: { k: kb, n: fn }, gross: !gross } }
+  }
+  const z = x
+  const nGross = Math.max(...zahlen)
+  const nKlein = Math.min(...zahlen)
+  const z2 = z <= 2 ? z + 1 : z - 1
+  const n1 = z2 + 1 + (nKlein % 2)
+  const n2 = n1 + 2 + (z % 2)
+  return { art, a: { k: z, n: nGross }, b: { k: z, n: nKlein }, frage: { a: { k: z2, n: n2 }, b: { k: z2, n: n1 }, gross: !gross } }
+}
+
 /** Mitmach-Erklärung «Zähler und Nenner am Bild» (wie bei «Bruch schreiben»): gilt für alle Vorlagen, die Zähler und Nenner am Bild üben. */
 function bruchBildErklaerung(form: Form, n: number, k: number, titel = 'Zähler und Nenner'): Aufgabe['erklaerung'] {
   return {
@@ -703,6 +724,7 @@ export function bruchVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   })
   /** zahlen = die Zähler, wie sie im Bild untereinander stehen */
   const erklaerung = (n: number, zahlen: number[], gross: boolean): Aufgabe['erklaerung'] => ({
+    mitmachVergleich: vergleichMitmach('nenner', n, zahlen, gross),
     schritte: [
       {
         titel: 'So geht es',
@@ -842,6 +864,7 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
   })
   /** nenner = die Nenner, wie sie im Bild untereinander stehen */
   const erklaerung = (z: number, nenner: number[], gross: boolean): Aufgabe['erklaerung'] => ({
+    mitmachVergleich: vergleichMitmach('zaehler', z, nenner, gross),
     schritte: [
       {
         titel: 'So geht es',
@@ -1477,6 +1500,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       grund,
       ['Alle Brüche haben unten die gleiche Zahl. Die Stücke sind gleich gross.', 'Schau nur auf die obere Zahl. Der Bruch mit der kleinsten Zahl oben kommt zuerst.'],
       {
+        mitmachVergleich: vergleichMitmach('nenner', n, zahlen, true),
         schritte: [{ titel: 'So geht es', text: `Unten steht überall ${n}: Alle Stücke sind gleich gross.\nMehr gefärbte Stücke heisst grösser.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n, zahlen, gross: true } }],
         ...merke('Gleicher Nenner: gleich grosse Stücke.\nDer Bruch mit dem grösseren Zähler ist grösser.', { n: 8, zahlen: [2, 5, 7], gross: true, ruhig: true }),
       },
@@ -1497,6 +1521,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       grund,
       [`Alle Brüche haben oben die gleiche Zahl: ${z}.`, 'Je grösser die Zahl unten, desto kleiner sind die Stücke. Der Bruch mit der grössten Zahl unten ist der kleinste.'],
       {
+        mitmachVergleich: vergleichMitmach('zaehler', z, nenner, true),
         schritte: [{ titel: 'So geht es', text: `Oben steht überall ${z}.\nGrosse Zahl unten heisst kleine Stücke.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: absteigend[0], zahlen: absteigend.map(() => z), gross: true, nenner: absteigend } }],
         ...merke('Gleicher Zähler: Schau auf den Nenner.\nGrösserer Nenner heisst kleinere Stücke.\nDarum ist der Bruch kleiner.', { n: 8, zahlen: [1, 1, 1], gross: true, ruhig: true, nenner: [8, 4, 2] }),
       },

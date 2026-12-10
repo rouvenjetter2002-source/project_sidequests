@@ -369,6 +369,17 @@ export interface ErklaerungsReihe {
   /** Ohne Animation (Endbild) */
   ruhig?: boolean
 }
+/** Ein Bruch als Streifen: k gefärbte Teile von n */
+export interface VergleichsBruch { k: number; n: number }
+export interface ErklaerungsMitmachVergleich {
+  /** «nenner»: gleicher Nenner (Zähler entscheidet). «zaehler»: gleicher Zähler (Nenner entscheidet). */
+  art: 'nenner' | 'zaehler'
+  /** Die zwei Brüche der Karten 1 und 2 (b ist der grössere) */
+  a: VergleichsBruch
+  b: VergleichsBruch
+  /** Die Mini-Frage: andere Brüche. gross = true: «Welcher Bruch ist grösser?» */
+  frage: { a: VergleichsBruch; b: VergleichsBruch; gross: boolean }
+}
 /**
  * Erklärung zum Mitmachen für «Bruch schreiben»: Das Kind tippt die Teile an, setzt Zähler und Nenner selbst ein und löst eine Mini-Frage.
  * n, k, form = das Bild der Aufgabe. frage = ein anderes Bild mit anderen Zahlen für die Mini-Frage.
@@ -383,6 +394,8 @@ export interface ErklaerungsBruchSchreiben {
 export interface Erklaerung {
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
+  /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
+  mitmachVergleich?: ErklaerungsMitmachVergleich
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
