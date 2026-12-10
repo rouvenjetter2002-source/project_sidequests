@@ -22,9 +22,10 @@ defineProps<{ icon: IconName; titel: string; text?: string }>()
   align-items: center;
   gap: var(--abstand-2);
   padding: var(--abstand-6) var(--abstand-4);
-  border: var(--linie-duenn) dashed var(--farbe-rand);
+  border: var(--linie-duenn) dashed var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz);
   text-align: center;
 }
 

@@ -89,9 +89,10 @@ function taste(event: KeyboardEvent, zeile: Z) {
 <style scoped>
 .tabelle {
   overflow: auto;
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-flaeche);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 table {

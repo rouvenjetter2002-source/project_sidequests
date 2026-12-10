@@ -89,9 +89,26 @@ async function abmelden() {
 </template>
 
 <style scoped>
+.hub {
+  min-height: 100vh;
+  background: var(--hub-hintergrund);
+  background-attachment: fixed;
+}
+
+/* Titel etwas enger gesetzt: wirkt ruhiger und hochwertiger */
+.hub :deep(h1),
+.hub :deep(h2) {
+  letter-spacing: var(--buchstaben-titel);
+}
+
 .kopf {
-  background: var(--farbe-kopf);
-  border-bottom: var(--linie-duenn) solid var(--farbe-linie);
+  position: sticky;
+  top: 0;
+  z-index: var(--ebene-kopf);
+  background: var(--farbe-kopf-glas);
+  backdrop-filter: var(--unschaerfe-kopf);
+  -webkit-backdrop-filter: var(--unschaerfe-kopf);
+  border-bottom: var(--linie-duenn) solid var(--farbe-rand-sanft);
 }
 
 .kopf__innen {
@@ -116,27 +133,30 @@ async function abmelden() {
 
 .menu {
   display: flex;
-  align-self: stretch;
-  gap: var(--abstand-5);
+  align-items: center;
+  gap: var(--abstand-1);
 }
 
 .menu__punkt {
   display: flex;
   align-items: center;
-  border-bottom: var(--linie-aktiv) solid transparent;
-  border-top: var(--linie-aktiv) solid transparent;
+  min-height: var(--hoehe-bedienelement-klein);
+  padding: 0 var(--abstand-3);
+  border-radius: var(--radius-klein);
   color: var(--farbe-text-leise);
   font-weight: var(--gewicht-halbfett);
   text-decoration: none;
+  transition: background var(--dauer-mittel) ease, color var(--dauer-mittel) ease;
 }
 
 .menu__punkt:hover {
   color: var(--farbe-text);
+  background: var(--farbe-zeile-hover);
 }
 
 .menu__punkt--aktiv {
-  color: var(--farbe-text);
-  border-bottom-color: var(--farbe-akzent);
+  color: var(--farbe-akzent);
+  background: var(--farbe-menue-aktiv);
 }
 
 .kopf__rechts {
@@ -151,11 +171,13 @@ async function abmelden() {
   justify-content: center;
   width: var(--hoehe-bedienelement);
   height: var(--hoehe-bedienelement);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz);
   color: var(--farbe-text-leise);
   cursor: pointer;
+  transition: color var(--dauer-mittel) ease;
 }
 
 .icon-knopf:hover {

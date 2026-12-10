@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import HubKlassenZeichen from '../components/hub/HubKlassenZeichen.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
@@ -70,8 +71,16 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
 
     <template v-else>
       <div class="kopf">
-        <h1>{{ klasse.name }}</h1>
-        <HubEinladen :klasse="klasse" />
+        <HubKlassenZeichen :id="klasse.id" :name="klasse.name" gross />
+        <div class="kopf__text">
+          <h1>{{ klasse.name }}</h1>
+          <p class="kopf__info">
+            {{ klasse.anzahlSchueler }} {{ klasse.anzahlSchueler === 1 ? 'Kind' : 'Kinder' }}
+            <span aria-hidden="true">·</span>
+            Klassencode <span class="kopf__code">{{ klasse.code }}</span>
+          </p>
+        </div>
+        <div class="kopf__einladen"><HubEinladen :klasse="klasse" /></div>
       </div>
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" art="felder" class="reiter" />
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" />
@@ -103,15 +112,40 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
   align-items: center;
   flex-wrap: wrap;
   gap: var(--abstand-3) var(--abstand-4);
+  margin-top: var(--abstand-2);
+}
+
+.kopf__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
+  min-width: 0;
+}
+
+.kopf__info {
+  margin: 0;
+  color: var(--farbe-text-leise);
+  font-weight: var(--gewicht-mittel);
+}
+
+.kopf__code {
+  color: var(--farbe-text);
+  font-weight: var(--gewicht-halbfett);
+  letter-spacing: var(--abstand-code);
+}
+
+.kopf__einladen {
+  margin-left: auto;
 }
 
 h1 {
   margin: 0;
   font-size: var(--text-seite);
+  line-height: var(--zeilenhoehe-eng);
 }
 
 .reiter {
-  margin: var(--abstand-3) 0 var(--abstand-5);
+  margin: var(--abstand-5) 0 var(--abstand-5);
 }
 
 .leise {
