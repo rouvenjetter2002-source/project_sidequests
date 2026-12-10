@@ -282,3 +282,4 @@ export {
 } from './hubKursExtras'
 export { aufgabenAusText, type EingefuegteAufgabe } from './hubEinfuegen'
 export { kursAlsDatei, kursDateiLesen, kursImportieren, type KursDatei } from './hubKursDatei'
+export * from './hubRaster'

@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { rasterThema, zelleVon, type RasterDaten } from './hubRaster'
+import { LEKTIONEN } from './lektionen'
+import type { LernenZeile } from './hubLernen'
+
+const lektion = LEKTIONEN[0]
+const thema = { id: lektion.themaId, fachId: lektion.fachId, name: 'Terme' }
+const raster = rasterThema(thema)
+const spalten = raster.lektionen[0].spalten
+const spalte = (art: string) => spalten.find((s) => s.art === art)!
+const [lzA, lzB] = lektion.niveaus.leicht.lernziele
+
+const zeile = (extra: Partial<LernenZeile> = {}): LernenZeile => ({
+  schuelerId: 'k1', lektion: lektion.id, niveau: 'leicht', checkin: 'fertig', checkinErgebnis: {}, kontrolleErgebnis: {}, prozent: 0, erledigt: false,
+  aktualisiert: new Date().toISOString(), grundlagen: {}, kontrolleZahlen: {}, ...extra,
+})
+const daten = (lernen: LernenZeile[] = [], solo: RasterDaten['solo'] = []): RasterDaten => ({ lernen, solo })
+
+describe('Fortschritt-Raster', () => {
+  it('Spalten: Niveau, Check-In, Grundlagen, Lernkontrolle, dann Solo', () => {
+    expect(spalten[0].art).toBe('niveau')
+    expect(spalten[1].art).toBe('checkin')
+    expect(spalten.at(-1)?.art).toBe('kontrolle')
+    expect(spalten.filter((s) => s.art === 'grundlage').length).toBeGreaterThan(0)
+    expect(raster.solo.art).toBe('solo')
+  })
+
+  it('Noch nichts gemacht: leer', () => {
+    expect(zelleVon(spalte('checkin'), 'k1', 'Lena', daten()).art).toBe('leer')
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten()).satz).toContain('noch nicht gespielt')
+  })
+
+  it('Niveau und Check-In sind neutral', () => {
+    const d = daten([zeile({ checkinErgebnis: { a: { richtig: 1, gesamt: 2 }, b: { richtig: 0, gesamt: 4 } } })])
+    expect(zelleVon(spalte('niveau'), 'k1', 'Lena', d)).toMatchObject({ art: 'neutral', haupt: 'L' })
+    expect(zelleVon(spalte('checkin'), 'k1', 'Lena', d)).toMatchObject({ art: 'neutral', haupt: '1/6' })
+  })
+
+  it('Grundlagen: Schritt, fertig, gehört nicht zum Niveau', () => {
+    const gA = spalten.find((s) => s.art === 'grundlage' && s.lernziel === lzA)!
+    const gB = spalten.find((s) => s.art === 'grundlage' && s.lernziel === lzB)!
+    const d = daten([zeile({ grundlagen: { [lzA]: { schritt: 2, gesamt: 5, fertig: false }, [lzB]: { schritt: 4, gesamt: 4, fertig: true } } })])
+    expect(zelleVon(gA, 'k1', 'Lena', d)).toMatchObject({ haupt: '2 von 5', oben: 'Schritt' })
+    expect(zelleVon(gB, 'k1', 'Lena', d).haupt).toBe('✓')
+    expect(zelleVon(gA, 'k1', 'Lena', daten([zeile({ niveau: 'schwer' })])).art).toBe('nichtDabei')
+  })
+
+  it('Lernkontrolle: unter 50 % braucht Hilfe', () => {
+    expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 2, gesamt: 5 } } })]))).toMatchObject({ art: 'hilfe', haupt: '2/5' })
+    expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten([zeile({ kontrolleZahlen: { a: { richtig: 3, gesamt: 6 } } })])).art).toBe('gut')
+  })
+
+  it('Solo: Stufe und letzte Runde, nach Aufstieg die Sterne', () => {
+    const jetzt = new Date().toISOString()
+    const runde = { schuelerId: 'k1', thema: thema.id, sterne: 2, richtig: 4, gesamt: 10, stern: false, zuletzt: jetzt }
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [runde]))).toMatchObject({ art: 'hilfe', haupt: '4/10', oben: 'Stufe 3' })
+    expect(zelleVon(raster.solo, 'k1', 'Lena', daten([], [{ ...runde, sterne: 3, richtig: 10, stern: true }]))).toMatchObject({ art: 'gut', sterne: 3, oben: 'Stufe 4' })
+  })
+})
