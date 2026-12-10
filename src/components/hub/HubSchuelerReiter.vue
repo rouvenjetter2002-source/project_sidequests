@@ -342,6 +342,30 @@ function loeschen() {
   })
 }
 
+/* Suche und Sortierung der Liste */
+const listeSuche = ref('')
+const sortSpalte = ref<'name' | 'coins'>('name')
+const sortAbwaerts = ref(false)
+const angezeigt = computed(() => {
+  const liste = schueler.value.filter((k) => passtZurSuche(`${anzeigename(k)} ${k.benutzername}`, listeSuche.value))
+  const r = sortAbwaerts.value ? -1 : 1
+  return liste.sort((a, b) =>
+    sortSpalte.value === 'coins'
+      ? r * (coinsVon(a.id) - coinsVon(b.id)) || anzeigename(a).localeCompare(anzeigename(b), 'de-CH')
+      : r * anzeigename(a).localeCompare(anzeigename(b), 'de-CH', { sensitivity: 'base' }),
+  )
+})
+const coinsSumme = computed(() => schueler.value.reduce((summe, k) => summe + coinsVon(k.id), 0))
+function sortieren(spalte: 'name' | 'coins') {
+  if (sortSpalte.value === spalte) sortAbwaerts.value = !sortAbwaerts.value
+  else {
+    sortSpalte.value = spalte
+    sortAbwaerts.value = spalte === 'coins'
+  }
+}
+const sortPfeil = (spalte: 'name' | 'coins') => (sortSpalte.value !== spalte ? '' : sortAbwaerts.value ? '↓' : '↑')
+const sortAria = (spalte: 'name' | 'coins') => (sortSpalte.value !== spalte ? 'none' : sortAbwaerts.value ? 'descending' : 'ascending')
+
 function schuelerText(anzahl: number): string {
   return anzahl === 1 ? '1 Schüler' : `${anzahl} Schüler`
 }
@@ -350,7 +374,7 @@ function schuelerText(anzahl: number): string {
 <template>
   <section class="reiter-schueler">
     <div class="leiste">
-      <p class="leise">{{ laedt ? 'Schüler werden geladen …' : schuelerText(schueler.length) }}</p>
+      <p class="leise">{{ laedt ? 'Schüler werden geladen …' : `${schuelerText(schueler.length)} · ${coinsSumme.toLocaleString('de-CH')} Coins zusammen` }}</p>
       <div class="leiste__knoepfe">
         <AppButton
           v-if="andereKinder.length"
@@ -373,20 +397,26 @@ function schuelerText(anzahl: number): string {
       Noch keine Schüler in dieser Klasse. Klicke auf «+ Schüler», um Kinder hinzuzufügen.
     </p>
 
+    <div v-if="!ladeFehler && schueler.length > 5" class="suche">
+      <input v-model="listeSuche" class="suche__feld" type="search" autocomplete="off" placeholder="Schüler suchen" aria-label="Schüler suchen" />
+    </div>
+
+    <p v-if="!ladeFehler && schueler.length && angezeigt.length === 0" class="leer">Kein Schüler passt zur Suche.</p>
+
     <div v-else-if="schueler.length" class="tabelle-rahmen">
       <table class="tabelle">
         <thead>
           <tr>
-            <th scope="col">Name</th>
+            <th scope="col" :aria-sort="sortAria('name')"><button type="button" class="sortknopf" @click="sortieren('name')">Name <span aria-hidden="true">{{ sortPfeil('name') }}</span></button></th>
             <th scope="col">Benutzername</th>
             <th scope="col">Passwort</th>
-            <th scope="col" class="zahl">Coins</th>
+            <th scope="col" class="zahl" :aria-sort="sortAria('coins')"><button type="button" class="sortknopf" @click="sortieren('coins')"><span aria-hidden="true">{{ sortPfeil('coins') }}</span> Coins</button></th>
             <th scope="col">Coins geben</th>
             <th scope="col"><span class="unsichtbar">Aktionen</span></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="s in schueler" :key="s.id">
+          <tr v-for="s in angezeigt" :key="s.id">
             <th scope="row" class="name">
               {{ anzeigename(s) }}
               <AppBadge
@@ -424,11 +454,11 @@ function schuelerText(anzahl: number): string {
               <p v-if="coinsFehler[s.id]" class="coinsgeben__meldung coinsgeben__meldung--fehler" role="alert">{{ coinsFehler[s.id] }}</p>
               <p v-else-if="coinsGegeben[s.id] !== undefined" class="coinsgeben__meldung" role="status">{{ vorzeichen(coinsGegeben[s.id]!) }} Coins</p>
             </td>
-            <td class="aktionen">
+            <td class="aktionen-zelle"><div class="aktionen">
               <AppButton :text="`Neues Passwort für ${anzeigename(s)}`" icon="schluessel" nur-icon groesse="klein" variante="sekundaer" @click="oeffne('passwort', s)" />
               <AppButton text="Klassen" icon="gruppe" groesse="klein" variante="sekundaer" @click="oeffne('klassen', s)" />
               <AppButton :text="`${anzeigename(s)} löschen`" icon="papierkorb" nur-icon groesse="klein" variante="gefahr" @click="oeffne('loeschen', s)" />
-            </td>
+            </div></td>
           </tr>
         </tbody>
       </table>
@@ -760,10 +790,49 @@ function schuelerText(anzahl: number): string {
   gap: var(--abstand-1);
 }
 
+.aktionen-zelle {
+  width: 1%;
+}
+
 .aktionen {
   display: flex;
   justify-content: flex-end;
   gap: var(--abstand-2);
+}
+
+.suche {
+  margin-bottom: var(--abstand-3);
+}
+
+.suche__feld {
+  width: 100%;
+  max-width: 320px;
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-klein);
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+  font: inherit;
+}
+
+.suche__feld:focus-visible {
+  outline: 2px solid var(--farbe-akzent);
+  outline-offset: 1px;
+}
+
+.sortknopf {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+}
+
+.sortknopf:hover {
+  color: var(--farbe-text);
 }
 
 .unsichtbar {
