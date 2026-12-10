@@ -79,7 +79,9 @@
     drop-shadow(0 calc(24px * var(--rs, 1)) calc(20px * var(--rs, 1)) rgb(0 0 0 / 0.5));
 }
 .rahmen-prisma .rahmen-glanz {
-  background: conic-gradient(from calc(var(--a) * -1) at 50% 50%, rgb(255 140 180 / 0.14), rgb(140 220 255 / 0.14), rgb(190 160 255 / 0.14), rgb(255 140 180 / 0.14));
+  background:
+    linear-gradient(115deg, transparent calc(var(--sw) - 16%), rgb(255 255 255 / 0.16) var(--sw), transparent calc(var(--sw) + 16%)),
+    conic-gradient(from calc(var(--a) * -1) at 50% 50%, rgb(255 140 180 / 0.14), rgb(140 220 255 / 0.14), rgb(190 160 255 / 0.14), rgb(255 140 180 / 0.14));
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), inset 0 0 calc(24px * var(--rs, 1)) rgb(255 255 255 / 0.12);
   mix-blend-mode: screen;
 }
@@ -198,7 +200,10 @@
 /* ---------- Bewegung: nur auf der grossen Karte und nur, wenn nichts dagegen spricht ---------- */
 @keyframes rahmen-farbe { to { --h: 360; } }
 @keyframes rahmen-dreh { to { --a: 360deg; } }
+@keyframes rahmen-atmen { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
   .karte.rahmen-glow { animation: rahmen-farbe 9s linear infinite; }
-  .karte.rahmen-prisma { animation: rahmen-dreh 7s linear infinite; }
+  /* sanft: langsame Drehung, ein zarter Perlmutt-Streifen alle paar Sekunden und ein leises Atmen des Lichts */
+  .karte.rahmen-prisma { animation: rahmen-dreh 20s linear infinite, rahmen-schimmer 10s ease-in-out infinite; }
+  .karte.rahmen-prisma .rahmen-glanz { animation: rahmen-atmen 6s ease-in-out infinite; }
 }
