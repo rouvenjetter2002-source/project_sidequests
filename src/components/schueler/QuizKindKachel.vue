@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { BASIS_AUSRUESTUNG, darstellung, quizKindRang } from '../../api'
-import { figurKarten, rangBilder } from '../../assets/design'
+import { figurKarten, hintergrundBilder, rangBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import RahmenLicht from './RahmenLicht.vue'
-import { hintergrundFuer } from './standardHintergrund'
 
 /* Ein Kind in der Lobby des Live-Quiz: Hintergrund, Spielerkarte mit Rahmen und Name, wie in der Rangliste. */
 const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean; als?: 'li' | 'span' }>()
@@ -16,7 +15,7 @@ const d = computed(() => {
   return darstellung({ ...BASIS_AUSRUESTUNG, ...sauber })
 })
 const rahmen = computed(() => (RAHMEN.includes(d.value.rahmen) ? d.value.rahmen : null))
-const bild = computed(() => hintergrundFuer(props.name, d.value.hintergrund))
+const bild = computed(() => (d.value.hintergrund ? hintergrundBilder[d.value.hintergrund] : undefined))
 const rang = computed(() => {
   const a = props.ausruestung ?? {}
   const roh = Object.fromEntries(Object.entries(a).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>
@@ -29,6 +28,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 <template>
   <component :is="als ?? 'li'" class="kachel" :class="{ 'kachel--kompakt': kompakt }" :style="hoehe ? { '--hoehe': hoehe } : undefined">
     <img v-if="bild" :src="bild" alt="" class="kachel__bild" />
+    <span v-else class="kachel__schlicht" />
     <span class="kachel__abdunkeln" />
     <span v-if="aufstieg" class="aufstieg" :title="`${aufstieg} Plätze nach oben`">▲ {{ aufstieg }}</span>
     <span v-if="platz" class="platz" :class="platz <= 3 && (punkte ?? 0) > 0 ? `platz--${platz}` : ''">{{ platz }}</span>
@@ -71,10 +71,11 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
   min-width: 0;
   text-align: left;
 }
+.kachel__schlicht { position: absolute; inset: 0; border-radius: inherit; background: var(--rl-schlicht); }
 .kachel__bild, .kachel__abdunkeln { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .kachel__bild { object-fit: cover; }
 .kachel__abdunkeln { background: linear-gradient(90deg, rgba(8, 14, 28, 0.92) 0%, rgba(8, 14, 28, 0.72) 45%, rgba(8, 14, 28, 0.3) 100%); }
-.kachel > :not(.kachel__bild):not(.kachel__abdunkeln) { position: relative; }
+.kachel > :not(.kachel__bild):not(.kachel__schlicht):not(.kachel__abdunkeln) { position: relative; }
 .karte {
   --rs: calc(var(--hoehe) / 280);
   position: relative;

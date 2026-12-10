@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
-import { figurKarten, rangBilder, symbolBilder } from '../../assets/design'
+import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
-import { hintergrundFuer } from './standardHintergrund'
 import RahmenLicht from './RahmenLicht.vue'
 
 /* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
@@ -11,7 +10,7 @@ const props = defineProps<{ eintrag: RanglistenEintrag }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
 const rahmen = computed(() => (props.eintrag.rahmen && RAHMEN.includes(props.eintrag.rahmen) ? props.eintrag.rahmen : null))
-const bild = computed(() => hintergrundFuer(props.eintrag.spielername, props.eintrag.hintergrund))
+const bild = computed(() => (props.eintrag.hintergrund ? hintergrundBilder[props.eintrag.hintergrund] : undefined))
 const rangBild = computed(() => (props.eintrag.rang ? rangBilder[props.eintrag.rang.rang.toLowerCase()] : undefined))
 const leer = computed(() => props.eintrag.sterne === 0)
 const platzArt = computed(() => (props.eintrag.platz <= 3 && !leer.value ? `platz--${props.eintrag.platz}` : ''))
