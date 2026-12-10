@@ -431,6 +431,14 @@ export interface ErklaerungsWahlMitmach {
     erklaerung: string
   }[]
 }
+/** g z/n (g Ganze, z/n Rest) und Z/n: «unecht» = von g z/n zu Z/n, «gemischt» = von Z/n zu g z/n. frage = andere Zahlen. */
+export interface ErklaerungsUmwandelnMitmach {
+  art: 'unecht' | 'gemischt'
+  g: number
+  z: number
+  n: number
+  frage: { g: number; z: number; n: number }
+}
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -472,6 +480,8 @@ export interface Erklaerung {
   teilenMitmach?: ErklaerungsTeilenMitmach
   /** Mitmach-Erklärung mit Auswahlfragen (Rechenart erkennen, Punkt vor Strich, Prozent) */
   wahlMitmach?: ErklaerungsWahlMitmach
+  /** Mitmach-Erklärung: gemischte Zahl und unechter Bruch umwandeln */
+  umwandelnMitmach?: ErklaerungsUmwandelnMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich

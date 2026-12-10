@@ -438,6 +438,22 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
   })
 }
 
+/** Beispiele (g, z, n) für die Umwandlung gemischte Zahl ↔ unechter Bruch: g Ganze und z/n Rest */
+const UMWANDELN_BEISPIELE: [number, number, number][] = [[2, 1, 3], [1, 3, 4], [2, 2, 5], [3, 1, 4], [1, 2, 3], [2, 3, 5], [1, 1, 4], [3, 2, 3]]
+
+/** Mitmach-Erklärung «gemischte Zahl ↔ unechter Bruch». Zahlen der Aufgabe, wenn klein (höchstens 3 Ganze, Nenner höchstens 6). */
+export function mitUmwandelnMitmach(liste: Aufgabe[], art: 'unecht' | 'gemischt'): Aufgabe[] {
+  return liste.map((x, index) => {
+    const m = x.id.match(/-(\d+)-(\d+)-(\d+)$/)
+    const [g0, z0, n0] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0]
+    const gueltig = m && g0 >= 1 && g0 <= 3 && n0 >= 3 && n0 <= 6 && z0 >= 1 && z0 < n0
+    const [g, z, n] = gueltig ? [g0, z0, n0] : UMWANDELN_BEISPIELE[index % UMWANDELN_BEISPIELE.length]
+    const andere = UMWANDELN_BEISPIELE.filter(([a, b, c]) => !(a === g && b === z && c === n))
+    const [qg, qz, qn] = andere[(index + g + z) % andere.length]
+    return { ...x, erklaerung: { ...x.erklaerung, umwandelnMitmach: { art, g, z, n, frage: { g: qg, z: qz, n: qn } } } }
+  })
+}
+
 /** Kleine Beispiele (n, k, f) für die Erklärung zum Erweitern und Kürzen: höchstens 12 Teile im feinen Streifen */
 const ERWEITERN_BEISPIELE: [number, number, number][] = [[2, 1, 2], [3, 1, 2], [3, 2, 2], [4, 1, 2], [4, 3, 2], [2, 1, 3], [3, 1, 3], [4, 1, 3], [5, 2, 2], [4, 2, 3]]
 

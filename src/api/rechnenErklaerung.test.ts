@@ -109,3 +109,23 @@ describe('Mitmach-Erklärung mit Auswahlfragen (Level 7)', () => {
     }
   })
 })
+
+describe('Mitmach-Erklärung gemischte Zahl und unechter Bruch', () => {
+  it('beide Vorlagen: kleine gültige Zahlen', () => {
+    for (const [v, art] of [['gemischte-unechte', 'unecht'], ['unechte-gemischte', 'gemischt']] as const) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const m = a.erklaerung.umwandelnMitmach!
+        expect(m.art).toBe(art)
+        for (const x of [m, m.frage]) {
+          expect(x.g).toBeGreaterThanOrEqual(1)
+          expect(x.g).toBeLessThanOrEqual(3)
+          expect(x.z).toBeGreaterThanOrEqual(1)
+          expect(x.z).toBeLessThan(x.n)
+          expect(x.n).toBeLessThanOrEqual(6)
+        }
+      }
+    }
+  })
+})
