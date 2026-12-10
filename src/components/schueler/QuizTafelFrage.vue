@@ -4,6 +4,7 @@ import { BASIS_AUSRUESTUNG, darstellung, quizHilfeText, type QuizFrage, type Qui
 import { figurKarten } from '../../assets/design'
 import BruchText from './BruchText.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
+import ZoomBild from './ZoomBild.vue'
 
 /* Die Frage an der Tafel: sieht aus wie im Solo-Modus und bei den Kindern, nur gross. Nur zum Anschauen. */
 const props = defineProps<{
@@ -61,7 +62,7 @@ const figurVon = (t: QuizTeilnehmer) => {
 
     <div class="frage-zeile" :class="{ 'frage-zeile--bild': bildUrl }">
       <h1 class="frage"><BruchText :text="frage.frage" /></h1>
-      <img v-if="bildUrl" :src="bildUrl" :alt="frage.bild?.alt ?? ''" class="bild" />
+      <ZoomBild v-if="bildUrl" :url="bildUrl" :alt="frage.bild?.alt ?? ''" />
     </div>
     <p v-if="quizHilfeText(frage)" class="hilfe">{{ quizHilfeText(frage) }}</p>
 
@@ -103,17 +104,16 @@ const figurVon = (t: QuizTeilnehmer) => {
   color: var(--aufg-frage-text);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
-.tafel__kopf { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.3rem; font-weight: 600; opacity: 0.8; }
+.tafel__kopf { display: flex; justify-content: space-between; gap: 1rem; font-size: var(--text-tafel-kopf); font-weight: 600; opacity: 0.8; }
 .zeit { display: flex; align-items: center; gap: 1.2rem; }
-.zeit__zahl { min-width: 2.2ch; font-size: 3.2rem; font-weight: 800; text-align: right; line-height: 1; transition: color 0.3s; }
+.zeit__zahl { min-width: 2.2ch; font-size: var(--text-tafel-zeit); font-weight: 800; text-align: right; line-height: 1; transition: color 0.3s; }
 .zeit__zahl--knapp { color: #ff6b6b; }
-.zeit__balken { flex: 1; height: 1.4rem; border-radius: 0.7rem; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.zeit__balken { flex: 1; height: 1rem; border-radius: 0.5rem; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .zeit__fuell { display: block; height: 100%; border-radius: inherit; background: var(--aufg-antwort-a-1); transition: background 0.4s; }
 .zeit__fuell--knapp { background: #ff5252; }
 .frage-zeile { display: flex; align-items: center; gap: 2rem; }
 .frage-zeile--bild { justify-content: space-between; }
 .frage { margin: 0; flex: 1; font-size: var(--text-tafel-frage); line-height: 1.15; text-wrap: pretty; }
-.bild { flex: none; max-width: 38%; max-height: var(--hoehe-tafel-bild); padding: 0.6rem; border-radius: 1rem; background: rgba(255, 255, 255, 0.95); object-fit: contain; }
 .hilfe { margin: 0; font-size: 1.5rem; opacity: 0.85; }
 .antworten { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }
 .antwort {
@@ -139,7 +139,7 @@ const figurVon = (t: QuizTeilnehmer) => {
 .chip__karte { display: block; width: 2.4rem; aspect-ratio: 1440 / 1980; overflow: hidden; border-radius: 0.35rem; background: var(--platzhalter-flaeche); }
 .chip__karte img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .chip__name { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
-@media (max-width: 800px) { .antworten { grid-template-columns: 1fr; } .frage-zeile--bild { flex-direction: column; } .bild { max-width: 100%; } }
+@media (max-width: 800px) { .antworten { grid-template-columns: 1fr; } .frage-zeile--bild { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .chip, .zeit__fuell { transition: none; } }
 .antwort { transition: opacity 0.6s, transform 0.6s, filter 0.6s; }
 .antwort--richtig { animation: richtig-leuchten 1.2s ease-out 0.4s both; outline: 0.35rem solid #fff; outline-offset: 0.3rem; box-shadow: 0 0 3rem 0.6rem rgba(127, 240, 214, 0.55); z-index: 1; position: relative; }

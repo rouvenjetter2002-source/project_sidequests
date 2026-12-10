@@ -1131,8 +1131,8 @@ watch(
   .tafel-voll__licht i { animation: none; }
   .tafel-voll--eilt .tafel-voll__rand { animation: none; opacity: 0.8; }
 }
-.tafel-voll__kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.5rem; font-weight: 700; color: #b8c7e0; }
-.tafel-voll__thema { color: #fff; font-size: 1.9rem; }
+.tafel-voll__kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: var(--text-tafel-kopf); font-weight: 700; color: #b8c7e0; }
+.tafel-voll__thema { color: #fff; font-size: var(--text-tafel-thema); }
 .tafel-voll__inhalt { display: flex; flex-direction: column; gap: 1.2rem; width: 100%; max-width: 90rem; margin-inline: auto; flex: 1; }
 .steuerleiste {
   position: fixed;
