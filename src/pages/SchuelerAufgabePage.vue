@@ -1259,8 +1259,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__trenner" />
           <div class="leiste__text">
             <span v-if="feedbackText" class="leiste__feedback" :style="{ fontSize: `${feedbackFaktor}em` }"><BruchText :text="feedbackText" /></span>
-            <template v-else-if="richtigGewaehlt">Das stimmt<template v-if="aufgabe.antworten[aufgabe.richtig].text">: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>.</template>
-            <template v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</template>
+            <!-- Ein einziges Stück, sonst setzt die Leiste Abstände zwischen Wörter und Punkt -->
+            <span v-else-if="richtigGewaehlt">Das stimmt<template v-if="aufgabe.antworten[aufgabe.richtig].text">: <BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template>.</span>
+            <span v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</span>
           </div>
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
