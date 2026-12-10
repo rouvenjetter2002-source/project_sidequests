@@ -44,3 +44,51 @@ export function coinsLiveBeobachten(bei: (kindId: string, coins: number) => void
     .subscribe()
   return () => void db.removeChannel(kanal)
 }
+
+/** Eine Zeile im Coins-Verlauf eines Kindes */
+export interface CoinsBuchung {
+  betrag: number
+  grund: 'aufgaben' | 'hinweis' | 'kauf' | 'duell' | 'lehrperson'
+  zeit: string
+}
+
+/** Was in der Verlaufsliste steht */
+export function buchungText(b: Pick<CoinsBuchung, 'betrag' | 'grund'>): string {
+  switch (b.grund) {
+    case 'aufgaben':
+      return 'Aufgaben gelöst'
+    case 'hinweis':
+      return 'Hinweis gekauft'
+    case 'kauf':
+      return 'Im Shop gekauft'
+    case 'duell':
+      return b.betrag >= 0 ? 'Duell gewonnen' : 'Duell verloren'
+    case 'lehrperson':
+      return b.betrag >= 0 ? 'Von dir bekommen' : 'Von dir abgezogen'
+  }
+}
+
+/** Die letzten Buchungen eines eigenen Kindes, die neuste zuerst */
+export async function hubCoinsVerlauf(schuelerId: string, anzahl = 30): Promise<CoinsBuchung[]> {
+  const { data, error } = await supabase()
+    .from('coins_buchungen')
+    .select('betrag, grund, zeit')
+    .eq('schueler_id', schuelerId)
+    .order('zeit', { ascending: false })
+    .limit(anzahl)
+  if (error) throw new Error('Der Verlauf konnte nicht geladen werden.')
+  return (data as CoinsBuchung[] | null) ?? []
+}
+
+/** Wann jedes eigene Kind zuletzt auf der Seite war: Kennung → Zeit (oder null) */
+export async function hubZuletztAktivLaden(): Promise<Map<string, string | null>> {
+  const { data, error } = await supabase().from('schueler').select('id, zuletzt_aktiv')
+  if (error) throw new Error('Die letzte Aktivität konnte nicht geladen werden.')
+  return new Map(((data as { id: string; zuletzt_aktiv: string | null }[] | null) ?? []).map((z) => [z.id, z.zuletzt_aktiv]))
+}
+
+/** Farbe des Punktes bei «Zuletzt aktiv»: in den letzten 7 Tagen, länger her, noch nie */
+export function aktivStufe(iso: string | null, jetzt: Date = new Date()): 'frisch' | 'alt' | 'nie' {
+  if (!iso) return 'nie'
+  return jetzt.getTime() - new Date(iso).getTime() < 7 * 86_400_000 ? 'frisch' : 'alt'
+}

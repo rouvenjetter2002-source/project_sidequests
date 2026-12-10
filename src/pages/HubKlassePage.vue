@@ -73,7 +73,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
         <h1>{{ klasse.name }}</h1>
         <HubEinladen :klasse="klasse" />
       </div>
-      <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" class="reiter" />
+      <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" art="felder" class="reiter" />
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" />
       <HubKurseReiter v-else-if="aktiverReiter === 'kurse'" :klasse="klasse" />
       <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
