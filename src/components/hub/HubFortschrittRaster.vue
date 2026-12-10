@@ -190,9 +190,23 @@ function soloNachziehen() {
     const ende = kopf ? kopf.offsetLeft + kopf.offsetWidth : solo.offsetLeft + solo.offsetWidth
     const weg = Math.max(0, Math.min(links - solo.offsetLeft, ende - solo.offsetLeft - solo.offsetWidth))
     tabelle.style.setProperty(`--solo-${i}`, `${weg}px`)
-    tabelle.style.setProperty(`--solo-${i}-kante`, weg > 0 ? 'var(--raster-solo-kante)' : 'none')
+    tabelle.style.setProperty(`--solo-${i}-schleier`, weg > 0 ? '1' : '0')
+    /* Die Lektionsnamen dieses Themas rücken nach, damit sie neben Solo lesbar bleiben */
+    const schleier = weg > 0 ? parseFloat(getComputedStyle(tabelle).getPropertyValue('--raster-solo-schleier-breite')) || 0 : 0
+    const soloRechts = solo.offsetLeft + weg + solo.offsetWidth + schleier * 0.6
+    let th = solo.nextElementSibling as HTMLElement | null
+    while (th && !th.classList.contains('lektion--solo')) {
+      const name = th.querySelector<HTMLElement>('.lektion__name')
+      if (name) {
+        const platz = name.clientWidth - LEKTION_MIN_SICHTBAR
+        th.style.setProperty('--nachruecken', `${Math.max(0, Math.min(soloRechts - th.offsetLeft, platz))}px`)
+      }
+      th = th.nextElementSibling as HTMLElement | null
+    }
   })
 }
+/** So viel Platz (px) bleibt einem Lektionsnamen mindestens, bevor er hinter Solo verschwindet */
+const LEKTION_MIN_SICHTBAR = 72
 onMounted(() => window.addEventListener('resize', soloNachziehen))
 onBeforeUnmount(() => window.removeEventListener('resize', soloNachziehen))
 
@@ -207,7 +221,7 @@ const soloNr = computed(() => {
   spalten.value.forEach((sp, i) => sp.s.art === 'solo' && m.set(i, m.size))
   return m
 })
-const soloStil = (nr: number) => ({ transform: `translateX(var(--solo-${nr}, 0px))`, boxShadow: `var(--solo-${nr}-kante, none)` })
+const soloStil = (nr: number) => ({ transform: `translateX(var(--solo-${nr}, 0px))`, '--schleier': `var(--solo-${nr}-schleier, 0)` })
 
 watch(
   () => [raster.value, rahmenEl.value],
@@ -685,6 +699,20 @@ tbody tr:hover .name__knopf {
   background-color: var(--raster-kopf-flaeche);
 }
 
+/* Weicher Übergang rechts neben der stehenden Solo-Spalte: dahinter Gleitendes verblasst */
+.solo-spalte::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: var(--raster-solo-schleier-breite);
+  background: linear-gradient(90deg, var(--raster-kopf-flaeche) 40%, transparent);
+  opacity: var(--schleier, 0);
+  transition: opacity var(--dauer-kurz);
+  pointer-events: none;
+}
+
 /* Der Themenname bleibt beim Scrollen links neben den Namen stehen */
 .thema__text {
   position: sticky;
@@ -698,7 +726,7 @@ tbody tr:hover .name__knopf {
 
 .lektion__name {
   display: block;
-  padding: var(--abstand-1) var(--abstand-1) var(--abstand-1);
+  padding: var(--abstand-1) var(--abstand-1) var(--abstand-1) calc(var(--abstand-1) + var(--nachruecken, 0px));
   border-bottom: var(--linie-duenn) solid var(--farbe-rand-sanft);
   color: var(--farbe-text);
   font-size: var(--text-klein);
