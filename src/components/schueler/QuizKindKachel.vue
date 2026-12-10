@@ -8,7 +8,7 @@ import RahmenLicht from './RahmenLicht.vue'
 /* Ein Kind in der Lobby des Live-Quiz: Hintergrund, Spielerkarte mit Rahmen und Name, wie in der Rangliste. */
 const props = defineProps<{ name: string; ausruestung?: { figur?: string | null; rahmen?: string | null; hintergrund?: string | null; rang?: string | null }; stand?: { thema: string; sterne: number }[]; platz?: number; punkte?: number; delta?: number; aufstieg?: number; hoehe?: string; kompakt?: boolean; als?: 'li' | 'span' }>()
 
-const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild']
+const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild', 'smaragd', 'diamant']
 const d = computed(() => {
   const a = props.ausruestung ?? {}
   const sauber = Object.fromEntries(Object.entries(a).filter(([, v]) => typeof v === 'string' && v)) as Record<string, string>

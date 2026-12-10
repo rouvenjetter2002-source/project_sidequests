@@ -45,3 +45,4 @@
 20261230_coins_live.sql
 20261231_pruefung_live.sql
 20261231_sterne_live.sql
+20261231_rahmen_smaragd_diamant.sql
