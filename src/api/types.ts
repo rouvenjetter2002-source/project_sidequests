@@ -382,6 +382,17 @@ export interface ErklaerungsMengeMitmach {
   d: number
   frage: { art: 'apfel' | 'kugel' | 'stern'; n: number; d: number }
 }
+/**
+ * Erweitern oder Kürzen mit einem Streifen. Der kleine Bruch ist k/n, der feine Bruch (k ⋅ f)/(n ⋅ f).
+ * Beim Erweitern wird k/n zum feinen Bruch, beim Kürzen der feine Bruch zu k/n. frage = andere Zahlen für die Mini-Frage.
+ */
+export interface ErklaerungsErweiternMitmach {
+  art: 'erweitern' | 'kuerzen'
+  n: number
+  k: number
+  f: number
+  frage: { n: number; k: number; f: number }
+}
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -413,6 +424,8 @@ export interface Erklaerung {
   strahlMitmach?: ErklaerungsStrahlMitmach
   /** Mitmach-Erklärung «Bruch einer Menge» (Gruppen bilden, eine Gruppe nehmen) */
   mengeMitmach?: ErklaerungsMengeMitmach
+  /** Mitmach-Erklärung zum Erweitern oder Kürzen (Bild wird feiner oder gröber) */
+  erweiternMitmach?: ErklaerungsErweiternMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
