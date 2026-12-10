@@ -229,7 +229,8 @@ function speichern() {
 
 .vorschau {
   position: sticky;
-  top: var(--abstand-4);
+  /* unter der Kopfzeile, die beim Scrollen oben stehen bleibt */
+  top: calc(var(--hoehe-kopf) + var(--abstand-4));
 }
 
 @media (max-width: 900px) {
@@ -246,6 +247,11 @@ function speichern() {
   display: flex;
   flex-direction: column;
   gap: var(--abstand-5);
+  padding: var(--abstand-5);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
 .gruppe {

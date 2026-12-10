@@ -119,6 +119,8 @@
   --dauer-mittel: 180ms;
   --anheben: -2px;
   --balken-breite: 8rem;
+  /* Eingabefelder im Hub: etwas dunkler als die Karte, auf der sie liegen */
+  --farbe-feld: rgba(5, 11, 22, 0.45);
   --farbe-fehler-sanft: rgba(255, 107, 120, 0.12);
 
   /* Lehrer-Hub: Kacheln der Klassen */

@@ -122,9 +122,9 @@ p {
 select {
   min-height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-klein);
-  background: var(--farbe-flaeche);
+  background: var(--farbe-feld);
   color: var(--farbe-text);
   font: inherit;
 }
