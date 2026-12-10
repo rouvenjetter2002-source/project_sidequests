@@ -253,6 +253,8 @@ export interface AufgabeBild {
   svg?: string
   /** Adresse eines hochgeladenen Bildes (eigene Aufgaben der Lehrperson) */
   url?: string
+  /** Breites Bild (zum Beispiel ein Geodreieck): steht gross unter der Frage statt daneben */
+  breit?: boolean
   /** Beschreibung in Worten, für Kinder mit Sehschwäche */
   alt: string
 }

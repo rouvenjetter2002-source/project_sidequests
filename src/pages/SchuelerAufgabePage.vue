@@ -1055,7 +1055,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
-      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl }">
+      <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
           <img :src="bildUrl" :alt="aufgabe.bild?.alt ?? ''" />
@@ -1810,6 +1810,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .eingabe--folge .zahlfeld .feld { font-size: 40px; }
 .eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
 .kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }
+/* Breite Bilder (zum Beispiel ein Geodreieck): gross unter der Frage */
+.kopf.kopf--breit { flex-direction: column; align-items: stretch; gap: 10px; }
+.kopf.kopf--breit .bild { align-self: center; }
+.kopf.kopf--breit .bild img { width: var(--breite-aufg-breitbild); height: auto; max-width: 100%; }
 /* Brüche ordnen */
 .eingabe--ordnen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
 .ordnen-seite { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; }

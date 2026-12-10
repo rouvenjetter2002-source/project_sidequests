@@ -76,6 +76,18 @@ export const LERNZIELE_TERME: Lernziel[] = [
 export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w1-arten', stufe: 1, name: 'Winkelarten erkennen (spitz, recht, stumpf, gestreckt, überstumpf)', vorlagen: ['winkel-art', 'winkel-uhr'] },
   { id: 'w1-teile', stufe: 1, name: 'Teile eines Winkels benennen und Winkel vergleichen', vorlagen: ['winkel-teile', 'winkel-vergleichen'] },
+  { id: 'w2-messen', stufe: 2, name: 'Winkel mit dem Geodreieck messen (auch über 180°) und bezeichnen', vorlagen: ['winkel-messen', 'winkel-ueberstumpf', 'winkel-bezeichnen'] },
+  { id: 'w2-schaetzen', stufe: 2, name: 'Winkel schätzen und in Grad angeben', vorlagen: ['winkel-schaetzen', 'winkel-uhr-grad'] },
+  { id: 'w3-neben', stufe: 3, name: 'Nebenwinkel und Winkel rund um einen Punkt berechnen', vorlagen: ['nebenwinkel', 'vollwinkel'] },
+  { id: 'w3-scheitel', stufe: 3, name: 'Scheitelwinkel und Nebenwinkel an zwei Geraden', vorlagen: ['scheitelwinkel', 'winkel-paare'] },
+  { id: 'w4-dreieck', stufe: 4, name: 'Winkelsumme im Dreieck (180°)', vorlagen: ['dreieck-winkel', 'dreieck-moeglich'] },
+  { id: 'w4-viereck', stufe: 4, name: 'Winkelsumme im Viereck und im Vieleck', vorlagen: ['viereck-winkel', 'vieleck-summe'] },
+  { id: 'w5-parallelen', stufe: 5, name: 'Stufen- und Wechselwinkel an Parallelen', vorlagen: ['parallelen-winkel', 'parallelen-paare'] },
+  { id: 'w5-dreiecke', stufe: 5, name: 'Gleichschenklige und gleichseitige Dreiecke', vorlagen: ['gleichschenklig', 'dreieck-art'] },
+  { id: 'w6-konstruieren', stufe: 6, name: 'Grundkonstruktionen erkennen und Schritte ordnen', vorlagen: ['konstruktion-erkennen', 'konstruktion-reihenfolge'] },
+  { id: 'w6-eigenschaften', stufe: 6, name: 'Eigenschaften der Grundkonstruktionen nutzen', vorlagen: ['konstruktion-eigenschaft', 'konstruktion-rechnen'] },
+  { id: 'w7-dreieck', stufe: 7, name: 'Dreiecke konstruieren: möglich und eindeutig?', vorlagen: ['dreiecksungleichung', 'dreieck-eindeutig'] },
+  { id: 'w7-kreise', stufe: 7, name: 'Umkreis, Inkreis und Thaleskreis', vorlagen: ['umkreis-inkreis', 'thaleskreis'] },
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
