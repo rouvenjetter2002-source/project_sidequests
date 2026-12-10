@@ -2,7 +2,7 @@
 /* Eine Grundlage: Schritt für Schritt (zeigen, fragen, legen, ausrechnen). Nach einer falschen Antwort (oder wenn ein Hinweis nötig war)
    kommt ein anderes Beispiel, danach weitere Fragen, bis das Kind mehrmals hintereinander richtig hat.
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { lehrpersonModus } from '../../composables/testSchueler'
 import type { GrundlageFolge, GrundlageSchritt, GrundlageStand, Haeppchen } from '../../api'
 import HoelzchenRaster from './HoelzchenRaster.vue'
@@ -11,6 +11,9 @@ import HoelzchenTabelle from './HoelzchenTabelle.vue'
 import ZusammenfassungBlatt from './ZusammenfassungBlatt.vue'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 
+/** Wartezeit vor «Weiter» (Sekunden): mindestens, höchstens */
+const MIN_WARTEN = 1.5
+const MAX_WARTEN = 6
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string; art?: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: [] }>()
 
@@ -317,6 +320,53 @@ watch(
   },
   { immediate: true },
 )
+/* Wartezeit vor «Weiter»: Bei jedem neuen Satz zählt ein Countdown, etwa so lang wie die Bewegung im Bild (wie bei den Erklärungen).
+   Ein Satz, den das Kind schon einmal gesehen hat, ist sofort frei. Die Lehrperson wartet nie. */
+const mitteElement = ref<HTMLElement | null>(null)
+const wartKey = computed(() => (zeigt.value && haeppchen.value.length ? `${aktuell.value.s.id}-${aktuell.value.nochmal ? 1 : 0}-${sichtbar.value}` : ''))
+const gesehenSaetze = new Set<string>()
+const wartDauer = ref(MIN_WARTEN)
+const wartFortschritt = ref(1)
+const wartFrei = computed(() => wartFortschritt.value >= 1)
+const wartRest = computed(() => Math.max(1, Math.ceil((1 - wartFortschritt.value) * wartDauer.value)))
+let wartRaf = 0
+function bildDauerMessen(): number {
+  const el = mitteElement.value
+  if (!el || typeof el.getAnimations !== 'function') return MIN_WARTEN
+  let ende = 0
+  for (const a of el.getAnimations({ subtree: true })) {
+    const t = a.effect?.getComputedTiming()
+    if (t && Number.isFinite(t.endTime)) ende = Math.max(ende, Number(t.endTime))
+  }
+  return Math.min(MAX_WARTEN, Math.max(MIN_WARTEN, ende / 1000 + 0.3))
+}
+watch(
+  wartKey,
+  async (key) => {
+    cancelAnimationFrame(wartRaf)
+    if (!key || gesehenSaetze.has(key) || lehrpersonModus.value) {
+      wartFortschritt.value = 1
+      return
+    }
+    wartFortschritt.value = 0
+    await nextTick()
+    await new Promise((r) => setTimeout(r, 80))
+    if (key !== wartKey.value) return
+    wartDauer.value = bildDauerMessen()
+    let zuletzt = 0
+    let verstrichen = 0
+    const schritt = (t: number) => {
+      if (zuletzt) verstrichen += Math.min(t - zuletzt, 100)
+      zuletzt = t
+      wartFortschritt.value = Math.min(1, verstrichen / 1000 / wartDauer.value)
+      if (wartFortschritt.value >= 1) gesehenSaetze.add(key)
+      else wartRaf = requestAnimationFrame(schritt)
+    }
+    wartRaf = requestAnimationFrame(schritt)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => cancelAnimationFrame(wartRaf))
 /** Das Bild, das zum aktuellen Satz gehört: Hat ein Satz kein eigenes Bild, bleibt das Bild des Satzes davor stehen */
 const jetztFolge = computed(() => {
   const aktuellK = Math.min(sichtbar.value, haeppchen.value.length) - 1
@@ -387,7 +437,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
     </div>
     <div class="ga__schritt">{{ schrittText }}</div>
 
-    <div class="ga__mitte">
+    <div ref="mitteElement" class="ga__mitte">
       <p v-if="schritt.art === 'zeigen' || schritt.art === 'tabelle'" class="ga__oben">{{ schritt.oben }}</p>
       <h3 v-else class="ga__oben ga__oben--frage">{{ schritt.frage }}</h3>
 
@@ -495,7 +545,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 
   <footer class="ga__unten-leiste">
     <button type="button" class="ga__zweit" @click="zurueck">Zurück</button>
-    <button type="button" class="ga__weiter" :disabled="eingabeOffen || (!kannWeiter && !mehrText)" @click="weiter">{{ letzter && !mehrText ? (bestanden ? 'Zur Übersicht' : 'Nochmal üben') : 'Weiter' }}</button>
+    <button type="button" class="ga__weiter" :disabled="eingabeOffen || (!kannWeiter && !mehrText) || !wartFrei" :aria-label="wartFrei ? undefined : `Weiter, noch ${wartRest} Sekunden`" @click="weiter">{{ letzter && !mehrText ? (bestanden ? 'Zur Übersicht' : 'Nochmal üben') : 'Weiter' }}<span v-if="!wartFrei" class="ga__warten" aria-hidden="true">{{ wartRest }}</span></button>
   </footer>
 </template>
 
@@ -573,6 +623,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__rueck--falsch { background: var(--aufg-chip-flaeche); border: 2px solid var(--aufg-falsch-2); color: var(--aufg-frage-text); }
 .ga__unten-leiste { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .ga__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 260px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+.ga__warten { margin-left: 12px; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid currentColor; font-size: 18px; }
 .ga__weiter:disabled { opacity: 0.4; cursor: default; }
 .ga__weiter:hover:not(:disabled) { filter: brightness(1.04); }
 .ga__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 66px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
