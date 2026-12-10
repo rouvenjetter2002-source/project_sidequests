@@ -7,7 +7,14 @@ import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
+import AppToggle from '../components/ui/AppToggle.vue'
+import AppSelect from '../components/ui/AppSelect.vue'
 import {
+  anzeigename,
+  hubKlassenSetzen,
+  hubSchuelerLaden,
+  hubSchuelerLoeschen,
+  type HubSchueler,
   hubKlasseErstellen,
   hubKlasseLoeschen,
   hubKlassenLaden,
@@ -25,12 +32,15 @@ const laedt = ref(true)
 const ladeFehler = ref('')
 /** Pro Klasse: wie viele Kinder Hilfe brauchen */
 const hilfe = ref(new Map<string, number>())
+/** Alle Kinder der Lehrperson (für «Kinder ohne Klasse» und das Löschen einer Klasse) */
+const alleKinder = ref<HubSchueler[]>([])
 
 async function laden() {
   ladeFehler.value = ''
   try {
-    const [liste, braucht] = await Promise.all([hubKlassenLaden(), hubHilfeLaden().catch(() => null)])
+    const [liste, braucht, kinder] = await Promise.all([hubKlassenLaden(), hubHilfeLaden().catch(() => null), hubSchuelerLaden().catch(() => null)])
     klassen.value = liste
+    if (kinder) alleKinder.value = kinder
     hilfe.value = braucht ? hilfeProKlasse(braucht) : new Map()
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Die Klassen konnten nicht geladen werden.'
@@ -84,6 +94,7 @@ function zuruecksetzen() {
   versucht.value = false
   fehler.value = ''
   loeschenFragen.value = false
+  kinderAuchLoeschen.value = false
 }
 
 async function speichern() {
@@ -103,18 +114,82 @@ async function speichern() {
   }
 }
 
+/* A) Beim Löschen einer Klasse: die Kinder auch löschen? Kinder, die noch in einer anderen Klasse sind, bleiben immer. */
+const kinderAuchLoeschen = ref(false)
+const nurInDieserKlasse = computed(() => {
+  const id = bearbeitet.value?.id
+  return id ? alleKinder.value.filter((k) => k.klassen.length === 1 && k.klassen[0] === id) : []
+})
+const auchInAnderer = computed(() => {
+  const id = bearbeitet.value?.id
+  return id ? alleKinder.value.filter((k) => k.klassen.length > 1 && k.klassen.includes(id)).length : 0
+})
+const kinderText = (n: number) => (n === 1 ? '1 Kind' : `${n} Kinder`)
+
 async function loeschen() {
   if (!bearbeitet.value || laeuft.value) return
   laeuft.value = true
   fehler.value = ''
   try {
+    if (kinderAuchLoeschen.value) {
+      for (const k of nurInDieserKlasse.value) await hubSchuelerLoeschen(k.id)
+    }
     await hubKlasseLoeschen(bearbeitet.value.id)
     fensterOffen.value = false
     await laden()
   } catch (e) {
     fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+    await laden()
   } finally {
     laeuft.value = false
+  }
+}
+
+/* B) Kinder ohne Klasse: einer Klasse zuteilen oder löschen */
+const ohneKlasse = computed(() => alleKinder.value.filter((k) => k.klassen.length === 0).sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH')))
+const klassenOptionen = computed(() => klassen.value.map((k) => ({ wert: k.id, label: k.name })))
+/** Gewählte Klasse pro Kind */
+const zuteilung = ref<Record<string, string>>({})
+const ohneLaeuft = ref<string | null>(null)
+const ohneFehler = ref('')
+
+async function zuteilen(k: HubSchueler) {
+  const klasse = zuteilung.value[k.id]
+  if (!klasse || ohneLaeuft.value) return
+  ohneLaeuft.value = k.id
+  ohneFehler.value = ''
+  try {
+    await hubKlassenSetzen(k.id, [], [klasse])
+    await laden()
+  } catch (e) {
+    ohneFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    ohneLaeuft.value = null
+  }
+}
+
+/** Sicherheitsfrage: ein Kind (oder null = alle Kinder ohne Klasse) löschen */
+const ohneLoeschenOffen = ref(false)
+const ohneLoeschenKind = ref<HubSchueler | null>(null)
+const ohneLoeschenFehler = ref('')
+function fragOhneLoeschen(k: HubSchueler | null) {
+  ohneLoeschenKind.value = k
+  ohneLoeschenFehler.value = ''
+  ohneLoeschenOffen.value = true
+}
+async function ohneLoeschen() {
+  if (ohneLaeuft.value) return
+  const liste = ohneLoeschenKind.value ? [ohneLoeschenKind.value] : [...ohneKlasse.value]
+  ohneLaeuft.value = 'loeschen'
+  ohneLoeschenFehler.value = ''
+  try {
+    for (const k of liste) await hubSchuelerLoeschen(k.id)
+    ohneLoeschenOffen.value = false
+  } catch (e) {
+    ohneLoeschenFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
+  } finally {
+    ohneLaeuft.value = null
+    await laden()
   }
 }
 </script>
@@ -169,12 +244,67 @@ async function loeschen() {
       Du hast noch keine Klasse. Klicke auf «Neue Klasse», um die erste zu erstellen.
     </p>
 
+    <!-- B) Kinder ohne Klasse -->
+    <section v-if="!laedt && !ladeFehler && ohneKlasse.length > 0" class="ohne" aria-labelledby="ohne-titel">
+      <div class="ohne__kopf">
+        <h2 id="ohne-titel">Kinder ohne Klasse ({{ ohneKlasse.length }})</h2>
+        <AppButton text="Alle löschen" icon="papierkorb" variante="gefahr" groesse="klein" :gesperrt="!!ohneLaeuft" @click="fragOhneLoeschen(null)" />
+      </div>
+      <p class="leise">Diese Kinder sind in keiner deiner Klassen mehr. Teile sie einer Klasse zu oder lösche sie.</p>
+      <p v-if="ohneFehler" class="meldung" role="alert">
+        <AppIcon name="warnung" :size="18" />
+        {{ ohneFehler }}
+      </p>
+      <ul class="ohne__liste">
+        <li v-for="k in ohneKlasse" :key="k.id" class="ohne__zeile">
+          <span class="ohne__name">{{ anzeigename(k) }}<small>{{ k.benutzername }}</small></span>
+          <template v-if="klassenOptionen.length > 0">
+            <AppSelect v-model="zuteilung[k.id]" class="ohne__wahl" :label="`Klasse für ${anzeigename(k)}`" :optionen="klassenOptionen" platzhalter="Klasse wählen" />
+            <AppButton text="Zuteilen" variante="sekundaer" groesse="klein" :gesperrt="!zuteilung[k.id] || !!ohneLaeuft" @click="zuteilen(k)" />
+          </template>
+          <AppButton :text="`${anzeigename(k)} löschen`" icon="papierkorb" nur-icon groesse="klein" variante="gefahr" :gesperrt="!!ohneLaeuft" @click="fragOhneLoeschen(k)" />
+        </li>
+      </ul>
+    </section>
+
+    <AppModal v-model:offen="ohneLoeschenOffen" :titel="ohneLoeschenKind ? `${anzeigename(ohneLoeschenKind)} löschen?` : 'Alle Kinder ohne Klasse löschen?'">
+      <div class="fenster-inhalt">
+        <p v-if="ohneLoeschenKind">
+          Möchtest du <strong>{{ anzeigename(ohneLoeschenKind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden gelöscht. Das kann man nicht rückgängig machen.
+        </p>
+        <p v-else>
+          Möchtest du wirklich alle <strong>{{ kinderText(ohneKlasse.length) }}</strong> ohne Klasse löschen? Ihre Konten und alle Fortschritte werden gelöscht. Das kann man nicht rückgängig machen.
+        </p>
+        <p v-if="ohneLoeschenFehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ ohneLoeschenFehler }}
+        </p>
+        <div class="knoepfe">
+          <AppButton text="Abbrechen" variante="sekundaer" @click="ohneLoeschenOffen = false" />
+          <AppButton :text="ohneLaeuft ? 'Einen Moment …' : 'Ja, löschen'" variante="gefahr" :gesperrt="!!ohneLaeuft" @click="ohneLoeschen" />
+        </div>
+      </div>
+    </AppModal>
+
     <AppModal v-model:offen="fensterOffen" :titel="fensterTitel">
       <!-- Sicherheitsfrage vor dem Löschen -->
       <div v-if="loeschenFragen && bearbeitet" class="fenster-inhalt">
         <p>
           Möchtest du die Klasse <strong>{{ bearbeitet.name }}</strong> wirklich löschen? Das kann man nicht rückgängig
           machen.
+        </p>
+        <template v-if="nurInDieserKlasse.length > 0">
+          <AppToggle
+            v-model="kinderAuchLoeschen"
+            :label="`Die Kinder auch löschen (${kinderText(nurInDieserKlasse.length)})`"
+            hinweis="Ihre Konten und alle Fortschritte werden gelöscht. Sonst bleiben sie unter «Kinder ohne Klasse»."
+          />
+          <p v-if="auchInAnderer > 0" class="leise">
+            {{ kinderText(auchInAnderer) }} {{ auchInAnderer === 1 ? 'ist' : 'sind' }} noch in einer anderen Klasse und {{ auchInAnderer === 1 ? 'bleibt' : 'bleiben' }} bestehen.
+          </p>
+        </template>
+        <p v-else-if="auchInAnderer > 0" class="leise">
+          Die Kinder dieser Klasse sind noch in einer anderen Klasse und bleiben bestehen.
         </p>
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
@@ -183,7 +313,7 @@ async function loeschen() {
         <div class="knoepfe">
           <AppButton text="Abbrechen" variante="sekundaer" @click="loeschenFragen = false" />
           <AppButton
-            :text="laeuft ? 'Einen Moment …' : 'Ja, löschen'"
+            :text="laeuft ? 'Einen Moment …' : kinderAuchLoeschen && nurInDieserKlasse.length > 0 ? 'Ja, Klasse und Kinder löschen' : 'Ja, löschen'"
             variante="gefahr"
             :gesperrt="laeuft"
             @click="loeschen"
@@ -226,6 +356,77 @@ async function loeschen() {
 </template>
 
 <style scoped>
+/* ---------- Kinder ohne Klasse ---------- */
+.ohne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-3);
+  margin-top: var(--abstand-6);
+  max-width: var(--formular-breite);
+}
+
+.ohne__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+}
+
+.ohne h2 {
+  margin: 0;
+  font-size: var(--text-gross);
+}
+
+.ohne .leise {
+  margin: 0;
+}
+
+.ohne__liste {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-flaeche);
+}
+
+.ohne__zeile {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-3);
+  padding: var(--abstand-3) var(--abstand-4);
+}
+
+.ohne__zeile + .ohne__zeile {
+  border-top: var(--linie-duenn) solid var(--farbe-linie);
+}
+
+.ohne__name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+}
+
+.ohne__name small {
+  font-weight: 400;
+  color: var(--farbe-text-leise);
+}
+
+.ohne__wahl {
+  width: 11rem;
+}
+
+/* Die Beschriftung des Auswahlfelds ist nur für Vorlese-Programme (die Zeile zeigt schon den Namen) */
+.ohne__wahl :deep(.feld__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .klassen h1 {
   margin: 0 0 var(--abstand-5);
   font-size: var(--text-seite);
