@@ -1,19 +1,12 @@
 <script setup lang="ts">
-/* Reiter «Fortschritt» einer Klasse: Schalter Lernen | Solo */
+/* Reiter «Fortschritt» einer Klasse: das Raster mit allen Kindern, Lektionen und Solo */
 import { computed, ref, watch } from 'vue'
-import AppPillGroup from '../ui/AppPillGroup.vue'
-import HubFortschritt from './HubFortschritt.vue'
-import HubLernen from './HubLernen.vue'
+import HubFortschrittRaster from './HubFortschrittRaster.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import { GRUNDKURSE, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId, type HubKlasse, type HubKurs } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
-const ansicht = ref('lernen')
-const optionen = [
-  { id: 'lernen', label: 'Lernen' },
-  { id: 'solo', label: 'Solo' },
-]
 const eigene = ref<HubKurs[]>([])
 const an = ref<{ grundkurse: GrundkursId[]; kurse: string[] }>({ grundkurse: [], kurse: [] })
 const laedt = ref(true)
@@ -37,20 +30,21 @@ watch(
   { immediate: true },
 )
 
-const eigeneAn = computed(() => eigene.value.filter((k) => an.value.kurse.includes(k.id)))
-const grundkurseAn = computed<GrundkursId[]>(() => GRUNDKURSE.filter((g) => an.value.grundkurse.includes(g.id)).map((g) => g.id))
+/* Eingeschaltete Kurse: zuerst die Grundkurse, dann die eigenen */
+const kurse = computed(() => [
+  ...GRUNDKURSE.filter((g) => an.value.grundkurse.includes(g.id)).map((g) => ({ id: g.id as string, name: g.name, eigen: false })),
+  ...eigene.value.filter((k) => an.value.kurse.includes(k.id)).map((k) => ({ id: k.id, name: k.name, eigen: true })),
+])
 </script>
 
 <template>
   <section class="reiter">
-    <AppPillGroup v-model="ansicht" :optionen="optionen" label="Ansicht wählen" />
     <p v-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
     </p>
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
-    <HubFortschritt v-else-if="ansicht === 'solo'" :klasse="klasse" :grundkurse="grundkurseAn" :eigene="eigeneAn" />
-    <HubLernen v-else :klasse="klasse" />
+    <HubFortschrittRaster v-else :klasse="klasse" :kurse="kurse" />
   </section>
 </template>
 

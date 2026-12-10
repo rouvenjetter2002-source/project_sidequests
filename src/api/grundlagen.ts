@@ -973,3 +973,6 @@ const GRUNDLAGEN: Record<string, Partial<Record<Niveau, (z: Zufall) => Grundlage
 
 /** Die Schritte einer Grundlage (leer, wenn es dafür noch keine gibt) */
 export const grundlageSchritte = (lernzielId: string, niveau: Niveau, samen: number): GrundlageSchritt[] => GRUNDLAGEN[lernzielId]?.[niveau]?.(zufallVon(samen)) ?? []
+
+/** Gibt es zu diesem Lernziel und Niveau eine Grundlage? */
+export const hatGrundlage = (lernzielId: string, niveau: Niveau): boolean => !!GRUNDLAGEN[lernzielId]?.[niveau]

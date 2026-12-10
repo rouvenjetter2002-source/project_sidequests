@@ -15,7 +15,7 @@ import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 const MIN_WARTEN = 1.5
 const MAX_WARTEN = 6
 const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string; art?: string }>()
-const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: [] }>()
+const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: []; schritt: [nr: number] }>()
 
 type Aufgabe = Exclude<GrundlageSchritt, { art: 'zeigen' } | { art: 'tabelle' }>
 const istAufgabe = (s: GrundlageSchritt): s is Aufgabe => s.art !== 'zeigen' && s.art !== 'tabelle'
@@ -78,6 +78,8 @@ const flach = computed<Eintrag[]>(() => {
 })
 const i = computed(() => Math.min(props.stand.i, flach.value.length - 1))
 const aktuell = computed(() => flach.value[i.value])
+/* Die Lehrperson sieht im Fortschritt, bei welchem Schritt das Kind ist */
+watch(() => aktuell.value?.nr, (nr) => { if (nr) emit('schritt', nr) }, { immediate: true })
 const schritt = computed(() => aktuell.value.s)
 const aufgabe = computed(() => (istAufgabe(schritt.value) ? schritt.value : null))
 const letzter = computed(() => i.value === flach.value.length - 1)

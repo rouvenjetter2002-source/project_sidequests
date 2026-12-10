@@ -3,9 +3,18 @@
   Gespeichert wird nur eine Zusammenfassung pro Kind, Lektion und Niveau.
 */
 import { supabase } from './supabase'
+import { grundlageSchritte } from './grundlagen'
+import { LEKTIONEN } from './lektionen'
 import type { CheckInErgebnis, LektionLauf, Niveau } from './types'
 
 export type KontrolleStufe = 'gut' | 'fast' | 'noch'
+
+/** Stand einer Grundlage für die Lehrperson */
+export interface GrundlageZahlen {
+  schritt: number
+  gesamt: number
+  fertig: boolean
+}
 
 export interface LernenZeile {
   schuelerId: string
@@ -17,6 +26,10 @@ export interface LernenZeile {
   prozent: number
   erledigt: boolean
   aktualisiert: string
+  /** Stand jeder begonnenen Grundlage (pro Lernziel) */
+  grundlagen: Record<string, GrundlageZahlen>
+  /** Lernkontrolle: richtig und gesamt pro Lernziel (letzter Durchgang) */
+  kontrolleZahlen: Record<string, CheckInErgebnis>
 }
 
 /** Die Angaben, die für die Lehrperson gespeichert werden */
@@ -29,7 +42,24 @@ export function lektionZusammenfassung(l: LektionLauf) {
     p_kontrolle_ergebnis: l.kontrolleErgebnis ?? {},
     p_prozent: Math.max(0, Math.min(100, Math.round(l.prozent ?? 0))),
     p_erledigt: !!l.erledigt,
+    p_grundlagen: grundlagenStand(l),
+    p_kontrolle_zahlen: l.kontrolleZahlen ?? {},
   }
+}
+
+/** Stand jeder Grundlage dieser Lektion und dieses Niveaus (nur begonnene): bei welchem Schritt, wie viele Schritte, fertig? */
+export function grundlagenStand(l: LektionLauf): Record<string, GrundlageZahlen> {
+  const lektion = LEKTIONEN.find((x) => x.id === l.lektionId)
+  const aus: Record<string, GrundlageZahlen> = {}
+  for (const lz of lektion?.niveaus[l.niveau]?.lernziele ?? []) {
+    const gesamt = grundlageSchritte(lz, l.niveau, l.grundlageSamen ?? 1).length
+    if (gesamt === 0) continue
+    const fertig = l.gesehen.includes(`grundlage-${lz}`)
+    const stand = l.grundlagen?.[lz]
+    if (!fertig && !stand) continue
+    aus[lz] = { schritt: fertig ? gesamt : Math.min(gesamt, Math.max(1, stand?.n ?? 1)), gesamt, fertig }
+  }
+  return aus
 }
 
 function meldung(fehler: { message?: string }): string {
@@ -52,6 +82,8 @@ export async function hubLektionenStandLaden(klasseId: string): Promise<LernenZe
       prozent: number
       erledigt: boolean
       aktualisiert: string
+      grundlagen?: Record<string, GrundlageZahlen> | null
+      kontrolle_zahlen?: Record<string, CheckInErgebnis> | null
     }[]
   ).map((z) => ({
     schuelerId: z.schueler_id,
@@ -60,6 +92,8 @@ export async function hubLektionenStandLaden(klasseId: string): Promise<LernenZe
     checkin: z.checkin,
     checkinErgebnis: z.checkin_ergebnis,
     kontrolleErgebnis: z.kontrolle_ergebnis,
+    grundlagen: z.grundlagen ?? {},
+    kontrolleZahlen: z.kontrolle_zahlen ?? {},
     prozent: z.prozent,
     erledigt: z.erledigt,
     aktualisiert: z.aktualisiert,

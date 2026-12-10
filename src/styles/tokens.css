@@ -123,6 +123,27 @@
   --farbe-feld: rgba(5, 11, 22, 0.45);
   --farbe-fehler-sanft: rgba(255, 107, 120, 0.12);
 
+  /* Lehrer-Hub: Fortschritt als Raster (Kinder × Lektionen) */
+  --raster-zelle-breite: 4.75rem;
+  --raster-zelle-hoehe: 2.85rem;
+  --raster-niveau-breite: 3rem;
+  --raster-name-breite: 9.5rem;
+  --raster-luecke: 4px;
+  --raster-gruppen-abstand: 18px;
+  --raster-hoehe-max: calc(100vh - 15rem);
+  --raster-radius: 9px;
+  --raster-gut: linear-gradient(180deg, #3fbf7f 0%, #2f9e68 100%);
+  --raster-gut-text: #ffffff;
+  --raster-hilfe: linear-gradient(180deg, #f2a33a 0%, #d9861d 100%);
+  --raster-hilfe-text: #1b1206;
+  --raster-neutral-rand: #3a4d6b;
+  --raster-neutral-text: #dfe8f3;
+  --raster-stern: #fff3b0;
+  --raster-kopf-flaeche: #142440;
+  --raster-tipp-breite: 17rem;
+  --raster-text-klein: 11px;
+  --raster-text-wert: 15px;
+
   /* Lehrer-Hub: Kacheln der Klassen */
   --kachel-breite-min: 280px;
   --kachel-hoehe-min: 160px;

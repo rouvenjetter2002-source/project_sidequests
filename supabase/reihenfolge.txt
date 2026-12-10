@@ -48,3 +48,4 @@
 20261231_rahmen_smaragd_diamant.sql
 20261211_hub_papierkorb_statistik.sql
 20270102_fachfarben.sql
+20270103_hub_fortschritt_raster.sql
