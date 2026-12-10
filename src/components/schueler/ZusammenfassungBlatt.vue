@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Das Lernplakat: am Bildschirm Teil für Teil (Pfeil-Tasten blättern), gedruckt alles auf einer A4-Seite im selben Aussehen.
    Wird am Ende der Grundlage gezeigt und bei «Zusammenfassungen» zum Nachschlagen. */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 
 const props = defineProps<{ lernziel?: string }>()
@@ -14,7 +14,15 @@ function taste(e: KeyboardEvent) {
 }
 onMounted(() => window.addEventListener('keydown', taste))
 onBeforeUnmount(() => window.removeEventListener('keydown', taste))
-const drucken = () => window.print()
+/* Die Druckfassung gibt es nur, solange gedruckt wird, und nur für das Blatt, bei dem «Drucken» angeklickt wurde */
+const druckt = ref(false)
+async function drucken() {
+  druckt.value = true
+  await nextTick()
+  const fertig = () => { druckt.value = false; window.removeEventListener('afterprint', fertig) }
+  window.addEventListener('afterprint', fertig)
+  window.print()
+}
 </script>
 
 <template>
@@ -28,7 +36,7 @@ const drucken = () => window.print()
     </nav>
   </div>
   <!-- Druckfassung: liegt direkt im body, ist am Bildschirm unsichtbar und beim Drucken das Einzige, was man sieht -->
-  <Teleport to="body">
+  <Teleport v-if="druckt" to="body">
     <div class="zb-druck" aria-hidden="true"><ZusammenfassungInhalt :lernziel="lernziel" :aktiv="-1" /></div>
   </Teleport>
 </template>
