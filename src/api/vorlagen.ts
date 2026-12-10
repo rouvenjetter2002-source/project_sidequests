@@ -3976,7 +3976,7 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
       rechnung(anderes),
       `${F(f.b)} : ${F(f.a)}`,
       `${bruch(f.a.n, f.a.z)} ${ZEICHEN[f.art]} ${F(f.b)}`,
-    ].map((text) => ({ text, feedback: `Nein. ${REGEL[f.art]}` }))
+    ].map((text) => ({ text, feedback: REGEL[f.art] }))
     const erkl: Aufgabe['erklaerung']['schritte'] = [
       { titel: 'Das Schlüsselwort', text: `«${f.wort}» heisst ${f.art}.`, bild: null, rechnen: { szene: 'wort', wort: f.wort, zeichen: ZEICHEN[f.art] } },
     ]
@@ -3996,10 +3996,10 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
       stufe,
       frage: `Welche Rechnung passt zu: «${f.satz}»?`,
       bild: null,
-      antworten: [{ text: rechnung(f.art), feedback: `Richtig! ${REGEL[f.art]}` }, ...falsch],
+      antworten: [{ text: rechnung(f.art), feedback: `${REGEL[f.art]}` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: ['Suche das Schlüsselwort im Satz: von oder wie oft.', '«von» heisst mal.', '«Wie oft passt» heisst geteilt.'],
+      hinweise: ['Suche das Schlüsselwort im Satz: «von» oder «wie oft passt».', f.art === 'mal' ? '«von» heisst mal.' : '«Wie oft passt» heisst geteilt.', `Die Rechnung hat das Zeichen ${ZEICHEN[f.art]}.`],
       erklaerung: {
         schritte: erkl,
         merkeTitel: 'Schlüsselwörter',
@@ -4035,13 +4035,13 @@ export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Schreibe ${g} ${bruch(z, n)} als unechten Bruch.`,
       bild: null,
-      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${g} Ganze sind ${ganzTeile} ${name}. Dazu kommen ${z}. Das sind ${s} ${name}.` }],
+      antworten: [{ text: bruch(s, n), feedback: `${g} ⋅ ${n} + ${z} = ${s}. Der Nenner bleibt ${n}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        `Ein Ganzes sind ${n} ${name}. Wie viele ${name} sind ${g} Ganze?`,
+        `Ein Ganzes hat ${n} Teile. Wie viele Teile haben ${g} Ganze?`,
         `${g} · ${n} = ${ganzTeile} ${name}.`,
-        `Dazu kommt noch ${bruch(z, n)}. Wie viele ${name} sind es zusammen?`,
+        `Dazu kommt der Zähler ${z}: ${ganzTeile} + ${z}.`,
       ],
       eingabe: {
         zaehler: s,
@@ -4049,8 +4049,8 @@ export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufga
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
           nenner: `Der Zähler stimmt. Der Nenner bleibt ${n}.`,
-          zaehler: `Der Nenner stimmt. Die Ganzen müssen auch in ${name} umgerechnet werden. Rechne ${g} · ${n} + ${z}.`,
-          beide: `Rechne oben: ${g} · ${n} + ${z}. Der Nenner bleibt ${n}.`,
+          zaehler: `Der Nenner stimmt. Rechne ${g} · ${n} + ${z}.`,
+          beide: `Rechne ${g} · ${n} + ${z}. Der Nenner bleibt ${n}.`,
           gleichwertig: `Das ist gleich viel. Der Nenner bleibt aber ${n}.`,
         },
       },
@@ -4079,15 +4079,14 @@ export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufga
   const auswahl = Array.from({ length: anzahl }, (_, i) => ordnung[Math.floor(((i + 0.5) * ordnung.length) / anzahl)])
   return auswahl.map(({ g, r, n }, idx): Aufgabe => {
     const z = g * n + r
-    const name = BRUCHNAME[n] ?? 'Zwölftel'
     const richtig = `${g} ${bruch(r, n)}`
     const r2 = r === 1 ? 2 : r - 1
     const kandidaten = [
-      { text: `${g} ${bruch(r2, n)}`, feedback: `Rechne ${z} − ${g} · ${n}. Das ist der Rest.` },
-      { text: `${g + 1} ${bruch(r, n)}`, feedback: `${g + 1} Ganze wären ${(g + 1) * n} ${name}. Das ist zu viel.` },
-      ...(g >= 2 ? [{ text: `${g - 1} ${bruch(r + n, n)}`, feedback: 'Der Rest muss kleiner als 1 sein. Es passt noch ein Ganzes hinein.' }] : []),
+      { text: `${g} ${bruch(r2, n)}`, feedback: `Der Rest ist der Zähler: ${z} − ${g} · ${n}.` },
+      { text: `${g + 1} ${bruch(r, n)}`, feedback: `${g + 1} ⋅ ${n} = ${(g + 1) * n} ist mehr als ${z}.` },
+      ...(g >= 2 ? [{ text: `${g - 1} ${bruch(r + n, n)}`, feedback: 'Der Zähler muss kleiner als der Nenner sein.' }] : []),
       { text: `${g} ${bruch(r, z)}`, feedback: `Der Nenner bleibt ${n}.` },
-      ...(g >= 2 ? [{ text: `${n} ${bruch(r, g)}`, feedback: `Der Nenner bleibt ${n}. Zähle, wie oft ${n} in ${z} passt.` }] : []),
+      ...(g >= 2 ? [{ text: `${n} ${bruch(r, g)}`, feedback: `Der Nenner bleibt ${n}. Die Ganzen sind ${z} : ${n}.` }] : []),
     ]
     const gesehen = new Set<string>([richtig])
     const eindeutig = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
@@ -4100,13 +4099,13 @@ export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Schreibe ${bruch(z, n)} als gemischte Zahl.`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${z} : ${n} = ${g} Rest ${r}. Das sind ${g} Ganze und ${r} ${name}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${z} : ${n} = ${g} Rest ${r}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [
-        `Wie oft passt ${n} in ${z}? Das sind die Ganzen.`,
+        `Wie oft passt der Nenner ${n} in den Zähler ${z}? Das sind die Ganzen.`,
         `${g} · ${n} = ${g * n}. Das sind ${g} Ganze.`,
-        `Es bleiben ${z} − ${g * n} = ${r} Teile übrig. Das ist der Rest. Der Nenner bleibt ${n}.`,
+        `Der Rest ist der neue Zähler: ${z} − ${g * n} = ${r}. Der Nenner bleibt ${n}.`,
       ],
       erklaerung: {
         schritte: [
@@ -4193,12 +4192,12 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       stufe,
       frage: `Rechne ${mix(a)} ${ZEICHEN[art]} ${mix(b)}. Schreibe das Ergebnis als unechten Bruch. Kürze, wenn es geht.`,
       bild: null,
-      antworten: [{ text: bruch(s, nn), feedback: `Richtig! ${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Das Ergebnis ist ${bruch(r.z, r.n)}${t > 1 ? `, gekürzt ${bruch(s, nn)}` : ''}.` }],
+      antworten: [{ text: bruch(s, nn), feedback: `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Das Ergebnis ist ${bruch(r.z, r.n)}${t > 1 ? `, gekürzt ${bruch(s, nn)}` : ''}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
         'Wandle zuerst beide gemischten Zahlen in unechte Brüche um.',
-        `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Jetzt ${art === 'mal' ? 'rechnest du oben mal oben und unten mal unten' : 'brauchst du einen gemeinsamen Nenner'}.`,
+        `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Jetzt ${art === 'mal' ? 'multipliziere die Zähler und die Nenner' : 'brauchst du einen gemeinsamen Nenner'}.`,
         'Kürze das Ergebnis am Schluss.',
       ],
       eingabe: {
@@ -4206,10 +4205,10 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
         nenner: nn,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: art === 'mal' ? 'Der Zähler stimmt. Prüfe den Nenner: unten mal unten. Hast du gekürzt?' : 'Der Zähler stimmt. Prüfe den Nenner: Brauchst du einen gemeinsamen Nenner?',
-          zaehler: 'Der Nenner stimmt. Wandle zuerst beide gemischten Zahlen in unechte Brüche um.',
-          beide: 'Gehe Schritt für Schritt: Erst umwandeln, dann rechnen, am Schluss kürzen.',
-          gleichwertig: t > 1 ? `Das ist gleich viel. Kürze noch: oben und unten durch ${t}.` : 'Das ist gleich viel, aber nicht der gesuchte Bruch.',
+          nenner: art === 'mal' ? 'Der Zähler stimmt. Multipliziere die Nenner. Kürze am Schluss.' : 'Der Zähler stimmt. Die Nenner müssen zuerst gleich sein.',
+          zaehler: 'Der Nenner stimmt. Wandle zuerst in unechte Brüche um.',
+          beide: 'Erst umwandeln, dann rechnen, dann kürzen.',
+          gleichwertig: `Kürze noch: Zähler und Nenner durch ${t > 1 ? t : 'dieselbe Zahl'}.`,
         },
       },
       erklaerung: {
@@ -4321,11 +4320,11 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
       stufe,
       frage: `Rechne ${text}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
       bild: null,
-      antworten: [{ text: F(ende), feedback: `Richtig! Zuerst ${teil} = ${F(p)}. Dann ${rest} = ${F(ende)}.` }],
+      antworten: [{ text: F(ende), feedback: `Zuerst ${teil} = ${F(p)}. Dann ${rest} = ${F(ende)}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        'Welche Rechnung kommt zuerst? Klammer zuerst. Dann mal und geteilt. Dann plus und minus.',
+        'Zuerst die Klammer, dann mal und geteilt, dann plus und minus.',
         `Zuerst ${teil}. Das ist ${F(p)}.`,
         `Jetzt bleibt nur noch eine Rechnung: ${rest}.`,
       ],
@@ -4334,10 +4333,10 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
         nenner: ende.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: 'Der Zähler stimmt. Prüfe den Nenner beim letzten Schritt.',
-          zaehler: 'Der Nenner stimmt. Prüfe den Zähler. Hast du die Reihenfolge beachtet? Klammer zuerst, Punkt vor Strich.',
-          beide: 'Welche Rechnung kommt zuerst? Klammer zuerst, dann mal und geteilt, dann plus und minus.',
-          gleichwertig: 'Das ist gleich viel. Kürze noch: oben und unten durch dieselbe Zahl.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner im letzten Schritt.',
+          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge: Klammer, dann Punkt vor Strich.',
+          beide: 'Prüfe die Reihenfolge: Klammer, dann Punkt vor Strich.',
+          gleichwertig: 'Kürze noch: Zähler und Nenner durch dieselbe Zahl.',
         },
       },
       erklaerung: {
@@ -4427,7 +4426,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten('+', a, b, 'Schritt 1'),
         ...bkKarten('−', p, c, 'Schritt 2'),
       ]
-      hinweise = ['Schreibe die Rechnung auf: zuerst plus, dann minus.', `Zuerst: ${teil1}.`, `Jetzt kommt der zweite Schritt: ${teil2}.`]
+      hinweise = ['Zuerst plus, dann minus.', `Zuerst: ${teil1}.`, `Zweiter Schritt: ${teil2}.`]
     } else if (muster === 2) {
       const orte = [`Von einer Pizza sind noch ${F(a)} übrig. Mia isst ${F(b)} davon. Wie viel von der ganzen Pizza hat Mia gegessen?`, `Von einem Kuchen sind noch ${F(a)} übrig. Leo isst ${F(b)} davon. Wie viel vom ganzen Kuchen hat Leo gegessen?`]
       frage = orte[i % 2]
@@ -4436,7 +4435,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { titel: 'Das Schlüsselwort', text: '«davon» heisst mal.', bild: null, rechnen: { szene: 'wort', wort: 'davon', zeichen: '·' } },
         ...bkKarten('·', b, a, 'Rechnen'),
       ]
-      hinweise = ['«davon» heisst mal.', `Rechne ${F(b)} · ${F(a)}.`, 'Oben mal oben, unten mal unten. Kürze am Schluss.']
+      hinweise = ['«davon» heisst mal.', `Rechne ${F(b)} · ${F(a)}.`, 'Multipliziere die Zähler und die Nenner. Kürze am Schluss.']
     } else if (muster === 3) {
       const orte = [`Leo isst ${F(a)} einer Tafel Schokolade. Von dem Rest isst Mia ${F(b)}. Wie viel der ganzen Tafel bleibt übrig?`, `Von einem Kuchen isst Leo ${F(a)}. Von dem Rest isst Mia ${F(b)}. Wie viel vom ganzen Kuchen bleibt übrig?`]
       frage = orte[i % 2]
@@ -4448,7 +4447,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten('·', b, p, 'Mia isst'),
         ...bkKarten('−', p, m, 'Das bleibt übrig'),
       ]
-      hinweise = ['Zuerst: Wie viel ist nach Leo noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1}.`, `Übrig: ${teil2}.`]
+      hinweise = ['Zuerst: Wie viel ist noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1}.`, `Übrig: ${teil2}.`]
     } else {
       const orte = [`Ein Band ist ${F(a)} m lang. Es wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`, `Eine Schnur ist ${F(a)} m lang. Sie wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`]
       frage = orte[i % 2]
@@ -4458,7 +4457,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten(':', a, b, 'Wie viele Stücke?'),
         { titel: 'Stücke weg', text: `${k} − ${s} = ${rest}\nDie Zahl ${rest} ist ${bruch(rest, 1)}.`, bild: null, rechnen: { szene: 'minus', a: { z: k, n: 1 }, b: { z: s, n: 1 }, kuerzen: { z: rest, n: 1 } } },
       ]
-      hinweise = [`Wie viele Stücke passen in das Band? Rechne ${F(a)} : ${F(b)}.`, `Das sind ${k} Stücke.`, `Dann werden ${s} Stücke verbraucht: ${k} − ${s}.`]
+      hinweise = [`Wie viele Stücke passen in das Band? Rechne ${F(a)} : ${F(b)}.`, `Das sind ${k} Stücke.`, `Dann ${k} − ${s}.`]
     }
     const basisAufgabe = {
       id: `textaufgabe-${muster}-${a.z}-${a.n}-${b.z}-${b.n}-${c.z}-${c.n}-${s}`,
@@ -4484,33 +4483,33 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       const nennerZahl = [rest, k, plusZahl].includes(b.n) ? -1 : b.n
       return {
         ...basisAufgabe,
-        antworten: [{ text: String(rest), feedback: `Richtig! ${F(a)} : ${F(b)} = ${k} Stücke. ${k} − ${s} = ${rest}.` }],
+        antworten: [{ text: String(rest), feedback: `${F(a)} : ${F(b)} = ${k} Stücke. ${k} − ${s} = ${rest}.` }],
         zahl: {
           wert: rest,
           gesamt: k,
           nenner: nennerZahl,
           restZahl: plusZahl,
           rueck: {
-            gesamt: `Das sind alle Stücke am Anfang. ${s} Stücke werden verbraucht. Es fehlt noch der zweite Schritt.`,
-            nenner: 'Das ist eine Zahl aus der Aufgabe. Rechne zuerst, wie viele Stücke es sind.',
-            rest: 'Verbraucht heisst: wegnehmen. Rechne minus, nicht plus.',
-            sonst: `Schritt 1: ${F(a)} : ${F(b)} = Anzahl der Stücke. Schritt 2: minus ${s}.`,
+            gesamt: `Das sind alle Stücke am Anfang. Es fehlt der zweite Schritt: minus ${s}.`,
+            nenner: 'Das ist der Nenner. Rechne zuerst, wie viele Stücke es sind.',
+            rest: 'Verbraucht heisst minus, nicht plus.',
+            sonst: `Erst ${F(a)} : ${F(b)}, dann minus ${s}.`,
           },
         },
       }
     }
     return {
       ...basisAufgabe,
-      antworten: [{ text: F(ende), feedback: muster === 2 ? `Richtig! ${teil1}.` : `Richtig! ${muster === 1 ? teil1 + '. ' : ''}${muster === 1 ? `Dann ${teil2} = ${F(ende)}.` : `${teil1}. Übrig: ${teil2} = ${F(ende)}.`}` }],
+      antworten: [{ text: F(ende), feedback: muster === 2 ? `${teil1}.` : `${muster === 1 ? teil1 + '. ' : ''}${muster === 1 ? `Dann ${teil2} = ${F(ende)}.` : `${teil1}. Übrig: ${teil2} = ${F(ende)}.`}` }],
       eingabe: {
         zaehler: ende.z,
         nenner: ende.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: 'Der Zähler stimmt. Prüfe den Nenner beim letzten Schritt.',
-          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge der Rechnung. Welche Zahl kommt zuerst?',
-          beide: 'Schreibe die Rechnung auf: zuerst …, dann … Rechne Schritt für Schritt.',
-          gleichwertig: 'Das ist gleich viel. Kürze noch: oben und unten durch dieselbe Zahl.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner im letzten Schritt.',
+          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge der Rechnung.',
+          beide: 'Rechne in zwei Schritten. Schreibe jeden Schritt auf.',
+          gleichwertig: 'Kürze noch: Zähler und Nenner durch dieselbe Zahl.',
         },
       },
     }
@@ -4542,10 +4541,10 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const p = z * f
     const richtig = `${p} % = ${komma(p)}`
     const falsch = waehle(richtig, [
-      { text: `${z} % = ${komma(z)}`, feedback: `Das ist der Zähler allein. Erweitere ${bruch(z, n)} auf den Nenner 100.` },
-      { text: `${p} % = ${String(p / 10)}`, feedback: `Prozent heisst Hundertstel. ${p} % sind 0.${p < 10 ? '0' : ''}${p}, nicht mehr.` },
-      { text: `${n} % = ${komma(n)}`, feedback: 'Der Nenner allein ist nicht die Lösung. Erweitere auf den Nenner 100.' },
-      { text: `${100 - p} % = ${komma(100 - p)}`, feedback: `Das ist der Rest bis 100. Gefragt ist ${bruch(z, n)} selbst.` },
+      { text: `${z} % = ${komma(z)}`, feedback: `Erweitere ${bruch(z, n)} auf den Nenner 100.` },
+      { text: `${p} % = ${String(p / 10)}`, feedback: `${p} % sind 0.${p < 10 ? '0' : ''}${p}.` },
+      { text: `${n} % = ${komma(n)}`, feedback: 'Erweitere auf den Nenner 100.' },
+      { text: `${100 - p} % = ${komma(100 - p)}`, feedback: `Gefragt ist ${bruch(z, n)}, nicht der Rest bis 100.` },
     ], idx)
     aufgaben.push({
       id: `bruch-dezimal-prozent-a-${z}-${n}`,
@@ -4555,10 +4554,10 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Wie viel Prozent und welche Dezimalzahl ist ${bruch(z, n)}?`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${bruch(z, n)} = ${bruch(p, 100)} = ${p} % = ${komma(p)}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${bruch(z, n)} = ${bruch(p, 100)} = ${p} % = ${komma(p)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: [`Erweitere ${bruch(z, n)} so, dass unten 100 steht.`, `${n} · ${f} = 100. Rechne oben auch mal ${f}.`, `${z} · ${f} = ${p}. Also ${bruch(p, 100)}.`],
+      hinweise: [`Erweitere ${bruch(z, n)} so, dass unten 100 steht.`, `${n} · ${f} = 100. Multipliziere auch den Zähler mit ${f}.`, `${z} · ${f} = ${p}. Also ${bruch(p, 100)}.`],
       erklaerung: {
         schritte: [
           { titel: 'Auf Hundertstel erweitern', text: `Prozent heisst Hundertstel.\nErweitere ${bruch(z, n)} auf 100.`, bild: null, erweitern: { art: 'keine', n, k: z, f, phase: 'zaehler' } },
@@ -4577,11 +4576,11 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const p = z * f
     const richtig = bruch(z, n)
     const kand = [
-      { text: bruch(p, 10), feedback: `Prozent heisst Hundertstel. Der Nenner ist 100, nicht 10.` },
-      { text: bruch(1, p), feedback: `${p} % sind ${p} von 100 Teilen. Der Zähler ist ${p}.` },
+      { text: bruch(p, 10), feedback: `Der Nenner ist 100.` },
+      { text: bruch(1, p), feedback: `Der Zähler ist ${p}.` },
       { text: bruch(100, p), feedback: `Zähler und Nenner sind vertauscht.` },
-      { text: bruch(p, 1000), feedback: `Prozent heisst Hundertstel. Der Nenner ist 100.` },
-      { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
+      { text: bruch(p, 1000), feedback: `Der Nenner ist 100, nicht 1000.` },
+      { text: bruch(z + 1, n), feedback: `Schreibe ${bruch(p, 100)} und kürze.` },
     ]
     const falsch = waehle(richtig, kand, idx)
     aufgaben.push({
@@ -4592,7 +4591,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Schreibe ${p} % als Bruch. Kürze so weit wie möglich.`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${p} % = ${bruch(p, 100)}. Gekürzt mit ${f}: ${bruch(z, n)}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${p} % = ${bruch(p, 100)}. Gekürzt mit ${f}: ${bruch(z, n)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [`${p} % heisst ${p} Hundertstel.`, `Schreibe ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
@@ -4615,10 +4614,10 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const d = komma(p)
     const richtig = bruch(z, n)
     const falsch = waehle(richtig, [
-      { text: bruch(p, 10), feedback: `${d} hat zwei Stellen nach dem Punkt. Das sind Hundertstel, der Nenner ist 100.` },
-      { text: bruch(p, 1000), feedback: 'Zwei Stellen nach dem Punkt heissen Hundertstel. Der Nenner ist 100.' },
-      { text: bruch(1, p), feedback: `Der Zähler ist ${p}. Schreibe ${bruch(p, 100)} und kürze.` },
-      { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
+      { text: bruch(p, 10), feedback: `Zwei Stellen nach dem Punkt: Der Nenner ist 100.` },
+      { text: bruch(p, 1000), feedback: 'Der Nenner ist 100, nicht 1000.' },
+      { text: bruch(1, p), feedback: `Der Zähler ist ${p}. Kürze ${bruch(p, 100)}.` },
+      { text: bruch(z + 1, n), feedback: `Schreibe ${bruch(p, 100)} und kürze.` },
     ], idx)
     aufgaben.push({
       id: `bruch-dezimal-prozent-c-${z}-${n}`,
@@ -4628,7 +4627,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Schreibe ${d} als Bruch. Kürze so weit wie möglich.`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${d} = ${bruch(p, 100)} = ${bruch(z, n)}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${d} = ${bruch(p, 100)} = ${bruch(z, n)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [`Zwei Stellen nach dem Punkt: Hundertstel.`, `${d} = ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
@@ -4834,7 +4833,7 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         if (falsche.length < 3 && z > 0 && z !== richtig && !falsche.some((e) => e.zahl === z)) falsche.push({ zahl: z, feedback: `Rechne genau: ${mitZahl(f)}.` })
       }
     }
-    const antwort = { text: String(richtig), feedback: `Richtig! ${mitZahl(f)} = ${richtig}.` }
+    const antwort = { text: String(richtig), feedback: `${mitZahl(f)} = ${richtig}.` }
     const gemeinsam = {
       id: `term-berechnen-${f.typ}-${f.a}-${f.x}${f.eintippen ? '-e' : ''}`,
       vorlage: 'term-berechnen',
@@ -5005,7 +5004,7 @@ export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       id,
       schwer,
       frage: `Gegeben ist der Term ${t}. Welche Geschichte passt dazu?`,
-      richtig: { text: richtig, feedback: `Richtig! ${lesung(art, n, b)} Das passt zu ${t}.` },
+      richtig: { text: richtig, feedback: `${lesung(art, n, b)} Das passt zu ${t}.` },
       falsch: falschArten.map((fa) => ({ text: geschichte(fa, n, b, pe, d), feedback: `Diese Geschichte passt zum Term ${term(fa, n, b)}, nicht zu ${t}.` })),
       hinweise: ['Lies den Term von links nach rechts.', 'Welches Zeichen steht im Term? Was bedeutet es?', `Die Geschichte: ${richtig}`],
       erklaerung: {
@@ -5143,7 +5142,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       id: `a-${typ}-${x}-${a}`,
       schwer: typ === 'xx' ? 1 : typ === 'xmx' ? 3 : 2,
       frage: `Gegeben ist der Term ${term}. Dabei steht x für ${x}. Wie gross ist der Wert des Terms?`,
-      richtig: { text: String(richtig), feedback: `Richtig! Jedes x ist ${x}: ${ersetzt} = ${richtig}.` },
+      richtig: { text: String(richtig), feedback: `Jedes x ist ${x}: ${ersetzt} = ${richtig}.` },
       falsch: nurPositiv(liste, richtig),
       hinweise: ['Jedes x wird durch dieselbe Zahl ersetzt.', `Schreibe ${ersetzt}.`, `Die Lösung ist ${richtig}.`],
       erklaerung: {
@@ -5181,7 +5180,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       id: `b-${term}`,
       schwer: 2,
       frage: `Gegeben ist der Term ${term}. Wie gross ist sein Wert?`,
-      richtig: { text: kenntNicht, feedback: `Richtig! Erst wenn man x kennt, kann man ${term} ausrechnen.` },
+      richtig: { text: kenntNicht, feedback: `Erst wenn man x kennt, kann man ${term} ausrechnen.` },
       falsch,
       hinweise: ['Wofür steht x?', 'Kennst du die Zahl für x?', 'Das Ergebnis hängt davon ab, welche Zahl x ist.'],
       erklaerung: {
@@ -5396,12 +5395,12 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Welcher Bruch fehlt? ${frage}`,
       bild: null,
-      antworten: [{ text: F(m), feedback: `Richtig! ${F(m)} passt. ${rechenText}` }],
+      antworten: [{ text: F(m), feedback: `${F(m)} passt. ${rechenText}` }],
       richtig: 0,
       mischen: false,
       hinweise: [
         wieder,
-        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? 'Die Nenner sind verschieden. Mache zuerst die Nenner gleich.' : 'Rechne mit den Brüchen, die du kennst. Bei Brüchen geteilt: mal Kehrbruch.',
+        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? 'Mache zuerst die Nenner gleich.' : 'Bei geteilt: mal den Kehrbruch.',
         `${hinweisRechnung} Kürze das Ergebnis.`,
       ],
       eingabe: {
@@ -5409,10 +5408,10 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
         nenner: m.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: 'Der Zähler stimmt. Prüfe den Nenner. Kürze das Ergebnis.',
-          zaehler: 'Der Nenner stimmt. Rechne oben noch einmal rückwärts.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner.',
+          zaehler: 'Der Nenner stimmt. Rechne den Zähler noch einmal rückwärts.',
           beide: `${wieder} Kürze zum Schluss.`,
-          gleichwertig: 'Das ist gleich viel. Kürze noch weiter.',
+          gleichwertig: 'Kürze noch weiter.',
         },
       },
       erklaerung: {
@@ -5460,14 +5459,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'plus', stufeS: 2,
       rechnung: `${F(a)} + ${F(b)} = ${bruch(z1 + z2, n1 + n2)}`,
       gl: { szene: 'fehlt', a, b, c: { z: z1 + z2, n: n1 + n2 }, zeichen: '+' },
-      richtig: { text: 'Die Nenner wurden einfach zusammengezählt.', feedback: 'Richtig! Die Nenner dürfen nicht zusammengezählt werden. Zuerst müssen sie gleich gemacht werden.' },
+      richtig: { text: 'Die Nenner wurden einfach zusammengezählt.', feedback: 'Zuerst müssen die Nenner gleich sein.' },
       falsch: [
-        { text: 'Die Zähler wurden falsch zusammengezählt.', feedback: `Nein. ${z1} + ${z2} = ${z1 + z2} stimmt. Der Fehler steckt unten.` },
-        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Nein. Bei plus braucht man keinen Kehrbruch.' },
-        { text: 'Es wurde zu wenig gekürzt.', feedback: 'Nein. Gekürzt wird erst am Schluss. Hier stimmt schon vorher etwas nicht.' },
+        { text: 'Die Zähler wurden falsch zusammengezählt.', feedback: `Der Zähler ${z1 + z2} stimmt. Der Fehler steckt im Nenner.` },
+        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Bei plus gibt es keinen Kehrbruch.' },
+        { text: 'Es wurde zu wenig gekürzt.', feedback: 'Der Fehler steckt vor dem Kürzen.' },
       ],
       fehlerText: `Unten stehen ${n1} und ${n2}.\nBeim Plus-Rechnen bleibt der Nenner gleich.\nEr wird nicht zusammengezählt.`,
-      hinweise: ['Schau, was unten mit den Nennern passiert ist.', 'Beim Plus-Rechnen müssen die Nenner zuerst gleich sein.', `Der gemeinsame Nenner ist ${k}.`],
+      hinweise: ['Prüfe den Nenner im Ergebnis.', 'Beim Addieren müssen die Nenner zuerst gleich sein.', `Der gemeinsame Nenner ist ${k}.`],
       schritte: [{ titel: 'So geht es richtig', text: `Zuerst gleiche Nenner: ${k}.\nDann nur oben zusammenzählen.`, bild: null, gleichnenner: { phase: 'erweitern', a, b, kgv: k } }],
       merkeRechnen: undefined,
     })
@@ -5482,14 +5481,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'mal', stufeS: 2,
       rechnung: `${F(a)} · ${F(b)} = ${bruch(z1 * z2, n1)}`,
       gl: { szene: 'fehlt', a, b, c: { z: z1 * z2, n: n1 }, zeichen: '·' },
-      richtig: { text: 'Unten wurde nicht mal gerechnet.', feedback: 'Richtig! Beim Mal-Rechnen rechnet man oben mal oben und unten mal unten.' },
+      richtig: { text: 'Unten wurde nicht mal gerechnet.', feedback: 'Multipliziere die Zähler und die Nenner.' },
       falsch: [
-        { text: 'Oben wurde falsch gerechnet.', feedback: `Nein. ${z1} · ${z2} = ${z1 * z2} stimmt. Der Fehler steckt unten.` },
-        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Nein. Einen Kehrbruch braucht man nur bei geteilt. Hier steht mal.' },
-        { text: 'Es wurde zu viel gekürzt.', feedback: 'Nein. Hier wurde gar nichts gekürzt.' },
+        { text: 'Oben wurde falsch gerechnet.', feedback: `Der Zähler ${z1 * z2} stimmt. Der Fehler steckt im Nenner.` },
+        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Hier steht mal, nicht geteilt.' },
+        { text: 'Es wurde zu viel gekürzt.', feedback: 'Hier wurde gar nichts gekürzt.' },
       ],
       fehlerText: `Unten steht ${n1}.\nDas ist nur der Nenner vom ersten Bruch.\nUnten muss auch mal gerechnet werden: ${n1} · ${n2}.`,
-      hinweise: ['Rechne selbst nach: Oben mal oben, unten mal unten.', 'Schau, was unten im Ergebnis steht.', `Unten muss ${n1} · ${n2} = ${n1 * n2} stehen.`],
+      hinweise: ['Multipliziere die Zähler und die Nenner.', 'Prüfe den Nenner im Ergebnis.', `Unten muss ${n1} · ${n2} = ${n1 * n2} stehen.`],
       schritte: [{ titel: 'So geht es richtig', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a, b } }],
     })
   }
@@ -5503,14 +5502,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'geteilt', stufeS: 3,
       rechnung: `${F(a)} : ${F(b)} = ${bruch(z1 * z2, n1 * n2)}`,
       gl: { szene: 'fehlt', a, b, c: { z: z1 * z2, n: n1 * n2 }, zeichen: ':' },
-      richtig: { text: 'Der zweite Bruch wurde nicht umgedreht.', feedback: 'Richtig! Bei geteilt wird der zweite Bruch umgedreht (Kehrbruch). Dann rechnet man mal.' },
+      richtig: { text: 'Der zweite Bruch wurde nicht umgedreht.', feedback: 'Bei «:» wird der zweite Bruch umgedreht. Dann wird multipliziert.' },
       falsch: [
-        { text: 'Unten wurde falsch gerechnet.', feedback: `Nein. ${n1} · ${n2} = ${n1 * n2} stimmt. Aber vorher hätte man den zweiten Bruch umdrehen müssen.` },
-        { text: 'Der erste Bruch wurde umgedreht.', feedback: 'Nein. Der erste Bruch bleibt, wie er ist. Umgedreht wird der zweite.' },
-        { text: 'Die Nenner wurden zusammengezählt.', feedback: `Nein. Unten steht ${n1 * n2}. Das ist ${n1} · ${n2}.` },
+        { text: 'Unten wurde falsch gerechnet.', feedback: `Der Nenner ${n1 * n2} stimmt. Vorher muss der zweite Bruch umgedreht werden.` },
+        { text: 'Der erste Bruch wurde umgedreht.', feedback: 'Umgedreht wird der zweite Bruch.' },
+        { text: 'Die Nenner wurden zusammengezählt.', feedback: `Der Nenner ${n1 * n2} ist ${n1} · ${n2}.` },
       ],
       fehlerText: `Das Zeichen «:» heisst geteilt.\nDann wird der zweite Bruch umgedreht.\nAus ${F(b)} wird ${bruch(z2 === 0 ? 1 : n2, z2)}.`,
-      hinweise: ['Schau auf das Rechenzeichen. Was ist bei «:» besonders?', 'Bei geteilt braucht man den Kehrbruch.', `Drehe ${F(b)} um und rechne dann mal.`],
+      hinweise: ['Prüfe das Rechenzeichen. Was ist bei «:» besonders?', 'Bei geteilt braucht man den Kehrbruch.', `Drehe ${F(b)} um und rechne dann mal.`],
       schritte: [
         { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a, b } },
         { titel: 'So geht es richtig', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a, b: { z: n2, n: z2 } } },
@@ -5526,11 +5525,11 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'gemischt', stufeS: 2,
       rechnung: `${g} ${bruch(z, n)} = ${bruch(g + z, n)}`,
       gl: { szene: 'fehlt', a: { z, n }, ganz: g, c: { z: g + z, n }, zeichen: '=' },
-      richtig: { text: `Die Ganzen wurden nicht in ${name} umgerechnet.`, feedback: `Richtig! ${g} Ganze sind ${g} · ${n} = ${g * n} ${name}. Dazu kommt ${z}.` },
+      richtig: { text: `Die Ganzen wurden nicht in ${name} umgerechnet.`, feedback: `${g} · ${n} + ${z} = ${g * n + z}.` },
       falsch: [
-        { text: 'Der Nenner wurde falsch gewählt.', feedback: `Nein. Der Nenner bleibt ${n}. Das stimmt hier.` },
-        { text: 'Der Bruch wurde nicht gekürzt.', feedback: 'Nein. Es geht hier ums Umwandeln, nicht ums Kürzen.' },
-        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Nein. Der Nenner ${n} steht richtig unten.` },
+        { text: 'Der Nenner wurde falsch gewählt.', feedback: `Der Nenner ${n} stimmt.` },
+        { text: 'Der Bruch wurde nicht gekürzt.', feedback: 'Hier wird umgewandelt, nicht gekürzt.' },
+        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Der Nenner ${n} steht richtig.` },
       ],
       fehlerText: `${g} Ganze sind nicht einfach ${g}.\nEin Ganzes sind ${n} ${name}.\nDarum: ${g} · ${n} + ${z} = ${g * n + z}.`,
       hinweise: [`Wie viele ${name} hat ein Ganzes?`, `${g} Ganze sind ${g} · ${n} ${name}.`, `Oben muss ${g} · ${n} + ${z} = ${g * n + z} stehen.`],
@@ -5545,14 +5544,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'oben', stufeS: 2,
       rechnung: `${bruch(k * z, k * n)} = ${bruch(z, k * n)}`,
       gl: { szene: 'fehlt', a: { z: k * z, n: k * n }, c: { z, n: k * n }, zeichen: '=' },
-      richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Richtig! Beim Kürzen teilt man oben und unten durch dieselbe Zahl.` },
+      richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
       falsch: [
-        { text: 'Es wurde durch eine falsche Zahl geteilt.', feedback: `Nein. Oben stimmt ${k * z} : ${k} = ${z}. Aber unten wurde gar nichts geteilt.` },
-        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Nein. Die Zahl oben ist kleiner geworden. Es wurde also gekürzt, aber nur oben.' },
-        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Nein. Der Nenner ${k * n} steht noch unten.` },
+        { text: 'Es wurde durch eine falsche Zahl geteilt.', feedback: `Der Zähler ${z} stimmt. Der Nenner wurde nicht geteilt.` },
+        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Es wurde gekürzt, aber nur der Zähler.' },
+        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Zähler und Nenner stehen richtig.` },
       ],
       fehlerText: `Oben wurde durch ${k} geteilt.\nUnten steht aber noch ${k * n}.\nUnten muss auch durch ${k} geteilt werden: ${k * n} : ${k} = ${n}.`,
-      hinweise: ['Schau, was oben und was unten passiert ist.', 'Beim Kürzen teilt man oben und unten durch dieselbe Zahl.', `Teile auch ${k * n} durch ${k}.`],
+      hinweise: ['Vergleiche Zähler und Nenner vor und nach dem Kürzen.', 'Beim Kürzen werden Zähler und Nenner durch dieselbe Zahl geteilt.', `Teile auch ${k * n} durch ${k}.`],
       schritte: [{ titel: 'So geht es richtig', text: `Oben und unten durch ${k}.`, bild: null, kette: { brueche: [{ z: k * z, n: k * n }, { z, n }], teiler: [k], schritt: 1 } }],
     })
   }
@@ -5565,14 +5564,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'nicht', stufeS: 2,
       rechnung: `${bruch(gross * z, gross * n)} = ${bruch(b * z, b * n)}`,
       gl: { szene: 'fehlt', a: { z: gross * z, n: gross * n }, c: { z: b * z, n: b * n }, zeichen: '=' },
-      richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Richtig! Man kann noch durch ${b} kürzen. Erst bei ${F({ z, n })} ist man fertig.` },
+      richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Kürze noch durch ${b}: ${F({ z, n })}.` },
       falsch: [
-        { text: 'Es wurde nur oben gekürzt.', feedback: 'Nein. Oben und unten wurden durch 2 geteilt.' },
-        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Nein. Die Zahlen sind kleiner geworden. Es wurde gekürzt.' },
-        { text: 'Es wurde falsch gerechnet.', feedback: `Nein. ${gross * z} : 2 = ${b * z} und ${gross * n} : 2 = ${b * n} stimmen. Aber es geht noch weiter.` },
+        { text: 'Es wurde nur oben gekürzt.', feedback: 'Zähler und Nenner wurden durch 2 geteilt.' },
+        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Es wurde gekürzt, nicht erweitert.' },
+        { text: 'Es wurde falsch gerechnet.', feedback: 'Das Rechnen stimmt, aber es lässt sich noch weiter kürzen.' },
       ],
       fehlerText: `Es wurde nur durch 2 gekürzt.\n${F({ z: b * z, n: b * n })} kann man noch kürzen: durch ${b}.\nDas Ergebnis ist ${F({ z, n })}.`,
-      hinweise: ['Rechne nach: Kann man das Ergebnis noch kürzen?', `Teile oben und unten durch ${b}.`, `Fertig ist man bei ${F({ z, n })}.`],
+      hinweise: ['Prüfe: Lässt sich das Ergebnis noch kürzen?', `Teile oben und unten durch ${b}.`, `Fertig ist man bei ${F({ z, n })}.`],
       schritte: [{ titel: 'So geht es richtig', text: 'Weiter kürzen, bis es nicht mehr geht.', bild: null, kette: { brueche: [{ z: gross * z, n: gross * n }, { z: b * z, n: b * n }, { z, n }], teiler: [2, b], schritt: 2 } }],
     })
   }
