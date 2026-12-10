@@ -333,6 +333,34 @@ function miniFrage(n: number, k: number, form: Form): { form: Form; n: number; k
   return { form: fform, n: fn, k: fk }
 }
 
+/** Kleine Beispiele (n, k, f) für die Erklärung zum Erweitern und Kürzen: höchstens 12 Teile im feinen Streifen */
+const ERWEITERN_BEISPIELE: [number, number, number][] = [[2, 1, 2], [3, 1, 2], [3, 2, 2], [4, 1, 2], [4, 3, 2], [2, 1, 3], [3, 1, 3], [4, 1, 3], [5, 2, 2], [4, 2, 3]]
+
+/**
+ * Mitmach-Erklärung «Erweitern» oder «Kürzen» für eine Liste von Aufgaben. Das Beispiel nimmt die Zahlen der Aufgabe, wenn sie klein genug sind
+ * (sonst ein kleines Beispiel), die Mini-Frage hat immer andere Zahlen.
+ */
+export function mitErweiternMitmach(liste: Aufgabe[], art: 'erweitern' | 'kuerzen'): Aufgabe[] {
+  return liste.map((a, index) => {
+    const quelle = a.erklaerung.schritte.map((s) => s.erweitern).find((e) => e && typeof e.f === 'number')
+    const passt = quelle && quelle.n >= 2 && quelle.n * quelle.f <= 12 && quelle.f <= 3 && quelle.k >= 1 && quelle.k < quelle.n
+    const [n, k, f] = passt ? [quelle.n, quelle.k, quelle.f] : ERWEITERN_BEISPIELE[index % ERWEITERN_BEISPIELE.length]
+    const andere = ERWEITERN_BEISPIELE.filter(([fn, fk, ff]) => !(fn === n && fk === k) && ff !== f)
+    const [qn, qk, qf] = andere[(index + n + k) % andere.length]
+    return { ...a, erklaerung: { ...a.erklaerung, erweiternMitmach: { art, n, k, f, frage: { n: qn, k: qk, f: qf } } } }
+  })
+}
+
+/** Mitmach-Erklärung «Bruch einer Menge»: Gruppen bilden, eine Gruppe nehmen, Mini-Frage mit anderen Dingen und Zahlen. */
+function mengeMitmach(art: MengenArt, n: number, d: number): NonNullable<Aufgabe['erklaerung']['mengeMitmach']> {
+  const optionen: [number, number][] = [[6, 3], [8, 2], [8, 4], [9, 3], [10, 2], [10, 5], [12, 4]]
+  const arten: MengenArt[] = ['apfel', 'kugel', 'stern']
+  const passend = optionen.filter(([fn, fd]) => fd !== d && fn !== n)
+  const [fn, fd] = passend[(n + d) % passend.length]
+  const andere = arten.filter((x) => x !== art)
+  return { art, n, d, frage: { art: andere[(n + d) % andere.length], n: fn, d: fd } }
+}
+
 /** Mitmach-Erklärung «Bruch am Zahlenstrahl»: Abschnitte zählen (Nenner), bis zum Punkt zählen (Zähler), Mini-Frage mit anderem Zahlenstrahl. */
 function strahlMitmach(n: number, z: number): NonNullable<Aufgabe['erklaerung']['strahlMitmach']> {
   const gn = Math.max(2, Math.min(n, 12))
@@ -1631,7 +1659,7 @@ export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         stufe,
         frage: `Wie viele ${w.pl} sind ${bruch(1, d)} von ${n} ${w.dat}?`,
         bild: { svg: mengeSvg(art, n), alt: `${n} ${w.pl} in ${n <= 6 ? 'einer Reihe' : 'zwei Reihen'}.` },
-        antworten: [{ text: String(m), feedback: `Richtig! ${n} ${w.pl} in ${d} gleiche Gruppen geteilt ergibt ${mText} in jeder Gruppe. ${bruch(1, d)} von ${n} ${m === 1 ? 'ist' : 'sind'} ${m}.` }],
+        antworten: [{ text: String(m), feedback: `${bruch(1, d)} von ${n}: ${n} : ${d} = ${m}. Das ${m === 1 ? 'ist' : 'sind'} ${mText}.` }],
         richtig: 0,
         mischen: false,
         zahl: {
@@ -1640,10 +1668,10 @@ export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           nenner: d,
           restZahl: rest,
           rueck: {
-            gesamt: `Das sind alle ${n} ${w.pl}. Gesucht ist nur eine Gruppe.`,
-            nenner: `Das ist die Anzahl Gruppen. Gesucht: Wie viele ${w.pl} liegen in einer Gruppe?`,
-            rest: rest !== m && rest !== d ? `Das sind die übrigen ${w.pl}. Gesucht ist eine Gruppe.` : '',
-            sonst: `Teile ${n} ${w.pl} in ${d} Gruppen. Wie viele liegen in einer?`,
+            gesamt: `Das sind alle ${n} ${w.pl}.`,
+            nenner: `Das ist die Anzahl der Gruppen.`,
+            rest: rest !== m && rest !== d ? `Das sind die übrigen ${w.pl}.` : '',
+            sonst: `Teile ${n} ${w.pl} in ${d} gleiche Gruppen.`,
           },
         },
         hinweise: [
@@ -1652,6 +1680,7 @@ export function bruchMengeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           `Rechne: ${n} geteilt durch ${d}.`,
         ],
         erklaerung: {
+          mengeMitmach: mengeMitmach(art, n, d),
           schritte: [
             {
               titel: 'So geht es',

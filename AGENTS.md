@@ -33,6 +33,12 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Zahlen höchstens 20.** Nur Figurenformen mit kleinem Zuwachs (+2 oder +3), keine Sechsecke. Höchstens Figur 6.
 - Der Check-In darf ein Kind nicht entmutigen: Die ersten Fragen sind lösbar, «Weiss ich nicht» bleibt möglich.
 
+## Rückmeldungen und Hinweise
+- **Kurz und nur das Nötige.** Eine Rückmeldung sagt nur, was bei dieser Antwort falsch ist (oder was richtig ist) und wie man es richtig macht. Keine Zusatzbemerkungen, keine wiederholte Regel, keine Wiederholung der Antwort. Ein Kind soll nie mehr lesen müssen, als es braucht.
+- Kein «Richtig!» oder «Nicht ganz.» am Anfang des Textes, wenn die Überschrift das schon sagt.
+- Die Begriffe (Zähler, Nenner usw.) kommen vor, wo sie zur Rückmeldung gehören.
+- Kommt eine Meldung nur in einem Fall, in dem das Kind nichts falsch gemacht hat (zum Beispiel schon fertig gezählt), dann gibt es gar keine Meldung.
+
 ## Erklärungen (Karten mit Bild und Animation)
 - **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.
 - **Eine Erklärung erklärt nur das Lernziel ihrer Vorlage**, nichts Fremdes (zum Beispiel kein «Punkt vor Strich» bei «Zahl einsetzen»). Zuerst überlegen, wie ein Kind es versteht und wie eine Lehrperson es erklären würde.
