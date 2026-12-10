@@ -19,13 +19,13 @@ const drucken = () => window.print()
 
 <template>
   <div class="zbw">
-    <ZusammenfassungInhalt :lernziel="lernziel" :aktiv="aktiv" />
-  <nav class="zb__nav zb__keindruck" aria-label="Zusammenfassung durchblättern">
-    <button type="button" class="zb__pfeil" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
-    <span class="zb__punkte" aria-hidden="true"><i v-for="k in anzahl" :key="k" :class="{ 'zb__punkt--jetzt': k - 1 === aktiv }" /></span>
-    <button type="button" class="zb__pfeil" :disabled="aktiv === anzahl - 1" aria-label="Nächster Teil" @click="blaettern(1)">→</button>
-    <button type="button" class="zb__drucken" @click="drucken">Drucken</button>
-  </nav>
+    <button type="button" class="zb__pfeil zb__pfeil--links zb__keindruck" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
+    <ZusammenfassungInhalt class="zbw__inhalt" :lernziel="lernziel" :aktiv="aktiv" />
+    <button type="button" class="zb__pfeil zb__pfeil--rechts zb__keindruck" :disabled="aktiv === anzahl - 1" aria-label="Nächster Teil" @click="blaettern(1)">→</button>
+    <nav class="zb__nav zb__keindruck" aria-label="Zusammenfassung durchblättern">
+      <span class="zb__punkte" aria-hidden="true"><i v-for="k in anzahl" :key="k" :class="{ 'zb__punkt--jetzt': k - 1 === aktiv }" /></span>
+      <button type="button" class="zb__drucken" @click="drucken">Drucken</button>
+    </nav>
   </div>
   <!-- Druckfassung: liegt direkt im body, ist am Bildschirm unsichtbar und beim Drucken das Einzige, was man sieht -->
   <Teleport to="body">
@@ -34,14 +34,17 @@ const drucken = () => window.print()
 </template>
 
 <style scoped>
-.zbw { display: grid; gap: var(--abstand-3); width: 100%; }
+.zbw { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--abstand-3); width: 100%; }
+.zbw__inhalt { min-width: 0; }
+.zb__nav { grid-column: 1 / -1; }
 .zb__nav { display: flex; justify-content: center; align-items: center; gap: var(--abstand-3); }
 .zb__pfeil { width: 56px; height: 48px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 700; cursor: pointer; }
 .zb__pfeil:disabled { opacity: 0.35; cursor: default; }
 .zb__punkte { display: inline-flex; gap: 8px; }
+@media (max-width: 700px) { .zbw { gap: var(--abstand-2); } .zb__pfeil { width: 40px; } }
 .zb__punkte i { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-chip-rand); }
 .zb__punkte i.zb__punkt--jetzt { background: var(--aufg-gold-text); }
-.zb__drucken { margin-left: var(--abstand-3); height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-gold-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.zb__drucken { height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-gold-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 </style>
 
 <style>
