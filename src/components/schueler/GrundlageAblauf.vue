@@ -417,7 +417,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
       </template>
 
       <template v-else>
-        <div v-if="schritt.art === 'frage'" class="ga__wahl" :class="{ 'ga__wahl--zwei': schritt.optionen.length === 2 }" role="radiogroup" :aria-label="schritt.frage">
+        <div v-if="schritt.art === 'frage'" class="ga__wahl" role="radiogroup" :aria-label="schritt.frage">
           <button
             v-for="(o, k) in schritt.optionen"
             :key="k"
@@ -521,8 +521,9 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__satz--neu { animation: ga-satz-ein 0.4s ease-out; }
 @keyframes ga-satz-ein { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ga__satz--neu { animation: none; } }
-.ga__wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 720px; }
-.ga__wahl--zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+.ga__wahl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 560px; margin: 0 auto; }
+/* Bei 3 oder 5 Antworten steht die letzte in der Mitte, so breit wie eine andere */
+.ga__wahl > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
 .ga__option {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
   display: flex; align-items: center; justify-content: center; gap: 14px; height: 72px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 12px;
@@ -581,7 +582,8 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
   .ga__oben { font-size: 24px; }
   .ga__oben--frage { font-size: 22px; }
   .ga__unten { font-size: 19px; }
-  .ga__wahl, .ga__wahl--zwei { grid-template-columns: 1fr; }
+  .ga__wahl { grid-template-columns: 1fr; }
+  .ga__wahl > :last-child:nth-child(odd) { width: 100%; }
   .ga__weiter, .ga__zweit { width: 100%; min-width: 0; }
 }
 </style>
