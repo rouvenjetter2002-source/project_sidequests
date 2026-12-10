@@ -278,8 +278,8 @@ const aufgabeFrage = computed(() => props.daten.frage)
             <span v-if="bruchUnten !== null" :key="`u${bruchUnten}`" class="feld__zahl feld__zahl--n">{{ bruchUnten }}</span>
             <span v-else class="feld__leer">?</span>
           </button>
-          <span class="etikett etikett--oben" :class="{ 'etikett--aus': !((schritt === 1 && alleGefaerbt) || (schritt === 2 && platziert.z)) }">Zähler</span>
-          <span class="etikett etikett--unten" :class="{ 'etikett--matt': schritt === 1, 'etikett--aus': !((schritt === 0 && alleGezaehlt) || schritt === 1 || (schritt === 2 && platziert.n)) }">Nenner</span>
+          <span class="etikett etikett--oben" :class="{ 'etikett--aus': !(schritt === 1 && alleGefaerbt) }">Zähler</span>
+          <span class="etikett etikett--unten" :class="{ 'etikett--matt': schritt === 1, 'etikett--aus': !((schritt === 0 && alleGezaehlt) || schritt === 1) }">Nenner</span>
         </div>
 
         <!-- Karte 4: Eingabe -->
@@ -333,9 +333,9 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .bs__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
 .bs__buehne { display: flex; align-items: center; justify-content: center; gap: 36px; flex-wrap: wrap; flex: 1; position: relative; }
-.bs__bildfeld { position: relative; flex: none; width: 250px; height: 250px; }
+.bs__bildfeld { --bf: 250px; position: relative; flex: none; width: var(--bf); height: var(--bf); margin-inline: calc(var(--bf) * -0.07); }
 .bs__bild { width: 100%; height: 100%; overflow: visible; }
-@media (min-width: 900px) { .bs__bildfeld { width: 290px; height: 290px; } }
+@media (min-width: 900px) { .bs__bildfeld { --bf: 290px; } }
 
 .stueck__form { fill: rgba(255, 255, 255, 0.94); stroke: var(--aufg-knopf-text); stroke-width: 4.5; stroke-linejoin: round; transition: fill 0.25s, stroke 0.25s, opacity 0.3s, filter 0.3s; }
 .stueck--gefaerbt .stueck__form { fill: var(--aufg-bild-orange); }
@@ -361,7 +361,7 @@ const aufgabeFrage = computed(() => props.daten.frage)
 
 /* Der Bruch */
 .bruch { position: relative; display: grid; grid-template-columns: auto; align-items: center; justify-items: center; row-gap: 6px; }
-.bruch--eingabe { grid-template-columns: auto auto; column-gap: 16px; }
+.bruch--eingabe { grid-template-columns: auto; }
 .feld { grid-column: 1; min-width: 96px; height: 78px; display: grid; place-items: center; border-radius: 14px; border: 3px dashed var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 56px; font-weight: 800; padding: 0; cursor: default; transition: border-color 0.2s, background 0.2s, transform 0.2s; }
 .feld:disabled { opacity: 1; }
 .feld--voll { border-style: solid; border-color: transparent; background: transparent; }
@@ -393,12 +393,12 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .bruch--eingabe .eingabe:first-of-type { grid-row: 1; }
 .bruch--eingabe .strich { grid-row: 2; }
 .bruch--eingabe .eingabe:nth-of-type(2) { grid-row: 3; }
-.pruefen { grid-column: 2; grid-row: 1 / 4; align-self: center; height: 56px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
+.pruefen { grid-column: 1; grid-row: 4; margin-top: 10px; height: 56px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .pruefen:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-antwort-a-kante); }
 
 /* Die zwei Karten zum Einsetzen */
 .karten { display: flex; flex-direction: column; gap: 12px; }
-.kk { min-width: 200px; padding: 14px 22px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); transition: transform 0.2s, opacity 0.3s, box-shadow 0.2s; animation: karte-hoch 0.5s ease-out both; }
+.kk { min-width: 200px; min-height: 58px; display: grid; place-items: center; text-align: center; padding: 10px 22px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); transition: transform 0.2s, opacity 0.3s, box-shadow 0.2s; animation: karte-hoch 0.5s ease-out both; }
 .kk--z { background: linear-gradient(180deg, var(--aufg-antwort-b-1), var(--aufg-antwort-b-2)); box-shadow: 0 4px 0 var(--aufg-antwort-b-kante); }
 .kk--n { background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); animation-delay: 0.1s; }
 .kk--an { transform: translateY(-5px) scale(1.06); box-shadow: 0 0 0 4px var(--aufg-antwort-e-1), 0 8px 0 rgba(0, 0, 0, 0.25); }
@@ -436,8 +436,8 @@ const aufgabeFrage = computed(() => props.daten.frage)
   .bs__karte { min-height: 0; }
   .bs__text { min-height: 0; }
   .bs__melde { min-height: 40px; }
-  .bs__buehne { gap: 18px; }
-  .bs__bildfeld { width: 210px; height: 210px; }
+  .bs__buehne { flex-direction: column; gap: 14px; }
+  .bs__bildfeld { --bf: 210px; }
   .feld, .bruch--eingabe .eingabe { min-width: 80px; width: 80px; height: 66px; font-size: 44px; }
   .etikett { font-size: 19px; height: 66px; margin-left: 12px; }
   .kk { min-width: 0; width: 100%; font-size: 20px; }
