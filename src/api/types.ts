@@ -396,7 +396,7 @@ export interface ErklaerungsErweiternMitmach {
 /** Addieren (a/n + b/n) oder Subtrahieren (a/n − b/n) mit gleichem Nenner. frage = andere Zahlen für die Mini-Frage. */
 export interface ErklaerungsRechnenMitmach {
   /** plus/minus: a/n ± b/n. mal: b-mal a/n. geteilt: a/n : b (a durch b teilbar). */
-  op: 'plus' | 'minus' | 'mal' | 'geteilt'
+  op: 'plus' | 'minus' | 'mal' | 'geteilt' | 'schnitt'
   n: number
   a: number
   b: number

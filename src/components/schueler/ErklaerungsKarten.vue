@@ -11,6 +11,7 @@ import ZahlenstrahlErklaerung from './ZahlenstrahlErklaerung.vue'
 import MengeErklaerung from './MengeErklaerung.vue'
 import ErweiternErklaerung from './ErweiternErklaerung.vue'
 import AddierenErklaerung from './AddierenErklaerung.vue'
+import SchnittErklaerung from './SchnittErklaerung.vue'
 import FlaecheErklaerung from './FlaecheErklaerung.vue'
 import WahlErklaerung from './WahlErklaerung.vue'
 import UmwandelnErklaerung from './UmwandelnErklaerung.vue'
@@ -141,6 +142,7 @@ const UMFANG = 2 * Math.PI * 15
   <UmwandelnErklaerung v-else-if="mitmachen && erklaerung.umwandelnMitmach" :daten="erklaerung.umwandelnMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <WahlErklaerung v-else-if="mitmachen && erklaerung.wahlMitmach" :daten="erklaerung.wahlMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <FlaecheErklaerung v-else-if="mitmachen && erklaerung.flaecheMitmach" :daten="erklaerung.flaecheMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
+  <SchnittErklaerung v-else-if="mitmachen && erklaerung.rechnenMitmach?.op === 'schnitt'" :daten="erklaerung.rechnenMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <AddierenErklaerung v-else-if="mitmachen && erklaerung.rechnenMitmach" :daten="erklaerung.rechnenMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <div v-else class="erk">
     <div class="erk__kopf">

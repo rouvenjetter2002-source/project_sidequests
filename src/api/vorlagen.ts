@@ -359,7 +359,15 @@ export function mitMalTeilenMitmach(liste: Aufgabe[], op: 'mal' | 'geteilt'): Au
   const beispiele = op === 'mal' ? RECHNEN_MAL : RECHNEN_GETEILT
   return liste.map((x, index) => {
     const q = x.erklaerung.schritte.map((st) => st.addieren).find((e) => e && (op === 'mal' ? e.mal !== undefined : e.durch !== undefined))
-    if (op === 'geteilt' && q && q.a === 1) return x
+    if (op === 'geteilt' && q && q.a === 1) {
+      /* Zähler 1: jedes Teil wird in k Stücke geschnitten, 1/n : k = 1/(n ⋅ k) */
+      const SCHNITT: [number, number][] = [[3, 2], [4, 2], [3, 3], [5, 2], [4, 3], [6, 2]]
+      const sk = q.durch!
+      const [sn, skk] = q.n >= 3 && q.n <= 6 && sk >= 2 && sk <= 3 ? [q.n, sk] : SCHNITT[index % SCHNITT.length]
+      const sandere = SCHNITT.filter(([fn, fk]) => !(fn === sn && fk === skk))
+      const [fn, fk] = sandere[(index + sn) % sandere.length]
+      return { ...x, erklaerung: { ...x.erklaerung, rechnenMitmach: { op: 'schnitt' as const, n: sn, a: 1, b: skk, frage: { n: fn, a: 1, b: fk } } } }
+    }
     const k = q ? (op === 'mal' ? q.mal! : q.durch!) : 0
     const gueltig = q && q.n >= 4 && q.n <= 9 && k >= 2 && k <= 4 && q.a >= 1 && (op === 'mal' ? q.a * k < q.n : q.a % k === 0 && q.a < q.n)
     const [n, a, b] = gueltig ? [q.n, q.a, k] : beispiele[index % beispiele.length]
@@ -391,6 +399,26 @@ const TEILEN_BEISPIELE: [number, number, number][] = [[7, 6, 2], [8, 6, 3], [9, 
 export function mitTeilenBruchMitmach(liste: Aufgabe[]): Aufgabe[] {
   return liste.map((x, index) => {
     const r = x.erklaerung.schritte.map((st) => st.rechnen).find((e) => e && e.szene === 'kehr' && e.a && e.b)
+    if (r && r.a && r.b && r.a.n !== r.b.n) {
+      /* Ungleiche Nenner: zuerst gleichnennerig machen, dann «wie oft passt er hinein?» */
+      const karte = (titel: string, satz: string, optionen: string[], richtig: number, tipp: string, erklaerung: string) => ({ titel, satz, optionen, richtig, tipp, erklaerung })
+      const f = r.b.n / r.a.n
+      const ok = Number.isInteger(f) && f >= 2 && r.b.n <= 12 && (r.a.z * f) % r.b.z === 0 && r.b.z >= 1
+      const [n1, z1, n2, z2] = ok ? [r.a.n, r.a.z, r.b.n, r.b.z] : [2, 1, 6, 1]
+      const ff = n2 / n1
+      const zz = z1 * ff
+      const k = zz / z2
+      const opt = [...new Set([k, zz, k + 1, k + 2])].slice(0, 3).map(String)
+      const drehe = index % 3
+      const optR = opt.map((_, i) => opt[(i + drehe) % 3])
+      const richtigR = optR.indexOf(String(k))
+      const karten = [
+        karte('Was machst du zuerst?', `${z1}/${n1} : ${z2}/${n2}`, ['Beide Brüche gleichnennerig machen', 'Die Zähler teilen', 'Die Nenner teilen'], 0, 'Nur gleiche Teile kann man zählen.', `${z1}/${n1} = ${zz}/${n2}. Jetzt rechnest du ${zz}/${n2} : ${z2}/${n2}.`),
+        karte(`Wie oft passt ${z2}/${n2} in ${zz}/${n2}?`, `${zz}/${n2} : ${z2}/${n2}`, optR, richtigR, 'Teile die Zähler: Wie oft passt der kleine Zähler in den grossen?', `${zz} : ${z2} = ${k}. Es passt ${k}-mal.`),
+        karte('Jetzt du!', '1/2 : 1/6', ['2', '3', '6'], 1, 'Erweitere 1/2 auf Sechstel.', '1/2 = 3/6. Dann 3/6 : 1/6 = 3.'),
+      ]
+      return { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } }
+    }
     const gueltig = r && r.a && r.b && r.a.n === r.b.n && r.a.n <= 9 && r.a.z < r.a.n && r.b.z >= 2 && r.a.z % r.b.z === 0
     const [n, a, b] = gueltig ? [r!.a!.n, r!.a!.z, r!.b!.z] : TEILEN_BEISPIELE[index % TEILEN_BEISPIELE.length]
     const andere = TEILEN_BEISPIELE.filter(([fn, fa, fb]) => !(fn === n && fa === a && fb === b))

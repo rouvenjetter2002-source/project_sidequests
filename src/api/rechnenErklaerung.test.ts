@@ -43,13 +43,40 @@ describe('Mitmach-Erklärung zu Bruch mal Zahl und Bruch geteilt durch Zahl', ()
     }
   })
   it('geteilt: Zähler durch Zahl teilbar', () => {
-    const alle = aufgabenPool.filter((a) => a.vorlage === 'teilen-ganze-bild' && a.erklaerung.rechnenMitmach)
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'teilen-ganze-bild' && a.erklaerung.rechnenMitmach && a.erklaerung.rechnenMitmach.op === 'geteilt')
     expect(alle.length).toBeGreaterThan(0)
     for (const a of alle) {
       const m = a.erklaerung.rechnenMitmach!
       for (const x of [m, m.frage]) {
         expect(x.a % x.b).toBe(0)
         expect(x.a).toBeLessThan(x.n)
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung zu Zähler 1 geteilt durch Zahl und ungleiche Nenner', () => {
+  it('schnitt: Zähler 1, kleine Zahlen', () => {
+    const alle = aufgabenPool.filter((a) => a.erklaerung.rechnenMitmach?.op === 'schnitt')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const m = a.erklaerung.rechnenMitmach!
+      for (const x of [m, m.frage]) {
+        expect(x.a).toBe(1)
+        expect(x.b).toBeGreaterThanOrEqual(2)
+        expect(x.n * x.b).toBeLessThanOrEqual(18)
+      }
+    }
+  })
+  it('ungleiche Nenner: drei Karten, richtige Antwort vorhanden', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage?.startsWith('teilen-bruch') && a.erklaerung.wahlMitmach)
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const k = a.erklaerung.wahlMitmach!.karten
+      expect(k).toHaveLength(3)
+      for (const c of k) {
+        expect(new Set(c.optionen).size).toBe(c.optionen.length)
+        expect(c.optionen[c.richtig]).toBeTruthy()
       }
     }
   })
@@ -79,6 +106,7 @@ describe('Mitmach-Erklärung zu Bruch durch Bruch', () => {
       const alle = aufgabenPool.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
+        if (a.erklaerung.wahlMitmach) continue
         const m = a.erklaerung.teilenMitmach!
         for (const x of [m, m.frage]) {
           expect(x.b).toBeGreaterThanOrEqual(2)
