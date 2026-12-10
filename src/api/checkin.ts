@@ -76,17 +76,29 @@ const mittel = (z: Zufall): CheckInFrage[] => {
 }
 
 /* Leicht (für C-Schüler): nur Quadrate und Dreiecke, alle Zahlen höchstens 20, keine Buchstaben, kurze Texte.
-   Nur die Lernziele A und B, je 2 Fragen. Rechnungen stehen immer als Zeichen («4 ⋅ 3 + 1»), nie in Worten.
+   Nur die Lernziele A und B, je 3 Fragen. Rechnungen stehen immer als Zeichen («4 ⋅ 3 + 1»), nie in Worten.
    Wahlfragen haben 4 Antworten. Jede falsche Antwort ist ein anderer typischer Fehler, keine ist auf den ersten Blick falsch.
    Reihenfolge: leicht anfangen, langsam steigen. Jede Person bekommt andere Aufgaben (Form, Figurnummern, Reihenfolge der Antworten). */
 const leicht = (z: Zufall): CheckInFrage[] => {
   /* Jede Frage hat ihre eigene Folge, auch mit anderen Zahlen: Weiterführen (Frage 1 und 2) mit Treppe, Zickzack oder Rechtecken, Rechnung (Frage 3 und 4) mit Quadraten und Dreiecken */
-  const [f1, f2] = mische<HoelzchenForm>(z, WEITER_FORMEN)
+  const [f1, f2, f5] = mische<HoelzchenForm>(z, WEITER_FORMEN)
   const [f3, f4] = mische<HoelzchenForm>(z, TERM_FORMEN)
+  const f6 = f3 === f4 ? f3 : f4 === 'quadrate' ? 'dreiecke' : 'quadrate'
   const w1 = hoelzchenZuwachs(f1)
   const w2 = hoelzchenZuwachs(f2)
   const w3 = hoelzchenZuwachs(f3)
   const w4 = hoelzchenZuwachs(f4)
+  const w5 = hoelzchenZuwachs(f5)
+  /* 3 (Lernziel A). Zahlenfolge ohne Bild: Wie viele Hölzchen hat die nächste Figur? Falsch: eins zu wenig, eins zu viel, zwei zu viel */
+  const zahlen5 = [1, 2, 3].map((k) => hoelzchenAnzahl(f5, k))
+  const c5 = hoelzchenAnzahl(f5, 4)
+  const letzte5 = zahlen5[2]
+  const antworten5 = mische(z, [c5, c5 - 1, c5 + 1, c5 + 2])
+  /* 6 (Lernziel B). Die Rechnung zu einer Figur mit gegebenen Gruppen. Falsch: das graue Hölzchen vergessen, plus statt mal, falsche Gruppenzahl */
+  const w6 = hoelzchenZuwachs(f6)
+  const n6 = zwischen(z, 3, 5)
+  const richtig6 = `${n6}\u00a0⋅\u00a0${w6}\u00a0+\u00a01`
+  const antworten6 = mische(z, [richtig6, `${n6}\u00a0⋅\u00a0${w6}`, `${n6}\u00a0+\u00a0${w6}\u00a0+\u00a01`, `${n6 - 1}\u00a0⋅\u00a0${w6}\u00a0+\u00a01`])
   /* 1. Figur legen (4 oder 5) */
   const n1 = zwischen(z, 4, 5)
   /* 2. Wie viele Hölzchen hat Figur 5 oder 6? Falsch: die Figur davor, die Figur danach, eins zu wenig */
@@ -113,6 +125,13 @@ const leicht = (z: Zufall): CheckInFrage[] => {
       weg: `Figur ${n2} hat ${c2}. Immer +${w2}.`,
     },
     {
+      id: 'l5',
+      lernziel: A,
+      text: `Die Hölzchen einer Folge: ${zahlen5.join(', ')}, … Wie viele Hölzchen hat die nächste Figur?`,
+      wahl: { antworten: antworten5.map(String), richtig: antworten5.indexOf(c5) },
+      weg: `${zahlen5.join(' → ')}: immer +${w5}. Darum ${letzte5} + ${w5} = ${c5}.`,
+    },
+    {
       id: 'l3',
       lernziel: B,
       text: `Figur ${n3}: ${n3}\u00a0⋅\u00a0${w3}\u00a0+\u00a01. Wie viele Hölzchen sind das?`,
@@ -127,6 +146,14 @@ const leicht = (z: Zufall): CheckInFrage[] => {
       reihe: { form: f4, bis: 3, gruppen: true, anzahl: false },
       wahl: { antworten: antworten4, richtig: antworten4.indexOf(richtig4) },
       weg: `Figur ${n4} hat ${n4} Gruppen mit je ${w4} Hölzchen, dazu 1 graues Hölzchen: ${n4} ⋅ ${w4} + 1.`,
+    },
+    {
+      id: 'l6',
+      lernziel: B,
+      text: `Figur ${n6} hat ${n6} Gruppen mit je ${w6} Hölzchen und 1 graues Hölzchen. Welche Rechnung passt?`,
+      reihe: { form: f6, bis: 3, gruppen: true, anzahl: false },
+      wahl: { antworten: antworten6, richtig: antworten6.indexOf(richtig6) },
+      weg: `${n6} Gruppen mit je ${w6} Hölzchen: ${n6} ⋅ ${w6}. Dazu das graue Hölzchen: + 1.`,
     },
   ]
 }
