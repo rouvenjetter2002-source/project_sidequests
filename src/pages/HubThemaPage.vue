@@ -310,16 +310,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
     <p v-else-if="!kurs || !thema" class="leise">Dieses Thema gibt es nicht.</p>
 
     <template v-else>
-<<<<<<< HEAD
-      <div class="kopf">
-        <h1>
-          <span class="punkt" :style="{ '--kurs-farbe': farbPunkt(kurs.farbe) }" aria-hidden="true" />
-          {{ thema.name }}
-        </h1>
-        <AppButton v-if="!bearbeitung" text="Neue Aufgabe" icon="plus" @click="neu" />
-      </div>
-=======
-      <header class="held" :style="{ '--kurs-farbe': `var(--kurs-${kurs.farbe}-2)` }">
+      <header class="held" :style="{ '--kurs-farbe': farbPunkt(kurs.farbe) }">
         <div>
           <h1>{{ thema.name }}</h1>
           <p class="leise">{{ aufgaben.length === 1 ? '1 Aufgabe' : `${aufgaben.length} Aufgaben` }}</p>
@@ -337,7 +328,6 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
           />
         </div>
       </header>
->>>>>>> origin/main
 
       <HubAufgabeEditor
         v-if="bearbeitung"
