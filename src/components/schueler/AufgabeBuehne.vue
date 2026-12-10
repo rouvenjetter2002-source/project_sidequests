@@ -134,6 +134,9 @@ const mischung = ref(1)
 const linie = ref<number | null>(null)
 /** Abstand zur Zielstelle, wird beim Laufen von (Start - Ziel) auf 0 gezogen */
 const versatz = ref({ x: 0, y: 0 })
+/** Nur beim Fliegen: zusätzliche Höhe (Bildschirmpunkte) und Höhe der Füsse über dem Boden (0 bis 1, für den Schatten) */
+const hebung = ref(0)
+const luft = ref<number | null>(null)
 let laufRaf = 0
 watch(
   () => props.position,
@@ -162,6 +165,8 @@ watch(
         linie.value = null
         versatz.value = { x: 0, y: 0 }
         laufX.value = null
+        hebung.value = 0
+        luft.value = null
         geht.value = false
         mischung.value = 1
         emit('angekommen')
@@ -173,6 +178,10 @@ watch(
       frame.value = plan.frames[i]
       mischung.value = plan.mischung ? plan.mischung[Math.min(i, plan.mischung.length - 1)] : i < UEBERGANG ? (i + 1) / (UEBERGANG + 1) : 1
       linie.value = fertig
+      const bildzuPx = (FIGUR_ANZEIGE.value * mass.value) / a.hoehe
+      const zwischen = (w: number[]) => w[i] + ((w[i + 1] ?? w[i]) - w[i]) * f
+      hebung.value = plan.hebung ? zwischen(plan.hebung) * bildzuPx : 0
+      luft.value = plan.boden ? Math.min(1, zwischen(plan.boden) / (a.hoehe * 0.6)) : null
       if (handy) laufX.value = von.x + (nach.x - von.x) * fertig
       else versatz.value = { x: dx * (1 - fertig), y: dy * (1 - fertig) }
       laufRaf = requestAnimationFrame(takt)
@@ -228,7 +237,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       <template v-for="(seg, i) in segmente" :key="i">
         <!-- Maske: die weisse Punktlinie wächst im selben Takt wie die Farblinie und die Katze -->
         <mask :id="`lauf-${i}`" maskUnits="userSpaceOnUse" x="0" y="0" :width="weltBreite" :height="viewHoehe">
-          <path :d="seg.d" pathLength="1" fill="none" stroke="#fff" stroke-width="40" stroke-dasharray="1" :stroke-dashoffset="linie !== null && i === position ? 1 - linie : 0" />
+          <path :d="seg.d" pathLength="1" fill="none" stroke="#fff" stroke-width="40" stroke-dasharray="1 2" :stroke-dashoffset="linie !== null && i === position ? 1 - linie : 0" />
         </mask>
         <path :d="seg.d" pathLength="1" class="weg weg--farbe" :class="seg.status ? `weg--${seg.status}` : i === position && i > 0 ? 'weg--aktuell' : ''" :style="linie !== null && i === position ? { strokeDashoffset: 1 - linie, transition: 'stroke 0.45s ease, stroke-opacity 0.45s ease' } : undefined" />
         <path :d="seg.d" pathLength="1" class="weg weg--farbe-punkte" :class="seg.status ? `weg--${seg.status}-punkte` : i === position && i > 0 ? 'weg--aktuell-punkte' : ''" :mask="`url(#lauf-${i})`" :style="linie !== null && i === position ? { transition: 'none' } : undefined" />
@@ -258,7 +267,9 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
       </g>
     </svg>
 
-    <div v-if="anim" class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_ANZEIGE * (1 - anim.unten) - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y}px)` }">
+    <div v-if="anim" class="figur" :style="{ left: `${figurX}px`, top: `${(figurPunkt.y - FIGUR_ANZEIGE * (1 - anim.unten) - (istHandy ? -2 : -8)) * mass}px`, transform: `translate(calc(-50% + ${versatz.x}px), ${versatz.y - hebung}px)` }">
+      <!-- Schatten am Boden, solange die Figur fliegt: je höher, desto kleiner und blasser -->
+      <span v-if="luft !== null" class="figur__schatten" :style="{ transform: `translate(-50%, ${hebung}px) scale(${1 - luft * 0.45})`, opacity: Math.min(1, luft * 8) * (1 - luft * 0.4) }" />
       <FigurLaeufer :anim="anim" :hoehe="FIGUR_ANZEIGE * mass" :frame="frame" :mix="mischung" />
     </div>
 
@@ -321,7 +332,7 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 .weg--rand { stroke: var(--aufg-weg-rand); stroke-width: 44; }
 .weg--flaeche { stroke: var(--aufg-weg-flaeche); stroke-width: 38; }
 .weg--punkte { stroke: var(--aufg-weg-punkte); stroke-width: 3; stroke-dasharray: 3 14; }
-.weg--farbe { stroke-width: 38; stroke-dasharray: 1; stroke-dashoffset: 1; stroke: transparent; transition: stroke-dashoffset 0.7s ease-out, stroke 0.45s ease, stroke-opacity 0.45s ease; }
+.weg--farbe { stroke-width: 38; stroke-dasharray: 1 2; stroke-dashoffset: 1; stroke: transparent; transition: stroke-dashoffset 0.7s ease-out, stroke 0.45s ease, stroke-opacity 0.45s ease; }
 /* Hier bist du gerade: erst grau, nach der Antwort wird das Stück grün oder rot */
 .weg--farbe.weg--aktuell { stroke: var(--aufg-weg-grau); stroke-opacity: 0.7; stroke-dashoffset: 0; }
 .weg--farbe.weg--richtig { stroke: var(--aufg-weg-gruen); stroke-opacity: 0.5; stroke-dashoffset: 0; }
@@ -360,6 +371,16 @@ const figurX = computed(() => (istHandy.value ? (laufX.value ?? figurPunkt.value
 .figur {
   position: absolute;
   transform: translateX(-50%);
+}
+.figur__schatten {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  width: 46%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--aufg-flug-schatten), transparent);
+  pointer-events: none;
 }
 .buehne--schlicht { background: var(--aufg-buehne-schlicht); }
 @media (prefers-reduced-motion: reduce) {
