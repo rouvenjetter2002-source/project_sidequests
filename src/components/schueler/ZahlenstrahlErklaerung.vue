@@ -67,12 +67,7 @@ function abschnittTippen(i: number) {
     gezaehlt.value = [...gezaehlt.value, i]
     if (alleGezaehlt.value) feiern()
   } else if (schritt.value === 1) {
-    if (i < bisPunkt.value) return
-    if (i >= props.daten.z) {
-      wackeln(i)
-      meldung.value = 'Der Punkt liegt schon vorher. Zähle nur bis zum Punkt.'
-      return
-    }
+    if (i < bisPunkt.value || alleBisPunkt.value) return
     if (i > bisPunkt.value) {
       wackeln(i)
       meldung.value = 'Starte bei der 0 und zähle der Reihe nach.'
@@ -85,7 +80,7 @@ function abschnittTippen(i: number) {
 function strichTippen(i: number) {
   if (schritt.value > 1) return
   wackeln(-1 - i)
-  meldung.value = 'Das ist ein Strich. Tippe auf die Abschnitte dazwischen.'
+  meldung.value = 'Tippe auf die Abschnitte, nicht auf die Striche.'
 }
 function taste(e: KeyboardEvent, i: number) {
   if (e.key === 'Enter' || e.key === ' ') {
@@ -121,9 +116,9 @@ function pruefen() {
     return
   }
   if (z === nn && n === zz) rueckmeldung.value = 'Fast! Der Zähler steht oben, der Nenner unten.'
-  else if (n === nn) { rueckmeldung.value = 'Der Nenner stimmt. Zähle die Abschnitte vom Start 0 bis zum Punkt: Das ist der Zähler.'; hilfe.value = 'punkt' }
-  else if (z === zz) { rueckmeldung.value = 'Der Zähler stimmt. Zähle alle Abschnitte zwischen 0 und 1, nicht die Striche: Das ist der Nenner.'; hilfe.value = 'alle' }
-  else { rueckmeldung.value = 'Zähle zuerst alle Abschnitte zwischen 0 und 1, nicht die Striche. Das ist der Nenner und kommt nach unten.'; hilfe.value = 'alle' }
+  else if (n === nn) { rueckmeldung.value = 'Der Nenner stimmt. Zähle die Abschnitte von 0 bis zum Punkt (Zähler).'; hilfe.value = 'punkt' }
+  else if (z === zz) { rueckmeldung.value = 'Der Zähler stimmt. Der Nenner zählt alle Abschnitte, nicht die Striche.'; hilfe.value = 'alle' }
+  else { rueckmeldung.value = 'Zähle alle Abschnitte, nicht die Striche: Das ist der Nenner.'; hilfe.value = 'alle' }
 }
 
 function zurueck() {
@@ -190,7 +185,7 @@ const fq = computed(() => props.daten.frage)
         <p v-else-if="schritt === 1 && !alleBisPunkt" class="zs__satz">Starte bei der 0 und tippe die Abschnitte bis zum roten Punkt an.</p>
         <p v-else-if="schritt === 1" class="zs__satz zs__satz--rein">Der Punkt liegt nach <b class="z">{{ daten.z }} {{ daten.z === 1 ? 'Abschnitt' : 'Abschnitten' }}</b>. Das ist der <b class="z">Zähler</b>: So schreibst du {{ daten.z }}/{{ daten.n }}.</p>
         <p v-else-if="ergebnis === 'offen'" class="zs__satz">Welcher Bruch ist markiert? Schreibe Zähler und Nenner.</p>
-        <p v-else-if="ergebnis === 'richtig'" class="zs__satz zs__satz--rein zs__satz--ok"><b>Richtig!</b> Der Nenner {{ fq.n }} zählt alle Abschnitte, der Zähler {{ fq.z }} die Abschnitte bis zum Punkt: {{ fq.z }}/{{ fq.n }}.</p>
+        <p v-else-if="ergebnis === 'richtig'" class="zs__satz zs__satz--rein zs__satz--ok"><b>Richtig!</b> Nenner {{ fq.n }} (alle Abschnitte), Zähler {{ fq.z }} (bis zum Punkt): {{ fq.z }}/{{ fq.n }}.</p>
         <p v-else class="zs__satz zs__satz--rein zs__satz--loesung">Der Zahlenstrahl hat <b class="n">{{ fq.n }} Abschnitte</b>: Das ist der Nenner. Der Punkt liegt nach <b class="z">{{ fq.z }} {{ fq.z === 1 ? 'Abschnitt' : 'Abschnitten' }}</b>: Das ist der Zähler. Richtig ist <b>{{ fq.z }}/{{ fq.n }}</b>.</p>
         <div class="zs__melde" aria-live="polite">
           <p v-if="meldung" :key="meldung" class="zs__meldung">{{ meldung }}</p>
