@@ -76,9 +76,21 @@ const erreicht = (z: LernenZeile | undefined, l: Lektion) => zieleVon(z, l).filt
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
     <p v-else-if="lektionen.length === 0" class="leise">Es gibt noch keine Lektionen.</p>
     <template v-else>
+      <div class="legende">
+        <ul class="legende__liste" aria-label="Bedeutung der Punkte">
+          <li class="ziel ziel--gut"><span class="ziel__punkt" aria-hidden="true" />sitzt</li>
+          <li class="ziel ziel--fast"><span class="ziel__punkt" aria-hidden="true" />fast</li>
+          <li class="ziel ziel--noch"><span class="ziel__punkt" aria-hidden="true" />noch nicht</li>
+          <li class="ziel ziel--offen"><span class="ziel__punkt" aria-hidden="true" />noch nicht gemacht</li>
+        </ul>
+        <p class="legende__text">Nach der Lernkontrolle zählt ihr Ergebnis, vorher das Ergebnis des Check-Ins.</p>
+      </div>
       <AppAufklapp titel="Mathe" zusatz="1 Thema" offen>
         <AppAufklapp titel="Terme und Variablen" :zusatz="lektionen.length === 1 ? '1 Lektion' : `${lektionen.length} Lektionen`" :ebene="2" offen>
           <AppAufklapp v-for="l in lektionen" :key="l.id" :titel="l.name" :zusatz="`${kinderAnzahl(l)} von ${kinder.length} Kindern gestartet`" :ebene="2">
+            <template #kopf>
+              <span class="balken" aria-hidden="true"><span class="balken__fuellung" :style="{ width: `${kinder.length ? (kinderAnzahl(l) / kinder.length) * 100 : 0}%` }" /></span>
+            </template>
             <AppTable :spalten="spalten" :zeilen="zeilen" zeilen-key="id" :beschriftung="`${l.name}: Lernstand der Klasse ${klasse.name}`" leer-text="In dieser Klasse sind noch keine Kinder.">
               <template #zelle-niveau="{ zeile }">{{ niveauName(zeileVon((zeile as { id: string }).id, l)) }}</template>
               <template #zelle-stand="{ zeile }">{{ lernenStandText(zeileVon((zeile as { id: string }).id, l)) }}</template>
@@ -105,7 +117,6 @@ const erreicht = (z: LernenZeile | undefined, l: Lektion) => zieleVon(z, l).filt
           </AppAufklapp>
         </AppAufklapp>
       </AppAufklapp>
-      <p class="leise klein">Ein grüner Punkt heisst «sitzt», gelb «fast», rot «noch nicht». Nach der Lernkontrolle zählt ihr Ergebnis, vorher das Ergebnis des Check-Ins. Ein grauer Punkt heisst, dass das Lernziel noch nicht gemacht wurde.</p>
     </template>
   </section>
 </template>
@@ -134,6 +145,45 @@ const erreicht = (z: LernenZeile | undefined, l: Lektion) => zieleVon(z, l).filt
   display: flex;
   gap: var(--abstand-2);
   color: var(--farbe-fehler);
+}
+
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-2) var(--abstand-5);
+}
+
+.legende__liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-2) var(--abstand-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.legende__text {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+}
+
+.balken {
+  display: block;
+  width: var(--balken-breite);
+  height: var(--abstand-2);
+  border-radius: var(--radius-rund);
+  background: var(--farbe-linie);
+  overflow: hidden;
+}
+
+.balken__fuellung {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--farbe-akzent);
 }
 
 .anzahl {

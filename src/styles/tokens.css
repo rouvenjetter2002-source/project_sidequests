@@ -118,6 +118,7 @@
   --ebene-kopf: 30;
   --dauer-mittel: 180ms;
   --anheben: -2px;
+  --balken-breite: 8rem;
   --farbe-fehler-sanft: rgba(255, 107, 120, 0.12);
 
   /* Lehrer-Hub: Kacheln der Klassen */

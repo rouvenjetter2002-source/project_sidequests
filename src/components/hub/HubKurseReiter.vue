@@ -183,9 +183,10 @@ h2:not(.titel-oben) {
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   list-style: none;
 }
 

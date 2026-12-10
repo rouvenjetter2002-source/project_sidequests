@@ -19,15 +19,17 @@ withDefaults(defineProps<{ titel: string; zusatz?: string; offen?: boolean; eben
 
 <style scoped>
 .aufklapp {
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   min-width: 0;
 }
 
 .aufklapp--2 {
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--farbe-zeile-hover);
+  box-shadow: none;
 }
 
 .aufklapp__kopf {
@@ -50,7 +52,7 @@ withDefaults(defineProps<{ titel: string; zusatz?: string; offen?: boolean; eben
 }
 
 .aufklapp__kopf:hover {
-  background: var(--farbe-flaeche-hover);
+  background: var(--farbe-zeile-hover);
   border-radius: inherit;
 }
 
@@ -68,6 +70,7 @@ withDefaults(defineProps<{ titel: string; zusatz?: string; offen?: boolean; eben
 .aufklapp__titel {
   font-size: var(--text-gross);
   font-weight: var(--gewicht-fett);
+  letter-spacing: var(--buchstaben-titel);
 }
 
 .aufklapp--2 .aufklapp__titel {
