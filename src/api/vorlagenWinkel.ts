@@ -1768,7 +1768,264 @@ export function konstruktionRechnenAufgaben(themaId: string, stufe: Stufe): Aufg
   return ergebnis
 }
 
-/** Alle Aufgaben des Themas (bisher Level 1 bis 6) */
+/* ---------------- Level 7: Dreiecke konstruieren und besondere Kreise ---------------- */
+
+const DREIECK_KONSTRUIEREN_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Drei Seiten', text: 'Lege drei Stäbe zu einem Dreieck. Das klappt nur, wenn die zwei kürzeren Stäbe zusammen länger sind als der längste. Sonst kommen sie oben nicht zusammen.', bild: null },
+    { titel: 'Genug Angaben', text: 'Ein Dreieck ist eindeutig, wenn du drei passende Angaben hast: drei Seiten, zwei Seiten mit dem Winkel dazwischen oder eine Seite mit den beiden Winkeln daran.', bild: null },
+    { titel: 'Nur Winkel reichen nicht', text: 'Kennst du nur die drei Winkel, gibt es kleine und grosse Dreiecke mit genau diesen Winkeln. Die Grösse ist dann nicht festgelegt.', bild: null },
+  ],
+  merkeTitel: 'Dreiecke konstruieren',
+  merke: 'Zwei kürzere Seiten zusammen > längste Seite.\nEindeutig: 3 Seiten, 2 Seiten mit Winkel dazwischen, 1 Seite mit 2 Winkeln.\nNur 3 Winkel: Grösse fehlt.',
+  merkeBild: null,
+  kontrolle: null,
+}
+
+/**
+ * Vorlage «Gibt es ein Dreieck mit diesen Seiten?» (Lernziel w7-dreieck, 4 Antworten in fester Reihenfolge).
+ * Dreiecksungleichung. Typische Fehler: «mit drei Seiten geht es immer», gleich lang wird für möglich gehalten.
+ */
+export function dreiecksungleichungAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const tripel: [number, number, number][] = [
+    [3, 4, 5], [5, 5, 8], [4, 6, 7], [6, 7, 12], [2, 9, 10], [5, 8, 4],
+    [2, 3, 7], [3, 4, 9], [1, 5, 8], [4, 2, 10], [3, 3, 8],
+    [3, 4, 7], [5, 6, 11], [2, 8, 6], [4, 5, 9],
+  ]
+  tripel.forEach((t, i) => {
+    const s = [...t].sort((x, y) => x - y)
+    const kurz = s[0] + s[1]
+    const fall = kurz > s[2] ? 0 : kurz < s[2] ? 1 : 2
+    const rechnung = `Die zwei kürzeren Seiten: ${s[0]} cm + ${s[1]} cm = ${kurz} cm. Die längste Seite: ${s[2]} cm.`
+    const urteil = ['Die zwei kürzeren sind zusammen länger: Das Dreieck gibt es.', 'Die zwei kürzeren sind zusammen zu kurz: Sie kommen nicht zusammen.', 'Die zwei kürzeren sind genau so lang wie die längste: Das «Dreieck» wird ganz flach, eine Linie.'][fall]
+    const antworten = [
+      'Ja, die zwei kürzeren Seiten sind zusammen länger als die längste.',
+      'Nein, die zwei kürzeren Seiten sind zusammen zu kurz.',
+      'Nein, die zwei kürzeren Seiten sind zusammen genau so lang wie die längste.',
+      'Ja, mit drei Seiten gibt es immer ein Dreieck.',
+    ]
+    ergebnis.push({
+      id: `dreiecksungleichung-${i}`,
+      vorlage: 'dreiecksungleichung',
+      schwierigkeit: fall === 2 ? 3 : Math.abs(kurz - s[2]) <= 2 ? 2 : 1,
+      themaId,
+      stufe,
+      frage: `Gibt es ein Dreieck mit den Seiten ${t[0]} cm, ${t[1]} cm und ${t[2]} cm?`,
+      bild: null,
+      antworten: antworten.map((text, j) => ({ text, feedback: j === fall ? `Richtig! ${rechnung} ${urteil}` : j === 3 ? `Nein, nicht mit allen Längen geht es. ${rechnung} ${urteil}` : `Nein. ${rechnung} ${urteil}` })),
+      richtig: fall,
+      mischen: false,
+      hinweise: ['Suche die längste Seite. Zähle die beiden anderen zusammen.', 'Sind die beiden kürzeren zusammen länger, genau gleich lang oder kürzer als die längste?'],
+      erklaerung: DREIECK_KONSTRUIEREN_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+/**
+ * Vorlage «Ist das Dreieck eindeutig?» (Lernziel w7-dreieck, 4 Antworten in fester Reihenfolge).
+ * SSS, SWS, WSW: eindeutig. WWW (Summe 180): Grösse fehlt. WWW (Summe nicht 180): gibt es nicht.
+ */
+export function dreieckEindeutigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  type Fall = { text: string; richtig: 0 | 1 | 2; grund: string; s: Schwierigkeit }
+  const faelle: Fall[] = [
+    { text: 'a = 5 cm, b = 6 cm, c = 7 cm', richtig: 0, grund: 'Drei Seiten, und die zwei kürzeren sind zusammen länger als die längste. Das Dreieck ist eindeutig.', s: 1 },
+    { text: 'a = 4 cm, b = 4 cm, c = 6 cm', richtig: 0, grund: 'Drei Seiten, und die zwei kürzeren sind zusammen länger als die längste. Das Dreieck ist eindeutig.', s: 1 },
+    { text: 'b = 5 cm, c = 7 cm und der Winkel α = 50° zwischen diesen Seiten', richtig: 0, grund: 'Zwei Seiten und der Winkel dazwischen legen das Dreieck fest.', s: 2 },
+    { text: 'a = 6 cm, b = 4 cm und der Winkel γ = 80° zwischen diesen Seiten', richtig: 0, grund: 'Zwei Seiten und der Winkel dazwischen legen das Dreieck fest.', s: 2 },
+    { text: 'c = 8 cm und die Winkel α = 40° und β = 60° an dieser Seite', richtig: 0, grund: 'Eine Seite und die beiden Winkel daran legen das Dreieck fest.', s: 2 },
+    { text: 'a = 5 cm und die Winkel β = 70° und γ = 45° an dieser Seite', richtig: 0, grund: 'Eine Seite und die beiden Winkel daran legen das Dreieck fest.', s: 2 },
+    { text: 'α = 50°, β = 60°, γ = 70°', richtig: 1, grund: 'Nur Winkel sind bekannt. Es gibt kleine und grosse Dreiecke mit diesen Winkeln.', s: 3 },
+    { text: 'α = 90°, β = 30°, γ = 60°', richtig: 1, grund: 'Nur Winkel sind bekannt. Es gibt kleine und grosse Dreiecke mit diesen Winkeln.', s: 3 },
+    { text: 'α = 60°, β = 60°, γ = 60°', richtig: 1, grund: 'Nur Winkel sind bekannt. Gleichseitige Dreiecke gibt es in jeder Grösse.', s: 3 },
+    { text: 'α = 80°, β = 70°, γ = 50°', richtig: 2, grund: '80° + 70° + 50° = 200°. Im Dreieck müssen es 180° sein.', s: 3 },
+    { text: 'a = 3 cm, b = 4 cm, c = 9 cm', richtig: 2, grund: '3 cm + 4 cm = 7 cm ist kürzer als 9 cm. Die Seiten kommen nicht zusammen.', s: 2 },
+    { text: 'c = 6 cm und die Winkel α = 100° und β = 90° an dieser Seite', richtig: 2, grund: '100° + 90° sind schon mehr als 180°. Die beiden Schenkel treffen sich nie.', s: 3 },
+  ]
+  const antworten = [
+    'Ja, das Dreieck ist eindeutig festgelegt.',
+    'Nein, es gibt verschieden grosse Dreiecke damit.',
+    'Nein, dieses Dreieck gibt es gar nicht.',
+    'Nein, man braucht immer alle drei Seiten und alle drei Winkel.',
+  ]
+  faelle.forEach((f, i) => {
+    ergebnis.push({
+      id: `dreieck-eindeutig-${i}`,
+      vorlage: 'dreieck-eindeutig',
+      schwierigkeit: f.s,
+      themaId,
+      stufe,
+      frage: `Von einem Dreieck kennst du: ${f.text}. Kannst du es eindeutig konstruieren?`,
+      bild: null,
+      antworten: antworten.map((text, j) => ({ text, feedback: j === f.richtig ? `Richtig! ${f.grund}` : j === 3 ? `Nein, drei passende Angaben reichen. ${f.grund}` : `Nein. ${f.grund}` })),
+      richtig: f.richtig,
+      mischen: false,
+      hinweise: ['Sind es Seiten, Winkel oder beides?', 'Drei Seiten, zwei Seiten mit Winkel dazwischen oder eine Seite mit zwei Winkeln daran: eindeutig. Nur Winkel: Die Grösse fehlt.'],
+      erklaerung: DREIECK_KONSTRUIEREN_ERKLAERUNG,
+    })
+  })
+  return ergebnis
+}
+
+const KREISE_ERKLAERUNG: Erklaerung = {
+  schritte: [
+    { titel: 'Umkreis', text: 'Der Umkreis geht durch alle drei Ecken. Sein Mittelpunkt ist gleich weit von allen Ecken entfernt. Darum liegt er auf den Mittelsenkrechten der Seiten.', bild: null },
+    { titel: 'Inkreis', text: 'Der Inkreis liegt innen und berührt alle drei Seiten. Sein Mittelpunkt ist gleich weit von allen Seiten entfernt. Darum liegt er auf den Winkelhalbierenden.', bild: null },
+    { titel: 'Thaleskreis', text: 'Zeichne einen Halbkreis über der Strecke AB. Liegt C auf diesem Halbkreis, ist der Winkel bei C immer 90°.', bild: null },
+  ],
+  merkeTitel: 'Besondere Kreise',
+  merke: 'Umkreis: durch die Ecken, Mittelsenkrechten.\nInkreis: berührt die Seiten, Winkelhalbierende.\nThaleskreis: Winkel bei C = 90°.',
+  merkeBild: null,
+  kontrolle: null,
+}
+
+/** Dreieck mit Umkreis oder Inkreis und dessen Mittelpunkt (ohne Hilfslinien, damit die Antwort nicht im Bild steht) */
+function kreisDreieckSvg(ecken: Punkt[], art: 'um' | 'in'): string {
+  const [a, b, c] = ecken.map(([x, y]): Punkt => [x, -y])
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]))
+  const sq = (q: Punkt) => q[0] * q[0] + q[1] * q[1]
+  let m: Punkt
+  let r: number
+  if (art === 'um') {
+    m = [(sq(a) * (b[1] - c[1]) + sq(b) * (c[1] - a[1]) + sq(c) * (a[1] - b[1])) / d, (sq(a) * (c[0] - b[0]) + sq(b) * (a[0] - c[0]) + sq(c) * (b[0] - a[0])) / d]
+    r = Math.hypot(a[0] - m[0], a[1] - m[1])
+  } else {
+    const la = Math.hypot(b[0] - c[0], b[1] - c[1])
+    const lb = Math.hypot(a[0] - c[0], a[1] - c[1])
+    const lc = Math.hypot(a[0] - b[0], a[1] - b[1])
+    const u = la + lb + lc
+    m = [(la * a[0] + lb * b[0] + lc * c[0]) / u, (la * a[1] + lb * b[1] + lc * c[1]) / u]
+    const s = u / 2
+    r = Math.sqrt(((s - la) * (s - lb) * (s - lc)) / s)
+  }
+  const kreis = `<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${ORANGE}" stroke-width="4"/>`
+  const drei = `<polygon points="${[a, b, c].map(p).join(' ')}" fill="${BLAU_HELL}" fill-opacity="0.5" stroke="${LINIE}" stroke-width="4.5" stroke-linejoin="round"/>`
+  const punkt = `<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="5" fill="${ORANGE}" stroke="${LINIE}" stroke-width="2"/>`
+  const rand: Punkt[] = art === 'um' ? [[m[0] - r, m[1] - r], [m[0] + r, m[1] + r]] : [a, b, c]
+  return rahmen([...rand, a, b, c], 14, drei + kreis + punkt)
+}
+
+/**
+ * Vorlage «Umkreis oder Inkreis?» (Lernziel w7-kreise, 4 Antworten in fester Reihenfolge).
+ * A) Bild: Welcher Kreis, und wie findet man seinen Mittelpunkt? B) Ohne Bild: Schnittpunkt welcher Linien?
+ */
+export function umkreisInkreisAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreiecke: Punkt[][] = [
+    [[0, 0], [300, 0], [110, 190]], [[0, 0], [280, 0], [200, 160]], [[0, 0], [300, 0], [150, 120]], [[0, 0], [260, 0], [40, 200]], [[0, 0], [300, 0], [230, 90]],
+  ]
+  const antworten = ['Umkreis: Schnittpunkt der Mittelsenkrechten', 'Inkreis: Schnittpunkt der Winkelhalbierenden', 'Umkreis: Schnittpunkt der Winkelhalbierenden', 'Inkreis: Schnittpunkt der Mittelsenkrechten']
+  const GRUND = {
+    um: 'Der Kreis geht durch alle drei Ecken: Das ist der Umkreis. Sein Mittelpunkt ist gleich weit von den Ecken entfernt, also der Schnittpunkt der Mittelsenkrechten.',
+    in: 'Der Kreis liegt innen und berührt alle drei Seiten: Das ist der Inkreis. Sein Mittelpunkt ist gleich weit von den Seiten entfernt, also der Schnittpunkt der Winkelhalbierenden.',
+  }
+  dreiecke.forEach((d, i) => {
+    for (const art of ['um', 'in'] as const) {
+      const richtig = art === 'um' ? 0 : 1
+      ergebnis.push({
+        id: `umkreis-inkreis-${art}-${i}`,
+        vorlage: 'umkreis-inkreis',
+        schwierigkeit: 2,
+        themaId,
+        stufe,
+        frage: 'Welcher Kreis ist orange gezeichnet? Und wie findet man seinen Mittelpunkt?',
+        bild: { svg: kreisDreieckSvg(d, art), alt: art === 'um' ? 'Ein Dreieck. Ein oranger Kreis geht durch alle drei Ecken.' : 'Ein Dreieck. Ein oranger Kreis liegt innen und berührt alle drei Seiten.' },
+        antworten: antworten.map((text, j) => ({ text, feedback: j === richtig ? `Richtig! ${GRUND[art]}` : j === 3 - richtig + (art === 'um' ? -1 : 1) ? `Der Name stimmt, aber die Linien nicht. ${GRUND[art]}` : `Nein. ${GRUND[art]}` })),
+        richtig,
+        mischen: false,
+        hinweise: ['Geht der Kreis durch die Ecken, oder berührt er die Seiten?', 'Gleich weit von den Ecken: Mittelsenkrechten. Gleich weit von den Seiten: Winkelhalbierende.'],
+        erklaerung: KREISE_ERKLAERUNG,
+      })
+    }
+  })
+  // B) ohne Bild
+  const fragen: { id: string; frage: string; richtig: number; grund: string }[] = [
+    { id: 'um', frage: 'Ein Kreis soll durch alle drei Ecken eines Dreiecks gehen. Wo liegt sein Mittelpunkt?', richtig: 0, grund: GRUND.um },
+    { id: 'in', frage: 'Ein Kreis soll im Dreieck alle drei Seiten berühren. Wo liegt sein Mittelpunkt?', richtig: 1, grund: GRUND.in },
+    { id: 'ecken', frage: 'Ein Punkt soll von allen drei Ecken eines Dreiecks gleich weit entfernt sein. Welcher Punkt ist das?', richtig: 0, grund: 'Gleich weit von den Ecken: Das ist der Mittelpunkt vom Umkreis, der Schnittpunkt der Mittelsenkrechten.' },
+    { id: 'seiten', frage: 'Ein Punkt soll von allen drei Seiten eines Dreiecks gleich weit entfernt sein. Welcher Punkt ist das?', richtig: 1, grund: 'Gleich weit von den Seiten: Das ist der Mittelpunkt vom Inkreis, der Schnittpunkt der Winkelhalbierenden.' },
+  ]
+  for (const f of fragen) {
+    ergebnis.push({
+      id: `umkreis-inkreis-frage-${f.id}`,
+      vorlage: 'umkreis-inkreis',
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: f.frage,
+      bild: null,
+      antworten: antworten.map((text, j) => ({ text, feedback: j === f.richtig ? `Richtig! ${f.grund}` : `Nein. ${f.grund}` })),
+      richtig: f.richtig,
+      mischen: false,
+      hinweise: ['Geht es um die Ecken oder um die Seiten?', 'Gleich weit von zwei Punkten: Mittelsenkrechte. Gleich weit von zwei Seiten: Winkelhalbierende.'],
+      erklaerung: KREISE_ERKLAERUNG,
+    })
+  }
+  return ergebnis
+}
+
+/** Thaleskreis: Durchmesser AB, C auf dem Kreis so, dass der Winkel bei A «a» Grad misst */
+function thalesSvg(a: number, gesucht: 'B' | 'C'): string {
+  const R = 140
+  const A: Punkt = [-R, 0]
+  const B: Punkt = [R, 0]
+  const C: Punkt = hin([0, 0], 2 * a, R)
+  const richtung = (von: Punkt, nach: Punkt) => (Math.atan2(-(nach[1] - von[1]), nach[0] - von[0]) * 180) / Math.PI
+  const bogen = (ecke: Punkt, nach: Punkt, weite: number, art: 'gegeben' | 'gesucht', text: string) => {
+    const start = richtung(ecke, nach)
+    const r = weite < 40 ? 40 : 30
+    const t = hin(ecke, start + weite / 2, weite < 40 ? 70 : 52)
+    return sektor(ecke, start, weite, r, art === 'gesucht' ? ORANGE_HELL : BLAU_HELL, art === 'gesucht' ? LINIE : BLAU) + `<text x="${t[0].toFixed(1)}" y="${(t[1] + 7).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="19" font-weight="700" fill="${art === 'gesucht' ? '#9a5b00' : BLAU}">${text}</text>`
+  }
+  const teile = [
+    `<path d="M${-R} 0 A${R} ${R} 0 0 1 ${R} 0" fill="none" stroke="${ZIRKEL}" stroke-width="3"/>`,
+    `<polygon points="${[A, B, C].map(p).join(' ')}" fill="#ffffff" stroke="${LINIE}" stroke-width="4.5" stroke-linejoin="round"/>`,
+    bogen(A, B, a, 'gegeben', `${a}°`),
+    gesucht === 'B' ? bogen(B, C, 90 - a, 'gesucht', '?') : bogen(C, A, 90, 'gesucht', '?'),
+    `<circle cx="0" cy="0" r="4" fill="${ZIRKEL}"/>`,
+  ]
+  const name = (q: Punkt, t: string, dx: number, dy: number) => `<text x="${(q[0] + dx).toFixed(1)}" y="${(q[1] + dy).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="${LINIE}">${t}</text>`
+  const cRichtung = hin(C, 2 * a, 24)
+  teile.push(name(A, 'A', -20, 8), name(B, 'B', 20, 8), name(cRichtung, 'C', 0, 8))
+  return rahmen([[-R - 34, -R - 34], [R + 34, 20]], 6, teile.join(''))
+}
+
+/**
+ * Vorlage «Thaleskreis» (Lernziel w7-kreise, Zahl eintippen).
+ * AB ist ein Durchmesser, C liegt auf dem Kreis. A) Winkel bei C (immer 90°). B) Winkel bei B: 90° − a.
+ */
+export function thaleskreisAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const a of [20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70]) {
+    for (const gesucht of ['B', 'C'] as const) {
+      if (gesucht === 'C' && a % 10 !== 0) continue
+      const w = gesucht === 'C' ? 90 : 90 - a
+      const weg = gesucht === 'C' ? 'C liegt auf dem Halbkreis über AB (Thaleskreis). Darum ist der Winkel bei C ein rechter Winkel: 90°.' : `Der Winkel bei C ist 90° (Thaleskreis). Im Dreieck sind alle Winkel zusammen 180°. 180° − 90° − ${a}° = ${w}°.`
+      ergebnis.push({
+        id: `thaleskreis-${a}-${gesucht}`,
+        vorlage: 'thaleskreis',
+        schwierigkeit: gesucht === 'C' ? 2 : a % 10 === 0 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: `Über der Strecke AB ist ein Halbkreis gezeichnet. C liegt auf dem Halbkreis. Wie gross ist der Winkel bei ${gesucht}?`,
+        bild: { svg: thalesSvg(a, gesucht), alt: `Ein Halbkreis über der Strecke AB. Der Punkt C liegt auf dem Halbkreis. Der Winkel bei A misst ${a} Grad.` },
+        antworten: [{ text: `${w}°`, feedback: `Richtig! ${weg}` }],
+        richtig: 0,
+        mischen: false,
+        zahl: zahlFeld(w, weg, gesucht === 'C' ? 'Das stimmt noch nicht. Denke an den Thaleskreis.' : 'Das stimmt noch nicht. Wie gross ist zuerst der Winkel bei C?', gesucht === 'C'
+          ? [{ wert: 180 - a, text: 'Den Winkel bei B kennst du nicht. Du brauchst ihn aber auch nicht: C liegt auf dem Thaleskreis.' }, { wert: a, text: 'Der Winkel bei C ist nicht gleich wie bei A. C liegt auf dem Thaleskreis.' }]
+          : [{ wert: 180 - a, text: `Du hast den Winkel bei C vergessen. Er ist 90°. Rechne 180° − 90° − ${a}°.` }, { wert: a, text: 'Das Dreieck ist nicht gleichschenklig. Rechne mit dem rechten Winkel bei C.' }, { wert: 90, text: '90° ist der Winkel bei C. Gesucht ist der Winkel bei B.' }]),
+        hinweise: ['Liegt C auf dem Halbkreis über AB, ist der Winkel bei C immer 90°.', gesucht === 'C' ? 'Das heisst Satz des Thales.' : `Rechne 180° − 90° − ${a}°.`],
+        erklaerung: KREISE_ERKLAERUNG,
+      })
+    }
+  }
+  return ergebnis
+}
+
+/** Alle Aufgaben des Themas (Level 1 bis 7) */
 export function winkelAufgaben(themaId: string): Aufgabe[] {
   return [
     ...winkelArtAufgaben(themaId, 1), ...winkelUhrAufgaben(themaId, 1), ...winkelTeileAufgaben(themaId, 1), ...winkelVergleichenAufgaben(themaId, 1),
@@ -1777,6 +2034,7 @@ export function winkelAufgaben(themaId: string): Aufgabe[] {
     ...dreieckWinkelAufgaben(themaId, 4), ...dreieckMoeglichAufgaben(themaId, 4), ...viereckWinkelAufgaben(themaId, 4), ...vieleckSummeAufgaben(themaId, 4),
     ...parallelenWinkelAufgaben(themaId, 5), ...parallelenPaareAufgaben(themaId, 5), ...gleichschenkligAufgaben(themaId, 5), ...dreieckArtAufgaben(themaId, 5),
     ...konstruktionErkennenAufgaben(themaId, 6), ...konstruktionReihenfolgeAufgaben(themaId, 6), ...konstruktionEigenschaftAufgaben(themaId, 6), ...konstruktionRechnenAufgaben(themaId, 6),
+    ...dreiecksungleichungAufgaben(themaId, 7), ...dreieckEindeutigAufgaben(themaId, 7), ...umkreisInkreisAufgaben(themaId, 7), ...thaleskreisAufgaben(themaId, 7),
   ]
 }
 
@@ -1806,4 +2064,8 @@ export const WINKEL_VORLAGEN_NAMEN: Record<string, string> = {
   'konstruktion-reihenfolge': 'Konstruktion: Was ist Schritt 1, 2, 3? (Auswahl)',
   'konstruktion-eigenschaft': 'Was gilt für die Linie? (Auswahl)',
   'konstruktion-rechnen': 'Mit den Eigenschaften rechnen (Eingabe)',
+  'dreiecksungleichung': 'Gibt es ein Dreieck mit diesen Seiten? (Auswahl)',
+  'dreieck-eindeutig': 'Ist das Dreieck eindeutig? (Auswahl)',
+  'umkreis-inkreis': 'Umkreis oder Inkreis? (Auswahl)',
+  'thaleskreis': 'Thaleskreis (Eingabe)',
 }

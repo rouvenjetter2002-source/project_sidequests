@@ -86,6 +86,8 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
   { id: 'w5-dreiecke', stufe: 5, name: 'Gleichschenklige und gleichseitige Dreiecke', vorlagen: ['gleichschenklig', 'dreieck-art'] },
   { id: 'w6-konstruieren', stufe: 6, name: 'Grundkonstruktionen erkennen und Schritte ordnen', vorlagen: ['konstruktion-erkennen', 'konstruktion-reihenfolge'] },
   { id: 'w6-eigenschaften', stufe: 6, name: 'Eigenschaften der Grundkonstruktionen nutzen', vorlagen: ['konstruktion-eigenschaft', 'konstruktion-rechnen'] },
+  { id: 'w7-dreieck', stufe: 7, name: 'Dreiecke konstruieren: möglich und eindeutig?', vorlagen: ['dreiecksungleichung', 'dreieck-eindeutig'] },
+  { id: 'w7-kreise', stufe: 7, name: 'Umkreis, Inkreis und Thaleskreis', vorlagen: ['umkreis-inkreis', 'thaleskreis'] },
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
