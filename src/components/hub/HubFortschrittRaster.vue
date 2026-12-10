@@ -3,7 +3,7 @@
   Fortschritt einer Klasse als Raster: Zeilen = Kinder, Spalten = Themen → Lektionen → Niveau, Check-In, Grundlagen, Lernkontrolle; dazu Solo pro Thema.
   Bei vielen Lektionen scrollt man seitwärts; Namen und Spaltenköpfe bleiben stehen.
 */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppSelect from '../ui/AppSelect.vue'
 import AppLeer from '../ui/AppLeer.vue'
@@ -173,11 +173,47 @@ function merken() {
 }
 onBeforeUnmount(() => clearTimeout(merkenUhr))
 
+/* Beim seitlichen Scrollen bleibt die Solo-Spalte des Themas links neben den Namen stehen,
+   bis das nächste Thema sie wegschiebt. Die Verschiebung steht als CSS-Variable auf der Tabelle. */
+const rahmenEl = ref<HTMLElement | null>(null)
+const tabelleEl = ref<HTMLTableElement | null>(null)
+function soloNachziehen() {
+  const rahmen = rahmenEl.value
+  const tabelle = tabelleEl.value
+  if (!rahmen || !tabelle) return
+  const ecke = tabelle.querySelector<HTMLElement>('.ecke')
+  const solos = tabelle.querySelectorAll<HTMLElement>('thead th.lektion--solo')
+  const themenKoepfe = tabelle.querySelectorAll<HTMLElement>('thead th.thema')
+  const links = rahmen.scrollLeft + (ecke?.offsetWidth ?? 0)
+  solos.forEach((solo, i) => {
+    const kopf = themenKoepfe[i]
+    const ende = kopf ? kopf.offsetLeft + kopf.offsetWidth : solo.offsetLeft + solo.offsetWidth
+    const weg = Math.max(0, Math.min(links - solo.offsetLeft, ende - solo.offsetLeft - solo.offsetWidth))
+    tabelle.style.setProperty(`--solo-${i}`, `${weg}px`)
+    tabelle.style.setProperty(`--solo-${i}-kante`, weg > 0 ? 'var(--raster-solo-kante)' : 'none')
+  })
+}
+onMounted(() => window.addEventListener('resize', soloNachziehen))
+onBeforeUnmount(() => window.removeEventListener('resize', soloNachziehen))
+
 /* ---------- Raster ---------- */
 /** Gewählte Themen in der Reihenfolge des Fachs */
 const raster = computed<RasterThema[]>(() => themen.value.filter((t) => istGewaehlt(t.id)).map(rasterThema))
 const daten = computed(() => ({ lernen: lernen.value, solo: solo.value }))
 /** Alle Spalten der Reihe nach (pro Thema zuerst Solo, dann die Lektionen), mit «beginnt eine neue Gruppe» für den Abstand */
+/** Welche Solo-Spalte (0, 1, 2 …) an welcher Stelle steht */
+const soloNr = computed(() => {
+  const m = new Map<number, number>()
+  spalten.value.forEach((sp, i) => sp.s.art === 'solo' && m.set(i, m.size))
+  return m
+})
+const soloStil = (nr: number) => ({ transform: `translateX(var(--solo-${nr}, 0px))`, boxShadow: `var(--solo-${nr}-kante, none)` })
+
+watch(
+  () => [raster.value, rahmenEl.value],
+  () => void nextTick(soloNachziehen),
+)
+
 const spalten = computed(() =>
   raster.value.flatMap((t) => [{ s: t.solo, anfang: true, themaAnfang: true }, ...t.lektionen.flatMap((l) => l.spalten.map((s, i) => ({ s, anfang: i === 0, themaAnfang: false })))]),
 )
@@ -256,8 +292,8 @@ function tippWeg() {
     <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Kein Thema gewählt" text="Wähle oben ein oder mehrere Themen. Dann erscheint hier der Fortschritt deiner Klasse." />
 
     <template v-else>
-      <div class="rahmen" tabindex="0" aria-label="Raster, seitlich scrollbar">
-        <table class="raster">
+      <div ref="rahmenEl" class="rahmen" tabindex="0" aria-label="Raster, seitlich scrollbar" @scroll.passive="soloNachziehen">
+        <table ref="tabelleEl" class="raster">
           <thead>
             <tr>
               <th class="ecke" rowspan="3" scope="col">Name</th>
@@ -266,9 +302,10 @@ function tippWeg() {
               </th>
             </tr>
             <tr>
-              <template v-for="t in raster" :key="t.thema.id">
+              <template v-for="(t, ti) in raster" :key="t.thema.id">
                 <th
-                  class="lektion lektion--solo anfang thema-anfang"
+                  class="lektion lektion--solo anfang thema-anfang solo-spalte"
+                  :style="soloStil(ti)"
                   rowspan="2"
                   scope="col"
                   :aria-label="kopfTitel(t.solo)"
@@ -314,7 +351,12 @@ function tippWeg() {
               <th class="name" scope="row">
                 <button type="button" class="name__knopf" :title="`Seite von ${anzeigename(k)} öffnen`" @click="zumKind(k.id)">{{ anzeigename(k) }}</button>
               </th>
-              <td v-for="(z, i) in zellen.get(k.id)" :key="i" :class="{ anfang: spalten[i]?.anfang, 'thema-anfang': spalten[i]?.themaAnfang }">
+              <td
+                v-for="(z, i) in zellen.get(k.id)"
+                :key="i"
+                :class="{ anfang: spalten[i]?.anfang, 'thema-anfang': spalten[i]?.themaAnfang, 'solo-spalte': spalten[i]?.s.art === 'solo' }"
+                :style="spalten[i]?.s.art === 'solo' ? soloStil(soloNr.get(i) ?? 0) : undefined"
+              >
                 <button
                   type="button"
                   class="zelle"
@@ -578,7 +620,7 @@ thead tr:last-child th {
 }
 
 .ecke {
-  z-index: 3;
+  z-index: 4;
   vertical-align: bottom;
   padding: 0 var(--abstand-3) var(--abstand-2) var(--abstand-4) !important;
   color: var(--farbe-text-leise);
@@ -589,7 +631,7 @@ thead tr:last-child th {
 }
 
 .name {
-  z-index: 1;
+  z-index: 2;
   min-width: var(--raster-name-breite);
   max-width: var(--raster-name-breite);
   padding-left: var(--abstand-2) !important;
@@ -634,6 +676,13 @@ tbody tr:hover .name__knopf {
   font-size: var(--text-normal);
   font-weight: var(--gewicht-halbfett);
   white-space: nowrap;
+}
+
+/* Die Solo-Spalte gleitet beim Scrollen mit (siehe soloNachziehen) und deckt darunterliegende Kästchen ab */
+.solo-spalte {
+  position: relative;
+  z-index: 1;
+  background-color: var(--raster-kopf-flaeche);
 }
 
 /* Der Themenname bleibt beim Scrollen links neben den Namen stehen */
