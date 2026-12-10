@@ -5,6 +5,7 @@
 import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, type Laufplan } from './katzeAblauf'
 import { STEINGOLEM_BREITE, STEINGOLEM_FPS, STEINGOLEM_HOEHE, STEINGOLEM_UNTEN, steingolemPlan } from './steingolemAblauf'
 import { ADLER_BREITE, ADLER_FPS, ADLER_HOEHE, ADLER_UNTEN, adlerPlan } from './adlerAblauf'
+import { POLARWOLF_BREITE, POLARWOLF_FPS, POLARWOLF_HOEHE, POLARWOLF_UNTEN, polarwolfPlan } from './polarwolfAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
 function sammle(module: Record<string, string>): Record<string, string> {
@@ -50,6 +51,16 @@ const golemReihe = (vorsatz: string): string[] =>
 /** Alle Bilder hintereinander: erst Anlauf, dann Schritt, dann Auslaufen */
 const golemFolge: string[] = [...golemReihe('start'), ...golemReihe('lauf'), ...golemReihe('bremse')]
 
+/** Polarwolf (aus einem Video freigestellt): Ordner figuren/polarwolf mit start-001…, lauf-001…, bremse-001… und steht. Weg dazu in polarwolfAblauf.ts. */
+const wolfBilder = sammle(import.meta.glob<string>('./figuren/polarwolf/*.webp', { eager: true, query: '?url', import: 'default' }))
+const wolfReihe = (vorsatz: string): string[] =>
+  Object.keys(wolfBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => wolfBilder[k])
+/** Alle Bilder hintereinander: erst Anlauf, dann Schritt, dann Auslaufen */
+const wolfFolge: string[] = [...wolfReihe('start'), ...wolfReihe('lauf'), ...wolfReihe('bremse')]
+
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {
   id: string
@@ -79,6 +90,9 @@ if (roboterBilder.steht) {
 }
 if (golemBilder.steht) {
   animationen.steingolem = { id: 'steingolem', folge: golemFolge, steht: golemBilder.steht, breite: STEINGOLEM_BREITE, hoehe: STEINGOLEM_HOEHE, fps: STEINGOLEM_FPS, plan: steingolemPlan, anzeige: 1, unten: STEINGOLEM_UNTEN }
+}
+if (wolfBilder.steht) {
+  animationen.polarwolf = { id: 'polarwolf', folge: wolfFolge, steht: wolfBilder.steht, breite: POLARWOLF_BREITE, hoehe: POLARWOLF_HOEHE, fps: POLARWOLF_FPS, plan: polarwolfPlan, anzeige: 1, unten: POLARWOLF_UNTEN }
 }
 if (adlerBilder.steht) {
   /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */
