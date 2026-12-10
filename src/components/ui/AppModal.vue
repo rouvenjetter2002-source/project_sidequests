@@ -120,9 +120,10 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: var(--breite-fenster);
   max-height: 100%;
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-leiste);
 }
 
 .fenster--breit {

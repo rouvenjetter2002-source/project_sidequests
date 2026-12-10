@@ -421,9 +421,9 @@ function stelleSetzen(e: MouseEvent) {
 .wahl__feld {
   min-height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-2);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius);
-  background: var(--farbe-flaeche);
+  background: var(--farbe-feld);
   color: var(--farbe-text);
   font: inherit;
 }

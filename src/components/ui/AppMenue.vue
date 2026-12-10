@@ -123,9 +123,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   margin: var(--abstand-1) 0 0;
   padding: var(--abstand-1);
   list-style: none;
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-leiste);
 }
 
 .menue__punkt {

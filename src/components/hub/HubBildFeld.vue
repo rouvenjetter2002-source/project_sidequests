@@ -174,7 +174,7 @@ function altAendern(alt: string) {
   padding: var(--abstand-4);
   border: var(--linie-gestrichelt) dashed var(--farbe-rand);
   border-radius: var(--radius-karte);
-  background: var(--farbe-flaeche);
+  background: var(--farbe-zeile-hover);
   color: var(--farbe-text);
   font: inherit;
   text-align: center;

@@ -372,10 +372,11 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   gap: var(--abstand-3);
   margin: var(--abstand-2) 0 var(--abstand-4);
   padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-left: var(--abstand-2) solid var(--kurs-farbe);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--kurs-farbe, transparent) 16%, transparent) 0%, transparent 65%), var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   box-shadow: var(--schatten-karte);
 }
 
@@ -392,9 +393,10 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   gap: var(--abstand-2);
   margin-bottom: var(--abstand-4);
   padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-radius: var(--radius-gross);
-  background: var(--farbe-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   box-shadow: var(--schatten-karte);
 }
 
