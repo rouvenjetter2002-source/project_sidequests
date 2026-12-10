@@ -345,6 +345,16 @@ export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   return ergebnis
 }
 
+/** Bild und Zahlen der Mini-Frage in der Erklärung: immer anders als in der Aufgabe (andere Teile-Zahl, andere gefärbte Teile, wenn möglich andere Form). */
+function miniFrage(n: number, k: number, form: Form): { form: Form; n: number; k: number } {
+  const fn = n <= 6 ? n + 2 : n - 2
+  const fk = ((k + 1) % (fn - 1)) + 1
+  const formen = formenFuer(fn)
+  const andere = formen.filter((f) => f !== form)
+  const fform = andere.length > 0 ? andere[(n + k) % andere.length] : formen[0]
+  return { form: fform, n: fn, k: fk }
+}
+
 /**
  * Vorlage «Bruch schreiben» (Brüche, Stufe 1, Eingabe von Zähler und Nenner).
  * n = Teile insgesamt (2 bis 12), k = gefärbte Teile (1 bis n−1). Zwei Versuche.
@@ -386,6 +396,7 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           `Zähle alle Teile: Das sind ${n}. Und jetzt die gefärbten: ${k === 1 ? 'Das ist 1 Teil' : `Das sind ${k}`}.`,
         ],
         erklaerung: {
+          bruchSchreiben: { form, n, k, frage: miniFrage(n, k, form) },
           schritte: [],
           merkeTitel: 'Bruch schreiben',
           merkeBild: { art: form, n, k, phase: 'merke' },

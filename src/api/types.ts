@@ -369,7 +369,20 @@ export interface ErklaerungsReihe {
   /** Ohne Animation (Endbild) */
   ruhig?: boolean
 }
+/**
+ * Erklärung zum Mitmachen für «Bruch schreiben»: Das Kind tippt die Teile an, setzt Zähler und Nenner selbst ein und löst eine Mini-Frage.
+ * n, k, form = das Bild der Aufgabe. frage = ein anderes Bild mit anderen Zahlen für die Mini-Frage.
+ */
+export interface ErklaerungsBruchSchreiben {
+  form: 'kreis' | 'streifen' | 'rechteck'
+  n: number
+  k: number
+  frage: { form: 'kreis' | 'streifen' | 'rechteck'; n: number; k: number }
+}
+
 export interface Erklaerung {
+  /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
+  bruchSchreiben?: ErklaerungsBruchSchreiben
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
