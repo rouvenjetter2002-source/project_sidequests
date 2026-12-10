@@ -78,7 +78,7 @@ function zelleTippen(id: Id, i: number, gefaerbt: boolean) {
   if (!gefaerbt) {
     const schluessel = `${id}${i}`
     falschTipp.value = schluessel
-    meldung.value = 'Dieses Teil ist nicht gefärbt. Suche die orangen Teile.'
+    meldung.value = 'Dieses Teil ist nicht gefärbt.'
     window.setTimeout(() => { if (falschTipp.value === schluessel) falschTipp.value = null }, 500)
     return
   }
@@ -110,8 +110,8 @@ function streifenWahl(id: Id) {
     } else {
       wackeln(id)
       meldung.value = nenner.value
-        ? 'Zähle die gefärbten Teile: Dieser Streifen hat weniger.'
-        : 'Dieser Streifen ist in mehr Teile geteilt. Seine Teile sind kleiner.'
+        ? 'Dieser Streifen hat weniger gefärbte Teile.'
+        : 'Dieser Streifen hat kleinere Teile.'
     }
   } else if (schritt.value === 2) {
     if (ergebnis.value !== 'offen') return
@@ -130,8 +130,8 @@ function streifenWahl(id: Id) {
       gewaehlt2.value = richtigFrage.value
     } else {
       tipp.value = nenner.value
-        ? `Beide haben den gleichen Nenner. Zähle die gefärbten Teile: ${frageGross.value ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${frageGross.value ? 'grösser' : 'kleiner'}.`
-        : `Beide haben den gleichen Zähler. Vergleiche die Teile: ${frageGross.value ? 'Weniger Teile im Ganzen heisst grössere Teile' : 'Mehr Teile im Ganzen heisst kleinere Teile'}.`
+        ? `Vergleiche die Zähler: ${frageGross.value ? 'Mehr' : 'Weniger'} gefärbte Teile heisst ${frageGross.value ? 'grösser' : 'kleiner'}.`
+        : `Vergleiche die Nenner: ${frageGross.value ? 'Weniger Teile heisst grössere Teile' : 'Mehr Teile heisst kleinere Teile'}.`
     }
   }
 }
@@ -157,14 +157,11 @@ function weiter() {
 }
 
 const bruchText = (b: VergleichsBruch) => `${b.k}/${b.n}`
-const gross = computed(() => props.daten.b)
-const klein = computed(() => props.daten.a)
 const fq = computed(() => props.daten.frage)
 const richtigBruch = computed(() => fq.value[richtigFrage.value])
-const andererBruch = computed(() => fq.value[richtigFrage.value === 'a' ? 'b' : 'a'])
 const grund = computed(() => nenner.value
-  ? `Beide haben den gleichen Nenner. ${frageGross.value ? 'Mehr' : 'Weniger'} gefärbte Teile (Zähler) heisst ${frageGross.value ? 'grösser' : 'kleiner'}.`
-  : `Beide haben den gleichen Zähler. ${frageGross.value ? 'Weniger Teile im Ganzen (kleinerer Nenner) heisst grössere Teile' : 'Mehr Teile im Ganzen (grösserer Nenner) heisst kleinere Teile'}.`)
+  ? `Gleicher Nenner: ${frageGross.value ? 'Mehr' : 'Weniger'} gefärbte Teile (Zähler) heisst ${frageGross.value ? 'grösser' : 'kleiner'}.`
+  : `Gleicher Zähler: ${frageGross.value ? 'Weniger' : 'Mehr'} Teile (Nenner) heisst ${frageGross.value ? 'grössere' : 'kleinere'} Teile.`)
 
 /* Zahl oben im Bruch (Karte 1: erst nach dem Zählen) */
 function oben(id: Id): number | null {
@@ -210,21 +207,21 @@ function streifenKlasse(id: Id) {
             <template v-else>Tippe bei beiden Streifen die gefärbten Teile an und zähle.</template>
           </p>
           <p v-else class="vg__satz vg__satz--rein">
-            <template v-if="nenner">Alle Teile sind gleich gross. Ein Streifen hat <b class="z">{{ daten.a.k }}</b> gefärbte Teile (Zähler), der andere <b class="z">{{ daten.b.k }}</b>.</template>
-            <template v-else>Beide haben <b class="z">{{ daten.a.k }}</b> gefärbte {{ daten.a.k === 1 ? 'Teil' : 'Teile' }} (Zähler). Aber der eine Streifen ist in <b class="n">{{ daten.b.n }}</b> Teile geteilt, der andere in <b class="n">{{ daten.a.n }}</b>.</template>
+            <template v-if="nenner">Alle Teile sind gleich gross. Ein Streifen hat <b class="z">{{ daten.a.k }}</b> gefärbt{{ daten.a.k === 1 ? 'es Teil' : 'e Teile' }} (Zähler), der andere <b class="z">{{ daten.b.k }}</b>.</template>
+            <template v-else>Beide haben <b class="z">{{ daten.a.k }}</b> gefärbt{{ daten.a.k === 1 ? 'es Teil' : 'e Teile' }} (Zähler). Aber der eine Streifen ist in <b class="n">{{ daten.b.n }}</b> Teile geteilt, der andere in <b class="n">{{ daten.a.n }}</b>.</template>
           </p>
         </template>
         <template v-else-if="schritt === 1">
           <p v-if="!richtig1" class="vg__satz">{{ nenner ? 'Die Teile sind gleich gross. Tippe auf den Bruch mit mehr gefärbten Teilen.' : 'Vergleiche die Teile. Tippe auf den Bruch mit den grösseren Teilen.' }}</p>
           <p v-else class="vg__satz vg__satz--rein vg__satz--ok">
-            <template v-if="nenner"><b>Richtig!</b> Gleicher Nenner: Mehr gefärbte Teile (Zähler) heisst grösser. {{ bruchText(gross) }} ist grösser als {{ bruchText(klein) }}.</template>
-            <template v-else><b>Richtig!</b> Gleicher Zähler: Weniger Teile im Ganzen (kleinerer Nenner) heisst grössere Teile. {{ bruchText(gross) }} ist grösser als {{ bruchText(klein) }}.</template>
+            <template v-if="nenner"><b>Richtig!</b> Gleicher Nenner: Mehr gefärbte Teile (Zähler) heisst grösser.</template>
+            <template v-else><b>Richtig!</b> Gleicher Zähler: Weniger Teile (Nenner) heisst grössere Teile.</template>
           </p>
         </template>
         <template v-else>
           <p v-if="ergebnis === 'offen'" class="vg__satz">Welcher Bruch ist {{ frageGross ? 'grösser' : 'kleiner' }}? Tippe auf den Streifen.</p>
-          <p v-else-if="ergebnis === 'richtig'" class="vg__satz vg__satz--rein vg__satz--ok"><b>Richtig!</b> {{ grund }} {{ bruchText(richtigBruch) }} ist {{ frageGross ? 'grösser' : 'kleiner' }} als {{ bruchText(andererBruch) }}.</p>
-          <p v-else class="vg__satz vg__satz--rein vg__satz--loesung">{{ grund }} Richtig ist <b>{{ bruchText(richtigBruch) }}</b>: Er ist {{ frageGross ? 'grösser' : 'kleiner' }} als {{ bruchText(andererBruch) }}.</p>
+          <p v-else-if="ergebnis === 'richtig'" class="vg__satz vg__satz--rein vg__satz--ok"><b>Richtig!</b> {{ grund }}</p>
+          <p v-else class="vg__satz vg__satz--rein vg__satz--loesung">{{ grund }} Richtig ist <b>{{ bruchText(richtigBruch) }}</b>.</p>
         </template>
 
         <div class="vg__melde" aria-live="polite">

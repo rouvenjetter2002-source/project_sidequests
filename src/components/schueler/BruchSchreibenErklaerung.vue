@@ -87,7 +87,7 @@ function stueckTippen(i: number) {
   } else if (schritt.value === 1) {
     if (!stuecke.value[i].gefaerbt) {
       falschTipp.value = i
-      meldung.value = 'Dieses Teil ist nicht gefärbt. Suche die orangen Teile.'
+      meldung.value = 'Dieses Teil ist nicht gefärbt.'
       window.setTimeout(() => { if (falschTipp.value === i) falschTipp.value = null }, 500)
       return
     }
@@ -226,7 +226,7 @@ function pruefen() {
   else if (n === nn) { rueckmeldung.value = 'Der Nenner stimmt. Zähle die gefärbten Teile noch einmal.'; hilfe.value = 'gefaerbt' }
   else if (z === kk) { rueckmeldung.value = 'Der Zähler stimmt. Zähle alle Teile, nicht nur die gefärbten.'; hilfe.value = 'alle' }
   else if (z * nn === n * kk) rueckmeldung.value = 'Fast! Der Nenner (alle Teile) steht unten, der Zähler (gefärbte Teile) oben.'
-  else { rueckmeldung.value = 'Zähle erst alle Teile. Diese Zahl ist der Nenner und kommt nach unten.'; hilfe.value = 'alle' }
+  else { rueckmeldung.value = 'Zähle alle Teile: Das ist der Nenner.'; hilfe.value = 'alle' }
 }
 
 const weiterVersteckt = ref(false)
