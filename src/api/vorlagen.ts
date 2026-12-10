@@ -1725,10 +1725,10 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         const kk = k * f
         if (nn > 12) continue
         const antworten = [
-          { text: bruch(kk, nn), feedback: `Richtig! ${n} · ${f} = ${nn} Teile, ${k} · ${f} = ${kk} gefärbt.` },
-          { text: bruch(k, nn), feedback: `Auch die gefärbten Teile werden mal ${f} gerechnet: ${k} · ${f} = ${kk}.` },
-          { text: bruch(kk, n), feedback: `Auch das Bild hat jetzt mehr Teile: ${n} · ${f} = ${nn}.` },
-          { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen. Oben und unten mal ${f}.` },
+          { text: bruch(kk, nn), feedback: `${n} · ${f} = ${nn} Teile, ${k} · ${f} = ${kk} gefärbt.` },
+          { text: bruch(k, nn), feedback: `Der Zähler wird auch mal ${f} gerechnet: ${k} · ${f} = ${kk}.` },
+          { text: bruch(kk, n), feedback: `Der Nenner wird auch mal ${f} gerechnet: ${n} · ${f} = ${nn}.` },
+          { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
@@ -1748,8 +1748,8 @@ export function erweiternBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           richtig: 0,
           mischen: true,
           hinweise: [
-            'Wie viele Teile hat das Bild rechts jetzt insgesamt?',
-            'Auch die gefärbten Teile sind geteilt. Wie viele sind es jetzt?',
+            'Zähle alle Teile rechts. Das ist der neue Nenner.',
+            'Zähle die gefärbten Teile rechts. Das ist der neue Zähler.',
             `Rechne oben und unten mal ${f}.`,
           ],
           erklaerung: {
@@ -1783,10 +1783,10 @@ export function erweiternZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         const kk = k * f
         if (nn > 40) continue
         const antworten = [
-          { text: bruch(kk, nn), feedback: `Richtig! ${k} · ${f} = ${kk} und ${n} · ${f} = ${nn}.` },
+          { text: bruch(kk, nn), feedback: `${k} · ${f} = ${kk} und ${n} · ${f} = ${nn}.` },
           { text: bruch(k, nn), feedback: `Auch der Zähler wird mal ${f} gerechnet: ${k} · ${f} = ${kk}.` },
           { text: bruch(kk, n), feedback: `Auch der Nenner wird mal ${f} gerechnet: ${n} · ${f} = ${nn}.` },
-          { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen. Oben und unten mal ${f}.` },
+          { text: bruch(k + f, n + f), feedback: `Erweitern heisst mal rechnen, nicht dazuzählen.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, phase })
@@ -1841,14 +1841,14 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
           const antworten =
             fehlt === 'zaehler'
               ? [
-                  { text: `${kk}`, feedback: `Richtig! Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}.` },
-                  { text: `${k + nn - n}`, feedback: `Erweitern heisst mal rechnen, nicht plus. Von ${n} zu ${nn} wurde mal ${f} gerechnet.` },
+                  { text: `${kk}`, feedback: `Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}.` },
+                  { text: `${k + nn - n}`, feedback: `Erweitern heisst mal rechnen, nicht plus.` },
                   { text: `${nn}`, feedback: `${nn} steht schon unten. Oben gehört ${kk} hin: ${k} · ${f}.` },
                   { text: `${f}`, feedback: `Der Faktor ist ${f}. Rechne oben ${k} · ${f} = ${kk}.` },
                 ]
               : [
-                  { text: `${nn}`, feedback: `Richtig! Von ${k} zu ${kk}: mal ${f}. Unten ${n} · ${f} = ${nn}.` },
-                  { text: `${n + kk - k}`, feedback: `Erweitern heisst mal rechnen, nicht plus. Von ${k} zu ${kk} wurde mal ${f} gerechnet.` },
+                  { text: `${nn}`, feedback: `Von ${k} zu ${kk}: mal ${f}. Unten ${n} · ${f} = ${nn}.` },
+                  { text: `${n + kk - k}`, feedback: `Erweitern heisst mal rechnen, nicht plus.` },
                   { text: `${kk}`, feedback: `${kk} steht schon oben. Unten gehört ${nn} hin: ${n} · ${f}.` },
                   { text: `${f}`, feedback: `Der Faktor ist ${f}. Rechne unten ${n} · ${f} = ${nn}.` },
                 ]
@@ -1912,10 +1912,10 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       for (let k = 1; k < n; k++) {
         const kk = k * f
         const antworten = [
-          { text: bruch(k, n), feedback: `Richtig! ${nn} : ${f} = ${n} Teile, ${kk} : ${f} = ${k} gefärbt.` },
-          { text: bruch(kk, n), feedback: `Auch die gefärbten Teile werden geteilt: ${kk} : ${f} = ${k}.` },
-          { text: bruch(k, nn), feedback: `Auch das Bild hat jetzt weniger Teile: ${nn} : ${f} = ${n}.` },
-          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Oben und unten durch ${f}.` },
+          { text: bruch(k, n), feedback: `${nn} : ${f} = ${n} Teile, ${kk} : ${f} = ${k} gefärbt.` },
+          { text: bruch(kk, n), feedback: `Der Zähler wird auch durch ${f} geteilt: ${kk} : ${f} = ${k}.` },
+          { text: bruch(k, nn), feedback: `Der Nenner wird auch durch ${f} geteilt: ${nn} : ${f} = ${n}.` },
+          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const formen: Form[] = nn <= 8 ? ['kreis', 'streifen'] : ['kreis']
@@ -1936,7 +1936,7 @@ export function kuerzenBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           antworten,
           richtig: 0,
           mischen: true,
-          hinweise: ['Wie viele Teile hat das Bild rechts jetzt?', 'Wie viele gefärbte Teile sind es jetzt?', `Teile oben und unten durch ${f}.`],
+          hinweise: ['Zähle alle Teile rechts. Das ist der neue Nenner.', 'Zähle die gefärbten Teile rechts. Das ist der neue Zähler.', `Teile oben und unten durch ${f}.`],
           erklaerung: {
             schritte: [
               { titel: 'Das Bild', text: `${nn} Teile, ${kk} davon gefärbt: ${bruch(kk, nn)}.`, bild: null, erweitern: er('vorher') },
@@ -1968,10 +1968,10 @@ export function kuerzenZahlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         const kk = k * f
         if (nn > 40) continue
         const antworten = [
-          { text: bruch(k, n), feedback: `Richtig! ${kk} : ${f} = ${k} und ${nn} : ${f} = ${n}.` },
+          { text: bruch(k, n), feedback: `${kk} : ${f} = ${k} und ${nn} : ${f} = ${n}.` },
           { text: bruch(kk, n), feedback: `Auch der Zähler wird durch ${f} geteilt: ${kk} : ${f} = ${k}.` },
           { text: bruch(k, nn), feedback: `Auch der Nenner wird durch ${f} geteilt: ${nn} : ${f} = ${n}.` },
-          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen. Oben und unten durch ${f}.` },
+          { text: bruch(kk - f, nn - f), feedback: `Kürzen heisst teilen, nicht wegnehmen.` },
         ]
         if (new Set(antworten.map((a) => a.text)).size < 4) continue
         const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, kuerzen: true, phase })
@@ -2031,17 +2031,17 @@ export function gleichwertigAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           const nein = 'Nein, sie sind nicht gleichwertig.'
           const antworten = stimmt
             ? [
-                { text: ja, feedback: `Richtig! Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}. Das passt.` },
-                { text: nein, feedback: `Doch! Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}. Das passt.` },
+                { text: ja, feedback: `Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}. Das passt.` },
+                { text: nein, feedback: `Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}. Das passt.` },
               ]
             : plus
               ? [
-                  { text: nein, feedback: `Richtig! Bei beiden wurde ${f} dazugezählt. Das ist nicht erweitern.` },
-                  { text: ja, feedback: `Nein. Bei beiden wurde ${f} dazugezählt. Das ist nicht erweitern.` },
+                  { text: nein, feedback: `Bei beiden wurde ${f} dazugezählt. Das ist nicht erweitern.` },
+                  { text: ja, feedback: `Bei beiden wurde ${f} dazugezählt. Das ist nicht erweitern.` },
                 ]
               : [
-                  { text: nein, feedback: `Richtig! Oben müsste ${kk} stehen, nicht ${z}.` },
-                  { text: ja, feedback: `Nein. Oben müsste ${kk} stehen, nicht ${z}.` },
+                  { text: nein, feedback: `Oben müsste ${kk} stehen, nicht ${z}.` },
+                  { text: ja, feedback: `Oben müsste ${kk} stehen, nicht ${z}.` },
                 ]
           const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, phase, gleich: stimmt, rechts: { z, n: m }, ...(plus ? { op: 'plus' as const } : {}) })
           ergebnis.push({
@@ -2121,7 +2121,7 @@ export function kuerzenMaximalAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         ]
         for (const m of mehr) if (falsch.length < 3) falsch.push(m)
         const antworten = [
-          { text: bruch(a, b), feedback: `Richtig! Durch ${g} geteilt: ${a} und ${b}. Weiter geht es nicht.` },
+          { text: bruch(a, b), feedback: `Durch ${g} geteilt: ${a} und ${b}. Weiter geht es nicht.` },
           ...falsch,
         ]
         if (new Set(antworten.map((x) => x.text)).size < 4) continue
@@ -2216,7 +2216,7 @@ export function kuerzenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
             zaehler: v.art === 'nenner' ? 'Mit welcher Zahl wurde unten geteilt? Teile oben dasselbe.' : 'Der Nenner stimmt. Kürze auch oben.',
             nenner: v.art === 'zaehler' ? 'Mit welcher Zahl wurde oben geteilt? Teile unten dasselbe.' : 'Der Zähler stimmt. Kürze auch unten.',
             beide: 'Teile oben und unten durch dieselbe Zahl.',
-            gleichwertig: 'Fast! Das ist gleichwertig, aber es geht noch weiter. Kürze noch einmal.',
+            gleichwertig: 'Gleichwertig, aber es geht noch weiter. Kürze noch einmal.',
           },
         },
       })
@@ -2273,7 +2273,7 @@ export function erweiternEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe
             zaehler: a.art === 'nenner' ? `Mit welcher Zahl wurde unten gerechnet? Rechne oben dasselbe.` : `Der Nenner stimmt. Rechne auch oben: ${k} · ${f}.`,
             nenner: a.art === 'zaehler' ? `Mit welcher Zahl wurde oben gerechnet? Rechne unten dasselbe.` : `Der Zähler stimmt. Rechne auch unten: ${n} · ${f}.`,
             beide: `Rechne oben und unten mal ${f}.`,
-            gleichwertig: `Das ist auch gleichwertig. Hier sollst du aber mit ${f} erweitern: oben und unten mal ${f}.`,
+            gleichwertig: `Das ist auch gleichwertig. Erweitere mit ${f}: oben und unten mal ${f}.`,
           },
         },
       })
@@ -2321,7 +2321,7 @@ export function gleichenNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           stufe,
           frage: `Du willst ${bruch(za, a)} und ${bruch(zb, b)} vergleichen. Dafür brauchst du gleichnennerige Brüche.\nWelcher Nenner passt für beide?`,
           bild: null,
-          antworten: [{ text: String(kgv), feedback: `Richtig! ${kgv} steht in der ${a}er-Reihe und in der ${b}er-Reihe.` }, ...falsch],
+          antworten: [{ text: String(kgv), feedback: `${kgv} steht in der ${a}er-Reihe und in der ${b}er-Reihe.` }, ...falsch],
           richtig: 0,
           mischen: true,
           hinweise: [
