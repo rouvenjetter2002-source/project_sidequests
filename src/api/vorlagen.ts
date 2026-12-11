@@ -74,7 +74,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
           { text: bruch(k, n), feedback: `Der Zähler ${k} zählt die gefärbten Teile, der Nenner ${n} alle Teile: ${bruch(k, n)}.` },
           { text: bruch(m, n), feedback: `Du hast die ungefärbten Teile gezählt.` },
           { text: bruch(k, m), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur ${m === 1 ? 'das ungefärbte' : 'die ungefärbten'}.` },
-          { text: bruch(n, k), feedback: `Vertauscht! Der Zähler steht oben, der Nenner unten.` },
+          { text: bruch(n, k), feedback: `Der Zähler steht oben, der Nenner unten.` },
         ],
         richtig: 0,
         mischen: true,
@@ -186,7 +186,7 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           frage: `Welche Zahl ist der ${unten ? 'Nenner' : 'Zähler'} von ${bruch(k, n)}?`,
           bild: null,
           antworten: [
-            { text: String(richtigZahl), feedback: `Richtig! ${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}.` },
+            { text: String(richtigZahl), feedback: `${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}.` },
             { text: String(andere), feedback: `Nein, ${andere} ist der ${unten ? 'Zähler (oben)' : 'Nenner (unten)'}. Gesucht ist ${richtigZahl}.` },
           ],
           richtig: 0,
@@ -225,9 +225,9 @@ export function ungefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Au
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt, die anderen sind weiss.`,
         },
         antworten: [
-          { text: bruch(m, n), feedback: `Richtig! ${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt: ${bruch(m, n)}.` },
+          { text: bruch(m, n), feedback: `${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt: ${bruch(m, n)}.` },
           { text: bruch(k, n), feedback: `Das sind die gefärbten Teile. Gefragt sind die ungefärbten.` },
-          { text: bruch(n, m), feedback: `Vertauscht! Oben stehen die ungefärbten Teile (${m}), unten alle (${n}).` },
+          { text: bruch(n, m), feedback: `Oben stehen die ungefärbten Teile (${m}), unten alle (${n}).` },
           { text: bruch(m, k), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur die gefärbten.` },
         ],
         richtig: 0,
@@ -297,7 +297,7 @@ export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         frage: `Welches Bild zeigt ${wort}?`,
         bild: null,
         antworten: [
-          bild([k, d], `Richtig! ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} ist ${bruch(k, d)}: ${d} Teile, ${k} gefärbt.`),
+          bild([k, d], `${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} ist ${bruch(k, d)}: ${d} Teile, ${k} gefärbt.`),
           bild(a, `Hier ist ${bruch(a[0], d)} gefärbt. Gesucht ist ${bruch(k, d)}.`),
           bild(b, `Hier ist ${bruch(b[0], d)} gefärbt. Gesucht ist ${bruch(k, d)}.`),
           bild(c, `Dieses Bild hat ${c[1]} Teile. Gesucht sind ${d} Teile.`),
@@ -966,8 +966,8 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       frage: text,
       bild: null,
       antworten: [
-        { text: 'Stimmt', feedback: wahr ? `Richtig! ${fakt}` : `Das stimmt nicht. ${fakt}` },
-        { text: 'Stimmt nicht', feedback: wahr ? `Doch, das stimmt. ${fakt}` : `Richtig! Das stimmt nicht. ${fakt}` },
+        { text: 'Stimmt', feedback: wahr ? `${fakt}` : `Das stimmt nicht. ${fakt}` },
+        { text: 'Stimmt nicht', feedback: wahr ? `Doch, das stimmt. ${fakt}` : `Das stimmt nicht. ${fakt}` },
       ],
       richtig: wahr ? 0 : 1,
       mischen: false,
@@ -1296,7 +1296,7 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `${bruch(z, x)} und ${bruch(z, y)}: Welcher Satz stimmt?`,
       bild: null,
       antworten: [
-        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}: ${bruch(z, n1)} ist grösser.` },
+        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}: ${bruch(z, n1)} ist grösser.` },
         { text: `${n2} ist grösser als ${n1}, also ist ${bruch(z, n2)} grösser.`, feedback: `Je mehr Teile, desto kleiner sind sie. ${bruch(z, n1)} ist grösser.` },
         { text: `Beide haben oben ${z}, also sind sie gleich gross.`, feedback: `Die Teile sind verschieden gross: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}.` },
         { text: 'Das kann man nicht sagen.', feedback: `Doch: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
@@ -1572,7 +1572,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
         text: String(w),
         feedback:
           w === n
-            ? `Richtig! Es sind ${abschnitte(n)}.`
+            ? `Es sind ${abschnitte(n)}.`
             : w === n + 1
               ? `Du hast die Striche gezählt. Zähle die Abschnitte dazwischen.`
               : `Zähle noch einmal die Abschnitte zwischen 0 und 1.`,
@@ -1611,7 +1611,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
       frage: `Der Punkt liegt bei ${bruch(z, n)}. Wie viel fehlt noch bis 1?`,
       bild: { svg: zahlenstrahlSvg({ n, z, rest: true }), alt: alt(n, true) },
       antworten: [
-        { text: bruch(n - z, n), feedback: `Richtig! ${n - z === 1 ? 'Es fehlt noch 1 Abschnitt' : `Es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
+        { text: bruch(n - z, n), feedback: `${n - z === 1 ? 'Es fehlt noch 1 Abschnitt' : `Es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
         ...falsch.map((f) => ({ text: bruch(f.z, f.n), feedback: f.feedback })),
       ],
       richtig: 0,
@@ -1791,7 +1791,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: 'Ordne die Brüche vom kleinsten zum grössten.',
       bild: null,
-      antworten: [{ text: reihe(sortiert), feedback: `Richtig! ${grund}` }],
+      antworten: [{ text: reihe(sortiert), feedback: `${grund}` }],
       richtig: 0,
       mischen: false,
       ordnen: { karten, reihenfolge, grund },
