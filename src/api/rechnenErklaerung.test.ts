@@ -238,3 +238,20 @@ describe('Mitmach-Erklärung zum Ordnen mit der Hälfte', () => {
     }
   })
 })
+
+describe('Mitmach-Erklärung zu Verschieden rechnen und Ergebnis kürzen', () => {
+  it('drei Karten, gültige Antworten', () => {
+    for (const v of ['verschieden-rechnen', 'ergebnis-kuerzen']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k).toHaveLength(3)
+        for (const c of k) {
+          expect(new Set(c.optionen).size).toBe(c.optionen.length)
+          expect(c.optionen[c.richtig]).toBeTruthy()
+        }
+      }
+    }
+  })
+})

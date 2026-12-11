@@ -587,6 +587,28 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
         karte('Was kommt zuerst?', 'Gruppe 1: weniger als die Hälfte. Gruppe 2: mehr als die Hälfte.', ['Gruppe 1', 'Gruppe 2', 'Das ist egal'], 0, 'Kleine Brüche stehen vorne.', 'Weniger als die Hälfte heisst klein. Diese Brüche stehen vorne. Dann ordnest du jede Gruppe.'),
         karte('Jetzt du!', 'Wie viel ist 5/9?', drei, 2, 'Rechne 5 ⋅ 2 und vergleiche mit 9.', '5 ⋅ 2 = 10 und 10 ist grösser als 9. Also ist 5/9 mehr als die Hälfte.'),
       ]
+    } else if (x.vorlage === 'verschieden-rechnen') {
+      const plus = x.id.startsWith('verschieden-rechnen-p')
+      karten = [
+        karte('Was brauchst du zuerst?', '1/2 + 1/3', ['Gleiche Nenner', 'Gleiche Zähler', 'Nichts, du rechnest gleich'], 0, 'Nur gleich grosse Teile kann man zusammenzählen.', 'Zuerst machst du die Nenner gleich.'),
+        karte('Welcher Nenner passt für beide?', '1/2 und 1/3', ['5', '6', '3'], 1, 'Er steht in der 2er-Reihe und in der 3er-Reihe.', '6 steht in beiden Reihen: 1/2 = 3/6 und 1/3 = 2/6.'),
+        plus
+          ? karte('Jetzt du!', '1/4 + 1/6', ['2/10', '2/12', '5/12'], 2, 'Der Nenner ist 12. Schreibe beide Brüche mit 12 und rechne oben.', '1/4 = 3/12 und 1/6 = 2/12. 3 + 2 = 5, also 5/12.')
+          : karte('Jetzt du!', '3/4 − 1/3', ['2/1', '5/12', '2/12'], 1, 'Der Nenner ist 12. Schreibe beide Brüche mit 12 und rechne oben.', '3/4 = 9/12 und 1/3 = 4/12. 9 − 4 = 5, also 5/12.'),
+      ]
+    } else if (x.vorlage === 'ergebnis-kuerzen') {
+      const ganz = x.id.startsWith('ergebnis-kuerzen-g')
+      karten = ganz
+        ? [
+            karte('Was ist 7/4 als ganze Zahl und Bruch?', '7/4', ['1 und 3/4', '7 und 4', '1 und 7/4'], 0, '4 Viertel sind ein Ganzes.', '4/4 sind ein Ganzes. Es bleiben 3/4. Also 1 und 3/4.'),
+            karte('Wie geht es bei 1 und 2/6 weiter?', '1 und 2/6', ['Nichts mehr tun', 'Den Rest kürzen', 'Das Ganze weglassen'], 1, 'Geht der Rest noch kürzer?', '2/6: Oben und unten durch 2 gibt 1/3. Also 1 und 1/3.'),
+            karte('Jetzt du!', '5/3 als ganze Zahl und Bruch', ['1 und 5/3', '5 und 3', '1 und 2/3'], 2, '3 Drittel sind ein Ganzes.', '3/3 sind ein Ganzes. Es bleiben 2/3. Also 1 und 2/3.'),
+          ]
+        : [
+            karte('Was machst du am Schluss?', '2/8 + 2/8 = 4/8', ['Die Nenner zusammenzählen', 'Nichts mehr', 'Kürzen: oben und unten durch dieselbe Zahl'], 2, 'Geht es noch kürzer?', '4/8: Oben und unten durch 4 gibt 1/2.'),
+            karte('Durch welche Zahl kürzt du 6/9?', '6/9', ['2', '3', '9'], 1, 'Welche Zahl teilt 6 und 9?', '6 : 3 = 2 und 9 : 3 = 3. Also ist 6/9 = 2/3.'),
+            karte('Jetzt du!', 'Kürze 6/8', ['2/3', '3/4', '1/2'], 1, 'Teile oben und unten durch 2.', '6 : 2 = 3 und 8 : 2 = 4. Also ist 6/8 = 3/4.'),
+          ]
     }
     return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
   })
@@ -3256,7 +3278,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Rechne ${bruch(a.z, a.n)} ${zeichen} ${bruch(b.z, b.n)}. Schreibe das Ergebnis als Bruch.`,
       bild: null,
-      antworten: [{ text: bruch(res, kgv), feedback: `Richtig! ${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}.` }],
+      antworten: [{ text: bruch(res, kgv), feedback: `${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
@@ -3352,7 +3374,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const richtigText = ganz ? (g > 1 ? `1 und ${bruch(kz, kn)}` : `1 und ${bruch(rest, kgv)}`) : bruch(kz, kn)
     const antworten = ganz
       ? [
-          { text: richtigText, feedback: `Richtig! ${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}${g > 1 ? `, gekürzt: 1 und ${bruch(kz, kn)}` : ''}.` },
+          { text: richtigText, feedback: `${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}${g > 1 ? `, gekürzt: 1 und ${bruch(kz, kn)}` : ''}.` },
           { text: bruch(s, kgv), feedback: `Das ist gleich viel. Du sollst es aber als ganze Zahl und Bruch schreiben.` },
           { text: bruch(kz, kn), feedback: 'Da fehlt das Ganze. Das Ergebnis ist grösser als 1.' },
           g > 1
@@ -3360,7 +3382,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
             : { text: `2 und ${bruch(rest, kgv)}`, feedback: 'So viel ist es nicht. Es ist nur ein Ganzes und ein Rest.' },
         ]
       : [
-          { text: bruch(kz, kn), feedback: `Richtig! ${bruch(s, kgv)} gekürzt mit ${g} ist ${bruch(kz, kn)}.` },
+          { text: bruch(kz, kn), feedback: `${bruch(s, kgv)} gekürzt mit ${g} ist ${bruch(kz, kn)}.` },
           { text: bruch(s, kgv), feedback: `Das ist gleich viel, aber noch nicht gekürzt. Oben und unten durch ${g}.` },
           { text: bruch(a.z + b.z, a.n + b.n), feedback: 'Die Nenner zählt man nicht zusammen. Mache zuerst gleichnennerig.' },
           { text: bruch(kz, kgv), feedback: 'Beim Kürzen teilst du oben und unten.' },
