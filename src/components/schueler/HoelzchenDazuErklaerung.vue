@@ -59,7 +59,7 @@ const figur2Breite = computed(() => Math.round(stockBild(2).b * FAKTOR.value))
 const strahlEingabe = ref('')
 const strahl = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
 const SPR = 170
-const SY = 62
+const SY = 84
 const X0 = 90
 const werte2 = computed(() => [H(form.value, 2), H(form.value, 3), H(form.value, 4)])
 
@@ -204,17 +204,17 @@ function weiter() {
           <div class="strahlbox">
             <svg class="strahl" viewBox="0 0 520 150" role="img" aria-hidden="true">
               <line x1="20" x2="500" :y1="SY" :y2="SY" class="achse" />
-              <rect :x="X0 + 6" :y="SY - 32" :width="SPR - 12" height="64" rx="10" class="band" :class="{ 'band--leer': strahl.fertig === 'offen' }" />
-              <rect v-if="strahl.fertig !== 'offen'" :x="X0 + SPR + 6" :y="SY - 32" :width="SPR - 12" height="64" rx="10" class="band band--zweit" />
-              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR / 2" :y="SY + 12" class="band__zahl" text-anchor="middle">+{{ z }}</text>
-              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR * 1.5" :y="SY + 12" class="band__zahl band__zahl--zweit" text-anchor="middle">+{{ z }}</text>
+              <rect :x="X0 + 5" :y="SY - 70" :width="SPR - 10" height="50" rx="10" class="band" :class="{ 'band--leer': strahl.fertig === 'offen' }" />
+              <rect v-if="strahl.fertig !== 'offen'" :x="X0 + SPR + 5" :y="SY - 70" :width="SPR - 10" height="50" rx="10" class="band band--zweit" />
+              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR / 2" :y="SY - 34" class="band__zahl" text-anchor="middle">+{{ z }}</text>
+              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR * 1.5" :y="SY - 34" class="band__zahl band__zahl--zweit" text-anchor="middle">+{{ z }}</text>
               <g v-for="(w, i) in werte2" :key="i">
-                <line :x1="X0 + i * SPR" :x2="X0 + i * SPR" :y1="SY - 26" :y2="SY + 26" class="strich" />
-                <text :x="X0 + i * SPR" :y="SY + 66" class="ende" text-anchor="middle">{{ w }}</text>
-                <text :x="X0 + i * SPR" :y="SY + 90" class="s__figur" text-anchor="middle">Figur {{ i + 2 }}</text>
+                <line :x1="X0 + i * SPR" :x2="X0 + i * SPR" :y1="SY - 20" :y2="SY + 14" class="strich" />
+                <text :x="X0 + i * SPR" :y="SY + 52" class="ende" text-anchor="middle">{{ w }}</text>
+                <text :x="X0 + i * SPR" :y="SY + 74" class="s__figur" text-anchor="middle">Figur {{ i + 2 }}</text>
               </g>
             </svg>
-            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${((SY - 22) / 150) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
+            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${((SY - 65) / 150) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
           </div>
           <button v-if="strahl.fertig === 'offen'" type="button" class="pruefen" :disabled="strahlEingabe === ''" @click="pruefenStrahl">Prüfen</button>
         </div>
@@ -303,13 +303,13 @@ function weiter() {
 .band { fill: var(--aufg-antwort-a-1); animation: stueck-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
 .band--leer { fill: none; stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-dasharray: 8 6; animation: none; }
 .band--zweit { animation: band-rein 0.5s ease-out 0.5s both; }
-.band__zahl { fill: var(--aufg-knopf-text); font-size: 32px; font-weight: 800; animation: nr-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
+.band__zahl { fill: var(--aufg-knopf-text); font-size: 30px; font-weight: 800; animation: nr-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
 .band__zahl--zweit { animation: band-rein 0.5s ease-out 0.7s both; }
 .ende { fill: var(--aufg-frage-text); font-size: 30px; font-weight: 800; }
 .s__figur { fill: var(--aufg-text-klein); font-size: 17px; font-weight: 700; }
 
 .eingabe { width: 96px; height: 78px; box-sizing: border-box; text-align: center; font: inherit; font-size: 48px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 14px; outline: none; padding: 0; }
-.eingabe--strahl { position: absolute; translate: -50% 0; width: 84px; height: 44px; font-size: 30px; border-radius: 10px; }
+.eingabe--strahl { position: absolute; translate: -50% 0; width: 118px; height: 40px; font-size: 28px; border-radius: 8px; }
 .eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .eingabe--falsch { border-color: var(--aufg-falsch); animation: wackeln 0.45s ease-in-out; }
 .eingabe--ok { border-color: var(--aufg-richtig-rand); background: var(--aufg-richtig-hinter); }
@@ -352,7 +352,7 @@ function weiter() {
   .paar { gap: 22px; }
   .zaehler { right: -14px; width: 46px; height: 46px; font-size: 24px; top: -30px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
-  .eingabe--strahl { width: 64px; height: 36px; font-size: 24px; }
+  .eingabe--strahl { width: 80px; height: 32px; font-size: 22px; }
   .frage__name { font-size: 22px; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }
   .zurueck { height: 56px; }
