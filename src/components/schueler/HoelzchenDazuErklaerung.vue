@@ -72,6 +72,8 @@ const strahl = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; me
 const SPR = 170
 const SY = 176
 const X0 = 90
+/** Sprung von Strich i zu Strich i + 1 als Bogen */
+const bogen = (i: number) => `M ${X0 + i * SPR} ${SY - 8} Q ${X0 + (i + 0.5) * SPR} 64 ${X0 + (i + 1) * SPR} ${SY - 9}`
 const werte2 = computed(() => [H(form.value, 1), H(form.value, 2), H(form.value, 3)])
 
 /* ---------- Schritt 3: Jetzt du ---------- */
@@ -201,13 +203,22 @@ function weiter() {
         <div v-else-if="schritt === 1" class="strahlfeld">
           <div class="strahlbox">
             <svg class="strahl" viewBox="0 0 520 250" role="img" aria-hidden="true">
+              <defs>
+                <marker id="hd-pfeil" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="pfeil" /></marker>
+              </defs>
               <line x1="20" x2="500" :y1="SY" :y2="SY" class="achse" />
-              <rect :x="X0 + 5" y="104" :width="SPR - 10" height="48" rx="10" class="band" :class="{ 'band--leer': strahl.fertig === 'offen' }" />
-              <rect v-if="strahl.fertig !== 'offen'" :x="X0 + SPR + 5" y="104" :width="SPR - 10" height="48" rx="10" class="band band--zweit" />
-              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR / 2" y="138" class="band__zahl" text-anchor="middle">+{{ z }}</text>
-              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR * 1.5" y="138" class="band__zahl band__zahl--zweit" text-anchor="middle">+{{ z }}</text>
+              <path :d="bogen(0)" class="bogen" :class="{ 'bogen--leer': strahl.fertig === 'offen' }" :marker-end="strahl.fertig !== 'offen' ? 'url(#hd-pfeil)' : undefined" fill="none" />
+              <path v-if="strahl.fertig !== 'offen'" :d="bogen(1)" class="bogen bogen--zweit" pathLength="1" marker-end="url(#hd-pfeil)" fill="none" />
+              <g v-if="strahl.fertig !== 'offen'" class="pille">
+                <rect :x="X0 + SPR / 2 - 36" y="102" width="72" height="36" rx="12" class="pille__form" />
+                <text :x="X0 + SPR / 2" y="128" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
+              </g>
+              <g v-if="strahl.fertig !== 'offen'" class="pille pille--zweit">
+                <rect :x="X0 + SPR * 1.5 - 36" y="102" width="72" height="36" rx="12" class="pille__form" />
+                <text :x="X0 + SPR * 1.5" y="128" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
+              </g>
               <g v-for="(w, i) in werte2" :key="i">
-                <line :x1="X0 + i * SPR" :x2="X0 + i * SPR" :y1="152" :y2="SY + 14" class="strich" />
+                <line :x1="X0 + i * SPR" :x2="X0 + i * SPR" :y1="SY - 11" :y2="SY + 11" class="strich" />
                 <text :x="X0 + i * SPR" :y="SY + 46" class="ende" text-anchor="middle">{{ w }}</text>
                 <text :x="X0 + i * SPR" :y="SY + 68" class="s__figur" text-anchor="middle">Figur {{ i + 1 }}</text>
               </g>
@@ -217,7 +228,7 @@ function weiter() {
                 <HoelzchenFigur :form="form" :figur="i" :breite="strahlBreiten[i - 1]" :neu-fig="strahl.fertig !== 'offen' && i > 1 ? i : undefined" />
               </template>
             </div>
-            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${(128 / 250) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
+            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${(120 / 250) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
           </div>
           <button v-if="strahl.fertig === 'offen'" type="button" class="pruefen" :disabled="strahlEingabe === ''" @click="pruefenStrahl">Prüfen</button>
         </div>
@@ -286,15 +297,18 @@ function weiter() {
 .strahlfeld { flex-direction: column; gap: 18px; }
 .strahlbox { position: relative; width: min(560px, 100%); aspect-ratio: 520 / 250; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.strahl__figur { position: absolute; top: 0; height: 38%; width: 30%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
+.strahl__figur { position: absolute; top: 0; height: 36%; width: 30%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
 .strahl__figur--zweit { animation: band-rein 0.5s ease-out 0.5s both; }
 .achse { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
-.band { fill: var(--aufg-antwort-a-1); animation: stueck-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
-.band--leer { fill: none; stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-dasharray: 8 6; animation: none; }
-.band--zweit { animation: band-rein 0.5s ease-out 0.5s both; }
-.band__zahl { fill: var(--aufg-knopf-text); font-size: 30px; font-weight: 800; animation: nr-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
-.band__zahl--zweit { animation: band-rein 0.5s ease-out 0.7s both; }
+.bogen { stroke: var(--aufg-antwort-a-1); stroke-width: 5; stroke-linecap: round; }
+.bogen--leer { stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-dasharray: 8 7; }
+.bogen--zweit { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bogen-zeichnen 0.7s ease-out 0.4s forwards; }
+.pfeil { fill: var(--aufg-antwort-a-1); }
+.pille { transform-box: fill-box; transform-origin: center; animation: nr-pop 0.4s ease-out; }
+.pille--zweit { animation: band-rein 0.5s ease-out 1s both; }
+.pille__form { fill: var(--aufg-antwort-a-1); stroke: var(--aufg-antwort-a-kante); stroke-width: 2; }
+.pille__zahl { fill: var(--aufg-knopf-text); font-size: 26px; font-weight: 800; }
 .ende { fill: var(--aufg-frage-text); font-size: 30px; font-weight: 800; }
 .s__figur { fill: var(--aufg-text-klein); font-size: 17px; font-weight: 700; }
 
@@ -326,13 +340,15 @@ function weiter() {
 @keyframes satz-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes nr-pop { 0% { transform: scale(0.3); } 60% { transform: scale(1.25); } }
 @keyframes holz-pop { 0% { transform: scale(0.8); } 55% { transform: scale(1.18); } }
+@keyframes bogen-zeichnen { to { stroke-dashoffset: 0; } }
 @keyframes band-rein { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes stueck-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.06); } }
 @keyframes wackeln { 0%, 100% { translate: 0; } 25% { translate: -6px; } 75% { translate: 6px; } }
 @keyframes bereit { 0% { transform: scale(0.92); } 55% { transform: scale(1.07); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .er__karte, .nr, .er__meldung, .holz--neu, .zaehler__zahl, .band, .band__zahl { animation: none; }
+  .er__karte, .nr, .er__meldung, .zaehler__zahl, .pille { animation: none; }
+  .bogen--zweit { animation: none; stroke-dashoffset: 0; }
 }
 
 @media (max-width: 760px) {
