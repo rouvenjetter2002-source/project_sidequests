@@ -7,7 +7,7 @@ import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, Erklaerungs
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
-import { einNeuesWort, hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { einNeuesWort, hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -6093,7 +6093,6 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           richtig: 0,
           mischen: false,
           legen: { form, n, zeige },
-          ohneLevel: true,
           hinweise: [
             hinweis1,
             `Es kommen immer ${zuwachs} Hölzchen dazu. Von Figur ${letzte} bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}.`,
@@ -6166,7 +6165,6 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         antworten: [{ text: String(z), feedback: weg }],
         richtig: 0,
         mischen: false,
-        ohneLevel: true,
         ...(text ? {} : { folge: { form, n: letzte, zeige, ohneGesucht: true } }),
         zahl: {
           wert: z,
@@ -6209,62 +6207,94 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 }
 
 
-/** Wie viele Hölzchen? Das Kind sagt die Hölzchenzahl der Figur n voraus und tippt sie ein.
- *  Leicht: Figur 3 und 4 (alle früheren Figuren sind zu sehen). Mittel: Figur 5 und 6. Schwer: Figur 8 bis 10 (nur 2 oder 3 Figuren zu sehen). */
+/** Wie viele Hölzchen? (Lernziel 1.1, Zahl eintippen): Das Kind wendet die Regel der Reihe an und sagt die Hölzchenzahl einer weiter hinten liegenden Figur voraus.
+ *  Leicht: die nächste Figur (Figur 4 nach 1 bis 3, Figur 5 nach 2 bis 4). Mittel: 3 bis 4 Figuren weiter (nur 2 Figuren zu sehen).
+ *  Schwer: Figur 9 oder 10 (2 Figuren zu sehen) oder nur im Text: «Figur 4 hat 13 Hölzchen. Bei jeder neuen Figur kommen 3 dazu.» */
 export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
-    const zuwachs = hoelzchenZuwachs(form)
-    for (const n of [3, 4, 5, 6, 8, 9, 10]) {
-      if (form === 'sechsecke' && n > 6) continue
-      const varianten: number[][] = n <= 4 ? [Array.from({ length: n - 1 }, (_, i) => i + 1)] : n <= 6 ? [[1, 2, 3], [1, 2]] : [[1, 2, 3], [1, 2], [1, 3]]
-      varianten.forEach((zeige, v) => {
-        const ist = hoelzchenAnzahl(form, n)
-        const letzte = zeige[zeige.length - 1]
-        const vorletzte = zeige[zeige.length - 2]
-        const schritte = n - letzte
-        const hinweis1 = vorletzte !== undefined && letzte - vorletzte > 1
-          ? `Figur ${vorletzte} hat ${hoelzchenAnzahl(form, vorletzte)} Hölzchen, Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)}. Das sind ${letzte - vorletzte} Schritte. Wie viele Hölzchen kommen bei einem Schritt dazu?`
-          : `Wie viele Hölzchen kommen von Figur ${vorletzte ?? 1} zu Figur ${letzte} dazu?`
-        const rechnung = schritte === 1 ? `${hoelzchenAnzahl(form, letzte)} + ${zuwachs} = ${ist}` : `${hoelzchenAnzahl(form, letzte)} + ${schritte} · ${zuwachs} = ${ist}`
-        const weg = `Bei jeder Figur kommen ${zuwachs} Hölzchen dazu. Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}: ${rechnung.replace(/ /g, '\u00a0')}. Figur ${n} hat ${ist} Hölzchen.`
-        ergebnis.push({
-          id: `figur-zahl-${form}-${n}-${v + 1}`,
-          vorlage: 'figur-zahl',
-          schwierigkeit: n <= 4 ? 1 : n <= 6 ? 2 : 3,
-          themaId,
-          stufe,
-          frage: `Wie viele Hölzchen hat Figur ${n}?`,
-          bild: null,
-          antworten: [{ text: String(ist), feedback: `Richtig! ${weg}` }],
-          richtig: 0,
-          mischen: false,
-          ohneLevel: true,
-          folge: { form, n, zeige },
-          zahl: {
-            wert: ist,
-            gesamt: -1,
-            nenner: -1,
-            restZahl: -1,
-            etikett: 'Hölzchen:',
-            stellen: 2,
-            weg,
-            rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
-            zuWenig: 'Das ist zu wenig. Es kommen bei jeder neuen Figur Hölzchen dazu.',
-            zuViel: 'Das ist zu viel. Schau nochmal, wie viele Hölzchen bei jeder Figur dazukommen.',
-            fehler: [
-              { wert: hoelzchenAnzahl(form, letzte), text: `So viele Hölzchen hat schon Figur ${letzte}. Es kommen noch Hölzchen dazu.` },
-              { wert: zuwachs, text: `${zuwachs} Hölzchen kommen bei jeder Figur dazu. Gesucht sind aber alle Hölzchen von Figur ${n}.` },
+  /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], n: 4 }, { schw: 1, zeige: [2, 3, 4], n: 5 },
+    { schw: 2, zeige: [2, 3], n: 6 }, { schw: 2, zeige: [3, 4], n: 7 },
+    { schw: 3, zeige: [2, 3], n: 9 }, { schw: 3, zeige: [3, 4], n: 10 },
+    { schw: 3, zeige: [4], n: 8, text: true }, { schw: 3, zeige: [3], n: 9, text: true },
+  ]
+  const dreh = (l: string[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    varianten.forEach(({ schw, zeige, n, text }, v) => {
+      const letzte = zeige[zeige.length - 1]
+      const schritte = n - letzte
+      const ist = H(n)
+      const weg = `Von Figur ${letzte} bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}. Bei jedem kommen ${z} Hölzchen dazu: ${H(letzte)} + ${schritte === 1 ? z : `${schritte} ⋅ ${z}`} = ${ist}.`
+      const fehler: { wert: number; text: string }[] = [
+        { wert: H(letzte), text: `Das sind die Hölzchen von Figur ${letzte}. Bis Figur ${n} kommen noch Hölzchen dazu.` },
+      ]
+      if (schritte > 1) fehler.push({ wert: H(letzte) + z, text: `Du hast nur einen Schritt gerechnet. Von Figur ${letzte} bis Figur ${n} sind es ${schritte} Schritte, bei jedem kommen ${z} Hölzchen dazu.` })
+      if (n % letzte === 0) fehler.push({ wert: (H(letzte) * n) / letzte, text: `Figur ${n} hat nicht ${n / letzte} mal so viele Hölzchen wie Figur ${letzte}. Bei jeder Figur kommen gleich viele dazu.` })
+      if (hoelzchenStart(form) > 0) fehler.push({ wert: z * n, text: `Du hast ${z} ⋅ ${n} gerechnet. Figur 1 hat aber schon ${H(1)} Hölzchen, nicht nur ${z}. Die Hölzchen am Anfang fehlen.` })
+      const einmalig = fehler.filter((f, i) => f.wert !== ist && fehler.findIndex((g) => g.wert === f.wert) === i)
+      const mini = andere[form]
+      const mz = hoelzchenZuwachs(mini)
+      const miniH = (m: number) => hoelzchenAnzahl(mini, m)
+      const waehle = (richtig: string, falsch: string[], k: number) => {
+        const opt = dreh([richtig, ...falsch], k)
+        return { optionen: opt, richtig: opt.indexOf(richtig) }
+      }
+      const zahlOpt = (wert: number, a: number, b: number, k: number) => {
+        const l = [wert, a, b, 1]
+        for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
+        return waehle(String(l[0]), l.slice(1).map(String), k)
+      }
+      const o1 = zahlOpt(z, H(3), H(2), v)
+      const o2 = waehle(`${H(3)} + ${z}`, [`${H(3)} ⋅ ${z}`, `${H(3)} + 4`, `${z} + 4`], v + 1)
+      const o3 = waehle(`${miniH(3)} + 3 ⋅ ${mz}`, [`${miniH(3)} + ${mz}`, `${miniH(3)} ⋅ ${mz}`, `3 ⋅ ${mz}`], v + 2)
+      ergebnis.push({
+        id: `figur-zahl-${form}-${v + 1}`,
+        vorlage: 'figur-zahl',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text
+          ? `Figur ${letzte} hat ${H(letzte)} Hölzchen. Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Wie viele Hölzchen hat Figur ${n}?`
+          : `Wie viele Hölzchen hat Figur ${n}?`,
+        bild: null,
+        antworten: [{ text: String(ist), feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n, zeige } }),
+        zahl: {
+          wert: ist,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Hölzchen:',
+          stellen: 2,
+          weg,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+          zuWenig: `Das ist zu wenig. Rechne von Figur ${letzte} aus weiter.`,
+          zuViel: `Das ist zu viel. Rechne von Figur ${letzte} aus weiter.`,
+          fehler: einmalig,
+        },
+        hinweise: [
+          text ? `Von Figur ${letzte} bis Figur ${n}: Wie viele Schritte sind es?` : 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+          text ? 'Wie viele Hölzchen kommen bei allen Schritten zusammen dazu?' : `Wie viele Schritte sind es von Figur ${letzte} bis Figur ${n}?`,
+          `Figur ${letzte} hat ${H(letzte)} Hölzchen. Dazu ${schritte === 1 ? 'kommt 1 Schritt' : `kommen ${schritte} Schritte`} mit je ${z} Hölzchen.`,
+        ],
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          wahlMitmach: {
+            karten: [
+              { titel: 'Die Regel finden', satz: 'Wie viele kommen dazu?', optionen: o1.optionen, richtig: o1.richtig, tipp: 'Zähle die Hölzchen von Figur 2 und von Figur 3. Wie viele sind es mehr?', erklaerung: `Es kommen ${z} Hölzchen dazu: ${H(3)} − ${H(2)} = ${z}. Bei jeder Figur sind es gleich viele.`, hoelzchen: { form, zeige: [1, 2, 3] } },
+              { titel: 'Einen Schritt weiter', satz: 'Wie viele Hölzchen hat Figur 4?', optionen: o2.optionen, richtig: o2.richtig, tipp: 'Figur 3 hat schon Hölzchen. Es kommt ein Schritt dazu.', erklaerung: `Figur 3 hat ${H(3)} Hölzchen. Dazu kommen ${z}: ${H(3)} + ${z} = ${H(4)}.`, hoelzchen: { form, zeige: [1, 2, 3] } },
+              { titel: 'Jetzt du!', satz: 'Figur 6: Welche Rechnung passt?', optionen: o3.optionen, richtig: o3.richtig, tipp: 'Von Figur 3 bis Figur 6 sind es 3 Schritte. In jedem kommen gleich viele Hölzchen dazu.', erklaerung: `Von Figur 3 bis Figur 6 sind es 3 Schritte. In jedem kommen ${mz} dazu: ${miniH(3)} + 3 ⋅ ${mz} = ${miniH(6)}.\nZähle die Schritte bis zur gesuchten Figur. In jedem Schritt kommen gleich viele Hölzchen dazu.`, hoelzchen: { form: mini, zeige: [2, 3] } },
             ],
           },
-          hinweise: [
-            hinweis1,
-            `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}, bei jedem kommen ${zuwachs} Hölzchen dazu.`,
-          ],
-          erklaerung: hoelzchenErklaerung(form),
-        })
+        },
       })
-    }
+    })
   }
   return ergebnis
 }
@@ -6296,7 +6326,6 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
           antworten: [{ text: String(n), feedback: `Richtig! ${weg}` }],
           richtig: 0,
           mischen: false,
-          ohneLevel: true,
           folge: { form, n, zeige, rueckwaerts: true },
           zahl: {
             wert: n,
