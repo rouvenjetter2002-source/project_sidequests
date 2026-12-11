@@ -1813,7 +1813,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       sortiert,
       n <= 6 ? 1 : 2,
       grund,
-      ['Die Nenner (unten) sind gleich. Das heisst: Die Stücke sind gleich gross.', 'Vergleiche die Zähler (oben). Der Bruch mit dem kleinsten Zähler kommt zuerst.'],
+      ['Die Nenner sind gleich: Die Stücke sind gleich gross.', 'Vergleiche die Zähler. Der kleinste Zähler kommt zuerst.'],
       {
         mitmachVergleich: vergleichMitmach('nenner', n, zahlen, true),
         schritte: [{ titel: 'So geht es', text: `Unten steht überall ${n}: Alle Stücke sind gleich gross.\nMehr gefärbte Stücke heisst grösser.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n, zahlen, gross: true } }],
@@ -1834,7 +1834,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       sortiert,
       2,
       grund,
-      [`Alle Brüche haben den gleichen Zähler: ${z}.`, 'Vergleiche die Nenner (unten): Je grösser der Nenner, desto kleiner sind die Stücke. Der Bruch mit dem grössten Nenner ist der kleinste.'],
+      [`Alle Brüche haben den Zähler ${z}.`, 'Vergleiche die Nenner: Der grösste Nenner gibt den kleinsten Bruch.'],
       {
         mitmachVergleich: vergleichMitmach('zaehler', z, nenner, true),
         schritte: [{ titel: 'So geht es', text: `Oben steht überall ${z}.\nGrosse Zahl unten heisst kleine Stücke.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: absteigend[0], zahlen: absteigend.map(() => z), gross: true, nenner: absteigend } }],
@@ -1855,13 +1855,13 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   kleiner.forEach((a) => groesser.forEach((b) => a.n !== b.n && a.n !== 2 && b.n !== 2 && paareC.push([a, b])))
   waehle(paareC, 15, 0.5).forEach(([a, b]) => {
     const sortiert = [a, { z: 1, n: 2 }, b]
-    const grund = `Vergleiche mit der Hälfte ${bruch(1, 2)}:\n${bruch(a.z, a.n)} ist weniger, ${bruch(b.z, b.n)} ist mehr als die Hälfte.`
+    const grund = `${bruch(a.z, a.n)} ist weniger, ${bruch(b.z, b.n)} ist mehr als die Hälfte ${bruch(1, 2)}.`
     hinzu(
       'haelfte',
       sortiert,
       2,
       grund,
-      [`Die Hälfte ist ${bruch(1, 2)}. Lege diese Karte zuerst in die Mitte.`, 'Ein Bruch ist kleiner als die Hälfte, wenn der doppelte Zähler kleiner als der Nenner ist.'],
+      [`Lege die Hälfte ${bruch(1, 2)} zuerst in die Mitte.`, 'Ist der doppelte Zähler kleiner als der Nenner, ist der Bruch kleiner als die Hälfte.'],
       {
         schritte: [{ titel: 'So geht es', text: `Die Hälfte ${bruch(1, 2)} liegt in der Mitte.\n${bruch(b.z, b.n)} ist mehr als die Hälfte, ${bruch(a.z, a.n)} ist weniger.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: b.n, zahlen: [b.z], gross: true, haelfte: true } }],
         ...merke('Vergleiche mit der Hälfte {1|2}.\nWeniger als die Hälfte: kleiner.\nMehr als die Hälfte: grösser.', { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true }),
@@ -1886,13 +1886,13 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   vierer.forEach((sortiert) => {
     const wenig = sortiert.filter((b) => 2 * b.z < b.n)
     const viel = sortiert.filter((b) => 2 * b.z > b.n)
-    const grund = `Zuerst zwei Gruppen:\nWeniger als die Hälfte: ${text(wenig)}.\nMehr als die Hälfte: ${text(viel)}.`
+    const grund = `Weniger als die Hälfte: ${text(wenig)}.\nMehr als die Hälfte: ${text(viel)}.`
     hinzu(
       'gemischt',
       sortiert,
       3,
       grund,
-      [`Sortiere zuerst: Welche Brüche sind weniger als die Hälfte ${bruch(1, 2)}, welche mehr?`, 'Die Brüche mit weniger als der Hälfte kommen zuerst. Ordne dann in jeder Gruppe.'],
+      [`Welche Brüche sind weniger als die Hälfte ${bruch(1, 2)}, welche mehr?`, 'Weniger als die Hälfte kommt zuerst. Ordne dann jede Gruppe.'],
       {
         schritte: [{ titel: 'So geht es', text: `Zuerst zwei Gruppen:\nWeniger als die Hälfte ${wenig.length === 1 ? 'ist' : 'sind'} ${text(wenig)}.\nMehr als die Hälfte ${viel.length === 1 ? 'ist' : 'sind'} ${text(viel)}.\nDann ordnest du jede Gruppe.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: viel[0].n, zahlen: [viel[0].z], gross: true, haelfte: true } }],
         ...merke('Sortiere zuerst: weniger oder mehr als die Hälfte {1|2}?\nDann ordnest du in jeder Gruppe.', { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true }),
