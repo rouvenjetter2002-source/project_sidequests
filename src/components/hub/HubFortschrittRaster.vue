@@ -242,14 +242,14 @@ function kopfText(s: RasterSpalte): string {
   if (s.art === 'checkin') return 'Check-In'
   if (s.art === 'grundlage') return `G${s.nr}`
   if (s.art === 'kontrolle') return 'Kontrolle'
-  return 'Solo'
+  return 'Üben'
 }
 function kopfTitel(s: RasterSpalte): string {
   if (s.art === 'niveau') return 'Niveau des Kindes in dieser Lektion: L = Leicht, M = Mittel, S = Schwer'
   if (s.art === 'checkin') return 'Check-In: wie viele Fragen richtig waren (keine Bewertung)'
   if (s.art === 'grundlage') return `Grundlage ${s.nr}: ${s.name}`
   if (s.art === 'kontrolle') return 'Lernkontrolle: wie viele Fragen richtig waren (letzter Durchgang)'
-  return 'Solo-Modus: Stufe und letzte Runde'
+  return 'Üben: Stufe und letzte Runde'
 }
 
 function zumKind(kindId: string) {
@@ -326,7 +326,7 @@ function tippWeg() {
                   @mouseenter="tippZeigen(kopfTitel(t.solo), $event)"
                   @mouseleave="tippWeg"
                 >
-                  <span class="teil__text">Solo</span>
+                  <span class="teil__text">Üben</span>
                 </th>
                 <th
                   v-for="l in t.lektionen"

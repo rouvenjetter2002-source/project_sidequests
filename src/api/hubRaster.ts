@@ -126,7 +126,7 @@ const wann = (iso: string | null | undefined) => (iso ? ` · ${vorTagenText(iso)
 export function zelleVon(spalte: RasterSpalte, kindId: string, name: string, d: RasterDaten): Zelle {
   if (spalte.art === 'solo') {
     const s = d.solo.find((z) => z.schuelerId === kindId && z.thema === spalte.thema.id)
-    const ort = `Solo «${spalte.thema.name}»`
+    const ort = `Üben «${spalte.thema.name}»`
     if (!s) return { art: 'leer', haupt: '', satz: `${name}: ${ort} noch nicht gespielt.` }
     const stufe = Math.min(7, s.sterne + 1)
     if (s.stern) {

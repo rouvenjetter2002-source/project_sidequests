@@ -265,7 +265,7 @@ const online = computed(() => istOnline(onlineAm.value))
         </div>
       </template>
 
-      <AppLeer v-else-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald das Kind im Solo-Modus übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
+      <AppLeer v-else-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald das Kind im Modus «Üben» übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
 
       <template v-else>
         <div class="karte">

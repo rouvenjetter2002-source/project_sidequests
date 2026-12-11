@@ -153,7 +153,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
           </li>
           <li class="karte zahl">
             <span class="zahl__wert">{{ zahlen.runden }}</span>
-            <span class="zahl__text">{{ zahlen.runden === 1 ? 'Solo-Runde' : 'Solo-Runden' }} heute</span>
+            <span class="zahl__text">{{ zahlen.runden === 1 ? 'Übungsrunde' : 'Übungsrunden' }} heute</span>
           </li>
           <li class="karte zahl">
             <span class="zahl__wert">{{ zahlen.duell }}</span>
@@ -192,7 +192,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
               />
               <span class="zeile__name">
                 {{ anzeigename(z.kind) }}
-                <span v-if="hilfe.has(z.kind.id)" class="hilfe-marke" title="Letzte Solo-Runde oder Lernkontrolle unter 50 %">unter 50 %</span>
+                <span v-if="hilfe.has(z.kind.id)" class="hilfe-marke" title="Letzte Übungsrunde oder Lernkontrolle unter 50 %">unter 50 %</span>
               </span>
               <template v-if="z.a?.letzte">
                 <span class="zeile__was">
