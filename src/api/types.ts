@@ -460,6 +460,15 @@ export interface ErklaerungsHoelzchenDazuMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/**
+ * Erklärung zum Mitmachen für «Wie viele Hölzchen?»: Das Kind springt auf dem Zahlenstrahl von Figur zu Figur,
+ * dann tippt es in «Jetzt du!» die Hölzchenzahl einer weiter entfernten Figur einer anderen Form ein.
+ */
+export interface ErklaerungsHoelzchenWeiterMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -487,6 +496,8 @@ export interface Erklaerung {
   hoelzchenMitmach?: ErklaerungsHoelzchenMitmach
   /** Mitmach-Erklärung «Wie viele kommen dazu?» */
   hoelzchenDazuMitmach?: ErklaerungsHoelzchenDazuMitmach
+  /** Mitmach-Erklärung «Wie viele Hölzchen?» */
+  hoelzchenWeiterMitmach?: ErklaerungsHoelzchenWeiterMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
