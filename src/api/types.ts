@@ -429,6 +429,8 @@ export interface ErklaerungsWahlMitmach {
     tipp: string
     /** Erklärung nach der richtigen Antwort (oder nach dem zweiten Fehler) */
     erklaerung: string
+    /** Hölzchen-Figuren über den Antworten (zeige = welche Figuren, hell = bei dieser Figur leuchten die neuen Hölzchen) */
+    hoelzchen?: { form: HoelzchenForm; zeige: number[]; hell?: number }
   }[]
 }
 /** g z/n (g Ganze, z/n Rest) und Z/n: «unecht» = von g z/n zu Z/n, «gemischt» = von Z/n zu g z/n. frage = andere Zahlen. */

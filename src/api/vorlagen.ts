@@ -6111,6 +6111,81 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 }
 
 
+/** Wie viele kommen dazu? (Lernziel 1.1, Auswahl mit 4 Antworten): Das Kind sieht 2 oder 3 Figuren einer Reihe und wählt, wie viele Hölzchen bei jeder neuen Figur dazukommen.
+ *  Falsche Antworten: alle Hölzchen der letzten Figur, alle Hölzchen der Figur davor, nur ein neues Teil (1).
+ *  Leicht: Figur 1 bis 3 (oder 2 bis 4). Mittel: nur 2 Figuren (3 und 4, 4 und 5). Schwer: nur 2 Figuren weiter hinten (6 und 7, 8 und 9). */
+export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+  /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const stufen: { schw: Schwierigkeit; zeige: number[] }[] = [
+    { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [2, 3, 4] },
+    { schw: 2, zeige: [3, 4] }, { schw: 2, zeige: [4, 5] },
+    { schw: 3, zeige: [6, 7] }, { schw: 3, zeige: [8, 9] },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    stufen.forEach(({ schw, zeige }, v) => {
+      const letzte = zeige[zeige.length - 1]
+      const vorletzte = zeige[zeige.length - 2]
+      const rechnung = `${H(letzte)} − ${H(vorletzte)} = ${z}`
+      const fremd = (text: string, wert: number) => ({ wert, antwort: { text: String(wert), feedback: `${text} Gesucht sind nur die neuen Hölzchen: ${rechnung}.` } })
+      const falsche = [
+        fremd(`Das sind alle Hölzchen von Figur ${letzte}.`, H(letzte)),
+        fremd(`Das sind alle Hölzchen von Figur ${vorletzte}.`, H(vorletzte)),
+        fremd(`Du hast nur ${einNeuesWort(form)} gezählt. Zähle alle neuen Hölzchen.`, 1),
+      ]
+      const mini = andere[form]
+      const mz = hoelzchenZuwachs(mini)
+      const miniH = (n: number) => hoelzchenAnzahl(mini, n)
+      const optionen = (wert: number, a: number, b: number, k: number): string[] => {
+        const l = [wert, a, b, 1]
+        for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
+        return l.map(String).map((_, i, m) => m[(i + k) % m.length])
+      }
+      const karte = (titel: string, satz: string, opt: string[], tipp: string, erklaerung: string, hoelzchen: { form: HoelzchenForm; zeige: number[]; hell?: number }, richtigWert: number) => ({
+        titel, satz, optionen: opt, richtig: opt.indexOf(String(richtigWert)), tipp, erklaerung, hoelzchen,
+      })
+      ergebnis.push({
+        id: `figur-dazu-${form}-${v + 1}`,
+        vorlage: 'figur-dazu',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+        bild: null,
+        antworten: [
+          { text: String(z), feedback: `Von Figur ${vorletzte} zu Figur ${letzte} kommen ${z} Hölzchen dazu: ${rechnung}.` },
+          ...falsche.map((f) => f.antwort),
+        ],
+        richtig: 0,
+        mischen: true,
+        ohneLevel: true,
+        folge: { form, n: letzte, zeige },
+        hinweise: [
+          `Zähle die Hölzchen von Figur ${vorletzte} und von Figur ${letzte}.`,
+          'Wie viele sind es mehr? Das sind die neuen Hölzchen.',
+          `Die neuen Hölzchen von Figur ${letzte} leuchten im Bild auf.`,
+        ],
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          wahlMitmach: {
+            karten: [
+              karte('Die neuen Hölzchen zählen', 'Figur 2 zu Figur 3', optionen(z, H(3), H(2), v), 'Die leuchtenden Hölzchen sind neu dazugekommen. Zähle nur diese.', `${gross(einNeuesWort(form))} besteht aus ${z} neuen Hölzchen: ${H(3)} − ${H(2)} = ${z}.`, { form, zeige: [2, 3], hell: 3 }, z),
+              karte('Immer gleich viele', 'Figur 3 zu Figur 4', optionen(z, H(4), H(3), v + 1), 'Die leuchtenden Hölzchen sind neu. Wie viele waren es vorher?', `Wieder ${z} neue Hölzchen: ${H(4)} − ${H(3)} = ${z}. Es kommen bei jeder Figur gleich viele dazu.`, { form, zeige: [3, 4], hell: 4 }, z),
+              karte('Jetzt du!', 'Wie viele kommen dazu?', optionen(mz, miniH(3), miniH(2), v + 2), 'Vergleiche Figur 2 und Figur 3. Wie viele Hölzchen sind es mehr?', `Von Figur 2 zu Figur 3 kommen ${mz} Hölzchen dazu: ${miniH(3)} − ${miniH(2)} = ${mz}.\nBei jeder neuen Figur kommen gleich viele Hölzchen dazu. Das ist die Regel der Folge.`, { form: mini, zeige: [1, 2, 3] }, mz),
+            ],
+          },
+        },
+      })
+    })
+  }
+  return ergebnis
+}
+
+
 /** Wie viele Hölzchen? Das Kind sagt die Hölzchenzahl der Figur n voraus und tippt sie ein.
  *  Leicht: Figur 3 und 4 (alle früheren Figuren sind zu sehen). Mittel: Figur 5 und 6. Schwer: Figur 8 bis 10 (nur 2 oder 3 Figuren zu sehen). */
 export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {

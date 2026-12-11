@@ -4,6 +4,7 @@
    «Weiter» geht erst, wenn die Karte gelöst ist. Die letzte Karte ist die Mini-Frage. */
 import { computed, nextTick, ref } from 'vue'
 import type { ErklaerungsWahlMitmach } from '../../api'
+import HoelzchenFolge from './HoelzchenFolge.vue'
 
 const props = defineProps<{ daten: ErklaerungsWahlMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
@@ -98,6 +99,7 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
 
       <div class="er__buehne">
         <div class="streifenfeld">
+          <HoelzchenFolge v-if="karte.hoelzchen" :folge="{ form: karte.hoelzchen.form, n: 0, zeige: karte.hoelzchen.zeige }" ohne-gesucht :hell="karte.hoelzchen.hell" />
           <div class="satzfeld">{{ karte.satz }}</div>
           <div class="wahl" role="group" aria-label="Antworten">
             <button v-for="(o, i) in karte.optionen" :key="i" type="button" class="opt" :class="{ 'opt--richtig': geloest && stand.gewaehlt === i, 'opt--falsch': stand.falschNr === i, 'opt--grau': geloest && stand.gewaehlt !== i }" :disabled="geloest" @click="waehlen(i)">{{ o }}</button>

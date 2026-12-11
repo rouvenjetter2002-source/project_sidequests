@@ -225,6 +225,8 @@ const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
 const gelegt = ref<boolean[]>([])
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
+/** Aufgaben mit Auswahl und Figurenfolge: Ab dem 3. Hinweis leuchten die neuen Hölzchen der letzten Figur */
+const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && !aufgabe.value.zahl && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
@@ -1117,6 +1119,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
 
+      <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
+
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
         <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
       </div>
@@ -1888,6 +1892,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Färbe-Aufgabe */
 .eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
+.wahl-folge { margin: 0 0 14px; }
 .legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
 .legen-fuss { display: flex; align-items: center; justify-content: center; gap: 24px; }

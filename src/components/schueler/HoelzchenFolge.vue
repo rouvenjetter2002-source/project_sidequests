@@ -5,7 +5,8 @@ import type { AufgabeLegen } from '../../api'
 import { hoelzchenAnzahl, hoelzchenMasse } from '../../api/hoelzchen'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 
-const props = defineProps<{ folge: AufgabeLegen; ohneGesucht?: boolean }>()
+/** hell: Bei dieser Figur leuchten die neuen Hölzchen auf */
+const props = defineProps<{ folge: AufgabeLegen; ohneGesucht?: boolean; hell?: number }>()
 /** Alle Figuren gleich gross, zusammen nicht breiter als die Karte */
 const skala = computed(() => {
   const summe = props.folge.zeige.reduce((a, f) => a + hoelzchenMasse(props.folge.form, f).b * 64 + 36 + 40, 0) + 100
@@ -18,7 +19,7 @@ const skala = computed(() => {
     <h4 class="folge__kopf">So sieht die Folge aus</h4>
     <ul class="folge__liste">
       <li v-for="f in folge.zeige" :key="f" class="folge__figur">
-        <span class="folge__bild"><HoelzchenRaster :form="folge.form" :figur="f" :skala="skala" /></span>
+        <span class="folge__bild"><HoelzchenRaster :form="folge.form" :figur="f" :skala="skala" :hell="f === hell ? f : 0" /></span>
         <span class="folge__name">Figur {{ f }}</span>
       </li>
       <li v-if="!ohneGesucht" class="folge__figur folge__figur--gesucht" aria-hidden="true">

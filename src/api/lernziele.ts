@@ -61,7 +61,7 @@ export const LERNZIELE_BRUECHE: Lernziel[] = [
   Thema «Gleichungen» hat noch keine Lernziele.
 */
 export const LERNZIELE_TERME: Lernziel[] = [
-  { id: 'tv-1-1', stufe: 1, name: 'Eine Figurenreihe weiterbauen und die Hölzchen abzählen', vorlagen: ['figur-legen', 'figur-zahl'] },
+  { id: 'tv-1-1', stufe: 1, name: 'Eine Figurenreihe weiterbauen und die Hölzchen abzählen', vorlagen: ['figur-dazu', 'figur-legen', 'figur-zahl'] },
   { id: 'tv-1-2', stufe: 1, name: 'Die Regel hinter einer Reihe mit eigenen Worten beschreiben, auch rückwärts', vorlagen: ['figur-rueckwaerts'] },
   { id: 'tv-1-3', stufe: 1, name: 'Figurnummer und Hölzchenzahl in einer Tabelle festhalten', vorlagen: [] },
   { id: 'tv-1-4', stufe: 1, name: 'Die Lücke in einer Rechnung füllen', vorlagen: [] },
