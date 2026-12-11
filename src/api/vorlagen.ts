@@ -6060,27 +6060,27 @@ function hoelzchenErklaerung(form: HoelzchenForm): Pick<Aufgabe['erklaerung'], '
   }
 }
 
-/** Figur legen: Das Kind legt Figur n aus Hölzchen.
+/** Figur legen (Lernziel 1.1): Das Kind legt Figur n aus Hölzchen.
  *  Leicht: Figur 2 bis 4, alle früheren Figuren sind zu sehen.
  *  Mittel: Figur 5 bis 7, nur Figur 1 bis 3 (oder 1 und 2) sind zu sehen.
- *  Schwer: Figur 8 bis 10, nur Figur 1 und 2 (oder 1 und 3) sind zu sehen: Das Kind muss die Regel selbst finden. */
+ *  Schwer: Figur 8 bis 10, nur Figur 1 und 2 (oder 1 und 3) sind zu sehen: Das Kind muss die Regel selbst finden.
+ *  Formen: Zuwachs 2 oder 3, keine Sechsecke. Höchstens 31 Hölzchen. Die Erklärung ist zum Mitmachen (HoelzchenErklaerung). */
 export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
+  /** Form der Mini-Frage in der Erklärung: eine andere als die der Aufgabe */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
     const zuwachs = hoelzchenZuwachs(form)
     for (let n = 2; n <= 10; n++) {
-      if (form === 'sechsecke' && n > 6) continue
       const varianten: number[][] = n <= 4 ? [Array.from({ length: n - 1 }, (_, i) => i + 1)] : n <= 7 ? [[1, 2, 3], [1, 2]] : [[1, 2], [1, 3]]
       varianten.forEach((zeige, v) => {
         const ist = hoelzchenAnzahl(form, n)
         const letzte = zeige[zeige.length - 1]
         const vorletzte = zeige[zeige.length - 2]
-        const hinweis1 = vorletzte !== undefined && letzte - vorletzte > 1
-          ? `Figur ${vorletzte} hat ${hoelzchenAnzahl(form, vorletzte)} Hölzchen, Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)}. Das sind ${letzte - vorletzte} Schritte. Wie viele Hölzchen kommen bei einem Schritt dazu?`
-          : vorletzte !== undefined
-            ? `Wie viele Hölzchen kommen von Figur ${vorletzte} zu Figur ${letzte} dazu?`
-            : `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Wie viele kommen bei Figur ${letzte + 1} dazu?`
         const schritte = n - letzte
+        const hinweis1 = vorletzte !== undefined
+          ? `Zähle die Hölzchen von Figur ${vorletzte} und von Figur ${letzte}. Wie viele sind es mehr?`
+          : `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Wie viele kommen bei Figur ${letzte + 1} dazu?`
         ergebnis.push({
           id: `figur-legen-${form}-${n}-${v + 1}`,
           vorlage: 'figur-legen',
@@ -6089,16 +6089,20 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           stufe,
           frage: `Lege Figur ${n}.`,
           bild: null,
-          antworten: [{ text: `${ist} Hölzchen`, feedback: `Richtig! Figur ${n} hat ${ist} Hölzchen. Bei jeder Figur kommen ${zuwachs} Hölzchen dazu.` }],
+          antworten: [{ text: `${ist} Hölzchen`, feedback: `Figur ${n} hat ${ist} Hölzchen. Bei jeder Figur kommen ${zuwachs} dazu.` }],
           richtig: 0,
           mischen: false,
           legen: { form, n, zeige },
           ohneLevel: true,
           hinweise: [
             hinweis1,
-            `Bei jeder neuen Figur kommen ${zuwachs} Hölzchen dazu. Von Figur ${letzte} bis Figur ${n} sind es ${schritte === 1 ? '1 Schritt' : `${schritte} Schritte`}. Die neuen Hölzchen der Figur ${n} leuchten im Feld auf.`,
+            `Es kommen immer ${zuwachs} Hölzchen dazu. Von Figur ${letzte} bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}.`,
+            `Die neuen Hölzchen von Figur ${n} leuchten im Feld auf.`,
           ],
-          erklaerung: hoelzchenErklaerung(form),
+          erklaerung: {
+            ...hoelzchenErklaerung(form),
+            hoelzchenMitmach: { form, frage: { form: andere[form], n: 4 } },
+          },
         })
       })
     }

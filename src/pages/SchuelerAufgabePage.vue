@@ -16,7 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
-import { figurWort, hoelzchenPlaetze } from '../api/hoelzchen'
+import { hoelzchenAnzahl, hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -225,7 +225,7 @@ const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
 const gelegt = ref<boolean[]>([])
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
-const legenHell = computed(() => (gekaufteHinweise.value.length >= 2 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
+const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
   gelegt.value[i] = wert
@@ -242,9 +242,12 @@ function pruefenLegen(quelle: HTMLElement | null) {
     return
   }
   const wort = (x: number) => (x === 1 ? '1 Hölzchen' : `${x} Hölzchen`)
-  const form = figurWort(l.form)
+  const ist = hoelzchenAnzahl(l.form, l.n)
+  const zahlen = `Figur ${l.n} hat ${ist} Hölzchen, du hast ${gelegtAnzahl.value} gelegt.`
   gelegtFalsch.value = plaetze.map((p, i) => p.fig > l.n && !!gelegt.value[i])
-  versuchRueck.value = fehlt > 0 && zuViel > 0 ? `Die Hölzchen bilden noch keine ${form} in einer Reihe.` : fehlt > 0 ? `Es ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${wort(fehlt)}.` : `Du hast ${wort(zuViel)} zu viel.`
+  versuchRueck.value = fehlt > 0 && zuViel > 0
+    ? (fehlt === zuViel ? `Die Anzahl stimmt. Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.` : `Die Hölzchen bilden noch nicht Figur ${l.n}. Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.`)
+    : fehlt > 0 ? `Es ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${wort(fehlt)}. ${zahlen}` : `Du hast ${wort(zuViel)} zu viel. ${zahlen}`
   if (versuch.value === 0) {
     versuch.value = 1
     return
