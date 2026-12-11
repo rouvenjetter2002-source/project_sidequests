@@ -3556,7 +3556,7 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const kandidaten = schnitt
       ? [
           { text: bruch(1, n + k), feedback: `Multipliziere den Nenner: ${n} · ${k} = ${n * k}.` },
-          { text: bruch(k, n), feedback: `Das ist grösser als ${bruch(1, n)}.` },
+          { text: bruch(k, n), feedback: `Geteilt wird der Bruch kleiner als ${bruch(1, n)}.` },
           { text: bruch(1, k), feedback: `Der Nenner ist ${n} · ${k}, nicht ${k}.` },
           { text: bruch(k, n * k), feedback: `Der Zähler bleibt 1. Multipliziere nur den Nenner: ${n} · ${k}.` },
         ]
@@ -3602,7 +3602,7 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       richtig: 0,
       mischen: true,
       hinweise: schnitt
-        ? [`Jedes Teil wird in ${k} kleinere Teile geschnitten.`, `Der Nenner sagt, wie viele Teile es im Ganzen gibt: ${n} · ${k}.`, 'Der Zähler bleibt 1.']
+        ? [`Jedes Teil wird in ${k} Stücke geschnitten.`, `Multipliziere den Nenner: ${n} · ${k}.`, 'Der Zähler bleibt 1.']
         : [`Verteile die ${z} gefärbten Teile auf ${k} Gruppen.`, `Teile den Zähler: ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte,
@@ -3851,7 +3851,7 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
       { text: String(k + 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
       { text: String(k - 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
       { text: bruch(1, k), feedback: 'Das ist umgekehrt. Der kleine Bruch passt in den grossen.' },
-      { text: String(a), feedback: `Das ist der Zähler des ersten Bruchs.` },
+      { text: String(a), feedback: gleichN ? 'Das ist der Zähler des ersten Bruchs.' : `Das ist der Zähler nach dem Erweitern. Teile ihn durch ${b}.` },
     ]
     const gesehen = new Set<string>([String(k)])
     const falsch = kandidaten.filter((x) => x.text !== '0' && !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3875,7 +3875,7 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
               nenner: n2,
               restZahl: k + 1,
               rueck: {
-                gesamt: `Das ist der Zähler des ersten Bruchs.`,
+                gesamt: gleichN ? 'Das ist der Zähler des ersten Bruchs.' : `Das ist der Zähler nach dem Erweitern. Teile ihn durch ${b}.`,
                 nenner: 'Das ist der Nenner. Gesucht ist, wie oft der Bruch hineinpasst.',
                 rest: k + 1 !== a && k + 1 !== n2 ? `Zähle die Gruppen noch einmal.` : '',
                 sonst: `Rechne mal den Kehrbruch: ${bruch(a1, n1)} · ${bruch(n2, b)}. Kürze am Schluss.`,
@@ -3883,10 +3883,14 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
             },
           }
         : {}),
-      hinweise: [
+      hinweise: gleichN ? [
         `Geteilt durch einen Bruch heisst: mal den Kehrbruch.`,
         `Der Kehrbruch von ${bruch(b, n2)} ist ${bruch(n2, b)}.`,
         `Rechne ${bruch(a1, n1)} · ${bruch(n2, b)}. Multipliziere die Zähler und die Nenner. Kürze am Schluss.`,
+      ] : [
+        `Mache beide Brüche gleichnennerig: ${bruch(a1, n1)} = ${bruch(a, n2)}.`,
+        `Wie oft passt ${bruch(b, n2)} in ${bruch(a, n2)}?`,
+        `Teile die Zähler: ${a} : ${b}.`,
       ],
       erklaerung: {
         schritte: [
