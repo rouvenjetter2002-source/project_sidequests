@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, HoelzchenStrahlDaten, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -6115,7 +6115,6 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
  *  Schwer: 3 bis 4 Schritte, als Bild (3 und 7, 2 und 6) oder nur als Zahlen im Text (Figur 3 und 6, Figur 2 und 7). */
 export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
   /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
   const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
   const varianten: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
@@ -6142,16 +6141,6 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       )
       const einmalig = fehler.filter((f, i) => f.wert !== z && fehler.findIndex((g) => g.wert === f.wert) === i)
       const mini = andere[form]
-      const mz = hoelzchenZuwachs(mini)
-      const miniH = (n: number) => hoelzchenAnzahl(mini, n)
-      const optionen = (wert: number, a: number, b: number, k: number): string[] => {
-        const l = [wert, a, b, 1]
-        for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
-        return l.map(String).map((_, i, m) => m[(i + k) % m.length])
-      }
-      const karte = (titel: string, satz: string, opt: string[], tipp: string, erklaerung: string, hoelzchen: { form: HoelzchenForm; zeige: number[]; hell?: number }, richtigWert: number, strahl: HoelzchenStrahlDaten) => ({
-        titel, satz, optionen: opt, richtig: opt.indexOf(String(richtigWert)), tipp, erklaerung, hoelzchen, strahl,
-      })
       ergebnis.push({
         id: `figur-dazu-${form}-${v + 1}`,
         vorlage: 'figur-dazu',
@@ -6193,13 +6182,7 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         hinweisStrahl: { ab: 1, strahl: { von: H(vorletzte), schritt: z, vonFigur: vorletzte, anzahl: schritte, sprung: '?', zwischen: false } },
         erklaerung: {
           ...hoelzchenErklaerung(form),
-          wahlMitmach: {
-            karten: [
-              karte('Die neuen Hölzchen zählen', 'Figur 2 zu Figur 3', optionen(z, H(3), H(2), v), 'Die leuchtenden Hölzchen sind neu dazugekommen. Zähle nur diese.', `${gross(einNeuesWort(form))} besteht aus ${z} neuen Hölzchen: ${H(3)} − ${H(2)} = ${z}.`, { form, zeige: [2, 3], hell: 3 }, z, { von: H(2), schritt: z, vonFigur: 2, anzahl: 1, sprung: '?' }),
-              karte('Immer gleich viele', 'Figur 3 zu Figur 4', optionen(z, H(4), H(3), v + 1), 'Die leuchtenden Hölzchen sind neu. Wie viele waren es vorher?', `Wieder ${z} neue Hölzchen: ${H(4)} − ${H(3)} = ${z}. Es kommen bei jeder Figur gleich viele dazu.`, { form, zeige: [3, 4], hell: 4 }, z, { von: H(3), schritt: z, vonFigur: 3, anzahl: 1, sprung: '?' }),
-              karte('Jetzt du!', 'Wie viele kommen dazu?', optionen(mz, miniH(3), miniH(2), v + 2), 'Vergleiche Figur 2 und Figur 3. Wie viele Hölzchen sind es mehr?', `Von Figur 2 zu Figur 3 kommen ${mz} Hölzchen dazu: ${miniH(3)} − ${miniH(2)} = ${mz}.\nBei jeder neuen Figur kommen gleich viele Hölzchen dazu. Das ist die Regel der Folge.`, { form: mini, zeige: [1, 2, 3] }, mz, { von: miniH(2), schritt: mz, vonFigur: 2, anzahl: 1, sprung: '?' }),
-            ],
-          },
+          hoelzchenDazuMitmach: { form, frage: { form: mini } },
         },
       })
     })

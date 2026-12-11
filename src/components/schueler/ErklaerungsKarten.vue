@@ -15,6 +15,7 @@ import SchnittErklaerung from './SchnittErklaerung.vue'
 import FlaecheErklaerung from './FlaecheErklaerung.vue'
 import WahlErklaerung from './WahlErklaerung.vue'
 import HoelzchenErklaerung from './HoelzchenErklaerung.vue'
+import HoelzchenDazuErklaerung from './HoelzchenDazuErklaerung.vue'
 import UmwandelnErklaerung from './UmwandelnErklaerung.vue'
 import TeilenBruchErklaerung from './TeilenBruchErklaerung.vue'
 import VergleichsBild from './VergleichsBild.vue'
@@ -42,7 +43,7 @@ const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boole
 const emit = defineEmits<{ fertig: []; karte: [nr: number] }>()
 
 /** Erklärung zum Mitmachen (Kinder in der Aufgabe). Tafel, Zuschauer und «kurz» zeigen weiter nur den Merksatz. */
-const mitmachen = computed(() => (!!props.erklaerung.hoelzchenMitmach || !!props.erklaerung.bruchSchreiben || !!props.erklaerung.mitmachVergleich || !!props.erklaerung.strahlMitmach || !!props.erklaerung.mengeMitmach || !!props.erklaerung.erweiternMitmach || !!props.erklaerung.rechnenMitmach || !!props.erklaerung.flaecheMitmach || !!props.erklaerung.teilenMitmach || !!props.erklaerung.wahlMitmach || !!props.erklaerung.umwandelnMitmach) && !props.kurz && !props.modus)
+const mitmachen = computed(() => (!!props.erklaerung.hoelzchenMitmach || !!props.erklaerung.hoelzchenDazuMitmach || !!props.erklaerung.bruchSchreiben || !!props.erklaerung.mitmachVergleich || !!props.erklaerung.strahlMitmach || !!props.erklaerung.mengeMitmach || !!props.erklaerung.erweiternMitmach || !!props.erklaerung.rechnenMitmach || !!props.erklaerung.flaecheMitmach || !!props.erklaerung.teilenMitmach || !!props.erklaerung.wahlMitmach || !!props.erklaerung.umwandelnMitmach) && !props.kurz && !props.modus)
 const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, platzhalter: props.erklaerung.merkePlatzhalter, reihenfolge: props.erklaerung.merkeReihenfolge, hoelzchen: props.erklaerung.merkeHoelzchen, foto: props.erklaerung.merkeFoto, merke: true }))
 const karten = computed(() => [
   ...(props.kurz ? [] : props.erklaerung.schritte.map((s) => ({ titel: s.titel, text: s.text, bild: s.bild, vergleich: s.vergleich, zahlenstrahl: s.zahlenstrahl, menge: s.menge, erweitern: s.erweitern, kette: s.kette, gleichnenner: s.gleichnenner, addieren: s.addieren, rechnen: s.rechnen, reihe: s.reihe, maschine: s.maschine, geschichte: s.geschichte, platzhalter: s.platzhalter, reihenfolge: s.reihenfolge, hoelzchen: s.hoelzchen, foto: undefined, merke: false }))),
@@ -135,6 +136,7 @@ const UMFANG = 2 * Math.PI * 15
 
 <template>
   <HoelzchenErklaerung v-if="mitmachen && erklaerung.hoelzchenMitmach" :daten="erklaerung.hoelzchenMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
+  <HoelzchenDazuErklaerung v-else-if="mitmachen && erklaerung.hoelzchenDazuMitmach" :daten="erklaerung.hoelzchenDazuMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <BruchSchreibenErklaerung v-else-if="mitmachen && erklaerung.bruchSchreiben" :daten="erklaerung.bruchSchreiben" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <VergleichErklaerung v-else-if="mitmachen && erklaerung.mitmachVergleich" :daten="erklaerung.mitmachVergleich" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <ZahlenstrahlErklaerung v-else-if="mitmachen && erklaerung.strahlMitmach" :daten="erklaerung.strahlMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />

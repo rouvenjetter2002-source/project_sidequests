@@ -18,12 +18,11 @@ describe('Wie viele kommen dazu? (figur-dazu)', () => {
       expect(werte, a.id).not.toContain(a.zahl!.wert)
     }
   })
-  it('Erklärungskarten: richtige Antwort ist in den Optionen, alle Optionen verschieden', () => {
+  it('Erklärung zum Mitmachen: andere Form für «Jetzt du!», keine Auswahlkarten', () => {
     for (const a of liste) {
-      for (const k of a.erklaerung.wahlMitmach!.karten) {
-        expect(k.richtig, a.id).toBeGreaterThanOrEqual(0)
-        expect(new Set(k.optionen).size, a.id).toBe(4)
-      }
+      const m = a.erklaerung.hoelzchenDazuMitmach!
+      expect(m.frage.form, a.id).not.toBe(m.form)
+      expect(a.erklaerung.wahlMitmach, a.id).toBeUndefined()
     }
   })
   it('Figur höchstens 10, Hölzchen höchstens 50', () => {
