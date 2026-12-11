@@ -32,9 +32,10 @@ const bogen = (i: number) => `M ${x(i)} ${SY - 8} Q ${(x(i) + x(i + 1)) / 2} 160
 /* Schritt 1 und 2: Anzahl Sprünge, die das Kind schon gemacht hat */
 const spruenge = ref([0, 0])
 /* Schritt 3 */
-const eingabe = ref('')
+const eingabe = ref(['', ''])
 const stand = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
-const wert = computed(() => H(form.value, START + ziel.value))
+/** Schritt 3 hat zwei Eingaben: Figur 4 und Figur 5 */
+const gesucht = computed(() => [H(form.value, START + 2), H(form.value, START + 3)])
 
 /** Wie weit ist die Strecke aufgedeckt? (Anzahl erreichter Sprünge) */
 const erreicht = computed(() => (schritt.value < 2 ? spruenge.value[schritt.value] : stand.value.fertig === 'offen' ? 1 : ziel.value))
@@ -46,33 +47,38 @@ function springen() {
   spruenge.value[schritt.value] += 1
 }
 
-function nurZiffern(e: Event) {
+function nurZiffern(e: Event, k: number) {
   const el = e.target as HTMLInputElement
   el.value = el.value.replace(/\D/g, '').slice(0, 2)
-  eingabe.value = el.value
+  eingabe.value[k] = el.value
 }
 function pruefen() {
   const s = stand.value
-  if (s.fertig !== 'offen' || eingabe.value === '') return
-  const v = Number(eingabe.value)
-  if (v === wert.value) {
+  if (s.fertig !== 'offen' || eingabe.value.some((e) => e === '')) return
+  const v = eingabe.value.map(Number)
+  const g = gesucht.value
+  if (v[0] === g[0] && v[1] === g[1]) {
     s.fertig = 'richtig'
     s.meldung = ''
     return
   }
   s.fehler += 1
   if (s.fehler >= 2) {
-    eingabe.value = String(wert.value)
+    eingabe.value = g.map(String)
     s.fertig = 'loesung'
     s.meldung = ''
     return
   }
-  const start = H(form.value, START)
-  s.meldung = v === start
-    ? `Das sind die Hölzchen von Figur ${START}. Es kommen noch Hölzchen dazu.`
-    : v === start + z.value
-      ? `Das ist Figur ${START + 1}. Springe weiter bis Figur ${START + ziel.value}.`
-      : `Von Figur ${START} bis Figur ${START + ziel.value} sind es ${ziel.value} Schritte. Bei jedem kommen ${z.value} dazu.`
+  const f = form.value
+  if (v[0] !== g[0]) {
+    s.meldung = v[0] === H(f, 3)
+      ? `Das sind die Hölzchen von Figur 3. Bei Figur 4 kommen noch ${z.value} dazu.`
+      : `Figur 3 hat ${H(f, 3)} Hölzchen. Dazu kommen ${z.value}.`
+  } else {
+    s.meldung = v[1] === g[0]
+      ? `Das sind die Hölzchen von Figur 4. Bei Figur 5 kommen noch ${z.value} dazu.`
+      : `Figur 4 hat ${g[0]} Hölzchen. Dazu kommen ${z.value}.`
+  }
 }
 
 /** Gleiche Grösse für alle Figuren auf dem Strahl */
@@ -102,8 +108,9 @@ const satz = computed(() => {
     if (erreicht.value === 1) return `Figur 3 hat ${H(f, 3)} Hölzchen. Springe weiter bis Figur 4.`
     return `${a} + ${z.value} + ${z.value} = ${H(f, 4)}\nFigur 4 hat ${H(f, 4)} Hölzchen.`
   }
-  if (stand.value.fertig === 'offen') return `Eine andere Folge: Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Wie viele Hölzchen hat Figur 5?`
-  return `${a} + 3 ⋅ ${z.value} = ${wert.value}\nZähle die Schritte bis zur Figur. Bei jedem kommen gleich viele dazu.`
+  if (stand.value.fertig === 'offen') return `Eine andere Folge: Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Wie viele Hölzchen haben Figur 4 und Figur 5?`
+  const g = gesucht.value
+  return `${H(f, 3)} + ${z.value} = ${g[0]}\n${g[0]} + ${z.value} = ${g[1]}\nBei jedem Schritt kommen gleich viele dazu.`
 })
 const aufforderung = computed(() => (schritt.value < 2 ? `Tippe auf «+${z.value}».` : 'Tippe die Zahl ein und dann auf «Prüfen».'))
 const gruen = computed(() => geloest.value)
@@ -160,18 +167,20 @@ function weiter() {
               </g>
               <g v-for="(_, i) in striche" :key="`${schritt}-t${i}`">
                 <line :x1="x(i)" :x2="x(i)" :y1="SY - 11" :y2="SY + 11" class="strich" />
-                <text v-if="i <= erreicht && !(schritt === 2 && i === ziel && stand.fertig === 'offen')" :x="x(i)" :y="SY + 46" class="ende" :class="{ 'ende--neu': i === erreicht && i > 0 }" text-anchor="middle">{{ H(form, START + i) }}</text>
-                <text v-else-if="i > 0 && !(schritt === 2 && i === ziel)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
+                <text v-if="i <= erreicht" :x="x(i)" :y="SY + 46" class="ende" :class="{ 'ende--neu': i === erreicht && i > 0 }" text-anchor="middle">{{ H(form, START + i) }}</text>
+                <text v-else-if="i > 0 && !(schritt === 2 && i >= 2)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
                 <text :x="x(i)" :y="SY + 80" class="s__figur" text-anchor="middle">Figur {{ START + i }}</text>
               </g>
             </svg>
             <div v-for="(_, i) in striche" :key="`${schritt}-f${i}`" class="strahl__figur" :class="{ 'strahl__figur--neu': i > 0 }" :style="{ left: `${(x(i) / 520) * 100}%`, width: `${(SPR / 520) * 92}%` }">
               <HoelzchenFigur v-if="figurSichtbar(i)" :form="form" :figur="START + i" :breite="figurBreiten[i]" :neu-fig="i > 0 && i <= erreicht ? START + i : undefined" />
             </div>
-            <input v-if="schritt === 2 && stand.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe" aria-label="Wie viele Hölzchen hat Figur 5?" :style="{ left: `${(x(ziel) / 520) * 100}%`, top: `${((SY - 52) / 320) * 100}%` }" @input="nurZiffern" @keydown.enter.prevent="pruefen" />
+            <template v-if="schritt === 2 && stand.fertig === 'offen'">
+              <input v-for="k in 2" :key="k" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[k - 1]" :aria-label="`Wie viele Hölzchen hat Figur ${START + k + 1}?`" :style="{ left: `${(x(k + 1) / 520) * 100}%`, top: `${((SY - 52) / 320) * 100}%` }" @input="nurZiffern($event, k - 1)" @keydown.enter.prevent="pruefen" />
+            </template>
           </div>
           <button v-if="schritt < 2" type="button" class="pruefen sprung" :disabled="spruenge[schritt] >= ziel" @click="springen">+{{ z }}</button>
-          <button v-else-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe === ''" @click="pruefen">Prüfen</button>
+          <button v-else-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe.some((e) => e === '')" @click="pruefen">Prüfen</button>
         </div>
       </div>
     </div>
