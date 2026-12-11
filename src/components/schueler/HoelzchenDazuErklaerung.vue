@@ -53,15 +53,15 @@ function reihenBreiten(f: HoelzchenForm, figuren: number[], zellB: number, zellH
   const sk = Math.min(...b.map((v, i) => Math.min(zellB / v, zellH / h[i])))
   return b.map((v) => Math.round(v * sk))
 }
-const boxB = computed(() => Math.min(560, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64))
-const strahlBreiten = computed(() => reihenBreiten(form.value, [1, 2, 3], boxB.value * 0.31, boxB.value * (250 / 520) * 0.37))
+const boxB = computed(() => Math.min(540, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64))
+const strahlBreiten = computed(() => reihenBreiten(form.value, [1, 2, 3], boxB.value * 0.31, boxB.value * (320 / 520) * 0.42))
 const folgeBreiten = computed(() => {
   const mobil = typeof window !== 'undefined' && window.innerWidth < 760
-  return reihenBreiten(mini.value, [1, 2, 3], mobil ? 92 : 150, mobil ? 80 : 120)
+  return reihenBreiten(mini.value, [1, 2, 3], mobil ? 100 : 210, mobil ? 90 : 170)
 })
 const FAKTOR = computed(() => {
   const platz = Math.min(680, (typeof window !== 'undefined' ? window.innerWidth : 700) - 90) - 56
-  return Math.min(1.3, platz / (stockBild(2).b + stockBild(3).b), 150 / Math.max(stockBild(2).h, stockBild(3).h))
+  return Math.min(2, platz / (stockBild(2).b + stockBild(3).b), (typeof window !== 'undefined' && window.innerWidth < 760 ? 150 : 190) / Math.max(stockBild(2).h, stockBild(3).h))
 })
 const grossBreite = computed(() => Math.round(stockBild(3).b * FAKTOR.value))
 const figur2Breite = computed(() => Math.round(stockBild(2).b * FAKTOR.value))
@@ -70,10 +70,10 @@ const figur2Breite = computed(() => Math.round(stockBild(2).b * FAKTOR.value))
 const strahlEingabe = ref('')
 const strahl = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
 const SPR = 170
-const SY = 176
+const SY = 240
 const X0 = 90
 /** Sprung von Strich i zu Strich i + 1 als Bogen */
-const bogen = (i: number) => `M ${X0 + i * SPR} ${SY - 8} Q ${X0 + (i + 0.5) * SPR} 64 ${X0 + (i + 1) * SPR} ${SY - 9}`
+const bogen = (i: number) => `M ${X0 + i * SPR} ${SY - 8} Q ${X0 + (i + 0.5) * SPR} 160 ${X0 + (i + 1) * SPR} ${SY - 9}`
 const werte2 = computed(() => [H(form.value, 1), H(form.value, 2), H(form.value, 3)])
 
 /* ---------- Schritt 3: Jetzt du ---------- */
@@ -177,13 +177,13 @@ function weiter() {
     <div :key="schritt" class="er__karte" :class="{ 'er__karte--weg': weiterVersteckt }" aria-live="polite">
       <div class="er__text">
         <div class="er__titel"><span class="nr">{{ schritt + 1 }}</span>{{ titel }}</div>
-        <p class="er__satz" :class="{ 'er__satz--ok': gruen }">{{ satz }}</p>
+        <p class="er__satz" :class="{ 'er__satz--ok': gruen, 'er__satz--zwei': schritt > 0 }">{{ satz }}</p>
         <div class="er__melde" aria-live="polite">
           <p v-if="fehlerText" :key="fehlerText + (aktuell?.fehler ?? getippt.length)" class="er__meldung er__meldung--fehler">{{ fehlerText }}</p>
         </div>
       </div>
 
-      <div class="er__buehne">
+      <div class="er__buehne" :class="{ 'er__buehne--strahl': schritt === 1, 'er__buehne--jetzt': schritt === 2 }">
         <!-- Schritt 1: Figur 2 und Figur 3, die neuen Hölzchen antippen -->
         <div v-if="schritt === 0" class="paar">
           <div class="paar__figur">
@@ -202,7 +202,7 @@ function weiter() {
         <!-- Schritt 2: Zahlenstrahl mit den Figuren; der Sprung ist ein farbiges Feld über der Linie -->
         <div v-else-if="schritt === 1" class="strahlfeld">
           <div class="strahlbox">
-            <svg class="strahl" viewBox="0 0 520 250" role="img" aria-hidden="true">
+            <svg class="strahl" viewBox="0 0 520 320" role="img" aria-hidden="true">
               <defs>
                 <marker id="hd-pfeil" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="pfeil" /></marker>
               </defs>
@@ -210,12 +210,12 @@ function weiter() {
               <path :d="bogen(0)" class="bogen" :class="{ 'bogen--leer': strahl.fertig === 'offen' }" :marker-end="strahl.fertig !== 'offen' ? 'url(#hd-pfeil)' : undefined" fill="none" />
               <path v-if="strahl.fertig !== 'offen'" :d="bogen(1)" class="bogen bogen--zweit" pathLength="1" marker-end="url(#hd-pfeil)" fill="none" />
               <g v-if="strahl.fertig !== 'offen'" class="pille">
-                <rect :x="X0 + SPR / 2 - 36" y="102" width="72" height="36" rx="12" class="pille__form" />
-                <text :x="X0 + SPR / 2" y="128" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
+                <rect :x="X0 + SPR / 2 - 36" y="146" width="72" height="38" rx="12" class="pille__form" />
+                <text :x="X0 + SPR / 2" y="174" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
               </g>
               <g v-if="strahl.fertig !== 'offen'" class="pille pille--zweit">
-                <rect :x="X0 + SPR * 1.5 - 36" y="102" width="72" height="36" rx="12" class="pille__form" />
-                <text :x="X0 + SPR * 1.5" y="128" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
+                <rect :x="X0 + SPR * 1.5 - 36" y="146" width="72" height="38" rx="12" class="pille__form" />
+                <text :x="X0 + SPR * 1.5" y="174" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
               </g>
               <g v-for="(w, i) in werte2" :key="i">
                 <line :x1="X0 + i * SPR" :x2="X0 + i * SPR" :y1="SY - 11" :y2="SY + 11" class="strich" />
@@ -228,7 +228,7 @@ function weiter() {
                 <HoelzchenFigur :form="form" :figur="i" :breite="strahlBreiten[i - 1]" :neu-fig="strahl.fertig !== 'offen' && i > 1 ? i : undefined" />
               </template>
             </div>
-            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${(120 / 250) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
+            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${(165 / 320) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
           </div>
           <button v-if="strahl.fertig === 'offen'" type="button" class="pruefen" :disabled="strahlEingabe === ''" @click="pruefenStrahl">Prüfen</button>
         </div>
@@ -279,25 +279,28 @@ function weiter() {
 .er__text { width: 100%; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--aufg-frage-text); }
 .er__titel { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
 .nr { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 17px; font-weight: 800; animation: nr-pop 0.4s ease-out; }
-.er__satz { margin: 0; min-height: 66px; font-size: 24px; font-weight: 600; line-height: 1.3; text-wrap: balance; max-width: 760px; white-space: pre-line; overflow-wrap: anywhere; }
+.er__satz { margin: 0; min-height: 34px; font-size: 24px; font-weight: 600; line-height: 1.3; text-wrap: balance; max-width: 760px; white-space: pre-line; overflow-wrap: anywhere; }
+.er__satz--zwei { min-height: 68px; }
 .er__satz--ok { color: var(--aufg-richtig); }
-.er__melde { min-height: 46px; display: flex; align-items: flex-start; justify-content: center; }
+.er__melde { min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; }
+.er__buehne--strahl { height: 400px; }
+.er__buehne--jetzt { height: 300px; }
 .paar, .strahlfeld, .jetzt { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 20px; }
 .paar { gap: 56px; }
 .paar__figur { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .paar__name { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
-.bildfeld { position: relative; }
-.zaehler { position: absolute; top: -34px; right: -22px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); box-shadow: 0 3px 0 var(--aufg-gold-kante); font-size: 28px; font-weight: 800; }
+.bildfeld { position: relative; padding-top: 64px; }
+.zaehler { position: absolute; top: 0; left: 50%; translate: -50% 0; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); box-shadow: 0 3px 0 var(--aufg-gold-kante); font-size: 28px; font-weight: 800; }
 .zaehler__zahl { display: block; animation: nr-pop 0.35s ease-out; }
 
 .strahlfeld { flex-direction: column; gap: 18px; }
-.strahlbox { position: relative; width: min(560px, 100%); aspect-ratio: 520 / 250; }
+.strahlbox { position: relative; width: min(540px, 100%); aspect-ratio: 520 / 320; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.strahl__figur { position: absolute; top: 0; height: 36%; width: 30%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
+.strahl__figur { position: absolute; top: 0; height: 43%; width: 30%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
 .strahl__figur--zweit { animation: band-rein 0.5s ease-out 0.5s both; }
 .achse { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
@@ -322,7 +325,7 @@ function weiter() {
 .jetzt { flex-direction: column; gap: 18px; }
 .folge { display: flex; align-items: flex-end; justify-content: center; gap: 34px; list-style: none; margin: 0; padding: 0; }
 .folge__figur { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.folge__bild { height: 120px; display: flex; align-items: flex-end; justify-content: center; }
+.folge__bild { height: 170px; display: flex; align-items: flex-end; justify-content: center; }
 .frage { display: flex; align-items: center; gap: 14px; }
 .frage__name { font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
 .pruefen { flex: none; height: 56px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
@@ -355,11 +358,13 @@ function weiter() {
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
-  .er__buehne { height: 290px; }
-  .folge__bild { height: 84px; }
+  .er__buehne, .er__buehne--jetzt { height: 290px; }
+  .er__buehne--strahl { height: 360px; }
+  .folge__bild { height: 90px; }
   .folge { gap: 14px; }
   .paar { gap: 22px; }
-  .zaehler { right: -14px; width: 46px; height: 46px; font-size: 24px; top: -30px; }
+  .bildfeld { padding-top: 54px; }
+  .zaehler { width: 46px; height: 46px; font-size: 24px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
   .eingabe--strahl { width: 80px; height: 32px; font-size: 22px; }
   .frage__name { font-size: 22px; }
