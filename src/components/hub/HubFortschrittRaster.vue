@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /*
-  Fortschritt einer Klasse als Raster: Zeilen = Kinder, Spalten = Themen → Lektionen → Niveau, Check-In, Grundlagen, Lernkontrolle; dazu Solo pro Thema.
+  Fortschritt einer Klasse als Raster: Zeilen = Kinder, Spalten = Themen → Lektionen → Niveau, Grundlagen, Lernkontrolle; dazu Solo pro Thema.
   Bei vielen Lektionen scrollt man seitwärts; Namen und Spaltenköpfe bleiben stehen.
 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -393,7 +393,7 @@ function tippWeg() {
       </div>
 
       <ul class="legende" aria-label="Bedeutung der Kästchen">
-        <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Check-In, Grundlagen (keine Bewertung)</li>
+        <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Grundlagen (keine Bewertung)</li>
         <li><span class="probe probe--gut" aria-hidden="true" />alles richtig</li>
         <li><span class="probe probe--mittel" aria-hidden="true" />50 % oder mehr richtig</li>
         <li><span class="probe probe--hilfe" aria-hidden="true" />unter 50 % richtig: braucht Hilfe</li>

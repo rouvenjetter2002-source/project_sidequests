@@ -1,10 +1,7 @@
 <script setup lang="ts">
-/* Eine Lektion (Modus «Lernen») in einem Niveau. Alles passiert in diesem einen Fenster, in vier Teilen:
-   1. Check-In (Einstieg: starten oder überspringen)
-   2. Fragen zum Check-In (mit Zurück und Weiter, ohne sofortige Rückmeldung)
-   3. Feedback zum Check-In
-   4. Übersicht: Kacheln für Check-In, Grundlagen und Lernkontrolle
-   Der Stand wird gespeichert. (Die Inhalte der Seiten sind noch Platzhalter.) */
+/* Eine Lektion (Modus «Lernen») in einem Niveau. Alles passiert in diesem einen Fenster:
+   Übersicht mit den Schritten (Lernziele 1 bis 3, dann «Kannst du alles?») und den zusätzlichen Übungen.
+   Einen Check-In gibt es nicht mehr. Der Stand wird gespeichert. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach, farbKlasse, farbStil } from '../api'
@@ -17,7 +14,7 @@ import GrundlageAblauf from '../components/schueler/GrundlageAblauf.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
 
-type Ansicht = 'start' | 'fragen' | 'feedback' | 'uebersicht' | 'grundlage' | 'kontrolle' | 'kfragen' | 'kfeedback' | 'uebung'
+type Ansicht = 'uebersicht' | 'grundlage' | 'kontrolle' | 'kfragen' | 'kfeedback' | 'uebung'
 
 const route = useRoute()
 const router = useRouter()
@@ -27,15 +24,9 @@ const lauf = ref<LektionLauf | null>(null)
 const geladen = ref(false)
 /** Alle Lernziele dieses Niveaus (je eine Grundlagen-Kachel) */
 const ziele = ref<string[]>([])
-const ansicht = ref<Ansicht>('start')
-const frage = ref(0)
+const ansicht = ref<Ansicht>('uebersicht')
 const offeneGrundlage = ref('')
-/** Von wo das Kind in den Check-In gekommen ist (damit «Zurück» dorthin führt) */
 const grundlageSchritte = ref<GrundlageSchritt[]>([])
-const von = ref<'start' | 'uebersicht' | 'feedback'>('start')
-/** Die Fragen des Check-Ins für dieses Niveau (leer, wenn es dafür noch keinen Check-In gibt) */
-const fragen = ref<CheckInFrage[]>([])
-const antworten = ref<Record<string, string>>({})
 /** Die Lernkontrolle: Fragen, Antworten und welche Frage gerade dran ist (läuft wie der Check-In) */
 const kFragen = ref<CheckInFrage[]>([])
 const kAntworten = ref<Record<string, string>>({})
@@ -55,10 +46,9 @@ const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion
 const gesehen = computed(() => lauf.value?.gesehen ?? [])
 /** Die Lektion ist geschafft, wenn die Lernkontrolle bei allen Lernzielen «gut» ist */
 const kontrolleGeschafft = computed(() => !!lauf.value?.kontrolleErgebnis && ziele.value.length > 0 && ziele.value.every((z) => lauf.value?.kontrolleErgebnis?.[z] === 'gut'))
-const checkInErledigt = computed(() => lauf.value?.checkin === 'fertig' || lauf.value?.checkin === 'uebersprungen')
-/** Wie viel ist bearbeitet: der Check-In, jede Grundlage und die Lernkontrolle zählen je einen Teil */
-const teileGesamt = computed(() => ziele.value.length + 2)
-const teileFertig = computed(() => (checkInErledigt.value ? 1 : 0) + ziele.value.filter((z) => gesehen.value.includes(`grundlage-${z}`) || lauf.value?.kontrolleErgebnis?.[z] === 'gut').length + (kontrolleGeschafft.value ? 1 : 0))
+/** Wie viel ist bearbeitet: jedes Lernziel und die Lernkontrolle zählen je einen Teil */
+const teileGesamt = computed(() => ziele.value.length + 1)
+const teileFertig = computed(() => ziele.value.filter((z) => gesehen.value.includes(`grundlage-${z}`) || lauf.value?.kontrolleErgebnis?.[z] === 'gut').length + (kontrolleGeschafft.value ? 1 : 0))
 const prozent = computed(() => Math.round((teileFertig.value / teileGesamt.value) * 100))
 
 watch(
@@ -83,22 +73,16 @@ watch(
         farbe: fach.value?.farbe ?? 'gold',
         pfad: `/schueler/lektion/${id}/${n}`,
       })
-      fragen.value = await api.getCheckIn(id, n, lauf.value.checkinSamen ?? 1)
-      antworten.value = { ...(lauf.value.checkinAntworten ?? {}) }
       kFragen.value = kFiltern(await api.getLernkontrolle(id, n, lauf.value.kontrolleSamen ?? 1))
       kAntworten.value = { ...(lauf.value.kontrolleAntworten ?? {}) }
       kFrage.value = 0
-      ansicht.value = lauf.value.checkin === 'offen' ? 'start' : 'uebersicht'
-      frage.value = 0
+      ansicht.value = 'uebersicht'
       /* Dort weitermachen, wo das Kind aufgehört hat */
       const ort = lauf.value.ort
       if (ort) {
         const ok =
-          (ort.ansicht === 'start' && lauf.value.checkin === 'offen') ||
-          (ort.ansicht === 'fragen' && fragen.value.length > 0) ||
-          (ort.ansicht === 'feedback' && lauf.value.checkin === 'fertig') ||
-          (ort.ansicht === 'uebersicht' && lauf.value.checkin !== 'offen') ||
-          (ort.ansicht === 'kontrolle' && lauf.value.checkin !== 'offen') ||
+          ort.ansicht === 'uebersicht' ||
+          ort.ansicht === 'kontrolle' ||
           (ort.ansicht === 'kfragen' && kFragen.value.length > 0 && lauf.value.kontrolleSamen !== undefined) ||
           (ort.ansicht === 'kfeedback' && !!lauf.value.kontrolleRueckblick) ||
           ((ort.ansicht === 'grundlage' || ort.ansicht === 'uebung') && ziele.value.includes(ort.grundlage))
@@ -107,9 +91,7 @@ watch(
           if (ort.ansicht === 'uebung') await uebungOeffnen(ort.grundlage)
           else ansicht.value = ort.ansicht as Ansicht
           if (ort.ansicht === 'kfragen') kFrage.value = Math.min(Math.max(ort.frage, 0), Math.max(kFragen.value.length - 1, 0))
-          else frage.value = Math.min(Math.max(ort.frage, 0), Math.max(fragen.value.length - 1, 0))
           offeneGrundlage.value = ort.grundlage
-          if (ort.von) von.value = ort.von
         }
       }
     }
@@ -119,13 +101,12 @@ watch(
 )
 
 /* Alles wird laufend gespeichert: wo das Kind ist und was es schon geantwortet hat */
-watch([ansicht, frage, kFrage, offeneGrundlage, antworten, kAntworten, von], () => {
+watch([ansicht, kFrage, offeneGrundlage, kAntworten], () => {
   if (!geladen.value || !lauf.value) return
-  const ort = { ansicht: ansicht.value, frage: ansicht.value === 'kfragen' ? kFrage.value : frage.value, grundlage: offeneGrundlage.value, von: von.value }
+  const ort = { ansicht: ansicht.value, frage: kFrage.value, grundlage: offeneGrundlage.value }
   const alt = lauf.value.ort
-  const antwortenAlt = lauf.value.checkinAntworten
-  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && alt.von === ort.von && antwortenAlt === antworten.value && lauf.value.kontrolleAntworten === kAntworten.value
-  if (!gleich) void speichern({ ort, checkinAntworten: antworten.value, ...(Object.keys(kAntworten.value).length || lauf.value.kontrolleAntworten ? { kontrolleAntworten: kAntworten.value } : {}) })
+  const gleich = alt && alt.ansicht === ort.ansicht && alt.frage === ort.frage && alt.grundlage === ort.grundlage && lauf.value.kontrolleAntworten === kAntworten.value
+  if (!gleich) void speichern({ ort, ...(Object.keys(kAntworten.value).length || lauf.value.kontrolleAntworten ? { kontrolleAntworten: kAntworten.value } : {}) })
 }, { deep: true })
 
 /** Der Weg oben links: Kurse / Fach / Thema / Lektion / … Jeder Teil davor führt dorthin zurück. */
@@ -139,14 +120,12 @@ const weg = computed<Krume[]>(() => {
     { name: f.name, ziel: `/schueler/kurse/${f.fachId}` },
     { name: thema.value?.name ?? 'Thema', ziel: zielThema.value },
   ]
-  const hin = (a: Ansicht) => () => { warnung.value = false; ansicht.value = a }
-  const lektionHier: Krume = { name: l.name, klick: hin(lauf.value?.checkin === 'offen' ? 'start' : 'uebersicht') }
+  const hin = (a: Ansicht) => () => { ansicht.value = a }
+  const lektionHier: Krume = { name: l.name, klick: hin('uebersicht') }
   const ist = ansicht.value
-  if (ist === 'start' || ist === 'uebersicht') return [...kopf, { name: l.name }]
-  if (ist === 'fragen') return [...kopf, lektionHier, ...(von.value === 'feedback' ? [{ name: 'Feedback', klick: hin('feedback') }] : []), { name: 'Check-In' }]
-  if (ist === 'feedback') return [...kopf, lektionHier, { name: 'Feedback' }]
+  if (ist === 'uebersicht') return [...kopf, { name: l.name }]
   if (ist === 'kontrolle' || ist === 'kfragen' || ist === 'kfeedback') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
-  if (ist === 'uebung') return [...kopf, lektionHier, { name: `Üben: ${lernzielName(offeneGrundlage.value)}` }]
+  if (ist === 'uebung') return [...kopf, lektionHier, { name: `Zusätzliche Übungen: ${lernzielName(offeneGrundlage.value)}` }]
   return [...kopf, lektionHier, { name: lernzielName(offeneGrundlage.value) }]
 })
 
@@ -161,83 +140,6 @@ async function alsGesehen(id: string) {
   if (lauf.value && !gesehen.value.includes(id)) await speichern({ gesehen: [...gesehen.value, id] })
 }
 
-/* 1. Check-In */
-async function starten() {
-  von.value = ansicht.value === 'uebersicht' || ansicht.value === 'feedback' ? ansicht.value : 'start'
-  frage.value = 0
-  /* Beim ersten Mal werden die Zahlen gewürfelt und gespeichert */
-  if (lauf.value && lauf.value.checkinSamen === undefined && niveau.value) {
-    const samen = Math.floor(Math.random() * 2147483647) + 1
-    fragen.value = await api.getCheckIn(lauf.value.lektionId, niveau.value, samen)
-    await speichern({ checkinSamen: samen })
-  }
-  ansicht.value = 'fragen'
-}
-/** Nochmal machen: neue Zahlen, die alten Antworten sind weg (das alte Ergebnis bleibt, bis der neue Check-In fertig ist) */
-async function neuMachen() {
-  if (!lauf.value || !niveau.value) return
-  von.value = ansicht.value === 'uebersicht' || ansicht.value === 'feedback' ? ansicht.value : 'start'
-  const samen = Math.floor(Math.random() * 2147483647) + 1
-  fragen.value = await api.getCheckIn(lauf.value.lektionId, niveau.value, samen)
-  antworten.value = {}
-  await speichern({ checkinSamen: samen, checkinAntworten: {} })
-  frage.value = 0
-  ansicht.value = 'fragen'
-}
-async function ueberspringen() {
-  await speichern({ checkin: 'uebersprungen' })
-  ansicht.value = 'uebersicht'
-}
-/* 2. Fragen: vor und zurück, am Ende zum Feedback */
-const aktuelleFrage = computed(() => fragen.value[frage.value] ?? null)
-function antwortSetzen(wert: string) {
-  if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: wert }
-}
-/* Ansicht «Lehrperson»: die richtige Antwort selber eintragen lassen */
-function loesungEintragen() {
-  if (aktuelleFrage.value) antworten.value = { ...antworten.value, [aktuelleFrage.value.id]: loesungVon(aktuelleFrage.value) }
-}
-function alleLoesungenEintragen() {
-  antworten.value = { ...antworten.value, ...Object.fromEntries(fragen.value.map((f) => [f.id, loesungVon(f)])) }
-}
-function frageZurueck() {
-  if (frage.value > 0) frage.value--
-  else ansicht.value = von.value
-}
-/** Fragen ohne Antwort (Nummern ab 1) */
-const offeneFragen = computed(() => fragen.value.map((f, i) => ({ f, nr: i + 1 })).filter((x) => !istBeantwortet(x.f, antworten.value[x.f.id])))
-const warnung = ref(false)
-function frageGehe(i: number) {
-  warnung.value = false
-  frage.value = i
-}
-async function frageWeiter() {
-  warnung.value = false
-  if (frage.value < fragen.value.length - 1) {
-    frage.value++
-    return
-  }
-  if (offeneFragen.value.length > 0) {
-    warnung.value = true
-    return
-  }
-  await abschliessen()
-}
-/** Abschliessen: pro Lernziel zählen, wie viele Fragen richtig waren, und einen Rückblick merken */
-async function abschliessen() {
-  const rueckblick = fragen.value.map((f) => rueckblickVon(f, antworten.value[f.id]))
-  const ergebnis: Record<string, CheckInErgebnis> = {}
-  for (const r of rueckblick) {
-    const e = ergebnis[r.lernziel] ?? { richtig: 0, gesamt: 0 }
-    e.gesamt++
-    if (r.ok) e.richtig++
-    ergebnis[r.lernziel] = e
-  }
-  warnung.value = false
-  await speichern({ checkin: 'fertig', checkinErgebnis: ergebnis, checkinAntworten: antworten.value, checkinRueckblick: rueckblick })
-  offeneFrage.value = ''
-  ansicht.value = 'feedback'
-}
 /* Lernkontrolle: wie der Check-In, aber nach den Grundlagen und mit anderen Fragen */
 const kAktuelle = computed(() => kFragen.value[kFrage.value] ?? null)
 const kHatFragen = computed(() => kFragen.value.length > 0)
@@ -342,31 +244,33 @@ const kFiltern = (liste: CheckInFrage[]) => (lauf.value?.kontrolleZiele ? liste.
 const kSchonGut = computed(() => ziele.value.filter((z) => lauf.value?.kontrolleErgebnis?.[z] === 'gut' && !kErgebnisse.value.some((e) => e.id === z)).map(lernzielName))
 const naechsteLektion = () => router.push(zielThema.value)
 
-/* 3. Feedback */
-const ergebnisse = computed(() => Object.entries(lauf.value?.checkinErgebnis ?? {}).map(([id, e]) => ({ id, name: lernzielName(id), ...e, fragen: (lauf.value?.checkinRueckblick ?? []).filter((r: CheckInRueckblick) => r.lernziel === id) })))
-const gesamtRichtig = computed(() => ergebnisse.value.reduce((n, e) => n + e.richtig, 0))
-const gesamtFragen = computed(() => ergebnisse.value.reduce((n, e) => n + e.gesamt, 0))
-/** Ampel: alles richtig, teils richtig, nichts richtig */
-const ampel = (e: { richtig: number; gesamt: number }) => (e.richtig === e.gesamt ? 'gut' : e.richtig > 0 ? 'fast' : 'noch')
-const AMPEL_TEXT = { gut: 'Kannst du schon. Du darfst überspringen.', fast: 'Fast. Schau es dir kurz an.', noch: 'Hier lohnt sich die Grundlage.' }
-const offeneFrage = ref('')
-/* 4. Übersicht */
-function checkInKachel() {
-  if (lauf.value?.checkin === 'fertig') ansicht.value = 'feedback'
-  else starten()
-}
+/* Übersicht */
 type Zustand = 'gut' | 'fast' | 'noch'
-const ZUSTAND_TEXT: Record<Zustand, string> = { gut: 'Das kannst du', fast: 'Das kannst du noch nicht ganz', noch: 'Das solltest du noch anschauen' }
-/** Wie gut kann das Kind ein Lernziel? Zuletzt zählt die Lernkontrolle, dann «angeschaut», dann der Check-In. Ohne Check-In: noch nicht. */
-function zustand(id: string): Zustand {
+const ZUSTAND_TEXT: Record<Zustand, string> = { gut: 'Das kannst du', fast: 'Das kannst du noch nicht ganz', noch: 'Das übst du noch' }
+/** Was sieht das Kind auf der Kachel eines Lernziels? Zuletzt zählt die Lernkontrolle, dann «angeschaut». Sonst nichts. */
+function zustand(id: string): Zustand | 'gesehen' | 'neu' {
   const k = lauf.value?.kontrolleErgebnis?.[id]
   if (k) return k
-  if (gesehen.value.includes(`grundlage-${id}`)) return 'gut'
-  const e = lauf.value?.checkin === 'fertig' ? lauf.value.checkinErgebnis[id] : undefined
-  return e ? ampel(e) : 'noch'
+  return gesehen.value.includes(`grundlage-${id}`) ? 'gesehen' : 'neu'
 }
-/** Eine Grundlage ist erledigt, wenn das Kind sie angeschaut hat oder schon im Check-In alles konnte (das Ergebnis der Lernkontrolle sperrt sie nicht wieder) */
-const grundlageErledigt = (id: string) => gesehen.value.includes(`grundlage-${id}`) || (lauf.value?.checkin === 'fertig' && !!lauf.value.checkinErgebnis[id] && ampel(lauf.value.checkinErgebnis[id]) === 'gut')
+/** Eine Grundlage ist erledigt, wenn das Kind sie angeschaut hat (das Ergebnis der Lernkontrolle sperrt sie nicht wieder) */
+const grundlageErledigt = (id: string) => gesehen.value.includes(`grundlage-${id}`)
+/** Das nächste Lernziel, das noch nicht angeschaut ist: dort geht es weiter */
+const naechstes = computed(() => (kontrolleGeschafft.value || lauf.value?.kontrolleErgebnis ? '' : ziele.value.find((z) => !grundlageErledigt(z)) ?? ''))
+/** Klasse und Text der Lernziel-Kacheln */
+const kachelKlasse = (id: string) => {
+  const z = zustand(id)
+  return z === 'gesehen' ? 'kachel--gut' : z === 'neu' ? 'kachel--neu' : `kachel--${z}`
+}
+const lernzielStatus = (id: string) => {
+  const z = zustand(id)
+  if (z === 'gesehen') return 'Angeschaut'
+  if (z === 'neu') return id === naechstes.value ? 'Hier geht es weiter' : ''
+  return ZUSTAND_TEXT[z]
+}
+/** Alle Lernziele angeschaut, die Lernkontrolle noch nicht gemacht: dort geht es weiter */
+const kontrolleWeiter = computed(() => !lauf.value?.kontrolleErgebnis && !lauf.value?.kontrolleLaeuft && ziele.value.length > 0 && naechstes.value === '')
+const uebungenOffen = ref(false)
 const offeneGrundlagen = computed(() =>
   lauf.value?.kontrolleErgebnis
     ? ziele.value.filter((z) => lauf.value?.kontrolleErgebnis?.[z] !== 'gut' && !lauf.value?.kontrolleGeuebt?.includes(z)).length
@@ -374,8 +278,8 @@ const offeneGrundlagen = computed(() =>
 )
 /** Nach der Lernkontrolle: was muss das Kind noch üben? */
 const nochUeben = computed(() => ziele.value.filter((z) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[z] !== 'gut'))
-const kontrolleGesperrt = computed(() => offeneGrundlagen.value > 0 && !lehrpersonModus.value)
 const zusOffen = ref<string[]>([])
+const zusAlle = ref(false)
 function zusUmschalten(id: string) {
   zusOffen.value = zusOffen.value.includes(id) ? zusOffen.value.filter((x) => x !== id) : [...zusOffen.value, id]
 }
@@ -556,156 +460,57 @@ async function kontrolleFertig() {
       <div class="lek__balken"><div class="lek__fuellung" :style="{ width: `${prozent}%` }"></div></div>
     </div>
 
-    <!-- 1. Check-In -->
-    <section v-if="ansicht === 'start'" class="lek__seite lek__seite--mitte">
-      <div class="lek__art">Check-In</div>
-      <h2>Was kannst du schon?</h2>
-      <p class="lek__text">Du kannst vielleicht schon einiges, was in diesem Unterthema vorkommt. Mit diesem Check findest du heraus, welche Aufgaben du noch brauchst und welche du überspringen kannst.</p>
-      <p v-if="fragen.length === 0" class="lek__klein">Für dieses Niveau ist der Check-In noch in Arbeit. Du kannst ihn überspringen.</p>
-      <div class="lek__knoepfe">
-        <button type="button" class="lek__weiter" :disabled="fragen.length === 0" @click="starten">Starten</button>
-        <button type="button" class="lek__zweit lek__zweit--breit" @click="ueberspringen">Check-In überspringen</button>
-      </div>
-    </section>
-
-    <!-- 2. Fragen zum Check-In -->
-    <template v-else-if="ansicht === 'fragen' && aktuelleFrage">
-      <section class="lek__seite">
-        <div class="lek__art">Check-In</div>
-        <nav class="lek__felder" aria-label="Fragen">
-          <span class="lek__felder-nr">Frage <b>{{ frage + 1 }}</b> von {{ fragen.length }}</span>
-          <span class="lek__felder-reihe">
-            <button
-              v-for="(f, i) in fragen"
-              :key="f.id"
-              type="button"
-              class="lek__feld"
-              :class="{ 'lek__feld--da': istBeantwortet(f, antworten[f.id]), 'lek__feld--jetzt': i === frage }"
-              :aria-current="i === frage ? 'step' : undefined"
-              :aria-label="`Frage ${i + 1}${istBeantwortet(f, antworten[f.id]) ? ', beantwortet' : ', noch offen'}`"
-              @click="frageGehe(i)"
-            ><span class="lek__feld-balken" /></button>
-          </span>
-        </nav>
-        <CheckInFrageFeld :key="aktuelleFrage.id" :frage="aktuelleFrage" :antwort="antworten[aktuelleFrage.id] ?? ''" @antwort="antwortSetzen" />
-        <div v-if="lehrpersonModus" class="lek__lehr" role="group" aria-label="Hilfen für die Lehrperson">
-          <span class="lek__lehr-name">Lehrperson</span>
-          <button type="button" class="lek__zweit" @click="loesungEintragen">Richtige Antwort eintragen</button>
-          <button type="button" class="lek__zweit" @click="alleLoesungenEintragen">Alle Fragen richtig ausfüllen</button>
-        </div>
-      </section>
-      <section v-if="warnung" class="lek__warnung" role="alert">
-        <p>Du hast {{ offeneFragen.length === 1 ? 'Frage' : 'die Fragen' }} <b>{{ offeneFragen.map((x) => x.nr).join(' und ') }}</b> noch nicht beantwortet.</p>
-        <div class="lek__warnung-knoepfe">
-          <button type="button" class="lek__zweit" @click="frageGehe(offeneFragen[0].nr - 1)">Zu Frage {{ offeneFragen[0].nr }}</button>
-          <button type="button" class="lek__zweit" @click="abschliessen">Trotzdem abschliessen</button>
-        </div>
-      </section>
-      <footer class="lek__unten">
-        <button type="button" class="lek__zweit" @click="frageZurueck">Zurück</button>
-        <button type="button" class="lek__weiter" @click="frageWeiter">{{ frage < fragen.length - 1 ? 'Weiter' : 'Check-In abschliessen' }}</button>
-      </footer>
-    </template>
-
-    <!-- 3. Feedback zum Check-In -->
-    <template v-else-if="ansicht === 'feedback'">
-      <section class="lek__seite">
-        <div class="lek__art">Check-In</div>
-        <h2>{{ gesamtRichtig }} von {{ gesamtFragen }} Fragen richtig</h2>
-        <div v-for="e in ergebnisse" :key="e.id" class="fb" :class="`fb--${ampel(e)}`">
-          <div class="fb__kopf">
-            <div class="fb__titel">
-              <span class="fb__name">{{ e.name }}</span>
-              <span class="fb__text">{{ AMPEL_TEXT[ampel(e)] }}</span>
-            </div>
-            <span class="fb__zahl">{{ e.richtig }} von {{ e.gesamt }}</span>
-          </div>
-          <ul class="fb__fragen">
-            <li v-for="r in e.fragen" :key="r.id" class="fb__frage" :class="r.ok ? 'fb__frage--ok' : 'fb__frage--falsch'">
-              <button type="button" class="fb__zeile" :aria-expanded="offeneFrage === r.id" @click="offeneFrage = offeneFrage === r.id ? '' : r.id">
-                <span class="fb__symbol" aria-hidden="true">
-                  <svg v-if="r.ok" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-                  <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-                </span>
-                <span class="fb__frage-text">{{ r.text }}</span>
-                <span class="fb__pfeil" :class="{ 'fb__pfeil--offen': offeneFrage === r.id }" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-                </span>
-              </button>
-              <div v-if="offeneFrage === r.id" class="fb__detail">
-                <CheckInFrageFeld v-if="r.frage" :frage="r.frage" :antwort="r.antwort ?? ''" auswertung />
-                <template v-else>
-                  <p><span>Deine Antwort</span><b>{{ r.deine }}</b></p>
-                  <p><span>Richtig</span><b>{{ r.richtig }}</b></p>
-                </template>
-                <p class="fb__weg">{{ r.weg }}</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </section>
-      <footer class="lek__unten lek__unten--drei">
-        <button type="button" class="lek__zweit" @click="starten">Zurück zu den Fragen</button>
-        <button type="button" class="lek__zweit lek__zweit--breit" @click="neuMachen">Check-In nochmal machen</button>
-        <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Weiter zur Übersicht</button>
-      </footer>
-    </template>
-
-    <!-- 4. Übersicht -->
-    <template v-else-if="ansicht === 'uebersicht'">
+    <!-- Übersicht -->
+    <template v-if="ansicht === 'uebersicht'">
     <section class="lek__seite">
       <div class="lek__art">Übersicht</div>
-      <h2>Was willst du machen?</h2>
-      <p v-if="nochUeben.length && !kontrolleGeschafft" class="lek__hinweis">In der Lernkontrolle hast du noch nicht alles geschafft. Schau dir die Grundlagen an und mache die Übungen. Danach prüfst du nur diese Teile nochmal.</p>
+      <h2>Das lernst du in dieser Lektion</h2>
+      <p v-if="nochUeben.length && !kontrolleGeschafft" class="lek__hinweis">In der Lernkontrolle hast du noch nicht alles geschafft. Schau dir die Lernziele an und mache die Übungen. Danach prüfst du nur diese Teile nochmal.</p>
       <p v-else-if="kontrolleGeschafft" class="lek__hinweis">Geschafft! Du hast die Lernkontrolle bei allen Teilen bestanden.</p>
-      <button v-if="lauf.checkin !== 'offen'" type="button" class="zeile" @click="checkInKachel">
-        <svg class="zeile__symbol" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
-        <span class="zeile__text">
-          <template v-if="lauf.checkin === 'fertig'">Check-In: <b>{{ gesamtRichtig }} von {{ gesamtFragen }} richtig</b></template>
-          <template v-else>Check-In: <b>übersprungen</b></template>
-        </span>
-        <span class="zeile__aktion">{{ lauf.checkin === 'fertig' ? 'Feedback ansehen' : 'Jetzt machen' }}</span>
-      </button>
-      <div class="kacheln">
-        <button v-for="id in ziele" :key="id" type="button" class="kachel" :class="`kachel--${zustand(id)}`" @click="grundlageOeffnen(id)">
+      <div class="kacheln kacheln--lernen">
+        <button v-for="(id, nr) in ziele" :key="id" type="button" class="kachel" :class="[kachelKlasse(id), { 'kachel--weiter': id === naechstes }]" @click="grundlageOeffnen(id)">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">{{ lernzielName(id) }}</span>
-          <span class="kachel__art">Grundlagen</span>
+          <span class="kachel__art">Schritt {{ nr + 1 }}</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
           <span class="kachel__status">
-            <svg v-if="zustand(id) === 'gut'" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            {{ ZUSTAND_TEXT[zustand(id)] }}
+            <template v-if="zustand(id) === 'gesehen'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> Angeschaut</template>
+            <template v-else>{{ lernzielStatus(id) }}</template>
           </span>
         </button>
-        <button type="button" class="kachel" :class="[kKachel ? `kachel--${kKachel}` : { 'kachel--gut': gesehen.includes('kontrolle') }, { 'kachel--gesperrt': kontrolleGesperrt }]" :disabled="kontrolleGesperrt" @click="kontrolleOeffnen">
+        <button type="button" class="kachel" :class="[kKachel ? `kachel--${kKachel}` : 'kachel--neu', { 'kachel--weiter': kontrolleWeiter }]" @click="kontrolleOeffnen">
           <span class="kachel__balken" aria-hidden="true" />
           <span class="kachel__name">Kannst du alles?</span>
-          <span class="kachel__art">Lernkontrolle</span>
+          <span class="kachel__art">Schritt {{ ziele.length + 1 }} · Lernkontrolle</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
           <span class="kachel__status">
-            <template v-if="kontrolleGesperrt && lauf.kontrolleErgebnis">Erst noch {{ offeneGrundlagen === 1 ? 'ein Lernziel' : `${offeneGrundlagen} Lernziele` }} üben</template>
-            <template v-else-if="kontrolleGesperrt">Noch {{ offeneGrundlagen }} {{ offeneGrundlagen === 1 ? 'Grundlage' : 'Grundlagen' }} offen</template>
-            <template v-else-if="kontrolleGeschafft">Geschafft · Ansehen</template>
+            <template v-if="kontrolleGeschafft">Geschafft · Ansehen</template>
             <template v-else-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft">Nochmal prüfen</template>
             <template v-else-if="lauf.kontrolleLaeuft">Weitermachen</template>
-            <template v-else>{{ gesehen.includes('kontrolle') ? 'Nochmal machen' : 'Starten' }}</template>
+            <template v-else-if="kontrolleWeiter">Hier geht es weiter</template>
           </span>
         </button>
-        <button v-for="id in nochUeben" :key="`u-${id}`" type="button" class="kachel kachel--uebung" :class="`kachel--${lauf.kontrolleErgebnis?.[id] ?? 'noch'}`" @click="uebungOeffnen(id)">
+        <button type="button" class="kachel kachel--neu" :aria-expanded="uebungenOffen" @click="uebungenOffen = !uebungenOffen">
           <span class="kachel__balken" aria-hidden="true" />
-          <span class="kachel__name">{{ lernzielName(id) }}</span>
-          <span class="kachel__art">Üben</span>
+          <span class="kachel__name">Zusätzliche Übungen</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></svg>
-          <span class="kachel__status">{{ lauf.kontrolleGeuebt?.includes(id) ? 'Geübt. Jetzt nochmal prüfen' : 'Das übst du noch' }}</span>
+          <span class="kachel__status">Endlos üben</span>
+        </button>
+      </div>
+      <div v-if="uebungenOffen" class="zus zus--uebung">
+        <button v-for="id in ziele" :key="`u-${id}`" type="button" class="zus__kopf zus__eintrag" @click="uebungOeffnen(id)">
+          <span class="zus__name">{{ lernzielName(id) }}</span>
+          <span class="zus__aktion">Üben</span>
         </button>
       </div>
     </section>
 
     <!-- Zusammenfassungen: eigene grosse Kachel, jederzeit auf- und zuklappbar -->
-    <section class="lek__seite">
+    <section class="lek__seite lek__seite--kurz">
       <div class="lek__art">Nachschlagen</div>
       <h2>Zusammenfassungen</h2>
-      <div class="zus">
+      <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : `Alle ${ziele.length} Zusammenfassungen öffnen` }}</button>
+      <div v-if="zusAlle" class="zus">
         <div v-for="id in ziele" :key="id" class="zus__eintrag">
           <button type="button" class="zus__kopf" :aria-expanded="zusOffen.includes(id)" @click="zusUmschalten(id)">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
@@ -814,7 +619,7 @@ async function kontrolleFertig() {
     <!-- Üben nach der Lernkontrolle: wie Check-In und Lernkontrolle, aber ohne Ende und mit Rückmeldung -->
     <template v-else-if="ansicht === 'uebung' && uFrage && uStand">
       <section class="lek__seite">
-        <div class="lek__art">Üben</div>
+        <div class="lek__art">Zusätzliche Übungen</div>
         <div class="lek__uebung-ziel">{{ lernzielName(offeneGrundlage) }}</div>
         <CheckInFrageFeld
           :key="uFrage.id + '-' + uStand.n + '-' + uPhase"
@@ -1027,6 +832,16 @@ button { font-family: inherit; cursor: pointer; }
   transition: transform 0.2s ease, filter 0.2s ease;
 }
 .kachel:hover, .kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
+.lek__seite.lek__seite--kurz { min-height: 0; }
+.zus--uebung .zus__kopf { background: var(--thema-flaeche); border: 2px solid var(--thema-rand); border-radius: var(--radius-kachel); padding: 14px 18px; }
+.kacheln--lernen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .kacheln--lernen { grid-template-columns: 1fr; } }
+.kachel--neu .kachel__balken { height: 4px; background: var(--farbe-rand); }
+.kachel--neu .kachel__symbol { color: var(--farbe-text-leise); }
+.kachel--neu .kachel__status { color: var(--farbe-text-leise); }
+.kachel--weiter { outline: 3px solid var(--farbe-akzent); outline-offset: 2px; }
+.kachel--weiter .kachel__balken { height: 8px; background: var(--farbe-akzent); }
+.kachel--weiter .kachel__symbol, .kachel--weiter .kachel__status { color: var(--farbe-akzent); }
 .kachel--gut { --ampel: var(--ampel-gut); }
 .kachel--fast { --ampel: var(--ampel-fast); }
 .kachel--noch { --ampel: var(--ampel-noch); }
