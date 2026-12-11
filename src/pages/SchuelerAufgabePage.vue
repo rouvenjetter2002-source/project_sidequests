@@ -15,6 +15,7 @@ import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
+import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
@@ -227,6 +228,7 @@ const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
 /** Aufgaben mit Auswahl und Figurenfolge: Ab dem 3. Hinweis leuchten die neuen Hölzchen der letzten Figur */
 const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && (!aufgabe.value.zahl || aufgabe.value.folge.ohneGesucht) && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
+const strahlHinweis = computed(() => (aufgabe.value?.hinweisStrahl && gekaufteHinweise.value.length > aufgabe.value.hinweisStrahl.ab ? aufgabe.value.hinweisStrahl.strahl : null))
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
@@ -1155,6 +1157,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
+        <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <label class="zahlfeld">
           <span class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
@@ -1874,6 +1877,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
 .eingabe--zahl.eingabe--folge { flex-wrap: wrap; justify-content: center; }
 .zahl-folge { flex: 1 1 100%; }
+.zahl-strahl { flex: 1 1 100%; }
+.eingabe--zahl:has(.zahl-strahl) { flex-wrap: wrap; justify-content: center; }
 .eingabe--folge .zahlfeld .feld { font-size: 40px; }
 .eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
 .kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }

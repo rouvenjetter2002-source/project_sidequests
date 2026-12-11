@@ -431,6 +431,7 @@ export interface ErklaerungsWahlMitmach {
     erklaerung: string
     /** Hölzchen-Figuren über den Antworten (zeige = welche Figuren, hell = bei dieser Figur leuchten die neuen Hölzchen) */
     hoelzchen?: { form: HoelzchenForm; zeige: number[]; hell?: number }
+    strahl?: HoelzchenStrahlDaten
   }[]
 }
 /** g z/n (g Ganze, z/n Rest) und Z/n: «unecht» = von g z/n zu Z/n, «gemischt» = von Z/n zu g z/n. frage = andere Zahlen. */
@@ -560,6 +561,8 @@ export interface Aufgabe {
   erklaerung: Erklaerung
   /** Kann leer sein. Mehrere Hinweise werden nacheinander gekauft. */
   hinweise: string[]
+  /** Hölzchen-Aufgaben: Zahlenstrahl, der erscheint, sobald der Hinweis mit dieser Nummer (0 beginnend) gekauft ist */
+  hinweisStrahl?: { ab: number; strahl: HoelzchenStrahlDaten }
   /** Eingabeaufgabe: Das Kind tippt Zähler und Nenner selbst (statt eine Antwort zu wählen). «antworten» enthält dann nur die richtige Lösung als Text. */
   eingabe?: AufgabeEingabe
   /** Färbe-Aufgabe: Das Kind färbt im Bild so viele Teile, wie der Zähler sagt. «antworten» enthält nur die richtige Lösung als Text. */
@@ -1153,4 +1156,24 @@ export interface LektionLauf {
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
+}
+
+/** Zahlenstrahl der Hölzchen-Folgen: von einer Figur aus «anzahl» Sprünge mit je «schritt» Hölzchen */
+export interface HoelzchenStrahlDaten {
+  /** Hölzchenzahl der Startfigur */
+  von: number
+  /** Hölzchen pro Sprung */
+  schritt: number
+  /** Nummer der Startfigur */
+  vonFigur: number
+  /** Anzahl Sprünge */
+  anzahl: number
+  /** Nur die ersten beiden Sprünge zeichnen, dann «…» bis zum Ende (verrät die Anzahl nicht) */
+  kurz?: boolean
+  /** Am Ende der Strecke fehlt die Hölzchenzahl oder die Figurnummer («?») */
+  verdeckt?: 'wert' | 'figur'
+  /** Text über den Sprüngen (sonst «+schritt») */
+  sprung?: string
+  /** false: Zwischen Start und Ende steht keine Hölzchenzahl */
+  zwischen?: boolean
 }

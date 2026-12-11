@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, HoelzchenStrahlDaten, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -6149,8 +6149,8 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
         return l.map(String).map((_, i, m) => m[(i + k) % m.length])
       }
-      const karte = (titel: string, satz: string, opt: string[], tipp: string, erklaerung: string, hoelzchen: { form: HoelzchenForm; zeige: number[]; hell?: number }, richtigWert: number) => ({
-        titel, satz, optionen: opt, richtig: opt.indexOf(String(richtigWert)), tipp, erklaerung, hoelzchen,
+      const karte = (titel: string, satz: string, opt: string[], tipp: string, erklaerung: string, hoelzchen: { form: HoelzchenForm; zeige: number[]; hell?: number }, richtigWert: number, strahl: HoelzchenStrahlDaten) => ({
+        titel, satz, optionen: opt, richtig: opt.indexOf(String(richtigWert)), tipp, erklaerung, hoelzchen, strahl,
       })
       ergebnis.push({
         id: `figur-dazu-${form}-${v + 1}`,
@@ -6190,13 +6190,14 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
               'Wie viele sind es mehr? Das sind die neuen Hölzchen.',
               `Die neuen Hölzchen von Figur ${letzte} leuchten im Bild auf.`,
             ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(vorletzte), schritt: z, vonFigur: vorletzte, anzahl: schritte, sprung: '?', zwischen: false } },
         erklaerung: {
           ...hoelzchenErklaerung(form),
           wahlMitmach: {
             karten: [
-              karte('Die neuen Hölzchen zählen', 'Figur 2 zu Figur 3', optionen(z, H(3), H(2), v), 'Die leuchtenden Hölzchen sind neu dazugekommen. Zähle nur diese.', `${gross(einNeuesWort(form))} besteht aus ${z} neuen Hölzchen: ${H(3)} − ${H(2)} = ${z}.`, { form, zeige: [2, 3], hell: 3 }, z),
-              karte('Immer gleich viele', 'Figur 3 zu Figur 4', optionen(z, H(4), H(3), v + 1), 'Die leuchtenden Hölzchen sind neu. Wie viele waren es vorher?', `Wieder ${z} neue Hölzchen: ${H(4)} − ${H(3)} = ${z}. Es kommen bei jeder Figur gleich viele dazu.`, { form, zeige: [3, 4], hell: 4 }, z),
-              karte('Jetzt du!', 'Wie viele kommen dazu?', optionen(mz, miniH(3), miniH(2), v + 2), 'Vergleiche Figur 2 und Figur 3. Wie viele Hölzchen sind es mehr?', `Von Figur 2 zu Figur 3 kommen ${mz} Hölzchen dazu: ${miniH(3)} − ${miniH(2)} = ${mz}.\nBei jeder neuen Figur kommen gleich viele Hölzchen dazu. Das ist die Regel der Folge.`, { form: mini, zeige: [1, 2, 3] }, mz),
+              karte('Die neuen Hölzchen zählen', 'Figur 2 zu Figur 3', optionen(z, H(3), H(2), v), 'Die leuchtenden Hölzchen sind neu dazugekommen. Zähle nur diese.', `${gross(einNeuesWort(form))} besteht aus ${z} neuen Hölzchen: ${H(3)} − ${H(2)} = ${z}.`, { form, zeige: [2, 3], hell: 3 }, z, { von: H(2), schritt: z, vonFigur: 2, anzahl: 1, sprung: '?' }),
+              karte('Immer gleich viele', 'Figur 3 zu Figur 4', optionen(z, H(4), H(3), v + 1), 'Die leuchtenden Hölzchen sind neu. Wie viele waren es vorher?', `Wieder ${z} neue Hölzchen: ${H(4)} − ${H(3)} = ${z}. Es kommen bei jeder Figur gleich viele dazu.`, { form, zeige: [3, 4], hell: 4 }, z, { von: H(3), schritt: z, vonFigur: 3, anzahl: 1, sprung: '?' }),
+              karte('Jetzt du!', 'Wie viele kommen dazu?', optionen(mz, miniH(3), miniH(2), v + 2), 'Vergleiche Figur 2 und Figur 3. Wie viele Hölzchen sind es mehr?', `Von Figur 2 zu Figur 3 kommen ${mz} Hölzchen dazu: ${miniH(3)} − ${miniH(2)} = ${mz}.\nBei jeder neuen Figur kommen gleich viele Hölzchen dazu. Das ist die Regel der Folge.`, { form: mini, zeige: [1, 2, 3] }, mz, { von: miniH(2), schritt: mz, vonFigur: 2, anzahl: 1, sprung: '?' }),
             ],
           },
         },
@@ -6283,13 +6284,14 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           text ? 'Wie viele Hölzchen kommen bei allen Schritten zusammen dazu?' : `Wie viele Schritte sind es von Figur ${letzte} bis Figur ${n}?`,
           `Figur ${letzte} hat ${H(letzte)} Hölzchen. Dazu ${schritte === 1 ? 'kommt 1 Schritt' : `kommen ${schritte} Schritte`} mit je ${z} Hölzchen.`,
         ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, verdeckt: 'wert' } },
         erklaerung: {
           ...hoelzchenErklaerung(form),
           wahlMitmach: {
             karten: [
-              { titel: 'Die Regel finden', satz: 'Wie viele kommen dazu?', optionen: o1.optionen, richtig: o1.richtig, tipp: 'Zähle die Hölzchen von Figur 2 und von Figur 3. Wie viele sind es mehr?', erklaerung: `Es kommen ${z} Hölzchen dazu: ${H(3)} − ${H(2)} = ${z}. Bei jeder Figur sind es gleich viele.`, hoelzchen: { form, zeige: [1, 2, 3] } },
-              { titel: 'Einen Schritt weiter', satz: 'Wie viele Hölzchen hat Figur 4?', optionen: o2.optionen, richtig: o2.richtig, tipp: 'Figur 3 hat schon Hölzchen. Es kommt ein Schritt dazu.', erklaerung: `Figur 3 hat ${H(3)} Hölzchen. Dazu kommen ${z}: ${H(3)} + ${z} = ${H(4)}.`, hoelzchen: { form, zeige: [1, 2, 3] } },
-              { titel: 'Jetzt du!', satz: 'Figur 6: Welche Rechnung passt?', optionen: o3.optionen, richtig: o3.richtig, tipp: 'Von Figur 3 bis Figur 6 sind es 3 Schritte. In jedem kommen gleich viele Hölzchen dazu.', erklaerung: `Von Figur 3 bis Figur 6 sind es 3 Schritte. In jedem kommen ${mz} dazu: ${miniH(3)} + 3 ⋅ ${mz} = ${miniH(6)}.\nZähle die Schritte bis zur gesuchten Figur. In jedem Schritt kommen gleich viele Hölzchen dazu.`, hoelzchen: { form: mini, zeige: [2, 3] } },
+              { titel: 'Die Regel finden', satz: 'Wie viele kommen dazu?', optionen: o1.optionen, richtig: o1.richtig, tipp: 'Zähle die Hölzchen von Figur 2 und von Figur 3. Wie viele sind es mehr?', erklaerung: `Es kommen ${z} Hölzchen dazu: ${H(3)} − ${H(2)} = ${z}. Bei jeder Figur sind es gleich viele.`, hoelzchen: { form, zeige: [1, 2, 3] }, strahl: { von: H(2), schritt: z, vonFigur: 2, anzahl: 1, sprung: '?' } },
+              { titel: 'Einen Schritt weiter', satz: 'Wie viele Hölzchen hat Figur 4?', optionen: o2.optionen, richtig: o2.richtig, tipp: 'Figur 3 hat schon Hölzchen. Es kommt ein Schritt dazu.', erklaerung: `Figur 3 hat ${H(3)} Hölzchen. Dazu kommen ${z}: ${H(3)} + ${z} = ${H(4)}.`, hoelzchen: { form, zeige: [1, 2, 3] }, strahl: { von: H(3), schritt: z, vonFigur: 3, anzahl: 1, verdeckt: 'wert' } },
+              { titel: 'Jetzt du!', satz: 'Figur 6: Welche Rechnung passt?', optionen: o3.optionen, richtig: o3.richtig, tipp: 'Von Figur 3 bis Figur 6 sind es 3 Schritte. In jedem kommen gleich viele Hölzchen dazu.', erklaerung: `Von Figur 3 bis Figur 6 sind es 3 Schritte. In jedem kommen ${mz} dazu: ${miniH(3)} + 3 ⋅ ${mz} = ${miniH(6)}.\nZähle die Schritte bis zur gesuchten Figur. In jedem Schritt kommen gleich viele Hölzchen dazu.`, hoelzchen: { form: mini, zeige: [2, 3] }, strahl: { von: miniH(3), schritt: mz, vonFigur: 3, anzahl: 3, verdeckt: 'wert' } },
             ],
           },
         },
@@ -6344,7 +6346,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
         for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
         return waehle(String(l[0]), l.slice(1).map(String), k)
       }
-      const o1 = zahlOpt([2, 2 * z, 5, 3], v)
+      const o1 = zahlOpt([3, 3 * z, 6, 4], v)
       const o2 = waehle('Figur 5', ['Figur 2', 'Figur 3', `Figur ${H(5)}`], v + 1)
       const o3 = zahlOpt([3, 3 * mz, 6, 4], v + 2)
       ergebnis.push({
@@ -6379,13 +6381,14 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
           `Figur ${letzte} hat ${H(letzte)} Hölzchen. Wie viele Hölzchen fehlen bis ${ist}? Wie viele Schritte sind das?`,
           `Es ${schritte === 1 ? 'ist 1 Schritt' : `sind ${schritte} Schritte`} nach Figur ${letzte}. Welche Figur ist das?`,
         ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, kurz: true, verdeckt: 'figur' } },
         erklaerung: {
           ...hoelzchenErklaerung(form),
           wahlMitmach: {
             karten: [
-              { titel: 'Wie viele Schritte?', satz: `Figur 3: ${H(3)} Hölzchen. Gesucht: ${H(5)}.`, optionen: o1.optionen, richtig: o1.richtig, tipp: `Wie viele Hölzchen fehlen von ${H(3)} bis ${H(5)}? Bei jedem Schritt kommen ${z} dazu.`, erklaerung: `${H(5)} − ${H(3)} = ${2 * z}. Das sind ${2 * z} : ${z} = 2 Schritte.`, hoelzchen: { form, zeige: [1, 2, 3] } },
-              { titel: 'Welche Figur ist das?', satz: 'Figur 3 und 2 Schritte', optionen: o2.optionen, richtig: o2.richtig, tipp: 'Du bist bei Figur 3. Zwei Schritte weiter: Welche Nummer hat die Figur?', erklaerung: `Von Figur 3 gehst du 2 Schritte weiter: 3 + 2 = 5. Figur 5 hat ${H(5)} Hölzchen.`, hoelzchen: { form, zeige: [1, 2, 3] } },
-              { titel: 'Jetzt du!', satz: `Figur 3: ${miniH(3)} Hölzchen. Gesucht: ${miniH(6)}.`, optionen: o3.optionen, richtig: o3.richtig, tipp: `Wie viele Hölzchen fehlen von ${miniH(3)} bis ${miniH(6)}? Bei jedem Schritt kommen ${mz} dazu.`, erklaerung: `${miniH(6)} − ${miniH(3)} = ${3 * mz}. Das sind ${3 * mz} : ${mz} = 3 Schritte.\nZähle die Schritte zur Figurnummer: 3 + 3 = 6. Rechne von einer gezeigten Figur aus: Wie viele Schritte brauchst du?`, hoelzchen: { form: mini, zeige: [2, 3] } },
+              { titel: 'Wie viele Schritte?', satz: `Figur 3: ${H(3)} Hölzchen. Gesucht: ${H(6)}.`, optionen: o1.optionen, richtig: o1.richtig, tipp: `Wie viele Hölzchen fehlen von ${H(3)} bis ${H(6)}? Bei jedem Schritt kommen ${z} dazu.`, erklaerung: `${H(6)} − ${H(3)} = ${3 * z}. Das sind ${3 * z} : ${z} = 3 Schritte.`, hoelzchen: { form, zeige: [1, 2, 3] }, strahl: { von: H(3), schritt: z, vonFigur: 3, anzahl: 3, kurz: true, verdeckt: 'figur' } },
+              { titel: 'Welche Figur ist das?', satz: 'Figur 3 und 2 Schritte', optionen: o2.optionen, richtig: o2.richtig, tipp: 'Du bist bei Figur 3. Zwei Schritte weiter: Welche Nummer hat die Figur?', erklaerung: `Von Figur 3 gehst du 2 Schritte weiter: 3 + 2 = 5. Figur 5 hat ${H(5)} Hölzchen.`, hoelzchen: { form, zeige: [1, 2, 3] }, strahl: { von: H(3), schritt: z, vonFigur: 3, anzahl: 2, verdeckt: 'figur' } },
+              { titel: 'Jetzt du!', satz: `Figur 3: ${miniH(3)} Hölzchen. Gesucht: ${miniH(6)}.`, optionen: o3.optionen, richtig: o3.richtig, tipp: `Wie viele Hölzchen fehlen von ${miniH(3)} bis ${miniH(6)}? Bei jedem Schritt kommen ${mz} dazu.`, erklaerung: `${miniH(6)} − ${miniH(3)} = ${3 * mz}. Das sind ${3 * mz} : ${mz} = 3 Schritte.\nZähle die Schritte zur Figurnummer: 3 + 3 = 6. Rechne von einer gezeigten Figur aus: Wie viele Schritte brauchst du?`, hoelzchen: { form: mini, zeige: [2, 3] }, strahl: { von: miniH(3), schritt: mz, vonFigur: 3, anzahl: 3, kurz: true, verdeckt: 'figur' } },
             ],
           },
         },
