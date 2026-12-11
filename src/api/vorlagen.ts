@@ -1346,7 +1346,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   const dreiAntworten = (z: number, n: number, bild = false) => {
     const richtig = lage(z, n)
-    return (bild ? vergleichWort : lageWort).map((w, i) => ({
+    return (bild ? vergleichWort : lageWort).map((w) => ({
       text: gross1(w),
       feedback: feedbackZu(z, n, richtig, bild),
     }))
