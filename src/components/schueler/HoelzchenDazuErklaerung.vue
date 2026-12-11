@@ -290,7 +290,7 @@ function weiter() {
 .er__buehne--strahl { height: 400px; }
 .er__buehne--jetzt { height: 300px; }
 .paar, .strahlfeld, .jetzt { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 20px; }
-.paar { gap: 56px; }
+.paar { gap: 56px; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
 .paar__figur { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .paar__name { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
 .bildfeld { position: relative; padding-top: 64px; }
@@ -346,7 +346,7 @@ function weiter() {
 @keyframes bogen-zeichnen { to { stroke-dashoffset: 0; } }
 @keyframes band-rein { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes stueck-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.06); } }
-@keyframes wackeln { 0%, 100% { translate: 0; } 25% { translate: -6px; } 75% { translate: 6px; } }
+@keyframes wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @keyframes bereit { 0% { transform: scale(0.92); } 55% { transform: scale(1.07); } }
 
 @media (prefers-reduced-motion: reduce) {
