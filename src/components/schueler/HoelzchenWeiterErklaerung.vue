@@ -316,7 +316,7 @@ function weiter() {
   .er__satz { font-size: 20px; min-height: 78px; }
   .er__buehne { height: 360px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
-  .eingabe--strahl { width: 70px; height: 36px; font-size: 24px; }
+  .eingabe--strahl { width: 58px; height: 36px; font-size: 24px; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }
   .zurueck { height: 56px; }
   .er__fuss { flex-wrap: wrap; justify-content: stretch; }

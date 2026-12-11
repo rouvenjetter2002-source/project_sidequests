@@ -32,7 +32,7 @@ const zielFigur = computed(() => START.value + ziel.value)
 const zielWert = computed(() => H(form.value, zielFigur.value))
 
 const spruenge = ref([0, 0, 1])
-const eingabe = ref(['', ''])
+const eingabe = ref([''])
 const stand = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
 
 /** Wie viele Sprünge sind aufgedeckt? Schritt 3 startet mit dem ersten Sprung als Vorgabe. */
@@ -66,10 +66,9 @@ function nurZiffern(e: Event, k: number) {
 }
 function pruefen() {
   const s = stand.value
-  if (s.fertig !== 'offen' || eingabe.value.some((e) => e === '')) return
-  const v = eingabe.value.map(Number)
-  const g = [ziel.value, zielFigur.value]
-  if (v[0] === g[0] && v[1] === g[1]) {
+  if (s.fertig !== 'offen' || eingabe.value[0] === '') return
+  const v = Number(eingabe.value[0])
+  if (v === zielFigur.value) {
     s.fertig = 'richtig'
     s.meldung = ''
     abspielen()
@@ -77,21 +76,17 @@ function pruefen() {
   }
   s.fehler += 1
   if (s.fehler >= 2) {
-    eingabe.value = g.map(String)
+    eingabe.value = [String(zielFigur.value)]
     s.fertig = 'loesung'
     s.meldung = ''
     abspielen()
     return
   }
-  if (v[0] !== g[0]) {
-    s.meldung = v[0] === g[1]
-      ? 'Das ist die Nummer der Figur. Gesucht sind zuerst die Schritte.'
-      : `Zähle die Sprünge von Figur ${START.value} bis zur Zahl ${zielWert.value}. Bei jedem kommen ${z.value} dazu.`
-  } else {
-    s.meldung = v[1] === g[0]
+  s.meldung = v === zielWert.value
+    ? 'Das ist die Zahl der Hölzchen. Gesucht ist die Nummer der Figur.'
+    : v === ziel.value
       ? `Das sind die Schritte. Zähle sie zu Figur ${START.value} dazu.`
-      : `Du startest bei Figur ${START.value} und gehst ${ziel.value} Schritte weiter.`
-  }
+      : `Springe von Figur ${START.value} mit +${z.value} bis ${zielWert.value}. Wie viele Schritte sind das?`
 }
 
 const boxB = computed(() => Math.min(540, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64))
@@ -134,9 +129,9 @@ const satz = computed(() => {
     return `${s} + ${ziel.value} = ${zielFigur.value}\nDas ist Figur ${zielFigur.value}. Sie hat ${zielWert.value} Hölzchen.`
   }
   if (!geloest.value) return `Eine andere Folge: Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Welche Figur hat ${zielWert.value} Hölzchen?`
-  return `${s} + ${ziel.value} = ${zielFigur.value}\nDas sind ${ziel.value} Schritte nach Figur ${s}. Das ist Figur ${zielFigur.value}.`
+  return `${ziel.value} Schritte nach Figur ${s}:\n${s} + ${ziel.value} = ${zielFigur.value}\nDas ist Figur ${zielFigur.value}.`
 })
-const aufforderung = computed(() => (schritt.value < 2 ? `Tippe auf «+${z.value}».` : 'Tippe beide Zahlen ein und dann auf «Prüfen».'))
+const aufforderung = computed(() => (schritt.value < 2 ? `Tippe auf «+${z.value}».` : 'Tippe die Zahl ein und dann auf «Prüfen».'))
 const gruen = computed(() => geloest.value)
 const fehlerText = computed(() => (schritt.value === 2 && stand.value.fertig === 'offen' ? stand.value.meldung : ''))
 
@@ -174,7 +169,7 @@ function weiter() {
         </div>
       </div>
 
-      <div class="er__buehne" :class="{ 'er__buehne--felder': schritt === 2 }">
+      <div class="er__buehne">
         <div class="strahlfeld">
           <div class="strahlbox">
             <svg class="strahl" viewBox="0 0 520 360" role="img" aria-hidden="true">
@@ -205,12 +200,7 @@ function weiter() {
               <HoelzchenFigur v-if="figurSichtbar(i)" class="fig-rein" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 ? figurNr(i) : undefined" :neu-sichtbar="lauf && lauf.idx === i ? lauf.sticks : undefined" :animiert="i > 0" />
             </div>
 
-          </div>
-          <div v-if="schritt === 2 && stand.fertig === 'offen'" class="felder">
-            <label v-for="(name, k) in ['Schritte:', 'Figur:']" :key="name" class="feld">
-              <span>{{ name }}</span>
-              <input class="eingabe" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[k]" :aria-label="name" @input="nurZiffern($event, k)" @keydown.enter.prevent="pruefen" />
-            </label>
+            <input v-if="schritt === 2 && stand.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[0]" aria-label="Welche Figur hat so viele Hölzchen?" :style="{ left: `${(x(ziel) / 520) * 100}%`, top: `${((SY - 52) / 360) * 100}%` }" @input="nurZiffern($event, 0)" @keydown.enter.prevent="pruefen" />
           </div>
           <button v-if="schritt < 2" type="button" class="pruefen sprung" :disabled="busy || erreicht >= ziel" @click="springen">+{{ z }}</button>
           <button v-else-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe.some((e) => e === '')" @click="pruefen">Prüfen</button>
@@ -317,7 +307,7 @@ function weiter() {
   .er__buehne { height: 360px; }
   .er__buehne--felder { height: 460px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
-  .eingabe--strahl { width: 70px; height: 36px; font-size: 24px; }
+  .eingabe--strahl { width: 58px; height: 36px; font-size: 24px; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }
   .zurueck { height: 56px; }
   .er__fuss { flex-wrap: wrap; justify-content: stretch; }
