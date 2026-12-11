@@ -1348,7 +1348,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const richtig = lage(z, n)
     return (bild ? vergleichWort : lageWort).map((w, i) => ({
       text: gross1(w),
-      feedback: i === richtig ? `Richtig! ${feedbackZu(z, n, richtig, bild)}` : `Nicht ganz. ${feedbackZu(z, n, richtig, bild)}`,
+      feedback: feedbackZu(z, n, richtig, bild),
     }))
   }
   const gross1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -1411,7 +1411,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       bild: null,
       antworten: optionen.map(([a, b], j) => ({
         text: bruch(a, b),
-        feedback: j === 0 ? `Richtig! ${a} von ${b} Teilen sind die Hälfte.` : `${feedbackZu(a, b, lage(a, b))}`,
+        feedback: j === 0 ? `${a} von ${b} Teilen sind die Hälfte.` : `${feedbackZu(a, b, lage(a, b))}`,
       })),
       richtig: 0,
       mischen: true,
@@ -1441,7 +1441,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       bild: null,
       antworten: [richtigB, ...brueche].map(([z, n], j) => ({
         text: bruch(z, n),
-        feedback: j === 0 ? `Richtig! ${feedbackZu(z, n, ziel)}` : `Nicht ganz. ${feedbackZu(z, n, lage(z, n))}`,
+        feedback: j === 0 ? feedbackZu(z, n, ziel) : feedbackZu(z, n, lage(z, n)),
       })),
       richtig: 0,
       mischen: true,
