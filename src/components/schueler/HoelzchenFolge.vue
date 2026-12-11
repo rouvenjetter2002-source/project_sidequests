@@ -22,7 +22,7 @@ const skala = computed(() => {
         <span class="folge__bild"><HoelzchenRaster :form="folge.form" :figur="f" :skala="skala" :hell="f === hell ? f : 0" /></span>
         <span class="folge__name">Figur {{ f }}</span>
       </li>
-      <li v-if="!ohneGesucht" class="folge__figur folge__figur--gesucht" aria-hidden="true">
+      <li v-if="!ohneGesucht && !folge.ohneGesucht" class="folge__figur folge__figur--gesucht" aria-hidden="true">
         <span class="folge__frage">{{ folge.rueckwaerts ? hoelzchenAnzahl(folge.form, folge.n) : '?' }}</span>
         <span class="folge__name">{{ folge.rueckwaerts ? 'Hölzchen' : `Figur ${folge.n}` }}</span>
       </li>

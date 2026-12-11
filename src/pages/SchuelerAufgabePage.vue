@@ -226,7 +226,7 @@ const gelegt = ref<boolean[]>([])
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
 /** Aufgaben mit Auswahl und Figurenfolge: Ab dem 3. Hinweis leuchten die neuen Hölzchen der letzten Figur */
-const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && !aufgabe.value.zahl && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
+const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && (!aufgabe.value.zahl || aufgabe.value.folge.ohneGesucht) && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
@@ -1154,7 +1154,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
-        <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" class="zahl-folge" />
+        <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
         <label class="zahlfeld">
           <span class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />

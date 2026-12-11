@@ -63,7 +63,7 @@ export const vorlagenNamen: Record<string, string> = {
   'mal-ganze-bild': 'Bruch mal ganze Zahl (mit Bild)',
   'ergebnis-kuerzen': 'Ergebnis kürzen oder über 1',
   'verschieden-rechnen': 'Erst gleichnennerig, dann rechnen (Eingabe)',
-  'figur-dazu': 'Wie viele kommen dazu? (Auswahl)',
+  'figur-dazu': 'Wie viele kommen dazu? (Eingabe)',
   'figur-legen': 'Figur legen (Hölzchen legen)',
   'figur-zahl': 'Wie viele Hölzchen? (Eingabe)',
   'figur-rueckwaerts': 'Welche Figur? Rückwärts (Eingabe)',

@@ -591,6 +591,8 @@ export interface AufgabeLegen {
   zeige: number[]
   /** Rückwärts: Gesucht ist die Nummer der Figur, die n Hölzchen hat (das gestrichelte Kästchen zeigt die Hölzchenzahl) */
   rueckwaerts?: boolean
+  /** Ohne gestricheltes Kästchen für die gesuchte Figur (zum Beispiel bei «Wie viele kommen dazu?») */
+  ohneGesucht?: boolean
 }
 
 /** Eine Zahl eintippen, mit der Lösung aus den eigenen Kursen der Lehrperson */
