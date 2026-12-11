@@ -500,7 +500,7 @@ const figurenWeiterLeicht = (z: Zufall): GrundlageSchritt[] => {
       id: 'ende',
       art: 'zeigen',
       oben: 'Geschafft! Das hast du gelernt:',
-      blatt: 'tv-figurenfolgen-weiter',
+      blatt: 'tv-1-1',
       unten: 'Jetzt kannst du die Aufgaben machen.',
     },
   ]
@@ -962,13 +962,13 @@ const figurenTermLeicht = (z: Zufall): GrundlageSchritt[] => {
     f14,
     wt,
     erfinden('e2', 'term'),
-    { id: 'ende', art: 'zeigen', oben: 'Geschafft! Das hast du gelernt:', unten: 'Jetzt kannst du die Aufgaben machen.', blatt: 'tv-figurenfolgen-term' },
+    { id: 'ende', art: 'zeigen', oben: 'Geschafft! Das hast du gelernt:', unten: 'Jetzt kannst du die Aufgaben machen.', blatt: 'tv-3-2' },
   ]
 }
 
 const GRUNDLAGEN: Record<string, Partial<Record<Niveau, (z: Zufall) => GrundlageSchritt[]>>> = {
-  'tv-figurenfolgen-weiter': { leicht: figurenWeiterLeicht },
-  'tv-figurenfolgen-term': { leicht: figurenTermLeicht },
+  'tv-1-1': { leicht: figurenWeiterLeicht },
+  'tv-3-2': { leicht: figurenTermLeicht },
 }
 
 /** Die Schritte einer Grundlage (leer, wenn es dafür noch keine gibt) */

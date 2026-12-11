@@ -7,9 +7,9 @@
 import type { CheckInFrage, CheckInRueckblick, Niveau } from './types'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs, TERM_FORMEN, WEITER_FORMEN, type HoelzchenForm } from './hoelzchen'
 
-const A = 'tv-figurenfolgen-weiter'
-const B = 'tv-figurenfolgen-term'
-const C = 'tv-terme-x'
+const A = 'tv-1-1'
+const B = 'tv-3-2'
+const C = 'tv-2-4'
 
 /* Die Zahlen sind für jedes Kind und jeden Durchgang anders. Der «Samen» wird beim Starten gewürfelt und gespeichert,
    so sind die Fragen beim Zurückblättern und Neuladen gleich. */

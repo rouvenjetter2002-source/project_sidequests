@@ -11,7 +11,7 @@ const tab = [1, 2, 3, 4, 5].map((n) => hoelzchenAnzahl('quadrate', n))
 </script>
 
 <template>
-  <article v-if="lernziel === 'tv-figurenfolgen-term'" class="zb" aria-label="Zusammenfassung: Figurenfolgen mit einer Rechnung beschreiben">
+  <article v-if="lernziel === 'tv-3-2'" class="zb" aria-label="Zusammenfassung: Figurenfolgen mit einer Rechnung beschreiben">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
       <p class="zb__merke">Jede Figur besteht aus <b>Gruppen</b>. Dazu kommt <b>1 graues Hölzchen</b>.</p>

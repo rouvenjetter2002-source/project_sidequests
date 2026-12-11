@@ -8,8 +8,8 @@
 import type { CheckInFrage, Erklaerung } from './types'
 import { hoelzchenAnzahl, hoelzchenZuwachs, einNeuesWort, LEICHTE_FORMEN, TERM_FORMEN, type HoelzchenForm } from './hoelzchen'
 
-const A = 'tv-figurenfolgen-weiter'
-const B = 'tv-figurenfolgen-term'
+const A = 'tv-1-1'
+const B = 'tv-3-2'
 
 export type UebungStufe = 1 | 2 | 3
 export interface UebungStand {

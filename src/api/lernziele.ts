@@ -53,23 +53,40 @@ export const LERNZIELE_BRUECHE: Lernziel[] = [
 ]
 
 /*
-  Thema «Terme und Variablen» (Mathe, 1. Sek): die Lernziele, die die Schülerinnen und Schüler am Ende können.
-  Alles ist neu; die alten Lernziele (Level 1 bis 7) sind gelöscht.
-  Noch ohne Level (keine «stufe»): Aus den Lektionen der 1., 2. und 3. Sek werden später die Level.
+  Thema «Terme und Variablen» (Mathe): 7 Level mit 26 Lernzielen, nach Schwierigkeit geordnet (nicht nach Schuljahr).
+  Level 1 «Muster entdecken», 2 «Buchstaben statt Zahlen», 3 «Die Regel als Term»,
+  4 «Terme zusammenfassen und vergleichen», 5 «Klammern und Rechtecke», 6 «Schnelles Wachstum und Formeln»,
+  7 «Mit Termen begründen». Die Nummer «tv-2-3» heisst: Level 2, Lernziel 3.
   Aufgaben-Vorlagen kommen einzeln dazu (zuerst beschreiben, dann nach dem OK der Lehrperson bauen).
   Thema «Gleichungen» hat noch keine Lernziele.
 */
 export const LERNZIELE_TERME: Lernziel[] = [
-  { id: 'tv-figurenfolgen-weiter', name: 'Figurenfolgen weiterführen und darstellen', vorlagen: ['figur-legen', 'figur-zahl', 'figur-rueckwaerts'] },
-  { id: 'tv-figurenfolgen-term', name: 'Figurenfolgen mit einem Term beschreiben', vorlagen: [] },
-  { id: 'tv-terme-x', name: 'Terme mit x finden', vorlagen: [] },
-  { id: 'tv-proportional', name: 'Proportionale Situationen erkennen', vorlagen: [] },
-  { id: 'tv-quadratisch', name: 'Quadratisch wachsende Figurenfolgen', vorlagen: [] },
-  { id: 'tv-strecken', name: 'Summen mit Variablen auf Strecken darstellen', vorlagen: [] },
-  { id: 'tv-summen-vereinfachen', name: 'Summenterme vereinfachen', vorlagen: [] },
-  { id: 'tv-klammern', name: 'Klammern auflösen und vereinfachen', vorlagen: [] },
-  { id: 'tv-rechteck', name: 'Produkte mit dem Rechteckmodell darstellen', vorlagen: [] },
-  { id: 'tv-teilbarkeit', name: 'Terme aufstellen und Teilbarkeit begründen', vorlagen: [] },
+  { id: 'tv-1-1', stufe: 1, name: 'Eine Figurenreihe weiterbauen und die Hölzchen abzählen', vorlagen: ['figur-legen', 'figur-zahl'] },
+  { id: 'tv-1-2', stufe: 1, name: 'Die Regel hinter einer Reihe mit eigenen Worten beschreiben, auch rückwärts', vorlagen: ['figur-rueckwaerts'] },
+  { id: 'tv-1-3', stufe: 1, name: 'Figurnummer und Hölzchenzahl in einer Tabelle festhalten', vorlagen: [] },
+  { id: 'tv-1-4', stufe: 1, name: 'Die Lücke in einer Rechnung füllen', vorlagen: [] },
+  { id: 'tv-2-1', stufe: 2, name: 'Verstehen, dass ein Buchstabe stellvertretend für Zahlen steht', vorlagen: [] },
+  { id: 'tv-2-2', stufe: 2, name: 'Kurzschreibweisen lesen: 2n bedeutet 2 mal n, 3n+1 bedeutet 3 mal n plus 1', vorlagen: [] },
+  { id: 'tv-2-3', stufe: 2, name: 'Zwischen Alltagssprache und Term wechseln', vorlagen: [] },
+  { id: 'tv-2-4', stufe: 2, name: 'Zahlen in einen Term einsetzen und das Ergebnis berechnen', vorlagen: [] },
+  { id: 'tv-3-1', stufe: 3, name: 'Die Hölzchenzahl auch für weit entfernte Figuren herausfinden', vorlagen: [] },
+  { id: 'tv-3-2', stufe: 3, name: 'Für eine Hölzchenreihe einen Term entwickeln, der für jede Figur passt', vorlagen: [] },
+  { id: 'tv-3-3', stufe: 3, name: 'Mit dem Term Hölzchenzahlen ausrechnen und zu einer Hölzchenzahl die Figur finden', vorlagen: [] },
+  { id: 'tv-3-4', stufe: 3, name: 'Zu einer Folge das passende Bild, die Tabelle, den Term und den Graphen zusammenbringen', vorlagen: [] },
+  { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: [] },
+  { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: [] },
+  { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: [] },
+  { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: [] },
+  { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: [] },
+  { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: [] },
+  { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: [] },
+  { id: 'tv-6-1', stufe: 6, name: 'Folgen untersuchen, die schneller als gleichmässig wachsen, und Terme dazu aufstellen', vorlagen: [] },
+  { id: 'tv-6-2', stufe: 6, name: 'Binomische Formeln mit Flächen erklären und beim Rechnen nutzen', vorlagen: [] },
+  { id: 'tv-6-3', stufe: 6, name: 'Gemeinsame Faktoren aus einem Term herausziehen', vorlagen: [] },
+  { id: 'tv-6-4', stufe: 6, name: 'Terme für Flächen aufstellen, die nicht nur aus Rechtecken bestehen', vorlagen: [] },
+  { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: [] },
+  { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: [] },
+  { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: [] },
 ]
 
 /* TEST: Winkel und Konstruktionen (Aufgaben in vorlagenWinkel.ts). Zum Löschen: diesen Block und «...LERNZIELE_WINKEL…» unten entfernen. */

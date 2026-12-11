@@ -516,9 +516,9 @@ async function kontrolleFertig() {
             <span class="zus__name">{{ lernzielName(id) }}</span>
             <span class="zus__aktion">{{ zusOffen.includes(id) ? 'Schliessen' : 'Öffnen' }}</span>
           </button>
-          <div v-if="zusOffen.includes(id)" class="zus__blatt" :class="{ 'zus__blatt--bild': id === 'tv-figurenfolgen-weiter' || id === 'tv-figurenfolgen-term' }">
+          <div v-if="zusOffen.includes(id)" class="zus__blatt" :class="{ 'zus__blatt--bild': id === 'tv-1-1' || id === 'tv-3-2' }">
             <div class="zus__blatt-titel">{{ lernzielName(id) }}</div>
-            <ZusammenfassungBlatt v-if="id === 'tv-figurenfolgen-weiter' || id === 'tv-figurenfolgen-term'" :lernziel="id" />
+            <ZusammenfassungBlatt v-if="id === 'tv-1-1' || id === 'tv-3-2'" :lernziel="id" />
             <p v-else class="lek__platz">Hier kommt später die Zusammenfassung als Blatt (wie ein PDF).</p>
           </div>
         </div>
