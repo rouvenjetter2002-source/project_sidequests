@@ -205,13 +205,13 @@ function weiter() {
               <circle v-if="lauf && lauf.phase === 2 && lauf.sticks < 1" :key="`ring${lauf.idx}`" :cx="x(lauf.idx)" :cy="SY" r="12" class="landung" />
               <g v-for="(_, i) in striche" :key="`${schritt}-t${i}`">
                 <line :x1="x(i)" :x2="x(i)" :y1="SY - 11" :y2="SY + 11" class="strich" />
-                <text v-if="zahlText(i) !== null" :key="zahlText(i)!" :x="x(i)" :y="SY + 46" class="ende ende--zahl" :class="{ 'ende--ziel': false }" text-anchor="middle">{{ zahlText(i) }}</text>
+                <g v-if="zahlText(i) !== null" :transform="`translate(${x(i)} ${SY + 46})`"><text :key="zahlText(i)!" x="0" y="0" class="ende ende--zahl" :class="{ 'ende--ziel': false }" text-anchor="middle">{{ zahlText(i) }}</text></g>
                 <text v-else-if="i > 0 && !(schritt === 2 && i >= 2)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
                 <text :x="x(i)" :y="SY + 80" class="s__figur" text-anchor="middle">Figur {{ figurNr(i) }}</text>
               </g>
             </svg>
             <div v-for="(_, i) in striche" :key="`${schritt}-f${i}`" class="strahl__figur" :style="{ left: `${(x(i) / 520) * 100}%`, width: `${(SPR / 520) * 92}%` }">
-              <HoelzchenFigur v-if="figurSichtbar(i)" :form="form" :figur="START + i" :breite="figurBreiten[i]" :neu-fig="i > 0 && i <= erreicht ? START + i : undefined" />
+              <HoelzchenFigur v-if="figurSichtbar(i)" class="fig-rein" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 ? figurNr(i) : undefined" :neu-sichtbar="lauf && lauf.idx === i ? lauf.sticks : undefined" :animiert="i > 0" />
             </div>
             <template v-if="schritt === 2 && stand.fertig === 'offen'">
               <input v-for="k in 2" :key="k" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[k - 1]" :aria-label="`Wie viele Hölzchen hat Figur ${START + k + 1}?`" :style="{ left: `${(x(k + 1) / 520) * 100}%`, top: `${((SY - 52) / 320) * 100}%` }" @input="nurZiffern($event, k - 1)" @keydown.enter.prevent="pruefen" />
@@ -267,7 +267,7 @@ function weiter() {
 .hopser { fill: var(--aufg-antwort-a-1); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
 .hopser__ring { fill: var(--aufg-faerbe-hover); }
 .landung { fill: none; stroke: var(--aufg-antwort-a-1); stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: landung 0.7s ease-out both; }
-.ende--zahl { transform-box: fill-box; transform-origin: center; animation: zahl-pop 0.3s ease-out; }
+.ende--zahl { transform-origin: 0 0; animation: zahl-pop 0.3s ease-out; }
 .achse { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
 .bogen { stroke: var(--aufg-antwort-a-1); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 1; }

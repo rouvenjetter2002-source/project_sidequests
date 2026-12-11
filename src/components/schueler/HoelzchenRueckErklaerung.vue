@@ -196,13 +196,13 @@ function weiter() {
               <circle v-if="lauf && lauf.phase === 2 && lauf.sticks < 1" :key="`ring${lauf.idx}`" :cx="x(lauf.idx)" :cy="SY" r="12" class="landung" />
               <g v-for="(_, i) in striche" :key="`${schritt}-t${i}`">
                 <line :x1="x(i)" :x2="x(i)" :y1="SY - 11" :y2="SY + 11" class="strich" />
-                <text v-if="zahlText(i) !== null" :key="zahlText(i)!" :x="x(i)" :y="SY + 46" class="ende ende--zahl" :class="{ 'ende--ziel': i === ziel && erreicht < ziel }" text-anchor="middle">{{ zahlText(i) }}</text>
+                <g v-if="zahlText(i) !== null" :transform="`translate(${x(i)} ${SY + 46})`"><text :key="zahlText(i)!" x="0" y="0" class="ende ende--zahl" :class="{ 'ende--ziel': i === ziel && erreicht < ziel }" text-anchor="middle">{{ zahlText(i) }}</text></g>
                 <text v-else-if="i > 0 && !(schritt === 2 && i >= 2)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
                 <text :x="x(i)" :y="SY + 80" class="s__figur" text-anchor="middle">Figur {{ i === ziel && erreicht < ziel ? '?' : figurNr(i) }}</text>
               </g>
             </svg>
             <div v-for="(_, i) in striche" :key="`${schritt}-f${i}`" class="strahl__figur" :style="{ left: `${(x(i) / 520) * 100}%`, width: `${(SPR / 520) * 92}%` }">
-              <HoelzchenFigur v-if="figurSichtbar(i)" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 && i <= erreicht ? figurNr(i) : undefined" />
+              <HoelzchenFigur v-if="figurSichtbar(i)" class="fig-rein" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 ? figurNr(i) : undefined" :neu-sichtbar="lauf && lauf.idx === i ? lauf.sticks : undefined" :animiert="i > 0" />
             </div>
 
           </div>
@@ -267,7 +267,7 @@ function weiter() {
 .hopser { fill: var(--aufg-antwort-a-1); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
 .hopser__ring { fill: var(--aufg-faerbe-hover); }
 .landung { fill: none; stroke: var(--aufg-antwort-a-1); stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: landung 0.7s ease-out both; }
-.ende--zahl { transform-box: fill-box; transform-origin: center; animation: zahl-pop 0.3s ease-out; }
+.ende--zahl { transform-origin: 0 0; animation: zahl-pop 0.3s ease-out; }
 .achse { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
 .bogen { stroke: var(--aufg-antwort-a-1); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 1; }
