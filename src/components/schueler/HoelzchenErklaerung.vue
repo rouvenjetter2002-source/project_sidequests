@@ -16,20 +16,20 @@ const ANZAHL = 3
 const schritt = ref(0)
 const letzte = computed(() => schritt.value === ANZAHL - 1)
 
-/** Die beiden Karten zum Legen: Form und Nummer der Figur, die das Kind legt */
-const legeKarten = computed<{ form: HoelzchenForm; n: number }[]>(() => [
-  { form: props.daten.form, n: 3 },
-  { form: props.daten.frage.form, n: props.daten.frage.n },
+/** Die beiden Karten zum Legen: Form und Nummer der Figur, die das Kind legt.
+ *  Karte 2: Die früheren Figuren liegen schon da (vor). Karte 3: Das Kind legt die ganze Figur selbst. Das Feld hat immer auch Plätze für die nächste Figur. */
+const legeKarten = computed<{ form: HoelzchenForm; n: number; vor: boolean; zeige: number[] }[]>(() => [
+  { form: props.daten.form, n: 3, vor: true, zeige: [1, 2] },
+  { form: props.daten.frage.form, n: props.daten.frage.n, vor: false, zeige: Array.from({ length: props.daten.frage.n - 1 }, (_, i) => i + 1) },
 ])
-const wort = (x: number) => (x === 1 ? '1 Hölzchen' : `${x} Hölzchen`)
 
 /* Karte 1: erst Figur 1, nach dem Tippen Figur 2 mit den neuen Hölzchen */
 const figur2Da = ref(false)
 
 /* Karten 2 und 3: Zustand pro Karte */
 type Stand = { gelegt: boolean[]; fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }
-const vorbelegt = (form: HoelzchenForm, n: number) => hoelzchenPlaetze(form, n).map((p) => p.fig < n)
-const staende = ref<Stand[]>(legeKarten.value.map((k) => ({ gelegt: vorbelegt(k.form, k.n), fehler: 0, fertig: 'offen', meldung: '' })))
+const vorbelegt = (k: { form: HoelzchenForm; n: number; vor: boolean }) => hoelzchenPlaetze(k.form, k.n + 1).map((p) => k.vor && p.fig < k.n)
+const staende = ref<Stand[]>(legeKarten.value.map((k) => ({ gelegt: vorbelegt(k), fehler: 0, fertig: 'offen', meldung: '' })))
 const legeNr = computed(() => schritt.value - 1)
 const lege = computed(() => (legeNr.value >= 0 ? legeKarten.value[legeNr.value] : null))
 const stand = computed(() => (legeNr.value >= 0 ? staende.value[legeNr.value] : null))
@@ -37,19 +37,19 @@ const geloest = computed(() => (schritt.value === 0 ? figur2Da.value : stand.val
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
 
 /** Breite des Feldes: so gross wie die Figur, höchstens so breit wie die Karte (wie in der Aufgabe: ein Hölzchen etwa gleich lang) */
-const feldBreite = computed(() => (lege.value ? Math.max(320, Math.min(560, hoelzchenMasse(lege.value.form, lege.value.n).b * 64 * 1.5 + 40)) : 400))
+const feldBreite = computed(() => (lege.value ? Math.max(320, Math.min(560, hoelzchenMasse(lege.value.form, lege.value.n + 1).b * 64 * 1.5 + 40)) : 400))
 const neuGelegt = computed(() => {
   const k = lege.value
   const s = stand.value
   if (!k || !s) return 0
-  return hoelzchenPlaetze(k.form, k.n).filter((p, i) => p.fig === k.n && s.gelegt[i]).length
+  return hoelzchenPlaetze(k.form, k.n + 1).filter((p, i) => s.gelegt[i] && !(k.vor && p.fig < k.n)).length
 })
 
 function setzen(i: number, wert: boolean) {
   const k = lege.value
   const s = stand.value
   if (!k || !s || s.fertig !== 'offen') return
-  if (hoelzchenPlaetze(k.form, k.n)[i].fig < k.n) return
+  if (k.vor && hoelzchenPlaetze(k.form, k.n + 1)[i].fig < k.n) return
   s.gelegt[i] = wert
 }
 
@@ -68,9 +68,10 @@ function pruefen() {
   const k = lege.value
   const s = stand.value
   if (!k || !s || s.fertig !== 'offen' || neuGelegt.value === 0) return
-  const plaetze = hoelzchenPlaetze(k.form, k.n)
-  const soll = plaetze.filter((p) => p.fig === k.n).length
-  if (neuGelegt.value === soll) {
+  const plaetze = hoelzchenPlaetze(k.form, k.n + 1)
+  const fehlt = plaetze.filter((p, i) => p.fig <= k.n && !s.gelegt[i]).length
+  const zuViel = plaetze.filter((p, i) => p.fig > k.n && s.gelegt[i]).length
+  if (fehlt === 0 && zuViel === 0) {
     s.fertig = 'richtig'
     s.meldung = ''
     feiern()
@@ -83,7 +84,11 @@ function pruefen() {
     s.meldung = ''
     return
   }
-  s.meldung = `Es kommen ${wort(soll)} dazu. Du hast ${wort(neuGelegt.value)} gelegt.`
+  const z = hoelzchenZuwachs(k.form)
+  const regel = schritt.value === 1
+    ? `Von Figur 1 zu Figur 2 kommen ${z} Hölzchen dazu. Es kommen immer gleich viele dazu.`
+    : `Vergleiche Figur ${k.n - 2} und Figur ${k.n - 1}: Wie viele Hölzchen kommen dazu?`
+  s.meldung = fehlt > 0 && zuViel === 0 ? `Es fehlen noch Hölzchen. ${regel}` : zuViel > 0 && fehlt === 0 ? `Das sind zu viele Hölzchen. ${regel}` : `Die Hölzchen bilden noch nicht Figur ${k.n}. ${regel}`
 }
 
 const zuwachsDaten = computed(() => hoelzchenZuwachs(props.daten.form))
@@ -102,7 +107,7 @@ const satz = computed(() => {
   if (s.fertig === 'offen') {
     return schritt.value === 1
       ? `Die Hölzchen von Figur ${k.n - 1} liegen schon da. Lege die neuen Hölzchen für Figur ${k.n}.`
-      : `Eine andere Folge. Die Hölzchen von Figur ${k.n - 1} liegen schon da. Lege die neuen Hölzchen für Figur ${k.n}.`
+      : `Eine andere Folge. Lege Figur ${k.n}.`
   }
   const fertig = `Figur ${k.n} hat ${hoelzchenAnzahl(k.form, k.n)} Hölzchen. Es kommen wieder ${z} dazu.`
   return schritt.value === 2 ? `${fertig}\nBei jeder neuen Figur kommen gleich viele Hölzchen dazu.` : fertig
@@ -125,7 +130,7 @@ function weiter() {
   schritt.value += 1
   nextTick(() => { weiterVersteckt.value = false })
 }
-const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 zeigen».' : 'Lege die neuen Hölzchen und tippe auf «Prüfen».'))
+const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 zeigen».' : 'Lege die Hölzchen und tippe auf «Prüfen».'))
 </script>
 
 <template>
@@ -155,10 +160,15 @@ const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 
           <button v-if="!figur2Da" type="button" class="pruefen" @click="figur2Da = true">Figur 2 zeigen</button>
         </div>
         <div v-else-if="lege && stand" class="feld">
+          <ul class="folge" aria-label="Die Figurenfolge">
+            <li v-for="f in lege.zeige" :key="f" class="folge__figur">
+              <HoelzchenRaster :form="lege.form" :figur="f" :skala="0.5" />
+              <span class="folge__name">Figur {{ f }}</span>
+            </li>
+          </ul>
           <div class="feld__bild" :style="{ width: `${feldBreite}px` }">
-            <HoelzchenRaster :form="lege.form" :m="lege.n" :gelegt="stand.gelegt" :gesperrt="stand.fertig !== 'offen'" @setzen="setzen" />
+            <HoelzchenRaster :form="lege.form" :m="lege.n + 1" :gelegt="stand.gelegt" :gesperrt="stand.fertig !== 'offen'" @setzen="setzen" />
           </div>
-          <p class="feld__zaehler">Neue Hölzchen: <b>{{ neuGelegt }}</b></p>
           <button v-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="neuGelegt === 0" @click="pruefen">Prüfen</button>
           <div class="funken" aria-hidden="true">
             <span v-for="f in funken" :key="f.id" class="funke" :style="{ '--x': `${f.x}px`, '--y': `${f.y}px`, '--r': `${f.r}deg`, '--g': `${f.g}px`, background: FUNKEN_FARBEN[f.c] }" />
@@ -206,8 +216,9 @@ const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 
 .anzeige, .feld { position: relative; width: min(640px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); box-sizing: border-box; }
 .anzeige__bild { min-height: 120px; display: flex; align-items: center; justify-content: center; max-width: 100%; }
 .feld__bild { max-width: 100%; padding: 6px 10px; box-sizing: border-box; }
-.feld__zaehler { margin: 0; display: inline-flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; color: var(--aufg-frage-text); }
-.feld__zaehler b { min-width: 48px; padding: 2px 14px; border-radius: 14px; text-align: center; font-size: 34px; line-height: 1.2; font-weight: 800; background: var(--aufg-zweit-flaeche); }
+.folge { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 8px 22px; list-style: none; margin: 0; padding: 0; }
+.folge__figur { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.folge__name { font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
 .pruefen { height: 56px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .pruefen:disabled { opacity: 0.5; cursor: not-allowed; }
 .pruefen:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-antwort-a-kante); }

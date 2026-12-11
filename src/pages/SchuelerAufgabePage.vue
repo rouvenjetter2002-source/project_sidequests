@@ -16,7 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
-import { hoelzchenAnzahl, hoelzchenPlaetze } from '../api/hoelzchen'
+import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -241,13 +241,11 @@ function pruefenLegen(quelle: HTMLElement | null) {
     antworten(0, quelle)
     return
   }
-  const wort = (x: number) => (x === 1 ? '1 Hölzchen' : `${x} Hölzchen`)
-  const ist = hoelzchenAnzahl(l.form, l.n)
-  const zahlen = `Figur ${l.n} hat ${ist} Hölzchen, du hast ${gelegtAnzahl.value} gelegt.`
   gelegtFalsch.value = plaetze.map((p, i) => p.fig > l.n && !!gelegt.value[i])
+  const frueher = `Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.`
   versuchRueck.value = fehlt > 0 && zuViel > 0
-    ? (fehlt === zuViel ? `Die Anzahl stimmt. Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.` : `Die Hölzchen bilden noch nicht Figur ${l.n}. Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.`)
-    : fehlt > 0 ? `Es ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${wort(fehlt)}. ${zahlen}` : `Du hast ${wort(zuViel)} zu viel. ${zahlen}`
+    ? `Die Hölzchen bilden noch nicht Figur ${l.n}. ${frueher}`
+    : fehlt > 0 ? 'Es fehlen noch Hölzchen.' : 'Das sind zu viele Hölzchen.'
   if (versuch.value === 0) {
     versuch.value = 1
     return
@@ -1205,7 +1203,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <p class="faerbe-hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
         </section>
         <div class="legen-fuss">
-          <p class="legen-zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">Prüfen</button>
         </div>
       </div>
