@@ -1897,7 +1897,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Färbe-Aufgabe */
 .eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
-.wahl-folge { margin: 0 0 14px; }
+.wahl-folge { margin: 16px 0 14px; }
 .legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
 .legen-fuss { display: flex; align-items: center; justify-content: center; gap: 24px; }

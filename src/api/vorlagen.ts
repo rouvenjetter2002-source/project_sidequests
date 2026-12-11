@@ -6397,3 +6397,98 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
   }
   return ergebnis
 }
+
+/** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
+ *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
+export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const gross = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [2, 3, 4] },
+    { schw: 2, zeige: [2, 4] }, { schw: 2, zeige: [3, 5] }, { schw: 2, zeige: [1, 3] },
+    { schw: 3, zeige: [2, 4], text: true }, { schw: 3, zeige: [3, 5], text: true }, { schw: 3, zeige: [1, 4], text: true },
+  ]
+  const dreh = (l: string[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  /** Die 5 Sätze: richtig und vier typische Fehler */
+  const saetze = (form: HoelzchenForm, letzte: number) => {
+    const z = hoelzchenZuwachs(form)
+    return {
+      richtig: `Bei jeder neuen Figur kommen ${z} Hölzchen dazu.`,
+      gesamt: `Bei jeder neuen Figur kommen ${hoelzchenAnzahl(form, letzte)} Hölzchen dazu.`,
+      eins: `Bei jeder neuen Figur kommen ${z + 1} Hölzchen dazu.`,
+      doppelt: 'Jede Figur hat doppelt so viele Hölzchen wie die vorige.',
+      jede: `Jede Figur hat ${z} Hölzchen.`,
+    }
+  }
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, text }, v) => {
+      const vorletzte = zeige[zeige.length - 2]
+      const letzte = zeige[zeige.length - 1]
+      const schritte = letzte - vorletzte
+      const diff = H(letzte) - H(vorletzte)
+      const s = saetze(form, letzte)
+      const rechnung = schritte === 1 ? `${H(letzte)} − ${H(vorletzte)} = ${z}` : `${H(letzte)} − ${H(vorletzte)} = ${diff}, und ${diff} : ${schritte} = ${z}`
+      const antworten = [
+        { text: s.richtig, feedback: `Von Figur ${vorletzte} zu Figur ${letzte}: ${rechnung}.` },
+        { text: s.gesamt, feedback: `Das sind alle Hölzchen von Figur ${letzte}. Gezählt werden nur die neuen: ${rechnung}.` },
+        { text: s.eins, feedback: `Zähle die neuen Hölzchen genau. Es sind ${z}, nicht ${z + 1}: ${rechnung}.` },
+        { text: s.doppelt, feedback: `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen, Figur ${letzte} hat ${H(letzte)}. Das ist nicht doppelt so viel, es sind ${diff} mehr.` },
+        { text: s.jede, feedback: `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen, Figur ${letzte} hat ${H(letzte)}. Die Figuren werden grösser.` },
+      ]
+      const k = (v + form.length) % 5
+      const reihenfolge = dreh(antworten.map((_, i) => String(i)), k).map(Number)
+      const gemischt = reihenfolge.map((i) => antworten[i])
+      const mini = andere[form]
+      const mz = hoelzchenZuwachs(mini)
+      const miniH = (m: number) => hoelzchenAnzahl(mini, m)
+      const kartenOpt = (f: HoelzchenForm, letzteN: number, j: number) => {
+        const t = saetze(f, letzteN)
+        const l = dreh([t.richtig, t.gesamt, t.eins, t.doppelt], j)
+        return { optionen: l, richtig: l.indexOf(t.richtig) }
+      }
+      const o2 = kartenOpt(form, 3, v)
+      const o3 = kartenOpt(mini, 3, v + 1)
+      const zahlOpt = (l: number[], j: number) => {
+        for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
+        const o = dreh(l.map(String), j)
+        return { optionen: o, richtig: o.indexOf(String(l[0])) }
+      }
+      const o1 = zahlOpt([z, H(3), H(2), 1], v)
+      ergebnis.push({
+        id: `regel-waehlen-${form}-${v + 1}`,
+        vorlage: 'regel-waehlen',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text
+          ? `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen. Figur ${letzte} hat ${H(letzte)} Hölzchen. Die Folge wächst gleichmässig. Welche Regel passt?`
+          : 'Welche Regel passt zu dieser Folge?',
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((a) => a.text === s.richtig),
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        hinweise: [
+          text ? `Wie viele Hölzchen hat Figur ${vorletzte}, und wie viele Figur ${letzte}?` : `Wie viele Hölzchen hat Figur ${vorletzte}, und wie viele Figur ${letzte}?`,
+          schritte === 1 ? 'Wie viele Hölzchen sind es mehr? Das sind die neuen Hölzchen.' : `Wie viele Hölzchen sind es mehr? Verteile sie auf ${schritte} Schritte.`,
+          text ? 'Zähle nur die neuen Hölzchen eines Schrittes.' : `Die neuen Hölzchen von Figur ${letzte} leuchten im Bild auf.`,
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(vorletzte), schritt: z, vonFigur: vorletzte, anzahl: schritte, sprung: '?', zwischen: false } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          wahlMitmach: {
+            karten: [
+              { titel: 'Die neuen Hölzchen zählen', satz: 'Wie viele kommen von Figur 2 zu Figur 3 dazu?', optionen: o1.optionen, richtig: o1.richtig, tipp: 'Die leuchtenden Hölzchen sind neu. Zähle nur diese.', erklaerung: `${gross(einNeuesWort(form))} besteht aus ${z} neuen Hölzchen: ${H(3)} − ${H(2)} = ${z}.`, hoelzchen: { form, zeige: [2, 3], hell: 3 }, strahl: { von: H(2), schritt: z, vonFigur: 2, anzahl: 1, sprung: '?' } },
+              { titel: 'Die Regel sagen', satz: 'Welche Regel passt?', optionen: o2.optionen, richtig: o2.richtig, tipp: `Vergleiche Figur 2 (${H(2)} Hölzchen) und Figur 3 (${H(3)} Hölzchen). Wie viele kommen dazu?`, erklaerung: `${H(3)} − ${H(2)} = ${z}. Bei jeder neuen Figur kommen ${z} Hölzchen dazu.`, hoelzchen: { form, zeige: [1, 2, 3] } },
+              { titel: 'Jetzt du!', satz: 'Welche Regel passt?', optionen: o3.optionen, richtig: o3.richtig, tipp: `Zähle die neuen Hölzchen von Figur 2 zu Figur 3: ${miniH(3)} − ${miniH(2)}.`, erklaerung: `${miniH(3)} − ${miniH(2)} = ${mz}. Bei jeder neuen Figur kommen ${mz} Hölzchen dazu.\nDie Regel sagt, wie viele Hölzchen bei jeder neuen Figur dazukommen.`, hoelzchen: { form: mini, zeige: [1, 2, 3] } },
+            ],
+          },
+        },
+      })
+    })
+  }
+  return ergebnis
+}
