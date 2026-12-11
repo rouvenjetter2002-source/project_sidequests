@@ -469,6 +469,12 @@ export interface ErklaerungsHoelzchenWeiterMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/** Erklärung zum Mitmachen für «Welche Figur?»: springen bis zur Zielzahl, dann Schritte und Figurnummer eintippen. */
+export interface ErklaerungsHoelzchenRueckMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -498,6 +504,8 @@ export interface Erklaerung {
   hoelzchenDazuMitmach?: ErklaerungsHoelzchenDazuMitmach
   /** Mitmach-Erklärung «Wie viele Hölzchen?» */
   hoelzchenWeiterMitmach?: ErklaerungsHoelzchenWeiterMitmach
+  /** Mitmach-Erklärung «Welche Figur?» */
+  hoelzchenRueckMitmach?: ErklaerungsHoelzchenRueckMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */

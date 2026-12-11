@@ -6277,7 +6277,6 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
     { schw: 3, zeige: [2, 3], n: 9 }, { schw: 3, zeige: [3, 4], n: 10 },
     { schw: 3, zeige: [4], n: 9, text: true }, { schw: 3, zeige: [3], n: 10, text: true },
   ]
-  const dreh = (l: string[], k: number) => l.map((_, i) => l[(i + k) % l.length])
   for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (m: number) => hoelzchenAnzahl(form, m)
@@ -6298,19 +6297,6 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
       )
       const einmalig = fehler.filter((f, i) => f.wert !== n && fehler.findIndex((g) => g.wert === f.wert) === i)
       const mini = andere[form]
-      const mz = hoelzchenZuwachs(mini)
-      const miniH = (m: number) => hoelzchenAnzahl(mini, m)
-      const waehle = (richtig: string, falsch: string[], k: number) => {
-        const opt = dreh([richtig, ...falsch], k)
-        return { optionen: opt, richtig: opt.indexOf(richtig) }
-      }
-      const zahlOpt = (l: number[], k: number) => {
-        for (let i = 1; i < l.length; i++) while (l.indexOf(l[i]) !== i) l[i] += 1
-        return waehle(String(l[0]), l.slice(1).map(String), k)
-      }
-      const o1 = zahlOpt([3, 3 * z, 6, 4], v)
-      const o2 = waehle('Figur 5', ['Figur 2', 'Figur 3', `Figur ${H(5)}`], v + 1)
-      const o3 = zahlOpt([3, 3 * mz, 6, 4], v + 2)
       ergebnis.push({
         id: `figur-rueckwaerts-${form}-${v + 1}`,
         vorlage: 'figur-rueckwaerts',
@@ -6346,13 +6332,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
         hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, kurz: true, verdeckt: 'figur' } },
         erklaerung: {
           ...hoelzchenErklaerung(form),
-          wahlMitmach: {
-            karten: [
-              { titel: 'Wie viele Schritte?', satz: `Figur 3: ${H(3)} Hölzchen. Gesucht: ${H(6)}.`, optionen: o1.optionen, richtig: o1.richtig, tipp: `Wie viele Hölzchen fehlen von ${H(3)} bis ${H(6)}? Bei jedem Schritt kommen ${z} dazu.`, erklaerung: `${H(6)} − ${H(3)} = ${3 * z}. Das sind ${3 * z} : ${z} = 3 Schritte.`, hoelzchen: { form, zeige: [1, 2, 3] }, strahl: { von: H(3), schritt: z, vonFigur: 3, anzahl: 3, kurz: true, verdeckt: 'figur' } },
-              { titel: 'Welche Figur ist das?', satz: 'Figur 3 und 2 Schritte', optionen: o2.optionen, richtig: o2.richtig, tipp: 'Du bist bei Figur 3. Zwei Schritte weiter: Welche Nummer hat die Figur?', erklaerung: `Von Figur 3 gehst du 2 Schritte weiter: 3 + 2 = 5. Figur 5 hat ${H(5)} Hölzchen.`, hoelzchen: { form, zeige: [1, 2, 3] }, strahl: { von: H(3), schritt: z, vonFigur: 3, anzahl: 2, verdeckt: 'figur' } },
-              { titel: 'Jetzt du!', satz: `Figur 3: ${miniH(3)} Hölzchen. Gesucht: ${miniH(6)}.`, optionen: o3.optionen, richtig: o3.richtig, tipp: `Wie viele Hölzchen fehlen von ${miniH(3)} bis ${miniH(6)}? Bei jedem Schritt kommen ${mz} dazu.`, erklaerung: `${miniH(6)} − ${miniH(3)} = ${3 * mz}. Das sind ${3 * mz} : ${mz} = 3 Schritte.\nZähle die Schritte zur Figurnummer: 3 + 3 = 6. Rechne von einer gezeigten Figur aus: Wie viele Schritte brauchst du?`, hoelzchen: { form: mini, zeige: [2, 3] }, strahl: { von: miniH(3), schritt: mz, vonFigur: 3, anzahl: 3, kurz: true, verdeckt: 'figur' } },
-            ],
-          },
+          hoelzchenRueckMitmach: { form, frage: { form: mini } },
         },
       })
     })
