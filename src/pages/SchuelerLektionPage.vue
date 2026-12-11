@@ -125,7 +125,7 @@ const weg = computed<Krume[]>(() => {
   const ist = ansicht.value
   if (ist === 'uebersicht') return [...kopf, { name: l.name }]
   if (ist === 'kontrolle' || ist === 'kfragen' || ist === 'kfeedback') return [...kopf, lektionHier, { name: 'Lernkontrolle' }]
-  if (ist === 'uebung') return [...kopf, lektionHier, { name: `Zusätzliche Übungen: ${lernzielName(offeneGrundlage.value)}` }]
+  if (ist === 'uebung') return [...kopf, lektionHier, { name: `Vertiefen: ${lernzielName(offeneGrundlage.value)}` }]
   return [...kopf, lektionHier, { name: lernzielName(offeneGrundlage.value) }]
 })
 
@@ -463,8 +463,7 @@ async function kontrolleFertig() {
     <!-- Übersicht -->
     <template v-if="ansicht === 'uebersicht'">
     <section class="lek__seite">
-      <div class="lek__art">Übersicht</div>
-      <h2>Das lernst du in dieser Lektion</h2>
+      <h2>Übersicht</h2>
       <p v-if="nochUeben.length && !kontrolleGeschafft" class="lek__hinweis">In der Lernkontrolle hast du noch nicht alles geschafft. Schau dir die Lernziele an und mache die Übungen. Danach prüfst du nur diese Teile nochmal.</p>
       <p v-else-if="kontrolleGeschafft" class="lek__hinweis">Geschafft! Du hast die Lernkontrolle bei allen Teilen bestanden.</p>
       <div class="kacheln kacheln--lernen">
@@ -492,9 +491,9 @@ async function kontrolleFertig() {
         </button>
         <button type="button" class="kachel kachel--neu" :aria-expanded="uebungenOffen" @click="uebungenOffen = !uebungenOffen">
           <span class="kachel__balken" aria-hidden="true" />
-          <span class="kachel__name">Zusätzliche Übungen</span>
+          <span class="kachel__name">Vertiefen</span>
+          <span class="kachel__art">Zusätzliche Übungen</span>
           <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /><path d="M14.5 6.5l3 3" /></svg>
-          <span class="kachel__status">Endlos üben</span>
         </button>
       </div>
       <div v-if="uebungenOffen" class="zus zus--uebung">
@@ -619,7 +618,7 @@ async function kontrolleFertig() {
     <!-- Üben nach der Lernkontrolle: wie Check-In und Lernkontrolle, aber ohne Ende und mit Rückmeldung -->
     <template v-else-if="ansicht === 'uebung' && uFrage && uStand">
       <section class="lek__seite">
-        <div class="lek__art">Zusätzliche Übungen</div>
+        <div class="lek__art">Vertiefen</div>
         <div class="lek__uebung-ziel">{{ lernzielName(offeneGrundlage) }}</div>
         <CheckInFrageFeld
           :key="uFrage.id + '-' + uStand.n + '-' + uPhase"
