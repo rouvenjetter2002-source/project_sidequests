@@ -222,3 +222,19 @@ describe('Mitmach-Erklärung zu Kleiner oder grösser als die Hälfte', () => {
     }
   })
 })
+
+describe('Mitmach-Erklärung zum Ordnen mit der Hälfte', () => {
+  it('Hälfte und gemischt: drei Karten; gleicher Nenner/Zähler behalten ihre Erklärung', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-ordnen')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      if (a.id.startsWith('bruch-ordnen-haelfte') || a.id.startsWith('bruch-ordnen-gemischt')) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k).toHaveLength(3)
+        for (const c of k) expect(c.optionen[c.richtig]).toBeTruthy()
+      } else {
+        expect(a.erklaerung.mitmachVergleich).toBeTruthy()
+      }
+    }
+  })
+})

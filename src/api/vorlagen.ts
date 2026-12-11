@@ -573,6 +573,20 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
         karte(bild ? 'Wie viel ist 3/8?' : 'Ist 3/8 kleiner oder grösser als die Hälfte?', '3/8: Der Zähler mal 2 ist 3 ⋅ 2 = 6. Der Nenner ist 8.', dreiW, 0, 'Vergleiche 6 mit dem Nenner 8.', `6 ist kleiner als 8. Also ist 3/8 ${w(0)}.`),
         mini,
       ]
+    } else if (x.vorlage === 'bruch-ordnen' && x.id.startsWith('bruch-ordnen-haelfte')) {
+      const drei = ['Kleiner als die Hälfte', 'Genau die Hälfte', 'Grösser als die Hälfte']
+      karten = [
+        karte('Ist 2/5 kleiner oder grösser als die Hälfte?', '2 ⋅ 2 = 4. Der Nenner ist 5.', drei, 0, 'Vergleiche 4 mit 5.', '4 ist kleiner als 5. Also ist 2/5 kleiner als die Hälfte.'),
+        karte('Ist 5/6 kleiner oder grösser als die Hälfte?', '5 ⋅ 2 = 10. Der Nenner ist 6.', drei, 2, 'Vergleiche 10 mit 6.', '10 ist grösser als 6. Also ist 5/6 grösser als die Hälfte.'),
+        karte('Jetzt du!', 'Ordne 3/8, 3/4 und 1/2 vom kleinsten zum grössten.', ['3/4, 1/2, 3/8', '3/8, 1/2, 3/4', '1/2, 3/8, 3/4'], 1, 'Was kleiner als die Hälfte ist, kommt zuerst.', '3/8 ist kleiner als die Hälfte, 3/4 ist grösser. Also: 3/8, 1/2, 3/4.'),
+      ]
+    } else if (x.vorlage === 'bruch-ordnen' && x.id.startsWith('bruch-ordnen-gemischt')) {
+      const drei = ['Weniger als die Hälfte', 'Genau die Hälfte', 'Mehr als die Hälfte']
+      karten = [
+        karte('Wie viel ist 3/7?', '3 ⋅ 2 = 6. Der Nenner ist 7.', drei, 0, 'Vergleiche 6 mit 7.', '6 ist kleiner als 7. Also ist 3/7 weniger als die Hälfte.'),
+        karte('Was kommt zuerst?', 'Gruppe 1: weniger als die Hälfte. Gruppe 2: mehr als die Hälfte.', ['Gruppe 1', 'Gruppe 2', 'Das ist egal'], 0, 'Kleine Brüche stehen vorne.', 'Weniger als die Hälfte heisst klein. Diese Brüche stehen vorne. Dann ordnest du jede Gruppe.'),
+        karte('Jetzt du!', 'Wie viel ist 5/9?', drei, 2, 'Rechne 5 ⋅ 2 und vergleiche mit 9.', '5 ⋅ 2 = 10 und 10 ist grösser als 9. Also ist 5/9 mehr als die Hälfte.'),
+      ]
     }
     return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
   })
