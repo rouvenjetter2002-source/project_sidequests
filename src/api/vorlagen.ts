@@ -793,9 +793,9 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         schwer(n),
         `Wie schreibt man «${w}» als Bruch?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! ${k} oben, ${n} unten (${name}).` },
+          { text: bruch(k, n), feedback: `${k} oben, ${n} unten (${name}).` },
           [
-            { text: bruch(n, k), feedback: `Vertauscht! Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
+            { text: bruch(n, k), feedback: `Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
             { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} sind ${nahe} Teile. ${name} sind ${n} Teile: ${bruch(k, n)}.` },
             dritteA,
           ],
@@ -811,14 +811,14 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       const falschNenner = wort(k, nahe)
       const falschZaehler = wort(k + 1 <= 9 ? k + 1 : k - 1, n)
       const dritteB = k >= 2
-        ? { text: gross(wort(n, k)), feedback: `Vertauscht! Zuerst kommt der Zähler (${k}), das Wort kommt vom Nenner (${n}).` }
+        ? { text: gross(wort(n, k)), feedback: `Zuerst kommt der Zähler (${k}), das Wort kommt vom Nenner (${n}).` }
         : { text: gross(wort(k, n >= 5 ? n - 2 : n + 2)), feedback: `Das Wort kommt vom Nenner. Unten steht ${n}: ${name}.` }
       einfach(
         `lesen-${n}-${k}`,
         schwer(n),
         `Wie liest man ${bruch(k, n)}?`,
         antworten(
-          { text: gross(w), feedback: `Richtig! Oben ${k}, unten ${n} (${name}): «${w}».` },
+          { text: gross(w), feedback: `Oben ${k}, unten ${n} (${name}): «${w}».` },
           [
             { text: gross(falschNenner), feedback: `Unten steht ${n}, nicht ${nahe}. ${n} Teile heissen ${name}.` },
             { text: gross(falschZaehler), feedback: `Oben steht ${k}, nicht ${k + 1 <= 9 ? k + 1 : k - 1}.` },
@@ -844,9 +844,9 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         schwer(n),
         `Eine ${sache} ist in ${n} gleich grosse Stücke geteilt. Du isst ${stuecke(k)}. Welcher Bruch ist das?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! ${k} gegessen (oben), ${n} insgesamt (unten).` },
+          { text: bruch(k, n), feedback: `${k} gegessen (oben), ${n} insgesamt (unten).` },
           [
-            { text: bruch(n, k), feedback: `Vertauscht! Oben: gegessen (${k}). Unten: insgesamt (${n}).` },
+            { text: bruch(n, k), feedback: `Oben: gegessen (${k}). Unten: insgesamt (${n}).` },
             { text: bruch(k, n + k), feedback: `Unten steht nicht ${k} + ${n}, sondern nur die Zahl aller Stücke: ${n}.` },
             dritteC,
           ],
@@ -864,42 +864,42 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   const d = (id: string, frage: string, r: { text: string; feedback: string }, f: { text: string; feedback: string }[], hinweis: string) =>
     einfach(`d-${id}`, 1, frage, antworten(r, f), [hinweis], erkl(null))
   d('haelfte-bruch', 'Welcher Bruch ist die Hälfte?',
-    { text: bruch(1, 2), feedback: 'Richtig! Die Hälfte ist 1 von 2 gleich grossen Teilen.' },
+    { text: bruch(1, 2), feedback: 'Die Hälfte ist 1 von 2 gleich grossen Teilen.' },
     [
       { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: 3 Teile, nicht 2.' },
-      { text: bruch(2, 1), feedback: 'Vertauscht! Die Hälfte ist {1|2}.' },
+      { text: bruch(2, 1), feedback: 'Die Hälfte ist {1|2}.' },
       { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: 4 Teile, nicht 2.' },
     ], 'Hälfte: Das Ganze hat 2 gleich grosse Teile. Du nimmst 1 davon.')
   d('viertel-bruch', 'Welcher Bruch ist ein Viertel?',
-    { text: bruch(1, 4), feedback: 'Richtig! Ein Viertel ist 1 von 4 gleich grossen Teilen.' },
+    { text: bruch(1, 4), feedback: 'Ein Viertel ist 1 von 4 gleich grossen Teilen.' },
     [
-      { text: bruch(4, 1), feedback: 'Vertauscht! Ein Viertel ist {1|4}.' },
+      { text: bruch(4, 1), feedback: 'Ein Viertel ist {1|4}.' },
       { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: 2 Teile, nicht 4.' },
       { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: 3 Teile, nicht 4.' },
     ], 'Viertel kommt von «vier»: Das Ganze wird in 4 gleich grosse Teile geteilt.')
   d('drittel-bruch', 'Welcher Bruch ist ein Drittel?',
-    { text: bruch(1, 3), feedback: 'Richtig! Ein Drittel ist 1 von 3 gleich grossen Teilen.' },
+    { text: bruch(1, 3), feedback: 'Ein Drittel ist 1 von 3 gleich grossen Teilen.' },
     [
-      { text: bruch(3, 1), feedback: 'Vertauscht! Ein Drittel ist {1|3}.' },
+      { text: bruch(3, 1), feedback: 'Ein Drittel ist {1|3}.' },
       { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: 2 Teile, nicht 3.' },
       { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: 4 Teile, nicht 3.' },
     ], 'Drittel kommt von «drei»: Das Ganze wird in 3 gleich grosse Teile geteilt.')
   d('haelfte-wort', `Wie sagt man zu ${bruch(1, 2)}?`,
-    { text: 'Die Hälfte', feedback: 'Richtig! {1|2} sagt man «die Hälfte».' },
+    { text: 'Die Hälfte', feedback: '{1|2} sagt man «die Hälfte».' },
     [
       { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|2} sind es 2 Teile.' },
       { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|2} sind es 2 Teile.' },
       { text: 'Zwei Ganze', feedback: 'Ganze sind mehr als 1. {1|2} ist weniger als ein Ganzes.' },
     ], 'Unten steht 2: Das Ganze ist in 2 gleich grosse Teile geteilt. Dafür gibt es ein besonderes Wort.')
   d('viertel-wort', `Wie sagt man zu ${bruch(1, 4)}?`,
-    { text: 'Ein Viertel', feedback: 'Richtig! {1|4} sagt man «ein Viertel».' },
+    { text: 'Ein Viertel', feedback: '{1|4} sagt man «ein Viertel».' },
     [
       { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|4} sind es 4 Teile.' },
       { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|4} sind es 4 Teile.' },
       { text: 'Vier Ganze', feedback: 'Ganze sind mehr als 1. {1|4} ist weniger als ein Ganzes.' },
     ], 'Unten steht 4: Das Ganze ist in 4 gleich grosse Teile geteilt.')
   d('drittel-wort', `Wie sagt man zu ${bruch(1, 3)}?`,
-    { text: 'Ein Drittel', feedback: 'Richtig! {1|3} sagt man «ein Drittel».' },
+    { text: 'Ein Drittel', feedback: '{1|3} sagt man «ein Drittel».' },
     [
       { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|3} sind es 3 Teile.' },
       { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|3} sind es 3 Teile.' },
