@@ -98,7 +98,7 @@ export const hoelzchenAnzahl = (form: HoelzchenForm, n: number) => hoelzchenZuwa
 /** Wie viele Hölzchen von einer Figur zur nächsten dazukommen */
 export const hoelzchenZuwachs = (form: HoelzchenForm) => (form === 'quadrate' || form === 'rechtecke' ? 3 : form === 'sechsecke' ? 5 : 2)
 export const figurWort = (form: HoelzchenForm) => ({ quadrate: 'Quadrate', dreiecke: 'Dreiecke', sechsecke: 'Sechsecke', treppe: 'Stufen', zickzack: 'Zacken', rechtecke: 'Rechtecke' })[form]
-export const einNeuesWort = (form: HoelzchenForm) => ({ quadrate: 'das neue Quadrat', dreiecke: 'das neue Dreieck', sechsecke: 'das neue Sechseck', treppe: 'die neue Stufe', zickzack: 'der neue Zacken', rechtecke: 'das neue Rechteck' })[form]
+export const einNeuesWort = (form: HoelzchenForm) => ({ quadrate: 'das neue Quadrat', dreiecke: 'das neue Dreieck', sechsecke: 'das neue Sechseck', treppe: 'die neue Stufe', zickzack: 'den neuen Zacken', rechtecke: 'das neue Rechteck' })[form]
 /** Grösse der Figur 1 bis m in Seitenlängen (Breite, Höhe) */
 export function hoelzchenMasse(form: HoelzchenForm, m: number): { b: number; h: number } {
   const pl = hoelzchenPlaetze(form, m)

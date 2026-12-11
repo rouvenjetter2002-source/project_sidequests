@@ -37,7 +37,7 @@ const geloest = computed(() => (schritt.value === 0 ? figur2Da.value : stand.val
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
 
 /** Breite des Feldes: so gross wie die Figur, höchstens so breit wie die Karte (wie in der Aufgabe: ein Hölzchen etwa gleich lang) */
-const feldBreite = computed(() => (lege.value ? Math.min(560, hoelzchenMasse(lege.value.form, lege.value.n).b * 64 * 0.85 + 50) : 400))
+const feldBreite = computed(() => (lege.value ? Math.max(320, Math.min(560, hoelzchenMasse(lege.value.form, lege.value.n).b * 64 * 1.5 + 40)) : 400))
 const neuGelegt = computed(() => {
   const k = lege.value
   const s = stand.value
@@ -193,7 +193,7 @@ const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 
 
 .er__karte { display: flex; flex-direction: column; gap: 6px; min-height: 480px; padding: 6px 0; animation: karte-rein 0.35s ease-out; }
 .er__karte--weg { opacity: 0; }
-.er__text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--aufg-frage-text); min-height: 190px; }
+.er__text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--aufg-frage-text); min-height: 130px; }
 .er__titel { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
 .nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; animation: nr-pop 0.4s ease-out; }
 .er__satz { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; text-wrap: balance; max-width: 760px; white-space: pre-line; }
