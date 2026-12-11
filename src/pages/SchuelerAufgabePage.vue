@@ -1826,6 +1826,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .feld {
   width: 98px; height: 60px; box-sizing: border-box; text-align: center; font: inherit; font-size: 36px; font-weight: 700;
   color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
+  padding: 0 4px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .eingabe--zwei { gap: 20px 56px; }
@@ -2015,6 +2016,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
   .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
+  .eingabe--folge .zahlfeld .feld { width: 96px; height: 56px; font-size: 32px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
