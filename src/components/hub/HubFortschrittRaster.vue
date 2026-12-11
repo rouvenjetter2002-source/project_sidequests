@@ -337,7 +337,7 @@ function tippWeg() {
                   @mouseenter="tippZeigen(`Lektion «${l.lektion.name}»`, $event)"
                   @mouseleave="tippWeg"
                 >
-                  <span class="lektion__name">{{ l.lektion.name }}</span>
+                  <span class="lektion__name"><span class="lektion__text">{{ l.lektion.name }}</span></span>
                 </th>
               </template>
             </tr>
@@ -706,7 +706,8 @@ tbody tr:hover .name__knopf {
   top: 0;
   bottom: 0;
   left: 100%;
-  width: var(--raster-solo-schleier-breite);
+  /* Ohne stehende Spalte ist der Übergang 0 breit, sonst könnte man über das Ende hinaus scrollen */
+  width: calc(var(--raster-solo-schleier-breite) * var(--schleier, 0));
   background: linear-gradient(90deg, var(--raster-kopf-flaeche) 40%, transparent);
   opacity: var(--schleier, 0);
   transition: opacity var(--dauer-kurz);
@@ -726,15 +727,25 @@ tbody tr:hover .name__knopf {
 
 .lektion__name {
   display: block;
-  padding: var(--abstand-1) var(--abstand-1) var(--abstand-1) calc(var(--abstand-1) + var(--nachruecken, 0px));
+  padding: var(--abstand-1);
   border-bottom: var(--linie-duenn) solid var(--farbe-rand-sanft);
   color: var(--farbe-text);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+}
+
+/* Nachrücken nur durch Verschieben: die Spalte darf dabei nie breiter werden (sonst wächst das Raster beim Scrollen) */
+.lektion__text {
+  display: inline-block;
+  position: relative;
+  left: var(--nachruecken, 0px);
+  max-width: calc(100% - var(--nachruecken, 0px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .lektion--solo {
