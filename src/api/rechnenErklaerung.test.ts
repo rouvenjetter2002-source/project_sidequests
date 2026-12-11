@@ -192,3 +192,18 @@ describe('Mitmach-Erklärung mit Auswahlfragen: Level 4', () => {
     }
   })
 })
+
+describe('Mitmach-Erklärung zu Brüche sagen und schreiben', () => {
+  it('jede Aufgabe hat drei Karten mit gültiger Antwort', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-sprechen')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const k = a.erklaerung.wahlMitmach!.karten
+      expect(k).toHaveLength(3)
+      for (const c of k) {
+        expect(new Set(c.optionen).size).toBe(c.optionen.length)
+        expect(c.optionen[c.richtig]).toBeTruthy()
+      }
+    }
+  })
+})

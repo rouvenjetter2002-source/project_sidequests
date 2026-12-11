@@ -542,6 +542,21 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
         karte('Wo liegt der Punkt?', '3/4 auf einem Zahlenstrahl mit 8 Abschnitten', ['Nach 3 Abschnitten', 'Nach 6 Abschnitten', 'Nach 4 Abschnitten'], 1, 'Schreibe 3/4 mit dem Nenner 8.', '3/4 = 6/8. Der Punkt liegt nach 6 Abschnitten.'),
         karte('Jetzt du!', '2/5 auf einem Zahlenstrahl mit 10 Abschnitten', ['Nach 2 Abschnitten', 'Nach 5 Abschnitten', 'Nach 4 Abschnitten'], 2, 'Schreibe 2/5 mit dem Nenner 10.', '2/5 = 4/10. Der Punkt liegt nach 4 Abschnitten.'),
       ]
+    } else if (x.vorlage === 'bruch-sprechen') {
+      const art = x.id.replace('bruch-sprechen-', '').split('-')[0]
+      const mini =
+        art === 'wort'
+          ? karte('Jetzt du!', 'Wie schreibt man «zwei Fünftel» als Bruch?', ['5/2', '2/5', '2/7'], 1, 'Die Zahl vor dem Wort kommt oben hin.', '«zwei Fünftel»: Oben steht 2, unten 5.')
+          : art === 'lesen'
+            ? karte('Jetzt du!', 'Wie liest man 3/5?', ['Fünf Drittel', 'Drei Sechstel', 'Drei Fünftel'], 2, 'Zuerst die obere Zahl, das Wort kommt vom Nenner.', '3/5: Oben 3, unten 5 (Fünftel). Das sind drei Fünftel.')
+            : art === 'von'
+              ? karte('Jetzt du!', '2 von 5 Stücken gegessen', ['2/5', '5/2', '2/7'], 0, 'Oben: gegessen. Unten: insgesamt.', '2 Stücke gegessen, 5 Stücke insgesamt: 2/5.')
+              : karte('Jetzt du!', 'Welcher Bruch ist ein Drittel?', ['1/2', '3/1', '1/3'], 2, 'Ein Drittel ist 1 von 3 gleich grossen Teilen.', 'Ein Drittel: 1 von 3 Teilen, also 1/3.')
+      karten = [
+        karte('Was sagt die obere Zahl?', '3/4', ['Wie viele Teile du hast', 'In wie viele Teile geteilt wird', 'Wie gross das Ganze ist'], 0, 'Sie heisst Zähler. Sie zählt.', 'Der Zähler 3 zählt die Teile, die du hast.'),
+        karte('Was sagt die untere Zahl?', '3/4', ['Wie viele Teile du hast', 'Wie viele Teile fehlen', 'In wie viele gleiche Teile das Ganze geteilt ist'], 2, 'Sie heisst Nenner. Sie nennt die Teile.', 'Der Nenner 4: Das Ganze hat 4 gleiche Teile. Das sind Viertel.'),
+        mini,
+      ]
     }
     return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
   })
