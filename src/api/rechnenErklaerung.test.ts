@@ -207,3 +207,18 @@ describe('Mitmach-Erklärung zu Brüche sagen und schreiben', () => {
     }
   })
 })
+
+describe('Mitmach-Erklärung zu Kleiner oder grösser als die Hälfte', () => {
+  it('drei Karten, gültige Antworten', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-haelfte')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const k = a.erklaerung.wahlMitmach!.karten
+      expect(k).toHaveLength(3)
+      for (const c of k) {
+        expect(new Set(c.optionen).size).toBe(c.optionen.length)
+        expect(c.optionen[c.richtig]).toBeTruthy()
+      }
+    }
+  })
+})

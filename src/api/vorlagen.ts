@@ -557,6 +557,22 @@ export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
         karte('Was sagt die untere Zahl?', '3/4', ['Wie viele Teile du hast', 'Wie viele Teile fehlen', 'In wie viele gleiche Teile das Ganze geteilt ist'], 2, 'Sie heisst Nenner. Sie nennt die Teile.', 'Der Nenner 4: Das Ganze hat 4 gleiche Teile. Das sind Viertel.'),
         mini,
       ]
+    } else if (x.vorlage === 'bruch-haelfte') {
+      const art = x.id.replace('bruch-haelfte-', '').split('-')[0]
+      const bild = art === 'bild'
+      const dreiW = bild ? ['Weniger als die Hälfte', 'Genau die Hälfte', 'Mehr als die Hälfte'] : ['Kleiner als die Hälfte', 'Genau die Hälfte', 'Grösser als die Hälfte']
+      const w = (i: number) => dreiW[i].charAt(0).toLowerCase() + dreiW[i].slice(1)
+      const mini =
+        art === 'genau'
+          ? karte('Jetzt du!', 'Welcher Bruch ist genau die Hälfte?', ['3/5', '4/8', '4/6'], 1, 'Der Zähler mal 2 muss so gross sein wie der Nenner.', '4 ⋅ 2 = 8, der Nenner ist 8. Also ist 4/8 genau die Hälfte.')
+          : art === 'vier'
+            ? karte('Jetzt du!', 'Welcher Bruch ist kleiner als die Hälfte?', ['3/5', '2/5', '4/6'], 1, 'Rechne den Zähler mal 2 und vergleiche mit dem Nenner.', '2 ⋅ 2 = 4, der Nenner ist 5. 4 ist kleiner als 5, also ist 2/5 kleiner als die Hälfte.')
+            : karte('Jetzt du!', bild ? '5/6 sind gefärbt' : 'Ist 5/6 kleiner oder grösser als die Hälfte?', dreiW, 2, 'Rechne den Zähler mal 2 und vergleiche mit dem Nenner 6.', `5 ⋅ 2 = 10 und 10 ist grösser als 6. Also ist 5/6 ${w(2)}.`)
+      karten = [
+        karte('Was ist die Hälfte?', 'Ein Streifen hat 8 Teile.', ['2 Teile', '4 Teile', '8 Teile'], 1, 'Teile die 8 Teile in zwei gleiche Gruppen.', 'Die Hälfte von 8 Teilen sind 4 Teile.'),
+        karte(bild ? 'Wie viel ist 3/8?' : 'Ist 3/8 kleiner oder grösser als die Hälfte?', '3/8: Der Zähler mal 2 ist 3 ⋅ 2 = 6. Der Nenner ist 8.', dreiW, 0, 'Vergleiche 6 mit dem Nenner 8.', `6 ist kleiner als 8. Also ist 3/8 ${w(0)}.`),
+        mini,
+      ]
     }
     return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
   })
