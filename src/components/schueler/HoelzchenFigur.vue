@@ -11,6 +11,10 @@ const props = defineProps<{
   /** Breite in Pixeln. Ohne Angabe füllt die Figur ihren Platz und sitzt unten in der Mitte. */
   breite?: number
   neuFig?: number
+  /** Wie viele der neuen Hölzchen liegen schon? Ohne Angabe: alle. */
+  neuSichtbar?: number
+  /** Neue Hölzchen werden gelegt (gezeichnet) statt einfach angezeigt */
+  animiert?: boolean
   tippbar?: boolean
   getippt?: number[]
   falschNr?: number
@@ -20,7 +24,14 @@ const emit = defineEmits<{ tippen: [i: number, fig: number] }>()
 const SK = 64
 const RAND = 18
 const px = (v: number) => v * SK + RAND
-const plaetze = computed(() => hoelzchenPlaetze(props.form, props.figur))
+const plaetze = computed(() => {
+  let neu = 0
+  return hoelzchenPlaetze(props.form, props.figur).map((p, i) => {
+    const istNeu = props.neuFig !== undefined && p.fig === props.neuFig
+    return { p, i, istNeu, nr: istNeu ? neu++ : -1 }
+  })
+})
+const da = (e: { istNeu: boolean; nr: number }) => props.neuSichtbar === undefined || !e.istNeu || e.nr < props.neuSichtbar
 const masse = computed(() => {
   const m = hoelzchenMasse(props.form, props.figur)
   return { b: m.b * SK + 2 * RAND, h: m.h * SK + 2 * RAND }
@@ -29,12 +40,12 @@ const masse = computed(() => {
 
 <template>
   <svg class="fig" :class="{ 'fig--fuellen': breite === undefined }" :viewBox="`0 0 ${masse.b} ${masse.h}`" preserveAspectRatio="xMidYMax meet" :style="breite !== undefined ? { width: `${breite}px` } : undefined" role="group" :aria-label="`Figur ${figur}`">
-    <g v-for="(p, i) in plaetze" :key="i" class="holz" :class="{ 'holz--neu': (neuFig !== undefined && p.fig === neuFig) || getippt?.includes(i), 'holz--tippbar': tippbar, 'holz--falsch': falschNr === i }" @click="tippbar && emit('tippen', i, p.fig)">
-      <line class="holz__rand" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="15" stroke-linecap="round" />
-      <line class="holz__koerper" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="12" stroke-linecap="round" />
-      <line class="holz__glanz" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="3" stroke-linecap="round" />
-      <line v-if="tippbar" class="holz__treffer" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="34" stroke-linecap="round" role="button" :aria-label="`Hölzchen ${i + 1} antippen`" tabindex="0" @keydown.enter.prevent="emit('tippen', i, p.fig)" @keydown.space.prevent="emit('tippen', i, p.fig)" />
-    </g>
+    <template v-for="e in plaetze" :key="e.i"><g v-if="da(e)" class="holz" :class="{ 'holz--neu': e.istNeu || getippt?.includes(e.i), 'holz--rein': animiert && e.istNeu, 'holz--tippbar': tippbar, 'holz--falsch': falschNr === e.i }" @click="tippbar && emit('tippen', e.i, e.p.fig)">
+      <line class="holz__rand" :x1="px(e.p.x1)" :y1="px(e.p.y1)" :x2="px(e.p.x2)" :y2="px(e.p.y2)" stroke-width="15" stroke-linecap="round" pathLength="1" />
+      <line class="holz__koerper" :x1="px(e.p.x1)" :y1="px(e.p.y1)" :x2="px(e.p.x2)" :y2="px(e.p.y2)" stroke-width="12" stroke-linecap="round" pathLength="1" />
+      <line class="holz__glanz" :x1="px(e.p.x1)" :y1="px(e.p.y1)" :x2="px(e.p.x2)" :y2="px(e.p.y2)" stroke-width="3" stroke-linecap="round" pathLength="1" />
+      <line v-if="tippbar" class="holz__treffer" :x1="px(e.p.x1)" :y1="px(e.p.y1)" :x2="px(e.p.x2)" :y2="px(e.p.y2)" stroke-width="34" stroke-linecap="round" role="button" :aria-label="`Hölzchen ${e.i + 1} antippen`" tabindex="0" @keydown.enter.prevent="emit('tippen', e.i, e.p.fig)" @keydown.space.prevent="emit('tippen', e.i, e.p.fig)" />
+    </g></template>
   </svg>
 </template>
 
@@ -51,10 +62,16 @@ const masse = computed(() => {
 .holz--neu .holz__koerper { stroke: var(--aufg-antwort-a-1); }
 .holz--neu .holz__rand { stroke: var(--aufg-antwort-a-kante); }
 .holz--neu .holz__glanz { stroke: #fff; opacity: 0.75; }
-.holz--neu { animation: holz-pop 0.4s ease-out; }
+.holz--neu:not(.holz--rein) { animation: holz-pop 0.4s ease-out; }
+.holz--rein line { stroke-dasharray: 1 1; animation: holz-legen 0.38s ease-out both; }
+.holz--rein .holz__treffer { stroke-dasharray: none; animation: none; }
+.holz--rein { animation: holz-leuchte 0.7s ease-out; }
 .holz--falsch { animation: holz-wackeln 0.45s ease-in-out; }
 .holz--falsch .holz__koerper { stroke: var(--aufg-falsch); }
+@keyframes holz-legen { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes holz-leuchte { 0% { filter: drop-shadow(0 0 0 transparent); } 45% { filter: drop-shadow(0 0 9px var(--aufg-antwort-a-1)); } 100% { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); } }
 @keyframes holz-pop { 0% { transform: scale(0.85); } 55% { transform: scale(1.14); } }
 @keyframes holz-wackeln { 0%, 100% { translate: 0; } 25% { translate: -5px; } 75% { translate: 5px; } }
-@media (prefers-reduced-motion: reduce) { .holz--neu, .holz--falsch { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .holz--neu, .holz--falsch { animation: none; }
+  .holz--rein line { animation: none; stroke-dasharray: none; } }
 </style>

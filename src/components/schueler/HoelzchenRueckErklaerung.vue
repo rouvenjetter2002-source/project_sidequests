@@ -3,10 +3,11 @@
    Schritt 1 und 2: Das Kind springt mit «+z» auf dem Zahlenstrahl, bis die Zielzahl erreicht ist. Dann zeigt die Rechnung: Startfigur + Schritte = gesuchte Figur.
    Schritt 3 («Jetzt du!»): andere Folge. Das Kind tippt ein, wie viele Schritte es sind und welche Figur das ist.
    Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. «Weiter» geht erst, wenn der Schritt gelöst ist. */
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { ErklaerungsHoelzchenWeiterMitmach } from '../../api'
 import { hoelzchenAnzahl, hoelzchenMasse, hoelzchenZuwachs, type HoelzchenForm } from '../../api/hoelzchen'
 import HoelzchenFigur from './HoelzchenFigur.vue'
+import { useHuepfen } from './huepfen'
 
 const props = defineProps<{ daten: ErklaerungsHoelzchenWeiterMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
@@ -22,27 +23,40 @@ const z = computed(() => hoelzchenZuwachs(form.value))
 const START = computed(() => [2, 3, 2][schritt.value])
 const ziel = computed(() => [2, 3, 3][schritt.value])
 const striche = computed(() => ziel.value + 1)
-const SPR = computed(() => (striche.value <= 3 ? 170 : 125))
-const SY = 240
+const SPR = computed(() => (striche.value <= 3 ? 190 : 145))
+const SY = 270
 const x = (i: number) => 260 - ((striche.value - 1) * SPR.value) / 2 + i * SPR.value
-const bogen = (i: number) => `M ${x(i)} ${SY - 8} Q ${(x(i) + x(i + 1)) / 2} 160 ${x(i + 1)} ${SY - 9}`
+const bogen = (i: number) => `M ${x(i)} ${SY - 8} Q ${(x(i) + x(i + 1)) / 2} ${SY - 80} ${x(i + 1)} ${SY - 9}`
 const figurNr = (i: number) => START.value + i
 const zielFigur = computed(() => START.value + ziel.value)
 const zielWert = computed(() => H(form.value, zielFigur.value))
 
-const spruenge = ref([0, 0])
+const spruenge = ref([0, 0, 1])
 const eingabe = ref(['', ''])
 const stand = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
 
 /** Wie viele Sprünge sind aufgedeckt? Schritt 3 startet mit dem ersten Sprung als Vorgabe. */
-const erreicht = computed(() => (schritt.value < 2 ? spruenge.value[schritt.value] : stand.value.fertig === 'offen' ? 1 : ziel.value))
-const geloest = computed(() => (schritt.value < 2 ? spruenge.value[schritt.value] >= ziel.value : stand.value.fertig !== 'offen'))
+const erreicht = computed(() => spruenge.value[schritt.value])
+const geloest = computed(() => (schritt.value < 2 ? erreicht.value >= ziel.value : stand.value.fertig !== 'offen' && erreicht.value >= ziel.value))
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
 const angekommen = computed(() => erreicht.value >= ziel.value)
 
+const wertAm = (i: number) => H(form.value, figurNr(i))
+const { lauf, busy, hupf, abbrechen } = useHuepfen({
+  wert: wertAm,
+  z,
+  erreicht,
+  setErreicht: (n) => { spruenge.value[schritt.value] = n },
+})
+watch(schritt, abbrechen)
 function springen() {
-  if (schritt.value > 1 || spruenge.value[schritt.value] >= ziel.value) return
-  spruenge.value[schritt.value] += 1
+  if (schritt.value > 1 || busy.value || erreicht.value >= ziel.value) return
+  hupf()
+}
+/** Nach der richtigen Antwort in «Jetzt du!» springt der Punkt die restlichen Schritte selbst */
+async function abspielen() {
+  const mein = schritt.value
+  while (schritt.value === mein && erreicht.value < ziel.value) await hupf()
 }
 
 function nurZiffern(e: Event, k: number) {
@@ -58,6 +72,7 @@ function pruefen() {
   if (v[0] === g[0] && v[1] === g[1]) {
     s.fertig = 'richtig'
     s.meldung = ''
+    abspielen()
     return
   }
   s.fehler += 1
@@ -65,6 +80,7 @@ function pruefen() {
     eingabe.value = g.map(String)
     s.fertig = 'loesung'
     s.meldung = ''
+    abspielen()
     return
   }
   if (v[0] !== g[0]) {
@@ -85,11 +101,27 @@ const figurBreiten = computed(() => {
   const b = m.map((v) => v.b * 64 + 36)
   const h = m.map((v) => v.h * 64 + 36)
   const zellB = boxB.value * (SPR.value / 520) * 0.92
-  const zellH = boxB.value * (320 / 520) * 0.42
+  const zellH = boxB.value * (360 / 520) * 0.44
   const sk = Math.min(...b.map((v, i) => Math.min(zellB / v, zellH / h[i])))
   return b.map((v) => Math.round(v * sk))
 })
-const figurSichtbar = (i: number) => i <= erreicht.value
+const figurSichtbar = (i: number) => i <= erreicht.value || (lauf.value?.idx === i && lauf.value.phase === 2)
+/** Zahl unter dem Strich: schon erreicht, oder gerade am Hochzählen */
+const zahlText = (i: number): string | null => {
+  if (lauf.value?.idx === i && lauf.value.phase === 2) return String(lauf.value.zahl)
+  if (i <= erreicht.value || i === ziel.value) return String(wertAm(i))
+  return null
+}
+/** Punkt auf dem Bogen */
+const punkt = computed(() => {
+  const l = lauf.value
+  if (!l || l.phase !== 1) return null
+  const x0 = x(l.idx - 1), x1 = x(l.idx), cx = (x0 + x1) / 2
+  const y0 = SY - 8, y1 = SY - 9, cy = SY - 80
+  const u = 1 - l.t
+  return { x: u * u * x0 + 2 * u * l.t * cx + l.t * l.t * x1, y: u * u * y0 + 2 * u * l.t * cy + l.t * l.t * y1 }
+})
+const anzeige = computed(() => erreicht.value + (lauf.value ? 1 : 0))
 
 const titel = computed(() => (['Bis zur Zielzahl springen', 'Noch mehr Schritte', 'Jetzt du!'])[schritt.value])
 const satz = computed(() => {
@@ -101,7 +133,7 @@ const satz = computed(() => {
     if (!angekommen.value) return `Figur ${figurNr(erreicht.value)} hat ${H(f, figurNr(erreicht.value))} Hölzchen. Springe weiter bis ${zielWert.value}.`
     return `${s} + ${ziel.value} = ${zielFigur.value}\nDas ist Figur ${zielFigur.value}. Sie hat ${zielWert.value} Hölzchen.`
   }
-  if (stand.value.fertig === 'offen') return `Eine andere Folge: Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Welche Figur hat ${zielWert.value} Hölzchen?`
+  if (!geloest.value) return `Eine andere Folge: Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Welche Figur hat ${zielWert.value} Hölzchen?`
   return `${s} + ${ziel.value} = ${zielFigur.value}\nDas sind ${ziel.value} Schritte nach Figur ${s}. Das ist Figur ${zielFigur.value}.`
 })
 const aufforderung = computed(() => (schritt.value < 2 ? `Tippe auf «+${z.value}».` : 'Tippe beide Zahlen ein und dann auf «Prüfen».'))
@@ -136,7 +168,7 @@ function weiter() {
     <div :key="schritt" class="er__karte" :class="{ 'er__karte--weg': weiterVersteckt }" aria-live="polite">
       <div class="er__text">
         <div class="er__titel"><span class="nr">{{ schritt + 1 }}</span>{{ titel }}</div>
-        <p class="er__satz" :class="{ 'er__satz--ok': gruen, 'er__satz--zwei': schritt === 2 || erreicht > 0 }">{{ satz }}</p>
+        <p :key="satz" class="er__satz" :class="{ 'er__satz--ok': gruen, 'er__satz--zwei': schritt === 2 || erreicht > 0 }">{{ satz }}</p>
         <div class="er__melde" aria-live="polite">
           <p v-if="fehlerText" :key="fehlerText + stand.fehler" class="er__meldung er__meldung--fehler">{{ fehlerText }}</p>
         </div>
@@ -145,26 +177,31 @@ function weiter() {
       <div class="er__buehne" :class="{ 'er__buehne--felder': schritt === 2 }">
         <div class="strahlfeld">
           <div class="strahlbox">
-            <svg class="strahl" viewBox="0 0 520 320" role="img" aria-hidden="true">
+            <svg class="strahl" viewBox="0 0 520 360" role="img" aria-hidden="true">
               <defs>
                 <marker id="hr-pfeil" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="pfeil" /></marker>
               </defs>
               <line x1="20" x2="500" :y1="SY" :y2="SY" class="achse" />
-              <g v-for="i in erreicht" :key="`${schritt}-b${i}`">
-                <path :d="bogen(i - 1)" class="bogen" pathLength="1" marker-end="url(#hr-pfeil)" fill="none" />
-                <g class="pille">
-                  <rect :x="(x(i - 1) + x(i)) / 2 - 34" y="146" width="68" height="38" rx="12" class="pille__form" />
-                  <text :x="(x(i - 1) + x(i)) / 2" y="174" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
+              <g v-for="i in anzeige" :key="`${schritt}-b${i}`">
+                <path :d="bogen(i - 1)" class="bogen" pathLength="1" :stroke-dashoffset="lauf && lauf.idx === i ? 1 - lauf.t : 0" :marker-end="lauf && lauf.idx === i && lauf.phase === 1 ? undefined : 'url(#hr-pfeil)'" fill="none" />
+                <g v-if="i <= erreicht || (lauf && lauf.idx === i && lauf.pille)" class="pille">
+                  <rect :x="(x(i - 1) + x(i)) / 2 - 34" :y="SY - 94" width="68" height="38" rx="12" class="pille__form" />
+                  <text :x="(x(i - 1) + x(i)) / 2" :y="SY - 66" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
                 </g>
               </g>
+              <g v-if="punkt">
+                <circle :cx="punkt.x" :cy="punkt.y" r="15" class="hopser__ring" />
+                <circle :cx="punkt.x" :cy="punkt.y" r="10" class="hopser" />
+              </g>
+              <circle v-if="lauf && lauf.phase === 2 && lauf.sticks < 1" :key="`ring${lauf.idx}`" :cx="x(lauf.idx)" :cy="SY" r="12" class="landung" />
               <g v-for="(_, i) in striche" :key="`${schritt}-t${i}`">
                 <line :x1="x(i)" :x2="x(i)" :y1="SY - 11" :y2="SY + 11" class="strich" />
-                <text v-if="i <= erreicht || i === ziel" :x="x(i)" :y="SY + 46" class="ende" :class="{ 'ende--neu': i === erreicht && i > 0, 'ende--ziel': i === ziel && !angekommen }" text-anchor="middle">{{ H(form, figurNr(i)) }}</text>
-                <text v-else :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
-                <text :x="x(i)" :y="SY + 80" class="s__figur" text-anchor="middle">Figur {{ i === ziel && !angekommen ? '?' : figurNr(i) }}</text>
+                <text v-if="zahlText(i) !== null" :key="zahlText(i)!" :x="x(i)" :y="SY + 46" class="ende ende--zahl" :class="{ 'ende--ziel': i === ziel && erreicht < ziel }" text-anchor="middle">{{ zahlText(i) }}</text>
+                <text v-else-if="i > 0 && !(schritt === 2 && i >= 2)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
+                <text :x="x(i)" :y="SY + 80" class="s__figur" text-anchor="middle">Figur {{ i === ziel && erreicht < ziel ? '?' : figurNr(i) }}</text>
               </g>
             </svg>
-            <div v-for="(_, i) in striche" :key="`${schritt}-f${i}`" class="strahl__figur" :class="{ 'strahl__figur--neu': i > 0 }" :style="{ left: `${(x(i) / 520) * 100}%`, width: `${(SPR / 520) * 92}%` }">
+            <div v-for="(_, i) in striche" :key="`${schritt}-f${i}`" class="strahl__figur" :style="{ left: `${(x(i) / 520) * 100}%`, width: `${(SPR / 520) * 92}%` }">
               <HoelzchenFigur v-if="figurSichtbar(i)" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 && i <= erreicht ? figurNr(i) : undefined" />
             </div>
 
@@ -175,7 +212,7 @@ function weiter() {
               <input class="eingabe" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[k]" :aria-label="name" @input="nurZiffern($event, k)" @keydown.enter.prevent="pruefen" />
             </label>
           </div>
-          <button v-if="schritt < 2" type="button" class="pruefen sprung" :disabled="spruenge[schritt] >= ziel" @click="springen">+{{ z }}</button>
+          <button v-if="schritt < 2" type="button" class="pruefen sprung" :disabled="busy || erreicht >= ziel" @click="springen">+{{ z }}</button>
           <button v-else-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe.some((e) => e === '')" @click="pruefen">Prüfen</button>
         </div>
       </div>
@@ -216,25 +253,29 @@ function weiter() {
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 410px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 450px; }
 .er__buehne--felder { height: 500px; }
+.er__buehne--felder .strahlbox { width: min(440px, 100%); }
 .felder { display: flex; gap: 22px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .feld { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); }
 .ende--ziel { fill: var(--aufg-gold-text); }
 .strahlfeld { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.strahlbox { position: relative; width: min(540px, 100%); aspect-ratio: 520 / 320; }
+.strahlbox { position: relative; width: min(540px, 100%); aspect-ratio: 520 / 360; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.strahl__figur { position: absolute; top: 0; height: 43%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
-.strahl__figur--neu { animation: band-rein 0.5s ease-out 0.45s both; }
+.strahl__figur { position: absolute; top: 0; height: 47%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
+.fig-rein { animation: fig-rein 0.4s ease-out both; }
+.hopser { fill: var(--aufg-antwort-a-1); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
+.hopser__ring { fill: var(--aufg-faerbe-hover); }
+.landung { fill: none; stroke: var(--aufg-antwort-a-1); stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: landung 0.7s ease-out both; }
+.ende--zahl { transform-box: fill-box; transform-origin: center; animation: zahl-pop 0.3s ease-out; }
 .achse { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
 .strich { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
-.bogen { stroke: var(--aufg-antwort-a-1); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: bogen-zeichnen 0.6s ease-out forwards; }
+.bogen { stroke: var(--aufg-antwort-a-1); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 1; }
 .pfeil { fill: var(--aufg-antwort-a-1); }
-.pille { transform-box: fill-box; transform-origin: center; animation: band-rein 0.4s ease-out 0.3s both; }
+.pille { transform-box: fill-box; transform-origin: center; animation: pille-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .pille__form { fill: var(--aufg-antwort-a-1); stroke: var(--aufg-antwort-a-kante); stroke-width: 2; }
 .pille__zahl { fill: var(--aufg-knopf-text); font-size: 26px; font-weight: 800; }
 .ende { fill: var(--aufg-frage-text); font-size: 30px; font-weight: 800; }
-.ende--neu { animation: nr-pop 0.45s ease-out 0.4s both; transform-box: fill-box; transform-origin: center; }
 .ende--frage { fill: var(--aufg-gold-text); opacity: 0.6; }
 .s__figur { fill: var(--aufg-text-klein); font-size: 17px; font-weight: 700; }
 
@@ -257,14 +298,16 @@ function weiter() {
 @keyframes karte-rein { from { opacity: 0; transform: translateX(18px); } }
 @keyframes satz-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes nr-pop { 0% { transform: scale(0.3); } 60% { transform: scale(1.25); } }
-@keyframes bogen-zeichnen { to { stroke-dashoffset: 0; } }
+@keyframes fig-rein { from { opacity: 0; transform: translateY(10px); } }
+@keyframes pille-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes zahl-pop { 0% { transform: scale(0.5); } 60% { transform: scale(1.3); } }
+@keyframes landung { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(2.6); } }
 @keyframes band-rein { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @keyframes bereit { 0% { transform: scale(0.92); } 55% { transform: scale(1.07); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .er__karte, .nr, .er__meldung, .pille, .ende--neu, .strahl__figur--neu { animation: none; }
-  .bogen { animation: none; stroke-dashoffset: 0; }
+  .er__karte, .nr, .er__meldung, .pille, .fig-rein, .ende--zahl, .landung { animation: none; }
 }
 
 @media (max-width: 760px) {
