@@ -25,11 +25,15 @@ const neuePlaetze = computed(() => plaetze3.value.map((p, i) => ({ ...p, i })).f
 const getippt = ref<number[]>([])
 const meldung = ref('')
 const zaehlerPop = ref(0)
+const falschNr = ref(-1)
 const schritt1Fertig = computed(() => getippt.value.length === neuePlaetze.value.length)
 function stockTippen(i: number, fig: number) {
   if (schritt1Fertig.value) return
   if (fig !== 3) {
     meldung.value = 'Dieses Hölzchen liegt schon in Figur 2.'
+    falschNr.value = -1
+    nextTick(() => { falschNr.value = i })
+    setTimeout(() => { if (falschNr.value === i) falschNr.value = -1 }, 700)
     return
   }
   if (getippt.value.includes(i)) return
@@ -44,15 +48,19 @@ function stockBild(f: number) {
 const SK = 64
 const RAND = 18
 const px = (v: number) => v * SK + RAND
-const FAKTOR = typeof window !== 'undefined' && window.innerWidth < 760 ? 0.62 : 1.05
-const grossBreite = computed(() => Math.round(stockBild(3).b * FAKTOR))
-const figur2Breite = computed(() => Math.round(stockBild(2).b * FAKTOR))
+const FAKTOR = computed(() => {
+  const platz = Math.min(680, (typeof window !== 'undefined' ? window.innerWidth : 700) - 90) - 56
+  return Math.min(1.3, platz / (stockBild(2).b + stockBild(3).b), 150 / Math.max(stockBild(2).h, stockBild(3).h))
+})
+const grossBreite = computed(() => Math.round(stockBild(3).b * FAKTOR.value))
+const figur2Breite = computed(() => Math.round(stockBild(2).b * FAKTOR.value))
 
 /* ---------- Schritt 2: Zahlenstrahl ---------- */
 const strahlEingabe = ref('')
 const strahl = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
-const SPR = 140
-const SY = 92
+const SPR = 170
+const SY = 62
+const X0 = 90
 const werte2 = computed(() => [H(form.value, 2), H(form.value, 3), H(form.value, 4)])
 
 /* ---------- Schritt 3: Jetzt du ---------- */
@@ -176,35 +184,37 @@ function weiter() {
             <span class="paar__name">Figur 2</span>
           </div>
           <div class="paar__figur">
-            <span :key="zaehlerPop" class="zaehler" :class="{ 'zaehler--fertig': schritt1Fertig }" aria-live="polite">{{ getippt.length }}</span>
-            <svg class="stoecke" :viewBox="`0 0 ${stockBild(3).b} ${stockBild(3).h}`" :style="{ width: `${grossBreite}px` }" role="group" aria-label="Figur 3: Tippe die neuen Hölzchen an">
-              <g v-for="(p, i) in plaetze3" :key="i" class="holz" :class="{ 'holz--neu': getippt.includes(i), 'holz--tippbar': !schritt1Fertig }" @click="stockTippen(i, p.fig)">
-                <line class="holz__rand" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="15" stroke-linecap="round" />
-                <line class="holz__koerper" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="12" stroke-linecap="round" />
-                <line class="holz__glanz" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="3" stroke-linecap="round" />
-                <line class="holz__treffer" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="34" stroke-linecap="round" role="button" :aria-label="`Hölzchen ${i + 1} antippen`" tabindex="0" @keydown.enter.prevent="stockTippen(i, p.fig)" @keydown.space.prevent="stockTippen(i, p.fig)" />
-              </g>
-            </svg>
+            <div class="bildfeld">
+              <svg class="stoecke" :viewBox="`0 0 ${stockBild(3).b} ${stockBild(3).h}`" :style="{ width: `${grossBreite}px` }" role="group" aria-label="Figur 3: Tippe die neuen Hölzchen an">
+                <g v-for="(p, i) in plaetze3" :key="i" class="holz" :class="{ 'holz--neu': getippt.includes(i), 'holz--tippbar': !schritt1Fertig, 'holz--falsch': falschNr === i }" @click="stockTippen(i, p.fig)">
+                  <line class="holz__rand" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="15" stroke-linecap="round" />
+                  <line class="holz__koerper" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="12" stroke-linecap="round" />
+                  <line class="holz__glanz" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="3" stroke-linecap="round" />
+                  <line class="holz__treffer" :x1="px(p.x1)" :y1="px(p.y1)" :x2="px(p.x2)" :y2="px(p.y2)" stroke-width="34" stroke-linecap="round" role="button" :aria-label="`Hölzchen ${i + 1} antippen`" tabindex="0" @keydown.enter.prevent="stockTippen(i, p.fig)" @keydown.space.prevent="stockTippen(i, p.fig)" />
+                </g>
+              </svg>
+              <span class="zaehler" aria-live="polite"><span :key="zaehlerPop" class="zaehler__zahl">{{ getippt.length }}</span></span>
+            </div>
             <span class="paar__name">Figur 3</span>
           </div>
         </div>
 
-        <!-- Schritt 2: Zahlenstrahl mit Eingabe -->
+        <!-- Schritt 2: Zahlenstrahl, der Sprung ist ein farbiges Stück mit der Zahl darin -->
         <div v-else-if="schritt === 1" class="strahlfeld">
-          <div class="strahl">
-            <svg viewBox="0 0 400 150" role="img" aria-hidden="true">
-              <line x1="14" :x2="386" :y1="SY" :y2="SY" class="s__linie" />
-              <path :d="`M 60 ${SY - 8} Q ${60 + SPR / 2} ${SY - 64} ${60 + SPR} ${SY - 8}`" class="s__bogen" fill="none" />
-              <path v-if="strahl.fertig !== 'offen'" :d="`M ${60 + SPR} ${SY - 8} Q ${60 + SPR * 1.5} ${SY - 64} ${60 + SPR * 2} ${SY - 8}`" class="s__bogen s__bogen--zweit" fill="none" pathLength="1" />
-              <text v-if="strahl.fertig !== 'offen'" :x="60 + SPR * 1.5" :y="SY - 36" class="s__sprung s__sprung--zweit" text-anchor="middle">+{{ z }}</text>
-              <text v-if="strahl.fertig !== 'offen'" :x="60 + SPR / 2" :y="SY - 36" class="s__sprung" text-anchor="middle">+{{ z }}</text>
+          <div class="strahlbox">
+            <svg class="strahl" viewBox="0 0 520 150" role="img" aria-hidden="true">
+              <line x1="20" x2="500" :y1="SY" :y2="SY" class="achse" />
+              <rect :x="X0 + 6" :y="SY - 32" :width="SPR - 12" height="64" rx="10" class="band" :class="{ 'band--leer': strahl.fertig === 'offen' }" />
+              <rect v-if="strahl.fertig !== 'offen'" :x="X0 + SPR + 6" :y="SY - 32" :width="SPR - 12" height="64" rx="10" class="band band--zweit" />
+              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR / 2" :y="SY + 12" class="band__zahl" text-anchor="middle">+{{ z }}</text>
+              <text v-if="strahl.fertig !== 'offen'" :x="X0 + SPR * 1.5" :y="SY + 12" class="band__zahl band__zahl--zweit" text-anchor="middle">+{{ z }}</text>
               <g v-for="(w, i) in werte2" :key="i">
-                <line :x1="60 + i * SPR" :x2="60 + i * SPR" :y1="SY - 8" :y2="SY + 8" class="s__strich" />
-                <text :x="60 + i * SPR" :y="SY + 36" class="s__wert" text-anchor="middle">{{ w }}</text>
-                <text :x="60 + i * SPR" :y="SY + 58" class="s__figur" text-anchor="middle">Figur {{ i + 2 }}</text>
+                <line :x1="X0 + i * SPR" :x2="X0 + i * SPR" :y1="SY - 26" :y2="SY + 26" class="strich" />
+                <text :x="X0 + i * SPR" :y="SY + 66" class="ende" text-anchor="middle">{{ w }}</text>
+                <text :x="X0 + i * SPR" :y="SY + 90" class="s__figur" text-anchor="middle">Figur {{ i + 2 }}</text>
               </g>
             </svg>
-            <input v-if="strahl.fertig === 'offen'" class="s__feld" :class="{ 's__feld--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((60 + SPR / 2) / 400) * 100}%`, top: `${((SY - 62) / 150) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
+            <input v-if="strahl.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': strahl.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="strahlEingabe" aria-label="Wie viele Hölzchen kommen dazu?" :style="{ left: `${((X0 + SPR / 2) / 520) * 100}%`, top: `${((SY - 22) / 150) * 100}%` }" @input="nurZiffern($event, 'strahl')" @keydown.enter.prevent="pruefenStrahl" />
           </div>
           <button v-if="strahl.fertig === 'offen'" type="button" class="pruefen" :disabled="strahlEingabe === ''" @click="pruefenStrahl">Prüfen</button>
         </div>
@@ -213,15 +223,15 @@ function weiter() {
         <div v-else class="jetzt">
           <ul class="folge" aria-label="Die Figurenfolge">
             <li v-for="f in [1, 2, 3]" :key="f" class="folge__figur">
-              <HoelzchenRaster :form="mini" :figur="f" :skala="0.62" :hell="frage.fertig !== 'offen' && f === 3 ? 3 : 0" />
+              <HoelzchenRaster :form="mini" :figur="f" :skala="0.8" :hell="frage.fertig !== 'offen' && f === 3 ? 3 : 0" />
               <span class="paar__name">Figur {{ f }}</span>
             </li>
           </ul>
-          <label class="eingabe">
-            <span class="eingabe__name">Dazu:</span>
-            <input class="s__feld s__feld--gross" :class="{ 's__feld--falsch': frage.fehler > 0 && frage.fertig === 'offen', 's__feld--ok': frage.fertig !== 'offen' }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="frageEingabe" :disabled="frage.fertig !== 'offen'" aria-label="Wie viele Hölzchen kommen dazu?" @input="nurZiffern($event, 'frage')" @keydown.enter.prevent="pruefenFrage" />
-          </label>
-          <button v-if="frage.fertig === 'offen'" type="button" class="pruefen" :disabled="frageEingabe === ''" @click="pruefenFrage">Prüfen</button>
+          <div class="frage">
+            <span class="frage__name">Dazu:</span>
+            <input class="eingabe" :class="{ 'eingabe--falsch': frage.fehler > 0 && frage.fertig === 'offen', 'eingabe--ok': frage.fertig === 'richtig', 'eingabe--loesung': frage.fertig === 'loesung' }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="frageEingabe" :disabled="frage.fertig !== 'offen'" aria-label="Wie viele Hölzchen kommen dazu?" @input="nurZiffern($event, 'frage')" @keydown.enter.prevent="pruefenFrage" />
+            <button v-if="frage.fertig === 'offen'" type="button" class="pruefen" :disabled="frageEingabe === ''" @click="pruefenFrage">Prüfen</button>
+          </div>
         </div>
       </div>
     </div>
@@ -261,49 +271,56 @@ function weiter() {
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 270px; }
-.paar, .strahlfeld, .jetzt { width: min(640px, 100%); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
-.paar { gap: 48px; align-items: center; }
-.paar__figur { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 76px; }
-.paar__name { font-size: 16px; font-weight: 700; color: var(--aufg-text-klein); }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 290px; }
+.paar, .strahlfeld, .jetzt { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 20px; }
+.paar { gap: 56px; }
+.paar__figur { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.paar__name { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
+.bildfeld { position: relative; }
 .stoecke { display: block; max-width: 100%; height: auto; overflow: visible; }
-.zaehler { position: absolute; top: -4px; left: 50%; translate: -50% 0; min-width: 62px; height: 62px; padding: 0 8px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; box-shadow: 0 5px 0 var(--aufg-gold-kante); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 34px; font-weight: 800; animation: nr-pop 0.35s ease-out; }
-.zaehler--fertig { background: var(--aufg-richtig); color: var(--aufg-knopf-text); box-shadow: 0 5px 0 var(--aufg-antwort-b-kante, var(--aufg-richtig)); }
+.zaehler { position: absolute; top: -34px; right: -22px; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); box-shadow: 0 3px 0 var(--aufg-gold-kante); font-size: 28px; font-weight: 800; }
+.zaehler__zahl { display: block; animation: nr-pop 0.35s ease-out; }
 
 .holz { transform-box: fill-box; transform-origin: center; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
-.holz__rand { stroke: var(--hoelzchen-rand); }
-.holz__koerper { stroke: var(--hoelzchen); }
+.holz__rand { stroke: var(--hoelzchen-rand); transition: stroke 0.2s; }
+.holz__koerper { stroke: var(--hoelzchen); transition: stroke 0.2s; }
 .holz__glanz { stroke: var(--hoelzchen-glanz); opacity: 0.7; transform: translateY(-1.5px); }
 .holz__treffer { stroke: transparent; outline: none; }
 .holz--tippbar { cursor: pointer; }
-.holz--tippbar:hover .holz__koerper { stroke: var(--hoelzchen-hell-2); }
-.holz--neu { filter: drop-shadow(0 0 3px var(--hoelzchen-leuchten)) drop-shadow(0 0 10px var(--hoelzchen-leuchten)); animation: holz-pop 0.4s ease-out; }
-.holz--neu .holz__koerper { stroke: var(--hoelzchen-hell); }
-.holz--neu .holz__rand { stroke: var(--hoelzchen-hell-rand); }
-.holz--neu .holz__glanz { stroke: #fff; opacity: 0.95; }
-.holz__treffer:focus-visible { stroke: var(--aufg-gold-1); stroke-opacity: 0.5; }
+.holz--tippbar:hover .holz__koerper, .holz__treffer:focus-visible ~ .holz__koerper { stroke: var(--aufg-antwort-a-2); }
+.holz--neu { filter: drop-shadow(0 0 8px var(--aufg-faerbe-glanz)); animation: holz-pop 0.4s ease-out; }
+.holz--neu .holz__koerper { stroke: var(--aufg-antwort-a-1); }
+.holz--neu .holz__rand { stroke: var(--aufg-antwort-a-kante); }
+.holz--neu .holz__glanz { stroke: #fff; opacity: 0.8; }
+.holz--falsch { animation: wackeln 0.45s ease-in-out; }
+.holz--falsch .holz__koerper { stroke: var(--aufg-falsch); }
 
-.strahlfeld { flex-direction: column; gap: 22px; }
-.strahl { position: relative; width: min(440px, 100%); }
-.strahl svg { display: block; width: 100%; height: auto; }
-.s__linie, .s__strich { stroke: var(--aufg-text-klein); stroke-width: 3; stroke-linecap: round; }
-.s__bogen { stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-linecap: round; }
-.s__bogen--zweit { stroke-dasharray: 1; stroke-dashoffset: 1; animation: bogen-zeichnen 0.7s ease-out 0.5s forwards; }
-.s__sprung { fill: var(--aufg-gold-text); font-size: 22px; font-weight: 800; animation: nr-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
-.s__sprung--zweit { opacity: 0; animation: sprung-rein 0.4s ease-out 1.1s forwards; }
-.s__wert { fill: var(--aufg-gold-text); font-size: 24px; font-weight: 800; }
-.s__figur { fill: var(--aufg-text-klein); font-size: 15px; font-weight: 700; }
-.s__feld { position: absolute; translate: -50% 0; width: 64px; height: 44px; box-sizing: border-box; text-align: center; font: inherit; font-size: 26px; font-weight: 800; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); }
-.s__feld:focus { outline: none; border-color: var(--aufg-gold-1); box-shadow: 0 0 0 3px var(--aufg-gold-hinter); }
-.s__feld--falsch { border-color: var(--aufg-falsch-rand); }
-.s__feld--ok { border-color: var(--aufg-richtig); }
-.s__feld--gross { position: static; translate: none; width: 76px; height: 56px; font-size: 32px; }
-.jetzt { flex-direction: column; gap: 12px; }
-.folge { display: flex; align-items: flex-end; justify-content: center; gap: 22px; list-style: none; margin: 0; padding: 0; }
-.folge__figur { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.eingabe { display: flex; align-items: center; gap: 12px; }
-.eingabe__name { font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); }
-.pruefen { height: 52px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
+.strahlfeld { flex-direction: column; gap: 26px; }
+.strahlbox { position: relative; width: min(600px, 96%); }
+.strahl { display: block; width: 100%; height: auto; overflow: visible; }
+.achse { stroke: var(--aufg-frage-text); stroke-width: 5; stroke-linecap: round; }
+.strich { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
+.band { fill: var(--aufg-antwort-a-1); animation: stueck-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
+.band--leer { fill: none; stroke: var(--aufg-gold-rand); stroke-width: 3; stroke-dasharray: 8 6; animation: none; }
+.band--zweit { animation: band-rein 0.5s ease-out 0.5s both; }
+.band__zahl { fill: var(--aufg-knopf-text); font-size: 32px; font-weight: 800; animation: nr-pop 0.4s ease-out; transform-box: fill-box; transform-origin: center; }
+.band__zahl--zweit { animation: band-rein 0.5s ease-out 0.7s both; }
+.ende { fill: var(--aufg-frage-text); font-size: 30px; font-weight: 800; }
+.s__figur { fill: var(--aufg-text-klein); font-size: 17px; font-weight: 700; }
+
+.eingabe { width: 96px; height: 78px; box-sizing: border-box; text-align: center; font: inherit; font-size: 48px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 14px; outline: none; padding: 0; }
+.eingabe--strahl { position: absolute; translate: -50% 0; width: 84px; height: 44px; font-size: 30px; border-radius: 10px; }
+.eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.eingabe--falsch { border-color: var(--aufg-falsch); animation: wackeln 0.45s ease-in-out; }
+.eingabe--ok { border-color: var(--aufg-richtig-rand); background: var(--aufg-richtig-hinter); }
+.eingabe--loesung { border-color: var(--aufg-antwort-e-1); }
+.eingabe:disabled { opacity: 1; }
+.jetzt { flex-direction: column; gap: 18px; }
+.folge { display: flex; align-items: flex-end; justify-content: center; gap: 34px; list-style: none; margin: 0; padding: 0; }
+.folge__figur { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.frage { display: flex; align-items: center; gap: 14px; }
+.frage__name { font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
+.pruefen { height: 56px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .pruefen:disabled { opacity: 0.5; cursor: not-allowed; }
 .pruefen:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-antwort-a-kante); }
 
@@ -318,14 +335,13 @@ function weiter() {
 @keyframes satz-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes nr-pop { 0% { transform: scale(0.3); } 60% { transform: scale(1.25); } }
 @keyframes holz-pop { 0% { transform: scale(0.8); } 55% { transform: scale(1.18); } }
-@keyframes bogen-zeichnen { to { stroke-dashoffset: 0; } }
-@keyframes sprung-rein { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes band-rein { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes stueck-pop { 0% { transform: scale(0.85); } 60% { transform: scale(1.06); } }
+@keyframes wackeln { 0%, 100% { translate: 0; } 25% { translate: -6px; } 75% { translate: 6px; } }
 @keyframes bereit { 0% { transform: scale(0.92); } 55% { transform: scale(1.07); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .er__karte, .nr, .er__meldung, .holz--neu, .zaehler, .s__sprung { animation: none; }
-  .s__bogen--zweit { animation: none; stroke-dashoffset: 0; }
-  .s__sprung--zweit { animation: none; opacity: 1; }
+  .er__karte, .nr, .er__meldung, .holz--neu, .zaehler__zahl, .band, .band__zahl { animation: none; }
 }
 
 @media (max-width: 760px) {
@@ -333,7 +349,11 @@ function weiter() {
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
   .er__buehne { height: 250px; }
-  .paar { gap: 16px; }
+  .paar { gap: 22px; }
+  .zaehler { right: -14px; width: 46px; height: 46px; font-size: 24px; top: -30px; }
+  .eingabe { width: 84px; height: 66px; font-size: 40px; }
+  .eingabe--strahl { width: 64px; height: 36px; font-size: 24px; }
+  .frage__name { font-size: 22px; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }
   .zurueck { height: 56px; }
   .er__fuss { flex-wrap: wrap; justify-content: stretch; }
