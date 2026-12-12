@@ -7288,41 +7288,87 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(v),
     })
   }
-  const vorsatz = 'Das n ist die Zahl der Stifte in einer Schachtel.'
-  // leicht: nur Schachteln
-  const leichtFragen = ['Wie schreibt man die Stifte in allen Schachteln kurz?', 'Welcher Term passt zu allen Stiften?', 'Wie viele Stifte sind es zusammen? Schreibe es als Term.']
-  for (let k = 2; k <= 5; k++) leichtFragen.forEach((f, t) => {
-    bau(`term-lesen-leicht-${k}-${t + 1}`, 1, `${vorsatz} ${f}`, k, 0, [
-      { text: `${k}n`, feedback: `${k} Schachteln mit je n Stiften: ${k}n.` },
-      { text: `n+${k}`, feedback: `n+${k} wären eine Schachtel und ${k} einzelne Stifte. Hier sind es ${k} Schachteln.` },
-      { text: `n−${k}`, feedback: 'Es wird nichts weggenommen. Alle Stifte werden zusammengezählt.' },
-      { text: `${k}n+${k}`, feedback: 'Hier liegen keine einzelnen Stifte. Es gibt nur Schachteln.' },
-      { text: `${k + 1}n`, feedback: `Zähle die Schachteln: Es sind ${k}, nicht ${k + 1}.` },
-    ], ['Zähle die Schachteln. Das ist die Zahl vor dem n.', 'In jeder Schachtel liegen n Stifte.', `Bei ${k} Schachteln: ${Array(k).fill('n').join('+')}.`], k + t)
-  })
-  // mittel: Schachteln und einzelne Stifte
-  const mittelFragen = ['Welcher Term passt zu allen Stiften?', 'Wie schreibt man alle Stifte zusammen kurz?']
-  for (let k = 2; k <= 4; k++) for (let r = 1; r <= 5; r++) mittelFragen.forEach((f, t) => {
-    if (k === r) return
-    bau(`term-lesen-mittel-${k}-${r}-${t + 1}`, 2, `${vorsatz} ${f}`, k, r, [
-      { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${r} einzelne Stifte: +${r}.` },
-      { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k} Schachteln, nicht ${r}.` },
-      { text: `${k + r}n`, feedback: `${k + r}n wären ${k + r} Schachteln. Die ${r} einzelnen Stifte liegen nicht in Schachteln.` },
-      { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${k} Schachteln.` },
-      { text: `${k * r}n`, feedback: 'Die einzelnen Stifte werden nicht mit n verrechnet. Sie kommen nur dazu.' },
-    ], ['Zähle zuerst die Schachteln. Das ist die Zahl vor dem n.', 'Einzelne Stifte kommen mit + dazu.', `${k} Schachteln: ${k}n. Dazu ${r} einzelne Stifte.`], k + r + t)
-  })
-  // schwer: nur der Term, die Bedeutung in Worten
-  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) {
+  const stifteWort = (x: number) => (x === 1 ? '1 einzelner Stift' : `${x} einzelne Stifte`)
+  /** Ein Wertfehler bei Eingabeaufgaben */
+  const eingabe = (id: string, schw: Schwierigkeit, frage: string, etikett: string, wert: number, fehler: { wert: number; text: string }[], weg: string, hinweise: string[], v: number) => {
+    ergebnis.push(schwerZahl({ id, vorlage: 'term-lesen', schw, themaId, stufe, frage, etikett, wert, fehler: fehler.filter((f) => f.wert > 0), weg, hinweise, erklaerung: erklaerung(v) }))
+  }
+
+  // leicht: mit Bild, Schachteln und einzelne Stifte, Auswahl
+  let z = 0
+  for (let k = 3; k <= 7; k++) for (let r = 2; r <= 9; r++) {
     if (k === r) continue
-    const richtig = `${k} Schachteln mit je n Stiften und ${r} einzelne${r === 1 ? 'r' : ''} Stift${r === 1 ? '' : 'e'}`
-    bau(`term-lesen-schwer-${k}-${r}`, 3, `${vorsatz} Was bedeutet ${k}n+${r}?`, k, null, [
-      { text: richtig, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${r} einzelne Stifte dazu.` },
-      { text: `${k} Schachteln und n einzelne Stifte`, feedback: 'Das n steht für die Stifte in einer Schachtel. Die einzelnen Stifte zählen die Zahl nach dem +.' },
-      { text: `n Schachteln mit je ${k} Stiften und ${r} einzelne`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}. In jeder liegen n Stifte.` },
-      { text: `${k + r} Schachteln mit je n Stiften`, feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
-      { text: `${k} Schachteln mit je n+${r} Stiften`, feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
-    ], ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n: ${k} Schachteln mit je n Stiften.`], k * 7 + r)
+    z++
+    if (z % 4 === 0) continue
+    bau(`term-lesen-leicht-${k}-${r}`, 1, 'Welcher Term passt zu allen Stiften?', k, r, [
+      { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${stifteWort(r)}: +${r}.` },
+      { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+      { text: `${k + r}n`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
+      { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${k} Schachteln.` },
+      { text: `${k}n−${r}`, feedback: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+    ], ['Zähle zuerst die Schachteln. Das ist die Zahl vor dem n.', 'Einzelne Stifte kommen mit + dazu.', `${k} Schachteln: ${k}n. Dazu ${stifteWort(r)}.`], k + r)
+  }
+
+  // mittel: ohne Bild. Eingabe (Schachteln, einzelne Stifte) und Auswahl «Was bedeutet …?»
+  z = 0
+  for (let k = 4; k <= 9; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    z++
+    if (z % 3 === 0) {
+      eingabe(`term-lesen-mittel-schachteln-${k}-${r}`, 2, `Im Term ${k}n+${r} sind n die Stifte in einer Schachtel. Wie viele Schachteln sind es?`, 'Schachteln:', k, [
+        { wert: r, text: `${r} sind die einzelnen Stifte. Die Schachteln zählt die Zahl vor dem n.` },
+        { wert: k + r, text: 'Schachteln und einzelne Stifte werden nicht zusammengezählt.' },
+        { wert: 1, text: 'Das n steht für die Stifte in einer Schachtel, nicht für die Schachteln.' },
+      ], `In ${k}n+${r} zählt die Zahl vor dem n die Schachteln: ${k}.`, ['Das n steht für die Stifte in einer Schachtel.', 'Die Zahl vor dem n zählt die Schachteln.', `Lies ${k}n: Es sind ${k} Schachteln mit je n Stiften.`], k + r)
+    } else if (z % 3 === 1) {
+      eingabe(`term-lesen-mittel-einzelne-${k}-${r}`, 2, `Im Term ${k}n+${r} sind n die Stifte in einer Schachtel. Wie viele einzelne Stifte sind es?`, 'Einzelne:', r, [
+        { wert: k, text: `${k} sind die Schachteln. Die einzelnen Stifte stehen nach dem +.` },
+        { wert: k + r, text: 'Schachteln und einzelne Stifte werden nicht zusammengezählt.' },
+        { wert: k * r, text: 'Hier wird nicht malgenommen. Die einzelnen Stifte stehen nach dem +.' },
+      ], `In ${k}n+${r} steht nach dem + die Zahl der einzelnen Stifte: ${r}.`, ['Einzelne Stifte liegen nicht in einer Schachtel.', 'Sie stehen im Term nach dem +.', `Lies ${k}n+${r}: nach dem + steht eine Zahl.`], k + r + 1)
+    }
+    if (z % 2 === 0) {
+      const richtig = `${k} Schachteln mit je n Stiften und ${stifteWort(r)}`
+      bau(`term-lesen-mittel-wahl-${k}-${r}`, 2, `Was bedeutet ${k}n+${r}, wenn n die Stifte in einer Schachtel sind?`, k, null, [
+        { text: richtig, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${stifteWort(r)} dazu.` },
+        { text: `${r} Schachteln mit je n Stiften und ${stifteWort(k)}`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { text: `${k + r} Schachteln mit je n Stiften`, feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
+        { text: `${k} Schachteln mit je n+${r} Stiften`, feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
+        { text: `n Schachteln mit je ${k} Stiften und ${stifteWort(r)}`, feedback: `Das n steht für die Stifte in einer Schachtel, nicht für die Schachteln.` },
+      ], ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n: ${k} Schachteln mit je n Stiften.`], k * 3 + r)
+    }
+  }
+
+  // schwer: ohne Bild. Minus lesen, Satz mit vertauschter Reihenfolge, Fehler finden
+  z = 0
+  for (let k = 5; k <= 9; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    z++
+    if (z % 3 === 0) {
+      bau(`term-lesen-schwer-minus-${k}-${r}`, 3, `Was bedeutet ${k}n−${r}, wenn n die Stifte in einer Schachtel sind?`, k, null, [
+        { text: `${k} Schachteln mit je n Stiften, ${r} Stifte werden weggenommen`, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Das − ${r} heisst: ${r} Stifte kommen weg.` },
+        { text: `${k} Schachteln mit je n Stiften und ${stifteWort(r)}`, feedback: 'Das Minus heisst weggenommen. Dazukommen würde mit + stehen.' },
+        { text: `${r} Schachteln mit je n Stiften, ${k} Stifte werden weggenommen`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { text: `${k - r} Schachteln mit je n Stiften`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+        { text: `${k} Schachteln mit je n−${r} Stiften`, feedback: `In den Schachteln liegen n Stifte. Die ${r} werden ausserhalb weggenommen.` },
+      ], ['Die Zahl vor dem n zählt die Schachteln.', 'Ein Minus heisst: Es wird etwas weggenommen.', `${k}n: ${k} Schachteln. Dann ${r} Stifte weg.`], k + r * 2)
+    } else if (z % 3 === 1) {
+      bau(`term-lesen-schwer-reihenfolge-${k}-${r}`, 3, `${stifteWort(r)} und ${k} Schachteln mit je n Stiften. Welcher Term passt?`.replace(/^./, (c) => c.toUpperCase()), k, null, [
+        { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${stifteWort(r)}: +${r}.` },
+        { text: `${r}n+${k}`, feedback: `Die Reihenfolge im Satz ist nicht die im Term. Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { text: `${k + r}n`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
+        { text: `n+${k + r}`, feedback: `Es sind ${k} Schachteln, nicht nur eine.` },
+        { text: `${k}n−${r}`, feedback: 'Die einzelnen Stifte kommen dazu. Es wird nichts weggenommen.' },
+      ], ['Zähle die Schachteln. Das ist die Zahl vor dem n.', 'Die einzelnen Stifte kommen mit + dazu.', `Zuerst ${k}n, dann + ${r}.`], k * 2 + r)
+    } else {
+      bau(`term-lesen-schwer-fehler-${k}-${r}`, 3, `Tim sagt: ${k}n+${r} sind ${r} Schachteln und ${k} einzelne Stifte. Was stimmt?`, k, null, [
+        { text: `Nein, es sind ${k} Schachteln und ${r} einzelne Stifte`, feedback: 'Die Zahl vor dem n zählt die Schachteln. Die Zahl nach dem + zählt die einzelnen Stifte.' },
+        { text: 'Ja, das stimmt', feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+        { text: `Nein, es sind ${k + r} Schachteln`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln.` },
+        { text: `Nein, es sind ${k} einzelne Stifte und ${r} Schachteln`, feedback: 'Die Zahl vor dem n zählt die Schachteln, nicht die einzelnen Stifte.' },
+        { text: `Nein, es sind ${k} Schachteln mit je ${r} Stiften`, feedback: `In jeder Schachtel liegen n Stifte. Die ${r} sind einzelne Stifte.` },
+      ], ['Das n steht für die Stifte in einer Schachtel.', 'Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt die einzelnen Stifte.'], k + r * 3)
+    }
   }
   return ergebnis
 }
