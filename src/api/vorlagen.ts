@@ -7119,8 +7119,8 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ? `Es gilt n = ${n}. In der Schachtel sind ${n} Stifte.`
         : `${k} Schachteln mit je ${n} Stiften: ${k > 1 ? `${k} ⋅ ${n} = ${k * n}` : String(n)}.${r > 0 ? ` Dazu ${r} einzelne: ${k * n} + ${r} = ${wert}.` : ''}`,
       hinweise: k === 1 && r === 0
-        ? [`Das n ist die Zahl der Stifte in der Schachtel.`, 'Lies auf dem Schild, welche Zahl n ist.', `Auf dem Schild steht n = ${n}.`]
-        : [`In jeder Schachtel sind ${n} Stifte. Wie viele Schachteln sind es?`, `Zuerst die Stifte in den Schachteln: ${k} ⋅ ${n}.`, r > 0 ? `Dann kommen die ${r} einzelnen Stifte dazu.` : `Rechne ${k} ⋅ ${n}.`],
+        ? ['Was zeigt das Schild neben der Schachtel?', 'Das n ist die Zahl der Stifte in der Schachtel.', 'Lies die Zahl auf dem Schild ab.']
+        : ['Welche Stifte liegen in Schachteln, welche nicht?', `Zuerst die Stifte in den Schachteln: ${k} ⋅ ${n}.`, r > 0 ? `Dann kommen die ${r} einzelnen Stifte dazu.` : `Rechne ${k} ⋅ ${n}.`],
       erklaerung: erklaerung(v),
     }))
   }
@@ -7147,8 +7147,8 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ].filter((f) => f.wert > 0),
       weg: r > 0 ? `Zuerst ${gesamt} − ${r} = ${gesamt - r} Stifte in den Schachteln. Dann ${gesamt - r} : ${k} = ${n}.` : `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}.`,
       hinweise: r > 0
-        ? [`Die ${r} einzelnen Stifte liegen nicht in den Schachteln.`, `Ziehe zuerst die ${r} einzelnen Stifte ab: ${gesamt} − ${r}.`, `Verteile den Rest auf ${k} Schachteln.`]
-        : [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+        ? ['Welche Stifte liegen in den Schachteln, welche nicht?', `Die ${r} einzelnen Stifte gehören nicht zu den Schachteln. Ziehe sie zuerst ab.`, `Verteile den Rest auf ${k} Schachteln.`]
+        : ['Was ist in jeder Schachtel gleich?', `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, 'Teile die Gesamtzahl durch die Zahl der Schachteln.'],
       erklaerung: erklaerung(v),
     }))
   }
@@ -7200,7 +7200,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { wert: k + n - w, text: `Rechne ${k} ⋅ ${n}: ${k} Schachteln mit je ${n} Stiften.` },
       ],
       weg: `${k} ⋅ ${n} = ${k * n} Stifte. Davon ${w} verschenkt: ${k * n} − ${w} = ${wert}.`,
-      hinweise: [`Wie viele Stifte liegen am Anfang in den ${k} Schachteln?`, `Zuerst ${k} ⋅ ${n}.`, `Davon ziehst du ${w} ab.`],
+      hinweise: ['Wie viele Stifte liegen am Anfang in den Schachteln?', 'Rechne zuerst Schachteln ⋅ Stifte pro Schachtel.', `Davon ziehst du ${w} ab.`],
       erklaerung: erklaerung(k + w + n),
     }))
   }
@@ -7240,8 +7240,8 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       richtig: gemischt.findIndex((a) => a === richtig),
       mischen: false,
       hinweise: r > 0
-        ? [`Die ${r} einzelnen Stifte liegen nicht in den Schachteln.`, `Ziehe zuerst ab: ${gesamt} − ${r}.`, `Verteile den Rest auf ${k} Schachteln.`]
-        : [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+        ? ['Welche Stifte liegen in den Schachteln, welche nicht?', `Die ${r} einzelnen Stifte gehören nicht zu den Schachteln. Ziehe sie zuerst ab.`, `Verteile den Rest auf ${k} Schachteln.`]
+        : ['Was ist in jeder Schachtel gleich?', `Verteile die ${gesamt} Stifte auf ${k} Schachteln.`, 'Teile die Gesamtzahl durch die Zahl der Schachteln.'],
       erklaerung: erklaerung(k + r + n),
     })
   }
@@ -7339,13 +7339,13 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { wert: r, text: `${r} sind die einzelnen Stifte. Die Schachteln zählt die Zahl vor dem n.` },
         { wert: k + r, text: 'Schachteln und einzelne Stifte werden nicht zusammengezählt.' },
         { wert: 1, text: 'Das n steht für die Stifte in einer Schachtel, nicht für die Schachteln.' },
-      ], `In ${k}n+${r} zählt die Zahl vor dem n die Schachteln: ${k}.`, ['Das n steht für die Stifte in einer Schachtel.', 'Die Zahl vor dem n zählt die Schachteln.', `Lies ${k}n: Es sind ${k} Schachteln mit je n Stiften.`], k + r)
+      ], `In ${k}n+${r} zählt die Zahl vor dem n die Schachteln: ${k}.`, ['Was steht für die Stifte in einer Schachtel?', 'Die Zahl vor dem n zählt die Schachteln.', 'Schaue die Zahl direkt vor dem n an.'], k + r)
     } else if (z % 3 === 1) {
       eingabe(`term-lesen-mittel-einzelne-${k}-${r}`, 2, `Im Term ${k}n+${r} sind n die Stifte in einer Schachtel. Wie viele einzelne Stifte sind es?`, 'Einzelne:', r, [
         { wert: k, text: `${k} sind die Schachteln. Die einzelnen Stifte stehen nach dem +.` },
         { wert: k + r, text: 'Schachteln und einzelne Stifte werden nicht zusammengezählt.' },
         { wert: k * r, text: 'Hier wird nicht malgenommen. Die einzelnen Stifte stehen nach dem +.' },
-      ], `In ${k}n+${r} steht nach dem + die Zahl der einzelnen Stifte: ${r}.`, ['Einzelne Stifte liegen nicht in einer Schachtel.', 'Sie stehen im Term nach dem +.', `Lies ${k}n+${r}: nach dem + steht eine Zahl.`], k + r + 1)
+      ], `In ${k}n+${r} steht nach dem + die Zahl der einzelnen Stifte: ${r}.`, ['Welche Stifte liegen nicht in einer Schachtel?', 'Einzelne Stifte stehen im Term nach dem +.', 'Schaue die Zahl nach dem + an.'], k + r + 1)
     }
     if (k + r <= 10) {
       // Welche Zeichnung passt zum Term? Vier kleine Zeichnungen als Antworten
@@ -7369,7 +7369,7 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         antworten: gemischt,
         richtig: gemischt.findIndex((a) => a === optionen[0]),
         mischen: false,
-        hinweise: ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n+${r}: ${k} Schachteln und ${stifteWort(r)}.`],
+        hinweise: ['Was zählt die Zahl vor dem n?', 'Die Zahl nach dem + zählt einzelne Stifte.', 'Zähle in jeder Zeichnung die Schachteln und die einzelnen Stifte.'],
         erklaerung: erklaerung(k + r),
       })
     } else if (z % 4 === 1) {
@@ -7380,7 +7380,7 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { text: `${k + r} Schachteln mit je n Stiften`, feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
         { text: `${k} Schachteln mit je n+${r} Stiften`, feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
         { text: `n Schachteln mit je ${k} Stiften und ${stifteWort(r)}`, feedback: `Das n steht für die Stifte in einer Schachtel, nicht für die Schachteln.` },
-      ], ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n: ${k} Schachteln mit je n Stiften.`], k * 3 + r)
+      ], ['Was zählt die Zahl vor dem n?', 'Die Zahl nach dem + zählt einzelne Stifte.', 'Prüfe jede Antwort: Stimmen die Schachteln? Stimmen die einzelnen Stifte?'], k * 3 + r)
     }
   }
 
@@ -7396,7 +7396,7 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { text: `${r} Schachteln mit je n Stiften, ${k} Stifte werden weggenommen`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
         { text: `${k - r} Schachteln mit je n Stiften`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
         { text: `${k} Schachteln mit je n−${r} Stiften`, feedback: `In den Schachteln liegen n Stifte. Die ${r} werden ausserhalb weggenommen.` },
-      ], ['Die Zahl vor dem n zählt die Schachteln.', 'Ein Minus heisst: Es wird etwas weggenommen.', `${k}n: ${k} Schachteln. Dann ${r} Stifte weg.`], k + r * 2)
+      ], ['Was zählt die Zahl vor dem n?', 'Ein Minus heisst: Es wird etwas weggenommen.', 'Prüfe, was zuerst da ist und was dann wegkommt.'], k + r * 2)
     } else if (z % 3 === 1) {
       bau(`term-lesen-schwer-reihenfolge-${k}-${r}`, 3, `${stifteWort(r)} und ${k} Schachteln mit je n Stiften. Welcher Term passt?`.replace(/^./, (c) => c.toUpperCase()), k, null, [
         { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${stifteWort(r)}: +${r}.` },
@@ -7404,7 +7404,7 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { text: `${k + r}n`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
         { text: `n+${k + r}`, feedback: `Es sind ${k} Schachteln, nicht nur eine.` },
         { text: `${k}n−${r}`, feedback: 'Die einzelnen Stifte kommen dazu. Es wird nichts weggenommen.' },
-      ], ['Zähle die Schachteln. Das ist die Zahl vor dem n.', 'Die einzelnen Stifte kommen mit + dazu.', `Zuerst ${k}n, dann + ${r}.`], k * 2 + r)
+      ], ['Was zählt die Zahl vor dem n?', 'Die einzelnen Stifte kommen mit + dazu.', 'Prüfe, welche Zahl vor dem n steht und welche nach dem +.'], k * 2 + r)
     } else {
       bau(`term-lesen-schwer-fehler-${k}-${r}`, 3, `Tim sagt: ${k}n+${r} sind ${r} Schachteln und ${k} einzelne Stifte. Was stimmt?`, k, null, [
         { text: `Nein, es sind ${k} Schachteln und ${r} einzelne Stifte`, feedback: 'Die Zahl vor dem n zählt die Schachteln. Die Zahl nach dem + zählt die einzelnen Stifte.' },
@@ -7412,7 +7412,7 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { text: `Nein, es sind ${k + r} Schachteln`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln.` },
         { text: `Nein, es sind ${k} einzelne Stifte und ${r} Schachteln`, feedback: 'Die Zahl vor dem n zählt die Schachteln, nicht die einzelnen Stifte.' },
         { text: `Nein, es sind ${k} Schachteln mit je ${r} Stiften`, feedback: `In jeder Schachtel liegen n Stifte. Die ${r} sind einzelne Stifte.` },
-      ], ['Das n steht für die Stifte in einer Schachtel.', 'Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt die einzelnen Stifte.'], k + r * 3)
+      ], ['Was steht für die Stifte in einer Schachtel?', 'Die Zahl vor dem n zählt die Schachteln.', 'Prüfe, was Tim vertauscht hat.'], k + r * 3)
     }
   }
   return ergebnis
@@ -7493,7 +7493,9 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(v),
     })
   }
-  const hinweisSchachteln = 'Zähle die Schachteln. Das ist die Zahl vor dem n.'
+  const hinweisSchachteln = 'Was zählt die Zahl vor dem n?'
+  const hinweisSchreibe = 'Schreibe zuerst die Schachteln, dann die einzelnen Stifte.'
+  const hinweisSchreibeMinus = 'Schreibe zuerst die Schachteln, dann was wegkommt.'
   const hinweisMinus = 'Was weggenommen wird, steht mit −.'
   /** Falsche Terme zu «k Schachteln, dazu r Stifte» */
   const fehlerPlus = (k: number, r: number) => [
@@ -7528,7 +7530,7 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     if (k === r) continue
     const name = namen[(k + r) % namen.length]
     bau(`satz-term-leicht-${k}-${r}`, 1, `${name} hat ${schachteln(k)} und ${einzelne(r)}. Welcher Term passt?`, { anzahl: k, lose: r }, optPlus(k, r, true),
-      [hinweisSchachteln, `Einzelne Stifte kommen mit + dazu.`, `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}.`], k + r)
+      [hinweisSchachteln, `Einzelne Stifte kommen mit + dazu.`, hinweisSchreibe], k + r)
   }
 
   // mittel: Term schreiben (mit Bild), anderes Wort («kommen dazu», ohne Bild) und Auswahl ohne Bild
@@ -7537,7 +7539,7 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     if (k === r) continue
     const name = namen[(k * 2 + r) % namen.length]
     eingabeTerm(`satz-term-mittel-bild-${k}-${r}`, 2, `${name} hat ${schachteln(k)} und ${einzelne(r)}. Schreibe es als Term.`, { anzahl: k, lose: r }, `${k}n+${r}`, fehlerPlus(k, r),
-      `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, 'Einzelne Stifte kommen mit + dazu.', `Zuerst ${k}n, dann + ${r}.`], k + r)
+      `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, 'Einzelne Stifte kommen mit + dazu.', hinweisSchreibe], k + r)
   }
   for (let k = 4; k <= 9; k++) for (let r = 2; r <= 9; r++) {
     if (k === r) continue
@@ -7546,10 +7548,10 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     if (z % 2 === 0) {
       const frage = z % 4 === 0 ? `Zu ${schachteln(k)} kommen ${stifte(r)} dazu. Schreibe es als Term.` : `${name} hat ${schachteln(k)} und bekommt ${stifte(r)} dazu. Schreibe es als Term.`
       eingabeTerm(`satz-term-mittel-text-${k}-${r}`, 2, frage, null, `${k}n+${r}`, fehlerPlus(k, r),
-        `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, `Was dazukommt, steht mit +.`, `Zuerst ${k}n, dann + ${r}.`], k + r)
+        `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, `Was dazukommt, steht mit +.`, hinweisSchreibe], k + r)
     } else {
       bau(`satz-term-mittel-wahl-${k}-${r}`, 2, `${name} legt ${schachteln(k)} hin. Dazu kommen ${stifte(r)}. Welcher Term passt?`, null, optPlus(k, r, false),
-        [hinweisSchachteln, 'Was dazukommt, steht mit +.', `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}.`], k + r + 1)
+        [hinweisSchachteln, 'Was dazukommt, steht mit +.', hinweisSchreibe], k + r + 1)
     }
   }
 
@@ -7557,14 +7559,14 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (let k = 5; k <= 9; k++) for (let w = 2; w < k && w <= 9; w++) {
     const name = namen[(k + w * 3) % namen.length]
     eingabeTerm(`satz-term-schwer-eingabe-${k}-${w}`, 3, `${name} hat ${schachteln(k)} und verschenkt ${stifte(w)}. Schreibe es als Term.`, null, `${k}n−${w}`, fehlerMinus(k, w),
-      `${schachteln(k)}: ${k}n. ${stifte(w)} weg: −${w}. Das gibt ${k}n−${w}.`, [hinweisSchachteln, hinweisMinus, `Zuerst ${k}n, dann − ${w}.`], k + w)
+      `${schachteln(k)}: ${k}n. ${stifte(w)} weg: −${w}. Das gibt ${k}n−${w}.`, [hinweisSchachteln, hinweisMinus, hinweisSchreibeMinus], k + w)
     bau(`satz-term-schwer-weg-${k}-${w}`, 3, `${name} hat ${schachteln(k)} und nimmt ${stifte(w)} weg. Welcher Term passt?`, null, [
       { text: `${k}n−${w}`, feedback: `${schachteln(k)}: ${k}n. ${stifte(w)} werden weggenommen: −${w}.` },
       { text: `${k}n+${w}`, feedback: 'Die Stifte werden weggenommen. Dazu gehört −.' },
       { text: `${w}n−${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
       { text: `${k - w}n`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
       { text: `n−${k + w}`, feedback: `Es sind ${schachteln(k)}, nicht nur eine.` },
-    ], [hinweisSchachteln, hinweisMinus, `Zuerst ${k}n, dann − ${w}.`], k * 2 + w)
+    ], [hinweisSchachteln, hinweisMinus, hinweisSchreibeMinus], k * 2 + w)
     const satz = (a: number, b: number, wort: string) => `${schachteln(a)}, ${stifte(b)} ${wort}`
     bau(`satz-term-schwer-satz-${k}-${w}`, 3, `Welcher Satz passt zu ${k}n−${w}?`, null, [
       { text: satz(k, w, 'werden weggenommen'), feedback: `${k}n sind ${schachteln(k)} mit je n Stiften. Das − ${w} heisst: ${stifte(w)} kommen weg.` },
@@ -7572,7 +7574,7 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       { text: satz(w, k, 'werden weggenommen'), feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
       { text: schachteln(k - w), feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
       { text: `${schachteln(k)} mit je ${stifte(w)}`, feedback: `In jeder Schachtel liegen n Stifte. Die ${w} werden weggenommen.` },
-    ], ['Die Zahl vor dem n zählt die Schachteln.', hinweisMinus, `${k}n: ${schachteln(k)}. Dann − ${w}.`], k + w * 2)
+    ], ['Die Zahl vor dem n zählt die Schachteln.', hinweisMinus, 'Prüfe, was zuerst da ist und was weggenommen wird.'], k + w * 2)
   }
   return ergebnis
 }
@@ -7628,8 +7630,8 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       : art === 'minus' ? `${k} ⋅ ${n} = ${k * n}. Davon ${r} weg: ${k * n} − ${r} = ${wert}.`
       : `${k} ⋅ ${n} = ${k * n}. Dazu ${n}: ${k * n} + ${n} = ${wert}.`
     const hinweise = art === 'kn'
-      ? ['Setze die Zahl für n ein.', `${k}n heisst ${k} ⋅ n.`, `Rechne ${k} ⋅ ${n}.`]
-      : ['Setze die Zahl für n ein.', `Zuerst die Schachteln: ${k} ⋅ ${n}. Dann ${art === 'minus' ? 'das Weg' : 'das Dazu'}.`, `${k} ⋅ ${n} = ${k * n}. ${art === 'minus' ? `Davon ${stifte(r)} weg.` : art === 'plus' ? `Dazu ${r}.` : `Dazu ${n}.`}`]
+      ? [`Was bedeutet ${k}n ausgeschrieben?`, `${k}n heisst ${k} ⋅ n. Setze die Zahl für n ein.`, 'Rechne die Zahl mal die Zahl, die du für n eingesetzt hast.']
+      : [`Was bedeutet ${k}n ausgeschrieben?`, `Zuerst die Schachteln: ${k} ⋅ ${n}. Dann ${art === 'minus' ? 'das Weg' : 'das Dazu'}.`, `Rechne zuerst ${k} ⋅ ${n}. ${art === 'minus' ? `Davon ${stifte(r)} weg.` : art === 'plus' ? `Dazu ${r}.` : 'Dazu kommt noch ein n.'}`]
     ergebnis.push(schwerZahl({
       id,
       vorlage: 'einsetzen',
@@ -7691,7 +7693,7 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       antworten: gemischt,
       richtig: gemischt.findIndex((x) => x === optionen[0]),
       mischen: false,
-      hinweise: ['Setze für n die Zahl ein.', 'Rechne jeden Term aus. Rechne zuerst das Mal.', `Der richtige Term gibt ${gesucht}.`],
+      hinweise: ['Was machst du mit der Zahl für n?', 'Setze die Zahl in jedem Term für n ein. Rechne zuerst das Mal.', 'Vergleiche jedes Ergebnis mit dem gesuchten Wert.'],
       erklaerung: erklaerung(k + n + r),
     })
   }
@@ -7735,7 +7737,7 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       antworten: gemischt,
       richtig: gemischt.findIndex((x) => x === optionen[0]),
       mischen: false,
-      hinweise: ['Setze für n die Zahl ein.', `Rechne zuerst ${k} ⋅ ${n}.`, `Dann kommen ${r} dazu.`],
+      hinweise: ['Was machst du mit der Zahl für n?', `Rechne zuerst ${k} ⋅ ${n}.`, 'Vergleiche dein Ergebnis mit Tims Ergebnis.'],
       erklaerung: erklaerung(k + n + r),
     })
   }
