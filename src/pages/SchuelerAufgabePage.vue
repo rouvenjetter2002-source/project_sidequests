@@ -16,6 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
@@ -202,7 +203,7 @@ watch(versuchRueck, async (t) => {
   const el = document.querySelector<HTMLElement>('.versuch')
   el?.scrollIntoView({ block: 'nearest', behavior: bewegungAus() ? 'auto' : 'smooth' })
 })
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || !!aufgabe.value?.tabelle || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
@@ -212,6 +213,13 @@ const ordnenMarken = ref<boolean[] | null>(null)
 const ordnenZug = ref(false)
 const ordnenWartet = ref(false)
 const ordnenFertig = computed(() => !!aufgabe.value?.ordnen && ordnenWahl.value.length === aufgabe.value.ordnen.karten.length && !ordnenWahl.value.includes(-1))
+/** Tabelle-Aufgabe: was in den Zellen steht und welche Zellen nach dem Prüfen stimmen */
+const tabEin = ref<string[]>([])
+const tabMarken = ref<('' | 'richtig' | 'falsch')[]>([])
+const tabBereit = computed(() => {
+  const t = aufgabe.value?.tabelle
+  return !!t && t.gegeben.every((g, i) => g || (tabEin.value[i] ?? '') !== '')
+})
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
 const eingabeZahl = ref('')
 const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
@@ -406,6 +414,8 @@ function neueAufgabe() {
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
   gelegt.value = Array(aufgabe.value?.legen ? hoelzchenPlaetze(aufgabe.value.legen.form, aufgabe.value.legen.n + 1).length : 0).fill(false)
   gelegtFalsch.value = undefined
+  tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
+  tabMarken.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
@@ -563,6 +573,28 @@ function nurZahlZeichen(e: Event) {
   eingabeFrei.value = t
   feldFrei.value = ''
   freiMeldung.value = ''
+}
+
+function tabelleTippen(i: number, text: string) {
+  tabEin.value = tabEin.value.map((x, k) => (k === i ? text : x))
+  tabMarken.value = tabMarken.value.map((x, k) => (k === i ? '' : x))
+}
+
+/** «Prüfen» bei «Tabelle ausfüllen»: nur ein Versuch. Falsche Zellen werden rot und zeigen die richtige Zahl. */
+function pruefenTabelle(quelle: HTMLElement | null) {
+  const t = aufgabe.value?.tabelle
+  if (!t || phase.value !== 'frage' || !tabBereit.value) return
+  const falsch = t.figuren.map((_, i) => !t.gegeben[i] && Number(tabEin.value[i]) !== t.werte[i])
+  tabMarken.value = t.figuren.map((_, i) => (t.gegeben[i] ? '' : falsch[i] ? 'falsch' : 'richtig'))
+  const erste = falsch.indexOf(true)
+  if (erste < 0) {
+    antworten(0, quelle)
+    return
+  }
+  const eingetippt = Number(tabEin.value[erste])
+  versuchRueck.value = t.fehler[erste].find((f) => f.wert === eingetippt)?.text ?? t.allgemein[erste]
+  tabEin.value = tabEin.value.map((x, i) => (falsch[i] ? String(t.werte[i]) : x))
+  antworten(1, quelle)
 }
 
 /** Eine der 8 weiteren Aufgabenarten wurde geprüft (nur ein Versuch) */
@@ -979,6 +1011,7 @@ function taste(e: KeyboardEvent) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
     }
+    if (aufgabe.value.tabelle) return
     if (aufgabe.value.legen) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenLegen(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -1024,6 +1057,7 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.eigeneArt) return gewaehlt.value === a.richtig ? '' : versuchRueck.value
+  if (a.tabelle) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].feedback}`
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
@@ -1143,6 +1177,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
         <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+      </div>
+
+      <div v-else-if="aufgabe.tabelle" class="eingabe eingabe--tabelle">
+        <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <TabelleEingabe :figuren="aufgabe.tabelle.figuren" :werte="aufgabe.tabelle.werte" :gegeben="aufgabe.tabelle.gegeben" :eingaben="tabEin" :marken="tabMarken" :gesperrt="phase !== 'frage'" @eingabe="tabelleTippen" @enter="pruefenTabelle(null)" />
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
@@ -1894,6 +1934,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
+.eingabe--tabelle { flex-direction: column; align-items: center; gap: 18px; margin-top: 12px; }
 .eingabe--zahl.eingabe--folge { flex-wrap: wrap; justify-content: center; }
 .zahl-folge { flex: 1 1 100%; }
 .zahl-strahl { flex: 1 1 100%; }

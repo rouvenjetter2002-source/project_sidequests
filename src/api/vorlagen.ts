@@ -6340,6 +6340,75 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
   return ergebnis
 }
 
+/** Tabelle ausfüllen (Lernziel 1.3, Eingabe): Das Kind trägt die fehlenden Hölzchenzahlen in eine Tabelle ein (Figur → Hölzchen).
+ *  Leicht: 3 Figuren sind gezeichnet, die Tabelle geht bis Figur 5. Mittel: 2 Figuren gezeichnet, Lücken auch vorne und in der Mitte.
+ *  Schwer: nur im Text («Figur 2 hat 8 Hölzchen. Bei jeder neuen Figur kommen 3 dazu.»), die Tabelle geht bis Figur 8 bis 10. */
+export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; von: number; bis: number; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], von: 1, bis: 5 }, { schw: 1, zeige: [2, 3, 4], von: 1, bis: 5 },
+    { schw: 2, zeige: [2, 3], von: 1, bis: 6 }, { schw: 2, zeige: [3, 4], von: 1, bis: 6 }, { schw: 2, zeige: [2, 4], von: 1, bis: 6 },
+    { schw: 3, zeige: [2], von: 1, bis: 8, text: true }, { schw: 3, zeige: [3], von: 1, bis: 9, text: true }, { schw: 3, zeige: [4], von: 2, bis: 10, text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, von, bis, text }, v) => {
+      const figuren = Array.from({ length: bis - von + 1 }, (_, i) => von + i)
+      const werte = figuren.map(H)
+      /* Gegeben sind die gezeichneten Figuren, bei den Bild-Aufgaben ohne die letzte der Leicht-Aufgaben (sie wird im Bild gezählt) */
+      const gegeben = figuren.map((f) => (zeige.includes(f) && !(schw === 1 && f === zeige[zeige.length - 1])) || (text === true && f === zeige[0]))
+      const leere = figuren.filter((_, i) => !gegeben[i])
+      const fehler = figuren.map((f, i) => {
+        const liste: { wert: number; text: string }[] = []
+        if (gegeben[i]) return liste
+        const links = f > 1 ? H(f - 1) : null
+        const rechts = H(f + 1)
+        const nahe = zeige[0]
+        const vorne = f < nahe
+        liste.push({ wert: z, text: vorne ? `Das sind nur die neuen Hölzchen. Figur ${f} hat mehr Hölzchen als ${z}.` : `Das sind nur die neuen Hölzchen. In Figur ${f} liegen schon alle von Figur ${f - 1}, dazu kommen ${z}.` })
+        liste.push({ wert: f, text: 'Hier steht, wie viele Hölzchen die Figur hat, nicht ihre Nummer.' })
+        if (links !== null && !vorne) liste.push({ wert: links, text: `Figur ${f} hat mehr Hölzchen als Figur ${f - 1}.` })
+        if (vorne) liste.push({ wert: rechts, text: `Figur ${f} hat weniger Hölzchen als Figur ${f + 1}.` }, { wert: rechts + z, text: `Nach links geht es zurück: Figur ${f} hat ${z} Hölzchen weniger als Figur ${f + 1}, es wird abgezogen.` })
+        if (links !== null && !vorne) liste.push({ wert: 2 * links, text: 'Es kommen immer gleich viele dazu, nicht doppelt so viele.' })
+        return liste.filter((x, k) => x.wert !== H(f) && liste.findIndex((y) => y.wert === x.wert) === k)
+      })
+      const allgemein = figuren.map((f) => (f < zeige[0] ? `Figur ${f} liegt vor Figur ${f + 1}. Rechne von Figur ${f + 1} aus zurück: Es sind immer ${z} Hölzchen weniger.` : `Rechne von Figur ${f - 1} aus weiter: Es kommen immer ${z} Hölzchen dazu.`))
+      const mini = andere[form]
+      const richtigText = figuren.map((f, i) => `Figur ${f}: ${werte[i]}`).join(', ')
+      const weg = leere.map((f) => (f < zeige[0] ? `Figur ${f}: ${H(f + 1)} − ${z} = ${H(f)}` : `Figur ${f}: ${H(f - 1)} + ${z} = ${H(f)}`)).join('. ') + '.'
+      const ersteLeere = leere[0]
+      const ersteVorne = ersteLeere < zeige[0]
+      ergebnis.push({
+        id: `tabelle-ausfuellen-${form}-${v + 1}`,
+        vorlage: 'tabelle-ausfuellen',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `Fülle die Tabelle aus. Figur ${zeige[0]} hat ${H(zeige[0])} Hölzchen. Bei jeder neuen Figur kommen ${z} Hölzchen dazu.` : 'Fülle die Tabelle aus.',
+        bild: null,
+        antworten: [{ text: richtigText, feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        tabelle: { figuren, werte, gegeben, fehler, allgemein },
+        hinweise: [
+          text ? 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu? Das steht im Text.' : 'Vergleiche zwei Figuren nebeneinander. Wie viele Hölzchen sind es mehr?',
+          'Von Figur zu Figur kommen immer gleich viele Hölzchen dazu. Nach rechts wird es mehr, nach links weniger.',
+          `Die erste leere Zelle ist Figur ${ersteLeere}. Sie liegt ${ersteVorne ? 'links' : 'rechts'} von Figur ${ersteVorne ? ersteLeere + 1 : ersteLeere - 1}. ${ersteVorne ? 'Nimm die neuen Hölzchen weg.' : 'Zähle die neuen Hölzchen dazu.'}`,
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(zeige[0]), schritt: z, vonFigur: zeige[0], anzahl: 3, kurz: true } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenTabelleMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return ergebnis
+}
+
 /** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
  *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
 export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {

@@ -481,6 +481,12 @@ export interface ErklaerungsHoelzchenRegelMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/** Erklärung zum Mitmachen für «Tabelle ausfüllen»: Figuren zählen und eintragen, das Muster erkennen. */
+export interface ErklaerungsHoelzchenTabelleMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -514,6 +520,8 @@ export interface Erklaerung {
   hoelzchenRueckMitmach?: ErklaerungsHoelzchenRueckMitmach
   /** Mitmach-Erklärung «Regel auswählen» */
   hoelzchenRegelMitmach?: ErklaerungsHoelzchenRegelMitmach
+  /** Mitmach-Erklärung «Tabelle ausfüllen» */
+  hoelzchenTabelleMitmach?: ErklaerungsHoelzchenTabelleMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -619,10 +627,24 @@ export interface Aufgabe {
   zahl?: AufgabeZahl
   /** Figur-legen-Aufgabe: Das Kind legt Hölzchen zur Figur n. «antworten» enthält nur die richtige Lösung als Text. */
   legen?: AufgabeLegen
+  /** Tabelle ausfüllen: Das Kind trägt die fehlenden Hölzchenzahlen in eine Tabelle ein. «antworten» enthält nur die richtige Tabelle als Text. */
+  tabelle?: AufgabeTabelle
   /** Hölzchen-Folge, die über dem Zahlenfeld gezeigt wird (bei Zahl-Aufgaben): Das Kind sagt die Hölzchenzahl der Figur n voraus */
   folge?: AufgabeLegen
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
   ohneLevel?: boolean
+}
+
+/** Tabelle ausfüllen: eine Spalte pro Figur. Gegebene Zahlen stehen schon da, die anderen tippt das Kind. */
+export interface AufgabeTabelle {
+  figuren: number[]
+  /** Die richtigen Hölzchenzahlen pro Spalte */
+  werte: number[]
+  /** true = steht schon in der Tabelle */
+  gegeben: boolean[]
+  /** Rückmeldung pro Spalte zu typischen Fehlern, sonst «allgemein» */
+  fehler: { wert: number; text: string }[][]
+  allgemein: string[]
 }
 
 /** Figur legen: Figur n der Folge wird aus Hölzchen gelegt. Zur Hilfe stehen die Figuren aus «zeige» oben. */
