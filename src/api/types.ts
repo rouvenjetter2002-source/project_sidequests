@@ -531,9 +531,9 @@ export interface ErklaerungsVergleichMitmach {
   frage: { a0: number; za: number; b0: number; zb: number }
 }
 
-/** Erklärung zum Mitmachen für «Schachtel mit n Stiften»: beispiel (n1, dann n2 auf dem Schild), verteilen (k Schachteln, n Stifte je Schachtel), frage (wie verteilen, für «Jetzt du!») */
+/** Erklärung zum Mitmachen für «Schachtel mit n Stiften»: beispiel (Karte 1: so viele Stifte liegen in der Schachtel), verteilen (Karte 2: k Schachteln mit je n Stiften, wie viele zusammen?), frage (Karte 3: k Schachteln, Gesamtzahl bekannt, n gesucht) */
 export interface ErklaerungsSchachtelMitmach {
-  beispiel: { n1: number; n2: number }
+  beispiel: { n1: number }
   verteilen: { k: number; n: number }
   frage: { k: number; n: number }
 }

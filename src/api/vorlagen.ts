@@ -7075,19 +7075,19 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   const mitmach: ErklaerungsSchachtelMitmach[] = [
-    { beispiel: { n1: 3, n2: 6 }, verteilen: { k: 3, n: 4 }, frage: { k: 3, n: 5 } },
-    { beispiel: { n1: 4, n2: 7 }, verteilen: { k: 3, n: 4 }, frage: { k: 2, n: 6 } },
-    { beispiel: { n1: 3, n2: 5 }, verteilen: { k: 3, n: 4 }, frage: { k: 4, n: 3 } },
+    { beispiel: { n1: 4 }, verteilen: { k: 3, n: 3 }, frage: { k: 3, n: 5 } },
+    { beispiel: { n1: 5 }, verteilen: { k: 2, n: 4 }, frage: { k: 2, n: 6 } },
+    { beispiel: { n1: 3 }, verteilen: { k: 3, n: 4 }, frage: { k: 4, n: 3 } },
   ]
   const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
     schachtelMitmach: mitmach[v % 3],
     schritte: [
       { titel: 'Was heisst n?', text: 'Das n ist die Zahl der Stifte in einer Schachtel.', bild: null },
-      { titel: 'n kann sich ändern', text: 'Mal sind es 3 Stifte, mal 6. Die Schachtel heisst immer n.', bild: null },
+      { titel: 'Mehrere Schachteln', text: 'Jede Schachtel hat n Stifte. Bei 3 Schachteln sind es 3 mal n Stifte.', bild: null },
     ],
     merkeTitel: 'Ein Buchstabe steht für eine Zahl',
     merkeBild: null,
-    merke: 'Das n ist eine Zahl. Sie kann sich ändern.',
+    merke: 'Das n ist eine Zahl. Sie steht für die Stifte in einer Schachtel.',
     kontrolle: null,
   })
   const ding = 'Stifte'

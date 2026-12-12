@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/* Erklärung zum Mitmachen für «Schachtel mit n Stiften» (4 Karten, mit Animation).
-   Karte 1: Das n ist die Zahl der Stifte. Das Kind öffnet die Schachtel, die Stifte fallen nacheinander hinein.
-   Karte 2: n kann sich ändern. Ein Tipp auf «Morgen» bringt neue Stifte in die Schachtel.
-   Karte 3: Mehrere Schachteln. Die Stifte werden reihum verteilt, dann tippt das Kind die Zahl in einer Schachtel.
-   Karte 4 («Jetzt du!»): Neue Aufgabe mit zwei Versuchen: erster Fehler = Tipp, zweiter = Lösung (die Stifte werden verteilt). */
+/* Erklärung zum Mitmachen für «Schachtel mit n Stiften» (3 Karten).
+   Karte 1: Die Stifte in der Schachtel zählen. Diese Zahl ist n.
+   Karte 2: Mehrere Schachteln mit je n Stiften: wie viele Stifte sind es zusammen?
+   Karte 3 («Jetzt du!»): Alle Stifte liegen lose, die Schachteln sind leer. n gesucht. Zwei Versuche: erster Fehler = Tipp,
+   zweiter = Lösung (die Stifte erscheinen in den Schachteln). */
 import { computed, ref } from 'vue'
 import type { ErklaerungsSchachtelMitmach } from '../../api'
 import SchachtelBild from './SchachtelBild.vue'
@@ -11,19 +11,15 @@ import SchachtelBild from './SchachtelBild.vue'
 const props = defineProps<{ daten: ErklaerungsSchachtelMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
-const ANZAHL = 4
+const ANZAHL = 3
 const schritt = ref(0)
 const letzte = computed(() => schritt.value === ANZAHL - 1)
 const d = computed(() => props.daten)
 
 interface Stand { eingabe: string; fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }
-const stand = ref<Stand[]>([0, 1, 2, 3].map(() => ({ eingabe: '', fehler: 0, fertig: 'offen', meldung: '' })))
+const stand = ref<Stand[]>([0, 1, 2].map(() => ({ eingabe: '', fehler: 0, fertig: 'offen', meldung: '' })))
 const aktuell = computed(() => stand.value[schritt.value])
-/** Karte 1 und 2: ein Knopf. Karte 3: erst verteilen, dann tippen. */
-const getan = ref<boolean[]>([false, false, false, false])
-const mitEingabe = computed(() => schritt.value >= 2)
-const eingabeDa = computed(() => schritt.value === 3 || (schritt.value === 2 && getan.value[2]))
-const gesucht = computed(() => (schritt.value === 2 ? d.value.verteilen.n : d.value.frage.n))
+const gesucht = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? d.value.verteilen.k * d.value.verteilen.n : d.value.frage.n))
 
 function nurZiffern(e: Event) {
   const el = e.target as HTMLInputElement
@@ -37,34 +33,31 @@ function pruefen() {
   if (v === gesucht.value) { s.fertig = 'richtig'; s.meldung = ''; return }
   s.fehler += 1
   if (s.fehler >= 2) { s.eingabe = String(gesucht.value); s.fertig = 'loesung'; s.meldung = ''; return }
-  const f = schritt.value === 2 ? d.value.verteilen : d.value.frage
-  const T = f.k * f.n
-  s.meldung = v === T ? `${T} sind alle Stifte zusammen. Gesucht ist n, die Zahl in einer Schachtel.` : `Verteile die ${T} Stifte gleichmässig auf ${f.k} Schachteln.`
+  const { verteilen: vt, frage: f } = d.value
+  if (schritt.value === 0) s.meldung = 'Zähle die Stifte in der Schachtel.'
+  else if (schritt.value === 1) s.meldung = v === vt.n ? `Das sind die Stifte in 1 Schachtel. Es sind ${vt.k} Schachteln.` : `Rechne ${vt.k} ⋅ ${vt.n}: ${vt.k} Schachteln mit je ${vt.n} Stiften.`
+  else s.meldung = v === f.k * f.n ? `${f.k * f.n} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` : `Verteile die ${f.k * f.n} Stifte gleichmässig auf ${f.k} Schachteln.`
 }
-function tun() { getan.value[schritt.value] = true }
 
-const geloest = computed(() => (mitEingabe.value ? aktuell.value.fertig !== 'offen' : getan.value[schritt.value]))
+const geloest = computed(() => aktuell.value.fertig !== 'offen')
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
 const fehlerText = computed(() => (aktuell.value.fertig === 'offen' ? aktuell.value.meldung : ''))
-const titel = computed(() => (['Was heisst n?', 'n kann sich ändern', 'Mehrere Schachteln', 'Jetzt du!'])[schritt.value])
+const titel = computed(() => (['Was heisst n?', 'Mehrere Schachteln', 'Jetzt du!'])[schritt.value])
 const satz = computed(() => {
   const { beispiel: b, verteilen: v, frage: f } = d.value
-  const T = v.k * v.n
   switch (schritt.value) {
-    case 0: return getan.value[0] ? `Jetzt sieht man es: In der Schachtel liegen ${b.n1} Stifte. Das n ist die Zahl der Stifte. Hier gilt n = ${b.n1}.` : 'Die Schachtel ist zu. Wie viele Stifte liegen drin? Das weiss man noch nicht. Darum steht auf der Schachtel das n.'
-    case 1: return getan.value[1] ? `Jetzt gilt n = ${b.n2}. Die Schachtel heisst immer noch n. Nur die Zahl ist neu.` : `Heute gilt n = ${b.n1}. Morgen liegen andere Stifte in der Schachtel.`
-    case 2: return geloest.value ? `${T} : ${v.k} = ${v.n}. Also ist n = ${v.n}.` : getan.value[2] ? `Jetzt liegen in jeder Schachtel gleich viele Stifte. Wie viele sind es in 1 Schachtel? Das ist n.` : `Hier stehen ${v.k} Schachteln mit zusammen ${T} Stiften. In jeder liegen gleich viele. Verteile die Stifte.`
-    default: return geloest.value ? `${f.k * f.n} : ${f.k} = ${f.n}. Also ist n = ${f.n}.` : `Hier stehen ${f.k} Schachteln mit zusammen ${f.k * f.n} Stiften. Wie gross ist n?`
+    case 0: return geloest.value ? `In der Schachtel liegen ${b.n1} Stifte. Also ist n = ${b.n1}.` : 'Das n ist die Zahl der Stifte in der Schachtel. Zähle die Stifte. Wie gross ist n?'
+    case 1: return geloest.value ? `${v.k} ⋅ ${v.n} = ${v.k * v.n}. Es sind ${v.k * v.n} Stifte.` : `In jeder Schachtel liegen n Stifte. Hier ist n\u00a0=\u00a0${v.n}. Wie viele Stifte sind es in ${v.k} Schachteln?`
+    default: return geloest.value ? `${f.k * f.n} : ${f.k} = ${f.n}. Also ist n = ${f.n}.` : `${f.k} Schachteln, in jeder liegen n Stifte. Zusammen sind es ${f.k * f.n} Stifte. Wie gross ist n?`
   }
 })
-const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Schachtel öffnen».' : schritt.value === 1 ? 'Tippe auf «Morgen».' : schritt.value === 2 && !getan.value[2] ? 'Tippe auf «Stifte verteilen».' : 'Trage die Zahl ein und tippe auf «Prüfen».'))
-const knopf = computed(() => (schritt.value === 0 ? 'Schachtel öffnen' : schritt.value === 1 ? 'Morgen' : 'Stifte verteilen'))
-const zeigeKnopf = computed(() => (schritt.value < 2 || (schritt.value === 2 && !getan.value[2])) && !geloest.value)
-
-const anzahl = computed(() => (schritt.value === 2 ? d.value.verteilen.k : schritt.value === 3 ? d.value.frage.k : 1))
-const schild = computed(() => (schritt.value === 0 ? (getan.value[0] ? `n = ${d.value.beispiel.n1}` : undefined) : schritt.value === 1 ? `n = ${getan.value[1] ? d.value.beispiel.n2 : d.value.beispiel.n1}` : undefined))
-const offen = computed(() => schritt.value === 0 ? getan.value[0] : schritt.value === 1 ? true : schritt.value === 2 ? getan.value[2] : aktuell.value.fertig !== 'offen')
-const stifte = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? (getan.value[1] ? d.value.beispiel.n2 : d.value.beispiel.n1) : schritt.value === 2 ? d.value.verteilen.n : d.value.frage.n))
+const aufforderung = 'Trage die Zahl ein und tippe auf «Prüfen».'
+const etikett = computed(() => (schritt.value === 1 ? 'Stifte:' : 'n ='))
+const anzahl = computed(() => (schritt.value === 0 ? 1 : schritt.value === 1 ? d.value.verteilen.k : d.value.frage.k))
+const schild = computed(() => (schritt.value === 1 ? `n = ${d.value.verteilen.n}` : undefined))
+const offen = computed(() => schritt.value < 2 || geloest.value)
+const stifte = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? d.value.verteilen.n : d.value.frage.n))
+const lose = computed(() => (schritt.value === 2 && !geloest.value ? d.value.frage.k * d.value.frage.n : 0))
 
 function zurueck() { if (schritt.value > 0) schritt.value -= 1 }
 function weiter() {
@@ -93,11 +86,10 @@ function weiter() {
       </div>
 
       <div class="er__buehne">
-        <SchachtelBild klein :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" />
-        <button v-if="zeigeKnopf" type="button" class="pruefen aktion" @click="tun">{{ knopf }}</button>
-        <div v-if="mitEingabe && eingabeDa" class="rechnung">
-          <span class="rechnung__teil">n =</span>
-          <input class="eingabe" :class="{ 'eingabe--falsch': aktuell.fehler > 0 && aktuell.fertig === 'offen', 'eingabe--ok': geloest }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="aktuell.eingabe" :disabled="geloest" aria-label="n" @input="nurZiffern" @keydown.enter.prevent="pruefen" />
+        <SchachtelBild klein :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" :lose="lose" />
+        <div class="rechnung">
+          <span class="rechnung__teil">{{ etikett }}</span>
+          <input class="eingabe" :class="{ 'eingabe--falsch': aktuell.fehler > 0 && aktuell.fertig === 'offen', 'eingabe--ok': geloest }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="aktuell.eingabe" :disabled="geloest" :aria-label="etikett" @input="nurZiffern" @keydown.enter.prevent="pruefen" />
           <button v-if="!geloest" type="button" class="pruefen" :disabled="aktuell.eingabe === ''" @click="pruefen">Prüfen</button>
         </div>
       </div>

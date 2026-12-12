@@ -63,7 +63,7 @@ const losePos = computed(() => Array.from({ length: props.lose }, (_, i) => {
         </g>
       </g>
       <g v-for="i in K" :key="`k${i}`">
-        <g v-if="!(offen && still)" class="sb__deckel" :class="{ 'sb__deckel--offen': offen }" :style="{ transformOrigin: `${cx(i - 1)}px 150px` }">
+        <g v-if="!offen" class="sb__deckel">
           <rect :x="cx(i - 1) - 78" y="112" width="156" height="34" rx="9" class="sb__rand" />
         </g>
         <rect :x="cx(i - 1) - 70" y="146" width="140" height="110" rx="12" class="sb__box" />
@@ -80,10 +80,8 @@ const losePos = computed(() => Array.from({ length: props.lose }, (_, i) => {
 .sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
 .sb__n { fill: var(--aufg-gold-text); font-size: 78px; font-weight: 800; font-style: italic; }
 .sb__schild { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; }
-.sb__deckel { transition: transform 0.55s ease-in-out; }
-.sb__deckel--offen { transform: translate(70px, -44px) rotate(24deg); }
 .sb__stift { transition: transform 0.4s ease-out; }
-.sb__stift-in { animation: stift-fall 0.45s ease-out both; }
+.sb__stift-in { animation: stift-fall 0.4s ease-out both; }
 .sb__holz { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
 .sb__holz--a { fill: var(--aufg-antwort-a-1); }
 .sb__holz--b { fill: var(--aufg-antwort-b-1); }
@@ -93,8 +91,8 @@ const losePos = computed(() => Array.from({ length: props.lose }, (_, i) => {
 .sb__spitze { fill: #f2d6a8; }
 .sb__mine { fill: #3a3a45; }
 .sb--klein { max-height: 250px; }
-.sb--still .sb__deckel, .sb--still .sb__stift { transition: none; }
+.sb--still .sb__stift { transition: none; }
 .sb--still .sb__stift-in { animation: none; }
-@keyframes stift-fall { from { opacity: 0; transform: translateY(-70px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .sb__deckel, .sb__stift { transition: none; } .sb__stift-in { animation: none; } }
+@keyframes stift-fall { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sb__stift { transition: none; } .sb__stift-in { animation: none; } }
 </style>
