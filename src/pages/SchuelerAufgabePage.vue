@@ -16,7 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
-import { bereinigeTermFeld, normiereTerm, termStimmt } from '../api/termEingabe'
+import { bereinigeTermFeld, leseTerm, normiereTerm, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
 import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
@@ -821,7 +821,12 @@ function pruefenZahl(quelle: HTMLElement | null) {
     }
     feldZahl.value = 'falsch'
     const t = normiereTerm(eingabeZahl.value)
-    versuchRueck.value = zl.term.fehler.find((f) => normiereTerm(f.term) === t)?.text ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'
+    const gelesen = leseTerm(eingabeZahl.value)
+    const abweichung = gelesen ? zl.term.punkte?.find((p) => gelesen.a * p.n + gelesen.b !== p.wert) : undefined
+    versuchRueck.value = zl.term.fehler.find((f) => normiereTerm(f.term) === t)?.text
+      ?? (gelesen && abweichung ? `Dein Term ergibt für Figur ${abweichung.n} den Wert ${gelesen.a * abweichung.n + gelesen.b}. Die Figur hat ${abweichung.wert} Hölzchen.` : undefined)
+      ?? zl.term.tipp
+      ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'
     if (versuch.value === 0) {
       versuch.value = 1
       return

@@ -7987,3 +7987,205 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/** Term entwickeln (Lernziel tv-3-2): Für eine Hölzchenfolge den Term «an+b» schreiben, der für jede Figur n passt.
+ *  Leicht: Bild von drei Figuren, Auswahl aus 5 Termen.
+ *  Mittel: Bild + Term eintippen, Tabelle + Term eintippen, «Welche Zahlen gehören zum Term?» (Auswahl).
+ *  Schwer: ohne Bild: Figur 1 und Zuwachs im Text, zwei Figuren im Text, «Tim schreibt …» (Auswahl). */
+export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const termText = (a: number, b: number) => `${a === 1 ? '' : a}n${b > 0 ? `+${b}` : b < 0 ? `−${-b}` : ''}`
+  const wertAus = (a: number, b: number, n: number) => a * n + b
+  const mitRest: HoelzchenForm[] = ['quadrate', 'dreiecke', 'zickzack']
+  const erklaerung = (form: HoelzchenForm, v: number): Aufgabe['erklaerung'] => ({
+    ...hoelzchenErklaerung(form),
+    termEntwickelnMitmach: { form: mitRest[v % 3], frage: { form: mitRest[(v + 1) % 3] } },
+  })
+  /** Typische falsche Terme zu «an+b», jeder mit einem anderen Denkfehler */
+  const falscheTerme = (a: number, b: number): { a: number; b: number }[] => {
+    const h1 = a + b
+    const l = [
+      { a, b: h1 },
+      b > 0 ? { a: b, b: a } : { a: 1, b: a },
+      { a: h1, b: 0 },
+      b !== 0 ? { a, b: 0 } : { a, b: 1 },
+      { a: a + 1, b },
+      { a, b: b + 1 },
+      { a, b: b - 1 },
+    ]
+    const aus: { a: number; b: number }[] = []
+    for (const t of l) if ((t.a !== a || t.b !== b) && !aus.some((u) => u.a === t.a && u.b === t.b)) aus.push(t)
+    return aus
+  }
+  /** Rückmeldung zu einem falschen Term: Was ergibt er für die erste Figur, bei der er nicht stimmt? Ohne den richtigen Term zu nennen. */
+  const pruefTipp = (t: { a: number; b: number }, a: number, b: number) => {
+    const n = [1, 2, 3].find((m) => wertAus(t.a, t.b, m) !== wertAus(a, b, m)) ?? 1
+    return `Für Figur ${n} ergibt dieser Term ${wertAus(t.a, t.b, n)}. Die Figur hat ${wertAus(a, b, n)} Hölzchen.`
+  }
+  const punkte = (a: number, b: number) => [1, 2, 3].map((n) => ({ n, wert: wertAus(a, b, n) }))
+  const eingabe = (id: string, schw: Schwierigkeit, frage: string, folge: Aufgabe['folge'] | undefined, a: number, b: number, hinweise: string[], v: number, form: HoelzchenForm) => {
+    const richtig = termText(a, b)
+    ergebnis.push({
+      id,
+      vorlage: 'term-entwickeln',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: [{ text: richtig, feedback: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. Figur 0 hätte ${b} Hölzchen: ${richtig}.` }],
+      richtig: 0,
+      mischen: false,
+      ...(folge ? { folge } : {}),
+      zahl: {
+        wert: 0,
+        gesamt: -1,
+        nenner: -1,
+        restZahl: -1,
+        stellen: 10,
+        etikett: 'Term:',
+        weg: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. Figur 0 hätte ${b} Hölzchen. Der Term ist ${richtig}.`,
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
+        zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.',
+        zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.',
+        fehler: [],
+        term: {
+          richtig,
+          fehler: falscheTerme(a, b).map((t) => ({ term: termText(t.a, t.b), text: pruefTipp(t, a, b) })),
+          tipp: `Der Term muss für Figur 1 den Wert ${a + b} ergeben und für Figur 2 den Wert ${2 * a + b}.`,
+          punkte: punkte(a, b),
+        },
+      },
+      hinweise,
+      erklaerung: erklaerung(form, v),
+    })
+  }
+  const wahl = (id: string, schw: Schwierigkeit, frage: string, folge: Aufgabe['folge'] | undefined, optionen: { text: string; feedback: string }[], richtigIdx: number, hinweise: string[], v: number, form: HoelzchenForm) => {
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id,
+      vorlage: 'term-entwickeln',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      ...(folge ? { folge } : {}),
+      antworten: gemischt,
+      richtig: gemischt.findIndex((x) => x === optionen[richtigIdx]),
+      mischen: false,
+      hinweise,
+      erklaerung: erklaerung(form, v),
+    })
+  }
+  const hinweisZuwachs = 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?'
+
+  /* leicht: Bild von drei Figuren, Auswahl */
+  const bildFormen = ['quadrate', 'dreiecke', 'zickzack', 'treppe', 'rechtecke'] as const
+  const zeigen = [[1, 2, 3], [2, 3, 4], [1, 2, 4]]
+  bildFormen.forEach((form, fi) => {
+    const a = hoelzchenZuwachs(form)
+    const b = hoelzchenStart(form)
+    zeigen.forEach((zeige, zi) => {
+      const richtig = { text: termText(a, b), feedback: `Probiere Figur 1: ${termText(a, b)} ergibt ${a + b}.` }
+      const falsch = falscheTerme(a, b).slice(0, 4).map((t) => ({ text: termText(t.a, t.b), feedback: pruefTipp(t, a, b) }))
+      wahl(`term-entwickeln-leicht-${form}-${zi}`, 1, 'Welcher Term passt zu jeder Figur?', { form, n: 0, zeige, ohneGesucht: true }, [richtig, ...falsch], 0, [
+        hinweisZuwachs,
+        `Die Zahl vor dem n zählt diese Hölzchen. Wie viele Hölzchen hätte Figur 0?`,
+        `Figur 1 hat ${a + b} Hölzchen. Davon gehören ${a} zum ersten Block.`,
+      ], fi * 3 + zi, form)
+    })
+  })
+
+  /* mittel 1: Bild, Term eintippen */
+  bildFormen.forEach((form, fi) => {
+    const a = hoelzchenZuwachs(form)
+    const b = hoelzchenStart(form)
+    zeigen.forEach((zeige, zi) => {
+      eingabe(`term-entwickeln-mittel-bild-${form}-${zi}`, 2, 'Schreibe den Term für die Hölzchen von Figur n.', { form, n: 0, zeige, ohneGesucht: true }, a, b, [
+        hinweisZuwachs,
+        `Die Zahl vor dem n zählt diese Hölzchen. Wie viele Hölzchen hätte Figur 0?`,
+        `Figur 1 hat ${a + b} Hölzchen. Davon gehören ${a} zum ersten Block.`,
+      ], fi * 3 + zi, form)
+    })
+  })
+
+  /* mittel 2 und 3: Zahlen ohne Bild (Tabelle eintippen, Zahlen wählen) */
+  let z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) {
+    z++
+    const form = mitRest[z % 3]
+    if (z % 2 === 0) {
+      const start = 1 + (z % 3 === 0 ? 1 : 0)
+      const teile = [0, 1, 2].map((i) => `Figur ${start + i}: ${wertAus(a, b, start + i)}`).join(', ')
+      eingabe(`term-entwickeln-mittel-tabelle-${a}-${b}`, 2, `${teile} Hölzchen. Schreibe den Term.`, undefined, a, b, [
+        'Um wie viel wird die Zahl von Figur zu Figur grösser?',
+        'Die Zahl vor dem n ist dieser Zuwachs. Gehe von Figur 1 zurück bis Figur 0.',
+        `Figur 0 hat ${wertAus(a, b, 1)} − ${a} Hölzchen.`,
+      ], z, form)
+    }
+    const tab = (x: number, y: number) => [1, 2, 3, 4].map((n) => wertAus(x, y, n)).join(', ')
+    const richtig = { text: tab(a, b), feedback: `Probiere Figur 1: ${termText(a, b)} ergibt ${a + b}.` }
+    const falsch: { text: string; feedback: string }[] = []
+    for (const t of falscheTerme(a, b)) {
+      const text = tab(t.a, t.b)
+      if (text !== richtig.text && !falsch.some((f) => f.text === text) && falsch.length < 3) {
+        falsch.push({ text, feedback: `Setze n = 1 ein: ${termText(a, b)} ergibt ${a + b}, nicht ${wertAus(t.a, t.b, 1)}.` })
+      }
+    }
+    wahl(`term-entwickeln-mittel-zahlen-${a}-${b}`, 2, `Welche Zahlen gehören zu ${termText(a, b)} bei Figur 1, 2, 3, 4?`, undefined, [richtig, ...falsch], 0, [
+      'Welche Zahl setzt du für n ein?',
+      'Setze nacheinander 1, 2, 3 und 4 für n ein. Rechne zuerst das Mal.',
+      `Für Figur 1 rechnest du ${a} ⋅ 1 + ${b}.`,
+    ], z, form)
+  }
+
+  /* schwer 1: Figur 1 und Zuwachs im Text */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3, 4, -1, -2]) {
+    if (a + b < 2) continue
+    z++
+    const form = mitRest[z % 3]
+    eingabe(`term-entwickeln-schwer-text-${a}-${b < 0 ? 'm' + -b : b}`, 3, `Figur 1 hat ${a + b} Hölzchen, bei jeder neuen Figur kommen ${a} dazu. Schreibe den Term.`, undefined, a, b, [
+      hinweisZuwachs,
+      'Die Zahl vor dem n ist der Zuwachs. Gehe von Figur 1 um einen Sprung zurück zu Figur 0.',
+      `Figur 0 hat ${a + b} − ${a} Hölzchen.`,
+    ], z, form)
+  }
+
+  /* schwer 2: zwei Figuren im Text */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) {
+    z++
+    const m = 3 + (z % 2)
+    const form = mitRest[z % 3]
+    eingabe(`term-entwickeln-schwer-zwei-${a}-${b}`, 3, `Figur ${m} hat ${wertAus(a, b, m)}, Figur ${m + 1} hat ${wertAus(a, b, m + 1)} Hölzchen. Schreibe den Term.`, undefined, a, b, [
+      'Wie viele Hölzchen kommen von der einen zur nächsten Figur dazu?',
+      `Die Zahl vor dem n ist der Zuwachs. Gehe von Figur ${m} zurück bis Figur 0.`,
+      `Von Figur ${m} bis Figur 0 sind es ${m} Sprünge zurück: ${wertAus(a, b, m)} − ${m} ⋅ ${a}.`,
+    ], z + 1, form)
+  }
+
+  /* schwer 3: Tim schreibt einen Term */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) {
+    z++
+    const form = mitRest[z % 3]
+    const tim = falscheTerme(a, b)[z % 3]
+    const zahlen = [1, 2, 3].map((n) => wertAus(a, b, n)).join(', ')
+    const richtig = { text: `Nein, richtig ist ${termText(a, b)}.`, feedback: `Probiere Figur 1: ${termText(a, b)} ergibt ${a + b}.` }
+    const falsch: { text: string; feedback: string }[] = [{ text: 'Ja, das stimmt.', feedback: pruefTipp(tim, a, b) }]
+    for (const t of falscheTerme(a, b)) {
+      if (falsch.length >= 4) break
+      if (t.a === tim.a && t.b === tim.b) continue
+      falsch.push({ text: `Nein, richtig ist ${termText(t.a, t.b)}.`, feedback: pruefTipp(t, a, b) })
+    }
+    wahl(`term-entwickeln-schwer-tim-${a}-${b}`, 3, `Figur 1, 2, 3 haben ${zahlen} Hölzchen. Tim schreibt ${termText(tim.a, tim.b)}. Was stimmt?`, undefined, [richtig, ...falsch], 0, [
+      'Was ergibt Tims Term für die erste Figur?',
+      'Setze n = 1 ein und vergleiche mit der Hölzchenzahl von Figur 1.',
+      `Tims Term ergibt für Figur 1 den Wert ${wertAus(tim.a, tim.b, 1)}.`,
+    ], z, form)
+  }
+  return ergebnis
+}

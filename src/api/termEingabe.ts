@@ -16,6 +16,22 @@ export function bereinigeTermFeld(eingabe: string): string {
   return eingabe.replace(/[^0-9nN+\-−–()\s]/g, '').slice(0, 10)
 }
 
+/** Einen Term der Form «an+b» (a, b ganze Zahlen) lesen. Gibt null zurück, wenn der Term eine andere Form hat. */
+export function leseTerm(eingabe: string): { a: number; b: number } | null {
+  const t = normiereTerm(eingabe)
+  let m = t.match(/^(\d*)n$/)
+  if (m) return { a: m[1] === '' ? 1 : Number(m[1]), b: 0 }
+  m = t.match(/^(\d*)n([+−])(\d+)$/)
+  if (m) return { a: m[1] === '' ? 1 : Number(m[1]), b: (m[2] === '−' ? -1 : 1) * Number(m[3]) }
+  m = t.match(/^(\d+)\+(\d*)n$/)
+  if (m) return { a: m[2] === '' ? 1 : Number(m[2]), b: Number(m[1]) }
+  return null
+}
+
+/** Gleichwertige Schreibweisen zählen: 3n+1, 1+3n, 1n statt n */
 export function termStimmt(eingabe: string, richtig: string): boolean {
-  return normiereTerm(eingabe) === normiereTerm(richtig)
+  if (normiereTerm(eingabe) === normiereTerm(richtig)) return true
+  const e = leseTerm(eingabe)
+  const r = leseTerm(richtig)
+  return !!e && !!r && e.a === r.a && e.b === r.b
 }

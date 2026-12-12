@@ -469,6 +469,12 @@ export interface ErklaerungsHoelzchenWeiterMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/** Erklärung zum Mitmachen für «Term entwickeln» (Lernziel tv-3-2): Zuwachs vor dem n, Rest hinten. Beide Formen haben Hölzchen am Anfang (Rest grösser als 0). */
+export interface ErklaerungsTermEntwickelnMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
 /** Erklärung zum Mitmachen für «Weit entfernte Figur» (Lernziel tv-3-1): weiterzeichnen, Sprünge zählen, Abkürzung rechnen. */
 export interface ErklaerungsWeitFigurMitmach {
   form: HoelzchenForm
@@ -617,6 +623,8 @@ export interface Erklaerung {
   einsetzenMitmach?: ErklaerungsEinsetzenMitmach
   /** Mitmach-Erklärung «Weit entfernte Figur» */
   weitFigurMitmach?: ErklaerungsWeitFigurMitmach
+  /** Mitmach-Erklärung «Term entwickeln» */
+  termEntwickelnMitmach?: ErklaerungsTermEntwickelnMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -810,7 +818,7 @@ export interface AufgabeZahl {
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
   /** Term eintippen (zum Beispiel «6n+4»): Das Kind tippt einen Term statt einer Zahl. «wert» ist dann 0, «richtig» ist der Term. «fehler» der Rückmeldung zu typischen falschen Termen. */
-  term?: { richtig: string; fehler: { term: string; text: string }[] }
+  term?: { richtig: string; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */
