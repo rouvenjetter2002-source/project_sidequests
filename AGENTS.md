@@ -46,6 +46,8 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.
 - **Eine Erklärung erklärt nur das Lernziel ihrer Vorlage**, nichts Fremdes (zum Beispiel kein «Punkt vor Strich» bei «Zahl einsetzen»). Zuerst überlegen, wie ein Kind es versteht und wie eine Lehrperson es erklären würde.
 - **Jede Erklärung muss zum Mitmachen sein und animiert sein (immer, bei jedem Thema).** Das Kind tippt, wählt oder gibt selbst etwas ein (nicht nur «Weiter»-Knöpfe): zum Beispiel ein Satzstück antippen, ein Zeichen wählen, Stifte nacheinander dazulegen. Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. Was passiert, wird sichtbar animiert (Stifte fallen herein oder fliegen weg, Teile leuchten auf, der Term wächst mit), nie einfach ein- oder ausgeblendet. Die Zeichnung springt dabei nicht (Platz reservieren). Vor dem Hochladen im Browser durchklicken, Computer und Handy.
+- **Vorbild für Hölzchen-Erklärungen:** Aussehen wie «Wie viele Hölzchen?» in Level 1 (`HoelzchenWeiterErklaerung.vue`): echte Hölzchen-Figuren, Zahlenstrahl mit Bögen und «+z»-Schildchen, hüpfender Punkt, Zahlen die mitzählen. Keine blauen Kreise oder eigene Fantasie-Darstellungen. Auf dem Handy dürfen Figuren und Zahlen nicht zu klein werden.
+- **Das orange Feld nach dem ersten Fehler** ist ein konkreter Tipp mit den Zahlen der Aufgabe (zum Beispiel Zahl der Sprünge und Zuwachs), aber ohne Ergebnis. Nie nur «Rechne noch einmal».
 - **Aussehen:** alles genau mittig und ausgerichtet, gleiche Dinge gleich gross, nichts gequetscht, Fenster immer gleich hoch.
 - **Animation:** nichts kommt «von irgendwo her». Der Countdown endet genau, wenn sich nichts mehr bewegt (kein Warten am Ende).
 
