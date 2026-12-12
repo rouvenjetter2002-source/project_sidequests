@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Erklärung zum Mitmachen für «Schachtel mit n Stiften» (3 Karten).
-   Karte 1: Die Stifte in der Schachtel zählen. Diese Zahl ist n.
-   Karte 2: Mehrere Schachteln mit je n Stiften: wie viele Stifte sind es zusammen?
+   Karte 1: Die Stifte nacheinander in die Schachtel legen (sie fallen hinein), zählen. Diese Zahl ist n.
+   Karte 2: Die Schachteln nacheinander füllen (die Stifte fallen hinein): wie viele Stifte sind es zusammen?
    Karte 3 («Jetzt du!»): Alle Stifte liegen lose, die Schachteln sind leer. n gesucht. Zwei Versuche: erster Fehler = Tipp,
    zweiter = Lösung (die Stifte erscheinen in den Schachteln). */
 import { computed, ref } from 'vue'
@@ -19,6 +19,13 @@ const d = computed(() => props.daten)
 interface Stand { eingabe: string; fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }
 const stand = ref<Stand[]>([0, 1, 2].map(() => ({ eingabe: '', fehler: 0, fertig: 'offen', meldung: '' })))
 const aktuell = computed(() => stand.value[schritt.value])
+/** Wie oft in Karte 1 (Stifte) und Karte 2 (Schachteln) getippt wurde */
+const getippt = ref([0, 0])
+const sollTippen = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? d.value.verteilen.k : 0))
+const bereit = computed(() => schritt.value === 2 || getippt.value[schritt.value] >= sollTippen.value)
+function tippe() {
+  if (schritt.value < 2 && getippt.value[schritt.value] < sollTippen.value) getippt.value[schritt.value] += 1
+}
 const gesucht = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? d.value.verteilen.k * d.value.verteilen.n : d.value.frage.n))
 
 function nurZiffern(e: Event) {
@@ -46,17 +53,26 @@ const titel = computed(() => (['Was heisst n?', 'Mehrere Schachteln', 'Jetzt du!
 const satz = computed(() => {
   const { beispiel: b, verteilen: v, frage: f } = d.value
   switch (schritt.value) {
-    case 0: return geloest.value ? `In der Schachtel liegen ${b.n1} Stifte. Also ist n = ${b.n1}.` : 'Das n ist die Zahl der Stifte in der Schachtel. Zähle die Stifte. Wie gross ist n?'
-    case 1: return geloest.value ? `${v.k} ⋅ ${v.n} = ${v.k * v.n}. Es sind ${v.k * v.n} Stifte.` : `In jeder Schachtel liegen n Stifte. Hier ist n\u00a0=\u00a0${v.n}. Wie viele Stifte sind es in ${v.k} Schachteln?`
+    case 0:
+      if (geloest.value) return `In der Schachtel liegen ${b.n1} Stifte. Also ist n = ${b.n1}.`
+      return bereit.value ? 'Das n ist die Zahl der Stifte in der Schachtel. Zähle die Stifte. Wie gross ist n?' : 'Das n ist die Zahl der Stifte in einer Schachtel. Lege die Stifte nacheinander hinein.'
+    case 1:
+      if (geloest.value) return `${v.k} ⋅ ${v.n} = ${v.k * v.n}. Es sind ${v.k * v.n} Stifte.`
+      return bereit.value ? `Wie viele Stifte sind es in ${v.k} Schachteln?` : `In jeder Schachtel liegen n Stifte. Hier ist n\u00a0=\u00a0${v.n}. Fülle die Schachteln nacheinander.`
     default: return geloest.value ? `${f.k * f.n} : ${f.k} = ${f.n}. Also ist n = ${f.n}.` : `${f.k} Schachteln, in jeder liegen n Stifte. Zusammen sind es ${f.k * f.n} Stifte. Wie gross ist n?`
   }
 })
-const aufforderung = 'Trage die Zahl ein und tippe auf «Prüfen».'
+const aufforderung = computed(() => (bereit.value ? 'Trage die Zahl ein und tippe auf «Prüfen».' : schritt.value === 0 ? 'Lege die Stifte hinein.' : 'Fülle die Schachteln.'))
+const zeile = computed(() => {
+  if (schritt.value === 0) return getippt.value[0] === 0 ? '' : Array(getippt.value[0]).fill(1).join('+')
+  if (schritt.value === 1) return getippt.value[1] === 0 ? '' : Array(getippt.value[1]).fill(d.value.verteilen.n).join('+')
+  return ''
+})
 const etikett = computed(() => (schritt.value === 1 ? 'Stifte:' : 'n ='))
 const anzahl = computed(() => (schritt.value === 0 ? 1 : schritt.value === 1 ? d.value.verteilen.k : d.value.frage.k))
 const schild = computed(() => (schritt.value === 1 ? `n = ${d.value.verteilen.n}` : undefined))
 const offen = computed(() => schritt.value < 2 || geloest.value)
-const stifte = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? d.value.verteilen.n : d.value.frage.n))
+const stifte = computed(() => (schritt.value === 0 ? (geloest.value ? d.value.beispiel.n1 : getippt.value[0]) : schritt.value === 1 ? d.value.verteilen.n : d.value.frage.n))
 
 function zurueck() { if (schritt.value > 0) schritt.value -= 1 }
 function weiter() {
@@ -85,8 +101,15 @@ function weiter() {
       </div>
 
       <div class="er__buehne">
-        <SchachtelBild klein :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" :verteilen="schritt === 2" :verteilt="geloest" />
-        <div class="rechnung">
+        <SchachtelBild klein :flug="schritt < 2" :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" :gefuellt="schritt === 1 ? getippt[1] : undefined" :verteilen="schritt === 2" :verteilt="geloest" />
+        <p v-if="schritt < 2" :key="zeile" class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '·' }}</p>
+        <div v-if="schritt === 0 && !bereit" class="nreihe">
+          <button type="button" class="pruefen aktion" @click="tippe">Stift hineinlegen</button>
+        </div>
+        <div v-if="schritt === 1 && !bereit" class="nreihe" role="group" aria-label="Schachteln füllen">
+          <button v-for="i in d.verteilen.k" :key="i" type="button" class="chip" :class="{ 'chip--dran': i - 1 === getippt[1], 'chip--fertig': i - 1 < getippt[1] }" :disabled="i - 1 !== getippt[1]" @click="tippe">Schachtel füllen</button>
+        </div>
+        <div v-if="bereit" class="rechnung">
           <span class="rechnung__teil">{{ etikett }}</span>
           <input class="eingabe" :class="{ 'eingabe--falsch': aktuell.fehler > 0 && aktuell.fertig === 'offen', 'eingabe--ok': geloest }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="aktuell.eingabe" :disabled="geloest" :aria-label="etikett" @input="nurZiffern" @keydown.enter.prevent="pruefen" />
           <button v-if="!geloest" type="button" class="pruefen" :disabled="aktuell.eingabe === ''" @click="pruefen">Prüfen</button>
@@ -242,4 +265,14 @@ function weiter() {
   .rechnung { font-size: 22px; gap: 8px; }
   .eingabe { width: 64px; height: 48px; font-size: 30px; }
 }
+.term { margin: 8px 0 0; min-height: 44px; font-size: 34px; font-weight: 800; color: var(--aufg-gold-text); text-align: center; white-space: pre; animation: satz-rein 0.3s ease-out; }
+.term--leer { opacity: 0.3; }
+.nreihe { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center; min-height: 56px; align-items: center; }
+.chip { height: 52px; padding: 0 16px; font: inherit; font-size: 20px; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; cursor: pointer; }
+.chip:disabled { cursor: default; opacity: 0.5; }
+.chip--dran { opacity: 1; border-color: var(--aufg-antwort-a-1); background: var(--aufg-faerbe-hover); animation: chip-puls 1.1s ease-in-out infinite; }
+.chip--fertig { opacity: 1; border-color: var(--aufg-richtig-ring); color: var(--aufg-richtig); }
+@keyframes chip-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .chip--dran, .term { animation: none; } }
+@media (max-width: 760px) { .term { font-size: 26px; min-height: 36px; } .chip { height: 46px; font-size: 17px; } }
 </style>

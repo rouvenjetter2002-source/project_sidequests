@@ -1,3 +1,9 @@
+<script lang="ts">
+/* Gemeinsamer Zähler für alle Bilder, damit jede Zeichnung ihren eigenen Ausschnitt hat (im «setup» wäre er für jedes Bild neu bei 0) */
+let zaehler = 0
+export function naechsteBildNummer() { return ++zaehler }
+</script>
+
 <script setup lang="ts">
 /* Schachteln, die mit «n» beschriftet sind, mit bunten Stiften.
    - «schild»: eine Angabe wie «n = 4», einmal unter allen Schachteln.
@@ -6,8 +12,6 @@
    - «verteilen»: alle Stifte (Schachteln mal «stifte») liegen zuerst lose oben. Sobald «verteilt» gilt, fliegen sie reihum in die Schachteln.
    Danach bewegt sich nichts mehr. */
 import { computed } from 'vue'
-
-let zaehler = 0
 
 const props = withDefaults(defineProps<{
   anzahl: number
@@ -32,7 +36,7 @@ const props = withDefaults(defineProps<{
 }>(), { markiert: 0, stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false, flug: false, reserviere: 0, gefuellt: undefined, weg: 0 })
 
 /** Jede Zeichnung braucht ihren eigenen Ausschnitt (sonst nimmt der Browser den der ersten Zeichnung) */
-const clipId = `sb-oberhalb-${++zaehler}`
+const clipId = `sb-oberhalb-${naechsteBildNummer()}`
 const K = computed(() => Math.max(1, Math.min(props.anzahl, 6)))
 const B = 200
 const S = 14
@@ -93,7 +97,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
       </g>
     </TransitionGroup>
     <g :clip-path="`url(#${clipId})`">
-      <TransitionGroup tag="g" name="sbf" :css="flug" :appear="flug">
+      <TransitionGroup tag="g" name="sbf" move-class="sbf-nomove" :css="flug" :appear="flug">
         <g v-for="s in imKasten" :key="s.key" class="sb__p" :style="stil(s)">
           <g class="sb__stift-in" :style="{ animationDelay: verteilen ? '0s' : `${s.wait}s` }">
             <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${s.farbe}`" />
@@ -140,6 +144,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 /* Einzelne Stifte: fallen von oben herein, beim Wegnehmen fliegen sie nach oben davon (CSS «translate» zählt zusätzlich zum SVG-Attribut) */
 .sbl-enter-active { transition: translate 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.1), opacity 0.35s ease-out; }
 .sbl-leave-active { transition: translate 0.6s ease-in, opacity 0.5s ease-in; }
+.sbf-nomove { transition: none; }
 .sbf-enter-active { transition: translate 0.7s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease-out; }
 .sbf-leave-active { transition: translate 0.6s ease-in, opacity 0.5s ease-in; }
 .sbf-enter-from, .sbf-leave-to { translate: 0 -260px; opacity: 0; }
