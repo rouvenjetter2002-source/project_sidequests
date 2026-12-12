@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: «Meine Klassen» – Klassen als Kacheln, neue Klasse erstellen, umbenennen, löschen */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppModal from '../components/ui/AppModal.vue'
@@ -19,9 +19,9 @@ import {
   hubKlasseLoeschen,
   hubKlassenLaden,
   hubKlasseUmbenennen,
-  hubHilfeLaden,
-  hilfeProKlasse,
-  hilfeText,
+  hubKlassenAktivLaden,
+  klasseAktivText,
+  type KlasseAktiv,
   klassennameFehler,
   KLASSENNAME_MAX,
   type HubKlasse,
@@ -30,18 +30,18 @@ import {
 const klassen = ref<HubKlasse[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
-/** Pro Klasse: wie viele Kinder Hilfe brauchen */
-const hilfe = ref(new Map<string, number>())
+/** Pro Klasse: wer online und heute aktiv ist */
+const aktiv = ref(new Map<string, KlasseAktiv>())
 /** Alle Kinder der Lehrperson (für «Kinder ohne Klasse» und das Löschen einer Klasse) */
 const alleKinder = ref<HubSchueler[]>([])
 
 async function laden() {
   ladeFehler.value = ''
   try {
-    const [liste, braucht, kinder] = await Promise.all([hubKlassenLaden(), hubHilfeLaden().catch(() => null), hubSchuelerLaden().catch(() => null)])
+    const [liste, a, kinder] = await Promise.all([hubKlassenLaden(), hubKlassenAktivLaden().catch(() => null), hubSchuelerLaden().catch(() => null)])
     klassen.value = liste
     if (kinder) alleKinder.value = kinder
-    hilfe.value = braucht ? hilfeProKlasse(braucht) : new Map()
+    aktiv.value = a ?? new Map()
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Die Klassen konnten nicht geladen werden.'
   } finally {
@@ -50,6 +50,15 @@ async function laden() {
 }
 
 onMounted(laden)
+
+/* Online-Angaben leise alle 30 Sekunden auffrischen */
+let uhr = 0
+onMounted(() => {
+  uhr = window.setInterval(() => {
+    if (!document.hidden) void hubKlassenAktivLaden().then((a) => (aktiv.value = a)).catch(() => undefined)
+  }, 30_000)
+})
+onBeforeUnmount(() => window.clearInterval(uhr))
 
 function schuelerText(anzahl: number): string {
   return anzahl === 1 ? '1 Kind' : `${anzahl} Kinder`
@@ -224,15 +233,16 @@ async function ohneLoeschen() {
           <span aria-hidden="true">·</span>
           Code <span class="kachel__code">{{ klasse.code }}</span>
         </p>
-        <p
+        <RouterLink
           v-if="klasse.anzahlSchueler > 0"
+          :to="`/lehrperson/klasse/${klasse.id}/aktivitaet`"
           class="status"
-          :class="{ 'status--hilfe': (hilfe.get(klasse.id) ?? 0) > 0 }"
-          title="Hilfe brauchen Kinder, die in einem Thema 3 Runden hintereinander ohne Stern hatten oder seit 7 Tagen nicht mehr aktiv waren."
+          :class="{ 'status--online': (aktiv.get(klasse.id)?.online ?? 0) > 0 }"
+          title="Zur Aktivität dieser Klasse"
         >
           <span class="status__punkt" aria-hidden="true" />
-          {{ hilfeText(hilfe.get(klasse.id) ?? 0) }}
-        </p>
+          {{ klasseAktivText(aktiv.get(klasse.id), klasse.anzahlSchueler) }}
+        </RouterLink>
         <div class="kachel__fuss">
           <span class="einladen"><HubEinladen :klasse="klasse" /></span>
         </div>
@@ -561,22 +571,36 @@ async function ohneLoeschen() {
   font-weight: var(--gewicht-halbfett);
 }
 
+.status {
+  padding: var(--abstand-1) var(--abstand-3);
+  margin-left: calc(-1 * var(--abstand-3));
+  border-radius: var(--radius-rund);
+  text-decoration: none;
+  transition: background var(--dauer-kurz), color var(--dauer-kurz);
+}
+
+.status:hover {
+  background: var(--farbe-zeile-hover);
+  color: var(--farbe-text);
+}
+
 .status__punkt {
   width: var(--abstand-2);
   height: var(--abstand-2);
   border-radius: var(--radius-rund);
+  border: var(--linie-duenn) solid var(--farbe-text-leise);
+}
+
+.status--online {
+  margin-left: 0;
+  background: var(--farbe-akzent-sanft);
+  color: var(--farbe-ok);
+}
+
+.status--online .status__punkt {
+  border-color: transparent;
   background: var(--farbe-ok);
-}
-
-.status--hilfe {
-  padding: var(--abstand-1) var(--abstand-3);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-fehler-sanft);
-  color: var(--farbe-fehler);
-}
-
-.status--hilfe .status__punkt {
-  background: var(--farbe-fehler);
+  box-shadow: 0 0 0 var(--linie-mittel) var(--aktivitaet-online-ring);
 }
 
 .kachel__fuss {

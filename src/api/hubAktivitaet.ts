@@ -219,3 +219,50 @@ export function kinderMitHilfe(
   }
   return ids
 }
+
+/** Pro Klasse: wie viele Kinder gerade online und heute aktiv sind, und wann zuletzt jemand da war */
+export interface KlasseAktiv {
+  online: number
+  heute: number
+  zuletzt: string | null
+}
+
+/** Rechnet aus den Kindern einer Klasse die Angaben für die Klassenkarte aus */
+export function klasseAktivAus(kinder: { onlineAm: string | null; zuletztAktiv: string | null }[], jetzt: Date = new Date()): KlasseAktiv {
+  const heuteBeginn = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()).getTime()
+  let online = 0
+  let heute = 0
+  let zuletzt: string | null = null
+  for (const k of kinder) {
+    const z = [k.onlineAm, k.zuletztAktiv].filter((x): x is string => !!x).sort().pop() ?? null
+    if (istOnline(k.onlineAm, jetzt)) online++
+    if (z && new Date(z).getTime() >= heuteBeginn) heute++
+    if (z && (!zuletzt || z > zuletzt)) zuletzt = z
+  }
+  return { online, heute, zuletzt }
+}
+
+/** Für alle eigenen Klassen: online, heute aktiv, zuletzt aktiv */
+export async function hubKlassenAktivLaden(): Promise<Map<string, KlasseAktiv>> {
+  const { data, error } = await supabase()
+    .from('klassen_schueler')
+    .select('klasse_id, schueler:schueler_id(online_am, zuletzt_aktiv)')
+  if (error) throw new Error(meldung(error, 'Die Aktivität'))
+  type Zeile = { klasse_id: string; schueler: { online_am: string | null; zuletzt_aktiv: string | null } | null }
+  const proKlasse = new Map<string, { onlineAm: string | null; zuletztAktiv: string | null }[]>()
+  for (const z of (data as unknown as Zeile[] | null) ?? []) {
+    if (!z.schueler) continue
+    const liste = proKlasse.get(z.klasse_id) ?? []
+    liste.push({ onlineAm: z.schueler.online_am, zuletztAktiv: z.schueler.zuletzt_aktiv })
+    proKlasse.set(z.klasse_id, liste)
+  }
+  return new Map([...proKlasse].map(([id, kinder]) => [id, klasseAktivAus(kinder)]))
+}
+
+/** Text auf der Klassenkarte */
+export function klasseAktivText(a: KlasseAktiv | undefined, anzahl: number, jetzt: Date = new Date()): string {
+  if (!a || !a.zuletzt) return 'noch niemand aktiv'
+  if (a.online > 0) return `${a.online} online · ${a.heute} heute aktiv`
+  if (a.heute > 0) return `${a.heute} von ${anzahl} heute aktiv`
+  return `zuletzt aktiv ${wannText(a.zuletzt, jetzt)}`
+}
