@@ -13,6 +13,10 @@ const props = defineProps<{
   geloest?: boolean
   /** Karten, die hervorgehoben sind */
   markiert?: number[]
+  /** Beschriftung unter den Karten (zum Beispiel «Figur 1») */
+  beschriftung?: string[]
+  /** Karten, deren Zahl noch unbekannt ist (gestrichelt, ohne «?»-Frage) */
+  versteckt?: number[]
 }>()
 
 const B = 90
@@ -38,15 +42,16 @@ const bogenListe = computed(() => {
 </script>
 
 <template>
-  <svg class="reihe" :viewBox="`0 0 ${breite} 150`" role="img" :aria-label="`Zahlenreihe: ${zahlen.map((z, i) => (i === luecke && !geloest ? 'Lücke' : z)).join(', ')}`">
+  <svg class="reihe" :viewBox="`0 0 ${breite} ${beschriftung ? 172 : 150}`" role="img" :aria-label="`Zahlenreihe: ${zahlen.map((z, i) => (i === luecke && !geloest ? 'Lücke' : z)).join(', ')}`">
     <g v-for="(b, k) in bogenListe" :key="`b${k}${b.text}`" class="bogen">
       <path :d="`M ${cx(b.von)} 58 Q ${(cx(b.von) + cx(b.bis)) / 2} 6 ${cx(b.bis)} 58`" fill="none" class="bogen__linie" />
       <rect :x="(cx(b.von) + cx(b.bis)) / 2 - 30" y="14" width="60" height="32" rx="10" class="bogen__pille" />
       <text :x="(cx(b.von) + cx(b.bis)) / 2" y="38" text-anchor="middle" class="bogen__text">{{ b.text }}</text>
     </g>
     <g v-for="(z, i) in zahlen" :key="i">
-      <rect :x="cx(i) - 34" y="70" width="68" height="64" rx="14" class="karte" :class="{ 'karte--luecke': istLuecke(i) && !geloest, 'karte--richtig': istLuecke(i) && geloest, 'karte--markiert': markiert?.includes(i) }" />
-      <text :x="cx(i)" y="115" text-anchor="middle" class="zahl" :class="{ 'zahl--frage': istLuecke(i) && !geloest }">{{ istLuecke(i) && !geloest ? '?' : z }}</text>
+      <rect :x="cx(i) - 34" y="70" width="68" height="64" rx="14" class="karte" :class="{ 'karte--luecke': istLuecke(i) && !geloest, 'karte--richtig': istLuecke(i) && geloest, 'karte--markiert': markiert?.includes(i), 'karte--versteckt': versteckt?.includes(i) }" />
+      <text :x="cx(i)" y="115" text-anchor="middle" class="zahl" :class="{ 'zahl--frage': istLuecke(i) && !geloest, 'zahl--leise': versteckt?.includes(i) }">{{ versteckt?.includes(i) ? '·' : istLuecke(i) && !geloest ? '?' : z }}</text>
+      <text v-if="beschriftung" :x="cx(i)" y="160" text-anchor="middle" class="name">{{ beschriftung[i] }}</text>
     </g>
   </svg>
 </template>
@@ -59,6 +64,9 @@ const bogenListe = computed(() => {
 .karte--markiert { stroke: var(--aufg-antwort-a-1); stroke-width: 5; }
 .zahl { fill: var(--aufg-frage-text); font-size: 36px; font-weight: 800; }
 .zahl--frage { fill: var(--aufg-gold-text); }
+.zahl--leise { fill: var(--aufg-text-klein); }
+.karte--versteckt { fill: var(--aufg-faerbe-leer); stroke-dasharray: 3 6; opacity: 0.8; }
+.name { fill: var(--aufg-text-klein); font-size: 17px; font-weight: 700; }
 .bogen__linie { stroke: var(--aufg-antwort-a-1); stroke-width: 4; stroke-linecap: round; }
 .bogen__pille { fill: var(--aufg-antwort-a-1); stroke: var(--aufg-antwort-a-kante); stroke-width: 2; }
 .bogen__text { fill: var(--aufg-knopf-text); font-size: 24px; font-weight: 800; }

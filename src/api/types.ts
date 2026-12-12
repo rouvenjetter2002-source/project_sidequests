@@ -513,6 +513,12 @@ export interface ErklaerungsZahlenreiheMitmach {
   frage: { start: number; sprung: number; luecke: number }
 }
 
+/** Erklärung zum Mitmachen für «Zwei Angaben»: Beispiel und «Jetzt du!». Reihe der Hölzchenzahlen von Figur 1 bis 6: start (Figur 1), z (Zuwachs), a und b (bekannte Figuren), c (gesuchte Figur) */
+export interface ErklaerungsZweiAngabenMitmach {
+  beispiel: { start: number; z: number; a: number; b: number; c: number }
+  frage: { start: number; z: number; a: number; b: number; c: number }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -556,6 +562,8 @@ export interface Erklaerung {
   hoelzchenWachstumMitmach?: ErklaerungsHoelzchenWachstumMitmach
   /** Mitmach-Erklärung «Zahlenreihe mit Lücke» */
   zahlenreiheMitmach?: ErklaerungsZahlenreiheMitmach
+  /** Mitmach-Erklärung «Zwei Angaben» */
+  zweiAngabenMitmach?: ErklaerungsZweiAngabenMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -703,6 +711,8 @@ export interface AufgabeLegen {
   rueckwaerts?: boolean
   /** Ohne gestricheltes Kästchen für die gesuchte Figur (zum Beispiel bei «Wie viele kommen dazu?») */
   ohneGesucht?: boolean
+  /** Unter jeder gezeigten Figur steht ihre Hölzchenzahl. Die gesuchte Figur steht an ihrem Platz in der Reihe. */
+  zahlen?: boolean
 }
 
 /** Eine Zahl eintippen, mit der Lösung aus den eigenen Kursen der Lehrperson */

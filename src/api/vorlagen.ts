@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -6735,9 +6735,10 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
 /* ---------- Schwere Aufgaben für Level 1 (Eingabe, ohne neues Bild) ---------- */
 
 /** Erklärung aus ein paar Textkarten (ohne Bild) und einem Merksatz */
-function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach): Aufgabe['erklaerung'] {
+function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach, zwei?: ErklaerungsZweiAngabenMitmach): Aufgabe['erklaerung'] {
   return {
     ...(reihe ? { zahlenreiheMitmach: reihe } : {}),
+    ...(zwei ? { zweiAngabenMitmach: zwei } : {}),
     schritte: schritte.map((s) => ({ titel: s.titel, text: s.text, bild: null })),
     merkeTitel,
     merkeBild: null,
@@ -6755,6 +6756,7 @@ interface SchwerZahl {
   frage: string
   etikett: string
   reihe?: { zahlen: number[]; luecke: number; sprung: number }
+  folge?: Aufgabe['folge']
   wert: number
   fehler: { wert: number; text: string }[]
   weg: string
@@ -6774,6 +6776,7 @@ function schwerZahl(p: SchwerZahl): Aufgabe {
     antworten: [{ text: String(p.wert), feedback: p.weg }],
     richtig: 0,
     mischen: false,
+    ...(p.folge ? { folge: p.folge } : {}),
     zahl: {
       wert: p.wert,
       gesamt: -1,
@@ -6796,6 +6799,12 @@ function schwerZahl(p: SchwerZahl): Aufgabe {
 /** Zwei Angaben (Lernziel 1.2, schwer): Zwei Figuren sind bekannt, gesucht ist eine dritte. Zuerst den Zuwachs finden, dann vor- oder rückwärts gehen. */
 export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const daten = (f: HoelzchenForm, a: number, b: number, c: number) => ({ start: hoelzchenAnzahl(f, 1), z: hoelzchenZuwachs(f), a, b, c })
+  const zweiAngabenDaten = (form: HoelzchenForm, v: number): ErklaerungsZweiAngabenMitmach => ({
+    beispiel: daten(andere[form], 2, 4, 6),
+    frage: daten(form === 'sechsecke' ? 'quadrate' : form, 3, 5, 1 + (v % 2)),
+  })
   const varianten: { a: number; b: number; c: number; schw: Schwierigkeit }[] = [
     { a: 3, b: 6, c: 1, schw: 2 }, { a: 2, b: 5, c: 8, schw: 3 }, { a: 4, b: 8, c: 2, schw: 3 }, { a: 3, b: 7, c: 9, schw: 3 }, { a: 5, b: 8, c: 3, schw: 3 }, { a: 2, b: 6, c: 9, schw: 3 },
   ]
@@ -6812,7 +6821,8 @@ export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         schw,
         themaId,
         stufe,
-        frage: `Figur ${a} hat ${H(a)} Hölzchen. Figur ${b} hat ${H(b)} Hölzchen. Die Folge wächst gleichmässig. Wie viele Hölzchen hat Figur ${c}?`,
+        frage: `Die Folge wächst gleichmässig. Wie viele Hölzchen hat Figur ${c}?`,
+        folge: { form, n: c, zeige: [a, b], zahlen: true },
         etikett: `Figur ${c}:`,
         wert: H(c),
         fehler: [
@@ -6832,7 +6842,7 @@ export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           { titel: 'Der Zuwachs', text: 'Von einer Figur zur nächsten kommt immer gleich viel dazu. Zwei bekannte Figuren zeigen, wie viel.' },
           { titel: 'Aufteilen', text: 'Der Unterschied der Hölzchen gehört zu mehreren Schritten. Teile ihn durch die Zahl der Schritte.' },
           { titel: 'Weitergehen', text: 'Mit dem Zuwachs kommst du von jeder Figur zu jeder anderen: vorwärts plus, rückwärts minus.' },
-        ], 'Unterschied : Schritte = Zuwachs.\nVorwärts plus, rückwärts minus.'),
+        ], 'Unterschied : Schritte = Zuwachs.\nVorwärts plus, rückwärts minus.', undefined, zweiAngabenDaten(form, v)),
       }))
     })
   }
