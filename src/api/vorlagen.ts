@@ -6798,9 +6798,9 @@ function schwerZahl(p: SchwerZahl): Aufgabe {
       ...(p.schachtel ? { schachtel: p.schachtel } : {}),
       weg: p.weg,
       /* Nach dem ersten Fehler nur ein Tipp ohne Lösung; die Lösung (weg) kommt erst nach dem zweiten Fehler */
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Rechne noch einmal.' },
-      zuWenig: 'Das ist zu wenig. Rechne noch einmal.',
-      zuViel: 'Das ist zu viel. Rechne noch einmal.',
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: `Das stimmt noch nicht. ${p.hinweise[1] ?? 'Rechne noch einmal.'}` },
+      zuWenig: `Das ist zu wenig. ${p.hinweise[1] ?? 'Rechne noch einmal.'}`,
+      zuViel: `Das ist zu viel. ${p.hinweise[1] ?? 'Rechne noch einmal.'}`,
       fehler: einmalig,
     },
     hinweise: p.hinweise,
@@ -7766,8 +7766,8 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   })
   const hinweisKurz = (n: number, z: number): string[] => [
     'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
-    'Zähle die Sprünge von Figur 1 bis zur gesuchten Figur. Es ist ein Sprung weniger als die Figurnummer.',
-    `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+    `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge. Bei jedem kommen ${z} Hölzchen dazu.`,
+    `Die ${n - 1} Sprünge bringen ${n - 1} ⋅ ${z} Hölzchen. Rechne zuerst diese Zahl aus.`,
   ]
   const weg = (s: number, n: number, z: number, wert: number) => `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge: ${s} + ${n - 1} ⋅ ${z} = ${wert}.`
   const fehlerListe = (form: HoelzchenForm, n: number) => {
@@ -7827,8 +7827,8 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         weg: `Figur 2 hat ${z} mehr als Figur 1. ${weg(s, n, z, H(n))}`,
         hinweise: [
           'Wie viele Hölzchen kommen von der ersten zur zweiten Figur dazu?',
-          'Der Zuwachs ist bei jeder Figur gleich. Zähle die Sprünge von Figur 1 bis zur gesuchten Figur.',
-          `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+          `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge. Bei jedem kommen ${z} Hölzchen dazu.`,
+          `Die ${n - 1} Sprünge bringen ${n - 1} ⋅ ${z} Hölzchen. Rechne zuerst diese Zahl aus.`,
         ],
         erklaerung: erklaerung(form, v),
       }))
@@ -7851,8 +7851,8 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         weg: weg(s, n, z, H(n)),
         hinweise: [
           'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
-          'Wie viele Hölzchen hat die erste Figur? Dann zähle die Sprünge bis zur gesuchten Figur.',
-          `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+          `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge. Bei jedem kommen ${z} Hölzchen dazu.`,
+          `Die ${n - 1} Sprünge bringen ${n - 1} ⋅ ${z} Hölzchen. Rechne zuerst diese Zahl aus.`,
         ],
         erklaerung: erklaerung(form, v + 1),
       }))
@@ -7911,8 +7911,8 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         weg: `Figur 2 hat ${z} mehr als Figur 1. ${weg(s, n, z, H(n))}`,
         hinweise: [
           'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
-          'Der Zuwachs ist bei jeder Figur gleich. Zähle die Sprünge von Figur 1 bis zur gesuchten Figur.',
-          `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+          `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge. Bei jedem kommen ${z} Hölzchen dazu.`,
+          `Die ${n - 1} Sprünge bringen ${n - 1} ⋅ ${z} Hölzchen. Rechne zuerst diese Zahl aus.`,
         ],
         erklaerung: erklaerung(form, v),
       }))
@@ -7940,8 +7940,8 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         weg: `Von Figur ${a} bis Figur ${b} kommen ${H(b) - H(a)} dazu, also ${z} pro Sprung. Von Figur ${b} bis Figur ${n} sind es ${n - b} Sprünge: ${H(b)} + ${n - b} ⋅ ${z} = ${H(n)}.`,
         hinweise: [
           'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
-          'Gehe von der letzten bekannten Figur aus weiter. Zähle die Sprünge bis zur gesuchten Figur.',
-          `Es sind ${n - b} Sprünge mit je ${z} Hölzchen.`,
+          `Von Figur ${b} bis Figur ${n} sind es ${n - b} Sprünge. Bei jedem kommen ${z} Hölzchen dazu.`,
+          `Die ${n - b} Sprünge bringen ${n - b} ⋅ ${z} Hölzchen. Rechne zuerst diese Zahl aus.`,
         ],
         erklaerung: erklaerung(form, v),
       }))
@@ -7978,8 +7978,8 @@ export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         mischen: false,
         hinweise: [
           'Was zählt Tim: Figuren oder Sprünge?',
-          'Zwischen Figur 1 und der gesuchten Figur liegen weniger Sprünge als die Figurnummer.',
-          'Rechne selbst mit der richtigen Zahl der Sprünge und vergleiche.',
+          `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge, nicht ${n}.`,
+          `Rechne selbst: ${s} + ${n - 1} ⋅ ${z}. Vergleiche dann mit Tims Ergebnis.`,
         ],
         erklaerung: erklaerung(form, v + 1),
       })
