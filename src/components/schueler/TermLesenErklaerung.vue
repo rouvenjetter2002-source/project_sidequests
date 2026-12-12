@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Erklärung zum Mitmachen für «Term lesen» (3 Karten).
-   Karte 1: Die Schachteln antippen: n + n + n wird zu 3n.
-   Karte 2: Einzelne Stifte antippen: 3n wird zu 3n+2.
+   Karte 1: Die Schachteln nacheinander antippen (n+n+n), dann selbst wählen, wie man das kurz schreibt (3n).
+   Karte 2: Einzelne Stifte nacheinander dazulegen. Sie fallen ins Bild, und 3n wird zu 3n+2.
    Karte 3 («Jetzt du!»): Den passenden Term wählen. Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. */
 import { computed, ref } from 'vue'
 import type { ErklaerungsTermMitmach } from '../../api'
@@ -20,6 +20,11 @@ const fehler = ref(0)
 const fertig = ref<'offen' | 'richtig' | 'loesung'>('offen')
 const gewaehlt = ref<string | null>(null)
 const meldung = ref('')
+/** Karte 1: Kurzschreibweise wählen */
+const kurz = ref<'offen' | 'richtig' | 'loesung'>('offen')
+const kurzFehler = ref(0)
+const kurzMeldung = ref('')
+const kurzGewaehlt = ref<string | null>(null)
 
 const richtigTerm = computed(() => `${f.value.k}n+${f.value.r}`)
 const optionen = computed(() => {
@@ -35,6 +40,22 @@ const erklaerungFalsch = (t: string) => {
   return `Es ist nicht nur eine Schachtel. Es sind ${k} Schachteln.`
 }
 
+const kurzTerm = computed(() => `${b.value.k}n`)
+const kurzOptionen = computed(() => {
+  const k = b.value.k
+  const l = [`${k}n`, `n+${k}`, `${k}n+${k}`]
+  const d = k % 3
+  return l.map((_, i) => l[(i + d) % 3])
+})
+function waehleKurz(t: string) {
+  if (kurz.value !== 'offen') return
+  kurzGewaehlt.value = t
+  if (t === kurzTerm.value) { kurz.value = 'richtig'; kurzMeldung.value = ''; return }
+  kurzFehler.value += 1
+  if (kurzFehler.value >= 2) { kurz.value = 'loesung'; kurzGewaehlt.value = kurzTerm.value; kurzMeldung.value = ''; return }
+  kurzMeldung.value = t === `n+${b.value.k}` ? `n+${b.value.k} wären eine Schachtel und ${b.value.k} einzelne Stifte.` : 'Es gibt hier keine einzelnen Stifte. Nur Schachteln.'
+}
+
 function tippe() {
   if (schritt.value === 0 && getippt.value[0] < b.value.k) getippt.value[0] += 1
   if (schritt.value === 1 && getippt.value[1] < b.value.r) getippt.value[1] += 1
@@ -48,16 +69,16 @@ function waehle(t: string) {
   meldung.value = erklaerungFalsch(t)
 }
 
-const geloest = computed(() => (schritt.value === 0 ? getippt.value[0] >= b.value.k : schritt.value === 1 ? getippt.value[1] >= b.value.r : fertig.value !== 'offen'))
+const geloest = computed(() => (schritt.value === 0 ? getippt.value[0] >= b.value.k && kurz.value !== 'offen' : schritt.value === 1 ? getippt.value[1] >= b.value.r : fertig.value !== 'offen'))
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
-const fehlerText = computed(() => (schritt.value === 2 && fertig.value === 'offen' ? meldung.value : ''))
+const fehlerText = computed(() => (schritt.value === 2 && fertig.value === 'offen' ? meldung.value : schritt.value === 0 && kurz.value === 'offen' ? kurzMeldung.value : ''))
 const titel = computed(() => (['Kurz schreiben', 'Einzelne Stifte', 'Jetzt du!'])[schritt.value])
 const zeile = computed(() => {
   const k = b.value.k
   if (schritt.value === 0) {
     const a = getippt.value[0]
     if (a === 0) return ''
-    return a >= k ? `${Array(k).fill('n').join('+')} = ${k}n` : Array(a).fill('n').join('+')
+    return a >= k ? (kurz.value === 'offen' ? Array(k).fill('n').join('+') : `${Array(k).fill('n').join('+')} = ${k}n`) : Array(a).fill('n').join('+')
   }
   if (schritt.value === 1) {
     const a = getippt.value[1]
@@ -68,12 +89,16 @@ const zeile = computed(() => {
 const satz = computed(() => {
   const k = b.value.k
   const r = b.value.r
-  if (schritt.value === 0) return geloest.value ? `${k} Schachteln mit je n Stiften schreibt man kurz ${k}n.` : `Hier stehen ${k} Schachteln. In jeder liegen n Stifte. Tippe auf «Nächste Schachtel».`
-  if (schritt.value === 1) return geloest.value ? `${k}n+${r} heisst: ${k} Schachteln mit je n Stiften und ${r} einzelne Stifte.` : `Jetzt liegen ${r} einzelne Stifte dabei. Tippe auf «Nächster Stift».`
+  if (schritt.value === 0) {
+    if (geloest.value) return `${k} Schachteln mit je n Stiften schreibt man kurz ${k}n.`
+    if (getippt.value[0] >= k) return `Alle Schachteln sind gezählt. Wie schreibt man das kurz?`
+    return `Hier stehen ${k} Schachteln. In jeder liegen n Stifte. Tippe nacheinander auf die Schachteln.`
+  }
+  if (schritt.value === 1) return geloest.value ? `${k}n+${r} heisst: ${k} Schachteln mit je n Stiften und ${r} einzelne Stifte.` : `Jetzt liegen ${r} einzelne Stifte dabei. Lege sie nacheinander dazu.`
   return fertig.value === 'offen' ? `${f.value.k} Schachteln mit je n Stiften und ${f.value.r} einzelne Stifte. Welcher Term passt?` : `${f.value.k}n+${f.value.r} heisst: ${f.value.k} Schachteln mit je n Stiften und ${f.value.r} einzelne Stifte.`
 })
-const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Nächste Schachtel».' : schritt.value === 1 ? 'Tippe auf «Nächster Stift».' : 'Wähle den Term.'))
-const knopf = computed(() => (schritt.value === 0 ? 'Nächste Schachtel' : 'Nächster Stift'))
+const aufforderung = computed(() => (schritt.value === 0 ? (getippt.value[0] >= b.value.k ? 'Wähle die Kurzschreibweise.' : 'Tippe auf die Schachteln.') : schritt.value === 1 ? 'Lege die Stifte dazu.' : 'Wähle den Term.'))
+const knopf = 'Stift dazulegen'
 const anzahl = computed(() => (schritt.value === 2 ? f.value.k : b.value.k))
 const lose = computed(() => (schritt.value === 1 ? getippt.value[1] : schritt.value === 2 ? f.value.r : 0))
 const markiert = computed(() => (schritt.value === 0 ? getippt.value[0] : 0))
@@ -105,9 +130,15 @@ function weiter() {
       </div>
 
       <div class="er__buehne">
-        <SchachtelBild klein still :anzahl="anzahl" :lose="lose" :markiert="markiert" />
+        <SchachtelBild klein flug :reserviere="schritt === 2 ? f.r : b.r" :anzahl="anzahl" :lose="lose" :markiert="markiert" />
         <p class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '·' }}</p>
-        <button v-if="schritt < 2 && !geloest" type="button" class="pruefen aktion" @click="tippe">{{ knopf }}</button>
+        <div v-if="schritt === 0 && getippt[0] < b.k" class="nreihe" role="group" aria-label="Schachteln antippen">
+          <button v-for="i in b.k" :key="i" type="button" class="chip" :class="{ 'chip--dran': i - 1 === getippt[0], 'chip--fertig': i - 1 < getippt[0] }" :disabled="i - 1 !== getippt[0]" @click="tippe">n</button>
+        </div>
+        <div v-if="schritt === 0 && getippt[0] >= b.k && kurz === 'offen'" class="optionen" role="group" aria-label="Kurzschreibweise">
+          <button v-for="o in kurzOptionen" :key="o" type="button" class="option" :class="{ 'option--falsch': kurzGewaehlt === o }" @click="waehleKurz(o)">{{ o }}</button>
+        </div>
+        <button v-if="schritt === 1 && !geloest" type="button" class="pruefen aktion" @click="tippe">{{ knopf }}</button>
         <div v-if="schritt === 2" class="optionen" role="group" aria-label="Terme">
           <button v-for="o in optionen" :key="o" type="button" class="option" :class="{ 'option--ok': fertig !== 'offen' && o === richtigTerm, 'option--falsch': gewaehlt === o && fertig === 'offen' }" :disabled="fertig !== 'offen'" @click="waehle(o)">{{ o }}</button>
         </div>
@@ -275,4 +306,13 @@ function weiter() {
 .option--ok { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .option--falsch { border-color: var(--aufg-falsch-ring); }
 @media (max-width: 760px) { .term { font-size: 30px; min-height: 40px; margin-top: 4px; } .option { height: 50px; font-size: 22px; } .optionen { gap: 8px; } }
+.nreihe { display: flex; gap: 12px; margin-top: 10px; }
+.chip { min-width: 64px; height: 52px; font: inherit; font-size: 28px; font-weight: 800; font-style: italic; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; cursor: pointer; }
+.chip:disabled { cursor: default; opacity: 0.6; }
+.chip--dran { opacity: 1; border-color: var(--aufg-antwort-a-1); background: var(--aufg-faerbe-hover); animation: chip-puls 1.1s ease-in-out infinite; }
+.chip--fertig { opacity: 1; border-color: var(--aufg-richtig-ring); color: var(--aufg-richtig); }
+.term { white-space: pre; }
+@keyframes chip-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .chip--dran { animation: none; } }
+.optionen .option:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 5px); }
 </style>
