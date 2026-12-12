@@ -6,6 +6,7 @@ import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, type Laufplan } fr
 import { STEINGOLEM_BREITE, STEINGOLEM_FPS, STEINGOLEM_HOEHE, STEINGOLEM_UNTEN, steingolemPlan } from './steingolemAblauf'
 import { ADLER_BREITE, ADLER_FPS, ADLER_HOEHE, ADLER_UNTEN, adlerPlan } from './adlerAblauf'
 import { POLARWOLF_BREITE, POLARWOLF_FPS, POLARWOLF_HOEHE, POLARWOLF_UNTEN, polarwolfPlan } from './polarwolfAblauf'
+import { HAI_BREITE, HAI_FPS, HAI_HOEHE, HAI_UNTEN, haiPlan } from './haiAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
 function sammle(module: Record<string, string>): Record<string, string> {
@@ -61,6 +62,16 @@ const wolfReihe = (vorsatz: string): string[] =>
 /** Alle Bilder hintereinander: erst Anlauf, dann Schritt, dann Auslaufen */
 const wolfFolge: string[] = [...wolfReihe('start'), ...wolfReihe('lauf'), ...wolfReihe('bremse')]
 
+/** Hai (aus einem Video freigestellt): Ordner figuren/hai mit start-001…, lauf-001…, bremse-001… und steht. Weg dazu in haiAblauf.ts. */
+const haiBilder = sammle(import.meta.glob<string>('./figuren/hai/*.webp', { eager: true, query: '?url', import: 'default' }))
+const haiReihe = (vorsatz: string): string[] =>
+  Object.keys(haiBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => haiBilder[k])
+/** Alle Bilder hintereinander: erst Anlauf, dann Schlag, dann Auslaufen */
+const haiFolge: string[] = [...haiReihe('start'), ...haiReihe('lauf'), ...haiReihe('bremse')]
+
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {
   id: string
@@ -93,6 +104,10 @@ if (golemBilder.steht) {
 }
 if (wolfBilder.steht) {
   animationen.polarwolf = { id: 'polarwolf', folge: wolfFolge, steht: wolfBilder.steht, breite: POLARWOLF_BREITE, hoehe: POLARWOLF_HOEHE, fps: POLARWOLF_FPS, plan: polarwolfPlan, anzeige: 1, unten: POLARWOLF_UNTEN }
+}
+if (haiBilder.steht) {
+  /* Das Bild ist breit (der Hai ist lang), darum wird er etwas kleiner gezeigt */
+  animationen.hai = { id: 'hai', folge: haiFolge, steht: haiBilder.steht, breite: HAI_BREITE, hoehe: HAI_HOEHE, fps: HAI_FPS, plan: haiPlan, anzeige: 0.8, unten: HAI_UNTEN }
 }
 if (adlerBilder.steht) {
   /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */

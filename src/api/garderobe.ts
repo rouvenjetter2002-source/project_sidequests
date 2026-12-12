@@ -66,6 +66,7 @@ export const KATALOG: Gegenstand[] = [
   { id: 'figur-steingolem', kategorie: 'figur', name: 'Steingolem', seltenheit: 'episch', quelle: 'shop', text: 'Schwer und stark: Er stapft Schritt für Schritt durch die Aufgaben.' },
   { id: 'figur-adler', kategorie: 'figur', name: 'Adler', seltenheit: 'legendaer', quelle: 'shop', text: 'Gleitet hoch über den Wolken und den Bergen.' },
   { id: 'figur-polarwolf', kategorie: 'figur', name: 'Polarwolf', seltenheit: 'episch', quelle: 'shop', text: 'Läuft durch Schnee und Eis und lässt sich von nichts aufhalten.' },
+  { id: 'figur-hai', kategorie: 'figur', name: 'Hai', seltenheit: 'episch', quelle: 'shop', text: 'Gleitet durch die Tiefe und beherrscht das Meer.' },
   basis('fortschritt-leiste', 'fortschritt', 'Leiste', 'Zehn Felder: grün für richtig, rot für Fehler.'),
   { id: 'fortschritt-weg', kategorie: 'fortschritt', name: 'Weg', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Ein Weg mit Stationen, auf dem die Figur läuft.' },
   basis('hintergrund-schlicht', 'hintergrund', 'Schlicht', 'Ruhiges Grau.'),
