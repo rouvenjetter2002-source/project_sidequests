@@ -7091,6 +7091,8 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     kontrolle: null,
   })
   const ding = 'Stifte'
+  /** Aufgaben ohne Bild sagen nie «Hier stehen …», sondern nennen eine Person */
+  const namenOhneBild = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
   const satz = (d: string) => `Das n ist die Zahl der ${d} in einer Schachtel.`
   /** Eine Aufgabe, die nach der Gesamtzahl fragt (n ist gegeben): k Schachteln und r einzelne Stifte */
   const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, einleitung: string, v: number, bild = true) => {
@@ -7104,7 +7106,9 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw,
       themaId,
       stufe,
-      frage: `${satz(ding)} ${einleitung} n = ${n}. ${stehen}${einzeln}. Wie viele Stifte sind es ${wo}?`,
+      frage: bild
+        ? `${satz(ding)} ${einleitung} n = ${n}. ${stehen}${einzeln}. Wie viele Stifte sind es ${wo}?`
+        : `${satz(ding)} ${namenOhneBild[v % namenOhneBild.length]} hat ${k} Schachteln mit je n = ${n} Stiften${einzeln}. Wie viele Stifte sind es zusammen?`,
       etikett: 'Stifte:',
       ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(r > 0 ? { lose: r } : {}) } } : {}),
       wert,
@@ -7134,7 +7138,9 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw,
       themaId,
       stufe,
-      frage: `${satz(ding)} Hier stehen ${k} Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`,
+      frage: bild
+        ? `${satz(ding)} Hier stehen ${k} Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`
+        : `${satz(ding)} ${namenOhneBild[v % namenOhneBild.length]} hat ${k} gleich volle Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`,
       etikett: 'n =',
       ...(bild ? { schachtel: { anzahl: k, ...(r > 0 ? { lose: r } : { lose: gesamt }) } } : {}),
       wert: n,

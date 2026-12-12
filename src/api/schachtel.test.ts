@@ -26,6 +26,11 @@ describe('Schachtel mit n Stiften', () => {
   it('Stufe 1 hat immer ein Bild, Stufe 2 und 3 nie', () => {
     for (const a of liste) expect(!!a.zahl?.schachtel, a.id).toBe(a.schwierigkeit === 1)
   })
+  it('Aufgaben ohne Bild sagen nie «Hier stehen», Aufgaben mit Bild schon', () => {
+    for (const a of liste.filter((x) => x.zahl)) {
+      expect(/Hier stehen|Hier steht|Hier gilt|Heute gilt|Jetzt gilt/.test(a.frage), a.id).toBe(!!a.zahl!.schachtel)
+    }
+  })
   it('es gibt in Stufe 3 Eingabe- und Auswahlaufgaben, Auswahl hat 5 verschiedene Antworten und eine richtige', () => {
     const schwer = liste.filter((a) => a.schwierigkeit === 3)
     expect(schwer.some((a) => a.zahl)).toBe(true)
@@ -44,7 +49,7 @@ describe('Schachtel mit n Stiften', () => {
   it('die Rechnung zum Fragetext stimmt', () => {
     for (const a of liste.filter((x) => x.zahl)) {
       const z = a.zahl!
-      const k = Number(a.frage.match(/(\d+) Schachtel/)![1])
+      const k = Number(a.frage.match(/(\d+) (?:gleich volle )?Schachtel/)![1])
       const r = Number(a.frage.match(/und (\d+) einzelne/)?.[1] ?? 0)
       if (z.etikett === 'n =') {
         expect(k * z.wert + r, a.id).toBe(Number(a.frage.match(/Zusammen sind es (\d+) Stifte/)![1]))
