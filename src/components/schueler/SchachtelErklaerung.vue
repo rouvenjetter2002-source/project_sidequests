@@ -93,7 +93,7 @@ function weiter() {
       </div>
 
       <div class="er__buehne">
-        <SchachtelBild :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" />
+        <SchachtelBild klein :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" />
         <button v-if="zeigeKnopf" type="button" class="pruefen aktion" @click="tun">{{ knopf }}</button>
         <div v-if="mitEingabe && eingabeDa" class="rechnung">
           <span class="rechnung__teil">n =</span>
