@@ -296,18 +296,18 @@ function weiter() {
 </style>
 
 <style scoped>
-.term { margin: 10px 0 0; min-height: 52px; font-size: 40px; font-weight: 800; color: var(--aufg-gold-text); font-style: italic; text-align: center; }
+.term { margin: 10px 0 0; min-height: 52px; font-size: 40px; font-weight: 800; color: var(--aufg-gold-text); text-align: center; }
 .term--leer { opacity: 0.3; }
 .aktion { margin-top: 8px; }
 .optionen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 420px; margin-top: 10px; }
-.option { height: 58px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; font-style: italic; cursor: pointer; }
+.option { height: 58px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
 .option:hover:not(:disabled) { border-color: var(--aufg-antwort-e-1); }
 .option:disabled { cursor: default; }
 .option--ok { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .option--falsch { border-color: var(--aufg-falsch-ring); }
 @media (max-width: 760px) { .term { font-size: 30px; min-height: 40px; margin-top: 4px; } .option { height: 50px; font-size: 22px; } .optionen { gap: 8px; } }
 .nreihe { display: flex; gap: 12px; margin-top: 10px; }
-.chip { min-width: 64px; height: 52px; font: inherit; font-size: 28px; font-weight: 800; font-style: italic; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; cursor: pointer; }
+.chip { min-width: 64px; height: 52px; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; cursor: pointer; }
 .chip:disabled { cursor: default; opacity: 0.6; }
 .chip--dran { opacity: 1; border-color: var(--aufg-antwort-a-1); background: var(--aufg-faerbe-hover); animation: chip-puls 1.1s ease-in-out infinite; }
 .chip--fertig { opacity: 1; border-color: var(--aufg-richtig-ring); color: var(--aufg-richtig); }

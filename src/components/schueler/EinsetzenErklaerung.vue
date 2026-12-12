@@ -269,11 +269,11 @@ function weiter() {
 </style>
 
 <style scoped>
-.term { margin: 10px 0 0; min-height: 52px; font-size: 40px; font-weight: 800; color: var(--aufg-gold-text); font-style: italic; text-align: center; }
+.term { margin: 10px 0 0; min-height: 52px; font-size: 40px; font-weight: 800; color: var(--aufg-gold-text); text-align: center; }
 .term--leer { opacity: 0.3; }
 .aktion { margin-top: 8px; }
 .optionen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 420px; margin-top: 10px; }
-.option { height: 58px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; font-style: italic; cursor: pointer; }
+.option { height: 58px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
 .option:hover:not(:disabled) { border-color: var(--aufg-antwort-e-1); }
 .option:disabled { cursor: default; }
 .option--ok { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }

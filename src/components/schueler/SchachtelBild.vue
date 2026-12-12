@@ -121,7 +121,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 .sb { display: block; width: 100%; max-width: calc(var(--k, 1) * 230px); max-height: 280px; height: auto; margin: 0 auto; overflow: visible; }
 .sb__rand, .sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
 .sb__box--an { stroke: var(--aufg-antwort-a-1); stroke-width: 6; }
-.sb__n { fill: var(--aufg-gold-text); font-size: 78px; font-weight: 800; font-style: italic; }
+.sb__n { fill: var(--aufg-gold-text); font-size: 78px; font-weight: 800; }
 .sb__pille { fill: var(--aufg-gold-hinter); stroke: var(--aufg-gold-rand); stroke-width: 3; }
 .sb__schild { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; }
 .sb__p { transition: transform 0.85s ease-in-out; transform-origin: 0 0; }
