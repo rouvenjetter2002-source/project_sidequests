@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -6735,8 +6735,9 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
 /* ---------- Schwere Aufgaben für Level 1 (Eingabe, ohne neues Bild) ---------- */
 
 /** Erklärung aus ein paar Textkarten (ohne Bild) und einem Merksatz */
-function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string): Aufgabe['erklaerung'] {
+function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach): Aufgabe['erklaerung'] {
   return {
+    ...(reihe ? { zahlenreiheMitmach: reihe } : {}),
     schritte: schritte.map((s) => ({ titel: s.titel, text: s.text, bild: null })),
     merkeTitel,
     merkeBild: null,
@@ -6753,6 +6754,7 @@ interface SchwerZahl {
   stufe: Stufe
   frage: string
   etikett: string
+  reihe?: { zahlen: number[]; luecke: number; sprung: number }
   wert: number
   fehler: { wert: number; text: string }[]
   weg: string
@@ -6779,6 +6781,7 @@ function schwerZahl(p: SchwerZahl): Aufgabe {
       restZahl: -1,
       stellen: 2,
       etikett: p.etikett,
+      ...(p.reihe ? { reihe: p.reihe } : {}),
       weg: p.weg,
       rueck: { gesamt: '', nenner: '', rest: '', sonst: p.weg },
       zuWenig: p.weg,
@@ -6845,7 +6848,6 @@ export function zahlenreiheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       const reihe = Array.from({ length: 6 }, (_, i) => s + i * z)
       const idx = art === 'lueckeVorn' ? 1 : art === 'lueckeMitte' ? 2 : art === 'lueckeHinten' ? 4 : 5
       const gesucht = reihe[idx]
-      const gezeigt = art === 'weiter' ? reihe.slice(0, 5).join(', ') + ', ☐' : reihe.map((x, i) => (i === idx ? '☐' : String(x))).join(', ')
       const vor = reihe[idx - 1]
       const nach = reihe[idx + 1]
       ergebnis.push(schwerZahl({
@@ -6854,8 +6856,9 @@ export function zahlenreiheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         schw: art === 'weiter' || z <= 4 ? 2 : 3,
         themaId,
         stufe,
-        frage: art === 'weiter' ? `Die Reihe geht gleichmässig weiter. Welche Zahl kommt als Nächstes? ${gezeigt}` : `Alle Sprünge sind gleich gross. Welche Zahl fehlt? ${gezeigt}`,
-        etikett: 'Zahl:',
+        frage: art === 'weiter' ? 'Alle Sprünge sind gleich gross. Welche Zahl kommt als Nächstes?' : 'Alle Sprünge sind gleich gross. Welche Zahl fehlt in der Reihe?',
+        etikett: 'Fehlende Zahl:',
+        reihe: { zahlen: reihe, luecke: idx, sprung: z },
         wert: gesucht,
         fehler: [
           { wert: z, text: `${z} ist die Grösse eines Sprungs. Gesucht ist die Zahl, die in der Reihe fehlt.` },
@@ -6873,7 +6876,7 @@ export function zahlenreiheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         erklaerung: textErklaerung('Die Regel einer Zahlenreihe', [
           { titel: 'Sprung finden', text: 'Rechne den Unterschied zwischen zwei Zahlen nebeneinander. Das ist der Sprung.' },
           { titel: 'Lücke füllen', text: 'Gehe von der Zahl davor einen Sprung weiter. So findest du die fehlende Zahl.' },
-        ], 'Zuerst den Sprung finden, dann Zahl davor plus Sprung.'),
+        ], 'Zuerst den Sprung finden, dann Zahl davor plus Sprung.', { start: reihe[0], sprung: z, frage: { start: 2 + ((z * 3 + v) % 7), sprung: z >= 7 ? 3 : z + 1, luecke: 1 + ((v + 1) % 4) } }),
       }))
     })
   }

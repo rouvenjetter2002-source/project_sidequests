@@ -506,6 +506,13 @@ export interface ErklaerungsHoelzchenWachstumMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/** Erklärung zum Mitmachen für die Zahlenreihe: start und sprung der Beispielreihe (Karte 1 und 2), frage = Reihe für «Jetzt du!» */
+export interface ErklaerungsZahlenreiheMitmach {
+  start: number
+  sprung: number
+  frage: { start: number; sprung: number; luecke: number }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -547,6 +554,8 @@ export interface Erklaerung {
   hoelzchenRechnungMitmach?: ErklaerungsHoelzchenRechnungMitmach
   /** Mitmach-Erklärung «Gleichmässig oder immer schneller?» */
   hoelzchenWachstumMitmach?: ErklaerungsHoelzchenWachstumMitmach
+  /** Mitmach-Erklärung «Zahlenreihe mit Lücke» */
+  zahlenreiheMitmach?: ErklaerungsZahlenreiheMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -727,6 +736,8 @@ export interface AufgabeZahl {
   zuViel?: string
   /** Rechnung mit Lücke: Das Eingabefeld steht zwischen «vor» und «nach» (zum Beispiel «4 + » [Feld] « ⋅ 3 = 13») */
   rechnung?: { vor: string; nach: string }
+  /** Zahlenreihe mit gleichen Sprüngen: die ganze Reihe, die Nummer der Lücke (0 beginnt) und der Sprung. Das Bild zeigt die Karten, das Feld darunter nimmt die fehlende Zahl. */
+  reihe?: { zahlen: number[]; luecke: number; sprung: number }
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
 }

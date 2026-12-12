@@ -26,14 +26,12 @@ describe('Schwere Aufgaben Level 1', () => {
       }
     })
   }
-  it('Zahlenreihe: die Lösung passt zur Reihe', () => {
+  it('Zahlenreihe: die Reihe hat gleiche Sprünge und die Lösung steht an der Lücke', () => {
     for (const a of alle.zahlenreihe) {
-      const zahlen = a.frage.split('? ')[1].split(', ').map((x) => (x === '☐' ? NaN : Number(x)))
-      const i = zahlen.findIndex(Number.isNaN)
-      const z = zahlen[0 === i ? 1 : 1] - zahlen[0]
-      const nachbar = i > 0 ? zahlen[i - 1] + (Number.isNaN(zahlen[1]) ? NaN : z) : NaN
-      if (i > 1) expect(a.zahl!.wert, a.id).toBe(zahlen[i - 1] + (zahlen[1] - zahlen[0]))
-      void nachbar
+      const r = a.zahl!.reihe!
+      r.zahlen.slice(1).forEach((x, i) => expect(x - r.zahlen[i], a.id).toBe(r.sprung))
+      expect(a.zahl!.wert, a.id).toBe(r.zahlen[r.luecke])
+      expect(r.luecke, a.id).toBeGreaterThan(0)
     }
   })
   it('Folgen vergleichen: B liegt bei der Antwort zum ersten Mal vorne', () => {

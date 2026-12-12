@@ -16,6 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
@@ -242,6 +243,8 @@ const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
 /** Aufgaben mit Auswahl und Figurenfolge: Ab dem 3. Hinweis leuchten die neuen Hölzchen der letzten Figur */
 const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && (!aufgabe.value.zahl || aufgabe.value.folge.ohneGesucht) && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
+/** Zahlenreihe: Hinweis 1 = ein Bogen mit «?», Hinweis 2 = ein Bogen mit dem Sprung, Hinweis 3 und nach der Antwort = alle Bögen */
+const reiheBogen = computed(() => (phase.value !== 'frage' || gekaufteHinweise.value.length >= 3 ? 'alle' : gekaufteHinweise.value.length === 2 ? 'einer-zahl' : gekaufteHinweise.value.length === 1 ? 'einer' : 'keine'))
 const strahlHinweis = computed(() => (aufgabe.value?.hinweisStrahl && gekaufteHinweise.value.length > aufgabe.value.hinweisStrahl.ab ? aufgabe.value.hinweisStrahl.strahl : null))
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
@@ -1304,6 +1307,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <div v-if="aufgabe.zahl.reihe" class="zahl-reihe"><ZahlenReihe :zahlen="aufgabe.zahl.reihe.zahlen" :luecke="aufgabe.zahl.reihe.luecke" :sprung="aufgabe.zahl.reihe.sprung" :bogen="reiheBogen" :geloest="phase !== 'frage'" /></div>
         <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
@@ -2026,6 +2030,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
+.zahl-reihe { flex: 1 1 100%; width: 100%; margin: 4px 0 0; }
 .zahlfeld--rechnung { flex-wrap: wrap; justify-content: center; gap: 6px; }
 .rechnung__teil { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); white-space: pre; }
 .eingabe--tabelle { flex-direction: column; align-items: center; gap: 18px; margin-top: 12px; }
@@ -2035,6 +2040,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .eingabe--zahl:has(.zahl-strahl) { flex-wrap: wrap; justify-content: center; }
 .eingabe--folge .zahlfeld .feld { font-size: 40px; }
 .eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
+.eingabe--zahl:has(.zahl-reihe) { flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
+.eingabe--zahl:has(.zahl-reihe) .zahlfeld { flex: 0 0 auto; width: auto; margin: 0; }
 .kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }
 /* Breite Bilder (zum Beispiel ein Geodreieck): gross unter der Frage */
 .kopf.kopf--breit { flex-direction: column; align-items: stretch; gap: 10px; }
