@@ -7091,64 +7091,87 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     kontrolle: null,
   })
   const ding = 'Stifte'
-  const gilt = ['Hier gilt', 'Heute gilt', 'Jetzt gilt']
   const satz = (d: string) => `Das n ist die Zahl der ${d} in einer Schachtel.`
-  // leicht und mittel
-  for (const k of [1, 2]) for (let n = 2; n <= 9; n++) gilt.forEach((wort, t) => {
-    const wert = k * n
-    const schachteln = k === 1 ? 'in der Schachtel' : 'in 2 Schachteln'
+  /** Eine Aufgabe, die nach der Gesamtzahl fragt (n ist gegeben): k Schachteln und r einzelne Stifte */
+  const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, einleitung: string, v: number) => {
+    const wert = k * n + r
+    const einzeln = r > 0 ? ` und ${r} einzelne${r === 1 ? 'r' : ''} Stift${r === 1 ? '' : 'e'}` : ''
+    const wo = k === 1 && r === 0 ? 'in der Schachtel' : 'zusammen'
+    const stehen = k === 1 ? 'Hier steht 1 Schachtel' : `Hier stehen ${k} Schachteln`
     ergebnis.push(schwerZahl({
-      id: `schachtel-${k === 1 ? 'leicht' : 'mittel'}-${n}-${t + 1}`,
+      id,
       vorlage: 'schachtel',
-      schw: k === 1 ? 1 : 2,
+      schw,
       themaId,
       stufe,
-      frage: `${satz(ding)} ${wort} n = ${n}. Wie viele ${ding} sind ${schachteln}?`,
-      etikett: `${ding}:`,
-      schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n },
+      frage: `${satz(ding)} ${einleitung} n = ${n}. ${stehen}${einzeln}. Wie viele Stifte sind es ${wo}?`,
+      etikett: 'Stifte:',
+      schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(r > 0 ? { lose: r } : {}) },
       wert,
-      fehler: k === 1
-        ? [
-          { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte.' },
-          { wert: n + 1, text: `Das n ist ${n}. Es gilt n = ${n}.` },
-          { wert: n - 1, text: `Das n ist ${n}. Es gilt n = ${n}.` },
-        ]
-        : [
-          { wert: n, text: `Das sind die ${ding} in 1 Schachtel. Es sind 2 Schachteln.` },
-          { wert: 2, text: 'Das ist die Anzahl der Schachteln. Gesucht sind alle Stifte.' },
-          { wert: n + 2, text: `In jeder Schachtel sind ${n}. Rechne ${n} + ${n}.` },
-        ],
-      weg: k === 1 ? `Es gilt n = ${n}. In der Schachtel sind ${n} ${ding}.` : `In 1 Schachtel sind ${n} ${ding}. In 2 Schachteln: ${n} + ${n} = ${wert}.`,
-      hinweise: k === 1
-        ? [`Das n ist die Zahl der ${ding} in der Schachtel.`, 'Lies auf dem Schild, welche Zahl n ist.', `Auf dem Schild steht n = ${n}.`]
-        : [`Das n ist die Zahl der ${ding} in einer Schachtel.`, `In jeder Schachtel sind ${n} ${ding}. Es sind 2 Schachteln.`, `Rechne ${n} + ${n}.`],
-      erklaerung: erklaerung(n + t),
+      fehler: [
+        ...(r > 0 ? [{ wert: k * n, text: `Das sind nur die Stifte in den Schachteln. Die ${r} einzelnen kommen dazu.` }] : []),
+        ...(k > 1 ? [{ wert: n + r, text: `Es sind ${k} Schachteln mit je ${n} Stiften, nicht nur eine.` }] : [{ wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte.' }]),
+        ...(k > 1 ? [{ wert: k + r + n, text: `Rechne ${k} ⋅ ${n}: ${k} Schachteln mit je ${n} Stiften.` }] : []),
+        { wert: wert + 1, text: `Zähle nochmals: ${k > 1 ? `${k} ⋅ ${n}` : n}${r > 0 ? ` + ${r}` : ''}.` },
+        { wert: wert - 1, text: `Zähle nochmals: ${k > 1 ? `${k} ⋅ ${n}` : n}${r > 0 ? ` + ${r}` : ''}.` },
+      ],
+      weg: k === 1 && r === 0
+        ? `Es gilt n = ${n}. In der Schachtel sind ${n} Stifte.`
+        : `${k} Schachteln mit je ${n} Stiften: ${k > 1 ? `${k} ⋅ ${n} = ${k * n}` : String(n)}.${r > 0 ? ` Dazu ${r} einzelne: ${k * n} + ${r} = ${wert}.` : ''}`,
+      hinweise: k === 1 && r === 0
+        ? [`Das n ist die Zahl der Stifte in der Schachtel.`, 'Lies auf dem Schild, welche Zahl n ist.', `Auf dem Schild steht n = ${n}.`]
+        : [`In jeder Schachtel sind ${n} Stifte. Wie viele Schachteln sind es?`, `Zuerst die Stifte in den Schachteln: ${k} ⋅ ${n}.`, r > 0 ? `Dann kommen die ${r} einzelnen Stifte dazu.` : `Rechne ${k} ⋅ ${n}.`],
+      erklaerung: erklaerung(v),
     }))
-  })
-  // schwer: mehrere Schachteln, Gesamtzahl bekannt, n gesucht
-  for (let k = 2; k <= 5; k++) for (let n = 2; n <= 9; n++) {
-    const gesamt = k * n
-    if (gesamt > 30) continue
+  }
+  /** Eine Aufgabe, die nach n fragt (die Gesamtzahl ist gegeben): k Schachteln und r einzelne Stifte */
+  const nFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number) => {
+    const gesamt = k * n + r
+    const einzeln = r > 0 ? ` und ${r} einzelne Stifte` : ''
     ergebnis.push(schwerZahl({
-      id: `schachtel-schwer-${k}-${n}`,
+      id,
       vorlage: 'schachtel',
-      schw: 3,
+      schw,
       themaId,
       stufe,
-      frage: `${satz('Stifte')} Hier stehen ${k} Schachteln mit zusammen ${gesamt} Stiften. Wie gross ist n?`,
+      frage: `${satz(ding)} Hier stehen ${k} Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`,
       etikett: 'n =',
-      schachtel: { anzahl: k, lose: gesamt },
+      schachtel: { anzahl: k, ...(r > 0 ? { lose: r } : { lose: gesamt }) },
       wert: n,
       fehler: [
-        { wert: gesamt, text: `${gesamt} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` },
-        { wert: gesamt - k, text: `Verteile die ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k}.` },
+        ...(r > 0 ? [{ wert: Math.floor(gesamt / k), text: `Zuerst die ${r} einzelnen Stifte abziehen. Sie liegen nicht in den Schachteln.` }] : []),
+        { wert: gesamt - r, text: r > 0 ? `${gesamt - r} sind alle Stifte in den Schachteln. Teile noch durch ${k}.` : `${gesamt} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` },
+        { wert: gesamt - k, text: `Verteile die Stifte auf ${k} Schachteln: Das ist eine Division durch ${k}.` },
         { wert: k, text: `${k} ist die Anzahl der Schachteln. Gesucht ist n, die Stifte in 1 Schachtel.` },
-        { wert: gesamt + k, text: `Verteile die ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k}.` },
-      ],
-      weg: `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}. Also ist n = ${n}.`,
-      hinweise: [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
-      erklaerung: erklaerung(k + n),
+      ].filter((f) => f.wert > 0),
+      weg: r > 0 ? `Zuerst ${gesamt} − ${r} = ${gesamt - r} Stifte in den Schachteln. Dann ${gesamt - r} : ${k} = ${n}.` : `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}.`,
+      hinweise: r > 0
+        ? [`Die ${r} einzelnen Stifte liegen nicht in den Schachteln.`, `Ziehe zuerst die ${r} einzelnen Stifte ab: ${gesamt} − ${r}.`, `Verteile den Rest auf ${k} Schachteln.`]
+        : [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+      erklaerung: erklaerung(v),
     }))
+  }
+  const gilt = ['Hier gilt', 'Heute gilt', 'Jetzt gilt']
+  // leicht: 1 Schachtel (3 Formulierungen), 2 Schachteln
+  for (let n = 2; n <= 9; n++) {
+    gilt.forEach((wort, t) => gesamtFrage(`schachtel-leicht-1-${n}-${t + 1}`, 1, 1, 0, n, wort, n + t))
+    gesamtFrage(`schachtel-leicht-2-${n}`, 1, 2, 0, n, gilt[n % 3], n)
+  }
+  // mittel: 3 oder 4 Schachteln mit gegebenem n; Gesamtzahl gegeben, n gesucht
+  for (const k of [3, 4]) for (let n = 2; n <= 8; n++) gesamtFrage(`schachtel-mittel-${k}-${n}`, 2, k, 0, n, gilt[(n + k) % 3], k + n)
+  for (let k = 2; k <= 5; k++) for (let n = 2; n <= 9; n++) if (k * n <= 30) nFrage(`schachtel-mittel-n-${k}-${n}`, 2, k, 0, n, k + n)
+  // schwer: Schachteln und einzelne Stifte
+  let z = 0
+  for (const k of [2, 3, 4]) for (const r of [1, 2, 3]) for (let n = 3; n <= 8; n++) {
+    z++
+    if (z % 2) continue
+    gesamtFrage(`schachtel-schwer-${k}-${r}-${n}`, 3, k, r, n, gilt[(n + r) % 3], k + n + r)
+  }
+  z = 0
+  for (const k of [2, 3, 4]) for (const r of [2, 3, 4, 5]) for (let n = 3; n <= 8; n++) {
+    z++
+    if (z % 3) continue
+    nFrage(`schachtel-schwer-n-${k}-${r}-${n}`, 3, k, r, n, k + r + n)
   }
   return ergebnis
 }
