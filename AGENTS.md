@@ -39,6 +39,7 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - Kein «Richtig!» oder «Nicht ganz.» am Anfang des Textes, wenn die Überschrift das schon sagt.
 - Die Begriffe (Zähler, Nenner usw.) kommen vor, wo sie zur Rückmeldung gehören.
 - **Hinweise steigen langsam an: Hinweis 1 verrät die Lösung nie.** Hinweis 1 ist eine lenkende Frage oder ein Verweis aufs Bild (ohne Zahlen aus der Lösung, ohne die Regel zu nennen). Hinweis 2 nennt die Regel oder das Vorgehen, ohne zu rechnen. Hinweis 3 zeigt höchstens den ersten Rechenschritt, nie das Ergebnis oder den fertigen Term. Der Test `src/api/hinweise.test.ts` prüft das für alle Level-2-Vorlagen; neue Vorlagen kommen dort dazu.
+- **Auch die Rückmeldung nach dem ersten Fehler verrät die Lösung nie.** Nach dem ersten Fehler kommt nur ein kurzer Tipp, was an dieser Antwort falsch ist (zum Beispiel «Das ist zu wenig. Rechne noch einmal.»). Die vollständige Lösungsrechnung («2 + 8 ⋅ 2 = 18») steht erst nach dem zweiten Fehler oder nach der richtigen Antwort. Bei Auswahl-Antworten nennt die Rückmeldung zu einer falschen Antwort die richtige nicht. `src/api/hinweise.test.ts` prüft das; jede neue Vorlage kommt dort in die Liste `pools`.
 - Kommt eine Meldung nur in einem Fall, in dem das Kind nichts falsch gemacht hat (zum Beispiel schon fertig gezählt), dann gibt es gar keine Meldung.
 
 ## Erklärungen (Karten mit Bild und Animation)

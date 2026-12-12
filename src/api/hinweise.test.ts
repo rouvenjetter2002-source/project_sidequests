@@ -30,3 +30,40 @@ describe('Hinweise verraten die Lösung nicht', () => {
   }
 })
 function normalize(s: string) { return s.toLowerCase().replace(/[\s·⋅*]/g, '') }
+
+/** Regel: Die Rückmeldung nach dem ersten Fehler verrät die Lösung nicht (die Lösung kommt erst nach dem zweiten Fehler). */
+describe('Rückmeldung nach dem ersten Fehler verrät die Lösung nicht', () => {
+  for (const [name, liste] of pools) {
+    it(name, () => {
+      const schlecht: string[] = []
+      for (const a of liste) {
+        const z = a.zahl
+        if (!z) continue
+        const texte = [...(z.fehler ?? []).map((f) => f.text), z.zuWenig, z.zuViel, z.rueck?.sonst, ...((z.term?.fehler ?? []).map((f) => f.text))].filter(Boolean) as string[]
+        for (const t of texte) {
+          if (z.wert > 0 && new RegExp(`=\\s*${z.wert}(?!\\d)`).test(t)) schlecht.push(`${a.id}: ${t}`)
+          if (z.term && normalize(t).includes(normalize(z.term.richtig))) schlecht.push(`${a.id}: Term: ${t}`)
+        }
+      }
+      expect(schlecht.slice(0, 10)).toEqual([])
+    })
+  }
+})
+
+/** Regel: Die Rückmeldung zu einer falschen Auswahl-Antwort nennt die richtige Antwort nicht. */
+describe('Falsche Auswahl-Antworten verraten die richtige nicht', () => {
+  for (const [name, liste] of pools) {
+    it(name, () => {
+      const schlecht: string[] = []
+      for (const a of liste) {
+        if (a.zahl || a.antworten.length < 3) continue
+        const r = a.antworten[a.richtig]?.text
+        if (!r || r.length < 4) continue
+        a.antworten.forEach((x, i) => {
+          if (i !== a.richtig && x.feedback && normalize(x.feedback).includes(normalize(r))) schlecht.push(`${a.id}: ${x.feedback}`)
+        })
+      }
+      expect(schlecht.slice(0, 8)).toEqual([])
+    })
+  }
+})
