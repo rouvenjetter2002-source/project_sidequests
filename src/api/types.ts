@@ -544,6 +544,12 @@ export interface ErklaerungsTermMitmach {
   frage: { k: number; r: number }
 }
 
+/** Erklärung zum Mitmachen für «Satz zu Term»: Karte 1 und 2 zeigen das Beispiel (k Schachteln, r einzelne Stifte), Karte 3 die Frage */
+export interface ErklaerungsSatzTermMitmach {
+  beispiel: { k: number; r: number }
+  frage: { k: number; r: number }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -593,6 +599,7 @@ export interface Erklaerung {
   vergleichMitmach?: ErklaerungsVergleichMitmach
   schachtelMitmach?: ErklaerungsSchachtelMitmach
   termMitmach?: ErklaerungsTermMitmach
+  satzTermMitmach?: ErklaerungsSatzTermMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
