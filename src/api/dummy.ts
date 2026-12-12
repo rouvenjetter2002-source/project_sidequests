@@ -672,7 +672,12 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
     const letzte = genommen.slice(-2).map(art)
     const anzahl = (a: Aufgabe) => genommen.filter((x) => art(x) === art(a)).length
     const anders = treffer.filter((a) => !letzte.includes(art(a)))
-    const kandidaten = anders.length > 0 ? anders : treffer
+    /* Auch die Figurenform (Quadrate, Dreiecke …) soll nicht zweimal hintereinander kommen */
+    const formVon = (a: Aufgabe) => a.folge?.form ?? a.legen?.form ?? /-(quadrate|dreiecke|treppe|zickzack|rechtecke)-\d+$/.exec(a.id)?.[1]
+    const letzteFormen = genommen.slice(-2).map(formVon).filter(Boolean)
+    const basis = anders.length > 0 ? anders : treffer
+    const andereForm = basis.filter((a) => !letzteFormen.includes(formVon(a)))
+    const kandidaten = andereForm.length > 0 ? andereForm : basis
     const wenigste = Math.min(...kandidaten.map(anzahl))
     const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
     return faire[Math.floor(Math.random() * faire.length)]

@@ -134,7 +134,7 @@ const figB = computed(() => {
   const m = FIG1.map((n) => hoelzchenMasse(form.value, n))
   const b = m.map((v) => v.b * 64 + 36)
   const h = m.map((v) => v.h * 64 + 36)
-  const sk = Math.min(...b.map((v, i) => Math.min(((boxB - 30) / 3) / v, (mobil ? 100 : 150) / h[i])))
+  const sk = Math.min(...b.map((v, i) => Math.min(((boxB - 30) / 3) / v, (mobil ? 90 : 110) / h[i])))
   return b.map((v) => Math.round(v * sk))
 })
 
@@ -244,11 +244,11 @@ watch(schritt, () => { zeiten.forEach(clearTimeout); zeiten.length = 0; zaehlt.v
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 340px; gap: 0; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 290px; gap: 0; }
 .reihe { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
 .spalte { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
-.zaehler-platz { height: 54px; display: grid; place-items: center; }
-.zaehler { min-width: 54px; height: 54px; padding: 0 8px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 30px; font-weight: 800; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante); animation: zahl-pop 0.25s ease-out; }
+.zaehler-platz { height: 46px; display: grid; place-items: center; }
+.zaehler { min-width: 46px; height: 46px; padding: 0 8px; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 26px; font-weight: 800; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante); animation: zahl-pop 0.25s ease-out; }
 .figknopf { display: grid; place-items: end center; padding: 4px; margin: 0; border: 0; background: transparent; border-radius: 14px; cursor: pointer; font: inherit; }
 .figknopf:disabled { cursor: default; }
 .figknopf--offen { animation: laden 1.4s ease-in-out infinite; }
@@ -317,6 +317,6 @@ watch(schritt, () => { zeiten.forEach(clearTimeout); zeiten.length = 0; zaehlt.v
   .zurueck { height: 56px; }
   .er__fuss { flex-wrap: wrap; justify-content: stretch; }
   .er__sperre { width: 100%; text-align: center; font-size: 16px; }
-  .er__buehne { height: 320px; }
+  .er__buehne { height: 262px; }
 }
 </style>

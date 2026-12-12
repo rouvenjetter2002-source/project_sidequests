@@ -280,7 +280,7 @@ void zForm
 .luecke { width: 96px; height: 78px; box-sizing: border-box; display: grid; place-items: center; border: 3px dashed var(--aufg-gold-rand); border-radius: 14px; font-size: 48px; font-weight: 800; color: var(--aufg-gold-text); animation: zahl-pop 0.4s ease-out; }
 .luecke--voll { border-style: solid; border-color: var(--aufg-richtig-ring); color: var(--aufg-frage-text); }
 .eingabe--ok { border-color: var(--aufg-richtig-ring); }
-.er__buehne { gap: 0; min-height: 400px; }
+.er__buehne { gap: 0; min-height: 300px; }
 .pruefen { margin-top: 16px; }
 @keyframes zahl-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } }
 @media (max-width: 760px) {
