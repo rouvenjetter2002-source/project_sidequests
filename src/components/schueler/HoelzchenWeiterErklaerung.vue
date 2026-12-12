@@ -109,7 +109,7 @@ const figurBreiten = computed(() => {
   const b = m.map((v) => v.b * 64 + 36)
   const h = m.map((v) => v.h * 64 + 36)
   const zellB = boxB.value * (SPR.value / 520) * 0.98
-  const zellH = boxB.value * (330 / 520) * 0.46
+  const zellH = boxB.value * (330 / 520) * 0.40
   const sk = Math.min(...b.map((v, i) => Math.min(zellB / v, zellH / h[i])))
   return b.map((v) => Math.round(v * sk))
 })
@@ -119,7 +119,7 @@ const luftOben = computed(() => {
   const m = Array.from({ length: n }, (_, i) => hoelzchenMasse(form.value, START + i))
   const hoehen = m.map((v, i) => (figurBreiten.value[i] * (v.h * 64 + 36)) / (v.b * 64 + 36))
   const breite = Math.min(620, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64)
-  const feld = breite * (330 / 520) * 0.46
+  const feld = breite * (330 / 520) * 0.40
   return Math.max(0, Math.round(feld - Math.max(...hoehen) - 14))
 })
 /** Welche Figur steht über welchem Strich? Schritt 3: zuerst nur die Startfigur */
@@ -275,7 +275,7 @@ function weiter() {
 .strahlfeld { width: min(680px, 100%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .strahlbox { position: relative; width: min(620px, 100%); aspect-ratio: 520 / 330; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.strahl__figur { position: absolute; top: 0; height: 46%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
+.strahl__figur { position: absolute; top: 0; height: 40%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
 .fig-rein { animation: fig-rein 0.4s ease-out both; }
 .hopser { fill: var(--aufg-antwort-a-1); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
 .hopser__ring { fill: var(--aufg-faerbe-hover); }
