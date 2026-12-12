@@ -43,3 +43,15 @@ describe('Aktivität', () => {
     expect([...ids].sort()).toEqual(['a', 'c'])
   })
 })
+
+describe('Klassenkarte', () => {
+  it('online, heute aktiv, zuletzt', async () => {
+    const { klasseAktivAus, klasseAktivText } = await import('./hubAktivitaet')
+    const a = klasseAktivAus([{ onlineAm: vor(1), zuletztAktiv: vor(3) }, { onlineAm: null, zuletztAktiv: vor(60) }, { onlineAm: null, zuletztAktiv: null }], jetzt)
+    expect(a).toMatchObject({ online: 1, heute: 2 })
+    expect(klasseAktivText(a, 3, jetzt)).toBe('1 online · 2 heute aktiv')
+    expect(klasseAktivText({ online: 0, heute: 2, zuletzt: vor(60) }, 9, jetzt)).toBe('2 von 9 heute aktiv')
+    expect(klasseAktivText({ online: 0, heute: 0, zuletzt: vor(60 * 24 * 2 + 600) }, 9, jetzt)).toBe('zuletzt aktiv vor 2 Tagen')
+    expect(klasseAktivText(undefined, 9, jetzt)).toBe('noch niemand aktiv')
+  })
+})
