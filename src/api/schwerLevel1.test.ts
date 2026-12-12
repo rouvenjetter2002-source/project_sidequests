@@ -36,11 +36,11 @@ describe('Schwere Aufgaben Level 1', () => {
   })
   it('Folgen vergleichen: B liegt bei der Antwort zum ersten Mal vorne', () => {
     for (const a of alle['folgen-vergleichen']) {
-      const m = a.frage.match(/Folge A: Figur 1 hat (\d+).*?kommen (\d+) dazu\. Folge B: Figur 1 hat (\d+).*?kommen (\d+) dazu/)!
-      const [a0, za, b0, zb] = m.slice(1).map(Number)
+      const v = a.zahl!.vergleich!
       const n = a.zahl!.wert
-      expect(b0 + (n - 1) * zb, a.id).toBeGreaterThan(a0 + (n - 1) * za)
-      expect(b0 + (n - 2) * zb, a.id).toBeLessThanOrEqual(a0 + (n - 2) * za)
+      expect(v.antwort, a.id).toBe(n)
+      expect(v.b[n - 1], a.id).toBeGreaterThan(v.a[n - 1])
+      expect(v.b[n - 2], a.id).toBeLessThanOrEqual(v.a[n - 2])
     }
   })
 })

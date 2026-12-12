@@ -16,6 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
 import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
@@ -244,6 +245,12 @@ const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
 /** Aufgaben mit Auswahl und Figurenfolge: Ab dem 3. Hinweis leuchten die neuen Hölzchen der letzten Figur */
 const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && (!aufgabe.value.zahl || aufgabe.value.folge.ohneGesucht) && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
 /** Zahlenreihe: Hinweis 1 = ein Bogen mit «?», Hinweis 2 = ein Bogen mit dem Sprung, Hinweis 3 und nach der Antwort = alle Bögen */
+const vergleichSpalten = computed(() => {
+  const v = aufgabe.value?.zahl?.vergleich
+  if (!v) return 3
+  if (phase.value !== 'frage') return Math.min(10, v.antwort + 1)
+  return Math.min(10, [3, 5, 7, v.antwort + 1][Math.min(3, gekaufteHinweise.value.length)])
+})
 const reiheBogen = computed(() => (phase.value !== 'frage' || gekaufteHinweise.value.length >= 3 ? 'alle' : gekaufteHinweise.value.length === 2 ? 'einer-zahl' : gekaufteHinweise.value.length === 1 ? 'einer' : 'keine'))
 const strahlHinweis = computed(() => (aufgabe.value?.hinweisStrahl && gekaufteHinweise.value.length > aufgabe.value.hinweisStrahl.ab ? aufgabe.value.hinweisStrahl.strahl : null))
 const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
@@ -1307,6 +1314,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <div v-if="aufgabe.zahl.vergleich" class="zahl-reihe"><FolgenTabelle :a="aufgabe.zahl.vergleich.a" :b="aufgabe.zahl.vergleich.b" :anzahl="vergleichSpalten" :treffer="phase !== 'frage' ? aufgabe.zahl.vergleich.antwort : undefined" /></div>
         <div v-if="aufgabe.zahl.reihe" class="zahl-reihe"><ZahlenReihe :zahlen="aufgabe.zahl.reihe.zahlen" :luecke="aufgabe.zahl.reihe.luecke" :sprung="aufgabe.zahl.reihe.sprung" :bogen="reiheBogen" :geloest="phase !== 'frage'" /></div>
         <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>

@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsVergleichMitmach, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -6735,11 +6735,12 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
 /* ---------- Schwere Aufgaben für Level 1 (Eingabe, ohne neues Bild) ---------- */
 
 /** Erklärung aus ein paar Textkarten (ohne Bild) und einem Merksatz */
-function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach, zwei?: ErklaerungsZweiAngabenMitmach, mia?: ErklaerungsMiaMitmach): Aufgabe['erklaerung'] {
+function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach, zwei?: ErklaerungsZweiAngabenMitmach, mia?: ErklaerungsMiaMitmach, vergleich?: ErklaerungsVergleichMitmach): Aufgabe['erklaerung'] {
   return {
     ...(reihe ? { zahlenreiheMitmach: reihe } : {}),
     ...(zwei ? { zweiAngabenMitmach: zwei } : {}),
     ...(mia ? { miaMitmach: mia } : {}),
+    ...(vergleich ? { vergleichMitmach: vergleich } : {}),
     schritte: schritte.map((s) => ({ titel: s.titel, text: s.text, bild: null })),
     merkeTitel,
     merkeBild: null,
@@ -6757,6 +6758,7 @@ interface SchwerZahl {
   frage: string
   etikett: string
   reihe?: { zahlen: number[]; luecke: number; sprung: number }
+  vergleich?: { a: number[]; b: number[]; antwort: number }
   folge?: Aufgabe['folge']
   wert: number
   fehler: { wert: number; text: string }[]
@@ -6786,6 +6788,7 @@ function schwerZahl(p: SchwerZahl): Aufgabe {
       stellen: 2,
       etikett: p.etikett,
       ...(p.reihe ? { reihe: p.reihe } : {}),
+      ...(p.vergleich ? { vergleich: p.vergleich } : {}),
       weg: p.weg,
       rueck: { gesamt: '', nenner: '', rest: '', sonst: p.weg },
       zuWenig: p.weg,
@@ -6957,15 +6960,15 @@ export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgab
     while (B(n) <= A(n) && n < 15) n++
     if (n < 3 || n > 9 || B(n) > 50 || A(n) > 50) return
     const gleich = Array.from({ length: n }, (_, i) => i + 1).find((m) => A(m) === B(m))
-    const zeile = (f: (m: number) => number) => [1, 2, 3].map(f).join(', ') + ' …'
     ergebnis.push(schwerZahl({
       id: `folgen-vergleichen-${v + 1}`,
       vorlage: 'folgen-vergleichen',
       schw: 3,
       themaId,
       stufe,
-      frage: `Folge A: Figur 1 hat ${a0} Hölzchen, bei jeder neuen Figur kommen ${za} dazu. Folge B: Figur 1 hat ${b0} Hölzchen, bei jeder neuen Figur kommen ${zb} dazu. Ab welcher Figur hat Folge B mehr Hölzchen als Folge A?`,
+      frage: `Folge A beginnt mit ${a0} Hölzchen, bei jeder neuen Figur kommen ${za} dazu. Folge B beginnt mit ${b0} Hölzchen, bei jeder neuen Figur kommen ${zb} dazu. Ab welcher Figur hat Folge B mehr Hölzchen als Folge A?`,
       etikett: 'Figur:',
+      vergleich: { a: Array.from({ length: 10 }, (_, i) => A(i + 1)), b: Array.from({ length: 10 }, (_, i) => B(i + 1)), antwort: n },
       wert: n,
       fehler: [
         { wert: n - 1, text: gleich === n - 1 ? `Bei Figur ${n - 1} haben beide gleich viele Hölzchen (${A(n - 1)}). Gesucht ist die erste Figur, bei der B mehr hat.` : `Bei Figur ${n - 1} hat A noch mehr: A ${A(n - 1)}, B ${B(n - 1)}.` },
@@ -6978,12 +6981,12 @@ export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgab
       hinweise: [
         'Schreibe für beide Folgen die Hölzchenzahlen von Figur 1, 2, 3 … auf.',
         'Vergleiche Figur für Figur. Wo hat B zum ersten Mal mehr als A?',
-        `Folge A: ${zeile(A)} Folge B: ${zeile(B)}`,
+        `Rechne die Tabelle weiter: Folge A plus ${za}, Folge B plus ${zb}.`,
       ],
       erklaerung: textErklaerung('Zwei Folgen vergleichen', [
         { titel: 'Beide aufschreiben', text: 'Schreibe für jede Folge die Hölzchenzahlen von Figur 1, 2, 3 … auf.' },
         { titel: 'Aufholen', text: 'Die Folge mit dem grösseren Zuwachs holt bei jeder Figur etwas auf. Irgendwann überholt sie.' },
-      ], 'Zahlen Figur für Figur vergleichen, bis die eine Folge vorne liegt.'),
+      ], 'Zahlen Figur für Figur vergleichen, bis die eine Folge vorne liegt.', undefined, undefined, undefined, { beispiel: { a0: 5, za: 2, b0: 3, zb: 3 }, frage: v % 2 ? { a0: 7, za: 2, b0: 3, zb: 4 } : { a0: 6, za: 3, b0: 2, zb: 5 } }),
     }))
   })
   return ergebnis
