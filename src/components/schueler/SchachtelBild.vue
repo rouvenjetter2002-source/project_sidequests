@@ -35,7 +35,7 @@ const proReihe = computed(() => (reihen.value ? Math.ceil(nLose.value / reihen.v
 const band = computed(() => reihen.value * 100 + (reihen.value ? 24 : 0))
 const breite = computed(() => Math.max(K.value * B, proReihe.value * 18 + 40))
 const cx = (i: number) => (breite.value - K.value * B) / 2 + i * B + B / 2
-const hoehe = computed(() => 292 + band.value)
+const hoehe = computed(() => (props.schild ? 346 : 292) + band.value)
 const rimY = computed(() => band.value + 146)
 const zeigeOffen = computed(() => props.offen || props.verteilen)
 
@@ -92,7 +92,10 @@ const stil = (s: (typeof imKasten.value)[number]) => {
         <rect :x="cx(i - 1) - 70" y="146" width="140" height="110" rx="12" class="sb__box" />
         <text :x="cx(i - 1)" y="216" text-anchor="middle" class="sb__n">n</text>
       </g>
-      <text v-if="schild" :x="breite / 2" y="288" text-anchor="middle" class="sb__schild">{{ schild }}</text>
+      <g v-if="schild">
+        <rect :x="breite / 2 - 78" y="282" width="156" height="54" rx="27" class="sb__pille" />
+        <text :x="breite / 2" y="319" text-anchor="middle" class="sb__schild">{{ schild }}</text>
+      </g>
     </g>
   </svg>
 </template>
@@ -101,6 +104,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 .sb { display: block; width: 100%; max-width: calc(var(--k, 1) * 230px); max-height: 280px; height: auto; margin: 0 auto; overflow: visible; }
 .sb__rand, .sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
 .sb__n { fill: var(--aufg-gold-text); font-size: 78px; font-weight: 800; font-style: italic; }
+.sb__pille { fill: var(--aufg-gold-hinter); stroke: var(--aufg-gold-rand); stroke-width: 3; }
 .sb__schild { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; }
 .sb__p { transition: transform 0.85s ease-in-out; transform-origin: 0 0; }
 .sb__stift-in { animation: stift-fall 0.4s ease-out both; }
