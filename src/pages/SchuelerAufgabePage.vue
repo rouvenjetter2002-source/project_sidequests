@@ -1304,9 +1304,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
-        <label class="zahlfeld">
-          <span class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
+        <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
+          <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
+          <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+          <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
       </div>
@@ -2024,6 +2026,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
+.zahlfeld--rechnung { flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rechnung__teil { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); white-space: pre; }
 .eingabe--tabelle { flex-direction: column; align-items: center; gap: 18px; margin-top: 12px; }
 .eingabe--zahl.eingabe--folge { flex-wrap: wrap; justify-content: center; }
 .zahl-folge { flex: 1 1 100%; }
@@ -2159,6 +2163,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--zahl { flex-wrap: wrap; justify-content: flex-start; }
   .eingabe--zahl .zahlfeld { width: 100%; justify-content: center; }
+  .rechnung__teil { font-size: 26px; }
   .strahlbild { align-self: center; width: 100%; padding: 10px 12px; }
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }

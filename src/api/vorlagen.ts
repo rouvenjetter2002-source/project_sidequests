@@ -6466,6 +6466,88 @@ export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   return ergebnis
 }
 
+/** Rechnung mit Lücke (Lernziel 1.4, Zahl eintippen): Die Hölzchenzahl einer Figur steht als Rechnung da, eine Zahl fehlt: «4 + ☐ ⋅ 3 = 13».
+ *  Drei Sorten: A = wie oft (Zahl der Schritte), B = wie viele pro Schritt, C = womit es startet.
+ *  Leicht: Figur 3 bis 4 mit Bild. Mittel: Figur 5 bis 6, zwei Figuren im Bild. Schwer: nur Text, Figur 8 bis 10. */
+export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  type Sorte = 'A' | 'B' | 'C'
+  const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; sorte: Sorte; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'A' }, { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'B' },
+    { schw: 2, zeige: [2, 3], n: 5, sorte: 'A' }, { schw: 2, zeige: [3, 4], n: 6, sorte: 'B' }, { schw: 2, zeige: [2, 3], n: 5, sorte: 'C' },
+    { schw: 3, zeige: [], n: 8, sorte: 'C', text: true }, { schw: 3, zeige: [], n: 9, sorte: 'A', text: true }, { schw: 3, zeige: [], n: 10, sorte: 'B', text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, n, sorte, text }, v) => {
+      const s = n - 1
+      const start = H(1)
+      const ziel = H(n)
+      const wert = sorte === 'A' ? s : sorte === 'B' ? z : start
+      const rechnung = sorte === 'A' ? { vor: `${start} + `, nach: ` ⋅ ${z} = ${ziel}` } : sorte === 'B' ? { vor: `${start} + ${s} ⋅ `, nach: ` = ${ziel}` } : { vor: '', nach: ` + ${s} ⋅ ${z} = ${ziel}` }
+      const nachrechnen = `Setze deine Zahl ein und rechne nach: Kommt ${ziel} heraus?`
+      const fehler: { wert: number; text: string }[] = [{ wert: ziel, text: 'Das ist das Ergebnis. Gesucht ist die Zahl in der Lücke.' }]
+      if (sorte === 'A') fehler.push(
+        { wert: n, text: `Das ist die Nummer der Figur. Von Figur 1 bis Figur ${n} sind es ${s} Schritte.` },
+        { wert: z, text: `Der Sprung ${z} steht schon da. Gesucht ist, wie oft er dazukommt.` },
+        { wert: s * z, text: `Das sind die neuen Hölzchen zusammen. In die Lücke gehört nur die Zahl der Schritte.` },
+      )
+      if (sorte === 'B') fehler.push(
+        { wert: s * z, text: 'Das sind alle neuen Hölzchen zusammen. Gesucht ist, wie viele bei einem Schritt dazukommen.' },
+        { wert: s, text: `Die Zahl der Schritte (${s}) steht schon da. Gesucht ist, wie viele bei einem Schritt dazukommen.` },
+        { wert: n, text: 'Das ist die Nummer der Figur. Gesucht ist, wie viele bei einem Schritt dazukommen.' },
+      )
+      if (sorte === 'C') fehler.push(
+        { wert: s * z, text: 'Das sind die neuen Hölzchen zusammen. Gesucht ist die Zahl am Start.' },
+        { wert: z, text: `Der Sprung ${z} steht schon da. Gesucht ist, womit es startet.` },
+        { wert: s, text: `Die Zahl der Schritte (${s}) steht schon da. Gesucht ist, womit es startet.` },
+      )
+      const einmalig = fehler.filter((f, i) => f.wert !== wert && fehler.findIndex((g) => g.wert === f.wert) === i)
+      const weg = sorte === 'A' ? `Von Figur 1 bis Figur ${n} sind es ${s} Schritte: ${start} + ${s} ⋅ ${z} = ${ziel}.` : sorte === 'B' ? `Bei jedem der ${s} Schritte kommen ${z} dazu: ${start} + ${s} ⋅ ${z} = ${ziel}.` : `Figur 1 hat ${start} Hölzchen: ${start} + ${s} ⋅ ${z} = ${ziel}.`
+      const gegeben = sorte === 'A' ? `Figur 1 hat ${start} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu. Figur ${n} hat ${ziel} Hölzchen.` : sorte === 'B' ? `Figur 1 hat ${start} Hölzchen. Figur ${n} hat ${ziel} Hölzchen.` : `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Figur ${n} hat ${ziel} Hölzchen.`
+      const mini = andere[form]
+      ergebnis.push({
+        id: `rechnung-luecke-${form}-${v + 1}`,
+        vorlage: 'rechnung-luecke',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `${gegeben} Welche Zahl fehlt in der Rechnung?` : `Figur ${n} hat ${ziel} Hölzchen. Welche Zahl fehlt in der Rechnung?`,
+        bild: null,
+        antworten: [{ text: String(wert), feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        zahl: {
+          wert,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          stellen: 2,
+          weg,
+          rechnung,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: nachrechnen },
+          zuWenig: nachrechnen,
+          zuViel: nachrechnen,
+          fehler: einmalig,
+        },
+        hinweise: [
+          sorte === 'A' ? 'Welche Zahl fehlt: Wie oft kommt der Sprung dazu?' : sorte === 'B' ? 'Welche Zahl fehlt: Wie viele Hölzchen kommen bei einem Schritt dazu?' : 'Welche Zahl fehlt: Womit startet die Folge?',
+          sorte === 'A' ? `Figur 1 hat ${start} Hölzchen, bei jedem Schritt kommen ${z} dazu. Wie viele Schritte sind es bis Figur ${n}?` : sorte === 'B' ? `Von Figur 1 bis Figur ${n} sind es ${s} Schritte. Wie viele Hölzchen kommen dann bei jedem Schritt dazu?` : `Bis Figur ${n} gibt es ${s} Schritte mit je ${z} Hölzchen. Wie viele Hölzchen sind das zusammen? Was bleibt für den Start?`,
+          nachrechnen,
+        ],
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenRechnungMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return ergebnis
+}
+
 /** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
  *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
 export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
