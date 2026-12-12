@@ -100,6 +100,15 @@ const figurBreiten = computed(() => {
   const sk = Math.min(...b.map((v, i) => Math.min(zellB / v, zellH / h[i])))
   return b.map((v) => Math.round(v * sk))
 })
+/** Leerraum über den Figuren: so viel rückt der Zahlenstrahl nach oben (die Figuren sind oft niedriger als ihr Feld) */
+const luftOben = computed(() => {
+  const n = striche.value
+  const m = Array.from({ length: n }, (_, i) => hoelzchenMasse(form.value, figurNr(i)))
+  const hoehen = m.map((v, i) => (figurBreiten.value[i] * (v.h * 64 + 36)) / (v.b * 64 + 36))
+  const breite = Math.min(620, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64)
+  const feld = breite * (330 / 520) * 0.46
+  return Math.max(0, Math.round(feld - Math.max(...hoehen) - 14))
+})
 const figurSichtbar = (i: number) => i <= erreicht.value || (lauf.value?.idx === i && lauf.value.phase === 2)
 /** Zahl unter dem Strich: schon erreicht, oder gerade am Hochzählen */
 const zahlText = (i: number): string | null => {
@@ -171,7 +180,7 @@ function weiter() {
 
       <div class="er__buehne">
         <div class="strahlfeld">
-          <div class="strahlbox">
+          <div class="strahlbox" :style="{ marginTop: `-${luftOben}px` }">
             <svg class="strahl" viewBox="0 0 520 330" role="img" aria-hidden="true">
               <defs>
                 <marker id="hr-pfeil" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="pfeil" /></marker>
