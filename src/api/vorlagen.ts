@@ -6252,7 +6252,7 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           text ? 'Wie viele Hölzchen kommen bei allen Schritten zusammen dazu?' : `Wie viele Schritte sind es von Figur ${letzte} bis Figur ${n}?`,
           `Figur ${letzte} hat ${H(letzte)} Hölzchen. Dazu ${schritte === 1 ? 'kommt 1 Schritt' : `kommen ${schritte} Schritte`} mit je ${z} Hölzchen.`,
         ],
-        hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, verdeckt: 'wert' } },
+        hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, verdeckt: 'wert', ...(schritte > 2 ? { kurz: true } : {}) } },
         erklaerung: {
           ...hoelzchenErklaerung(form),
           hoelzchenWeiterMitmach: { form, frage: { form: mini } },
@@ -6377,7 +6377,7 @@ export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgab
       const allgemein = figuren.map((f) => (f < anker ? `Figur ${f} liegt vor Figur ${f + 1}. Rechne von Figur ${f + 1} aus zurück: Es sind immer ${z} Hölzchen weniger.` : `Rechne von Figur ${f - 1} aus weiter: Es kommen immer ${z} Hölzchen dazu.`))
       const mini = andere[form]
       const richtigText = figuren.map((f, i) => `Figur ${f}: ${werte[i]}`).join(', ')
-      const weg = leere.map((f) => (f < anker ? `Figur ${f}: ${H(f + 1)} − ${z} = ${H(f)}` : `Figur ${f}: ${H(f - 1)} + ${z} = ${H(f)}`)).join('. ') + '.'
+      const weg = `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Nach rechts zählst du ${z} dazu, nach links ziehst du ${z} ab.`
       const ersteLeere = leere[0]
       const ersteVorne = ersteLeere < anker
       ergebnis.push({

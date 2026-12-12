@@ -136,7 +136,7 @@ function taste(i: number) {
 <style scoped>
 .hr { display: block; max-width: 100%; height: auto; overflow: visible; }
 .hr--feld { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-.hr__platz { stroke: var(--aufg-faerbe-leer); transition: stroke 0.2s; pointer-events: none; }
+.hr__platz { stroke: var(--aufg-gold-hinter); transition: stroke 0.2s; pointer-events: none; }
 /* Ein Hölzchen: dunkler Rand, helles Holz, schmaler Glanz. Es wächst aus der Mitte seines Platzes und schrumpft wieder, wenn man es wegnimmt. */
 .hr__holz {
   pointer-events: none;

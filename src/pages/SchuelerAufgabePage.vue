@@ -1057,7 +1057,7 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.eigeneArt) return gewaehlt.value === a.richtig ? '' : versuchRueck.value
-  if (a.tabelle) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].feedback}`
+  if (a.tabelle) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Die richtigen Zahlen stehen jetzt in der Tabelle.`
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
@@ -1544,21 +1544,23 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-frage-text);
 }
 .hinweise {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
 }
+.hinweise:empty { display: none; }
 .hinweis {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 88px;
+  min-height: 76px;
   box-sizing: border-box;
   padding: 10px 20px 10px 14px;
   border-radius: 14px;
@@ -1958,7 +1960,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 /* Färbe-Aufgabe */
 .eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
 .wahl-folge { margin: 16px 0 14px; }
-.legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
+.legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: transparent; border: 2px dashed var(--aufg-gold-rand); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
 .legen-fuss { display: flex; align-items: center; justify-content: center; gap: 24px; }
 .legen-zaehler { margin: 0; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 20px; font-weight: 700; color: var(--aufg-text-klein); }

@@ -67,10 +67,12 @@ function nurZiffern(e: Event, i: number) {
   .tab { flex-direction: column; align-items: center; gap: 6px; max-width: 320px; margin: 0 auto; }
   .tab__spalte { flex-direction: row; max-width: none; width: 100%; gap: 8px; }
   .tab__spalte--namen { padding-right: 0; }
-  .tab__zelle { flex: 1 1 0; height: 50px; font-size: 26px; }
+  .tab { gap: 4px; }
+  .tab__spalte { gap: 6px; }
+  .tab__zelle { flex: 1 1 0; height: 42px; font-size: 24px; border-width: 2px; }
   .tab__spalte--namen .tab__zelle { font-size: 20px; height: 40px; }
   .tab__spalte--namen .tab__zelle--kopf:last-child { height: 40px; }
-  .tab__zelle--kopf { height: 50px; }
+  .tab__zelle--kopf { height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { .tab__feld--falsch { animation: none; } }
 </style>
