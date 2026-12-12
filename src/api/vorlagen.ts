@@ -7582,9 +7582,9 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   const mitmach: ErklaerungsEinsetzenMitmach[] = [
-    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 2, n: 4, r: 3, minus: false } },
-    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 3, n: 3, r: 2, minus: true } },
-    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 4, n: 5, r: 1, minus: false } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 4, n: 6, r: 3, minus: false } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 5, n: 4, r: 3, minus: true } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 4, n: 7, r: 2, minus: false } },
   ]
   const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
     einsetzenMitmach: mitmach[v % 3],
@@ -7597,10 +7597,9 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     merke: 'Für n schreibt man die Zahl. 3n heisst 3 ⋅ n. Zuerst das Mal rechnen, dann + oder −.',
     kontrolle: null,
   })
-  const satz = 'Das n ist die Zahl der Stifte in einer Schachtel.'
   const stifte = (x: number) => (x === 1 ? '1 Stift' : `${x} Stifte`)
   type Art = 'kn' | 'plus' | 'minus' | 'kn+n'
-  const bau = (id: string, schw: Schwierigkeit, art: Art, k: number, n: number, r: number, einl: string, bild: boolean, v: number) => {
+  const bau = (id: string, schw: Schwierigkeit, art: Art, k: number, n: number, r: number, bild: boolean, v: number) => {
     const term = art === 'kn' ? `${k}n` : art === 'plus' ? `${k}n+${r}` : art === 'minus' ? `${k}n−${r}` : `${k}n+n`
     const wert = art === 'kn' ? k * n : art === 'plus' ? k * n + r : art === 'minus' ? k * n - r : (k + 1) * n
     const rechn = art === 'kn' ? `${k} ⋅ ${n}` : art === 'plus' ? `${k} ⋅ ${n} + ${r}` : art === 'minus' ? `${k} ⋅ ${n} − ${r}` : `${k} ⋅ ${n} + ${n}`
@@ -7637,7 +7636,7 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw,
       themaId,
       stufe,
-      frage: `${satz} ${einl} Wie viel ist ${term}?`,
+      frage: `Wie viel ist ${term}, wenn n = ${n} ist?`,
       etikett: 'Ergebnis:',
       ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(art === 'plus' && r > 0 ? { lose: r } : {}) } } : {}),
       wert,
@@ -7647,25 +7646,98 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(v),
     }))
   }
-  const einl = (n: number, t: number) => [`Hier ist n = ${n}.`, `Heute ist n = ${n}.`, `Jetzt ist n = ${n}.`][t % 3]
-  // leicht: kn mit Bild
-  for (let k = 2; k <= 4; k++) for (let n = 2; n <= 9; n++) {
-    if (k * n > 40) continue
-    bau(`einsetzen-leicht-${k}-${n}`, 1, 'kn', k, n, 0, einl(n, k + n), true, k + n)
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const BILDMAX = 6
+  // leicht: mit Bild. kn oder kn+r, grössere Zahlen
+  for (let k = 3; k <= BILDMAX; k++) for (let n = 6; n <= 12; n++) for (let r = 0; r <= 5; r += 1) {
+    if (k * n + r > 99 || (k + n + r) % 2) continue
+    bau(`einsetzen-leicht-${k}-${n}-${r}`, 1, r === 0 ? 'kn' : 'plus', k, n, r, true, k + n + r)
   }
-  // mittel: kn+r und kn−r mit Bild
-  for (let k = 2; k <= 4; k++) for (let n = 3; n <= 8; n++) for (let r = 1; r <= 3; r++) {
-    if (k * n + r > 40) continue
-    if ((k + n + r) % 2 === 0) bau(`einsetzen-mittel-plus-${k}-${n}-${r}`, 2, 'plus', k, n, r, einl(n, k + r), true, k + n + r)
-    else bau(`einsetzen-mittel-minus-${k}-${n}-${r}`, 2, 'minus', k, n, r, einl(n, k + r), true, k + n + r)
+  // mittel: (a) mit Bild und Minus, (b) ohne Bild mit Plus und grossen Zahlen, (c) Auswahl «Welcher Term gibt …?»
+  for (let k = 3; k <= BILDMAX; k++) for (let n = 6; n <= 12; n++) for (let r = 2; r <= 6; r++) {
+    if ((k + n + r) % 3) continue
+    bau(`einsetzen-mittel-minus-${k}-${n}-${r}`, 2, 'minus', k, n, r, true, k + n + r)
   }
-  // schwer: ohne Bild, grössere Zahlen, auch kn+n
-  for (let k = 3; k <= 6; k++) for (let n = 3; n <= 9; n++) {
-    if (k * n + 5 > 40) continue
-    const r = ((k + n) % 4) + 2
-    const art: Art = (k * n) % 3 === 0 ? 'plus' : (k * n) % 3 === 1 ? 'minus' : 'kn+n'
-    if (art === 'kn+n' && (k + 1) * n > 40) continue
-    bau(`einsetzen-schwer-${art === 'kn+n' ? 'n' : art}-${k}-${n}`, 3, art, k, n, r, einl(n, k), false, k + n)
+  for (let k = 4; k <= 8; k++) for (let n = 8; n <= 15; n++) for (let r = 2; r <= 9; r++) {
+    if (k * n + r > 99 || (k * n + r) % 4) continue
+    bau(`einsetzen-mittel-plus-${k}-${n}-${r}`, 2, 'plus', k, n, r, false, k + n + r)
+  }
+  for (let k = 3; k <= 8; k++) for (let n = 5; n <= 12; n++) for (let r = 2; r <= 9; r++) {
+    if (k === r || k * n + r > 99 || (k + n + r) % 5) continue
+    const gesucht = k * n + r
+    const kandidaten = [
+      { term: `${r}n+${k}`, wert: r * n + k },
+      { term: `${k}n−${r}`, wert: k * n - r },
+      { term: `${k + r}n`, wert: (k + r) * n },
+      { term: `${k + 1}n+${r}`, wert: (k + 1) * n + r },
+      { term: `${k - 1}n+${r}`, wert: (k - 1) * n + r },
+      { term: `${k}n+${r + 1}`, wert: k * n + r + 1 },
+    ].filter((c, i, l) => c.wert !== gesucht && c.wert <= 99 && l.findIndex((d) => d.term === c.term) === i)
+    if (kandidaten.length < 4) continue
+    const falsch = dreh(kandidaten, (k + n) % kandidaten.length).slice(0, 4)
+    const optionen = [
+      { text: `${k}n+${r}`, feedback: `${k} ⋅ ${n} = ${k * n}, dazu ${r}: ${gesucht}.` },
+      ...falsch.map((c) => ({ text: c.term, feedback: `${c.term} gibt ${c.wert}, nicht ${gesucht}.` })),
+    ]
+    const gemischt = dreh(optionen, (k + n + r) % 5)
+    ergebnis.push({
+      id: `einsetzen-mittel-wahl-${k}-${n}-${r}`,
+      vorlage: 'einsetzen',
+      schwierigkeit: 2,
+      themaId,
+      stufe,
+      frage: `Welcher Term gibt ${gesucht}, wenn n = ${n} ist?`,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((x) => x === optionen[0]),
+      mischen: false,
+      hinweise: ['Setze für n die Zahl ein.', 'Rechne jeden Term aus. Rechne zuerst das Mal.', `Der richtige Term gibt ${gesucht}.`],
+      erklaerung: erklaerung(k + n + r),
+    })
+  }
+
+  // schwer: ohne Bild. (a) kn+n, (b) Minus mit grossen Zahlen, (c) Fehler finden
+  for (let k = 5; k <= 9; k++) for (let n = 8; n <= 15; n++) {
+    if ((k + 1) * n > 99 || (k + n) % 2) continue
+    bau(`einsetzen-schwer-n-${k}-${n}`, 3, 'kn+n', k, n, 0, false, k + n)
+  }
+  for (let k = 5; k <= 9; k++) for (let n = 8; n <= 15; n++) for (let r = 5; r <= 9; r++) {
+    if (k * n > 99 || (k + n + r) % 4) continue
+    bau(`einsetzen-schwer-minus-${k}-${n}-${r}`, 3, 'minus', k, n, r, false, k + n + r)
+  }
+  for (let k = 4; k <= 8; k++) for (let n = 5; n <= 9; n++) for (let r = 2; r <= 6; r++) {
+    if (k === r || (k + n + r) % 2) continue
+    const wahr = k * n + r
+    const methoden = [
+      { wert: (k + r) * n, grund: `${k + r} ⋅ ${n} entsteht, wenn man (${k}+${r}) ⋅ ${n} rechnet. Die ${r} kommen aber erst am Schluss dazu.` },
+      { wert: k + n + r, grund: `${k}n heisst ${k} ⋅ ${n}, nicht ${k} + ${n}.` },
+      { wert: k * (n + r), grund: `Die ${r} gehören nicht zu den Schachteln. Sie kommen erst am Schluss dazu.` },
+      { wert: k * n - r, grund: `Bei + kommt etwas dazu, es geht nichts weg.` },
+      { wert: k * n, grund: `Die ${r} fehlen noch. Sie kommen dazu.` },
+    ].filter((m, i, l) => m.wert !== wahr && m.wert <= 99 && l.findIndex((d) => d.wert === m.wert) === i)
+    if (methoden.length < 4) continue
+    const behauptung = methoden[(k + n + r) % methoden.length]
+    const andere = methoden.filter((m) => m !== behauptung).slice(0, 3)
+    const optionen = [
+      { text: `Nein, es ist ${wahr}`, feedback: `${k} ⋅ ${n} = ${k * n}, dazu ${r}: ${wahr}.` },
+      { text: 'Ja, das stimmt', feedback: behauptung.grund },
+      ...andere.map((m) => ({ text: `Nein, es ist ${m.wert}`, feedback: m.grund })),
+    ]
+    const gemischt = dreh(optionen, (k + n + r) % 5)
+    ergebnis.push({
+      id: `einsetzen-schwer-fehler-${k}-${n}-${r}`,
+      vorlage: 'einsetzen',
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `Tim sagt: Für n = ${n} ist ${k}n+${r} gleich ${behauptung.wert}. Was stimmt?`,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((x) => x === optionen[0]),
+      mischen: false,
+      hinweise: ['Setze für n die Zahl ein.', `Rechne zuerst ${k} ⋅ ${n}.`, `Dann kommen ${r} dazu.`],
+      erklaerung: erklaerung(k + n + r),
+    })
   }
   return ergebnis
 }
