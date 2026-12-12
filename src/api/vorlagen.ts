@@ -6060,6 +6060,20 @@ function hoelzchenErklaerung(form: HoelzchenForm): Pick<Aufgabe['erklaerung'], '
   }
 }
 
+/** Level 1: höchstens 50 Hölzchen. Zu grosse Aufgaben (zum Beispiel mit Sechsecken in hohen Figuren) fallen weg. */
+function hoechstens50(liste: Aufgabe[]): Aufgabe[] {
+  const zahlen = (a: Aufgabe): number[] => {
+    const t = [a.frage, ...a.antworten.map((x) => x.text)].join(' ')
+    const l = (t.match(/\d+/g) ?? []).map(Number)
+    if (a.zahl) l.push(a.zahl.wert)
+    if (a.tabelle) l.push(...a.tabelle.werte)
+    if (a.tabelleFehler) l.push(...a.tabelleFehler.werte)
+    if (a.folge) l.push(hoelzchenAnzahl(a.folge.form, Math.max(...a.folge.zeige, a.folge.n)))
+    return l
+  }
+  return liste.filter((a) => Math.max(...zahlen(a)) <= 50)
+}
+
 /** Figur legen (Lernziel 1.1): Das Kind legt Figur n aus Hölzchen.
  *  Leicht: Figur 2 bis 4, alle früheren Figuren sind zu sehen.
  *  Mittel: Figur 5 bis 7, nur Figur 1 bis 3 (oder 1 und 2) sind zu sehen.
@@ -6116,17 +6130,18 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   const varianten: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [2, 3, 4] },
     { schw: 2, zeige: [2, 4] }, { schw: 2, zeige: [3, 5] },
     { schw: 3, zeige: [3, 7] }, { schw: 3, zeige: [2, 6] },
     { schw: 3, zeige: [3, 6], text: true }, { schw: 3, zeige: [2, 7], text: true },
   ]
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (n: number) => hoelzchenAnzahl(form, n)
     varianten.forEach(({ schw, zeige, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const letzte = zeige[zeige.length - 1]
       const vorletzte = zeige[zeige.length - 2]
       const schritte = letzte - vorletzte
@@ -6187,7 +6202,7 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 
@@ -6197,17 +6212,18 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3], n: 4 }, { schw: 1, zeige: [2, 3, 4], n: 5 },
     { schw: 2, zeige: [2, 3], n: 6 }, { schw: 2, zeige: [3, 4], n: 7 },
     { schw: 3, zeige: [2, 3], n: 9 }, { schw: 3, zeige: [3, 4], n: 10 },
     { schw: 3, zeige: [4], n: 8, text: true }, { schw: 3, zeige: [3], n: 9, text: true },
   ]
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (n: number) => hoelzchenAnzahl(form, n)
     varianten.forEach(({ schw, zeige, n, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const letzte = zeige[zeige.length - 1]
       const schritte = n - letzte
       const ist = H(n)
@@ -6260,7 +6276,7 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 
@@ -6270,17 +6286,18 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3], n: 4 }, { schw: 1, zeige: [1, 2, 3], n: 5 },
     { schw: 2, zeige: [2, 3], n: 6 }, { schw: 2, zeige: [3, 4], n: 8 },
     { schw: 3, zeige: [2, 3], n: 9 }, { schw: 3, zeige: [3, 4], n: 10 },
     { schw: 3, zeige: [4], n: 9, text: true }, { schw: 3, zeige: [3], n: 10, text: true },
   ]
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (m: number) => hoelzchenAnzahl(form, m)
     varianten.forEach(({ schw, zeige, n, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const letzte = zeige[zeige.length - 1]
       const schritte = n - letzte
       const ist = H(n)
@@ -6337,7 +6354,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 /** Tabelle ausfüllen (Lernziel 1.3, Eingabe): Das Kind trägt die fehlenden Hölzchenzahlen in eine Tabelle ein (Figur → Hölzchen).
@@ -6345,17 +6362,18 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
  *  Schwer: nur im Text, entweder 1 Zahl mit Zuwachs oder 2 Zahlen weit auseinander («Figur 3 hat 11 Hölzchen. Figur 6 hat 20 Hölzchen.»), die Tabelle geht bis Figur 9 oder 10. */
 export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   /* «gib» = Figuren, deren Zahl schon in der Tabelle steht. «zeige» = gezeichnete Figuren. «text»: «eins» = eine Zahl und der Zuwachs im Text, «zwei» = zwei Zahlen im Text (der Zuwachs muss erst berechnet werden). */
   const varianten: { schw: Schwierigkeit; zeige: number[]; gib: number[]; von: number; bis: number; text?: 'eins' | 'zwei' }[] = [
     { schw: 1, zeige: [1, 2, 3], gib: [1, 2], von: 1, bis: 5 }, { schw: 1, zeige: [1, 2, 3], gib: [1, 3], von: 1, bis: 6 },
     { schw: 2, zeige: [2, 4], gib: [2, 4], von: 1, bis: 7 }, { schw: 2, zeige: [3, 5], gib: [3, 5], von: 1, bis: 7 }, { schw: 2, zeige: [2, 5], gib: [2, 5], von: 1, bis: 8 },
     { schw: 3, zeige: [], gib: [3, 6], von: 1, bis: 9, text: 'zwei' }, { schw: 3, zeige: [], gib: [2, 7], von: 1, bis: 10, text: 'zwei' }, { schw: 3, zeige: [], gib: [5], von: 1, bis: 9, text: 'eins' },
   ]
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (m: number) => hoelzchenAnzahl(form, m)
     varianten.forEach(({ schw, zeige, gib, von, bis, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const figuren = Array.from({ length: bis - von + 1 }, (_, i) => von + i)
       const werte = figuren.map(H)
       const gegeben = figuren.map((f) => gib.includes(f))
@@ -6406,7 +6424,7 @@ export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgab
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 /** Fehler in der Tabelle finden (Lernziel 1.3): Eine fertige Tabelle hat eine falsche Zahl. Das Kind tippt sie an (Teil 1) und tippt die richtige Zahl ein (Teil 2).
@@ -6414,17 +6432,18 @@ export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgab
  *  Schwer: nur im Text, kleine Fehler (Zahlendreher) oder ein Folgefehler: ab einer Zahl ist alles um 1 daneben, gesucht ist die erste falsche Zahl. */
 export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   type Art = 'wiederholt' | 'zuWenig' | 'zuViel' | 'dreher' | 'zuwachs' | 'folge+' | 'folge-'
   const varianten: { schw: Schwierigkeit; zeige: number[]; anker: number; bis: number; fehler: number; art: Art; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3], anker: 1, bis: 6, fehler: 4, art: 'wiederholt' }, { schw: 1, zeige: [1, 2, 3], anker: 1, bis: 6, fehler: 5, art: 'zuWenig' },
     { schw: 2, zeige: [2, 3], anker: 2, bis: 7, fehler: 5, art: 'zuViel' }, { schw: 2, zeige: [3, 4], anker: 3, bis: 8, fehler: 2, art: 'zuWenig' }, { schw: 2, zeige: [2, 3], anker: 2, bis: 7, fehler: 6, art: 'zuwachs' },
     { schw: 3, zeige: [], anker: 3, bis: 9, fehler: 6, art: 'dreher', text: true }, { schw: 3, zeige: [], anker: 4, bis: 10, fehler: 7, art: 'folge+', text: true }, { schw: 3, zeige: [], anker: 2, bis: 9, fehler: 4, art: 'folge-', text: true },
   ]
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (m: number) => hoelzchenAnzahl(form, m)
     varianten.forEach(({ schw, zeige, anker, bis, fehler, art, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const figuren = Array.from({ length: bis }, (_, i) => i + 1)
       const werte = figuren.map(H)
       const angezeigt = [...werte]
@@ -6463,7 +6482,7 @@ export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 /** Rechnung mit Lücke (Lernziel 1.4, Zahl eintippen): Die Hölzchenzahl einer Figur steht als Rechnung da, eine Zahl fehlt: «4 + ☐ ⋅ 3 = 13».
@@ -6471,17 +6490,18 @@ export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
  *  Leicht: Figur 3 bis 4 mit Bild. Mittel: Figur 5 bis 6, zwei Figuren im Bild. Schwer: nur Text, Figur 8 bis 10. */
 export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   type Sorte = 'A' | 'B' | 'C'
   const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; sorte: Sorte; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'A' }, { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'B' },
     { schw: 2, zeige: [2, 3, 4], n: 5, sorte: 'A' }, { schw: 2, zeige: [3, 4, 5], n: 6, sorte: 'B' }, { schw: 2, zeige: [2, 3, 4], n: 5, sorte: 'C' },
     { schw: 3, zeige: [], n: 8, sorte: 'C', text: true }, { schw: 3, zeige: [], n: 9, sorte: 'A', text: true }, { schw: 3, zeige: [], n: 10, sorte: 'B', text: true },
   ]
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (m: number) => hoelzchenAnzahl(form, m)
     varianten.forEach(({ schw, zeige, n, sorte, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const s = n - 1
       const start = H(1)
       const ziel = H(n)
@@ -6545,7 +6565,7 @@ export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 /** Gleichmässig oder immer schneller? (Lernziel 1.5, Auswahl): Das Kind wählt aus vier Sätzen, wie die Folge wächst.
@@ -6590,6 +6610,7 @@ export function wachstumErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe
     const H = (m: number) => hoelzchenAnzahl(form, m)
     const varianten = schnell ? schnellV[form] : gleichV
     varianten.forEach(({ schw, zeige, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const spruenge = zeige.slice(1).map((k) => H(k) - H(k - 1))
       const liste = spruenge.join(', ')
       const z = spruenge[0]
@@ -6634,7 +6655,7 @@ export function wachstumErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 /** Wie viel kommt dazu? (Lernziel 1.5, Eingabe): Das Kind trägt ein, wie viele Hölzchen von einer Figur zur nächsten dazukommen.
@@ -6708,14 +6729,14 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }
 
 /** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
  *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
 export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
   const varianten: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [2, 3, 4] },
     { schw: 2, zeige: [2, 4] }, { schw: 2, zeige: [3, 5] }, { schw: 2, zeige: [1, 3] },
@@ -6733,10 +6754,11 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       jede: `Jede Figur hat ${z} Hölzchen.`,
     }
   }
-  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
     const z = hoelzchenZuwachs(form)
     const H = (m: number) => hoelzchenAnzahl(form, m)
     varianten.forEach(({ schw, zeige, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
       const vorletzte = zeige[zeige.length - 2]
       const letzte = zeige[zeige.length - 1]
       const schritte = letzte - vorletzte
@@ -6781,5 +6803,5 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       })
     })
   }
-  return ergebnis
+  return hoechstens50(ergebnis)
 }

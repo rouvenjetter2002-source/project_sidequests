@@ -630,6 +630,13 @@ const WUNSCH: Record<Sicherheit, Schwierigkeit[]> = {
   stark: [2, 3, 2, 3, 3, 2, 3],
 }
 
+/** «Terme und Variablen»: Wer aufsteigen will, muss in den 10 Aufgaben wirklich gefordert werden. Mit dem «Beweis» (3 Plätze) sind es bei normalen Kindern 6 schwere, bei starken 8, bei unsicheren 4. */
+const WUNSCH_ANSPRUCHSVOLL: Record<Sicherheit, Schwierigkeit[]> = {
+  unsicher: [1, 2, 2, 3, 2, 3, 3],
+  normal: [2, 2, 3, 3, 2, 3, 3],
+  stark: [2, 3, 3, 3, 3, 3, 3],
+}
+
 /**
  * Runde nach Lernzielen (Stufe 1 bis 3):
  * - Jedes Lernziel der Stufe kommt mindestens einmal dran, schwächere Lernziele öfter.
@@ -643,6 +650,7 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
   const eigene = frisch.filter((a) => a.stufe === stufe)
   const imZiel = (zielId: string) => eigene.filter((a) => lernzielVon(a.vorlage)?.id === zielId)
   const genommen: Aufgabe[] = []
+  const anspruchsvoll = eigene.some((a) => a.themaId === 'm6')
   const art = (a: Aufgabe) => a.vorlage ?? a.themaId
 
   /* 1) Plätze pro Lernziel: gleich viele, Rest an die schwächsten */
@@ -695,7 +703,7 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
     uebrig.splice(uebrig.indexOf(wahl), 1)
   }
   reihenfolge.forEach((zielId, i) => {
-    const a = waehle(zielId, WUNSCH[sicherheit][i] ?? 2)
+    const a = waehle(zielId, (anspruchsvoll ? WUNSCH_ANSPRUCHSVOLL : WUNSCH)[sicherheit][i] ?? 2)
     if (a) genommen.push(a)
   })
 
