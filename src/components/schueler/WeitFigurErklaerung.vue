@@ -64,6 +64,15 @@ watch(schritt, () => {
   laeuft.value = false
   eingabe.value = ''
   gewaehlt.value = null
+  /* Karte schon gelöst (zum Beispiel nach «Zurück»): Endzustand sofort zeigen, ohne Animation */
+  if (schritt.value > 0 && stand.value.fertig !== 'offen') {
+    leuchtet.value = schritt.value === 1 ? ziel.value : 1
+    if (schritt.value === 1) gewaehlt.value = ziel.value
+    if (schritt.value === 2) {
+      zaehlwert.value = gesucht.value
+      eingabe.value = String(gesucht.value)
+    }
+  }
 })
 
 const warte = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -87,9 +96,23 @@ async function huepfeBogen(i: number, ms: number, mein: number) {
 }
 
 /* Karte 1 */
-function springen() {
-  if (schritt.value !== 0 || busy.value || erreicht.value >= ziel.value) return
-  hupf()
+/** Tippt das Kind während eines Sprungs, merkt sich die Karte den nächsten Sprung (kein «toter» Knopf) */
+let wartend = 0
+async function springen() {
+  const mein = schritt.value
+  if (mein !== 0) return
+  if (erreicht.value + (busy.value ? 1 : 0) + wartend >= ziel.value) return
+  wartend += 1
+  while (wartend > 0 && alive && schritt.value === mein) {
+    if (busy.value) {
+      await new Promise((r) => setTimeout(r, 80))
+      continue
+    }
+    if (erreicht.value >= ziel.value) break
+    wartend -= 1
+    await hupf()
+  }
+  wartend = 0
 }
 
 /* Karte 2: Wahl */
@@ -337,7 +360,7 @@ function weiter() {
             <input v-if="schritt === 2 && stand.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" :value="eingabe" :aria-label="`Wie viele Hölzchen hat Figur ${daten.frage.figur}?`" :style="{ left: `${(x(1) / 520) * 100}%`, top: `${((SY - 52) / 330) * 100}%` }" @input="nurZiffern" @keydown.enter.prevent="pruefen" />
           </div>
           <div class="aktion">
-            <button v-if="schritt === 0" type="button" class="pruefen sprung" :disabled="busy || erreicht >= ziel" @click="springen">+{{ z }}</button>
+            <button v-if="schritt === 0" type="button" class="pruefen sprung" :disabled="erreicht >= ziel" @click="springen">+{{ z }}</button>
             <div v-else-if="schritt === 1" class="wahl">
               <button v-for="o in optionen" :key="o" type="button" class="wahl__knopf" :class="{ 'wahl__knopf--ok': stand.fertig !== 'offen' && o === sprungZahl, 'wahl__knopf--falsch': stand.fertig === 'offen' && gewaehlt === o && stand.fehler > 0 }" :disabled="stand.fertig !== 'offen'" @click="waehle(o)">{{ o }}</button>
             </div>

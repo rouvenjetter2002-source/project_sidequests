@@ -66,9 +66,16 @@ watch(schritt, () => {
   punktPos.value = null
   laeuft.value = false
   eingabe.value = ''
-  zeigeA.value = false
+  zeigeA.value = schritt.value === 1 || (schritt.value === 0 && erreicht.value >= 2)
   zeigeB.value = false
-  if (schritt.value === 1) zeigeA.value = true
+  /* Karte schon gelöst (zum Beispiel nach «Zurück»): Endzustand sofort zeigen, ohne Animation */
+  if (schritt.value > 0 && stand.value.fertig !== 'offen') {
+    rueckSprung.value = true
+    zaehlwert.value = rest.value
+    zeigeA.value = true
+    zeigeB.value = true
+    if (schritt.value === 2) eingabe.value = richtigerTerm.value
+  }
 })
 watch(erreicht, (n) => { if (schritt.value === 0 && n >= 2) zeigeA.value = true })
 
@@ -115,9 +122,23 @@ async function zurueckSpringen() {
   if (schritt.value === 1) stands.value[1].fertig = 'richtig'
 }
 
-function springen() {
-  if (schritt.value !== 0 || busy.value || erreicht.value >= 2) return
-  hupf()
+/** Tippt das Kind während eines Sprungs, merkt sich die Karte den nächsten Sprung (kein «toter» Knopf) */
+let wartend = 0
+async function springen() {
+  const mein = schritt.value
+  if (mein !== 0) return
+  if (erreicht.value + (busy.value ? 1 : 0) + wartend >= 2) return
+  wartend += 1
+  while (wartend > 0 && alive && schritt.value === mein) {
+    if (busy.value) {
+      await new Promise((r) => setTimeout(r, 80))
+      continue
+    }
+    if (erreicht.value >= 2) break
+    wartend -= 1
+    await hupf()
+  }
+  wartend = 0
 }
 
 /* Karte 3: Term eintippen */
@@ -303,7 +324,7 @@ function weiter() {
             <span v-if="zeigeB && rest > 0" :key="`b${schritt}`" class="tb tb--b">+{{ rest }}</span>
           </div>
           <div class="aktion">
-            <button v-if="schritt === 0" type="button" class="pruefen sprung" :disabled="busy || erreicht >= 2" @click="springen">+{{ z }}</button>
+            <button v-if="schritt === 0" type="button" class="pruefen sprung" :disabled="erreicht >= 2" @click="springen">+{{ z }}</button>
             <button v-else-if="schritt === 1" type="button" class="pruefen sprung" :disabled="laeuft || rueckSprung" @click="zurueckSpringen">−{{ z }}</button>
             <div v-else-if="stand.fertig === 'offen'" class="feldzeile">
               <input class="eingabe eingabe--term" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabe" aria-label="Term für Figur n" @input="tippen" @keydown.enter.prevent="pruefen" />
