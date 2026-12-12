@@ -771,7 +771,7 @@ export interface AufgabeZahl {
   /** Zahlenreihe mit gleichen Sprüngen: die ganze Reihe, die Nummer der Lücke (0 beginnt) und der Sprung. Das Bild zeigt die Karten, das Feld darunter nimmt die fehlende Zahl. */
   reihe?: { zahlen: number[]; luecke: number; sprung: number }
   /** Schachteln mit n Stiften: Anzahl Schachteln (alle mit «n» beschriftet) und Schild darunter wie «n = 4» */
-  schachtel?: { anzahl: number; schild?: string }
+  schachtel?: { anzahl: number; schild?: string; stifte?: number; lose?: number }
   /** Zwei Folgen vergleichen: Hölzchenzahlen von Folge A und B (Figur 1, 2, 3 …) und die Nummer der gesuchten Figur */
   vergleich?: { a: number[]; b: number[]; antwort: number }
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */

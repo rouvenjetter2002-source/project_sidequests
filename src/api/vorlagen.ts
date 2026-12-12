@@ -6759,7 +6759,7 @@ interface SchwerZahl {
   etikett: string
   reihe?: { zahlen: number[]; luecke: number; sprung: number }
   vergleich?: { a: number[]; b: number[]; antwort: number }
-  schachtel?: { anzahl: number; schild?: string }
+  schachtel?: { anzahl: number; schild?: string; stifte?: number; lose?: number }
   folge?: Aufgabe['folge']
   wert: number
   fehler: { wert: number; text: string }[]
@@ -7090,10 +7090,11 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     merke: 'Das n ist eine Zahl. Sie kann sich ändern.',
     kontrolle: null,
   })
-  const dinge = ['Stifte', 'Murmeln', 'Bonbons']
-  const satz = (ding: string) => `Das n ist die Zahl der ${ding} in einer Schachtel.`
+  const ding = 'Stifte'
+  const gilt = ['Hier gilt', 'Heute gilt', 'Jetzt gilt']
+  const satz = (d: string) => `Das n ist die Zahl der ${d} in einer Schachtel.`
   // leicht und mittel
-  for (const k of [1, 2]) for (let n = 2; n <= 9; n++) dinge.forEach((ding, t) => {
+  for (const k of [1, 2]) for (let n = 2; n <= 9; n++) gilt.forEach((wort, t) => {
     const wert = k * n
     const schachteln = k === 1 ? 'in der Schachtel' : 'in 2 Schachteln'
     ergebnis.push(schwerZahl({
@@ -7102,9 +7103,9 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw: k === 1 ? 1 : 2,
       themaId,
       stufe,
-      frage: `${satz(ding)} Hier gilt n = ${n}. Wie viele ${ding} sind ${schachteln}?`,
+      frage: `${satz(ding)} ${wort} n = ${n}. Wie viele ${ding} sind ${schachteln}?`,
       etikett: `${ding}:`,
-      schachtel: { anzahl: k, schild: `n = ${n}` },
+      schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n },
       wert,
       fehler: k === 1
         ? [
@@ -7136,7 +7137,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: `${satz('Stifte')} Hier stehen ${k} Schachteln mit zusammen ${gesamt} Stiften. Wie gross ist n?`,
       etikett: 'n =',
-      schachtel: { anzahl: k },
+      schachtel: { anzahl: k, lose: gesamt },
       wert: n,
       fehler: [
         { wert: gesamt, text: `${gesamt} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` },
