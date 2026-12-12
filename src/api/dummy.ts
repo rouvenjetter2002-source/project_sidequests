@@ -633,7 +633,7 @@ const WUNSCH: Record<Sicherheit, Schwierigkeit[]> = {
 /** «Terme und Variablen»: Wer aufsteigen will, muss in den 10 Aufgaben wirklich gefordert werden. Mit dem «Beweis» (3 Plätze) sind es bei normalen Kindern 6 schwere, bei starken 8, bei unsicheren 4. */
 const WUNSCH_ANSPRUCHSVOLL: Record<Sicherheit, Schwierigkeit[]> = {
   unsicher: [1, 2, 2, 3, 2, 3, 3],
-  normal: [2, 2, 3, 3, 2, 3, 3],
+  normal: [1, 2, 3, 3, 2, 3, 3],
   stark: [2, 3, 3, 3, 3, 3, 3],
 }
 
@@ -645,6 +645,20 @@ const WUNSCH_ANSPRUCHSVOLL: Record<Sicherheit, Schwierigkeit[]> = {
  * Gibt es für die Stufe keine Lernziele oder zu wenig Aufgaben, gilt die einfache Auswahl.
  */
 function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit, schwaeche: (lernzielId: string) => number): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+  /* Weil die Aufgaben nach Schwierigkeit sortiert werden, können gleiche Lernziele nebeneinander landen. Darum mehrere Versuche und der beste gewinnt. */
+  let beste = waehleAufgabenEinmal(frisch, stufe, sicherheit, schwaeche)
+  const strafe = (l: Aufgabe[]) => l.reduce((n, a, i) => (i > 0 && lernzielVon(a.vorlage)?.id === lernzielVon(l[i - 1].vorlage)?.id ? n + 2 : 0) + (i > 0 && (a.vorlage ?? a.themaId) === (l[i - 1].vorlage ?? l[i - 1].themaId) ? n + 1 : n), 0)
+  if (!beste.aufgaben.some((a) => a.themaId === 'm6')) return beste
+  let bestePunkte = strafe(beste.aufgaben)
+  for (let i = 0; i < 40 && bestePunkte > 0; i++) {
+    const versuch = waehleAufgabenEinmal(frisch, stufe, sicherheit, schwaeche)
+    const punkte = strafe(versuch.aufgaben)
+    if (punkte < bestePunkte) { beste = versuch; bestePunkte = punkte }
+  }
+  return beste
+}
+
+function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit, schwaeche: (lernzielId: string) => number): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
   const ziele = stufe === null ? [] : LERNZIELE.filter((z) => z.stufe === stufe && frisch.some((a) => a.stufe === stufe && lernzielVon(a.vorlage)?.id === z.id))
   if (stufe === null || ziele.length < 2) return waehleAufgabenAlt(frisch, stufe, sicherheit)
   const eigene = frisch.filter((a) => a.stufe === stufe)
@@ -716,6 +730,22 @@ function waehleAufgaben(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sich
   for (const [zielId, wunsch] of beweis) {
     const a = waehle(zielId, wunsch)
     if (a) genommen.push(a)
+  }
+  /* «Terme und Variablen»: Die Aufgaben werden während der Runde zwingend schwieriger (nie wieder leichter).
+     Innerhalb gleicher Schwierigkeit kommen Lernziel und Aufgabentyp möglichst nicht zweimal hintereinander. */
+  if (anspruchsvoll) {
+    const sortiert = [...genommen].sort((x, y) => (x.schwierigkeit ?? 2) - (y.schwierigkeit ?? 2))
+    const geordnet: Aufgabe[] = []
+    while (sortiert.length > 0) {
+      const stufeMin = sortiert[0].schwierigkeit ?? 2
+      const gruppe = sortiert.filter((a) => (a.schwierigkeit ?? 2) === stufeMin)
+      const davor = geordnet[geordnet.length - 1]
+      const zielVon = (a: Aufgabe) => lernzielVon(a.vorlage)?.id
+      const wahl = gruppe.find((a) => !davor || (zielVon(a) !== zielVon(davor) && art(a) !== art(davor))) ?? gruppe.find((a) => !davor || zielVon(a) !== zielVon(davor)) ?? gruppe[0]
+      geordnet.push(wahl)
+      sortiert.splice(sortiert.indexOf(wahl), 1)
+    }
+    genommen.splice(0, genommen.length, ...geordnet)
   }
   const rest = frisch.filter((a) => !genommen.includes(a))
   return { aufgaben: genommen, vorrat: mische(rest) }
