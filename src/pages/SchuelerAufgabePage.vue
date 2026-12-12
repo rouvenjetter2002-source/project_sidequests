@@ -16,6 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import { bereinigeTermFeld, normiereTerm, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
 import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
@@ -666,7 +667,7 @@ function pruefenStrahl(quelle: HTMLElement | null) {
 /** Nur Ziffern, höchstens 2 Stellen (oder so viele, wie die Aufgabe erlaubt) */
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
-  const t = el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
+  const t = aufgabe.value?.zahl?.term ? bereinigeTermFeld(el.value) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -812,6 +813,22 @@ function pruefenZahl(quelle: HTMLElement | null) {
   const zl = aufgabe.value?.zahl
   if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
   merke()
+  if (zl.term) {
+    if (termStimmt(eingabeZahl.value, zl.term.richtig)) {
+      feldZahl.value = 'richtig'
+      antworten(0, quelle)
+      return
+    }
+    feldZahl.value = 'falsch'
+    const t = normiereTerm(eingabeZahl.value)
+    versuchRueck.value = zl.term.fehler.find((f) => normiereTerm(f.term) === t)?.text ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'
+    if (versuch.value === 0) {
+      versuch.value = 1
+      return
+    }
+    antworten(1, quelle)
+    return
+  }
   const w = Number(eingabeZahl.value)
   if (w === zl.wert) {
     feldZahl.value = 'richtig'
@@ -1415,7 +1432,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
-          <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+          <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? 10 : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
@@ -2087,6 +2104,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 4px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
+.feld.feld--term { width: 200px; }
 .eingabe--zwei { gap: 20px 56px; }
 .eingabe--frei { gap: 16px 28px; }
 /* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */
@@ -2282,6 +2300,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
   .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
+  .feld.feld--term { width: 150px; }
   .eingabe--folge .zahlfeld .feld { width: 96px; height: 56px; font-size: 32px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }

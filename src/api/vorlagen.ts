@@ -7454,87 +7454,125 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       frage,
       bild: null,
       antworten: gemischt,
-      richtig: gemischt.findIndex((a) => a === optionen[0]),
+      richtig: gemischt.findIndex((x) => x === optionen[0]),
       mischen: false,
       ...(bild ? { schachtelBild: bild } : {}),
       hinweise,
       erklaerung: erklaerung(v),
     })
   }
-  const vorsatz = 'Das n ist die Zahl der Stifte in einer Schachtel.'
-  const vorsatzMinus = `${vorsatz} In jeder Schachtel liegen mehr als 6 Stifte.`
+  /** Term eintippen: «richtig» ist der Term, «fehler» sind typische falsche Terme mit Rückmeldung */
+  const eingabeTerm = (id: string, schw: Schwierigkeit, frage: string, bild: { anzahl: number; lose?: number } | null, richtig: string, fehler: { term: string; text: string }[], weg: string, hinweise: string[], v: number) => {
+    ergebnis.push({
+      id,
+      vorlage: 'satz-term',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: [{ text: richtig, feedback: weg }],
+      richtig: 0,
+      mischen: false,
+      zahl: {
+        wert: 0,
+        gesamt: -1,
+        nenner: -1,
+        restZahl: -1,
+        stellen: 10,
+        etikett: 'Term:',
+        weg,
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: weg },
+        zuWenig: weg,
+        zuViel: weg,
+        fehler: [],
+        term: { richtig, fehler },
+        ...(bild ? { schachtel: bild } : {}),
+      },
+      hinweise,
+      erklaerung: erklaerung(v),
+    })
+  }
   const hinweisSchachteln = 'Zähle die Schachteln. Das ist die Zahl vor dem n.'
   const hinweisMinus = 'Was weggenommen wird, steht mit −.'
-
-  // leicht: nur Schachteln
-  const leichtSaetze = (name: string, k: number): string[] => [
-    `${name} hat ${k} Schachteln. Wie schreibt man ihre Stifte?`,
-    `${name} legt ${k} Schachteln auf den Tisch. Welcher Term gibt alle Stifte an?`,
-    `Vor ${name} stehen ${k} Schachteln. Wie schreibt man alle Stifte zusammen?`,
+  /** Falsche Terme zu «k Schachteln, dazu r Stifte» */
+  const fehlerPlus = (k: number, r: number) => [
+    { term: `${r}n+${k}`, text: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+    { term: `${k + r}n`, text: `Die einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
+    { term: `${k}n−${r}`, text: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+    { term: `n+${k + r}`, text: `Es ist nicht nur eine Schachtel. Es sind ${schachteln(k)}.` },
+    { term: `${k}n`, text: `Die ${stifte(r)} fehlen noch. Sie kommen mit + dazu.` },
+    { term: `${k}+${r}`, text: 'Es fehlt das n. Jede Schachtel hat n Stifte.' },
   ]
-  for (let k = 2; k <= 6; k++) for (let t = 0; t < 3; t++) {
-    const name = namen[(k + t) % namen.length]
-    bau(`satz-term-leicht-${k}-${t + 1}`, 1, `${vorsatz} ${leichtSaetze(name, k)[t]}`, { anzahl: k }, [
-      { text: `${k}n`, feedback: `${schachteln(k)} mit je n Stiften: ${k}n.` },
-      { text: `n+${k}`, feedback: `n+${k} wären eine Schachtel und ${einzelne(k)}. Gesucht sind ${schachteln(k)}.` },
-      { text: `n−${k}`, feedback: 'Es wird nichts weggenommen. Alle Stifte werden gezählt.' },
-      { text: `${k}n+${k}`, feedback: 'Es gibt keine einzelnen Stifte. Nur Schachteln.' },
-      { text: `${k + 1}n`, feedback: `Zähle noch einmal: Es sind ${k} Schachteln.` },
-    ], [hinweisSchachteln, 'In jeder Schachtel liegen n Stifte.', `Bei ${k} Schachteln: ${Array(k).fill('n').join('+')}.`], k + t)
+  const fehlerMinus = (k: number, w: number) => [
+    { term: `${w}n−${k}`, text: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+    { term: `${k}n+${w}`, text: 'Die Stifte werden weggenommen. Dazu gehört −.' },
+    { term: `${k - w}n`, text: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+    { term: `n−${k + w}`, text: `Es sind ${schachteln(k)}, nicht nur eine.` },
+    { term: `${k}n`, text: `Die ${stifte(w)}, die weggenommen werden, fehlen noch.` },
+  ]
+  const optPlus = (k: number, r: number, bild: boolean) => [
+    { text: `${k}n+${r}`, feedback: `${schachteln(k)} mit je n Stiften: ${k}n. Dazu ${stifte(r)}: +${r}.` },
+    { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+    { text: `${k}n−${r}`, feedback: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+    bild
+      ? { text: `${k}n+${r + 1}`, feedback: `Zähle die einzelnen Stifte noch einmal: Es sind ${r}.` }
+      : { text: `${k + r}n`, feedback: `Die ${stifte(r)} liegen nicht in Schachteln. Sie kommen nur dazu.` },
+    bild
+      ? { text: `${k + 1}n+${r}`, feedback: `Zähle die Schachteln noch einmal: Es sind ${k}.` }
+      : { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${schachteln(k)}.` },
+  ]
+
+  // leicht: mit Bild (höchstens 6 Schachteln), Auswahl mit Beinahe-Treffern
+  for (let k = 3; k <= 6; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    const name = namen[(k + r) % namen.length]
+    bau(`satz-term-leicht-${k}-${r}`, 1, `${name} hat ${schachteln(k)} und ${einzelne(r)}. Welcher Term passt?`, { anzahl: k, lose: r }, optPlus(k, r, true),
+      [hinweisSchachteln, `Einzelne Stifte kommen mit + dazu.`, `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}.`], k + r)
   }
 
-  // mittel: Schachteln und einzelne Stifte, auch mit «kommen dazu»
-  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) {
+  // mittel: Term schreiben (mit Bild), anderes Wort («kommen dazu», ohne Bild) und Auswahl ohne Bild
+  let z = 0
+  for (let k = 3; k <= 6; k++) for (let r = 2; r <= 9; r++) {
     if (k === r) continue
     const name = namen[(k * 2 + r) % namen.length]
-    const optionen = (): { text: string; feedback: string }[] => [
-      { text: `${k}n+${r}`, feedback: `${schachteln(k)} mit je n Stiften: ${k}n. Dazu ${stifte(r)}: +${r}.` },
-      { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${schachteln(k)}.` },
-      { text: `${k + r}n`, feedback: `Die einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
-      { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${schachteln(k)}.` },
-      { text: `${k}n−${r}`, feedback: 'Die Stifte kommen dazu. Dazu gehört +.' },
-    ]
-    const hinweise = [hinweisSchachteln, `Die ${stifte(r)} ausserhalb der Schachteln kommen mit + dazu.`, `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}.`]
-    bau(`satz-term-mittel-${k}-${r}-1`, 2, `${vorsatz} ${name} hat ${schachteln(k)} und ${einzelne(r)}. Wie schreibt man alle Stifte?`, { anzahl: k, lose: r }, optionen(), hinweise, k + r)
-    bau(`satz-term-mittel-${k}-${r}-2`, 2, `${vorsatz} Zu den Stiften in ${schachteln(k)} kommen ${stifte(r)} dazu. Welcher Term passt?`, { anzahl: k, lose: r }, optionen(), hinweise, k + r + 1)
+    eingabeTerm(`satz-term-mittel-bild-${k}-${r}`, 2, `${name} hat ${schachteln(k)} und ${einzelne(r)}. Schreibe es als Term.`, { anzahl: k, lose: r }, `${k}n+${r}`, fehlerPlus(k, r),
+      `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, 'Einzelne Stifte kommen mit + dazu.', `Zuerst ${k}n, dann + ${r}.`], k + r)
   }
-
-  // schwer 1: Stifte werden weggenommen (Minus), ohne Bild
-  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) {
+  for (let k = 4; k <= 9; k++) for (let r = 2; r <= 9; r++) {
     if (k === r) continue
+    z++
     const name = namen[(k + r * 2) % namen.length]
-    const wirdWeg = r === 1 ? 'wird' : 'werden'
-    const saetze = [
-      `${name} hat ${schachteln(k)}. Dann ${wirdWeg} ${stifte(r)} weggenommen. Wie schreibt man die Stifte, die übrig sind?`,
-      `Aus ${schachteln(k)} ${wirdWeg} ${stifte(r)} herausgenommen. Welcher Term gibt an, wie viele Stifte noch da sind?`,
-    ]
-    saetze.forEach((satz, t) => bau(`satz-term-schwer-weg-${k}-${r}-${t + 1}`, 3, `${vorsatzMinus} ${satz}`, null, [
-      { text: `${k}n−${r}`, feedback: `${schachteln(k)}: ${k}n. Was weggenommen wird, steht mit −${r}.` },
-      { text: `${r}n−${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${schachteln(k)}.` },
-      { text: `${k}n+${r}`, feedback: 'Die Stifte kommen nicht dazu. Sie werden weggenommen.' },
-      { text: `(${k}−${r})n`, feedback: `Die ${stifte(r)} liegen nicht in Schachteln. Man nimmt sie nicht von den Schachteln weg.` },
-      { text: `${k}−${r}n`, feedback: `Weggenommen werden ${stifte(r)}, nicht ${schachteln(r)}.` },
-    ], [hinweisSchachteln, hinweisMinus, `${schachteln(k)}: ${k}n. Davon ${stifte(r)} weg.`], k + r + t))
+    if (z % 2 === 0) {
+      const frage = z % 4 === 0 ? `Zu ${schachteln(k)} kommen ${stifte(r)} dazu. Schreibe es als Term.` : `${name} hat ${schachteln(k)} und bekommt ${stifte(r)} dazu. Schreibe es als Term.`
+      eingabeTerm(`satz-term-mittel-text-${k}-${r}`, 2, frage, null, `${k}n+${r}`, fehlerPlus(k, r),
+        `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, `Was dazukommt, steht mit +.`, `Zuerst ${k}n, dann + ${r}.`], k + r)
+    } else {
+      bau(`satz-term-mittel-wahl-${k}-${r}`, 2, `${name} legt ${schachteln(k)} hin. Dazu kommen ${stifte(r)}. Welcher Term passt?`, null, optPlus(k, r, false),
+        [hinweisSchachteln, 'Was dazukommt, steht mit +.', `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}.`], k + r + 1)
+    }
   }
 
-  // schwer 2: umgekehrt, der Term steht da, der Satz wird gesucht
-  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) {
-    if (k === r) continue
-    const wirdWeg = r === 1 ? 'wird' : 'werden'
-    bau(`satz-term-schwer-plus-${k}-${r}`, 3, `${vorsatz} Welcher Satz passt zu ${k}n+${r}?`, null, [
-      { text: `${schachteln(k)} und ${einzelne(r)}`, feedback: `${k}n sind ${schachteln(k)}. Mit +${r} kommen ${einzelne(r)} dazu.` },
-      { text: `${stifte(k)} und ${schachteln(r)}`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
-      { text: `${schachteln(k + r)}`, feedback: `Die ${stifte(r)} nach dem + liegen nicht in Schachteln.` },
-      { text: `${schachteln(k)}, aus denen ${stifte(r)} weggenommen ${wirdWeg}`, feedback: 'Ein + bedeutet dazu. Weg schreibt man mit −.' },
-      { text: `Zu ${stifte(k)} ${r === 1 ? 'kommt' : 'kommen'} ${schachteln(r)} dazu`, feedback: `Die ${k} vor dem n sagt, wie viele Schachteln es sind.` },
-    ], [hinweisSchachteln, 'Die Zahl nach dem + sind einzelne Stifte.', `${k}n: ${schachteln(k)} mit je n Stiften.`], k * 3 + r)
-    bau(`satz-term-schwer-minus-${k}-${r}`, 3, `${vorsatzMinus} Welcher Satz passt zu ${k}n−${r}?`, null, [
-      { text: `Aus ${schachteln(k)} ${wirdWeg} ${stifte(r)} weggenommen`, feedback: `${k}n sind ${schachteln(k)}. Mit −${r} werden ${stifte(r)} weggenommen.` },
-      { text: `${schachteln(k)} und ${einzelne(r)}`, feedback: 'Dazu steht ein +. Ein − bedeutet weg.' },
-      { text: `Aus ${schachteln(r)} ${k === 1 ? 'wird' : 'werden'} ${stifte(k)} weggenommen`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
-      { text: `${schachteln(k + r)}`, feedback: `Weggenommen werden ${stifte(r)}, keine Schachteln.` },
-      { text: `Zu ${schachteln(k)} ${r === 1 ? 'kommt' : 'kommen'} ${stifte(r)} dazu`, feedback: 'Dazu schreibt man mit +. Weg schreibt man mit −.' },
-    ], [hinweisSchachteln, hinweisMinus, `${k}n: ${schachteln(k)} mit je n Stiften.`], k * 5 + r)
+  // schwer: ohne Bild. Wegnehmen (Minus) als Eingabe und Auswahl, und der umgekehrte Weg: Term zu Satz
+  for (let k = 5; k <= 9; k++) for (let w = 2; w < k && w <= 9; w++) {
+    const name = namen[(k + w * 3) % namen.length]
+    eingabeTerm(`satz-term-schwer-eingabe-${k}-${w}`, 3, `${name} hat ${schachteln(k)} und verschenkt ${stifte(w)}. Schreibe es als Term.`, null, `${k}n−${w}`, fehlerMinus(k, w),
+      `${schachteln(k)}: ${k}n. ${stifte(w)} weg: −${w}. Das gibt ${k}n−${w}.`, [hinweisSchachteln, hinweisMinus, `Zuerst ${k}n, dann − ${w}.`], k + w)
+    bau(`satz-term-schwer-weg-${k}-${w}`, 3, `${name} hat ${schachteln(k)} und nimmt ${stifte(w)} weg. Welcher Term passt?`, null, [
+      { text: `${k}n−${w}`, feedback: `${schachteln(k)}: ${k}n. ${stifte(w)} werden weggenommen: −${w}.` },
+      { text: `${k}n+${w}`, feedback: 'Die Stifte werden weggenommen. Dazu gehört −.' },
+      { text: `${w}n−${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+      { text: `${k - w}n`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+      { text: `n−${k + w}`, feedback: `Es sind ${schachteln(k)}, nicht nur eine.` },
+    ], [hinweisSchachteln, hinweisMinus, `Zuerst ${k}n, dann − ${w}.`], k * 2 + w)
+    const satz = (a: number, b: number, wort: string) => `${schachteln(a)}, ${stifte(b)} ${wort}`
+    bau(`satz-term-schwer-satz-${k}-${w}`, 3, `Welcher Satz passt zu ${k}n−${w}?`, null, [
+      { text: satz(k, w, 'werden weggenommen'), feedback: `${k}n sind ${schachteln(k)} mit je n Stiften. Das − ${w} heisst: ${stifte(w)} kommen weg.` },
+      { text: satz(k, w, 'kommen dazu'), feedback: 'Das Minus heisst weggenommen. Dazukommen würde mit + stehen.' },
+      { text: satz(w, k, 'werden weggenommen'), feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+      { text: schachteln(k - w), feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+      { text: `${schachteln(k)} mit je ${stifte(w)}`, feedback: `In jeder Schachtel liegen n Stifte. Die ${w} werden weggenommen.` },
+    ], ['Die Zahl vor dem n zählt die Schachteln.', hinweisMinus, `${k}n: ${schachteln(k)}. Dann − ${w}.`], k + w * 2)
   }
   return ergebnis
 }

@@ -2,9 +2,10 @@
 /* Erklärung zum Mitmachen für «Satz zu Term» (3 Karten). Das Kind macht auf jeder Karte selbst etwas.
    Karte 1: Im Satz auf «3 Schachteln» und auf «2 einzelne Stifte» tippen. Der Term entsteht Stück für Stück, die Stifte fallen ins Bild.
    Karte 2: Das richtige Zeichen wählen: «dazu» = +, «weg» = −. Die Stifte fliegen herein und wieder weg.
-   Karte 3 («Jetzt du!»): Zum Satz den passenden Term wählen. Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. */
+   Karte 3 («Jetzt du!»): Zum Satz den Term selbst eintippen. Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. */
 import { computed, onBeforeUnmount, ref } from 'vue'
 import type { ErklaerungsSatzTermMitmach } from '../../api'
+import { bereinigeTermFeld, normiereTerm, termStimmt } from '../../api/termEingabe'
 import SchachtelBild from './SchachtelBild.vue'
 
 const props = defineProps<{ daten: ErklaerungsSatzTermMitmach; ohneSperre?: boolean }>()
@@ -25,24 +26,21 @@ const zeichenMeldung = ref('')
 /** Karte 3 */
 const fehler = ref(0)
 const fertig = ref<'offen' | 'richtig' | 'loesung'>('offen')
-const gewaehlt = ref<string | null>(null)
+const eingabe = ref('')
+const falschWackeln = ref(false)
 const meldung = ref('')
 
 const stifte = (x: number) => (x === 1 ? '1 Stift' : `${x} Stifte`)
-const einzelne = (x: number) => (x === 1 ? '1 einzelner Stift' : `${x} einzelne Stifte`)
+const einzelne = (x: number) => (x === 1 ? '1 einzelnen Stift' : `${x} einzelne Stifte`)
 const schachteln = (x: number) => (x === 1 ? '1 Schachtel' : `${x} Schachteln`)
 
 const richtigTerm = computed(() => `${f.value.k}n+${f.value.r}`)
-const optionen = computed(() => {
+const erklaerungFalsch = (eingetippt: string) => {
   const { k, r } = f.value
-  const l = [`${k}n+${r}`, `${r}n+${k}`, `${k + r}n`, `${k}n−${r}`]
-  const dreh = (k + r) % 4
-  return l.map((_, i) => l[(i + dreh) % 4])
-})
-const erklaerungFalsch = (t: string) => {
-  const { k, r } = f.value
+  const t = normiereTerm(eingetippt)
   if (t === `${r}n+${k}`) return `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${schachteln(k)}.`
   if (t === `${k + r}n`) return 'Die einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.'
+  if (t === `${k}n`) return `Die ${stifte(r)} fehlen noch. Sie kommen mit + dazu.`
   return 'Die Stifte kommen dazu. Dazu gehört +.'
 }
 
@@ -71,13 +69,19 @@ function waehleZeichen(z: '+' | '−') {
     phase.value = 3
   }
 }
-function waehle(t: string) {
-  if (fertig.value !== 'offen') return
-  gewaehlt.value = t
-  if (t === richtigTerm.value) { fertig.value = 'richtig'; meldung.value = ''; return }
+function tippe(e: Event) {
+  const el = e.target as HTMLInputElement
+  eingabe.value = bereinigeTermFeld(el.value)
+  el.value = eingabe.value
+}
+function pruefe() {
+  if (fertig.value !== 'offen' || !eingabe.value.trim()) return
+  if (termStimmt(eingabe.value, richtigTerm.value)) { fertig.value = 'richtig'; meldung.value = ''; return }
   fehler.value += 1
-  if (fehler.value >= 2) { fertig.value = 'loesung'; gewaehlt.value = richtigTerm.value; meldung.value = ''; return }
-  meldung.value = erklaerungFalsch(t)
+  falschWackeln.value = true
+  setTimeout(() => { falschWackeln.value = false }, 500)
+  if (fehler.value >= 2) { fertig.value = 'loesung'; eingabe.value = richtigTerm.value; meldung.value = ''; return }
+  meldung.value = erklaerungFalsch(eingabe.value)
 }
 
 const geloest = computed(() => (schritt.value === 0 ? teil.value >= 2 : schritt.value === 1 ? phase.value >= 3 : fertig.value !== 'offen'))
@@ -105,10 +109,10 @@ const satz = computed(() => {
   }
   const { k: fk, r: fr } = f.value
   return fertig.value === 'offen'
-    ? `Ben hat ${schachteln(fk)} und ${einzelne(fr)}. Welcher Term passt?`
+    ? `Ben hat ${schachteln(fk)} und ${einzelne(fr)}. Schreibe es als Term.`
     : `${fk}n+${fr} heisst: ${schachteln(fk)} und ${einzelne(fr)}.`
 })
-const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe im Satz auf die farbigen Stücke.' : schritt.value === 1 ? 'Wähle das Zeichen.' : 'Wähle den Term.'))
+const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe im Satz auf die farbigen Stücke.' : schritt.value === 1 ? 'Wähle das Zeichen.' : 'Tippe den Term.'))
 const anzahl = computed(() => (schritt.value === 2 ? f.value.k : b.value.k))
 const lose = computed(() => {
   if (schritt.value === 0) return teil.value >= 2 ? b.value.r : 0
@@ -154,9 +158,11 @@ function weiter() {
           <button type="button" class="zeichen__knopf" @click="waehleZeichen('+')">+</button>
           <button type="button" class="zeichen__knopf" @click="waehleZeichen('−')">−</button>
         </div>
-        <div v-if="schritt === 2" class="optionen" role="group" aria-label="Terme">
-          <button v-for="o in optionen" :key="o" type="button" class="option" :class="{ 'option--ok': fertig !== 'offen' && o === richtigTerm, 'option--falsch': gewaehlt === o && fertig === 'offen' }" :disabled="fertig !== 'offen'" @click="waehle(o)">{{ o }}</button>
-        </div>
+        <form v-if="schritt === 2" class="eingaberei" @submit.prevent="pruefe">
+          <label class="etikett" for="satzterm-eingabe">Term:</label>
+          <input id="satzterm-eingabe" :value="eingabe" class="eingabe" :class="{ 'eingabe--falsch': falschWackeln, 'eingabe--ok': fertig !== 'offen' }" type="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" :disabled="fertig !== 'offen'" @input="tippe" />
+          <button type="submit" class="pruefen" :disabled="fertig !== 'offen' || !eingabe.trim()">Prüfen</button>
+        </form>
       </div>
     </div>
 
@@ -239,22 +245,25 @@ function weiter() {
 @media (max-width: 760px) {
 }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 330px; gap: 4px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 392px; gap: 4px; }
 .er__satz { min-height: 68px; }
-@media (max-width: 760px) { .er__buehne { min-height: 0; height: auto; padding-bottom: 8px; } }
+@media (max-width: 760px) { .er__buehne { min-height: 322px; height: auto; padding-bottom: 8px; } }
+.eingaberei { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+.etikett { font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); }
+.eingabe { width: 170px; height: 56px; box-sizing: border-box; text-align: center; font: inherit; font-size: 32px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 14px; outline: none; padding: 0 6px; }
+.eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.eingabe--falsch { border-color: var(--aufg-falsch); animation: wackeln 0.45s ease-in-out; }
+.eingabe--ok { border-color: var(--aufg-richtig); }
+.eingaberei .pruefen { margin-top: 0; }
+@keyframes wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+@media (max-width: 760px) { .eingabe { width: 130px; font-size: 26px; } .etikett { font-size: 20px; } }
 </style>
 
 <style scoped>
 .term { margin: 10px 0 0; min-height: 52px; font-size: 40px; font-weight: 800; color: var(--aufg-gold-text); text-align: center; }
 .term--leer { opacity: 0.3; }
 .aktion { margin-top: 8px; }
-.optionen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 420px; margin-top: 10px; }
-.option { height: 58px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
-.option:hover:not(:disabled) { border-color: var(--aufg-antwort-e-1); }
-.option:disabled { cursor: default; }
-.option--ok { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
-.option--falsch { border-color: var(--aufg-falsch-ring); }
-@media (max-width: 760px) { .term { font-size: 30px; min-height: 40px; margin-top: 4px; } .option { height: 50px; font-size: 22px; } .optionen { gap: 8px; } }
+@media (max-width: 760px) { .term { font-size: 30px; min-height: 40px; margin-top: 4px; } }
 
 .satzzeile { margin: 0 0 6px; font-size: 24px; font-weight: 600; text-align: center; color: var(--aufg-frage-text); line-height: 1.6; text-wrap: balance; }
 .chip { font: inherit; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; padding: 2px 12px; cursor: pointer; }
