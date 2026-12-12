@@ -7743,3 +7743,240 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/** Weit entfernte Figur (Lernziel tv-3-1): Hölzchenzahl einer weit entfernten Figur mit «Start + Sprünge ⋅ Zuwachs» finden.
+ *  Leicht: Bild von Figur 1 bis 3 oder 2 bis 4, Eingabe (Figur 7 bis 10).
+ *  Mittel: zwei Figuren im Text, Bild von Figur 3 bis 5, oder «Welche Rechnung gibt Figur n?» (Auswahl mit Bild).
+ *  Schwer: ohne Bild: zwei beliebige Figuren im Text (Eingabe), «Tim rechnet …» (Auswahl). */
+export function weitFigurAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const formen = ['quadrate', 'dreiecke', 'zickzack', 'sechsecke', 'treppe', 'rechtecke'] as const
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const erklaerung = (form: HoelzchenForm, v: number): Aufgabe['erklaerung'] => ({
+    ...hoelzchenErklaerung(form),
+    weitFigurMitmach: { form, frage: { form: andere[form], figur: 10 + (v % 3) } },
+  })
+  const hinweisKurz = (n: number, z: number): string[] => [
+    'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+    'Zähle die Sprünge von Figur 1 bis zur gesuchten Figur. Es ist ein Sprung weniger als die Figurnummer.',
+    `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+  ]
+  const weg = (s: number, n: number, z: number, wert: number) => `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge: ${s} + ${n - 1} ⋅ ${z} = ${wert}.`
+  const fehlerListe = (form: HoelzchenForm, n: number) => {
+    const z = hoelzchenZuwachs(form)
+    const s = hoelzchenAnzahl(form, 1)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    const l: { wert: number; text: string }[] = [
+      { wert: H(n - 1), text: `Das sind die Hölzchen von Figur ${n - 1}. Es kommt noch ein Sprung dazu.` },
+      { wert: s + n * z, text: `Das sind ${n} Sprünge. Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge.` },
+      { wert: H(n + 1), text: `Das sind die Hölzchen von Figur ${n + 1}. Es sind ${n - 1} Sprünge, nicht ${n}.` },
+    ]
+    if (s !== z) l.push({ wert: n * z, text: `Figur 1 hat schon ${s} Hölzchen. Sie fehlen in deiner Rechnung.` })
+    l.push({ wert: (n - 1) * z, text: `Figur 1 hat schon ${s} Hölzchen. Sie fehlen in deiner Rechnung.` })
+    return l.filter((f) => f.wert !== H(n))
+  }
+
+  for (const form of formen) {
+    const z = hoelzchenZuwachs(form)
+    const s = hoelzchenAnzahl(form, 1)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+
+    /* leicht: Bild + Eingabe */
+    const leicht: { zeige: number[]; n: number }[] = [7, 8, 9, 10].map((n) => ({ zeige: [1, 2, 3], n }))
+    leicht.push({ zeige: [2, 3, 4], n: 8 }, { zeige: [2, 3, 4], n: 9 })
+    leicht.forEach(({ zeige, n }, v) => {
+      if (H(n) > 99) return
+      ergebnis.push(schwerZahl({
+        id: `weit-figur-leicht-${form}-${zeige[0]}-${n}`,
+        vorlage: 'weit-figur',
+        schw: 1,
+        themaId,
+        stufe,
+        frage: `Wie viele Hölzchen hat Figur ${n}?`,
+        etikett: `Figur ${n}:`,
+        folge: { form, n, zeige },
+        wert: H(n),
+        fehler: fehlerListe(form, n),
+        weg: weg(s, n, z, H(n)),
+        hinweise: hinweisKurz(n, z),
+        erklaerung: erklaerung(form, v),
+      }))
+    })
+
+    /* mittel 1: zwei Figuren im Text */
+    ;[10, 12, 13, 15, 17, 18, 20].forEach((n, v) => {
+      if (H(n) > 99) return
+      ergebnis.push(schwerZahl({
+        id: `weit-figur-mittel-text-${form}-${n}`,
+        vorlage: 'weit-figur',
+        schw: 2,
+        themaId,
+        stufe,
+        frage: `Figur 1 hat ${H(1)} Hölzchen, Figur 2 hat ${H(2)}. Wie viele hat Figur ${n}?`,
+        etikett: `Figur ${n}:`,
+        wert: H(n),
+        fehler: fehlerListe(form, n),
+        weg: `Figur 2 hat ${z} mehr als Figur 1. ${weg(s, n, z, H(n))}`,
+        hinweise: [
+          'Wie viele Hölzchen kommen von der ersten zur zweiten Figur dazu?',
+          'Der Zuwachs ist bei jeder Figur gleich. Zähle die Sprünge von Figur 1 bis zur gesuchten Figur.',
+          `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+        ],
+        erklaerung: erklaerung(form, v),
+      }))
+    })
+
+    /* mittel 2: Bild von Figur 3 bis 5 */
+    ;[11, 12, 14, 16].forEach((n, v) => {
+      if (H(n) > 99) return
+      ergebnis.push(schwerZahl({
+        id: `weit-figur-mittel-bild-${form}-${n}`,
+        vorlage: 'weit-figur',
+        schw: 2,
+        themaId,
+        stufe,
+        frage: `Wie viele Hölzchen hat Figur ${n}?`,
+        etikett: `Figur ${n}:`,
+        folge: { form, n, zeige: [3, 4, 5] },
+        wert: H(n),
+        fehler: fehlerListe(form, n),
+        weg: weg(s, n, z, H(n)),
+        hinweise: [
+          'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+          'Wie viele Hölzchen hat die erste Figur? Dann zähle die Sprünge bis zur gesuchten Figur.',
+          `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+        ],
+        erklaerung: erklaerung(form, v + 1),
+      }))
+    })
+
+    /* mittel 3: Welche Rechnung? (Auswahl mit Bild) */
+    ;[12, 15, 18, 20].forEach((n, v) => {
+      const richtig = { text: `${s} + ${n - 1} ⋅ ${z}`, wert: H(n), feedback: `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge: ${s} + ${n - 1} ⋅ ${z}.` }
+      const kandidaten = [
+        { text: `${s} + ${n} ⋅ ${z}`, wert: s + n * z, feedback: `Das sind ${n} Sprünge. Von Figur 1 bis Figur ${n} sind es ${n - 1}.` },
+        { text: `${n} ⋅ ${z}`, wert: n * z, feedback: `Figur 1 hat schon ${s} Hölzchen. Sie fehlen in dieser Rechnung.` },
+        { text: `${z} + ${n - 1} ⋅ ${s}`, wert: z + (n - 1) * s, feedback: `Start und Zuwachs sind vertauscht. Der Start ist ${s}, der Zuwachs ist ${z}.` },
+        { text: `${n - 1} ⋅ ${z}`, wert: (n - 1) * z, feedback: `Figur 1 hat schon ${s} Hölzchen. Sie fehlen in dieser Rechnung.` },
+        { text: `${s} + ${n - 1} ⋅ ${z + 1}`, wert: s + (n - 1) * (z + 1), feedback: `Bei jedem Sprung kommen ${z} Hölzchen dazu, nicht ${z + 1}.` },
+        { text: `${s} + ${n - 2} ⋅ ${z}`, wert: s + (n - 2) * z, feedback: `Das sind zu wenige Sprünge. Von Figur 1 bis Figur ${n} sind es ${n - 1}.` },
+        { text: `${s} + ${n + 1} ⋅ ${z}`, wert: s + (n + 1) * z, feedback: `Das sind zu viele Sprünge. Von Figur 1 bis Figur ${n} sind es ${n - 1}.` },
+      ]
+      const falsch: typeof kandidaten = []
+      for (const k of kandidaten) if (k.wert !== richtig.wert && !falsch.some((f) => f.wert === k.wert) && falsch.length < 4) falsch.push(k)
+      const optionen = [richtig, ...falsch]
+      const gemischt = dreh(optionen, (n + v + form.length) % optionen.length)
+      ergebnis.push({
+        id: `weit-figur-mittel-wahl-${form}-${n}`,
+        vorlage: 'weit-figur',
+        schwierigkeit: 2,
+        themaId,
+        stufe,
+        frage: `Welche Rechnung gibt Figur ${n}?`,
+        bild: null,
+        folge: { form, n: 0, zeige: [1, 2, 3], ohneGesucht: true },
+        antworten: gemischt.map((o) => ({ text: o.text, feedback: o.feedback })),
+        richtig: gemischt.findIndex((o) => o === richtig),
+        mischen: false,
+        hinweise: [
+          'Wie viele Hölzchen hat die erste Figur, und wie viele kommen bei jedem Sprung dazu?',
+          'Zähle die Sprünge von Figur 1 bis zur gesuchten Figur. Es ist ein Sprung weniger als die Figurnummer.',
+          'Prüfe bei jeder Rechnung: Stimmt der Start, der Zuwachs und die Zahl der Sprünge?',
+        ],
+        erklaerung: erklaerung(form, v + 2),
+      })
+    })
+
+    /* schwer 1: zwei beliebige Figuren im Text, ohne Bild */
+    ;[16, 18, 20, 22, 25].forEach((n, v) => {
+      if (H(n) > 99) return
+      ergebnis.push(schwerZahl({
+        id: `weit-figur-schwer-text-${form}-${n}`,
+        vorlage: 'weit-figur',
+        schw: 3,
+        themaId,
+        stufe,
+        frage: `Figur 1 hat ${H(1)}, Figur 2 hat ${H(2)} Hölzchen. Wie viele hat Figur ${n}?`,
+        etikett: `Figur ${n}:`,
+        wert: H(n),
+        fehler: fehlerListe(form, n),
+        weg: `Figur 2 hat ${z} mehr als Figur 1. ${weg(s, n, z, H(n))}`,
+        hinweise: [
+          'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
+          'Der Zuwachs ist bei jeder Figur gleich. Zähle die Sprünge von Figur 1 bis zur gesuchten Figur.',
+          `Es sind ${n - 1} Sprünge mit je ${z} Hölzchen.`,
+        ],
+        erklaerung: erklaerung(form, v),
+      }))
+    })
+
+    /* schwer 2: zwei andere Figuren gegeben, rückwärts zum Start */
+    ;[[4, 5, 18], [3, 4, 16], [5, 6, 20], [4, 5, 22], [6, 7, 17], [3, 4, 24]].forEach(([a, b, n], v) => {
+      if (H(n) > 99) return
+      const wegRueck = `Von Figur ${a} bis Figur ${b} kommen ${z} dazu. Figur 1 hat ${s}. ${weg(s, n, z, H(n))}`
+      ergebnis.push(schwerZahl({
+        id: `weit-figur-schwer-andere-${form}-${a}-${n}`,
+        vorlage: 'weit-figur',
+        schw: 3,
+        themaId,
+        stufe,
+        frage: `Figur ${a} hat ${H(a)}, Figur ${b} hat ${H(b)} Hölzchen. Wie viele hat Figur ${n}?`,
+        etikett: `Figur ${n}:`,
+        wert: H(n),
+        fehler: [
+          { wert: H(b) + (n - b) * z + z, text: `Von Figur ${b} bis Figur ${n} sind es ${n - b} Sprünge, nicht ${n - b + 1}.` },
+          { wert: H(n) - z, text: `Das sind die Hölzchen von Figur ${n - 1}. Es kommt noch ein Sprung dazu.` },
+          { wert: H(b) + n * z, text: `Von Figur ${b} bis Figur ${n} sind es ${n - b} Sprünge, nicht ${n}.` },
+          { wert: n * z, text: `Das sind ${n} Sprünge ab 0. Rechne ab Figur ${b} weiter.` },
+        ].filter((f) => f.wert !== H(n)),
+        weg: `Von Figur ${a} bis Figur ${b} kommen ${H(b) - H(a)} dazu, also ${z} pro Sprung. Von Figur ${b} bis Figur ${n} sind es ${n - b} Sprünge: ${H(b)} + ${n - b} ⋅ ${z} = ${H(n)}.`,
+        hinweise: [
+          'Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?',
+          'Gehe von der letzten bekannten Figur aus weiter. Zähle die Sprünge bis zur gesuchten Figur.',
+          `Es sind ${n - b} Sprünge mit je ${z} Hölzchen.`,
+        ],
+        erklaerung: erklaerung(form, v),
+      }))
+      void wegRueck
+    })
+
+    /* schwer 3: Tim rechnet (Auswahl, ohne Bild) */
+    ;[18, 20, 22, 25].forEach((n, v) => {
+      const tim = s + n * z
+      if (H(n) > 99) return
+      const richtig = { text: `Nein, es sind ${n - 1} Sprünge: ${H(n)}.`, wert: H(n), feedback: `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge: ${s} + ${n - 1} ⋅ ${z} = ${H(n)}.` }
+      const ja = { text: 'Ja, das stimmt.', wert: tim, feedback: `Von Figur 1 bis Figur ${n} sind es ${n - 1} Sprünge, nicht ${n}.` }
+      const kandidaten = [
+        { text: `Nein, es sind ${n * z}.`, wert: n * z, feedback: `Figur 1 hat schon ${s} Hölzchen. ${n} ⋅ ${z} ist nicht die Lösung.` },
+        { text: `Nein, es sind ${H(n) + 2 * z}.`, wert: H(n) + 2 * z, feedback: `Das sind zu viele Sprünge. Es sind ${n - 1}.` },
+        { text: `Nein, es sind ${H(n) - z}.`, wert: H(n) - z, feedback: `Das sind zu wenige Sprünge. Es sind ${n - 1}.` },
+        { text: `Nein, es sind ${(n - 1) * z}.`, wert: (n - 1) * z, feedback: `Figur 1 hat schon ${s} Hölzchen. Sie fehlen in dieser Rechnung.` },
+        { text: `Nein, es sind ${H(n) + 5 * z}.`, wert: H(n) + 5 * z, feedback: `Das sind zu viele Hölzchen. Es sind ${n - 1} Sprünge.` },
+      ]
+      const falsch: { text: string; wert: number; feedback: string }[] = [ja]
+      for (const k of kandidaten) if (k.wert !== richtig.wert && k.wert !== tim && !falsch.some((f) => f.wert === k.wert) && falsch.length < 4) falsch.push(k)
+      const optionen = [richtig, ...falsch]
+      const gemischt = dreh(optionen, (n + v + form.length) % optionen.length)
+      ergebnis.push({
+        id: `weit-figur-schwer-tim-${form}-${n}`,
+        vorlage: 'weit-figur',
+        schwierigkeit: 3,
+        themaId,
+        stufe,
+        frage: `Tim rechnet für Figur ${n}: ${s} + ${n} ⋅ ${z} = ${tim}. Was stimmt?`,
+        bild: null,
+        antworten: gemischt.map((o) => ({ text: o.text, feedback: o.feedback })),
+        richtig: gemischt.findIndex((o) => o === richtig),
+        mischen: false,
+        hinweise: [
+          'Was zählt Tim: Figuren oder Sprünge?',
+          'Zwischen Figur 1 und der gesuchten Figur liegen weniger Sprünge als die Figurnummer.',
+          'Rechne selbst mit der richtigen Zahl der Sprünge und vergleiche.',
+        ],
+        erklaerung: erklaerung(form, v + 1),
+      })
+    })
+  }
+  return ergebnis
+}

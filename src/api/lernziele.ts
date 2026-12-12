@@ -70,7 +70,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-2-2', stufe: 2, name: 'Kurzschreibweisen lesen: 2n bedeutet 2 mal n, 3n+1 bedeutet 3 mal n plus 1', vorlagen: ['term-lesen'] },
   { id: 'tv-2-3', stufe: 2, name: 'Zwischen Alltagssprache und Term wechseln', vorlagen: ['satz-term'] },
   { id: 'tv-2-4', stufe: 2, name: 'Zahlen in einen Term einsetzen und das Ergebnis berechnen', vorlagen: ['einsetzen'] },
-  { id: 'tv-3-1', stufe: 3, name: 'Die Hölzchenzahl auch für weit entfernte Figuren herausfinden', vorlagen: [] },
+  { id: 'tv-3-1', stufe: 3, name: 'Die Hölzchenzahl auch für weit entfernte Figuren herausfinden', vorlagen: ['weit-figur'] },
   { id: 'tv-3-2', stufe: 3, name: 'Für eine Hölzchenreihe einen Term entwickeln, der für jede Figur passt', vorlagen: [] },
   { id: 'tv-3-3', stufe: 3, name: 'Mit dem Term Hölzchenzahlen ausrechnen und zu einer Hölzchenzahl die Figur finden', vorlagen: [] },
   { id: 'tv-3-4', stufe: 3, name: 'Zu einer Folge das passende Bild, die Tabelle, den Term und den Graphen zusammenbringen', vorlagen: [] },

@@ -469,6 +469,13 @@ export interface ErklaerungsHoelzchenWeiterMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/** Erklärung zum Mitmachen für «Weit entfernte Figur» (Lernziel tv-3-1): weiterzeichnen, Sprünge zählen, Abkürzung rechnen. */
+export interface ErklaerungsWeitFigurMitmach {
+  form: HoelzchenForm
+  /** Karte 3: andere Form und Nummer der gesuchten Figur */
+  frage: { form: HoelzchenForm; figur: number }
+}
+
 /** Erklärung zum Mitmachen für «Welche Figur?»: springen bis zur Zielzahl, dann Schritte und Figurnummer eintippen. */
 export interface ErklaerungsHoelzchenRueckMitmach {
   form: HoelzchenForm
@@ -608,6 +615,8 @@ export interface Erklaerung {
   termMitmach?: ErklaerungsTermMitmach
   satzTermMitmach?: ErklaerungsSatzTermMitmach
   einsetzenMitmach?: ErklaerungsEinsetzenMitmach
+  /** Mitmach-Erklärung «Weit entfernte Figur» */
+  weitFigurMitmach?: ErklaerungsWeitFigurMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
