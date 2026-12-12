@@ -19,9 +19,13 @@ const props = withDefaults(defineProps<{
   klein?: boolean
   verteilen?: boolean
   verteilt?: boolean
+  /** Einzelne Stifte fliegen von oben herein und nach oben wieder weg (statt einfach zu erscheinen) */
+  flug?: boolean
+  /** Platz für so viele einzelne Stifte freihalten, damit das Bild nicht springt, wenn sie erscheinen */
+  reserviere?: number
   /** Die ersten so vielen Schachteln sind hervorgehoben */
   markiert?: number
-}>(), { markiert: 0, stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false })
+}>(), { markiert: 0, stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false, flug: false, reserviere: 0 })
 
 /** Jede Zeichnung braucht ihren eigenen Ausschnitt (sonst nimmt der Browser den der ersten Zeichnung) */
 const clipId = `sb-oberhalb-${++zaehler}`
@@ -34,7 +38,8 @@ const nLose = computed(() => (props.verteilen ? K.value * props.stifte : props.l
 const reihen = computed(() => (nLose.value > 0 ? Math.ceil(nLose.value / PRO_REIHE) : 0))
 /** Gleichmässig auf die Reihen verteilen (zum Beispiel 18 = 9 + 9) */
 const proReihe = computed(() => (reihen.value ? Math.ceil(nLose.value / reihen.value) : 0))
-const band = computed(() => reihen.value * 100 + (reihen.value ? 24 : 0))
+const bandReihen = computed(() => Math.max(reihen.value, props.reserviere > 0 ? Math.ceil(props.reserviere / PRO_REIHE) : 0))
+const band = computed(() => bandReihen.value * 100 + (bandReihen.value ? 24 : 0))
 const breite = computed(() => Math.max(K.value * B, proReihe.value * 18 + 40))
 const cx = (i: number) => (breite.value - K.value * B) / 2 + i * B + B / 2
 const hoehe = computed(() => (props.schild ? 346 : 292) + band.value)
@@ -74,11 +79,13 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 <template>
   <svg class="sb" :class="{ 'sb--still': still, 'sb--klein': klein }" :style="{ '--k': Math.min(K, 4) }" :viewBox="`0 0 ${breite} ${hoehe}`" role="img" :aria-label="`${K} Schachtel${K > 1 ? 'n' : ''} mit je n Stiften`">
     <defs><clipPath :id="clipId"><rect x="-1000" y="-1000" width="4000" :height="1000 + rimY" /></clipPath></defs>
-    <g v-for="l in einzeln" :key="`l${l.key}`" :transform="`translate(${l.x} ${l.y}) scale(0.6)`">
-      <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${l.farbe}`" />
-      <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
-      <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />
-    </g>
+    <TransitionGroup tag="g" name="sbl" :css="flug" :appear="flug">
+      <g v-for="(l, i) in einzeln" :key="`l${l.key}`" class="sb__einzeln" :style="{ transitionDelay: `${i * 0.12}s` }" :transform="`translate(${l.x} ${l.y}) scale(0.6)`">
+        <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${l.farbe}`" />
+        <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
+        <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />
+      </g>
+    </TransitionGroup>
     <g :clip-path="`url(#${clipId})`">
       <g v-for="s in imKasten" :key="s.key" class="sb__p" :style="stil(s)">
         <g class="sb__stift-in" :style="{ animationDelay: verteilen ? '0s' : `${s.wait}s` }">
@@ -122,7 +129,11 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 .sb--klein { max-height: 250px; }
 .sb--still .sb__p { transition: none; }
 .sb--still .sb__stift-in { animation: none; }
+/* Einzelne Stifte: fallen von oben herein, beim Wegnehmen fliegen sie nach oben davon (CSS «translate» zählt zusätzlich zum SVG-Attribut) */
+.sbl-enter-active { transition: translate 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.1), opacity 0.35s ease-out; }
+.sbl-leave-active { transition: translate 0.6s ease-in, opacity 0.5s ease-in; }
+.sbl-enter-from, .sbl-leave-to { translate: 0 -220px; opacity: 0; }
 @keyframes stift-fall { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 760px) { .sb--klein { max-height: 170px; } }
-@media (prefers-reduced-motion: reduce) { .sb__p { transition: none; } .sb__stift-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sbl-enter-active, .sbl-leave-active { transition: none; } .sb__p { transition: none; } .sb__stift-in { animation: none; } }
 </style>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/* Erklärung zum Mitmachen für «Satz zu Term» (3 Karten).
-   Karte 1: Ein Satz wird Stück für Stück zum Term («3 Schachteln» → 3n, «und 2 einzelne Stifte» → +2).
-   Karte 2: Dazu und weg: «dazu» schreibt man mit +, «weg» mit −.
+/* Erklärung zum Mitmachen für «Satz zu Term» (3 Karten). Das Kind macht auf jeder Karte selbst etwas.
+   Karte 1: Im Satz auf «3 Schachteln» und auf «2 einzelne Stifte» tippen. Der Term entsteht Stück für Stück, die Stifte fallen ins Bild.
+   Karte 2: Das richtige Zeichen wählen: «dazu» = +, «weg» = −. Die Stifte fliegen herein und wieder weg.
    Karte 3 («Jetzt du!»): Zum Satz den passenden Term wählen. Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. */
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { ErklaerungsSatzTermMitmach } from '../../api'
 import SchachtelBild from './SchachtelBild.vue'
 
@@ -15,8 +15,14 @@ const schritt = ref(0)
 const letzte = computed(() => schritt.value === ANZAHL - 1)
 const b = computed(() => props.daten.beispiel)
 const f = computed(() => props.daten.frage)
-/** Wie oft in Karte 1 und Karte 2 getippt wurde (je 2 Schritte) */
-const getippt = ref([0, 0])
+
+/** Karte 1: wie viele Satzteile angetippt wurden (0, 1, 2) */
+const teil = ref(0)
+/** Karte 2: 0 = «dazu» fragen, 1 = + gezeigt, 2 = «weg» fragen, 3 = fertig */
+const phase = ref(0)
+const zeichenFehler = ref(0)
+const zeichenMeldung = ref('')
+/** Karte 3 */
 const fehler = ref(0)
 const fertig = ref<'offen' | 'richtig' | 'loesung'>('offen')
 const gewaehlt = ref<string | null>(null)
@@ -40,8 +46,30 @@ const erklaerungFalsch = (t: string) => {
   return 'Die Stifte kommen dazu. Dazu gehört +.'
 }
 
-function tippe() {
-  if (schritt.value < 2 && getippt.value[schritt.value] < 2) getippt.value[schritt.value] += 1
+let timer: ReturnType<typeof setTimeout> | null = null
+onBeforeUnmount(() => { if (timer) clearTimeout(timer) })
+
+function tippeTeil(n: number) {
+  if (teil.value === n - 1) teil.value = n
+}
+function waehleZeichen(z: '+' | '−') {
+  if (phase.value !== 0 && phase.value !== 2) return
+  const soll = phase.value === 0 ? '+' : '−'
+  if (z !== soll) {
+    zeichenFehler.value += 1
+    if (zeichenFehler.value < 2) {
+      zeichenMeldung.value = soll === '+' ? 'Die Stifte kommen dazu. Dazu gehört +.' : 'Die Stifte werden weggenommen. Weg schreibt man mit −.'
+      return
+    }
+  }
+  zeichenFehler.value = 0
+  zeichenMeldung.value = ''
+  if (phase.value === 0) {
+    phase.value = 1
+    timer = setTimeout(() => { phase.value = 2 }, 1800)
+  } else {
+    phase.value = 3
+  }
 }
 function waehle(t: string) {
   if (fertig.value !== 'offen') return
@@ -52,45 +80,43 @@ function waehle(t: string) {
   meldung.value = erklaerungFalsch(t)
 }
 
-const geloest = computed(() => (schritt.value < 2 ? getippt.value[schritt.value] >= 2 : fertig.value !== 'offen'))
+const geloest = computed(() => (schritt.value === 0 ? teil.value >= 2 : schritt.value === 1 ? phase.value >= 3 : fertig.value !== 'offen'))
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
-const fehlerText = computed(() => (schritt.value === 2 && fertig.value === 'offen' ? meldung.value : ''))
+const fehlerText = computed(() => (schritt.value === 2 && fertig.value === 'offen' ? meldung.value : schritt.value === 1 ? zeichenMeldung.value : ''))
 const titel = computed(() => (['Vom Satz zum Term', 'Dazu und weg', 'Jetzt du!'])[schritt.value])
-const aktuell = computed(() => (schritt.value < 2 ? getippt.value[schritt.value] : 0))
 const zeile = computed(() => {
   const { k, r } = b.value
-  const a = aktuell.value
-  if (schritt.value === 0) return a === 0 ? '' : a === 1 ? `${k}n` : `${k}n+${r}`
-  if (schritt.value === 1) return a === 0 ? '' : a === 1 ? `${k}n+${r}` : `${k}n−${r}`
+  if (schritt.value === 0) return teil.value === 0 ? '' : teil.value === 1 ? `${k}n` : `${k}n+${r}`
+  if (schritt.value === 1) return phase.value === 1 ? `${k}n+${r}` : phase.value === 3 ? `${k}n−${r}` : `${k}n  ?  ${r}`
   return fertig.value === 'offen' ? '' : richtigTerm.value
 })
 const satz = computed(() => {
   const { k, r } = b.value
-  const a = aktuell.value
   if (schritt.value === 0) {
-    if (a === 0) return 'Ein Satz sagt, was in der Zeichnung liegt. Der Term schreibt es kurz auf.'
-    if (a === 1) return `Tim hat ${schachteln(k)}. Das schreibt man ${k}n.`
-    return `Tim hat ${schachteln(k)} und ${einzelne(r)}. Das schreibt man ${k}n+${r}.`
+    if (teil.value === 0) return 'Ein Satz sagt, was in der Zeichnung liegt. Tippe im Satz auf die Schachteln.'
+    if (teil.value === 1) return `${schachteln(k)} mit je n Stiften schreibt man ${k}n. Tippe jetzt auf die einzelnen Stifte.`
+    return `${einzelne(r)} kommen mit + dazu. Der Satz heisst kurz ${k}n+${r}.`
   }
   if (schritt.value === 1) {
-    if (a === 0) return `Hier liegen ${schachteln(k)}.`
-    if (a === 1) return `Es ${r === 1 ? 'kommt' : 'kommen'} ${stifte(r)} dazu. Dazu schreibt man mit +.`
-    return `Jetzt ${r === 1 ? 'wird' : 'werden'} ${stifte(r)} weggenommen. Weg schreibt man mit −.`
+    if (phase.value === 0) return `Zu den ${schachteln(k)} ${r === 1 ? 'kommt' : 'kommen'} ${stifte(r)} dazu. Welches Zeichen gehört dazwischen?`
+    if (phase.value === 1) return `Dazu schreibt man mit +: ${k}n+${r}.`
+    if (phase.value === 2) return `Jetzt ${r === 1 ? 'wird' : 'werden'} ${stifte(r)} weggenommen. Welches Zeichen gehört dazwischen?`
+    return `Weg schreibt man mit −: ${k}n−${r}.`
   }
   const { k: fk, r: fr } = f.value
   return fertig.value === 'offen'
     ? `Ben hat ${schachteln(fk)} und ${einzelne(fr)}. Welcher Term passt?`
     : `${fk}n+${fr} heisst: ${schachteln(fk)} und ${einzelne(fr)}.`
 })
-const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Weiter im Satz».' : schritt.value === 1 ? (aktuell.value === 0 ? 'Tippe auf «Stifte dazu».' : 'Tippe auf «Stifte weg».') : 'Wähle den Term.'))
-const knopf = computed(() => (schritt.value === 0 ? 'Weiter im Satz' : aktuell.value === 0 ? 'Stifte dazu' : 'Stifte weg'))
+const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe im Satz auf die farbigen Stücke.' : schritt.value === 1 ? 'Wähle das Zeichen.' : 'Wähle den Term.'))
 const anzahl = computed(() => (schritt.value === 2 ? f.value.k : b.value.k))
 const lose = computed(() => {
-  if (schritt.value === 0) return aktuell.value === 2 ? b.value.r : 0
-  if (schritt.value === 1) return aktuell.value === 1 ? b.value.r : 0
+  if (schritt.value === 0) return teil.value >= 2 ? b.value.r : 0
+  if (schritt.value === 1) return phase.value === 1 || phase.value === 2 ? b.value.r : 0
   return f.value.r
 })
-const markiert = computed(() => (schritt.value === 0 && aktuell.value >= 1 ? b.value.k : 0))
+const markiert = computed(() => (schritt.value === 0 && teil.value >= 1 ? b.value.k : 0))
+const zeichenFrage = computed(() => schritt.value === 1 && (phase.value === 0 || phase.value === 2))
 
 function zurueck() { if (schritt.value > 0) schritt.value -= 1 }
 function weiter() {
@@ -114,14 +140,20 @@ function weiter() {
         <div class="er__titel"><span class="nr">{{ schritt + 1 }}</span>{{ titel }}</div>
         <p :key="satz" class="er__satz" :class="{ 'er__satz--ok': geloest }">{{ satz }}</p>
         <div class="er__melde" aria-live="polite">
-          <p v-if="fehlerText" :key="fehlerText + fehler" class="er__meldung er__meldung--fehler">{{ fehlerText }}</p>
+          <p v-if="fehlerText" :key="fehlerText + zeichenFehler + fehler" class="er__meldung er__meldung--fehler">{{ fehlerText }}</p>
         </div>
       </div>
 
       <div class="er__buehne">
-        <SchachtelBild klein still :anzahl="anzahl" :lose="lose" :markiert="markiert" />
+        <p v-if="schritt === 0" class="satzzeile">
+          {{ 'Tim hat ' }}<button type="button" class="chip" :class="{ 'chip--dran': teil === 0, 'chip--fertig': teil >= 1 }" :disabled="teil !== 0" @click="tippeTeil(1)">{{ schachteln(b.k) }}</button>{{ ' und ' }}<button type="button" class="chip" :class="{ 'chip--dran': teil === 1, 'chip--fertig': teil >= 2 }" :disabled="teil !== 1" @click="tippeTeil(2)">{{ einzelne(b.r) }}</button>.
+        </p>
+        <SchachtelBild klein flug :reserviere="schritt === 2 ? f.r : b.r" :anzahl="anzahl" :lose="lose" :markiert="markiert" />
         <p class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '·' }}</p>
-        <button v-if="schritt < 2 && !geloest" type="button" class="pruefen aktion" @click="tippe">{{ knopf }}</button>
+        <div v-if="zeichenFrage" class="zeichen" role="group" aria-label="Zeichen">
+          <button type="button" class="zeichen__knopf" @click="waehleZeichen('+')">+</button>
+          <button type="button" class="zeichen__knopf" @click="waehleZeichen('−')">−</button>
+        </div>
         <div v-if="schritt === 2" class="optionen" role="group" aria-label="Terme">
           <button v-for="o in optionen" :key="o" type="button" class="option" :class="{ 'option--ok': fertig !== 'offen' && o === richtigTerm, 'option--falsch': gewaehlt === o && fertig === 'offen' }" :disabled="fertig !== 'offen'" @click="waehle(o)">{{ o }}</button>
         </div>
@@ -207,7 +239,7 @@ function weiter() {
 @media (max-width: 760px) {
 }
 
-.er__buehne { min-height: 330px; gap: 4px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 330px; gap: 4px; }
 .er__satz { min-height: 68px; }
 @media (max-width: 760px) { .er__buehne { min-height: 0; height: auto; padding-bottom: 8px; } }
 </style>
@@ -223,4 +255,17 @@ function weiter() {
 .option--ok { border-color: var(--aufg-richtig-ring); background: rgba(47, 224, 107, 0.16); }
 .option--falsch { border-color: var(--aufg-falsch-ring); }
 @media (max-width: 760px) { .term { font-size: 30px; min-height: 40px; margin-top: 4px; } .option { height: 50px; font-size: 22px; } .optionen { gap: 8px; } }
+
+.satzzeile { margin: 0 0 6px; font-size: 24px; font-weight: 600; text-align: center; color: var(--aufg-frage-text); line-height: 1.6; text-wrap: balance; }
+.chip { font: inherit; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; padding: 2px 12px; cursor: pointer; }
+.chip:disabled { cursor: default; }
+.chip--dran { border-color: var(--aufg-antwort-a-1); background: var(--aufg-faerbe-hover); animation: chip-puls 1.1s ease-in-out infinite; }
+.chip--fertig { border-color: var(--aufg-richtig-ring); color: var(--aufg-richtig); }
+.zeichen { display: flex; gap: 14px; margin-top: 10px; }
+.zeichen__knopf { width: 84px; height: 58px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 36px; font-weight: 800; cursor: pointer; }
+.zeichen__knopf:hover { border-color: var(--aufg-antwort-e-1); }
+.term { white-space: pre; }
+@keyframes chip-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .chip--dran { animation: none; } }
+@media (max-width: 760px) { .satzzeile { font-size: 19px; } .zeichen__knopf { width: 72px; height: 52px; } }
 </style>
