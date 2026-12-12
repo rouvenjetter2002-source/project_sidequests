@@ -6475,7 +6475,7 @@ export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   type Sorte = 'A' | 'B' | 'C'
   const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; sorte: Sorte; text?: boolean }[] = [
     { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'A' }, { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'B' },
-    { schw: 2, zeige: [2, 3], n: 5, sorte: 'A' }, { schw: 2, zeige: [3, 4], n: 6, sorte: 'B' }, { schw: 2, zeige: [2, 3], n: 5, sorte: 'C' },
+    { schw: 2, zeige: [2, 3, 4], n: 5, sorte: 'A' }, { schw: 2, zeige: [3, 4, 5], n: 6, sorte: 'B' }, { schw: 2, zeige: [2, 3, 4], n: 5, sorte: 'C' },
     { schw: 3, zeige: [], n: 8, sorte: 'C', text: true }, { schw: 3, zeige: [], n: 9, sorte: 'A', text: true }, { schw: 3, zeige: [], n: 10, sorte: 'B', text: true },
   ]
   for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {

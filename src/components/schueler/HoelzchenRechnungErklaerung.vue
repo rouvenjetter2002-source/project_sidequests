@@ -22,28 +22,20 @@ const H = (m: number) => hoelzchenAnzahl(form.value, m)
 const start = computed(() => H(1))
 const ziel = computed(() => H(N))
 
-/* ---------- Schritt 1: Teile antippen ---------- */
+/* ---------- Schritt 1: Figuren der Reihe nach antippen ---------- */
 const naechste = ref(1)
 const meldung = ref('')
-const falsch = ref<number | null>(null)
-const gruppen = computed(() => {
-  const g: Record<number, number[]> = {}
-  hoelzchenPlaetze(form.value, N).forEach((p, i) => { (g[p.fig] ??= []).push(i) })
-  return g
-})
-const getippt = computed(() => {
+const FIGS = computed(() => (schritt.value === 2 ? [1, 2, 3] : [1, 2, 3, 4]))
+/** Nur die neuen Hölzchen einer Figur (bei Figur 1 alle) */
+function neueIdx(fig: number): number[] {
   const l: number[] = []
-  const bis = schritt.value === 0 ? naechste.value - 1 : N
-  for (let f = 1; f <= bis; f++) l.push(...(gruppen.value[f] ?? []))
+  hoelzchenPlaetze(form.value, fig).forEach((p, i) => { if (p.fig === fig) l.push(i) })
   return l
-})
-function tippen(_i: number, fig: number) {
+}
+function tippen(fig: number) {
   if (schritt.value !== 0 || naechste.value > N) return
   if (fig !== naechste.value) {
-    meldung.value = fig < naechste.value ? `Dieses Stück hast du schon.` : `Tippe zuerst ${naechste.value === 1 ? 'Figur 1, den Start' : `das neue Stück von Figur ${naechste.value}`}.`
-    falsch.value = null
-    nextTick(() => { falsch.value = _i })
-    setTimeout(() => { if (falsch.value === _i) falsch.value = null }, 700)
+    meldung.value = fig < naechste.value ? 'Diese Figur hast du schon angetippt.' : `Tippe zuerst ${naechste.value === 1 ? 'Figur 1, den Start' : `Figur ${naechste.value}`}.`
     return
   }
   meldung.value = ''
@@ -96,20 +88,21 @@ const fehlerText = computed(() => (schritt.value === 0 ? meldung.value : aktuell
 
 const titel = computed(() => (['Eine Figur, eine Rechnung', 'Kürzer aufschreiben', 'Jetzt du!'])[schritt.value])
 const satz = computed(() => {
-  if (schritt.value === 0) return schritt1Fertig.value ? `Figur 4 hat ${ziel.value} Hölzchen.\nDie Rechnung zeigt, woher sie kommen.` : 'Figur 4 besteht aus Teilen. Tippe zuerst den Start an, dann jeden Schritt, der dazukommt.'
+  if (schritt.value === 0) return schritt1Fertig.value ? `Figur 4 hat ${ziel.value} Hölzchen.\nDie Rechnung zeigt den Start und die Schritte.` : 'Die Folge wächst in Schritten. Tippe Figur 1 an, dann jede weitere Figur der Reihe nach.'
   if (schritt.value === 1) return geloest.value ? `Das ${z.value} kommt ${N - 1} Mal dazu: ${N - 1} ⋅ ${z.value}.` : `Das ${z.value} kommt mehrmals dazu. Wie oft? Trage es in die Lücke ein.`
-  return geloest.value ? 'So passt die Rechnung zur Figur.' : 'Eine andere Folge. Wie viele Hölzchen kommen bei jedem Schritt dazu? Trage es in die Lücke ein.'
+  return geloest.value ? 'So passt die Rechnung zur Figur.' : `Eine andere Folge. Figur 4 hat ${ziel.value} Hölzchen. Wie viele Hölzchen kommen bei jedem Schritt dazu?`
 })
-const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe alle Teile der Figur an.' : 'Trage die Zahl ein und tippe auf «Prüfen».'))
+const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe alle vier Figuren an.' : 'Trage die Zahl ein und tippe auf «Prüfen».'))
 const rechnungLang = computed(() => [start.value, ...Array(N - 1).fill(z.value)].join(' + ') + ` = ${ziel.value}`)
 
-const boxB = computed(() => Math.min(640, (typeof window !== 'undefined' ? window.innerWidth : 700) - 72))
-const breite = computed(() => {
-  const m = hoelzchenMasse(form.value, N)
-  const b = m.b * 64 + 36
-  const h = m.h * 64 + 36
+const figB = computed(() => {
   const mobil = typeof window !== 'undefined' && window.innerWidth < 760
-  return Math.round(b * Math.min((boxB.value * 0.8) / b, (mobil ? 120 : 170) / h))
+  const boxB = Math.min(640, (typeof window !== 'undefined' ? window.innerWidth : 700) - 72)
+  const m = FIGS.value.map((n) => hoelzchenMasse(form.value, n))
+  const b = m.map((v) => v.b * 64 + 36)
+  const h = m.map((v) => v.h * 64 + 36)
+  const sk = Math.min(...b.map((v, i) => Math.min(((boxB - 12 * FIGS.value.length) / FIGS.value.length) / v, (mobil ? 90 : 130) / h[i])))
+  return b.map((v) => Math.round(v * sk))
 })
 
 const weiterVersteckt = ref(false)
@@ -142,9 +135,15 @@ function weiter() {
       </div>
 
       <div class="er__buehne">
-        <div class="figurplatz">
-          <HoelzchenFigur :form="form" :figur="N" :breite="breite" :tippbar="schritt === 0 && !schritt1Fertig" :getippt="getippt" :falsch-nr="schritt === 0 && falsch !== null ? falsch : undefined" @tippen="tippen" />
-          <span class="figurname">Figur {{ N }}</span>
+        <div class="reihe">
+          <div v-for="(fig, k) in FIGS" :key="fig" class="spalte">
+            <button v-if="schritt === 0" type="button" class="figknopf" :class="{ 'figknopf--offen': fig === naechste }" :disabled="naechste > fig" :aria-label="`Figur ${fig} antippen`" @click="tippen(fig)">
+              <HoelzchenFigur :form="form" :figur="fig" :breite="figB[k]" :getippt="naechste > fig ? neueIdx(fig) : undefined" />
+            </button>
+            <div v-else class="figknopf"><HoelzchenFigur :form="form" :figur="fig" :breite="figB[k]" /></div>
+            <span class="figurname">Figur {{ fig }}</span>
+            <span class="spr"><span v-if="schritt === 0 && fig > 1 && naechste > fig" class="pop">+{{ z }}</span></span>
+          </div>
         </div>
 
         <div v-if="schritt === 0" class="rechnung" aria-live="polite">
@@ -286,11 +285,17 @@ function weiter() {
 @keyframes zahl-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } }
 @media (max-width: 760px) {
   .regel { font-size: 20px; }
-  .reihe { gap: 12px; }
+  .reihe { gap: 8px; }
 }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 330px; gap: 0; }
-.figurplatz { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; gap: 0; }
+.reihe { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
+.spalte { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.spr { height: 34px; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--aufg-gold-text); }
+.figknopf { display: grid; place-items: end center; padding: 4px; margin: 0; border: 0; background: transparent; border-radius: 14px; cursor: pointer; font: inherit; }
+.figknopf:disabled, div.figknopf { cursor: default; }
+.figknopf--offen { animation: laden 1.4s ease-in-out infinite; }
+@keyframes laden { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .figurname { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
 .rechnung { margin-top: 14px; min-height: 52px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; font-size: 34px; font-weight: 800; color: var(--aufg-frage-text); text-align: center; }
 .rechnung--lang { margin-top: 10px; min-height: 0; font-size: 26px; opacity: 0.8; }
