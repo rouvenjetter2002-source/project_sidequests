@@ -6732,6 +6732,245 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   return hoechstens50(ergebnis)
 }
 
+/* ---------- Schwere Aufgaben für Level 1 (Eingabe, ohne neues Bild) ---------- */
+
+/** Erklärung aus ein paar Textkarten (ohne Bild) und einem Merksatz */
+function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string): Aufgabe['erklaerung'] {
+  return {
+    schritte: schritte.map((s) => ({ titel: s.titel, text: s.text, bild: null })),
+    merkeTitel,
+    merkeBild: null,
+    merke,
+    kontrolle: null,
+  }
+}
+
+interface SchwerZahl {
+  id: string
+  vorlage: string
+  schw: Schwierigkeit
+  themaId: string
+  stufe: Stufe
+  frage: string
+  etikett: string
+  wert: number
+  fehler: { wert: number; text: string }[]
+  weg: string
+  hinweise: string[]
+  erklaerung: Aufgabe['erklaerung']
+}
+function schwerZahl(p: SchwerZahl): Aufgabe {
+  const einmalig = p.fehler.filter((f, i) => f.wert !== p.wert && p.fehler.findIndex((g) => g.wert === f.wert) === i)
+  return {
+    id: p.id,
+    vorlage: p.vorlage,
+    schwierigkeit: p.schw,
+    themaId: p.themaId,
+    stufe: p.stufe,
+    frage: p.frage,
+    bild: null,
+    antworten: [{ text: String(p.wert), feedback: p.weg }],
+    richtig: 0,
+    mischen: false,
+    zahl: {
+      wert: p.wert,
+      gesamt: -1,
+      nenner: -1,
+      restZahl: -1,
+      stellen: 2,
+      etikett: p.etikett,
+      weg: p.weg,
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: p.weg },
+      zuWenig: p.weg,
+      zuViel: p.weg,
+      fehler: einmalig,
+    },
+    hinweise: p.hinweise,
+    erklaerung: p.erklaerung,
+  }
+}
+
+/** Zwei Angaben (Lernziel 1.2, schwer): Zwei Figuren sind bekannt, gesucht ist eine dritte. Zuerst den Zuwachs finden, dann vor- oder rückwärts gehen. */
+export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const varianten: { a: number; b: number; c: number; schw: Schwierigkeit }[] = [
+    { a: 3, b: 6, c: 1, schw: 2 }, { a: 2, b: 5, c: 8, schw: 3 }, { a: 4, b: 8, c: 2, schw: 3 }, { a: 3, b: 7, c: 9, schw: 3 }, { a: 5, b: 8, c: 3, schw: 3 }, { a: 2, b: 6, c: 9, schw: 3 },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    varianten.forEach(({ a, b, c, schw }, v) => {
+      const schritte = b - a
+      const diff = H(b) - H(a)
+      const rechnung = c > a ? `${H(a)} + ${c - a} ⋅ ${z} = ${H(c)}` : `${H(a)} − ${a - c} ⋅ ${z} = ${H(c)}`
+      ergebnis.push(schwerZahl({
+        id: `zwei-angaben-${form}-${v + 1}`,
+        vorlage: 'zwei-angaben',
+        schw,
+        themaId,
+        stufe,
+        frage: `Figur ${a} hat ${H(a)} Hölzchen. Figur ${b} hat ${H(b)} Hölzchen. Die Folge wächst gleichmässig. Wie viele Hölzchen hat Figur ${c}?`,
+        etikett: `Figur ${c}:`,
+        wert: H(c),
+        fehler: [
+          { wert: diff, text: `${diff} Hölzchen kommen von Figur ${a} bis Figur ${b} zusammen dazu. Das sind ${schritte} Schritte. Gesucht ist zuerst, wie viele es bei einem Schritt sind.` },
+          { wert: z, text: `${z} kommen bei einem Schritt dazu. Gesucht ist aber die Hölzchenzahl von Figur ${c}.` },
+          { wert: H(b), text: `Das ist Figur ${b}. Gesucht ist Figur ${c}.` },
+          { wert: H(a), text: `Das ist Figur ${a}. Gesucht ist Figur ${c}.` },
+          { wert: c > a ? H(a) - (c - a) * z : H(a) + (a - c) * z, text: c > a ? `Von Figur ${a} zu Figur ${c} geht es vorwärts. Es kommen Hölzchen dazu.` : `Von Figur ${a} zu Figur ${c} geht es rückwärts. Es fallen Hölzchen weg.` },
+        ],
+        weg: `Von Figur ${a} bis Figur ${b} sind es ${schritte} ${schritte === 1 ? 'Schritt' : 'Schritte'}: ${diff} : ${schritte} = ${z}. Figur ${c}: ${rechnung}.`,
+        hinweise: [
+          `Wie viele Hölzchen kommen von Figur ${a} bis Figur ${b} zusammen dazu?`,
+          `Das sind ${schritte} Schritte. Teile die Hölzchen auf die Schritte auf.`,
+          `Gehe von Figur ${a} aus Schritt für Schritt zu Figur ${c}. Vorwärts kommen Hölzchen dazu, rückwärts fallen sie weg.`,
+        ],
+        erklaerung: textErklaerung('Zwei Figuren verraten die Regel', [
+          { titel: 'Der Zuwachs', text: 'Von einer Figur zur nächsten kommt immer gleich viel dazu. Zwei bekannte Figuren zeigen, wie viel.' },
+          { titel: 'Aufteilen', text: 'Der Unterschied der Hölzchen gehört zu mehreren Schritten. Teile ihn durch die Zahl der Schritte.' },
+          { titel: 'Weitergehen', text: 'Mit dem Zuwachs kommst du von jeder Figur zu jeder anderen: vorwärts plus, rückwärts minus.' },
+        ], 'Unterschied : Schritte = Zuwachs.\nVorwärts plus, rückwärts minus.'),
+      }))
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Zahlenreihe (Lernziel 1.2, schwer): Eine Reihe mit gleichen Sprüngen hat eine Lücke. Die Regel ergibt sich nur aus den Zahlen. */
+export function zahlenreiheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const z of [3, 4, 5, 6, 7, 8]) {
+    ;(['lueckeVorn', 'lueckeMitte', 'lueckeHinten', 'weiter'] as const).forEach((art, v) => {
+      const s = 3 + ((z + v * 2) % 6)
+      const reihe = Array.from({ length: 6 }, (_, i) => s + i * z)
+      const idx = art === 'lueckeVorn' ? 1 : art === 'lueckeMitte' ? 2 : art === 'lueckeHinten' ? 4 : 5
+      const gesucht = reihe[idx]
+      const gezeigt = art === 'weiter' ? reihe.slice(0, 5).join(', ') + ', ☐' : reihe.map((x, i) => (i === idx ? '☐' : String(x))).join(', ')
+      const vor = reihe[idx - 1]
+      const nach = reihe[idx + 1]
+      ergebnis.push(schwerZahl({
+        id: `zahlenreihe-${z}-${v + 1}`,
+        vorlage: 'zahlenreihe',
+        schw: art === 'weiter' || z <= 4 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: art === 'weiter' ? `Die Reihe geht gleichmässig weiter. Welche Zahl kommt als Nächstes? ${gezeigt}` : `Alle Sprünge sind gleich gross. Welche Zahl fehlt? ${gezeigt}`,
+        etikett: 'Zahl:',
+        wert: gesucht,
+        fehler: [
+          { wert: z, text: `${z} ist die Grösse eines Sprungs. Gesucht ist die Zahl, die in der Reihe fehlt.` },
+          { wert: vor, text: `${vor} steht schon in der Reihe.` },
+          ...(nach !== undefined ? [{ wert: nach, text: `${nach} steht schon in der Reihe.` }] : []),
+          { wert: gesucht + 1, text: `Rechne nach: Von ${vor} aus ist es ein Sprung von ${z}.` },
+          { wert: gesucht - 1, text: `Rechne nach: Von ${vor} aus ist es ein Sprung von ${z}.` },
+        ],
+        weg: `Ein Sprung ist ${reihe[1] - reihe[0]}: ${reihe[1]} − ${reihe[0]} = ${z}. ${vor} + ${z} = ${gesucht}.`,
+        hinweise: [
+          'Rechne den Unterschied zwischen zwei Zahlen, die nebeneinander stehen.',
+          'Alle Sprünge sind gleich. Wie gross ist ein Sprung?',
+          `Gehe von der Zahl davor um einen Sprung weiter.`,
+        ],
+        erklaerung: textErklaerung('Die Regel einer Zahlenreihe', [
+          { titel: 'Sprung finden', text: 'Rechne den Unterschied zwischen zwei Zahlen nebeneinander. Das ist der Sprung.' },
+          { titel: 'Lücke füllen', text: 'Gehe von der Zahl davor einen Sprung weiter. So findest du die fehlende Zahl.' },
+        ], 'Zuerst den Sprung finden, dann Zahl davor plus Sprung.'),
+      }))
+    })
+  }
+  return ergebnis
+}
+
+/** Mias Fehler (Lernziel 1.4, schwer): Mia hat die Hölzchenzahl falsch berechnet. Das Kind rechnet richtig. */
+export function miaFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const start = hoelzchenStart(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    for (const n of [5, 7, 9]) {
+      for (const art of ['start', 'schritte'] as const) {
+        if (art === 'start' && start === 0) continue
+        const mia = art === 'start' ? z * n : H(1) + n * z
+        const rechnungMia = art === 'start' ? `${n} ⋅ ${z} = ${mia}` : `${H(1)} + ${n} ⋅ ${z} = ${mia}`
+        ergebnis.push(schwerZahl({
+          id: `mia-fehler-${form}-${n}-${art}`,
+          vorlage: 'mia-fehler',
+          schw: n === 5 ? 2 : 3,
+          themaId,
+          stufe,
+          frage: `Figur 1 hat ${H(1)} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu. Mia rechnet für Figur ${n}: ${rechnungMia}. Wie viele Hölzchen hat Figur ${n} wirklich?`,
+          etikett: `Figur ${n}:`,
+          wert: H(n),
+          fehler: [
+            { wert: mia, text: art === 'start' ? `Das ist Mias Ergebnis. Sie hat die ${H(1)} Hölzchen von Figur 1 nicht richtig mitgezählt.` : `Das ist Mias Ergebnis. Von Figur 1 bis Figur ${n} sind es ${n - 1} Schritte, nicht ${n}.` },
+            { wert: H(n - 1), text: `Das sind die Hölzchen von Figur ${n - 1}.` },
+            { wert: H(n + 1), text: `Das sind die Hölzchen von Figur ${n + 1}.` },
+          ],
+          weg: `Von Figur 1 bis Figur ${n} sind es ${n - 1} Schritte: ${H(1)} + ${n - 1} ⋅ ${z} = ${H(n)}.`,
+          hinweise: [
+            `Wie viele Schritte sind es von Figur 1 bis Figur ${n}?`,
+            art === 'start' ? 'Figur 1 hat schon Hölzchen, bevor etwas dazukommt. Mia hat sie nicht gerechnet.' : 'Bei Figur 1 kommt noch nichts dazu. Mia hat einen Schritt zu viel gerechnet.',
+            `Rechne die Hölzchen von Figur 1 plus die Schritte mit ihrem Zuwachs.`,
+          ],
+          erklaerung: textErklaerung('Fehler in einer Rechnung finden', [
+            { titel: 'Schritte zählen', text: 'Von Figur 1 bis Figur n sind es n − 1 Schritte.' },
+            { titel: 'Start nicht vergessen', text: 'Figur 1 hat schon Hölzchen. Zu ihnen kommen die Schritte dazu.' },
+          ], 'Hölzchen von Figur 1 plus Schritte mal Zuwachs.'),
+        }))
+      }
+    }
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Zwei Folgen vergleichen (Lernziel 1.5, schwer): Ab welcher Figur hat die Folge mit dem grösseren Zuwachs mehr Hölzchen? */
+export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const paare: { a0: number; za: number; b0: number; zb: number }[] = []
+  for (const za of [2, 3, 4]) for (const zb of [za + 1, za + 2, za + 3]) for (const luecke of [3, 5, 7]) {
+    const a0 = 4 + ((za * 2 + zb) % 5)
+    const b0 = Math.max(1, a0 - luecke)
+    paare.push({ a0, za, b0, zb })
+  }
+  paare.forEach(({ a0, za, b0, zb }, v) => {
+    const A = (n: number) => a0 + (n - 1) * za
+    const B = (n: number) => b0 + (n - 1) * zb
+    let n = 1
+    while (B(n) <= A(n) && n < 15) n++
+    if (n < 3 || n > 9 || B(n) > 50 || A(n) > 50) return
+    const gleich = Array.from({ length: n }, (_, i) => i + 1).find((m) => A(m) === B(m))
+    const zeile = (f: (m: number) => number) => [1, 2, 3].map(f).join(', ') + ' …'
+    ergebnis.push(schwerZahl({
+      id: `folgen-vergleichen-${v + 1}`,
+      vorlage: 'folgen-vergleichen',
+      schw: 3,
+      themaId,
+      stufe,
+      frage: `Folge A: Figur 1 hat ${a0} Hölzchen, bei jeder neuen Figur kommen ${za} dazu. Folge B: Figur 1 hat ${b0} Hölzchen, bei jeder neuen Figur kommen ${zb} dazu. Ab welcher Figur hat Folge B mehr Hölzchen als Folge A?`,
+      etikett: 'Figur:',
+      wert: n,
+      fehler: [
+        { wert: n - 1, text: gleich === n - 1 ? `Bei Figur ${n - 1} haben beide gleich viele Hölzchen (${A(n - 1)}). Gesucht ist die erste Figur, bei der B mehr hat.` : `Bei Figur ${n - 1} hat A noch mehr: A ${A(n - 1)}, B ${B(n - 1)}.` },
+        { wert: n + 1, text: `Schon bei Figur ${n} hat B mehr: B ${B(n)}, A ${A(n)}.` },
+        { wert: a0 - b0, text: `${a0 - b0} ist der Unterschied bei Figur 1. Gesucht ist die Nummer der Figur.` },
+        { wert: zb - za, text: `${zb - za} ist, um wie viel B pro Figur mehr aufholt. Gesucht ist die Nummer der Figur.` },
+        { wert: B(n), text: `${B(n)} ist die Hölzchenzahl von B bei Figur ${n}. Gesucht ist die Nummer der Figur.` },
+      ],
+      weg: `Figur ${n}: B hat ${B(n)} Hölzchen, A hat ${A(n)}. Eine Figur früher hat B noch nicht mehr.`,
+      hinweise: [
+        'Schreibe für beide Folgen die Hölzchenzahlen von Figur 1, 2, 3 … auf.',
+        'Vergleiche Figur für Figur. Wo hat B zum ersten Mal mehr als A?',
+        `Folge A: ${zeile(A)} Folge B: ${zeile(B)}`,
+      ],
+      erklaerung: textErklaerung('Zwei Folgen vergleichen', [
+        { titel: 'Beide aufschreiben', text: 'Schreibe für jede Folge die Hölzchenzahlen von Figur 1, 2, 3 … auf.' },
+        { titel: 'Aufholen', text: 'Die Folge mit dem grösseren Zuwachs holt bei jeder Figur etwas auf. Irgendwann überholt sie.' },
+      ], 'Zahlen Figur für Figur vergleichen, bis die eine Folge vorne liegt.'),
+    }))
+  })
+  return ergebnis
+}
+
 /** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
  *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
 export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
