@@ -66,7 +66,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-1-3', stufe: 1, name: 'Figurnummer und Hölzchenzahl in einer Tabelle festhalten', vorlagen: ['tabelle-ausfuellen', 'tabelle-fehler'] },
   { id: 'tv-1-4', stufe: 1, name: 'Die Lücke in einer Rechnung füllen', vorlagen: ['rechnung-luecke', 'mia-fehler'] },
   { id: 'tv-1-5', stufe: 1, name: 'Erkennen, ob eine Folge gleichmässig oder immer schneller wächst', vorlagen: ['wachstum-erkennen', 'wachstum-zuwachs', 'folgen-vergleichen'] },
-  { id: 'tv-2-1', stufe: 2, name: 'Verstehen, dass ein Buchstabe stellvertretend für Zahlen steht', vorlagen: [] },
+  { id: 'tv-2-1', stufe: 2, name: 'Verstehen, dass ein Buchstabe stellvertretend für Zahlen steht', vorlagen: ['schachtel'] },
   { id: 'tv-2-2', stufe: 2, name: 'Kurzschreibweisen lesen: 2n bedeutet 2 mal n, 3n+1 bedeutet 3 mal n plus 1', vorlagen: [] },
   { id: 'tv-2-3', stufe: 2, name: 'Zwischen Alltagssprache und Term wechseln', vorlagen: [] },
   { id: 'tv-2-4', stufe: 2, name: 'Zahlen in einen Term einsetzen und das Ergebnis berechnen', vorlagen: [] },

@@ -16,6 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
 import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
@@ -1314,6 +1315,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <div v-if="aufgabe.zahl.schachtel" class="zahl-reihe"><SchachtelBild :anzahl="aufgabe.zahl.schachtel.anzahl" :zettel="aufgabe.zahl.schachtel.zettel" /></div>
         <div v-if="aufgabe.zahl.vergleich" class="zahl-reihe"><FolgenTabelle :a="aufgabe.zahl.vergleich.a" :b="aufgabe.zahl.vergleich.b" :anzahl="vergleichSpalten" :treffer="phase !== 'frage' ? aufgabe.zahl.vergleich.antwort : undefined" /></div>
         <div v-if="aufgabe.zahl.reihe" class="zahl-reihe"><ZahlenReihe :zahlen="aufgabe.zahl.reihe.zahlen" :luecke="aufgabe.zahl.reihe.luecke" :sprung="aufgabe.zahl.reihe.sprung" :bogen="reiheBogen" :geloest="phase !== 'frage'" /></div>
         <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">

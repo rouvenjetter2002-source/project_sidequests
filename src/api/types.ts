@@ -531,6 +531,12 @@ export interface ErklaerungsVergleichMitmach {
   frage: { a0: number; za: number; b0: number; zb: number }
 }
 
+/** Erklärung zum Mitmachen für «Schachtel mit n Stiften»: beispiel (n1, dann n2 auf dem Zettel), frage (k Schachteln, n Stifte je Schachtel) */
+export interface ErklaerungsSchachtelMitmach {
+  beispiel: { n1: number; n2: number }
+  frage: { k: number; n: number }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -578,6 +584,7 @@ export interface Erklaerung {
   zweiAngabenMitmach?: ErklaerungsZweiAngabenMitmach
   miaMitmach?: ErklaerungsMiaMitmach
   vergleichMitmach?: ErklaerungsVergleichMitmach
+  schachtelMitmach?: ErklaerungsSchachtelMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -762,6 +769,8 @@ export interface AufgabeZahl {
   rechnung?: { vor: string; nach: string }
   /** Zahlenreihe mit gleichen Sprüngen: die ganze Reihe, die Nummer der Lücke (0 beginnt) und der Sprung. Das Bild zeigt die Karten, das Feld darunter nimmt die fehlende Zahl. */
   reihe?: { zahlen: number[]; luecke: number; sprung: number }
+  /** Schachteln mit n Stiften: Anzahl Schachteln (alle mit «n» beschriftet) und Zettel mit Angaben wie «Heute: n = 4» */
+  schachtel?: { anzahl: number; zettel: { text: string; grau?: boolean }[] }
   /** Zwei Folgen vergleichen: Hölzchenzahlen von Folge A und B (Figur 1, 2, 3 …) und die Nummer der gesuchten Figur */
   vergleich?: { a: number[]; b: number[]; antwort: number }
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
