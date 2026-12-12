@@ -24,7 +24,7 @@ const z = computed(() => hoelzchenZuwachs(form.value))
 /** Alle Schritte starten bei Figur 2. Wie viele Sprünge gibt es? */
 const START = 2
 const figurNr = (i: number) => START + i
-const ziel = computed(() => [1, 2, 3][schritt.value])
+const ziel = computed(() => [2, 2, 3][schritt.value])
 const striche = computed(() => ziel.value + 1)
 const SPR = computed(() => (striche.value <= 3 ? 190 : 145))
 const SY = 270
@@ -32,16 +32,24 @@ const x = (i: number) => 260 - ((striche.value - 1) * SPR.value) / 2 + i * SPR.v
 const bogen = (i: number) => `M ${x(i)} ${SY - 8} Q ${(x(i) + x(i + 1)) / 2} ${SY - 80} ${x(i + 1)} ${SY - 9}`
 
 /* Schritt 1 und 2: Anzahl Sprünge, die das Kind schon gemacht hat */
-const spruenge = ref([0, 0, 1])
-/* Schritt 3 */
-const eingabe = ref(['', ''])
-const stand = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }>({ fehler: 0, fertig: 'offen', meldung: '' })
-/** Schritt 3 hat zwei Eingaben: Figur 4 und Figur 5 */
-const gesucht = computed(() => [H(form.value, START + 2), H(form.value, START + 3)])
+const spruenge = ref([0, 1, 1])
+/* Schritt 2 und 3: Eingaben. Schritt 2 fragt Figur 4, Schritt 3 fragt Figur 4 und Figur 5. */
+const eingaben = ref<string[][]>([[], [''], ['', '']])
+const eingabe = computed(() => eingaben.value[schritt.value])
+const stands = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }[]>([
+  { fehler: 0, fertig: 'offen', meldung: '' },
+  { fehler: 0, fertig: 'offen', meldung: '' },
+  { fehler: 0, fertig: 'offen', meldung: '' },
+])
+const stand = computed(() => stands.value[schritt.value])
+const nEingaben = computed(() => (schritt.value === 0 ? 0 : eingabe.value.length))
+/** Strich, über dem das k-te Eingabefeld steht */
+const feldStrich = (k: number) => ziel.value - nEingaben.value + 1 + k
+const gesucht = computed(() => Array.from({ length: nEingaben.value }, (_, k) => H(form.value, figurNr(feldStrich(k)))))
 
 /** Wie weit ist die Strecke aufgedeckt? (Anzahl erreichter Sprünge) */
 const erreicht = computed(() => spruenge.value[schritt.value])
-const geloest = computed(() => (schritt.value < 2 ? erreicht.value >= ziel.value : stand.value.fertig !== 'offen' && erreicht.value >= ziel.value))
+const geloest = computed(() => (schritt.value === 0 ? erreicht.value >= ziel.value : stand.value.fertig !== 'offen' && erreicht.value >= ziel.value))
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
 
 const wertAm = (i: number) => H(form.value, figurNr(i))
@@ -53,7 +61,7 @@ const { lauf, busy, hupf, abbrechen } = useHuepfen({
 })
 watch(schritt, abbrechen)
 function springen() {
-  if (schritt.value > 1 || busy.value || erreicht.value >= ziel.value) return
+  if (schritt.value !== 0 || busy.value || erreicht.value >= ziel.value) return
   hupf()
 }
 /** Nach der richtigen Antwort in «Jetzt du!» springt der Punkt die restlichen Schritte selbst */
@@ -65,14 +73,14 @@ async function abspielen() {
 function nurZiffern(e: Event, k: number) {
   const el = e.target as HTMLInputElement
   el.value = el.value.replace(/\D/g, '').slice(0, 2)
-  eingabe.value[k] = el.value
+  eingaben.value[schritt.value][k] = el.value
 }
 function pruefen() {
   const s = stand.value
   if (s.fertig !== 'offen' || eingabe.value.some((e) => e === '')) return
   const v = eingabe.value.map(Number)
   const g = gesucht.value
-  if (v[0] === g[0] && v[1] === g[1]) {
+  if (g.every((w, k) => v[k] === w)) {
     s.fertig = 'richtig'
     s.meldung = ''
     abspielen()
@@ -80,25 +88,20 @@ function pruefen() {
   }
   s.fehler += 1
   if (s.fehler >= 2) {
-    eingabe.value = g.map(String)
+    eingaben.value[schritt.value] = g.map(String)
     s.fertig = 'loesung'
     s.meldung = ''
     abspielen()
     return
   }
-  const f = form.value
-  if (v[0] !== g[0]) {
-    s.meldung = v[0] === H(f, 3)
-      ? `Das sind die Hölzchen von Figur 3. Bei Figur 4 kommen noch ${z.value} dazu.`
-      : `Figur 3 hat ${H(f, 3)} Hölzchen. Dazu kommen ${z.value}.`
-  } else {
-    s.meldung = v[1] === g[0]
-      ? `Das sind die Hölzchen von Figur 4. Bei Figur 5 kommen noch ${z.value} dazu.`
-      : `Figur 4 hat ${g[0]} Hölzchen. Dazu kommen ${z.value}.`
-  }
+  const k = g.findIndex((w, i) => v[i] !== w)
+  const fig = figurNr(feldStrich(k))
+  const davor = k === 0 ? H(form.value, fig - 1) : g[k - 1]
+  s.meldung = v[k] === davor
+    ? `Das sind die Hölzchen von Figur ${fig - 1}. Bei Figur ${fig} kommen noch ${z.value} dazu.`
+    : `Figur ${fig - 1} hat ${davor} Hölzchen. Dazu kommen ${z.value}.`
 }
 
-/** Gleiche Grösse für alle Figuren auf dem Strahl */
 const boxB = computed(() => Math.min(540, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64))
 const figurBreiten = computed(() => {
   const n = striche.value
@@ -129,25 +132,26 @@ const punkt = computed(() => {
 })
 const anzeige = computed(() => erreicht.value + (lauf.value ? 1 : 0))
 
-const titel = computed(() => (['Einen Schritt weiter', 'Mehrere Schritte', 'Jetzt du!'])[schritt.value])
+const titel = computed(() => (['Von Figur zu Figur', 'Selbst ausrechnen', 'Jetzt du!'])[schritt.value])
 const satz = computed(() => {
   const f = form.value
   const a = H(f, START)
   if (schritt.value === 0) {
-    return erreicht.value === 0 ? `Figur 2 hat ${a} Hölzchen. Springe zu Figur 3.` : `${a} + ${z.value} = ${H(f, 3)}\nFigur 3 hat ${H(f, 3)} Hölzchen.`
-  }
-  if (schritt.value === 1) {
     if (erreicht.value === 0) return `Figur 2 hat ${a} Hölzchen. Springe bis Figur 4.`
     if (erreicht.value === 1) return `Figur 3 hat ${H(f, 3)} Hölzchen. Springe weiter bis Figur 4.`
     return `${a} + ${z.value} + ${z.value} = ${H(f, 4)}\nFigur 4 hat ${H(f, 4)} Hölzchen.`
+  }
+  if (schritt.value === 1) {
+    if (!geloest.value) return `Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Wie viele Hölzchen hat Figur 4?`
+    return `${H(f, 3)} + ${z.value} = ${H(f, 4)}\nFigur 4 hat ${H(f, 4)} Hölzchen.`
   }
   if (!geloest.value) return `Eine andere Folge: Figur 2 hat ${a} Hölzchen, Figur 3 hat ${H(f, 3)}. Wie viele Hölzchen haben Figur 4 und Figur 5?`
   const g = gesucht.value
   return `${H(f, 3)} + ${z.value} = ${g[0]}\n${g[0]} + ${z.value} = ${g[1]}\nBei jedem Schritt kommen gleich viele dazu.`
 })
-const aufforderung = computed(() => (schritt.value < 2 ? `Tippe auf «+${z.value}».` : 'Tippe die Zahl ein und dann auf «Prüfen».'))
+const aufforderung = computed(() => (schritt.value === 0 ? `Tippe auf «+${z.value}».` : 'Tippe die Zahl ein und dann auf «Prüfen».'))
 const gruen = computed(() => geloest.value)
-const fehlerText = computed(() => (schritt.value === 2 && stand.value.fertig === 'offen' ? stand.value.meldung : ''))
+const fehlerText = computed(() => (schritt.value >= 1 && stand.value.fertig === 'offen' ? stand.value.meldung : ''))
 
 const weiterVersteckt = ref(false)
 function zurueck() {
@@ -177,7 +181,7 @@ function weiter() {
     <div :key="schritt" class="er__karte" :class="{ 'er__karte--weg': weiterVersteckt }" aria-live="polite">
       <div class="er__text">
         <div class="er__titel"><span class="nr">{{ schritt + 1 }}</span>{{ titel }}</div>
-        <p :key="satz" class="er__satz" :class="{ 'er__satz--ok': gruen, 'er__satz--zwei': schritt === 2 || erreicht > 0 }">{{ satz }}</p>
+        <p :key="satz" class="er__satz" :class="{ 'er__satz--ok': gruen, 'er__satz--zwei': schritt >= 1 || erreicht > 0 }">{{ satz }}</p>
         <div class="er__melde" aria-live="polite">
           <p v-if="fehlerText" :key="fehlerText + stand.fehler" class="er__meldung er__meldung--fehler">{{ fehlerText }}</p>
         </div>
@@ -206,18 +210,18 @@ function weiter() {
               <g v-for="(_, i) in striche" :key="`${schritt}-t${i}`">
                 <line :x1="x(i)" :x2="x(i)" :y1="SY - 11" :y2="SY + 11" class="strich" />
                 <g v-if="zahlText(i) !== null" :transform="`translate(${x(i)} ${SY + 46})`"><text :key="zahlText(i)!" x="0" y="0" class="ende ende--zahl" :class="{ 'ende--ziel': false }" text-anchor="middle">{{ zahlText(i) }}</text></g>
-                <text v-else-if="i > 0 && !(schritt === 2 && i >= 2)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
+                <text v-else-if="i > 0 && !(schritt >= 1 && i >= 2)" :x="x(i)" :y="SY + 46" class="ende ende--frage" text-anchor="middle">?</text>
                 <text :x="x(i)" :y="SY + 80" class="s__figur" text-anchor="middle">Figur {{ figurNr(i) }}</text>
               </g>
             </svg>
             <div v-for="(_, i) in striche" :key="`${schritt}-f${i}`" class="strahl__figur" :style="{ left: `${(x(i) / 520) * 100}%`, width: `${(SPR / 520) * 92}%` }">
               <HoelzchenFigur v-if="figurSichtbar(i)" class="fig-rein" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 ? figurNr(i) : undefined" :neu-sichtbar="lauf && lauf.idx === i ? lauf.sticks : undefined" :animiert="i > 0" />
             </div>
-            <template v-if="schritt === 2 && stand.fertig === 'offen'">
-              <input v-for="k in 2" :key="k" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[k - 1]" :aria-label="`Wie viele Hölzchen hat Figur ${START + k + 1}?`" :style="{ left: `${(x(k + 1) / 520) * 100}%`, top: `${((SY - 52) / 320) * 100}%` }" @input="nurZiffern($event, k - 1)" @keydown.enter.prevent="pruefen" />
+            <template v-if="schritt >= 1 && stand.fertig === 'offen'">
+              <input v-for="(_, k) in nEingaben" :key="`${schritt}-${k}`" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[k]" :aria-label="`Wie viele Hölzchen hat Figur ${figurNr(feldStrich(k))}?`" :style="{ left: `${(x(feldStrich(k)) / 520) * 100}%`, top: `${((SY - 52) / 360) * 100}%` }" @input="nurZiffern($event, k)" @keydown.enter.prevent="pruefen" />
             </template>
           </div>
-          <button v-if="schritt < 2" type="button" class="pruefen sprung" :disabled="busy || erreicht >= ziel" @click="springen">+{{ z }}</button>
+          <button v-if="schritt === 0" type="button" class="pruefen sprung" :disabled="busy || erreicht >= ziel" @click="springen">+{{ z }}</button>
           <button v-else-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe.some((e) => e === '')" @click="pruefen">Prüfen</button>
         </div>
       </div>
@@ -258,9 +262,9 @@ function weiter() {
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 450px; }
-.strahlfeld { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.strahlbox { position: relative; width: min(540px, 100%); aspect-ratio: 520 / 360; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.strahlfeld { width: min(680px, 100%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.strahlbox { position: relative; width: min(620px, 100%); aspect-ratio: 520 / 360; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .strahl__figur { position: absolute; top: 0; height: 47%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
 .fig-rein { animation: fig-rein 0.4s ease-out both; }
@@ -314,7 +318,6 @@ function weiter() {
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
-  .er__buehne { height: 360px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
   .eingabe--strahl { width: 58px; height: 36px; font-size: 24px; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }

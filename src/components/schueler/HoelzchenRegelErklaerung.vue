@@ -91,8 +91,8 @@ const breiten = computed(() => {
   const b = m.map((v) => v.b * 64 + 36)
   const h = m.map((v) => v.h * 64 + 36)
   const mobil = typeof window !== 'undefined' && window.innerWidth < 760
-  const zellB = (boxB.value - 40) / 3
-  const zellH = mobil ? 100 : 150
+  const zellB = (boxB.value - 30) / 3
+  const zellH = mobil ? 110 : 170
   const sk = Math.min(...b.map((v, i) => Math.min(zellB / v, zellH / h[i])))
   return b.map((v) => Math.round(v * sk))
 })
@@ -162,9 +162,10 @@ void zForm
           </div>
         </div>
 
-        <div v-if="schritt > 0" class="regel">
+        <div class="regel">
           <span>Bei jeder neuen Figur kommen</span>
-          <input class="eingabe" :class="{ 'eingabe--falsch': aktuell!.fehler > 0 && aktuell!.fertig === 'offen', 'eingabe--ok': geloest }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[schritt - 1]" :disabled="aktuell!.fertig !== 'offen'" aria-label="Wie viele Hölzchen kommen dazu?" @input="nurZiffern($event, schritt - 1)" @keydown.enter.prevent="pruefen" />
+          <span v-if="schritt === 0" :key="String(schritt1Fertig)" class="luecke" :class="{ 'luecke--voll': schritt1Fertig }">{{ schritt1Fertig ? z : '?' }}</span>
+          <input v-else class="eingabe" :class="{ 'eingabe--falsch': aktuell!.fehler > 0 && aktuell!.fertig === 'offen', 'eingabe--ok': geloest }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[schritt - 1]" :disabled="aktuell!.fertig !== 'offen'" aria-label="Wie viele Hölzchen kommen dazu?" @input="nurZiffern($event, schritt - 1)" @keydown.enter.prevent="pruefen" />
           <span>Hölzchen dazu.</span>
         </div>
         <button v-if="schritt > 0 && aktuell!.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe[schritt - 1] === ''" @click="pruefen">Prüfen</button>
@@ -206,7 +207,7 @@ void zForm
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 450px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .strahlfeld { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .strahlbox { position: relative; width: min(540px, 100%); aspect-ratio: 520 / 360; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -262,7 +263,6 @@ void zForm
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
-  .er__buehne { height: 360px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
   .eingabe--strahl { width: 58px; height: 36px; font-size: 24px; }
   .weiter { flex: 1; justify-content: center; height: 56px; font-size: 20px; }
@@ -277,8 +277,10 @@ void zForm
 .zaehler--voll { animation: zahl-pop 0.5s ease-out; }
 .figurname { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
 .regel { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; font-size: 26px; font-weight: 700; color: var(--aufg-frage-text); text-align: center; }
+.luecke { width: 96px; height: 78px; box-sizing: border-box; display: grid; place-items: center; border: 3px dashed var(--aufg-gold-rand); border-radius: 14px; font-size: 48px; font-weight: 800; color: var(--aufg-gold-text); animation: zahl-pop 0.4s ease-out; }
+.luecke--voll { border-style: solid; border-color: var(--aufg-richtig-ring); color: var(--aufg-frage-text); }
 .eingabe--ok { border-color: var(--aufg-richtig-ring); }
-.er__buehne { gap: 0; }
+.er__buehne { gap: 0; min-height: 400px; }
 .pruefen { margin-top: 16px; }
 @keyframes zahl-pop { 0% { transform: scale(0.4); } 60% { transform: scale(1.25); } }
 @media (max-width: 760px) {

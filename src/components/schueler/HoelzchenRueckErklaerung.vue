@@ -89,7 +89,7 @@ function pruefen() {
       : `Springe von Figur ${START.value} mit +${z.value} bis ${zielWert.value}. Wie viele Schritte sind das?`
 }
 
-const boxB = computed(() => Math.min(540, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64))
+const boxB = computed(() => Math.min(620, (typeof window !== 'undefined' ? window.innerWidth : 700) - 64))
 const figurBreiten = computed(() => {
   const n = striche.value
   const m = Array.from({ length: n }, (_, i) => hoelzchenMasse(form.value, figurNr(i)))
@@ -182,6 +182,8 @@ function weiter() {
                 <g v-if="i <= erreicht || (lauf && lauf.idx === i && lauf.pille)" class="pille">
                   <rect :x="(x(i - 1) + x(i)) / 2 - 34" :y="SY - 94" width="68" height="38" rx="12" class="pille__form" />
                   <text :x="(x(i - 1) + x(i)) / 2" :y="SY - 66" class="pille__zahl" text-anchor="middle">+{{ z }}</text>
+                  <circle :cx="(x(i - 1) + x(i)) / 2 - 34" :cy="SY - 94" r="13" class="pille__nr" />
+                  <text :x="(x(i - 1) + x(i)) / 2 - 34" :y="SY - 88" class="pille__nrzahl" text-anchor="middle">{{ i }}</text>
                 </g>
               </g>
               <g v-if="punkt">
@@ -243,14 +245,14 @@ function weiter() {
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 450px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .er__buehne--felder { height: 500px; }
 .er__buehne--felder .strahlbox { width: min(440px, 100%); }
 .felder { display: flex; gap: 22px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .feld { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); }
 .ende--ziel { fill: var(--aufg-gold-text); }
-.strahlfeld { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.strahlbox { position: relative; width: min(540px, 100%); aspect-ratio: 520 / 360; }
+.strahlfeld { width: min(680px, 100%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.strahlbox { position: relative; width: min(620px, 100%); aspect-ratio: 520 / 360; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .strahl__figur { position: absolute; top: 0; height: 47%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
 .fig-rein { animation: fig-rein 0.4s ease-out both; }
@@ -264,6 +266,8 @@ function weiter() {
 .pfeil { fill: var(--aufg-antwort-a-1); }
 .pille { transform-box: fill-box; transform-origin: center; animation: pille-pop 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 .pille__form { fill: var(--aufg-antwort-a-1); stroke: var(--aufg-antwort-a-kante); stroke-width: 2; }
+.pille__nr { fill: var(--aufg-gold-1); stroke: var(--aufg-gold-kante); stroke-width: 2; }
+.pille__nrzahl { fill: var(--aufg-knopf-text); font-size: 16px; font-weight: 800; }
 .pille__zahl { fill: var(--aufg-knopf-text); font-size: 26px; font-weight: 800; }
 .ende { fill: var(--aufg-frage-text); font-size: 30px; font-weight: 800; }
 .ende--frage { fill: var(--aufg-gold-text); opacity: 0.6; }
@@ -304,7 +308,6 @@ function weiter() {
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
-  .er__buehne { height: 360px; }
   .er__buehne--felder { height: 460px; }
   .eingabe { width: 84px; height: 66px; font-size: 40px; }
   .eingabe--strahl { width: 58px; height: 36px; font-size: 24px; }

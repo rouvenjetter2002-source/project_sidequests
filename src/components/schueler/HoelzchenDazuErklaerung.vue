@@ -139,7 +139,7 @@ const satz = computed(() => {
   if (schritt.value === 0) return schritt1Fertig.value ? `Es kommen ${z.value} Hölzchen dazu.` : 'Vergleiche Figur 2 und Figur 3. Tippe die neuen Hölzchen an.'
   if (schritt.value === 1) {
     const [a, b] = werte2.value
-    if (strahl.value.fertig === 'offen') return `Figur 1 hat ${a} Hölzchen, Figur 2 hat ${b}. Wie viele kommen dazu?`
+    if (strahl.value.fertig === 'offen') return `Auf der Linie steht, wie viele Hölzchen jede Figur hat: ${a} und ${b}. Wie viele kommen dazu?`
     return `${b} − ${a} = ${z.value}\nVon Figur 2 zu Figur 3 kommen wieder ${z.value} dazu.`
   }
   if (frage.value.fertig === 'offen') return 'Eine andere Folge. Wie viele Hölzchen kommen bei jeder neuen Figur dazu?'
