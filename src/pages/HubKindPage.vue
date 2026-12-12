@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppInput from '../components/ui/AppInput.vue'
 import AppButton from '../components/ui/AppButton.vue'
+import HubAufgabenListe from '../components/hub/HubAufgabenListe.vue'
 import HubVerlaufListe from '../components/hub/HubVerlaufListe.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppLeer from '../components/ui/AppLeer.vue'
@@ -33,6 +34,8 @@ import {
   hubThemenLaden,
   hubZuletztAktivLaden,
   themenAusRunden,
+  protokollLaden,
+  type ProtokollEintrag,
   vorTagenText,
   type HubSchueler,
   type KindRunde,
@@ -53,14 +56,28 @@ const laedt = ref(true)
 const fehler = ref('')
 const onlineAm = ref<string | null>(null)
 
+/* Reiter «Aufgaben»: was das Kind nicht lösen konnte */
+const nurAufgaben = computed(() => (route.query.art && route.query.thema ? { art: String(route.query.art), thema: String(route.query.thema) } : null))
+const aufgaben = ref<ProtokollEintrag[] | null>(null)
+const aufgabenFehler = ref('')
+async function aufgabenLaden() {
+  aufgabenFehler.value = ''
+  try {
+    aufgaben.value = await protokollLaden([schuelerId.value])
+  } catch (e) {
+    aufgabenFehler.value = e instanceof Error ? e.message : 'Die Aufgaben konnten nicht geladen werden.'
+  }
+}
+
 /* Reiter: steht in der Adresse (?reiter=verlauf), damit ein Link direkt dorthin führen kann */
-type KindReiter = 'uebersicht' | 'verlauf' | 'coins'
+type KindReiter = 'uebersicht' | 'aufgaben' | 'verlauf' | 'coins'
 const reiter = computed<KindReiter>(() => {
   const r = route.query.reiter
-  return r === 'verlauf' || r === 'coins' ? r : 'uebersicht'
+  return r === 'aufgaben' || r === 'verlauf' || r === 'coins' ? r : 'uebersicht'
 })
 const reiterListe: Reiter[] = [
   { id: 'uebersicht', label: 'Übersicht' },
+  { id: 'aufgaben', label: 'Aufgaben' },
   { id: 'verlauf', label: 'Verlauf' },
   { id: 'coins', label: 'Coins' },
 ]
@@ -120,6 +137,7 @@ async function coinsGeben() {
 watch(
   [reiter, schuelerId],
   ([r]) => {
+    if (r === 'aufgaben' && aufgaben.value === null) void aufgabenLaden()
     if (r === 'verlauf' && verlauf.value === null) void verlaufLaden()
     if (r === 'coins' && buchungen.value === null) void buchungenLaden()
   },
@@ -150,6 +168,7 @@ watch(
   async (id) => {
     laedt.value = true
     fehler.value = ''
+    aufgaben.value = null
     verlauf.value = null
     buchungen.value = null
     coinsMeldung.value = ''
@@ -231,7 +250,13 @@ const online = computed(() => istOnline(onlineAm.value))
 
       <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Kindes" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
 
-      <template v-if="reiter === 'verlauf'">
+      <template v-if="reiter === 'aufgaben'">
+        <p v-if="aufgabenFehler" class="schlecht" role="alert">{{ aufgabenFehler }}</p>
+        <p v-else-if="aufgaben === null" class="leise">Wird geladen …</p>
+        <HubAufgabenListe v-else :eintraege="aufgaben" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
+      </template>
+
+      <template v-else-if="reiter === 'verlauf'">
         <div class="karte">
           <p v-if="verlaufFehler" class="schlecht" role="alert">{{ verlaufFehler }}</p>
           <p v-else-if="verlauf === null" class="leise">Wird geladen …</p>
