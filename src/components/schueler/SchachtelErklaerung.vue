@@ -211,7 +211,7 @@ function weiter() {
   .reihe { gap: 8px; }
 }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 350px; gap: 0; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 350px; gap: 0; }
 .reihe { display: flex; align-items: flex-end; justify-content: center; gap: 22px; }
 .spalte { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
 .spr { height: 34px; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--aufg-gold-text); }
@@ -229,17 +229,17 @@ function weiter() {
 .pruefen { margin-top: 12px; }
 .aktion { margin-top: 14px; }
 @media (max-width: 760px) {
-  .er__buehne { height: 300px; }
+  .er__buehne { height: auto; min-height: 0; gap: 4px; padding-bottom: 8px; }
   .rechnung { font-size: 26px; gap: 4px 6px; }
   .rechnung--lang { font-size: 20px; }
   .eingabe { width: 60px; height: 48px; font-size: 30px; }
 }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 330px; gap: 14px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 330px; gap: 14px; }
 .rechnung { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); }
 .eingabe { width: 84px; height: 58px; font-size: 38px; }
 @media (max-width: 760px) {
-  .er__buehne { height: 290px; }
+  .er__buehne { min-height: 0; height: auto; }
   .rechnung { font-size: 22px; gap: 8px; }
   .eingabe { width: 64px; height: 48px; font-size: 30px; }
 }

@@ -94,5 +94,6 @@ const losePos = computed(() => Array.from({ length: props.lose }, (_, i) => {
 .sb--still .sb__stift { transition: none; }
 .sb--still .sb__stift-in { animation: none; }
 @keyframes stift-fall { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 760px) { .sb--klein { max-height: 170px; } }
 @media (prefers-reduced-motion: reduce) { .sb__stift { transition: none; } .sb__stift-in { animation: none; } }
 </style>
