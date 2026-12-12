@@ -6759,7 +6759,7 @@ interface SchwerZahl {
   etikett: string
   reihe?: { zahlen: number[]; luecke: number; sprung: number }
   vergleich?: { a: number[]; b: number[]; antwort: number }
-  schachtel?: { anzahl: number; zettel: { text: string; grau?: boolean }[] }
+  schachtel?: { anzahl: number; schild?: string }
   folge?: Aufgabe['folge']
   wert: number
   fehler: { wert: number; text: string }[]
@@ -7070,75 +7070,60 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 /* ---------- Level 2 «Buchstaben statt Zahlen» ---------- */
 
-/** Schachtel mit n Stiften (Lernziel tv-2-1): n ist eine Zahl, die sich ändern darf. Das Kind tippt eine Zahl.
- *  Leicht: ein Zettel sagt, was n heute ist. Mittel: zwei Zettel (gestern, morgen). Schwer: aus der Gesamtzahl auf n schliessen. */
+/** Schachtel mit n Stiften (Lernziel tv-2-1): n ist die Zahl der Stifte in einer Schachtel. Das Kind tippt eine Zahl.
+ *  Leicht: Schild «n = 4», 1 Schachtel. Mittel: Schild «n = 4», 2 Schachteln. Schwer: aus der Gesamtzahl auf n schliessen. */
 export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const mitmach = (v: number): ErklaerungsSchachtelMitmach => ({
-    beispiel: { n1: 3, n2: 6 },
-    frage: [{ k: 3, n: 4 }, { k: 2, n: 6 }, { k: 4, n: 3 }][v % 3],
-  })
+  const mitmach: ErklaerungsSchachtelMitmach[] = [
+    { beispiel: { n1: 3, n2: 6 }, verteilen: { k: 3, n: 4 }, frage: { k: 3, n: 5 } },
+    { beispiel: { n1: 4, n2: 7 }, verteilen: { k: 3, n: 4 }, frage: { k: 2, n: 6 } },
+    { beispiel: { n1: 3, n2: 5 }, verteilen: { k: 3, n: 4 }, frage: { k: 4, n: 3 } },
+  ]
   const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
-    schachtelMitmach: mitmach(v),
+    schachtelMitmach: mitmach[v % 3],
     schritte: [
-      { titel: 'n ist eine Zahl', text: 'Auf dem Zettel steht, welche Zahl n ist.', bild: null },
-      { titel: 'n kann sich ändern', text: 'Morgen kann auf dem Zettel eine andere Zahl stehen.', bild: null },
+      { titel: 'Was heisst n?', text: 'Das n ist die Zahl der Stifte in einer Schachtel.', bild: null },
+      { titel: 'n kann sich ändern', text: 'Mal sind es 3 Stifte, mal 6. Die Schachtel heisst immer n.', bild: null },
     ],
     merkeTitel: 'Ein Buchstabe steht für eine Zahl',
     merkeBild: null,
-    merke: 'n ist eine Zahl. Sie kann sich ändern. Der Zettel sagt, welche gerade gilt.',
+    merke: 'Das n ist eine Zahl. Sie kann sich ändern.',
     kontrolle: null,
   })
   const dinge = ['Stifte', 'Murmeln', 'Bonbons']
-  // leicht: eine Schachtel, ein Zettel
-  for (let n = 2; n <= 9; n++) dinge.forEach((ding, t) => {
-    const v = (n + t) % 3
+  const satz = (ding: string) => `Das n ist die Zahl der ${ding} in einer Schachtel.`
+  // leicht und mittel
+  for (const k of [1, 2]) for (let n = 2; n <= 9; n++) dinge.forEach((ding, t) => {
+    const wert = k * n
+    const schachteln = k === 1 ? 'in der Schachtel' : 'in 2 Schachteln'
     ergebnis.push(schwerZahl({
-      id: `schachtel-leicht-${n}-${t + 1}`,
+      id: `schachtel-${k === 1 ? 'leicht' : 'mittel'}-${n}-${t + 1}`,
       vorlage: 'schachtel',
-      schw: 1,
+      schw: k === 1 ? 1 : 2,
       themaId,
       stufe,
-      frage: `In der Schachtel liegen n ${ding}. Auf dem Zettel steht n = ${n}. Wie viele ${ding} liegen in der Schachtel?`,
+      frage: `${satz(ding)} Hier gilt n = ${n}. Wie viele ${ding} sind ${schachteln}?`,
       etikett: `${ding}:`,
-      schachtel: { anzahl: 1, zettel: [{ text: `n = ${n}` }] },
-      wert: n,
-      fehler: [
-        { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht ist, was in der Schachtel liegt.' },
-        { wert: n + 1, text: `Auf dem Zettel steht n = ${n}.` },
-        { wert: n - 1, text: `Auf dem Zettel steht n = ${n}.` },
-      ],
-      weg: `Auf dem Zettel steht n = ${n}. Also liegen ${n} ${ding} in der Schachtel.`,
-      hinweise: [`n ist die Zahl der ${ding} in der Schachtel.`, 'Lies auf dem Zettel, welche Zahl n ist.', `Auf dem Zettel steht n = ${n}.`],
-      erklaerung: erklaerung(v),
+      schachtel: { anzahl: k, schild: `n = ${n}` },
+      wert,
+      fehler: k === 1
+        ? [
+          { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte.' },
+          { wert: n + 1, text: `Das n ist ${n}. Es gilt n = ${n}.` },
+          { wert: n - 1, text: `Das n ist ${n}. Es gilt n = ${n}.` },
+        ]
+        : [
+          { wert: n, text: `Das sind die ${ding} in 1 Schachtel. Es sind 2 Schachteln.` },
+          { wert: 2, text: 'Das ist die Anzahl der Schachteln. Gesucht sind alle Stifte.' },
+          { wert: n + 2, text: `In jeder Schachtel sind ${n}. Rechne ${n} + ${n}.` },
+        ],
+      weg: k === 1 ? `Es gilt n = ${n}. In der Schachtel sind ${n} ${ding}.` : `In 1 Schachtel sind ${n} ${ding}. In 2 Schachteln: ${n} + ${n} = ${wert}.`,
+      hinweise: k === 1
+        ? [`Das n ist die Zahl der ${ding} in der Schachtel.`, 'Lies auf dem Schild, welche Zahl n ist.', `Auf dem Schild steht n = ${n}.`]
+        : [`Das n ist die Zahl der ${ding} in einer Schachtel.`, `In jeder Schachtel sind ${n} ${ding}. Es sind 2 Schachteln.`, `Rechne ${n} + ${n}.`],
+      erklaerung: erklaerung(n + t),
     }))
   })
-  // mittel: zwei Zettel, der Wert wechselt
-  let z = 0
-  for (let a = 2; a <= 9; a++) for (let b = 2; b <= 9; b++) {
-    if (a === b) continue
-    z++
-    if (z % 2) continue
-    ergebnis.push(schwerZahl({
-      id: `schachtel-mittel-${a}-${b}`,
-      vorlage: 'schachtel',
-      schw: 2,
-      themaId,
-      stufe,
-      frage: `In der Schachtel liegen n Stifte. Gestern war n = ${a}. Heute ist n = ${b}. Wie viele Stifte liegen heute in der Schachtel?`,
-      etikett: 'Stifte:',
-      schachtel: { anzahl: 1, zettel: [{ text: `Gestern: n = ${a}`, grau: true }, { text: `Heute: n = ${b}` }] },
-      wert: b,
-      fehler: [
-        { wert: a, text: `Das war gestern. Heute gilt n = ${b}.` },
-        { wert: a + b, text: 'Das sind beide Tage zusammen. Gefragt ist nur heute.' },
-        { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte in der Schachtel.' },
-      ],
-      weg: `Heute gilt n = ${b}. Also liegen ${b} Stifte in der Schachtel.`,
-      hinweise: ['Der Zettel zeigt zwei Tage. Welcher Tag ist gefragt?', 'Gestern zählt nicht mehr. Lies den Zettel für heute.', `Heute ist n = ${b}.`],
-      erklaerung: erklaerung(a + b),
-    }))
-  }
   // schwer: mehrere Schachteln, Gesamtzahl bekannt, n gesucht
   for (let k = 2; k <= 5; k++) for (let n = 2; n <= 9; n++) {
     const gesamt = k * n
@@ -7149,17 +7134,17 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw: 3,
       themaId,
       stufe,
-      frage: `Hier stehen ${k} Schachteln. In jeder liegen n Stifte. Zusammen sind es ${gesamt} Stifte. Wie viele Stifte liegen in 1 Schachtel?`,
-      etikett: 'Stifte:',
-      schachtel: { anzahl: k, zettel: [] },
+      frage: `${satz('Stifte')} Hier stehen ${k} Schachteln mit zusammen ${gesamt} Stiften. Wie gross ist n?`,
+      etikett: 'n =',
+      schachtel: { anzahl: k },
       wert: n,
       fehler: [
         { wert: gesamt, text: `${gesamt} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` },
         { wert: gesamt - k, text: `Verteile die ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k}.` },
-        { wert: k, text: `${k} ist die Anzahl der Schachteln. Gesucht sind die Stifte in 1 Schachtel.` },
+        { wert: k, text: `${k} ist die Anzahl der Schachteln. Gesucht ist n, die Stifte in 1 Schachtel.` },
         { wert: gesamt + k, text: `Verteile die ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k}.` },
       ],
-      weg: `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}.`,
+      weg: `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}. Also ist n = ${n}.`,
       hinweise: [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
       erklaerung: erklaerung(k + n),
     }))

@@ -1,40 +1,64 @@
 <script setup lang="ts">
-/* Schachteln, die mit «n» beschriftet sind, und Zettel mit Angaben wie «Heute: n = 4». Die Stifte sind nicht gezeichnet. */
+/* Schachteln, die mit «n» beschriftet sind. Optional: ein Schild darunter («n = 4») und Stifte, die in die offene Schachtel fallen.
+   Die Stifte erscheinen nacheinander (Verzögerung), reihum von Schachtel zu Schachtel. Danach bewegt sich nichts mehr. */
 import { computed } from 'vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   anzahl: number
-  zettel: { text: string; grau?: boolean }[]
-}>()
+  /** Text unter jeder Schachtel, zum Beispiel «n = 4» */
+  schild?: string
+  /** Stifte pro Schachtel (nur sichtbar, wenn die Schachtel offen ist) */
+  stifte?: number
+  offen?: boolean
+}>(), { stifte: 0, offen: false })
+
 const K = computed(() => Math.max(1, Math.min(props.anzahl, 6)))
 const B = 130
 const breite = computed(() => K.value * B)
 const cx = (i: number) => i * B + B / 2
+const S = 9.2
+/** Alle Stifte: Schachtel b, Stift j, Platz und Wartezeit (reihum, damit man das Verteilen sieht) */
+const liste = computed(() => {
+  const l: { key: string; x: number; wait: number }[] = []
+  for (let j = 0; j < props.stifte; j++) for (let b = 0; b < K.value; b++) {
+    l.push({ key: `${b}-${j}`, x: cx(b) + (j - (props.stifte - 1) / 2) * S, wait: (j * K.value + b) * 0.11 })
+  }
+  return l
+})
 </script>
 
 <template>
-  <div class="sb">
-    <ul v-if="zettel.length" class="sb__zettel" aria-label="Zettel">
-      <li v-for="(z, i) in zettel" :key="i" class="sb__z" :class="{ 'sb__z--grau': z.grau }">{{ z.text }}</li>
-    </ul>
-    <svg class="sb__svg" :viewBox="`0 0 ${breite} 130`" role="img" :aria-label="`${K} Schachtel${K > 1 ? 'n' : ''} mit je n Stiften`">
-      <g v-for="i in K" :key="i">
-        <rect :x="cx(i - 1) - 46" y="30" width="92" height="22" rx="6" class="sb__deckel" />
-        <rect :x="cx(i - 1) - 40" y="52" width="80" height="62" rx="8" class="sb__box" />
-        <text :x="cx(i - 1)" y="95" text-anchor="middle" class="sb__n">n</text>
+  <svg class="sb" :viewBox="`0 0 ${breite} 182`" role="img" :aria-label="`${K} Schachtel${K > 1 ? 'n' : ''} mit je n Stiften`">
+    <template v-if="offen">
+      <g v-for="s in liste" :key="s.key" class="sb__stift" :style="{ transform: `translateX(${s.x}px)` }">
+        <g class="sb__stift-in" :style="{ animationDelay: `${s.wait}s` }">
+          <rect x="-3" y="62" width="6" height="48" rx="1.5" class="sb__holz" />
+          <polygon points="-3,62 3,62 0,53" class="sb__spitze" />
+        </g>
       </g>
-    </svg>
-  </div>
+    </template>
+    <g v-for="i in K" :key="`k${i}`">
+      <g class="sb__deckel" :class="{ 'sb__deckel--offen': offen }" :style="{ transformOrigin: `${cx(i - 1)}px 90px` }">
+        <rect :x="cx(i - 1) - 46" y="70" width="92" height="22" rx="6" class="sb__rand" />
+      </g>
+      <rect :x="cx(i - 1) - 40" y="92" width="80" height="62" rx="8" class="sb__box" />
+      <text :x="cx(i - 1)" y="135" text-anchor="middle" class="sb__n">n</text>
+      <text v-if="schild" :x="cx(i - 1)" y="178" text-anchor="middle" class="sb__schild">{{ schild }}</text>
+    </g>
+  </svg>
 </template>
 
 <style scoped>
-.sb { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
-.sb__zettel { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.sb__z { padding: 8px 16px; border-radius: 10px; background: var(--aufg-gold-hinter); border: 2px solid var(--aufg-gold-rand); color: var(--aufg-gold-text); font-weight: 800; font-size: 1.25rem; }
-.sb__z--grau { opacity: 0.6; text-decoration: line-through; text-decoration-thickness: 2px; }
-.sb__svg { display: block; width: 100%; max-width: 560px; max-height: 150px; height: auto; }
-.sb__deckel { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 3; }
-.sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 3; }
-.sb__n { fill: var(--aufg-gold-text); font-size: 40px; font-weight: 800; font-style: italic; }
-@media (max-width: 520px) { .sb__z { font-size: 1rem; padding: 6px 12px; } }
+.sb { display: block; width: 100%; max-width: 560px; max-height: 190px; height: auto; margin: 0 auto; overflow: visible; }
+.sb__rand, .sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 3; }
+.sb__n { fill: var(--aufg-gold-text); font-size: 38px; font-weight: 800; font-style: italic; }
+.sb__schild { fill: var(--aufg-frage-text); font-size: 24px; font-weight: 800; }
+.sb__deckel { transition: transform 0.55s ease-in-out; }
+.sb__deckel--offen { transform: translate(52px, -30px) rotate(24deg); }
+.sb__stift { transition: transform 0.4s ease-out; }
+.sb__stift-in { animation: stift-fall 0.45s ease-out both; }
+.sb__holz { fill: var(--aufg-antwort-a-1); stroke: var(--aufg-antwort-a-kante); stroke-width: 1.5; }
+.sb__spitze { fill: var(--aufg-gold-text); }
+@keyframes stift-fall { from { opacity: 0; transform: translateY(-46px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sb__deckel, .sb__stift { transition: none; } .sb__stift-in { animation: none; } }
 </style>

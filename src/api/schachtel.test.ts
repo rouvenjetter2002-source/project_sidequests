@@ -13,7 +13,7 @@ describe('Schachtel mit n Stiften', () => {
     for (const a of liste) {
       const z = a.zahl!
       expect(z.wert, a.id).toBeGreaterThanOrEqual(2)
-      expect(z.wert, a.id).toBeLessThanOrEqual(9)
+      expect(z.wert, a.id).toBeLessThanOrEqual(18)
       const f = z.fehler!.map((x) => x.wert)
       expect(new Set(f).size, a.id).toBe(f.length)
       expect(f.includes(z.wert), a.id).toBe(false)
@@ -25,7 +25,7 @@ describe('Schachtel mit n Stiften', () => {
   })
   it('schwer: Gesamtzahl höchstens 30 und gleich Schachteln mal n', () => {
     for (const a of liste.filter((x) => x.schwierigkeit === 3)) {
-      const m = a.frage.match(/stehen (\d+) Schachteln.*Zusammen sind es (\d+) Stifte/)!
+      const m = a.frage.match(/stehen (\d+) Schachteln mit zusammen (\d+) Stiften/)!
       expect(Number(m[1]) * a.zahl!.wert, a.id).toBe(Number(m[2]))
       expect(Number(m[2])).toBeLessThanOrEqual(30)
     }
