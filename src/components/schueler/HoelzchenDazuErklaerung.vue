@@ -60,7 +60,7 @@ const folgeBreiten = computed(() => {
   return reihenBreiten(mini.value, [1, 2, 3], mobil ? 100 : 210, mobil ? 90 : 170)
 })
 const FAKTOR = computed(() => {
-  const platz = Math.min(680, (typeof window !== 'undefined' ? window.innerWidth : 700) - 90) - 56
+  const platz = Math.min(680, (typeof window !== 'undefined' ? window.innerWidth : 700) - 72) - 40
   return Math.min(2, platz / (stockBild(2).b + stockBild(3).b), (typeof window !== 'undefined' && window.innerWidth < 760 ? 150 : 190) / Math.max(stockBild(2).h, stockBild(3).h))
 })
 const grossBreite = computed(() => Math.round(stockBild(3).b * FAKTOR.value))
@@ -286,10 +286,8 @@ function weiter() {
 .er__meldung { margin: 0; font-size: 20px; font-weight: 600; animation: satz-rein 0.3s ease-out; }
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
-.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 300px; }
-.er__buehne--strahl { height: 400px; }
-.er__buehne--jetzt { height: 300px; }
-.paar, .strahlfeld, .jetzt { width: min(680px, 100%); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 20px; }
+.er__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.paar, .strahlfeld, .jetzt { width: min(680px, 100%); box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 20px; }
 .paar { gap: 56px; align-items: flex-end; padding-bottom: 8px; box-sizing: border-box; }
 .paar__figur { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .paar__name { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
@@ -358,8 +356,6 @@ function weiter() {
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
-  .er__buehne, .er__buehne--jetzt { height: 290px; }
-  .er__buehne--strahl { height: 360px; }
   .folge__bild { height: 90px; }
   .folge { gap: 14px; }
   .paar { gap: 22px; }
