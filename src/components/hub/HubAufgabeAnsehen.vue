@@ -3,13 +3,21 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CheckInFrageFeld from '../schueler/CheckInFrageFeld.vue'
-import { bildPfadAus, ergebnisText, hubBildAdressen, kontrollFrage, type ProtokollEintrag } from '../../api'
+import AppPillGroup from '../ui/AppPillGroup.vue'
+import { bildPfadAus, ergebnisText, hubBildAdressen, kontrollFrage, loesungStand, richtigeAntwort, type ProtokollEintrag } from '../../api'
 
 const props = defineProps<{ eintrag: ProtokollEintrag }>()
 
 /* Lernkontrolle: die Frage wird wie in der Auswertung des Kindes gezeigt */
 const frage = computed(() => kontrollFrage(props.eintrag))
 const antwort = computed(() => String(props.eintrag.versuche[0]?.stand?.antwort ?? ''))
+
+/* Was im Bild steht: ein Versuch des Kindes (zuerst der erste) oder die richtige Lösung */
+const zeigen = ref('0')
+const wahl = computed(() => [
+  ...props.eintrag.versuche.map((_, i) => ({ id: String(i), label: props.eintrag.versuche.length > 1 ? `${i + 1}. Versuch` : 'Antwort des Kindes' })),
+  { id: 'loesung', label: 'Richtige Lösung' },
+])
 
 const BREITE = 1280
 const HOEHE = 800
@@ -19,6 +27,7 @@ const rahmen = ref<HTMLElement | null>(null)
 const platz = ref(0)
 const massstab = computed(() => (platz.value > 0 ? Math.min(1, platz.value / BREITE) : 0))
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
+const richtig = computed(() => richtigeAntwort(props.eintrag))
 
 /* Bilder eigener Aufgaben brauchen eine neue Adresse */
 async function aufgabeMitBildern() {
@@ -41,7 +50,7 @@ async function senden() {
   const aufgabe = await aufgabeMitBildern()
   const e = props.eintrag
   fenster.value?.contentWindow?.postMessage(
-    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: '', themaName: 'Antwort des Kindes', farbe: 'mathe', stand: e.versuche[e.versuche.length - 1]?.stand, hinweise: e.hinweise })),
+    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: '', themaName: zeigen.value === 'loesung' ? 'Richtige Lösung' : 'Antwort des Kindes', farbe: 'mathe', stand: zeigen.value === 'loesung' ? loesungStand(aufgabe) : e.versuche[Number(zeigen.value)]?.stand, hinweise: e.hinweise })),
     window.location.origin,
   )
 }
@@ -63,17 +72,12 @@ onBeforeUnmount(() => {
   window.removeEventListener('message', nachricht)
   beobachter?.disconnect()
 })
-watch(() => props.eintrag.id, () => void senden())
+watch(zeigen, () => void senden())
 </script>
 
 <template>
   <div class="ansehen">
-    <p class="kurz">{{ ergebnisText(eintrag) }}</p>
-    <ol class="versuche">
-      <li v-for="(v, i) in eintrag.versuche" :key="i">
-        <span class="leise">{{ eintrag.art === 'solo' ? `${i + 1}. Versuch:` : 'Antwort:' }}</span> {{ klartext(v.text) || 'keine Eingabe' }}
-      </li>
-    </ol>
+    <AppPillGroup v-if="!frage" v-model="zeigen" :optionen="wahl" label="Was im Bild gezeigt wird" />
     <!-- Die Farben der Kinderseite gelten nur mit data-thema="schueler" -->
     <div v-if="frage" class="kind" data-thema="schueler">
       <CheckInFrageFeld :frage="frage" :antwort="antwort" auswertung />
@@ -89,6 +93,13 @@ watch(() => props.eintrag.id, () => void senden())
         :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${massstab})` }"
       />
     </div>
+    <p class="kurz">{{ ergebnisText(eintrag) }}</p>
+    <ul class="versuche">
+      <li v-for="(v, i) in eintrag.versuche" :key="i">
+        <span class="leise">{{ eintrag.versuche.length > 1 ? `${i + 1}. Versuch:` : 'Antwort:' }}</span> <span :class="klartext(v.text) === richtig ? 'gut' : 'schlecht'">{{ klartext(v.text) || 'keine Eingabe' }}</span>
+      </li>
+      <li v-if="richtig"><span class="leise">Richtig:</span> <span class="gut">{{ richtig }}</span></li>
+    </ul>
   </div>
 </template>
 
@@ -100,7 +111,7 @@ watch(() => props.eintrag.id, () => void senden())
 }
 
 p,
-ol {
+ul {
   margin: 0;
 }
 
@@ -119,6 +130,14 @@ ol {
 
 .leise {
   color: var(--farbe-text-leise);
+}
+
+.gut {
+  color: var(--farbe-ok);
+}
+
+.schlecht {
+  color: var(--farbe-fehler);
 }
 
 .kind {

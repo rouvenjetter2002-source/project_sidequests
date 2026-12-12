@@ -4,6 +4,9 @@
 */
 import { supabase } from './supabase'
 import { LERNZIELE, lernzielVon } from './lernziele'
+import { gesuchterStrich, teilstriche, type BildStelleDb, type GruppenDb, type LueckenDb, type MehrfachDb, type ReihenfolgeDb, type StrahlDb, type VerbindenDb, type WortDb } from './arten'
+import { hoelzchenAnzahl, hoelzchenPlaetze } from './hoelzchen'
+import { zahlText } from './zahlEingabe'
 import type { Aufgabe, CheckInFrage, CheckInRueckblick } from './types'
 
 export type ProtokollArt = 'solo' | 'checkin' | 'kontrolle'
@@ -122,9 +125,69 @@ export function kontrollEintraege(fach: string, lektion: string, rueckblick: Che
     }))
 }
 
+const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
+
+function artLoesung(art: string, inhalt: unknown): string {
+  if (art === 'wort') return (inhalt as WortDb).loesungen[0] ?? ''
+  if (art === 'mehrfach') return (inhalt as MehrfachDb).richtig.map((i) => (inhalt as MehrfachDb).antworten[i]).join(', ')
+  if (art === 'luecken') return (inhalt as LueckenDb).woerter.join(', ')
+  if (art === 'reihenfolge') return (inhalt as ReihenfolgeDb).eintraege.join(' → ')
+  if (art === 'gruppen') return (inhalt as GruppenDb).karten.map((k) => `${k.text} → ${(inhalt as GruppenDb).gruppen[k.gruppe]}`).join(', ')
+  if (art === 'verbinden') return (inhalt as VerbindenDb).paare.map((p) => `${p.links} → ${p.rechts}`).join(', ')
+  if (art === 'zahlenstrahl') return zahlText(teilstriche(inhalt as StrahlDb)[gesuchterStrich(inhalt as StrahlDb)] as number)
+  return art === 'bildstelle' && (inhalt as BildStelleDb) ? 'die markierte Stelle' : ''
+}
+
+/** Die richtige Antwort als Text, gleich geschrieben wie die Antwort des Kindes */
+export function richtigeAntwort(e: Pick<ProtokollEintrag, 'aufgabe' | 'versuche'>): string {
+  const gemerkt = e.versuche[0]?.stand?.loesung
+  if (typeof gemerkt === 'string') return klartext(gemerkt)
+  const a = e.aufgabe
+  if (a.eingabe) return `${a.eingabe.zaehler}/${a.eingabe.nenner}`
+  if (a.eingabe2) return `${a.eingabe2.zaehlerA}/${a.eingabe2.nenner} und ${a.eingabe2.zaehlerB}/${a.eingabe2.nenner}`
+  if (a.faerben) return `${a.faerben.k} von ${a.faerben.n} Teilen gefärbt`
+  if (a.legen) return `${hoelzchenAnzahl(a.legen.form, a.legen.n)} Hölzchen gelegt`
+  if (a.tabelle) return `Tabelle: ${a.tabelle.figuren.map((f, i) => `Figur ${f}: ${a.tabelle?.werte[i]}`).join(', ')}`
+  if (a.tabelleFehler) return String(a.tabelleFehler.werte[a.tabelleFehler.fehler])
+  if (a.strahl) return `${a.strahl.z}/${a.strahl.n}`
+  if (a.ordnen) return a.ordnen.reihenfolge.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
+  if (a.zahl) return String(a.zahl.wert)
+  if (a.freieZahl) return zahlText(a.freieZahl.wert)
+  if (a.eigeneArt) return artLoesung(a.eigeneArt.art, a.eigeneArt.inhalt)
+  const r = a.antworten?.[a.richtig]
+  return klartext(r?.text || r?.alt || '')
+}
+
+/** Alle Eingaben und Markierungen für die richtige Lösung: so sieht die Aufgabe grün ausgefüllt aus */
+export function loesungStand(a: Aufgabe): Record<string, unknown> {
+  const stand: Record<string, unknown> = { gewaehlt: a.richtig, rueck: '' }
+  if (a.eingabe) Object.assign(stand, { eingabeZaehler: String(a.eingabe.zaehler), eingabeNenner: String(a.eingabe.nenner), feldZ: 'richtig', feldN: 'richtig' })
+  if (a.eingabe2) {
+    const e = a.eingabe2
+    Object.assign(stand, { ein4: [e.zaehlerA, e.nenner, e.zaehlerB, e.nenner].map(String), feld4: ['richtig', 'richtig', 'richtig', 'richtig'] })
+  }
+  if (a.faerben) stand.gefaerbt = Array.from({ length: a.faerben.n }, (_, i) => i < (a.faerben?.k ?? 0))
+  if (a.legen) stand.gelegt = hoelzchenPlaetze(a.legen.form, a.legen.n + 1).map((p) => p.fig <= (a.legen?.n ?? 0))
+  if (a.tabelle) Object.assign(stand, { tabEin: a.tabelle.werte.map(String), tabMarken: a.tabelle.gegeben.map((g) => (g ? '' : 'richtig')) })
+  if (a.tabelleFehler) {
+    const t = a.tabelleFehler
+    Object.assign(stand, { fehlTeil: 2, fehlEin: String(t.werte[t.fehler]), fehlMarken: t.figuren.map((_, i) => (i === t.fehler ? 'richtig' : '')) })
+  }
+  if (a.strahl) stand.strahlWahl = a.strahl.z
+  if (a.ordnen) Object.assign(stand, { ordnenWahl: [...a.ordnen.reihenfolge], ordnenMarken: a.ordnen.reihenfolge.map(() => true) })
+  if (a.zahl) Object.assign(stand, { eingabeZahl: String(a.zahl.wert), feldZahl: 'richtig' })
+  if (a.freieZahl) Object.assign(stand, { eingabeFrei: String(a.freieZahl.wert), feldFrei: 'richtig' })
+  if (a.eigeneArt) stand.art = { loesung: true }
+  return stand
+}
+
 export interface Fehlerart {
-  /** Die falsche Antwort (bei gleichen Aufgaben) oder der gleiche Denkfehler */
+  /** Der Denkfehler (Rückmeldung) oder die falsche Antwort */
   text: string
+  /** Die falsche und die richtige Antwort; «beispiel», wenn nicht alle dieselbe haben */
+  antwort: string
+  richtig: string
+  beispiel: boolean
   kinder: string[]
   eintraege: ProtokollEintrag[]
 }
@@ -163,7 +226,10 @@ export function nachVorlagen(eintraege: ProtokollEintrag[]): VorlagenFehler[] {
       const arten = new Map<string, Fehlerart>()
       for (const e of liste) {
         const { schluessel, text } = fehlerSchluessel(e)
-        const a = arten.get(schluessel) ?? { text, kinder: [], eintraege: [] }
+        const antwort = klartext(e.versuche[0]?.text ?? '')
+        const richtig = richtigeAntwort(e)
+        const a = arten.get(schluessel) ?? { text, antwort, richtig, beispiel: false, kinder: [], eintraege: [] }
+        if (a.antwort !== antwort || a.richtig !== richtig) a.beispiel = true
         a.eintraege.push(e)
         a.kinder = kinderVon(a.eintraege)
         arten.set(schluessel, a)

@@ -472,8 +472,8 @@ function antwortText(): string {
   if (a.legen) return `${gelegtAnzahl.value} Hölzchen gelegt`
   if (a.tabelle) return `Tabelle: ${a.tabelle.figuren.map((f, i) => `Figur ${f}: ${a.tabelle?.gegeben[i] ? a.tabelle.werte[i] : tabEin.value[i] || '?'}`).join(', ')}`
   if (a.tabelleFehler) return fehlEin.value
-  if (a.strahl) return `Strich ${strahlWahl.value}`
-  if (a.ordnen) return ordnenWahl.value.map((k) => klartext(String((a.ordnen?.karten[k] as unknown as { text?: string })?.text ?? k + 1))).join(', ')
+  if (a.strahl) return `${strahlWahl.value}/${a.strahl.n}`
+  if (a.ordnen) return ordnenWahl.value.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
   if (a.zahl) return eingabeZahl.value
   if (a.freieZahl) return eingabeFrei.value
   const gewaehlteAntwort = gewaehlt.value === null ? undefined : a.antworten[gewaehlt.value]
@@ -481,9 +481,14 @@ function antwortText(): string {
 }
 
 /** Beim Prüfen aufrufen, bevor die Seite die Eingabe überschreibt */
-function merke(text?: string) {
+function merke(text?: string, art?: Record<string, unknown>) {
   if (vorschau.value) return
-  versuche.push({ text: text ?? antwortText(), stand: kopie(eingaben) })
+  const eintrag: Versuch = { text: text ?? antwortText(), stand: { ...kopie(eingaben), ...(art ? { art } : {}) } }
+  versuche.push(eintrag)
+  /* Gibt es noch einen Versuch, gehören auch die roten Markierungen und der Hinweis zum Fehler dazu */
+  void nextTick(() => {
+    if (phase.value === 'frage') eintrag.stand = { ...eintrag.stand, ...kopie(marken), rueck: versuchRueck.value, offen: true }
+  })
 }
 
 /** Nach der letzten Antwort: nur speichern, wenn es nicht auf Anhieb und ohne Hinweis ging */
@@ -515,9 +520,15 @@ function standZeigen(d: VorschauDaten) {
   gewaehlt.value = typeof d.stand.gewaehlt === 'number' ? d.stand.gewaehlt : null
   versuchRueck.value = String(d.stand.rueck ?? '')
   hinweiseDa.value = d.hinweise ?? 0
-  verlauf.value = [gewaehlt.value === d.aufgabe.richtig ? 'spaeter' : 'falsch']
+  artStand.value = (d.stand.art as Record<string, unknown> | undefined) ?? null
+  artStandNr.value += 1
+  /* «offen»: nach einem ersten Fehler wartet die Aufgabe noch auf den zweiten Versuch */
+  if (d.stand.offen) return
+  verlauf.value = [gewaehlt.value !== d.aufgabe.richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'richtig']
   phase.value = 'antwort'
 }
+const artStand = ref<Record<string, unknown> | null>(null)
+const artStandNr = ref(0)
 
 /** Nur Ziffern, höchstens 2 Stellen */
 function nurZiffern(e: Event, welche: 'z' | 'n') {
@@ -765,9 +776,9 @@ function pruefenFehler(quelle: HTMLElement | null) {
 }
 
 /** Eine der 8 weiteren Aufgabenarten wurde geprüft (nur ein Versuch) */
-function eigeneAbgabe(res: Pruefung, gegeben = '') {
+function eigeneAbgabe(res: Pruefung, gegeben = '', stand?: Record<string, unknown>) {
   if (phase.value !== 'frage') return
-  merke(gegeben)
+  merke(gegeben, stand)
   versuchRueck.value = res.rueck
   antworten(res.richtig ? 0 : 1, document.querySelector<HTMLElement>('.karte'))
 }
@@ -1351,7 +1362,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
 
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
-        <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+        <ArtAufgabe :key="`${aufgabe.id}-${nr}-${artStandNr}`" :art="aufgabe.eigeneArt.art" :stand="artStand" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
       </div>
 
       <div v-else-if="aufgabe.tabelleFehler" class="eingabe eingabe--tabelle">
@@ -1536,7 +1547,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ punkteDiesmal }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen

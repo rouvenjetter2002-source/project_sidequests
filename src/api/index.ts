@@ -290,6 +290,8 @@ export {
   lernzielTitel,
   kontrollFrage,
   kontrollEintraege,
+  richtigeAntwort,
+  loesungStand,
   nichtGeloest,
   ergebnisText,
   bildPfadAus,

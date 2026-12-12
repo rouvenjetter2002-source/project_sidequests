@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bildPfadAus, ergebnisText, kontrollEintraege, nachVorlagen, type ProtokollEintrag } from './protokoll'
+import { bildPfadAus, ergebnisText, kontrollEintraege, loesungStand, nachVorlagen, richtigeAntwort, type ProtokollEintrag } from './protokoll'
 import type { Aufgabe } from './types'
 
 const eintrag = (schuelerId: string, text: string, rueck = '', ergebnis: ProtokollEintrag['ergebnis'] = 'falsch'): ProtokollEintrag => ({
@@ -37,5 +37,18 @@ describe('Aufgaben-Protokoll', () => {
   it('liest den Speicherpfad aus einer Bild-Adresse', () => {
     expect(bildPfadAus('https://x.supabase.co/storage/v1/object/sign/aufgaben-bilder/abc/d%20e.png?token=1')).toBe('abc/d e.png')
     expect(bildPfadAus('data:image/png;base64,xx')).toBeNull()
+  })
+})
+
+describe('Richtige Lösung', () => {
+  const eingabe = { frage: 'Bruch?', antworten: [], richtig: 0, eingabe: { zaehler: 2, nenner: 6 } } as unknown as Aufgabe
+  it('steht als Text und als grün ausgefüllte Aufgabe bereit', () => {
+    expect(richtigeAntwort({ aufgabe: eingabe, versuche: [{ text: '9/9' }] })).toBe('2/6')
+    expect(loesungStand(eingabe)).toMatchObject({ eingabeZaehler: '2', eingabeNenner: '6', feldZ: 'richtig', gewaehlt: 0 })
+  })
+  it('zeigt «statt» nur bei gleicher Antwort ohne «zum Beispiel»', () => {
+    const e = (kind: string, text: string) => ({ ...eintrag(kind, text, 'Zähle alle Teile.'), aufgabe: eingabe })
+    expect(nachVorlagen([e('a', '1/6'), e('b', '1/6')])[0]?.arten[0]).toMatchObject({ antwort: '1/6', richtig: '2/6', beispiel: false })
+    expect(nachVorlagen([e('a', '1/6'), e('b', '3/6')])[0]?.arten[0]?.beispiel).toBe(true)
   })
 })

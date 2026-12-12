@@ -39,8 +39,10 @@ const props = defineProps<{
   inhalt: unknown
   /** Nur bei «Stelle im Bild»: das Bild, auf dem getippt wird */
   bild?: { url: string; alt: string } | null
+  /** Nur in der Lehrer-Ansicht: so war es beim Kind nach «Prüfen» ({ loesung: true } = richtige Lösung) */
+  stand?: Record<string, unknown> | null
 }>()
-const emit = defineEmits<{ abgeben: [Pruefung, string] }>()
+const emit = defineEmits<{ abgeben: [Pruefung, string, Record<string, unknown>] }>()
 
 const fertig = ref(false)
 const ergebnis = ref<Pruefung | null>(null)
@@ -48,7 +50,7 @@ const ergebnis = ref<Pruefung | null>(null)
 function abgeben(p: Pruefung, gegeben: string) {
   fertig.value = true
   ergebnis.value = p
-  emit('abgeben', p, gegeben)
+  emit('abgeben', p, gegeben, JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(zustand()).map(([k, r]) => [k, r.value])))))
 }
 
 /* ---------- Wort ---------- */
@@ -190,7 +192,7 @@ function zsTippen(i: number) {
 }
 function pruefenZs() {
   if (fertig.value || zsWahl.value === null) return
-  abgeben(pruefeStrahl(zsD.value, zsWahl.value), `Strich ${zsWahl.value}`)
+  abgeben(pruefeStrahl(zsD.value, zsWahl.value), zahlText(zsStriche.value[zsWahl.value] as number))
 }
 
 /* ---------- Stelle im Bild ---------- */
@@ -217,6 +219,31 @@ grOrdnung.value = props.art === 'gruppen' ? mischen(grD.value.karten.map((_, i) 
 grZu.value = props.art === 'gruppen' ? grD.value.karten.map(() => null) : []
 veRechts.value = props.art === 'verbinden' ? mischeOrdnung(veD.value.paare.length) : []
 veZu.value = props.art === 'verbinden' ? veD.value.paare.map(() => null) : []
+
+/* ---------- Lehrer-Ansicht ---------- */
+/* Alles, was man nach «Prüfen» sieht (function: wird erst nach dem Start aller Arten gebraucht) */
+function zustand(): Record<string, { value: unknown }> {
+  return { wort, gewaehlt, mehrOrdnung, lueTippen, lueBank, lueFeld, reiOrdnung, reiWahl, grOrdnung, grZu, veRechts, veZu, zsWahl, biPunkt, ergebnis }
+}
+function loesungZeigen() {
+  if (props.art === 'wort') wort.value = wortD.value.loesungen[0] ?? ''
+  if (props.art === 'mehrfach') gewaehlt.value = [...mehrD.value.richtig]
+  if (props.art === 'luecken') {
+    lueTippen.value = [...lueD.value.woerter]
+    lueFeld.value = lueD.value.woerter.map((_, i) => i)
+  }
+  if (props.art === 'reihenfolge') reiWahl.value = reiD.value.eintraege.map((_, i) => i)
+  if (props.art === 'gruppen') grZu.value = grD.value.karten.map((k) => k.gruppe)
+  if (props.art === 'verbinden') veZu.value = veD.value.paare.map((_, i) => i)
+  if (props.art === 'zahlenstrahl') zsWahl.value = gesuchterStrich(zsD.value)
+  if (props.art === 'bildstelle') biPunkt.value = { x: biD.value.x, y: biD.value.y }
+  ergebnis.value = { richtig: true, rueck: '' }
+}
+if (props.stand) {
+  if (props.stand.loesung) loesungZeigen()
+  else for (const [name, r] of Object.entries(zustand())) if (props.stand[name] !== undefined) r.value = props.stand[name]
+  fertig.value = true
+}
 
 const strichProzent = (i: number) => `${(i / zsD.value.abschnitte) * 100}%`
 </script>

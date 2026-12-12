@@ -41,9 +41,6 @@ const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
 const name = (id: string) => namen.value.get(id) ?? 'Kind'
 const kinderText = (n: number) => (n === 1 ? '1 Kind' : `${n} Kinder`)
 
-/** Die richtige Antwort, wo sie als Text gespeichert ist (Lernkontrolle) */
-const loesung = (e: ProtokollEintrag | undefined) => String(e?.versuche[0]?.stand?.loesung ?? '')
-
 const offen = ref<ProtokollEintrag | null>(null)
 const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { if (!v) offen.value = null } })
 </script>
@@ -66,7 +63,11 @@ const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { i
         </button>
         <div v-if="offeneVorlage === v.vorlage" class="arten">
           <div v-for="(a, i) in v.arten" :key="i" class="art">
-            <p class="denkfehler"><strong>{{ kinderText(a.kinder.length) }}:</strong> {{ klartext(a.text) || 'keine Eingabe' }}<template v-if="loesung(a.eintraege[0])"> (richtig: {{ loesung(a.eintraege[0]) }})</template></p>
+            <p class="denkfehler">
+              <strong>{{ kinderText(a.kinder.length) }}<template v-if="a.beispiel">, zum Beispiel</template>:</strong>
+              {{ a.antwort || 'keine Eingabe' }}<template v-if="a.richtig"> statt {{ a.richtig }}</template>
+              <span v-if="klartext(a.text) !== a.antwort" class="leise hinweistext">{{ klartext(a.text) }}</span>
+            </p>
             <ul class="antworten">
               <li v-for="e in a.eintraege" :key="e.id">
                 <button type="button" class="antwort" @click="offen = e">
@@ -170,6 +171,10 @@ h2 {
 
 .denkfehler {
   overflow-wrap: anywhere;
+}
+
+.hinweistext {
+  display: block;
 }
 
 .antworten {

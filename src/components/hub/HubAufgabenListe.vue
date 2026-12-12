@@ -5,7 +5,7 @@ import AppModal from '../ui/AppModal.vue'
 import AppLeer from '../ui/AppLeer.vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import HubAufgabeAnsehen from './HubAufgabeAnsehen.vue'
-import { lernzielTitel, nichtGeloest, type ProtokollEintrag } from '../../api'
+import { lernzielTitel, nichtGeloest, richtigeAntwort, type ProtokollEintrag } from '../../api'
 
 const props = defineProps<{
   eintraege: ProtokollEintrag[]
@@ -53,7 +53,7 @@ const art = (a: ProtokollEintrag['art']) => (a === 'solo' ? 'Solo' : a === 'chec
             <span class="punkt" :class="`punkt--${e.ergebnis}`" aria-hidden="true" />
             <span class="text">
               <span class="frage">{{ klartext(e.aufgabe.frage) }}</span>
-              <span class="leise klein">Antwort: {{ klartext(e.versuche[0]?.text ?? '') || 'keine' }} · {{ art(e.art) }} · {{ datum(e.zeit) }}</span>
+              <span class="leise klein">Antwort: {{ klartext(e.versuche[0]?.text ?? '') || 'keine' }}<template v-if="e.ergebnis !== 'hinweis'"> statt {{ richtigeAntwort(e) }}</template> · {{ art(e.art) }} · {{ datum(e.zeit) }}</span>
             </span>
           </button>
         </li>
