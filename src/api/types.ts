@@ -538,6 +538,12 @@ export interface ErklaerungsSchachtelMitmach {
   frage: { k: number; n: number }
 }
 
+/** Erklärung zum Mitmachen für «Term lesen»: k Schachteln mit n Stiften und r einzelne Stifte (Karte 1 und 2 zeigen das Beispiel, Karte 3 die Frage) */
+export interface ErklaerungsTermMitmach {
+  beispiel: { k: number; r: number }
+  frage: { k: number; r: number }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -586,6 +592,7 @@ export interface Erklaerung {
   miaMitmach?: ErklaerungsMiaMitmach
   vergleichMitmach?: ErklaerungsVergleichMitmach
   schachtelMitmach?: ErklaerungsSchachtelMitmach
+  termMitmach?: ErklaerungsTermMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -695,6 +702,8 @@ export interface Aufgabe {
   tabelle?: AufgabeTabelle
   /** Fehler in der Tabelle finden: Das Kind tippt die falsche Zahl an und verbessert sie. «antworten» enthält nur die richtige Zahl als Text. */
   tabelleFehler?: AufgabeTabelleFehler
+  /** Schachteln mit Stiften als Bild (bei Auswahl-Aufgaben): Anzahl Schachteln und einzelne Stifte oberhalb */
+  schachtelBild?: { anzahl: number; lose?: number }
   /** Hölzchen-Folge, die über dem Zahlenfeld gezeigt wird (bei Zahl-Aufgaben): Das Kind sagt die Hölzchenzahl der Figur n voraus */
   folge?: AufgabeLegen
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */

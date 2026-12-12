@@ -19,7 +19,9 @@ const props = withDefaults(defineProps<{
   klein?: boolean
   verteilen?: boolean
   verteilt?: boolean
-}>(), { stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false })
+  /** Die ersten so vielen Schachteln sind hervorgehoben */
+  markiert?: number
+}>(), { markiert: 0, stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false })
 
 /** Jede Zeichnung braucht ihren eigenen Ausschnitt (sonst nimmt der Browser den der ersten Zeichnung) */
 const clipId = `sb-oberhalb-${++zaehler}`
@@ -89,7 +91,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
     <g :transform="`translate(0 ${band})`">
       <g v-for="i in K" :key="`k${i}`">
         <rect v-if="!zeigeOffen" :x="cx(i - 1) - 78" y="112" width="156" height="34" rx="9" class="sb__rand" />
-        <rect :x="cx(i - 1) - 70" y="146" width="140" height="110" rx="12" class="sb__box" />
+        <rect :x="cx(i - 1) - 70" y="146" width="140" height="110" rx="12" class="sb__box" :class="{ 'sb__box--an': i <= markiert }" />
         <text :x="cx(i - 1)" y="216" text-anchor="middle" class="sb__n">n</text>
       </g>
       <g v-if="schild">
@@ -103,6 +105,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 <style scoped>
 .sb { display: block; width: 100%; max-width: calc(var(--k, 1) * 230px); max-height: 280px; height: auto; margin: 0 auto; overflow: visible; }
 .sb__rand, .sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
+.sb__box--an { stroke: var(--aufg-antwort-a-1); stroke-width: 6; }
 .sb__n { fill: var(--aufg-gold-text); font-size: 78px; font-weight: 800; font-style: italic; }
 .sb__pille { fill: var(--aufg-gold-hinter); stroke: var(--aufg-gold-rand); stroke-width: 3; }
 .sb__schild { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; }

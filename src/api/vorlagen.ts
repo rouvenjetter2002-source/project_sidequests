@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsSchachtelMitmach, ErklaerungsVergleichMitmach, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsTermMitmach, ErklaerungsSchachtelMitmach, ErklaerungsVergleichMitmach, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -7172,6 +7172,84 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     z++
     if (z % 3) continue
     nFrage(`schachtel-schwer-n-${k}-${r}-${n}`, 3, k, r, n, k + r + n)
+  }
+  return ergebnis
+}
+
+/** Term lesen (Lernziel tv-2-2): Das Kind liest und schreibt Terme wie 3n und 3n+2.
+ *  Leicht: Schachteln, Term wie 3n. Mittel: Schachteln und einzelne Stifte, Term wie 2n+3. Schwer: nur der Term, die Bedeutung in Worten. */
+export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const mitmach: ErklaerungsTermMitmach[] = [
+    { beispiel: { k: 3, r: 2 }, frage: { k: 2, r: 3 } },
+    { beispiel: { k: 3, r: 2 }, frage: { k: 4, r: 1 } },
+    { beispiel: { k: 3, r: 2 }, frage: { k: 2, r: 4 } },
+  ]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    termMitmach: mitmach[v % 3],
+    schritte: [
+      { titel: 'Kurz schreiben', text: '3 Schachteln mit je n Stiften schreibt man kurz 3n.', bild: null },
+      { titel: 'Einzelne Stifte', text: 'Einzelne Stifte kommen mit + dazu: 3n+2.', bild: null },
+    ],
+    merkeTitel: 'Terme lesen',
+    merkeBild: null,
+    merke: '3n heisst 3 Schachteln mit je n Stiften. Einzelne Stifte kommen mit + dazu.',
+    kontrolle: null,
+  })
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const bau = (id: string, schw: Schwierigkeit, frage: string, k: number, r: number | null, optionen: { text: string; feedback: string }[], hinweise: string[], v: number) => {
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id,
+      vorlage: 'term-lesen',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((a) => a === optionen[0]),
+      mischen: false,
+      ...(r === null ? {} : { schachtelBild: { anzahl: k, ...(r > 0 ? { lose: r } : {}) } }),
+      hinweise,
+      erklaerung: erklaerung(v),
+    })
+  }
+  const vorsatz = 'Das n ist die Zahl der Stifte in einer Schachtel.'
+  // leicht: nur Schachteln
+  const leichtFragen = ['Wie schreibt man die Stifte in allen Schachteln kurz?', 'Welcher Term passt zu allen Stiften?', 'Wie viele Stifte sind es zusammen? Schreibe es als Term.']
+  for (let k = 2; k <= 5; k++) leichtFragen.forEach((f, t) => {
+    bau(`term-lesen-leicht-${k}-${t + 1}`, 1, `${vorsatz} ${f}`, k, 0, [
+      { text: `${k}n`, feedback: `${k} Schachteln mit je n Stiften: ${k}n.` },
+      { text: `n+${k}`, feedback: `n+${k} wären eine Schachtel und ${k} einzelne Stifte. Hier sind es ${k} Schachteln.` },
+      { text: `n−${k}`, feedback: 'Es wird nichts weggenommen. Alle Stifte werden zusammengezählt.' },
+      { text: `${k}n+${k}`, feedback: 'Hier liegen keine einzelnen Stifte. Es gibt nur Schachteln.' },
+      { text: `${k + 1}n`, feedback: `Zähle die Schachteln: Es sind ${k}, nicht ${k + 1}.` },
+    ], ['Zähle die Schachteln. Das ist die Zahl vor dem n.', 'In jeder Schachtel liegen n Stifte.', `Bei ${k} Schachteln: ${Array(k).fill('n').join('+')}.`], k + t)
+  })
+  // mittel: Schachteln und einzelne Stifte
+  const mittelFragen = ['Welcher Term passt zu allen Stiften?', 'Wie schreibt man alle Stifte zusammen kurz?']
+  for (let k = 2; k <= 4; k++) for (let r = 1; r <= 5; r++) mittelFragen.forEach((f, t) => {
+    if (k === r) return
+    bau(`term-lesen-mittel-${k}-${r}-${t + 1}`, 2, `${vorsatz} ${f}`, k, r, [
+      { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${r} einzelne Stifte: +${r}.` },
+      { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k} Schachteln, nicht ${r}.` },
+      { text: `${k + r}n`, feedback: `${k + r}n wären ${k + r} Schachteln. Die ${r} einzelnen Stifte liegen nicht in Schachteln.` },
+      { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${k} Schachteln.` },
+      { text: `${k * r}n`, feedback: 'Die einzelnen Stifte werden nicht mit n verrechnet. Sie kommen nur dazu.' },
+    ], ['Zähle zuerst die Schachteln. Das ist die Zahl vor dem n.', 'Einzelne Stifte kommen mit + dazu.', `${k} Schachteln: ${k}n. Dazu ${r} einzelne Stifte.`], k + r + t)
+  })
+  // schwer: nur der Term, die Bedeutung in Worten
+  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) {
+    if (k === r) continue
+    const richtig = `${k} Schachteln mit je n Stiften und ${r} einzelne${r === 1 ? 'r' : ''} Stift${r === 1 ? '' : 'e'}`
+    bau(`term-lesen-schwer-${k}-${r}`, 3, `${vorsatz} Was bedeutet ${k}n+${r}?`, k, null, [
+      { text: richtig, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${r} einzelne Stifte dazu.` },
+      { text: `${k} Schachteln und n einzelne Stifte`, feedback: 'Das n steht für die Stifte in einer Schachtel. Die einzelnen Stifte zählen die Zahl nach dem +.' },
+      { text: `n Schachteln mit je ${k} Stiften und ${r} einzelne`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}. In jeder liegen n Stifte.` },
+      { text: `${k + r} Schachteln mit je n Stiften`, feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
+      { text: `${k} Schachteln mit je n+${r} Stiften`, feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
+    ], ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n: ${k} Schachteln mit je n Stiften.`], k * 7 + r)
   }
   return ergebnis
 }

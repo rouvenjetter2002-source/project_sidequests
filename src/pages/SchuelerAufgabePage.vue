@@ -1265,6 +1265,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
 
+      <SchachtelBild v-if="aufgabe.schachtelBild && !aufgabe.zahl" :anzahl="aufgabe.schachtelBild.anzahl" :lose="aufgabe.schachtelBild.lose" still class="wahl-folge" />
       <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
 
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
