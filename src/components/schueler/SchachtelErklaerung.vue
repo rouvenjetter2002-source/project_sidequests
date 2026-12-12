@@ -46,13 +46,13 @@ const fehlerText = computed(() => (aktuell.value.fertig === 'offen' ? aktuell.va
 const titel = computed(() => (['n ist eine Zahl', 'n kann sich ändern', 'Jetzt du!'])[schritt.value])
 const satz = computed(() => {
   const { beispiel: b, frage: f } = d.value
-  if (schritt.value === 0) return geloest.value ? `Es gilt n = ${b.n1}. Also liegen ${b.n1} Stifte in der Schachtel.` : `In der Schachtel liegen n Stifte. Auf dem Zettel steht n = ${b.n1}. Wie viele Stifte liegen in der Schachtel?`
-  if (schritt.value === 1) return geloest.value ? `Jetzt gilt n = ${b.n2}. Die Schachtel heisst immer noch n.` : `Der Zettel wechselt: Jetzt steht n = ${b.n2} darauf. Wie viele Stifte liegen jetzt in der Schachtel?`
+  if (schritt.value === 0) return geloest.value ? `Es gilt n = ${b.n1}. Also liegen ${b.n1} Stifte in der Schachtel.` : `In der Schachtel liegen n Stifte. Auf dem Zettel steht n = ${b.n1}. Wie viele Stifte liegen drin?`
+  if (schritt.value === 1) return geloest.value ? `Jetzt gilt n = ${b.n2}. Die Schachtel heisst immer noch n.` : `Jetzt steht n = ${b.n2} auf dem Zettel. Wie viele Stifte liegen jetzt drin?`
   const T = f.k * f.n
-  return geloest.value ? `${T} : ${f.k} = ${f.n}. Also ist n = ${f.n}.` : `${f.k} Schachteln haben je n Stifte. Zusammen sind es ${T} Stifte. Wie gross ist n?`
+  return geloest.value ? `${T} : ${f.k} = ${f.n}. Also ist n = ${f.n}.` : `Hier stehen ${f.k} Schachteln. In jeder liegen n Stifte. Zusammen sind es ${T} Stifte. Wie viele Stifte liegen in 1 Schachtel?`
 })
 const aufforderung = 'Trage die Zahl ein und tippe auf «Prüfen».'
-const etikett = computed(() => (schritt.value === 2 ? 'n =' : 'Stifte:'))
+const etikett = 'Stifte:'
 const anzahl = computed(() => (schritt.value === 2 ? d.value.frage.k : 1))
 const zettel = computed(() => {
   const b = d.value.beispiel

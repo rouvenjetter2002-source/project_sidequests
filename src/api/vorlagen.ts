@@ -7081,7 +7081,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
     schachtelMitmach: mitmach(v),
     schritte: [
-      { titel: 'n ist eine Zahl', text: 'Auf dem Zettel steht, welche Zahl n gerade ist.', bild: null },
+      { titel: 'n ist eine Zahl', text: 'Auf dem Zettel steht, welche Zahl n ist.', bild: null },
       { titel: 'n kann sich ändern', text: 'Morgen kann auf dem Zettel eine andere Zahl stehen.', bild: null },
     ],
     merkeTitel: 'Ein Buchstabe steht für eine Zahl',
@@ -7089,9 +7089,9 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     merke: 'n ist eine Zahl. Sie kann sich ändern. Der Zettel sagt, welche gerade gilt.',
     kontrolle: null,
   })
-  const tage = ['Heute', 'Jetzt', 'Diese Woche']
+  const dinge = ['Stifte', 'Murmeln', 'Bonbons']
   // leicht: eine Schachtel, ein Zettel
-  for (let n = 2; n <= 9; n++) tage.forEach((tag, t) => {
+  for (let n = 2; n <= 9; n++) dinge.forEach((ding, t) => {
     const v = (n + t) % 3
     ergebnis.push(schwerZahl({
       id: `schachtel-leicht-${n}-${t + 1}`,
@@ -7099,17 +7099,17 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw: 1,
       themaId,
       stufe,
-      frage: `In jeder Schachtel liegen n Stifte. ${tag} ist n = ${n}. Wie viele Stifte liegen in 1 Schachtel?`,
-      etikett: 'Stifte:',
-      schachtel: { anzahl: 1, zettel: [{ text: `${tag}: n = ${n}` }] },
+      frage: `In der Schachtel liegen n ${ding}. Auf dem Zettel steht n = ${n}. Wie viele ${ding} liegen in der Schachtel?`,
+      etikett: `${ding}:`,
+      schachtel: { anzahl: 1, zettel: [{ text: `n = ${n}` }] },
       wert: n,
       fehler: [
-        { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte in der Schachtel.' },
+        { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht ist, was in der Schachtel liegt.' },
         { wert: n + 1, text: `Auf dem Zettel steht n = ${n}.` },
         { wert: n - 1, text: `Auf dem Zettel steht n = ${n}.` },
       ],
-      weg: `In der Schachtel liegen n Stifte. Es gilt n = ${n}. Also sind es ${n} Stifte.`,
-      hinweise: ['n ist die Zahl der Stifte in einer Schachtel.', 'Lies auf dem Zettel, welche Zahl n ist.', `n = ${n}. In einer Schachtel liegen n Stifte.`],
+      weg: `Auf dem Zettel steht n = ${n}. Also liegen ${n} ${ding} in der Schachtel.`,
+      hinweise: [`n ist die Zahl der ${ding} in der Schachtel.`, 'Lies auf dem Zettel, welche Zahl n ist.', `Auf dem Zettel steht n = ${n}.`],
       erklaerung: erklaerung(v),
     }))
   })
@@ -7125,17 +7125,17 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw: 2,
       themaId,
       stufe,
-      frage: `In jeder Schachtel liegen n Stifte. Gestern war n = ${a}. Morgen ist n = ${b}. Wie viele Stifte liegen morgen in 1 Schachtel?`,
+      frage: `In der Schachtel liegen n Stifte. Gestern war n = ${a}. Heute ist n = ${b}. Wie viele Stifte liegen heute in der Schachtel?`,
       etikett: 'Stifte:',
-      schachtel: { anzahl: 1, zettel: [{ text: `Gestern: n = ${a}`, grau: true }, { text: `Morgen: n = ${b}` }] },
+      schachtel: { anzahl: 1, zettel: [{ text: `Gestern: n = ${a}`, grau: true }, { text: `Heute: n = ${b}` }] },
       wert: b,
       fehler: [
-        { wert: a, text: `Das war gestern. Morgen gilt n = ${b}.` },
-        { wert: a + b, text: 'Das sind beide Tage zusammen. Gefragt ist nur morgen.' },
+        { wert: a, text: `Das war gestern. Heute gilt n = ${b}.` },
+        { wert: a + b, text: 'Das sind beide Tage zusammen. Gefragt ist nur heute.' },
         { wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte in der Schachtel.' },
       ],
-      weg: `Morgen gilt n = ${b}. Also liegen ${b} Stifte in der Schachtel.`,
-      hinweise: ['Der Zettel zeigt zwei Tage. Welcher Tag ist gefragt?', 'Gestern zählt nicht mehr. Lies den Zettel für morgen.', `Morgen ist n = ${b}.`],
+      weg: `Heute gilt n = ${b}. Also liegen ${b} Stifte in der Schachtel.`,
+      hinweise: ['Der Zettel zeigt zwei Tage. Welcher Tag ist gefragt?', 'Gestern zählt nicht mehr. Lies den Zettel für heute.', `Heute ist n = ${b}.`],
       erklaerung: erklaerung(a + b),
     }))
   }
@@ -7149,18 +7149,18 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw: 3,
       themaId,
       stufe,
-      frage: `Auf dem Tisch stehen ${k} Schachteln mit je n Stiften. Es liegen ${gesamt} Stifte auf dem Tisch. Wie gross ist n?`,
-      etikett: 'n =',
+      frage: `Hier stehen ${k} Schachteln. In jeder liegen n Stifte. Zusammen sind es ${gesamt} Stifte. Wie viele Stifte liegen in 1 Schachtel?`,
+      etikett: 'Stifte:',
       schachtel: { anzahl: k, zettel: [] },
       wert: n,
       fehler: [
         { wert: gesamt, text: `${gesamt} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` },
         { wert: gesamt - k, text: `Verteile die ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k}.` },
-        { wert: k, text: `${k} ist die Anzahl der Schachteln. Gesucht sind die Stifte in einer Schachtel.` },
+        { wert: k, text: `${k} ist die Anzahl der Schachteln. Gesucht sind die Stifte in 1 Schachtel.` },
         { wert: gesamt + k, text: `Verteile die ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k}.` },
       ],
-      weg: `${k} Schachteln mit je n Stiften sind ${gesamt} Stifte. ${gesamt} : ${k} = ${n}. Also ist n = ${n}.`,
-      hinweise: [`Alle ${k} Schachteln enthalten gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+      weg: `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}.`,
+      hinweise: [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
       erklaerung: erklaerung(k + n),
     }))
   }
