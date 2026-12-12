@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { bewegungAus } from '../composables/bewegung'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
@@ -1052,10 +1052,28 @@ const hinweisFaktor = (t: string) => {
   const n = klartext(t).length
   return n <= 90 ? 1 : n <= 140 ? 0.88 : n <= 190 ? 0.78 : 0.7
 }
-const antwortFaktor = (t: string) => {
-  const n = klartext(t).length
-  return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
+/** Der Text einer Antwort passt immer in die Kachel: Ist er zu lang, wird die Schrift kleiner (er darf auch umbrechen). */
+function textAnpassen() {
+  document.querySelectorAll<HTMLElement>('.antworten:not(.antworten--bilder) .antwort').forEach((knopf) => {
+    const t = knopf.querySelector<HTMLElement>('.antwort__text:not(.antwort__beschriftung)')
+    if (!t) return
+    let groesse = 1
+    t.style.fontSize = '1em'
+    const platzH = knopf.clientHeight - 10
+    while (groesse > 0.5 && (t.offsetHeight > platzH || t.scrollWidth > t.clientWidth + 1)) {
+      groesse -= 0.04
+      t.style.fontSize = `${groesse.toFixed(2)}em`
+    }
+  })
 }
+const textAnpassenSpaeter = () => nextTick(textAnpassen)
+onMounted(() => {
+  textAnpassenSpaeter()
+  window.addEventListener('resize', textAnpassen)
+  document.fonts?.ready.then(textAnpassen)
+})
+onUpdated(textAnpassenSpaeter)
+onBeforeUnmount(() => window.removeEventListener('resize', textAnpassen))
 
 async function verstanden() {
   const r = runde.value
@@ -1236,7 +1254,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
             <img v-if="antwort.svg" class="antwort__bild" :src="svgUrl(antwort.svg)" :alt="antwort.alt ?? ''" />
             <span v-if="antwort.svg && antwort.text" class="antwort__text antwort__beschriftung"><BruchText :text="antwort.text" /></span>
-            <span v-else-if="!antwort.svg" class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
+            <span v-else-if="!antwort.svg" class="antwort__text"><BruchText :text="antwort.text" /></span>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -1602,7 +1620,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   background: var(--aufg-buchstabe-flaeche);
   color: var(--bu);
 }
-.antwort__text { display: inline-flex; align-items: center; }
+.antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .marke {
   position: absolute;
   right: 16px;

@@ -12,12 +12,11 @@ describe('Regel auswählen (regel-waehlen)', () => {
       expect(a.ohneLevel, a.id).toBeUndefined()
     }
   })
-  it('Erklärungskarten haben 4 verschiedene Antworten', () => {
+  it('Erklärung zum Mitmachen: andere Form für «Jetzt du!», keine Auswahlkarten', () => {
     for (const a of liste) {
-      for (const k of a.erklaerung.wahlMitmach!.karten) {
-        expect(k.richtig, a.id).toBeGreaterThanOrEqual(0)
-        expect(new Set(k.optionen).size, a.id).toBe(4)
-      }
+      const m = a.erklaerung.hoelzchenRegelMitmach!
+      expect(m.frage.form, a.id).not.toBe(m.form)
+      expect(a.erklaerung.wahlMitmach, a.id).toBeUndefined()
     }
   })
 })
