@@ -4,7 +4,7 @@
    Einen Check-In gibt es nicht mehr. Der Stand wird gespeichert. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach, farbKlasse, farbStil } from '../api'
+import { api, protokollMelden, kontrollEintraege, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { rueckblickVon } from '../api'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import CheckInFrageFeld from '../components/schueler/CheckInFrageFeld.vue'
@@ -224,6 +224,10 @@ async function kAbschliessen() {
   const ergebnis: Record<string, 'gut' | 'fast' | 'noch'> = {}
   for (const [id, e] of Object.entries(zahlen)) ergebnis[id] = e.richtig === e.gesamt ? 'gut' : e.richtig >= Math.ceil((e.gesamt * 2) / 3) ? 'fast' : 'noch'
   kWarnung.value = false
+  /* «Aufgaben anschauen»: die falschen Fragen für die Lehrperson merken */
+  if (lektion.value && !lehrpersonModus.value) {
+    for (const p of kontrollEintraege(lektion.value.fachId, lektion.value.id, rueckblick)) protokollMelden(testSchuelerId.value, p)
+  }
   /* Zweiter Versuch: was vorher «gut» war, bleibt «gut» */
   const gesamt = lauf.value?.kontrolleZiele ? { ...(lauf.value.kontrolleErgebnis ?? {}), ...ergebnis } : ergebnis
   await speichern({ kontrolleErgebnis: gesamt, kontrolleZahlen: zahlen, kontrolleAntworten: kAntworten.value, kontrolleRueckblick: rueckblick, kontrolleLaeuft: false, kontrolleGeuebt: [] })

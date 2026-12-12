@@ -2,7 +2,7 @@
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, protokollMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -263,6 +263,7 @@ function legenSetzen(i: number, wert: boolean) {
 function pruefenLegen(quelle: HTMLElement | null) {
   const l = aufgabe.value?.legen
   if (!l || phase.value !== 'frage' || gelegtAnzahl.value === 0) return
+  merke()
   const plaetze = hoelzchenPlaetze(l.form, l.n + 1)
   const fehlt = plaetze.filter((p, i) => p.fig <= l.n && !gelegt.value[i]).length
   const zuViel = plaetze.filter((p, i) => p.fig > l.n && gelegt.value[i]).length
@@ -317,7 +318,7 @@ const hinweisWarnung = ref(false)
 /* Vorschau im Editor der Lehrperson: genau diese Seite, aber mit einer einzigen Aufgabe aus dem Editor.
    Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
 const vorschau = computed(() => route.meta.vorschau === true)
-interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe'] }
+interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe']; stand?: Record<string, unknown>; hinweise?: number }
 const vorschauDaten = ref<VorschauDaten | null>(null)
 function vorschauRunde(d: VorschauDaten): Runde {
   return {
@@ -331,7 +332,7 @@ function vorschauNachricht(e: MessageEvent) {
   if (e.origin !== window.location.origin || e.source !== window.parent) return
   const d = e.data as { typ?: string } & Partial<VorschauDaten>
   if (d?.typ !== 'sidequests-vorschau' || !d.aufgabe) return
-  vorschauDaten.value = { aufgabe: d.aufgabe, fachName: d.fachName ?? '', themaName: d.themaName ?? '', farbe: d.farbe ?? 'mathe' }
+  vorschauDaten.value = { aufgabe: d.aufgabe, fachName: d.fachName ?? '', themaName: d.themaName ?? '', farbe: d.farbe ?? 'mathe', stand: d.stand, hinweise: d.hinweise }
   void laden()
 }
 onMounted(() => {
@@ -405,6 +406,7 @@ async function laden() {
   hinweiseRunde.value = 0
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  if (vorschau.value && vorschauDaten.value) standZeigen(vorschauDaten.value)
   if (duell.value) duellCountdown()
   if (duell.value && liveId.value) liveBeat = window.setInterval(liveSende, 10000)
 }
@@ -447,7 +449,86 @@ function neueAufgabe() {
   eingabeFrei.value = ''
   feldFrei.value = ''
   freiMeldung.value = ''
+  versuche = []
+  aufgabeSeit = Date.now()
 }
+
+/* ---------- «Aufgaben anschauen»: jeden Versuch merken ---------- */
+let versuche: Versuch[] = []
+let aufgabeSeit = Date.now()
+/* Alle Eingaben und Markierungen der Seite: damit zeigt die Lehrer-Ansicht genau, was das Kind sah */
+const eingaben = { eingabeZaehler, eingabeNenner, ein4, gefaerbt, gelegt, tabEin, strahlWahl, ordnenWahl, eingabeZahl, eingabeFrei, fehlEin, fehlTeil }
+const marken = { feldZ, feldN, feld4, feldZahl, feldFrei, tabMarken, ordnenMarken, gelegtFalsch, fehlMarken, versuch }
+const kopie = (teile: Record<string, { value: unknown }>): Record<string, unknown> =>
+  JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(teile).map(([k, r]) => [k, r.value ?? null]))))
+
+/** Was das Kind gerade eingegeben hat, als Text */
+function antwortText(): string {
+  const a = aufgabe.value
+  if (!a) return ''
+  if (a.eingabe) return `${eingabeZaehler.value || '?'}/${eingabeNenner.value || '?'}`
+  if (a.eingabe2) return `${ein4.value[0]}/${ein4.value[1]} und ${ein4.value[2]}/${ein4.value[3]}`
+  if (a.faerben) return `${gefaerbtAnzahl.value} von ${a.faerben.n} Teilen gefärbt`
+  if (a.legen) return `${gelegtAnzahl.value} Hölzchen gelegt`
+  if (a.tabelle) return `Tabelle: ${a.tabelle.figuren.map((f, i) => `Figur ${f}: ${a.tabelle?.gegeben[i] ? a.tabelle.werte[i] : tabEin.value[i] || '?'}`).join(', ')}`
+  if (a.tabelleFehler) return fehlEin.value
+  if (a.strahl) return `${strahlWahl.value}/${a.strahl.n}`
+  if (a.ordnen) return ordnenWahl.value.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
+  if (a.zahl) return eingabeZahl.value
+  if (a.freieZahl) return eingabeFrei.value
+  const gewaehlteAntwort = gewaehlt.value === null ? undefined : a.antworten[gewaehlt.value]
+  return gewaehlteAntwort ? klartext(gewaehlteAntwort.text || gewaehlteAntwort.alt || '') : ''
+}
+
+/** Beim Prüfen aufrufen, bevor die Seite die Eingabe überschreibt */
+function merke(text?: string, art?: Record<string, unknown>) {
+  if (vorschau.value) return
+  const eintrag: Versuch = { text: text ?? antwortText(), stand: { ...kopie(eingaben), ...(art ? { art } : {}) } }
+  versuche.push(eintrag)
+  /* Gibt es noch einen Versuch, gehören auch die roten Markierungen und der Hinweis zum Fehler dazu */
+  void nextTick(() => {
+    if (phase.value === 'frage') eintrag.stand = { ...eintrag.stand, ...kopie(marken), rueck: versuchRueck.value, offen: true }
+  })
+}
+
+/** Nach der letzten Antwort: nur speichern, wenn es nicht auf Anhieb und ohne Hinweis ging */
+function protokollieren(a: Aufgabe, richtig: boolean) {
+  if (vorschau.value || duell.value || lehrpersonModus.value) return
+  if (richtig && versuch.value === 0 && hinweiseDa.value === 0) return
+  if (versuche.length === 0) merke()
+  const letzter = versuche[versuche.length - 1] as Versuch
+  letzter.stand = { ...letzter.stand, ...kopie(marken), gewaehlt: gewaehlt.value, rueck: versuchRueck.value || klartext(a.antworten[gewaehlt.value ?? -1]?.feedback ?? '') }
+  protokollMelden(testSchuelerId.value, {
+    art: 'solo',
+    fach: fachId.value,
+    thema: themaId.value,
+    aufgabe: a,
+    versuche,
+    hinweise: hinweiseDa.value,
+    sekunden: (Date.now() - aufgabeSeit) / 1000,
+    ergebnis: !richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'hinweis',
+  })
+}
+
+/** Lehrer-Ansicht: so zeigen, wie es beim Kind nach dem Antworten aussah */
+function standZeigen(d: VorschauDaten) {
+  if (!d.stand) return
+  for (const [name, r] of Object.entries({ ...eingaben, ...marken })) {
+    const wert = d.stand[name]
+    if (wert !== undefined) (r as { value: unknown }).value = name === 'gelegtFalsch' && wert === null ? undefined : wert
+  }
+  gewaehlt.value = typeof d.stand.gewaehlt === 'number' ? d.stand.gewaehlt : null
+  versuchRueck.value = String(d.stand.rueck ?? '')
+  hinweiseDa.value = d.hinweise ?? 0
+  artStand.value = (d.stand.art as Record<string, unknown> | undefined) ?? null
+  artStandNr.value += 1
+  /* «offen»: nach einem ersten Fehler wartet die Aufgabe noch auf den zweiten Versuch */
+  if (d.stand.offen) return
+  verlauf.value = [gewaehlt.value !== d.aufgabe.richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'richtig']
+  phase.value = 'antwort'
+}
+const artStand = ref<Record<string, unknown> | null>(null)
+const artStandNr = ref(0)
 
 /** Nur Ziffern, höchstens 2 Stellen */
 function nurZiffern(e: Event, welche: 'z' | 'n') {
@@ -477,6 +558,7 @@ function pruefenZwei(quelle: HTMLElement | null) {
   const a = aufgabe.value
   const e = a?.eingabe2
   if (!a || !e || phase.value !== 'frage' || !eingabeBereit.value) return
+  merke()
   const [z1, n1, z2, n2] = ein4.value.map(Number)
   const gleichwertig = (z: number, n: number, ur: { z: number; n: number }) => z > 0 && n > 0 && z * ur.n === ur.z * n
   const getauscht = (z: number, n: number, richtigZ: number) => z === e.nenner && n === richtigZ
@@ -511,6 +593,7 @@ function pruefen(quelle: HTMLElement | null) {
   const a = aufgabe.value
   const ein = a?.eingabe
   if (!a || !ein || phase.value !== 'frage' || !eingabeBereit.value) return
+  merke()
   const z = Number(eingabeZaehler.value)
   const n = Number(eingabeNenner.value)
   const ganzFalsch = (z === ein.nenner && n === ein.zaehler) || (z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n && !(z === ein.zaehler))
@@ -540,6 +623,7 @@ function pruefen(quelle: HTMLElement | null) {
 function pruefenFaerben(quelle: HTMLElement | null) {
   const f = aufgabe.value?.faerben
   if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === 0) return
+  merke()
   const ist = gefaerbtAnzahl.value
   if (ist === f.k) {
     antworten(0, quelle)
@@ -566,6 +650,7 @@ function pruefenFaerben(quelle: HTMLElement | null) {
 function pruefenStrahl(quelle: HTMLElement | null) {
   const st = aufgabe.value?.strahl
   if (!st || phase.value !== 'frage' || strahlWahl.value === null) return
+  merke()
   if (strahlWahl.value === st.z) {
     antworten(0, quelle)
     return
@@ -605,6 +690,7 @@ function tabelleTippen(i: number, text: string) {
 function pruefenTabelle(quelle: HTMLElement | null) {
   const t = aufgabe.value?.tabelle
   if (!t || phase.value !== 'frage' || !tabBereit.value) return
+  merke()
   const falsch = t.figuren.map((_, i) => !t.gegeben[i] && Number(tabEin.value[i]) !== t.werte[i])
   tabMarken.value = t.figuren.map((_, i) => (t.gegeben[i] ? '' : falsch[i] ? 'falsch' : 'richtig'))
   const erste = falsch.indexOf(true)
@@ -631,6 +717,7 @@ function fehlerTippen(i: number) {
     versuchRueck.value = ''
     return
   }
+  merke(`Figur ${f} angetippt`)
   const dav = i > 0 ? t.angezeigt[i - 1] : null
   const nachFehler = i > t.fehler
   const text = i === 0
@@ -659,6 +746,7 @@ function fehlerEingabe(text: string) {
 function pruefenFehler(quelle: HTMLElement | null) {
   const t = aufgabe.value?.tabelleFehler
   if (!t || phase.value !== 'frage' || fehlTeil.value !== 2 || fehlEin.value === '') return
+  merke()
   const v = Number(fehlEin.value)
   const k = t.fehler
   const setze = (m: 'richtig' | 'falsch') => { fehlMarken.value = fehlMarken.value.map((x, j) => (j === k ? m : x)) }
@@ -688,8 +776,9 @@ function pruefenFehler(quelle: HTMLElement | null) {
 }
 
 /** Eine der 8 weiteren Aufgabenarten wurde geprüft (nur ein Versuch) */
-function eigeneAbgabe(res: Pruefung) {
+function eigeneAbgabe(res: Pruefung, gegeben = '', stand?: Record<string, unknown>) {
   if (phase.value !== 'frage') return
+  merke(gegeben, stand)
   versuchRueck.value = res.rueck
   antworten(res.richtig ? 0 : 1, document.querySelector<HTMLElement>('.karte'))
 }
@@ -707,6 +796,7 @@ function pruefenFrei(quelle: HTMLElement | null) {
     freiMeldung.value = 'Bitte gib eine Zahl ein.'
     return
   }
+  merke()
   if (zahlStimmt(n, fz.wert, fz.toleranz)) {
     feldFrei.value = 'richtig'
     antworten(0, quelle)
@@ -721,6 +811,7 @@ function pruefenFrei(quelle: HTMLElement | null) {
 function pruefenZahl(quelle: HTMLElement | null) {
   const zl = aufgabe.value?.zahl
   if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
+  merke()
   const w = Number(eingabeZahl.value)
   if (w === zl.wert) {
     feldZahl.value = 'richtig'
@@ -740,6 +831,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
 function pruefenOrdnen(quelle: HTMLElement | null) {
   const o = aufgabe.value?.ordnen
   if (!o || phase.value !== 'frage' || ordnenWahl.value.length !== o.karten.length || ordnenWahl.value.includes(-1)) return
+  merke()
   const marken = ordnenWahl.value.map((k, p) => k === o.reihenfolge[p])
   if (marken.every(Boolean)) {
     antworten(0, quelle)
@@ -903,6 +995,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   nextTick(() => {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
+  protokollieren(a, richtig)
   const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
   if (richtig) {
     muenzenFliegen(quelle, coins)
@@ -1269,7 +1362,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
 
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
-        <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+        <ArtAufgabe :key="`${aufgabe.id}-${nr}-${artStandNr}`" :art="aufgabe.eigeneArt.art" :stand="artStand" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
       </div>
 
       <div v-else-if="aufgabe.tabelleFehler" class="eingabe eingabe--tabelle">
@@ -1454,7 +1547,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ punkteDiesmal }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen

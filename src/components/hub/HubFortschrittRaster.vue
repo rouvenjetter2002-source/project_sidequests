@@ -252,8 +252,14 @@ function kopfTitel(s: RasterSpalte): string {
   return 'Üben: Stufe und letzte Runde'
 }
 
-function zumKind(kindId: string) {
-  void router.push(`/lehrperson/klasse/${props.klasse.id}/kind/${kindId}`)
+/** Ein rotes oder oranges Kästchen führt direkt zu den nicht gelösten Aufgaben, sonst zur Seite des Kindes */
+function zumKind(kindId: string, spalte?: RasterSpalte, art?: string) {
+  const ziel = `/lehrperson/klasse/${props.klasse.id}/kind/${kindId}`
+  if (spalte && (spalte.art === 'solo' || spalte.art === 'kontrolle') && (art === 'hilfe' || art === 'mittel')) {
+    void router.push({ path: ziel, query: { reiter: 'aufgaben', art: spalte.art, thema: spalte.art === 'solo' ? spalte.thema.id : spalte.lektion.id } })
+    return
+  }
+  void router.push(ziel)
 }
 
 /* Info beim Darüberfahren: ein ganzer Satz über dem Kästchen */
@@ -380,7 +386,7 @@ function tippWeg() {
                   @focus="tippZeigen(z.satz, $event)"
                   @mouseleave="tippWeg"
                   @blur="tippWeg"
-                  @click="zumKind(k.id)"
+                  @click="zumKind(k.id, spalten[i]?.s, z.art)"
                 >
                   <span v-if="z.oben" class="zelle__oben">{{ z.oben }}</span>
                   <span v-if="z.sterne !== undefined" class="zelle__sterne" aria-hidden="true">{{ z.sterne > 0 ? '★'.repeat(Math.min(z.sterne, 7)) : '★' }}</span>

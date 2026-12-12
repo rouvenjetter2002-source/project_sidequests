@@ -6,6 +6,7 @@
     Coins und Käufe rechnet die Datenbank selbst; der Lernstand wird nach jeder Änderung gespeichert.
   Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
+import { protokollSenden, type ProtokollNeu } from './protokoll'
 import type { Api } from './index'
 import type { LektionLauf } from './types'
 import { supabase } from './supabase'
@@ -36,6 +37,11 @@ import { GRUNDKURSE } from './hubKurse'
 import { ranglistenEintraege, type RanglistenRohZeile } from './hubRangliste'
 
 export { ECHTES_KIND_ID }
+
+/** «Aufgaben anschauen»: nur für das echte, verbundene Kind; ein Fehler stört das Kind nicht */
+export function protokollMelden(schuelerId: string, p: ProtokollNeu): void {
+  if (verbundenMit !== null && schuelerId === ECHTES_KIND_ID) void protokollSenden(p).catch(() => undefined)
+}
 
 /** Kennung des verbundenen Kindes (null = keines) */
 let verbundenMit: string | null = null
