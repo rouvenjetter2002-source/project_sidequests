@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -6735,10 +6735,11 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
 /* ---------- Schwere Aufgaben für Level 1 (Eingabe, ohne neues Bild) ---------- */
 
 /** Erklärung aus ein paar Textkarten (ohne Bild) und einem Merksatz */
-function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach, zwei?: ErklaerungsZweiAngabenMitmach): Aufgabe['erklaerung'] {
+function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach, zwei?: ErklaerungsZweiAngabenMitmach, mia?: ErklaerungsMiaMitmach): Aufgabe['erklaerung'] {
   return {
     ...(reihe ? { zahlenreiheMitmach: reihe } : {}),
     ...(zwei ? { zweiAngabenMitmach: zwei } : {}),
+    ...(mia ? { miaMitmach: mia } : {}),
     schritte: schritte.map((s) => ({ titel: s.titel, text: s.text, bild: null })),
     merkeTitel,
     merkeBild: null,
@@ -6900,6 +6901,9 @@ export function miaFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const z = hoelzchenZuwachs(form)
     const start = hoelzchenStart(form)
     const H = (n: number) => hoelzchenAnzahl(form, n)
+    const miaDaten = (f: HoelzchenForm, n: number) => ({ start: hoelzchenAnzahl(f, 1), z: hoelzchenZuwachs(f), n })
+    const bsp = form === 'quadrate' ? 'dreiecke' : 'quadrate'
+    const fr = form === 'treppe' ? 'zickzack' : 'treppe'
     for (const n of [5, 7, 9]) {
       for (const art of ['start', 'schritte'] as const) {
         if (art === 'start' && start === 0) continue
@@ -6911,7 +6915,8 @@ export function miaFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           schw: n === 5 ? 2 : 3,
           themaId,
           stufe,
-          frage: `Figur 1 hat ${H(1)} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu. Mia rechnet für Figur ${n}: ${rechnungMia}. Wie viele Hölzchen hat Figur ${n} wirklich?`,
+          frage: `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Mia rechnet für Figur ${n}: ${rechnungMia}. Das stimmt nicht. Wie viele Hölzchen hat Figur ${n} wirklich?`,
+          folge: { form, n, zeige: [1, 2, 3], zahlen: true },
           etikett: `Figur ${n}:`,
           wert: H(n),
           fehler: [
@@ -6928,7 +6933,7 @@ export function miaFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           erklaerung: textErklaerung('Fehler in einer Rechnung finden', [
             { titel: 'Schritte zählen', text: 'Von Figur 1 bis Figur n sind es n − 1 Schritte.' },
             { titel: 'Start nicht vergessen', text: 'Figur 1 hat schon Hölzchen. Zu ihnen kommen die Schritte dazu.' },
-          ], 'Hölzchen von Figur 1 plus Schritte mal Zuwachs.'),
+          ], 'Hölzchen von Figur 1 plus Schritte mal Zuwachs.', undefined, undefined, { beispiel: miaDaten(bsp, 4), frage: miaDaten(fr, 5 + (n % 2)) }),
         }))
       }
     }

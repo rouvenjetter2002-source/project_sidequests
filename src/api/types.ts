@@ -519,6 +519,12 @@ export interface ErklaerungsZweiAngabenMitmach {
   frage: { start: number; z: number; a: number; b: number; c: number }
 }
 
+/** Erklärung zum Mitmachen für «Mias Fehler»: start (Figur 1), z (Zuwachs), n (gesuchte Figur, höchstens 6) */
+export interface ErklaerungsMiaMitmach {
+  beispiel: { start: number; z: number; n: number }
+  frage: { start: number; z: number; n: number }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -564,6 +570,7 @@ export interface Erklaerung {
   zahlenreiheMitmach?: ErklaerungsZahlenreiheMitmach
   /** Mitmach-Erklärung «Zwei Angaben» */
   zweiAngabenMitmach?: ErklaerungsZweiAngabenMitmach
+  miaMitmach?: ErklaerungsMiaMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
