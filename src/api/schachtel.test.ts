@@ -26,15 +26,12 @@ describe('Schachtel mit n Stiften', () => {
   it('Stufe 1 hat immer ein Bild, Stufe 2 und 3 nie', () => {
     for (const a of liste) expect(!!a.zahl?.schachtel, a.id).toBe(a.schwierigkeit === 1)
   })
-  it('Aufgaben ohne Bild sagen nie «Hier stehen», Aufgaben mit Bild schon', () => {
-    for (const a of liste.filter((x) => x.zahl)) {
-      expect(/Hier stehen|Hier steht|Hier gilt|Heute gilt|Jetzt gilt/.test(a.vorsatz + ' ' + a.frage), a.id).toBe(!!a.zahl!.schachtel)
-    }
-  })
-  it('die Frage selbst ist kurz (höchstens 50 Zeichen), die Vorgeschichte steht im Vorsatz', () => {
+  it('Fragen sind kurz (höchstens 90 Zeichen, sonst wird die Schrift klein) und zeigen nie auf ein Bild, das es nicht gibt', () => {
     for (const a of liste) {
-      expect(a.frage.length, a.id).toBeLessThanOrEqual(50)
-      expect(a.vorsatz, a.id).toBeTruthy()
+      expect(a.frage.length, a.id).toBeLessThanOrEqual(90)
+      expect(/Hier |Heute gilt|Jetzt gilt/.test(a.frage), a.id).toBe(false)
+      expect(/ 0 /.test(a.frage), a.id).toBe(false)
+      if (!a.zahl?.schachtel && a.zahl) expect(a.frage, a.id).toMatch(/\d/)
     }
   })
   it('es gibt in Stufe 3 Eingabe- und Auswahlaufgaben, Auswahl hat 5 verschiedene Antworten und eine richtige', () => {
@@ -45,24 +42,30 @@ describe('Schachtel mit n Stiften', () => {
     for (const a of wahl) {
       expect(a.antworten.length, a.id).toBe(5)
       expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(5)
-      const k = Number((a.vorsatz + ' ' + a.frage).match(/In (\d+) gleich/)![1])
-      const r = Number((a.vorsatz + ' ' + a.frage).match(/und (\d+) einzelnen/)?.[1] ?? 0)
-      const gesamt = Number((a.vorsatz + ' ' + a.frage).match(/zusammen (\d+) Stifte/)![1])
+      const k = Number(a.frage.match(/In (\d+) Schachteln/)![1])
+      const r = Number(a.frage.match(/und (\d+) einzelnen/)?.[1] ?? 0)
+      const gesamt = Number(a.frage.match(/liegen (\d+) Stifte/)![1])
       const n = Number(a.antworten[a.richtig].text.replace('n = ', ''))
       expect(k * n + r, a.id).toBe(gesamt)
     }
   })
-  it('die Rechnung zum Fragetext stimmt', () => {
+  it('die Rechnung zum Fragetext oder Bild stimmt', () => {
     for (const a of liste.filter((x) => x.zahl)) {
       const z = a.zahl!
-      const k = Number((a.vorsatz + ' ' + a.frage).match(/(\d+) (?:gleich volle )?Schachtel/)![1])
-      const r = Number((a.vorsatz + ' ' + a.frage).match(/und (\d+) einzelne/)?.[1] ?? 0)
+      const bild = z.schachtel
+      if (bild) {
+        expect(bild.anzahl * bild.stifte! + (bild.lose ?? 0), a.id).toBe(z.wert)
+        continue
+      }
+      const k = Number(a.frage.match(/(\d+) Schachtel/)![1])
       if (z.etikett === 'n =') {
-        expect(k * z.wert + r, a.id).toBe(Number((a.vorsatz + ' ' + a.frage).match(/Zusammen sind es (\d+) Stifte/)![1]))
+        const r = Number(a.frage.match(/und (?:(\d+)|einem) einzelnen/)?.[1] ?? (/einem einzelnen/.test(a.frage) ? 1 : 0))
+        expect(k * z.wert + r, a.id).toBe(Number(a.frage.match(/liegen (\d+) Stifte/)![1]))
       } else if (a.id.includes('-weg-')) {
-        expect(k * Number((a.vorsatz + ' ' + a.frage).match(/n = (\d+)/)![1]) - Number((a.vorsatz + ' ' + a.frage).match(/werden (\d+) Stifte verschenkt/)![1]), a.id).toBe(z.wert)
+        expect(k * Number(a.frage.match(/n = (\d+)/)![1]) - Number(a.frage.match(/verschenkt (\d+) Stifte/)![1]), a.id).toBe(z.wert)
       } else {
-        expect(Number((a.vorsatz + ' ' + a.frage).match(/n = (\d+)/)![1]) * k + r, a.id).toBe(z.wert)
+        const r = /und 1 einzelnen Stift/.test(a.frage) ? 1 : Number(a.frage.match(/und (\d+) einzelne/)?.[1] ?? 0)
+        expect(Number(a.frage.match(/n = (\d+)/)![1]) * k + r, a.id).toBe(z.wert)
       }
     }
   })

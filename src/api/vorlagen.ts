@@ -7070,13 +7070,6 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 /* ---------- Level 2 «Buchstaben statt Zahlen» ---------- */
 
-/** Trennt eine lange Aufgabe in Vorgeschichte (oben, kleiner) und die kurze Frage (gross, wie bei den Brüchen) */
-function teileFrage(a: Aufgabe): Aufgabe {
-  const i = a.frage.lastIndexOf('. ')
-  if (i < 0) return a
-  return { ...a, vorsatz: a.frage.slice(0, i + 1), frage: a.frage.slice(i + 2) }
-}
-
 /** Schachtel mit n Stiften (Lernziel tv-2-1): n ist die Zahl der Stifte in einer Schachtel. Das Kind tippt eine Zahl.
  *  Leicht: Schild «n = 4», 1 Schachtel. Mittel: Schild «n = 4», 2 Schachteln. Schwer: aus der Gesamtzahl auf n schliessen. */
 export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -7097,16 +7090,12 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     merke: 'Das n ist eine Zahl. Sie steht für die Stifte in einer Schachtel.',
     kontrolle: null,
   })
-  const ding = 'Stifte'
   /** Aufgaben ohne Bild sagen nie «Hier stehen …», sondern nennen eine Person */
   const namenOhneBild = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
-  const satz = (d: string) => `Das n ist die Zahl der ${d} in einer Schachtel.`
   /** Eine Aufgabe, die nach der Gesamtzahl fragt (n ist gegeben): k Schachteln und r einzelne Stifte */
-  const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, einleitung: string, v: number, bild = true) => {
+  const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number, bild = true) => {
     const wert = k * n + r
-    const einzeln = r > 0 ? ` und ${r} einzelne${r === 1 ? 'r' : ''} Stift${r === 1 ? '' : 'e'}` : ''
     const wo = k === 1 && r === 0 ? 'in der Schachtel' : 'zusammen'
-    const stehen = k === 1 ? 'Hier steht 1 Schachtel' : `Hier stehen ${k} Schachteln`
     ergebnis.push(schwerZahl({
       id,
       vorlage: 'schachtel',
@@ -7114,8 +7103,8 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       themaId,
       stufe,
       frage: bild
-        ? `${satz(ding)} ${einleitung} n = ${n}. ${stehen}${einzeln}. Wie viele Stifte sind es ${wo}?`
-        : `${satz(ding)} ${namenOhneBild[v % namenOhneBild.length]} hat ${k} Schachteln mit je n = ${n} Stiften${einzeln}. Wie viele Stifte sind es zusammen?`,
+        ? `Wie viele Stifte sind es ${wo}?`
+        : `${namenOhneBild[v % namenOhneBild.length]} hat ${k} Schachteln mit je n = ${n} Stiften${r > 0 ? ` und ${r === 1 ? '1 einzelnen Stift' : `${r} einzelne Stifte`}` : ''}. Wie viele sind es?`,
       etikett: 'Stifte:',
       ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(r > 0 ? { lose: r } : {}) } } : {}),
       wert,
@@ -7138,7 +7127,6 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   /** Eine Aufgabe, die nach n fragt (die Gesamtzahl ist gegeben): k Schachteln und r einzelne Stifte */
   const nFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number, bild = true) => {
     const gesamt = k * n + r
-    const einzeln = r > 0 ? (r === 1 ? ' und 1 einzelner Stift' : ` und ${r} einzelne Stifte`) : ''
     ergebnis.push(schwerZahl({
       id,
       vorlage: 'schachtel',
@@ -7146,8 +7134,8 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       themaId,
       stufe,
       frage: bild
-        ? `${satz(ding)} Hier stehen ${k} Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`
-        : `${satz(ding)} ${namenOhneBild[v % namenOhneBild.length]} hat ${k} gleich volle Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`,
+        ? 'Wie gross ist n?'
+        : `In ${k} Schachteln mit je n Stiften ${r > 0 ? `und ${r === 1 ? 'einem einzelnen' : `${r} einzelnen`} ` : ''}liegen ${gesamt} Stifte. Wie gross ist n?`,
       etikett: 'n =',
       ...(bild ? { schachtel: { anzahl: k, ...(r > 0 ? { lose: r } : { lose: gesamt }) } } : {}),
       wert: n,
@@ -7164,7 +7152,6 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(v),
     }))
   }
-  const gilt = ['Hier gilt', 'Heute gilt', 'Jetzt gilt']
   const namen = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
   const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
   /** Jede Aufgabe wird nur genommen, wenn sie in den Zahlenbereich passt (Ergebnis höchstens 99) */
@@ -7173,7 +7160,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) for (let n = 6; n <= 10; n++) {
     z++
     if (z % 3) continue
-    gesamtFrage(`schachtel-leicht-${k}-${r}-${n}`, 1, k, r, n, gilt[(n + r) % 3], k + n + r)
+    gesamtFrage(`schachtel-leicht-${k}-${r}-${n}`, 1, k, r, n, k + n + r)
   }
   // mittel: ohne Bild. Gesamtzahl gegeben, n gesucht (mit einzelnen Stiften), und grosse Gesamtzahlen
   z = 0
@@ -7188,7 +7175,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     if (k * n + r > 99) continue
     z++
     if (z % 6) continue
-    gesamtFrage(`schachtel-mittel-${k}-${r}-${n}`, 2, k, r, n, gilt[(n + k) % 3], k + r + n, false)
+    gesamtFrage(`schachtel-mittel-${k}-${r}-${n}`, 2, k, r, n, k + r + n, false)
   }
   // schwer: ohne Bild. (a) Stifte werden verschenkt, (b) grosse Zahlen rückwärts, (c) Auswahl «Welche Aussage stimmt?»
   z = 0
@@ -7204,7 +7191,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schw: 3,
       themaId,
       stufe,
-      frage: `${satz(ding)} ${name} hat ${k} Schachteln mit je n = ${n} Stiften. Davon werden ${w} Stifte verschenkt. Wie viele Stifte bleiben?`,
+      frage: `${name} hat ${k} Schachteln mit je n = ${n} Stiften und verschenkt ${w} Stifte. Wie viele bleiben?`,
       etikett: 'Stifte:',
       wert,
       fehler: [
@@ -7231,7 +7218,6 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     z++
     if (z % 3) continue
     const gesamt = k * n + r
-    const einzeln = r > 0 ? ` und ${r} einzelnen Stiften` : ''
     const richtig = { text: `n = ${n}`, feedback: r > 0 ? `${gesamt} − ${r} = ${gesamt - r}, und ${gesamt - r} : ${k} = ${n}.` : `${gesamt} : ${k} = ${n}.` }
     const kandidaten = [
       { wert: gesamt - r, text: 'Die Stifte müssen noch auf die Schachteln verteilt werden: durch ' + k + ' teilen.' },
@@ -7249,7 +7235,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       schwierigkeit: 3,
       themaId,
       stufe,
-      frage: `${satz(ding)} In ${k} gleich vollen Schachteln${einzeln} liegen zusammen ${gesamt} Stifte. Welche Aussage stimmt?`,
+      frage: `In ${k} Schachteln mit je n Stiften ${r > 0 ? `und ${r} einzelnen ` : ''}liegen ${gesamt} Stifte. Welches n stimmt?`,
       bild: null,
       antworten: gemischt,
       richtig: gemischt.findIndex((a) => a === richtig),
@@ -7260,7 +7246,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(k + r + n),
     })
   }
-  return ergebnis.map(teileFrage)
+  return ergebnis
 }
 
 /** Term lesen (Lernziel tv-2-2): Das Kind liest und schreibt Terme wie 3n und 3n+2.
