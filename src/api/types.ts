@@ -680,6 +680,8 @@ export interface Aufgabe {
   themaId: Id
   /** Zu welcher Stufe (1 bis 7) die Aufgabe gehört: leicht bis schwer */
   stufe: Stufe
+  /** Lange Vorgeschichte der Aufgabe. Sie steht in normaler Schrift über der kurzen Frage. */
+  vorsatz?: string
   frage: string
   /** Eine einfache Grafik zur Frage (optional). «name» ist der Dateiname in src/assets/aufgaben, «alt» beschreibt sie in Worten. */
   bild: AufgabeBild | null

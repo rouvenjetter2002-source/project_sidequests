@@ -28,7 +28,13 @@ describe('Schachtel mit n Stiften', () => {
   })
   it('Aufgaben ohne Bild sagen nie «Hier stehen», Aufgaben mit Bild schon', () => {
     for (const a of liste.filter((x) => x.zahl)) {
-      expect(/Hier stehen|Hier steht|Hier gilt|Heute gilt|Jetzt gilt/.test(a.frage), a.id).toBe(!!a.zahl!.schachtel)
+      expect(/Hier stehen|Hier steht|Hier gilt|Heute gilt|Jetzt gilt/.test(a.vorsatz + ' ' + a.frage), a.id).toBe(!!a.zahl!.schachtel)
+    }
+  })
+  it('die Frage selbst ist kurz (höchstens 50 Zeichen), die Vorgeschichte steht im Vorsatz', () => {
+    for (const a of liste) {
+      expect(a.frage.length, a.id).toBeLessThanOrEqual(50)
+      expect(a.vorsatz, a.id).toBeTruthy()
     }
   })
   it('es gibt in Stufe 3 Eingabe- und Auswahlaufgaben, Auswahl hat 5 verschiedene Antworten und eine richtige', () => {
@@ -39,9 +45,9 @@ describe('Schachtel mit n Stiften', () => {
     for (const a of wahl) {
       expect(a.antworten.length, a.id).toBe(5)
       expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(5)
-      const k = Number(a.frage.match(/In (\d+) gleich/)![1])
-      const r = Number(a.frage.match(/und (\d+) einzelnen/)?.[1] ?? 0)
-      const gesamt = Number(a.frage.match(/zusammen (\d+) Stifte/)![1])
+      const k = Number((a.vorsatz + ' ' + a.frage).match(/In (\d+) gleich/)![1])
+      const r = Number((a.vorsatz + ' ' + a.frage).match(/und (\d+) einzelnen/)?.[1] ?? 0)
+      const gesamt = Number((a.vorsatz + ' ' + a.frage).match(/zusammen (\d+) Stifte/)![1])
       const n = Number(a.antworten[a.richtig].text.replace('n = ', ''))
       expect(k * n + r, a.id).toBe(gesamt)
     }
@@ -49,14 +55,14 @@ describe('Schachtel mit n Stiften', () => {
   it('die Rechnung zum Fragetext stimmt', () => {
     for (const a of liste.filter((x) => x.zahl)) {
       const z = a.zahl!
-      const k = Number(a.frage.match(/(\d+) (?:gleich volle )?Schachtel/)![1])
-      const r = Number(a.frage.match(/und (\d+) einzelne/)?.[1] ?? 0)
+      const k = Number((a.vorsatz + ' ' + a.frage).match(/(\d+) (?:gleich volle )?Schachtel/)![1])
+      const r = Number((a.vorsatz + ' ' + a.frage).match(/und (\d+) einzelne/)?.[1] ?? 0)
       if (z.etikett === 'n =') {
-        expect(k * z.wert + r, a.id).toBe(Number(a.frage.match(/Zusammen sind es (\d+) Stifte/)![1]))
+        expect(k * z.wert + r, a.id).toBe(Number((a.vorsatz + ' ' + a.frage).match(/Zusammen sind es (\d+) Stifte/)![1]))
       } else if (a.id.includes('-weg-')) {
-        expect(k * Number(a.frage.match(/n = (\d+)/)![1]) - Number(a.frage.match(/werden (\d+) Stifte verschenkt/)![1]), a.id).toBe(z.wert)
+        expect(k * Number((a.vorsatz + ' ' + a.frage).match(/n = (\d+)/)![1]) - Number((a.vorsatz + ' ' + a.frage).match(/werden (\d+) Stifte verschenkt/)![1]), a.id).toBe(z.wert)
       } else {
-        expect(Number(a.frage.match(/n = (\d+)/)![1]) * k + r, a.id).toBe(z.wert)
+        expect(Number((a.vorsatz + ' ' + a.frage).match(/n = (\d+)/)![1]) * k + r, a.id).toBe(z.wert)
       }
     }
   })

@@ -1350,6 +1350,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
     <!-- Frage und Antworten -->
     <section v-if="phase !== 'ende' && aufgabe" class="karte" :class="{ 'karte--richtig': phase === 'antwort' && richtigGewaehlt, 'karte--falsch': phase === 'antwort' && !richtigGewaehlt }" aria-live="polite">
+      <p v-if="aufgabe.vorsatz" class="vorsatz">{{ aufgabe.vorsatz }}</p>
       <div class="kopf" :class="{ 'kopf--bild': bildUrl, 'kopf--eingabe': aufgabe.eingabe || aufgabe.freieZahl, 'kopf--zwei': aufgabe.eingabe2, 'kopf--menge': aufgabe.zahl, 'kopf--breit': aufgabe.bild?.breit }">
         <h2 class="frage" :style="{ '--faktor': frageFaktor }"><BruchText :text="aufgabe.frage" /></h2>
         <button v-if="bildUrl" type="button" class="bild" :class="{ 'bild--zoom': zoom }" aria-label="Bild noch grösser anzeigen" @click="zoomOeffnen(bildUrl, aufgabe.bild?.alt ?? '', $event.currentTarget as HTMLElement)">
@@ -1730,6 +1731,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .karte--falsch { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-falsch-rand); }
 .karte--aufstieg { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-aufstieg-rand); }
 
+.vorsatz { margin: 0 0 10px; font-size: 24px; font-weight: 600; line-height: 1.3; text-wrap: pretty; color: var(--aufg-frage-text); }
+@media (max-width: 760px) { .vorsatz { font-size: 18px; margin-bottom: 8px; } }
 .frage {
   margin: 0;
   display: flex;

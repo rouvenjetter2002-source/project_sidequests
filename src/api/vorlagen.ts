@@ -7070,6 +7070,13 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 /* ---------- Level 2 «Buchstaben statt Zahlen» ---------- */
 
+/** Trennt eine lange Aufgabe in Vorgeschichte (oben, kleiner) und die kurze Frage (gross, wie bei den Brüchen) */
+function teileFrage(a: Aufgabe): Aufgabe {
+  const i = a.frage.lastIndexOf('. ')
+  if (i < 0) return a
+  return { ...a, vorsatz: a.frage.slice(0, i + 1), frage: a.frage.slice(i + 2) }
+}
+
 /** Schachtel mit n Stiften (Lernziel tv-2-1): n ist die Zahl der Stifte in einer Schachtel. Das Kind tippt eine Zahl.
  *  Leicht: Schild «n = 4», 1 Schachtel. Mittel: Schild «n = 4», 2 Schachteln. Schwer: aus der Gesamtzahl auf n schliessen. */
 export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -7253,7 +7260,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       erklaerung: erklaerung(k + r + n),
     })
   }
-  return ergebnis
+  return ergebnis.map(teileFrage)
 }
 
 /** Term lesen (Lernziel tv-2-2): Das Kind liest und schreibt Terme wie 3n und 3n+2.
