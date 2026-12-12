@@ -44,7 +44,8 @@ const bogenListe = computed(() => {
 <template>
   <svg class="reihe" :viewBox="`0 0 ${breite} ${beschriftung ? 172 : 150}`" role="img" :aria-label="`Zahlenreihe: ${zahlen.map((z, i) => (i === luecke && !geloest ? 'Lücke' : z)).join(', ')}`">
     <g v-for="(b, k) in bogenListe" :key="`b${k}${b.text}`" class="bogen">
-      <path :d="`M ${cx(b.von)} 58 Q ${(cx(b.von) + cx(b.bis)) / 2} 6 ${cx(b.bis)} 58`" fill="none" class="bogen__linie" />
+      <path :d="`M ${cx(b.von) + 12} 64 C ${cx(b.von) + 24} 16, ${cx(b.bis) - 24} 16, ${cx(b.bis) - 12} 62`" fill="none" class="bogen__linie" />
+      <path :d="`M ${cx(b.bis) - 20} 54 L ${cx(b.bis) - 12} 64 L ${cx(b.bis) - 4} 54`" fill="none" class="bogen__linie bogen__pfeil" />
       <rect :x="(cx(b.von) + cx(b.bis)) / 2 - 30" y="14" width="60" height="32" rx="10" class="bogen__pille" />
       <text :x="(cx(b.von) + cx(b.bis)) / 2" y="38" text-anchor="middle" class="bogen__text">{{ b.text }}</text>
     </g>
@@ -69,6 +70,7 @@ const bogenListe = computed(() => {
 .name { fill: var(--aufg-text-klein); font-size: 17px; font-weight: 700; }
 .bogen__linie { stroke: var(--aufg-antwort-a-1); stroke-width: 4; stroke-linecap: round; }
 .bogen__pille { fill: var(--aufg-antwort-a-1); stroke: var(--aufg-antwort-a-kante); stroke-width: 2; }
+.bogen__pfeil { stroke-width: 3.5; stroke-linejoin: round; }
 .bogen__text { fill: var(--aufg-knopf-text); font-size: 24px; font-weight: 800; }
 .bogen { animation: reihe-rein 0.35s ease-out both; }
 @keyframes reihe-rein { from { opacity: 0; transform: translateY(6px); } }

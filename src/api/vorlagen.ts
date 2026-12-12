@@ -6979,9 +6979,9 @@ export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgab
       ],
       weg: `Figur ${n}: B hat ${B(n)} Hölzchen, A hat ${A(n)}. Eine Figur früher hat B noch nicht mehr.`,
       hinweise: [
-        'Schreibe für beide Folgen die Hölzchenzahlen von Figur 1, 2, 3 … auf.',
-        'Vergleiche Figur für Figur. Wo hat B zum ersten Mal mehr als A?',
+        'Schaue die Tabelle an. Wer hat bei Figur 3 mehr Hölzchen, A oder B?',
         `Rechne die Tabelle weiter: Folge A plus ${za}, Folge B plus ${zb}.`,
+        'Vergleiche Figur für Figur. Wo hat B zum ersten Mal mehr als A?',
       ],
       erklaerung: textErklaerung('Zwei Folgen vergleichen', [
         { titel: 'Beide aufschreiben', text: 'Schreibe für jede Folge die Hölzchenzahlen von Figur 1, 2, 3 … auf.' },

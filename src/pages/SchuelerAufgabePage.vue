@@ -1695,8 +1695,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   margin-top: 10px;
 }
 .antwort-huelle { position: relative; }
-/* Bei 3 oder 5 Antworten füllt die letzte die ganze Zeile */
-.antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Bei 3 oder 5 Antworten steht die letzte allein in der Mitte, gleich breit wie die anderen */
+.antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 12px); }
 .kopf { display: flex; flex-direction: column; }
 .kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .kopf--bild .frage { flex: 1; min-width: 0; }
@@ -2168,6 +2168,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .karte--ende { padding: 16px 14px; }
   .frage { font-size: max(20px, calc(28px * var(--faktor, 1))); max-height: none; overflow: visible; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+  .antwort-huelle:last-child:nth-child(odd) { width: auto; justify-self: stretch; }
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }

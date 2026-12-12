@@ -68,7 +68,9 @@ function waehle2(i: number) {
   fehler2.value += 1
   meldung2.value = `Hier sind die Sprünge ${sprueng(optionen.value[i].form).map((v) => `+${v}`).join(', ')}. Sie sind nicht gleich.`
 }
-const breite2 = (f: HoelzchenForm) => breiteFuer(f, [1, 2, 3], 7, 60)
+/** «mit» verlangt den Dativ: Dreiecken, Quadraten … */
+const mitWort = (f: HoelzchenForm) => { const w = figurWort(f); return w.endsWith('e') ? `${w}n` : w }
+const breite2 = (f: HoelzchenForm) => (typeof window !== 'undefined' && window.innerWidth < 760 ? breiteFuer(f, [1, 2, 3], 3, 64) : breiteFuer(f, [1, 2, 3], 7, 60))
 
 /* ---------- Karte 3: Jetzt du ---------- */
 const eingabe = ref('')
@@ -168,7 +170,7 @@ function weiter() {
             <span class="option__figuren">
               <HoelzchenFigur v-for="(fig, k) in [1, 2, 3]" :key="fig" :form="o.form" :figur="fig" :breite="breite2(o.form)[k]" />
             </span>
-            <span class="option__name">Folge mit {{ figurWort(o.form) }}</span>
+            <span class="option__name">Folge mit {{ mitWort(o.form) }}</span>
             <span v-if="geloest2 || gewaehlt2 === i" class="chips"><span v-for="(v, j) in sprueng(o.form)" :key="j" class="chip">+{{ v }}</span></span>
             <span v-else class="chips chips--leer"><span class="chip">&nbsp;</span></span>
           </button>
@@ -352,8 +354,10 @@ function weiter() {
 .wahlknopf:hover { border-color: var(--aufg-antwort-e-1); }
 .wahlknopf--falsch { border-color: var(--aufg-falsch-ring); animation: wackeln 0.45s ease-in-out; }
 @media (max-width: 760px) {
-  .optionen { gap: 8px; }
-  .option { padding: 10px 6px; }
+  .optionen { gap: 10px; flex-direction: column; }
+  .option { padding: 8px 6px; max-width: none; flex: 1 1 0; justify-content: center; }
+  .option__figuren { min-height: 56px; }
+  .option { gap: 6px; flex: 0 0 auto; }
   .option__name { font-size: 15px; }
   .chip { font-size: 17px; padding: 3px 6px; }
   .chips { gap: 4px; }
