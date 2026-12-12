@@ -6409,6 +6409,63 @@ export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgab
   return ergebnis
 }
 
+/** Fehler in der Tabelle finden (Lernziel 1.3): Eine fertige Tabelle hat eine falsche Zahl. Das Kind tippt sie an (Teil 1) und tippt die richtige Zahl ein (Teil 2).
+ *  Leicht: 3 Figuren gezeichnet, der Fehler liegt hinten (Nachbarzahl wiederholt, um 1 zu wenig). Mittel: 2 Figuren gezeichnet, Fehler vorne, in der Mitte oder «nur der Zuwachs».
+ *  Schwer: nur im Text, kleine Fehler (Zahlendreher) oder ein Folgefehler: ab einer Zahl ist alles um 1 daneben, gesucht ist die erste falsche Zahl. */
+export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  type Art = 'wiederholt' | 'zuWenig' | 'zuViel' | 'dreher' | 'zuwachs' | 'folge+' | 'folge-'
+  const varianten: { schw: Schwierigkeit; zeige: number[]; anker: number; bis: number; fehler: number; art: Art; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], anker: 1, bis: 6, fehler: 4, art: 'wiederholt' }, { schw: 1, zeige: [1, 2, 3], anker: 1, bis: 6, fehler: 5, art: 'zuWenig' },
+    { schw: 2, zeige: [2, 3], anker: 2, bis: 7, fehler: 5, art: 'zuViel' }, { schw: 2, zeige: [3, 4], anker: 3, bis: 8, fehler: 2, art: 'zuWenig' }, { schw: 2, zeige: [2, 3], anker: 2, bis: 7, fehler: 6, art: 'zuwachs' },
+    { schw: 3, zeige: [], anker: 3, bis: 9, fehler: 6, art: 'dreher', text: true }, { schw: 3, zeige: [], anker: 4, bis: 10, fehler: 7, art: 'folge+', text: true }, { schw: 3, zeige: [], anker: 2, bis: 9, fehler: 4, art: 'folge-', text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, anker, bis, fehler, art, text }, v) => {
+      const figuren = Array.from({ length: bis }, (_, i) => i + 1)
+      const werte = figuren.map(H)
+      const angezeigt = [...werte]
+      const k = fehler - 1
+      const zweistellig = werte[k] >= 10 && werte[k] % 11 !== 0
+      const dreher = zweistellig ? Number(String(werte[k]).split('').reverse().join('')) : werte[k] - 1
+      const neu: Record<Art, number> = { wiederholt: werte[k - 1], zuWenig: werte[k] - 1, zuViel: werte[k] + 1, dreher: dreher > 50 || dreher === werte[k] ? werte[k] - 1 : dreher, zuwachs: z, 'folge+': werte[k] + 1, 'folge-': werte[k] - 1 }
+      const folge = art === 'folge+' || art === 'folge-'
+      for (let j = k; j < (folge ? bis : k + 1); j++) angezeigt[j] = werte[j] + (art === 'folge-' ? -1 : 1) * (folge ? 1 : 0) + (folge ? 0 : neu[art] - werte[j])
+      const mini = andere[form]
+      const richtig = werte[k]
+      const frageTeil = folge ? 'Tippe auf die erste falsche Zahl.' : 'Tippe auf die falsche Zahl.'
+      ergebnis.push({
+        id: `tabelle-fehler-${form}-${v + 1}`,
+        vorlage: 'tabelle-fehler',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. In der Tabelle ist eine Zahl falsch. ${frageTeil}` : `In der Tabelle ist eine Zahl falsch. ${frageTeil}`,
+        bild: null,
+        antworten: [{ text: `Figur ${fehler}: ${richtig}`, feedback: `Figur ${fehler} hat ${richtig} Hölzchen, nicht ${angezeigt[k]}.` }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        tabelleFehler: { figuren, werte, angezeigt, fehler: k, zuwachs: z, folge },
+        hinweise: [
+          text ? 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu? Das steht im Text.' : 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+          'Von Figur zu Figur kommen immer gleich viele Hölzchen dazu. Bei einer Zelle stimmt das nicht.',
+          'Prüfe jede Zelle: Zahl davor plus der Sprung. Bei welcher Zelle geht es nicht auf?',
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(anker), schritt: z, vonFigur: anker, anzahl: 3, kurz: true } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenFehlerMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return ergebnis
+}
+
 /** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
  *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
 export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {

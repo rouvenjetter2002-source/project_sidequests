@@ -16,6 +16,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
@@ -203,7 +204,7 @@ watch(versuchRueck, async (t) => {
   const el = document.querySelector<HTMLElement>('.versuch')
   el?.scrollIntoView({ block: 'nearest', behavior: bewegungAus() ? 'auto' : 'smooth' })
 })
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || !!aufgabe.value?.tabelle || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || !!aufgabe.value?.tabelle || !!aufgabe.value?.tabelleFehler || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
@@ -220,6 +221,11 @@ const tabBereit = computed(() => {
   const t = aufgabe.value?.tabelle
   return !!t && t.gegeben.every((g, i) => g || (tabEin.value[i] ?? '') !== '')
 })
+/** Fehler-in-der-Tabelle-Aufgabe: Teil 1 = falsche Zelle antippen, Teil 2 = richtige Zahl eintippen. Pro Teil zwei Versuche. */
+const fehlTeil = ref<1 | 2>(1)
+const fehlVersuch = ref(0)
+const fehlEin = ref('')
+const fehlMarken = ref<('' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch')[]>([])
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
 const eingabeZahl = ref('')
 const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
@@ -416,6 +422,10 @@ function neueAufgabe() {
   gelegtFalsch.value = undefined
   tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
   tabMarken.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
+  fehlTeil.value = 1
+  fehlVersuch.value = 0
+  fehlEin.value = ''
+  fehlMarken.value = (aufgabe.value?.tabelleFehler?.figuren ?? []).map(() => '')
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
@@ -594,6 +604,75 @@ function pruefenTabelle(quelle: HTMLElement | null) {
   const eingetippt = Number(tabEin.value[erste])
   versuchRueck.value = t.fehler[erste].find((f) => f.wert === eingetippt)?.text ?? t.allgemein[erste]
   tabEin.value = tabEin.value.map((x, i) => (falsch[i] ? String(t.werte[i]) : x))
+  antworten(1, quelle)
+}
+
+/** Fehler finden, Teil 1: eine Zelle antippen */
+function fehlerTippen(i: number) {
+  const t = aufgabe.value?.tabelleFehler
+  if (!t || phase.value !== 'frage' || fehlTeil.value !== 1) return
+  const f = t.figuren[i]
+  const mal = (k: number, m: '' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch') => fehlMarken.value.map((x, j) => (j === k ? m : x))
+  if (i === t.fehler) {
+    fehlMarken.value = mal(i, 'gewaehlt')
+    fehlTeil.value = 2
+    fehlVersuch.value = 0
+    versuchRueck.value = ''
+    return
+  }
+  const dav = i > 0 ? t.angezeigt[i - 1] : null
+  const nachFehler = i > t.fehler
+  const text = i === 0
+    ? `Figur ${f} stimmt. Prüfe die nächsten Zahlen.`
+    : i - 1 === t.fehler
+      ? `Figur ${f} stimmt. Prüfe die Zahl davor.`
+      : nachFehler && t.folge
+        ? `Figur ${f}: ${dav} + ${t.zuwachs} = ${t.angezeigt[i]}. Das passt zur Zahl davor. Gesucht ist die erste Zahl, die nicht passt.`
+        : `Figur ${f}: ${dav} + ${t.zuwachs} = ${t.angezeigt[i]}. Das passt.`
+  if (fehlVersuch.value === 0) {
+    fehlVersuch.value = 1
+    fehlMarken.value = mal(i, 'stimmt')
+    versuchRueck.value = text
+    return
+  }
+  fehlMarken.value = fehlMarken.value.map((x, j) => (j === t.fehler ? 'falsch' : x))
+  const davor = t.fehler > 0 ? t.werte[t.fehler - 1] : null
+  versuchRueck.value = `Die falsche Zahl steht bei Figur ${t.figuren[t.fehler]}: ${davor === null ? `Figur 2 hat ${t.werte[1]}, davor kommen ${t.zuwachs} weniger` : `${davor} + ${t.zuwachs}`} = ${t.werte[t.fehler]}.`
+  antworten(1, null)
+}
+function fehlerEingabe(text: string) {
+  fehlEin.value = text
+  fehlMarken.value = fehlMarken.value.map((x, j) => (j === aufgabe.value?.tabelleFehler?.fehler ? 'gewaehlt' : x))
+}
+/** Fehler finden, Teil 2: die richtige Zahl prüfen */
+function pruefenFehler(quelle: HTMLElement | null) {
+  const t = aufgabe.value?.tabelleFehler
+  if (!t || phase.value !== 'frage' || fehlTeil.value !== 2 || fehlEin.value === '') return
+  const v = Number(fehlEin.value)
+  const k = t.fehler
+  const setze = (m: 'richtig' | 'falsch') => { fehlMarken.value = fehlMarken.value.map((x, j) => (j === k ? m : x)) }
+  if (v === t.werte[k]) {
+    setze('richtig')
+    antworten(0, quelle)
+    return
+  }
+  const davor = k > 0 ? t.werte[k - 1] : null
+  const rechnung = davor === null ? `Figur 2 hat ${t.werte[1]}, davor kommen ${t.zuwachs} weniger` : `${davor} + ${t.zuwachs}`
+  if (fehlVersuch.value === 0) {
+    fehlVersuch.value = 1
+    setze('falsch')
+    versuchRueck.value = v === t.angezeigt[k]
+      ? 'Das ist die falsche Zahl aus der Tabelle. Gesucht ist die richtige.'
+      : v === t.zuwachs
+        ? 'Das sind nur die neuen Hölzchen. Die Figur hat auch alle Hölzchen der Figur davor.'
+        : davor !== null && v === davor
+          ? `Das ist die Zahl von Figur ${t.figuren[k - 1]}. Figur ${t.figuren[k]} hat mehr Hölzchen.`
+          : davor === null ? 'Gehe von Figur 2 einen Schritt zurück.' : 'Rechne von der Zahl davor weiter. Wie viele kommen dazu?'
+    return
+  }
+  setze('falsch')
+  fehlEin.value = String(t.werte[k])
+  versuchRueck.value = `Richtig: ${rechnung} = ${t.werte[k]}.`
   antworten(1, quelle)
 }
 
@@ -1012,6 +1091,7 @@ function taste(e: KeyboardEvent) {
       return
     }
     if (aufgabe.value.tabelle) return
+    if (aufgabe.value.tabelleFehler) return
     if (aufgabe.value.legen) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenLegen(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -1057,6 +1137,7 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.eigeneArt) return gewaehlt.value === a.richtig ? '' : versuchRueck.value
+  if (a.tabelleFehler) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value}`
   if (a.tabelle) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Die richtigen Zahlen stehen jetzt in der Tabelle.`
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
@@ -1177,6 +1258,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
         <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+      </div>
+
+      <div v-else-if="aufgabe.tabelleFehler" class="eingabe eingabe--tabelle">
+        <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ fehlTeil === 1 ? 'Tippe auf die Zahl, die nicht stimmt.' : `Wie viele Hölzchen hat Figur ${aufgabe.tabelleFehler.figuren[aufgabe.tabelleFehler.fehler]} wirklich? Tippe die richtige Zahl ein.` }}</p>
+        <TabelleFinden :figuren="aufgabe.tabelleFehler.figuren" :angezeigt="aufgabe.tabelleFehler.angezeigt" :marken="fehlMarken" :tippbar="phase === 'frage' && fehlTeil === 1" :eingabe-nr="fehlTeil === 2 ? aufgabe.tabelleFehler.fehler : null" :eingabe="fehlEin" :gesperrt="phase !== 'frage'" @tippen="fehlerTippen" @eingabe="fehlerEingabe" @enter="pruefenFehler(null)" />
+        <button v-if="phase === 'frage' && fehlTeil === 2" type="button" class="knopf pruefen" :disabled="fehlEin === ''" @pointerup="tippe($event, pruefenFehler)" @click="tippe($event, pruefenFehler)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.tabelle" class="eingabe eingabe--tabelle">
