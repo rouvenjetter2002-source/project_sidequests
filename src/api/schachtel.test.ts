@@ -23,8 +23,13 @@ describe('Schachtel mit n Stiften', () => {
       }
     }
   })
-  it('Stufe 1 hat immer ein Bild, Stufe 2 und 3 nie', () => {
-    for (const a of liste) expect(!!a.zahl?.schachtel, a.id).toBe(a.schwierigkeit === 1)
+  it('Stufe 1 hat immer ein Bild, Stufe 3 nie, in Stufe 2 gibt es beides (Rückwärts-Aufgaben ohne Bild)', () => {
+    for (const a of liste.filter((x) => x.schwierigkeit === 1)) expect(!!a.zahl?.schachtel, a.id).toBe(true)
+    for (const a of liste.filter((x) => x.schwierigkeit === 3)) expect(!!a.zahl?.schachtel, a.id).toBe(false)
+    const mittel = liste.filter((x) => x.schwierigkeit === 2)
+    expect(mittel.filter((a) => a.zahl?.schachtel).length).toBeGreaterThanOrEqual(20)
+    expect(mittel.filter((a) => !a.zahl?.schachtel).length).toBeGreaterThanOrEqual(20)
+    for (const a of mittel.filter((x) => x.zahl?.etikett === 'n =')) expect(!!a.zahl?.schachtel, a.id).toBe(false)
   })
   it('Fragen sind kurz (höchstens 90 Zeichen, sonst wird die Schrift klein) und zeigen nie auf ein Bild, das es nicht gibt', () => {
     for (const a of liste) {

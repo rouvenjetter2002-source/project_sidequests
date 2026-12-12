@@ -39,7 +39,7 @@ const props = withDefaults(defineProps<{
 const clipId = `sb-oberhalb-${naechsteBildNummer()}`
 const K = computed(() => Math.max(1, Math.min(props.anzahl, 6)))
 const B = 200
-const S = computed(() => (props.stifte > 9 ? 12 : 14))
+const S = computed(() => (props.stifte > 9 ? Math.max(8, 110 / (props.stifte - 1)) : 14))
 const PRO_REIHE = 12
 const farben = ['a', 'b', 'c', 'd', 'e']
 const nLose = computed(() => (props.verteilen ? K.value * props.stifte : props.lose))

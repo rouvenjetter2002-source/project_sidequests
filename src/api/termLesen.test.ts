@@ -25,8 +25,9 @@ describe('Term lesen', () => {
         expect(f.includes(a.zahl.wert), a.id).toBe(false)
         expect(a.zahl.wert, a.id).toBeLessThanOrEqual(99)
       } else {
-        expect(a.antworten.length, a.id).toBe(5)
-        expect(new Set(a.antworten.map((x) => x.text)).size, a.id).toBe(5)
+        const bilder = a.antworten.every((x) => x.svg)
+        expect(a.antworten.length, a.id).toBe(bilder ? 4 : 5)
+        expect(new Set(a.antworten.map((x) => x.svg ?? x.text)).size, a.id).toBe(a.antworten.length)
         for (const x of a.antworten) expect(x.feedback.length, a.id).toBeGreaterThan(5)
       }
     }
@@ -39,6 +40,11 @@ describe('Term lesen', () => {
       expect(!!a.schachtelBild, a.id).toBe(a.schwierigkeit === 1)
       if (a.schwierigkeit === 1) expect(a.antworten[a.richtig].text, a.id).toBe(`${a.schachtelBild!.anzahl}n+${a.schachtelBild!.lose}`)
     }
+  })
+  it('Stufe 2 hat auch Aufgaben mit Zeichnungen als Antworten, ohne Text', () => {
+    const z = liste.filter((a) => a.schwierigkeit === 2 && a.antworten.every((x) => x.svg))
+    expect(z.length).toBeGreaterThanOrEqual(8)
+    for (const a of z) for (const x of a.antworten) { expect(x.alt, a.id).toBeTruthy(); expect(x.svg, a.id).toContain('<svg') }
   })
   it('Stufe 2 und 3 mischen Eingabe und Auswahl, Termzahlen stimmen mit der Antwort überein', () => {
     expect(liste.some((a) => a.schwierigkeit === 2 && a.zahl)).toBe(true)

@@ -7171,11 +7171,10 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     nFrage(`schachtel-mittel-n-${k}-${r}-${n}`, 2, k, r, n, k + r + n, false)
   }
   z = 0
-  for (let k = 4; k <= 9; k++) for (let r = 0; r <= 9; r++) for (let n = 7; n <= 15; n++) {
-    if (k * n + r > 99) continue
+  for (let k = 3; k <= 6; k++) for (let r = 0; r <= 9; r++) for (let n = 7; n <= 12; n++) {
     z++
-    if (z % 6) continue
-    gesamtFrage(`schachtel-mittel-${k}-${r}-${n}`, 2, k, r, n, k + r + n, false)
+    if (z % 3) continue
+    gesamtFrage(`schachtel-mittel-${k}-${r}-${n}`, 2, k, r, n, k + r + n)
   }
   // schwer: ohne Bild. (a) Stifte werden verschenkt, (b) grosse Zahlen rückwärts, (c) Auswahl «Welche Aussage stimmt?»
   z = 0
@@ -7247,6 +7246,28 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     })
   }
   return ergebnis
+}
+
+/** Kleine Zeichnung für Antworten: Schachteln mit Beschriftung (zum Beispiel «n») und einzelne Stifte darüber */
+function schachtelSvg(schachteln: number, stifte: number, beschriftung = 'n', zeilenMax = 1): string {
+  const schritt = 60
+  const proZeile = 5
+  const breite = proZeile * schritt + 10
+  const farben = ['#1fb6d4', '#f5a524', '#8b7cf6', '#ec4899', '#facc15']
+  const kisten = Array.from({ length: schachteln }, (_, i) => {
+    const zeile = Math.floor(i / proZeile)
+    const inZeile = Math.min(proZeile, schachteln - zeile * proZeile)
+    const x = (breite - inZeile * schritt) / 2 + (i % proZeile) * schritt + (schritt - 50) / 2
+    const y = 62 + zeile * 62
+    return `<rect x="${x - 3}" y="${y}" width="56" height="12" rx="4" fill="#ffffff" stroke="#26324a" stroke-width="3"/><rect x="${x}" y="${y + 12}" width="50" height="44" rx="6" fill="#ffffff" stroke="#26324a" stroke-width="3"/><text x="${x + 25}" y="${y + 42}" text-anchor="middle" font-family="sans-serif" font-size="${beschriftung.length > 1 ? 18 : 26}" font-weight="700" fill="#26324a">${beschriftung}</text>`
+  })
+  const sx0 = (breite - stifte * 16) / 2 + 8
+  const stiftzeichen = Array.from({ length: stifte }, (_, i) => {
+    const x = sx0 + i * 16
+    return `<rect x="${x - 4}" y="14" width="8" height="40" rx="2" fill="${farben[i % farben.length]}" stroke="#26324a" stroke-width="2"/><polygon points="${x - 4},14 ${x + 4},14 ${x},4" fill="#f3d9b1" stroke="#26324a" stroke-width="2" stroke-linejoin="round"/>`
+  })
+  const hoehe = 66 + zeilenMax * 62
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${breite} ${hoehe}" width="${breite * 2}" height="${hoehe * 2}">${stiftzeichen.join('')}${kisten.join('')}</svg>`
 }
 
 /** Term lesen (Lernziel tv-2-2): Das Kind liest und schreibt Terme wie 3n und 3n+2.
@@ -7327,7 +7348,32 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { wert: k * r, text: 'Hier wird nicht malgenommen. Die einzelnen Stifte stehen nach dem +.' },
       ], `In ${k}n+${r} steht nach dem + die Zahl der einzelnen Stifte: ${r}.`, ['Einzelne Stifte liegen nicht in einer Schachtel.', 'Sie stehen im Term nach dem +.', `Lies ${k}n+${r}: nach dem + steht eine Zahl.`], k + r + 1)
     }
-    if (z % 2 === 0) {
+    if (k + r <= 10) {
+      // Welche Zeichnung passt zum Term? Vier kleine Zeichnungen als Antworten
+      /* Alle vier Zeichnungen gleich breit, damit gleiche Dinge gleich gross sind */
+      const bw = Math.ceil((k + r) / 5)
+      const optionen = [
+        { svg: schachtelSvg(k, r, 'n', bw), alt: `${k} Schachteln und ${stifteWort(r)}`, text: '', feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${stifteWort(r)} dazu.` },
+        { svg: schachtelSvg(r, k, 'n', bw), alt: `${r} Schachteln und ${stifteWort(k)}`, text: '', feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { svg: schachtelSvg(k + r, 0, 'n', bw), alt: `${k + r} Schachteln`, text: '', feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
+        { svg: schachtelSvg(k, 0, `n+${r}`, bw), alt: `${k} Schachteln mit je n+${r} Stiften`, text: '', feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
+      ]
+      const gemischt = dreh(optionen, (k + r) % optionen.length)
+      ergebnis.push({
+        id: `term-lesen-mittel-zeichnung-${k}-${r}`,
+        vorlage: 'term-lesen',
+        schwierigkeit: 2,
+        themaId,
+        stufe,
+        frage: `Welche Zeichnung passt zu ${k}n+${r}?`,
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((a) => a === optionen[0]),
+        mischen: false,
+        hinweise: ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n+${r}: ${k} Schachteln und ${stifteWort(r)}.`],
+        erklaerung: erklaerung(k + r),
+      })
+    } else if (z % 4 === 1) {
       const richtig = `${k} Schachteln mit je n Stiften und ${stifteWort(r)}`
       bau(`term-lesen-mittel-wahl-${k}-${r}`, 2, `Was bedeutet ${k}n+${r}, wenn n die Stifte in einer Schachtel sind?`, k, null, [
         { text: richtig, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${stifteWort(r)} dazu.` },
