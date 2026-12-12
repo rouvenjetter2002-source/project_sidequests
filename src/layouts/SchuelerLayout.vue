@@ -106,6 +106,8 @@ provide(startKey, start)
 
 /* Coins automatisch aktualisieren (zum Beispiel nach einem Quiz): alle 10 Sekunden, beim Zurückkehren zur Seite und beim Seitenwechsel.
    Auf der Aufgabenseite nicht, dort zählt die Münzen-Animation selbst. */
+/** Im Modus «Lernen» (Lektionen) gibt es keine Coins und Sterne, darum auch keine Münzanzeige */
+const imLernen = computed(() => route.path.startsWith('/schueler/lektion'))
 let coinsLaeuft = false
 async function coinsFrischen() {
   if (coinsLaeuft || !kind.value || lehrpersonModus.value || document.hidden || route.path.startsWith('/schueler/aufgabe')) return
@@ -267,7 +269,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       </nav>
 
       <div class="rechts">
-        <p v-if="start" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
+        <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>

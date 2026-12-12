@@ -27,7 +27,7 @@ describe('Aktivität', () => {
   })
 
   it('Texte und Farben wie im Fortschritt', () => {
-    expect(aktivitaetText(e({ thema: 'm2', richtig: 8, gesamt: 10 }), themen)).toMatchObject({ text: 'Solo «Brüche»', wert: '8/10', ton: 'mittel' })
+    expect(aktivitaetText(e({ thema: 'm2', richtig: 8, gesamt: 10 }), themen)).toMatchObject({ text: 'Üben «Brüche»', wert: '8/10', ton: 'mittel' })
     expect(aktivitaetText(e({ thema: 'm2', richtig: 10, gesamt: 10, stern: true }), themen)).toMatchObject({ symbol: 'stern', ton: 'gut' })
     expect(aktivitaetText(e({ thema: 'm2', richtig: 4, gesamt: 10 }), themen).ton).toBe('hilfe')
     expect(aktivitaetText(e({ art: 'duell', gegner: 'Mia K.', ausgang: 'gewonnen', richtig: 7, gesamt: 5 }), themen)).toMatchObject({ text: 'Duell gegen Mia K. (7:5)', wert: 'gewonnen' })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { bewegungAus } from '../composables/bewegung'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, protokollMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -15,8 +15,15 @@ import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
+import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import { bereinigeTermFeld, normiereTerm, termStimmt } from '../api/termEingabe'
+import SchachtelBild from '../components/schueler/SchachtelBild.vue'
+import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
+import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
+import TabelleFinden from '../components/schueler/TabelleFinden.vue'
+import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
-import { figurWort, hoelzchenPlaetze } from '../api/hoelzchen'
+import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
 import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
@@ -201,7 +208,7 @@ watch(versuchRueck, async (t) => {
   const el = document.querySelector<HTMLElement>('.versuch')
   el?.scrollIntoView({ block: 'nearest', behavior: bewegungAus() ? 'auto' : 'smooth' })
 })
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || !!aufgabe.value?.tabelle || !!aufgabe.value?.tabelleFehler || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
@@ -211,6 +218,18 @@ const ordnenMarken = ref<boolean[] | null>(null)
 const ordnenZug = ref(false)
 const ordnenWartet = ref(false)
 const ordnenFertig = computed(() => !!aufgabe.value?.ordnen && ordnenWahl.value.length === aufgabe.value.ordnen.karten.length && !ordnenWahl.value.includes(-1))
+/** Tabelle-Aufgabe: was in den Zellen steht und welche Zellen nach dem Prüfen stimmen */
+const tabEin = ref<string[]>([])
+const tabMarken = ref<('' | 'richtig' | 'falsch')[]>([])
+const tabBereit = computed(() => {
+  const t = aufgabe.value?.tabelle
+  return !!t && t.gegeben.every((g, i) => g || (tabEin.value[i] ?? '') !== '')
+})
+/** Fehler-in-der-Tabelle-Aufgabe: Teil 1 = falsche Zelle antippen, Teil 2 = richtige Zahl eintippen. Pro Teil zwei Versuche. */
+const fehlTeil = ref<1 | 2>(1)
+const fehlVersuch = ref(0)
+const fehlEin = ref('')
+const fehlMarken = ref<('' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch')[]>([])
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
 const eingabeZahl = ref('')
 const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
@@ -225,7 +244,18 @@ const gefaerbtAnzahl = computed(() => gefaerbt.value.filter(Boolean).length)
 const gelegt = ref<boolean[]>([])
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const gelegtAnzahl = computed(() => gelegt.value.filter(Boolean).length)
-const legenHell = computed(() => (gekaufteHinweise.value.length >= 2 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
+/** Aufgaben mit Auswahl und Figurenfolge: Ab dem 3. Hinweis leuchten die neuen Hölzchen der letzten Figur */
+const folgeHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.folge && (!aufgabe.value.zahl || aufgabe.value.folge.ohneGesucht) && !aufgabe.value.legen ? aufgabe.value.folge.zeige[aufgabe.value.folge.zeige.length - 1] : 0))
+/** Zahlenreihe: Hinweis 1 = ein Bogen mit «?», Hinweis 2 = ein Bogen mit dem Sprung, Hinweis 3 und nach der Antwort = alle Bögen */
+const vergleichSpalten = computed(() => {
+  const v = aufgabe.value?.zahl?.vergleich
+  if (!v) return 3
+  if (phase.value !== 'frage') return Math.min(10, v.antwort + 1)
+  return Math.min(10, [3, 5, 7, v.antwort + 1][Math.min(3, gekaufteHinweise.value.length)])
+})
+const reiheBogen = computed(() => (phase.value !== 'frage' || gekaufteHinweise.value.length >= 3 ? 'alle' : gekaufteHinweise.value.length === 2 ? 'einer-zahl' : gekaufteHinweise.value.length === 1 ? 'einer' : 'keine'))
+const strahlHinweis = computed(() => (aufgabe.value?.hinweisStrahl && gekaufteHinweise.value.length > aufgabe.value.hinweisStrahl.ab ? aufgabe.value.hinweisStrahl.strahl : null))
+const legenHell = computed(() => (gekaufteHinweise.value.length >= 3 && aufgabe.value?.legen ? aufgabe.value.legen.n : 0))
 function legenSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
   gelegt.value[i] = wert
@@ -234,6 +264,7 @@ function legenSetzen(i: number, wert: boolean) {
 function pruefenLegen(quelle: HTMLElement | null) {
   const l = aufgabe.value?.legen
   if (!l || phase.value !== 'frage' || gelegtAnzahl.value === 0) return
+  merke()
   const plaetze = hoelzchenPlaetze(l.form, l.n + 1)
   const fehlt = plaetze.filter((p, i) => p.fig <= l.n && !gelegt.value[i]).length
   const zuViel = plaetze.filter((p, i) => p.fig > l.n && gelegt.value[i]).length
@@ -241,10 +272,11 @@ function pruefenLegen(quelle: HTMLElement | null) {
     antworten(0, quelle)
     return
   }
-  const wort = (x: number) => (x === 1 ? '1 Hölzchen' : `${x} Hölzchen`)
-  const form = figurWort(l.form)
   gelegtFalsch.value = plaetze.map((p, i) => p.fig > l.n && !!gelegt.value[i])
-  versuchRueck.value = fehlt > 0 && zuViel > 0 ? `Die Hölzchen bilden noch keine ${form} in einer Reihe.` : fehlt > 0 ? `Es ${fehlt === 1 ? 'fehlt' : 'fehlen'} noch ${wort(fehlt)}.` : `Du hast ${wort(zuViel)} zu viel.`
+  const frueher = `Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.`
+  versuchRueck.value = fehlt > 0 && zuViel > 0
+    ? `Die Hölzchen bilden noch nicht Figur ${l.n}. ${frueher}`
+    : fehlt > 0 ? 'Es fehlen noch Hölzchen.' : 'Das sind zu viele Hölzchen.'
   if (versuch.value === 0) {
     versuch.value = 1
     return
@@ -287,7 +319,7 @@ const hinweisWarnung = ref(false)
 /* Vorschau im Editor der Lehrperson: genau diese Seite, aber mit einer einzigen Aufgabe aus dem Editor.
    Nichts wird gespeichert, es gibt keine Coins und keine Auswertung. */
 const vorschau = computed(() => route.meta.vorschau === true)
-interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe'] }
+interface VorschauDaten { aufgabe: Aufgabe; fachName: string; themaName: string; farbe: Runde['farbe']; stand?: Record<string, unknown>; hinweise?: number }
 const vorschauDaten = ref<VorschauDaten | null>(null)
 function vorschauRunde(d: VorschauDaten): Runde {
   return {
@@ -301,7 +333,7 @@ function vorschauNachricht(e: MessageEvent) {
   if (e.origin !== window.location.origin || e.source !== window.parent) return
   const d = e.data as { typ?: string } & Partial<VorschauDaten>
   if (d?.typ !== 'sidequests-vorschau' || !d.aufgabe) return
-  vorschauDaten.value = { aufgabe: d.aufgabe, fachName: d.fachName ?? '', themaName: d.themaName ?? '', farbe: d.farbe ?? 'mathe' }
+  vorschauDaten.value = { aufgabe: d.aufgabe, fachName: d.fachName ?? '', themaName: d.themaName ?? '', farbe: d.farbe ?? 'mathe', stand: d.stand, hinweise: d.hinweise }
   void laden()
 }
 onMounted(() => {
@@ -375,6 +407,7 @@ async function laden() {
   hinweiseRunde.value = 0
   neueAufgabe()
   phase.value = r.aufgaben.length === 0 ? 'fehlt' : 'frage'
+  if (vorschau.value && vorschauDaten.value) standZeigen(vorschauDaten.value)
   if (duell.value) duellCountdown()
   if (duell.value && liveId.value) liveBeat = window.setInterval(liveSende, 10000)
 }
@@ -401,6 +434,12 @@ function neueAufgabe() {
   gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
   gelegt.value = Array(aufgabe.value?.legen ? hoelzchenPlaetze(aufgabe.value.legen.form, aufgabe.value.legen.n + 1).length : 0).fill(false)
   gelegtFalsch.value = undefined
+  tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
+  tabMarken.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
+  fehlTeil.value = 1
+  fehlVersuch.value = 0
+  fehlEin.value = ''
+  fehlMarken.value = (aufgabe.value?.tabelleFehler?.figuren ?? []).map(() => '')
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
@@ -411,7 +450,86 @@ function neueAufgabe() {
   eingabeFrei.value = ''
   feldFrei.value = ''
   freiMeldung.value = ''
+  versuche = []
+  aufgabeSeit = Date.now()
 }
+
+/* ---------- «Aufgaben anschauen»: jeden Versuch merken ---------- */
+let versuche: Versuch[] = []
+let aufgabeSeit = Date.now()
+/* Alle Eingaben und Markierungen der Seite: damit zeigt die Lehrer-Ansicht genau, was das Kind sah */
+const eingaben = { eingabeZaehler, eingabeNenner, ein4, gefaerbt, gelegt, tabEin, strahlWahl, ordnenWahl, eingabeZahl, eingabeFrei, fehlEin, fehlTeil }
+const marken = { feldZ, feldN, feld4, feldZahl, feldFrei, tabMarken, ordnenMarken, gelegtFalsch, fehlMarken, versuch }
+const kopie = (teile: Record<string, { value: unknown }>): Record<string, unknown> =>
+  JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(teile).map(([k, r]) => [k, r.value ?? null]))))
+
+/** Was das Kind gerade eingegeben hat, als Text */
+function antwortText(): string {
+  const a = aufgabe.value
+  if (!a) return ''
+  if (a.eingabe) return `${eingabeZaehler.value || '?'}/${eingabeNenner.value || '?'}`
+  if (a.eingabe2) return `${ein4.value[0]}/${ein4.value[1]} und ${ein4.value[2]}/${ein4.value[3]}`
+  if (a.faerben) return `${gefaerbtAnzahl.value} von ${a.faerben.n} Teilen gefärbt`
+  if (a.legen) return `${gelegtAnzahl.value} Hölzchen gelegt`
+  if (a.tabelle) return `Tabelle: ${a.tabelle.figuren.map((f, i) => `Figur ${f}: ${a.tabelle?.gegeben[i] ? a.tabelle.werte[i] : tabEin.value[i] || '?'}`).join(', ')}`
+  if (a.tabelleFehler) return fehlEin.value
+  if (a.strahl) return `${strahlWahl.value}/${a.strahl.n}`
+  if (a.ordnen) return ordnenWahl.value.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
+  if (a.zahl) return eingabeZahl.value
+  if (a.freieZahl) return eingabeFrei.value
+  const gewaehlteAntwort = gewaehlt.value === null ? undefined : a.antworten[gewaehlt.value]
+  return gewaehlteAntwort ? klartext(gewaehlteAntwort.text || gewaehlteAntwort.alt || '') : ''
+}
+
+/** Beim Prüfen aufrufen, bevor die Seite die Eingabe überschreibt */
+function merke(text?: string, art?: Record<string, unknown>) {
+  if (vorschau.value) return
+  const eintrag: Versuch = { text: text ?? antwortText(), stand: { ...kopie(eingaben), ...(art ? { art } : {}) } }
+  versuche.push(eintrag)
+  /* Gibt es noch einen Versuch, gehören auch die roten Markierungen und der Hinweis zum Fehler dazu */
+  void nextTick(() => {
+    if (phase.value === 'frage') eintrag.stand = { ...eintrag.stand, ...kopie(marken), rueck: versuchRueck.value, offen: true }
+  })
+}
+
+/** Nach der letzten Antwort: nur speichern, wenn es nicht auf Anhieb und ohne Hinweis ging */
+function protokollieren(a: Aufgabe, richtig: boolean) {
+  if (vorschau.value || duell.value || lehrpersonModus.value) return
+  if (richtig && versuch.value === 0 && hinweiseDa.value === 0) return
+  if (versuche.length === 0) merke()
+  const letzter = versuche[versuche.length - 1] as Versuch
+  letzter.stand = { ...letzter.stand, ...kopie(marken), gewaehlt: gewaehlt.value, rueck: versuchRueck.value || klartext(a.antworten[gewaehlt.value ?? -1]?.feedback ?? '') }
+  protokollMelden(testSchuelerId.value, {
+    art: 'solo',
+    fach: fachId.value,
+    thema: themaId.value,
+    aufgabe: a,
+    versuche,
+    hinweise: hinweiseDa.value,
+    sekunden: (Date.now() - aufgabeSeit) / 1000,
+    ergebnis: !richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'hinweis',
+  })
+}
+
+/** Lehrer-Ansicht: so zeigen, wie es beim Kind nach dem Antworten aussah */
+function standZeigen(d: VorschauDaten) {
+  if (!d.stand) return
+  for (const [name, r] of Object.entries({ ...eingaben, ...marken })) {
+    const wert = d.stand[name]
+    if (wert !== undefined) (r as { value: unknown }).value = name === 'gelegtFalsch' && wert === null ? undefined : wert
+  }
+  gewaehlt.value = typeof d.stand.gewaehlt === 'number' ? d.stand.gewaehlt : null
+  versuchRueck.value = String(d.stand.rueck ?? '')
+  hinweiseDa.value = d.hinweise ?? 0
+  artStand.value = (d.stand.art as Record<string, unknown> | undefined) ?? null
+  artStandNr.value += 1
+  /* «offen»: nach einem ersten Fehler wartet die Aufgabe noch auf den zweiten Versuch */
+  if (d.stand.offen) return
+  verlauf.value = [gewaehlt.value !== d.aufgabe.richtig ? 'falsch' : versuch.value === 1 ? 'spaeter' : 'richtig']
+  phase.value = 'antwort'
+}
+const artStand = ref<Record<string, unknown> | null>(null)
+const artStandNr = ref(0)
 
 /** Nur Ziffern, höchstens 2 Stellen */
 function nurZiffern(e: Event, welche: 'z' | 'n') {
@@ -441,6 +559,7 @@ function pruefenZwei(quelle: HTMLElement | null) {
   const a = aufgabe.value
   const e = a?.eingabe2
   if (!a || !e || phase.value !== 'frage' || !eingabeBereit.value) return
+  merke()
   const [z1, n1, z2, n2] = ein4.value.map(Number)
   const gleichwertig = (z: number, n: number, ur: { z: number; n: number }) => z > 0 && n > 0 && z * ur.n === ur.z * n
   const getauscht = (z: number, n: number, richtigZ: number) => z === e.nenner && n === richtigZ
@@ -475,6 +594,7 @@ function pruefen(quelle: HTMLElement | null) {
   const a = aufgabe.value
   const ein = a?.eingabe
   if (!a || !ein || phase.value !== 'frage' || !eingabeBereit.value) return
+  merke()
   const z = Number(eingabeZaehler.value)
   const n = Number(eingabeNenner.value)
   const ganzFalsch = (z === ein.nenner && n === ein.zaehler) || (z > 0 && n > 0 && z * ein.nenner === ein.zaehler * n && !(z === ein.zaehler))
@@ -504,6 +624,7 @@ function pruefen(quelle: HTMLElement | null) {
 function pruefenFaerben(quelle: HTMLElement | null) {
   const f = aufgabe.value?.faerben
   if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === 0) return
+  merke()
   const ist = gefaerbtAnzahl.value
   if (ist === f.k) {
     antworten(0, quelle)
@@ -530,6 +651,7 @@ function pruefenFaerben(quelle: HTMLElement | null) {
 function pruefenStrahl(quelle: HTMLElement | null) {
   const st = aufgabe.value?.strahl
   if (!st || phase.value !== 'frage' || strahlWahl.value === null) return
+  merke()
   if (strahlWahl.value === st.z) {
     antworten(0, quelle)
     return
@@ -545,7 +667,7 @@ function pruefenStrahl(quelle: HTMLElement | null) {
 /** Nur Ziffern, höchstens 2 Stellen (oder so viele, wie die Aufgabe erlaubt) */
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
-  const t = el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
+  const t = aufgabe.value?.zahl?.term ? bereinigeTermFeld(el.value) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -560,9 +682,104 @@ function nurZahlZeichen(e: Event) {
   freiMeldung.value = ''
 }
 
+function tabelleTippen(i: number, text: string) {
+  tabEin.value = tabEin.value.map((x, k) => (k === i ? text : x))
+  tabMarken.value = tabMarken.value.map((x, k) => (k === i ? '' : x))
+}
+
+/** «Prüfen» bei «Tabelle ausfüllen»: nur ein Versuch. Falsche Zellen werden rot und zeigen die richtige Zahl. */
+function pruefenTabelle(quelle: HTMLElement | null) {
+  const t = aufgabe.value?.tabelle
+  if (!t || phase.value !== 'frage' || !tabBereit.value) return
+  merke()
+  const falsch = t.figuren.map((_, i) => !t.gegeben[i] && Number(tabEin.value[i]) !== t.werte[i])
+  tabMarken.value = t.figuren.map((_, i) => (t.gegeben[i] ? '' : falsch[i] ? 'falsch' : 'richtig'))
+  const erste = falsch.indexOf(true)
+  if (erste < 0) {
+    antworten(0, quelle)
+    return
+  }
+  const eingetippt = Number(tabEin.value[erste])
+  versuchRueck.value = t.fehler[erste].find((f) => f.wert === eingetippt)?.text ?? t.allgemein[erste]
+  tabEin.value = tabEin.value.map((x, i) => (falsch[i] ? String(t.werte[i]) : x))
+  antworten(1, quelle)
+}
+
+/** Fehler finden, Teil 1: eine Zelle antippen */
+function fehlerTippen(i: number) {
+  const t = aufgabe.value?.tabelleFehler
+  if (!t || phase.value !== 'frage' || fehlTeil.value !== 1) return
+  const f = t.figuren[i]
+  const mal = (k: number, m: '' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch') => fehlMarken.value.map((x, j) => (j === k ? m : x))
+  if (i === t.fehler) {
+    fehlMarken.value = mal(i, 'gewaehlt')
+    fehlTeil.value = 2
+    fehlVersuch.value = 0
+    versuchRueck.value = ''
+    return
+  }
+  merke(`Figur ${f} angetippt`)
+  const dav = i > 0 ? t.angezeigt[i - 1] : null
+  const nachFehler = i > t.fehler
+  const text = i === 0
+    ? `Figur ${f} stimmt. Prüfe die nächsten Zahlen.`
+    : i - 1 === t.fehler
+      ? `Figur ${f} stimmt. Prüfe die Zahl davor.`
+      : nachFehler && t.folge
+        ? `Figur ${f}: ${dav} + ${t.zuwachs} = ${t.angezeigt[i]}. Das passt zur Zahl davor. Gesucht ist die erste Zahl, die nicht passt.`
+        : `Figur ${f}: ${dav} + ${t.zuwachs} = ${t.angezeigt[i]}. Das passt.`
+  if (fehlVersuch.value === 0) {
+    fehlVersuch.value = 1
+    fehlMarken.value = mal(i, 'stimmt')
+    versuchRueck.value = text
+    return
+  }
+  fehlMarken.value = fehlMarken.value.map((x, j) => (j === t.fehler ? 'falsch' : x))
+  const davor = t.fehler > 0 ? t.werte[t.fehler - 1] : null
+  versuchRueck.value = `Die falsche Zahl steht bei Figur ${t.figuren[t.fehler]}: ${davor === null ? `Figur 2 hat ${t.werte[1]}, davor kommen ${t.zuwachs} weniger` : `${davor} + ${t.zuwachs}`} = ${t.werte[t.fehler]}.`
+  antworten(1, null)
+}
+function fehlerEingabe(text: string) {
+  fehlEin.value = text
+  fehlMarken.value = fehlMarken.value.map((x, j) => (j === aufgabe.value?.tabelleFehler?.fehler ? 'gewaehlt' : x))
+}
+/** Fehler finden, Teil 2: die richtige Zahl prüfen */
+function pruefenFehler(quelle: HTMLElement | null) {
+  const t = aufgabe.value?.tabelleFehler
+  if (!t || phase.value !== 'frage' || fehlTeil.value !== 2 || fehlEin.value === '') return
+  merke()
+  const v = Number(fehlEin.value)
+  const k = t.fehler
+  const setze = (m: 'richtig' | 'falsch') => { fehlMarken.value = fehlMarken.value.map((x, j) => (j === k ? m : x)) }
+  if (v === t.werte[k]) {
+    setze('richtig')
+    antworten(0, quelle)
+    return
+  }
+  const davor = k > 0 ? t.werte[k - 1] : null
+  const rechnung = davor === null ? `Figur 2 hat ${t.werte[1]}, davor kommen ${t.zuwachs} weniger` : `${davor} + ${t.zuwachs}`
+  if (fehlVersuch.value === 0) {
+    fehlVersuch.value = 1
+    setze('falsch')
+    versuchRueck.value = v === t.angezeigt[k]
+      ? 'Das ist die falsche Zahl aus der Tabelle. Gesucht ist die richtige.'
+      : v === t.zuwachs
+        ? 'Das sind nur die neuen Hölzchen. Die Figur hat auch alle Hölzchen der Figur davor.'
+        : davor !== null && v === davor
+          ? `Das ist die Zahl von Figur ${t.figuren[k - 1]}. Figur ${t.figuren[k]} hat mehr Hölzchen.`
+          : davor === null ? 'Gehe von Figur 2 einen Schritt zurück.' : 'Rechne von der Zahl davor weiter. Wie viele kommen dazu?'
+    return
+  }
+  setze('falsch')
+  fehlEin.value = String(t.werte[k])
+  versuchRueck.value = `Richtig: ${rechnung} = ${t.werte[k]}.`
+  antworten(1, quelle)
+}
+
 /** Eine der 8 weiteren Aufgabenarten wurde geprüft (nur ein Versuch) */
-function eigeneAbgabe(res: Pruefung) {
+function eigeneAbgabe(res: Pruefung, gegeben = '', stand?: Record<string, unknown>) {
   if (phase.value !== 'frage') return
+  merke(gegeben, stand)
   versuchRueck.value = res.rueck
   antworten(res.richtig ? 0 : 1, document.querySelector<HTMLElement>('.karte'))
 }
@@ -580,6 +797,7 @@ function pruefenFrei(quelle: HTMLElement | null) {
     freiMeldung.value = 'Bitte gib eine Zahl ein.'
     return
   }
+  merke()
   if (zahlStimmt(n, fz.wert, fz.toleranz)) {
     feldFrei.value = 'richtig'
     antworten(0, quelle)
@@ -594,6 +812,23 @@ function pruefenFrei(quelle: HTMLElement | null) {
 function pruefenZahl(quelle: HTMLElement | null) {
   const zl = aufgabe.value?.zahl
   if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
+  merke()
+  if (zl.term) {
+    if (termStimmt(eingabeZahl.value, zl.term.richtig)) {
+      feldZahl.value = 'richtig'
+      antworten(0, quelle)
+      return
+    }
+    feldZahl.value = 'falsch'
+    const t = normiereTerm(eingabeZahl.value)
+    versuchRueck.value = zl.term.fehler.find((f) => normiereTerm(f.term) === t)?.text ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'
+    if (versuch.value === 0) {
+      versuch.value = 1
+      return
+    }
+    antworten(1, quelle)
+    return
+  }
   const w = Number(eingabeZahl.value)
   if (w === zl.wert) {
     feldZahl.value = 'richtig'
@@ -613,6 +848,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
 function pruefenOrdnen(quelle: HTMLElement | null) {
   const o = aufgabe.value?.ordnen
   if (!o || phase.value !== 'frage' || ordnenWahl.value.length !== o.karten.length || ordnenWahl.value.includes(-1)) return
+  merke()
   const marken = ordnenWahl.value.map((k, p) => k === o.reihenfolge[p])
   if (marken.every(Boolean)) {
     antworten(0, quelle)
@@ -776,6 +1012,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   nextTick(() => {
     if (window.innerWidth <= 760) untenEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   })
+  protokollieren(a, richtig)
   const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
   if (richtig) {
     muenzenFliegen(quelle, coins)
@@ -974,6 +1211,8 @@ function taste(e: KeyboardEvent) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
     }
+    if (aufgabe.value.tabelle) return
+    if (aufgabe.value.tabelleFehler) return
     if (aufgabe.value.legen) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenLegen(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -1019,6 +1258,8 @@ const feedbackText = computed(() => {
   const a = aufgabe.value
   if (!a || gewaehlt.value === null) return ''
   if (a.eigeneArt) return gewaehlt.value === a.richtig ? '' : versuchRueck.value
+  if (a.tabelleFehler) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value}`
+  if (a.tabelle) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Die richtigen Zahlen stehen jetzt in der Tabelle.`
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
@@ -1047,10 +1288,28 @@ const hinweisFaktor = (t: string) => {
   const n = klartext(t).length
   return n <= 90 ? 1 : n <= 140 ? 0.88 : n <= 190 ? 0.78 : 0.7
 }
-const antwortFaktor = (t: string) => {
-  const n = klartext(t).length
-  return n <= 28 ? 1 : n <= 50 ? 0.85 : 0.72
+/** Der Text einer Antwort passt immer in die Kachel: Ist er zu lang, wird die Schrift kleiner (er darf auch umbrechen). */
+function textAnpassen() {
+  document.querySelectorAll<HTMLElement>('.antworten:not(.antworten--bilder) .antwort').forEach((knopf) => {
+    const t = knopf.querySelector<HTMLElement>('.antwort__text:not(.antwort__beschriftung)')
+    if (!t) return
+    let groesse = 1
+    t.style.fontSize = '1em'
+    const platzH = knopf.clientHeight - 10
+    while (groesse > 0.5 && (t.offsetHeight > platzH || t.scrollWidth > t.clientWidth + 1)) {
+      groesse -= 0.04
+      t.style.fontSize = `${groesse.toFixed(2)}em`
+    }
+  })
 }
+const textAnpassenSpaeter = () => nextTick(textAnpassen)
+onMounted(() => {
+  textAnpassenSpaeter()
+  window.addEventListener('resize', textAnpassen)
+  document.fonts?.ready.then(textAnpassen)
+})
+onUpdated(textAnpassenSpaeter)
+onBeforeUnmount(() => window.removeEventListener('resize', textAnpassen))
 
 async function verstanden() {
   const r = runde.value
@@ -1116,8 +1375,24 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </button>
       </div>
 
+      <SchachtelBild v-if="aufgabe.schachtelBild && !aufgabe.zahl" :anzahl="aufgabe.schachtelBild.anzahl" :lose="aufgabe.schachtelBild.lose" still class="wahl-folge" />
+      <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
+
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
-        <ArtAufgabe :key="`${aufgabe.id}-${nr}`" :art="aufgabe.eigeneArt.art" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+        <ArtAufgabe :key="`${aufgabe.id}-${nr}-${artStandNr}`" :art="aufgabe.eigeneArt.art" :stand="artStand" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
+      </div>
+
+      <div v-else-if="aufgabe.tabelleFehler" class="eingabe eingabe--tabelle">
+        <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ fehlTeil === 1 ? 'Tippe auf die Zahl, die nicht stimmt.' : `Wie viele Hölzchen hat Figur ${aufgabe.tabelleFehler.figuren[aufgabe.tabelleFehler.fehler]} wirklich? Tippe die richtige Zahl ein.` }}</p>
+        <TabelleFinden :figuren="aufgabe.tabelleFehler.figuren" :angezeigt="aufgabe.tabelleFehler.angezeigt" :marken="fehlMarken" :tippbar="phase === 'frage' && fehlTeil === 1" :eingabe-nr="fehlTeil === 2 ? aufgabe.tabelleFehler.fehler : null" :eingabe="fehlEin" :gesperrt="phase !== 'frage'" @tippen="fehlerTippen" @eingabe="fehlerEingabe" @enter="pruefenFehler(null)" />
+        <button v-if="phase === 'frage' && fehlTeil === 2" type="button" class="knopf pruefen" :disabled="fehlEin === ''" @pointerup="tippe($event, pruefenFehler)" @click="tippe($event, pruefenFehler)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.tabelle" class="eingabe eingabe--tabelle">
+        <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <TabelleEingabe :figuren="aufgabe.tabelle.figuren" :werte="aufgabe.tabelle.werte" :gegeben="aufgabe.tabelle.gegeben" :eingaben="tabEin" :marken="tabMarken" :gesperrt="phase !== 'frage'" @eingabe="tabelleTippen" @enter="pruefenTabelle(null)" />
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
@@ -1149,10 +1424,16 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
-        <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" class="zahl-folge" />
-        <label class="zahlfeld">
-          <span class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
-          <input class="feld" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" :maxlength="aufgabe.zahl.stellen ?? 2" autocomplete="off" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+        <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
+        <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
+        <div v-if="aufgabe.zahl.schachtel" class="zahl-reihe"><SchachtelBild :anzahl="aufgabe.zahl.schachtel.anzahl" :schild="aufgabe.zahl.schachtel.schild" :stifte="aufgabe.zahl.schachtel.stifte" :offen="!!aufgabe.zahl.schachtel.stifte" :lose="aufgabe.zahl.schachtel.lose" still /></div>
+        <div v-if="aufgabe.zahl.vergleich" class="zahl-reihe"><FolgenTabelle :a="aufgabe.zahl.vergleich.a" :b="aufgabe.zahl.vergleich.b" :anzahl="vergleichSpalten" :treffer="phase !== 'frage' ? aufgabe.zahl.vergleich.antwort : undefined" /></div>
+        <div v-if="aufgabe.zahl.reihe" class="zahl-reihe"><ZahlenReihe :zahlen="aufgabe.zahl.reihe.zahlen" :luecke="aufgabe.zahl.reihe.luecke" :sprung="aufgabe.zahl.reihe.sprung" :bogen="reiheBogen" :geloest="phase !== 'frage'" /></div>
+        <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
+          <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
+          <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
+          <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? 10 : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+          <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
       </div>
@@ -1202,7 +1483,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <p class="faerbe-hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
         </section>
         <div class="legen-fuss">
-          <p class="legen-zaehler">Hölzchen: <b>{{ gelegtAnzahl }}</b></p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gelegtAnzahl === 0" @pointerup="tippe($event, pruefenLegen)" @click="tippe($event, pruefenLegen)">Prüfen</button>
         </div>
       </div>
@@ -1229,7 +1509,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span class="antwort__buchstabe">{{ buchstaben[i] }}</span>
             <img v-if="antwort.svg" class="antwort__bild" :src="svgUrl(antwort.svg)" :alt="antwort.alt ?? ''" />
             <span v-if="antwort.svg && antwort.text" class="antwort__text antwort__beschriftung"><BruchText :text="antwort.text" /></span>
-            <span v-else-if="!antwort.svg" class="antwort__text" :style="{ fontSize: `${antwortFaktor(antwort.text)}em` }"><BruchText :text="antwort.text" /></span>
+            <span v-else-if="!antwort.svg" class="antwort__text"><BruchText :text="antwort.text" /></span>
           </button>
           <span v-if="phase === 'antwort' && i === aufgabe.richtig" class="marke marke--richtig">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
@@ -1284,7 +1564,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ punkteDiesmal }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
@@ -1479,21 +1759,23 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-frage-text);
 }
 .hinweise {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
 }
+.hinweise:empty { display: none; }
 .hinweis {
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 88px;
+  min-height: 76px;
   box-sizing: border-box;
   padding: 10px 20px 10px 14px;
   border-radius: 14px;
@@ -1526,8 +1808,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   margin-top: 10px;
 }
 .antwort-huelle { position: relative; }
-/* Bei 3 oder 5 Antworten füllt die letzte die ganze Zeile */
-.antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Bei 3 oder 5 Antworten steht die letzte allein in der Mitte, gleich breit wie die anderen */
+.antwort-huelle:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 12px); }
 .kopf { display: flex; flex-direction: column; }
 .kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .kopf--bild .frage { flex: 1; min-width: 0; }
@@ -1595,7 +1877,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   background: var(--aufg-buchstabe-flaeche);
   color: var(--bu);
 }
-.antwort__text { display: inline-flex; align-items: center; }
+.antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
 .marke {
   position: absolute;
   right: 16px;
@@ -1819,8 +2101,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .feld {
   width: 98px; height: 60px; box-sizing: border-box; text-align: center; font: inherit; font-size: 36px; font-weight: 700;
   color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 3px solid var(--aufg-gold-rand); border-radius: 12px;
+  padding: 0 4px;
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
+.feld.feld--term { width: 200px; }
 .eingabe--zwei { gap: 20px 56px; }
 .eingabe--frei { gap: 16px 28px; }
 /* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */
@@ -1868,10 +2152,18 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
+.zahl-reihe { flex: 1 1 100%; width: 100%; margin: 4px 0 0; }
+.zahlfeld--rechnung { flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rechnung__teil { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); white-space: pre; }
+.eingabe--tabelle { flex-direction: column; align-items: center; gap: 18px; margin-top: 12px; }
 .eingabe--zahl.eingabe--folge { flex-wrap: wrap; justify-content: center; }
 .zahl-folge { flex: 1 1 100%; }
+.zahl-strahl { flex: 1 1 100%; }
+.eingabe--zahl:has(.zahl-strahl) { flex-wrap: wrap; justify-content: center; }
 .eingabe--folge .zahlfeld .feld { font-size: 40px; }
 .eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
+.eingabe--zahl:has(.zahl-reihe) { flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
+.eingabe--zahl:has(.zahl-reihe) .zahlfeld { flex: 0 0 auto; width: auto; margin: 0; }
 .kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }
 /* Breite Bilder (zum Beispiel ein Geodreieck): gross unter der Frage */
 .kopf.kopf--breit { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -1888,7 +2180,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 /* Färbe-Aufgabe */
 .eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
-.legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); }
+.wahl-folge { margin: 16px auto 14px; }
+.legen-teil { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; background: transparent; border: 2px dashed var(--aufg-gold-rand); }
 .legen-bild { width: min(640px, 100%); padding: 6px 10px; box-sizing: border-box; }
 .legen-fuss { display: flex; align-items: center; justify-content: center; gap: 24px; }
 .legen-zaehler { margin: 0; display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 20px; font-weight: 700; color: var(--aufg-text-klein); }
@@ -1989,6 +2282,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .karte--ende { padding: 16px 14px; }
   .frage { font-size: max(20px, calc(28px * var(--faktor, 1))); max-height: none; overflow: visible; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
   .antworten { grid-template-columns: 1fr; gap: 12px; margin-top: 8px; }
+  .antwort-huelle:last-child:nth-child(odd) { width: auto; justify-self: stretch; }
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
   .bild img { height: min(62vw, 250px); max-width: 100%; }
@@ -1999,12 +2293,15 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--zahl { flex-wrap: wrap; justify-content: flex-start; }
   .eingabe--zahl .zahlfeld { width: 100%; justify-content: center; }
+  .rechnung__teil { font-size: 26px; }
   .strahlbild { align-self: center; width: 100%; padding: 10px 12px; }
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }
   .kopf--eingabe .bild img { height: min(40vw, 150px); }
   .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
+  .feld.feld--term { width: 150px; }
+  .eingabe--folge .zahlfeld .feld { width: 96px; height: 56px; font-size: 32px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
   .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }

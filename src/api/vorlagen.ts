@@ -3,11 +3,11 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsEinsetzenMitmach, ErklaerungsSatzTermMitmach, ErklaerungsTermMitmach, ErklaerungsSchachtelMitmach, ErklaerungsVergleichMitmach, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
-import { einNeuesWort, hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { einNeuesWort, hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -74,7 +74,7 @@ export function gefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Aufg
           { text: bruch(k, n), feedback: `Der Zähler ${k} zählt die gefärbten Teile, der Nenner ${n} alle Teile: ${bruch(k, n)}.` },
           { text: bruch(m, n), feedback: `Du hast die ungefärbten Teile gezählt.` },
           { text: bruch(k, m), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur ${m === 1 ? 'das ungefärbte' : 'die ungefärbten'}.` },
-          { text: bruch(n, k), feedback: `Vertauscht! Der Zähler steht oben, der Nenner unten.` },
+          { text: bruch(n, k), feedback: `Der Zähler steht oben, der Nenner unten.` },
         ],
         richtig: 0,
         mischen: true,
@@ -186,7 +186,7 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           frage: `Welche Zahl ist der ${unten ? 'Nenner' : 'Zähler'} von ${bruch(k, n)}?`,
           bild: null,
           antworten: [
-            { text: String(richtigZahl), feedback: `Richtig! ${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}.` },
+            { text: String(richtigZahl), feedback: `${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}.` },
             { text: String(andere), feedback: `Nein, ${andere} ist der ${unten ? 'Zähler (oben)' : 'Nenner (unten)'}. Gesucht ist ${richtigZahl}.` },
           ],
           richtig: 0,
@@ -225,9 +225,9 @@ export function ungefaerbtenBruchteilAufgaben(themaId: string, stufe: Stufe): Au
           alt: `${formName[form]}, in ${n} gleich grosse Teile geteilt. ${k === 1 ? '1 Teil ist' : `${k} Teile sind`} orange gefärbt, die anderen sind weiss.`,
         },
         antworten: [
-          { text: bruch(m, n), feedback: `Richtig! ${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt: ${bruch(m, n)}.` },
+          { text: bruch(m, n), feedback: `${m === 1 ? '1 Teil ist' : `${m} Teile sind`} nicht gefärbt: ${bruch(m, n)}.` },
           { text: bruch(k, n), feedback: `Das sind die gefärbten Teile. Gefragt sind die ungefärbten.` },
-          { text: bruch(n, m), feedback: `Vertauscht! Oben stehen die ungefärbten Teile (${m}), unten alle (${n}).` },
+          { text: bruch(n, m), feedback: `Oben stehen die ungefärbten Teile (${m}), unten alle (${n}).` },
           { text: bruch(m, k), feedback: `Der Nenner zählt alle ${n} Teile, nicht nur die gefärbten.` },
         ],
         richtig: 0,
@@ -297,7 +297,7 @@ export function bruchWortZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         frage: `Welches Bild zeigt ${wort}?`,
         bild: null,
         antworten: [
-          bild([k, d], `Richtig! ${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} ist ${bruch(k, d)}: ${d} Teile, ${k} gefärbt.`),
+          bild([k, d], `${d === 2 ? 'Die Hälfte' : wort[0].toUpperCase() + wort.slice(1)} ist ${bruch(k, d)}: ${d} Teile, ${k} gefärbt.`),
           bild(a, `Hier ist ${bruch(a[0], d)} gefärbt. Gesucht ist ${bruch(k, d)}.`),
           bild(b, `Hier ist ${bruch(b[0], d)} gefärbt. Gesucht ist ${bruch(k, d)}.`),
           bild(c, `Dieses Bild hat ${c[1]} Teile. Gesucht sind ${d} Teile.`),
@@ -359,7 +359,15 @@ export function mitMalTeilenMitmach(liste: Aufgabe[], op: 'mal' | 'geteilt'): Au
   const beispiele = op === 'mal' ? RECHNEN_MAL : RECHNEN_GETEILT
   return liste.map((x, index) => {
     const q = x.erklaerung.schritte.map((st) => st.addieren).find((e) => e && (op === 'mal' ? e.mal !== undefined : e.durch !== undefined))
-    if (op === 'geteilt' && q && q.a === 1) return x
+    if (op === 'geteilt' && q && q.a === 1) {
+      /* Zähler 1: jedes Teil wird in k Stücke geschnitten, 1/n : k = 1/(n ⋅ k) */
+      const SCHNITT: [number, number][] = [[3, 2], [4, 2], [3, 3], [5, 2], [4, 3], [6, 2]]
+      const sk = q.durch!
+      const [sn, skk] = q.n >= 3 && q.n <= 6 && sk >= 2 && sk <= 3 ? [q.n, sk] : SCHNITT[index % SCHNITT.length]
+      const sandere = SCHNITT.filter(([fn, fk]) => !(fn === sn && fk === skk))
+      const [fn, fk] = sandere[(index + sn) % sandere.length]
+      return { ...x, erklaerung: { ...x.erklaerung, rechnenMitmach: { op: 'schnitt' as const, n: sn, a: 1, b: skk, frage: { n: fn, a: 1, b: fk } } } }
+    }
     const k = q ? (op === 'mal' ? q.mal! : q.durch!) : 0
     const gueltig = q && q.n >= 4 && q.n <= 9 && k >= 2 && k <= 4 && q.a >= 1 && (op === 'mal' ? q.a * k < q.n : q.a % k === 0 && q.a < q.n)
     const [n, a, b] = gueltig ? [q.n, q.a, k] : beispiele[index % beispiele.length]
@@ -391,11 +399,234 @@ const TEILEN_BEISPIELE: [number, number, number][] = [[7, 6, 2], [8, 6, 3], [9, 
 export function mitTeilenBruchMitmach(liste: Aufgabe[]): Aufgabe[] {
   return liste.map((x, index) => {
     const r = x.erklaerung.schritte.map((st) => st.rechnen).find((e) => e && e.szene === 'kehr' && e.a && e.b)
+    if (r && r.a && r.b && r.a.n !== r.b.n) {
+      /* Ungleiche Nenner: zuerst gleichnennerig machen, dann «wie oft passt er hinein?» */
+      const karte = (titel: string, satz: string, optionen: string[], richtig: number, tipp: string, erklaerung: string) => ({ titel, satz, optionen, richtig, tipp, erklaerung })
+      const f = r.b.n / r.a.n
+      const ok = Number.isInteger(f) && f >= 2 && r.b.n <= 12 && (r.a.z * f) % r.b.z === 0 && r.b.z >= 1
+      const [n1, z1, n2, z2] = ok ? [r.a.n, r.a.z, r.b.n, r.b.z] : [2, 1, 6, 1]
+      const ff = n2 / n1
+      const zz = z1 * ff
+      const k = zz / z2
+      const opt = [...new Set([k, zz, k + 1, k + 2])].slice(0, 3).map(String)
+      const drehe = index % 3
+      const optR = opt.map((_, i) => opt[(i + drehe) % 3])
+      const richtigR = optR.indexOf(String(k))
+      const karten = [
+        karte('Was machst du zuerst?', `${z1}/${n1} : ${z2}/${n2}`, ['Beide Brüche gleichnennerig machen', 'Die Zähler teilen', 'Die Nenner teilen'], 0, 'Nur gleiche Teile kann man zählen.', `${z1}/${n1} = ${zz}/${n2}. Jetzt rechnest du ${zz}/${n2} : ${z2}/${n2}.`),
+        karte(`Wie oft passt ${z2}/${n2} in ${zz}/${n2}?`, `${zz}/${n2} : ${z2}/${n2}`, optR, richtigR, 'Teile die Zähler: Wie oft passt der kleine Zähler in den grossen?', `${zz} : ${z2} = ${k}. Es passt ${k}-mal.`),
+        karte('Jetzt du!', '1/2 : 1/6', ['2', '3', '6'], 1, 'Erweitere 1/2 auf Sechstel.', '1/2 = 3/6. Dann 3/6 : 1/6 = 3.'),
+      ]
+      return { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } }
+    }
     const gueltig = r && r.a && r.b && r.a.n === r.b.n && r.a.n <= 9 && r.a.z < r.a.n && r.b.z >= 2 && r.a.z % r.b.z === 0
     const [n, a, b] = gueltig ? [r!.a!.n, r!.a!.z, r!.b!.z] : TEILEN_BEISPIELE[index % TEILEN_BEISPIELE.length]
     const andere = TEILEN_BEISPIELE.filter(([fn, fa, fb]) => !(fn === n && fa === a && fb === b))
     const [qn, qa, qb] = andere[(index + n + a) % andere.length]
     return { ...x, erklaerung: { ...x.erklaerung, teilenMitmach: { n, a, b, frage: { n: qn, a: qa, b: qb } } } }
+  })
+}
+
+/** Mitmach-Erklärung mit Auswahlfragen für Rechenart erkennen, Punkt vor Strich und Prozent (nach Art der Aufgabe). */
+export function mitWahlMitmach(liste: Aufgabe[]): Aufgabe[] {
+  const karte = (titel: string, satz: string, optionen: string[], richtig: number, tipp: string, erklaerung: string) => ({ titel, satz, optionen, richtig, tipp, erklaerung })
+  return liste.map((x) => {
+    let karten: NonNullable<Aufgabe['erklaerung']['wahlMitmach']>['karten'] | null = null
+    if (x.vorlage === 'rechenart-erkennen') {
+      const mal = x.id.startsWith('rechenart-erkennen-mal')
+      karten = [
+        karte('Welches Wort verrät die Rechenart?', '1/2 von 3/4', ['1/2', 'von', '3/4'], 1, 'Es ist ein Wort, keine Zahl.', '«von» heisst mal: 1/2 ⋅ 3/4.'),
+        karte('Was heisst «wie oft passt»?', 'Wie oft passt 1/8 in 3/4?', ['plus', 'mal', 'geteilt'], 2, 'Du suchst, wie oft ein kleiner Bruch in einen grossen passt.', '«Wie oft passt» heisst geteilt: 3/4 : 1/8.'),
+        mal
+          ? karte('Jetzt du!', '2/3 von 3/5', ['2/3 : 3/5', '2/3 ⋅ 3/5', '3/5 : 2/3'], 1, '«von» heisst mal.', '«von» heisst mal: 2/3 ⋅ 3/5.')
+          : karte('Jetzt du!', 'Wie oft passt 1/4 in 5/6?', ['5/6 ⋅ 1/4', '1/4 : 5/6', '5/6 : 1/4'], 2, '«Wie oft passt» heisst geteilt. Der grosse Bruch steht vorne.', '«Wie oft passt» heisst geteilt: 5/6 : 1/4.'),
+      ]
+    } else if (x.vorlage === 'mehrere-rechnungen') {
+      const klammer = x.id.startsWith('mehrere-rechnungen-C') || x.id.startsWith('mehrere-rechnungen-D')
+      karten = [
+        karte('Was rechnest du zuerst?', '1/2 + 1/3 ⋅ 3/4', ['1/2 + 1/3', '1/3 ⋅ 3/4', 'Das ist egal'], 1, 'Punkt vor Strich: Mal und geteilt kommen vor plus und minus.', 'Zuerst 1/3 ⋅ 3/4 = 1/4. Dann 1/2 + 1/4.'),
+        karte('Was rechnest du zuerst?', '(1/2 + 1/3) ⋅ 3/4', ['1/3 ⋅ 3/4', 'Die Klammer: 1/2 + 1/3', 'Das ist egal'], 1, 'Was in der Klammer steht, kommt immer zuerst.', 'Zuerst die Klammer: 1/2 + 1/3 = 5/6. Dann 5/6 ⋅ 3/4.'),
+        klammer
+          ? karte('Jetzt du!', '(3/4 − 1/4) : 1/2', ['Die Klammer: 3/4 − 1/4', '1/4 : 1/2', 'Das ist egal'], 0, 'Was in der Klammer steht, kommt immer zuerst.', 'Zuerst die Klammer: 3/4 − 1/4 = 1/2. Dann 1/2 : 1/2.')
+          : karte('Jetzt du!', '1/2 − 1/4 ⋅ 2/3', ['1/2 − 1/4', 'Das ist egal', '1/4 ⋅ 2/3'], 2, 'Punkt vor Strich: Mal kommt vor minus.', 'Zuerst 1/4 ⋅ 2/3 = 1/6. Dann 1/2 − 1/6.'),
+      ]
+    } else if (x.vorlage === 'bruch-dezimal-prozent') {
+      const art = x.id.replace('bruch-dezimal-prozent-', '')[0]
+      karten = [
+        karte('Was heisst Prozent?', '25 %', ['25 Hundertstel', '25 Zehntel', '25 Ganze'], 0, 'Prozent heisst «von hundert».', '25 % = 25/100.'),
+        karte('Wie kommst du auf Hundertstel?', 'Erweitere 1/4 auf Hundertstel.', ['Oben und unten ⋅ 4', 'Oben und unten ⋅ 25', 'Nur unten ⋅ 25'], 1, 'Rechne 4 ⋅ ? = 100.', '1/4 = 25/100 = 25 % = 0.25.'),
+        art === 'b'
+          ? karte('Jetzt du!', '40 % als Bruch', ['4/100', '2/5', '1/40'], 1, 'Schreibe 40/100 und kürze.', '40 % = 40/100 = 2/5.')
+          : art === 'c'
+            ? karte('Jetzt du!', '0.75 als Bruch', ['75/10', '7/5', '3/4'], 2, '0.75 sind 75 Hundertstel. Kürze 75/100.', '0.75 = 75/100 = 3/4.')
+            : karte('Jetzt du!', '3/5 in Prozent', ['35 %', '60 %', '15 %'], 1, 'Erweitere 3/5 auf Hundertstel.', '3/5 = 60/100 = 60 %.'),
+      ]
+    } else if (x.vorlage === 'gemischte-rechnen') {
+      const art = x.id.replace('gemischte-rechnen-', '').split('-')[0]
+      const zeichen = art === 'mal' ? '⋅' : art === 'plus' ? '+' : art === 'minus' ? '−' : ':'
+      const zweite =
+        art === 'mal' ? karte('Und jetzt?', '5/2 ⋅ 4/3', ['Zähler plus Zähler', 'Zähler mal Zähler, Nenner mal Nenner', 'Zweiten Bruch umdrehen'], 1, 'Bei mal werden die Zähler und die Nenner multipliziert.', '5/2 ⋅ 4/3 = 20/6 = 10/3.')
+        : art === 'geteilt' ? karte('Und jetzt?', '5/2 : 4/3', ['Zähler durch Zähler', 'Zweiten Bruch umdrehen, dann mal', 'Gleiche Nenner machen'], 1, 'Bei «:» wird der zweite Bruch umgedreht.', '5/2 : 4/3 = 5/2 ⋅ 3/4 = 15/8.')
+        : karte('Und jetzt?', `5/2 ${zeichen} 4/3`, [`Zähler ${zeichen} Zähler und Nenner ${zeichen} Nenner`, 'Zuerst gleiche Nenner machen: 6', 'Zweiten Bruch umdrehen'], 1, 'Die Nenner müssen zuerst gleich sein.', art === 'plus' ? '5/2 + 4/3 = 15/6 + 8/6 = 23/6.' : '5/2 − 4/3 = 15/6 − 8/6 = 7/6.')
+      karten = [
+        karte('Was ist der erste Schritt?', `2 1/2 ${zeichen} 1 1/3`, ['Ganze und Brüche einzeln rechnen', 'In unechte Brüche umwandeln', 'Nur die Brüche rechnen'], 1, 'Mit gemischten Zahlen rechnet man nicht direkt.', '2 1/2 = 5/2 und 1 1/3 = 4/3.'),
+        zweite,
+        karte('Jetzt du!', 'Wandle 2 1/3 in einen unechten Bruch um.', ['5/3', '7/3', '6/3'], 1, 'Rechne 2 ⋅ 3 + 1. Der Nenner bleibt 3.', '2 ⋅ 3 + 1 = 7. Also 7/3.'),
+      ]
+    } else if (x.vorlage === 'textaufgabe') {
+      const muster = x.id.replace('textaufgabe-', '')[0]
+      karten = muster === '1' ? [
+        karte('Welche Rechenart ist «dazu»?', '«dazu»', ['plus', 'minus', 'mal'], 0, '«dazu» heisst, es wird mehr.', '«dazu» heisst plus.'),
+        karte('Welche Rechenart ist «weg»?', '«weg»', ['plus', 'minus', 'geteilt'], 1, '«weg» heisst, es wird weniger.', '«weg» heisst minus.'),
+        karte('Jetzt du!', '1/2 Liter, dann kommt 1/4 Liter dazu, dann gehen 1/8 Liter weg.', ['1/2 − 1/4 + 1/8', '1/2 + 1/4 − 1/8', '1/2 + 1/4 + 1/8'], 1, 'Zuerst «dazu» (plus), dann «weg» (minus).', 'Die Rechnung ist 1/2 + 1/4 − 1/8.'),
+      ] : muster === '2' ? [
+        karte('Welche Rechenart ist «davon»?', '«davon»', ['plus', 'mal', 'geteilt'], 1, 'Ein Teil von einem Teil.', '«davon» heisst mal.'),
+        karte('Welche Rechnung passt?', '1/2 von 3/4', ['3/4 + 1/2', '3/4 : 1/2', '3/4 ⋅ 1/2'], 2, '«von» und «davon» heissen mal.', '1/2 von 3/4 ist 3/4 ⋅ 1/2 = 3/8.'),
+        karte('Jetzt du!', '2/3 davon sind 1/4.', ['2/3 + 1/4', '2/3 ⋅ 1/4', '2/3 : 1/4'], 1, '«davon» heisst mal.', '2/3 ⋅ 1/4 = 2/12 = 1/6.'),
+      ] : muster === '3' ? [
+        karte('Wie viel ist noch da?', '1/3 ist weg. Das Ganze ist 1.', ['1 + 1/3', '1 − 1/3', '1/3'], 1, 'Vom Ganzen wird weggenommen.', '1 − 1/3 = 2/3.'),
+        karte('Und danach?', 'Von den übrigen 2/3 isst Mia die Hälfte.', ['2/3 − 1/2', '2/3 + 1/2', '2/3 ⋅ 1/2'], 2, '«die Hälfte von» heisst mal.', '2/3 ⋅ 1/2 = 1/3.'),
+        karte('Jetzt du!', 'Von 1 Kuchen sind 1/4 weg. Wie viel ist noch da?', ['1 − 1/4', '1/4', '1 + 1/4'], 0, 'Vom Ganzen wird weggenommen.', '1 − 1/4 = 3/4.'),
+      ] : [
+        karte('Welche Rechenart ist «Stücke zu»?', '«Stücke zu»', ['mal', 'geteilt', 'plus'], 1, 'Du suchst, wie oft ein Stück hineinpasst.', '«Stücke zu» heisst geteilt.'),
+        karte('Welche Rechnung passt?', 'Wie viele Stücke zu 1/4 hat ein Band von 3/4?', ['3/4 ⋅ 1/4', '3/4 : 1/4', '3/4 − 1/4'], 1, 'Wie oft passt 1/4 in 3/4?', '3/4 : 1/4 = 3 Stücke.'),
+        karte('Jetzt du!', 'Wie viele Stücke zu 1/8 hat ein Band von 1/2?', ['1/2 ⋅ 1/8', '1/8 : 1/2', '1/2 : 1/8'], 2, 'Der grosse Bruch steht vorne.', '1/2 : 1/8 = 4 Stücke.'),
+      ]
+    } else if (x.vorlage === 'gleichung-brueche') {
+      const typ = x.id.replace('gleichung-brueche-', '').split('-')[0]
+      const mal = typ === 'mal' || typ === 'geteilt' || typ === 'zwei'
+      karten = [
+        karte('Wie rechnest du rückwärts?', 'x + 1/4 = 3/4', ['x = 3/4 + 1/4', 'x = 3/4 − 1/4', 'x = 3/4 : 1/4'], 1, 'Aus plus wird minus.', 'Aus plus wird minus: x = 3/4 − 1/4 = 1/2.'),
+        karte('Wie rechnest du rückwärts?', 'x ⋅ 2/3 = 1/2', ['x = 1/2 ⋅ 2/3', 'x = 1/2 : 2/3', 'x = 1/2 − 2/3'], 1, 'Aus mal wird geteilt.', 'Aus mal wird geteilt: x = 1/2 : 2/3 = 1/2 ⋅ 3/2 = 3/4.'),
+        mal
+          ? karte('Jetzt du!', 'x : 1/2 = 3/4', ['x = 3/4 : 1/2', 'x = 3/4 ⋅ 1/2', 'x = 3/4 − 1/2'], 1, 'Aus geteilt wird mal.', 'Aus geteilt wird mal: x = 3/4 ⋅ 1/2 = 3/8.')
+          : karte('Jetzt du!', 'x − 1/4 = 1/2', ['x = 1/2 − 1/4', 'x = 1/2 + 1/4', 'x = 1/2 : 1/4'], 1, 'Aus minus wird plus.', 'Aus minus wird plus: x = 1/2 + 1/4 = 3/4.'),
+      ]
+    } else if (x.vorlage === 'fehler-finden') {
+      const art = x.id.replace('fehler-finden-', '').split('-')[0]
+      const mini =
+        art === 'mal' ? karte('Jetzt du!', 'Leo rechnet 1/2 ⋅ 1/3 = 1/5.', ['Der Kehrbruch fehlt.', 'Unten wurde nicht mal gerechnet.', 'Oben wurde falsch gerechnet.'], 1, 'Prüfe den Nenner: 2 ⋅ 3.', 'Der Nenner ist 2 ⋅ 3 = 6, nicht 2 + 3. Richtig ist 1/6.')
+        : art === 'geteilt' ? karte('Jetzt du!', 'Leo rechnet 3/4 : 1/2 = 3/8.', ['Es wurde nicht gekürzt.', 'Der Nenner ist falsch.', 'Der zweite Bruch wurde nicht umgedreht.'], 2, 'Was ist bei «:» besonders?', 'Richtig: 3/4 ⋅ 2/1 = 6/4 = 3/2.')
+        : art === 'gemischt' ? karte('Jetzt du!', 'Mia schreibt 2 1/3 = 3/3.', ['Die Ganzen wurden nicht in Drittel umgerechnet.', 'Der Nenner ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Rechne 2 ⋅ 3 + 1.', '2 ⋅ 3 + 1 = 7. Richtig ist 7/3.')
+        : art === 'oben' ? karte('Jetzt du!', 'Mia kürzt 4/8 = 2/8.', ['Der Nenner ist grösser geworden.', 'Es wurde nicht ganz gekürzt.', 'Nur der Zähler wurde gekürzt.'], 2, 'Wurde der Nenner auch geteilt?', 'Zähler und Nenner durch 2: 4/8 = 2/4.')
+        : art === 'nicht' ? karte('Jetzt du!', 'Mia kürzt 4/8 = 2/4.', ['Es wurde erweitert.', 'Nur der Zähler wurde gekürzt.', 'Es wurde nicht ganz gekürzt.'], 2, 'Lässt sich 2/4 noch kürzen?', '2/4 lässt sich noch durch 2 kürzen: 1/2.')
+        : karte('Jetzt du!', 'Mia rechnet 1/3 + 1/4 = 2/7.', ['Die Nenner wurden zusammengezählt.', 'Der Zähler ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Prüfe den Nenner.', 'Zuerst gleiche Nenner: 4/12 + 3/12 = 7/12.')
+      karten = [
+        karte('Was hat Mia falsch gemacht?', 'Mia rechnet 1/2 + 1/3 = 2/5.', ['Die Zähler sind falsch.', 'Es wurde nicht gekürzt.', 'Die Nenner wurden zusammengezählt.'], 2, 'Prüfe den Nenner.', 'Bei plus müssen die Nenner zuerst gleich sein: 3/6 + 2/6 = 5/6.'),
+        karte('Was hat Leo falsch gemacht?', 'Leo rechnet 1/2 : 1/4 = 1/8.', ['Der zweite Bruch wurde nicht umgedreht.', 'Der Nenner ist falsch.', 'Es wurde nicht gekürzt.'], 0, 'Was ist bei «:» besonders?', 'Bei «:» wird der zweite Bruch umgedreht: 1/2 ⋅ 4/1 = 2.'),
+        mini,
+      ]
+    } else if (x.vorlage === 'gleichen-nenner' || x.vorlage === 'gleichnennerig-eingabe') {
+      karten = [
+        karte('Warum braucht man gleiche Nenner?', '1/2 und 1/3', ['Die Teile sind verschieden gross.', 'Die Zähler sind verschieden.', 'Die Brüche sind gleich gross.'], 0, 'Halbe und Drittel sind nicht gleich gross.', 'Halbe und Drittel sind verschieden gross. Mit gleichen Nennern sind die Teile gleich gross.'),
+        karte('Welcher Nenner passt für beide?', '1/2 und 1/3', ['5', '6', '3'], 1, 'Suche eine Zahl in der 2er-Reihe und in der 3er-Reihe.', '6 steht in der 2er-Reihe und in der 3er-Reihe.'),
+        x.vorlage === 'gleichen-nenner'
+          ? karte('Jetzt du!', '1/4 und 1/6: Welcher ist der kleinste gemeinsame Nenner?', ['10', '12', '24'], 1, 'Suche die kleinste Zahl in der 4er-Reihe und in der 6er-Reihe.', '12 steht in der 4er-Reihe und in der 6er-Reihe. 24 geht auch, aber 12 ist kleiner.')
+          : karte('Jetzt du!', 'Mache 1/2 und 1/3 gleichnennerig.', ['2/4 und 3/4', '3/6 und 2/6', '1/6 und 1/6'], 1, 'Der gemeinsame Nenner ist 6. Erweitere beide Brüche.', '1/2 = 3/6 und 1/3 = 2/6.'),
+      ]
+    } else if (x.vorlage === 'bruch-vergleichen-verschieden') {
+      karten = [
+        karte('Was machst du zuerst?', '2/3 oder 3/4?', ['Die Zähler vergleichen', 'Gleichnennerig machen', 'Die Nenner vergleichen'], 1, 'Verschiedene Teile kann man nicht direkt vergleichen.', 'Zuerst gleichnennerig machen: 2/3 = 8/12 und 3/4 = 9/12.'),
+        karte('Welcher Bruch ist grösser?', '8/12 oder 9/12?', ['8/12', '9/12', 'Beide sind gleich gross'], 1, 'Bei gleichen Nennern entscheidet der Zähler.', '9/12 ist grösser. Also ist 3/4 grösser als 2/3.'),
+        karte('Jetzt du!', '1/2 oder 3/5: Welcher Bruch ist grösser?', ['1/2', '3/5', 'Beide sind gleich gross'], 1, 'Mache beide Brüche zehntel.', '1/2 = 5/10 und 3/5 = 6/10. 6/10 ist grösser.'),
+      ]
+    } else if (x.vorlage === 'bruch-ordnen-verschieden') {
+      karten = [
+        karte('Was machst du zuerst?', '1/2, 1/3, 1/4', ['Alle gleichnennerig machen', 'Nach dem Zähler ordnen', 'Nach dem Nenner ordnen'], 0, 'Die Teile müssen gleich gross sein.', 'Gemeinsamer Nenner 12: 1/2 = 6/12, 1/3 = 4/12, 1/4 = 3/12.'),
+        karte('Wie ordnest du dann?', '6/12, 4/12, 3/12', ['3/12 < 4/12 < 6/12', '6/12 < 4/12 < 3/12', '4/12 < 3/12 < 6/12'], 0, 'Gleiche Nenner: Der kleinste Zähler ist der kleinste Bruch.', 'Also 1/4 < 1/3 < 1/2.'),
+        karte('Jetzt du!', '1/2, 2/3, 3/4: Ordne vom kleinsten zum grössten.', ['3/4 < 2/3 < 1/2', '1/2 < 2/3 < 3/4', '2/3 < 1/2 < 3/4'], 1, 'Mache zuerst alle Nenner gleich: 12.', '1/2 = 6/12, 2/3 = 8/12, 3/4 = 9/12. Also 1/2 < 2/3 < 3/4.'),
+      ]
+    } else if (x.vorlage === 'zahlenstrahl-anderer-nenner') {
+      karten = [
+        karte('Wo liegt der Punkt?', '1/3 auf einem Zahlenstrahl mit 6 Abschnitten', ['Nach 1 Abschnitt', 'Nach 2 Abschnitten', 'Nach 3 Abschnitten'], 1, 'Schreibe 1/3 mit dem Nenner 6.', '1/3 = 2/6. Der Punkt liegt nach 2 Abschnitten.'),
+        karte('Wo liegt der Punkt?', '3/4 auf einem Zahlenstrahl mit 8 Abschnitten', ['Nach 3 Abschnitten', 'Nach 6 Abschnitten', 'Nach 4 Abschnitten'], 1, 'Schreibe 3/4 mit dem Nenner 8.', '3/4 = 6/8. Der Punkt liegt nach 6 Abschnitten.'),
+        karte('Jetzt du!', '2/5 auf einem Zahlenstrahl mit 10 Abschnitten', ['Nach 2 Abschnitten', 'Nach 5 Abschnitten', 'Nach 4 Abschnitten'], 2, 'Schreibe 2/5 mit dem Nenner 10.', '2/5 = 4/10. Der Punkt liegt nach 4 Abschnitten.'),
+      ]
+    } else if (x.vorlage === 'bruch-sprechen') {
+      const art = x.id.replace('bruch-sprechen-', '').split('-')[0]
+      const mini =
+        art === 'wort'
+          ? karte('Jetzt du!', 'Wie schreibt man «zwei Fünftel» als Bruch?', ['5/2', '2/5', '2/7'], 1, 'Die Zahl vor dem Wort kommt oben hin.', '«zwei Fünftel»: Oben steht 2, unten 5.')
+          : art === 'lesen'
+            ? karte('Jetzt du!', 'Wie liest man 3/5?', ['Fünf Drittel', 'Drei Sechstel', 'Drei Fünftel'], 2, 'Zuerst die obere Zahl, das Wort kommt vom Nenner.', '3/5: Oben 3, unten 5 (Fünftel). Das sind drei Fünftel.')
+            : art === 'von'
+              ? karte('Jetzt du!', '2 von 5 Stücken gegessen', ['2/5', '5/2', '2/7'], 0, 'Oben: gegessen. Unten: insgesamt.', '2 Stücke gegessen, 5 Stücke insgesamt: 2/5.')
+              : karte('Jetzt du!', 'Welcher Bruch ist ein Drittel?', ['1/2', '3/1', '1/3'], 2, 'Ein Drittel ist 1 von 3 gleich grossen Teilen.', 'Ein Drittel: 1 von 3 Teilen, also 1/3.')
+      karten = [
+        karte('Was sagt die obere Zahl?', '3/4', ['Wie viele Teile du hast', 'In wie viele Teile geteilt wird', 'Wie gross das Ganze ist'], 0, 'Sie heisst Zähler. Sie zählt.', 'Der Zähler 3 zählt die Teile, die du hast.'),
+        karte('Was sagt die untere Zahl?', '3/4', ['Wie viele Teile du hast', 'Wie viele Teile fehlen', 'In wie viele gleiche Teile das Ganze geteilt ist'], 2, 'Sie heisst Nenner. Sie nennt die Teile.', 'Der Nenner 4: Das Ganze hat 4 gleiche Teile. Das sind Viertel.'),
+        mini,
+      ]
+    } else if (x.vorlage === 'bruch-haelfte') {
+      const art = x.id.replace('bruch-haelfte-', '').split('-')[0]
+      const bild = art === 'bild'
+      const dreiW = bild ? ['Weniger als die Hälfte', 'Genau die Hälfte', 'Mehr als die Hälfte'] : ['Kleiner als die Hälfte', 'Genau die Hälfte', 'Grösser als die Hälfte']
+      const w = (i: number) => dreiW[i].charAt(0).toLowerCase() + dreiW[i].slice(1)
+      const mini =
+        art === 'genau'
+          ? karte('Jetzt du!', 'Welcher Bruch ist genau die Hälfte?', ['3/5', '4/8', '4/6'], 1, 'Der Zähler mal 2 muss so gross sein wie der Nenner.', '4 ⋅ 2 = 8, der Nenner ist 8. Also ist 4/8 genau die Hälfte.')
+          : art === 'vier'
+            ? karte('Jetzt du!', 'Welcher Bruch ist kleiner als die Hälfte?', ['3/5', '2/5', '4/6'], 1, 'Rechne den Zähler mal 2 und vergleiche mit dem Nenner.', '2 ⋅ 2 = 4, der Nenner ist 5. 4 ist kleiner als 5, also ist 2/5 kleiner als die Hälfte.')
+            : karte('Jetzt du!', bild ? '5/6 sind gefärbt' : 'Ist 5/6 kleiner oder grösser als die Hälfte?', dreiW, 2, 'Rechne den Zähler mal 2 und vergleiche mit dem Nenner 6.', `5 ⋅ 2 = 10 und 10 ist grösser als 6. Also ist 5/6 ${w(2)}.`)
+      karten = [
+        karte('Was ist die Hälfte?', 'Ein Streifen hat 8 Teile.', ['2 Teile', '4 Teile', '8 Teile'], 1, 'Teile die 8 Teile in zwei gleiche Gruppen.', 'Die Hälfte von 8 Teilen sind 4 Teile.'),
+        karte(bild ? 'Wie viel ist 3/8?' : 'Ist 3/8 kleiner oder grösser als die Hälfte?', '3/8: Der Zähler mal 2 ist 3 ⋅ 2 = 6. Der Nenner ist 8.', dreiW, 0, 'Vergleiche 6 mit dem Nenner 8.', `6 ist kleiner als 8. Also ist 3/8 ${w(0)}.`),
+        mini,
+      ]
+    } else if (x.vorlage === 'bruch-ordnen' && x.id.startsWith('bruch-ordnen-haelfte')) {
+      const drei = ['Kleiner als die Hälfte', 'Genau die Hälfte', 'Grösser als die Hälfte']
+      karten = [
+        karte('Ist 2/5 kleiner oder grösser als die Hälfte?', '2 ⋅ 2 = 4. Der Nenner ist 5.', drei, 0, 'Vergleiche 4 mit 5.', '4 ist kleiner als 5. Also ist 2/5 kleiner als die Hälfte.'),
+        karte('Ist 5/6 kleiner oder grösser als die Hälfte?', '5 ⋅ 2 = 10. Der Nenner ist 6.', drei, 2, 'Vergleiche 10 mit 6.', '10 ist grösser als 6. Also ist 5/6 grösser als die Hälfte.'),
+        karte('Jetzt du!', 'Ordne 3/8, 3/4 und 1/2 vom kleinsten zum grössten.', ['3/4, 1/2, 3/8', '3/8, 1/2, 3/4', '1/2, 3/8, 3/4'], 1, 'Was kleiner als die Hälfte ist, kommt zuerst.', '3/8 ist kleiner als die Hälfte, 3/4 ist grösser. Also: 3/8, 1/2, 3/4.'),
+      ]
+    } else if (x.vorlage === 'bruch-ordnen' && x.id.startsWith('bruch-ordnen-gemischt')) {
+      const drei = ['Weniger als die Hälfte', 'Genau die Hälfte', 'Mehr als die Hälfte']
+      karten = [
+        karte('Wie viel ist 3/7?', '3 ⋅ 2 = 6. Der Nenner ist 7.', drei, 0, 'Vergleiche 6 mit 7.', '6 ist kleiner als 7. Also ist 3/7 weniger als die Hälfte.'),
+        karte('Was kommt zuerst?', 'Gruppe 1: weniger als die Hälfte. Gruppe 2: mehr als die Hälfte.', ['Gruppe 1', 'Gruppe 2', 'Das ist egal'], 0, 'Kleine Brüche stehen vorne.', 'Weniger als die Hälfte heisst klein. Diese Brüche stehen vorne. Dann ordnest du jede Gruppe.'),
+        karte('Jetzt du!', 'Wie viel ist 5/9?', drei, 2, 'Rechne 5 ⋅ 2 und vergleiche mit 9.', '5 ⋅ 2 = 10 und 10 ist grösser als 9. Also ist 5/9 mehr als die Hälfte.'),
+      ]
+    } else if (x.vorlage === 'verschieden-rechnen') {
+      const plus = x.id.startsWith('verschieden-rechnen-p')
+      karten = [
+        karte('Was brauchst du zuerst?', '1/2 + 1/3', ['Gleiche Nenner', 'Gleiche Zähler', 'Nichts, du rechnest gleich'], 0, 'Nur gleich grosse Teile kann man zusammenzählen.', 'Zuerst machst du die Nenner gleich.'),
+        karte('Welcher Nenner passt für beide?', '1/2 und 1/3', ['5', '6', '3'], 1, 'Er steht in der 2er-Reihe und in der 3er-Reihe.', '6 steht in beiden Reihen: 1/2 = 3/6 und 1/3 = 2/6.'),
+        plus
+          ? karte('Jetzt du!', '1/4 + 1/6', ['2/10', '2/12', '5/12'], 2, 'Der Nenner ist 12. Schreibe beide Brüche mit 12 und rechne oben.', '1/4 = 3/12 und 1/6 = 2/12. 3 + 2 = 5, also 5/12.')
+          : karte('Jetzt du!', '3/4 − 1/3', ['2/1', '5/12', '2/12'], 1, 'Der Nenner ist 12. Schreibe beide Brüche mit 12 und rechne oben.', '3/4 = 9/12 und 1/3 = 4/12. 9 − 4 = 5, also 5/12.'),
+      ]
+    } else if (x.vorlage === 'ergebnis-kuerzen') {
+      const ganz = x.id.startsWith('ergebnis-kuerzen-g')
+      karten = ganz
+        ? [
+            karte('Was ist 7/4 als ganze Zahl und Bruch?', '7/4', ['1 und 3/4', '7 und 4', '1 und 7/4'], 0, '4 Viertel sind ein Ganzes.', '4/4 sind ein Ganzes. Es bleiben 3/4. Also 1 und 3/4.'),
+            karte('Wie geht es bei 1 und 2/6 weiter?', '1 und 2/6', ['Nichts mehr tun', 'Den Rest kürzen', 'Das Ganze weglassen'], 1, 'Geht der Rest noch kürzer?', '2/6: Oben und unten durch 2 gibt 1/3. Also 1 und 1/3.'),
+            karte('Jetzt du!', '5/3 als ganze Zahl und Bruch', ['1 und 5/3', '5 und 3', '1 und 2/3'], 2, '3 Drittel sind ein Ganzes.', '3/3 sind ein Ganzes. Es bleiben 2/3. Also 1 und 2/3.'),
+          ]
+        : [
+            karte('Was machst du am Schluss?', '2/8 + 2/8 = 4/8', ['Die Nenner zusammenzählen', 'Nichts mehr', 'Kürzen: oben und unten durch dieselbe Zahl'], 2, 'Geht es noch kürzer?', '4/8: Oben und unten durch 4 gibt 1/2.'),
+            karte('Durch welche Zahl kürzt du 6/9?', '6/9', ['2', '3', '9'], 1, 'Welche Zahl teilt 6 und 9?', '6 : 3 = 2 und 9 : 3 = 3. Also ist 6/9 = 2/3.'),
+            karte('Jetzt du!', 'Kürze 6/8', ['2/3', '3/4', '1/2'], 1, 'Teile oben und unten durch 2.', '6 : 2 = 3 und 8 : 2 = 4. Also ist 6/8 = 3/4.'),
+          ]
+    }
+    return karten ? { ...x, erklaerung: { ...x.erklaerung, wahlMitmach: { karten } } } : x
+  })
+}
+
+/** Beispiele (g, z, n) für die Umwandlung gemischte Zahl ↔ unechter Bruch: g Ganze und z/n Rest */
+const UMWANDELN_BEISPIELE: [number, number, number][] = [[2, 1, 3], [1, 3, 4], [2, 2, 5], [3, 1, 4], [1, 2, 3], [2, 3, 5], [1, 1, 4], [3, 2, 3]]
+
+/** Mitmach-Erklärung «gemischte Zahl ↔ unechter Bruch». Zahlen der Aufgabe, wenn klein (höchstens 3 Ganze, Nenner höchstens 6). */
+export function mitUmwandelnMitmach(liste: Aufgabe[], art: 'unecht' | 'gemischt'): Aufgabe[] {
+  return liste.map((x, index) => {
+    const m = x.id.match(/-(\d+)-(\d+)-(\d+)$/)
+    const [g0, z0, n0] = m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0]
+    const gueltig = m && g0 >= 1 && g0 <= 3 && n0 >= 3 && n0 <= 6 && z0 >= 1 && z0 < n0
+    const [g, z, n] = gueltig ? [g0, z0, n0] : UMWANDELN_BEISPIELE[index % UMWANDELN_BEISPIELE.length]
+    const andere = UMWANDELN_BEISPIELE.filter(([a, b, c]) => !(a === g && b === z && c === n))
+    const [qg, qz, qn] = andere[(index + g + z) % andere.length]
+    return { ...x, erklaerung: { ...x.erklaerung, umwandelnMitmach: { art, g, z, n, frage: { g: qg, z: qz, n: qn } } } }
   })
 }
 
@@ -614,9 +845,9 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         schwer(n),
         `Wie schreibt man «${w}» als Bruch?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! ${k} oben, ${n} unten (${name}).` },
+          { text: bruch(k, n), feedback: `${k} oben, ${n} unten (${name}).` },
           [
-            { text: bruch(n, k), feedback: `Vertauscht! Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
+            { text: bruch(n, k), feedback: `Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
             { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} sind ${nahe} Teile. ${name} sind ${n} Teile: ${bruch(k, n)}.` },
             dritteA,
           ],
@@ -632,14 +863,14 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       const falschNenner = wort(k, nahe)
       const falschZaehler = wort(k + 1 <= 9 ? k + 1 : k - 1, n)
       const dritteB = k >= 2
-        ? { text: gross(wort(n, k)), feedback: `Vertauscht! Zuerst kommt der Zähler (${k}), das Wort kommt vom Nenner (${n}).` }
+        ? { text: gross(wort(n, k)), feedback: `Zuerst kommt der Zähler (${k}), das Wort kommt vom Nenner (${n}).` }
         : { text: gross(wort(k, n >= 5 ? n - 2 : n + 2)), feedback: `Das Wort kommt vom Nenner. Unten steht ${n}: ${name}.` }
       einfach(
         `lesen-${n}-${k}`,
         schwer(n),
         `Wie liest man ${bruch(k, n)}?`,
         antworten(
-          { text: gross(w), feedback: `Richtig! Oben ${k}, unten ${n} (${name}): «${w}».` },
+          { text: gross(w), feedback: `Oben ${k}, unten ${n} (${name}): «${w}».` },
           [
             { text: gross(falschNenner), feedback: `Unten steht ${n}, nicht ${nahe}. ${n} Teile heissen ${name}.` },
             { text: gross(falschZaehler), feedback: `Oben steht ${k}, nicht ${k + 1 <= 9 ? k + 1 : k - 1}.` },
@@ -665,9 +896,9 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         schwer(n),
         `Eine ${sache} ist in ${n} gleich grosse Stücke geteilt. Du isst ${stuecke(k)}. Welcher Bruch ist das?`,
         antworten(
-          { text: bruch(k, n), feedback: `Richtig! ${k} gegessen (oben), ${n} insgesamt (unten).` },
+          { text: bruch(k, n), feedback: `${k} gegessen (oben), ${n} insgesamt (unten).` },
           [
-            { text: bruch(n, k), feedback: `Vertauscht! Oben: gegessen (${k}). Unten: insgesamt (${n}).` },
+            { text: bruch(n, k), feedback: `Oben: gegessen (${k}). Unten: insgesamt (${n}).` },
             { text: bruch(k, n + k), feedback: `Unten steht nicht ${k} + ${n}, sondern nur die Zahl aller Stücke: ${n}.` },
             dritteC,
           ],
@@ -685,42 +916,42 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   const d = (id: string, frage: string, r: { text: string; feedback: string }, f: { text: string; feedback: string }[], hinweis: string) =>
     einfach(`d-${id}`, 1, frage, antworten(r, f), [hinweis], erkl(null))
   d('haelfte-bruch', 'Welcher Bruch ist die Hälfte?',
-    { text: bruch(1, 2), feedback: 'Richtig! Die Hälfte ist 1 von 2 gleich grossen Teilen.' },
+    { text: bruch(1, 2), feedback: 'Die Hälfte ist 1 von 2 gleich grossen Teilen.' },
     [
       { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: 3 Teile, nicht 2.' },
-      { text: bruch(2, 1), feedback: 'Vertauscht! Die Hälfte ist {1|2}.' },
+      { text: bruch(2, 1), feedback: 'Die Hälfte ist {1|2}.' },
       { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: 4 Teile, nicht 2.' },
     ], 'Hälfte: Das Ganze hat 2 gleich grosse Teile. Du nimmst 1 davon.')
   d('viertel-bruch', 'Welcher Bruch ist ein Viertel?',
-    { text: bruch(1, 4), feedback: 'Richtig! Ein Viertel ist 1 von 4 gleich grossen Teilen.' },
+    { text: bruch(1, 4), feedback: 'Ein Viertel ist 1 von 4 gleich grossen Teilen.' },
     [
-      { text: bruch(4, 1), feedback: 'Vertauscht! Ein Viertel ist {1|4}.' },
+      { text: bruch(4, 1), feedback: 'Ein Viertel ist {1|4}.' },
       { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: 2 Teile, nicht 4.' },
       { text: bruch(1, 3), feedback: '{1|3} ist ein Drittel: 3 Teile, nicht 4.' },
     ], 'Viertel kommt von «vier»: Das Ganze wird in 4 gleich grosse Teile geteilt.')
   d('drittel-bruch', 'Welcher Bruch ist ein Drittel?',
-    { text: bruch(1, 3), feedback: 'Richtig! Ein Drittel ist 1 von 3 gleich grossen Teilen.' },
+    { text: bruch(1, 3), feedback: 'Ein Drittel ist 1 von 3 gleich grossen Teilen.' },
     [
-      { text: bruch(3, 1), feedback: 'Vertauscht! Ein Drittel ist {1|3}.' },
+      { text: bruch(3, 1), feedback: 'Ein Drittel ist {1|3}.' },
       { text: bruch(1, 2), feedback: '{1|2} ist die Hälfte: 2 Teile, nicht 3.' },
       { text: bruch(1, 4), feedback: '{1|4} ist ein Viertel: 4 Teile, nicht 3.' },
     ], 'Drittel kommt von «drei»: Das Ganze wird in 3 gleich grosse Teile geteilt.')
   d('haelfte-wort', `Wie sagt man zu ${bruch(1, 2)}?`,
-    { text: 'Die Hälfte', feedback: 'Richtig! {1|2} sagt man «die Hälfte».' },
+    { text: 'Die Hälfte', feedback: '{1|2} sagt man «die Hälfte».' },
     [
       { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|2} sind es 2 Teile.' },
       { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|2} sind es 2 Teile.' },
       { text: 'Zwei Ganze', feedback: 'Ganze sind mehr als 1. {1|2} ist weniger als ein Ganzes.' },
     ], 'Unten steht 2: Das Ganze ist in 2 gleich grosse Teile geteilt. Dafür gibt es ein besonderes Wort.')
   d('viertel-wort', `Wie sagt man zu ${bruch(1, 4)}?`,
-    { text: 'Ein Viertel', feedback: 'Richtig! {1|4} sagt man «ein Viertel».' },
+    { text: 'Ein Viertel', feedback: '{1|4} sagt man «ein Viertel».' },
     [
       { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|4} sind es 4 Teile.' },
       { text: 'Ein Drittel', feedback: 'Ein Drittel ist {1|3}. Bei {1|4} sind es 4 Teile.' },
       { text: 'Vier Ganze', feedback: 'Ganze sind mehr als 1. {1|4} ist weniger als ein Ganzes.' },
     ], 'Unten steht 4: Das Ganze ist in 4 gleich grosse Teile geteilt.')
   d('drittel-wort', `Wie sagt man zu ${bruch(1, 3)}?`,
-    { text: 'Ein Drittel', feedback: 'Richtig! {1|3} sagt man «ein Drittel».' },
+    { text: 'Ein Drittel', feedback: '{1|3} sagt man «ein Drittel».' },
     [
       { text: 'Die Hälfte', feedback: 'Die Hälfte ist {1|2}. Bei {1|3} sind es 3 Teile.' },
       { text: 'Ein Viertel', feedback: 'Ein Viertel ist {1|4}. Bei {1|3} sind es 3 Teile.' },
@@ -757,8 +988,8 @@ export function stimmtDasAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       frage: text,
       bild: null,
       antworten: [
-        { text: 'Stimmt', feedback: wahr ? `Richtig! ${fakt}` : `Das stimmt nicht. ${fakt}` },
-        { text: 'Stimmt nicht', feedback: wahr ? `Doch, das stimmt. ${fakt}` : `Richtig! Das stimmt nicht. ${fakt}` },
+        { text: 'Stimmt', feedback: wahr ? `${fakt}` : `Das stimmt nicht. ${fakt}` },
+        { text: 'Stimmt nicht', feedback: wahr ? `Doch, das stimmt. ${fakt}` : `Das stimmt nicht. ${fakt}` },
       ],
       richtig: wahr ? 0 : 1,
       mischen: false,
@@ -1087,7 +1318,7 @@ export function bruchVergleichenZaehlerAufgaben(themaId: string, stufe: Stufe): 
       frage: `${bruch(z, x)} und ${bruch(z, y)}: Welcher Satz stimmt?`,
       bild: null,
       antworten: [
-        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `Richtig! ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}: ${bruch(z, n1)} ist grösser.` },
+        { text: `Es sind gleich viele Teile, aber ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}. Darum ist ${bruch(z, n1)} grösser als ${bruch(z, n2)}.`, feedback: `${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}: ${bruch(z, n1)} ist grösser.` },
         { text: `${n2} ist grösser als ${n1}, also ist ${bruch(z, n2)} grösser.`, feedback: `Je mehr Teile, desto kleiner sind sie. ${bruch(z, n1)} ist grösser.` },
         { text: `Beide haben oben ${z}, also sind sie gleich gross.`, feedback: `Die Teile sind verschieden gross: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}.` },
         { text: 'Das kann man nicht sagen.', feedback: `Doch: ${BRUCHNAME[n1]} sind grösser als ${BRUCHNAME[n2]}, darum ist ${bruch(z, n1)} grösser.` },
@@ -1151,9 +1382,9 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   const dreiAntworten = (z: number, n: number, bild = false) => {
     const richtig = lage(z, n)
-    return (bild ? vergleichWort : lageWort).map((w, i) => ({
+    return (bild ? vergleichWort : lageWort).map((w) => ({
       text: gross1(w),
-      feedback: i === richtig ? `Richtig! ${feedbackZu(z, n, richtig, bild)}` : `Nicht ganz. ${feedbackZu(z, n, richtig, bild)}`,
+      feedback: feedbackZu(z, n, richtig, bild),
     }))
   }
   const gross1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -1216,7 +1447,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       bild: null,
       antworten: optionen.map(([a, b], j) => ({
         text: bruch(a, b),
-        feedback: j === 0 ? `Richtig! ${a} von ${b} Teilen sind die Hälfte.` : `${feedbackZu(a, b, lage(a, b))}`,
+        feedback: j === 0 ? `${a} von ${b} Teilen sind die Hälfte.` : `${feedbackZu(a, b, lage(a, b))}`,
       })),
       richtig: 0,
       mischen: true,
@@ -1246,7 +1477,7 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       bild: null,
       antworten: [richtigB, ...brueche].map(([z, n], j) => ({
         text: bruch(z, n),
-        feedback: j === 0 ? `Richtig! ${feedbackZu(z, n, ziel)}` : `Nicht ganz. ${feedbackZu(z, n, lage(z, n))}`,
+        feedback: j === 0 ? feedbackZu(z, n, ziel) : feedbackZu(z, n, lage(z, n)),
       })),
       richtig: 0,
       mischen: true,
@@ -1363,7 +1594,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
         text: String(w),
         feedback:
           w === n
-            ? `Richtig! Es sind ${abschnitte(n)}.`
+            ? `Es sind ${abschnitte(n)}.`
             : w === n + 1
               ? `Du hast die Striche gezählt. Zähle die Abschnitte dazwischen.`
               : `Zähle noch einmal die Abschnitte zwischen 0 und 1.`,
@@ -1402,7 +1633,7 @@ export function zahlenstrahlAblesenAufgaben(themaId: string, stufe: Stufe): Aufg
       frage: `Der Punkt liegt bei ${bruch(z, n)}. Wie viel fehlt noch bis 1?`,
       bild: { svg: zahlenstrahlSvg({ n, z, rest: true }), alt: alt(n, true) },
       antworten: [
-        { text: bruch(n - z, n), feedback: `Richtig! ${n - z === 1 ? 'Es fehlt noch 1 Abschnitt' : `Es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
+        { text: bruch(n - z, n), feedback: `${n - z === 1 ? 'Es fehlt noch 1 Abschnitt' : `Es fehlen noch ${n - z} Abschnitte`}: ${bruch(n - z, n)}.` },
         ...falsch.map((f) => ({ text: bruch(f.z, f.n), feedback: f.feedback })),
       ],
       richtig: 0,
@@ -1582,7 +1813,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: 'Ordne die Brüche vom kleinsten zum grössten.',
       bild: null,
-      antworten: [{ text: reihe(sortiert), feedback: `Richtig! ${grund}` }],
+      antworten: [{ text: reihe(sortiert), feedback: `${grund}` }],
       richtig: 0,
       mischen: false,
       ordnen: { karten, reihenfolge, grund },
@@ -1604,7 +1835,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       sortiert,
       n <= 6 ? 1 : 2,
       grund,
-      ['Die Nenner (unten) sind gleich. Das heisst: Die Stücke sind gleich gross.', 'Vergleiche die Zähler (oben). Der Bruch mit dem kleinsten Zähler kommt zuerst.'],
+      ['Die Nenner sind gleich: Die Stücke sind gleich gross.', 'Vergleiche die Zähler. Der kleinste Zähler kommt zuerst.'],
       {
         mitmachVergleich: vergleichMitmach('nenner', n, zahlen, true),
         schritte: [{ titel: 'So geht es', text: `Unten steht überall ${n}: Alle Stücke sind gleich gross.\nMehr gefärbte Stücke heisst grösser.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n, zahlen, gross: true } }],
@@ -1625,7 +1856,7 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       sortiert,
       2,
       grund,
-      [`Alle Brüche haben den gleichen Zähler: ${z}.`, 'Vergleiche die Nenner (unten): Je grösser der Nenner, desto kleiner sind die Stücke. Der Bruch mit dem grössten Nenner ist der kleinste.'],
+      [`Alle Brüche haben den Zähler ${z}.`, 'Vergleiche die Nenner: Der grösste Nenner gibt den kleinsten Bruch.'],
       {
         mitmachVergleich: vergleichMitmach('zaehler', z, nenner, true),
         schritte: [{ titel: 'So geht es', text: `Oben steht überall ${z}.\nGrosse Zahl unten heisst kleine Stücke.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: absteigend[0], zahlen: absteigend.map(() => z), gross: true, nenner: absteigend } }],
@@ -1646,13 +1877,13 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   kleiner.forEach((a) => groesser.forEach((b) => a.n !== b.n && a.n !== 2 && b.n !== 2 && paareC.push([a, b])))
   waehle(paareC, 15, 0.5).forEach(([a, b]) => {
     const sortiert = [a, { z: 1, n: 2 }, b]
-    const grund = `Vergleiche mit der Hälfte ${bruch(1, 2)}:\n${bruch(a.z, a.n)} ist weniger, ${bruch(b.z, b.n)} ist mehr als die Hälfte.`
+    const grund = `${bruch(a.z, a.n)} ist weniger, ${bruch(b.z, b.n)} ist mehr als die Hälfte ${bruch(1, 2)}.`
     hinzu(
       'haelfte',
       sortiert,
       2,
       grund,
-      [`Die Hälfte ist ${bruch(1, 2)}. Lege diese Karte zuerst in die Mitte.`, 'Ein Bruch ist kleiner als die Hälfte, wenn der doppelte Zähler kleiner als der Nenner ist.'],
+      [`Lege die Hälfte ${bruch(1, 2)} zuerst in die Mitte.`, 'Ist der doppelte Zähler kleiner als der Nenner, ist der Bruch kleiner als die Hälfte.'],
       {
         schritte: [{ titel: 'So geht es', text: `Die Hälfte ${bruch(1, 2)} liegt in der Mitte.\n${bruch(b.z, b.n)} ist mehr als die Hälfte, ${bruch(a.z, a.n)} ist weniger.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: b.n, zahlen: [b.z], gross: true, haelfte: true } }],
         ...merke('Vergleiche mit der Hälfte {1|2}.\nWeniger als die Hälfte: kleiner.\nMehr als die Hälfte: grösser.', { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true }),
@@ -1677,13 +1908,13 @@ export function bruchOrdnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   vierer.forEach((sortiert) => {
     const wenig = sortiert.filter((b) => 2 * b.z < b.n)
     const viel = sortiert.filter((b) => 2 * b.z > b.n)
-    const grund = `Zuerst zwei Gruppen:\nWeniger als die Hälfte: ${text(wenig)}.\nMehr als die Hälfte: ${text(viel)}.`
+    const grund = `Weniger als die Hälfte: ${text(wenig)}.\nMehr als die Hälfte: ${text(viel)}.`
     hinzu(
       'gemischt',
       sortiert,
       3,
       grund,
-      [`Sortiere zuerst: Welche Brüche sind weniger als die Hälfte ${bruch(1, 2)}, welche mehr?`, 'Die Brüche mit weniger als der Hälfte kommen zuerst. Ordne dann in jeder Gruppe.'],
+      [`Welche Brüche sind weniger als die Hälfte ${bruch(1, 2)}, welche mehr?`, 'Weniger als die Hälfte kommt zuerst. Ordne dann jede Gruppe.'],
       {
         schritte: [{ titel: 'So geht es', text: `Zuerst zwei Gruppen:\nWeniger als die Hälfte ${wenig.length === 1 ? 'ist' : 'sind'} ${text(wenig)}.\nMehr als die Hälfte ${viel.length === 1 ? 'ist' : 'sind'} ${text(viel)}.\nDann ordnest du jede Gruppe.\nSo ordnest du: ${reihe(sortiert)}.`, bild: null, vergleich: { n: viel[0].n, zahlen: [viel[0].z], gross: true, haelfte: true } }],
         ...merke('Sortiere zuerst: weniger oder mehr als die Hälfte {1|2}?\nDann ordnest du in jeder Gruppe.', { n: 8, zahlen: [4], gross: true, ruhig: true, haelfte: true }),
@@ -2364,9 +2595,9 @@ export function gleichenNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       if (b > 2) varianten.push([1, b - 1])
       for (const [za, zb] of varianten) {
         const kandidaten: { x: number; feedback: string }[] = [
-          { x: a + b, feedback: `${a + b} geht nicht. Man rechnet nicht ${a} + ${b}.` },
-          { x: a * b, feedback: `${a * b} geht auch, aber es gibt einen kleineren. Suche den kleinsten.` },
-          { x: kgv * 2, feedback: `${kgv * 2} geht auch, aber es gibt einen kleineren. Suche den kleinsten.` },
+          { x: a + b, feedback: `${a + b} steht nicht in der ${a}er-Reihe und der ${b}er-Reihe.` },
+          { x: a * b, feedback: `Es gibt einen kleineren gemeinsamen Nenner.` },
+          { x: kgv * 2, feedback: `Es gibt einen kleineren gemeinsamen Nenner.` },
           { x: b, feedback: `${b} steht nicht in der ${a}er-Reihe.` },
           { x: a, feedback: `${a} steht nicht in der ${b}er-Reihe.` },
         ]
@@ -2445,12 +2676,12 @@ export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Au
           stufe,
           frage: `Mache ${bruch(a.z, a.n)} und ${bruch(b.z, b.n)} gleichnennerig.\nNimm den kleinsten gemeinsamen Nenner. Schreibe beide Brüche.`,
           bild: null,
-          antworten: [{ text: `${bruch(A, kgv)} und ${bruch(B, kgv)}`, feedback: `Richtig! Beide Brüche haben den Nenner ${kgv}.` }],
+          antworten: [{ text: `${bruch(A, kgv)} und ${bruch(B, kgv)}`, feedback: `Beide Brüche haben den Nenner ${kgv}.` }],
           richtig: 0,
           mischen: false,
           hinweise: [
             `Schreibe die ${a.n}er-Reihe und die ${b.n}er-Reihe auf. Welche Zahl steht in beiden?`,
-            `Der Nenner ist ${kgv}. Mit welcher Zahl rechnest du bei jedem Bruch?`,
+            `Der Nenner ist ${kgv}. Womit erweiterst du jeden Bruch?`,
             `${bruch(a.z, a.n)}: ${a.n} · ${fa} = ${kgv}, also ${a.z} · ${fa} = ${A}.\n${bruch(b.z, b.n)}: ${b.n} · ${fb} = ${kgv}, also ${b.z} · ${fb} = ${B}.`,
           ],
           eingabe2: {
@@ -2462,11 +2693,11 @@ export function gleichnennerigEingabeAufgaben(themaId: string, stufe: Stufe): Au
             rueck: {
               vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
               verschieden: 'Beide Brüche brauchen den gleichen Nenner.',
-              nichtGemeinsam: `Dieser Nenner passt nicht für beide. Er muss in der ${a.n}er- und in der ${b.n}er-Reihe stehen.`,
-              zuGross: 'Das geht auch, aber hier brauchst du den kleinsten Nenner.',
-              zaehlerA: `Der Nenner stimmt. Beim ersten Bruch musst du oben auch mal ${fa} rechnen.`,
-              zaehlerB: `Der Nenner stimmt. Beim zweiten Bruch musst du oben auch mal ${fb} rechnen.`,
-              zaehlerBeide: `Der Nenner stimmt. Rechne oben dasselbe wie unten: beim ersten Bruch mal ${fa}, beim zweiten mal ${fb}.`,
+              nichtGemeinsam: `Der Nenner muss in der ${a.n}er- und in der ${b.n}er-Reihe stehen.`,
+              zuGross: 'Es gibt einen kleineren gemeinsamen Nenner.',
+              zaehlerA: `Der Nenner stimmt. Erweitere beim ersten Bruch auch den Zähler mit ${fa}.`,
+              zaehlerB: `Der Nenner stimmt. Erweitere beim zweiten Bruch auch den Zähler mit ${fb}.`,
+              zaehlerBeide: `Der Nenner stimmt. Erweitere die Zähler: erster Bruch mit ${fa}, zweiter mit ${fb}.`,
             },
           },
           erklaerung: {
@@ -2533,12 +2764,12 @@ export function bruchVergleichenVerschiedenAufgaben(themaId: string, stufe: Stuf
     const texte = { a: wahrA, b: wahrB, gl: 'Beide sind gleich gross' }
     const richtigKey = istGleich ? 'gl' : aGewinnt ? 'a' : 'b'
     const fb = (key: 'a' | 'b' | 'gl') => {
-      if (key === richtigKey) return istGleich ? `Richtig! Beide sind ${bruch(A, p.kgv)}.` : `Richtig! ${rechnung}. ${Math.max(A, B)} ist mehr als ${Math.min(A, B)}.`
-      if (istGleich) return `Nicht ganz. ${rechnung}. Beide sind gleich gross.`
-      if (key === 'gl') return `Nicht ganz. ${rechnung}. Das ist nicht gleich.`
+      if (key === richtigKey) return istGleich ? `Beide sind ${bruch(A, p.kgv)}.` : `${rechnung}. ${Math.max(A, B)} ist mehr als ${Math.min(A, B)}.`
+      if (istGleich) return `${rechnung}. Beide sind gleich gross.`
+      if (key === 'gl') return `${rechnung}. Die Zähler sind verschieden.`
       const gewaehlt = key === 'a' ? a : b
       const andere = key === 'a' ? b : a
-      return gewaehlt.z > andere.z ? 'Der Zähler allein sagt nichts. Mache zuerst beide Brüche gleichnennerig.' : `Nicht ganz. ${rechnung}. Vergleiche die Zähler: ${A} und ${B}.`
+      return gewaehlt.z > andere.z ? 'Mache zuerst beide Brüche gleichnennerig.' : `${rechnung}. Vergleiche die Zähler: ${A} und ${B}.`
     }
     const reihenfolge = ['a', 'b', 'gl'] as const
     const richtigIndex = reihenfolge.indexOf(richtigKey)
@@ -2641,10 +2872,10 @@ export function bruchOrdnenVerschiedenAufgaben(themaId: string, stufe: Stufe): A
       stufe,
       frage: 'Ordne die Brüche vom kleinsten zum grössten.',
       bild: null,
-      antworten: [{ text: sortiert.map((b) => bruch(b.z, b.n)).join(' < '), feedback: `Richtig! ${grund}` }],
+      antworten: [{ text: sortiert.map((b) => bruch(b.z, b.n)).join(' < '), feedback: grund }],
       richtig: 0,
       mischen: false,
-      ordnen: { karten, reihenfolge: sortiert.map((b) => karten.indexOf(b)), grund: 'Mache die Brüche gleichnennerig. Dann siehst du, welcher grösser ist.' },
+      ordnen: { karten, reihenfolge: sortiert.map((b) => karten.indexOf(b)), grund: 'Mache die Brüche gleichnennerig. Dann vergleichst du die Zähler.' },
       hinweise: [
         'Mache alle Brüche gleichnennerig.',
         `Der gemeinsame Nenner ist ${kgv}. Schreibe jeden Bruch damit.`,
@@ -2684,11 +2915,11 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
         const t = z * f
         const rueck = Array.from({ length: m + 1 }, (_, i) => {
           if (i === t) return ''
-          if (i === 0) return `Das ist die 0, der Start. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          if (i === m) return `Das ist die 1. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          if (i === z) return `Der Zahlenstrahl hat ${abschnitte(m)}, nicht ${n}. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          if (i === n) return `Der Nenner ${n} ist keine Strichnummer. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
-          return i < t ? `Zu früh. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.` : `Zu weit. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`
+          if (i === 0) return 'Das ist die 0.'
+          if (i === m) return 'Das ist die 1.'
+          if (i === z) return `Der Nenner ist ${m}, nicht ${n}.`
+          if (i === n) return `${n} ist der Nenner, nicht die Strichnummer.`
+          return i < t ? `Zu früh. Erweitere ${bruch(z, n)} auf den Nenner ${m}.` : `Zu weit. Erweitere ${bruch(z, n)} auf den Nenner ${m}.`
         })
         ergebnis.push({
           id: `${vorlage}-${z}-${n}-${m}`,
@@ -2698,13 +2929,13 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
           stufe,
           frage: `Der Zahlenstrahl hat ${abschnitte(m)}.\nSetze ${bruch(z, n)} auf den Zahlenstrahl.`,
           bild: null,
-          antworten: [{ text: bruch(z, n), feedback: `Richtig! ${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}.` }],
+          antworten: [{ text: bruch(z, n), feedback: `${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}.` }],
           richtig: 0,
           mischen: false,
           strahl: { n: m, z: t, rueck },
           hinweise: [
-            `Der Zahlenstrahl hat ${abschnitte(m)}. Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`,
-            `${n} · ${f} = ${m}, also ${z} · ${f} = ${t}. Es sind ${bruch(t, m)}.`,
+            `Schreibe ${bruch(z, n)} mit dem Nenner ${m}.`,
+            `Erweitere mit ${f}: ${n} · ${f} = ${m} und ${z} · ${f} = ${t}.`,
             `Gehe ${abschnitte(t)} von der 0 aus.`,
           ],
           erklaerung: {
@@ -3047,7 +3278,7 @@ export function verschiedenRechnenAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Rechne ${bruch(a.z, a.n)} ${zeichen} ${bruch(b.z, b.n)}. Schreibe das Ergebnis als Bruch.`,
       bild: null,
-      antworten: [{ text: bruch(res, kgv), feedback: `Richtig! ${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}.` }],
+      antworten: [{ text: bruch(res, kgv), feedback: `${bruch(A, kgv)} ${zeichen} ${bruch(B, kgv)} = ${bruch(res, kgv)}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
@@ -3143,7 +3374,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const richtigText = ganz ? (g > 1 ? `1 und ${bruch(kz, kn)}` : `1 und ${bruch(rest, kgv)}`) : bruch(kz, kn)
     const antworten = ganz
       ? [
-          { text: richtigText, feedback: `Richtig! ${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}${g > 1 ? `, gekürzt: 1 und ${bruch(kz, kn)}` : ''}.` },
+          { text: richtigText, feedback: `${bruch(s, kgv)} = 1 und ${bruch(rest, kgv)}${g > 1 ? `, gekürzt: 1 und ${bruch(kz, kn)}` : ''}.` },
           { text: bruch(s, kgv), feedback: `Das ist gleich viel. Du sollst es aber als ganze Zahl und Bruch schreiben.` },
           { text: bruch(kz, kn), feedback: 'Da fehlt das Ganze. Das Ergebnis ist grösser als 1.' },
           g > 1
@@ -3151,7 +3382,7 @@ export function ergebnisKuerzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
             : { text: `2 und ${bruch(rest, kgv)}`, feedback: 'So viel ist es nicht. Es ist nur ein Ganzes und ein Rest.' },
         ]
       : [
-          { text: bruch(kz, kn), feedback: `Richtig! ${bruch(s, kgv)} gekürzt mit ${g} ist ${bruch(kz, kn)}.` },
+          { text: bruch(kz, kn), feedback: `${bruch(s, kgv)} gekürzt mit ${g} ist ${bruch(kz, kn)}.` },
           { text: bruch(s, kgv), feedback: `Das ist gleich viel, aber noch nicht gekürzt. Oben und unten durch ${g}.` },
           { text: bruch(a.z + b.z, a.n + b.n), feedback: 'Die Nenner zählt man nicht zusammen. Mache zuerst gleichnennerig.' },
           { text: bruch(kz, kgv), feedback: 'Beim Kürzen teilst du oben und unten.' },
@@ -3246,10 +3477,10 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         if (teilerGgt(z, n) !== 1) continue
         const name = BRUCHNAME[n] ?? 'Zwölftel'
         const kandidaten = [
-          { text: bruch(s, n * k), feedback: `Der Nenner bleibt ${n}. Er sagt nur, wie gross die Teile sind.` },
-          { text: bruch(z, n * k), feedback: `Die Teile werden nicht kleiner. Du hast ${k}-mal ${z} Teile.` },
-          { text: bruch(z + k, n), feedback: `${k}-mal heisst nicht plus ${k}. Es heisst: ${k} gleiche Brüche zusammen.` },
-          { text: bruch(k, n), feedback: `Das ist nur die Zahl ${k}. Du hast ${k}-mal ${z} Teile: ${k} · ${z} = ${s}.` },
+          { text: bruch(s, n * k), feedback: `Der Nenner bleibt ${n}.` },
+          { text: bruch(z, n * k), feedback: `Der Nenner bleibt ${n}. Multipliziere nur den Zähler: ${k} · ${z}.` },
+          { text: bruch(z + k, n), feedback: `Multipliziere den Zähler: ${k} · ${z}.` },
+          { text: bruch(k, n), feedback: `Multipliziere den Zähler: ${k} · ${z} = ${s}.` },
         ]
         const gesehen = new Set<string>([bruch(s, n)])
         const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3264,12 +3495,12 @@ export function malGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           stufe,
           frage: `Wie viel ist ${k}-mal ${bruch(z, n)}?`,
           bild: { svg: streifenMalSvg(n, z, k), alt: `${k} Streifen, jeder in ${n} gleich grosse Teile geteilt. In jedem Streifen sind ${z} ${z === 1 ? 'Teil' : 'Teile'} gefärbt.` },
-          antworten: [{ text: bruch(s, n), feedback: `Richtig! ${k}-mal ${z} ${name} sind ${s} ${name}.` }, ...falsch.slice(0, 3)],
+          antworten: [{ text: bruch(s, n), feedback: `${k}-mal ${z} ${name} sind ${s} ${name}.` }, ...falsch.slice(0, 3)],
           richtig: 0,
           mischen: true,
           hinweise: [
             `${k}-mal ${bruch(z, n)} heisst: ${summeText}.`,
-            `Die Teile sind ${name}. Wie viele ${name} sind es zusammen? ${k} · ${z}.`,
+            `Multipliziere den Zähler: ${k} · ${z}.`,
             `Der Nenner bleibt ${n}.`,
           ],
           erklaerung: {
@@ -3339,18 +3570,18 @@ export function malGanzeEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Rechne ${k} · ${bruch(z, n)}. Schreibe das Ergebnis als Bruch.${gross ? ' Das Ergebnis darf grösser als 1 sein.' : ''}`,
       bild: null,
-      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${k}-mal ${z} ${name} sind ${s} ${name}.` }],
+      antworten: [{ text: bruch(s, n), feedback: `${k}-mal ${z} ${name} sind ${s} ${name}.` }],
       richtig: 0,
       mischen: false,
-      hinweise: [`${k}-mal ${bruch(z, n)} heisst: ${summeText}.`, `Rechne oben: ${k} · ${z}.`, `Der Nenner bleibt ${n}.`],
+      hinweise: [`${k}-mal ${bruch(z, n)} heisst: ${summeText}.`, `Multipliziere den Zähler: ${k} · ${z}.`, `Der Nenner bleibt ${n}.`],
       eingabe: {
         zaehler: s,
         nenner: n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: `Der Nenner bleibt ${n}. Die Teile werden nicht kleiner.`,
-          zaehler: `Der Nenner stimmt. Rechne oben: ${k} · ${z}.`,
-          beide: `Rechne nur oben: ${k} mal ${z}. Unten bleibt der Nenner.`,
+          nenner: `Der Nenner bleibt ${n}.`,
+          zaehler: `Der Nenner stimmt. Multipliziere den Zähler: ${k} · ${z}.`,
+          beide: `Multipliziere den Zähler: ${k} · ${z}. Der Nenner bleibt ${n}.`,
           gleichwertig: `Das ist gleich viel. Der Nenner bleibt aber ${n}.`,
         },
       },
@@ -3388,20 +3619,19 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   const ergebnis: Aufgabe[] = []
   for (const { n, z, k } of faelle) {
     const schnitt = z === 1
-    const name = BRUCHNAME[n] ?? 'Zwölftel'
     const richtig = schnitt ? bruch(1, n * k) : bruch(z / k, n)
     const kandidaten = schnitt
       ? [
-          { text: bruch(1, n + k), feedback: `Nicht plus. Jedes Teil wird in ${k} Teile geschnitten: ${n} · ${k} = ${n * k}.` },
-          { text: bruch(k, n), feedback: `Das ist grösser als ${bruch(1, n)}. Teilen macht kleiner.` },
-          { text: bruch(1, k), feedback: `Das ist ein Teil vom Ganzen. Du teilst aber nur ${bruch(1, n)} in ${k} gleiche Teile.` },
-          { text: bruch(k, n * k), feedback: `Oben bleibt 1. Nur der Nenner wird mal ${k}.` },
+          { text: bruch(1, n + k), feedback: `Multipliziere den Nenner: ${n} · ${k} = ${n * k}.` },
+          { text: bruch(k, n), feedback: `Geteilt wird der Bruch kleiner als ${bruch(1, n)}.` },
+          { text: bruch(1, k), feedback: `Der Nenner ist ${n} · ${k}, nicht ${k}.` },
+          { text: bruch(k, n * k), feedback: `Der Zähler bleibt 1. Multipliziere nur den Nenner: ${n} · ${k}.` },
         ]
       : [
-          { text: bruch(z / k, n * k), feedback: `Der Nenner bleibt ${n}. Du verteilst nur die gefärbten Teile.` },
-          { text: bruch(z - k, n), feedback: `Teilen ist nicht minus. Rechne ${z} : ${k}.` },
-          { text: bruch(z / k, n + k), feedback: `Der Nenner bleibt ${n}. Die Teile sind immer noch ${name}.` },
-          { text: bruch(k, n), feedback: `Du teilst die Zahl der gefärbten Teile: ${z} : ${k}.` },
+          { text: bruch(z / k, n * k), feedback: `Der Nenner bleibt ${n}.` },
+          { text: bruch(z - k, n), feedback: `Teile den Zähler: ${z} : ${k}.` },
+          { text: bruch(z / k, n + k), feedback: `Der Nenner bleibt ${n}.` },
+          { text: bruch(k, n), feedback: `Teile den Zähler: ${z} : ${k}.` },
         ]
     const gesehen = new Set<string>([richtig])
     const falsch = kandidaten.filter((x) => !x.text.includes('{0|') && !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3431,16 +3661,16 @@ export function teilenGanzeBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         {
           text: richtig,
           feedback: schnitt
-            ? `Richtig! Jedes Teil wird in ${k} Teile geschnitten. Das sind ${n * k} Teile im Ganzen.`
-            : `Richtig! ${z} Teile durch ${k} sind ${z / k} ${z / k === 1 ? 'Teil' : 'Teile'}. Der Nenner bleibt ${n}.`,
+            ? `${n} · ${k} = ${n * k} Teile im Ganzen.`
+            : `${z} : ${k} = ${z / k}. Der Nenner bleibt ${n}.`,
         },
         ...falsch.slice(0, 3),
       ],
       richtig: 0,
       mischen: true,
       hinweise: schnitt
-        ? [`Du teilst das gefärbte Stück in ${k} gleiche Teile.`, `Jedes Teil wird in ${k} kleinere Teile geschnitten. Wie viele Teile hat der Streifen dann?`, `Der Nenner ist jetzt ${n} · ${k}.`]
-        : [`Du verteilst die ${z} gefärbten Teile auf ${k} gleiche Gruppen.`, `Rechne ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
+        ? [`Jedes Teil wird in ${k} Stücke geschnitten.`, `Multipliziere den Nenner: ${n} · ${k}.`, 'Der Zähler bleibt 1.']
+        : [`Verteile die ${z} gefärbten Teile auf ${k} Gruppen.`, `Teile den Zähler: ${z} : ${k}.`, `Der Nenner bleibt ${n}.`],
       erklaerung: {
         schritte,
         merkeBild: null,
@@ -3497,10 +3727,10 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const g = n1 * n2
     const richtig = bruch(s, g)
     const kandidaten = [
-      { z: z1 + z2, n: n1 + n2, feedback: 'Mal heisst nicht plus. Oben mal oben, unten mal unten.' },
-      { z: z1 + z2, n: g, feedback: `Oben wird auch mal gerechnet: ${z1} · ${z2}.` },
-      { z: s, n: n1 + n2, feedback: `Unten wird auch mal gerechnet: ${n1} · ${n2}.` },
-      { z: z1, n: g, feedback: `Du hast den zweiten Bruch vergessen. Oben: ${z1} · ${z2}.` },
+      { z: z1 + z2, n: n1 + n2, feedback: `Multipliziere die Zähler: ${z1} · ${z2}. Multipliziere die Nenner: ${n1} · ${n2}.` },
+      { z: z1 + z2, n: g, feedback: `Multipliziere die Zähler: ${z1} · ${z2}.` },
+      { z: s, n: n1 + n2, feedback: `Multipliziere die Nenner: ${n1} · ${n2}.` },
+      { z: z1, n: g, feedback: `Multipliziere die Zähler: ${z1} · ${z2}.` },
     ].map((x) => ({ ...x, text: bruch(x.z, x.n) }))
     const gesehen = new Set<string>([richtig])
     /* Keine falsche Antwort darf gleich viel wie die richtige sein (zum Beispiel {2|6} und {1|3}). */
@@ -3515,13 +3745,13 @@ export function malBruchBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: `Wie viel ist ${bruch(z1, n1)} mal ${bruch(z2, n2)}?`,
       bild: { svg: flaecheSvg(n1, z1, n2, z2), alt: `Ein Rechteck mit ${n1} Spalten und ${n2} Zeilen. ${z1} ${z1 === 1 ? 'Spalte ist' : 'Spalten sind'} blau, ${z2} ${z2 === 1 ? 'Zeile ist' : 'Zeilen sind'} rosa. Wo beide Farben zusammenkommen, ist es violett.` },
-      antworten: [{ text: richtig, feedback: `Richtig! Das Rechteck hat ${g} Kästchen. ${s === 1 ? '1 Kästchen ist' : `${s} Kästchen sind`} beide Male gefärbt.` }, ...falsch.slice(0, 3)],
+      antworten: [{ text: richtig, feedback: `Das Rechteck hat ${g} Kästchen. ${s === 1 ? '1 Kästchen ist' : `${s} Kästchen sind`} beide Male gefärbt.` }, ...falsch.slice(0, 3)],
       richtig: 0,
       mischen: true,
       hinweise: [
-        `Stell dir ein Rechteck vor: ${bruch(z1, n1)} sind Spalten, ${bruch(z2, n2)} sind Zeilen.`,
-        `Wie viele Kästchen hat das Rechteck? ${n1} · ${n2}.`,
-        `Wie viele Kästchen sind beide Male gefärbt? ${z1} · ${z2}.`,
+        `Denke dir ein Rechteck: ${bruch(z1, n1)} sind Spalten, ${bruch(z2, n2)} sind Zeilen.`,
+        `Der Nenner ist die Zahl aller Kästchen: ${n1} · ${n2}.`,
+        `Der Zähler ist die Zahl der Kästchen, die beide Male gefärbt sind: ${z1} · ${z2}.`,
       ],
       erklaerung: {
         schritte: [
@@ -3595,12 +3825,12 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Rechne ${bruch(z1, n1)} · ${bruch(z2, n2)}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
       bild: null,
-      antworten: [{ text: bruch(s, g), feedback: `Richtig! ${bruch(roh, g0)}${kann ? `, gekürzt ${bruch(s, g)}` : ''}.` }],
+      antworten: [{ text: bruch(s, g), feedback: `${bruch(roh, g0)}${kann ? `, gekürzt ${bruch(s, g)}` : ''}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        `Oben mal oben: ${z1} · ${z2}.`,
-        `Unten mal unten: ${n1} · ${n2}.`,
+        `Multipliziere die Zähler: ${z1} · ${z2}.`,
+        `Multipliziere die Nenner: ${n1} · ${n2}.`,
         'Kannst du das Ergebnis kürzen? Suche eine Zahl, die oben und unten passt.',
       ],
       eingabe: {
@@ -3608,8 +3838,8 @@ export function malBruchEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         nenner: g,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: `Der Zähler stimmt. Unten: ${n1} · ${n2}.`,
-          zaehler: `Der Nenner stimmt. Oben: ${z1} · ${z2}.`,
+          nenner: `Der Zähler stimmt. Multipliziere die Nenner: ${n1} · ${n2}.`,
+          zaehler: `Der Nenner stimmt. Multipliziere die Zähler: ${z1} · ${z2}.`,
           beide: 'Oben mal oben, unten mal unten.',
           gleichwertig: kann ? `Das ist gleich viel. Kürze noch: oben und unten durch ${t}.` : 'Das ist gleich viel, aber nicht der gesuchte Bruch.',
         },
@@ -3684,11 +3914,11 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
     const a = a1 * f
     const name = BRUCHNAME[n2] ?? 'Zwölftel'
     const kandidaten = [
-      { text: bruch(a1 * b, n1 * n2), feedback: 'Das wäre mal. Hier fragst du: Wie oft passt der Bruch hinein?' },
+      { text: bruch(a1 * b, n1 * n2), feedback: 'Hier wird geteilt, nicht multipliziert.' },
       { text: String(k + 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
       { text: String(k - 1), feedback: `Zähle noch einmal: ${a} ${name} geteilt in Gruppen zu ${b} ${name}.` },
-      { text: bruch(1, k), feedback: 'Das ist andersherum. Du fragst: Wie oft passt der kleine Bruch in den grossen?' },
-      { text: String(a), feedback: `Das sind die Teile im Ganzen. Du suchst: Wie oft passen ${b} ${name} hinein?` },
+      { text: bruch(1, k), feedback: 'Das ist umgekehrt. Der kleine Bruch passt in den grossen.' },
+      { text: String(a), feedback: gleichN ? 'Das ist der Zähler des ersten Bruchs.' : `Das ist der Zähler nach dem Erweitern. Teile ihn durch ${b}.` },
     ]
     const gesehen = new Set<string>([String(k)])
     const falsch = kandidaten.filter((x) => x.text !== '0' && !gesehen.has(x.text) && gesehen.add(x.text))
@@ -3701,7 +3931,7 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
       stufe,
       frage: `Rechne ${bruch(a1, n1)} geteilt durch ${bruch(b, n2)}. Wie oft passt ${bruch(b, n2)} in ${bruch(a1, n1)}?${eingabe ? ' Schreibe die Zahl.' : ''}`,
       bild: eingabe ? null : { svg: streifenZweiFarbenSvg(n1, a1, 0), alt: `Ein Streifen, in ${n1} gleich grosse Teile geteilt. ${a1} ${a1 === 1 ? 'Teil ist' : 'Teile sind'} blau.` },
-      antworten: [{ text: String(k), feedback: `Richtig! ${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.` }, ...(eingabe ? [] : falsch.slice(0, 3))],
+      antworten: [{ text: String(k), feedback: `${bruch(b, n2)} passt ${k}-mal in ${bruch(a1, n1)}.` }, ...(eingabe ? [] : falsch.slice(0, 3))],
       richtig: 0,
       mischen: !eingabe,
       ...(eingabe
@@ -3712,18 +3942,22 @@ function teilenBruchAufgaben(themaId: string, stufe: Stufe, eingabe: boolean): A
               nenner: n2,
               restZahl: k + 1,
               rueck: {
-                gesamt: `Das sind die Teile im Ganzen. Du suchst: Wie oft passen ${b} ${name} in ${a} ${name}?`,
-                nenner: 'Das ist eine Zahl aus der Aufgabe. Gesucht ist: Wie oft passt der Bruch hinein?',
-                rest: k + 1 !== a && k + 1 !== n2 ? `Fast! Zähle noch einmal: ${a} ${name} in Gruppen zu ${b} ${name}.` : '',
-                sonst: `Rechne mal den Kehrbruch: ${bruch(a1, n1)} · ${bruch(n2, b)}. Oben mal oben, unten mal unten. Kürze am Schluss.`,
+                gesamt: gleichN ? 'Das ist der Zähler des ersten Bruchs.' : `Das ist der Zähler nach dem Erweitern. Teile ihn durch ${b}.`,
+                nenner: 'Das ist der Nenner. Gesucht ist, wie oft der Bruch hineinpasst.',
+                rest: k + 1 !== a && k + 1 !== n2 ? `Zähle die Gruppen noch einmal.` : '',
+                sonst: `Rechne mal den Kehrbruch: ${bruch(a1, n1)} · ${bruch(n2, b)}. Kürze am Schluss.`,
               },
             },
           }
         : {}),
-      hinweise: [
+      hinweise: gleichN ? [
         `Geteilt durch einen Bruch heisst: mal den Kehrbruch.`,
         `Der Kehrbruch von ${bruch(b, n2)} ist ${bruch(n2, b)}.`,
-        `Rechne ${bruch(a1, n1)} · ${bruch(n2, b)}. Oben mal oben, unten mal unten. Kürze am Schluss.`,
+        `Rechne ${bruch(a1, n1)} · ${bruch(n2, b)}. Multipliziere die Zähler und die Nenner. Kürze am Schluss.`,
+      ] : [
+        `Mache beide Brüche gleichnennerig: ${bruch(a1, n1)} = ${bruch(a, n2)}.`,
+        `Wie oft passt ${bruch(b, n2)} in ${bruch(a, n2)}?`,
+        `Teile die Zähler: ${a} : ${b}.`,
       ],
       erklaerung: {
         schritte: [
@@ -3758,11 +3992,11 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const richtig = bruch(n, z)
     const gesehen = new Set<string>([richtig])
     const kandidaten = [
-      { text: bruch(z, n), feedback: 'Da ist nichts getauscht. Beim Kehrbruch tauschst du Zähler und Nenner.' },
-      { text: bruch(n, n), feedback: 'Da ist nur der Zähler getauscht. Der Nenner muss auch tauschen.' },
-      { text: bruch(z, z), feedback: 'Da ist nur der Nenner getauscht. Der Zähler muss auch tauschen.' },
-      ...(z < n ? [{ text: bruch(n - z, n), feedback: 'Das ist der Rest bis zum Ganzen. Beim Kehrbruch tauschst du Zähler und Nenner.' }] : []),
-      { text: bruch(n, z + 1), feedback: 'Zähler und Nenner müssen genau die Zahlen aus dem Bruch sein, nur getauscht.' },
+      { text: bruch(z, n), feedback: 'Zähler und Nenner müssen tauschen.' },
+      { text: bruch(n, n), feedback: `Der Zähler stimmt. Der Nenner muss ${z} werden.` },
+      { text: bruch(z, z), feedback: `Der Nenner stimmt. Der Zähler muss ${n} werden.` },
+      ...(z < n ? [{ text: bruch(n - z, n), feedback: 'Zähler und Nenner tauschen. Es wird nicht subtrahiert.' }] : []),
+      { text: bruch(n, z + 1), feedback: `Der Nenner muss ${z} sein.` },
     ]
     const falsch = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text)).slice(0, 3)
     return {
@@ -3773,7 +4007,7 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       stufe,
       frage: `Was ist der Kehrbruch von ${bruch(z, n)}?`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! Der Kehrbruch von ${bruch(z, n)} ist ${richtig}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `Der Kehrbruch von ${bruch(z, n)} ist ${richtig}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [
@@ -3802,10 +4036,10 @@ export function kehrbruchBildenAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       frage: `Was ist der Kehrbruch von ${k}?`,
       bild: null,
       antworten: [
-        { text: richtig, feedback: `Richtig! ${k} ist dasselbe wie ${bruch(k, 1)}. Der Kehrbruch ist ${richtig}.` },
-        { text: String(k), feedback: `Die Zahl muss sich ändern. ${k} ist ${bruch(k, 1)}. Tausche oben und unten.` },
-        { text: bruch(k, k), feedback: `Oben ${k}, unten 1. Der Kehrbruch tauscht beide Zahlen.` },
-        { text: bruch(k + 1, 1), feedback: `Beim Kehrbruch tauschst du oben und unten. Du rechnest nicht plus.` },
+        { text: richtig, feedback: `${k} ist dasselbe wie ${bruch(k, 1)}. Der Kehrbruch ist ${richtig}.` },
+        { text: String(k), feedback: `${k} ist ${bruch(k, 1)}. Tausche Zähler und Nenner.` },
+        { text: bruch(k, k), feedback: 'Der Zähler muss 1 sein.' },
+        { text: bruch(k + 1, 1), feedback: 'Zähler und Nenner tauschen. Es wird nicht addiert.' },
       ],
       richtig: 0,
       mischen: true,
@@ -3848,10 +4082,10 @@ export function teilenKehrbruchWahlAufgaben(themaId: string, stufe: Stufe): Aufg
       frage: `Du rechnest ${bruch(a, b)} : ${zweiter} mit dem Kehrbruch. Welche Rechnung stimmt?`,
       bild: null,
       antworten: [
-        { text: richtig, feedback: `Richtig! Du rechnest mal den Kehrbruch von ${ganz ? bruch(c, 1) : bruch(c, d)}. Das ist ${bruch(d, c)}.` },
-        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: 'Da hast du nur das Zeichen geändert. Der zweite Bruch muss auch gedreht werden.' },
-        { text: `${bruch(b, a)} · ${bruch(c, d)}`, feedback: 'Du hast den falschen Bruch gedreht. Gedreht wird der Bruch nach dem Geteilt-Zeichen.' },
-        { text: `${bruch(b, a)} · ${bruch(d, c)}`, feedback: 'Du hast beide Brüche gedreht. Es wird nur der zweite Bruch gedreht.' },
+        { text: richtig, feedback: `Du rechnest mal den Kehrbruch von ${ganz ? bruch(c, 1) : bruch(c, d)}. Das ist ${bruch(d, c)}.` },
+        { text: `${bruch(a, b)} · ${bruch(c, d)}`, feedback: 'Auch der zweite Bruch muss umgedreht werden.' },
+        { text: `${bruch(b, a)} · ${bruch(c, d)}`, feedback: 'Umgedreht wird der Bruch nach dem «:».' },
+        { text: `${bruch(b, a)} · ${bruch(d, c)}`, feedback: 'Nur der zweite Bruch wird umgedreht.' },
       ],
       richtig: 0,
       mischen: true,
@@ -3922,7 +4156,7 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
       rechnung(anderes),
       `${F(f.b)} : ${F(f.a)}`,
       `${bruch(f.a.n, f.a.z)} ${ZEICHEN[f.art]} ${F(f.b)}`,
-    ].map((text) => ({ text, feedback: `Nein. ${REGEL[f.art]}` }))
+    ].map((text) => ({ text, feedback: REGEL[f.art] }))
     const erkl: Aufgabe['erklaerung']['schritte'] = [
       { titel: 'Das Schlüsselwort', text: `«${f.wort}» heisst ${f.art}.`, bild: null, rechnen: { szene: 'wort', wort: f.wort, zeichen: ZEICHEN[f.art] } },
     ]
@@ -3942,10 +4176,10 @@ export function rechenartErkennenAufgaben(themaId: string, stufe: Stufe): Aufgab
       stufe,
       frage: `Welche Rechnung passt zu: «${f.satz}»?`,
       bild: null,
-      antworten: [{ text: rechnung(f.art), feedback: `Richtig! ${REGEL[f.art]}` }, ...falsch],
+      antworten: [{ text: rechnung(f.art), feedback: `${REGEL[f.art]}` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: ['Suche das Schlüsselwort im Satz: von oder wie oft.', '«von» heisst mal.', '«Wie oft passt» heisst geteilt.'],
+      hinweise: ['Suche das Schlüsselwort im Satz: «von» oder «wie oft passt».', f.art === 'mal' ? '«von» heisst mal.' : '«Wie oft passt» heisst geteilt.', `Die Rechnung hat das Zeichen ${ZEICHEN[f.art]}.`],
       erklaerung: {
         schritte: erkl,
         merkeTitel: 'Schlüsselwörter',
@@ -3981,13 +4215,13 @@ export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Schreibe ${g} ${bruch(z, n)} als unechten Bruch.`,
       bild: null,
-      antworten: [{ text: bruch(s, n), feedback: `Richtig! ${g} Ganze sind ${ganzTeile} ${name}. Dazu kommen ${z}. Das sind ${s} ${name}.` }],
+      antworten: [{ text: bruch(s, n), feedback: `${g} ⋅ ${n} + ${z} = ${s}. Der Nenner bleibt ${n}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        `Ein Ganzes sind ${n} ${name}. Wie viele ${name} sind ${g} Ganze?`,
+        `Ein Ganzes hat ${n} Teile. Wie viele Teile haben ${g} Ganze?`,
         `${g} · ${n} = ${ganzTeile} ${name}.`,
-        `Dazu kommt noch ${bruch(z, n)}. Wie viele ${name} sind es zusammen?`,
+        `Dazu kommt der Zähler ${z}: ${ganzTeile} + ${z}.`,
       ],
       eingabe: {
         zaehler: s,
@@ -3995,8 +4229,8 @@ export function gemischteInUnechteAufgaben(themaId: string, stufe: Stufe): Aufga
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
           nenner: `Der Zähler stimmt. Der Nenner bleibt ${n}.`,
-          zaehler: `Der Nenner stimmt. Die Ganzen müssen auch in ${name} umgerechnet werden. Rechne ${g} · ${n} + ${z}.`,
-          beide: `Rechne oben: ${g} · ${n} + ${z}. Der Nenner bleibt ${n}.`,
+          zaehler: `Der Nenner stimmt. Rechne ${g} · ${n} + ${z}.`,
+          beide: `Rechne ${g} · ${n} + ${z}. Der Nenner bleibt ${n}.`,
           gleichwertig: `Das ist gleich viel. Der Nenner bleibt aber ${n}.`,
         },
       },
@@ -4025,15 +4259,14 @@ export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufga
   const auswahl = Array.from({ length: anzahl }, (_, i) => ordnung[Math.floor(((i + 0.5) * ordnung.length) / anzahl)])
   return auswahl.map(({ g, r, n }, idx): Aufgabe => {
     const z = g * n + r
-    const name = BRUCHNAME[n] ?? 'Zwölftel'
     const richtig = `${g} ${bruch(r, n)}`
     const r2 = r === 1 ? 2 : r - 1
     const kandidaten = [
-      { text: `${g} ${bruch(r2, n)}`, feedback: `Rechne ${z} − ${g} · ${n}. Das ist der Rest.` },
-      { text: `${g + 1} ${bruch(r, n)}`, feedback: `${g + 1} Ganze wären ${(g + 1) * n} ${name}. Das ist zu viel.` },
-      ...(g >= 2 ? [{ text: `${g - 1} ${bruch(r + n, n)}`, feedback: 'Der Rest muss kleiner als 1 sein. Es passt noch ein Ganzes hinein.' }] : []),
+      { text: `${g} ${bruch(r2, n)}`, feedback: `Der Rest ist der Zähler: ${z} − ${g} · ${n}.` },
+      { text: `${g + 1} ${bruch(r, n)}`, feedback: `${g + 1} ⋅ ${n} = ${(g + 1) * n} ist mehr als ${z}.` },
+      ...(g >= 2 ? [{ text: `${g - 1} ${bruch(r + n, n)}`, feedback: 'Der Zähler muss kleiner als der Nenner sein.' }] : []),
       { text: `${g} ${bruch(r, z)}`, feedback: `Der Nenner bleibt ${n}.` },
-      ...(g >= 2 ? [{ text: `${n} ${bruch(r, g)}`, feedback: `Der Nenner bleibt ${n}. Zähle, wie oft ${n} in ${z} passt.` }] : []),
+      ...(g >= 2 ? [{ text: `${n} ${bruch(r, g)}`, feedback: `Der Nenner bleibt ${n}. Die Ganzen sind ${z} : ${n}.` }] : []),
     ]
     const gesehen = new Set<string>([richtig])
     const eindeutig = kandidaten.filter((x) => !gesehen.has(x.text) && gesehen.add(x.text))
@@ -4046,13 +4279,13 @@ export function unechteInGemischteAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Schreibe ${bruch(z, n)} als gemischte Zahl.`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${z} : ${n} = ${g} Rest ${r}. Das sind ${g} Ganze und ${r} ${name}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${z} : ${n} = ${g} Rest ${r}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [
-        `Wie oft passt ${n} in ${z}? Das sind die Ganzen.`,
+        `Wie oft passt der Nenner ${n} in den Zähler ${z}? Das sind die Ganzen.`,
         `${g} · ${n} = ${g * n}. Das sind ${g} Ganze.`,
-        `Es bleiben ${z} − ${g * n} = ${r} Teile übrig. Das ist der Rest. Der Nenner bleibt ${n}.`,
+        `Der Rest ist der neue Zähler: ${z} − ${g * n} = ${r}. Der Nenner bleibt ${n}.`,
       ],
       erklaerung: {
         schritte: [
@@ -4139,12 +4372,12 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       stufe,
       frage: `Rechne ${mix(a)} ${ZEICHEN[art]} ${mix(b)}. Schreibe das Ergebnis als unechten Bruch. Kürze, wenn es geht.`,
       bild: null,
-      antworten: [{ text: bruch(s, nn), feedback: `Richtig! ${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Das Ergebnis ist ${bruch(r.z, r.n)}${t > 1 ? `, gekürzt ${bruch(s, nn)}` : ''}.` }],
+      antworten: [{ text: bruch(s, nn), feedback: `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Das Ergebnis ist ${bruch(r.z, r.n)}${t > 1 ? `, gekürzt ${bruch(s, nn)}` : ''}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
         'Wandle zuerst beide gemischten Zahlen in unechte Brüche um.',
-        `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Jetzt ${art === 'mal' ? 'rechnest du oben mal oben und unten mal unten' : 'brauchst du einen gemeinsamen Nenner'}.`,
+        `${mix(a)} = ${bruch(A.z, A.n)} und ${mix(b)} = ${bruch(B.z, B.n)}. Jetzt ${art === 'mal' ? 'multipliziere die Zähler und die Nenner' : 'brauchst du einen gemeinsamen Nenner'}.`,
         'Kürze das Ergebnis am Schluss.',
       ],
       eingabe: {
@@ -4152,10 +4385,10 @@ export function gemischteRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
         nenner: nn,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: art === 'mal' ? 'Der Zähler stimmt. Prüfe den Nenner: unten mal unten. Hast du gekürzt?' : 'Der Zähler stimmt. Prüfe den Nenner: Brauchst du einen gemeinsamen Nenner?',
-          zaehler: 'Der Nenner stimmt. Wandle zuerst beide gemischten Zahlen in unechte Brüche um.',
-          beide: 'Gehe Schritt für Schritt: Erst umwandeln, dann rechnen, am Schluss kürzen.',
-          gleichwertig: t > 1 ? `Das ist gleich viel. Kürze noch: oben und unten durch ${t}.` : 'Das ist gleich viel, aber nicht der gesuchte Bruch.',
+          nenner: art === 'mal' ? 'Der Zähler stimmt. Multipliziere die Nenner. Kürze am Schluss.' : 'Der Zähler stimmt. Die Nenner müssen zuerst gleich sein.',
+          zaehler: 'Der Nenner stimmt. Wandle zuerst in unechte Brüche um.',
+          beide: 'Erst umwandeln, dann rechnen, dann kürzen.',
+          gleichwertig: `Kürze noch: Zähler und Nenner durch ${t > 1 ? t : 'dieselbe Zahl'}.`,
         },
       },
       erklaerung: {
@@ -4267,11 +4500,11 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
       stufe,
       frage: `Rechne ${text}. Schreibe das Ergebnis als Bruch. Kürze, wenn es geht.`,
       bild: null,
-      antworten: [{ text: F(ende), feedback: `Richtig! Zuerst ${teil} = ${F(p)}. Dann ${rest} = ${F(ende)}.` }],
+      antworten: [{ text: F(ende), feedback: `Zuerst ${teil} = ${F(p)}. Dann ${rest} = ${F(ende)}.` }],
       richtig: 0,
       mischen: false,
       hinweise: [
-        'Welche Rechnung kommt zuerst? Klammer zuerst. Dann mal und geteilt. Dann plus und minus.',
+        'Zuerst die Klammer, dann mal und geteilt, dann plus und minus.',
         `Zuerst ${teil}. Das ist ${F(p)}.`,
         `Jetzt bleibt nur noch eine Rechnung: ${rest}.`,
       ],
@@ -4280,10 +4513,10 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
         nenner: ende.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: 'Der Zähler stimmt. Prüfe den Nenner beim letzten Schritt.',
-          zaehler: 'Der Nenner stimmt. Prüfe den Zähler. Hast du die Reihenfolge beachtet? Klammer zuerst, Punkt vor Strich.',
-          beide: 'Welche Rechnung kommt zuerst? Klammer zuerst, dann mal und geteilt, dann plus und minus.',
-          gleichwertig: 'Das ist gleich viel. Kürze noch: oben und unten durch dieselbe Zahl.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner im letzten Schritt.',
+          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge: Klammer, dann Punkt vor Strich.',
+          beide: 'Prüfe die Reihenfolge: Klammer, dann Punkt vor Strich.',
+          gleichwertig: 'Kürze noch: Zähler und Nenner durch dieselbe Zahl.',
         },
       },
       erklaerung: {
@@ -4373,7 +4606,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten('+', a, b, 'Schritt 1'),
         ...bkKarten('−', p, c, 'Schritt 2'),
       ]
-      hinweise = ['Schreibe die Rechnung auf: zuerst plus, dann minus.', `Zuerst: ${teil1}.`, `Jetzt kommt der zweite Schritt: ${teil2}.`]
+      hinweise = ['Zuerst plus, dann minus.', `Zuerst: ${teil1}.`, `Zweiter Schritt: ${teil2}.`]
     } else if (muster === 2) {
       const orte = [`Von einer Pizza sind noch ${F(a)} übrig. Mia isst ${F(b)} davon. Wie viel von der ganzen Pizza hat Mia gegessen?`, `Von einem Kuchen sind noch ${F(a)} übrig. Leo isst ${F(b)} davon. Wie viel vom ganzen Kuchen hat Leo gegessen?`]
       frage = orte[i % 2]
@@ -4382,7 +4615,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         { titel: 'Das Schlüsselwort', text: '«davon» heisst mal.', bild: null, rechnen: { szene: 'wort', wort: 'davon', zeichen: '·' } },
         ...bkKarten('·', b, a, 'Rechnen'),
       ]
-      hinweise = ['«davon» heisst mal.', `Rechne ${F(b)} · ${F(a)}.`, 'Oben mal oben, unten mal unten. Kürze am Schluss.']
+      hinweise = ['«davon» heisst mal.', `Rechne ${F(b)} · ${F(a)}.`, 'Multipliziere die Zähler und die Nenner. Kürze am Schluss.']
     } else if (muster === 3) {
       const orte = [`Leo isst ${F(a)} einer Tafel Schokolade. Von dem Rest isst Mia ${F(b)}. Wie viel der ganzen Tafel bleibt übrig?`, `Von einem Kuchen isst Leo ${F(a)}. Von dem Rest isst Mia ${F(b)}. Wie viel vom ganzen Kuchen bleibt übrig?`]
       frage = orte[i % 2]
@@ -4394,7 +4627,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten('·', b, p, 'Mia isst'),
         ...bkKarten('−', p, m, 'Das bleibt übrig'),
       ]
-      hinweise = ['Zuerst: Wie viel ist nach Leo noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1}.`, `Übrig: ${teil2}.`]
+      hinweise = ['Zuerst: Wie viel ist noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1}.`, `Übrig: ${teil2}.`]
     } else {
       const orte = [`Ein Band ist ${F(a)} m lang. Es wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`, `Eine Schnur ist ${F(a)} m lang. Sie wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`]
       frage = orte[i % 2]
@@ -4404,7 +4637,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten(':', a, b, 'Wie viele Stücke?'),
         { titel: 'Stücke weg', text: `${k} − ${s} = ${rest}\nDie Zahl ${rest} ist ${bruch(rest, 1)}.`, bild: null, rechnen: { szene: 'minus', a: { z: k, n: 1 }, b: { z: s, n: 1 }, kuerzen: { z: rest, n: 1 } } },
       ]
-      hinweise = [`Wie viele Stücke passen in das Band? Rechne ${F(a)} : ${F(b)}.`, `Das sind ${k} Stücke.`, `Dann werden ${s} Stücke verbraucht: ${k} − ${s}.`]
+      hinweise = [`Wie viele Stücke passen in das Band? Rechne ${F(a)} : ${F(b)}.`, `Das sind ${k} Stücke.`, `Dann ${k} − ${s}.`]
     }
     const basisAufgabe = {
       id: `textaufgabe-${muster}-${a.z}-${a.n}-${b.z}-${b.n}-${c.z}-${c.n}-${s}`,
@@ -4430,33 +4663,33 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       const nennerZahl = [rest, k, plusZahl].includes(b.n) ? -1 : b.n
       return {
         ...basisAufgabe,
-        antworten: [{ text: String(rest), feedback: `Richtig! ${F(a)} : ${F(b)} = ${k} Stücke. ${k} − ${s} = ${rest}.` }],
+        antworten: [{ text: String(rest), feedback: `${F(a)} : ${F(b)} = ${k} Stücke. ${k} − ${s} = ${rest}.` }],
         zahl: {
           wert: rest,
           gesamt: k,
           nenner: nennerZahl,
           restZahl: plusZahl,
           rueck: {
-            gesamt: `Das sind alle Stücke am Anfang. ${s} Stücke werden verbraucht. Es fehlt noch der zweite Schritt.`,
-            nenner: 'Das ist eine Zahl aus der Aufgabe. Rechne zuerst, wie viele Stücke es sind.',
-            rest: 'Verbraucht heisst: wegnehmen. Rechne minus, nicht plus.',
-            sonst: `Schritt 1: ${F(a)} : ${F(b)} = Anzahl der Stücke. Schritt 2: minus ${s}.`,
+            gesamt: `Das sind alle Stücke am Anfang. Es fehlt der zweite Schritt: minus ${s}.`,
+            nenner: 'Das ist der Nenner. Rechne zuerst, wie viele Stücke es sind.',
+            rest: 'Verbraucht heisst minus, nicht plus.',
+            sonst: `Erst ${F(a)} : ${F(b)}, dann minus ${s}.`,
           },
         },
       }
     }
     return {
       ...basisAufgabe,
-      antworten: [{ text: F(ende), feedback: muster === 2 ? `Richtig! ${teil1}.` : `Richtig! ${muster === 1 ? teil1 + '. ' : ''}${muster === 1 ? `Dann ${teil2} = ${F(ende)}.` : `${teil1}. Übrig: ${teil2} = ${F(ende)}.`}` }],
+      antworten: [{ text: F(ende), feedback: muster === 2 ? `${teil1}.` : `${muster === 1 ? teil1 + '. ' : ''}${muster === 1 ? `Dann ${teil2} = ${F(ende)}.` : `${teil1}. Übrig: ${teil2} = ${F(ende)}.`}` }],
       eingabe: {
         zaehler: ende.z,
         nenner: ende.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: 'Der Zähler stimmt. Prüfe den Nenner beim letzten Schritt.',
-          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge der Rechnung. Welche Zahl kommt zuerst?',
-          beide: 'Schreibe die Rechnung auf: zuerst …, dann … Rechne Schritt für Schritt.',
-          gleichwertig: 'Das ist gleich viel. Kürze noch: oben und unten durch dieselbe Zahl.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner im letzten Schritt.',
+          zaehler: 'Der Nenner stimmt. Prüfe die Reihenfolge der Rechnung.',
+          beide: 'Rechne in zwei Schritten. Schreibe jeden Schritt auf.',
+          gleichwertig: 'Kürze noch: Zähler und Nenner durch dieselbe Zahl.',
         },
       },
     }
@@ -4488,10 +4721,10 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const p = z * f
     const richtig = `${p} % = ${komma(p)}`
     const falsch = waehle(richtig, [
-      { text: `${z} % = ${komma(z)}`, feedback: `Das ist der Zähler allein. Erweitere ${bruch(z, n)} auf den Nenner 100.` },
-      { text: `${p} % = ${String(p / 10)}`, feedback: `Prozent heisst Hundertstel. ${p} % sind 0.${p < 10 ? '0' : ''}${p}, nicht mehr.` },
-      { text: `${n} % = ${komma(n)}`, feedback: 'Der Nenner allein ist nicht die Lösung. Erweitere auf den Nenner 100.' },
-      { text: `${100 - p} % = ${komma(100 - p)}`, feedback: `Das ist der Rest bis 100. Gefragt ist ${bruch(z, n)} selbst.` },
+      { text: `${z} % = ${komma(z)}`, feedback: `Erweitere ${bruch(z, n)} auf den Nenner 100.` },
+      { text: `${p} % = ${String(p / 10)}`, feedback: `${p} % sind 0.${p < 10 ? '0' : ''}${p}.` },
+      { text: `${n} % = ${komma(n)}`, feedback: 'Erweitere auf den Nenner 100.' },
+      { text: `${100 - p} % = ${komma(100 - p)}`, feedback: `Gefragt ist ${bruch(z, n)}, nicht der Rest bis 100.` },
     ], idx)
     aufgaben.push({
       id: `bruch-dezimal-prozent-a-${z}-${n}`,
@@ -4501,10 +4734,10 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Wie viel Prozent und welche Dezimalzahl ist ${bruch(z, n)}?`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${bruch(z, n)} = ${bruch(p, 100)} = ${p} % = ${komma(p)}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${bruch(z, n)} = ${bruch(p, 100)} = ${p} % = ${komma(p)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
-      hinweise: [`Erweitere ${bruch(z, n)} so, dass unten 100 steht.`, `${n} · ${f} = 100. Rechne oben auch mal ${f}.`, `${z} · ${f} = ${p}. Also ${bruch(p, 100)}.`],
+      hinweise: [`Erweitere ${bruch(z, n)} so, dass unten 100 steht.`, `${n} · ${f} = 100. Multipliziere auch den Zähler mit ${f}.`, `${z} · ${f} = ${p}. Also ${bruch(p, 100)}.`],
       erklaerung: {
         schritte: [
           { titel: 'Auf Hundertstel erweitern', text: `Prozent heisst Hundertstel.\nErweitere ${bruch(z, n)} auf 100.`, bild: null, erweitern: { art: 'keine', n, k: z, f, phase: 'zaehler' } },
@@ -4523,11 +4756,11 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const p = z * f
     const richtig = bruch(z, n)
     const kand = [
-      { text: bruch(p, 10), feedback: `Prozent heisst Hundertstel. Der Nenner ist 100, nicht 10.` },
-      { text: bruch(1, p), feedback: `${p} % sind ${p} von 100 Teilen. Der Zähler ist ${p}.` },
+      { text: bruch(p, 10), feedback: `Der Nenner ist 100.` },
+      { text: bruch(1, p), feedback: `Der Zähler ist ${p}.` },
       { text: bruch(100, p), feedback: `Zähler und Nenner sind vertauscht.` },
-      { text: bruch(p, 1000), feedback: `Prozent heisst Hundertstel. Der Nenner ist 100.` },
-      { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
+      { text: bruch(p, 1000), feedback: `Der Nenner ist 100, nicht 1000.` },
+      { text: bruch(z + 1, n), feedback: `Schreibe ${bruch(p, 100)} und kürze.` },
     ]
     const falsch = waehle(richtig, kand, idx)
     aufgaben.push({
@@ -4538,7 +4771,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Schreibe ${p} % als Bruch. Kürze so weit wie möglich.`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${p} % = ${bruch(p, 100)}. Gekürzt mit ${f}: ${bruch(z, n)}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${p} % = ${bruch(p, 100)}. Gekürzt mit ${f}: ${bruch(z, n)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [`${p} % heisst ${p} Hundertstel.`, `Schreibe ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
@@ -4561,10 +4794,10 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
     const d = komma(p)
     const richtig = bruch(z, n)
     const falsch = waehle(richtig, [
-      { text: bruch(p, 10), feedback: `${d} hat zwei Stellen nach dem Punkt. Das sind Hundertstel, der Nenner ist 100.` },
-      { text: bruch(p, 1000), feedback: 'Zwei Stellen nach dem Punkt heissen Hundertstel. Der Nenner ist 100.' },
-      { text: bruch(1, p), feedback: `Der Zähler ist ${p}. Schreibe ${bruch(p, 100)} und kürze.` },
-      { text: bruch(z + 1, n), feedback: `Schreibe zuerst ${bruch(p, 100)} und kürze dann.` },
+      { text: bruch(p, 10), feedback: `Zwei Stellen nach dem Punkt: Der Nenner ist 100.` },
+      { text: bruch(p, 1000), feedback: 'Der Nenner ist 100, nicht 1000.' },
+      { text: bruch(1, p), feedback: `Der Zähler ist ${p}. Kürze ${bruch(p, 100)}.` },
+      { text: bruch(z + 1, n), feedback: `Schreibe ${bruch(p, 100)} und kürze.` },
     ], idx)
     aufgaben.push({
       id: `bruch-dezimal-prozent-c-${z}-${n}`,
@@ -4574,7 +4807,7 @@ export function bruchDezimalProzentAufgaben(themaId: string, stufe: Stufe): Aufg
       stufe,
       frage: `Schreibe ${d} als Bruch. Kürze so weit wie möglich.`,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Richtig! ${d} = ${bruch(p, 100)} = ${bruch(z, n)}.` }, ...falsch],
+      antworten: [{ text: richtig, feedback: `${d} = ${bruch(p, 100)} = ${bruch(z, n)}.` }, ...falsch],
       richtig: 0,
       mischen: true,
       hinweise: [`Zwei Stellen nach dem Punkt: Hundertstel.`, `${d} = ${bruch(p, 100)}.`, `Kürze ${bruch(p, 100)} mit ${f}.`],
@@ -4780,7 +5013,7 @@ export function termBerechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         if (falsche.length < 3 && z > 0 && z !== richtig && !falsche.some((e) => e.zahl === z)) falsche.push({ zahl: z, feedback: `Rechne genau: ${mitZahl(f)}.` })
       }
     }
-    const antwort = { text: String(richtig), feedback: `Richtig! ${mitZahl(f)} = ${richtig}.` }
+    const antwort = { text: String(richtig), feedback: `${mitZahl(f)} = ${richtig}.` }
     const gemeinsam = {
       id: `term-berechnen-${f.typ}-${f.a}-${f.x}${f.eintippen ? '-e' : ''}`,
       vorlage: 'term-berechnen',
@@ -4951,7 +5184,7 @@ export function termAufstellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       id,
       schwer,
       frage: `Gegeben ist der Term ${t}. Welche Geschichte passt dazu?`,
-      richtig: { text: richtig, feedback: `Richtig! ${lesung(art, n, b)} Das passt zu ${t}.` },
+      richtig: { text: richtig, feedback: `${lesung(art, n, b)} Das passt zu ${t}.` },
       falsch: falschArten.map((fa) => ({ text: geschichte(fa, n, b, pe, d), feedback: `Diese Geschichte passt zum Term ${term(fa, n, b)}, nicht zu ${t}.` })),
       hinweise: ['Lies den Term von links nach rechts.', 'Welches Zeichen steht im Term? Was bedeutet es?', `Die Geschichte: ${richtig}`],
       erklaerung: {
@@ -5089,7 +5322,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       id: `a-${typ}-${x}-${a}`,
       schwer: typ === 'xx' ? 1 : typ === 'xmx' ? 3 : 2,
       frage: `Gegeben ist der Term ${term}. Dabei steht x für ${x}. Wie gross ist der Wert des Terms?`,
-      richtig: { text: String(richtig), feedback: `Richtig! Jedes x ist ${x}: ${ersetzt} = ${richtig}.` },
+      richtig: { text: String(richtig), feedback: `Jedes x ist ${x}: ${ersetzt} = ${richtig}.` },
       falsch: nurPositiv(liste, richtig),
       hinweise: ['Jedes x wird durch dieselbe Zahl ersetzt.', `Schreibe ${ersetzt}.`, `Die Lösung ist ${richtig}.`],
       erklaerung: {
@@ -5127,7 +5360,7 @@ export function termPlatzhalterAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       id: `b-${term}`,
       schwer: 2,
       frage: `Gegeben ist der Term ${term}. Wie gross ist sein Wert?`,
-      richtig: { text: kenntNicht, feedback: `Richtig! Erst wenn man x kennt, kann man ${term} ausrechnen.` },
+      richtig: { text: kenntNicht, feedback: `Erst wenn man x kennt, kann man ${term} ausrechnen.` },
       falsch,
       hinweise: ['Wofür steht x?', 'Kennst du die Zahl für x?', 'Das Ergebnis hängt davon ab, welche Zahl x ist.'],
       erklaerung: {
@@ -5342,12 +5575,12 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Welcher Bruch fehlt? ${frage}`,
       bild: null,
-      antworten: [{ text: F(m), feedback: `Richtig! ${F(m)} passt. ${rechenText}` }],
+      antworten: [{ text: F(m), feedback: `${F(m)} passt. ${rechenText}` }],
       richtig: 0,
       mischen: false,
       hinweise: [
         wieder,
-        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? 'Die Nenner sind verschieden. Mache zuerst die Nenner gleich.' : 'Rechne mit den Brüchen, die du kennst. Bei Brüchen geteilt: mal Kehrbruch.',
+        typ === 'plus' || typ === 'hinten' || typ === 'vorne' ? 'Mache zuerst die Nenner gleich.' : 'Bei geteilt: mal den Kehrbruch.',
         `${hinweisRechnung} Kürze das Ergebnis.`,
       ],
       eingabe: {
@@ -5355,10 +5588,10 @@ export function gleichungenBruecheAufgaben(themaId: string, stufe: Stufe): Aufga
         nenner: m.n,
         rueck: {
           vertauscht: 'Fast! Der Zähler steht oben, der Nenner unten.',
-          nenner: 'Der Zähler stimmt. Prüfe den Nenner. Kürze das Ergebnis.',
-          zaehler: 'Der Nenner stimmt. Rechne oben noch einmal rückwärts.',
+          nenner: 'Der Zähler stimmt. Prüfe den Nenner.',
+          zaehler: 'Der Nenner stimmt. Rechne den Zähler noch einmal rückwärts.',
           beide: `${wieder} Kürze zum Schluss.`,
-          gleichwertig: 'Das ist gleich viel. Kürze noch weiter.',
+          gleichwertig: 'Kürze noch weiter.',
         },
       },
       erklaerung: {
@@ -5406,14 +5639,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'plus', stufeS: 2,
       rechnung: `${F(a)} + ${F(b)} = ${bruch(z1 + z2, n1 + n2)}`,
       gl: { szene: 'fehlt', a, b, c: { z: z1 + z2, n: n1 + n2 }, zeichen: '+' },
-      richtig: { text: 'Die Nenner wurden einfach zusammengezählt.', feedback: 'Richtig! Die Nenner dürfen nicht zusammengezählt werden. Zuerst müssen sie gleich gemacht werden.' },
+      richtig: { text: 'Die Nenner wurden einfach zusammengezählt.', feedback: 'Zuerst müssen die Nenner gleich sein.' },
       falsch: [
-        { text: 'Die Zähler wurden falsch zusammengezählt.', feedback: `Nein. ${z1} + ${z2} = ${z1 + z2} stimmt. Der Fehler steckt unten.` },
-        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Nein. Bei plus braucht man keinen Kehrbruch.' },
-        { text: 'Es wurde zu wenig gekürzt.', feedback: 'Nein. Gekürzt wird erst am Schluss. Hier stimmt schon vorher etwas nicht.' },
+        { text: 'Die Zähler wurden falsch zusammengezählt.', feedback: `Der Zähler ${z1 + z2} stimmt. Der Fehler steckt im Nenner.` },
+        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Bei plus gibt es keinen Kehrbruch.' },
+        { text: 'Es wurde zu wenig gekürzt.', feedback: 'Der Fehler steckt vor dem Kürzen.' },
       ],
       fehlerText: `Unten stehen ${n1} und ${n2}.\nBeim Plus-Rechnen bleibt der Nenner gleich.\nEr wird nicht zusammengezählt.`,
-      hinweise: ['Schau, was unten mit den Nennern passiert ist.', 'Beim Plus-Rechnen müssen die Nenner zuerst gleich sein.', `Der gemeinsame Nenner ist ${k}.`],
+      hinweise: ['Prüfe den Nenner im Ergebnis.', 'Beim Addieren müssen die Nenner zuerst gleich sein.', `Der gemeinsame Nenner ist ${k}.`],
       schritte: [{ titel: 'So geht es richtig', text: `Zuerst gleiche Nenner: ${k}.\nDann nur oben zusammenzählen.`, bild: null, gleichnenner: { phase: 'erweitern', a, b, kgv: k } }],
       merkeRechnen: undefined,
     })
@@ -5428,14 +5661,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'mal', stufeS: 2,
       rechnung: `${F(a)} · ${F(b)} = ${bruch(z1 * z2, n1)}`,
       gl: { szene: 'fehlt', a, b, c: { z: z1 * z2, n: n1 }, zeichen: '·' },
-      richtig: { text: 'Unten wurde nicht mal gerechnet.', feedback: 'Richtig! Beim Mal-Rechnen rechnet man oben mal oben und unten mal unten.' },
+      richtig: { text: 'Unten wurde nicht mal gerechnet.', feedback: 'Multipliziere die Zähler und die Nenner.' },
       falsch: [
-        { text: 'Oben wurde falsch gerechnet.', feedback: `Nein. ${z1} · ${z2} = ${z1 * z2} stimmt. Der Fehler steckt unten.` },
-        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Nein. Einen Kehrbruch braucht man nur bei geteilt. Hier steht mal.' },
-        { text: 'Es wurde zu viel gekürzt.', feedback: 'Nein. Hier wurde gar nichts gekürzt.' },
+        { text: 'Oben wurde falsch gerechnet.', feedback: `Der Zähler ${z1 * z2} stimmt. Der Fehler steckt im Nenner.` },
+        { text: 'Der Kehrbruch wurde vergessen.', feedback: 'Hier steht mal, nicht geteilt.' },
+        { text: 'Es wurde zu viel gekürzt.', feedback: 'Hier wurde gar nichts gekürzt.' },
       ],
       fehlerText: `Unten steht ${n1}.\nDas ist nur der Nenner vom ersten Bruch.\nUnten muss auch mal gerechnet werden: ${n1} · ${n2}.`,
-      hinweise: ['Rechne selbst nach: Oben mal oben, unten mal unten.', 'Schau, was unten im Ergebnis steht.', `Unten muss ${n1} · ${n2} = ${n1 * n2} stehen.`],
+      hinweise: ['Multipliziere die Zähler und die Nenner.', 'Prüfe den Nenner im Ergebnis.', `Unten muss ${n1} · ${n2} = ${n1 * n2} stehen.`],
       schritte: [{ titel: 'So geht es richtig', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a, b } }],
     })
   }
@@ -5449,14 +5682,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'geteilt', stufeS: 3,
       rechnung: `${F(a)} : ${F(b)} = ${bruch(z1 * z2, n1 * n2)}`,
       gl: { szene: 'fehlt', a, b, c: { z: z1 * z2, n: n1 * n2 }, zeichen: ':' },
-      richtig: { text: 'Der zweite Bruch wurde nicht umgedreht.', feedback: 'Richtig! Bei geteilt wird der zweite Bruch umgedreht (Kehrbruch). Dann rechnet man mal.' },
+      richtig: { text: 'Der zweite Bruch wurde nicht umgedreht.', feedback: 'Bei «:» wird der zweite Bruch umgedreht. Dann wird multipliziert.' },
       falsch: [
-        { text: 'Unten wurde falsch gerechnet.', feedback: `Nein. ${n1} · ${n2} = ${n1 * n2} stimmt. Aber vorher hätte man den zweiten Bruch umdrehen müssen.` },
-        { text: 'Der erste Bruch wurde umgedreht.', feedback: 'Nein. Der erste Bruch bleibt, wie er ist. Umgedreht wird der zweite.' },
-        { text: 'Die Nenner wurden zusammengezählt.', feedback: `Nein. Unten steht ${n1 * n2}. Das ist ${n1} · ${n2}.` },
+        { text: 'Unten wurde falsch gerechnet.', feedback: `Der Nenner ${n1 * n2} stimmt. Vorher muss der zweite Bruch umgedreht werden.` },
+        { text: 'Der erste Bruch wurde umgedreht.', feedback: 'Umgedreht wird der zweite Bruch.' },
+        { text: 'Die Nenner wurden zusammengezählt.', feedback: `Der Nenner ${n1 * n2} ist ${n1} · ${n2}.` },
       ],
       fehlerText: `Das Zeichen «:» heisst geteilt.\nDann wird der zweite Bruch umgedreht.\nAus ${F(b)} wird ${bruch(z2 === 0 ? 1 : n2, z2)}.`,
-      hinweise: ['Schau auf das Rechenzeichen. Was ist bei «:» besonders?', 'Bei geteilt braucht man den Kehrbruch.', `Drehe ${F(b)} um und rechne dann mal.`],
+      hinweise: ['Prüfe das Rechenzeichen. Was ist bei «:» besonders?', 'Bei geteilt braucht man den Kehrbruch.', `Drehe ${F(b)} um und rechne dann mal.`],
       schritte: [
         { titel: 'Der Kehrbruch', text: 'Tausche oben und unten.\nAus «:» wird «·».', bild: null, rechnen: { szene: 'kehr', a, b } },
         { titel: 'So geht es richtig', text: 'Oben mal oben.\nUnten mal unten.', bild: null, rechnen: { szene: 'mal', a, b: { z: n2, n: z2 } } },
@@ -5472,11 +5705,11 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'gemischt', stufeS: 2,
       rechnung: `${g} ${bruch(z, n)} = ${bruch(g + z, n)}`,
       gl: { szene: 'fehlt', a: { z, n }, ganz: g, c: { z: g + z, n }, zeichen: '=' },
-      richtig: { text: `Die Ganzen wurden nicht in ${name} umgerechnet.`, feedback: `Richtig! ${g} Ganze sind ${g} · ${n} = ${g * n} ${name}. Dazu kommt ${z}.` },
+      richtig: { text: `Die Ganzen wurden nicht in ${name} umgerechnet.`, feedback: `${g} · ${n} + ${z} = ${g * n + z}.` },
       falsch: [
-        { text: 'Der Nenner wurde falsch gewählt.', feedback: `Nein. Der Nenner bleibt ${n}. Das stimmt hier.` },
-        { text: 'Der Bruch wurde nicht gekürzt.', feedback: 'Nein. Es geht hier ums Umwandeln, nicht ums Kürzen.' },
-        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Nein. Der Nenner ${n} steht richtig unten.` },
+        { text: 'Der Nenner wurde falsch gewählt.', feedback: `Der Nenner ${n} stimmt.` },
+        { text: 'Der Bruch wurde nicht gekürzt.', feedback: 'Hier wird umgewandelt, nicht gekürzt.' },
+        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Der Nenner ${n} steht richtig.` },
       ],
       fehlerText: `${g} Ganze sind nicht einfach ${g}.\nEin Ganzes sind ${n} ${name}.\nDarum: ${g} · ${n} + ${z} = ${g * n + z}.`,
       hinweise: [`Wie viele ${name} hat ein Ganzes?`, `${g} Ganze sind ${g} · ${n} ${name}.`, `Oben muss ${g} · ${n} + ${z} = ${g * n + z} stehen.`],
@@ -5491,14 +5724,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'oben', stufeS: 2,
       rechnung: `${bruch(k * z, k * n)} = ${bruch(z, k * n)}`,
       gl: { szene: 'fehlt', a: { z: k * z, n: k * n }, c: { z, n: k * n }, zeichen: '=' },
-      richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Richtig! Beim Kürzen teilt man oben und unten durch dieselbe Zahl.` },
+      richtig: { text: 'Es wurde nur oben gekürzt.', feedback: `Zähler und Nenner werden durch dieselbe Zahl geteilt.` },
       falsch: [
-        { text: 'Es wurde durch eine falsche Zahl geteilt.', feedback: `Nein. Oben stimmt ${k * z} : ${k} = ${z}. Aber unten wurde gar nichts geteilt.` },
-        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Nein. Die Zahl oben ist kleiner geworden. Es wurde also gekürzt, aber nur oben.' },
-        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Nein. Der Nenner ${k * n} steht noch unten.` },
+        { text: 'Es wurde durch eine falsche Zahl geteilt.', feedback: `Der Zähler ${z} stimmt. Der Nenner wurde nicht geteilt.` },
+        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Es wurde gekürzt, aber nur der Zähler.' },
+        { text: 'Zähler und Nenner wurden vertauscht.', feedback: `Zähler und Nenner stehen richtig.` },
       ],
       fehlerText: `Oben wurde durch ${k} geteilt.\nUnten steht aber noch ${k * n}.\nUnten muss auch durch ${k} geteilt werden: ${k * n} : ${k} = ${n}.`,
-      hinweise: ['Schau, was oben und was unten passiert ist.', 'Beim Kürzen teilt man oben und unten durch dieselbe Zahl.', `Teile auch ${k * n} durch ${k}.`],
+      hinweise: ['Vergleiche Zähler und Nenner vor und nach dem Kürzen.', 'Beim Kürzen werden Zähler und Nenner durch dieselbe Zahl geteilt.', `Teile auch ${k * n} durch ${k}.`],
       schritte: [{ titel: 'So geht es richtig', text: `Oben und unten durch ${k}.`, bild: null, kette: { brueche: [{ z: k * z, n: k * n }, { z, n }], teiler: [k], schritt: 1 } }],
     })
   }
@@ -5511,14 +5744,14 @@ export function fehlerFindenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       art: 'nicht', stufeS: 2,
       rechnung: `${bruch(gross * z, gross * n)} = ${bruch(b * z, b * n)}`,
       gl: { szene: 'fehlt', a: { z: gross * z, n: gross * n }, c: { z: b * z, n: b * n }, zeichen: '=' },
-      richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Richtig! Man kann noch durch ${b} kürzen. Erst bei ${F({ z, n })} ist man fertig.` },
+      richtig: { text: 'Es wurde nicht ganz gekürzt.', feedback: `Kürze noch durch ${b}: ${F({ z, n })}.` },
       falsch: [
-        { text: 'Es wurde nur oben gekürzt.', feedback: 'Nein. Oben und unten wurden durch 2 geteilt.' },
-        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Nein. Die Zahlen sind kleiner geworden. Es wurde gekürzt.' },
-        { text: 'Es wurde falsch gerechnet.', feedback: `Nein. ${gross * z} : 2 = ${b * z} und ${gross * n} : 2 = ${b * n} stimmen. Aber es geht noch weiter.` },
+        { text: 'Es wurde nur oben gekürzt.', feedback: 'Zähler und Nenner wurden durch 2 geteilt.' },
+        { text: 'Es wurde erweitert statt gekürzt.', feedback: 'Es wurde gekürzt, nicht erweitert.' },
+        { text: 'Es wurde falsch gerechnet.', feedback: 'Das Rechnen stimmt, aber es lässt sich noch weiter kürzen.' },
       ],
       fehlerText: `Es wurde nur durch 2 gekürzt.\n${F({ z: b * z, n: b * n })} kann man noch kürzen: durch ${b}.\nDas Ergebnis ist ${F({ z, n })}.`,
-      hinweise: ['Rechne nach: Kann man das Ergebnis noch kürzen?', `Teile oben und unten durch ${b}.`, `Fertig ist man bei ${F({ z, n })}.`],
+      hinweise: ['Prüfe: Lässt sich das Ergebnis noch kürzen?', `Teile oben und unten durch ${b}.`, `Fertig ist man bei ${F({ z, n })}.`],
       schritte: [{ titel: 'So geht es richtig', text: 'Weiter kürzen, bis es nicht mehr geht.', bild: null, kette: { brueche: [{ z: gross * z, n: gross * n }, { z: b * z, n: b * n }, { z, n }], teiler: [2, b], schritt: 2 } }],
     })
   }
@@ -5827,27 +6060,41 @@ function hoelzchenErklaerung(form: HoelzchenForm): Pick<Aufgabe['erklaerung'], '
   }
 }
 
-/** Figur legen: Das Kind legt Figur n aus Hölzchen.
+/** Level 1: höchstens 50 Hölzchen. Zu grosse Aufgaben (zum Beispiel mit Sechsecken in hohen Figuren) fallen weg. */
+function hoechstens50(liste: Aufgabe[]): Aufgabe[] {
+  const zahlen = (a: Aufgabe): number[] => {
+    const t = [a.frage, ...a.antworten.map((x) => x.text)].join(' ')
+    const l = (t.match(/\d+/g) ?? []).map(Number)
+    if (a.zahl) l.push(a.zahl.wert)
+    if (a.tabelle) l.push(...a.tabelle.werte)
+    if (a.tabelleFehler) l.push(...a.tabelleFehler.werte)
+    if (a.folge) l.push(hoelzchenAnzahl(a.folge.form, Math.max(...a.folge.zeige, a.folge.n)))
+    return l
+  }
+  return liste.filter((a) => Math.max(...zahlen(a)) <= 50)
+}
+
+/** Figur legen (Lernziel 1.1): Das Kind legt Figur n aus Hölzchen.
  *  Leicht: Figur 2 bis 4, alle früheren Figuren sind zu sehen.
  *  Mittel: Figur 5 bis 7, nur Figur 1 bis 3 (oder 1 und 2) sind zu sehen.
- *  Schwer: Figur 8 bis 10, nur Figur 1 und 2 (oder 1 und 3) sind zu sehen: Das Kind muss die Regel selbst finden. */
+ *  Schwer: Figur 8 bis 10, nur Figur 1 und 2 (oder 1 und 3) sind zu sehen: Das Kind muss die Regel selbst finden.
+ *  Formen: Zuwachs 2 oder 3, keine Sechsecke. Höchstens 31 Hölzchen. Die Erklärung ist zum Mitmachen (HoelzchenErklaerung). */
 export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
+  /** Form der Mini-Frage in der Erklärung: eine andere als die der Aufgabe */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke'] as const) {
     const zuwachs = hoelzchenZuwachs(form)
     for (let n = 2; n <= 10; n++) {
-      if (form === 'sechsecke' && n > 6) continue
       const varianten: number[][] = n <= 4 ? [Array.from({ length: n - 1 }, (_, i) => i + 1)] : n <= 7 ? [[1, 2, 3], [1, 2]] : [[1, 2], [1, 3]]
       varianten.forEach((zeige, v) => {
         const ist = hoelzchenAnzahl(form, n)
         const letzte = zeige[zeige.length - 1]
         const vorletzte = zeige[zeige.length - 2]
-        const hinweis1 = vorletzte !== undefined && letzte - vorletzte > 1
-          ? `Figur ${vorletzte} hat ${hoelzchenAnzahl(form, vorletzte)} Hölzchen, Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)}. Das sind ${letzte - vorletzte} Schritte. Wie viele Hölzchen kommen bei einem Schritt dazu?`
-          : vorletzte !== undefined
-            ? `Wie viele Hölzchen kommen von Figur ${vorletzte} zu Figur ${letzte} dazu?`
-            : `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Wie viele kommen bei Figur ${letzte + 1} dazu?`
         const schritte = n - letzte
+        const hinweis1 = vorletzte !== undefined
+          ? `Zähle die Hölzchen von Figur ${vorletzte} und von Figur ${letzte}. Wie viele sind es mehr?`
+          : `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Wie viele kommen bei Figur ${letzte + 1} dazu?`
         ergebnis.push({
           id: `figur-legen-${form}-${n}-${v + 1}`,
           vorlage: 'figur-legen',
@@ -5856,16 +6103,19 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
           stufe,
           frage: `Lege Figur ${n}.`,
           bild: null,
-          antworten: [{ text: `${ist} Hölzchen`, feedback: `Richtig! Figur ${n} hat ${ist} Hölzchen. Bei jeder Figur kommen ${zuwachs} Hölzchen dazu.` }],
+          antworten: [{ text: `${ist} Hölzchen`, feedback: `Figur ${n} hat ${ist} Hölzchen. Bei jeder Figur kommen ${zuwachs} dazu.` }],
           richtig: 0,
           mischen: false,
           legen: { form, n, zeige },
-          ohneLevel: true,
           hinweise: [
             hinweis1,
-            `Bei jeder neuen Figur kommen ${zuwachs} Hölzchen dazu. Von Figur ${letzte} bis Figur ${n} sind es ${schritte === 1 ? '1 Schritt' : `${schritte} Schritte`}. Die neuen Hölzchen der Figur ${n} leuchten im Feld auf.`,
+            `Es kommen immer ${zuwachs} Hölzchen dazu. Von Figur ${letzte} bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}.`,
+            `Die neuen Hölzchen von Figur ${n} leuchten im Feld auf.`,
           ],
-          erklaerung: hoelzchenErklaerung(form),
+          erklaerung: {
+            ...hoelzchenErklaerung(form),
+            hoelzchenMitmach: { form, frage: { form: andere[form], n: 4 } },
+          },
         })
       })
     }
@@ -5874,120 +6124,1548 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 }
 
 
-/** Wie viele Hölzchen? Das Kind sagt die Hölzchenzahl der Figur n voraus und tippt sie ein.
- *  Leicht: Figur 3 und 4 (alle früheren Figuren sind zu sehen). Mittel: Figur 5 und 6. Schwer: Figur 8 bis 10 (nur 2 oder 3 Figuren zu sehen). */
+/** Wie viele kommen dazu? (Lernziel 1.1, Zahl eintippen): Das Kind sieht zwei oder drei Figuren einer Reihe (oder zwei Hölzchenzahlen im Text) und tippt, wie viele Hölzchen bei jeder neuen Figur dazukommen.
+ *  Leicht: aufeinanderfolgende Figuren (1 bis 3, 2 bis 4). Mittel: Lücke von 2 Schritten (Figur 2 und 4, 3 und 5): Das Kind muss teilen.
+ *  Schwer: 3 bis 4 Schritte, als Bild (3 und 7, 2 und 6) oder nur als Zahlen im Text (Figur 3 und 6, Figur 2 und 7). */
+export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [2, 3, 4] },
+    { schw: 2, zeige: [2, 4] }, { schw: 2, zeige: [3, 5] },
+    { schw: 3, zeige: [3, 7] }, { schw: 3, zeige: [2, 6] },
+    { schw: 3, zeige: [3, 6], text: true }, { schw: 3, zeige: [2, 7], text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    varianten.forEach(({ schw, zeige, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const letzte = zeige[zeige.length - 1]
+      const vorletzte = zeige[zeige.length - 2]
+      const schritte = letzte - vorletzte
+      const diff = H(letzte) - H(vorletzte)
+      const weg = `Von Figur ${vorletzte} bis Figur ${letzte} kommen ${diff} Hölzchen dazu: ${H(letzte)} − ${H(vorletzte)} = ${diff}. ${schritte > 1 ? `Das sind ${schritte} Schritte: ${diff} : ${schritte} = ${z}. ` : ''}Bei jeder neuen Figur kommen ${z} Hölzchen dazu.`
+      const fehler: { wert: number; text: string }[] = []
+      if (schritte > 1) fehler.push({ wert: diff, text: `Von Figur ${vorletzte} bis Figur ${letzte} sind es ${schritte} Schritte. Teile ${diff} durch ${schritte}.` })
+      fehler.push(
+        { wert: H(letzte), text: `Das sind alle Hölzchen von Figur ${letzte}. Gesucht sind nur die neuen Hölzchen bei einem Schritt.` },
+        { wert: H(vorletzte), text: `Das sind alle Hölzchen von Figur ${vorletzte}. Gesucht sind nur die neuen Hölzchen bei einem Schritt.` },
+        { wert: 1, text: `Du hast nur ${einNeuesWort(form)} gezählt. Zähle alle neuen Hölzchen.` },
+      )
+      const einmalig = fehler.filter((f, i) => f.wert !== z && fehler.findIndex((g) => g.wert === f.wert) === i)
+      const mini = andere[form]
+      ergebnis.push({
+        id: `figur-dazu-${form}-${v + 1}`,
+        vorlage: 'figur-dazu',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text
+          ? `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen. Figur ${letzte} hat ${H(letzte)} Hölzchen. Wie viele Hölzchen kommen bei jeder neuen Figur dazu?`
+          : 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+        bild: null,
+        antworten: [{ text: String(z), feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: letzte, zeige, ohneGesucht: true } }),
+        zahl: {
+          wert: z,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Neue Hölzchen:',
+          stellen: 2,
+          weg,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+          zuWenig: 'Das ist zu wenig. Es kommen bei jeder neuen Figur gleich viele Hölzchen dazu.',
+          zuViel: 'Das ist zu viel. Es kommen bei jeder neuen Figur gleich viele Hölzchen dazu.',
+          fehler: einmalig,
+        },
+        hinweise: schritte > 1
+          ? [
+              `Zähle die Hölzchen von Figur ${vorletzte} und von Figur ${letzte}. Wie viele Hölzchen kommen zusammen dazu?`,
+              `Wie viele Schritte sind es von Figur ${vorletzte} bis Figur ${letzte}?`,
+              text ? `Teile die neuen Hölzchen (${diff}) durch die Schritte (${schritte}).` : `Die neuen Hölzchen von Figur ${letzte} leuchten im Bild auf. Teile alle neuen Hölzchen durch die Schritte.`,
+            ]
+          : [
+              `Zähle die Hölzchen von Figur ${vorletzte} und von Figur ${letzte}.`,
+              'Wie viele sind es mehr? Das sind die neuen Hölzchen.',
+              `Die neuen Hölzchen von Figur ${letzte} leuchten im Bild auf.`,
+            ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(vorletzte), schritt: z, vonFigur: vorletzte, anzahl: schritte, sprung: '?', zwischen: false } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenDazuMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+
+/** Wie viele Hölzchen? (Lernziel 1.1, Zahl eintippen): Das Kind wendet die Regel der Reihe an und sagt die Hölzchenzahl einer weiter hinten liegenden Figur voraus.
+ *  Leicht: die nächste Figur (Figur 4 nach 1 bis 3, Figur 5 nach 2 bis 4). Mittel: 3 bis 4 Figuren weiter (nur 2 Figuren zu sehen).
+ *  Schwer: Figur 9 oder 10 (2 Figuren zu sehen) oder nur im Text: «Figur 4 hat 13 Hölzchen. Bei jeder neuen Figur kommen 3 dazu.» */
 export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
-    const zuwachs = hoelzchenZuwachs(form)
-    for (const n of [3, 4, 5, 6, 8, 9, 10]) {
-      if (form === 'sechsecke' && n > 6) continue
-      const varianten: number[][] = n <= 4 ? [Array.from({ length: n - 1 }, (_, i) => i + 1)] : n <= 6 ? [[1, 2, 3], [1, 2]] : [[1, 2, 3], [1, 2], [1, 3]]
-      varianten.forEach((zeige, v) => {
-        const ist = hoelzchenAnzahl(form, n)
-        const letzte = zeige[zeige.length - 1]
-        const vorletzte = zeige[zeige.length - 2]
-        const schritte = n - letzte
-        const hinweis1 = vorletzte !== undefined && letzte - vorletzte > 1
-          ? `Figur ${vorletzte} hat ${hoelzchenAnzahl(form, vorletzte)} Hölzchen, Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)}. Das sind ${letzte - vorletzte} Schritte. Wie viele Hölzchen kommen bei einem Schritt dazu?`
-          : `Wie viele Hölzchen kommen von Figur ${vorletzte ?? 1} zu Figur ${letzte} dazu?`
-        const rechnung = schritte === 1 ? `${hoelzchenAnzahl(form, letzte)} + ${zuwachs} = ${ist}` : `${hoelzchenAnzahl(form, letzte)} + ${schritte} · ${zuwachs} = ${ist}`
-        const weg = `Bei jeder Figur kommen ${zuwachs} Hölzchen dazu. Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}: ${rechnung.replace(/ /g, '\u00a0')}. Figur ${n} hat ${ist} Hölzchen.`
-        ergebnis.push({
-          id: `figur-zahl-${form}-${n}-${v + 1}`,
-          vorlage: 'figur-zahl',
-          schwierigkeit: n <= 4 ? 1 : n <= 6 ? 2 : 3,
+  /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], n: 4 }, { schw: 1, zeige: [2, 3, 4], n: 5 },
+    { schw: 2, zeige: [2, 3], n: 6 }, { schw: 2, zeige: [3, 4], n: 7 },
+    { schw: 3, zeige: [2, 3], n: 9 }, { schw: 3, zeige: [3, 4], n: 10 },
+    { schw: 3, zeige: [4], n: 8, text: true }, { schw: 3, zeige: [3], n: 9, text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    varianten.forEach(({ schw, zeige, n, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const letzte = zeige[zeige.length - 1]
+      const schritte = n - letzte
+      const ist = H(n)
+      const weg = `Von Figur ${letzte} bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}. Bei jedem kommen ${z} Hölzchen dazu: ${H(letzte)} + ${schritte === 1 ? z : `${schritte} ⋅ ${z}`} = ${ist}.`
+      const fehler: { wert: number; text: string }[] = [
+        { wert: H(letzte), text: `Das sind die Hölzchen von Figur ${letzte}. Bis Figur ${n} kommen noch Hölzchen dazu.` },
+      ]
+      if (schritte > 1) fehler.push({ wert: H(letzte) + z, text: `Du hast nur einen Schritt gerechnet. Von Figur ${letzte} bis Figur ${n} sind es ${schritte} Schritte, bei jedem kommen ${z} Hölzchen dazu.` })
+      if (n % letzte === 0) fehler.push({ wert: (H(letzte) * n) / letzte, text: `Figur ${n} hat nicht ${n / letzte} mal so viele Hölzchen wie Figur ${letzte}. Bei jeder Figur kommen gleich viele dazu.` })
+      if (hoelzchenStart(form) > 0) fehler.push({ wert: z * n, text: `Du hast ${z} ⋅ ${n} gerechnet. Figur 1 hat aber schon ${H(1)} Hölzchen, nicht nur ${z}. Die Hölzchen am Anfang fehlen.` })
+      const einmalig = fehler.filter((f, i) => f.wert !== ist && fehler.findIndex((g) => g.wert === f.wert) === i)
+      const mini = andere[form]
+      ergebnis.push({
+        id: `figur-zahl-${form}-${v + 1}`,
+        vorlage: 'figur-zahl',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text
+          ? `Figur ${letzte} hat ${H(letzte)} Hölzchen. Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Wie viele Hölzchen hat Figur ${n}?`
+          : `Wie viele Hölzchen hat Figur ${n}?`,
+        bild: null,
+        antworten: [{ text: String(ist), feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n, zeige } }),
+        zahl: {
+          wert: ist,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Hölzchen:',
+          stellen: 2,
+          weg,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+          zuWenig: `Das ist zu wenig. Rechne von Figur ${letzte} aus weiter.`,
+          zuViel: `Das ist zu viel. Rechne von Figur ${letzte} aus weiter.`,
+          fehler: einmalig,
+        },
+        hinweise: [
+          text ? `Von Figur ${letzte} bis Figur ${n}: Wie viele Schritte sind es?` : 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+          text ? 'Wie viele Hölzchen kommen bei allen Schritten zusammen dazu?' : `Wie viele Schritte sind es von Figur ${letzte} bis Figur ${n}?`,
+          `Figur ${letzte} hat ${H(letzte)} Hölzchen. Dazu ${schritte === 1 ? 'kommt 1 Schritt' : `kommen ${schritte} Schritte`} mit je ${z} Hölzchen.`,
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, verdeckt: 'wert', ...(schritte > 2 ? { kurz: true } : {}) } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenWeiterMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+
+/** Welche Figur? (Lernziel 1.2, Zahl eintippen): Das Kind weiss, wie viele Hölzchen eine Figur hat, und sagt, die wievielte Figur das ist.
+ *  Leicht: 1 bis 2 Schritte nach der letzten gezeigten Figur. Mittel: 4 Schritte, nur 2 Figuren zu sehen.
+ *  Schwer: Figur 9 oder 10 (2 Figuren zu sehen) oder die Reihe nur im Text. */
+export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  /** Form der Mini-Frage in Karte 3 der Erklärung: eine andere Folge */
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], n: 4 }, { schw: 1, zeige: [1, 2, 3], n: 5 },
+    { schw: 2, zeige: [2, 3], n: 6 }, { schw: 2, zeige: [3, 4], n: 8 },
+    { schw: 3, zeige: [2, 3], n: 9 }, { schw: 3, zeige: [3, 4], n: 10 },
+    { schw: 3, zeige: [4], n: 9, text: true }, { schw: 3, zeige: [3], n: 10, text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, n, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const letzte = zeige[zeige.length - 1]
+      const schritte = n - letzte
+      const ist = H(n)
+      const diff = ist - H(letzte)
+      const weg = `Figur ${letzte} hat ${H(letzte)} Hölzchen. Bis ${ist} fehlen ${diff} Hölzchen: ${ist} − ${H(letzte)} = ${diff}. Bei jedem Schritt kommen ${z} dazu: ${diff} : ${z} = ${schritte}. Zähle die Schritte zu ${letzte}: ${letzte} + ${schritte} = ${n}.`
+      const fehler: { wert: number; text: string }[] = [
+        { wert: ist, text: 'Das ist die Zahl der Hölzchen. Gesucht ist die Nummer der Figur.' },
+        { wert: schritte, text: `Das sind die Schritte nach Figur ${letzte}. Zähle die ${letzte} dazu: ${letzte} + ${schritte} = ${n}.` },
+      ]
+      if (hoelzchenStart(form) > 0) fehler.push({ wert: Math.round(ist / z), text: `Figur 1 hat schon ${H(1)} Hölzchen, nicht nur ${z}. Rechne von Figur ${letzte} aus weiter.` })
+      fehler.push(
+        { wert: n - 1, text: `Prüfe nach: Figur ${n - 1} hat ${H(n - 1)} Hölzchen, Figur ${n} hat ${ist}.` },
+        { wert: n + 1, text: `Prüfe nach: Figur ${n + 1} hat ${H(n + 1)} Hölzchen, nicht ${ist}.` },
+      )
+      const einmalig = fehler.filter((f, i) => f.wert !== n && fehler.findIndex((g) => g.wert === f.wert) === i)
+      const mini = andere[form]
+      ergebnis.push({
+        id: `figur-rueckwaerts-${form}-${v + 1}`,
+        vorlage: 'figur-rueckwaerts',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text
+          ? `Figur ${letzte} hat ${H(letzte)} Hölzchen. Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Die wievielte Figur hat ${ist} Hölzchen?`
+          : `Die wievielte Figur hat ${ist} Hölzchen?`,
+        bild: null,
+        antworten: [{ text: String(n), feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n, zeige, rueckwaerts: true } }),
+        zahl: {
+          wert: n,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          etikett: 'Figur:',
+          stellen: 2,
+          weg,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+          zuWenig: `Das ist zu früh in der Folge. Rechne von Figur ${letzte} aus weiter.`,
+          zuViel: `Das ist schon zu weit. Rechne von Figur ${letzte} aus weiter.`,
+          fehler: einmalig,
+        },
+        hinweise: [
+          'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+          `Figur ${letzte} hat ${H(letzte)} Hölzchen. Wie viele Hölzchen fehlen bis ${ist}? Wie viele Schritte sind das?`,
+          `Es ${schritte === 1 ? 'ist 1 Schritt' : `sind ${schritte} Schritte`} nach Figur ${letzte}. Welche Figur ist das?`,
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(letzte), schritt: z, vonFigur: letzte, anzahl: schritte, kurz: true, verdeckt: 'figur' } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenRueckMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Tabelle ausfüllen (Lernziel 1.3, Eingabe): Das Kind trägt die fehlenden Hölzchenzahlen in eine Tabelle ein (Figur → Hölzchen).
+ *  Leicht: 3 Figuren gezeichnet, 1 bis 2 Zahlen schon da. Mittel: 2 Figuren gezeichnet, die Zahlen stehen nicht nebeneinander (Sprung selbst berechnen), Lücken vorne, in der Mitte und hinten.
+ *  Schwer: nur im Text, entweder 1 Zahl mit Zuwachs oder 2 Zahlen weit auseinander («Figur 3 hat 11 Hölzchen. Figur 6 hat 20 Hölzchen.»), die Tabelle geht bis Figur 9 oder 10. */
+export function tabelleAusfuellenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  /* «gib» = Figuren, deren Zahl schon in der Tabelle steht. «zeige» = gezeichnete Figuren. «text»: «eins» = eine Zahl und der Zuwachs im Text, «zwei» = zwei Zahlen im Text (der Zuwachs muss erst berechnet werden). */
+  const varianten: { schw: Schwierigkeit; zeige: number[]; gib: number[]; von: number; bis: number; text?: 'eins' | 'zwei' }[] = [
+    { schw: 1, zeige: [1, 2, 3], gib: [1, 2], von: 1, bis: 5 }, { schw: 1, zeige: [1, 2, 3], gib: [1, 3], von: 1, bis: 6 },
+    { schw: 2, zeige: [2, 4], gib: [2, 4], von: 1, bis: 7 }, { schw: 2, zeige: [3, 5], gib: [3, 5], von: 1, bis: 7 }, { schw: 2, zeige: [2, 5], gib: [2, 5], von: 1, bis: 8 },
+    { schw: 3, zeige: [], gib: [3, 6], von: 1, bis: 9, text: 'zwei' }, { schw: 3, zeige: [], gib: [2, 7], von: 1, bis: 10, text: 'zwei' }, { schw: 3, zeige: [], gib: [5], von: 1, bis: 9, text: 'eins' },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, gib, von, bis, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const figuren = Array.from({ length: bis - von + 1 }, (_, i) => von + i)
+      const werte = figuren.map(H)
+      const gegeben = figuren.map((f) => gib.includes(f))
+      const anker = gib[0]
+      const leere = figuren.filter((_, i) => !gegeben[i])
+      const fehler = figuren.map((f, i) => {
+        const liste: { wert: number; text: string }[] = []
+        if (gegeben[i]) return liste
+        const links = f > 1 ? H(f - 1) : null
+        const rechts = H(f + 1)
+        const vorne = f < anker
+        liste.push({ wert: z, text: vorne ? `Das sind nur die neuen Hölzchen. Figur ${f} hat mehr Hölzchen als ${z}.` : `Das sind nur die neuen Hölzchen. In Figur ${f} liegen schon alle von Figur ${f - 1}, dazu kommen ${z}.` })
+        liste.push({ wert: f, text: 'Hier steht, wie viele Hölzchen die Figur hat, nicht ihre Nummer.' })
+        if (links !== null && !vorne) liste.push({ wert: links, text: `Figur ${f} hat mehr Hölzchen als Figur ${f - 1}.` })
+        if (vorne) liste.push({ wert: rechts, text: `Figur ${f} hat weniger Hölzchen als Figur ${f + 1}.` }, { wert: rechts + z, text: `Nach links geht es zurück: Figur ${f} hat ${z} Hölzchen weniger als Figur ${f + 1}, es wird abgezogen.` })
+        if (links !== null && !vorne) liste.push({ wert: 2 * links, text: 'Es kommen immer gleich viele dazu, nicht doppelt so viele.' })
+        return liste.filter((x, k) => x.wert !== H(f) && liste.findIndex((y) => y.wert === x.wert) === k)
+      })
+      const allgemein = figuren.map((f) => (f < anker ? `Figur ${f} liegt vor Figur ${f + 1}. Rechne von Figur ${f + 1} aus zurück: Es sind immer ${z} Hölzchen weniger.` : `Rechne von Figur ${f - 1} aus weiter: Es kommen immer ${z} Hölzchen dazu.`))
+      const mini = andere[form]
+      const richtigText = figuren.map((f, i) => `Figur ${f}: ${werte[i]}`).join(', ')
+      const weg = `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Nach rechts zählst du ${z} dazu, nach links ziehst du ${z} ab.`
+      const ersteLeere = leere[0]
+      const ersteVorne = ersteLeere < anker
+      ergebnis.push({
+        id: `tabelle-ausfuellen-${form}-${v + 1}`,
+        vorlage: 'tabelle-ausfuellen',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text === 'eins' ? `Fülle die Tabelle aus. Figur ${gib[0]} hat ${H(gib[0])} Hölzchen. Bei jeder neuen Figur kommen ${z} Hölzchen dazu.` : text === 'zwei' ? `Fülle die Tabelle aus. Figur ${gib[0]} hat ${H(gib[0])} Hölzchen. Figur ${gib[1]} hat ${H(gib[1])} Hölzchen.` : 'Fülle die Tabelle aus.',
+        bild: null,
+        antworten: [{ text: richtigText, feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        tabelle: { figuren, werte, gegeben, fehler, allgemein },
+        hinweise: [
+          text === 'eins' ? 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu? Das steht im Text.' : `Von Figur ${gib[0]} bis Figur ${gib[1]}: Wie viele Hölzchen sind es mehr? Wie viele Schritte sind das?`,
+          'Von Figur zu Figur kommen immer gleich viele Hölzchen dazu. Nach rechts wird es mehr, nach links weniger.',
+          `Die erste leere Zelle ist Figur ${ersteLeere}. Sie liegt ${ersteVorne ? 'links' : 'rechts'} von Figur ${ersteVorne ? ersteLeere + 1 : ersteLeere - 1}. ${ersteVorne ? 'Nimm die neuen Hölzchen weg.' : 'Zähle die neuen Hölzchen dazu.'}`,
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(gib[0]), schritt: z, vonFigur: gib[0], anzahl: 3, kurz: true } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenTabelleMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Fehler in der Tabelle finden (Lernziel 1.3): Eine fertige Tabelle hat eine falsche Zahl. Das Kind tippt sie an (Teil 1) und tippt die richtige Zahl ein (Teil 2).
+ *  Leicht: 3 Figuren gezeichnet, der Fehler liegt hinten (Nachbarzahl wiederholt, um 1 zu wenig). Mittel: 2 Figuren gezeichnet, Fehler vorne, in der Mitte oder «nur der Zuwachs».
+ *  Schwer: nur im Text, kleine Fehler (Zahlendreher) oder ein Folgefehler: ab einer Zahl ist alles um 1 daneben, gesucht ist die erste falsche Zahl. */
+export function tabelleFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  type Art = 'wiederholt' | 'zuWenig' | 'zuViel' | 'dreher' | 'zuwachs' | 'folge+' | 'folge-'
+  const varianten: { schw: Schwierigkeit; zeige: number[]; anker: number; bis: number; fehler: number; art: Art; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], anker: 1, bis: 6, fehler: 4, art: 'wiederholt' }, { schw: 1, zeige: [1, 2, 3], anker: 1, bis: 6, fehler: 5, art: 'zuWenig' },
+    { schw: 2, zeige: [2, 3], anker: 2, bis: 7, fehler: 5, art: 'zuViel' }, { schw: 2, zeige: [3, 4], anker: 3, bis: 8, fehler: 2, art: 'zuWenig' }, { schw: 2, zeige: [2, 3], anker: 2, bis: 7, fehler: 6, art: 'zuwachs' },
+    { schw: 3, zeige: [], anker: 3, bis: 9, fehler: 6, art: 'dreher', text: true }, { schw: 3, zeige: [], anker: 4, bis: 10, fehler: 7, art: 'folge+', text: true }, { schw: 3, zeige: [], anker: 2, bis: 9, fehler: 4, art: 'folge-', text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, anker, bis, fehler, art, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const figuren = Array.from({ length: bis }, (_, i) => i + 1)
+      const werte = figuren.map(H)
+      const angezeigt = [...werte]
+      const k = fehler - 1
+      const zweistellig = werte[k] >= 10 && werte[k] % 11 !== 0
+      const dreher = zweistellig ? Number(String(werte[k]).split('').reverse().join('')) : werte[k] - 1
+      const neu: Record<Art, number> = { wiederholt: werte[k - 1], zuWenig: werte[k] - 1, zuViel: werte[k] + 1, dreher: dreher > 50 || dreher === werte[k] ? werte[k] - 1 : dreher, zuwachs: z, 'folge+': werte[k] + 1, 'folge-': werte[k] - 1 }
+      const folge = art === 'folge+' || art === 'folge-'
+      for (let j = k; j < (folge ? bis : k + 1); j++) angezeigt[j] = werte[j] + (art === 'folge-' ? -1 : 1) * (folge ? 1 : 0) + (folge ? 0 : neu[art] - werte[j])
+      const mini = andere[form]
+      const richtig = werte[k]
+      const frageTeil = folge ? 'Tippe auf die erste falsche Zahl.' : 'Tippe auf die falsche Zahl.'
+      ergebnis.push({
+        id: `tabelle-fehler-${form}-${v + 1}`,
+        vorlage: 'tabelle-fehler',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. In der Tabelle ist eine Zahl falsch. ${frageTeil}` : `In der Tabelle ist eine Zahl falsch. ${frageTeil}`,
+        bild: null,
+        antworten: [{ text: `Figur ${fehler}: ${richtig}`, feedback: `Figur ${fehler} hat ${richtig} Hölzchen, nicht ${angezeigt[k]}.` }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        tabelleFehler: { figuren, werte, angezeigt, fehler: k, zuwachs: z, folge },
+        hinweise: [
+          text ? 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu? Das steht im Text.' : 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
+          'Von Figur zu Figur kommen immer gleich viele Hölzchen dazu. Bei einer Zelle stimmt das nicht.',
+          'Prüfe jede Zelle: Zahl davor plus der Sprung. Bei welcher Zelle geht es nicht auf?',
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(anker), schritt: z, vonFigur: anker, anzahl: 3, kurz: true } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenFehlerMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Rechnung mit Lücke (Lernziel 1.4, Zahl eintippen): Die Hölzchenzahl einer Figur steht als Rechnung da, eine Zahl fehlt: «4 + ☐ ⋅ 3 = 13».
+ *  Drei Sorten: A = wie oft (Zahl der Schritte), B = wie viele pro Schritt, C = womit es startet.
+ *  Leicht: Figur 3 bis 4 mit Bild. Mittel: Figur 5 bis 6, zwei Figuren im Bild. Schwer: nur Text, Figur 8 bis 10. */
+export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  type Sorte = 'A' | 'B' | 'C'
+  const varianten: { schw: Schwierigkeit; zeige: number[]; n: number; sorte: Sorte; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'A' }, { schw: 1, zeige: [1, 2, 3], n: 4, sorte: 'B' },
+    { schw: 2, zeige: [2, 3, 4], n: 5, sorte: 'A' }, { schw: 2, zeige: [3, 4, 5], n: 6, sorte: 'B' }, { schw: 2, zeige: [2, 3, 4], n: 5, sorte: 'C' },
+    { schw: 3, zeige: [], n: 8, sorte: 'C', text: true }, { schw: 3, zeige: [], n: 9, sorte: 'A', text: true }, { schw: 3, zeige: [], n: 10, sorte: 'B', text: true },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, n, sorte, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const s = n - 1
+      const start = H(1)
+      const ziel = H(n)
+      const wert = sorte === 'A' ? s : sorte === 'B' ? z : start
+      const rechnung = sorte === 'A' ? { vor: `${start} + `, nach: ` ⋅ ${z} = ${ziel}` } : sorte === 'B' ? { vor: `${start} + ${s} ⋅ `, nach: ` = ${ziel}` } : { vor: '', nach: ` + ${s} ⋅ ${z} = ${ziel}` }
+      const nachrechnen = `Setze deine Zahl ein und rechne nach: Kommt ${ziel} heraus?`
+      const fehler: { wert: number; text: string }[] = [{ wert: ziel, text: 'Das ist das Ergebnis. Gesucht ist die Zahl in der Lücke.' }]
+      if (sorte === 'A') fehler.push(
+        { wert: n, text: `Das ist die Nummer der Figur. Von Figur 1 bis Figur ${n} sind es ${s} Schritte.` },
+        { wert: z, text: `Der Sprung ${z} steht schon da. Gesucht ist, wie oft er dazukommt.` },
+        { wert: s * z, text: `Das sind die neuen Hölzchen zusammen. In die Lücke gehört nur die Zahl der Schritte.` },
+      )
+      if (sorte === 'B') fehler.push(
+        { wert: s * z, text: 'Das sind alle neuen Hölzchen zusammen. Gesucht ist, wie viele bei einem Schritt dazukommen.' },
+        { wert: s, text: `Die Zahl der Schritte (${s}) steht schon da. Gesucht ist, wie viele bei einem Schritt dazukommen.` },
+        { wert: n, text: 'Das ist die Nummer der Figur. Gesucht ist, wie viele bei einem Schritt dazukommen.' },
+      )
+      if (sorte === 'C') fehler.push(
+        { wert: s * z, text: 'Das sind die neuen Hölzchen zusammen. Gesucht ist die Zahl am Start.' },
+        { wert: z, text: `Der Sprung ${z} steht schon da. Gesucht ist, womit es startet.` },
+        { wert: s, text: `Die Zahl der Schritte (${s}) steht schon da. Gesucht ist, womit es startet.` },
+      )
+      const einmalig = fehler.filter((f, i) => f.wert !== wert && fehler.findIndex((g) => g.wert === f.wert) === i)
+      const weg = sorte === 'A' ? `Von Figur 1 bis Figur ${n} sind es ${s} Schritte: ${start} + ${s} ⋅ ${z} = ${ziel}.` : sorte === 'B' ? `Bei jedem der ${s} Schritte kommen ${z} dazu: ${start} + ${s} ⋅ ${z} = ${ziel}.` : `Figur 1 hat ${start} Hölzchen: ${start} + ${s} ⋅ ${z} = ${ziel}.`
+      const gegeben = sorte === 'A' ? `Figur 1 hat ${start} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu. Figur ${n} hat ${ziel} Hölzchen.` : sorte === 'B' ? `Figur 1 hat ${start} Hölzchen. Figur ${n} hat ${ziel} Hölzchen.` : `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Figur ${n} hat ${ziel} Hölzchen.`
+      const mini = andere[form]
+      ergebnis.push({
+        id: `rechnung-luecke-${form}-${v + 1}`,
+        vorlage: 'rechnung-luecke',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `${gegeben} Welche Zahl fehlt in der Rechnung?` : `Figur ${n} hat ${ziel} Hölzchen. Welche Zahl fehlt in der Rechnung?`,
+        bild: null,
+        antworten: [{ text: String(wert), feedback: weg }],
+        richtig: 0,
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        zahl: {
+          wert,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          stellen: 2,
+          weg,
+          rechnung,
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: nachrechnen },
+          zuWenig: nachrechnen,
+          zuViel: nachrechnen,
+          fehler: einmalig,
+        },
+        hinweise: [
+          sorte === 'A' ? 'Welche Zahl fehlt: Wie oft kommt der Sprung dazu?' : sorte === 'B' ? 'Welche Zahl fehlt: Wie viele Hölzchen kommen bei einem Schritt dazu?' : 'Welche Zahl fehlt: Womit startet die Folge?',
+          sorte === 'A' ? `Figur 1 hat ${start} Hölzchen, bei jedem Schritt kommen ${z} dazu. Wie viele Schritte sind es bis Figur ${n}?` : sorte === 'B' ? `Von Figur 1 bis Figur ${n} sind es ${s} Schritte. Wie viele Hölzchen kommen dann bei jedem Schritt dazu?` : `Bis Figur ${n} gibt es ${s} Schritte mit je ${z} Hölzchen. Wie viele Hölzchen sind das zusammen? Was bleibt für den Start?`,
+          nachrechnen,
+        ],
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenRechnungMitmach: { form, frage: { form: mini } },
+        },
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Gleichmässig oder immer schneller? (Lernziel 1.5, Auswahl): Das Kind wählt aus vier Sätzen, wie die Folge wächst.
+ *  Gleichmässige Folgen: Quadrate, Dreiecke, Treppe, Zickzack, Rechtecke. Immer schneller: Winkel (+4, +6, +8) und Quadratgitter (+8, +12, +16).
+ *  Mit Bild (3 oder 4 Figuren) oder nur mit Hölzchenzahlen im Text. */
+const WACHSTUM_GLEICH: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
+const waechstumErklaerung = (form: HoelzchenForm, v: number): Aufgabe['erklaerung'] => {
+  const schnell = waechstSchneller(form)
+  const gleiche: HoelzchenForm[] = ['treppe', 'zickzack', 'dreiecke', 'rechtecke']
+  return {
+    schritte: [
+      { titel: 'Gleichmässig', text: 'Bei einer gleichmässigen Folge kommt bei jeder Figur gleich viel dazu.', bild: null, hoelzchen: { form: 'quadrate', figur: 3, neu: true } },
+      { titel: 'Immer schneller', text: 'Bei einer Folge, die immer schneller wächst, kommt jedes Mal mehr dazu.', bild: null, hoelzchen: { form: 'winkel', figur: 3, neu: true } },
+    ],
+    merkeTitel: 'Wie wächst die Folge?',
+    merkeBild: null,
+    merkeHoelzchen: { form: 'winkel', reihe: [1, 2, 3] },
+    merke: 'Gleichmässig: Es kommt jedes Mal gleich viel dazu.\nImmer schneller: Es kommt jedes Mal mehr dazu.',
+    kontrolle: null,
+    hoelzchenWachstumMitmach: {
+      form: schnell ? 'gitter' : 'winkel',
+      gleich: schnell ? 'quadrate' : form,
+      frage: { form: schnell ? gleiche[v % 4] : (v % 2 === 0 ? 'winkel' : 'gitter') },
+    },
+  }
+}
+
+export function wachstumErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = (l: number[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const gleichV: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [1, 2, 3, 4] }, { schw: 2, zeige: [2, 3, 4] },
+    { schw: 2, zeige: [1, 2, 3], text: true }, { schw: 3, zeige: [1, 2, 3, 4], text: true }, { schw: 3, zeige: [2, 3, 4, 5], text: true },
+  ]
+  const schnellV: Record<string, { schw: Schwierigkeit; zeige: number[]; text?: boolean }[]> = {
+    winkel: [...gleichV],
+    gitter: [{ schw: 1, zeige: [1, 2, 3] }, { schw: 2, zeige: [1, 2, 3], text: true }, { schw: 3, zeige: [1, 2, 3, 4], text: true }, { schw: 3, zeige: [2, 3, 4], text: true }],
+  }
+  const formen: HoelzchenForm[] = [...WACHSTUM_GLEICH, 'winkel', 'gitter']
+  for (const form of formen) {
+    const schnell = waechstSchneller(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    const varianten = schnell ? schnellV[form] : gleichV
+    varianten.forEach(({ schw, zeige, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const spruenge = zeige.slice(1).map((k) => H(k) - H(k - 1))
+      const liste = spruenge.join(', ')
+      const z = spruenge[0]
+      const letzterS = spruenge[spruenge.length - 1]
+      const richtig = schnell ? `Es kommt jedes Mal mehr dazu: ${liste}.` : `Es kommen jedes Mal ${z} Hölzchen dazu.`
+      const aufsteigend = spruenge.map((_, i) => z + i).join(', ')
+      const absteigend = [...spruenge].reverse().join(', ')
+      const antworten = schnell
+        ? [
+          { text: richtig, feedback: `Die Sprünge sind ${liste}. Sie werden grösser.` },
+          { text: `Es kommen jedes Mal ${z} Hölzchen dazu.`, feedback: `${z} ist nur der erste Sprung. Die Sprünge sind ${liste}. Sie werden grösser.` },
+          { text: `Es kommen jedes Mal ${letzterS} Hölzchen dazu.`, feedback: `${letzterS} ist nur der letzte Sprung. Die Sprünge sind ${liste}. Sie werden grösser.` },
+          { text: `Es kommt jedes Mal weniger dazu: ${absteigend}.`, feedback: `Die Sprünge sind ${liste}. Es wird mehr, nicht weniger.` },
+        ]
+        : [
+          { text: richtig, feedback: `Die Sprünge sind ${liste}. Sie sind alle gleich.` },
+          { text: `Es kommen jedes Mal ${z + 1} Hölzchen dazu.`, feedback: `Zähle die neuen Hölzchen genau. Es sind ${z}, nicht ${z + 1}. Die Sprünge sind ${liste}.` },
+          { text: `Es kommt jedes Mal mehr dazu: ${aufsteigend}.`, feedback: `Die Sprünge sind ${liste}. Sie sind alle gleich, es wird nicht mehr.` },
+          { text: `Es kommt jedes Mal weniger dazu: ${[...spruenge].map((_, i) => z + spruenge.length - 1 - i).join(', ')}.`, feedback: `Die Sprünge sind ${liste}. Sie sind alle gleich, es wird nicht weniger.` },
+        ]
+      const reihenfolge = dreh([0, 1, 2, 3], (v + form.length) % 4)
+      const gemischt = reihenfolge.map((i) => antworten[i])
+      const zahlen = zeige.map((k) => `Figur ${k} hat ${H(k)}`).join(', ').replace(/, ([^,]*)$/, ' und $1')
+      ergebnis.push({
+        id: `wachstum-erkennen-${form}-${v + 1}`,
+        vorlage: 'wachstum-erkennen',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `${zahlen} Hölzchen. Wie wächst die Folge?` : 'Wie wächst diese Folge?',
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((a) => a.text === richtig),
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        hinweise: [
+          text ? 'Rechne den Unterschied zwischen zwei Zahlen nebeneinander.' : 'Zähle die Hölzchen jeder Figur.',
+          'Der Unterschied zwischen zwei Figuren nebeneinander zeigt, wie viele neue Hölzchen dazukommen.',
+          'Vergleiche die Unterschiede. Sind sie alle gleich?',
+        ],
+        erklaerung: waechstumErklaerung(form, v),
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Wie viel kommt dazu? (Lernziel 1.5, Eingabe): Das Kind trägt ein, wie viele Hölzchen von einer Figur zur nächsten dazukommen.
+ *  Bei den schnell wachsenden Folgen ist jeder Sprung anders. Wer immer denselben Sprung eintippt, liegt falsch.
+ *  Bei den schweren Aufgaben ist die nächste Figur nicht gezeigt: Das Kind muss das Muster der Sprünge fortsetzen. */
+export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  type V = { schw: Schwierigkeit; zeige: number[]; von: number }
+  const alle: V[] = [
+    { schw: 1, zeige: [1, 2, 3, 4], von: 1 }, { schw: 1, zeige: [1, 2, 3, 4], von: 2 },
+    { schw: 2, zeige: [1, 2, 3, 4], von: 3 }, { schw: 2, zeige: [1, 2, 3], von: 2 },
+    { schw: 3, zeige: [1, 2, 3], von: 3 }, { schw: 3, zeige: [2, 3, 4], von: 4 },
+  ]
+  const gitterV: V[] = [{ schw: 2, zeige: [1, 2, 3], von: 2 }, { schw: 3, zeige: [1, 2, 3], von: 3 }]
+  const formen: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'winkel', 'gitter']
+  for (const form of formen) {
+    const schnell = waechstSchneller(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    ;(form === 'gitter' ? gitterV : alle).forEach(({ schw, zeige, von }, v) => {
+      const nach = von + 1
+      const wert = H(nach) - H(von)
+      const gezeigt = nach <= zeige[zeige.length - 1]
+      const spruenge = zeige.slice(1).map((k) => H(k) - H(k - 1))
+      const liste = spruenge.map((s) => `+${s}`).join(', ')
+      const davor = H(von) - H(von - 1)
+      const erster = spruenge[0]
+      const nachrechnen = gezeigt
+        ? `Figur ${nach} hat ${H(nach)} Hölzchen, Figur ${von} hat ${H(von)}. Der Unterschied ist ${wert}.`
+        : schnell
+          ? `Die Sprünge sind ${liste}. Jeder Sprung ist ${spruenge[1] - spruenge[0]} grösser als der davor. Der nächste ist ${wert}.`
+          : `Die Sprünge sind ${liste}. Es kommt immer gleich viel dazu: ${wert}.`
+      const fehler: { wert: number; text: string }[] = []
+      if (schnell) {
+        fehler.push({ wert: erster, text: `${erster} ist der Sprung von Figur 1 zu Figur 2. Bei dieser Folge wird der Sprung jedes Mal grösser.` })
+        if (davor > 0) fehler.push({ wert: davor, text: `${davor} ist der Sprung davor. Der Sprung wird jedes Mal grösser.` })
+      }
+      fehler.push(
+        { wert: H(nach), text: `Das sind alle Hölzchen von Figur ${nach}. Gesucht sind nur die neuen.` },
+        { wert: H(von), text: `Das sind alle Hölzchen von Figur ${von}. Gesucht sind die neuen von Figur ${nach}.` },
+      )
+      const einmalig = fehler.filter((f, i) => f.wert !== wert && fehler.findIndex((g) => g.wert === f.wert) === i)
+      ergebnis.push({
+        id: `wachstum-zuwachs-${form}-${v + 1}`,
+        vorlage: 'wachstum-zuwachs',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: `Wie viele Hölzchen kommen von Figur ${von} zu Figur ${nach} dazu?`,
+        bild: null,
+        antworten: [{ text: String(wert), feedback: nachrechnen }],
+        richtig: 0,
+        mischen: false,
+        folge: { form, n: 0, zeige, ohneGesucht: true },
+        zahl: {
+          wert,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          stellen: 2,
+          weg: nachrechnen,
+          etikett: 'Dazu:',
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: nachrechnen },
+          zuWenig: nachrechnen,
+          zuViel: nachrechnen,
+          fehler: einmalig,
+        },
+        hinweise: gezeigt
+          ? ['Zähle die Hölzchen von beiden Figuren.', 'Rechne den Unterschied. Das sind die neuen Hölzchen.', nachrechnen]
+          : ['Wie viele Hölzchen kommen bei den gezeigten Schritten dazu?', 'Vergleiche die Sprünge. Bleiben sie gleich, oder werden sie grösser?', `Die Sprünge sind ${liste}. Wie geht es weiter?`],
+        erklaerung: waechstumErklaerung(form, v),
+      })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/* ---------- Schwere Aufgaben für Level 1 (Eingabe, ohne neues Bild) ---------- */
+
+/** Erklärung aus ein paar Textkarten (ohne Bild) und einem Merksatz */
+function textErklaerung(merkeTitel: string, schritte: { titel: string; text: string }[], merke: string, reihe?: ErklaerungsZahlenreiheMitmach, zwei?: ErklaerungsZweiAngabenMitmach, mia?: ErklaerungsMiaMitmach, vergleich?: ErklaerungsVergleichMitmach): Aufgabe['erklaerung'] {
+  return {
+    ...(reihe ? { zahlenreiheMitmach: reihe } : {}),
+    ...(zwei ? { zweiAngabenMitmach: zwei } : {}),
+    ...(mia ? { miaMitmach: mia } : {}),
+    ...(vergleich ? { vergleichMitmach: vergleich } : {}),
+    schritte: schritte.map((s) => ({ titel: s.titel, text: s.text, bild: null })),
+    merkeTitel,
+    merkeBild: null,
+    merke,
+    kontrolle: null,
+  }
+}
+
+interface SchwerZahl {
+  id: string
+  vorlage: string
+  schw: Schwierigkeit
+  themaId: string
+  stufe: Stufe
+  frage: string
+  etikett: string
+  reihe?: { zahlen: number[]; luecke: number; sprung: number }
+  vergleich?: { a: number[]; b: number[]; antwort: number }
+  schachtel?: { anzahl: number; schild?: string; stifte?: number; lose?: number }
+  folge?: Aufgabe['folge']
+  wert: number
+  fehler: { wert: number; text: string }[]
+  weg: string
+  hinweise: string[]
+  erklaerung: Aufgabe['erklaerung']
+}
+function schwerZahl(p: SchwerZahl): Aufgabe {
+  const einmalig = p.fehler.filter((f, i) => f.wert !== p.wert && p.fehler.findIndex((g) => g.wert === f.wert) === i)
+  return {
+    id: p.id,
+    vorlage: p.vorlage,
+    schwierigkeit: p.schw,
+    themaId: p.themaId,
+    stufe: p.stufe,
+    frage: p.frage,
+    bild: null,
+    antworten: [{ text: String(p.wert), feedback: p.weg }],
+    richtig: 0,
+    mischen: false,
+    ...(p.folge ? { folge: p.folge } : {}),
+    zahl: {
+      wert: p.wert,
+      gesamt: -1,
+      nenner: -1,
+      restZahl: -1,
+      stellen: 2,
+      etikett: p.etikett,
+      ...(p.reihe ? { reihe: p.reihe } : {}),
+      ...(p.vergleich ? { vergleich: p.vergleich } : {}),
+      ...(p.schachtel ? { schachtel: p.schachtel } : {}),
+      weg: p.weg,
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: p.weg },
+      zuWenig: p.weg,
+      zuViel: p.weg,
+      fehler: einmalig,
+    },
+    hinweise: p.hinweise,
+    erklaerung: p.erklaerung,
+  }
+}
+
+/** Zwei Angaben (Lernziel 1.2, schwer): Zwei Figuren sind bekannt, gesucht ist eine dritte. Zuerst den Zuwachs finden, dann vor- oder rückwärts gehen. */
+export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const daten = (f: HoelzchenForm, a: number, b: number, c: number) => ({ start: hoelzchenAnzahl(f, 1), z: hoelzchenZuwachs(f), a, b, c })
+  const zweiAngabenDaten = (form: HoelzchenForm, v: number): ErklaerungsZweiAngabenMitmach => ({
+    beispiel: daten(andere[form], 2, 4, 6),
+    frage: daten(form === 'sechsecke' ? 'quadrate' : form, 3, 5, 1 + (v % 2)),
+  })
+  const varianten: { a: number; b: number; c: number; schw: Schwierigkeit }[] = [
+    { a: 3, b: 6, c: 1, schw: 2 }, { a: 2, b: 5, c: 8, schw: 3 }, { a: 4, b: 8, c: 2, schw: 3 }, { a: 3, b: 7, c: 9, schw: 3 }, { a: 5, b: 8, c: 3, schw: 3 }, { a: 2, b: 6, c: 9, schw: 3 },
+  ]
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    varianten.forEach(({ a, b, c, schw }, v) => {
+      const schritte = b - a
+      const diff = H(b) - H(a)
+      const rechnung = c > a ? `${H(a)} + ${c - a} ⋅ ${z} = ${H(c)}` : `${H(a)} − ${a - c} ⋅ ${z} = ${H(c)}`
+      ergebnis.push(schwerZahl({
+        id: `zwei-angaben-${form}-${v + 1}`,
+        vorlage: 'zwei-angaben',
+        schw,
+        themaId,
+        stufe,
+        frage: `Die Folge wächst gleichmässig. Wie viele Hölzchen hat Figur ${c}?`,
+        folge: { form, n: c, zeige: [a, b], zahlen: true },
+        etikett: `Figur ${c}:`,
+        wert: H(c),
+        fehler: [
+          { wert: diff, text: `${diff} Hölzchen kommen von Figur ${a} bis Figur ${b} zusammen dazu. Das sind ${schritte} Schritte. Gesucht ist zuerst, wie viele es bei einem Schritt sind.` },
+          { wert: z, text: `${z} kommen bei einem Schritt dazu. Gesucht ist aber die Hölzchenzahl von Figur ${c}.` },
+          { wert: H(b), text: `Das ist Figur ${b}. Gesucht ist Figur ${c}.` },
+          { wert: H(a), text: `Das ist Figur ${a}. Gesucht ist Figur ${c}.` },
+          { wert: c > a ? H(a) - (c - a) * z : H(a) + (a - c) * z, text: c > a ? `Von Figur ${a} zu Figur ${c} geht es vorwärts. Es kommen Hölzchen dazu.` : `Von Figur ${a} zu Figur ${c} geht es rückwärts. Es fallen Hölzchen weg.` },
+        ],
+        weg: `Von Figur ${a} bis Figur ${b} sind es ${schritte} ${schritte === 1 ? 'Schritt' : 'Schritte'}: ${diff} : ${schritte} = ${z}. Figur ${c}: ${rechnung}.`,
+        hinweise: [
+          `Wie viele Hölzchen kommen von Figur ${a} bis Figur ${b} zusammen dazu?`,
+          `Das sind ${schritte} Schritte. Teile die Hölzchen auf die Schritte auf.`,
+          `Gehe von Figur ${a} aus Schritt für Schritt zu Figur ${c}. Vorwärts kommen Hölzchen dazu, rückwärts fallen sie weg.`,
+        ],
+        erklaerung: textErklaerung('Zwei Figuren verraten die Regel', [
+          { titel: 'Der Zuwachs', text: 'Von einer Figur zur nächsten kommt immer gleich viel dazu. Zwei bekannte Figuren zeigen, wie viel.' },
+          { titel: 'Aufteilen', text: 'Der Unterschied der Hölzchen gehört zu mehreren Schritten. Teile ihn durch die Zahl der Schritte.' },
+          { titel: 'Weitergehen', text: 'Mit dem Zuwachs kommst du von jeder Figur zu jeder anderen: vorwärts plus, rückwärts minus.' },
+        ], 'Unterschied : Schritte = Zuwachs.\nVorwärts plus, rückwärts minus.', undefined, zweiAngabenDaten(form, v)),
+      }))
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Zahlenreihe (Lernziel 1.2, schwer): Eine Reihe mit gleichen Sprüngen hat eine Lücke. Die Regel ergibt sich nur aus den Zahlen. */
+export function zahlenreiheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const z of [3, 4, 5, 6, 7, 8]) {
+    ;(['lueckeVorn', 'lueckeMitte', 'lueckeHinten', 'weiter'] as const).forEach((art, v) => {
+      const s = 3 + ((z + v * 2) % 6)
+      const reihe = Array.from({ length: 6 }, (_, i) => s + i * z)
+      const idx = art === 'lueckeVorn' ? 1 : art === 'lueckeMitte' ? 2 : art === 'lueckeHinten' ? 4 : 5
+      const gesucht = reihe[idx]
+      const vor = reihe[idx - 1]
+      const nach = reihe[idx + 1]
+      ergebnis.push(schwerZahl({
+        id: `zahlenreihe-${z}-${v + 1}`,
+        vorlage: 'zahlenreihe',
+        schw: art === 'weiter' || z <= 4 ? 2 : 3,
+        themaId,
+        stufe,
+        frage: art === 'weiter' ? 'Alle Sprünge sind gleich gross. Welche Zahl kommt als Nächstes?' : 'Alle Sprünge sind gleich gross. Welche Zahl fehlt in der Reihe?',
+        etikett: 'Fehlende Zahl:',
+        reihe: { zahlen: reihe, luecke: idx, sprung: z },
+        wert: gesucht,
+        fehler: [
+          { wert: z, text: `${z} ist die Grösse eines Sprungs. Gesucht ist die Zahl, die in der Reihe fehlt.` },
+          { wert: vor, text: `${vor} steht schon in der Reihe.` },
+          ...(nach !== undefined ? [{ wert: nach, text: `${nach} steht schon in der Reihe.` }] : []),
+          { wert: gesucht + 1, text: `Rechne nach: Von ${vor} aus ist es ein Sprung von ${z}.` },
+          { wert: gesucht - 1, text: `Rechne nach: Von ${vor} aus ist es ein Sprung von ${z}.` },
+        ],
+        weg: `Ein Sprung ist ${reihe[1] - reihe[0]}: ${reihe[1]} − ${reihe[0]} = ${z}. ${vor} + ${z} = ${gesucht}.`,
+        hinweise: [
+          'Rechne den Unterschied zwischen zwei Zahlen, die nebeneinander stehen.',
+          'Alle Sprünge sind gleich. Wie gross ist ein Sprung?',
+          `Gehe von der Zahl davor um einen Sprung weiter.`,
+        ],
+        erklaerung: textErklaerung('Die Regel einer Zahlenreihe', [
+          { titel: 'Sprung finden', text: 'Rechne den Unterschied zwischen zwei Zahlen nebeneinander. Das ist der Sprung.' },
+          { titel: 'Lücke füllen', text: 'Gehe von der Zahl davor einen Sprung weiter. So findest du die fehlende Zahl.' },
+        ], 'Zuerst den Sprung finden, dann Zahl davor plus Sprung.', { start: reihe[0], sprung: z, frage: { start: 2 + ((z * 3 + v) % 7), sprung: z >= 7 ? 3 : z + 1, luecke: 1 + ((v + 1) % 4) } }),
+      }))
+    })
+  }
+  return ergebnis
+}
+
+/** Mias Fehler (Lernziel 1.4, schwer): Mia hat die Hölzchenzahl falsch berechnet. Das Kind rechnet richtig. */
+export function miaFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const start = hoelzchenStart(form)
+    const H = (n: number) => hoelzchenAnzahl(form, n)
+    const miaDaten = (f: HoelzchenForm, n: number) => ({ start: hoelzchenAnzahl(f, 1), z: hoelzchenZuwachs(f), n })
+    const bsp = form === 'quadrate' ? 'dreiecke' : 'quadrate'
+    const fr = form === 'treppe' ? 'zickzack' : 'treppe'
+    for (const n of [5, 7, 9]) {
+      for (const art of ['start', 'schritte'] as const) {
+        if (art === 'start' && start === 0) continue
+        const mia = art === 'start' ? z * n : H(1) + n * z
+        const rechnungMia = art === 'start' ? `${n} ⋅ ${z} = ${mia}` : `${H(1)} + ${n} ⋅ ${z} = ${mia}`
+        ergebnis.push(schwerZahl({
+          id: `mia-fehler-${form}-${n}-${art}`,
+          vorlage: 'mia-fehler',
+          schw: n === 5 ? 2 : 3,
           themaId,
           stufe,
-          frage: `Wie viele Hölzchen hat Figur ${n}?`,
-          bild: null,
-          antworten: [{ text: String(ist), feedback: `Richtig! ${weg}` }],
-          richtig: 0,
-          mischen: false,
-          ohneLevel: true,
-          folge: { form, n, zeige },
-          zahl: {
-            wert: ist,
-            gesamt: -1,
-            nenner: -1,
-            restZahl: -1,
-            etikett: 'Hölzchen:',
-            stellen: 2,
-            weg,
-            rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
-            zuWenig: 'Das ist zu wenig. Es kommen bei jeder neuen Figur Hölzchen dazu.',
-            zuViel: 'Das ist zu viel. Schau nochmal, wie viele Hölzchen bei jeder Figur dazukommen.',
-            fehler: [
-              { wert: hoelzchenAnzahl(form, letzte), text: `So viele Hölzchen hat schon Figur ${letzte}. Es kommen noch Hölzchen dazu.` },
-              { wert: zuwachs, text: `${zuwachs} Hölzchen kommen bei jeder Figur dazu. Gesucht sind aber alle Hölzchen von Figur ${n}.` },
-            ],
-          },
-          hinweise: [
-            hinweis1,
-            `Figur ${letzte} hat ${hoelzchenAnzahl(form, letzte)} Hölzchen. Bis Figur ${n} ${schritte === 1 ? 'ist es 1 Schritt' : `sind es ${schritte} Schritte`}, bei jedem kommen ${zuwachs} Hölzchen dazu.`,
+          frage: `Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Mia rechnet für Figur ${n}: ${rechnungMia}. Das stimmt nicht. Wie viele Hölzchen hat Figur ${n} wirklich?`,
+          folge: { form, n, zeige: [1, 2, 3], zahlen: true },
+          etikett: `Figur ${n}:`,
+          wert: H(n),
+          fehler: [
+            { wert: mia, text: art === 'start' ? `Das ist Mias Ergebnis. Sie hat die ${H(1)} Hölzchen von Figur 1 nicht richtig mitgezählt.` : `Das ist Mias Ergebnis. Von Figur 1 bis Figur ${n} sind es ${n - 1} Schritte, nicht ${n}.` },
+            { wert: H(n - 1), text: `Das sind die Hölzchen von Figur ${n - 1}.` },
+            { wert: H(n + 1), text: `Das sind die Hölzchen von Figur ${n + 1}.` },
           ],
-          erklaerung: hoelzchenErklaerung(form),
-        })
+          weg: `Von Figur 1 bis Figur ${n} sind es ${n - 1} Schritte: ${H(1)} + ${n - 1} ⋅ ${z} = ${H(n)}.`,
+          hinweise: [
+            `Wie viele Schritte sind es von Figur 1 bis Figur ${n}?`,
+            art === 'start' ? 'Figur 1 hat schon Hölzchen, bevor etwas dazukommt. Mia hat sie nicht gerechnet.' : 'Bei Figur 1 kommt noch nichts dazu. Mia hat einen Schritt zu viel gerechnet.',
+            `Rechne die Hölzchen von Figur 1 plus die Schritte mit ihrem Zuwachs.`,
+          ],
+          erklaerung: textErklaerung('Fehler in einer Rechnung finden', [
+            { titel: 'Schritte zählen', text: 'Von Figur 1 bis Figur n sind es n − 1 Schritte.' },
+            { titel: 'Start nicht vergessen', text: 'Figur 1 hat schon Hölzchen. Zu ihnen kommen die Schritte dazu.' },
+          ], 'Hölzchen von Figur 1 plus Schritte mal Zuwachs.', undefined, undefined, { beispiel: miaDaten(bsp, 4), frage: miaDaten(fr, 5 + (n % 2)) }),
+        }))
+      }
+    }
+  }
+  return hoechstens50(ergebnis)
+}
+
+/** Zwei Folgen vergleichen (Lernziel 1.5, schwer): Ab welcher Figur hat die Folge mit dem grösseren Zuwachs mehr Hölzchen? */
+export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const paare: { a0: number; za: number; b0: number; zb: number }[] = []
+  for (const za of [2, 3, 4]) for (const zb of [za + 1, za + 2, za + 3]) for (const luecke of [3, 5, 7]) {
+    const a0 = 4 + ((za * 2 + zb) % 5)
+    const b0 = Math.max(1, a0 - luecke)
+    paare.push({ a0, za, b0, zb })
+  }
+  paare.forEach(({ a0, za, b0, zb }, v) => {
+    const A = (n: number) => a0 + (n - 1) * za
+    const B = (n: number) => b0 + (n - 1) * zb
+    let n = 1
+    while (B(n) <= A(n) && n < 15) n++
+    if (n < 3 || n > 9 || B(n) > 50 || A(n) > 50) return
+    const gleich = Array.from({ length: n }, (_, i) => i + 1).find((m) => A(m) === B(m))
+    ergebnis.push(schwerZahl({
+      id: `folgen-vergleichen-${v + 1}`,
+      vorlage: 'folgen-vergleichen',
+      schw: 3,
+      themaId,
+      stufe,
+      frage: `Folge A beginnt mit ${a0} Hölzchen, bei jeder neuen Figur kommen ${za} dazu. Folge B beginnt mit ${b0} Hölzchen, bei jeder neuen Figur kommen ${zb} dazu. Ab welcher Figur hat Folge B mehr Hölzchen als Folge A?`,
+      etikett: 'Figur:',
+      vergleich: { a: Array.from({ length: 10 }, (_, i) => A(i + 1)), b: Array.from({ length: 10 }, (_, i) => B(i + 1)), antwort: n },
+      wert: n,
+      fehler: [
+        { wert: n - 1, text: gleich === n - 1 ? `Bei Figur ${n - 1} haben beide gleich viele Hölzchen (${A(n - 1)}). Gesucht ist die erste Figur, bei der B mehr hat.` : `Bei Figur ${n - 1} hat A noch mehr: A ${A(n - 1)}, B ${B(n - 1)}.` },
+        { wert: n + 1, text: `Schon bei Figur ${n} hat B mehr: B ${B(n)}, A ${A(n)}.` },
+        { wert: a0 - b0, text: `${a0 - b0} ist der Unterschied bei Figur 1. Gesucht ist die Nummer der Figur.` },
+        { wert: zb - za, text: `${zb - za} ist, um wie viel B pro Figur mehr aufholt. Gesucht ist die Nummer der Figur.` },
+        { wert: B(n), text: `${B(n)} ist die Hölzchenzahl von B bei Figur ${n}. Gesucht ist die Nummer der Figur.` },
+      ],
+      weg: `Figur ${n}: B hat ${B(n)} Hölzchen, A hat ${A(n)}. Eine Figur früher hat B noch nicht mehr.`,
+      hinweise: [
+        'Schaue die Tabelle an. Wer hat bei Figur 3 mehr Hölzchen, A oder B?',
+        `Rechne die Tabelle weiter: Folge A plus ${za}, Folge B plus ${zb}.`,
+        'Vergleiche Figur für Figur. Wo hat B zum ersten Mal mehr als A?',
+      ],
+      erklaerung: textErklaerung('Zwei Folgen vergleichen', [
+        { titel: 'Beide aufschreiben', text: 'Schreibe für jede Folge die Hölzchenzahlen von Figur 1, 2, 3 … auf.' },
+        { titel: 'Aufholen', text: 'Die Folge mit dem grösseren Zuwachs holt bei jeder Figur etwas auf. Irgendwann überholt sie.' },
+      ], 'Zahlen Figur für Figur vergleichen, bis die eine Folge vorne liegt.', undefined, undefined, undefined, { beispiel: { a0: 5, za: 2, b0: 3, zb: 3 }, frage: v % 2 ? { a0: 7, za: 2, b0: 3, zb: 4 } : { a0: 6, za: 3, b0: 2, zb: 5 } }),
+    }))
+  })
+  return ergebnis
+}
+
+/** Regel auswählen (Lernziel 1.2, Auswahl): Das Kind wählt aus 5 Sätzen die Regel, die zur Folge passt.
+ *  Leicht: 3 Figuren hintereinander. Mittel: 2 Figuren mit Lücke. Schwer: nur die Hölzchenzahlen im Text. */
+export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const andere: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack', sechsecke: 'dreiecke' }
+  const varianten: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [2, 3, 4] },
+    { schw: 2, zeige: [2, 4] }, { schw: 2, zeige: [3, 5] }, { schw: 2, zeige: [1, 3] },
+    { schw: 3, zeige: [2, 4], text: true }, { schw: 3, zeige: [3, 5], text: true }, { schw: 3, zeige: [1, 4], text: true },
+  ]
+  const dreh = (l: string[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  /** Die 5 Sätze: richtig und vier typische Fehler */
+  const saetze = (form: HoelzchenForm, letzte: number) => {
+    const z = hoelzchenZuwachs(form)
+    return {
+      richtig: `Bei jeder neuen Figur kommen ${z} Hölzchen dazu.`,
+      gesamt: `Bei jeder neuen Figur kommen ${hoelzchenAnzahl(form, letzte)} Hölzchen dazu.`,
+      eins: `Bei jeder neuen Figur kommen ${z + 1} Hölzchen dazu.`,
+      doppelt: 'Jede Figur hat doppelt so viele Hölzchen wie die vorige.',
+      jede: `Jede Figur hat ${z} Hölzchen.`,
+    }
+  }
+  for (const form of ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'sechsecke'] as const) {
+    const z = hoelzchenZuwachs(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    varianten.forEach(({ schw, zeige, text }, v) => {
+      if (form === 'sechsecke' && schw < 3) return
+      const vorletzte = zeige[zeige.length - 2]
+      const letzte = zeige[zeige.length - 1]
+      const schritte = letzte - vorletzte
+      const diff = H(letzte) - H(vorletzte)
+      const s = saetze(form, letzte)
+      const rechnung = schritte === 1 ? `${H(letzte)} − ${H(vorletzte)} = ${z}` : `${H(letzte)} − ${H(vorletzte)} = ${diff}, und ${diff} : ${schritte} = ${z}`
+      const antworten = [
+        { text: s.richtig, feedback: `Von Figur ${vorletzte} zu Figur ${letzte}: ${rechnung}.` },
+        { text: s.gesamt, feedback: `Das sind alle Hölzchen von Figur ${letzte}. Gezählt werden nur die neuen: ${rechnung}.` },
+        { text: s.eins, feedback: `Zähle die neuen Hölzchen genau. Es sind ${z}, nicht ${z + 1}: ${rechnung}.` },
+        { text: s.doppelt, feedback: `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen, Figur ${letzte} hat ${H(letzte)}. Das ist nicht doppelt so viel, es sind ${diff} mehr.` },
+        { text: s.jede, feedback: `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen, Figur ${letzte} hat ${H(letzte)}. Die Figuren werden grösser.` },
+      ]
+      const k = (v + form.length) % 5
+      const reihenfolge = dreh(antworten.map((_, i) => String(i)), k).map(Number)
+      const gemischt = reihenfolge.map((i) => antworten[i])
+      const mini = andere[form]
+      ergebnis.push({
+        id: `regel-waehlen-${form}-${v + 1}`,
+        vorlage: 'regel-waehlen',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text
+          ? `Figur ${vorletzte} hat ${H(vorletzte)} Hölzchen. Figur ${letzte} hat ${H(letzte)} Hölzchen. Die Folge wächst gleichmässig. Welche Regel passt?`
+          : 'Welche Regel passt zu dieser Folge?',
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((a) => a.text === s.richtig),
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        hinweise: [
+          text ? `Wie viele Hölzchen hat Figur ${vorletzte}, und wie viele Figur ${letzte}?` : `Wie viele Hölzchen hat Figur ${vorletzte}, und wie viele Figur ${letzte}?`,
+          schritte === 1 ? 'Wie viele Hölzchen sind es mehr? Das sind die neuen Hölzchen.' : `Wie viele Hölzchen sind es mehr? Verteile sie auf ${schritte} Schritte.`,
+          text ? 'Zähle nur die neuen Hölzchen eines Schrittes.' : `Die neuen Hölzchen von Figur ${letzte} leuchten im Bild auf.`,
+        ],
+        hinweisStrahl: { ab: 1, strahl: { von: H(vorletzte), schritt: z, vonFigur: vorletzte, anzahl: schritte, sprung: '?', zwischen: false } },
+        erklaerung: {
+          ...hoelzchenErklaerung(form),
+          hoelzchenRegelMitmach: { form, frage: { form: mini } },
+        },
       })
+    })
+  }
+  return hoechstens50(ergebnis)
+}
+
+/* ---------- Level 2 «Buchstaben statt Zahlen» ---------- */
+
+/** Schachtel mit n Stiften (Lernziel tv-2-1): n ist die Zahl der Stifte in einer Schachtel. Das Kind tippt eine Zahl.
+ *  Leicht: Schild «n = 4», 1 Schachtel. Mittel: Schild «n = 4», 2 Schachteln. Schwer: aus der Gesamtzahl auf n schliessen. */
+export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const mitmach: ErklaerungsSchachtelMitmach[] = [
+    { beispiel: { n1: 4 }, verteilen: { k: 3, n: 3 }, frage: { k: 3, n: 5 } },
+    { beispiel: { n1: 5 }, verteilen: { k: 2, n: 4 }, frage: { k: 2, n: 6 } },
+    { beispiel: { n1: 3 }, verteilen: { k: 3, n: 4 }, frage: { k: 4, n: 3 } },
+  ]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    schachtelMitmach: mitmach[v % 3],
+    schritte: [
+      { titel: 'Was heisst n?', text: 'Das n ist die Zahl der Stifte in einer Schachtel.', bild: null },
+      { titel: 'Mehrere Schachteln', text: 'Jede Schachtel hat n Stifte. Bei 3 Schachteln sind es 3 mal n Stifte.', bild: null },
+    ],
+    merkeTitel: 'Ein Buchstabe steht für eine Zahl',
+    merkeBild: null,
+    merke: 'Das n ist eine Zahl. Sie steht für die Stifte in einer Schachtel.',
+    kontrolle: null,
+  })
+  /** Aufgaben ohne Bild sagen nie «Hier stehen …», sondern nennen eine Person */
+  const namenOhneBild = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
+  /** Eine Aufgabe, die nach der Gesamtzahl fragt (n ist gegeben): k Schachteln und r einzelne Stifte */
+  const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number, bild = true) => {
+    const wert = k * n + r
+    const wo = k === 1 && r === 0 ? 'in der Schachtel' : 'zusammen'
+    ergebnis.push(schwerZahl({
+      id,
+      vorlage: 'schachtel',
+      schw,
+      themaId,
+      stufe,
+      frage: bild
+        ? `Wie viele Stifte sind es ${wo}?`
+        : `${namenOhneBild[v % namenOhneBild.length]} hat ${k} Schachteln mit je n = ${n} Stiften${r > 0 ? ` und ${r === 1 ? '1 einzelnen Stift' : `${r} einzelne Stifte`}` : ''}. Wie viele sind es?`,
+      etikett: 'Stifte:',
+      ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(r > 0 ? { lose: r } : {}) } } : {}),
+      wert,
+      fehler: [
+        ...(r > 0 ? [{ wert: k * n, text: `Das sind nur die Stifte in den Schachteln. Die ${r} einzelnen kommen dazu.` }] : []),
+        ...(k > 1 ? [{ wert: n + r, text: `Es sind ${k} Schachteln mit je ${n} Stiften, nicht nur eine.` }] : [{ wert: 1, text: 'Das ist die Anzahl der Schachteln. Gesucht sind die Stifte.' }]),
+        ...(k > 1 ? [{ wert: k + r + n, text: `Rechne ${k} ⋅ ${n}: ${k} Schachteln mit je ${n} Stiften.` }] : []),
+        { wert: wert + 1, text: `Zähle nochmals: ${k > 1 ? `${k} ⋅ ${n}` : n}${r > 0 ? ` + ${r}` : ''}.` },
+        { wert: wert - 1, text: `Zähle nochmals: ${k > 1 ? `${k} ⋅ ${n}` : n}${r > 0 ? ` + ${r}` : ''}.` },
+      ],
+      weg: k === 1 && r === 0
+        ? `Es gilt n = ${n}. In der Schachtel sind ${n} Stifte.`
+        : `${k} Schachteln mit je ${n} Stiften: ${k > 1 ? `${k} ⋅ ${n} = ${k * n}` : String(n)}.${r > 0 ? ` Dazu ${r} einzelne: ${k * n} + ${r} = ${wert}.` : ''}`,
+      hinweise: k === 1 && r === 0
+        ? [`Das n ist die Zahl der Stifte in der Schachtel.`, 'Lies auf dem Schild, welche Zahl n ist.', `Auf dem Schild steht n = ${n}.`]
+        : [`In jeder Schachtel sind ${n} Stifte. Wie viele Schachteln sind es?`, `Zuerst die Stifte in den Schachteln: ${k} ⋅ ${n}.`, r > 0 ? `Dann kommen die ${r} einzelnen Stifte dazu.` : `Rechne ${k} ⋅ ${n}.`],
+      erklaerung: erklaerung(v),
+    }))
+  }
+  /** Eine Aufgabe, die nach n fragt (die Gesamtzahl ist gegeben): k Schachteln und r einzelne Stifte */
+  const nFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number, bild = true) => {
+    const gesamt = k * n + r
+    ergebnis.push(schwerZahl({
+      id,
+      vorlage: 'schachtel',
+      schw,
+      themaId,
+      stufe,
+      frage: bild
+        ? 'Wie gross ist n?'
+        : `In ${k} Schachteln mit je n Stiften ${r > 0 ? `und ${r === 1 ? 'einem einzelnen' : `${r} einzelnen`} ` : ''}liegen ${gesamt} Stifte. Wie gross ist n?`,
+      etikett: 'n =',
+      ...(bild ? { schachtel: { anzahl: k, ...(r > 0 ? { lose: r } : { lose: gesamt }) } } : {}),
+      wert: n,
+      fehler: [
+        ...(r > 0 ? [{ wert: Math.floor(gesamt / k), text: `Zuerst die ${r} einzelnen Stifte abziehen. Sie liegen nicht in den Schachteln.` }] : []),
+        { wert: gesamt - r, text: r > 0 ? `${gesamt - r} sind alle Stifte in den Schachteln. Teile noch durch ${k}.` : `${gesamt} sind alle Stifte zusammen. n ist die Zahl in einer Schachtel.` },
+        { wert: gesamt - k, text: `Verteile die Stifte auf ${k} Schachteln: Das ist eine Division durch ${k}.` },
+        { wert: k, text: `${k} ist die Anzahl der Schachteln. Gesucht ist n, die Stifte in 1 Schachtel.` },
+      ].filter((f) => f.wert > 0),
+      weg: r > 0 ? `Zuerst ${gesamt} − ${r} = ${gesamt - r} Stifte in den Schachteln. Dann ${gesamt - r} : ${k} = ${n}.` : `Verteile ${gesamt} Stifte auf ${k} Schachteln: ${gesamt} : ${k} = ${n}.`,
+      hinweise: r > 0
+        ? [`Die ${r} einzelnen Stifte liegen nicht in den Schachteln.`, `Ziehe zuerst die ${r} einzelnen Stifte ab: ${gesamt} − ${r}.`, `Verteile den Rest auf ${k} Schachteln.`]
+        : [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte gleichmässig auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+      erklaerung: erklaerung(v),
+    }))
+  }
+  const namen = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  /** Jede Aufgabe wird nur genommen, wenn sie in den Zahlenbereich passt (Ergebnis höchstens 99) */
+  let z = 0
+  // leicht: mit Bild, grössere Zahlen: Schachteln und einzelne Stifte, n gegeben
+  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) for (let n = 6; n <= 10; n++) {
+    z++
+    if (z % 3) continue
+    gesamtFrage(`schachtel-leicht-${k}-${r}-${n}`, 1, k, r, n, k + n + r)
+  }
+  // mittel: ohne Bild. Gesamtzahl gegeben, n gesucht (mit einzelnen Stiften), und grosse Gesamtzahlen
+  z = 0
+  for (let k = 3; k <= 8; k++) for (let r = 1; r <= 9; r++) for (let n = 6; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 5) continue
+    nFrage(`schachtel-mittel-n-${k}-${r}-${n}`, 2, k, r, n, k + r + n, false)
+  }
+  z = 0
+  for (let k = 3; k <= 6; k++) for (let r = 0; r <= 9; r++) for (let n = 7; n <= 12; n++) {
+    z++
+    if (z % 3) continue
+    gesamtFrage(`schachtel-mittel-${k}-${r}-${n}`, 2, k, r, n, k + r + n)
+  }
+  // schwer: ohne Bild. (a) Stifte werden verschenkt, (b) grosse Zahlen rückwärts, (c) Auswahl «Welche Aussage stimmt?»
+  z = 0
+  for (let k = 5; k <= 9; k++) for (let w = 3; w <= 9; w++) for (let n = 10; n <= 15; n++) {
+    if (k * n > 99) continue
+    z++
+    if (z % 4) continue
+    const name = namen[(k + w) % namen.length]
+    const wert = k * n - w
+    ergebnis.push(schwerZahl({
+      id: `schachtel-schwer-weg-${k}-${w}-${n}`,
+      vorlage: 'schachtel',
+      schw: 3,
+      themaId,
+      stufe,
+      frage: `${name} hat ${k} Schachteln mit je n = ${n} Stiften und verschenkt ${w} Stifte. Wie viele bleiben?`,
+      etikett: 'Stifte:',
+      wert,
+      fehler: [
+        { wert: k * n + w, text: `Verschenkte Stifte werden abgezogen: − ${w}.` },
+        { wert: k * n, text: `Die ${w} verschenkten Stifte sind noch nicht abgezogen.` },
+        { wert: n - w, text: `Es sind ${k} Schachteln. Rechne zuerst ${k} ⋅ ${n}.` },
+        { wert: k + n - w, text: `Rechne ${k} ⋅ ${n}: ${k} Schachteln mit je ${n} Stiften.` },
+      ],
+      weg: `${k} ⋅ ${n} = ${k * n} Stifte. Davon ${w} verschenkt: ${k * n} − ${w} = ${wert}.`,
+      hinweise: [`Wie viele Stifte liegen am Anfang in den ${k} Schachteln?`, `Zuerst ${k} ⋅ ${n}.`, `Davon ziehst du ${w} ab.`],
+      erklaerung: erklaerung(k + w + n),
+    }))
+  }
+  z = 0
+  for (let k = 5; k <= 9; k++) for (let r = 3; r <= 9; r++) for (let n = 10; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 4) continue
+    nFrage(`schachtel-schwer-n-${k}-${r}-${n}`, 3, k, r, n, k + r + n, false)
+  }
+  z = 0
+  for (let k = 4; k <= 9; k++) for (let r = 0; r <= 8; r += 2) for (let n = 7; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 3) continue
+    const gesamt = k * n + r
+    const richtig = { text: `n = ${n}`, feedback: r > 0 ? `${gesamt} − ${r} = ${gesamt - r}, und ${gesamt - r} : ${k} = ${n}.` : `${gesamt} : ${k} = ${n}.` }
+    const kandidaten = [
+      { wert: gesamt - r, text: 'Die Stifte müssen noch auf die Schachteln verteilt werden: durch ' + k + ' teilen.' },
+      { wert: r > 0 ? Math.floor(gesamt / k) : gesamt + k, text: r > 0 ? `Zuerst die ${r} einzelnen Stifte abziehen, dann teilen.` : 'Die Stifte werden nicht mehr, sie werden verteilt.' },
+      { wert: k, text: `${k} ist die Zahl der Schachteln, nicht der Stifte in einer.` },
+      { wert: (gesamt - r) * k, text: 'Die Stifte werden verteilt, nicht vervielfacht. Teile durch ' + k + '.' },
+      { wert: n + 1, text: `Probe: ${k} ⋅ ${n + 1}${r > 0 ? ` + ${r}` : ''} ist nicht ${gesamt}.` },
+      { wert: n - 1, text: `Probe: ${k} ⋅ ${n - 1}${r > 0 ? ` + ${r}` : ''} ist nicht ${gesamt}.` },
+    ].filter((c, i, l) => c.wert !== n && c.wert > 0 && l.findIndex((d) => d.wert === c.wert) === i).slice(0, 4)
+    const optionen = [richtig, ...kandidaten.map((c) => ({ text: `n = ${c.wert}`, feedback: c.text }))]
+    const gemischt = dreh(optionen, (k + r + n) % optionen.length)
+    ergebnis.push({
+      id: `schachtel-schwer-wahl-${k}-${r}-${n}`,
+      vorlage: 'schachtel',
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `In ${k} Schachteln mit je n Stiften ${r > 0 ? `und ${r} einzelnen ` : ''}liegen ${gesamt} Stifte. Welches n stimmt?`,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((a) => a === richtig),
+      mischen: false,
+      hinweise: r > 0
+        ? [`Die ${r} einzelnen Stifte liegen nicht in den Schachteln.`, `Ziehe zuerst ab: ${gesamt} − ${r}.`, `Verteile den Rest auf ${k} Schachteln.`]
+        : [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+      erklaerung: erklaerung(k + r + n),
+    })
+  }
+  return ergebnis
+}
+
+/** Kleine Zeichnung für Antworten: Schachteln mit Beschriftung (zum Beispiel «n») und einzelne Stifte darüber */
+function schachtelSvg(schachteln: number, stifte: number, beschriftung = 'n', zeilenMax = 1): string {
+  const schritt = 60
+  const proZeile = 5
+  const breite = proZeile * schritt + 10
+  const farben = ['#1fb6d4', '#f5a524', '#8b7cf6', '#ec4899', '#facc15']
+  const kisten = Array.from({ length: schachteln }, (_, i) => {
+    const zeile = Math.floor(i / proZeile)
+    const inZeile = Math.min(proZeile, schachteln - zeile * proZeile)
+    const x = (breite - inZeile * schritt) / 2 + (i % proZeile) * schritt + (schritt - 50) / 2
+    const y = 62 + zeile * 62
+    return `<rect x="${x - 3}" y="${y}" width="56" height="12" rx="4" fill="#ffffff" stroke="#26324a" stroke-width="3"/><rect x="${x}" y="${y + 12}" width="50" height="44" rx="6" fill="#ffffff" stroke="#26324a" stroke-width="3"/><text x="${x + 25}" y="${y + 42}" text-anchor="middle" font-family="sans-serif" font-size="${beschriftung.length > 1 ? 18 : 26}" font-weight="700" fill="#26324a">${beschriftung}</text>`
+  })
+  const sx0 = (breite - stifte * 16) / 2 + 8
+  const stiftzeichen = Array.from({ length: stifte }, (_, i) => {
+    const x = sx0 + i * 16
+    return `<rect x="${x - 4}" y="14" width="8" height="40" rx="2" fill="${farben[i % farben.length]}" stroke="#26324a" stroke-width="2"/><polygon points="${x - 4},14 ${x + 4},14 ${x},4" fill="#f3d9b1" stroke="#26324a" stroke-width="2" stroke-linejoin="round"/>`
+  })
+  const hoehe = 66 + zeilenMax * 62
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${breite} ${hoehe}" width="${breite * 2}" height="${hoehe * 2}">${stiftzeichen.join('')}${kisten.join('')}</svg>`
+}
+
+/** Term lesen (Lernziel tv-2-2): Das Kind liest und schreibt Terme wie 3n und 3n+2.
+ *  Leicht: Schachteln, Term wie 3n. Mittel: Schachteln und einzelne Stifte, Term wie 2n+3. Schwer: nur der Term, die Bedeutung in Worten. */
+export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const mitmach: ErklaerungsTermMitmach[] = [
+    { beispiel: { k: 3, r: 2 }, frage: { k: 2, r: 3 } },
+    { beispiel: { k: 3, r: 2 }, frage: { k: 4, r: 1 } },
+    { beispiel: { k: 3, r: 2 }, frage: { k: 2, r: 4 } },
+  ]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    termMitmach: mitmach[v % 3],
+    schritte: [
+      { titel: 'Kurz schreiben', text: '3 Schachteln mit je n Stiften schreibt man kurz 3n.', bild: null },
+      { titel: 'Einzelne Stifte', text: 'Einzelne Stifte kommen mit + dazu: 3n+2.', bild: null },
+    ],
+    merkeTitel: 'Terme lesen',
+    merkeBild: null,
+    merke: '3n heisst 3 Schachteln mit je n Stiften. Einzelne Stifte kommen mit + dazu.',
+    kontrolle: null,
+  })
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const bau = (id: string, schw: Schwierigkeit, frage: string, k: number, r: number | null, optionen: { text: string; feedback: string }[], hinweise: string[], v: number) => {
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id,
+      vorlage: 'term-lesen',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((a) => a === optionen[0]),
+      mischen: false,
+      ...(r === null ? {} : { schachtelBild: { anzahl: k, ...(r > 0 ? { lose: r } : {}) } }),
+      hinweise,
+      erklaerung: erklaerung(v),
+    })
+  }
+  const stifteWort = (x: number) => (x === 1 ? '1 einzelner Stift' : `${x} einzelne Stifte`)
+  /** Ein Wertfehler bei Eingabeaufgaben */
+  const eingabe = (id: string, schw: Schwierigkeit, frage: string, etikett: string, wert: number, fehler: { wert: number; text: string }[], weg: string, hinweise: string[], v: number) => {
+    ergebnis.push(schwerZahl({ id, vorlage: 'term-lesen', schw, themaId, stufe, frage, etikett, wert, fehler: fehler.filter((f) => f.wert > 0), weg, hinweise, erklaerung: erklaerung(v) }))
+  }
+
+  // leicht: mit Bild, Schachteln und einzelne Stifte, Auswahl
+  let z = 0
+  /* Das Bild kann höchstens 6 Schachteln zeigen, darum bei Bildaufgaben nie mehr */
+  for (let k = 3; k <= 6; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    bau(`term-lesen-leicht-${k}-${r}`, 1, 'Welcher Term passt zu allen Stiften?', k, r, [
+      { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${stifteWort(r)}: +${r}.` },
+      { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+      { text: `${k}n−${r}`, feedback: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+      { text: `${k}n+${r + 1}`, feedback: `Zähle die einzelnen Stifte noch einmal: Es sind ${r}.` },
+      { text: `${k + 1}n+${r}`, feedback: `Zähle die Schachteln noch einmal: Es sind ${k}.` },
+    ], ['Zähle zuerst die Schachteln. Das ist die Zahl vor dem n.', 'Einzelne Stifte kommen mit + dazu.', `${k} Schachteln: ${k}n. Dazu ${stifteWort(r)}.`], k + r)
+  }
+
+  // mittel: ohne Bild. Eingabe (Schachteln, einzelne Stifte) und Auswahl «Was bedeutet …?»
+  z = 0
+  for (let k = 4; k <= 9; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    z++
+    if (z % 3 === 0) {
+      eingabe(`term-lesen-mittel-schachteln-${k}-${r}`, 2, `Im Term ${k}n+${r} sind n die Stifte in einer Schachtel. Wie viele Schachteln sind es?`, 'Schachteln:', k, [
+        { wert: r, text: `${r} sind die einzelnen Stifte. Die Schachteln zählt die Zahl vor dem n.` },
+        { wert: k + r, text: 'Schachteln und einzelne Stifte werden nicht zusammengezählt.' },
+        { wert: 1, text: 'Das n steht für die Stifte in einer Schachtel, nicht für die Schachteln.' },
+      ], `In ${k}n+${r} zählt die Zahl vor dem n die Schachteln: ${k}.`, ['Das n steht für die Stifte in einer Schachtel.', 'Die Zahl vor dem n zählt die Schachteln.', `Lies ${k}n: Es sind ${k} Schachteln mit je n Stiften.`], k + r)
+    } else if (z % 3 === 1) {
+      eingabe(`term-lesen-mittel-einzelne-${k}-${r}`, 2, `Im Term ${k}n+${r} sind n die Stifte in einer Schachtel. Wie viele einzelne Stifte sind es?`, 'Einzelne:', r, [
+        { wert: k, text: `${k} sind die Schachteln. Die einzelnen Stifte stehen nach dem +.` },
+        { wert: k + r, text: 'Schachteln und einzelne Stifte werden nicht zusammengezählt.' },
+        { wert: k * r, text: 'Hier wird nicht malgenommen. Die einzelnen Stifte stehen nach dem +.' },
+      ], `In ${k}n+${r} steht nach dem + die Zahl der einzelnen Stifte: ${r}.`, ['Einzelne Stifte liegen nicht in einer Schachtel.', 'Sie stehen im Term nach dem +.', `Lies ${k}n+${r}: nach dem + steht eine Zahl.`], k + r + 1)
+    }
+    if (k + r <= 10) {
+      // Welche Zeichnung passt zum Term? Vier kleine Zeichnungen als Antworten
+      /* Alle vier Zeichnungen gleich breit, damit gleiche Dinge gleich gross sind */
+      const bw = Math.ceil((k + r) / 5)
+      const optionen = [
+        { svg: schachtelSvg(k, r, 'n', bw), alt: `${k} Schachteln und ${stifteWort(r)}`, text: '', feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${stifteWort(r)} dazu.` },
+        { svg: schachtelSvg(r, k, 'n', bw), alt: `${r} Schachteln und ${stifteWort(k)}`, text: '', feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { svg: schachtelSvg(k + r, 0, 'n', bw), alt: `${k + r} Schachteln`, text: '', feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
+        { svg: schachtelSvg(k, 0, `n+${r}`, bw), alt: `${k} Schachteln mit je n+${r} Stiften`, text: '', feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
+      ]
+      const gemischt = dreh(optionen, (k + r) % optionen.length)
+      ergebnis.push({
+        id: `term-lesen-mittel-zeichnung-${k}-${r}`,
+        vorlage: 'term-lesen',
+        schwierigkeit: 2,
+        themaId,
+        stufe,
+        frage: `Welche Zeichnung passt zu ${k}n+${r}?`,
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((a) => a === optionen[0]),
+        mischen: false,
+        hinweise: ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n+${r}: ${k} Schachteln und ${stifteWort(r)}.`],
+        erklaerung: erklaerung(k + r),
+      })
+    } else if (z % 4 === 1) {
+      const richtig = `${k} Schachteln mit je n Stiften und ${stifteWort(r)}`
+      bau(`term-lesen-mittel-wahl-${k}-${r}`, 2, `Was bedeutet ${k}n+${r}, wenn n die Stifte in einer Schachtel sind?`, k, null, [
+        { text: richtig, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Mit +${r} kommen ${stifteWort(r)} dazu.` },
+        { text: `${r} Schachteln mit je n Stiften und ${stifteWort(k)}`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { text: `${k + r} Schachteln mit je n Stiften`, feedback: `Das wäre ${k + r}n. Die ${r} nach dem + sind einzelne Stifte.` },
+        { text: `${k} Schachteln mit je n+${r} Stiften`, feedback: `In den Schachteln liegen nur n Stifte. Die ${r} kommen ausserhalb dazu.` },
+        { text: `n Schachteln mit je ${k} Stiften und ${stifteWort(r)}`, feedback: `Das n steht für die Stifte in einer Schachtel, nicht für die Schachteln.` },
+      ], ['Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt einzelne Stifte.', `${k}n: ${k} Schachteln mit je n Stiften.`], k * 3 + r)
+    }
+  }
+
+  // schwer: ohne Bild. Minus lesen, Satz mit vertauschter Reihenfolge, Fehler finden
+  z = 0
+  for (let k = 5; k <= 9; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    z++
+    if (z % 3 === 0) {
+      bau(`term-lesen-schwer-minus-${k}-${r}`, 3, `Was bedeutet ${k}n−${r}, wenn n die Stifte in einer Schachtel sind?`, k, null, [
+        { text: `${k} Schachteln mit je n Stiften, ${r} Stifte werden weggenommen`, feedback: `${k}n sind ${k} Schachteln mit je n Stiften. Das − ${r} heisst: ${r} Stifte kommen weg.` },
+        { text: `${k} Schachteln mit je n Stiften und ${stifteWort(r)}`, feedback: 'Das Minus heisst weggenommen. Dazukommen würde mit + stehen.' },
+        { text: `${r} Schachteln mit je n Stiften, ${k} Stifte werden weggenommen`, feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { text: `${k - r} Schachteln mit je n Stiften`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+        { text: `${k} Schachteln mit je n−${r} Stiften`, feedback: `In den Schachteln liegen n Stifte. Die ${r} werden ausserhalb weggenommen.` },
+      ], ['Die Zahl vor dem n zählt die Schachteln.', 'Ein Minus heisst: Es wird etwas weggenommen.', `${k}n: ${k} Schachteln. Dann ${r} Stifte weg.`], k + r * 2)
+    } else if (z % 3 === 1) {
+      bau(`term-lesen-schwer-reihenfolge-${k}-${r}`, 3, `${stifteWort(r)} und ${k} Schachteln mit je n Stiften. Welcher Term passt?`.replace(/^./, (c) => c.toUpperCase()), k, null, [
+        { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${stifteWort(r)}: +${r}.` },
+        { text: `${r}n+${k}`, feedback: `Die Reihenfolge im Satz ist nicht die im Term. Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+        { text: `${k + r}n`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
+        { text: `n+${k + r}`, feedback: `Es sind ${k} Schachteln, nicht nur eine.` },
+        { text: `${k}n−${r}`, feedback: 'Die einzelnen Stifte kommen dazu. Es wird nichts weggenommen.' },
+      ], ['Zähle die Schachteln. Das ist die Zahl vor dem n.', 'Die einzelnen Stifte kommen mit + dazu.', `Zuerst ${k}n, dann + ${r}.`], k * 2 + r)
+    } else {
+      bau(`term-lesen-schwer-fehler-${k}-${r}`, 3, `Tim sagt: ${k}n+${r} sind ${r} Schachteln und ${k} einzelne Stifte. Was stimmt?`, k, null, [
+        { text: `Nein, es sind ${k} Schachteln und ${r} einzelne Stifte`, feedback: 'Die Zahl vor dem n zählt die Schachteln. Die Zahl nach dem + zählt die einzelnen Stifte.' },
+        { text: 'Ja, das stimmt', feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+        { text: `Nein, es sind ${k + r} Schachteln`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln.` },
+        { text: `Nein, es sind ${k} einzelne Stifte und ${r} Schachteln`, feedback: 'Die Zahl vor dem n zählt die Schachteln, nicht die einzelnen Stifte.' },
+        { text: `Nein, es sind ${k} Schachteln mit je ${r} Stiften`, feedback: `In jeder Schachtel liegen n Stifte. Die ${r} sind einzelne Stifte.` },
+      ], ['Das n steht für die Stifte in einer Schachtel.', 'Die Zahl vor dem n zählt die Schachteln.', 'Die Zahl nach dem + zählt die einzelnen Stifte.'], k + r * 3)
     }
   }
   return ergebnis
 }
 
-
-/** Welche Figur? (rückwärts) Das Kind weiss, wie viele Hölzchen eine Figur hat, und sagt, die wievielte Figur das ist.
- *  Mittel: Figur 5 bis 8. Schwer: Figur 9 bis 12 (nur 2 Vorgabe-Figuren, auch mit Lücke). */
-export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+/** Satz zu Term (Lernziel tv-2-3): Zwischen Alltagssprache und Term wechseln.
+ *  Leicht: nur Schachteln. Mittel: Schachteln und einzelne Stifte (auch «kommen dazu»). Schwer: «wegnehmen» (Minus) und der umgekehrte Weg (Term → Satz). */
+export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  for (const form of ['quadrate', 'dreiecke', 'sechsecke'] as const) {
-    const zuwachs = hoelzchenZuwachs(form)
-    for (let n = 5; n <= 12; n++) {
-      const varianten: number[][] = n <= 8 ? [[1, 2, 3], [1, 2]] : [[1, 2], [1, 3]]
-      varianten.forEach((zeige, v) => {
-        const ist = hoelzchenAnzahl(form, n)
-        const letzte = zeige[zeige.length - 1]
-        const vonLetzter = hoelzchenAnzahl(form, letzte)
-        const fehlend = ist - vonLetzter
-        const schritteAnz = fehlend / zuwachs
-        const weg = `Figur ${letzte} hat ${vonLetzter} Hölzchen. Bis ${ist} fehlen ${fehlend} Hölzchen. Bei jedem Schritt kommen ${zuwachs} dazu: ${`${fehlend} : ${zuwachs} = ${schritteAnz}`.replace(/ /g, '\u00a0')} Schritte. Figur ${letzte} + ${schritteAnz} Schritte = Figur ${n}.`
-        ergebnis.push({
-          id: `figur-rueckwaerts-${form}-${n}-${v + 1}`,
-          vorlage: 'figur-rueckwaerts',
-          schwierigkeit: n <= 8 ? 2 : 3,
-          themaId,
-          stufe,
-          frage: `Eine Figur hat ${ist} Hölzchen. Die wievielte Figur ist das?`,
-          bild: null,
-          antworten: [{ text: String(n), feedback: `Richtig! ${weg}` }],
-          richtig: 0,
-          mischen: false,
-          ohneLevel: true,
-          folge: { form, n, zeige, rueckwaerts: true },
-          zahl: {
-            wert: n,
-            gesamt: -1,
-            nenner: -1,
-            restZahl: -1,
-            etikett: 'Figur:',
-            stellen: 2,
-            weg,
-            rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
-            zuWenig: 'Das ist zu früh in der Folge. Die gesuchte Figur kommt später.',
-            zuViel: 'Das ist schon zu weit. Die gesuchte Figur kommt früher.',
-            fehler: [
-              { wert: ist, text: 'Das ist die Zahl der Hölzchen. Gesucht ist die Nummer der Figur.' },
-              { wert: n - 1, text: 'Fast. Zähle nochmal nach, wie viele Hölzchen diese Figur hat.' },
-              { wert: n + 1, text: 'Fast. Zähle nochmal nach, wie viele Hölzchen diese Figur hat.' },
-            ],
-          },
-          hinweise: [
-            `Figur ${letzte} hat ${vonLetzter} Hölzchen. Wie viele Schritte brauchst du, bis du bei ${ist} bist?`,
-            `Von ${vonLetzter} bis ${ist} fehlen ${fehlend} Hölzchen. Bei jedem Schritt kommen ${zuwachs} dazu. Wie viele Schritte sind das?`,
-          ],
-          erklaerung: hoelzchenErklaerung(form),
-        })
-      })
+  const mitmach: ErklaerungsSatzTermMitmach[] = [
+    { beispiel: { k: 3, r: 2 }, frage: { k: 2, r: 3 } },
+    { beispiel: { k: 3, r: 2 }, frage: { k: 4, r: 1 } },
+    { beispiel: { k: 3, r: 2 }, frage: { k: 2, r: 4 } },
+  ]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    satzTermMitmach: mitmach[v % 3],
+    schritte: [
+      { titel: 'Satz und Term', text: '«3 Schachteln und 2 einzelne Stifte» schreibt man 3n+2.', bild: null },
+      { titel: 'Dazu und weg', text: 'Was dazukommt, steht mit +. Was weggenommen wird, steht mit −.', bild: null },
+    ],
+    merkeTitel: 'Satz und Term',
+    merkeBild: null,
+    merke: 'Die Zahl vor dem n zählt die Schachteln. «Dazu» schreibt man mit +, «weg» mit −.',
+    kontrolle: null,
+  })
+  const namen = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
+  const schachteln = (x: number) => (x === 1 ? '1 Schachtel' : `${x} Schachteln`)
+  const stifte = (x: number) => (x === 1 ? '1 Stift' : `${x} Stifte`)
+  const einzelne = (x: number) => (x === 1 ? '1 einzelner Stift' : `${x} einzelne Stifte`)
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const bau = (id: string, schw: Schwierigkeit, frage: string, bild: { anzahl: number; lose?: number } | null, optionen: { text: string; feedback: string }[], hinweise: string[], v: number) => {
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id,
+      vorlage: 'satz-term',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((x) => x === optionen[0]),
+      mischen: false,
+      ...(bild ? { schachtelBild: bild } : {}),
+      hinweise,
+      erklaerung: erklaerung(v),
+    })
+  }
+  /** Term eintippen: «richtig» ist der Term, «fehler» sind typische falsche Terme mit Rückmeldung */
+  const eingabeTerm = (id: string, schw: Schwierigkeit, frage: string, bild: { anzahl: number; lose?: number } | null, richtig: string, fehler: { term: string; text: string }[], weg: string, hinweise: string[], v: number) => {
+    ergebnis.push({
+      id,
+      vorlage: 'satz-term',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage,
+      bild: null,
+      antworten: [{ text: richtig, feedback: weg }],
+      richtig: 0,
+      mischen: false,
+      zahl: {
+        wert: 0,
+        gesamt: -1,
+        nenner: -1,
+        restZahl: -1,
+        stellen: 10,
+        etikett: 'Term:',
+        weg,
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: weg },
+        zuWenig: weg,
+        zuViel: weg,
+        fehler: [],
+        term: { richtig, fehler },
+        ...(bild ? { schachtel: bild } : {}),
+      },
+      hinweise,
+      erklaerung: erklaerung(v),
+    })
+  }
+  const hinweisSchachteln = 'Zähle die Schachteln. Das ist die Zahl vor dem n.'
+  const hinweisMinus = 'Was weggenommen wird, steht mit −.'
+  /** Falsche Terme zu «k Schachteln, dazu r Stifte» */
+  const fehlerPlus = (k: number, r: number) => [
+    { term: `${r}n+${k}`, text: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+    { term: `${k + r}n`, text: `Die einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
+    { term: `${k}n−${r}`, text: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+    { term: `n+${k + r}`, text: `Es ist nicht nur eine Schachtel. Es sind ${schachteln(k)}.` },
+    { term: `${k}n`, text: `Die ${stifte(r)} fehlen noch. Sie kommen mit + dazu.` },
+    { term: `${k}+${r}`, text: 'Es fehlt das n. Jede Schachtel hat n Stifte.' },
+  ]
+  const fehlerMinus = (k: number, w: number) => [
+    { term: `${w}n−${k}`, text: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+    { term: `${k}n+${w}`, text: 'Die Stifte werden weggenommen. Dazu gehört −.' },
+    { term: `${k - w}n`, text: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+    { term: `n−${k + w}`, text: `Es sind ${schachteln(k)}, nicht nur eine.` },
+    { term: `${k}n`, text: `Die ${stifte(w)}, die weggenommen werden, fehlen noch.` },
+  ]
+  const optPlus = (k: number, r: number, bild: boolean) => [
+    { text: `${k}n+${r}`, feedback: `${schachteln(k)} mit je n Stiften: ${k}n. Dazu ${stifte(r)}: +${r}.` },
+    { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+    { text: `${k}n−${r}`, feedback: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+    bild
+      ? { text: `${k}n+${r + 1}`, feedback: `Zähle die einzelnen Stifte noch einmal: Es sind ${r}.` }
+      : { text: `${k + r}n`, feedback: `Die ${stifte(r)} liegen nicht in Schachteln. Sie kommen nur dazu.` },
+    bild
+      ? { text: `${k + 1}n+${r}`, feedback: `Zähle die Schachteln noch einmal: Es sind ${k}.` }
+      : { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${schachteln(k)}.` },
+  ]
+
+  // leicht: mit Bild (höchstens 6 Schachteln), Auswahl mit Beinahe-Treffern
+  for (let k = 3; k <= 6; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    const name = namen[(k + r) % namen.length]
+    bau(`satz-term-leicht-${k}-${r}`, 1, `${name} hat ${schachteln(k)} und ${einzelne(r)}. Welcher Term passt?`, { anzahl: k, lose: r }, optPlus(k, r, true),
+      [hinweisSchachteln, `Einzelne Stifte kommen mit + dazu.`, `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}.`], k + r)
+  }
+
+  // mittel: Term schreiben (mit Bild), anderes Wort («kommen dazu», ohne Bild) und Auswahl ohne Bild
+  let z = 0
+  for (let k = 3; k <= 6; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    const name = namen[(k * 2 + r) % namen.length]
+    eingabeTerm(`satz-term-mittel-bild-${k}-${r}`, 2, `${name} hat ${schachteln(k)} und ${einzelne(r)}. Schreibe es als Term.`, { anzahl: k, lose: r }, `${k}n+${r}`, fehlerPlus(k, r),
+      `${schachteln(k)}: ${k}n. Dazu ${einzelne(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, 'Einzelne Stifte kommen mit + dazu.', `Zuerst ${k}n, dann + ${r}.`], k + r)
+  }
+  for (let k = 4; k <= 9; k++) for (let r = 2; r <= 9; r++) {
+    if (k === r) continue
+    z++
+    const name = namen[(k + r * 2) % namen.length]
+    if (z % 2 === 0) {
+      const frage = z % 4 === 0 ? `Zu ${schachteln(k)} kommen ${stifte(r)} dazu. Schreibe es als Term.` : `${name} hat ${schachteln(k)} und bekommt ${stifte(r)} dazu. Schreibe es als Term.`
+      eingabeTerm(`satz-term-mittel-text-${k}-${r}`, 2, frage, null, `${k}n+${r}`, fehlerPlus(k, r),
+        `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}: +${r}. Das gibt ${k}n+${r}.`, [hinweisSchachteln, `Was dazukommt, steht mit +.`, `Zuerst ${k}n, dann + ${r}.`], k + r)
+    } else {
+      bau(`satz-term-mittel-wahl-${k}-${r}`, 2, `${name} legt ${schachteln(k)} hin. Dazu kommen ${stifte(r)}. Welcher Term passt?`, null, optPlus(k, r, false),
+        [hinweisSchachteln, 'Was dazukommt, steht mit +.', `${schachteln(k)}: ${k}n. Dazu ${stifte(r)}.`], k + r + 1)
     }
+  }
+
+  // schwer: ohne Bild. Wegnehmen (Minus) als Eingabe und Auswahl, und der umgekehrte Weg: Term zu Satz
+  for (let k = 5; k <= 9; k++) for (let w = 2; w < k && w <= 9; w++) {
+    const name = namen[(k + w * 3) % namen.length]
+    eingabeTerm(`satz-term-schwer-eingabe-${k}-${w}`, 3, `${name} hat ${schachteln(k)} und verschenkt ${stifte(w)}. Schreibe es als Term.`, null, `${k}n−${w}`, fehlerMinus(k, w),
+      `${schachteln(k)}: ${k}n. ${stifte(w)} weg: −${w}. Das gibt ${k}n−${w}.`, [hinweisSchachteln, hinweisMinus, `Zuerst ${k}n, dann − ${w}.`], k + w)
+    bau(`satz-term-schwer-weg-${k}-${w}`, 3, `${name} hat ${schachteln(k)} und nimmt ${stifte(w)} weg. Welcher Term passt?`, null, [
+      { text: `${k}n−${w}`, feedback: `${schachteln(k)}: ${k}n. ${stifte(w)} werden weggenommen: −${w}.` },
+      { text: `${k}n+${w}`, feedback: 'Die Stifte werden weggenommen. Dazu gehört −.' },
+      { text: `${w}n−${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
+      { text: `${k - w}n`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+      { text: `n−${k + w}`, feedback: `Es sind ${schachteln(k)}, nicht nur eine.` },
+    ], [hinweisSchachteln, hinweisMinus, `Zuerst ${k}n, dann − ${w}.`], k * 2 + w)
+    const satz = (a: number, b: number, wort: string) => `${schachteln(a)}, ${stifte(b)} ${wort}`
+    bau(`satz-term-schwer-satz-${k}-${w}`, 3, `Welcher Satz passt zu ${k}n−${w}?`, null, [
+      { text: satz(k, w, 'werden weggenommen'), feedback: `${k}n sind ${schachteln(k)} mit je n Stiften. Das − ${w} heisst: ${stifte(w)} kommen weg.` },
+      { text: satz(k, w, 'kommen dazu'), feedback: 'Das Minus heisst weggenommen. Dazukommen würde mit + stehen.' },
+      { text: satz(w, k, 'werden weggenommen'), feedback: `Die Zahl vor dem n zählt die Schachteln: ${k}.` },
+      { text: schachteln(k - w), feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+      { text: `${schachteln(k)} mit je ${stifte(w)}`, feedback: `In jeder Schachtel liegen n Stifte. Die ${w} werden weggenommen.` },
+    ], ['Die Zahl vor dem n zählt die Schachteln.', hinweisMinus, `${k}n: ${schachteln(k)}. Dann − ${w}.`], k + w * 2)
+  }
+  return ergebnis
+}
+
+/** Einsetzen (Lernziel tv-2-4): Eine Zahl für n einsetzen und das Ergebnis ausrechnen (Zahleneingabe).
+ *  Leicht: kn mit Bild. Mittel: kn+r und kn−r mit Bild. Schwer: ohne Bild, auch kn+n. */
+export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const mitmach: ErklaerungsEinsetzenMitmach[] = [
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 2, n: 4, r: 3, minus: false } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 3, n: 3, r: 2, minus: true } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 4, n: 5, r: 1, minus: false } },
+  ]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    einsetzenMitmach: mitmach[v % 3],
+    schritte: [
+      { titel: 'Zahl statt n', text: 'Für n setzt man die Zahl ein. 3n heisst dann 3 ⋅ 4.', bild: null },
+      { titel: 'Dazu und weg', text: 'Zuerst die Schachteln rechnen, dann dazu oder weg.', bild: null },
+    ],
+    merkeTitel: 'Zahl einsetzen',
+    merkeBild: null,
+    merke: 'Für n schreibt man die Zahl. 3n heisst 3 ⋅ n. Zuerst das Mal rechnen, dann + oder −.',
+    kontrolle: null,
+  })
+  const satz = 'Das n ist die Zahl der Stifte in einer Schachtel.'
+  const stifte = (x: number) => (x === 1 ? '1 Stift' : `${x} Stifte`)
+  type Art = 'kn' | 'plus' | 'minus' | 'kn+n'
+  const bau = (id: string, schw: Schwierigkeit, art: Art, k: number, n: number, r: number, einl: string, bild: boolean, v: number) => {
+    const term = art === 'kn' ? `${k}n` : art === 'plus' ? `${k}n+${r}` : art === 'minus' ? `${k}n−${r}` : `${k}n+n`
+    const wert = art === 'kn' ? k * n : art === 'plus' ? k * n + r : art === 'minus' ? k * n - r : (k + 1) * n
+    const rechn = art === 'kn' ? `${k} ⋅ ${n}` : art === 'plus' ? `${k} ⋅ ${n} + ${r}` : art === 'minus' ? `${k} ⋅ ${n} − ${r}` : `${k} ⋅ ${n} + ${n}`
+    const f: { wert: number; text: string }[] = []
+    if (art === 'kn') {
+      f.push({ wert: Number(`${k}${n}`), text: `${k}n heisst ${k} ⋅ ${n}. Die Zahlen werden nicht nebeneinander geschrieben.` })
+      f.push({ wert: k + n, text: `${k}n heisst ${k} ⋅ ${n}, nicht ${k} + ${n}.` })
+    } else if (art === 'plus') {
+      f.push({ wert: k + n + r, text: `${k}n heisst ${k} ⋅ ${n}. Dann kommt +${r}.` })
+      f.push({ wert: k * (n + r), text: `Das +${r} liegt nicht in den Schachteln. Es kommt zuletzt.` })
+      f.push({ wert: k * n, text: `Die ${r} einzelnen Stifte fehlen noch.` })
+      f.push({ wert: k * n - r, text: 'Bei + kommt etwas dazu.' })
+    } else if (art === 'minus') {
+      f.push({ wert: k * n + r, text: `Beim − nimmt man weg: ${k} ⋅ ${n} − ${r}.` })
+      f.push({ wert: k + n - r, text: `${k}n heisst ${k} ⋅ ${n}. Dann gehen ${r} weg.` })
+      f.push({ wert: k * (n - r), text: `Das −${r} gehört nicht zu den Schachteln. Es kommt zuletzt.` })
+      f.push({ wert: k * n, text: `Es fehlt noch das −${r}.` })
+    } else {
+      f.push({ wert: k * n, text: `Das letzte n gehört auch dazu: ${k} ⋅ ${n} + ${n}.` })
+      f.push({ wert: k + n + n, text: `${k}n heisst ${k} ⋅ ${n}.` })
+      f.push({ wert: Number(`${k}${n}`) + n, text: `${k}n heisst ${k} ⋅ ${n}. Die Zahlen werden nicht nebeneinander geschrieben.` })
+    }
+    f.push({ wert: wert + 1, text: `Rechne nochmals: ${rechn}.` }, { wert: wert - 1, text: `Rechne nochmals: ${rechn}.` })
+    const weg = art === 'kn' ? `Für n setzt man ${n} ein: ${k} ⋅ ${n} = ${wert}.`
+      : art === 'plus' ? `${k} ⋅ ${n} = ${k * n}. Dazu ${r}: ${k * n} + ${r} = ${wert}.`
+      : art === 'minus' ? `${k} ⋅ ${n} = ${k * n}. Davon ${r} weg: ${k * n} − ${r} = ${wert}.`
+      : `${k} ⋅ ${n} = ${k * n}. Dazu ${n}: ${k * n} + ${n} = ${wert}.`
+    const hinweise = art === 'kn'
+      ? ['Setze die Zahl für n ein.', `${k}n heisst ${k} ⋅ n.`, `Rechne ${k} ⋅ ${n}.`]
+      : ['Setze die Zahl für n ein.', `Zuerst die Schachteln: ${k} ⋅ ${n}. Dann ${art === 'minus' ? 'das Weg' : 'das Dazu'}.`, `${k} ⋅ ${n} = ${k * n}. ${art === 'minus' ? `Davon ${stifte(r)} weg.` : art === 'plus' ? `Dazu ${r}.` : `Dazu ${n}.`}`]
+    ergebnis.push(schwerZahl({
+      id,
+      vorlage: 'einsetzen',
+      schw,
+      themaId,
+      stufe,
+      frage: `${satz} ${einl} Wie viel ist ${term}?`,
+      etikett: 'Ergebnis:',
+      ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(art === 'plus' && r > 0 ? { lose: r } : {}) } } : {}),
+      wert,
+      fehler: f,
+      weg,
+      hinweise,
+      erklaerung: erklaerung(v),
+    }))
+  }
+  const einl = (n: number, t: number) => [`Hier ist n = ${n}.`, `Heute ist n = ${n}.`, `Jetzt ist n = ${n}.`][t % 3]
+  // leicht: kn mit Bild
+  for (let k = 2; k <= 4; k++) for (let n = 2; n <= 9; n++) {
+    if (k * n > 40) continue
+    bau(`einsetzen-leicht-${k}-${n}`, 1, 'kn', k, n, 0, einl(n, k + n), true, k + n)
+  }
+  // mittel: kn+r und kn−r mit Bild
+  for (let k = 2; k <= 4; k++) for (let n = 3; n <= 8; n++) for (let r = 1; r <= 3; r++) {
+    if (k * n + r > 40) continue
+    if ((k + n + r) % 2 === 0) bau(`einsetzen-mittel-plus-${k}-${n}-${r}`, 2, 'plus', k, n, r, einl(n, k + r), true, k + n + r)
+    else bau(`einsetzen-mittel-minus-${k}-${n}-${r}`, 2, 'minus', k, n, r, einl(n, k + r), true, k + n + r)
+  }
+  // schwer: ohne Bild, grössere Zahlen, auch kn+n
+  for (let k = 3; k <= 6; k++) for (let n = 3; n <= 9; n++) {
+    if (k * n + 5 > 40) continue
+    const r = ((k + n) % 4) + 2
+    const art: Art = (k * n) % 3 === 0 ? 'plus' : (k * n) % 3 === 1 ? 'minus' : 'kn+n'
+    if (art === 'kn+n' && (k + 1) * n > 40) continue
+    bau(`einsetzen-schwer-${art === 'kn+n' ? 'n' : art}-${k}-${n}`, 3, art, k, n, r, einl(n, k), false, k + n)
   }
   return ergebnis
 }

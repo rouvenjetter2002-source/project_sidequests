@@ -5,7 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 
 const props = defineProps<{ lernziel?: string }>()
-const anzahl = computed(() => (props.lernziel === 'tv-figurenfolgen-term' ? 4 : 3))
+const anzahl = computed(() => (props.lernziel === 'tv-3-2' ? 4 : 3))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {

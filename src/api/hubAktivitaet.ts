@@ -179,8 +179,8 @@ export function aktivitaetText(e: AktivitaetEintrag, themen: Map<string, string>
   switch (e.art) {
     case 'solo':
       return e.stern
-        ? { symbol: 'stern', text: `Solo ${thema}: Stern geholt`, wert: `${r}/${g}`, ton: 'gut' }
-        : { symbol: 'solo', text: `Solo ${thema}`, wert: `${r}/${g}`, ton: anteilTon(r, g) }
+        ? { symbol: 'stern', text: `Üben ${thema}: Stern geholt`, wert: `${r}/${g}`, ton: 'gut' }
+        : { symbol: 'solo', text: `Üben ${thema}`, wert: `${r}/${g}`, ton: anteilTon(r, g) }
     case 'checkin':
       return { symbol: 'lektion', text: `Check-In «${lektionName(e.lektion)}»`, wert: `${r}/${g}`, ton: 'neutral' }
     case 'checkin_uebersprungen':

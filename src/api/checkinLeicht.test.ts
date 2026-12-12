@@ -5,7 +5,7 @@ describe('Check-In leicht: 3 Fragen pro Lernziel', () => {
   it('hat 6 Fragen, Antworten sind verschieden und alle Zahlen höchstens 20', () => {
     for (let samen = 1; samen <= 300; samen++) {
       const f = checkInFragen('m6-1-figurenfolgen-terme', 'leicht', samen)
-      expect(f.map((x) => x.lernziel)).toEqual(['tv-figurenfolgen-weiter', 'tv-figurenfolgen-weiter', 'tv-figurenfolgen-weiter', 'tv-figurenfolgen-term', 'tv-figurenfolgen-term', 'tv-figurenfolgen-term'])
+      expect(f.map((x) => x.lernziel)).toEqual(['tv-1-1', 'tv-1-1', 'tv-1-1', 'tv-3-2', 'tv-3-2', 'tv-3-2'])
       for (const x of f) {
         if (!x.wahl) continue
         expect(new Set(x.wahl.antworten).size).toBe(4)

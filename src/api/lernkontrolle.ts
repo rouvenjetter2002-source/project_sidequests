@@ -6,8 +6,8 @@
 import type { CheckInFrage, Niveau } from './types'
 import { hoelzchenAnzahl, hoelzchenZuwachs, TERM_FORMEN, WEITER_FORMEN, type HoelzchenForm } from './hoelzchen'
 
-const A = 'tv-figurenfolgen-weiter'
-const B = 'tv-figurenfolgen-term'
+const A = 'tv-1-1'
+const B = 'tv-3-2'
 
 type Zufall = () => number
 const zufallVon = (samen: number): Zufall => {

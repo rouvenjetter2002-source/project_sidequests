@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /*
-  Fortschritt einer Klasse als Raster: Zeilen = Kinder, Spalten = Themen → Lektionen → Niveau, Check-In, Grundlagen, Lernkontrolle; dazu Solo pro Thema.
+  Fortschritt einer Klasse als Raster: Zeilen = Kinder, Spalten = Themen → Lektionen → Niveau, Grundlagen, Lernkontrolle; dazu Solo pro Thema.
   Bei vielen Lektionen scrollt man seitwärts; Namen und Spaltenköpfe bleiben stehen.
 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -242,18 +242,24 @@ function kopfText(s: RasterSpalte): string {
   if (s.art === 'checkin') return 'Check-In'
   if (s.art === 'grundlage') return `G${s.nr}`
   if (s.art === 'kontrolle') return 'Kontrolle'
-  return 'Solo'
+  return 'Üben'
 }
 function kopfTitel(s: RasterSpalte): string {
   if (s.art === 'niveau') return 'Niveau des Kindes in dieser Lektion: L = Leicht, M = Mittel, S = Schwer'
   if (s.art === 'checkin') return 'Check-In: wie viele Fragen richtig waren (keine Bewertung)'
   if (s.art === 'grundlage') return `Grundlage ${s.nr}: ${s.name}`
   if (s.art === 'kontrolle') return 'Lernkontrolle: wie viele Fragen richtig waren (letzter Durchgang)'
-  return 'Solo-Modus: Stufe und letzte Runde'
+  return 'Üben: Stufe und letzte Runde'
 }
 
-function zumKind(kindId: string) {
-  void router.push(`/lehrperson/klasse/${props.klasse.id}/kind/${kindId}`)
+/** Ein rotes oder oranges Kästchen führt direkt zu den nicht gelösten Aufgaben, sonst zur Seite des Kindes */
+function zumKind(kindId: string, spalte?: RasterSpalte, art?: string) {
+  const ziel = `/lehrperson/klasse/${props.klasse.id}/kind/${kindId}`
+  if (spalte && (spalte.art === 'solo' || spalte.art === 'kontrolle') && (art === 'hilfe' || art === 'mittel')) {
+    void router.push({ path: ziel, query: { reiter: 'aufgaben', art: spalte.art, thema: spalte.art === 'solo' ? spalte.thema.id : spalte.lektion.id } })
+    return
+  }
+  void router.push(ziel)
 }
 
 /* Info beim Darüberfahren: ein ganzer Satz über dem Kästchen */
@@ -326,7 +332,7 @@ function tippWeg() {
                   @mouseenter="tippZeigen(kopfTitel(t.solo), $event)"
                   @mouseleave="tippWeg"
                 >
-                  <span class="teil__text">Solo</span>
+                  <span class="teil__text">Üben</span>
                 </th>
                 <th
                   v-for="l in t.lektionen"
@@ -337,7 +343,7 @@ function tippWeg() {
                   @mouseenter="tippZeigen(`Lektion «${l.lektion.name}»`, $event)"
                   @mouseleave="tippWeg"
                 >
-                  <span class="lektion__name">{{ l.lektion.name }}</span>
+                  <span class="lektion__name"><span class="lektion__text">{{ l.lektion.name }}</span></span>
                 </th>
               </template>
             </tr>
@@ -380,7 +386,7 @@ function tippWeg() {
                   @focus="tippZeigen(z.satz, $event)"
                   @mouseleave="tippWeg"
                   @blur="tippWeg"
-                  @click="zumKind(k.id)"
+                  @click="zumKind(k.id, spalten[i]?.s, z.art)"
                 >
                   <span v-if="z.oben" class="zelle__oben">{{ z.oben }}</span>
                   <span v-if="z.sterne !== undefined" class="zelle__sterne" aria-hidden="true">{{ z.sterne > 0 ? '★'.repeat(Math.min(z.sterne, 7)) : '★' }}</span>
@@ -393,7 +399,7 @@ function tippWeg() {
       </div>
 
       <ul class="legende" aria-label="Bedeutung der Kästchen">
-        <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Check-In, Grundlagen (keine Bewertung)</li>
+        <li><span class="probe probe--neutral" aria-hidden="true" />Niveau, Grundlagen (keine Bewertung)</li>
         <li><span class="probe probe--gut" aria-hidden="true" />alles richtig</li>
         <li><span class="probe probe--mittel" aria-hidden="true" />50 % oder mehr richtig</li>
         <li><span class="probe probe--hilfe" aria-hidden="true" />unter 50 % richtig: braucht Hilfe</li>
@@ -706,7 +712,8 @@ tbody tr:hover .name__knopf {
   top: 0;
   bottom: 0;
   left: 100%;
-  width: var(--raster-solo-schleier-breite);
+  /* Ohne stehende Spalte ist der Übergang 0 breit, sonst könnte man über das Ende hinaus scrollen */
+  width: calc(var(--raster-solo-schleier-breite) * var(--schleier, 0));
   background: linear-gradient(90deg, var(--raster-kopf-flaeche) 40%, transparent);
   opacity: var(--schleier, 0);
   transition: opacity var(--dauer-kurz);
@@ -726,15 +733,25 @@ tbody tr:hover .name__knopf {
 
 .lektion__name {
   display: block;
-  padding: var(--abstand-1) var(--abstand-1) var(--abstand-1) calc(var(--abstand-1) + var(--nachruecken, 0px));
+  padding: var(--abstand-1);
   border-bottom: var(--linie-duenn) solid var(--farbe-rand-sanft);
   color: var(--farbe-text);
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+}
+
+/* Nachrücken nur durch Verschieben: die Spalte darf dabei nie breiter werden (sonst wächst das Raster beim Scrollen) */
+.lektion__text {
+  display: inline-block;
+  position: relative;
+  left: var(--nachruecken, 0px);
+  max-width: calc(100% - var(--nachruecken, 0px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .lektion--solo {

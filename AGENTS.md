@@ -20,6 +20,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 
 - **Jede Aufgabe gehört zu einem Lernziel.** Jede neue Vorlage wird in `src/api/lernziele.ts` einem Lernziel zugeordnet (auch ab Level 4). Eine Runde prüft jedes Lernziel der Stufe; ein Stern bedeutet: alle Lernziele erreicht (alle Fragen richtig, nur wenige Hinweise).
 - **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben, **zu welchem Lernziel sie gehört**). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
+- **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
 
 ## Leicht-Lektionen (Niveau «leicht», für C-Schüler)
 Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
@@ -42,6 +43,7 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 ## Erklärungen (Karten mit Bild und Animation)
 - **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.
 - **Eine Erklärung erklärt nur das Lernziel ihrer Vorlage**, nichts Fremdes (zum Beispiel kein «Punkt vor Strich» bei «Zahl einsetzen»). Zuerst überlegen, wie ein Kind es versteht und wie eine Lehrperson es erklären würde.
+- **Jede Erklärung muss zum Mitmachen sein und animiert sein (immer, bei jedem Thema).** Das Kind tippt, wählt oder gibt selbst etwas ein (nicht nur «Weiter»-Knöpfe): zum Beispiel ein Satzstück antippen, ein Zeichen wählen, Stifte nacheinander dazulegen. Zwei Versuche: erster Fehler = Tipp, zweiter = Lösung. Was passiert, wird sichtbar animiert (Stifte fallen herein oder fliegen weg, Teile leuchten auf, der Term wächst mit), nie einfach ein- oder ausgeblendet. Die Zeichnung springt dabei nicht (Platz reservieren). Vor dem Hochladen im Browser durchklicken, Computer und Handy.
 - **Aussehen:** alles genau mittig und ausgerichtet, gleiche Dinge gleich gross, nichts gequetscht, Fenster immer gleich hoch.
 - **Animation:** nichts kommt «von irgendwo her». Der Countdown endet genau, wenn sich nichts mehr bewegt (kein Warten am Ende).
 

@@ -17,23 +17,22 @@ const zeile = (extra: Partial<LernenZeile> = {}): LernenZeile => ({
 const daten = (lernen: LernenZeile[] = [], solo: RasterDaten['solo'] = []): RasterDaten => ({ lernen, solo })
 
 describe('Fortschritt-Raster', () => {
-  it('Spalten: Niveau, Check-In, Grundlagen, Lernkontrolle, dann Solo', () => {
+  it('Spalten: Niveau, Grundlagen, Lernkontrolle, dann Solo (kein Check-In mehr)', () => {
     expect(spalten[0].art).toBe('niveau')
-    expect(spalten[1].art).toBe('checkin')
+    expect(spalten.some((s) => (s.art as string) === 'checkin')).toBe(false)
     expect(spalten.at(-1)?.art).toBe('kontrolle')
     expect(spalten.filter((s) => s.art === 'grundlage').length).toBeGreaterThan(0)
     expect(raster.solo.art).toBe('solo')
   })
 
   it('Noch nichts gemacht: leer', () => {
-    expect(zelleVon(spalte('checkin'), 'k1', 'Lena', daten()).art).toBe('leer')
+    expect(zelleVon(spalte('kontrolle'), 'k1', 'Lena', daten()).art).toBe('leer')
     expect(zelleVon(raster.solo, 'k1', 'Lena', daten()).satz).toContain('noch nicht gespielt')
   })
 
-  it('Niveau und Check-In sind neutral', () => {
-    const d = daten([zeile({ checkinErgebnis: { a: { richtig: 1, gesamt: 2 }, b: { richtig: 0, gesamt: 4 } } })])
+  it('Das Niveau ist neutral', () => {
+    const d = daten([zeile()])
     expect(zelleVon(spalte('niveau'), 'k1', 'Lena', d)).toMatchObject({ art: 'neutral', haupt: 'L' })
-    expect(zelleVon(spalte('checkin'), 'k1', 'Lena', d)).toMatchObject({ art: 'neutral', haupt: '1/6' })
   })
 
   it('Grundlagen: Schritt, fertig, gehört nicht zum Niveau', () => {

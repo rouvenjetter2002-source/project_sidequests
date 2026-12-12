@@ -52,3 +52,7 @@
 20270104_hub_fortschritt_wahl.sql
 20270105_polarwolf_weltraum_alpen.sql
 20270105_hub_aktivitaet.sql
+20270106_hub_aufgaben_protokoll.sql
+20270106_galaxie.sql
+20270107_hai.sql
+20270108_sonnenuntergang.sql

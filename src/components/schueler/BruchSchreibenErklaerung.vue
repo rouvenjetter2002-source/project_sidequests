@@ -143,14 +143,27 @@ function platzUnter(x: number, y: number): 'z' | 'n' | null {
 }
 function zugStart(e: PointerEvent, art: 'z' | 'n') {
   if (platziert.value[art] || (e.pointerType === 'mouse' && e.button !== 0)) return
+  /* Ein altes, hängen gebliebenes Ziehen zuerst beenden */
+  if (zug.value) zugAufraeumen()
   zug.value = { art, x: e.clientX, y: e.clientY, bewegt: false, startX: e.clientX, startY: e.clientY }
+  /* Der Finger oder die Maus bleibt an der Karte, auch wenn er sie verlässt */
+  const el = e.currentTarget as HTMLElement | null
+  try { el?.setPointerCapture?.(e.pointerId) } catch { /* nicht schlimm */ }
   window.addEventListener('pointermove', zugBewegt)
   window.addEventListener('pointerup', zugEnde)
   window.addEventListener('pointercancel', zugAbbruch)
+  window.addEventListener('blur', zugAbbruch)
+  window.addEventListener('contextmenu', zugAbbruch)
+  document.addEventListener('visibilitychange', zugAbbruch)
 }
 function zugBewegt(e: PointerEvent) {
   const z = zug.value
   if (!z) return
+  /* Die Maustaste wurde schon losgelassen, das Loslassen kam aber nicht an */
+  if (e.pointerType === 'mouse' && e.buttons === 0) {
+    zugEnde(e)
+    return
+  }
   z.x = e.clientX
   z.y = e.clientY
   if (!z.bewegt && Math.hypot(z.x - z.startX, z.y - z.startY) > 8) {
@@ -164,6 +177,9 @@ function zugAufraeumen() {
   window.removeEventListener('pointermove', zugBewegt)
   window.removeEventListener('pointerup', zugEnde)
   window.removeEventListener('pointercancel', zugAbbruch)
+  window.removeEventListener('blur', zugAbbruch)
+  window.removeEventListener('contextmenu', zugAbbruch)
+  document.removeEventListener('visibilitychange', zugAbbruch)
   zug.value = null
   ueberPlatz.value = null
 }
@@ -366,9 +382,11 @@ const aufgabeFrage = computed(() => props.daten.frage)
     </div>
 
     <!-- Die Karte, die gerade gezogen wird -->
-    <div v-if="zug && zug.bewegt" class="kk kk--geist" :class="zug.art === 'z' ? 'kk--z' : 'kk--n'" :style="{ left: `${zug.x}px`, top: `${zug.y}px` }" aria-hidden="true">
-      <span class="kk__wort">{{ zug.art === 'z' ? 'Zähler' : 'Nenner' }}</span><span class="kk__text">{{ zug.art === 'z' ? 'gefärbte Teile' : 'alle Teile' }}</span>
-    </div>
+    <Teleport to="body">
+      <div v-if="zug && zug.bewegt" class="kk kk--geist" :class="zug.art === 'z' ? 'kk--z' : 'kk--n'" :style="{ left: `${zug.x}px`, top: `${zug.y}px` }" aria-hidden="true">
+        <span class="kk__wort">{{ zug.art === 'z' ? 'Zähler' : 'Nenner' }}</span><span class="kk__text">{{ zug.art === 'z' ? 'gefärbte Teile' : 'alle Teile' }}</span>
+      </div>
+    </Teleport>
 
     <div class="bs__fuss">
       <button v-if="schritt > 0" type="button" class="zurueck" @click="zurueck">

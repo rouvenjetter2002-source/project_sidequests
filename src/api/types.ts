@@ -396,7 +396,7 @@ export interface ErklaerungsErweiternMitmach {
 /** Addieren (a/n + b/n) oder Subtrahieren (a/n − b/n) mit gleichem Nenner. frage = andere Zahlen für die Mini-Frage. */
 export interface ErklaerungsRechnenMitmach {
   /** plus/minus: a/n ± b/n. mal: b-mal a/n. geteilt: a/n : b (a durch b teilbar). */
-  op: 'plus' | 'minus' | 'mal' | 'geteilt'
+  op: 'plus' | 'minus' | 'mal' | 'geteilt' | 'schnitt'
   n: number
   a: number
   b: number
@@ -417,6 +417,146 @@ export interface ErklaerungsTeilenMitmach {
   b: number
   frage: { n: number; a: number; b: number }
 }
+/** Mitmach-Erklärung aus Karten mit je einer Auswahlfrage. Die letzte Karte ist die Mini-Frage («Jetzt du!»). */
+export interface ErklaerungsWahlMitmach {
+  karten: {
+    titel: string
+    /** Die Rechnung oder der Satz, um den es geht */
+    satz: string
+    optionen: string[]
+    richtig: number
+    /** Kurzer Tipp nach dem ersten Fehler */
+    tipp: string
+    /** Erklärung nach der richtigen Antwort (oder nach dem zweiten Fehler) */
+    erklaerung: string
+    /** Hölzchen-Figuren über den Antworten (zeige = welche Figuren, hell = bei dieser Figur leuchten die neuen Hölzchen) */
+    hoelzchen?: { form: HoelzchenForm; zeige: number[]; hell?: number }
+    strahl?: HoelzchenStrahlDaten
+  }[]
+}
+/** g z/n (g Ganze, z/n Rest) und Z/n: «unecht» = von g z/n zu Z/n, «gemischt» = von Z/n zu g z/n. frage = andere Zahlen. */
+export interface ErklaerungsUmwandelnMitmach {
+  art: 'unecht' | 'gemischt'
+  g: number
+  z: number
+  n: number
+  frage: { g: number; z: number; n: number }
+}
+/**
+ * Erklärung zum Mitmachen für «Figur legen»: Karte 1 zeigt, wie aus Figur 1 die Figur 2 wird.
+ * Karte 2: Das Kind legt die neuen Hölzchen für Figur 3. Karte 3 («Jetzt du!»): andere Folge, das Kind legt die neuen Hölzchen für die Figur `frage.n`.
+ */
+export interface ErklaerungsHoelzchenMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm; n: number }
+}
+
+/**
+ * Erklärung zum Mitmachen für «Wie viele kommen dazu?»: Das Kind tippt die neuen Hölzchen an (Figur 2 zu Figur 3),
+ * tippt auf dem Zahlenstrahl ein, wie viele dazukommen, und löst «Jetzt du!» mit einer anderen Form.
+ */
+export interface ErklaerungsHoelzchenDazuMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/**
+ * Erklärung zum Mitmachen für «Wie viele Hölzchen?»: Das Kind springt auf dem Zahlenstrahl von Figur zu Figur,
+ * dann tippt es in «Jetzt du!» die Hölzchenzahl einer weiter entfernten Figur einer anderen Form ein.
+ */
+export interface ErklaerungsHoelzchenWeiterMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für «Welche Figur?»: springen bis zur Zielzahl, dann Schritte und Figurnummer eintippen. */
+export interface ErklaerungsHoelzchenRueckMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für «Regel auswählen»: neue Hölzchen antippen, die Regel aufschreiben. */
+export interface ErklaerungsHoelzchenRegelMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für «Tabelle ausfüllen»: Figuren zählen und eintragen, das Muster erkennen. */
+export interface ErklaerungsHoelzchenTabelleMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für «Fehler in der Tabelle finden»: Schritte prüfen, die falsche Zahl suchen und verbessern. */
+export interface ErklaerungsHoelzchenFehlerMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für «Rechnung mit Lücke»: Figur in Teile zerlegen, Rechnung aufschreiben, Lücke füllen. */
+export interface ErklaerungsHoelzchenRechnungMitmach {
+  form: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für «Gleichmässig oder immer schneller?»: form = schnell wachsende Folge (Karte 1 und 2), gleich = gleichmässige Folge (Karte 2), frage.form = Folge für «Jetzt du!» */
+export interface ErklaerungsHoelzchenWachstumMitmach {
+  form: HoelzchenForm
+  gleich: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
+/** Erklärung zum Mitmachen für die Zahlenreihe: start und sprung der Beispielreihe (Karte 1 und 2), frage = Reihe für «Jetzt du!» */
+export interface ErklaerungsZahlenreiheMitmach {
+  start: number
+  sprung: number
+  frage: { start: number; sprung: number; luecke: number }
+}
+
+/** Erklärung zum Mitmachen für «Zwei Angaben»: Beispiel und «Jetzt du!». Reihe der Hölzchenzahlen von Figur 1 bis 6: start (Figur 1), z (Zuwachs), a und b (bekannte Figuren), c (gesuchte Figur) */
+export interface ErklaerungsZweiAngabenMitmach {
+  beispiel: { start: number; z: number; a: number; b: number; c: number }
+  frage: { start: number; z: number; a: number; b: number; c: number }
+}
+
+/** Erklärung zum Mitmachen für «Mias Fehler»: start (Figur 1), z (Zuwachs), n (gesuchte Figur, höchstens 6) */
+export interface ErklaerungsMiaMitmach {
+  beispiel: { start: number; z: number; n: number }
+  frage: { start: number; z: number; n: number }
+}
+
+/** Erklärung zum Mitmachen für «Zwei Folgen vergleichen»: Figur 1 und Zuwachs von Folge A und B */
+export interface ErklaerungsVergleichMitmach {
+  beispiel: { a0: number; za: number; b0: number; zb: number }
+  frage: { a0: number; za: number; b0: number; zb: number }
+}
+
+/** Erklärung zum Mitmachen für «Schachtel mit n Stiften»: beispiel (Karte 1: so viele Stifte liegen in der Schachtel), verteilen (Karte 2: k Schachteln mit je n Stiften, wie viele zusammen?), frage (Karte 3: k Schachteln, Gesamtzahl bekannt, n gesucht) */
+export interface ErklaerungsSchachtelMitmach {
+  beispiel: { n1: number }
+  verteilen: { k: number; n: number }
+  frage: { k: number; n: number }
+}
+
+/** Erklärung zum Mitmachen für «Term lesen»: k Schachteln mit n Stiften und r einzelne Stifte (Karte 1 und 2 zeigen das Beispiel, Karte 3 die Frage) */
+export interface ErklaerungsTermMitmach {
+  beispiel: { k: number; r: number }
+  frage: { k: number; r: number }
+}
+
+/** Erklärung zum Mitmachen für «Satz zu Term»: Karte 1 und 2 zeigen das Beispiel (k Schachteln, r einzelne Stifte), Karte 3 die Frage */
+export interface ErklaerungsSatzTermMitmach {
+  beispiel: { k: number; r: number }
+  frage: { k: number; r: number }
+}
+
+/** Erklärung zum Mitmachen für «Einsetzen»: Karte 1 füllt k Schachteln mit n Stiften, Karte 2 rechnet kn+r und kn−r (gleiche Schachteln), Karte 3 ist die Frage */
+export interface ErklaerungsEinsetzenMitmach {
+  eins: { k: number; n: number }
+  rechnen: { k: number; n: number; r: number }
+  frage: { k: number; n: number; r: number; minus: boolean }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -440,6 +580,34 @@ export interface ErklaerungsBruchSchreiben {
 }
 
 export interface Erklaerung {
+  /** Mitmach-Erklärung «Figur legen» (Hölzchen legen) */
+  hoelzchenMitmach?: ErklaerungsHoelzchenMitmach
+  /** Mitmach-Erklärung «Wie viele kommen dazu?» */
+  hoelzchenDazuMitmach?: ErklaerungsHoelzchenDazuMitmach
+  /** Mitmach-Erklärung «Wie viele Hölzchen?» */
+  hoelzchenWeiterMitmach?: ErklaerungsHoelzchenWeiterMitmach
+  /** Mitmach-Erklärung «Welche Figur?» */
+  hoelzchenRueckMitmach?: ErklaerungsHoelzchenRueckMitmach
+  /** Mitmach-Erklärung «Regel auswählen» */
+  hoelzchenRegelMitmach?: ErklaerungsHoelzchenRegelMitmach
+  /** Mitmach-Erklärung «Tabelle ausfüllen» */
+  hoelzchenTabelleMitmach?: ErklaerungsHoelzchenTabelleMitmach
+  /** Mitmach-Erklärung «Fehler in der Tabelle finden» */
+  hoelzchenFehlerMitmach?: ErklaerungsHoelzchenFehlerMitmach
+  /** Mitmach-Erklärung «Rechnung mit Lücke» */
+  hoelzchenRechnungMitmach?: ErklaerungsHoelzchenRechnungMitmach
+  /** Mitmach-Erklärung «Gleichmässig oder immer schneller?» */
+  hoelzchenWachstumMitmach?: ErklaerungsHoelzchenWachstumMitmach
+  /** Mitmach-Erklärung «Zahlenreihe mit Lücke» */
+  zahlenreiheMitmach?: ErklaerungsZahlenreiheMitmach
+  /** Mitmach-Erklärung «Zwei Angaben» */
+  zweiAngabenMitmach?: ErklaerungsZweiAngabenMitmach
+  miaMitmach?: ErklaerungsMiaMitmach
+  vergleichMitmach?: ErklaerungsVergleichMitmach
+  schachtelMitmach?: ErklaerungsSchachtelMitmach
+  termMitmach?: ErklaerungsTermMitmach
+  satzTermMitmach?: ErklaerungsSatzTermMitmach
+  einsetzenMitmach?: ErklaerungsEinsetzenMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
@@ -456,6 +624,10 @@ export interface Erklaerung {
   flaecheMitmach?: ErklaerungsFlaecheMitmach
   /** Mitmach-Erklärung zu Bruch durch Bruch (Wie oft passt er hinein? Kehrbruch) */
   teilenMitmach?: ErklaerungsTeilenMitmach
+  /** Mitmach-Erklärung mit Auswahlfragen (Rechenart erkennen, Punkt vor Strich, Prozent) */
+  wahlMitmach?: ErklaerungsWahlMitmach
+  /** Mitmach-Erklärung: gemischte Zahl und unechter Bruch umwandeln */
+  umwandelnMitmach?: ErklaerungsUmwandelnMitmach
   schritte: { titel: string; text: string; bild: ErklaerungsBild | null; rechnen?: ErklaerungsRechnen; vergleich?: ErklaerungsVergleich; zahlenstrahl?: ErklaerungsZahlenstrahl; menge?: ErklaerungsMenge; erweitern?: ErklaerungsErweitern; kette?: ErklaerungsKette; gleichnenner?: ErklaerungsGleichnenner; addieren?: ErklaerungsAddieren; reihe?: ErklaerungsReihe; maschine?: ErklaerungsMaschine; geschichte?: ErklaerungsGeschichte; platzhalter?: ErklaerungsPlatzhalter; reihenfolge?: ErklaerungsReihenfolge; hoelzchen?: ErklaerungsHoelzchen }[]
   /** Statt des Bildes auf der Merke-Karte: ein Vergleichsbild */
   merkeVergleich?: ErklaerungsVergleich
@@ -521,6 +693,8 @@ export interface Aufgabe {
   erklaerung: Erklaerung
   /** Kann leer sein. Mehrere Hinweise werden nacheinander gekauft. */
   hinweise: string[]
+  /** Hölzchen-Aufgaben: Zahlenstrahl, der erscheint, sobald der Hinweis mit dieser Nummer (0 beginnend) gekauft ist */
+  hinweisStrahl?: { ab: number; strahl: HoelzchenStrahlDaten }
   /** Eingabeaufgabe: Das Kind tippt Zähler und Nenner selbst (statt eine Antwort zu wählen). «antworten» enthält dann nur die richtige Lösung als Text. */
   eingabe?: AufgabeEingabe
   /** Färbe-Aufgabe: Das Kind färbt im Bild so viele Teile, wie der Zähler sagt. «antworten» enthält nur die richtige Lösung als Text. */
@@ -539,10 +713,39 @@ export interface Aufgabe {
   zahl?: AufgabeZahl
   /** Figur-legen-Aufgabe: Das Kind legt Hölzchen zur Figur n. «antworten» enthält nur die richtige Lösung als Text. */
   legen?: AufgabeLegen
+  /** Tabelle ausfüllen: Das Kind trägt die fehlenden Hölzchenzahlen in eine Tabelle ein. «antworten» enthält nur die richtige Tabelle als Text. */
+  tabelle?: AufgabeTabelle
+  /** Fehler in der Tabelle finden: Das Kind tippt die falsche Zahl an und verbessert sie. «antworten» enthält nur die richtige Zahl als Text. */
+  tabelleFehler?: AufgabeTabelleFehler
+  /** Schachteln mit Stiften als Bild (bei Auswahl-Aufgaben): Anzahl Schachteln und einzelne Stifte oberhalb */
+  schachtelBild?: { anzahl: number; lose?: number }
   /** Hölzchen-Folge, die über dem Zahlenfeld gezeigt wird (bei Zahl-Aufgaben): Das Kind sagt die Hölzchenzahl der Figur n voraus */
   folge?: AufgabeLegen
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
   ohneLevel?: boolean
+}
+
+/** Tabelle ausfüllen: eine Spalte pro Figur. Gegebene Zahlen stehen schon da, die anderen tippt das Kind. */
+export interface AufgabeTabelle {
+  figuren: number[]
+  /** Die richtigen Hölzchenzahlen pro Spalte */
+  werte: number[]
+  /** true = steht schon in der Tabelle */
+  gegeben: boolean[]
+  /** Rückmeldung pro Spalte zu typischen Fehlern, sonst «allgemein» */
+  fehler: { wert: number; text: string }[][]
+  allgemein: string[]
+}
+
+/** Fehler in der Tabelle finden: «angezeigt» ist die Tabelle mit dem Fehler, «werte» die richtige. «fehler» ist die Nummer der (ersten) falschen Spalte. */
+export interface AufgabeTabelleFehler {
+  figuren: number[]
+  werte: number[]
+  angezeigt: number[]
+  fehler: number
+  zuwachs: number
+  /** Ab der falschen Zahl ist alles um gleich viel daneben (Folgefehler): gesucht ist die erste falsche Zahl */
+  folge: boolean
 }
 
 /** Figur legen: Figur n der Folge wird aus Hölzchen gelegt. Zur Hilfe stehen die Figuren aus «zeige» oben. */
@@ -552,6 +755,10 @@ export interface AufgabeLegen {
   zeige: number[]
   /** Rückwärts: Gesucht ist die Nummer der Figur, die n Hölzchen hat (das gestrichelte Kästchen zeigt die Hölzchenzahl) */
   rueckwaerts?: boolean
+  /** Ohne gestricheltes Kästchen für die gesuchte Figur (zum Beispiel bei «Wie viele kommen dazu?») */
+  ohneGesucht?: boolean
+  /** Unter jeder gezeigten Figur steht ihre Hölzchenzahl. Die gesuchte Figur steht an ihrem Platz in der Reihe. */
+  zahlen?: boolean
 }
 
 /** Eine Zahl eintippen, mit der Lösung aus den eigenen Kursen der Lehrperson */
@@ -583,8 +790,18 @@ export interface AufgabeZahl {
   /** Rückmeldung, wenn die Zahl zu klein oder zu gross ist (nach den Einzelfällen in «fehler») */
   zuWenig?: string
   zuViel?: string
+  /** Rechnung mit Lücke: Das Eingabefeld steht zwischen «vor» und «nach» (zum Beispiel «4 + » [Feld] « ⋅ 3 = 13») */
+  rechnung?: { vor: string; nach: string }
+  /** Zahlenreihe mit gleichen Sprüngen: die ganze Reihe, die Nummer der Lücke (0 beginnt) und der Sprung. Das Bild zeigt die Karten, das Feld darunter nimmt die fehlende Zahl. */
+  reihe?: { zahlen: number[]; luecke: number; sprung: number }
+  /** Schachteln mit n Stiften: Anzahl Schachteln (alle mit «n» beschriftet) und Schild darunter wie «n = 4» */
+  schachtel?: { anzahl: number; schild?: string; stifte?: number; lose?: number }
+  /** Zwei Folgen vergleichen: Hölzchenzahlen von Folge A und B (Figur 1, 2, 3 …) und die Nummer der gesuchten Figur */
+  vergleich?: { a: number[]; b: number[]; antwort: number }
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
+  /** Term eintippen (zum Beispiel «6n+4»): Das Kind tippt einen Term statt einer Zahl. «wert» ist dann 0, «richtig» ist der Term. «fehler» der Rückmeldung zu typischen falschen Termen. */
+  term?: { richtig: string; fehler: { term: string; text: string }[] }
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */
@@ -1112,4 +1329,24 @@ export interface LektionLauf {
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean
+}
+
+/** Zahlenstrahl der Hölzchen-Folgen: von einer Figur aus «anzahl» Sprünge mit je «schritt» Hölzchen */
+export interface HoelzchenStrahlDaten {
+  /** Hölzchenzahl der Startfigur */
+  von: number
+  /** Hölzchen pro Sprung */
+  schritt: number
+  /** Nummer der Startfigur */
+  vonFigur: number
+  /** Anzahl Sprünge */
+  anzahl: number
+  /** Nur die ersten beiden Sprünge zeichnen, dann «…» bis zum Ende (verrät die Anzahl nicht) */
+  kurz?: boolean
+  /** Am Ende der Strecke fehlt die Hölzchenzahl oder die Figurnummer («?») */
+  verdeckt?: 'wert' | 'figur'
+  /** Text über den Sprüngen (sonst «+schritt») */
+  sprung?: string
+  /** false: Zwischen Start und Ende steht keine Hölzchenzahl */
+  zwischen?: boolean
 }

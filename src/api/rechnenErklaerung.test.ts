@@ -43,13 +43,40 @@ describe('Mitmach-Erklärung zu Bruch mal Zahl und Bruch geteilt durch Zahl', ()
     }
   })
   it('geteilt: Zähler durch Zahl teilbar', () => {
-    const alle = aufgabenPool.filter((a) => a.vorlage === 'teilen-ganze-bild' && a.erklaerung.rechnenMitmach)
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'teilen-ganze-bild' && a.erklaerung.rechnenMitmach && a.erklaerung.rechnenMitmach.op === 'geteilt')
     expect(alle.length).toBeGreaterThan(0)
     for (const a of alle) {
       const m = a.erklaerung.rechnenMitmach!
       for (const x of [m, m.frage]) {
         expect(x.a % x.b).toBe(0)
         expect(x.a).toBeLessThan(x.n)
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung zu Zähler 1 geteilt durch Zahl und ungleiche Nenner', () => {
+  it('schnitt: Zähler 1, kleine Zahlen', () => {
+    const alle = aufgabenPool.filter((a) => a.erklaerung.rechnenMitmach?.op === 'schnitt')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const m = a.erklaerung.rechnenMitmach!
+      for (const x of [m, m.frage]) {
+        expect(x.a).toBe(1)
+        expect(x.b).toBeGreaterThanOrEqual(2)
+        expect(x.n * x.b).toBeLessThanOrEqual(18)
+      }
+    }
+  })
+  it('ungleiche Nenner: drei Karten, richtige Antwort vorhanden', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage?.startsWith('teilen-bruch') && a.erklaerung.wahlMitmach)
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const k = a.erklaerung.wahlMitmach!.karten
+      expect(k).toHaveLength(3)
+      for (const c of k) {
+        expect(new Set(c.optionen).size).toBe(c.optionen.length)
+        expect(c.optionen[c.richtig]).toBeTruthy()
       }
     }
   })
@@ -79,12 +106,150 @@ describe('Mitmach-Erklärung zu Bruch durch Bruch', () => {
       const alle = aufgabenPool.filter((a) => a.vorlage === v)
       expect(alle.length, v).toBeGreaterThan(0)
       for (const a of alle) {
+        if (a.erklaerung.wahlMitmach) continue
         const m = a.erklaerung.teilenMitmach!
         for (const x of [m, m.frage]) {
           expect(x.b).toBeGreaterThanOrEqual(2)
           expect(x.a % x.b).toBe(0)
           expect(x.a).toBeLessThan(x.n)
           expect(x.n).toBeLessThanOrEqual(9)
+        }
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung mit Auswahlfragen (Level 7)', () => {
+  it('Rechenart erkennen, Punkt vor Strich und Prozent haben drei gültige Karten', () => {
+    for (const v of ['rechenart-erkennen', 'mehrere-rechnungen', 'bruch-dezimal-prozent']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k.length, a.id).toBe(3)
+        for (const x of k) {
+          expect(x.optionen.length).toBeGreaterThanOrEqual(3)
+          expect(x.richtig).toBeGreaterThanOrEqual(0)
+          expect(x.richtig).toBeLessThan(x.optionen.length)
+          expect(new Set(x.optionen).size).toBe(x.optionen.length)
+        }
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung gemischte Zahl und unechter Bruch', () => {
+  it('beide Vorlagen: kleine gültige Zahlen', () => {
+    for (const [v, art] of [['gemischte-unechte', 'unecht'], ['unechte-gemischte', 'gemischt']] as const) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const m = a.erklaerung.umwandelnMitmach!
+        expect(m.art).toBe(art)
+        for (const x of [m, m.frage]) {
+          expect(x.g).toBeGreaterThanOrEqual(1)
+          expect(x.g).toBeLessThanOrEqual(3)
+          expect(x.z).toBeGreaterThanOrEqual(1)
+          expect(x.z).toBeLessThan(x.n)
+          expect(x.n).toBeLessThanOrEqual(6)
+        }
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung mit Auswahlfragen: restliche Level-7-Vorlagen', () => {
+  it('gemischte Zahlen rechnen, Textaufgabe, Gleichung, Fehler finden', () => {
+    for (const v of ['gemischte-rechnen', 'textaufgabe', 'gleichung-brueche', 'fehler-finden']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k.length, a.id).toBe(3)
+        for (const x of k) {
+          expect(x.optionen.length).toBe(3)
+          expect(x.richtig).toBeLessThan(3)
+          expect(new Set(x.optionen).size).toBe(3)
+        }
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung mit Auswahlfragen: Level 4', () => {
+  it('alle fünf Vorlagen haben drei gültige Karten', () => {
+    for (const v of ['gleichen-nenner', 'gleichnennerig-eingabe', 'bruch-vergleichen-verschieden', 'bruch-ordnen-verschieden', 'zahlenstrahl-anderer-nenner']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k.length, a.id).toBe(3)
+        for (const x of k) {
+          expect(x.richtig).toBeLessThan(x.optionen.length)
+          expect(new Set(x.optionen).size).toBe(x.optionen.length)
+        }
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung zu Brüche sagen und schreiben', () => {
+  it('jede Aufgabe hat drei Karten mit gültiger Antwort', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-sprechen')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const k = a.erklaerung.wahlMitmach!.karten
+      expect(k).toHaveLength(3)
+      for (const c of k) {
+        expect(new Set(c.optionen).size).toBe(c.optionen.length)
+        expect(c.optionen[c.richtig]).toBeTruthy()
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung zu Kleiner oder grösser als die Hälfte', () => {
+  it('drei Karten, gültige Antworten', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-haelfte')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      const k = a.erklaerung.wahlMitmach!.karten
+      expect(k).toHaveLength(3)
+      for (const c of k) {
+        expect(new Set(c.optionen).size).toBe(c.optionen.length)
+        expect(c.optionen[c.richtig]).toBeTruthy()
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung zum Ordnen mit der Hälfte', () => {
+  it('Hälfte und gemischt: drei Karten; gleicher Nenner/Zähler behalten ihre Erklärung', () => {
+    const alle = aufgabenPool.filter((a) => a.vorlage === 'bruch-ordnen')
+    expect(alle.length).toBeGreaterThan(0)
+    for (const a of alle) {
+      if (a.id.startsWith('bruch-ordnen-haelfte') || a.id.startsWith('bruch-ordnen-gemischt')) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k).toHaveLength(3)
+        for (const c of k) expect(c.optionen[c.richtig]).toBeTruthy()
+      } else {
+        expect(a.erklaerung.mitmachVergleich).toBeTruthy()
+      }
+    }
+  })
+})
+
+describe('Mitmach-Erklärung zu Verschieden rechnen und Ergebnis kürzen', () => {
+  it('drei Karten, gültige Antworten', () => {
+    for (const v of ['verschieden-rechnen', 'ergebnis-kuerzen']) {
+      const alle = aufgabenPool.filter((a) => a.vorlage === v)
+      expect(alle.length, v).toBeGreaterThan(0)
+      for (const a of alle) {
+        const k = a.erklaerung.wahlMitmach!.karten
+        expect(k).toHaveLength(3)
+        for (const c of k) {
+          expect(new Set(c.optionen).size).toBe(c.optionen.length)
+          expect(c.optionen[c.richtig]).toBeTruthy()
         }
       }
     }

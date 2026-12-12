@@ -64,14 +64,13 @@ export function lektionenVon(thema: Thema): Lektion[] {
   return LEKTIONEN.filter((l) => l.fachId === thema.fachId && l.themaId === thema.id)
 }
 
-/** Die Spalten eines Themas: Solo (gehört zu keiner Lektion, steht darum zuerst), dann pro Lektion Niveau, Check-In, eine Grundlage pro Lernziel, Lernkontrolle */
+/** Die Spalten eines Themas: Solo (gehört zu keiner Lektion, steht darum zuerst), dann pro Lektion Niveau, eine Grundlage pro Lernziel, Lernkontrolle */
 export function rasterThema(thema: Thema): RasterThema {
   const lektionen = lektionenVon(thema).map((lektion) => {
     /* Grundlagen: jedes Lernziel, das in irgendeinem Niveau eine Grundlage hat (in der Reihenfolge der Lektion) */
     const mitGrundlage = lektion.lernziele.filter((lz) => NIVEAUS.some((n) => lektion.niveaus[n.id].lernziele.includes(lz) && hatGrundlage(lz, n.id)))
     const spalten: RasterSpalte[] = [
       { art: 'niveau', lektion },
-      { art: 'checkin', lektion },
       ...mitGrundlage.map((lz, i) => ({ art: 'grundlage' as const, lektion, lernziel: lz, name: lernzielName(lz), nr: i + 1 })),
       { art: 'kontrolle', lektion },
     ]
@@ -86,7 +85,7 @@ export type ZellArt =
   | 'leer'
   /** Gehört beim Niveau dieses Kindes nicht dazu («–») */
   | 'nichtDabei'
-  /** Ohne Bewertung (Niveau, Check-In, Grundlagen) */
+  /** Ohne Bewertung (Niveau, Grundlagen) */
   | 'neutral'
   /** Alles richtig (grün) */
   | 'gut'
@@ -126,7 +125,7 @@ const wann = (iso: string | null | undefined) => (iso ? ` · ${vorTagenText(iso)
 export function zelleVon(spalte: RasterSpalte, kindId: string, name: string, d: RasterDaten): Zelle {
   if (spalte.art === 'solo') {
     const s = d.solo.find((z) => z.schuelerId === kindId && z.thema === spalte.thema.id)
-    const ort = `Solo «${spalte.thema.name}»`
+    const ort = `Üben «${spalte.thema.name}»`
     if (!s) return { art: 'leer', haupt: '', satz: `${name}: ${ort} noch nicht gespielt.` }
     const stufe = Math.min(7, s.sterne + 1)
     if (s.stern) {

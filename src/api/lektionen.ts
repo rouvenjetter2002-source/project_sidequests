@@ -23,27 +23,27 @@ const lektion = (id: string, name: string, beschreibung: string, ziele: Record<N
 })
 
 const [weiter, term, x, proportional, quadratisch, strecken, summen, klammern, rechteck, teilbarkeit] = [
-  'tv-figurenfolgen-weiter', 'tv-figurenfolgen-term', 'tv-terme-x', 'tv-proportional', 'tv-quadratisch',
-  'tv-strecken', 'tv-summen-vereinfachen', 'tv-klammern', 'tv-rechteck', 'tv-teilbarkeit',
+  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-3-1', 'tv-6-1',
+  'tv-4-3', 'tv-4-2', 'tv-5-1', 'tv-5-2', 'tv-7-1',
 ]
 
 export const LEKTIONEN: Lektion[] = [
-  lektion('m6-1-figurenfolgen-terme', 'Figurenfolgen und Terme', 'Du setzt Figurenfolgen fort, beschreibst sie mit einem Term und findest Terme mit x.', {
+  lektion('m6-1-figurenfolgen-terme', 'Muster und Terme', 'Du baust Hölzchenreihen weiter, findest die Regel dahinter und schreibst sie als Term.', {
     leicht: [weiter, term],
     mittel: [weiter, term, x],
     schwer: [weiter, term, x],
   }),
-  lektion('m6-2-wachsende-muster', 'Wachsende Muster', 'Du erkennst proportionale Situationen und untersuchst Figurenfolgen, die quadratisch wachsen.', {
+  lektion('m6-2-wachsende-muster', 'Muster, die weiterwachsen', 'Du findest Hölzchenzahlen weit hinten in einer Reihe und untersuchst Muster, die schneller wachsen.', {
     leicht: [proportional],
     mittel: [proportional, quadratisch],
     schwer: [proportional, quadratisch],
   }),
-  lektion('m6-3-summen-klammern', 'Summen und Klammern', 'Du stellst Summen mit Variablen auf Strecken dar, vereinfachst sie und löst Klammern auf.', {
+  lektion('m6-3-summen-klammern', 'Terme umformen', 'Du beschreibst Strecken mit Buchstaben, fasst Terme zusammen und löst Klammern auf.', {
     leicht: [strecken, summen],
     mittel: [strecken, summen, klammern],
     schwer: [strecken, summen, klammern],
   }),
-  lektion('m6-4-produkte-teilbarkeit', 'Produkte und Teilbarkeit', 'Du stellst Produkte als Rechtecke dar und begründest mit Termen, wann etwas teilbar ist.', {
+  lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
     mittel: [rechteck, teilbarkeit],
     schwer: [rechteck, teilbarkeit],
