@@ -80,6 +80,7 @@ export const KATALOG: Gegenstand[] = [
   { id: 'hintergrund-strand', kategorie: 'hintergrund', name: 'Strand', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Türkisfarbenes Wasser und Palmen am Strand.' },
   { id: 'hintergrund-wiese', kategorie: 'hintergrund', name: 'Blumenwiese', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Eine bunte Wiese mit Blumen und einem See.' },
   { id: 'hintergrund-weltraum', kategorie: 'hintergrund', name: 'Weltraum', seltenheit: 'episch', quelle: 'shop', text: 'Die Erde und der Mond bei Nacht.' },
+  { id: 'hintergrund-galaxie', kategorie: 'hintergrund', name: 'Galaxie', seltenheit: 'legendaer', quelle: 'shop', text: 'Eine leuchtende Spirale aus Sternen und Farben.' },
   { id: 'hintergrund-alpen', kategorie: 'hintergrund', name: 'Alpen', seltenheit: 'selten', quelle: 'shop', text: 'Ein Wasserfall stürzt durch die Berge.' },
   basis('rahmen-keiner', 'rahmen', 'Kein Rahmen', 'Die Karte hat keinen Rahmen.'),
   { id: 'rahmen-glas', kategorie: 'rahmen', name: 'Glasrand', seltenheit: 'selten', quelle: 'shop', text: 'Die ganze Karte wirkt wie unter Glas.' },
