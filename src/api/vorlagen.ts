@@ -7093,7 +7093,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ding = 'Stifte'
   const satz = (d: string) => `Das n ist die Zahl der ${d} in einer Schachtel.`
   /** Eine Aufgabe, die nach der Gesamtzahl fragt (n ist gegeben): k Schachteln und r einzelne Stifte */
-  const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, einleitung: string, v: number) => {
+  const gesamtFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, einleitung: string, v: number, bild = true) => {
     const wert = k * n + r
     const einzeln = r > 0 ? ` und ${r} einzelne${r === 1 ? 'r' : ''} Stift${r === 1 ? '' : 'e'}` : ''
     const wo = k === 1 && r === 0 ? 'in der Schachtel' : 'zusammen'
@@ -7106,7 +7106,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: `${satz(ding)} ${einleitung} n = ${n}. ${stehen}${einzeln}. Wie viele Stifte sind es ${wo}?`,
       etikett: 'Stifte:',
-      schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(r > 0 ? { lose: r } : {}) },
+      ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(r > 0 ? { lose: r } : {}) } } : {}),
       wert,
       fehler: [
         ...(r > 0 ? [{ wert: k * n, text: `Das sind nur die Stifte in den Schachteln. Die ${r} einzelnen kommen dazu.` }] : []),
@@ -7125,9 +7125,9 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }))
   }
   /** Eine Aufgabe, die nach n fragt (die Gesamtzahl ist gegeben): k Schachteln und r einzelne Stifte */
-  const nFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number) => {
+  const nFrage = (id: string, schw: Schwierigkeit, k: number, r: number, n: number, v: number, bild = true) => {
     const gesamt = k * n + r
-    const einzeln = r > 0 ? ` und ${r} einzelne Stifte` : ''
+    const einzeln = r > 0 ? (r === 1 ? ' und 1 einzelner Stift' : ` und ${r} einzelne Stifte`) : ''
     ergebnis.push(schwerZahl({
       id,
       vorlage: 'schachtel',
@@ -7136,7 +7136,7 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       stufe,
       frage: `${satz(ding)} Hier stehen ${k} Schachteln${einzeln}. Zusammen sind es ${gesamt} Stifte. Wie gross ist n?`,
       etikett: 'n =',
-      schachtel: { anzahl: k, ...(r > 0 ? { lose: r } : { lose: gesamt }) },
+      ...(bild ? { schachtel: { anzahl: k, ...(r > 0 ? { lose: r } : { lose: gesamt }) } } : {}),
       wert: n,
       fehler: [
         ...(r > 0 ? [{ wert: Math.floor(gesamt / k), text: `Zuerst die ${r} einzelnen Stifte abziehen. Sie liegen nicht in den Schachteln.` }] : []),
@@ -7152,26 +7152,100 @@ export function schachtelAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     }))
   }
   const gilt = ['Hier gilt', 'Heute gilt', 'Jetzt gilt']
-  // leicht: 1 Schachtel (3 Formulierungen), 2 Schachteln
-  for (let n = 2; n <= 9; n++) {
-    gilt.forEach((wort, t) => gesamtFrage(`schachtel-leicht-1-${n}-${t + 1}`, 1, 1, 0, n, wort, n + t))
-    gesamtFrage(`schachtel-leicht-2-${n}`, 1, 2, 0, n, gilt[n % 3], n)
-  }
-  // mittel: 3 oder 4 Schachteln mit gegebenem n; Gesamtzahl gegeben, n gesucht
-  for (const k of [3, 4]) for (let n = 2; n <= 8; n++) gesamtFrage(`schachtel-mittel-${k}-${n}`, 2, k, 0, n, gilt[(n + k) % 3], k + n)
-  for (let k = 2; k <= 5; k++) for (let n = 2; n <= 9; n++) if (k * n <= 30) nFrage(`schachtel-mittel-n-${k}-${n}`, 2, k, 0, n, k + n)
-  // schwer: Schachteln und einzelne Stifte
+  const namen = ['Lena', 'Tim', 'Mia', 'Ben', 'Sara', 'Noah']
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  /** Jede Aufgabe wird nur genommen, wenn sie in den Zahlenbereich passt (Ergebnis höchstens 99) */
   let z = 0
-  for (const k of [2, 3, 4]) for (const r of [1, 2, 3]) for (let n = 3; n <= 8; n++) {
-    z++
-    if (z % 2) continue
-    gesamtFrage(`schachtel-schwer-${k}-${r}-${n}`, 3, k, r, n, gilt[(n + r) % 3], k + n + r)
-  }
-  z = 0
-  for (const k of [2, 3, 4]) for (const r of [2, 3, 4, 5]) for (let n = 3; n <= 8; n++) {
+  // leicht: mit Bild, grössere Zahlen: Schachteln und einzelne Stifte, n gegeben
+  for (let k = 2; k <= 5; k++) for (let r = 1; r <= 5; r++) for (let n = 6; n <= 10; n++) {
     z++
     if (z % 3) continue
-    nFrage(`schachtel-schwer-n-${k}-${r}-${n}`, 3, k, r, n, k + r + n)
+    gesamtFrage(`schachtel-leicht-${k}-${r}-${n}`, 1, k, r, n, gilt[(n + r) % 3], k + n + r)
+  }
+  // mittel: ohne Bild. Gesamtzahl gegeben, n gesucht (mit einzelnen Stiften), und grosse Gesamtzahlen
+  z = 0
+  for (let k = 3; k <= 8; k++) for (let r = 1; r <= 9; r++) for (let n = 6; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 5) continue
+    nFrage(`schachtel-mittel-n-${k}-${r}-${n}`, 2, k, r, n, k + r + n, false)
+  }
+  z = 0
+  for (let k = 4; k <= 9; k++) for (let r = 0; r <= 9; r++) for (let n = 7; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 6) continue
+    gesamtFrage(`schachtel-mittel-${k}-${r}-${n}`, 2, k, r, n, gilt[(n + k) % 3], k + r + n, false)
+  }
+  // schwer: ohne Bild. (a) Stifte werden verschenkt, (b) grosse Zahlen rückwärts, (c) Auswahl «Welche Aussage stimmt?»
+  z = 0
+  for (let k = 5; k <= 9; k++) for (let w = 3; w <= 9; w++) for (let n = 10; n <= 15; n++) {
+    if (k * n > 99) continue
+    z++
+    if (z % 4) continue
+    const name = namen[(k + w) % namen.length]
+    const wert = k * n - w
+    ergebnis.push(schwerZahl({
+      id: `schachtel-schwer-weg-${k}-${w}-${n}`,
+      vorlage: 'schachtel',
+      schw: 3,
+      themaId,
+      stufe,
+      frage: `${satz(ding)} ${name} hat ${k} Schachteln mit je n = ${n} Stiften. Davon werden ${w} Stifte verschenkt. Wie viele Stifte bleiben?`,
+      etikett: 'Stifte:',
+      wert,
+      fehler: [
+        { wert: k * n + w, text: `Verschenkte Stifte werden abgezogen: − ${w}.` },
+        { wert: k * n, text: `Die ${w} verschenkten Stifte sind noch nicht abgezogen.` },
+        { wert: n - w, text: `Es sind ${k} Schachteln. Rechne zuerst ${k} ⋅ ${n}.` },
+        { wert: k + n - w, text: `Rechne ${k} ⋅ ${n}: ${k} Schachteln mit je ${n} Stiften.` },
+      ],
+      weg: `${k} ⋅ ${n} = ${k * n} Stifte. Davon ${w} verschenkt: ${k * n} − ${w} = ${wert}.`,
+      hinweise: [`Wie viele Stifte liegen am Anfang in den ${k} Schachteln?`, `Zuerst ${k} ⋅ ${n}.`, `Davon ziehst du ${w} ab.`],
+      erklaerung: erklaerung(k + w + n),
+    }))
+  }
+  z = 0
+  for (let k = 5; k <= 9; k++) for (let r = 3; r <= 9; r++) for (let n = 10; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 4) continue
+    nFrage(`schachtel-schwer-n-${k}-${r}-${n}`, 3, k, r, n, k + r + n, false)
+  }
+  z = 0
+  for (let k = 4; k <= 9; k++) for (let r = 0; r <= 8; r += 2) for (let n = 7; n <= 15; n++) {
+    if (k * n + r > 99) continue
+    z++
+    if (z % 3) continue
+    const gesamt = k * n + r
+    const einzeln = r > 0 ? ` und ${r} einzelnen Stiften` : ''
+    const richtig = { text: `n = ${n}`, feedback: r > 0 ? `${gesamt} − ${r} = ${gesamt - r}, und ${gesamt - r} : ${k} = ${n}.` : `${gesamt} : ${k} = ${n}.` }
+    const kandidaten = [
+      { wert: gesamt - r, text: 'Die Stifte müssen noch auf die Schachteln verteilt werden: durch ' + k + ' teilen.' },
+      { wert: r > 0 ? Math.floor(gesamt / k) : gesamt + k, text: r > 0 ? `Zuerst die ${r} einzelnen Stifte abziehen, dann teilen.` : 'Die Stifte werden nicht mehr, sie werden verteilt.' },
+      { wert: k, text: `${k} ist die Zahl der Schachteln, nicht der Stifte in einer.` },
+      { wert: (gesamt - r) * k, text: 'Die Stifte werden verteilt, nicht vervielfacht. Teile durch ' + k + '.' },
+      { wert: n + 1, text: `Probe: ${k} ⋅ ${n + 1}${r > 0 ? ` + ${r}` : ''} ist nicht ${gesamt}.` },
+      { wert: n - 1, text: `Probe: ${k} ⋅ ${n - 1}${r > 0 ? ` + ${r}` : ''} ist nicht ${gesamt}.` },
+    ].filter((c, i, l) => c.wert !== n && c.wert > 0 && l.findIndex((d) => d.wert === c.wert) === i).slice(0, 4)
+    const optionen = [richtig, ...kandidaten.map((c) => ({ text: `n = ${c.wert}`, feedback: c.text }))]
+    const gemischt = dreh(optionen, (k + r + n) % optionen.length)
+    ergebnis.push({
+      id: `schachtel-schwer-wahl-${k}-${r}-${n}`,
+      vorlage: 'schachtel',
+      schwierigkeit: 3,
+      themaId,
+      stufe,
+      frage: `${satz(ding)} In ${k} gleich vollen Schachteln${einzeln} liegen zusammen ${gesamt} Stifte. Welche Aussage stimmt?`,
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((a) => a === richtig),
+      mischen: false,
+      hinweise: r > 0
+        ? [`Die ${r} einzelnen Stifte liegen nicht in den Schachteln.`, `Ziehe zuerst ab: ${gesamt} − ${r}.`, `Verteile den Rest auf ${k} Schachteln.`]
+        : [`In jeder der ${k} Schachteln liegen gleich viele Stifte.`, `Verteile die ${gesamt} Stifte auf ${k} Schachteln.`, `Rechne ${gesamt} : ${k}.`],
+      erklaerung: erklaerung(k + r + n),
+    })
   }
   return ergebnis
 }

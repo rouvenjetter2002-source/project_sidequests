@@ -39,7 +39,7 @@ const props = withDefaults(defineProps<{
 const clipId = `sb-oberhalb-${naechsteBildNummer()}`
 const K = computed(() => Math.max(1, Math.min(props.anzahl, 6)))
 const B = 200
-const S = 14
+const S = computed(() => (props.stifte > 9 ? 12 : 14))
 const PRO_REIHE = 12
 const farben = ['a', 'b', 'c', 'd', 'e']
 const nLose = computed(() => (props.verteilen ? K.value * props.stifte : props.lose))
@@ -71,7 +71,7 @@ const imKasten = computed(() => {
     const g = j * K.value + b
     l.push({
       key: `${b}-${j}`,
-      box: { x: cx(b) + (j - (props.stifte - 1) / 2) * S, y: band.value + 60 },
+      box: { x: cx(b) + (j - (props.stifte - 1) / 2) * S.value, y: band.value + 60 },
       lose: props.verteilen ? losePos(g) : { x: 0, y: 0 },
       wait: props.gefuellt !== undefined || props.weg > 0 ? j * 0.1 : g * 0.12,
       farbe: farben[j % farben.length],
