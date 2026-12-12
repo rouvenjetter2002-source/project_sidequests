@@ -67,3 +67,29 @@ describe('Falsche Auswahl-Antworten verraten die richtige nicht', () => {
     })
   }
 })
+
+/** Dieselben Regeln für den ganzen Pool «Terme und Variablen» (Level 1 bis 3) */
+import { aufgabenPool } from './dummyAufgaben'
+describe('Ganzer Pool Terme (Level 1 bis 3)', () => {
+  const alle = aufgabenPool.filter((a) => a.themaId === 'm6' && (a.stufe ?? 0) <= 3)
+  it('Rückmeldung nach dem ersten Fehler enthält keine Lösungsrechnung', () => {
+    const schlecht: string[] = []
+    for (const a of alle) {
+      const z = a.zahl
+      if (!z || z.wert <= 0) continue
+      const texte = [...(z.fehler ?? []).map((f) => f.text), z.zuWenig, z.zuViel, z.rueck?.sonst].filter(Boolean) as string[]
+      for (const t of texte) if (new RegExp(`=\\s*${z.wert}(?!\\d)`).test(t) || (z.weg && t === z.weg)) schlecht.push(`${a.id}: ${t}`)
+    }
+    expect(schlecht.slice(0, 8)).toEqual([])
+  })
+  it('Falsche Auswahl-Antworten nennen die richtige nicht', () => {
+    const schlecht: string[] = []
+    for (const a of alle) {
+      if (a.zahl || a.antworten.length < 3) continue
+      const r = a.antworten[a.richtig]?.text
+      if (!r || r.length < 4) continue
+      a.antworten.forEach((x, i) => { if (i !== a.richtig && x.feedback && normalize(x.feedback).includes(normalize(r))) schlecht.push(`${a.id}: ${x.feedback}`) })
+    }
+    expect(schlecht.slice(0, 8)).toEqual([])
+  })
+})

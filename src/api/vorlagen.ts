@@ -6305,12 +6305,12 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
       const weg = `Figur ${letzte} hat ${H(letzte)} Hölzchen. Bis ${ist} fehlen ${diff} Hölzchen: ${ist} − ${H(letzte)} = ${diff}. Bei jedem Schritt kommen ${z} dazu: ${diff} : ${z} = ${schritte}. Zähle die Schritte zu ${letzte}: ${letzte} + ${schritte} = ${n}.`
       const fehler: { wert: number; text: string }[] = [
         { wert: ist, text: 'Das ist die Zahl der Hölzchen. Gesucht ist die Nummer der Figur.' },
-        { wert: schritte, text: `Das sind die Schritte nach Figur ${letzte}. Zähle die ${letzte} dazu: ${letzte} + ${schritte} = ${n}.` },
+        { wert: schritte, text: `Das sind die Schritte nach Figur ${letzte}. Gesucht ist die Nummer der Figur, nicht die Zahl der Schritte.` },
       ]
       if (hoelzchenStart(form) > 0) fehler.push({ wert: Math.round(ist / z), text: `Figur 1 hat schon ${H(1)} Hölzchen, nicht nur ${z}. Rechne von Figur ${letzte} aus weiter.` })
       fehler.push(
-        { wert: n - 1, text: `Prüfe nach: Figur ${n - 1} hat ${H(n - 1)} Hölzchen, Figur ${n} hat ${ist}.` },
-        { wert: n + 1, text: `Prüfe nach: Figur ${n + 1} hat ${H(n + 1)} Hölzchen, nicht ${ist}.` },
+        { wert: n - 1, text: `Figur ${n - 1} hat ${H(n - 1)} Hölzchen, nicht ${ist}. Gesucht ist eine spätere Figur.` },
+        { wert: n + 1, text: `Figur ${n + 1} hat ${H(n + 1)} Hölzchen, nicht ${ist}. Gesucht ist eine frühere Figur.` },
       )
       const einmalig = fehler.filter((f, i) => f.wert !== n && fehler.findIndex((g) => g.wert === f.wert) === i)
       const mini = andere[form]
@@ -6510,7 +6510,7 @@ export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       const nachrechnen = `Setze deine Zahl ein und rechne nach: Kommt ${ziel} heraus?`
       const fehler: { wert: number; text: string }[] = [{ wert: ziel, text: 'Das ist das Ergebnis. Gesucht ist die Zahl in der Lücke.' }]
       if (sorte === 'A') fehler.push(
-        { wert: n, text: `Das ist die Nummer der Figur. Von Figur 1 bis Figur ${n} sind es ${s} Schritte.` },
+        { wert: n, text: 'Das ist die Nummer der Figur. Gesucht ist die Zahl der Schritte.' },
         { wert: z, text: `Der Sprung ${z} steht schon da. Gesucht ist, wie oft er dazukommt.` },
         { wert: s * z, text: `Das sind die neuen Hölzchen zusammen. In die Lücke gehört nur die Zahl der Schritte.` },
       )
@@ -6683,6 +6683,11 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       const davor = H(von) - H(von - 1)
       const erster = spruenge[0]
       const nachrechnen = gezeigt
+        ? `Figur ${nach} hat ${H(nach)} Hölzchen, Figur ${von} hat ${H(von)}. Rechne den Unterschied aus.`
+        : schnell
+          ? `Die Sprünge sind ${liste}. Jeder Sprung ist ${spruenge[1] - spruenge[0]} grösser als der davor.`
+          : `Die Sprünge sind ${liste}. Es kommt immer gleich viel dazu.`
+      const loesung = gezeigt
         ? `Figur ${nach} hat ${H(nach)} Hölzchen, Figur ${von} hat ${H(von)}. Der Unterschied ist ${wert}.`
         : schnell
           ? `Die Sprünge sind ${liste}. Jeder Sprung ist ${spruenge[1] - spruenge[0]} grösser als der davor. Der nächste ist ${wert}.`
@@ -6705,7 +6710,7 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         stufe,
         frage: `Wie viele Hölzchen kommen von Figur ${von} zu Figur ${nach} dazu?`,
         bild: null,
-        antworten: [{ text: String(wert), feedback: nachrechnen }],
+        antworten: [{ text: String(wert), feedback: loesung }],
         richtig: 0,
         mischen: false,
         folge: { form, n: 0, zeige, ohneGesucht: true },
@@ -6715,7 +6720,7 @@ export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[
           nenner: -1,
           restZahl: -1,
           stellen: 2,
-          weg: nachrechnen,
+          weg: loesung,
           etikett: 'Dazu:',
           rueck: { gesamt: '', nenner: '', rest: '', sonst: nachrechnen },
           zuWenig: nachrechnen,
@@ -6821,6 +6826,7 @@ export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     varianten.forEach(({ a, b, c, schw }, v) => {
       const schritte = b - a
       const diff = H(b) - H(a)
+ - H(a)
       const rechnung = c > a ? `${H(a)} + ${c - a} ⋅ ${z} = ${H(c)}` : `${H(a)} − ${a - c} ⋅ ${z} = ${H(c)}`
       ergebnis.push(schwerZahl({
         id: `zwei-angaben-${form}-${v + 1}`,
@@ -6975,10 +6981,10 @@ export function folgenVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgab
       wert: n,
       fehler: [
         { wert: n - 1, text: gleich === n - 1 ? `Bei Figur ${n - 1} haben beide gleich viele Hölzchen (${A(n - 1)}). Gesucht ist die erste Figur, bei der B mehr hat.` : `Bei Figur ${n - 1} hat A noch mehr: A ${A(n - 1)}, B ${B(n - 1)}.` },
-        { wert: n + 1, text: `Schon bei Figur ${n} hat B mehr: B ${B(n)}, A ${A(n)}.` },
+        { wert: n + 1, text: 'Prüfe eine Figur früher: Hat B dort schon mehr Hölzchen als A?' },
         { wert: a0 - b0, text: `${a0 - b0} ist der Unterschied bei Figur 1. Gesucht ist die Nummer der Figur.` },
         { wert: zb - za, text: `${zb - za} ist, um wie viel B pro Figur mehr aufholt. Gesucht ist die Nummer der Figur.` },
-        { wert: B(n), text: `${B(n)} ist die Hölzchenzahl von B bei Figur ${n}. Gesucht ist die Nummer der Figur.` },
+        { wert: B(n), text: `${B(n)} ist die Hölzchenzahl von B an dieser Stelle. Gesucht ist die Nummer der Figur.` },
       ],
       weg: `Figur ${n}: B hat ${B(n)} Hölzchen, A hat ${A(n)}. Eine Figur früher hat B noch nicht mehr.`,
       hinweise: [
