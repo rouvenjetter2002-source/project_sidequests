@@ -24,7 +24,7 @@ const START = computed(() => [2, 3, 2][schritt.value])
 const ziel = computed(() => [2, 3, 3][schritt.value])
 const striche = computed(() => ziel.value + 1)
 const SPR = computed(() => (striche.value <= 3 ? 190 : 145))
-const SY = 270
+const SY = 240
 const x = (i: number) => 260 - ((striche.value - 1) * SPR.value) / 2 + i * SPR.value
 const bogen = (i: number) => `M ${x(i)} ${SY - 8} Q ${(x(i) + x(i + 1)) / 2} ${SY - 80} ${x(i + 1)} ${SY - 9}`
 const figurNr = (i: number) => START.value + i
@@ -95,8 +95,8 @@ const figurBreiten = computed(() => {
   const m = Array.from({ length: n }, (_, i) => hoelzchenMasse(form.value, figurNr(i)))
   const b = m.map((v) => v.b * 64 + 36)
   const h = m.map((v) => v.h * 64 + 36)
-  const zellB = boxB.value * (SPR.value / 520) * 0.92
-  const zellH = boxB.value * (360 / 520) * 0.44
+  const zellB = boxB.value * (SPR.value / 520) * 0.98
+  const zellH = boxB.value * (330 / 520) * 0.46
   const sk = Math.min(...b.map((v, i) => Math.min(zellB / v, zellH / h[i])))
   return b.map((v) => Math.round(v * sk))
 })
@@ -172,7 +172,7 @@ function weiter() {
       <div class="er__buehne">
         <div class="strahlfeld">
           <div class="strahlbox">
-            <svg class="strahl" viewBox="0 0 520 360" role="img" aria-hidden="true">
+            <svg class="strahl" viewBox="0 0 520 330" role="img" aria-hidden="true">
               <defs>
                 <marker id="hr-pfeil" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="pfeil" /></marker>
               </defs>
@@ -202,7 +202,7 @@ function weiter() {
               <HoelzchenFigur v-if="figurSichtbar(i)" class="fig-rein" :form="form" :figur="figurNr(i)" :breite="figurBreiten[i]" :neu-fig="i > 0 ? figurNr(i) : undefined" :neu-sichtbar="lauf && lauf.idx === i ? lauf.sticks : undefined" :animiert="i > 0" />
             </div>
 
-            <input v-if="schritt === 2 && stand.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[0]" aria-label="Welche Figur hat so viele Hölzchen?" :style="{ left: `${(x(ziel) / 520) * 100}%`, top: `${((SY - 52) / 360) * 100}%` }" @input="nurZiffern($event, 0)" @keydown.enter.prevent="pruefen" />
+            <input v-if="schritt === 2 && stand.fertig === 'offen'" class="eingabe eingabe--strahl" :class="{ 'eingabe--falsch': stand.fehler > 0 }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="eingabe[0]" aria-label="Welche Figur hat so viele Hölzchen?" :style="{ left: `${(x(ziel) / 520) * 100}%`, top: `${((SY - 52) / 330) * 100}%` }" @input="nurZiffern($event, 0)" @keydown.enter.prevent="pruefen" />
           </div>
           <button v-if="schritt < 2" type="button" class="pruefen sprung" :disabled="busy || erreicht >= ziel" @click="springen">+{{ z }}</button>
           <button v-else-if="stand.fertig === 'offen'" type="button" class="pruefen" :disabled="eingabe.some((e) => e === '')" @click="pruefen">Prüfen</button>
@@ -252,9 +252,9 @@ function weiter() {
 .feld { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 700; color: var(--aufg-frage-text); }
 .ende--ziel { fill: var(--aufg-gold-text); }
 .strahlfeld { width: min(680px, 100%); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
-.strahlbox { position: relative; width: min(620px, 100%); aspect-ratio: 520 / 360; }
+.strahlbox { position: relative; width: min(620px, 100%); aspect-ratio: 520 / 330; }
 .strahl { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.strahl__figur { position: absolute; top: 0; height: 47%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
+.strahl__figur { position: absolute; top: 0; height: 46%; translate: -50% 0; display: flex; align-items: flex-end; justify-content: center; }
 .fig-rein { animation: fig-rein 0.4s ease-out both; }
 .hopser { fill: var(--aufg-antwort-a-1); stroke: #fff; stroke-width: 3; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
 .hopser__ring { fill: var(--aufg-faerbe-hover); }
