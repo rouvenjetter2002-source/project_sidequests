@@ -23,9 +23,13 @@ const props = withDefaults(defineProps<{
   flug?: boolean
   /** Platz für so viele einzelne Stifte freihalten, damit das Bild nicht springt, wenn sie erscheinen */
   reserviere?: number
+  /** Nur die ersten so vielen Schachteln sind mit Stiften gefüllt (die Stifte fallen mit «flug» hinein) */
+  gefuellt?: number
+  /** So viele Stifte werden aus der letzten Schachtel genommen (sie fliegen mit «flug» nach oben weg) */
+  weg?: number
   /** Die ersten so vielen Schachteln sind hervorgehoben */
   markiert?: number
-}>(), { markiert: 0, stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false, flug: false, reserviere: 0 })
+}>(), { markiert: 0, stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false, flug: false, reserviere: 0, gefuellt: undefined, weg: 0 })
 
 /** Jede Zeichnung braucht ihren eigenen Ausschnitt (sonst nimmt der Browser den der ersten Zeichnung) */
 const clipId = `sb-oberhalb-${++zaehler}`
@@ -57,12 +61,14 @@ const imKasten = computed(() => {
   const l: { key: string; box: { x: number; y: number }; lose: { x: number; y: number }; wait: number; farbe: string }[] = []
   if (!zeigeOffen.value) return l
   for (let j = 0; j < props.stifte; j++) for (let b = 0; b < K.value; b++) {
+    if (props.gefuellt !== undefined && b >= props.gefuellt) continue
+    if (props.weg > 0 && b === K.value - 1 && j >= props.stifte - props.weg) continue
     const g = j * K.value + b
     l.push({
       key: `${b}-${j}`,
       box: { x: cx(b) + (j - (props.stifte - 1) / 2) * S, y: band.value + 60 },
       lose: props.verteilen ? losePos(g) : { x: 0, y: 0 },
-      wait: g * 0.12,
+      wait: props.gefuellt !== undefined || props.weg > 0 ? j * 0.1 : g * 0.12,
       farbe: farben[j % farben.length],
     })
   }
@@ -87,13 +93,15 @@ const stil = (s: (typeof imKasten.value)[number]) => {
       </g>
     </TransitionGroup>
     <g :clip-path="`url(#${clipId})`">
-      <g v-for="s in imKasten" :key="s.key" class="sb__p" :style="stil(s)">
-        <g class="sb__stift-in" :style="{ animationDelay: verteilen ? '0s' : `${s.wait}s` }">
-          <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${s.farbe}`" />
-          <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
-          <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />
+      <TransitionGroup tag="g" name="sbf" :css="flug" :appear="flug">
+        <g v-for="s in imKasten" :key="s.key" class="sb__p" :style="stil(s)">
+          <g class="sb__stift-in" :style="{ animationDelay: verteilen ? '0s' : `${s.wait}s` }">
+            <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${s.farbe}`" />
+            <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
+            <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />
+          </g>
         </g>
-      </g>
+      </TransitionGroup>
     </g>
     <g :transform="`translate(0 ${band})`">
       <g v-for="i in K" :key="`k${i}`">
@@ -132,8 +140,11 @@ const stil = (s: (typeof imKasten.value)[number]) => {
 /* Einzelne Stifte: fallen von oben herein, beim Wegnehmen fliegen sie nach oben davon (CSS «translate» zählt zusätzlich zum SVG-Attribut) */
 .sbl-enter-active { transition: translate 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.1), opacity 0.35s ease-out; }
 .sbl-leave-active { transition: translate 0.6s ease-in, opacity 0.5s ease-in; }
+.sbf-enter-active { transition: translate 0.7s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease-out; }
+.sbf-leave-active { transition: translate 0.6s ease-in, opacity 0.5s ease-in; }
+.sbf-enter-from, .sbf-leave-to { translate: 0 -260px; opacity: 0; }
 .sbl-enter-from, .sbl-leave-to { translate: 0 -220px; opacity: 0; }
 @keyframes stift-fall { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 760px) { .sb--klein { max-height: 170px; } }
-@media (prefers-reduced-motion: reduce) { .sbl-enter-active, .sbl-leave-active { transition: none; } .sb__p { transition: none; } .sb__stift-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sbl-enter-active, .sbl-leave-active, .sbf-enter-active, .sbf-leave-active { transition: none; } .sb__p { transition: none; } .sb__stift-in { animation: none; } }
 </style>

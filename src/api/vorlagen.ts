@@ -3,7 +3,7 @@
   entsteht genau eine Aufgabe (Frage, Bild, Antworten, Feedback, Hinweise, Erklärung).
   So kommen dieselben Zahlen bei einem Kind nie wieder vor: die Aufgaben-ID enthält die Zahlen.
 */
-import type { Aufgabe, ErklaerungsSatzTermMitmach, ErklaerungsTermMitmach, ErklaerungsSchachtelMitmach, ErklaerungsVergleichMitmach, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
+import type { Aufgabe, ErklaerungsEinsetzenMitmach, ErklaerungsSatzTermMitmach, ErklaerungsTermMitmach, ErklaerungsSchachtelMitmach, ErklaerungsVergleichMitmach, ErklaerungsMiaMitmach, ErklaerungsZweiAngabenMitmach, ErklaerungsZahlenreiheMitmach, ErklaerungsAddieren, ErklaerungsGleichnenner, ErklaerungsPlatzhalter, ErklaerungsRechnen, Schwierigkeit, Stufe } from './types'
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
@@ -7371,6 +7371,99 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       { text: `${schachteln(k + r)}`, feedback: `Weggenommen werden ${stifte(r)}, keine Schachteln.` },
       { text: `Zu ${schachteln(k)} ${r === 1 ? 'kommt' : 'kommen'} ${stifte(r)} dazu`, feedback: 'Dazu schreibt man mit +. Weg schreibt man mit −.' },
     ], [hinweisSchachteln, hinweisMinus, `${k}n: ${schachteln(k)} mit je n Stiften.`], k * 5 + r)
+  }
+  return ergebnis
+}
+
+/** Einsetzen (Lernziel tv-2-4): Eine Zahl für n einsetzen und das Ergebnis ausrechnen (Zahleneingabe).
+ *  Leicht: kn mit Bild. Mittel: kn+r und kn−r mit Bild. Schwer: ohne Bild, auch kn+n. */
+export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const mitmach: ErklaerungsEinsetzenMitmach[] = [
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 2, n: 4, r: 3, minus: false } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 3, n: 3, r: 2, minus: true } },
+    { eins: { k: 3, n: 4 }, rechnen: { k: 3, n: 5, r: 2 }, frage: { k: 4, n: 5, r: 1, minus: false } },
+  ]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    einsetzenMitmach: mitmach[v % 3],
+    schritte: [
+      { titel: 'Zahl statt n', text: 'Für n setzt man die Zahl ein. 3n heisst dann 3 ⋅ 4.', bild: null },
+      { titel: 'Dazu und weg', text: 'Zuerst die Schachteln rechnen, dann dazu oder weg.', bild: null },
+    ],
+    merkeTitel: 'Zahl einsetzen',
+    merkeBild: null,
+    merke: 'Für n schreibt man die Zahl. 3n heisst 3 ⋅ n. Zuerst das Mal rechnen, dann + oder −.',
+    kontrolle: null,
+  })
+  const satz = 'Das n ist die Zahl der Stifte in einer Schachtel.'
+  const stifte = (x: number) => (x === 1 ? '1 Stift' : `${x} Stifte`)
+  type Art = 'kn' | 'plus' | 'minus' | 'kn+n'
+  const bau = (id: string, schw: Schwierigkeit, art: Art, k: number, n: number, r: number, einl: string, bild: boolean, v: number) => {
+    const term = art === 'kn' ? `${k}n` : art === 'plus' ? `${k}n+${r}` : art === 'minus' ? `${k}n−${r}` : `${k}n+n`
+    const wert = art === 'kn' ? k * n : art === 'plus' ? k * n + r : art === 'minus' ? k * n - r : (k + 1) * n
+    const rechn = art === 'kn' ? `${k} ⋅ ${n}` : art === 'plus' ? `${k} ⋅ ${n} + ${r}` : art === 'minus' ? `${k} ⋅ ${n} − ${r}` : `${k} ⋅ ${n} + ${n}`
+    const f: { wert: number; text: string }[] = []
+    if (art === 'kn') {
+      f.push({ wert: Number(`${k}${n}`), text: `${k}n heisst ${k} ⋅ ${n}. Die Zahlen werden nicht nebeneinander geschrieben.` })
+      f.push({ wert: k + n, text: `${k}n heisst ${k} ⋅ ${n}, nicht ${k} + ${n}.` })
+    } else if (art === 'plus') {
+      f.push({ wert: k + n + r, text: `${k}n heisst ${k} ⋅ ${n}. Dann kommt +${r}.` })
+      f.push({ wert: k * (n + r), text: `Das +${r} liegt nicht in den Schachteln. Es kommt zuletzt.` })
+      f.push({ wert: k * n, text: `Die ${r} einzelnen Stifte fehlen noch.` })
+      f.push({ wert: k * n - r, text: 'Bei + kommt etwas dazu.' })
+    } else if (art === 'minus') {
+      f.push({ wert: k * n + r, text: `Beim − nimmt man weg: ${k} ⋅ ${n} − ${r}.` })
+      f.push({ wert: k + n - r, text: `${k}n heisst ${k} ⋅ ${n}. Dann gehen ${r} weg.` })
+      f.push({ wert: k * (n - r), text: `Das −${r} gehört nicht zu den Schachteln. Es kommt zuletzt.` })
+      f.push({ wert: k * n, text: `Es fehlt noch das −${r}.` })
+    } else {
+      f.push({ wert: k * n, text: `Das letzte n gehört auch dazu: ${k} ⋅ ${n} + ${n}.` })
+      f.push({ wert: k + n + n, text: `${k}n heisst ${k} ⋅ ${n}.` })
+      f.push({ wert: Number(`${k}${n}`) + n, text: `${k}n heisst ${k} ⋅ ${n}. Die Zahlen werden nicht nebeneinander geschrieben.` })
+    }
+    f.push({ wert: wert + 1, text: `Rechne nochmals: ${rechn}.` }, { wert: wert - 1, text: `Rechne nochmals: ${rechn}.` })
+    const weg = art === 'kn' ? `Für n setzt man ${n} ein: ${k} ⋅ ${n} = ${wert}.`
+      : art === 'plus' ? `${k} ⋅ ${n} = ${k * n}. Dazu ${r}: ${k * n} + ${r} = ${wert}.`
+      : art === 'minus' ? `${k} ⋅ ${n} = ${k * n}. Davon ${r} weg: ${k * n} − ${r} = ${wert}.`
+      : `${k} ⋅ ${n} = ${k * n}. Dazu ${n}: ${k * n} + ${n} = ${wert}.`
+    const hinweise = art === 'kn'
+      ? ['Setze die Zahl für n ein.', `${k}n heisst ${k} ⋅ n.`, `Rechne ${k} ⋅ ${n}.`]
+      : ['Setze die Zahl für n ein.', `Zuerst die Schachteln: ${k} ⋅ ${n}. Dann ${art === 'minus' ? 'das Weg' : 'das Dazu'}.`, `${k} ⋅ ${n} = ${k * n}. ${art === 'minus' ? `Davon ${stifte(r)} weg.` : art === 'plus' ? `Dazu ${r}.` : `Dazu ${n}.`}`]
+    ergebnis.push(schwerZahl({
+      id,
+      vorlage: 'einsetzen',
+      schw,
+      themaId,
+      stufe,
+      frage: `${satz} ${einl} Wie viel ist ${term}?`,
+      etikett: 'Ergebnis:',
+      ...(bild ? { schachtel: { anzahl: k, schild: `n = ${n}`, stifte: n, ...(art === 'plus' && r > 0 ? { lose: r } : {}) } } : {}),
+      wert,
+      fehler: f,
+      weg,
+      hinweise,
+      erklaerung: erklaerung(v),
+    }))
+  }
+  const einl = (n: number, t: number) => [`Hier ist n = ${n}.`, `Heute ist n = ${n}.`, `Jetzt ist n = ${n}.`][t % 3]
+  // leicht: kn mit Bild
+  for (let k = 2; k <= 4; k++) for (let n = 2; n <= 9; n++) {
+    if (k * n > 40) continue
+    bau(`einsetzen-leicht-${k}-${n}`, 1, 'kn', k, n, 0, einl(n, k + n), true, k + n)
+  }
+  // mittel: kn+r und kn−r mit Bild
+  for (let k = 2; k <= 4; k++) for (let n = 3; n <= 8; n++) for (let r = 1; r <= 3; r++) {
+    if (k * n + r > 40) continue
+    if ((k + n + r) % 2 === 0) bau(`einsetzen-mittel-plus-${k}-${n}-${r}`, 2, 'plus', k, n, r, einl(n, k + r), true, k + n + r)
+    else bau(`einsetzen-mittel-minus-${k}-${n}-${r}`, 2, 'minus', k, n, r, einl(n, k + r), true, k + n + r)
+  }
+  // schwer: ohne Bild, grössere Zahlen, auch kn+n
+  for (let k = 3; k <= 6; k++) for (let n = 3; n <= 9; n++) {
+    if (k * n + 5 > 40) continue
+    const r = ((k + n) % 4) + 2
+    const art: Art = (k * n) % 3 === 0 ? 'plus' : (k * n) % 3 === 1 ? 'minus' : 'kn+n'
+    if (art === 'kn+n' && (k + 1) * n > 40) continue
+    bau(`einsetzen-schwer-${art === 'kn+n' ? 'n' : art}-${k}-${n}`, 3, art, k, n, r, einl(n, k), false, k + n)
   }
   return ergebnis
 }

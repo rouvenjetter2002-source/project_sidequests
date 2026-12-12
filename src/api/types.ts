@@ -550,6 +550,13 @@ export interface ErklaerungsSatzTermMitmach {
   frage: { k: number; r: number }
 }
 
+/** Erklärung zum Mitmachen für «Einsetzen»: Karte 1 füllt k Schachteln mit n Stiften, Karte 2 rechnet kn+r und kn−r (gleiche Schachteln), Karte 3 ist die Frage */
+export interface ErklaerungsEinsetzenMitmach {
+  eins: { k: number; n: number }
+  rechnen: { k: number; n: number; r: number }
+  frage: { k: number; n: number; r: number; minus: boolean }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -600,6 +607,7 @@ export interface Erklaerung {
   schachtelMitmach?: ErklaerungsSchachtelMitmach
   termMitmach?: ErklaerungsTermMitmach
   satzTermMitmach?: ErklaerungsSatzTermMitmach
+  einsetzenMitmach?: ErklaerungsEinsetzenMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
