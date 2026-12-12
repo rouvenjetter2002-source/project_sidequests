@@ -7317,16 +7317,15 @@ export function termLesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
   // leicht: mit Bild, Schachteln und einzelne Stifte, Auswahl
   let z = 0
-  for (let k = 3; k <= 7; k++) for (let r = 2; r <= 9; r++) {
+  /* Das Bild kann höchstens 6 Schachteln zeigen, darum bei Bildaufgaben nie mehr */
+  for (let k = 3; k <= 6; k++) for (let r = 2; r <= 9; r++) {
     if (k === r) continue
-    z++
-    if (z % 4 === 0) continue
     bau(`term-lesen-leicht-${k}-${r}`, 1, 'Welcher Term passt zu allen Stiften?', k, r, [
       { text: `${k}n+${r}`, feedback: `${k} Schachteln mit je n Stiften: ${k}n. Dazu ${stifteWort(r)}: +${r}.` },
       { text: `${r}n+${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
-      { text: `${k + r}n`, feedback: `Die ${r} einzelnen Stifte liegen nicht in Schachteln. Sie kommen nur dazu.` },
-      { text: `n+${k + r}`, feedback: `Es ist nicht nur eine Schachtel. Es sind ${k} Schachteln.` },
       { text: `${k}n−${r}`, feedback: 'Die Stifte kommen dazu. Es wird nichts weggenommen.' },
+      { text: `${k}n+${r + 1}`, feedback: `Zähle die einzelnen Stifte noch einmal: Es sind ${r}.` },
+      { text: `${k + 1}n+${r}`, feedback: `Zähle die Schachteln noch einmal: Es sind ${k}.` },
     ], ['Zähle zuerst die Schachteln. Das ist die Zahl vor dem n.', 'Einzelne Stifte kommen mit + dazu.', `${k} Schachteln: ${k}n. Dazu ${stifteWort(r)}.`], k + r)
   }
 

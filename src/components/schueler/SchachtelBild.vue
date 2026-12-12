@@ -47,7 +47,9 @@ const reihen = computed(() => (nLose.value > 0 ? Math.ceil(nLose.value / PRO_REI
 /** Gleichmässig auf die Reihen verteilen (zum Beispiel 18 = 9 + 9) */
 const proReihe = computed(() => (reihen.value ? Math.ceil(nLose.value / reihen.value) : 0))
 const bandReihen = computed(() => Math.max(reihen.value, props.reserviere > 0 ? Math.ceil(props.reserviere / PRO_REIHE) : 0))
-const band = computed(() => (bandReihen.value ? bandReihen.value * 130 - 100 : 0))
+/** Stehen Stifte in den Schachteln, ragen sie über den Rand. Die losen Stifte brauchen dann mehr Abstand nach oben. */
+const extra = computed(() => (bandReihen.value && (props.stifte > 0 || props.verteilen) ? 50 : 0))
+const band = computed(() => (bandReihen.value ? bandReihen.value * 130 - 100 + extra.value : 0))
 const breite = computed(() => Math.max(K.value * B, proReihe.value * 22 + 40))
 const cx = (i: number) => (breite.value - K.value * B) / 2 + i * B + B / 2
 const hoehe = computed(() => (props.schild ? 346 : 292) + band.value)
@@ -58,7 +60,7 @@ const losePos = (i: number) => {
   const r = Math.floor(i / proReihe.value)
   const inReihe = Math.min(proReihe.value, nLose.value - r * proReihe.value)
   /* Die unterste Reihe liegt knapp über den Schachteln */
-  return { x: breite.value / 2 + ((i % proReihe.value) - (inReihe - 1) / 2) * 22, y: band.value - 20 - (reihen.value - 1 - r) * 130 }
+  return { x: breite.value / 2 + ((i % proReihe.value) - (inReihe - 1) / 2) * 22, y: band.value - extra.value - 20 - (reihen.value - 1 - r) * 130 }
 }
 
 /** Stifte, die in den Schachteln stehen oder dorthin fliegen */
