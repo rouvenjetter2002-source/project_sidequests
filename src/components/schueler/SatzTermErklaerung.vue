@@ -149,7 +149,7 @@ function weiter() {
           {{ 'Tim hat ' }}<button type="button" class="chip" :class="{ 'chip--dran': teil === 0, 'chip--fertig': teil >= 1 }" :disabled="teil !== 0" @click="tippeTeil(1)">{{ schachteln(b.k) }}</button>{{ ' und ' }}<button type="button" class="chip" :class="{ 'chip--dran': teil === 1, 'chip--fertig': teil >= 2 }" :disabled="teil !== 1" @click="tippeTeil(2)">{{ einzelne(b.r) }}</button>.
         </p>
         <SchachtelBild klein flug :reserviere="schritt === 2 ? f.r : b.r" :anzahl="anzahl" :lose="lose" :markiert="markiert" />
-        <p class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '·' }}</p>
+        <p class="term" :class="{ 'term--leer': !zeile }">{{ zeile || ' ' }}</p>
         <div v-if="zeichenFrage" class="zeichen" role="group" aria-label="Zeichen">
           <button type="button" class="zeichen__knopf" @click="waehleZeichen('+')">+</button>
           <button type="button" class="zeichen__knopf" @click="waehleZeichen('−')">−</button>

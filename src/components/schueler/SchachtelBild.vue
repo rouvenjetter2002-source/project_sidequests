@@ -47,8 +47,8 @@ const reihen = computed(() => (nLose.value > 0 ? Math.ceil(nLose.value / PRO_REI
 /** Gleichmässig auf die Reihen verteilen (zum Beispiel 18 = 9 + 9) */
 const proReihe = computed(() => (reihen.value ? Math.ceil(nLose.value / reihen.value) : 0))
 const bandReihen = computed(() => Math.max(reihen.value, props.reserviere > 0 ? Math.ceil(props.reserviere / PRO_REIHE) : 0))
-const band = computed(() => bandReihen.value * 100 + (bandReihen.value ? 24 : 0))
-const breite = computed(() => Math.max(K.value * B, proReihe.value * 18 + 40))
+const band = computed(() => (bandReihen.value ? bandReihen.value * 130 - 100 : 0))
+const breite = computed(() => Math.max(K.value * B, proReihe.value * 22 + 40))
 const cx = (i: number) => (breite.value - K.value * B) / 2 + i * B + B / 2
 const hoehe = computed(() => (props.schild ? 346 : 292) + band.value)
 const rimY = computed(() => band.value + 146)
@@ -57,7 +57,8 @@ const zeigeOffen = computed(() => props.offen || props.verteilen)
 const losePos = (i: number) => {
   const r = Math.floor(i / proReihe.value)
   const inReihe = Math.min(proReihe.value, nLose.value - r * proReihe.value)
-  return { x: breite.value / 2 + ((i % proReihe.value) - (inReihe - 1) / 2) * 18, y: r * 100 }
+  /* Die unterste Reihe liegt knapp über den Schachteln */
+  return { x: breite.value / 2 + ((i % proReihe.value) - (inReihe - 1) / 2) * 22, y: band.value - 20 - (reihen.value - 1 - r) * 130 }
 }
 
 /** Stifte, die in den Schachteln stehen oder dorthin fliegen */
@@ -81,7 +82,7 @@ const imKasten = computed(() => {
 /** Einzelne Stifte oberhalb (nicht im «verteilen»-Modus) */
 const einzeln = computed(() => (props.verteilen ? [] : Array.from({ length: props.lose }, (_, i) => ({ key: i, ...losePos(i), farbe: farben[i % farben.length] }))))
 const stil = (s: (typeof imKasten.value)[number]) => {
-  if (props.verteilen && !props.verteilt) return { transform: `translate(${s.lose.x}px, ${s.lose.y}px) scale(0.6)`, transitionDelay: '0s' }
+  if (props.verteilen && !props.verteilt) return { transform: `translate(${s.lose.x}px, ${s.lose.y}px) scale(0.8)`, transitionDelay: '0s' }
   return { transform: `translate(${s.box.x}px, ${s.box.y}px) scale(1)`, transitionDelay: `${s.wait}s` }
 }
 </script>
@@ -90,7 +91,7 @@ const stil = (s: (typeof imKasten.value)[number]) => {
   <svg class="sb" :class="{ 'sb--still': still, 'sb--klein': klein }" :style="{ '--k': Math.min(K, 4) }" :viewBox="`0 0 ${breite} ${hoehe}`" role="img" :aria-label="`${K} Schachtel${K > 1 ? 'n' : ''} mit je n Stiften`">
     <defs><clipPath :id="clipId"><rect x="-1000" y="-1000" width="4000" :height="1000 + rimY" /></clipPath></defs>
     <TransitionGroup tag="g" name="sbl" :css="flug" :appear="flug">
-      <g v-for="(l, i) in einzeln" :key="`l${l.key}`" class="sb__einzeln" :style="{ transitionDelay: `${i * 0.12}s` }" :transform="`translate(${l.x} ${l.y}) scale(0.6)`">
+      <g v-for="(l, i) in einzeln" :key="`l${l.key}`" class="sb__einzeln" :style="{ transitionDelay: `${i * 0.12}s` }" :transform="`translate(${l.x} ${l.y}) scale(0.8)`">
         <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${l.farbe}`" />
         <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
         <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />

@@ -102,7 +102,7 @@ function weiter() {
 
       <div class="er__buehne">
         <SchachtelBild klein :flug="schritt < 2" :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" :gefuellt="schritt === 1 ? getippt[1] : undefined" :verteilen="schritt === 2" :verteilt="geloest" />
-        <p v-if="schritt < 2" :key="zeile" class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '·' }}</p>
+        <p v-if="schritt < 2" :key="zeile" class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '\u00a0' }}</p>
         <div v-if="schritt === 0 && !bereit" class="nreihe">
           <button type="button" class="pruefen aktion" @click="tippe">Stift hineinlegen</button>
         </div>

@@ -131,7 +131,7 @@ function weiter() {
 
       <div class="er__buehne">
         <SchachtelBild klein flug :reserviere="schritt === 2 ? f.r : b.r" :anzahl="anzahl" :lose="lose" :markiert="markiert" />
-        <p class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '·' }}</p>
+        <p class="term" :class="{ 'term--leer': !zeile }">{{ zeile || '\u00a0' }}</p>
         <div v-if="schritt === 0 && getippt[0] < b.k" class="nreihe" role="group" aria-label="Schachteln antippen">
           <button v-for="i in b.k" :key="i" type="button" class="chip" :class="{ 'chip--dran': i - 1 === getippt[0], 'chip--fertig': i - 1 < getippt[0] }" :disabled="i - 1 !== getippt[0]" @click="tippe">n</button>
         </div>
