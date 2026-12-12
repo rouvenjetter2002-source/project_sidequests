@@ -8,6 +8,7 @@ import { computed, nextTick, ref } from 'vue'
 import type { ErklaerungsHoelzchenMitmach } from '../../api'
 import { hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze, hoelzchenZuwachs, einNeuesWort, type HoelzchenForm } from '../../api/hoelzchen'
 import HoelzchenRaster from './HoelzchenRaster.vue'
+import HoelzchenFigur from './HoelzchenFigur.vue'
 
 const props = defineProps<{ daten: ErklaerungsHoelzchenMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
@@ -25,6 +26,26 @@ const legeKarten = computed<{ form: HoelzchenForm; n: number; vor: boolean; zeig
 
 /* Karte 1: erst Figur 1, nach dem Tippen Figur 2 mit den neuen Hölzchen */
 const figur2Da = ref(false)
+/** Während Figur 2 entsteht: Wie viele neue Hölzchen liegen schon? */
+const neuLegen = ref(0)
+const legtGerade = ref(false)
+const figur2Breite = computed(() => {
+  const mobil = typeof window !== 'undefined' && window.innerWidth < 760
+  const b = hoelzchenMasse(props.daten.form, 2)
+  return Math.round(Math.min((mobil ? 300 : 420) / (b.b * 64 + 36), (mobil ? 130 : 170) / (b.h * 64 + 36)) * (b.b * 64 + 36))
+})
+async function figur2Legen() {
+  if (legtGerade.value || figur2Da.value) return
+  legtGerade.value = true
+  const n = hoelzchenZuwachs(props.daten.form)
+  for (let k = 1; k <= n; k++) {
+    await new Promise((r) => setTimeout(r, k === 1 ? 250 : 550))
+    neuLegen.value = k
+  }
+  await new Promise((r) => setTimeout(r, 600))
+  figur2Da.value = true
+  legtGerade.value = false
+}
 
 /* Karten 2 und 3: Zustand pro Karte */
 type Stand = { gelegt: boolean[]; fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string }
@@ -154,10 +175,10 @@ const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 
       <div class="er__buehne">
         <div v-if="schritt === 0" class="anzeige">
           <div class="anzeige__bild">
-            <HoelzchenRaster v-if="!figur2Da" :key="'f1'" :form="daten.form" :figur="1" :skala="1" />
-            <HoelzchenRaster v-else :key="'f2'" :form="daten.form" :figur="2" :neu="2" :skala="1" />
+            <HoelzchenFigur :form="daten.form" :figur="2" :neu-fig="2" :neu-sichtbar="neuLegen" :animiert="true" :breite="figur2Breite" />
+            <span class="anzeige__name">{{ neuLegen > 0 ? 'Figur 2' : 'Figur 1' }}</span>
           </div>
-          <button v-if="!figur2Da" type="button" class="pruefen" @click="figur2Da = true">Figur 2 zeigen</button>
+          <button v-if="!legtGerade && !figur2Da" type="button" class="pruefen" @click="figur2Legen">Figur 2 zeigen</button>
         </div>
         <div v-else-if="lege && stand" class="feld">
           <ul class="folge" aria-label="Die Figurenfolge">
@@ -213,8 +234,9 @@ const aufforderung = computed(() => (schritt.value === 0 ? 'Tippe auf «Figur 2 
 .er__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
 
 .er__buehne { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; flex: 1; }
-.anzeige, .feld { position: relative; width: min(640px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--aufg-faerbe-leer); box-sizing: border-box; }
-.anzeige__bild { min-height: 120px; display: flex; align-items: center; justify-content: center; max-width: 100%; }
+.anzeige, .feld { position: relative; width: min(640px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; box-sizing: border-box; }
+.anzeige__bild { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; max-width: 100%; }
+.anzeige__name { font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
 .feld__bild { max-width: 100%; padding: 6px 10px; box-sizing: border-box; }
 .folge { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 8px 22px; list-style: none; margin: 0; padding: 0; }
 .folge__figur { display: flex; flex-direction: column; align-items: center; gap: 4px; }
