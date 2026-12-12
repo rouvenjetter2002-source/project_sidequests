@@ -499,6 +499,13 @@ export interface ErklaerungsHoelzchenRechnungMitmach {
   frage: { form: HoelzchenForm }
 }
 
+/** Erklärung zum Mitmachen für «Gleichmässig oder immer schneller?»: form = schnell wachsende Folge (Karte 1 und 2), gleich = gleichmässige Folge (Karte 2), frage.form = Folge für «Jetzt du!» */
+export interface ErklaerungsHoelzchenWachstumMitmach {
+  form: HoelzchenForm
+  gleich: HoelzchenForm
+  frage: { form: HoelzchenForm }
+}
+
 /** Ein Bruch als Streifen: k gefärbte Teile von n */
 export interface VergleichsBruch { k: number; n: number }
 export interface ErklaerungsMitmachVergleich {
@@ -538,6 +545,8 @@ export interface Erklaerung {
   hoelzchenFehlerMitmach?: ErklaerungsHoelzchenFehlerMitmach
   /** Mitmach-Erklärung «Rechnung mit Lücke» */
   hoelzchenRechnungMitmach?: ErklaerungsHoelzchenRechnungMitmach
+  /** Mitmach-Erklärung «Gleichmässig oder immer schneller?» */
+  hoelzchenWachstumMitmach?: ErklaerungsHoelzchenWachstumMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */

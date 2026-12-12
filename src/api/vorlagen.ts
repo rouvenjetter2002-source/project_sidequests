@@ -7,7 +7,7 @@ import type { Aufgabe, ErklaerungsAddieren, ErklaerungsGleichnenner, Erklaerungs
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
-import { einNeuesWort, hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { einNeuesWort, hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -6542,6 +6542,169 @@ export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
           ...hoelzchenErklaerung(form),
           hoelzchenRechnungMitmach: { form, frage: { form: mini } },
         },
+      })
+    })
+  }
+  return ergebnis
+}
+
+/** Gleichmässig oder immer schneller? (Lernziel 1.5, Auswahl): Das Kind wählt aus vier Sätzen, wie die Folge wächst.
+ *  Gleichmässige Folgen: Quadrate, Dreiecke, Treppe, Zickzack, Rechtecke. Immer schneller: Winkel (+4, +6, +8) und Quadratgitter (+8, +12, +16).
+ *  Mit Bild (3 oder 4 Figuren) oder nur mit Hölzchenzahlen im Text. */
+const WACHSTUM_GLEICH: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
+const waechstumErklaerung = (form: HoelzchenForm, v: number): Aufgabe['erklaerung'] => {
+  const schnell = waechstSchneller(form)
+  const gleiche: HoelzchenForm[] = ['treppe', 'zickzack', 'dreiecke', 'rechtecke']
+  return {
+    schritte: [
+      { titel: 'Gleichmässig', text: 'Bei einer gleichmässigen Folge kommt bei jeder Figur gleich viel dazu.', bild: null, hoelzchen: { form: 'quadrate', figur: 3, neu: true } },
+      { titel: 'Immer schneller', text: 'Bei einer Folge, die immer schneller wächst, kommt jedes Mal mehr dazu.', bild: null, hoelzchen: { form: 'winkel', figur: 3, neu: true } },
+    ],
+    merkeTitel: 'Wie wächst die Folge?',
+    merkeBild: null,
+    merkeHoelzchen: { form: 'winkel', reihe: [1, 2, 3] },
+    merke: 'Gleichmässig: Es kommt jedes Mal gleich viel dazu.\nImmer schneller: Es kommt jedes Mal mehr dazu.',
+    kontrolle: null,
+    hoelzchenWachstumMitmach: {
+      form: schnell ? 'gitter' : 'winkel',
+      gleich: schnell ? 'quadrate' : form,
+      frage: { form: schnell ? gleiche[v % 4] : (v % 2 === 0 ? 'winkel' : 'gitter') },
+    },
+  }
+}
+
+export function wachstumErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = (l: number[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const gleichV: { schw: Schwierigkeit; zeige: number[]; text?: boolean }[] = [
+    { schw: 1, zeige: [1, 2, 3] }, { schw: 1, zeige: [1, 2, 3, 4] }, { schw: 2, zeige: [2, 3, 4] },
+    { schw: 2, zeige: [1, 2, 3], text: true }, { schw: 3, zeige: [1, 2, 3, 4], text: true }, { schw: 3, zeige: [2, 3, 4, 5], text: true },
+  ]
+  const schnellV: Record<string, { schw: Schwierigkeit; zeige: number[]; text?: boolean }[]> = {
+    winkel: [...gleichV],
+    gitter: [{ schw: 1, zeige: [1, 2, 3] }, { schw: 2, zeige: [1, 2, 3], text: true }, { schw: 3, zeige: [1, 2, 3, 4], text: true }, { schw: 3, zeige: [2, 3, 4], text: true }],
+  }
+  const formen: HoelzchenForm[] = [...WACHSTUM_GLEICH, 'winkel', 'gitter']
+  for (const form of formen) {
+    const schnell = waechstSchneller(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    const varianten = schnell ? schnellV[form] : gleichV
+    varianten.forEach(({ schw, zeige, text }, v) => {
+      const spruenge = zeige.slice(1).map((k) => H(k) - H(k - 1))
+      const liste = spruenge.join(', ')
+      const z = spruenge[0]
+      const letzterS = spruenge[spruenge.length - 1]
+      const richtig = schnell ? `Es kommt jedes Mal mehr dazu: ${liste}.` : `Es kommen jedes Mal ${z} Hölzchen dazu.`
+      const aufsteigend = spruenge.map((_, i) => z + i).join(', ')
+      const absteigend = [...spruenge].reverse().join(', ')
+      const antworten = schnell
+        ? [
+          { text: richtig, feedback: `Die Sprünge sind ${liste}. Sie werden grösser.` },
+          { text: `Es kommen jedes Mal ${z} Hölzchen dazu.`, feedback: `${z} ist nur der erste Sprung. Die Sprünge sind ${liste}. Sie werden grösser.` },
+          { text: `Es kommen jedes Mal ${letzterS} Hölzchen dazu.`, feedback: `${letzterS} ist nur der letzte Sprung. Die Sprünge sind ${liste}. Sie werden grösser.` },
+          { text: `Es kommt jedes Mal weniger dazu: ${absteigend}.`, feedback: `Die Sprünge sind ${liste}. Es wird mehr, nicht weniger.` },
+        ]
+        : [
+          { text: richtig, feedback: `Die Sprünge sind ${liste}. Sie sind alle gleich.` },
+          { text: `Es kommen jedes Mal ${z + 1} Hölzchen dazu.`, feedback: `Zähle die neuen Hölzchen genau. Es sind ${z}, nicht ${z + 1}. Die Sprünge sind ${liste}.` },
+          { text: `Es kommt jedes Mal mehr dazu: ${aufsteigend}.`, feedback: `Die Sprünge sind ${liste}. Sie sind alle gleich, es wird nicht mehr.` },
+          { text: `Es kommt jedes Mal weniger dazu: ${[...spruenge].map((_, i) => z + spruenge.length - 1 - i).join(', ')}.`, feedback: `Die Sprünge sind ${liste}. Sie sind alle gleich, es wird nicht weniger.` },
+        ]
+      const reihenfolge = dreh([0, 1, 2, 3], (v + form.length) % 4)
+      const gemischt = reihenfolge.map((i) => antworten[i])
+      const zahlen = zeige.map((k) => `Figur ${k} hat ${H(k)}`).join(', ').replace(/, ([^,]*)$/, ' und $1')
+      ergebnis.push({
+        id: `wachstum-erkennen-${form}-${v + 1}`,
+        vorlage: 'wachstum-erkennen',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: text ? `${zahlen} Hölzchen. Wie wächst die Folge?` : 'Wie wächst diese Folge?',
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((a) => a.text === richtig),
+        mischen: false,
+        ...(text ? {} : { folge: { form, n: 0, zeige, ohneGesucht: true } }),
+        hinweise: [
+          text ? 'Rechne den Unterschied zwischen zwei Zahlen nebeneinander.' : 'Zähle die Hölzchen jeder Figur.',
+          'Der Unterschied zwischen zwei Figuren nebeneinander zeigt, wie viele neue Hölzchen dazukommen.',
+          'Vergleiche die Unterschiede. Sind sie alle gleich?',
+        ],
+        erklaerung: waechstumErklaerung(form, v),
+      })
+    })
+  }
+  return ergebnis
+}
+
+/** Wie viel kommt dazu? (Lernziel 1.5, Eingabe): Das Kind trägt ein, wie viele Hölzchen von einer Figur zur nächsten dazukommen.
+ *  Bei den schnell wachsenden Folgen ist jeder Sprung anders. Wer immer denselben Sprung eintippt, liegt falsch.
+ *  Bei den schweren Aufgaben ist die nächste Figur nicht gezeigt: Das Kind muss das Muster der Sprünge fortsetzen. */
+export function wachstumZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  type V = { schw: Schwierigkeit; zeige: number[]; von: number }
+  const alle: V[] = [
+    { schw: 1, zeige: [1, 2, 3, 4], von: 1 }, { schw: 1, zeige: [1, 2, 3, 4], von: 2 },
+    { schw: 2, zeige: [1, 2, 3, 4], von: 3 }, { schw: 2, zeige: [1, 2, 3], von: 2 },
+    { schw: 3, zeige: [1, 2, 3], von: 3 }, { schw: 3, zeige: [2, 3, 4], von: 4 },
+  ]
+  const gitterV: V[] = [{ schw: 2, zeige: [1, 2, 3], von: 2 }, { schw: 3, zeige: [1, 2, 3], von: 3 }]
+  const formen: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke', 'winkel', 'gitter']
+  for (const form of formen) {
+    const schnell = waechstSchneller(form)
+    const H = (m: number) => hoelzchenAnzahl(form, m)
+    ;(form === 'gitter' ? gitterV : alle).forEach(({ schw, zeige, von }, v) => {
+      const nach = von + 1
+      const wert = H(nach) - H(von)
+      const gezeigt = nach <= zeige[zeige.length - 1]
+      const spruenge = zeige.slice(1).map((k) => H(k) - H(k - 1))
+      const liste = spruenge.map((s) => `+${s}`).join(', ')
+      const davor = H(von) - H(von - 1)
+      const erster = spruenge[0]
+      const nachrechnen = gezeigt
+        ? `Figur ${nach} hat ${H(nach)} Hölzchen, Figur ${von} hat ${H(von)}. Der Unterschied ist ${wert}.`
+        : schnell
+          ? `Die Sprünge sind ${liste}. Jeder Sprung ist ${spruenge[1] - spruenge[0]} grösser als der davor. Der nächste ist ${wert}.`
+          : `Die Sprünge sind ${liste}. Es kommt immer gleich viel dazu: ${wert}.`
+      const fehler: { wert: number; text: string }[] = []
+      if (schnell) {
+        fehler.push({ wert: erster, text: `${erster} ist der Sprung von Figur 1 zu Figur 2. Bei dieser Folge wird der Sprung jedes Mal grösser.` })
+        if (davor > 0) fehler.push({ wert: davor, text: `${davor} ist der Sprung davor. Der Sprung wird jedes Mal grösser.` })
+      }
+      fehler.push(
+        { wert: H(nach), text: `Das sind alle Hölzchen von Figur ${nach}. Gesucht sind nur die neuen.` },
+        { wert: H(von), text: `Das sind alle Hölzchen von Figur ${von}. Gesucht sind die neuen von Figur ${nach}.` },
+      )
+      const einmalig = fehler.filter((f, i) => f.wert !== wert && fehler.findIndex((g) => g.wert === f.wert) === i)
+      ergebnis.push({
+        id: `wachstum-zuwachs-${form}-${v + 1}`,
+        vorlage: 'wachstum-zuwachs',
+        schwierigkeit: schw,
+        themaId,
+        stufe,
+        frage: `Wie viele Hölzchen kommen von Figur ${von} zu Figur ${nach} dazu?`,
+        bild: null,
+        antworten: [{ text: String(wert), feedback: nachrechnen }],
+        richtig: 0,
+        mischen: false,
+        folge: { form, n: 0, zeige, ohneGesucht: true },
+        zahl: {
+          wert,
+          gesamt: -1,
+          nenner: -1,
+          restZahl: -1,
+          stellen: 2,
+          weg: nachrechnen,
+          etikett: 'Dazu:',
+          rueck: { gesamt: '', nenner: '', rest: '', sonst: nachrechnen },
+          zuWenig: nachrechnen,
+          zuViel: nachrechnen,
+          fehler: einmalig,
+        },
+        hinweise: gezeigt
+          ? ['Zähle die Hölzchen von beiden Figuren.', 'Rechne den Unterschied. Das sind die neuen Hölzchen.', nachrechnen]
+          : ['Wie viele Hölzchen kommen bei den gezeigten Schritten dazu?', 'Vergleiche die Sprünge. Bleiben sie gleich, oder werden sie grösser?', `Die Sprünge sind ${liste}. Wie geht es weiter?`],
+        erklaerung: waechstumErklaerung(form, v),
       })
     })
   }
