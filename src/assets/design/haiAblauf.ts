@@ -3,8 +3,8 @@
   Die Bilder liegen in figuren/hai und sind die echten Bilder des Videos (jedes zweite, 30 pro Sekunde):
   start (er gleitet an), lauf (ein ganzer Flossenschlag zum Wiederholen), bremse (er gleitet aus und bleibt ruhig stehen), steht.
   Das Bildfenster folgt dem Hai auch in der Höhe, darum schwimmt er auf dem Weg waagrecht.
-  Weil sich die Flossenschläge im Video nicht genau wiederholen, sind die letzten Bilder jedes Schlags und die ersten Bilder
-  des Abbremsens weich ineinander geblendet.
+  Weil sich die Flossenschläge im Video nicht genau wiederholen, ist jeder Schlag über seine ganze Länge ganz leicht so verzogen,
+  dass sein Ende genau zum Anfang des nächsten passt (und der Einstieg ins Abbremsen zum Schlagende). Dadurch gibt es keine Überblendung.
   Alle Wege in Bildpunkten des Videos (Bildhöhe 600).
 */
 import { laufplan, type AblaufDaten } from './katzeAblauf'
