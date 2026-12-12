@@ -57,7 +57,6 @@ const anzahl = computed(() => (schritt.value === 0 ? 1 : schritt.value === 1 ? d
 const schild = computed(() => (schritt.value === 1 ? `n = ${d.value.verteilen.n}` : undefined))
 const offen = computed(() => schritt.value < 2 || geloest.value)
 const stifte = computed(() => (schritt.value === 0 ? d.value.beispiel.n1 : schritt.value === 1 ? d.value.verteilen.n : d.value.frage.n))
-const lose = computed(() => (schritt.value === 2 && !geloest.value ? d.value.frage.k * d.value.frage.n : 0))
 
 function zurueck() { if (schritt.value > 0) schritt.value -= 1 }
 function weiter() {
@@ -86,7 +85,7 @@ function weiter() {
       </div>
 
       <div class="er__buehne">
-        <SchachtelBild klein :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" :lose="lose" />
+        <SchachtelBild klein :anzahl="anzahl" :schild="schild" :stifte="stifte" :offen="offen" :verteilen="schritt === 2" :verteilt="geloest" />
         <div class="rechnung">
           <span class="rechnung__teil">{{ etikett }}</span>
           <input class="eingabe" :class="{ 'eingabe--falsch': aktuell.fehler > 0 && aktuell.fertig === 'offen', 'eingabe--ok': geloest }" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="aktuell.eingabe" :disabled="geloest" :aria-label="etikett" @input="nurZiffern" @keydown.enter.prevent="pruefen" />

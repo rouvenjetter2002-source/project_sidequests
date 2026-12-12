@@ -1,86 +1,108 @@
 <script setup lang="ts">
-/* Schachteln, die mit «n» beschriftet sind, mit bunten Stiften. Optional: ein Schild darunter («n = 4»),
-   lose Stifte oberhalb (zum Beispiel alle Stifte zusammen) und Stifte, die nacheinander in die offene Schachtel fallen.
-   Die Stifte fallen reihum von Schachtel zu Schachtel. Danach bewegt sich nichts mehr. */
+/* Schachteln, die mit «n» beschriftet sind, mit bunten Stiften.
+   - «schild»: eine Angabe wie «n = 4», einmal unter allen Schachteln.
+   - «offen» + «stifte»: die Schachteln sind offen, in jeder stehen so viele Stifte (sie blenden nacheinander ein).
+   - «lose»: einzelne Stifte oberhalb der Schachteln.
+   - «verteilen»: alle Stifte (Schachteln mal «stifte») liegen zuerst lose oben. Sobald «verteilt» gilt, fliegen sie reihum in die Schachteln.
+   Danach bewegt sich nichts mehr. */
 import { computed } from 'vue'
+
+let zaehler = 0
 
 const props = withDefaults(defineProps<{
   anzahl: number
-  /** Text unter jeder Schachtel, zum Beispiel «n = 4» */
   schild?: string
-  /** Stifte pro Schachtel (nur sichtbar, wenn die Schachtel offen ist) */
   stifte?: number
   offen?: boolean
-  /** Lose Stifte oberhalb der Schachteln */
   lose?: number
-  /** Ohne Bewegung (für die Aufgabe selbst) */
   still?: boolean
-  /** Kleinere Darstellung (in der Erklärung) */
   klein?: boolean
-}>(), { stifte: 0, offen: false, lose: 0, still: false, klein: false })
+  verteilen?: boolean
+  verteilt?: boolean
+}>(), { stifte: 0, offen: false, lose: 0, still: false, klein: false, verteilen: false, verteilt: false })
 
+/** Jede Zeichnung braucht ihren eigenen Ausschnitt (sonst nimmt der Browser den der ersten Zeichnung) */
+const clipId = `sb-oberhalb-${++zaehler}`
 const K = computed(() => Math.max(1, Math.min(props.anzahl, 6)))
 const B = 200
 const S = 14
 const PRO_REIHE = 12
-const reihen = computed(() => (props.lose > 0 ? Math.ceil(props.lose / PRO_REIHE) : 0))
-const band = computed(() => reihen.value * 112 + (reihen.value ? 20 : 0))
-const breite = computed(() => Math.max(K.value * B, props.lose > 0 ? Math.min(props.lose, PRO_REIHE) * 26 + 30 : 0))
+const farben = ['a', 'b', 'c', 'd', 'e']
+const nLose = computed(() => (props.verteilen ? K.value * props.stifte : props.lose))
+const reihen = computed(() => (nLose.value > 0 ? Math.ceil(nLose.value / PRO_REIHE) : 0))
+/** Gleichmässig auf die Reihen verteilen (zum Beispiel 18 = 9 + 9) */
+const proReihe = computed(() => (reihen.value ? Math.ceil(nLose.value / reihen.value) : 0))
+const band = computed(() => reihen.value * 100 + (reihen.value ? 24 : 0))
+const breite = computed(() => Math.max(K.value * B, proReihe.value * 18 + 40))
 const cx = (i: number) => (breite.value - K.value * B) / 2 + i * B + B / 2
 const hoehe = computed(() => 292 + band.value)
-const farben = ['a', 'b', 'c', 'd', 'e']
+const rimY = computed(() => band.value + 146)
+const zeigeOffen = computed(() => props.offen || props.verteilen)
 
-const liste = computed(() => {
-  const l: { key: string; x: number; wait: number; farbe: string }[] = []
+const losePos = (i: number) => {
+  const r = Math.floor(i / proReihe.value)
+  const inReihe = Math.min(proReihe.value, nLose.value - r * proReihe.value)
+  return { x: breite.value / 2 + ((i % proReihe.value) - (inReihe - 1) / 2) * 18, y: r * 100 }
+}
+
+/** Stifte, die in den Schachteln stehen oder dorthin fliegen */
+const imKasten = computed(() => {
+  const l: { key: string; box: { x: number; y: number }; lose: { x: number; y: number }; wait: number; farbe: string }[] = []
+  if (!zeigeOffen.value) return l
   for (let j = 0; j < props.stifte; j++) for (let b = 0; b < K.value; b++) {
-    l.push({ key: `${b}-${j}`, x: cx(b) + (j - (props.stifte - 1) / 2) * S, wait: (j * K.value + b) * 0.11, farbe: farben[j % farben.length] })
+    const g = j * K.value + b
+    l.push({
+      key: `${b}-${j}`,
+      box: { x: cx(b) + (j - (props.stifte - 1) / 2) * S, y: band.value + 60 },
+      lose: props.verteilen ? losePos(g) : { x: 0, y: 0 },
+      wait: g * 0.12,
+      farbe: farben[j % farben.length],
+    })
   }
   return l
 })
-const losePos = computed(() => Array.from({ length: props.lose }, (_, i) => {
-  const r = Math.floor(i / PRO_REIHE)
-  const inReihe = Math.min(PRO_REIHE, props.lose - r * PRO_REIHE)
-  return { key: i, x: breite.value / 2 + ((i % PRO_REIHE) - (inReihe - 1) / 2) * 26, y: r * 112, farbe: farben[i % farben.length] }
-}))
+/** Einzelne Stifte oberhalb (nicht im «verteilen»-Modus) */
+const einzeln = computed(() => (props.verteilen ? [] : Array.from({ length: props.lose }, (_, i) => ({ key: i, ...losePos(i), farbe: farben[i % farben.length] }))))
+const stil = (s: (typeof imKasten.value)[number]) => {
+  if (props.verteilen && !props.verteilt) return { transform: `translate(${s.lose.x}px, ${s.lose.y}px) scale(0.6)`, transitionDelay: '0s' }
+  return { transform: `translate(${s.box.x}px, ${s.box.y}px) scale(1)`, transitionDelay: `${s.wait}s` }
+}
 </script>
 
 <template>
   <svg class="sb" :class="{ 'sb--still': still, 'sb--klein': klein }" :style="{ '--k': Math.min(K, 4) }" :viewBox="`0 0 ${breite} ${hoehe}`" role="img" :aria-label="`${K} Schachtel${K > 1 ? 'n' : ''} mit je n Stiften`">
-    <g v-for="l in losePos" :key="`l${l.key}`" :transform="`translate(${l.x} ${l.y})`">
-      <rect x="-8" y="26" width="16" height="74" rx="2" :class="`sb__holz sb__holz--${l.farbe}`" />
-      <polygon points="-8,26 8,26 0,4" class="sb__spitze" />
-      <polygon points="-3,13 3,13 0,4" class="sb__mine" />
+    <defs><clipPath :id="clipId"><rect x="-1000" y="-1000" width="4000" :height="1000 + rimY" /></clipPath></defs>
+    <g v-for="l in einzeln" :key="`l${l.key}`" :transform="`translate(${l.x} ${l.y}) scale(0.6)`">
+      <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${l.farbe}`" />
+      <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
+      <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />
     </g>
-    <defs><clipPath id="sb-oberhalb"><rect x="-1000" y="-1000" width="4000" height="1146" /></clipPath></defs>
-    <g :transform="`translate(0 ${band})`">
-      <g v-if="offen" clip-path="url(#sb-oberhalb)">
-        <g v-for="s in liste" :key="s.key" class="sb__stift" :style="{ transform: `translateX(${s.x}px)` }">
-          <g class="sb__stift-in" :style="{ animationDelay: `${s.wait}s` }">
-            <rect x="-6" y="82" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${s.farbe}`" />
-            <polygon points="-6,82 6,82 0,60" class="sb__spitze" />
-            <polygon points="-2.5,70 2.5,70 0,60" class="sb__mine" />
-          </g>
+    <g :clip-path="`url(#${clipId})`">
+      <g v-for="s in imKasten" :key="s.key" class="sb__p" :style="stil(s)">
+        <g class="sb__stift-in" :style="{ animationDelay: verteilen ? '0s' : `${s.wait}s` }">
+          <rect x="-6" y="22" width="12" height="126" rx="2" :class="`sb__holz sb__holz--${s.farbe}`" />
+          <polygon points="-6,22 6,22 0,0" class="sb__spitze" />
+          <polygon points="-2.5,10 2.5,10 0,0" class="sb__mine" />
         </g>
       </g>
+    </g>
+    <g :transform="`translate(0 ${band})`">
       <g v-for="i in K" :key="`k${i}`">
-        <g v-if="!offen" class="sb__deckel">
-          <rect :x="cx(i - 1) - 78" y="112" width="156" height="34" rx="9" class="sb__rand" />
-        </g>
+        <rect v-if="!zeigeOffen" :x="cx(i - 1) - 78" y="112" width="156" height="34" rx="9" class="sb__rand" />
         <rect :x="cx(i - 1) - 70" y="146" width="140" height="110" rx="12" class="sb__box" />
         <text :x="cx(i - 1)" y="216" text-anchor="middle" class="sb__n">n</text>
-        <text v-if="schild" :x="cx(i - 1)" y="288" text-anchor="middle" class="sb__schild">{{ schild }}</text>
       </g>
+      <text v-if="schild" :x="breite / 2" y="288" text-anchor="middle" class="sb__schild">{{ schild }}</text>
     </g>
   </svg>
 </template>
 
 <style scoped>
 .sb { display: block; width: 100%; max-width: calc(var(--k, 1) * 230px); max-height: 280px; height: auto; margin: 0 auto; overflow: visible; }
-.sb__rand { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
-.sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
+.sb__rand, .sb__box { fill: var(--aufg-zweit-flaeche); stroke: var(--aufg-gold-rand); stroke-width: 4; }
 .sb__n { fill: var(--aufg-gold-text); font-size: 78px; font-weight: 800; font-style: italic; }
 .sb__schild { fill: var(--aufg-frage-text); font-size: 38px; font-weight: 800; }
-.sb__stift { transition: transform 0.4s ease-out; }
+.sb__p { transition: transform 0.85s ease-in-out; transform-origin: 0 0; }
 .sb__stift-in { animation: stift-fall 0.4s ease-out both; }
 .sb__holz { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
 .sb__holz--a { fill: var(--aufg-antwort-a-1); }
@@ -91,9 +113,9 @@ const losePos = computed(() => Array.from({ length: props.lose }, (_, i) => {
 .sb__spitze { fill: #f2d6a8; }
 .sb__mine { fill: #3a3a45; }
 .sb--klein { max-height: 250px; }
-.sb--still .sb__stift { transition: none; }
+.sb--still .sb__p { transition: none; }
 .sb--still .sb__stift-in { animation: none; }
 @keyframes stift-fall { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 760px) { .sb--klein { max-height: 170px; } }
-@media (prefers-reduced-motion: reduce) { .sb__stift { transition: none; } .sb__stift-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sb__p { transition: none; } .sb__stift-in { animation: none; } }
 </style>
