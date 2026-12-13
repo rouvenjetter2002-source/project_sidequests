@@ -1,12 +1,12 @@
 <script setup lang="ts">
 /* Erklärung zum Mitmachen für «Gleichartige Bausteine zusammenfassen» (Lernziel tv-4-2).
-   Karte 1: Schachteln (n) und einzelne Stifte liegen durcheinander. Das Kind schiebt Gleiches zusammen, zählt die Schachteln und wählt den Term.
+   Karte 1: Schachteln (n) und einzelne Stifte liegen durcheinander. Das Kind schiebt Gleiches zusammen, zählt die Schachteln und tippt die Zahl ein.
    Karte 2: Das Kind tippt alle Bausteine mit n an. Sie wandern in die Gruppe, die Zahlen bleiben draussen.
-   Karte 3 («Jetzt du!»): Ein neuer Term. Das Kind wählt das Ergebnis.
+   Karte 3 («Jetzt du!»): Ein neuer Term. Das Kind tippt das Ergebnis als Term ein.
    Zwei Versuche: erster Fehler = Tipp mit den Zahlen der Aufgabe, zweiter = Lösung. «Weiter» geht erst, wenn die Karte gelöst ist und sich nichts mehr bewegt. */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ErklaerungsZusammenMitmach } from '../../api'
-import { zusammenFalsch } from '../../api/gleichwertig'
+import { bereinigeTermFeld, termStimmt } from '../../api/termEingabe'
 
 const props = defineProps<{ daten: ErklaerungsZusammenMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
@@ -39,12 +39,9 @@ const termText = computed(() => {
   const [a, b, c] = zahlen.value
   return schritt.value === 2 ? `${b}+${a}n+${c}n` : `${a}n+${b}+${c}n`
 })
-const wahlen = computed(() => {
-  const [a, b, c] = zahlen.value
-  const l = [richtigTerm.value, ...zusammenFalsch(a, b, c).map((f) => f.text)]
-  const k = (props.daten.v + schritt.value) % 4
-  return l.map((_, i) => l[(i + k) % 4])
-})
+const eingabe = ref('')
+const falschWackeln = ref(false)
+const feld = ref<HTMLInputElement | null>(null)
 
 /* Karte 1: Bild */
 const phase = ref(0)
@@ -97,19 +94,30 @@ async function ende(art: 'richtig' | 'loesung', gewaehlt: string) {
   await warte(art === 'richtig' ? 900 : 1000)
   laeuft.value = false
 }
-async function waehle(w: string) {
+const rest = computed(() => chips.value.filter((c) => c.n).length)
+const gruppeFertig = computed(() => schritt.value !== 1 || gruppe.value.length === rest.value)
+const loesungText = computed(() => (schritt.value === 2 ? richtigTerm.value : String(schritt.value === 0 ? zahlen.value[0] + zahlen.value[2] : summeN.value)))
+function wackeln() {
+  falschWackeln.value = false
+  nextTick(() => { falschWackeln.value = true; setTimeout(() => { falschWackeln.value = false }, 500) })
+}
+async function pruefe() {
   const s = stand.value
-  if (laeuft.value || s.fertig !== 'offen' || kannTippen.value) return
-  s.gewaehlt = w
-  if (w === richtigTerm.value) return ende('richtig', w)
+  const t = eingabe.value.trim()
+  if (laeuft.value || s.fertig !== 'offen' || kannTippen.value || !gruppeFertig.value || !t) return
+  const ok = schritt.value === 2 ? termStimmt(t, richtigTerm.value) : t === loesungText.value
+  s.gewaehlt = t
+  if (ok) return ende('richtig', t)
   s.fehler += 1
-  if (s.fehler >= 2) return ende('loesung', richtigTerm.value)
+  wackeln()
+  if (s.fehler >= 2) return ende('loesung', loesungText.value)
   const [a, b, c] = zahlen.value
   s.meldung = schritt.value === 0
-    ? `Zähle die Schachteln: ${a} und ${c}. Wie viele Stifte liegen einzeln?`
-    : `Zähle ${a} und ${c} zusammen. Die ${b} hat kein n.`
+    ? `Zähle die Schachteln: ${a} und ${c}. Wie viele sind es zusammen?`
+    : schritt.value === 1
+      ? `Zähle die n zusammen: ${chips.value.filter((x) => x.n).map((x) => x.text).join(' und ')}.`
+      : `Zähle ${a} und ${c} zusammen. Die ${b} hat kein n.`
 }
-const rest = computed(() => chips.value.filter((c) => c.n).length)
 async function tippeBaustein(i: number) {
   const s = stand.value
   if (schritt.value !== 1 || laeuft.value || s.fertig !== 'offen' || gruppe.value.includes(i)) return
@@ -117,10 +125,11 @@ async function tippeBaustein(i: number) {
     gruppe.value = [...gruppe.value, i]
     if (gruppe.value.length === rest.value) {
       laeuft.value = true
-      s.fertig = 'richtig'
       s.meldung = ''
+      s.fehler = 0
       await warte(900)
       laeuft.value = false
+      nextTick(() => feld.value?.focus())
     } else {
       laeuft.value = true
       await warte(500)
@@ -132,14 +141,15 @@ async function tippeBaustein(i: number) {
   s.gewaehlt = String(i)
   if (s.fehler >= 2) {
     laeuft.value = true
-    s.fertig = 'loesung'
     s.meldung = ''
+    s.fehler = 0
     for (const j of chips.value.map((c, k) => (c.n ? k : -1)).filter((k) => k >= 0 && !gruppe.value.includes(k))) {
       gruppe.value = [...gruppe.value, j]
       await warte(500)
     }
     await warte(500)
     laeuft.value = false
+    nextTick(() => feld.value?.focus())
     return
   }
   s.meldung = `${chips.value[i].text} hat kein n. Tippe die Bausteine mit n an.`
@@ -150,6 +160,7 @@ async function tippeBaustein(i: number) {
 
 const geloest = computed(() => stand.value.fertig !== 'offen' && !laeuft.value)
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
+const etikett = computed(() => (schritt.value === 2 ? 'Term:' : schritt.value === 0 ? 'Schachteln:' : 'Zusammen:'))
 const titel = computed(() => (['Schachteln und Stifte', 'Was gehört zusammen?', 'Jetzt du!'])[schritt.value])
 const gruppeText = computed(() => gruppe.value.map((i) => chips.value[i].text).join('+'))
 const summeN = computed(() => gruppe.value.reduce((s, i) => s + (chips.value[i].text === 'n' ? 1 : parseInt(chips.value[i].text, 10)), 0))
@@ -161,16 +172,17 @@ const satz = computed(() => {
     if (s.fertig !== 'offen') return `${a + c} Schachteln und ${b} Stifte.\n${a}n+${b}+${c}n wird zu ${a + c}n+${b}.`
     if (phase.value === 0) return `Hier liegen Schachteln (n) und einzelne Stifte: ${a}n+${b}+${c}n.`
     if (phase.value === 1) return 'Gleiches liegt jetzt zusammen. Zähle die Schachteln.'
-    return 'Wie heisst der Term jetzt?'
+    return 'Wie viele Schachteln (n) sind es jetzt zusammen?'
   }
   if (schritt.value === 1) {
     if (s.fertig !== 'offen') return `${gruppeText.value} ergibt ${summeN.value}n.\nDie Zahlen ergeben ${zahlSumme.value}. Zusammen: ${summeN.value}n+${zahlSumme.value}.`
+    if (gruppeFertig.value) return 'Wie viele n sind das zusammen?\nTippe die Zahl ein.'
     return `Tippe alle Bausteine mit n an: ${chips.value.map((c) => c.text).join('+')}.`
   }
   if (s.fertig !== 'offen') return `${termText.value} wird zu ${richtigTerm.value}.`
-  return `Fasse zusammen: ${termText.value}`
+  return `Fasse zusammen: ${termText.value}\nTippe den Term ein, zum Beispiel 3n+2.`
 })
-const aufforderung = computed(() => (kannTippen.value ? 'Tippe auf den Knopf.' : schritt.value === 1 ? 'Tippe die Bausteine mit n an.' : 'Wähle eine Antwort.'))
+const aufforderung = computed(() => (kannTippen.value ? 'Tippe auf den Knopf.' : schritt.value === 1 && !gruppeFertig.value ? 'Tippe die Bausteine mit n an.' : 'Tippe die Antwort ein und tippe auf «Prüfen».'))
 const fehlerText = computed(() => (stand.value.fertig === 'offen' ? stand.value.meldung : ''))
 
 const sperreRuft = ref(false)
@@ -219,7 +231,7 @@ function weiter() {
               v-for="(istN, i) in items" :key="i" class="item" :class="[istN ? 'item--box' : 'item--stift', { 'item--zaehl': istN && phase === 2 && nIdx(i) < gezaehlt }]"
               :style="{ left: `${(posVon(i) / items.length) * 100}%`, width: `${100 / items.length}%` }"
             ><span class="item__innen">{{ istN ? 'n' : '' }}</span></div>
-            <div v-if="phase === 2 && gezaehlt >= nBox" class="etikett" :style="{ left: '0%', width: `${(nBox / items.length) * 100}%` }">{{ nBox }}n</div>
+            <div v-if="phase === 2 && gezaehlt >= nBox && stand.fertig !== 'offen'" class="etikett" :style="{ left: '0%', width: `${(nBox / items.length) * 100}%` }">{{ nBox }}n</div>
             <div v-if="phase === 2 && gezaehlt >= nBox" class="etikett etikett--zahl" :style="{ left: `${(nBox / items.length) * 100}%`, width: `${((items.length - nBox) / items.length) * 100}%` }">{{ items.length - nBox }}</div>
           </div>
 
@@ -239,14 +251,17 @@ function weiter() {
 
           <div class="aktion">
             <button v-if="kannTippen" type="button" class="pruefen" :disabled="laeuft" @click="tippen">{{ knopf }}</button>
-            <div v-else-if="schritt !== 1" class="wahl">
-              <button
-                v-for="w in wahlen" :key="w" type="button" class="wahl__knopf wahl__knopf--text"
-                :class="{ 'wahl__knopf--ok': stand.gewaehlt === w && stand.fertig !== 'offen', 'wahl__knopf--blass': stand.fertig !== 'offen' && stand.gewaehlt !== w, 'wahl__knopf--falsch': stand.gewaehlt === w && stand.fertig === 'offen' }"
-                :disabled="laeuft || stand.fertig !== 'offen'" @click="waehle(w)"
-              >{{ w }}</button>
-            </div>
           </div>
+          <form v-if="!kannTippen && gruppeFertig && stand.fertig === 'offen'" class="eingaberei" @submit.prevent="pruefe">
+            <label class="etikett2" :for="`zf-eingabe-${schritt}`">{{ etikett }}</label>
+            <input
+              :id="`zf-eingabe-${schritt}`" ref="feld" v-model="eingabe" class="eingabe" :class="[{ 'eingabe--falsch': falschWackeln }, { 'eingabe--term': schritt === 2 }]" type="text"
+              :inputmode="schritt === 2 ? 'text' : 'numeric'" :maxlength="schritt === 2 ? 10 : 3" autocomplete="off" :disabled="laeuft"
+              @input="schritt === 2 && (eingabe = bereinigeTermFeld(eingabe))"
+            />
+            <button type="submit" class="pruefen pruefen--klein" :disabled="!eingabe.trim() || laeuft">Prüfen</button>
+          </form>
+          <div v-else class="eingaberei eingaberei--leer" />
         </div>
       </div>
     </div>
@@ -310,14 +325,13 @@ function weiter() {
 .term { min-height: 120px; display: grid; place-items: center; font-size: 40px; font-weight: 800; color: var(--aufg-frage-text); }
 .aktion { min-height: 60px; display: flex; align-items: center; justify-content: center; }
 
-.wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.wahl__knopf { min-width: 72px; height: 56px; padding: 0 14px; border: 0; border-radius: 14px; font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.wahl__knopf--text { font-size: 22px; min-width: 110px; }
-.wahl__knopf:disabled { cursor: default; }
-.wahl__knopf--ok { background: var(--aufg-richtig); animation: bereit 0.6s ease-out; }
-.wahl__knopf--blass { opacity: 0.35; }
-.wahl__knopf--falsch { opacity: 0.45; animation: wackeln 0.45s ease-in-out; }
-.pruefen { height: 56px; min-width: 220px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
+.pruefen { height: 56px; min-width: 220px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }.eingaberei { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; flex-wrap: wrap; }
+.etikett2 { font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
+.eingabe { width: 88px; height: 56px; box-sizing: border-box; text-align: center; font: inherit; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 14px; outline: none; padding: 0; }
+.eingabe--term { width: 150px; }
+.eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.eingabe--falsch { border-color: var(--aufg-falsch); animation: wackeln 0.45s ease-in-out; }
+.pruefen--klein { min-width: 120px; }
 .pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .zurueck { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; margin-right: auto; border: 0; border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; opacity: 0.8; }

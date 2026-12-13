@@ -1,37 +1,37 @@
 <script setup lang="ts">
 /* Erklärung zum Mitmachen für «Gleichwertige Terme erkennen und widerlegen» (Lernziel tv-4-1).
-   Karte 1: Das Kind tippt «Nächste Zeile». Die Tabelle füllt sich. Dann wählt es: immer gleich oder nicht?
-   Karte 2: Die Tabelle ist da. Das Kind tippt auf eine Zeile, die zeigt, dass die Behauptung nicht stimmt.
-   Karte 3 («Jetzt du!»): Eine Tabelle mit lauter gleichen Zeilen. Das Kind wählt, was man daraus sagen darf.
+   Karte 1: Die Tabelle füllt sich Zeile für Zeile. Das Kind rechnet eine Zeile selbst und tippt den Wert ein.
+   Karte 2: Das Kind tippt selbst ein n ein, bei dem die Behauptung nicht stimmt.
+   Karte 3 («Jetzt du!»): Das Kind sucht das n, bei dem beide Terme gleich sind, und tippt es ein. Die Zeilen kann es sich aufdecken.
    Zwei Versuche: erster Fehler = Tipp mit den Zahlen der Aufgabe, zweiter = Lösung. «Weiter» geht erst, wenn die Karte gelöst ist und sich nichts mehr bewegt. */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ErklaerungsGleichwertigMitmach } from '../../api'
-import { GLEICHWERTIG, lin, stelle } from '../../api/gleichwertig'
+import { lin } from '../../api/gleichwertig'
 import { termWert } from '../../api/termWert'
 
 const props = defineProps<{ daten: ErklaerungsGleichwertigMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 
 const ANZAHL = 3
-const P0: [number, number, number, number][] = [[3, 1, 1, 5], [2, 4, 4, 0], [4, 2, 2, 6]]
-const P1: [number, number, number, number][] = [[3, 1, 1, 7], [2, 6, 4, 0], [3, 2, 2, 5]]
+type P = [number, number, number, number]
+const P0: P[] = [[3, 1, 1, 5], [2, 4, 4, 0], [4, 2, 2, 6]]
+const P1: P[] = [[3, 1, 1, 7], [2, 6, 4, 0], [3, 2, 2, 5]]
+const P2: P[] = [[2, 5, 4, 1], [3, 2, 1, 8], [4, 1, 2, 9]]
+const stelleVon = (p: P) => (p[3] - p[1]) / (p[0] - p[2])
 const schritt = ref(0)
 const letzte = computed(() => schritt.value === ANZAHL - 1)
-const paar = computed<[string, string]>(() => {
-  const v = props.daten.v % 3
-  if (schritt.value === 2) return GLEICHWERTIG[[1, 4, 3][v]]
-  const p = (schritt.value === 0 ? P0 : P1)[v]
-  return [lin(p[0], p[1]), lin(p[2], p[3])]
-})
-const n0 = computed(() => {
-  const v = props.daten.v % 3
-  return schritt.value === 2 ? 0 : stelle((schritt.value === 0 ? P0 : P1)[v])
-})
-const zeilenN = computed(() => (schritt.value === 0 ? [1, 2, 3, 4] : schritt.value === 1 ? [1, 2, 3, 4, 5] : [1, 2, 3]))
-const zeilen = computed(() => zeilenN.value.map((n) => ({ n, a: termWert(paar.value[0], n), b: termWert(paar.value[1], n) })))
+const p = computed<P>(() => [P0, P1, P2][schritt.value][props.daten.v % 3])
+const paar = computed<[string, string]>(() => [lin(p.value[0], p.value[1]), lin(p.value[2], p.value[3])])
+const n0 = computed(() => stelleVon(p.value))
+const zeilenN = computed(() => (schritt.value === 0 ? [1, 2, 3, 4] : schritt.value === 1 ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]))
+const wert = (t: string, n: number) => termWert(t, n)
+const einsetzen = (term: string, n: number) =>
+  term.replace(/(\d)n/g, `$1 ⋅ ${n}`).replace(/n/g, String(n)).replace(/\+/g, ' + ').replace(/−/g, ' − ')
 
 const tipps = ref(0)
-const stands = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string; gewaehlt: number | string | null }[]>([
+const eingabe = ref('')
+const falschWackeln = ref(false)
+const stands = ref<{ fehler: number; fertig: 'offen' | 'richtig' | 'loesung'; meldung: string; gewaehlt: number | null }[]>([
   { fehler: 0, fertig: 'offen', meldung: '', gewaehlt: null },
   { fehler: 0, fertig: 'offen', meldung: '', gewaehlt: null },
   { fehler: 0, fertig: 'offen', meldung: '', gewaehlt: null },
@@ -40,32 +40,32 @@ const stand = computed(() => stands.value[schritt.value])
 const laeuft = ref(false)
 const warte = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
-const kannTippen = computed(() => schritt.value !== 1 && tipps.value < zeilenN.value.length)
-const gezeigt = (i: number) => schritt.value === 1 || i < tipps.value
+/* Karte 1: Zeilen 1 bis 3 kommen mit dem Knopf, Zeile 4 rechnet das Kind. Karte 2: alle Zeilen da. Karte 3: Zeilen nach Wunsch. */
+const maxTipp = computed(() => (schritt.value === 0 ? 3 : schritt.value === 2 ? 4 : 0))
+const kannTippen = computed(() => tipps.value < maxTipp.value)
+const kindZeile = computed(() => (schritt.value === 0 ? 4 : 0))
+const geloestZeile = computed(() => schritt.value === 0 && stand.value.fertig !== 'offen')
+const gezeigt = (n: number) => {
+  if (schritt.value === 1) return true
+  if (schritt.value === 0) return n <= tipps.value || (n === kindZeile.value && geloestZeile.value)
+  return n <= tipps.value || stand.value.fertig !== 'offen'
+}
+const eingabeFrei = computed(() => stand.value.fertig === 'offen' && (schritt.value === 1 || !kannTippen.value || schritt.value === 2))
 watch(schritt, () => {
   laeuft.value = false
-  tipps.value = stand.value.fertig !== 'offen' ? zeilenN.value.length : 0
+  eingabe.value = ''
+  tipps.value = stand.value.fertig !== 'offen' ? maxTipp.value : 0
 }, { immediate: true })
 async function tippen() {
   if (laeuft.value || !kannTippen.value) return
   tipps.value += 1
   laeuft.value = true
-  await warte(750)
+  await warte(700)
   laeuft.value = false
 }
 
-const JA = 'Es stimmt für diese Zahlen. Für alle n ist es damit nicht bewiesen.'
-const wahlen = computed<string[]>(() => {
-  const l = schritt.value === 0
-    ? ['Ja, immer gleich', 'Nein, nicht immer gleich', 'Das kann man nicht wissen']
-    : [JA, 'Es stimmt für alle n.', 'Es stimmt nicht.']
-  const k = props.daten.v % 3
-  return l.map((_, i) => l[(i + k) % 3])
-})
-const richtigWahl = computed(() => (schritt.value === 0 ? 'Nein, nicht immer gleich' : JA))
-const ersteVerschieden = computed(() => zeilen.value.find((z) => z.a !== z.b)?.n ?? 1)
-
-async function ende(art: 'richtig' | 'loesung', gewaehlt: number | string) {
+const feld = ref<HTMLInputElement | null>(null)
+async function ende(art: 'richtig' | 'loesung', gewaehlt: number) {
   const s = stand.value
   s.fertig = art
   s.meldung = ''
@@ -74,49 +74,58 @@ async function ende(art: 'richtig' | 'loesung', gewaehlt: number | string) {
   await warte(art === 'richtig' ? 900 : 1000)
   laeuft.value = false
 }
-async function waehle(w: string) {
+const erstesVerschieden = computed(() => zeilenN.value.find((n) => wert(paar.value[0], n) !== wert(paar.value[1], n)) ?? 1)
+function falsch(text: string) {
   const s = stand.value
-  if (laeuft.value || s.fertig !== 'offen' || kannTippen.value) return
-  s.gewaehlt = w
-  if (w === richtigWahl.value) return ende('richtig', w)
   s.fehler += 1
-  if (s.fehler >= 2) return ende('loesung', richtigWahl.value)
-  s.meldung = schritt.value === 0
-    ? 'Vergleiche in jeder Zeile die beiden Werte. Sind alle Zeilen gleich?'
-    : `${zeilen.value.length} Zeilen sind gleich. Sind damit alle n geprüft?`
+  falschWackeln.value = false
+  nextTick(() => { falschWackeln.value = true; setTimeout(() => { falschWackeln.value = false }, 500) })
+  if (s.fehler >= 2) {
+    if (schritt.value === 0) ende('loesung', wert(paar.value[0], 4))
+    else if (schritt.value === 1) ende('loesung', erstesVerschieden.value)
+    else ende('loesung', n0.value)
+    return
+  }
+  s.meldung = text
 }
-async function waehleZeile(n: number) {
+function pruefe() {
   const s = stand.value
-  if (schritt.value !== 1 || laeuft.value || s.fertig !== 'offen') return
-  s.gewaehlt = n
-  if (n !== n0.value) return ende('richtig', n)
-  s.fehler += 1
-  if (s.fehler >= 2) return ende('loesung', ersteVerschieden.value)
-  s.meldung = `Bei n = ${n0.value} sind beide Werte gleich. Suche eine Zeile mit verschiedenen Werten.`
+  const t = eingabe.value.trim()
+  if (laeuft.value || s.fertig !== 'offen' || !/^\d{1,3}$/.test(t)) return
+  const x = Number(t)
+  const [l, r] = paar.value
+  if (schritt.value === 0) {
+    if (x === wert(l, 4)) ende('richtig', x)
+    else falsch(`Setze n = 4 ein: ${einsetzen(l, 4)}.`)
+  } else if (schritt.value === 1) {
+    if (x >= 1 && wert(l, x) !== wert(r, x)) ende('richtig', x)
+    else if (x >= 1) falsch(`Bei n = ${x} ergeben beide ${wert(l, x)}. Suche ein n mit verschiedenen Ergebnissen.`)
+    else falsch('Gib eine Zahl ab 1 ein. Rechne beide Terme aus und vergleiche.')
+  } else if (x === n0.value) ende('richtig', x)
+  else falsch(x >= 1 ? `Bei n = ${x} ergibt ${l} ${wert(l, x)} und ${r} ${wert(r, x)}. Das ist verschieden.` : 'Gib eine Zahl ab 1 ein. Rechne beide Terme aus und vergleiche.')
 }
 
 const geloest = computed(() => stand.value.fertig !== 'offen' && !laeuft.value)
 const geschafft = computed(() => !!props.ohneSperre || geloest.value)
 const titel = computed(() => (['Einsetzen und vergleichen', 'Ein Beispiel widerlegt', 'Jetzt du!'])[schritt.value])
+const etikett = computed(() => (schritt.value === 0 ? 'Wert bei n = 4:' : 'n:'))
 const satz = computed(() => {
   const s = stand.value
   const [l, r] = paar.value
   if (schritt.value === 0) {
     if (s.fertig !== 'offen') return `${l} und ${r} sind nicht immer gleich.\nDie roten Zeilen zeigen es.`
     if (tipps.value === 0) return `Ist ${l} immer gleich ${r}? Setze Zahlen für n ein.`
-    if (tipps.value < zeilenN.value.length) return 'Vergleiche die beiden Werte in jeder Zeile.'
-    return 'Sind die Terme immer gleich?'
+    if (tipps.value < 3) return 'Vergleiche die beiden Werte in jeder Zeile.'
+    return `Jetzt du: Was ergibt ${l} bei n = 4?`
   }
   if (schritt.value === 1) {
-    if (s.fertig !== 'offen') return `Bei n = ${s.gewaehlt} sind die Werte verschieden.\nEin solches Beispiel widerlegt die Behauptung.`
-    return `Ben sagt: ${l} und ${r} sind immer gleich. Tippe auf ein n, das zeigt: Es stimmt nicht.`
+    if (s.fertig !== 'offen') return `Bei n = ${s.gewaehlt} ergibt ${l} ${wert(l, s.gewaehlt ?? 1)} und ${r} ${wert(r, s.gewaehlt ?? 1)}.\nEin solches Beispiel widerlegt die Behauptung.`
+    return `Ben sagt: ${l} und ${r} sind immer gleich.\nTippe ein n ein, das zeigt: Es stimmt nicht.`
   }
-  if (s.fertig !== 'offen') return 'Gleiche Beispiele zeigen nur, dass es dort stimmt.\nBewiesen ist damit nichts.'
-  if (tipps.value === 0) return `Lena prüft ${l} und ${r}.`
-  if (tipps.value < zeilenN.value.length) return 'Vergleiche die beiden Werte in jeder Zeile.'
-  return 'Alle Zeilen sind gleich. Was darf Lena sagen?'
+  if (s.fertig !== 'offen') return `Bei n = ${n0.value} ergeben beide ${wert(l, n0.value)}.\nBei jedem anderen n sind sie verschieden.`
+  return `${l} und ${r} sind nur bei einem n gleich. Bei welchem?`
 })
-const aufforderung = computed(() => (kannTippen.value ? 'Tippe auf den Knopf.' : schritt.value === 1 ? 'Tippe auf eine Zeile.' : 'Wähle eine Antwort.'))
+const aufforderung = computed(() => (kannTippen.value && schritt.value === 0 ? 'Tippe auf den Knopf.' : 'Tippe die Zahl ein und tippe auf «Prüfen».'))
 const fehlerText = computed(() => (stand.value.fertig === 'offen' ? stand.value.meldung : ''))
 
 const sperreRuft = ref(false)
@@ -136,7 +145,7 @@ function weiter() {
   }
   weiterVersteckt.value = true
   schritt.value += 1
-  nextTick(() => { weiterVersteckt.value = false })
+  nextTick(() => { weiterVersteckt.value = false; feld.value?.focus() })
 }
 </script>
 
@@ -162,23 +171,21 @@ function weiter() {
         <div class="feld">
           <div class="tab">
             <div class="tab__kopf"><span>n</span><span>{{ paar[0] }}</span><span>{{ paar[1] }}</span></div>
-            <button
-              v-for="(z, i) in zeilen" :key="z.n" type="button" class="zr"
-              :class="{ 'zr--aus': !gezeigt(i), 'zr--gleich': gezeigt(i) && z.a === z.b, 'zr--anders': gezeigt(i) && z.a !== z.b, 'zr--klick': schritt === 1 && stand.fertig === 'offen', 'zr--treffer': schritt === 1 && stand.fertig !== 'offen' && stand.gewaehlt === z.n, 'zr--falsch': schritt === 1 && stand.fertig === 'offen' && stand.gewaehlt === z.n }"
-              :disabled="schritt !== 1 || laeuft || stand.fertig !== 'offen'" @click="waehleZeile(z.n)"
-            ><span>{{ z.n }}</span><span>{{ z.a }}</span><span>{{ z.b }}</span></button>
+            <div
+              v-for="n in zeilenN" :key="n" class="zr"
+              :class="{ 'zr--aus': !gezeigt(n), 'zr--gleich': gezeigt(n) && wert(paar[0], n) === wert(paar[1], n), 'zr--anders': gezeigt(n) && wert(paar[0], n) !== wert(paar[1], n), 'zr--treffer': schritt === 1 && stand.fertig !== 'offen' && stand.gewaehlt === n }"
+            ><span>{{ n }}</span><span>{{ gezeigt(n) ? wert(paar[0], n) : '' }}</span><span>{{ gezeigt(n) ? wert(paar[1], n) : '' }}</span></div>
           </div>
 
           <div class="aktion">
-            <button v-if="kannTippen" type="button" class="pruefen" :disabled="laeuft" @click="tippen">Nächste Zeile</button>
-            <div v-else-if="schritt !== 1" class="wahl">
-              <button
-                v-for="w in wahlen" :key="w" type="button" class="wahl__knopf wahl__knopf--text"
-                :class="{ 'wahl__knopf--ok': stand.gewaehlt === w && stand.fertig !== 'offen', 'wahl__knopf--blass': stand.fertig !== 'offen' && stand.gewaehlt !== w, 'wahl__knopf--falsch': stand.gewaehlt === w && stand.fertig === 'offen' }"
-                :disabled="laeuft || stand.fertig !== 'offen'" @click="waehle(w)"
-              >{{ w }}</button>
-            </div>
+            <button v-if="kannTippen && stand.fertig === 'offen'" type="button" class="pruefen pruefen--klein" :disabled="laeuft" @click="tippen">Nächste Zeile</button>
           </div>
+          <form v-if="eingabeFrei" class="eingaberei" @submit.prevent="pruefe">
+            <label class="etikett" :for="`gw-eingabe-${schritt}`">{{ etikett }}</label>
+            <input :id="`gw-eingabe-${schritt}`" ref="feld" v-model="eingabe" class="eingabe" :class="{ 'eingabe--falsch': falschWackeln }" type="text" inputmode="numeric" maxlength="3" autocomplete="off" :disabled="laeuft || (schritt === 0 && kannTippen)" />
+            <button type="submit" class="pruefen" :disabled="!eingabe.trim() || laeuft || (schritt === 0 && kannTippen)">Prüfen</button>
+          </form>
+          <div v-else class="eingaberei eingaberei--leer" />
         </div>
       </div>
     </div>
@@ -225,19 +232,19 @@ function weiter() {
 .tab { width: min(420px, 100%); display: flex; flex-direction: column; gap: 6px; color: var(--aufg-frage-text); min-height: 300px; }
 .tab__kopf, .zr { display: grid; grid-template-columns: 0.6fr 1.2fr 1.2fr; align-items: center; text-align: center; font-size: 22px; font-weight: 800; }
 .tab__kopf { height: 40px; color: var(--aufg-gold-text); }
-.zr { height: 44px; border: 2px solid transparent; border-radius: 12px; font: inherit; font-size: 22px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); transition: opacity 0.4s, transform 0.4s, background 0.4s, border-color 0.3s; cursor: default; }
-.zr--aus { opacity: 0; transform: translateY(-10px); }
+.zr { height: 44px; border: 2px solid transparent; border-radius: 12px; background: var(--aufg-zweit-flaeche); transition: opacity 0.4s, transform 0.4s, background 0.4s, border-color 0.3s; }
+.zr--aus { opacity: 0.35; }
 .zr--gleich { background: var(--aufg-richtig-hinter); border-color: var(--aufg-richtig-rand); }
 .zr--anders { background: var(--aufg-falsch-hinter); border-color: var(--aufg-falsch-rand); }
-.zr--klick { cursor: pointer; }
-.zr--klick:hover { transform: scale(1.02); }
 .zr--treffer { animation: bereit 0.6s ease-out; border-color: var(--aufg-richtig); }
-.zr--falsch { animation: wackeln 0.45s ease-in-out; }
-.zr:disabled { opacity: 1; }
-.zr--aus:disabled { opacity: 0; }
-.wahl { flex-direction: column; align-items: center; }
-.wahl__knopf--text { width: min(440px, 100%); height: auto; min-height: 52px; padding: 8px 14px; font-size: 19px; line-height: 1.2; }
-.aktion { min-height: 60px; display: flex; align-items: center; justify-content: center; }
+.pruefen--klein { height: 48px; min-width: 180px; font-size: 19px; }
+.eingaberei { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; }
+.etikett { font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
+.eingabe { width: 88px; height: 56px; box-sizing: border-box; text-align: center; font: inherit; font-size: 30px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 14px; outline: none; padding: 0; }
+.eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.eingabe:disabled { opacity: 0.5; }
+.eingabe--falsch { border-color: var(--aufg-falsch); animation: wackeln 0.45s ease-in-out; }
+.aktion { min-height: 52px; display: flex; align-items: center; justify-content: center; }
 
 .wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .wahl__knopf { min-width: 72px; height: 56px; padding: 0 14px; border: 0; border-radius: 14px; font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
@@ -263,15 +270,17 @@ function weiter() {
 @keyframes wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @keyframes ruft { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @keyframes bereit { 0% { transform: scale(0.92); } 55% { transform: scale(1.07); } }
-@media (prefers-reduced-motion: reduce) { .er__karte, .nr, .er__meldung { animation: none; } .zr { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .er__karte, .nr, .er__meldung, .eingabe--falsch { animation: none; } .zr { transition: none; } }
 
 @media (max-width: 760px) {
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 20px; min-height: 78px; }
-  .er__buehne { min-height: 410px; }
+  .er__buehne { min-height: 430px; }
   .tab__kopf, .zr { font-size: 19px; }
   .zr { height: 42px; }
+  .eingabe { width: 76px; height: 50px; font-size: 26px; }
+  .etikett { font-size: 18px; }
   .wahl { gap: 8px; }
   .wahl__knopf { min-width: 58px; height: 52px; font-size: 24px; }
   .wahl__knopf--text { font-size: 17px; padding: 0 10px; }
