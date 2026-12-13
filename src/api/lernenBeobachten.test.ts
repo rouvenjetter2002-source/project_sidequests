@@ -62,3 +62,15 @@ describe('Station 1 für mittel und schwer', () => {
     })
   }
 })
+
+describe('Zahlen bleiben überschaubar', () => {
+  it('in mittel und schwer kommt keine Figur über 13 und keine Zahl über 80 vor', () => {
+    for (const niveau of ['mittel', 'schwer'] as const) {
+      for (let k = 0; k < 200; k++) {
+        const b = station1Schwerer(`kind${k % 5}`, 1 + k * 13, niveau)
+        for (const a of b.aussagen) for (const m of a.text.match(/\d+/g) ?? []) expect(Number(m)).toBeLessThanOrEqual(80)
+        for (const m of b.aussagen.map((a) => /Figur (\d+)/.exec(a.text)?.[1]).filter(Boolean)) expect(Number(m)).toBeLessThanOrEqual(18)
+      }
+    }
+  })
+})

@@ -342,12 +342,12 @@ export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' |
   const pool: Aussage[] = []
   const stimmt = (text: string, wahr: boolean, warumFalsch: string) => pool.push({ text, richtig: wahr, warum: wahr ? ja : warumFalsch })
   const schwer = niveau === 'schwer'
-  const [nLo, nHi] = schwer ? [12, 25] : [5, 10]
+  const [nLo, nHi] = schwer ? [7, 12] : [5, 9]
   const n1 = r.int(nLo, nHi)
   const n2 = r.int(nLo, nHi)
   const n3 = r.int(nLo, nHi)
   const k = r.int(2, 4)
-  const m = schwer ? r.int(15, 25) : r.int(6, 9)
+  const m = schwer ? r.int(9, 13) : r.int(6, 8)
   const d = r.wahl([z, -z, 1].filter((x) => x !== 0))
   /* Zahl einer entfernten Figur: stimmt oder weicht um einen typischen Fehler ab */
   stimmt(`Figur ${n1} hat ${anz(n1)} Hölzchen.`, true, '')
@@ -359,11 +359,11 @@ export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' |
   stimmt(`Von Figur ${k} zu Figur ${k + 3} kommen ${3 * z} Hölzchen dazu.`, true, '')
   stimmt(`Von Figur ${k} zu Figur ${k + 3} kommen ${z + 3} Hölzchen dazu.`, 3 * z === z + 3, `Es sind 3 Schritte mit je ${z} Hölzchen, also ${3 * z}.`)
   /* Doppelt so weit, doppelt so viele? Stimmt nur ohne Startstück */
-  const h = r.int(3, schwer ? 9 : 5)
+  const h = r.int(3, schwer ? 6 : 4)
   stimmt(`Figur ${2 * h} hat doppelt so viele Hölzchen wie Figur ${h}.`, anz(2 * h) === 2 * anz(h), `Figur ${h} hat ${anz(h)} und Figur ${2 * h} hat ${anz(2 * h)} Hölzchen. Das ist nicht das Doppelte, denn der Anfang der Reihe zählt nur einmal.`)
   if (schwer) {
     /* Rückwärts: von der Hölzchenzahl auf die Figur schliessen */
-    const nb = r.int(10, 22)
+    const nb = r.int(6, 12)
     stimmt(`Die Figur mit ${anz(nb)} Hölzchen ist Figur ${nb}.`, true, '')
     stimmt(`Die Figur mit ${anz(nb)} Hölzchen ist Figur ${nb + 1}.`, false, `Figur ${nb + 1} hat ${anz(nb + 1)} Hölzchen. Figur ${nb} hat ${anz(nb)}.`)
     const v = anz(nb) + 1
