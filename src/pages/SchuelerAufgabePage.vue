@@ -2,12 +2,13 @@
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, protokollMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
 import { liveDuell, liveDuellUebernehmen, liveEnde, liveMeinId } from '../composables/liveDuell'
 import { startKey, lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
+import { liveStand } from '../composables/liveStand'
 import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
@@ -435,6 +436,7 @@ async function laden() {
       pfad: `/schueler/aufgabe/${fachId.value}/${themaId.value}`,
     })
   }
+  rundeBeginn = Date.now()
   nr.value = 0
   verlauf.value = r.aufgaben.map(() => null)
   coinsRunde.value = 0
@@ -1141,6 +1143,7 @@ async function abschliessen() {
   } else {
     ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
+    void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
   phase.value = 'ende'
   /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
@@ -1148,6 +1151,19 @@ async function abschliessen() {
   else if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
 }
 const belohnungsFeier = ref(false)
+
+/* Für die Lehrperson unter «Aktivität»: woran gerade gearbeitet wird */
+let rundeBeginn = Date.now()
+watch(
+  () => {
+    const r = runde.value
+    if (!r || vorschau.value || phase.value === 'ende' || phase.value === 'laden') return null
+    const level = r.istMix ? '' : ` – Level ${r.stufe}`
+    return `${r.themaName}${level} – Aufgabe ${Math.min(nr.value + 1, r.aufgaben.length)}/${r.aufgaben.length}`
+  },
+  (v) => (liveStand.value = v),
+)
+onBeforeUnmount(() => (liveStand.value = null))
 function feierFertig() {
   belohnungsFeier.value = false
   if (ergebnis.value?.stern && runde.value?.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)

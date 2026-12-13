@@ -61,7 +61,7 @@ export {
 } from './hubSchueler'
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
-export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe, hubPraesenzLaden } from './hubCoins'
+export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
 export type { CoinsBuchung } from './hubCoins'
 export {
   GRUNDKURSE,
@@ -160,7 +160,7 @@ export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtI
 export { entwurfAlsZeile } from './hubAufgaben'
 export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 /* Anmeldung der Kinder */
-export { echtesKindVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindDa, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
+export { echtesKindVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,
@@ -307,3 +307,4 @@ export {
   type Versuch,
   type VorlagenFehler,
 } from './protokoll'
+export { anwesenheit, hubPraesenzLaden, zeitraumGrenzen, hubZeitraumLaden, proSchueler, aufgabenZurRunde, type Anwesenheit, type Praesenz, type ZeitraumWahl, type ZeitraumEintrag } from './hubAnwesenheit'

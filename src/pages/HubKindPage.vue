@@ -16,11 +16,12 @@ import {
   buchungText,
   coinsBetrag,
   hubAktivitaetLaden,
-  hubAktivitaetUebersichtLaden,
   hubCoinsGeben,
   hubCoinsVerlauf,
   hubThemenNamenLaden,
-  istOnline,
+  anwesenheit,
+  hubPraesenzLaden,
+  type Praesenz,
   wannText,
   type AktivitaetEintrag,
   type CoinsBuchung,
@@ -54,7 +55,7 @@ const kursNamen = ref(new Map<string, string>())
 const themaNamen = ref(new Map<string, string>())
 const laedt = ref(true)
 const fehler = ref('')
-const onlineAm = ref<string | null>(null)
+const praesenz = ref<Praesenz | undefined>()
 
 /* Reiter «Aufgaben»: was das Kind nicht lösen konnte */
 const nurAufgaben = computed(() => (route.query.art && route.query.thema ? { art: String(route.query.art), thema: String(route.query.thema) } : null))
@@ -183,9 +184,9 @@ watch(
         hubKindRunden(id),
         hubCoinsLaden(),
         hubZuletztAktivLaden(),
-        hubAktivitaetUebersichtLaden(klasseId.value).catch(() => []),
+        hubPraesenzLaden().catch(() => null),
       ])
-      onlineAm.value = u.find((x) => x.schuelerId === id)?.onlineAm ?? null
+      praesenz.value = u?.get(id)
       await namenLaden([...new Set(r.map((x) => x.fach))])
       runden.value = r
       coins.value = c.get(id) ?? 0
@@ -206,7 +207,7 @@ const kursName = (fach: string) => kursNamen.value.get(fach) ?? 'Gelöschter Kur
 const themaName = (id: string) => themaNamen.value.get(id) ?? 'Gelöschtes Thema'
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
 const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
-const online = computed(() => istOnline(onlineAm.value))
+const online = computed(() => anwesenheit(praesenz.value) === 'online')
 </script>
 
 <template>

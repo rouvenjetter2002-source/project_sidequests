@@ -95,16 +95,3 @@ export function aktivStufe(iso: string | null, jetzt: Date = new Date()): 'frisc
   if (!iso) return 'nie'
   return jetzt.getTime() - new Date(iso).getTime() < 7 * 86_400_000 ? 'frisch' : 'alt'
 }
-
-/** Wann jedes eigene Kind zuletzt da war und wann sich die Seite zuletzt gemeldet hat (für den grünen Punkt) */
-export async function hubPraesenzLaden(): Promise<Map<string, { zuletzt: string | null; online: string | null }>> {
-  const { data, error } = await supabase().from('schueler').select('id, zuletzt_aktiv, online_am')
-  if (error) throw new Error('Die letzte Aktivität konnte nicht geladen werden.')
-  const zeilen = (data as { id: string; zuletzt_aktiv: string | null; online_am: string | null }[] | null) ?? []
-  return new Map(
-    zeilen.map((z) => {
-      const juenger = [z.zuletzt_aktiv, z.online_am].filter((x): x is string => !!x).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null
-      return [z.id, { zuletzt: juenger, online: z.online_am }]
-    }),
-  )
-}

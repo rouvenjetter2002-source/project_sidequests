@@ -106,10 +106,22 @@ export async function kindFachFarbeSetzen(fachId: string, farbe: string | null):
 }
 
 /** Holt die aktuellen Coins des echten Kindes aus der Datenbank (zum Beispiel nach einem Quiz, bei dem die Lehrperson Coins vergeben hat). null: kein echtes Kind oder es hat nicht geklappt. */
-/** Lebenszeichen für «gerade online» (die Lehrperson sieht es unter «Aktivität») */
-export async function kindDa(): Promise<void> {
+/** Lebenszeichen für «Aktivität»: Seite sichtbar?, wie lange ohne Eingabe, was gerade läuft */
+export async function kindStatus(sichtbar: boolean, ruheSekunden: number, tut: string | null): Promise<void> {
   if (verbundenMit === null) return
-  await supabase().rpc('kind_da')
+  await supabase().rpc('kind_status', { p_sichtbar: sichtbar, p_ruhe_sekunden: Math.round(ruheSekunden), p_tut: tut })
+}
+
+/** Beim Abmelden sofort offline */
+export async function kindWeg(): Promise<void> {
+  if (verbundenMit === null) return
+  await supabase().rpc('kind_weg')
+}
+
+/** Level und Dauer der eben gespeicherten Runde nachtragen (für die Lehrperson). Ein Fehler stört niemanden. */
+export async function rundeZusatzMelden(schuelerId: string, thema: string, stufe: number | null, sekunden: number): Promise<void> {
+  if (verbundenMit === null || schuelerId !== ECHTES_KIND_ID) return
+  await supabase().rpc('kind_runde_zusatz', { p_thema: thema, p_stufe: stufe, p_sekunden: Math.round(sekunden) })
 }
 
 export async function echteCoinsFrischLaden(): Promise<number | null> {

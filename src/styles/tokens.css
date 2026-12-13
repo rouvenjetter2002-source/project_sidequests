@@ -132,6 +132,8 @@
   --raster-gruppen-abstand: 18px;
   /* Aktivität */
   --aktivitaet-marke: 1.5rem;
+  --seitenfenster-breite: 34rem;
+  --ebene-seitenfenster: 90;
   --aktivitaet-zahl-breite: 8.5rem;
   --aktivitaet-name-breite: 13rem;
   --aktivitaet-wert-breite: 6.5rem;

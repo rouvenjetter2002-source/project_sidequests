@@ -2,7 +2,8 @@
 /* Eine Lektion (Modus «Lernen») in einem Niveau. Alles passiert in diesem einen Fenster:
    Übersicht mit den Schritten (Lernziele 1 bis 3, dann «Kannst du alles?») und den zusätzlichen Übungen.
    Einen Check-In gibt es nicht mehr. Der Stand wird gespeichert. */
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onBeforeUnmount } from 'vue'
+import { liveStand } from '../composables/liveStand'
 import { useRoute, useRouter } from 'vue-router'
 import { api, protokollMelden, kontrollEintraege, istBeantwortet, istRichtig, loesungVon, LERNZIELE, NIVEAUS, uebungStart, uebungWeiter, type UebungStand, type UebungsFrage, type CheckInErgebnis, type CheckInFrage, type CheckInRueckblick, type GrundlageSchritt, type GrundlageStand, type Lektion, type LektionLauf, type Niveau, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { rueckblickVon } from '../api'
@@ -25,6 +26,14 @@ const geladen = ref(false)
 /** Alle Lernziele dieses Niveaus (je eine Grundlagen-Kachel) */
 const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('uebersicht')
+
+/* Für die Lehrperson unter «Aktivität»: woran gerade gearbeitet wird */
+const ANSICHT_TEXT: Record<Ansicht, string> = { uebersicht: '', grundlage: 'Grundlagen', kontrolle: 'Lernkontrolle', kfragen: 'Lernkontrolle', kfeedback: 'Lernkontrolle', uebung: 'Üben' }
+watch(
+  () => (lektion.value ? [lektion.value.name, ANSICHT_TEXT[ansicht.value]].filter(Boolean).join(' – ') : null),
+  (v) => (liveStand.value = v),
+)
+onBeforeUnmount(() => (liveStand.value = null))
 const offeneGrundlage = ref('')
 const grundlageSchritte = ref<GrundlageSchritt[]>([])
 /** Die Lernkontrolle: Fragen, Antworten und welche Frage gerade dran ist (läuft wie der Check-In) */

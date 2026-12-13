@@ -5,6 +5,7 @@
 */
 import { gegenstandText } from './garderobe'
 import { supabase } from './supabase'
+import { anwesenheit, praesenzAus, type AnwesenheitFelder, type PraesenzZeile } from './hubAnwesenheit'
 import { LEKTIONEN } from './lektionen'
 import { LERNZIELE } from './lernziele'
 import { api } from './index'
@@ -229,14 +230,14 @@ export interface KlasseAktiv {
 }
 
 /** Rechnet aus den Kindern einer Klasse die Angaben für die Klassenkarte aus */
-export function klasseAktivAus(kinder: { onlineAm: string | null; zuletztAktiv: string | null }[], jetzt: Date = new Date()): KlasseAktiv {
+export function klasseAktivAus(kinder: (AnwesenheitFelder & { zuletztAktiv: string | null })[], jetzt: Date = new Date()): KlasseAktiv {
   const heuteBeginn = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate()).getTime()
   let online = 0
   let heute = 0
   let zuletzt: string | null = null
   for (const k of kinder) {
     const z = [k.onlineAm, k.zuletztAktiv].filter((x): x is string => !!x).sort().pop() ?? null
-    if (istOnline(k.onlineAm, jetzt)) online++
+    if (anwesenheit(k, jetzt) === 'online') online++
     if (z && new Date(z).getTime() >= heuteBeginn) heute++
     if (z && (!zuletzt || z > zuletzt)) zuletzt = z
   }
@@ -247,14 +248,15 @@ export function klasseAktivAus(kinder: { onlineAm: string | null; zuletztAktiv: 
 export async function hubKlassenAktivLaden(): Promise<Map<string, KlasseAktiv>> {
   const { data, error } = await supabase()
     .from('klassen_schueler')
-    .select('klasse_id, schueler:schueler_id(online_am, zuletzt_aktiv)')
+    .select('klasse_id, schueler:schueler_id(online_am, zuletzt_aktiv, interaktion_am, seite_sichtbar, abgemeldet)')
   if (error) throw new Error(meldung(error, 'Die Aktivität'))
-  type Zeile = { klasse_id: string; schueler: { online_am: string | null; zuletzt_aktiv: string | null } | null }
-  const proKlasse = new Map<string, { onlineAm: string | null; zuletztAktiv: string | null }[]>()
+  type Zeile = { klasse_id: string; schueler: Omit<PraesenzZeile, 'id'> | null }
+  const proKlasse = new Map<string, (AnwesenheitFelder & { zuletztAktiv: string | null })[]>()
   for (const z of (data as unknown as Zeile[] | null) ?? []) {
     if (!z.schueler) continue
     const liste = proKlasse.get(z.klasse_id) ?? []
-    liste.push({ onlineAm: z.schueler.online_am, zuletztAktiv: z.schueler.zuletzt_aktiv })
+    const p = praesenzAus({ id: '', ...z.schueler })
+    liste.push({ ...p, zuletztAktiv: z.schueler.zuletzt_aktiv })
     proKlasse.set(z.klasse_id, liste)
   }
   return new Map([...proKlasse].map(([id, kinder]) => [id, klasseAktivAus(kinder)]))

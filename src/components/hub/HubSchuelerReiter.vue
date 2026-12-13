@@ -23,7 +23,8 @@ import {
   hubCoinsVerlauf,
   hubPraesenzLaden,
   zuletztText,
-  istOnline,
+  anwesenheit,
+  type Praesenz,
   schuelerStatus,
   statusGewicht,
   hubOhneSternLaden,
@@ -73,9 +74,9 @@ const fehlt = ref({ status: false, coins: false, aktiv: false })
 const etwasFehlt = computed(() => fehlt.value.status || fehlt.value.coins || fehlt.value.aktiv)
 
 /** Wann jedes Kind zuletzt da war */
-const praesenz = ref(new Map<string, { zuletzt: string | null; online: string | null }>())
+const praesenz = ref(new Map<string, Praesenz>())
 const zuletztVon = (id: string) => praesenz.value.get(id)?.zuletzt ?? null
-const onlineVon = (id: string) => istOnline(praesenz.value.get(id)?.online ?? null, jetzt.value)
+const onlineVon = (id: string) => anwesenheit(praesenz.value.get(id), jetzt.value) === 'online'
 const jetzt = ref(new Date())
 /** Themen mit mehreren Runden ohne Stern */
 const ohneStern = ref(new Map<string, ThemaOhneStern[]>())

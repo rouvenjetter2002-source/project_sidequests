@@ -3,8 +3,9 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindDa, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
+import { liveStand } from '../composables/liveStand'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
@@ -122,22 +123,33 @@ async function coinsFrischen() {
 }
 let coinsTimer = 0
 
-/* «Gerade online»: jede Minute ein kurzes Lebenszeichen, solange die Seite sichtbar ist */
+/* «Aktivität»: alle 30 Sekunden ein Lebenszeichen, auch im Hintergrund (dann gilt man als «inaktiv») */
 let daTimer = 0
+let letzteEingabe = Date.now()
 function daMelden() {
-  if (!kind.value || lehrpersonModus.value || route.meta.vorschau || document.hidden) return
-  void kindDa().catch(() => undefined)
+  if (!kind.value || lehrpersonModus.value || route.meta.vorschau) return
+  void kindStatus(!document.hidden, (Date.now() - letzteEingabe) / 1000, liveStand.value).catch(() => undefined)
 }
+const EINGABEN = ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel'] as const
+function eingabe() {
+  const war = Date.now() - letzteEingabe
+  letzteEingabe = Date.now()
+  /* Nach einer Pause sofort wieder melden */
+  if (war > 180_000) daMelden()
+}
+watch(liveStand, () => daMelden())
 
-const sichtbarWieder = () => { if (!document.hidden) { void coinsFrischen(); daMelden() } }
+const sichtbarWieder = () => { if (!document.hidden) void coinsFrischen(); daMelden() }
 onMounted(() => {
-  daTimer = window.setInterval(daMelden, 60_000)
+  for (const e of EINGABEN) window.addEventListener(e, eingabe, { passive: true, capture: true })
+  daTimer = window.setInterval(daMelden, 30_000)
   coinsTimer = window.setInterval(() => void coinsFrischen(), 5_000)
   document.addEventListener('visibilitychange', sichtbarWieder)
 })
 onBeforeUnmount(() => {
   window.clearInterval(coinsTimer)
   window.clearInterval(daTimer)
+  for (const e of EINGABEN) window.removeEventListener(e, eingabe, { capture: true })
   coinsLive?.()
   document.removeEventListener('visibilitychange', sichtbarWieder)
 })
@@ -220,6 +232,7 @@ async function waehleStartfigur(figurId: string) {
 
 async function abmelden() {
   if (kind.value) {
+    await kindWeg().catch(() => undefined)
     await meldeKindAb()
     liveDuellBeenden()
     echtesKindTrennen()
