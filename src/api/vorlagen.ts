@@ -8723,3 +8723,102 @@ export function situationRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
   for (const s of minus) for (const [a, b, n] of [[4, 30, 6], [3, 24, 5], [5, 40, 6]]) rueckwaerts(s, true, 3, a, b, n)
   return ergebnis
 }
+
+/**
+ * Vorlage «Was bedeutet die Zahl im Term?» (Level 3, Lernziel 3.5, Auswahl).
+ * Das Kind bekommt Situation und Term und sagt, was eine Zahl oder das n bedeutet, oder wie sich der Term bei einer Änderung ändert.
+ */
+export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  interface Sit {
+    id: string
+    minus?: boolean
+    kopf: (t: string) => string
+    einmal: string
+    pro: string
+    anz: string
+    ges: string
+    /** Satz, in dem sich der Preis pro Mal um 1 erhöht */
+    mehr: string
+  }
+  const sits: Sit[] = [
+    { id: 'eintritt', kopf: (t) => `Der Preis für n Getränke ist ${t} Franken.`, einmal: 'Der Eintritt, den man nur einmal zahlt', pro: 'Der Preis für ein Getränk', anz: 'Die Anzahl der Getränke', ges: 'Der Preis für alle Getränke zusammen', mehr: 'Ein Getränk kostet jetzt 1 Franken mehr.' },
+    { id: 'pizza', kopf: (t) => `Der Preis für n Pizzen ist ${t} Franken.`, einmal: 'Die Grundgebühr, die man nur einmal zahlt', pro: 'Der Preis für eine Pizza', anz: 'Die Anzahl der Pizzen', ges: 'Der Preis für alle Pizzen zusammen', mehr: 'Eine Pizza kostet jetzt 1 Franken mehr.' },
+    { id: 'sparschwein', kopf: (t) => `Nach n Wochen sind ${t} Franken im Sparschwein.`, einmal: 'Das Geld, das am Anfang schon drin ist', pro: 'Das Geld, das jede Woche dazukommt', anz: 'Die Anzahl der Wochen', ges: 'Das ganze Geld im Sparschwein', mehr: 'Jede Woche kommt 1 Franken mehr dazu.' },
+    { id: 'velo', kopf: (t) => `Der Preis für n Stunden ist ${t} Franken.`, einmal: 'Der Grundpreis, den man nur einmal zahlt', pro: 'Der Preis für eine Stunde', anz: 'Die Anzahl der Stunden', ges: 'Der Preis für alle Stunden zusammen', mehr: 'Eine Stunde kostet jetzt 1 Franken mehr.' },
+    { id: 'klassenkasse', kopf: (t) => `Bei n Kindern sind ${t} Franken in der Kasse.`, einmal: 'Das Geld, das am Anfang schon drin ist', pro: 'Das Geld, das jedes Kind einzahlt', anz: 'Die Anzahl der Kinder', ges: 'Das ganze Geld in der Kasse', mehr: 'Jedes Kind zahlt 1 Franken mehr ein.' },
+    { id: 'tank', minus: true, kopf: (t) => `Nach n Tagen sind noch ${t} Liter im Tank.`, einmal: 'Die Liter am Anfang', pro: 'Die Liter, die jeden Tag ausfliessen', anz: 'Die Anzahl der Tage', ges: 'Die Liter, die noch im Tank sind', mehr: 'Jeden Tag fliesst 1 Liter mehr aus.' },
+    { id: 'karte', minus: true, kopf: (t) => `Nach n Glaces sind noch ${t} Franken auf der Karte.`, einmal: 'Das Geld am Anfang', pro: 'Der Preis für ein Glace', anz: 'Die Anzahl der Glaces', ges: 'Das Geld, das noch auf der Karte ist', mehr: 'Ein Glace kostet jetzt 1 Franken mehr.' },
+  ]
+  const termText = (s: Sit, a: number, b: number) => (s.minus ? `${b}−${a === 1 ? '' : a}n` : `${a === 1 ? '' : a}n+${b}`)
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    ...textErklaerung('Situationen als Term', [{ titel: 'Einmal und jedes Mal', text: 'Was nur einmal vorkommt, steht allein. Was sich jedes Mal wiederholt, steht bei n.' }], 'Was allein steht, gibt es nur einmal. Was bei n steht, kommt bei jedem Mal.'),
+    situationMitmach: { v },
+  })
+  let v = 0
+  const bau = (id: string, schw: Schwierigkeit, frage: string, optionen: { text: string; feedback: string }[], hinweise: string[]) => {
+    const k = v++
+    const gemischt = dreh(optionen, k % optionen.length)
+    ergebnis.push({
+      id, vorlage: 'situation-bedeutung', schwierigkeit: schw, themaId, stufe, frage, bild: null,
+      antworten: gemischt, richtig: gemischt.findIndex((x) => x === optionen[0]), mischen: false,
+      hinweise, erklaerung: erklaerung(k),
+    })
+  }
+
+  /* leicht: Was bedeutet die Zahl, die allein steht? */
+  for (const s of sits.slice(0, 5)) for (const [a, b] of [[2, 5], [3, 8]]) {
+    bau(`situation-bedeutung-allein-${s.id}-${a}-${b}`, 1, `${s.kopf(termText(s, a, b))} Was bedeutet die ${b}?`, [
+      { text: s.einmal, feedback: `Die ${b} steht allein. Das gibt es nur einmal.` },
+      { text: s.pro, feedback: `Das gilt bei jedem Mal. Die ${b} steht allein.` },
+      { text: s.anz, feedback: `Wie viele es sind, zeigt das n. Die ${b} steht allein.` },
+      { text: s.ges, feedback: 'Das Ganze ist der ganze Term, nicht eine einzelne Zahl.' },
+    ], ['Steht die Zahl allein oder bei n?', 'Was allein steht, gibt es nur einmal. Was bei n steht, kommt bei jedem Mal.', `Setze für n die Zahl 1 ein: ${a} ⋅ 1 + ${b}. Welcher Teil ändert sich mit n?`])
+  }
+  /* mittel: Was bedeutet die Zahl vor dem n? */
+  for (const s of sits.slice(0, 5)) for (const [a, b] of [[3, 7], [4, 6]]) {
+    bau(`situation-bedeutung-vorn-${s.id}-${a}-${b}`, 2, `${s.kopf(termText(s, a, b))} Was bedeutet die ${a}?`, [
+      { text: s.pro, feedback: `Die ${a} steht bei n. Das gilt bei jedem Mal.` },
+      { text: s.einmal, feedback: `Das steht allein, ohne n. Die ${a} steht vor dem n.` },
+      { text: s.anz, feedback: 'Wie viele es sind, zeigt das n selbst.' },
+      { text: s.ges, feedback: 'Das Ganze ist der ganze Term, nicht eine einzelne Zahl.' },
+    ], ['Steht die Zahl allein oder bei n?', 'Was bei n steht, kommt bei jedem Mal. Das n zählt, wie oft.', `Setze für n die Zahl 1 ein, dann die Zahl 2. Was ändert sich um ${a}?`])
+  }
+  /* schwer A: Was bedeutet das n? */
+  sits.forEach((s, i) => {
+    const a = 2 + (i % 3)
+    const b = 4 + i
+    bau(`situation-bedeutung-n-${s.id}-${a}-${b}`, 3, `${s.kopf(termText(s, a, b))} Was bedeutet das n?`, [
+      { text: s.anz, feedback: 'Das n zählt, wie oft sich etwas wiederholt.' },
+      { text: s.pro, feedback: 'Das ist eine feste Zahl im Term. Das n ändert sich.' },
+      { text: s.einmal, feedback: 'Das ist eine feste Zahl im Term. Das n ändert sich.' },
+      { text: s.ges, feedback: 'Das Ganze ist der ganze Term, nicht nur das n.' },
+    ], ['Was ändert sich von Mal zu Mal? Was zählt das n?', 'Das n sagt, wie oft sich etwas wiederholt.', 'Setze für n zuerst die Zahl 1, dann die Zahl 2 ein. Vergleiche.'])
+  })
+  /* schwer B: Welcher Term stimmt nach der Änderung? */
+  sits.forEach((s, i) => {
+    const a = 2 + (i % 3)
+    const b = 5 + i
+    const t = (x: number, y: number) => termText(s, x, y)
+    const optionen = s.minus
+      ? [
+          { text: t(a + 1, b), feedback: 'Die Änderung gilt bei jedem Mal. Darum ändert sich die Zahl bei n.' },
+          { text: t(a, b + 1), feedback: 'Der Start ändert sich nicht. Die Änderung gilt bei jedem Mal.' },
+          { text: t(a, b), feedback: 'Hier hat sich nichts geändert.' },
+          { text: t(a - 1, b), feedback: 'Es geht mehr weg, nicht weniger.' },
+        ]
+      : [
+          { text: t(a + 1, b), feedback: 'Die Änderung gilt bei jedem Mal. Darum ändert sich die Zahl bei n.' },
+          { text: t(a, b + 1), feedback: 'Die Änderung gilt bei jedem Mal, nicht nur einmal.' },
+          { text: t(a + 1, b + 1), feedback: 'Die Zahl, die allein steht, ändert sich nicht.' },
+          { text: t(a, b), feedback: 'Hier hat sich nichts geändert.' },
+        ]
+    bau(`situation-bedeutung-aenderung-${s.id}-${a}-${b}`, 3, `${s.kopf(t(a, b))} ${s.mehr} Welcher Term stimmt jetzt?`, optionen, [
+      'Ändert sich das, was nur einmal ist, oder das, was bei jedem Mal kommt?',
+      'Was bei jedem Mal kommt, steht bei n. Was nur einmal ist, steht allein.',
+      'Ändere nur die Zahl, die zum Geänderten gehört.',
+    ])
+  })
+  return ergebnis
+}
