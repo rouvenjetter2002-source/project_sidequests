@@ -8822,3 +8822,146 @@ export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufga
   })
   return ergebnis
 }
+
+/**
+ * Vorlage «Welches Angebot ist günstiger?» (Level 3, Lernziel 3.5).
+ * Zwei Angebote haben je einen Term (Grundpreis plus Preis pro Stück). Leicht: Auswahl bei kleiner Anzahl.
+ * Mittel: Unterschied der Preise ausrechnen (Eingabe). Schwer: Anzahl suchen, bei der beide gleich viel kosten (Eingabe).
+ */
+export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  /** Ein Paar: [Preis pro Stück A, Grundpreis A, Preis pro Stück B, Grundpreis B] */
+  type Paar = [number, number, number, number]
+  interface Sit {
+    id: string
+    a: string
+    b: string
+    basis: string
+    stueck: string
+    mehrzahl: string
+    dativ: string
+    leicht: [Paar, number][]
+    mittel: [Paar, number][]
+    schwer: Paar[]
+  }
+  const norm = {
+    leicht: [[[3, 4, 2, 6], 1], [[3, 4, 2, 6], 2], [[3, 4, 2, 6], 4], [[4, 3, 2, 7], 3], [[4, 3, 2, 7], 2], [[2, 3, 1, 6], 3]] as [Paar, number][],
+    mittel: [[[3, 4, 2, 10], 8], [[4, 6, 2, 14], 7], [[3, 5, 1, 11], 9], [[4, 3, 1, 12], 5]] as [Paar, number][],
+    schwer: [[3, 4, 2, 10], [4, 6, 2, 14], [3, 2, 1, 12], [4, 2, 3, 9], [3, 5, 2, 13], [2, 4, 1, 13]] as Paar[],
+  }
+  const sits: Sit[] = [
+    { id: 'velo', a: 'Laden A', b: 'Laden B', basis: 'Grundpreis', stueck: 'Stunde', mehrzahl: 'Stunden', dativ: 'Stunden', ...norm },
+    { id: 'kurs', a: 'Kurs A', b: 'Kurs B', basis: 'Grundgebühr', stueck: 'Lektion', mehrzahl: 'Lektionen', dativ: 'Lektionen', ...norm },
+    { id: 'abo', a: 'Abo A', b: 'Abo B', basis: 'Grundpreis', stueck: 'Gigabyte', mehrzahl: 'Gigabyte', dativ: 'Gigabyte', ...norm },
+    {
+      id: 'bad', a: 'Einzeleintritt', b: 'Abo', basis: 'Grundpreis', stueck: 'Besuch', mehrzahl: 'Besuche', dativ: 'Besuchen',
+      leicht: [[[3, 0, 1, 6], 1], [[3, 0, 1, 6], 3], [[3, 0, 1, 6], 4], [[4, 0, 2, 8], 2], [[4, 0, 2, 8], 4], [[2, 0, 1, 4], 3]],
+      mittel: [[[3, 0, 1, 12], 9], [[4, 0, 2, 10], 8], [[3, 0, 2, 8], 10], [[5, 0, 2, 12], 6]],
+      schwer: [[3, 0, 1, 12], [4, 0, 2, 10], [5, 0, 2, 12], [4, 0, 1, 12], [3, 0, 2, 12], [5, 0, 3, 8]],
+    },
+  ]
+  const preis = (a: number, b: number, n: number) => a * n + b
+  const rechnung = (a: number, b: number, n: number) => (b === 0 ? `${n} ⋅ ${a}` : `${n} ⋅ ${a} + ${b}`)
+  const beschreibung = (s: Sit, name: string, a: number, b: number) => (b === 0 ? `${name}: ${a} Franken pro ${s.stueck}.` : `${name}: ${b} Franken ${s.basis}, ${a} Franken pro ${s.stueck}.`)
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    ...textErklaerung('Angebote vergleichen', [{ titel: 'Beide ausrechnen', text: 'Rechne den Preis jedes Angebots aus. Dann vergleiche die Zahlen.' }], 'Zuerst beide Preise ausrechnen. Dann vergleichen.'),
+    situationMitmach: { v },
+  })
+  let v = 0
+  /** Welches Angebot ist günstiger? (leicht, Auswahl) */
+  sits.forEach((s, si) => {
+    for (let k = 0; k < 3; k++) {
+      const [paar, n] = s.leicht[(k * 2 + si) % s.leicht.length]
+      /* Bei jeder zweiten Situation sind A und B vertauscht, damit nicht immer dasselbe Angebot günstiger ist */
+      const tausch = (si + k) % 2 === 1
+      const [a1, b1, a2, b2] = tausch ? [paar[2], paar[3], paar[0], paar[1]] as Paar : paar
+      const pA = preis(a1, b1, n)
+      const pB = preis(a2, b2, n)
+      const richtigText = pA < pB ? s.a : pA > pB ? s.b : 'Beide gleich teuer'
+      const wahl = [
+        { text: s.a, feedback: pA < pB ? `${s.a} kostet ${pA} Franken, ${s.b} kostet ${pB} Franken.` : `${s.a} kostet ${pA} Franken. Rechne auch das andere Angebot aus.` },
+        { text: s.b, feedback: pA > pB ? `${s.b} kostet ${pB} Franken, ${s.a} kostet ${pA} Franken.` : `${s.b} kostet ${pB} Franken. Rechne auch das andere Angebot aus.` },
+        { text: 'Beide gleich teuer', feedback: pA === pB ? `Beide kosten ${pA} Franken.` : 'Die Preise sind nicht gleich. Rechne beide aus.' },
+      ]
+      const gemischt = dreh(wahl, v++ % 3)
+      ergebnis.push({
+        id: `angebot-vergleichen-wahl-${s.id}-${a1}-${b1}-${a2}-${b2}-${n}`,
+        vorlage: 'angebot-vergleichen', schwierigkeit: 1, themaId, stufe,
+        frage: `${beschreibung(s, s.a, a1, b1)} ${beschreibung(s, s.b, a2, b2)} Was ist bei ${n} ${n === 1 ? s.stueck : s.dativ} günstiger?`,
+        bild: null,
+        antworten: gemischt,
+        richtig: gemischt.findIndex((x) => x.text === richtigText),
+        mischen: false,
+        hinweise: [
+          'Wie viel kostet jedes Angebot bei dieser Anzahl?',
+          'Rechne für jedes Angebot den Grundpreis plus den Preis pro Stück mal die Anzahl. Vergleiche dann.',
+          `Rechne zuerst ${rechnung(a1, b1, n)}.`,
+        ],
+        erklaerung: erklaerung(v),
+      })
+    }
+  })
+  /** Wie viel mehr kostet das teurere Angebot? (mittel, Eingabe) */
+  sits.forEach((s, si) => {
+    for (let k = 0; k < 3; k++) {
+      const [paar, n] = s.mittel[(k + si) % s.mittel.length]
+      const [a1, b1, a2, b2] = paar
+      const pA = preis(a1, b1, n)
+      const pB = preis(a2, b2, n)
+      if (pA === pB) continue
+      const teurer = pA > pB ? s.a : s.b
+      const guenstiger = pA > pB ? s.b : s.a
+      const d = Math.abs(pA - pB)
+      v++
+      ergebnis.push(schwerZahl({
+        id: `angebot-vergleichen-unterschied-${s.id}-${a1}-${b1}-${a2}-${b2}-${n}`, vorlage: 'angebot-vergleichen', schw: 2, themaId, stufe,
+        frage: `${beschreibung(s, s.a, a1, b1)} ${beschreibung(s, s.b, a2, b2)} Wie viel mehr kostet ${teurer} als ${guenstiger} bei ${n} ${s.dativ}?`,
+        etikett: 'Franken:', wert: d,
+        fehler: [
+          { wert: pA, text: `Das ist der Preis von ${s.a}. Gesucht ist der Unterschied zwischen beiden.` },
+          { wert: pB, text: `Das ist der Preis von ${s.b}. Gesucht ist der Unterschied zwischen beiden.` },
+          { wert: Math.abs(b1 - b2), text: 'Das ist nur der Unterschied beim Grundpreis.' },
+          { wert: pA + pB, text: 'Gesucht ist der Unterschied, nicht die Summe.' },
+        ].filter((f) => f.wert > 0 && f.wert !== d),
+        weg: `${s.a}: ${rechnung(a1, b1, n)} = ${pA}. ${s.b}: ${rechnung(a2, b2, n)} = ${pB}. ${Math.max(pA, pB)} − ${Math.min(pA, pB)} = ${d}.`,
+        hinweise: [
+          'Wie viel kostet jedes Angebot bei dieser Anzahl?',
+          'Rechne beide Preise einzeln aus. Ziehe dann den kleineren Preis vom grösseren ab.',
+          `Rechne zuerst ${rechnung(a1, b1, n)}.`,
+        ],
+        erklaerung: erklaerung(v),
+      }))
+    }
+  })
+  /** Bei wie vielen Stück kosten beide gleich viel? (schwer, Eingabe) */
+  sits.forEach((s, si) => {
+    for (let k = 0; k < 3; k++) {
+      const [a1, b1, a2, b2] = s.schwer[(k * 2 + si) % s.schwer.length]
+      const n = (b2 - b1) / (a1 - a2)
+      if (!Number.isInteger(n) || n < 2 || n > 10) continue
+      const p = preis(a1, b1, n)
+      v++
+      const bei = (m: number) => `Bei ${m} kostet ${s.a} ${preis(a1, b1, m)} Franken und ${s.b} ${preis(a2, b2, m)} Franken.`
+      ergebnis.push(schwerZahl({
+        id: `angebot-vergleichen-gleich-${s.id}-${a1}-${b1}-${a2}-${b2}`, vorlage: 'angebot-vergleichen', schw: 3, themaId, stufe,
+        frage: `${beschreibung(s, s.a, a1, b1)} ${beschreibung(s, s.b, a2, b2)} Bei wie vielen ${s.dativ} kosten beide gleich viel?`,
+        etikett: `${s.mehrzahl}:`, wert: n,
+        fehler: [
+          { wert: n + 1, text: `${bei(n + 1)} Das ist nicht gleich viel.` },
+          { wert: n - 1, text: `${bei(n - 1)} Das ist nicht gleich viel.` },
+          { wert: Math.abs(b2 - b1), text: 'Das ist nur der Unterschied beim Grundpreis. Er wird mit jedem Stück kleiner.' },
+          { wert: p, text: 'Das ist der Preis. Gesucht ist die Anzahl.' },
+        ].filter((f) => f.wert > 0 && f.wert !== n),
+        weg: `${s.a}: ${rechnung(a1, b1, n)} = ${p}. ${s.b}: ${rechnung(a2, b2, n)} = ${p}.`,
+        hinweise: [
+          'Wer kostet am Anfang mehr? Wer wird mit jedem Stück schneller teurer?',
+          'Rechne für 1, 2, 3 … Stück beide Preise aus. Vergleiche, bis sie gleich sind.',
+          `Bei 1: ${s.a} kostet ${preis(a1, b1, 1)} Franken, ${s.b} kostet ${preis(a2, b2, 1)} Franken.`,
+        ],
+        erklaerung: erklaerung(v),
+      }))
+    }
+  })
+  return ergebnis
+}
