@@ -9002,10 +9002,10 @@ export function zaehlweiseErkennenAufgaben(themaId: string, stufe: Stufe): Aufga
     v++
     ergebnis.push({
       id: `zaehlweise-erkennen-${f}-${z}-${n}`, vorlage: 'zaehlweise-erkennen', schwierigkeit: 1, themaId, stufe,
-      frage: `Wie wurde hier gezählt? Figur ${n}`,
+      frage: `Die Farben zeigen die Gruppen von Figur ${n}. Welcher Term passt dazu?`,
       bild: { svg: zaehlFigurSvg(f, n, z), alt: `${ZW_ALT[f]}. Gleiche Farbe heisst: gleiche Gruppe.` },
       antworten: gemischt, richtig: gemischt.findIndex((x) => x.text === zw.term), mischen: false,
-      hinweise: ['Schau, welche Punkte die gleiche Farbe haben. Wie viele Gruppen siehst du?', zw.hinweis2, zw.hinweis3],
+      hinweise: ['Jede Farbe ist eine Gruppe. Wie viele Gruppen siehst du und wie gross sind sie?', zw.hinweis2, zw.hinweis3],
       erklaerung: zwErklaerung(v),
     })
   }
