@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
+import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, zaehlweiseErkennenAufgaben, zaehlweiseTermAufgaben, zaehlweiseGleichAufgaben, zaehlweisePasstNichtAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
@@ -21,6 +21,10 @@ const pools: [string, Aufgabe[]][] = [
   ['situation-rechnen', situationRechnenAufgaben('m6', 3)],
   ['situation-bedeutung', situationBedeutungAufgaben('m6', 3)],
   ['angebot-vergleichen', angebotVergleichenAufgaben('m6', 3)],
+  ['zaehlweise-erkennen', zaehlweiseErkennenAufgaben('m6', 4)],
+  ['zaehlweise-term', zaehlweiseTermAufgaben('m6', 4)],
+  ['zaehlweise-gleich', zaehlweiseGleichAufgaben('m6', 4)],
+  ['zaehlweise-passt-nicht', zaehlweisePasstNichtAufgaben('m6', 4)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {
