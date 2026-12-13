@@ -83,6 +83,7 @@ watch([lektionId, niveau, testSchuelerId], async ([id, n, k]) => {
     lauf.value = { schuelerId: k, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
     void api.merkeZuletzt(k, { id: `lektion:${id}`, titel: lektion.value.name, unter: `${fach.value?.name ?? ''} · Lernen`, farbe: fach.value?.farbe ?? 'gold', pfad: `/schueler/lektion/${id}/${n}` })
     ansicht.value = 'uebersicht'
+    if (vorschau.value) oeffneSchritt(0)
   }
   geladen.value = true
 }, { immediate: true })

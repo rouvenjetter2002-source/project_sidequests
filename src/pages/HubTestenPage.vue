@@ -24,6 +24,13 @@ async function oeffne(id: string) {
   router.push('/schueler')
 }
 
+/** Entwurf einer Lektionsstation ansehen (als Lehrperson, ohne zu speichern) */
+function oeffneVorschau() {
+  lehrpersonModus.value = true
+  testSchuelerId.value = '8'
+  router.push('/schueler/lernen/m6-1-figurenfolgen-terme/leicht?vorschau=1')
+}
+
 const zurueckgesetzt = ref(false)
 async function verlaufZuruecksetzen() {
   await api.setzeVerlaufZurueck()
@@ -56,6 +63,12 @@ async function verlaufZuruecksetzen() {
         <h2 class="kachel__titel">Prüfseite: alle Aufgaben lesen</h2>
         <p class="kachel__text">Alle Aufgaben eines Aufgabentyps als Liste: Frage, Antworten, Rückmeldungen und Hinweise. Zum schnellen Durchlesen, ohne zu klicken.</p>
         <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/pruefen')" />
+      </article>
+
+      <article class="kachel">
+        <h2 class="kachel__titel">Lektion 1, Station 1 (Vorschau)</h2>
+        <p class="kachel__text">Die Station «Genau hinschauen» aus dem Entwurf: Die Lehrperson spricht, die Figuren erscheinen, dann tippst du die richtigen Aussagen an. Nach dem Öffnen auf die Kachel «Vorschau: Schritt 1» klicken.</p>
+        <AppButton text="Öffnen" variante="primaer" @click="oeffneVorschau" />
       </article>
     </div>
 
