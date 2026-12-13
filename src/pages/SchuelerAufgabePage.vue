@@ -713,6 +713,18 @@ function nurZiffernZahl(e: Event) {
   feldZahl.value = ''
 }
 
+/** Taste «n²»: schreibt das Hoch-2-Zeichen ins Feld (auf Tastaturen gibt es es meist nicht) */
+function setzeHoch2(e: Event) {
+  const btn = e.currentTarget as HTMLElement
+  const el = btn.parentElement?.querySelector('input') as HTMLInputElement | null
+  if (!el) return
+  const t = bereinigeTermFeld(el.value + '²').slice(0, 10)
+  el.value = t
+  eingabeZahl.value = t
+  feldZahl.value = ''
+  el.focus()
+}
+
 function nurZahlZeichen(e: Event) {
   const el = e.target as HTMLInputElement
   const t = el.value.replace(/[^0-9.,-]/g, '').slice(0, 12)
@@ -1495,6 +1507,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? 10 : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6'" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2">n²</button>
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
@@ -2172,6 +2185,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .feld.feld--term { width: 200px; }
+.hoch2 { height: 56px; min-width: 64px; padding: 0 12px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
+.hoch2:disabled { opacity: 0.5; cursor: not-allowed; }
 .eingabe--zwei { gap: 20px 56px; }
 .eingabe--frei { gap: 16px 28px; }
 /* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */

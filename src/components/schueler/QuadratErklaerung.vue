@@ -84,6 +84,10 @@ function tipp(): string {
   const c = C3.value
   return q === 0 ? `Vergleiche 1 mit ${1 + c} und 4 mit ${4 + c}.` : `Die Quadratzahl n² und ${c} mehr.`
 }
+function setzeHoch2() {
+  eingabe.value = bereinigeTermFeld(eingabe.value + '²').slice(0, 10)
+  nextTick(() => feld.value?.focus())
+}
 async function pruefe() {
   const s = stand.value
   const t = eingabe.value.trim()
@@ -210,6 +214,7 @@ function weiter() {
               :inputmode="frage.art === 'term' ? 'text' : 'numeric'" :maxlength="frage.art === 'term' ? 10 : 3" autocomplete="off" autocapitalize="off" spellcheck="false" :disabled="laeuft"
               @input="frage.art === 'term' && (eingabe = bereinigeTermFeld(eingabe))"
             />
+            <button v-if="frage.art === 'term'" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="laeuft" @click="setzeHoch2">n²</button>
             <button type="submit" class="pruefen pruefen--klein" :disabled="!eingabe.trim() || laeuft">Prüfen</button>
           </form>
           <div v-else class="eingaberei eingaberei--leer" />
@@ -233,6 +238,9 @@ function weiter() {
 </template>
 
 <style scoped>
+.hoch2 { height: 56px; min-width: 60px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 24px; font-weight: 800; cursor: pointer; }
+.hoch2:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 760px) { .hoch2 { height: 50px; min-width: 52px; font-size: 20px; } }
 .er { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .er__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .er h3 { margin: 0; font-size: 30px; color: var(--aufg-gold-text); }
