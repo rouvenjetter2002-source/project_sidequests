@@ -4,7 +4,7 @@
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
 import type { Aufgabe, AufgabeTeil } from './types'
 import { hoelzchenErklaerung } from './vorlagen'
-import { hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
+import { hoelzchenAnzahl, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 import { hash, streifenAnzahl, zufall, type Streifen } from './plaettchen'
 
 export interface Station {
@@ -273,31 +273,23 @@ export function kontrolleL1Leicht(kind: string, samen = 1, platz?: number, klass
 export function station1Beobachten(kind: string, samen = 1): Beobachten {
   const r = zufall(hash(`${kind}|beob|${samen}`))
   const form = r.wahl(LEICHTE_FORMEN)
-  const z = hoelzchenZuwachs(form)
   const anz = (n: number) => hoelzchenAnzahl(form, n)
-  const a1 = anz(1)
-  const a3 = anz(3)
-  const nq = r.int(5, 8)
-  const doppelt = a3 === 2 * a1 ? 'dreimal' : 'doppelt'
-  const faktor = doppelt === 'dreimal' ? 3 : 2
-  const falschZahl = nq * a1 === anz(nq) ? nq * a1 + z : nq * a1
-  const roh = [
-    { text: 'Von einer Figur zur nächsten kommen immer gleich viele Hölzchen dazu.', richtig: true, warum: 'Doch, das stimmt.' },
-    { text: `Figur ${nq} hat ${anz(nq)} Hölzchen.`, richtig: true, warum: 'Doch, das stimmt.' },
-    { text: `Figur 3 hat ${doppelt} so viele Hölzchen wie Figur 1.`, richtig: false, warum: `Figur 1 hat ${a1} und Figur 3 hat ${a3} Hölzchen. Das ist nicht das ${faktor === 2 ? 'Doppelte' : 'Dreifache'}.` },
-    { text: `Bei jeder neuen Figur kommen ${z + 1} Hölzchen dazu.`, richtig: false, warum: `Von Figur 1 zu Figur 2 kommen ${z} Hölzchen dazu, nicht ${z + 1}.` },
-    { text: `Figur ${nq} hat ${falschZahl} Hölzchen.`, richtig: false, warum: `Die Hölzchen wachsen nicht mit Figurnummer mal Figur 1. Bei jeder Figur kommen ${z} dazu.` },
-  ]
-  const aussagen = r.mischen(roh).filter((x, i, l) => l.findIndex((y) => y.text === x.text) === i)
+  const [a1, a2, a3] = [anz(1), anz(2), anz(3)]
+  const aussagen = r.mischen([
+    { text: 'Mit jeder neuen Figur kommen Hölzchen dazu.', richtig: true, warum: 'Doch, das stimmt.' },
+    { text: 'Figur 3 hat mehr Hölzchen als Figur 1.', richtig: true, warum: 'Doch, das stimmt.' },
+    { text: 'Alle drei Figuren haben gleich viele Hölzchen.', richtig: false, warum: `Figur 1 hat ${a1}, Figur 2 hat ${a2} und Figur 3 hat ${a3} Hölzchen. Es werden mehr.` },
+    { text: 'Figur 1 hat die meisten Hölzchen.', richtig: false, warum: `Figur 1 hat mit ${a1} Hölzchen die wenigsten.` },
+  ])
   return {
     form, bis: 3,
-    bildText: `Figur 1 bis 3 aus Hölzchen`,
-    rede: ['Hier siehst du drei Figuren aus Hölzchen. Schau genau hin.', 'Aus Figur 1 wird Figur 2, daraus wird Figur 3. Was verändert sich? Was bleibt gleich?'],
-    auftrag: 'Tippe alle Aussagen an, die stimmen. Es sind zwei.',
+    bildText: 'Figur 1 bis 3 aus Hölzchen',
+    rede: ['Hier siehst du drei Figuren aus Hölzchen.', 'Aus Figur 1 wird Figur 2 und daraus Figur 3. Schau genau hin: Was verändert sich?'],
+    auftrag: 'Tippe die zwei Aussagen an, die stimmen.',
     aussagen,
-    hinweise: ['Vergleiche Figur 1 mit Figur 2. Was ist neu dazugekommen?', 'Vergleiche dann Figur 2 mit Figur 3. Kommt wieder gleich viel dazu? Prüfe jede Aussage mit Zahlen.'],
-    lob: `Genau. Bei jeder neuen Figur kommen ${z} Hölzchen dazu. Daran erkennst du das Muster.`,
-    loesung: `Es stimmen zwei Aussagen: Es kommen immer gleich viele Hölzchen dazu (hier ${z}), und Figur ${nq} hat ${anz(nq)} Hölzchen.`,
+    hinweise: ['Vergleiche Figur 1 mit Figur 2. Hat Figur 2 mehr oder weniger Hölzchen?', 'Zähle die Hölzchen von Figur 1, Figur 2 und Figur 3.'],
+    lob: 'Genau. Mit jeder Figur kommen Hölzchen dazu. Wie viele es sind, findest du als Nächstes heraus.',
+    loesung: 'Es stimmen zwei Aussagen: Mit jeder neuen Figur kommen Hölzchen dazu, und Figur 3 hat mehr Hölzchen als Figur 1.',
   }
 }
 export function vorschauSchritt1(kind: string, samen = 1): Schritt[] {

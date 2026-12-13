@@ -10,9 +10,9 @@ const props = defineProps<{ daten: Beobachten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number] }>()
 
 const schnell = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-/** Wie viele Figuren sind schon da (0 bis 3) und wie weit ist die Lehrperson */
-const figuren = ref(schnell ? props.daten.bis : 0)
-const rede = ref(schnell ? 3 : 0)
+/** Wie viele Figuren sind schon da (0 bis 3) und welches Textfeld ist zu sehen (1 bis 3): Das Kind klickt selbst auf «Weiter» */
+const figuren = ref(0)
+const rede = ref(1)
 const gewaehlt = ref<number[]>([])
 const versuch = ref(0)
 const tipp = ref('')
@@ -21,24 +21,25 @@ const wackeln = ref(false)
 const hinweisNr = ref(0)
 const hinweiseBenutzt = ref(0)
 const zeiten: number[] = []
+/** Solange die Figuren erscheinen, ist «Weiter» gesperrt (sonst springt das Bild) */
+const laeuft = ref(false)
 
-onMounted(() => {
-  if (schnell) return
-  const plan: [number, () => void][] = [
-    [300, () => { rede.value = 1 }],
-    [1100, () => { figuren.value = 1 }],
-    [1900, () => { figuren.value = 2 }],
-    [2700, () => { figuren.value = 3 }],
-    [3700, () => { rede.value = 2 }],
-    [4900, () => { rede.value = 3 }],
-  ]
-  for (const [t, f] of plan) zeiten.push(window.setTimeout(f, t))
-})
+function figurenZeigen() {
+  if (schnell) { figuren.value = props.daten.bis; return }
+  laeuft.value = true
+  for (let i = 1; i <= props.daten.bis; i++) zeiten.push(window.setTimeout(() => { figuren.value = i; if (i === props.daten.bis) laeuft.value = false }, i * 800 - 400))
+}
+function weiter() {
+  if (laeuft.value || rede.value >= 3) return
+  rede.value += 1
+}
+onMounted(() => { figurenZeigen() })
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 
 const folge = computed<GrundlageFolge>(() => ({ form: props.daten.form, bis: figuren.value, platz: props.daten.bis, anzahl: false }))
 const richtigeNummern = computed(() => props.daten.aussagen.map((a, i) => (a.richtig ? i : -1)).filter((i) => i >= 0))
 const bereit = computed(() => rede.value >= 3 && ende.value === 'offen')
+const zeigeWeiter = computed(() => rede.value < 3)
 
 function umschalten(i: number) {
   if (!bereit.value) return
@@ -74,16 +75,15 @@ const zustand = (i: number) => {
 
 <template>
   <div class="bs">
-    <div class="bs__rede" aria-live="polite">
-      <div class="bs__zeile" :class="{ 'bs__zeile--da': rede >= 1 }"><span class="bs__lp" aria-hidden="true">LP</span><p>{{ daten.rede[0] }}</p></div>
-    </div>
     <div class="bs__bild" role="img" :aria-label="daten.bildText"><HoelzchenReihe :folge="folge" /></div>
-    <div class="bs__rede">
-      <div class="bs__zeile" :class="{ 'bs__zeile--da': rede >= 2 }"><span class="bs__lp" aria-hidden="true">LP</span><p>{{ daten.rede[1] }}</p></div>
-      <div class="bs__zeile bs__zeile--auftrag" :class="{ 'bs__zeile--da': rede >= 3 }"><span class="bs__lp" aria-hidden="true">LP</span><p>{{ daten.auftrag }}</p></div>
+    <div class="bs__rede" aria-live="polite">
+      <p class="bs__zeile bs__zeile--da">{{ daten.rede[0] }}</p>
+      <p class="bs__zeile" :class="{ 'bs__zeile--da': rede >= 2 }">{{ daten.rede[1] }}</p>
+      <p class="bs__zeile bs__zeile--auftrag" :class="{ 'bs__zeile--da': rede >= 3 }">{{ daten.auftrag }}</p>
     </div>
+    <button v-if="zeigeWeiter" type="button" class="bs__weiter" :disabled="laeuft" @click="weiter">Weiter</button>
 
-    <ul class="bs__karten" :class="{ 'bs__karten--da': rede >= 3 }" aria-label="Aussagen">
+    <ul v-if="rede >= 3" class="bs__karten" aria-label="Aussagen">
       <li v-for="(a, i) in daten.aussagen" :key="i" class="bs__li" :style="{ '--v': `${i * 90}ms` }">
         <button
           type="button" class="bs__karte" :class="[`bs__karte--${zustand(i) || 'leer'}`, { 'bs__karte--wackeln': wackeln && gewaehlt.includes(i) && !a.richtig && ende === 'offen' }]"
@@ -99,29 +99,25 @@ const zustand = (i: number) => {
     <p v-if="hinweisNr > 0 && ende === 'offen'" class="bs__hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
     <p v-if="tipp && ende === 'offen'" :key="tipp + versuch" class="bs__tipp">{{ tipp }}</p>
 
-    <div v-if="ende === 'offen'" class="bs__knoepfe">
+    <div v-if="rede >= 3 && ende === 'offen'" class="bs__knoepfe">
       <button type="button" class="bs__pruefen" :disabled="!bereit || gewaehlt.length === 0" @click="pruefen">Prüfen</button>
       <button type="button" class="bs__hinweisknopf" :disabled="!bereit || hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
     </div>
-    <div v-else class="bs__schluss" :class="`bs__schluss--${ende}`">
-      <span class="bs__lp" aria-hidden="true">LP</span>
-      <p>{{ ende === 'richtig' ? daten.lob : daten.loesung }}</p>
-    </div>
+    <p v-else-if="ende !== 'offen'" class="bs__schluss" :class="`bs__schluss--${ende}`">{{ ende === 'richtig' ? daten.lob : daten.loesung }}</p>
   </div>
 </template>
 
 <style scoped>
 .bs { width: min(760px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .bs__rede { display: flex; flex-direction: column; gap: 10px; }
-.bs__zeile { display: flex; gap: 12px; align-items: flex-start; opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease, transform 0.5s ease; }
-.bs__zeile--da { opacity: 1; transform: none; }
-.bs__zeile p { margin: 0; padding: 10px 16px; border-radius: 4px 16px 16px 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; }
-.bs__zeile--auftrag p { border-color: var(--aufg-gold-1); font-weight: 700; }
-.bs__lp { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); }
-.bs__bild { min-height: 150px; display: grid; align-items: end; padding: 6px 0; }
+.bs__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
+.bs__zeile--da { display: block; animation: bs-rein 0.45s ease-out; }
+.bs__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
+.bs__weiter:disabled { opacity: 0.4; cursor: default; }
+.bs__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
+.bs__bild { min-height: 220px; display: grid; align-items: end; padding: 6px 0; }
 .bs__karten { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
-.bs__li { opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease var(--v), transform 0.45s ease var(--v); }
-.bs__karten--da .bs__li { opacity: 1; transform: none; }
+.bs__li { animation: bs-karte 0.45s ease-out backwards; animation-delay: var(--v); }
 .bs__karte { position: relative; display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; width: 100%; height: 100%; box-sizing: border-box; text-align: left; font: inherit; font-size: 20px; font-weight: 600; line-height: 1.3; padding: 12px 14px; border-radius: 14px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); cursor: pointer; transition: transform 0.2s ease, background 0.3s, border-color 0.3s, opacity 0.4s; }
 .bs__karte:disabled { cursor: default; }
 .bs__karte:not(:disabled):hover { transform: translateY(-2px); }
@@ -144,15 +140,15 @@ const zustand = (i: number) => {
 .bs__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
 .bs__hinweis, .bs__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
 .bs__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: bs-rein 0.3s ease-out; }
-.bs__schluss { display: flex; gap: 12px; align-items: flex-start; animation: bs-rein 0.4s ease-out; }
-.bs__schluss p { margin: 0; padding: 10px 16px; border-radius: 4px 16px 16px 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid; }
-.bs__schluss--richtig p { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); }
-.bs__schluss--loesung p { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
+.bs__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid; animation: bs-rein 0.4s ease-out; }
+.bs__schluss--richtig { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); }
+.bs__schluss--loesung { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
+@keyframes bs-karte { from { opacity: 0; transform: translateY(14px); } }
 @keyframes bs-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes bs-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
   .bs__karten { grid-template-columns: 1fr; }
-  .bs__zeile p, .bs__schluss p { font-size: 18px; }
+  .bs__zeile, .bs__schluss { font-size: 18px; }
   .bs__karte { font-size: 18px; }
   .bs__bild { min-height: 120px; }
 }
