@@ -172,6 +172,16 @@ const serie = ref(0)
 const hinweiseDa = ref(0)
 const zuWenig = ref(false)
 const erklaerungOffen = ref(false)
+/* Solange die Erklärung offen ist, darf die Seite dahinter weder scrollen noch Berührungen bekommen. */
+watch(erklaerungOffen, (offen) => {
+  document.documentElement.style.overflow = offen ? 'hidden' : ''
+})
+onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
+/* Ein Tipp auf einen Knopf in der Erklärung nimmt dem Eingabefeld den Fokus nicht weg.
+   Sonst schliesst sich auf dem Handy die Tastatur, die Fläche verschiebt sich und der Tipp geht verloren. */
+function knopfOhneFokusWechsel(e: MouseEvent) {
+  if ((e.target as HTMLElement | null)?.closest('button')) e.preventDefault()
+}
 const erklaerungGelesen = ref(false)
 /** Muss das Kind sich die Erklärung bei dieser falschen Antwort ansehen? (Einstellung der Klasse) */
 const erklaerungPflichtJetzt = ref(false)
@@ -1584,7 +1594,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Erklärung nach einer falschen Antwort -->
       <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
-        <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }">
+        <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }" @mousedown="knopfOhneFokusWechsel">
           <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
@@ -2075,6 +2085,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   justify-content: center;
   padding: 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
   background: var(--aufg-schleier);
 }
 .erklaerung__zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
