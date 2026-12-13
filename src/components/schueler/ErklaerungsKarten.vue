@@ -8,6 +8,7 @@ import ErklaerungsBild from './ErklaerungsBild.vue'
 import BruchSchreibenErklaerung from './BruchSchreibenErklaerung.vue'
 import VergleichErklaerung from './VergleichErklaerung.vue'
 import ZahlenstrahlErklaerung from './ZahlenstrahlErklaerung.vue'
+import GeschichteErklaerung from './GeschichteErklaerung.vue'
 import GrundErklaerung from './GrundErklaerung.vue'
 import MengeErklaerung from './MengeErklaerung.vue'
 import ErweiternErklaerung from './ErweiternErklaerung.vue'
@@ -68,7 +69,7 @@ const props = defineProps<{ erklaerung: Erklaerung; faktor: number; kurz?: boole
 const emit = defineEmits<{ fertig: []; karte: [nr: number] }>()
 
 /** Erklärung zum Mitmachen (Kinder in der Aufgabe). Tafel, Zuschauer und «kurz» zeigen weiter nur den Merksatz. */
-const grundAktiv = computed(() => !!props.erklaerung.grundMitmach && !props.modus)
+const grundAktiv = computed(() => !!(props.erklaerung.grundMitmach || props.erklaerung.geschichteMitmach) && !props.modus)
 const mitmachen = computed(() => grundAktiv.value || (!!props.erklaerung.hoelzchenMitmach || !!props.erklaerung.hoelzchenDazuMitmach || !!props.erklaerung.hoelzchenWeiterMitmach || !!props.erklaerung.hoelzchenRueckMitmach || !!props.erklaerung.hoelzchenRegelMitmach || !!props.erklaerung.hoelzchenTabelleMitmach || !!props.erklaerung.hoelzchenFehlerMitmach || !!props.erklaerung.hoelzchenRechnungMitmach || !!props.erklaerung.hoelzchenWachstumMitmach || !!props.erklaerung.zahlenreiheMitmach || !!props.erklaerung.zweiAngabenMitmach || !!props.erklaerung.miaMitmach || !!props.erklaerung.vergleichMitmach || !!props.erklaerung.schachtelMitmach || !!props.erklaerung.termMitmach || !!props.erklaerung.satzTermMitmach || !!props.erklaerung.einsetzenMitmach || !!props.erklaerung.weitFigurMitmach || !!props.erklaerung.termEntwickelnMitmach || !!props.erklaerung.termRechnenMitmach || !!props.erklaerung.graphMitmach || !!props.erklaerung.situationMitmach || !!props.erklaerung.angebotMitmach || !!props.erklaerung.gleichwertigMitmach || !!props.erklaerung.zusammenMitmach || !!props.erklaerung.streckeMitmach || !!props.erklaerung.bruchSchreiben || !!props.erklaerung.mitmachVergleich || !!props.erklaerung.strahlMitmach || !!props.erklaerung.mengeMitmach || !!props.erklaerung.erweiternMitmach || !!props.erklaerung.rechnenMitmach || !!props.erklaerung.flaecheMitmach || !!props.erklaerung.teilenMitmach || !!props.erklaerung.wahlMitmach || !!props.erklaerung.umwandelnMitmach) && !props.kurz && !props.modus)
 const merkeKarte = computed(() => ({ titel: props.erklaerung.merkeTitel ?? 'Merke dir', text: props.erklaerung.merke, bild: props.erklaerung.merkeBild, vergleich: props.erklaerung.merkeVergleich, zahlenstrahl: props.erklaerung.merkeZahlenstrahl, menge: props.erklaerung.merkeMenge, erweitern: props.erklaerung.merkeErweitern, kette: props.erklaerung.merkeKette, gleichnenner: props.erklaerung.merkeGleichnenner, addieren: props.erklaerung.merkeAddieren, rechnen: props.erklaerung.merkeRechnen, reihe: props.erklaerung.merkeReihe, maschine: props.erklaerung.merkeMaschine, geschichte: props.erklaerung.merkeGeschichte, platzhalter: props.erklaerung.merkePlatzhalter, reihenfolge: props.erklaerung.merkeReihenfolge, hoelzchen: props.erklaerung.merkeHoelzchen, foto: props.erklaerung.merkeFoto, merke: true }))
 const karten = computed(() => [
@@ -161,7 +162,8 @@ const UMFANG = 2 * Math.PI * 15
 </script>
 
 <template>
-  <GrundErklaerung v-if="grundAktiv && erklaerung.grundMitmach" :daten="erklaerung.grundMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
+  <GeschichteErklaerung v-if="grundAktiv && erklaerung.geschichteMitmach" :daten="erklaerung.geschichteMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
+  <GrundErklaerung v-else-if="grundAktiv && erklaerung.grundMitmach" :daten="erklaerung.grundMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <HoelzchenErklaerung v-else-if="mitmachen && erklaerung.hoelzchenMitmach" :daten="erklaerung.hoelzchenMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <HoelzchenDazuErklaerung v-else-if="mitmachen && erklaerung.hoelzchenDazuMitmach" :daten="erklaerung.hoelzchenDazuMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
   <HoelzchenWeiterErklaerung v-else-if="mitmachen && erklaerung.hoelzchenWeiterMitmach" :daten="erklaerung.hoelzchenWeiterMitmach" :ohne-sperre="ohneSperre" @fertig="emit('fertig')" />
