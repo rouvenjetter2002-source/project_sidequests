@@ -44,7 +44,7 @@ function aufgabe(daten: GrundAusgleich, schwierigkeit: Schwierigkeit, vorlage: t
   const rechnungMitErgebnis = `${original} = ${hilfsrechnung} = ${ergebnis}.`
   const weg = `${erklaerung} ${rechnungMitErgebnis}`
   const tipp = `Hast du mit der runden Zahl zu viel oder zu wenig ${gerechnet}?`
-  const hinweise = [
+  let hinweise = [
     tipp,
     `Wie weit liegen ${b} und ${rund} auseinander? So gross ist der letzte Schritt.`,
     `Rechne zuerst ${ersterSchritt}. Kommt danach noch etwas dazu oder geht etwas weg?`,
@@ -55,11 +55,64 @@ function aufgabe(daten: GrundAusgleich, schwierigkeit: Schwierigkeit, vorlage: t
   const versuch = mitLetztemSchritt(falsch.zusatz)
   let frage: string
   let antworten: Aufgabe['antworten']
-  if (schwierigkeit === 3) {
+  let strahl: Aufgabe['strahl']
+  let zahl: Aufgabe['zahl']
+  const feld = (wert: number, helfen: string, rechnung?: { vor: string; nach: string }): NonNullable<Aufgabe['zahl']> => ({
+    wert, etikett: 'Zahl', weg, gesamt: -1, nenner: -1, restZahl: -1,
+    stellen: String(wert).length,
+    rechnung, rueck: { gesamt: helfen, nenner: helfen, rest: helfen, sonst: helfen },
+  })
+
+  if (schwierigkeit === 1 && !fallIstFehler && nr % 2 === 0) {
+    frage = `Du möchtest ${original} rechnen. Setze den Punkt auf den Zehner, der näher bei ${b} liegt.`
+    const start = Math.max(0, Math.floor(b / 10) * 10 - 10)
+    const schritt = 10
+    const n = 3
+    const z = (rund - start) / schritt
+    strahl = {
+      n, z, skala: { start, schritt },
+      rueck: Array.from({ length: n + 1 }, () => `Zähle von ${b} aus. Welcher Zehner ist am nächsten?`),
+    }
+    hinweise = [
+      'Vergleiche den Zehner davor mit dem Zehner danach.',
+      `Zu welchem der beiden Zehner sind es von ${b} aus weniger Schritte?`,
+      'Die Striche auf dem Zahlenstrahl zeigen die Zehner.',
+    ]
+    antworten = [{ text: String(rund), feedback: `${rund} liegt näher bei ${b}. Rechne zuerst ${ersterSchritt}.` }]
+  } else if (schwierigkeit === 2 && !fallIstFehler && nr % 4 === 1) {
+    frage = `Rechne ${original}. Setze den Punkt auf das Ergebnis.`
+    const start = Math.max(0, ergebnis - (1 + nr % 3))
+    strahl = {
+      n: 4, z: ergebnis - start, skala: { start, schritt: 1 },
+      rueck: Array.from({ length: 5 }, () => `Rechne zuerst ${ersterSchritt}. Was kommt danach dazu oder geht weg?`),
+    }
+    antworten = [{ text: String(ergebnis), feedback: weg }]
+  } else if (schwierigkeit === 2 && nr % 2 === 0) {
+    const vor = `${original} = ${ersterSchritt} ${korrektur > 0 ? '+' : '−'}`
     frage = fallIstFehler
-      ? `Wo ist der Fehler? ${original} = ${versuch}. Schreibe die rechte Seite richtig auf. Beginne mit ${ersterSchritt}. Lass das Ergebnis weg.`
-      : `Rechne ${original}. Beginne mit ${ersterSchritt}. Ergänze den letzten Schritt. Schreibe die ganze Rechnung ohne Ergebnis.`
+      ? `Hier stimmt etwas nicht. ${original} = ${mitLetztemSchritt(zahlMitRichtung)}. Welche Zahl muss in die Lücke?`
+      : `Bei ${original} rechnest du zuerst ${ersterSchritt}. Welche Zahl fehlt?`
+    zahl = feld(betrag, `Wie weit liegen ${b} und ${rund} auseinander?`, { vor, nach: '' })
+    antworten = [{ text: String(betrag), feedback: weg }]
+  } else if (schwierigkeit === 3 && !fallIstFehler && nr % 2 === 0) {
+    const zeichen = art === 'plus' ? '−' : '+'
+    frage = `Welche Zahl fehlt am Anfang? Rechne von ${daten.a} aus zurück.`
+    zahl = feld(ergebnis, `Welche Rechnung macht ${zeichen} ${b} rückgängig?`, { vor: '', nach: `${zeichen} ${b} = ${daten.a}` })
+    hinweise = [
+      'Überlege, wie du den Rechenschritt rückgängig machst.',
+      `Die Gegenrechnung beginnt bei ${daten.a}. Drehe das Rechenzeichen um.`,
+      `In der Gegenrechnung kannst du zuerst mit ${rund} rechnen.`,
+    ]
+    antworten = [{ text: String(ergebnis), feedback: weg }]
+  } else if (schwierigkeit === 3) {
+    frage = fallIstFehler
+      ? `Wo ist der Fehler? ${original} = ${versuch}. Behalte den Hunderter bei. Schreibe die rechte Seite richtig auf, ohne Ergebnis.`
+      : `Rechne ${original}. Wähle den Hunderter, der am nächsten bei ${b} liegt. Schreibe die ganze Rechnung mit beiden Schritten auf, ohne Ergebnis.`
     antworten = [{ text: hilfsrechnung, feedback: weg }]
+    zahl = {
+      ...feld(0, tipp), etikett: 'Rechnung',
+      term: { richtig: hilfsrechnung, maxLaenge: 20, tipp, fehler: fehler.map(f => ({ term: mitLetztemSchritt(f.zusatz), text: f.tipp })) },
+    }
   } else if (fallIstFehler && schwierigkeit === 1) {
     frage = `Wo ist der Rechenfehler? ${original} = ${versuch}.`
     const beschreibungen = [...fehler, { grund: 'Die erste Zahl ist falsch.', tipp: 'Vergleiche die erste Zahl links und rechts vom Gleichheitszeichen.' }]
@@ -76,12 +129,8 @@ function aufgabe(daten: GrundAusgleich, schwierigkeit: Schwierigkeit, vorlage: t
 
   return {
     id: `${vorlage}-${art}-${daten.a}-${b}`, vorlage, rechenart: art, themaId: 'm1', stufe: 2, schwierigkeit,
-    frage, antworten, bild: null, richtig: 0, mischen: schwierigkeit !== 3, hinweise,
-    zahl: schwierigkeit === 3 ? {
-      wert: 0, etikett: 'Rechnung', weg, gesamt: -1, nenner: -1, restZahl: -1,
-      rueck: { gesamt: tipp, nenner: tipp, rest: tipp, sonst: tipp },
-      term: { richtig: hilfsrechnung, maxLaenge: 20, tipp, fehler: fehler.map(f => ({ term: mitLetztemSchritt(f.zusatz), text: f.tipp })) },
-    } : undefined,
+    frage, antworten, bild: null, richtig: 0, mischen: antworten.length > 1, hinweise,
+    zahl, strahl,
     erklaerung: {
       schritte: [
         { titel: 'Rechne zuerst mit der runden Zahl', text: `${ersterSchritt} = ${zwischenwert}.`, bild: null },

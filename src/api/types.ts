@@ -1074,6 +1074,8 @@ export interface AufgabeFaerben {
 export interface AufgabeStrahl {
   n: number
   z: number
+  /** Bei ganzen Zahlen steht auf jedem Strich start + Index × schritt. */
+  skala?: { start: number; schritt: number }
   /** In der Mitte steht {1|2} (nur bei geradem n) */
   mitte?: boolean
   /** Rückmeldung je nach angetipptem Strich (Index 0 bis n) */
@@ -1150,6 +1152,8 @@ export interface Runde {
   alleGeloest: boolean
   /** Mix: zählt für Coins, aber nicht für Sterne */
   istMix: boolean
+  /** Die Aufgaben reichen zum Üben, aber nicht für einen Levelaufstieg. */
+  nurUebung?: boolean
 }
 
 export interface RundenErgebnis {

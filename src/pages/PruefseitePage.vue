@@ -149,7 +149,12 @@ onMounted(async () => {
               </div>
             </li>
           </ul>
+          <div v-else-if="a.strahl?.skala" class="zahl">
+            <p><strong>Zahlenstrahl</strong> {{ a.strahl.skala.start }} bis {{ a.strahl.skala.start + a.strahl.n * a.strahl.skala.schritt }} in {{ a.strahl.skala.schritt }}er-Schritten</p>
+            <p><strong>Richtige Zahl</strong> {{ a.strahl.skala.start + a.strahl.z * a.strahl.skala.schritt }}</p>
+          </div>
           <div v-else-if="a.zahl" class="zahl">
+            <p v-if="a.zahl.rechnung">{{ a.zahl.rechnung.vor }} □ {{ a.zahl.rechnung.nach }}</p>
             <p><strong>Richtige Antwort:</strong> {{ a.zahl.term?.richtig ?? a.zahl.wert }}</p>
             <p v-if="a.zahl.weg"><strong>Lösungsweg:</strong> {{ a.zahl.weg }}</p>
             <ul v-if="a.zahl.fehler?.length" class="fehler">

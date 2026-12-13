@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { AufgabeStrahl } from '../../api/types'
 import { bewegungAus } from '../../composables/bewegung'
 /* Ein Zahlenstrahl von 0 bis 1 mit n Abschnitten. Das Kind zieht den Punkt wie einen Regler (wie am iPhone):
    Man kann überall auf den Strahl drücken, der Punkt folgt dem Finger weich und rastet beim Loslassen mit einer
@@ -14,6 +15,7 @@ const props = defineProps<{
   /** Die Antwort war richtig: Der Punkt ist grün */
   gruen: boolean
   mitte: boolean
+  skala?: AufgabeStrahl['skala']
   gesperrt: boolean
 }>()
 const emit = defineEmits<{ (e: 'waehle', i: number): void }>()
@@ -23,6 +25,15 @@ const laenge = 340
 const y = 95
 const x = (i: number) => x0 + (laenge * i) / props.n
 const striche = computed(() => Array.from({ length: props.n + 1 }, (_, i) => i))
+
+const zahlAmStrich = (i: number) => props.skala ? props.skala.start + i * props.skala.schritt : i
+const wertText = computed(() => {
+  const i = props.wahl
+  if (i === null) return 'noch nicht gesetzt'
+  if (props.skala) return `bei ${zahlAmStrich(i)}`
+  if (i === 0 || i === props.n) return `bei ${i === 0 ? 0 : 1}`
+  return `nach ${i} ${i === 1 ? 'Abschnitt' : 'Abschnitten'}`
+})
 
 const svgEl = ref<SVGSVGElement | null>(null)
 const markeEl = ref<SVGGElement | null>(null)
@@ -263,11 +274,12 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
     viewBox="0 0 400 160"
     role="slider"
     :tabindex="gesperrt ? -1 : 0"
-    aria-label="Zahlenstrahl von 0 bis 1. Ziehe den Punkt auf die richtige Stelle."
-    aria-valuemin="0"
-    :aria-valuemax="n"
-    :aria-valuenow="wahl ?? 0"
-    :aria-valuetext="wahl === null ? 'noch nicht gesetzt' : wahl === 0 ? 'bei 0' : wahl === n ? 'bei 1' : `nach ${wahl} ${wahl === 1 ? 'Abschnitt' : 'Abschnitten'}`"
+    :aria-label="skala ? `Zahlenstrahl von ${zahlAmStrich(0)} bis ${zahlAmStrich(n)}` : 'Zahlenstrahl von 0 bis 1'"
+    :aria-valuemin="zahlAmStrich(0)"
+    :aria-valuemax="zahlAmStrich(n)"
+    :aria-valuenow="zahlAmStrich(wahl ?? 0)"
+    :aria-valuetext="wertText"
+    :aria-disabled="gesperrt"
     @pointerdown="runter"
     @pointermove="bewegt"
     @pointerup="hoch"
@@ -276,13 +288,18 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
   >
     <line :x1="x0" :y1="y" :x2="x0 + laenge" :y2="y" class="achse" />
     <line v-for="i in striche" :key="i" :x1="x(i)" :y1="y - (i === 0 || i === n ? 16 : 11)" :x2="x(i)" :y2="y + (i === 0 || i === n ? 16 : 11)" class="strich" />
-    <text :x="x(0)" y="140" text-anchor="middle" class="ende">0</text>
-    <text :x="x(n)" y="140" text-anchor="middle" class="ende">1</text>
-    <g v-if="mitte && n % 2 === 0">
-      <text :x="x(n / 2)" y="128" text-anchor="middle" class="bruchzahl">1</text>
-      <line :x1="x(n / 2) - 11" y1="133" :x2="x(n / 2) + 11" y2="133" class="bruchstrich" />
-      <text :x="x(n / 2)" y="154" text-anchor="middle" class="bruchzahl">2</text>
-    </g>
+    <template v-if="skala">
+      <text v-for="i in striche" :key="i" :x="x(i)" y="140" text-anchor="middle" class="ende skalenwert">{{ zahlAmStrich(i) }}</text>
+    </template>
+    <template v-else>
+      <text :x="x(0)" y="140" text-anchor="middle" class="ende">0</text>
+      <text :x="x(n)" y="140" text-anchor="middle" class="ende">1</text>
+      <g v-if="mitte && n % 2 === 0">
+        <text :x="x(n / 2)" y="128" text-anchor="middle" class="bruchzahl">1</text>
+        <line :x1="x(n / 2) - 11" y1="133" :x2="x(n / 2) + 11" y2="133" class="bruchstrich" />
+        <text :x="x(n / 2)" y="154" text-anchor="middle" class="bruchzahl">2</text>
+      </g>
+    </template>
 
     <!-- Der richtige Strich nach einem Fehler -->
     <g v-if="loesung !== null && loesung !== wahl" :transform="`translate(${x(loesung)} 0)`" class="marke marke--loesung">
@@ -315,6 +332,7 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .achse { stroke: var(--aufg-knopf-text); stroke-width: 4; stroke-linecap: round; }
 .strich { stroke: var(--aufg-knopf-text); stroke-width: 3; stroke-linecap: round; }
 .ende { fill: var(--aufg-knopf-text); font-size: 28px; font-weight: 800; font-family: inherit; }
+.skalenwert { font-size: var(--text-abschnitt); }
 .bruchzahl { fill: var(--aufg-knopf-text); font-size: 22px; font-weight: 800; font-family: inherit; }
 .bruchstrich { stroke: var(--aufg-knopf-text); stroke-width: 3; stroke-linecap: round; }
 .stange { stroke: var(--aufg-knopf-text); stroke-width: 3; stroke-linecap: round; }

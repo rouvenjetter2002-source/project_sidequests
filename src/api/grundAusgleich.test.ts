@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ausgleichsSchritte, grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
 import { api } from './index'
+import { ausgeblendetSetzen, dummyApi, ECHTES_KIND_ID, echtenThemaStandSetzen } from './dummy'
 import { lernzielVon } from './lernziele'
 import { rechnungStimmt } from './termEingabe'
 
@@ -21,7 +22,7 @@ describe('Grundoperationen Level 2', () => {
     const pruefPool = (await Promise.all(vorlagen.map(v => api.getAufgabenZurPruefung(v)))).flat()
     expect(pruefPool).toHaveLength(480)
     expect(new Set(pruefPool.map(a => a.id)).size).toBe(480)
-    expect(new Set(pruefPool.map(a => a.frage)).size).toBe(480)
+    expect(new Set(pruefPool.map(a => JSON.stringify([a.frage, a.zahl?.rechnung]))).size).toBe(480)
     for (const vorlage of vorlagen) {
       expect(lernzielVon(vorlage)).toMatchObject({ themaId: 'm1', stufe: 2, id: 'grund-l2-ausgleich' })
       for (const schwierigkeit of [1, 2, 3]) {
@@ -48,7 +49,23 @@ describe('Grundoperationen Level 2', () => {
       expect(d.rund).not.toBe(d.b)
       expect(schritte.zwischenwert).toBeGreaterThan(0)
       expect(wert(schritte.hilfsrechnung), a.id).toBe(original)
+      if (a.strahl?.skala) {
+        const { n, z, skala } = a.strahl
+        const korrekt = skala.start + skala.schritt * z
+        expect(z).toBeGreaterThanOrEqual(0)
+        expect(z).toBeLessThanOrEqual(n)
+        expect(korrekt).toBe(a.schwierigkeit === 1 ? d.rund : original)
+        expect(a.antworten[a.richtig].text).toBe(String(korrekt))
+        continue
+      }
       expect(a.antworten[0].feedback).toContain(`= ${original}.`)
+      if (a.zahl?.rechnung) {
+        const { vor, nach } = a.zahl.rechnung
+        const [links, rechts] = `${vor} ${a.zahl.wert} ${nach}`.split('=').map(s => s.trim())
+        expect(wert(links), a.id).toBe(wert(rechts))
+        expect(a.antworten[a.richtig].text).toBe(String(a.zahl.wert))
+        continue
+      }
       if (a.schwierigkeit === 3) {
         const term = a.zahl!.term!
         expect(term.richtig.length).toBeLessThanOrEqual(term.maxLaenge!)
@@ -74,5 +91,49 @@ describe('Grundoperationen Level 2', () => {
     expect(new Set(r?.aufgaben.map(a => a.rechenart))).toEqual(new Set(['plus', 'minus']))
     expect(r?.aufgaben.every(a => vorlagen.includes(a.vorlage ?? ''))).toBe(true)
     expect(r?.aufgaben.some(a => a.schwierigkeit === 3 && a.zahl?.term)).toBe(true)
+    expect(r?.aufgaben.some(a => a.strahl?.skala)).toBe(true)
+    expect(r?.aufgaben.some(a => a.zahl?.rechnung)).toBe(true)
+    expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
+  })
+})
+
+describe('Sternrunden in Grundoperationen', () => {
+  it('plant auch für unsichere Kinder in beiden Levels mindestens vier schwere Aufgaben ein', async () => {
+    const id = '1'
+    const aufgabe = grundHilfsrechnung()[0].id
+    for (let i = 0; i < 6; i++) await dummyApi.aufgabeBeantwortet(id, aufgabe, 0, false)
+    for (const stufe of [1, 2] as const) {
+      const r = await dummyApi.startRunde(id, 'mathe', 'm1', undefined, stufe)
+      expect(r?.sicherheit).toBe('unsicher')
+      expect(r?.aufgaben).toHaveLength(10)
+      expect(r?.aufgaben.every(a => a.stufe === stufe)).toBe(true)
+      expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
+      expect(r?.nurUebung).toBe(false)
+    }
+  })
+
+  it('nimmt bei zu wenigen schweren Aufgaben keine leichteren Aufgaben für einen Stern', async () => {
+    const id = ECHTES_KIND_ID
+    echtenThemaStandSetzen('m1', 1, 0)
+    ausgeblendetSetzen(new Set(), new Set([...grundHilfsrechnung(), ...grundDenkfehler()].filter(a => a.schwierigkeit === 3).map(a => a.id)))
+    try {
+      const r = await dummyApi.startRunde(id, 'mathe', 'm1')
+      expect(r?.aufgaben).toHaveLength(10)
+      expect(r?.nurUebung).toBe(true)
+    } finally {
+      ausgeblendetSetzen(new Set(), new Set())
+      echtenThemaStandSetzen('m1', 0, 0)
+    }
+  })
+
+  it('holt für ein Level ohne Aufgaben keine alten Aufgaben aus einem tieferen Level', async () => {
+    echtenThemaStandSetzen('m1', 2, 0)
+    try {
+      const r = await dummyApi.startRunde(ECHTES_KIND_ID, 'mathe', 'm1')
+      expect(r?.stufe).toBe(3)
+      expect(r?.aufgaben).toHaveLength(0)
+    } finally {
+      echtenThemaStandSetzen('m1', 0, 0)
+    }
   })
 })
