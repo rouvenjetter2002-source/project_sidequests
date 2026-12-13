@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenEingabeAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
 import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streckeFehlerAufgaben } from './vorlagenStrecke4'
+import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgaben, rechteckFehlerAufgaben } from './vorlagenRechteck5'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -42,6 +43,10 @@ const pools: [string, Aufgabe[]][] = [
   ['klammer-minus', klammerMinusAufgaben('m6', 5)],
   ['klammer-zusammen', klammerZusammenAufgaben('m6', 5)],
   ['klammer-fehler', klammerFehlerAufgaben('m6', 5)],
+  ['rechteck-flaeche', rechteckFlaecheAufgaben('m6', 5)],
+  ['rechteck-summe', rechteckSummeAufgaben('m6', 5)],
+  ['rechteck-rechnung', rechteckRechnungAufgaben('m6', 5)],
+  ['rechteck-fehler', rechteckFehlerAufgaben('m6', 5)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

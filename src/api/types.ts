@@ -503,6 +503,11 @@ export interface ErklaerungsKlammerMitmach {
   v: number
 }
 
+export interface ErklaerungsRechteckMitmach {
+  /** Wählt Buchstabe und Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -710,6 +715,8 @@ export interface Erklaerung {
   streckeMitmach?: ErklaerungsStreckeMitmach
   /** Mitmach-Erklärung: Klammern auflösen (Lernziel 5.1) */
   klammerMitmach?: ErklaerungsKlammerMitmach
+  /** Mitmach-Erklärung: Rechteck teilen und Summe ablesen (Lernziel 5.2) */
+  rechteckMitmach?: ErklaerungsRechteckMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
