@@ -4,9 +4,10 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
-import { kontrolleL1Leicht, lektion1Leicht, type KontrollAufgabe, type Station } from '../api/lernenL1'
+import { kontrolleL1Leicht, lektion1Leicht, vorschauSchritt1, type KontrollAufgabe, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
@@ -32,7 +33,8 @@ const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ??
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
-const schritte = computed(() => lektion1Leicht(kind.value, samen.value, platz.value, klasse.value))
+const vorschau = computed(() => route.query.vorschau === '1')
+const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, samen.value) : lektion1Leicht(kind.value, samen.value, platz.value, klasse.value)))
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
 
@@ -50,6 +52,7 @@ const prozent = computed(() => Math.round(((fertigStationen.value + (kontrolleGe
 
 async function speichern(neu: Partial<LektionLauf>) {
   if (!lauf.value) return
+  if (vorschau.value) { lauf.value = { ...lauf.value, ...neu }; return }
   lauf.value = { ...lauf.value, ...neu }
   lauf.value.prozent = prozent.value
   lauf.value.erledigt = kontrolleGeschafft.value
@@ -189,7 +192,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           <span class="kachel__punkte" aria-hidden="true"><i v-for="st in s.stationen" :key="st.id" :class="{ an: stationFertig(st) }" /></span>
           <span class="kachel__unten">{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen</span>
         </button>
-        <button type="button" class="kachel kachel--kontrolle" :class="{ 'kachel--fertig': kontrolleGeschafft, 'kachel--zu': !alleSchritte && !lehrpersonModus }" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleStarten">
+        <button v-if="!vorschau" type="button" class="kachel kachel--kontrolle" :class="{ 'kachel--fertig': kontrolleGeschafft, 'kachel--zu': !alleSchritte && !lehrpersonModus }" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleStarten">
           <span class="kachel__art">Schritt {{ schritte.length + 1 }} · Lernkontrolle</span>
           <span class="kachel__titel">Kannst du alles?</span>
           <span class="kachel__unten">{{ alleSchritte ? (lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Geschafft' : 'Nochmal versuchen') : 'Bereit') : 'Zuerst alle Schritte machen' }}</span>
@@ -208,9 +211,10 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         <div v-if="station.erklaerung" :key="`e${key}`" class="lern__erkl">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
-        <section v-else-if="station.teile" :key="`t${key}`" class="lern__aufgabe">
+        <section v-else-if="station.teile || station.beobachten" :key="`t${key}`" class="lern__aufgabe">
           <p v-if="station.intro" class="lern__intro">{{ station.intro }}</p>
-          <TeileAufgabe :teile="{ teile: station.teile }" @fertig="teileFertig" />
+          <BeobachtenStation v-if="station.beobachten" :daten="station.beobachten" @fertig="teileFertig" />
+          <TeileAufgabe v-else-if="station.teile" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="ergebnis" class="lern__rueck" :class="ergebnis.ok ? 'lern__rueck--ok' : 'lern__rueck--nein'" role="status">
             <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
             <span>{{ ergebnis.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
