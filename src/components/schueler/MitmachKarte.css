@@ -1,0 +1,44 @@
+/* Gemeinsame Gestaltung der Erklärungen für Bruchmengen und Grundoperationen. */
+.mg { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.mg__kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mg h3 { margin: 0; font-size: 30px; color: var(--aufg-gold-text); }
+.punkte { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+.punkt { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-gold-hinter); border: 1.5px solid var(--aufg-gold-rand); transition: background 0.2s, transform 0.2s; }
+.punkt--da { background: var(--aufg-gold-rand); }
+.punkt--jetzt { background: var(--aufg-gold-1); transform: scale(1.25); }
+
+.mg__karte { display: flex; flex-direction: column; gap: 6px; min-height: 480px; padding: 6px 0; animation: karte-rein 0.35s ease-out; }
+.mg__karte--weg { opacity: 0; }
+.mg__text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--aufg-frage-text); min-height: 190px; }
+.mg__titel { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
+.nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; animation: nr-pop 0.5s ease-out; }
+.mg__satz { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; text-wrap: balance; max-width: 760px; }
+.mg__satz--rein { animation: satz-rein 0.45s ease-out; }
+.mg__satz--ok { color: var(--aufg-richtig); }
+.mg__satz b.z { color: var(--aufg-antwort-b-1); }
+.mg__satz b.n { color: var(--aufg-antwort-a-1); }
+.mg__melde { min-height: 46px; display: flex; align-items: flex-start; justify-content: center; }
+.mg__meldung { margin: 0; font-size: 20px; font-weight: 600; color: var(--aufg-antwort-e-1); animation: satz-rein 0.3s ease-out; }
+.mg__meldung--fehler { padding: 8px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); }
+
+.mg__buehne { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; flex: 1; }
+
+.mg :deep(.pruefen) { height: 56px; padding: 0 26px; border: 0; border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
+.mg :deep(.pruefen:active) { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-antwort-a-kante); }
+
+@keyframes karte-rein { from { opacity: 0; transform: translateX(18px); } }
+@keyframes satz-rein { from { opacity: 0; transform: translateY(8px); } }
+@keyframes nr-pop { 0% { transform: scale(0.3); } 60% { transform: scale(1.25); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mg__karte, .nr, .mg__satz--rein, .mg__meldung { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .mg h3 { font-size: 24px; }
+  .mg__titel { font-size: 22px; }
+  .mg__satz { font-size: 21px; }
+  .mg__karte { min-height: 0; }
+  .mg__text { min-height: 0; }
+  .mg__melde { min-height: 40px; }
+}

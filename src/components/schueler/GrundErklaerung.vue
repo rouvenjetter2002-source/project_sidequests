@@ -1,16 +1,28 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import MitmachNavigation from './MitmachNavigation.vue'
+import MitmachZahl from './MitmachZahl.vue'
+import MitmachAuswahl from './MitmachAuswahl.vue'
 import type { GrundMitmach } from '../../api/types'
 
 const props = defineProps<{ daten: GrundMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 const { a, b, art, original, schon, rechnung, farbe } = props.daten
-const bild = original ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(original.svg.replace('fill="#172d43"', 'fill="white"')) : undefined
+const optionen = ['+', '−', '·', ':']
 const zeichen = { plus: '+', minus: '−', mal: '·', geteilt: ':' }[art]
 const gruppen = art === 'mal' || art === 'geteilt'
 const ergebnis = { plus: a + b, minus: a - b, mal: a * b, geteilt: b }[art]
 const farben = ['var(--farbe-akzent)', 'var(--aufg-gold-1)', 'var(--aufg-antwort-a-1)']
 const schritt = ref(1)
+const vorschau = computed(() => schritt.value === 1 && !!original)
+function gestrichen(i: number) {
+  return i > a - (vorschau.value ? b : schon) || gemacht.value.includes(i)
+}
+const titel = computed(() => {
+  if (schritt.value === 1) return original ? 'Welches Zeichen passt?' : 'Was bedeuten die Zahlen?'
+  if (schritt.value === 3) return schon ? 'Wie viel fehlt?' : 'Wie lautet das Ergebnis?'
+  return { plus: 'Dazulegen', minus: 'Wegnehmen', mal: 'Schachteln füllen', geteilt: 'Gleichmässig verteilen' }[art]
+})
 const eingabe = ref('')
 const fehler = ref(0)
 const fertig = ref(false)
@@ -22,10 +34,10 @@ const bauen = computed(() => schritt.value === 2 && offen.value > 0)
 const frei = computed(() => props.ohneSperre || (schritt.value === 2 ? !bauen.value : fertig.value))
 const loesung = computed(() => schritt.value === 1 ? (original ? zeichen : String(a)) : String(schon ? b - schon : ergebnis))
 const start = original ? {
-  plus: 'Du legst beide Farben zusammen. Welches Zeichen passt?',
-  minus: 'Du nimmst die markierten Plättchen weg. Welches Zeichen passt?',
-  mal: 'Du suchst die Gesamtzahl in gleich vollen Schachteln. Welches Zeichen passt?',
-  geteilt: 'Du verteilst alles gleichmässig. Welches Zeichen passt?',
+  plus: 'Du legst die Plättchen beider Farben zusammen.',
+  minus: 'Du nimmst die markierten Plättchen weg.',
+  mal: 'In jeder Schachtel liegen gleich viele Plättchen. Du suchst die Gesamtzahl.',
+  geteilt: 'Du verteilst alles gleichmässig.',
 }[art] : {
   plus: 'Wie viele Plättchen liegen zuerst links?',
   minus: 'Mit wie vielen Plättchen beginnst du?',
@@ -91,6 +103,7 @@ function legen(i: number) {
   if (bauen.value && !gemacht.value.includes(i)) gemacht.value.push(i)
 }
 function anzahl(i: number) {
+  if (vorschau.value) return b
   return art === 'geteilt' ? schon + gemacht.value.length : gemacht.value.includes(i) ? b : schon
 }
 const quelle = ref<HTMLElement>()
@@ -105,25 +118,36 @@ function fliegen(el: Element) {
 </script>
 
 <template>
-  <section class="grund" :style="{ '--eins': farben[farbe], '--zwei': farben[(farbe + 1) % 3] }">
-    <header>
+  <section class="mg grund" :style="{ '--eins': farben[farbe], '--zwei': farben[(farbe + 1) % 3] }">
+    <header class="mg__kopf">
       <h3>Erklärung</h3>
       <ol class="punkte" :aria-label="`Schritt ${schritt} von 3`">
-        <li v-for="i in 3" :key="i" :class="{ jetzt: i === schritt, da: i < schritt }" />
+        <li v-for="i in 3" :key="i" class="punkt" :class="{ 'punkt--jetzt': i === schritt, 'punkt--da': i < schritt }" />
       </ol>
     </header>
-    <div :key="schritt" class="karte">
-      <div class="titel"><span>{{ schritt }}</span>{{ schritt === 1 ? (original ? 'Bild verstehen' : 'Rechnung verstehen') : schritt === 2 ? 'Mach mit' : 'Zähle nach' }}</div>
-      <div class="satz" aria-live="polite">{{ schritt === 1 ? start : schritt === 2 ? aktion : frage }}</div>
-      <div class="buehne">
-        <img v-if="schritt === 1 && original" :src="bild" :alt="original.alt" />
-        <strong v-else class="rechnung">{{ rechnung }}<template v-if="schritt === 3 && fertig"> = {{ ergebnis }}</template></strong>
-        <template v-if="schritt !== 1">
-          <button v-if="art === 'plus' || art === 'geteilt'" ref="quelle" class="quelle" :disabled="!bauen" @click="legen(gemacht.length + 1)">
+    <div :key="schritt" class="mg__karte">
+      <div class="mg__text">
+        <div class="mg__titel"><span class="nr">{{ schritt }}</span>{{ titel }}</div>
+        <p class="mg__satz" aria-live="polite">{{ schritt === 1 ? start : schritt === 2 ? aktion : frage }}</p>
+        <div class="mg__melde">
+          <p role="status" class="mg__meldung" :class="{ 'mg__meldung--fehler tipp': hinweis, ok: fertig || (schritt === 2 && !offen) }">
+            <template v-if="hinweis">{{ hinweis }}</template>
+            <template v-else-if="fertig">{{ fehler === 2 ? 'Lösung' : 'Richtig' }} ·
+              {{ schritt === 1 ? rechnung : schon ? `${b} − ${schon} = ${b - schon}` : `${rechnung} = ${ergebnis}` }}
+            </template>
+            <template v-else-if="schritt === 2 && !offen">Das Bild ist vollständig.</template>
+          </p>
+        </div>
+      </div>
+      <div class="mg__buehne">
+        <strong v-if="!vorschau" class="rechnung">{{ rechnung }}<template v-if="schritt === 3 && fertig"> = {{ ergebnis }}</template></strong>
+        <strong v-else-if="art === 'geteilt'" class="gesamt">{{ a * b }} Plättchen</strong>
+        <div v-if="vorschau || schritt !== 1" class="brett" :class="{ vorschau }" :aria-label="vorschau ? original?.alt : undefined">
+          <button v-if="schritt === 2 && (art === 'plus' || art === 'geteilt')" ref="quelle" class="quelle pruefen" :disabled="!bauen" @click="legen(gemacht.length + 1)">
             <i :class="{ zweite: art === 'plus' }" /> Vorrat · {{ offen * (art === 'geteilt' ? a : 1) }}
           </button>
-          <div v-if="gruppen" class="boxen">
-            <button v-for="i in a" :key="i" class="box" :class="{ voll: anzahl(i) === b }"
+          <div v-if="gruppen" class="boxen" :style="{ '--spalten': Math.ceil(b / 2) }">
+            <button v-for="i in a" :key="i" class="box" :class="{ voll: !vorschau && anzahl(i) === b }"
               :disabled="!bauen || art !== 'mal' || gemacht.includes(i)" :aria-label="`Schachtel ${i}, ${anzahl(i)} Plättchen`" @click="legen(i)">
               <TransitionGroup name="legen" @enter="fliegen">
                 <i v-for="j in anzahl(i)" :key="j" :class="{ neu: schon && j > schon }" />
@@ -132,122 +156,86 @@ function fliegen(el: Element) {
             </button>
           </div>
           <div v-else-if="art === 'minus'" class="feld">
-            <button v-for="i in a" :key="i" class="einzeln" :disabled="!bauen || i > a - schon || gemacht.includes(i)"
-              :aria-label="`Plättchen ${i}`" :aria-pressed="i > a - schon || gemacht.includes(i)" @click="legen(i)">
-              <i :class="{ weg: i > a - schon || gemacht.includes(i), neu: schon && gemacht.includes(i) }" />
+            <button v-for="i in a" :key="i" class="einzeln" :disabled="!bauen || gestrichen(i)"
+              :aria-label="`Plättchen ${i}`" :aria-pressed="gestrichen(i)" @click="legen(i)">
+              <i :class="{ weg: gestrichen(i), neu: schon && gemacht.includes(i) }" />
             </button>
           </div>
-          <div v-else class="felder">
+          <div v-else class="felder" :style="{ '--links': Math.min(5, a), '--rechts': Math.min(5, b) }">
             <div class="feld"><i v-for="i in a" :key="i" /></div>
             <TransitionGroup tag="div" class="feld rechts" @enter="fliegen">
-              <i v-for="i in schon + gemacht.length" :key="i" :class="{ neu: schon && i > schon }" />
+              <i v-for="i in (vorschau ? b : schon + gemacht.length)" :key="i" :class="{ neu: schon && i > schon }" />
             </TransitionGroup>
           </div>
-          <span v-if="schritt === 2" aria-live="polite">{{ gemacht.length }}<template v-if="art === 'mal' || (!schon && art !== 'geteilt')"> von {{ ziel }}</template>
+          <span v-if="schritt === 2" class="stand" aria-live="polite">{{ gemacht.length }}<template v-if="art === 'mal' || (!schon && art !== 'geteilt')"> von {{ ziel }}</template>
             {{ art === 'mal' ? 'Schachteln gefüllt' : art === 'geteilt' ? 'pro Schachtel verteilt' : art === 'minus' ? 'weggenommen' : 'dazugelegt' }}</span>
           <span v-else-if="schon">Goldener Rand = neu</span>
-        </template>
-        <div v-if="schritt === 1 && original" class="wahl">
-          <button v-for="z in ['+', '−', '·', ':']" :key="z" :disabled="fertig" :class="{ korrekt: fertig && z === zeichen }" @click="pruefen(z)">{{ z }}</button>
         </div>
-        <form v-else-if="schritt !== 2" @submit.prevent="pruefen(eingabe)">
-          <input v-model="eingabe" aria-label="Deine Antwort" inputmode="numeric" maxlength="2" pattern="[0-9]+" :disabled="fertig" />
-          <button type="submit" :disabled="fertig || !eingabe">Prüfen</button>
-        </form>
+        <MitmachAuswahl v-if="vorschau" class="rechenzeichen" :optionen="optionen" :richtig="optionen.indexOf(zeichen)"
+          :geloest="fertig" @wahl="pruefen(optionen[$event])" />
+        <MitmachZahl v-else-if="schritt !== 2" v-model="eingabe"
+          :ergebnis="!fertig ? 'offen' : fehler === 2 ? 'loesung' : 'richtig'" @pruefen="pruefen(eingabe)" />
       </div>
-      <p role="status" :class="{ tipp: hinweis }">
-        <template v-if="hinweis">{{ hinweis }}</template>
-        <template v-else-if="fertig">{{ fehler === 2 ? 'Lösung' : 'Richtig' }} ·
-          {{ schritt === 1 ? rechnung : schon ? `${b} − ${schon} = ${b - schon}` : `${rechnung} = ${ergebnis}` }}
-        </template>
-        <template v-else-if="schritt === 2 && !offen">Das Bild ist vollständig.</template>
-      </p>
     </div>
-    <footer>
-      <button v-if="schritt > 1" type="button" class="zurueck" @click="wechseln(schritt - 1)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-        Zurück
-      </button>
-      <button type="button" class="weiter" :disabled="!frei" @click="wechseln(schritt + 1)">
-        <svg v-if="frei" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        {{ schritt === 3 ? 'Verstanden' : 'Weiter' }}
-      </button>
-    </footer>
+    <MitmachNavigation :zurueck-moeglich="schritt > 1" :letzte="schritt === 3" :geschafft="frei"
+      @zurueck="wechseln(schritt - 1)" @weiter="wechseln(schritt + 1)" />
   </section>
 </template>
 
+<style scoped src="./MitmachKarte.css">@media (max-width: 350px) {
+  .rechenzeichen { display: grid; grid-template-columns: repeat(2, max-content); }
+}
+</style>
 <style scoped>
-.grund { width: 100%; color: var(--aufg-frage-text); text-align: center; font-size: var(--text-gross); --gold: linear-gradient(var(--aufg-gold-1), var(--aufg-gold-2)); }
-header, footer, .punkte, .titel, button, form, .wahl, .felder { display: flex; align-items: center; justify-content: center; gap: var(--abstand-3); }
-header { justify-content: space-between; padding-right: var(--hoehe-bedienelement); }
-h3, p, .punkte { margin: 0; padding: 0; }
-h3 { font-size: var(--text-kachel); color: var(--aufg-gold-text); }
-.punkte { list-style: none; gap: var(--abstand-2); }
-li { width: var(--abstand-3); aspect-ratio: 1; border-radius: 50%; background: var(--aufg-gold-hinter); border: var(--linie-duenn) solid var(--aufg-gold-rand); }
-.da { background: var(--aufg-gold-rand); }
-.jetzt { background: var(--aufg-gold-1); transform: scale(1.25); }
-.karte, .buehne { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-3); }
-.karte { padding-block: var(--abstand-3); }
-.titel { font-size: var(--text-abschnitt); font-weight: var(--gewicht-fett); color: var(--aufg-gold-text); }
-.titel span { display: grid; place-items: center; width: var(--hoehe-bedienelement-klein); aspect-ratio: 1; border-radius: 50%; background: var(--gold); color: var(--aufg-knopf-text); font-size: var(--text-muenze-handy); }
-.satz { font-size: var(--text-logo); line-height: 1.3; font-weight: var(--gewicht-halbfett); text-wrap: balance; }
-p { min-height: 1.5em; color: var(--aufg-richtig); font-size: var(--text-titel); font-weight: var(--gewicht-halbfett); }
-.tipp { background: var(--aufg-falsch-hinter); color: var(--aufg-frage-text); border: var(--linie-mittel) solid var(--aufg-falsch-rand); border-radius: var(--radius); padding: var(--abstand-2); }
-.buehne { width: 100%; min-height: var(--hoehe-aufg-buehne-hoch); justify-content: center; gap: var(--abstand-4); }
-img { width: 100%; height: var(--bild-feld-hoehe); object-fit: contain; }
-button, input { box-sizing: border-box; min-height: var(--hoehe-bedienelement); border-radius: var(--radius-gross); font: inherit; font-weight: var(--gewicht-fett); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); padding: var(--abstand-2) var(--abstand-4); }
-button:enabled { cursor: pointer; }
-button:enabled:hover { filter: brightness(1.15); }
-button:enabled:active { transform: translateY(var(--linie-mittel)); }
-button:focus-visible, input:focus-visible { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--abstand-1); }
-footer { justify-content: flex-end; }
-.zurueck { margin-right: auto; background: transparent; border: none; opacity: .85; }
-.weiter, button[type=submit], .quelle { min-height: var(--hoehe-kopf-handy); padding-inline: var(--abstand-5); font-size: var(--text-titel); }
-.weiter:enabled { background: var(--gold); border-color: transparent; color: var(--aufg-knopf-text); box-shadow: 0 var(--abstand-1) var(--aufg-gold-kante); }
-button[type=submit], .quelle:enabled { background: linear-gradient(var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); border: none; color: var(--aufg-knopf-text); box-shadow: 0 var(--abstand-1) var(--aufg-antwort-a-kante); }
-button[type=submit]:disabled, .wahl button:disabled:not(.korrekt) { opacity: .55; }
-input { text-align: center; width: 2.5em; font-size: var(--text-seite); }
-.rechnung { font-size: var(--text-aufg-frage); }
-.wahl button { font-size: var(--text-seite); width: var(--hoehe-aufg-antwort); aspect-ratio: 1; padding: 0; }
-.wahl button:enabled:hover, .zurueck:hover { background: var(--aufg-gold-hinter); }
-.korrekt { background: var(--aufg-richtig-hinter); border-color: var(--aufg-richtig-rand); }
-.feld, .box { display: grid; gap: var(--abstand-1); align-content: center; justify-content: center; justify-items: center; }
+.grund { font-family: var(--schrift); color: var(--aufg-frage-text); }
+.grund .mg__karte { min-height: var(--hoehe-held); }
+.grund .mg__text { min-height: 0; }
+.grund .mg__buehne { padding-bottom: var(--abstand-5); gap: var(--abstand-6); }
+.ok { color: var(--aufg-richtig); }
+.rechnung { font-size: var(--text-aufg-frage); line-height: 1.2; letter-spacing: var(--abstand-code); }
+.gesamt { font-size: var(--text-abschnitt); }
+.felder, .boxen, .quelle, .brett { display: flex; align-items: center; justify-content: center; gap: var(--abstand-4); }
+.brett { width: 100%; flex-direction: column; --punkt: var(--text-seite); --luecke: var(--abstand-2); }
+.feld, .box { display: grid; justify-content: center; align-content: center; gap: var(--luecke); }
 .feld { grid-template-columns: repeat(7, auto); }
-.felder { width: 100%; }
-.felder .feld { width: 45%; grid-template-columns: repeat(5, auto); }
-.boxen { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-2); width: min(100%, var(--breite-aufg-breitbild)); }
-.box { width: 30%; min-height: calc(var(--hoehe-bedienelement) * 2); grid-template-columns: repeat(4, auto); padding: var(--abstand-1); }
-.box:enabled { border-style: dashed; }
-.voll { background: var(--farbe-akzent-sanft); }
-.leer { grid-column: 1 / -1; color: var(--farbe-text-leise); font-size: var(--text-titel); }
-.quelle { display: flex; align-items: center; gap: var(--abstand-2); }
-.einzeln { padding: var(--abstand-1); display: grid; place-items: center; min-height: var(--hoehe-bedienelement-klein); }
-.einzeln { background: transparent; border-color: transparent; }
-i { display: block; position: relative; width: clamp(var(--abstand-4), 5vw, var(--abstand-5)); aspect-ratio: 1; border-radius: 50%; background: var(--eins); box-shadow: inset 0 calc(-1 * var(--linie-aktiv)) var(--aufg-chip-flaeche); }
+.felder { align-items: flex-start; gap: var(--abstand-5); }
+.felder .feld { grid-template-columns: repeat(var(--links), auto); }
+.felder .rechts { grid-template-columns: repeat(var(--rechts), var(--punkt)); }
+.felder .rechts:empty { grid-template-columns: none; }
+.felder .feld:empty { min-width: var(--punkt); min-height: var(--punkt); border: var(--linie-aktiv) dashed var(--aufg-gold-rand); border-radius: 50%; }
+.boxen { flex-wrap: wrap; max-width: var(--breite-aufg-breitbild); gap: var(--abstand-3); --punkt: var(--text-kachel); }
+.box { grid-template-columns: repeat(var(--spalten), var(--punkt)); min-height: calc(var(--punkt) * 2 + var(--luecke) + 2 * var(--abstand-3) + 2 * var(--linie-aktiv)); padding: var(--abstand-3); background: var(--aufg-faerbe-leer); border: var(--linie-aktiv) dashed var(--aufg-gold-rand); border-radius: var(--abstand-4); }
+.box:enabled, .einzeln:enabled { cursor: pointer; }
+.box:enabled:hover, .voll { background: var(--aufg-faerbe-hover); border-color: var(--aufg-antwort-a-1); }
+.voll { border-style: solid; }
+.leer { grid-column: 1 / -1; font-size: var(--text-kachel); color: var(--aufg-gold-text); font-weight: var(--gewicht-fett); }
+.stand { color: var(--aufg-gold-text); font-weight: var(--gewicht-halbfett); font-size: var(--text-muenze-handy); }
+.einzeln { display: grid; place-items: center; padding: 0; border: none; background: transparent; }
+i { display: block; position: relative; width: var(--punkt); aspect-ratio: 1; border-radius: 50%; background: var(--eins); box-shadow: inset 0 calc(-1 * var(--abstand-1)) var(--aufg-schatten-mittel); }
+.quelle i { width: var(--abstand-5); border: var(--linie-mittel) solid var(--aufg-knopf-text); }
 .rechts i, .quelle .zweite { background: var(--zwei); }
 .weg { background: var(--farbe-text-leise); }
-.weg::after { content: ''; position: absolute; left: -15%; top: 45%; width: 130%; height: var(--linie-aktiv); background: var(--aufg-falsch); transform: rotate(-45deg); }
-.neu { outline: var(--linie-mittel) solid var(--aufg-gold-1); outline-offset: var(--linie-duenn); }
+.weg::after { content: ''; position: absolute; left: -15%; top: 45%; width: 130%; height: var(--abstand-1); border-radius: var(--radius-rund); background: var(--aufg-falsch); transform: rotate(-45deg); }
+.neu, .einzeln:enabled:hover i { outline: var(--linie-mittel) solid var(--aufg-gold-1); outline-offset: var(--linie-duenn); }
 @media (prefers-reduced-motion: no-preference) {
-  .karte { animation: rein var(--dauer-mittel) ease-out; }
-  @keyframes rein { from { opacity: 0; transform: translateX(var(--abstand-3)); } }
   .weg::after { animation: streichen var(--dauer-mittel) ease-out; }
-  .legen-enter-active { animation: setzen var(--dauer-mittel) ease-out; }
+  .vorschau i, .legen-enter-active { animation: setzen var(--dauer-mittel) ease-out backwards; }
+  .vorschau .felder .feld { animation: zusammen var(--dauer-mittel) ease-out backwards; }
+  .vorschau .rechts { --richtung: 1; }
+  @keyframes zusammen { from { transform: translateX(calc(var(--richtung, -1) * var(--abstand-6))); } }
   @keyframes streichen { from { transform: rotate(-45deg) scaleX(0); } }
   @keyframes setzen { from { transform: scale(.15); } }
 }
-@media (max-width: 540px) {
-  .karte, .wahl, .buehne { gap: var(--abstand-2); }
-  h3 { font-size: var(--text-abschnitt); }
-  .titel, .satz, p, .weiter, .zurueck, button[type=submit], .quelle { font-size: var(--text-gross); }
-  .weiter, .zurueck, button[type=submit], .quelle { min-height: var(--hoehe-bedienelement); padding-inline: var(--abstand-2); gap: var(--abstand-1); }
-  .rechnung { font-size: var(--text-kachel); }
-  img { height: min(45vw, var(--bild-feld-hoehe)); }
-  .feld { grid-template-columns: repeat(6, auto); }
-  .box { width: 46%; min-height: var(--hoehe-kopf); }
-  .felder .feld { grid-template-columns: repeat(4, auto); }
-  .buehne { min-height: var(--bild-vorschau-hoehe); }
-  .wahl button { width: min(17vw, var(--hoehe-kopf-handy)); font-size: var(--text-kachel); }
+@media (max-width: 760px) {
+  .grund .mg__karte { min-height: 0; }
+  .grund .mg__buehne { padding-bottom: var(--abstand-2); gap: var(--abstand-4); }
+  .brett { --punkt: min(8vw, var(--text-kachel)); --luecke: var(--abstand-1); }
+  .felder { --punkt: min(6vw, var(--text-kachel)); gap: var(--abstand-2); }
+  .boxen { --punkt: min(5.5vw, var(--abstand-5)); gap: var(--abstand-2); }
+  .box { padding: var(--abstand-2); min-height: calc(var(--punkt) * 2 + var(--luecke) + 2 * var(--abstand-2) + 2 * var(--linie-aktiv)); }
+  .rechnung { font-size: var(--text-seite); }
+}
+@media (max-width: 350px) {
+  .rechenzeichen { display: grid; grid-template-columns: repeat(2, max-content); }
 }
 </style>

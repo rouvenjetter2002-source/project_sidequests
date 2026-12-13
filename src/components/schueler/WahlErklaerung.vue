@@ -4,6 +4,7 @@
    «Weiter» geht erst, wenn die Karte gelöst ist. Die letzte Karte ist die Mini-Frage. */
 import { computed, nextTick, ref } from 'vue'
 import type { ErklaerungsWahlMitmach } from '../../api'
+import MitmachAuswahl from './MitmachAuswahl.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
 import HoelzchenFolge from './HoelzchenFolge.vue'
 
@@ -16,8 +17,8 @@ const karte = computed(() => props.daten.karten[schritt.value])
 const letzte = computed(() => schritt.value === ANZAHL.value - 1)
 
 /* Pro Karte: Zustand */
-type Stand = { fehler: number; gewaehlt: number | null; fertig: 'offen' | 'richtig' | 'loesung'; falschNr: number | null }
-const staende = ref<Stand[]>(props.daten.karten.map(() => ({ fehler: 0, gewaehlt: null, fertig: 'offen', falschNr: null })))
+type Stand = { fehler: number; fertig: 'offen' | 'richtig' | 'loesung' }
+const staende = ref<Stand[]>(props.daten.karten.map(() => ({ fehler: 0, fertig: 'offen' })))
 const stand = computed(() => staende.value[schritt.value])
 const geloest = computed(() => stand.value.fertig !== 'offen')
 const meldung = ref('')
@@ -38,7 +39,6 @@ const FUNKEN_FARBEN = ['var(--aufg-antwort-b-1)', 'var(--aufg-antwort-a-1)', 'va
 function waehlen(i: number) {
   const s = stand.value
   if (s.fertig !== 'offen') return
-  s.gewaehlt = i
   if (i === karte.value.richtig) {
     s.fertig = 'richtig'
     meldung.value = ''
@@ -46,11 +46,8 @@ function waehlen(i: number) {
     return
   }
   s.fehler += 1
-  s.falschNr = i
-  window.setTimeout(() => { if (s.falschNr === i) s.falschNr = null }, 500)
   if (s.fehler >= 2) {
     s.fertig = 'loesung'
-    s.gewaehlt = karte.value.richtig
     meldung.value = ''
     return
   }
@@ -104,9 +101,7 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
           <HoelzchenStrahl v-if="karte.strahl" :strahl="karte.strahl" />
           <img v-if="karte.grafik" class="wahlbild" :src="'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(karte.grafik.svg)" :alt="karte.grafik.alt" />
           <div v-else class="satzfeld">{{ karte.satz }}</div>
-          <div class="wahl" role="group" aria-label="Antworten">
-            <button v-for="(o, i) in karte.optionen" :key="i" type="button" class="opt" :class="{ 'opt--richtig': geloest && stand.gewaehlt === i, 'opt--falsch': stand.falschNr === i, 'opt--grau': geloest && stand.gewaehlt !== i }" :disabled="geloest" @click="waehlen(i)">{{ o }}</button>
-          </div>
+          <MitmachAuswahl :optionen="karte.optionen" :richtig="karte.richtig" :geloest="geloest" @wahl="waehlen" />
           <div class="funken" aria-hidden="true">
             <span v-for="f in funken" :key="f.id" class="funke" :style="{ '--x': `${f.x}px`, '--y': `${f.y}px`, '--r': `${f.r}deg`, '--g': `${f.g}px`, background: FUNKEN_FARBEN[f.c] }" />
           </div>
@@ -186,13 +181,6 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
 .streifenfeld { position: relative; width: min(560px, 96%); display: grid; gap: 22px; justify-items: center; }
 .wahlbild { max-width: 100%; height: min(24vh, var(--bild-feld-hoehe)); border-radius: var(--radius); background: var(--farbe-text-hell); }
 .satzfeld { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); text-align: center; text-wrap: balance; padding: 10px 18px; border-radius: 14px; background: var(--aufg-zweit-flaeche); }
-.wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.opt { min-height: 56px; padding: 8px 22px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; font: inherit; font-size: 26px; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); cursor: pointer; transition: transform 0.15s, background 0.25s, opacity 0.25s; }
-.opt:hover:not(:disabled), .opt:focus-visible { background: var(--aufg-faerbe-hover); transform: translateY(-2px); outline: none; }
-.opt--richtig { border-color: var(--aufg-richtig-rand); background: var(--aufg-richtig-hinter); animation: zahl-gross 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
-.opt--falsch { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: wackeln 0.45s ease-in-out; }
-.opt--grau { opacity: 0.45; }
-.opt:disabled { cursor: default; }
 .op__zeichen { font-size: 40px; font-weight: 800; line-height: 1; }
 
 .funken { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
@@ -221,7 +209,6 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
 
 @media (max-width: 760px) {
   .satzfeld { font-size: 26px; }
-  .opt { font-size: 22px; }
   .er h3 { font-size: 24px; }
   .er__titel { font-size: 22px; }
   .er__satz { font-size: 21px; }
