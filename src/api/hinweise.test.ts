@@ -18,6 +18,7 @@ import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binom
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
+import { grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -25,6 +26,8 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ['grund-hilfsrechnung', grundHilfsrechnung()],
+  ['grund-denkfehler', grundDenkfehler()],
   ['grund-frage', grundFragen()],
   ['grund-geschichte', grundGeschichten()],
   ['grund-rechnung', rechnungZuBildAufgaben()],

@@ -727,6 +727,14 @@ export interface GrundMitmach {
   schon: number
 }
 
+export interface GrundAusgleich {
+  a: number
+  b: number
+  rund: number
+  einheit: 10 | 100
+  art: 'plus' | 'minus'
+}
+
 export interface GrundGeschichte {
   art: GrundMitmach['art']
   a: number
@@ -743,6 +751,7 @@ export interface GrundGeschichte {
 }
 
 export interface Erklaerung {
+  ausgleichMitmach?: GrundAusgleich
   geschichteMitmach?: GrundGeschichte
   grundMitmach?: GrundMitmach
   /** Mitmach-Erklärung «Figur legen» (Hölzchen legen) */
@@ -1014,7 +1023,7 @@ export interface AufgabeZahl {
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
   /** Term eintippen (zum Beispiel «6n+4»): Das Kind tippt einen Term statt einer Zahl. «wert» ist dann 0, «richtig» ist der Term. «fehler» der Rückmeldung zu typischen falschen Termen. */
-  term?: { richtig: string; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
+  term?: { richtig: string; maxLaenge?: number; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */

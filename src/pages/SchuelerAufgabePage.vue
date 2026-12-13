@@ -711,9 +711,11 @@ function pruefenStrahl(quelle: HTMLElement | null) {
 
 const istGrundrechnung = computed(() => aufgabe.value?.themaId === 'm1' && !!aufgabe.value.zahl?.term)
 
+const maxTermLaenge = computed(() => aufgabe.value?.zahl?.term?.maxLaenge ?? (formel() ? 14 : 10))
+
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
-  const t = istGrundrechnung.value ? el.value.slice(0, 10)
+  const t = istGrundrechnung.value ? el.value.slice(0, maxTermLaenge.value)
     : aufgabe.value?.zahl?.term ? (formel() ? bereinigeFormelFeld(el.value) : zweiBuchstaben() ? bereinigeTermFeld(el.value).replace(/[c-zC-Z]/g, '') : bereinigeTermFeld(el.value)) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
@@ -1572,10 +1574,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <input class="feld feld--bt" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="bruchN" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="bruchTippen($event, 'n')" />
           </label>
         </div>
-        <label v-else class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
+        <label v-else class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung, 'zahlfeld--lang': aufgabe.zahl.term && maxTermLaenge > 14 }">
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
-          <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? (formel() ? 14 : 10) : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+          <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? maxTermLaenge : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
           <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && !aufgabe.vorlage?.startsWith('mehr-buchstaben') && !formel()" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
           <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7 && !aufgabe.vorlage?.startsWith('mehr-buchstaben') && !formel()" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
           <template v-if="aufgabe.zahl.term && formel()">
@@ -2316,6 +2318,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
 .zahlfeld { display: flex; align-items: center; gap: 14px; }
 .zahl-reihe { flex: 1 1 100%; width: 100%; margin: 4px 0 0; }
+.zahlfeld.zahlfeld--lang { flex-direction: column; gap: var(--abstand-2); max-width: 100%; }
+.zahlfeld--lang .feld.feld--term { width: 18ch; max-width: 100%; font-size: var(--text-titel); }
 .zahlfeld--rechnung { flex-wrap: wrap; justify-content: center; gap: 6px; }
 .rechnung__teil { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); white-space: pre; }
 .eingabe--tabelle { flex-direction: column; align-items: center; gap: 18px; margin-top: 12px; }
