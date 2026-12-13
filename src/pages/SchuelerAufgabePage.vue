@@ -18,6 +18,7 @@ import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
 import { bereinigeFormelFeld, formelStimmt } from '../api/formelUmstellen'
+import { bereinigeZaehlerFeld, bruchTermStatus } from '../api/bruchTerm'
 import { bereinigeTermFeld, leseTerm, normiereRechnung, normiereTerm, rechnungStimmt, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
@@ -270,6 +271,9 @@ const fehlEin = ref('')
 const fehlMarken = ref<('' | 'stimmt' | 'gewaehlt' | 'richtig' | 'falsch')[]>([])
 /** Zahl-Aufgabe: die getippte Zahl und ob sie stimmt (grün) oder nicht (rot) */
 const eingabeZahl = ref('')
+/** Bruch mit Buchstaben (Lernziel 7.4): Zähler und Nenner getrennt */
+const bruchZ = ref('')
+const bruchN = ref('')
 const feldZahl = ref<'' | 'richtig' | 'falsch'>('')
 /* «Zahl eingeben» (Aufgaben der Lehrperson): freie Eingabe mit Punkt oder Komma */
 const eingabeFrei = ref('')
@@ -485,6 +489,8 @@ function neueAufgabe() {
   ordnenZug.value = false
   ordnenWartet.value = false
   eingabeZahl.value = ''
+  bruchZ.value = ''
+  bruchN.value = ''
   feldZahl.value = ''
   eingabeFrei.value = ''
   feldFrei.value = ''
@@ -714,6 +720,20 @@ function nurZiffernZahl(e: Event) {
   feldZahl.value = ''
 }
 
+/** Aufgaben mit Bruch aus Buchstaben (Lernziel 7.4): Eingabe mit Zähler und Nenner */
+function bruchTerm(): boolean {
+  return !!aufgabe.value?.vorlage?.startsWith('bruch-term-') && !!aufgabe.value.zahl?.term
+}
+function bruchTippen(e: Event, teil: 'z' | 'n') {
+  const el = e.target as HTMLInputElement
+  const t = teil === 'z' ? bereinigeZaehlerFeld(el.value) : el.value.replace(/\D/g, '').slice(0, 2)
+  el.value = t
+  if (teil === 'z') bruchZ.value = t
+  else bruchN.value = t
+  eingabeZahl.value = bruchZ.value !== '' && bruchN.value !== '' ? `${bruchZ.value}/${bruchN.value}` : ''
+  feldZahl.value = ''
+}
+
 /** Aufgaben zum Umstellen von Formeln (Lernziel 7.6) */
 function formel(): boolean {
   return !!aufgabe.value?.vorlage?.startsWith('umstellen-')
@@ -888,6 +908,23 @@ function pruefenZahl(quelle: HTMLElement | null) {
   const zl = aufgabe.value?.zahl
   if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
   merke()
+  if (zl.term && bruchTerm()) {
+    const s = bruchTermStatus(eingabeZahl.value, zl.term.richtig)
+    if (s === 'richtig') {
+      feldZahl.value = 'richtig'
+      antworten(0, quelle)
+      return
+    }
+    feldZahl.value = 'falsch'
+    const gleichwertig = (b: string) => bruchTermStatus(eingabeZahl.value, b) !== 'falsch'
+    versuchRueck.value = s === 'ungekuerzt' ? 'Du kannst noch kürzen.' : (zl.term.fehler.find((f) => gleichwertig(f.term))?.text ?? zl.term.tipp ?? 'Das stimmt noch nicht.')
+    if (versuch.value === 0) {
+      versuch.value = 1
+      return
+    }
+    antworten(1, quelle)
+    return
+  }
   if (zl.term) {
     const rechnung = istGrundrechnung.value
     const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
@@ -1526,7 +1563,16 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <div v-if="aufgabe.zahl.schachtel" class="zahl-reihe"><SchachtelBild :anzahl="aufgabe.zahl.schachtel.anzahl" :schild="aufgabe.zahl.schachtel.schild" :stifte="aufgabe.zahl.schachtel.stifte" :offen="!!aufgabe.zahl.schachtel.stifte" :lose="aufgabe.zahl.schachtel.lose" still /></div>
         <div v-if="aufgabe.zahl.vergleich" class="zahl-reihe"><FolgenTabelle :a="aufgabe.zahl.vergleich.a" :b="aufgabe.zahl.vergleich.b" :anzahl="vergleichSpalten" :treffer="phase !== 'frage' ? aufgabe.zahl.vergleich.antwort : undefined" /></div>
         <div v-if="aufgabe.zahl.reihe" class="zahl-reihe"><ZahlenReihe :zahlen="aufgabe.zahl.reihe.zahlen" :luecke="aufgabe.zahl.reihe.luecke" :sprung="aufgabe.zahl.reihe.sprung" :bogen="reiheBogen" :geloest="phase !== 'frage'" /></div>
-        <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
+        <div v-if="bruchTerm()" class="bruchfeld bruchfeld--term">
+          <label class="bruchfeld__zeile">
+            <input class="feld feld--bt" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="text" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" :value="bruchZ" :disabled="phase !== 'frage'" aria-label="Zähler (oben)" @input="bruchTippen($event, 'z')" />
+          </label>
+          <span class="bruchfeld__strich" aria-hidden="true" />
+          <label class="bruchfeld__zeile">
+            <input class="feld feld--bt" :class="feldZahl ? `feld--${feldZahl}` : ''" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" :value="bruchN" :disabled="phase !== 'frage'" aria-label="Nenner (unten)" @input="bruchTippen($event, 'n')" />
+          </label>
+        </div>
+        <label v-else class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? (formel() ? 14 : 10) : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
@@ -2218,6 +2264,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .feld:focus { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
 .feld.feld--term { width: 200px; }
+.feld.feld--bt { width: 200px; }
+.bruchfeld--term .bruchfeld__strich { width: 200px; }
 .hoch2 { height: 56px; min-width: 64px; padding: 0 12px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
 .hoch2:disabled { opacity: 0.5; cursor: not-allowed; }
 .eingabe--zwei { gap: 20px 56px; }
@@ -2416,6 +2464,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
   .feld.feld--term { width: 150px; }
+  .feld.feld--bt { width: 150px; }
+  .bruchfeld--term .bruchfeld__strich { width: 150px; }
   .eingabe--folge .zahlfeld .feld { width: 96px; height: 56px; font-size: 32px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
