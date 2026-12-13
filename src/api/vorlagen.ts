@@ -8837,6 +8837,13 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
     id: string
     a: string
     b: string
+    /** Mit Artikel: am Satzanfang (na, nb), mitten im Satz (ma, mb), nach «von» (va, vb) */
+    na: string
+    nb: string
+    ma: string
+    mb: string
+    va: string
+    vb: string
     basis: string
     stueck: string
     mehrzahl: string
@@ -8851,11 +8858,11 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
     schwer: [[3, 4, 2, 10], [4, 6, 2, 14], [3, 2, 1, 12], [4, 2, 3, 9], [3, 5, 2, 13], [2, 4, 1, 13]] as Paar[],
   }
   const sits: Sit[] = [
-    { id: 'velo', a: 'Laden A', b: 'Laden B', basis: 'Grundpreis', stueck: 'Stunde', mehrzahl: 'Stunden', dativ: 'Stunden', ...norm },
-    { id: 'kurs', a: 'Kurs A', b: 'Kurs B', basis: 'Grundgebühr', stueck: 'Lektion', mehrzahl: 'Lektionen', dativ: 'Lektionen', ...norm },
-    { id: 'abo', a: 'Abo A', b: 'Abo B', basis: 'Grundpreis', stueck: 'Gigabyte', mehrzahl: 'Gigabyte', dativ: 'Gigabyte', ...norm },
+    { id: 'velo', a: 'Laden A', b: 'Laden B', na: 'Laden A', nb: 'Laden B', ma: 'Laden A', mb: 'Laden B', va: 'von Laden A', vb: 'von Laden B', basis: 'Grundpreis', stueck: 'Stunde', mehrzahl: 'Stunden', dativ: 'Stunden', ...norm },
+    { id: 'kurs', a: 'Kurs A', b: 'Kurs B', na: 'Kurs A', nb: 'Kurs B', ma: 'Kurs A', mb: 'Kurs B', va: 'von Kurs A', vb: 'von Kurs B', basis: 'Grundgebühr', stueck: 'Lektion', mehrzahl: 'Lektionen', dativ: 'Lektionen', ...norm },
+    { id: 'abo', a: 'Abo A', b: 'Abo B', na: 'Abo A', nb: 'Abo B', ma: 'Abo A', mb: 'Abo B', va: 'von Abo A', vb: 'von Abo B', basis: 'Grundpreis', stueck: 'Gigabyte', mehrzahl: 'Gigabyte', dativ: 'Gigabyte', ...norm },
     {
-      id: 'bad', a: 'Einzeleintritt', b: 'Abo', basis: 'Grundpreis', stueck: 'Besuch', mehrzahl: 'Besuche', dativ: 'Besuchen',
+      id: 'bad', a: 'Einzeleintritt', b: 'Abo', na: 'Der Einzeleintritt', nb: 'Das Abo', ma: 'der Einzeleintritt', mb: 'das Abo', va: 'vom Einzeleintritt', vb: 'vom Abo', basis: 'Grundpreis', stueck: 'Besuch', mehrzahl: 'Besuche', dativ: 'Besuchen',
       leicht: [[[3, 0, 1, 6], 1], [[3, 0, 1, 6], 3], [[3, 0, 1, 6], 4], [[4, 0, 2, 8], 2], [[4, 0, 2, 8], 4], [[2, 0, 1, 4], 3]],
       mittel: [[[3, 0, 1, 12], 9], [[4, 0, 2, 10], 8], [[3, 0, 2, 8], 10], [[5, 0, 2, 12], 6]],
       schwer: [[3, 0, 1, 12], [4, 0, 2, 10], [5, 0, 2, 12], [4, 0, 1, 12], [3, 0, 2, 12], [5, 0, 3, 8]],
@@ -8866,7 +8873,7 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
   const beschreibung = (s: Sit, name: string, a: number, b: number) => (b === 0 ? `${name}: ${a} Franken pro ${s.stueck}.` : `${name}: ${b} Franken ${s.basis}, ${a} Franken pro ${s.stueck}.`)
   const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
     ...textErklaerung('Angebote vergleichen', [{ titel: 'Beide ausrechnen', text: 'Rechne den Preis jedes Angebots aus. Dann vergleiche die Zahlen.' }], 'Zuerst beide Preise ausrechnen. Dann vergleichen.'),
-    situationMitmach: { v },
+    angebotMitmach: { v },
   })
   let v = 0
   /** Welches Angebot ist günstiger? (leicht, Auswahl) */
@@ -8880,8 +8887,8 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
       const pB = preis(a2, b2, n)
       const richtigText = pA < pB ? s.a : pA > pB ? s.b : 'Beide gleich teuer'
       const wahl = [
-        { text: s.a, feedback: pA < pB ? `${s.a} kostet ${pA} Franken, ${s.b} kostet ${pB} Franken.` : `${s.a} kostet ${pA} Franken. Rechne auch das andere Angebot aus.` },
-        { text: s.b, feedback: pA > pB ? `${s.b} kostet ${pB} Franken, ${s.a} kostet ${pA} Franken.` : `${s.b} kostet ${pB} Franken. Rechne auch das andere Angebot aus.` },
+        { text: s.a, feedback: pA < pB ? `${s.na} kostet ${pA} Franken, ${s.mb} kostet ${pB} Franken.` : `${s.na} kostet ${pA} Franken. Rechne auch das andere Angebot aus.` },
+        { text: s.b, feedback: pA > pB ? `${s.nb} kostet ${pB} Franken, ${s.ma} kostet ${pA} Franken.` : `${s.nb} kostet ${pB} Franken. Rechne auch das andere Angebot aus.` },
         { text: 'Beide gleich teuer', feedback: pA === pB ? `Beide kosten ${pA} Franken.` : 'Die Preise sind nicht gleich. Rechne beide aus.' },
       ]
       const gemischt = dreh(wahl, v++ % 3)
@@ -8910,8 +8917,8 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
       const pA = preis(a1, b1, n)
       const pB = preis(a2, b2, n)
       if (pA === pB) continue
-      const teurer = pA > pB ? s.a : s.b
-      const guenstiger = pA > pB ? s.b : s.a
+      const teurer = pA > pB ? s.ma : s.mb
+      const guenstiger = pA > pB ? s.mb : s.ma
       const d = Math.abs(pA - pB)
       v++
       ergebnis.push(schwerZahl({
@@ -8919,8 +8926,8 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
         frage: `${beschreibung(s, s.a, a1, b1)} ${beschreibung(s, s.b, a2, b2)} Wie viel mehr kostet ${teurer} als ${guenstiger} bei ${n} ${s.dativ}?`,
         etikett: 'Franken:', wert: d,
         fehler: [
-          { wert: pA, text: `Das ist der Preis von ${s.a}. Gesucht ist der Unterschied zwischen beiden.` },
-          { wert: pB, text: `Das ist der Preis von ${s.b}. Gesucht ist der Unterschied zwischen beiden.` },
+          { wert: pA, text: `Das ist der Preis ${s.va}. Gesucht ist der Unterschied zwischen beiden.` },
+          { wert: pB, text: `Das ist der Preis ${s.vb}. Gesucht ist der Unterschied zwischen beiden.` },
           { wert: Math.abs(b1 - b2), text: 'Das ist nur der Unterschied beim Grundpreis.' },
           { wert: pA + pB, text: 'Gesucht ist der Unterschied, nicht die Summe.' },
         ].filter((f) => f.wert > 0 && f.wert !== d),
@@ -8942,7 +8949,7 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
       if (!Number.isInteger(n) || n < 2 || n > 10) continue
       const p = preis(a1, b1, n)
       v++
-      const bei = (m: number) => `Bei ${m} kostet ${s.a} ${preis(a1, b1, m)} Franken und ${s.b} ${preis(a2, b2, m)} Franken.`
+      const bei = (m: number) => `Bei ${m} ${m === 1 ? s.stueck : s.dativ} kostet ${s.ma} ${preis(a1, b1, m)} Franken und ${s.mb} ${preis(a2, b2, m)} Franken.`
       ergebnis.push(schwerZahl({
         id: `angebot-vergleichen-gleich-${s.id}-${a1}-${b1}-${a2}-${b2}`, vorlage: 'angebot-vergleichen', schw: 3, themaId, stufe,
         frage: `${beschreibung(s, s.a, a1, b1)} ${beschreibung(s, s.b, a2, b2)} Bei wie vielen ${s.dativ} kosten beide gleich viel?`,
@@ -8957,7 +8964,7 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
         hinweise: [
           'Wer kostet am Anfang mehr? Wer wird mit jedem Stück schneller teurer?',
           'Rechne für 1, 2, 3 … Stück beide Preise aus. Vergleiche, bis sie gleich sind.',
-          `Bei 1: ${s.a} kostet ${preis(a1, b1, 1)} Franken, ${s.b} kostet ${preis(a2, b2, 1)} Franken.`,
+          `Bei 1 ${s.stueck} kostet ${s.ma} ${preis(a1, b1, 1)} Franken, ${s.mb} ${preis(a2, b2, 1)} Franken.`,
         ],
         erklaerung: erklaerung(v),
       }))
