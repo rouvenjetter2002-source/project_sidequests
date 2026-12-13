@@ -205,7 +205,7 @@ ul {
 .schliessen {
   padding: var(--abstand-2);
   border: 0;
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: transparent;
   color: var(--farbe-text-leise);
   cursor: pointer;

@@ -528,16 +528,6 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   outline: 0;
 }
 
-.art-wahl {
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-feld);
-  color: var(--farbe-text);
-  font: inherit;
-}
-
 .griff {
   display: inline-flex;
   flex: none;
@@ -639,7 +629,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   gap: var(--abstand-3);
   padding: var(--abstand-3);
   border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-karte);
+  border-radius: var(--radius-klein);
   background: var(--farbe-zeile-hover);
   color: var(--farbe-text);
   font: inherit;

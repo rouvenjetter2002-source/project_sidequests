@@ -530,7 +530,7 @@ article.kachel:hover {
   width: var(--hoehe-bedienelement-klein);
   height: var(--hoehe-bedienelement-klein);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   cursor: pointer;

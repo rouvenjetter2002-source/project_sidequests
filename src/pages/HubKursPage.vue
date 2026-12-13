@@ -412,7 +412,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   min-height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-3);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: none;
   color: var(--farbe-text-leise);
   font: inherit;

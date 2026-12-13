@@ -173,7 +173,7 @@ function altAendern(alt: string) {
   min-height: var(--bild-feld-hoehe);
   padding: var(--abstand-4);
   border: var(--linie-gestrichelt) dashed var(--farbe-rand);
-  border-radius: var(--radius-karte);
+  border-radius: var(--radius-klein);
   background: var(--farbe-zeile-hover);
   color: var(--farbe-text);
   font: inherit;
@@ -203,7 +203,7 @@ function altAendern(alt: string) {
   height: var(--bild-feld-hoehe);
   padding: var(--abstand-2);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-karte);
+  border-radius: var(--radius-klein);
   background: var(--farbe-flaeche);
 }
 

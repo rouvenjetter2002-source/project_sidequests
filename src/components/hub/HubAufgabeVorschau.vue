@@ -200,7 +200,7 @@ function ansichtWaehlen(a: Ansicht) {
   gap: var(--abstand-1);
   padding: var(--abstand-1) var(--abstand-3);
   border: 0;
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: transparent;
   color: var(--farbe-text-leise);
   font: inherit;

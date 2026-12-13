@@ -1507,7 +1507,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
   height: var(--hoehe-bedienelement-klein);
   margin-right: var(--abstand-2);
   border: var(--linie-duenn) solid var(--farbe-ok);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: transparent;
   color: var(--farbe-ok);
   cursor: pointer;
