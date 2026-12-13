@@ -707,10 +707,15 @@ const istGrundrechnung = computed(() => aufgabe.value?.themaId === 'm1' && !!auf
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
   const t = istGrundrechnung.value ? el.value.slice(0, 10)
-    : aufgabe.value?.zahl?.term ? bereinigeTermFeld(el.value) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
+    : aufgabe.value?.zahl?.term ? (zweiBuchstaben() ? bereinigeTermFeld(el.value).replace(/[c-zC-Z]/g, '') : bereinigeTermFeld(el.value)) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
+}
+
+/** Aufgaben mit den zwei Buchstaben a und b (Lernziel 7.2) */
+function zweiBuchstaben(): boolean {
+  return !!aufgabe.value?.vorlage?.startsWith('mehr-buchstaben')
 }
 
 /** Taste «n²»: schreibt das Hoch-2-Zeichen ins Feld (auf Tastaturen gibt es es meist nicht) */
@@ -1507,8 +1512,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? 10 : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6'" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && !aufgabe.vorlage?.startsWith('mehr-buchstaben')" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7 && !aufgabe.vorlage?.startsWith('mehr-buchstaben')" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
+          <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('mehr-buchstaben')">
+            <button v-for="h in ['a', 'b']" :key="h" type="button" class="hoch2" :aria-label="`Buchstabe ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, h)">{{ h }}</button>
+          </template>
           <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('potenz-')">
             <button v-for="h in ['⁴', '⁵', '⁶']" :key="h" type="button" class="hoch2" :aria-label="`Hoch ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, h)">n{{ h }}</button>
           </template>

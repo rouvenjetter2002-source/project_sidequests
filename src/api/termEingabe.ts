@@ -79,6 +79,58 @@ export function leseProdukt(eingabe: string): { k: number; innen: { q: number; a
   return innen ? { k: Number(m[1]), innen } : null
 }
 
+/**
+ * Einen Term mit den zwei Buchstaben a und b lesen: Plus, Minus, Zahlen vor den Buchstaben und Klammern mit einer Zahl davor.
+ * Gibt die Zahl vor a, die Zahl vor b und die Zahl ohne Buchstaben zurück, oder null, wenn etwas anderes drinsteht.
+ */
+export function leseZweiBuchstaben(eingabe: string): { a: number; b: number; c: number } | null {
+  const t = normiereTerm(eingabe)
+  if (t === '' || /[^0-9ab+−()]/.test(t)) return null
+  let i = 0
+  type V = { a: number; b: number; c: number }
+  const mal = (v: V, k: number): V => ({ a: v.a * k, b: v.b * k, c: v.c * k })
+  const plus = (v: V, w: V): V => ({ a: v.a + w.a, b: v.b + w.b, c: v.c + w.c })
+  function ausdruck(): V | null {
+    let summe: V = { a: 0, b: 0, c: 0 }
+    let erstes = true
+    while (i < t.length && t[i] !== ')') {
+      let vz = 1
+      if (t[i] === '+' || t[i] === '−') { vz = t[i] === '−' ? -1 : 1; i++ } else if (!erstes) return null
+      erstes = false
+      const g = glied()
+      if (!g) return null
+      summe = plus(summe, mal(g, vz))
+    }
+    return erstes ? null : summe
+  }
+  function glied(): V | null {
+    let k = 1
+    let hatZahl = false
+    const m = /^\d+/.exec(t.slice(i))
+    if (m) { k = Number(m[0]); i += m[0].length; hatZahl = true }
+    if (t[i] === 'a' || t[i] === 'b') { const l = t[i]; i++; return l === 'a' ? { a: k, b: 0, c: 0 } : { a: 0, b: k, c: 0 } }
+    if (t[i] === '(') {
+      i++
+      const inn = ausdruck()
+      if (!inn || t[i] !== ')') return null
+      i++
+      return mal(inn, k)
+    }
+    return hatZahl ? { a: 0, b: 0, c: k } : null
+  }
+  const r = ausdruck()
+  return r && i === t.length ? r : null
+}
+
+/** Fertig vereinfacht: keine Klammern, und jeder Teil (a, b, Zahl) kommt höchstens einmal vor */
+function istVereinfachtZwei(eingabe: string): boolean {
+  const t = normiereTerm(eingabe)
+  if (/[()]/.test(t)) return false
+  const teile = t.match(/[+−]?[^+−]+/g) ?? []
+  const arten = teile.map((x) => (x.includes('a') ? 'a' : x.includes('b') ? 'b' : 'c'))
+  return new Set(arten).size === arten.length && teile.every((x) => !/ab|ba|aa|bb/.test(x))
+}
+
 /** Gleichwertige Schreibweisen zählen: 3n+1, 1+3n, 1n statt n */
 /** Ein Term mit nur einem Teil, auch mit Hochzahl bis 6: «6n⁵», «n⁴», «n» */
 export function leseMonom(eingabe: string): { c: number; e: number; buchstabe: string } | null {
@@ -90,6 +142,11 @@ export function leseMonom(eingabe: string): { c: number; e: number; buchstabe: s
 
 export function termStimmt(eingabe: string, richtig: string): boolean {
   if (normiereTerm(eingabe) === normiereTerm(richtig)) return true
+  const r2 = /^[0-9ab+−()]+$/.test(normiereTerm(richtig)) && normiereTerm(richtig).includes('a') && normiereTerm(richtig).includes('b') ? leseZweiBuchstaben(richtig) : null
+  if (r2) {
+    const e2 = leseZweiBuchstaben(eingabe)
+    return !!e2 && e2.a === r2.a && e2.b === r2.b && e2.c === r2.c && istVereinfachtZwei(eingabe)
+  }
   if (/[⁴⁵⁶]/.test(normiereTerm(richtig))) {
     const e = leseMonom(eingabe)
     const r = leseMonom(richtig)

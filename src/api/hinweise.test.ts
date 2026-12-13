@@ -10,6 +10,7 @@ import { folgenFibonacciAufgaben, folgenTreppeAufgaben, folgenUnterscheidenAufga
 import { beweisUebersetzenAufgaben, beweisErgebnisAufgaben, beweisTeilbarAufgaben, beweisPruefenAufgaben } from './vorlagenBeweis7'
 import { wuerfelFolgeAufgaben, hochzahlEinsetzenAufgaben, hochzahlTermAufgaben, hochzahlVergleichAufgaben } from './vorlagenHochzahl7'
 import { potenzAusschreibenAufgaben, potenzMalAufgaben, potenzPotenzAufgaben, potenzPruefenAufgaben } from './vorlagenPotenz7'
+import { buchstabenZusammenAufgaben, buchstabenKlammerAufgaben, buchstabenEinsetzenAufgaben, buchstabenSituationAufgaben } from './vorlagenBuchstaben7'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
@@ -102,6 +103,10 @@ const pools: [string, Aufgabe[]][] = [
   ['potenz-mal', potenzMalAufgaben('m6', 7)],
   ['potenz-potenz', potenzPotenzAufgaben('m6', 7)],
   ['potenz-pruefen', potenzPruefenAufgaben('m6', 7)],
+  ['mehr-buchstaben-zusammen', buchstabenZusammenAufgaben('m6', 7)],
+  ['mehr-buchstaben-klammer', buchstabenKlammerAufgaben('m6', 7)],
+  ['mehr-buchstaben-einsetzen', buchstabenEinsetzenAufgaben('m6', 7)],
+  ['mehr-buchstaben-situation', buchstabenSituationAufgaben('m6', 7)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {
