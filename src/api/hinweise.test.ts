@@ -5,6 +5,7 @@ import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streck
 import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgaben, rechteckFehlerAufgaben } from './vorlagenRechteck5'
 import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFehlerAufgaben, reihenfolgeVergleichAufgaben } from './vorlagenReihenfolge5'
 import { figurUmfangAufgaben, figurFlaecheAufgaben, figurRaumAufgaben, figurWertAufgaben } from './vorlagenFigur5'
+import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, formelFehlerAufgaben } from './vorlagenFormel5'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -57,6 +58,10 @@ const pools: [string, Aufgabe[]][] = [
   ['figur-flaeche', figurFlaecheAufgaben('m6', 5)],
   ['figur-raum', figurRaumAufgaben('m6', 5)],
   ['figur-wert', figurWertAufgaben('m6', 5)],
+  ['formel-lesen', formelLesenAufgaben('m6', 5)],
+  ['formel-einsetzen', formelEinsetzenAufgaben('m6', 5)],
+  ['formel-alltag', formelAlltagAufgaben('m6', 5)],
+  ['formel-fehler', formelFehlerAufgaben('m6', 5)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

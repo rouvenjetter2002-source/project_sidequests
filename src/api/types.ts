@@ -518,6 +518,11 @@ export interface ErklaerungsFigurMitmach {
   v: number
 }
 
+export interface ErklaerungsFormelMitmach {
+  /** Wählt Zahlen und Frage (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -731,6 +736,8 @@ export interface Erklaerung {
   reihenfolgeMitmach?: ErklaerungsReihenfolgeMitmach
   /** Mitmach-Erklärung: Terme für Figuren aus mehreren Teilen (Lernziel 5.4) */
   figurMitmach?: ErklaerungsFigurMitmach
+  /** Mitmach-Erklärung: Formeln lesen und Zahlen einsetzen (Lernziel 5.5) */
+  formelMitmach?: ErklaerungsFormelMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
