@@ -35,3 +35,29 @@ export function gleichTabelleSvg(l: string, r: string, ns: number[]): string {
   const H = 40 + ns.length * 30
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 ${H}" width="280" height="${H}">${kopf(40, 'n')}${kopf(125, l)}${kopf(220, r)}${ns.map(zeile).join('')}</svg>`
 }
+
+/* ───────── Lernziel tv-4-2: Gleichartige Bausteine zusammenfassen ───────── */
+export interface Baustein { text: string; n: boolean }
+
+/** Bausteine als farbige Kärtchen (Bausteine mit n blau, Zahlen orange) */
+export function bausteineSvg(teile: Baustein[]): string {
+  const breite = (t: string) => 22 + t.length * 14
+  let x = 8
+  const karten = teile.map((t, i) => {
+    const w = breite(t.text)
+    const k = `<rect x="${x}" y="8" width="${w}" height="44" rx="12" fill="${t.n ? '#4fd6e6' : '#ffbd5a'}" stroke="#5a6680" stroke-width="1.5"/><text x="${x + w / 2}" y="38" font-size="22" font-weight="800" text-anchor="middle" fill="#1f2a44" font-family="sans-serif">${t.text}</text>`
+    x += w + (i < teile.length - 1 ? 22 : 0)
+    return k + (i < teile.length - 1 ? `<text x="${x - 11}" y="38" font-size="22" font-weight="800" text-anchor="middle" fill="#5a6680" font-family="sans-serif">+</text>` : '')
+  })
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x + 8} 60" width="${x + 8}" height="60">${karten.join('')}</svg>`
+}
+
+/** Typische falsche Ergebnisse beim Zusammenfassen von an+b+cn (b = Summe aller einzelnen Zahlen) */
+export function zusammenFalsch(a: number, b: number, c: number): { text: string; feedback: string }[] {
+  const s = a + c
+  return [
+    { text: `${a + b + c}n`, feedback: 'Eine Zahl ohne n kann man nicht zu den n dazuzählen.' },
+    { text: `${s}n`, feedback: 'Hier fehlt die Zahl ohne n.' },
+    { text: `${b === 1 ? '' : b}n+${s}`, feedback: 'Die Zahl vor dem n und die einzelne Zahl sind vertauscht.' },
+  ]
+}

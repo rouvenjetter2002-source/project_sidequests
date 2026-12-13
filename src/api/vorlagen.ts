@@ -7,7 +7,7 @@ import type { Aufgabe, ErklaerungsEinsetzenMitmach, ErklaerungsSatzTermMitmach, 
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
-import { GLEICHWERTIG, UNGLEICH, gleichTabelleSvg, lin, stelle, wertLinks, wertRechts } from './gleichwertig'
+import { bausteineSvg, zusammenFalsch, GLEICHWERTIG, UNGLEICH, gleichTabelleSvg, lin, stelle, wertLinks, wertRechts } from './gleichwertig'
 import { ZAEHL_FAMILIEN, zaehlFigurSvg, type ZaehlFigur } from './zaehlweise'
 import { bildKarteSvg, graphHoehe, graphOptionen, graphSvg, tabelleKarteSvg, termKarteSvg } from './graph'
 import { einNeuesWort, hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
@@ -9215,6 +9215,166 @@ export function termeGleicheStelleAufgaben(themaId: string, stufe: Stufe): Aufga
       weg: `Bei n = ${n0} ergibt ${l} ${v0} und ${r} ${v0}.`,
       hinweise: ['Probiere kleine Zahlen für n aus.', 'Rechne beide Terme für n = 1, 2, 3 und vergleiche.', 'Rechne zuerst n = 1 für beide Terme.'],
       erklaerung: gwErklaerung(i),
+    }))
+  })
+  return ergebnis
+}
+
+/* ───────── Level 4, Lernziel 4.2: Gleichartige Bausteine zusammenfassen ───────── */
+const zfErklaerung = (v: number): Aufgabe['erklaerung'] => ({
+  ...textErklaerung('Gleichartiges zusammenfassen', [{ titel: 'Nur Gleichartiges', text: 'Bausteine mit n zählt man zusammen. Zahlen ohne n zählt man auch zusammen. Beides bleibt getrennt.' }], 'n-Bausteine zusammen, Zahlen zusammen.'),
+  zusammenMitmach: { v },
+})
+const zfN = (k: number) => (k === 1 ? 'n' : `${k}n`)
+const zfDreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+
+/** «Welche Bausteine kann man zusammenfassen?» (leicht, Auswahl) */
+export function zusammenWelcheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const satz: [number, number, number][] = [[3, 4, 2], [2, 5, 4], [4, 3, 3], [5, 6, 2], [2, 7, 6], [6, 2, 3], [3, 9, 5], [4, 8, 2], [2, 3, 5], [5, 4, 3], [3, 6, 4], [6, 5, 2]]
+  satz.forEach(([a, b, c], i) => {
+    const form = i % 3
+    const teile = form === 0 ? [`${a}n`, `${b}`, `${c}n`] : form === 1 ? [`${b}`, `${a}n`, `${c}n`] : [`${a}n`, `${c}n`, `${b}`]
+    const richtig = `${a}n und ${c}n`
+    const wahl = [
+      { text: richtig, feedback: 'Beide haben ein n.' },
+      { text: `${a}n und ${b}`, feedback: 'Das n steht für eine unbekannte Zahl. Die einzelne Zahl ist fest. Sie sind nicht gleichartig.' },
+      { text: `${b} und ${c}n`, feedback: 'Das n steht für eine unbekannte Zahl. Die einzelne Zahl ist fest. Sie sind nicht gleichartig.' },
+      { text: 'Alle drei', feedback: 'Nur Gleichartiges kann man zusammenfassen.' },
+    ]
+    const g = zfDreh(wahl, i % 4)
+    ergebnis.push({
+      id: `zusammen-welche-${i}-${a}-${b}-${c}`, vorlage: 'zusammen-welche', schwierigkeit: 1, themaId, stufe,
+      frage: `Welche Bausteine in ${teile.join('+')} kann man zusammenfassen?`,
+      bild: { svg: bausteineSvg(teile.map((t) => ({ text: t, n: t.endsWith('n') }))), alt: `Die Bausteine ${teile.join(', ')}` },
+      antworten: g, richtig: g.findIndex((x) => x.text === richtig), mischen: false,
+      hinweise: ['Schau, welche Bausteine ein n haben.', 'Nur Bausteine mit n gehören zusammen. Zahlen allein gehören zu den Zahlen.', 'Wie viele Bausteine mit n gibt es?'],
+      erklaerung: zfErklaerung(i),
+    })
+  })
+  return ergebnis
+}
+
+/** «Fasse zusammen» (mittel, Auswahl): an+b+cn, b+an+cn, an+b+cn+d */
+export function zusammenFassenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const satz: [number, number, number, number][] = [
+    [3, 4, 2, 0], [2, 5, 4, 0], [4, 3, 3, 0], [5, 6, 2, 0], [3, 2, 6, 0], [6, 1, 2, 0],
+    [3, 4, 2, 3], [2, 1, 5, 4], [4, 2, 3, 5], [5, 3, 2, 6], [3, 7, 4, 2], [6, 2, 3, 1], [2, 3, 7, 5], [4, 5, 5, 4],
+  ]
+  satz.forEach(([a, b, c, d], i) => {
+    const t = d === 0 ? (i % 2 === 0 ? `${a}n+${b}+${c}n` : `${b}+${a}n+${c}n`) : `${a}n+${b}+${c}n+${d}`
+    const zahl = b + d
+    const richtig = `${a + c}n+${zahl}`
+    const falsch = d === 0
+      ? zusammenFalsch(a, b, c)
+      : [
+        { text: `${a + b + c + d}n`, feedback: 'Eine Zahl ohne n kann man nicht zu den n dazuzählen.' },
+        { text: `${a + c}n+${b}`, feedback: 'Hier fehlt eine Zahl ohne n.' },
+        { text: `${zahl}n+${a + c}`, feedback: 'Die Zahl vor dem n und die einzelne Zahl sind vertauscht.' },
+      ]
+    const wahl = [{ text: richtig, feedback: d === 0 ? `Die ${b} hat kein n und bleibt stehen.` : 'Die Zahlen ohne n werden zusammengezählt.' }, ...falsch.filter((f) => f.text !== richtig)]
+    if (a * c !== a + c && d === 0) wahl.push({ text: `${a * c}n+${b}`, feedback: 'Bausteine mit n zählt man zusammen. Man multipliziert sie nicht.' })
+    const g = zfDreh(wahl, i % wahl.length)
+    ergebnis.push({
+      id: `zusammen-fassen-${i}-${t}`, vorlage: 'zusammen-fassen', schwierigkeit: 2, themaId, stufe,
+      frage: `Fasse zusammen: ${t}`, bild: null,
+      antworten: g, richtig: g.findIndex((x) => x.text === richtig), mischen: false,
+      hinweise: ['Welche Bausteine haben ein n?', 'Zähle die Zahlen vor dem n zusammen. Die Zahlen ohne n zählst du für sich.', `Rechne zuerst ${a} + ${c}.`],
+      erklaerung: zfErklaerung(i),
+    })
+  })
+  return ergebnis
+}
+
+/** «Mit Minus und mit n allein» (schwer, Auswahl) */
+export function zusammenMinusAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  interface Fall { id: string; t: string; richtig: string; falsch: { text: string; feedback: string }[]; n: number }
+  const faelle: Fall[] = []
+  for (const [a, c, b] of [[7, 3, 2], [8, 5, 4], [9, 4, 3], [6, 2, 5]] as const) {
+    faelle.push({ id: `minus-${a}-${c}-${b}`, t: `${a}n−${c}n+${b}`, richtig: `${zfN(a - c)}+${b}`, n: 1, falsch: [
+      { text: `${zfN(a + c)}+${b}`, feedback: 'Das Minus bleibt ein Minus. Es wird nicht zu einem Plus.' },
+      { text: `${zfN(a - c)}−${b}`, feedback: 'Die Zahl ohne n hat ein Plus davor. Das bleibt so.' },
+      { text: zfN(a - c), feedback: 'Hier fehlt die Zahl ohne n.' },
+      { text: `${a - c + b}n`, feedback: 'Eine Zahl ohne n kann man nicht zu den n dazuzählen.' },
+    ] })
+  }
+  for (const [a, b] of [[4, 3], [5, 2], [3, 6], [6, 1]] as const) {
+    faelle.push({ id: `nminus-${a}-${b}`, t: `${a}n−n+${b}`, richtig: `${zfN(a - 1)}+${b}`, n: 1, falsch: [
+      { text: `${zfN(a)}+${b}`, feedback: 'Das einzelne n zählt auch: Es ist ein n.' },
+      { text: `${zfN(a + 1)}+${b}`, feedback: 'Das n wird abgezogen, nicht dazugezählt.' },
+      { text: `${zfN(a - 1)}−${b}`, feedback: 'Die Zahl ohne n hat ein Plus davor. Das bleibt so.' },
+      { text: `${a - 1 + b}n`, feedback: 'Eine Zahl ohne n kann man nicht zu den n dazuzählen.' },
+    ] })
+  }
+  for (const b of [3, 5, 2, 4]) {
+    faelle.push({ id: `nn-${b}`, t: `n+n+${b}`, richtig: `2n+${b}`, n: 1, falsch: [
+      { text: `n+${b}`, feedback: 'Es sind zwei n. Zähle beide.' },
+      { text: `${2 + b}n`, feedback: 'Eine Zahl ohne n kann man nicht zu den n dazuzählen.' },
+      { text: '2n', feedback: 'Hier fehlt die Zahl ohne n.' },
+      { text: `3n+${b}`, feedback: 'Zähle genau, wie viele n es sind.' },
+    ] })
+  }
+  for (const [a, b] of [[3, 4], [2, 5]] as const) {
+    faelle.push({ id: `nplus-${a}-${b}`, t: `n+${a}n+${b}`, richtig: `${zfN(a + 1)}+${b}`, n: 1, falsch: [
+      { text: `${zfN(a)}+${b}`, feedback: 'Das einzelne n zählt auch: Es ist ein n.' },
+      { text: `${zfN(a - 1)}+${b}`, feedback: 'Das einzelne n wird dazugezählt, nicht abgezogen.' },
+      { text: `${zfN(a + 1)}−${b}`, feedback: 'Die Zahl ohne n hat ein Plus davor. Das bleibt so.' },
+      { text: `${a + 1 + b}n`, feedback: 'Eine Zahl ohne n kann man nicht zu den n dazuzählen.' },
+    ] })
+  }
+  faelle.forEach((f, i) => {
+    const wahl = [{ text: f.richtig, feedback: 'Bausteine mit n zusammen, Zahlen für sich.' }, ...f.falsch.filter((x, j, l) => x.text !== f.richtig && l.findIndex((y) => y.text === x.text) === j)]
+    const g = zfDreh(wahl, i % wahl.length)
+    ergebnis.push({
+      id: `zusammen-minus-${f.id}`, vorlage: 'zusammen-minus', schwierigkeit: 3, themaId, stufe,
+      frage: `Fasse zusammen: ${f.t}`, bild: null,
+      antworten: g, richtig: g.findIndex((x) => x.text === f.richtig), mischen: false,
+      hinweise: ['Welche Bausteine haben ein n? Das einzelne n zählt auch.', 'Rechne die Zahlen vor dem n. Das Zeichen davor bleibt. Die Zahl ohne n bleibt stehen.', 'Das einzelne n bedeutet ein n.'],
+      erklaerung: zfErklaerung(i + 3),
+    })
+  })
+  return ergebnis
+}
+
+/** «Welche Zahl?» (schwer, Eingabe): Zahl vor dem n oder einzelne Zahl nach dem Zusammenfassen */
+export function zusammenZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const vor: [number, number, number][] = [[3, 4, 2], [5, 2, 4], [6, 3, 5], [4, 6, 3], [7, 1, 4], [2, 8, 6]]
+  vor.forEach(([a, b, c], i) => {
+    const t = `${a}n+${b}+${c}n`
+    ergebnis.push(schwerZahl({
+      id: `zusammen-zahl-vor-${i}-${a}-${b}-${c}`, vorlage: 'zusammen-zahl', schw: 3, themaId, stufe,
+      frage: `Fasse ${t} zusammen. Welche Zahl steht dann vor dem n?`,
+      etikett: 'Zahl vor n:', wert: a + c,
+      fehler: [
+        { wert: a, text: 'Das ist nur ein Baustein mit n. Es gibt noch einen.' },
+        { wert: c, text: 'Das ist nur ein Baustein mit n. Es gibt noch einen.' },
+        { wert: a + b + c, text: 'Die Zahl ohne n gehört nicht zu den n.' },
+        { wert: b, text: 'Das ist die Zahl ohne n. Gesucht ist die Zahl vor dem n.' },
+      ],
+      weg: `${a}n+${c}n: ${a} + ${c} = ${a + c}. Es gibt ${a + c} n.`,
+      hinweise: ['Welche Bausteine haben ein n?', 'Zähle die Zahlen vor dem n zusammen.', `Rechne zuerst ${a} + ${c}.`],
+      erklaerung: zfErklaerung(i),
+    }))
+  })
+  const ein: [number, number, number, number][] = [[3, 4, 2, 5], [2, 3, 5, 6], [4, 2, 3, 7], [5, 6, 2, 4], [3, 1, 4, 8], [2, 5, 6, 3]]
+  ein.forEach(([a, b, c, d], i) => {
+    const t = `${a}n+${b}+${c}n+${d}`
+    ergebnis.push(schwerZahl({
+      id: `zusammen-zahl-allein-${i}-${a}-${b}-${c}-${d}`, vorlage: 'zusammen-zahl', schw: 3, themaId, stufe,
+      frage: `Fasse ${t} zusammen. Welche Zahl steht dann allein, ohne n?`,
+      etikett: 'Zahl ohne n:', wert: b + d,
+      fehler: [
+        { wert: b, text: 'Das ist nur eine der beiden Zahlen ohne n. Es gibt noch eine.' },
+        { wert: d, text: 'Das ist nur eine der beiden Zahlen ohne n. Es gibt noch eine.' },
+        { wert: a + c, text: 'Das ist die Zahl vor dem n. Gesucht ist die Zahl ohne n.' },
+        { wert: a + b + c + d, text: 'Die Bausteine mit n gehören nicht dazu.' },
+      ],
+      weg: `${b} + ${d} = ${b + d}. Die Zahlen ohne n ergeben ${b + d}.`,
+      hinweise: ['Welche Bausteine haben kein n?', 'Zähle die Zahlen ohne n zusammen.', `Rechne zuerst ${b} + ${d}.`],
+      erklaerung: zfErklaerung(i + 6),
     }))
   })
   return ergebnis

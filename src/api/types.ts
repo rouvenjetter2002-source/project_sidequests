@@ -493,6 +493,11 @@ export interface ErklaerungsGleichwertigMitmach {
   v: number
 }
 
+export interface ErklaerungsZusammenMitmach {
+  /** Wählt die Terme (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -668,6 +673,7 @@ export interface Erklaerung {
   angebotMitmach?: ErklaerungsAngebotMitmach
   zaehlweiseMitmach?: ErklaerungsZaehlweiseMitmach
   gleichwertigMitmach?: ErklaerungsGleichwertigMitmach
+  zusammenMitmach?: ErklaerungsZusammenMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
