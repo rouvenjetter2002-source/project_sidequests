@@ -8553,3 +8553,87 @@ export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Welcher Term passt zur Situation?» (Level 3, Lernziel 3.5, Auswahl).
+ * Eine Alltagssituation (Grundpreis plus Preis pro Stück, oder Start minus Verbrauch) wird als Term geschrieben.
+ */
+export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  interface Situation {
+    id: string
+    frage: (a: number, b: number) => string
+    /** Satz über die Zahl, die nur einmal vorkommt (b) bzw. den Start */
+    einmal: (b: number) => string
+    /** Satz über die Zahl, die sich bei jedem Mal wiederholt (a) */
+    jedes: (a: number) => string
+    /** Was sich weniger statt mehr wird */
+    minus?: boolean
+  }
+  const plus: Situation[] = [
+    { id: 'eintritt', frage: (a, b) => `Eintritt ${b} Franken, jedes Getränk ${a} Franken. Welcher Term passt für n Getränke?`, einmal: (b) => `Die ${b} Franken Eintritt gibt es nur einmal.`, jedes: (a) => `Die ${a} Franken zahlt man bei jedem Getränk.` },
+    { id: 'pizza', frage: (a, b) => `Pizza-Kurs: ${b} Franken Grundgebühr, jede Pizza ${a} Franken. Welcher Term passt für n Pizzen?`, einmal: (b) => `Die ${b} Franken Grundgebühr gibt es nur einmal.`, jedes: (a) => `Die ${a} Franken zahlt man bei jeder Pizza.` },
+    { id: 'sparschwein', frage: (a, b) => `Im Sparschwein sind ${b} Franken. Jede Woche kommen ${a} dazu. Welcher Term passt für n Wochen?`, einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, jedes: (a) => `Die ${a} Franken kommen in jeder Woche dazu.` },
+    { id: 'velo', frage: (a, b) => `Velo mieten: ${b} Franken Grundpreis, jede Stunde ${a} Franken. Welcher Term passt für n Stunden?`, einmal: (b) => `Die ${b} Franken Grundpreis gibt es nur einmal.`, jedes: (a) => `Die ${a} Franken zahlt man in jeder Stunde.` },
+    { id: 'klassenkasse', frage: (a, b) => `In der Klassenkasse sind ${b} Franken. Jedes Kind zahlt ${a} ein. Welcher Term passt für n Kindern?`, einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, jedes: (a) => `Die ${a} Franken zahlt jedes Kind.` },
+  ]
+  const minus: Situation[] = [
+    { id: 'tank', minus: true, frage: (a, b) => `Ein Tank hat ${b} Liter. Jeden Tag fliessen ${a} Liter aus. Welcher Term passt für n Tagen?`, einmal: (b) => `Die ${b} Liter sind der Start.`, jedes: (a) => `Die ${a} Liter fliessen an jedem Tag weg.` },
+    { id: 'karte', minus: true, frage: (a, b) => `Auf der Karte sind ${b} Franken. Jedes Glace kostet ${a} Franken. Welcher Term passt für n Glaces?`, einmal: (b) => `Die ${b} Franken sind der Start.`, jedes: (a) => `Die ${a} Franken zahlt man bei jedem Glace.` },
+  ]
+  const bau = (s: Situation, schw: Schwierigkeit, a: number, b: number, v: number) => {
+    const richtig = s.minus ? `${b}−${a}n` : `${a}n+${b}`
+    const optionen = s.minus
+      ? [
+          { text: richtig, feedback: `Vom Start ${b} wird bei jedem Mal ${a} weggenommen.` },
+          { text: `${a}n−${b}`, feedback: `${s.einmal(b)} Dort steht der Start, nicht die Abnahme.` },
+          { text: `${b}+${a}n`, feedback: 'Hier wird etwas weggenommen. Es kommt nichts dazu.' },
+          { text: `${b}n−${a}`, feedback: `${s.jedes(a)} Das passiert n-mal.` },
+          { text: `${b - a}n`, feedback: `${s.einmal(b)} Das wird nicht bei jedem Mal abgezogen.` },
+        ]
+      : [
+          { text: richtig, feedback: `${s.jedes(a)} ${s.einmal(b)}` },
+          { text: `${b}n+${a}`, feedback: `${s.einmal(b)} Das passiert nicht n-mal.` },
+          { text: `${a + b}n`, feedback: `${s.einmal(b)} Das wird nicht bei jedem Mal gezählt.` },
+          { text: `${a}n−${b}`, feedback: 'Hier kommt etwas dazu. Es wird nichts abgezogen.' },
+          { text: `n+${a + b}`, feedback: `${s.jedes(a)} Das passiert n-mal.` },
+        ]
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id: `situation-term-${s.id}-${a}-${b}`,
+      vorlage: 'situation-term',
+      schwierigkeit: schw,
+      themaId,
+      stufe,
+      frage: s.frage(a, b),
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((x) => x === optionen[0]),
+      mischen: false,
+      hinweise: [
+        'Was passiert nur einmal, und was bei jedem Mal?',
+        s.minus
+          ? 'Der Start steht vorne. Was bei jedem Mal weggeht, wird mit n malgenommen und abgezogen.'
+          : 'Was bei jedem Mal dazukommt, wird mit n malgenommen. Was nur einmal ist, steht allein.',
+        s.minus ? `Nach 1 Mal: ${b} − ${a}. Nach 2 Mal: ${b} − ${a} − ${a}.` : `Nach 1 Mal: ${a} + ${b}. Nach 2 Mal: ${a} + ${a} + ${b}.`,
+      ],
+      erklaerung: textErklaerung(
+        'Situationen als Term',
+        [
+          { titel: 'Einmal und jedes Mal', text: 'Was nur einmal vorkommt, steht allein. Was sich jedes Mal wiederholt, steht bei n.' },
+          { titel: 'Term bilden', text: 'Eintritt 5 Franken, jedes Getränk 2 Franken: Der Preis ist 2n+5.' },
+        ],
+        'Zuerst den Start oder Grundpreis nehmen. Was jedes Mal dazukommt oder weggeht, kommt mit n dazu.',
+      ),
+    })
+  }
+  let v = 0
+  const leicht: [number, number][] = [[2, 5], [3, 4], [2, 8]]
+  const mittel: [number, number][] = [[4, 7], [5, 6], [3, 9]]
+  const schwer: [number, number][] = [[3, 20], [2, 18], [4, 24], [5, 30], [3, 15], [2, 14]]
+  for (const s of plus) for (const [a, b] of leicht) bau(s, 1, a, b, v++)
+  for (const s of plus) for (const [a, b] of mittel) bau(s, 2, a, b, v++)
+  for (const s of minus) for (const [a, b] of schwer) bau(s, 3, a, b, v++)
+  return ergebnis
+}
