@@ -85,7 +85,18 @@ export {
   FACH_NAME_MAX,
   aktuellesTextFehler,
   terminDatumFehler,
-  hubAktuellesLaden,
+  hubBeitraegeLaden,
+  hubAntwortenLaden,
+  hubPruefungsThemenLaden,
+  themaMaxStufe,
+  kindAntworten,
+  beitragFehler,
+  beitragStand,
+  beitraegeSortieren,
+  optionenBereinigen,
+  BEITRAG_NAME,
+  UMFRAGE_OPTIONEN_MAX,
+  PRUEFUNG_THEMEN_MAX,
   hubAktuellesErstellen,
   hubAktuellesAendern,
   hubAktuellesLoeschen,
@@ -95,7 +106,7 @@ export {
   terminAbstandText,
   mitteilungDatumText,
 } from './hubAktuelles'
-export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt } from './hubAktuelles'
+export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt, BeitragStand, PruefungsThema, PruefungsStand } from './hubAktuelles'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe, KursFarbWert } from './hubKurse'
 export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText, zuletztText, schuelerStatus, statusGewicht, hubOhneSternLaden, type SchuelerStatus, type ThemaOhneStern } from './hubFortschritt'
 export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'

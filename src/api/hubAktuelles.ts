@@ -1,28 +1,68 @@
-/* «Aktuelles» einer Klasse: kurze Mitteilungen und Termine der Lehrperson (Supabase). */
+/* «Aktuelles» einer Klasse: Beiträge der Lehrperson – Mitteilung, Prüfung, Umfrage, Termin (Supabase). */
 import { supabase } from './supabase'
 import type { KursFarbe } from './types'
+import { api } from './index'
+import { aufgabenPool } from './dummyAufgaben'
+import { GRUNDKURSE, hubEigeneGrundkursThemen, hubKlassenKurseLaden, hubKurseLaden, type GrundkursId } from './hubKurse'
+import { hubThemenLaden } from './hubAufgaben'
 
 export const AKTUELLES_TEXT_MAX = 1000
 export const FACH_NAME_MAX = 30
+export const UMFRAGE_OPTIONEN_MAX = 5
+export const PRUEFUNG_THEMEN_MAX = 12
 
-export type AktuellesArt = 'mitteilung' | 'termin'
+export type AktuellesArt = 'mitteilung' | 'termin' | 'pruefung' | 'umfrage'
+export const BEITRAG_NAME: Record<AktuellesArt, string> = { mitteilung: 'Mitteilung', pruefung: 'Prüfung', umfrage: 'Umfrage', termin: 'Termin' }
+
+/** Ein Übungsthema zu einer Prüfung */
+export interface PruefungsThema {
+  fach: string
+  thema: string
+  name: string
+}
+/** Beim Schüler kommt sein Stand dazu */
+export interface PruefungsStand extends PruefungsThema {
+  sterne: number
+  max: number
+}
 
 export interface AktuellesEintrag {
   id: string
   art: AktuellesArt
   text: string
-  /** Nur bei Terminen: Tag als «2026-12-15» */
+  /** Nur bei Prüfung und Termin: Tag als «2026-12-15» */
   datum: string | null
   fachName: string | null
   fachFarbe: KursFarbe | null
   erstelltAm: string
+  sichtbarAb: string | null
+  sichtbarBis: string | null
+  angeheftet: boolean
+  bestaetigen: boolean
+  /** null: die ganze Klasse */
+  empfaenger: string[] | null
+  themen: PruefungsThema[] | null
+  optionen: string[] | null
 }
 
 /** So kommt ein Eintrag für ein Kind an (mit dem Namen der Klasse) */
-export interface AktuellesFuerKind extends AktuellesEintrag {
+export interface AktuellesFuerKind {
+  id: string
+  art: AktuellesArt
+  text: string
+  datum: string | null
+  fachName: string | null
+  fachFarbe: KursFarbe | null
+  erstelltAm: string
   klasse: string
   /** Das Kind hat den Eintrag schon gesehen (sonst «Neu») */
   gesehen: boolean
+  angeheftet: boolean
+  bestaetigen: boolean
+  bestaetigt: boolean
+  optionen: string[] | null
+  wahl: number | null
+  themen: PruefungsStand[] | null
 }
 
 export interface AktuellesEingabe {
@@ -31,6 +71,13 @@ export interface AktuellesEingabe {
   datum?: string | null
   fachName?: string | null
   fachFarbe?: KursFarbe | null
+  sichtbarAb?: string | null
+  sichtbarBis?: string | null
+  angeheftet?: boolean
+  bestaetigen?: boolean
+  empfaenger?: string[] | null
+  themen?: PruefungsThema[] | null
+  optionen?: string[] | null
 }
 
 interface Zeile {
@@ -41,14 +88,23 @@ interface Zeile {
   fach_name: string | null
   fach_farbe: KursFarbe | null
   erstellt_am: string
-  klasse?: string
-  gesehen?: boolean
+  sichtbar_ab?: string | null
+  sichtbar_bis?: string | null
+  angeheftet?: boolean
+  bestaetigen?: boolean
+  empfaenger?: string[] | null
+  themen?: PruefungsThema[] | null
+  optionen?: string[] | null
 }
 
-const SPALTEN = 'id, art, text, datum, fach_name, fach_farbe, erstellt_am'
+const SPALTEN = 'id, art, text, datum, fach_name, fach_farbe, erstellt_am, sichtbar_ab, sichtbar_bis, angeheftet, bestaetigen, empfaenger, themen, optionen'
 
 function zuEintrag(z: Zeile): AktuellesEintrag {
-  return { id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am }
+  return {
+    id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am,
+    sichtbarAb: z.sichtbar_ab ?? null, sichtbarBis: z.sichtbar_bis ?? null, angeheftet: z.angeheftet === true, bestaetigen: z.bestaetigen === true,
+    empfaenger: z.empfaenger ?? null, themen: z.themen ?? null, optionen: z.optionen ?? null,
+  }
 }
 
 /** Text bereinigen: Leerzeichen am Rand und doppelte Leerzeichen weg, Zeilenumbrüche bleiben */
@@ -77,20 +133,73 @@ function meldung(fehler: { code?: string; message?: string }): string {
   return 'Etwas hat nicht geklappt. Bitte versuche es nochmals.'
 }
 
+const hatDatum = (art: AktuellesArt) => art === 'termin' || art === 'pruefung'
+
+/** Die Antworten einer Umfrage ohne Leerzeilen */
+export const optionenBereinigen = (liste: string[]) => liste.map((o) => o.replace(/\s+/g, ' ').trim()).filter(Boolean)
+
+export function beitragFehler(daten: AktuellesEingabe): string | null {
+  const text = aktuellesTextFehler(daten.text)
+  if (text) return text
+  if (hatDatum(daten.art)) {
+    const datum = terminDatumFehler(daten.datum ?? '')
+    if (datum) return datum
+  }
+  if (daten.art === 'umfrage') {
+    const o = optionenBereinigen(daten.optionen ?? [])
+    if (o.length < 2) return 'Eine Umfrage braucht mindestens 2 Antworten.'
+    if (o.length > UMFRAGE_OPTIONEN_MAX) return `Höchstens ${UMFRAGE_OPTIONEN_MAX} Antworten.`
+    if (o.join('').length > 400) return 'Die Antworten sind zu lang.'
+  }
+  if (daten.sichtbarAb && daten.sichtbarBis && daten.sichtbarBis < daten.sichtbarAb) return '«Sichtbar bis» liegt vor «Sichtbar ab».'
+  if (daten.empfaenger && daten.empfaenger.length === 0) return 'Bitte wähle mindestens einen Schüler.'
+  return null
+}
+
 function pruefe(daten: AktuellesEingabe): void {
-  const fehler = aktuellesTextFehler(daten.text) ?? (daten.art === 'termin' ? terminDatumFehler(daten.datum ?? '') : null)
+  const fehler = beitragFehler(daten)
   if (fehler) throw new Error(fehler)
 }
 
 function zuSpalten(daten: AktuellesEingabe) {
-  const termin = daten.art === 'termin'
-  const fach = termin && daten.fachName && daten.fachFarbe
+  const datum = hatDatum(daten.art)
+  const fach = datum && daten.fachName && daten.fachFarbe
   return {
     text: aktuellesTextBereinigen(daten.text),
-    datum: termin ? daten.datum : null,
+    datum: datum ? daten.datum : null,
     fach_name: fach ? daten.fachName : null,
     fach_farbe: fach ? daten.fachFarbe : null,
+    sichtbar_ab: daten.sichtbarAb || null,
+    sichtbar_bis: daten.sichtbarBis || null,
+    angeheftet: daten.angeheftet === true,
+    bestaetigen: daten.art === 'mitteilung' || daten.art === 'pruefung' ? daten.bestaetigen === true : false,
+    empfaenger: daten.empfaenger ?? null,
+    themen: daten.art === 'pruefung' && daten.themen?.length ? daten.themen.slice(0, PRUEFUNG_THEMEN_MAX) : null,
+    optionen: daten.art === 'umfrage' ? optionenBereinigen(daten.optionen ?? []) : null,
   }
+}
+
+const tagHeute = (heute: Date) => `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}-${String(heute.getDate()).padStart(2, '0')}`
+
+export type BeitragStand = 'sichtbar' | 'geplant' | 'archiv'
+
+/** Sieht man den Beitrag jetzt, erst später, oder ist er vorbei? */
+export function beitragStand(e: Pick<AktuellesEintrag, 'datum' | 'sichtbarAb' | 'sichtbarBis'>, heute: Date = new Date()): BeitragStand {
+  const h = tagHeute(heute)
+  if ((e.sichtbarBis && e.sichtbarBis < h) || (e.datum && e.datum < h)) return 'archiv'
+  return e.sichtbarAb && e.sichtbarAb > h ? 'geplant' : 'sichtbar'
+}
+
+/** Angeheftete zuerst, dann nach Datum (Prüfungen, Termine) bzw. das Neuste zuerst */
+export function beitraegeSortieren(liste: AktuellesEintrag[], stand: BeitragStand): AktuellesEintrag[] {
+  const zeit = (e: AktuellesEintrag) => e.datum ?? e.sichtbarAb ?? e.erstelltAm.slice(0, 10)
+  return [...liste].sort((a, b) => {
+    if (a.angeheftet !== b.angeheftet) return a.angeheftet ? -1 : 1
+    if (!!a.datum !== !!b.datum) return a.datum ? -1 : 1
+    const nachZeit = zeit(a).localeCompare(zeit(b))
+    /* Kommendes: das Nächste oben. Sonst: das Neuste oben. */
+    return (a.datum && stand !== 'archiv' ? nachZeit : -nachZeit) || b.erstelltAm.localeCompare(a.erstelltAm)
+  })
 }
 
 /** Kommende Termine zuerst (der nächste oben), danach die vergangenen (der jüngste oben) */
@@ -104,20 +213,33 @@ export function termineSortieren(liste: AktuellesEintrag[], heute: Date = new Da
   })
 }
 
-/** Alle Einträge einer Klasse: Termine (kommende zuerst), Mitteilungen mit den neuesten zuerst */
-export async function hubAktuellesLaden(klasseId: string): Promise<{ termine: AktuellesEintrag[]; mitteilungen: AktuellesEintrag[] }> {
-  const { data, error } = await supabase().from('klassen_aktuelles').select(SPALTEN).eq('klasse_id', klasseId)
-  if (error) throw new Error(meldung(error))
-  const alle = (data as Zeile[]).map(zuEintrag)
-  return {
-    termine: termineSortieren(alle.filter((e) => e.art === 'termin')),
-    mitteilungen: alle.filter((e) => e.art === 'mitteilung').sort((a, b) => b.erstelltAm.localeCompare(a.erstelltAm)),
-  }
+/** Höchstes Level eines festen Themas (eigene Themen rechnet die Datenbank aus) */
+export function themaMaxStufe(themaId: string, sonst = 7): number {
+  const stufen = aufgabenPool.filter((a) => a.themaId === themaId && !a.ohneLevel).map((a) => a.stufe)
+  return stufen.length ? Math.max(...stufen) : sonst
 }
 
-export async function hubAktuellesErstellen(klasseId: string, daten: AktuellesEingabe): Promise<void> {
+/** Alle Beiträge einer Klasse */
+export async function hubBeitraegeLaden(klasseId: string): Promise<AktuellesEintrag[]> {
+  const { data, error } = await supabase().from('klassen_aktuelles').select(SPALTEN).eq('klasse_id', klasseId)
+  if (error) throw new Error(meldung(error))
+  return (data as Zeile[]).map(zuEintrag)
+}
+
+/** Antworten der Schüler auf die Beiträge: Bestätigungen und Umfrage-Wahl */
+export async function hubAntwortenLaden(eintragIds: string[]): Promise<{ eintragId: string; schuelerId: string; wahl: number | null }[]> {
+  if (!eintragIds.length) return []
+  const { data, error } = await supabase().from('aktuelles_antworten').select('eintrag_id, schueler_id, wahl').in('eintrag_id', eintragIds)
+  if (error) throw new Error(meldung(error))
+  return (data as { eintrag_id: string; schueler_id: string; wahl: number | null }[]).map((z) => ({ eintragId: z.eintrag_id, schuelerId: z.schueler_id, wahl: z.wahl }))
+}
+
+/** Ein neuer Beitrag, für eine oder mehrere Klassen (Empfänger nur bei genau einer) */
+export async function hubAktuellesErstellen(klasseIds: string[], daten: AktuellesEingabe): Promise<void> {
   pruefe(daten)
-  const { error } = await supabase().from('klassen_aktuelles').insert({ klasse_id: klasseId, art: daten.art, ...zuSpalten(daten) })
+  if (!klasseIds.length) throw new Error('Bitte wähle mindestens eine Klasse.')
+  const spalten = zuSpalten(klasseIds.length > 1 ? { ...daten, empfaenger: null } : daten)
+  const { error } = await supabase().from('klassen_aktuelles').insert(klasseIds.map((klasse_id) => ({ klasse_id, art: daten.art, ...spalten })))
   if (error) throw new Error(meldung(error))
 }
 
@@ -132,11 +254,39 @@ export async function hubAktuellesLoeschen(id: string): Promise<void> {
   if (error) throw new Error(meldung(error))
 }
 
-/** Für das Kind: Termine ab heute und die neuesten Mitteilungen aller seiner Klassen */
+/** Themen der eingeschalteten Kurse, für «Das kannst du üben» */
+export async function hubPruefungsThemenLaden(klasseId: string): Promise<(PruefungsThema & { kurs: string })[]> {
+  const [schalter, eigene] = await Promise.all([hubKlassenKurseLaden(klasseId), hubKurseLaden().catch(() => [])])
+  const gruppen: Promise<(PruefungsThema & { kurs: string })[]>[] = []
+  for (const g of GRUNDKURSE.filter((g) => schalter.grundkurse.includes(g.id))) {
+    gruppen.push(
+      Promise.all([api.getThemen(g.id).catch(() => []), hubEigeneGrundkursThemen(g.id as GrundkursId).catch(() => [])]).then(([fest, selbst]) =>
+        [...fest.filter((t) => aufgabenPool.some((a) => a.themaId === t.id)), ...selbst.filter((t) => t.anzahlAufgaben > 0)].map((t) => ({ fach: g.id, thema: t.id, name: t.name, kurs: g.name })),
+      ),
+    )
+  }
+  for (const k of eigene.filter((k) => schalter.kurse.includes(k.id))) {
+    gruppen.push(hubThemenLaden(k.id).then((t) => t.map((x) => ({ fach: k.id, thema: x.id, name: x.name, kurs: k.name }))).catch(() => []))
+  }
+  return (await Promise.all(gruppen)).flat()
+}
+
+/** Für das Kind: die sichtbaren Beiträge aller seiner Klassen */
 export async function kindAktuelles(): Promise<AktuellesFuerKind[]> {
-  const { data, error } = await supabase().rpc('hub_kind_aktuelles')
+  const { data, error } = await supabase().rpc('hub_kind_beitraege')
   if (error) throw new Error(meldung(error))
-  return (data as Zeile[]).map((z) => ({ ...zuEintrag(z), klasse: z.klasse ?? '', gesehen: z.gesehen ?? true }))
+  type KindZeile = Omit<Zeile, 'themen'> & { klasse: string; gesehen: boolean; bestaetigt: boolean; wahl: number | null; themen: PruefungsStand[] | null }
+  return (data as KindZeile[]).map((z) => ({
+    id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am,
+    klasse: z.klasse, gesehen: z.gesehen, angeheftet: z.angeheftet === true, bestaetigen: z.bestaetigen === true, bestaetigt: z.bestaetigt,
+    optionen: z.optionen ?? null, wahl: z.wahl, themen: z.themen?.map((t) => ({ ...t, max: themaMaxStufe(t.thema, t.max) })) ?? null,
+  }))
+}
+
+/** Bestätigen («gelesen») oder bei einer Umfrage wählen */
+export async function kindAntworten(eintragId: string, wahl: number | null = null): Promise<void> {
+  const { error } = await supabase().rpc('hub_kind_antworten', { p_eintrag: eintragId, p_wahl: wahl })
+  if (error) throw new Error(meldung(error))
 }
 
 /** Das Kind hat diese Einträge gesehen: die Datenbank merkt es sich für alle seine Geräte */

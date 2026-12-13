@@ -1,182 +1,164 @@
 <script setup lang="ts">
-/* Neuer Lehrer-Hub: Reiter «Aktuelles» einer Klasse – Mitteilungen und Termine für die Kinder */
-import { computed, onMounted, ref, watch } from 'vue'
+/* Reiter «Aktuelles»: Beiträge (Sichtbar, Geplant, Archiv) links, rechts die Schülervorschau */
+import { computed, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
-import AppInput from '../ui/AppInput.vue'
-import AppSelect from '../ui/AppSelect.vue'
+import AppModal from '../ui/AppModal.vue'
+import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
+import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppIcon from '../../icons/AppIcon.vue'
+import AktuellesListe from '../schueler/AktuellesListe.vue'
+import HubBeitragFenster from './HubBeitragFenster.vue'
 import {
-  AKTUELLES_TEXT_MAX,
-  GRUNDKURSE,
-  aktuellesTextFehler,
+  BEITRAG_NAME,
+  anzeigename,
+  beitraegeSortieren,
+  beitragStand,
   hubAktuellesAendern,
-  hubAktuellesErstellen,
-  hubAktuellesLaden,
   hubAktuellesLoeschen,
-  hubKurseLaden,
+  hubAntwortenLaden,
+  hubBeitraegeLaden,
+  hubSchuelerLaden,
   mitteilungDatumText,
-  terminAbstandText,
-  terminDatumFehler,
   terminDatumText,
+  themaMaxStufe,
   type AktuellesEintrag,
+  type AktuellesFuerKind,
+  type BeitragStand,
   type HubKlasse,
-  type HubKurs,
-  farbPunkt,
+  type HubSchueler,
 } from '../../api'
-import type { KursFarbe } from '../../api/types'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
-const termine = ref<AktuellesEintrag[]>([])
-const mitteilungen = ref<AktuellesEintrag[]>([])
-const eigeneKurse = ref<HubKurs[]>([])
+const beitraege = ref<AktuellesEintrag[]>([])
+const antworten = ref<{ eintragId: string; schuelerId: string; wahl: number | null }[]>([])
+const schueler = ref<HubSchueler[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
 const fehler = ref('')
-const laeuft = ref(false)
+const filter = ref('sichtbar')
+const gewaehltId = ref('')
 
 async function laden() {
+  const id = props.klasse.id
   ladeFehler.value = ''
   try {
-    const [liste, kurse] = await Promise.all([hubAktuellesLaden(props.klasse.id), hubKurseLaden().catch(() => [] as HubKurs[])])
-    termine.value = liste.termine
-    mitteilungen.value = liste.mitteilungen
-    eigeneKurse.value = kurse
+    const [liste, s] = await Promise.all([hubBeitraegeLaden(id), hubSchuelerLaden(id)])
+    const a = await hubAntwortenLaden(liste.map((b) => b.id))
+    if (id !== props.klasse.id) return
+    beitraege.value = liste
+    schueler.value = s
+    antworten.value = a
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Aktuelles konnte nicht geladen werden.'
   } finally {
     laedt.value = false
   }
 }
-onMounted(laden)
-watch(() => props.klasse.id, laden)
+watch(
+  () => props.klasse.id,
+  () => {
+    laedt.value = true
+    gewaehltId.value = ''
+    void laden()
+  },
+  { immediate: true },
+)
+
+const gezeigt = computed(() => beitraegeSortieren(beitraege.value.filter((b) => beitragStand(b) === filter.value), filter.value as BeitragStand))
+const anzahl = (s: BeitragStand) => beitraege.value.filter((b) => beitragStand(b) === s).length
+const FILTER = computed(() => [
+  { id: 'sichtbar', label: `Sichtbar (${anzahl('sichtbar')})` },
+  { id: 'geplant', label: `Geplant (${anzahl('geplant')})` },
+  { id: 'archiv', label: `Archiv (${anzahl('archiv')})` },
+])
+
+const gewaehlt = computed(() => gezeigt.value.find((b) => b.id === gewaehltId.value) ?? gezeigt.value[0] ?? null)
+const vorschau = computed<AktuellesFuerKind[]>(() => {
+  const b = gewaehlt.value
+  if (!b) return []
+  return [{ ...b, klasse: props.klasse.name, gesehen: true, bestaetigt: false, wahl: null, themen: b.themen?.map((t) => ({ ...t, sterne: 0, max: themaMaxStufe(t.thema) })) ?? null }]
+})
+
+/* ---------- Antworten ---------- */
+/** An wen der Beitrag geht */
+const adressaten = (b: AktuellesEintrag) => schueler.value.filter((s) => !b.empfaenger || b.empfaenger.includes(s.id))
+const antwortenVon = (b: AktuellesEintrag) => {
+  const ids = new Set(adressaten(b).map((s) => s.id))
+  return antworten.value.filter((a) => a.eintragId === b.id && ids.has(a.schuelerId))
+}
+function standText(b: AktuellesEintrag): string {
+  if (b.art === 'umfrage') return `${antwortenVon(b).length} von ${adressaten(b).length} geantwortet`
+  if (b.bestaetigen) return `${antwortenVon(b).length} von ${adressaten(b).length} bestätigt`
+  return ''
+}
+const themenText = (n: number) => (n === 1 ? '1 Übung verknüpft' : `${n} Übungen verknüpft`)
+
+const detail = ref<AktuellesEintrag | null>(null)
+const detailOffen = computed({ get: () => detail.value !== null, set: (v) => { if (!v) detail.value = null } })
+const fehlende = computed(() => {
+  const b = detail.value
+  if (!b) return []
+  const da = new Set(antwortenVon(b).map((a) => a.schuelerId))
+  return adressaten(b).filter((s) => !da.has(s.id))
+})
+const ergebnis = computed(() => {
+  const b = detail.value
+  if (!b?.optionen) return []
+  const von = antwortenVon(b)
+  return b.optionen.map((text, i) => ({ text, namen: schueler.value.filter((s) => von.some((a) => a.schuelerId === s.id && a.wahl === i)).map(anzeigename) }))
+})
+
+/* ---------- Schreiben, ändern, löschen ---------- */
+const fensterOffen = ref(false)
+const bearbeiten = ref<AktuellesEintrag | null>(null)
+function oeffnen(b: AktuellesEintrag | null) {
+  bearbeiten.value = b
+  fensterOffen.value = true
+}
+async function gespeichert() {
+  fensterOffen.value = false
+  await laden()
+}
+
+function punkte(b: AktuellesEintrag): MenuePunkt[] {
+  const archivieren: MenuePunkt[] = beitragStand(b) === 'archiv' ? [] : [{ id: 'archivieren', text: 'Ins Archiv', icon: 'uhr' }]
+  return [
+    { id: 'bearbeiten', text: 'Bearbeiten', icon: 'stift' },
+    { id: 'anheften', text: b.angeheftet ? 'Nicht mehr anheften' : 'Oben anheften', icon: 'haken' },
+    ...archivieren,
+    { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
+  ]
+}
+const loeschBeitrag = ref<AktuellesEintrag | null>(null)
+const loeschOffen = computed({ get: () => loeschBeitrag.value !== null, set: (v) => { if (!v) loeschBeitrag.value = null } })
 
 async function ausfuehren(aktion: () => Promise<void>) {
-  if (laeuft.value) return
-  laeuft.value = true
   fehler.value = ''
   try {
     await aktion()
+    await laden()
   } catch (e) {
     fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
-  } finally {
-    laeuft.value = false
   }
 }
-
-/* ---------- Löschen: erst nachfragen ---------- */
-const loeschFrage = ref<string | null>(null)
-function loeschen(e: AktuellesEintrag) {
-  if (loeschFrage.value !== e.id) {
-    loeschFrage.value = e.id
-    return
+function menue(id: string, b: AktuellesEintrag) {
+  if (id === 'bearbeiten') oeffnen(b)
+  else if (id === 'loeschen') loeschBeitrag.value = b
+  else if (id === 'anheften') void ausfuehren(() => hubAktuellesAendern(b.id, { ...b, angeheftet: !b.angeheftet }))
+  else if (id === 'archivieren') {
+    const g = new Date(Date.now() - 86_400_000)
+    const gestern = `${g.getFullYear()}-${String(g.getMonth() + 1).padStart(2, '0')}-${String(g.getDate()).padStart(2, '0')}`
+    /* «ab» in der Zukunft würde sonst nach «bis» liegen */
+    const ab = b.sichtbarAb && b.sichtbarAb > gestern ? null : b.sichtbarAb
+    void ausfuehren(() => hubAktuellesAendern(b.id, { ...b, sichtbarAb: ab, sichtbarBis: gestern }))
   }
-  loeschFrage.value = null
-  return ausfuehren(async () => {
-    await hubAktuellesLoeschen(e.id)
-    if (mitteilungBearbeiten.value === e.id) mitteilungAbbrechen()
-    if (terminBearbeiten.value === e.id) terminAbbrechen()
-    await laden()
-  })
 }
-
-/* ---------- Mitteilungen ---------- */
-const mitteilungText = ref('')
-const mitteilungBearbeiten = ref<string | null>(null)
-const mitteilungVersucht = ref(false)
-const mitteilungMeldung = computed(() => (mitteilungVersucht.value ? (aktuellesTextFehler(mitteilungText.value) ?? undefined) : undefined))
-
-function mitteilungAbbrechen() {
-  mitteilungText.value = ''
-  mitteilungBearbeiten.value = null
-  mitteilungVersucht.value = false
+function loeschen() {
+  const b = loeschBeitrag.value
+  loeschBeitrag.value = null
+  if (b) void ausfuehren(() => hubAktuellesLoeschen(b.id))
 }
-function mitteilungAendern(e: AktuellesEintrag) {
-  mitteilungBearbeiten.value = e.id
-  mitteilungText.value = e.text
-  mitteilungVersucht.value = false
-}
-function mitteilungSpeichern() {
-  mitteilungVersucht.value = true
-  if (aktuellesTextFehler(mitteilungText.value)) return
-  const id = mitteilungBearbeiten.value
-  return ausfuehren(async () => {
-    if (id) await hubAktuellesAendern(id, { art: 'mitteilung', text: mitteilungText.value })
-    else await hubAktuellesErstellen(props.klasse.id, { art: 'mitteilung', text: mitteilungText.value })
-    mitteilungAbbrechen()
-    await laden()
-  })
-}
-
-/* ---------- Termine ---------- */
-const terminText = ref('')
-const terminDatum = ref('')
-/** «g:mathe» für einen Grundkurs, «k:<Kennung>» für einen eigenen Kurs, leer ohne Fach */
-const terminFach = ref('')
-const terminBearbeiten = ref<string | null>(null)
-const terminVersucht = ref(false)
-const terminTextMeldung = computed(() => (terminVersucht.value ? (aktuellesTextFehler(terminText.value) ?? undefined) : undefined))
-const terminDatumMeldung = computed(() => (terminVersucht.value ? (terminDatumFehler(terminDatum.value) ?? undefined) : undefined))
-
-const fachOptionen = computed(() => [
-  ...GRUNDKURSE.map((g) => ({ wert: `g:${g.id}`, label: g.name })),
-  ...eigeneKurse.value.map((k) => ({ wert: `k:${k.id}`, label: k.name })),
-])
-/** Name und Farbe des gewählten Fachs */
-function fachVon(wert: string): { name: string; farbe: KursFarbe } | null {
-  if (wert.startsWith('g:')) {
-    const g = GRUNDKURSE.find((x) => x.id === wert.slice(2))
-    return g ? { name: g.name, farbe: g.farbe } : null
-  }
-  const k = eigeneKurse.value.find((x) => x.id === wert.slice(2))
-  return k ? { name: k.name, farbe: k.farbe } : null
-}
-
-function terminAbbrechen() {
-  terminText.value = ''
-  terminDatum.value = ''
-  terminFach.value = ''
-  terminBearbeiten.value = null
-  terminVersucht.value = false
-}
-function terminAendern(e: AktuellesEintrag) {
-  terminBearbeiten.value = e.id
-  terminText.value = e.text
-  terminDatum.value = e.datum ?? ''
-  /* Das Fach wird über den Namen wiedergefunden; gibt es den Kurs nicht mehr, bleibt «ohne Fach» */
-  const treffer = fachOptionen.value.find((o) => o.label === e.fachName)
-  terminFach.value = treffer?.wert ?? ''
-  terminVersucht.value = false
-}
-function terminSpeichern() {
-  terminVersucht.value = true
-  if (aktuellesTextFehler(terminText.value) || terminDatumFehler(terminDatum.value)) return
-  const fach = fachVon(terminFach.value)
-  const daten = { art: 'termin' as const, text: terminText.value, datum: terminDatum.value, fachName: fach?.name ?? null, fachFarbe: fach?.farbe ?? null }
-  const id = terminBearbeiten.value
-  return ausfuehren(async () => {
-    if (id) await hubAktuellesAendern(id, daten)
-    else await hubAktuellesErstellen(props.klasse.id, daten)
-    terminAbbrechen()
-    await laden()
-  })
-}
-
-/** Heute als «2026-12-15» (Ortszeit) */
-function heuteText(): string {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-const vorbei = (e: AktuellesEintrag) => (e.datum ?? '') < heuteText()
-/** Vorschläge zum Antippen: sie füllen das Textfeld, die Lehrperson kann den Text danach noch ändern */
-const TERMIN_VORLAGEN = ['Prüfung: ', 'Ausflug: ', 'Abgabe: ', 'Elternabend', 'Kein Unterricht']
-const MITTEILUNG_VORLAGEN = [
-  'Morgen bitte das Heft mitbringen.',
-  'Bitte den Zettel unterschreiben lassen und zurückbringen.',
-  'Morgen ist Turnen. Bitte Turnsachen mitbringen.',
-  'Die Hausaufgaben stehen im Plan. Bitte bis morgen erledigen.',
-]
-const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`
 </script>
 
 <template>
@@ -188,175 +170,120 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
     <p v-else-if="laedt" class="leise">Aktuelles wird geladen …</p>
 
     <template v-else>
-      <p class="leise einleitung">Das sehen die Schüler von {{ klasse.name }} auf ihrer Startseite unter «Aktuelles».</p>
-      <p v-if="fehler" class="meldung" role="alert">
-        <AppIcon name="warnung" :size="18" />
-        {{ fehler }}
-      </p>
-
-      <!-- Termine -->
-      <div class="block">
-        <h2>Termine</h2>
-        <form class="formular" novalidate @submit.prevent="terminSpeichern">
-          <div class="vorlagen" role="group" aria-label="Vorschläge für den Titel">
-            <button v-for="v in TERMIN_VORLAGEN" :key="v" type="button" class="vorlage" @click="terminText = v">{{ v.trim() }}</button>
-          </div>
-          <AppInput v-model="terminText" label="Titel" platzhalter="z. B. Prüfung Brüche" autocomplete="off" pflicht :fehler="terminTextMeldung" :hinweis="zaehler(terminText)" />
-          <div class="zeile">
-            <AppInput v-model="terminDatum" typ="date" label="Datum" pflicht :fehler="terminDatumMeldung" />
-            <AppSelect v-model="terminFach" label="Fach" platzhalter="Ohne Fach" :optionen="fachOptionen" />
-          </div>
-          <div class="knoepfe">
-            <AppButton v-if="terminBearbeiten" text="Abbrechen" variante="sekundaer" @click="terminAbbrechen" />
-            <AppButton :text="laeuft ? 'Einen Moment …' : terminBearbeiten ? 'Änderung speichern' : 'Termin eintragen'" typ="submit" :gesperrt="laeuft" />
-          </div>
-        </form>
-
-        <p v-if="termine.length === 0" class="leise">Noch kein Termin.</p>
+      <div class="links">
+        <div class="kopf">
+          <h2>Beiträge</h2>
+          <AppButton text="Neuer Beitrag" icon="plus" @click="oeffnen(null)" />
+        </div>
+        <AppPillGroup v-model="filter" :optionen="FILTER" label="Welche Beiträge zeigen" />
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+        <p v-if="!gezeigt.length" class="leise">
+          {{ filter === 'sichtbar' ? 'Gerade ist nichts sichtbar.' : filter === 'geplant' ? 'Nichts geplant.' : 'Das Archiv ist leer.' }}
+        </p>
         <ul v-else class="liste">
-          <li v-for="t in termine" :key="t.id" class="eintrag" :class="{ 'eintrag--vorbei': vorbei(t) }">
-            <div class="eintrag__inhalt">
-              <p class="eintrag__kopf">
-                <strong>{{ t.datum ? terminDatumText(t.datum) : '' }}</strong>
-                <span class="leise">{{ t.datum ? (vorbei(t) ? `vorbei, Schüler sehen ihn nicht mehr (${terminAbstandText(t.datum)})` : terminAbstandText(t.datum)) : '' }}</span>
-                <span v-if="t.fachName && t.fachFarbe" class="fach" :style="{ '--fach-farbe': farbPunkt(t.fachFarbe) }">{{ t.fachName }}</span>
-              </p>
-              <p class="eintrag__text">{{ t.text }}</p>
-            </div>
-            <div class="eintrag__knoepfe">
-              <AppButton text="Bearbeiten" groesse="klein" variante="sekundaer" @click="terminAendern(t)" />
-              <AppButton :text="loeschFrage === t.id ? 'Wirklich löschen?' : 'Löschen'" groesse="klein" variante="gefahr" @click="loeschen(t)" />
-            </div>
+          <li v-for="b in gezeigt" :key="b.id" class="karte" :class="{ 'karte--an': gewaehlt?.id === b.id }">
+            <button type="button" class="karte__inhalt" :aria-pressed="gewaehlt?.id === b.id" @click="gewaehltId = b.id">
+              <span class="leise klein">
+                {{ BEITRAG_NAME[b.art] }} · {{ b.datum ? terminDatumText(b.datum) : mitteilungDatumText(b.erstelltAm) }}
+                <template v-if="b.angeheftet"> · angeheftet</template>
+                <template v-if="filter === 'geplant' && b.sichtbarAb"> · ab {{ terminDatumText(b.sichtbarAb) }}</template>
+                <template v-if="b.empfaenger"> · an {{ adressaten(b).length }} Schüler</template>
+              </span>
+              <span class="karte__text">{{ b.text }}</span>
+              <span v-if="b.themen?.length" class="leise klein">{{ themenText(b.themen.length) }}</span>
+            </button>
+            <AppMenue :punkte="punkte(b)" :label="`Aktionen für «${b.text.slice(0, 40)}»`" @waehle="menue($event, b)" />
+            <button v-if="standText(b)" type="button" class="karte__stand" @click="detail = b">{{ standText(b) }}</button>
           </li>
         </ul>
       </div>
 
-      <!-- Mitteilungen -->
-      <div class="block">
-        <h2>Mitteilungen</h2>
-        <form class="formular" novalidate @submit.prevent="mitteilungSpeichern">
-          <div class="vorlagen" role="group" aria-label="Vorschläge für die Mitteilung">
-            <button v-for="v in MITTEILUNG_VORLAGEN" :key="v" type="button" class="vorlage" @click="mitteilungText = v">{{ v }}</button>
-          </div>
-          <AppInput
-            v-model="mitteilungText"
-            label="Neue Mitteilung"
-            :zeilen="3"
-            platzhalter="z. B. Morgen bitte das Heft mitbringen."
-            :fehler="mitteilungMeldung"
-            :hinweis="zaehler(mitteilungText)"
-          />
-          <div class="knoepfe">
-            <AppButton v-if="mitteilungBearbeiten" text="Abbrechen" variante="sekundaer" @click="mitteilungAbbrechen" />
-            <AppButton :text="laeuft ? 'Einen Moment …' : mitteilungBearbeiten ? 'Änderung speichern' : 'Veröffentlichen'" typ="submit" :gesperrt="laeuft" />
-          </div>
-        </form>
-
-        <p v-if="mitteilungen.length === 0" class="leise">Noch keine Mitteilung.</p>
-        <template v-else>
-          <p class="leise klein">Die Schüler sehen die 5 neuesten.</p>
-          <ul class="liste">
-            <li v-for="m in mitteilungen" :key="m.id" class="eintrag">
-              <div class="eintrag__inhalt">
-                <p class="eintrag__kopf"><strong>{{ mitteilungDatumText(m.erstelltAm) }}</strong></p>
-                <p class="eintrag__text">{{ m.text }}</p>
-              </div>
-              <div class="eintrag__knoepfe">
-                <AppButton text="Bearbeiten" groesse="klein" variante="sekundaer" @click="mitteilungAendern(m)" />
-                <AppButton :text="loeschFrage === m.id ? 'Wirklich löschen?' : 'Löschen'" groesse="klein" variante="gefahr" @click="loeschen(m)" />
-              </div>
-            </li>
-          </ul>
-        </template>
-      </div>
+      <aside class="rechts">
+        <h2>Schülervorschau</h2>
+        <div v-if="vorschau.length" data-thema="schueler" class="vorschau">
+          <AktuellesListe :eintraege="vorschau" vorschau />
+        </div>
+        <p v-else class="leise">Wähle links einen Beitrag.</p>
+      </aside>
     </template>
+
+    <AppModal v-model:offen="fensterOffen" :titel="bearbeiten ? 'Beitrag bearbeiten' : 'Neuer Beitrag'" breite="breit">
+      <HubBeitragFenster v-if="fensterOffen" :klasse="klasse" :eintrag="bearbeiten" @fertig="gespeichert" @abbrechen="fensterOffen = false" />
+    </AppModal>
+
+    <AppModal v-model:offen="detailOffen" :titel="detail?.art === 'umfrage' ? 'Ergebnis der Umfrage' : 'Wer hat noch nicht bestätigt?'">
+      <template v-if="detail?.art === 'umfrage'">
+        <ul class="ergebnis">
+          <li v-for="(o, i) in ergebnis" :key="i">
+            <strong>{{ o.text }}: {{ o.namen.length }}</strong>
+            <span class="leise klein">{{ o.namen.join(', ') }}</span>
+          </li>
+        </ul>
+        <p v-if="fehlende.length" class="leise">Noch keine Antwort: {{ fehlende.map(anzeigename).join(', ') }}</p>
+      </template>
+      <template v-else-if="detail">
+        <p v-if="!fehlende.length">Alle haben bestätigt.</p>
+        <ul v-else class="ergebnis">
+          <li v-for="s in fehlende" :key="s.id">{{ anzeigename(s) }}</li>
+        </ul>
+      </template>
+    </AppModal>
+
+    <AppModal v-model:offen="loeschOffen" titel="Beitrag löschen?">
+      <p>«{{ loeschBeitrag?.text.slice(0, 80) }}» wird gelöscht, auch die Antworten dazu.</p>
+      <div class="knoepfe">
+        <AppButton text="Abbrechen" variante="sekundaer" @click="loeschOffen = false" />
+        <AppButton text="Ja, löschen" variante="gefahr" @click="loeschen" />
+      </div>
+    </AppModal>
   </section>
 </template>
 
 <style scoped>
 .aktuelles {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--abstand-5);
-  max-width: 760px;
 }
 
-/* Am Computer: Termine links, Mitteilungen rechts */
-@media (min-width: 1000px) {
+@media (min-width: 900px) {
   .aktuelles {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     align-items: start;
-    column-gap: var(--abstand-6);
-    max-width: none;
   }
   .aktuelles > p {
     grid-column: 1 / -1;
   }
 }
 
-.einleitung {
-  margin: 0;
-}
-
-.block {
+.links,
+.rechts {
   display: flex;
   flex-direction: column;
-  gap: var(--abstand-4);
-  padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
+  gap: var(--abstand-3);
+}
+
+.kopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+}
+
+h2,
+p {
+  margin: 0;
 }
 
 h2 {
-  margin: 0;
-  font-size: var(--text-titel);
+  font-size: var(--text-gross);
 }
 
-.block > .leise {
-  margin: 0;
-  padding: var(--abstand-4);
-  border: var(--linie-duenn) dashed var(--farbe-rand-sanft);
-  border-radius: var(--radius);
-  text-align: center;
-}
-
-.formular {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-3);
-}
-
-.zeile {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--abstand-3);
-}
-
-.vorlagen { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
-.vorlage {
-  padding: var(--abstand-1) var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-zeile-hover);
-  color: var(--farbe-text);
-  font: inherit;
-  font-size: var(--text-klein);
-  text-align: left;
-  cursor: pointer;
-}
-.vorlage:hover { border-color: var(--farbe-akzent); }
-.vorlage:focus-visible { outline: var(--fokus-rahmen); outline-offset: var(--fokus-abstand); }
-
-.knoepfe {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--abstand-2);
-}
-
-.liste {
+.liste,
+.ergebnis {
   display: flex;
   flex-direction: column;
   gap: var(--abstand-2);
@@ -365,53 +292,68 @@ h2 {
   list-style: none;
 }
 
-.eintrag {
+.ergebnis li {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--abstand-3);
+  flex-direction: column;
+}
+
+.karte {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 var(--abstand-2);
   padding: var(--abstand-3) var(--abstand-4);
   border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius);
-  background: var(--farbe-zeile-hover);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
 }
 
-.eintrag--vorbei {
-  opacity: 0.6;
+.karte--an {
+  border-color: var(--farbe-akzent);
 }
 
-.eintrag__inhalt {
-  flex: 1 1 280px;
+.karte__inhalt,
+.karte__stand {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.karte__inhalt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-1);
   min-width: 0;
 }
 
-.eintrag__kopf {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--abstand-2);
-  margin: 0 0 var(--abstand-1);
-}
-
-.eintrag__text {
-  margin: 0;
+.karte__text {
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.eintrag__knoepfe {
-  display: flex;
-  gap: var(--abstand-2);
-}
-
-.fach {
-  padding: 2px var(--abstand-3);
-  border-radius: var(--radius-rund);
-  background: var(--fach-farbe);
-  color: var(--farbe-text);
-  font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
+}
+
+.karte__stand {
+  justify-self: start;
+  margin-top: var(--abstand-2);
+  color: var(--farbe-akzent);
+  font-size: var(--text-klein);
+  text-decoration: underline;
+}
+
+button:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.vorschau {
+  padding: var(--abstand-3);
+  border-radius: var(--radius-gross);
+  background: var(--farbe-seite);
 }
 
 .leise {
@@ -419,15 +361,19 @@ h2 {
 }
 
 .klein {
-  margin: 0;
   font-size: var(--text-klein);
 }
 
 .meldung {
   display: flex;
-  align-items: flex-start;
   gap: var(--abstand-2);
-  margin: 0;
   color: var(--farbe-fehler);
+}
+
+.knoepfe {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--abstand-2);
+  margin-top: var(--abstand-4);
 }
 </style>

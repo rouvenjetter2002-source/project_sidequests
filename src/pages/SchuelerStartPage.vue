@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, kindAktuelles, kindAktuellesGesehen, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { api, ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -29,6 +29,17 @@ const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
 /* Aktuelles der Lehrperson: nur für angemeldete Kinder. Beispiel-Kinder zeigen einfach «nichts los». */
 const aktuelles = ref<AktuellesFuerKind[]>([])
 const aktuellesFehlt = ref(false)
+const antwortFehler = ref('')
+/** «Gelesen» bestätigen oder bei einer Umfrage wählen */
+async function antworten(id: string, wahl: number | null) {
+  antwortFehler.value = ''
+  try {
+    await kindAntworten(id, wahl)
+    aktuelles.value = aktuelles.value.map((e) => (e.id === id ? { ...e, bestaetigt: true, wahl } : e))
+  } catch (e) {
+    antwortFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+  }
+}
 const neuAnzahl = computed(() => aktuelles.value.filter((e) => !e.gesehen).length)
 let gesehenTimer = 0
 function aktuellesLaden() {
@@ -136,7 +147,8 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
 
       <section ref="aktuellBlock" class="abschnitt" aria-labelledby="aktuell-titel">
         <h2 id="aktuell-titel">Aktuelles<span v-if="neuAnzahl" class="neu-zahl" :aria-label="`${neuAnzahl} neu`">{{ neuAnzahl }}</span></h2>
-        <AktuellesListe v-if="aktuelles.length" :eintraege="aktuelles" />
+        <p v-if="antwortFehler" role="alert">{{ antwortFehler }}</p>
+        <AktuellesListe v-if="aktuelles.length" :eintraege="aktuelles" @antworten="antworten" />
         <div v-else-if="aktuellesFehlt" role="alert">
           <LeerFeld icon="aktuell" text="Aktuelles konnte nicht geladen werden." />
           <button type="button" class="alle" @click="aktuellesLaden">Nochmals versuchen</button>
