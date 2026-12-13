@@ -12,14 +12,19 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - Bei jedem Schritt, den die Lehrperson selbst tun muss: genaue Klickanleitung und kopierbare Texte.
 
 ## Arbeitsweise
-- **Zuerst ein kurzer Plan** (höchstens 15 Zeilen), dann «Soll ich loslegen?». Danach in kleinen Schritten.
+- **Zuerst ein kurzer Plan** (höchstens 15 Zeilen), dann «Soll ich loslegen?». Danach in kleinen Schritten. Hat die Lehrperson ein Lernziel freigegeben, wird nicht nach jeder Vorlage neu gefragt.
 - Eine Änderung pro Schritt, dann kurz prüfen. Kleine, beschriebene Commits auf Deutsch.
-- Am Ende: **Testliste** (was anklicken, was soll passieren) und **Liste offener Punkte**.
+- Am Ende ein **kurzer Bericht**: was neu ist, was die Lehrperson prüfen soll (höchstens 5 Punkte, dazu der Link zur **Prüfseite** `/lehrperson/testen/pruefen?vorlage=…`) und die **Liste offener Punkte**. Keine langen Wiederholungen.
 - **Jede Person bekommt andere Aufgaben**, damit man nicht abschreiben kann: Zahlen, Formen und Figurnummern werden pro Kind und Durchgang gewürfelt, und die Reihenfolge der Antworten wird gemischt (Check-In und Grundlagen).
 - Das Kontingent der Lehrperson schonen: nie ganze grosse Dateien lesen, gezielt suchen.
 
 - **Jede Aufgabe gehört zu einem Lernziel.** Jede neue Vorlage wird in `src/api/lernziele.ts` einem Lernziel zugeordnet (auch ab Level 4). Eine Runde prüft jedes Lernziel der Stufe; ein Stern bedeutet: alle Lernziele erreicht (alle Fragen richtig, nur wenige Hinweise).
-- **Neue Aufgaben-Vorlagen:** Zuerst genau beschreiben, wie die Vorlage konzipiert ist (Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Erklärung, Zahlenbereich, Anzahl Aufgaben, **zu welchem Lernziel sie gehört**). Erst nach dem OK der Lehrperson in die Webseite laden. Immer eine Vorlage nach der anderen.
+- **Neue Aufgaben-Vorlagen: eine Freigabe pro Lernziel.** Zuerst alle Vorlagen eines Lernziels **auf einer Seite** beschreiben (pro Vorlage: Fragetext mit Beispiel, Antworten und warum sie falsch sind, Feedback, Hinweise, Zahlenbereich, Anzahl Aufgaben, Schwierigkeit) und dazu die Erklärung des Lernziels (Karten und Mitmach-Aktion). Nach dem **einen OK** der Lehrperson alle Vorlagen und die Erklärung bauen, hochladen und die Prüfseite zeigen. Erst die Mitmach-Erklärung wird, wie unter «Erklärungen» beschrieben, vor dem Animieren besprochen. Die Lehrperson kann jederzeit eine einzelne Vorlage separat freigeben lassen.
+- **Qualität vor der Abgabe (immer, selbst prüfen, bevor die Lehrperson etwas sieht):**
+  - **Sachlich genau.** Jede Antwort muss fachlich stimmen, auch wenn sie nah an der Aufgabe liegt. Beispiel: Bei 3n+7 ist die 3 nicht «der Preis für eine Pizza» (das wäre 10), sondern «der Preis, der mit jeder Pizza dazukommt».
+  - **Rechtschreibung und Grammatik.** Gross-/Kleinschreibung der Hauptwörter, Artikel (der Einzeleintritt, das Abo), Genus (er/es), Fälle (bei 9 Besuchen). Jede Frage laut lesen, als stünde sie auf dem Blatt eines Kindes.
+  - **Automatische Tests müssen grün sein:** `src/api/qualitaet.test.ts` (Sprachregeln und Aufbau für alle Aufgaben) und für Rechenaufgaben ein Test, der die Lösungen aus den Zahlen neu nachrechnet (Vorbild: `src/api/situationen.test.ts`). Neue Vorlagen kommen auch in `src/api/hinweise.test.ts` (Liste `pools`).
+  - **Die Prüfseite** (`/lehrperson/testen/pruefen`) zeigt alle Aufgaben eines Typs zum Durchlesen. Nach dem Bauen kurz selbst durchsehen.
 - **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
 
 ## Leicht-Lektionen (Niveau «leicht», für C-Schüler)

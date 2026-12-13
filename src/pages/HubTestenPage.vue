@@ -51,6 +51,12 @@ async function verlaufZuruecksetzen() {
         <p class="kachel__text">Level testen oder einen Aufgabentyp anklicken: Du bekommst 10 Aufgaben, auch schon gelöste.</p>
         <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/aufgaben')" />
       </article>
+
+      <article class="kachel">
+        <h2 class="kachel__titel">Prüfseite: alle Aufgaben lesen</h2>
+        <p class="kachel__text">Alle Aufgaben eines Aufgabentyps als Liste: Frage, Antworten, Rückmeldungen und Hinweise. Zum schnellen Durchlesen, ohne zu klicken.</p>
+        <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/pruefen')" />
+      </article>
     </div>
 
     <div class="verlauf">

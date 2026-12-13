@@ -2,7 +2,7 @@
   Die EINZIGE Stelle, über die Seiten Daten holen.
   Heute: Beispieldaten aus dummy.ts. Später: Supabase (nur diese Datei ändert sich).
 */
-import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, LernzielUebersicht, AufgabenTyp, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
+import type { CheckInFrage, GrundlageSchritt, Erklaerung, Lektion, LektionLauf, Niveau, DuellGegner, LernzielUebersicht, AufgabenTyp, Aufgabe, LernzielStand, Fach, KlassenEinstellung, Runde, RundenErgebnis, RundenFehler, Fortschritt, Id, Klasse, KursUebersicht, Schueler, SchuelerDetail, SchuelerFach, SchuelerStart, Rangliste, RanglistenAnsicht, RanglistenZeitraum, Stufe, Thema, ZuletztEintrag } from './types'
 import type { Ausruestung, GarderobeStand, Kategorie } from './garderobe'
 import type { UebungStufe, UebungsFrage } from './uebung'
 import { dummyApi } from './dummy'
@@ -226,6 +226,8 @@ export interface Api {
   getLernzielUebersicht(schuelerId: Id, fachId: Id): Promise<LernzielUebersicht | null>
   /** Nur zum Testen: alle Aufgabentypen. Mit «nurVorlage» bei startRunde gibt es eine Runde nur mit diesem Typ, mit «nurStufe» nur mit Aufgaben dieser Stufe (alle Typen gemischt). Beides auch mit Aufgaben, die das Kind schon hatte. */
   getAufgabenTypen(): Promise<AufgabenTyp[]>
+  /** Nur für die Prüfseite der Lehrperson: alle Aufgaben eines Aufgabentyps mit Antworten, Rückmeldungen und Hinweisen. Ändert nichts. */
+  getAufgabenZurPruefung(vorlage: string): Promise<Aufgabe[]>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean, hilfe?: boolean): Promise<number>
   /** Nur zum Testen und später für das Fortschritt-Panel: wie sicher das Kind jedes Lernziel kann */

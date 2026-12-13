@@ -7573,7 +7573,7 @@ export function satzTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       { text: `${k}n−${w}`, feedback: `${schachteln(k)}: ${k}n. ${stifte(w)} werden weggenommen: −${w}.` },
       { text: `${k}n+${w}`, feedback: 'Die Stifte werden weggenommen. Dazu gehört −.' },
       { text: `${w}n−${k}`, feedback: `Die Zahl vor dem n zählt die Schachteln. Hier sind es ${k}.` },
-      { text: `${k - w}n`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
+      { text: `${k - w === 1 ? '' : k - w}n`, feedback: `Es werden Stifte weggenommen, keine Schachteln. Die ${k} Schachteln bleiben.` },
       { text: `n−${k + w}`, feedback: `Es sind ${schachteln(k)}, nicht nur eine.` },
     ], [hinweisSchachteln, hinweisMinus, hinweisSchreibeMinus], k * 2 + w)
     const satz = (a: number, b: number, wort: string) => `${schachteln(a)}, ${stifte(b)} ${wort}`
@@ -8199,7 +8199,7 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
 export function termRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
-  const termText = (a: number, b: number) => `${a}n+${b}`
+  const termText = (a: number, b: number) => `${a === 1 ? '' : a}n+${b}`
   const wert = (a: number, b: number, n: number) => a * n + b
   const mitRest: HoelzchenForm[] = ['quadrate', 'dreiecke', 'zickzack']
   const erklaerung = (v: number): Aufgabe['erklaerung'] => {

@@ -48,6 +48,7 @@ onMounted(async () => {
       <h2>Test: Aufgabentypen</h2>
       <p>Wähle oben ein Thema. Klicke dann oben auf «Level testen»: Du bekommst 10 gemischte Aufgaben nur aus diesem Level. Oder klicke auf einen Aufgabentyp: Du bekommst 10 Aufgaben nur von diesem Typ. Auch schon gelöste Aufgaben kommen wieder.</p>
       <p>Das Test-Kind wählst du <RouterLink to="/lehrperson/testen">hier</RouterLink>.</p>
+      <p>Alle Aufgaben eines Typs lesen, ohne sie anzuklicken: <RouterLink to="/lehrperson/testen/pruefen">Prüfseite</RouterLink>.</p>
 
       <div class="reiter" role="tablist" aria-label="Thema">
         <button

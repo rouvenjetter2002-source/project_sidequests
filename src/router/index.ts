@@ -84,6 +84,7 @@ export const router = createRouter({
         { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
         { path: 'testen', component: () => import('../pages/HubTestenPage.vue'), meta: { titel: 'Seite testen', menu: 'testen' } },
         { path: 'testen/aufgaben', component: () => import('../pages/TestAufgabentypenPage.vue'), meta: { titel: 'Test: Aufgabentypen', menu: 'testen' } },
+        { path: 'testen/pruefen', component: () => import('../pages/PruefseitePage.vue'), meta: { titel: 'Prüfseite: alle Aufgaben lesen', menu: 'testen' } },
         { path: 'kurse', component: () => import('../pages/HubKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
         { path: 'kurse/:kursId', component: () => import('../pages/HubKursPage.vue'), meta: { titel: 'Kurs', menu: 'kurse' } },
         {

@@ -680,7 +680,7 @@ export function winkelUhrGradAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       zahl: zahl(g, weg, 'Das stimmt noch nicht. Ein ganzer Kreis hat 360°, und eine Stunde hat 60 Minuten.', [
         { wert: m, text: `${m} ist die Zahl der Minuten. Gesucht sind die Grad: Jede Minute sind 6°.` },
         { wert: 30 * m, text: 'Du hast mit 30° gerechnet. 30° sind es von Zahl zu Zahl, also für 5 Minuten. Für 1 Minute sind es 6°.' },
-        { wert: 360 - g, text: 'Das ist der Rest bis zum ganzen Kreis. Gesucht ist der gefärbte Winkel.' },
+        ...(360 - g !== 30 * m ? [{ wert: 360 - g, text: 'Das ist der Rest bis zum ganzen Kreis. Gesucht ist der gefärbte Winkel.' }] : []),
       ]),
       hinweise: ['Von Zahl zu Zahl sind es 5 Minuten und 30°.', `Rechne: In 1 Minute sind es 6°. Wie viel ist ${m} · 6°?`],
       erklaerung: UHR_GRAD_ERKLAERUNG,

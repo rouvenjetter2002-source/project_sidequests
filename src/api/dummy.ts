@@ -932,6 +932,7 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeRangliste(s, zeitraum, ansicht) : null)
   },
+  getAufgabenZurPruefung: (vorlage) => kopie(aufgabenPool.filter((a) => (a.vorlage ?? a.themaId) === vorlage)),
   getAufgabenTypen: () => {
     const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string; ohneLevel?: boolean }>()
     for (const a of aufgabenPool) {
