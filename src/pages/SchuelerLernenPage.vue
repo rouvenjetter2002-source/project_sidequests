@@ -8,6 +8,7 @@ import { kontrolleL1Leicht, lektion1Leicht, vorschauSchritt1, type KontrollAufga
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
+import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
@@ -172,6 +173,8 @@ async function nochmal() {
   await speichern({ kontrolleSamen: kSamen.value + 1 })
   kontrolleStarten()
 }
+/** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
+const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-3-2'
 const zusAlle = ref(false)
 const zusOffen = ref<number[]>([])
 const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(i) ? zusOffen.value.filter((x) => x !== i) : [...zusOffen.value, i] }
@@ -231,9 +234,12 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
               <span class="zus__name">{{ s.titel }}</span>
               <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
             </button>
-            <div v-if="zusOffen.includes(i)" class="zus__blatt">
-              <div class="zus__blatt-titel">{{ s.titel }}</div>
-              <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
+            <div v-if="zusOffen.includes(i)" class="zus__blatt" :class="{ 'zus__blatt--bild': hatBlatt(s.lernziel) }">
+              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" />
+              <template v-else>
+                <div class="zus__blatt-titel">{{ s.titel }}</div>
+                <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
+              </template>
             </div>
           </div>
         </div>
@@ -372,6 +378,7 @@ button { font-family: inherit; cursor: pointer; }
 .zus__name { flex: 1; }
 .zus__aktion { font-size: 16px; font-weight: 700; color: var(--k1); }
 .zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-hell); color: var(--farbe-kopf); display: flex; flex-direction: column; gap: 12px; animation: lek-rein 0.3s ease-out; }
+.zus__blatt--bild { background: transparent; color: var(--farbe-text-hell); padding: 0; }
 .zus__blatt-titel { font-size: 22px; font-weight: 700; text-align: center; }
 .zus__liste { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 20px; line-height: 1.4; }
 @keyframes lek-rein { from { opacity: 0; transform: translateY(8px); } }
