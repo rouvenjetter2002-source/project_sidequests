@@ -213,7 +213,7 @@ async function feierAusruesten() {
 .zurueck { align-self: center; margin: 4px 0; padding: 10px 18px; border-radius: 12px; border: 1px solid var(--sammlung-rand); background: none; color: var(--farbe-text-leise); font: inherit; font-weight: 700; cursor: pointer; }
 .zurueck:hover { color: var(--farbe-text); border-color: var(--farbe-text-leise); }
 .ware__preis--leise { font-size: 16px; color: var(--farbe-text-leise); font-weight: 700; }
-.knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 14px; background: linear-gradient(180deg, #8ff0d0, #45d3ae); color: var(--feier-gewoehnlich-dunkel); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--sammlung-knopf-kante); }
+.knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--radius); background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--sammlung-knopf-kante); }
 .knopf:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }
 .knopf--rand { background: transparent; border: 2px solid var(--sammlung-rand); color: var(--farbe-text); box-shadow: none; }
 .knopf--aktiv { border-color: var(--sammlung-aktiv); color: var(--sammlung-aktiv); cursor: default; }

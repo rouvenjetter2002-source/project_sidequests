@@ -116,7 +116,7 @@ async function herausfordern() {
       </button>
     </div>
   </div>
-  <div v-else-if="geladen" class="fehlt">
+  <div v-else-if="geladen" class="leer-seite">
     <h1>Thema nicht gefunden</h1>
     <button type="button" class="zurueck" @click="router.push('/schueler/kurse')">Alle Kurse</button>
   </div>
@@ -157,5 +157,4 @@ h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
   .unten { flex-direction: column; align-items: stretch; }
   .los { width: 100%; }
 }
-.fehlt { display: flex; flex-direction: column; gap: var(--abstand-3); align-items: flex-start; }
 </style>

@@ -98,6 +98,29 @@ option {
   color: var(--farbe-text);
 }
 
+/* Schülerseiten: ganze Seite ohne Inhalt («Hier gibt es noch keine Aufgaben», «Fach nicht gefunden») – überall gleich, mittig */
+.leer-seite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-4);
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--abstand-6) var(--abstand-4);
+  text-align: center;
+}
+
+.leer-seite h1,
+.leer-seite p {
+  margin: 0;
+}
+
+.leer-seite p {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-gross);
+}
+
 :focus-visible {
   outline: var(--fokus-rahmen);
   outline-offset: var(--fokus-abstand);

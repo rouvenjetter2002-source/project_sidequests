@@ -411,7 +411,7 @@ watch(
   width: 260px;
   height: 66px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius);
   background: var(--aufg-knopf-flaeche);
   box-shadow: var(--aufg-knopf-schatten);
   color: var(--aufg-knopf-text);

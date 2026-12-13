@@ -355,12 +355,12 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
           <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
         </Transition>
       </RouterView>
-      <div v-else-if="ansichtFehler" class="fehlt">
+      <div v-else-if="ansichtFehler" class="leer-seite">
         <h1>Ansicht nicht möglich</h1>
         <p>Diese Ansicht konnte nicht geladen werden. Du kannst nur deine eigenen Schüler ansehen.</p>
         <button type="button" class="textknopf" @click="ansichtBeenden">Zurück zum Lehrer-Hub</button>
       </div>
-      <div v-else-if="geladen" class="fehlt">
+      <div v-else-if="geladen" class="leer-seite">
         <h1>Kind nicht gefunden</h1>
         <p>Dieses Test-Kind gibt es nicht (mehr).</p>
         <button type="button" class="textknopf" @click="gehe('/lehrperson/testen')">Zurück zum Lehrer-Hub</button>
@@ -620,10 +620,6 @@ button:focus-visible {
 @keyframes seite-ein {
   from { opacity: 0; transform: translate3d(var(--ein-x, 0px), 14px, 0); }
   to { opacity: 1; transform: none; }
-}
-
-.fehlt {
-  max-width: 560px;
 }
 
 /* ---------- Handy ---------- */

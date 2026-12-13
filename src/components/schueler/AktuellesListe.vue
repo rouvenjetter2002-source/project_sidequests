@@ -114,7 +114,7 @@ p { margin: 0; }
   display: inline-block;
   padding: 8px 18px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--aufg-knopf-flaeche);
   box-shadow: var(--aufg-knopf-schatten);
   color: var(--aufg-knopf-text);

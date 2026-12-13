@@ -55,6 +55,6 @@ defineEmits<{ revanche: []; fertig: [] }>()
 .coins--minus { color: var(--farbe-text-leise); }
 .konto { margin: 0; color: var(--thema-stufe); font-size: var(--text-normal); }
 .knoepfe { display: flex; gap: var(--abstand-3); flex-wrap: wrap; justify-content: center; }
-.knopf { min-width: 200px; height: 60px; padding: 0 var(--abstand-5); border-radius: var(--radius); border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font: inherit; font-size: var(--text-gross); font-weight: 700; cursor: pointer; }
+.knopf { min-width: 200px; height: 66px; padding: 0 var(--abstand-5); border-radius: var(--radius); border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font: inherit; font-size: var(--text-gross); font-weight: 700; cursor: pointer; }
 .knopf--zweit { border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); box-shadow: none; color: var(--aufg-chip-text); }
 </style>

@@ -1478,7 +1478,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 </script>
 
 <template>
-  <div v-if="phase === 'fehlt'" class="leer" :class="runde ? farbKlasse(runde.farbe) : ''" :style="runde ? farbStil(runde.farbe) : undefined">
+  <div v-if="phase === 'fehlt'" :class="['leer-seite', runde ? farbKlasse(runde.farbe) : '']" :style="runde ? farbStil(runde.farbe) : undefined">
     <h1>{{ runde?.alleGeloest ? 'Alle Aufgaben gelöst' : 'Hier gibt es noch keine Aufgaben' }}</h1>
     <p v-if="runde?.alleGeloest">Du hast in diesem Thema schon alle Aufgaben gelöst. Frag deine Lehrperson nach neuen Aufgaben oder probier ein anderes Thema.</p>
     <p v-else>Für dieses Thema sind noch keine Aufgaben da. Probier ein anderes Thema.</p>
@@ -2125,7 +2125,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 10px;
   width: 260px;
   height: 66px;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: 0;
   background: var(--aufg-knopf-flaeche);
   box-shadow: var(--aufg-knopf-schatten);
@@ -2420,9 +2420,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .ende-zweit { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .ende-zweit .knopf--zweit { width: 220px; height: 50px; font-size: 18px; }
 
-.leer { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 640px; }
-.leer h1 { margin: 0; font-size: 34px; }
-.leer p { margin: 0; font-size: 19px; color: var(--aufg-text-leise); }
 @keyframes rein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes richtig-pop { 0% { transform: scale(1); } 45% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes wackeln { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
