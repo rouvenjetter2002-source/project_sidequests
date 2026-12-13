@@ -17,7 +17,7 @@ export function graphSvg(f: GraphFolge, ymax: number, punkte: number = GRAPH_FIG
   const links = 40, oben = 28, breite = 34, unten = 172
   const px = (x: number) => links + x * breite
   const py = (y: number) => unten - (y * (unten - oben)) / ymax
-  const teile: string[] = ['<rect x="0" y="0" width="240" height="214" rx="12" fill="#ffffff"/>']
+  const teile: string[] = []
   for (let x = 0; x <= GRAPH_FIGUREN; x++) teile.push(`<line x1="${px(x)}" y1="${oben}" x2="${px(x)}" y2="${unten}" stroke="${x === 0 ? '#26324a' : '#d5dbe8'}" stroke-width="${x === 0 ? 2.5 : 1.2}"/>`)
   for (let y = 0; y <= ymax; y += 5) teile.push(`<line x1="${links}" y1="${py(y).toFixed(1)}" x2="${px(GRAPH_FIGUREN)}" y2="${py(y).toFixed(1)}" stroke="${y === 0 ? '#26324a' : '#d5dbe8'}" stroke-width="${y === 0 ? 2.5 : 1.2}"/>`)
   for (let x = 1; x <= GRAPH_FIGUREN; x++) teile.push(`<text x="${px(x)}" y="${unten + 17}" font-size="13" font-weight="700" text-anchor="middle" fill="#26324a" font-family="sans-serif">${x}</text>`)
@@ -29,41 +29,39 @@ export function graphSvg(f: GraphFolge, ymax: number, punkte: number = GRAPH_FIG
 }
 
 /* ---- Angaben zu einer Folge als Bild-Karten (für «Was passt nicht?») ---- */
-const KARTE_AUF = '<rect x="0" y="0" width="240" height="214" rx="12" fill="#ffffff"/>'
-const kopf = (name: string) => `<text x="14" y="26" font-size="15" font-weight="800" fill="#5a6680" font-family="sans-serif">${name}</text>`
-const huelle = (inhalt: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 214" width="480" height="428" shape-rendering="geometricPrecision">${KARTE_AUF}${inhalt}</svg>`
+const huelle = (inhalt: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 214" width="480" height="428" shape-rendering="geometricPrecision">${inhalt}</svg>`
 
 /** Term als Karte, zum Beispiel «3n+1» */
 export function termKarteSvg(f: GraphFolge): string {
-  return huelle(`${kopf('Term')}<text x="120" y="122" font-size="58" font-weight="800" text-anchor="middle" fill="#26324a" font-family="sans-serif">${f.a}n+${f.b}</text>`)
+  return huelle(`<text x="120" y="125" font-size="68" font-weight="800" text-anchor="middle" fill="#26324a" font-family="sans-serif">${f.b === 0 ? `${f.a}n` : `${f.a}n+${f.b}`}</text>`)
 }
 
 /** Tabelle als Karte: Figur 1 bis 4 und ihre Hölzchenzahlen */
 export function tabelleKarteSvg(f: GraphFolge): string {
   const zeilen: string[] = []
-  const spalten = 4, x0 = 22, br = 49
+  const spalten = 4, x0 = 12, br = 54
   const zelle = (x: number, y: number, text: string | number, fett: boolean, fuell: string) =>
-    `<rect x="${x}" y="${y}" width="${br}" height="46" fill="${fuell}" stroke="#26324a" stroke-width="2"/><text x="${x + br / 2}" y="${y + 31}" font-size="22" font-weight="${fett ? 800 : 700}" text-anchor="middle" fill="#26324a" font-family="sans-serif">${text}</text>`
+    `<rect x="${x}" y="${y}" width="${br}" height="54" fill="${fuell}" stroke="#26324a" stroke-width="2"/><text x="${x + br / 2}" y="${y + 36}" font-size="26" font-weight="${fett ? 800 : 700}" text-anchor="middle" fill="#26324a" font-family="sans-serif">${text}</text>`
   for (let i = 0; i < spalten; i++) {
-    zeilen.push(zelle(x0 + i * br, 52, i + 1, true, '#e8edf7'))
-    zeilen.push(zelle(x0 + i * br, 98, graphWert(f, i + 1), false, '#ffffff'))
+    zeilen.push(zelle(x0 + i * br, 48, i + 1, true, '#e8edf7'))
+    zeilen.push(zelle(x0 + i * br, 102, graphWert(f, i + 1), false, '#ffffff'))
   }
-  return huelle(`${kopf('Tabelle')}${zeilen.join('')}<text x="${x0}" y="170" font-size="14" font-weight="700" fill="#5a6680" font-family="sans-serif">oben: Figur, unten: Hölzchen</text>`)
+  return huelle(`${zeilen.join('')}<text x="${x0}" y="182" font-size="15" font-weight="700" fill="#5a6680" font-family="sans-serif">oben: Figur, unten: Hölzchen</text>`)
 }
 
 /** Bild als Karte: die Figuren 1, 2 und 3. Die Hölzchen kommen als Linien (Ort, Länge) von aussen. */
 export function bildKarteSvg(plaetze: { x1: number; y1: number; x2: number; y2: number }[][], masse: { b: number; h: number }): string {
-  const sk = Math.min(60 / Math.max(masse.b, 1), 78 / Math.max(masse.h, 1))
+  const sk = Math.min(62 / Math.max(masse.b, 1), 100 / Math.max(masse.h, 1))
   const teile: string[] = []
   plaetze.forEach((figur, k) => {
-    const ox = 12 + k * 75, oy = 150
+    const ox = 10 + k * 76, oy = (214 - (masse.h * sk + 28)) / 2 + masse.h * sk
     figur.forEach((p) => {
       const l = `x1="${(ox + p.x1 * sk).toFixed(1)}" y1="${(oy - masse.h * sk + p.y1 * sk).toFixed(1)}" x2="${(ox + p.x2 * sk).toFixed(1)}" y2="${(oy - masse.h * sk + p.y2 * sk).toFixed(1)}"`
       teile.push(`<line ${l} stroke="#a8793b" stroke-width="8" stroke-linecap="round"/><line ${l} stroke="#e8c58b" stroke-width="5" stroke-linecap="round"/>`)
     })
-    teile.push(`<text x="${ox + (masse.b * sk) / 2}" y="184" font-size="13" font-weight="700" text-anchor="middle" fill="#5a6680" font-family="sans-serif">Figur ${k + 1}</text>`)
+    teile.push(`<text x="${ox + (masse.b * sk) / 2}" y="${(oy + 22).toFixed(1)}" font-size="14" font-weight="700" text-anchor="middle" fill="#5a6680" font-family="sans-serif">Figur ${k + 1}</text>`)
   })
-  return huelle(`${kopf('Bild')}${teile.join('')}`)
+  return huelle(teile.join(''))
 }
 
 export interface GraphOption { folge: GraphFolge; fehler: string }
