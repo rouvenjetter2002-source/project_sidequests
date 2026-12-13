@@ -13,8 +13,8 @@ export const aufgabenPool: Aufgabe[] = titelPolieren([...grundBildAufgaben(), ..
 
 /** Namen der Aufgabentypen (nur für die Testseite) */
 export const vorlagenNamen: Record<string, string> = {
-  'grund-rechnung': 'Welches Bild passt zur Rechnung? (Bildauswahl)',
-  'grund-bild': 'Welche Rechnung passt zum Bild? (Auswahl)',
+  'grund-rechnung': 'Welches Bild passt zur Rechnung? (Auswahl und Eingabe)',
+  'grund-bild': 'Welche Rechnung passt zum Bild? (Auswahl und Eingabe)',
   'bruchteil-gefaerbt': 'Gefärbten Bruchteil benennen (Auswahl)',
   'bruch-zu-bild': 'Welches Bild zeigt den Bruch? (Auswahl mit Bildern)',
   'zaehler-nenner': 'Zähler und Nenner benennen (Auswahl)',

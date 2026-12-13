@@ -17,7 +17,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
-import { bereinigeTermFeld, leseTerm, normiereTerm, termStimmt } from '../api/termEingabe'
+import { bereinigeTermFeld, leseTerm, normiereRechnung, normiereTerm, rechnungStimmt, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
 import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
@@ -705,7 +705,8 @@ function pruefenStrahl(quelle: HTMLElement | null) {
 /** Nur Ziffern, höchstens 2 Stellen (oder so viele, wie die Aufgabe erlaubt) */
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
-  const t = aufgabe.value?.zahl?.term ? bereinigeTermFeld(el.value) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
+  const t = aufgabe.value?.vorlage === 'grund-bild' ? el.value.slice(0, 10)
+    : aufgabe.value?.zahl?.term ? bereinigeTermFeld(el.value) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -852,16 +853,19 @@ function pruefenZahl(quelle: HTMLElement | null) {
   if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
   merke()
   if (zl.term) {
-    if (termStimmt(eingabeZahl.value, zl.term.richtig)) {
+    const rechnung = aufgabe.value?.vorlage === 'grund-bild'
+    const stimmt = rechnung ? rechnungStimmt : termStimmt
+    const normieren = rechnung ? normiereRechnung : normiereTerm
+    if (stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
       antworten(0, quelle)
       return
     }
     feldZahl.value = 'falsch'
-    const t = normiereTerm(eingabeZahl.value)
+    const t = normieren(eingabeZahl.value)
     const gelesen = leseTerm(eingabeZahl.value)
     const abweichung = gelesen ? zl.term.punkte?.find((p) => gelesen.a * p.n + gelesen.b !== p.wert) : undefined
-    versuchRueck.value = zl.term.fehler.find((f) => normiereTerm(f.term) === t)?.text
+    versuchRueck.value = zl.term.fehler.find((f) => normieren(f.term) === t)?.text
       ?? (gelesen && abweichung ? `Dein Term ergibt für Figur ${abweichung.n} den Wert ${gelesen.a * abweichung.n + gelesen.b}. Die Figur hat ${abweichung.wert} Hölzchen.` : undefined)
       ?? zl.term.tipp
       ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'

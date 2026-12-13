@@ -106,14 +106,6 @@ function aufgabe(art: Art, a: number, b: number, farbe: number): Aufgabe {
     falsch(`${x} · ${y}`, 'Diese Rechnung zählt gleich grosse Gruppen. Was geschieht im Bild?')
     falsch(`${x} ${zeichen[art]} ${y+1}`, art === 'plus' ? 'Zähle die rechte Farbe nochmals.' : 'Zähle die durchgestrichenen Plättchen nochmals.')
   }
-  // Bei 2 und 2 ergeben Plus und Mal dasselbe, bei 4 und 2 Minus und Geteilt.
-  if (a === 2 && b === 2) {
-    const i = art === 'plus' ? 2 : 1
-    antworten[i] = { text: `${x} + 1`, feedback: 'Prüfe, ob wirklich nur ein Plättchen dazukommt.' }
-  }
-  if (art === 'plus' && a === 3 && b === 2) {
-    antworten[3] = { text: '3 + 1', feedback: 'Zähle die rechte Farbe nochmals.' }
-  }
   const auswahl = [antworten[1].text, antworten[2].text]
   const position = (a + b + farbe) % 3
   auswahl.splice(position, 0, rechnung)
@@ -135,21 +127,101 @@ function aufgabe(art: Art, a: number, b: number, farbe: number): Aufgabe {
   }
 }
 
+// Je Schwierigkeitsgrad drei Zahlenpaare pro Rechenart. Farben sind kein eigenes Los.
+const zahlen: { grad: 1 | 2 | 3; summen: number[][]; gruppen: number[][] }[] = [
+  { grad: 1, summen: [[4, 2], [4, 3], [5, 3]], gruppen: [[2, 3], [3, 3], [3, 4]] },
+  { grad: 2, summen: [[7, 5], [9, 6], [10, 8]], gruppen: [[3, 6], [4, 5], [5, 4]] },
+  { grad: 3, summen: [[12, 9], [14, 11], [15, 13]], gruppen: [[5, 7], [6, 6], [6, 8]] },
+]
+
 function varianten(erzeuge: typeof aufgabe): Aufgabe[] {
   const liste: Aufgabe[] = []
-  for (let a = 2; a <= 15; a++) {
-    for (let b = 2; b <= a; b++) {
-      liste.push(erzeuge('plus', a, b, (a+b)%3), erzeuge('minus', a+b, b, (a+b)%3))
+  for (const { grad, summen, gruppen } of zahlen) {
+    function neu(art: Art, a: number, b: number, farbe: number) {
+      const basis = erzeuge(art, a, b, farbe)
+      basis.schwierigkeit = grad
+      if (grad === 3) {
+        basis.id += '-eingabe'
+        basis.mischen = false
+        if (basis.vorlage === 'grund-bild') rechnungSchreiben(basis, art)
+        else bildErgaenzen(basis, art, a, b, farbe)
+      }
+      liste.push(basis)
     }
-  }
-  for (let a = 2; a <= 6; a++) {
-    for (let b = 2; b <= 8; b++) {
-      for (let f = 0; f < 3; f++) liste.push(erzeuge('mal', a, b, f), erzeuge('geteilt', a, b, f))
+    for (const [a, b] of summen) {
+      neu('plus', a, b, (a + b) % 3)
+      neu('minus', a + b, b, (a + b) % 3)
     }
+    gruppen.forEach(([a, b], i) => {
+      neu('mal', a, b, i)
+      neu('geteilt', a, b, (i + 1) % 3)
+    })
   }
   return liste
 }
 
+function eingabefeld(wert: number, etikett: string, tipp: string, weg: string): NonNullable<Aufgabe['zahl']> {
+  return {
+    wert, etikett, weg, gesamt: -1, nenner: -1, restZahl: -1,
+    rueck: { gesamt: tipp, nenner: tipp, rest: tipp, sonst: tipp },
+  }
+}
+
+function rechnungSchreiben(basis: Aufgabe, art: Art) {
+  const [richtig, ...falsch] = basis.antworten
+  const tipp = 'Schreibe beide Zahlen mit dem passenden Rechenzeichen dazwischen.'
+  basis.frage = {
+    plus: 'Wie viele Plättchen sind es zusammen?',
+    minus: 'Wie viele Plättchen bleiben übrig?',
+    mal: 'Wie viele Plättchen liegen in allen Schachteln zusammen?',
+    geteilt: 'Wie viele Plättchen erhält jede Schachtel?',
+  }[art] + ' Schreibe die Rechnung ohne Ergebnis.'
+  basis.antworten = [richtig]
+  basis.zahl = {
+    ...eingabefeld(0, 'Rechnung', tipp, richtig.feedback),
+    term: { richtig: richtig.text, fehler: falsch.map(o => ({ term: o.text, text: o.feedback })), tipp },
+  }
+}
+
+function bildErgaenzen(basis: Aufgabe, art: Art, a: number, b: number, farbe: number) {
+  const gruppen = art === 'mal' || art === 'geteilt'
+  const rechnung = art === 'geteilt' ? `${a*b} : ${a}` : `${a} ${zeichen[art]} ${b}`
+  // Gleiche Zielmenge bei Mal und Geteilt, aber unterschiedliche Ausgangsbilder.
+  const fehlt = 2 + (b + (art === 'geteilt' || art === 'minus' ? 2 : 0)) % (gruppen ? 3 : 5)
+  const schon = b - fehlt
+  const frage = {
+    plus: 'Wie viele Plättchen fehlen rechts noch?',
+    minus: 'Wie viele Plättchen musst du noch durchstreichen?',
+    mal: 'Wie viele Plättchen fehlen noch in jeder Schachtel?',
+    geteilt: 'Wie viele Plättchen fehlen noch in jeder Schachtel?',
+  }[art]
+  const zaehlen = {
+    plus: 'Zähle nur die Plättchen rechts.',
+    minus: 'Zähle die roten Striche.',
+    mal: 'Zähle die Plättchen in einer Schachtel.',
+    geteilt: 'Zähle die Plättchen in einer Schachtel.',
+  }[art]
+  const ziel = art === 'geteilt' ? 'Teile die Gesamtzahl durch die Anzahl Schachteln.' :
+    gruppen ? 'Die zweite Zahl sagt, wie viele Plättchen in jede Schachtel gehören.' :
+    art === 'minus' ? 'Die zweite Zahl sagt, wie viele Striche es am Ende sein sollen.' :
+    'Die zweite Zahl sagt, wie viele Plättchen rechts liegen sollen.'
+  const weg = `${art === 'geteilt' ? rechnung + ' = ' + b + '. ' : ''}${b} − ${schon} = ${fehlt}.`
+  basis.frage = `Ergänze das Bild zu ${rechnung}. ${frage}`
+  const grafik = bild(gruppen ? 'mal' : art, a, schon, farbe)
+  basis.bild = grafik
+  basis.hinweise = [zaehlen, ziel, 'Ziehe die bereits gezeigte Anzahl von der benötigten Anzahl ab.']
+  basis.antworten = [{ text: String(fehlt), feedback: weg }]
+  basis.zahl = eingabefeld(fehlt, gruppen ? 'Pro Schachtel' : 'Anzahl', zaehlen + ' ' + ziel, weg)
+  const karten = basis.erklaerung.wahlMitmach!.karten
+  const optionen = [fehlt - 1, fehlt + 1]
+  const richtig = (a + b) % 3
+  optionen.splice(richtig, 0, fehlt)
+  karten.splice(2, 0, {
+    titel: basis.frage, satz: rechnung, grafik, optionen: optionen.map(String), richtig,
+    tipp: zaehlen, erklaerung: weg,
+  })
+  basis.erklaerung.kontrolle = weg
+}
 export const grundBildAufgaben = () => varianten(aufgabe)
 export const rechnungZuBildAufgaben = () => varianten(bildAuswaehlen)
 
