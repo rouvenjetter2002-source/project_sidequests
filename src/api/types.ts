@@ -523,6 +523,11 @@ export interface ErklaerungsFormelMitmach {
   v: number
 }
 
+export interface ErklaerungsQuadratMitmach {
+  /** Wählt die Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsFaktorMitmach {
   /** Wählt Buchstabe und Zahlen (pro Kind anders) */
   v: number
@@ -745,6 +750,8 @@ export interface Erklaerung {
   formelMitmach?: ErklaerungsFormelMitmach
   /** Mitmach-Erklärung: Gemeinsame Faktoren herausziehen (Lernziel 6.3) */
   faktorMitmach?: ErklaerungsFaktorMitmach
+  /** Mitmach-Erklärung: Quadratisch wachsende Folgen (Lernziel 6.1) */
+  quadratMitmach?: ErklaerungsQuadratMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

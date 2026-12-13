@@ -6,6 +6,7 @@ import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgabe
 import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFehlerAufgaben, reihenfolgeVergleichAufgaben } from './vorlagenReihenfolge5'
 import { figurUmfangAufgaben, figurFlaecheAufgaben, figurRaumAufgaben, figurWertAufgaben } from './vorlagenFigur5'
 import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, formelFehlerAufgaben } from './vorlagenFormel5'
+import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundGeschichten } from './grundGeschichten'
@@ -67,6 +68,10 @@ const pools: [string, Aufgabe[]][] = [
   ['faktor-klammer', faktorKlammerAufgaben('m6', 6)],
   ['faktor-pruefen', faktorPruefenAufgaben('m6', 6)],
   ['faktor-luecke', faktorLueckeAufgaben('m6', 6)],
+  ['quadrat-wachstum', quadratWachstumAufgaben('m6', 6)],
+  ['quadrat-zuwachs', quadratZuwachsAufgaben('m6', 6)],
+  ['quadrat-term', quadratTermAufgaben('m6', 6)],
+  ['quadrat-fliesen', quadratFliesenAufgaben('m6', 6)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

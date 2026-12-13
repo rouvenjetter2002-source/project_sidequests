@@ -151,11 +151,12 @@ export function faktorPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   waehle5(l3, 15).forEach(({ p, n, sb }, i) => {
     const L = L5(i + 3)
     const inner = p.a * n + sb * p.b
-    e.push(schwerZahl({
+    const z = schwerZahl({
       id: `faktor-pruefen-3-${i}-${prod(p, L, sb)}-${n}`, vorlage: 'faktor-pruefen', schw: 3, themaId, stufe, frage: `Wir setzen ${L} = ${n} ein. Wie gross ist ${prod(p, L, sb)}?`, etikett: 'Wert:', wert: p.g * inner,
       fehler: [{ wert: p.g * p.a * n + sb * p.b, text: 'Die Zahl vor der Klammer gilt für beide Teile in der Klammer.' }, { wert: p.a * n + sb * p.g * p.b, text: 'Die Zahl vor der Klammer gilt auch für das erste Glied.' }, { wert: p.g + inner, text: 'Zwischen der Zahl und der Klammer steht ein Mal.' }],
       weg: `${p.a} ⋅ ${n} ${sb === 1 ? '+' : '−'} ${p.b} = ${inner}. Dann ${p.g} ⋅ ${inner} = ${p.g * inner}.`, hinweise: H_WERT, erklaerung: erkl(v++),
-    }))
+    })
+    e.push({ ...z, zahl: { ...z.zahl!, stellen: 3 } })
   })
   return nichtNull(e)
 }
