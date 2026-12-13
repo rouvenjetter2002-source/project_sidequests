@@ -179,6 +179,32 @@ watch(erklaerungOffen, (offen) => {
 onBeforeUnmount(() => { document.documentElement.style.overflow = '' })
 /* Ein Tipp auf einen Knopf in der Erklärung nimmt dem Eingabefeld den Fokus nicht weg.
    Sonst schliesst sich auf dem Handy die Tastatur, die Fläche verschiebt sich und der Tipp geht verloren. */
+/* Handy: Wenn der Finger beim Tippen minimal rutscht, schickt der Browser manchmal keinen «click».
+   Dann löst der Loslass-Moment den Knopf selbst aus (nur einmal, nie doppelt). */
+let tippKnopf: HTMLButtonElement | null = null
+let tippZeit = 0
+let tippTimer = 0
+function tippBeginn(e: PointerEvent) {
+  if (e.pointerType !== 'touch') return
+  tippKnopf = (e.target as HTMLElement | null)?.closest('button') ?? null
+}
+function tippEnde(e: PointerEvent) {
+  if (e.pointerType !== 'touch' || !tippKnopf) return
+  const knopf = (e.target as HTMLElement | null)?.closest('button')
+  const start = tippKnopf
+  tippKnopf = null
+  if (knopf !== start || start.disabled) return
+  const marke = (tippZeit = performance.now())
+  window.clearTimeout(tippTimer)
+  tippTimer = window.setTimeout(() => {
+    if (tippZeit === marke && start.isConnected && !start.disabled) start.click()
+  }, 350)
+}
+function tippAngekommen() {
+  tippZeit = 0
+  window.clearTimeout(tippTimer)
+}
+onBeforeUnmount(() => window.clearTimeout(tippTimer))
 function knopfOhneFokusWechsel(e: MouseEvent) {
   if ((e.target as HTMLElement | null)?.closest('button')) e.preventDefault()
 }
@@ -1595,7 +1621,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Erklärung nach einer falschen Antwort. Im body, damit die untere Menüleiste (Handy) sie nicht überdeckt und Tipps nicht auf die Seite dahinter fallen. -->
       <Teleport to="body">
         <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
-          <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }" @mousedown="knopfOhneFokusWechsel">
+          <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }" @mousedown="knopfOhneFokusWechsel" @pointerdown="tippBeginn" @pointerup="tippEnde" @click.capture="tippAngekommen">
             <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
