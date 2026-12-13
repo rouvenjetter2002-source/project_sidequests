@@ -638,6 +638,7 @@ watch(
             <AppButton :text="istVollbild ? 'Vollbild beenden' : 'Vollbild'" variante="sekundaer" @click="vollbildUmschalten" />
             <AppButton :text="hauptText" :gesperrt="weiterLaeuft" @click="hauptKlick" />
             <AppButton v-if="stand.status !== 'ende'" text="Quiz abbrechen" variante="sekundaer" @click="beenden" />
+            <AppButton v-else text="Zur Startseite" variante="sekundaer" @click="router.push('/lehrperson')" />
           </nav>
         </div>
       </Teleport>
