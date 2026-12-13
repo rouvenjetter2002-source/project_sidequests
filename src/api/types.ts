@@ -523,6 +523,11 @@ export interface ErklaerungsFormelMitmach {
   v: number
 }
 
+export interface ErklaerungsPotenzMitmach {
+  /** Wählt Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsHochzahlMitmach {
   /** Wählt Zahlen (pro Kind anders) */
   v: number
@@ -787,6 +792,8 @@ export interface Erklaerung {
   beweisMitmach?: ErklaerungsBeweisMitmach
   /** Mitmach-Erklärung: Folgen mit n² und n³ (Lernziel 7.3) */
   hochzahlMitmach?: ErklaerungsHochzahlMitmach
+  /** Mitmach-Erklärung: Potenzen (Lernziel 7.5) */
+  potenzMitmach?: ErklaerungsPotenzMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

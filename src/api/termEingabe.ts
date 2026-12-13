@@ -10,12 +10,15 @@ export function normiereTerm(eingabe: string): string {
     .replace(/[-–—‐]/g, '−')
     .replace(/\^2/g, '²')
     .replace(/\^3/g, '³')
+    .replace(/\^4/g, '⁴')
+    .replace(/\^5/g, '⁵')
+    .replace(/\^6/g, '⁶')
     .replace(/[*·⋅×]/g, '')
 }
 
 /** Zeichen, die im Feld stehen dürfen (der Rest wird beim Tippen entfernt) */
 export function bereinigeTermFeld(eingabe: string): string {
-  return eingabe.replace(/[^0-9a-zA-Z+\-−–()²³^\s]/g, '').slice(0, 10)
+  return eingabe.replace(/[^0-9a-zA-Z+\-−–()²³⁴⁵⁶^\s]/g, '').slice(0, 10)
 }
 
 /** Einen Term der Form «an+b» (a, b ganze Zahlen) lesen. Gibt null zurück, wenn der Term eine andere Form hat. */
@@ -77,8 +80,21 @@ export function leseProdukt(eingabe: string): { k: number; innen: { q: number; a
 }
 
 /** Gleichwertige Schreibweisen zählen: 3n+1, 1+3n, 1n statt n */
+/** Ein Term mit nur einem Teil, auch mit Hochzahl bis 6: «6n⁵», «n⁴», «n» */
+export function leseMonom(eingabe: string): { c: number; e: number; buchstabe: string } | null {
+  const t = normiereTerm(eingabe)
+  const m = /^(\d*)([a-z])([²³⁴⁵⁶])?$/.exec(t)
+  if (!m) return null
+  return { c: m[1] === '' ? 1 : Number(m[1]), e: m[3] ? '⁰¹²³⁴⁵⁶'.indexOf(m[3]) : 1, buchstabe: m[2] }
+}
+
 export function termStimmt(eingabe: string, richtig: string): boolean {
   if (normiereTerm(eingabe) === normiereTerm(richtig)) return true
+  if (/[⁴⁵⁶]/.test(normiereTerm(richtig))) {
+    const e = leseMonom(eingabe)
+    const r = leseMonom(richtig)
+    return !!e && !!r && e.c === r.c && e.e === r.e && e.buchstabe === r.buchstabe
+  }
   const prr = leseProdukt(richtig)
   if (prr) {
     /* Ein Produkt wie 4(2n+3): die Zahl vor der Klammer und der Term in der Klammer müssen stimmen (ausmultiplizieren zählt nicht) */

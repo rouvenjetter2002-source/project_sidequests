@@ -9,6 +9,7 @@ import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, for
 import { folgenFibonacciAufgaben, folgenTreppeAufgaben, folgenUnterscheidenAufgaben, folgenPruefenAufgaben } from './vorlagenFolgen6'
 import { beweisUebersetzenAufgaben, beweisErgebnisAufgaben, beweisTeilbarAufgaben, beweisPruefenAufgaben } from './vorlagenBeweis7'
 import { wuerfelFolgeAufgaben, hochzahlEinsetzenAufgaben, hochzahlTermAufgaben, hochzahlVergleichAufgaben } from './vorlagenHochzahl7'
+import { potenzAusschreibenAufgaben, potenzMalAufgaben, potenzPotenzAufgaben, potenzPruefenAufgaben } from './vorlagenPotenz7'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
@@ -97,6 +98,10 @@ const pools: [string, Aufgabe[]][] = [
   ['hochzahl-einsetzen', hochzahlEinsetzenAufgaben('m6', 7)],
   ['hochzahl-term', hochzahlTermAufgaben('m6', 7)],
   ['hochzahl-vergleich', hochzahlVergleichAufgaben('m6', 7)],
+  ['potenz-ausschreiben', potenzAusschreibenAufgaben('m6', 7)],
+  ['potenz-mal', potenzMalAufgaben('m6', 7)],
+  ['potenz-potenz', potenzPotenzAufgaben('m6', 7)],
+  ['potenz-pruefen', potenzPruefenAufgaben('m6', 7)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {
