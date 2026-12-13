@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenEingabeAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
+import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streckeFehlerAufgaben } from './vorlagenStrecke4'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
@@ -30,6 +31,10 @@ const pools: [string, Aufgabe[]][] = [
   ['zusammen-fassen', zusammenFassenAufgaben('m6', 4)],
   ['zusammen-eingabe', zusammenEingabeAufgaben('m6', 4)],
   ['zusammen-fehler', zusammenFehlerAufgaben('m6', 4)],
+  ['strecke-ganze', streckeGanzeAufgaben('m6', 4)],
+  ['strecke-fehlt', streckeFehltAufgaben('m6', 4)],
+  ['strecke-wert', streckeWertAufgaben('m6', 4)],
+  ['strecke-fehler', streckeFehlerAufgaben('m6', 4)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

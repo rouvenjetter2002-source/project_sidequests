@@ -363,15 +363,15 @@ const ART_FEEDBACK: Record<Art, string> = {
   zeichen: 'Eine Zahl mit Minus wird abgezogen, nicht dazugezählt.',
 }
 const ART_BESCHREIBUNG: Record<Art, string> = {
-  alles: 'Sie hat die Zahl ohne n zu den n dazugezählt.',
-  vergessen: 'Sie hat die Zahl ohne n weggelassen.',
-  vertauscht: 'Sie hat die Zahl vor dem n und die einzelne Zahl vertauscht.',
-  mal: 'Sie hat die Zahlen vor dem n multipliziert statt zusammengezählt.',
-  plus: 'Sie hat das Minus wie ein Plus gerechnet.',
-  nvergessen: 'Sie hat das einzelne n nicht mitgezählt.',
-  zeichen: 'Sie hat eine Zahl mit Minus dazugezählt statt abgezogen.',
+  alles: 'Die Zahl ohne n wurde zu den n dazugezählt.',
+  vergessen: 'Die Zahl ohne n wurde weggelassen.',
+  vertauscht: 'Die Zahl vor dem n und die einzelne Zahl wurden vertauscht.',
+  mal: 'Die Zahlen vor dem n wurden multipliziert statt zusammengezählt.',
+  plus: 'Das Minus wurde wie ein Plus gerechnet.',
+  nvergessen: 'Das einzelne n wurde nicht mitgezählt.',
+  zeichen: 'Eine Zahl mit Minus wurde dazugezählt statt abgezogen.',
 }
-const RICHTIG_BESCHREIBUNG = 'Sie hat richtig zusammengefasst.'
+const RICHTIG_BESCHREIBUNG = 'Es wurde richtig zusammengefasst.'
 
 /** Typische falsche Ergebnisse für einen Term, mit der Art des Fehlers */
 export function zusammenFehler(z: Zusammen): { art: Art; term: string }[] {

@@ -82,9 +82,9 @@ describe('Zusammenfassen: Aufgaben stimmen', () => {
       const { a: k, b } = koeff(m[1])
       const richtig = a.antworten[a.richtig].text
       const ok = m[2] === lin(k, b)
-      if (ok !== (richtig === 'Sie hat richtig zusammengefasst.')) falsch.push(`${a.id}: ${m[2]} ${ok ? 'ist' : 'ist nicht'} richtig, markiert: ${richtig}`)
-      if (richtig.startsWith('Sie hat die Zahl ohne n zu den n') && m[2] !== `${k + b}n`) falsch.push(`${a.id}: «alles» passt nicht zu ${m[2]}`)
-      if (richtig.startsWith('Sie hat die Zahl ohne n weggelassen') && m[2] !== lin(k, 0)) falsch.push(`${a.id}: «vergessen» passt nicht zu ${m[2]}`)
+      if (ok !== (richtig === 'Es wurde richtig zusammengefasst.')) falsch.push(`${a.id}: ${m[2]} ${ok ? 'ist' : 'ist nicht'} richtig, markiert: ${richtig}`)
+      if (richtig.startsWith('Die Zahl ohne n wurde zu den n') && m[2] !== `${k + b}n`) falsch.push(`${a.id}: «alles» passt nicht zu ${m[2]}`)
+      if (richtig.startsWith('Die Zahl ohne n wurde weggelassen') && m[2] !== lin(k, 0)) falsch.push(`${a.id}: «vergessen» passt nicht zu ${m[2]}`)
       if (richtig.startsWith('Sie hat die Zahl vor dem n und die einzelne') && m[2] !== `${koef(b)}n+${k}`) falsch.push(`${a.id}: «vertauscht» passt nicht zu ${m[2]}`)
     }
     expect(falsch).toEqual([])

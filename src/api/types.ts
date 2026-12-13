@@ -493,6 +493,11 @@ export interface ErklaerungsZusammenMitmach {
   v: number
 }
 
+export interface ErklaerungsStreckeMitmach {
+  /** Wählt Buchstabe und Stücke (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -682,6 +687,8 @@ export interface Erklaerung {
   angebotMitmach?: ErklaerungsAngebotMitmach
   gleichwertigMitmach?: ErklaerungsGleichwertigMitmach
   zusammenMitmach?: ErklaerungsZusammenMitmach
+  /** Mitmach-Erklärung: Strecken mit Buchstaben (Lernziel 4.3) */
+  streckeMitmach?: ErklaerungsStreckeMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

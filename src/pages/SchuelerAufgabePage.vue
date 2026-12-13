@@ -1940,7 +1940,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   background: var(--aufg-buchstabe-flaeche);
   color: var(--bu);
 }
-.antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: left; line-height: 1.15; overflow-wrap: anywhere; }
 .marke {
   position: absolute;
   right: 16px;
