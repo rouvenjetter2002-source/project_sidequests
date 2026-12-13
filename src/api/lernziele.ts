@@ -73,7 +73,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-3-1', stufe: 3, name: 'Die Hölzchenzahl auch für weit entfernte Figuren herausfinden', vorlagen: ['weit-figur'] },
   { id: 'tv-3-2', stufe: 3, name: 'Für eine Hölzchenreihe einen Term entwickeln, der für jede Figur passt', vorlagen: ['term-entwickeln'] },
   { id: 'tv-3-3', stufe: 3, name: 'Mit dem Term Hölzchenzahlen ausrechnen und zu einer Hölzchenzahl die Figur finden', vorlagen: ['term-rechnen'] },
-  { id: 'tv-3-4', stufe: 3, name: 'Zu einer Folge das passende Bild, die Tabelle, den Term und den Graphen zusammenbringen', vorlagen: [] },
+  { id: 'tv-3-4', stufe: 3, name: 'Zu einer Folge das passende Bild, die Tabelle, den Term und den Graphen zusammenbringen', vorlagen: ['graph-waehlen'] },
   { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: [] },
   { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: [] },
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: [] },

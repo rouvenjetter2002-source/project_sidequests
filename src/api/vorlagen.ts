@@ -7,6 +7,7 @@ import type { Aufgabe, ErklaerungsEinsetzenMitmach, ErklaerungsSatzTermMitmach, 
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
+import { graphHoehe, graphOptionen, graphSvg } from './graph'
 import { einNeuesWort, hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
@@ -8385,6 +8386,60 @@ export function termRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ], hin, z)
       }
     }
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Welcher Graph passt?» (Level 3, Lernziel 3.4, Auswahl mit Bildern).
+ * Leicht: Die Hölzchenfolge ist als Bild gezeigt. Mittel: Die Folge ist als Term gegeben.
+ * Der Graph zeigt nur Punkte auf einem Gitter, keine Linie.
+ */
+export function graphWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const mitRest: HoelzchenForm[] = ['quadrate', 'dreiecke', 'zickzack']
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => {
+    const f = mitRest[v % 3]
+    const a = 2 + (v % 3)
+    const b = 1 + ((v + 1) % 3)
+    return { ...hoelzchenErklaerung(f), graphMitmach: { form: f, frage: { a, b, v } } }
+  }
+  const bauen = (id: string, schw: Schwierigkeit, a: number, b: number, v: number, alsTerm: boolean, folge: Aufgabe['folge'] | undefined) => {
+    const optionen = graphOptionen(a, b, v, alsTerm)
+    const hoehe = graphHoehe(optionen.map((o) => o.folge))
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id, vorlage: 'graph-waehlen', schwierigkeit: schw, themaId, stufe,
+      frage: alsTerm ? `Welcher Graph gehört zur Folge ${a}n+${b}?` : 'Welcher Graph gehört zu dieser Folge?',
+      bild: null,
+      ...(folge ? { folge } : {}),
+      antworten: gemischt.map((o) => ({
+        text: '',
+        svg: graphSvg(o.folge, hoehe),
+        alt: `Punkte auf einem Gitter. Figur 1 liegt bei ${o.folge.a + o.folge.b}, bei jeder Figur steigt es um ${o.folge.a}.`,
+        feedback: o === optionen[0] ? `Figur 1 hat ${a + b} Hölzchen, und es kommen immer ${a} dazu.` : o.fehler,
+      })),
+      richtig: gemischt.findIndex((o) => o === optionen[0]),
+      mischen: false,
+      hinweise: alsTerm
+        ? ['Welche Zahl ergibt der Term bei der ersten Figur?', 'Setze für n die Zahl 1 ein, dann die Zahl 2. Suche die passenden Punkte.', `Rechne ${a} ⋅ 1 + ${b}.`]
+        : ['Wie viele Hölzchen hat die erste Figur? Wo liegt ihr Punkt?', 'Gehe von Punkt zu Punkt. Um wie viel steigt es jedes Mal? Zähle die neuen Hölzchen.', 'Zähle die Hölzchen der ersten Figur.'],
+      erklaerung: erklaerung(v),
+    })
+  }
+  let v = 0
+  for (const form of mitRest) {
+    const a = hoelzchenZuwachs(form)
+    const b = hoelzchenStart(form)
+    for (const zeige of [[1, 2, 3], [2, 3, 4]]) for (const k of [0, 1]) {
+      v++
+      bauen(`graph-waehlen-leicht-${form}-${zeige[0]}-${k}`, 1, a, b, v + k, false, { form, n: 0, zeige, ohneGesucht: true })
+    }
+  }
+  for (const a of [2, 3, 4]) for (const b of [1, 2, 3, 4]) for (const k of [0, 1]) {
+    v++
+    bauen(`graph-waehlen-mittel-${a}-${b}-${k}`, 2, a, b, v + k, true, undefined)
   }
   return ergebnis
 }

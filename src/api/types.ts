@@ -470,6 +470,13 @@ export interface ErklaerungsHoelzchenWeiterMitmach {
 }
 
 /** Erklärung zum Mitmachen für «Mit dem Term rechnen» (Lernziel tv-3-3): Zahl einsetzen (vorwärts), Rest abziehen und teilen (rückwärts). Alle Formen haben Hölzchen am Anfang. */
+export interface ErklaerungsGraphMitmach {
+  /** Karte 1 und 2: Hölzchenfolge dieser Form (Punkte setzen, Zuwachs erkennen) */
+  form: HoelzchenForm
+  /** Karte 3: andere Folge «an+b»; v dreht die Reihenfolge der Graphen */
+  frage: { a: number; b: number; v: number }
+}
+
 export interface ErklaerungsTermRechnenMitmach {
   form: HoelzchenForm
   /** Karte 1 und 2 nutzen Figur «figur» der Form «form» */
@@ -636,6 +643,8 @@ export interface Erklaerung {
   termEntwickelnMitmach?: ErklaerungsTermEntwickelnMitmach
   /** Mitmach-Erklärung «Mit dem Term rechnen» */
   termRechnenMitmach?: ErklaerungsTermRechnenMitmach
+  /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
+  graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
   bruchSchreiben?: ErklaerungsBruchSchreiben
   /** Mitmach-Erklärung zum Vergleichen zweier Brüche (Streifen untereinander) */
