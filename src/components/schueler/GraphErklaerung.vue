@@ -218,8 +218,8 @@ const pilleXY = (i: number) => ({ x: (gx(i) + gx(i + 1)) / 2 - 16, y: Math.min(g
         <div class="strahlfeld">
           <template v-if="schritt < 2">
             <div class="figreihe">
-              <div v-for="n in 2" :key="n" class="figreihe__fig">
-                <HoelzchenFigur :form="daten.form" :figur="n" :breite="n === 1 ? 92 : 124" />
+              <div v-for="n in 2" :key="n" class="figreihe__fig" :style="{ left: `${(gx(n) / 540) * 100}%` }">
+                <HoelzchenFigur :form="daten.form" :figur="n" :breite="n === 1 ? 52 : 74" />
                 <span class="figreihe__name">Figur {{ n }}</span>
               </div>
             </div>
@@ -401,8 +401,8 @@ const pilleXY = (i: number) => ({ x: (gx(i) + gx(i + 1)) / 2 - 16, y: Math.min(g
 @keyframes puls { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
 @media (max-width: 760px) { .termband--gross { font-size: 44px; min-height: 64px; } .figbox { height: 120px; } }
 
-.figreihe { display: flex; align-items: flex-end; justify-content: center; gap: 36px; height: 84px; }
-.figreihe__fig { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.figreihe { position: relative; width: min(560px, 100%); height: 96px; }
+.figreihe__fig { position: absolute; bottom: 0; translate: -50% 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
 .figreihe__name { font-size: 16px; font-weight: 700; color: var(--aufg-text-klein); }
 .gitterbox { width: min(560px, 100%); aspect-ratio: 540 / 316; }
 .gitter { width: 100%; height: 100%; overflow: visible; }
@@ -419,6 +419,6 @@ const pilleXY = (i: number) => ({ x: (gx(i) + gx(i + 1)) / 2 - 16, y: Math.min(g
 .graphkachel--ok { border-color: var(--aufg-richtig); animation: bereit 0.6s ease-out; }
 .graphkachel--blass { opacity: 0.3; transform: scale(0.96); }
 .graphkachel--falsch { border-color: var(--aufg-falsch); animation: wackeln 0.45s ease-in-out; }
-@media (max-width: 760px) { .figreihe { gap: 12px; height: 58px; } .figreihe__fig { transform: scale(0.7); transform-origin: bottom center; } .graphwahl { gap: 10px; } .strahlfeld { gap: 8px; } }
+@media (max-width: 760px) { .figreihe { height: 66px; } .figreihe__fig { scale: 0.8; transform-origin: bottom center; } .graphwahl { gap: 10px; } .strahlfeld { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .gpunkt, .fuehrlinie { animation: none; } }
 </style>
