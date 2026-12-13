@@ -122,6 +122,16 @@ function eintippen(e: Event) {
   el.value = w
   eingabe.value = w
 }
+/** Für die Lehrperson: setzt die richtige Antwort des aktuellen Teils ein (Prüfen drückt sie selbst) */
+function richtigEinsetzen() {
+  const t = teil.value
+  if (!t || alle.value || props.gesperrt) return
+  if (NEU.includes(t.art)) { antwort.value = t.richtig; baustein.value = true }
+  else if (t.art === 'wahl') wahl.value = Number(t.richtig)
+  else eingabe.value = t.richtig
+  tipp.value = ''
+}
+defineExpose({ richtigEinsetzen })
 void feldWahl
 </script>
 

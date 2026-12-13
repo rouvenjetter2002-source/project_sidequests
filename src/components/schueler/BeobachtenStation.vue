@@ -67,6 +67,17 @@ function pruefen() {
     ? 'Mindestens eine Aussage stimmt nicht. Prüfe jede Aussage an den Figuren, auch wenn sie richtig klingt.'
     : 'Es fehlt noch eine Aussage, die stimmt. Prüfe auch die übrigen.'
 }
+/** Für die Lehrperson: wählt die richtigen Aussagen aus (Prüfen drückt sie selbst) */
+function richtigEinsetzen() {
+  if (ende.value !== 'offen') return
+  zeiten.forEach((t) => window.clearTimeout(t))
+  laeuft.value = false
+  figuren.value = props.daten.bis
+  rede.value = 3
+  gewaehlt.value = [...richtigeNummern.value]
+  tipp.value = ''
+}
+defineExpose({ richtigEinsetzen })
 const zustand = (i: number) => {
   if (ende.value === 'offen') return gewaehlt.value.includes(i) ? 'an' : ''
   return props.daten.aussagen[i].richtig ? 'ja' : (gewaehlt.value.includes(i) ? 'nein' : 'aus')

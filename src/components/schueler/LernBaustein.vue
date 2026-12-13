@@ -28,6 +28,7 @@ function tippeLuecke(i: number, e: Event) {
 /* ---------- Schieberegler ---------- */
 const reglerWert = ref(props.teil.regler?.start ?? props.teil.regler?.min ?? 1)
 watch(() => props.teil, () => { reglerWert.value = props.teil.regler?.start ?? props.teil.regler?.min ?? 1 })
+watch(() => props.modelValue, (v) => { if (props.teil.art === 'regler' && v !== '' && Number(v) !== reglerWert.value) reglerWert.value = Number(v) })
 function reglerAendern(e: Event) {
   reglerWert.value = Number((e.target as HTMLInputElement).value)
   emit('update:modelValue', String(reglerWert.value))

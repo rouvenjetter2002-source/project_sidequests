@@ -35,7 +35,9 @@ const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
 const vorschau = computed(() => route.query.vorschau === '1')
-const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, samen.value) : lektion1Leicht(kind.value, samen.value, platz.value, klasse.value)))
+/** Die Vorschau-Station wird bei jedem Öffnen neu gewürfelt */
+const vorschauSamen = ref(Math.floor(Math.random() * 1e9))
+const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, vorschauSamen.value) : lektion1Leicht(kind.value, samen.value, platz.value, klasse.value)))
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
 
@@ -103,10 +105,14 @@ const weg = computed<Krume[]>(() => {
 const schrittNr = ref(0)
 const stationNr = ref(0)
 const station = computed<Station>(() => schritte.value[schrittNr.value].stationen[stationNr.value])
+/** Die gerade offene Aufgabe (für «Richtige Antwort einsetzen» der Lehrperson) */
+const aufgabeRef = ref<{ richtigEinsetzen: () => void } | null>(null)
+const kontrolleRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const ergebnis = ref<{ ok: boolean; hinweise: number } | null>(null)
 const key = ref(0)
 
 function oeffneSchritt(i: number) {
+  if (vorschau.value) vorschauSamen.value = Math.floor(Math.random() * 1e9)
   schrittNr.value = i
   const erste = schritte.value[i].stationen.findIndex((s) => !stationFertig(s))
   stationNr.value = erste < 0 ? 0 : erste
@@ -259,11 +265,12 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         </div>
         <div v-else-if="station.teile || station.beobachten" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
-          <BeobachtenStation v-if="station.beobachten" :daten="station.beobachten" @fertig="teileFertig" />
-          <TeileAufgabe v-else-if="station.teile" :teile="{ teile: station.teile }" @fertig="teileFertig" />
+          <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" @fertig="teileFertig" />
+          <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="ergebnis" class="lek__rueck" :class="ergebnis.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
             <span>{{ ergebnis.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
+            <button v-if="vorschau" type="button" class="lek__zweit" @click="oeffneSchritt(0)">Neue Aufgabe</button>
             <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
           </div>
         </div>
@@ -271,7 +278,8 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
         <button v-if="stationNr > 0" type="button" class="lek__zweit" @click="zurueckStation">Zurück</button>
-        <button v-if="lehrpersonModus" type="button" class="lek__zweit" @click="erklaerungFertig">Station überspringen (Lehrperson)</button>
+        <button v-if="lehrpersonModus && !station.erklaerung" type="button" class="lek__zweit" @click="aufgabeRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
+        <button v-if="lehrpersonModus && station.erklaerung" type="button" class="lek__zweit" @click="erklaerungFertig">Station überspringen (Lehrperson)</button>
       </footer>
     </template>
 
@@ -282,14 +290,17 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         <h2>{{ kAufgabe.titel }}</h2>
         <div :key="`k${key}`" class="lek__aufgabe">
           <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
-          <TeileAufgabe :teile="{ teile: kAufgabe.teile }" @fertig="kTeileFertig" />
+          <TeileAufgabe ref="kontrolleRef" :teile="{ teile: kAufgabe.teile }" @fertig="kTeileFertig" />
           <div v-if="kFertigAufgabe" class="lek__rueck" :class="kErgebnisse[kErgebnisse.length - 1].ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ kErgebnisse[kErgebnisse.length - 1].ok ? 'Geschafft!' : 'Fast.' }}</b>
             <button type="button" class="lek__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
           </div>
         </div>
       </section>
-      <footer class="lek__unten"><button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button></footer>
+      <footer class="lek__unten">
+        <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button>
+        <button v-if="lehrpersonModus && !kFertigAufgabe" type="button" class="lek__zweit" @click="kontrolleRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
+      </footer>
     </template>
 
     <!-- Auswertung -->
