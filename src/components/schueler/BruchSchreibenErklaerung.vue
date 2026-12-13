@@ -498,7 +498,7 @@ const aufgabeFrage = computed(() => props.daten.frage)
 .kk--an { transform: translateY(-5px) scale(1.06); box-shadow: 0 0 0 4px var(--aufg-antwort-e-1), 0 8px 0 rgba(0, 0, 0, 0.25); }
 .kk { touch-action: none; user-select: none; -webkit-user-select: none; }
 .kk--zieht { opacity: 0.35; }
-.kk--geist { position: fixed; z-index: 300; margin: 0; transform: translate(-50%, -50%) scale(1.08) rotate(-3deg); pointer-events: none; animation: none; box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--aufg-antwort-e-1); }
+.kk--geist { position: fixed; z-index: 3000; margin: 0; transform: translate(-50%, -50%) scale(1.08) rotate(-3deg); pointer-events: none; animation: none; box-shadow: 0 14px 22px -8px rgba(0, 0, 0, 0.6), 0 0 0 4px var(--aufg-antwort-e-1); }
 .feld--darueber { border-color: var(--aufg-antwort-e-1); background: var(--aufg-faerbe-hover); box-shadow: 0 0 0 6px var(--aufg-faerbe-hover); }
 .zurueck { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px; margin-right: auto; border: 0; border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 600; cursor: pointer; opacity: 0.8; }
 .zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }
