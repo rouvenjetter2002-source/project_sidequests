@@ -11,6 +11,7 @@ import { beweisUebersetzenAufgaben, beweisErgebnisAufgaben, beweisTeilbarAufgabe
 import { wuerfelFolgeAufgaben, hochzahlEinsetzenAufgaben, hochzahlTermAufgaben, hochzahlVergleichAufgaben } from './vorlagenHochzahl7'
 import { potenzAusschreibenAufgaben, potenzMalAufgaben, potenzPotenzAufgaben, potenzPruefenAufgaben } from './vorlagenPotenz7'
 import { buchstabenZusammenAufgaben, buchstabenKlammerAufgaben, buchstabenEinsetzenAufgaben, buchstabenSituationAufgaben } from './vorlagenBuchstaben7'
+import { umstellenProduktAufgaben, umstellenPlusMinusAufgaben, umstellenEinsetzenAufgaben, umstellenPruefenAufgaben } from './vorlagenUmstellen7'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
@@ -107,6 +108,10 @@ const pools: [string, Aufgabe[]][] = [
   ['mehr-buchstaben-klammer', buchstabenKlammerAufgaben('m6', 7)],
   ['mehr-buchstaben-einsetzen', buchstabenEinsetzenAufgaben('m6', 7)],
   ['mehr-buchstaben-situation', buchstabenSituationAufgaben('m6', 7)],
+  ['umstellen-produkt', umstellenProduktAufgaben('m6', 7)],
+  ['umstellen-plusminus', umstellenPlusMinusAufgaben('m6', 7)],
+  ['umstellen-einsetzen', umstellenEinsetzenAufgaben('m6', 7)],
+  ['umstellen-pruefen', umstellenPruefenAufgaben('m6', 7)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

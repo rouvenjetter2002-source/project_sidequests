@@ -17,6 +17,7 @@ import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
+import { bereinigeFormelFeld, formelStimmt } from '../api/formelUmstellen'
 import { bereinigeTermFeld, leseTerm, normiereRechnung, normiereTerm, rechnungStimmt, termStimmt } from '../api/termEingabe'
 import SchachtelBild from '../components/schueler/SchachtelBild.vue'
 import FolgenTabelle from '../components/schueler/FolgenTabelle.vue'
@@ -707,10 +708,15 @@ const istGrundrechnung = computed(() => aufgabe.value?.themaId === 'm1' && !!auf
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
   const t = istGrundrechnung.value ? el.value.slice(0, 10)
-    : aufgabe.value?.zahl?.term ? (zweiBuchstaben() ? bereinigeTermFeld(el.value).replace(/[c-zC-Z]/g, '') : bereinigeTermFeld(el.value)) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
+    : aufgabe.value?.zahl?.term ? (formel() ? bereinigeFormelFeld(el.value) : zweiBuchstaben() ? bereinigeTermFeld(el.value).replace(/[c-zC-Z]/g, '') : bereinigeTermFeld(el.value)) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
+}
+
+/** Aufgaben zum Umstellen von Formeln (Lernziel 7.6) */
+function formel(): boolean {
+  return !!aufgabe.value?.vorlage?.startsWith('umstellen-')
 }
 
 /** Aufgaben mit den zwei Buchstaben a und b (Lernziel 7.2) */
@@ -724,6 +730,18 @@ function setzeHoch2(e: Event, z = '²') {
   const el = btn.parentElement?.querySelector('input') as HTMLInputElement | null
   if (!el) return
   const t = bereinigeTermFeld(el.value + z).slice(0, 10)
+  el.value = t
+  eingabeZahl.value = t
+  feldZahl.value = ''
+  el.focus()
+}
+
+/** Tasten «:», «(» und «)» bei Formel-Aufgaben */
+function setzeFormelZeichen(e: Event, z: string) {
+  const btn = e.currentTarget as HTMLElement
+  const el = btn.parentElement?.querySelector('input') as HTMLInputElement | null
+  if (!el) return
+  const t = bereinigeFormelFeld(el.value + z)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -872,7 +890,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
   merke()
   if (zl.term) {
     const rechnung = istGrundrechnung.value
-    const stimmt = rechnung ? rechnungStimmt : termStimmt
+    const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
     if (stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
@@ -1511,9 +1529,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <label class="zahlfeld" :class="{ 'zahlfeld--rechnung': aufgabe.zahl.rechnung }">
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
-          <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? 10 : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && !aufgabe.vorlage?.startsWith('mehr-buchstaben')" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7 && !aufgabe.vorlage?.startsWith('mehr-buchstaben')" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
+          <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? (formel() ? 14 : 10) : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && !aufgabe.vorlage?.startsWith('mehr-buchstaben') && !formel()" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7 && !aufgabe.vorlage?.startsWith('mehr-buchstaben') && !formel()" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
+          <template v-if="aufgabe.zahl.term && formel()">
+            <button v-for="h in [':', '(', ')']" :key="h" type="button" class="hoch2" :aria-label="`Zeichen ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeFormelZeichen($event, h)">{{ h }}</button>
+          </template>
           <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('mehr-buchstaben')">
             <button v-for="h in ['a', 'b']" :key="h" type="button" class="hoch2" :aria-label="`Buchstabe ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, h)">{{ h }}</button>
           </template>

@@ -523,6 +523,11 @@ export interface ErklaerungsFormelMitmach {
   v: number
 }
 
+export interface ErklaerungsUmstellenMitmach {
+  /** Wählt Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsMehrBuchstabenMitmach {
   /** Wählt Zahlen (pro Kind anders) */
   v: number
@@ -801,6 +806,8 @@ export interface Erklaerung {
   potenzMitmach?: ErklaerungsPotenzMitmach
   /** Mitmach-Erklärung: Terme mit zwei Buchstaben (Lernziel 7.2) */
   mehrBuchstabenMitmach?: ErklaerungsMehrBuchstabenMitmach
+  /** Mitmach-Erklärung: Formeln umstellen (Lernziel 7.6) */
+  umstellenMitmach?: ErklaerungsUmstellenMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

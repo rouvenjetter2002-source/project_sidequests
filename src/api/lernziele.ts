@@ -93,7 +93,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
   { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: [] },
   { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: ['potenz-ausschreiben', 'potenz-mal', 'potenz-potenz', 'potenz-pruefen'] },
-  { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: [] },
+  { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: ['umstellen-produkt', 'umstellen-plusminus', 'umstellen-einsetzen', 'umstellen-pruefen'] },
 ]
 
 /* TEST: Winkel und Konstruktionen (Aufgaben in vorlagenWinkel.ts). Zum Löschen: diesen Block und «...LERNZIELE_WINKEL…» unten entfernen. */
