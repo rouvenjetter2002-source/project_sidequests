@@ -1,30 +1,44 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
-import type { Aufgabe, AufgabenTyp } from '../api'
+import type { Aufgabe, AufgabenTyp, Erklaerung } from '../api'
+import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 
 /* Prüfseite für die Lehrperson: alle Aufgaben eines Aufgabentyps als Liste, zum schnellen Durchlesen.
-   Sie zeigt Frage, Antworten (richtige markiert), Rückmeldung zu jeder Antwort und die Hinweise. Sie ändert nichts. */
+   Sie zeigt Frage, Antworten (richtige markiert), Rückmeldung zu jeder Antwort, die Hinweise und die Erklärung mit Animation.
+   Oben wählt man das Thema, dann den Aufgabentyp (nach Level und Lernziel geordnet). Sie ändert nichts. */
 const route = useRoute()
 const router = useRouter()
 const typen = ref<AufgabenTyp[]>([])
 const aufgaben = ref<Aufgabe[]>([])
 const laedt = ref(false)
 const vorlage = ref(typeof route.query.vorlage === 'string' ? route.query.vorlage : '')
+const thema = ref('')
 const schwere = ref<0 | 1 | 2 | 3>(0)
+const SCHWER_NAME: Record<number, string> = { 1: 'leicht', 2: 'mittel', 3: 'schwer' }
 
-const gruppen = computed(() => {
-  const m = new Map<string, AufgabenTyp[]>()
-  for (const t of typen.value) {
-    const k = `Level ${t.ohneLevel ? '?' : t.stufe} · ${t.lernziel ?? 'ohne Lernziel'}`
-    m.set(k, [...(m.get(k) ?? []), t])
+const themen = computed(() => {
+  const m = new Map<string, string>()
+  for (const t of typen.value) m.set(t.themaId, t.themaName)
+  return [...m].map(([id, name]) => ({ id, name }))
+})
+const aktivesThema = computed(() => thema.value || themen.value[0]?.id || '')
+/** Aufgabentypen des Themas, nach Level und Lernziel geordnet */
+const stufen = computed(() => {
+  const liste: { titel: string; lernziele: { name: string; typen: AufgabenTyp[] }[] }[] = []
+  const ts = typen.value.filter((t) => t.themaId === aktivesThema.value)
+  const stufenNr = [...new Set(ts.map((t) => (t.ohneLevel ? 0 : t.stufe)))].sort((p, q) => (p || 99) - (q || 99))
+  for (const nr of stufenNr) {
+    const inStufe = ts.filter((t) => (t.ohneLevel ? 0 : t.stufe) === nr)
+    const ziele = new Map<string, AufgabenTyp[]>()
+    for (const t of inStufe) ziele.set(t.lernziel ?? 'Ohne Lernziel', [...(ziele.get(t.lernziel ?? 'Ohne Lernziel') ?? []), t])
+    liste.push({ titel: nr ? `Level ${nr}` : 'Noch ohne Level', lernziele: [...ziele].map(([name, typen]) => ({ name, typen })) })
   }
-  return [...m].sort((a, b) => a[0].localeCompare(b[0], 'de'))
+  return liste
 })
 const aktuellerTyp = computed(() => typen.value.find((t) => t.vorlage === vorlage.value))
 const sichtbar = computed(() => aufgaben.value.filter((a) => !schwere.value || (a.schwierigkeit ?? 2) === schwere.value))
-const SCHWER_NAME: Record<number, string> = { 1: 'leicht', 2: 'mittel', 3: 'schwer' }
 
 function svgUrl(svg: string) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -35,18 +49,46 @@ function istAuswahl(a: Aufgabe) {
 }
 async function lade() {
   aufgaben.value = []
+  schwere.value = 0
   if (!vorlage.value) return
   laedt.value = true
   aufgaben.value = await api.getAufgabenZurPruefung(vorlage.value)
   laedt.value = false
 }
-function waehle(e: Event) {
-  vorlage.value = (e.target as HTMLSelectElement).value
-  router.replace({ query: vorlage.value ? { vorlage: vorlage.value } : {} })
+function waehleThema(id: string) {
+  thema.value = id
+}
+function waehleTyp(v: string) {
+  vorlage.value = v
+  router.replace({ query: { vorlage: v } })
 }
 watch(vorlage, lade)
+
+/* Erklärung mit Animation ansehen */
+const erklaerung = ref<Erklaerung | null>(null)
+const erklaerungNr = ref(0)
+function zeigeErklaerung(a: Aufgabe) {
+  erklaerungNr.value += 1
+  erklaerung.value = a.erklaerung
+}
+function schliesse() {
+  erklaerung.value = null
+}
+function taste(e: KeyboardEvent) {
+  if (e.key === 'Escape') schliesse()
+}
+watch(erklaerung, (e) => {
+  document.documentElement.style.overflow = e ? 'hidden' : ''
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', taste)
+  document.documentElement.style.overflow = ''
+})
 onMounted(async () => {
+  window.addEventListener('keydown', taste)
   typen.value = await api.getAufgabenTypen()
+  const t = typen.value.find((x) => x.vorlage === vorlage.value)
+  if (t) thema.value = t.themaId
   await lade()
 })
 </script>
@@ -55,29 +97,45 @@ onMounted(async () => {
   <section class="pruef">
     <div class="box">
       <h2>Prüfseite: alle Aufgaben lesen</h2>
-      <p>Wähle einen Aufgabentyp. Du siehst alle seine Aufgaben mit Antworten, Rückmeldungen und Hinweisen. Wenn dir ein Fehler auffällt, schreib mir einfach die Kennung der Aufgabe (die graue Zeile) und was nicht stimmt.</p>
+      <p>Wähle ein Thema und einen Aufgabentyp. Du siehst alle seine Aufgaben mit Antworten, Rückmeldungen und Hinweisen und kannst die Erklärung mit Animation ansehen. Wenn dir ein Fehler auffällt, schreib mir die Kennung der Aufgabe (die graue Zeile) und was nicht stimmt.</p>
 
-      <label class="wahl">
-        <span>Aufgabentyp</span>
-        <select :value="vorlage" @change="waehle">
-          <option value="">Bitte wählen …</option>
-          <optgroup v-for="[name, liste] in gruppen" :key="name" :label="name">
-            <option v-for="t in liste" :key="t.vorlage" :value="t.vorlage">{{ t.name }} ({{ t.anzahl }})</option>
-          </optgroup>
-        </select>
-      </label>
+      <div class="reiter" role="tablist" aria-label="Thema">
+        <button v-for="t in themen" :key="t.id" type="button" role="tab" class="reiter__knopf" :class="{ 'reiter__knopf--aktiv': t.id === aktivesThema }" :aria-selected="t.id === aktivesThema" @click="waehleThema(t.id)">{{ t.name }}</button>
+      </div>
 
+      <section v-for="st in stufen" :key="st.titel" class="stufe">
+        <h3>{{ st.titel }}</h3>
+        <div v-for="z in st.lernziele" :key="z.name" class="ziel">
+          <p class="ziel__name">{{ z.name }}</p>
+          <div class="typen">
+            <button v-for="t in z.typen" :key="t.vorlage" type="button" class="typ" :class="{ 'typ--aktiv': t.vorlage === vorlage }" @click="waehleTyp(t.vorlage)">
+              {{ t.name.replace(/\s*\([^)]*\)\s*$/, '') }} <small>{{ t.anzahl }}</small>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div v-if="vorlage" class="box">
+      <div class="kopf">
+        <h2>{{ aktuellerTyp?.name ?? vorlage }}</h2>
+        <div class="kopf__links">
+          <RouterLink v-if="aktuellerTyp" class="link" :to="{ path: `/schueler/aufgabe/${aktuellerTyp.fachId}/${aktuellerTyp.themaId}`, query: { vorlage } }">Als Kind ausprobieren</RouterLink>
+          <button v-if="aufgaben.length" type="button" class="link link--knopf" @click="zeigeErklaerung(aufgaben[0])">Erklärung ansehen</button>
+        </div>
+      </div>
       <div v-if="aufgaben.length" class="filter" role="group" aria-label="Schwierigkeit">
-        <button v-for="s in ([0, 1, 2, 3] as const)" :key="s" type="button" class="filter__knopf" :class="{ 'filter__knopf--aktiv': schwere === s }" @click="schwere = s">
-          {{ s ? SCHWER_NAME[s] : 'alle' }}
-        </button>
-        <span class="leise">{{ sichtbar.length }} von {{ aufgaben.length }} Aufgaben{{ aktuellerTyp?.lernziel ? ` · Lernziel: ${aktuellerTyp.lernziel}` : '' }}</span>
+        <button v-for="s in ([0, 1, 2, 3] as const)" :key="s" type="button" class="filter__knopf" :class="{ 'filter__knopf--aktiv': schwere === s }" @click="schwere = s">{{ s ? SCHWER_NAME[s] : 'alle' }}</button>
+        <span class="leise">{{ sichtbar.length }} von {{ aufgaben.length }} Aufgaben</span>
       </div>
       <p v-if="laedt" class="leise">Lade …</p>
 
       <ol class="karten">
         <li v-for="a in sichtbar" :key="a.id" class="karte">
-          <p class="karte__id">{{ a.id }} · {{ SCHWER_NAME[a.schwierigkeit ?? 2] }}</p>
+          <div class="karte__kopf">
+            <p class="karte__id">{{ a.id }} · {{ SCHWER_NAME[a.schwierigkeit ?? 2] }}</p>
+            <button type="button" class="link link--knopf link--klein" @click="zeigeErklaerung(a)">Erklärung ansehen</button>
+          </div>
           <p class="karte__frage">{{ a.frage }}</p>
           <img v-if="a.bild?.svg" class="karte__bild" :src="svgUrl(a.bild.svg)" :alt="a.bild.alt" />
 
@@ -105,8 +163,19 @@ onMounted(async () => {
           </ol>
         </li>
       </ol>
-      <p v-if="vorlage && !laedt && !aufgaben.length" class="leise">Zu diesem Typ gibt es keine Aufgaben.</p>
+      <p v-if="!laedt && !aufgaben.length" class="leise">Zu diesem Typ gibt es keine Aufgaben.</p>
     </div>
+
+    <Teleport to="body">
+      <div v-if="erklaerung" class="pruef-schleier" data-thema="schueler" role="dialog" aria-modal="true" aria-label="Erklärung" @click.self="schliesse">
+        <div class="pruef-erklaerung">
+          <button type="button" class="pruef-erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="schliesse">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+          <ErklaerungsKarten :key="erklaerungNr" :erklaerung="erklaerung" :faktor="1" :ohne-sperre="true" @fertig="schliesse" />
+        </div>
+      </div>
+    </Teleport>
   </section>
 </template>
 
@@ -116,8 +185,6 @@ onMounted(async () => {
 h2, p { margin: 0; }
 h2 { font-size: var(--text-gross); }
 .leise { color: var(--farbe-text-leise); }
-.wahl { display: flex; flex-direction: column; gap: var(--abstand-1); font-weight: var(--gewicht-fett, 700); }
-.wahl select { min-height: var(--hoehe-bedienelement); padding: 0 var(--abstand-3); border: 2px solid var(--farbe-rand); border-radius: var(--radius); background: var(--farbe-hintergrund, transparent); color: inherit; font: inherit; font-weight: normal; }
 .filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--abstand-2); }
 .filter__knopf { min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border: 2px solid var(--farbe-rand); border-radius: var(--radius-rund); background: none; color: inherit; font: inherit; cursor: pointer; }
 .filter__knopf--aktiv { background: var(--farbe-akzent); border-color: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
@@ -137,4 +204,34 @@ h2 { font-size: var(--text-gross); }
 .zahl { display: flex; flex-direction: column; gap: var(--abstand-1); }
 .fehler li { color: var(--farbe-text-leise); }
 .hinweise li { color: var(--farbe-text-leise); }
+
+.pruef { display: flex; flex-direction: column; gap: var(--abstand-4); }
+.reiter { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
+.reiter__knopf { min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-4); border: 2px solid var(--farbe-rand); border-radius: var(--radius-rund); background: none; color: inherit; font: inherit; cursor: pointer; }
+.reiter__knopf:hover { border-color: var(--farbe-akzent); }
+.reiter__knopf--aktiv { background: var(--farbe-akzent); border-color: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+.stufe { display: flex; flex-direction: column; gap: var(--abstand-2); }
+h3 { margin: 0; font-size: var(--text-normal); color: var(--farbe-akzent); }
+.ziel { display: flex; flex-direction: column; gap: var(--abstand-1); }
+.ziel__name { color: var(--farbe-text-leise); font-size: var(--text-klein, 0.9em); }
+.typen { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
+.typ { min-height: var(--hoehe-bedienelement-klein); padding: 0 var(--abstand-3); border: 2px solid var(--farbe-rand); border-radius: var(--radius); background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.typ small { color: var(--farbe-text-leise); margin-left: var(--abstand-1); }
+.typ:hover { border-color: var(--farbe-akzent); }
+.typ--aktiv { border-color: var(--farbe-akzent); background: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+.typ--aktiv small { color: inherit; }
+.kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--abstand-2); }
+.kopf__links { display: flex; flex-wrap: wrap; gap: var(--abstand-3); }
+.link { color: var(--farbe-akzent); font-weight: 700; text-decoration: underline; }
+.link--knopf { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.link--klein { font-size: var(--text-klein, 0.9em); }
+.karte__kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--abstand-2); }
+</style>
+
+<style>
+.pruef-schleier { position: fixed; inset: 0; height: 100dvh; z-index: 1000; display: flex; align-items: safe center; justify-content: center; padding: 24px; overflow-y: auto; overscroll-behavior: contain; background: var(--aufg-schleier); }
+.pruef-erklaerung { position: relative; width: min(900px, 100%); box-sizing: border-box; padding: 18px 26px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-gold-rand); box-shadow: var(--aufg-buehne-schatten); display: flex; flex-direction: column; align-items: flex-start; }
+.pruef-erklaerung__zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
+.pruef-erklaerung .punkte { margin-right: 46px; }
+@media (max-width: 760px) { .pruef-schleier { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); } .pruef-erklaerung { padding: 14px 16px; } }
 </style>
