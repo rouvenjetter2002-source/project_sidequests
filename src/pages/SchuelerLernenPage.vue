@@ -7,6 +7,7 @@ import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type Lekti
 import { kontrolleL1Leicht, lektion1Niveau, vorschauSchritt1, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
 import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
@@ -38,10 +39,12 @@ const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
 const vorschau = computed(() => route.query.vorschau === '1')
 /** Die Stationen «Was verändert sich?» und «Die nächste Figur bauen» werden bei jedem Öffnen neu gewürfelt */
 const wuerfel = () => Math.floor(Math.random() * 1e9) + 1
-const seeds = ref<Seeds>({ b1: wuerfel(), b2: wuerfel() })
+const seeds = ref<Seeds>({ b1: wuerfel(), b2: wuerfel(), b3: wuerfel() })
 const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, niveau.value ?? 'leicht', seeds.value) : lektion1Niveau(niveau.value ?? 'leicht', kind.value, samen.value, platz.value, klasse.value, seeds.value)))
-/** Nur das Niveau «leicht» hat schon eine Lernkontrolle */
-const hatKontrolle = computed(() => !vorschau.value && (niveau.value ?? 'leicht') === 'leicht')
+/** Die Lernkontrolle bauen wir erst am Schluss, wenn alle Stationen stehen */
+const hatKontrolle = computed(() => false)
+/** Zusammenfassungen gibt es bisher nur im Niveau «leicht» */
+const hatZusammenfassungen = computed(() => (niveau.value ?? 'leicht') === 'leicht')
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
 
@@ -116,7 +119,7 @@ const ergebnis = ref<{ ok: boolean; hinweise: number } | null>(null)
 const key = ref(0)
 
 function oeffneSchritt(i: number) {
-  seeds.value = { b1: wuerfel(), b2: wuerfel() }
+  seeds.value = { b1: wuerfel(), b2: wuerfel(), b3: wuerfel() }
   schrittNr.value = i
   const erste = schritte.value[i].stationen.findIndex((s) => !stationFertig(s))
   stationNr.value = erste < 0 ? 0 : erste
@@ -239,7 +242,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         </div>
       </section>
 
-      <section class="lek__seite lek__seite--kurz">
+      <section v-if="hatZusammenfassungen" class="lek__seite lek__seite--kurz">
         <div class="lek__art">Nachschlagen</div>
         <h2>Zusammenfassungen</h2>
         <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
@@ -273,15 +276,16 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
-        <div v-else-if="station.teile || station.beobachten || station.bauen" :key="`t${key}`" class="lek__aufgabe">
+        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" @fertig="teileFertig" />
           <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" @fertig="teileFertig" />
+          <ZuwachsStation v-else-if="station.zuwachs" ref="aufgabeRef" :daten="station.zuwachs" @fertig="teileFertig" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="ergebnis" class="lek__rueck" :class="ergebnis.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
             <span>{{ ergebnis.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
-            <button v-if="station.beobachten || station.bauen" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
+            <button v-if="station.beobachten || station.bauen || station.zuwachs" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
             <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
           </div>
         </div>

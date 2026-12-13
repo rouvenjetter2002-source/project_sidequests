@@ -18,6 +18,8 @@ export interface Station {
   beobachten?: Beobachten
   /** Station «Die nächste Figur bauen»: Hölzchen legen und Zahlfragen */
   bauen?: Bauen
+  /** Station «Was kommt dazu?»: neue Plättchen antippen, Zuwachs bestimmen und anwenden */
+  zuwachs?: Zuwachs
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -47,6 +49,20 @@ export interface Bauen {
   legenLob: string
   legenLoesung: string
   fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[] }[]
+  lob: string
+}
+export interface Zuwachs {
+  s: number
+  k: number
+  /** Nummer der grossen Figur, bei der die neuen Plättchen angetippt werden */
+  n: number
+  bildText: string
+  rede: string
+  auftrag: string
+  hinweise: string[]
+  tippLob: string
+  tippLoesung: string
+  fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
   lob: string
 }
 export interface Schritt {
@@ -469,6 +485,74 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
     fragen, lob,
   }
 }
+/* ---------- Station 3: Was kommt bei jeder Figur dazu? (Plättchen, Zuwachs) ---------- */
+export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Zuwachs {
+  const r = zufall(hash(`${kind}|zuwachs-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi, nLo, nHi] = niveau === 'leicht' ? [0, 3, 2, 5, 4, 4] : niveau === 'mittel' ? [1, 5, 3, 6, 5, 6] : [2, 6, 4, 7, 5, 5]
+  const vor = niveau === 'leicht' ? 1 : niveau === 'mittel' ? 3 : 4
+  let st: Streifen = { s: r.int(sLo, sHi), k: r.int(kLo, kHi) }
+  const n = r.int(nLo, nHi)
+  while (streifenAnzahl(st, n + vor) > 64) st = { ...st, k: st.k - 1 }
+  const A = (m: number) => streifenAnzahl(st, m)
+  const { k } = st
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const q1 = {
+    text: 'Wie viele Plättchen sind bei Figur ' + n + ' neu dazugekommen?', etikett: 'Neue Plättchen:', richtig: k,
+    fehler: sauber([
+      { antwort: String(A(n)), text: 'Das sind alle Plättchen der Figur. Gesucht sind nur die neuen.' },
+      { antwort: String(k + st.s), text: 'Die grauen Plättchen waren schon in Figur 1 da. Sie sind nicht neu.' },
+      { antwort: String(k + 1), text: 'Zähle die neuen Plättchen noch einmal.' },
+      { antwort: String(k - 1), text: 'Zähle die neuen Plättchen noch einmal.' },
+    ], k),
+    tipp: 'Vergleiche mit der Figur davor. Zähle nur die Plättchen, die dort noch nicht lagen.', hinweise: ['Wie viele Plättchen hat die neue Spalte?'],
+    danach: `Diese Zahl heisst Zuwachs: So viele Plättchen kommen bei jeder neuen Figur dazu. Hier ist der Zuwachs ${k}.`,
+  }
+  const fragen: Zuwachs['fragen'] = [q1]
+  let lob = ''
+  if (niveau === 'leicht') {
+    fragen.push({
+      text: `Figur ${n} hat ${A(n)} Plättchen. Wie viele Plättchen hat Figur ${n + 1}?`, etikett: 'Plättchen:', richtig: A(n + 1),
+      fehler: sauber([{ antwort: String(k), text: 'Das ist nur der Zuwachs. Figur ' + (n + 1) + ' hat die Plättchen von Figur ' + n + ' und noch den Zuwachs.' }, { antwort: String(A(n) + 1), text: `Es kommen nicht 1, sondern ${k} Plättchen dazu.` }, { antwort: String(A(n + 1) - k), text: `Das sind die Plättchen von Figur ${n}.` }], A(n + 1)),
+      tipp: 'Rechne die Plättchen der Figur plus den Zuwachs.', hinweise: ['Figur ' + (n + 1) + ' hat alle Plättchen von Figur ' + n + ', und es kommt noch etwas dazu.'],
+    })
+    lob = `Figur ${n + 1} hat ${A(n)} + ${k} = ${A(n + 1)} Plättchen.`
+  } else {
+    fragen.push({
+      text: `Figur ${n} hat ${A(n)} Plättchen. Wie viele Plättchen hat Figur ${n + vor}?`, etikett: 'Plättchen:', richtig: A(n + vor),
+      fehler: sauber([
+        { antwort: String(A(n) + k), text: `Das ist erst Figur ${n + 1}. Bis Figur ${n + vor} sind es ${vor} Schritte.` },
+        { antwort: String(k * vor), text: 'Das sind nur die dazukommenden Plättchen. Die Plättchen von Figur ' + n + ' fehlen noch.' },
+        { antwort: String(A(n) + vor), text: `Pro Schritt kommen ${k} Plättchen dazu, nicht 1.` },
+      ], A(n + vor)),
+      tipp: `Wie viele Schritte sind es von Figur ${n} bis Figur ${n + vor}, und wie viel kommt pro Schritt dazu?`,
+      hinweise: [`Von Figur ${n} bis Figur ${n + vor} sind es ${vor} Schritte.`],
+    })
+    lob = `Von Figur ${n} bis Figur ${n + vor} sind es ${vor} Schritte mit je ${k} Plättchen. Also ${A(n)} + ${vor} ⋅ ${k} = ${A(n + vor)}.`
+    if (niveau === 'schwer') {
+      fragen.push({
+        text: `Figur ${n + vor} hat ${A(n + vor)} Plättchen. Wie viele Plättchen hat Figur ${n - 2}?`, etikett: 'Plättchen:', richtig: A(n - 2),
+        fehler: sauber([
+          { antwort: String(A(n + vor) - k), text: `Das ist Figur ${n + vor - 1}. Es geht ${n + vor - (n - 2)} Schritte zurück.` },
+          { antwort: String(A(n - 1)), text: `Das ist Figur ${n - 1}. Es geht eine Figur weiter zurück.` },
+          { antwort: String(A(n + vor) + (n + vor - (n - 2)) * k), text: 'Du musst zurückrechnen, nicht vorwärts.' },
+        ], A(n - 2)),
+        tipp: `Gehe von Figur ${n + vor} aus zurück. Bei jedem Schritt nimmst du den Zuwachs weg.`, hinweise: [`Wie viele Schritte sind es von Figur ${n + vor} zurück zu Figur ${n - 2}?`],
+      })
+      lob += ` Rückwärts ziehst du den Zuwachs ab: Figur ${n - 2} hat ${A(n - 2)} Plättchen.`
+    }
+  }
+  return {
+    s: st.s, k, n,
+    bildText: `Figur ${n - 1} und Figur ${n} aus Plättchen`,
+    rede: `Jetzt geht es um Plättchen. Oben siehst du Figur ${n - 1}, darunter Figur ${n}.`,
+    auftrag: `Vergleiche die beiden Figuren. Tippe alle Plättchen von Figur ${n} an, die neu dazugekommen sind.`,
+    hinweise: [`Welche Plättchen liegen schon bei Figur ${n - 1}?`, 'Die grauen Plättchen waren von Anfang an da. Sie sind nie neu.'],
+    tippLob: 'Genau. Das sind die neuen Plättchen.',
+    tippLoesung: `So sieht es aus: Die neuen Plättchen stehen in der letzten Spalte (hier ${k}). Die anderen waren schon bei Figur ${n - 1} da.`,
+    fragen, lob,
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -481,6 +565,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
   return [
     { id: 'b1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: niveau === 'leicht' ? station1Beobachten(kind, b1) : station1Schwerer(kind, b1, niveau) },
     { id: 'b2', titel: 'Die nächste Figur bauen', lernziel: 'tv-1-1', bauen: station2Bauen(kind, b2, niveau) },
+    { id: 'b3', titel: 'Was kommt dazu?', lernziel: 'tv-1-1', zuwachs: station3Zuwachs(kind, seeds.b3 ?? 1, niveau) },
   ]
 }
 
@@ -491,13 +576,12 @@ export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?:
   return l
 }
 
-/** Lektion 1 in jedem Niveau. Mittel und schwer bestehen vorerst nur aus den zwei neuen Stationen von Schritt 1. */
-export function lektion1Niveau(niveau: NiveauL1, kind: string, samen = 1, platz?: number, klasse?: string, seeds: Seeds = {}): Schritt[] {
-  if (niveau === 'leicht') return lektion1Leicht(kind, samen, platz, klasse, seeds)
+/** Lektion 1 in jedem Niveau: Bisher gibt es nur Schritt 1 mit den neuen Stationen. Alles andere kommt Schritt für Schritt dazu. */
+export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _platz?: number, _klasse?: string, seeds: Seeds = {}): Schritt[] {
   return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }]
 }
 
-/** Nur die zwei neuen Stationen (Vorschau im Lehrer-Hub) */
+/** Nur die neuen Stationen (Vorschau im Lehrer-Hub) */
 export function vorschauSchritt1(kind: string, niveau: NiveauL1 = 'leicht', seeds: Seeds = {}): Schritt[] {
   return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }]
 }
