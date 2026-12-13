@@ -7,6 +7,7 @@ import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFeh
 import { figurUmfangAufgaben, figurFlaecheAufgaben, figurRaumAufgaben, figurWertAufgaben } from './vorlagenFigur5'
 import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, formelFehlerAufgaben } from './vorlagenFormel5'
 import { folgenFibonacciAufgaben, folgenTreppeAufgaben, folgenUnterscheidenAufgaben, folgenPruefenAufgaben } from './vorlagenFolgen6'
+import { beweisUebersetzenAufgaben, beweisErgebnisAufgaben, beweisTeilbarAufgaben, beweisPruefenAufgaben } from './vorlagenBeweis7'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
@@ -87,6 +88,10 @@ const pools: [string, Aufgabe[]][] = [
   ['folgen-treppe', folgenTreppeAufgaben('m6', 6)],
   ['folgen-unterscheiden', folgenUnterscheidenAufgaben('m6', 6)],
   ['folgen-pruefen', folgenPruefenAufgaben('m6', 6)],
+  ['beweis-uebersetzen', beweisUebersetzenAufgaben('m6', 7)],
+  ['beweis-ergebnis', beweisErgebnisAufgaben('m6', 7)],
+  ['beweis-teilbar', beweisTeilbarAufgaben('m6', 7)],
+  ['beweis-pruefen', beweisPruefenAufgaben('m6', 7)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

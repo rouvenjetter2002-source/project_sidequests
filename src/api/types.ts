@@ -523,6 +523,11 @@ export interface ErklaerungsFormelMitmach {
   v: number
 }
 
+export interface ErklaerungsBeweisMitmach {
+  /** Wählt Buchstabe und Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsBesondereFolgenMitmach {
   /** Wählt die Zahlen (pro Kind anders) */
   v: number
@@ -773,6 +778,8 @@ export interface Erklaerung {
   flaechenTermMitmach?: ErklaerungsFlaechenTermMitmach
   /** Mitmach-Erklärung: Besondere Folgen (Lernziel 6.5) */
   besondereFolgenMitmach?: ErklaerungsBesondereFolgenMitmach
+  /** Mitmach-Erklärung: Mit einem Term zeigen, dass etwas immer stimmt (Lernziel 7.1) */
+  beweisMitmach?: ErklaerungsBeweisMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
