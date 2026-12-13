@@ -370,7 +370,7 @@ function speichern() {
   height: var(--hoehe-bedienelement-klein);
   margin-bottom: calc((var(--hoehe-bedienelement) - var(--hoehe-bedienelement-klein)) / 2);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   cursor: pointer;

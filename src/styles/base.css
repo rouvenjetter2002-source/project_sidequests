@@ -66,6 +66,61 @@ textarea {
   color: inherit;
 }
 
+/* Einheitlich im ganzen Programm: Knöpfe, Felder und Filter haben dieselbe Ecke (--radius-klein) und Höhe;
+   Karten --radius-gross; ganz rund sind nur Schildchen, Figuren und Schalter. */
+
+/* Auswahlfelder sehen überall gleich aus. Der Pfeil besteht aus zwei Farbverläufen (nichts wird nachgeladen). */
+select {
+  max-width: 100%;
+  min-height: var(--hoehe-bedienelement);
+  padding: 0 calc(var(--abstand-3) * 2 + 10px) 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-klein);
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--farbe-text-leise) 50%) right calc(var(--abstand-3) + 5px) center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--farbe-text-leise) 50%, transparent 50%) right var(--abstand-3) center / 5px 5px no-repeat,
+    var(--farbe-seite);
+  cursor: pointer;
+}
+
+select:hover:not(:disabled) {
+  border-color: var(--farbe-text-leise);
+}
+
+select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+option {
+  background: var(--farbe-flaeche);
+  color: var(--farbe-text);
+}
+
+/* Schülerseiten: ganze Seite ohne Inhalt («Hier gibt es noch keine Aufgaben», «Fach nicht gefunden») – überall gleich, mittig */
+.leer-seite {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-4);
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--abstand-6) var(--abstand-4);
+  text-align: center;
+}
+
+.leer-seite h1,
+.leer-seite p {
+  margin: 0;
+}
+
+.leer-seite p {
+  color: var(--farbe-text-leise);
+  font-size: var(--text-gross);
+}
+
 :focus-visible {
   outline: var(--fokus-rahmen);
   outline-offset: var(--fokus-abstand);

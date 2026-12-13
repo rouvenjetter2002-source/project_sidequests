@@ -44,7 +44,7 @@ const aktiv = defineModel<string>({ required: true })
   min-height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-4);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: transparent;
   color: var(--farbe-text-leise);
   font-weight: var(--gewicht-halbfett);

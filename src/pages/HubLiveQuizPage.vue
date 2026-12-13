@@ -709,21 +709,6 @@ watch(
   padding: 0;
 }
 
-.auswahl {
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-flaeche);
-  color: var(--farbe-text);
-  font: inherit;
-}
-
-.auswahl:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
-}
-
 .knoepfe {
   display: flex;
   gap: var(--abstand-2);

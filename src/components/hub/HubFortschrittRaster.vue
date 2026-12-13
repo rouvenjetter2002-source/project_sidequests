@@ -467,7 +467,7 @@ function tippWeg() {
   gap: var(--abstand-1);
   padding: var(--abstand-1) var(--abstand-3);
   border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: var(--farbe-feld);
   color: var(--farbe-text-leise);
   font: inherit;

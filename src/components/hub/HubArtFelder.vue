@@ -418,21 +418,6 @@ function stelleSetzen(e: MouseEvent) {
   font-size: var(--text-klein);
 }
 
-.wahl__feld {
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-2);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius);
-  background: var(--farbe-feld);
-  color: var(--farbe-text);
-  font: inherit;
-}
-
-.wahl__feld:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
-}
-
 .rund {
   display: inline-flex;
   flex: none;
@@ -442,7 +427,7 @@ function stelleSetzen(e: MouseEvent) {
   height: var(--hoehe-bedienelement-klein);
   margin-bottom: calc((var(--hoehe-bedienelement) - var(--hoehe-bedienelement-klein)) / 2);
   border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
+  border-radius: var(--radius-klein);
   background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   cursor: pointer;

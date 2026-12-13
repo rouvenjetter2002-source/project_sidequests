@@ -141,7 +141,7 @@ function mathName(name: string): string {
       <span class="ap-text"><b>Fortschritt</b><small>Das kannst du schon</small></span>
     </button>
   </AuswahlPopup>
-  <div v-else-if="geladen && !fach" class="fehlt">
+  <div v-else-if="geladen && !fach" class="leer-seite">
     <h1>Fach nicht gefunden</h1>
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: 'Nicht gefunden' }]" />
   </div>

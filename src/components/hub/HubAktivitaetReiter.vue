@@ -354,9 +354,8 @@ input:focus-visible {
   font-size: var(--text-klein);
 }
 
-select,
 input[type='date'] {
-  min-height: var(--hoehe-bedienelement-klein);
+  min-height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-2);
   border: var(--linie-duenn) solid var(--farbe-rand);
   border-radius: var(--radius-klein);

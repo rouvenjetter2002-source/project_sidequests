@@ -76,7 +76,7 @@ onBeforeUnmount(() => {
   border: 2px solid var(--thema-rand); border-radius: var(--radius-kachel); color: var(--farbe-text-hell); font-family: inherit; text-align: left; cursor: pointer;
   background: rgba(255, 255, 255, 0.05); transition: border-color 0.18s ease, background 0.18s ease;
 }
-.ap-zeile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--k1); }
+.ap-zeile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .ap-zeile:hover, .ap-zeile:focus-visible { background: rgba(255, 255, 255, 0.1); border-color: color-mix(in srgb, var(--k1) 55%, transparent); outline: none; }
 .ap-sym { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--k1) 22%, transparent); color: var(--k1); }
 .ap-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }

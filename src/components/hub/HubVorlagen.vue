@@ -119,16 +119,6 @@ p {
   font-weight: var(--gewicht-halbfett);
 }
 
-select {
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-feld);
-  color: var(--farbe-text);
-  font: inherit;
-}
-
 .liste {
   max-height: 40vh;
   margin: 0;
