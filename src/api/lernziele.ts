@@ -90,7 +90,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-6-5', stufe: 6, name: 'Besondere Folgen untersuchen, zum Beispiel die Fibonacci-Folge und Folgen aus Einheitsquadraten', vorlagen: ['folgen-fibonacci', 'folgen-treppe', 'folgen-unterscheiden', 'folgen-pruefen'] },
   { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: ['beweis-uebersetzen', 'beweis-ergebnis', 'beweis-teilbar', 'beweis-pruefen'] },
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: [] },
-  { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: [] },
+  { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: ['wuerfel-folge', 'hochzahl-einsetzen', 'hochzahl-term', 'hochzahl-vergleich'] },
   { id: 'tv-7-4', stufe: 7, name: 'Terme mit Brüchen vereinfachen', vorlagen: [] },
   { id: 'tv-7-5', stufe: 7, name: 'Terme mit Potenzen verstehen und umformen', vorlagen: [] },
   { id: 'tv-7-6', stufe: 7, name: 'Eine Formel nach einer Grösse auflösen', vorlagen: [] },

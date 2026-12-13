@@ -714,11 +714,11 @@ function nurZiffernZahl(e: Event) {
 }
 
 /** Taste «n²»: schreibt das Hoch-2-Zeichen ins Feld (auf Tastaturen gibt es es meist nicht) */
-function setzeHoch2(e: Event) {
+function setzeHoch2(e: Event, z = '²') {
   const btn = e.currentTarget as HTMLElement
   const el = btn.parentElement?.querySelector('input') as HTMLInputElement | null
   if (!el) return
-  const t = bereinigeTermFeld(el.value + '²').slice(0, 10)
+  const t = bereinigeTermFeld(el.value + z).slice(0, 10)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -1507,7 +1507,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? 10 : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6'" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2">n²</button>
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6'" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
+          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
