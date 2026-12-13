@@ -25,6 +25,15 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
   - **Rechtschreibung und Grammatik.** Gross-/Kleinschreibung der Hauptwörter, Artikel (der Einzeleintritt, das Abo), Genus (er/es), Fälle (bei 9 Besuchen). Jede Frage laut lesen, als stünde sie auf dem Blatt eines Kindes.
   - **Automatische Tests müssen grün sein:** `src/api/qualitaet.test.ts` (Sprachregeln und Aufbau für alle Aufgaben) und für Rechenaufgaben ein Test, der die Lösungen aus den Zahlen neu nachrechnet (Vorbild: `src/api/situationen.test.ts`). Neue Vorlagen kommen auch in `src/api/hinweise.test.ts` (Liste `pools`).
   - **Die Prüfseite** (`/lehrperson/testen/pruefen`) zeigt alle Aufgaben eines Typs zum Durchlesen. Nach dem Bauen kurz selbst durchsehen.
+- **Abmachung für jede neue Aufgaben-Gruppe (immer, ohne dass die Lehrperson es verlangen muss):**
+  1. **Jede Vorlage hat alle drei Schwierigkeiten** (leicht, mittel, schwer). Nie nur leichte Aufgaben.
+  2. **Genug verschiedene Aufgaben:** pro Vorlage und Schwierigkeit mindestens 12, pro Kind gewürfelt.
+  3. **Nicht nur Auswahl:** zu jedem Lernziel gibt es auch Eingabe-Aufgaben (Zahl oder Term eintippen), je schwerer, desto mehr.
+  4. **Bilder nur, wo sie helfen:** leicht darf ein Bild haben, mittel und schwer keines (ausser das Bild ist der Kern der Aufgabe). Ein Bild darf nie verwirren oder die Antwort verraten.
+  5. **Erklärungen sind zum Mitmachen:** in jeder Karte tippt das Kind selbst etwas ein, nicht nur «Weiter». Zwei Versuche (1. Fehler = Tipp mit den Zahlen der Aufgabe, 2. = Lösung), animiert, die Zeichnung springt nicht.
+  6. **Der Sinn kommt zuerst:** Vor dem Bauen klären, was das Kind wirklich lernt und ob eine Lehrperson es so erklären würde. Ist der Sinn unklar, nicht bauen, sondern etwas anderes vorschlagen.
+  7. **Selbst prüfen vor der Abgabe:** Fragen als Kind lesen (Sachlichkeit, Rechtschreibung, Frage und Antworten passen zusammen), Tests grün, Lösungen neu nachrechnen, Erklärung am Computer und Handy durchklicken, Prüfseite durchsehen (auch schwere Aufgaben).
+  8. **Die Lehrperson soll keine Mängel melden müssen,** die selbst hätten auffallen können (zu wenig Aufgaben, fehlende Schwierigkeiten, nur Klicken).
 - **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
 
 ## Leicht-Lektionen (Niveau «leicht», für C-Schüler)
