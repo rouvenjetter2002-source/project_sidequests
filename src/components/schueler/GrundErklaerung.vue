@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import MitmachNavigation from './MitmachNavigation.vue'
+import MitmachZahl from './MitmachZahl.vue'
+import MitmachAuswahl from './MitmachAuswahl.vue'
 import type { GrundMitmach } from '../../api/types'
 
 const props = defineProps<{ daten: GrundMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 const { a, b, art, original, schon, rechnung, farbe } = props.daten
+const optionen = ['+', '−', '·', ':']
 const zeichen = { plus: '+', minus: '−', mal: '·', geteilt: ':' }[art]
 const gruppen = art === 'mal' || art === 'geteilt'
 const ergebnis = { plus: a + b, minus: a - b, mal: a * b, geteilt: b }[art]
@@ -167,30 +171,21 @@ function fliegen(el: Element) {
             {{ art === 'mal' ? 'Schachteln gefüllt' : art === 'geteilt' ? 'pro Schachtel verteilt' : art === 'minus' ? 'weggenommen' : 'dazugelegt' }}</span>
           <span v-else-if="schon">Goldener Rand = neu</span>
         </div>
-        <div v-if="vorschau" class="wahl">
-          <button class="pruefen zeichen" v-for="z in ['+', '−', '·', ':']" :key="z" :disabled="fertig" :class="{ korrekt: fertig && z === zeichen }" @click="pruefen(z)">{{ z }}</button>
-        </div>
-        <form v-else-if="schritt !== 2" class="antwortzeile" @submit.prevent="pruefen(eingabe)">
-          <input class="eingabe" :class="{ 'eingabe--ok': fertig && fehler < 2, 'eingabe--loesung': fehler === 2 }" v-model="eingabe" aria-label="Deine Antwort" inputmode="numeric" maxlength="2" pattern="[0-9]+" :disabled="fertig" />
-          <button type="submit" class="pruefen" :disabled="fertig || !eingabe">Prüfen</button>
-        </form>
+        <MitmachAuswahl v-if="vorschau" class="rechenzeichen" :optionen="optionen" :richtig="optionen.indexOf(zeichen)"
+          :geloest="fertig" @wahl="pruefen(optionen[$event])" />
+        <MitmachZahl v-else-if="schritt !== 2" v-model="eingabe"
+          :ergebnis="!fertig ? 'offen' : fehler === 2 ? 'loesung' : 'richtig'" @pruefen="pruefen(eingabe)" />
       </div>
     </div>
-    <footer class="mg__fuss">
-      <button v-if="schritt > 1" type="button" class="zurueck" @click="wechseln(schritt - 1)">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-        Zurück
-      </button>
-      <button type="button" class="weiter" :class="{ 'weiter--frei': frei }" :disabled="!frei" @click="wechseln(schritt + 1)">
-        <svg v-if="frei" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        {{ schritt === 3 ? 'Verstanden' : 'Weiter' }}
-      </button>
-    </footer>
+    <MitmachNavigation :zurueck-moeglich="schritt > 1" :letzte="schritt === 3" :geschafft="frei"
+      @zurueck="wechseln(schritt - 1)" @weiter="wechseln(schritt + 1)" />
   </section>
 </template>
 
-<style scoped src="./MitmachKarte.css"></style>
+<style scoped src="./MitmachKarte.css">@media (max-width: 350px) {
+  .rechenzeichen { display: grid; grid-template-columns: repeat(2, max-content); }
+}
+</style>
 <style scoped>
 .grund { font-family: var(--schrift); color: var(--aufg-frage-text); }
 .grund .mg__karte { min-height: var(--hoehe-held); }
@@ -199,12 +194,7 @@ function fliegen(el: Element) {
 .ok { color: var(--aufg-richtig); }
 .rechnung { font-size: var(--text-aufg-frage); line-height: 1.2; letter-spacing: var(--abstand-code); }
 .gesamt { font-size: var(--text-abschnitt); }
-.wahl, .felder, .boxen, .quelle, .brett { display: flex; align-items: center; justify-content: center; gap: var(--abstand-4); }
-.zeichen { width: var(--hoehe-aufg-antwort); padding: 0; font-size: var(--text-seite); }
-.zeichen:disabled:not(.korrekt) { opacity: .35; }
-.zeichen.korrekt { background: var(--aufg-richtig); box-shadow: 0 var(--abstand-1) var(--aufg-richtig-rand); }
-.pruefen:disabled { cursor: default; }
-.pruefen:enabled:hover { filter: brightness(1.1); }
+.felder, .boxen, .quelle, .brett { display: flex; align-items: center; justify-content: center; gap: var(--abstand-4); }
 .brett { width: 100%; flex-direction: column; --punkt: var(--text-seite); --luecke: var(--abstand-2); }
 .feld, .box { display: grid; justify-content: center; align-content: center; gap: var(--luecke); }
 .feld { grid-template-columns: repeat(7, auto); }
@@ -239,15 +229,13 @@ i { display: block; position: relative; width: var(--punkt); aspect-ratio: 1; bo
 @media (max-width: 760px) {
   .grund .mg__karte { min-height: 0; }
   .grund .mg__buehne { padding-bottom: var(--abstand-2); gap: var(--abstand-4); }
-  .wahl { gap: var(--abstand-2); }
-  .zeichen { width: min(17vw, var(--hoehe-kopf-handy)); font-size: var(--text-kachel); }
   .brett { --punkt: min(8vw, var(--text-kachel)); --luecke: var(--abstand-1); }
   .felder { --punkt: min(6vw, var(--text-kachel)); gap: var(--abstand-2); }
   .boxen { --punkt: min(5.5vw, var(--abstand-5)); gap: var(--abstand-2); }
   .box { padding: var(--abstand-2); min-height: calc(var(--punkt) * 2 + var(--luecke) + 2 * var(--abstand-2) + 2 * var(--linie-aktiv)); }
   .rechnung { font-size: var(--text-seite); }
-  .eingabe { width: 2em; }
-  .mg__fuss { gap: var(--abstand-2); }
-  .zurueck, .weiter, .pruefen:not(.zeichen) { padding-inline: var(--abstand-3); }
+}
+@media (max-width: 350px) {
+  .rechenzeichen { display: grid; grid-template-columns: repeat(2, max-content); }
 }
 </style>

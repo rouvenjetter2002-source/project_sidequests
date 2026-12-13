@@ -4,6 +4,8 @@
    Karte 2: Eine Gruppe nehmen und ihre Dinge zählen: der Zähler ist 1.
    Karte 3: Mini-Frage mit anderen Dingen (zwei Versuche). «Weiter» geht erst, wenn die Karte gelöst ist. */
 import { computed, nextTick, ref } from 'vue'
+import MitmachNavigation from './MitmachNavigation.vue'
+import MitmachZahl from './MitmachZahl.vue'
 import type { ErklaerungsMengeMitmach } from '../../api'
 
 const props = defineProps<{ daten: ErklaerungsMengeMitmach; ohneSperre?: boolean }>()
@@ -90,7 +92,6 @@ function taste(e: KeyboardEvent, aktion: () => void) {
   }
 }
 
-const ziffern = (t: string) => t.replace(/[^0-9]/g, '').slice(0, 2)
 function pruefen() {
   if (ergebnis.value !== 'offen') return
   if (eingabe.value === '') {
@@ -221,25 +222,12 @@ function dingZahl(g: number, i: number): number | null {
           <span class="etikett etikett--oben" :class="{ 'etikett--aus': oben === null }">Zähler</span>
           <span class="etikett etikett--unten" :class="{ 'etikett--aus': unten === null }">Nenner</span>
         </div>
-        <div v-else class="antwortzeile">
-          <input v-model="eingabe" class="eingabe" inputmode="numeric" autocomplete="off" maxlength="2" aria-label="Antwort" :disabled="zeigeLoesung" :class="{ 'eingabe--ok': ergebnis === 'richtig', 'eingabe--loesung': ergebnis === 'loesung' }" @input="eingabe = ziffern(eingabe)" @keydown.enter.prevent="pruefen" />
-          <button v-if="!zeigeLoesung" type="button" class="pruefen" @click="pruefen">Prüfen</button>
-        </div>
+        <MitmachZahl v-else v-model="eingabe" :ergebnis="ergebnis" @pruefen="pruefen" />
       </div>
     </div>
 
-    <div class="mg__fuss">
-      <button v-if="schritt > 0" type="button" class="zurueck" @click="zurueck">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-        Zurück
-      </button>
-      <span v-if="!geschafft" class="mg__sperre">{{ aufforderung }}</span>
-      <button type="button" class="weiter" :class="{ 'weiter--frei': geschafft }" :disabled="!geschafft" @click="weiter">
-        <svg v-if="geschafft" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-        {{ schritt === ANZAHL - 1 ? 'Verstanden' : 'Weiter' }}
-      </button>
-    </div>
+    <MitmachNavigation :zurueck-moeglich="schritt > 0" :letzte="schritt === ANZAHL - 1"
+      :geschafft="geschafft" :aufforderung="aufforderung" @zurueck="zurueck" @weiter="weiter" />
   </div>
 </template>
 
