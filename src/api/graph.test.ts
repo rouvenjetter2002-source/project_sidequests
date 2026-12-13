@@ -47,3 +47,19 @@ describe('Welche Angabe passt nicht? (tv-3-4)', () => {
     }
   })
 })
+
+import { graphWeiterAufgaben } from './vorlagen'
+describe('Graph weiterdenken (tv-3-4)', () => {
+  const liste = graphWeiterAufgaben('m6', 3)
+  it('Lernziel, genug Aufgaben, Bild mit 3 Punkten, Werte stimmen', () => {
+    expect(lernzielVon('graph-weiter')?.id).toBe('tv-3-4')
+    expect(liste.length).toBeGreaterThanOrEqual(30)
+    expect(new Set(liste.map((a) => a.id)).size).toBe(liste.length)
+    for (const a of liste) {
+      expect(a.frage.length, a.id).toBeLessThanOrEqual(90)
+      expect(a.bild?.svg?.match(/<circle/g)?.length, a.id).toBe(3)
+      expect(a.zahl!.wert, a.id).toBeLessThanOrEqual(99)
+      expect((a.zahl!.fehler ?? []).every((f) => f.wert !== a.zahl!.wert && f.wert > 0), a.id).toBe(true)
+    }
+  })
+})

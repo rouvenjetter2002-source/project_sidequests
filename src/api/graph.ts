@@ -13,7 +13,7 @@ export const graphWert = (f: GraphFolge, n: number) => f.a * n + f.b
 export const graphHoehe = (folgen: GraphFolge[]) => Math.max(10, Math.ceil(Math.max(...folgen.map((f) => graphWert(f, GRAPH_FIGUREN))) / 5) * 5)
 
 /** Der Graph als SVG-Text (wird nur als Bild angezeigt). Farben fest, weil das Bild eine eigene Datei ist. */
-export function graphSvg(f: GraphFolge, ymax: number): string {
+export function graphSvg(f: GraphFolge, ymax: number, punkte: number = GRAPH_FIGUREN): string {
   const links = 40, oben = 28, breite = 34, unten = 172
   const px = (x: number) => links + x * breite
   const py = (y: number) => unten - (y * (unten - oben)) / ymax
@@ -24,7 +24,7 @@ export function graphSvg(f: GraphFolge, ymax: number): string {
   for (let y = 5; y <= ymax; y += 5) teile.push(`<text x="${links - 7}" y="${(py(y) + 4.5).toFixed(1)}" font-size="13" font-weight="700" text-anchor="end" fill="#26324a" font-family="sans-serif">${y}</text>`)
   teile.push(`<text x="${px(GRAPH_FIGUREN) + 2}" y="${unten + 34}" font-size="12" font-weight="700" text-anchor="end" fill="#5a6680" font-family="sans-serif">Figur</text>`)
   teile.push(`<text x="6" y="${oben - 14}" font-size="12" font-weight="700" text-anchor="start" fill="#5a6680" font-family="sans-serif">Hölzchen</text>`)
-  for (let x = 1; x <= GRAPH_FIGUREN; x++) teile.push(`<circle cx="${px(x)}" cy="${py(graphWert(f, x)).toFixed(1)}" r="6.5" fill="#f5a524" stroke="#26324a" stroke-width="2.2"/>`)
+  for (let x = 1; x <= punkte; x++) teile.push(`<circle cx="${px(x)}" cy="${py(graphWert(f, x)).toFixed(1)}" r="6.5" fill="#f5a524" stroke="#26324a" stroke-width="2.2"/>`)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 214" width="480" height="428" shape-rendering="geometricPrecision">${teile.join('')}</svg>`
 }
 

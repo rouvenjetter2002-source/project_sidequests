@@ -8505,3 +8505,48 @@ export function angabePasstNichtAufgaben(themaId: string, stufe: Stufe): Aufgabe
   }
   return ergebnis
 }
+
+/**
+ * Vorlage «Graph weiterdenken» (Level 3, Lernziel 3.4, Eingabe).
+ * Der Graph zeigt die Punkte der Figuren 1 bis 3. Gesucht ist die Hölzchenzahl einer weiter entfernten Figur.
+ */
+export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const erkl = (v: number): Aufgabe['erklaerung'] => {
+    const f: HoelzchenForm[] = ['quadrate', 'dreiecke', 'zickzack']
+    return { ...hoelzchenErklaerung(f[v % 3]), graphMitmach: { form: f[v % 3], frage: { a: 2 + (v % 3), b: 1 + ((v + 1) % 3), v } } }
+  }
+  let v = 0
+  for (const [schw, ns] of [[2, [6, 7]], [3, [9, 10, 12]]] as [Schwierigkeit, number[]][]) {
+    for (const a of [2, 3, 4]) for (const b of [1, 2, 3]) for (const n of ns) {
+      v++
+      const f = { a, b }
+      const y3 = a * 3 + b
+      const wert = a * n + b
+      const schritte = n - 3
+      const hoehe = graphHoehe([f])
+      const aufgabe = schwerZahl({
+        id: `graph-weiter-${schw}-${a}-${b}-${n}`, vorlage: 'graph-weiter', schw, themaId, stufe,
+        frage: `Der Graph zeigt 3 Punkte. Wie viele Hölzchen hat Figur ${n}?`,
+        etikett: `Figur ${n}:`,
+        wert,
+        fehler: [
+          { wert: a * n, text: 'Der Graph beginnt nicht bei null. Lies ab, wie viele Hölzchen Figur 1 hat.' },
+          { wert: y3 + schritte, text: 'Die Punkte steigen nicht um 1. Lies ab, um wie viel sie von Punkt zu Punkt steigen.' },
+          { wert: wert + a, text: `Zähle die Sprünge von Figur 3 bis Figur ${n} noch einmal.` },
+          { wert: wert - a, text: `Zähle die Sprünge von Figur 3 bis Figur ${n} noch einmal.` },
+        ],
+        weg: `${y3} + ${schritte} ⋅ ${a} = ${wert}.`,
+        hinweise: [
+          'Wie viele Hölzchen kommen von Punkt zu Punkt dazu?',
+          `Von Figur 3 bis Figur ${n} sind es ${schritte} Sprünge. Bei jedem kommen gleich viele Hölzchen dazu.`,
+          `Rechne ${schritte} ⋅ ${a}.`,
+        ],
+        erklaerung: erkl(v),
+      })
+      aufgabe.bild = { svg: graphSvg(f, hoehe, 3), alt: `Punkte auf einem Gitter. Figur 1 liegt bei ${a + b}, Figur 3 bei ${y3}. Es steigt bei jeder Figur gleich viel.` }
+      ergebnis.push(aufgabe)
+    }
+  }
+  return ergebnis
+}
