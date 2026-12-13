@@ -1592,15 +1592,17 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
 
-      <!-- Erklärung nach einer falschen Antwort -->
-      <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
-        <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }" @mousedown="knopfOhneFokusWechsel">
-          <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-          <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
+      <!-- Erklärung nach einer falschen Antwort. Im body, damit die untere Menüleiste (Handy) sie nicht überdeckt und Tipps nicht auf die Seite dahinter fallen. -->
+      <Teleport to="body">
+        <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
+          <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }" @mousedown="knopfOhneFokusWechsel">
+            <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
+          </div>
         </div>
-      </div>
+      </Teleport>
     </section>
 
     <!-- Ende des Duells -->
@@ -2079,7 +2081,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .schleier {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  height: 100dvh;
+  z-index: 1000;
   display: flex;
   align-items: safe center;
   justify-content: center;
@@ -2357,7 +2360,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .knopf { width: 100%; height: 58px; font-size: 21px; }
   .knopf--zweit { width: 100%; }
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
-  .schleier { padding: 16px; align-items: safe flex-end; }
+  .schleier { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); align-items: safe center; }
   .erklaerung { padding: 20px 18px; gap: 12px; }
   /* Ende der Runde */
   .karte--ende { padding: 22px 16px 20px; gap: 18px; }
