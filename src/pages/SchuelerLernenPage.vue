@@ -37,7 +37,7 @@ const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
 const vorschau = computed(() => route.query.vorschau === '1')
 /** Die Vorschau-Station wird bei jedem Öffnen neu gewürfelt */
 const vorschauSamen = ref(Math.floor(Math.random() * 1e9))
-const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, vorschauSamen.value) : lektion1Leicht(kind.value, samen.value, platz.value, klasse.value)))
+const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, vorschauSamen.value, niveau.value ?? 'leicht') : lektion1Leicht(kind.value, samen.value, platz.value, klasse.value)))
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
 

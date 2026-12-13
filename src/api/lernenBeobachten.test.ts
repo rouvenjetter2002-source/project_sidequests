@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten } from './lernenL1'
+import { station1Beobachten, station1Schwerer } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -28,4 +28,37 @@ describe('Station «Genau hinschauen»', () => {
     }
     expect(gesehen.size).toBeGreaterThan(60)
   })
+})
+
+describe('Station 1 für mittel und schwer', () => {
+  for (const niveau of ['mittel', 'schwer'] as const) {
+    it(`${niveau}: jede Aussage ist nachgerechnet richtig oder falsch markiert`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station1Schwerer(`kind${k % 5}`, 1 + k * 13, niveau)
+        const an = (n: number) => hoelzchenAnzahl(b.form, n)
+        const alle = Array.from({ length: 120 }, (_, i) => an(i + 1))
+        expect(b.aussagen).toHaveLength(niveau === 'schwer' ? 6 : 5)
+        const wahr = b.aussagen.filter((a) => a.richtig).length
+        expect(wahr >= 2 && wahr <= 4).toBe(true)
+        expect(new Set(b.aussagen.map((a) => a.text)).size).toBe(b.aussagen.length)
+        for (const a of b.aussagen) {
+          let m = /^Figur (\d+) hat (\d+) Hölzchen\.$/.exec(a.text)
+          if (m) expect(Number(m[2]) === an(Number(m[1]))).toBe(a.richtig)
+          m = /^Figur (\d+) hat (\d+) Hölzchen mehr als Figur (\d+)\.$/.exec(a.text)
+          if (m) expect(Number(m[2]) === an(Number(m[1])) - an(Number(m[3]))).toBe(a.richtig)
+          m = /^Von Figur (\d+) zu Figur (\d+) kommen (\d+) Hölzchen dazu\.$/.exec(a.text)
+          if (m) expect(Number(m[3]) === an(Number(m[2])) - an(Number(m[1]))).toBe(a.richtig)
+          m = /^Figur (\d+) hat doppelt so viele Hölzchen wie Figur (\d+)\.$/.exec(a.text)
+          if (m) expect(an(Number(m[1])) === 2 * an(Number(m[2]))).toBe(a.richtig)
+          m = /^Die Figur mit (\d+) Hölzchen ist Figur (\d+)\.$/.exec(a.text)
+          if (m) expect(an(Number(m[2])) === Number(m[1])).toBe(a.richtig)
+          m = /^Es gibt eine Figur mit (\d+) Hölzchen\.$/.exec(a.text)
+          if (m) expect(alle.includes(Number(m[1]))).toBe(a.richtig)
+        }
+        gesehen.add(b.aussagen.map((a) => a.text).sort().join('|'))
+      }
+      expect(gesehen.size).toBeGreaterThan(120)
+    })
+  }
 })

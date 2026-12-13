@@ -324,6 +324,70 @@ export function station1Beobachten(kind: string, samen = 1): Beobachten {
     loesung: `Richtig sind: ${aussagen.filter((x) => x.richtig).map((x) => `«${x.text}»`).join(' ')} Bei jeder neuen Figur kommen ${z} Hölzchen dazu.`,
   }
 }
-export function vorschauSchritt1(kind: string, samen = 1): Schritt[] {
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.'], stationen: [{ id: 'v1-1', titel: 'Genau hinschauen', lernziel: 'tv-1-1', beobachten: station1Beobachten(kind, samen) }] }]
+/* ---------- Station 1 für «mittel» und «schwer»: gleiche Idee, weiter entfernte Figuren, Rechnen und typische Denkfehler ---------- */
+function waehleAussagen(r: ReturnType<typeof zufall>, pool: Aussage[], gesamt: number, nWahrMin: number, nWahrMax: number): Aussage[] {
+  const eindeutig = pool.filter((x, i, l) => l.findIndex((y) => y.text === x.text) === i)
+  const w = r.mischen(eindeutig.filter((x) => x.richtig))
+  const f = r.mischen(eindeutig.filter((x) => !x.richtig))
+  const nW = Math.min(w.length, r.int(nWahrMin, nWahrMax), gesamt - 1)
+  const nF = Math.min(f.length, gesamt - nW)
+  return r.mischen([...w.slice(0, nW), ...f.slice(0, nF)])
+}
+export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' | 'schwer'): Beobachten {
+  const r = zufall(hash(`${kind}|beob-${niveau}|${samen}`))
+  const form = r.wahl(LEICHTE_FORMEN)
+  const z = hoelzchenZuwachs(form)
+  const anz = (n: number) => hoelzchenAnzahl(form, n)
+  const ja = 'Doch, das stimmt.'
+  const pool: Aussage[] = []
+  const stimmt = (text: string, wahr: boolean, warumFalsch: string) => pool.push({ text, richtig: wahr, warum: wahr ? ja : warumFalsch })
+  const schwer = niveau === 'schwer'
+  const [nLo, nHi] = schwer ? [12, 25] : [5, 10]
+  const n1 = r.int(nLo, nHi)
+  const n2 = r.int(nLo, nHi)
+  const n3 = r.int(nLo, nHi)
+  const k = r.int(2, 4)
+  const m = schwer ? r.int(15, 25) : r.int(6, 9)
+  const d = r.wahl([z, -z, 1].filter((x) => x !== 0))
+  /* Zahl einer entfernten Figur: stimmt oder weicht um einen typischen Fehler ab */
+  stimmt(`Figur ${n1} hat ${anz(n1)} Hölzchen.`, true, '')
+  stimmt(`Figur ${n2} hat ${anz(n2) + d} Hölzchen.`, false, `Figur ${n2} hat ${anz(n2)} Hölzchen. Von Figur zu Figur kommen ${z} dazu, auch bei weit entfernten Figuren.`)
+  stimmt(`Figur ${n3} hat ${n3 * z} Hölzchen.`, n3 * z === anz(n3), `Figur ${n3} hat ${anz(n3)} Hölzchen. «Figurnummer mal ${z}» vergisst das Startstück.`)
+  /* Unterschied zweier Figuren */
+  stimmt(`Figur ${m} hat ${(m - k) * z} Hölzchen mehr als Figur ${k}.`, true, '')
+  stimmt(`Figur ${m} hat ${(m - k) * z + z} Hölzchen mehr als Figur ${k}.`, false, `Zwischen Figur ${k} und Figur ${m} liegen ${m - k} Schritte mit je ${z} Hölzchen, das sind ${(m - k) * z}.`)
+  stimmt(`Von Figur ${k} zu Figur ${k + 3} kommen ${3 * z} Hölzchen dazu.`, true, '')
+  stimmt(`Von Figur ${k} zu Figur ${k + 3} kommen ${z + 3} Hölzchen dazu.`, 3 * z === z + 3, `Es sind 3 Schritte mit je ${z} Hölzchen, also ${3 * z}.`)
+  /* Doppelt so weit, doppelt so viele? Stimmt nur ohne Startstück */
+  const h = r.int(3, schwer ? 9 : 5)
+  stimmt(`Figur ${2 * h} hat doppelt so viele Hölzchen wie Figur ${h}.`, anz(2 * h) === 2 * anz(h), `Figur ${h} hat ${anz(h)} und Figur ${2 * h} hat ${anz(2 * h)} Hölzchen. Das ist nicht das Doppelte, denn der Anfang der Reihe zählt nur einmal.`)
+  if (schwer) {
+    /* Rückwärts: von der Hölzchenzahl auf die Figur schliessen */
+    const nb = r.int(10, 22)
+    stimmt(`Die Figur mit ${anz(nb)} Hölzchen ist Figur ${nb}.`, true, '')
+    stimmt(`Die Figur mit ${anz(nb)} Hölzchen ist Figur ${nb + 1}.`, false, `Figur ${nb + 1} hat ${anz(nb + 1)} Hölzchen. Figur ${nb} hat ${anz(nb)}.`)
+    const v = anz(nb) + 1
+    const gibt = Array.from({ length: 80 }, (_, i) => anz(i + 1)).includes(v)
+    stimmt(`Es gibt eine Figur mit ${v} Hölzchen.`, gibt, `Die Zahlen der Reihe wachsen in Schritten von ${z}. ${v} kommt darin nicht vor.`)
+  }
+  const aussagen = waehleAussagen(r, pool, schwer ? 6 : 5, 2, schwer ? 4 : 3)
+  const z0 = z
+  return {
+    form, bis: 4,
+    bildText: 'Figur 1 bis 4 aus Hölzchen',
+    rede: schwer
+      ? ['Hier siehst du die ersten Figuren einer Reihe.', 'Ein Kind hat Aussagen über diese Reihe aufgeschrieben, auch über Figuren, die du nicht siehst. Prüfe jede Aussage genau.']
+      : ['Hier siehst du die ersten vier Figuren einer Reihe.', 'Die Reihe geht weiter. Was passiert bei Figuren, die du nicht mehr siehst?'],
+    auftrag: 'Tippe alle Aussagen an, die stimmen.',
+    aussagen,
+    hinweise: schwer
+      ? ['Wie viele Hölzchen kommen von einer Figur zur nächsten dazu? Das gilt für die ganze Reihe.', 'Rechne von Figur 1 aus: Wie viele Schritte sind es bis zur gefragten Figur? Zähle bei jedem Schritt den Zuwachs dazu.']
+      : ['Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?', 'Rechne von einer Figur aus, die du siehst. Wie viele Schritte sind es bis zur gefragten Figur?'],
+    lob: `Genau. Bei jeder neuen Figur kommen ${z0} Hölzchen dazu. Damit kannst du jede Figur der Reihe berechnen.`,
+    loesung: `Richtig sind: ${aussagen.filter((x) => x.richtig).map((x) => `«${x.text}»`).join(' ')} Bei jeder neuen Figur kommen ${z0} Hölzchen dazu.`,
+  }
+}
+export function vorschauSchritt1(kind: string, samen = 1, niveau: 'leicht' | 'mittel' | 'schwer' = 'leicht'): Schritt[] {
+  const b = niveau === 'leicht' ? station1Beobachten(kind, samen) : station1Schwerer(kind, samen, niveau)
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.'], stationen: [{ id: 'v1-1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: b }] }]
 }

@@ -25,10 +25,10 @@ async function oeffne(id: string) {
 }
 
 /** Entwurf einer Lektionsstation ansehen (als Lehrperson, ohne zu speichern) */
-function oeffneVorschau() {
+function oeffneVorschau(niveau: 'leicht' | 'mittel' | 'schwer') {
   lehrpersonModus.value = true
   testSchuelerId.value = '8'
-  router.push('/schueler/lernen/m6-1-figurenfolgen-terme/leicht?vorschau=1')
+  router.push(`/schueler/lernen/m6-1-figurenfolgen-terme/${niveau}?vorschau=1`)
 }
 
 const zurueckgesetzt = ref(false)
@@ -65,10 +65,10 @@ async function verlaufZuruecksetzen() {
         <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/pruefen')" />
       </article>
 
-      <article class="kachel">
-        <h2 class="kachel__titel">Lektion 1, Station 1 (Vorschau)</h2>
-        <p class="kachel__text">Die Station «Genau hinschauen» aus dem Entwurf: Die Lehrperson spricht, die Figuren erscheinen, dann tippst du die richtigen Aussagen an. Nach dem Öffnen auf die Kachel «Vorschau: Schritt 1» klicken.</p>
-        <AppButton text="Öffnen" variante="primaer" @click="oeffneVorschau" />
+      <article v-for="n in (['leicht', 'mittel', 'schwer'] as const)" :key="n" class="kachel">
+        <h2 class="kachel__titel">Lektion 1, Station 1 ({{ n }})</h2>
+        <p class="kachel__text">Die Station «Was verändert sich?» im Niveau «{{ n }}». Bei jedem Öffnen kommt eine neue Aufgabe.</p>
+        <AppButton text="Öffnen" variante="primaer" @click="oeffneVorschau(n)" />
       </article>
     </div>
 
