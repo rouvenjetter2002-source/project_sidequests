@@ -3,6 +3,7 @@
   dazu pro Kind: online, letzte Tätigkeit und was es heute gemacht hat.
   Gebraucht im Reiter «Aktivität», auf der Kinderseite und im Coins-Fenster.
 */
+import { gegenstandText } from './garderobe'
 import { supabase } from './supabase'
 import { LEKTIONEN } from './lektionen'
 import { LERNZIELE } from './lernziele'
@@ -198,7 +199,7 @@ export function aktivitaetText(e: AktivitaetEintrag, themen: Map<string, string>
       const b = e.betrag ?? 0
       const wert = `${b > 0 ? '+' : b < 0 ? '−' : ''}${Math.abs(b)}`
       const ton: AktivitaetTon = b >= 0 ? 'plus' : 'minus'
-      if (e.grund === 'kauf') return { symbol: 'shop', text: e.bemerkung ? `Shop: ${e.bemerkung}` : 'Im Shop gekauft', wert, ton }
+      if (e.grund === 'kauf') return { symbol: 'shop', text: gegenstandText(e.bemerkung) ?? 'Im Shop gekauft', wert, ton }
       if (e.grund === 'hinweis') return { symbol: 'coins', text: 'Hinweis gekauft', wert, ton }
       if (e.grund === 'lehrperson') return { symbol: 'coins', text: b >= 0 ? 'Coins von dir bekommen' : 'Coins von dir abgezogen', wert, ton }
       return { symbol: 'coins', text: 'Coins für gelöste Aufgaben', wert, ton }

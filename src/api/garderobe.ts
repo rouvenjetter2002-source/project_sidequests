@@ -147,3 +147,11 @@ export function rangAusId(id: string): { fachId: string; nummer: number } | null
   const m = /^rang-(.+)-([1-7])$/.exec(id)
   return m ? { fachId: m[1], nummer: Number(m[2]) } : null
 }
+
+/** «Hintergrund: Wiese» statt der technischen Kennung «hintergrund-wiese» (unbekannt: null) */
+export function gegenstandText(id: string | null | undefined): string | null {
+  const g = KATALOG.find((x) => x.id === id)
+  if (!g) return null
+  const art: Record<Kategorie, string> = { figur: 'Figur', fortschritt: 'Fortschritt', hintergrund: 'Hintergrund', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekt', sound: 'Sound', rang: 'Rang', abzeichen: 'Abzeichen' }
+  return `${art[g.kategorie]}: ${g.name}`
+}

@@ -77,6 +77,8 @@ describe('Rangliste und Aktivität', () => {
     expect(vorTagenText('2026-12-10T08:00:00Z', jetzt)).toBe('heute')
     expect(vorTagenText('2026-12-09T08:00:00Z', jetzt)).toBe('gestern')
     expect(vorTagenText('2026-12-05T08:00:00Z', jetzt)).toBe('vor 5 Tagen')
+    /* gestern Abend ist heute Morgen «gestern», auch wenn keine 24 Stunden vorbei sind */
+    expect(vorTagenText(new Date(2026, 11, 9, 20).toISOString(), new Date(2026, 11, 10, 8))).toBe('gestern')
   })
 })
 

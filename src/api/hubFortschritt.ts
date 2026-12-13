@@ -79,7 +79,9 @@ export function letzteAktivitaet(zeilen: ThemenStandZeile[], schuelerId: string)
 /** «heute», «gestern», «vor 3 Tagen», «nie» */
 export function vorTagenText(iso: string | null, jetzt: Date = new Date()): string {
   if (!iso) return 'noch nie'
-  const tage = Math.floor((jetzt.getTime() - new Date(iso).getTime()) / 86_400_000)
+  /* Kalendertage, nicht 24 Stunden: was gestern Abend war, ist heute Morgen «gestern» */
+  const tag = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  const tage = Math.round((tag(jetzt) - tag(new Date(iso))) / 86_400_000)
   if (tage <= 0) return 'heute'
   if (tage === 1) return 'gestern'
   return `vor ${tage} Tagen`

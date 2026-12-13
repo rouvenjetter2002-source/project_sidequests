@@ -22,7 +22,7 @@ const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klass
         <div class="termin__text">
           <span v-if="!t.gesehen" class="neu">Neu</span>
           <span v-if="t.fachName" class="fach">{{ t.fachName }}</span>
-          <span>{{ t.text }}</span>
+          <span class="voll">{{ t.text }}</span>
           <span v-if="mehrereKlassen" class="klasse">{{ t.klasse }}</span>
         </div>
       </li>
@@ -30,7 +30,7 @@ const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klass
     <ul v-if="mitteilungen.length" class="mitteilungen" aria-label="Mitteilungen">
       <li v-for="m in mitteilungen" :key="m.id" class="mitteilung">
         <span class="mitteilung__datum"><span v-if="!m.gesehen" class="neu">Neu</span>{{ mitteilungDatumText(m.erstelltAm) }}<template v-if="mehrereKlassen"> · {{ m.klasse }}</template></span>
-        <span>{{ m.text }}</span>
+        <span class="voll">{{ m.text }}</span>
       </li>
     </ul>
   </div>
@@ -53,6 +53,7 @@ ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; li
 .termin__tag strong { white-space: nowrap; font-size: 20px; font-weight: 700; color: var(--farbe-text-hell); }
 .termin__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; font-size: 18px; font-weight: 700; color: var(--farbe-text-hell); }
 .fach { align-self: flex-start; padding: 1px 10px; border-radius: 999px; background: var(--akzent); color: var(--farbe-text-hell); font-size: 13px; font-weight: 700; }
+.voll { white-space: pre-line; }
 .klasse { color: var(--thema-stufe); font-size: 14px; font-weight: 500; }
 .mitteilung { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; overflow-wrap: anywhere; font-size: 17px; font-weight: 500; color: var(--farbe-text-hell); }
 .mitteilung__datum { color: var(--thema-stufe); font-size: 14px; font-weight: 700; }

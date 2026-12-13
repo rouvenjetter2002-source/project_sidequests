@@ -15,6 +15,7 @@ import {
   hubThemenNamenLaden,
   istOnline,
   kinderMitHilfe,
+  uhrzeit,
   wannText,
   type AktivitaetKind,
   type AktivitaetSymbol,
@@ -32,6 +33,8 @@ const hilfe = ref<Set<string>>(new Set())
 const laedt = ref(true)
 const fehler = ref('')
 const jetzt = ref(new Date())
+/** Das letzte stille Aktualisieren hat nicht geklappt (die Anzeige ist dann veraltet) */
+const veraltet = ref(false)
 const nurHilfe = ref(false)
 
 async function laden(leise = false) {
@@ -47,7 +50,9 @@ async function laden(leise = false) {
     stand.value = a
     hilfe.value = kinderMitHilfe(s, l)
     jetzt.value = new Date()
+    veraltet.value = false
   } catch (e) {
+    veraltet.value = leise
     if (!leise) fehler.value = e instanceof Error ? e.message : 'Die Aktivität konnte nicht geladen werden.'
   } finally {
     laedt.value = false
@@ -180,7 +185,8 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
         <div class="liste__kopf">
           <h2 class="titel">{{ nurHilfe ? 'Zuletzt unter 50 %' : 'Letzte Tätigkeit' }}</h2>
           <button v-if="nurHilfe" type="button" class="textknopf" @click="nurHilfe = false">Alle zeigen</button>
-          <span v-else class="leise klein">Aktualisiert sich von selbst</span>
+          <span v-else-if="veraltet" class="klein fehler" role="alert">Aktualisieren hat nicht geklappt. Stand {{ uhrzeit(jetzt.toISOString()) }}</span>
+          <span v-else class="leise klein">Stand {{ uhrzeit(jetzt.toISOString()) }}</span>
         </div>
         <ul class="zeilen">
           <li v-for="z in sichtbar" :key="z.kind.id">

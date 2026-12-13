@@ -53,6 +53,9 @@ const alleKinder = ref<HubSchueler[]>([])
 const alleKlassen = ref<HubKlasse[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
+/** Was beim letzten Laden nicht ankam */
+const fehlt = ref({ hilfe: false, coins: false, aktiv: false })
+const etwasFehlt = computed(() => fehlt.value.hilfe || fehlt.value.coins || fehlt.value.aktiv)
 /** Kinder dieser Klasse, die Hilfe brauchen */
 const hilfe = ref<HilfeEintrag[]>([])
 
@@ -67,14 +70,15 @@ async function laden() {
       hubSchuelerLaden(props.klasse.id),
       hubSchuelerLaden(),
       hubKlassenLaden(),
-      /* Ohne Hilfe-Angaben und Coins geht die Liste trotzdem */
-      hubHilfeLaden().catch(() => []),
-      hubCoinsLaden().catch(() => new Map<string, number>()),
-      hubZuletztAktivLaden().catch(() => new Map<string, string | null>()),
+      /* Ohne Hilfe-Angaben und Coins geht die Liste trotzdem. Was fehlt, wird als «–» gezeigt, nie als 0 oder «noch nie». */
+      hubHilfeLaden().catch(() => null),
+      hubCoinsLaden().catch(() => null),
+      hubZuletztAktivLaden().catch(() => null),
     ])
-    hilfe.value = braucht
-    coins.value = kontostaende
-    aktiv.value = aktivitaet
+    if (braucht) hilfe.value = braucht
+    if (kontostaende) coins.value = kontostaende
+    if (aktivitaet) aktiv.value = aktivitaet
+    fehlt.value = { hilfe: !braucht, coins: !kontostaende, aktiv: !aktivitaet }
     markiert.value = markiert.value.filter((id) => inKlasse.some((k) => k.id === id))
     schueler.value = inKlasse
     alleKinder.value = alle
@@ -99,7 +103,10 @@ onMounted(() => {
   coinsTimer = window.setInterval(async () => {
     if (document.hidden) return
     const neu = await hubCoinsLaden().catch(() => null)
-    if (neu) coins.value = neu
+    if (neu) {
+      coins.value = neu
+      fehlt.value.coins = false
+    }
   }, 10_000)
 })
 onBeforeUnmount(() => {
@@ -479,6 +486,11 @@ const MENUE: MenuePunkt[] = [
     </div>
 
     <template v-else>
+      <p v-if="etwasFehlt" class="meldung" role="alert">
+        <AppIcon name="warnung" :size="18" />
+        Einige Angaben konnten nicht geladen werden.
+        <button type="button" class="nochmal" @click="laden">Nochmals laden</button>
+      </p>
       <ul class="zahlen">
         <li class="zahlkarte">
           <span class="zahlkarte__zeichen"><AppIcon name="gruppe" :size="22" /></span>
@@ -486,15 +498,15 @@ const MENUE: MenuePunkt[] = [
         </li>
         <li class="zahlkarte">
           <span class="zahlkarte__zeichen zahlkarte__zeichen--muenze"><AppMuenze :size="24" /></span>
-          <span><strong>{{ coinsSumme.toLocaleString('de-CH') }}</strong><small>Coins in der Klasse</small></span>
+          <span><strong>{{ fehlt.coins ? '–' : coinsSumme.toLocaleString('de-CH') }}</strong><small>Coins in der Klasse</small></span>
         </li>
         <li class="zahlkarte">
           <span class="zahlkarte__zeichen"><AppIcon name="uhr" :size="22" /></span>
-          <span><strong>{{ aktivDieseWoche }} von {{ schueler.length }}</strong><small>diese Woche aktiv</small></span>
+          <span><strong>{{ fehlt.aktiv ? '–' : `${aktivDieseWoche} von ${schueler.length}` }}</strong><small>diese Woche aktiv</small></span>
         </li>
         <li class="zahlkarte">
           <span class="zahlkarte__zeichen zahlkarte__zeichen--warn"><AppIcon name="warnung" :size="22" /></span>
-          <span><strong>{{ anzahlHilfe }}</strong><small>{{ anzahlHilfe === 1 ? 'braucht Hilfe' : 'brauchen Hilfe' }}</small></span>
+          <span><strong>{{ fehlt.hilfe ? '–' : anzahlHilfe }}</strong><small>{{ anzahlHilfe === 1 ? 'braucht Hilfe' : 'brauchen Hilfe' }}</small></span>
         </li>
       </ul>
 
@@ -547,15 +559,16 @@ const MENUE: MenuePunkt[] = [
                 <span v-else class="leise" title="Das Kind hat sein Passwort selbst geändert."><span aria-hidden="true">–</span><span class="unsichtbar">vom Kind geändert</span></span>
               </td>
               <td>
-                <span class="aktiv" :class="{ 'aktiv--nie': aktivStufe(zuletztVon(s.id)) === 'nie' }">
+                <span v-if="fehlt.aktiv" class="leise">–</span>
+                <span v-else class="aktiv" :class="{ 'aktiv--nie': aktivStufe(zuletztVon(s.id)) === 'nie' }">
                   <span class="aktiv__punkt" :class="`aktiv__punkt--${aktivStufe(zuletztVon(s.id))}`" aria-hidden="true" />
                   {{ vorTagenText(zuletztVon(s.id)) }}
                 </span>
               </td>
               <td>
-                <button type="button" class="coins" :title="`Coins und Verlauf von ${anzeigename(s)}`" :aria-label="`${coinsVon(s.id)} Coins, Verlauf von ${anzeigename(s)} öffnen`" @click="oeffne('coins', s)">
+                <button type="button" class="coins" :title="`Coins und Verlauf von ${anzeigename(s)}`" :aria-label="`${fehlt.coins ? 'Unbekannte Anzahl' : coinsVon(s.id)} Coins, Verlauf von ${anzeigename(s)} öffnen`" @click="oeffne('coins', s)">
                   <AppMuenze />
-                  {{ coinsVon(s.id).toLocaleString('de-CH') }}
+                  {{ fehlt.coins ? '–' : coinsVon(s.id).toLocaleString('de-CH') }}
                 </button>
               </td>
             <td class="coinsgeben">
@@ -779,7 +792,7 @@ const MENUE: MenuePunkt[] = [
 
       <!-- Coins eines Kindes: Kontostand und Verlauf -->
       <div v-else-if="art === 'coins' && kind" class="fenster">
-        <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ coinsVon(kind.id).toLocaleString('de-CH') }}</strong> Coins</p>
+        <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ fehlt.coins ? '–' : coinsVon(kind.id).toLocaleString('de-CH') }}</strong> Coins</p>
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
           {{ fehler }}
@@ -1053,6 +1066,16 @@ const MENUE: MenuePunkt[] = [
   align-items: flex-start;
   gap: var(--abstand-2);
   margin: 0;
+}
+
+.nochmal {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .meldung {

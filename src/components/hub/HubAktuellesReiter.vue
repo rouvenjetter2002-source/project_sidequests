@@ -396,6 +396,7 @@ h2 {
 
 .eintrag__text {
   margin: 0;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 

@@ -2,7 +2,7 @@
 import { supabase } from './supabase'
 import type { KursFarbe } from './types'
 
-export const AKTUELLES_TEXT_MAX = 200
+export const AKTUELLES_TEXT_MAX = 1000
 export const FACH_NAME_MAX = 30
 
 export type AktuellesArt = 'mitteilung' | 'termin'
@@ -51,9 +51,9 @@ function zuEintrag(z: Zeile): AktuellesEintrag {
   return { id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am }
 }
 
-/** Text bereinigen: Leerzeichen am Rand und doppelte Leerzeichen weg */
+/** Text bereinigen: Leerzeichen am Rand und doppelte Leerzeichen weg, Zeilenumbrüche bleiben */
 export function aktuellesTextBereinigen(text: string): string {
-  return text.replace(/\s+/g, ' ').trim()
+  return text.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }
 
 export function aktuellesTextFehler(text: string): string | null {
@@ -93,13 +93,24 @@ function zuSpalten(daten: AktuellesEingabe) {
   }
 }
 
-/** Alle Einträge einer Klasse: Termine nach Datum, Mitteilungen mit den neuesten zuerst */
+/** Kommende Termine zuerst (der nächste oben), danach die vergangenen (der jüngste oben) */
+export function termineSortieren(liste: AktuellesEintrag[], heute: Date = new Date()): AktuellesEintrag[] {
+  const h = `${heute.getFullYear()}-${String(heute.getMonth() + 1).padStart(2, '0')}-${String(heute.getDate()).padStart(2, '0')}`
+  return [...liste].sort((a, b) => {
+    const [da, db] = [a.datum ?? '', b.datum ?? '']
+    const [va, vb] = [da < h, db < h]
+    if (va !== vb) return va ? 1 : -1
+    return (va ? db.localeCompare(da) : da.localeCompare(db)) || a.erstelltAm.localeCompare(b.erstelltAm)
+  })
+}
+
+/** Alle Einträge einer Klasse: Termine (kommende zuerst), Mitteilungen mit den neuesten zuerst */
 export async function hubAktuellesLaden(klasseId: string): Promise<{ termine: AktuellesEintrag[]; mitteilungen: AktuellesEintrag[] }> {
   const { data, error } = await supabase().from('klassen_aktuelles').select(SPALTEN).eq('klasse_id', klasseId)
   if (error) throw new Error(meldung(error))
   const alle = (data as Zeile[]).map(zuEintrag)
   return {
-    termine: alle.filter((e) => e.art === 'termin').sort((a, b) => (a.datum ?? '').localeCompare(b.datum ?? '') || a.erstelltAm.localeCompare(b.erstelltAm)),
+    termine: termineSortieren(alle.filter((e) => e.art === 'termin')),
     mitteilungen: alle.filter((e) => e.art === 'mitteilung').sort((a, b) => b.erstelltAm.localeCompare(a.erstelltAm)),
   }
 }
