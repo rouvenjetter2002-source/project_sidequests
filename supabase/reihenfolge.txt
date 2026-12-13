@@ -60,3 +60,4 @@
 20270110_hub_schueler_liste.sql
 20270111_hub_aktivitaet_live.sql
 20270112_hub_aktuelles_beitraege.sql
+20270113_hub_kind_seite.sql

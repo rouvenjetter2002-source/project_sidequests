@@ -174,7 +174,7 @@ function zuSpalten(daten: AktuellesEingabe) {
     angeheftet: daten.angeheftet === true,
     bestaetigen: daten.art === 'mitteilung' || daten.art === 'pruefung' ? daten.bestaetigen === true : false,
     empfaenger: daten.empfaenger ?? null,
-    themen: daten.art === 'pruefung' && daten.themen?.length ? daten.themen.slice(0, PRUEFUNG_THEMEN_MAX) : null,
+    themen: (daten.art === 'pruefung' || daten.art === 'mitteilung') && daten.themen?.length ? daten.themen.slice(0, PRUEFUNG_THEMEN_MAX) : null,
     optionen: daten.art === 'umfrage' ? optionenBereinigen(daten.optionen ?? []) : null,
   }
 }

@@ -33,18 +33,24 @@ import {
 } from '../../api'
 import type { KursFarbe } from '../../api/types'
 
-const props = defineProps<{ klasse: HubKlasse; eintrag: AktuellesEintrag | null }>()
+const props = defineProps<{
+  klasse: HubKlasse
+  eintrag: AktuellesEintrag | null
+  /** Vorausgefüllter neuer Beitrag, z. B. «Übung zuweisen» auf der Seite eines Schülers */
+  entwurf?: AktuellesEingabe
+}>()
 const emit = defineEmits<{ fertig: []; abbrechen: [] }>()
 
 const e = props.eintrag
-const art = ref<string>(e?.art ?? 'mitteilung')
+const start = e ?? props.entwurf
+const art = ref<string>(start?.art ?? 'mitteilung')
 const ARTEN: { id: AktuellesArt; label: string }[] = [
   { id: 'mitteilung', label: 'Mitteilung' },
   { id: 'pruefung', label: 'Prüfung' },
   { id: 'umfrage', label: 'Umfrage' },
   { id: 'termin', label: 'Termin' },
 ]
-const text = ref(e?.text ?? '')
+const text = ref(start?.text ?? '')
 const datum = ref(e?.datum ?? '')
 const fachWahl = ref('')
 const sichtbarAb = ref(e?.sichtbarAb ?? '')
@@ -52,9 +58,9 @@ const sichtbarBis = ref(e?.sichtbarBis ?? '')
 const angeheftet = ref(e?.angeheftet ?? false)
 const bestaetigen = ref(e?.bestaetigen ?? false)
 const optionen = ref<string[]>(e?.optionen ? [...e.optionen] : ['', ''])
-const gewaehlt = ref<PruefungsThema[]>(e?.themen ? [...e.themen] : [])
-const einzelne = ref(!!e?.empfaenger)
-const empfaenger = ref<string[]>(e?.empfaenger ? [...e.empfaenger] : [])
+const gewaehlt = ref<PruefungsThema[]>(start?.themen ? [...start.themen] : [])
+const einzelne = ref(!!start?.empfaenger)
+const empfaenger = ref<string[]>(start?.empfaenger ? [...start.empfaenger] : [])
 const weitereKlassen = ref<string[]>([])
 
 const kurse = ref<HubKurs[]>([])
@@ -130,7 +136,7 @@ const vorschau = computed<AktuellesFuerKind[]>(() => {
       erstelltAm: e?.erstelltAm ?? new Date().toISOString(), klasse: props.klasse.name, gesehen: false, angeheftet: !!d.angeheftet,
       bestaetigen: (d.art === 'mitteilung' || d.art === 'pruefung') && !!d.bestaetigen, bestaetigt: false,
       optionen: d.art === 'umfrage' ? optionenBereinigen(optionen.value) : null, wahl: null,
-      themen: d.art === 'pruefung' ? gewaehlt.value.map((t) => ({ ...t, sterne: 0, max: themaMaxStufe(t.thema) })) : null,
+      themen: d.art === 'pruefung' || d.art === 'mitteilung' ? gewaehlt.value.map((t) => ({ ...t, sterne: 0, max: themaMaxStufe(t.thema) })) : null,
     },
   ]
 })
@@ -163,7 +169,7 @@ async function speichern() {
         <AppSelect v-model="fachWahl" label="Fach" platzhalter="Ohne Fach" :optionen="fachOptionen" />
       </div>
 
-      <fieldset v-if="art === 'pruefung'">
+      <fieldset v-if="art === 'pruefung' || art === 'mitteilung'">
         <legend>Das kann man dazu üben</legend>
         <p v-if="themen === null" class="leise">Themen werden geladen …</p>
         <p v-else-if="!themen.length" class="leise">Für diese Klasse ist noch kein Kurs mit Themen eingeschaltet.</p>

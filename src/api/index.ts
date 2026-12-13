@@ -107,6 +107,20 @@ export {
   mitteilungDatumText,
 } from './hubAktuelles'
 export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt, BeitragStand, PruefungsThema, PruefungsStand } from './hubAktuelles'
+
+export {
+  hubKindRundenVoll,
+  KIND_ZEITRAEUME,
+  imZeitraum,
+  trefferquote,
+  lernzeitSekunden,
+  dauerText,
+  entwicklung,
+  fehlerNachLernziel,
+  lernzieleVomThema,
+  rundenGruppieren,
+} from './hubKindSeite'
+export type { KindRundeVoll, KindZeitraum, LernzielFehler, FehlerEntwicklung, RundenGruppe } from './hubKindSeite'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe, KursFarbWert } from './hubKurse'
 export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText, zuletztText, schuelerStatus, statusGewicht, hubOhneSternLaden, type SchuelerStatus, type ThemaOhneStern } from './hubFortschritt'
 export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'

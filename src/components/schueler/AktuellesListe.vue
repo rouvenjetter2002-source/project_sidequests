@@ -36,8 +36,8 @@ const pruefungWann = (datum: string) => `Prüfung ${terminAbstandText(datum)}`
       </p>
       <p class="text">{{ e.text }}</p>
 
-      <template v-if="e.art === 'pruefung' && e.themen?.length">
-        <p class="unter">Deine Vorbereitung</p>
+      <template v-if="e.themen?.length">
+        <p class="unter">{{ e.art === 'pruefung' ? 'Deine Vorbereitung' : 'Das kannst du üben' }}</p>
         <ul class="themen">
           <li v-for="t in e.themen" :key="t.thema">
             <span class="punkt" :class="`punkt--${standKlasse(t)}`" aria-hidden="true">{{ fertig(t) ? '✓' : '' }}</span>
@@ -49,8 +49,8 @@ const pruefungWann = (datum: string) => `Prüfung ${terminAbstandText(datum)}`
             <RouterLink v-else class="knopf knopf--klein" :to="pfad(t)">Üben</RouterLink>
           </li>
         </ul>
-        <button v-if="vorschau" type="button" class="knopf knopf--gross" disabled>Jetzt vorbereiten →</button>
-        <RouterLink v-else-if="naechstes(e)" class="knopf knopf--gross" :to="pfad(naechstes(e)!)">Jetzt vorbereiten →</RouterLink>
+        <button v-if="vorschau && e.art === 'pruefung'" type="button" class="knopf knopf--gross" disabled>Jetzt vorbereiten →</button>
+        <RouterLink v-else-if="!vorschau && e.art === 'pruefung' && naechstes(e)" class="knopf knopf--gross" :to="pfad(naechstes(e)!)">Jetzt vorbereiten →</RouterLink>
       </template>
 
       <div v-if="e.art === 'umfrage' && e.optionen" class="optionen" role="group" :aria-label="e.text">

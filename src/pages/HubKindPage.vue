@@ -1,45 +1,41 @@
 <script setup lang="ts">
-/* Ein Kind: Reiter «Übersicht» (Sterne pro Thema, häufige Fehler, letzte Runden), «Verlauf» (alles, nach Tagen) und «Coins» */
-import { computed, ref, watch } from 'vue'
+/* Ein Schüler: «Übersicht» (Kennzahlen, Kurve, Themen, häufige Fehler), «Aufgaben», «Verlauf» und «Coins» */
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
-import AppInput from '../components/ui/AppInput.vue'
+import AppModal from '../components/ui/AppModal.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import HubAufgabenListe from '../components/hub/HubAufgabenListe.vue'
-import HubVerlaufListe from '../components/hub/HubVerlaufListe.vue'
+import HubKindUebersicht from '../components/hub/HubKindUebersicht.vue'
+import HubKindVerlauf from '../components/hub/HubKindVerlauf.vue'
+import HubKindCoins from '../components/hub/HubKindCoins.vue'
+import HubBeitragFenster from '../components/hub/HubBeitragFenster.vue'
 import AppIcon from '../icons/AppIcon.vue'
-import AppLeer from '../components/ui/AppLeer.vue'
-import AppMuenze from '../components/ui/AppMuenze.vue'
 import {
   anzeigename,
   api,
-  buchungText,
-  coinsBetrag,
-  hubAktivitaetLaden,
-  hubCoinsGeben,
-  hubCoinsVerlauf,
-  hubThemenNamenLaden,
   anwesenheit,
-  hubPraesenzLaden,
-  type Praesenz,
   wannText,
-  type AktivitaetEintrag,
-  type CoinsBuchung,
-  GRUNDKURSE,
-  haeufigeFehler,
+  hubPraesenzLaden,
+  hubKindRundenVoll,
+  hubThemenStandLaden,
+  hubThemenNamenLaden,
+  hubKlassenLaden,
   hubCoinsLaden,
   hubEigeneGrundkursThemen,
-  hubKindRunden,
   hubKurseLaden,
   hubSchuelerLaden,
   hubThemenLaden,
   hubZuletztAktivLaden,
-  themenAusRunden,
   protokollLaden,
-  type ProtokollEintrag,
-  vorTagenText,
+  GRUNDKURSE,
+  type AktuellesEingabe,
+  type HubKlasse,
   type HubSchueler,
-  type KindRunde,
+  type KindRundeVoll,
+  type Praesenz,
+  type ProtokollEintrag,
+  type ThemenStandZeile,
 } from '../api'
 
 const route = useRoute()
@@ -47,8 +43,11 @@ const router = useRouter()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
 const schuelerId = computed(() => String(route.params.schuelerId ?? ''))
 
-const kind = ref<HubSchueler | null>(null)
-const runden = ref<KindRunde[]>([])
+const kinder = ref<HubSchueler[]>([])
+const kind = computed(() => kinder.value.find((k) => k.id === schuelerId.value) ?? null)
+const runden = ref<KindRundeVoll[]>([])
+const stand = ref<ThemenStandZeile[]>([])
+const protokoll = ref<ProtokollEintrag[]>([])
 const coins = ref(0)
 const zuletzt = ref<string | null>(null)
 const kursNamen = ref(new Map<string, string>())
@@ -56,19 +55,12 @@ const themaNamen = ref(new Map<string, string>())
 const laedt = ref(true)
 const fehler = ref('')
 const praesenz = ref<Praesenz | undefined>()
+/* «Übung zuweisen»: muss vor dem Laden stehen, das sie beim Blättern zurücksetzt */
+const zuweisen = ref<{ klasse: HubKlasse; entwurf: AktuellesEingabe } | null>(null)
+const zugewiesen = ref('')
 
-/* Reiter «Aufgaben»: was das Kind nicht lösen konnte */
+/* Reiter «Aufgaben»: was der Schüler nicht lösen konnte */
 const nurAufgaben = computed(() => (route.query.art && route.query.thema ? { art: String(route.query.art), thema: String(route.query.thema) } : null))
-const aufgaben = ref<ProtokollEintrag[] | null>(null)
-const aufgabenFehler = ref('')
-async function aufgabenLaden() {
-  aufgabenFehler.value = ''
-  try {
-    aufgaben.value = await protokollLaden([schuelerId.value])
-  } catch (e) {
-    aufgabenFehler.value = e instanceof Error ? e.message : 'Die Aufgaben konnten nicht geladen werden.'
-  }
-}
 
 /* Reiter: steht in der Adresse (?reiter=verlauf), damit ein Link direkt dorthin führen kann */
 type KindReiter = 'uebersicht' | 'aufgaben' | 'verlauf' | 'coins'
@@ -84,73 +76,13 @@ const reiterListe: Reiter[] = [
 ]
 const reiterWaehlen = (id: string) => void router.replace({ query: { ...route.query, reiter: id === 'uebersicht' ? undefined : id } })
 
-/* Verlauf: alles ausser kleinen Hinweis-Abzügen (die stehen unter «Coins») */
-const verlauf = ref<AktivitaetEintrag[] | null>(null)
-const verlaufFehler = ref('')
-const alleThemen = ref(new Map<string, string>())
-async function verlaufLaden() {
-  verlaufFehler.value = ''
-  try {
-    const [v, t] = await Promise.all([hubAktivitaetLaden(klasseId.value, schuelerId.value, 300), hubThemenNamenLaden(klasseId.value).catch(() => new Map<string, string>())])
-    verlauf.value = v.filter((e) => !(e.art === 'coins' && e.grund === 'hinweis'))
-    alleThemen.value = t
-  } catch (e) {
-    verlaufFehler.value = e instanceof Error ? e.message : 'Der Verlauf konnte nicht geladen werden.'
-  }
-}
-
-/* Coins: alle Buchungen und Coins geben */
-const buchungen = ref<CoinsBuchung[] | null>(null)
-const betrag = ref('')
-const coinsFehler = ref('')
-const coinsMeldung = ref('')
-const coinsLaeuft = ref(false)
-async function buchungenLaden() {
-  try {
-    buchungen.value = await hubCoinsVerlauf(schuelerId.value, 100)
-  } catch (e) {
-    coinsFehler.value = e instanceof Error ? e.message : 'Der Verlauf konnte nicht geladen werden.'
-  }
-}
-async function coinsGeben() {
-  if (coinsLaeuft.value) return
-  coinsMeldung.value = ''
-  const zahl = coinsBetrag(betrag.value)
-  if (typeof zahl === 'string') {
-    coinsFehler.value = zahl
-    return
-  }
-  coinsFehler.value = ''
-  coinsLaeuft.value = true
-  try {
-    coins.value = await hubCoinsGeben(schuelerId.value, zahl)
-    coinsMeldung.value = zahl >= 0 ? `${zahl.toLocaleString('de-CH')} Coins gegeben.` : `${(-zahl).toLocaleString('de-CH')} Coins abgezogen.`
-    betrag.value = ''
-    void buchungenLaden()
-    verlauf.value = null
-  } catch (e) {
-    coinsFehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
-  } finally {
-    coinsLaeuft.value = false
-  }
-}
-
-watch(
-  [reiter, schuelerId],
-  ([r]) => {
-    if (r === 'aufgaben' && aufgaben.value === null) void aufgabenLaden()
-    if (r === 'verlauf' && verlauf.value === null) void verlaufLaden()
-    if (r === 'coins' && buchungen.value === null) void buchungenLaden()
-  },
-  { immediate: true },
-)
-
-/** Namen zu den Kennungen in den Runden (Grundkurse und eigene Kurse) */
+/** Namen zu den Kennungen (Grundkurse und eigene Kurse) */
 async function namenLaden(faecher: string[]) {
   const kurse = new Map<string, string>(GRUNDKURSE.map((g) => [g.id as string, g.name]))
-  const themen = new Map<string, string>()
+  const themen = await hubThemenNamenLaden(klasseId.value).catch(() => new Map<string, string>())
   const eigene = await hubKurseLaden()
   for (const k of eigene) kurse.set(k.id, k.name)
+  /* Auch Kurse, die für die Klasse inzwischen ausgeschaltet sind */
   for (const fach of faecher) {
     const g = GRUNDKURSE.find((x) => x.id === fach)
     if (g) {
@@ -160,8 +92,7 @@ async function namenLaden(faecher: string[]) {
       for (const t of await hubThemenLaden(fach)) themen.set(t.id, t.name)
     }
   }
-  kursNamen.value = kurse
-  themaNamen.value = themen
+  return { kurse, themen }
 }
 
 watch(
@@ -169,53 +100,96 @@ watch(
   async (id) => {
     laedt.value = true
     fehler.value = ''
-    aufgaben.value = null
-    verlauf.value = null
-    buchungen.value = null
-    coinsMeldung.value = ''
-    coinsFehler.value = ''
-    if (reiter.value === 'verlauf') void verlaufLaden()
-    if (reiter.value === 'coins') void buchungenLaden()
+    zuweisen.value = null
+    zugewiesen.value = ''
     try {
-      const kinder = await hubSchuelerLaden(klasseId.value)
-      kind.value = kinder.find((k) => k.id === id) ?? null
+      const liste = await hubSchuelerLaden(klasseId.value)
+      if (id !== schuelerId.value) return
+      kinder.value = [...liste].sort((a, b) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH'))
       if (!kind.value) return
-      const [r, c, z, u] = await Promise.all([
-        hubKindRunden(id),
+      const [r, s, p, c, z, u] = await Promise.all([
+        hubKindRundenVoll(id),
+        hubThemenStandLaden([id]),
+        protokollLaden([id]),
         hubCoinsLaden(),
         hubZuletztAktivLaden(),
         hubPraesenzLaden().catch(() => null),
       ])
-      praesenz.value = u?.get(id)
-      await namenLaden([...new Set(r.map((x) => x.fach))])
+      const namen = await namenLaden([...new Set([...r.map((x) => x.fach), ...p.map((x) => x.fach)])])
+      /* Inzwischen weitergeblättert: diese Antwort gehört zum vorigen Schüler */
+      if (id !== schuelerId.value) return
       runden.value = r
+      stand.value = s
+      protokoll.value = p
       coins.value = c.get(id) ?? 0
       zuletzt.value = z.get(id) ?? null
+      praesenz.value = u?.get(id)
+      kursNamen.value = namen.kurse
+      themaNamen.value = namen.themen
     } catch (e) {
-      fehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+      if (id === schuelerId.value) fehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
     } finally {
-      laedt.value = false
+      if (id === schuelerId.value) laedt.value = false
     }
   },
   { immediate: true },
 )
 
-const themen = computed(() => themenAusRunden(runden.value))
-const sterne = computed(() => themen.value.filter((t) => t.sterne > 0).length)
-const fehlerListe = computed(() => haeufigeFehler(runden.value))
 const kursName = (fach: string) => kursNamen.value.get(fach) ?? 'Gelöschter Kurs'
 const themaName = (id: string) => themaNamen.value.get(id) ?? 'Gelöschtes Thema'
-const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
-const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
 const online = computed(() => anwesenheit(praesenz.value) === 'online')
+
+/* ---------- Zum nächsten Schüler ---------- */
+const platz = computed(() => kinder.value.findIndex((k) => k.id === schuelerId.value))
+function blaettern(schritt: number) {
+  const n = kinder.value.length
+  if (platz.value < 0 || n < 2) return
+  const ziel = kinder.value[(platz.value + schritt + n) % n]!
+  void router.replace({ path: `/lehrperson/klasse/${klasseId.value}/kind/${ziel.id}`, query: { reiter: route.query.reiter } })
+}
+function taste(e: KeyboardEvent) {
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+  /* In Feldern, Reitern, Auswahlen und offenen Fenstern haben die Pfeile ihre eigene Aufgabe */
+  if ((e.target instanceof Element && e.target.closest('input, select, textarea, [role="tab"], [role="radio"], [role="menu"], [data-pfeiltasten]')) || document.querySelector('[role="dialog"]')) return
+  e.preventDefault()
+  blaettern(e.key === 'ArrowLeft' ? -1 : 1)
+}
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => window.removeEventListener('keydown', taste))
+
+/* ---------- Übung über «Aktuelles» zuweisen ---------- */
+const zuweisenOffen = computed({ get: () => zuweisen.value !== null, set: (v) => { if (!v) zuweisen.value = null } })
+async function uebungZuweisen(ziel: { fach: string; thema: string; name: string }) {
+  zugewiesen.value = ''
+  const klasse = (await hubKlassenLaden().catch(() => [])).find((k) => k.id === klasseId.value)
+  if (!klasse) {
+    zugewiesen.value = 'Die Klasse konnte nicht geladen werden. Bitte versuche es nochmals.'
+    return
+  }
+  zuweisen.value = {
+    klasse,
+    entwurf: { art: 'mitteilung', text: `Übe bitte «${ziel.name}».`, themen: [{ fach: ziel.fach, thema: ziel.thema, name: ziel.name }], empfaenger: [schuelerId.value] },
+  }
+}
+function beitragFertig() {
+  zuweisen.value = null
+  zugewiesen.value = 'Die Übung steht jetzt unter «Aktuelles».'
+}
 </script>
 
 <template>
   <section class="kind">
-    <RouterLink :to="`/lehrperson/klasse/${klasseId}`" class="zurueck">
-      <AppIcon name="winkel-links" :size="18" />
-      Zur Klasse
-    </RouterLink>
+    <div class="leiste">
+      <RouterLink :to="`/lehrperson/klasse/${klasseId}`" class="zurueck">
+        <AppIcon name="winkel-links" :size="18" />
+        Zur Klasse
+      </RouterLink>
+      <div v-if="kinder.length > 1 && platz >= 0" class="blaettern">
+        <AppButton text="‹ Vorheriger" variante="sekundaer" groesse="klein" @click="blaettern(-1)" />
+        <span class="leise">{{ platz + 1 }} von {{ kinder.length }}</span>
+        <AppButton text="Nächster ›" variante="sekundaer" groesse="klein" @click="blaettern(1)" />
+      </div>
+    </div>
 
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <p v-else-if="fehler" class="schlecht" role="alert">{{ fehler }}</p>
@@ -230,114 +204,31 @@ const online = computed(() => anwesenheit(praesenz.value) === 'online')
         </span>
       </div>
 
-      <div class="zahlen">
-        <div class="karte zahl">
-          <span class="zahl__zeichen zahl__zeichen--stern"><AppIcon name="stern" :size="22" /></span>
-          <span><strong>{{ sterne }}</strong><span class="leise">Themen mit Stern</span></span>
-        </div>
-        <div class="karte zahl">
-          <span class="zahl__zeichen"><AppIcon name="verlauf" :size="22" /></span>
-          <span><strong>{{ runden.length >= 100 ? '100+' : runden.length }}</strong><span class="leise">Runden</span></span>
-        </div>
-        <div class="karte zahl">
-          <span class="zahl__zeichen zahl__zeichen--muenze"><AppMuenze :size="24" /></span>
-          <span><strong>{{ coins }}</strong><span class="leise">Coins</span></span>
-        </div>
-        <div class="karte zahl">
-          <span class="zahl__zeichen"><AppIcon name="uhr" :size="22" /></span>
-          <span><strong>{{ online ? 'jetzt' : vorTagenText(zuletzt) }}</strong><span class="leise">Zuletzt aktiv</span></span>
-        </div>
-      </div>
-
       <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Schülers" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
+      <p v-if="zugewiesen" role="status">{{ zugewiesen }}</p>
 
-      <template v-if="reiter === 'aufgaben'">
-        <p v-if="aufgabenFehler" class="schlecht" role="alert">{{ aufgabenFehler }}</p>
-        <p v-else-if="aufgaben === null" class="leise">Wird geladen …</p>
-        <HubAufgabenListe v-else :eintraege="aufgaben" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
-      </template>
-
-      <template v-else-if="reiter === 'verlauf'">
-        <div class="karte">
-          <p v-if="verlaufFehler" class="schlecht" role="alert">{{ verlaufFehler }}</p>
-          <p v-else-if="verlauf === null" class="leise">Wird geladen …</p>
-          <AppLeer v-else-if="verlauf.length === 0" icon="verlauf" titel="Noch nichts passiert" text="Sobald der Schüler übt, ein Duell spielt oder Coins bekommt, steht es hier." />
-          <HubVerlaufListe v-else :eintraege="verlauf" :themen="alleThemen" />
-        </div>
-      </template>
-
-      <template v-else-if="reiter === 'coins'">
-        <div class="karte coins">
-          <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ coins.toLocaleString('de-CH') }}</strong> Coins</p>
-          <form class="geben" novalidate @submit.prevent="coinsGeben">
-            <AppInput v-model="betrag" label="Coins geben" hinweis="Mit Minus abziehen, zum Beispiel -20" :fehler="coinsFehler || undefined" />
-            <AppButton :text="coinsLaeuft ? 'Einen Moment …' : 'Geben'" typ="submit" :gesperrt="coinsLaeuft" />
-          </form>
-          <p v-if="coinsMeldung" class="gut" role="status">{{ coinsMeldung }}</p>
-        </div>
-        <div class="karte">
-          <h2>Alle Buchungen</h2>
-          <p v-if="buchungen === null" class="leise">Wird geladen …</p>
-          <p v-else-if="buchungen.length === 0" class="leise">Noch keine Buchungen.</p>
-          <ul v-else>
-            <li v-for="(b, i) in buchungen" :key="i">
-              <span class="text">
-                <span class="titel">{{ buchungText(b) }}</span>
-                <span class="leise klein">{{ datum(b.zeit) }}</span>
-              </span>
-              <strong :class="b.betrag >= 0 ? 'plus' : 'minus'">{{ b.betrag >= 0 ? '+' : '−' }}{{ Math.abs(b.betrag).toLocaleString('de-CH') }}</strong>
-            </li>
-          </ul>
-        </div>
-      </template>
-
-      <AppLeer v-else-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald der Schüler im Modus «Üben» übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
-
-      <template v-else>
-        <div class="karte">
-          <h2>Themen</h2>
-          <ul>
-            <li v-for="t in themen" :key="`${t.fach}|${t.thema}`">
-              <span class="stern" :class="{ 'stern--da': t.sterne > 0 }" :title="t.sterne > 0 ? 'Stern erreicht' : 'Noch kein Stern'"><AppIcon name="stern" :size="22" /></span>
-              <span class="text">
-                <span class="titel">{{ themaName(t.thema) }}</span>
-                <span class="leise klein">{{ kursName(t.fach) }}</span>
-              </span>
-              <span class="leise klein">{{ t.runden === 1 ? '1 Runde' : `${t.runden} Runden` }} · {{ vorTagenText(t.letzte) }}</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="karte">
-          <h2>Häufige Fehler</h2>
-          <p v-if="!fehlerListe.length" class="leise">Keine falschen Antworten.</p>
-          <ul v-else>
-            <li v-for="f in fehlerListe" :key="f.frage">
-              <span class="text">{{ klartext(f.frage) }}</span>
-              <span class="leise klein">{{ f.mal }}× falsch</span>
-            </li>
-          </ul>
-        </div>
-
-        <div class="karte">
-          <h2>Letzte Runden</h2>
-          <ul>
-            <li v-for="(r, i) in runden.slice(0, 10)" :key="i">
-              <span class="text">
-                <span class="titel">{{ themaName(r.thema) }}</span>
-                <span class="leise klein">{{ datum(r.zeit) }}</span>
-              </span>
-              <span>{{ r.richtig }} von {{ r.gesamt }} richtig</span>
-              <span class="stern" :class="{ 'stern--da': r.stern }" :title="r.stern ? 'Mit Stern' : 'Ohne Stern'"><AppIcon name="stern" :size="18" /></span>
-            </li>
-          </ul>
-        </div>
-      </template>
+      <HubAufgabenListe v-if="reiter === 'aufgaben'" :key="schuelerId" :eintraege="protokoll" :nur="nurAufgaben" @alle="router.replace({ query: { reiter: 'aufgaben' } })" />
+      <HubKindVerlauf v-else-if="reiter === 'verlauf'" :key="`v-${schuelerId}`" :klasse-id="klasseId" :schueler-id="schuelerId" :runden="runden" :protokoll="protokoll" :thema-name="themaName" :themen="themaNamen" />
+      <HubKindCoins v-else-if="reiter === 'coins'" :key="`c-${schuelerId}`" :schueler-id="schuelerId" :coins="coins" @geaendert="coins = $event" />
+      <HubKindUebersicht
+        v-else
+        :key="`u-${schuelerId}`"
+        :schueler-id="schuelerId"
+        :runden="runden"
+        :stand="stand"
+        :protokoll="protokoll"
+        :coins="coins"
+        :kurs-name="kursName"
+        :thema-name="themaName"
+        @zuweisen="uebungZuweisen"
+      />
     </template>
+
+    <AppModal v-model:offen="zuweisenOffen" titel="Übung zuweisen" breite="breit">
+      <HubBeitragFenster v-if="zuweisen" :klasse="zuweisen.klasse" :eintrag="null" :entwurf="zuweisen.entwurf" @fertig="beitragFertig" @abbrechen="zuweisen = null" />
+    </AppModal>
   </section>
 </template>
-
-<style scoped src="./hub-editor.css"></style>
 
 <style scoped>
 .kind {
@@ -347,120 +238,36 @@ const online = computed(() => anwesenheit(praesenz.value) === 'online')
   gap: var(--abstand-4);
 }
 
-.zurueck {
-  align-self: flex-start;
+.leiste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-3);
+}
+
+.blaettern {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
 }
 
 h1 {
-  margin: 0 0 var(--abstand-2);
+  margin: 0;
   font-size: var(--text-seite);
   line-height: var(--zeilenhoehe-eng);
 }
 
-.zahlen {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: var(--abstand-3);
-}
-
-.zahl {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-}
-
-.zahl strong {
-  display: block;
-  font-size: var(--text-titel);
-  letter-spacing: var(--buchstaben-titel);
-}
-
-.zahl .leise {
-  font-size: var(--text-klein);
-}
-
-.zahl__zeichen {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--hoehe-bedienelement);
-  height: var(--hoehe-bedienelement);
-  border-radius: var(--radius);
-  background: var(--farbe-akzent-sanft);
-  color: var(--farbe-akzent);
-}
-
-.zahl__zeichen--stern {
-  background: var(--farbe-warn-sanft);
-  color: var(--farbe-warn);
-}
-
-.zahl__zeichen--muenze {
-  background: var(--farbe-muenze-sanft);
-}
-
-.karte {
-  padding: var(--abstand-4) var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
-}
-
-h2 {
-  margin: 0 0 var(--abstand-3);
-  font-size: var(--text-gross);
-}
-
-ul {
+p {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-li {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-  padding: var(--abstand-2) 0;
-}
-
-li + li {
-  border-top: var(--linie-duenn) solid var(--farbe-linie);
-}
-
-.text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.titel {
-  font-weight: var(--gewicht-halbfett);
-}
-
-.klein {
-  font-size: var(--text-klein);
+.leise {
+  color: var(--farbe-text-leise);
 }
 
 .schlecht {
   color: var(--farbe-fehler);
-}
-
-.stern {
-  display: inline-flex;
-  flex: none;
-  color: var(--farbe-linie);
-}
-
-.stern--da {
-  color: var(--farbe-muenze-dunkel);
-}
-
-.stern--da :deep(svg) {
-  fill: var(--farbe-muenze-dunkel);
 }
 </style>
 
@@ -470,10 +277,6 @@ li + li {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--abstand-2) var(--abstand-4);
-}
-
-.kopfzeile h1 {
-  margin: 0;
 }
 
 .status {
@@ -503,50 +306,5 @@ li + li {
 
 .reiter {
   align-self: flex-start;
-}
-
-.coins {
-  display: grid;
-  gap: var(--abstand-3);
-}
-
-.kontostand {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-  margin: 0;
-  font-size: var(--text-gross);
-}
-
-.kontostand strong {
-  font-size: var(--text-titel);
-}
-
-.geben {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--abstand-3);
-  max-width: var(--formular-breite);
-}
-
-.geben > :first-child {
-  flex: 1;
-}
-
-.geben > :last-child {
-  margin-top: calc(var(--text-klein) * 1.5 + var(--abstand-1));
-}
-
-.gut {
-  margin: 0;
-  color: var(--farbe-ok);
-}
-
-.plus {
-  color: var(--farbe-ok);
-}
-
-.minus {
-  color: var(--farbe-text-leise);
 }
 </style>
