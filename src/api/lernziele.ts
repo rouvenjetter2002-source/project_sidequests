@@ -79,7 +79,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
   { id: 'tv-4-4', stufe: 4, name: 'Dieselbe Figur auf verschiedene Arten zählen und zu jeder Zählweise einen Term aufschreiben', vorlagen: [] },
-  { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: [] },
+  { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: ['klammer-mal', 'klammer-minus', 'klammer-zusammen', 'klammer-fehler'] },
   { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: [] },
   { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: [] },
   { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: [] },

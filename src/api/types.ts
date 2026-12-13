@@ -498,6 +498,11 @@ export interface ErklaerungsStreckeMitmach {
   v: number
 }
 
+export interface ErklaerungsKlammerMitmach {
+  /** Wählt Buchstabe und Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -689,6 +694,8 @@ export interface Erklaerung {
   zusammenMitmach?: ErklaerungsZusammenMitmach
   /** Mitmach-Erklärung: Strecken mit Buchstaben (Lernziel 4.3) */
   streckeMitmach?: ErklaerungsStreckeMitmach
+  /** Mitmach-Erklärung: Klammern auflösen (Lernziel 5.1) */
+  klammerMitmach?: ErklaerungsKlammerMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

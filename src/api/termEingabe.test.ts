@@ -32,3 +32,14 @@ describe('Term eintippen mit anderen Buchstaben', () => {
     expect(termStimmt('2n+3', '2a+3')).toBe(false)
   })
 })
+
+describe('Term eintippen mit negativem Buchstaben-Anteil', () => {
+  it('8−n und −n+8 sind gleich, 8+n nicht', () => {
+    expect(termStimmt('8-n', '8−n')).toBe(true)
+    expect(termStimmt('−n+8', '8−n')).toBe(true)
+    expect(termStimmt('8+n', '8−n')).toBe(false)
+    expect(termStimmt('n−8', '8−n')).toBe(false)
+    expect(termStimmt('10−2n', '10−2n')).toBe(true)
+    expect(termStimmt('3+2n', '2n+3')).toBe(true)
+  })
+})

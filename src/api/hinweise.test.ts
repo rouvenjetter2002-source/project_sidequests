@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenEingabeAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
 import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streckeFehlerAufgaben } from './vorlagenStrecke4'
+import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
@@ -35,6 +36,10 @@ const pools: [string, Aufgabe[]][] = [
   ['strecke-fehlt', streckeFehltAufgaben('m6', 4)],
   ['strecke-wert', streckeWertAufgaben('m6', 4)],
   ['strecke-fehler', streckeFehlerAufgaben('m6', 4)],
+  ['klammer-mal', klammerMalAufgaben('m6', 5)],
+  ['klammer-minus', klammerMinusAufgaben('m6', 5)],
+  ['klammer-zusammen', klammerZusammenAufgaben('m6', 5)],
+  ['klammer-fehler', klammerFehlerAufgaben('m6', 5)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

@@ -23,8 +23,13 @@ export function leseTerm(eingabe: string): { a: number; b: number } | null {
   if (m) return { a: m[1] === '' ? 1 : Number(m[1]), b: 0 }
   m = t.match(/^(\d*)[a-z]([+−])(\d+)$/)
   if (m) return { a: m[1] === '' ? 1 : Number(m[1]), b: (m[2] === '−' ? -1 : 1) * Number(m[3]) }
-  m = t.match(/^(\d+)\+(\d*)[a-z]$/)
-  if (m) return { a: m[2] === '' ? 1 : Number(m[2]), b: Number(m[1]) }
+  m = t.match(/^(\d+)([+−])(\d*)[a-z]$/)
+  if (m) return { a: (m[2] === '−' ? -1 : 1) * (m[3] === '' ? 1 : Number(m[3])), b: Number(m[1]) }
+  /* Ergebnisse mit negativem Buchstaben-Anteil: «−n», «−2n+5» */
+  m = t.match(/^−(\d*)[a-z]$/)
+  if (m) return { a: -(m[1] === '' ? 1 : Number(m[1])), b: 0 }
+  m = t.match(/^−(\d*)[a-z]([+−])(\d+)$/)
+  if (m) return { a: -(m[1] === '' ? 1 : Number(m[1])), b: (m[2] === '−' ? -1 : 1) * Number(m[3]) }
   return null
 }
 
