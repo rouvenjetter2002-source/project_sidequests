@@ -707,6 +707,8 @@ export interface AufgabeHinweisBild {
 }
 
 export interface Aufgabe {
+  /** Für eine ausgewogene Verteilung innerhalb einer Aufgabenvorlage. */
+  rechenart?: 'plus' | 'minus' | 'mal' | 'geteilt'
   /** Das Bild wird nach einem gekauften Hinweis animiert gezeigt */
   hinweisBild?: AufgabeHinweisBild
   id: Id

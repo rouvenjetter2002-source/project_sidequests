@@ -673,7 +673,7 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
   const imZiel = (zielId: string) => eigene.filter((a) => lernzielVon(a.vorlage)?.id === zielId)
   const genommen: Aufgabe[] = []
   const anspruchsvoll = eigene.some((a) => a.themaId === 'm6')
-  const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+  const art = (a: Aufgabe) => a.rechenart ?? a.vorlage ?? a.themaId
 
   /* 1) Plätze pro Lernziel: gleich viele, Rest an die schwächsten */
   const grundAnzahl = Math.max(1, Math.floor(RUNDENLAENGE / ziele.length))
@@ -786,7 +786,7 @@ function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: S
     const naechste = Math.min(...rest.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
     const treffer = rest.filter((a) => Math.abs((a.schwierigkeit ?? 2) - ziel) === naechste)
     /* Aufgabenarten abwechseln: zuerst die Art, die in dieser Runde bisher am seltensten dran war */
-    const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+    const art = (a: Aufgabe) => a.rechenart ?? a.vorlage ?? a.themaId
     const anzahl = (a: Aufgabe) => aufgaben.filter((x) => art(x) === art(a)).length
     const wenigste = Math.min(...treffer.map(anzahl))
     const faire = treffer.filter((a) => anzahl(a) === wenigste)
@@ -844,7 +844,7 @@ export function aufgabenFuerDuell(pool: Aufgabe[], anzahl: number, seed: number)
     const j = Math.floor(zufall() * (i + 1))
     ;[sortiert[i], sortiert[j]] = [sortiert[j], sortiert[i]]
   }
-  const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+  const art = (a: Aufgabe) => a.rechenart ?? a.vorlage ?? a.themaId
   const genommen: Aufgabe[] = []
   const arten = new Set<string>()
   for (const a of sortiert) {
