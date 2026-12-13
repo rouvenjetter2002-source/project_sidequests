@@ -168,7 +168,7 @@ export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   const hinweise = (unten: boolean, n: number, k: number): string[] => [
     'Ein Bruch hat zwei Zahlen: eine oben, eine unten, dazwischen den Bruchstrich.',
     'Die obere Zahl heisst Zähler. Die untere Zahl heisst Nenner. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.',
-    `Im Bruch ${bruch(k, n)} ist gefragt: ${unten ? `die Zahl unter dem Strich, also die ${n}` : `die Zahl über dem Strich, also die ${k}`}.`,
+    `Im Bruch ${bruch(k, n)} ist gefragt: die Zahl ${unten ? 'unter' : 'über'} dem Strich. Welche Zahl steht dort?`,
   ]
   for (let n = 3; n <= 12; n++) {
     for (let k = 1; k < n; k++) {
@@ -849,7 +849,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           { text: bruch(k, n), feedback: `${k} oben, ${n} unten (${name}).` },
           [
             { text: bruch(n, k), feedback: `Die Zahl vor dem Wort kommt oben hin: ${k} oben, ${n} unten.` },
-            { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} sind ${nahe} Teile. ${name} sind ${n} Teile: ${bruch(k, n)}.` },
+            { text: bruch(k, nahe), feedback: `${BRUCHNAME[nahe]} sind ${nahe} Teile. ${name} sind ${n} Teile.` },
             dritteA,
           ],
         ),
@@ -880,7 +880,7 @@ export function bruchSprechenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
         ),
         [
           'Zuerst sagst du die obere Zahl. Die untere Zahl gibt das Wort (Drittel, Viertel …).',
-          `Oben steht ${k}, also «${ZAHLWORT[k]}». Unten steht ${n}, das ist ein ${name}.`,
+          `Oben steht ${k}, also «${ZAHLWORT[k]}». Wie heissen ${n} Teile?`,
         ],
         erkl(`Oben: ${k}\nUnten: ${n} (${name})\nAlso «${w}»`, n, k, 'Bruch wird Wort'),
       )
@@ -1375,17 +1375,18 @@ export function bruchHaelfteAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   ]
   const vergleichWort = ['weniger als die Hälfte', 'genau die Hälfte', 'mehr als die Hälfte']
   /** bild = true: Die Frage war «Wie viel ist gefärbt?», also heisst es «mehr/weniger als die Hälfte», sonst «grösser/kleiner» */
-  const feedbackZu = (z: number, n: number, w: number, bild = false): string => {
+  const feedbackZu = (z: number, n: number, w: number, bild = false, mitSchluss = true): string => {
     const b = bruch(z, n)
     const teile = gefaerbteTeile(z)
-    if (bild) return `${haelfteSatz(n)} ${z === 1 ? '1 Teil ist' : `${z} Teile sind`} gefärbt: ${vergleichWort[w]}.`
-    return `${haelfteSatz(n)} ${b} hat ${teile}: ${b} ist ${lageWort[w]}.`
+    /* Zu einer falschen Antwort nur die Beobachtung, nicht der Schluss (der nennt die richtige Antwort) */
+    if (bild) return `${haelfteSatz(n)} ${z === 1 ? '1 Teil ist' : `${z} Teile sind`} gefärbt${mitSchluss ? `: ${vergleichWort[w]}` : '. Vergleiche mit der Hälfte'}.`
+    return `${haelfteSatz(n)} ${b} hat ${teile}${mitSchluss ? `: ${b} ist ${lageWort[w]}` : '. Vergleiche mit der Hälfte'}.`
   }
   const dreiAntworten = (z: number, n: number, bild = false) => {
     const richtig = lage(z, n)
-    return (bild ? vergleichWort : lageWort).map((w) => ({
+    return (bild ? vergleichWort : lageWort).map((w, i) => ({
       text: gross1(w),
-      feedback: feedbackZu(z, n, richtig, bild),
+      feedback: feedbackZu(z, n, richtig, bild, i === richtig),
     }))
   }
   const gross1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -1763,7 +1764,7 @@ export function zahlenstrahlSetzenAufgaben(themaId: string, stufe: Stufe): Aufga
       stufe,
       frage: `Der Punkt liegt bei ${bruch(z, n)}. Liegt er näher bei 0 oder näher bei 1?`,
       bild: { svg: zahlenstrahlSvg({ n, z, mitteBeschriftet: true }), alt: alt(n, 'Ein roter Punkt ist markiert.') },
-      antworten: woerter.map((w) => ({ text: w, feedback: grund })),
+      antworten: woerter.map((w, i) => ({ text: w, feedback: i === richtig ? grund : `${haelfteSatz(n)}\nDer Punkt liegt ${nachAbschnitten(z)}.` })),
       richtig,
       mischen: false,
       hinweise: [`Die Mitte des Zahlenstrahls liegt bei ${bruch(1, 2)}.`, 'Wie viele Abschnitte sind die Hälfte? Ist der Punkt davor oder dahinter?'],
@@ -2141,14 +2142,14 @@ export function erweiternErgaenzenAufgaben(themaId: string, stufe: Stufe): Aufga
               ? [
                   { text: `${kk}`, feedback: `Von ${n} zu ${nn}: mal ${f}. Oben ${k} · ${f} = ${kk}.` },
                   { text: `${k + nn - n}`, feedback: `Erweitern heisst mal rechnen, nicht plus.` },
-                  { text: `${nn}`, feedback: `${nn} steht schon unten. Oben gehört ${kk} hin: ${k} · ${f}.` },
-                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Rechne oben ${k} · ${f} = ${kk}.` },
+                  { text: `${nn}`, feedback: `${nn} steht schon unten. Oben rechnest du ${k} · ${f}.` },
+                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Gesucht ist die Zahl oben: ${k} · ${f}.` },
                 ]
               : [
                   { text: `${nn}`, feedback: `Von ${k} zu ${kk}: mal ${f}. Unten ${n} · ${f} = ${nn}.` },
                   { text: `${n + kk - k}`, feedback: `Erweitern heisst mal rechnen, nicht plus.` },
-                  { text: `${kk}`, feedback: `${kk} steht schon oben. Unten gehört ${nn} hin: ${n} · ${f}.` },
-                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Rechne unten ${n} · ${f} = ${nn}.` },
+                  { text: `${kk}`, feedback: `${kk} steht schon oben. Unten rechnest du ${n} · ${f}.` },
+                  { text: `${f}`, feedback: `Der Faktor ist ${f}. Gesucht ist die Zahl unten: ${n} · ${f}.` },
                 ]
           if (new Set(antworten.map((a) => a.text)).size < 4) continue
           const er = (phase: 'bruch' | 'nenner' | 'zaehler' | 'merke') => ({ art: 'keine' as const, n, k, f, fehlt, phase })
@@ -2766,7 +2767,7 @@ export function bruchVergleichenVerschiedenAufgaben(themaId: string, stufe: Stuf
     const richtigKey = istGleich ? 'gl' : aGewinnt ? 'a' : 'b'
     const fb = (key: 'a' | 'b' | 'gl') => {
       if (key === richtigKey) return istGleich ? `Beide sind ${bruch(A, p.kgv)}.` : `${rechnung}. ${Math.max(A, B)} ist mehr als ${Math.min(A, B)}.`
-      if (istGleich) return `${rechnung}. Beide sind gleich gross.`
+      if (istGleich) return `${rechnung}. Vergleiche die Zähler: ${A} und ${B}.`
       if (key === 'gl') return `${rechnung}. Die Zähler sind verschieden.`
       const gewaehlt = key === 'a' ? a : b
       const andere = key === 'a' ? b : a
@@ -3063,7 +3064,7 @@ export function addierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       antworten: [{ text: bruch(s, n), feedback: `${a} ${name} + ${b} ${name} = ${s} ${name}.` }],
       richtig: 0,
       mischen: false,
-      hinweise: [`Der Nenner bleibt ${n}.`, `Addiere die Zähler: ${a} + ${b}.`, `Das Ergebnis ist ${bruch(s, n)}.`],
+      hinweise: ['Beide Brüche haben gleich grosse Teile. Was passiert mit dem Nenner?', `Der Nenner bleibt ${n}. Addiere nur die Zähler.`, `Rechne ${a} + ${b}.`],
       eingabe: {
         zaehler: s,
         nenner: n,
@@ -3197,7 +3198,7 @@ export function subtrahierenEingabeAufgaben(themaId: string, stufe: Stufe): Aufg
       antworten: [{ text: bruch(r, n), feedback: `${a} ${name} − ${b} ${name} = ${r} ${name}.` }],
       richtig: 0,
       mischen: false,
-      hinweise: [`Der Nenner bleibt ${n}.`, `Subtrahiere die Zähler: ${a} − ${b}.`, `Das Ergebnis ist ${bruch(r, n)}.`],
+      hinweise: ['Beide Brüche haben gleich grosse Teile. Was passiert mit dem Nenner?', `Der Nenner bleibt ${n}. Subtrahiere nur die Zähler.`, `Rechne ${a} − ${b}.`],
       eingabe: {
         zaehler: r,
         nenner: n,
@@ -4506,8 +4507,8 @@ export function mehrereRechnungenAufgaben(themaId: string, stufe: Stufe): Aufgab
       mischen: false,
       hinweise: [
         'Zuerst die Klammer, dann mal und geteilt, dann plus und minus.',
-        `Zuerst ${teil}. Das ist ${F(p)}.`,
-        `Jetzt bleibt nur noch eine Rechnung: ${rest}.`,
+        `Zuerst ${teil}.`,
+        `Zuerst ${teil} = ${F(p)}. Jetzt bleibt nur noch eine Rechnung: ${rest}.`,
       ],
       eingabe: {
         zaehler: ende.z,
@@ -4607,7 +4608,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten('+', a, b, 'Schritt 1'),
         ...bkKarten('−', p, c, 'Schritt 2'),
       ]
-      hinweise = ['Zuerst plus, dann minus.', `Zuerst: ${teil1}.`, `Zweiter Schritt: ${teil2}.`]
+      hinweise = ['Zuerst plus, dann minus.', `Zuerst: ${teil1.replace(/ = .*$/, '')}.`, `Zuerst: ${teil1}. Zweiter Schritt: ${teil2.replace(/ = .*$/, '')}.`]
     } else if (muster === 2) {
       const orte = [`Von einer Pizza sind noch ${F(a)} übrig. Mia isst ${F(b)} davon. Wie viel von der ganzen Pizza hat Mia gegessen?`, `Von einem Kuchen sind noch ${F(a)} übrig. Leo isst ${F(b)} davon. Wie viel vom ganzen Kuchen hat Leo gegessen?`]
       frage = orte[i % 2]
@@ -4628,7 +4629,7 @@ export function textaufgabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ...bkKarten('·', b, p, 'Mia isst'),
         ...bkKarten('−', p, m, 'Das bleibt übrig'),
       ]
-      hinweise = ['Zuerst: Wie viel ist noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1}.`, `Übrig: ${teil2}.`]
+      hinweise = ['Zuerst: Wie viel ist noch da? Rechne 1 minus den Bruch.', `Rest: ${teil1.replace(/ = .*$/, '')}.`, `Rest: ${teil1}. Übrig: ${teil2.replace(/ = .*$/, '')}.`]
     } else {
       const orte = [`Ein Band ist ${F(a)} m lang. Es wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`, `Eine Schnur ist ${F(a)} m lang. Sie wird in Stücke zu je ${F(b)} m geschnitten. ${s} Stücke werden verbraucht. Wie viele Stücke bleiben? Schreibe die Zahl.`]
       frage = orte[i % 2]

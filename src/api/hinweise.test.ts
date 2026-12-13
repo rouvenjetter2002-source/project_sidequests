@@ -98,3 +98,28 @@ describe('Ganzer Pool Terme (Level 1 bis 3)', () => {
     expect(schlecht.slice(0, 8)).toEqual([])
   })
 })
+
+/** Brüche (m2): gleiche Grundregeln für die geprüften Vorlagen */
+describe('Brüche: Hinweise und Rückmeldungen verraten die Lösung nicht', () => {
+  const bruecheAlle = aufgabenPool.filter((a) => a.themaId === 'm2')
+  it('Addieren und Subtrahieren (Eingabe): Hinweis 2 und 3 nennen den Ergebnisbruch nicht', () => {
+    const schlecht: string[] = []
+    for (const a of bruecheAlle) {
+      const e = a.eingabe
+      if (!e || (a.vorlage !== 'addieren-eingabe' && a.vorlage !== 'subtrahieren-eingabe')) continue
+      const loesung = normalize(`{${e.zaehler}|${e.nenner}}`)
+      ;(a.hinweise ?? []).forEach((h, i) => { if (i >= 1 && normalize(h).includes(loesung)) schlecht.push(`${a.id}: ${h}`) })
+    }
+    expect(schlecht.slice(0, 8)).toEqual([])
+  })
+  it('Falsche Auswahl-Antworten nennen die richtige nicht (längere Texte)', () => {
+    const schlecht: string[] = []
+    for (const a of bruecheAlle) {
+      if (a.antworten.length < 3 || a.eingabe || a.zahl || a.strahl || a.ordnen || a.eingabe2 || a.faerben || a.freieZahl) continue
+      const r = a.antworten[a.richtig]?.text
+      if (!r || r.length < 8) continue
+      a.antworten.forEach((x, i) => { if (i !== a.richtig && x.feedback && normalize(x.feedback).includes(normalize(r))) schlecht.push(`${a.id}: ${x.feedback}`) })
+    }
+    expect(schlecht.slice(0, 8)).toEqual([])
+  })
+})
