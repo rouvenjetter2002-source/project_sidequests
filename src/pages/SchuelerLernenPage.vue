@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
-import { kontrolleL1Leicht, lektion1Leicht, vorschauSchritt1, type KontrollAufgabe, type Station } from '../api/lernenL1'
+import { kontrolleL1Leicht, lektion1Niveau, vorschauSchritt1, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
@@ -36,9 +36,12 @@ const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
 const vorschau = computed(() => route.query.vorschau === '1')
-/** Die Vorschau-Station wird bei jedem Öffnen neu gewürfelt */
-const vorschauSamen = ref(Math.floor(Math.random() * 1e9))
-const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, vorschauSamen.value, niveau.value ?? 'leicht') : lektion1Leicht(kind.value, samen.value, platz.value, klasse.value)))
+/** Die Stationen «Was verändert sich?» und «Die nächste Figur bauen» werden bei jedem Öffnen neu gewürfelt */
+const wuerfel = () => Math.floor(Math.random() * 1e9) + 1
+const seeds = ref<Seeds>({ b1: wuerfel(), b2: wuerfel() })
+const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, niveau.value ?? 'leicht', seeds.value) : lektion1Niveau(niveau.value ?? 'leicht', kind.value, samen.value, platz.value, klasse.value, seeds.value)))
+/** Nur das Niveau «leicht» hat schon eine Lernkontrolle */
+const hatKontrolle = computed(() => !vorschau.value && (niveau.value ?? 'leicht') === 'leicht')
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
 
@@ -52,14 +55,14 @@ const kontrolleGeschafft = computed(() => {
   const e = lauf.value?.kontrolleErgebnis
   return !!e && schritte.value.every((s) => e[s.lernziel] === 'gut')
 })
-const prozent = computed(() => Math.round(((fertigStationen.value + (kontrolleGeschafft.value ? 1 : 0)) / (gesamtStationen.value + 1)) * 100))
+const prozent = computed(() => (hatKontrolle.value ? Math.round(((fertigStationen.value + (kontrolleGeschafft.value ? 1 : 0)) / (gesamtStationen.value + 1)) * 100) : Math.round((fertigStationen.value / gesamtStationen.value) * 100)))
 
 async function speichern(neu: Partial<LektionLauf>) {
   if (!lauf.value) return
   if (vorschau.value) { lauf.value = { ...lauf.value, ...neu }; return }
   lauf.value = { ...lauf.value, ...neu }
   lauf.value.prozent = prozent.value
-  lauf.value.erledigt = kontrolleGeschafft.value
+  lauf.value.erledigt = hatKontrolle.value ? kontrolleGeschafft.value : alleSchritte.value
   await api.speichereLektionLauf(lauf.value)
 }
 
@@ -113,7 +116,7 @@ const ergebnis = ref<{ ok: boolean; hinweise: number } | null>(null)
 const key = ref(0)
 
 function oeffneSchritt(i: number) {
-  if (vorschau.value) vorschauSamen.value = Math.floor(Math.random() * 1e9)
+  seeds.value = { b1: wuerfel(), b2: wuerfel() }
   schrittNr.value = i
   const erste = schritte.value[i].stationen.findIndex((s) => !stationFertig(s))
   stationNr.value = erste < 0 ? 0 : erste
@@ -131,6 +134,12 @@ async function erklaerungFertig() {
 async function teileFertig(ok: boolean, hinweise: number) {
   ergebnis.value = { ok, hinweise }
   await stationAbgeschlossen()
+}
+/** Nur die aktuelle Station wird neu gewürfelt und von vorn gemacht */
+function neueAufgabe() {
+  seeds.value = { ...seeds.value, [station.value.id]: wuerfel() }
+  ergebnis.value = null
+  key.value += 1
 }
 function naechste() {
   ergebnis.value = null
@@ -220,7 +229,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
               <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen<template v-if="i === naechsterSchritt"> · Hier geht es weiter</template></template>
             </span>
           </button>
-          <button v-if="!vorschau" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleStarten">
+          <button v-if="hatKontrolle" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleStarten">
             <span class="kachel__balken" aria-hidden="true" />
             <span class="kachel__name">Kannst du alles?</span>
             <span class="kachel__art">Schritt {{ schritte.length + 1 }} · Lernkontrolle</span>
@@ -272,7 +281,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           <div v-if="ergebnis" class="lek__rueck" :class="ergebnis.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
             <span>{{ ergebnis.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
-            <button v-if="vorschau" type="button" class="lek__zweit" @click="oeffneSchritt(0)">Neue Aufgabe</button>
+            <button v-if="station.beobachten || station.bauen" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
             <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
           </div>
         </div>

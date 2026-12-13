@@ -255,7 +255,7 @@ function schritt3(c: Kontext): Schritt {
   return { id: 'schritt-3', lernziel: 'tv-1-3', titel: 'Figurnummer und Plättchen in einer Tabelle', zusammenfassung: ['Eine Tabelle ordnet jeder Figurnummer die Zahl der Plättchen zu.', 'Von Zeile zu Zeile wächst die Zahl immer um den Zuwachs.', 'Passt eine Zahl nicht dazu, prüfe den Abstand zu den Nachbarzahlen. So findest du den Fehler.'], stationen: [stat1, stat2, stat3, stat4, stat5] }
 }
 
-export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?: string): Schritt[] {
+function lektionAlt(kind: string, samen = 1, platz?: number, klasse?: string): Schritt[] {
   void wahlFehler; void zahlenWahl; void gruppen
   const c: Kontext = { kind, samen, platz, klasse }
   const l = [schritt1(c), schritt2(c), schritt3(c)]
@@ -274,7 +274,7 @@ export interface KontrollAufgabe {
 }
 /** Sechs Aufgaben mit je zwei Stationen-Aufgaben in einem Stück, mit neuen Zahlen (anderer Samen als die Schritte). Kein Raten möglich: mehrere Teile, fast nur Eingaben. */
 export function kontrolleL1Leicht(kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
-  const l = lektion1Leicht(kind, samen + 1000, platz, `${klasse ?? ''}#k`)
+  const l = lektionAlt(kind, samen + 1000, platz, `${klasse ?? ''}#k`)
   const st = (s: number, i: number) => l[s].stationen[i]
   const mix = (id: string, lernziel: string, titel: string, a: Station, b: Station): KontrollAufgabe => ({
     id, lernziel, titel, intro: [a.intro, b.intro].filter(Boolean).join(' '), teile: [...(a.teile ?? []), ...(b.teile ?? [])],
@@ -469,7 +469,35 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
     fragen, lob,
   }
 }
-export function vorschauSchritt1(kind: string, samen = 1, niveau: 'leicht' | 'mittel' | 'schwer' = 'leicht'): Schritt[] {
-  const b = niveau === 'leicht' ? station1Beobachten(kind, samen) : station1Schwerer(kind, samen, niveau)
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.'], stationen: [{ id: 'v1-1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: b }, { id: 'v1-2', titel: 'Die nächste Figur bauen', lernziel: 'tv-1-1', bauen: station2Bauen(kind, samen + 1, niveau) }] }]
+/** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
+export type Seeds = Record<string, number>
+type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
+const ZUSAMMEN_1 = ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.']
+
+/** Die zwei neuen Stationen am Anfang von Schritt 1 (jedes Mal neu gewürfelt, sobald sich die Zahl in «seeds» ändert) */
+function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] {
+  const b1 = seeds.b1 ?? 1
+  const b2 = seeds.b2 ?? 1
+  return [
+    { id: 'b1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: niveau === 'leicht' ? station1Beobachten(kind, b1) : station1Schwerer(kind, b1, niveau) },
+    { id: 'b2', titel: 'Die nächste Figur bauen', lernziel: 'tv-1-1', bauen: station2Bauen(kind, b2, niveau) },
+  ]
+}
+
+/** Lektion 1, leicht: Schritt 1 beginnt mit den zwei neuen Stationen, danach folgen die bisherigen Stationen. */
+export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?: string, seeds: Seeds = {}): Schritt[] {
+  const l = lektionAlt(kind, samen, platz, klasse)
+  l[0].stationen = [...neueStationen(kind, 'leicht', seeds), ...l[0].stationen.slice(2)]
+  return l
+}
+
+/** Lektion 1 in jedem Niveau. Mittel und schwer bestehen vorerst nur aus den zwei neuen Stationen von Schritt 1. */
+export function lektion1Niveau(niveau: NiveauL1, kind: string, samen = 1, platz?: number, klasse?: string, seeds: Seeds = {}): Schritt[] {
+  if (niveau === 'leicht') return lektion1Leicht(kind, samen, platz, klasse, seeds)
+  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }]
+}
+
+/** Nur die zwei neuen Stationen (Vorschau im Lehrer-Hub) */
+export function vorschauSchritt1(kind: string, niveau: NiveauL1 = 'leicht', seeds: Seeds = {}): Schritt[] {
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }]
 }
