@@ -8526,7 +8526,8 @@ export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       const y3 = a * punkte + b
       const wert = a * n + b
       const schritte = n - punkte
-      const hoehe = graphHoehe([f])
+      /* Die senkrechte Achse reicht nur knapp über die gezeigten Punkte, damit man die Hölzchenzahl genau ablesen kann */
+      const hoehe = Math.ceil((y3 + 1) / 5) * 5
       const aufgabe = schwerZahl({
         id: `graph-weiter-${schw}-${a}-${b}-${n}`, vorlage: 'graph-weiter', schw, themaId, stufe,
         frage: `Der Graph zeigt ${punkte} Punkte. Wie viele Hölzchen hat Figur ${n}?`,
@@ -8546,7 +8547,7 @@ export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ],
         erklaerung: erkl(v),
       })
-      aufgabe.bild = { svg: graphSvg(f, hoehe, punkte), alt: `Punkte auf einem Gitter. Figur 1 liegt bei ${a + b}, Figur ${punkte} bei ${y3}. Es steigt bei jeder Figur gleich viel.` }
+      aufgabe.bild = { svg: graphSvg(f, hoehe, punkte, true), alt: `Punkte auf einem Gitter. Figur 1 liegt bei ${a + b}, Figur ${punkte} bei ${y3}. Es steigt bei jeder Figur gleich viel.` }
       ergebnis.push(aufgabe)
     }
   }
