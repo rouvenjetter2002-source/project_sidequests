@@ -61,9 +61,27 @@ export function lesePoly(eingabe: string): { q: number; a: number; b: number; bu
   return { q, a, b, buchstabe }
 }
 
+/**
+ * Einen Term «k(an+b)» lesen: eine Zahl vor der Klammer, in der Klammer ein Term. Auch «(an+b)k» wird angenommen.
+ * Der Term muss ein Produkt sein: ausmultiplizierte Terme zählen hier nicht.
+ */
+export function leseProdukt(eingabe: string): { k: number; innen: { q: number; a: number; b: number; buchstabe: string | null } } | null {
+  const t = normiereTerm(eingabe)
+  const m = /^(\d+)\((.+)\)$/.exec(t) ?? (/^\((.+)\)(\d+)$/.exec(t) ? ((x) => [x![0], x![2], x![1]])(/^\((.+)\)(\d+)$/.exec(t)) : null)
+  if (!m) return null
+  const innen = lesePoly(m[2])
+  return innen ? { k: Number(m[1]), innen } : null
+}
+
 /** Gleichwertige Schreibweisen zählen: 3n+1, 1+3n, 1n statt n */
 export function termStimmt(eingabe: string, richtig: string): boolean {
   if (normiereTerm(eingabe) === normiereTerm(richtig)) return true
+  const prr = leseProdukt(richtig)
+  if (prr) {
+    /* Ein Produkt wie 4(2n+3): die Zahl vor der Klammer und der Term in der Klammer müssen stimmen (ausmultiplizieren zählt nicht) */
+    const pep = leseProdukt(eingabe)
+    return !!pep && pep.k === prr.k && pep.innen.q === prr.innen.q && pep.innen.a === prr.innen.a && pep.innen.b === prr.innen.b && pep.innen.buchstabe === prr.innen.buchstabe
+  }
   const pe = lesePoly(eingabe)
   const pr = lesePoly(richtig)
   if (pe && pr && (pe.q !== 0 || pr.q !== 0 || pe.a !== 0 || pe.b !== 0 || pr.a !== 0)) {

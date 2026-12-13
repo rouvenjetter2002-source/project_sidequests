@@ -81,3 +81,25 @@ describe('Term rechnen mit Quadrat (nur für Tests)', () => {
     expect(termWert('2(n+1)²', 2)).toBe(18)
   })
 })
+
+describe('Term eintippen als Produkt mit Klammer', () => {
+  it('k(an+b) wird in allen üblichen Schreibweisen angenommen', () => {
+    expect(termStimmt('4(2n+3)', '4(2n+3)')).toBe(true)
+    expect(termStimmt('4 * (2n + 3)', '4(2n+3)')).toBe(true)
+    expect(termStimmt('4·(3+2n)', '4(2n+3)')).toBe(true)
+    expect(termStimmt('(2n+3)4', '4(2n+3)')).toBe(true)
+    expect(termStimmt('5(3n-2)', '5(3n−2)')).toBe(true)
+  })
+  it('ausmultipliziert, falsche Zahl oder falscher Buchstabe zählen nicht', () => {
+    expect(termStimmt('8n+12', '4(2n+3)')).toBe(false)
+    expect(termStimmt('2(4n+6)', '4(2n+3)')).toBe(false)
+    expect(termStimmt('4(2n+6)', '4(2n+3)')).toBe(false)
+    expect(termStimmt('4(2a+3)', '4(2n+3)')).toBe(false)
+    expect(termStimmt('4(2n+3', '4(2n+3)')).toBe(false)
+    expect(termStimmt('', '4(2n+3)')).toBe(false)
+  })
+  it('ein ausmultiplizierter Fehler-Term wird erkannt', () => {
+    expect(termStimmt('12n+8', '12n+8')).toBe(true)
+    expect(termStimmt('8+12n', '12n+8')).toBe(true)
+  })
+})
