@@ -8618,14 +8618,14 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
           : 'Was bei jedem Mal dazukommt, wird mit n malgenommen. Was nur einmal ist, steht allein.',
         s.minus ? `Nach 1 Mal: ${b} − ${a}. Nach 2 Mal: ${b} − ${a} − ${a}.` : `Nach 1 Mal: ${a} + ${b}. Nach 2 Mal: ${a} + ${a} + ${b}.`,
       ],
-      erklaerung: textErklaerung(
+      erklaerung: { ...textErklaerung(
         'Situationen als Term',
         [
           { titel: 'Einmal und jedes Mal', text: 'Was nur einmal vorkommt, steht allein. Was sich jedes Mal wiederholt, steht bei n.' },
           { titel: 'Term bilden', text: 'Eintritt 5 Franken, jedes Getränk 2 Franken: Der Preis ist 2n+5.' },
         ],
         'Zuerst den Start oder Grundpreis nehmen. Was jedes Mal dazukommt oder weggeht, kommt mit n dazu.',
-      ),
+      ), situationMitmach: { v } },
     })
   }
   let v = 0

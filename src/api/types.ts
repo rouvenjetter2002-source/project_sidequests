@@ -477,6 +477,11 @@ export interface ErklaerungsGraphMitmach {
   frage: { a: number; b: number; v: number }
 }
 
+export interface ErklaerungsSituationMitmach {
+  /** Wählt Situation und Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsTermRechnenMitmach {
   form: HoelzchenForm
   /** Karte 1 und 2 nutzen Figur «figur» der Form «form» */
@@ -643,6 +648,7 @@ export interface Erklaerung {
   termEntwickelnMitmach?: ErklaerungsTermEntwickelnMitmach
   /** Mitmach-Erklärung «Mit dem Term rechnen» */
   termRechnenMitmach?: ErklaerungsTermRechnenMitmach
+  situationMitmach?: ErklaerungsSituationMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
