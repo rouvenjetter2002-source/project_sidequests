@@ -523,6 +523,11 @@ export interface ErklaerungsFormelMitmach {
   v: number
 }
 
+export interface ErklaerungsFlaechenTermMitmach {
+  /** Wählt die Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsBinomMitmach {
   /** Wählt die Zahlen (pro Kind anders) */
   v: number
@@ -759,6 +764,8 @@ export interface Erklaerung {
   quadratMitmach?: ErklaerungsQuadratMitmach
   /** Mitmach-Erklärung: Binomische Formeln (Lernziel 6.2) */
   binomMitmach?: ErklaerungsBinomMitmach
+  /** Mitmach-Erklärung: Flächen aus Teilen (Lernziel 6.4) */
+  flaechenTermMitmach?: ErklaerungsFlaechenTermMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

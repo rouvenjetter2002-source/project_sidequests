@@ -6,6 +6,7 @@ import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgabe
 import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFehlerAufgaben, reihenfolgeVergleichAufgaben } from './vorlagenReihenfolge5'
 import { figurUmfangAufgaben, figurFlaecheAufgaben, figurRaumAufgaben, figurWertAufgaben } from './vorlagenFigur5'
 import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, formelFehlerAufgaben } from './vorlagenFormel5'
+import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
@@ -77,6 +78,10 @@ const pools: [string, Aufgabe[]][] = [
   ['binom-ausmult', binomAusmultAufgaben('m6', 6)],
   ['binom-pruefen', binomPruefenAufgaben('m6', 6)],
   ['binom-rechnen', binomRechnenAufgaben('m6', 6)],
+  ['flaeche-zusammen', flaecheZusammenAufgaben('m6', 6)],
+  ['flaeche-loch', flaecheLochAufgaben('m6', 6)],
+  ['flaeche-formen', flaecheFormenAufgaben('m6', 6)],
+  ['flaeche-pruefen', flaechePruefenAufgaben('m6', 6)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {
