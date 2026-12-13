@@ -8587,7 +8587,7 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const optionen = s.minus
       ? [
           { text: richtig, feedback: `Vom Start ${b} wird bei jedem Mal ${a} weggenommen.` },
-          { text: `${a}n−${b}`, feedback: `${s.einmal(b)} Dort steht der Start, nicht die Abnahme.` },
+          { text: `${a}n−${b}`, feedback: `${s.einmal(b)} Der Start steht ohne n.` },
           { text: `${b}+${a}n`, feedback: 'Hier wird etwas weggenommen. Es kommt nichts dazu.' },
           { text: `${b}n−${a}`, feedback: `${s.jedes(a)} Das passiert n-mal.` },
           { text: `${b - a}n`, feedback: `${s.einmal(b)} Das wird nicht bei jedem Mal abgezogen.` },
@@ -8685,7 +8685,7 @@ export function situationRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       : [
           { wert: a * n, text: s.fehlt(b) },
           { wert: (a + b) * n, text: s.einmal(b) },
-          { wert: a + b, text: `Das passiert ${n}-mal, nicht nur einmal.` },
+          { wert: a + b, text: `Das gilt nur für 1. Gesucht ist der Wert bei ${n}.` },
         ]
     ergebnis.push(schwerZahl({
       id: `situation-rechnen-vor-${s.id}-${a}-${b}-${n}`, vorlage: 'situation-rechnen', schw, themaId, stufe,
@@ -8743,13 +8743,13 @@ export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufga
     mehr: string
   }
   const sits: Sit[] = [
-    { id: 'eintritt', kopf: (t) => `Der Preis für n Getränke ist ${t} Franken.`, einmal: 'Der Eintritt, den man nur einmal zahlt', pro: 'Der Preis für ein Getränk', anz: 'Die Anzahl der Getränke', ges: 'Der Preis für alle Getränke zusammen', mehr: 'Ein Getränk kostet jetzt 1 Franken mehr.' },
-    { id: 'pizza', kopf: (t) => `Der Preis für n Pizzen ist ${t} Franken.`, einmal: 'Die Grundgebühr, die man nur einmal zahlt', pro: 'Der Preis für eine Pizza', anz: 'Die Anzahl der Pizzen', ges: 'Der Preis für alle Pizzen zusammen', mehr: 'Eine Pizza kostet jetzt 1 Franken mehr.' },
+    { id: 'eintritt', kopf: (t) => `Der Preis für n Getränke ist ${t} Franken.`, einmal: 'Der Eintritt, den man nur einmal zahlt', pro: 'Der Preis, der mit jedem Getränk dazukommt', anz: 'Die Anzahl der Getränke', ges: 'Der Preis für alle Getränke zusammen', mehr: 'Jedes Getränk kostet jetzt 1 Franken mehr.' },
+    { id: 'pizza', kopf: (t) => `Der Preis für n Pizzen ist ${t} Franken.`, einmal: 'Die Grundgebühr, die man nur einmal zahlt', pro: 'Der Preis, der mit jeder Pizza dazukommt', anz: 'Die Anzahl der Pizzen', ges: 'Der Preis für alle Pizzen zusammen', mehr: 'Jede Pizza kostet jetzt 1 Franken mehr.' },
     { id: 'sparschwein', kopf: (t) => `Nach n Wochen sind ${t} Franken im Sparschwein.`, einmal: 'Das Geld, das am Anfang schon drin ist', pro: 'Das Geld, das jede Woche dazukommt', anz: 'Die Anzahl der Wochen', ges: 'Das ganze Geld im Sparschwein', mehr: 'Jede Woche kommt 1 Franken mehr dazu.' },
-    { id: 'velo', kopf: (t) => `Der Preis für n Stunden ist ${t} Franken.`, einmal: 'Der Grundpreis, den man nur einmal zahlt', pro: 'Der Preis für eine Stunde', anz: 'Die Anzahl der Stunden', ges: 'Der Preis für alle Stunden zusammen', mehr: 'Eine Stunde kostet jetzt 1 Franken mehr.' },
+    { id: 'velo', kopf: (t) => `Der Preis für n Stunden ist ${t} Franken.`, einmal: 'Der Grundpreis, den man nur einmal zahlt', pro: 'Der Preis, der mit jeder Stunde dazukommt', anz: 'Die Anzahl der Stunden', ges: 'Der Preis für alle Stunden zusammen', mehr: 'Jede Stunde kostet jetzt 1 Franken mehr.' },
     { id: 'klassenkasse', kopf: (t) => `Bei n Kindern sind ${t} Franken in der Kasse.`, einmal: 'Das Geld, das am Anfang schon drin ist', pro: 'Das Geld, das jedes Kind einzahlt', anz: 'Die Anzahl der Kinder', ges: 'Das ganze Geld in der Kasse', mehr: 'Jedes Kind zahlt 1 Franken mehr ein.' },
     { id: 'tank', minus: true, kopf: (t) => `Nach n Tagen sind noch ${t} Liter im Tank.`, einmal: 'Die Liter am Anfang', pro: 'Die Liter, die jeden Tag ausfliessen', anz: 'Die Anzahl der Tage', ges: 'Die Liter, die noch im Tank sind', mehr: 'Jeden Tag fliesst 1 Liter mehr aus.' },
-    { id: 'karte', minus: true, kopf: (t) => `Nach n Glaces sind noch ${t} Franken auf der Karte.`, einmal: 'Das Geld am Anfang', pro: 'Der Preis für ein Glace', anz: 'Die Anzahl der Glaces', ges: 'Das Geld, das noch auf der Karte ist', mehr: 'Ein Glace kostet jetzt 1 Franken mehr.' },
+    { id: 'karte', minus: true, kopf: (t) => `Nach n Glaces sind noch ${t} Franken auf der Karte.`, einmal: 'Das Geld am Anfang', pro: 'Der Betrag, der mit jedem Glace weggeht', anz: 'Die Anzahl der Glaces', ges: 'Das Geld, das noch auf der Karte ist', mehr: 'Jedes Glace kostet jetzt 1 Franken mehr.' },
   ]
   const termText = (s: Sit, a: number, b: number) => (s.minus ? `${b}−${a === 1 ? '' : a}n` : `${a === 1 ? '' : a}n+${b}`)
   const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
