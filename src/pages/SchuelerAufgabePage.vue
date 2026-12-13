@@ -26,6 +26,7 @@ import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
+import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import StrahlWahl from '../components/schueler/StrahlWahl.vue'
@@ -720,6 +721,13 @@ function nurZiffernZahl(e: Event) {
   feldZahl.value = ''
 }
 
+/** Alle Teile einer mehrteiligen Aufgabe sind bearbeitet: richtig = ohne Lösung-Anzeige */
+function teileFertig(ok: boolean, quelle: HTMLElement | null) {
+  if (phase.value !== 'frage') return
+  if (!ok) versuch.value = 1
+  antworten(ok ? 0 : 1, quelle)
+}
+
 /** Aufgaben mit Bruch aus Buchstaben (Lernziel 7.4): Eingabe mit Zähler und Nenner */
 function bruchTerm(): boolean {
   return !!aufgabe.value?.vorlage?.startsWith('bruch-term-') && !!aufgabe.value.zahl?.term
@@ -1397,6 +1405,7 @@ const feedbackText = computed(() => {
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
+  if (a.teile) return a.antworten[0].feedback
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : a.zahl.weg ?? `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
@@ -1510,7 +1519,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
 
       <SchachtelBild v-if="aufgabe.schachtelBild && !aufgabe.zahl" :anzahl="aufgabe.schachtelBild.anzahl" :lose="aufgabe.schachtelBild.lose" still class="wahl-folge" />
-      <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
+      <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen && !aufgabe.teile" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
 
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
         <ArtAufgabe :key="`${aufgabe.id}-${nr}-${artStandNr}`" :art="aufgabe.eigeneArt.art" :stand="artStand" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
@@ -1527,6 +1536,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <TabelleEingabe :figuren="aufgabe.tabelle.figuren" :werte="aufgabe.tabelle.werte" :gegeben="aufgabe.tabelle.gegeben" :eingaben="tabEin" :marken="tabMarken" :gesperrt="phase !== 'frage'" @eingabe="tabelleTippen" @enter="pruefenTabelle(null)" />
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!tabBereit" @pointerup="tippe($event, pruefenTabelle)" @click="tippe($event, pruefenTabelle)">Prüfen</button>
+      </div>
+
+      <div v-else-if="aufgabe.teile" class="eingabe eingabe--teile">
+        <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
+        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" @fertig="(ok: boolean) => teileFertig(ok, null)" />
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">

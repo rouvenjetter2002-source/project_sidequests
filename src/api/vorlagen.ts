@@ -6046,7 +6046,7 @@ export function reihenfolgeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 /* ---------- Thema «Terme und Variablen», Lernziel «Figurenfolgen weiterführen und darstellen» ---------- */
 
 /** Die Erklärung zur Figurenfolge (4 Karten), gleich für alle Hölzchen-Aufgaben */
-function hoelzchenErklaerung(form: HoelzchenForm): Pick<Aufgabe['erklaerung'], 'schritte' | 'merkeTitel' | 'merkeBild' | 'merkeHoelzchen' | 'merke' | 'kontrolle'> {
+export function hoelzchenErklaerung(form: HoelzchenForm): Pick<Aufgabe['erklaerung'], 'schritte' | 'merkeTitel' | 'merkeBild' | 'merkeHoelzchen' | 'merke' | 'kontrolle'> {
   const zuwachs = hoelzchenZuwachs(form)
   return {
     schritte: [

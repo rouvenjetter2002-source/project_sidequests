@@ -922,6 +922,8 @@ export interface Aufgabe {
   ordnen?: AufgabeOrdnen
   /** Zwei Brüche gleichnennerig machen: Das Kind tippt vier Zahlen (Zähler und Nenner beider Brüche). «antworten» enthält nur die richtige Lösung als Text. */
   eingabe2?: AufgabeEingabeZwei
+  /** Mehrere Teile nacheinander (Lektionen). «antworten» enthält nur einen Eintrag mit der Rückmeldung am Ende. */
+  teile?: AufgabeTeile
   /** Zahl-Aufgabe: Das Kind tippt eine einzelne Zahl. «antworten» enthält nur die richtige Zahl als Text. */
   zahl?: AufgabeZahl
   /** Figur-legen-Aufgabe: Das Kind legt Hölzchen zur Figur n. «antworten» enthält nur die richtige Lösung als Text. */
@@ -983,6 +985,23 @@ export interface AufgabeFreieZahl {
   toleranz: number
   /** Typische falsche Zahlen mit eigener Rückmeldung */
   fehler: { wert: number; text: string }[]
+}
+
+/** Aufgabe mit mehreren Teilen (Lektionen): Die Teile kommen nacheinander, jeder hat zwei Versuche. */
+export interface AufgabeTeil {
+  frage: string
+  art: 'zahl' | 'term' | 'wahl'
+  /** Zahl oder Term als Text; bei «wahl» die Nummer der richtigen Antwort (ab 0) als Text */
+  richtig: string
+  antworten?: string[]
+  etikett?: string
+  /** Rückmeldung nach dem ersten Fehler, wenn kein typischer Fehler passt (verrät die Lösung nicht) */
+  tipp?: string
+  /** Typische falsche Antworten (bei «wahl» die Nummer als Text) mit passender Rückmeldung */
+  fehler?: { antwort: string; text: string }[]
+}
+export interface AufgabeTeile {
+  teile: AufgabeTeil[]
 }
 
 /** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */
