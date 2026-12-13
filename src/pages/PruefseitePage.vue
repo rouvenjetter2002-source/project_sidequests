@@ -150,7 +150,7 @@ onMounted(async () => {
             </li>
           </ul>
           <div v-else-if="a.zahl" class="zahl">
-            <p><strong>Richtige Antwort:</strong> {{ a.zahl.wert }}</p>
+            <p><strong>Richtige Antwort:</strong> {{ a.zahl.term?.richtig ?? a.zahl.wert }}</p>
             <p v-if="a.zahl.weg"><strong>Lösungsweg:</strong> {{ a.zahl.weg }}</p>
             <ul v-if="a.zahl.fehler?.length" class="fehler">
               <li v-for="f in a.zahl.fehler" :key="f.wert"><strong>{{ f.wert }}</strong> → {{ f.text }}</li>

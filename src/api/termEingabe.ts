@@ -35,3 +35,17 @@ export function termStimmt(eingabe: string, richtig: string): boolean {
   const r = leseTerm(richtig)
   return !!e && !!r && e.a === r.a && e.b === r.b
 }
+
+/** Rechenzeichen bleiben erhalten, damit etwa 6 · 8 und 68 verschieden sind. */
+export function normiereRechnung(text: string): string {
+  return text.trim().replace(/[-–—]/g, '−').replace(/[xX×*⋅]/g, '·')
+    .replace(/[÷/]/g, ':').replace(/\s*([+−·:])\s*/g, '$1')
+}
+
+export function rechnungStimmt(text: string, richtig: string): boolean {
+  const soll = normiereRechnung(richtig)
+  const ist = normiereRechnung(text)
+  if (soll === ist) return true
+  const teile = soll.match(/^(\d+)([+·])(\d+)$/)
+  return !!teile && ist === teile[3] + teile[2] + teile[1]
+}
