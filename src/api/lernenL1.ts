@@ -1,0 +1,257 @@
+/* Lektion 1 «Muster und Folgen» (1. Sek), Niveau leicht: Schritte mit Stationen und die Lernkontrolle.
+   Jede Station ist eine Erklärung zum Mitmachen oder eine Aufgabe mit mehreren Teilen (Eingabe, Lückentext, Regler, Antippen, Karten).
+   Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
+   Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
+import type { Aufgabe, AufgabeTeil } from './types'
+import { hoelzchenErklaerung } from './vorlagen'
+import { LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
+import { hash, streifenAnzahl, zufall, type Streifen } from './plaettchen'
+
+export interface Station {
+  id: string
+  titel: string
+  /** Erklärung zum Mitmachen (wie bisher) */
+  erklaerung?: Aufgabe['erklaerung']
+  /** Aufgabe mit mehreren Teilen */
+  teile?: AufgabeTeil[]
+  /** Satz über den Teilen */
+  intro?: string
+  lernziel: string
+}
+export interface Schritt {
+  id: string
+  lernziel: string
+  titel: string
+  stationen: Station[]
+}
+
+const NAMEN = ['Ben', 'Mia', 'Lena', 'Noah', 'Jana', 'Luca', 'Sara', 'Timo']
+const MINI: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
+const H = streifenAnzahl
+const gruppen = (k: number) => `${k} Plättchen`
+
+/** Eine Streifen-Folge für einen Schritt: Startstück 1 bis 6 (im Schritt 1 auch 0), Gruppe 2 bis 7 */
+/** Zusammengehörige Kinder einer Klasse: «platz» ist die Nummer des Kindes in der Klasse (0, 1, 2 …). Jeder Platz bekommt ein anderes (s, k) – bis zu 36 Kinder sicher verschieden. */
+export interface Kontext { kind: string; samen: number; platz?: number; klasse?: string }
+function folge(r: ReturnType<typeof zufall>, nullErlaubt: boolean, c: Kontext, schritt: string): Streifen {
+  if (c.platz === undefined) return { s: r.int(nullErlaubt ? 0 : 1, 6), k: r.int(2, 7) }
+  const alle: Streifen[] = []
+  for (let s = nullErlaubt ? 0 : 1; s <= 6; s++) for (let k = 2; k <= 7; k++) alle.push({ s, k })
+  const mischung = zufall(hash(`${c.klasse ?? ''}|${schritt}|${c.samen}`)).mischen(alle)
+  return mischung[c.platz % mischung.length]
+}
+/** Höchste Figurnummer, bei der die Zahl der Plättchen noch höchstens 64 ist (höchstens 10) */
+const nMax = (p: Streifen) => Math.min(10, Math.floor((64 - p.s) / p.k))
+/** Vier Zahlen als Antworten: die richtige und drei typische Fehler, gemischt */
+function zahlenWahl(r: ReturnType<typeof zufall>, richtig: number, falsch: number[]): { antworten: string[]; richtig: string; mapFalsch: Record<number, number> } {
+  const l = [richtig, ...falsch.filter((x, i) => x !== richtig && x > 0 && falsch.indexOf(x) === i)].slice(0, 4)
+  const g = r.mischen(l)
+  return { antworten: g.map(String), richtig: String(g.indexOf(richtig)), mapFalsch: Object.fromEntries(l.filter((x) => x !== richtig).map((x) => [x, g.indexOf(x)])) }
+}
+const wahlFehler = (m: Record<number, number>, texte: Record<number, string>) => Object.entries(m).filter(([w]) => texte[Number(w)]).map(([w, i]) => ({ antwort: String(i), text: texte[Number(w)] }))
+
+/* ===================== Schritt 1: Weiterbauen und zählen (1.1) ===================== */
+function schritt1(c: Kontext): Schritt {
+  const { kind, samen } = c
+  const r = zufall(hash(`${kind}|s1|${samen}`))
+  const p = folge(r, true, c, 's1')
+  const form = r.wahl(LEICHTE_FORMEN)
+  const a = r.int(4, Math.min(6, nMax(p) - 2))
+  const n = r.int(Math.max(a + 2, 7), nMax(p))
+  const m = r.int(6, nMax(p))
+  const name = r.wahl(NAMEN)
+  const z = p.s > 0 ? ` Zuerst liegen ${p.s} feste Plättchen.` : ''
+  const stat1: Station = {
+    id: 's1-1', titel: 'Erklärung', lernziel: 'tv-1-1',
+    erklaerung: { ...hoelzchenErklaerung(form), hoelzchenWeiterMitmach: { form, frage: { form: MINI[form] ?? 'treppe' } } },
+  }
+  const stat2: Station = {
+    id: 's1-2', titel: 'Zählen', lernziel: 'tv-1-1',
+    intro: `Hier siehst du Figur ${a}.${z} Bei jeder neuen Figur kommt eine Gruppe mit ${p.k} Plättchen dazu. Beantworte die drei Fragen.`,
+    teile: [
+      { frage: `Wie viele Plättchen hat Figur ${a}?`, art: 'zahl', richtig: String(H(p, a)), etikett: 'Plättchen:', streifen: { ...p, n: a, neu: true },
+        fehler: [{ antwort: String(p.k * a), text: p.s > 0 ? 'Die festen Plättchen fehlen noch.' : 'Zähle alle Gruppen, nicht nur eine.' }, { antwort: String(H(p, a) - p.k), text: `Das ist Figur ${a - 1}. Figur ${a} hat eine Gruppe mehr.` }],
+        tipp: 'Zähle zuerst die Gruppen, dann die festen Plättchen.', hinweise: ['Wie viele Gruppen hat die Figur?', `Jede Gruppe hat ${p.k} Plättchen.`, p.s > 0 ? 'Vergiss die festen Plättchen nicht.' : 'Rechne Gruppen mal Plättchen pro Gruppe.'] },
+      { frage: 'Wie viele Plättchen kommen bei jeder neuen Figur dazu?', art: 'zahl', richtig: String(p.k), etikett: 'Dazu:',
+        fehler: [{ antwort: String(H(p, a)), text: 'Das sind alle Plättchen der Figur. Gesucht ist nur das Neue.' }], tipp: 'Schau auf die blaue Gruppe: Sie ist neu.', hinweise: ['Welche Plättchen sind in der letzten Gruppe?'] },
+      { frage: `Wie viele Plättchen hat Figur ${n}?`, art: 'zahl', richtig: String(H(p, n)), etikett: 'Plättchen:',
+        fehler: [{ antwort: String(p.k * n), text: p.s > 0 ? `Du hast ${p.k} ⋅ ${n} gerechnet. Die festen Plättchen fehlen.` : 'Rechne alle Gruppen.' }, { antwort: String(H(p, n - 1)), text: `Das ist Figur ${n - 1}. Wie viele Gruppen hat Figur ${n}?` }],
+        tipp: `Figur ${n} hat ${n} Gruppen.`, hinweise: [`Wie viele Gruppen hat Figur ${n}?`, `Rechne ${n} Gruppen mit je ${p.k} Plättchen.`] },
+    ],
+  }
+  const stat3: Station = {
+    id: 's1-3', titel: 'Regler', lernziel: 'tv-1-1',
+    intro: 'Ziehe den Regler. Die Figur verändert sich. Die Plättchenzahl siehst du nicht. Du musst sie ausrechnen.',
+    teile: [{
+      frage: `Ziehe den Regler auf die Figur mit ${H(p, m)} Plättchen.`, art: 'regler', richtig: String(m), regler: { min: 1, max: 12, s: p.s, k: p.k },
+      fehler: [{ antwort: String(m + 1), text: 'Das ist eine Figur zu weit. Zähle die Plättchen noch einmal.' }, { antwort: String(m - 1), text: 'Das ist eine Figur zu früh. Rechne noch einmal.' }],
+      tipp: 'Die Figur passt nicht. Rechne nach: Gruppen mal Plättchen pro Gruppe' + (p.s > 0 ? ', dazu die festen.' : '.'),
+      hinweise: [p.s > 0 ? 'Zieh zuerst die festen Plättchen ab.' : `Wie oft passen ${p.k} Plättchen in ${H(p, m)}?`, `Teile durch ${p.k}.`],
+    }],
+  }
+  const stat4: Station = {
+    id: 's1-4', titel: 'Lückentext', lernziel: 'tv-1-1',
+    intro: 'Fülle den Text aus.',
+    teile: [{
+      frage: 'Ergänze die Lücken.', art: 'luecke', text: `Figur 1 hat {0} Plättchen. Bei jeder neuen Figur kommen {1} Plättchen dazu. Figur 10 hat {2} Plättchen.`,
+      felder: [{}, {}, {}], richtig: `${H(p, 1)}|${p.k}|${H(p, 10)}`,
+      fehler: [{ antwort: `${H(p, 1)}|${p.k}|${p.k * 10}`, text: 'Bei Figur 10 fehlen noch die festen Plättchen.' }],
+      tipp: 'Prüfe jede Lücke an der Figur. Figur 10 hat 10 Gruppen.', hinweise: ['Schau auf Figur 1: Wie viele Plättchen liegen dort?', 'Die dritte Lücke: 10 Gruppen und das Startstück.'],
+      streifen: { ...p, n: 2 },
+    }],
+  }
+  const extra = r.int(1, 2)
+  const nB = r.int(3, 5)
+  const extras = r.mischen(Array.from({ length: nB }, (_, i) => i)).slice(0, extra).sort((x, y) => x - y)
+  const stat5: Station = {
+    id: 's1-5', titel: 'Fehler finden', lernziel: 'tv-1-1',
+    intro: `${name} soll Figur ${nB} legen.${z} Bei jeder neuen Figur kommen ${p.k} Plättchen dazu.`,
+    teile: [{
+      frage: `${name} hat ${extra === 1 ? 'ein Plättchen' : 'zwei Plättchen'} zu viel gelegt. Tippe ${extra === 1 ? 'es' : 'sie'} an.`, art: 'antippen',
+      antippen: { s: p.s, k: p.k, n: nB, extra: extras }, richtig: extras.map((e) => 1000 + e).sort((x, y) => x - y).join(','),
+      fehler: [], tipp: `Jede Gruppe hat genau ${p.k} Plättchen. Welche Spalte ist zu hoch?`, hinweise: [`Zähle die Plättchen in jeder Spalte. Es sollen ${p.k} sein.`],
+    }],
+  }
+  return { id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', stationen: [stat1, stat2, stat3, stat4, stat5] }
+}
+
+/* ===================== Schritt 2: Die Regel, auch rückwärts (1.2) ===================== */
+function schritt2(c: Kontext): Schritt {
+  const { kind, samen } = c
+  const r = zufall(hash(`${kind}|s2|${samen}`))
+  const p = folge(r, false, c, 's2')
+  const form = r.wahl(LEICHTE_FORMEN)
+  const mini = MINI[form] ?? 'treppe'
+  const m = r.int(5, nMax(p))
+  const T = H(p, m)
+  const verlauf = Array.from({ length: 6 }, (_, i) => H(p, i + 1))
+  const leer = r.mischen([2, 3, 4, 5]).slice(0, 3).sort((x, y) => x - y)
+  const text = verlauf.map((v, i) => (leer.includes(i) ? `{${leer.indexOf(i)}}` : String(v))).join(', ')
+  const richtigWeg = `Zuerst ${p.s} abziehen, dann durch ${p.k} teilen.`
+  const w = r.mischen([richtigWeg, `Durch ${p.k} teilen, danach ${p.s} abziehen.`, `Nur ${p.s} abziehen.`, `Zuerst ${p.s} dazuzählen, dann durch ${p.k} teilen.`])
+  const kn = r.int(6, nMax(p))
+  /* Karten: die drei richtigen (Gruppen, Plättchen pro Gruppe, feste) und zwei falsche. Gleiche Zahlen sind erlaubt, jede Karte hat ihren Platz. */
+  const kartenRoh = [{ w: kn, r: 0 }, { w: p.k, r: 1 }, { w: p.s, r: 2 }, { w: p.k + p.s, r: -1 }, { w: kn + p.s, r: -1 }]
+  const gemischt = r.mischen(kartenRoh)
+  const karten = gemischt.map((x) => String(x.w))
+  const idx = (rolle: number) => gemischt.findIndex((x) => x.r === rolle)
+  const warum = ['eine neue Gruppe dazukommt', 'das Startstück wächst', 'alle Plättchen neu gelegt werden']
+  const wm = r.mischen(warum)
+  const stat1: Station = { id: 's2-1', titel: 'Erklärung: Die Regel', lernziel: 'tv-1-2', erklaerung: { ...hoelzchenErklaerung(form), hoelzchenRegelMitmach: { form, frage: { form: mini } } } }
+  const stat1b: Station = { id: 's2-1b', titel: 'Erklärung: Rückwärts', lernziel: 'tv-1-2', erklaerung: { ...hoelzchenErklaerung(form), hoelzchenRueckMitmach: { form, frage: { form: mini } } } }
+  const stat2: Station = {
+    id: 's2-2', titel: 'Zahlenreihe', lernziel: 'tv-1-2', intro: 'Die Zahlen sind die Plättchen von Figur 1, 2, 3 und so weiter. Drei Zahlen fehlen.',
+    teile: [{
+      frage: 'Ergänze die fehlenden Zahlen.', art: 'luecke', text: text, felder: [{}, {}, {}], richtig: leer.map((i) => verlauf[i]).join('|'),
+      fehler: [], tipp: `Von Zahl zu Zahl kommen immer ${p.k} dazu.`, hinweise: ['Wie gross ist der Abstand zwischen zwei Zahlen?', `Rechne ${p.k} dazu.`],
+    }],
+  }
+  const stat3: Station = {
+    id: 's2-3', titel: 'Rückwärts', lernziel: 'tv-1-2', intro: `Eine Figur hat ${T} Plättchen. Welche Figur ist das?`,
+    teile: [
+      { frage: `Ziehe den Regler auf die Figur mit ${T} Plättchen.`, art: 'regler', richtig: String(m), regler: { min: 1, max: 12, s: p.s, k: p.k },
+        fehler: [{ antwort: String(m + 1), text: 'Eine Figur zu weit.' }, { antwort: String(m - 1), text: 'Eine Figur zu früh.' }], tipp: 'Rechne rückwärts.', hinweise: [`Ziehe zuerst die ${p.s} festen Plättchen ab.`, `Teile durch ${p.k}.`] },
+      { frage: 'Wie hast du gerechnet?', art: 'wahl', antworten: w, richtig: String(w.indexOf(richtigWeg)),
+        fehler: [{ antwort: String(w.indexOf(`Durch ${p.k} teilen, danach ${p.s} abziehen.`)), text: 'Die festen Plättchen müssen zuerst weg. Sie gehören zu keiner Gruppe.' }, { antwort: String(w.indexOf(`Zuerst ${p.s} dazuzählen, dann durch ${p.k} teilen.`)), text: 'Rückwärts wird abgezogen, nicht dazugezählt.' }],
+        tipp: 'Die festen Plättchen gehören zu keiner Gruppe.', hinweise: ['Was gehört zu keiner Gruppe?'] },
+    ],
+  }
+  const stat4: Station = {
+    id: 's2-4', titel: 'Regel bauen', lernziel: 'tv-1-2', intro: `Setze die Rechnung für Figur ${kn} zusammen. Tippe eine Karte an und dann die Lücke.`,
+    teile: [{
+      frage: `Wie viele Plättchen hat Figur ${kn}?`, art: 'karten', text: `Figur ${kn} hat {0} Gruppen mit je {1} Plättchen und {2} feste Plättchen.`, karten, felder: [{}, {}, {}],
+      richtig: [idx(0), idx(1), idx(2)].join(','), fehler: [], tipp: 'Die Zahl der Gruppen ist die Figurnummer.', hinweise: ['Wie viele Gruppen hat Figur ' + kn + '?'],
+    }],
+  }
+  const stat5: Station = {
+    id: 's2-5', titel: 'Begründen', lernziel: 'tv-1-2', intro: 'Ergänze den Satz.',
+    teile: [{
+      frage: 'Warum kommen immer gleich viele Plättchen dazu?', art: 'luecke', text: `Es kommen immer {0} Plättchen dazu, weil bei jeder neuen Figur {1}.`,
+      felder: [{}, { antworten: wm }], richtig: `${p.k}|${warum[0]}`, fehler: [], streifen: { ...p, n: 3, neu: true }, tipp: 'Schau auf die blaue Gruppe bei jeder Figur.', hinweise: ['Was ist bei jeder neuen Figur neu?'],
+    }],
+  }
+  return { id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel erkennen, auch rückwärts', stationen: [stat1, stat1b, stat2, stat3, stat4, stat5] }
+}
+
+/* ===================== Schritt 3: Die Tabelle (1.3) ===================== */
+function schritt3(c: Kontext): Schritt {
+  const { kind, samen } = c
+  const r = zufall(hash(`${kind}|s3|${samen}`))
+  const p = folge(r, false, c, 's3')
+  const form = r.wahl(LEICHTE_FORMEN)
+  const mini = MINI[form] ?? 'treppe'
+  const werte = [1, 2, 3, 4].map((i) => H(p, i))
+  const fe = r.int(2, 4)
+  const falsch = werte[fe - 1] + r.wahl([-2, -1, 1, 2, p.k, -p.k].filter((x) => x !== 0))
+  const kartenW = r.mischen([...werte, werte[3] + p.k, werte[0] - 1].filter((x, i, l) => l.indexOf(x) === i && x > 0))
+  const ki = (v: number) => kartenW.indexOf(v)
+  const nA = r.int(6, nMax(p))
+  const stat1: Station = { id: 's3-1', titel: 'Erklärung', lernziel: 'tv-1-3', erklaerung: { ...hoelzchenErklaerung(form), hoelzchenTabelleMitmach: { form, frage: { form: mini } } } }
+  const stat2: Station = {
+    id: 's3-2', titel: 'Tabelle eintragen', lernziel: 'tv-1-3', intro: `Figur 1 hat ${werte[0]} Plättchen. Bei jeder neuen Figur kommen ${p.k} dazu. Trage die Zahlen ein.`,
+    teile: [2, 3, 4, nA].map((fig): AufgabeTeil => ({
+      frage: `Figur ${fig}`, art: 'zahl', richtig: String(H(p, fig)), etikett: `Figur ${fig}:`, streifen: fig <= 4 ? { ...p, n: fig, neu: true } : undefined,
+      fehler: [{ antwort: String(H(p, fig) - p.k), text: 'Das ist die Zahl der vorherigen Figur.' }, { antwort: String(p.k * fig), text: p.s > 0 ? 'Die festen Plättchen fehlen.' : 'Zähle alle Gruppen.' }],
+      tipp: 'Zähle immer die Gruppen dazu.', hinweise: ['Nimm die Zahl der vorherigen Figur.', `Rechne ${p.k} dazu.`],
+    })),
+  }
+  const stat3: Station = {
+    id: 's3-3', titel: 'Karten in die Tabelle', lernziel: 'tv-1-3', intro: 'Tippe eine Zahlenkarte an und dann die Lücke in der Tabelle.',
+    teile: [{
+      frage: 'Welche Zahl gehört zu welcher Figur?', art: 'karten', text: `Figur 1: {0} · Figur 2: {1} · Figur 3: {2} · Figur 4: {3}`, karten: kartenW.map(String), felder: [{}, {}, {}, {}],
+      richtig: werte.map(ki).join(','), fehler: [], tipp: `Von einer Figur zur nächsten kommen immer ${p.k} dazu.`, hinweise: [`Figur 1 hat ${werte[0]}. Rechne ${p.k} dazu.`],
+    }],
+  }
+  const wahlFig = ['Figur 1', 'Figur 2', 'Figur 3', 'Figur 4']
+  const tab = werte.map((v, i) => `Figur ${i + 1}: ${i + 1 === fe ? falsch : v}`).join(' · ')
+  const stat4: Station = {
+    id: 's3-4', titel: 'Fehler in der Tabelle', lernziel: 'tv-1-3', intro: tab,
+    teile: [
+      { frage: 'Bei welcher Figur ist die Zahl falsch?', art: 'wahl', antworten: wahlFig, richtig: String(fe - 1), tipp: `Von einer Figur zur nächsten kommen immer ${p.k} dazu. Prüfe jeden Schritt.`, hinweise: ['Prüfe den Abstand zwischen den Zahlen.'] },
+      { frage: `Wie viele Plättchen hat Figur ${fe} wirklich?`, art: 'zahl', richtig: String(werte[fe - 1]), etikett: 'Richtig:', fehler: [{ antwort: String(falsch), text: 'Das ist die falsche Zahl aus der Tabelle.' }], tipp: `Rechne von der Figur davor aus ${p.k} dazu.`, hinweise: [`Die Figur davor hat ${werte[fe - 2]}.`] },
+    ],
+  }
+  const nB = r.int(Math.max(nA + 1, 8), nMax(p))
+  const stat5: Station = {
+    id: 's3-5', titel: 'Vorhersage', lernziel: 'tv-1-3', intro: `Sage voraus, dann prüfe mit dem Regler.`,
+    teile: [
+      { frage: `Wie viele Plättchen hat Figur ${nB}?`, art: 'zahl', richtig: String(H(p, nB)), etikett: 'Plättchen:', fehler: [{ antwort: String(p.k * nB), text: p.s > 0 ? 'Die festen Plättchen fehlen.' : 'Zähle alle Gruppen.' }, { antwort: String(H(p, nB - 1)), text: `Das ist Figur ${nB - 1}.` }], tipp: `Figur ${nB} hat ${nB} Gruppen.`, hinweise: [`Wie viele Gruppen hat Figur ${nB}?`] },
+      { frage: `Ziehe den Regler auf Figur ${nB}. Stimmt deine Zahl?`, art: 'regler', richtig: String(nB), regler: { min: 1, max: 12, s: p.s, k: p.k, zeigeZahl: true }, tipp: `Ziehe auf Figur ${nB}.`, hinweise: [] },
+    ],
+  }
+  return { id: 'schritt-3', lernziel: 'tv-1-3', titel: 'Figurnummer und Plättchen in einer Tabelle', stationen: [stat1, stat2, stat3, stat4, stat5] }
+}
+
+export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?: string): Schritt[] {
+  void wahlFehler; void zahlenWahl; void gruppen
+  const c: Kontext = { kind, samen, platz, klasse }
+  const l = [schritt1(c), schritt2(c), schritt3(c)]
+  /* Eine typische falsche Antwort darf nie gleich der richtigen sein (zum Beispiel ohne Startstück) */
+  for (const s of l) for (const st of s.stationen) for (const x of st.teile ?? []) x.fehler = x.fehler?.filter((f, i, a) => f.antwort !== x.richtig && a.findIndex((g) => g.antwort === f.antwort) === i)
+  return l
+}
+
+/* ===================== Lernkontrolle ===================== */
+export interface KontrollAufgabe {
+  id: string
+  lernziel: string
+  titel: string
+  intro?: string
+  teile: AufgabeTeil[]
+}
+/** Sechs Aufgaben mit je zwei Stationen-Aufgaben in einem Stück, mit neuen Zahlen (anderer Samen als die Schritte). Kein Raten möglich: mehrere Teile, fast nur Eingaben. */
+export function kontrolleL1Leicht(kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
+  const l = lektion1Leicht(kind, samen + 1000, platz, `${klasse ?? ''}#k`)
+  const st = (s: number, i: number) => l[s].stationen[i]
+  const mix = (id: string, lernziel: string, titel: string, a: Station, b: Station): KontrollAufgabe => ({
+    id, lernziel, titel, intro: [a.intro, b.intro].filter(Boolean).join(' '), teile: [...(a.teile ?? []), ...(b.teile ?? [])],
+  })
+  return [
+    mix('k1', 'tv-1-1', 'Weiterbauen und zählen', st(0, 1), st(0, 3)),
+    mix('k2', 'tv-1-1', 'Zählen und Fehler finden', st(0, 4), st(0, 2)),
+    mix('k3', 'tv-1-2', 'Rückwärts rechnen', st(1, 3), st(1, 2)),
+    mix('k4', 'tv-1-2', 'Die Regel erklären', st(1, 4), st(1, 5)),
+    mix('k5', 'tv-1-3', 'Die Tabelle', st(2, 1), st(2, 2)),
+    mix('k6', 'tv-1-3', 'Fehler suchen und vorhersagen', st(2, 3), st(2, 4)),
+  ]
+}

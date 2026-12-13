@@ -45,7 +45,8 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Der Term kommt zuletzt und gestützt** (zuerst als Lückensatz in Worten, erst danach als Term). Kein Term im Check-In, bevor er erklärt wurde.
 - **Hilfe zuerst über Bild oder Tabelle**, nicht über den Term. Das Bild bleibt beim Rechnen sichtbar.
 - **Check-In:** mindestens 2 Fragen pro Lernziel. Er beginnt leicht und steigt langsam an. Wahlfragen haben immer mindestens 4 Antworten: jede falsche Antwort ist ein anderer typischer Fehler, und keine ist auf den ersten Blick falsch (nicht vier ähnliche).
-- **Zahlen höchstens 20.** Nur Figurenformen mit kleinem Zuwachs (+2 oder +3), keine Sechsecke. Höchstens Figur 6.
+- **Zahlen anspruchsvoll, Sätze einfach.** Auch «leicht» ist eine Denkaufgabe für 1.-Sek-Kinder: Figur bis 10 (Regler bis 12), Zahlen bis etwa 60, Zuwachs +2 bis +7, auch mit Startstück. Die Sätze bleiben kurz. Gilt für die neuen Lektionen («Lernen», ab Lektion 1 der 1. Sek); die alten Leicht-Aufgaben mit kleinen Zahlen bleiben, wie sie sind.
+- **Lektionen: jedes Kind andere Zahlen.** Zahlen, Formen und Figurnummern hängen vom Kind ab. Ein Test mit 30 Kindern prüft, dass keine zwei in derselben Station dieselbe Aufgabe haben. In Lektionen gibt es **keine Coins und keine Sterne**, Hinweise sind gratis.
 - Der Check-In darf ein Kind nicht entmutigen: Die ersten Fragen sind lösbar, «Weiss ich nicht» bleibt möglich.
 
 ## Rückmeldungen und Hinweise

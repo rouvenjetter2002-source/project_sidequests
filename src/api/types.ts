@@ -999,8 +999,8 @@ export interface AufgabeFreieZahl {
 /** Aufgabe mit mehreren Teilen (Lektionen): Die Teile kommen nacheinander, jeder hat zwei Versuche. */
 export interface AufgabeTeil {
   frage: string
-  art: 'zahl' | 'term' | 'wahl'
-  /** Zahl oder Term als Text; bei «wahl» die Nummer der richtigen Antwort (ab 0) als Text */
+  art: 'zahl' | 'term' | 'wahl' | 'luecke' | 'regler' | 'antippen' | 'karten'
+  /** Zahl oder Term als Text; bei «wahl» die Nummer der richtigen Antwort (ab 0); «luecke»: «a|b»; «regler»: Figurnummer; «antippen»: «1,3»; «karten»: Nummer der Karte pro Lücke («2,0») */
   richtig: string
   antworten?: string[]
   etikett?: string
@@ -1008,6 +1008,17 @@ export interface AufgabeTeil {
   tipp?: string
   /** Typische falsche Antworten (bei «wahl» die Nummer als Text) mit passender Rückmeldung */
   fehler?: { antwort: string; text: string }[]
+  /** Bild über dem Teil: ein Plättchen-Streifen mit s festen Plättchen und n Gruppen mit je k Plättchen */
+  streifen?: { s: number; k: number; n: number; neu?: boolean }
+  /** Satz mit Lücken «{0}», «{1}» (Lückentext und Karten) */
+  text?: string
+  /** Lückentext: pro Lücke Zahl-Eingabe oder Auswahl; Karten: eine Lücke pro Eintrag (ohne Antworten) */
+  felder?: { antworten?: string[] }[]
+  karten?: string[]
+  regler?: { min: number; max: number; s: number; k: number; start?: number; zeigeZahl?: boolean }
+  antippen?: { s: number; k: number; n: number; extra: number[] }
+  /** Hinweise (gratis): 1 verrät die Lösung nie */
+  hinweise?: string[]
 }
 export interface AufgabeTeile {
   teile: AufgabeTeil[]

@@ -1,0 +1,64 @@
+<script setup lang="ts">
+/* Eine Figur aus Plättchen: s feste (grau) und n Gruppen mit je k Plättchen (jede Gruppe steht in einer Spalte).
+   «neu»: Die letzte Gruppe leuchtet. «extra»: Nummern von Plättchen, die zu viel sind (zum Antippen). «getippt»: schon angetippt. */
+import { computed } from 'vue'
+import type { Streifen } from '../../api/plaettchen'
+
+const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean }>()
+const emit = defineEmits<{ tippen: [i: number] }>()
+
+const D = computed(() => (props.klein ? 14 : 20))
+const GAP = computed(() => D.value + 4)
+const fest = computed(() => props.p.s)
+/** Das Startstück steht in einer Spalte mit höchstens 4 Plättchen, danach folgt die nächste Spalte */
+const festSpalten = computed(() => Math.ceil(fest.value / Math.min(4, Math.max(fest.value, 1))))
+const hoehe = computed(() => Math.max(props.p.k, Math.min(4, fest.value)) * GAP.value + 6)
+const spalten = computed(() => festSpalten.value + props.n + (props.extra && props.extra.length ? 0 : 0))
+const breite = computed(() => spalten.value * GAP.value + 10)
+
+interface Punkt { x: number; y: number; art: 'fest' | 'gruppe' | 'neu' | 'extra'; i: number }
+const punkte = computed<Punkt[]>(() => {
+  const out: Punkt[] = []
+  let idx = 0
+  const unten = hoehe.value - GAP.value / 2 - 2
+  for (let i = 0; i < fest.value; i++) out.push({ x: 8 + Math.floor(i / 4) * GAP.value + D.value / 2, y: unten - (i % 4) * GAP.value, art: 'fest', i: idx++ })
+  for (let g = 0; g < props.n; g++) {
+    for (let j = 0; j < props.p.k; j++) {
+      out.push({ x: 8 + (festSpalten.value + g) * GAP.value + D.value / 2, y: unten - j * GAP.value, art: props.neu && g === props.n - 1 ? 'neu' : 'gruppe', i: idx++ })
+    }
+  }
+  /* Zusätzliche Plättchen (zum Wegtippen) stehen als oberstes Plättchen auf den ersten Gruppen */
+  for (const e of props.extra ?? []) {
+    const g = e % Math.max(props.n, 1)
+    out.push({ x: 8 + (festSpalten.value + g) * GAP.value + D.value / 2, y: unten - props.p.k * GAP.value, art: 'extra', i: 1000 + e })
+  }
+  return out
+})
+const istGetippt = (i: number) => !!props.getippt?.includes(i)
+function klick(pt: Punkt) {
+  if (props.tippbar && (pt.art === 'extra' || pt.art === 'gruppe' || pt.art === 'fest' || pt.art === 'neu')) emit('tippen', pt.i)
+}
+</script>
+
+<template>
+  <svg class="pf" :viewBox="`0 0 ${breite} ${hoehe + (extra?.length ? GAP : 0)}`" :style="{ maxWidth: `${breite * (klein ? 1 : 1.2)}px` }" role="img" :aria-label="`Figur mit ${p.s + p.k * n} Plättchen`">
+    <g :transform="extra?.length ? `translate(0 ${GAP})` : ''">
+      <circle
+        v-for="pt in punkte" :key="pt.i" :cx="pt.x" :cy="pt.y" :r="D / 2" class="pf__p" :class="[`pf__p--${pt.art}`, { 'pf__p--tipp': tippbar, 'pf__p--weg': istGetippt(pt.i) }]"
+        @click="klick(pt)"
+      />
+    </g>
+  </svg>
+</template>
+
+<style scoped>
+.pf { width: 100%; height: auto; display: block; margin: 0 auto; }
+.pf__p { stroke: var(--aufg-gold-rand); stroke-width: 1.5; transition: fill 0.5s, opacity 0.4s, r 0.4s; }
+.pf__p--fest { fill: var(--aufg-hinter, #5a6577); fill-opacity: 0.9; }
+.pf__p--gruppe { fill: var(--aufg-antwort-a-1); fill-opacity: 0.9; }
+.pf__p--neu { fill: var(--aufg-antwort-b-1); fill-opacity: 1; }
+.pf__p--extra { fill: var(--aufg-antwort-a-1); fill-opacity: 0.9; }
+.pf__p--tipp { cursor: pointer; }
+.pf__p--tipp:hover { stroke-width: 3; }
+.pf__p--weg { opacity: 0.15; fill: var(--aufg-falsch); }
+</style>

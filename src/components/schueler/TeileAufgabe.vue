@@ -5,9 +5,12 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeile } from '../../api'
 import { bereinigeTermFeld, termStimmt } from '../../api/termEingabe'
+import LernBaustein from './LernBaustein.vue'
+import PlaettchenFigur from './PlaettchenFigur.vue'
 
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean] }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number] }>()
+const hinweiseGesamt = ref(0)
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
 const nr = ref(0)
@@ -20,50 +23,76 @@ const tipp = ref('')
 const wackeln = ref(false)
 const feld = ref<HTMLInputElement | null>(null)
 const feldWahl = ref<string[]>([])
+/** Antwort der neuen Bausteine (Lücken, Regler, Antippen, Karten) als Text */
+const antwort = ref('')
+const baustein = ref(false)
+const hinweisNr = ref(0)
+const NEU = ['luecke', 'regler', 'antippen', 'karten']
+const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
 const teil = computed(() => props.teile.teile[nr.value])
 const alle = computed(() => nr.value >= props.teile.teile.length)
-const bereit = computed(() => (teil.value?.art === 'wahl' ? wahl.value >= 0 : eingabe.value.trim() !== ''))
+const bereit = computed(() => (istBaustein.value ? baustein.value : teil.value?.art === 'wahl' ? wahl.value >= 0 : eingabe.value.trim() !== ''))
 
 watch(() => props.teile, () => {
   nr.value = 0
   ausgang.value = props.teile.teile.map(() => 'offen')
   gegeben.value = props.teile.teile.map(() => '')
   eingabe.value = ''
+  antwort.value = ''
+  baustein.value = false
+  hinweisNr.value = 0
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
 }, { deep: false })
 
+const hinweisText = computed(() => (hinweisNr.value > 0 ? (teil.value?.hinweise ?? []).slice(0, hinweisNr.value).join(' ') : ''))
+function hinweis() {
+  if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1 }
+}
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 function stimmt(): boolean {
   const t = teil.value
   if (!t) return false
+  if (t.art === 'karten') { const an = (s: string) => s.split(',').map((k) => (t.karten ?? [])[Number(k)] ?? '#').join('|'); return an(antwort.value) === an(t.richtig) }
+  if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
   if (t.art === 'term') return termStimmt(eingabe.value, t.richtig)
   return norm(eingabe.value) === norm(t.richtig)
 }
 function anzeigeRichtig(i: number): string {
   const t = props.teile.teile[i]
+  if (t.art === 'luecke') return t.richtig.split('|').join(' und ')
+  if (t.art === 'regler') return `Figur ${t.richtig}`
+  if (t.art === 'antippen') return `${t.richtig.split(',').length} Plättchen`
+  if (t.art === 'karten') return t.richtig.split(',').map((k) => (t.karten ?? [])[Number(k)]).join(' · ')
   return t.art === 'wahl' ? (t.antworten ?? [])[Number(t.richtig)] ?? '' : t.richtig
 }
 function geschrieben(): string {
   const t = teil.value
+  if (t.art === 'luecke') return antwort.value.split('|').join(' und ')
+  if (t.art === 'regler') return `Figur ${antwort.value}`
+  if (t.art === 'antippen') return `${antwort.value.split(',').filter(Boolean).length} Plättchen`
+  if (t.art === 'karten') return antwort.value.split(',').map((k) => (t.karten ?? [])[Number(k)]).join(' · ')
   return t.art === 'wahl' ? (t.antworten ?? [])[wahl.value] ?? '' : eingabe.value.trim()
 }
 function fehlerText(): string {
   const t = teil.value
-  const g = t.art === 'wahl' ? String(wahl.value) : eingabe.value
+  const g = NEU.includes(t.art) ? antwort.value : t.art === 'wahl' ? String(wahl.value) : eingabe.value
   const f = t.fehler?.find((x) => (t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
 function weiterZumNaechsten() {
   nr.value += 1
   eingabe.value = ''
+  antwort.value = ''
+  baustein.value = false
+  hinweisNr.value = 0
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'))
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value)
   else nextTick(() => feld.value?.focus())
 }
 function pruefen() {
@@ -115,8 +144,10 @@ void feldWahl
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
           <template v-else>Richtig ist: <b>{{ anzeigeRichtig(i) }}</b></template>
         </div>
-        <form v-else-if="i === nr" class="teil__eingabe" @submit.prevent="pruefen">
-          <div v-if="t.art === 'wahl'" class="teil__wahl" role="radiogroup">
+        <div v-if="t.streifen && ausgang[i] === 'offen' && i === nr" class="teil__streifen"><PlaettchenFigur :p="{ s: t.streifen.s, k: t.streifen.k }" :n="t.streifen.n" :neu="t.streifen.neu" /></div>
+        <form v-if="ausgang[i] === 'offen' && i === nr" class="teil__eingabe" :class="{ 'teil__eingabe--breit': NEU.includes(t.art) }" @submit.prevent="pruefen">
+          <LernBaustein v-if="NEU.includes(t.art)" :key="`${nr}`" v-model="antwort" :teil="t" :gesperrt="gesperrt" @bereit="(b: boolean) => (baustein = b)" />
+          <div v-else-if="t.art === 'wahl'" class="teil__wahl" role="radiogroup">
             <button
               v-for="(a, k) in t.antworten" :key="k" type="button" class="teil__option" :class="{ 'teil__option--an': wahl === k, 'teil__option--falsch': wackeln && wahl === k }"
               role="radio" :aria-checked="wahl === k" :disabled="gesperrt" @click="wahl = k; tipp = ''"
@@ -131,7 +162,9 @@ void feldWahl
             />
           </template>
           <button type="submit" class="teil__pruefen" :disabled="!bereit || gesperrt">Prüfen</button>
+          <button v-if="t.hinweise?.length" type="button" class="teil__hinweis" :disabled="hinweisNr >= t.hinweise.length || gesperrt" @click="hinweis">Hinweis</button>
         </form>
+        <p v-if="i === nr && hinweisText && ausgang[i] === 'offen'" class="teil__hinweistext">{{ hinweisText }}</p>
         <p v-if="i === nr && tipp" :key="tipp + fehler" class="teil__tipp">{{ tipp }}</p>
       </li>
     </ol>
@@ -164,13 +197,19 @@ void feldWahl
 .teil__option--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
+.teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
+.teil__eingabe--breit { display: block; }
+.teil__eingabe--breit .teil__pruefen { margin-top: 12px; }
+.teil__hinweis { height: 54px; padding: 0 16px; margin-left: 8px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.teil__hinweis:disabled { opacity: 0.4; cursor: default; }
+.teil__hinweistext { margin: 8px 0 0 42px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
 .teil__tipp { margin: 10px 0 0 42px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); font-size: 19px; font-weight: 600; animation: teil-rein 0.3s ease-out; }
 @keyframes teil-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes teil-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
   .teil { padding: 10px 12px; }
   .teil__frage { font-size: 19px; }
-  .teil__eingabe, .teil__tipp, .teil__antwort { margin-left: 0; }
+  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__streifen, .teil__hinweistext { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__option { font-size: 17px; min-height: 46px; }
