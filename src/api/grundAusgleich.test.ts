@@ -58,7 +58,7 @@ describe('Grundoperationen Level 2', () => {
       } else {
         expect(new Set(a.antworten.map(o => o.text)).size).toBe(4)
         if (a.schwierigkeit === 2) {
-          const korrekt = a.antworten.filter(o => wert(`${schritte.ersterSchritt} ${o.text === 'Kein Ausgleich' ? '+ 0' : o.text}`) === original)
+          const korrekt = a.antworten.filter(o => wert(`${schritte.ersterSchritt} ${o.text === 'Nichts mehr' ? '+ 0' : o.text}`) === original)
           expect(korrekt).toEqual([a.antworten[a.richtig]])
         } else if (a.vorlage === 'grund-hilfsrechnung') {
           expect(a.antworten.filter(o => wert(o.text) === original)).toEqual([a.antworten[a.richtig]])

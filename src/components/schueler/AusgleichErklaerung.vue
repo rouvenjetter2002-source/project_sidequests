@@ -8,7 +8,7 @@ import MitmachNavigation from './MitmachNavigation.vue'
 const props = defineProps<{ daten: GrundAusgleich; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 const { a, b, rund, art } = props.daten
-const { original, ersterSchritt, hilfsrechnung, zwischenwert, korrektur, korrekturZeichen, ergebnis, rundzahlen } = ausgleichsSchritte(props.daten)
+const { original, ersterSchritt, hilfsrechnung, zwischenwert, korrektur, korrekturZeichen, ergebnis, rundzahlen, gerechnet, erklaerung } = ausgleichsSchritte(props.daten)
 const schritt = ref(1)
 const versuche = ref(0)
 const stand = ref<'offen' | 'richtig' | 'loesung'>('offen')
@@ -26,23 +26,23 @@ const pfeilspitze = computed(() => `M ${nachX.value - 13 * richtung.value} 43 L 
 
 const schritte = [
   {
-    titel: 'Runde die zweite Zahl',
-    frage: `Welche runde Zahl liegt näher bei ${b}?`,
+    titel: 'Rechne mit einer runden Zahl',
+    frage: `Welche Zahl liegt näher bei ${b}?`,
     optionen: rundzahlen.map(String), richtig: rundzahlen.indexOf(rund),
-    tipp: `Vergleiche den Abstand von ${b} zu ${rundzahlen[0]} und zu ${rundzahlen[1]}.`,
+    tipp: `Zähle von ${b} aus. Zu welcher der beiden Zahlen sind es weniger Schritte?`,
     erklaerung: `Rechne zuerst ${ersterSchritt}. So kommst du zu ${zwischenwert}.`,
   },
   {
-    titel: 'Gleiche aus',
-    frage: `Welcher kleine Sprung fehlt ab ${zwischenwert}?`,
+    titel: 'Plus oder Minus?',
+    frage: `Du hast ${rund} statt ${b} ${gerechnet}. Was rechnest du jetzt?`,
     optionen: [mitVorzeichen(-Math.abs(korrektur)), mitVorzeichen(Math.abs(korrektur))],
     richtig: korrektur > 0 ? 1 : 0,
-    tipp: `Vergleiche ${b} und ${rund}. Hast du beim grossen Sprung zu viel oder zu wenig ${art === 'plus' ? 'dazugezählt' : 'weggenommen'}?`,
-    erklaerung: `Du hast ${Math.abs(korrektur)} zu ${rund > b ? 'viel' : 'wenig'} ${art === 'plus' ? 'dazugezählt' : 'weggenommen'}. Springe ${Math.abs(korrektur)} nach ${korrektur > 0 ? 'rechts' : 'links'}.`,
+    tipp: `Vergleiche ${b} und ${rund}. Hast du zu viel oder zu wenig ${gerechnet}?`,
+    erklaerung,
   },
   {
-    titel: 'Bestimme das Ergebnis',
-    frage: `Bei welcher Zahl landest du mit ${hilfsrechnung}?`,
+    titel: 'Rechne fertig',
+    frage: `Was ergibt ${hilfsrechnung}?`,
     optionen: [ergebnis, zwischenwert, zwischenwert - korrektur].sort((u, v) => u - v).map(String),
     richtig: korrektur > 0 ? 2 : 0,
     tipp: `Starte bei ${zwischenwert}. Folge dem kleinen Pfeil um ${Math.abs(korrektur)} nach ${korrektur > 0 ? 'rechts' : 'links'}.`,
