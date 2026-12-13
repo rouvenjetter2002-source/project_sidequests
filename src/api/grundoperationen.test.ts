@@ -1,6 +1,7 @@
 import { rechnungStimmt } from './termEingabe'
 import { describe, expect, it } from 'vitest'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
+import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { api } from './index'
 import { lernzielVon } from './lernziele'
@@ -40,7 +41,7 @@ describe('Grundoperationen am Bild erkennen', () => {
     for (const art of ['plus','minus','mal','geteilt']) {
       expect([2,3]).toContain(r!.aufgaben.filter(a => a.rechenart === art).length)
     }
-    const alle = [...pool, ...rechnungZuBildAufgaben(), ...grundGeschichten()]
+    const alle = [...pool, ...rechnungZuBildAufgaben(), ...grundGeschichten(), ...grundFragen()]
     for (const a of r!.aufgaben) {
       expect(a.antworten[a.richtig]).toEqual(alle.find(p => p.id === a.id)!.antworten[0])
     }
@@ -174,6 +175,52 @@ describe('Welche Rechnung passt zur Geschichte?', () => {
         expect(a.antworten).toHaveLength(4)
         expect(a.antworten.filter(o => wert(o.text) === loesungen[i])).toHaveLength(1)
       }
+    })
+  })
+})
+
+describe('Welche Frage passt zur Rechnung?', () => {
+  const pool = grundFragen()
+  it('liefert pro Schwierigkeit drei Geschichten je Rechenart und mischt sie in der Runde', async () => {
+    expect(new Set(pool.map(a => a.id)).size).toBe(36)
+    for (const grad of [1, 2, 3]) {
+      for (const art of ['plus', 'minus', 'mal', 'geteilt']) {
+        expect(pool.filter(a => a.schwierigkeit === grad && a.rechenart === art)).toHaveLength(3)
+      }
+    }
+    const r = await api.startRunde('1', 'mathe', 'm1', 'grund-frage')
+    expect(r?.aufgaben).toHaveLength(10)
+    expect(r?.aufgaben.every(a => a.vorlage === 'grund-frage' && a.stufe === 1)).toBe(true)
+  })
+
+  it('ordnet jeder Frage die passenden Zahlen zu und lässt bei der Eingabe die zusätzliche Angabe weg', () => {
+    const loesungen = [
+      16, 9, 15, 4, 12, 11, 12, 3, 15, 11, 12, 5,
+      4, 35, 12, 56, 4, 27, 27, 45, 6, 28, 40, 48,
+      48, 55, 45, 9, 52, 12, 47, 63, 7, 64, 90, 47,
+    ]
+    const extra = [5, 5, 12, 18, 28, 14, 24, 3, 16, 31, 4, 12]
+    pool.forEach((a, i) => {
+      const d = a.erklaerung.geschichteMitmach!
+      const zahlen = d.satz.match(/\d+/g)!.map(Number)
+      expect(lernzielVon(a.vorlage)?.id).toBe('grund-l1-geschichte')
+      expect(a.frage).not.toMatch(/[\[\]]/)
+      expect(wert(d.term), d.satz).toBe(loesungen[i])
+      expect(new Set(d.fragen).size).toBe(3)
+      if (a.schwierigkeit === 3) {
+        expect(zahlen.splice(d.fokus, 1)).toEqual([extra[i - 24]])
+        expect(a.frage).toContain(d.fragen![2])
+        expect(a.zahl?.term?.richtig).toBe(d.term)
+        expect(rechnungStimmt(String(loesungen[i]), d.term)).toBe(false)
+        for (const f of a.zahl!.term!.fehler) expect(rechnungStimmt(f.term, d.term)).toBe(false)
+      } else {
+        expect(a.mischen).toBe(true)
+        expect(a.frage).toContain(d.term)
+        expect(d.suchfrage).toBe(d.fragen![d.fokus])
+        expect(new Set(a.antworten.map(o => o.text)).size).toBe(3)
+        expect(a.antworten[a.richtig].text).toBe(d.fragen![2])
+      }
+      expect(zahlen).toEqual([d.a, d.b])
     })
   })
 })

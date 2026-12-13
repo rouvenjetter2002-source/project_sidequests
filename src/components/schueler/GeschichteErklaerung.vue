@@ -9,7 +9,20 @@ import MitmachZahl from './MitmachZahl.vue'
 const props = defineProps<{ daten: GrundGeschichte; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()
 const { a, b, art, einpacken, satz, fokus, term, grund } = props.daten
-const zahlen = [String(a), String(b)]
+const zahlen = satz.match(/\d+/g) ?? []
+const fragen = props.daten.fragen
+const zusatz = zahlen.length === 3
+const weitereAngabe = ref(false)
+const ziel = computed(() => weitereAngabe.value ? 1 - fokus : fokus)
+const suchfrage = computed(() => weitereAngabe.value && fragen ? fragen[ziel.value] : props.daten.suchfrage)
+const zielFrage = fragen?.[2]
+const fragenWahl = fragen ? [...fragen] : []
+// Die Position der richtigen Frage soll nicht aus der Reihenfolge hervorgehen.
+for (let i = fragenWahl.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1))
+  ;[fragenWahl[i], fragenWahl[j]] = [fragenWahl[j], fragenWahl[i]]
+}
+const richtig = zielFrage ? fragenWahl.indexOf(zielFrage) : -1
 const textteile = satz.split(/\d+/)
 const schritt = ref(1)
 const eingabe = ref('')
@@ -20,7 +33,18 @@ const aktionen = { plus: 'Dazulegen', minus: 'Wegnehmen', mal: 'Wiederholen', ge
 const auswahl = art === 'plus' || art === 'minus'
   ? [aktionen.plus, aktionen.minus] : [aktionen.mal, aktionen.geteilt]
 const aktion = auswahl.indexOf(aktionen[art])
+const titel = computed(() => {
+  if (schritt.value === 1) return zusatz ? 'Finde die überflüssige Angabe' : 'Tippe die passende Zahl an'
+  if (schritt.value === 2) return 'Was machst du mit den Plättchen?'
+  return fragen ? `Welche Frage passt zu ${term}?` : 'Schreibe die Rechnung ohne Ergebnis'
+})
+const rueckmeldung = computed(() => {
+  if (schritt.value === 1) return zusatz ? `Die Zahl ${zahlen[fokus]} brauchst du hier nicht.` : zahlen[ziel.value]
+  return schritt.value === 2 ? grund : zielFrage ?? term
+})
 const hinweis = computed(() => {
+  if (schritt.value === 1 && zusatz) return `Lies die Frage nochmals. Welche der Zahlen ${zahlen.join(', ')} beschreibt etwas anderes?`
+  if (schritt.value === 3 && fragen) return `Die Angaben ${a} und ${b} kennst du schon. Was zeigt das fertige Bild?`
   if (schritt.value === 1) return `Lies die Wörter direkt bei ${a} und ${b}. Worauf bezieht sich jede Zahl?`
   if (schritt.value === 2) return {
     plus: `Du startest mit ${a}. Wird die Menge durch die ${b} grösser oder kleiner?`,
@@ -38,11 +62,16 @@ function pruefen(ok: boolean) {
     return
   }
   stand.value = ok ? 'richtig' : 'loesung'
-  if (!ok && schritt.value === 3) eingabe.value = term
+  if (!ok && schritt.value === 3 && !fragen) eingabe.value = term
 }
 function wechseln(n: number) {
   if (n === 4) return emit('fertig')
-  schritt.value = n
+  if (schritt.value === 1 && fragen && !zusatz && !weitereAngabe.value) {
+    weitereAngabe.value = true
+  } else {
+    weitereAngabe.value = false
+    schritt.value = n
+  }
   fehler.value = false
   stand.value = 'offen'
   eingabe.value = ''
@@ -95,7 +124,7 @@ const bildtext = computed(() => {
 </script>
 
 <template>
-  <section class="mg geschichte">
+  <section class="mg geschichte" :class="{ fragenwahl: fragen && schritt === 3 }">
     <header class="mg__kopf">
       <h3>Erklärung</h3>
       <ol class="punkte" :aria-label="`Schritt ${schritt} von 3`">
@@ -105,23 +134,25 @@ const bildtext = computed(() => {
     <div class="mg__karte">
       <div class="mg__text">
         <div class="mg__titel"><span :key="schritt" class="nr">{{ schritt }}</span>
-          {{ schritt === 1 ? 'Tippe die passende Zahl an' : schritt === 2 ? 'Was machst du mit den Plättchen?' : 'Schreibe die Rechnung ohne Ergebnis' }}
+          {{ titel }}
         </div>
-        <p v-if="schritt === 1" class="mg__satz">{{ daten.suchfrage }}</p>
-        <p v-else class="mg__satz">{{ satz }}</p>
+        <p v-if="schritt === 1" class="mg__satz">{{ suchfrage }}</p>
+        <p v-else class="mg__satz">{{ satz }}
+          <template v-if="fragen && schritt === 2">{{ zusatz ? zielFrage : term }}</template>
+        </p>
         <div class="mg__melde" role="status">
           <p v-if="fertig" class="mg__meldung">
             {{ stand === 'richtig' ? 'Richtig!' : 'Lösung' }}
-            {{ schritt === 1 ? zahlen[fokus] : schritt === 2 ? grund : term }}
+            {{ rueckmeldung }}
           </p>
           <p v-else-if="fehler" class="mg__meldung mg__meldung--fehler">{{ hinweis }}</p>
         </div>
       </div>
       <div class="mg__buehne">
-        <MitmachAuswahl v-if="schritt === 1" :optionen="zahlen" :textteile="textteile" :richtig="fokus"
-          :geloest="fertig" @wahl="pruefen($event === fokus)" />
+        <MitmachAuswahl v-if="schritt === 1" :key="ziel" :optionen="zahlen" :textteile="textteile" :richtig="ziel"
+          :geloest="fertig" @wahl="pruefen($event === ziel)" />
         <template v-else>
-          <svg viewBox="0 0 360 152" role="img" :aria-label="bildtext">
+          <svg :class="{ summen: fragen && art === 'plus' }" viewBox="0 0 360 152" role="img" :aria-label="bildtext">
             <template v-if="gruppen">
               <rect v-for="g in gruppen" :key="g" :x="mitte(g-1)[0] - breite/2 + 3" :y="mitte(g-1)[1] - hoehe/2 + 3"
                 :width="breite-6" :height="hoehe-6" rx="8" :class="{ sichtbar: gelegt || (art === 'mal' && g === 1) }" />
@@ -133,6 +164,8 @@ const bildtext = computed(() => {
           </svg>
           <MitmachAuswahl v-if="schritt === 2" :optionen="auswahl" :richtig="aktion"
             :geloest="fertig" @wahl="pruefen($event === aktion)" />
+          <MitmachAuswahl v-else-if="fragen" :optionen="fragenWahl" :richtig="richtig"
+            :geloest="fertig" @wahl="pruefen($event === richtig)" />
           <MitmachZahl v-else v-model="eingabe" rechnung :ergebnis="stand"
             @pruefen="eingabe.trim() && pruefen(rechnungStimmt(eingabe, term))" />
         </template>
@@ -153,6 +186,8 @@ rect { fill: var(--aufg-faerbe-leer); stroke: var(--aufg-gold-rand); stroke-widt
 .sichtbar { opacity: 1; }
 circle { fill: var(--farbe-akzent); }
 .neu circle { fill: var(--aufg-gold-1); }
+.summen circle { fill: var(--aufg-weg-rot); }
+.summen .neu circle { fill: var(--aufg-bild-blau); }
 .weg circle { fill: var(--farbe-text-leise); }
 path { stroke: var(--aufg-falsch); stroke-width: var(--linie-aktiv); stroke-linecap: round; }
 @media (prefers-reduced-motion: no-preference) {
@@ -162,6 +197,9 @@ path { stroke: var(--aufg-falsch); stroke-width: var(--linie-aktiv); stroke-line
 }
 @media (max-width: 760px) {
   svg { height: auto; }
+  .fragenwahl :deep(.opt) { font-size: var(--text-gross); padding-inline: var(--abstand-2); }
+  .fragenwahl :deep(.zurueck), .fragenwahl :deep(.weiter) { padding-inline: var(--abstand-2); font-size: var(--text-gross); }
+  .fragenwahl .mg__buehne { padding-bottom: 0; }
   .geschichte .mg__satz { font-size: var(--text-gross); }
   .geschichte .mg__meldung { font-size: var(--text-normal); }
   .geschichte .mg__melde { min-height: var(--hoehe-aufg-antwort); }

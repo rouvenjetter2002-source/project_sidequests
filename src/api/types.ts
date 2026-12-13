@@ -733,7 +733,9 @@ export interface GrundGeschichte {
   b: number
   satz: string
   suchfrage: string
-  fokus: 0 | 1
+  fokus: number
+  /** Zwei Fragen zu den Angaben im Text und die Frage zum Ergebnis. */
+  fragen?: string[]
   grund: string
   term: string
   /** Bei der Division ist die Gruppengrösse statt der Gruppenanzahl bekannt. */
