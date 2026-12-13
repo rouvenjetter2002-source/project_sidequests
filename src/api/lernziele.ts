@@ -116,7 +116,9 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 ]
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
-export const LERNZIELE: Lernziel[] = [...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' }))]
+export const LERNZIELE: Lernziel[] = [
+  { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild'] },
+  ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */
 export function lernzielVon(vorlage: string | undefined): Lernziel | undefined {
