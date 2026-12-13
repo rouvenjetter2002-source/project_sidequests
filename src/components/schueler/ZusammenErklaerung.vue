@@ -81,6 +81,8 @@ async function tippen() {
 
 watch(schritt, () => {
   laeuft.value = false
+  eingabe.value = ''
+  falschWackeln.value = false
   if (schritt.value === 0) { phase.value = stand.value.fertig !== 'offen' ? 2 : 0; gezaehlt.value = phase.value === 2 ? nBox.value : 0 }
   if (schritt.value === 1) gruppe.value = stand.value.fertig !== 'offen' ? chips.value.map((c, i) => (c.n ? i : -1)).filter((i) => i >= 0) : []
 }, { immediate: true })
@@ -245,7 +247,7 @@ function weiter() {
           <div v-else class="term">{{ termText }}</div>
 
           <div v-if="schritt === 1" class="gruppe">
-            <span v-if="gruppe.length" :key="gruppeText" class="gruppe__text">{{ gruppeText }}{{ gruppe.length === rest ? ` = ${summeN}n` : '' }}</span>
+            <span v-if="gruppe.length" :key="gruppeText" class="gruppe__text">{{ gruppeText }}{{ gruppe.length === rest && stand.fertig !== 'offen' ? ` = ${summeN}n` : '' }}</span>
             <span v-else class="gruppe__leer">&nbsp;</span>
           </div>
 
