@@ -8350,5 +8350,41 @@ export function termRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       `Rechne ${a} ⋅ ${tim} + ${b}.`,
     ], z)
   }
+  /* schwer 5: Gibt es diese Figur? (ganze Zahl oder nicht) */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) {
+    for (const gibt of [true, false]) {
+      const n = 9 + ((a * 2 + b * 3 + (gibt ? 0 : 4)) % 8)
+      const rest = gibt ? 0 : 1 + ((a + b) % (a - 1 || 1))
+      const g = wert(a, b, n) + (gibt ? 0 : rest)
+      const unten = Math.floor((g - b) / a)
+      z++
+      const frage = `Hat eine Figur der Folge ${termText(a, b)} genau ${g} Hölzchen?`
+      const probe = (m: number) => `Figur ${m} hätte ${wert(a, b, m)} Hölzchen, nicht ${g}.`
+      const ja = (m: number) => ({ text: `Ja, Figur ${m}.`, feedback: probe(m) })
+      const hin = [
+        'Wie viele Hölzchen liegen in Blöcken, wenn du die einzelnen weglegst?',
+        `Ziehe ${b} ab und teile durch ${a}. Die Figurnummer muss eine ganze Zahl sein.`,
+        `Rechne ${g} − ${b}.`,
+      ]
+      if (gibt) {
+        wahl(`term-rechnen-schwer-gibt-ja-${a}-${b}`, 3, frage, [
+          { text: `Ja, Figur ${n}.`, feedback: `Probe: ${a} ⋅ ${n} + ${b} = ${g}.` },
+          ja(n + 1),
+          ja(n - 1),
+          { text: 'Nein, es gibt keine solche Figur.', feedback: `Zieh ${b} ab und teile durch ${a}. Prüfe, ob es aufgeht.` },
+          { text: `Ja, Figur ${g - b}.`, feedback: `${g - b} Hölzchen liegen in Blöcken zu ${a}. Gesucht ist die Zahl der Blöcke.` },
+        ], hin, z)
+      } else {
+        wahl(`term-rechnen-schwer-gibt-nein-${a}-${b}`, 3, frage, [
+          { text: 'Nein, es gibt keine solche Figur.', feedback: `(${g} − ${b}) : ${a} geht nicht auf. Die Figurnummer muss eine ganze Zahl sein.` },
+          ja(unten),
+          ja(unten + 1),
+          ja(unten - 1),
+          { text: `Ja, Figur ${g - b}.`, feedback: `${g - b} Hölzchen liegen in Blöcken zu ${a}. Gesucht ist die Zahl der Blöcke.` },
+        ], hin, z)
+      }
+    }
+  }
   return ergebnis
 }
