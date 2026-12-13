@@ -63,25 +63,21 @@ const texte = {
     frage: 'Welche Rechnung zeigt, wie viele Plättchen es zusammen sind?',
     tipps: ['Was passiert mit den beiden Farben?', 'Beide Mengen kommen zusammen.', 'Zähle jede Farbe für sich. Verbinde die beiden Zahlen mit Plus.'],
     regel: 'Zwei Mengen kommen zusammen. Du addierst sie.',
-    satz: 'Zu 5 Plättchen kommen 3 dazu.', beispiel: '5 + 3 = 8',
   },
   minus: {
     frage: 'Welche Rechnung zeigt, wie viele Plättchen übrig bleiben?',
     tipps: ['Was bedeutet der rote Strich?', 'Zähle zuerst alle Plättchen, auch die durchgestrichenen.', 'Ziehe die durchgestrichenen Plättchen von der Anfangsmenge ab.'],
     regel: 'Du nimmst etwas weg. Du subtrahierst.',
-    satz: 'Von 9 Plättchen fallen 4 weg.', beispiel: '9 − 4 = 5',
   },
   mal: {
     frage: 'Welche Rechnung zeigt, wie viele Plättchen in allen Schachteln zusammen sind?',
     tipps: ['Was fällt dir an den Schachteln auf?', 'Jede Schachtel enthält gleich viele Plättchen.', 'Multipliziere die Anzahl Schachteln mit der Anzahl Plättchen pro Schachtel.'],
     regel: 'Gleich grosse Gruppen zählst du mit einer Malrechnung zusammen.',
-    satz: '4 Schachteln mit je 3 Plättchen. Wie viele insgesamt?', beispiel: '4 · 3 = 12',
   },
   geteilt: {
     frage: 'Welche Rechnung zeigt, wie viele Plättchen jede Schachtel erhält?',
     tipps: ['Was soll in jeder Schachtel gleich sein?', 'Verteile alle Plättchen gleichmässig auf die Schachteln.', 'Teile die Gesamtzahl durch die Anzahl Schachteln.'],
     regel: 'Du verteilst gleichmässig. Teile die Gesamtzahl durch die Anzahl Schachteln.',
-    satz: '15 Plättchen für 3 Schachteln. Wie viele pro Schachtel?', beispiel: '15 : 3 = 5',
   },
 }
 
@@ -106,11 +102,7 @@ function aufgabe(art: Art, a: number, b: number, farbe: number): Aufgabe {
     falsch(`${x} · ${y}`, 'Diese Rechnung zählt gleich grosse Gruppen. Was geschieht im Bild?')
     falsch(`${x} ${zeichen[art]} ${y+1}`, art === 'plus' ? 'Zähle die rechte Farbe nochmals.' : 'Zähle die durchgestrichenen Plättchen nochmals.')
   }
-  const auswahl = [antworten[1].text, antworten[2].text]
-  const position = (a + b + farbe) % 3
-  auswahl.splice(position, 0, rechnung)
   const grafik = bild(art, a, b, farbe)
-  const optionen = Object.values(zeichen)
   return {
     id: `grund-bild-${art}-${a}-${b}-${farbe}`, vorlage: 'grund-bild', rechenart: art, themaId: 'm1', stufe: 1,
     frage: t.frage, bild: grafik, antworten, richtig: 0, mischen: true,
@@ -118,11 +110,7 @@ function aufgabe(art: Art, a: number, b: number, farbe: number): Aufgabe {
     erklaerung: {
       schritte: [{ titel: 'Was passiert im Bild?', text: t.regel, bild: null }],
       merke: t.regel, merkeBild: null, kontrolle: null,
-      wahlMitmach: { karten: [
-        { titel: 'Welches Zeichen passt?', satz: t.satz, optionen, richtig: optionen.indexOf(zeichen[art]), tipp: t.tipps[1], erklaerung: `${t.regel} ${t.beispiel}.` },
-        { titel: t.frage, satz: grafik.alt,
-          optionen: auswahl, richtig: position, tipp: t.tipps[0], erklaerung: antworten[0].feedback },
-      ] },
+      grundMitmach: { art, a, b, farbe, rechnung, original: grafik, schon: 0 },
     },
   }
 }
@@ -212,25 +200,11 @@ function bildErgaenzen(basis: Aufgabe, art: Art, a: number, b: number, farbe: nu
   basis.hinweise = [zaehlen, ziel, 'Ziehe die bereits gezeigte Anzahl von der benötigten Anzahl ab.']
   basis.antworten = [{ text: String(fehlt), feedback: weg }]
   basis.zahl = eingabefeld(fehlt, gruppen ? 'Pro Schachtel' : 'Anzahl', zaehlen + ' ' + ziel, weg)
-  const karten = basis.erklaerung.wahlMitmach!.karten
-  const optionen = [fehlt - 1, fehlt + 1]
-  const richtig = (a + b) % 3
-  optionen.splice(richtig, 0, fehlt)
-  karten.splice(2, 0, {
-    titel: basis.frage, satz: rechnung, grafik, optionen: optionen.map(String), richtig,
-    tipp: zaehlen, erklaerung: weg,
-  })
+  basis.erklaerung.grundMitmach!.schon = schon
   basis.erklaerung.kontrolle = weg
 }
 export const grundBildAufgaben = () => varianten(aufgabe)
 export const rechnungZuBildAufgaben = () => varianten(bildAuswaehlen)
-
-const bildFragen = {
-  plus: ['Wie viele Plättchen liegen links?', 'Wie viele kommen rechts dazu?', 'Wie viele sind es zusammen?'],
-  minus: ['Wie viele Plättchen sind es am Anfang?', 'Wie viele streichst du durch?', 'Wie viele bleiben übrig?'],
-  mal: ['Wie viele Schachteln brauchst du?', 'Wie viele Plättchen kommen in jede Schachtel?', 'Wie viele Plättchen sind es insgesamt?'],
-  geteilt: ['Wie viele Plättchen verteilst du insgesamt?', 'Auf wie viele Schachteln verteilst du sie?', 'Wie viele Plättchen erhält jede Schachtel?'],
-}
 
 const bildTipps = {
   plus: ['Achte auf die beiden Farben.', 'Jede Farbe steht für eine der beiden Zahlen.', 'Zähle zuerst links und dann rechts. Vergleiche beide Mengen mit der Rechnung.'],
@@ -278,23 +252,13 @@ function bildAuswaehlen(art: Art, a: number, b: number, farbe: number): Aufgabe 
     }[art]
     return { ...grafik, text: '', feedback: i === 0 ? loesung : tipp }
   })
-  const karten = [x, y, ergebnis].map((zahl, i) => {
-    const optionen = [zahl - 1, zahl + 1]
-    const richtig = (a + b + i + farbe) % 3
-    optionen.splice(richtig, 0, zahl)
-    return {
-      titel: bildFragen[art][i], satz: rechnung, optionen: optionen.map(String), richtig,
-      tipp: i === 2 ? 'Zähle die gesuchten Plättchen im Bild.' : i === 0 ? 'Achte auf die erste Zahl.' : 'Achte auf die zweite Zahl.',
-      erklaerung: i === 2 ? loesung : `Die ${i === 0 ? 'erste' : 'zweite'} Zahl ist ${zahl}.`,
-      grafik: i === 2 ? bild(art, a, b, farbe) : undefined,
-    }
-  })
   return {
     id: `grund-rechnung-${art}-${a}-${b}-${farbe}`, vorlage: 'grund-rechnung', rechenart: art,
     themaId: 'm1', stufe: 1, frage, bild: null, antworten, richtig: 0, mischen: true, hinweise,
     erklaerung: {
       schritte: [{ titel: 'Wie entsteht das Bild?', text: hinweise[2], bild: null }],
-      wahlMitmach: { karten }, merke: texte[art].regel, merkeBild: null, kontrolle: loesung,
+      grundMitmach: { art, a, b, farbe, rechnung, schon: 0 },
+      merke: texte[art].regel, merkeBild: null, kontrolle: loesung,
     },
   }
 }

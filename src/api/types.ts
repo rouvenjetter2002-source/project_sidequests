@@ -629,7 +629,21 @@ export interface ErklaerungsBruchSchreiben {
   frage: { form: 'kreis' | 'streifen' | 'rechteck'; n: number; k: number }
 }
 
+export interface GrundMitmach {
+  art: NonNullable<Aufgabe['rechenart']>
+  /** Anfangsmenge und Änderung, bei Mal und Geteilt Schachteln und Inhalt pro Schachtel. */
+  a: number
+  b: number
+  farbe: number
+  rechnung: string
+  /** Vorlage 1 startet mit dem Bild, Vorlage 2 mit der Rechnung. */
+  original?: { svg: string; alt: string }
+  /** In der schweren Ergänzungsaufgabe bereits gelegte oder gestrichene Plättchen. */
+  schon: number
+}
+
 export interface Erklaerung {
+  grundMitmach?: GrundMitmach
   /** Mitmach-Erklärung «Figur legen» (Hölzchen legen) */
   hoelzchenMitmach?: ErklaerungsHoelzchenMitmach
   /** Mitmach-Erklärung «Wie viele kommen dazu?» */

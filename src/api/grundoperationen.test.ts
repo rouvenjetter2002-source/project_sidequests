@@ -17,6 +17,7 @@ describe('Grundoperationen am Bild erkennen', () => {
       expect(lernzielVon(a.vorlage)?.themaId).toBe('m1')
       const [, , art, x, y] = a.id.split('-')
       const n = +x, k = +y
+      expect(a.erklaerung.grundMitmach).toMatchObject({ art, a: n, b: k, original: a.bild, schon: 0 })
       const svg = a.bild!.svg!
       const gesamt = { plus: n+k, minus: n, mal: n*k, geteilt: n*k }[art]
       expect(svg.match(/<circle cx="[^"]+" cy="[^"]+" r="10" fill="#[^"]+" stroke=/g)?.length).toBe(gesamt)
@@ -67,7 +68,7 @@ describe('Welches Bild passt zur Rechnung?', () => {
         expect(a.zahl?.wert).toBe(k - schon)
         expect(a.zahl!.wert).toBeGreaterThan(0)
         expect(a.antworten).toHaveLength(1)
-        expect(a.erklaerung.wahlMitmach!.karten).toHaveLength(4)
+        expect(a.erklaerung.grundMitmach?.schon).toBe(schon)
         continue
       }
       expect(a.antworten).toHaveLength(4)
@@ -94,11 +95,7 @@ describe('Welches Bild passt zur Rechnung?', () => {
         return gesamt === n*k
       })
       expect(passt, a.id).toEqual([true, false, false, false])
-      const karten = a.erklaerung.wahlMitmach!.karten
-      expect(karten).toHaveLength(3)
-      expect(karten[2].grafik?.svg).toContain('@keyframes')
-      const zahlen = karten.map(c => Number(c.optionen[c.richtig]))
-      expect(zahlen).toEqual(art === 'geteilt' ? [n*k, n, k] : [n, k, wert(karten[0].satz)])
+      expect(a.erklaerung.grundMitmach).toMatchObject({ art, a: n, b: k, schon: 0 })
     }
   })
 })
