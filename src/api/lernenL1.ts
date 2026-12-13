@@ -16,6 +16,8 @@ export interface Station {
   teile?: AufgabeTeil[]
   /** Station «Genau hinschauen»: Lehrperson spricht, Figuren erscheinen, Aussagen antippen */
   beobachten?: Beobachten
+  /** Station «Die nächste Figur bauen»: Hölzchen legen und Zahlfragen */
+  bauen?: Bauen
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -30,6 +32,22 @@ export interface Beobachten {
   hinweise: string[]
   lob: string
   loesung: string
+}
+export interface Bauen {
+  form: HoelzchenForm
+  /** Figuren, die oben gezeigt werden */
+  zeige: number[]
+  /** Nummer der Figur, die das Kind legt */
+  n: number
+  bildText: string
+  rede: string
+  auftrag: string
+  legenTipp: string
+  hinweise: string[]
+  legenLob: string
+  legenLoesung: string
+  fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[] }[]
+  lob: string
 }
 export interface Schritt {
   id: string
@@ -387,7 +405,71 @@ export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' |
     loesung: `Richtig sind: ${aussagen.filter((x) => x.richtig).map((x) => `«${x.text}»`).join(' ')} Bei jeder neuen Figur kommen ${z0} Hölzchen dazu.`,
   }
 }
+/* ---------- Station 2: Die nächste Figur bauen (leicht, mittel, schwer) ---------- */
+export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Bauen {
+  const r = zufall(hash(`${kind}|bauen-${niveau}|${samen}`))
+  const form = r.wahl(LEICHTE_FORMEN)
+  const z = hoelzchenZuwachs(form)
+  const anz = (n: number) => hoelzchenAnzahl(form, n)
+  const legenTipp = 'Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.'
+  const n = niveau === 'leicht' ? r.int(4, 5) : r.int(6, 7)
+  const zeige = niveau === 'leicht' ? Array.from({ length: n - 1 }, (_, i) => i + 1) : niveau === 'mittel' ? [1, 2, 3, 4] : [1, 2, 3]
+  const zaehlTipp = 'Zähle alle Hölzchen deiner Figur noch einmal, auch die der kleineren Figuren.'
+  const q1 = {
+    text: 'Zähle deine Hölzchen. Wie viele Hölzchen hat die Figur, die du gelegt hast?', etikett: 'Hölzchen:', richtig: anz(n),
+    fehler: [
+      { antwort: String(anz(n - 1)), text: `Das sind die Hölzchen von Figur ${n - 1}. Du hast Figur ${n} gelegt.` },
+      { antwort: String(z), text: 'Das sind nur die neuen Hölzchen. Zähle alle.' },
+    ],
+    tipp: zaehlTipp, hinweise: ['Zähle Seite für Seite. Mache dir ein Zeichen bei jedem Hölzchen.'],
+  }
+  const fragen: Bauen['fragen'] = [q1]
+  let lob = ''
+  let rede = ''
+  let auftrag = ''
+  let hinweise: string[]
+  if (niveau === 'leicht') {
+    rede = `Hier siehst du Figur 1 bis ${n - 1}. Jetzt baust du die nächste Figur selbst.`
+    auftrag = `Lege Figur ${n}.`
+    hinweise = ['Vergleiche die Figuren. Was kommt bei jeder neuen Figur dazu?', 'Lege zuerst die Hölzchen der vorigen Figur nach. Dann kommt das neue Stück dazu.']
+    lob = `Figur ${n} hat ${anz(n)} Hölzchen. Das sind ${z} mehr als Figur ${n - 1}.`
+  } else if (niveau === 'mittel') {
+    rede = 'Hier siehst du Figur 1 bis 4. Die Reihe geht weiter, aber die nächsten Figuren fehlen.'
+    auftrag = `Lege Figur ${n}. Überlege zuerst, wie die Reihe weitergeht.`
+    hinweise = ['Wie wächst die Reihe von einer Figur zur nächsten?', `Figur ${n} liegt ${n - 4} Schritte nach Figur 4. In jedem Schritt kommt dasselbe Stück dazu.`]
+    fragen.push({
+      text: `Figur ${n - 1} hast du nicht gebaut. Wie viele Hölzchen hat sie?`, etikett: 'Hölzchen:', richtig: anz(n - 1),
+      fehler: [{ antwort: String(anz(n)), text: `Das sind die Hölzchen von Figur ${n}. Gefragt ist Figur ${n - 1}.` }, { antwort: String(anz(n - 2)), text: `Das ist Figur ${n - 2}.` }],
+      tipp: 'Sie liegt eine Figur vor deiner. Wie viele Hölzchen kommen bei jeder Figur dazu?', hinweise: ['Gehe von Figur 4 aus und zähle die Schritte bis zu dieser Figur.'],
+    })
+    lob = `Figur ${n - 1} hat ${anz(n - 1)}, Figur ${n} hat ${anz(n)} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu.`
+  } else {
+    const m = n + r.int(2, 3)
+    rede = 'Hier siehst du nur die ersten drei Figuren einer Reihe.'
+    auftrag = `Lege Figur ${n}. Die Figuren dazwischen siehst du nicht. Du musst erkennen, wie die Reihe wächst.`
+    hinweise = ['Wie wächst die Reihe von Figur 1 zu Figur 2 und von Figur 2 zu Figur 3?', `Figur ${n} liegt ${n - 3} Schritte nach Figur 3. Die Figuren dazwischen musst du dir vorstellen.`]
+    fragen.push({
+      text: `Du legst nicht weiter. Wie viele Hölzchen hat Figur ${m}?`, etikett: 'Hölzchen:', richtig: anz(m),
+      fehler: [
+        { antwort: String(anz(n)), text: `Das sind die Hölzchen von Figur ${n}. Figur ${m} liegt ${m - n} Schritte weiter.` },
+        { antwort: String(anz(n) + (m - n)), text: `Pro Schritt kommen nicht 1, sondern ${z} Hölzchen dazu.` },
+      ],
+      tipp: `Gehe von deiner Figur ${n} aus. Wie viele Schritte sind es bis Figur ${m}, und wie viel kommt pro Schritt dazu?`,
+      hinweise: [`Wie viele Schritte liegen zwischen Figur ${n} und Figur ${m}?`, 'Pro Schritt kommt immer gleich viel dazu. Rechne den Zuwachs mal die Zahl der Schritte.'],
+    })
+    lob = `Von Figur ${n} bis Figur ${m} sind es ${m - n} Schritte mit je ${z} Hölzchen. Also hat Figur ${m} ${anz(m)} Hölzchen.`
+  }
+  for (const f of fragen) f.fehler = f.fehler.filter((x, i, l) => x.antwort !== String(f.richtig) && l.findIndex((y) => y.antwort === x.antwort) === i)
+  return {
+    form, zeige, n,
+    bildText: `Figur ${zeige[0]} bis ${zeige[zeige.length - 1]} aus Hölzchen`,
+    rede, auftrag, legenTipp, hinweise,
+    legenLob: `Genau. Figur ${n} baut auf den früheren Figuren auf.`,
+    legenLoesung: `So sieht Figur ${n} aus. Die Hölzchen der früheren Figuren bleiben liegen, bei jeder neuen Figur kommt dasselbe Stück dazu.`,
+    fragen, lob,
+  }
+}
 export function vorschauSchritt1(kind: string, samen = 1, niveau: 'leicht' | 'mittel' | 'schwer' = 'leicht'): Schritt[] {
   const b = niveau === 'leicht' ? station1Beobachten(kind, samen) : station1Schwerer(kind, samen, niveau)
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.'], stationen: [{ id: 'v1-1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: b }] }]
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.'], stationen: [{ id: 'v1-1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: b }, { id: 'v1-2', titel: 'Die nächste Figur bauen', lernziel: 'tv-1-1', bauen: station2Bauen(kind, samen + 1, niveau) }] }]
 }

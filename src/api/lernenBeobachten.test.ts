@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer } from './lernenL1'
-import { hoelzchenAnzahl, hoelzchenZuwachs } from './hoelzchen'
+import { station1Beobachten, station1Schwerer, station2Bauen } from './lernenL1'
+import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
   it('hat fünf Aussagen, die Wahrheit stimmt (nachgerechnet) und jede Aufgabe ist neu', () => {
@@ -73,4 +73,29 @@ describe('Zahlen bleiben überschaubar', () => {
       }
     }
   })
+})
+
+describe('Station 2 «Die nächste Figur bauen»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: Hölzchenzahl stimmt mit den Plätzen des Legefelds überein`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 150; k++) {
+        const b = station2Bauen(`kind${k % 6}`, 1 + k * 7, niveau)
+        const plaetze = (n: number) => hoelzchenPlaetze(b.form, n).filter((p) => p.fig <= n).length
+        expect(b.fragen[0].richtig).toBe(plaetze(b.n))
+        expect(Math.max(...b.zeige)).toBeLessThan(b.n)
+        expect(b.n).toBeLessThanOrEqual(7)
+        expect(b.fragen).toHaveLength(niveau === 'leicht' ? 1 : 2)
+        if (niveau === 'mittel') expect(b.fragen[1].richtig).toBe(plaetze(b.n - 1))
+        if (niveau === 'schwer') expect(b.fragen[1].richtig).toBe(hoelzchenAnzahl(b.form, Number(/Figur (\d+) hat/.exec(b.lob)?.[1] ?? /Figur (\d+)\?/.exec(b.fragen[1].text)?.[1])))
+        for (const f of b.fragen) {
+          expect(f.fehler.every((x) => x.antwort !== String(f.richtig))).toBe(true)
+          expect(f.richtig).toBeLessThanOrEqual(60)
+          expect(f.hinweise.join(' ')).not.toContain(String(f.richtig) + ' ')
+        }
+        gesehen.add(`${b.form}${b.n}${b.fragen[1]?.text ?? ''}`)
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(8)
+    })
+  }
 })
