@@ -36,6 +36,8 @@ export interface Schritt {
   lernziel: string
   titel: string
   stationen: Station[]
+  /** Zusammenfassung zum Nachschlagen (kurze Sätze) */
+  zusammenfassung: string[]
 }
 
 const NAMEN = ['Ben', 'Mia', 'Lena', 'Noah', 'Jana', 'Luca', 'Sara', 'Timo']
@@ -125,7 +127,7 @@ function schritt1(c: Kontext): Schritt {
       fehler: [], tipp: `Jede Gruppe hat genau ${p.k} Plättchen. Welche Spalte ist zu hoch?`, hinweise: [`Zähle die Plättchen in jeder Spalte. Es sollen ${p.k} sein.`],
     }],
   }
-  return { id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', stationen: [stat1, stat2, stat3, stat4, stat5] }
+  return { id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Bei jeder neuen Figur kommen gleich viele Plättchen dazu. Das ist der Zuwachs.', 'Ein Startstück bleibt in jeder Figur gleich.', 'Figur n hat n Gruppen. Zähle die Gruppen und die festen Plättchen zusammen.'], stationen: [stat1, stat2, stat3, stat4, stat5] }
 }
 
 /* ===================== Schritt 2: Die Regel, auch rückwärts (1.2) ===================== */
@@ -183,7 +185,7 @@ function schritt2(c: Kontext): Schritt {
       felder: [{}, { antworten: wm }], richtig: `${p.k}|${warum[0]}`, fehler: [], streifen: { ...p, n: 3, neu: true }, tipp: 'Schau auf die blaue Gruppe bei jeder Figur.', hinweise: ['Was ist bei jeder neuen Figur neu?'],
     }],
   }
-  return { id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel erkennen, auch rückwärts', stationen: [stat1, stat1b, stat2, stat3, stat4, stat5] }
+  return { id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel erkennen, auch rückwärts', zusammenfassung: ['Die Regel gilt für jede Figur: feste Plättchen plus Gruppen mal Plättchen pro Gruppe.', 'Rückwärts rechnest du so: Zuerst ziehst du die festen Plättchen ab. Dann teilst du durch die Plättchen pro Gruppe.', 'Das Ergebnis ist die Figurnummer.'], stationen: [stat1, stat1b, stat2, stat3, stat4, stat5] }
 }
 
 /* ===================== Schritt 3: Die Tabelle (1.3) ===================== */
@@ -232,7 +234,7 @@ function schritt3(c: Kontext): Schritt {
       { frage: `Ziehe den Regler auf Figur ${nB}. Stimmt deine Zahl?`, art: 'regler', richtig: String(nB), regler: { min: 1, max: 12, s: p.s, k: p.k, zeigeZahl: true }, tipp: `Ziehe auf Figur ${nB}.`, hinweise: [] },
     ],
   }
-  return { id: 'schritt-3', lernziel: 'tv-1-3', titel: 'Figurnummer und Plättchen in einer Tabelle', stationen: [stat1, stat2, stat3, stat4, stat5] }
+  return { id: 'schritt-3', lernziel: 'tv-1-3', titel: 'Figurnummer und Plättchen in einer Tabelle', zusammenfassung: ['Eine Tabelle ordnet jeder Figurnummer die Zahl der Plättchen zu.', 'Von Zeile zu Zeile wächst die Zahl immer um den Zuwachs.', 'Passt eine Zahl nicht dazu, prüfe den Abstand zu den Nachbarzahlen. So findest du den Fehler.'], stationen: [stat1, stat2, stat3, stat4, stat5] }
 }
 
 export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?: string): Schritt[] {
@@ -293,5 +295,5 @@ export function station1Beobachten(kind: string, samen = 1): Beobachten {
   }
 }
 export function vorschauSchritt1(kind: string, samen = 1): Schritt[] {
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', stationen: [{ id: 'v1-1', titel: 'Genau hinschauen', lernziel: 'tv-1-1', beobachten: station1Beobachten(kind, samen) }] }]
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.'], stationen: [{ id: 'v1-1', titel: 'Genau hinschauen', lernziel: 'tv-1-1', beobachten: station1Beobachten(kind, samen) }] }]
 }

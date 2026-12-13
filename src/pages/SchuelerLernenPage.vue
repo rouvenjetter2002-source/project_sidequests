@@ -172,138 +172,217 @@ async function nochmal() {
   await speichern({ kontrolleSamen: kSamen.value + 1 })
   kontrolleStarten()
 }
+const zusAlle = ref(false)
+const zusOffen = ref<number[]>([])
+const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(i) ? zusOffen.value.filter((x) => x !== i) : [...zusOffen.value, i] }
+/** Der erste Schritt, der noch nicht fertig ist: Dort geht es weiter */
+const naechsterSchritt = computed(() => schritte.value.findIndex((_, i) => !schrittFertig(i)))
+const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === naechsterSchritt.value ? 'kachel--neu kachel--weiter' : 'kachel--neu')
 const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
 </script>
 
 <template>
-  <div v-if="lektion && lauf" class="lern" :class="fach ? farbKlasse(fach.farbe) : ''" :style="fach ? farbStil(fach.farbe) : undefined">
+  <div v-if="lektion && lauf" class="lek" :class="fach ? farbKlasse(fach.farbe) : ''" :style="fach ? farbStil(fach.farbe) : undefined">
     <Krumen :weg="weg" />
-    <div class="lern__kopf">
-      <div class="lern__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
-      <h1 class="lern__titel">{{ lektion.name }}</h1>
+    <div class="lek__titelzeile">
+      <div>
+        <div class="lek__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
+        <h1 class="lek__titel">{{ lektion.name }}</h1>
+      </div>
+    </div>
+    <div class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
+      <div class="lek__balken"><div class="lek__fuellung" :style="{ width: `${prozent}%` }"></div></div>
     </div>
 
     <!-- Übersicht -->
     <template v-if="ansicht === 'uebersicht'">
-      <h2 class="lern__h2">Übersicht</h2>
-      <div class="lern__kacheln">
-        <button v-for="(s, i) in schritte" :key="s.id" type="button" class="kachel" :class="{ 'kachel--fertig': schrittFertig(i) }" @click="oeffneSchritt(i)">
-          <span class="kachel__art">Schritt {{ i + 1 }}</span>
-          <span class="kachel__titel">{{ s.titel }}</span>
-          <span class="kachel__punkte" aria-hidden="true"><i v-for="st in s.stationen" :key="st.id" :class="{ an: stationFertig(st) }" /></span>
-          <span class="kachel__unten">{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen</span>
-        </button>
-        <button v-if="!vorschau" type="button" class="kachel kachel--kontrolle" :class="{ 'kachel--fertig': kontrolleGeschafft, 'kachel--zu': !alleSchritte && !lehrpersonModus }" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleStarten">
-          <span class="kachel__art">Schritt {{ schritte.length + 1 }} · Lernkontrolle</span>
-          <span class="kachel__titel">Kannst du alles?</span>
-          <span class="kachel__unten">{{ alleSchritte ? (lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Geschafft' : 'Nochmal versuchen') : 'Bereit') : 'Zuerst alle Schritte machen' }}</span>
-        </button>
-      </div>
+      <section class="lek__seite">
+        <h2>Übersicht</h2>
+        <div class="kacheln kacheln--lernen">
+          <button v-for="(s, i) in schritte" :key="s.id" type="button" class="kachel" :class="kachelKlasse(i)" @click="oeffneSchritt(i)">
+            <span class="kachel__balken" aria-hidden="true" />
+            <span class="kachel__name">{{ s.titel }}</span>
+            <span class="kachel__art">Schritt {{ i + 1 }}</span>
+            <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
+            <span class="kachel__punkte" aria-hidden="true"><i v-for="st in s.stationen" :key="st.id" :class="{ an: stationFertig(st) }" /></span>
+            <span class="kachel__status">
+              <template v-if="schrittFertig(i)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> Geschafft</template>
+              <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen<template v-if="i === naechsterSchritt"> · Hier geht es weiter</template></template>
+            </span>
+          </button>
+          <button v-if="!vorschau" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleStarten">
+            <span class="kachel__balken" aria-hidden="true" />
+            <span class="kachel__name">Kannst du alles?</span>
+            <span class="kachel__art">Schritt {{ schritte.length + 1 }} · Lernkontrolle</span>
+            <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
+            <span class="kachel__status">{{ alleSchritte ? (lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Geschafft · Ansehen' : 'Nochmal prüfen') : 'Hier geht es weiter') : 'Zuerst alle Schritte machen' }}</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="lek__seite lek__seite--kurz">
+        <div class="lek__art">Nachschlagen</div>
+        <h2>Zusammenfassungen</h2>
+        <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
+        <div v-if="zusAlle" class="zus">
+          <div v-for="(s, i) in schritte" :key="s.id" class="zus__eintrag">
+            <button type="button" class="zus__kopf" :aria-expanded="zusOffen.includes(i)" @click="zusUmschalten(i)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
+              <span class="zus__name">{{ s.titel }}</span>
+              <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
+            </button>
+            <div v-if="zusOffen.includes(i)" class="zus__blatt">
+              <div class="zus__blatt-titel">{{ s.titel }}</div>
+              <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
+            </div>
+          </div>
+        </div>
+      </section>
     </template>
 
     <!-- Station -->
     <template v-else-if="ansicht === 'station'">
-      <div class="lern__lauf">
-        <div class="lern__art">Schritt {{ schrittNr + 1 }} · {{ lernzielName(schritte[schrittNr].lernziel) }}</div>
-        <ol class="lern__punkte" :aria-label="`Station ${stationNr + 1} von ${schritte[schrittNr].stationen.length}`">
+      <section class="lek__seite lek__seite--station">
+        <div class="lek__art">Schritt {{ schrittNr + 1 }} · {{ lernzielName(schritte[schrittNr].lernziel) }}</div>
+        <ol class="lek__punkte" :aria-label="`Station ${stationNr + 1} von ${schritte[schrittNr].stationen.length}`">
           <li v-for="(st, i) in schritte[schrittNr].stationen" :key="st.id" :class="{ jetzt: i === stationNr, da: stationFertig(st) }" />
         </ol>
-        <h2 class="lern__h2">{{ station.titel }}</h2>
-        <div v-if="station.erklaerung" :key="`e${key}`" class="lern__erkl">
+        <h2>{{ station.titel }}</h2>
+        <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
-        <section v-else-if="station.teile || station.beobachten" :key="`t${key}`" class="lern__aufgabe">
-          <p v-if="station.intro" class="lern__intro">{{ station.intro }}</p>
+        <div v-else-if="station.teile || station.beobachten" :key="`t${key}`" class="lek__aufgabe">
+          <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" :daten="station.beobachten" @fertig="teileFertig" />
           <TeileAufgabe v-else-if="station.teile" :teile="{ teile: station.teile }" @fertig="teileFertig" />
-          <div v-if="ergebnis" class="lern__rueck" :class="ergebnis.ok ? 'lern__rueck--ok' : 'lern__rueck--nein'" role="status">
+          <div v-if="ergebnis" class="lek__rueck" :class="ergebnis.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
             <span>{{ ergebnis.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
-            <button type="button" class="lern__weiter" @click="naechste">Weiter</button>
+            <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
           </div>
-        </section>
-        <footer class="lern__unten">
-          <button type="button" class="lern__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
-          <button v-if="stationNr > 0" type="button" class="lern__zweit" @click="zurueckStation">Zurück</button>
-          <button v-if="lehrpersonModus" type="button" class="lern__zweit" @click="erklaerungFertig">Station überspringen (Lehrperson)</button>
-        </footer>
-      </div>
+        </div>
+      </section>
+      <footer class="lek__unten">
+        <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
+        <button v-if="stationNr > 0" type="button" class="lek__zweit" @click="zurueckStation">Zurück</button>
+        <button v-if="lehrpersonModus" type="button" class="lek__zweit" @click="erklaerungFertig">Station überspringen (Lehrperson)</button>
+      </footer>
     </template>
 
     <!-- Lernkontrolle -->
     <template v-else-if="ansicht === 'kontrolle'">
-      <div class="lern__lauf">
-        <div class="lern__art">Lernkontrolle · Aufgabe {{ kNr + 1 }} von {{ kAufgaben.length }}</div>
-        <h2 class="lern__h2">{{ kAufgabe.titel }}</h2>
-        <section :key="`k${key}`" class="lern__aufgabe">
-          <p v-if="kAufgabe.intro" class="lern__intro">{{ kAufgabe.intro }}</p>
+      <section class="lek__seite lek__seite--station">
+        <div class="lek__art">Lernkontrolle · Aufgabe {{ kNr + 1 }} von {{ kAufgaben.length }}</div>
+        <h2>{{ kAufgabe.titel }}</h2>
+        <div :key="`k${key}`" class="lek__aufgabe">
+          <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
           <TeileAufgabe :teile="{ teile: kAufgabe.teile }" @fertig="kTeileFertig" />
-          <div v-if="kFertigAufgabe" class="lern__rueck" :class="kErgebnisse[kErgebnisse.length - 1].ok ? 'lern__rueck--ok' : 'lern__rueck--nein'" role="status">
+          <div v-if="kFertigAufgabe" class="lek__rueck" :class="kErgebnisse[kErgebnisse.length - 1].ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ kErgebnisse[kErgebnisse.length - 1].ok ? 'Geschafft!' : 'Fast.' }}</b>
-            <button type="button" class="lern__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
+            <button type="button" class="lek__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
           </div>
-        </section>
-        <footer class="lern__unten"><button type="button" class="lern__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button></footer>
-      </div>
+        </div>
+      </section>
+      <footer class="lek__unten"><button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button></footer>
     </template>
 
     <!-- Auswertung -->
     <template v-else>
-      <h2 class="lern__h2">Deine Auswertung</h2>
-      <ul class="lern__erg">
-        <li v-for="s in schritte" :key="s.id" class="lern__ergzeile" :class="`lern__ergzeile--${lauf.kontrolleErgebnis?.[s.lernziel]}`">
-          <span>{{ lernzielName(s.lernziel) }}</span>
-          <b>{{ stufeText[lauf.kontrolleErgebnis?.[s.lernziel] ?? 'noch'] }}</b>
-          <span class="lern__klein">{{ lauf.kontrolleZahlen?.[s.lernziel]?.richtig }} von {{ lauf.kontrolleZahlen?.[s.lernziel]?.gesamt }} Aufgaben richtig</span>
-        </li>
-      </ul>
-      <footer class="lern__unten">
-        <button type="button" class="lern__zweit" @click="nochmal">Nochmal mit neuen Zahlen</button>
-        <button type="button" class="lern__weiter" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
+      <section class="lek__seite">
+        <div class="lek__art">Lernkontrolle</div>
+        <h2>Deine Auswertung</h2>
+        <ul class="lek__erg">
+          <li v-for="s in schritte" :key="s.id" class="lek__ergzeile" :class="`lek__ergzeile--${lauf.kontrolleErgebnis?.[s.lernziel]}`">
+            <span>{{ lernzielName(s.lernziel) }}</span>
+            <b>{{ stufeText[lauf.kontrolleErgebnis?.[s.lernziel] ?? 'noch'] }}</b>
+            <span class="lek__klein">{{ lauf.kontrolleZahlen?.[s.lernziel]?.richtig }} von {{ lauf.kontrolleZahlen?.[s.lernziel]?.gesamt }} Aufgaben richtig</span>
+          </li>
+        </ul>
+      </section>
+      <footer class="lek__unten">
+        <button type="button" class="lek__zweit" @click="nochmal">Nochmal mit neuen Zahlen</button>
+        <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
       </footer>
     </template>
   </div>
-  <p v-else-if="geladen" class="lern__leer">Diese Lektion gibt es nicht.</p>
+  <p v-else-if="geladen" class="lek__leer">Diese Lektion gibt es nicht.</p>
 </template>
 
 <style scoped>
-.lern { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 980px; margin: 0 auto; }
-.lern__fach { color: var(--farbe-text-leise); font-size: var(--text-normal); font-weight: 600; }
-.lern__titel { margin: 0; }
-.lern__h2 { margin: 6px 0; }
-.lern__kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.kachel { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 170px; padding: 16px; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: inherit; font: inherit; text-align: center; cursor: pointer; }
-.kachel:hover:not(:disabled) { transform: translateY(-2px); }
-.kachel--fertig { border-color: var(--aufg-richtig); }
-.kachel--zu { opacity: 0.55; cursor: not-allowed; }
-.kachel__art { font-size: var(--text-normal); opacity: 0.75; font-weight: 600; }
-.kachel__titel { font-size: 22px; font-weight: 800; }
-.kachel__unten { font-size: var(--text-normal); opacity: 0.8; }
+.lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
+button { font-family: inherit; cursor: pointer; }
+.lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
+.lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
+.lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
+.lek__leiste { display: flex; align-items: center; gap: var(--abstand-3); }
+.lek__balken { flex: 1; height: 12px; border-radius: 999px; background: var(--aufg-zweit-flaeche); overflow: hidden; }
+.lek__fuellung { height: 100%; border-radius: 999px; background: var(--aufg-richtig-2); transition: width 0.4s ease; }
+.lek__seite { position: relative; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 420px; padding: 28px 32px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
+.lek__seite--kurz { min-height: 0; }
+.lek__seite--station { min-height: 0; }
+.lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
+.lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
+.lek__punkte { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+.lek__punkte li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--thema-rand); transition: background 0.3s, transform 0.3s; }
+.lek__punkte li.da { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
+.lek__punkte li.jetzt { background: var(--aufg-gold-1); border-color: var(--aufg-gold-1); transform: scale(1.3); }
+.lek__erkl, .lek__aufgabe { padding: 16px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); }
+.lek__intro { margin: 0 0 12px; font-size: 22px; font-weight: 600; line-height: 1.4; }
+.lek__rueck { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 2px solid; animation: lek-rein 0.4s ease-out; }
+.lek__rueck--ok { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 18%, transparent); }
+.lek__rueck--nein { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
+.lek__rueck b { font-size: 22px; }
+.lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 60px; margin-left: auto; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
+.lek__weiter:hover { filter: brightness(1.04); }
+.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
+.lek__zweit:hover { filter: brightness(1.15); }
+.lek__zweit--breit { min-width: 300px; }
+.lek__erg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.lek__ergzeile { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); font-size: 20px; }
+.lek__ergzeile--gut { border-color: var(--aufg-richtig); }
+.lek__ergzeile--noch { border-color: var(--aufg-falsch-rand); }
+.lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
+.lek__leer { text-align: center; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: var(--abstand-2); }
+.kacheln--lernen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 16px 12px; border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell); background: var(--thema-flaeche); box-shadow: var(--thema-schatten); border: 2px solid var(--thema-rand); transition: transform 0.2s ease, filter 0.2s ease; }
+.kachel:hover:not(:disabled), .kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
+.kachel__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
+.kachel__name { display: flex; align-items: flex-end; justify-content: center; min-height: 3.45em; font-size: 24px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
+.kachel__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
+.kachel__symbol { color: var(--k1); margin: 6px 0 4px; }
+.kachel__status { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--k1); text-align: center; }
 .kachel__punkte { display: flex; gap: 6px; }
-.kachel__punkte i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--thema-rand); }
+.kachel__punkte i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--thema-rand); }
 .kachel__punkte i.an { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
-.lern__lauf { display: flex; flex-direction: column; gap: 12px; }
-.lern__art { font-weight: 700; opacity: 0.8; }
-.lern__punkte { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
-.lern__punkte li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--thema-rand); transition: background 0.3s, transform 0.3s; }
-.lern__punkte li.da { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
-.lern__punkte li.jetzt { background: var(--aufg-gold-1); border-color: var(--aufg-gold-1); transform: scale(1.3); }
-.lern__erkl, .lern__aufgabe { padding: 14px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); }
-.lern__intro { margin: 0 0 12px; font-size: 21px; font-weight: 600; line-height: 1.4; }
-.lern__rueck { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 2px solid; animation: lern-rein 0.4s ease-out; }
-.lern__rueck--ok { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 18%, transparent); }
-.lern__rueck--nein { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
-.lern__rueck b { font-size: 22px; }
-.lern__weiter { margin-left: auto; height: 52px; padding: 0 26px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); }
-.lern__unten { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
-.lern__zweit { height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--thema-rand); background: transparent; color: inherit; font: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
-.lern__erg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.lern__ergzeile { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); font-size: 20px; }
-.lern__ergzeile--gut { border-color: var(--aufg-richtig); }
-.lern__ergzeile--noch { border-color: var(--aufg-falsch-rand); }
-.lern__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
-.lern__leer { text-align: center; }
-@keyframes lern-rein { from { opacity: 0; transform: translateY(8px); } }
-@media (max-width: 760px) { .lern__intro { font-size: 18px; } .lern__weiter { width: 100%; margin-left: 0; } }
-@media (prefers-reduced-motion: reduce) { .lern__rueck { animation: none; } }
+.kachel--neu .kachel__balken { height: 4px; background: var(--farbe-rand); }
+.kachel--neu .kachel__symbol, .kachel--neu .kachel__status { color: var(--farbe-text-leise); }
+.kachel--weiter { outline: 3px solid var(--farbe-akzent); outline-offset: 2px; }
+.kachel--weiter .kachel__balken { height: 8px; background: var(--farbe-akzent); }
+.kachel--weiter .kachel__symbol, .kachel--weiter .kachel__status { color: var(--farbe-akzent); }
+.kachel--gut .kachel__balken { height: 8px; background: var(--aufg-richtig); }
+.kachel--gut .kachel__symbol { color: var(--farbe-text-hell); }
+.kachel--gut .kachel__status { color: var(--aufg-richtig); }
+.kachel--gesperrt { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
+.zus { display: flex; flex-direction: column; gap: 12px; margin-top: var(--abstand-2); }
+.zus__eintrag { border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); overflow: hidden; }
+.zus__kopf { background: transparent; border: 0; display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 20px; color: var(--farbe-text-hell); font-size: 20px; font-weight: 700; text-align: left; }
+.zus__kopf:hover, .zus__kopf:focus-visible { filter: brightness(1.12); }
+.zus__name { flex: 1; }
+.zus__aktion { font-size: 16px; font-weight: 700; color: var(--k1); }
+.zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-hell); color: var(--farbe-kopf); display: flex; flex-direction: column; gap: 12px; animation: lek-rein 0.3s ease-out; }
+.zus__blatt-titel { font-size: 22px; font-weight: 700; text-align: center; }
+.zus__liste { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 20px; line-height: 1.4; }
+@keyframes lek-rein { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 760px) {
+  .lek__titel { font-size: 26px; }
+  .lek__seite { padding: 18px; }
+  .lek__seite h2 { font-size: 28px; }
+  .lek__weiter, .lek__zweit { width: 100%; min-width: 0; }
+  .lek__intro { font-size: 18px; }
+  .kacheln--lernen { grid-template-columns: 1fr; }
+  .kachel { min-height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) { .lek__rueck, .zus__blatt { animation: none; } }
 </style>

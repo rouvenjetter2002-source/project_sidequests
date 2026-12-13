@@ -172,7 +172,7 @@ void feldWahl
 </template>
 
 <style scoped>
-.teile { width: min(720px, 100%); margin: 0 auto; }
+.teile { width: min(860px, 100%); margin: 0 auto; }
 .teile__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .teil { border: 2px solid var(--farbe-rand, var(--aufg-gold-rand)); border-radius: var(--radius-kachel, 16px); padding: 12px 16px; background: var(--farbe-flaeche, var(--aufg-zweit-flaeche)); transition: opacity 0.4s, border-color 0.4s; }
 .teil--zu { opacity: 0.45; }

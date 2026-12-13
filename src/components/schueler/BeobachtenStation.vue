@@ -108,7 +108,7 @@ const zustand = (i: number) => {
 </template>
 
 <style scoped>
-.bs { width: min(760px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.bs { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .bs__rede { display: flex; flex-direction: column; gap: 10px; }
 .bs__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
 .bs__zeile--da { display: block; animation: bs-rein 0.45s ease-out; }
