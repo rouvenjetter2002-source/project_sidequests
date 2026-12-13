@@ -3,11 +3,13 @@ import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, s
 import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenEingabeAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
 import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streckeFehlerAufgaben } from './vorlagenStrecke4'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
+import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ['grund-geschichte', grundGeschichten()],
   ['grund-rechnung', rechnungZuBildAufgaben()],
   ['grund-bild', grundBildAufgaben()],
   ['schachtel', schachtelAufgaben('m6', 2)],

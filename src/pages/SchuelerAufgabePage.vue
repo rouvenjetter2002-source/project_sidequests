@@ -702,10 +702,11 @@ function pruefenStrahl(quelle: HTMLElement | null) {
   antworten(1, quelle)
 }
 
-/** Nur Ziffern, höchstens 2 Stellen (oder so viele, wie die Aufgabe erlaubt) */
+const istGrundrechnung = computed(() => aufgabe.value?.themaId === 'm1' && !!aufgabe.value.zahl?.term)
+
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
-  const t = aufgabe.value?.vorlage === 'grund-bild' ? el.value.slice(0, 10)
+  const t = istGrundrechnung.value ? el.value.slice(0, 10)
     : aufgabe.value?.zahl?.term ? bereinigeTermFeld(el.value) : el.value.replace(/\D/g, '').slice(0, aufgabe.value?.zahl?.stellen ?? 2)
   el.value = t
   eingabeZahl.value = t
@@ -853,7 +854,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
   if (!zl || phase.value !== 'frage' || eingabeZahl.value === '') return
   merke()
   if (zl.term) {
-    const rechnung = aufgabe.value?.vorlage === 'grund-bild'
+    const rechnung = istGrundrechnung.value
     const stimmt = rechnung ? rechnungStimmt : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
     if (stimmt(eingabeZahl.value, zl.term.richtig)) {

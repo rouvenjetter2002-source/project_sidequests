@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 
-const props = defineProps<{ optionen: string[]; richtig: number; geloest: boolean }>()
+const props = defineProps<{ optionen: string[]; textteile?: string[]; richtig: number; geloest: boolean }>()
 const emit = defineEmits<{ wahl: [index: number] }>()
 const falschNr = ref<number | null>(null)
 let timer: number | undefined
@@ -18,15 +18,21 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 </script>
 
 <template>
-  <div class="wahl" role="group" aria-label="Antworten">
-    <button v-for="(o, i) in optionen" :key="i" type="button" class="opt"
-      :class="{ 'opt--richtig': geloest && richtig === i, 'opt--falsch': falschNr === i, 'opt--grau': geloest && richtig !== i }"
-      :disabled="geloest" @click="waehlen(i)">{{ o }}</button>
+  <div class="wahl" :class="{ 'wahl--text': textteile }" role="group" aria-label="Antworten">
+    <template v-for="(o, i) in optionen" :key="i">
+      <template v-if="textteile">{{ textteile[i] }}</template>
+      <button type="button" class="opt"
+        :class="{ 'opt--richtig': geloest && richtig === i, 'opt--falsch': falschNr === i, 'opt--grau': geloest && richtig !== i }"
+        :disabled="geloest" @click="waehlen(i)">{{ o }}</button>
+    </template>
+    <template v-if="textteile">{{ textteile[optionen.length] }}</template>
   </div>
 </template>
 
 <style scoped>
 .wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.wahl--text { display: block; text-align: center; font-size: var(--text-titel); font-weight: var(--gewicht-halbfett); line-height: 1.6; text-wrap: balance; }
+.wahl--text .opt { margin-block: var(--abstand-1); }
 .opt { min-height: 56px; padding: 8px 22px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; font: inherit; font-size: 26px; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); cursor: pointer; transition: transform 0.15s, background 0.25s, opacity 0.25s; }
 .opt:hover:not(:disabled), .opt:focus-visible { background: var(--aufg-faerbe-hover); transform: translateY(-2px); outline: none; }
 .opt--richtig { border-color: var(--aufg-richtig-rand); background: var(--aufg-richtig-hinter); animation: zahl-gross 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }

@@ -652,7 +652,21 @@ export interface GrundMitmach {
   schon: number
 }
 
+export interface GrundGeschichte {
+  art: GrundMitmach['art']
+  a: number
+  b: number
+  satz: string
+  suchfrage: string
+  fokus: 0 | 1
+  grund: string
+  term: string
+  /** Bei der Division ist die Gruppengrösse statt der Gruppenanzahl bekannt. */
+  einpacken: boolean
+}
+
 export interface Erklaerung {
+  geschichteMitmach?: GrundGeschichte
   grundMitmach?: GrundMitmach
   /** Mitmach-Erklärung «Figur legen» (Hölzchen legen) */
   hoelzchenMitmach?: ErklaerungsHoelzchenMitmach

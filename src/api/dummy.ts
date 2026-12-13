@@ -988,7 +988,9 @@ export const dummyApi: Api = {
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
     const frisch = pool.filter((a) => !gesehen.has(a.id))
-    const stufe = nurStufe ?? gewaehlt.stufe
+    // Beim Testen einer einzelnen Vorlage zählt deren Level, unabhängig vom Testkonto.
+    const vorlagenStufe = nurVorlage && pool.every(a => a.stufe === pool[0]?.stufe) ? pool[0]?.stufe : undefined
+    const stufe = nurStufe ?? vorlagenStufe ?? gewaehlt.stufe
     const sicherheit = sicherheitVon(s.id, themaIds)
     const auswahl = waehleAufgaben(frisch, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
