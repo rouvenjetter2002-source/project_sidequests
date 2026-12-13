@@ -6,6 +6,7 @@ import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgabe
 import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFehlerAufgaben, reihenfolgeVergleichAufgaben } from './vorlagenReihenfolge5'
 import { figurUmfangAufgaben, figurFlaecheAufgaben, figurRaumAufgaben, figurWertAufgaben } from './vorlagenFigur5'
 import { formelLesenAufgaben, formelEinsetzenAufgaben, formelAlltagAufgaben, formelFehlerAufgaben } from './vorlagenFormel5'
+import { folgenFibonacciAufgaben, folgenTreppeAufgaben, folgenUnterscheidenAufgaben, folgenPruefenAufgaben } from './vorlagenFolgen6'
 import { flaecheZusammenAufgaben, flaecheLochAufgaben, flaecheFormenAufgaben, flaechePruefenAufgaben } from './vorlagenFlaeche6'
 import { binomFlaecheAufgaben, binomAusmultAufgaben, binomPruefenAufgaben, binomRechnenAufgaben } from './vorlagenBinom6'
 import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, quadratFliesenAufgaben } from './vorlagenQuadrat6'
@@ -82,6 +83,10 @@ const pools: [string, Aufgabe[]][] = [
   ['flaeche-loch', flaecheLochAufgaben('m6', 6)],
   ['flaeche-formen', flaecheFormenAufgaben('m6', 6)],
   ['flaeche-pruefen', flaechePruefenAufgaben('m6', 6)],
+  ['folgen-fibonacci', folgenFibonacciAufgaben('m6', 6)],
+  ['folgen-treppe', folgenTreppeAufgaben('m6', 6)],
+  ['folgen-unterscheiden', folgenUnterscheidenAufgaben('m6', 6)],
+  ['folgen-pruefen', folgenPruefenAufgaben('m6', 6)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

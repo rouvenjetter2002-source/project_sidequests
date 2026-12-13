@@ -87,7 +87,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-6-2', stufe: 6, name: 'Binomische Formeln mit Flächen erklären und beim Rechnen nutzen', vorlagen: ['binom-flaeche', 'binom-ausmult', 'binom-pruefen', 'binom-rechnen'] },
   { id: 'tv-6-3', stufe: 6, name: 'Gemeinsame Faktoren aus einem Term herausziehen', vorlagen: ['faktor-gemeinsam', 'faktor-klammer', 'faktor-pruefen', 'faktor-luecke'] },
   { id: 'tv-6-4', stufe: 6, name: 'Terme für Flächen aufstellen, die nicht nur aus Rechtecken bestehen', vorlagen: ['flaeche-zusammen', 'flaeche-loch', 'flaeche-formen', 'flaeche-pruefen'] },
-  { id: 'tv-6-5', stufe: 6, name: 'Besondere Folgen untersuchen, zum Beispiel die Fibonacci-Folge und Folgen aus Einheitsquadraten', vorlagen: [] },
+  { id: 'tv-6-5', stufe: 6, name: 'Besondere Folgen untersuchen, zum Beispiel die Fibonacci-Folge und Folgen aus Einheitsquadraten', vorlagen: ['folgen-fibonacci', 'folgen-treppe', 'folgen-unterscheiden', 'folgen-pruefen'] },
   { id: 'tv-7-1', stufe: 7, name: 'Mit einem Term zeigen, dass eine Aussage immer stimmt', vorlagen: [] },
   { id: 'tv-7-2', stufe: 7, name: 'Terme mit mehreren Buchstaben umformen', vorlagen: [] },
   { id: 'tv-7-3', stufe: 7, name: 'Folgen untersuchen, in denen n² oder n³ vorkommt, und Terme dazu finden', vorlagen: [] },
