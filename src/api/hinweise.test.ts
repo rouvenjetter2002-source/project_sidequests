@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, zaehlweiseErkennenAufgaben, zaehlweiseTermAufgaben, zaehlweiseGleichAufgaben, zaehlweisePasstNichtAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
+import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, situationBedeutungAufgaben, angebotVergleichenAufgaben, zaehlweiseErkennenAufgaben, zaehlweiseTermAufgaben, zaehlweiseGleichAufgaben, zaehlweisePasstNichtAufgaben, termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
@@ -25,6 +25,10 @@ const pools: [string, Aufgabe[]][] = [
   ['zaehlweise-term', zaehlweiseTermAufgaben('m6', 4)],
   ['zaehlweise-gleich', zaehlweiseGleichAufgaben('m6', 4)],
   ['zaehlweise-passt-nicht', zaehlweisePasstNichtAufgaben('m6', 4)],
+  ['terme-gleich', termeGleichAufgaben('m6', 4)],
+  ['terme-gegenbeispiel', termeGegenbeispielAufgaben('m6', 4)],
+  ['terme-behauptung', termeBehauptungAufgaben('m6', 4)],
+  ['terme-gleiche-stelle', termeGleicheStelleAufgaben('m6', 4)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

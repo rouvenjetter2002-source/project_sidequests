@@ -7,6 +7,7 @@ import type { Aufgabe, ErklaerungsEinsetzenMitmach, ErklaerungsSatzTermMitmach, 
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
+import { GLEICHWERTIG, UNGLEICH, gleichTabelleSvg, lin, stelle, wertLinks, wertRechts } from './gleichwertig'
 import { ZAEHL_FAMILIEN, zaehlFigurSvg, type ZaehlFigur } from './zaehlweise'
 import { bildKarteSvg, graphHoehe, graphOptionen, graphSvg, tabelleKarteSvg, termKarteSvg } from './graph'
 import { einNeuesWort, hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
@@ -9087,5 +9088,134 @@ export function zaehlweisePasstNichtAufgaben(themaId: string, stufe: Stufe): Auf
       erklaerung: zwErklaerung(v),
     })
   }
+  return ergebnis
+}
+
+/* ───────── Level 4, Lernziel 4.1: Gleichwertige Terme erkennen und widerlegen ───────── */
+const GW_NAMEN = ['Mia', 'Ben', 'Lena', 'Noah']
+const gwErklaerung = (v: number): Aufgabe['erklaerung'] => ({
+  ...textErklaerung('Sind zwei Terme immer gleich?', [{ titel: 'Einsetzen und vergleichen', text: 'Setze für n verschiedene Zahlen ein. Vergleiche die Ergebnisse. Ein Beispiel mit verschiedenen Ergebnissen widerlegt die Behauptung.' }], 'Ein Gegenbeispiel widerlegt. Einige gleiche Beispiele beweisen nicht.'),
+  gleichwertigMitmach: { v },
+})
+
+/** «Gleich oder nicht gleich?» (leicht, Auswahl): Eine Tabelle zeigt n = 1 bis 4. */
+export function termeGleichAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const ns = [1, 2, 3, 4]
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const bau = (id: string, l: string, r: string, gleich: boolean, v: number) => {
+    const JA = 'Ja, die Terme sind immer gleich.'
+    const NEIN = 'Nein, die Terme sind nicht immer gleich.'
+    const wahl = [
+      { text: JA, feedback: gleich ? 'In jeder Zeile sind beide Werte gleich.' : 'Schau in die Tabelle: In einer Zeile sind die Werte verschieden.' },
+      { text: NEIN, feedback: gleich ? 'Schau in die Tabelle: In jeder Zeile sind beide Werte gleich.' : 'In einer Zeile sind die Werte verschieden.' },
+      { text: 'Das kann man nicht wissen.', feedback: 'Doch: Mit Einsetzen kann man es prüfen.' },
+      { text: 'Sie sind nur bei n = 1 gleich.', feedback: 'Prüfe jede Zeile der Tabelle einzeln.' },
+    ]
+    const g = dreh(wahl, v % 4)
+    ergebnis.push({
+      id, vorlage: 'terme-gleich', schwierigkeit: 1, themaId, stufe,
+      frage: `${GW_NAMEN[v % 4]} sagt: ${l} und ${r} sind immer gleich. Stimmt das?`,
+      bild: { svg: gleichTabelleSvg(l, r, ns), alt: `Tabelle mit den Werten von ${l} und ${r} für n = 1 bis 4` },
+      antworten: g, richtig: g.findIndex((x) => x.text === (gleich ? JA : NEIN)), mischen: false,
+      hinweise: ['Vergleiche die beiden Spalten der Tabelle Zeile für Zeile.', 'Sind die Werte in jeder Zeile gleich? Dann kann es stimmen. Ist eine Zeile verschieden, stimmt es nicht.', 'Schau zuerst die Zeile n = 1 an.'],
+      erklaerung: gwErklaerung(v),
+    })
+  }
+  GLEICHWERTIG.slice(0, 7).forEach(([l, r], i) => bau(`terme-gleich-ja-${i}`, i % 2 ? r : l, i % 2 ? l : r, true, i))
+  UNGLEICH.filter((p) => stelle(p) >= 2 && stelle(p) <= 4).slice(0, 7).forEach((p, i) => bau(`terme-gleich-nein-${i}`, lin(p[0], p[1]), lin(p[2], p[3]), false, i + 7))
+  return ergebnis
+}
+
+/** «Bei welchem n sind beide Terme gleich?» (mittel, Auswahl) */
+export function termeGegenbeispielAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  UNGLEICH.slice(0, 14).forEach((p, i) => {
+    const n0 = stelle(p)
+    const l = lin(p[0], p[1]), r = lin(p[2], p[3])
+    const kandidaten = [1, 2, 3, 4, 5, 6].filter((x) => x !== n0).sort((a, b) => Math.abs(a - n0) - Math.abs(b - n0)).slice(0, 3)
+    const zahlen = [n0, ...kandidaten]
+    const wahl = zahlen.map((n) => n === n0
+      ? { text: String(n), feedback: `Bei n = ${n} ergeben beide Terme ${wertLinks(p, n)}. Bei jedem anderen n ist es verschieden.` }
+      : { text: String(n), feedback: `Bei n = ${n} ergibt ${l} ${wertLinks(p, n)} und ${r} ${wertRechts(p, n)}. Das ist verschieden.` })
+    const g = dreh(wahl, i % 4)
+    ergebnis.push({
+      id: `terme-gegenbeispiel-${i}-${l}-${r}`, vorlage: 'terme-gegenbeispiel', schwierigkeit: 2, themaId, stufe,
+      frage: `${GW_NAMEN[i % 4]} sagt: ${l} und ${r} sind immer gleich. Nur bei einem n stimmt es. Bei welchem?`,
+      bild: null,
+      antworten: g, richtig: g.findIndex((x) => x.text === String(n0)), mischen: false,
+      hinweise: ['Setze verschiedene Zahlen ein und vergleiche die Ergebnisse.', 'Gesucht ist das n, bei dem beide Terme dasselbe ergeben.', 'Rechne zuerst beide Terme für n = 1.'],
+      erklaerung: gwErklaerung(i),
+    })
+  })
+  return ergebnis
+}
+
+/** «Was darf sie sagen?» (mittel bis schwer, Auswahl): Ein Beispiel widerlegt, einige Beispiele beweisen nicht. */
+export function termeBehauptungAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const hinweise = ['Was zeigt ein Beispiel? Was zeigt es nicht?', 'Ein Beispiel kann eine Behauptung widerlegen. Für alle n beweisen kann es sie nicht.', 'Frage dich: Wurde ein Beispiel gefunden, bei dem es nicht stimmt?']
+  const zahlen: [number, number][] = [[1, 2], [2, 3], [1, 4], [3, 5], [2, 6], [4, 5], [1, 6]]
+  GLEICHWERTIG.slice(0, 7).forEach(([l, r], i) => {
+    const [x, y] = zahlen[i]
+    const JA = 'Es stimmt für diese Zahlen. Für alle n ist damit noch nichts bewiesen.'
+    const wahl = [
+      { text: JA, feedback: 'Lena hat die Zahlen geprüft und es stimmt.' },
+      { text: 'Es stimmt für alle n.', feedback: 'Zwei Beispiele reichen nicht, um alle n zu prüfen.' },
+      { text: 'Es stimmt nur für diese Zahlen.', feedback: 'Das weiss Lena nicht. Sie hat nur diese Zahlen geprüft.' },
+      { text: 'Es stimmt nicht.', feedback: 'Lena hat kein Beispiel gefunden, bei dem es nicht stimmt.' },
+    ]
+    const g = dreh(wahl, i % 4)
+    ergebnis.push({
+      id: `terme-behauptung-ja-${i}-${x}-${y}`, vorlage: 'terme-behauptung', schwierigkeit: 2, themaId, stufe,
+      frage: `Lena prüft ${l} und ${r} mit n = ${x} und n = ${y}. Beide Male kommt dasselbe heraus. Was darf sie sagen?`,
+      bild: null, antworten: g, richtig: g.findIndex((a) => a.text === JA), mischen: false, hinweise, erklaerung: gwErklaerung(i),
+    })
+  })
+  UNGLEICH.filter((p) => stelle(p) >= 2).slice(0, 7).forEach((p, i) => {
+    const n0 = stelle(p)
+    const m = n0 + 1
+    const l = lin(p[0], p[1]), r = lin(p[2], p[3])
+    const NEIN = 'Es stimmt nicht immer. Ein Beispiel mit verschiedenen Ergebnissen genügt.'
+    const wahl = [
+      { text: NEIN, feedback: 'Bei diesem n sind die Ergebnisse verschieden.' },
+      { text: 'Es stimmt meistens.', feedback: 'Lena hat schon ein Beispiel gefunden. Überlege, was das zeigt.' },
+      { text: `Es stimmt, weil es bei n = ${n0} gleich ist.`, feedback: 'Ein einzelnes Beispiel zeigt nicht, dass es immer stimmt.' },
+      { text: 'Sie muss noch mehr Zahlen prüfen.', feedback: 'Lena hat schon ein Beispiel gefunden. Überlege, was das zeigt.' },
+    ]
+    const g = dreh(wahl, (i + 1) % 4)
+    ergebnis.push({
+      id: `terme-behauptung-nein-${i}-${n0}`, vorlage: 'terme-behauptung', schwierigkeit: 3, themaId, stufe,
+      frage: `Lena prüft ${l} und ${r}. Bei n = ${n0} sind sie gleich, bei n = ${m} nicht. Was darf sie sagen?`,
+      bild: null, antworten: g, richtig: g.findIndex((a) => a.text === NEIN), mischen: false, hinweise, erklaerung: gwErklaerung(i + 7),
+    })
+  })
+  return ergebnis
+}
+
+/** «Für welches n sind beide Terme gleich?» (schwer, Eingabe) */
+export function termeGleicheStelleAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  UNGLEICH.filter((p) => stelle(p) >= 2 && stelle(p) <= 6).slice(0, 12).forEach((p, i) => {
+    const n0 = stelle(p)
+    const l = lin(p[0], p[1]), r = lin(p[2], p[3])
+    const v0 = wertLinks(p, n0)
+    const zeigt = (x: number) => `Bei n = ${x} ergibt ${l} ${wertLinks(p, x)} und ${r} ${wertRechts(p, x)}.`
+    ergebnis.push(schwerZahl({
+      id: `terme-gleiche-stelle-${i}-${l}-${r}`, vorlage: 'terme-gleiche-stelle', schw: 3, themaId, stufe,
+      frage: `Für welches n sind ${l} und ${r} gleich?`,
+      etikett: 'n:', wert: n0,
+      fehler: [
+        { wert: n0 - 1, text: `${zeigt(n0 - 1)} Das ist verschieden.` },
+        { wert: n0 + 1, text: `${zeigt(n0 + 1)} Das ist verschieden.` },
+        { wert: v0, text: 'Das ist der gemeinsame Wert. Gesucht ist das n.' },
+      ].filter((f) => f.wert > 0),
+      weg: `Bei n = ${n0} ergibt ${l} ${v0} und ${r} ${v0}.`,
+      hinweise: ['Probiere kleine Zahlen für n aus.', 'Rechne beide Terme für n = 1, 2, 3 und vergleiche.', 'Rechne zuerst n = 1 für beide Terme.'],
+      erklaerung: gwErklaerung(i),
+    }))
+  })
   return ergebnis
 }
