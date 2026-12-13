@@ -19,6 +19,7 @@ import { quadratWachstumAufgaben, quadratZuwachsAufgaben, quadratTermAufgaben, q
 import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, faktorLueckeAufgaben } from './vorlagenFaktor6'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
+import { grundMalZerlegen, grundTeilenZerlegen } from './grundZerlegung'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -26,6 +27,8 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ['grund-mal-zerlegen', grundMalZerlegen()],
+  ['grund-teilen-zerlegen', grundTeilenZerlegen()],
   ['grund-hilfsrechnung', grundHilfsrechnung()],
   ['grund-denkfehler', grundDenkfehler()],
   ['grund-frage', grundFragen()],

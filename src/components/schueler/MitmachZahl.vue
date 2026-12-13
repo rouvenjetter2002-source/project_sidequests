@@ -1,18 +1,18 @@
 <script setup lang="ts">
 const eingabe = defineModel<string>({ required: true })
-const props = defineProps<{ rechnung?: boolean; ergebnis: 'offen' | 'richtig' | 'loesung' }>()
+const props = defineProps<{ rechnung?: boolean; stellen?: number; ergebnis: 'offen' | 'richtig' | 'loesung' }>()
 const emit = defineEmits<{ pruefen: [] }>()
 
 function lesen(event: Event) {
   const feld = event.target as HTMLInputElement
-  if (!props.rechnung) feld.value = feld.value.replace(/[^0-9]/g, '').slice(0, 2)
+  if (!props.rechnung) feld.value = feld.value.replace(/[^0-9]/g, '').slice(0, props.stellen ?? 2)
   eingabe.value = feld.value
 }
 </script>
 
 <template>
   <div class="antwortzeile">
-    <input :value="eingabe" class="eingabe" :inputmode="rechnung ? 'text' : 'numeric'" autocomplete="off" :maxlength="rechnung ? 10 : 2" :aria-label="rechnung ? 'Rechnung' : 'Antwort'"
+    <input :value="eingabe" class="eingabe" :inputmode="rechnung ? 'text' : 'numeric'" autocomplete="off" :maxlength="rechnung ? 10 : stellen ?? 2" :aria-label="rechnung ? 'Rechnung' : 'Antwort'"
       :disabled="ergebnis !== 'offen'" :class="{ 'eingabe--rechnung': rechnung, 'eingabe--ok': ergebnis === 'richtig', 'eingabe--loesung': ergebnis === 'loesung' }"
       @input="lesen" @keydown.enter.prevent="emit('pruefen')" />
     <button v-if="ergebnis === 'offen'" type="button" class="pruefen" @click="emit('pruefen')">Prüfen</button>

@@ -646,6 +646,14 @@ const WUNSCH_ANSPRUCHSVOLL: Record<Sicherheit, Schwierigkeit[]> = {
   stark: [2, 3, 3, 3, 3, 3, 3],
 }
 
+/** Bei gleicher Schwierigkeit und Rechenart sorgt die Runde für wechselnde Eingabeformen. */
+function grundformateAbwechseln(kandidaten: Aufgabe[], genommen: Aufgabe[]): Aufgabe[] {
+  const format = (a: Aufgabe) => a.strahl ? 'strahl' : a.zahl?.rechnung ? 'luecke' : a.zahl ? 'eingabe' : 'wahl'
+  const anzahl = (a: Aufgabe) => genommen.filter(x => format(x) === format(a)).length
+  const seltenstes = Math.min(...kandidaten.map(anzahl))
+  return kandidaten.filter(a => anzahl(a) === seltenstes)
+}
+
 /**
  * Runde nach Lernzielen (Stufe 1 bis 3):
  * - Jedes Lernziel der Stufe kommt mindestens einmal dran, schwächere Lernziele öfter.
@@ -711,7 +719,8 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
     const kandidaten = andereForm.length > 0 ? andereForm : basis
     const wenigste = Math.min(...kandidaten.map(anzahl))
     const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
-    return faire[Math.floor(Math.random() * faire.length)]
+    const gemischt = faire.every(a => a.themaId === 'm1') ? grundformateAbwechseln(faire, genommen) : faire
+    return gemischt[Math.floor(Math.random() * gemischt.length)]
   }
 
   /* 4) Reihenfolge der ersten Plätze: nie zweimal dasselbe Lernziel direkt hintereinander */
@@ -786,7 +795,6 @@ function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: S
     : wunsch[sicherheit]
   const rest = [...kandidaten]
   const aufgaben: Aufgabe[] = []
-  const format = (a: Aufgabe) => a.strahl ? 'strahl' : a.zahl?.rechnung ? 'luecke' : a.zahl ? 'eingabe' : 'wahl'
   for (let i = 0; i < RUNDENLAENGE && rest.length > 0; i++) {
     const ziel = schwierigkeiten[i]
     const naechste = Math.min(...rest.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
@@ -796,9 +804,7 @@ function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: S
     const anzahl = (a: Aufgabe) => aufgaben.filter((x) => art(x) === art(a)).length
     const wenigste = Math.min(...treffer.map(anzahl))
     const faire = treffer.filter((a) => anzahl(a) === wenigste)
-    const formatAnzahl = (a: Aufgabe) => aufgaben.filter(x => format(x) === format(a)).length
-    const seltenstes = grundoperationen ? Math.min(...faire.map(formatAnzahl)) : 0
-    const gemischt = grundoperationen ? faire.filter(a => formatAnzahl(a) === seltenstes) : faire
+    const gemischt = grundoperationen ? grundformateAbwechseln(faire, aufgaben) : faire
     const gewaehlt = gemischt[Math.floor(Math.random() * gemischt.length)]
     aufgaben.push(gewaehlt)
     rest.splice(rest.indexOf(gewaehlt), 1)

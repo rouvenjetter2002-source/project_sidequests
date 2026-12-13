@@ -940,7 +940,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const rechnung = istGrundrechnung.value
     const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
-    if (stimmt(eingabeZahl.value, zl.term.richtig)) {
+    if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen) : stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
       antworten(0, quelle)
       return

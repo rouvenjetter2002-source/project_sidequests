@@ -1,3 +1,5 @@
+import type { GrundZerlegung } from './types'
+
 /**
  * Einen eingetippten Term vergleichbar machen.
  * Leerzeichen, Gross- und Kleinschreibung und der Strich «-» statt «−» spielen keine Rolle.
@@ -178,9 +180,25 @@ export function normiereRechnung(text: string): string {
     .replace(/[÷/]/g, ':').replace(/\s*([+−·:])\s*/g, '$1')
 }
 
-export function rechnungStimmt(text: string, richtig: string): boolean {
+function teilrechnungenStimmen(eingabe: string, daten: GrundZerlegung): boolean {
+  const { zahl, ersterTeil, faktor, art } = daten
+  const teil = /^(\d+)([·:])(\d+)\+(\d+)([·:])(\d+)$/.exec(eingabe)
+  if (!teil) return false
+  const [, a, zeichen1, b, c, zeichen2, d] = teil
+  if (art === 'geteilt') {
+    if (zeichen1 !== ':' || zeichen2 !== ':' || +b !== faktor || +d !== faktor) return false
+    return +a > 0 && +c > 0 && +a % faktor === 0 && +c % faktor === 0 && +a + +c === zahl
+  }
+  if (zeichen1 !== '·' || zeichen2 !== '·') return false
+  const menge = (u: number, v: number) => u === faktor ? v : v === faktor ? u : 0
+  const teile = [menge(+a, +b), menge(+c, +d)]
+  return teile.includes(ersterTeil) && teile.includes(zahl - ersterTeil)
+}
+
+export function rechnungStimmt(text: string, richtig: string, teilrechnungen?: GrundZerlegung): boolean {
   const soll = normiereRechnung(richtig)
   const ist = normiereRechnung(text)
+  if (teilrechnungen) return teilrechnungenStimmen(ist, teilrechnungen)
   if (soll === ist) return true
   const teile = soll.match(/^(\d+)([+·])(\d+)$/)
   return !!teile && ist === teile[3] + teile[2] + teile[1]
