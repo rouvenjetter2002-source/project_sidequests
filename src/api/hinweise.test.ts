@@ -3,6 +3,7 @@ import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, s
 import { termeGleichAufgaben, termeGegenbeispielAufgaben, termeBehauptungAufgaben, termeGleicheStelleAufgaben, zusammenWelcheAufgaben, zusammenFassenAufgaben, zusammenEingabeAufgaben, zusammenFehlerAufgaben } from './vorlagenTerme4'
 import { streckeGanzeAufgaben, streckeFehltAufgaben, streckeWertAufgaben, streckeFehlerAufgaben } from './vorlagenStrecke4'
 import { rechteckFlaecheAufgaben, rechteckSummeAufgaben, rechteckRechnungAufgaben, rechteckFehlerAufgaben } from './vorlagenRechteck5'
+import { reihenfolgeZuerstAufgaben, reihenfolgeBerechnenAufgaben, reihenfolgeFehlerAufgaben, reihenfolgeVergleichAufgaben } from './vorlagenReihenfolge5'
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -47,6 +48,10 @@ const pools: [string, Aufgabe[]][] = [
   ['rechteck-summe', rechteckSummeAufgaben('m6', 5)],
   ['rechteck-rechnung', rechteckRechnungAufgaben('m6', 5)],
   ['rechteck-fehler', rechteckFehlerAufgaben('m6', 5)],
+  ['reihenfolge-zuerst', reihenfolgeZuerstAufgaben('m6', 5)],
+  ['reihenfolge-berechnen', reihenfolgeBerechnenAufgaben('m6', 5)],
+  ['reihenfolge-fehler', reihenfolgeFehlerAufgaben('m6', 5)],
+  ['reihenfolge-vergleich', reihenfolgeVergleichAufgaben('m6', 5)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

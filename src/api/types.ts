@@ -508,6 +508,11 @@ export interface ErklaerungsRechteckMitmach {
   v: number
 }
 
+export interface ErklaerungsReihenfolgeMitmach {
+  /** Wählt Buchstabe und Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -717,6 +722,8 @@ export interface Erklaerung {
   klammerMitmach?: ErklaerungsKlammerMitmach
   /** Mitmach-Erklärung: Rechteck teilen und Summe ablesen (Lernziel 5.2) */
   rechteckMitmach?: ErklaerungsRechteckMitmach
+  /** Mitmach-Erklärung: Reihenfolge der Rechenschritte (Lernziel 5.3) */
+  reihenfolgeMitmach?: ErklaerungsReihenfolgeMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */

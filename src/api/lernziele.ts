@@ -81,7 +81,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-4-4', stufe: 4, name: 'Dieselbe Figur auf verschiedene Arten zählen und zu jeder Zählweise einen Term aufschreiben', vorlagen: [] },
   { id: 'tv-5-1', stufe: 5, name: 'Terme mit Klammern auflösen und zusammenfassen, auch wenn ein Minus davorsteht', vorlagen: ['klammer-mal', 'klammer-minus', 'klammer-zusammen', 'klammer-fehler'] },
   { id: 'tv-5-2', stufe: 5, name: 'Ein Produkt als Rechteck zeichnen und daraus eine Summe ablesen', vorlagen: ['rechteck-flaeche', 'rechteck-summe', 'rechteck-rechnung', 'rechteck-fehler'] },
-  { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: [] },
+  { id: 'tv-5-3', stufe: 5, name: 'Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten', vorlagen: ['reihenfolge-zuerst', 'reihenfolge-berechnen', 'reihenfolge-fehler', 'reihenfolge-vergleich'] },
   { id: 'tv-5-4', stufe: 5, name: 'Für Figuren aus mehreren Teilen Terme für Umfang, Fläche oder Rauminhalt aufstellen', vorlagen: [] },
   { id: 'tv-5-5', stufe: 5, name: 'Formeln lesen und Zahlen einsetzen', vorlagen: [] },
   { id: 'tv-6-1', stufe: 6, name: 'Folgen untersuchen, die schneller als gleichmässig wachsen, und Terme dazu aufstellen', vorlagen: [] },
