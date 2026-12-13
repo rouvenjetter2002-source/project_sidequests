@@ -115,6 +115,85 @@ function aufgabe([fall, text, erste, zweite, ziel, alternative]: Fall, schwierig
   }
 }
 
+// Jede Situation hat ein Zahlenpaar pro Schwierigkeit. Nur bei «schwer»
+// gehört der Zusatz zum Text. Er beantwortet eine andere Frage.
+type Zahlenpaar = [a: number, b: number]
+type Variante = [Art, [Zahlenpaar, Zahlenpaar, Zahlenpaar], string, string, string, string, string]
+
+const varianten: Variante[] = [
+  ['plus', [[6, 4], [21, 12], [52, 27]], 'Im Garten wachsen {a} Tulpen und {b} Narzissen.', 'Es gibt dort auch [3] Bäume.',
+    'Tulpen wachsen im Garten', 'Narzissen wachsen im Garten', 'Tulpen und Narzissen wachsen zusammen im Garten'],
+  ['plus', [[7, 4], [23, 15], [54, 28]], 'Am Morgen kommen {a} Gäste ins Museum. Am Nachmittag kommen {b} weitere dazu.', 'Das Museum hat [4] Stockwerke.',
+    'Gäste kommen am Morgen', 'Gäste kommen am Nachmittag dazu', 'Gäste hat das Museum an diesem Tag insgesamt'],
+  ['plus', [[8, 5], [27, 12], [61, 32]], 'Im ersten Korb liegen {a} Kartoffeln. Im zweiten liegen {b}.', '[2] Kartoffeln im ersten Korb sind besonders gross.',
+    'Kartoffeln liegen im ersten Korb', 'Kartoffeln liegen im zweiten Korb', 'Kartoffeln liegen in beiden Körben zusammen'],
+  ['plus', [[9, 6], [28, 13], [63, 25]], 'Jasmin sammelt {a} Kastanien. Nil sammelt {b} Kastanien mehr als Jasmin.', 'Nil sammelt auch [3] Tannenzapfen.',
+    'Kastanien sammelt Jasmin', 'Kastanien mehr als Jasmin sammelt Nil', 'Kastanien sammelt Nil'],
+  ['plus', [[10, 5], [29, 15], [65, 34]], 'Ein Parkplatz hat {a} belegte und {b} freie Plätze.', '[7] der belegten Plätze sind für Gäste reserviert.',
+    'Plätze sind belegt', 'Plätze sind frei', 'Plätze hat der Parkplatz insgesamt'],
+  ['plus', [[11, 7], [31, 16], [68, 24]], 'Ari hat noch {a} Sammelkarten. Er hat vorher {b} Karten verschenkt.', '[12] der übrigen Karten sind Tierkarten.',
+    'Karten hat Ari noch', 'Karten hat Ari verschenkt', 'Karten hatte Ari vor dem Verschenken'],
+  ['plus', [[12, 6], [34, 17], [71, 23]], 'Am Samstag backt Luan {a} Muffins. Am Sonntag backt er {b} Muffins.', '[15] der Muffins vom Samstag sind mit Schokolade.',
+    'Muffins backt Luan am Samstag', 'Muffins backt Luan am Sonntag', 'Muffins backt Luan am Wochenende insgesamt'],
+
+  ['minus', [[13, 5], [32, 19], [61, 27]], 'Ara hat {a} Malblätter. Sie gibt {b} davon ab.', '[12] ihrer ursprünglichen Blätter sind kariert.',
+    'Malblätter hat Ara vor dem Abgeben', 'Malblätter gibt Ara ab', 'Malblätter behält Ara'],
+  ['minus', [[14, 4], [34, 22], [68, 29]], 'Im Becken sind {a} Fische. Davon sind {b} orange.', '[3] der Fische haben einen dunklen Fleck.',
+    'Fische sind insgesamt im Becken', 'Fische sind orange', 'Fische sind nicht orange'],
+  ['minus', [[16, 7], [37, 13], [76, 34]], 'In der Turnhalle hängen {a} Ringe. {b} davon werden abgehängt.', 'Die Halle hat [5] Türen.',
+    'Ringe hängen vor dem Abhängen in der Halle', 'Ringe werden abgehängt', 'Ringe bleiben hängen'],
+  ['minus', [[17, 8], [41, 23], [81, 36]], 'Eine Gruppe hat {a} Franken in der Kasse. Sie bezahlt {b} Franken für Material.', 'Der Einkauf passt in [3] Taschen.',
+    'Franken sind vor dem Einkauf in der Kasse', 'Franken kostet das Material', 'Franken bleiben in der Kasse'],
+  ['minus', [[18, 9], [42, 15], [86, 39]], 'In der Werkstatt stehen {a} Stühle. {b} davon sind schon fertig.', '[7] der fertigen Stühle sind grün lackiert.',
+    'Stühle stehen in der Werkstatt', 'Stühle sind schon fertig', 'Stühle müssen noch fertig werden'],
+  ['minus', [[19, 7], [44, 26], [94, 48]], 'Jetzt sind {a} Personen im Zoo. {b} davon sind gerade hineingegangen.', 'Der Zoo hat [6] Gehege.',
+    'Personen sind jetzt im Zoo', 'Personen sind gerade hineingegangen', 'Personen waren unmittelbar davor schon im Zoo'],
+  ['minus', [[20, 6], [46, 24], [98, 53]], 'Ruben hat {a} Sticker. Célia hat {b} Sticker weniger als Ruben.', 'Ruben bewahrt seine Sticker in [3] Schachteln auf.',
+    'Sticker hat Ruben', 'Sticker weniger als Ruben hat Célia', 'Sticker hat Célia'],
+
+  ['mal', [[2, 5], [4, 7], [6, 12]], 'In {a} Pflanzkübeln wachsen je {b} Sonnenblumen.', '[3] Sonnenblumen blühen schon.',
+    'Pflanzkübel gibt es', 'Sonnenblumen wachsen in einem Kübel', 'Sonnenblumen wachsen in allen Kübeln zusammen'],
+  ['mal', [[3, 2], [5, 6], [7, 11]], 'Auf {a} Wagen liegen je {b} Bälle.', '[9] der Bälle sind gelb.',
+    'Wagen gibt es', 'Bälle liegen auf einem Wagen', 'Bälle liegen auf allen Wagen zusammen'],
+  ['mal', [[3, 4], [6, 7], [8, 12]], 'In {a} Kisten liegen je {b} Paar Schlittschuhe.', '[5] Paare haben rote Schnürsenkel.',
+    'Kisten gibt es', 'Paar Schlittschuhe liegen in einer Kiste', 'Paar Schlittschuhe liegen in allen Kisten zusammen'],
+  ['mal', [[4, 2], [5, 9], [9, 13]], 'Ein Chor steht in {a} Reihen mit je {b} Personen.', '[4] Personen tragen einen Hut.',
+    'Reihen bildet der Chor', 'Personen stehen in einer Reihe', 'Personen stehen in allen Reihen zusammen'],
+  ['mal', [[4, 3], [6, 5], [6, 14]], 'In {a} Auslagen liegen je {b} Brotlaibe.', '[5] der Brotlaibe sind aus Roggenmehl.',
+    'Auslagen gibt es', 'Brotlaibe liegen in einer Auslage', 'Brotlaibe liegen in allen Auslagen zusammen'],
+  ['mal', [[5, 3], [7, 6], [7, 15]], 'Auf {a} Tischen stehen je {b} Becher.', '[8] der Becher sind mit Wasser gefüllt.',
+    'Tische gibt es', 'Becher stehen auf einem Tisch', 'Becher stehen auf allen Tischen zusammen'],
+  ['mal', [[5, 4], [8, 5], [8, 13]], 'Im Regal stehen {a} Kartons mit je {b} Farbstiften.', '[6] Farbstifte sind rot.',
+    'Kartons stehen im Regal', 'Farbstifte sind in einem Karton', 'Farbstifte sind in allen Kartons zusammen'],
+
+  ['geteilt', [[10, 2], [28, 4], [84, 7]], 'Ein Team verteilt {a} Flyer gleichmässig auf {b} Briefkästen.', '[5] der Flyer wurden auf gelbes Papier gedruckt.',
+    'Flyer werden verteilt', 'Briefkästen erhalten Flyer', 'Flyer kommen in jeden Briefkasten'],
+  ['einpacken', [[16, 4], [30, 5], [88, 11]], 'Ein Laden packt {a} Kerzen in volle Schachteln mit je {b} Kerzen.', '[9] der Kerzen sind blau.',
+    'Kerzen werden verpackt', 'Kerzen passen in eine Schachtel', 'Schachteln werden voll'],
+  ['geteilt', [[18, 3], [35, 5], [90, 6]], 'Die Trainerin verteilt {a} Leibchen gleichmässig an {b} Teams.', '[12] der Leibchen sind neu.',
+    'Leibchen verteilt die Trainerin', 'Teams erhalten Leibchen', 'Leibchen erhält jedes Team'],
+  ['einpacken', [[20, 5], [40, 8], [96, 12]], 'Eine Klasse bindet {a} Zweige zu Bündeln mit je {b} Zweigen.', '[7] Zweige tragen Blüten.',
+    'Zweige verwendet die Klasse', 'Zweige gehören zu einem Bündel', 'Bündel entstehen'],
+  ['geteilt', [[21, 3], [48, 6], [99, 9]], 'Ein Archiv verteilt {a} Plakate gleichmässig auf {b} Mappen.', '[15] Plakate zeigen Berge.',
+    'Plakate werden verteilt', 'Mappen werden verwendet', 'Plakate kommen in jede Mappe'],
+  ['einpacken', [[24, 4], [45, 9], [104, 8]], 'Eine Gärtnerei legt {a} Blumentöpfe auf Tabletts mit je {b} Töpfen.', '[6] der Töpfe sind aus Ton.',
+    'Blumentöpfe werden bereitgestellt', 'Blumentöpfe passen auf ein Tablett', 'Tabletts werden voll'],
+  ['geteilt', [[14, 2], [54, 6], [112, 14]], 'Zoe verteilt {a} Bastelsets gleichmässig an {b} Gruppen.', '[10] Sets enthalten rote Schnur.',
+    'Bastelsets verteilt Zoe', 'Gruppen erhalten Bastelsets', 'Bastelsets erhält jede Gruppe'],
+]
+
+function weitereFragen(schwierigkeit: Schwierigkeit) {
+  return varianten.map(([art, paare, geschichte, zusatz, erste, zweite, ziel], i) => {
+    const [a, b] = paare[schwierigkeit - 1]
+    const satz = geschichte.replaceAll('{a}', String(a)).replaceAll('{b}', String(b))
+    const text = schwierigkeit === 3 ? `${satz} ${zusatz}` : satz
+    return aufgabe([art, text, erste, zweite, ziel], schwierigkeit, i + 12)
+  })
+}
+
 export function grundFragen(): Aufgabe[] {
-  return [...leicht.map((g, i) => aufgabe(g, 1, i)), ...mittel.map((g, i) => aufgabe(g, 2, i)), ...schwer.map((g, i) => aufgabe(g, 3, i))]
+  return [
+    ...leicht.map((g, i) => aufgabe(g, 1, i)), ...mittel.map((g, i) => aufgabe(g, 2, i)), ...schwer.map((g, i) => aufgabe(g, 3, i)),
+    ...weitereFragen(1), ...weitereFragen(2), ...weitereFragen(3),
+  ]
 }

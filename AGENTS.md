@@ -27,7 +27,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
   - **Die Prüfseite** (`/lehrperson/testen/pruefen`) zeigt alle Aufgaben eines Typs zum Durchlesen. Nach dem Bauen kurz selbst durchsehen.
 - **Abmachung für jede neue Aufgaben-Gruppe (immer, ohne dass die Lehrperson es verlangen muss):**
   1. **Jede Vorlage hat alle drei Schwierigkeiten** (leicht, mittel, schwer). Nie nur leichte Aufgaben.
-  2. **Genug verschiedene Aufgaben:** pro Vorlage und Schwierigkeit mindestens 12, pro Kind gewürfelt.
+  2. **Genug verschiedene Aufgaben:** pro Vorlage und Schwierigkeit mindestens 12, pro Kind gewürfelt. Für «Grundoperationen» umfasst jedes fertige Level 400 bis 600 verschiedene Aufgaben über alle Vorlagen und Schwierigkeiten hinweg.
   3. **Nicht nur Auswahl:** zu jedem Lernziel gibt es auch Eingabe-Aufgaben (Zahl oder Term eintippen), je schwerer, desto mehr.
   4. **Bilder nur, wo sie helfen:** leicht darf ein Bild haben, mittel und schwer keines (ausser das Bild ist der Kern der Aufgabe). Ein Bild darf nie verwirren oder die Antwort verraten.
   5. **Erklärungen sind zum Mitmachen:** in jeder Karte tippt das Kind selbst etwas ein, nicht nur «Weiter». Zwei Versuche (1. Fehler = Tipp mit den Zahlen der Aufgabe, 2. = Lösung), animiert, die Zeichnung springt nicht.

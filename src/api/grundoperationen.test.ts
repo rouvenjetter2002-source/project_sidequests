@@ -14,7 +14,7 @@ function wert(text: string) {
 describe('Grundoperationen am Bild erkennen', () => {
   const pool = grundBildAufgaben()
   it('prüft Bild, Rechenart und eindeutige Lösungen aller Varianten', () => {
-    expect(new Set(pool.map(a => a.id)).size).toBe(36)
+    expect(new Set(pool.map(a => a.id)).size).toBe(120)
     for (const a of pool) {
       expect(lernzielVon(a.vorlage)?.themaId).toBe('m1')
       const [, , art, x, y] = a.id.split('-')
@@ -50,10 +50,10 @@ describe('Grundoperationen am Bild erkennen', () => {
 
 describe('Welches Bild passt zur Rechnung?', () => {
   const pool = rechnungZuBildAufgaben()
-  it('liefert pro Rechenart 9 Varianten mit genau einem passenden Bild', () => {
-    expect(new Set(pool.map(a => a.id)).size).toBe(36)
+  it('liefert pro Rechenart 30 Varianten mit genau einem passenden Bild', () => {
+    expect(new Set(pool.map(a => a.id)).size).toBe(120)
     for (const art of ['plus', 'minus', 'mal', 'geteilt']) {
-      expect(pool.filter(a => a.rechenart === art)).toHaveLength(9)
+      expect(pool.filter(a => a.rechenart === art)).toHaveLength(30)
     }
     for (const a of pool) {
       const [, , art, x, y] = a.id.split('-')
@@ -102,14 +102,14 @@ describe('Welches Bild passt zur Rechnung?', () => {
   })
 })
 
-it('bietet pro Vorlage, Schwierigkeit und Rechenart drei verschiedene Aufgaben', () => {
+it('bietet pro Vorlage, Schwierigkeit und Rechenart zehn verschiedene Aufgaben', () => {
   for (const pool of [grundBildAufgaben(), rechnungZuBildAufgaben()]) {
     for (const grad of [1, 2, 3]) {
       for (const art of ['plus', 'minus', 'mal', 'geteilt']) {
         const liste = pool.filter(a => a.schwierigkeit === grad && a.rechenart === art)
-        expect(liste).toHaveLength(3)
+        expect(liste).toHaveLength(10)
         expect(liste.every(a => !!a.zahl === (grad === 3))).toBe(true)
-        expect(new Set(liste.map(a => a.id.split('-').slice(3, 5).join('-'))).size).toBe(3)
+        expect(new Set(liste.map(a => a.id.split('-').slice(3, 5).join('-'))).size).toBe(10)
       }
     }
   }
@@ -134,13 +134,13 @@ describe('Welche Rechnung passt zur Geschichte?', () => {
     expect(r?.aufgaben.every(a => a.vorlage === 'grund-geschichte' && a.stufe === 1)).toBe(true)
   })
 
-  it('enthält 12 Geschichten pro Schwierigkeit mit je drei Aufgaben pro Rechenart', () => {
-    expect(new Set(pool.map(a => a.id)).size).toBe(36)
+  it('enthält 40 Geschichten pro Schwierigkeit mit je zehn Aufgaben pro Rechenart', () => {
+    expect(new Set(pool.map(a => a.id)).size).toBe(120)
     for (const stufe of [1, 2, 3]) {
       const liste = pool.filter(a => a.schwierigkeit === stufe)
-      expect(liste).toHaveLength(12)
+      expect(liste).toHaveLength(40)
       for (const art of ['plus', 'minus', 'mal', 'geteilt']) {
-        expect(liste.filter(a => a.rechenart === art)).toHaveLength(3)
+        expect(liste.filter(a => a.rechenart === art)).toHaveLength(10)
       }
     }
   })
@@ -156,7 +156,7 @@ describe('Welche Rechnung passt zur Geschichte?', () => {
       24, 8, 6, 19, 32, 28, 18, 8, 9, 48, 15, 7,
       8, 27, 8, 3, 16, 52, 72, 5, 8, 46, 24, 12,
     ]
-    pool.forEach((a, i) => {
+    pool.slice(0, loesungen.length).forEach((a, i) => {
       const d = a.erklaerung.geschichteMitmach!
       expect(lernzielVon(a.vorlage)?.id).toBe('grund-l1-geschichte')
       expect(a.frage).not.toMatch(/[\[\]]/)
@@ -182,10 +182,10 @@ describe('Welche Rechnung passt zur Geschichte?', () => {
 describe('Welche Frage passt zur Rechnung?', () => {
   const pool = grundFragen()
   it('liefert pro Schwierigkeit drei Geschichten je Rechenart und mischt sie in der Runde', async () => {
-    expect(new Set(pool.map(a => a.id)).size).toBe(36)
+    expect(new Set(pool.map(a => a.id)).size).toBe(120)
     for (const grad of [1, 2, 3]) {
       for (const art of ['plus', 'minus', 'mal', 'geteilt']) {
-        expect(pool.filter(a => a.schwierigkeit === grad && a.rechenart === art)).toHaveLength(3)
+        expect(pool.filter(a => a.schwierigkeit === grad && a.rechenart === art)).toHaveLength(10)
       }
     }
     const r = await api.startRunde('1', 'mathe', 'm1', 'grund-frage')
@@ -200,7 +200,7 @@ describe('Welche Frage passt zur Rechnung?', () => {
       48, 55, 45, 9, 52, 12, 47, 63, 7, 64, 90, 47,
     ]
     const extra = [5, 5, 12, 18, 28, 14, 24, 3, 16, 31, 4, 12]
-    pool.forEach((a, i) => {
+    pool.slice(0, loesungen.length).forEach((a, i) => {
       const d = a.erklaerung.geschichteMitmach!
       const zahlen = d.satz.match(/\d+/g)!.map(Number)
       expect(lernzielVon(a.vorlage)?.id).toBe('grund-l1-geschichte')
@@ -222,5 +222,69 @@ describe('Welche Frage passt zur Rechnung?', () => {
       }
       expect(zahlen).toEqual([d.a, d.b])
     })
+  })
+})
+
+describe('480 Aufgaben für Grundoperationen Level 1', () => {
+  const bildAufgaben = [...grundBildAufgaben(), ...rechnungZuBildAufgaben()]
+  const textAufgaben = [...grundGeschichten(), ...grundFragen()]
+
+  it('liefert auf der Prüfseite 120 verschiedene Aufgaben pro Vorlage', async () => {
+    const vorlagen = ['grund-bild', 'grund-rechnung', 'grund-geschichte', 'grund-frage']
+    const pool = (await Promise.all(vorlagen.map(vorlage => api.getAufgabenZurPruefung(vorlage)))).flat()
+    expect(new Set(pool.map(a => a.id)).size).toBe(480)
+    expect(new Set(pool.map(a => a.id))).toEqual(new Set([...bildAufgaben, ...textAufgaben].map(a => a.id)))
+    for (const vorlage of vorlagen) {
+      const aufgaben = pool.filter(a => a.vorlage === vorlage)
+      expect(aufgaben).toHaveLength(120)
+      for (const grad of [1, 2, 3]) {
+        const liste = aufgaben.filter(a => a.schwierigkeit === grad)
+        expect(liste).toHaveLength(40)
+        expect(liste.every(a => a.themaId === 'm1' && a.stufe === 1 && Boolean(a.zahl) === (grad === 3))).toBe(true)
+      }
+    }
+    // Die Aufgaben müssen auch ohne Farbe und Kennung unterscheidbar sein.
+    const bilder = bildAufgaben.map(a => a.frage + (a.bild?.alt ?? ''))
+    expect(new Set(bilder).size).toBe(bildAufgaben.length)
+    expect(new Set(textAufgaben.map(a => a.frage)).size).toBe(textAufgaben.length)
+  })
+
+  it('prüft Rechenart, Ergebnis, markierte Zahlen und Antwortmöglichkeiten der neuen Textaufgaben', () => {
+    const pools = [grundGeschichten().slice(36), grundFragen().slice(36)]
+    for (const [i, pool] of pools.entries()) {
+      for (const a of pool) {
+        const d = a.erklaerung.geschichteMitmach!
+        const zahlen = d.satz.match(/\d+/g)!.map(Number)
+        expect(new Set(zahlen).size, a.id).toBe(zahlen.length)
+        expect(a.frage).not.toMatch(/[\[\]{}]/)
+        if (i === 1 && a.schwierigkeit === 3) {
+          expect(zahlen).toHaveLength(3)
+          zahlen.splice(d.fokus, 1)
+        } else {
+          expect(zahlen).toHaveLength(2)
+          expect(d.fokus).toBeGreaterThanOrEqual(0)
+          expect(d.fokus).toBeLessThan(2)
+        }
+        expect(zahlen).toEqual([d.a, d.b])
+        const [x, y] = zahlen
+        const ergebnis = { plus: x + y, minus: x - y, mal: x * y, geteilt: x / y }[d.art]
+        expect(Number.isInteger(ergebnis) && ergebnis > 0, a.id).toBe(true)
+        expect(wert(d.term)).toBe(ergebnis)
+        expect(a.antworten[a.richtig].feedback).toContain(`= ${ergebnis}.`)
+        if (a.schwierigkeit === 3) {
+          expect(a.zahl?.term?.richtig).toBe(d.term)
+          for (const f of a.zahl!.term!.fehler) expect(rechnungStimmt(f.term, d.term)).toBe(false)
+        } else {
+          const antworten = a.antworten.map(o => o.text)
+          expect(new Set(antworten).size).toBe(i ? 3 : 4)
+          if (i === 0) {
+            expect(antworten.filter(o => wert(o) === ergebnis), a.id).toEqual([d.term])
+          } else {
+            expect(antworten[a.richtig]).toBe(d.fragen![2])
+            expect(d.suchfrage).toBe(d.fragen![d.fokus])
+          }
+        }
+      }
+    }
   })
 })

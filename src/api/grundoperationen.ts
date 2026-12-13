@@ -115,11 +115,25 @@ function aufgabe(art: Art, a: number, b: number, farbe: number): Aufgabe {
   }
 }
 
-// Je Schwierigkeitsgrad drei Zahlenpaare pro Rechenart. Farben sind kein eigenes Los.
-const zahlen: { grad: 1 | 2 | 3; summen: number[][]; gruppen: number[][] }[] = [
-  { grad: 1, summen: [[4, 2], [4, 3], [5, 3]], gruppen: [[2, 3], [3, 3], [3, 4]] },
-  { grad: 2, summen: [[7, 5], [9, 6], [10, 8]], gruppen: [[3, 6], [4, 5], [5, 4]] },
-  { grad: 3, summen: [[12, 9], [14, 11], [15, 13]], gruppen: [[5, 7], [6, 6], [6, 8]] },
+// Je Schwierigkeit zehn Zahlenpaare pro Rechenart. Die ersten drei
+// Paare bleiben an ihrer Position, damit die bisherigen Kennungen gültig bleiben.
+type Zahlenpaar = [number, number]
+const zahlen: { grad: 1 | 2 | 3; summen: Zahlenpaar[]; gruppen: Zahlenpaar[] }[] = [
+  {
+    grad: 1,
+    summen: [[4, 2], [4, 3], [5, 3], [4, 4], [5, 2], [5, 4], [6, 2], [6, 3], [6, 4], [7, 2]],
+    gruppen: [[2, 3], [3, 3], [3, 4], [2, 4], [2, 5], [3, 2], [4, 2], [4, 3], [5, 2], [2, 6]],
+  },
+  {
+    grad: 2,
+    summen: [[7, 5], [9, 6], [10, 8], [7, 4], [8, 5], [8, 7], [9, 4], [9, 8], [10, 5], [11, 7]],
+    gruppen: [[3, 6], [4, 5], [5, 4], [2, 7], [3, 5], [3, 7], [4, 4], [5, 3], [6, 3], [6, 4]],
+  },
+  {
+    grad: 3,
+    summen: [[12, 9], [14, 11], [15, 13], [11, 9], [12, 10], [13, 8], [13, 10], [14, 8], [14, 12], [15, 10]],
+    gruppen: [[5, 7], [6, 6], [6, 8], [4, 6], [4, 7], [4, 8], [5, 5], [5, 6], [5, 8], [6, 5]],
+  },
 ]
 
 function varianten(erzeuge: typeof aufgabe): Aufgabe[] {
@@ -141,7 +155,7 @@ function varianten(erzeuge: typeof aufgabe): Aufgabe[] {
       neu('minus', a + b, b, (a + b) % 3)
     }
     gruppen.forEach(([a, b], i) => {
-      neu('mal', a, b, i)
+      neu('mal', a, b, i % 3)
       neu('geteilt', a, b, (i + 1) % 3)
     })
   }

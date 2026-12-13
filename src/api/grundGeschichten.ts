@@ -99,6 +99,55 @@ function aufgabe([fall, text, suchfrage, grund]: Geschichte, schwierigkeit: Schw
   }
 }
 
+// Sieben weitere Situationen je Rechenart, mit eigenen Zahlen für jede Schwierigkeit.
+// {a} und {b} stehen in der Reihenfolge der Rechnung. Die Klammer markiert die Zahl für Karte 1.
+type Zahlenpaar = [a: number, b: number]
+type Variante = [Geschichte[0], [Zahlenpaar, Zahlenpaar, Zahlenpaar], string, string, string]
+
+const varianten: Variante[] = [
+  ['plus', [[6, 5], [21, 14], [57, 26]], 'Im Chor singen [{a}] Personen. {b} weitere kommen dazu. Wie viele Personen singen jetzt?', 'Wie viele Personen singen am Anfang?', 'Zähle die bisherigen und die neuen Personen zusammen.'],
+  ['plus', [[8, 3], [24, 19], [58, 28]], 'Auf dem Markt verkauft Emma zuerst {a} Brote und später [{b}] Brote. Wie viele Brote verkauft sie insgesamt?', 'Wie viele Brote verkauft Emma später?', 'Die Verkäufe zu beiden Zeiten zählen.'],
+  ['plus', [[9, 5], [29, 16], [67, 24]], 'Heute kommen {a} Wandernde an der Hütte an. Gestern waren es [{b}]. Wie viele kamen an beiden Tagen zusammen an?', 'Wie viele kamen gestern an?', 'Zähle beide Tage zusammen.'],
+  ['plus', [[10, 6], [32, 13], [46, 27]], 'Ravi hat [{a}] Kastanien. Ada hat {b} Kastanien mehr als Ravi. Wie viele hat Ada?', 'Wie viele Kastanien hat Ravi?', 'Ada hat Ravis Menge und den Unterschied dazu.'],
+  ['plus', [[11, 4], [34, 12], [62, 29]], 'Ein Stall hat [{a}] freie Plätze und {b} belegte Plätze. Wie viele Plätze hat er insgesamt?', 'Wie viele Plätze sind frei?', 'Freie und belegte Plätze gehören beide zur Gesamtzahl.'],
+  ['plus', [[12, 5], [38, 17], [75, 18]], 'In einem Spiel hat Ivo noch {a} Karten. Er hat bereits [{b}] Karten abgelegt. Wie viele hatte er zu Beginn?', 'Wie viele Karten hat Ivo abgelegt?', 'Für die Anfangsmenge kommen die abgelegten Karten wieder dazu.'],
+  ['plus', [[13, 3], [23, 18], [49, 32]], 'Juna hat [{a}] Stimmen gezählt. {b} Stimmen fehlen noch. Wie viele Stimmen sind es insgesamt?', 'Wie viele Stimmen hat Juna schon gezählt?', 'Zähle die bereits gezählten und die fehlenden Stimmen zusammen.'],
+
+  ['minus', [[10, 3], [27, 12], [63, 29]], 'Im Schwimmbad sind [{a}] Personen. {b} gehen nach Hause. Wie viele bleiben?', 'Wie viele Personen waren zuerst im Schwimmbad?', 'Von der Anfangsmenge gehen einige Personen weg.'],
+  ['minus', [[11, 5], [33, 17], [74, 38]], 'Sina hat {a} Franken. Sie gibt [{b}] Franken für ein Buch aus. Wie viele Franken bleiben ihr?', 'Wie viel kostet das Buch in Franken?', 'Der Preis wird von Sinas Geld abgezogen.'],
+  ['minus', [[14, 6], [37, 22], [85, 39]], 'An einer Wand hängen [{a}] Bilder. {b} davon sind gerahmt. Wie viele haben keinen Rahmen?', 'Wie viele Bilder hängen an der Wand?', 'Ziehe die gerahmten Bilder von allen Bildern ab.'],
+  ['minus', [[17, 8], [41, 15], [92, 47]], 'Von {a} Eimern sind [{b}] voll. Alle übrigen sind leer. Wie viele Eimer sind leer?', 'Wie viele Eimer sind voll?', 'Die leeren Eimer bleiben übrig, wenn du die vollen abziehst.'],
+  ['minus', [[18, 5], [43, 18], [78, 34]], 'Mila hat [{a}] Muscheln. Dan hat {b} Muscheln weniger. Wie viele hat Dan?', 'Wie viele Muscheln hat Mila?', 'Dan hat weniger. Ziehe den Unterschied von Milas Menge ab.'],
+  ['minus', [[19, 7], [48, 29], [96, 58]], 'Ein Kurs hat {a} Plätze. [{b}] wurden schon gebucht. Wie viele sind noch frei?', 'Wie viele Plätze wurden schon gebucht?', 'Ziehe die gebuchten Plätze von der Gesamtzahl ab.'],
+  ['minus', [[20, 8], [46, 21], [73, 26]], 'Nach einer Lieferung stehen [{a}] Kisten im Laden. {b} davon wurden gerade geliefert. Wie viele standen vorher schon da?', 'Wie viele Kisten stehen nach der Lieferung im Laden?', 'Für den Anfangsbestand ziehst du die Lieferung wieder ab.'],
+
+  ['mal', [[2, 4], [4, 6], [7, 12]], 'Auf [{a}] Fensterbänken stehen je {b} Blumentöpfe. Wie viele Töpfe sind es insgesamt?', 'Wie viele Fensterbänke sind es?', 'Auf jeder Fensterbank steht die gleiche Anzahl Töpfe.'],
+  ['mal', [[2, 5], [4, 8], [6, 13]], 'Ein Regal hat {a} Fächer. In jedem liegen [{b}] Hefte. Wie viele Hefte sind im Regal?', 'Wie viele Hefte liegen in einem Fach?', 'Zähle die Hefte pro Fach für jedes Fach einmal.'],
+  ['mal', [[3, 2], [5, 7], [8, 11]], 'Für ein Spiel werden [{a}] Runden gespielt. Pro Runde gibt es {b} Aufgaben. Wie viele Aufgaben sind es insgesamt?', 'Wie viele Runden werden gespielt?', 'Die gleiche Anzahl Aufgaben kommt in jeder Runde vor.'],
+  ['mal', [[3, 5], [6, 9], [9, 12]], '{a} Busse bringen je [{b}] Gäste zum Fest. Wie viele Gäste bringen die Busse zusammen?', 'Wie viele Gäste bringt ein Bus?', 'Jeder Bus bringt gleich viele Gäste mit.'],
+  ['mal', [[4, 2], [6, 8], [7, 14]], 'Auf [{a}] Klemmbrettern stecken je {b} Blätter. Wie viele Blätter sind es zusammen?', 'Wie viele Klemmbretter gibt es?', 'Auf jedem Brett stecken gleich viele Blätter.'],
+  ['mal', [[4, 3], [7, 5], [8, 13]], 'In {a} Schubladen liegen je [{b}] Lineale. Wie viele Lineale sind es insgesamt?', 'Wie viele Lineale liegen in einer Schublade?', 'Zähle die Anzahl Lineale pro Schublade für jede Schublade einmal.'],
+  ['mal', [[5, 3], [7, 6], [9, 11]], 'Ein Verein hat [{a}] Trainingsgruppen mit je {b} Mitgliedern. Wie viele Mitglieder trainieren in diesen Gruppen?', 'Wie viele Gruppen trainieren?', 'Jede Trainingsgruppe hat die gleiche Anzahl Mitglieder.'],
+
+  ['geteilt', [[8, 2], [28, 4], [84, 7]], 'Eli verteilt [{a}] Holzklötze gleichmässig auf {b} Kisten. Wie viele Klötze liegen in jeder Kiste?', 'Wie viele Holzklötze verteilt Eli?', 'Teile die Gesamtzahl gleichmässig auf alle Kisten auf.'],
+  ['einpacken', [[14, 2], [30, 5], [80, 10]], 'Eine Bäckerei packt {a} Gipfeli in Tüten mit je [{b}] Gipfeli. Wie viele volle Tüten sind es?', 'Wie viele Gipfeli kommen in eine Tüte?', 'Jede volle Tüte braucht die gleiche Anzahl Gipfeli.'],
+  ['geteilt', [[15, 3], [35, 5], [88, 8]], 'Luca verteilt [{a}] Stempel gleichmässig auf {b} Tische. Wie viele liegen danach auf jedem Tisch?', 'Wie viele Stempel verteilt Luca?', 'Auf jeden Tisch kommt die gleiche Anzahl Stempel.'],
+  ['einpacken', [[16, 4], [40, 8], [99, 9]], 'Ein Gärtner pflanzt {a} Setzlinge in Reihen mit je [{b}] Setzlingen. Wie viele Reihen bepflanzt er?', 'Wie viele Setzlinge gehören in eine Reihe?', 'Aus der Gesamtzahl bildest du Reihen gleicher Grösse.'],
+  ['geteilt', [[20, 4], [42, 7], [90, 6]], 'Eine Schule verteilt [{a}] Bälle gleichmässig an {b} Klassen. Wie viele erhält jede Klasse?', 'Wie viele Bälle verteilt die Schule?', 'Jede Klasse erhält den gleichen Anteil.'],
+  ['einpacken', [[18, 6], [45, 9], [108, 12]], 'Im Lager werden {a} Dosen in Kartons mit je [{b}] Dosen gepackt. Wie viele Kartons werden voll?', 'Wie viele Dosen passen in einen Karton?', 'Jeder Karton wird mit der gleichen Anzahl Dosen gefüllt.'],
+  ['geteilt', [[21, 3], [54, 6], [91, 7]], 'Jasmin verteilt {a} Nüsse gleichmässig auf [{b}] Beutel. Wie viele Nüsse sind danach in einem Beutel?', 'Wie viele Beutel benutzt Jasmin?', 'Alle Beutel bekommen die gleiche Anzahl Nüsse.'],
+]
+
+function weitereGeschichten(schwierigkeit: Schwierigkeit) {
+  return varianten.map(([art, paare, text, frage, grund]) => {
+    const [a, b] = paare[schwierigkeit - 1]
+    return aufgabe([art, text.replaceAll('{a}', String(a)).replaceAll('{b}', String(b)), frage, grund], schwierigkeit)
+  })
+}
+
 export function grundGeschichten(): Aufgabe[] {
-  return [...leicht.map(g => aufgabe(g, 1)), ...mittel.map(g => aufgabe(g, 2)), ...schwer.map(g => aufgabe(g, 3))]
+  return [
+    ...leicht.map(g => aufgabe(g, 1)), ...mittel.map(g => aufgabe(g, 2)), ...schwer.map(g => aufgabe(g, 3)),
+    ...weitereGeschichten(1), ...weitereGeschichten(2), ...weitereGeschichten(3),
+  ]
 }
