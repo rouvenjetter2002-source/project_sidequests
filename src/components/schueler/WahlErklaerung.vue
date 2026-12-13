@@ -102,7 +102,8 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
         <div class="streifenfeld">
           <HoelzchenFolge v-if="karte.hoelzchen" :folge="{ form: karte.hoelzchen.form, n: 0, zeige: karte.hoelzchen.zeige }" ohne-gesucht :hell="karte.hoelzchen.hell" />
           <HoelzchenStrahl v-if="karte.strahl" :strahl="karte.strahl" />
-          <div class="satzfeld">{{ karte.satz }}</div>
+          <img v-if="karte.grafik" class="wahlbild" :src="'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(karte.grafik.svg)" :alt="karte.grafik.alt" />
+          <div v-else class="satzfeld">{{ karte.satz }}</div>
           <div class="wahl" role="group" aria-label="Antworten">
             <button v-for="(o, i) in karte.optionen" :key="i" type="button" class="opt" :class="{ 'opt--richtig': geloest && stand.gewaehlt === i, 'opt--falsch': stand.falschNr === i, 'opt--grau': geloest && stand.gewaehlt !== i }" :disabled="geloest" @click="waehlen(i)">{{ o }}</button>
           </div>
@@ -183,6 +184,7 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
 
 
 .streifenfeld { position: relative; width: min(560px, 96%); display: grid; gap: 22px; justify-items: center; }
+.wahlbild { max-width: 100%; height: min(24vh, var(--bild-feld-hoehe)); border-radius: var(--radius); background: var(--farbe-text-hell); }
 .satzfeld { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); text-align: center; text-wrap: balance; padding: 10px 18px; border-radius: 14px; background: var(--aufg-zweit-flaeche); }
 .wahl { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .opt { min-height: 56px; padding: 8px 22px; border: 3px solid var(--aufg-gold-rand); border-radius: 14px; font: inherit; font-size: 26px; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); cursor: pointer; transition: transform 0.15s, background 0.25s, opacity 0.25s; }

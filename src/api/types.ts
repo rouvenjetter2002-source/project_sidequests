@@ -421,6 +421,7 @@ export interface ErklaerungsTeilenMitmach {
 export interface ErklaerungsWahlMitmach {
   karten: {
     titel: string
+    grafik?: { svg: string; alt: string }
     /** Die Rechnung oder der Satz, um den es geht */
     satz: string
     optionen: string[]

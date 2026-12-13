@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { graphWeiterAufgaben, situationTermAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
-import { grundBildAufgaben } from './grundoperationen'
+import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ['grund-rechnung', rechnungZuBildAufgaben()],
   ['grund-bild', grundBildAufgaben()],
   ['schachtel', schachtelAufgaben('m6', 2)],
   ['term-lesen', termLesenAufgaben('m6', 2)],
