@@ -131,7 +131,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
   <section class="aktivitaet">
     <p v-if="fehler" class="fehler" role="alert">{{ fehler }}</p>
     <p v-else-if="laedt" class="laden">Aktivität wird geladen …</p>
-    <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Kinder" text="Sobald Kinder in der Klasse sind, siehst du hier, was sie machen." />
+    <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Schüler" text="Sobald Schüler in der Klasse sind, siehst du hier, was sie machen." />
 
     <template v-else>
       <div class="oben">
@@ -162,7 +162,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
           </li>
           <li class="karte zahl">
             <span class="zahl__wert">{{ zahlen.duell }}</span>
-            <span class="zahl__text">{{ zahlen.duell === 1 ? 'Kind' : 'Kinder' }} im Duell heute</span>
+            <span class="zahl__text">{{ 'Schüler' }} im Duell heute</span>
           </li>
           <li class="zahl-li">
             <button
@@ -171,7 +171,7 @@ const zumKind = (id: string) => void router.push(`/lehrperson/klasse/${props.kla
               :class="{ 'zahl--hilfe': zahlen.hilfe > 0, 'zahl--an': nurHilfe }"
               :aria-pressed="nurHilfe"
               :disabled="zahlen.hilfe === 0"
-              :title="zahlen.hilfe > 0 ? (nurHilfe ? 'Wieder alle zeigen' : 'Nur diese Kinder zeigen') : 'Niemand hatte zuletzt unter 50 %'"
+              :title="zahlen.hilfe > 0 ? (nurHilfe ? 'Wieder alle zeigen' : 'Nur diese Schüler zeigen') : 'Niemand hatte zuletzt unter 50 %'"
               @click="nurHilfe = !nurHilfe"
             >
               <span class="zahl__wert">{{ zahlen.hilfe }}</span>

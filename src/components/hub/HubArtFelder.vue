@@ -66,8 +66,8 @@ function mehrWeg(i: number) {
 
 /* Lückentext */
 const lueModi = [
-  { id: 'tippen', label: 'Kinder tippen das Wort' },
-  { id: 'waehlen', label: 'Kinder wählen aus Wörtern' },
+  { id: 'tippen', label: 'Schüler tippen das Wort' },
+  { id: 'waehlen', label: 'Schüler wählen aus Wörtern' },
 ]
 const lueAblenkerDazu = () => lue.value.ablenker.length < LUECKEN.ablenkerMax && lue.value.ablenker.push('')
 
@@ -153,7 +153,7 @@ function stelleSetzen(e: MouseEvent) {
     </fieldset>
     <fieldset class="gruppe">
       <legend>Typische Fehler <span class="leise">(freiwillig, höchstens {{ WORT.fehlerMax }})</span></legend>
-      <p class="leise klein">Ein falsches Wort, das Kinder oft schreiben, mit einem Satz dazu. Beispiel: Wort «Zürich», Satz «Zürich ist die grösste Stadt, aber nicht die Hauptstadt.»</p>
+      <p class="leise klein">Ein falsches Wort, das Schüler oft schreiben, mit einem Satz dazu. Beispiel: Wort «Zürich», Satz «Zürich ist die grösste Stadt, aber nicht die Hauptstadt.»</p>
       <div v-for="(f, i) in wort.fehler" :key="i" class="zeile">
         <AppInput v-model="f.wert" :label="`Falsches Wort ${i + 1}`" class="mittel" />
         <AppInput v-model="f.text" :label="`Satz dazu ${i + 1}`" :fehler="fe(`fehler.${i}`)" class="breit" />
@@ -177,7 +177,7 @@ function stelleSetzen(e: MouseEvent) {
     </div>
     <p v-if="fe('antworten') || fe('richtig')" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fe('antworten') || fe('richtig') }}</p>
     <AppButton v-if="mehr.antworten.length < MEHRFACH.max" text="Antwort hinzufügen" icon="plus" variante="sekundaer" groesse="klein" class="links" @click="mehrDazu" />
-    <AppToggle v-model="mehr.verraten" label="Anzahl verraten" hinweis="Die Kinder lesen «Wähle 2 Antworten». Aus: «Wähle alle richtigen Antworten.»" />
+    <AppToggle v-model="mehr.verraten" label="Anzahl verraten" hinweis="Die Schüler lesen «Wähle 2 Antworten». Aus: «Wähle alle richtigen Antworten.»" />
     <AppToggle v-model="mehr.mischen" label="Antworten mischen" hinweis="Nur genau die richtigen Antworten zusammen zählen als richtig." />
   </fieldset>
 
@@ -186,11 +186,11 @@ function stelleSetzen(e: MouseEvent) {
     <legend>Text mit Lücken</legend>
     <AppInput v-model="lue.text" label="Text" :zeilen="4" pflicht :hinweis="`Setze jede Lücke in doppelte eckige Klammern. Beispiel: Der [[Rhein]] fliesst durch [[Basel]]. (1 bis ${LUECKEN.luecken} Lücken, höchstens ${LUECKEN.textMax} Zeichen)`" :fehler="fe('text')" />
     <fieldset class="gruppe gruppe--innen">
-      <legend>Wie lösen die Kinder die Lücken?</legend>
-      <AppPillGroup v-model="lue.modus" :optionen="lueModi" label="Wie lösen die Kinder die Lücken?" />
+      <legend>Wie lösen die Schüler die Lücken?</legend>
+      <AppPillGroup v-model="lue.modus" :optionen="lueModi" label="Wie lösen die Schüler die Lücken?" />
     </fieldset>
     <template v-if="lue.modus === 'waehlen'">
-      <p class="leise klein">Die Kinder sehen die richtigen Wörter in zufälliger Reihenfolge. Du kannst bis zu {{ LUECKEN.ablenkerMax }} falsche Wörter dazugeben.</p>
+      <p class="leise klein">Die Schüler sehen die richtigen Wörter in zufälliger Reihenfolge. Du kannst bis zu {{ LUECKEN.ablenkerMax }} falsche Wörter dazugeben.</p>
       <div v-for="(_, i) in lue.ablenker" :key="i" class="zeile">
         <AppInput v-model="lue.ablenker[i]" :label="`Falsches Wort ${i + 1}`" :fehler="fe(`ablenker.${i}`)" class="breit" />
         <button type="button" class="rund" :aria-label="`Falsches Wort ${i + 1} entfernen`" title="Entfernen" @click="lue.ablenker.splice(i, 1)"><AppIcon name="papierkorb" :size="18" /></button>
@@ -203,7 +203,7 @@ function stelleSetzen(e: MouseEvent) {
   <!-- Reihenfolge -->
   <fieldset v-else-if="neu.art === 'reihenfolge'" class="gruppe">
     <legend>Einträge <span class="leise">(in der richtigen Reihenfolge)</span></legend>
-    <p class="leise klein">Schreibe sie so, wie sie richtig sind. Die Kinder bekommen sie gemischt.</p>
+    <p class="leise klein">Schreibe sie so, wie sie richtig sind. Die Schüler bekommen sie gemischt.</p>
     <div v-for="(_, i) in rei.eintraege" :key="i" class="zeile">
       <span class="nummer" aria-hidden="true">{{ i + 1 }}</span>
       <AppInput v-model="rei.eintraege[i]" :label="`Eintrag ${i + 1}`" :fehler="fe(`eintrag.${i}`)" class="breit" />
@@ -248,7 +248,7 @@ function stelleSetzen(e: MouseEvent) {
   <!-- Verbinden -->
   <fieldset v-else-if="neu.art === 'verbinden'" class="gruppe">
     <legend>Paare <span class="leise">({{ VERBINDEN.min }} bis {{ VERBINDEN.max }}, höchstens {{ VERBINDEN.text }} Zeichen pro Feld)</span></legend>
-    <p class="leise klein">Links steht, was zuerst kommt, rechts das passende dazu. Die Kinder sehen die rechte Seite gemischt.</p>
+    <p class="leise klein">Links steht, was zuerst kommt, rechts das passende dazu. Die Schüler sehen die rechte Seite gemischt.</p>
     <div v-for="(p, i) in ver.paare" :key="i" class="zeile">
       <AppInput v-model="p.links" :label="`Links ${i + 1}`" :fehler="fe(`links.${i}`)" class="breit" />
       <AppInput v-model="p.rechts" :label="`Rechts ${i + 1}`" :fehler="fe(`rechts.${i}`)" class="breit" />
@@ -267,7 +267,7 @@ function stelleSetzen(e: MouseEvent) {
       <AppInput v-model="strahl.abschnitte" label="Abschnitte" pflicht class="schmal" hinweis="2 bis 20" :fehler="fe('abschnitte')" />
       <AppInput v-model="strahl.wert" label="Gesuchte Zahl" pflicht class="schmal" hinweis="liegt auf einem Teilstrich" :fehler="fe('wert')" />
     </div>
-    <p class="leise klein">Die Kinder sehen nur Anfang und Ende angeschrieben und tippen auf den Teilstrich der gesuchten Zahl. Beispiel: Anfang 0, Ende 1, 10 Abschnitte, gesucht 0.7. Dezimalzahlen mit Punkt oder Komma.</p>
+    <p class="leise klein">Die Schüler sehen nur Anfang und Ende angeschrieben und tippen auf den Teilstrich der gesuchten Zahl. Beispiel: Anfang 0, Ende 1, 10 Abschnitte, gesucht 0.7. Dezimalzahlen mit Punkt oder Komma.</p>
   </fieldset>
 
   <!-- Stelle im Bild -->
@@ -275,13 +275,13 @@ function stelleSetzen(e: MouseEvent) {
     <legend>Richtige Stelle im Bild</legend>
     <p v-if="!bildPfad" class="leise">Lade zuerst oben ein «Bild zur Frage» hoch. Dann klickst du hier auf die richtige Stelle.</p>
     <template v-else>
-      <p class="leise klein">Klicke im Bild auf die richtige Stelle. Der grüne Kreis zeigt, wie genau die Kinder treffen müssen.</p>
+      <p class="leise klein">Klicke im Bild auf die richtige Stelle. Der grüne Kreis zeigt, wie genau die Schüler treffen müssen.</p>
       <div v-if="bildUrl" class="bild-stelle" @click="stelleSetzen">
         <img ref="bildEl" :src="bildUrl" alt="Bild, auf dem du die richtige Stelle anklickst" draggable="false" />
         <span v-if="bs.x !== null && bs.y !== null" class="bild-stelle__kreis" :style="{ left: `${bs.x * 100}%`, top: `${bs.y * 100}%`, width: `${RADIEN[bs.radius] * 200}%` }" aria-hidden="true" />
       </div>
       <p v-else class="leise">Das Bild wird geladen …</p>
-      <AppPillGroup v-model="radiusWahl" :optionen="radien" label="Wie genau müssen die Kinder treffen?" />
+      <AppPillGroup v-model="radiusWahl" :optionen="radien" label="Wie genau müssen die Schüler treffen?" />
       <p v-if="fe('stelle')" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fe('stelle') }}</p>
     </template>
   </fieldset>

@@ -245,7 +245,7 @@ function kopfText(s: RasterSpalte): string {
   return 'Üben'
 }
 function kopfTitel(s: RasterSpalte): string {
-  if (s.art === 'niveau') return 'Niveau des Kindes in dieser Lektion: L = Leicht, M = Mittel, S = Schwer'
+  if (s.art === 'niveau') return 'Niveau des Schülers in dieser Lektion: L = Leicht, M = Mittel, S = Schwer'
   if (s.art === 'checkin') return 'Check-In: wie viele Fragen richtig waren (keine Bewertung)'
   if (s.art === 'grundlage') return `Grundlage ${s.nr}: ${s.name}`
   if (s.art === 'kontrolle') return 'Lernkontrolle: wie viele Fragen richtig waren (letzter Durchgang)'
@@ -278,7 +278,7 @@ function tippWeg() {
     <div class="wahl">
       <div class="wahl__zeile">
         <AppSelect v-model="kursId" label="Fach" :optionen="kursOptionen" class="wahl__fach" />
-        <p class="erklaerung">Wähle ein oder mehrere Themen. Fahre mit der Maus über ein Kästchen für Einzelheiten; ein Klick öffnet die Seite des Kindes.</p>
+        <p class="erklaerung">Wähle ein oder mehrere Themen. Fahre mit der Maus über ein Kästchen für Einzelheiten; ein Klick öffnet die Seite des Schülers.</p>
       </div>
       <div v-if="themen.length > 0" class="themen" role="group" aria-label="Themen wählen">
         <button
@@ -307,7 +307,7 @@ function tippWeg() {
     </p>
     <p v-else-if="laedt || themenLaden || !wahlGeladen" class="leise">Wird geladen …</p>
     <AppLeer v-else-if="kurse.length === 0" icon="raute" titel="Noch kein Kurs eingeschaltet" text="Schalte im Reiter «Kurse» einen Kurs für diese Klasse ein. Dann siehst du hier den Fortschritt." />
-    <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Kinder" text="Füge im Reiter «Schüler» Kinder hinzu. Dann siehst du hier, wie weit sie sind." />
+    <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Schüler" text="Füge im Reiter «Schüler» welche hinzu. Dann siehst du hier, wie weit sie sind." />
     <AppLeer v-else-if="themen.length === 0" icon="raute" titel="Dieses Fach hat noch keine Themen" />
     <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Kein Thema gewählt" text="Wähle oben ein oder mehrere Themen. Dann erscheint hier der Fortschritt deiner Klasse." />
 

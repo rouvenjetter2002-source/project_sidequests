@@ -125,9 +125,9 @@ function ansichtWaehlen(a: Ansicht) {
 </script>
 
 <template>
-  <div class="vorschau" aria-label="Vorschau für Kinder">
+  <div class="vorschau" aria-label="Vorschau für Schüler">
     <div class="kopf">
-      <p class="titel">{{ ohneTitel ? '' : 'So sieht es das Kind' }}</p>
+      <p class="titel">{{ ohneTitel ? '' : 'So sieht es der Schüler' }}</p>
       <div class="wahl" role="group" aria-label="Gerät">
         <button
           v-for="(a, id) in ansichten"
@@ -152,13 +152,13 @@ function ansichtWaehlen(a: Ansicht) {
         ref="fenster"
         :key="schluessel"
         :src="adresse"
-        title="Vorschau: die Aufgabe, wie das Kind sie sieht"
+        title="Vorschau: die Aufgabe, wie der Schüler sie sieht"
         class="fenster"
         :style="{ width: `${virtuell.breite}px`, height: `${virtuell.hoehe}px`, transform: `scale(${massstab})` }"
       />
       <p v-if="fehlt" class="fehlt">{{ fehlt }}</p>
     </div>
-    <p class="leise">Zum Ausprobieren anklicken. Es wird nichts gespeichert.<template v-if="entwurf.art === 'auswahl' && entwurf.mischen"> Beim Kind ist die Reihenfolge der Antworten gemischt.</template></p>
+    <p class="leise">Zum Ausprobieren anklicken. Es wird nichts gespeichert.<template v-if="entwurf.art === 'auswahl' && entwurf.mischen"> Beim Schüler ist die Reihenfolge der Antworten gemischt.</template></p>
   </div>
 </template>
 

@@ -105,7 +105,7 @@ function speichern() {
         <fieldset class="gruppe">
           <legend>Stufe</legend>
           <AppPillGroup v-model="stufe" :optionen="stufen" label="Stufe wählen" />
-          <p class="leise klein">Stufe 1 ist am leichtesten. Die Kinder bekommen zuerst Aufgaben der Stufe 1.</p>
+          <p class="leise klein">Stufe 1 ist am leichtesten. Die Schüler bekommen zuerst Aufgaben der Stufe 1.</p>
         </fieldset>
 
         <AppInput
@@ -113,17 +113,17 @@ function speichern() {
           :label="istStimmt ? 'Aussage' : 'Frage'"
           :zeilen="3"
           pflicht
-          :hinweis="istStimmt ? `Ein ganzer Satz, den die Kinder beurteilen. Höchstens ${FRAGE_MAX} Zeichen.` : `Höchstens ${FRAGE_MAX} Zeichen`"
+          :hinweis="istStimmt ? `Ein ganzer Satz, den die Schüler beurteilen. Höchstens ${FRAGE_MAX} Zeichen.` : `Höchstens ${FRAGE_MAX} Zeichen`"
           :fehler="fehlerListe.frage"
         />
 
         <HubBildFeld v-model="e.bild" :label="istStimmt ? 'Bild zur Aussage' : 'Bild zur Frage'" :fehler="fehlerListe.bild" @hochgeladen="emit('hochgeladen', $event)" />
-        <p v-if="e.art === 'bildstelle'" class="leise klein">Bei «Stelle im Bild» ist das Bild die Aufgabe: Die Kinder tippen darauf.</p>
+        <p v-if="e.art === 'bildstelle'" class="leise klein">Bei «Stelle im Bild» ist das Bild die Aufgabe: Die Schüler tippen darauf.</p>
 
         <fieldset v-if="istStimmt" class="gruppe">
           <legend>Stimmt die Aussage?</legend>
           <AppPillGroup v-model="stimmtWahl" :optionen="stimmtOptionen" label="Stimmt die Aussage?" />
-          <p class="leise klein">Die Kinder sehen zwei feste Knöpfe: «Stimmt» und «Stimmt nicht». Sie haben nur einen Versuch.</p>
+          <p class="leise klein">Die Schüler sehen zwei feste Knöpfe: «Stimmt» und «Stimmt nicht». Sie haben nur einen Versuch.</p>
           <p v-if="fehlerListe.stimmt" class="fehler"><AppIcon name="warnung" :size="16" /> {{ fehlerListe.stimmt }}</p>
         </fieldset>
 
@@ -137,12 +137,12 @@ function speichern() {
               <AppInput v-model="e.zahlEinheit" label="Einheit (freiwillig)" class="zahl-feld" :fehler="fehlerListe.zahlEinheit" :hinweis="`zum Beispiel cm, höchstens ${EINHEIT_MAX} Zeichen`" />
               <AppInput v-model="e.zahlToleranz" label="Ungefähr reicht (freiwillig)" class="zahl-feld" :fehler="fehlerListe.zahlToleranz" hinweis="so weit daneben ist noch richtig" />
             </div>
-            <p class="leise klein">Dezimalzahlen mit Punkt oder Komma, zum Beispiel 0.75. Die Kinder dürfen beides tippen. Ohne «Ungefähr reicht» muss die Zahl genau stimmen.</p>
+            <p class="leise klein">Dezimalzahlen mit Punkt oder Komma, zum Beispiel 0.75. Die Schüler dürfen beides tippen. Ohne «Ungefähr reicht» muss die Zahl genau stimmen.</p>
           </fieldset>
 
           <fieldset class="gruppe">
             <legend>Typische Fehler <span class="leise">(freiwillig, höchstens {{ FEHLER_ZAHLEN_MAX }})</span></legend>
-            <p class="leise klein">Eine falsche Zahl, die Kinder oft tippen, mit einem Satz dazu. Beispiel: Zahl 2, Satz «Du hast gerechnet 7 - 5. Hier musst du aber plus rechnen.»</p>
+            <p class="leise klein">Eine falsche Zahl, die Schüler oft tippen, mit einem Satz dazu. Beispiel: Zahl 2, Satz «Du hast gerechnet 7 - 5. Hier musst du aber plus rechnen.»</p>
             <div v-for="(z, i) in e.zahlFehler" :key="i" class="antwort-zeile">
               <AppInput v-model="z.wert" :label="`Falsche Zahl ${i + 1}`" class="zahl-feld" />
               <AppInput v-model="z.text" :label="`Satz dazu ${i + 1}`" :hinweis="`Höchstens ${FEHLERTEXT_MAX} Zeichen`" :fehler="fehlerListe.zahlFehler?.[i]" class="antwort-feld" />
@@ -181,7 +181,7 @@ function speichern() {
 
         <fieldset class="gruppe">
           <legend>Hinweise <span class="leise">(freiwillig, höchstens {{ HINWEISE_MAX }})</span></legend>
-          <p class="leise klein">Die Kinder können Hinweise mit Coins kaufen, einen nach dem anderen.</p>
+          <p class="leise klein">Die Schüler können Hinweise mit Coins kaufen, einen nach dem anderen.</p>
           <div v-for="(_, i) in e.hinweise" :key="i" class="antwort-zeile">
             <AppInput v-model="e.hinweise[i]" :label="`Hinweis ${i + 1}`" class="antwort-feld" />
             <button type="button" class="rund rund--gefahr" :aria-label="`Hinweis ${i + 1} entfernen`" title="Hinweis entfernen" @click="hinweisWeg(i)">
@@ -197,7 +197,7 @@ function speichern() {
           label="Erklärung"
           :zeilen="4"
           pflicht
-          :hinweis="`Erscheint, wenn ein Kind falsch antwortet. Höchstens ${ERKLAERUNG_MAX} Zeichen.`"
+          :hinweis="`Erscheint, wenn ein Schüler falsch antwortet. Höchstens ${ERKLAERUNG_MAX} Zeichen.`"
           :fehler="fehlerListe.erklaerung"
         />
 

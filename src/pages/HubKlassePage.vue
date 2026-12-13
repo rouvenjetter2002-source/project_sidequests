@@ -77,7 +77,7 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
         <div class="kopf__text">
           <h1>{{ klasse.name }}</h1>
           <p class="kopf__info">
-            {{ klasse.anzahlSchueler }} {{ klasse.anzahlSchueler === 1 ? 'Kind' : 'Kinder' }}
+            {{ klasse.anzahlSchueler }} Schüler
             <span aria-hidden="true">·</span>
             Klassencode <span class="kopf__code">{{ klasse.code }}</span>
           </p>

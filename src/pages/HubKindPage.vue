@@ -218,7 +218,7 @@ const online = computed(() => istOnline(onlineAm.value))
 
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <p v-else-if="fehler" class="schlecht" role="alert">{{ fehler }}</p>
-    <p v-else-if="!kind" class="leise">Dieses Kind gibt es in der Klasse nicht.</p>
+    <p v-else-if="!kind" class="leise">Diesen Schüler gibt es in der Klasse nicht.</p>
 
     <template v-else>
       <div class="kopfzeile">
@@ -248,7 +248,7 @@ const online = computed(() => istOnline(onlineAm.value))
         </div>
       </div>
 
-      <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Kindes" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
+      <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Schülers" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
 
       <template v-if="reiter === 'aufgaben'">
         <p v-if="aufgabenFehler" class="schlecht" role="alert">{{ aufgabenFehler }}</p>
@@ -260,7 +260,7 @@ const online = computed(() => istOnline(onlineAm.value))
         <div class="karte">
           <p v-if="verlaufFehler" class="schlecht" role="alert">{{ verlaufFehler }}</p>
           <p v-else-if="verlauf === null" class="leise">Wird geladen …</p>
-          <AppLeer v-else-if="verlauf.length === 0" icon="verlauf" titel="Noch nichts passiert" text="Sobald das Kind übt, ein Duell spielt oder Coins bekommt, steht es hier." />
+          <AppLeer v-else-if="verlauf.length === 0" icon="verlauf" titel="Noch nichts passiert" text="Sobald der Schüler übt, ein Duell spielt oder Coins bekommt, steht es hier." />
           <HubVerlaufListe v-else :eintraege="verlauf" :themen="alleThemen" />
         </div>
       </template>
@@ -290,7 +290,7 @@ const online = computed(() => istOnline(onlineAm.value))
         </div>
       </template>
 
-      <AppLeer v-else-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald das Kind im Modus «Üben» übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
+      <AppLeer v-else-if="!runden.length" icon="uhr" titel="Noch keine Runden" text="Sobald der Schüler im Modus «Üben» übt, siehst du hier seine Sterne, Runden und häufigen Fehler." />
 
       <template v-else>
         <div class="karte">

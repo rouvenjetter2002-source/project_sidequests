@@ -22,7 +22,7 @@ export interface HilfeEintrag {
 
 export const HILFE_TEXT: Record<HilfeGrund, string> = {
   runden: 'In einem Thema 3 Runden hintereinander ohne Stern',
-  inaktiv: 'Seit 7 Tagen nicht mehr aktiv',
+  inaktiv: 'Seit 5 Tagen nicht mehr aktiv',
 }
 
 /** Stufe (1–7) und Prozent eines Kindes in einem Thema. Ohne Eintrag: Stufe 1, 0 %. */
@@ -79,9 +79,7 @@ export function letzteAktivitaet(zeilen: ThemenStandZeile[], schuelerId: string)
 /** «heute», «gestern», «vor 3 Tagen», «nie» */
 export function vorTagenText(iso: string | null, jetzt: Date = new Date()): string {
   if (!iso) return 'noch nie'
-  /* Kalendertage, nicht 24 Stunden: was gestern Abend war, ist heute Morgen «gestern» */
-  const tag = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  const tage = Math.round((tag(jetzt) - tag(new Date(iso))) / 86_400_000)
+  const tage = tageHer(iso, jetzt)
   if (tage <= 0) return 'heute'
   if (tage === 1) return 'gestern'
   return `vor ${tage} Tagen`
@@ -188,4 +186,66 @@ export async function hubRundenProKursLaden(klasseId: string): Promise<KursRunde
     letzte: z.letzte,
     ohneStern: Number(z.ohne_stern),
   }))
+}
+
+/** Kalendertage, nicht 24 Stunden: was gestern Abend war, ist heute Morgen 1 Tag her */
+export function tageHer(iso: string, jetzt: Date = new Date()): number {
+  const tag = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round((tag(jetzt) - tag(new Date(iso))) / 86_400_000)
+}
+
+/** Spalte «Zuletzt aktiv»: «vor 5 Min.», «heute 09:32», «gestern 14:20», «vor 12 Tagen» */
+export function zuletztText(iso: string | null, jetzt: Date = new Date()): string {
+  if (!iso) return 'noch nie'
+  const min = Math.floor((jetzt.getTime() - new Date(iso).getTime()) / 60_000)
+  if (min < 1) return 'gerade eben'
+  if (min < 60) return `vor ${min} Min.`
+  const d = new Date(iso)
+  const uhr = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const tage = tageHer(iso, jetzt)
+  return tage <= 0 ? `heute ${uhr}` : tage === 1 ? `gestern ${uhr}` : `vor ${tage} Tagen`
+}
+
+/* ---------- Status in der Schüler-Liste ---------- */
+export const RUNDEN_OHNE_STERN_AB = 3
+export const INAKTIV_AB_TAGEN = 5
+
+export interface ThemaOhneStern {
+  thema: string
+  runden: number
+}
+export interface SchuelerStatus {
+  /** Themen mit mindestens 3 Runden hintereinander ohne Stern, das schlimmste zuerst */
+  ohneStern: ThemaOhneStern[]
+  /** Seit so vielen Tagen nicht mehr da (null: aktiv oder noch nie angemeldet) */
+  inaktivTage: number | null
+}
+
+export function schuelerStatus(ohneStern: ThemaOhneStern[], zuletzt: string | null, jetzt: Date = new Date()): SchuelerStatus {
+  const tage = zuletzt ? tageHer(zuletzt, jetzt) : 0
+  return {
+    ohneStern: ohneStern.filter((t) => t.runden >= RUNDEN_OHNE_STERN_AB).sort((a, b) => b.runden - a.runden),
+    inaktivTage: tage >= INAKTIV_AB_TAGEN ? tage : null,
+  }
+}
+
+/** Zum Sortieren: je höher, desto dringender */
+export function statusGewicht(s: SchuelerStatus): number {
+  return (s.ohneStern[0]?.runden ?? 0) * 1000 + (s.inaktivTage ?? 0)
+}
+
+/** Pro Kind die Themen ohne Stern */
+export async function hubOhneSternLaden(schuelerIds: string[]): Promise<Map<string, ThemaOhneStern[]>> {
+  const karte = new Map<string, ThemaOhneStern[]>()
+  if (schuelerIds.length === 0) return karte
+  const { data, error } = await supabase()
+    .from('themen_stand')
+    .select('schueler_id, thema, runden_ohne_stern')
+    .in('schueler_id', schuelerIds)
+    .gte('runden_ohne_stern', RUNDEN_OHNE_STERN_AB)
+  if (error) throw new Error(meldung(error))
+  for (const z of data as { schueler_id: string; thema: string; runden_ohne_stern: number }[]) {
+    karte.set(z.schueler_id, [...(karte.get(z.schueler_id) ?? []), { thema: z.thema, runden: z.runden_ohne_stern }])
+  }
+  return karte
 }

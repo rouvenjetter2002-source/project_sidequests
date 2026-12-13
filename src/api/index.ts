@@ -41,6 +41,11 @@ export {
   hubSchuelerErstellen,
   hubPasswortZuruecksetzen,
   hubSchuelerLoeschen,
+  klassenlisteLesen,
+  hubSchuelerUmbenennen,
+  hubSortierungLaden,
+  hubSortierungSpeichern,
+  type Sortierung,
   hubKlassenSetzen,
   anzeigename,
   eindeutigeNamen,
@@ -56,7 +61,7 @@ export {
 } from './hubSchueler'
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
-export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
+export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe, hubPraesenzLaden } from './hubCoins'
 export type { CoinsBuchung } from './hubCoins'
 export {
   GRUNDKURSE,
@@ -92,7 +97,7 @@ export {
 } from './hubAktuelles'
 export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt } from './hubAktuelles'
 export type { HubKurs, KlassenKurse, KursWahl, GrundkursId, EigeneKursFarbe, KursFarbWert } from './hubKurse'
-export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText } from './hubFortschritt'
+export { hubThemenStandLaden, hubHilfeLaden, hilfeProKlasse, hilfeText, standVon, HILFE_TEXT, hubRundenStandLaden, hubRundenProKursLaden, hubFehlerLaden, trefferProzent, ranglisteAus, letzteAktivitaet, vorTagenText, zuletztText, schuelerStatus, statusGewicht, hubOhneSternLaden, type SchuelerStatus, type ThemaOhneStern } from './hubFortschritt'
 export type { ThemenStandZeile, HilfeEintrag, HilfeGrund, RangZeile, RundenStand, KursRundenStand, FehlerZeile } from './hubFortschritt'
 export { hubRanglisteLaden, sterneLiveBeobachten } from './hubRangliste'
 export {

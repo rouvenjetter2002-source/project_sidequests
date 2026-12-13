@@ -385,11 +385,11 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
                 v-if="statistik.get(a.id)"
                 class="stat"
                 :class="{ 'stat--schwer': statistik.get(a.id)!.richtig * 2 < statistik.get(a.id)!.kinder }"
-                title="So viele Kinder hatten die Aufgabe beim letzten Mal richtig"
+                title="So viele Schüler hatten die Aufgabe beim letzten Mal richtig"
               >{{ statistik.get(a.id)!.richtig }} von {{ statistik.get(a.id)!.kinder }} richtig</span>
               <span v-if="a.bild || a.erklaerungBild" class="zeile__symbol" title="Mit Bild"><AppIcon name="bild" :size="18" /><span class="nur-vorlesen">Mit Bild</span></span>
               <span v-if="a.hinweise.length" class="zeile__symbol" :title="a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise`"><AppIcon name="gluehbirne" :size="18" /><span class="nur-vorlesen">{{ a.hinweise.length === 1 ? '1 Hinweis' : `${a.hinweise.length} Hinweise` }}</span></span>
-              <AppButton :text="`So sieht es das Kind: ${a.frage}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="vorschau = a" />
+              <AppButton :text="`So sieht es der Schüler: ${a.frage}`" icon="auge" nur-icon groesse="klein" variante="sekundaer" @click="vorschau = a" />
               <AppMenue :label="`Weitere Aktionen: ${a.frage}`" :punkte="menue(a)" @waehle="waehle($event, a)" />
             </li>
           </ol>
@@ -397,7 +397,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
       </template>
     </template>
 
-    <AppModal v-model:offen="vorschauOffen" titel="So sieht es das Kind" breite="breit">
+    <AppModal v-model:offen="vorschauOffen" titel="So sieht es der Schüler" breite="breit">
       <HubAufgabeVorschau v-if="vorschau" :key="vorschau.id" :entwurf="vorschau" :kurs-name="kurs?.name" :thema-name="thema?.name" :farbe="kurs?.farbe" ohne-titel />
     </AppModal>
 
@@ -411,7 +411,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
     <AppModal v-model:offen="artWahlOffen" titel="Welche Aufgabenart?" breite="breit">
       <div class="fenster-inhalt">
-        <p class="leise">Wähle, wie die Kinder antworten sollen.</p>
+        <p class="leise">Wähle, wie die Schüler antworten sollen.</p>
         <ul class="arten">
           <li v-for="art in AUFGABENARTEN" :key="art.id">
             <button type="button" class="art" :disabled="!art.fertig" @click="artGewaehlt(art.id)">
@@ -431,7 +431,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
     <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
       <div v-if="sichtbarFuer" class="fenster-inhalt">
-        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <p class="leise">Ausgeblendet ist es für die Schüler der Klasse ganz unsichtbar.</p>
         <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
         <div class="knoepfe">
           <AppButton text="Fertig" @click="sichtbarFuer = null" />

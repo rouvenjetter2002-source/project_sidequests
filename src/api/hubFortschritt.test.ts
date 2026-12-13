@@ -44,7 +44,7 @@ describe('Wer braucht Hilfe', () => {
   })
 })
 
-import { letzteAktivitaet, ranglisteAus, vorTagenText } from './hubFortschritt'
+import { letzteAktivitaet, ranglisteAus, schuelerStatus, statusGewicht, vorTagenText, zuletztText } from './hubFortschritt'
 
 describe('Rangliste und Aktivität', () => {
   const kinder = [
@@ -88,5 +88,25 @@ describe('trefferProzent', () => {
   it('rechnet den Anteil richtiger Antworten', () => {
     expect(trefferProzent({ richtig: 3, gesamt: 4 })).toBe(75)
     expect(trefferProzent({ richtig: 0, gesamt: 0 })).toBe(0)
+  })
+})
+
+describe('Schüler-Liste', () => {
+  const jetzt = new Date(2026, 11, 10, 12, 0)
+  const am = (tag: number, h: number, m = 0) => new Date(2026, 11, tag, h, m).toISOString()
+  it('Zuletzt aktiv', () => {
+    expect(zuletztText(null, jetzt)).toBe('noch nie')
+    expect(zuletztText(am(10, 11, 55), jetzt)).toBe('vor 5 Min.')
+    expect(zuletztText(am(10, 9, 32), jetzt)).toBe('heute 09:32')
+    expect(zuletztText(am(9, 14, 20), jetzt)).toBe('gestern 14:20')
+    expect(zuletztText(new Date(2026, 10, 28, 9).toISOString(), jetzt)).toBe('vor 12 Tagen')
+  })
+  it('Status: erst ab 3 Runden und ab 5 Tagen', () => {
+    expect(schuelerStatus([{ thema: 'brueche', runden: 2 }], am(6, 8), jetzt)).toEqual({ ohneStern: [], inaktivTage: null })
+    const s = schuelerStatus([{ thema: 'a', runden: 3 }, { thema: 'b', runden: 5 }], am(5, 20), jetzt)
+    expect(s.ohneStern.map((t) => t.thema)).toEqual(['b', 'a'])
+    expect(s.inaktivTage).toBe(5)
+    expect(schuelerStatus([], null, jetzt).inaktivTage).toBeNull()
+    expect(statusGewicht(s)).toBeGreaterThan(statusGewicht(schuelerStatus([], am(1, 8), jetzt)))
   })
 })

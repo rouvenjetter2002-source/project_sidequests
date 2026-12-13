@@ -12,8 +12,8 @@ const link = computed(() => `${window.location.origin}/anmelden?code=${props.kla
 </script>
 
 <template>
-  <AppButton text="Kinder einladen" icon="link" :variante="variante ?? 'sekundaer'" groesse="klein" @click.stop="offen = true" />
-  <AppModal v-model:offen="offen" :titel="`Kinder in ${klasse.name} einladen`" breite="breit">
+  <AppButton text="Schüler einladen" icon="link" :variante="variante ?? 'sekundaer'" groesse="klein" @click.stop="offen = true" />
+  <AppModal v-model:offen="offen" :titel="`Schüler in ${klasse.name} einladen`" breite="breit">
     <div class="einladen">
       <p class="einladen__frage">Klassen-Code</p>
       <p class="einladen__code" aria-label="Klassen-Code">{{ klasse.code }}</p>

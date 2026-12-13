@@ -315,7 +315,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
     <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
       <div v-if="sichtbarFuer" class="fenster-inhalt">
-        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <p class="leise">Ausgeblendet ist es für die Schüler der Klasse ganz unsichtbar.</p>
         <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
         <div class="knoepfe">
           <AppButton text="Fertig" @click="sichtbarFuer = null" />

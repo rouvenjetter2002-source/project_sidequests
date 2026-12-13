@@ -44,7 +44,7 @@ const art = (a: ProtokollEintrag['art']) => (a === 'solo' ? 'Solo' : a === 'chec
       Nur {{ nur.art === 'solo' ? 'die Solo-Runden' : 'die Lernkontrolle' }} aus dem angeklickten Kästchen.
       <button type="button" class="alle" @click="$emit('alle')">Alle Aufgaben zeigen</button>
     </p>
-    <AppLeer v-if="!gruppen.length" icon="haken" titel="Keine Aufgaben" text="Hier erscheinen Aufgaben, die das Kind nicht auf Anhieb lösen konnte. Gespeichert wird seit dem Einbau dieser Funktion." />
+    <AppLeer v-if="!gruppen.length" icon="haken" titel="Keine Aufgaben" text="Hier erscheinen Aufgaben, die der Schüler nicht auf Anhieb lösen konnte. Gespeichert wird seit dem Einbau dieser Funktion." />
     <section v-for="g in gruppen" :key="g.titel" class="gruppe">
       <h3>{{ g.titel }} <span class="leise">({{ g.eintraege.length }})</span></h3>
       <ul>
@@ -60,7 +60,7 @@ const art = (a: ProtokollEintrag['art']) => (a === 'solo' ? 'Solo' : a === 'chec
       </ul>
     </section>
 
-    <AppModal v-model:offen="fensterOffen" titel="So hat es das Kind gesehen" breite="breit">
+    <AppModal v-model:offen="fensterOffen" titel="So hat es der Schüler gesehen" breite="breit">
       <HubAufgabeAnsehen v-if="offen" :key="offen.id" :eintrag="offen" />
     </AppModal>
   </div>

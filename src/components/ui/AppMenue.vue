@@ -16,6 +16,8 @@ defineProps<{
   punkte: MenuePunkt[]
   /** Beschriftung des Knopfs für Vorleseprogramme, z. B. «Weitere Aktionen für Klasse 5b» */
   label: string
+  /** Statt «⋯»: ein Hauptknopf mit Text und Plus */
+  knopfText?: string
 }>()
 const emit = defineEmits<{ waehle: [id: string] }>()
 
@@ -58,6 +60,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
     <button
       type="button"
       class="menue__knopf"
+      :class="{ 'menue__knopf--text': knopfText }"
       :aria-label="label"
       :title="label"
       aria-haspopup="true"
@@ -65,7 +68,12 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
       :aria-controls="listeId"
       @click.stop="umschalten"
     >
-      <AppIcon name="mehr" :size="20" />
+      <template v-if="knopfText">
+        <AppIcon name="plus" :size="18" />
+        {{ knopfText }}
+        <AppIcon name="winkel-rechts" :size="16" class="menue__unten" />
+      </template>
+      <AppIcon v-else name="mehr" :size="20" />
     </button>
     <ul v-show="offen" :id="listeId" class="menue__liste">
       <li v-for="p in punkte" :key="p.id">
@@ -80,6 +88,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 
 <style scoped>
 .menue {
+  display: flex;
   position: relative;
   /* liegt über dem Link einer ganzen Kachel */
   z-index: 1;
@@ -112,6 +121,25 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 .menue__punkt:focus-visible {
   outline: var(--fokus-rahmen);
   outline-offset: var(--fokus-abstand);
+}
+
+.menue__knopf--text,
+.menue__knopf--text:hover,
+.menue__knopf--text[aria-expanded='true'] {
+  gap: var(--abstand-2);
+  width: auto;
+  height: var(--hoehe-bedienelement);
+  padding: 0 var(--abstand-4);
+  border-radius: var(--radius);
+  background: var(--farbe-akzent);
+  color: var(--farbe-seite);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.menue__unten {
+  transform: rotate(90deg);
 }
 
 .menue__liste {

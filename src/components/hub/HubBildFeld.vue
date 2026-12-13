@@ -125,7 +125,7 @@ function altAendern(alt: string) {
         :model-value="modelValue.alt"
         label="Was ist auf dem Bild?"
         pflicht
-        :hinweis="`Ein kurzer Satz für Kinder, die sich vorlesen lassen. Höchstens ${BILD_ALT_MAX} Zeichen.`"
+        :hinweis="`Ein kurzer Satz für Schüler, die sich vorlesen lassen. Höchstens ${BILD_ALT_MAX} Zeichen.`"
         :fehler="fehler"
         @update:model-value="altAendern"
       />

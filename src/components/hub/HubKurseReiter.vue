@@ -122,7 +122,7 @@ const anzahlAn = computed(() => an.value.size)
             <AppToggle
               :model-value="an.has(k.id)"
               :label="k.name"
-              hinweis="Die Kinder sehen nur Themen, die schon Aufgaben haben."
+              hinweis="Die Schüler sehen nur Themen, die schon Aufgaben haben."
               :gesperrt="speichert.has(k.id)"
               @update:model-value="schalten({ kursId: k.id }, $event)"
             />

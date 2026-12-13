@@ -57,3 +57,4 @@
 20270107_hai.sql
 20270108_sonnenuntergang.sql
 20270109_hub_aktuelles_lang.sql
+20270110_hub_schueler_liste.sql

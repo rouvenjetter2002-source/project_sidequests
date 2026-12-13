@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Lehrer-Hub: «Seite testen». Hier öffnest du die Kinder-Seite wie ein Kind sie sieht, ohne dass etwas in der Datenbank landet. */
+/* Lehrer-Hub: «Seite testen». Hier öffnest du die Kinder-Seite wie ein Schüler sie sieht, ohne dass etwas in der Datenbank landet. */
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type BeispielKind } from '../api'
@@ -35,8 +35,8 @@ async function verlaufZuruecksetzen() {
   <section class="testen">
     <h1>Seite testen</h1>
     <p class="leise">
-      Hier siehst du die Seite so, wie ein Kind sie sieht. Die Test-Kinder gibt es nur für dich: Es wird nichts in der Datenbank
-      gespeichert, und echte Kinder bleiben unberührt. Oben auf der Kinder-Seite kommst du mit «Zurück zum Lehrer-Hub» wieder hierher.
+      Hier siehst du die Seite so, wie ein Schüler sie sieht. Die Test-Schüler gibt es nur für dich: Es wird nichts in der Datenbank
+      gespeichert, und echte Schüler bleiben unberührt. Oben auf der Schüler-Seite kommst du mit «Zurück zum Lehrer-Hub» wieder hierher.
     </p>
 
     <div class="raster">
@@ -62,7 +62,7 @@ async function verlaufZuruecksetzen() {
     <div class="verlauf">
       <h2 class="verlauf__titel">Aufgaben-Verlauf</h2>
       <p class="leise">
-        Jedes Test-Kind bekommt jede Aufgabe nur einmal. Mit diesem Knopf vergessen alle Test-Kinder, welche Aufgaben sie schon hatten,
+        Jeder Test-Schüler bekommt jede Aufgabe nur einmal. Mit diesem Knopf vergessen alle Test-Schüler, welche Aufgaben sie schon hatten,
         und es geht wieder von vorn los.
       </p>
       <AppButton text="Aufgaben-Verlauf zurücksetzen" variante="sekundaer" @click="verlaufZuruecksetzen" />

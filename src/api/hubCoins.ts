@@ -1,4 +1,5 @@
 /* Coins der Kinder im Lehrer-Hub: anzeigen und schenken (oder abziehen). Die Datenbank prüft, ob es die eigenen Kinder sind. */
+import { gegenstandText } from './garderobe'
 import { supabase } from './supabase'
 
 /** Höchstens so viele Coins auf einmal geben oder abziehen */
@@ -50,17 +51,19 @@ export interface CoinsBuchung {
   betrag: number
   grund: 'aufgaben' | 'hinweis' | 'kauf' | 'duell' | 'lehrperson'
   zeit: string
+  /** Beim Kauf: die Kennung des Gegenstands */
+  bemerkung?: string | null
 }
 
 /** Was in der Verlaufsliste steht */
-export function buchungText(b: Pick<CoinsBuchung, 'betrag' | 'grund'>): string {
+export function buchungText(b: Pick<CoinsBuchung, 'betrag' | 'grund' | 'bemerkung'>): string {
   switch (b.grund) {
     case 'aufgaben':
       return 'Aufgaben gelöst'
     case 'hinweis':
       return 'Hinweis gekauft'
     case 'kauf':
-      return 'Im Shop gekauft'
+      return b.bemerkung ? `${gegenstandText(b.bemerkung) ?? 'Etwas'} im Shop` : 'Im Shop gekauft'
     case 'duell':
       return b.betrag >= 0 ? 'Duell gewonnen' : 'Duell verloren'
     case 'lehrperson':
@@ -72,7 +75,7 @@ export function buchungText(b: Pick<CoinsBuchung, 'betrag' | 'grund'>): string {
 export async function hubCoinsVerlauf(schuelerId: string, anzahl = 30): Promise<CoinsBuchung[]> {
   const { data, error } = await supabase()
     .from('coins_buchungen')
-    .select('betrag, grund, zeit')
+    .select('betrag, grund, zeit, bemerkung')
     .eq('schueler_id', schuelerId)
     .order('zeit', { ascending: false })
     .limit(anzahl)
@@ -91,4 +94,17 @@ export async function hubZuletztAktivLaden(): Promise<Map<string, string | null>
 export function aktivStufe(iso: string | null, jetzt: Date = new Date()): 'frisch' | 'alt' | 'nie' {
   if (!iso) return 'nie'
   return jetzt.getTime() - new Date(iso).getTime() < 7 * 86_400_000 ? 'frisch' : 'alt'
+}
+
+/** Wann jedes eigene Kind zuletzt da war und wann sich die Seite zuletzt gemeldet hat (für den grünen Punkt) */
+export async function hubPraesenzLaden(): Promise<Map<string, { zuletzt: string | null; online: string | null }>> {
+  const { data, error } = await supabase().from('schueler').select('id, zuletzt_aktiv, online_am')
+  if (error) throw new Error('Die letzte Aktivität konnte nicht geladen werden.')
+  const zeilen = (data as { id: string; zuletzt_aktiv: string | null; online_am: string | null }[] | null) ?? []
+  return new Map(
+    zeilen.map((z) => {
+      const juenger = [z.zuletzt_aktiv, z.online_am].filter((x): x is string => !!x).sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null
+      return [z.id, { zuletzt: juenger, online: z.online_am }]
+    }),
+  )
 }

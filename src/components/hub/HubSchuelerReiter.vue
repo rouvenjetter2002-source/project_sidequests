@@ -1,14 +1,19 @@
+<script lang="ts">
+/* Wo man war, bevor man die Seite eines Schülers öffnete (pro Klasse), damit es dort weitergeht */
+const merkStelle = new Map<string, { kindId: string; suche: string }>()
+</script>
+
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: Reiter «Schüler» einer Klasse – Liste, hinzufügen, Passwort, Klassen, löschen */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import AppModal from '../ui/AppModal.vue'
-import AppBadge from '../ui/AppBadge.vue'
 import KopierKnopf from '../ui/KopierKnopf.vue'
 import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
 import AppMuenze from '../ui/AppMuenze.vue'
 import AppIcon from '../../icons/AppIcon.vue'
+import HubAufgabenListe from './HubAufgabenListe.vue'
 import {
   anzeigename,
   coinsBetrag,
@@ -16,8 +21,21 @@ import {
   hubCoinsGeben,
   hubCoinsLaden,
   hubCoinsVerlauf,
-  hubZuletztAktivLaden,
-  aktivStufe,
+  hubPraesenzLaden,
+  zuletztText,
+  istOnline,
+  schuelerStatus,
+  statusGewicht,
+  hubOhneSternLaden,
+  type ThemaOhneStern,
+  hubThemenNamenLaden,
+  protokollLaden,
+  type ProtokollEintrag,
+  klassenlisteLesen,
+  hubSchuelerUmbenennen,
+  hubSortierungLaden,
+  hubSortierungSpeichern,
+  type Sortierung,
   buchungText,
   vorTagenText,
   type CoinsBuchung,
@@ -31,9 +49,6 @@ import {
   hubSchuelerErstellen,
   hubSchuelerLaden,
   hubSchuelerLoeschen,
-  hubHilfeLaden,
-  HILFE_TEXT,
-  type HilfeEintrag,
   initialFehler,
   vornameFehler,
   namenListeLesen,
@@ -54,31 +69,39 @@ const alleKlassen = ref<HubKlasse[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
 /** Was beim letzten Laden nicht ankam */
-const fehlt = ref({ hilfe: false, coins: false, aktiv: false })
-const etwasFehlt = computed(() => fehlt.value.hilfe || fehlt.value.coins || fehlt.value.aktiv)
-/** Kinder dieser Klasse, die Hilfe brauchen */
-const hilfe = ref<HilfeEintrag[]>([])
+const fehlt = ref({ status: false, coins: false, aktiv: false })
+const etwasFehlt = computed(() => fehlt.value.status || fehlt.value.coins || fehlt.value.aktiv)
 
-function hilfeVon(id: string): HilfeEintrag | undefined {
-  return hilfe.value.find((h) => h.schuelerId === id && h.klasseId === props.klasse.id)
-}
+/** Wann jedes Kind zuletzt da war */
+const praesenz = ref(new Map<string, { zuletzt: string | null; online: string | null }>())
+const zuletztVon = (id: string) => praesenz.value.get(id)?.zuletzt ?? null
+const onlineVon = (id: string) => istOnline(praesenz.value.get(id)?.online ?? null, jetzt.value)
+const jetzt = ref(new Date())
+/** Themen mit mehreren Runden ohne Stern */
+const ohneStern = ref(new Map<string, ThemaOhneStern[]>())
+const themenNamen = ref(new Map<string, string>())
+const themaName = (id: string) => themenNamen.value.get(id) ?? id
+const statusVon = (id: string) => schuelerStatus(ohneStern.value.get(id) ?? [], zuletztVon(id), jetzt.value)
 
 async function laden() {
   ladeFehler.value = ''
+  const klasseId = props.klasse.id
   try {
-    const [inKlasse, alle, klassen, braucht, kontostaende, aktivitaet] = await Promise.all([
-      hubSchuelerLaden(props.klasse.id),
+    const [inKlasse, alle, klassen, kontostaende, da] = await Promise.all([
+      hubSchuelerLaden(klasseId),
       hubSchuelerLaden(),
       hubKlassenLaden(),
-      /* Ohne Hilfe-Angaben und Coins geht die Liste trotzdem. Was fehlt, wird als «–» gezeigt, nie als 0 oder «noch nie». */
-      hubHilfeLaden().catch(() => null),
+      /* Ohne Coins und Aktivität geht die Liste trotzdem. Was fehlt, wird als «–» gezeigt, nie als 0 oder «noch nie». */
       hubCoinsLaden().catch(() => null),
-      hubZuletztAktivLaden().catch(() => null),
+      hubPraesenzLaden().catch(() => null),
     ])
-    if (braucht) hilfe.value = braucht
+    const runden = await hubOhneSternLaden(inKlasse.map((k) => k.id)).catch(() => null)
+    if (klasseId !== props.klasse.id) return
     if (kontostaende) coins.value = kontostaende
-    if (aktivitaet) aktiv.value = aktivitaet
-    fehlt.value = { hilfe: !braucht, coins: !kontostaende, aktiv: !aktivitaet }
+    if (da) praesenz.value = da
+    if (runden) ohneStern.value = runden
+    jetzt.value = new Date()
+    fehlt.value = { status: !runden || !da, coins: !kontostaende, aktiv: !da }
     markiert.value = markiert.value.filter((id) => inKlasse.some((k) => k.id === id))
     schueler.value = inKlasse
     alleKinder.value = alle
@@ -91,7 +114,24 @@ async function laden() {
   }
 }
 
-onMounted(laden)
+/** Beim Öffnen: gemerkte Sortierung holen und an der alten Stelle weitermachen */
+async function beginnen() {
+  const klasseId = props.klasse.id
+  const stelle = merkStelle.get(klasseId)
+  merkStelle.delete(klasseId)
+  listeSuche.value = stelle?.suche ?? ''
+  void hubSortierungLaden(klasseId).then((w) => (sortierung.value = w)).catch(() => undefined)
+  void hubThemenNamenLaden(klasseId).then((m) => (themenNamen.value = m)).catch(() => undefined)
+  await laden()
+  if (!stelle) return
+  zurueckBei.value = stelle.kindId
+  await nextTick()
+  document.getElementById(`schueler-${stelle.kindId}`)?.scrollIntoView({ block: 'center' })
+}
+const zurueckBei = ref('')
+const merken = (kindId: string) => merkStelle.set(props.klasse.id, { kindId, suche: listeSuche.value })
+
+onMounted(beginnen)
 
 /* Coins ständig aktuell: Live-Meldung der Datenbank, zur Sicherheit zusätzlich alle 10 Sekunden nachfragen */
 let coinsStopp: (() => void) | null = null
@@ -107,6 +147,9 @@ onMounted(() => {
       coins.value = neu
       fehlt.value.coins = false
     }
+    const da = await hubPraesenzLaden().catch(() => null)
+    if (da) praesenz.value = da
+    jetzt.value = new Date()
   }, 10_000)
 })
 onBeforeUnmount(() => {
@@ -117,14 +160,10 @@ watch(
   () => props.klasse.id,
   () => {
     markiert.value = []
-    listeSuche.value = ''
-    laden()
+    beginnen()
   },
 )
 
-/** Wann jedes Kind zuletzt da war */
-const aktiv = ref(new Map<string, string | null>())
-const zuletztVon = (id: string) => aktiv.value.get(id) ?? null
 /** Angehakte Kinder (für «Coins geben» an mehrere) */
 const markiert = ref<string[]>([])
 
@@ -136,7 +175,7 @@ function klassenNamen(ids: string[]): string {
 }
 
 /* ---------- Ein Fenster für alle Aktionen ---------- */
-type Art = 'neu' | 'mehrere' | 'bestehende' | 'passwort' | 'klassen' | 'coins' | 'viele' | 'loeschen'
+type Art = 'neu' | 'mehrere' | 'import' | 'bestehende' | 'name' | 'passwort' | 'klassen' | 'status' | 'geben' | 'coins' | 'viele' | 'loeschen'
 const fensterOffen = ref(false)
 const art = ref<Art>('neu')
 const kind = ref<HubSchueler | null>(null)
@@ -150,6 +189,14 @@ const fensterTitel = computed(() => {
       return `Schüler zu ${props.klasse.name} hinzufügen`
     case 'mehrere':
       return `Mehrere Schüler zu ${props.klasse.name} hinzufügen`
+    case 'import':
+      return `Klassenliste in ${props.klasse.name} importieren`
+    case 'name':
+      return `Name von ${name} bearbeiten`
+    case 'status':
+      return `${name} benötigt Unterstützung`
+    case 'geben':
+      return `Coins für ${name}`
     case 'bestehende':
       return `Bestehende Schüler zu ${props.klasse.name} hinzufügen`
     case 'passwort':
@@ -159,7 +206,7 @@ const fensterTitel = computed(() => {
     case 'coins':
       return `Coins von ${name}`
     case 'viele':
-      return `Coins für ${empfaenger.value.length === 1 ? '1 Kind' : `${empfaenger.value.length} Kinder`}`
+      return `Coins für ${`${empfaenger.value.length} Schüler`}`
     case 'loeschen':
       return `${name} löschen?`
   }
@@ -183,7 +230,14 @@ function oeffne(neueArt: Art, fuer: HubSchueler | null = null) {
   betrag.value = ''
   gegeben.value = null
   verlauf.value = null
+  ganzerVerlauf.value = false
+  statusAufgaben.value = null
   if (neueArt === 'coins' && fuer) verlaufLaden(fuer.id)
+  if (neueArt === 'status' && fuer) statusLaden(fuer.id)
+  if (neueArt === 'name' && fuer) {
+    vorname.value = fuer.vorname
+    initial.value = fuer.initial
+  }
   fensterOffen.value = true
 }
 
@@ -238,6 +292,59 @@ function hinzufuegen() {
     await nextTick()
     formular.value?.querySelector('input')?.focus()
   })
+}
+
+/* ---------- Name bearbeiten ---------- */
+function nameSpeichern() {
+  const k = kind.value
+  versucht.value = true
+  if (!k || vornameFehler(vorname.value) || initialFehler(initial.value, true)) return
+  return ausfuehren(async () => {
+    await hubSchuelerUmbenennen(k.id, vorname.value, initial.value)
+    fensterOffen.value = false
+    await laden()
+  })
+}
+
+/* ---------- Klassenliste aus einer Datei ---------- */
+async function dateiLesen(e: Event) {
+  const feld = e.target as HTMLInputElement
+  const datei = feld.files?.[0]
+  feld.value = ''
+  if (!datei) return
+  fehler.value = ''
+  if (datei.size > 100_000) {
+    fehler.value = 'Die Datei ist zu gross für eine Klassenliste.'
+    return
+  }
+  const bytes = await datei.arrayBuffer()
+  let text: string
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    /* Excel speichert CSV oft in der Windows-Schrift */
+    text = new TextDecoder('windows-1252').decode(bytes)
+  }
+  if (text.startsWith('PK')) {
+    fehler.value = 'Das ist eine Excel-Datei. Bitte speichere sie in Excel als «CSV» und wähle diese Datei.'
+    return
+  }
+  mehrereErgebnis.value = null
+  namenText.value = klassenlisteLesen(text)
+}
+
+/* ---------- Status: wobei braucht jemand Hilfe? ---------- */
+const statusAufgaben = ref<ProtokollEintrag[] | null>(null)
+async function statusLaden(id: string) {
+  try {
+    const liste = await protokollLaden([id])
+    if (kind.value?.id !== id) return
+    const themen = statusVon(id).ohneStern.map((t) => t.thema)
+    statusAufgaben.value = themen.length ? liste.filter((e) => themen.includes(e.thema)) : liste
+  } catch (e) {
+    statusAufgaben.value = []
+    fehler.value = e instanceof Error ? e.message : 'Die Aufgaben konnten nicht geladen werden.'
+  }
 }
 
 /* ---------- Mehrere Kinder auf einmal ---------- */
@@ -326,51 +433,34 @@ function klassenSpeichern() {
 /** Coins pro Kind (Kennung → Coins) */
 const coins = ref(new Map<string, number>())
 const coinsVon = (id: string) => coins.value.get(id) ?? 0
-/** Was in der Spalte «Coins geben» eingetippt wurde (Kennung → Text) */
-const eingaben = ref<Record<string, string>>({})
-const coinsFehler = ref<Record<string, string>>({})
-/** Letzte Änderung pro Kind, als Rückmeldung (Kennung → Betrag, negativ: abgezogen) */
+/** Gerade vergebene Coins, als kurze Rückmeldung in der Zeile */
 const coinsGegeben = ref<Record<string, number>>({})
-const coinsLaeuft = ref<string | null>(null)
+const SCHNELL = [10, 50, 100]
 
-async function coinsGeben(k: HubSchueler) {
-  if (coinsLaeuft.value) return
-  const zahl = coinsBetrag(eingaben.value[k.id] ?? '')
+function coinsGeben(zahl: number | string) {
+  const k = kind.value
+  if (!k) return
   if (typeof zahl === 'string') {
-    coinsFehler.value = { ...coinsFehler.value, [k.id]: zahl }
+    fehler.value = zahl
     return
   }
-  coinsFehler.value = { ...coinsFehler.value, [k.id]: '' }
-  coinsLaeuft.value = k.id
-  try {
+  return ausfuehren(async () => {
     const neu = await hubCoinsGeben(k.id, zahl)
     coins.value = new Map(coins.value).set(k.id, neu)
     coinsGegeben.value = { ...coinsGegeben.value, [k.id]: zahl }
-    eingaben.value = { ...eingaben.value, [k.id]: '' }
-  } catch (e) {
-    coinsFehler.value = { ...coinsFehler.value, [k.id]: e instanceof Error ? e.message : 'Etwas hat nicht geklappt.' }
-  } finally {
-    coinsLaeuft.value = null
-  }
-}
-
-/** Beim Tippen verschwindet die alte Rückmeldung */
-function coinsGetippt(id: string) {
-  if (coinsFehler.value[id]) coinsFehler.value = { ...coinsFehler.value, [id]: '' }
-  if (coinsGegeben.value[id] !== undefined) {
-    const rest = { ...coinsGegeben.value }
-    delete rest[id]
-    coinsGegeben.value = rest
-  }
+    window.setTimeout(() => delete coinsGegeben.value[k.id], 5000)
+    fensterOffen.value = false
+  })
 }
 
 const vorzeichen = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toLocaleString('de-CH')}`
 
 /* Verlauf eines Kindes (null: wird geladen) */
 const verlauf = ref<CoinsBuchung[] | null>(null)
+const ganzerVerlauf = ref(false)
 async function verlaufLaden(id: string) {
   try {
-    const liste = await hubCoinsVerlauf(id)
+    const liste = await hubCoinsVerlauf(id, 200)
     if (kind.value?.id === id) verlauf.value = liste
   } catch (e) {
     verlauf.value = []
@@ -426,44 +516,63 @@ function loeschen() {
 
 /* Suche und Sortierung der Liste */
 const listeSuche = ref('')
-const sortSpalte = ref<'name' | 'coins'>('name')
-const sortAbwaerts = ref(false)
+type Spalte = 'name' | 'aktiv' | 'status' | 'coins'
+const sortierung = ref<Sortierung>('name-auf')
+const sortSpalte = computed(() => sortierung.value.split('-')[0] as Spalte)
+const sortAbwaerts = computed(() => sortierung.value.endsWith('-ab'))
+const zeitVon = (id: string) => Date.parse(zuletztVon(id) ?? '') || 0
 const angezeigt = computed(() => {
   const liste = schueler.value.filter((k) => passtZurSuche(`${anzeigename(k)} ${k.benutzername}`, listeSuche.value))
   const r = sortAbwaerts.value ? -1 : 1
+  const wert: Record<Spalte, (k: HubSchueler) => number> = {
+    name: () => 0,
+    aktiv: (k) => zeitVon(k.id),
+    status: (k) => statusGewicht(statusVon(k.id)),
+    coins: (k) => coinsVon(k.id),
+  }
+  const nachName = (a: HubSchueler, b: HubSchueler) => anzeigename(a).localeCompare(anzeigename(b), 'de-CH', { sensitivity: 'base' })
   return liste.sort((a, b) =>
-    sortSpalte.value === 'coins'
-      ? r * (coinsVon(a.id) - coinsVon(b.id)) || anzeigename(a).localeCompare(anzeigename(b), 'de-CH')
-      : r * anzeigename(a).localeCompare(anzeigename(b), 'de-CH', { sensitivity: 'base' }),
+    sortSpalte.value === 'name' ? r * nachName(a, b) : r * (wert[sortSpalte.value](a) - wert[sortSpalte.value](b)) || nachName(a, b),
   )
 })
-const coinsSumme = computed(() => schueler.value.reduce((summe, k) => summe + coinsVon(k.id), 0))
-function sortieren(spalte: 'name' | 'coins') {
-  if (sortSpalte.value === spalte) sortAbwaerts.value = !sortAbwaerts.value
-  else {
-    sortSpalte.value = spalte
-    sortAbwaerts.value = spalte === 'coins'
-  }
+/** Ein Klick auf die Spalte sortiert, ein zweiter dreht um. Die Wahl wird pro Klasse gespeichert. */
+function sortieren(spalte: Spalte) {
+  const abwaerts = sortSpalte.value === spalte ? !sortAbwaerts.value : spalte !== 'name'
+  sortierung.value = `${spalte}-${abwaerts ? 'ab' : 'auf'}`
+  void hubSortierungSpeichern(props.klasse.id, sortierung.value).catch(() => undefined)
 }
-const sortPfeil = (spalte: 'name' | 'coins') => (sortSpalte.value !== spalte ? '' : sortAbwaerts.value ? '↓' : '↑')
-const sortAria = (spalte: 'name' | 'coins') => (sortSpalte.value !== spalte ? 'none' : sortAbwaerts.value ? 'descending' : 'ascending')
+const sortPfeil = (spalte: Spalte) => (sortSpalte.value !== spalte ? '' : sortAbwaerts.value ? '↓' : '↑')
+const sortAria = (spalte: Spalte) => (sortSpalte.value !== spalte ? 'none' : sortAbwaerts.value ? 'descending' : 'ascending')
+const SPALTEN: { id: Spalte; text: string }[] = [
+  { id: 'aktiv', text: 'Zuletzt aktiv' },
+  { id: 'status', text: 'Status' },
+  { id: 'coins', text: 'Coins' },
+]
+/** Benutzername und Passwort nur zeigen, wenn man sie braucht */
+const zugangZeigen = ref(false)
+const spaltenZahl = computed(() => (zugangZeigen.value ? 9 : 7))
 
 const alleMarkiert = computed(() => angezeigt.value.length > 0 && angezeigt.value.every((s) => markiert.value.includes(s.id)))
 function alleUmschalten() {
   const ids = angezeigt.value.map((s) => s.id)
   markiert.value = alleMarkiert.value ? markiert.value.filter((id) => !ids.includes(id)) : [...new Set([...markiert.value, ...ids])]
 }
-const aktivDieseWoche = computed(() => schueler.value.filter((s) => aktivStufe(zuletztVon(s.id)) === 'frisch').length)
-const anzahlHilfe = computed(() => schueler.value.filter((s) => hilfeVon(s.id)).length)
+const heuteAktiv = computed(() => schueler.value.filter((s) => vorTagenText(zuletztVon(s.id), jetzt.value) === 'heute').length)
 const initialen = (s: HubSchueler) => `${s.vorname.charAt(0)}${s.initial.charAt(0)}`.toLocaleUpperCase('de-CH')
 /** Jedes Kind behält seine Farbe, auch wenn man sortiert oder sucht */
 const farbeVon = (id: string) => (schueler.value.findIndex((s) => s.id === id) % 6) + 1
 
 const MENUE: MenuePunkt[] = [
+  { id: 'name', text: 'Name bearbeiten', icon: 'stift' },
   { id: 'passwort', text: 'Neues Passwort', icon: 'schluessel' },
   { id: 'klassen', text: 'Klassen ändern', icon: 'gruppe' },
-  { id: 'coins', text: 'Coins-Verlauf' },
   { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
+]
+const HINZUFUEGEN: MenuePunkt[] = [
+  { id: 'neu', text: 'Einzelnen Schüler erstellen', icon: 'plus' },
+  { id: 'mehrere', text: 'Mehrere Schüler erstellen', icon: 'gruppe' },
+  { id: 'bestehende', text: 'Bestehende Schüler hinzufügen', icon: 'haken' },
+  { id: 'import', text: 'Klassenliste importieren', icon: 'hochladen' },
 ]
 </script>
 
@@ -476,8 +585,8 @@ const MENUE: MenuePunkt[] = [
     <p v-else-if="laedt" class="leise">Schüler werden geladen …</p>
 
     <div v-else-if="schueler.length === 0" class="leer">
-      <h2>Noch keine Kinder in dieser Klasse</h2>
-      <p>1. Kinder anlegen · 2. Zugangsdaten verteilen · 3. Kurse einschalten</p>
+      <h2>Noch keine Schüler in dieser Klasse</h2>
+      <p>1. Schüler anlegen · 2. Zugangsdaten verteilen · 3. Kurse einschalten</p>
       <div class="leer__knoepfe">
         <AppButton text="Schüler hinzufügen" icon="plus" @click="oeffne('neu')" />
         <AppButton text="Mehrere Schüler" icon="personen" variante="sekundaer" @click="oeffne('mehrere')" />
@@ -493,36 +602,27 @@ const MENUE: MenuePunkt[] = [
       </p>
       <ul class="zahlen">
         <li class="zahlkarte">
-          <span class="zahlkarte__zeichen"><AppIcon name="gruppe" :size="22" /></span>
-          <span><strong>{{ schueler.length }}</strong><small>{{ schueler.length === 1 ? 'Kind' : 'Kinder' }}</small></span>
+          <span class="zahlkarte__zeichen"><AppIcon name="gruppe" :size="20" /></span>
+          <span><strong>{{ schueler.length }}</strong><small>Schüler</small></span>
         </li>
         <li class="zahlkarte">
-          <span class="zahlkarte__zeichen zahlkarte__zeichen--muenze"><AppMuenze :size="24" /></span>
-          <span><strong>{{ fehlt.coins ? '–' : coinsSumme.toLocaleString('de-CH') }}</strong><small>Coins in der Klasse</small></span>
-        </li>
-        <li class="zahlkarte">
-          <span class="zahlkarte__zeichen"><AppIcon name="uhr" :size="22" /></span>
-          <span><strong>{{ fehlt.aktiv ? '–' : `${aktivDieseWoche} von ${schueler.length}` }}</strong><small>diese Woche aktiv</small></span>
-        </li>
-        <li class="zahlkarte">
-          <span class="zahlkarte__zeichen zahlkarte__zeichen--warn"><AppIcon name="warnung" :size="22" /></span>
-          <span><strong>{{ fehlt.hilfe ? '–' : anzahlHilfe }}</strong><small>{{ anzahlHilfe === 1 ? 'braucht Hilfe' : 'brauchen Hilfe' }}</small></span>
+          <span class="zahlkarte__zeichen"><AppIcon name="uhr" :size="20" /></span>
+          <span><strong>{{ fehlt.aktiv ? '–' : `${heuteAktiv} von ${schueler.length}` }}</strong><small>heute aktiv</small></span>
         </li>
       </ul>
 
       <div class="leiste">
         <label class="suchfeld">
           <AppIcon name="suche" :size="18" />
-          <input v-model="listeSuche" type="search" autocomplete="off" placeholder="Kind suchen" aria-label="Kind suchen" />
+          <input v-model="listeSuche" type="search" autocomplete="off" placeholder="Schüler suchen" aria-label="Schüler suchen" />
         </label>
         <div class="leiste__knoepfe">
+          <AppButton :text="zugangZeigen ? 'Zugangsdaten ausblenden' : 'Zugangsdaten zeigen'" icon="schluessel" variante="sekundaer" @click="zugangZeigen = !zugangZeigen" />
           <button type="button" class="muenzknopf" @click="oeffneViele(schueler.map((s) => s.id))">
             <AppMuenze />
             Coins an alle
           </button>
-          <AppButton v-if="andereKinder.length" text="Bestehende hinzufügen" icon="personen" variante="sekundaer" @click="oeffne('bestehende')" />
-          <AppButton text="Mehrere Schüler" icon="personen" variante="sekundaer" @click="oeffne('mehrere')" />
-          <AppButton text="Schüler" icon="plus" @click="oeffne('neu')" />
+          <AppMenue knopf-text="Schüler hinzufügen" :punkte="HINZUFUEGEN" label="Schüler hinzufügen" @waehle="oeffne($event as Art)" />
         </div>
       </div>
 
@@ -532,63 +632,60 @@ const MENUE: MenuePunkt[] = [
             <tr>
               <th scope="col" class="haken"><input type="checkbox" :checked="alleMarkiert" aria-label="Alle auswählen" @change="alleUmschalten" /></th>
               <th scope="col" :aria-sort="sortAria('name')"><button type="button" class="sortknopf" @click="sortieren('name')">Name <span aria-hidden="true">{{ sortPfeil('name') }}</span></button></th>
-              <th scope="col">Benutzername</th>
-              <th scope="col">Passwort</th>
-              <th scope="col">Zuletzt aktiv</th>
-              <th scope="col" :aria-sort="sortAria('coins')"><button type="button" class="sortknopf" @click="sortieren('coins')">Coins <span aria-hidden="true">{{ sortPfeil('coins') }}</span></button></th>
-              <th scope="col">Coins geben</th>
+              <th v-if="zugangZeigen" scope="col">Benutzername</th>
+              <th v-if="zugangZeigen" scope="col">Passwort</th>
+              <th v-for="sp in SPALTEN" :key="sp.id" scope="col" :aria-sort="sortAria(sp.id)">
+                <button type="button" class="sortknopf" @click="sortieren(sp.id)">{{ sp.text }} <span aria-hidden="true">{{ sortPfeil(sp.id) }}</span></button>
+              </th>
+              <th scope="col"><span class="unsichtbar">Coins geben</span></th>
               <th scope="col"><span class="unsichtbar">Aktionen</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in angezeigt" :key="s.id" :class="{ 'zeile--markiert': markiert.includes(s.id) }">
+            <tr v-for="s in angezeigt" :id="`schueler-${s.id}`" :key="s.id" :class="{ 'zeile--markiert': markiert.includes(s.id), 'zeile--zurueck': zurueckBei === s.id }">
               <td class="haken"><input v-model="markiert" type="checkbox" :value="s.id" :aria-label="`${anzeigename(s)} auswählen`" /></td>
               <th scope="row">
                 <span class="person">
                   <span class="person__kreis" :class="`person__kreis--${farbeVon(s.id)}`" aria-hidden="true">{{ initialen(s) }}</span>
-                  <RouterLink class="person__link" :to="`/lehrperson/klasse/${klasse.id}/kind/${s.id}`" title="Sterne, Runden und Fehler ansehen">{{ anzeigename(s) }}</RouterLink>
-                  <AppBadge v-if="hilfeVon(s.id)" text="Hilfe" variante="hilfe" :title="hilfeVon(s.id)!.gruende.map((g) => HILFE_TEXT[g]).join(' · ')" />
+                  <RouterLink class="person__link" :to="`/lehrperson/klasse/${klasse.id}/kind/${s.id}`" title="Sterne, Runden und Fehler ansehen" @click="merken(s.id)">{{ anzeigename(s) }}</RouterLink>
                 </span>
               </th>
-              <td class="mono leise">{{ s.benutzername }}</td>
-              <td>
+              <td v-if="zugangZeigen" class="mono leise">{{ s.benutzername }}</td>
+              <td v-if="zugangZeigen">
                 <span v-if="s.startpasswort" class="passwort">
                   <span class="mono">{{ s.startpasswort }}</span>
                   <KopierKnopf :text="s.startpasswort" :label="`Passwort von ${anzeigename(s)} kopieren`" />
                 </span>
-                <span v-else class="leise" title="Das Kind hat sein Passwort selbst geändert."><span aria-hidden="true">–</span><span class="unsichtbar">vom Kind geändert</span></span>
+                <span v-else class="leise" title="Selbst geändert"><span aria-hidden="true">–</span><span class="unsichtbar">selbst geändert</span></span>
               </td>
               <td>
                 <span v-if="fehlt.aktiv" class="leise">–</span>
-                <span v-else class="aktiv" :class="{ 'aktiv--nie': aktivStufe(zuletztVon(s.id)) === 'nie' }">
-                  <span class="aktiv__punkt" :class="`aktiv__punkt--${aktivStufe(zuletztVon(s.id))}`" aria-hidden="true" />
-                  {{ vorTagenText(zuletztVon(s.id)) }}
+                <span v-else class="aktiv" :class="{ 'aktiv--nie': !zuletztVon(s.id) }">
+                  <span class="aktiv__punkt" :class="onlineVon(s.id) ? 'aktiv__punkt--online' : 'aktiv__punkt--weg'" aria-hidden="true" />
+                  {{ zuletztText(zuletztVon(s.id), jetzt) }}
+                  <span v-if="onlineVon(s.id)" class="unsichtbar">(gerade online)</span>
                 </span>
               </td>
               <td>
-                <button type="button" class="coins" :title="`Coins und Verlauf von ${anzeigename(s)}`" :aria-label="`${fehlt.coins ? 'Unbekannte Anzahl' : coinsVon(s.id)} Coins, Verlauf von ${anzeigename(s)} öffnen`" @click="oeffne('coins', s)">
+                <span v-if="fehlt.status" class="leise">–</span>
+                <span v-else-if="statusVon(s.id).ohneStern.length || statusVon(s.id).inaktivTage" class="pillen">
+                  <button v-if="statusVon(s.id).ohneStern.length" type="button" class="pille pille--rot" @click="oeffne('status', s)">{{ statusVon(s.id).ohneStern[0]!.runden }} Runden ohne Stern</button>
+                  <button v-if="statusVon(s.id).inaktivTage" type="button" class="pille pille--orange" @click="oeffne('status', s)">Inaktiv seit {{ statusVon(s.id).inaktivTage }} Tagen</button>
+                </span>
+                <span v-else class="leise">–</span>
+              </td>
+              <td>
+                <button type="button" class="coins" :title="`Coins-Verlauf von ${anzeigename(s)}`" :aria-label="`${fehlt.coins ? 'Unbekannte Anzahl' : coinsVon(s.id)} Coins, Verlauf von ${anzeigename(s)} öffnen`" @click="oeffne('coins', s)">
                   <AppMuenze />
                   {{ fehlt.coins ? '–' : coinsVon(s.id).toLocaleString('de-CH') }}
                 </button>
               </td>
-            <td class="coinsgeben">
-              <form class="coinsgeben__zeile" :class="{ 'coinsgeben__zeile--sichtbar': (eingaben[s.id] ?? '').trim() || coinsFehler[s.id] || coinsGegeben[s.id] !== undefined }" novalidate @submit.prevent="coinsGeben(s)">
-                <input
-                  v-model="eingaben[s.id]"
-                  class="coinsgeben__feld"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="off"
-                  placeholder="z. B. 50"
-                  :aria-label="`Coins für ${anzeigename(s)}: Zahl eintippen, mit Minus abziehen`"
-                  :aria-invalid="coinsFehler[s.id] ? 'true' : undefined"
-                  @input="coinsGetippt(s.id)"
-                />
-                <AppButton text="Geben" typ="submit" groesse="klein" variante="sekundaer" :gesperrt="coinsLaeuft === s.id || !(eingaben[s.id] ?? '').trim()" />
-              </form>
-              <p v-if="coinsFehler[s.id]" class="coinsgeben__meldung coinsgeben__meldung--fehler" role="alert">{{ coinsFehler[s.id] }}</p>
-              <p v-else-if="coinsGegeben[s.id] !== undefined" class="coinsgeben__meldung" role="status">{{ vorzeichen(coinsGegeben[s.id]!) }} Coins</p>
-            </td>
+              <td class="coinsgeben">
+                <button type="button" class="plusknopf" :title="`${anzeigename(s)} Coins geben`" :aria-label="`${anzeigename(s)} Coins geben`" @click="oeffne('geben', s)">
+                  <AppIcon name="plus" :size="18" />
+                </button>
+                <span v-if="coinsGegeben[s.id] !== undefined" class="coinsgeben__meldung" role="status">{{ vorzeichen(coinsGegeben[s.id]!) }}</span>
+              </td>
               <td>
                 <span class="aktionen">
                   <AppMenue :punkte="MENUE" :label="`Weitere Aktionen für ${anzeigename(s)}`" @waehle="oeffne($event as Art, s)" />
@@ -596,20 +693,20 @@ const MENUE: MenuePunkt[] = [
               </td>
             </tr>
             <tr v-if="angezeigt.length === 0">
-              <td colspan="8" class="leise">Kein Kind gefunden.</td>
+              <td :colspan="spaltenZahl" class="leise">Niemand gefunden.</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <div v-if="markiert.length" class="markiert-leiste" role="status">
-        <strong>{{ markiert.length === 1 ? '1 Kind ausgewählt' : `${markiert.length} Kinder ausgewählt` }}</strong>
+        <strong>{{ `${markiert.length} Schüler ausgewählt` }}</strong>
         <AppButton text="Coins geben" @click="oeffneViele(markiert)" />
         <AppButton text="Auswahl aufheben" variante="sekundaer" @click="markiert = []" />
       </div>
     </template>
 
-    <AppModal v-model:offen="fensterOffen" :titel="fensterTitel">
+    <AppModal v-model:offen="fensterOffen" :titel="fensterTitel" :breite="art === 'status' ? 'breit' : 'normal'">
       <!-- Neues Kind -->
       <form v-if="art === 'neu'" ref="formular" class="fenster" novalidate @submit.prevent="hinzufuegen">
         <p v-if="zuletzt" class="erfolg" role="status">
@@ -634,8 +731,8 @@ const MENUE: MenuePunkt[] = [
         <p v-if="doppelt" class="warnung" role="status">
           <AppIcon name="warnung" :size="18" />
           <span>
-            «{{ vorschau }}» gibt es in dieser Klasse schon. Damit man die Kinder unterscheiden kann, darfst du beim
-            Nachnamen bis zu 3 Buchstaben eingeben (zum Beispiel «Pi»). Lässt du es so, bekommt das Kind einen
+            «{{ vorschau }}» gibt es in dieser Klasse schon. Damit man sie unterscheiden kann, darfst du beim
+            Nachnamen bis zu 3 Buchstaben eingeben (zum Beispiel «Pi»). Lässt du es so, bekommt der Schüler einen
             Benutzernamen mit einer Zahl (zum Beispiel simon.p2).
           </span>
         </p>
@@ -650,7 +747,11 @@ const MENUE: MenuePunkt[] = [
       </form>
 
       <!-- Mehrere Kinder auf einmal -->
-      <form v-else-if="art === 'mehrere'" class="fenster" novalidate @submit.prevent="mehrereHinzufuegen">
+      <form v-else-if="art === 'mehrere' || art === 'import'" class="fenster" novalidate @submit.prevent="mehrereHinzufuegen">
+        <label v-if="art === 'import'" class="datei">
+          <span>Datei wählen (CSV oder Textdatei). In Excel: «Speichern unter» → «CSV».</span>
+          <input type="file" accept=".csv,.txt,text/csv,text/plain" @change="dateiLesen" />
+        </label>
         <p v-if="mehrereErgebnis" class="erfolg" role="status">
           <AppIcon name="haken" :size="18" />
           <span>
@@ -674,7 +775,7 @@ const MENUE: MenuePunkt[] = [
             <template v-if="g.fehler"><strong>{{ g.zeile }}</strong>: {{ g.fehler }}</template>
             <template v-else>
               <strong>{{ g.vorname }}</strong>, Nachname beginnt mit «{{ g.initial }}»
-              <span v-if="schonDa[i]" class="leise klein"> · gleicher Name wie ein anderes Kind, bekommt eine Zahl im Benutzernamen</span>
+              <span v-if="schonDa[i]" class="leise klein"> · gleicher Name wie ein anderer Schüler, bekommt eine Zahl im Benutzernamen</span>
             </template>
           </li>
         </ul>
@@ -698,7 +799,7 @@ const MENUE: MenuePunkt[] = [
 
       <!-- Bestehende Kinder hinzufügen -->
       <div v-else-if="art === 'bestehende'" class="fenster">
-        <p class="leise">Diese Kinder sind schon in einer deiner anderen Klassen.</p>
+        <p class="leise">Diese Schüler sind schon in einer deiner anderen Klassen.</p>
         <AppInput
           v-model="suche"
           label="Suchen"
@@ -706,7 +807,7 @@ const MENUE: MenuePunkt[] = [
           platzhalter="Name, Benutzername oder Klasse"
           hinweis="Zum Beispiel «simon» oder «lena 5a»"
         />
-        <p v-if="gefundeneKinder.length === 0" class="leise">Kein Kind gefunden.</p>
+        <p v-if="gefundeneKinder.length === 0" class="leise">Niemand gefunden.</p>
         <ul v-else class="auswahl">
           <li v-for="k in gefundeneKinder" :key="k.id">
             <label class="auswahl__punkt">
@@ -740,7 +841,7 @@ const MENUE: MenuePunkt[] = [
             <span class="mono">{{ neuesPasswort }}</span>
             <KopierKnopf :text="neuesPasswort" :label="`Passwort von ${anzeigename(kind)} kopieren`" />
           </p>
-          <p class="leise klein">Es steht auch in der Liste, bis das Kind es selbst ändert.</p>
+          <p class="leise klein">Es steht auch in der Liste, bis der Schüler es selbst ändert.</p>
           <div class="knoepfe">
             <AppButton text="Fertig" @click="fensterOffen = false" />
           </div>
@@ -778,7 +879,7 @@ const MENUE: MenuePunkt[] = [
         </ul>
         <p v-if="auswahl.length === 0" class="warnung" role="status">
           <AppIcon name="warnung" :size="18" />
-          <span>Das Kind ist dann in keiner Klasse. Es bleibt aber gespeichert und kann später wieder hinzugefügt werden.</span>
+          <span>Der Schüler ist dann in keiner Klasse. Es bleibt aber gespeichert und kann später wieder hinzugefügt werden.</span>
         </p>
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
@@ -790,6 +891,65 @@ const MENUE: MenuePunkt[] = [
         </div>
       </div>
 
+      <!-- Name bearbeiten -->
+      <form v-else-if="art === 'name' && kind" class="fenster" novalidate @submit.prevent="nameSpeichern">
+        <div class="zeile">
+          <AppInput v-model="vorname" label="Vorname" autocomplete="off" pflicht :fehler="vornameMeldung" />
+          <AppInput v-model="initial" label="Nachname (1 bis 3 Buchstaben)" autocomplete="off" pflicht :fehler="versucht ? (initialFehler(initial, true) ?? undefined) : undefined" />
+        </div>
+        <p class="leise klein">Der Benutzername zum Anmelden bleibt <span class="mono">{{ kind.benutzername }}</span>.</p>
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+        <div class="knoepfe">
+          <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
+          <AppButton :text="laeuft ? 'Einen Moment …' : 'Speichern'" typ="submit" :gesperrt="laeuft" />
+        </div>
+      </form>
+
+      <!-- Wobei braucht jemand Hilfe? -->
+      <div v-else-if="art === 'status' && kind" class="fenster">
+        <ul v-if="statusVon(kind.id).ohneStern.length" class="verlauf">
+          <li v-for="t in statusVon(kind.id).ohneStern" :key="t.thema">
+            <span>{{ themaName(t.thema) }}</span>
+            <strong class="minus">{{ t.runden }} Runden ohne Stern</strong>
+          </li>
+        </ul>
+        <p v-if="statusVon(kind.id).inaktivTage" class="warnung">
+          <AppIcon name="uhr" :size="18" />
+          <span>Seit {{ statusVon(kind.id).inaktivTage }} Tagen nicht mehr aktiv.</span>
+        </p>
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+        <p v-if="statusAufgaben === null" class="leise">Aufgaben werden geladen …</p>
+        <HubAufgabenListe v-else :eintraege="statusAufgaben" />
+        <RouterLink :to="`/lehrperson/klasse/${klasse.id}/kind/${kind.id}`" class="alles-link" @click="merken(kind.id)">
+          Zur Seite von {{ anzeigename(kind) }}
+          <AppIcon name="pfeil-rechts" :size="16" />
+        </RouterLink>
+      </div>
+
+      <!-- Coins geben -->
+      <div v-else-if="art === 'geben' && kind" class="fenster">
+        <div class="schnell">
+          <AppButton v-for="n in SCHNELL" :key="n" :text="`+${n}`" variante="sekundaer" :gesperrt="laeuft" @click="coinsGeben(n)" />
+        </div>
+        <form novalidate @submit.prevent="coinsGeben(coinsBetrag(betrag))">
+          <AppInput v-model="betrag" label="Anderer Betrag" hinweis="Mit Minus abziehen, zum Beispiel -20" autocomplete="off" />
+          <div class="knoepfe">
+            <AppButton text="Abbrechen" variante="sekundaer" @click="fensterOffen = false" />
+            <AppButton :text="laeuft ? 'Einen Moment …' : 'Geben'" typ="submit" :gesperrt="laeuft || !betrag.trim()" />
+          </div>
+        </form>
+        <p v-if="fehler" class="meldung" role="alert">
+          <AppIcon name="warnung" :size="18" />
+          {{ fehler }}
+        </p>
+      </div>
+
       <!-- Coins eines Kindes: Kontostand und Verlauf -->
       <div v-else-if="art === 'coins' && kind" class="fenster">
         <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ fehlt.coins ? '–' : coinsVon(kind.id).toLocaleString('de-CH') }}</strong> Coins</p>
@@ -797,20 +957,16 @@ const MENUE: MenuePunkt[] = [
           <AppIcon name="warnung" :size="18" />
           {{ fehler }}
         </p>
-        <h3 class="verlauf__titel">Verlauf</h3>
         <p v-if="verlauf === null" class="leise">Wird geladen …</p>
         <p v-else-if="verlauf.length === 0" class="leise">Noch keine Buchungen.</p>
         <ul v-else class="verlauf">
-          <li v-for="(b, i) in verlauf" :key="i">
+          <li v-for="(b, i) in ganzerVerlauf ? verlauf : verlauf.slice(0, 3)" :key="i">
             <span>{{ buchungText(b) }}<small class="leise">{{ vorTagenText(b.zeit) }}</small></span>
             <strong :class="b.betrag >= 0 ? 'plus' : 'minus'">{{ b.betrag >= 0 ? '+' : '−' }}{{ Math.abs(b.betrag).toLocaleString('de-CH') }}</strong>
           </li>
         </ul>
-        <RouterLink :to="`/lehrperson/klasse/${klasse.id}/kind/${kind.id}?reiter=verlauf`" class="alles-link">
-          Alles von {{ anzeigename(kind) }} ansehen
-          <AppIcon name="pfeil-rechts" :size="16" />
-        </RouterLink>
         <div class="knoepfe">
+          <AppButton v-if="!ganzerVerlauf && (verlauf?.length ?? 0) > 3" text="Ganzer Verlauf ansehen" variante="sekundaer" @click="ganzerVerlauf = true" />
           <AppButton text="Schliessen" variante="sekundaer" @click="fensterOffen = false" />
         </div>
       </div>
@@ -818,13 +974,13 @@ const MENUE: MenuePunkt[] = [
       <!-- Coins an mehrere Kinder -->
       <div v-else-if="art === 'viele'" class="fenster">
         <template v-if="gegeben !== null">
-          <p>{{ gegeben > 0 ? `Jedes Kind hat ${gegeben.toLocaleString('de-CH')} Coins bekommen.` : `Jedem Kind wurden ${(-gegeben).toLocaleString('de-CH')} Coins abgezogen.` }}</p>
+          <p>{{ gegeben > 0 ? `Jeder Schüler hat ${gegeben.toLocaleString('de-CH')} Coins bekommen.` : `Jedem Schüler wurden ${(-gegeben).toLocaleString('de-CH')} Coins abgezogen.` }}</p>
           <div class="knoepfe">
             <AppButton text="Fertig" @click="fensterOffen = false" />
           </div>
         </template>
         <form v-else novalidate @submit.prevent="vieleSpeichern">
-          <AppInput v-model="betrag" label="Wie viele Coins pro Kind?" hinweis="Mit Minus abziehen, zum Beispiel -20" pflicht />
+          <AppInput v-model="betrag" label="Wie viele Coins pro Schüler?" hinweis="Mit Minus abziehen, zum Beispiel -20" pflicht />
           <p v-if="fehler" class="meldung" role="alert">
             <AppIcon name="warnung" :size="18" />
             {{ fehler }}
@@ -844,7 +1000,7 @@ const MENUE: MenuePunkt[] = [
         <p v-if="andereKlassenDesKindes.length" class="warnung" role="status">
           <AppIcon name="warnung" :size="18" />
           <span>
-            Das Kind ist auch in {{ klassenNamen(andereKlassenDesKindes) }} und wird dort ebenfalls gelöscht. Soll es nur
+            Der Schüler ist auch in {{ klassenNamen(andereKlassenDesKindes) }} und wird dort ebenfalls gelöscht. Soll es nur
             diese Klasse verlassen, nutze stattdessen «Klassen ändern».
           </span>
         </p>
@@ -918,15 +1074,6 @@ const MENUE: MenuePunkt[] = [
   border-radius: var(--radius);
   background: var(--farbe-akzent-sanft);
   color: var(--farbe-akzent);
-}
-
-.zahlkarte__zeichen--muenze {
-  background: var(--farbe-muenze-sanft);
-}
-
-.zahlkarte__zeichen--warn {
-  background: var(--farbe-warn-sanft);
-  color: var(--farbe-warn);
 }
 
 .zahlkarte strong {
@@ -1201,17 +1348,13 @@ const MENUE: MenuePunkt[] = [
   border-radius: var(--radius-rund);
 }
 
-.aktiv__punkt--frisch {
+.aktiv__punkt--online {
   background: var(--farbe-ok);
 }
 
-.aktiv__punkt--alt {
-  background: var(--farbe-warn);
-}
-
-.aktiv__punkt--nie {
+.aktiv__punkt--weg {
   background: var(--farbe-text-leise);
-  opacity: 0.4;
+  opacity: 0.25;
 }
 
 .aktionen {
@@ -1339,55 +1482,89 @@ const MENUE: MenuePunkt[] = [
   color: var(--farbe-fehler);
 }
 
-.coinsgeben__zeile {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-2);
-}
-
-/* Ruhige Liste: das Feld zum Coins-Geben erscheint erst, wenn man mit der Maus über die Zeile fährt
-   (oder mit der Tastatur hineinspringt). Auf Tablets und Handys ist es immer sichtbar. */
-@media (hover: hover) {
-  .coinsgeben__zeile {
-    opacity: 0;
-    transition: opacity var(--dauer-mittel) ease;
-  }
-  .tabelle tbody tr:hover .coinsgeben__zeile,
-  .coinsgeben__zeile:focus-within,
-  .coinsgeben__zeile--sichtbar {
-    opacity: 1;
-  }
-}
-
 .aktiv--nie {
   color: var(--farbe-text-leise);
 }
 
-.coinsgeben__feld {
-  width: var(--coins-feld-breite);
-  min-height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-seite);
-  color: var(--farbe-text);
-  font: inherit;
-  font-size: var(--text-normal);
+.coinsgeben {
+  width: 6rem;
 }
 
-.coinsgeben__feld:focus-visible {
+.plusknopf {
+  display: inline-grid;
+  place-items: center;
+  width: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  margin-right: var(--abstand-2);
+  border: var(--linie-duenn) solid var(--farbe-ok);
+  border-radius: var(--radius-rund);
+  background: transparent;
+  color: var(--farbe-ok);
+  cursor: pointer;
+}
+
+.plusknopf:hover {
+  background: var(--farbe-zeile-hover);
+}
+
+.plusknopf:focus-visible,
+.pille:focus-visible {
   outline: var(--fokus-rahmen);
   outline-offset: var(--fokus-abstand);
 }
 
 .coinsgeben__meldung {
-  margin: var(--abstand-1) 0 0;
+  color: var(--farbe-ok);
+  font-size: var(--text-klein);
+  font-variant-numeric: tabular-nums;
+}
+
+.pillen {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--abstand-1);
+}
+
+.pille {
+  padding: var(--abstand-1) var(--abstand-3);
+  border: var(--linie-duenn) solid transparent;
+  border-radius: var(--radius-rund);
+  font: inherit;
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
+}
+
+.pille--rot {
+  background: var(--farbe-fehler-sanft);
+  color: var(--farbe-fehler);
+}
+
+.pille--orange {
+  background: var(--farbe-warn-sanft);
+  color: var(--farbe-warn);
+}
+
+.pille:hover {
+  border-color: currentColor;
+}
+
+.schnell {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--abstand-2);
+}
+
+.datei {
+  display: flex;
+  flex-direction: column;
+  gap: var(--abstand-2);
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
 }
 
-.coinsgeben__meldung--fehler {
-  color: var(--farbe-fehler);
+.tabelle tbody tr.zeile--zurueck {
+  background: var(--farbe-akzent-sanft);
 }
 
 .zeile {

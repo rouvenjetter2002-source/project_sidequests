@@ -38,8 +38,8 @@ watch(
 
 const vorlagen = computed(() => nachVorlagen(eintraege.value))
 const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
-const name = (id: string) => namen.value.get(id) ?? 'Kind'
-const kinderText = (n: number) => (n === 1 ? '1 Kind' : `${n} Kinder`)
+const name = (id: string) => namen.value.get(id) ?? 'Schüler'
+const kinderText = (n: number) => (`${n} Schüler`)
 
 const offen = ref<ProtokollEintrag | null>(null)
 const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { if (!v) offen.value = null } })
@@ -49,7 +49,7 @@ const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { i
   <div class="reiter-aufgaben">
     <p v-if="fehler" class="schlecht" role="alert">{{ fehler }}</p>
     <p v-else-if="laedt" class="leise">Wird geladen …</p>
-    <AppLeer v-else-if="!vorlagen.length" icon="haken" titel="Noch keine Aufgaben" text="Hier erscheinen Aufgaben, die Kinder nicht auf Anhieb lösen konnten. Gespeichert wird seit dem Einbau dieser Funktion." />
+    <AppLeer v-else-if="!vorlagen.length" icon="haken" titel="Noch keine Aufgaben" text="Hier erscheinen Aufgaben, die Schüler nicht auf Anhieb lösen konnten. Gespeichert wird seit dem Einbau dieser Funktion." />
     <template v-else>
       <h2>Das konnten viele nicht lösen</h2>
       <section v-for="v in vorlagen" :key="v.vorlage" class="karte">

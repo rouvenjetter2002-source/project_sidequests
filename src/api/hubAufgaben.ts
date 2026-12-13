@@ -10,16 +10,16 @@ import type { IconName } from '../icons/icons'
 /** Alle Aufgabenarten des Editors. «fertig: false» = kommt bald (im Fenster grau). */
 export const AUFGABENARTEN = [
   { id: 'auswahl', name: 'Auswahl', text: 'Eine von mehreren Antworten ist richtig.', icon: 'art-auswahl', fertig: true },
-  { id: 'stimmt', name: 'Stimmt / Stimmt nicht', text: 'Die Kinder entscheiden, ob eine Aussage stimmt.', icon: 'art-stimmt', fertig: true },
-  { id: 'zahl', name: 'Zahl eingeben', text: 'Die Kinder tippen eine Zahl ein.', icon: 'art-zahl', fertig: true },
-  { id: 'wort', name: 'Wort eingeben', text: 'Die Kinder tippen ein Wort ein.', icon: 'art-wort', fertig: true },
+  { id: 'stimmt', name: 'Stimmt / Stimmt nicht', text: 'Die Schüler entscheiden, ob eine Aussage stimmt.', icon: 'art-stimmt', fertig: true },
+  { id: 'zahl', name: 'Zahl eingeben', text: 'Die Schüler tippen eine Zahl ein.', icon: 'art-zahl', fertig: true },
+  { id: 'wort', name: 'Wort eingeben', text: 'Die Schüler tippen ein Wort ein.', icon: 'art-wort', fertig: true },
   { id: 'mehrfach', name: 'Mehrfachauswahl', text: 'Mehrere Antworten können richtig sein.', icon: 'art-mehrfach', fertig: true },
-  { id: 'luecken', name: 'Lückentext', text: 'Die Kinder füllen Lücken in einem Text.', icon: 'art-luecken', fertig: true },
-  { id: 'verbinden', name: 'Verbinden', text: 'Die Kinder verbinden, was zusammengehört.', icon: 'art-verbinden', fertig: true },
-  { id: 'reihenfolge', name: 'Reihenfolge', text: 'Die Kinder bringen Dinge in die richtige Reihenfolge.', icon: 'art-reihenfolge', fertig: true },
-  { id: 'gruppen', name: 'In Gruppen sortieren', text: 'Die Kinder ordnen Dinge den richtigen Gruppen zu.', icon: 'art-gruppen', fertig: true },
-  { id: 'bildstelle', name: 'Stelle im Bild', text: 'Die Kinder tippen auf die richtige Stelle in einem Bild.', icon: 'art-bildstelle', fertig: true },
-  { id: 'zahlenstrahl', name: 'Zahlenstrahl', text: 'Die Kinder setzen eine Zahl auf den Zahlenstrahl.', icon: 'art-zahlenstrahl', fertig: true },
+  { id: 'luecken', name: 'Lückentext', text: 'Die Schüler füllen Lücken in einem Text.', icon: 'art-luecken', fertig: true },
+  { id: 'verbinden', name: 'Verbinden', text: 'Die Schüler verbinden, was zusammengehört.', icon: 'art-verbinden', fertig: true },
+  { id: 'reihenfolge', name: 'Reihenfolge', text: 'Die Schüler bringen Dinge in die richtige Reihenfolge.', icon: 'art-reihenfolge', fertig: true },
+  { id: 'gruppen', name: 'In Gruppen sortieren', text: 'Die Schüler ordnen Dinge den richtigen Gruppen zu.', icon: 'art-gruppen', fertig: true },
+  { id: 'bildstelle', name: 'Stelle im Bild', text: 'Die Schüler tippen auf die richtige Stelle in einem Bild.', icon: 'art-bildstelle', fertig: true },
+  { id: 'zahlenstrahl', name: 'Zahlenstrahl', text: 'Die Schüler setzen eine Zahl auf den Zahlenstrahl.', icon: 'art-zahlenstrahl', fertig: true },
 ] as const satisfies readonly { id: string; name: string; text: string; icon: IconName; fertig: boolean }[]
 
 export type AufgabenArtId = (typeof AUFGABENARTEN)[number]['id']
@@ -205,7 +205,7 @@ export function entwurfFehler(e: AufgabenEntwurf): EntwurfFehler {
   else if (e.hinweise.some((h) => sauber(h).length > HINWEIS_MAX)) f.hinweise = `Ein Hinweis hat mehr als ${HINWEIS_MAX} Zeichen.`
 
   const erklaerung = sauber(e.erklaerung)
-  if (!erklaerung) f.erklaerung = 'Bitte schreibe eine Erklärung. Sie erscheint, wenn ein Kind falsch antwortet.'
+  if (!erklaerung) f.erklaerung = 'Bitte schreibe eine Erklärung. Sie erscheint, wenn ein Schüler falsch antwortet.'
   else if (erklaerung.length > ERKLAERUNG_MAX) f.erklaerung = `Die Erklärung darf höchstens ${ERKLAERUNG_MAX} Zeichen haben.`
 
   const bild = e.bild ? bildAltFehler(e.bild.alt) : e.art === 'bildstelle' ? 'Für diese Art braucht es ein Bild.' : undefined

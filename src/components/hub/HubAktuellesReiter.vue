@@ -188,7 +188,7 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
     <p v-else-if="laedt" class="leise">Aktuelles wird geladen …</p>
 
     <template v-else>
-      <p class="leise einleitung">Das sehen die Kinder von {{ klasse.name }} auf ihrer Startseite unter «Aktuelles».</p>
+      <p class="leise einleitung">Das sehen die Schüler von {{ klasse.name }} auf ihrer Startseite unter «Aktuelles».</p>
       <p v-if="fehler" class="meldung" role="alert">
         <AppIcon name="warnung" :size="18" />
         {{ fehler }}
@@ -218,7 +218,7 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
             <div class="eintrag__inhalt">
               <p class="eintrag__kopf">
                 <strong>{{ t.datum ? terminDatumText(t.datum) : '' }}</strong>
-                <span class="leise">{{ t.datum ? (vorbei(t) ? `vorbei, Kinder sehen ihn nicht mehr (${terminAbstandText(t.datum)})` : terminAbstandText(t.datum)) : '' }}</span>
+                <span class="leise">{{ t.datum ? (vorbei(t) ? `vorbei, Schüler sehen ihn nicht mehr (${terminAbstandText(t.datum)})` : terminAbstandText(t.datum)) : '' }}</span>
                 <span v-if="t.fachName && t.fachFarbe" class="fach" :style="{ '--fach-farbe': farbPunkt(t.fachFarbe) }">{{ t.fachName }}</span>
               </p>
               <p class="eintrag__text">{{ t.text }}</p>
@@ -254,7 +254,7 @@ const zaehler = (text: string) => `${[...text].length} von ${AKTUELLES_TEXT_MAX}
 
         <p v-if="mitteilungen.length === 0" class="leise">Noch keine Mitteilung.</p>
         <template v-else>
-          <p class="leise klein">Die Kinder sehen die 5 neuesten.</p>
+          <p class="leise klein">Die Schüler sehen die 5 neuesten.</p>
           <ul class="liste">
             <li v-for="m in mitteilungen" :key="m.id" class="eintrag">
               <div class="eintrag__inhalt">

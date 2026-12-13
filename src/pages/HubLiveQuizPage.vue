@@ -409,7 +409,7 @@ watch(
       <h1>Live-Quiz</h1>
 
       <p v-if="ladeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ ladeFehler }}</p>
-      <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Kindern.</p>
+      <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Schülern.</p>
 
       <form v-else class="formular" @submit.prevent="starten">
         <ol class="schritte" aria-label="Schritte">
@@ -541,7 +541,7 @@ watch(
           <header v-if="stand.status !== 'frage' && !(stand.status === 'auswertung' && phase === 'antworten')" class="tafel-voll__kopf">
             <span class="tafel-voll__thema">{{ stand.thema }}</span>
             <span v-if="stand.status !== 'lobby' && stand.status !== 'ende'" class="tafel-voll__nr">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
-            <span v-else-if="stand.status === 'lobby'" class="tafel-voll__nr">Warte, bis alle Kinder dabei sind</span>
+            <span v-else-if="stand.status === 'lobby'" class="tafel-voll__nr">Warte, bis alle Schüler dabei sind</span>
           </header>
 
           <p v-if="abfrageFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> Verbindung: {{ abfrageFehler }}</p>
@@ -559,8 +559,8 @@ watch(
               <li><span>2</span>Tippe auf «Live-Quiz: Mitmachen».</li>
             </ol>
           </div>
-          <p class="lobby__zahl"><span>{{ rangliste.length }}</span> {{ rangliste.length === 1 ? 'Kind ist' : 'Kinder sind' }} dabei</p>
-          <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Kinder, die dabei sind">
+          <p class="lobby__zahl"><span>{{ rangliste.length }}</span> {{ rangliste.length === 1 ? 'Schüler ist' : 'Schüler sind' }} dabei</p>
+          <TransitionGroup tag="ul" name="kind" class="kinder" data-thema="schueler" aria-label="Schüler, die dabei sind">
             <QuizKindKachel v-for="t in rangliste" :key="t.id" :name="t.name" :ausruestung="t.ausruestung" :stand="t.stand" />
           </TransitionGroup>
           <p class="leise">{{ stand.anzahl }} Fragen, {{ stand.sekunden }} Sekunden pro Frage</p>

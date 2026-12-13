@@ -316,7 +316,7 @@ async function importieren(ereignis: Event) {
         </p>
         <AppAufklapp :titel="`Farbe von ${gezeigt.name} ändern`" :ebene="2">
           <div class="farbblock">
-            <p class="leise">Diese Farbe sehen deine Schüler. Jedes Kind kann sie bei sich selbst nochmals ändern.</p>
+            <p class="leise">Diese Farbe sehen deine Schüler. Jeder Schüler kann sie bei sich selbst nochmals ändern.</p>
             <FarbWaehler v-model="grundFarbeHex" :label="`Farbe von ${gezeigt.name}`" class="kurs-farbwahl" />
             <p v-if="grundFarbeFehler" class="meldung" role="alert">
               <AppIcon name="warnung" :size="18" />
@@ -337,7 +337,7 @@ async function importieren(ereignis: Event) {
 
     <AppModal v-model:offen="sichtbarOffen" :titel="sichtbarFuer?.titel ?? ''">
       <div v-if="sichtbarFuer" class="fenster-inhalt">
-        <p class="leise">Ausgeblendet ist es für die Kinder der Klasse ganz unsichtbar.</p>
+        <p class="leise">Ausgeblendet ist es für die Schüler der Klasse ganz unsichtbar.</p>
         <HubSichtbarkeit :key="`${sichtbarFuer.art}:${sichtbarFuer.objekt}`" :art="sichtbarFuer.art" :objekt="sichtbarFuer.objekt" />
         <div class="knoepfe">
           <AppButton text="Fertig" @click="sichtbarFuer = null" />

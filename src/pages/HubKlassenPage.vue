@@ -32,7 +32,7 @@ const laedt = ref(true)
 const ladeFehler = ref('')
 /** Pro Klasse: wer online und heute aktiv ist */
 const aktiv = ref(new Map<string, KlasseAktiv>())
-/** Alle Kinder der Lehrperson (für «Kinder ohne Klasse» und das Löschen einer Klasse) */
+/** Alle Kinder der Lehrperson (für «Schüler ohne Klasse» und das Löschen einer Klasse) */
 const alleKinder = ref<HubSchueler[]>([])
 
 async function laden() {
@@ -61,7 +61,7 @@ onMounted(() => {
 onBeforeUnmount(() => window.clearInterval(uhr))
 
 function schuelerText(anzahl: number): string {
-  return anzahl === 1 ? '1 Kind' : `${anzahl} Kinder`
+  return `${anzahl} Schüler`
 }
 
 /* ---------- Fenster: neue Klasse oder Klasse bearbeiten ---------- */
@@ -133,7 +133,7 @@ const auchInAnderer = computed(() => {
   const id = bearbeitet.value?.id
   return id ? alleKinder.value.filter((k) => k.klassen.length > 1 && k.klassen.includes(id)).length : 0
 })
-const kinderText = (n: number) => (n === 1 ? '1 Kind' : `${n} Kinder`)
+const kinderText = (n: number) => (`${n} Schüler`)
 
 async function loeschen() {
   if (!bearbeitet.value || laeuft.value) return
@@ -211,7 +211,7 @@ async function ohneLoeschen() {
       <div>
         <h1>Meine Klassen</h1>
         <p v-if="!laedt && !ladeFehler && klassen.length > 0" class="seitenkopf__info">
-          {{ klassen.length }} {{ klassen.length === 1 ? 'Klasse' : 'Klassen' }} · {{ kinderGesamt }} {{ kinderGesamt === 1 ? 'Kind' : 'Kinder' }}
+          {{ klassen.length }} {{ klassen.length === 1 ? 'Klasse' : 'Klassen' }} · {{ kinderGesamt }} Schüler
         </p>
       </div>
       <AppButton v-if="!laedt && !ladeFehler" text="Neue Klasse" icon="plus" @click="oeffneNeu" />
@@ -271,10 +271,10 @@ async function ohneLoeschen() {
     <!-- B) Kinder ohne Klasse -->
     <section v-if="!laedt && !ladeFehler && ohneKlasse.length > 0" class="ohne" aria-labelledby="ohne-titel">
       <div class="ohne__kopf">
-        <h2 id="ohne-titel">Kinder ohne Klasse ({{ ohneKlasse.length }})</h2>
+        <h2 id="ohne-titel">Schüler ohne Klasse ({{ ohneKlasse.length }})</h2>
         <AppButton text="Alle löschen" icon="papierkorb" variante="gefahr" groesse="klein" :gesperrt="!!ohneLaeuft" @click="fragOhneLoeschen(null)" />
       </div>
-      <p class="leise">Diese Kinder sind in keiner deiner Klassen mehr. Teile sie einer Klasse zu oder lösche sie.</p>
+      <p class="leise">Diese Schüler sind in keiner deiner Klassen mehr. Teile sie einer Klasse zu oder lösche sie.</p>
       <p v-if="ohneFehler" class="meldung" role="alert">
         <AppIcon name="warnung" :size="18" />
         {{ ohneFehler }}
@@ -291,7 +291,7 @@ async function ohneLoeschen() {
       </ul>
     </section>
 
-    <AppModal v-model:offen="ohneLoeschenOffen" :titel="ohneLoeschenKind ? `${anzeigename(ohneLoeschenKind)} löschen?` : 'Alle Kinder ohne Klasse löschen?'">
+    <AppModal v-model:offen="ohneLoeschenOffen" :titel="ohneLoeschenKind ? `${anzeigename(ohneLoeschenKind)} löschen?` : 'Alle Schüler ohne Klasse löschen?'">
       <div class="fenster-inhalt">
         <p v-if="ohneLoeschenKind">
           Möchtest du <strong>{{ anzeigename(ohneLoeschenKind) }}</strong> wirklich löschen? Das Konto und alle Fortschritte werden gelöscht. Das kann man nicht rückgängig machen.
@@ -320,15 +320,15 @@ async function ohneLoeschen() {
         <template v-if="nurInDieserKlasse.length > 0">
           <AppToggle
             v-model="kinderAuchLoeschen"
-            :label="`Die Kinder auch löschen (${kinderText(nurInDieserKlasse.length)})`"
-            hinweis="Ihre Konten und alle Fortschritte werden gelöscht. Sonst bleiben sie unter «Kinder ohne Klasse»."
+            :label="`Die Schüler auch löschen (${kinderText(nurInDieserKlasse.length)})`"
+            hinweis="Ihre Konten und alle Fortschritte werden gelöscht. Sonst bleiben sie unter «Schüler ohne Klasse»."
           />
           <p v-if="auchInAnderer > 0" class="leise">
             {{ kinderText(auchInAnderer) }} {{ auchInAnderer === 1 ? 'ist' : 'sind' }} noch in einer anderen Klasse und {{ auchInAnderer === 1 ? 'bleibt' : 'bleiben' }} bestehen.
           </p>
         </template>
         <p v-else-if="auchInAnderer > 0" class="leise">
-          Die Kinder dieser Klasse sind noch in einer anderen Klasse und bleiben bestehen.
+          Die Schüler dieser Klasse sind noch in einer anderen Klasse und bleiben bestehen.
         </p>
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
@@ -337,7 +337,7 @@ async function ohneLoeschen() {
         <div class="knoepfe">
           <AppButton text="Abbrechen" variante="sekundaer" @click="loeschenFragen = false" />
           <AppButton
-            :text="laeuft ? 'Einen Moment …' : kinderAuchLoeschen && nurInDieserKlasse.length > 0 ? 'Ja, Klasse und Kinder löschen' : 'Ja, löschen'"
+            :text="laeuft ? 'Einen Moment …' : kinderAuchLoeschen && nurInDieserKlasse.length > 0 ? 'Ja, Klasse und Schüler löschen' : 'Ja, löschen'"
             variante="gefahr"
             :gesperrt="laeuft"
             @click="loeschen"

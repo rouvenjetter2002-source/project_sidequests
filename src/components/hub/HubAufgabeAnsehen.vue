@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/* Eine gelöste Aufgabe so ansehen, wie das Kind sie gesehen hat: dieselbe Seite in einem verkleinerten Fenster */
+/* Eine gelöste Aufgabe so ansehen, wie der Schüler sie gesehen hat: dieselbe Seite in einem verkleinerten Fenster */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import CheckInFrageFeld from '../schueler/CheckInFrageFeld.vue'
@@ -15,7 +15,7 @@ const antwort = computed(() => String(props.eintrag.versuche[0]?.stand?.antwort 
 /* Was im Bild steht: ein Versuch des Kindes (zuerst der erste) oder die richtige Lösung */
 const zeigen = ref('0')
 const wahl = computed(() => [
-  ...props.eintrag.versuche.map((_, i) => ({ id: String(i), label: props.eintrag.versuche.length > 1 ? `${i + 1}. Versuch` : 'Antwort des Kindes' })),
+  ...props.eintrag.versuche.map((_, i) => ({ id: String(i), label: props.eintrag.versuche.length > 1 ? `${i + 1}. Versuch` : 'Antwort des Schülers' })),
   { id: 'loesung', label: 'Richtige Lösung' },
 ])
 
@@ -50,7 +50,7 @@ async function senden() {
   const aufgabe = await aufgabeMitBildern()
   const e = props.eintrag
   fenster.value?.contentWindow?.postMessage(
-    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: '', themaName: zeigen.value === 'loesung' ? 'Richtige Lösung' : 'Antwort des Kindes', farbe: 'mathe', stand: zeigen.value === 'loesung' ? loesungStand(aufgabe) : e.versuche[Number(zeigen.value)]?.stand, hinweise: e.hinweise })),
+    JSON.parse(JSON.stringify({ typ: 'sidequests-vorschau', aufgabe, fachName: '', themaName: zeigen.value === 'loesung' ? 'Richtige Lösung' : 'Antwort des Schülers', farbe: 'mathe', stand: zeigen.value === 'loesung' ? loesungStand(aufgabe) : e.versuche[Number(zeigen.value)]?.stand, hinweise: e.hinweise })),
     window.location.origin,
   )
 }
@@ -87,7 +87,7 @@ watch(zeigen, () => void senden())
         v-if="massstab > 0"
         ref="fenster"
         :src="adresse"
-        title="Die Aufgabe, wie das Kind sie gesehen hat"
+        title="Die Aufgabe, wie der Schüler sie gesehen hat"
         class="fenster"
         tabindex="-1"
         :style="{ width: `${BREITE}px`, height: `${HOEHE}px`, transform: `scale(${massstab})` }"

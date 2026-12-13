@@ -216,3 +216,48 @@ export async function hubKlassenSetzen(schuelerId: string, vorher: string[], nac
     if (error) throw new Error(datenbankMeldung(error))
   }
 }
+
+/** Eine Klassenliste aus einer Datei (CSV aus Excel oder Textdatei) in Zeilen «Nachname, Vorname» umwandeln */
+export function klassenlisteLesen(text: string): string {
+  const zeilen = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((z) => z.trim())
+  const kopf = (zeilen[0] ?? '').toLocaleLowerCase('de-CH')
+  const hatKopf = /(^|[;,\t"])\s*(vorname|nachname)\b/.test(kopf)
+  const trenner = kopf.includes(';') ? ';' : kopf.includes('\t') ? '\t' : hatKopf && kopf.includes(',') ? ',' : null
+  if (!trenner) return zeilen.slice(hatKopf ? 1 : 0).join('\n')
+  const teile = (z: string) => z.split(trenner).map((t) => t.trim().replace(/^"(.*)"$/, '$1').trim())
+  const titel = hatKopf ? teile(kopf) : []
+  const spalte = (name: string, sonst: number) => (titel.includes(name) ? titel.indexOf(name) : sonst)
+  const v = spalte('vorname', 0)
+  const n = spalte('nachname', spalte('name', 1))
+  return zeilen
+    .slice(hatKopf ? 1 : 0)
+    .map(teile)
+    .filter((t) => t[v] || t[n])
+    .map((t) => (t[n] ? `${t[n]}, ${t[v] ?? ''}` : (t[v] ?? '')))
+    .join('\n')
+}
+
+/** Vorname und Nachname (Buchstaben) ändern. Der Benutzername zum Anmelden bleibt. */
+export async function hubSchuelerUmbenennen(id: string, vorname: string, initial: string): Promise<void> {
+  const { error } = await supabase().rpc('hub_schueler_umbenennen', {
+    p_schueler: id,
+    p_vorname: vorname.trim().replace(/\s+/g, ' '),
+    p_initial: initialBereinigen(initial),
+  })
+  if (error) throw new Error(datenbankMeldung(error))
+}
+
+export const SORTIERUNGEN = ['name-auf', 'name-ab', 'aktiv-auf', 'aktiv-ab', 'status-auf', 'status-ab', 'coins-auf', 'coins-ab'] as const
+export type Sortierung = (typeof SORTIERUNGEN)[number]
+
+/** Die zuletzt gewählte Sortierung der Klasse */
+export async function hubSortierungLaden(klasseId: string): Promise<Sortierung> {
+  const { data } = await supabase().from('klassen').select('schueler_sortierung').eq('id', klasseId).maybeSingle()
+  const wert = (data as { schueler_sortierung?: string } | null)?.schueler_sortierung
+  return SORTIERUNGEN.find((s) => s === wert) ?? 'name-auf'
+}
+
+export async function hubSortierungSpeichern(klasseId: string, sortierung: Sortierung): Promise<void> {
+  const { error } = await supabase().from('klassen').update({ schueler_sortierung: sortierung }).eq('id', klasseId)
+  if (error) throw new Error(datenbankMeldung(error))
+}
