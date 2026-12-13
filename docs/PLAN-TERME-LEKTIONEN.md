@@ -7,7 +7,7 @@ Die Nummer in Klammern ist das Lernziel (Level.Nummer) in `src/api/lernziele.ts`
 - Muster und Folgen: Figurenreihen weiterbauen (1.1), Die Regel erklären (1.2), Mit einer Tabelle ordnen (1.3), Lineares und quadratisches Wachstum unterscheiden (1.5)
 - Variablen und Terme: Variablen verstehen (2.1), Terme lesen (2.2), Wörter und Terme (2.3), Zahlen einsetzen (2.4)
 - Von der Figur zum Term: Den Term finden (3.2), Weit entfernte Figuren (3.1), Quadratisch wachsende Folgen als Term (6.1, nur Einstieg)
-- Gleichwertige Terme: Eine Figur auf verschiedene Arten zählen (4.4), Gleichwertige Terme erkennen (4.1), Terme zusammenfassen (4.2)
+- Gleichwertige Terme: Gleichwertige Terme erkennen (4.1), Terme zusammenfassen (4.2)
 - Terme anwenden: Term nutzen und umkehren (3.3), Bild, Tabelle, Term, Graph (3.4), Terme in Sachsituationen (3.5)
 
 ## 2. Sek
