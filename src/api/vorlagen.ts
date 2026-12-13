@@ -8189,3 +8189,166 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   }
   return ergebnis
 }
+
+/** Mit dem Term rechnen (Lernziel tv-3-3): Mit dem Term «an+b» die Hölzchenzahl einer Figur ausrechnen (vorwärts)
+ *  und zu einer Hölzchenzahl die Figur finden (rückwärts: zuerst b abziehen, dann durch a teilen).
+ *  Leicht: Bild + Term im Text, vorwärts. Mittel: vorwärts ohne Bild, rückwärts (Eingabe), «Welche Rechnung findet n?» (Auswahl).
+ *  Schwer: rückwärts mit grossen Zahlen, «Ab welcher Figur mehr als …?», «Wann sind zwei Folgen gleich gross?», «Tim rechnet …» (Auswahl). */
+export function termRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const termText = (a: number, b: number) => `${a}n+${b}`
+  const wert = (a: number, b: number, n: number) => a * n + b
+  const mitRest: HoelzchenForm[] = ['quadrate', 'dreiecke', 'zickzack']
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => {
+    const f = mitRest[v % 3]
+    return {
+      ...hoelzchenErklaerung(f),
+      termRechnenMitmach: { form: f, figur: 5, frage: { form: mitRest[(v + 1) % 3], figur: 6 + (v % 3) } },
+    }
+  }
+  const eingabe = (id: string, schw: Schwierigkeit, frage: string, etikett: string, folge: Aufgabe['folge'] | undefined, w: number, fehler: { wert: number; text: string }[], weg: string, hinweise: string[], v: number) => {
+    ergebnis.push(schwerZahl({ id, vorlage: 'term-rechnen', schw, themaId, stufe, frage, etikett, ...(folge ? { folge } : {}), wert: w, fehler: fehler.filter((f) => f.wert > 0 && f.wert !== w), weg, hinweise, erklaerung: erklaerung(v) }))
+  }
+  const wahl = (id: string, schw: Schwierigkeit, frage: string, optionen: { text: string; feedback: string }[], hinweise: string[], v: number) => {
+    const gemischt = dreh(optionen, v % optionen.length)
+    ergebnis.push({
+      id, vorlage: 'term-rechnen', schwierigkeit: schw, themaId, stufe, frage, bild: null,
+      antworten: gemischt, richtig: gemischt.findIndex((x) => x === optionen[0]), mischen: false, hinweise, erklaerung: erklaerung(v),
+    })
+  }
+  const hinweisN = 'Welche Zahl ersetzt das n?'
+
+  /* leicht: Bild + Term im Text, vorwärts */
+  for (const form of mitRest) {
+    const a = hoelzchenZuwachs(form)
+    const b = hoelzchenStart(form)
+    for (let n = 6; n <= 13; n++) {
+      eingabe(`term-rechnen-leicht-${form}-${n}`, 1, `Die Folge hat den Term ${termText(a, b)}. Wie viele Hölzchen hat Figur ${n}?`, `Figur ${n}:`, { form, n: 0, zeige: [1, 2, 3], ohneGesucht: true }, wert(a, b, n), [
+        { wert: a * n, text: `Der Term hat noch das +${b}. Es gehört zu jeder Figur.` },
+        { wert: a * n + n, text: `Das n wird durch ${n} ersetzt. Das +${b} bleibt ${b}.` },
+        { wert: b * n + a, text: `Die Zahl vor dem n ist ${a}, nicht ${b}.` },
+      ], `${a} ⋅ ${n} + ${b} = ${wert(a, b, n)}.`, [hinweisN, `${a}n heisst ${a} ⋅ n. Setze ${n} für n ein.`, `Rechne zuerst ${a} ⋅ ${n}.`], n)
+    }
+  }
+
+  /* mittel 1: vorwärts ohne Bild, grössere Figuren */
+  let z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) for (const n of [11, 13, 15, 17, 19]) {
+    if (wert(a, b, n) > 99 || (z++ % 2 === 1)) continue
+    eingabe(`term-rechnen-mittel-vor-${a}-${b}-${n}`, 2, `Die Folge hat den Term ${termText(a, b)}. Wie viele Hölzchen hat Figur ${n}?`, `Figur ${n}:`, undefined, wert(a, b, n), [
+      { wert: a * n, text: `Der Term hat noch das +${b}. Es gehört zu jeder Figur.` },
+      { wert: a * n + n, text: `Das n wird durch ${n} ersetzt. Das +${b} bleibt ${b}.` },
+      { wert: a * (n + b), text: `Das +${b} kommt erst nach dem Mal. Es wird nicht mit ${n} malgenommen.` },
+    ], `${a} ⋅ ${n} + ${b} = ${wert(a, b, n)}.`, [hinweisN, `${a}n heisst ${a} ⋅ n. Setze ${n} für n ein. Rechne zuerst das Mal.`, `Rechne zuerst ${a} ⋅ ${n}.`], z)
+  }
+
+  /* mittel 2: rückwärts, Eingabe */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) for (const n of [7, 9, 12, 14]) {
+    const g = wert(a, b, n)
+    if (g > 99) continue
+    z++
+    eingabe(`term-rechnen-mittel-rueck-${a}-${b}-${n}`, 2, `Eine Figur hat ${g} Hölzchen. Der Term ist ${termText(a, b)}. Welche Figur ist das?`, 'Figur:', undefined, n, [
+      { wert: n + 1, text: `Figur ${n + 1} hätte ${wert(a, b, n + 1)} Hölzchen, nicht ${g}.` },
+      { wert: n - 1, text: `Figur ${n - 1} hätte ${wert(a, b, n - 1)} Hölzchen, nicht ${g}.` },
+      { wert: g - b, text: `${g - b} Hölzchen liegen in Blöcken zu ${a}. Gesucht ist die Zahl der Blöcke.` },
+      { wert: g - a, text: `Abgezogen wird das +${b}, nicht die Zahl vor dem n.` },
+    ], `${g} − ${b} = ${g - b}. ${g - b} : ${a} = ${n}.`, [
+      `Welche Hölzchen gehören nicht zu den Blöcken?`,
+      `Ziehe zuerst die ${b} einzelnen Hölzchen ab. Verteile den Rest auf Blöcke zu ${a}.`,
+      `Rechne zuerst ${g} − ${b}.`,
+    ], z)
+  }
+
+  /* mittel 3: Welche Rechnung findet n? */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) {
+    const n = 6 + ((a * 3 + b) % 6)
+    const g = wert(a, b, n)
+    z++
+    wahl(`term-rechnen-mittel-wahl-${a}-${b}`, 2, `Der Term ist ${termText(a, b)}, die Figur hat ${g} Hölzchen. Welche Rechnung findet n?`, [
+      { text: `(${g} − ${b}) : ${a}`, feedback: `Zuerst das +${b} abziehen, dann durch ${a} teilen.` },
+      { text: `${g} : ${a} − ${b}`, feedback: `Der Rest muss zuerst weg, bevor geteilt wird.` },
+      { text: `${g} − ${b} − ${a}`, feedback: `Die ${a} Hölzchen eines Blocks werden nicht abgezogen. Es wird geteilt.` },
+      { text: `(${g} + ${b}) : ${a}`, feedback: `Das +${b} wird abgezogen, nicht dazugezählt.` },
+      { text: `${g} ⋅ ${a} + ${b}`, feedback: `Das wäre der Weg vorwärts. Gesucht ist die Figur.` },
+    ], [
+      'Welche Hölzchen gehören nicht zu den Blöcken?',
+      'Der Rest wird zuerst abgezogen. Dann wird auf die Blöcke verteilt.',
+      `Prüfe bei jeder Rechnung: Wird zuerst das +${b} abgezogen?`,
+    ], z)
+  }
+
+  /* schwer 1: rückwärts, grosse Zahlen */
+  z = 0
+  for (const a of [3, 4, 5]) for (const b of [1, 2, 3]) for (const n of [17, 19, 21, 23]) {
+    const g = wert(a, b, n)
+    if (g > 99) continue
+    z++
+    eingabe(`term-rechnen-schwer-rueck-${a}-${b}-${n}`, 3, `Figur n hat ${g} Hölzchen. Der Term ist ${termText(a, b)}. Welche Figur ist das?`, 'Figur:', undefined, n, [
+      { wert: n + 1, text: `Figur ${n + 1} hätte ${wert(a, b, n + 1)} Hölzchen, nicht ${g}.` },
+      { wert: n - 1, text: `Figur ${n - 1} hätte ${wert(a, b, n - 1)} Hölzchen, nicht ${g}.` },
+      { wert: g - b, text: `${g - b} Hölzchen liegen in Blöcken zu ${a}. Gesucht ist die Zahl der Blöcke.` },
+    ], `${g} − ${b} = ${g - b}. ${g - b} : ${a} = ${n}.`, [
+      'Welche Hölzchen gehören nicht zu den Blöcken?',
+      `Ziehe zuerst die ${b} einzelnen Hölzchen ab. Verteile den Rest auf Blöcke zu ${a}.`,
+      `Rechne zuerst ${g} − ${b}.`,
+    ], z)
+  }
+
+  /* schwer 2: Ab welcher Figur mehr als …? */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) for (const grenze of [30, 50, 70]) {
+    const n = Math.floor((grenze - b) / a) + 1
+    if (wert(a, b, n) > 99) continue
+    z++
+    eingabe(`term-rechnen-schwer-grenze-${a}-${b}-${grenze}`, 3, `Ab welcher Figur hat die Folge ${termText(a, b)} mehr als ${grenze} Hölzchen?`, 'Figur:', undefined, n, [
+      { wert: n - 1, text: `Figur ${n - 1} hat ${wert(a, b, n - 1)} Hölzchen. Das sind nicht mehr als ${grenze}.` },
+    ], `Figur ${n - 1} hat ${wert(a, b, n - 1)} Hölzchen, Figur ${n} hat ${wert(a, b, n)}. Das ist die erste Figur mit mehr als ${grenze}.`, [
+      'Welche Figur hätte genau so viele Hölzchen wie die Grenze?',
+      `Rechne rückwärts: ${grenze} − ${b}, dann durch ${a}. Die gesuchte Figur kommt danach.`,
+      `Rechne zuerst ${grenze} − ${b}.`,
+    ], z)
+  }
+
+  /* schwer 3: Wann sind zwei Folgen gleich gross? */
+  z = 0
+  for (const a1 of [1, 2, 3]) for (const d of [1, 2]) for (const b2 of [1, 3]) for (const n of [4, 6, 8]) {
+    const a2 = a1 + d
+    const b1 = b2 + d * n
+    if (wert(a2, b2, n) > 99) continue
+    z++
+    const A = (m: number) => wert(a1, b1, m)
+    const B = (m: number) => wert(a2, b2, m)
+    eingabe(`term-rechnen-schwer-gleich-${a1}-${d}-${b2}-${n}`, 3, `Folge A hat ${termText(a1, b1)}, Folge B hat ${termText(a2, b2)}. Bei welcher Figur sind sie gleich gross?`, 'Figur:', undefined, n, [
+      { wert: n - 1, text: `Bei Figur ${n - 1} hat A ${A(n - 1)} und B ${B(n - 1)}. Sie sind noch nicht gleich.` },
+      { wert: n + 1, text: `Bei Figur ${n + 1} hat A ${A(n + 1)} und B ${B(n + 1)}. Sie sind nicht mehr gleich.` },
+      { wert: b1 - b2, text: `${b1 - b2} ist der Unterschied bei Figur 0. Gesucht ist die Nummer der Figur.` },
+    ], `Bei Figur ${n} hat A ${A(n)} und B ${B(n)}.`, [
+      'Wie gross ist der Unterschied von A und B bei einer ersten Figur?',
+      'Probiere Figuren aus. Wer ist vorn, wer holt auf? Bei welcher Figur ist der Unterschied weg?',
+      `Rechne für Figur ${Math.max(1, n - 2)} beide Terme aus.`,
+    ], z)
+  }
+
+  /* schwer 4: Tim rechnet */
+  z = 0
+  for (const a of [2, 3, 4, 5]) for (const b of [1, 2, 3]) {
+    const n = 8 + ((a + b * 2) % 7)
+    const g = wert(a, b, n)
+    const tim = Math.round(g / a) === n ? n + 1 : Math.round(g / a)
+    z++
+    wahl(`term-rechnen-schwer-tim-${a}-${b}`, 3, `Der Term ist ${termText(a, b)}, die Figur hat ${g} Hölzchen. Tim sagt: Figur ${tim}. Was stimmt?`, [
+      { text: `Nein, zuerst ${b} abziehen: Figur ${n}.`, feedback: `Probe: ${a} ⋅ ${n} + ${b} = ${g}.` },
+      { text: 'Ja, das stimmt.', feedback: `Figur ${tim} hätte ${wert(a, b, tim)} Hölzchen, nicht ${g}.` },
+      ...[n - 1, n + 2, n + 1, n - 2].filter((m) => m !== tim && m !== n && m > 0).slice(0, 2).map((m) => ({ text: `Nein, es ist Figur ${m}.`, feedback: `Figur ${m} hätte ${wert(a, b, m)} Hölzchen, nicht ${g}.` })),
+      { text: `Nein, es ist Figur ${g - b}.`, feedback: `${g - b} Hölzchen liegen in Blöcken zu ${a}. Gesucht ist die Zahl der Blöcke.` },
+    ], [
+      'Was hat Tim mit den Hölzchen gemacht, bevor er geteilt hat?',
+      'Prüfe Tims Figur: Setze seine Zahl für n in den Term ein.',
+      `Rechne ${a} ⋅ ${tim} + ${b}.`,
+    ], z)
+  }
+  return ergebnis
+}
