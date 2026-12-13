@@ -271,26 +271,40 @@ export async function hubPruefungsThemenLaden(klasseId: string): Promise<(Pruefu
   return (await Promise.all(gruppen)).flat()
 }
 
-/** Für das Kind: die sichtbaren Beiträge aller seiner Klassen */
-export async function kindAktuelles(): Promise<AktuellesFuerKind[]> {
-  const { data, error } = await supabase().rpc('hub_kind_beitraege')
-  if (error) throw new Error(meldung(error))
-  type KindZeile = Omit<Zeile, 'themen'> & { klasse: string; gesehen: boolean; bestaetigt: boolean; wahl: number | null; themen: PruefungsStand[] | null }
-  return (data as KindZeile[]).map((z) => ({
+type KindZeile = Omit<Zeile, 'themen'> & { klasse: string; gesehen: boolean; bestaetigt: boolean; wahl: number | null; themen: PruefungsStand[] | null }
+
+function zuKindBeitrag(z: KindZeile): AktuellesFuerKind {
+  return {
     id: z.id, art: z.art, text: z.text, datum: z.datum, fachName: z.fach_name, fachFarbe: z.fach_farbe, erstelltAm: z.erstellt_am,
     klasse: z.klasse, gesehen: z.gesehen, angeheftet: z.angeheftet === true, bestaetigen: z.bestaetigen === true, bestaetigt: z.bestaetigt,
     optionen: z.optionen ?? null, wahl: z.wahl, themen: z.themen?.map((t) => ({ ...t, max: themaMaxStufe(t.thema, t.max) })) ?? null,
-  }))
+  }
+}
+
+/* «Als Schüler ansehen»: die Beiträge kommen aus der Momentaufnahme, gespeichert wird nichts */
+let ansichtBeitraege: AktuellesFuerKind[] | null = null
+export function ansichtBeitraegeSetzen(zeilen: unknown[] | null) {
+  ansichtBeitraege = zeilen ? (zeilen as KindZeile[]).map(zuKindBeitrag) : null
+}
+
+/** Für das Kind: die sichtbaren Beiträge aller seiner Klassen */
+export async function kindAktuelles(): Promise<AktuellesFuerKind[]> {
+  if (ansichtBeitraege) return ansichtBeitraege
+  const { data, error } = await supabase().rpc('hub_kind_beitraege')
+  if (error) throw new Error(meldung(error))
+  return (data as KindZeile[]).map(zuKindBeitrag)
 }
 
 /** Bestätigen («gelesen») oder bei einer Umfrage wählen */
 export async function kindAntworten(eintragId: string, wahl: number | null = null): Promise<void> {
+  if (ansichtBeitraege) return
   const { error } = await supabase().rpc('hub_kind_antworten', { p_eintrag: eintragId, p_wahl: wahl })
   if (error) throw new Error(meldung(error))
 }
 
 /** Das Kind hat diese Einträge gesehen: die Datenbank merkt es sich für alle seine Geräte */
 export async function kindAktuellesGesehen(ids: string[]): Promise<void> {
+  if (ansichtBeitraege) return
   if (ids.length === 0) return
   const { error } = await supabase().rpc('hub_kind_aktuelles_gesehen', { p_ids: ids })
   if (error) throw new Error(meldung(error))

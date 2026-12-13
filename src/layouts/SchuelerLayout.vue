@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { liveStand } from '../composables/liveStand'
+import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
@@ -88,6 +89,18 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', messen)
 })
 
+/* «Als Schüler ansehen»: die Lehrperson sieht die Seiten dieses Schülers, gespeichert wird nichts */
+const ansichtGewuenscht = ref(schuelerAnsicht())
+const angesehen = ref<{ vorname: string; initial: string } | null>(null)
+const ansichtFehler = ref(false)
+/* Auch beim Schliessen oder Neuladen bleiben keine Daten des Schülers im Browser liegen */
+const beimVerlassen = () => ansichtAufraeumen()
+onMounted(() => window.addEventListener('pagehide', beimVerlassen))
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', beimVerlassen)
+  if (ansichtGewuenscht.value) ansichtVergessen()
+})
+
 const startRoh = ref<SchuelerStart | null>(null)
 /* In der Ansicht «Lehrperson» heisst die Person überall «Lehrperson» (statt dem Namen des Beispiel-Kinds) */
 const start = computed<SchuelerStart | null>({
@@ -100,7 +113,10 @@ const start = computed<SchuelerStart | null>({
     return roh
   },
   /* Der Vorname des echten Kindes wird schon beim Speichern eingesetzt */
-  set: (v) => { startRoh.value = v && kind.value && !lehrpersonModus.value ? { ...v, schueler: { ...v.schueler, spielername: kind.value.vorname } } : v },
+  set: (v) => {
+    const vorname = lehrpersonModus.value ? null : (angesehen.value?.vorname ?? kind.value?.vorname)
+    startRoh.value = v && vorname ? { ...v, schueler: { ...v.schueler, spielername: vorname } } : v
+  },
 })
 const geladen = ref(false)
 provide(startKey, start)
@@ -184,6 +200,26 @@ watch(
     geladen.value = false
     const echt = await aktuellesKind().catch(() => null)
     kind.value = echt
+    const ansehen = ansichtGewuenscht.value
+    if (ansehen && (echt || !(await aktuelleLehrperson().catch(() => null)))) {
+      /* Ein angemeldeter Schüler oder jemand ohne Anmeldung bekommt nie eine fremde Ansicht */
+      ansichtVergessen()
+      ansichtGewuenscht.value = null
+      if (!echt) return void router.replace('/anmelden')
+    } else if (ansehen) {
+      lehrpersonModus.value = false
+      if (id !== ECHTES_KIND_ID) {
+        testSchuelerId.value = ECHTES_KIND_ID
+        return
+      }
+      angesehen.value = await ansichtVerbinden(ansehen.schuelerId).catch(() => null)
+      if (!angesehen.value) {
+        ansichtFehler.value = true
+        geladen.value = true
+        return
+      }
+      await api.getKlassenkameraden(ECHTES_KIND_ID).catch(() => [])
+    }
     if (echt) {
       lehrpersonModus.value = false
       /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
@@ -198,8 +234,9 @@ watch(
     }
     const daten = await api.getSchuelerStart(id)
     /* Inhalte sind noch Beispieldaten. Der Name kommt schon vom echten Kind. */
-    if (daten && echt) {
-      daten.schueler = { ...daten.schueler, spielername: echt.vorname }
+    const vorname = angesehen.value?.vorname ?? echt?.vorname
+    if (daten && vorname) {
+      daten.schueler = { ...daten.schueler, spielername: vorname }
     }
     start.value = daten
     geladen.value = true
@@ -231,7 +268,10 @@ async function waehleStartfigur(figurId: string) {
 }
 
 async function abmelden() {
-  if (kind.value) {
+  /* In der Ansicht wird niemand abgemeldet, auch nicht die Lehrperson */
+  if (ansichtGewuenscht.value) {
+    ansichtBeenden()
+  } else if (kind.value) {
     await kindWeg().catch(() => undefined)
     await meldeKindAb()
     liveDuellBeenden()
@@ -260,7 +300,11 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         <span>Sidequests</span>
       </button>
 
-      <button v-if="!kind && !route.meta.vorschau" type="button" class="testband" @click="gehe('/lehrperson/testen')">
+      <button v-if="ansichtGewuenscht" type="button" class="testband" @click="ansichtBeenden">
+        Du siehst die Ansicht von {{ angesehen ? `${angesehen.vorname} ${angesehen.initial}.` : 'einem Schüler' }} · Zurück
+      </button>
+
+      <button v-else-if="!kind && !route.meta.vorschau" type="button" class="testband" @click="gehe('/lehrperson/testen')">
         {{ lehrpersonModus ? 'Du testest als Lehrperson' : 'Du testest als Test-Kind' }} · Zurück zum Lehrer-Hub
       </button>
 
@@ -296,7 +340,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
             <circle class="innen-fuell" cx="12" cy="17.3" r="1.3" />
           </svg>
         </button>
-        <button type="button" class="knopf" aria-label="Abmelden" title="Abmelden" @click="abmelden">
+        <button type="button" class="knopf" :aria-label="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" :title="ansichtGewuenscht ? 'Ansicht beenden' : 'Abmelden'" @click="abmelden">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.5 5A2 2 0 0 1 5.5 3H11.5v3.6H7.1v10.8H11.5V21H5.5a2 2 0 0 1-2-2z" fill-opacity=".62" />
             <path d="M13.2 6.8 21 12l-7.8 5.2v-3.2H9v-4h4.2z" />
@@ -311,6 +355,11 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
           <div :key="seite.path" class="wechsel"><component :is="Component" /></div>
         </Transition>
       </RouterView>
+      <div v-else-if="ansichtFehler" class="fehlt">
+        <h1>Ansicht nicht möglich</h1>
+        <p>Diese Ansicht konnte nicht geladen werden. Du kannst nur deine eigenen Schüler ansehen.</p>
+        <button type="button" class="textknopf" @click="ansichtBeenden">Zurück zum Lehrer-Hub</button>
+      </div>
       <div v-else-if="geladen" class="fehlt">
         <h1>Kind nicht gefunden</h1>
         <p>Dieses Test-Kind gibt es nicht (mehr).</p>
@@ -323,6 +372,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 
     <AppModal v-model:offen="kontoOffen" titel="Mein Konto">
       <PasswortAendern v-if="kind" />
+      <p v-else-if="ansichtGewuenscht">Hier ändert der Schüler sein Passwort. In deiner Ansicht geht das nicht.</p>
       <p v-else>Als Test-Kind hast du kein eigenes Passwort.</p>
     </AppModal>
 

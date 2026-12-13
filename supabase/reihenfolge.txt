@@ -61,3 +61,4 @@
 20270111_hub_aktivitaet_live.sql
 20270112_hub_aktuelles_beitraege.sql
 20270113_hub_kind_seite.sql
+20270114_hub_schueler_ansicht.sql

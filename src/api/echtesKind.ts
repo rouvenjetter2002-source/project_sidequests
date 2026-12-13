@@ -12,6 +12,7 @@ import type { LektionLauf } from './types'
 import { supabase } from './supabase'
 import { eindeutigeNamen } from './hubSchueler'
 import { hubBildAdressen } from './hubBilder'
+import { ansichtBeitraegeSetzen } from './hubAktuelles'
 import { lektionZusammenfassung } from './hubLernen'
 import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
 import {
@@ -60,17 +61,46 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
   if (stand.error || kurse.error || eigene.error || spiel.error) return false
   const sp = (spiel.data as SpielstandZeile[] | null)?.[0]
   if (!sp) return false
+  /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
+  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ({ themen: new Set<string>(), aufgaben: new Set<string>() }))
+  await standAnwenden({
+    stand: stand.data as ThemaStandZeile[],
+    grundkurse: (kurse.data as string[] | null) ?? [],
+    eigene: (eigene.data as EchterEigenerKurs[] | null) ?? [],
+    spielstand: sp,
+    farben: (farben.data as FarbZeile[] | null) ?? [],
+    weg,
+  })
+  verbundenMit = kindId
+  /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
+  await db.rpc('hub_kind_aktiv')
+  return true
+}
+
+type ThemaStandZeile = { thema: string; sterne: number; prozent: number }
+type FarbZeile = { fach_id: string; farbe: string }
+
+/** Setzt den geladenen Stand eines Kindes ins Programm ein (beim Kind selbst und beim Ansehen durch die Lehrperson) */
+async function standAnwenden(d: {
+  stand: ThemaStandZeile[]
+  grundkurse: string[]
+  eigene: EchterEigenerKurs[]
+  spielstand: SpielstandZeile
+  farben: FarbZeile[]
+  weg: { themen: Set<string>; aufgaben: Set<string> }
+}) {
   /* Zuerst die eigenen Kurse, damit ihr Stand danach auch gesetzt wird */
-  const eigeneKurse = (eigene.data as EchterEigenerKurs[] | null) ?? []
+  const eigeneKurse = d.eigene
+  const sp = d.spielstand
   const pfade = eigeneKurse.flatMap((k) =>
     k.themen.flatMap((t) => t.aufgaben.flatMap((a) => [a.bild?.pfad, a.erklaerungBild?.pfad].filter((p): p is string => !!p))),
   )
   /* Adressen für einen Tag; klappt es nicht, erscheinen die Aufgaben ohne Bild */
   const adressen = pfade.length ? await hubBildAdressen(pfade, 86_400).catch(() => new Map<string, string>()) : new Map<string, string>()
   /* Fachfarben: klappt das Laden nicht, gelten die Standardfarben */
-  fachFarbenSetzen(Object.fromEntries(((farben.data as { fach_id: string; farbe: string }[] | null) ?? []).map((z) => [z.fach_id, z.farbe])))
+  fachFarbenSetzen(Object.fromEntries(d.farben.map((z) => [z.fach_id, z.farbe])))
   eigeneKurseSetzen(eigeneKurse, adressen)
-  echtenStandSetzen(stand.data as { thema: string; sterne: number; prozent: number }[], (kurse.data as string[] | null) ?? [])
+  echtenStandSetzen(d.stand, d.grundkurse)
   echtenSpielstandSetzen({
     coins: sp.coins,
     besitz: sp.besitz ?? [],
@@ -78,13 +108,35 @@ export async function echtesKindVerbinden(kindId: string): Promise<boolean> {
     lernstand: sp.lernstand ?? {},
     einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor) },
   })
-  /* Ausgeblendetes: klappt das Laden nicht, sieht das Kind einfach alles (besser als gar nichts) */
-  const weg = await hubKindAusgeblendet().then(ausgeblendetMengen).catch(() => ({ themen: new Set<string>(), aufgaben: new Set<string>() }))
-  ausgeblendetSetzen(weg.themen, weg.aufgaben)
-  verbundenMit = kindId
-  /* «Zuletzt aktiv»: ein Fehler hier stört das Kind nicht */
-  await db.rpc('hub_kind_aktiv')
-  return true
+  ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben)
+}
+
+/* ---------- «Als Schüler ansehen» (nur Lehrperson) ----------
+   Nichts davon wird gespeichert: «verbundenMit» bleibt leer, damit schreibt keine Seite in die Datenbank. */
+interface Momentaufnahme {
+  kind: { id: string; vorname: string; initial: string }
+  stand: ThemaStandZeile[]
+  grundkurse: string[]
+  eigene: EchterEigenerKurs[]
+  spielstand: SpielstandZeile
+  farben: FarbZeile[]
+  ausgeblendet: Parameters<typeof ausgeblendetMengen>[0]
+  kameraden: KameradZeile[]
+  rang_gesamt: RangZeileDb[]
+  rang_letzte30: RangZeileDb[]
+  beitraege: unknown[]
+}
+let ansicht: Momentaufnahme | null = null
+
+/** Lädt, was der Schüler sieht. Die Datenbank erlaubt das nur seiner eigenen Lehrperson (sonst null). */
+export async function ansichtVerbinden(schuelerId: string): Promise<{ vorname: string; initial: string } | null> {
+  const { data, error } = await supabase().rpc('hub_ansicht', { p_schueler: schuelerId })
+  const m = data as Momentaufnahme | null
+  if (error || !m?.spielstand) return null
+  await standAnwenden({ stand: m.stand, grundkurse: m.grundkurse ?? [], eigene: m.eigene ?? [], spielstand: m.spielstand, farben: m.farben, weg: ausgeblendetMengen(m.ausgeblendet) })
+  ansichtBeitraegeSetzen(m.beitraege)
+  ansicht = m
+  return m.kind
 }
 
 /** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.
@@ -151,6 +203,17 @@ async function lernstandSpeichern(...teile: LernstandTeil[]) {
   await Promise.all(teile.map((teil) => supabase().rpc('hub_lernstand_setzen', { p_teil: teil, p_wert: echterLernstand(teil) })))
 }
 
+interface KameradZeile {
+  id: string
+  vorname: string
+  initial: string
+  coins: number
+  ich: boolean
+  ausruestung?: Record<string, string | null>
+  stand?: { thema: string; sterne: number }[]
+}
+type RangZeileDb = RanglistenRohZeile & { klasse_name: string }
+
 /** Namen der Mitschüler (für die Duell-Anzeige) */
 const kameradenNamen = new Map<string, string>()
 
@@ -159,6 +222,8 @@ export const kameradenName = (id: string): string => kameradenNamen.get(id) ?? '
 
 export function echtesKindTrennen() {
   verbundenMit = null
+  ansicht = null
+  ansichtBeitraegeSetzen(null)
   kameradenNamen.clear()
   echtenStandEntfernen()
 }
@@ -184,6 +249,8 @@ async function lektionSenden(lauf: LektionLauf) {
 export function mitEchtemKind(basis: Api): Api {
   /** Gilt für das echte, verbundene Kind? */
   const echt = (schuelerId: string) => verbundenMit !== null && schuelerId === ECHTES_KIND_ID
+  /** Sieht gerade die Lehrperson einen Schüler an? */
+  const momentaufnahme = (schuelerId: string) => (schuelerId === ECHTES_KIND_ID ? ansicht : null)
   return {
     ...basis,
     async merkeZuletzt(schuelerId, eintrag) {
@@ -261,11 +328,14 @@ export function mitEchtemKind(basis: Api): Api {
       if (echt(schuelerId)) await supabase().rpc('hub_ausruestung_zuruecksetzen')
       return basis.setzeAusruestungZurueck(schuelerId)
     },
-    async getRangliste(schuelerId, zeitraum, ansicht) {
-      if (!echt(schuelerId) || ansicht.lehrperson) return basis.getRangliste(schuelerId, zeitraum, ansicht)
-      const { data, error } = await supabase().rpc('hub_kind_rangliste', { p_zeitraum: zeitraum })
+    async getRangliste(schuelerId, zeitraum, wie) {
+      const zeigen = momentaufnahme(schuelerId)
+      if (!zeigen && (!echt(schuelerId) || wie.lehrperson)) return basis.getRangliste(schuelerId, zeitraum, wie)
+      const { data, error } = zeigen
+        ? { data: zeitraum === 'letzte30' ? zeigen.rang_letzte30 : zeigen.rang_gesamt, error: null }
+        : await supabase().rpc('hub_kind_rangliste', { p_zeitraum: zeitraum })
       if (error || !data) return null
-      const alle = data as (RanglistenRohZeile & { klasse_name: string })[]
+      const alle = data as RangZeileDb[]
       const eintraege = ranglistenEintraege(alle)
       const ich = eintraege.find((e) => e.ich) ?? null
       return {
@@ -274,10 +344,11 @@ export function mitEchtemKind(basis: Api): Api {
       }
     },
     async getKlassenkameraden(schuelerId) {
-      if (!echt(schuelerId)) return basis.getKlassenkameraden(schuelerId)
-      const { data, error } = await supabase().rpc('hub_kind_klassenkameraden')
+      const zeigen = momentaufnahme(schuelerId)
+      if (!zeigen && !echt(schuelerId)) return basis.getKlassenkameraden(schuelerId)
+      const { data, error } = zeigen ? { data: zeigen.kameraden, error: null } : await supabase().rpc('hub_kind_klassenkameraden')
       if (error || !data) return []
-      const alle = data as { id: string; vorname: string; initial: string; coins: number; ich: boolean; ausruestung?: Record<string, string | null>; stand?: { thema: string; sterne: number }[] }[]
+      const alle = data as KameradZeile[]
       /* Die Namen werden zusammen mit dem Kind selbst eindeutig gemacht, gezeigt werden nur die anderen */
       const namen = eindeutigeNamen(alle)
       const liste = alle.map((k, i) => ({ ...k, name: namen[i] ?? k.vorname })).filter((k) => !k.ich)

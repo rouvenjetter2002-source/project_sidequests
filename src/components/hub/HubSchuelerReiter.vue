@@ -14,6 +14,7 @@ import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
 import AppMuenze from '../ui/AppMuenze.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import HubAufgabenListe from './HubAufgabenListe.vue'
+import { ansichtOeffnen } from '../../composables/schuelerAnsicht'
 import {
   anzeigename,
   coinsBetrag,
@@ -176,7 +177,7 @@ function klassenNamen(ids: string[]): string {
 }
 
 /* ---------- Ein Fenster für alle Aktionen ---------- */
-type Art = 'neu' | 'mehrere' | 'import' | 'bestehende' | 'name' | 'passwort' | 'klassen' | 'status' | 'geben' | 'coins' | 'viele' | 'loeschen'
+type Art = 'ansehen' | 'neu' | 'mehrere' | 'import' | 'bestehende' | 'name' | 'passwort' | 'klassen' | 'status' | 'geben' | 'coins' | 'viele' | 'loeschen'
 const fensterOffen = ref(false)
 const art = ref<Art>('neu')
 const kind = ref<HubSchueler | null>(null)
@@ -215,6 +216,13 @@ const fensterTitel = computed(() => {
 })
 
 function oeffne(neueArt: Art, fuer: HubSchueler | null = null) {
+  /* Kein Fenster: die Seite wechselt zur Ansicht des Schülers und kommt von dort hierher zurück */
+  if (neueArt === 'ansehen') {
+    if (!fuer) return
+    merken(fuer.id)
+    ansichtOeffnen(fuer.id, window.location.pathname)
+    return
+  }
   art.value = neueArt
   kind.value = fuer
   fehler.value = ''
@@ -564,6 +572,7 @@ const initialen = (s: HubSchueler) => `${s.vorname.charAt(0)}${s.initial.charAt(
 const farbeVon = (id: string) => (schueler.value.findIndex((s) => s.id === id) % 6) + 1
 
 const MENUE: MenuePunkt[] = [
+  { id: 'ansehen', text: 'Schüleransicht öffnen', icon: 'auge' },
   { id: 'name', text: 'Name bearbeiten', icon: 'stift' },
   { id: 'passwort', text: 'Neues Passwort', icon: 'schluessel' },
   { id: 'klassen', text: 'Klassen ändern', icon: 'gruppe' },

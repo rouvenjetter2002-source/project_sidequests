@@ -11,6 +11,7 @@ import HubKindVerlauf from '../components/hub/HubKindVerlauf.vue'
 import HubKindCoins from '../components/hub/HubKindCoins.vue'
 import HubBeitragFenster from '../components/hub/HubBeitragFenster.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import { ansichtOeffnen } from '../composables/schuelerAnsicht'
 import {
   anzeigename,
   api,
@@ -202,6 +203,7 @@ function beitragFertig() {
           <span class="status__punkt" aria-hidden="true" />
           {{ online ? 'gerade online' : `zuletzt aktiv ${wannText(zuletzt)}` }}
         </span>
+        <AppButton :text="`Als ${anzeigename(kind)} ansehen`" variante="sekundaer" groesse="klein" class="ansehen" @click="ansichtOeffnen(schuelerId, route.fullPath)" />
       </div>
 
       <AppTabs :reiter="reiterListe" :model-value="reiter" label="Bereiche des Schülers" art="felder" class="reiter" @update:model-value="reiterWaehlen" />
