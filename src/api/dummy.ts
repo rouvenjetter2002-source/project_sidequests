@@ -158,6 +158,7 @@ function speichereVerwendet() {
 const verwendet = ladeVerwendet()
 const RUNDENLAENGE = 10
 /** Für einen Stern müssen alle Aufgaben der Runde richtig sein */
+const GRUND_SCHWERE_AUFGABEN = 4
 const STERN_AB = 100
 /** Hinweis-Zähler, bis zu dem der Stern bleibt: Bei 1 Frage darf man Hinweise nutzen (dort höchstens 2). Gezählt wird in der Seite (SchuelerAufgabePage) */
 const HINWEISE_FREI = 1
@@ -638,11 +639,19 @@ const WUNSCH: Record<Sicherheit, Schwierigkeit[]> = {
   stark: [2, 3, 2, 3, 3, 2, 3],
 }
 
-/** «Terme und Variablen»: Wer aufsteigen will, muss in den 10 Aufgaben wirklich gefordert werden. Mit dem «Beweis» (3 Plätze) sind es bei normalen Kindern 6 schwere, bei starken 8, bei unsicheren 4. */
+/** «Terme und Variablen»: Wer aufsteigen will, muss in den 10 Aufgaben wirklich gefordert werden. Mit dem «Beweis» (3 Plätze) sind es bei normalen Kindern 6 schwere, bei starken 8, bei unsicheren 4. Dies gilt auch für «Grundoperationen». */
 const WUNSCH_ANSPRUCHSVOLL: Record<Sicherheit, Schwierigkeit[]> = {
   unsicher: [1, 2, 2, 3, 2, 3, 3],
   normal: [1, 2, 3, 3, 2, 3, 3],
   stark: [2, 3, 3, 3, 3, 3, 3],
+}
+
+/** Bei gleicher Schwierigkeit und Rechenart sorgt die Runde für wechselnde Eingabeformen. */
+function grundformateAbwechseln(kandidaten: Aufgabe[], genommen: Aufgabe[]): Aufgabe[] {
+  const format = (a: Aufgabe) => a.strahl ? 'strahl' : a.zahl?.rechnung ? 'luecke' : a.zahl ? 'eingabe' : 'wahl'
+  const anzahl = (a: Aufgabe) => genommen.filter(x => format(x) === format(a)).length
+  const seltenstes = Math.min(...kandidaten.map(anzahl))
+  return kandidaten.filter(a => anzahl(a) === seltenstes)
 }
 
 /**
@@ -672,7 +681,7 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
   const eigene = frisch.filter((a) => a.stufe === stufe)
   const imZiel = (zielId: string) => eigene.filter((a) => lernzielVon(a.vorlage)?.id === zielId)
   const genommen: Aufgabe[] = []
-  const anspruchsvoll = eigene.some((a) => a.themaId === 'm6')
+  const anspruchsvoll = eigene.some((a) => a.themaId === 'm6' || a.themaId === 'm1')
   const art = (a: Aufgabe) => a.rechenart ?? a.vorlage ?? a.themaId
 
   /* 1) Plätze pro Lernziel: gleich viele, Rest an die schwächsten */
@@ -710,7 +719,8 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
     const kandidaten = andereForm.length > 0 ? andereForm : basis
     const wenigste = Math.min(...kandidaten.map(anzahl))
     const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
-    return faire[Math.floor(Math.random() * faire.length)]
+    const gemischt = faire.every(a => a.themaId === 'm1') ? grundformateAbwechseln(faire, genommen) : faire
+    return gemischt[Math.floor(Math.random() * gemischt.length)]
   }
 
   /* 4) Reihenfolge der ersten Plätze: nie zweimal dasselbe Lernziel direkt hintereinander */
@@ -739,7 +749,7 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
     const a = waehle(zielId, wunsch)
     if (a) genommen.push(a)
   }
-  /* «Terme und Variablen»: Die Aufgaben werden während der Runde zwingend schwieriger (nie wieder leichter).
+  /* Bei anspruchsvolleren Themen steigt die Schwierigkeit im Verlauf der Runde.
      Innerhalb gleicher Schwierigkeit kommen Lernziel und Aufgabentyp möglichst nicht zweimal hintereinander. */
   if (anspruchsvoll) {
     const sortiert = [...genommen].sort((x, y) => (x.schwierigkeit ?? 2) - (y.schwierigkeit ?? 2))
@@ -774,15 +784,19 @@ function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: S
     }
   }
   /* Wunsch-Schwierigkeit pro Platz: Unsichere starten leicht, Starke sofort mittel bis schwer */
+  const grundoperationen = stufe !== null && kandidaten.length > 0 && kandidaten.every(a => a.themaId === 'm1')
   const wunsch: Record<Sicherheit, Schwierigkeit[]> = {
     unsicher: [1, 1, 2, 2, 1, 2, 2, 2, 2, 2],
     normal: [2, 2, 1, 2, 3, 2, 2, 3, 2, 2],
     stark: [2, 3, 2, 3, 3, 2, 3, 3, 3, 3],
   }
+  const schwierigkeiten = grundoperationen
+    ? [...WUNSCH_ANSPRUCHSVOLL[sicherheit], 2, 3, 3].sort((a, b) => a - b)
+    : wunsch[sicherheit]
   const rest = [...kandidaten]
   const aufgaben: Aufgabe[] = []
   for (let i = 0; i < RUNDENLAENGE && rest.length > 0; i++) {
-    const ziel = wunsch[sicherheit][i]
+    const ziel = schwierigkeiten[i]
     const naechste = Math.min(...rest.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
     const treffer = rest.filter((a) => Math.abs((a.schwierigkeit ?? 2) - ziel) === naechste)
     /* Aufgabenarten abwechseln: zuerst die Art, die in dieser Runde bisher am seltensten dran war */
@@ -790,7 +804,8 @@ function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: S
     const anzahl = (a: Aufgabe) => aufgaben.filter((x) => art(x) === art(a)).length
     const wenigste = Math.min(...treffer.map(anzahl))
     const faire = treffer.filter((a) => anzahl(a) === wenigste)
-    const gewaehlt = faire[Math.floor(Math.random() * faire.length)]
+    const gemischt = grundoperationen ? grundformateAbwechseln(faire, aufgaben) : faire
+    const gewaehlt = gemischt[Math.floor(Math.random() * gemischt.length)]
     aufgaben.push(gewaehlt)
     rest.splice(rest.indexOf(gewaehlt), 1)
   }
@@ -987,12 +1002,23 @@ export const dummyApi: Api = {
     const pool = aufgabenPool.filter((a) => !fuerKindAusgeblendet(s.id, a.themaId, a.id) && themaIds.has(a.themaId) && (nurVorlage || nurLernziele?.length || !a.ohneLevel) && (!nurVorlage || a.vorlage === nurVorlage) && (!nurStufe || a.stufe === nurStufe) && (!nurLernziele?.length || nurLernziele.includes(lernzielVon(a.vorlage)?.id ?? '')) && (!nurBisStufe || a.stufe <= nurBisStufe))
     /* Eigene Kurse haben oft wenige Aufgaben: dort dürfen Aufgaben wiederkommen */
     const gesehen = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe || istEchterEigenerKurs(fachId) || echteBegleitThemen.has(themaId) ? new Set<string>() : (verwendet.get(s.id) ?? new Set<string>())
-    const frisch = pool.filter((a) => !gesehen.has(a.id))
     // Beim Testen einer einzelnen Vorlage zählt deren Level, unabhängig vom Testkonto.
     const vorlagenStufe = nurVorlage && pool.every(a => a.stufe === pool[0]?.stufe) ? pool[0]?.stufe : undefined
     const stufe = nurStufe ?? vorlagenStufe ?? gewaehlt.stufe
+    const grundRunde = themaId === 'm1' && !nurBisStufe && !nurLernziele?.length
+    const stufenPool = grundRunde ? pool.filter(a => a.stufe === stufe) : pool
+    const frisch = stufenPool.filter(a => !gesehen.has(a.id))
+    // Wenn eine Schwierigkeit fast ausgeschöpft ist, bleiben Aufgaben dieses Levels im Spiel.
+    const kandidaten = [...frisch]
+    if (grundRunde) {
+      for (const grad of [1, 2, 3]) {
+        if (frisch.filter(a => (a.schwierigkeit ?? 2) === grad).length < RUNDENLAENGE) {
+          kandidaten.push(...stufenPool.filter(a => (a.schwierigkeit ?? 2) === grad && gesehen.has(a.id)))
+        }
+      }
+    }
     const sicherheit = sicherheitVon(s.id, themaIds)
-    const auswahl = waehleAufgaben(frisch, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
+    const auswahl = waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
@@ -1012,8 +1038,11 @@ export const dummyApi: Api = {
       erklaerungFaktor: einstellungFuer(s).erklaerungFaktor,
       erklaerungPflicht: einstellungFuer(s).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
-      alleGeloest: pool.length > 0 && frisch.length === 0,
+      alleGeloest: stufenPool.length > 0 && kandidaten.length === 0,
       istMix: !!nurBisStufe,
+      nurUebung: themaId === 'm1' && !nurBisStufe && (auswahl.aufgaben.length < RUNDENLAENGE
+        || auswahl.aufgaben.some(a => a.stufe !== stufe)
+        || auswahl.aufgaben.filter(a => a.schwierigkeit === 3).length < GRUND_SCHWERE_AUFGABEN),
     }
     return kopie(runde)
   },

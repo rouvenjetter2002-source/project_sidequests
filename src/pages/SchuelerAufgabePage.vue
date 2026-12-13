@@ -433,6 +433,7 @@ async function laden() {
     phase.value = 'fehlt'
     return
   }
+  if (r.nurUebung) uebung.value = true
   if (!nurVorlage.value && !nurStufe.value && !liveId.value && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
@@ -939,7 +940,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const rechnung = istGrundrechnung.value
     const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
-    if (stimmt(eingabeZahl.value, zl.term.richtig)) {
+    if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen) : stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
       antworten(0, quelle)
       return
@@ -1178,6 +1179,7 @@ function passeNaechsteAufgabeAn(r: NonNullable<typeof runde.value>) {
   const platz = nr.value + 1
   const alt = r.aufgaben[platz]
   if (!alt) return
+  if (themaId.value === 'm1' && sternMoeglich.value && alt.schwierigkeit === 3 && ziel < 3) return
   /* Der Ersatz bleibt im selben Lernziel (so wird jedes Lernziel weiter geprüft). Wer Fehler macht, übt das Lernziel der letzten Aufgabe. */
   const zielId = (fehlerFolge.value >= 2 ? lernzielVon(aufgabe.value.vorlage) : lernzielVon(alt.vorlage))?.id
   const imZiel = zielId ? r.vorrat.filter((a) => lernzielVon(a.vorlage)?.id === zielId) : r.vorrat
@@ -1635,10 +1637,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.strahl" class="eingabe eingabe--strahl">
         <div class="strahlbild">
-          <StrahlWahl :n="aufgabe.strahl.n" :wahl="strahlWahl" :loesung="phase === 'antwort' && !richtigGewaehlt ? aufgabe.strahl.z : null" :gruen="phase === 'antwort' && richtigGewaehlt" :mitte="!!aufgabe.strahl.mitte" :gesperrt="phase !== 'frage'" @waehle="(i) => (strahlWahl = i)" />
+          <StrahlWahl :n="aufgabe.strahl.n" :wahl="strahlWahl" :loesung="phase === 'antwort' && !richtigGewaehlt ? aufgabe.strahl.z : null" :gruen="phase === 'antwort' && richtigGewaehlt" :mitte="!!aufgabe.strahl.mitte" :skala="aufgabe.strahl.skala" :gesperrt="phase !== 'frage'" @waehle="(i) => (strahlWahl = i)" />
         </div>
         <div class="faerbe-seite">
-          <p v-if="phase === 'frage'" class="faerbe-hilfe">Ziehe den Punkt auf die richtige Stelle.</p>
+          <p v-if="phase === 'frage'" class="faerbe-hilfe">{{ aufgabe.strahl.skala ? 'Ziehe den Punkt auf die richtige Zahl.' : 'Ziehe den Punkt auf die richtige Stelle.' }}</p>
           <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="strahlWahl === null" @pointerup="tippe($event, pruefenStrahl)" @click="tippe($event, pruefenStrahl)">Prüfen</button>
         </div>
       </div>

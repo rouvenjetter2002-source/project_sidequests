@@ -727,6 +727,14 @@ export interface GrundMitmach {
   schon: number
 }
 
+export interface GrundZerlegung {
+  art: 'mal' | 'geteilt'
+  zahl: number
+  ersterTeil: number
+  faktor: number
+  rueckwaerts?: boolean
+}
+
 export interface GrundAusgleich {
   a: number
   b: number
@@ -751,6 +759,7 @@ export interface GrundGeschichte {
 }
 
 export interface Erklaerung {
+  zerlegungMitmach?: GrundZerlegung
   ausgleichMitmach?: GrundAusgleich
   geschichteMitmach?: GrundGeschichte
   grundMitmach?: GrundMitmach
@@ -1053,7 +1062,7 @@ export interface AufgabeZahl {
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
   /** Term eintippen (zum Beispiel «6n+4»): Das Kind tippt einen Term statt einer Zahl. «wert» ist dann 0, «richtig» ist der Term. «fehler» der Rückmeldung zu typischen falschen Termen. */
-  term?: { richtig: string; maxLaenge?: number; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
+  term?: { richtig: string; maxLaenge?: number; teilrechnungen?: GrundZerlegung; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */
@@ -1085,6 +1094,8 @@ export interface AufgabeFaerben {
 export interface AufgabeStrahl {
   n: number
   z: number
+  /** Bei ganzen Zahlen steht auf jedem Strich start + Index × schritt. */
+  skala?: { start: number; schritt: number }
   /** In der Mitte steht {1|2} (nur bei geradem n) */
   mitte?: boolean
   /** Rückmeldung je nach angetipptem Strich (Index 0 bis n) */
@@ -1161,6 +1172,8 @@ export interface Runde {
   alleGeloest: boolean
   /** Mix: zählt für Coins, aber nicht für Sterne */
   istMix: boolean
+  /** Die Aufgaben reichen zum Üben, aber nicht für einen Levelaufstieg. */
+  nurUebung?: boolean
 }
 
 export interface RundenErgebnis {
