@@ -30,3 +30,20 @@ describe('Welcher Graph passt? (tv-3-4)', () => {
     }
   })
 })
+
+import { angabePasstNichtAufgaben } from './vorlagen'
+describe('Welche Angabe passt nicht? (tv-3-4)', () => {
+  const liste = angabePasstNichtAufgaben('m6', 3)
+  it('genug Aufgaben, vier verschiedene Bild-Antworten, Frage kurz', () => {
+    expect(lernzielVon('angabe-passt-nicht')?.id).toBe('tv-3-4')
+    expect(liste.length).toBeGreaterThanOrEqual(30)
+    expect(new Set(liste.map((a) => a.id)).size).toBe(liste.length)
+    for (const a of liste) {
+      expect(a.frage.length, a.id).toBeLessThanOrEqual(90)
+      expect(a.antworten.length, a.id).toBe(4)
+      expect(a.antworten.every((x) => !!x.svg && !!x.alt), a.id).toBe(true)
+      expect(new Set(a.antworten.map((x) => x.svg)).size, a.id).toBe(4)
+      expect(a.richtig).toBeGreaterThanOrEqual(0)
+    }
+  })
+})

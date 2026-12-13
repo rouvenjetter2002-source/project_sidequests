@@ -7,8 +7,8 @@ import type { Aufgabe, ErklaerungsEinsetzenMitmach, ErklaerungsSatzTermMitmach, 
 import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
-import { graphHoehe, graphOptionen, graphSvg } from './graph'
-import { einNeuesWort, hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
+import { bildKarteSvg, graphHoehe, graphOptionen, graphSvg, tabelleKarteSvg, termKarteSvg } from './graph'
+import { einNeuesWort, hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
 
 /** Ein Bruch im Text-Format {Zähler|Nenner} */
 const bruch = (z: number, n: number) => `{${z}|${n}}`
@@ -8440,6 +8440,68 @@ export function graphWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (const a of [2, 3, 4]) for (const b of [1, 2, 3, 4]) for (const k of [0, 1]) {
     v++
     bauen(`graph-waehlen-mittel-${a}-${b}-${k}`, 2, a, b, v + k, true, undefined)
+  }
+  return ergebnis
+}
+
+/**
+ * Vorlage «Welche Angabe passt nicht?» (Level 3, Lernziel 3.4, Auswahl mit Bildern).
+ * Bild, Tabelle, Term und Graph zeigen eine Folge. Eine der vier Angaben gehört zu einer anderen Folge.
+ */
+export function angabePasstNichtAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  const dreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
+  const paare: [HoelzchenForm, HoelzchenForm][] = [
+    ['quadrate', 'rechtecke'], ['dreiecke', 'zickzack'], ['dreiecke', 'quadrate'], ['zickzack', 'treppe'], ['quadrate', 'dreiecke'], ['treppe', 'dreiecke'],
+  ]
+  const arten = ['Bild', 'Tabelle', 'Term', 'Graph'] as const
+  const wirkung = (f: HoelzchenForm) => ({ a: hoelzchenZuwachs(f), b: hoelzchenStart(f) })
+  const erkl = (v: number): Aufgabe['erklaerung'] => {
+    const f: HoelzchenForm[] = ['quadrate', 'dreiecke', 'zickzack']
+    return { ...hoelzchenErklaerung(f[v % 3]), graphMitmach: { form: f[v % 3], frage: { a: 2 + (v % 3), b: 1 + ((v + 1) % 3), v } } }
+  }
+  let v = 0
+  for (const [wahr, falsch] of paare) for (let art = 0; art < 4; art++) for (const k of [0, 1]) {
+    v++
+    const rechts = wirkung(wahr)
+    const links = wirkung(falsch)
+    const hoehe = graphHoehe([rechts, links])
+    const karte = (i: number, f: HoelzchenForm) => {
+      const w = wirkung(f)
+      switch (arten[i]) {
+        case 'Bild': {
+          const m = hoelzchenMasse(f, 3)
+          return bildKarteSvg([1, 2, 3].map((n) => hoelzchenPlaetze(f, n)), m)
+        }
+        case 'Tabelle': return tabelleKarteSvg(w)
+        case 'Term': return termKarteSvg(w)
+        default: return graphSvg(w, hoehe)
+      }
+    }
+    const faktenWahr = `Figur 1 hat ${rechts.a + rechts.b} Hölzchen, dann kommen immer ${rechts.a} dazu.`
+    const optionen = arten.map((name, i) => ({
+      svg: karte(i, i === art ? falsch : wahr),
+      alt: `${name} einer Hölzchenfolge`,
+      feedback: i === art
+        ? `${name}: Figur 1 hat ${links.a + links.b} Hölzchen, dann kommen immer ${links.a} dazu. Bei den anderen ist es anders.`
+        : `${name}: ${faktenWahr}`,
+      text: '',
+    }))
+    const gemischt = dreh(optionen, (v + k) % 4)
+    ergebnis.push({
+      id: `angabe-passt-nicht-${wahr}-${falsch}-${arten[art]}-${k}`, vorlage: 'angabe-passt-nicht', schwierigkeit: 3, themaId, stufe,
+      frage: 'Drei Angaben zeigen dieselbe Folge. Welche passt nicht dazu?',
+      bild: null,
+      antworten: gemischt,
+      richtig: gemischt.findIndex((x) => x === optionen[art]),
+      mischen: false,
+      hinweise: [
+        'Wie viele Hölzchen hat die erste Figur? Lies es in jeder Angabe ab.',
+        'Vergleiche auch, wie viele Hölzchen von Figur zu Figur dazukommen. Drei Angaben sagen dasselbe.',
+        'Schreibe zu jeder Angabe die Hölzchenzahl der ersten Figur auf.',
+      ],
+      erklaerung: erkl(v),
+    })
   }
   return ergebnis
 }
