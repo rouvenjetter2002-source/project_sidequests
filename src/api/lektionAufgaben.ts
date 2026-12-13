@@ -5,7 +5,6 @@ import type { Aufgabe, AufgabeTeil, Schwierigkeit, Stufe } from './types'
 import { hoelzchenErklaerung } from './vorlagen'
 import { hoelzchenAnzahl, hoelzchenStart, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 
-const FORM_NAME: Record<string, string> = { quadrate: 'Die Reihe aus Quadraten', dreiecke: 'Die Reihe aus Dreiecken', treppe: 'Die Treppe', zickzack: 'Die Zickzack-Reihe', rechtecke: 'Die Reihe aus Rechtecken' }
 const MINI: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
 const rot = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
 
@@ -88,7 +87,7 @@ function bauen(p: Plan, schw: 1 | 2 | 3, v: number, themaId: string, stufe: Stuf
     vorlage: 'lek1-erarbeiten',
     schwierigkeit: schw as Schwierigkeit,
     themaId, stufe,
-    frage: `${FORM_NAME[form] ?? 'Die Reihe'} wächst weiter. Beantworte die Teile der Reihe nach.`,
+    frage: `Hier siehst du drei Figuren. Beantworte die ${['null','eine','zwei','drei','vier','fünf','sechs'][teile.length] ?? teile.length} Fragen.`,
     bild: null,
     antworten: [{ text: 'Alle Teile', feedback: weg }],
     richtig: 0,
