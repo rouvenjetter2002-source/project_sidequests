@@ -8490,7 +8490,7 @@ export function angabePasstNichtAufgaben(themaId: string, stufe: Stufe): Aufgabe
     }))
     const gemischt = dreh(optionen, (v + k) % 4)
     ergebnis.push({
-      id: `angabe-passt-nicht-${wahr}-${falsch}-${arten[art]}-${k}`, vorlage: 'angabe-passt-nicht', schwierigkeit: 3, themaId, stufe,
+      id: `angabe-passt-nicht-${wahr}-${falsch}-${arten[art]}-${k}`, vorlage: 'angabe-passt-nicht', schwierigkeit: art === 1 || art === 2 ? 2 : 3, themaId, stufe,
       frage: 'Drei Angaben zeigen dieselbe Folge. Welche passt nicht dazu?',
       bild: null,
       antworten: gemischt,
@@ -8518,34 +8518,35 @@ export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     return { ...hoelzchenErklaerung(f[v % 3]), graphMitmach: { form: f[v % 3], frage: { a: 2 + (v % 3), b: 1 + ((v + 1) % 3), v } } }
   }
   let v = 0
-  for (const [schw, ns] of [[2, [6, 7]], [3, [9, 10, 12]]] as [Schwierigkeit, number[]][]) {
+  for (const [schw, ns] of [[1, [5, 6]], [2, [6, 7]], [3, [9, 10, 12]]] as [Schwierigkeit, number[]][]) {
+    const punkte = schw === 1 ? 4 : 3
     for (const a of [2, 3, 4]) for (const b of [1, 2, 3]) for (const n of ns) {
       v++
       const f = { a, b }
-      const y3 = a * 3 + b
+      const y3 = a * punkte + b
       const wert = a * n + b
-      const schritte = n - 3
+      const schritte = n - punkte
       const hoehe = graphHoehe([f])
       const aufgabe = schwerZahl({
         id: `graph-weiter-${schw}-${a}-${b}-${n}`, vorlage: 'graph-weiter', schw, themaId, stufe,
-        frage: `Der Graph zeigt 3 Punkte. Wie viele Hölzchen hat Figur ${n}?`,
+        frage: `Der Graph zeigt ${punkte} Punkte. Wie viele Hölzchen hat Figur ${n}?`,
         etikett: `Figur ${n}:`,
         wert,
         fehler: [
           { wert: a * n, text: 'Der Graph beginnt nicht bei null. Lies ab, wie viele Hölzchen Figur 1 hat.' },
           { wert: y3 + schritte, text: 'Die Punkte steigen nicht um 1. Lies ab, um wie viel sie von Punkt zu Punkt steigen.' },
-          { wert: wert + a, text: `Zähle die Sprünge von Figur 3 bis Figur ${n} noch einmal.` },
-          { wert: wert - a, text: `Zähle die Sprünge von Figur 3 bis Figur ${n} noch einmal.` },
+          { wert: wert + a, text: `Zähle die Sprünge von Figur ${punkte} bis Figur ${n} noch einmal.` },
+          { wert: wert - a, text: `Zähle die Sprünge von Figur ${punkte} bis Figur ${n} noch einmal.` },
         ],
         weg: `${y3} + ${schritte} ⋅ ${a} = ${wert}.`,
         hinweise: [
           'Wie viele Hölzchen kommen von Punkt zu Punkt dazu?',
-          `Von Figur 3 bis Figur ${n} sind es ${schritte} Sprünge. Bei jedem kommen gleich viele Hölzchen dazu.`,
+          `Von Figur ${punkte} bis Figur ${n} sind es ${schritte} Sprünge. Bei jedem kommen gleich viele Hölzchen dazu.`,
           `Rechne ${schritte} ⋅ ${a}.`,
         ],
         erklaerung: erkl(v),
       })
-      aufgabe.bild = { svg: graphSvg(f, hoehe, 3), alt: `Punkte auf einem Gitter. Figur 1 liegt bei ${a + b}, Figur 3 bei ${y3}. Es steigt bei jeder Figur gleich viel.` }
+      aufgabe.bild = { svg: graphSvg(f, hoehe, punkte), alt: `Punkte auf einem Gitter. Figur 1 liegt bei ${a + b}, Figur ${punkte} bei ${y3}. Es steigt bei jeder Figur gleich viel.` }
       ergebnis.push(aufgabe)
     }
   }
