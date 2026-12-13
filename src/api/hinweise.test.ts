@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { graphWeiterAufgaben, situationTermAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
+import { graphWeiterAufgaben, situationTermAufgaben, situationRechnenAufgaben, angabePasstNichtAufgaben, graphWaehlenAufgaben, termRechnenAufgaben, termEntwickelnAufgaben, weitFigurAufgaben, schachtelAufgaben, termLesenAufgaben, satzTermAufgaben, einsetzenAufgaben } from './vorlagen'
 import { grundBildAufgaben } from './grundoperationen'
 import type { Aufgabe } from './types'
 
@@ -17,6 +17,7 @@ const pools: [string, Aufgabe[]][] = [
   ['angabe-passt-nicht', angabePasstNichtAufgaben('m6', 3)],
   ['graph-weiter', graphWeiterAufgaben('m6', 3)],
   ['situation-term', situationTermAufgaben('m6', 3)],
+  ['situation-rechnen', situationRechnenAufgaben('m6', 3)],
 ]
 
 describe('Hinweise verraten die Lösung nicht', () => {

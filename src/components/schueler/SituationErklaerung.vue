@@ -25,6 +25,8 @@ const SPAR = [
   { start: 'In der Klassenkasse sind 6 Franken. Jede Woche kommen 2 Franken dazu.', einheit: 'Wochen', wort: 'Woche', a: 2, b: 6 },
   { start: 'Im Sparschwein sind 12 Franken. Jede Woche kommen 4 Franken dazu.', einheit: 'Wochen', wort: 'Woche', a: 4, b: 12 },
 ]
+/* Nur den ersten Buchstaben klein, das Hauptwort bleibt gross (jede Pizza) */
+const kleinAnfang = (t: string) => t.charAt(0).toLowerCase() + t.slice(1)
 const S = computed(() => SITUATIONEN[props.daten.v % 3])
 const P = computed(() => SPAR[props.daten.v % 3])
 const A = computed(() => S.value.a)
@@ -164,7 +166,7 @@ const titel = computed(() => (['Einmal oder jedes Mal?', 'Wie wächst der Preis?
 const satz = computed(() => {
   const s = stand.value
   if (schritt.value === 0) {
-    if (s.fertig === 'offen') return `${S.value.einmal} ${B.value} Franken, ${S.value.jedes.toLowerCase()} ${A.value} Franken. Was wird nur einmal bezahlt?`
+    if (s.fertig === 'offen') return `${S.value.einmal} ${B.value} Franken, ${kleinAnfang(S.value.jedes)} ${A.value} Franken. Was wird nur einmal bezahlt?`
     return `Die ${B.value} Franken ${S.value.einmal} gibt es nur einmal.\nDie ${A.value} Franken kommen ${S.value.beiJedem} dazu.`
   }
   if (schritt.value === 1) {

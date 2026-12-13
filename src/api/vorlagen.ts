@@ -8637,3 +8637,89 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
   for (const s of minus) for (const [a, b] of schwer) bau(s, 3, a, b, v++)
   return ergebnis
 }
+
+/**
+ * Vorlage «Rechne mit der Situation» (Level 3, Lernziel 3.5, Eingabe).
+ * Vorwärts: Was kostet es bei n Stück? Rückwärts: Wie viele Stück waren es? Auch mit Abnahme (Tank, Guthaben).
+ */
+export function situationRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const ergebnis: Aufgabe[] = []
+  interface Sit {
+    id: string
+    intro: (a: number, b: number) => string
+    vor: (n: number) => string
+    rueck: (g: number) => string
+    vorEtikett: string
+    rueckEtikett: string
+    einmal: (b: number) => string
+    fehlt: (b: number) => string
+  }
+  const plus: Sit[] = [
+    { id: 'eintritt', intro: (a, b) => `Eintritt ${b} Franken, jedes Getränk ${a} Franken.`, vor: (n) => `Was kostet es bei ${n} Getränken?`, rueck: (g) => `Es kostet ${g} Franken. Wie viele Getränke?`, vorEtikett: 'Franken:', rueckEtikett: 'Getränke:', einmal: (b) => `Die ${b} Franken Eintritt gibt es nur einmal.`, fehlt: (b) => `Der Eintritt von ${b} Franken fehlt noch.` },
+    { id: 'pizza', intro: (a, b) => `Pizza-Kurs: ${b} Franken Grundgebühr, jede Pizza ${a} Franken.`, vor: (n) => `Was kostet es bei ${n} Pizzen?`, rueck: (g) => `Es kostet ${g} Franken. Wie viele Pizzen?`, vorEtikett: 'Franken:', rueckEtikett: 'Pizzen:', einmal: (b) => `Die ${b} Franken Grundgebühr gibt es nur einmal.`, fehlt: (b) => `Die Grundgebühr von ${b} Franken fehlt noch.` },
+    { id: 'sparschwein', intro: (a, b) => `Im Sparschwein sind ${b} Franken. Jede Woche kommen ${a} dazu.`, vor: (n) => `Wie viele Franken nach ${n} Wochen?`, rueck: (g) => `Jetzt ${g} Franken. Wie viele Wochen sind vergangen?`, vorEtikett: 'Franken:', rueckEtikett: 'Wochen:', einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, fehlt: (b) => `Die ${b} Franken vom Anfang fehlen noch.` },
+    { id: 'velo', intro: (a, b) => `Velo mieten: ${b} Franken Grundpreis, jede Stunde ${a} Franken.`, vor: (n) => `Was kostet es bei ${n} Stunden?`, rueck: (g) => `Es kostet ${g} Franken. Wie viele Stunden?`, vorEtikett: 'Franken:', rueckEtikett: 'Stunden:', einmal: (b) => `Die ${b} Franken Grundpreis gibt es nur einmal.`, fehlt: (b) => `Der Grundpreis von ${b} Franken fehlt noch.` },
+    { id: 'klassenkasse', intro: (a, b) => `In der Klassenkasse sind ${b} Franken. Jedes Kind zahlt ${a} ein.`, vor: (n) => `Wie viele Franken bei ${n} Kindern?`, rueck: (g) => `Jetzt ${g} Franken. Wie viele Kinder zahlten ein?`, vorEtikett: 'Franken:', rueckEtikett: 'Kinder:', einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, fehlt: (b) => `Die ${b} Franken vom Anfang fehlen noch.` },
+  ]
+  const minus: Sit[] = [
+    { id: 'tank', intro: (a, b) => `Tank mit ${b} Litern. Jeden Tag fliessen ${a} Liter aus.`, vor: (n) => `Wie viele Liter sind nach ${n} Tagen noch drin?`, rueck: (g) => `Noch ${g} Liter drin. Wie viele Tage sind vergangen?`, vorEtikett: 'Liter:', rueckEtikett: 'Tage:', einmal: (b) => `Die ${b} Liter sind der Start.`, fehlt: (b) => `Der Start von ${b} Litern fehlt noch.` },
+    { id: 'karte', intro: (a, b) => `Karte mit ${b} Franken. Jedes Glace kostet ${a} Franken.`, vor: (n) => `Wie viele Franken sind nach ${n} Glaces noch drauf?`, rueck: (g) => `Noch ${g} Franken drauf. Wie viele Glaces wurden gekauft?`, vorEtikett: 'Franken:', rueckEtikett: 'Glaces:', einmal: (b) => `Die ${b} Franken sind der Start.`, fehlt: (b) => `Der Start von ${b} Franken fehlt noch.` },
+  ]
+  const hinweiseVor = (ab: boolean, a: number, n: number) => ab
+    ? ['Was geht bei jedem Mal weg? Wie oft geschieht das?', 'Rechne zuerst alles, was weggegangen ist. Ziehe es dann vom Start ab.', `Rechne zuerst ${n} ⋅ ${a}.`]
+    : ['Was gibt es nur einmal? Was kommt bei jedem Mal dazu?', 'Rechne alles zusammen, was bei jedem Mal dazukommt. Dazu kommt das Einmalige.', `Rechne zuerst ${n} ⋅ ${a}.`]
+  const erklaerung = (v: number): Aufgabe['erklaerung'] => ({
+    ...textErklaerung('Situationen als Term', [{ titel: 'Einmal und jedes Mal', text: 'Was nur einmal vorkommt, steht allein. Was sich jedes Mal wiederholt, wird mit der Anzahl malgenommen.' }], 'Zuerst das Einmalige. Dann alles, was jedes Mal dazukommt oder weggeht.'),
+    situationMitmach: { v },
+  })
+  let v = 0
+  const vorwaerts = (s: Sit, ab: boolean, schw: Schwierigkeit, a: number, b: number, n: number) => {
+    const r = ab ? b - a * n : a * n + b
+    v++
+    const fehler = ab
+      ? [
+          { wert: b + a * n, text: 'Es wird weniger, nicht mehr.' },
+          { wert: a * n, text: 'Das ist die Menge, die weggegangen ist. Gesucht ist, was übrig bleibt.' },
+          { wert: b - a, text: `Es geht ${n}-mal etwas weg, nicht nur einmal.` },
+        ]
+      : [
+          { wert: a * n, text: s.fehlt(b) },
+          { wert: (a + b) * n, text: s.einmal(b) },
+          { wert: a + b, text: `Das passiert ${n}-mal, nicht nur einmal.` },
+        ]
+    ergebnis.push(schwerZahl({
+      id: `situation-rechnen-vor-${s.id}-${a}-${b}-${n}`, vorlage: 'situation-rechnen', schw, themaId, stufe,
+      frage: `${s.intro(a, b)} ${s.vor(n)}`, etikett: s.vorEtikett, wert: r,
+      fehler: fehler.filter((f) => f.wert > 0 && f.wert !== r),
+      weg: ab ? `${b} − ${n} ⋅ ${a} = ${r}.` : `${n} ⋅ ${a} + ${b} = ${r}.`,
+      hinweise: hinweiseVor(ab, a, n), erklaerung: erklaerung(v),
+    }))
+  }
+  const rueckwaerts = (s: Sit, ab: boolean, schw: Schwierigkeit, a: number, b: number, n: number) => {
+    const g = ab ? b - a * n : a * n + b
+    const rest = ab ? b - g : g - b
+    v++
+    const fehler = [
+      { wert: rest, text: ab ? 'So viel ist insgesamt weggegangen. Gesucht ist, wie oft etwas weggegangen ist.' : 'So viel kommt insgesamt dazu. Gesucht ist, wie oft etwas dazugekommen ist.' },
+      { wert: n + 1, text: `Bei ${n + 1} wäre es ${ab ? b - a * (n + 1) : a * (n + 1) + b}, nicht ${g}.` },
+      { wert: n - 1, text: `Bei ${n - 1} wäre es ${ab ? b - a * (n - 1) : a * (n - 1) + b}, nicht ${g}.` },
+    ]
+    if (Number.isInteger(g / a)) fehler.push({ wert: g / a, text: ab ? 'Zuerst muss man wissen, wie viel weggegangen ist.' : s.einmal(b) })
+    ergebnis.push(schwerZahl({
+      id: `situation-rechnen-rueck-${s.id}-${a}-${b}-${n}`, vorlage: 'situation-rechnen', schw, themaId, stufe,
+      frage: `${s.intro(a, b)} ${s.rueck(g)}`, etikett: s.rueckEtikett, wert: n,
+      fehler: fehler.filter((f) => f.wert > 0 && f.wert !== n),
+      weg: `${ab ? `${b} − ${g}` : `${g} − ${b}`} = ${rest}. ${rest} : ${a} = ${n}.`,
+      hinweise: ab
+        ? ['Wie viel ist schon weggegangen?', 'Ziehe das, was übrig ist, vom Start ab. Verteile den Rest auf gleiche Teile.', `Rechne zuerst ${b} − ${g}.`]
+        : ['Was gehört nicht zu den einzelnen Teilen?', 'Ziehe zuerst das Einmalige ab. Verteile den Rest auf gleiche Teile.', `Rechne zuerst ${g} − ${b}.`],
+      erklaerung: erklaerung(v),
+    }))
+  }
+  for (const s of plus) for (const [a, b, n] of [[2, 5, 4], [3, 4, 5], [2, 8, 3]]) vorwaerts(s, false, 1, a, b, n)
+  for (const s of plus) for (const [a, b, n] of [[4, 7, 9], [3, 5, 8]]) vorwaerts(s, false, 2, a, b, n)
+  for (const s of plus) for (const [a, b, n] of [[2, 10, 7], [4, 5, 8]]) rueckwaerts(s, false, 2, a, b, n)
+  for (const s of minus) for (const [a, b, n] of [[4, 30, 5], [3, 24, 6], [5, 40, 4]]) vorwaerts(s, true, 3, a, b, n)
+  for (const s of minus) for (const [a, b, n] of [[4, 30, 6], [3, 24, 5], [5, 40, 6]]) rueckwaerts(s, true, 3, a, b, n)
+  return ergebnis
+}
