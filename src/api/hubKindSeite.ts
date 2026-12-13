@@ -121,7 +121,7 @@ export function fehlerNachLernziel(runden: KindRundeVoll[], protokoll: Protokoll
 /** Die Lernziele, die ein festes Thema hat */
 export function lernzieleVomThema(themaId: string): { id: string; name: string; stufe: number }[] {
   const vorlagen = new Set(aufgabenPool.filter((a) => a.themaId === themaId && !a.ohneLevel).map((a) => a.vorlage))
-  return LERNZIELE.filter((z) => z.vorlagen.some((v) => vorlagen.has(v))).map((z) => ({ id: z.id, name: z.name, stufe: z.stufe }))
+  return LERNZIELE.filter((z) => z.vorlagen.some((v) => vorlagen.has(v))).map((z) => ({ id: z.id, name: z.name, stufe: z.stufe ?? 1 }))
 }
 
 /* ---------- Verlauf: gleiche Runden zusammenfassen ---------- */
