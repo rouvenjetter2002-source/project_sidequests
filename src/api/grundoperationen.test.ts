@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grundBildAufgaben } from './grundoperationen'
+import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import { api } from './index'
 import { lernzielVon } from './lernziele'
 
@@ -34,8 +34,54 @@ describe('Grundoperationen am Bild erkennen', () => {
     for (const art of ['plus','minus','mal','geteilt']) {
       expect([2,3]).toContain(r!.aufgaben.filter(a => a.rechenart === art).length)
     }
+    const alle = [...pool, ...rechnungZuBildAufgaben()]
     for (const a of r!.aufgaben) {
-      expect(a.antworten[a.richtig].text).toBe(pool.find(p => p.id === a.id)!.antworten[0].text)
+      expect(a.antworten[a.richtig]).toEqual(alle.find(p => p.id === a.id)!.antworten[0])
+    }
+  })
+})
+
+describe('Welches Bild passt zur Rechnung?', () => {
+  const pool = rechnungZuBildAufgaben()
+  it('liefert pro Rechenart 105 Varianten mit genau einem passenden Bild', () => {
+    expect(new Set(pool.map(a => a.id)).size).toBe(420)
+    for (const art of ['plus', 'minus', 'mal', 'geteilt']) {
+      expect(pool.filter(a => a.rechenart === art)).toHaveLength(105)
+    }
+    for (const a of pool) {
+      const [, , art, x, y] = a.id.split('-')
+      const n = +x, k = +y
+      expect(lernzielVon(a.vorlage)?.id).toBe('grund-l1-bild')
+      expect(a.hinweise).toHaveLength(3)
+      expect(a.antworten).toHaveLength(4)
+      expect(new Set(a.antworten.map(o => o.alt)).size).toBe(4)
+      const passt = a.antworten.map(o => {
+        const svg = o.svg!
+        const punkte = [...svg.matchAll(/<circle cx="[^"]+" cy="[^"]+" r="10" fill="(#[^"]+)" stroke=/g)]
+        const gesamt = punkte.length
+        const boxen = svg.match(/<rect /g)?.length ?? 0
+        const weg = svg.match(/class="weg"/g)?.length ?? 0
+        if (art === 'minus') {
+          expect(gesamt).toBeLessThanOrEqual(30)
+          expect(weg).toBeLessThan(gesamt)
+          return gesamt - weg === n - k
+        }
+        if (art === 'plus') {
+          if (gesamt === n+k) expect(punkte.filter(p => p[1] === punkte[0][1])).toHaveLength(n)
+          return gesamt === n+k
+        }
+        expect(boxen).toBeGreaterThanOrEqual(2)
+        expect(boxen).toBeLessThanOrEqual(6)
+        expect(gesamt / boxen).toBeLessThanOrEqual(8)
+        if (gesamt === n*k) expect(boxen).toBe(n)
+        return gesamt === n*k
+      })
+      expect(passt, a.id).toEqual([true, false, false, false])
+      const karten = a.erklaerung.wahlMitmach!.karten
+      expect(karten).toHaveLength(3)
+      expect(karten[2].grafik?.svg).toContain('@keyframes')
+      const zahlen = karten.map(c => Number(c.optionen[c.richtig]))
+      expect(zahlen).toEqual(art === 'geteilt' ? [n*k, n, k] : [n, k, wert(karten[0].satz)])
     }
   })
 })

@@ -1538,7 +1538,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
 
-      <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }" :style="bilderAntworten ? { '--spalten': Math.min(4, aufgabe.antworten.length) } : undefined">
+      <div v-else class="antworten" :class="{ 'antworten--bilder': bilderAntworten }" :style="bilderAntworten ? { '--spalten': aufgabe.vorlage === 'grund-rechnung' ? 2 : Math.min(4, aufgabe.antworten.length) } : undefined">
         <div v-for="(antwort, i) in aufgabe.antworten" :key="i" class="antwort-huelle" :class="{ 'antwort-huelle--blass': phase === 'antwort' && i !== gewaehlt && i !== aufgabe.richtig }">
           <button
             type="button"

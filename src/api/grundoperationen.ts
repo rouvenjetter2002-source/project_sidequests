@@ -135,17 +135,94 @@ function aufgabe(art: Art, a: number, b: number, farbe: number): Aufgabe {
   }
 }
 
-export function grundBildAufgaben(): Aufgabe[] {
+function varianten(erzeuge: typeof aufgabe): Aufgabe[] {
   const liste: Aufgabe[] = []
   for (let a = 2; a <= 15; a++) {
     for (let b = 2; b <= a; b++) {
-      liste.push(aufgabe('plus', a, b, (a+b)%3), aufgabe('minus', a+b, b, (a+b)%3))
+      liste.push(erzeuge('plus', a, b, (a+b)%3), erzeuge('minus', a+b, b, (a+b)%3))
     }
   }
   for (let a = 2; a <= 6; a++) {
     for (let b = 2; b <= 8; b++) {
-      for (let f = 0; f < 3; f++) liste.push(aufgabe('mal', a, b, f), aufgabe('geteilt', a, b, f))
+      for (let f = 0; f < 3; f++) liste.push(erzeuge('mal', a, b, f), erzeuge('geteilt', a, b, f))
     }
   }
   return liste
+}
+
+export const grundBildAufgaben = () => varianten(aufgabe)
+export const rechnungZuBildAufgaben = () => varianten(bildAuswaehlen)
+
+const bildFragen = {
+  plus: ['Wie viele Plättchen liegen links?', 'Wie viele kommen rechts dazu?', 'Wie viele sind es zusammen?'],
+  minus: ['Wie viele Plättchen sind es am Anfang?', 'Wie viele streichst du durch?', 'Wie viele bleiben übrig?'],
+  mal: ['Wie viele Schachteln brauchst du?', 'Wie viele Plättchen kommen in jede Schachtel?', 'Wie viele Plättchen sind es insgesamt?'],
+  geteilt: ['Wie viele Plättchen verteilst du insgesamt?', 'Auf wie viele Schachteln verteilst du sie?', 'Wie viele Plättchen erhält jede Schachtel?'],
+}
+
+const bildTipps = {
+  plus: ['Achte auf die beiden Farben.', 'Jede Farbe steht für eine der beiden Zahlen.', 'Zähle zuerst links und dann rechts. Vergleiche beide Mengen mit der Rechnung.'],
+  minus: ['Was bedeuten die roten Striche?', 'Am Anfang zählen auch die durchgestrichenen Plättchen mit.', 'Vergleiche die Gesamtzahl mit der ersten Zahl und die roten Striche mit der zweiten.'],
+  mal: ['Was bedeutet der Malpunkt?', 'Die erste Zahl gibt hier die Anzahl Schachteln an.', 'Die zweite Zahl zeigt, wie viele Plättchen in jede Schachtel gehören.'],
+  geteilt: ['Was wird gleichmässig verteilt?', 'Die erste Zahl steht für alle Plättchen zusammen.', 'Zähle die Schachteln. Ihre Anzahl muss zur zweiten Zahl passen. Prüfe dann die Gesamtmenge.'],
+}
+
+function bildAuswaehlen(art: Art, a: number, b: number, farbe: number): Aufgabe {
+  const x = art === 'geteilt' ? a * b : a
+  const y = art === 'geteilt' ? a : b
+  const rechnung = `${x} ${zeichen[art]} ${y}`
+  const ergebnis = { plus: a + b, minus: a - b, mal: a * b, geteilt: b }[art]
+  const frage = {
+    plus: `Welches Bild zeigt ${rechnung}?`,
+    minus: `Welches Bild zeigt ${rechnung}?`,
+    mal: `Welches Bild zeigt ${rechnung}, also ${a} Schachteln mit je ${b} Plättchen?`,
+    geteilt: `Welches Bild zeigt ${rechnung}? Verteile ${x} Plättchen gleichmässig auf ${y} Schachteln.`,
+  }[art]
+  const hinweise = bildTipps[art]
+  const loesung = `${rechnung} = ${ergebnis}.`
+  // Zwei mögliche Anzahlen je Bildmerkmal. Keine vertauschten Faktoren oder Summanden.
+  const gruppen = art === 'mal' || art === 'geteilt'
+  const delta = (a + b + farbe) % 2 ? 1 : -1
+  const schritt = (n: number, max: number) => n === 2 ? 1 : n === max ? -1 : delta
+  const maxA = gruppen ? 6 : art === 'minus' ? 30 : 15
+  const andersB = b + schritt(b, gruppen ? 8 : 15)
+  // Die zweite Kombination darf weder dasselbe Ergebnis noch vertauschte
+  // Faktoren zeigen. Beim Wegnehmen muss mindestens ein Plättchen bleiben.
+  const wert = (u: number, v: number) => gruppen ? u * v : art === 'plus' ? u + v : u - v
+  const andersA = [delta, -delta, 2, -2].map(d => a + d).find(u =>
+    u >= 2 && u <= maxA && (art !== 'minus' || u > Math.max(b, andersB))
+    && wert(u, andersB) !== wert(a, b),
+  )
+  if (!andersA) throw new Error(`Keine passende Bildauswahl für ${rechnung}`)
+  const paare = [[a, b], [andersA, b], [a, andersB], [andersA, andersB]]
+  const antworten = paare.map(([u,v], i) => {
+    // Bei Division die Gesamtzahl nicht über die Bilder schreiben.
+    const grafik = bild(art === 'geteilt' ? 'mal' : art, u, v, farbe)
+    const tipp = {
+      plus: u !== a ? 'Zähle die Plättchen links nochmals.' : 'Prüfe, wie viele Plättchen rechts dazukommen.',
+      minus: u !== a ? 'Zähle auch die durchgestrichenen Plättchen zur Anfangsmenge.' : 'Vergleiche die roten Striche mit der zweiten Zahl.',
+      mal: u !== a ? 'Prüfe die Anzahl Schachteln.' : 'Zähle die Plättchen in einer einzelnen Schachtel.',
+      geteilt: u !== a ? 'Prüfe, auf wie viele Schachteln du verteilen sollst.' : 'Die Schachtelzahl stimmt. Prüfe die Gesamtzahl der Plättchen.',
+    }[art]
+    return { ...grafik, text: '', feedback: i === 0 ? loesung : tipp }
+  })
+  const karten = [x, y, ergebnis].map((zahl, i) => {
+    const optionen = [zahl - 1, zahl + 1]
+    const richtig = (a + b + i + farbe) % 3
+    optionen.splice(richtig, 0, zahl)
+    return {
+      titel: bildFragen[art][i], satz: rechnung, optionen: optionen.map(String), richtig,
+      tipp: i === 2 ? 'Zähle die gesuchten Plättchen im Bild.' : i === 0 ? 'Achte auf die erste Zahl.' : 'Achte auf die zweite Zahl.',
+      erklaerung: i === 2 ? loesung : `Die ${i === 0 ? 'erste' : 'zweite'} Zahl ist ${zahl}.`,
+      grafik: i === 2 ? bild(art, a, b, farbe) : undefined,
+    }
+  })
+  return {
+    id: `grund-rechnung-${art}-${a}-${b}-${farbe}`, vorlage: 'grund-rechnung', rechenart: art,
+    themaId: 'm1', stufe: 1, frage, bild: null, antworten, richtig: 0, mischen: true, hinweise,
+    erklaerung: {
+      schritte: [{ titel: 'Wie entsteht das Bild?', text: hinweise[2], bild: null }],
+      wahlMitmach: { karten }, merke: texte[art].regel, merkeBild: null, kontrolle: loesung,
+    },
+  }
 }
