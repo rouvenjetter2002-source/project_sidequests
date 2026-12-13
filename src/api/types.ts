@@ -513,6 +513,11 @@ export interface ErklaerungsReihenfolgeMitmach {
   v: number
 }
 
+export interface ErklaerungsFigurMitmach {
+  /** Wählt Buchstabe und Zahlen (pro Kind anders) */
+  v: number
+}
+
 export interface ErklaerungsSituationMitmach {
   /** Wählt Situation und Zahlen (pro Kind anders) */
   v: number
@@ -724,6 +729,8 @@ export interface Erklaerung {
   rechteckMitmach?: ErklaerungsRechteckMitmach
   /** Mitmach-Erklärung: Reihenfolge der Rechenschritte (Lernziel 5.3) */
   reihenfolgeMitmach?: ErklaerungsReihenfolgeMitmach
+  /** Mitmach-Erklärung: Terme für Figuren aus mehreren Teilen (Lernziel 5.4) */
+  figurMitmach?: ErklaerungsFigurMitmach
   /** Mitmach-Erklärung: Punkte im Graphen (Lernziel 3.4) */
   graphMitmach?: ErklaerungsGraphMitmach
   /** Erklärung zum Mitmachen (ersetzt die Karten; Live-Quiz und «kurz» zeigen weiter nur den Merksatz) */
