@@ -7,7 +7,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ErklaerungsGleichwertigMitmach } from '../../api'
 import { GLEICHWERTIG, lin, stelle } from '../../api/gleichwertig'
-import { termWert } from '../../api/zaehlweise'
+import { termWert } from '../../api/termWert'
 
 const props = defineProps<{ daten: ErklaerungsGleichwertigMitmach; ohneSperre?: boolean }>()
 const emit = defineEmits<{ fertig: [] }>()

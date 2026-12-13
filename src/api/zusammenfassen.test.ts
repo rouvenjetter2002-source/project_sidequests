@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
-import { termWert } from './zaehlweise'
+import { termWert } from './termWert'
 
 /* Rechnet die Aufgaben «Gleichartige Bausteine zusammenfassen» (Lernziel 4.2) neu nach. */
 const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)

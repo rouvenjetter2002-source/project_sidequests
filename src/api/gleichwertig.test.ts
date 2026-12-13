@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
 import { GLEICHWERTIG, UNGLEICH, lin, stelle } from './gleichwertig'
-import { termWert } from './zaehlweise'
+import { termWert } from './termWert'
 
 /* Rechnet die Aufgaben «Gleichwertige Terme» (Lernziel 4.1) neu nach. */
 const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)

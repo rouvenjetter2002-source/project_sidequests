@@ -1,5 +1,5 @@
 /* Daten zum Lernziel tv-4-1 («Gleichwertige Terme erkennen und falsche Behauptungen widerlegen»). */
-import { termWert } from './zaehlweise'
+import { termWert } from './termWert'
 
 /** Paare, die immer gleich sind (gleichwertig) */
 export const GLEICHWERTIG: [string, string][] = [

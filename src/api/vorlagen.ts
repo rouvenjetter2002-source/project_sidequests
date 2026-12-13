@@ -8,7 +8,6 @@ import { mengeSvg, type MengenArt } from './mengeBild'
 import { formenFuer, zelle, type Form } from './formen'
 import { zahlenstrahlSvg } from './zahlenstrahlBild'
 import { bausteineSvg, zusammenFalsch, GLEICHWERTIG, UNGLEICH, gleichTabelleSvg, lin, stelle, wertLinks, wertRechts } from './gleichwertig'
-import { ZAEHL_FAMILIEN, zaehlFigurSvg, type ZaehlFigur } from './zaehlweise'
 import { bildKarteSvg, graphHoehe, graphOptionen, graphSvg, tabelleKarteSvg, termKarteSvg } from './graph'
 import { einNeuesWort, hoelzchenAnzahl, hoelzchenMasse, hoelzchenPlaetze, hoelzchenStart, hoelzchenZuwachs, waechstSchneller, type HoelzchenForm } from './hoelzchen'
 
@@ -8972,122 +8971,6 @@ export function angebotVergleichenAufgaben(themaId: string, stufe: Stufe): Aufga
       }))
     }
   })
-  return ergebnis
-}
-
-/* ───────── Level 4, Lernziel 4.4: Dieselbe Figur auf verschiedene Arten zählen ───────── */
-const ZW_NAMEN = ['Mia', 'Ben', 'Lena', 'Noah']
-const zwDreh = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
-const zwEinsetzen = (term: string, n: number) =>
-  term.replace(/(\d)n/g, `$1 ⋅ ${n}`).replace(/(\d)\(/g, '$1 ⋅ (').replace(/n/g, String(n)).replace(/\+/g, ' + ').replace(/−/g, ' − ')
-const zwErklaerung = (v: number): Aufgabe['erklaerung'] => ({
-  ...textErklaerung('Eine Figur auf verschiedene Arten zählen', [{ titel: 'Gruppen zählen', text: 'Teile die Figur in gleiche Gruppen. Zähle jede Gruppe und rechne zusammen.' }], 'Gleiche Gruppen und was übrig bleibt: so entsteht der Term.'),
-  zaehlweiseMitmach: { v },
-})
-const ZW_FIGUREN: ZaehlFigur[] = ['kreuz', 'rahmen', 'ecke']
-const ZW_ALT: Record<ZaehlFigur, string> = { kreuz: 'Ein Kreuz aus Punkten', rahmen: 'Ein Rahmen aus Punkten', ecke: 'Eine Ecke aus Punkten' }
-
-/** «Wie wurde gezählt?» (leicht, Auswahl): Die Farben im Bild zeigen die Zählweise. Gesucht ist der Term dazu. */
-export function zaehlweiseErkennenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  const ergebnis: Aufgabe[] = []
-  let v = 0
-  for (const f of ZW_FIGUREN) for (const z of [0, 1] as const) for (const n of [2, 3, 4]) {
-    const fam = ZAEHL_FAMILIEN[f]
-    const zw = fam.zw[z]
-    const wahl = [
-      { text: zw.term, feedback: `Die Farben zeigen: ${zw.satz}.` },
-      ...zw.falsch.slice(0, 4).map((x) => ({ text: x.term, feedback: x.grund })),
-    ]
-    const gemischt = zwDreh(wahl, v % 5)
-    v++
-    ergebnis.push({
-      id: `zaehlweise-erkennen-${f}-${z}-${n}`, vorlage: 'zaehlweise-erkennen', schwierigkeit: 1, themaId, stufe,
-      frage: `Die Farben zeigen die Gruppen von Figur ${n}. Welcher Term passt dazu?`,
-      bild: { svg: zaehlFigurSvg(f, n, z), alt: `${ZW_ALT[f]}. Gleiche Farbe heisst: gleiche Gruppe.` },
-      antworten: gemischt, richtig: gemischt.findIndex((x) => x.text === zw.term), mischen: false,
-      hinweise: ['Jede Farbe ist eine Gruppe. Wie viele Gruppen siehst du und wie gross sind sie?', zw.hinweis2, zw.hinweis3],
-      erklaerung: zwErklaerung(v),
-    })
-  }
-  return ergebnis
-}
-
-/** «Welcher Term gehört zur Zählweise?» (mittel, Auswahl): Die Zählweise steht in Worten, das Bild ist ungefärbt. */
-export function zaehlweiseTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  const ergebnis: Aufgabe[] = []
-  let v = 0
-  for (const f of ZW_FIGUREN) for (const z of [0, 1] as const) for (const n of [3, 4]) {
-    const fam = ZAEHL_FAMILIEN[f]
-    const zw = fam.zw[z]
-    const wahl = [
-      { text: zw.term, feedback: `Das passt: ${zw.satz}.` },
-      ...zw.falsch.slice(0, 4).map((x) => ({ text: x.term, feedback: x.grund })),
-    ]
-    const gemischt = zwDreh(wahl, (v + 2) % 5)
-    const name = ZW_NAMEN[v % 4]
-    v++
-    ergebnis.push({
-      id: `zaehlweise-term-${f}-${z}-${n}`, vorlage: 'zaehlweise-term', schwierigkeit: 2, themaId, stufe,
-      frage: `${name} zählt ${zw.satz}. Welcher Term gehört dazu?`,
-      bild: { svg: zaehlFigurSvg(f, n, -1), alt: `${ZW_ALT[f]}, Figur ${n}` },
-      antworten: gemischt, richtig: gemischt.findIndex((x) => x.text === zw.term), mischen: false,
-      hinweise: ['Welche Teile werden gezählt? Wie oft kommt jedes Teil vor?', zw.hinweis2, zw.hinweis3],
-      erklaerung: zwErklaerung(v),
-    })
-  }
-  return ergebnis
-}
-
-/** «Gleich viele?» (mittel, Eingabe): Zwei Kinder zählen verschieden und kommen auf dieselbe Zahl. */
-export function zaehlweiseGleichAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  const ergebnis: Aufgabe[] = []
-  let v = 0
-  const zahlen: Record<ZaehlFigur, number[]> = { kreuz: [5, 7], rahmen: [6, 8], ecke: [7, 9] }
-  for (const f of ZW_FIGUREN) for (const n of zahlen[f]) {
-    const fam = ZAEHL_FAMILIEN[f]
-    const [z1, z2] = fam.zw
-    const wert = fam.wert(n)
-    const tausch = v % 2 === 1
-    const [t1, t2] = tausch ? [z2, z1] : [z1, z2]
-    const [n1, n2] = [ZW_NAMEN[v % 4], ZW_NAMEN[(v + 1) % 4]]
-    v++
-    ergebnis.push(schwerZahl({
-      id: `zaehlweise-gleich-${f}-${n}-${tausch ? 'b' : 'a'}`, vorlage: 'zaehlweise-gleich', schw: 2, themaId, stufe,
-      frage: `${n1} zählt ${t1.term}, ${n2} zählt ${t2.term}. Wie viele Punkte hat Figur ${n}?`,
-      etikett: 'Punkte:', wert,
-      fehler: [...z1.falsch.slice(0, 2), ...z2.falsch.slice(0, 2)].map((x) => ({ wert: x.wert(n), text: 'Hier fehlt ein Teil des Terms oder es ist zu viel. Setze n in den ganzen Term ein.' })),
-      weg: `Mit n = ${n}: ${zwEinsetzen(t1.term, n)} = ${wert} und ${zwEinsetzen(t2.term, n)} = ${wert}. Beide Zählweisen ergeben ${wert}.`,
-      hinweise: ['Setze für n die Nummer der Figur ein.', 'Rechne zuerst die Klammern, dann Mal, dann Plus oder Minus.', `Setze n = ${n} ein: ${zwEinsetzen(t1.term, n)}.`],
-      erklaerung: zwErklaerung(v),
-    }))
-  }
-  return ergebnis
-}
-
-/** «Welcher Term passt nicht?» (schwer, Auswahl): Drei Terme zählen dieselbe Figur, einer nicht. */
-export function zaehlweisePasstNichtAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
-  const ergebnis: Aufgabe[] = []
-  let v = 0
-  for (const f of ZW_FIGUREN) for (const n of [3, 4]) for (const k of [0, 1]) {
-    const fam = ZAEHL_FAMILIEN[f]
-    const pool = zwDreh(fam.gleich, v % fam.gleich.length).slice(0, 3)
-    const falsch = fam.nicht[(v + k) % fam.nicht.length]
-    const punkte = fam.wert(n)
-    const wahl = [
-      { text: falsch.term, feedback: `Bei n = ${n} ergibt dieser Term ${falsch.wert(n)}. Die Figur hat ${punkte} Punkte.` },
-      ...pool.map((t) => ({ text: t, feedback: `Setze n = ${n} ein und vergleiche mit der Punktzahl der Figur.` })),
-    ]
-    const gemischt = zwDreh(wahl, (v + 1) % 4)
-    v++
-    ergebnis.push({
-      id: `zaehlweise-passt-${f}-${n}-${k}`, vorlage: 'zaehlweise-passt-nicht', schwierigkeit: 3, themaId, stufe,
-      frage: 'Alle Kinder zählen dieselbe Figur. Welcher Term gehört nicht dazu?',
-      bild: { svg: zaehlFigurSvg(f, n, -1), alt: `${ZW_ALT[f]}, Figur ${n}` },
-      antworten: gemischt, richtig: gemischt.findIndex((x) => x.text === falsch.term), mischen: false,
-      hinweise: ['Setze für n die Nummer der Figur ein. Was kommt heraus?', 'Zähle die Punkte der Figur. Drei Terme ergeben diese Zahl, einer nicht.', `Prüfe jeden Term einzeln mit n = ${n}.`],
-      erklaerung: zwErklaerung(v),
-    })
-  }
   return ergebnis
 }
 
