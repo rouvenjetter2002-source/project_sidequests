@@ -43,3 +43,41 @@ describe('Term eintippen mit negativem Buchstaben-Anteil', () => {
     expect(termStimmt('3+2n', '2n+3')).toBe(true)
   })
 })
+
+describe('Term eintippen mit Quadrat (n²)', () => {
+  it('n², n^2 und nn zählen gleich, die Reihenfolge der Teile spielt keine Rolle', () => {
+    expect(termStimmt('n²+2n+1', 'n²+2n+1')).toBe(true)
+    expect(termStimmt('n^2+2n+1', 'n²+2n+1')).toBe(true)
+    expect(termStimmt('nn+2n+1', 'n²+2n+1')).toBe(true)
+    expect(termStimmt('1+2n+n²', 'n²+2n+1')).toBe(true)
+    expect(termStimmt('2n+1+1n²', 'n²+2n+1')).toBe(true)
+    expect(termStimmt('3n² − 4', '3n²−4')).toBe(true)
+    expect(termStimmt('3nn-4', '3n²−4')).toBe(true)
+  })
+  it('falsche Quadrat-Terme zählen nicht', () => {
+    expect(termStimmt('n²+2n+2', 'n²+2n+1')).toBe(false)
+    expect(termStimmt('2n²+2n+1', 'n²+2n+1')).toBe(false)
+    expect(termStimmt('n+2n+1', 'n²+2n+1')).toBe(false)
+    expect(termStimmt('a²+2a+1', 'n²+2n+1')).toBe(false)
+    expect(termStimmt('n²', 'n²+1')).toBe(false)
+    expect(termStimmt('n·n', 'n²')).toBe(true)
+    expect(termStimmt('(n+1)²', 'n²+2n+1')).toBe(false)
+  })
+  it('das Feld lässt ² und ^ zu', () => {
+    expect(bereinigeTermFeld('n²+2n^2!')).toBe('n²+2n^2')
+  })
+  it('der Buchstabe muss auch beim Quadrat stimmen', () => {
+    expect(termStimmt('a²+3', 'a²+3')).toBe(true)
+    expect(termStimmt('x²+3', 'a²+3')).toBe(false)
+    expect(termStimmt('aa+3', 'a²+3')).toBe(true)
+  })
+})
+
+import { termWert } from './termWert'
+describe('Term rechnen mit Quadrat (nur für Tests)', () => {
+  it('n² wird richtig berechnet', () => {
+    expect(termWert('n²+2n+1', 4)).toBe(25)
+    expect(termWert('3n²−4', 3)).toBe(23)
+    expect(termWert('2(n+1)²', 2)).toBe(18)
+  })
+})

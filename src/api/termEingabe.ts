@@ -1,19 +1,20 @@
 /**
  * Einen eingetippten Term vergleichbar machen.
  * Leerzeichen, Gross- und Kleinschreibung und der Strich «-» statt «−» spielen keine Rolle.
- * Erlaubt sind nur Ziffern, das n, «+» und «−», «(» und «)». Alles andere wird nicht angenommen.
+ * Erlaubt sind nur Ziffern, ein Buchstabe, «+» und «−», «(» und «)». Dazu das Quadrat: «n²», «n^2» und «nn» zählen gleich.
  */
 export function normiereTerm(eingabe: string): string {
   return eingabe
     .toLowerCase()
     .replace(/\s+/g, '')
     .replace(/[-–—‐]/g, '−')
+    .replace(/\^2/g, '²')
     .replace(/[*·⋅×]/g, '')
 }
 
 /** Zeichen, die im Feld stehen dürfen (der Rest wird beim Tippen entfernt) */
 export function bereinigeTermFeld(eingabe: string): string {
-  return eingabe.replace(/[^0-9a-zA-Z+\-−–()\s]/g, '').slice(0, 10)
+  return eingabe.replace(/[^0-9a-zA-Z+\-−–()²^\s]/g, '').slice(0, 10)
 }
 
 /** Einen Term der Form «an+b» (a, b ganze Zahlen) lesen. Gibt null zurück, wenn der Term eine andere Form hat. */
@@ -33,9 +34,42 @@ export function leseTerm(eingabe: string): { a: number; b: number } | null {
   return null
 }
 
+/**
+ * Einen Term der Form «an²+bn+c» lesen (alle Teile in beliebiger Reihenfolge, auch nur ein Teil).
+ * «n²», «n^2» und «nn» bedeuten dasselbe. Gibt null zurück, wenn etwas anderes drinsteht (Klammern, zwei verschiedene Buchstaben).
+ */
+export function lesePoly(eingabe: string): { q: number; a: number; b: number; buchstabe: string | null } | null {
+  const t = normiereTerm(eingabe)
+  if (t === '' || /[^0-9a-z+−²]/.test(t)) return null
+  const teile = t.match(/[+−]?[^+−]+/g)
+  if (!teile || teile.join('') !== t) return null
+  let q = 0
+  let a = 0
+  let b = 0
+  let buchstabe: string | null = null
+  for (const teil of teile) {
+    const m = /^([+−]?)(\d*)(?:([a-z])(²|\3)?)?$/.exec(teil)
+    if (!m || (m[2] === '' && !m[3])) return null
+    const wert = (m[1] === '−' ? -1 : 1) * (m[2] === '' ? 1 : Number(m[2]))
+    if (m[3]) {
+      if (buchstabe && buchstabe !== m[3]) return null
+      buchstabe = m[3]
+      if (m[4]) q += wert
+      else a += wert
+    } else b += wert
+  }
+  return { q, a, b, buchstabe }
+}
+
 /** Gleichwertige Schreibweisen zählen: 3n+1, 1+3n, 1n statt n */
 export function termStimmt(eingabe: string, richtig: string): boolean {
   if (normiereTerm(eingabe) === normiereTerm(richtig)) return true
+  const pe = lesePoly(eingabe)
+  const pr = lesePoly(richtig)
+  if (pe && pr && (pe.q !== 0 || pr.q !== 0 || pe.a !== 0 || pe.b !== 0 || pr.a !== 0)) {
+    if (pe.buchstabe !== pr.buchstabe && (pe.q !== 0 || pe.a !== 0) && (pr.q !== 0 || pr.a !== 0)) return false
+    return pe.q === pr.q && pe.a === pr.a && pe.b === pr.b && (pe.buchstabe === pr.buchstabe || (pe.q === 0 && pe.a === 0))
+  }
   const e = leseTerm(eingabe)
   const r = leseTerm(richtig)
   /* Der Buchstabe muss derselbe sein (3a+1 ist nicht 3x+1) */

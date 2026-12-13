@@ -866,7 +866,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const t = normieren(eingabeZahl.value)
     const gelesen = leseTerm(eingabeZahl.value)
     const abweichung = gelesen ? zl.term.punkte?.find((p) => gelesen.a * p.n + gelesen.b !== p.wert) : undefined
-    versuchRueck.value = zl.term.fehler.find((f) => normieren(f.term) === t)?.text
+    versuchRueck.value = zl.term.fehler.find((f) => (rechnung ? normieren(f.term) === t : stimmt(eingabeZahl.value, f.term)))?.text
       ?? (gelesen && abweichung ? `Dein Term ergibt für Figur ${abweichung.n} den Wert ${gelesen.a * abweichung.n + gelesen.b}. Die Figur hat ${abweichung.wert} Hölzchen.` : undefined)
       ?? zl.term.tipp
       ?? 'Die Zahl vor dem n zählt die Schachteln. Danach kommt + oder − mit den einzelnen Stiften.'
