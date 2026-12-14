@@ -62,6 +62,77 @@ const qVersuch = ref(z('qVersuch', 0))
 const qTipp = ref(z('qTipp', ''))
 const qHinweis = ref(z('qHinweis', 0))
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
+
+/* Rechenweg zum Mitmachen: erst die Schritte, dann die Plättchen insgesamt; die Sprünge erscheinen nacheinander */
+const w = computed(() => props.daten.weg)
+const wegFragen = computed(() => [
+  {
+    text: `Du kennst Figur ${w.value.von}: ${w.value.vonAnzahl} Plättchen. Wie viele Schritte sind es von Figur ${w.value.von} bis Figur ${w.value.ziel}?`, etikett: 'Schritte:', richtig: w.value.schritte,
+    fehler: [
+      { antwort: String(w.value.ziel), text: `Das ist die Nummer der Zielfigur. Gesucht sind die Schritte von Figur ${w.value.von} aus.` },
+      { antwort: String(w.value.schritte + 1), text: 'Zähle die Sprünge zwischen den Figuren, nicht die Figuren selbst.' },
+    ],
+    tipp: 'Ziehe die kleinere Figurnummer von der grösseren ab.', hinweis: 'Jeder Schritt führt zur nächsten Figur.',
+  },
+  {
+    text: `Bei jedem Schritt kommen ${w.value.k} Plättchen dazu. Wie viele Plättchen kommen in ${w.value.schritte} Schritten insgesamt dazu?`, etikett: 'Dazu:', richtig: w.value.summe,
+    fehler: [
+      { antwort: String(w.value.k + w.value.schritte), text: 'Jeder Schritt bringt gleich viele Plättchen. Rechne mal, nicht plus.' },
+      { antwort: String(w.value.ergebnis), text: `Das sind schon alle Plättchen von Figur ${w.value.ziel}. Gesucht sind nur die dazukommenden.` },
+    ],
+    tipp: `${w.value.schritte} Schritte mit je ${w.value.k} Plättchen: Rechne ${w.value.schritte} ⋅ ${w.value.k}.`, hinweis: 'Alle Schritte bringen gleich viele Plättchen.',
+  },
+])
+const wNr = ref(z('wNr', 0))
+const wAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('wAusgang', ['offen', 'offen']))
+const wGegeben = ref<string[]>(z('wGegeben', ['', '']))
+const wEin = ref(z('wEin', ''))
+const wVersuch = ref(z('wVersuch', 0))
+const wTipp = ref(z('wTipp', ''))
+const wHinweis = ref(z('wHinweis', false))
+const spruenge = ref(z('spruenge', 0))
+const wFeld = ref<HTMLInputElement | null>(null)
+const wackelnW = ref(false)
+const wegFertig = computed(() => wNr.value >= 2)
+function wegEintippen(e: Event) {
+  const el = e.target as HTMLInputElement
+  el.value = el.value.replace(/[^0-9.,]/g, '').slice(0, 4)
+  wEin.value = el.value
+  wTipp.value = ''
+}
+function wegHinweis() { if (!wHinweis.value) { wHinweis.value = true; hinweiseBenutzt.value += 1 } }
+function sprungeZeigen() {
+  const schritt = () => {
+    if (spruenge.value >= w.value.schritte) return
+    spruenge.value += 1
+    zeiten.push(window.setTimeout(schritt, 420))
+  }
+  schritt()
+}
+function wegWeiter(ms: number) {
+  zeiten.push(window.setTimeout(() => {
+    if (wNr.value === 0) sprungeZeigen()
+    wNr.value += 1
+    wEin.value = ''
+    wVersuch.value = 0
+    wTipp.value = ''
+    wHinweis.value = false
+    if (wNr.value >= 2) {
+      if (!fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', qAusgang.value.every((a) => a === 'richtig') && wAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value) }
+    } else nextTick(() => wFeld.value?.focus())
+  }, ms))
+}
+function wegPruefen() {
+  const f = wegFragen.value[wNr.value]
+  if (!f || wEin.value.trim() === '') return
+  wGegeben.value[wNr.value] = wEin.value.trim()
+  if (norm(wEin.value) === String(f.richtig)) { wAusgang.value[wNr.value] = 'richtig'; wegWeiter(700); return }
+  wVersuch.value += 1
+  wackelnW.value = false
+  requestAnimationFrame(() => { wackelnW.value = true; window.setTimeout(() => { wackelnW.value = false }, 500) })
+  if (wVersuch.value >= 2) { wAusgang.value[wNr.value] = 'loesung'; wegWeiter(2000); return }
+  wTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(wEin.value))?.text ?? f.tipp
+}
 const wackeln = ref(false)
 const feld = ref<HTMLInputElement | null>(null)
 const fertigGemeldet = ref(false)
@@ -99,9 +170,8 @@ function weiterFrage(reglerZiel: number | undefined, ms: number) {
     qVersuch.value = 0
     qTipp.value = ''
     qHinweis.value = 0
-    if (qNr.value >= alleFragen.value.length) {
-      if (!fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', qAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value) }
-    } else nextTick(() => feld.value?.focus())
+    if (qNr.value < alleFragen.value.length) nextTick(() => feld.value?.focus())
+    else nextTick(() => wFeld.value?.focus())
   }, Math.max(ms, reglerZiel !== undefined ? Math.abs(Math.min(reglerZiel, REGLER_MAX) - wert.value) * 220 + 700 : 0)))
 }
 
@@ -110,17 +180,20 @@ if (props.start) {
   if (qNr.value < alleFragen.value.length && qAusgang.value[qNr.value] !== 'offen') { qNr.value += 1; eingabe.value = ''; qVersuch.value = 0; qTipp.value = ''; qHinweis.value = 0 }
   const sprung = alleFragen.value.slice(0, qNr.value).map((f) => f.regler).filter((x): x is number => x !== undefined).pop()
   if (sprung !== undefined) { wert.value = Math.min(sprung, REGLER_MAX); gezeigt.value = wert.value }
-  if (erreicht.value && qNr.value >= alleFragen.value.length) {
+  if (wNr.value < 2 && wAusgang.value[wNr.value] !== 'offen') { wNr.value += 1; wEin.value = ''; wVersuch.value = 0; wTipp.value = ''; wHinweis.value = false }
+  if (wNr.value >= 1) spruenge.value = w.value.schritte
+  if (wNr.value >= 2) {
     fertigGemeldet.value = true
-    nextTick(() => emit('fertig', qAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value))
+    nextTick(() => emit('fertig', qAusgang.value.every((a) => a === 'richtig') && wAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value))
   }
 }
-standMelden(() => ({ rede: rede.value, schaetzText: schaetzText.value, schaetz: schaetz.value, wert: wert.value, erreicht: erreicht.value, gezeigt: gezeigt.value, qNr: qNr.value, qAusgang: qAusgang.value, qGegeben: qGegeben.value, eingabe: eingabe.value, qVersuch: qVersuch.value, qTipp: qTipp.value, qHinweis: qHinweis.value, hinweiseBenutzt: hinweiseBenutzt.value }), (s) => emit('stand', s))
+standMelden(() => ({ rede: rede.value, schaetzText: schaetzText.value, schaetz: schaetz.value, wert: wert.value, erreicht: erreicht.value, gezeigt: gezeigt.value, qNr: qNr.value, qAusgang: qAusgang.value, qGegeben: qGegeben.value, eingabe: eingabe.value, qVersuch: qVersuch.value, qTipp: qTipp.value, qHinweis: qHinweis.value, hinweiseBenutzt: hinweiseBenutzt.value, wNr: wNr.value, wAusgang: wAusgang.value, wGegeben: wGegeben.value, wEin: wEin.value, wVersuch: wVersuch.value, wTipp: wTipp.value, wHinweis: wHinweis.value, spruenge: spruenge.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: schätzt, zieht den Regler beziehungsweise trägt die richtige Zahl ein */
 function richtigEinsetzen() {
   if (schaetz.value === null) { schaetzText.value = String(Math.max(1, echt.value - 4)); return }
   if (!erreicht.value) { wert.value = props.daten.m; gezeigt.value = wert.value; erreicht.value = true; nextTick(() => feld.value?.focus()); return }
+  if (fertig.value && !wegFertig.value) { wEin.value = String(wegFragen.value[wNr.value].richtig); wTipp.value = ''; return }
   if (frage.value) { eingabe.value = String(frage.value.richtig); qTipp.value = '' }
 }
 defineExpose({ richtigEinsetzen })
@@ -177,7 +250,30 @@ defineExpose({ richtigEinsetzen })
           <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="vs__tipp">{{ qTipp }}</p>
           <p v-if="qAusgang[i] !== 'offen' && f.danach" class="vs__schluss">{{ f.danach }}</p>
         </section>
-        <p v-if="fertig" class="vs__schluss">{{ daten.lob }}</p>
+        <section v-if="fertig" class="vs__weg" aria-label="Rechenweg">
+          <p class="vs__text vs__text--fett">So kommst du zu Figur {{ w.ziel }}, ohne zu zeichnen:</p>
+          <div class="vs__kette" aria-hidden="true">
+            <div class="vs__chip vs__chip--da"><b>Figur {{ w.von }}</b><span>{{ w.vonAnzahl }}</span></div>
+            <div v-for="i in w.schritte" :key="i" class="vs__paar">
+              <div class="vs__pfeil" :class="{ 'vs__pfeil--da': spruenge >= i }">+{{ w.k }}</div>
+              <div class="vs__chip" :class="{ 'vs__chip--da': spruenge >= i, 'vs__chip--ziel': i === w.schritte }"><b>Figur {{ w.von + i }}</b><span>{{ spruenge >= i ? w.vonAnzahl + i * w.k : '?' }}</span></div>
+            </div>
+          </div>
+          <div v-for="(f, i) in wegFragen" v-show="i <= wNr" :key="i" class="vs__wfrage" :class="{ 'vs__frage--ok': wAusgang[i] === 'richtig', 'vs__frage--loesung': wAusgang[i] === 'loesung' }">
+            <p class="vs__text">{{ f.text }}</p>
+            <p v-if="wAusgang[i] === 'richtig'" class="vs__antwort">{{ wGegeben[i] }} ✓</p>
+            <p v-else-if="wAusgang[i] === 'loesung'" class="vs__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
+            <form v-else-if="i === wNr" class="vs__eingabe" @submit.prevent="wegPruefen">
+              <label class="vs__etikett" :for="`vw-${i}`">{{ f.etikett }}</label>
+              <input :id="`vw-${i}`" :ref="(el) => { if (i === wNr) wFeld = el as HTMLInputElement | null }" class="vs__zahl" :class="{ 'vs__zahl--falsch': wackelnW }" type="text" inputmode="numeric" autocomplete="off" :value="wEin" @input="wegEintippen" />
+              <button type="submit" class="vs__pruefen" :disabled="wEin.trim() === ''">Prüfen</button>
+              <button type="button" class="vs__hinweisknopf" :disabled="wHinweis" @click="wegHinweis">Hinweis</button>
+            </form>
+            <p v-if="i === wNr && wHinweis && wAusgang[i] === 'offen'" class="vs__hinweis">{{ f.hinweis }}</p>
+            <p v-if="i === wNr && wTipp" :key="wTipp + wVersuch" class="vs__tipp">{{ wTipp }}</p>
+          </div>
+          <p v-if="wegFertig" class="vs__schluss">Figur {{ w.ziel }}: {{ w.vonAnzahl }} + {{ w.schritte }} ⋅ {{ w.k }} = {{ w.vonAnzahl }} + {{ w.summe }} = {{ w.ergebnis }}. {{ daten.lob }}</p>
+        </section>
       </template>
     </template>
   </div>
@@ -212,6 +308,19 @@ defineExpose({ richtigEinsetzen })
 .vs__hinweis, .vs__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
 .vs__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: vs-rein 0.3s ease-out; }
 .vs__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: vs-rein 0.4s ease-out; }
+.vs__weg { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-1); animation: vs-rein 0.4s ease-out; }
+.vs__text--fett { font-weight: 800; color: var(--aufg-gold-text); }
+.vs__kette { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 4px; }
+.vs__paar { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; }
+.vs__chip { display: flex; flex-direction: column; align-items: center; min-width: 84px; padding: 6px 8px; border-radius: 12px; border: 2px dashed var(--aufg-gold-rand); opacity: 0.35; transition: opacity 0.4s, transform 0.4s, border-color 0.4s; }
+.vs__chip b { font-size: 15px; } .vs__chip span { font-size: 24px; font-weight: 800; }
+.vs__chip--da { opacity: 1; border-style: solid; border-color: var(--aufg-gold-1); animation: vs-hupf 0.45s ease-out; }
+.vs__chip--ziel.vs__chip--da { border-color: var(--aufg-richtig); }
+.vs__pfeil { min-width: 44px; text-align: center; font-size: 18px; font-weight: 800; color: var(--aufg-gold-text); opacity: 0.2; transition: opacity 0.4s; }
+.vs__pfeil::after { content: ' →'; }
+.vs__pfeil--da { opacity: 1; }
+.vs__wfrage { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-gold-1); }
+@keyframes vs-hupf { from { transform: translateY(-10px) scale(0.85); opacity: 0; } }
 .vs__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: vs-rein 0.4s ease-out; }
 .vs__frage--aktiv { border-color: var(--aufg-gold-1); }
 .vs__frage--ok { border-color: var(--aufg-richtig); }

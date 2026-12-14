@@ -189,3 +189,21 @@ describe('Station 5 «Vorhersagen und prüfen»', () => {
     })
   }
 })
+
+describe('Station 5: Rechenweg am Schluss', () => {
+  it('Schritte, Summe und Ergebnis stimmen', () => {
+    for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+      for (let k = 0; k < 100; k++) {
+        const b = station5Vorhersage(`kind${k % 9}`, 1 + k * 19, niveau)
+        const w = b.weg
+        expect(w.von).toBe(b.m)
+        expect(w.vonAnzahl).toBe(b.s + b.k * w.von)
+        expect(w.schritte).toBe(w.ziel - w.von)
+        expect(w.summe).toBe(w.schritte * b.k)
+        expect(w.ergebnis).toBe(w.vonAnzahl + w.summe)
+        expect(w.ergebnis).toBe(b.s + b.k * w.ziel)
+        expect(w.schritte).toBeLessThanOrEqual(6)
+      }
+    }
+  })
+})

@@ -81,6 +81,8 @@ export interface Vorhersage {
   auftrag: string
   /** Rechenfragen nach dem Regler; «regler»: Figur, auf die der Regler danach springt (ohne: ausserhalb des Reglers) */
   fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string; regler?: number }[]
+  /** Rechenweg zum Mitmachen am Schluss: von einer bekannten Figur in Schritten zur gefragten Figur */
+  weg: { von: number; ziel: number; vonAnzahl: number; k: number; schritte: number; summe: number; ergebnis: number }
   lob: string
 }
 export interface Schritt {
@@ -659,7 +661,9 @@ export function station5Vorhersage(kind: string, samen: number, niveau: 'leicht'
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
     rede: `Hier siehst du die ersten drei Figuren einer Reihe. Sie wächst nach derselben Regel weiter.`,
     auftrag: `Schätze zuerst: Wie viele Plättchen hat Figur ${m}? Eine Schätzung ist nicht richtig oder falsch. Tippe eine Zahl ein.`,
-    fragen, lob: `Du musst nicht jede Figur zeichnen. Mit dem Zuwachs kommst du auch zu weit entfernten Figuren.`,
+    fragen,
+    weg: { von: m, ziel: m2, vonAnzahl: A(m), k, schritte: m2 - m, summe: (m2 - m) * k, ergebnis: A(m2) },
+    lob: `So geht es immer: Plättchen der bekannten Figur + Schritte ⋅ Zuwachs. Du musst nicht jede Figur zeichnen.`,
   }
 }
 
