@@ -124,7 +124,7 @@ function seedsFuerSchritt(i: number): Seeds {
   const neu: Seeds = {}
   for (const st of schritte.value[i].stationen) {
     const stand = vorschau.value ? undefined : lauf.value?.stationStand?.[st.id]
-    neu[st.id] = stand && !stationFertig(st) ? stand.samen : wuerfel()
+    neu[st.id] = stand ? stand.samen : wuerfel()
   }
   return neu
 }
@@ -150,7 +150,7 @@ function loescheStand(id: string) {
 }
 /** Merkt den Stand der offenen Station und speichert ihn kurz danach (nicht bei jedem Tastendruck) */
 function standMerken(zustand: Record<string, unknown>) {
-  if (vorschau.value || !lauf.value || stationFertig(station.value)) return
+  if (vorschau.value || !lauf.value) return
   const id = station.value.id
   lauf.value.stationStand = { ...(lauf.value.stationStand ?? {}), [id]: { samen: seeds.value[id], zustand } }
   window.clearTimeout(standZeit)
@@ -166,9 +166,7 @@ onBeforeUnmount(standSofortSpeichern)
 if (typeof window !== 'undefined') window.addEventListener('pagehide', standSofortSpeichern)
 onBeforeUnmount(() => window.removeEventListener('pagehide', standSofortSpeichern))
 async function stationAbgeschlossen() {
-  window.clearTimeout(standZeit)
-  standZeit = undefined
-  if (!stationFertig(station.value)) await speichern({ gesehen: [...gesehen.value, `st-${station.value.id}`], stationStand: stationStandOhne(station.value.id) })
+  if (!stationFertig(station.value)) await speichern({ gesehen: [...gesehen.value, `st-${station.value.id}`] })
 }
 async function erklaerungFertig() {
   await stationAbgeschlossen()
@@ -176,7 +174,10 @@ async function erklaerungFertig() {
 }
 async function teileFertig(ok: boolean, hinweise: number) {
   ergebnis.value = { ok, hinweise }
+  if (lauf.value && !vorschau.value) lauf.value.stationOk = { ...(lauf.value.stationOk ?? {}), [station.value.id]: ok }
+  const schonFertig = stationFertig(station.value)
   await stationAbgeschlossen()
+  if (schonFertig && !vorschau.value) await speichern({})
 }
 /** Nur die aktuelle Station wird neu gewürfelt und von vorn gemacht */
 function neueAufgabe() {
@@ -193,9 +194,22 @@ function naechste() {
   if (schrittNr.value < schritte.value.length - 1) { oeffneSchritt(schrittNr.value + 1); return }
   ansicht.value = 'uebersicht'
 }
-function zurueckStation() {
-  if (stationNr.value > 0) { stationNr.value -= 1; ergebnis.value = null; key.value += 1 }
+/** Nach vorne geht es nur bis zur ersten Station, die noch nicht gelöst ist; zurück jederzeit */
+const hoechsteStation = computed(() => {
+  const l = schritte.value[schrittNr.value]?.stationen ?? []
+  const erste = l.findIndex((s) => !stationFertig(s))
+  return erste < 0 ? l.length - 1 : erste
+})
+function gehZuStation(i: number) {
+  if (i === stationNr.value || i < 0 || i > hoechsteStation.value) return
+  standSofortSpeichern()
+  stationNr.value = i
+  ergebnis.value = null
+  key.value += 1
 }
+function zurueckStation() { gehZuStation(stationNr.value - 1) }
+/** Anzeige «Geschafft» auch bei einer fertigen Station, die man erneut öffnet */
+const rueck = computed(() => ergebnis.value ?? (stationFertig(station.value) ? { ok: lauf.value?.stationOk?.[station.value.id] ?? true, hinweise: 0 } : null))
 
 /* ---------- Lernkontrolle ---------- */
 const kNr = ref(0)
@@ -311,7 +325,9 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
       <section class="lek__seite lek__seite--station">
         <div class="lek__art">Schritt {{ schrittNr + 1 }} · {{ lernzielName(schritte[schrittNr].lernziel) }}</div>
         <ol class="lek__punkte" :aria-label="`Station ${stationNr + 1} von ${schritte[schrittNr].stationen.length}`">
-          <li v-for="(st, i) in schritte[schrittNr].stationen" :key="st.id" :class="{ jetzt: i === stationNr, da: stationFertig(st) }" />
+          <li v-for="(st, i) in schritte[schrittNr].stationen" :key="st.id">
+            <button type="button" class="lek__punkt" :class="{ jetzt: i === stationNr, da: stationFertig(st), gesperrt: i > hoechsteStation }" :disabled="i > hoechsteStation" :aria-current="i === stationNr ? 'step' : undefined" :aria-label="`Station ${i + 1}: ${st.titel}`" :title="st.titel" @click="gehZuStation(i)" />
+          </li>
         </ol>
         <h2>{{ station.titel }}</h2>
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl">
@@ -324,9 +340,9 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           <ZuwachsStation v-else-if="station.zuwachs" ref="aufgabeRef" :daten="station.zuwachs" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <VorhersageStation v-else-if="station.vorhersage" ref="aufgabeRef" :daten="station.vorhersage" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
-          <div v-if="ergebnis" class="lek__rueck" :class="ergebnis.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
-            <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
-            <span>{{ ergebnis.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
+          <div v-if="rueck" class="lek__rueck" :class="rueck.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
+            <b>{{ rueck.ok ? 'Geschafft!' : 'Fast.' }}</b>
+            <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
             <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
             <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
           </div>
@@ -396,10 +412,15 @@ button { font-family: inherit; cursor: pointer; }
 .lek__seite--station { min-height: 0; }
 .lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
-.lek__punkte { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
-.lek__punkte li { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--thema-rand); transition: background 0.3s, transform 0.3s; }
-.lek__punkte li.da { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
-.lek__punkte li.jetzt { background: var(--aufg-gold-1); border-color: var(--aufg-gold-1); transform: scale(1.3); }
+.lek__punkte { list-style: none; margin: 0 0 0 -6px; padding: 0; display: flex; gap: 2px; }
+.lek__punkte li { display: flex; }
+.lek__punkt { width: 26px; height: 26px; padding: 0; margin: 0; border: 0; background: none; position: relative; cursor: pointer; }
+.lek__punkt::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 2px solid var(--thema-rand); transition: background 0.3s, transform 0.3s; }
+.lek__punkt.da::before { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
+.lek__punkt.jetzt::before { background: var(--aufg-gold-1); border-color: var(--aufg-gold-1); transform: scale(1.3); }
+.lek__punkt:hover:not(:disabled)::before { filter: brightness(1.25); }
+.lek__punkt:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 1px; border-radius: 50%; }
+.lek__punkt.gesperrt { cursor: default; }
 .lek__erkl, .lek__aufgabe { padding: 16px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); }
 .lek__intro { margin: 0 0 12px; font-size: 22px; font-weight: 600; line-height: 1.4; }
 .lek__rueck { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 16px; border-radius: 12px; border: 2px solid; animation: lek-rein 0.4s ease-out; }
