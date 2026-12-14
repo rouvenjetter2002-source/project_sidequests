@@ -41,7 +41,7 @@ watch(
 const gehe = (ziel: string) => router.push(ziel)
 
 const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
-  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler' },
+  { id: 'start', label: 'Start', symbol: 'start', to: '/schueler/sidequests' },
   { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
@@ -317,7 +317,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         {{ lehrpersonModus ? 'Du testest als Lehrperson' : 'Du testest als Test-Kind' }} · Zurück zum Lehrer-Hub
       </button>
 
-      <nav class="menue" aria-label="Hauptmenü">
+      <nav v-if="!route.meta.schlicht" class="menue" aria-label="Hauptmenü">
         <button
           v-for="punkt in menu"
           :key="punkt.id"
@@ -334,7 +334,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </button>
       </nav>
 
-      <div class="rechts">
+      <div v-if="!route.meta.schlicht" class="rechts">
         <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, quizAktiv, type AktuellesFuerKind, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { api, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -9,7 +9,6 @@ import FigurWechsel from '../components/schueler/FigurWechsel.vue'
 import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
-import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
@@ -26,62 +25,6 @@ const { stand: quiz } = useAbfrage<QuizAktiv | null>(async () => {
     return null
   }
 }, 3000)
-/* Aktuelles der Lehrperson: nur für angemeldete Kinder. Beispiel-Kinder zeigen einfach «nichts los». */
-const aktuelles = ref<AktuellesFuerKind[]>([])
-const aktuellesFehlt = ref(false)
-const antwortFehler = ref('')
-/** «Gelesen» bestätigen oder bei einer Umfrage wählen */
-async function antworten(id: string, wahl: number | null) {
-  antwortFehler.value = ''
-  try {
-    await kindAntworten(id, wahl)
-    aktuelles.value = aktuelles.value.map((e) => (e.id === id ? { ...e, bestaetigt: true, wahl } : e))
-  } catch (e) {
-    antwortFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
-  }
-}
-const neuAnzahl = computed(() => aktuelles.value.filter((e) => !e.gesehen).length)
-let gesehenTimer = 0
-function aktuellesLaden() {
-  aktuellesFehlt.value = false
-  kindAktuelles()
-    .then((liste) => {
-      aktuelles.value = liste
-      gesehenPlanen()
-    })
-    .catch(() => {
-      aktuelles.value = []
-      aktuellesFehlt.value = testSchuelerId.value === ECHTES_KIND_ID
-    })
-}
-
-/* «Gesehen» erst, wenn «Aktuelles» wirklich 4 Sekunden auf dem Bildschirm war. Das «Neu» bleibt bis zum nächsten Besuch stehen. */
-const aktuellBlock = ref<HTMLElement | null>(null)
-let imBild = false
-function gesehenPlanen() {
-  window.clearTimeout(gesehenTimer)
-  const neu = aktuelles.value.filter((e) => !e.gesehen).map((e) => e.id)
-  if (!imBild || document.hidden || neu.length === 0) return
-  gesehenTimer = window.setTimeout(() => void kindAktuellesGesehen(neu).catch(() => undefined), 4000)
-}
-let beobachter: IntersectionObserver | null = null
-watch(aktuellBlock, (el) => {
-  beobachter?.disconnect()
-  if (!el) return
-  beobachter = new IntersectionObserver(([x]) => {
-    /* mindestens die Hälfte des Blocks (bei sehr langen Listen: ein Drittel des Bildschirms) */
-    imBild = !!x && (x.intersectionRatio >= 0.5 || x.intersectionRect.height >= window.innerHeight / 3)
-    gesehenPlanen()
-  }, { threshold: [0, 0.25, 0.5, 0.75, 1] })
-  beobachter.observe(el)
-})
-document.addEventListener('visibilitychange', gesehenPlanen)
-aktuellesLaden()
-onBeforeUnmount(() => {
-  window.clearTimeout(gesehenTimer)
-  beobachter?.disconnect()
-  document.removeEventListener('visibilitychange', gesehenPlanen)
-})
 const figurWechsel = ref(false)
 const rangFenster = ref(false)
 /** Rang für die Karte wählen (nur Ränge, die man besitzt, lassen sich wählen) */
@@ -145,16 +88,6 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
         </div>
       </section>
 
-      <section ref="aktuellBlock" class="abschnitt" aria-labelledby="aktuell-titel">
-        <h2 id="aktuell-titel">Aktuelles<span v-if="neuAnzahl" class="neu-zahl" :aria-label="`${neuAnzahl} neu`">{{ neuAnzahl }}</span></h2>
-        <p v-if="antwortFehler" role="alert">{{ antwortFehler }}</p>
-        <AktuellesListe v-if="aktuelles.length" :eintraege="aktuelles" @antworten="antworten" />
-        <div v-else-if="aktuellesFehlt" role="alert">
-          <LeerFeld icon="aktuell" text="Aktuelles konnte nicht geladen werden." />
-          <button type="button" class="alle" @click="aktuellesLaden">Nochmals versuchen</button>
-        </div>
-        <LeerFeld v-else icon="aktuell" text="Gerade ist nichts los." />
-      </section>
     </div>
   </template>
 </template>
@@ -200,7 +133,6 @@ h2 {
   letter-spacing: 0;
   font-weight: 700;
 }
-.neu-zahl { display: inline-grid; place-items: center; min-width: 26px; height: 26px; margin-left: 10px; padding: 0 8px; border-radius: 999px; background: var(--farbe-akzent); color: var(--aufg-knopf-text); font-size: 15px; font-weight: 800; vertical-align: middle; box-sizing: border-box; }
 
 .kopfzeile {
   display: flex;
@@ -234,7 +166,7 @@ h2 {
 
 .unten {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 22px;
 }
 

@@ -14,6 +14,8 @@ declare module 'vue-router' {
     fokus?: boolean
     /** Am Computer darf die Seite länger als das Fenster sein und scrollt (das Menü bleibt) */
     scrollt?: boolean
+    /* Kopfleiste nur mit Logo: ohne Menü, Coins und Profil (Startbildschirm «Sidequests oder Lernen») */
+    schlicht?: boolean
     /** Neuer Lehrer-Hub: nur für angemeldete Lehrpersonen */
     nurLehrperson?: boolean
     /** Anmelden/Registrieren: wer schon angemeldet ist, kommt direkt in den Hub */
@@ -129,7 +131,8 @@ export const router = createRouter({
       path: '/schueler',
       component: SchuelerLayout,
       children: [
-        { path: '', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true } },
+        { path: '', component: () => import('../pages/SchuelerWahlPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true, schlicht: true } },
+        { path: 'sidequests', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Sidequests', menu: 'start', scrollt: true } },
         { path: 'quiz/:quizId', component: () => import('../pages/SchuelerQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'start', fokus: true } },
         { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
         /* Vorschau im Editor der Lehrperson (im Fenster rechts neben dem Formular) */
