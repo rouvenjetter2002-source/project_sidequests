@@ -15,7 +15,6 @@ const router = useRouter()
 const fach = ref<SchuelerFach | null>(null)
 const rangInfo = ref(false)
 const geladen = ref(false)
-const themenMitLektionen = ref<Set<string>>(new Set())
 /** Das Thema, bei dem gerade das Auswahl-Fenster offen ist, und die Kachel, an der es hängt */
 const offen = ref<{ themaId: string; anker: HTMLElement } | null>(null)
 const offenThema = computed(() => fach.value?.themen.find((t) => t.themaId === offen.value?.themaId) ?? null)
@@ -30,10 +29,6 @@ watch(
   async ([fachId, kind]) => {
     geladen.value = false
     fach.value = await api.getSchuelerFach(kind, String(fachId))
-    /* Welche Themen haben Lektionen? Nur dann gibt es «Lernen» in der Auswahl. */
-    const mit = new Set<string>()
-    for (const t of fach.value?.themen ?? []) if ((await api.getLektionen(String(fachId), t.themaId)).length) mit.add(t.themaId)
-    themenMitLektionen.value = mit
     geladen.value = true
   },
   { immediate: true },
@@ -124,10 +119,6 @@ function mathName(name: string): string {
     </div>
   </div>
   <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
-    <button v-if="themenMitLektionen.has(offenThema.themaId)" type="button" class="ap-zeile" @click="gehe(`/schueler/lektionen/${fach.fachId}/${offenThema.themaId}`)">
-      <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v15H5.5C4.7 19 4 19.7 4 20.5zM20 5.5C20 4.7 19.3 4 18.5 4H13v15h5.5c.8 0 1.5.7 1.5 1.5z" /></svg></span>
-      <span class="ap-text"><b>Lernen</b><small>Erklärungen und Übungen</small></span>
-    </button>
     <button type="button" class="ap-zeile" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></span>
       <span class="ap-text"><b>Üben</b><small>Aufgaben lösen, Coins und Sterne sammeln</small></span>

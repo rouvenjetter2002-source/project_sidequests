@@ -40,7 +40,7 @@ const niveau = computed<Niveau | null>(() => {
 })
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
 const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
-const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
+const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/lernen'))
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
 const vorschau = computed(() => route.query.vorschau === '1')
@@ -109,8 +109,8 @@ const thema = computed(() => fach.value?.themen.find((t) => t.themaId === lektio
 const weg = computed<Krume[]>(() => {
   const l = lektion.value
   const f = fach.value
-  if (!l || !f) return [{ name: 'Alle Kurse', ziel: '/schueler/kurse' }]
-  const kopf: Krume[] = [{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: f.name, ziel: `/schueler/kurse/${f.fachId}` }, { name: thema.value?.name ?? 'Thema', ziel: zielThema.value }]
+  if (!l || !f) return [{ name: 'Lernen', ziel: '/schueler/lernen' }]
+  const kopf: Krume[] = [{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: f.name, ziel: '/schueler/lernen' }, { name: thema.value?.name ?? 'Thema', ziel: zielThema.value }]
   if (ansicht.value === 'uebersicht') return [...kopf, { name: l.name }]
   return [...kopf, { name: l.name, klick: () => { ansicht.value = 'uebersicht' } }, { name: ansicht.value === 'station' ? schritte.value[schrittNr.value].titel : 'Lernkontrolle' }]
 })

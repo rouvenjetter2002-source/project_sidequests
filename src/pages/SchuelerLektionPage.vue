@@ -50,7 +50,7 @@ const niveau = computed<Niveau | null>(() => {
 const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ?? id
 const niveauName = computed(() => NIVEAUS.find((x) => x.id === niveau.value)?.name ?? '')
 /** Zurück geht immer zur Lektionen-Übersicht des Themas */
-const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/kurse'))
+const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/lernen'))
 
 const gesehen = computed(() => lauf.value?.gesehen ?? [])
 /** Die Lektion ist geschafft, wenn die Lernkontrolle bei allen Lernzielen «gut» ist */
@@ -123,10 +123,10 @@ const thema = computed(() => fach.value?.themen.find((t) => t.themaId === lektio
 const weg = computed<Krume[]>(() => {
   const l = lektion.value
   const f = fach.value
-  if (!l || !f) return [{ name: 'Alle Kurse', ziel: '/schueler/kurse' }]
+  if (!l || !f) return [{ name: 'Lernen', ziel: '/schueler/lernen' }]
   const kopf: Krume[] = [
-    { name: 'Alle Kurse', ziel: '/schueler/kurse' },
-    { name: f.name, ziel: `/schueler/kurse/${f.fachId}` },
+    { name: 'Lernen', ziel: '/schueler/lernen' },
+    { name: f.name, ziel: '/schueler/lernen' },
     { name: thema.value?.name ?? 'Thema', ziel: zielThema.value },
   ]
   const hin = (a: Ansicht) => () => { ansicht.value = a }
@@ -728,7 +728,7 @@ async function kontrolleFertig() {
 
   <div v-else-if="geladen" class="lek">
     <h1>Lektion nicht gefunden</h1>
-    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: 'Nicht gefunden' }]" />
+    <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: 'Nicht gefunden' }]" />
   </div>
 </template>
 

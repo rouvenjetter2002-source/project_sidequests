@@ -59,8 +59,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', gesehenPlanen)
 })
 
-/* Lernen bekommt in Teil B eine eigene Seite. Bis dahin führt die Kachel zu den Kursen mit den Lektionen. */
-const LERNEN_ZIEL = '/schueler/kurse'
+/* Lernen hat eine eigene Seite (Themen mit Lektionen) */
+const LERNEN_ZIEL = '/schueler/lernen'
 </script>
 
 <template>

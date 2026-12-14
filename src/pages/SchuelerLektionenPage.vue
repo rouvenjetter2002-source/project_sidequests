@@ -46,7 +46,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 
 <template>
   <div v-if="fach && thema" class="lekt" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
-    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name, ziel: `/schueler/kurse/${fach.fachId}` }, { name: thema.name }]" />
+    <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: fach.name, ziel: '/schueler/lernen' }, { name: thema.name }]" />
     <LernenKopf :klein="`${fach.name} · Lernen`" :titel="thema.name" />
     <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
@@ -78,7 +78,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
   </AuswahlPopup>
   <div v-else-if="geladen && !(fach && thema)" class="lekt">
     <h1>Thema nicht gefunden</h1>
-    <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: 'Nicht gefunden' }]" />
+    <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: 'Nicht gefunden' }]" />
   </div>
 </template>
 
