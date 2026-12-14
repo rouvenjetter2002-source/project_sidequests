@@ -5,13 +5,32 @@
 */
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, type AktuellesFuerKind, type SperrBereich } from '../api'
+import { api, ECHTES_KIND_ID, NIVEAUS, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, type AktuellesFuerKind, type SperrBereich } from '../api'
+import { symbolBilder } from '../assets/design'
 import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 
 const start = inject(startKey)
 const router = useRouter()
+/* «Weiter bei …» auf der Kachel Lernen: die zuletzt geöffnete Lektion mit ihrem Stand */
+const weiterBei = ref<{ titel: string; prozent: number } | null>(null)
+watch(
+  testSchuelerId,
+  async (kind) => {
+    try {
+      const z = (await api.getZuletzt(kind)).find((x) => x.id.startsWith('lektion:'))
+      if (!z) return void (weiterBei.value = null)
+      const id = z.id.slice('lektion:'.length)
+      const laeufe = await api.getLektionLaeufe(kind)
+      const prozent = Math.max(0, ...NIVEAUS.map((n) => laeufe.find((l) => l.lektionId === id && l.niveau === n.id)?.prozent ?? 0))
+      weiterBei.value = { titel: z.titel, prozent }
+    } catch {
+      weiterBei.value = null
+    }
+  },
+  { immediate: true },
+)
 const spielername = computed(() => start?.value?.schueler.spielername ?? '')
 
 /* Nachrichten: nur für angemeldete Kinder. Beispiel-Kinder haben keine. */
@@ -76,7 +95,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
   <div class="wahl-seite">
     <div class="gruss">
       <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
-      <p>Was möchtest du tun?</p>
+      <p>Was möchtest du heute tun?</p>
     </div>
 
     <section v-if="aktuelles.length || fehlt" class="nachrichten" aria-label="Nachrichten">
@@ -94,18 +113,32 @@ const LERNEN_ZIEL = '/schueler/lernen'
     <div class="wahl">
       <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
         <span class="kurs__innen"></span>
-        <span class="kurs__chip">{{ zu('sidequests') ? 'Gesperrt' : 'Üben und spielen' }}</span>
-        <span class="kurs__mitte">
+        <img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" class="kurs__bild" />
+        <span class="kurs__text">
+          <span class="kurs__chip">{{ zu('sidequests') ? 'Gesperrt' : 'Üben und spielen' }}</span>
           <span class="kurs__name">Sidequests</span>
-          <span class="kurs__text">{{ zu('sidequests') ? zuText('sidequests') : 'Sterne und Coins sammeln' }}</span>
+          <span class="kurs__zeile">{{ zu('sidequests') ? zuText('sidequests') : 'Löse Aufgaben, sammle Sterne und Coins.' }}</span>
+          <span v-if="start && !zu('sidequests')" class="stats">
+            <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Tag' : 'Tage' }}</span>
+            <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ start.schueler.sterne }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
+          </span>
         </span>
       </button>
       <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
         <span class="kurs__innen"></span>
-        <span class="kurs__chip">{{ zu('lernen') ? 'Gesperrt' : 'Neues verstehen' }}</span>
-        <span class="kurs__mitte">
+        <svg class="kurs__bild kurs__bild--buch" viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M50 24C38 15 22 15 10 19v58c12-4 28-4 40 4 12-8 28-8 40-4V19c-12-4-28-4-40 5z M50 24v57" fill="color-mix(in srgb, var(--farbe-text-hell) 22%, transparent)" stroke="color-mix(in srgb, var(--farbe-text-hell) 90%, transparent)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
+        </svg>
+        <span class="kurs__text">
+          <span class="kurs__chip">{{ zu('lernen') ? 'Gesperrt' : 'Neues verstehen' }}</span>
           <span class="kurs__name">Lernen</span>
-          <span class="kurs__text">{{ zu('lernen') ? zuText('lernen') : 'Schritt für Schritt verstehen' }}</span>
+          <span class="kurs__zeile">{{ zu('lernen') ? zuText('lernen') : 'Erklärungen Schritt für Schritt, in deinem Tempo.' }}</span>
+          <span v-if="weiterBei && !zu('lernen')" class="weiter">
+            <span class="weiter__titel">Weiter bei: {{ weiterBei.titel }}</span>
+            <span class="balken" role="progressbar" :aria-valuenow="weiterBei.prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weiterBei.prozent} Prozent bearbeitet`">
+              <span v-if="weiterBei.prozent > 0" class="balken__voll" :style="{ width: `calc(${weiterBei.prozent}% - 3px)` }"></span>
+            </span>
+          </span>
         </span>
       </button>
     </div>
@@ -177,6 +210,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
   padding: 0;
   border: 0;
   font-family: inherit;
+  text-align: left;
   cursor: pointer;
   border-radius: var(--radius-kachel);
   overflow: hidden;
@@ -211,39 +245,114 @@ const LERNEN_ZIEL = '/schueler/lernen'
   box-shadow: var(--kachel-schatten-innen);
 }
 
-.kurs__chip {
+.kurs__bild {
   position: absolute;
-  top: 20px;
-  left: 22px;
-  font-size: 18px;
-  font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
-  opacity: 0.95;
+  top: 22px;
+  right: 22px;
+  width: 150px;
+  height: 150px;
+  object-fit: contain;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
 }
 
-.kurs__mitte {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 26px;
-  text-align: center;
-}
-
-.kurs__name {
-  font-size: 64px;
-  line-height: 1.1;
-  font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
+.kurs__bild--buch {
+  transform: rotate(-6deg);
 }
 
 .kurs__text {
-  font-size: 22px;
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  bottom: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kurs__chip {
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0.95;
+  text-shadow: var(--kachel-text-schatten);
+}
+
+.kurs__name {
+  font-size: 60px;
+  line-height: 1.05;
+  font-weight: 700;
+  text-shadow: var(--kachel-text-schatten);
+}
+
+.kurs__zeile {
+  font-size: 20px;
   font-weight: 600;
   opacity: 0.95;
+  text-shadow: var(--kachel-text-schatten);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: var(--radius-rund);
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.stat img {
+  height: 28px;
+  width: auto;
+}
+
+.stat b {
+  font-size: 22px;
+}
+
+.weiter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.weiter__titel {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.balken {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 10px;
+  background: var(--balken-leer);
+  box-shadow: var(--balken-leer-schatten);
+}
+
+.balken__voll {
+  position: absolute;
+  left: 1.5px;
+  top: 1.5px;
+  bottom: 1.5px;
+  min-width: 10px;
+  border-radius: 10px;
+  background: var(--balken-voll);
+  box-shadow: var(--balken-voll-schatten);
 }
 
 @media (max-width: 760px) {
@@ -251,9 +360,10 @@ const LERNEN_ZIEL = '/schueler/lernen'
   .gruss h1 { font-size: 46px; }
   .gruss p { font-size: 20px; }
   .wahl { grid-template-columns: 1fr; gap: 16px; }
-  .kurs { height: 220px; }
-  .kurs__mitte { padding-top: 24px; }
+  .kurs { height: 300px; }
+  .kurs__bild { width: 104px; height: 104px; top: 18px; right: 18px; }
+  .kurs__text { left: 20px; right: 20px; bottom: 20px; }
   .kurs__name { font-size: 44px; }
-  .kurs__text { font-size: 19px; }
+  .kurs__zeile { font-size: 18px; }
 }
 </style>

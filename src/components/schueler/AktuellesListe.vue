@@ -18,13 +18,21 @@ const STAND_TEXT = { fertig: 'geschafft', angefangen: 'angefangen', offen: 'noch
 /** Wo es weitergehen sollte: das erste Thema, das noch nicht geschafft ist */
 const naechstes = (e: AktuellesFuerKind) => e.themen?.find((t) => !fertig(t)) ?? e.themen?.[0]
 const pfad = (t: PruefungsStand) => `/schueler/aufgabe/${t.fach}/${t.thema}`
+const ART_NAME = { pruefung: 'Prüfung', termin: 'Termin', mitteilung: 'Mitteilung', umfrage: 'Umfrage' } as const
 const pruefungWann = (datum: string) => `Prüfung ${terminAbstandText(datum)}`
 </script>
 
 <template>
   <ul class="liste" aria-label="Aktuelles">
-    <li v-for="e in eintraege" :key="e.id" class="karte" :class="`karte--${e.art}`" :style="{ '--akzent': e.fachFarbe ? farbPunkt(e.fachFarbe) : 'var(--thema-rand)' }">
+    <li v-for="e in eintraege" :key="e.id" class="karte" :class="`karte--${e.art}`" :style="{ '--akzent': e.fachFarbe ? farbPunkt(e.fachFarbe) : 'var(--farbe-akzent)' }">
+      <span class="symbol" aria-hidden="true">
+        <svg v-if="e.art === 'pruefung'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z" /><path d="M15 3v4h4" /><path d="M10 12h6M10 16h6" /></svg>
+        <svg v-else-if="e.art === 'termin'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M8 3v4M16 3v4" /></svg>
+        <svg v-else-if="e.art === 'umfrage'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6" /></svg>
+        <svg v-else width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" /><path d="M10 21a2 2 0 0 0 4 0" /></svg>
+      </span>
       <p class="kopf">
+        <span class="art">{{ ART_NAME[e.art] }}</span>
         <span v-if="!e.gesehen" class="neu">Neu</span>
         <strong v-if="e.art === 'pruefung' && e.datum" class="wann">{{ pruefungWann(e.datum) }}</strong>
         <strong v-else-if="e.art === 'termin' && e.datum" class="wann">{{ terminAbstandText(e.datum) }}</strong>
@@ -79,36 +87,60 @@ const pruefungWann = (datum: string) => `Prüfung ${terminAbstandText(datum)}`
 <style scoped>
 ul { margin: 0; padding: 0; list-style: none; }
 p { margin: 0; }
-.liste { display: flex; flex-direction: column; gap: 10px; min-height: var(--hoehe-karte); }
+.liste { display: flex; flex-direction: column; gap: 14px; min-height: var(--hoehe-karte); }
 .karte {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 18px;
+  row-gap: 8px;
+  align-items: start;
   overflow: hidden;
-  padding: 12px 16px 12px 20px;
-  border: 2px solid var(--thema-rand);
-  border-radius: var(--radius-kachel);
-  background: var(--thema-flaeche);
-  box-shadow: var(--thema-schatten);
+  padding: 18px 22px;
+  border: 1px solid color-mix(in srgb, var(--akzent) 45%, transparent);
+  border-radius: var(--radius-gross);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--akzent) 20%, transparent) 0%, transparent 60%),
+    var(--flaeche-verlauf);
+  box-shadow: 0 0 30px -10px color-mix(in srgb, var(--akzent) 55%, transparent), var(--schatten-karte);
   color: var(--farbe-text-hell);
 }
-.karte::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--akzent); }
-.kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--thema-stufe); font-size: 14px; font-weight: 700; }
-.wann { color: var(--farbe-text-hell); font-size: 18px; }
-.fach { padding: 1px 10px; border-radius: 999px; background: var(--akzent); color: var(--farbe-text-hell); font-size: 13px; }
-.angeheftet { padding: 0 8px; border: 1px solid var(--thema-rand); border-radius: 999px; font-size: 12px; }
-.neu { padding: 1px 10px; border-radius: 999px; background: var(--farbe-akzent); color: var(--aufg-knopf-text); font-size: 12px; font-weight: 800; }
-.text { white-space: pre-line; overflow-wrap: anywhere; font-size: 18px; font-weight: 700; }
-.karte--mitteilung .text { font-size: 17px; font-weight: 500; }
-.unter { color: var(--thema-stufe); font-size: 14px; font-weight: 700; }
+.karte > :not(.symbol) { grid-column: 2; }
+.symbol {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--akzent) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--akzent) 55%, transparent), 0 0 22px -4px color-mix(in srgb, var(--akzent) 60%, transparent);
+  color: var(--akzent);
+}
+.kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; color: var(--farbe-text-leise); font-size: 15px; font-weight: 600; }
+.art { color: var(--akzent); font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.wann { color: var(--farbe-text-hell); font-size: 22px; font-weight: 700; }
+.fach { padding: 1px 10px; border-radius: 999px; background: var(--akzent); color: var(--farbe-auf-akzent); font-size: 13px; font-weight: 700; }
+.angeheftet { padding: 0 8px; border: 1px solid var(--farbe-rand); border-radius: 999px; font-size: 12px; }
+.neu { padding: 1px 10px; border-radius: 999px; background: var(--farbe-akzent); color: var(--farbe-auf-akzent); font-size: 12px; font-weight: 800; }
+.text { white-space: pre-line; overflow-wrap: anywhere; font-size: 20px; font-weight: 600; line-height: 1.3; }
+.karte--mitteilung .text { font-size: 19px; font-weight: 500; }
+.unter { color: var(--farbe-text-leise); font-size: 14px; font-weight: 700; }
 .themen { display: flex; flex-direction: column; gap: 6px; }
 .themen li { display: flex; align-items: center; gap: 10px; }
-.punkt { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 2px solid var(--thema-rand); border-radius: 50%; font-size: 13px; font-weight: 800; }
+.punkt { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 2px solid var(--farbe-rand); border-radius: 50%; font-size: 13px; font-weight: 800; }
 .punkt--fertig { border-color: var(--farbe-ok); background: var(--farbe-ok); color: var(--aufg-knopf-text); }
 .punkt--angefangen { border-color: var(--farbe-warn); background: var(--farbe-warn); }
 .thema { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 16px; font-weight: 700; }
-.thema small { display: block; color: var(--thema-stufe); font-size: 13px; font-weight: 500; }
+.thema small { display: block; color: var(--farbe-text-leise); font-size: 13px; font-weight: 500; }
+@media (max-width: 760px) {
+  .karte { grid-template-columns: 1fr; padding: 16px 18px; }
+  .karte > :not(.symbol) { grid-column: 1; }
+  .symbol { grid-row: auto; width: 48px; height: 48px; }
+  .symbol svg { width: 22px; height: 22px; }
+  .wann { font-size: 20px; }
+}
 .knopf {
   align-self: flex-start;
   display: inline-block;
@@ -128,7 +160,7 @@ p { margin: 0; }
 .knopf--gross { align-self: stretch; text-align: center; }
 .knopf:disabled { cursor: default; }
 .optionen { display: flex; flex-direction: column; gap: 6px; }
-.option { padding: 8px 14px; border: 2px solid var(--thema-rand); border-radius: var(--radius-kachel); background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.option { padding: 8px 14px; border: 2px solid var(--farbe-rand); border-radius: var(--radius-kachel); background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 .option--gewaehlt { border-color: var(--farbe-akzent); background: var(--farbe-akzent-sanft); }
 .option:disabled { cursor: default; }
 .bestaetigt { color: var(--farbe-ok); font-weight: 700; }
