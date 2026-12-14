@@ -22,6 +22,7 @@ import { grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
 import { grundMalZerlegen, grundTeilenZerlegen } from './grundZerlegung'
 import { grundFehlerImRechenweg, grundRechenluecke, grundRechneZuerst, grundSetzeKlammern } from './grundReihenfolge'
 import { grundUmformen } from './grundUmformen'
+import { grundRueckwaerts } from './grundRueckwaerts'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -29,6 +30,10 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ['grund-maschine-rueckwaerts', grundRueckwaerts('grund-maschine-rueckwaerts')],
+  ['grund-mittlere-luecke', grundRueckwaerts('grund-mittlere-luecke')],
+  ['grund-rueckweg-fehler', grundRueckwaerts('grund-rueckweg-fehler')],
+  ['grund-mehrere-wege', grundRueckwaerts('grund-mehrere-wege')],
   ['grund-passendes-produkt', grundUmformen('grund-passendes-produkt')],
   ['grund-fehlender-faktor', grundUmformen('grund-fehlender-faktor')],
   ['grund-fasse-zusammen', grundUmformen('grund-fasse-zusammen')],

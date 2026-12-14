@@ -1,3 +1,4 @@
+import type { Rechenmaschine, Rechenwege } from './grundRueckwaerts'
 import type { Rechenstein } from './grundRechenweg'
 /* Datentypen der Plattform. Später kommen dieselben Daten aus Supabase. */
 import type { NeueArtId } from './arten'
@@ -776,6 +777,8 @@ export interface GrundGeschichte {
 }
 
 export interface Erklaerung {
+  grundMaschineMitmach?: Rechenmaschine
+  grundWegeMitmach?: Rechenwege
   grundUmformungMitmach?: GrundUmformung
   grundReihenfolgeMitmach?: { steine: Rechenstein[] }
   zerlegungMitmach?: GrundZerlegung
@@ -1031,6 +1034,8 @@ export interface AufgabeTeil {
   /** Zahl oder Term als Text; bei «wahl» die Nummer der richtigen Antwort (ab 0); «luecke»: «a|b»; «regler»: Figurnummer; «antippen»: «1,3»; «karten»: Nummer der Karte pro Lücke («2,0») */
   richtig: string
   auch?: string[]
+  /** Bei mehreren Lösungswegen darf dieser frühere Teil nicht wiederholt werden. */
+  andersAls?: number
   antworten?: string[]
   etikett?: string
   /** Rückmeldung nach dem ersten Fehler, wenn kein typischer Fehler passt (verrät die Lösung nicht) */
