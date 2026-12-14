@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, REGLER_MAX } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -206,4 +206,37 @@ describe('Station 5: Rechenweg am Schluss', () => {
       }
     }
   })
+})
+
+describe('Station 6 «Wer hat den Fehler gemacht?»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: genau eine Zahl passt nicht, Lösungen stimmen, Aufgaben wechseln`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station6Fehler(`kind${k % 9}`, 1 + k * 23, niveau)
+        const diffs = b.werte.slice(1).map((w, i) => w - b.werte[i])
+        /* Zuwachs = der häufigste Unterschied; ohne die falsche Zahl ist die Reihe gleichmässig */
+        const ohne = b.werte.filter((_, i) => i !== b.fehlerIndex)
+        const figOhne = b.figuren.filter((_, i) => i !== b.fehlerIndex)
+        const zuwachs = (ohne[1] - ohne[0]) / (figOhne[1] - figOhne[0])
+        ohne.forEach((w, i) => expect(w - ohne[0]).toBe(zuwachs * (figOhne[i] - figOhne[0])))
+        const wahr = b.werte[0] - zuwachs * b.figuren[0] + zuwachs * b.figuren[b.fehlerIndex]
+        expect(b.werte[b.fehlerIndex]).not.toBe(wahr)
+        expect(diffs.some((x) => x !== zuwachs)).toBe(true)
+        expect(b.fragen[0].richtig).toBe(wahr)
+        expect(b.fragen[1].art).toBe('wahl')
+        expect(b.fragen[1].optionen).toHaveLength(4)
+        expect(new Set(b.fragen[1].optionen).size).toBe(4)
+        expect(b.fragen[1].fehler).toHaveLength(3)
+        if (niveau !== 'leicht') {
+          const x = Number(b.fragen[2].text.match(/Figur (\d+)/)![1])
+          expect(b.fragen[2].richtig).toBe(wahr - zuwachs * b.figuren[b.fehlerIndex] + zuwachs * x)
+        }
+        for (const f of b.fragen) if (f.art === 'zahl') expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
+        expect(Math.max(...b.werte)).toBeLessThanOrEqual(99)
+        gesehen.add(b.werte.join(','))
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(40)
+    })
+  }
 })

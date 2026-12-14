@@ -21,6 +21,7 @@ export interface Station {
   /** Station «Was kommt dazu?»: neue Plättchen antippen, Zuwachs bestimmen und anwenden */
   zuwachs?: Zuwachs
   vorhersage?: Vorhersage
+  fehlersuche?: Fehlersuche
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -83,6 +84,22 @@ export interface Vorhersage {
   fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string; regler?: number }[]
   /** Rechenweg zum Mitmachen am Schluss: von einer bekannten Figur in Schritten zur gefragten Figur */
   weg: { von: number; ziel: number; vonAnzahl: number; k: number; schritte: number; summe: number; ergebnis: number }
+  lob: string
+}
+export interface Fehlersuche {
+  figuren: number[]
+  werte: number[]
+  /** Platz (ab 0) der Zahl, die nicht passt */
+  fehlerIndex: number
+  rede: string
+  auftrag: string
+  bildText: string
+  hinweise: string[]
+  tippFehler: string
+  tippLob: string
+  tippLoesung: string
+  /** «zahl»: Zahl eintippen. «wahl»: eine Antwort wählen (richtig = Nummer der richtigen Antwort, antwort = Nummer der gewählten) */
+  fragen: { art: 'zahl' | 'wahl'; text: string; etikett?: string; richtig: number; optionen?: string[]; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
   lob: string
 }
 export interface Schritt {
@@ -667,6 +684,71 @@ export function station5Vorhersage(kind: string, samen: number, niveau: 'leicht'
   }
 }
 
+/* ---------- Station 6: Wer hat den Fehler gemacht? (Fehler in einer Zahlenreihe finden) ---------- */
+const FEHLER_NAMEN = ['Lena', 'Noah', 'Mia', 'Luca', 'Elin', 'Jonas', 'Sara', 'Tim']
+export function station6Fehler(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Fehlersuche {
+  const r = zufall(hash(`${kind}|fehlersuche-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi, fLo, fHi, N, dMax] = niveau === 'leicht' ? [0, 3, 2, 5, 1, 1, 6, 1] : niveau === 'mittel' ? [1, 6, 3, 7, 1, 3, 7, 2] : [2, 6, 4, 7, 3, 5, 6, 2]
+  const s = r.int(sLo, sHi)
+  const k = r.int(kLo, kHi)
+  const f0 = r.int(fLo, fHi)
+  const name = r.wahl(FEHLER_NAMEN)
+  const figuren = Array.from({ length: N }, (_, i) => f0 + i)
+  const wahr = (f: number) => s + k * f
+  const e = r.int(1, N - 1)
+  const d = r.int(1, dMax)
+  const zuGross = r.next() < 0.5
+  const werte = figuren.map((f, i) => (i === e ? wahr(f) + (zuGross ? d : -d) : wahr(f)))
+  const f = figuren[e]
+  const richtig = wahr(f)
+  const letzte = figuren[N - 1]
+  const richtung = zuGross ? 'zu gross' : 'zu klein'
+  const gegen = zuGross ? 'zu klein' : 'zu gross'
+  const optionen = r.mischen([
+    { t: `Die Zahl bei Figur ${f} ist um ${d} ${richtung}. Alle anderen passen.`, ok: true, w: '' },
+    { t: `Die Zahl bei Figur ${f} ist um ${d} ${gegen}. Alle anderen passen.`, ok: false, w: `Die Zahl bei Figur ${f} ist ${werte[e]}, richtig wäre ${richtig}. Vergleiche, ob sie grösser oder kleiner ist.` },
+    { t: `Die Zahl bei Figur ${f} ist um ${d + 1} ${richtung}. Alle anderen passen.`, ok: false, w: `Rechne den Unterschied zwischen ${werte[e]} und ${richtig} noch einmal.` },
+    { t: 'Alle Zahlen sind falsch, denn der Zuwachs ist bei jeder Figur anders.', ok: false, w: 'Die anderen Zahlen wachsen alle um gleich viel. Nur eine Zahl passt nicht.' },
+  ])
+  const fragen: Fehlersuche['fragen'] = [
+    {
+      art: 'zahl', text: `Wie lautet die richtige Zahl bei Figur ${f}?`, etikett: 'Richtige Zahl:', richtig,
+      fehler: [{ antwort: String(werte[e]), text: `Das ist die Zahl, die nicht passt. ${name} hat sie falsch aufgeschrieben.` }],
+      tipp: 'Die richtige Zahl ist um den Zuwachs grösser als die Zahl davor.', hinweise: ['Wie viel wächst die Reihe bei den Zahlen, die passen?'],
+    },
+    {
+      art: 'wahl', text: `Was ist bei Figur ${f} passiert?`, richtig: optionen.findIndex((o) => o.ok), optionen: optionen.map((o) => o.t),
+      fehler: optionen.map((o, i) => ({ antwort: String(i), text: o.w })).filter((_, i) => !optionen[i].ok),
+      tipp: `Vergleiche die richtige Zahl mit der Zahl, die ${name} aufgeschrieben hat.`, hinweise: [`Wie gross ist der Unterschied zwischen der richtigen und der aufgeschriebenen Zahl?`],
+    },
+  ]
+  let lob = `Die Reihe wächst bei jeder Figur um ${k}. Bei Figur ${f} stand ${werte[e]} statt ${richtig}.`
+  if (niveau !== 'leicht') {
+    const x = letzte + (niveau === 'mittel' ? 1 : 3)
+    fragen.push({
+      art: 'zahl', text: `Welche Zahl gehört zu Figur ${x}?`, etikett: 'Plättchen:', richtig: wahr(x),
+      fehler: [
+        { antwort: String(wahr(letzte) + k * (niveau === 'mittel' ? 1 : 3) + (zuGross ? d : -d)), text: 'Rechne mit der richtigen Reihe, nicht mit der falschen Zahl.' },
+        { antwort: String(wahr(letzte) + (x - letzte)), text: `Pro Figur kommen ${k} dazu, nicht 1.` },
+      ],
+      tipp: `Wie viele Schritte sind es von Figur ${letzte} bis Figur ${x}? Pro Schritt kommt der Zuwachs dazu.`,
+      hinweise: [`Figur ${letzte} hat ${wahr(letzte)} Plättchen.`, 'Bei jedem Schritt kommt der Zuwachs dazu.'],
+    })
+    lob += ` Figur ${x} hat ${wahr(letzte)} + ${x - letzte} ⋅ ${k} = ${wahr(x)} Plättchen.`
+  }
+  return {
+    figuren, werte, fehlerIndex: e,
+    bildText: `Zahlenreihe der Figuren ${figuren[0]} bis ${letzte}`,
+    rede: `${name} hat gezählt, wie viele Plättchen die Figuren ${figuren[0]} bis ${letzte} haben, und die Zahlen aufgeschrieben. Die Reihe wächst bei jeder Figur um gleich viel. Eine Zahl passt nicht dazu.`,
+    auftrag: 'Tippe die Zahl an, die nicht passt.',
+    hinweise: ['Wie gross ist der Unterschied zwischen zwei Zahlen nebeneinander?', 'Bei einer richtigen Reihe ist dieser Unterschied immer gleich.', `Rechne zum Beispiel ${werte[1]} − ${werte[0]} und ${werte[2]} − ${werte[1]}.`],
+    tippFehler: 'Rechne den Unterschied zwischen Zahlen nebeneinander. Er sollte immer gleich sein.',
+    tippLob: 'Genau. Diese Zahl passt nicht zur Reihe.',
+    tippLoesung: `Bei den Zahlen, die passen, wächst die Reihe um ${k}. Die Zahl bei Figur ${f} passt nicht dazu.`,
+    fragen, lob,
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -682,6 +764,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b3', titel: 'Was kommt dazu?', lernziel: 'tv-1-1', zuwachs: station3Zuwachs(kind, seeds.b3 ?? 1, niveau) },
     { id: 'b4', titel: 'Was bleibt gleich?', lernziel: 'tv-1-1', zuwachs: station4Fest(kind, seeds.b4 ?? 1, niveau) },
     { id: 'b5', titel: 'Vorhersagen und prüfen', lernziel: 'tv-1-1', vorhersage: station5Vorhersage(kind, seeds.b5 ?? 1, niveau) },
+    { id: 'b6', titel: 'Wer hat den Fehler gemacht?', lernziel: 'tv-1-1', fehlersuche: station6Fehler(kind, seeds.b6 ?? 1, niveau) },
   ]
 }
 
