@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, REGLER_MAX } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -270,6 +270,30 @@ describe('Station 7 «Rückwärts denken»', () => {
         }
         for (const f of b.fragen) if (f.art === 'zahl') expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
         gesehen.add(`${b.s}-${b.k}-${b.n}`)
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(10)
+    })
+  }
+})
+
+describe('Station 8 «Deine eigene Reihe»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: Sollzahlen und Rechnungen stimmen, alles passt aufs Feld`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station8Eigene(`kind${k % 9}`, 1 + k * 31, niveau)
+        const A = (m: number) => b.s + b.k * m
+        const zahlen = (x: string) => (x.match(/\d+/g) ?? []).map(Number)
+        expect(b.sollAnzahl).toEqual([A(1), A(2), A(3)])
+        expect(b.sollAnzahl[2]).toBeLessThanOrEqual(b.spalten * b.zeilen)
+        const m = zahlen(b.fragen[0].text)[0]
+        expect(b.fragen[0].richtig).toBe(A(m))
+        expect(b.offen.muster).toContain(`= ${A(m)}`)
+        expect(b.fragen).toHaveLength(niveau === 'leicht' ? 1 : niveau === 'mittel' ? 2 : 3)
+        if (niveau !== 'leicht') { const q = b.fragen[1]; expect(zahlen(q.text)[0]).toBe(A(q.richtig)); expect(q.richtig).not.toBe(m) }
+        if (niveau === 'schwer') { const q = b.fragen[2]; const T = zahlen(q.text)[0]; expect(A(q.richtig)).toBeGreaterThan(T); expect(A(q.richtig - 1)).toBeLessThanOrEqual(T) }
+        for (const f of b.fragen) expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
+        gesehen.add(`${b.s}-${b.k}-${m}`)
       }
       expect(gesehen.size).toBeGreaterThanOrEqual(10)
     })

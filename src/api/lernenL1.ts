@@ -23,6 +23,7 @@ export interface Station {
   vorhersage?: Vorhersage
   fehlersuche?: Fehlersuche
   rueckwaerts?: Rueckwaerts
+  eigene?: EigeneReihe
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -114,6 +115,22 @@ export interface Rueckwaerts {
   auftrag: string
   /** Nummer der Frage, ab der das Bild «Startstück + Gruppen» erscheint (nach der ersten Antwort) */
   fragen: { art: 'zahl' | 'wahl'; text: string; etikett?: string; richtig: number; optionen?: string[]; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; effekt?: 'abziehen' | 'gruppen' }[]
+  lob: string
+}
+export interface EigeneReihe {
+  s: number
+  k: number
+  /** Figuren, die das Kind legt (immer 1 bis 3) und Feldgrösse */
+  spalten: number
+  zeilen: number
+  bildText: string
+  rede: string
+  auftrag: string
+  legenHinweise: string[]
+  /** Pro Figur: so viele Plättchen müssen liegen */
+  sollAnzahl: number[]
+  fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[] }[]
+  offen: { text: string; muster: string; vergleich: string }
   lob: string
 }
 export interface Schritt {
@@ -832,6 +849,69 @@ export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht
   }
 }
 
+/* ---------- Station 8: Eigene Reihe (selbst legen, rechnen, in eigenen Worten begründen) ---------- */
+export function station8Eigene(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): EigeneReihe {
+  const r = zufall(hash(`${kind}|eigene-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi, mLo, mHi] = niveau === 'leicht' ? [1, 3, 2, 5, 6, 7] : niveau === 'mittel' ? [1, 4, 3, 6, 7, 9] : [2, 6, 4, 7, 8, 11]
+  const s = r.int(sLo, sHi)
+  const k = r.int(kLo, kHi)
+  const m = r.int(mLo, mHi)
+  const A = (x: number) => s + k * x
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const fragen: EigeneReihe['fragen'] = [{
+    text: `Wie viele Plättchen hat Figur ${m} deiner Reihe?`, etikett: 'Plättchen:', richtig: A(m),
+    fehler: sauber([
+      { antwort: String(k * m), text: 'Das Startstück fehlt noch. Es gehört zu jeder Figur.' },
+      { antwort: String(A(m - 1)), text: `Das sind die Plättchen von Figur ${m - 1}. Figur ${m} hat eine Gruppe mehr.` },
+      { antwort: String(s + m), text: `Bei jeder Figur kommen ${k} Plättchen dazu, nicht 1.` },
+      { antwort: String(A(m) + s), text: 'Das Startstück zählst du nur einmal.' },
+    ], A(m)),
+    tipp: `Figur ${m} hat das Startstück und ${m} Gruppen. Wie gross ist eine Gruppe?`, hinweise: [`Aus wie vielen Gruppen besteht Figur ${m}?`, 'Rechne das Startstück plus die Gruppen.', `Rechne zuerst ${m} ⋅ ${k}.`],
+  }]
+  let lob = `Figur ${m}: ${s} + ${m} ⋅ ${k} = ${A(m)}.`
+  if (niveau !== 'leicht') {
+    let n2 = niveau === 'mittel' ? r.int(6, 10) : r.int(9, 14)
+    if (n2 === m) n2 += 1
+    fragen.push({
+      text: `Eine Figur deiner Reihe hat ${A(n2)} Plättchen. Welche Figur ist das?`, etikett: 'Figur:', richtig: n2,
+      fehler: sauber([
+        { antwort: String(A(n2) - s), text: 'Das sind die Plättchen ohne das Startstück. Sie sind noch nicht in Gruppen aufgeteilt.' },
+        { antwort: String(Math.round(A(n2) / k)), text: 'Das Startstück gehört nicht zu den Gruppen. Ziehe es zuerst ab.' },
+        { antwort: String(n2 + 1), text: 'Probiere es aus: Wie viele Plättchen hat diese Figur?' },
+      ], n2),
+      tipp: 'Ziehe zuerst das Startstück ab. Dann teilst du den Rest in gleich grosse Gruppen.', hinweise: ['Wie viele Plättchen bleiben für die Gruppen?', 'Teile den Rest durch die Plättchen pro Gruppe.'],
+    })
+  }
+  if (niveau === 'schwer') {
+    const T = r.int(5, 9) * 10 + r.int(0, 4)
+    const n3 = Math.floor((T - s) / k) + 1
+    fragen.push({
+      text: `Ab welcher Figur hat deine Reihe mehr als ${T} Plättchen?`, etikett: 'Figur:', richtig: n3,
+      fehler: sauber([
+        { antwort: String(n3 - 1), text: `Diese Figur hat ${A(n3 - 1)} Plättchen. Das sind nicht mehr als ${T}.` },
+        { antwort: String(n3 + 1), text: 'Gesucht ist die erste Figur, bei der es mehr sind.' },
+      ], n3),
+      tipp: `Wie viele Gruppen brauchst du, damit es mehr als ${T} werden?`, hinweise: [`Rechne ${T} − ${s}. Wie oft passen ${k} hinein?`],
+    })
+    lob += ` Figur ${n3 - 1} hat ${A(n3 - 1)}, Figur ${n3} hat ${A(n3)} Plättchen.`
+  }
+  return {
+    s, k, spalten: 7, zeilen: 5,
+    bildText: 'Drei leere Felder für Figur 1, 2 und 3',
+    rede: `Jetzt bist du dran. Du baust eine eigene Reihe. Sie beginnt mit einem Startstück von ${s} Plättchen. Bei jeder neuen Figur kommen ${k} Plättchen dazu.`,
+    auftrag: 'Lege Figur 1, Figur 2 und Figur 3. Tippe auf ein Feld, um ein Plättchen hinzulegen oder wegzunehmen.',
+    legenHinweise: ['Welche Plättchen hat Figur 1? Denke an das Startstück und die erste Gruppe.', `Bei jeder neuen Figur kommt eine Gruppe mit ${k} Plättchen dazu.`],
+    sollAnzahl: [1, 2, 3].map((f) => A(f)),
+    fragen,
+    offen: {
+      text: `Erkläre in einem Satz, wie du auf die Zahl bei Figur ${m} gekommen bist.`,
+      muster: `Ich habe mit ${s} Plättchen angefangen. Figur ${m} hat ${m} Gruppen mit je ${k} Plättchen: ${s} + ${m} ⋅ ${k} = ${A(m)}.`,
+      vergleich: 'Vergleiche mit deinem Satz. Wichtig ist: Du nennst das Startstück und sagst, wie oft der Zuwachs dazukommt.',
+    },
+    lob,
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -849,6 +929,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b5', titel: 'Vorhersagen und prüfen', lernziel: 'tv-1-1', vorhersage: station5Vorhersage(kind, seeds.b5 ?? 1, niveau) },
     { id: 'b6', titel: 'Wer hat den Fehler gemacht?', lernziel: 'tv-1-1', fehlersuche: station6Fehler(kind, seeds.b6 ?? 1, niveau) },
     { id: 'b7', titel: 'Rückwärts denken', lernziel: 'tv-1-1', rueckwaerts: station7Rueckwaerts(kind, seeds.b7 ?? 1, niveau) },
+    { id: 'b8', titel: 'Deine eigene Reihe', lernziel: 'tv-1-1', eigene: station8Eigene(kind, seeds.b8 ?? 1, niveau) },
   ]
 }
 
