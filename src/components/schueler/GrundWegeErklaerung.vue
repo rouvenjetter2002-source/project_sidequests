@@ -15,6 +15,7 @@ const meldung = ref('')
 const optionen = [...loesungen, ...ablenker.slice(0, 2)].sort((a, b) => a.localeCompare(b))
 const erledigt = computed(() => gegeben.value.length >= schritt.value)
 const richtig = computed(() => optionen.indexOf(gegeben.value[schritt.value - 1]))
+const gueltigeWege = computed(() => loesungen.filter(l => !gegeben.value.includes(l)).map(l => optionen.indexOf(l)))
 const rechenweg = computed(() => gegeben.value.slice(0, schritt.value).map(t => {
   const steine = leseRechnung(t.replaceAll(' ', ''))!
   return rechenkette(steine)!.map(rechenText).join(' = ')
@@ -61,7 +62,8 @@ function wechseln(n: number) {
         <p class="mg__satz">Welche beiden Rechenzeichen passen?</p>
       </div>
       <div class="mg__buehne">
-        <MitmachAuswahl :key="schritt" :optionen="optionen" :richtig="richtig" :geloest="erledigt" @wahl="waehlen" />
+        <MitmachAuswahl :key="schritt" :optionen="optionen" :richtig="richtig" :weitere-gueltige="gueltigeWege"
+          :geloest="erledigt" @wahl="waehlen" />
         <div class="prozesse">
           <p v-for="zeile in rechenweg" :key="zeile">{{ zeile }}</p>
         </div>

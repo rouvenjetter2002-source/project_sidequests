@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 
-const props = defineProps<{ optionen: string[]; textteile?: string[]; richtig: number; geloest: boolean }>()
+const props = defineProps<{ optionen: string[]; textteile?: string[]; richtig: number; weitereGueltige?: number[]; geloest: boolean }>()
 const emit = defineEmits<{ wahl: [index: number] }>()
 const falschNr = ref<number | null>(null)
 let timer: number | undefined
 function waehlen(i: number) {
   if (props.geloest) return
-  if (i !== props.richtig) {
+  if (i !== props.richtig && !props.weitereGueltige?.includes(i)) {
     falschNr.value = i
     window.clearTimeout(timer)
     timer = window.setTimeout(() => { falschNr.value = null }, 500)
