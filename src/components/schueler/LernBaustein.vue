@@ -46,6 +46,8 @@ function antippen(i: number) {
 }
 
 /* ---------- Karten legen: Karte antippen, dann Lücke antippen ---------- */
+const kartenZeilen = computed(() => (props.teil.text ?? '').split('\n')
+  .map(zeile => zeile.split(/(\{\d+\})/).filter(s => s !== '')))
 const gewaehlteKarte = ref(-1)
 const belegt = computed<number[]>(() => {
   const n = props.teil.felder?.length ?? 0
@@ -115,8 +117,8 @@ function lueckeFuellen(i: number) {
 
     <!-- Karten legen -->
     <div v-else-if="teil.art === 'karten'" class="lb__karten">
-      <div class="lb__satz">
-        <template v-for="(s, i) in stuecke" :key="i">
+      <div v-for="(zeile, j) in kartenZeilen" :key="j" class="lb__satz">
+        <template v-for="(s, i) in zeile" :key="i">
           <span v-if="feldNr(s) < 0" class="lb__text">{{ s }}</span>
           <button
             v-else type="button" class="lb__slot" :class="{ 'lb__slot--voll': belegt[feldNr(s)] >= 0, 'lb__slot--ziel': gewaehlteKarte >= 0 && belegt[feldNr(s)] < 0 }"

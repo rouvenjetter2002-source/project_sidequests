@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
-import type { Aufgabe, AufgabenTyp, Erklaerung } from '../api'
+import type { Aufgabe, AufgabeTeil, AufgabenTyp, Erklaerung } from '../api'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 
 /* Prüfseite für die Lehrperson: alle Aufgaben eines Aufgabentyps als Liste, zum schnellen Durchlesen.
@@ -46,6 +46,11 @@ function svgUrl(svg: string) {
 /** Auswahlaufgaben: Es gibt mehrere Antworten, und das Kind tippt nichts selbst ein */
 function istAuswahl(a: Aufgabe) {
   return a.antworten.length > 1 && !a.teile && !a.zahl && !a.eingabe && !a.eingabe2 && !a.freieZahl && !a.eigeneArt && !a.faerben && !a.strahl && !a.ordnen && !a.legen
+}
+function teilLoesung(teil: AufgabeTeil): string | undefined {
+  if (teil.art === 'wahl') return teil.antworten?.[Number(teil.richtig)]
+  if (teil.art === 'karten') return teil.richtig.split(',').map(i => teil.karten?.[Number(i)]).join(' und ')
+  return teil.richtig
 }
 async function lade() {
   aufgaben.value = []
@@ -152,7 +157,8 @@ onMounted(async () => {
           <ol v-else-if="a.teile" class="hinweise">
             <li v-for="(t, i) in a.teile.teile" :key="i">
               <p>{{ t.frage }}</p>
-              <p><strong>Richtige Antwort</strong> {{ t.art === 'wahl' ? t.antworten?.[Number(t.richtig)] : t.richtig }}</p>
+              <p v-if="t.text">{{ t.text.replace(/\{\d+\}/g, '□') }}</p>
+              <p><strong>Richtige Antwort</strong> {{ teilLoesung(t) }}</p>
             </li>
           </ol>
           <div v-else-if="a.strahl?.skala" class="zahl">

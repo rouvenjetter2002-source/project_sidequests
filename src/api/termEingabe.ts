@@ -1,4 +1,4 @@
-import type { GrundZerlegung } from './types'
+import type { GrundProduktteile, GrundZerlegung } from './types'
 import { klammerPasst } from './grundRechenweg'
 
 /**
@@ -196,9 +196,28 @@ function teilrechnungenStimmen(eingabe: string, daten: GrundZerlegung): boolean 
   return teile.includes(ersterTeil) && teile.includes(zahl - ersterTeil)
 }
 
-export function rechnungStimmt(text: string, richtig: string, teilrechnungen?: GrundZerlegung, klammern?: { basis: string; ziel: number }): boolean {
+function produktteileStimmen(eingabe: string, daten: GrundProduktteile): boolean {
+  const { a, b, faktor, minus, form } = daten
+  const zeichen = minus ? '−' : '+'
+  function teilePassen(x: number, op: string, y: number) {
+    return op === zeichen && ((x === a && y === b) || (!minus && x === b && y === a))
+  }
+  if (form === 'klammer') {
+    const vor = /^(\d+)·\((\d+)([+−])(\d+)\)$/.exec(eingabe)
+    const nach = /^\((\d+)([+−])(\d+)\)·(\d+)$/.exec(eingabe)
+    if (vor) return +vor[1] === faktor && teilePassen(+vor[2], vor[3], +vor[4])
+    return !!nach && +nach[4] === faktor && teilePassen(+nach[1], nach[2], +nach[3])
+  }
+  const m = /^(\d+)·(\d+)([+−])(\d+)·(\d+)$/.exec(eingabe)
+  if (!m) return false
+  const rest = (x: number, y: number) => x === faktor ? y : y === faktor ? x : 0
+  return teilePassen(rest(+m[1], +m[2]), m[3], rest(+m[4], +m[5]))
+}
+
+export function rechnungStimmt(text: string, richtig: string, teilrechnungen?: GrundZerlegung, klammern?: { basis: string; ziel: number }, produktteile?: GrundProduktteile): boolean {
   const soll = normiereRechnung(richtig)
   const ist = normiereRechnung(text)
+  if (produktteile) return produktteileStimmen(ist.replace(/\(\s*/g, '(').replace(/\s*\)/g, ')'), produktteile)
   if (teilrechnungen) return teilrechnungenStimmen(ist, teilrechnungen)
   if (klammern) return klammerPasst(ist.replace(/\(\s*/g, '(').replace(/\s*\)/g, ')'), normiereRechnung(klammern.basis), klammern.ziel)
   if (soll === ist) return true
