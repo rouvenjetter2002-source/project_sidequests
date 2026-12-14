@@ -123,6 +123,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l3-teilen', themaId: 'm1', stufe: 3, name: 'Beim Teilen eine passende Zerlegung finden', vorlagen: ['grund-teilen-zerlegen'] },
   { id: 'grund-l4-reihenfolge', themaId: 'm1', stufe: 4, name: 'Rechenschritte in der richtigen Reihenfolge ausführen', vorlagen: ['grund-rechne-zuerst', 'grund-rechenluecke'] },
   { id: 'grund-l4-klammern', themaId: 'm1', stufe: 4, name: 'Mit Klammern rechnen und Rechenfehler finden', vorlagen: ['grund-setze-klammern', 'grund-fehler-im-rechenweg'] },
+  { id: 'grund-l5-produkte', themaId: 'm1', stufe: 5, name: 'Beim Multiplizieren die Faktoren geschickt ändern', vorlagen: ['grund-passendes-produkt', 'grund-fehlender-faktor'] },
+  { id: 'grund-l5-klug-rechnen', themaId: 'm1', stufe: 5, name: 'Malrechnungen zusammenfassen und Rechenwege prüfen', vorlagen: ['grund-fasse-zusammen', 'grund-umformfehler'] },
   ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */

@@ -944,7 +944,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const rechnung = istGrundrechnung.value
     const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
-    if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen, zl.term.klammern) : stimmt(eingabeZahl.value, zl.term.richtig)) {
+    if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen, zl.term.klammern, zl.term.produktteile) : stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
       antworten(0, quelle)
       return

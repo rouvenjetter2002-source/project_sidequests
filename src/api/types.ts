@@ -732,6 +732,18 @@ export interface GrundMitmach {
   schon: number
 }
 
+export type GrundUmformung =
+  | { art: 'faktoren'; a: number; b: number; teiler: number }
+  | { art: 'klammer' | 'runden'; a: number; b: number; faktor: number; minus: boolean }
+
+export interface GrundProduktteile {
+  a: number
+  b: number
+  faktor: number
+  minus: boolean
+  form: 'klammer' | 'verteilt'
+}
+
 export interface GrundZerlegung {
   art: 'mal' | 'geteilt'
   zahl: number
@@ -764,6 +776,7 @@ export interface GrundGeschichte {
 }
 
 export interface Erklaerung {
+  grundUmformungMitmach?: GrundUmformung
   grundReihenfolgeMitmach?: { steine: Rechenstein[] }
   zerlegungMitmach?: GrundZerlegung
   ausgleichMitmach?: GrundAusgleich
@@ -1070,7 +1083,7 @@ export interface AufgabeZahl {
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
   /** Term eintippen (zum Beispiel «6n+4»): Das Kind tippt einen Term statt einer Zahl. «wert» ist dann 0, «richtig» ist der Term. «fehler» der Rückmeldung zu typischen falschen Termen. */
-  term?: { richtig: string; maxLaenge?: number; teilrechnungen?: GrundZerlegung; klammern?: { basis: string; ziel: number }; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
+  term?: { richtig: string; maxLaenge?: number; teilrechnungen?: GrundZerlegung; produktteile?: GrundProduktteile; klammern?: { basis: string; ziel: number }; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */
