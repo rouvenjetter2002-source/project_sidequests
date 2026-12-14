@@ -5,21 +5,23 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { GrundlageFolge } from '../../api'
 import type { Beobachten } from '../../api/lernenL1'
 import HoelzchenReihe from './HoelzchenReihe.vue'
+import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
-const props = defineProps<{ daten: Beobachten }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number] }>()
+const props = defineProps<{ daten: Beobachten; start?: StandDaten }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
+const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const schnell = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 /** Wie viele Figuren sind schon da (0 bis 3) und welches Textfeld ist zu sehen (1 bis 3): Das Kind klickt selbst auf «Weiter» */
 const figuren = ref(0)
-const rede = ref(1)
-const gewaehlt = ref<number[]>([])
-const versuch = ref(0)
-const tipp = ref('')
-const ende = ref<'offen' | 'richtig' | 'loesung'>('offen')
+const rede = ref(z('rede', 1))
+const gewaehlt = ref<number[]>(z('gewaehlt', []))
+const versuch = ref(z('versuch', 0))
+const tipp = ref(z('tipp', ''))
+const ende = ref<'offen' | 'richtig' | 'loesung'>(z('ende', 'offen'))
 const wackeln = ref(false)
-const hinweisNr = ref(0)
-const hinweiseBenutzt = ref(0)
+const hinweisNr = ref(z('hinweisNr', 0))
+const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const zeiten: number[] = []
 /** Solange die Figuren erscheinen, ist «Weiter» gesperrt (sonst springt das Bild) */
 const laeuft = ref(false)
@@ -33,7 +35,8 @@ function weiter() {
   if (laeuft.value || rede.value >= 3) return
   rede.value += 1
 }
-onMounted(() => { figurenZeigen() })
+onMounted(() => { if (props.start) figuren.value = props.daten.bis; else figurenZeigen() })
+standMelden(() => ({ rede: rede.value, gewaehlt: gewaehlt.value, versuch: versuch.value, tipp: tipp.value, ende: ende.value, hinweisNr: hinweisNr.value, hinweiseBenutzt: hinweiseBenutzt.value }), (s) => emit('stand', s))
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 
 const folge = computed<GrundlageFolge>(() => ({ form: props.daten.form, bis: figuren.value, platz: props.daten.bis, anzahl: false }))

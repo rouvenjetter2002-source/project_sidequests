@@ -5,18 +5,20 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { REGLER_MAX, type Vorhersage } from '../../api/lernenL1'
 import { streifenAnzahl } from '../../api/plaettchen'
 import PlaettchenFigur from './PlaettchenFigur.vue'
+import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
-const props = defineProps<{ daten: Vorhersage }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number] }>()
+const props = defineProps<{ daten: Vorhersage; start?: StandDaten }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
+const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const st = computed(() => ({ s: props.daten.s, k: props.daten.k }))
 const A = (n: number) => streifenAnzahl(st.value, n)
-const rede = ref(1)
-const schaetzText = ref('')
-const schaetz = ref<number | null>(null)
-const wert = ref(3)
-const erreicht = ref(false)
-const gezeigt = ref(3)
+const rede = ref(z('rede', 1))
+const schaetzText = ref(z('schaetzText', ''))
+const schaetz = ref<number | null>(z<number | null>('schaetz', null))
+const wert = ref(z('wert', 3))
+const erreicht = ref(z('erreicht', false))
+const gezeigt = ref(z('gezeigt', 3))
 const echt = computed(() => A(props.daten.m))
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
@@ -52,14 +54,14 @@ const alleFragen = computed(() => {
     ...props.daten.fragen,
   ]
 })
-const qNr = ref(0)
-const qAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(['offen', ...props.daten.fragen.map(() => 'offen' as const)])
-const qGegeben = ref<string[]>(['', ...props.daten.fragen.map(() => '')])
-const eingabe = ref('')
-const qVersuch = ref(0)
-const qTipp = ref('')
-const qHinweis = ref(0)
-const hinweiseBenutzt = ref(0)
+const qNr = ref(z('qNr', 0))
+const qAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('qAusgang', ['offen', ...props.daten.fragen.map(() => 'offen' as const)]))
+const qGegeben = ref<string[]>(z('qGegeben', ['', ...props.daten.fragen.map(() => '')]))
+const eingabe = ref(z('eingabe', ''))
+const qVersuch = ref(z('qVersuch', 0))
+const qTipp = ref(z('qTipp', ''))
+const qHinweis = ref(z('qHinweis', 0))
+const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const wackeln = ref(false)
 const feld = ref<HTMLInputElement | null>(null)
 const fertigGemeldet = ref(false)
@@ -102,6 +104,18 @@ function weiterFrage(reglerZiel: number | undefined, ms: number) {
     } else nextTick(() => feld.value?.focus())
   }, Math.max(ms, reglerZiel !== undefined ? Math.abs(Math.min(reglerZiel, REGLER_MAX) - wert.value) * 220 + 700 : 0)))
 }
+
+/** Eine Frage, die vor dem Schliessen schon beantwortet war, gilt als erledigt: es geht bei der nächsten weiter */
+if (props.start) {
+  if (qNr.value < alleFragen.value.length && qAusgang.value[qNr.value] !== 'offen') { qNr.value += 1; eingabe.value = ''; qVersuch.value = 0; qTipp.value = ''; qHinweis.value = 0 }
+  const sprung = alleFragen.value.slice(0, qNr.value).map((f) => f.regler).filter((x): x is number => x !== undefined).pop()
+  if (sprung !== undefined) { wert.value = Math.min(sprung, REGLER_MAX); gezeigt.value = wert.value }
+  if (erreicht.value && qNr.value >= alleFragen.value.length) {
+    fertigGemeldet.value = true
+    nextTick(() => emit('fertig', qAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value))
+  }
+}
+standMelden(() => ({ rede: rede.value, schaetzText: schaetzText.value, schaetz: schaetz.value, wert: wert.value, erreicht: erreicht.value, gezeigt: gezeigt.value, qNr: qNr.value, qAusgang: qAusgang.value, qGegeben: qGegeben.value, eingabe: eingabe.value, qVersuch: qVersuch.value, qTipp: qTipp.value, qHinweis: qHinweis.value, hinweiseBenutzt: hinweiseBenutzt.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: schätzt, zieht den Regler beziehungsweise trägt die richtige Zahl ein */
 function richtigEinsetzen() {

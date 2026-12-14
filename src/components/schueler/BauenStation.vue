@@ -7,35 +7,37 @@ import type { Bauen } from '../../api/lernenL1'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
+import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
-const props = defineProps<{ daten: Bauen }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number] }>()
+const props = defineProps<{ daten: Bauen; start?: StandDaten }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
+const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const schnell = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const maxFig = computed(() => Math.max(...props.daten.zeige))
 const figuren = ref(0)
 const laeuft = ref(false)
-const rede = ref(1)
+const rede = ref(z('rede', 1))
 const zeiten: number[] = []
 
 const plaetze = computed(() => hoelzchenPlaetze(props.daten.form, props.daten.n + 1))
-const gelegt = ref<boolean[]>(plaetze.value.map(() => false))
+const gelegt = ref<boolean[]>(z('gelegt', plaetze.value.map(() => false)))
 const gelegtFalsch = ref<boolean[] | undefined>(undefined)
 const anzahlGelegt = computed(() => gelegt.value.filter(Boolean).length)
-const legen = ref<'offen' | 'richtig' | 'loesung'>('offen')
-const legenVersuch = ref(0)
-const tipp = ref('')
-const hinweisNr = ref(0)
-const hinweiseBenutzt = ref(0)
+const legen = ref<'offen' | 'richtig' | 'loesung'>(z('legen', 'offen'))
+const legenVersuch = ref(z('legenVersuch', 0))
+const tipp = ref(z('tipp', ''))
+const hinweisNr = ref(z('hinweisNr', 0))
+const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 
 /* Zahlfragen nach dem Legen */
-const qNr = ref(0)
-const qAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(props.daten.fragen.map(() => 'offen'))
-const qGegeben = ref<string[]>(props.daten.fragen.map(() => ''))
-const eingabe = ref('')
-const qVersuch = ref(0)
-const qTipp = ref('')
-const qHinweis = ref(0)
+const qNr = ref(z('qNr', 0))
+const qAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('qAusgang', props.daten.fragen.map(() => 'offen' as const)))
+const qGegeben = ref<string[]>(z('qGegeben', props.daten.fragen.map(() => '')))
+const eingabe = ref(z('eingabe', ''))
+const qVersuch = ref(z('qVersuch', 0))
+const qTipp = ref(z('qTipp', ''))
+const qHinweis = ref(z('qHinweis', 0))
 const wackeln = ref(false)
 const feld = ref<HTMLInputElement | null>(null)
 const fertigGemeldet = ref(false)
@@ -45,12 +47,19 @@ const zeigeFragen = computed(() => legen.value !== 'offen')
 const alleFragen = computed(() => qNr.value >= props.daten.fragen.length)
 
 onMounted(() => {
+  if (props.start) { figuren.value = maxFig.value; wiederaufnehmen(); return }
   if (schnell) { figuren.value = maxFig.value; return }
   laeuft.value = true
   const n = maxFig.value
   for (let i = 1; i <= n; i++) zeiten.push(window.setTimeout(() => { figuren.value = i; if (i === n) laeuft.value = false }, i * 700 - 300))
 })
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
+/** Eine Frage, die vor dem Schliessen schon beantwortet war, gilt als erledigt: es geht bei der nächsten weiter */
+function wiederaufnehmen() {
+  if (qNr.value < props.daten.fragen.length && qAusgang.value[qNr.value] !== 'offen') { qNr.value += 1; eingabe.value = ''; qVersuch.value = 0; qTipp.value = ''; qHinweis.value = 0 }
+  if (legen.value !== 'offen' && qNr.value >= props.daten.fragen.length && !fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', legen.value === 'richtig' && legenVersuch.value === 0 && qAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value) }
+}
+standMelden(() => ({ rede: rede.value, gelegt: gelegt.value, legen: legen.value, legenVersuch: legenVersuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, hinweiseBenutzt: hinweiseBenutzt.value, qNr: qNr.value, qAusgang: qAusgang.value, qGegeben: qGegeben.value, eingabe: eingabe.value, qVersuch: qVersuch.value, qTipp: qTipp.value, qHinweis: qHinweis.value }), (s) => emit('stand', s))
 
 function weiter() {
   if (laeuft.value || rede.value >= 2) return

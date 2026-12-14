@@ -1591,6 +1591,8 @@ export interface LektionLauf {
   kontrolleLaeuft?: boolean
   /** Lernziele, die das Kind nach der Lernkontrolle nochmal geübt hat */
   kontrolleGeuebt?: string[]
+  /** Stand der Lern-Stationen (Nummer der Station → Zufallszahl der Aufgabe und alles, was das Kind schon getan hat), damit es genau dort weitergeht */
+  stationStand?: Record<string, { samen: number; zustand: Record<string, unknown> }>
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean

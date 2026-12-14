@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Eine Lektion (Modus «Lernen»), neue Fassung: Schritte mit Stationen (Erklärung zum Mitmachen, Aufgaben mit mehreren Teilen) und die Lernkontrolle.
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
 import { kontrolleL1Leicht, lektion1Niveau, vorschauSchritt1, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
@@ -40,7 +40,7 @@ const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
 const vorschau = computed(() => route.query.vorschau === '1')
 /** Die Stationen «Was verändert sich?» und «Die nächste Figur bauen» werden bei jedem Öffnen neu gewürfelt */
 const wuerfel = () => Math.floor(Math.random() * 1e9) + 1
-const seeds = ref<Seeds>({ b1: wuerfel(), b2: wuerfel(), b3: wuerfel(), b4: wuerfel(), b5: wuerfel() })
+const seeds = ref<Seeds>({})
 const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, niveau.value ?? 'leicht', seeds.value) : lektion1Niveau(niveau.value ?? 'leicht', kind.value, samen.value, platz.value, klasse.value, seeds.value)))
 /** Die Lernkontrolle bauen wir erst am Schluss, wenn alle Stationen stehen */
 const hatKontrolle = computed(() => false)
@@ -119,8 +119,17 @@ const kontrolleRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const ergebnis = ref<{ ok: boolean; hinweise: number } | null>(null)
 const key = ref(0)
 
+/** Zufallszahlen für alle Stationen: eine angefangene Station behält ihre Aufgabe, alle anderen werden neu gewürfelt */
+function seedsFuerSchritt(i: number): Seeds {
+  const neu: Seeds = {}
+  for (const st of schritte.value[i].stationen) {
+    const stand = vorschau.value ? undefined : lauf.value?.stationStand?.[st.id]
+    neu[st.id] = stand && !stationFertig(st) ? stand.samen : wuerfel()
+  }
+  return neu
+}
 function oeffneSchritt(i: number) {
-  seeds.value = { b1: wuerfel(), b2: wuerfel(), b3: wuerfel(), b4: wuerfel(), b5: wuerfel() }
+  seeds.value = seedsFuerSchritt(i)
   schrittNr.value = i
   const erste = schritte.value[i].stationen.findIndex((s) => !stationFertig(s))
   stationNr.value = erste < 0 ? 0 : erste
@@ -128,8 +137,38 @@ function oeffneSchritt(i: number) {
   key.value += 1
   ansicht.value = 'station'
 }
+/* ---------- Zwischenstand der Station (wird laufend gespeichert) ---------- */
+let standZeit: number | undefined
+function stationStandOhne(id: string) {
+  const rest = { ...(lauf.value?.stationStand ?? {}) }
+  delete rest[id]
+  return rest
+}
+function loescheStand(id: string) {
+  window.clearTimeout(standZeit)
+  if (lauf.value?.stationStand?.[id]) void speichern({ stationStand: stationStandOhne(id) })
+}
+/** Merkt den Stand der offenen Station und speichert ihn kurz danach (nicht bei jedem Tastendruck) */
+function standMerken(zustand: Record<string, unknown>) {
+  if (vorschau.value || !lauf.value || stationFertig(station.value)) return
+  const id = station.value.id
+  lauf.value.stationStand = { ...(lauf.value.stationStand ?? {}), [id]: { samen: seeds.value[id], zustand } }
+  window.clearTimeout(standZeit)
+  standZeit = window.setTimeout(() => { void speichern({}) }, 500)
+}
+function standSofortSpeichern() {
+  if (standZeit === undefined) return
+  window.clearTimeout(standZeit)
+  standZeit = undefined
+  void speichern({})
+}
+onBeforeUnmount(standSofortSpeichern)
+if (typeof window !== 'undefined') window.addEventListener('pagehide', standSofortSpeichern)
+onBeforeUnmount(() => window.removeEventListener('pagehide', standSofortSpeichern))
 async function stationAbgeschlossen() {
-  if (!stationFertig(station.value)) await speichern({ gesehen: [...gesehen.value, `st-${station.value.id}`] })
+  window.clearTimeout(standZeit)
+  standZeit = undefined
+  if (!stationFertig(station.value)) await speichern({ gesehen: [...gesehen.value, `st-${station.value.id}`], stationStand: stationStandOhne(station.value.id) })
 }
 async function erklaerungFertig() {
   await stationAbgeschlossen()
@@ -141,6 +180,7 @@ async function teileFertig(ok: boolean, hinweise: number) {
 }
 /** Nur die aktuelle Station wird neu gewürfelt und von vorn gemacht */
 function neueAufgabe() {
+  loescheStand(station.value.id)
   seeds.value = { ...seeds.value, [station.value.id]: wuerfel() }
   ergebnis.value = null
   key.value += 1
@@ -279,10 +319,10 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         </div>
         <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
-          <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" @fertig="teileFertig" />
-          <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" @fertig="teileFertig" />
-          <ZuwachsStation v-else-if="station.zuwachs" ref="aufgabeRef" :daten="station.zuwachs" @fertig="teileFertig" />
-          <VorhersageStation v-else-if="station.vorhersage" ref="aufgabeRef" :daten="station.vorhersage" @fertig="teileFertig" />
+          <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <ZuwachsStation v-else-if="station.zuwachs" ref="aufgabeRef" :daten="station.zuwachs" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <VorhersageStation v-else-if="station.vorhersage" ref="aufgabeRef" :daten="station.vorhersage" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="ergebnis" class="lek__rueck" :class="ergebnis.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ ergebnis.ok ? 'Geschafft!' : 'Fast.' }}</b>
