@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, station9Abschluss, station9Leicht, REGLER_MAX } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, station9Abschluss, station9Leicht, regelStation, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -349,5 +349,105 @@ describe('Station 9, leicht: passt zum Lernplakat', () => {
       gesehen.add(`${b.form}-${b.n}-${b.leer.join(',')}`)
     }
     expect(gesehen.size).toBeGreaterThanOrEqual(15)
+  })
+})
+
+describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
+  const niveaus = ['leicht', 'mittel', 'schwer'] as const
+  it('Lücken sind lösbar: Auswahl enthält die richtige Antwort genau einmal, keine doppelten Antworten, Sätze passen zu den Lücken', () => {
+    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) for (let k = 0; k < 150; k++) {
+      const d = regelStation(nr, `kind${k % 7}`, 1 + k * 37, niveau)
+      expect(d.aufgaben.length).toBeGreaterThanOrEqual(niveau === 'leicht' && nr !== 3 ? 2 : 1)
+      for (const a of d.aufgaben) {
+        expect(a.teile).toHaveLength(a.luecken.length + 1)
+        expect(a.hinweise.length).toBeGreaterThan(0)
+        for (const l of a.luecken) {
+          if (l.art === 'wahl') {
+            expect(l.optionen!.length).toBeGreaterThanOrEqual(4)
+            expect(new Set(l.optionen).size).toBe(l.optionen!.length)
+            expect(l.optionen!.filter((o) => o === l.richtig)).toHaveLength(1)
+          } else expect(Number.isInteger(Number(l.richtig))).toBe(true)
+        }
+      }
+    }
+  })
+  it('c1: gezählte Zahlen und Zuwachs stimmen mit der Reihe überein', () => {
+    for (const niveau of niveaus) for (let k = 0; k < 200; k++) {
+      const d = regelStation(1, `kind${k % 5}`, 1 + k * 53, niveau)
+      const [zaehlen, zuwachs, start] = d.aufgaben
+      const m = Number(/Figur (\d+)/.exec(zaehlen.teile[0])![1])
+      const A1 = Number(zaehlen.luecken[0].richtig)
+      const A2 = Number(zaehlen.luecken[1].richtig)
+      expect(Number(zuwachs.luecken[0].richtig)).toBe(A2 - A1)
+      expect(zuwachs.teile[0]).toContain(`Figur ${m} zu Figur ${m + 1}`)
+      if (d.bild.art === 'plaettchen') {
+        expect(A1).toBe(d.bild.s + d.bild.k)
+        expect(Number(zuwachs.luecken[0].richtig)).toBe(d.bild.k)
+        expect(Number(start.luecken[0].richtig)).toBe(d.bild.s)
+      } else {
+        expect(d.bild.art).toBe('hoelzchen')
+        if (d.bild.art === 'hoelzchen') { expect(A1).toBe(hoelzchenAnzahl(d.bild.form, m)); expect(A2 - A1).toBe(hoelzchenZuwachs(d.bild.form)); expect(d.bild.bis).toBe(m + 1) }
+      }
+    }
+  })
+  it('c2: fehlende Zahlen ergeben eine gleichmässige Reihe, mindestens zwei Nachbarn sind sichtbar', () => {
+    for (const niveau of niveaus) for (let k = 0; k < 200; k++) {
+      const d = regelStation(2, `kind${k % 5}`, 1 + k * 59, niveau)
+      if (d.bild.art !== 'zahlen') throw new Error('Zahlenreihe erwartet')
+      const zahlen = d.bild.reihen[0].zahlen
+      const fehl = d.aufgaben[0].luecken.map((l) => Number(l.richtig))
+      let j = 0
+      const voll = zahlen.map((v) => (v === null ? fehl[j++] : v))
+      const dz = voll[1] - voll[0]
+      voll.forEach((v, i) => { if (i > 0) expect(v - voll[i - 1]).toBe(dz) })
+      expect(Number(d.aufgaben[1].luecken[0].richtig)).toBe(dz)
+      expect(zahlen.some((v, i) => v !== null && i < 5 && zahlen[i + 1] !== null)).toBe(true)
+      if (niveau !== 'leicht') expect(Number(d.aufgaben[2].luecken[0].richtig)).toBe(voll[0] - dz)
+    }
+  })
+  it('c3: die ganze Regel stimmt mit der Reihe, Zahlwörter stimmen mit den Zahlen', () => {
+    for (const niveau of niveaus) for (let k = 0; k < 200; k++) {
+      const d = regelStation(3, `kind${k % 5}`, 1 + k * 61, niveau)
+      const ganz = d.aufgaben[d.aufgaben.length - 1].luecken[0].richtig
+      const woerter = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
+      if (d.bild.art === 'plaettchen') {
+        expect(ganz).toContain(`Das Startstück hat ${d.bild.s} Plättchen.`)
+        expect(ganz).toContain(`kommen ${d.bild.k} dazu`)
+        expect(d.aufgaben[0].luecken[0].richtig.startsWith(woerter[d.bild.k] ?? '')).toBe(true)
+        expect(d.aufgaben[1].luecken[0].richtig.startsWith(d.bild.s === 1 ? 'einem' : woerter[d.bild.s])).toBe(true)
+      } else if (d.bild.art === 'hoelzchen') {
+        expect(ganz).toContain(`beginnt mit ${hoelzchenAnzahl(d.bild.form, 1)} Hölzchen`)
+        expect(ganz).toContain(`kommen ${hoelzchenZuwachs(d.bild.form)} dazu`)
+      }
+    }
+  })
+  it('c4: die schneller wachsende Reihe ist die mit dem grösseren Zuwachs, nicht mit den grösseren Zahlen; Startstück stimmt', () => {
+    for (const niveau of niveaus) for (let k = 0; k < 300; k++) {
+      const d = regelStation(4, `kind${k % 5}`, 1 + k * 67, niveau)
+      if (d.bild.art !== 'zahlen') throw new Error('Zahlenreihen erwartet')
+      const [A, B] = d.bild.reihen.map((r) => r.zahlen as number[])
+      const kA = A[1] - A[0]
+      const kB = B[1] - B[0]
+      expect(kA).not.toBe(kB)
+      expect(d.aufgaben[0].luecken[0].richtig).toBe(kA > kB ? 'Reihe A' : 'Reihe B')
+      expect(Number(d.aufgaben[1].luecken[0].richtig)).toBe(kA)
+      expect(Number(d.aufgaben[1].luecken[1].richtig)).toBe(kB)
+      /* Der Denkfehler lockt: Die langsamere Reihe beginnt höher */
+      const schnell = kA > kB ? A : B
+      const langsam = kA > kB ? B : A
+      expect(langsam[0]).toBeGreaterThan(schnell[0])
+      if (niveau !== 'leicht') {
+        const sA = A[0] - kA
+        const sB = B[0] - kB
+        expect(d.aufgaben[2].luecken[0].richtig).toBe(sA > sB ? 'Reihe A' : 'Reihe B')
+      }
+    }
+  })
+  it('Aufgaben wechseln von Kind zu Kind', () => {
+    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 30; k++) { const d = regelStation(nr, `kind${k}`, 5, niveau); gesehen.add(JSON.stringify([d.bild, d.aufgaben.map((a) => a.luecken.map((l) => [l.richtig, [...(l.optionen ?? [])].sort()]))])) }
+      expect(gesehen.size).toBeGreaterThanOrEqual(10)
+    }
   })
 })

@@ -25,10 +25,10 @@ async function oeffne(id: string) {
 }
 
 /** Entwurf einer Lektionsstation ansehen (als Lehrperson, ohne zu speichern) */
-function oeffneVorschau(niveau: 'leicht' | 'mittel' | 'schwer') {
+function oeffneVorschau(niveau: 'leicht' | 'mittel' | 'schwer', schritt = 1) {
   lehrpersonModus.value = true
   testSchuelerId.value = '8'
-  router.push(`/schueler/lernen/m6-1-figurenfolgen-terme/${niveau}?vorschau=1`)
+  router.push(`/schueler/lernen/m6-1-figurenfolgen-terme/${niveau}?vorschau=1${schritt > 1 ? `&schritt=${schritt}` : ''}`)
 }
 
 const zurueckgesetzt = ref(false)
@@ -69,6 +69,12 @@ async function verlaufZuruecksetzen() {
         <h2 class="kachel__titel">Lektion 1, Station 1 bis 9 ({{ n }})</h2>
         <p class="kachel__text">Die Stationen «Was verändert sich?», «Die nächste Figur bauen» und «Was kommt dazu?» im Niveau «{{ n }}». Bei jedem Öffnen kommen neue Aufgaben.</p>
         <AppButton text="Öffnen" variante="primaer" @click="oeffneVorschau(n)" />
+      </article>
+
+      <article v-for="n in (['leicht', 'mittel', 'schwer'] as const)" :key="`s2-${n}`" class="kachel">
+        <h2 class="kachel__titel">Lektion 1, Schritt 2, Station 1 bis 4 ({{ n }})</h2>
+        <p class="kachel__text">«Die Regel beschreiben»: Regel erkennen, Regel aus Zahlen, Regel in Worten, zwei Reihen vergleichen. Niveau «{{ n }}».</p>
+        <AppButton text="Öffnen" variante="primaer" @click="oeffneVorschau(n, 2)" />
       </article>
     </div>
 

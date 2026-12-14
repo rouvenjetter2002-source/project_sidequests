@@ -26,6 +26,8 @@ export interface Station {
   eigene?: EigeneReihe
   abschluss?: Abschluss
   abschlussLeicht?: AbschlussLeicht
+  /** Schritt 2: Satz mit Lücken (Auswahl oder Zahl) zu einer Reihe */
+  regel?: Regel
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -166,6 +168,15 @@ export interface AbschlussLeicht {
   tabelleHinweis: string
   lob: string
 }
+/* ---------- Schritt 2: Die Regel beschreiben ---------- */
+export interface RegelLuecke { art: 'wahl' | 'zahl'; optionen?: string[]; richtig: string }
+/** Ein Satz mit Lücken: «teile» umschliessen die Lücken (eine Lücke weniger als Teile) */
+export interface RegelAufgabe { teile: string[]; luecken: RegelLuecke[]; tipp: string; hinweise: string[] }
+export type RegelBild =
+  | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
+  | { art: 'plaettchen'; s: number; k: number; bis: number; anzahl: boolean }
+  | { art: 'zahlen'; reihen: { name: string; zahlen: (number | null)[] }[] }
+export interface Regel { bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
 export interface Schritt {
   id: string
   lernziel: string
@@ -1084,10 +1095,203 @@ export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?:
 
 /** Lektion 1 in jedem Niveau: Bisher gibt es nur Schritt 1 mit den neuen Stationen. Alles andere kommt Schritt für Schritt dazu. */
 export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _platz?: number, _klasse?: string, seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }]
+  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds)]
 }
 
 /** Nur die neuen Stationen (Vorschau im Lehrer-Hub) */
 export function vorschauSchritt1(kind: string, niveau: NiveauL1 = 'leicht', seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }]
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, { ...regelSchritt(kind, niveau, seeds), id: 'vorschau-2', titel: 'Vorschau: Schritt 2' }]
+}
+
+/* ===================== Schritt 2: Die Regel beschreiben (Stationen c1 bis c4) ===================== */
+const ZAHLWORT = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf']
+const wort = (n: number) => ZAHLWORT[n] ?? String(n)
+
+/** Vier verschiedene Zahlen als Antworten: die richtige, dazu typische Fehler; fehlt etwas, kommen Nachbarzahlen dazu. */
+function vierZahlen(r: ReturnType<typeof zufall>, richtig: number, falsche: number[]): string[] {
+  const l = [richtig]
+  /* Welche typischen Fehler als Antwort stehen, wird pro Kind ausgewählt */
+  for (const f of [...r.mischen(falsche.filter((x, i) => falsche.indexOf(x) === i)), ...r.mischen([richtig + 1, richtig - 1, richtig + 2, richtig - 2, richtig + 3])]) {
+    if (l.length === 4) break
+    if (f >= 1 && !l.includes(f)) l.push(f)
+  }
+  return r.mischen(l).map(String)
+}
+
+interface ReiheDaten {
+  einheit: 'Hölzchen' | 'Plättchen'
+  bild: (bis: number, anzahl: boolean) => RegelBild
+  A: (x: number) => number
+  /** Zuwachs */
+  z: number
+  /** Startstück (nur Plättchen, sonst 0) */
+  s: number
+}
+function reiteDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten {
+  if (niveau === 'leicht') {
+    const form = r.wahl(LEICHTE_FORMEN)
+    return { einheit: 'Hölzchen', bild: (bis, anzahl) => ({ art: 'hoelzchen', form, bis, anzahl }), A: (x) => hoelzchenAnzahl(form, x), z: hoelzchenZuwachs(form), s: 0 }
+  }
+  const [sLo, sHi, kLo, kHi] = niveau === 'mittel' ? [1, 5, 3, 6] : [2, 6, 4, 7]
+  const s = r.int(sLo, sHi)
+  const k = r.int(kLo, kHi)
+  return { einheit: 'Plättchen', bild: (bis, anzahl) => ({ art: 'plaettchen', s, k, bis, anzahl }), A: (x) => s + k * x, z: k, s }
+}
+
+/** Eine der vier Stationen von Schritt 2, Teil 1 */
+export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niveau: NiveauL1): Regel {
+  const r = zufall(hash(`${kind}|regel-${nr}-${niveau}|${samen}`))
+  const plaett = niveau !== 'leicht'
+  const lobBasis = 'Merke dir: Von Figur zu Figur kommt immer gleich viel dazu.'
+  if (nr === 4) {
+    /* Zwei Zahlenreihen: Die mit den grösseren Anfangszahlen wächst langsamer (typischer Denkfehler) */
+    const [kLo, kHi, spanne] = niveau === 'leicht' ? [2, 5, 3] : niveau === 'mittel' ? [3, 7, 5] : [4, 9, 7]
+    const kSchnell = r.int(kLo + 1, kHi + 1)
+    const kLangsam = r.int(kLo, kSchnell - 1)
+    /* Die schnellere Reihe beginnt tiefer: Die erste Zahl der langsameren ist grösser (lockt zum Denkfehler) */
+    const ersteSchnell = r.int(kSchnell + 1, kSchnell + spanne)
+    const ersteLangsam = r.int(ersteSchnell + 1, ersteSchnell + spanne)
+    const startSchnell = ersteSchnell - kSchnell
+    const startLangsam = ersteLangsam - kLangsam
+    const aSchnell = r.int(0, 1) === 0
+    const kA = aSchnell ? kSchnell : kLangsam
+    const kB = aSchnell ? kLangsam : kSchnell
+    const sA = aSchnell ? startSchnell : startLangsam
+    const sB = aSchnell ? startLangsam : startSchnell
+    const reihe = (s0: number, k: number) => [1, 2, 3, 4].map((x) => s0 + k * x)
+    const zeile = (s0: number, k: number) => reihe(s0, k)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: ['Die Reihe, die schneller wächst, ist ', '.'],
+      luecken: [{ art: 'wahl', optionen: r.mischen(['Reihe A', 'Reihe B', 'beide gleich schnell', 'keine von beiden']), richtig: aSchnell ? 'Reihe A' : 'Reihe B' }],
+      tipp: 'Schau nicht auf die Zahlen selbst, sondern auf den Abstand von Zahl zu Zahl.',
+      hinweise: ['Wie gross ist der Abstand von Zahl zu Zahl in Reihe A? Und in Reihe B?'],
+    }, {
+      teile: ['Reihe A: Es kommen immer ', ' dazu. Reihe B: Es kommen immer ', ' dazu.'],
+      luecken: [{ art: 'zahl', richtig: String(kA) }, { art: 'zahl', richtig: String(kB) }],
+      tipp: 'Rechne bei jeder Reihe: zweite Zahl minus erste Zahl.',
+      hinweise: ['Nimm in jeder Reihe die ersten zwei Zahlen.'],
+    }]
+    if (plaett) {
+      aufgaben.push({
+        teile: ['Das grössere Startstück hat ', '.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['Reihe A', 'Reihe B', 'beide gleich', 'keine von beiden']), richtig: sA > sB ? 'Reihe A' : 'Reihe B' }],
+        tipp: 'Das Startstück steht vor der ersten Zahl. Gehe von der ersten Zahl einen Zuwachs zurück.',
+        hinweise: ['Ziehe bei jeder Reihe den Zuwachs von der ersten Zahl ab.'],
+      })
+    }
+    return {
+      bild: { art: 'zahlen', reihen: [{ name: 'Reihe A', zahlen: zeile(sA, kA) }, { name: 'Reihe B', zahlen: zeile(sB, kB) }] },
+      bildText: 'Zwei Zahlenreihen, Reihe A und Reihe B',
+      rede: `Hier siehst du zwei Reihen. Die Zahlen sind die ${plaett ? 'Plättchen' : 'Hölzchen'} von Figur 1, 2, 3 und 4.`,
+      auftrag: 'Vergleiche, wie die Reihen wachsen.',
+      aufgaben,
+      lob: 'Merke dir: Nicht die grösseren Zahlen entscheiden, sondern der Zuwachs. Wer mehr dazubekommt, wächst schneller.',
+    }
+  }
+  const d = reiteDaten(r, niveau)
+  const E = d.einheit
+  const A1 = d.A(1)
+  const A2 = d.A(2)
+  if (nr === 1) {
+    /* Hölzchen: Das Kind beschreibt zwei Figuren irgendwo in der Reihe (Figur m und m + 1), Plättchen: Figur 1 und 2 */
+    const m = plaett ? 1 : r.int(1, 3)
+    const Am = d.A(m)
+    const Am1 = d.A(m + 1)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: [`Figur ${m} hat `, ` ${E}. Figur ${m + 1} hat `, ` ${E}.`],
+      luecken: [{ art: 'zahl', richtig: String(Am) }, { art: 'zahl', richtig: String(Am1) }],
+      tipp: `Zähle die ${E} jeder Figur einzeln.`,
+      hinweise: ['Zähle zuerst nur Figur 1.', 'Zähle bei Figur 2 auch die alten, nicht nur die neuen.'],
+    }, {
+      teile: [`Von Figur ${m} zu Figur ${m + 1} kommen `, ` ${E} dazu.`],
+      luecken: [{ art: 'wahl', optionen: vierZahlen(r, d.z, [Am, Am1, d.z + 1, d.z - 1]), richtig: String(d.z) }],
+      tipp: 'Vergleiche die beiden Figuren: Was ist neu?',
+      hinweise: [`Welche ${E} sind bei Figur ${m + 1} neu?`, 'Zähle nur die neuen.'],
+    }]
+    if (plaett) {
+      aufgaben.push({
+        teile: ['Das Startstück hat ', ' graue Plättchen.'],
+        luecken: [{ art: 'wahl', optionen: vierZahlen(r, d.s, [d.z, A1, d.s + 1, d.s - 1]), richtig: String(d.s) }],
+        tipp: 'Das Startstück ist grau und liegt in jeder Figur gleich.',
+        hinweise: ['Welche Plättchen sind in jeder Figur grau?'],
+      })
+    }
+    return { bild: d.bild(plaett ? 3 : m + 1, false), bildText: plaett ? 'Figur 1 bis Figur 3 aus Plättchen' : `Figur 1 bis Figur ${m + 1} aus Hölzchen`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe, wie die Reihe wächst.', aufgaben, lob: `${lobBasis}${plaett ? ' Das Startstück bleibt gleich.' : ''}` }
+  }
+  if (nr === 2) {
+    const verlauf = [1, 2, 3, 4, 5, 6].map(d.A)
+    let leer: number[] = []
+    for (let v = 0; v < 50; v++) {
+      leer = r.mischen([1, 2, 3, 4, 5]).slice(0, 3).sort((a, b) => a - b)
+      if (verlauf.some((_, i) => i < 5 && !leer.includes(i) && !leer.includes(i + 1))) break
+    }
+    const aufgaben: RegelAufgabe[] = [{
+      teile: ['Die fehlenden Zahlen sind ', ', ', ' und ', '.'],
+      luecken: leer.map((i) => ({ art: 'zahl' as const, richtig: String(verlauf[i]) })),
+      tipp: 'Von Zahl zu Zahl kommt immer gleich viel dazu. Suche zuerst zwei Zahlen, die nebeneinander stehen.',
+      hinweise: ['Wie gross ist der Abstand zwischen zwei Zahlen, die nebeneinander stehen?', 'Zähle den Abstand zur letzten bekannten Zahl dazu.'],
+    }, {
+      teile: ['Von Zahl zu Zahl kommen immer ', ' dazu.'],
+      luecken: [{ art: 'wahl', optionen: vierZahlen(r, d.z, [A1, A2, d.z + 1, d.z - 1]), richtig: String(d.z) }],
+      tipp: 'Rechne: eine Zahl minus die Zahl davor.',
+      hinweise: ['Nimm zwei Zahlen nebeneinander.'],
+    }]
+    if (plaett) {
+      aufgaben.push({
+        teile: ['Vor Figur 1 steht die Zahl ', '. Das ist das Startstück.'],
+        luecken: [{ art: 'wahl', optionen: vierZahlen(r, d.s, [d.z, A1, d.s + 1, d.s - 1]), richtig: String(d.s) }],
+        tipp: 'Gehe von der ersten Zahl einen Schritt zurück.',
+        hinweise: ['Ziehe den Zuwachs von der ersten Zahl ab.'],
+      })
+    }
+    return { bild: { art: 'zahlen', reihen: [{ name: '', zahlen: verlauf.map((v, i) => (leer.includes(i) ? null : v)) }] }, bildText: 'Eine Zahlenreihe mit drei fehlenden Zahlen', rede: `Die Zahlen sind die ${E} von Figur 1, 2, 3 und so weiter. Drei Zahlen fehlen.`, auftrag: 'Finde die Regel und ergänze die Reihe.', aufgaben, lob: 'Merke dir: Der Abstand von Zahl zu Zahl ist der Zuwachs. Mit ihm findest du jede fehlende Zahl.' }
+  }
+  /* nr === 3: Die Regel in Worten */
+  const einheitWort = (n: number) => (n === 1 ? 'ein ' : `${wort(n)} `) + (E === 'Hölzchen' ? 'Hölzchen' : 'Plättchen')
+  const zahlenWoerter = (n: number, extra: number[]) => {
+    const l = [n]
+    for (const f of [...r.mischen([...extra, n + 1, n - 1]), ...r.mischen([n + 2, n + 3])]) if (l.length < 4 && f >= 1 && !l.includes(f)) l.push(f)
+    return r.mischen(l)
+  }
+  const aufgaben: RegelAufgabe[] = [{
+    teile: ['Bei jeder neuen Figur kommen immer ', ' dazu.'],
+    luecken: [{ art: 'wahl', optionen: zahlenWoerter(d.z, [A1]).map(einheitWort), richtig: einheitWort(d.z) }],
+    tipp: `Zähle bei Figur 2, wie viele ${E} neu sind.`,
+    hinweise: ['Vergleiche Figur 1 mit Figur 2.'],
+  }]
+  if (plaett) {
+    aufgaben.push({
+      teile: ['Das Startstück besteht aus ', '.'],
+      luecken: [{ art: 'wahl', optionen: zahlenWoerter(d.s, [d.z, A1]).map((n) => (n === 1 ? 'einem grauen Plättchen' : `${wort(n)} grauen Plättchen`)), richtig: d.s === 1 ? 'einem grauen Plättchen' : `${wort(d.s)} grauen Plättchen` }],
+      tipp: 'Das Startstück ist grau. Es liegt in jeder Figur gleich.',
+      hinweise: ['Zähle die grauen Plättchen bei Figur 1.'],
+    })
+  }
+  /* Zum Schluss: welche ganze Beschreibung passt? */
+  const richtigSatz = plaett
+    ? `Das Startstück hat ${d.s} Plättchen. Bei jeder neuen Figur kommen ${d.z} dazu.`
+    : `Die Reihe beginnt mit ${A1} Hölzchen. Bei jeder neuen Figur kommen ${d.z} dazu.`
+  const roh = plaett
+    ? [richtigSatz, `Das Startstück hat ${d.z} Plättchen. Bei jeder neuen Figur kommen ${d.s} dazu.`, `Das Startstück hat ${A1} Plättchen. Bei jeder neuen Figur kommen ${d.z} dazu.`, 'Das Startstück wächst. Bei jeder neuen Figur kommt ein Plättchen mehr dazu als vorher.']
+    : [richtigSatz, `Die Reihe beginnt mit ${d.z} Hölzchen. Bei jeder neuen Figur kommen ${A1} dazu.`, `Die Reihe beginnt mit ${A1} Hölzchen. Bei jeder neuen Figur kommen ${A2} dazu.`, 'Die Reihe beginnt mit einem Hölzchen. Bei jeder neuen Figur kommt eines mehr dazu als vorher.']
+  const optionenSatz = roh.filter((x, i) => roh.indexOf(x) === i && (i === 0 || x !== richtigSatz))
+  if (optionenSatz.length < 4) optionenSatz.push('Die Reihe wird bei jeder Figur doppelt so gross.')
+  aufgaben.push({
+    teile: ['Die ganze Regel: ', ''],
+    luecken: [{ art: 'wahl', optionen: r.mischen(optionenSatz.slice(0, 4)), richtig: richtigSatz }],
+    tipp: `Prüfe die Zahlen an der Reihe: Wie viele ${E} hat Figur 1, und wie viele kommen jedes Mal dazu?`,
+    hinweise: ['Vergleiche jede Zahl im Satz mit der Reihe oben.'],
+  })
+  const bis = r.int(3, 4)
+  return { bild: d.bild(bis, true), bildText: `Figur 1 bis Figur ${bis} aus ${E}`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe die Regel mit Worten.', aufgaben, lob: `${lobBasis} ${plaett ? 'Das Startstück bleibt gleich.' : ''}`.trim() }
+}
+
+/** Schritt 2: Die Regel beschreiben (bisher Teil 1: Stationen c1 bis c4) */
+export function regelSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schritt {
+  const titel = ['Die Regel erkennen', 'Die Regel aus Zahlen', 'Die Regel in Worten', 'Zwei Reihen vergleichen']
+  return {
+    id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel beschreiben',
+    zusammenfassung: ['Die Regel sagt, wie viel von Figur zu Figur dazukommt.', 'Das Startstück bleibt in jeder Figur gleich.'],
+    stationen: ([1, 2, 3, 4] as const).map((n) => ({ id: `c${n}`, titel: titel[n - 1], lernziel: 'tv-1-2', regel: regelStation(n, kind, seeds[`c${n}`] ?? 1, niveau) })),
+  }
 }

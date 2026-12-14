@@ -1,0 +1,190 @@
+<script setup lang="ts">
+/* Schritt 2, Stationen «Die Regel beschreiben»: Sätze mit Lücken (Auswahl oder Zahl) zu einer Reihe.
+   Zwei Versuche pro Satz: 1. Fehler = Tipp (ohne Lösung), 2. Fehler = Lösung. */
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import type { Regel } from '../../api/lernenL1'
+import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import HoelzchenReihe from './HoelzchenReihe.vue'
+import LueckenDropdown from './LueckenDropdown.vue'
+import PlaettchenFigur from './PlaettchenFigur.vue'
+
+const props = defineProps<{ daten: Regel; start?: StandDaten }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
+const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
+
+const n = props.daten.aufgaben.length
+const rede = ref(z('rede', 1))
+const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
+const aNr = ref(z('aNr', 0))
+const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.daten.aufgaben.map(() => 'offen' as const)))
+const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map(() => ''))))
+const versuch = ref(z('versuch', 0))
+const tipp = ref(z('tipp', ''))
+const hinweisNr = ref(z('hinweisNr', 0))
+const wackeln = ref(false)
+const fertigGemeldet = ref(false)
+const zeiten: number[] = []
+onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
+const fertig = computed(() => aNr.value >= n)
+const aktuell = computed(() => props.daten.aufgaben[aNr.value])
+const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
+const kannPruefen = computed(() => !fertig.value && werte.value[aNr.value].every((w) => w.trim() !== ''))
+const alleRichtig = () => ausgang.value.every((a) => a === 'richtig')
+
+function setzen(j: number, w: string) {
+  if (fertig.value || ausgang.value[aNr.value] !== 'offen') return
+  werte.value[aNr.value][j] = w
+  tipp.value = ''
+}
+function zahlEingabe(j: number, e: Event) {
+  const el = e.target as HTMLInputElement
+  el.value = el.value.replace(/[^0-9.,]/g, '').slice(0, 4)
+  setzen(j, el.value)
+}
+function hinweis() {
+  if (hinweisNr.value < (aktuell.value?.hinweise.length ?? 0)) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+}
+function pruefen() {
+  if (!kannPruefen.value) return
+  const a = aktuell.value
+  const ok = a.luecken.every((l, j) => norm(werte.value[aNr.value][j]) === norm(l.richtig))
+  if (ok) { ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
+  versuch.value += 1
+  wackeln.value = false
+  requestAnimationFrame(() => { wackeln.value = true; zeiten.push(window.setTimeout(() => { wackeln.value = false }, 500)) })
+  if (versuch.value >= 2) { werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; weiter(2600); return }
+  tipp.value = a.tipp
+}
+function weiter(ms: number) {
+  zeiten.push(window.setTimeout(() => {
+    aNr.value += 1
+    versuch.value = 0
+    tipp.value = ''
+    hinweisNr.value = 0
+    if (aNr.value >= n && !fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', alleRichtig(), hinweiseBenutzt.value) }
+    else nextTick(() => document.querySelector<HTMLInputElement>('.rg__aktiv .rg__zahl')?.focus())
+  }, ms))
+}
+
+/** Eine schon beantwortete Aufgabe gilt beim Wiederöffnen als erledigt */
+if (props.start) {
+  if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = 0 }
+  if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
+}
+standMelden(() => ({ rede: rede.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value }), (s) => emit('stand', s))
+
+/** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
+function richtigEinsetzen() {
+  if (rede.value < 2) { rede.value = 2; return }
+  if (fertig.value) return
+  werte.value[aNr.value] = aktuell.value.luecken.map((l) => l.richtig)
+  tipp.value = ''
+}
+defineExpose({ richtigEinsetzen })
+
+const bild = props.daten.bild
+const platzBis = bild.art === 'plaettchen' ? bild.bis : 0
+const wertText = (i: number, j: number) => werte.value[i][j]
+const dropdownIndex = (i: number, j: number) => {
+  const w = werte.value[i][j]
+  return w === '' ? null : (props.daten.aufgaben[i].luecken[j].optionen ?? []).indexOf(w)
+}
+</script>
+
+<template>
+  <div class="rg">
+    <div class="rg__rede" aria-live="polite">
+      <p class="rg__zeile rg__zeile--da">{{ daten.rede }}</p>
+      <p class="rg__zeile rg__zeile--auftrag" :class="{ 'rg__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+    </div>
+    <button v-if="rede < 2" type="button" class="rg__weiter" @click="rede = 2">Weiter</button>
+
+    <template v-if="rede >= 2">
+      <section class="rg__kasten" :aria-label="daten.bildText">
+        <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
+        <div v-else-if="bild.art === 'plaettchen'" class="rg__figuren">
+          <div v-for="m in bild.bis" :key="m" class="rg__fig">
+            <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
+            <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" klein />
+          </div>
+        </div>
+        <div v-else class="rg__reihen">
+          <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe">
+            <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
+            <span v-for="(zahl, zi) in re.zahlen" :key="zi" class="rg__chip" :class="{ 'rg__chip--leer': zahl === null }"><small>Figur {{ zi + 1 }}</small><b>{{ zahl === null ? '?' : zahl }}</b></span>
+          </div>
+        </div>
+      </section>
+
+      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="rg__satz" :class="{ 'rg__satz--aktiv rg__aktiv': i === aNr && !fertig, 'rg__satz--ok': ausgang[i] === 'richtig', 'rg__satz--loesung': ausgang[i] === 'loesung' }">
+        <p class="rg__text">
+          <template v-for="(teil, j) in a.teile" :key="j">{{ teil }}<template v-if="j < a.luecken.length">
+            <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
+              <LueckenDropdown v-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'rg__wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
+              <input v-else class="rg__zahl" :class="{ 'rg__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Lücke ${j + 1}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
+            </template>
+            <b v-else class="rg__fest">{{ wertText(i, j) }}</b>
+          </template></template>
+        </p>
+        <div v-if="i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__knoepfe">
+          <button type="button" class="rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
+          <button type="button" class="rg__hinweisknopf" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
+        </div>
+        <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="rg__hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+        <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="rg__tipp">{{ tipp }}</p>
+        <p v-if="ausgang[i] === 'loesung'" class="rg__tipp">So stimmt der Satz.</p>
+      </section>
+      <p v-if="fertig" class="rg__schluss">{{ daten.lob }}</p>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.rg { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.rg__rede { display: flex; flex-direction: column; gap: 10px; }
+.rg__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
+.rg__zeile--da { display: block; animation: rg-rein 0.45s ease-out; }
+.rg__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
+.rg__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
+.rg__kasten { padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: rg-rein 0.45s ease-out; }
+.rg__figuren { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
+.rg__fig { flex: 1 1 0; max-width: 200px; min-width: 0; }
+.rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
+.rg__reihen { display: grid; gap: 14px; }
+.rg__reihe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.rg__reihenname { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); min-width: 84px; }
+.rg__chip { display: grid; justify-items: center; gap: 2px; min-width: 64px; padding: 8px 8px; border-radius: var(--radius); background: var(--aufg-karte); border: 1px solid var(--aufg-chip-rand); }
+.rg__chip small { font-size: 12px; color: var(--aufg-text-klein); }
+.rg__chip b { font-size: 24px; color: var(--aufg-frage-text); }
+.rg__chip--leer { border: 2px dashed var(--aufg-gold-rand); }
+.rg__chip--leer b { color: var(--aufg-gold-text); }
+.rg__satz { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: rg-rein 0.4s ease-out; }
+.rg__satz--aktiv { border-color: var(--aufg-gold-1); }
+.rg__satz--ok { border-color: var(--aufg-richtig); }
+.rg__satz--loesung { border-color: var(--aufg-falsch-rand); }
+.rg__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 2; }
+.rg__fest { color: var(--aufg-gold-text); }
+.rg__zahl { width: 84px; height: 48px; box-sizing: border-box; margin: 0 4px; padding: 0; vertical-align: middle; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; }
+.rg__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.rg__zahl--falsch { border-color: var(--aufg-falsch); animation: rg-wackeln 0.45s ease-in-out; }
+.rg__wackel { animation: rg-wackeln 0.45s ease-in-out; }
+.rg__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+.rg__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
+.rg__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
+.rg__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.rg__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
+.rg__hinweis, .rg__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
+.rg__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: rg-rein 0.3s ease-out; }
+.rg__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: rg-rein 0.4s ease-out; }
+@keyframes rg-rein { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rg-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (max-width: 760px) {
+  .rg__zeile, .rg__schluss { font-size: 18px; }
+  .rg__text { font-size: 19px; }
+  .rg__zahl { width: 72px; font-size: 22px; }
+  .rg__chip { min-width: 52px; padding: 6px 4px; }
+  .rg__chip b { font-size: 20px; }
+  .rg__reihenname { min-width: 100%; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { .rg__zeile, .rg__kasten, .rg__tipp, .rg__schluss, .rg__satz, .rg__zahl--falsch, .rg__wackel { animation: none; } }
+</style>
