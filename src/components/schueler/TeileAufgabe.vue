@@ -4,13 +4,14 @@
    Am Ende meldet die Komponente, ob alle Teile ohne Lösung-Anzeige richtig waren. */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeile } from '../../api'
-import { bereinigeTermFeld, termStimmt } from '../../api/termEingabe'
+import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number] }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean] }>()
 const hinweiseGesamt = ref(0)
+const zweiterVersuch = ref(false)
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
 const nr = ref(0)
@@ -32,10 +33,13 @@ const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
 const teil = computed(() => props.teile.teile[nr.value])
 const alle = computed(() => nr.value >= props.teile.teile.length)
+const sichtbareTeile = computed(() => props.teile.naechsteFragenVerbergen ? props.teile.teile.slice(0, nr.value + 1) : props.teile.teile)
 const bereit = computed(() => (istBaustein.value ? baustein.value : teil.value?.art === 'wahl' ? wahl.value >= 0 : eingabe.value.trim() !== ''))
 
 watch(() => props.teile, () => {
   nr.value = 0
+  hinweiseGesamt.value = 0
+  zweiterVersuch.value = false
   ausgang.value = props.teile.teile.map(() => 'offen')
   gegeben.value = props.teile.teile.map(() => '')
   eingabe.value = ''
@@ -59,6 +63,7 @@ function stimmt(): boolean {
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
   if (t.art === 'term') return termStimmt(eingabe.value, t.richtig)
+  if (t.art === 'rechnung') return [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))
   return norm(eingabe.value) === norm(t.richtig)
 }
 function anzeigeRichtig(i: number): string {
@@ -92,11 +97,11 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value)
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value)
   else nextTick(() => feld.value?.focus())
 }
 function pruefen() {
-  if (props.gesperrt || alle.value || !bereit.value) return
+  if (props.gesperrt || alle.value || !bereit.value || ausgang.value[nr.value] !== 'offen') return
   gegeben.value[nr.value] = geschrieben()
   if (stimmt()) {
     ausgang.value[nr.value] = 'richtig'
@@ -105,6 +110,7 @@ function pruefen() {
     return
   }
   fehler.value += 1
+  zweiterVersuch.value = true
   wackeln.value = false
   nextTick(() => { wackeln.value = true; setTimeout(() => { wackeln.value = false }, 500) })
   if (fehler.value >= 2) {
@@ -139,7 +145,7 @@ void feldWahl
   <div class="teile">
     <ol class="teile__liste">
       <li
-        v-for="(t, i) in teile.teile" :key="i" class="teil"
+        v-for="(t, i) in sichtbareTeile" :key="i" class="teil"
         :class="{ 'teil--aktiv': i === nr && !alle, 'teil--zu': i > nr, 'teil--ok': ausgang[i] === 'richtig', 'teil--loesung': ausgang[i] === 'loesung' }"
       >
         <div class="teil__kopf">
@@ -166,8 +172,8 @@ void feldWahl
           <template v-else>
             <label v-if="t.etikett" class="teil__etikett" :for="`teil-${i}`">{{ t.etikett }}</label>
             <input
-              :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' }" type="text"
-              :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="14"
+              :id="`teil-${i}`" :ref="(el) => { if (i === nr) feld = el as HTMLInputElement | null }" class="teil__feld" :class="{ 'teil__feld--falsch': wackeln, 'teil__feld--term': t.art === 'term' || t.art === 'rechnung' }" type="text"
+              :inputmode="t.art === 'zahl' ? 'decimal' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false" :maxlength="t.art === 'rechnung' ? 40 : 14"
               :value="eingabe" :disabled="gesperrt" @input="eintippen"
             />
           </template>

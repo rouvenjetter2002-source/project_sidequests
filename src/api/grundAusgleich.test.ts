@@ -127,10 +127,10 @@ describe('Sternrunden in Grundoperationen', () => {
   })
 
   it('holt für ein Level ohne Aufgaben keine alten Aufgaben aus einem tieferen Level', async () => {
-    echtenThemaStandSetzen('m1', 3, 0)
+    echtenThemaStandSetzen('m1', 4, 0)
     try {
       const r = await dummyApi.startRunde(ECHTES_KIND_ID, 'mathe', 'm1')
-      expect(r?.stufe).toBe(4)
+      expect(r?.stufe).toBe(5)
       expect(r?.aufgaben).toHaveLength(0)
     } finally {
       echtenThemaStandSetzen('m1', 0, 0)

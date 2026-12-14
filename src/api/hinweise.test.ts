@@ -20,6 +20,7 @@ import { faktorGemeinsamAufgaben, faktorKlammerAufgaben, faktorPruefenAufgaben, 
 import { klammerMalAufgaben, klammerMinusAufgaben, klammerZusammenAufgaben, klammerFehlerAufgaben } from './vorlagenKlammer5'
 import { grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
 import { grundMalZerlegen, grundTeilenZerlegen } from './grundZerlegung'
+import { grundFehlerImRechenweg, grundRechenluecke, grundRechneZuerst, grundSetzeKlammern } from './grundReihenfolge'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -27,6 +28,10 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ['grund-rechne-zuerst', grundRechneZuerst()],
+  ['grund-rechenluecke', grundRechenluecke()],
+  ['grund-setze-klammern', grundSetzeKlammern()],
+  ['grund-fehler-im-rechenweg', grundFehlerImRechenweg()],
   ['grund-mal-zerlegen', grundMalZerlegen()],
   ['grund-teilen-zerlegen', grundTeilenZerlegen()],
   ['grund-hilfsrechnung', grundHilfsrechnung()],

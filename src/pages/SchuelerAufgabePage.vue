@@ -725,10 +725,14 @@ function nurZiffernZahl(e: Event) {
 }
 
 /** Alle Teile einer mehrteiligen Aufgabe sind bearbeitet: richtig = ohne Lösung-Anzeige */
-function teileFertig(ok: boolean, quelle: HTMLElement | null) {
+function teileFertig(ok: boolean, hinweise: number, zweiter: boolean) {
   if (phase.value !== 'frage') return
-  if (!ok) versuch.value = 1
-  antworten(ok ? 0 : 1, quelle)
+  if (!ok || zweiter) versuch.value = 1
+  if (hinweise > 0) {
+    hinweiseRunde.value += 1
+    hinweiseDa.value += hinweise
+  }
+  antworten(ok ? 0 : 1, null)
 }
 
 /** Aufgaben mit Bruch aus Buchstaben (Lernziel 7.4): Eingabe mit Zähler und Nenner */
@@ -940,7 +944,7 @@ function pruefenZahl(quelle: HTMLElement | null) {
     const rechnung = istGrundrechnung.value
     const stimmt = rechnung ? rechnungStimmt : formel() ? formelStimmt : termStimmt
     const normieren = rechnung ? normiereRechnung : normiereTerm
-    if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen) : stimmt(eingabeZahl.value, zl.term.richtig)) {
+    if (rechnung ? rechnungStimmt(eingabeZahl.value, zl.term.richtig, zl.term.teilrechnungen, zl.term.klammern) : stimmt(eingabeZahl.value, zl.term.richtig)) {
       feldZahl.value = 'richtig'
       antworten(0, quelle)
       return
@@ -1340,7 +1344,7 @@ function taste(e: KeyboardEvent) {
   if (ziel && /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName)) return
   const k = e.key.toLowerCase()
   if (phase.value === 'frage' && aufgabe.value) {
-    if (aufgabe.value.eigeneArt) return
+    if (aufgabe.value.eigeneArt || aufgabe.value.teile) return
     if (aufgabe.value.freieZahl) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenFrei(document.querySelector<HTMLElement>('.pruefen')) }
       return
@@ -1544,7 +1548,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.teile" class="eingabe eingabe--teile">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
-        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" @fertig="(ok: boolean) => teileFertig(ok, null)" />
+        <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" @fertig="teileFertig" />
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">

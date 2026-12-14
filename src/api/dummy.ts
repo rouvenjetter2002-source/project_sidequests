@@ -648,7 +648,7 @@ const WUNSCH_ANSPRUCHSVOLL: Record<Sicherheit, Schwierigkeit[]> = {
 
 /** Bei gleicher Schwierigkeit und Rechenart sorgt die Runde für wechselnde Eingabeformen. */
 function grundformateAbwechseln(kandidaten: Aufgabe[], genommen: Aufgabe[]): Aufgabe[] {
-  const format = (a: Aufgabe) => a.strahl ? 'strahl' : a.zahl?.rechnung ? 'luecke' : a.zahl ? 'eingabe' : 'wahl'
+  const format = (a: Aufgabe) => a.teile ? 'mehrteilig' : a.strahl ? 'strahl' : a.zahl?.rechnung ? 'luecke' : a.zahl ? 'eingabe' : 'wahl'
   const anzahl = (a: Aufgabe) => genommen.filter(x => format(x) === format(a)).length
   const seltenstes = Math.min(...kandidaten.map(anzahl))
   return kandidaten.filter(a => anzahl(a) === seltenstes)

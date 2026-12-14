@@ -1,3 +1,4 @@
+import type { Rechenstein } from './grundRechenweg'
 /* Datentypen der Plattform. Später kommen dieselben Daten aus Supabase. */
 import type { NeueArtId } from './arten'
 import type { HoelzchenForm } from './hoelzchen'
@@ -759,6 +760,7 @@ export interface GrundGeschichte {
 }
 
 export interface Erklaerung {
+  grundReihenfolgeMitmach?: { steine: Rechenstein[] }
   zerlegungMitmach?: GrundZerlegung
   ausgleichMitmach?: GrundAusgleich
   geschichteMitmach?: GrundGeschichte
@@ -1008,9 +1010,10 @@ export interface AufgabeFreieZahl {
 /** Aufgabe mit mehreren Teilen (Lektionen): Die Teile kommen nacheinander, jeder hat zwei Versuche. */
 export interface AufgabeTeil {
   frage: string
-  art: 'zahl' | 'term' | 'wahl' | 'luecke' | 'regler' | 'antippen' | 'karten'
+  art: 'zahl' | 'term' | 'rechnung' | 'wahl' | 'luecke' | 'regler' | 'antippen' | 'karten'
   /** Zahl oder Term als Text; bei «wahl» die Nummer der richtigen Antwort (ab 0); «luecke»: «a|b»; «regler»: Figurnummer; «antippen»: «1,3»; «karten»: Nummer der Karte pro Lücke («2,0») */
   richtig: string
+  auch?: string[]
   antworten?: string[]
   etikett?: string
   /** Rückmeldung nach dem ersten Fehler, wenn kein typischer Fehler passt (verrät die Lösung nicht) */
@@ -1031,6 +1034,7 @@ export interface AufgabeTeil {
 }
 export interface AufgabeTeile {
   teile: AufgabeTeil[]
+  naechsteFragenVerbergen?: boolean
 }
 
 /** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */
@@ -1062,7 +1066,7 @@ export interface AufgabeZahl {
   /** Der Rechenweg in Worten. Wird nach dem zweiten Fehler statt «Richtig ist …» gezeigt (er nennt am Ende die Lösung). */
   weg?: string
   /** Term eintippen (zum Beispiel «6n+4»): Das Kind tippt einen Term statt einer Zahl. «wert» ist dann 0, «richtig» ist der Term. «fehler» der Rückmeldung zu typischen falschen Termen. */
-  term?: { richtig: string; maxLaenge?: number; teilrechnungen?: GrundZerlegung; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
+  term?: { richtig: string; maxLaenge?: number; teilrechnungen?: GrundZerlegung; klammern?: { basis: string; ziel: number }; fehler: { term: string; text: string }[]; /** Tipp nach dem ersten Fehler, wenn der Term nicht in «fehler» steht */ tipp?: string; /** Figurnummern mit ihrer Hölzchenzahl: Daraus sagt die Seite, was der falsche Term für diese Figur ergibt */ punkte?: { n: number; wert: number }[] }
 }
 
 /** Eine Menge gleicher Dinge, in «gruppen» gleich grosse Gruppen geteilt (für die Erklärung) */

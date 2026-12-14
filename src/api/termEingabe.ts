@@ -1,4 +1,5 @@
 import type { GrundZerlegung } from './types'
+import { klammerPasst } from './grundRechenweg'
 
 /**
  * Einen eingetippten Term vergleichbar machen.
@@ -195,10 +196,11 @@ function teilrechnungenStimmen(eingabe: string, daten: GrundZerlegung): boolean 
   return teile.includes(ersterTeil) && teile.includes(zahl - ersterTeil)
 }
 
-export function rechnungStimmt(text: string, richtig: string, teilrechnungen?: GrundZerlegung): boolean {
+export function rechnungStimmt(text: string, richtig: string, teilrechnungen?: GrundZerlegung, klammern?: { basis: string; ziel: number }): boolean {
   const soll = normiereRechnung(richtig)
   const ist = normiereRechnung(text)
   if (teilrechnungen) return teilrechnungenStimmen(ist, teilrechnungen)
+  if (klammern) return klammerPasst(ist.replace(/\(\s*/g, '(').replace(/\s*\)/g, ')'), normiereRechnung(klammern.basis), klammern.ziel)
   if (soll === ist) return true
   const teile = soll.match(/^(\d+)([+·])(\d+)$/)
   return !!teile && ist === teile[3] + teile[2] + teile[1]
