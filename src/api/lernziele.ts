@@ -121,6 +121,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund-l2-ausgleich', themaId: 'm1', stufe: 2, name: 'Bei Plus und Minus mit runden Zahlen rechnen', vorlagen: ['grund-hilfsrechnung', 'grund-denkfehler'] },
   { id: 'grund-l3-mal', themaId: 'm1', stufe: 3, name: 'Beim Malrechnen in Zehner und Einer zerlegen', vorlagen: ['grund-mal-zerlegen'] },
   { id: 'grund-l3-teilen', themaId: 'm1', stufe: 3, name: 'Beim Teilen eine passende Zerlegung finden', vorlagen: ['grund-teilen-zerlegen'] },
+  { id: 'grund-l4-reihenfolge', themaId: 'm1', stufe: 4, name: 'Rechenschritte in der richtigen Reihenfolge ausführen', vorlagen: ['grund-rechne-zuerst', 'grund-rechenluecke'] },
+  { id: 'grund-l4-klammern', themaId: 'm1', stufe: 4, name: 'Mit Klammern rechnen und Rechenfehler finden', vorlagen: ['grund-setze-klammern', 'grund-fehler-im-rechenweg'] },
   ...LERNZIELE_BRUECHE.map((z) => ({ ...z, themaId: 'm2' })), ...LERNZIELE_TERME.map((z) => ({ ...z, themaId: 'm6' })), ...LERNZIELE_WINKEL.map((z) => ({ ...z, themaId: 'm9' }))]
 
 /** Zu welchem Lernziel gehört ein Aufgabentyp? */

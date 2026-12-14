@@ -45,7 +45,7 @@ function svgUrl(svg: string) {
 }
 /** Auswahlaufgaben: Es gibt mehrere Antworten, und das Kind tippt nichts selbst ein */
 function istAuswahl(a: Aufgabe) {
-  return a.antworten.length > 1 && !a.zahl && !a.eingabe && !a.eingabe2 && !a.freieZahl && !a.eigeneArt && !a.faerben && !a.strahl && !a.ordnen && !a.legen
+  return a.antworten.length > 1 && !a.teile && !a.zahl && !a.eingabe && !a.eingabe2 && !a.freieZahl && !a.eigeneArt && !a.faerben && !a.strahl && !a.ordnen && !a.legen
 }
 async function lade() {
   aufgaben.value = []
@@ -149,6 +149,12 @@ onMounted(async () => {
               </div>
             </li>
           </ul>
+          <ol v-else-if="a.teile" class="hinweise">
+            <li v-for="(t, i) in a.teile.teile" :key="i">
+              <p>{{ t.frage }}</p>
+              <p><strong>Richtige Antwort</strong> {{ t.art === 'wahl' ? t.antworten?.[Number(t.richtig)] : t.richtig }}</p>
+            </li>
+          </ol>
           <div v-else-if="a.strahl?.skala" class="zahl">
             <p><strong>Zahlenstrahl</strong> {{ a.strahl.skala.start }} bis {{ a.strahl.skala.start + a.strahl.n * a.strahl.skala.schritt }} in {{ a.strahl.skala.schritt }}er-Schritten</p>
             <p><strong>Richtige Zahl</strong> {{ a.strahl.skala.start + a.strahl.z * a.strahl.skala.schritt }}</p>
