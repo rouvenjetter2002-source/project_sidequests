@@ -13,8 +13,12 @@ export interface Klasse {
 /** Wann muss ein Kind nach einer falschen Antwort die Erklärung ansehen? */
 export type ErklaerungPflicht = 'immer' | 'erstesMal' | 'freiwillig'
 
+export type HandyModus = 'hinweis' | 'sperren' | 'aus'
+
 /** Einstellungen der Lehrperson für eine Klasse */
 export interface KlassenEinstellung {
+  /** Was sehen Kinder beim Öffnen von «Lernen» auf einem Handy? */
+  handyModus: HandyModus
   /** immer = jedes Mal, erstesMal = nur beim ersten Mal pro Aufgabenart, freiwillig = nie Pflicht */
   erklaerungPflicht: ErklaerungPflicht
   /** Countdown pro Erklärungs-Karte: 1 = so lang wie die Animation, 2 = doppelt so lang */

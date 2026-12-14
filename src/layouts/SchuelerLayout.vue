@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
 import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
@@ -11,9 +11,10 @@ import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSc
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
+import HandyHinweis from '../components/schueler/HandyHinweis.vue'
 import LogoMarke from '../components/schueler/LogoMarke.vue'
 import MenueSymbol, { type MenueSymbolName } from '../components/schueler/MenueSymbol.vue'
-import { useHandy } from '../composables/handy'
+import { handyAnzeige, useHandy } from '../composables/handy'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 
 const route = useRoute()
@@ -53,6 +54,14 @@ const fenster = ref({ b: 1440, h: HOEHE })
 /** Mindestbreite 1200: schmaler wird die Seite nur noch verkleinert, nicht gequetscht */
 const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
+/* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
+const HANDY_OK = 'sidequests-handy-ok'
+const handyOk = ref((() => { try { return sessionStorage.getItem(HANDY_OK) === '1' } catch { return false } })())
+const handyHinweis = computed(() => handyAnzeige(handyModusKind(), handy.value, route.path, route.meta.vorschau === true, handyOk.value))
+function handyWeiter() {
+  handyOk.value = true
+  try { sessionStorage.setItem(HANDY_OK, '1') } catch { /* ohne Speicher fragt es eben noch einmal */ }
+}
 /** Auf dem Handy wird nichts verkleinert: die Seite fliesst normal und man scrollt von oben nach unten */
 const buehneStil = computed(() =>
   handy.value
@@ -380,6 +389,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
       <p>Hier steht bald eine kurze Erklärung für dich.</p>
     </AppModal>
   </div>
+  <HandyHinweis v-if="handyHinweis !== 'aus'" :gesperrt="handyHinweis === 'sperren'" @weiter="handyWeiter" @zurueck="gehe('/schueler')" />
   </div>
 </template>
 

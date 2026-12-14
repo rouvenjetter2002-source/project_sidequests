@@ -33,7 +33,7 @@ import {
   type LernstandTeil,
 } from './dummy'
 import type { Ausruestung } from './garderobe'
-import type { ErklaerungPflicht } from './types'
+import type { ErklaerungPflicht, HandyModus } from './types'
 import { GRUNDKURSE } from './hubKurse'
 import { ranglistenEintraege, type RanglistenRohZeile } from './hubRangliste'
 
@@ -106,7 +106,7 @@ async function standAnwenden(d: {
     besitz: sp.besitz ?? [],
     ausruestung: sp.ausruestung ?? {},
     lernstand: sp.lernstand ?? {},
-    einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor) },
+    einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor), handyModus: sp.handy_modus ?? 'hinweis' },
   })
   ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben)
 }
@@ -196,6 +196,7 @@ interface SpielstandZeile {
   lernstand: Record<string, unknown> | null
   erklaerung_pflicht: ErklaerungPflicht
   erklaerung_faktor: number | string
+  handy_modus?: HandyModus
 }
 
 /** Einen Teil des Lernstands speichern. Ein Fehler stört das Kind nicht; beim nächsten Speichern geht der ganze Teil mit. */

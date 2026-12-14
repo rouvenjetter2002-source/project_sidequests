@@ -14,7 +14,7 @@ import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
 import { uebungsFrage } from './uebung'
 import { grundlageSchritte } from './grundlagen'
-import type { Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -165,7 +165,7 @@ const HINWEISE_FREI = 1
 /* Einstellungen pro Klasse und welche Erklärungen ein Kind schon gesehen hat: im Browser gemerkt */
 const KLASSE_SCHLUESSEL = 'sidequests-test-klasse'
 const GESEHEN_SCHLUESSEL = 'sidequests-test-erklaerung-gesehen'
-const STANDARD_EINSTELLUNG: KlassenEinstellung = { erklaerungPflicht: 'erstesMal', erklaerungFaktor: 1 }
+const STANDARD_EINSTELLUNG: KlassenEinstellung = { erklaerungPflicht: 'erstesMal', erklaerungFaktor: 1, handyModus: 'hinweis' }
 function ladeJson<T>(schluessel: string, standard: T): T {
   try {
     return (JSON.parse(localStorage.getItem(schluessel) ?? 'null') as T | null) ?? standard
@@ -1254,6 +1254,8 @@ export interface EchterSpielstand {
 
 /** Klassen-Einstellung des echten Kindes (null = keines angemeldet) */
 let echteEinstellung: KlassenEinstellung | null = null
+/** Einstellung «Handy» der Klasse des angemeldeten Kindes. Ohne echtes Kind (Vorschau der Lehrperson): aus. */
+export const handyModusKind = (): HandyModus => echteEinstellung?.handyModus ?? 'aus'
 const einstellungFuer = (s: Schueler): KlassenEinstellung =>
   s.id === ECHTES_KIND_ID && echteEinstellung ? echteEinstellung : einstellungVon(s.klasseId)
 

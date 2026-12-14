@@ -185,6 +185,9 @@ export type { HubThema, HubAufgabe, AufgabenEntwurf, EntwurfFehler, AufgabenArtI
 export { entwurfAlsZeile } from './hubAufgaben'
 export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 /* Anmeldung der Kinder */
+export { handyModusKind } from './dummy'
+export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
+export type { HandyModus } from './hubHandy'
 export { echtesKindVerbinden, ansichtVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
 export * from './hubLiveDuell'
 export {

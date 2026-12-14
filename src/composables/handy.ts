@@ -18,3 +18,12 @@ export function useHandy() {
   onBeforeUnmount(() => abfrage?.removeEventListener('change', aendern))
   return handy
 }
+
+export type HandyAnzeige = 'aus' | 'hinweis' | 'sperren'
+
+/** Was zeigt «Lernen»? Nur auf dem Handy, nur in der Lernen-Umgebung, nie in der Vorschau; «Hinweis» nur, solange das Kind ihn nicht weggeklickt hat. */
+export function handyAnzeige(modus: HandyAnzeige, handy: boolean, pfad: string, vorschau: boolean, schonOk: boolean): HandyAnzeige {
+  const lernen = pfad.startsWith('/schueler/lernen') || pfad.startsWith('/schueler/lektion')
+  if (!handy || !lernen || vorschau) return 'aus'
+  return modus === 'hinweis' && schonOk ? 'aus' : modus
+}
