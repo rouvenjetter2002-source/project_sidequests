@@ -24,7 +24,7 @@ describe('Lektion 1 leicht: Aufbau und Lösungen', () => {
   it('3 Schritte mit je 5 bis 6 Stationen, jede mit genau einer Art (Erklärung, Teile, Beobachten oder Bauen)', () => {
     const l = lektion1Leicht('kind-1')
     expect(l.map((s) => s.stationen.length)).toEqual([12, 6, 5])
-    for (const s of l) for (const st of s.stationen) expect([st.erklaerung, st.teile, st.beobachten, st.bauen, st.zuwachs, st.vorhersage, st.fehlersuche, st.rueckwaerts, st.eigene, st.abschluss].filter(Boolean)).toHaveLength(1)
+    for (const s of l) for (const st of s.stationen) expect([st.erklaerung, st.teile, st.beobachten, st.bauen, st.zuwachs, st.vorhersage, st.fehlersuche, st.rueckwaerts, st.eigene, st.abschluss, st.abschlussLeicht].filter(Boolean)).toHaveLength(1)
   })
   it('Zahlen: Plättchen höchstens etwa 64, Figur höchstens 12, Streifen nie zu breit', () => {
     for (const s of alle) for (const st of s.stationen) for (const t of st.teile ?? []) {

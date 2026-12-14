@@ -4,7 +4,7 @@
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
 import type { Aufgabe, AufgabeTeil } from './types'
 import { hoelzchenErklaerung } from './vorlagen'
-import { hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
+import { figurWort, hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 import { hash, streifenAnzahl, zufall, type Streifen } from './plaettchen'
 
 export interface Station {
@@ -25,6 +25,7 @@ export interface Station {
   rueckwaerts?: Rueckwaerts
   eigene?: EigeneReihe
   abschluss?: Abschluss
+  abschlussLeicht?: AbschlussLeicht
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -143,6 +144,26 @@ export interface Abschluss {
   /** Lückensätze: «teile» enthält eine Lücke mehr als Wörter dazwischen (Teile umschliessen die Lücken); «richtig» sind die Wörter der Lücken in Reihenfolge */
   saetze: { teile: string[]; richtig: string[]; optionen: string[]; tipp: string; hinweis: string }[]
   fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[] }[]
+  lob: string
+}
+export interface AbschlussLeicht {
+  form: HoelzchenForm
+  /** Zuwachs der Hölzchen-Reihe */
+  z: number
+  /** Figur, bei der die nächste Figur berechnet wird, und ihre Hölzchenzahl */
+  n: number
+  anzahlN: number
+  /** Tabelle: Hölzchen von Figur 1 bis 5 und die Plätze (ab 0) der Lücken */
+  tabelle: number[]
+  leer: number[]
+  bildText: string
+  rede: string
+  auftrag: string
+  /** Frage 1 (Auswahl), Frage 2 und 3 (Zahl) und danach die Tabelle */
+  fragen: { art: 'wahl' | 'zahl'; text: string; etikett?: string; richtig: number; optionen?: string[]; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
+  tabelleText: string
+  tabelleTipp: string
+  tabelleHinweis: string
   lob: string
 }
 export interface Schritt {
@@ -975,6 +996,63 @@ export function station9Abschluss(kind: string, samen: number, niveau: 'leicht' 
   }
 }
 
+/* ---------- Station 9, leicht: Das hast du gelernt – passt zum Lernplakat «Zusammenfassung» (gleich viel kommt dazu, nächste Figur, Tabelle) ---------- */
+export function station9Leicht(kind: string, samen: number): AbschlussLeicht {
+  const r = zufall(hash(`${kind}|abschluss-hoelzchen|${samen}`))
+  const form = r.wahl(LEICHTE_FORMEN)
+  const z = hoelzchenZuwachs(form)
+  const A = (n: number) => hoelzchenAnzahl(form, n)
+  const n = r.int(3, 4)
+  const tabelle = [1, 2, 3, 4, 5].map(A)
+  const leer = r.mischen([1, 2, 3, 4]).slice(0, 2).sort((a, b) => a - b)
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const opt = r.mischen([
+    { t: 'immer gleich viel', ok: true, w: '' },
+    { t: 'immer mehr', ok: false, w: 'Es kommt nicht jedes Mal mehr dazu, sondern jedes Mal gleich viel.' },
+    { t: 'jedes Mal etwas anderes', ok: false, w: 'Die Reihe folgt einer Regel. Es kommt jedes Mal gleich viel dazu.' },
+    { t: 'nichts', ok: false, w: 'Die Figuren werden grösser, also kommt etwas dazu.' },
+  ])
+  const fragen: AbschlussLeicht['fragen'] = [
+    {
+      art: 'wahl', text: 'Von Figur zu Figur kommt … dazu.', richtig: opt.findIndex((o) => o.ok), optionen: opt.map((o) => o.t),
+      fehler: opt.map((o, i) => ({ antwort: String(i), text: o.w })).filter((_, i) => !opt[i].ok),
+      tipp: 'Schau auf die Figuren: Wie verändern sie sich von Figur zu Figur?', hinweise: ['Vergleiche Figur 1 mit Figur 2 und Figur 2 mit Figur 3.'],
+    },
+    {
+      art: 'zahl', text: 'Wie viele Hölzchen kommen von Figur zu Figur dazu?', etikett: 'Dazu:', richtig: z,
+      fehler: sauber([
+        { antwort: String(A(2)), text: 'Das sind alle Hölzchen von Figur 2. Gesucht sind nur die neuen.' },
+        { antwort: String(A(3) - 1), text: 'Zähle die neuen Hölzchen noch einmal.' },
+        { antwort: String(z + 1), text: 'Zähle die neuen Hölzchen noch einmal.' },
+        { antwort: String(z - 1), text: 'Zähle die neuen Hölzchen noch einmal.' },
+      ], z),
+      tipp: 'Vergleiche Figur 1 und Figur 2. Zähle nur die neuen Hölzchen.', hinweise: ['Die Hölzchen von Figur 1 liegen auch in Figur 2.', 'Vergleiche auch Figur 2 und Figur 3.'],
+    },
+    {
+      art: 'zahl', text: `Figur ${n} hat ${A(n)} Hölzchen. Wie viele Hölzchen hat Figur ${n + 1}?`, etikett: 'Hölzchen:', richtig: A(n + 1),
+      fehler: sauber([
+        { antwort: String(z), text: 'Das ist nur, was dazukommt. Die Hölzchen von Figur ' + n + ' gehören auch dazu.' },
+        { antwort: String(A(n) + 1), text: `Es kommt nicht 1 Hölzchen dazu, sondern ${z}.` },
+        { antwort: String(A(n) + 2 * z), text: `Das ist schon Figur ${n + 2}.` },
+      ], A(n + 1)),
+      tipp: `Rechne die Hölzchen von Figur ${n} plus das, was dazukommt.`, hinweise: [`Wie viele Hölzchen kommen dazu?`, `Rechne ${A(n)} plus den Zuwachs.`],
+      danach: `${A(n)} + ${z} = ${A(n + 1)}`,
+    },
+  ]
+  const luecken = leer.map((k) => `Figur ${k + 1}`).join(' und ')
+  return {
+    form, z, n, anzahlN: A(n), tabelle, leer,
+    bildText: `Figuren aus Hölzchen: ${figurWort(form)}`,
+    rede: 'Du hast gelernt, wie eine Reihe weiterwächst. Jetzt hältst du es noch einmal fest.',
+    auftrag: 'Beantworte die Fragen zu dieser Reihe.',
+    fragen,
+    tabelleText: `Hier steht alles in einer Tabelle. Fülle die Felder bei ${luecken} aus.`,
+    tabelleTipp: `Von Figur zu Figur kommen immer ${z} Hölzchen dazu. Rechne von der Zahl daneben aus.`,
+    tabelleHinweis: 'Rechne von der Nachbarzahl: Zahl plus Zuwachs, oder Zahl minus Zuwachs.',
+    lob: 'Merke dir: Von Figur zu Figur kommt immer gleich viel dazu. So findest du die nächste Figur: Zahl plus Zuwachs.',
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -993,7 +1071,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b6', titel: 'Wer hat den Fehler gemacht?', lernziel: 'tv-1-1', fehlersuche: station6Fehler(kind, seeds.b6 ?? 1, niveau) },
     { id: 'b7', titel: 'Rückwärts denken', lernziel: 'tv-1-1', rueckwaerts: station7Rueckwaerts(kind, seeds.b7 ?? 1, niveau) },
     { id: 'b8', titel: 'Deine eigene Reihe', lernziel: 'tv-1-1', eigene: station8Eigene(kind, seeds.b8 ?? 1, niveau) },
-    { id: 'b9', titel: 'Das hast du gelernt', lernziel: 'tv-1-1', abschluss: station9Abschluss(kind, seeds.b9 ?? 1, niveau) },
+    { id: 'b9', titel: 'Das hast du gelernt', lernziel: 'tv-1-1', ...(niveau === 'leicht' ? { abschlussLeicht: station9Leicht(kind, seeds.b9 ?? 1) } : { abschluss: station9Abschluss(kind, seeds.b9 ?? 1, niveau) }) },
   ]
 }
 

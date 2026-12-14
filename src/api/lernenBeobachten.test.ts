@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, station9Abschluss, REGLER_MAX } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, station9Abschluss, station9Leicht, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -326,4 +326,28 @@ describe('Station 9 «Das hast du gelernt»', () => {
       expect(gesehen.size).toBeGreaterThanOrEqual(10)
     })
   }
+})
+
+describe('Station 9, leicht: passt zum Lernplakat', () => {
+  it('Zuwachs, nächste Figur und Tabelle stimmen; Formen und Lücken wechseln', () => {
+    const gesehen = new Set<string>()
+    for (let k = 0; k < 300; k++) {
+      const b = station9Leicht(`kind${k % 9}`, 1 + k * 41)
+      const A = (n: number) => hoelzchenAnzahl(b.form, n)
+      expect(b.z).toBe(hoelzchenZuwachs(b.form))
+      expect(b.tabelle).toEqual([1, 2, 3, 4, 5].map(A))
+      expect(A(2) - A(1)).toBe(b.z)
+      expect(b.fragen).toHaveLength(3)
+      expect(b.fragen[0].optionen![b.fragen[0].richtig]).toBe('immer gleich viel')
+      expect(b.fragen[1].richtig).toBe(b.z)
+      expect(b.fragen[2].richtig).toBe(A(b.n + 1))
+      expect(b.anzahlN).toBe(A(b.n))
+      expect(b.leer).toHaveLength(2)
+      expect(new Set(b.leer).size).toBe(2)
+      b.leer.forEach((i) => expect(i >= 1 && i <= 4).toBe(true))
+      for (const f of b.fragen) expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
+      gesehen.add(`${b.form}-${b.n}-${b.leer.join(',')}`)
+    }
+    expect(gesehen.size).toBeGreaterThanOrEqual(15)
+  })
 })
