@@ -151,14 +151,18 @@ defineExpose({ richtigEinsetzen })
           <span class="al__plus" :class="{ 'al__plus--da': beantwortet(2) }">+{{ daten.z }}</span>
           <div class="al__fig"><b>{{ beantwortet(2) ? `${f.richtig} Hölzchen` : '? Hölzchen' }}</b><HoelzchenRaster :form="daten.form" :figur="daten.n + 1" :skala="0.6" :hell="beantwortet(2) ? daten.n + 1 : undefined" /><small>Figur {{ daten.n + 1 }}</small></div>
         </section>
-        <p class="al__text">{{ f.text }}</p>
-        <p v-if="qAusgang[i] === 'richtig'" class="al__antwort">{{ f.art === 'wahl' ? f.optionen?.[f.richtig] : qGegeben[i] }} ✓</p>
+        <p v-if="f.art === 'wahl' && i === qNr && qAusgang[i] === 'offen'" class="al__text">
+          {{ f.text.split('…')[0] }}<select class="al__luecke" :aria-label="f.text" :value="auswahl === null ? '' : String(auswahl)" @change="waehleAntwort(Number(($event.target as HTMLSelectElement).value))">
+            <option value="" disabled>wähle …</option>
+            <option v-for="(o, j) in f.optionen" :key="j" :value="String(j)">{{ o }}</option>
+          </select>{{ f.text.split('…')[1] }}
+        </p>
+        <p v-else-if="f.art === 'wahl'" class="al__text">{{ f.text.replace('…', qAusgang[i] === 'richtig' ? (f.optionen?.[f.richtig] ?? '') : '…') }}</p>
+        <p v-else class="al__text">{{ f.text }}</p>
+        <p v-if="qAusgang[i] === 'richtig' && f.art !== 'wahl'" class="al__antwort">{{ qGegeben[i] }} ✓</p>
         <p v-else-if="qAusgang[i] === 'loesung'" class="al__antwort">Richtig ist: <b>{{ f.art === 'wahl' ? f.optionen?.[f.richtig] : f.richtig }}</b></p>
         <form v-else-if="i === qNr" class="al__eingabe" @submit.prevent="pruefen">
-          <div v-if="f.art === 'wahl'" class="al__optionen" role="radiogroup">
-            <button v-for="(o, j) in f.optionen" :key="j" type="button" class="al__option" :class="{ 'al__option--an': auswahl === j }" role="radio" :aria-checked="auswahl === j" @click="waehleAntwort(j)">{{ o }}</button>
-          </div>
-          <template v-else>
+          <template v-if="f.art !== 'wahl'">
             <label class="al__etikett" :for="`al-${i}`">{{ f.etikett }}</label>
             <input :id="`al-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="al__zahl" :class="{ 'al__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
           </template>
@@ -213,7 +217,8 @@ defineExpose({ richtigEinsetzen })
 .al__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
 .al__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .al__zahl--falsch { border-color: var(--aufg-falsch); animation: al-wackeln 0.45s ease-in-out; }
-.al__optionen { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.al__luecke { font: inherit; font-size: 20px; font-weight: 700; margin: 0 4px; padding: 6px 10px; border-radius: 10px; border: 3px solid var(--aufg-gold-1); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); cursor: pointer; max-width: 100%; }
+.al__luecke:focus { outline: none; box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .al__option { text-align: left; padding: 12px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; transition: border-color 0.3s, background 0.3s; }
 .al__option:hover { border-color: var(--aufg-gold-1); }
 .al__option--an { border-color: var(--aufg-gold-1); background: color-mix(in srgb, var(--aufg-gold-1) 22%, transparent); }
