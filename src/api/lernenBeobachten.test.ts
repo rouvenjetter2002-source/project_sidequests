@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -129,6 +129,34 @@ describe('Station 3 «Was kommt dazu?»', () => {
       }
       expect(gesehen.size).toBeGreaterThanOrEqual(8)
       expect(zuwaechse.size).toBeGreaterThanOrEqual(3)
+    })
+  }
+})
+
+describe('Station 4 «Was bleibt gleich?»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: Startstück, Zuwachs und Folgezahlen stimmen, Aufgaben wechseln`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station4Fest(`kind${k % 9}`, 1 + k * 13, niveau)
+        const A = (m: number) => b.s + b.k * m
+        expect(b.modus).toBe('fest')
+        expect(b.einfarbig).toBe(niveau !== 'leicht')
+        expect(b.s).toBeGreaterThanOrEqual(2)
+        expect(b.fragen[0].richtig).toBe(b.k)
+        expect(b.fragen).toHaveLength(niveau === 'schwer' ? 3 : 2)
+        const zahlen = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
+        const [fig, pl, ziel] = zahlen(b.fragen[1].text)
+        expect(pl).toBe(A(fig))
+        expect(b.fragen[1].richtig).toBe(A(ziel))
+        if (niveau === 'schwer') expect(b.fragen[2].richtig).toBe(zahlen(b.fragen[2].text)[0] * b.k)
+        for (const f of b.fragen) {
+          expect(f.richtig).toBeLessThanOrEqual(64)
+          expect(f.fehler.every((x) => x.antwort !== String(f.richtig))).toBe(true)
+        }
+        gesehen.add(`${b.s}-${b.k}`)
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(8)
     })
   }
 })

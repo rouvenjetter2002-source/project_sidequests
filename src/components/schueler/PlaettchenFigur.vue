@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import type { Streifen } from '../../api/plaettchen'
 
-const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean; markiert?: number[]; loesung?: number[]; falsch?: number[] }>()
+const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean; markiert?: number[]; einfarbig?: boolean; loesung?: number[]; falsch?: number[] }>()
 const emit = defineEmits<{ tippen: [i: number] }>()
 
 const D = computed(() => (props.klein ? 14 : 20))
@@ -44,7 +44,7 @@ function klick(pt: Punkt) {
   <svg class="pf" :viewBox="`0 0 ${breite} ${hoehe + (extra?.length ? GAP : 0)}`" :style="{ maxWidth: `${breite * (klein ? 1 : 1.2)}px` }" role="img" :aria-label="`Figur mit ${p.s + p.k * n} Plättchen`">
     <g :transform="extra?.length ? `translate(0 ${GAP})` : ''">
       <circle
-        v-for="pt in punkte" :key="pt.i" :cx="pt.x" :cy="pt.y" :r="D / 2" class="pf__p" :class="[`pf__p--${pt.art}`, { 'pf__p--tipp': tippbar, 'pf__p--weg': istGetippt(pt.i), 'pf__p--mark': !!markiert?.includes(pt.i), 'pf__p--loes': !!loesung?.includes(pt.i), 'pf__p--falsch': !!falsch?.includes(pt.i) }]"
+        v-for="pt in punkte" :key="pt.i" :cx="pt.x" :cy="pt.y" :r="D / 2" class="pf__p" :class="[`pf__p--${einfarbig && pt.art === 'fest' ? 'gruppe' : pt.art}`, { 'pf__p--tipp': tippbar, 'pf__p--weg': istGetippt(pt.i), 'pf__p--mark': !!markiert?.includes(pt.i), 'pf__p--loes': !!loesung?.includes(pt.i), 'pf__p--falsch': !!falsch?.includes(pt.i) }]"
         @click="klick(pt)"
       />
     </g>

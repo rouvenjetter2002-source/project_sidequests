@@ -52,6 +52,11 @@ export interface Bauen {
   lob: string
 }
 export interface Zuwachs {
+  /** 'fest': Station 4 – zu tippen ist das Startstück (bleibt immer gleich), gezeigt werden Figur 1 bis 3 */
+  modus?: 'fest'
+  /** Alle Plättchen gleich gefärbt (das Startstück ist nur am Vergleich der Figuren zu erkennen) */
+  einfarbig?: boolean
+  tippLabel?: string
   s: number
   k: number
   /** Nummer der grossen Figur, bei der die neuen Plättchen angetippt werden */
@@ -553,6 +558,62 @@ export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 
   }
 }
 
+/* ---------- Station 4: Was bleibt gleich? (Startstück und Zuwachs unterscheiden) ---------- */
+export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Zuwachs {
+  const r = zufall(hash(`${kind}|fest-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi] = niveau === 'leicht' ? [2, 4, 2, 5] : niveau === 'mittel' ? [2, 5, 3, 6] : [3, 6, 4, 7]
+  const st: Streifen = { s: r.int(sLo, sHi), k: r.int(kLo, kHi) }
+  const { s, k } = st
+  const n = 3
+  const vor = niveau === 'leicht' ? 1 : niveau === 'mittel' ? 3 : 4
+  const A = (m: number) => streifenAnzahl(st, m)
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const fragen: Zuwachs['fragen'] = [{
+    text: 'Wie viele Plättchen kommen bei jeder neuen Figur dazu?', etikett: 'Zuwachs:', richtig: k,
+    fehler: sauber([
+      { antwort: String(s), text: 'Das ist das Startstück. Es bleibt gleich und kommt nicht jedes Mal dazu.' },
+      { antwort: String(s + k), text: 'Das Startstück war schon da. Es kommt nicht bei jeder Figur neu dazu.' },
+      { antwort: String(A(n)), text: 'Das sind alle Plättchen von Figur 3. Gesucht ist nur, was dazukommt.' },
+      { antwort: String(k + 1), text: 'Vergleiche Figur 2 und Figur 3. Zähle die neuen Plättchen noch einmal.' },
+    ], k),
+    tipp: 'Vergleiche zwei Figuren nebeneinander. Zähle nur, was bei der grösseren Figur neu ist.', hinweise: ['Das Startstück zählt nicht zum Zuwachs.'],
+  }]
+  const m = n + vor
+  fragen.push({
+    text: `Figur ${n} hat ${A(n)} Plättchen. Wie viele Plättchen hat Figur ${m}?`, etikett: 'Plättchen:', richtig: A(m),
+    fehler: sauber([
+      { antwort: String(A(n) + k), text: `Das ist erst Figur ${n + 1}. Bis Figur ${m} sind es ${vor} Schritte.` },
+      { antwort: String(A(n) + vor), text: `Pro Schritt kommen ${k} Plättchen dazu, nicht 1.` },
+      { antwort: String(m * k), text: 'Das Startstück fehlt noch. Es gehört zu jeder Figur.' },
+      { antwort: String(A(n) + vor * k + s), text: 'Das Startstück ist in Figur ' + n + ' schon enthalten.' },
+    ], A(m)),
+    tipp: `Wie viele Schritte sind es von Figur ${n} bis Figur ${m}? Pro Schritt kommt der Zuwachs dazu.`, hinweise: [`Von Figur ${n} bis Figur ${m} sind es ${vor} Schritte.`],
+  })
+  let lob = `Von Figur ${n} bis Figur ${m} sind es ${vor} Schritte mit je ${k} Plättchen. Also ${A(n)} + ${vor} ⋅ ${k} = ${A(m)}.`
+  if (niveau === 'schwer') {
+    fragen.push({
+      text: `Wie viele Plättchen von Figur ${m} gehören nicht zum Startstück?`, etikett: 'Plättchen:', richtig: m * k,
+      fehler: sauber([
+        { antwort: String(A(m)), text: 'Das sind alle Plättchen. Das Startstück ist darin enthalten.' },
+        { antwort: String(k), text: `Das ist nur eine Gruppe. Figur ${m} hat ${m} Gruppen.` },
+        { antwort: String((m - 1) * k), text: `Figur ${m} hat ${m} Gruppen, nicht ${m - 1}.` },
+      ], m * k),
+      tipp: `Figur ${m} besteht aus dem Startstück und ${m} gleich grossen Gruppen.`, hinweise: [`Wie viele Gruppen hat Figur ${m}?`],
+    })
+    lob += ` Ohne das Startstück bleiben ${m} Gruppen mit je ${k} Plättchen, also ${m} ⋅ ${k} = ${m * k}.`
+  }
+  return {
+    modus: 'fest', einfarbig: niveau !== 'leicht', tippLabel: 'Tippe das Startstück an', s, k, n,
+    bildText: 'Figur 1 bis Figur 3 aus Plättchen',
+    rede: niveau === 'leicht' ? 'Diese Reihe sieht anders aus. Ein Teil der Plättchen liegt in jeder Figur gleich. Das ist das Startstück.' : 'Diese Reihe sieht anders aus. Ein Teil der Plättchen liegt in jeder Figur gleich. Das ist das Startstück.',
+    auftrag: niveau === 'leicht' ? 'Tippe in Figur 3 das Startstück an: die Plättchen, die in jeder Figur gleich bleiben.' : 'Vergleiche Figur 1, 2 und 3. Tippe in Figur 3 das Startstück an: die Plättchen, die in jeder Figur gleich bleiben.',
+    hinweise: ['Vergleiche die drei Figuren. Welche Plättchen liegen in allen drei gleich da?', 'Das Startstück steht links und wird nie grösser.'],
+    tippLob: 'Genau. Das Startstück bleibt in jeder Figur gleich.',
+    tippLoesung: `So sieht es aus: Das Startstück hat ${s} Plättchen. Es ist in jeder Figur gleich. Nur die Gruppen daneben werden mehr.`,
+    fragen, lob,
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -566,6 +627,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b1', titel: 'Was verändert sich?', lernziel: 'tv-1-1', beobachten: niveau === 'leicht' ? station1Beobachten(kind, b1) : station1Schwerer(kind, b1, niveau) },
     { id: 'b2', titel: 'Die nächste Figur bauen', lernziel: 'tv-1-1', bauen: station2Bauen(kind, b2, niveau) },
     { id: 'b3', titel: 'Was kommt dazu?', lernziel: 'tv-1-1', zuwachs: station3Zuwachs(kind, seeds.b3 ?? 1, niveau) },
+    { id: 'b4', titel: 'Was bleibt gleich?', lernziel: 'tv-1-1', zuwachs: station4Fest(kind, seeds.b4 ?? 1, niveau) },
   ]
 }
 

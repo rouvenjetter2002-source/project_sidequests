@@ -19,7 +19,9 @@ const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 
 /** Nummern der neuen Plättchen der grossen Figur (die letzte Gruppe) */
-const neue = computed(() => Array.from({ length: props.daten.k }, (_, j) => props.daten.s + (props.daten.n - 1) * props.daten.k + j))
+const neue = computed(() => (props.daten.modus === 'fest'
+  ? Array.from({ length: props.daten.s }, (_, j) => j)
+  : Array.from({ length: props.daten.k }, (_, j) => props.daten.s + (props.daten.n - 1) * props.daten.k + j)))
 
 function umschalten(i: number) {
   if (tippen.value !== 'offen' || rede.value < 2) return
@@ -37,7 +39,11 @@ function pruefenTippen() {
   if (fehlt === 0 && zuViel === 0) { tippen.value = 'richtig'; nextTick(() => feld.value?.focus()); return }
   versuch.value += 1
   if (versuch.value >= 2) { tippen.value = 'loesung'; tipp.value = ''; nextTick(() => feld.value?.focus()); return }
-  tipp.value = fehlt > 0 && zuViel > 0 ? 'Einige Plättchen sind nicht neu, und es fehlen noch neue. Vergleiche mit der kleinen Figur.' : fehlt > 0 ? 'Es fehlen noch neue Plättchen.' : 'Ein Plättchen war schon bei der Figur davor da. Tippe es noch einmal an, um es abzuwählen.'
+  const fest = props.daten.modus === 'fest'
+  tipp.value = fehlt > 0 && zuViel > 0
+    ? (fest ? 'Einige Plättchen gehören nicht zum Startstück, und es fehlen noch welche. Vergleiche die drei Figuren.' : 'Einige Plättchen sind nicht neu, und es fehlen noch neue. Vergleiche mit der kleinen Figur.')
+    : fehlt > 0 ? (fest ? 'Es fehlen noch Plättchen vom Startstück.' : 'Es fehlen noch neue Plättchen.')
+    : (fest ? 'Dieses Plättchen kommt erst später dazu. Tippe es noch einmal an, um es abzuwählen.' : 'Ein Plättchen war schon bei der Figur davor da. Tippe es noch einmal an, um es abzuwählen.')
 }
 
 /* Zahlfragen */
@@ -104,14 +110,20 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="zs__weiter" @click="rede = 2">Weiter</button>
 
     <section v-if="rede >= 2" class="zs__figuren" :aria-label="daten.bildText">
-      <div class="zs__vor">
+      <div v-if="daten.modus === 'fest'" class="zs__vorreihe">
+        <div v-for="m in [1, 2]" :key="m" class="zs__vorfig">
+          <div class="zs__name">Figur {{ m }}</div>
+          <PlaettchenFigur :p="{ s: daten.s, k: daten.k }" :n="m" :einfarbig="daten.einfarbig" klein />
+        </div>
+      </div>
+      <div v-else class="zs__vor">
         <div class="zs__name">Figur {{ daten.n - 1 }}</div>
         <PlaettchenFigur :p="{ s: daten.s, k: daten.k }" :n="daten.n - 1" klein />
       </div>
       <div class="zs__gross">
-        <div class="zs__name">Figur {{ daten.n }} <span v-if="tippen === 'offen'" class="zs__klein">· Tippe die neuen Plättchen an</span></div>
+        <div class="zs__name">Figur {{ daten.n }} <span v-if="tippen === 'offen'" class="zs__klein">· {{ daten.tippLabel ?? 'Tippe die neuen Plättchen an' }}</span></div>
         <PlaettchenFigur
-          :p="{ s: daten.s, k: daten.k }" :n="daten.n" :tippbar="tippen === 'offen'" :markiert="tippen === 'offen' ? getippt : []"
+          :p="{ s: daten.s, k: daten.k }" :n="daten.n" :einfarbig="daten.einfarbig" :tippbar="tippen === 'offen'" :markiert="tippen === 'offen' ? getippt : []"
           :loesung="tippen === 'loesung' ? neue : tippen === 'richtig' ? neue : []" :falsch="falschGetippt" @tippen="umschalten"
         />
       </div>
@@ -153,6 +165,8 @@ defineExpose({ richtigEinsetzen })
 .zs__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
 .zs__figuren { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: zs-rein 0.45s ease-out; }
 .zs__vor { max-width: 360px; width: 100%; margin: 0 auto; }
+.zs__vorreihe { display: flex; gap: 24px; justify-content: center; align-items: flex-end; }
+.zs__vorfig { flex: 1 1 0; max-width: 240px; min-width: 0; }
 .zs__gross { max-width: 560px; width: 100%; margin: 0 auto; }
 .zs__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
 .zs__klein { font-weight: 500; opacity: 0.85; }
