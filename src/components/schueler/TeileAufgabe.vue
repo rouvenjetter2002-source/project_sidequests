@@ -3,7 +3,7 @@
    Pro Teil zwei Versuche: der erste Fehler gibt einen Tipp (zum Fehler passend, ohne die Lösung), der zweite zeigt die Lösung.
    Am Ende meldet die Komponente, ob alle Teile ohne Lösung-Anzeige richtig waren. */
 import { computed, nextTick, ref, watch } from 'vue'
-import type { AufgabeTeile } from '../../api'
+import type { AufgabeTeil, AufgabeTeile } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
@@ -56,6 +56,13 @@ function hinweis() {
   if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1 }
 }
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
+function erlaubteRechnungen(t: AufgabeTeil): string[] {
+  const alle = [t.richtig, ...(t.auch ?? [])]
+  const nrDavor = t.andersAls
+  if (nrDavor === undefined) return alle
+  const davor = ausgang.value[nrDavor] === 'loesung' ? anzeigeRichtig(nrDavor) : gegeben.value[nrDavor]
+  return alle.filter(r => !rechnungStimmt(davor, r))
+}
 function stimmt(): boolean {
   const t = teil.value
   if (!t) return false
@@ -63,11 +70,12 @@ function stimmt(): boolean {
   if (NEU.includes(t.art)) return antwort.value.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',') === t.richtig.replace(/\s+/g, '').replace(/,/g, t.art === 'luecke' ? '.' : ',')
   if (t.art === 'wahl') return wahl.value === Number(t.richtig)
   if (t.art === 'term') return termStimmt(eingabe.value, t.richtig)
-  if (t.art === 'rechnung') return [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))
+  if (t.art === 'rechnung') return erlaubteRechnungen(t).some(r => rechnungStimmt(eingabe.value, r))
   return norm(eingabe.value) === norm(t.richtig)
 }
 function anzeigeRichtig(i: number): string {
   const t = props.teile.teile[i]
+  if (t.art === 'rechnung') return erlaubteRechnungen(t)[0] ?? t.richtig
   if (t.art === 'luecke') return t.richtig.split('|').join(' und ')
   if (t.art === 'regler') return `Figur ${t.richtig}`
   if (t.art === 'antippen') return `${t.richtig.split(',').length} Plättchen`
@@ -84,6 +92,8 @@ function geschrieben(): string {
 }
 function fehlerText(): string {
   const t = teil.value
+  if (t.art === 'rechnung' && t.andersAls !== undefined
+    && [t.richtig, ...(t.auch ?? [])].some(r => rechnungStimmt(eingabe.value, r))) return 'Dieser Rechenweg steht schon oben. Setze andere Rechenzeichen ein.'
   const g = NEU.includes(t.art) ? antwort.value : t.art === 'wahl' ? String(wahl.value) : eingabe.value
   const f = t.fehler?.find((x) => (t.art === 'term' ? termStimmt(g, x.antwort) : norm(g) === norm(x.antwort)))
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
@@ -134,7 +144,7 @@ function richtigEinsetzen() {
   if (!t || alle.value || props.gesperrt) return
   if (NEU.includes(t.art)) { antwort.value = t.richtig; baustein.value = true }
   else if (t.art === 'wahl') wahl.value = Number(t.richtig)
-  else eingabe.value = t.richtig
+  else eingabe.value = anzeigeRichtig(nr.value)
   tipp.value = ''
 }
 defineExpose({ richtigEinsetzen })

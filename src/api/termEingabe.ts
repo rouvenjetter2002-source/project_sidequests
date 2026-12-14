@@ -178,7 +178,7 @@ export function termStimmt(eingabe: string, richtig: string): boolean {
 /** Rechenzeichen bleiben erhalten, damit etwa 6 · 8 und 68 verschieden sind. */
 export function normiereRechnung(text: string): string {
   return text.trim().replace(/[-–—]/g, '−').replace(/[xX×*⋅]/g, '·')
-    .replace(/[÷/]/g, ':').replace(/\s*([+−·:])\s*/g, '$1')
+    .replace(/[÷/]/g, ':').replace(/\s*([+−·:()])\s*/g, '$1')
 }
 
 function teilrechnungenStimmen(eingabe: string, daten: GrundZerlegung): boolean {
