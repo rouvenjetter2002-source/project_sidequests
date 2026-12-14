@@ -5,7 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 
 const props = defineProps<{ lernziel?: string; niveau?: string }>()
-const anzahl = computed(() => (props.lernziel === 'tv-3-2' || (props.lernziel === 'tv-1-1' && (props.niveau === 'mittel' || props.niveau === 'schwer')) ? 4 : 3))
+const anzahl = computed(() => (props.lernziel === 'tv-3-2' || (props.lernziel === 'tv-1-1' && props.niveau === 'schwer') ? 4 : 3))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {

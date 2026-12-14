@@ -58,14 +58,14 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
   <article v-else-if="lernziel === 'tv-1-1' && niveau === 'mittel'" class="zb" aria-label="Zusammenfassung: Reihen mit Startstück und Zuwachs">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Das <b>Startstück</b> bleibt gleich. Bei jeder Figur kommt der <b>Zuwachs</b> dazu.</p>
+      <p class="zb__merke">Das <b>Startstück</b> bleibt. Der <b>Zuwachs</b> kommt dazu.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
       <div class="zb__figreihe">
         <div v-for="m in [1, 2, 3]" :key="m" class="zb__fig"><b>{{ plaettchen(PM, m) }} Plättchen</b><PlaettchenFigur :p="PM" :n="m" :platz-n="3" klein /><small>Figur {{ m }}</small></div>
       </div>
-      <div class="zb__regel">Startstück: <b>2</b> graue Plättchen. Zuwachs: <b>3</b> Plättchen.</div>
+      <div class="zb__regel">Startstück <b>2</b> · Zuwachs <b>+3</b></div>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(1)">
@@ -79,75 +79,64 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
       <p class="zb__rechnung">11 + 3 = <b>14</b></p>
     </section>
 
-    <section class="zb__breit" :class="sichtbar(2)">
+    <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
-      <h3>Eine weit entfernte Figur</h3>
+      <h3>Figur 10</h3>
       <div class="zb__teile" aria-label="Rechnung 2 + 10 ⋅ 3">
         <span class="zb__teil zb__teil--grau"><b>2</b><small>Startstück</small></span>
         <span class="zb__op">+</span>
-        <span class="zb__teil"><b>10</b><small>Figurnummer</small></span>
+        <span class="zb__teil"><b>10</b><small>Figur</small></span>
         <span class="zb__op">⋅</span>
         <span class="zb__teil"><b>3</b><small>Zuwachs</small></span>
       </div>
-      <p class="zb__rechnung">2 + 10 ⋅ 3 = 2 + 30 = <b>32</b></p>
-      <p class="zb__text">Der Zuwachs kommt so oft dazu, wie die Figurnummer sagt.</p>
-    </section>
-
-    <section class="zb__breit zb__voll" :class="sichtbar(3)">
-      <div class="zb__nr">3</div>
-      <h3>Tabelle</h3>
-      <table class="zb__tab">
-        <thead><tr><th>Figur</th><th>Rechnung</th><th>Plättchen</th></tr></thead>
-        <tbody>
-          <tr v-for="x in 5" :key="x"><td>{{ x }}</td><td>2 + {{ x }} ⋅ 3</td><td class="zb__tab--ziel">{{ plaettchen(PM, x) }}</td></tr>
-        </tbody>
-      </table>
+      <p class="zb__rechnung">2 + 10 ⋅ 3 = <b>32</b></p>
     </section>
   </article>
 
   <article v-else-if="lernziel === 'tv-1-1' && niveau === 'schwer'" class="zb" aria-label="Zusammenfassung: Figuren berechnen und rückwärts denken">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Mit <b>Startstück</b> und <b>Zuwachs</b> berechnest du jede Figur, auch rückwärts.</p>
+      <p class="zb__merke">Rechne <b>vorwärts</b> und <b>rückwärts</b>.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
       <div class="zb__figreihe">
         <div v-for="m in [1, 2, 3]" :key="m" class="zb__fig"><b>{{ plaettchen(PS, m) }} Plättchen</b><PlaettchenFigur :p="PS" :n="m" :platz-n="3" klein /><small>Figur {{ m }}</small></div>
       </div>
-      <div class="zb__regel">Startstück: <b>3</b> graue Plättchen. Zuwachs: <b>4</b> Plättchen.</div>
+      <div class="zb__regel">Startstück <b>3</b> · Zuwachs <b>+4</b></div>
     </section>
 
-    <section class="zb__breit" :class="sichtbar(1)">
+    <section class="zb__breit zb__voll" :class="sichtbar(1)">
       <div class="zb__nr">1</div>
       <h3>Vorwärts: Figur 25</h3>
       <div class="zb__teile" aria-label="Rechnung 3 + 25 ⋅ 4">
         <span class="zb__teil zb__teil--grau"><b>3</b><small>Startstück</small></span>
         <span class="zb__op">+</span>
-        <span class="zb__teil"><b>25</b><small>Figurnummer</small></span>
+        <span class="zb__teil"><b>25</b><small>Figur</small></span>
         <span class="zb__op">⋅</span>
         <span class="zb__teil"><b>4</b><small>Zuwachs</small></span>
       </div>
-      <p class="zb__rechnung">3 + 25 ⋅ 4 = 3 + 100 = <b>103</b></p>
+      <p class="zb__rechnung">3 + 25 ⋅ 4 = <b>103</b></p>
     </section>
 
-    <section class="zb__breit" :class="sichtbar(2)">
+    <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
       <h3>Rückwärts: 47 Plättchen</h3>
-      <ol class="zb__schritte">
-        <li>Zuerst das <b>Startstück</b> abziehen: 47 − 3 = 44</li>
-        <li>Dann durch den <b>Zuwachs</b> teilen: 44 : 4 = 11</li>
-      </ol>
-      <p class="zb__rechnung">Das ist <b>Figur 11</b>.</p>
+      <div class="zb__kette" aria-label="Rechnung (47 − 3) : 4">
+        <span class="zb__zahl"><b>47</b><small>Plättchen</small></span>
+        <span class="zb__plus">− 3</span>
+        <span class="zb__zahl"><b>44</b><small>ohne Startstück</small></span>
+        <span class="zb__plus">: 4</span>
+        <span class="zb__zahl zb__zahl--ziel"><b>11</b><small>Figur</small></span>
+      </div>
+      <p class="zb__rechnung">(47 − 3) : 4 = <b>11</b></p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(3)">
       <div class="zb__nr">3</div>
-      <h3>Gehört die Zahl zur Reihe?</h3>
-      <div class="zb__vergleich">
-        <p class="zb__text"><b class="zb__ja">51 Plättchen:</b> 51 − 3 = 48 und 48 : 4 = 12. Es bleibt <b>kein Rest</b>. Das ist Figur 12.</p>
-        <p class="zb__text"><b class="zb__nein">50 Plättchen:</b> 50 − 3 = 47 und 47 : 4 = 11 Rest 3. Es bleibt <b>ein Rest</b>. Diese Figur gibt es nicht.</p>
-      </div>
+      <h3>Passt die Zahl?</h3>
+      <p class="zb__rechnung">(51 − 3) : 4 = 12 <b class="zb__ja">✓ kein Rest</b></p>
+      <p class="zb__rechnung">(50 − 3) : 4 = 11 Rest 3 <b class="zb__nein">✗ ein Rest</b></p>
     </section>
   </article>
 
@@ -234,5 +223,5 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
 .zb__tab td.zb__tab--ziel { font-size: 20px; color: var(--aufg-gold-text); }
 .zb__vergleich { display: grid; gap: var(--abstand-2); text-align: left; width: 100%; }
 .zb__vergleich .zb__text { font-size: 17px; }
-@media (max-width: 700px) { .zb__tab td { font-size: 14px; } .zb__figreihe { gap: 8px; } }
+@media (max-width: 700px) { .zb__teile { gap: 3px; } .zb__teil { padding: 6px 2px; } .zb__teil b { font-size: 20px; } .zb__teil small { font-size: 10px; hyphens: auto; overflow-wrap: anywhere; } .zb__op { font-size: 18px; } .zb__tab td { font-size: 14px; } .zb__figreihe { gap: 8px; } }
 </style>
