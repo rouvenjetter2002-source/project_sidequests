@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -157,6 +157,35 @@ describe('Station 4 «Was bleibt gleich?»', () => {
         gesehen.add(`${b.s}-${b.k}`)
       }
       expect(gesehen.size).toBeGreaterThanOrEqual(8)
+    })
+  }
+})
+
+describe('Station 5 «Vorhersagen und prüfen»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: Rechenfragen stimmen, Zahlen passen zum Regler, Aufgaben wechseln`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station5Vorhersage(`kind${k % 9}`, 1 + k * 17, niveau)
+        const A = (m: number) => b.s + b.k * m
+        expect(b.m).toBeLessThanOrEqual(REGLER_MAX)
+        expect(b.fragen).toHaveLength(niveau === 'schwer' ? 2 : 1)
+        const [x] = (b.fragen[0].text.match(/Figur (\d+)/) ?? []).slice(1).map(Number)
+        expect(x).toBeLessThanOrEqual(REGLER_MAX)
+        expect(x).toBeGreaterThan(b.m)
+        expect(b.fragen[0].richtig).toBe(A(x))
+        expect(b.fragen[0].regler).toBe(x)
+        expect(A(REGLER_MAX)).toBeLessThanOrEqual(70)
+        if (niveau === 'schwer') {
+          const y = Number(b.fragen[1].text.match(/Figur (\d+)/)![1])
+          expect(y).toBeGreaterThan(REGLER_MAX)
+          expect(b.fragen[1].richtig).toBe(A(y))
+          expect(b.fragen[1].regler).toBeUndefined()
+        }
+        for (const f of b.fragen) expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
+        gesehen.add(`${b.s}-${b.k}-${b.m}-${x}`)
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(10)
     })
   }
 })

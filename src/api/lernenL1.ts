@@ -20,6 +20,7 @@ export interface Station {
   bauen?: Bauen
   /** Station «Was kommt dazu?»: neue Plättchen antippen, Zuwachs bestimmen und anwenden */
   zuwachs?: Zuwachs
+  vorhersage?: Vorhersage
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -68,6 +69,18 @@ export interface Zuwachs {
   tippLob: string
   tippLoesung: string
   fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
+  lob: string
+}
+export interface Vorhersage {
+  s: number
+  k: number
+  /** Figur, deren Plättchen geschätzt und mit dem Regler geprüft werden */
+  m: number
+  bildText: string
+  rede: string
+  auftrag: string
+  /** Rechenfragen nach dem Regler; «regler»: Figur, auf die der Regler danach springt (ohne: ausserhalb des Reglers) */
+  fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string; regler?: number }[]
   lob: string
 }
 export interface Schritt {
@@ -614,6 +627,42 @@ export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mi
   }
 }
 
+/* ---------- Station 5: Vorhersagen und prüfen (Regler) ---------- */
+export const REGLER_MAX = 12
+export function station5Vorhersage(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Vorhersage {
+  const r = zufall(hash(`${kind}|vorhersage-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi, mLo, mHi] = niveau === 'leicht' ? [0, 3, 2, 4, 7, 9] : niveau === 'mittel' ? [1, 5, 3, 5, 8, 10] : [2, 5, 3, 5, 8, 10]
+  const st: Streifen = { s: r.int(sLo, sHi), k: r.int(kLo, kHi) }
+  const { s, k } = st
+  const m = r.int(mLo, mHi)
+  const m2 = niveau === 'leicht' ? r.int(10, 12) : r.int(11, 12)
+  const A = (x: number) => streifenAnzahl(st, x)
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const rechne = (x: number, von: number, regler: boolean) => ({
+    text: `Rechne: Wie viele Plättchen hat Figur ${x}?${regler ? ' Danach prüfst du mit dem Regler.' : ' Dafür reicht der Regler nicht mehr.'}`, etikett: 'Plättchen:', richtig: A(x),
+    fehler: sauber([
+      { antwort: String(A(von)), text: `Das sind die Plättchen von Figur ${von}. Figur ${x} hat mehr.` },
+      { antwort: String(A(von) + k), text: `Das ist erst Figur ${von + 1}. Bis Figur ${x} sind es ${x - von} Schritte.` },
+      { antwort: String(A(von) + (x - von)), text: `Pro Schritt kommen ${k} Plättchen dazu, nicht 1.` },
+      { antwort: String(k * (x - von)), text: `Das sind nur die dazukommenden Plättchen. Die ${A(von)} von Figur ${von} gehören auch dazu.` },
+    ], A(x)),
+    tipp: `Figur ${von} hat ${A(von)} Plättchen. Wie viele Schritte sind es bis Figur ${x}, und wie viel kommt pro Schritt dazu?`,
+    hinweise: [`Du kennst schon die Plättchen von Figur ${von}. Wie viele Schritte sind es bis Figur ${x}?`, 'Bei jedem Schritt kommt der Zuwachs dazu.', `Es sind ${x - von} Schritte mit je ${k} Plättchen.`],
+    danach: regler ? `Figur ${x} hat ${A(von)} + ${x - von} ⋅ ${k} = ${A(x)} Plättchen. Der Regler zeigt es.` : `Figur ${x} hat ${A(von)} + ${x - von} ⋅ ${k} = ${A(x)} Plättchen.`,
+    regler: regler ? x : undefined,
+  })
+  const fragen: Vorhersage['fragen'] = [rechne(m2, m, true)]
+  let von = m2
+  if (niveau === 'schwer') { const m3 = r.int(16, 25); fragen.push(rechne(m3, von, false)); von = m3 }
+  return {
+    s, k, m,
+    bildText: 'Figur 1 bis Figur 3 aus Plättchen',
+    rede: `Hier siehst du die ersten drei Figuren einer Reihe. Sie wächst nach derselben Regel weiter.`,
+    auftrag: `Schätze zuerst: Wie viele Plättchen hat Figur ${m}? Eine Schätzung ist nicht richtig oder falsch. Tippe eine Zahl ein.`,
+    fragen, lob: `Du musst nicht jede Figur zeichnen. Mit dem Zuwachs kommst du auch zu weit entfernten Figuren.`,
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -628,6 +677,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b2', titel: 'Die nächste Figur bauen', lernziel: 'tv-1-1', bauen: station2Bauen(kind, b2, niveau) },
     { id: 'b3', titel: 'Was kommt dazu?', lernziel: 'tv-1-1', zuwachs: station3Zuwachs(kind, seeds.b3 ?? 1, niveau) },
     { id: 'b4', titel: 'Was bleibt gleich?', lernziel: 'tv-1-1', zuwachs: station4Fest(kind, seeds.b4 ?? 1, niveau) },
+    { id: 'b5', titel: 'Vorhersagen und prüfen', lernziel: 'tv-1-1', vorhersage: station5Vorhersage(kind, seeds.b5 ?? 1, niveau) },
   ]
 }
 
