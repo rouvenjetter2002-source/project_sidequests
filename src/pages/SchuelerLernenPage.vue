@@ -50,7 +50,7 @@ const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, n
 /** Die Lernkontrolle bauen wir erst am Schluss, wenn alle Stationen stehen */
 const hatKontrolle = computed(() => false)
 /** Zusammenfassungen gibt es bisher nur im Niveau «leicht» */
-const hatZusammenfassungen = computed(() => (niveau.value ?? 'leicht') === 'leicht')
+const hatZusammenfassungen = computed(() => true)
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
 
@@ -315,7 +315,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
               <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
             </button>
             <div v-if="zusOffen.includes(i)" class="zus__blatt" :class="{ 'zus__blatt--bild': hatBlatt(s.lernziel) }">
-              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" />
+              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :niveau="niveau ?? 'leicht'" />
               <template v-else>
                 <div class="zus__blatt-titel">{{ s.titel }}</div>
                 <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>

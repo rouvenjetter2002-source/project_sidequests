@@ -4,6 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Abschluss } from '../../api/lernenL1'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
 const props = defineProps<{ daten: Abschluss; start?: StandDaten }>()
@@ -18,7 +19,9 @@ onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 
 /* Lückensätze */
 const sNr = ref(z('sNr', 0))
-const fuell = ref<string[][]>(z('fuell', props.daten.saetze.map(() => [] as string[])))
+const leereLuecken = (i: number) => props.daten.saetze[i].richtig.map(() => '')
+/* Jede Lücke hat einen Platz (leer = ''); ältere gespeicherte Stände werden aufgefüllt */
+const fuell = ref<string[][]>(z<string[][]>('fuell', []).length ? z<string[][]>('fuell', []).map((f, i) => leereLuecken(i).map((_, j) => f[j] ?? '')) : props.daten.saetze.map((_, i) => leereLuecken(i)))
 const sAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('sAusgang', props.daten.saetze.map(() => 'offen' as const)))
 const sVersuch = ref(z('sVersuch', 0))
 const sTipp = ref(z('sTipp', ''))
@@ -26,23 +29,16 @@ const sHinweis = ref(z('sHinweis', false))
 const wackeln = ref(-1)
 const saetzeFertig = computed(() => sNr.value >= props.daten.saetze.length)
 
-function wortSetzen(w: string) {
+function setzen(j: number, w: string) {
   const i = sNr.value
-  const satz = props.daten.saetze[i]
-  if (!satz || sAusgang.value[i] !== 'offen' || rede.value < 2) return
-  if (fuell.value[i].length >= satz.richtig.length) return
-  fuell.value[i] = [...fuell.value[i], w]
-  sTipp.value = ''
-  if (fuell.value[i].length === satz.richtig.length) pruefenSatz()
-}
-function lueckeLeeren(j: number) {
-  const i = sNr.value
-  if (sAusgang.value[i] !== 'offen') return
-  fuell.value[i] = fuell.value[i].slice(0, j)
+  if (sAusgang.value[i] !== 'offen' || rede.value < 2) return
+  fuell.value[i][j] = w
   sTipp.value = ''
 }
+const kannPruefen = computed(() => !saetzeFertig.value && fuell.value[sNr.value].every((w) => w !== ''))
 function hinweisSatz() { if (!sHinweis.value) { sHinweis.value = true; hinweiseBenutzt.value += 1 } }
 function pruefenSatz() {
+  if (!kannPruefen.value) return
   const i = sNr.value
   const satz = props.daten.saetze[i]
   if (satz.richtig.every((w, j) => fuell.value[i][j] === w)) { sAusgang.value[i] = 'richtig'; weiterSatz(1100); return }
@@ -50,7 +46,7 @@ function pruefenSatz() {
   wackeln.value = i
   zeiten.push(window.setTimeout(() => { wackeln.value = -1 }, 500))
   if (sVersuch.value >= 2) { fuell.value[i] = [...satz.richtig]; sAusgang.value[i] = 'loesung'; sTipp.value = satz.tipp; weiterSatz(2800); return }
-  zeiten.push(window.setTimeout(() => { if (sAusgang.value[i] === 'offen') fuell.value[i] = [] }, 600))
+  zeiten.push(window.setTimeout(() => { if (sAusgang.value[i] === 'offen') fuell.value[i] = leereLuecken(i) }, 600))
   sTipp.value = satz.tipp
 }
 function weiterSatz(ms: number) {
@@ -124,7 +120,8 @@ function richtigEinsetzen() {
   if (rede.value < 2) { rede.value = 2; return }
   if (!saetzeFertig.value) {
     const satz = props.daten.saetze[sNr.value]
-    for (const w of satz.richtig.slice(fuell.value[sNr.value].length)) wortSetzen(w)
+    fuell.value[sNr.value] = [...satz.richtig]
+    sTipp.value = ''
     return
   }
   if (frage.value) { eingabe.value = String(frage.value.richtig); qTipp.value = '' }
@@ -150,10 +147,10 @@ defineExpose({ richtigEinsetzen })
 
       <section v-for="(satz, i) in daten.saetze" v-show="i <= sNr" :key="i" class="ab__satz" :class="{ 'ab__satz--ok': sAusgang[i] === 'richtig', 'ab__satz--loesung': sAusgang[i] === 'loesung', 'ab__satz--aktiv': i === sNr, 'ab__satz--wackel': wackeln === i }">
         <p class="ab__text">
-          <template v-for="(teil, j) in satz.teile" :key="j">{{ teil }}<button v-if="j < satz.richtig.length" type="button" class="ab__luecke" :class="{ 'ab__luecke--voll': !!fuell[i][j], 'ab__luecke--naechste': i === sNr && fuell[i].length === j }" :disabled="i !== sNr || sAusgang[i] !== 'offen'" :aria-label="`Lücke ${j + 1}`" @click="lueckeLeeren(j)">{{ fuell[i][j] ?? '' }}</button></template>
+          <template v-for="(teil, j) in satz.teile" :key="j">{{ teil }}<template v-if="j < satz.richtig.length"><LueckenDropdown v-if="i === sNr && sAusgang[i] === 'offen'" :optionen="satz.optionen" :model-value="fuell[i][j] === '' ? null : satz.optionen.indexOf(fuell[i][j])" :beschriftung="`Lücke ${j + 1}`" :class="{ 'ab__wackel': wackeln === i }" @update:model-value="(k: number) => setzen(j, satz.optionen[k])" /><b v-else class="ab__wort-fest">{{ fuell[i][j] }}</b></template></template>
         </p>
-        <div v-if="i === sNr && sAusgang[i] === 'offen'" class="ab__woerter" role="group" aria-label="Wörter zur Auswahl">
-          <button v-for="w in satz.optionen" :key="w" type="button" class="ab__wort" @click="wortSetzen(w)">{{ w }}</button>
+        <div v-if="i === sNr && sAusgang[i] === 'offen'" class="ab__knoepfe">
+          <button type="button" class="ab__pruefen" :disabled="!kannPruefen" @click="pruefenSatz">Prüfen</button>
           <button type="button" class="ab__hinweisknopf" :disabled="sHinweis" @click="hinweisSatz">Hinweis</button>
         </div>
         <p v-if="i === sNr && sHinweis && sAusgang[i] === 'offen'" class="ab__hinweis">{{ satz.hinweis }}</p>
@@ -198,14 +195,6 @@ defineExpose({ richtigEinsetzen })
 .ab__satz--loesung { border-color: var(--aufg-falsch-rand); }
 .ab__satz--wackel { animation: ab-wackeln 0.45s ease-in-out; }
 .ab__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 2; }
-.ab__luecke { display: inline-block; vertical-align: baseline; min-width: 96px; height: 40px; margin: 0 4px; padding: 0 10px; box-sizing: border-box; border: 0; border-bottom: 3px solid var(--aufg-gold-rand); border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--aufg-gold-1) 10%, transparent); color: var(--aufg-gold-text); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; line-height: 36px; text-align: center; }
-.ab__luecke--naechste { border-bottom-color: var(--aufg-gold-1); animation: ab-blink 1.2s ease-in-out infinite; }
-.ab__luecke--voll { background: color-mix(in srgb, var(--aufg-antwort-a-1) 25%, transparent); animation: none; }
-.ab__luecke:disabled { cursor: default; }
-.ab__satz--ok .ab__luecke--voll { background: color-mix(in srgb, var(--aufg-richtig) 25%, transparent); border-bottom-color: var(--aufg-richtig); }
-.ab__woerter { display: flex; flex-wrap: wrap; gap: 10px; }
-.ab__wort { height: 50px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: border-color 0.2s, transform 0.2s; }
-.ab__wort:hover { border-color: var(--aufg-gold-1); transform: translateY(-2px); }
 .ab__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .ab__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .ab__hinweisknopf { height: 50px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
@@ -228,9 +217,10 @@ defineExpose({ richtigEinsetzen })
 @keyframes ab-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
   .ab__zeile, .ab__schluss, .ab__text { font-size: 18px; }
-  .ab__luecke { min-width: 80px; font-size: 18px; }
-  .ab__wort { font-size: 17px; padding: 0 14px; }
   .ab__zahl { width: 100px; font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .ab__zeile, .ab__kasten, .ab__tipp, .ab__schluss, .ab__frage, .ab__satz, .ab__luecke--naechste, .ab__zahl--falsch { animation: none; } }
+.ab__wort-fest { color: var(--aufg-gold-text); }
+.ab__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
+.ab__wackel { animation: ab-wackeln 0.45s ease-in-out; }
 </style>

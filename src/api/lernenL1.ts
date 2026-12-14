@@ -990,7 +990,7 @@ export function station9Abschluss(kind: string, samen: number, niveau: 'leicht' 
     s, k,
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
     rede: 'Du hast viel über Reihen gelernt. Jetzt hältst du es in ein paar Sätzen fest.',
-    auftrag: 'Tippe die passenden Wörter an. Sie füllen die Lücken von links nach rechts. Mit einem Tipp auf eine Lücke leerst du sie.',
+    auftrag: 'Wähle in jeder Lücke das passende Wort. Dann tippe auf «Prüfen».',
     saetze, fragen,
     lob: 'Merke dir: Frage zuerst, was bleibt und was dazukommt. Dann kannst du jede Figur der Reihe berechnen.',
   }

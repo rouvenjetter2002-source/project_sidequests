@@ -4,8 +4,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 
-const props = defineProps<{ lernziel?: string }>()
-const anzahl = computed(() => (props.lernziel === 'tv-3-2' ? 4 : 3))
+const props = defineProps<{ lernziel?: string; niveau?: string }>()
+const anzahl = computed(() => (props.lernziel === 'tv-3-2' || (props.lernziel === 'tv-1-1' && (props.niveau === 'mittel' || props.niveau === 'schwer')) ? 4 : 3))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {
@@ -28,7 +28,7 @@ async function drucken() {
 <template>
   <div class="zbw">
     <button type="button" class="zb__pfeil zb__pfeil--links zb__keindruck" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
-    <ZusammenfassungInhalt class="zbw__inhalt" :lernziel="lernziel" :aktiv="aktiv" />
+    <ZusammenfassungInhalt class="zbw__inhalt" :lernziel="lernziel" :niveau="niveau" :aktiv="aktiv" />
     <button type="button" class="zb__pfeil zb__pfeil--rechts zb__keindruck" :disabled="aktiv === anzahl - 1" aria-label="Nächster Teil" @click="blaettern(1)">→</button>
     <nav class="zb__nav zb__keindruck" aria-label="Zusammenfassung durchblättern">
       <span class="zb__punkte" aria-hidden="true"><i v-for="k in anzahl" :key="k" :class="{ 'zb__punkt--jetzt': k - 1 === aktiv }" /></span>
@@ -37,7 +37,7 @@ async function drucken() {
   </div>
   <!-- Druckfassung: liegt direkt im body, ist am Bildschirm unsichtbar und beim Drucken das Einzige, was man sieht -->
   <Teleport v-if="druckt" to="body">
-    <div class="zb-druck" aria-hidden="true"><ZusammenfassungInhalt :lernziel="lernziel" :aktiv="-1" /></div>
+    <div class="zb-druck" aria-hidden="true"><ZusammenfassungInhalt :lernziel="lernziel" :niveau="niveau" :aktiv="-1" /></div>
   </Teleport>
 </template>
 
