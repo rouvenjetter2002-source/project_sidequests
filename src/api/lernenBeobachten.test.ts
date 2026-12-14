@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, REGLER_MAX } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -237,6 +237,41 @@ describe('Station 6 «Wer hat den Fehler gemacht?»', () => {
         gesehen.add(b.werte.join(','))
       }
       expect(gesehen.size).toBeGreaterThanOrEqual(40)
+    })
+  }
+})
+
+describe('Station 7 «Rückwärts denken»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: Figurnummern und Rechenweg stimmen, Aufgaben wechseln`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station7Rueckwaerts(`kind${k % 9}`, 1 + k * 29, niveau)
+        const A = (m: number) => b.s + b.k * m
+        const zahlen = (x: string) => (x.match(/\d+/g) ?? []).map(Number)
+        expect(b.anzahl).toBe(A(b.n))
+        expect(b.fragen[0].richtig).toBe(b.n)
+        expect(zahlen(b.fragen[0].text)[0]).toBe(b.anzahl)
+        expect(b.fragen[1].richtig).toBe(b.anzahl - b.s)
+        expect(b.fragen[2].richtig).toBe((b.anzahl - b.s) / b.k)
+        expect(Number.isInteger(b.fragen[2].richtig)).toBe(true)
+        expect(b.fragen).toHaveLength(niveau === 'leicht' ? 3 : niveau === 'mittel' ? 4 : 5)
+        if (niveau !== 'leicht') {
+          const q = b.fragen[3]
+          expect(zahlen(q.text)[0]).toBe(A(q.richtig))
+          expect(q.richtig).not.toBe(b.n)
+        }
+        if (niveau === 'schwer') {
+          const q = b.fragen[4]
+          const Z = zahlen(q.text)[0]
+          expect((Z - b.s) % b.k).not.toBe(0)
+          expect(q.optionen![q.richtig]).toMatch(/^Nein/)
+          expect(new Set(q.optionen).size).toBe(4)
+        }
+        for (const f of b.fragen) if (f.art === 'zahl') expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
+        gesehen.add(`${b.s}-${b.k}-${b.n}`)
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(10)
     })
   }
 })

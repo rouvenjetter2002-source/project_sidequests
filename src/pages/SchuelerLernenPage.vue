@@ -8,6 +8,7 @@ import { kontrolleL1Leicht, lektion1Niveau, vorschauSchritt1, type KontrollAufga
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
+import RueckwaertsStation from '../components/schueler/RueckwaertsStation.vue'
 import FehlerStation from '../components/schueler/FehlerStation.vue'
 import VorhersageStation from '../components/schueler/VorhersageStation.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
@@ -199,7 +200,8 @@ function naechste() {
 const hoechsteStation = computed(() => {
   const l = schritte.value[schrittNr.value]?.stationen ?? []
   const erste = l.findIndex((s) => !stationFertig(s))
-  return erste < 0 ? l.length - 1 : erste
+  /* In der Vorschau der Lehrperson sind alle Stationen frei wählbar */
+  return vorschau.value || erste < 0 ? l.length - 1 : erste
 })
 function gehZuStation(i: number) {
   if (i === stationNr.value || i < 0 || i > hoechsteStation.value) return
@@ -334,18 +336,19 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
-        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche" :key="`t${key}`" class="lek__aufgabe">
+        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <ZuwachsStation v-else-if="station.zuwachs" ref="aufgabeRef" :daten="station.zuwachs" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <VorhersageStation v-else-if="station.vorhersage" ref="aufgabeRef" :daten="station.vorhersage" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <FehlerStation v-else-if="station.fehlersuche" ref="aufgabeRef" :daten="station.fehlersuche" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <RueckwaertsStation v-else-if="station.rueckwaerts" ref="aufgabeRef" :daten="station.rueckwaerts" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="rueck" class="lek__rueck" :class="rueck.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <b>{{ rueck.ok ? 'Geschafft!' : 'Fast.' }}</b>
             <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
-            <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
+            <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
             <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
           </div>
         </div>

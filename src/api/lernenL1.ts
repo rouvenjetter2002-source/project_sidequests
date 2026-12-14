@@ -22,6 +22,7 @@ export interface Station {
   zuwachs?: Zuwachs
   vorhersage?: Vorhersage
   fehlersuche?: Fehlersuche
+  rueckwaerts?: Rueckwaerts
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -100,6 +101,19 @@ export interface Fehlersuche {
   tippLoesung: string
   /** «zahl»: Zahl eintippen. «wahl»: eine Antwort wählen (richtig = Nummer der richtigen Antwort, antwort = Nummer der gewählten) */
   fragen: { art: 'zahl' | 'wahl'; text: string; etikett?: string; richtig: number; optionen?: string[]; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
+  lob: string
+}
+export interface Rueckwaerts {
+  s: number
+  k: number
+  /** Figur, deren Nummer zuerst gesucht wird, und ihre Plättchenzahl */
+  n: number
+  anzahl: number
+  bildText: string
+  rede: string
+  auftrag: string
+  /** Nummer der Frage, ab der das Bild «Startstück + Gruppen» erscheint (nach der ersten Antwort) */
+  fragen: { art: 'zahl' | 'wahl'; text: string; etikett?: string; richtig: number; optionen?: string[]; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; effekt?: 'abziehen' | 'gruppen' }[]
   lob: string
 }
 export interface Schritt {
@@ -749,6 +763,75 @@ export function station6Fehler(kind: string, samen: number, niveau: 'leicht' | '
   }
 }
 
+/* ---------- Station 7: Rückwärts denken (aus der Plättchenzahl die Figurnummer finden) ---------- */
+export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Rueckwaerts {
+  const r = zufall(hash(`${kind}|rueckwaerts-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi, nLo, nHi] = niveau === 'leicht' ? [1, 3, 2, 5, 5, 9] : niveau === 'mittel' ? [1, 6, 3, 7, 8, 14] : [2, 8, 4, 8, 10, 20]
+  const s = r.int(sLo, sHi)
+  const k = r.int(kLo, kHi)
+  const n = r.int(nLo, nHi)
+  const A = (m: number) => s + k * m
+  const X = A(n)
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const hinweiseSuche = (x: number) => [
+    'Wie viele Plättchen gehören zum Startstück, und wie viele bleiben für die Gruppen?',
+    'Ziehe zuerst das Startstück ab. Teile den Rest dann durch die Plättchen pro Gruppe.',
+    `Rechne zuerst ${x} − ${s}.`,
+  ]
+  const suche = (m: number, text: string): Rueckwaerts['fragen'][number] => ({
+    art: 'zahl', text, etikett: 'Figur:', richtig: m,
+    fehler: sauber([
+      { antwort: String(A(m) - s), text: 'Das sind die Plättchen ohne das Startstück. Sie sind noch nicht in Gruppen aufgeteilt.' },
+      { antwort: String(Math.round(A(m) / k)), text: 'Das Startstück gehört nicht zu den Gruppen. Ziehe es zuerst ab.' },
+      { antwort: String(m + 1), text: 'Probiere es aus: Wie viele Plättchen hat diese Figur?' },
+      { antwort: String(m - 1), text: 'Probiere es aus: Wie viele Plättchen hat diese Figur?' },
+    ], m),
+    tipp: 'Ziehe zuerst das Startstück ab. Dann teilst du den Rest in gleich grosse Gruppen.', hinweise: hinweiseSuche(A(m)),
+  })
+  const fragen: Rueckwaerts['fragen'] = [
+    suche(n, `Eine Figur hat ${X} Plättchen. Welche Figur ist das?`),
+    {
+      art: 'zahl', text: `So geht der Rechenweg. Zuerst das Startstück abziehen: ${X} − ${s} = ?`, etikett: 'Rest:', richtig: X - s,
+      fehler: sauber([{ antwort: String(X + s), text: 'Das Startstück musst du abziehen, nicht dazuzählen.' }], X - s),
+      tipp: `Das Startstück hat ${s} Plättchen. Ziehe sie von ${X} ab.`, hinweise: [`Rechne ${X} − ${s}.`], effekt: 'abziehen',
+    },
+    {
+      art: 'zahl', text: `Der Rest besteht aus Gruppen mit je ${k} Plättchen. Wie viele Gruppen sind es? ${X - s} : ${k} = ?`, etikett: 'Gruppen:', richtig: n,
+      fehler: sauber([{ antwort: String(X - s - k), text: 'Du musst teilen, nicht abziehen.' }, { antwort: String(k), text: 'Das ist die Grösse einer Gruppe. Gesucht ist die Zahl der Gruppen.' }], n),
+      tipp: `Wie oft passen ${k} Plättchen in ${X - s}?`, hinweise: [`Wie oft passt ${k} in ${X - s}?`], effekt: 'gruppen',
+    },
+  ]
+  let lob = 'Rückwärts rechnest du so: Plättchen − Startstück, dann geteilt durch die Plättchen pro Gruppe. Das Ergebnis ist die Figurnummer.'
+  if (niveau !== 'leicht') {
+    let n2 = r.int(nLo, nHi)
+    if (n2 === n) n2 = n + 1
+    fragen.push(suche(n2, `Eine andere Figur hat ${A(n2)} Plättchen. Welche Figur ist das?`))
+  }
+  if (niveau === 'schwer') {
+    const j = r.int(1, k - 1)
+    const Z = X + j
+    const opt = r.mischen([
+      { t: `Nein. ${Z} liegt zwischen Figur ${n} (${A(n)} Plättchen) und Figur ${n + 1} (${A(n + 1)} Plättchen).`, ok: true, w: '' },
+      { t: `Ja, das ist Figur ${n}.`, ok: false, w: `Figur ${n} hat ${A(n)} Plättchen, nicht ${Z}.` },
+      { t: `Ja, das ist Figur ${n + 1}.`, ok: false, w: `Figur ${n + 1} hat ${A(n + 1)} Plättchen, nicht ${Z}.` },
+      { t: `Ja. Jede Zahl, die grösser als das Startstück ist, gehört zu einer Figur.`, ok: false, w: `Die Plättchenzahlen springen immer um ${k}. Nicht jede Zahl kommt vor.` },
+    ])
+    fragen.push({
+      art: 'wahl', text: `Gibt es eine Figur mit ${Z} Plättchen?`, richtig: opt.findIndex((o) => o.ok), optionen: opt.map((o) => o.t),
+      fehler: opt.map((o, i) => ({ antwort: String(i), text: o.w })).filter((_, i) => !opt[i].ok),
+      tipp: `Ziehe ${s} ab und teile durch ${k}. Geht es genau auf?`, hinweise: ['Eine Figur hat immer ganze Gruppen. Bleibt beim Teilen ein Rest?'],
+    })
+    lob += ' Geht die Rechnung nicht auf, gibt es keine solche Figur.'
+  }
+  return {
+    s, k, n, anzahl: X,
+    bildText: 'Figur 1 bis Figur 3 aus Plättchen',
+    rede: 'Bisher war die Figur bekannt und du hast die Plättchen gesucht. Jetzt ist es umgekehrt: Die Plättchen sind bekannt, und du suchst die Figur.',
+    auftrag: 'Die Figuren oben zeigen die Reihe. Beantworte die Fragen unten.',
+    fragen, lob,
+  }
+}
+
 /** Zufallszahlen pro Station: Mit einer neuen Zahl wird die Aufgabe dieser Station neu gewürfelt */
 export type Seeds = Record<string, number>
 type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
@@ -765,6 +848,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b4', titel: 'Was bleibt gleich?', lernziel: 'tv-1-1', zuwachs: station4Fest(kind, seeds.b4 ?? 1, niveau) },
     { id: 'b5', titel: 'Vorhersagen und prüfen', lernziel: 'tv-1-1', vorhersage: station5Vorhersage(kind, seeds.b5 ?? 1, niveau) },
     { id: 'b6', titel: 'Wer hat den Fehler gemacht?', lernziel: 'tv-1-1', fehlersuche: station6Fehler(kind, seeds.b6 ?? 1, niveau) },
+    { id: 'b7', titel: 'Rückwärts denken', lernziel: 'tv-1-1', rueckwaerts: station7Rueckwaerts(kind, seeds.b7 ?? 1, niveau) },
   ]
 }
 
