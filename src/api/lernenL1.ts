@@ -24,6 +24,7 @@ export interface Station {
   fehlersuche?: Fehlersuche
   rueckwaerts?: Rueckwaerts
   eigene?: EigeneReihe
+  abschluss?: Abschluss
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -131,6 +132,17 @@ export interface EigeneReihe {
   sollAnzahl: number[]
   fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[] }[]
   offen: { text: string; muster: string; vergleich: string }
+  lob: string
+}
+export interface Abschluss {
+  s: number
+  k: number
+  bildText: string
+  rede: string
+  auftrag: string
+  /** Lückensätze: «teile» enthält eine Lücke mehr als Wörter dazwischen (Teile umschliessen die Lücken); «richtig» sind die Wörter der Lücken in Reihenfolge */
+  saetze: { teile: string[]; richtig: string[]; optionen: string[]; tipp: string; hinweis: string }[]
+  fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[] }[]
   lob: string
 }
 export interface Schritt {
@@ -899,7 +911,7 @@ export function station8Eigene(kind: string, samen: number, niveau: 'leicht' | '
     s, k, spalten: 7, zeilen: 5,
     bildText: 'Drei leere Felder für Figur 1, 2 und 3',
     rede: `Jetzt bist du dran. Du baust eine eigene Reihe. Sie beginnt mit einem Startstück von ${s} Plättchen. Bei jeder neuen Figur kommen ${k} Plättchen dazu.`,
-    auftrag: 'Lege Figur 1, Figur 2 und Figur 3. Tippe auf ein Feld, um ein Plättchen hinzulegen oder wegzunehmen.',
+    auftrag: 'Lege Figur 1, Figur 2 und Figur 3. Tippe auf ein Feld oder ziehe über mehrere Felder, um Plättchen zu legen. Auf belegten Feldern nimmst du sie so wieder weg.',
     legenHinweise: ['Welche Plättchen hat Figur 1? Denke an das Startstück und die erste Gruppe.', `Bei jeder neuen Figur kommt eine Gruppe mit ${k} Plättchen dazu.`],
     sollAnzahl: [1, 2, 3].map((f) => A(f)),
     fragen,
@@ -909,6 +921,57 @@ export function station8Eigene(kind: string, samen: number, niveau: 'leicht' | '
       vergleich: 'Vergleiche mit deinem Satz. Wichtig ist: Du nennst das Startstück und sagst, wie oft der Zuwachs dazukommt.',
     },
     lob,
+  }
+}
+
+/* ---------- Station 9: Das hast du gelernt (Lückensätze zum Zusammenfassen, danach eine Rechnung) ---------- */
+export function station9Abschluss(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Abschluss {
+  const r = zufall(hash(`${kind}|abschluss-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi, mLo, mHi] = niveau === 'leicht' ? [1, 3, 2, 5, 8, 10] : niveau === 'mittel' ? [1, 5, 3, 6, 11, 15] : [2, 6, 4, 7, 14, 22]
+  const s = r.int(sLo, sHi)
+  const k = r.int(kLo, kHi)
+  const m = r.int(mLo, mHi)
+  const A = (x: number) => s + k * x
+  const mische = (l: string[]) => r.mischen(l)
+  const saetze: Abschluss['saetze'] = [
+    { teile: ['Bei jeder Reihe frage ich zuerst: Was ', '? Was kommt ', '?'], richtig: ['bleibt', 'dazu'], optionen: mische(['bleibt', 'dazu', 'verschwindet', 'wird kleiner']), tipp: 'Das Startstück liegt in jeder Figur gleich. Der Zuwachs kommt bei jeder neuen Figur dazu.', hinweis: 'Denke an das Startstück und an den Zuwachs.' },
+    { teile: ['Das ', ' liegt in jeder Figur gleich. Der ', ' kommt bei jeder neuen Figur dazu.'], richtig: ['Startstück', 'Zuwachs'], optionen: mische(['Startstück', 'Zuwachs', 'Ergebnis', 'Muster']), tipp: 'Was bleibt, ist das Startstück. Was bei jeder Figur dazukommt, heisst Zuwachs.', hinweis: 'Eines bleibt gleich, das andere wächst.' },
+    { teile: ['Ich zähle den Zuwachs so oft dazu, wie die ', ' angibt.'], richtig: ['Figurnummer'], optionen: mische(['Figurnummer', 'Plättchenzahl', 'Gruppengrösse', 'Startzahl']), tipp: 'Bei Figur 5 kommt der Zuwachs fünfmal dazu.', hinweis: 'Wie oft ist der Zuwachs bei Figur 5 dazugekommen?' },
+  ]
+  if (niveau !== 'leicht') {
+    saetze.push({ teile: ['Rückwärts ziehe ich zuerst das ', ' ab. Dann teile ich durch den ', '.'], richtig: ['Startstück', 'Zuwachs'], optionen: mische(['Startstück', 'Zuwachs', 'Figurnummer', 'Ergebnis']), tipp: 'Zuerst bleibt nur der Teil übrig, der aus Gruppen besteht. Dann zählst du die Gruppen.', hinweis: 'Die Gruppen bestehen nur aus dem Zuwachs.' })
+  }
+  if (niveau === 'schwer') {
+    saetze.push({ teile: ['Eine Plättchenzahl gehört nur dann zu einer Figur, wenn beim Teilen ', ' bleibt.'], richtig: ['kein Rest'], optionen: mische(['kein Rest', 'ein Rest', 'die Figurnummer', 'das Startstück']), tipp: 'Eine Figur besteht aus ganzen Gruppen.', hinweis: 'Was passiert beim Teilen, wenn die Gruppen genau aufgehen?' })
+  }
+  const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
+  const fragen: Abschluss['fragen'] = [{
+    text: `Eine Reihe beginnt mit einem Startstück von ${s} Plättchen. Bei jeder Figur kommen ${k} Plättchen dazu. Wie viele Plättchen hat Figur ${m}?`, etikett: 'Plättchen:', richtig: A(m),
+    fehler: sauber([
+      { antwort: String(k * m), text: 'Das Startstück fehlt noch.' },
+      { antwort: String(A(m - 1)), text: `Das sind die Plättchen von Figur ${m - 1}.` },
+      { antwort: String(s + m), text: `Bei jeder Figur kommen ${k} Plättchen dazu, nicht 1.` },
+    ], A(m)),
+    tipp: `Rechne das Startstück plus ${m} Gruppen mit je ${k} Plättchen.`, hinweise: [`Aus wie vielen Gruppen besteht Figur ${m}?`, `Rechne zuerst ${m} ⋅ ${k}.`],
+  }]
+  if (niveau === 'schwer') {
+    const n2 = r.int(8, 16)
+    fragen.push({
+      text: `Eine Figur dieser Reihe hat ${A(n2)} Plättchen. Welche Figur ist das?`, etikett: 'Figur:', richtig: n2,
+      fehler: sauber([
+        { antwort: String(A(n2) - s), text: 'Das sind die Plättchen ohne das Startstück. Sie sind noch nicht in Gruppen aufgeteilt.' },
+        { antwort: String(Math.round(A(n2) / k)), text: 'Das Startstück gehört nicht zu den Gruppen. Ziehe es zuerst ab.' },
+      ], n2),
+      tipp: 'Ziehe zuerst das Startstück ab. Dann teilst du den Rest in Gruppen.', hinweise: ['Wie viele Plättchen bleiben für die Gruppen?'],
+    })
+  }
+  return {
+    s, k,
+    bildText: 'Figur 1 bis Figur 3 aus Plättchen',
+    rede: 'Du hast viel über Reihen gelernt. Jetzt hältst du es in ein paar Sätzen fest.',
+    auftrag: 'Tippe die passenden Wörter an. Sie füllen die Lücken von links nach rechts. Mit einem Tipp auf eine Lücke leerst du sie.',
+    saetze, fragen,
+    lob: 'Merke dir: Frage zuerst, was bleibt und was dazukommt. Dann kannst du jede Figur der Reihe berechnen.',
   }
 }
 
@@ -930,6 +993,7 @@ function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] 
     { id: 'b6', titel: 'Wer hat den Fehler gemacht?', lernziel: 'tv-1-1', fehlersuche: station6Fehler(kind, seeds.b6 ?? 1, niveau) },
     { id: 'b7', titel: 'Rückwärts denken', lernziel: 'tv-1-1', rueckwaerts: station7Rueckwaerts(kind, seeds.b7 ?? 1, niveau) },
     { id: 'b8', titel: 'Deine eigene Reihe', lernziel: 'tv-1-1', eigene: station8Eigene(kind, seeds.b8 ?? 1, niveau) },
+    { id: 'b9', titel: 'Das hast du gelernt', lernziel: 'tv-1-1', abschluss: station9Abschluss(kind, seeds.b9 ?? 1, niveau) },
   ]
 }
 

@@ -66,7 +66,7 @@ async function verlaufZuruecksetzen() {
       </article>
 
       <article v-for="n in (['leicht', 'mittel', 'schwer'] as const)" :key="n" class="kachel">
-        <h2 class="kachel__titel">Lektion 1, Station 1 bis 8 ({{ n }})</h2>
+        <h2 class="kachel__titel">Lektion 1, Station 1 bis 9 ({{ n }})</h2>
         <p class="kachel__text">Die Stationen «Was verändert sich?», «Die nächste Figur bauen» und «Was kommt dazu?» im Niveau «{{ n }}». Bei jedem Öffnen kommen neue Aufgaben.</p>
         <AppButton text="Öffnen" variante="primaer" @click="oeffneVorschau(n)" />
       </article>

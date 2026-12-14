@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, REGLER_MAX } from './lernenL1'
+import { station1Beobachten, station1Schwerer, station2Bauen, station3Zuwachs, station4Fest, station5Vorhersage, station6Fehler, station7Rueckwaerts, station8Eigene, station9Abschluss, REGLER_MAX } from './lernenL1'
 import { hoelzchenAnzahl, hoelzchenPlaetze, hoelzchenZuwachs } from './hoelzchen'
 
 describe('Station «Genau hinschauen»', () => {
@@ -292,6 +292,34 @@ describe('Station 8 «Deine eigene Reihe»', () => {
         expect(b.fragen).toHaveLength(niveau === 'leicht' ? 1 : niveau === 'mittel' ? 2 : 3)
         if (niveau !== 'leicht') { const q = b.fragen[1]; expect(zahlen(q.text)[0]).toBe(A(q.richtig)); expect(q.richtig).not.toBe(m) }
         if (niveau === 'schwer') { const q = b.fragen[2]; const T = zahlen(q.text)[0]; expect(A(q.richtig)).toBeGreaterThan(T); expect(A(q.richtig - 1)).toBeLessThanOrEqual(T) }
+        for (const f of b.fragen) expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
+        gesehen.add(`${b.s}-${b.k}-${m}`)
+      }
+      expect(gesehen.size).toBeGreaterThanOrEqual(10)
+    })
+  }
+})
+
+describe('Station 9 «Das hast du gelernt»', () => {
+  for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+    it(`${niveau}: Lückensätze sind lösbar, Rechnungen stimmen, Aufgaben wechseln`, () => {
+      const gesehen = new Set<string>()
+      for (let k = 0; k < 200; k++) {
+        const b = station9Abschluss(`kind${k % 9}`, 1 + k * 37, niveau)
+        const A = (m: number) => b.s + b.k * m
+        expect(b.saetze).toHaveLength(niveau === 'leicht' ? 3 : niveau === 'mittel' ? 4 : 5)
+        for (const s of b.saetze) {
+          expect(s.teile).toHaveLength(s.richtig.length + 1)
+          expect(new Set(s.optionen).size).toBe(s.optionen.length)
+          expect(s.optionen.length).toBeGreaterThanOrEqual(4)
+          s.richtig.forEach((w) => expect(s.optionen).toContain(w))
+        }
+        const zahlen = (x: string) => (x.match(/\d+/g) ?? []).map(Number)
+        const q = b.fragen[0]
+        const [s0, k0, m] = zahlen(q.text)
+        expect([s0, k0]).toEqual([b.s, b.k])
+        expect(q.richtig).toBe(A(m))
+        if (niveau === 'schwer') { const q2 = b.fragen[1]; expect(zahlen(q2.text)[0]).toBe(A(q2.richtig)) }
         for (const f of b.fragen) expect(f.fehler.every((e) => e.antwort !== String(f.richtig))).toBe(true)
         gesehen.add(`${b.s}-${b.k}-${m}`)
       }

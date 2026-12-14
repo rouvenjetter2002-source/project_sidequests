@@ -22,12 +22,37 @@ const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 
 const anzahl = (f: number) => gelegt.value[f].filter(Boolean).length
-function umschalten(f: number, i: number) {
-  if (legen.value !== 'offen' || rede.value < 2) return
-  gelegt.value[f][i] = !gelegt.value[f][i]
+/* Legen und Wegnehmen wie bei den Hölzchen: Mit gedrückter Maustaste (oder dem Finger) über mehrere Felder ziehen.
+   Der erste Druck bestimmt, ob gelegt oder weggenommen wird. */
+const zieht = ref<{ f: number; wert: boolean } | null>(null)
+function setzen(f: number, i: number, wert: boolean) {
+  if (legen.value !== 'offen' || rede.value < 2 || gelegt.value[f][i] === wert) return
+  gelegt.value[f][i] = wert
   tipp.value = ''
   falschFig.value = []
 }
+function startZiehen(f: number, i: number, e: PointerEvent) {
+  if (legen.value !== 'offen' || rede.value < 2) return
+  e.preventDefault()
+  zieht.value = { f, wert: !gelegt.value[f][i] }
+  setzen(f, i, zieht.value.wert)
+}
+function ziehen(e: PointerEvent) {
+  if (!zieht.value) return
+  const el = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null
+  const f = el?.dataset.fig
+  const i = el?.dataset.feld
+  if (f === undefined || i === undefined || Number(f) !== zieht.value.f) return
+  setzen(zieht.value.f, Number(i), zieht.value.wert)
+}
+function endeZiehen() { zieht.value = null }
+/** Tastatur: Leertaste oder Enter schaltet ein Feld um */
+function tastatur(f: number, i: number, e: MouseEvent) {
+  if (e.detail !== 0) return
+  setzen(f, i, !gelegt.value[f][i])
+}
+if (typeof window !== 'undefined') window.addEventListener('pointerup', endeZiehen)
+onBeforeUnmount(() => window.removeEventListener('pointerup', endeZiehen))
 function hinweis() {
   if (hinweisNr.value < props.daten.legenHinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
 }
@@ -166,8 +191,8 @@ defineExpose({ richtigEinsetzen })
         <div class="er__felder">
           <div v-for="f in [0, 1, 2]" :key="f" class="er__feld" :class="{ 'er__feld--falsch': falschFig.includes(f) }">
             <div class="er__name">Figur {{ f + 1 }}</div>
-            <div class="er__raster" :style="{ gridTemplateColumns: `repeat(${daten.spalten}, 1fr)` }">
-              <button v-for="(an, i) in gelegt[f]" :key="i" type="button" class="er__zelle" :class="{ 'er__zelle--an': an }" :disabled="legen !== 'offen'" :aria-label="`Feld ${i + 1} von Figur ${f + 1}, ${an ? 'belegt' : 'leer'}`" :aria-pressed="an" @click="umschalten(f, i)" />
+            <div class="er__raster" :style="{ gridTemplateColumns: `repeat(${daten.spalten}, 1fr)` }" @pointermove="ziehen" @pointercancel="endeZiehen">
+              <button v-for="(an, i) in gelegt[f]" :key="i" type="button" class="er__zelle" :class="{ 'er__zelle--an': an }" :data-fig="f" :data-feld="i" :disabled="legen !== 'offen'" :aria-label="`Feld ${i + 1} von Figur ${f + 1}, ${an ? 'belegt' : 'leer'}`" :aria-pressed="an" @pointerdown="startZiehen(f, i, $event)" @click="tastatur(f, i, $event)" />
             </div>
           </div>
         </div>
@@ -229,7 +254,7 @@ defineExpose({ richtigEinsetzen })
 .er__feld { flex: 1 1 220px; max-width: 270px; padding: 8px; border-radius: 12px; border: 2px solid transparent; }
 .er__feld--falsch { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
 .er__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 6px; }
-.er__raster { display: grid; gap: 3px; }
+.er__raster { display: grid; gap: 3px; touch-action: none; user-select: none; }
 .er__zelle { aspect-ratio: 1; min-height: 28px; padding: 0; border-radius: 50%; border: 2px dashed var(--aufg-gold-rand); background: transparent; cursor: pointer; transition: background 0.25s, transform 0.25s, border-style 0.25s; }
 .er__zelle:hover:not(:disabled) { border-color: var(--aufg-gold-1); }
 .er__zelle--an { background: var(--aufg-antwort-a-1); border: 2px solid var(--aufg-gold-rand); transform: scale(1.05); }
