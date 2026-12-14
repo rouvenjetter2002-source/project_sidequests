@@ -8,6 +8,7 @@ import { kindKey } from '../composables/angemeldetesKind'
 import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
+import { jetzt as sperreJetzt, pfadGesperrt, sperreFrischen } from '../composables/sperre'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
@@ -147,6 +148,14 @@ async function coinsFrischen() {
   }
 }
 let coinsTimer = 0
+let sperreTimer = 0
+/* Sperrt die Lehrperson «Sidequests» oder «Lernen», während ein Kind darin ist, geht es zurück zum Startbildschirm */
+async function sperrePruefen() {
+  if (document.hidden) return
+  await sperreFrischen(true)
+  sperreJetzt.value = Date.now()
+  if (pfadGesperrt(route.path)) void router.replace('/schueler')
+}
 
 /* «Aktivität»: alle 30 Sekunden ein Lebenszeichen, auch im Hintergrund (dann gilt man als «inaktiv») */
 let daTimer = 0
@@ -169,10 +178,13 @@ onMounted(() => {
   for (const e of EINGABEN) window.addEventListener(e, eingabe, { passive: true, capture: true })
   daTimer = window.setInterval(daMelden, 30_000)
   coinsTimer = window.setInterval(() => void coinsFrischen(), 5_000)
+  sperreTimer = window.setInterval(() => void sperrePruefen(), 15_000)
+  void sperrePruefen()
   document.addEventListener('visibilitychange', sichtbarWieder)
 })
 onBeforeUnmount(() => {
   window.clearInterval(coinsTimer)
+  window.clearInterval(sperreTimer)
   window.clearInterval(daTimer)
   for (const e of EINGABEN) window.removeEventListener(e, eingabe, { capture: true })
   coinsLive?.()

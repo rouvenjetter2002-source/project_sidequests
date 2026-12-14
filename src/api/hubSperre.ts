@@ -1,0 +1,79 @@
+/* Sperren pro Klasse: «Sidequests» und «Lernen» lassen sich einzeln sperren (für eine Zeit oder bis die Lehrperson wieder öffnet). */
+import { supabase } from './supabase'
+
+export type SperrBereich = 'sidequests' | 'lernen'
+export const SPERR_BEREICHE = ['sidequests', 'lernen'] as const satisfies readonly SperrBereich[]
+export const SPERR_NAME: Record<SperrBereich, string> = { sidequests: 'Sidequests', lernen: 'Lernen' }
+
+/** Offen, gesperrt bis zu einer Zeit, oder gesperrt bis die Lehrperson wieder öffnet */
+export interface Sperre {
+  gesperrt: boolean
+  /** ISO-Zeit; nur wichtig, wenn nicht «bis ich öffne» */
+  bis: string | null
+}
+export type SperrStand = Record<SperrBereich, Sperre>
+export const OFFEN: Sperre = { gesperrt: false, bis: null }
+export const ALLES_OFFEN: SperrStand = { sidequests: OFFEN, lernen: OFFEN }
+
+/** Gilt die Sperre jetzt? */
+export function sperreGilt(s: Sperre, jetzt: number = Date.now()): boolean {
+  if (s.gesperrt) return true
+  return s.bis !== null && new Date(s.bis).getTime() > jetzt
+}
+
+/** Text für Kinder: «Gesperrt bis 14:00 Uhr» (am selben Tag) oder «Gesperrt bis Do., 14.05., 14:00 Uhr» oder nur «Gesperrt» */
+export function sperreText(s: Sperre, jetzt: number = Date.now()): string {
+  if (s.gesperrt || !s.bis) return 'Gesperrt'
+  const bis = new Date(s.bis)
+  const zeit = bis.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })
+  const heute = new Date(jetzt)
+  if (bis.toDateString() === heute.toDateString()) return `Gesperrt bis ${zeit} Uhr`
+  const tag = bis.toLocaleDateString('de-CH', { weekday: 'short', day: '2-digit', month: '2-digit' })
+  return `Gesperrt bis ${tag}, ${zeit} Uhr`
+}
+
+interface KlassenZeile {
+  sidequests_gesperrt: boolean | null
+  sidequests_bis: string | null
+  lernen_gesperrt: boolean | null
+  lernen_bis: string | null
+}
+
+export async function hubSperreLaden(klasseId: string): Promise<SperrStand> {
+  const { data } = await supabase()
+    .from('klassen')
+    .select('sidequests_gesperrt, sidequests_bis, lernen_gesperrt, lernen_bis')
+    .eq('id', klasseId)
+    .maybeSingle()
+  const z = data as KlassenZeile | null
+  return {
+    sidequests: { gesperrt: z?.sidequests_gesperrt ?? false, bis: z?.sidequests_bis ?? null },
+    lernen: { gesperrt: z?.lernen_gesperrt ?? false, bis: z?.lernen_bis ?? null },
+  }
+}
+
+export async function hubSperreSpeichern(klasseId: string, bereich: SperrBereich, s: Sperre): Promise<void> {
+  const { error } = await supabase()
+    .from('klassen')
+    .update({ [`${bereich}_gesperrt`]: s.gesperrt, [`${bereich}_bis`]: s.gesperrt ? null : s.bis })
+    .eq('id', klasseId)
+  if (error) throw new Error('Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal.')
+}
+
+interface KindSperrZeile {
+  sidequests_zu: boolean
+  sidequests_bis: string | null
+  lernen_zu: boolean
+  lernen_bis: string | null
+}
+
+/** Der Stand für das angemeldete Kind. «zu» kommt von der Datenbank (mit deren Uhr); «bis» dient nur der Anzeige. */
+export async function kindSperreLaden(): Promise<SperrStand> {
+  const { data, error } = await supabase().rpc('hub_kind_sperre')
+  if (error) throw new Error('Der Stand konnte nicht geladen werden.')
+  const z = (Array.isArray(data) ? data[0] : data) as KindSperrZeile | undefined
+  if (!z) return ALLES_OFFEN
+  /* Eine Sperre ohne Zeit gilt als «bis ich öffne». Mit Zeit: bis dahin (die Datenbank hat schon geprüft, ob sie noch gilt). */
+  const aus = (zu: boolean, bis: string | null): Sperre => (zu ? (bis ? { gesperrt: false, bis } : { gesperrt: true, bis: null }) : OFFEN)
+  return { sidequests: aus(z.sidequests_zu, z.sidequests_bis), lernen: aus(z.lernen_zu, z.lernen_bis) }
+}

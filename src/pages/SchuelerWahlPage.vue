@@ -5,7 +5,8 @@
 */
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, type AktuellesFuerKind } from '../api'
+import { ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, type AktuellesFuerKind, type SperrBereich } from '../api'
+import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 
@@ -59,6 +60,14 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', gesehenPlanen)
 })
 
+/* Gesperrt von der Lehrperson? Dann ist die Kachel grau und lässt sich nicht öffnen. */
+void sperreFrischen(true)
+const zu = (b: SperrBereich) => sperreGilt(sperreStand.value[b], jetzt.value)
+const zuText = (b: SperrBereich) => sperreText(sperreStand.value[b], jetzt.value)
+function oeffnen(b: SperrBereich, ziel: string) {
+  if (!zu(b)) void router.push(ziel)
+}
+
 /* Lernen hat eine eigene Seite (Themen mit Lektionen) */
 const LERNEN_ZIEL = '/schueler/lernen'
 </script>
@@ -83,20 +92,20 @@ const LERNEN_ZIEL = '/schueler/lernen'
     </section>
 
     <div class="wahl">
-      <button type="button" class="kurs farbe-englisch" @click="router.push('/schueler/sidequests')">
+      <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
         <span class="kurs__innen"></span>
-        <span class="kurs__chip">Üben und spielen</span>
+        <span class="kurs__chip">{{ zu('sidequests') ? 'Gesperrt' : 'Üben und spielen' }}</span>
         <span class="kurs__mitte">
           <span class="kurs__name">Sidequests</span>
-          <span class="kurs__text">Sterne und Coins sammeln</span>
+          <span class="kurs__text">{{ zu('sidequests') ? zuText('sidequests') : 'Sterne und Coins sammeln' }}</span>
         </span>
       </button>
-      <button type="button" class="kurs farbe-tuerkis" @click="router.push(LERNEN_ZIEL)">
+      <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
         <span class="kurs__innen"></span>
-        <span class="kurs__chip">Neues verstehen</span>
+        <span class="kurs__chip">{{ zu('lernen') ? 'Gesperrt' : 'Neues verstehen' }}</span>
         <span class="kurs__mitte">
           <span class="kurs__name">Lernen</span>
-          <span class="kurs__text">Schritt für Schritt verstehen</span>
+          <span class="kurs__text">{{ zu('lernen') ? zuText('lernen') : 'Schritt für Schritt verstehen' }}</span>
         </span>
       </button>
     </div>
@@ -184,6 +193,15 @@ const LERNEN_ZIEL = '/schueler/lernen'
 .kurs:focus-visible {
   transform: translateY(-3px);
   filter: brightness(1.05);
+}
+
+.kurs--zu,
+.kurs--zu:hover,
+.kurs--zu:focus-visible {
+  filter: grayscale(1) brightness(0.55);
+  box-shadow: var(--kachel-schatten-aussen);
+  transform: none;
+  cursor: not-allowed;
 }
 
 .kurs__innen {

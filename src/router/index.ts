@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
 import { aktuelleLehrperson, aktuellesKind } from '../api'
+import { pfadGesperrt, sperreFrischen } from '../composables/sperre'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -189,4 +190,11 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   document.title = `${to.meta.titel} – Sidequests`
+})
+
+/* Gesperrte Bereiche («Sidequests» oder «Lernen», von der Lehrperson pro Klasse): das Kind landet auf dem Startbildschirm */
+router.beforeEach(async (to) => {
+  if (!to.path.startsWith('/schueler')) return true
+  await sperreFrischen()
+  return pfadGesperrt(to.path) ? '/schueler' : true
 })

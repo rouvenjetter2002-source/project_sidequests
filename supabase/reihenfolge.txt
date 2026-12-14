@@ -63,3 +63,4 @@
 20270113_hub_kind_seite.sql
 20270114_hub_schueler_ansicht.sql
 20270115_handy_einstellung.sql
+20270116_sperre_bereiche.sql
