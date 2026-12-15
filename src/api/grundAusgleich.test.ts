@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ausgleichsSchritte, grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
 import { api } from './index'
+import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
 import { ausgeblendetSetzen, dummyApi, ECHTES_KIND_ID, echtenThemaStandSetzen } from './dummy'
 import { lernzielVon } from './lernziele'
 import { rechnungStimmt } from './termEingabe'
@@ -126,13 +127,16 @@ describe('Sternrunden in Grundoperationen', () => {
     }
   })
 
-  it('holt für ein Level ohne Aufgaben keine alten Aufgaben aus einem tieferen Level', async () => {
+  it('holt bei einem ganz ausgeblendeten Level keine Aufgaben aus einem tieferen Level', async () => {
     echtenThemaStandSetzen('m1', 6, 0)
+    const ausgeblendet = new Set(grundStrategieVorlagen.flatMap(grundStrategien).map(a => a.id))
+    ausgeblendetSetzen(new Set(), ausgeblendet)
     try {
       const r = await dummyApi.startRunde(ECHTES_KIND_ID, 'mathe', 'm1')
       expect(r?.stufe).toBe(7)
       expect(r?.aufgaben).toHaveLength(0)
     } finally {
+      ausgeblendetSetzen(new Set(), new Set())
       echtenThemaStandSetzen('m1', 0, 0)
     }
   })

@@ -1,3 +1,4 @@
+import type { GrundStrategieSchritt } from './grundStrategien'
 import type { Rechenmaschine, Rechenwege } from './grundRueckwaerts'
 import type { Rechenstein } from './grundRechenweg'
 /* Datentypen der Plattform. Später kommen dieselben Daten aus Supabase. */
@@ -777,6 +778,7 @@ export interface GrundGeschichte {
 }
 
 export interface Erklaerung {
+  grundStrategieMitmach?: GrundStrategieSchritt[]
   grundMaschineMitmach?: Rechenmaschine
   grundWegeMitmach?: Rechenwege
   grundUmformungMitmach?: GrundUmformung
