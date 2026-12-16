@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Schritt 2, Stationen «Die Regel beschreiben»: Sätze mit Lücken (Auswahl oder Zahl) zu einer Reihe.
    Zwei Versuche pro Satz: 1. Fehler = Tipp (ohne Lösung), 2. Fehler = Lösung. */
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { Regel } from '../../api/lernenL1'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import HoelzchenReihe from './HoelzchenReihe.vue'
@@ -22,6 +22,8 @@ const versuch = ref(z('versuch', 0))
 const tipp = ref(z('tipp', ''))
 const hinweisNr = ref(z('hinweisNr', 0))
 const wackeln = ref(false)
+/** Nach einem Fehler: welche Lücken sind noch falsch (zeigt nur «hier stimmt es nicht», nie die Lösung) */
+const falsch = ref<boolean[]>([])
 const fertigGemeldet = ref(false)
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
@@ -34,6 +36,7 @@ const alleRichtig = () => ausgang.value.every((a) => a === 'richtig')
 function setzen(j: number, w: string) {
   if (fertig.value || ausgang.value[aNr.value] !== 'offen') return
   werte.value[aNr.value][j] = w
+  if (falsch.value[j]) falsch.value[j] = false
   tipp.value = ''
 }
 function zahlEingabe(j: number, e: Event) {
@@ -48,6 +51,7 @@ function pruefen() {
   if (!kannPruefen.value) return
   const a = aktuell.value
   const ok = a.luecken.every((l, j) => norm(werte.value[aNr.value][j]) === norm(l.richtig))
+  falsch.value = a.luecken.map((l, j) => norm(werte.value[aNr.value][j]) !== norm(l.richtig))
   if (ok) { ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
   versuch.value += 1
   wackeln.value = false
@@ -61,6 +65,7 @@ function weiter(ms: number) {
     versuch.value = 0
     tipp.value = ''
     hinweisNr.value = 0
+    falsch.value = []
     if (aNr.value >= n && !fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', alleRichtig(), hinweiseBenutzt.value) }
     else nextTick(() => document.querySelector<HTMLInputElement>('.rg__aktiv .rg__zahl')?.focus())
   }, ms))
@@ -81,6 +86,26 @@ function richtigEinsetzen() {
   tipp.value = ''
 }
 defineExpose({ richtigEinsetzen })
+
+/* ---------- Zahlen direkt in die Fragezeichen schreiben ---------- */
+/** Die Aufgabe, deren Lücken in der Zahlenreihe stehen (nur erste Reihe) */
+const bildAufgabe = props.daten.aufgaben.findIndex((a) => a.imBild)
+/** Welche Lücke gehört zu Zahl «zi» der Reihe? -1 = keine */
+const lueckeZuZahl = (zi: number) => (bildAufgabe >= 0 ? (props.daten.aufgaben[bildAufgabe].imBild ?? []).indexOf(zi) : -1)
+/** Die Zahl ist gerade zum Eintippen offen */
+const chipOffen = (zi: number) => lueckeZuZahl(zi) >= 0 && bildAufgabe === aNr.value && !fertig.value && ausgang.value[bildAufgabe] === 'offen'
+/** Was in der Zahl steht, wenn sie schon beantwortet ist */
+const chipWert = (zi: number) => (lueckeZuZahl(zi) >= 0 ? werte.value[bildAufgabe][lueckeZuZahl(zi)] : '')
+const chipBeantwortet = (zi: number) => lueckeZuZahl(zi) >= 0 && ausgang.value[bildAufgabe] !== 'offen'
+function chipEnter(zi: number) {
+  const felder = Array.from(document.querySelectorAll<HTMLInputElement>('.rg__chipzahl'))
+  const leer = felder.find((f) => f.value.trim() === '')
+  if (leer) leer.focus()
+  else pruefen()
+  void zi
+}
+const ersteZahlFokus = () => nextTick(() => document.querySelector<HTMLInputElement>('.rg__chipzahl')?.focus())
+if (bildAufgabe >= 0 && ausgang.value[bildAufgabe] === 'offen') watch(rede, (r) => { if (r >= 2) ersteZahlFokus() }, { immediate: true })
 
 const bild = props.daten.bild
 const platzBis = bild.art === 'plaettchen' ? bild.bis : 0
@@ -111,13 +136,19 @@ const dropdownIndex = (i: number, j: number) => {
         <div v-else class="rg__reihen">
           <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe">
             <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
-            <span v-for="(zahl, zi) in re.zahlen" :key="zi" class="rg__chip" :class="{ 'rg__chip--leer': zahl === null }"><small>Figur {{ zi + 1 }}</small><b>{{ zahl === null ? '?' : zahl }}</b></span>
+            <span v-for="(zahl, zi) in re.zahlen" :key="zi" class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
+              <small>Figur {{ zi + 1 }}</small>
+              <input v-if="ri === 0 && chipOffen(zi)" class="rg__chipzahl" :class="{ 'rg__zahl--falsch': wackeln && falsch[lueckeZuZahl(zi)] }" type="text" inputmode="numeric" autocomplete="off" placeholder="?" :aria-label="`Zahl bei Figur ${zi + 1}`" :value="wertText(bildAufgabe, lueckeZuZahl(zi))" @input="zahlEingabe(lueckeZuZahl(zi), $event)" @keydown.enter.prevent="chipEnter(zi)" />
+              <b v-else-if="ri === 0 && chipBeantwortet(zi)">{{ chipWert(zi) }}</b>
+              <b v-else>{{ zahl === null ? '?' : zahl }}</b>
+            </span>
           </div>
         </div>
       </section>
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="rg__satz" :class="{ 'rg__satz--aktiv rg__aktiv': i === aNr && !fertig, 'rg__satz--ok': ausgang[i] === 'richtig', 'rg__satz--loesung': ausgang[i] === 'loesung' }">
-        <p class="rg__text">
+        <p v-if="a.imBild" class="rg__text">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
+        <p v-else class="rg__text">
           <template v-for="(teil, j) in a.teile" :key="j">{{ teil }}<template v-if="j < a.luecken.length">
             <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
               <LueckenDropdown v-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'rg__wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
@@ -156,6 +187,13 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__chip { display: grid; justify-items: center; gap: 2px; min-width: 64px; padding: 8px 8px; border-radius: var(--radius); background: var(--aufg-karte); border: 1px solid var(--aufg-chip-rand); }
 .rg__chip small { font-size: 12px; color: var(--aufg-text-klein); }
 .rg__chip b { font-size: 24px; color: var(--aufg-frage-text); }
+.rg__chip--eingabe { border: 2px dashed var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); }
+.rg__chip--eingabe:focus-within { border-style: solid; border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.rg__chip.rg__chip--falsch { border-color: var(--aufg-falsch); border-style: solid; }
+.rg__chip--neu b { color: var(--aufg-gold-text); animation: rg-hinein 0.4s ease-out; }
+.rg__chipzahl { width: 56px; height: 34px; box-sizing: border-box; padding: 0; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-gold-text); background: transparent; border: 0; outline: none; }
+.rg__chipzahl::placeholder { color: var(--aufg-gold-text); opacity: 0.7; }
+@keyframes rg-hinein { from { transform: translateY(-14px) scale(1.3); opacity: 0; } to { transform: none; opacity: 1; } }
 .rg__chip--leer { border: 2px dashed var(--aufg-gold-rand); }
 .rg__chip--leer b { color: var(--aufg-gold-text); }
 .rg__satz { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: rg-rein 0.4s ease-out; }
@@ -184,7 +222,8 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__zahl { width: 72px; font-size: 22px; }
   .rg__chip { min-width: 52px; padding: 6px 4px; }
   .rg__chip b { font-size: 20px; }
+  .rg__chipzahl { width: 44px; font-size: 20px; }
   .rg__reihenname { min-width: 100%; text-align: center; }
 }
-@media (prefers-reduced-motion: reduce) { .rg__zeile, .rg__kasten, .rg__tipp, .rg__schluss, .rg__satz, .rg__zahl--falsch, .rg__wackel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rg__zeile, .rg__kasten, .rg__tipp, .rg__schluss, .rg__satz, .rg__zahl--falsch, .rg__wackel, .rg__chip--neu b { animation: none; } }
 </style>

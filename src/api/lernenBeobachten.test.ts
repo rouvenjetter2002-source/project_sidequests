@@ -401,6 +401,11 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
       const dz = voll[1] - voll[0]
       voll.forEach((v, i) => { if (i > 0) expect(v - voll[i - 1]).toBe(dz) })
       expect(Number(d.aufgaben[1].luecken[0].richtig)).toBe(dz)
+      /* Die Lücken stehen direkt in der Reihe: eine Lücke pro Fragezeichen, in dieser Reihenfolge */
+      const imBild = d.aufgaben[0].imBild ?? []
+      expect(imBild).toEqual(zahlen.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0))
+      expect(imBild.length).toBe(d.aufgaben[0].luecken.length)
+      expect(d.aufgaben[0].auftragText).toBeTruthy()
       expect(zahlen.some((v, i) => v !== null && i < 5 && zahlen[i + 1] !== null)).toBe(true)
       if (niveau !== 'leicht') expect(Number(d.aufgaben[2].luecken[0].richtig)).toBe(voll[0] - dz)
     }

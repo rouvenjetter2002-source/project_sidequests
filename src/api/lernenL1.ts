@@ -171,7 +171,16 @@ export interface AbschlussLeicht {
 /* ---------- Schritt 2: Die Regel beschreiben ---------- */
 export interface RegelLuecke { art: 'wahl' | 'zahl'; optionen?: string[]; richtig: string }
 /** Ein Satz mit Lücken: «teile» umschliessen die Lücken (eine Lücke weniger als Teile) */
-export interface RegelAufgabe { teile: string[]; luecken: RegelLuecke[]; tipp: string; hinweise: string[] }
+export interface RegelAufgabe {
+  teile: string[]
+  luecken: RegelLuecke[]
+  tipp: string
+  hinweise: string[]
+  /** Die Lücken stehen direkt in der Zahlenreihe (Nummer der Zahl in der ersten Reihe, eine pro Lücke): das Kind tippt sie in die Fragezeichen. */
+  imBild?: number[]
+  /** Auftrag über den Eingaben, wenn die Lücken im Bild stehen (der Satz «teile» wird dann nicht gezeigt) */
+  auftragText?: string
+}
 export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
   | { art: 'plaettchen'; s: number; k: number; bis: number; anzahl: boolean }
@@ -1228,6 +1237,8 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
     const aufgaben: RegelAufgabe[] = [{
       teile: ['Die fehlenden Zahlen sind ', ', ', ' und ', '.'],
       luecken: leer.map((i) => ({ art: 'zahl' as const, richtig: String(verlauf[i]) })),
+      imBild: leer,
+      auftragText: 'Tippe die fehlenden Zahlen direkt in die Kästchen.',
       tipp: 'Von Zahl zu Zahl kommt immer gleich viel dazu. Suche zuerst zwei Zahlen, die nebeneinander stehen.',
       hinweise: ['Wie gross ist der Abstand zwischen zwei Zahlen, die nebeneinander stehen?', 'Zähle den Abstand zur letzten bekannten Zahl dazu.'],
     }, {
