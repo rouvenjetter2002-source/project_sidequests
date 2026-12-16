@@ -5,7 +5,8 @@
 */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, farbKlasse, farbStil, NIVEAUS, type KursFarbe, type ZuletztEintrag } from '../api'
+import { api, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag } from '../api'
+import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 
 interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number }
@@ -20,7 +21,7 @@ const fehler = ref(false)
 const kurse = computed(() => start?.value?.kurse ?? [])
 
 async function laden(kind: string) {
-  geladen.value = false
+  if (faecher.value.length === 0) geladen.value = false
   fehler.value = false
   try {
     const laeufe = await api.getLektionLaeufe(kind)
@@ -57,6 +58,53 @@ async function laden(kind: string) {
 }
 /* Neu laden, sobald das Kind und seine Kurse bekannt sind */
 watch([testSchuelerId, kurse], ([kind]) => void laden(kind), { immediate: true })
+
+/* ---------- Farbe des Fachs ändern (dieselbe Farbe wie bei «Sidequests») ---------- */
+const farbeFach = ref<FachMitThemen | null>(null)
+const farbeLaeuft = ref(false)
+const eigeneFarben = ref<Set<string>>(new Set())
+let farbeVorher: KursFarbe | null = null
+const setzeFarbe = (fachId: string, farbe: KursFarbe) => {
+  faecher.value = faecher.value.map((f) => (f.fachId === fachId ? { ...f, farbe } : f))
+  if (farbeFach.value?.fachId === fachId) farbeFach.value = { ...farbeFach.value, farbe }
+}
+function farbeOeffnen(f: FachMitThemen) {
+  farbeVorher = f.farbe
+  farbeFach.value = f
+}
+function farbeAbbrechen() {
+  if (farbeFach.value && farbeVorher) setzeFarbe(farbeFach.value.fachId, farbeVorher)
+  farbeFach.value = null
+}
+/** Nach dem Speichern den Stand neu holen, damit «Sidequests» dieselbe Farbe zeigt */
+async function startNeu() {
+  if (start) start.value = await api.getSchuelerStart(testSchuelerId.value)
+}
+async function farbeFertig(hex: string) {
+  const f = farbeFach.value
+  if (!f || farbeLaeuft.value) return
+  farbeLaeuft.value = true
+  const ok = await kindFachFarbeSetzen(f.fachId, hex)
+  farbeLaeuft.value = false
+  if (!ok) return farbeAbbrechen()
+  eigeneFarben.value.add(f.fachId)
+  farbeFach.value = null
+  void startNeu().catch(() => undefined)
+}
+async function farbeStandard() {
+  const f = farbeFach.value
+  if (!f || farbeLaeuft.value) return
+  farbeLaeuft.value = true
+  const ok = await kindFachFarbeSetzen(f.fachId, null)
+  if (ok) {
+    eigeneFarben.value.delete(f.fachId)
+    await startNeu().catch(() => undefined)
+    const neu = start?.value?.kurse.find((k) => k.fachId === f.fachId)
+    if (neu) setzeFarbe(f.fachId, neu.farbe)
+  }
+  farbeLaeuft.value = false
+  if (ok) farbeFach.value = null
+}
 
 const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
@@ -95,7 +143,12 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
     <p v-else-if="faecher.length === 0" class="leise">Für deine Kurse gibt es noch keine Lektionen.</p>
 
     <section v-for="f in faecher" :key="f.fachId" class="fach" :class="farbKlasse(f.farbe)" :style="farbStil(f.farbe)" :aria-labelledby="`fach-${f.fachId}`">
-      <h2 :id="`fach-${f.fachId}`"><span class="fach__punkt" aria-hidden="true"></span>{{ f.name }}</h2>
+      <div class="fach__kopf">
+        <h2 :id="`fach-${f.fachId}`"><span class="fach__punkt" aria-hidden="true"></span>{{ f.name }}</h2>
+        <button type="button" class="farb-knopf" :aria-label="`Farbe von ${f.name} ändern`" title="Farbe ändern" @click="farbeOeffnen(f)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z" /><circle cx="7.5" cy="11" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></svg>
+        </button>
+      </div>
       <div class="kacheln">
         <button v-for="t in f.themen" :key="t.themaId" type="button" class="kurs" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
           <span class="kurs__innen"></span>
@@ -112,6 +165,18 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
         </button>
       </div>
     </section>
+
+    <FachFarbeFenster
+      v-if="farbeFach"
+      :fach-name="farbeFach.name"
+      :farbe="farbeFach.farbe"
+      :eigene-farbe="eigeneFarben.has(farbeFach.fachId) || farbeFach.farbe.startsWith('#')"
+      :laeuft="farbeLaeuft"
+      @live="(hex: string) => setzeFarbe(farbeFach!.fachId, hex as KursFarbe)"
+      @fertig="farbeFertig"
+      @standard="farbeStandard"
+      @zu="farbeAbbrechen"
+    />
   </div>
 </template>
 
@@ -269,6 +334,36 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.fach__kopf {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.farb-knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--sammlung-rand);
+  background: var(--karte-flaeche);
+  color: var(--farbe-text);
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+
+.farb-knopf:hover {
+  transform: translateY(-2px);
+}
+
+.farb-knopf:focus-visible {
+  outline: 3px solid var(--farbe-fokus);
+  outline-offset: 4px;
 }
 
 h2 {
