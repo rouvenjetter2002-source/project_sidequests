@@ -28,7 +28,7 @@ const fertigGemeldet = ref(false)
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 const fertig = computed(() => aNr.value >= n)
-const bogenAktiv = computed(() => !fertig.value && !!props.daten.aufgaben[aNr.value]?.bogen && ausgang.value[aNr.value] === 'offen')
+const bogenAktiv = computed(() => rede.value >= 2 && !fertig.value && !!props.daten.aufgaben[aNr.value]?.bogen && ausgang.value[aNr.value] === 'offen')
 const aktuell = computed(() => props.daten.aufgaben[aNr.value])
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 const kannPruefen = computed(() => !fertig.value && werte.value[aNr.value].every((w) => w.trim() !== ''))
@@ -94,7 +94,7 @@ const bildAufgabe = props.daten.aufgaben.findIndex((a) => a.imBild)
 /** Welche Lücke gehört zu Zahl «zi» der Reihe? -1 = keine */
 const lueckeZuZahl = (zi: number) => (bildAufgabe >= 0 ? (props.daten.aufgaben[bildAufgabe].imBild ?? []).indexOf(zi) : -1)
 /** Die Zahl ist gerade zum Eintippen offen */
-const chipOffen = (zi: number) => lueckeZuZahl(zi) >= 0 && bildAufgabe === aNr.value && !fertig.value && ausgang.value[bildAufgabe] === 'offen'
+const chipOffen = (zi: number) => rede.value >= 2 && lueckeZuZahl(zi) >= 0 && bildAufgabe === aNr.value && !fertig.value && ausgang.value[bildAufgabe] === 'offen'
 /** Was in der Zahl steht, wenn sie schon beantwortet ist */
 const chipWert = (zi: number) => (lueckeZuZahl(zi) >= 0 ? werte.value[bildAufgabe][lueckeZuZahl(zi)] : '')
 const chipBeantwortet = (zi: number) => lueckeZuZahl(zi) >= 0 && ausgang.value[bildAufgabe] !== 'offen'
@@ -180,38 +180,38 @@ const dropdownIndex = (i: number, j: number) => {
   <div class="st rg">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
+    <section class="st-bild rg__kasten" :aria-label="daten.bildText">
+      <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
+      <div v-else-if="bild.art === 'plaettchen'" class="rg__figuren">
+        <div v-for="m in bild.bis" :key="m" class="rg__fig">
+          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
+          <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" klein />
+        </div>
+      </div>
+      <div v-else class="rg__reihen">
+        <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenAktiv && ri === 0 }">
+          <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
+          <template v-for="(zahl, zi) in re.zahlen" :key="zi"><span class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
+            <small>Figur {{ zi + 1 }}</small>
+            <input v-if="ri === 0 && chipOffen(zi)" class="rg__chipzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[lueckeZuZahl(zi)] }" type="text" inputmode="numeric" autocomplete="off" placeholder="?" :aria-label="`Zahl bei Figur ${zi + 1}`" :value="wertText(bildAufgabe, lueckeZuZahl(zi))" @input="zahlEingabe(lueckeZuZahl(zi), $event)" @keydown.enter.prevent="chipEnter(zi)" />
+            <b v-else-if="ri === 0 && chipBeantwortet(zi)">{{ chipWert(zi) }}</b>
+            <b v-else>{{ zahl === null ? '?' : zahl }}</b>
+          </span>
+          <span v-if="bogenAktiv && ri === 0 && zi < re.zahlen.length - 1" class="rg__sprung" :class="{ 'rg__sprung--falsch': falsch[zi] }">
+            <span class="rg__bogenlinie" aria-hidden="true"></span>
+            <label class="rg__bogenfeld">
+              <span class="rg__plus">+</span>
+              <input class="rg__bogenzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[zi] }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Sprung von Figur ${zi + 1} zu Figur ${zi + 2}`" :value="wertText(aNr, zi)" @input="zahlEingabe(zi, $event)" @keydown.enter.prevent="bogenEnter" />
+            </label>
+          </span></template>
+        </div>
+      </div>
+    </section>
     <div v-if="rede < 2" class="st-knoepfe"><button type="button" class="st-knopf" @click="rede = 2">Weiter</button></div>
 
     <template v-if="rede >= 2">
-      <section class="st-bild rg__kasten" :aria-label="daten.bildText">
-        <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
-        <div v-else-if="bild.art === 'plaettchen'" class="rg__figuren">
-          <div v-for="m in bild.bis" :key="m" class="rg__fig">
-            <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
-            <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" klein />
-          </div>
-        </div>
-        <div v-else class="rg__reihen">
-          <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenAktiv && ri === 0 }">
-            <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
-            <template v-for="(zahl, zi) in re.zahlen" :key="zi"><span class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
-              <small>Figur {{ zi + 1 }}</small>
-              <input v-if="ri === 0 && chipOffen(zi)" class="rg__chipzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[lueckeZuZahl(zi)] }" type="text" inputmode="numeric" autocomplete="off" placeholder="?" :aria-label="`Zahl bei Figur ${zi + 1}`" :value="wertText(bildAufgabe, lueckeZuZahl(zi))" @input="zahlEingabe(lueckeZuZahl(zi), $event)" @keydown.enter.prevent="chipEnter(zi)" />
-              <b v-else-if="ri === 0 && chipBeantwortet(zi)">{{ chipWert(zi) }}</b>
-              <b v-else>{{ zahl === null ? '?' : zahl }}</b>
-            </span>
-            <span v-if="bogenAktiv && ri === 0 && zi < re.zahlen.length - 1" class="rg__sprung" :class="{ 'rg__sprung--falsch': falsch[zi] }">
-              <span class="rg__bogenlinie" aria-hidden="true"></span>
-              <label class="rg__bogenfeld">
-                <span class="rg__plus">+</span>
-                <input class="rg__bogenzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[zi] }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Sprung von Figur ${zi + 1} zu Figur ${zi + 2}`" :value="wertText(aNr, zi)" @input="zahlEingabe(zi, $event)" @keydown.enter.prevent="bogenEnter" />
-              </label>
-            </span></template>
-          </div>
-        </div>
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
         <p v-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>

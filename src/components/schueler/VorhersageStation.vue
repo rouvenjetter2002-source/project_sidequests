@@ -203,17 +203,17 @@ defineExpose({ richtigEinsetzen })
   <div class="st vs">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
+    <section class="st-bild vs__kasten vs__vorn" :aria-label="daten.bildText">
+      <div v-for="m in [1, 2, 3]" :key="m" class="vs__fig">
+        <div class="vs__name">Figur {{ m }}</div>
+        <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
+      </div>
+    </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="st-bild vs__kasten vs__vorn" :aria-label="daten.bildText">
-        <div v-for="m in [1, 2, 3]" :key="m" class="vs__fig">
-          <div class="vs__name">Figur {{ m }}</div>
-          <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
-        </div>
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <form v-if="schaetz === null" class="st-aufgabe st-aufgabe--aktiv vs__eingabe" @submit.prevent="schaetzen">
         <label class="vs__etikett" for="vs-schaetz">Meine Schätzung für Figur {{ daten.m }}:</label>

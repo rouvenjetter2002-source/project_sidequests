@@ -117,11 +117,9 @@ defineExpose({ richtigEinsetzen })
   <div class="st zs">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
-    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv zs__figuren" :aria-label="daten.bildText">
+    <section class="st-bild zs__figuren" :aria-label="daten.bildText">
       <div v-if="daten.modus === 'fest'" class="zs__vorreihe">
         <div v-for="m in [1, 2]" :key="m" class="zs__vorfig">
           <div class="zs__name">Figur {{ m }}</div>
@@ -133,12 +131,16 @@ defineExpose({ richtigEinsetzen })
         <PlaettchenFigur :p="{ s: daten.s, k: daten.k }" :n="daten.n - 1" klein />
       </div>
       <div class="zs__gross">
-        <div class="zs__name">Figur {{ daten.n }} <span v-if="tippen === 'offen'" class="zs__klein">· {{ daten.tippLabel ?? 'Tippe die neuen Plättchen an' }}</span></div>
+        <div class="zs__name">Figur {{ daten.n }} <span v-if="rede >= 2 && tippen === 'offen'" class="zs__klein">· {{ daten.tippLabel ?? 'Tippe die neuen Plättchen an' }}</span></div>
         <PlaettchenFigur
-          :p="{ s: daten.s, k: daten.k }" :n="daten.n" :einfarbig="daten.einfarbig" :tippbar="tippen === 'offen'" :markiert="tippen === 'offen' ? getippt : []"
+          :p="{ s: daten.s, k: daten.k }" :n="daten.n" :einfarbig="daten.einfarbig" :tippbar="rede >= 2 && tippen === 'offen'" :markiert="tippen === 'offen' ? getippt : []"
           :loesung="tippen === 'loesung' ? neue : tippen === 'richtig' ? neue : []" :falsch="falschGetippt" @tippen="umschalten"
         />
       </div>
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
+    <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
+    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
       <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
       <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <div v-if="tippen === 'offen'" class="st-knoepfe">
@@ -169,6 +171,7 @@ defineExpose({ richtigEinsetzen })
 </template>
 
 <style scoped>
+.zs__figuren { display: flex; flex-direction: column; gap: var(--st-abstand); }
 .zs__vor { max-width: 360px; width: 100%; margin: 0 auto; }
 .zs__vorreihe { display: flex; gap: 24px; justify-content: center; align-items: flex-end; }
 .zs__vorfig { flex: 1 1 0; max-width: 240px; min-width: 0; }

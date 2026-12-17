@@ -105,17 +105,17 @@ defineExpose({ richtigEinsetzen })
   <div class="st rs">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
+    <section class="st-bild rs__kasten rs__vorn" :aria-label="daten.bildText">
+      <div v-for="m in [1, 2, 3]" :key="m" class="rs__fig">
+        <div class="rs__name">Figur {{ m }}</div>
+        <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
+      </div>
+    </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="st-bild rs__kasten rs__vorn" :aria-label="daten.bildText">
-        <div v-for="m in [1, 2, 3]" :key="m" class="rs__fig">
-          <div class="rs__name">Figur {{ m }}</div>
-          <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
-        </div>
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section class="st-bild rs__kasten rs__bild" :class="{ 'rs__bild--da': bildDa }" aria-label="Startstück und Gruppen">
         <p class="rs__bildtext">{{ bildDa ? `Figur ${daten.n} besteht aus dem Startstück und ${daten.n} Gruppen:` : 'Hier erscheint gleich ein Bild zur Figur.' }}</p>

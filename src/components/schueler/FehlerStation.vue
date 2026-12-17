@@ -134,19 +134,21 @@ const kachelZustand = (i: number) => {
   <div class="st fs">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
-    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv" :aria-label="daten.bildText">
+    <section class="st-bild" :aria-label="daten.bildText">
       <div class="fs__kette">
         <div v-for="(w, i) in daten.werte" :key="i" class="fs__paar">
           <div v-if="i > 0" class="fs__diff" :class="{ 'fs__diff--da': unterschiede >= i }" aria-hidden="true">{{ diffs[i - 1] >= 0 ? '+' : '−' }}{{ Math.abs(diffs[i - 1]) }}</div>
-          <button type="button" class="fs__kachel" :class="`fs__kachel--${kachelZustand(i)}`" :disabled="tippen !== 'offen'" :aria-pressed="gewaehlt === i" @click="waehlen(i)">
+          <button type="button" class="fs__kachel" :class="`fs__kachel--${kachelZustand(i)}`" :disabled="rede < 2 || tippen !== 'offen'" :aria-pressed="gewaehlt === i" @click="waehlen(i)">
             <b>Figur {{ daten.figuren[i] }}</b><span>{{ w }}</span>
           </button>
         </div>
       </div>
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
+    <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
+    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
       <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
       <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <div v-if="tippen === 'offen'" class="st-knoepfe">

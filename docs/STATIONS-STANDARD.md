@@ -4,14 +4,16 @@ Jede Station einer Lektion sieht gleich aufgebaut aus und nutzt dieselben Bauste
 Der Standard steht in `src/styles/station.css` (Klassen mit `st-`) und `src/styles/tokens.css` (Werte `--st-…`).
 **Eine Station darf keine eigenen Rahmen, Knöpfe, Eingabefelder oder Rückmeldungen erfinden.**
 
-## Aufbau (immer in dieser Reihenfolge; ist das Bild von Anfang an da, steht es vor dem Weiter-Knopf)
-1. **Rede** (`st-rede`): reiner Text ohne Kasten. Zeile 1 erklärt (gedämpft), Zeile 2 ist der Auftrag (fett, `st-auftrag`).
-2. **Weiter** (`st-knopf`), solange die Rede nicht fertig ist.
-3. **Bild** (`st-bild`): eine ruhige Fläche, Inhalt mittig, Höhe reserviert (nichts springt).
-4. **Aufgabe** (`st-aufgabe`): genau eine Karte. Darin Satz (`st-satz`), Eingaben (`st-eingabe`), Knöpfe (`st-knoepfe`), Rückmeldung (`st-meldung`).
+## Aufbau (immer in dieser Reihenfolge)
+**Was der Text nennt, muss gleichzeitig zu sehen sein.** Steht dort «Hier siehst du …», ist das Bild schon da. Die Aufgabe kommt erst danach.
+1. **Rede** (`st-rede`): Text ohne Kasten, gedämpft. Sie beschreibt nur, was zu sehen ist.
+2. **Bild** (`st-bild`): erscheint zusammen mit der Rede. Eine ruhige Fläche, Inhalt mittig, Höhe reserviert (nichts springt). Auch ein Bild zum Antippen steht hier, ist aber gesperrt, bis der Auftrag da ist.
+3. **Weiter** (`st-knopf`).
+4. **Auftrag** (`st-rede` mit `st-auftrag`, fett): kommt erst nach «Weiter».
+5. **Aufgabe** (`st-aufgabe`): genau eine Karte mit Satz (`st-satz`), Eingaben (`st-eingabe`), Knöpfen (`st-knoepfe`) und Rückmeldung (`st-meldung`).
    Erledigte Aufgaben werden zur ruhigen Zeile (`st-aufgabe--fertig`, grüner Strich links).
-5. **Knöpfe:** Hauptknopf «Prüfen» (`st-knopf`) links, daneben «Hinweis» (`st-knopf st-knopf--zweit`).
-6. **Rückmeldung:** Hinweis (gold), Tipp (`st-meldung--tipp`, rot), Lob (`st-meldung--lob`, grün). Immer ein kurzer Satz.
+6. **Knöpfe:** Hauptknopf «Prüfen» (`st-knopf`) links, daneben «Hinweis» (`st-knopf st-knopf--zweit`).
+7. **Rückmeldung:** Hinweis (gold), Tipp (`st-meldung--tipp`, rot), Lob (`st-meldung--lob`, grün). Immer ein kurzer Satz.
 
 ## Verboten in Stationen
 - Eigene Farben (`#…`, `rgb(…)`): nur Variablen aus `tokens.css`.

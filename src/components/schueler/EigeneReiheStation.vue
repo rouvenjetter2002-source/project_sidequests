@@ -182,20 +182,23 @@ defineExpose({ richtigEinsetzen })
   <div class="st er">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
+
+    <section class="st-bild" :aria-label="daten.bildText">
+    <div class="er__felder">
+      <div v-for="f in [0, 1, 2]" :key="f" class="er__feld" :class="{ 'er__feld--falsch': falschFig.includes(f) }">
+        <div class="er__name">Figur {{ f + 1 }}</div>
+        <div class="er__raster" :style="{ gridTemplateColumns: `repeat(${daten.spalten}, 1fr)` }" @pointermove="ziehen" @pointercancel="endeZiehen">
+          <button v-for="(an, i) in gelegt[f]" :key="i" type="button" class="er__zelle" :class="{ 'er__zelle--an': an }" :data-fig="f" :data-feld="i" :disabled="rede < 2 || legen !== 'offen'" :aria-label="`Feld ${i + 1} von Figur ${f + 1}, ${an ? 'belegt' : 'leer'}`" :aria-pressed="an" @pointerdown="startZiehen(f, i, $event)" @click="tastatur(f, i, $event)" />
+        </div>
+      </div>
+    </div>
+    </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="st-aufgabe st-aufgabe--aktiv" :aria-label="daten.bildText">
-        <div class="er__felder">
-          <div v-for="f in [0, 1, 2]" :key="f" class="st-aufgabe st-aufgabe--aktiv er__feld" :class="{ 'er__feld--falsch': falschFig.includes(f) }">
-            <div class="er__name">Figur {{ f + 1 }}</div>
-            <div class="er__raster" :style="{ gridTemplateColumns: `repeat(${daten.spalten}, 1fr)` }" @pointermove="ziehen" @pointercancel="endeZiehen">
-              <button v-for="(an, i) in gelegt[f]" :key="i" type="button" class="er__zelle" :class="{ 'er__zelle--an': an }" :data-fig="f" :data-feld="i" :disabled="legen !== 'offen'" :aria-label="`Feld ${i + 1} von Figur ${f + 1}, ${an ? 'belegt' : 'leer'}`" :aria-pressed="an" @pointerdown="startZiehen(f, i, $event)" @click="tastatur(f, i, $event)" />
-            </div>
-          </div>
-        </div>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
+      <section class="st-aufgabe st-aufgabe--aktiv">
         <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
         <div v-if="legen === 'offen'" class="st-knoepfe">
@@ -243,6 +246,8 @@ defineExpose({ richtigEinsetzen })
 </template>
 
 <style scoped>
+.er__feld { padding: 8px; border: var(--st-rand) solid transparent; border-radius: 12px; }
+.er__feld--falsch { border-color: var(--aufg-falsch); }
 .er__felder { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
 .er__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 6px; }
 .er__raster { display: grid; gap: 3px; touch-action: none; user-select: none; }

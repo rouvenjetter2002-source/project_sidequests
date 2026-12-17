@@ -137,14 +137,14 @@ defineExpose({ richtigEinsetzen })
   <div class="st al">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
+    <section class="st-bild al__kasten" :aria-label="daten.bildText">
+      <HoelzchenReihe :folge="{ form: daten.form, bis: 3, platz: 3, anzahl: true, plus: beantwortet(1) ? daten.z : undefined }" />
+    </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="st-bild al__kasten" :aria-label="daten.bildText">
-        <HoelzchenReihe :folge="{ form: daten.form, bis: 3, platz: 3, anzahl: true, plus: beantwortet(1) ? daten.z : undefined }" />
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
         <section v-if="i === 2" class="al__schritt" aria-label="Figur und nächste Figur">
