@@ -5,7 +5,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 
 const props = defineProps<{ lernziel?: string; niveau?: string }>()
-const anzahl = computed(() => (props.lernziel === 'tv-3-2' || (props.lernziel === 'tv-1-1' && props.niveau === 'schwer') ? 4 : 3))
+const anzahl = computed(() => (props.lernziel === 'tv-3-2' || ((props.lernziel === 'tv-1-1' || props.lernziel === 'tv-1-2') && props.niveau === 'schwer') ? 4 : 3))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {
@@ -49,7 +49,15 @@ async function drucken() {
 .zb__pfeil { width: 56px; height: 48px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 700; cursor: pointer; }
 .zb__pfeil:disabled { opacity: 0.35; cursor: default; }
 .zb__punkte { display: inline-flex; gap: 8px; }
-@media (max-width: 700px) { .zbw { gap: var(--abstand-2); } .zb__pfeil { width: 40px; } }
+/* Handy: Das Blatt nutzt die ganze Breite, die Pfeile liegen darunter */
+@media (max-width: 700px) {
+  .zbw { grid-template-columns: 1fr 1fr; gap: var(--abstand-2); }
+  .zbw__inhalt { grid-column: 1 / -1; grid-row: 1; }
+  .zb__pfeil { width: 56px; }
+  .zb__pfeil--links { grid-row: 2; grid-column: 1; justify-self: start; }
+  .zb__pfeil--rechts { grid-row: 2; grid-column: 2; justify-self: end; }
+  .zb__nav { grid-row: 3; }
+}
 .zb__punkte i { width: 12px; height: 12px; border-radius: 50%; background: var(--aufg-chip-rand); }
 .zb__punkte i.zb__punkt--jetzt { background: var(--aufg-gold-text); }
 .zb__drucken { height: 48px; padding: 0 18px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-gold-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
