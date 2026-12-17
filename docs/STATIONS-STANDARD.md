@@ -4,7 +4,7 @@ Jede Station einer Lektion sieht gleich aufgebaut aus und nutzt dieselben Bauste
 Der Standard steht in `src/styles/station.css` (Klassen mit `st-`) und `src/styles/tokens.css` (Werte `--st-…`).
 **Eine Station darf keine eigenen Rahmen, Knöpfe, Eingabefelder oder Rückmeldungen erfinden.**
 
-## Aufbau (immer in dieser Reihenfolge)
+## Aufbau (immer in dieser Reihenfolge; ist das Bild von Anfang an da, steht es vor dem Weiter-Knopf)
 1. **Rede** (`st-rede`): reiner Text ohne Kasten. Zeile 1 erklärt (gedämpft), Zeile 2 ist der Auftrag (fett, `st-auftrag`).
 2. **Weiter** (`st-knopf`), solange die Rede nicht fertig ist.
 3. **Bild** (`st-bild`): eine ruhige Fläche, Inhalt mittig, Höhe reserviert (nichts springt).

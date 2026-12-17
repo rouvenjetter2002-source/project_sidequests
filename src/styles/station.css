@@ -12,6 +12,7 @@
 .st-bild { padding: var(--st-abstand); border-radius: var(--radius-kachel); background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); animation: st-rein 0.4s ease-out; }
 
 /* 3. Aufgabe: genau eine Karte. Erledigte Aufgaben werden zu einer ruhigen Zeile. */
+.st > .st-knopf { align-self: flex-start; }
 .st-aufgabe { display: flex; flex-direction: column; gap: var(--st-abstand-klein); padding: 18px 20px; border-radius: var(--radius-kachel); background: var(--aufg-karte); border: var(--st-rand) solid var(--aufg-gold-rand); animation: st-rein 0.4s ease-out; user-select: none; }
 .st-aufgabe--aktiv { border-color: var(--aufg-gold-1); }
 .st-aufgabe--fertig { padding: 2px 0 2px 14px; background: none; border: 0; border-left: 3px solid var(--aufg-richtig); border-radius: 0; }

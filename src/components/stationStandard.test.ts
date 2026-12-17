@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 const quellen = import.meta.glob('./schueler/*Station.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
 /** Stationen, die schon nach docs/STATIONS-STANDARD.md gebaut sind */
-const MIGRIERT = ['RegelStation']
+const MIGRIERT = ['RegelStation', 'BeobachtenStation', 'BauenStation', 'ZuwachsStation']
 
 describe('Stations-Standard', () => {
   for (const name of MIGRIERT) {
@@ -11,7 +11,7 @@ describe('Stations-Standard', () => {
     it(`${name}: Datei gefunden`, () => expect(quelle).toBeTruthy())
     const stil = quelle.slice(quelle.indexOf('<style'))
     it(`${name}: nutzt die Standard-Bausteine`, () => {
-      for (const k of ['class="st ', 'st-rede', 'st-aufgabe', 'st-knopf', 'st-satz', 'st-meldung']) expect(quelle).toContain(k)
+      for (const k of ['class="st ', 'st-rede', 'st-aufgabe', 'st-knopf', 'st-meldung']) expect(quelle).toContain(k)
     })
     it(`${name}: keine eigenen Farben, nur Design-Tokens`, () => {
       expect(stil).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)

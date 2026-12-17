@@ -149,88 +149,57 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="bn">
-    <div class="bn__bild" role="img" :aria-label="daten.bildText"><HoelzchenReihe :folge="folge" /></div>
-    <div class="bn__rede" aria-live="polite">
-      <p class="bn__zeile bn__zeile--da">{{ daten.rede }}</p>
-      <p class="bn__zeile bn__zeile--auftrag" :class="{ 'bn__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st bn">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
+      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="bn__weiter" :disabled="laeuft" @click="weiter">Weiter</button>
+    <div class="st-bild bn__bild" role="img" :aria-label="daten.bildText"><HoelzchenReihe :folge="folge" /></div>
+    <button v-if="rede < 2" type="button" class="st-knopf" :disabled="laeuft" @click="weiter">Weiter</button>
 
-    <section v-if="rede >= 2" class="bn__feld" aria-label="Dein Feld">
+    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv bn__feld" aria-label="Dein Feld">
       <h3 class="bn__kopf">Lege hier Figur {{ daten.n }}</h3>
       <div class="bn__raster">
         <HoelzchenRaster :form="daten.form" :m="daten.n + 1" :gelegt="gelegt" :gesperrt="legen !== 'offen'" :falsch="gelegtFalsch" @setzen="setzen" />
       </div>
       <p v-if="legen === 'offen'" class="bn__hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
-      <p v-if="hinweisNr > 0 && legen === 'offen'" class="bn__hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-      <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="bn__tipp">{{ tipp }}</p>
-      <div v-if="legen === 'offen'" class="bn__knoepfe">
-        <button type="button" class="bn__pruefen" :disabled="anzahlGelegt === 0" @click="pruefenLegen">Prüfen</button>
-        <button type="button" class="bn__hinweisknopf" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
+      <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <div v-if="legen === 'offen'" class="st-knoepfe">
+        <button type="button" class="st-knopf" :disabled="anzahlGelegt === 0" @click="pruefenLegen">Prüfen</button>
+        <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
       </div>
-      <p v-else class="bn__schluss" :class="`bn__schluss--${legen}`">{{ legen === 'richtig' ? daten.legenLob : daten.legenLoesung }}</p>
+      <p v-else class="st-meldung" :class="legen === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ legen === 'richtig' ? daten.legenLob : daten.legenLoesung }}</p>
     </section>
 
     <template v-if="zeigeFragen">
-      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="bn__frage" :class="{ 'bn__frage--ok': qAusgang[i] === 'richtig', 'bn__frage--loesung': qAusgang[i] === 'loesung', 'bn__frage--aktiv': i === qNr }">
-        <p class="bn__text">{{ f.text }}</p>
+      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+        <p class="st-satz">{{ f.text }}</p>
         <p v-if="qAusgang[i] === 'richtig'" class="bn__antwort">{{ qGegeben[i] }} ✓</p>
         <p v-else-if="qAusgang[i] === 'loesung'" class="bn__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
         <form v-else-if="i === qNr" class="bn__eingabe" @submit.prevent="pruefenFrage">
           <label class="bn__etikett" :for="`bn-${i}`">{{ f.etikett }}</label>
-          <input :id="`bn-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="bn__zahl" :class="{ 'bn__zahl--falsch': wackeln }" type="text" inputmode="decimal" autocomplete="off" :value="eingabe" @input="eintippen" />
-          <button type="submit" class="bn__pruefen" :disabled="eingabe.trim() === ''">Prüfen</button>
-          <button type="button" class="bn__hinweisknopf" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
+          <input :id="`bn-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="decimal" autocomplete="off" :value="eingabe" @input="eintippen" />
+          <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
+          <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="bn__hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
-        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="bn__tipp">{{ qTipp }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
-      <p v-if="alleFragen" class="bn__schluss bn__schluss--richtig">{{ daten.lob }}</p>
+      <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
   </div>
 </template>
 
 <style scoped>
-.bn { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.bn__bild { min-height: 200px; display: grid; align-items: end; padding: 6px 0; }
-.bn__rede { display: flex; flex-direction: column; gap: 10px; }
-.bn__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.bn__zeile--da { display: block; animation: bn-rein 0.45s ease-out; }
-.bn__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.bn__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.bn__weiter:disabled { opacity: 0.4; cursor: default; }
-.bn__feld { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: bn-rein 0.45s ease-out; }
+.bn__bild { min-height: var(--st-bild-hoehe); display: grid; align-items: end; }
 .bn__kopf { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .bn__raster { width: 100%; max-width: 640px; margin: 0 auto; }
 .bn__hilfe { margin: 0; font-size: 17px; font-weight: 500; opacity: 0.85; }
-.bn__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
-.bn__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.bn__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.bn__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.bn__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.bn__hinweis, .bn__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.bn__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: bn-rein 0.3s ease-out; }
-.bn__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid; animation: bn-rein 0.4s ease-out; }
-.bn__schluss--richtig { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); }
-.bn__schluss--loesung { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
-.bn__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: bn-rein 0.4s ease-out; }
-.bn__frage--aktiv { border-color: var(--aufg-gold-1); }
-.bn__frage--ok { border-color: var(--aufg-richtig); }
-.bn__frage--loesung { border-color: var(--aufg-falsch-rand); }
-.bn__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .bn__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .bn__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .bn__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.bn__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.bn__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.bn__zahl--falsch { border-color: var(--aufg-falsch); animation: bn-wackeln 0.45s ease-in-out; }
-@keyframes bn-rein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes bn-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .bn__zeile, .bn__schluss, .bn__text { font-size: 18px; }
-  .bn__bild { min-height: 150px; }
-  .bn__zahl { width: 100px; font-size: 24px; }
+  .bn__bild { min-height: var(--st-bild-hoehe); display: grid; align-items: end; }
 }
-@media (prefers-reduced-motion: reduce) { .bn__zeile, .bn__feld, .bn__tipp, .bn__schluss, .bn__frage, .bn__zahl--falsch { animation: none; } }
 </style>
