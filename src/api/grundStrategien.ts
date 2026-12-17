@@ -115,12 +115,18 @@ function vereinfachen(s: Schwierigkeit, i: number): Aufgabe {
   return a
 }
 
+const produktAbstaende = {
+  1: [[1, 2], [1, 3], [2, 3], [2, 4], [3, 4]],
+  2: [[1, 4], [2, 5], [3, 5], [3, 6], [4, 6]],
+  3: [[2, 6], [3, 7], [4, 8], [5, 8], [6, 9]],
+} as const
+
 function produktvergleich(s: Schwierigkeit, i: number): Aufgabe {
-  const mitte = (s === 1 ? 20 : s === 2 ? 50 : 100) + Math.floor(i / 5) * (s === 1 ? 10 : 20)
-  const musterbeispiel = s === 2 && i === 0
-  const klein = musterbeispiel ? 1 : (s === 1 ? 1 : s === 2 ? 2 : 4) + i % 5
-  const gross = klein + (s === 1 || musterbeispiel ? 1 : s === 2 ? 2 + i % 3 : 4 + i % 5)
-  const [abstandA, abstandB] = i % 2 === 0 ? [gross, klein] : [klein, gross]
+  const paare = produktAbstaende[s]
+  const kleinsteMitte = s === 1 ? 7 : s === 2 ? 10 : 13
+  const mitte = kleinsteMitte + Math.floor(i / paare.length)
+  const [nah, fern] = paare[i % paare.length]
+  const [abstandA, abstandB] = i % 2 === 0 ? [fern, nah] : [nah, fern]
   const a = mal(mitte - abstandA, mitte + abstandA)
   const b = mal(mitte - abstandB, mitte + abstandB)
   const abzugA = abstandA * abstandA
