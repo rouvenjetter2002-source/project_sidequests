@@ -67,7 +67,7 @@ function weiter(ms: number) {
     hinweisNr.value = 0
     falsch.value = []
     if (aNr.value >= n && !fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', alleRichtig(), hinweiseBenutzt.value) }
-    else nextTick(() => document.querySelector<HTMLInputElement>('.rg__aktiv .rg__zahl')?.focus())
+    else nextTick(() => document.querySelector<HTMLInputElement>('.rg__aktiv .rg__zahl, .rg__aktiv .rg__bogenzahl')?.focus())
   }, ms))
 }
 
@@ -106,6 +106,65 @@ function chipEnter(zi: number) {
 }
 const ersteZahlFokus = () => nextTick(() => document.querySelector<HTMLInputElement>('.rg__chipzahl')?.focus())
 if (bildAufgabe >= 0 && ausgang.value[bildAufgabe] === 'offen') watch(rede, (r) => { if (r >= 2) ersteZahlFokus() }, { immediate: true })
+
+/* ---------- Karten in Lücken ziehen (oder antippen) ---------- */
+interface Zug { text: string; x0: number; y0: number; dx: number; dy: number; massstab: number; bewegt: boolean }
+const zieht = ref<Zug | null>(null)
+/** Über welcher Lücke schwebt die Karte gerade? */
+const ziel = ref<number | null>(null)
+const istGelegt = (text: string) => werte.value[aNr.value]?.includes(text) ?? false
+function lueckeBei(x: number, y: number): number | null {
+  /* Die gezogene Karte liegt selbst unter dem Finger: darum alle Elemente an der Stelle prüfen */
+  for (const el of document.elementsFromPoint(x, y)) {
+    const slot = (el as HTMLElement).closest<HTMLElement>('[data-slot]')
+    if (slot) return Number(slot.dataset.slot)
+  }
+  return null
+}
+function kartePacken(e: PointerEvent, text: string) {
+  if (ausgang.value[aNr.value] !== 'offen') return
+  const el = e.currentTarget as HTMLElement
+  el.setPointerCapture(e.pointerId)
+  /* Die Seite kann vergrössert oder verkleinert sein: die Bewegung zählt in Seitenpunkten */
+  const massstab = el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1
+  zieht.value = { text, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, massstab, bewegt: false }
+}
+function karteBewegen(e: PointerEvent) {
+  const z = zieht.value
+  if (!z) return
+  z.dx = (e.clientX - z.x0) / z.massstab
+  z.dy = (e.clientY - z.y0) / z.massstab
+  if (Math.abs(e.clientX - z.x0) + Math.abs(e.clientY - z.y0) > 8) z.bewegt = true
+  ziel.value = z.bewegt ? lueckeBei(e.clientX, e.clientY) : null
+}
+function karteLoslassen(e: PointerEvent, text: string) {
+  const z = zieht.value
+  zieht.value = null
+  ziel.value = null
+  if (!z) return
+  if (!z.bewegt) return karteLegen(text)
+  const j = lueckeBei(e.clientX, e.clientY)
+  if (j !== null) karteInLuecke(text, j)
+}
+/** Antippen oder Enter: die Karte kommt in die erste freie Lücke */
+function karteLegen(text: string) {
+  const j = werte.value[aNr.value].findIndex((w) => w === '')
+  if (j >= 0) karteInLuecke(text, j)
+}
+function karteInLuecke(text: string, j: number) {
+  if (ausgang.value[aNr.value] !== 'offen' || fertig.value) return
+  setzen(j, text)
+}
+function karteZurueck(j: number) {
+  if (ausgang.value[aNr.value] !== 'offen' || fertig.value) return
+  setzen(j, '')
+}
+function bogenEnter() {
+  const felder = Array.from(document.querySelectorAll<HTMLInputElement>('.rg__bogenzahl'))
+  const leer = felder.find((f) => f.value.trim() === '')
+  if (leer) leer.focus()
+  else pruefen()
+}
 
 const bild = props.daten.bild
 const platzBis = bild.art === 'plaettchen' ? bild.bis : 0
@@ -148,15 +207,36 @@ const dropdownIndex = (i: number, j: number) => {
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="rg__satz" :class="{ 'rg__satz--aktiv rg__aktiv': i === aNr && !fertig, 'rg__satz--ok': ausgang[i] === 'richtig', 'rg__satz--loesung': ausgang[i] === 'loesung' }">
         <p v-if="a.imBild" class="rg__text">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
+        <template v-else-if="a.bogen">
+          <p v-if="ausgang[i] === 'offen' && i === aNr && !fertig" class="rg__text">{{ a.auftragText }}</p>
+          <p v-else class="rg__text">Von Zahl zu Zahl kommen immer <b class="rg__fest">{{ wertText(i, 0) }}</b> dazu.</p>
+          <div v-if="i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__boegen">
+            <span v-for="(_l, j) in a.luecken" :key="j" class="rg__bogen" :class="{ 'rg__bogen--falsch': falsch[j] }">
+              <span class="rg__bogenlinie" aria-hidden="true"></span>
+              <label class="rg__bogenfeld">
+                <span class="rg__plus">+</span>
+                <input class="rg__bogenzahl" :class="{ 'rg__zahl--falsch': wackeln && falsch[j] }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Sprung von Figur ${j + 1} zu Figur ${j + 2}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="bogenEnter" />
+              </label>
+              <small>{{ j + 1 }} → {{ j + 2 }}</small>
+            </span>
+          </div>
+        </template>
         <p v-else class="rg__text">
           <template v-for="(teil, j) in a.teile" :key="j">{{ teil }}<template v-if="j < a.luecken.length">
             <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
-              <LueckenDropdown v-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'rg__wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
+              <button v-if="a.luecken[j].art === 'karte'" type="button" class="rg__slot" :class="{ 'rg__slot--voll': wertText(i, j) !== '', 'rg__slot--ziel': ziel === j, 'rg__slot--falsch': wackeln }" :data-slot="j" :aria-label="wertText(i, j) ? `Lücke ${j + 1}: ${wertText(i, j)}. Zum Entfernen antippen.` : `Lücke ${j + 1}, leer`" @click="karteZurueck(j)">{{ wertText(i, j) }}</button>
+              <LueckenDropdown v-else-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'rg__wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
               <input v-else class="rg__zahl" :class="{ 'rg__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Lücke ${j + 1}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
             </template>
             <b v-else class="rg__fest">{{ wertText(i, j) }}</b>
           </template></template>
         </p>
+        <div v-if="a.karten && i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__stapel" role="group" aria-label="Karten zum Hineinziehen">
+          <template v-for="k in a.karten" :key="k">
+            <span v-if="!istGelegt(k)" class="rg__karte" :class="{ 'rg__karte--zieht': zieht?.text === k }" :style="zieht?.text === k ? { transform: `translate(${zieht.dx}px, ${zieht.dy}px)` } : undefined" role="button" tabindex="0" :aria-label="`Karte ${k}`" @pointerdown="kartePacken($event, k)" @pointermove="karteBewegen" @pointerup="karteLoslassen($event, k)" @pointercancel="zieht = null" @keydown.enter.prevent="karteLegen(k)" @keydown.space.prevent="karteLegen(k)">{{ k }}</span>
+            <span v-else class="rg__karte rg__karte--leer" aria-hidden="true">{{ k }}</span>
+          </template>
+        </div>
         <div v-if="i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__knoepfe">
           <button type="button" class="rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="rg__hinweisknopf" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
@@ -194,6 +274,28 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__chipzahl { width: 56px; height: 34px; box-sizing: border-box; padding: 0; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-gold-text); background: transparent; border: 0; outline: none; }
 .rg__chipzahl::placeholder { color: var(--aufg-gold-text); opacity: 0.7; }
 @keyframes rg-hinein { from { transform: translateY(-14px) scale(1.3); opacity: 0; } to { transform: none; opacity: 1; } }
+.rg__satz { user-select: none; }
+.rg__zahl, .rg__bogenzahl, .rg__chipzahl { user-select: text; }
+.rg__slot { display: inline-flex; align-items: center; justify-content: center; min-width: 120px; min-height: 48px; margin: 0 4px; padding: 4px 14px; vertical-align: middle; font: inherit; font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); background: var(--aufg-faerbe-leer); border: 3px dashed var(--aufg-gold-rand); border-radius: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.rg__slot--ziel { border-style: solid; border-color: var(--aufg-antwort-e-1); background: var(--aufg-faerbe-hover); transform: scale(1.06); }
+.rg__slot--voll { border-style: solid; color: var(--aufg-frage-text); animation: rg-hinein 0.3s ease-out; }
+.rg__slot--falsch { animation: rg-wackeln 0.45s ease-in-out; border-color: var(--aufg-falsch); }
+.rg__stapel { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 10px; border-radius: 14px; background: var(--aufg-karte); border: 1px solid var(--aufg-chip-rand); }
+.rg__karte { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; min-height: 48px; padding: 6px 16px; font-size: 20px; font-weight: 700; color: var(--aufg-frage-text); background: var(--flaeche-verlauf); border: 2px solid var(--aufg-gold-rand); border-radius: 12px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); cursor: grab; user-select: none; touch-action: none; transition: transform 0.15s, box-shadow 0.15s; }
+.rg__karte:hover { transform: translateY(-2px); }
+.rg__karte:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
+.rg__karte--zieht { z-index: 40; cursor: grabbing; transition: none; box-shadow: 0 14px 22px rgba(0, 0, 0, 0.5); position: relative; }
+.rg__karte--zieht:hover { transform: none; }
+.rg__karte--leer { visibility: hidden; }
+.rg__boegen { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.rg__bogen { display: grid; justify-items: center; gap: 4px; width: 84px; }
+.rg__bogenlinie { display: block; width: 84px; height: 26px; border: 3px solid var(--aufg-gold-rand); border-bottom: 0; border-radius: 42px 42px 0 0; }
+.rg__bogen--falsch .rg__bogenlinie { border-color: var(--aufg-falsch); }
+.rg__bogenfeld { display: inline-flex; align-items: center; gap: 2px; margin-top: -6px; padding: 0 6px; border-radius: 10px; background: var(--aufg-faerbe-leer); border: 2px solid var(--aufg-gold-rand); }
+.rg__plus { font-size: 20px; font-weight: 800; color: var(--aufg-gold-text); }
+.rg__bogenzahl { width: 44px; height: 40px; box-sizing: border-box; padding: 0; text-align: center; font: inherit; font-size: 22px; font-weight: 800; color: var(--aufg-frage-text); background: transparent; border: 0; outline: none; }
+.rg__bogenfeld:focus-within { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.rg__bogen small { font-size: 12px; color: var(--aufg-text-klein); }
 .rg__chip--leer { border: 2px dashed var(--aufg-gold-rand); }
 .rg__chip--leer b { color: var(--aufg-gold-text); }
 .rg__satz { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: rg-rein 0.4s ease-out; }
@@ -223,7 +325,12 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__chip { min-width: 52px; padding: 6px 4px; }
   .rg__chip b { font-size: 20px; }
   .rg__chipzahl { width: 44px; font-size: 20px; }
+  .rg__slot { min-width: 96px; font-size: 18px; }
+  .rg__karte { min-width: 64px; font-size: 18px; }
+  .rg__bogen { width: 62px; }
+  .rg__bogenlinie { width: 62px; }
+  .rg__bogenzahl { width: 34px; font-size: 20px; }
   .rg__reihenname { min-width: 100%; text-align: center; }
 }
-@media (prefers-reduced-motion: reduce) { .rg__zeile, .rg__kasten, .rg__tipp, .rg__schluss, .rg__satz, .rg__zahl--falsch, .rg__wackel, .rg__chip--neu b { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rg__zeile, .rg__kasten, .rg__tipp, .rg__schluss, .rg__satz, .rg__zahl--falsch, .rg__wackel, .rg__chip--neu b, .rg__slot--voll, .rg__slot--falsch { animation: none; } }
 </style>

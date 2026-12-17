@@ -169,7 +169,8 @@ export interface AbschlussLeicht {
   lob: string
 }
 /* ---------- Schritt 2: Die Regel beschreiben ---------- */
-export interface RegelLuecke { art: 'wahl' | 'zahl'; optionen?: string[]; richtig: string }
+/** wahl = Auswahlfeld, zahl = eintippen, karte = eine Karte aus dem Kartenstapel der Aufgabe hineinziehen */
+export interface RegelLuecke { art: 'wahl' | 'zahl' | 'karte'; optionen?: string[]; richtig: string }
 /** Ein Satz mit Lücken: «teile» umschliessen die Lücken (eine Lücke weniger als Teile) */
 export interface RegelAufgabe {
   teile: string[]
@@ -180,6 +181,10 @@ export interface RegelAufgabe {
   imBild?: number[]
   /** Auftrag über den Eingaben, wenn die Lücken im Bild stehen (der Satz «teile» wird dann nicht gezeigt) */
   auftragText?: string
+  /** Kartenstapel für Lücken der Art «karte» (jede Karte nur einmal, mit Ablenkern gemischt) */
+  karten?: string[]
+  /** Die Lücken sind Sprünge zwischen den Zahlen der ersten Reihe (Bögen): eine Lücke pro Bogen, in der Reihenfolge der Figuren */
+  bogen?: boolean
 }
 export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
@@ -1176,7 +1181,8 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
       hinweise: ['Wie gross ist der Abstand von Zahl zu Zahl in Reihe A? Und in Reihe B?'],
     }, {
       teile: ['Reihe A: Es kommen immer ', ' dazu. Reihe B: Es kommen immer ', ' dazu.'],
-      luecken: [{ art: 'zahl', richtig: String(kA) }, { art: 'zahl', richtig: String(kB) }],
+      luecken: [{ art: niveau === 'leicht' ? 'karte' : 'zahl', richtig: String(kA) }, { art: niveau === 'leicht' ? 'karte' : 'zahl', richtig: String(kB) }],
+      ...(niveau === 'leicht' ? { karten: kartenZuwachs(r, kA, kB) } : {}),
       tipp: 'Rechne bei jeder Reihe: zweite Zahl minus erste Zahl.',
       hinweise: ['Nimm in jeder Reihe die ersten zwei Zahlen.'],
     }]
@@ -1243,7 +1249,9 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
       hinweise: ['Wie gross ist der Abstand zwischen zwei Zahlen, die nebeneinander stehen?', 'Zähle den Abstand zur letzten bekannten Zahl dazu.'],
     }, {
       teile: ['Von Zahl zu Zahl kommen immer ', ' dazu.'],
-      luecken: [{ art: 'wahl', optionen: vierZahlen(r, d.z, [A1, A2, d.z + 1, d.z - 1]), richtig: String(d.z) }],
+      luecken: [1, 2, 3, 4, 5].map(() => ({ art: 'zahl' as const, richtig: String(d.z) })),
+      bogen: true,
+      auftragText: 'Schreibe auf jeden Bogen, wie viel von Zahl zu Zahl dazukommt.',
       tipp: 'Rechne: eine Zahl minus die Zahl davor.',
       hinweise: ['Nimm zwei Zahlen nebeneinander.'],
     }]
@@ -1264,16 +1272,23 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
     for (const f of [...r.mischen([...extra, n + 1, n - 1]), ...r.mischen([n + 2, n + 3])]) if (l.length < 4 && f >= 1 && !l.includes(f)) l.push(f)
     return r.mischen(l)
   }
+  /* Leicht: Wortkarten in den Satz ziehen. Mittel und schwer: Auswahlfeld */
+  const mitKarten = niveau === 'leicht'
+  const art = mitKarten ? ('karte' as const) : ('wahl' as const)
+  const woerterZ = zahlenWoerter(d.z, [A1]).map(einheitWort)
   const aufgaben: RegelAufgabe[] = [{
     teile: ['Bei jeder neuen Figur kommen immer ', ' dazu.'],
-    luecken: [{ art: 'wahl', optionen: zahlenWoerter(d.z, [A1]).map(einheitWort), richtig: einheitWort(d.z) }],
+    luecken: [{ art, optionen: woerterZ, richtig: einheitWort(d.z) }],
+    ...(mitKarten ? { karten: woerterZ } : {}),
     tipp: `Zähle bei Figur 2, wie viele ${E} neu sind.`,
     hinweise: ['Vergleiche Figur 1 mit Figur 2.'],
   }]
   if (plaett) {
+    const startWoerter = zahlenWoerter(d.s, [d.z, A1]).map((n) => (n === 1 ? 'einem grauen Plättchen' : `${wort(n)} grauen Plättchen`))
     aufgaben.push({
       teile: ['Das Startstück besteht aus ', '.'],
-      luecken: [{ art: 'wahl', optionen: zahlenWoerter(d.s, [d.z, A1]).map((n) => (n === 1 ? 'einem grauen Plättchen' : `${wort(n)} grauen Plättchen`)), richtig: d.s === 1 ? 'einem grauen Plättchen' : `${wort(d.s)} grauen Plättchen` }],
+      luecken: [{ art, optionen: startWoerter, richtig: d.s === 1 ? 'einem grauen Plättchen' : `${wort(d.s)} grauen Plättchen` }],
+      ...(mitKarten ? { karten: startWoerter } : {}),
       tipp: 'Das Startstück ist grau. Es liegt in jeder Figur gleich.',
       hinweise: ['Zähle die grauen Plättchen bei Figur 1.'],
     })
@@ -1295,6 +1310,13 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
   })
   const bis = r.int(3, 4)
   return { bild: d.bild(bis, true), bildText: `Figur 1 bis Figur ${bis} aus ${E}`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe die Regel mit Worten.', aufgaben, lob: `${lobBasis} ${plaett ? 'Das Startstück bleibt gleich.' : ''}`.trim() }
+}
+
+/** Vier verschiedene Zuwachs-Karten: die beiden richtigen und zwei Ablenker (gemischt) */
+function kartenZuwachs(r: ReturnType<typeof zufall>, kA: number, kB: number): string[] {
+  const karten = [kA, kB]
+  for (const f of r.mischen([kA + 1, kB + 1, kA - 1, kB - 1, kA + 2, kB + 2])) if (karten.length < 4 && f >= 1 && !karten.includes(f)) karten.push(f)
+  return r.mischen(karten).map(String)
 }
 
 /** Schritt 2: Die Regel beschreiben (bisher Teil 1: Stationen c1 bis c4) */
