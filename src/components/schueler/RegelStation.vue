@@ -28,6 +28,7 @@ const fertigGemeldet = ref(false)
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 const fertig = computed(() => aNr.value >= n)
+const bogenAktiv = computed(() => !fertig.value && !!props.daten.aufgaben[aNr.value]?.bogen && ausgang.value[aNr.value] === 'offen')
 const aktuell = computed(() => props.daten.aufgaben[aNr.value])
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 const kannPruefen = computed(() => !fertig.value && werte.value[aNr.value].every((w) => w.trim() !== ''))
@@ -193,14 +194,21 @@ const dropdownIndex = (i: number, j: number) => {
           </div>
         </div>
         <div v-else class="rg__reihen">
-          <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe">
+          <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenAktiv && ri === 0 }">
             <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
-            <span v-for="(zahl, zi) in re.zahlen" :key="zi" class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
+            <template v-for="(zahl, zi) in re.zahlen" :key="zi"><span class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
               <small>Figur {{ zi + 1 }}</small>
               <input v-if="ri === 0 && chipOffen(zi)" class="rg__chipzahl" :class="{ 'rg__zahl--falsch': wackeln && falsch[lueckeZuZahl(zi)] }" type="text" inputmode="numeric" autocomplete="off" placeholder="?" :aria-label="`Zahl bei Figur ${zi + 1}`" :value="wertText(bildAufgabe, lueckeZuZahl(zi))" @input="zahlEingabe(lueckeZuZahl(zi), $event)" @keydown.enter.prevent="chipEnter(zi)" />
               <b v-else-if="ri === 0 && chipBeantwortet(zi)">{{ chipWert(zi) }}</b>
               <b v-else>{{ zahl === null ? '?' : zahl }}</b>
             </span>
+            <span v-if="bogenAktiv && ri === 0 && zi < re.zahlen.length - 1" class="rg__sprung" :class="{ 'rg__sprung--falsch': falsch[zi] }">
+              <span class="rg__bogenlinie" aria-hidden="true"></span>
+              <label class="rg__bogenfeld">
+                <span class="rg__plus">+</span>
+                <input class="rg__bogenzahl" :class="{ 'rg__zahl--falsch': wackeln && falsch[zi] }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Sprung von Figur ${zi + 1} zu Figur ${zi + 2}`" :value="wertText(aNr, zi)" @input="zahlEingabe(zi, $event)" @keydown.enter.prevent="bogenEnter" />
+              </label>
+            </span></template>
           </div>
         </div>
       </section>
@@ -210,16 +218,6 @@ const dropdownIndex = (i: number, j: number) => {
         <template v-else-if="a.bogen">
           <p v-if="ausgang[i] === 'offen' && i === aNr && !fertig" class="rg__text">{{ a.auftragText }}</p>
           <p v-else class="rg__text">Von Zahl zu Zahl kommen immer <b class="rg__fest">{{ wertText(i, 0) }}</b> dazu.</p>
-          <div v-if="i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__boegen">
-            <span v-for="(_l, j) in a.luecken" :key="j" class="rg__bogen" :class="{ 'rg__bogen--falsch': falsch[j] }">
-              <span class="rg__bogenlinie" aria-hidden="true"></span>
-              <label class="rg__bogenfeld">
-                <span class="rg__plus">+</span>
-                <input class="rg__bogenzahl" :class="{ 'rg__zahl--falsch': wackeln && falsch[j] }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Sprung von Figur ${j + 1} zu Figur ${j + 2}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="bogenEnter" />
-              </label>
-              <small>{{ j + 1 }} → {{ j + 2 }}</small>
-            </span>
-          </div>
         </template>
         <p v-else class="rg__text">
           <template v-for="(teil, j) in a.teile" :key="j">{{ teil }}<template v-if="j < a.luecken.length">
@@ -287,15 +285,16 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__karte--zieht { z-index: 40; cursor: grabbing; transition: none; box-shadow: 0 14px 22px rgba(0, 0, 0, 0.5); position: relative; }
 .rg__karte--zieht:hover { transform: none; }
 .rg__karte--leer { visibility: hidden; }
-.rg__boegen { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-.rg__bogen { display: grid; justify-items: center; gap: 4px; width: 84px; }
-.rg__bogenlinie { display: block; width: 84px; height: 26px; border: 3px solid var(--aufg-gold-rand); border-bottom: 0; border-radius: 42px 42px 0 0; }
-.rg__bogen--falsch .rg__bogenlinie { border-color: var(--aufg-falsch); }
-.rg__bogenfeld { display: inline-flex; align-items: center; gap: 2px; margin-top: -6px; padding: 0 6px; border-radius: 10px; background: var(--aufg-faerbe-leer); border: 2px solid var(--aufg-gold-rand); }
-.rg__plus { font-size: 20px; font-weight: 800; color: var(--aufg-gold-text); }
-.rg__bogenzahl { width: 44px; height: 40px; box-sizing: border-box; padding: 0; text-align: center; font: inherit; font-size: 22px; font-weight: 800; color: var(--aufg-frage-text); background: transparent; border: 0; outline: none; }
+.rg__reihe--bogen { flex-wrap: nowrap; gap: 0; padding-top: 58px; }
+.rg__reihe--bogen .rg__chip { flex: 0 0 auto; position: relative; z-index: 1; }
+.rg__sprung { flex: 1 1 0; min-width: 40px; align-self: stretch; position: relative; }
+.rg__bogenlinie { position: absolute; left: -26px; right: -26px; top: -20px; height: 20px; border: 3px solid var(--aufg-gold-rand); border-bottom: 0; border-radius: 40px 40px 0 0; transition: border-color 0.2s; }
+.rg__sprung--falsch .rg__bogenlinie { border-color: var(--aufg-falsch); }
+.rg__sprung .rg__bogenfeld { position: absolute; left: 50%; top: -58px; transform: translateX(-50%); }
+.rg__bogenfeld { display: inline-flex; align-items: center; gap: 1px; padding: 0 6px; border-radius: 10px; background: var(--aufg-faerbe-leer); border: 2px solid var(--aufg-gold-rand); }
+.rg__plus { font-size: 18px; font-weight: 800; color: var(--aufg-gold-text); }
+.rg__bogenzahl { width: 34px; height: 36px; box-sizing: border-box; padding: 0; text-align: center; font: inherit; font-size: 20px; font-weight: 800; color: var(--aufg-frage-text); background: transparent; border: 0; outline: none; }
 .rg__bogenfeld:focus-within { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.rg__bogen small { font-size: 12px; color: var(--aufg-text-klein); }
 .rg__chip--leer { border: 2px dashed var(--aufg-gold-rand); }
 .rg__chip--leer b { color: var(--aufg-gold-text); }
 .rg__satz { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: rg-rein 0.4s ease-out; }
@@ -327,9 +326,15 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__chipzahl { width: 44px; font-size: 20px; }
   .rg__slot { min-width: 96px; font-size: 18px; }
   .rg__karte { min-width: 64px; font-size: 18px; }
-  .rg__bogen { width: 62px; }
-  .rg__bogenlinie { width: 62px; }
-  .rg__bogenzahl { width: 34px; font-size: 20px; }
+  .rg__reihe--bogen { padding-top: 50px; }
+  .rg__reihe--bogen .rg__chip { min-width: 0; padding: 6px 2px; width: 28px; }
+  .rg__reihe--bogen .rg__chip b { font-size: 15px; }
+  .rg__reihe--bogen .rg__chip small { display: none; }
+  .rg__sprung { min-width: 0; }
+  .rg__bogenlinie { left: -14px; right: -14px; top: -16px; height: 16px; }
+  .rg__sprung .rg__bogenfeld { top: -48px; padding: 0 2px; }
+  .rg__plus { display: none; }
+  .rg__bogenzahl { width: 26px; height: 28px; font-size: 16px; }
   .rg__reihenname { min-width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .rg__zeile, .rg__kasten, .rg__tipp, .rg__schluss, .rg__satz, .rg__zahl--falsch, .rg__wackel, .rg__chip--neu b, .rg__slot--voll, .rg__slot--falsch { animation: none; } }
