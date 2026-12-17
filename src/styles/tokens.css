@@ -747,3 +747,7 @@
   --radius-schild: 14px;
   --abstand-abschnitte: 20px;
 }
+
+@media (max-width: 760px) {
+  :root { --st-bild-hoehe: 130px; }
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Die Hölzchen-Figuren einer Grundlage: Figur 1 bis «bis», alle gleich gross, mit Namen darunter.
    «hell» = Nummer der Figur, deren neue Hölzchen leuchten. «plus» = zeigt zwischen den Figuren «+n». «gesucht» = Rahmen mit «?». */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { GrundlageFolge } from '../../api'
 import { hoelzchenAnzahl, hoelzchenMasse } from '../../api/hoelzchen'
 import HoelzchenRaster from './HoelzchenRaster.vue'
@@ -10,10 +10,27 @@ const props = defineProps<{ folge: GrundlageFolge }>()
 const nummern = computed(() => Array.from({ length: props.folge.werte ? props.folge.werte.length : Math.max(props.folge.bis, props.folge.platz ?? 0) }, (_, i) => i + 1))
 /** Liegt die gesuchte Figur weiter weg, steht dazwischen «…» */
 const luecke = computed(() => (props.folge.gesucht ?? 0) > nummern.value.length + 1)
-/** Alle Figuren gleich gross, zusammen nicht breiter als die Karte */
+/** Breite des Platzes, in dem die Figuren stehen (wird gemessen, damit sie den Platz auf dem Handy ausnutzen) */
+const platz = ref<HTMLElement | null>(null)
+const breite = ref(0)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  if (!platz.value) return
+  breite.value = platz.value.clientWidth
+  if (typeof ResizeObserver === 'undefined') return
+  beobachter = new ResizeObserver(() => { breite.value = platz.value?.clientWidth ?? 0 })
+  beobachter.observe(platz.value)
+})
+onBeforeUnmount(() => beobachter?.disconnect())
+/** Alle Figuren gleich gross, zusammen nicht breiter als der Platz */
 const skala = computed(() => {
-  const summe = nummern.value.reduce((a, f) => a + hoelzchenMasse(props.folge.form, f).b * 64 + 36 + (props.folge.plus ? 70 : 40), 0) + (props.folge.gesucht ? 120 : 0)
-  return Math.min(1, (window.innerWidth <= 760 ? window.innerWidth - (nummern.value.length + (props.folge.gesucht ? 1 : 0) >= 5 ? 200 : 140) : Math.min(760, window.innerWidth - 240)) / summe)
+  const handy = window.innerWidth <= 760
+  const zusatz = handy ? (props.folge.plus ? 30 : 8) : (props.folge.plus ? 70 : 40)
+  const summe = nummern.value.reduce((a, f) => a + hoelzchenMasse(props.folge.form, f).b * 64 + 36 + zusatz, 0) + (props.folge.gesucht ? 120 : 0)
+  const verfuegbar = breite.value > 0
+    ? Math.min(760, breite.value)
+    : (handy ? window.innerWidth - (nummern.value.length + (props.folge.gesucht ? 1 : 0) >= 5 ? 200 : 140) : Math.min(760, window.innerWidth - 240))
+  return Math.min(1, verfuegbar / summe)
 })
 const hellListe = computed(() => (Array.isArray(props.folge.hell) ? props.folge.hell : props.folge.hell ? [props.folge.hell] : []))
 /** Mit «fokus» sind nur die genannten Figuren deutlich zu sehen */
@@ -26,7 +43,7 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 </script>
 
 <template>
-  <ul class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false && !folge.werte, 'hrr--werte': !!folge.werte, 'hrr--dicht': nummern.length + (folge.gesucht ? 1 : 0) >= 5 }" aria-label="Die Figurenfolge">
+  <ul ref="platz" class="hrr" :class="{ 'hrr--anzahl': folge.anzahl !== false && !folge.werte, 'hrr--werte': !!folge.werte, 'hrr--dicht': nummern.length + (folge.gesucht ? 1 : 0) >= 5 }" aria-label="Die Figurenfolge">
     <template v-for="f in nummern" :key="f">
       <li v-if="folge.plus && f > 1" class="hrr__plus" :class="{ 'hrr__blass': blass(f), 'hrr__weg': weg(f), 'hrr__plus--hell': folge.plusHell && !blass(f) }" aria-hidden="true"><span>+{{ folge.plus }}</span></li>
       <li v-if="folge.werte" class="hrr__figur">
