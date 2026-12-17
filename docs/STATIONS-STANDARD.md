@@ -28,3 +28,11 @@ Sie nutzen Tokens und gehören in den `<style scoped>` der Station.
 1. `<div class="st …">` als Hülle, dann Aufbau wie oben.
 2. Test `src/components/stationStandard.test.ts`: Station in die Liste `MIGRIERT` eintragen.
 3. Am Computer und Handy ansehen (auch Fehlerfall und gesperrter «Prüfen»-Knopf).
+
+## Führung der Lehrperson (Stufen mittel und schwer)
+Jede Aufgabe kann eine Überschrift tragen (`st-etikett`):
+- **«Ich zeige es dir»** (`fuehrung: 'zeigen'`): ein Beispiel mit anderen Zahlen (`beispiel`) oder ein schon ausgefüllter Teil (`vorgabe`).
+- **«Wir machen es zusammen»** (`'zusammen'`): Hinweis 1 steht schon da und zählt nicht als benutzter Hinweis.
+- **«Jetzt du allein»** (`'allein'`): keine Hilfe vorab.
+Mittel: erste Aufgabe «zeigen», zweite «zusammen», Rest allein. Schwer: gleich «allein».
+Eigene Worte (`frei`): Das Kind schreibt einen Satz, sieht den Mustersatz und sagt «Ähnlich» oder «Anders». Es gibt keine Note, die Aufgabe zählt als erledigt.

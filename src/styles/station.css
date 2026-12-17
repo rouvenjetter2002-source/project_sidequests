@@ -22,10 +22,16 @@
 .st-zeile { display: block; }
 .st-fest { color: var(--aufg-gold-text); font-weight: 700; }
 
+/* Führung: kleine Überschrift über der Aufgabe («Ich zeige es dir», «Wir machen es zusammen», «Jetzt du allein») */
+.st-etikett { margin: 0; font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--aufg-gold-text); }
+
 /* 4. Eingabe: eine Grösse für alle Felder */
 .st-eingabe { width: 84px; height: var(--st-eingabe-hoehe); box-sizing: border-box; margin: 0 4px; padding: 0; vertical-align: middle; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: var(--st-rand) solid var(--aufg-gold-rand); border-radius: 12px; outline: none; user-select: text; }
 .st-eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .st-eingabe--falsch { border-color: var(--aufg-falsch); animation: st-wackeln 0.45s ease-in-out; }
+.st-textfeld { width: 100%; box-sizing: border-box; padding: 12px 14px; font: inherit; font-size: 20px; line-height: 1.4; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: var(--st-rand) solid var(--aufg-gold-rand); border-radius: 12px; outline: none; resize: vertical; user-select: text; }
+.st-textfeld:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.st-textfeld:disabled { opacity: 0.8; }
 .st-wackel { animation: st-wackeln 0.45s ease-in-out; }
 
 /* 5. Knöpfe: Hauptknopf links, zweiter Knopf daneben, immer gleich hoch */

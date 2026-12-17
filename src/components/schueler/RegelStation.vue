@@ -17,10 +17,18 @@ const rede = ref(z('rede', 1))
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const aNr = ref(z('aNr', 0))
 const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.daten.aufgaben.map(() => 'offen' as const)))
-const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map(() => ''))))
+const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map((l, j) => (a.vorgabe?.includes(j) ? l.richtig : '')))))
 const versuch = ref(z('versuch', 0))
 const tipp = ref(z('tipp', ''))
-const hinweisNr = ref(z('hinweisNr', 0))
+/** «Wir machen es zusammen»: Hinweis 1 steht schon da (zählt nicht als benutzter Hinweis) */
+const startHinweise = (nr: number) => (props.daten.aufgaben[nr]?.fuehrung === 'zusammen' && (props.daten.aufgaben[nr]?.hinweise.length ?? 0) > 0 ? 1 : 0)
+const hinweisNr = ref(z('hinweisNr', startHinweise(0)))
+/** Eigene Worte: Text und Stand je Aufgabe */
+const freiText = ref<string[]>(z('freiText', props.daten.aufgaben.map(() => '')))
+const freiPhase = ref<('schreiben' | 'vergleich')[]>(z('freiPhase', props.daten.aufgaben.map(() => 'schreiben' as const)))
+const freiOk = computed(() => freiText.value[aNr.value]?.trim().length >= 12)
+function freiFertig() { if (freiOk.value) freiPhase.value[aNr.value] = 'vergleich' }
+function freiVergleich() { if (freiPhase.value[aNr.value] === 'vergleich') { ausgang.value[aNr.value] = 'richtig'; weiter(1000) } }
 const wackeln = ref(false)
 /** Nach einem Fehler: welche Lücken sind noch falsch (zeigt nur «hier stimmt es nicht», nie die Lösung) */
 const falsch = ref<boolean[]>([])
@@ -65,7 +73,7 @@ function weiter(ms: number) {
     aNr.value += 1
     versuch.value = 0
     tipp.value = ''
-    hinweisNr.value = 0
+    hinweisNr.value = startHinweise(aNr.value)
     falsch.value = []
     if (aNr.value >= n && !fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', alleRichtig(), hinweiseBenutzt.value) }
     else nextTick(() => document.querySelector<HTMLInputElement>('.rg__aktiv .rg__zahl, .rg__aktiv .rg__bogenzahl')?.focus())
@@ -74,15 +82,16 @@ function weiter(ms: number) {
 
 /** Eine schon beantwortete Aufgabe gilt beim Wiederöffnen als erledigt */
 if (props.start) {
-  if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = 0 }
+  if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = startHinweise(aNr.value) }
   if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
 }
-standMelden(() => ({ rede: rede.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value }), (s) => emit('stand', s))
+standMelden(() => ({ rede: rede.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) { rede.value = 2; return }
   if (fertig.value) return
+  if (aktuell.value.frei) { freiText.value[aNr.value] = aktuell.value.frei.muster; freiPhase.value[aNr.value] = 'vergleich'; return }
   werte.value[aNr.value] = aktuell.value.luecken.map((l) => l.richtig)
   tipp.value = ''
 }
@@ -214,14 +223,32 @@ const dropdownIndex = (i: number, j: number) => {
       <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
-        <p v-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
+        <p v-if="a.fuehrung && i === aNr && !fertig" class="st-etikett">{{ a.fuehrung === 'zeigen' ? 'Ich zeige es dir' : a.fuehrung === 'zusammen' ? 'Wir machen es zusammen' : 'Jetzt du allein' }}</p>
+        <p v-if="a.beispiel && i === aNr && !fertig && ausgang[i] === 'offen'" class="st-meldung">{{ a.beispiel }}</p>
+        <template v-if="a.frei">
+          <p class="st-satz">{{ a.frei.aufgabe }}</p>
+          <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
+            <textarea v-model="freiText[i]" class="st-textfeld" rows="3" maxlength="300" :disabled="freiPhase[i] === 'vergleich'" placeholder="Schreibe hier einen Satz." />
+            <div v-if="freiPhase[i] === 'schreiben'" class="st-knoepfe"><button type="button" class="st-knopf" :disabled="!freiOk" @click="freiFertig">Fertig</button></div>
+            <template v-else>
+              <p class="st-meldung"><b>So könnte ein Satz lauten:</b> {{ a.frei.muster }}</p>
+              <p class="st-satz">{{ a.frei.vergleich }}</p>
+              <div class="st-knoepfe">
+                <button type="button" class="st-knopf" @click="freiVergleich">Ähnlich</button>
+                <button type="button" class="st-knopf st-knopf--zweit" @click="freiVergleich">Anders</button>
+              </div>
+            </template>
+          </template>
+          <p v-else class="st-satz st-fest">{{ freiText[i] }}</p>
+        </template>
+        <p v-else-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
         <template v-else-if="a.bogen">
           <p v-if="ausgang[i] === 'offen' && i === aNr && !fertig" class="st-satz">{{ a.auftragText }}</p>
           <p v-else class="st-satz">Von Zahl zu Zahl kommen immer <b class="st-fest">{{ wertText(i, 0) }}</b> dazu.</p>
         </template>
         <p v-else class="st-satz">
           <template v-for="(teil, j) in a.teile" :key="j">{{ teil }}<template v-if="j < a.luecken.length">
-            <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
+            <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig && !a.vorgabe?.includes(j)">
               <button v-if="a.luecken[j].art === 'karte'" type="button" class="rg__slot" :class="{ 'rg__slot--voll': wertText(i, j) !== '', 'rg__slot--ziel': ziel === j, 'rg__slot--falsch': wackeln }" :data-slot="j" :aria-label="wertText(i, j) ? `Lücke ${j + 1}: ${wertText(i, j)}. Zum Entfernen antippen.` : `Lücke ${j + 1}, leer`" @click="karteZurueck(j)">{{ wertText(i, j) }}</button>
               <LueckenDropdown v-else-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'st-wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
               <input v-else class="st-eingabe rg__zahl" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Lücke ${j + 1}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
@@ -235,7 +262,7 @@ const dropdownIndex = (i: number, j: number) => {
             <span v-else class="rg__karte rg__karte--leer" aria-hidden="true">{{ k }}</span>
           </template>
         </div>
-        <div v-if="i === aNr && ausgang[i] === 'offen' && !fertig" class="st-knoepfe">
+        <div v-if="i === aNr && ausgang[i] === 'offen' && !fertig && !a.frei" class="st-knoepfe">
           <button type="button" class="st-knopf rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
         </div>

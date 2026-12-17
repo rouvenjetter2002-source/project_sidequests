@@ -354,6 +354,38 @@ describe('Station 9, leicht: passt zum Lernplakat', () => {
 
 describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
   const niveaus = ['leicht', 'mittel', 'schwer'] as const
+  it('Führung: leicht ohne, mittel zeigen/zusammen, schwer allein; vorgegebene Lücken sind richtig und nicht alle', () => {
+    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) for (let k = 0; k < 100; k++) {
+      const d = regelStation(nr, `kind${k % 5}`, 1 + k * 71, niveau)
+      const f = d.aufgaben.map((a) => a.fuehrung)
+      if (niveau === 'leicht') expect(f.every((x) => x === undefined)).toBe(true)
+      if (niveau === 'mittel') { expect(f[0]).toBe('zeigen'); expect(f[1]).toBe('zusammen') }
+      if (niveau === 'schwer') expect(f[0]).toBe('allein')
+      for (const a of d.aufgaben) {
+        if (a.vorgabe) expect(a.vorgabe.length).toBeLessThan(a.luecken.length)
+        if (a.fuehrung === 'zeigen') expect(a.vorgabe || a.beispiel).toBeTruthy()
+        if (a.frei) { expect(a.frei.muster.length).toBeGreaterThan(20); expect(a.luecken).toHaveLength(0) }
+      }
+    }
+  })
+  it('Mittel und schwer: mehr Eingabe als Auswahl, weit entfernte Figur in c2 stimmt', () => {
+    for (let k = 0; k < 200; k++) {
+      for (const niveau of ['mittel', 'schwer'] as const) {
+        const c2 = regelStation(2, `kind${k % 5}`, 1 + k * 73, niveau)
+        const far = c2.aufgaben[c2.aufgaben.length - 1]
+        const m = Number(/Figur (\d+) hat/.exec(far.teile[0])![1])
+        expect(m).toBeGreaterThanOrEqual(niveau === 'mittel' ? 8 : 11)
+        if (c2.bild.art !== 'zahlen') throw new Error('Zahlen erwartet')
+        const zahlen = (c2.bild.reihen[0].zahlen as (number | null)[])
+        const dz = Number(c2.aufgaben[1].luecken[0].richtig)
+        /* Aus der Reihe nachgerechnet: Figur 6 plus Sprünge mal Zuwachs */
+        const sechs = c2.aufgaben[0].imBild!.includes(5) ? Number(c2.aufgaben[0].luecken[c2.aufgaben[0].imBild!.indexOf(5)].richtig) : (zahlen[5] as number)
+        expect(Number(far.luecken[0].richtig)).toBe(sechs + (m - 6) * dz)
+        const c1 = regelStation(1, `kind${k % 5}`, 1 + k * 79, niveau)
+        expect(c1.aufgaben[1].luecken[0].art).toBe('zahl')
+      }
+    }
+  })
   it('Lücken sind lösbar: Auswahl enthält die richtige Antwort genau einmal, keine doppelten Antworten, Sätze passen zu den Lücken', () => {
     for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) for (let k = 0; k < 150; k++) {
       const d = regelStation(nr, `kind${k % 7}`, 1 + k * 37, niveau)
@@ -426,13 +458,20 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
   it('c3: die ganze Regel stimmt mit der Reihe, Zahlwörter stimmen mit den Zahlen', () => {
     for (const niveau of niveaus) for (let k = 0; k < 200; k++) {
       const d = regelStation(3, `kind${k % 5}`, 1 + k * 61, niveau)
-      const ganz = d.aufgaben[d.aufgaben.length - 1].luecken[0].richtig
+      const letzte = d.aufgaben[d.aufgaben.length - 1]
+      const ganz = letzte.frei ? letzte.frei.muster : letzte.luecken[0].richtig
+      if (niveau === 'schwer') expect(letzte.frei).toBeTruthy()
       const woerter = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn']
       if (d.bild.art === 'plaettchen') {
         expect(ganz).toContain(`Das Startstück hat ${d.bild.s} Plättchen.`)
         expect(ganz).toContain(`kommen ${d.bild.k} dazu`)
-        expect(d.aufgaben[0].luecken[0].richtig.startsWith(woerter[d.bild.k] ?? '')).toBe(true)
-        expect(d.aufgaben[1].luecken[0].richtig.startsWith(d.bild.s === 1 ? 'einem' : woerter[d.bild.s])).toBe(true)
+        if (d.aufgaben[0].luecken[0].art === 'zahl') {
+          expect(Number(d.aufgaben[0].luecken[0].richtig)).toBe(d.bild.k)
+          expect(Number(d.aufgaben[1].luecken[0].richtig)).toBe(d.bild.s)
+        } else {
+          expect(d.aufgaben[0].luecken[0].richtig.startsWith(woerter[d.bild.k] ?? '')).toBe(true)
+          expect(d.aufgaben[1].luecken[0].richtig.startsWith(d.bild.s === 1 ? 'einem' : woerter[d.bild.s])).toBe(true)
+        }
       } else if (d.bild.art === 'hoelzchen') {
         expect(ganz).toContain(`beginnt mit ${hoelzchenAnzahl(d.bild.form, 1)} Hölzchen`)
         expect(ganz).toContain(`kommen ${hoelzchenZuwachs(d.bild.form)} dazu`)
