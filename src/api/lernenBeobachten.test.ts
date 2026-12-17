@@ -359,14 +359,27 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
       const d = regelStation(nr, `kind${k % 7}`, 1 + k * 37, niveau)
       expect(d.aufgaben.length).toBeGreaterThanOrEqual(niveau === 'leicht' && nr !== 3 ? 2 : 1)
       for (const a of d.aufgaben) {
-        expect(a.teile).toHaveLength(a.luecken.length + 1)
+        if (!a.bogen) expect(a.teile).toHaveLength(a.luecken.length + 1)
         expect(a.hinweise.length).toBeGreaterThan(0)
+        if (a.karten) {
+          /* Kartenstapel: jede richtige Antwort liegt als eigene Karte bereit, keine Karte doppelt */
+          expect(new Set(a.karten).size).toBe(a.karten.length)
+          for (const l of a.luecken) expect(l.art).toBe('karte')
+          const gebraucht = a.luecken.map((l) => l.richtig)
+          expect(new Set(gebraucht).size).toBe(gebraucht.length)
+          for (const r of gebraucht) expect(a.karten).toContain(r)
+          expect(a.karten.length).toBeGreaterThan(a.luecken.length)
+        }
+        if (a.bogen) {
+          expect(a.luecken).toHaveLength(5)
+          expect(new Set(a.luecken.map((l) => l.richtig)).size).toBe(1)
+        }
         for (const l of a.luecken) {
           if (l.art === 'wahl') {
             expect(l.optionen!.length).toBeGreaterThanOrEqual(4)
             expect(new Set(l.optionen).size).toBe(l.optionen!.length)
             expect(l.optionen!.filter((o) => o === l.richtig)).toHaveLength(1)
-          } else expect(Number.isInteger(Number(l.richtig))).toBe(true)
+          } else if (l.art === 'zahl') expect(Number.isInteger(Number(l.richtig))).toBe(true)
         }
       }
     }
