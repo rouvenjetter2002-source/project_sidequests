@@ -338,3 +338,4 @@ export {
 export { anwesenheit, hubPraesenzLaden, zeitraumGrenzen, hubZeitraumLaden, proSchueler, aufgabenZurRunde, type Anwesenheit, type Praesenz, type ZeitraumWahl, type ZeitraumEintrag } from './hubAnwesenheit'
 export * from './hubSperre'
 export * from './whiteboard'
+export * from './abo'

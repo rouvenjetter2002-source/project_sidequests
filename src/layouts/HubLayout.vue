@@ -15,6 +15,7 @@ const menu = [
   { id: 'kurse', label: 'Kurse', to: '/lehrperson/kurse' },
   { id: 'live-quiz', label: 'Live-Quiz', to: '/lehrperson/live-quiz' },
   { id: 'testen', label: 'Seite testen', to: '/lehrperson/testen' },
+  { id: 'abo', label: 'Abo', to: '/lehrperson/abo' },
 ] as const
 
 const hilfeOffen = ref(false)
@@ -28,6 +29,7 @@ const HILFE = {
   thema: ['Hier stehen die Aufgaben dieses Themas.', 'Klicke auf eine Aufgabe, um sie zu bearbeiten.', 'Mit «Neue Aufgabe» wählst du zuerst die Aufgabenart, danach füllst du das Formular aus. Rechts siehst du, wie es das Kind sieht.'],
   testen: ['Hier siehst du die Kinder-Seite so, wie ein Kind sie sieht.', 'Wähle ein Test-Kind. Es wird nichts in der Datenbank gespeichert, echte Kinder bleiben unberührt.', 'Unter «Aufgabentypen einzeln testen» probierst du jedes Level und jeden Aufgabentyp aus.'],
   'live-quiz': ['Beim Live-Quiz spielen alle Kinder einer Klasse gleichzeitig auf ihrem Gerät.', 'Wähle Klasse, Thema, Anzahl Fragen und Zeit, dann starte das Quiz.', 'Aus eigenen Kursen kommen Auswahl-, Stimmt- und Mehrfachauswahl-Aufgaben, aus den Grundkursen alle Aufgaben, bei denen man eine Antwort antippt. Du siehst, wer schon geantwortet hat, und am Ende die Rangliste. Es gibt dafür keine Coins und keine Sterne.'],
+  abo: ['Hier wählst du dein Abo und bezahlst es.', 'Wähle «Monatlich» oder «Jährlich». Im Jahr ist es günstiger.', 'Zurzeit ist das nur eine Vorschau: Es wird nichts bezahlt.'],
 } as const
 
 const hilfeText = computed(() => {
@@ -36,7 +38,7 @@ const hilfeText = computed(() => {
   if (/\/kurse\/[^/]+$/.test(pfad)) return HILFE.kurs
   if (pfad.includes('/klasse/')) return HILFE.klasse
   const m = route.meta.menu
-  return m === 'kurse' ? HILFE.kurse : m === 'testen' ? HILFE.testen : m === 'live-quiz' ? HILFE['live-quiz'] : HILFE.klassen
+  return m === 'kurse' ? HILFE.kurse : m === 'testen' ? HILFE.testen : m === 'live-quiz' ? HILFE['live-quiz'] : m === 'abo' ? HILFE.abo : HILFE.klassen
 })
 
 async function abmelden() {

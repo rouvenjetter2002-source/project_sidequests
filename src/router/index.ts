@@ -8,7 +8,7 @@ declare module 'vue-router' {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'testen' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
+    menu?: 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'rangliste' | 'aktuelles' | 'einstellungen'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
@@ -95,6 +95,7 @@ export const router = createRouter({
         },
         { path: 'live-quiz', component: () => import('../pages/HubLiveQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
         { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
+        { path: 'abo', component: () => import('../pages/HubAboPage.vue'), meta: { titel: 'Abo', menu: 'abo' } },
         { path: 'testen', component: () => import('../pages/HubTestenPage.vue'), meta: { titel: 'Seite testen', menu: 'testen' } },
         { path: 'testen/aufgaben', component: () => import('../pages/TestAufgabentypenPage.vue'), meta: { titel: 'Test: Aufgabentypen', menu: 'testen' } },
         { path: 'testen/pruefen', component: () => import('../pages/PruefseitePage.vue'), meta: { titel: 'Prüfseite: alle Aufgaben lesen', menu: 'testen' } },
