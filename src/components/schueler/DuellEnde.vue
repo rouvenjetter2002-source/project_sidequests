@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 /* Ende des Duells: wer hat gewonnen, wie viele Punkte, wie viele Coins. */
 import type { DuellErgebnis } from '../../api'
 import MuenzeSymbol from './MuenzeSymbol.vue'
@@ -29,7 +30,7 @@ defineEmits<{ revanche: []; fertig: [] }>()
     </div>
     <p class="coins" :class="{ 'coins--minus': ergebnis.coinsDelta < 0 }">
       <MuenzeSymbol :size="30" />
-      <template v-if="ergebnis.coinsDelta > 0">+ {{ ergebnis.coinsDelta }} {{ ergebnis.coinsDelta === 1 ? 'Coin' : 'Coins' }} von {{ gegnerName }}</template>
+      <template v-if="ergebnis.coinsDelta > 0">+ {{ tausender(ergebnis.coinsDelta) }} {{ ergebnis.coinsDelta === 1 ? 'Coin' : 'Coins' }} von {{ gegnerName }}</template>
       <template v-else-if="ergebnis.coinsDelta < 0">− {{ -ergebnis.coinsDelta }} {{ -ergebnis.coinsDelta === 1 ? 'Coin' : 'Coins' }} an {{ gegnerName }}</template>
       <template v-else>Kein Coin hat den Besitzer gewechselt</template>
     </p>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, type KursUebersicht, farbKlasse, farbStil } from '../api'
@@ -57,7 +58,7 @@ const rangName = (k: KursUebersicht) => (k.name === 'Mathe' ? 'Mathematik' : k.n
         </span>
         <span class="kurs__unten">
           <img :src="symbolBilder.stern" alt="" />
-          {{ k.sterne }} von {{ k.sterneMax }}
+          {{ tausender(k.sterne) }} von {{ tausender(k.sterneMax) }}
         </span>
       </button>
     </div>

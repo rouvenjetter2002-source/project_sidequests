@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 /* Übersicht eines Schülers: vier Kennzahlen, Trefferquote als Kurve, Themen und häufige Fehler nach Lernziel */
 import { computed, ref } from 'vue'
 import AppButton from '../ui/AppButton.vue'
@@ -111,11 +112,11 @@ const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
     <div class="zahlen">
       <div class="karte zahl">
         <span class="zahl__zeichen zahl__zeichen--stern"><AppIcon name="stern" :size="22" /></span>
-        <span><strong>{{ sterne }}</strong><span class="leise klein">Sterne</span></span>
+        <span><strong>{{ tausender(sterne) }}</strong><span class="leise klein">Sterne</span></span>
       </div>
       <div class="karte zahl">
         <span class="zahl__zeichen zahl__zeichen--muenze"><AppMuenze :size="24" /></span>
-        <span><strong>{{ coins.toLocaleString('de-CH') }}</strong><span class="leise klein">Coins (Kontostand)</span></span>
+        <span><strong>{{ tausender(coins) }}</strong><span class="leise klein">Coins (Kontostand)</span></span>
       </div>
       <div class="karte zahl">
         <span class="zahl__zeichen"><AppIcon name="uhr" :size="22" /></span>
@@ -163,7 +164,7 @@ const klartext = (t: string) => t.replace(/\{([^|{}]+)\|([^|{}]+)\}/g, '$1/$2')
             <span class="leise klein">{{ kursName(t.fach) }} · {{ t.letzte ? vorTagenText(t.letzte) : 'noch nie' }}</span>
           </span>
           <span class="marke">Level {{ t.stufe }}</span>
-          <span class="marke marke--stern"><AppIcon name="stern" :size="16" /> {{ t.sterne }}</span>
+          <span class="marke marke--stern"><AppIcon name="stern" :size="16" /> {{ tausender(t.sterne) }}</span>
           <span class="marke">{{ t.quote === null ? '–' : `${t.quote}%` }}</span>
         </summary>
         <div class="thema__inhalt">

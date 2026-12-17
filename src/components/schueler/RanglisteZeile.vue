@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
@@ -38,7 +39,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
         <span class="name" :class="`name--${eintrag.namenStil}`">{{ eintrag.spielername }}</span>
         <span class="neben" aria-hidden="true">
           <span class="neben__wert"><img :src="symbolBilder['streak']" alt="" class="neben__flamme" />{{ eintrag.serie }}</span>
-          <span class="neben__wert"><AppMuenze :size="14" />{{ eintrag.coins }}</span>
+          <span class="neben__wert"><AppMuenze :size="14" />{{ tausender(eintrag.coins) }}</span>
         </span>
       </span>
       <span v-if="eintrag.ich" class="du">Du</span>
@@ -62,12 +63,12 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 
     <span class="wert wert--coins" :aria-label="`${eintrag.coins} Coins`">
       <AppMuenze :size="26" />
-      <span class="wert__zahl">{{ eintrag.coins }}</span>
+      <span class="wert__zahl">{{ tausender(eintrag.coins) }}</span>
     </span>
 
     <span class="sterne">
       <img :src="symbolBilder['stern']" alt="" class="sterne__bild" />
-      <span class="sterne__zahl">{{ eintrag.sterne }}</span>
+      <span class="sterne__zahl">{{ tausender(eintrag.sterne) }}</span>
     </span>
   </li>
 </template>

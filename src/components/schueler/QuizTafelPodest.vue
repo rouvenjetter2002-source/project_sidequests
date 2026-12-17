@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 import { bewegungAus } from '../../composables/bewegung'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { QuizPodestPlatz, QuizTeilnehmer } from '../../api'
@@ -95,7 +96,7 @@ onBeforeUnmount(() => { timers.forEach(clearTimeout); cancelAnimationFrame(raf) 
       <div v-if="rest && uebrige.length > 0" class="pod__rest">
         <h3>Alle anderen</h3>
         <ol aria-label="Alle anderen">
-          <li v-for="t in uebrige" :key="t.id"><span class="pod__nr">{{ t.platz }}</span> {{ t.name }} <span class="pod__pkt">{{ t.punkte }}</span></li>
+          <li v-for="t in uebrige" :key="t.id"><span class="pod__nr">{{ t.platz }}</span> {{ t.name }} <span class="pod__pkt">{{ tausender(t.punkte) }}</span></li>
         </ol>
       </div>
     </Transition>

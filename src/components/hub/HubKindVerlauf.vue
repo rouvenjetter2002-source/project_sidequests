@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 /* Verlauf eines Schülers: filtern, zusammengehörige Runden gebündelt, jede Runde mit ihren Aufgaben aufklappbar */
 import { computed, onMounted, ref } from 'vue'
 import AppModal from '../ui/AppModal.vue'
@@ -121,7 +122,7 @@ const fensterOffen = computed({ get: () => offen.value !== null, set: (v) => { i
           <summary>
             <span class="zeit">{{ uhrzeit(z.zeit) }}</span>
             <span class="text">{{ titel(z.gruppe) }}<template v-if="z.gruppe.runden.length > 1"> · {{ z.gruppe.runden.length }} Runden</template></span>
-            <span v-if="z.gruppe.sterne" class="stern">★ {{ z.gruppe.sterne }}</span>
+            <span v-if="z.gruppe.sterne" class="stern">★ {{ tausender(z.gruppe.sterne) }}</span>
             <span v-if="z.gruppe.sekunden" class="leise klein">{{ dauerText(z.gruppe.sekunden) }}</span>
             <strong>{{ z.gruppe.richtig }}/{{ z.gruppe.gesamt }}</strong>
           </summary>

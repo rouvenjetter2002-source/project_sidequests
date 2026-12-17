@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 /*
   Startbildschirm: «Sidequests» (Üben und Spielen) oder «Lernen».
   Darüber stehen die Nachrichten der Lehrperson (Prüfungen, Termine, Mitteilungen, Umfragen).
@@ -120,7 +121,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
           <span class="kurs__zeile">{{ zu('sidequests') ? zuText('sidequests') : 'Löse Aufgaben, sammle Sterne und Coins.' }}</span>
           <span v-if="start && !zu('sidequests')" class="stats">
             <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Tag' : 'Tage' }}</span>
-            <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ start.schueler.sterne }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
+            <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ tausender(start.schueler.sterne) }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
           </span>
         </span>
       </button>

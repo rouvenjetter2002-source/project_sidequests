@@ -1,4 +1,5 @@
 /* Coins der Kinder im Lehrer-Hub: anzeigen und schenken (oder abziehen). Die Datenbank prüft, ob es die eigenen Kinder sind. */
+import { tausender } from './zahlAnzeige'
 import { gegenstandText } from './garderobe'
 import { supabase } from './supabase'
 
@@ -18,7 +19,7 @@ export function coinsBetrag(text: string): number | string {
   if (!/^[+-]?\d+$/.test(t)) return 'Bitte gib eine ganze Zahl ein, zum Beispiel 50 oder -20.'
   const zahl = Number(t)
   if (zahl === 0) return 'Bitte gib eine Zahl ein, die nicht 0 ist.'
-  if (Math.abs(zahl) > COINS_MAX) return `Höchstens ${COINS_MAX.toLocaleString('de-CH')} Coins auf einmal.`
+  if (Math.abs(zahl) > COINS_MAX) return `Höchstens ${tausender(COINS_MAX)} Coins auf einmal.`
   return zahl
 }
 

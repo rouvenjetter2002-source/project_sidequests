@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 /* Coins eines Schülers: schnell geben, eigener Betrag, Buchungen nach Einnahmen/Ausgaben und Zeitraum */
 import { computed, onMounted, ref } from 'vue'
 import AppInput from '../ui/AppInput.vue'
@@ -32,7 +33,7 @@ async function geben(zahl: number) {
   laeuft.value = true
   try {
     emit('geaendert', await hubCoinsGeben(props.schuelerId, zahl))
-    meldung.value = zahl >= 0 ? `${zahl.toLocaleString('de-CH')} Coins gegeben.` : `${(-zahl).toLocaleString('de-CH')} Coins abgezogen.`
+    meldung.value = zahl >= 0 ? `${tausender(zahl)} Coins gegeben.` : `${tausender((-zahl))} Coins abgezogen.`
     betrag.value = ''
     void laden()
   } catch (e) {
@@ -59,7 +60,7 @@ const RICHTUNGEN = [
 const gezeigt = computed(() =>
   (buchungen.value ?? []).filter((b) => (richtung.value === 'alle' || (richtung.value === 'ein') === b.betrag >= 0) && imZeitraum(b.zeit, zeitraum.value as KindZeitraum)),
 )
-const summe = (liste: CoinsBuchung[]) => liste.reduce((s, b) => s + Math.abs(b.betrag), 0).toLocaleString('de-CH')
+const summe = (liste: CoinsBuchung[]) => tausender(liste.reduce((s, b) => s + Math.abs(b.betrag), 0))
 const einnahmen = computed(() => summe(gezeigt.value.filter((b) => b.betrag >= 0)))
 const ausgaben = computed(() => summe(gezeigt.value.filter((b) => b.betrag < 0)))
 const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
@@ -68,7 +69,7 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
 <template>
   <div class="coins">
     <div class="karte geben">
-      <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ coins.toLocaleString('de-CH') }}</strong> Coins</p>
+      <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ tausender(coins) }}</strong> Coins</p>
       <div class="schnell">
         <AppButton v-for="z in [10, 50, 100]" :key="z" :text="`+${z}`" variante="sekundaer" :gesperrt="laeuft" @click="geben(z)" />
       </div>
@@ -95,7 +96,7 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString('de-CH')
               <span class="titel">{{ buchungText(b) }}</span>
               <span class="leise klein">{{ datum(b.zeit) }}</span>
             </span>
-            <strong :class="b.betrag >= 0 ? 'gut' : 'leise'">{{ b.betrag >= 0 ? '+' : '−' }}{{ Math.abs(b.betrag).toLocaleString('de-CH') }}</strong>
+            <strong :class="b.betrag >= 0 ? 'gut' : 'leise'">{{ b.betrag >= 0 ? '+' : '−' }}{{ tausender(Math.abs(b.betrag)) }}</strong>
           </li>
         </ul>
       </template>

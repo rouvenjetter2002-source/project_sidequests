@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { SchuelerStart } from '../../api'
 import RahmenLicht from './RahmenLicht.vue'
@@ -112,7 +113,7 @@ const fensterPos = computed(() => ({
         <div class="zahl">
           <span class="zahl__bild"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" class="stern" /></span>
           <span class="zahl__text">
-            <b>{{ s.sterne }}</b>
+            <b>{{ tausender(s.sterne) }}</b>
             <span>Sterne</span>
           </span>
         </div>
