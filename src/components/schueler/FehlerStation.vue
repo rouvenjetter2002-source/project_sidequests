@@ -131,14 +131,14 @@ const kachelZustand = (i: number) => {
 </script>
 
 <template>
-  <div class="fs">
-    <div class="fs__rede" aria-live="polite">
-      <p class="fs__zeile fs__zeile--da">{{ daten.rede }}</p>
-      <p class="fs__zeile fs__zeile--auftrag" :class="{ 'fs__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st fs">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
+      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="fs__weiter" @click="rede = 2">Weiter</button>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
-    <section v-if="rede >= 2" class="fs__kasten" :aria-label="daten.bildText">
+    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv" :aria-label="daten.bildText">
       <div class="fs__kette">
         <div v-for="(w, i) in daten.werte" :key="i" class="fs__paar">
           <div v-if="i > 0" class="fs__diff" :class="{ 'fs__diff--da': unterschiede >= i }" aria-hidden="true">{{ diffs[i - 1] >= 0 ? '+' : '−' }}{{ Math.abs(diffs[i - 1]) }}</div>
@@ -147,18 +147,18 @@ const kachelZustand = (i: number) => {
           </button>
         </div>
       </div>
-      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="fs__hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="fs__tipp">{{ tipp }}</p>
-      <div v-if="tippen === 'offen'" class="fs__knoepfe">
-        <button type="button" class="fs__pruefen" :disabled="gewaehlt === null" @click="pruefenTippen">Prüfen</button>
-        <button type="button" class="fs__hinweisknopf" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
+      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <div v-if="tippen === 'offen'" class="st-knoepfe">
+        <button type="button" class="st-knopf" :disabled="gewaehlt === null" @click="pruefenTippen">Prüfen</button>
+        <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
       </div>
-      <p v-else class="fs__schluss" :class="{ 'fs__schluss--loesung': tippen === 'loesung' }">{{ tippen === 'richtig' ? daten.tippLob : daten.tippLoesung }}</p>
+      <p v-else class="st-meldung" :class="{ 'st-meldung--lob': !(tippen === 'loesung'), 'st-meldung--tipp': tippen === 'loesung' }">{{ tippen === 'richtig' ? daten.tippLob : daten.tippLoesung }}</p>
     </section>
 
     <template v-if="tippen !== 'offen'">
-      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="fs__frage" :class="{ 'fs__frage--ok': qAusgang[i] === 'richtig', 'fs__frage--loesung': qAusgang[i] === 'loesung', 'fs__frage--aktiv': i === qNr }">
-        <p class="fs__text">{{ f.text }}</p>
+      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+        <p class="st-satz">{{ f.text }}</p>
         <p v-if="qAusgang[i] === 'richtig'" class="fs__antwort">{{ qGegeben[i] }} ✓</p>
         <p v-else-if="qAusgang[i] === 'loesung'" class="fs__antwort">Richtig ist: <b>{{ f.art === 'wahl' ? f.optionen?.[f.richtig] : f.richtig }}</b></p>
         <form v-else-if="i === qNr" class="fs__eingabe" @submit.prevent="pruefenFrage">
@@ -167,29 +167,22 @@ const kachelZustand = (i: number) => {
           </div>
           <template v-else>
             <label class="fs__etikett" :for="`fs-${i}`">{{ f.etikett }}</label>
-            <input :id="`fs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="fs__zahl" :class="{ 'fs__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
+            <input :id="`fs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
           </template>
-          <div class="fs__knoepfe">
-            <button type="submit" class="fs__pruefen" :disabled="!kannPruefen">Prüfen</button>
-            <button type="button" class="fs__hinweisknopf" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
+          <div class="st-knoepfe">
+            <button type="submit" class="st-knopf" :disabled="!kannPruefen">Prüfen</button>
+            <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="fs__hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
-        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="fs__tipp">{{ qTipp }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
-      <p v-if="alleFragen" class="fs__schluss">{{ daten.lob }}</p>
+      <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
   </div>
 </template>
 
 <style scoped>
-.fs { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.fs__rede { display: flex; flex-direction: column; gap: 10px; }
-.fs__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.fs__zeile--da { display: block; animation: fs-rein 0.45s ease-out; }
-.fs__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.fs__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.fs__kasten { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: fs-rein 0.45s ease-out; }
 .fs__kette { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 4px; }
 .fs__paar { display: flex; align-items: center; gap: 4px; }
 .fs__diff { min-width: 38px; text-align: center; font-size: 17px; font-weight: 800; color: var(--aufg-gold-text); opacity: 0; transition: opacity 0.4s; }
@@ -201,38 +194,16 @@ const kachelZustand = (i: number) => {
 .fs__kachel:hover:not(:disabled) { border-color: var(--aufg-gold-1); }
 .fs__kachel--an { border-color: var(--aufg-gold-1); background: color-mix(in srgb, var(--aufg-gold-1) 22%, transparent); transform: translateY(-3px); }
 .fs__kachel--falsch { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
-.fs__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
-.fs__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.fs__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.fs__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.fs__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.fs__hinweis, .fs__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.fs__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: fs-rein 0.3s ease-out; }
-.fs__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: fs-rein 0.4s ease-out; }
-.fs__schluss--loesung { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
-.fs__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: fs-rein 0.4s ease-out; }
-.fs__frage--aktiv { border-color: var(--aufg-gold-1); }
-.fs__frage--ok { border-color: var(--aufg-richtig); }
-.fs__frage--loesung { border-color: var(--aufg-falsch-rand); }
-.fs__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .fs__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .fs__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .fs__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.fs__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.fs__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.fs__zahl--falsch { border-color: var(--aufg-falsch); animation: fs-wackeln 0.45s ease-in-out; }
 .fs__optionen { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .fs__option { text-align: left; padding: 12px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; transition: border-color 0.3s, background 0.3s; }
 .fs__option:hover { border-color: var(--aufg-gold-1); }
 .fs__option--an { border-color: var(--aufg-gold-1); background: color-mix(in srgb, var(--aufg-gold-1) 22%, transparent); }
-@keyframes fs-rein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes fs-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .fs__zeile, .fs__schluss, .fs__text { font-size: 18px; }
   .fs__option { font-size: 17px; }
-  .fs__zahl { width: 100px; font-size: 24px; }
   .fs__kachel { min-width: 74px; }
   .fs__kachel span { font-size: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .fs__zeile, .fs__kasten, .fs__tipp, .fs__schluss, .fs__frage, .fs__zahl--falsch { animation: none; } }
 </style>
