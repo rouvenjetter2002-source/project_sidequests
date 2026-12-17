@@ -127,6 +127,12 @@ export const icons = {
   muenze: [{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } }, p('M12 7.5 15 12l-3 4.5L9 12Z')],
   tasche: [p('M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z'), p('M3 6h18'), p('M16 10a4 4 0 0 1-8 0')],
   buch: [p('M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'), p('M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z')],
+  radierer: [p('m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21'), p('M22 21H7'), p('m5 11 9 9')],
+  rueckgaengig: [p('M9 14 4 9l5-5'), p('M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11')],
+  wiederholen: [p('m15 14 5-5-5-5'), p('M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13')],
+  vollbild: [p('M8 3H5a2 2 0 0 0-2 2v3'), p('M21 8V5a2 2 0 0 0-2-2h-3'), p('M3 16v3a2 2 0 0 0 2 2h3'), p('M16 21h3a2 2 0 0 0 2-2v-3')],
+  'vollbild-aus': [p('M8 3v3a2 2 0 0 1-2 2H3'), p('M21 8h-3a2 2 0 0 1-2-2V3'), p('M3 16h3a2 2 0 0 1 2 2v3'), p('M16 21v-3a2 2 0 0 1 2-2h3')],
+  tafel: [p('M2 3h20'), p('M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'), p('m7 21 5-5 5 5')],
 } satisfies Record<string, IconTeil[]>
 
 export type IconName = keyof typeof icons

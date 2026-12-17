@@ -130,6 +130,25 @@
   --raster-name-breite: 9.5rem;
   --raster-luecke: 4px;
   --raster-gruppen-abstand: 18px;
+  /* Whiteboard */
+  --tafel-flaeche: #ffffff;
+  --tafel-rand: rgba(148, 178, 220, 0.18);
+  --tafel-linie: #dfe6ef;
+  --tafel-linie-stark: #b9c6d6;
+  --tafel-achse: #334155;
+  --tafel-beschriftung: #475569;
+  --tafel-schwarz: #1d2433;
+  --tafel-blau: #1f6feb;
+  --tafel-rot: #d6333f;
+  --tafel-gruen: #16924f;
+  --tafel-radierer: rgba(15, 23, 42, 0.18);
+  --tafel-knopf: 2.5rem;
+  --tafel-farbpunkt: 1.25rem;
+  --tafel-dicke-1: 4px;
+  --tafel-platz-oben: 7rem;
+  --tafel-dicke-2: 8px;
+  --tafel-dicke-3: 14px;
+  --tafel-schatten: 0 18px 50px rgba(0, 0, 0, 0.35);
   /* Aktivität */
   --aktivitaet-marke: 1.5rem;
   --seitenfenster-breite: 34rem;
