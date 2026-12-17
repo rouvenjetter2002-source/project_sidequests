@@ -114,14 +114,12 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="zs">
-    <div class="zs__rede" aria-live="polite">
-      <p class="zs__zeile zs__zeile--da">{{ daten.rede }}</p>
-      <p class="zs__zeile zs__zeile--auftrag" :class="{ 'zs__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st zs">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="zs__weiter" @click="rede = 2">Weiter</button>
 
-    <section v-if="rede >= 2" class="zs__figuren" :aria-label="daten.bildText">
+    <section class="st-bild zs__figuren" :aria-label="daten.bildText">
       <div v-if="daten.modus === 'fest'" class="zs__vorreihe">
         <div v-for="m in [1, 2]" :key="m" class="zs__vorfig">
           <div class="zs__name">Figur {{ m }}</div>
@@ -133,81 +131,56 @@ defineExpose({ richtigEinsetzen })
         <PlaettchenFigur :p="{ s: daten.s, k: daten.k }" :n="daten.n - 1" klein />
       </div>
       <div class="zs__gross">
-        <div class="zs__name">Figur {{ daten.n }} <span v-if="tippen === 'offen'" class="zs__klein">· {{ daten.tippLabel ?? 'Tippe die neuen Plättchen an' }}</span></div>
+        <div class="zs__name">Figur {{ daten.n }} <span v-if="rede >= 2 && tippen === 'offen'" class="zs__klein">· {{ daten.tippLabel ?? 'Tippe die neuen Plättchen an' }}</span></div>
         <PlaettchenFigur
-          :p="{ s: daten.s, k: daten.k }" :n="daten.n" :einfarbig="daten.einfarbig" :tippbar="tippen === 'offen'" :markiert="tippen === 'offen' ? getippt : []"
+          :p="{ s: daten.s, k: daten.k }" :n="daten.n" :einfarbig="daten.einfarbig" :tippbar="rede >= 2 && tippen === 'offen'" :markiert="tippen === 'offen' ? getippt : []"
           :loesung="tippen === 'loesung' ? neue : tippen === 'richtig' ? neue : []" :falsch="falschGetippt" @tippen="umschalten"
         />
       </div>
-      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="zs__hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="zs__tipp">{{ tipp }}</p>
-      <div v-if="tippen === 'offen'" class="zs__knoepfe">
-        <button type="button" class="zs__pruefen" :disabled="getippt.length === 0" @click="pruefenTippen">Prüfen</button>
-        <button type="button" class="zs__hinweisknopf" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
+    <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
+    <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
+      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <div v-if="tippen === 'offen'" class="st-knoepfe">
+        <button type="button" class="st-knopf" :disabled="getippt.length === 0" @click="pruefenTippen">Prüfen</button>
+        <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
       </div>
-      <p v-else class="zs__schluss" :class="`zs__schluss--${tippen}`">{{ tippen === 'richtig' ? daten.tippLob : daten.tippLoesung }}</p>
+      <p v-else class="st-meldung" :class="tippen === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ tippen === 'richtig' ? daten.tippLob : daten.tippLoesung }}</p>
     </section>
 
     <template v-if="tippen !== 'offen'">
-      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="zs__frage" :class="{ 'zs__frage--ok': qAusgang[i] === 'richtig', 'zs__frage--loesung': qAusgang[i] === 'loesung', 'zs__frage--aktiv': i === qNr }">
-        <p class="zs__text">{{ f.text }}</p>
+      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+        <p class="st-satz">{{ f.text }}</p>
         <p v-if="qAusgang[i] === 'richtig'" class="zs__antwort">{{ qGegeben[i] }} ✓</p>
         <p v-else-if="qAusgang[i] === 'loesung'" class="zs__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
         <form v-else-if="i === qNr" class="zs__eingabe" @submit.prevent="pruefenFrage">
           <label class="zs__etikett" :for="`zs-${i}`">{{ f.etikett }}</label>
-          <input :id="`zs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="zs__zahl" :class="{ 'zs__zahl--falsch': wackeln }" type="text" inputmode="decimal" autocomplete="off" :value="eingabe" @input="eintippen" />
-          <button type="submit" class="zs__pruefen" :disabled="eingabe.trim() === ''">Prüfen</button>
-          <button type="button" class="zs__hinweisknopf" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
+          <input :id="`zs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="decimal" autocomplete="off" :value="eingabe" @input="eintippen" />
+          <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
+          <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="zs__hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
-        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="zs__tipp">{{ qTipp }}</p>
-        <p v-if="qAusgang[i] !== 'offen' && f.danach" class="zs__schluss zs__schluss--richtig">{{ f.danach }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
+        <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
       </section>
-      <p v-if="alleFragen" class="zs__schluss zs__schluss--richtig">{{ daten.lob }}</p>
+      <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
   </div>
 </template>
 
 <style scoped>
-.zs { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.zs__rede { display: flex; flex-direction: column; gap: 10px; }
-.zs__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.zs__zeile--da { display: block; animation: zs-rein 0.45s ease-out; }
-.zs__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.zs__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.zs__figuren { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: zs-rein 0.45s ease-out; }
+.zs__figuren { display: flex; flex-direction: column; gap: var(--st-abstand); }
 .zs__vor { max-width: 360px; width: 100%; margin: 0 auto; }
 .zs__vorreihe { display: flex; gap: 24px; justify-content: center; align-items: flex-end; }
 .zs__vorfig { flex: 1 1 0; max-width: 240px; min-width: 0; }
 .zs__gross { max-width: 560px; width: 100%; margin: 0 auto; }
 .zs__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
 .zs__klein { font-weight: 500; opacity: 0.85; }
-.zs__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
-.zs__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.zs__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.zs__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.zs__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.zs__hinweis, .zs__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.zs__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: zs-rein 0.3s ease-out; }
-.zs__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid; animation: zs-rein 0.4s ease-out; }
-.zs__schluss--richtig { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); }
-.zs__schluss--loesung { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
-.zs__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: zs-rein 0.4s ease-out; }
-.zs__frage--aktiv { border-color: var(--aufg-gold-1); }
-.zs__frage--ok { border-color: var(--aufg-richtig); }
-.zs__frage--loesung { border-color: var(--aufg-falsch-rand); }
-.zs__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .zs__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .zs__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .zs__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.zs__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.zs__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.zs__zahl--falsch { border-color: var(--aufg-falsch); animation: zs-wackeln 0.45s ease-in-out; }
-@keyframes zs-rein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes zs-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .zs__zeile, .zs__schluss, .zs__text { font-size: 18px; }
-  .zs__zahl { width: 100px; font-size: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .zs__zeile, .zs__figuren, .zs__tipp, .zs__schluss, .zs__frage, .zs__zahl--falsch { animation: none; } }
 </style>

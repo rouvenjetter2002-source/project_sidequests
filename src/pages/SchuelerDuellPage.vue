@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 /* Duell vorbereiten: Mitschüler wählen, Einsatz wählen, herausfordern. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -90,14 +91,14 @@ async function herausfordern() {
       <div v-else class="gegner">
         <button v-for="g in gegner" :key="g.id" type="button" class="g" :class="{ 'g--an': g.id === gewaehlt }" :aria-pressed="g.id === gewaehlt" @click="gewaehlt = g.id">
           <QuizKindKachel als="span" :name="g.name" :ausruestung="g.ausruestung" :stand="g.stand" hoehe="5rem" kompakt />
-          <span class="g__coins"><MuenzeSymbol :size="16" />{{ g.coins }}</span>
+          <span class="g__coins"><MuenzeSymbol :size="16" />{{ tausender(g.coins) }}</span>
         </button>
       </div>
     </section>
 
     <section aria-label="Einsatz wählen">
       <h2>2. Wie viele Coins setzt ihr?</h2>
-      <p class="hinweis">Der Gewinner bekommt den Einsatz vom Verlierer. Bei Gleichstand bekommt niemand etwas. Du hast {{ meineCoins }} Coins.</p>
+      <p class="hinweis">Der Gewinner bekommt den Einsatz vom Verlierer. Bei Gleichstand bekommt niemand etwas. Du hast {{ tausender(meineCoins) }} Coins.</p>
       <div class="einsatz">
         <button v-for="e in EINSAETZE" :key="e" type="button" class="e" :class="{ 'e--an': e === einsatz }" :disabled="!moeglich(e)" :aria-pressed="e === einsatz" @click="einsatz = e">
           <MuenzeSymbol :size="20" />{{ e }}

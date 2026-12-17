@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 /* Shop: Gegenstände mit Coins kaufen. Nach dem Kauf gibt es eine grosse Feier. */
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -58,7 +59,7 @@ const waren = computed(() =>
 )
 const imBesitz = computed(() => KATALOG.filter((g) => g.kategorie === tab.value && besitz.value.has(g.id)).length)
 const insgesamt = computed(() => KATALOG.filter((g) => g.kategorie === tab.value).length)
-const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
+const zahl = (n: number) => tausender(n)
 /** Preis oder «–», solange er nicht geladen ist */
 const preisText = (n: number | null) => (n === null ? '–' : zahl(n))
 const hochFormat = computed(() => tab.value === 'figur' || tab.value === 'rahmen')

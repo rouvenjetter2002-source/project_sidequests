@@ -134,104 +134,76 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="al">
-    <div class="al__rede" aria-live="polite">
-      <p class="al__zeile al__zeile--da">{{ daten.rede }}</p>
-      <p class="al__zeile al__zeile--auftrag" :class="{ 'al__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st al">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="al__weiter" @click="rede = 2">Weiter</button>
+    <section class="st-bild al__kasten" :aria-label="daten.bildText">
+      <HoelzchenReihe :folge="{ form: daten.form, bis: 3, platz: 3, anzahl: true, plus: beantwortet(1) ? daten.z : undefined }" />
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="al__kasten" :aria-label="daten.bildText">
-        <HoelzchenReihe :folge="{ form: daten.form, bis: 3, platz: 3, anzahl: true, plus: beantwortet(1) ? daten.z : undefined }" />
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
-      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="al__frage" :class="{ 'al__frage--ok': qAusgang[i] === 'richtig', 'al__frage--loesung': qAusgang[i] === 'loesung', 'al__frage--aktiv': i === qNr }">
+      <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
         <section v-if="i === 2" class="al__schritt" aria-label="Figur und nächste Figur">
           <div class="al__fig"><b>{{ daten.anzahlN }} Hölzchen</b><HoelzchenRaster :form="daten.form" :figur="daten.n" :skala="0.6" /><small>Figur {{ daten.n }}</small></div>
           <span class="al__plus" :class="{ 'al__plus--da': beantwortet(2) }">+{{ daten.z }}</span>
           <div class="al__fig"><b>{{ beantwortet(2) ? `${f.richtig} Hölzchen` : '? Hölzchen' }}</b><HoelzchenRaster :form="daten.form" :figur="daten.n + 1" :skala="0.6" :hell="beantwortet(2) ? daten.n + 1 : undefined" /><small>Figur {{ daten.n + 1 }}</small></div>
         </section>
-        <p v-if="f.art === 'wahl' && i === qNr && qAusgang[i] === 'offen'" class="al__text">
+        <p v-if="f.art === 'wahl' && i === qNr && qAusgang[i] === 'offen'" class="st-satz">
           {{ f.text.split('…')[0] }}<LueckenDropdown :optionen="f.optionen ?? []" :model-value="auswahl" :beschriftung="f.text" @update:model-value="waehleAntwort" />{{ f.text.split('…')[1] }}
         </p>
-        <p v-else-if="f.art === 'wahl'" class="al__text">{{ f.text.replace('…', qAusgang[i] === 'richtig' ? (f.optionen?.[f.richtig] ?? '') : '…') }}</p>
-        <p v-else class="al__text">{{ f.text }}</p>
+        <p v-else-if="f.art === 'wahl'" class="st-satz">{{ f.text.replace('…', qAusgang[i] === 'richtig' ? (f.optionen?.[f.richtig] ?? '') : '…') }}</p>
+        <p v-else class="st-satz">{{ f.text }}</p>
         <p v-if="qAusgang[i] === 'richtig' && f.art !== 'wahl'" class="al__antwort">{{ qGegeben[i] }} ✓</p>
         <p v-else-if="qAusgang[i] === 'loesung'" class="al__antwort">Richtig ist: <b>{{ f.art === 'wahl' ? f.optionen?.[f.richtig] : f.richtig }}</b></p>
         <form v-else-if="i === qNr" class="al__eingabe" @submit.prevent="pruefen">
           <template v-if="f.art !== 'wahl'">
             <label class="al__etikett" :for="`al-${i}`">{{ f.etikett }}</label>
-            <input :id="`al-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="al__zahl" :class="{ 'al__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
+            <input :id="`al-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
           </template>
-          <div class="al__knoepfe">
-            <button type="submit" class="al__pruefen" :disabled="!kannPruefen">Prüfen</button>
-            <button type="button" class="al__hinweisknopf" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
+          <div class="st-knoepfe">
+            <button type="submit" class="st-knopf" :disabled="!kannPruefen">Prüfen</button>
+            <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="al__hinweis">{{ hinweisText }}</p>
-        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="al__tipp">{{ qTipp }}</p>
-        <p v-if="qAusgang[i] !== 'offen' && f.danach" class="al__schluss">{{ f.danach }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ hinweisText }}</p>
+        <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
+        <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
       </section>
 
-      <section v-if="qNr >= tabNr" class="al__frage" :class="{ 'al__frage--ok': qAusgang[tabNr] === 'richtig', 'al__frage--loesung': qAusgang[tabNr] === 'loesung', 'al__frage--aktiv': qNr === tabNr }">
-        <p class="al__text">{{ daten.tabelleText }}</p>
+      <section v-if="qNr >= tabNr" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': qNr === tabNr, 'st-aufgabe--fertig': !(qNr === tabNr), 'st-aufgabe--loesung': qAusgang[tabNr] === 'loesung' }">
+        <p class="st-satz">{{ daten.tabelleText }}</p>
         <HoelzchenTabelle :form="daten.form" :zahlen="daten.tabelle" :plus="daten.z" name="Hölzchen" :leer="daten.leer" :werte="tabWerte" :geprueft="tabGeprueft" :richtig="tabRichtig" @eingabe="tabEingabe" @pruefen="pruefen" />
-        <div v-if="qNr === tabNr" class="al__knoepfe">
-          <button type="button" class="al__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
-          <button type="button" class="al__hinweisknopf" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
+        <div v-if="qNr === tabNr" class="st-knoepfe">
+          <button type="button" class="st-knopf" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
+          <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
         </div>
-        <p v-if="qNr === tabNr && qHinweis > 0" class="al__hinweis">{{ hinweisText }}</p>
-        <p v-if="qNr === tabNr && qTipp" :key="qTipp + qVersuch" class="al__tipp">{{ qTipp }}</p>
-        <p v-if="qAusgang[tabNr] === 'loesung'" class="al__tipp">So stimmt die Tabelle.</p>
+        <p v-if="qNr === tabNr && qHinweis > 0" class="st-meldung">{{ hinweisText }}</p>
+        <p v-if="qNr === tabNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
+        <p v-if="qAusgang[tabNr] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt die Tabelle.</p>
       </section>
-      <p v-if="alleFertig" class="al__schluss">{{ daten.lob }}</p>
+      <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
   </div>
 </template>
 
 <style scoped>
-.al { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.al__rede { display: flex; flex-direction: column; gap: 10px; }
-.al__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.al__zeile--da { display: block; animation: al-rein 0.45s ease-out; }
-.al__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.al__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.al__kasten { padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: al-rein 0.45s ease-out; }
-.al__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: al-rein 0.4s ease-out; }
-.al__frage--aktiv { border-color: var(--aufg-gold-1); }
-.al__frage--ok { border-color: var(--aufg-richtig); }
-.al__frage--loesung { border-color: var(--aufg-falsch-rand); }
 .al__schritt { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 20px; }
 .al__fig { display: grid; justify-items: center; gap: 6px; }
 .al__fig b { font-size: 18px; color: var(--aufg-gold-text); }
 .al__fig small { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
 .al__plus { font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); opacity: 0.2; transition: opacity 0.5s; }
 .al__plus--da { opacity: 1; }
-.al__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .al__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .al__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .al__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.al__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.al__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.al__zahl--falsch { border-color: var(--aufg-falsch); animation: al-wackeln 0.45s ease-in-out; }
 .al__option { text-align: left; padding: 12px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; transition: border-color 0.3s, background 0.3s; }
 .al__option:hover { border-color: var(--aufg-gold-1); }
 .al__option--an { border-color: var(--aufg-gold-1); background: color-mix(in srgb, var(--aufg-gold-1) 22%, transparent); }
-.al__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
-.al__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.al__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.al__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.al__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.al__hinweis, .al__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.al__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: al-rein 0.3s ease-out; }
-.al__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: al-rein 0.4s ease-out; }
-@keyframes al-rein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes al-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .al__zeile, .al__schluss, .al__text { font-size: 18px; }
   .al__option { font-size: 17px; }
-  .al__zahl { width: 100px; font-size: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .al__zeile, .al__kasten, .al__tipp, .al__schluss, .al__frage, .al__zahl--falsch { animation: none; } }
 </style>

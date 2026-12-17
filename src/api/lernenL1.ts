@@ -185,6 +185,14 @@ export interface RegelAufgabe {
   karten?: string[]
   /** Die Lücken sind Sprünge zwischen den Zahlen der ersten Reihe (Bögen): eine Lücke pro Bogen, in der Reihenfolge der Figuren */
   bogen?: boolean
+  /** Wie stark die Lehrperson führt: «zeigen» (Beispiel und ein Teil ist schon ausgefüllt), «zusammen» (Hinweis 1 steht schon da), «allein» */
+  fuehrung?: 'zeigen' | 'zusammen' | 'allein'
+  /** Lücken, die schon ausgefüllt sind (Nummern), bei «zeigen» */
+  vorgabe?: number[]
+  /** Kurzes Beispiel mit anderen Zahlen oder die schon gezeigte Rechnung, bei «zeigen» */
+  beispiel?: string
+  /** Eigene Worte: Das Kind schreibt einen Satz, danach sieht es den Mustersatz und sagt «ähnlich» oder «anders» (keine Note) */
+  frei?: { aufgabe: string; muster: string; vergleich: string }
 }
 export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
@@ -1152,6 +1160,19 @@ function reiteDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten 
   return { einheit: 'Plättchen', bild: (bis, anzahl) => ({ art: 'plaettchen', s, k, bis, anzahl }), A: (x) => s + k * x, z: k, s }
 }
 
+/** Führung der Lehrperson (nur mittel und schwer): mittel «zeigen» → «zusammen» → allein, schwer: gleich «Jetzt du allein» */
+function fuehre(aufgaben: RegelAufgabe[], niveau: NiveauL1) {
+  if (niveau === 'mittel') {
+    aufgaben[0].fuehrung = 'zeigen'
+    if (aufgaben[1]) aufgaben[1].fuehrung = 'zusammen'
+  } else if (niveau === 'schwer') aufgaben[0].fuehrung = 'allein'
+}
+/** Ein kleines Beispiel mit anderen Zahlen (für «Ich zeige es dir»): Reihe b, b+e, b+2e */
+function beispielReihe(r: ReturnType<typeof zufall>, nicht: number): { b: number; e: number } {
+  const e = r.wahl([3, 4, 5, 6].filter((x) => x !== nicht))
+  return { b: r.int(2, 8), e }
+}
+
 /** Eine der vier Stationen von Schritt 2, Teil 1 */
 export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|regel-${nr}-${niveau}|${samen}`))
@@ -1194,6 +1215,25 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
         hinweise: ['Ziehe bei jeder Reihe den Zuwachs von der ersten Zahl ab.'],
       })
     }
+    if (niveau !== 'leicht') {
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') {
+        const ex = beispielReihe(r, kSchnell)
+        aufgaben[0].beispiel = `Beispiel: Reihe X: 2, ${2 + ex.e}, ${2 + 2 * ex.e}. Reihe Y: 20, 21, 22. Reihe X beginnt tiefer, wächst aber schneller: bei ihr kommen ${ex.e} dazu, bei Y nur 1.`
+      } else {
+        aufgaben.push({
+          teile: [''],
+          luecken: [],
+          tipp: '',
+          hinweise: ['Vergleiche, wie viel bei jeder Reihe von Zahl zu Zahl dazukommt.'],
+          frei: {
+            aufgabe: 'Welche Reihe wächst schneller? Erkläre mit eigenen Worten, warum.',
+            muster: `Reihe ${aSchnell ? 'A' : 'B'} wächst schneller, weil bei ihr jedes Mal ${kSchnell} dazukommen und bei der anderen nur ${kLangsam}.`,
+            vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du den Zuwachs nennst und nicht die grösseren Zahlen.',
+          },
+        })
+      }
+    }
     return {
       bild: { art: 'zahlen', reihen: [{ name: 'Reihe A', zahlen: zeile(sA, kA) }, { name: 'Reihe B', zahlen: zeile(sB, kB) }] },
       bildText: 'Zwei Zahlenreihen, Reihe A und Reihe B',
@@ -1231,6 +1271,13 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
         hinweise: ['Welche Plättchen sind in jeder Figur grau?'],
       })
     }
+    if (niveau !== 'leicht') {
+      /* Mehr Eingabe: Zuwachs (und Startstück bei schwer) werden eingetippt */
+      aufgaben[1].luecken = [{ art: 'zahl', richtig: String(d.z) }]
+      if (niveau === 'schwer' && aufgaben[2]) aufgaben[2].luecken = [{ art: 'zahl', richtig: String(d.s) }]
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') { aufgaben[0].vorgabe = [0]; aufgaben[0].beispiel = `Ich zähle Figur ${m}: ${Am} ${E}. Jetzt zählst du Figur ${m + 1}.` }
+    }
     return { bild: d.bild(plaett ? 3 : m + 1, false), bildText: plaett ? 'Figur 1 bis Figur 3 aus Plättchen' : `Figur 1 bis Figur ${m + 1} aus Hölzchen`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe, wie die Reihe wächst.', aufgaben, lob: `${lobBasis}${plaett ? ' Das Startstück bleibt gleich.' : ''}` }
   }
   if (nr === 2) {
@@ -1262,6 +1309,22 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
         tipp: 'Gehe von der ersten Zahl einen Schritt zurück.',
         hinweise: ['Ziehe den Zuwachs von der ersten Zahl ab.'],
       })
+    }
+    if (niveau !== 'leicht') {
+      /* Eine weit entfernte Figur: Anzahl Sprünge mal Zuwachs */
+      const m = niveau === 'mittel' ? r.int(8, 9) : r.int(11, 13)
+      aufgaben.push({
+        teile: [`Figur ${m} hat `, ` ${E}.`],
+        luecken: [{ art: 'zahl', richtig: String(d.A(m)) }],
+        tipp: `Von Figur 6 bis Figur ${m} sind es ${m - 6} Sprünge. Bei jedem Sprung kommen ${d.z} dazu.`,
+        hinweise: [`Wie viele Sprünge sind es von Figur 6 bis Figur ${m}?`, 'Rechne die Sprünge mal den Zuwachs. Zähle das Ergebnis zur Zahl bei Figur 6 dazu.', `Figur 6 hat ${d.A(6)} ${E}. Von dort sind es ${m - 6} Sprünge.`],
+      })
+      if (niveau === 'schwer' && aufgaben[2] && aufgaben[2].luecken[0].art === 'wahl') aufgaben[2].luecken = [{ art: 'zahl', richtig: aufgaben[2].luecken[0].richtig }]
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') {
+        const ex = beispielReihe(r, d.z)
+        aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: ${ex.b}, ${ex.b + ex.e}, ${ex.b + 2 * ex.e}. Von ${ex.b} zu ${ex.b + ex.e} sind es ${ex.e}. Es kommen immer ${ex.e} dazu. Die nächste Zahl ist ${ex.b + 2 * ex.e} + ${ex.e} = ${ex.b + 3 * ex.e}.`
+      }
     }
     return { bild: { art: 'zahlen', reihen: [{ name: '', zahlen: verlauf.map((v, i) => (leer.includes(i) ? null : v)) }] }, bildText: 'Eine Zahlenreihe mit drei fehlenden Zahlen', rede: `Die Zahlen sind die ${E} von Figur 1, 2, 3 und so weiter. Drei Zahlen fehlen.`, auftrag: 'Finde die Regel und ergänze die Reihe.', aufgaben, lob: 'Merke dir: Der Abstand von Zahl zu Zahl ist der Zuwachs. Mit ihm findest du jede fehlende Zahl.' }
   }
@@ -1308,6 +1371,29 @@ export function regelStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niv
     tipp: `Prüfe die Zahlen an der Reihe: Wie viele ${E} hat Figur 1, und wie viele kommen jedes Mal dazu?`,
     hinweise: ['Vergleiche jede Zahl im Satz mit der Reihe oben.'],
   })
+  if (niveau !== 'leicht') {
+    fuehre(aufgaben, niveau)
+    if (niveau === 'mittel') {
+      const ex = beispielReihe(r, d.z)
+      aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: ${ex.b}, ${ex.b + ex.e}, ${ex.b + 2 * ex.e}. Es kommen immer ${wort(ex.e)} ${E} dazu, denn ${ex.b + ex.e} − ${ex.b} = ${ex.e}.`
+    } else {
+      /* Schwer: die Zahlen werden getippt, und die ganze Regel schreibt das Kind selbst */
+      aufgaben[0].teile = ['Bei jeder neuen Figur kommen immer ', ` ${E} dazu.`]
+      aufgaben[0].luecken = [{ art: 'zahl', richtig: String(d.z) }]
+      if (plaett) {
+        aufgaben[1].teile = ['Das Startstück besteht aus ', ' grauen Plättchen.']
+        aufgaben[1].luecken = [{ art: 'zahl', richtig: String(d.s) }]
+      }
+      const letzte = aufgaben[aufgaben.length - 1]
+      letzte.teile = ['']
+      letzte.luecken = []
+      letzte.frei = {
+        aufgabe: 'Schreibe die ganze Regel mit eigenen Worten.',
+        muster: richtigSatz,
+        vergleich: 'Sagt dein Satz dasselbe? Achte auf das Startstück und auf das, was dazukommt.',
+      }
+    }
+  }
   const bis = r.int(3, 4)
   return { bild: d.bild(bis, true), bildText: `Figur 1 bis Figur ${bis} aus ${E}`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe die Regel mit Worten.', aufgaben, lob: `${lobBasis} ${plaett ? 'Das Startstück bleibt gleich.' : ''}`.trim() }
 }

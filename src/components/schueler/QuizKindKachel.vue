@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 import { computed } from 'vue'
 import { BASIS_AUSRUESTUNG, darstellung, quizKindRang } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder } from '../../assets/design'
@@ -48,7 +49,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
       </span>
     </span>
     <span v-if="punkte !== undefined" class="punkte">
-      <span class="punkte__zahl">{{ punkte }}</span>
+      <span class="punkte__zahl">{{ tausender(punkte) }}</span>
       <span v-if="delta" class="punkte__delta">+{{ delta }}</span>
     </span>
   </component>

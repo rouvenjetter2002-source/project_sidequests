@@ -216,6 +216,9 @@ export interface RanglistenEintrag {
   rang: { fachName: string; rang: Rang } | null
   abzeichen: Abzeichen[]
   sterne: number
+  /** Flammen-Serie: Tage in Folge geübt */
+  serie: number
+  coins: number
   /** true = das ist das Kind, das die Rangliste ansieht */
   ich: boolean
 }
@@ -227,11 +230,11 @@ export interface Rangliste {
   klassen: Klasse[]
   klasseId: Id
   klasseName: string
-  /** Wie viele Spieler die Klasse insgesamt hat (angezeigt werden nur die besten 10) */
+  /** Wie viele Spieler die Klasse insgesamt hat (angezeigt werden nur die besten 5) */
   anzahl: number
-  /** Die besten 10 */
+  /** Die besten 5 */
   eintraege: RanglistenEintrag[]
-  /** Der eigene Platz, falls er nicht unter den besten 10 ist (sonst null) */
+  /** Der eigene Platz, falls er nicht unter den besten 5 ist (sonst null) */
   ich: RanglistenEintrag | null
 }
 

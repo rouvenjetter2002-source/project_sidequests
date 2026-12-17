@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, kindFachFarbeSetzen, type SchuelerFach, farbKlasse, farbStil } from '../api'
@@ -96,7 +97,7 @@ function mathName(name: string): string {
         <span class="sterne">
           <img :src="symbolBilder.stern" alt="" />
           <span class="sterne__text">
-            <b>{{ fach.sterne }} von {{ fach.sterneMax }}</b>
+            <b>{{ tausender(fach.sterne) }} von {{ tausender(fach.sterneMax) }}</b>
             <span>Sternen</span>
           </span>
         </span>

@@ -28,7 +28,7 @@ const REITER: { id: RanglistenZeitraum; text: string }[] = [
     </header>
 
     <div class="spalten" aria-hidden="true">
-      <span class="spalten__platz">Platz</span><span>Spieler</span><span>Rang</span><span class="spalten__sterne">Sterne</span>
+      <span class="spalten__platz">Platz</span><span>Spieler</span><span>Rang</span><span class="spalten__mitte">Flamme</span><span class="spalten__mitte">Coins</span><span class="spalten__sterne">Sterne</span>
     </div>
 
     <p v-if="lehrperson && liste.anzahl === 0" class="leise">In dieser Klasse sind noch keine Kinder.</p>
@@ -82,6 +82,8 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
   color: var(--rl-kopf);
 }
 .spalten__platz { text-align: center; }
+.spalten__mitte { text-align: center; }
+.spalten > :nth-child(5) { padding-right: 24px; }
 .spalten__sterne { text-align: right; padding-right: 26px; }
 
 .liste, .dein__liste { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; }
@@ -94,7 +96,7 @@ h1 { margin: 0; font-size: var(--text-seite); letter-spacing: 0; font-weight: 80
 
 @media (max-width: 820px) {
   .rangliste { --rl-spalten: 52px minmax(0, 1fr) 84px; }
-  .spalten > :nth-child(3) { display: none; }
+  .spalten > :nth-child(3), .spalten > :nth-child(4), .spalten > :nth-child(5) { display: none; }
   .kopf { gap: 10px 24px; }
   h1 { font-size: 30px; }
   .rangliste { --rl-hoehe: 82px; padding-bottom: 28px; }

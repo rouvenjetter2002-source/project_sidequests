@@ -9,6 +9,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - **Frage und Antworten müssen sprachlich zusammenpassen** (zum Beispiel «Wie viel ist gefärbt?» → «mehr als die Hälfte», nicht «grösser als die Hälfte»). Grammatik prüfen (Einzahl/Mehrzahl, Fälle). Immer Formulierungen, die Kinder sofort verstehen.
 - **Terme mit Buchstaben** werden ohne Malzeichen geschrieben: immer «2n», «3x+1» und «2(n+1)», nie «2·n», «2*n» oder «2*(n+1)». Das gilt für Fragen, Antworten, Erklärungen und Rückmeldungen.
 - **Dezimalzahlen** werden in der Oberfläche immer mit **Punkt** gezeigt (0.75). Gibt ein Kind eine Dezimalzahl ein, zählen **Punkt und Komma** beide als richtig (0.75 und 0,75).
+- **Grosse Zahlen** (Coins, Sterne, Punkte, Preise) werden ab 1000 immer mit Apostroph gezeigt: 9'030, nie 9030. Dafür gibt es überall `tausender()` aus `src/api/zahlAnzeige.ts`, nie `toLocaleString`.
 - Bei jedem Schritt, den die Lehrperson selbst tun muss: genaue Klickanleitung und kopierbare Texte.
 
 ## Arbeitsweise
@@ -56,6 +57,9 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Hinweise steigen langsam an: Hinweis 1 verrät die Lösung nie.** Hinweis 1 ist eine lenkende Frage, ein Verweis aufs Bild oder ein kurzer Tipp (ohne Zahlen aus der Lösung). Ein Tipp darf also schon einen Denkanstoss oder die Regel andeuten, nur die Lösung selbst nie. Bei den Brüchen reicht diese Grundregel: Hinweise und Rückmeldungen dürfen helfen, aber nie direkt die Lösung nennen. Hinweis 2 nennt die Regel oder das Vorgehen, ohne zu rechnen. Hinweis 3 zeigt höchstens den ersten Rechenschritt, nie das Ergebnis oder den fertigen Term. Der Test `src/api/hinweise.test.ts` prüft das für alle Level-2-Vorlagen; neue Vorlagen kommen dort dazu.
 - **Auch die Rückmeldung nach dem ersten Fehler verrät die Lösung nie.** Nach dem ersten Fehler kommt nur ein kurzer Tipp, was an dieser Antwort falsch ist (zum Beispiel «Das ist zu wenig. Rechne noch einmal.»). Die vollständige Lösungsrechnung («2 + 8 ⋅ 2 = 18») steht erst nach dem zweiten Fehler oder nach der richtigen Antwort. Bei Auswahl-Antworten nennt die Rückmeldung zu einer falschen Antwort die richtige nicht. `src/api/hinweise.test.ts` prüft das; jede neue Vorlage kommt dort in die Liste `pools`.
 - Kommt eine Meldung nur in einem Fall, in dem das Kind nichts falsch gemacht hat (zum Beispiel schon fertig gezählt), dann gibt es gar keine Meldung.
+
+## Stations-Standard
+- **Alle Lektions-Stationen folgen `docs/STATIONS-STANDARD.md`** (Klassen `st-…` aus `src/styles/station.css`, Werte `--st-…` in `tokens.css`). Keine eigenen Rahmen, Knöpfe, Eingabefelder oder Farben. Neue Station kommt in `MIGRIERT` in `src/components/stationStandard.test.ts`.
 
 ## Erklärungen (Karten mit Bild und Animation)
 - **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.

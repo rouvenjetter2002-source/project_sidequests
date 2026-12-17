@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -1720,7 +1721,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Wirklich?' : 'Hinweis kaufen' }}</b>
               <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Dann gibt es keinen Stern' : 'Dann gibt es keinen Stern') : sternMoeglich ? 'Stern noch möglich' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
             </span>
-            <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ hinweisPreis }}</span>
+            <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ tausender(hinweisPreis) }}</span>
           </button>
         </div>
 
@@ -1739,8 +1740,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           </div>
           <div class="leiste__rechts">
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
-            <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ punkteDiesmal }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ coinsDiesmal }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
@@ -1777,7 +1778,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </template>
       <template v-else>
         <h2>Du bist fertig!</h2>
-        <p>Du hast {{ meinePunkte }} Punkte. Wir warten auf {{ duell?.gegnerName }} …</p>
+        <p>Du hast {{ tausender(meinePunkte) }} Punkte. Wir warten auf {{ duell?.gegnerName }} …</p>
       </template>
     </section>
 
@@ -1808,7 +1809,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <li class="kachel">
           <MuenzeSymbol :size="52" class="kachel__bild" />
           <span class="kachel__klein">Coins</span>
-          <span class="kachel__gross">+ {{ ergebnis.coins }}</span>
+          <span class="kachel__gross">+ {{ tausender(ergebnis.coins) }}</span>
         </li>
       </ul>
 

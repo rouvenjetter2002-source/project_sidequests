@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 /* Live-Quiz auf dem Gerät des Kindes: mitmachen, antworten, Auswertung, Rangliste */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -159,7 +160,7 @@ watch(
         <p class="kopf">
           <span>{{ stand.thema }}</span>
           <span v-if="stand.status === 'frage' || stand.status === 'auswertung'">Frage {{ stand.nr + 1 }} von {{ stand.anzahl }}</span>
-          <span v-if="stand.status !== 'lobby'" class="punkte">{{ stand.punkte }} Punkte</span>
+          <span v-if="stand.status !== 'lobby'" class="punkte">{{ tausender(stand.punkte) }} Punkte</span>
         </p>
 
         <!-- Lobby -->
@@ -240,7 +241,7 @@ watch(
                   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
                   {{ aufstieg }} {{ aufstieg === 1 ? 'Platz' : 'Plätze' }} höher
                 </span>
-                <span v-if="stand.richtig" class="coinchip">+ {{ stand.punkteDiese }} Punkte</span>
+                <span v-if="stand.richtig" class="coinchip">+ {{ tausender(stand.punkteDiese ?? 0) }} Punkte</span>
               </div>
             </div>
             <p class="klein">{{ letzte ? 'Gleich kommt das Ergebnis.' : 'Gleich kommt die nächste Frage.' }}</p>
@@ -256,7 +257,7 @@ watch(
             <h2 class="rang__titel">Rangliste</h2>
             <ol class="beste beste--karten" aria-label="Die Besten">
               <QuizKindKachel v-for="(b, i) in bestePlatz" :key="i" :name="b.name" :ausruestung="b.ausruestung" :stand="b.stand" :platz="b.platz" :punkte="b.punkte" hoehe="4.6rem" kompakt />
-              <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ stand.rang }}</span> Du <span class="beste__punkte">{{ stand.punkte }}</span></li>
+              <li v-if="ichUnten" class="beste__ich"><span class="beste__platz">{{ stand.rang }}</span> Du <span class="beste__punkte">{{ tausender(stand.punkte) }}</span></li>
             </ol>
           </div>
         </template>

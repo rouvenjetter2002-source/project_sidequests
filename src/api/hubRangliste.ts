@@ -12,6 +12,8 @@ export interface RanglistenRohZeile {
   ausruestung: Record<string, string>
   stand: { thema: string; sterne: number }[]
   sterne: number
+  coins?: number
+  serie?: number
   ich?: boolean
 }
 
@@ -23,7 +25,7 @@ export function ranglistenEintraege(alle: RanglistenRohZeile[]): RanglistenEintr
       const d = darstellung({ ...BASIS_AUSRUESTUNG, ...k.ausruestung })
       return {
         platz: 0, schuelerId: k.id, spielername: namen[i] ?? k.vorname, figur: d.figur, hintergrund: d.hintergrund, rahmen: d.rahmen,
-        namenStil: 'schlicht' as const, rang: rangFuerRangliste(k.ausruestung, k.stand), abzeichen: [], sterne: k.sterne, ich: k.ich ?? false,
+        namenStil: 'schlicht' as const, rang: rangFuerRangliste(k.ausruestung, k.stand), abzeichen: [], sterne: k.sterne, serie: k.serie ?? 0, coins: k.coins ?? 0, ich: k.ich ?? false,
       }
     })
     .sort((a, b) => b.sterne - a.sterne || a.spielername.localeCompare(b.spielername, 'de-CH'))

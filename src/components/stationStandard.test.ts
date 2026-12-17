@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+
+const quellen = import.meta.glob('./schueler/*Station.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+
+/** Stationen, die schon nach docs/STATIONS-STANDARD.md gebaut sind */
+const MIGRIERT = ['RegelStation', 'BeobachtenStation', 'BauenStation', 'ZuwachsStation', 'VorhersageStation', 'RueckwaertsStation', 'FehlerStation', 'EigeneReiheStation', 'AbschlussStation', 'AbschlussLeichtStation']
+
+describe('Stations-Standard', () => {
+  for (const name of MIGRIERT) {
+    const quelle = quellen[`./schueler/${name}.vue`]
+    it(`${name}: Datei gefunden`, () => expect(quelle).toBeTruthy())
+    const stil = quelle.slice(quelle.indexOf('<style'))
+    it(`${name}: nutzt die Standard-Bausteine`, () => {
+      for (const k of ['class="st ', 'st-rede', 'st-aufgabe', 'st-knopf', 'st-meldung']) expect(quelle).toContain(k)
+    })
+    it(`${name}: keine eigenen Farben, nur Design-Tokens`, () => {
+      expect(stil).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(stil).not.toMatch(/rgba?\(/)
+    })
+    it(`${name}: keine eigenen Knöpfe, Rückmeldungen oder Rede-Kästen`, () => {
+      expect(stil).not.toMatch(/\.\w+__(pruefen|hinweisknopf|tipp|schluss|zeile|knoepfe)\b/)
+    })
+  }
+})

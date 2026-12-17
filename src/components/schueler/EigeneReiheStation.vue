@@ -179,116 +179,87 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="er">
-    <div class="er__rede" aria-live="polite">
-      <p class="er__zeile er__zeile--da">{{ daten.rede }}</p>
-      <p class="er__zeile er__zeile--auftrag" :class="{ 'er__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st er">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="er__weiter" @click="rede = 2">Weiter</button>
+
+    <section class="st-bild" :aria-label="daten.bildText">
+    <div class="er__felder">
+      <div v-for="f in [0, 1, 2]" :key="f" class="er__feld" :class="{ 'er__feld--falsch': falschFig.includes(f) }">
+        <div class="er__name">Figur {{ f + 1 }}</div>
+        <div class="er__raster" :style="{ gridTemplateColumns: `repeat(${daten.spalten}, 1fr)` }" @pointermove="ziehen" @pointercancel="endeZiehen">
+          <button v-for="(an, i) in gelegt[f]" :key="i" type="button" class="er__zelle" :class="{ 'er__zelle--an': an }" :data-fig="f" :data-feld="i" :disabled="rede < 2 || legen !== 'offen'" :aria-label="`Feld ${i + 1} von Figur ${f + 1}, ${an ? 'belegt' : 'leer'}`" :aria-pressed="an" @pointerdown="startZiehen(f, i, $event)" @click="tastatur(f, i, $event)" />
+        </div>
+      </div>
+    </div>
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="er__kasten" :aria-label="daten.bildText">
-        <div class="er__felder">
-          <div v-for="f in [0, 1, 2]" :key="f" class="er__feld" :class="{ 'er__feld--falsch': falschFig.includes(f) }">
-            <div class="er__name">Figur {{ f + 1 }}</div>
-            <div class="er__raster" :style="{ gridTemplateColumns: `repeat(${daten.spalten}, 1fr)` }" @pointermove="ziehen" @pointercancel="endeZiehen">
-              <button v-for="(an, i) in gelegt[f]" :key="i" type="button" class="er__zelle" :class="{ 'er__zelle--an': an }" :data-fig="f" :data-feld="i" :disabled="legen !== 'offen'" :aria-label="`Feld ${i + 1} von Figur ${f + 1}, ${an ? 'belegt' : 'leer'}`" :aria-pressed="an" @pointerdown="startZiehen(f, i, $event)" @click="tastatur(f, i, $event)" />
-            </div>
-          </div>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
+      <section class="st-aufgabe st-aufgabe--aktiv">
+        <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
+        <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+        <div v-if="legen === 'offen'" class="st-knoepfe">
+          <button type="button" class="st-knopf" :disabled="anzahl(0) + anzahl(1) + anzahl(2) === 0" @click="pruefenLegen">Prüfen</button>
+          <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.legenHinweise.length" @click="hinweis">Hinweis</button>
         </div>
-        <p v-if="hinweisNr > 0 && legen === 'offen'" class="er__hinweis">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
-        <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="er__tipp">{{ tipp }}</p>
-        <div v-if="legen === 'offen'" class="er__knoepfe">
-          <button type="button" class="er__pruefen" :disabled="anzahl(0) + anzahl(1) + anzahl(2) === 0" @click="pruefenLegen">Prüfen</button>
-          <button type="button" class="er__hinweisknopf" :disabled="hinweisNr >= daten.legenHinweise.length" @click="hinweis">Hinweis</button>
-        </div>
-        <p v-else class="er__schluss" :class="{ 'er__schluss--loesung': legen === 'loesung' }">{{ legen === 'richtig' ? 'Genau. Jede Figur hat eine Gruppe mehr als die Figur davor.' : 'So könnte deine Reihe aussehen: Das Startstück bleibt, bei jeder Figur kommt eine Gruppe dazu.' }}</p>
+        <p v-else class="st-meldung" :class="{ 'st-meldung--lob': !(legen === 'loesung'), 'st-meldung--tipp': legen === 'loesung' }">{{ legen === 'richtig' ? 'Genau. Jede Figur hat eine Gruppe mehr als die Figur davor.' : 'So könnte deine Reihe aussehen: Das Startstück bleibt, bei jeder Figur kommt eine Gruppe dazu.' }}</p>
       </section>
 
       <template v-if="legen !== 'offen'">
-        <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="er__frage" :class="{ 'er__frage--ok': qAusgang[i] === 'richtig', 'er__frage--loesung': qAusgang[i] === 'loesung', 'er__frage--aktiv': i === qNr }">
-          <p class="er__text">{{ f.text }}</p>
+        <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+          <p class="st-satz">{{ f.text }}</p>
           <p v-if="qAusgang[i] === 'richtig'" class="er__antwort">{{ qGegeben[i] }} ✓</p>
           <p v-else-if="qAusgang[i] === 'loesung'" class="er__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
           <form v-else-if="i === qNr" class="er__eingabe" @submit.prevent="pruefenFrage">
             <label class="er__etikett" :for="`er-${i}`">{{ f.etikett }}</label>
-            <input :id="`er-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="er__zahl" :class="{ 'er__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
-            <button type="submit" class="er__pruefen" :disabled="eingabe.trim() === ''">Prüfen</button>
-            <button type="button" class="er__hinweisknopf" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
+            <input :id="`er-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
+            <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
+            <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="er__hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
-          <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="er__tipp">{{ qTipp }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         </section>
 
-        <section v-if="fragenFertig" class="er__frage er__frage--aktiv">
-          <p class="er__text">{{ daten.offen.text }}</p>
+        <section v-if="fragenFertig" class="st-aufgabe st-aufgabe--aktiv">
+          <p class="st-satz">{{ daten.offen.text }}</p>
           <textarea ref="satz" v-model="satzText" class="er__satz" rows="4" maxlength="300" :disabled="abgeschickt" placeholder="Schreibe hier einen Satz." />
-          <div v-if="!abgeschickt" class="er__knoepfe">
-            <button type="button" class="er__pruefen" :disabled="!satzOk" @click="abschicken">Fertig</button>
+          <div v-if="!abgeschickt" class="st-knoepfe">
+            <button type="button" class="st-knopf" :disabled="!satzOk" @click="abschicken">Fertig</button>
           </div>
           <template v-else>
             <p class="er__muster"><b>So könnte ein Satz lauten:</b> {{ daten.offen.muster }}</p>
-            <p class="er__text">{{ daten.offen.vergleich }}</p>
-            <div v-if="!vergleich" class="er__knoepfe">
-              <button type="button" class="er__pruefen" @click="vergleichen('aehnlich')">Ähnlich</button>
-              <button type="button" class="er__hinweisknopf" @click="vergleichen('anders')">Anders</button>
+            <p class="st-satz">{{ daten.offen.vergleich }}</p>
+            <div v-if="!vergleich" class="st-knoepfe">
+              <button type="button" class="st-knopf" @click="vergleichen('aehnlich')">Ähnlich</button>
+              <button type="button" class="st-knopf st-knopf--zweit" @click="vergleichen('anders')">Anders</button>
             </div>
             <p v-else class="er__antwort">{{ vergleich === 'aehnlich' ? 'Gut. Dein Satz sagt dasselbe.' : 'Das ist in Ordnung, wenn dein Weg zum gleichen Ergebnis führt.' }}</p>
           </template>
         </section>
-        <p v-if="vergleich" class="er__schluss">{{ daten.lob }}</p>
+        <p v-if="vergleich" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
       </template>
     </template>
   </div>
 </template>
 
 <style scoped>
-.er { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.er__rede { display: flex; flex-direction: column; gap: 10px; }
-.er__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.er__zeile--da { display: block; animation: er-rein 0.45s ease-out; }
-.er__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.er__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.er__kasten { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: er-rein 0.45s ease-out; }
+.er__feld { padding: 8px; border: var(--st-rand) solid transparent; border-radius: 12px; }
+.er__feld--falsch { border-color: var(--aufg-falsch); }
 .er__felder { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
-.er__feld { flex: 1 1 220px; max-width: 270px; padding: 8px; border-radius: 12px; border: 2px solid transparent; }
-.er__feld--falsch { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
 .er__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 6px; }
 .er__raster { display: grid; gap: 3px; touch-action: none; user-select: none; }
 .er__zelle { aspect-ratio: 1; min-height: 28px; padding: 0; border-radius: 50%; border: 2px dashed var(--aufg-gold-rand); background: transparent; cursor: pointer; transition: background 0.25s, transform 0.25s, border-style 0.25s; }
 .er__zelle:hover:not(:disabled) { border-color: var(--aufg-gold-1); }
 .er__zelle--an { background: var(--aufg-antwort-a-1); border: 2px solid var(--aufg-gold-rand); transform: scale(1.05); }
 .er__zelle:disabled { cursor: default; }
-.er__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
-.er__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.er__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.er__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.er__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.er__hinweis, .er__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.er__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: er-rein 0.3s ease-out; }
-.er__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: er-rein 0.4s ease-out; }
-.er__schluss--loesung { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
-.er__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: er-rein 0.4s ease-out; }
-.er__frage--aktiv { border-color: var(--aufg-gold-1); }
-.er__frage--ok { border-color: var(--aufg-richtig); }
-.er__frage--loesung { border-color: var(--aufg-falsch-rand); }
-.er__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .er__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .er__muster { margin: 0; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 14%, transparent); font-size: 20px; font-weight: 600; line-height: 1.4; animation: er-rein 0.4s ease-out; }
-.er__satz { width: 100%; box-sizing: border-box; padding: 10px 12px; font: inherit; font-size: 20px; font-weight: 600; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; resize: vertical; }
-.er__satz:focus { outline: none; border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .er__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .er__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.er__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.er__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.er__zahl--falsch { border-color: var(--aufg-falsch); animation: er-wackeln 0.45s ease-in-out; }
-@keyframes er-rein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes er-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .er__zeile, .er__schluss, .er__text { font-size: 18px; }
-  .er__zahl { width: 100px; font-size: 24px; }
-  .er__feld { flex-basis: 100%; max-width: 330px; }
   .er__zelle { min-height: 32px; }
 }
-@media (prefers-reduced-motion: reduce) { .er__zeile, .er__kasten, .er__tipp, .er__schluss, .er__frage, .er__muster, .er__zahl--falsch { animation: none; } }
 </style>

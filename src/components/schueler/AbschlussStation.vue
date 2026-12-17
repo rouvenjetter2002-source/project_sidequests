@@ -130,97 +130,64 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="ab">
-    <div class="ab__rede" aria-live="polite">
-      <p class="ab__zeile ab__zeile--da">{{ daten.rede }}</p>
-      <p class="ab__zeile ab__zeile--auftrag" :class="{ 'ab__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st ab">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="ab__weiter" @click="rede = 2">Weiter</button>
+    <section class="st-bild ab__kasten ab__vorn" :aria-label="daten.bildText">
+      <div v-for="m in [1, 2, 3]" :key="m" class="ab__fig">
+        <div class="ab__name">Figur {{ m }}</div>
+        <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
+      </div>
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="ab__kasten ab__vorn" :aria-label="daten.bildText">
-        <div v-for="m in [1, 2, 3]" :key="m" class="ab__fig">
-          <div class="ab__name">Figur {{ m }}</div>
-          <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
-        </div>
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
-      <section v-for="(satz, i) in daten.saetze" v-show="i <= sNr" :key="i" class="ab__satz" :class="{ 'ab__satz--ok': sAusgang[i] === 'richtig', 'ab__satz--loesung': sAusgang[i] === 'loesung', 'ab__satz--aktiv': i === sNr, 'ab__satz--wackel': wackeln === i }">
-        <p class="ab__text">
+      <section v-for="(satz, i) in daten.saetze" v-show="i <= sNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === sNr, 'st-aufgabe--fertig': !(i === sNr), 'st-aufgabe--loesung': sAusgang[i] === 'loesung', 'st-wackel': wackeln === i }">
+        <p class="st-satz">
           <template v-for="(teil, j) in satz.teile" :key="j">{{ teil }}<template v-if="j < satz.richtig.length"><LueckenDropdown v-if="i === sNr && sAusgang[i] === 'offen'" :optionen="satz.optionen" :model-value="fuell[i][j] === '' ? null : satz.optionen.indexOf(fuell[i][j])" :beschriftung="`Lücke ${j + 1}`" :class="{ 'ab__wackel': wackeln === i }" @update:model-value="(k: number) => setzen(j, satz.optionen[k])" /><b v-else class="ab__wort-fest">{{ fuell[i][j] }}</b></template></template>
         </p>
-        <div v-if="i === sNr && sAusgang[i] === 'offen'" class="ab__knoepfe">
-          <button type="button" class="ab__pruefen" :disabled="!kannPruefen" @click="pruefenSatz">Prüfen</button>
-          <button type="button" class="ab__hinweisknopf" :disabled="sHinweis" @click="hinweisSatz">Hinweis</button>
+        <div v-if="i === sNr && sAusgang[i] === 'offen'" class="st-knoepfe">
+          <button type="button" class="st-knopf" :disabled="!kannPruefen" @click="pruefenSatz">Prüfen</button>
+          <button type="button" class="st-knopf st-knopf--zweit" :disabled="sHinweis" @click="hinweisSatz">Hinweis</button>
         </div>
-        <p v-if="i === sNr && sHinweis && sAusgang[i] === 'offen'" class="ab__hinweis">{{ satz.hinweis }}</p>
-        <p v-if="i === sNr && sTipp" :key="sTipp + sVersuch" class="ab__tipp">{{ sTipp }}</p>
-        <p v-if="sAusgang[i] === 'loesung'" class="ab__tipp">So stimmt der Satz.</p>
+        <p v-if="i === sNr && sHinweis && sAusgang[i] === 'offen'" class="st-meldung">{{ satz.hinweis }}</p>
+        <p v-if="i === sNr && sTipp" :key="sTipp + sVersuch" class="st-meldung st-meldung--tipp">{{ sTipp }}</p>
+        <p v-if="sAusgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
 
       <template v-if="saetzeFertig">
-        <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="`q${i}`" class="ab__frage" :class="{ 'ab__frage--ok': qAusgang[i] === 'richtig', 'ab__frage--loesung': qAusgang[i] === 'loesung', 'ab__frage--aktiv': i === qNr }">
-          <p class="ab__text">{{ f.text }}</p>
+        <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="`q${i}`" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+          <p class="st-satz">{{ f.text }}</p>
           <p v-if="qAusgang[i] === 'richtig'" class="ab__antwort">{{ qGegeben[i] }} ✓</p>
           <p v-else-if="qAusgang[i] === 'loesung'" class="ab__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
           <form v-else-if="i === qNr" class="ab__eingabe" @submit.prevent="pruefenFrage">
             <label class="ab__etikett" :for="`ab-${i}`">{{ f.etikett }}</label>
-            <input :id="`ab-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="ab__zahl" :class="{ 'ab__zahl--falsch': wackelnQ }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
-            <button type="submit" class="ab__pruefen" :disabled="eingabe.trim() === ''">Prüfen</button>
-            <button type="button" class="ab__hinweisknopf" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
+            <input :id="`ab-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackelnQ }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="eintippen" />
+            <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
+            <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="ab__hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
-          <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="ab__tipp">{{ qTipp }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         </section>
-        <p v-if="alleFragen" class="ab__schluss">{{ daten.lob }}</p>
+        <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
       </template>
     </template>
   </div>
 </template>
 
 <style scoped>
-.ab { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.ab__rede { display: flex; flex-direction: column; gap: 10px; }
-.ab__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.ab__zeile--da { display: block; animation: ab-rein 0.45s ease-out; }
-.ab__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.ab__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.ab__kasten { padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: ab-rein 0.45s ease-out; }
 .ab__vorn { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
 .ab__fig { flex: 1 1 0; max-width: 200px; min-width: 0; }
 .ab__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
-.ab__satz { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: ab-rein 0.4s ease-out; }
-.ab__satz--aktiv { border-color: var(--aufg-gold-1); }
-.ab__satz--ok { border-color: var(--aufg-richtig); }
-.ab__satz--loesung { border-color: var(--aufg-falsch-rand); }
-.ab__satz--wackel { animation: ab-wackeln 0.45s ease-in-out; }
-.ab__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 2; }
-.ab__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.ab__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.ab__hinweisknopf { height: 50px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.ab__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.ab__hinweis, .ab__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.ab__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: ab-rein 0.3s ease-out; }
-.ab__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: ab-rein 0.4s ease-out; }
-.ab__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: ab-rein 0.4s ease-out; }
-.ab__frage--aktiv { border-color: var(--aufg-gold-1); }
-.ab__frage--ok { border-color: var(--aufg-richtig); }
-.ab__frage--loesung { border-color: var(--aufg-falsch-rand); }
 .ab__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .ab__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ab__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.ab__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.ab__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.ab__zahl--falsch { border-color: var(--aufg-falsch); animation: ab-wackeln 0.45s ease-in-out; }
-@keyframes ab-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes ab-blink { 50% { background: color-mix(in srgb, var(--aufg-gold-1) 28%, transparent); } }
-@keyframes ab-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .ab__zeile, .ab__schluss, .ab__text { font-size: 18px; }
-  .ab__zahl { width: 100px; font-size: 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .ab__zeile, .ab__kasten, .ab__tipp, .ab__schluss, .ab__frage, .ab__satz, .ab__luecke--naechste, .ab__zahl--falsch { animation: none; } }
 .ab__wort-fest { color: var(--aufg-gold-text); }
-.ab__knoepfe { display: flex; gap: 10px; flex-wrap: wrap; }
 .ab__wackel { animation: ab-wackeln 0.45s ease-in-out; }
 </style>

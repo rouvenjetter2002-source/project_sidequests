@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
@@ -309,7 +310,7 @@ const kontoOffen = ref(false)
 
 /** Schweizer Schreibweise: 12’480 */
 /* In der Vorschau im Editor: ein Beispiel-Kontostand, wie ihn ein Kind hätte */
-const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.value ? '∞' : n.toLocaleString('de-CH').replace(/'/g, '’'))
+const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.value ? '∞' : tausender(n))
 </script>
 
 <template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 /* Frage vor dem Kauf: Vorschau mit dem Gegenstand, Preis, Kontostand und der Knopf «Kaufen». */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { preisVon, type Gegenstand, type SchuelerStart } from '../../api'
@@ -12,7 +13,7 @@ const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis
 const emit = defineEmits<{ zu: []; kaufen: []; ausruesten: []; imShop: [] }>()
 
 const SELTENHEIT = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' } as const
-const zahl = (n: number) => n.toLocaleString('de-CH').replace(/'/g, '’')
+const zahl = (n: number) => tausender(n)
 const preisText = (n: number | null) => (n === null ? '–' : zahl(n))
 
 const handy = useHandy()

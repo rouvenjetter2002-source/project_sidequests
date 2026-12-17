@@ -200,31 +200,31 @@ defineExpose({ richtigEinsetzen })
 </script>
 
 <template>
-  <div class="vs">
-    <div class="vs__rede" aria-live="polite">
-      <p class="vs__zeile vs__zeile--da">{{ daten.rede }}</p>
-      <p class="vs__zeile vs__zeile--auftrag" :class="{ 'vs__zeile--da': rede >= 2 }">{{ daten.auftrag }}</p>
+  <div class="st vs">
+    <div class="st-rede" aria-live="polite">
+      <p>{{ daten.rede }}</p>
     </div>
-    <button v-if="rede < 2" type="button" class="vs__weiter" @click="rede = 2">Weiter</button>
+    <section class="st-bild vs__kasten vs__vorn" :aria-label="daten.bildText">
+      <div v-for="m in [1, 2, 3]" :key="m" class="vs__fig">
+        <div class="vs__name">Figur {{ m }}</div>
+        <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
+      </div>
+    </section>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <section class="vs__kasten vs__vorn" :aria-label="daten.bildText">
-        <div v-for="m in [1, 2, 3]" :key="m" class="vs__fig">
-          <div class="vs__name">Figur {{ m }}</div>
-          <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
-        </div>
-      </section>
+      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
-      <form v-if="schaetz === null" class="vs__eingabe" @submit.prevent="schaetzen">
+      <form v-if="schaetz === null" class="st-aufgabe st-aufgabe--aktiv vs__eingabe" @submit.prevent="schaetzen">
         <label class="vs__etikett" for="vs-schaetz">Meine Schätzung für Figur {{ daten.m }}:</label>
-        <input id="vs-schaetz" class="vs__zahl" type="text" inputmode="numeric" autocomplete="off" :value="schaetzText" @input="zahlTippen($event, 'schaetz')" />
-        <button type="submit" class="vs__pruefen" :disabled="schaetzText.trim() === ''">Schätzung abgeben</button>
+        <input id="vs-schaetz" class="st-eingabe" type="text" inputmode="numeric" autocomplete="off" :value="schaetzText" @input="zahlTippen($event, 'schaetz')" />
+        <button type="submit" class="st-knopf" :disabled="schaetzText.trim() === ''">Schätzung abgeben</button>
       </form>
       <p v-else class="vs__antwort">Meine Schätzung: <b>{{ schaetz }}</b></p>
 
-      <section v-if="schaetz !== null" class="vs__kasten vs__regler">
+      <section v-if="schaetz !== null" class="st-aufgabe st-aufgabe--aktiv vs__regler">
         <p class="vs__auftrag">{{ erreicht ? (gezeigt === daten.m ? `Figur ${daten.m} hat ${echt} Plättchen.` : `Du hast Figur ${daten.m} geprüft: ${echt} Plättchen.`) : `Ziehe den Regler auf Figur ${daten.m}. Die Figur wächst mit.` }}</p>
-        <div class="vs__bild">
+        <div class="st-bild vs__bild">
           <div class="vs__name">Figur {{ gezeigt }}</div>
           <PlaettchenFigur :p="st" :n="gezeigt" :platz-n="REGLER_MAX" ein />
         </div>
@@ -236,21 +236,21 @@ defineExpose({ richtigEinsetzen })
       </section>
 
       <template v-if="erreicht">
-        <section v-for="(f, i) in alleFragen" v-show="i <= qNr" :key="i" class="vs__frage" :class="{ 'vs__frage--ok': qAusgang[i] === 'richtig', 'vs__frage--loesung': qAusgang[i] === 'loesung', 'vs__frage--aktiv': i === qNr }">
-          <p class="vs__text">{{ f.text }}</p>
+        <section v-for="(f, i) in alleFragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+          <p class="st-satz">{{ f.text }}</p>
           <p v-if="qAusgang[i] === 'richtig'" class="vs__antwort">{{ qGegeben[i] }} ✓</p>
           <p v-else-if="qAusgang[i] === 'loesung'" class="vs__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
           <form v-else-if="i === qNr" class="vs__eingabe" @submit.prevent="pruefenFrage">
             <label class="vs__etikett" :for="`vs-${i}`">{{ f.etikett }}</label>
-            <input :id="`vs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="vs__zahl" :class="{ 'vs__zahl--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="zahlTippen($event, 'antwort')" />
-            <button type="submit" class="vs__pruefen" :disabled="eingabe.trim() === ''">Prüfen</button>
-            <button type="button" class="vs__hinweisknopf" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
+            <input :id="`vs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :value="eingabe" @input="zahlTippen($event, 'antwort')" />
+            <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
+            <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="vs__hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
-          <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="vs__tipp">{{ qTipp }}</p>
-          <p v-if="qAusgang[i] !== 'offen' && f.danach" class="vs__schluss">{{ f.danach }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
+          <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
         </section>
-        <section v-if="fertig" class="vs__weg" aria-label="Rechenweg">
+        <section v-if="fertig" class="st-aufgabe st-aufgabe--aktiv vs__weg" aria-label="Rechenweg">
           <p class="vs__text vs__text--fett">So kommst du zu Figur {{ w.ziel }}, ohne zu zeichnen:</p>
           <div class="vs__kette" aria-hidden="true">
             <div class="vs__chip vs__chip--da"><b>Figur {{ w.von }}</b><span>{{ w.vonAnzahl }}</span></div>
@@ -259,20 +259,20 @@ defineExpose({ richtigEinsetzen })
               <div class="vs__chip" :class="{ 'vs__chip--da': spruenge >= i, 'vs__chip--ziel': i === w.schritte }"><b>Figur {{ w.von + i }}</b><span>{{ spruenge >= i ? w.vonAnzahl + i * w.k : '?' }}</span></div>
             </div>
           </div>
-          <div v-for="(f, i) in wegFragen" v-show="i <= wNr" :key="i" class="vs__wfrage" :class="{ 'vs__frage--ok': wAusgang[i] === 'richtig', 'vs__frage--loesung': wAusgang[i] === 'loesung' }">
-            <p class="vs__text">{{ f.text }}</p>
+          <div v-for="(f, i) in wegFragen" v-show="i <= wNr" :key="i" class="vs__wfrage">
+            <p class="st-satz">{{ f.text }}</p>
             <p v-if="wAusgang[i] === 'richtig'" class="vs__antwort">{{ wGegeben[i] }} ✓</p>
             <p v-else-if="wAusgang[i] === 'loesung'" class="vs__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
             <form v-else-if="i === wNr" class="vs__eingabe" @submit.prevent="wegPruefen">
               <label class="vs__etikett" :for="`vw-${i}`">{{ f.etikett }}</label>
-              <input :id="`vw-${i}`" :ref="(el) => { if (i === wNr) wFeld = el as HTMLInputElement | null }" class="vs__zahl" :class="{ 'vs__zahl--falsch': wackelnW }" type="text" inputmode="numeric" autocomplete="off" :value="wEin" @input="wegEintippen" />
-              <button type="submit" class="vs__pruefen" :disabled="wEin.trim() === ''">Prüfen</button>
-              <button type="button" class="vs__hinweisknopf" :disabled="wHinweis" @click="wegHinweis">Hinweis</button>
+              <input :id="`vw-${i}`" :ref="(el) => { if (i === wNr) wFeld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackelnW }" type="text" inputmode="numeric" autocomplete="off" :value="wEin" @input="wegEintippen" />
+              <button type="submit" class="st-knopf" :disabled="wEin.trim() === ''">Prüfen</button>
+              <button type="button" class="st-knopf st-knopf--zweit" :disabled="wHinweis" @click="wegHinweis">Hinweis</button>
             </form>
-            <p v-if="i === wNr && wHinweis && wAusgang[i] === 'offen'" class="vs__hinweis">{{ f.hinweis }}</p>
-            <p v-if="i === wNr && wTipp" :key="wTipp + wVersuch" class="vs__tipp">{{ wTipp }}</p>
+            <p v-if="i === wNr && wHinweis && wAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweis }}</p>
+            <p v-if="i === wNr && wTipp" :key="wTipp + wVersuch" class="st-meldung st-meldung--tipp">{{ wTipp }}</p>
           </div>
-          <p v-if="wegFertig" class="vs__schluss">Figur {{ w.ziel }}: {{ w.vonAnzahl }} + {{ w.schritte }} ⋅ {{ w.k }} = {{ w.vonAnzahl }} + {{ w.summe }} = {{ w.ergebnis }}. {{ daten.lob }}</p>
+          <p v-if="wegFertig" class="st-meldung st-meldung--lob">Figur {{ w.ziel }}: {{ w.vonAnzahl }} + {{ w.schritte }} ⋅ {{ w.k }} = {{ w.vonAnzahl }} + {{ w.summe }} = {{ w.ergebnis }}. {{ daten.lob }}</p>
         </section>
       </template>
     </template>
@@ -280,36 +280,17 @@ defineExpose({ richtigEinsetzen })
 </template>
 
 <style scoped>
-.vs { width: min(900px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-.vs__rede { display: flex; flex-direction: column; gap: 10px; }
-.vs__zeile { margin: 0; padding: 12px 18px; border-radius: 16px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); font-size: 21px; font-weight: 600; line-height: 1.4; display: none; }
-.vs__zeile--da { display: block; animation: vs-rein 0.45s ease-out; }
-.vs__zeile--auftrag { border-color: var(--aufg-gold-1); font-weight: 700; }
-.vs__weiter { align-self: flex-start; height: 50px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
-.vs__kasten { padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: vs-rein 0.45s ease-out; }
 .vs__vorn { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
 .vs__fig { flex: 1 1 0; max-width: 200px; min-width: 0; }
 .vs__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
 .vs__regler { display: flex; flex-direction: column; gap: 10px; }
 .vs__auftrag { margin: 0; font-size: 20px; font-weight: 700; text-align: center; min-height: 28px; }
-.vs__bild { width: 100%; max-width: 640px; margin: 0 auto; }
+.vs__bild { min-height: var(--st-bild-hoehe); display: grid; align-items: end; }
 .vs__reglerzeile { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 640px; margin: 0 auto; }
 .vs__range { flex: 1; min-width: 0; height: 40px; accent-color: var(--aufg-gold-1); cursor: pointer; }
 .vs__klein { font-size: 16px; font-weight: 600; opacity: 0.85; white-space: nowrap; }
 .vs__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .vs__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
-.vs__zahl { width: 120px; height: 54px; box-sizing: border-box; text-align: center; font: inherit; font-size: 28px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 12px; outline: none; padding: 0; }
-.vs__zahl:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.vs__zahl--falsch { border-color: var(--aufg-falsch); animation: vs-wackeln 0.45s ease-in-out; }
-.vs__pruefen { height: 54px; min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
-.vs__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
-.vs__hinweisknopf { height: 54px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.vs__hinweisknopf:disabled { opacity: 0.4; cursor: default; }
-.vs__hinweis, .vs__tipp { margin: 0; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
-.vs__tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); animation: vs-rein 0.3s ease-out; }
-.vs__schluss { margin: 0; padding: 12px 18px; border-radius: 16px; font-size: 21px; font-weight: 600; line-height: 1.4; border: 2px solid var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); animation: vs-rein 0.4s ease-out; }
-.vs__weg { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-1); animation: vs-rein 0.4s ease-out; }
-.vs__text--fett { font-weight: 800; color: var(--aufg-gold-text); }
 .vs__kette { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 4px; }
 .vs__paar { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; }
 .vs__chip { display: flex; flex-direction: column; align-items: center; min-width: 84px; padding: 6px 8px; border-radius: 12px; border: 2px dashed var(--aufg-gold-rand); opacity: 0.35; transition: opacity 0.4s, transform 0.4s, border-color 0.4s; }
@@ -319,20 +300,10 @@ defineExpose({ richtigEinsetzen })
 .vs__pfeil { min-width: 44px; text-align: center; font-size: 18px; font-weight: 800; color: var(--aufg-gold-text); opacity: 0.2; transition: opacity 0.4s; }
 .vs__pfeil::after { content: ' →'; }
 .vs__pfeil--da { opacity: 1; }
-.vs__wfrage { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--aufg-gold-1); }
+.vs__wfrage { display: flex; flex-direction: column; gap: var(--st-abstand-klein); }
 @keyframes vs-hupf { from { transform: translateY(-10px) scale(0.85); opacity: 0; } }
-.vs__frage { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); animation: vs-rein 0.4s ease-out; }
-.vs__frage--aktiv { border-color: var(--aufg-gold-1); }
-.vs__frage--ok { border-color: var(--aufg-richtig); }
-.vs__frage--loesung { border-color: var(--aufg-falsch-rand); }
-.vs__text { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; }
 .vs__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
-@keyframes vs-rein { from { opacity: 0; transform: translateY(8px); } }
-@keyframes vs-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
-  .vs__zeile, .vs__schluss, .vs__text { font-size: 18px; }
-  .vs__zahl { width: 100px; font-size: 24px; }
   .vs__klein { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { .vs__zeile, .vs__kasten, .vs__tipp, .vs__schluss, .vs__frage, .vs__zahl--falsch { animation: none; } }
 </style>

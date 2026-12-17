@@ -66,6 +66,9 @@ describe('Grundoperationen Level 7', () => {
   it('vergleicht bei allen Produkten beide Werte und ihre Differenz', () => {
     for (const a of grundStrategien('grund-produktvergleich')) {
       const [mitte, abzug, unterschied] = schritte(a)
+      const groessterFaktor = a.schwierigkeit === 1 ? 18 : a.schwierigkeit === 2 ? 23 : 29
+      const faktoren = mitte.rechnungen.flatMap(r => r.slice(3).split(' · ').map(Number))
+      expect(Math.max(...faktoren), a.id).toBeLessThanOrEqual(groessterFaktor)
       const [x, y] = mitte.rechnungen.map(s => wert(s.slice(3)))
       expect(eingabe(abzug), a.id).toBe(eingabe(mitte) ** 2 - x)
       expect(eingabe(unterschied), a.id).toBe(Math.abs(x - y))

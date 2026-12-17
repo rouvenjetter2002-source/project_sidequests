@@ -4,6 +4,7 @@ const merkStelle = new Map<string, { kindId: string; suche: string }>()
 </script>
 
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 /* Neuer Lehrer-Hub: Reiter «Schüler» einer Klasse – Liste, hinzufügen, Passwort, Klassen, löschen */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
@@ -462,7 +463,7 @@ function coinsGeben(zahl: number | string) {
   })
 }
 
-const vorzeichen = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n).toLocaleString('de-CH')}`
+const vorzeichen = (n: number) => `${n > 0 ? '+' : '−'}${tausender(Math.abs(n))}`
 
 /* Verlauf eines Kindes (null: wird geladen) */
 const verlauf = ref<CoinsBuchung[] | null>(null)
@@ -687,7 +688,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
               <td>
                 <button type="button" class="coins" :title="`Coins-Verlauf von ${anzeigename(s)}`" :aria-label="`${fehlt.coins ? 'Unbekannte Anzahl' : coinsVon(s.id)} Coins, Verlauf von ${anzeigename(s)} öffnen`" @click="oeffne('coins', s)">
                   <AppMuenze />
-                  {{ fehlt.coins ? '–' : coinsVon(s.id).toLocaleString('de-CH') }}
+                  {{ fehlt.coins ? '–' : tausender(coinsVon(s.id)) }}
                 </button>
               </td>
               <td class="coinsgeben">
@@ -962,7 +963,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
 
       <!-- Coins eines Kindes: Kontostand und Verlauf -->
       <div v-else-if="art === 'coins' && kind" class="fenster">
-        <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ fehlt.coins ? '–' : coinsVon(kind.id).toLocaleString('de-CH') }}</strong> Coins</p>
+        <p class="kontostand"><AppMuenze :size="28" /> <strong>{{ fehlt.coins ? '–' : tausender(coinsVon(kind.id)) }}</strong> Coins</p>
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
           {{ fehler }}
@@ -972,7 +973,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
         <ul v-else class="verlauf">
           <li v-for="(b, i) in ganzerVerlauf ? verlauf : verlauf.slice(0, 3)" :key="i">
             <span>{{ buchungText(b) }}<small class="leise">{{ vorTagenText(b.zeit) }}</small></span>
-            <strong :class="b.betrag >= 0 ? 'plus' : 'minus'">{{ b.betrag >= 0 ? '+' : '−' }}{{ Math.abs(b.betrag).toLocaleString('de-CH') }}</strong>
+            <strong :class="b.betrag >= 0 ? 'plus' : 'minus'">{{ b.betrag >= 0 ? '+' : '−' }}{{ tausender(Math.abs(b.betrag)) }}</strong>
           </li>
         </ul>
         <div class="knoepfe">
@@ -984,7 +985,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
       <!-- Coins an mehrere Kinder -->
       <div v-else-if="art === 'viele'" class="fenster">
         <template v-if="gegeben !== null">
-          <p>{{ gegeben > 0 ? `Jeder Schüler hat ${gegeben.toLocaleString('de-CH')} Coins bekommen.` : `Jedem Schüler wurden ${(-gegeben).toLocaleString('de-CH')} Coins abgezogen.` }}</p>
+          <p>{{ gegeben > 0 ? `Jeder Schüler hat ${tausender(gegeben)} Coins bekommen.` : `Jedem Schüler wurden ${tausender((-gegeben))} Coins abgezogen.` }}</p>
           <div class="knoepfe">
             <AppButton text="Fertig" @click="fensterOffen = false" />
           </div>
