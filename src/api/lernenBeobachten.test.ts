@@ -352,10 +352,10 @@ describe('Station 9, leicht: passt zum Lernplakat', () => {
   })
 })
 
-describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
+describe('Schritt 2: Die Regel beschreiben (c1 bis c8)', () => {
   const niveaus = ['leicht', 'mittel', 'schwer'] as const
   it('Führung: leicht ohne, mittel zeigen/zusammen, schwer allein; vorgegebene Lücken sind richtig und nicht alle', () => {
-    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) for (let k = 0; k < 100; k++) {
+    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4, 5, 6, 7, 8] as const) for (let k = 0; k < 100; k++) {
       const d = regelStation(nr, `kind${k % 5}`, 1 + k * 71, niveau)
       const f = d.aufgaben.map((a) => a.fuehrung)
       if (niveau === 'leicht') expect(f.every((x) => x === undefined)).toBe(true)
@@ -387,7 +387,7 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
     }
   })
   it('Lücken sind lösbar: Auswahl enthält die richtige Antwort genau einmal, keine doppelten Antworten, Sätze passen zu den Lücken', () => {
-    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) for (let k = 0; k < 150; k++) {
+    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4, 5, 6, 7, 8] as const) for (let k = 0; k < 150; k++) {
       const d = regelStation(nr, `kind${k % 7}`, 1 + k * 37, niveau)
       expect(d.aufgaben.length).toBeGreaterThanOrEqual(niveau === 'leicht' && nr !== 3 ? 2 : 1)
       for (const a of d.aufgaben) {
@@ -501,7 +501,7 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c4)', () => {
     }
   })
   it('Aufgaben wechseln von Kind zu Kind', () => {
-    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4] as const) {
+    for (const niveau of niveaus) for (const nr of [1, 2, 3, 4, 5, 6, 7, 8] as const) {
       const gesehen = new Set<string>()
       for (let k = 0; k < 30; k++) { const d = regelStation(nr, `kind${k}`, 5, niveau); gesehen.add(JSON.stringify([d.bild, d.aufgaben.map((a) => a.luecken.map((l) => [l.richtig, [...(l.optionen ?? [])].sort()]))])) }
       expect(gesehen.size).toBeGreaterThanOrEqual(10)
