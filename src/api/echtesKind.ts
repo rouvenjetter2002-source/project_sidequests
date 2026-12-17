@@ -341,7 +341,7 @@ export function mitEchtemKind(basis: Api): Api {
       const ich = eintraege.find((e) => e.ich) ?? null
       return {
         klassen: [], klasseId: 'klasse', klasseName: alle[0]?.klasse_name ?? '', anzahl: eintraege.length,
-        eintraege: eintraege.slice(0, 10), ich: ich && ich.platz > 10 ? ich : null,
+        eintraege: eintraege.slice(0, 5), ich: ich && ich.platz > 5 ? ich : null,
       }
     },
     async getKlassenkameraden(schuelerId) {

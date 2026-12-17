@@ -538,7 +538,7 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
     return {
       platz: 0, schuelerId: k.id, spielername: name, figur: st.schueler.figur, hintergrund: st.schueler.hintergrund,
       rahmen: st.schueler.rahmen, namenStil: st.schueler.namenStil, rang: st.rang, abzeichen: st.abzeichen,
-      sterne: zeitraum === 'gesamt' ? k.sterne : Math.round(k.sterne / 3), ich,
+      sterne: zeitraum === 'gesamt' ? k.sterne : Math.round(k.sterne / 3), serie: serieVon(k), coins: k.coins, ich,
     }
   }
   let alle: RanglistenEintrag[]
@@ -558,7 +558,8 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
         namenStil: NAMEN_STILE[i % NAMEN_STILE.length]!,
         rang: { fachName: 'Mathematik', rang: RAENGE[Math.min(6, Math.floor(gesamt / 15))]! },
         abzeichen: ABZEICHEN_AKTIV ? RANGLISTE_ABZEICHEN.slice(i % 3, (i % 3) + 1 + (i % 3)).map((id) => ({ id, name: ABZEICHEN_NAMEN[id] ?? id })) : [],
-        sterne: zeitraum === 'gesamt' ? Math.max(1, gesamt) : Math.max(1, Math.round(gesamt / 3)), ich: false,
+        sterne: zeitraum === 'gesamt' ? Math.max(1, gesamt) : Math.max(1, Math.round(gesamt / 3)),
+        serie: (i * 5 + 2) % 14, coins: 40 + ((i * 37) % 260), ich: false,
       }
     })
     /* Auch die Lehrperson sieht sich selbst in der Rangliste (wie ein Kind, das neu dazukommt) */
@@ -572,8 +573,8 @@ function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: Ra
     klasseId,
     klasseName: RANGLISTE_KLASSEN.find((k) => k.id === klasseId)?.name ?? '',
     anzahl: alle.length,
-    eintraege: alle.slice(0, 10),
-    ich: ich && ich.platz > 10 ? ich : null,
+    eintraege: alle.slice(0, 5),
+    ich: ich && ich.platz > 5 ? ich : null,
   }
 }
 

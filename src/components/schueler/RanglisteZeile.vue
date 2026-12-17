@@ -4,8 +4,9 @@ import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
 import RahmenLicht from './RahmenLicht.vue'
+import AppMuenze from '../ui/AppMuenze.vue'
 
-/* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Sterne. */
+/* Eine Zeile der Rangliste: Platz, kleine Karte, Name, Rang, Flamme, Coins, Sterne. */
 const props = defineProps<{ eintrag: RanglistenEintrag }>()
 
 const RAHMEN = ['glas', 'glow', 'gold', 'prisma', 'bild', 'smaragd', 'diamant']
@@ -33,7 +34,13 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
         </span>
         <RahmenLicht v-if="rahmen" />
       </span>
-      <span class="name" :class="`name--${eintrag.namenStil}`">{{ eintrag.spielername }}</span>
+      <span class="namen">
+        <span class="name" :class="`name--${eintrag.namenStil}`">{{ eintrag.spielername }}</span>
+        <span class="neben" aria-hidden="true">
+          <span class="neben__wert"><img :src="symbolBilder['streak']" alt="" class="neben__flamme" />{{ eintrag.serie }}</span>
+          <span class="neben__wert"><AppMuenze :size="14" />{{ eintrag.coins }}</span>
+        </span>
+      </span>
       <span v-if="eintrag.ich" class="du">Du</span>
     </span>
 
@@ -46,6 +53,16 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
         </span>
       </template>
 
+    </span>
+
+    <span class="wert wert--flamme" :class="{ 'wert--aus': eintrag.serie === 0 }" :aria-label="`${eintrag.serie} Tage in Folge geübt`">
+      <img :src="symbolBilder['streak']" alt="" class="wert__flamme" />
+      <span class="wert__zahl">{{ eintrag.serie }}</span>
+    </span>
+
+    <span class="wert wert--coins" :aria-label="`${eintrag.coins} Coins`">
+      <AppMuenze :size="26" />
+      <span class="wert__zahl">{{ eintrag.coins }}</span>
     </span>
 
     <span class="sterne">
@@ -108,6 +125,14 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }
 .karte__figur { width: 100%; height: 100%; object-fit: cover; display: block; }
+.namen { display: flex; flex-direction: column; min-width: 0; }
+.neben { display: none; }
+.wert { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.wert__flamme { height: calc(var(--rl-hoehe, 74px) * 0.5); width: auto; display: block; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5)); }
+.wert__zahl { font-size: calc(var(--rl-hoehe, 74px) * 0.3); font-weight: 800; }
+.wert--coins { padding-right: 24px; }
+.wert--aus { opacity: 0.5; }
+.wert--aus .wert__flamme { filter: grayscale(1); }
 .zeile--leer .sterne { opacity: 0.55; }
 .zeile--leer .sterne__bild { filter: grayscale(1) brightness(0.9); }
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
@@ -126,7 +151,10 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .sterne__zahl { font-size: calc(var(--rl-hoehe, 74px) * 0.46); font-weight: 800; }
 
 @media (max-width: 820px) {
-  .rang { display: none; }
+  .rang, .wert { display: none; }
+  .neben { display: flex; gap: 12px; margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--farbe-text-leise); }
+  .neben__wert { display: inline-flex; align-items: center; gap: 4px; }
+  .neben__flamme { height: 15px; width: auto; display: block; }
   .spieler { gap: 8px; }
   .name { font-size: calc(var(--rl-hoehe, 74px) * 0.26); }
   .du { padding: 2px 8px; font-size: 12px; }
