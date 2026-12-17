@@ -59,7 +59,7 @@ const dicke = ref<TafelDicke>(2)
 const verlauf = ref<Verlauf>(leererVerlauf())
 
 const WERKZEUGE: { id: Werkzeug; text: string; icon: IconName }[] = [
-  { id: 'hand', text: 'Verschieben (Hand)', icon: 'hand' },
+  { id: 'hand', text: 'Verschieben (oder mit Rechtsklick ziehen)', icon: 'hand' },
   { id: 'stift', text: 'Stift', icon: 'stift' },
   { id: 'marker', text: 'Textmarker', icon: 'textmarker' },
   { id: 'text', text: 'Text', icon: 'art-wort' },
@@ -280,11 +280,12 @@ function unten(e: PointerEvent) {
   const [px, py] = bildPunkt(e)
   const aufLineal = !!lineal.value && aufLinealFlaeche(lineal.value, px, py)
   const istFinger = e.pointerType === 'touch'
-  const mittlereTaste = e.pointerType === 'mouse' && e.button === 1
-  if (e.pointerType === 'mouse' && e.button !== 0 && !mittlereTaste) return
+  /* Rechte oder mittlere Maustaste: verschieben wie mit der Hand */
+  const schiebeTaste = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)
+  if (e.pointerType === 'mouse' && e.button !== 0 && !schiebeTaste) return
 
   /* Finger, Hand-Werkzeug, mittlere Maustaste oder Lineal: verschieben (bzw. Lineal bewegen) */
-  if (istFinger || mittlereTaste || werkzeug.value === 'hand' || aufLineal) {
+  if (istFinger || schiebeTaste || werkzeug.value === 'hand' || aufLineal) {
     if (geste && geste.art !== 'schieben' && geste.art !== 'lineal' && geste.art !== 'tippen') return
     e.preventDefault()
     if (finger.size === 0) {
@@ -692,6 +693,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
         @pointercancel="oben"
         @pointerleave="radiererPos = null"
         @wheel="rad"
+        @contextmenu.prevent
       >
         <svg class="flaeche" :viewBox="viewBox" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Whiteboard">
           <rect :x="sicht.x" :y="sicht.y" :width="sicht.w" :height="sicht.h" class="grund" />
