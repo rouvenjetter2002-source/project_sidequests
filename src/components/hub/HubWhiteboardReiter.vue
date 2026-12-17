@@ -1,18 +1,11 @@
 <script setup lang="ts">
 /* Reiter «Whiteboard»: Liste der Blätter einer Klasse und das offene Blatt (?blatt=…). Speichert von selbst. */
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  watch,
-} from "vue";
-import { useRoute, useRouter } from "vue-router";
-import AppIcon from "../../icons/AppIcon.vue";
-import AppButton from "../ui/AppButton.vue";
-import AppLeer from "../ui/AppLeer.vue";
-import HubWhiteboard from "./HubWhiteboard.vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import AppIcon from '../../icons/AppIcon.vue'
+import AppButton from '../ui/AppButton.vue'
+import AppLeer from '../ui/AppLeer.vue'
+import HubWhiteboard from './HubWhiteboard.vue'
 import {
   BLATT_NAME_MAX,
   HINTERGRUND_NAME,
@@ -29,216 +22,198 @@ import {
   type TafelBlattKurz,
   type TafelHintergrund,
   type TafelTeil,
-} from "../../api";
+} from '../../api'
 
-const props = defineProps<{ klasse: HubKlasse }>();
-const route = useRoute();
-const router = useRouter();
+const props = defineProps<{ klasse: HubKlasse }>()
+const route = useRoute()
+const router = useRouter()
 
-const wurzel = ref<HTMLElement | null>(null);
-const blattId = computed(() =>
-  typeof route.query.blatt === "string" ? route.query.blatt : "",
-);
+const wurzel = ref<HTMLElement | null>(null)
+const blattId = computed(() => (typeof route.query.blatt === 'string' ? route.query.blatt : ''))
 
 /* ---------- Liste ---------- */
-const blaetter = ref<TafelBlattKurz[]>([]);
-const laedt = ref(true);
-const fehler = ref("");
-const loeschenId = ref("");
-const legtAn = ref(false);
+const blaetter = ref<TafelBlattKurz[]>([])
+const laedt = ref(true)
+const fehler = ref('')
+const loeschenId = ref('')
+const legtAn = ref(false)
 
 async function listeLaden() {
-  laedt.value = true;
-  fehler.value = "";
+  laedt.value = true
+  fehler.value = ''
   try {
-    blaetter.value = await tafelBlaetterLaden(props.klasse.id);
+    blaetter.value = await tafelBlaetterLaden(props.klasse.id)
   } catch (e) {
-    fehler.value =
-      e instanceof Error
-        ? e.message
-        : "Die Blätter konnten nicht geladen werden.";
+    fehler.value = e instanceof Error ? e.message : 'Die Blätter konnten nicht geladen werden.'
   } finally {
-    laedt.value = false;
+    laedt.value = false
   }
 }
 
 function oeffnen(id: string) {
-  router.push({ query: { ...route.query, blatt: id } });
+  router.push({ query: { ...route.query, blatt: id } })
 }
 
 async function neuesBlatt() {
-  if (legtAn.value) return;
-  legtAn.value = true;
-  fehler.value = "";
+  if (legtAn.value) return
+  legtAn.value = true
+  fehler.value = ''
   try {
-    const b = await tafelBlattAnlegen(
-      props.klasse.id,
-      neuerBlattName(blaetter.value.map((x) => x.name)),
-    );
-    blaetter.value.unshift(b);
-    oeffnen(b.id);
+    const b = await tafelBlattAnlegen(props.klasse.id, neuerBlattName(blaetter.value.map((x) => x.name)))
+    blaetter.value.unshift(b)
+    oeffnen(b.id)
   } catch (e) {
-    fehler.value =
-      e instanceof Error
-        ? e.message
-        : "Das Blatt konnte nicht angelegt werden.";
+    fehler.value = e instanceof Error ? e.message : 'Das Blatt konnte nicht angelegt werden.'
   } finally {
-    legtAn.value = false;
+    legtAn.value = false
   }
 }
 
 async function loeschen(id: string) {
-  fehler.value = "";
+  fehler.value = ''
   try {
-    await tafelBlattLoeschen(id);
-    blaetter.value = blaetter.value.filter((b) => b.id !== id);
+    await tafelBlattLoeschen(id)
+    blaetter.value = blaetter.value.filter((b) => b.id !== id)
   } catch (e) {
-    fehler.value =
-      e instanceof Error
-        ? e.message
-        : "Das Blatt konnte nicht gelöscht werden.";
+    fehler.value = e instanceof Error ? e.message : 'Das Blatt konnte nicht gelöscht werden.'
   } finally {
-    loeschenId.value = "";
+    loeschenId.value = ''
   }
 }
 
-const geaendertText = (iso: string) => `${tagText(iso)}, ${uhrzeit(iso)}`;
+const geaendertText = (iso: string) => `${tagText(iso)}, ${uhrzeit(iso)}`
 
 /* ---------- Offenes Blatt ---------- */
-const blatt = ref<TafelBlatt | null>(null);
-const teile = ref<TafelTeil[]>([]);
-const hintergrund = ref<TafelHintergrund>("leer");
-const name = ref("");
-const blattLaedt = ref(false);
-type Stand = "gespeichert" | "speichert" | "offen" | "fehler";
-const stand = ref<Stand>("gespeichert");
-let zeitgeber: ReturnType<typeof setTimeout> | undefined;
+const blatt = ref<TafelBlatt | null>(null)
+const teile = ref<TafelTeil[]>([])
+const hintergrund = ref<TafelHintergrund>('leer')
+const name = ref('')
+const blattLaedt = ref(false)
+type Stand = 'gespeichert' | 'speichert' | 'offen' | 'fehler'
+const stand = ref<Stand>('gespeichert')
+let zeitgeber: ReturnType<typeof setTimeout> | undefined
 let ausstehend: {
-  name?: string;
-  hintergrund?: TafelHintergrund;
-  teile?: TafelTeil[];
-} = {};
-let laeuft: Promise<void> | null = null;
+  name?: string
+  hintergrund?: TafelHintergrund
+  teile?: TafelTeil[]
+} = {}
+let laeuft: Promise<void> | null = null
 /* Beim Laden eines Blattes nicht gleich wieder speichern */
-let stumm = false;
+let stumm = false
 
 async function speichernJetzt() {
-  clearTimeout(zeitgeber);
-  if (laeuft) await laeuft;
-  const id = blatt.value?.id;
-  if (!id || !Object.keys(ausstehend).length) return;
-  const aenderung = ausstehend;
-  ausstehend = {};
-  stand.value = "speichert";
+  clearTimeout(zeitgeber)
+  if (laeuft) await laeuft
+  const id = blatt.value?.id
+  if (!id || !Object.keys(ausstehend).length) return
+  const aenderung = ausstehend
+  ausstehend = {}
+  stand.value = 'speichert'
   laeuft = tafelBlattSpeichern(id, aenderung)
     .then(() => {
-      if (!Object.keys(ausstehend).length) stand.value = "gespeichert";
-      const eintrag = blaetter.value.find((b) => b.id === id);
+      if (!Object.keys(ausstehend).length) stand.value = 'gespeichert'
+      const eintrag = blaetter.value.find((b) => b.id === id)
       if (eintrag) {
-        if (aenderung.name !== undefined)
-          eintrag.name = aenderung.name.trim() || eintrag.name;
-        if (aenderung.hintergrund) eintrag.hintergrund = aenderung.hintergrund;
-        eintrag.geaendertAm = new Date().toISOString();
+        if (aenderung.name !== undefined) eintrag.name = aenderung.name.trim() || eintrag.name
+        if (aenderung.hintergrund) eintrag.hintergrund = aenderung.hintergrund
+        eintrag.geaendertAm = new Date().toISOString()
       }
     })
     .catch(() => {
       // Nicht verlieren: beim nächsten Versuch nochmals mitschicken
-      ausstehend = { ...aenderung, ...ausstehend };
-      stand.value = "fehler";
+      ausstehend = { ...aenderung, ...ausstehend }
+      stand.value = 'fehler'
     })
     .finally(() => {
-      laeuft = null;
-    });
-  await laeuft;
+      laeuft = null
+    })
+  await laeuft
 }
 
 function spaeterSpeichern(aenderung: typeof ausstehend) {
-  if (!blatt.value || stumm) return;
-  ausstehend = { ...ausstehend, ...aenderung };
-  stand.value = "offen";
-  clearTimeout(zeitgeber);
-  zeitgeber = setTimeout(speichernJetzt, 1000);
+  if (!blatt.value || stumm) return
+  ausstehend = { ...ausstehend, ...aenderung }
+  stand.value = 'offen'
+  clearTimeout(zeitgeber)
+  zeitgeber = setTimeout(speichernJetzt, 1000)
 }
 
-watch(teile, (t) => spaeterSpeichern({ teile: t }));
-watch(hintergrund, (h) => spaeterSpeichern({ hintergrund: h }));
+watch(teile, (t) => spaeterSpeichern({ teile: t }))
+watch(hintergrund, (h) => spaeterSpeichern({ hintergrund: h }))
 
 function nameFertig() {
-  const n = name.value.replace(/\s+/g, " ").trim();
-  if (!blatt.value) return;
+  const n = name.value.replace(/\s+/g, ' ').trim()
+  if (!blatt.value) return
   if (!n) {
-    name.value = blatt.value.name;
-    return;
+    name.value = blatt.value.name
+    return
   }
-  if (n === blatt.value.name) return;
-  blatt.value.name = n;
-  name.value = n;
-  spaeterSpeichern({ name: n });
+  if (n === blatt.value.name) return
+  blatt.value.name = n
+  name.value = n
+  spaeterSpeichern({ name: n })
 }
 
 watch(
   blattId,
   async (id, altId) => {
-    if (altId) await speichernJetzt();
-    blatt.value = null;
+    if (altId) await speichernJetzt()
+    blatt.value = null
     if (!id) {
-      if (!blaetter.value.length || altId) await listeLaden();
-      return;
+      if (!blaetter.value.length || altId) await listeLaden()
+      return
     }
-    blattLaedt.value = true;
-    fehler.value = "";
+    blattLaedt.value = true
+    fehler.value = ''
     try {
-      const b = await tafelBlattLaden(id);
-      blatt.value = b;
+      const b = await tafelBlattLaden(id)
+      blatt.value = b
       if (b) {
         // Erst die Werte setzen, dann das Speichern wieder freigeben
-        stumm = true;
-        teile.value = b.teile;
-        hintergrund.value = b.hintergrund;
-        name.value = b.name;
-        await nextTick();
-        stumm = false;
-        stand.value = "gespeichert";
+        stumm = true
+        teile.value = b.teile
+        hintergrund.value = b.hintergrund
+        name.value = b.name
+        await nextTick()
+        stumm = false
+        stand.value = 'gespeichert'
       }
     } catch (e) {
-      fehler.value =
-        e instanceof Error
-          ? e.message
-          : "Das Blatt konnte nicht geladen werden.";
+      fehler.value = e instanceof Error ? e.message : 'Das Blatt konnte nicht geladen werden.'
     } finally {
-      blattLaedt.value = false;
+      blattLaedt.value = false
     }
     if (blatt.value) {
       // Die Zeichenfläche ganz zeigen: Werkzeugleiste oben am Fenster
-      await nextTick();
-      wurzel.value?.scrollIntoView({ block: "start" });
+      await nextTick()
+      wurzel.value?.scrollIntoView({ block: 'start' })
     }
   },
   { immediate: true },
-);
+)
 
 const STAND_TEXT: Record<Stand, string> = {
-  gespeichert: "Gespeichert",
-  speichert: "Speichert …",
-  offen: "Speichert …",
-  fehler: "Nicht gespeichert",
-};
+  gespeichert: 'Gespeichert',
+  speichert: 'Speichert …',
+  offen: 'Speichert …',
+  fehler: 'Nicht gespeichert',
+}
 
 function zurueck() {
-  const { blatt: _weg, ...rest } = route.query;
-  router.push({ query: rest });
+  const { blatt: _weg, ...rest } = route.query
+  router.push({ query: rest })
 }
 
 function vorVerlassen(e: BeforeUnloadEvent) {
-  if (stand.value === "gespeichert") return;
-  void speichernJetzt();
-  e.preventDefault();
+  if (stand.value === 'gespeichert') return
+  void speichernJetzt()
+  e.preventDefault()
 }
-onMounted(() => window.addEventListener("beforeunload", vorVerlassen));
+onMounted(() => window.addEventListener('beforeunload', vorVerlassen))
 onBeforeUnmount(() => {
-  window.removeEventListener("beforeunload", vorVerlassen);
-  void speichernJetzt();
-});
+  window.removeEventListener('beforeunload', vorVerlassen)
+  void speichernJetzt()
+})
 </script>
 
 <template>
@@ -251,27 +226,12 @@ onBeforeUnmount(() => {
     <!-- Ein Blatt ist offen -->
     <template v-if="blattId">
       <p v-if="blattLaedt" class="leise">Blatt wird geladen …</p>
-      <AppLeer
-        v-else-if="!blatt && !fehler"
-        icon="tafel"
-        titel="Dieses Blatt gibt es nicht mehr."
-      >
-        <AppButton
-          text="Alle Blätter"
-          variante="sekundaer"
-          icon="winkel-links"
-          @click="zurueck"
-        />
+      <AppLeer v-else-if="!blatt && !fehler" icon="tafel" titel="Dieses Blatt gibt es nicht mehr.">
+        <AppButton text="Alle Blätter" variante="sekundaer" icon="winkel-links" @click="zurueck" />
       </AppLeer>
       <template v-else-if="blatt">
         <div class="blattkopf">
-          <button
-            type="button"
-            class="blattkopf__zurueck"
-            title="Alle Blätter"
-            aria-label="Alle Blätter"
-            @click="zurueck"
-          >
+          <button type="button" class="blattkopf__zurueck" title="Alle Blätter" aria-label="Alle Blätter" @click="zurueck">
             <AppIcon name="winkel-links" :size="20" />
           </button>
           <input
@@ -283,47 +243,20 @@ onBeforeUnmount(() => {
             @keydown.enter="($event.target as HTMLInputElement).blur()"
           />
           <span class="stand" :class="`stand--${stand}`" role="status">
-            <AppIcon
-              :name="
-                stand === 'fehler'
-                  ? 'warnung'
-                  : stand === 'gespeichert'
-                    ? 'haken'
-                    : 'uhr'
-              "
-              :size="14"
-            />
+            <AppIcon :name="stand === 'fehler' ? 'warnung' : stand === 'gespeichert' ? 'haken' : 'uhr'" :size="14" />
             {{ STAND_TEXT[stand] }}
           </span>
-          <button
-            v-if="stand === 'fehler'"
-            type="button"
-            class="stand__nochmal"
-            @click="speichernJetzt"
-          >
-            Nochmals
-          </button>
+          <button v-if="stand === 'fehler'" type="button" class="stand__nochmal" @click="speichernJetzt">Nochmals</button>
         </div>
-        <HubWhiteboard
-          v-model:teile="teile"
-          v-model:hintergrund="hintergrund"
-        />
+        <HubWhiteboard v-model:teile="teile" v-model:hintergrund="hintergrund" />
       </template>
     </template>
 
     <!-- Liste der Blätter -->
     <template v-else>
       <div class="kopf">
-        <p class="kopf__text">
-          Zeichne am Beamer, zum Beispiel um Fehler zu besprechen. Nur du siehst
-          die Blätter, die Kinder nicht.
-        </p>
-        <AppButton
-          text="Neues Blatt"
-          icon="plus"
-          :gesperrt="legtAn"
-          @click="neuesBlatt"
-        />
+        <p class="kopf__text">Zeichne am Beamer, zum Beispiel um Fehler zu besprechen. Nur du siehst die Blätter, die Kinder nicht.</p>
+        <AppButton text="Neues Blatt" icon="plus" :gesperrt="legtAn" @click="neuesBlatt" />
       </div>
 
       <p v-if="laedt" class="leise">Blätter werden geladen …</p>
@@ -336,42 +269,20 @@ onBeforeUnmount(() => {
       <ul v-else class="liste">
         <li v-for="b in blaetter" :key="b.id" class="blatt">
           <button type="button" class="blatt__oeffnen" @click="oeffnen(b.id)">
-            <span
-              class="blatt__bild"
-              :class="`blatt__bild--${b.hintergrund}`"
-              aria-hidden="true"
-            >
-              <AppIcon
-                v-if="b.hintergrund === 'leer'"
-                name="tafel"
-                :size="28"
-              />
+            <span class="blatt__bild" :class="`blatt__bild--${b.hintergrund}`" aria-hidden="true">
+              <AppIcon v-if="b.hintergrund === 'leer'" name="tafel" :size="28" />
             </span>
             <span class="blatt__text">
               <span class="blatt__name">{{ b.name }}</span>
-              <span class="blatt__info"
-                >{{ HINTERGRUND_NAME[b.hintergrund] }} ·
-                {{ geaendertText(b.geaendertAm) }}</span
-              >
+              <span class="blatt__info">{{ HINTERGRUND_NAME[b.hintergrund] }} · {{ geaendertText(b.geaendertAm) }}</span>
             </span>
           </button>
           <div v-if="loeschenId === b.id" class="blatt__frage">
             <span>Löschen?</span>
-            <button type="button" class="blatt__ja" @click="loeschen(b.id)">
-              Ja, löschen
-            </button>
-            <button type="button" class="blatt__nein" @click="loeschenId = ''">
-              Nein
-            </button>
+            <button type="button" class="blatt__ja" @click="loeschen(b.id)">Ja, löschen</button>
+            <button type="button" class="blatt__nein" @click="loeschenId = ''">Nein</button>
           </div>
-          <button
-            v-else
-            type="button"
-            class="blatt__loeschen"
-            :aria-label="`${b.name} löschen`"
-            title="Löschen"
-            @click="loeschenId = b.id"
-          >
+          <button v-else type="button" class="blatt__loeschen" :aria-label="`${b.name} löschen`" title="Löschen" @click="loeschenId = b.id">
             <AppIcon name="papierkorb" :size="18" />
           </button>
         </li>
@@ -470,31 +381,16 @@ onBeforeUnmount(() => {
 .blatt__bild--karo,
 .blatt__bild--koordinaten {
   background-image:
-    linear-gradient(
-      var(--tafel-linie) var(--linie-duenn),
-      transparent var(--linie-duenn)
-    ),
-    linear-gradient(
-      90deg,
-      var(--tafel-linie) var(--linie-duenn),
-      transparent var(--linie-duenn)
-    );
+    linear-gradient(var(--tafel-linie) var(--linie-duenn), transparent var(--linie-duenn)),
+    linear-gradient(90deg, var(--tafel-linie) var(--linie-duenn), transparent var(--linie-duenn));
   background-size: var(--abstand-3) var(--abstand-3);
 }
 
 .blatt__bild--koordinaten {
   background-image:
-    linear-gradient(var(--tafel-achse), var(--tafel-achse)),
-    linear-gradient(var(--tafel-achse), var(--tafel-achse)),
-    linear-gradient(
-      var(--tafel-linie) var(--linie-duenn),
-      transparent var(--linie-duenn)
-    ),
-    linear-gradient(
-      90deg,
-      var(--tafel-linie) var(--linie-duenn),
-      transparent var(--linie-duenn)
-    );
+    linear-gradient(var(--tafel-achse), var(--tafel-achse)), linear-gradient(var(--tafel-achse), var(--tafel-achse)),
+    linear-gradient(var(--tafel-linie) var(--linie-duenn), transparent var(--linie-duenn)),
+    linear-gradient(90deg, var(--tafel-linie) var(--linie-duenn), transparent var(--linie-duenn));
   background-size:
     100% var(--linie-mittel),
     var(--linie-mittel) 100%,

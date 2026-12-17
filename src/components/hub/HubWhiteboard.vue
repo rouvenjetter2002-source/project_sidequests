@@ -4,9 +4,9 @@
   Finger verschieben (zwei Finger zoomen), Eingabestift und Maus zeichnen.
   Werkzeuge: Hand, Stift, Textmarker, Text, Radierer, Lineal. Im Vollbild schwebt die Leiste unten.
 */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
-import AppIcon from "../../icons/AppIcon.vue";
-import type { IconName } from "../../icons/icons";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import AppIcon from '../../icons/AppIcon.vue'
+import type { IconName } from '../../icons/icons'
 import {
   HINTERGRUND_NAME,
   LINEAL_CM,
@@ -46,204 +46,194 @@ import {
   type TafelStrich,
   type TafelTeil,
   type Verlauf,
-} from "../../api";
+} from '../../api'
 
-const teile = defineModel<TafelTeil[]>("teile", { required: true });
-const hintergrund = defineModel<TafelHintergrund>("hintergrund", {
+const teile = defineModel<TafelTeil[]>('teile', { required: true })
+const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
   required: true,
-});
+})
 
-type Werkzeug = "hand" | "stift" | "marker" | "text" | "radierer";
-const werkzeug = ref<Werkzeug>("stift");
-const dicke = ref<TafelDicke>(2);
-const verlauf = ref<Verlauf>(leererVerlauf());
+type Werkzeug = 'hand' | 'stift' | 'marker' | 'text' | 'radierer'
+const werkzeug = ref<Werkzeug>('stift')
+const dicke = ref<TafelDicke>(2)
+const verlauf = ref<Verlauf>(leererVerlauf())
 
 const WERKZEUGE: { id: Werkzeug; text: string; icon: IconName }[] = [
-  { id: "hand", text: "Verschieben (Hand)", icon: "hand" },
-  { id: "stift", text: "Stift", icon: "stift" },
-  { id: "marker", text: "Textmarker", icon: "textmarker" },
-  { id: "text", text: "Text", icon: "art-wort" },
-  { id: "radierer", text: "Radierer", icon: "radierer" },
-];
+  { id: 'hand', text: 'Verschieben (Hand)', icon: 'hand' },
+  { id: 'stift', text: 'Stift', icon: 'stift' },
+  { id: 'marker', text: 'Textmarker', icon: 'textmarker' },
+  { id: 'text', text: 'Text', icon: 'art-wort' },
+  { id: 'radierer', text: 'Radierer', icon: 'radierer' },
+]
 
 /* Stift und Text teilen eine Farbe, der Textmarker hat seine eigene */
-const stiftFarbe = ref<TafelFarbe>("schwarz");
-const markerFarbe = ref<TafelFarbe>("gelb");
+const stiftFarbe = ref<TafelFarbe>('schwarz')
+const markerFarbe = ref<TafelFarbe>('gelb')
 const farbe = computed<TafelFarbe>({
-  get: () =>
-    werkzeug.value === "marker" ? markerFarbe.value : stiftFarbe.value,
+  get: () => (werkzeug.value === 'marker' ? markerFarbe.value : stiftFarbe.value),
   set: (f) => {
-    if (werkzeug.value === "marker") markerFarbe.value = f;
-    else stiftFarbe.value = f;
+    if (werkzeug.value === 'marker') markerFarbe.value = f
+    else stiftFarbe.value = f
   },
-});
-const farbenOffen = ref(false);
+})
+const farbenOffen = ref(false)
 function farbeWaehlen(f: TafelFarbe) {
-  farbe.value = f;
-  farbenOffen.value = false;
-  if (werkzeug.value === "hand" || werkzeug.value === "radierer")
-    werkzeug.value = "stift";
+  farbe.value = f
+  farbenOffen.value = false
+  if (werkzeug.value === 'hand' || werkzeug.value === 'radierer') werkzeug.value = 'stift'
 }
 function werkzeugWaehlen(w: Werkzeug) {
-  werkzeug.value = w;
-  farbenOffen.value = false;
-  textFertig();
+  werkzeug.value = w
+  farbenOffen.value = false
+  textFertig()
 }
 
 /* ---------- Grösse der Fläche und Ausschnitt ---------- */
-const blatt = ref<HTMLElement | null>(null);
-const groesse = ref({ w: TAFEL_BREITE, h: TAFEL_HOEHE });
-const kamera = ref<Kamera>(startKamera());
-const sicht = computed(() =>
-  ausschnitt(kamera.value, groesse.value.w, groesse.value.h),
-);
-const viewBox = computed(
-  () => `${sicht.value.x} ${sicht.value.y} ${sicht.value.w} ${sicht.value.h}`,
-);
-const zoomProzent = computed(() => `${Math.round(kamera.value.zoom * 100)} %`);
+const blatt = ref<HTMLElement | null>(null)
+const groesse = ref({ w: TAFEL_BREITE, h: TAFEL_HOEHE })
+const kamera = ref<Kamera>(startKamera())
+const sicht = computed(() => ausschnitt(kamera.value, groesse.value.w, groesse.value.h))
+const viewBox = computed(() => `${sicht.value.x} ${sicht.value.y} ${sicht.value.w} ${sicht.value.h}`)
+const zoomProzent = computed(() => `${Math.round(kamera.value.zoom * 100)} %`)
 
-let beobachter: ResizeObserver | null = null;
+let beobachter: ResizeObserver | null = null
 onMounted(() => {
   beobachter = new ResizeObserver(() => {
-    const b = blatt.value?.getBoundingClientRect();
-    if (!b || b.width <= 0) return;
-    groesse.value = { w: b.width, h: b.height };
-    if (lineal.value) linealInSicht();
-  });
-  if (blatt.value) beobachter.observe(blatt.value);
-});
-onBeforeUnmount(() => beobachter?.disconnect());
+    const b = blatt.value?.getBoundingClientRect()
+    if (!b || b.width <= 0) return
+    groesse.value = { w: b.width, h: b.height }
+    if (lineal.value) linealInSicht()
+  })
+  if (blatt.value) beobachter.observe(blatt.value)
+})
+onBeforeUnmount(() => beobachter?.disconnect())
 
 /** Bildschirm-Punkt (Pixel in der Fläche) eines Ereignisses */
 function bildPunkt(e: { clientX: number; clientY: number }): [number, number] {
-  const b = blatt.value?.getBoundingClientRect();
-  return b ? [e.clientX - b.left, e.clientY - b.top] : [0, 0];
+  const b = blatt.value?.getBoundingClientRect()
+  return b ? [e.clientX - b.left, e.clientY - b.top] : [0, 0]
 }
 /** Bildschirm-Punkt → Tafel-Punkt */
-function welt(
-  px: number,
-  py: number,
-  k: Kamera = kamera.value,
-): [number, number] {
-  const a = ausschnitt(k, groesse.value.w, groesse.value.h);
-  return [a.x + px / a.s, a.y + py / a.s];
+function welt(px: number, py: number, k: Kamera = kamera.value): [number, number] {
+  const a = ausschnitt(k, groesse.value.w, groesse.value.h)
+  return [a.x + px / a.s, a.y + py / a.s]
 }
 function weltGerundet(px: number, py: number): [number, number] {
-  const [x, y] = welt(px, py);
-  return klemmen(x, y);
+  const [x, y] = welt(px, py)
+  return klemmen(x, y)
 }
 
 function zurMitte() {
-  kamera.value = startKamera();
+  kamera.value = startKamera()
 }
 
 /* ---------- Ändern mit Rückgängig ---------- */
 function aendern(neu: TafelTeil[]) {
-  verlauf.value = merken(verlauf.value, teile.value);
-  teile.value = neu;
+  verlauf.value = merken(verlauf.value, teile.value)
+  teile.value = neu
 }
 function zurueck() {
-  textFertig();
-  const r = rueckgaengig(verlauf.value, teile.value);
-  if (!r) return;
-  verlauf.value = r.v;
-  teile.value = r.teile;
+  textFertig()
+  const r = rueckgaengig(verlauf.value, teile.value)
+  if (!r) return
+  verlauf.value = r.v
+  teile.value = r.teile
 }
 function vor() {
-  textFertig();
-  const r = wiederholen(verlauf.value, teile.value);
-  if (!r) return;
-  verlauf.value = r.v;
-  teile.value = r.teile;
+  textFertig()
+  const r = wiederholen(verlauf.value, teile.value)
+  if (!r) return
+  verlauf.value = r.v
+  teile.value = r.teile
 }
-const loeschenFragen = ref(false);
+const loeschenFragen = ref(false)
 function allesLoeschen() {
-  loeschenFragen.value = false;
-  if (teile.value.length) aendern([]);
+  loeschenFragen.value = false
+  if (teile.value.length) aendern([])
 }
 
 /* ---------- Lineal ---------- */
-const lineal = ref<Lineal | null>(null);
+const lineal = ref<Lineal | null>(null)
 function linealMasse() {
-  const { w, h } = groesse.value;
+  const { w, h } = groesse.value
   return {
     laenge: Math.min(w * 0.72, 900),
     hoehe: Math.min(96, Math.max(64, h * 0.11)),
-  };
+  }
 }
 function linealWechsel() {
-  farbenOffen.value = false;
+  farbenOffen.value = false
   if (lineal.value) {
-    lineal.value = null;
-    return;
+    lineal.value = null
+    return
   }
-  const { w, h } = groesse.value;
-  lineal.value = { x: w / 2, y: h / 2, winkel: 0, ...linealMasse() };
+  const { w, h } = groesse.value
+  lineal.value = { x: w / 2, y: h / 2, winkel: 0, ...linealMasse() }
 }
 /* Nach einer Grössenänderung (zum Beispiel Vollbild) bleibt das Lineal sichtbar */
 function linealInSicht() {
-  const l = lineal.value;
-  if (!l) return;
-  const { w, h } = groesse.value;
+  const l = lineal.value
+  if (!l) return
+  const { w, h } = groesse.value
   Object.assign(l, linealMasse(), {
     x: Math.min(Math.max(l.x, 0), w),
     y: Math.min(Math.max(l.y, 0), h),
-  });
+  })
 }
 
 /** Striche der Skala: alle Millimeter (wenn Platz), lange Striche bei jedem Zentimeter, Zahlen mit genug Abstand */
 const linealSkala = computed(() => {
-  const l = lineal.value;
-  if (!l) return { striche: [], zahlen: [] };
-  const cmPx = LINEAL_CM * sicht.value.s;
-  const mitMm = cmPx / 10 >= 5;
-  const halbCm = cmPx / 2 >= 6;
-  const schritt = teilung(cmPx, 34);
-  const rand = 16;
-  const start = -l.laenge / 2 + rand;
-  const ende = l.laenge / 2 - rand;
-  const striche: { u: number; lang: number }[] = [];
-  const zahlen: { u: number; text: string }[] = [];
-  const unterteilung = mitMm ? 10 : halbCm ? 2 : 1;
+  const l = lineal.value
+  if (!l) return { striche: [], zahlen: [] }
+  const cmPx = LINEAL_CM * sicht.value.s
+  const mitMm = cmPx / 10 >= 5
+  const halbCm = cmPx / 2 >= 6
+  const schritt = teilung(cmPx, 34)
+  const rand = 16
+  const start = -l.laenge / 2 + rand
+  const ende = l.laenge / 2 - rand
+  const striche: { u: number; lang: number }[] = []
+  const zahlen: { u: number; text: string }[] = []
+  const unterteilung = mitMm ? 10 : halbCm ? 2 : 1
   for (let i = 0; start + (i * cmPx) / unterteilung <= ende && i < 4000; i++) {
-    const u = start + (i * cmPx) / unterteilung;
-    const cm = i / unterteilung;
-    const ganz = i % unterteilung === 0;
-    const halb = !ganz && unterteilung === 10 && i % 5 === 0;
-    striche.push({ u, lang: ganz ? 0.3 : halb ? 0.2 : 0.12 });
-    if (ganz && cm % schritt === 0) zahlen.push({ u, text: String(cm) });
+    const u = start + (i * cmPx) / unterteilung
+    const cm = i / unterteilung
+    const ganz = i % unterteilung === 0
+    const halb = !ganz && unterteilung === 10 && i % 5 === 0
+    striche.push({ u, lang: ganz ? 0.3 : halb ? 0.2 : 0.12 })
+    if (ganz && cm % schritt === 0) zahlen.push({ u, text: String(cm) })
   }
-  return { striche, zahlen };
-});
+  return { striche, zahlen }
+})
 
 /* ---------- Zeiger: Zeichnen, Radieren, Verschieben, Lineal ---------- */
 type Geste =
-  | { art: "zeichnen" }
-  | { art: "gerade"; kante: "oben" | "unten"; start: [number, number] }
-  | { art: "radieren" }
-  | { art: "schieben" }
-  | { art: "lineal" }
-  | { art: "tippen"; x: number; y: number };
+  | { art: 'zeichnen' }
+  | { art: 'gerade'; kante: 'oben' | 'unten'; start: [number, number] }
+  | { art: 'radieren' }
+  | { art: 'schieben' }
+  | { art: 'lineal' }
+  | { art: 'tippen'; x: number; y: number }
 
-const laufend = ref<TafelStrich | null>(null);
-let geste: Geste | null = null;
-let radiertVorher: TafelTeil[] | null = null;
-const radiererPos = ref<[number, number] | null>(null);
-const RADIERER_RADIUS = 18;
-const radiererRadius = computed(() => RADIERER_RADIUS + (dicke.value - 1) * 10);
+const laufend = ref<TafelStrich | null>(null)
+let geste: Geste | null = null
+let radiertVorher: TafelTeil[] | null = null
+const radiererPos = ref<[number, number] | null>(null)
+const RADIERER_RADIUS = 18
+const radiererRadius = computed(() => RADIERER_RADIUS + (dicke.value - 1) * 10)
 
 /* Finger (oder Hand) auf der Fläche bzw. auf dem Lineal: Startlage für die Geste */
-const finger = new Map<number, [number, number]>();
+const finger = new Map<number, [number, number]>()
 let fingerStart: {
-  punkte: [number, number][];
-  kamera: Kamera;
-  lineal: Lineal | null;
-} | null = null;
+  punkte: [number, number][]
+  kamera: Kamera
+  lineal: Lineal | null
+} | null = null
 
 /* Zeiger festhalten, damit die Bewegung auch ausserhalb der Fläche ankommt */
 function fangen(e: PointerEvent) {
   try {
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
   } catch {
     /* Zeiger schon weg: nichts zu tun */
   }
@@ -251,270 +241,216 @@ function fangen(e: PointerEvent) {
 
 function fingerStartMerken() {
   fingerStart = {
-    punkte: [...finger.values()]
-      .slice(0, 2)
-      .map((p) => [p[0], p[1]] as [number, number]),
+    punkte: [...finger.values()].slice(0, 2).map((p) => [p[0], p[1]] as [number, number]),
     kamera: { ...kamera.value },
     lineal: lineal.value ? { ...lineal.value } : null,
-  };
+  }
 }
 
 const mitte = (p: [number, number][]): [number, number] =>
-  p.length > 1
-    ? [
-        ((p[0]?.[0] ?? 0) + (p[1]?.[0] ?? 0)) / 2,
-        ((p[0]?.[1] ?? 0) + (p[1]?.[1] ?? 0)) / 2,
-      ]
-    : [p[0]?.[0] ?? 0, p[0]?.[1] ?? 0];
-const abstand = (p: [number, number][]) =>
-  Math.hypot(
-    (p[1]?.[0] ?? 0) - (p[0]?.[0] ?? 0),
-    (p[1]?.[1] ?? 0) - (p[0]?.[1] ?? 0),
-  );
-const richtung = (p: [number, number][]) =>
-  (Math.atan2(
-    (p[1]?.[1] ?? 0) - (p[0]?.[1] ?? 0),
-    (p[1]?.[0] ?? 0) - (p[0]?.[0] ?? 0),
-  ) *
-    180) /
-  Math.PI;
+  p.length > 1 ? [((p[0]?.[0] ?? 0) + (p[1]?.[0] ?? 0)) / 2, ((p[0]?.[1] ?? 0) + (p[1]?.[1] ?? 0)) / 2] : [p[0]?.[0] ?? 0, p[0]?.[1] ?? 0]
+const abstand = (p: [number, number][]) => Math.hypot((p[1]?.[0] ?? 0) - (p[0]?.[0] ?? 0), (p[1]?.[1] ?? 0) - (p[0]?.[1] ?? 0))
+const richtung = (p: [number, number][]) => (Math.atan2((p[1]?.[1] ?? 0) - (p[0]?.[1] ?? 0), (p[1]?.[0] ?? 0) - (p[0]?.[0] ?? 0)) * 180) / Math.PI
 
 function fingerBewegen() {
-  const start = fingerStart;
-  if (!start) return;
-  const jetzt = [...finger.values()].slice(0, 2);
-  if (jetzt.length !== start.punkte.length) return;
-  const m0 = mitte(start.punkte);
-  const m1 = mitte(jetzt);
-  if (geste?.art === "lineal" && start.lineal && lineal.value) {
+  const start = fingerStart
+  if (!start) return
+  const jetzt = [...finger.values()].slice(0, 2)
+  if (jetzt.length !== start.punkte.length) return
+  const m0 = mitte(start.punkte)
+  const m1 = mitte(jetzt)
+  if (geste?.art === 'lineal' && start.lineal && lineal.value) {
     const neu = {
       ...lineal.value,
       x: start.lineal.x + m1[0] - m0[0],
       y: start.lineal.y + m1[1] - m0[1],
-    };
-    if (jetzt.length === 2)
-      neu.winkel = winkelEinrasten(
-        start.lineal.winkel + richtung(jetzt) - richtung(start.punkte),
-      );
-    lineal.value = neu;
-    return;
+    }
+    if (jetzt.length === 2) neu.winkel = winkelEinrasten(start.lineal.winkel + richtung(jetzt) - richtung(start.punkte))
+    lineal.value = neu
+    return
   }
-  const zoom =
-    jetzt.length === 2 && abstand(start.punkte) > 0
-      ? start.kamera.zoom * (abstand(jetzt) / abstand(start.punkte))
-      : start.kamera.zoom;
-  const anker = welt(m0[0], m0[1], start.kamera);
-  kamera.value = kameraMitAnker(
-    anker,
-    m1[0],
-    m1[1],
-    zoom,
-    groesse.value.w,
-    groesse.value.h,
-  );
+  const zoom = jetzt.length === 2 && abstand(start.punkte) > 0 ? start.kamera.zoom * (abstand(jetzt) / abstand(start.punkte)) : start.kamera.zoom
+  const anker = welt(m0[0], m0[1], start.kamera)
+  kamera.value = kameraMitAnker(anker, m1[0], m1[1], zoom, groesse.value.w, groesse.value.h)
 }
 
 function unten(e: PointerEvent) {
-  if ((e.target as HTMLElement).closest(".textfeld")) return;
-  farbenOffen.value = false;
-  const [px, py] = bildPunkt(e);
-  const aufLineal = !!lineal.value && aufLinealFlaeche(lineal.value, px, py);
-  const istFinger = e.pointerType === "touch";
-  const mittlereTaste = e.pointerType === "mouse" && e.button === 1;
-  if (e.pointerType === "mouse" && e.button !== 0 && !mittlereTaste) return;
+  if ((e.target as HTMLElement).closest('.textfeld')) return
+  farbenOffen.value = false
+  const [px, py] = bildPunkt(e)
+  const aufLineal = !!lineal.value && aufLinealFlaeche(lineal.value, px, py)
+  const istFinger = e.pointerType === 'touch'
+  const mittlereTaste = e.pointerType === 'mouse' && e.button === 1
+  if (e.pointerType === 'mouse' && e.button !== 0 && !mittlereTaste) return
 
   /* Finger, Hand-Werkzeug, mittlere Maustaste oder Lineal: verschieben (bzw. Lineal bewegen) */
-  if (istFinger || mittlereTaste || werkzeug.value === "hand" || aufLineal) {
-    if (
-      geste &&
-      geste.art !== "schieben" &&
-      geste.art !== "lineal" &&
-      geste.art !== "tippen"
-    )
-      return;
-    e.preventDefault();
+  if (istFinger || mittlereTaste || werkzeug.value === 'hand' || aufLineal) {
+    if (geste && geste.art !== 'schieben' && geste.art !== 'lineal' && geste.art !== 'tippen') return
+    e.preventDefault()
     if (finger.size === 0) {
-      geste = aufLineal
-        ? { art: "lineal" }
-        : istFinger && werkzeug.value === "text"
-          ? { art: "tippen", x: px, y: py }
-          : { art: "schieben" };
-      textFertig();
-    } else if (geste?.art === "tippen") {
-      geste = { art: "schieben" };
+      geste = aufLineal ? { art: 'lineal' } : istFinger && werkzeug.value === 'text' ? { art: 'tippen', x: px, y: py } : { art: 'schieben' }
+      textFertig()
+    } else if (geste?.art === 'tippen') {
+      geste = { art: 'schieben' }
     }
-    if (finger.size >= 2) return;
-    finger.set(e.pointerId, [px, py]);
-    fangen(e);
-    fingerStartMerken();
-    return;
+    if (finger.size >= 2) return
+    finger.set(e.pointerId, [px, py])
+    fangen(e)
+    fingerStartMerken()
+    return
   }
 
   /* Eingabestift oder Maus: das gewählte Werkzeug */
-  if (geste) return;
-  if (werkzeug.value === "text") {
-    e.preventDefault();
-    const [x, y] = weltGerundet(px, py);
-    textBeginnen(x, y);
-    return;
+  if (geste) return
+  if (werkzeug.value === 'text') {
+    e.preventDefault()
+    const [x, y] = weltGerundet(px, py)
+    textBeginnen(x, y)
+    return
   }
-  textFertig();
-  fangen(e);
-  if (werkzeug.value === "stift" || werkzeug.value === "marker") {
-    if (teile.value.length >= TEILE_MAX) return;
-    const marker = werkzeug.value === "marker";
+  textFertig()
+  fangen(e)
+  if (werkzeug.value === 'stift' || werkzeug.value === 'marker') {
+    if (teile.value.length >= TEILE_MAX) return
+    const marker = werkzeug.value === 'marker'
     const strich: TafelStrich = {
-      art: "strich",
+      art: 'strich',
       id: neueId(),
       farbe: farbe.value,
       dicke: dicke.value,
       punkte: [],
-    };
-    if (marker) strich.marker = true;
-    const kante = lineal.value ? linealKante(lineal.value, px, py) : null;
-    if (lineal.value && kante) {
-      const luft = (strichBreite(strich) / 2) * sicht.value.s;
-      const s = aufLinealKante(lineal.value, kante, px, py, luft);
-      const [x, y] = weltGerundet(s[0], s[1]);
-      strich.punkte = [x, y];
-      geste = { art: "gerade", kante, start: [x, y] };
-    } else {
-      const [x, y] = weltGerundet(px, py);
-      strich.punkte = [x, y];
-      geste = { art: "zeichnen" };
     }
-    laufend.value = strich;
-  } else if (werkzeug.value === "radierer") {
-    geste = { art: "radieren" };
-    radiertVorher = teile.value;
-    radieren(...weltGerundet(px, py));
+    if (marker) strich.marker = true
+    const kante = lineal.value ? linealKante(lineal.value, px, py) : null
+    if (lineal.value && kante) {
+      const luft = (strichBreite(strich) / 2) * sicht.value.s
+      const s = aufLinealKante(lineal.value, kante, px, py, luft)
+      const [x, y] = weltGerundet(s[0], s[1])
+      strich.punkte = [x, y]
+      geste = { art: 'gerade', kante, start: [x, y] }
+    } else {
+      const [x, y] = weltGerundet(px, py)
+      strich.punkte = [x, y]
+      geste = { art: 'zeichnen' }
+    }
+    laufend.value = strich
+  } else if (werkzeug.value === 'radierer') {
+    geste = { art: 'radieren' }
+    radiertVorher = teile.value
+    radieren(...weltGerundet(px, py))
   }
 }
 
 function bewegt(e: PointerEvent) {
-  const [px, py] = bildPunkt(e);
+  const [px, py] = bildPunkt(e)
   if (finger.has(e.pointerId)) {
-    finger.set(e.pointerId, [px, py]);
-    if (geste?.art === "tippen" && Math.hypot(px - geste.x, py - geste.y) > 10)
-      geste = { art: "schieben" };
-    if (geste?.art !== "tippen") fingerBewegen();
-    return;
+    finger.set(e.pointerId, [px, py])
+    if (geste?.art === 'tippen' && Math.hypot(px - geste.x, py - geste.y) > 10) geste = { art: 'schieben' }
+    if (geste?.art !== 'tippen') fingerBewegen()
+    return
   }
-  if (e.pointerType !== "touch" && werkzeug.value === "radierer")
-    radiererPos.value = weltGerundet(px, py);
-  if (!geste) return;
-  if (geste.art === "zeichnen" && laufend.value) {
+  if (e.pointerType !== 'touch' && werkzeug.value === 'radierer') radiererPos.value = weltGerundet(px, py)
+  if (!geste) return
+  if (geste.art === 'zeichnen' && laufend.value) {
     /* Gesammelte Zwischenpunkte (schnelle Bewegungen) mitnehmen */
-    const alle =
-      typeof e.getCoalescedEvents === "function" ? e.getCoalescedEvents() : [];
+    const alle = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : []
     for (const c of alle.length ? alle : [e]) {
-      const [cx, cy] = bildPunkt(c);
-      punktDazu(laufend.value.punkte, ...weltGerundet(cx, cy));
+      const [cx, cy] = bildPunkt(c)
+      punktDazu(laufend.value.punkte, ...weltGerundet(cx, cy))
     }
-    laufend.value = { ...laufend.value };
-  } else if (geste.art === "gerade" && laufend.value && lineal.value) {
+    laufend.value = { ...laufend.value }
+  } else if (geste.art === 'gerade' && laufend.value && lineal.value) {
     /* Entlang der Lineal-Kante: immer eine gerade Linie vom Start bis hier */
-    const luft = (strichBreite(laufend.value) / 2) * sicht.value.s;
-    const s = aufLinealKante(lineal.value, geste.kante, px, py, luft);
+    const luft = (strichBreite(laufend.value) / 2) * sicht.value.s
+    const s = aufLinealKante(lineal.value, geste.kante, px, py, luft)
     laufend.value = {
       ...laufend.value,
       punkte: [...geste.start, ...weltGerundet(s[0], s[1])],
-    };
-  } else if (geste.art === "radieren") {
-    radieren(...weltGerundet(px, py));
+    }
+  } else if (geste.art === 'radieren') {
+    radieren(...weltGerundet(px, py))
   }
 }
 
 function radieren(x: number, y: number) {
-  const r = radiererRadius.value;
-  const rest = teile.value.filter((t) => !trifft(t, x, y, r));
-  if (rest.length !== teile.value.length) teile.value = rest;
+  const r = radiererRadius.value
+  const rest = teile.value.filter((t) => !trifft(t, x, y, r))
+  if (rest.length !== teile.value.length) teile.value = rest
 }
 
 function oben(e: PointerEvent) {
   if (finger.has(e.pointerId)) {
-    finger.delete(e.pointerId);
-    if (geste?.art === "tippen" && e.type === "pointerup") {
-      const [x, y] = weltGerundet(geste.x, geste.y);
-      geste = null;
-      textBeginnen(x, y);
-      return;
+    finger.delete(e.pointerId)
+    if (geste?.art === 'tippen' && e.type === 'pointerup') {
+      const [x, y] = weltGerundet(geste.x, geste.y)
+      geste = null
+      textBeginnen(x, y)
+      return
     }
-    if (finger.size === 0) geste = null;
-    else fingerStartMerken();
-    return;
+    if (finger.size === 0) geste = null
+    else fingerStartMerken()
+    return
   }
   if (laufend.value) {
-    const s = laufend.value;
-    laufend.value = null;
-    aendern([...teile.value, s]);
+    const s = laufend.value
+    laufend.value = null
+    aendern([...teile.value, s])
   } else if (radiertVorher) {
     /* Ein ganzer Radier-Zug ist ein Schritt beim Rückgängig */
-    if (radiertVorher.length !== teile.value.length)
-      verlauf.value = merken(verlauf.value, radiertVorher);
-    radiertVorher = null;
+    if (radiertVorher.length !== teile.value.length) verlauf.value = merken(verlauf.value, radiertVorher)
+    radiertVorher = null
   }
-  if (geste && geste.art !== "schieben" && geste.art !== "lineal") geste = null;
+  if (geste && geste.art !== 'schieben' && geste.art !== 'lineal') geste = null
 }
 
 /* Mausrad: verschieben; mit Ctrl (oder Zwei-Finger-Zoom am Touchpad) zoomen; über dem Lineal drehen */
 function rad(e: WheelEvent) {
-  e.preventDefault();
-  const [px, py] = bildPunkt(e);
-  const l = lineal.value;
+  e.preventDefault()
+  const [px, py] = bildPunkt(e)
+  const l = lineal.value
   if (l && !e.ctrlKey && aufLinealFlaeche(l, px, py)) {
-    const schritt = e.shiftKey ? 15 : 1;
+    const schritt = e.shiftKey ? 15 : 1
     lineal.value = {
       ...l,
-      winkel: winkelEinrasten(
-        Math.round(l.winkel) + (e.deltaY > 0 ? schritt : -schritt),
-        0,
-      ),
-    };
-    return;
+      winkel: winkelEinrasten(Math.round(l.winkel) + (e.deltaY > 0 ? schritt : -schritt), 0),
+    }
+    return
   }
-  textFertig();
+  textFertig()
   if (e.ctrlKey || e.metaKey) {
-    const zoom = kamera.value.zoom * Math.exp(-e.deltaY * 0.01);
-    kamera.value = kameraMitAnker(
-      welt(px, py),
-      px,
-      py,
-      zoom,
-      groesse.value.w,
-      groesse.value.h,
-    );
-    return;
+    const zoom = kamera.value.zoom * Math.exp(-e.deltaY * 0.01)
+    kamera.value = kameraMitAnker(welt(px, py), px, py, zoom, groesse.value.w, groesse.value.h)
+    return
   }
-  const s = sicht.value.s;
-  const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
-  const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+  const s = sicht.value.s
+  const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
+  const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY
   kamera.value = {
     ...kamera.value,
     x: kamera.value.x + dx / s,
     y: kamera.value.y + dy / s,
-  };
+  }
 }
 
 /* ---------- Text ---------- */
-const textEingabe = ref<{ x: number; y: number; text: string } | null>(null);
-const textFeld = ref<HTMLInputElement | null>(null);
+const textEingabe = ref<{ x: number; y: number; text: string } | null>(null)
+const textFeld = ref<HTMLInputElement | null>(null)
 function textBeginnen(x: number, y: number) {
-  textFertig();
-  const h = TEXT_GROESSE[dicke.value];
-  textEingabe.value = { x, y: y + h * 0.35, text: "" };
-  void nextTick(() => textFeld.value?.focus());
+  textFertig()
+  const h = TEXT_GROESSE[dicke.value]
+  textEingabe.value = { x, y: y + h * 0.35, text: '' }
+  void nextTick(() => textFeld.value?.focus())
 }
 function textFertig() {
-  const t = textEingabe.value;
-  if (!t) return;
-  textEingabe.value = null;
-  const text = t.text.trim().slice(0, TEXT_MAX);
+  const t = textEingabe.value
+  if (!t) return
+  textEingabe.value = null
+  const text = t.text.trim().slice(0, TEXT_MAX)
   if (text && teile.value.length < TEILE_MAX)
     aendern([
       ...teile.value,
       {
-        art: "text",
+        art: 'text',
         id: neueId(),
         farbe: stiftFarbe.value,
         dicke: dicke.value,
@@ -522,131 +458,108 @@ function textFertig() {
         y: t.y,
         text,
       },
-    ]);
+    ])
 }
 const textFeldStil = computed(() => {
-  const t = textEingabe.value;
-  if (!t) return {};
-  const h = TEXT_GROESSE[dicke.value];
-  const a = sicht.value;
+  const t = textEingabe.value
+  if (!t) return {}
+  const h = TEXT_GROESSE[dicke.value]
+  const a = sicht.value
   return {
     left: `${(t.x - a.x) * a.s}px`,
     top: `${(t.y - h - a.y) * a.s}px`,
     fontSize: `${h * a.s}px`,
     color: `var(--tafel-${stiftFarbe.value})`,
-  };
-});
+  }
+})
 
 /* ---------- Tastatur ---------- */
 function taste(e: KeyboardEvent) {
-  if (textEingabe.value) return;
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
-    e.preventDefault();
-    zurueck();
-  } else if (
-    mod &&
-    (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))
-  ) {
-    e.preventDefault();
-    vor();
-  } else if (e.key === "Escape") {
-    farbenOffen.value = false;
+  if (textEingabe.value) return
+  const mod = e.ctrlKey || e.metaKey
+  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    e.preventDefault()
+    zurueck()
+  } else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+    e.preventDefault()
+    vor()
+  } else if (e.key === 'Escape') {
+    farbenOffen.value = false
   }
 }
-onMounted(() => window.addEventListener("keydown", taste));
-onBeforeUnmount(() => window.removeEventListener("keydown", taste));
+onMounted(() => window.addEventListener('keydown', taste))
+onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 
 /* ---------- Vollbild (Beamer) ---------- */
-const wurzel = ref<HTMLElement | null>(null);
-const vollbild = ref(false);
+const wurzel = ref<HTMLElement | null>(null)
+const vollbild = ref(false)
 function vollbildWechsel() {
-  farbenOffen.value = false;
-  if (document.fullscreenElement) void document.exitFullscreen();
-  else void wurzel.value?.requestFullscreen?.();
+  farbenOffen.value = false
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void wurzel.value?.requestFullscreen?.()
 }
-const vollbildGeaendert = () =>
-  (vollbild.value = document.fullscreenElement === wurzel.value);
-onMounted(() =>
-  document.addEventListener("fullscreenchange", vollbildGeaendert),
-);
-onBeforeUnmount(() =>
-  document.removeEventListener("fullscreenchange", vollbildGeaendert),
-);
+const vollbildGeaendert = () => (vollbild.value = document.fullscreenElement === wurzel.value)
+onMounted(() => document.addEventListener('fullscreenchange', vollbildGeaendert))
+onBeforeUnmount(() => document.removeEventListener('fullscreenchange', vollbildGeaendert))
 
 /* ---------- Hintergründe (laufen beim Verschieben immer weiter) ---------- */
-const KARO = 40;
-const KOORD = 50;
-const MITTE_X = TAFEL_BREITE / 2;
-const MITTE_Y = TAFEL_HOEHE / 2;
-const STRAHL_START = 100;
-const STRAHL_SCHRITT = 70;
+const KARO = 40
+const KOORD = 50
+const MITTE_X = TAFEL_BREITE / 2
+const MITTE_Y = TAFEL_HOEHE / 2
+const STRAHL_START = 100
+const STRAHL_SCHRITT = 70
 
 /** Ganze Zahlen n, deren Linie (start + n · schritt) im Ausschnitt liegt */
-function sichtbar(
-  von: number,
-  bis: number,
-  start: number,
-  schritt: number,
-): number[] {
-  const a = Math.ceil((von - start) / schritt);
-  const b = Math.floor((bis - start) / schritt);
-  const liste: number[] = [];
-  for (let n = a; n <= b && liste.length < 2000; n++) liste.push(n);
-  return liste;
+function sichtbar(von: number, bis: number, start: number, schritt: number): number[] {
+  const a = Math.ceil((von - start) / schritt)
+  const b = Math.floor((bis - start) / schritt)
+  const liste: number[] = []
+  for (let n = a; n <= b && liste.length < 2000; n++) liste.push(n)
+  return liste
 }
 
 const karo = computed(() => {
-  const a = sicht.value;
+  const a = sicht.value
   return {
     xs: sichtbar(a.x, a.x + a.w, 0, KARO).map((n) => n * KARO),
     ys: sichtbar(a.y, a.y + a.h, 0, KARO).map((n) => n * KARO),
-  };
-});
+  }
+})
 
 /* Masse, die auf dem Bildschirm gleich gross bleiben (in Tafel-Einheiten umgerechnet) */
-const fest = (n: number) => n / sicht.value.s;
+const fest = (n: number) => n / sicht.value.s
 
 const koord = computed(() => {
-  const a = sicht.value;
-  const xs = sichtbar(a.x, a.x + a.w, MITTE_X, KOORD);
-  const ys = sichtbar(a.y, a.y + a.h, MITTE_Y, KOORD);
-  const schritt = teilung(KOORD * a.s, 30);
+  const a = sicht.value
+  const xs = sichtbar(a.x, a.x + a.w, MITTE_X, KOORD)
+  const ys = sichtbar(a.y, a.y + a.h, MITTE_Y, KOORD)
+  const schritt = teilung(KOORD * a.s, 30)
   return {
     xs,
     ys,
     xZahlen: xs.filter((n) => n !== 0 && n % schritt === 0),
     yZahlen: ys.filter((n) => n !== 0 && n % schritt === 0).map((n) => -n),
-  };
-});
+  }
+})
 
 const strahl = computed(() => {
-  const a = sicht.value;
-  const werte = sichtbar(a.x, a.x + a.w, STRAHL_START, STRAHL_SCHRITT).filter(
-    (n) => n >= 0,
-  );
-  const schritt = teilung(STRAHL_SCHRITT * a.s, 40);
+  const a = sicht.value
+  const werte = sichtbar(a.x, a.x + a.w, STRAHL_START, STRAHL_SCHRITT).filter((n) => n >= 0)
+  const schritt = teilung(STRAHL_SCHRITT * a.s, 40)
   return {
     werte,
     zahlen: werte.filter((n) => n % schritt === 0),
     ende: a.x + a.w,
-  };
-});
+  }
+})
 
-const marker = computed(() =>
-  teile.value.filter((t): t is TafelStrich => t.art === "strich" && !!t.marker),
-);
-const tinte = computed(() =>
-  teile.value.filter((t) => !(t.art === "strich" && t.marker)),
-);
+const marker = computed(() => teile.value.filter((t): t is TafelStrich => t.art === 'strich' && !!t.marker))
+const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t.marker)))
 </script>
 
 <template>
-  <div
-    ref="wurzel"
-    class="whiteboard"
-    :class="{ 'whiteboard--vollbild': vollbild }"
-  >
+  <div ref="wurzel" class="whiteboard" :class="{ 'whiteboard--vollbild': vollbild }">
     <div class="leiste" role="toolbar" aria-label="Werkzeuge">
       <div class="gruppe">
         <button
@@ -675,18 +588,9 @@ const tinte = computed(() =>
             :aria-label="`Farbe: ${TAFEL_FARB_NAME[farbe]}`"
             @click="farbenOffen = !farbenOffen"
           >
-            <span
-              class="farbpunkt"
-              :class="{ 'farbpunkt--marker': werkzeug === 'marker' }"
-              :style="{ background: `var(--tafel-${farbe})` }"
-            />
+            <span class="farbpunkt" :class="{ 'farbpunkt--marker': werkzeug === 'marker' }" :style="{ background: `var(--tafel-${farbe})` }" />
           </button>
-          <div
-            v-if="farbenOffen"
-            class="farben"
-            role="group"
-            aria-label="Farben"
-          >
+          <div v-if="farbenOffen" class="farben" role="group" aria-label="Farben">
             <button
               v-for="f in TAFEL_FARBEN"
               :key="f"
@@ -698,10 +602,7 @@ const tinte = computed(() =>
               :aria-label="TAFEL_FARB_NAME[f]"
               @click="farbeWaehlen(f)"
             >
-              <span
-                class="farbpunkt"
-                :style="{ background: `var(--tafel-${f})` }"
-              />
+              <span class="farbpunkt" :style="{ background: `var(--tafel-${f})` }" />
             </button>
           </div>
         </div>
@@ -735,45 +636,20 @@ const tinte = computed(() =>
       </div>
 
       <div class="gruppe">
-        <button
-          type="button"
-          class="knopf"
-          title="Rückgängig (Ctrl+Z)"
-          aria-label="Rückgängig"
-          :disabled="!verlauf.zurueck.length"
-          @click="zurueck"
-        >
+        <button type="button" class="knopf" title="Rückgängig (Ctrl+Z)" aria-label="Rückgängig" :disabled="!verlauf.zurueck.length" @click="zurueck">
           <AppIcon name="rueckgaengig" :size="20" />
         </button>
-        <button
-          type="button"
-          class="knopf"
-          title="Wiederholen (Ctrl+Y)"
-          aria-label="Wiederholen"
-          :disabled="!verlauf.vor.length"
-          @click="vor"
-        >
+        <button type="button" class="knopf" title="Wiederholen (Ctrl+Y)" aria-label="Wiederholen" :disabled="!verlauf.vor.length" @click="vor">
           <AppIcon name="wiederholen" :size="20" />
         </button>
-        <button
-          type="button"
-          class="knopf"
-          title="Alles löschen"
-          aria-label="Alles löschen"
-          :disabled="!teile.length"
-          @click="loeschenFragen = true"
-        >
+        <button type="button" class="knopf" title="Alles löschen" aria-label="Alles löschen" :disabled="!teile.length" @click="loeschenFragen = true">
           <AppIcon name="papierkorb" :size="20" />
         </button>
       </div>
 
       <label class="hintergrund">
         <span class="unsichtbar">Hintergrund</span>
-        <select
-          v-model="hintergrund"
-          class="hintergrund__wahl"
-          title="Hintergrund"
-        >
+        <select v-model="hintergrund" class="hintergrund__wahl" title="Hintergrund">
           <option v-for="h in TAFEL_HINTERGRUENDE" :key="h" :value="h">
             {{ HINTERGRUND_NAME[h] }}
           </option>
@@ -781,12 +657,7 @@ const tinte = computed(() =>
         <AppIcon name="pfeil-unten" :size="16" class="hintergrund__pfeil" />
       </label>
 
-      <button
-        type="button"
-        class="zoom"
-        title="Zurück zur Mitte (100 %)"
-        @click="zurMitte"
-      >
+      <button type="button" class="zoom" title="Zurück zur Mitte (100 %)" @click="zurMitte">
         {{ zoomProzent }}
       </button>
 
@@ -803,19 +674,10 @@ const tinte = computed(() =>
       </button>
     </div>
 
-    <div
-      v-if="loeschenFragen"
-      class="frage"
-      role="alertdialog"
-      aria-label="Alles löschen?"
-    >
+    <div v-if="loeschenFragen" class="frage" role="alertdialog" aria-label="Alles löschen?">
       <span>Alles auf diesem Blatt löschen?</span>
-      <button type="button" class="frage__ja" @click="allesLoeschen">
-        Löschen
-      </button>
-      <button type="button" class="frage__nein" @click="loeschenFragen = false">
-        Abbrechen
-      </button>
+      <button type="button" class="frage__ja" @click="allesLoeschen">Löschen</button>
+      <button type="button" class="frage__nein" @click="loeschenFragen = false">Abbrechen</button>
       <span class="leise">(Rückgängig bleibt möglich.)</span>
     </div>
 
@@ -831,138 +693,47 @@ const tinte = computed(() =>
         @pointerleave="radiererPos = null"
         @wheel="rad"
       >
-        <svg
-          class="flaeche"
-          :viewBox="viewBox"
-          preserveAspectRatio="xMidYMid meet"
-          role="img"
-          aria-label="Whiteboard"
-        >
-          <rect
-            :x="sicht.x"
-            :y="sicht.y"
-            :width="sicht.w"
-            :height="sicht.h"
-            class="grund"
-          />
+        <svg class="flaeche" :viewBox="viewBox" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Whiteboard">
+          <rect :x="sicht.x" :y="sicht.y" :width="sicht.w" :height="sicht.h" class="grund" />
 
           <!-- Karopapier -->
           <g v-if="hintergrund === 'karo'" class="netz">
-            <line
-              v-for="x in karo.xs"
-              :key="`x${x}`"
-              :x1="x"
-              :x2="x"
-              :y1="sicht.y"
-              :y2="sicht.y + sicht.h"
-            />
-            <line
-              v-for="y in karo.ys"
-              :key="`y${y}`"
-              :x1="sicht.x"
-              :x2="sicht.x + sicht.w"
-              :y1="y"
-              :y2="y"
-            />
+            <line v-for="x in karo.xs" :key="`x${x}`" :x1="x" :x2="x" :y1="sicht.y" :y2="sicht.y + sicht.h" />
+            <line v-for="y in karo.ys" :key="`y${y}`" :x1="sicht.x" :x2="sicht.x + sicht.w" :y1="y" :y2="y" />
           </g>
 
           <!-- Koordinatensystem -->
           <g v-else-if="hintergrund === 'koordinaten'">
             <g class="netz">
-              <line
-                v-for="n in koord.xs"
-                :key="`x${n}`"
-                :x1="MITTE_X + n * KOORD"
-                :x2="MITTE_X + n * KOORD"
-                :y1="sicht.y"
-                :y2="sicht.y + sicht.h"
-              />
-              <line
-                v-for="n in koord.ys"
-                :key="`y${n}`"
-                :x1="sicht.x"
-                :x2="sicht.x + sicht.w"
-                :y1="MITTE_Y + n * KOORD"
-                :y2="MITTE_Y + n * KOORD"
-              />
+              <line v-for="n in koord.xs" :key="`x${n}`" :x1="MITTE_X + n * KOORD" :x2="MITTE_X + n * KOORD" :y1="sicht.y" :y2="sicht.y + sicht.h" />
+              <line v-for="n in koord.ys" :key="`y${n}`" :x1="sicht.x" :x2="sicht.x + sicht.w" :y1="MITTE_Y + n * KOORD" :y2="MITTE_Y + n * KOORD" />
             </g>
             <g class="achse">
-              <line
-                :x1="sicht.x"
-                :x2="sicht.x + sicht.w - fest(4)"
-                :y1="MITTE_Y"
-                :y2="MITTE_Y"
-              />
-              <line
-                :x1="MITTE_X"
-                :x2="MITTE_X"
-                :y1="sicht.y + sicht.h"
-                :y2="sicht.y + fest(4)"
-              />
+              <line :x1="sicht.x" :x2="sicht.x + sicht.w - fest(4)" :y1="MITTE_Y" :y2="MITTE_Y" />
+              <line :x1="MITTE_X" :x2="MITTE_X" :y1="sicht.y + sicht.h" :y2="sicht.y + fest(4)" />
               <path
                 :d="`M${sicht.x + sicht.w - fest(18)} ${MITTE_Y - fest(7)}L${sicht.x + sicht.w - fest(4)} ${MITTE_Y}L${sicht.x + sicht.w - fest(18)} ${MITTE_Y + fest(7)}`"
               />
-              <path
-                :d="`M${MITTE_X - fest(7)} ${sicht.y + fest(18)}L${MITTE_X} ${sicht.y + fest(4)}L${MITTE_X + fest(7)} ${sicht.y + fest(18)}`"
-              />
+              <path :d="`M${MITTE_X - fest(7)} ${sicht.y + fest(18)}L${MITTE_X} ${sicht.y + fest(4)}L${MITTE_X + fest(7)} ${sicht.y + fest(18)}`" />
             </g>
             <g class="beschriftung" :font-size="fest(14)">
-              <text
-                v-for="n in koord.xZahlen"
-                :key="`lx${n}`"
-                :x="MITTE_X + n * KOORD"
-                :y="MITTE_Y + fest(19)"
-                text-anchor="middle"
-              >
+              <text v-for="n in koord.xZahlen" :key="`lx${n}`" :x="MITTE_X + n * KOORD" :y="MITTE_Y + fest(19)" text-anchor="middle">
                 {{ n }}
               </text>
-              <text
-                v-for="n in koord.yZahlen"
-                :key="`ly${n}`"
-                :x="MITTE_X - fest(8)"
-                :y="MITTE_Y - n * KOORD + fest(5)"
-                text-anchor="end"
-              >
+              <text v-for="n in koord.yZahlen" :key="`ly${n}`" :x="MITTE_X - fest(8)" :y="MITTE_Y - n * KOORD + fest(5)" text-anchor="end">
                 {{ n }}
               </text>
-              <text
-                :x="MITTE_X - fest(8)"
-                :y="MITTE_Y + fest(19)"
-                text-anchor="end"
-              >
-                0
-              </text>
-              <text
-                :x="sicht.x + sicht.w - fest(16)"
-                :y="MITTE_Y - fest(12)"
-                class="beschriftung__achse"
-                :font-size="fest(20)"
-              >
-                x
-              </text>
-              <text
-                :x="MITTE_X + fest(12)"
-                :y="sicht.y + fest(22)"
-                class="beschriftung__achse"
-                :font-size="fest(20)"
-              >
-                y
-              </text>
+              <text :x="MITTE_X - fest(8)" :y="MITTE_Y + fest(19)" text-anchor="end">0</text>
+              <text :x="sicht.x + sicht.w - fest(16)" :y="MITTE_Y - fest(12)" class="beschriftung__achse" :font-size="fest(20)">x</text>
+              <text :x="MITTE_X + fest(12)" :y="sicht.y + fest(22)" class="beschriftung__achse" :font-size="fest(20)">y</text>
             </g>
           </g>
 
           <!-- Zahlenstrahl -->
           <g v-else-if="hintergrund === 'zahlenstrahl'">
             <g class="achse">
-              <line
-                :x1="STRAHL_START - 40"
-                :x2="strahl.ende - fest(4)"
-                :y1="MITTE_Y"
-                :y2="MITTE_Y"
-              />
-              <path
-                :d="`M${strahl.ende - fest(18)} ${MITTE_Y - fest(8)}L${strahl.ende - fest(4)} ${MITTE_Y}L${strahl.ende - fest(18)} ${MITTE_Y + fest(8)}`"
-              />
+              <line :x1="STRAHL_START - 40" :x2="strahl.ende - fest(4)" :y1="MITTE_Y" :y2="MITTE_Y" />
+              <path :d="`M${strahl.ende - fest(18)} ${MITTE_Y - fest(8)}L${strahl.ende - fest(4)} ${MITTE_Y}L${strahl.ende - fest(18)} ${MITTE_Y + fest(8)}`" />
               <line
                 v-for="n in strahl.werte"
                 :key="`s${n}`"
@@ -973,13 +744,7 @@ const tinte = computed(() =>
               />
             </g>
             <g class="beschriftung beschriftung--gross" :font-size="fest(19)">
-              <text
-                v-for="n in strahl.zahlen"
-                :key="`t${n}`"
-                :x="STRAHL_START + n * STRAHL_SCHRITT"
-                :y="MITTE_Y + 18 + fest(24)"
-                text-anchor="middle"
-              >
+              <text v-for="n in strahl.zahlen" :key="`t${n}`" :x="STRAHL_START + n * STRAHL_SCHRITT" :y="MITTE_Y + 18 + fest(24)" text-anchor="middle">
                 {{ n }}
               </text>
             </g>
@@ -1044,29 +809,13 @@ const tinte = computed(() =>
             />
           </g>
 
-          <circle
-            v-if="werkzeug === 'radierer' && radiererPos"
-            :cx="radiererPos[0]"
-            :cy="radiererPos[1]"
-            :r="radiererRadius"
-            class="radierer"
-          />
+          <circle v-if="werkzeug === 'radierer' && radiererPos" :cx="radiererPos[0]" :cy="radiererPos[1]" :r="radiererRadius" class="radierer" />
         </svg>
 
         <!-- Lineal: liegt auf dem Bildschirm, bleibt beim Verschieben liegen -->
         <svg v-if="lineal" class="lineal-ebene" aria-hidden="true">
-          <g
-            class="lineal"
-            :transform="`translate(${lineal.x} ${lineal.y}) rotate(${lineal.winkel})`"
-          >
-            <rect
-              :x="-lineal.laenge / 2"
-              :y="-lineal.hoehe / 2"
-              :width="lineal.laenge"
-              :height="lineal.hoehe"
-              rx="8"
-              class="lineal__koerper"
-            />
+          <g class="lineal" :transform="`translate(${lineal.x} ${lineal.y}) rotate(${lineal.winkel})`">
+            <rect :x="-lineal.laenge / 2" :y="-lineal.hoehe / 2" :width="lineal.laenge" :height="lineal.hoehe" rx="8" class="lineal__koerper" />
             <line
               v-for="(s, i) in linealSkala.striche"
               :key="`s${i}`"
@@ -1086,12 +835,7 @@ const tinte = computed(() =>
             >
               {{ z.text }}
             </text>
-            <text
-              x="0"
-              :y="lineal.hoehe / 2 - 14"
-              text-anchor="middle"
-              class="lineal__winkel"
-            >
+            <text x="0" :y="lineal.hoehe / 2 - 14" text-anchor="middle" class="lineal__winkel">
               {{ winkelText(lineal.winkel) }}
             </text>
           </g>
