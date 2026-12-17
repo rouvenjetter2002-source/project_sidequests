@@ -57,6 +57,9 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Auch die Rückmeldung nach dem ersten Fehler verrät die Lösung nie.** Nach dem ersten Fehler kommt nur ein kurzer Tipp, was an dieser Antwort falsch ist (zum Beispiel «Das ist zu wenig. Rechne noch einmal.»). Die vollständige Lösungsrechnung («2 + 8 ⋅ 2 = 18») steht erst nach dem zweiten Fehler oder nach der richtigen Antwort. Bei Auswahl-Antworten nennt die Rückmeldung zu einer falschen Antwort die richtige nicht. `src/api/hinweise.test.ts` prüft das; jede neue Vorlage kommt dort in die Liste `pools`.
 - Kommt eine Meldung nur in einem Fall, in dem das Kind nichts falsch gemacht hat (zum Beispiel schon fertig gezählt), dann gibt es gar keine Meldung.
 
+## Stations-Standard
+- **Alle Lektions-Stationen folgen `docs/STATIONS-STANDARD.md`** (Klassen `st-…` aus `src/styles/station.css`, Werte `--st-…` in `tokens.css`). Keine eigenen Rahmen, Knöpfe, Eingabefelder oder Farben. Neue Station kommt in `MIGRIERT` in `src/components/stationStandard.test.ts`.
+
 ## Erklärungen (Karten mit Bild und Animation)
 - **Reihenfolge:** zuerst Inhalt und Aussehen mit der Lehrperson besprechen, **erst danach** die Animation.
 - **Eine Erklärung erklärt nur das Lernziel ihrer Vorlage**, nichts Fremdes (zum Beispiel kein «Punkt vor Strich» bei «Zahl einsetzen»). Zuerst überlegen, wie ein Kind es versteht und wie eine Lehrperson es erklären würde.

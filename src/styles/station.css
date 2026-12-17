@@ -1,0 +1,55 @@
+/* Stations-Standard: Aufbau und Aussehen aller Lektions-Stationen.
+   Regeln stehen in docs/STATIONS-STANDARD.md. Stationen zeichnen nur ihr eigenes Bild und ihre Eingaben selbst;
+   Text, Rahmen, Knöpfe, Eingabefelder und Rückmeldungen kommen immer aus dieser Datei. */
+.st { width: min(var(--st-breite), 100%); margin: 0 auto; display: flex; flex-direction: column; gap: var(--st-abstand); }
+
+/* 1. Rede: reiner Text ohne Kasten. Zeile 1 erklärt, Zeile 2 ist der Auftrag. */
+.st-rede { display: flex; flex-direction: column; gap: 6px; }
+.st-rede p { margin: 0; font-size: var(--st-text); line-height: 1.45; font-weight: 600; color: var(--aufg-text-leise); animation: st-rein 0.4s ease-out; }
+.st-rede .st-auftrag { color: var(--aufg-frage-text); font-weight: 700; }
+
+/* 2. Bild: eine ruhige Fläche, immer mittig */
+.st-bild { padding: var(--st-abstand); border-radius: var(--radius-kachel); background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); animation: st-rein 0.4s ease-out; }
+
+/* 3. Aufgabe: genau eine Karte. Erledigte Aufgaben werden zu einer ruhigen Zeile. */
+.st-aufgabe { display: flex; flex-direction: column; gap: var(--st-abstand-klein); padding: 18px 20px; border-radius: var(--radius-kachel); background: var(--aufg-karte); border: var(--st-rand) solid var(--aufg-gold-rand); animation: st-rein 0.4s ease-out; user-select: none; }
+.st-aufgabe--aktiv { border-color: var(--aufg-gold-1); }
+.st-aufgabe--fertig { padding: 2px 0 2px 14px; background: none; border: 0; border-left: 3px solid var(--aufg-richtig); border-radius: 0; }
+.st-aufgabe--loesung { border-left-color: var(--aufg-falsch-rand); }
+.st-satz { margin: 0; font-size: var(--st-text-satz); font-weight: 600; line-height: 2; }
+.st-aufgabe--fertig .st-satz { font-size: var(--st-text); line-height: 1.5; color: var(--aufg-text-leise); }
+.st-zeile { display: block; }
+.st-fest { color: var(--aufg-gold-text); font-weight: 700; }
+
+/* 4. Eingabe: eine Grösse für alle Felder */
+.st-eingabe { width: 84px; height: var(--st-eingabe-hoehe); box-sizing: border-box; margin: 0 4px; padding: 0; vertical-align: middle; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: var(--st-rand) solid var(--aufg-gold-rand); border-radius: 12px; outline: none; user-select: text; }
+.st-eingabe:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
+.st-eingabe--falsch { border-color: var(--aufg-falsch); animation: st-wackeln 0.45s ease-in-out; }
+.st-wackel { animation: st-wackeln 0.45s ease-in-out; }
+
+/* 5. Knöpfe: Hauptknopf links, zweiter Knopf daneben, immer gleich hoch */
+.st-knoepfe { display: flex; gap: var(--st-abstand-klein); flex-wrap: wrap; }
+.st-knopf { height: var(--st-knopf-hoehe); min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
+.st-knopf:disabled { cursor: not-allowed; filter: saturate(0.5) brightness(0.8); opacity: 0.75; }
+.st-knopf--zweit { min-width: 0; padding: 0 20px; font-size: 18px; color: var(--aufg-frage-text); background: transparent; border: var(--st-rand) solid var(--aufg-gold-rand); box-shadow: none; }
+.st-knopf--zweit:disabled { opacity: 0.4; filter: none; }
+.st-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
+
+/* 6. Rückmeldungen: Hinweis (gold), Tipp (rot), Lob (grün). Nur ein kurzer Satz. */
+.st-meldung { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 19px; font-weight: 600; line-height: 1.4; border: var(--st-rand) solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); animation: st-rein 0.3s ease-out; }
+.st-meldung--tipp { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
+.st-meldung--lob { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 16%, transparent); font-size: var(--st-text); }
+
+@keyframes st-rein { from { opacity: 0; transform: translateY(8px); } }
+@keyframes st-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+@media (max-width: 760px) {
+  .st-rede p, .st-aufgabe--fertig .st-satz, .st-meldung--lob { font-size: var(--st-text-handy); }
+  .st-satz { font-size: var(--st-text-handy); line-height: 1.9; }
+  .st-aufgabe { padding: 14px 14px; }
+  .st-bild { padding: 10px; }
+  .st-eingabe { width: 72px; font-size: 22px; }
+  .st-knopf { flex: 1 1 110px; min-width: 0; padding: 0 12px; }
+  .st-knopf--zweit { flex: 0 0 auto; }
+}
+@media (prefers-reduced-motion: reduce) { .st-rede p, .st-bild, .st-aufgabe, .st-meldung, .st-eingabe--falsch, .st-wackel { animation: none; } }

@@ -718,6 +718,17 @@
   --hoehe-aufg-buehne-hoch: 260px;
   --aufg-schatten-dunkel: rgba(0, 0, 0, 0.45);
   --aufg-schatten-mittel: rgba(0, 0, 0, 0.35);
+  /* Stations-Standard (siehe docs/STATIONS-STANDARD.md): alle Lektions-Stationen nutzen nur diese Werte */
+  --st-breite: 880px;
+  --st-abstand: 16px;
+  --st-abstand-klein: 10px;
+  --st-text: 21px;
+  --st-text-satz: 22px;
+  --st-text-handy: 18px;
+  --st-eingabe-hoehe: 48px;
+  --st-knopf-hoehe: 52px;
+  --st-rand: 2px;
+  --st-bild-hoehe: 190px;
   --aufg-weiss-leicht: rgba(255, 255, 255, 0.55);
   --hoehe-aufg-antwort: 76px;
 
