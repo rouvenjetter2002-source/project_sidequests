@@ -27,7 +27,7 @@ const anzahlGelegt = computed(() => gelegt.value.filter(Boolean).length)
 const legen = ref<'offen' | 'richtig' | 'loesung'>(z('legen', 'offen'))
 const legenVersuch = ref(z('legenVersuch', 0))
 const tipp = ref(z('tipp', ''))
-const hinweisNr = ref(z('hinweisNr', 0))
+const hinweisNr = ref(z('hinweisNr', props.daten.fuehrung === 'zusammen' && props.daten.hinweise.length > 0 ? 1 : 0))
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 
 /* Zahlfragen nach dem Legen */
@@ -163,6 +163,8 @@ defineExpose({ richtigEinsetzen })
         <HoelzchenRaster :form="daten.form" :m="daten.n + 1" :gelegt="gelegt" :gesperrt="legen !== 'offen'" :falsch="gelegtFalsch" @setzen="setzen" />
       </div>
       <p v-if="legen === 'offen'" class="bn__hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
+      <p v-if="daten.fuehrung && legen === 'offen'" class="st-etikett">{{ daten.fuehrung === 'zeigen' ? 'Ich zeige es dir' : daten.fuehrung === 'zusammen' ? 'Wir machen es zusammen' : 'Jetzt du allein' }}</p>
+      <p v-if="daten.beispiel && legen === 'offen'" class="st-meldung">{{ daten.beispiel }}</p>
       <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
       <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <div v-if="legen === 'offen'" class="st-knoepfe">

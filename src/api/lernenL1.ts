@@ -53,6 +53,9 @@ export interface Bauen {
   rede: string
   auftrag: string
   legenTipp: string
+  /** Führung der Lehrperson (nur mittel und schwer) und ein Beispiel mit anderen Zahlen */
+  fuehrung?: 'zeigen' | 'zusammen' | 'allein'
+  beispiel?: string
   hinweise: string[]
   legenLob: string
   legenLoesung: string
@@ -72,6 +75,9 @@ export interface Zuwachs {
   bildText: string
   rede: string
   auftrag: string
+  /** Führung der Lehrperson (nur mittel und schwer) und ein Beispiel mit anderen Zahlen */
+  fuehrung?: 'zeigen' | 'zusammen' | 'allein'
+  beispiel?: string
   hinweise: string[]
   tippLob: string
   tippLoesung: string
@@ -1092,7 +1098,31 @@ type NiveauL1 = 'leicht' | 'mittel' | 'schwer'
 const ZUSAMMEN_1 = ['Eine Figurenreihe wächst nach einer festen Regel weiter.', 'Mit jeder neuen Figur kommen Hölzchen dazu.']
 
 /** Die zwei neuen Stationen am Anfang von Schritt 1 (jedes Mal neu gewürfelt, sobald sich die Zahl in «seeds» ändert) */
+/** Führung in Schritt 1 (nur mittel und schwer): mittel «zeigen» (Bauen), «zusammen» (Zuwachs), danach allein. Schwer: gleich allein. */
+function fuehreSchritt1(st: Station[], niveau: NiveauL1, kind: string, seeds: Seeds): Station[] {
+  if (niveau === 'leicht') return st
+  const bau = st.find((x) => x.id === 'b2')?.bauen
+  const zu = st.find((x) => x.id === 'b3')?.zuwachs
+  if (niveau === 'schwer') {
+    if (bau) bau.fuehrung = 'allein'
+    return st
+  }
+  const r = zufall(hash(`${kind}|fuehrung-s1|${seeds.b2 ?? 1}`))
+  if (bau) {
+    const form = r.wahl(LEICHTE_FORMEN.filter((f) => f !== bau.form))
+    const z = hoelzchenZuwachs(form)
+    const anz = (n: number) => hoelzchenAnzahl(form, n)
+    bau.fuehrung = 'zeigen'
+    bau.beispiel = `Beispiel mit einer anderen Reihe: Figur 3 hat ${anz(3)} Hölzchen, Figur 4 hat ${anz(4)}. Das sind ${z} mehr. Also legst du die Hölzchen der vorigen Figur nach und fügst ${z} dazu.`
+  }
+  if (zu) zu.fuehrung = 'zusammen'
+  return st
+}
+
 function neueStationen(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] {
+  return fuehreSchritt1(neueStationen0(kind, niveau, seeds), niveau, kind, seeds)
+}
+function neueStationen0(kind: string, niveau: NiveauL1, seeds: Seeds): Station[] {
   const b1 = seeds.b1 ?? 1
   const b2 = seeds.b2 ?? 1
   return [

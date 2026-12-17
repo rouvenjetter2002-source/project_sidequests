@@ -15,7 +15,7 @@ const getippt = ref<number[]>(z('getippt', []))
 const tippen = ref<'offen' | 'richtig' | 'loesung'>(z('tippen', 'offen'))
 const versuch = ref(z('versuch', 0))
 const tipp = ref(z('tipp', ''))
-const hinweisNr = ref(z('hinweisNr', 0))
+const hinweisNr = ref(z('hinweisNr', props.daten.fuehrung === 'zusammen' && props.daten.hinweise.length > 0 ? 1 : 0))
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
@@ -141,6 +141,8 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
     <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
+      <p v-if="daten.fuehrung && tippen === 'offen'" class="st-etikett">{{ daten.fuehrung === 'zeigen' ? 'Ich zeige es dir' : daten.fuehrung === 'zusammen' ? 'Wir machen es zusammen' : 'Jetzt du allein' }}</p>
+      <p v-if="daten.beispiel && tippen === 'offen'" class="st-meldung">{{ daten.beispiel }}</p>
       <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
       <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <div v-if="tippen === 'offen'" class="st-knoepfe">
