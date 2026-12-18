@@ -9,6 +9,7 @@ import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import StationFortschritt from './StationFortschritt.vue'
+import { useEinstieg } from './einstieg'
 
 const props = defineProps<{ daten: Bauen; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -19,6 +20,7 @@ const maxFig = computed(() => Math.max(...props.daten.zeige))
 const figuren = ref(0)
 const laeuft = ref(false)
 const rede = ref(z('rede', 1))
+const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, rede)
 const zeiten: number[] = []
 
 const plaetze = computed(() => hoelzchenPlaetze(props.daten.form, props.daten.n + 1))
@@ -64,7 +66,7 @@ standMelden(() => ({ rede: rede.value, gelegt: gelegt.value, legen: legen.value,
 
 function weiter() {
   if (laeuft.value || rede.value >= 2) return
-  rede.value = 2
+  weiterSatz()
 }
 function setzen(i: number, wert: boolean) {
   if (legen.value !== 'offen') return
@@ -152,7 +154,7 @@ defineExpose({ richtigEinsetzen })
 <template>
   <div class="st bn">
     <div class="st-rede" aria-live="polite">
-      <p>{{ daten.rede }}</p>
+      <p v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
     <div class="st-bild bn__bild" role="img" :aria-label="daten.bildText"><HoelzchenReihe :folge="folge" /></div>
     <button v-if="rede < 2" type="button" class="st-knopf" :disabled="laeuft" @click="weiter">Weiter</button>

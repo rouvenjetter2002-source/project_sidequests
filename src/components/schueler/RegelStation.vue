@@ -9,6 +9,7 @@ import HoelzchenReihe from './HoelzchenReihe.vue'
 import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
+import { useEinstieg } from './einstieg'
 
 const props = defineProps<{ daten: Regel; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -16,6 +17,7 @@ const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const n = props.daten.aufgaben.length
 const rede = ref(z('rede', 1))
+const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, rede)
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const aNr = ref(z('aNr', 0))
 const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.daten.aufgaben.map(() => 'offen' as const)))
@@ -67,7 +69,7 @@ function termEingabe(j: number, e: Event) {
 function weiterRede() {
   const v = props.daten.vorfuehrung
   if (v && rede.value < 2 && einstieg.value < v.saetze.length - 1) { einstieg.value += 1; return }
-  rede.value = 2
+  weiterSatz()
 }
 /** Vorführung: nach dem 3. Satz leuchtet die vorgeführte Figur, danach steht die Rechnung da */
 const vfSchritt = computed(() => (props.daten.vorfuehrung ? (rede.value >= 2 ? 99 : einstieg.value) : -1))
@@ -207,7 +209,7 @@ const dropdownIndex = (i: number, j: number) => {
   <div class="st rg">
     <div v-if="!daten.vorfuehrung || rede < 2" class="st-rede" aria-live="polite">
       <template v-if="daten.vorfuehrung"><p v-for="(t, k) in daten.vorfuehrung.saetze" v-show="k <= einstieg" :key="k">{{ t }}</p></template>
-      <p v-else>{{ daten.rede }}</p>
+      <p v-else v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
     <section class="st-bild rg__kasten" :aria-label="daten.bildText">
       <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />

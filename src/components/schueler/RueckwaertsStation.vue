@@ -6,6 +6,7 @@ import type { Rueckwaerts } from '../../api/lernenL1'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
+import { useEinstieg } from './einstieg'
 
 const props = defineProps<{ daten: Rueckwaerts; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -13,6 +14,7 @@ const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const st = computed(() => ({ s: props.daten.s, k: props.daten.k }))
 const rede = ref(z('rede', 1))
+const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, rede)
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
@@ -105,7 +107,7 @@ defineExpose({ richtigEinsetzen })
 <template>
   <div class="st rs">
     <div class="st-rede" aria-live="polite">
-      <p>{{ daten.rede }}</p>
+      <p v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
     <section class="st-bild rs__kasten rs__vorn" :aria-label="daten.bildText">
       <div v-for="m in [1, 2, 3]" :key="m" class="rs__fig">
@@ -113,7 +115,7 @@ defineExpose({ richtigEinsetzen })
         <PlaettchenFigur :p="st" :n="m" :platz-n="3" klein />
       </div>
     </section>
-    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
     <template v-if="rede >= 2">
 

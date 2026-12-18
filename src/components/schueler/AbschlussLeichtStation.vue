@@ -9,12 +9,14 @@ import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
 import StationFortschritt from './StationFortschritt.vue'
+import { useEinstieg } from './einstieg'
 
 const props = defineProps<{ daten: AbschlussLeicht; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
 const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const rede = ref(z('rede', 1))
+const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, rede)
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
@@ -137,12 +139,12 @@ defineExpose({ richtigEinsetzen })
 <template>
   <div class="st al">
     <div class="st-rede" aria-live="polite">
-      <p>{{ daten.rede }}</p>
+      <p v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
     <section class="st-bild al__kasten" :aria-label="daten.bildText">
       <HoelzchenReihe :folge="{ form: daten.form, bis: 3, platz: 3, anzahl: true, plus: beantwortet(1) ? daten.z : undefined }" />
     </section>
-    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
 
     <template v-if="rede >= 2">
 

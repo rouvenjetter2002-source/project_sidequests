@@ -6,12 +6,14 @@ import type { Zuwachs } from '../../api/lernenL1'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import StationFortschritt from './StationFortschritt.vue'
+import { useEinstieg } from './einstieg'
 
 const props = defineProps<{ daten: Zuwachs; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
 const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const rede = ref(z('rede', 1))
+const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, rede)
 const getippt = ref<number[]>(z('getippt', []))
 const tippen = ref<'offen' | 'richtig' | 'loesung'>(z('tippen', 'offen'))
 const versuch = ref(z('versuch', 0))
@@ -117,7 +119,7 @@ defineExpose({ richtigEinsetzen })
 <template>
   <div class="st zs">
     <div class="st-rede" aria-live="polite">
-      <p>{{ daten.rede }}</p>
+      <p v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
 
     <section class="st-bild zs__figuren" :aria-label="daten.bildText">
@@ -139,7 +141,7 @@ defineExpose({ richtigEinsetzen })
         />
       </div>
     </section>
-    <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
+    <button v-if="rede < 2" type="button" class="st-knopf" @click="weiterSatz">Weiter</button>
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
       <p class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
       <div v-if="tippen === 'offen'" class="st-knoepfe">
