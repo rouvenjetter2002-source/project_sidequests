@@ -16,7 +16,9 @@ Text (Sätze einzeln) → Bild → gelbe Aufgaben-Kachel → verdeckte Kacheln. 
 - Z8 Mit der Regel weiterrechnen
 
 ## Stationen und Pools
-Pro Station ein Pool mit mindestens 12 Aufgaben je Schwierigkeit (leicht, mittel, schwer), pro Kind gewürfelt.
+Pro Station ein Pool mit mindestens 12 Aufgaben je Niveau (leicht, mittel, schwer), pro Kind gewürfelt.
+
+**Niveau:** leicht, mittel und schwer wählt das Kind selbst. Das Niveau bleibt für die ganze Lektion fest und wird vom Computer nie geändert. Alles unten passiert innerhalb des gewählten Niveaus.
 
 | Station | Ziele | Typen im Pool |
 |---|---|---|
@@ -30,12 +32,12 @@ Pro Station ein Pool mit mindestens 12 Aufgaben je Schwierigkeit (leicht, mittel
 | c8 Das hast du gelernt | alle | Mischung inkl. Theoriefrage und offene Frage (nie überspringbar) |
 
 ## Zuweisung pro Kind
-1. **Start:** Zwei Prüfaufgaben aus dem Pool (je eine pro Ziel der Station, bei leicht etwas einfacher).
+1. **Start:** Zwei Prüfaufgaben aus dem Pool (je eine pro Ziel der Station, im gewählten Niveau).
 2. **«Sicher» heisst:** richtig im ersten Versuch und ohne Hinweis.
 3. **Überspringen:** Beide Prüfaufgaben sicher → Station ist geschafft, das Kind springt zur nächsten (Hinweis «Das konntest du schon»).
-4. **Üben:** Fehler oder Hinweis → die nächste Aufgabe gehört sofort zum selben Ziel, in leichterer Form, mit anderen Zahlen. Mindestens 2, höchstens 6 Aufgaben pro Station. Die Station endet, sobald zwei Aufgaben nacheinander sicher gelöst sind.
+4. **Üben:** Fehler oder Hinweis → die nächste Aufgabe gehört sofort zum selben Ziel, im selben Niveau, mit anderen Zahlen oder in anderer Form und mit mehr Hilfe (zum Beispiel Bild oder Zwischenschritt). Mindestens 2, höchstens 6 Aufgaben pro Station. Die Station endet, sobald zwei Aufgaben nacheinander sicher gelöst sind.
 5. **Nicht geschafft nach 6:** Station gilt als «noch unsicher». Das Ziel kommt in c8 und in der Lehrperson-Übersicht wieder vor.
-6. **Schwierigkeit:** leicht, mittel, schwer sind der Start. Nach zwei sicheren Aufgaben geht es eine Stufe hoch, nach zwei Fehlern eine runter.
+6. **Niveau bleibt fest:** Es gibt kein Hoch- oder Runterstufen. Angepasst werden nur die Anzahl der Aufgaben, welche Ziele geübt werden und wie viel Hilfe eine Übungsaufgabe bietet.
 7. **Verdeckte Kacheln:** zeigen mindestens die noch nötigen Aufgaben. Kommen Übungsaufgaben dazu, erscheinen neue Kacheln.
 8. **Lehrperson:** sieht pro Kind Stand je Ziel, übersprungene Stationen mit Grund, und kann eine Station erzwingen oder freigeben.
 9. **Speichern:** Der Stand je Kind und Ziel steht in der Datenbank (neue Migration), nicht im Browser. Keine Daten nach aussen.
