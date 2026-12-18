@@ -30,9 +30,25 @@ Sie nutzen Tokens und gehören in den `<style scoped>` der Station.
 3. Am Computer und Handy ansehen (auch Fehlerfall und gesperrter «Prüfen»-Knopf).
 
 ## Führung der Lehrperson (Stufen mittel und schwer)
-Jede Aufgabe kann eine Überschrift tragen (`st-etikett`):
-- **«Ich zeige es dir»** (`fuehrung: 'zeigen'`): ein Beispiel mit anderen Zahlen (`beispiel`) oder ein schon ausgefüllter Teil (`vorgabe`).
-- **«Wir machen es zusammen»** (`'zusammen'`): Hinweis 1 steht schon da und zählt nicht als benutzter Hinweis.
-- **«Jetzt du allein»** (`'allein'`): keine Hilfe vorab.
+Jede geführte Aufgabe trägt oben eine **Kopfzeile** (`StationKopfzeile.vue`, Klassen `st-kopfzeile`, `st-fortschritt`, `st-pille`):
+«Aufgabe 2 von 3» mit Punkten (erledigt grün, jetzt gelb) und rechts ein Schildchen **«Mit Hilfe»** (lila) oder **«Allein»** (grün).
+Es gibt **kein gelbes Etikett** mehr («Ich zeige es dir» und so weiter sind abgeschafft; ein Test prüft das).
+- **zeigen** (`fuehrung: 'zeigen'`): ein **Beispiel** mit anderen Zahlen (`beispiel`) oder ein schon ausgefüllter Teil (`vorgabe`).
+- **zusammen** (`'zusammen'`): Hinweis 1 steht schon da und zählt nicht als benutzter Hinweis.
+- **allein** (`'allein'`): keine Hilfe vorab.
 Mittel: erste Aufgabe «zeigen», zweite «zusammen», Rest allein. Schwer: gleich «allein».
 Eigene Worte (`frei`): Das Kind schreibt einen Satz, sieht den Mustersatz und sagt «Ähnlich» oder «Anders». Es gibt keine Note, die Aufgabe zählt als erledigt.
+
+## Beispiel
+Ein Beispiel steht **über** der Aufgabe in einer eigenen Zone (`StationBeispiel.vue`, `st-beispiel`): grau und gestrichelt, Beschriftung «Beispiel mit anderen Zahlen · zum Anschauen».
+Es sieht nie wie die Aufgabe aus, damit klar ist: Hier tippe ich nichts. Es zeigt den Weg mit anderen Zahlen.
+
+## Rückmeldungen: immer nur ein Kasten
+- **Hinweis** (freiwillig, nach «Hinweis»): lila (`st-meldung--hinweis`, Beschriftung «Hinweis» kommt automatisch). Steht **unter** den Knöpfen.
+- **Tipp** nach einem Fehler: rot (`st-meldung--tipp`).
+- **Lob**: grün (`st-meldung--lob`).
+Hinweis und Tipp stehen nie zugleich da: Klickt das Kind auf «Hinweis», verschwindet der Tipp. Nach einem Fehler verschwindet der Hinweis.
+
+## Rechnungen: Zeichen statt Wörter
+In allen Texten stehen Rechnungen mit Zeichen: ⋅ + − ÷ (zum Beispiel «Rechne zuerst ⋅, dann +»), nie «mal», «plus», «minus», «geteilt durch».
+Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.test.ts` prüft das für alle Lektionen.

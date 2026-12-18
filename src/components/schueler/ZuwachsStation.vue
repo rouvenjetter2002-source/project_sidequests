@@ -4,6 +4,8 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Zuwachs } from '../../api/lernenL1'
 import PlaettchenFigur from './PlaettchenFigur.vue'
+import StationBeispiel from './StationBeispiel.vue'
+import StationKopfzeile from './StationKopfzeile.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
 const props = defineProps<{ daten: Zuwachs; start?: StandDaten }>()
@@ -31,7 +33,7 @@ function umschalten(i: number) {
   tipp.value = ''
 }
 function hinweis() {
-  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
 const falschGetippt = computed(() => (tippen.value === 'loesung' ? getippt.value.filter((i) => !neue.value.includes(i)) : []))
 function pruefenTippen() {
@@ -141,14 +143,14 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
     <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
-      <p v-if="daten.fuehrung && tippen === 'offen'" class="st-etikett">{{ daten.fuehrung === 'zeigen' ? 'Ich zeige es dir' : daten.fuehrung === 'zusammen' ? 'Wir machen es zusammen' : 'Jetzt du allein' }}</p>
-      <p v-if="daten.beispiel && tippen === 'offen'" class="st-meldung">{{ daten.beispiel }}</p>
-      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <StationKopfzeile v-if="daten.fuehrung && tippen === 'offen'" :fuehrung="daten.fuehrung" />
+      <StationBeispiel v-if="daten.beispiel && tippen === 'offen'" :text="daten.beispiel" />
       <div v-if="tippen === 'offen'" class="st-knoepfe">
         <button type="button" class="st-knopf" :disabled="getippt.length === 0" @click="pruefenTippen">Prüfen</button>
         <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
       </div>
+      <p v-if="hinweisNr > 0 && !tipp && tippen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <p v-else class="st-meldung" :class="tippen === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ tippen === 'richtig' ? daten.tippLob : daten.tippLoesung }}</p>
     </section>
 
@@ -163,7 +165,7 @@ defineExpose({ richtigEinsetzen })
           <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
       </section>

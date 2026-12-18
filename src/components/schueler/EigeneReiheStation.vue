@@ -219,7 +219,7 @@ defineExpose({ richtigEinsetzen })
             <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
           <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         </section>
 

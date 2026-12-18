@@ -17,6 +17,12 @@ describe('Stations-Standard', () => {
       expect(stil).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
       expect(stil).not.toMatch(/rgba?\(/)
     })
+    it(`${name}: Hinweise lila, keine gelben Etiketten, Beispiel eigene Zone`, () => {
+      expect(quelle).not.toContain('st-etikett')
+      const hinweise = quelle.split('\n').filter((z) => /hinweise\.slice|hinweisText|satz\.hinweis|f\.hinweis\b/.test(z) && z.includes('class="st-meldung'))
+      for (const z of hinweise) expect(z, z.trim().slice(0, 80)).toContain('st-meldung--hinweis')
+      expect(quelle).not.toMatch(/class="st-meldung">\{\{ (a|daten)\.beispiel/)
+    })
     it(`${name}: keine eigenen Knöpfe, Rückmeldungen oder Rede-Kästen`, () => {
       expect(stil).not.toMatch(/\.\w+__(pruefen|hinweisknopf|tipp|schluss|zeile|knoepfe)\b/)
     })

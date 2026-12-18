@@ -149,7 +149,7 @@ const kachelZustand = (i: number) => {
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
     <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
-      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
       <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <div v-if="tippen === 'offen'" class="st-knoepfe">
         <button type="button" class="st-knopf" :disabled="gewaehlt === null" @click="pruefenTippen">Prüfen</button>
@@ -176,7 +176,7 @@ const kachelZustand = (i: number) => {
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>

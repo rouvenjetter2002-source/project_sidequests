@@ -6,6 +6,8 @@ import type { Regel, RegelLuecke } from '../../api/lernenL1'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import HoelzchenReihe from './HoelzchenReihe.vue'
+import StationBeispiel from './StationBeispiel.vue'
+import StationKopfzeile from './StationKopfzeile.vue'
 import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
@@ -62,7 +64,7 @@ function termEingabe(j: number, e: Event) {
   setzen(j, el.value)
 }
 function hinweis() {
-  if (hinweisNr.value < (aktuell.value?.hinweise.length ?? 0)) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+  if (hinweisNr.value < (aktuell.value?.hinweise.length ?? 0)) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
 function pruefen() {
   if (!kannPruefen.value) return
@@ -230,9 +232,10 @@ const dropdownIndex = (i: number, j: number) => {
     <template v-if="rede >= 2">
       <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
-      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
-        <p v-if="a.fuehrung && i === aNr && !fertig" class="st-etikett">{{ a.fuehrung === 'zeigen' ? 'Ich zeige es dir' : a.fuehrung === 'zusammen' ? 'Wir machen es zusammen' : 'Jetzt du allein' }}</p>
-        <p v-if="a.beispiel && i === aNr && !fertig && ausgang[i] === 'offen'" class="st-meldung">{{ a.beispiel }}</p>
+      <template v-for="(a, i) in daten.aufgaben" :key="i">
+      <StationBeispiel v-if="a.beispiel && i === aNr && !fertig && ausgang[i] === 'offen'" v-show="i <= aNr" :text="a.beispiel" />
+      <section v-show="i <= aNr" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
+        <StationKopfzeile v-if="a.fuehrung && i === aNr && !fertig" :fuehrung="a.fuehrung" :nr="aNr + 1" :von="daten.aufgaben.length" />
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
@@ -275,10 +278,11 @@ const dropdownIndex = (i: number, j: number) => {
           <button type="button" class="st-knopf rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
         </div>
-        <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="st-meldung">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+        <p v-if="i === aNr && hinweisNr > 0 && !tipp && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
         <p v-if="ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
+      </template>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
   </div>

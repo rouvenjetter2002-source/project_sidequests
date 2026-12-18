@@ -733,6 +733,9 @@
   --st-knopf-hoehe: 52px;
   --st-rand: 2px;
   --st-bild-hoehe: 190px;
+  --st-hinweis-rand: #b8a2ff;
+  --st-hinweis-text: #e4daff;
+  --st-hinweis-flaeche: rgba(184, 162, 255, 0.14);
   --aufg-weiss-leicht: rgba(255, 255, 255, 0.55);
   --hoehe-aufg-antwort: 76px;
 

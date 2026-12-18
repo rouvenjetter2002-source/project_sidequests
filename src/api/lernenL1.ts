@@ -261,7 +261,7 @@ function schritt1(c: Kontext): Schritt {
     teile: [
       { frage: `Wie viele Plättchen hat Figur ${a}?`, art: 'zahl', richtig: String(H(p, a)), etikett: 'Plättchen:', streifen: { ...p, n: a, neu: true },
         fehler: [{ antwort: String(p.k * a), text: p.s > 0 ? 'Die festen Plättchen fehlen noch.' : 'Zähle alle Gruppen, nicht nur eine.' }, { antwort: String(H(p, a) - p.k), text: `Das ist Figur ${a - 1}. Figur ${a} hat eine Gruppe mehr.` }],
-        tipp: 'Zähle zuerst die Gruppen, dann die festen Plättchen.', hinweise: ['Wie viele Gruppen hat die Figur?', `Jede Gruppe hat ${p.k} Plättchen.`, p.s > 0 ? 'Vergiss die festen Plättchen nicht.' : 'Rechne Gruppen mal Plättchen pro Gruppe.'] },
+        tipp: 'Zähle zuerst die Gruppen, dann die festen Plättchen.', hinweise: ['Wie viele Gruppen hat die Figur?', `Jede Gruppe hat ${p.k} Plättchen.`, p.s > 0 ? 'Vergiss die festen Plättchen nicht.' : 'Rechne Gruppen ⋅ Plättchen pro Gruppe.'] },
       { frage: 'Wie viele Plättchen kommen bei jeder neuen Figur dazu?', art: 'zahl', richtig: String(p.k), etikett: 'Dazu:',
         fehler: [{ antwort: String(H(p, a)), text: 'Das sind alle Plättchen der Figur. Gesucht ist nur das Neue.' }], tipp: 'Schau auf die blaue Gruppe: Sie ist neu.', hinweise: ['Welche Plättchen sind in der letzten Gruppe?'] },
       { frage: `Wie viele Plättchen hat Figur ${n}?`, art: 'zahl', richtig: String(H(p, n)), etikett: 'Plättchen:',
@@ -275,7 +275,7 @@ function schritt1(c: Kontext): Schritt {
     teile: [{
       frage: `Ziehe den Regler auf die Figur mit ${H(p, m)} Plättchen.`, art: 'regler', richtig: String(m), regler: { min: 1, max: 12, s: p.s, k: p.k },
       fehler: [{ antwort: String(m + 1), text: 'Das ist eine Figur zu weit. Zähle die Plättchen noch einmal.' }, { antwort: String(m - 1), text: 'Das ist eine Figur zu früh. Rechne noch einmal.' }],
-      tipp: 'Die Figur passt nicht. Rechne nach: Gruppen mal Plättchen pro Gruppe' + (p.s > 0 ? ', dazu die festen.' : '.'),
+      tipp: 'Die Figur passt nicht. Rechne nach: Gruppen ⋅ Plättchen pro Gruppe' + (p.s > 0 ? ', dazu die festen.' : '.'),
       hinweise: [p.s > 0 ? 'Zieh zuerst die festen Plättchen ab.' : `Wie oft passen ${p.k} Plättchen in ${H(p, m)}?`, `Teile durch ${p.k}.`],
     }],
   }
@@ -360,7 +360,7 @@ function schritt2(c: Kontext): Schritt {
       felder: [{}, { antworten: wm }], richtig: `${p.k}|${warum[0]}`, fehler: [], streifen: { ...p, n: 3, neu: true }, tipp: 'Schau auf die blaue Gruppe bei jeder Figur.', hinweise: ['Was ist bei jeder neuen Figur neu?'],
     }],
   }
-  return { id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel erkennen, auch rückwärts', zusammenfassung: ['Die Regel gilt für jede Figur: feste Plättchen plus Gruppen mal Plättchen pro Gruppe.', 'Rückwärts rechnest du so: Zuerst ziehst du die festen Plättchen ab. Dann teilst du durch die Plättchen pro Gruppe.', 'Das Ergebnis ist die Figurnummer.'], stationen: [stat1, stat1b, stat2, stat3, stat4, stat5] }
+  return { id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel erkennen, auch rückwärts', zusammenfassung: ['Die Regel gilt für jede Figur: feste Plättchen + Gruppen ⋅ Plättchen pro Gruppe.', 'Rückwärts rechnest du so: Zuerst ziehst du die festen Plättchen ab. Dann teilst du durch die Plättchen pro Gruppe.', 'Das Ergebnis ist die Figurnummer.'], stationen: [stat1, stat1b, stat2, stat3, stat4, stat5] }
 }
 
 /* ===================== Schritt 3: Die Tabelle (1.3) ===================== */
@@ -527,7 +527,7 @@ export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' |
   /* Zahl einer entfernten Figur: stimmt oder weicht um einen typischen Fehler ab */
   stimmt(`Figur ${n1} hat ${anz(n1)} Hölzchen.`, true, '')
   stimmt(`Figur ${n2} hat ${anz(n2) + d} Hölzchen.`, false, `Figur ${n2} hat ${anz(n2)} Hölzchen. Von Figur zu Figur kommen ${z} dazu, auch bei weit entfernten Figuren.`)
-  stimmt(`Figur ${n3} hat ${n3 * z} Hölzchen.`, n3 * z === anz(n3), `Figur ${n3} hat ${anz(n3)} Hölzchen. «Figurnummer mal ${z}» vergisst das Startstück.`)
+  stimmt(`Figur ${n3} hat ${n3 * z} Hölzchen.`, n3 * z === anz(n3), `Figur ${n3} hat ${anz(n3)} Hölzchen. «Figurnummer ⋅ ${z}» vergisst das Startstück.`)
   /* Unterschied zweier Figuren */
   stimmt(`Figur ${m} hat ${(m - k) * z} Hölzchen mehr als Figur ${k}.`, true, '')
   stimmt(`Figur ${m} hat ${(m - k) * z + z} Hölzchen mehr als Figur ${k}.`, false, `Zwischen Figur ${k} und Figur ${m} liegen ${m - k} Schritte mit je ${z} Hölzchen, das sind ${(m - k) * z}.`)
@@ -612,7 +612,7 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
         { antwort: String(anz(n) + (m - n)), text: `Pro Schritt kommen nicht 1, sondern ${z} Hölzchen dazu.` },
       ],
       tipp: `Gehe von deiner Figur ${n} aus. Wie viele Schritte sind es bis Figur ${m}, und wie viel kommt pro Schritt dazu?`,
-      hinweise: [`Wie viele Schritte liegen zwischen Figur ${n} und Figur ${m}?`, 'Pro Schritt kommt immer gleich viel dazu. Rechne den Zuwachs mal die Zahl der Schritte.'],
+      hinweise: [`Wie viele Schritte liegen zwischen Figur ${n} und Figur ${m}?`, 'Pro Schritt kommt immer gleich viel dazu. Rechne Zuwachs ⋅ Zahl der Schritte.'],
     })
     lob = `Von Figur ${n} bis Figur ${m} sind es ${m - n} Schritte mit je ${z} Hölzchen. Also hat Figur ${m} ${anz(m)} Hölzchen.`
   }
@@ -654,7 +654,7 @@ export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 
     fragen.push({
       text: `Figur ${n} hat ${A(n)} Plättchen. Wie viele Plättchen hat Figur ${n + 1}?`, etikett: 'Plättchen:', richtig: A(n + 1),
       fehler: sauber([{ antwort: String(k), text: 'Das ist nur der Zuwachs. Figur ' + (n + 1) + ' hat die Plättchen von Figur ' + n + ' und noch den Zuwachs.' }, { antwort: String(A(n) + 1), text: `Es kommen nicht 1, sondern ${k} Plättchen dazu.` }, { antwort: String(A(n + 1) - k), text: `Das sind die Plättchen von Figur ${n}.` }], A(n + 1)),
-      tipp: 'Rechne die Plättchen der Figur plus den Zuwachs.', hinweise: ['Figur ' + (n + 1) + ' hat alle Plättchen von Figur ' + n + ', und es kommt noch etwas dazu.'],
+      tipp: 'Rechne: Plättchen der Figur + Zuwachs.', hinweise: ['Figur ' + (n + 1) + ' hat alle Plättchen von Figur ' + n + ', und es kommt noch etwas dazu.'],
     })
     lob = `Figur ${n + 1} hat ${A(n)} + ${k} = ${A(n + 1)} Plättchen.`
   } else {
@@ -891,7 +891,7 @@ export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht
       tipp: `Wie oft passen ${k} Plättchen in ${X - s}?`, hinweise: [`Wie oft passt ${k} in ${X - s}?`], effekt: 'gruppen',
     },
   ]
-  let lob = 'Rückwärts rechnest du so: Plättchen − Startstück, dann geteilt durch die Plättchen pro Gruppe. Das Ergebnis ist die Figurnummer.'
+  let lob = 'Rückwärts rechnest du so: Plättchen − Startstück, dann ÷ Plättchen pro Gruppe. Das Ergebnis ist die Figurnummer.'
   if (niveau !== 'leicht') {
     let n2 = r.int(nLo, nHi)
     if (n2 === n) n2 = n + 1
@@ -939,7 +939,7 @@ export function station8Eigene(kind: string, samen: number, niveau: 'leicht' | '
       { antwort: String(s + m), text: `Bei jeder Figur kommen ${k} Plättchen dazu, nicht 1.` },
       { antwort: String(A(m) + s), text: 'Das Startstück zählst du nur einmal.' },
     ], A(m)),
-    tipp: `Figur ${m} hat das Startstück und ${m} Gruppen. Wie gross ist eine Gruppe?`, hinweise: [`Aus wie vielen Gruppen besteht Figur ${m}?`, 'Rechne das Startstück plus die Gruppen.', `Rechne zuerst ${m} ⋅ ${k}.`],
+    tipp: `Figur ${m} hat das Startstück und ${m} Gruppen. Wie gross ist eine Gruppe?`, hinweise: [`Aus wie vielen Gruppen besteht Figur ${m}?`, 'Rechne: Startstück + Gruppen.', `Rechne zuerst ${m} ⋅ ${k}.`],
   }]
   let lob = `Figur ${m}: ${s} + ${m} ⋅ ${k} = ${A(m)}.`
   if (niveau !== 'leicht') {
@@ -1013,7 +1013,7 @@ export function station9Abschluss(kind: string, samen: number, niveau: 'leicht' 
       { antwort: String(A(m - 1)), text: `Das sind die Plättchen von Figur ${m - 1}.` },
       { antwort: String(s + m), text: `Bei jeder Figur kommen ${k} Plättchen dazu, nicht 1.` },
     ], A(m)),
-    tipp: `Rechne das Startstück plus ${m} Gruppen mit je ${k} Plättchen.`, hinweise: [`Aus wie vielen Gruppen besteht Figur ${m}?`, `Rechne zuerst ${m} ⋅ ${k}.`],
+    tipp: `Rechne: Startstück + ${m} Gruppen mit je ${k} Plättchen.`, hinweise: [`Aus wie vielen Gruppen besteht Figur ${m}?`, `Rechne zuerst ${m} ⋅ ${k}.`],
   }]
   if (niveau === 'schwer') {
     const n2 = r.int(8, 16)
@@ -1075,7 +1075,7 @@ export function station9Leicht(kind: string, samen: number): AbschlussLeicht {
         { antwort: String(A(n) + 1), text: `Es kommt nicht 1 Hölzchen dazu, sondern ${z}.` },
         { antwort: String(A(n) + 2 * z), text: `Das ist schon Figur ${n + 2}.` },
       ], A(n + 1)),
-      tipp: `Rechne die Hölzchen von Figur ${n} plus das, was dazukommt.`, hinweise: [`Wie viele Hölzchen kommen dazu?`, `Rechne ${A(n)} plus den Zuwachs.`],
+      tipp: `Rechne: Hölzchen von Figur ${n} + Zuwachs.`, hinweise: [`Wie viele Hölzchen kommen dazu?`, `Rechne ${A(n)} + Zuwachs.`],
       danach: `${A(n)} + ${z} = ${A(n + 1)}`,
     },
   ]
@@ -1088,8 +1088,8 @@ export function station9Leicht(kind: string, samen: number): AbschlussLeicht {
     fragen,
     tabelleText: `Hier steht alles in einer Tabelle. Fülle die Felder bei ${luecken} aus.`,
     tabelleTipp: `Von Figur zu Figur kommen immer ${z} Hölzchen dazu. Rechne von der Zahl daneben aus.`,
-    tabelleHinweis: 'Rechne von der Nachbarzahl: Zahl plus Zuwachs, oder Zahl minus Zuwachs.',
-    lob: 'Merke dir: Von Figur zu Figur kommt immer gleich viel dazu. So findest du die nächste Figur: Zahl plus Zuwachs.',
+    tabelleHinweis: 'Rechne von der Nachbarzahl: Zahl + Zuwachs oder Zahl − Zuwachs.',
+    lob: 'Merke dir: Von Figur zu Figur kommt immer gleich viel dazu. So findest du die nächste Figur: Zahl + Zuwachs.',
   }
 }
 
@@ -1236,7 +1236,7 @@ export function regelStation(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, sa
       teile: ['Reihe A: Es kommen immer ', ' dazu. Reihe B: Es kommen immer ', ' dazu.'],
       luecken: [{ art: niveau === 'leicht' ? 'karte' : 'zahl', richtig: String(kA) }, { art: niveau === 'leicht' ? 'karte' : 'zahl', richtig: String(kB) }],
       ...(niveau === 'leicht' ? { karten: kartenZuwachs(r, kA, kB) } : {}),
-      tipp: 'Rechne bei jeder Reihe: zweite Zahl minus erste Zahl.',
+      tipp: 'Rechne bei jeder Reihe: zweite Zahl − erste Zahl.',
       hinweise: ['Nimm in jeder Reihe die ersten zwei Zahlen.'],
     }]
     if (plaett) {
@@ -1331,7 +1331,7 @@ export function regelStation(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, sa
       luecken: [1, 2, 3, 4, 5].map(() => ({ art: 'zahl' as const, richtig: String(d.z) })),
       bogen: true,
       auftragText: 'Schreibe auf jeden Bogen, wie viel von Zahl zu Zahl dazukommt.',
-      tipp: 'Rechne: eine Zahl minus die Zahl davor.',
+      tipp: 'Rechne: eine Zahl − die Zahl davor.',
       hinweise: ['Nimm zwei Zahlen nebeneinander.'],
     }]
     if (plaett) {
@@ -1349,7 +1349,7 @@ export function regelStation(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, sa
         teile: [`Figur ${m} hat `, ` ${E}.`],
         luecken: [{ art: 'zahl', richtig: String(d.A(m)) }],
         tipp: `Von Figur 6 bis Figur ${m} sind es ${m - 6} Sprünge. Bei jedem Sprung kommen ${d.z} dazu.`,
-        hinweise: [`Wie viele Sprünge sind es von Figur 6 bis Figur ${m}?`, 'Rechne die Sprünge mal den Zuwachs. Zähle das Ergebnis zur Zahl bei Figur 6 dazu.', `Figur 6 hat ${d.A(6)} ${E}. Von dort sind es ${m - 6} Sprünge.`],
+        hinweise: [`Wie viele Sprünge sind es von Figur 6 bis Figur ${m}?`, 'Rechne Sprünge ⋅ Zuwachs. Zähle das Ergebnis zur Zahl bei Figur 6 dazu.', `Figur 6 hat ${d.A(6)} ${E}. Von dort sind es ${m - 6} Sprünge.`],
       })
       if (niveau === 'schwer' && aufgaben[2] && aufgaben[2].luecken[0].art === 'wahl') aufgaben[2].luecken = [{ art: 'zahl', richtig: aufgaben[2].luecken[0].richtig }]
       fuehre(aufgaben, niveau)
@@ -1504,7 +1504,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
     const aufgaben: RegelAufgabe[] = [{
       teile: ['Das stimmt nicht. In Wirklichkeit kommen immer ', ` ${E} dazu.`],
       luecken: [{ art: niveau === 'leicht' ? 'wahl' : 'zahl', ...(niveau === 'leicht' ? { optionen: vierZahlen(r, d.z, [behauptet, A1 + A2, d.z + 1, d.z - 1]) } : {}), richtig: String(d.z) }],
-      tipp: 'Rechne: eine Zahl minus die Zahl davor.',
+      tipp: 'Rechne: eine Zahl − die Zahl davor.',
       hinweise: ['Nimm zwei Zahlen, die nebeneinander stehen. Wie gross ist der Abstand?'],
     }, {
       teile: ['Mia hat den Zuwachs falsch bestimmt. Was hat sie gemacht? ', ''],
@@ -1531,7 +1531,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
           hinweise: ['Wie findest du heraus, wie viel von Zahl zu Zahl dazukommt?'],
           frei: {
             aufgabe: 'Erkläre Mia mit eigenen Worten, wie sie den Zuwachs findet.',
-            muster: `Man nimmt zwei Zahlen, die nebeneinander stehen, und rechnet die grössere minus die kleinere. Hier ${A2} − ${A1} = ${d.z}.`,
+            muster: `Man nimmt zwei Zahlen, die nebeneinander stehen, und rechnet grössere Zahl − kleinere Zahl. Hier ${A2} − ${A1} = ${d.z}.`,
             vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du zwei Zahlen vergleichst, die nebeneinander stehen.',
           },
         })
@@ -1566,7 +1566,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
       imBild: [1, 2, 3, 4],
       auftragText: 'Tippe die nächsten Zahlen direkt in die Kästchen.',
       tipp: `Zähle bei jeder Zahl ${e} dazu.`,
-      hinweise: ['Beginne bei der ersten Zahl. Was kommt dazu?', 'Die nächste Zahl ist immer die Zahl davor plus der Zuwachs.'],
+      hinweise: ['Beginne bei der ersten Zahl. Was kommt dazu?', 'Die nächste Zahl ist immer die Zahl davor + Zuwachs.'],
     }]
     if (niveau === 'leicht') {
       aufgaben.push({
@@ -1581,7 +1581,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
         teile: [`Die ${m}. Zahl ist `, '.'],
         luecken: [{ art: 'zahl', richtig: String(Z(m)) }],
         tipp: `Von der 5. Zahl bis zur ${m}. Zahl sind es ${m - 5} Sprünge. Bei jedem Sprung kommen ${e} dazu.`,
-        hinweise: [`Wie viele Sprünge sind es von der 5. Zahl bis zur ${m}. Zahl?`, 'Rechne die Sprünge mal den Zuwachs und zähle das Ergebnis zur 5. Zahl dazu.', `Die 5. Zahl ist ${Z(5)}. Es sind ${m - 5} Sprünge.`],
+        hinweise: [`Wie viele Sprünge sind es von der 5. Zahl bis zur ${m}. Zahl?`, 'Rechne Sprünge ⋅ Zuwachs und zähle das Ergebnis zur 5. Zahl dazu.', `Die 5. Zahl ist ${Z(5)}. Es sind ${m - 5} Sprünge.`],
       })
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') {
@@ -1632,7 +1632,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
     teile: [`Figur ${m} hat `, ` ${E}.`],
     luecken: [{ art: 'zahl', richtig: String(d.A(m)) }],
     tipp: `Von Figur ${bisN} bis Figur ${m} ${m - bisN === 1 ? 'ist es 1 Sprung' : `sind es ${m - bisN} Sprünge`}. Bei jedem Sprung kommen ${d.z} dazu.`,
-    hinweise: [`Wie viele Sprünge sind es von Figur ${bisN} bis Figur ${m}?`, `Rechne die Sprünge mal den Zuwachs. Zähle das Ergebnis zur Zahl bei Figur ${bisN} dazu.`, `Figur ${bisN} hat ${d.A(bisN)} ${E}.`],
+    hinweise: [`Wie viele Sprünge sind es von Figur ${bisN} bis Figur ${m}?`, `Rechne Sprünge ⋅ Zuwachs. Zähle das Ergebnis zur Zahl bei Figur ${bisN} dazu.`, `Figur ${bisN} hat ${d.A(bisN)} ${E}.`],
   })
   const saetze = {
     richtig: 'Der Zuwachs ist der Abstand zwischen zwei Zahlen, die nebeneinander stehen.',
@@ -1708,15 +1708,15 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     const l = [
       { term: `${z}n`, fehler: 'Das Startstück fehlt.' },
       { term: `${s0}n+${z}`, fehler: 'Zuwachs und Startstück sind vertauscht.' },
-      { term: `n+${z}`, fehler: 'Die Figurnummer wird nicht mit dem Zuwachs malgenommen.' },
+      { term: `n+${z}`, fehler: 'Der Zuwachs wird nicht mit der Figurnummer verbunden.' },
       { term: `${z}n+${s0 + 1}`, fehler: 'Das Startstück ist falsch.' },
-      { term: `${z + s0}n`, fehler: 'Zuwachs und Startstück werden zusammengezählt und malgenommen.' },
+      { term: `${z + s0}n`, fehler: 'Zuwachs und Startstück werden zusammengezählt, bevor gerechnet wird.' },
     ]
     return l.filter((x) => !termGleich(x.term, T))
   }
 
   if (nr === 1) {
-    /* Eine Figur als Rechnung: Startstück + Figurnummer mal Zuwachs */
+    /* Eine Figur als Rechnung: Startstück + Zuwachs ⋅ Figurnummer */
     const m = leicht ? r.int(3, 4) : niveau === 'mittel' ? r.int(5, 6) : r.int(7, 9)
     const aufgaben: RegelAufgabe[] = [{
       teile: ['Vor Figur 1 steht die Zahl ', '. Das ist das Startstück.'],
@@ -1731,8 +1731,8 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     }, {
       teile: [`Das Ergebnis: ${s0} + ${m} ⋅ ${z} = `, ` ${E}.`],
       luecken: [zahl(A(m))],
-      tipp: 'Rechne zuerst die Mal-Aufgabe.',
-      hinweise: ['Was rechnest du zuerst: Mal oder Plus?', 'Rechne zuerst die Mal-Aufgabe. Zähle dann das Startstück dazu.'],
+      tipp: 'Rechne zuerst das ⋅.',
+      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
     }]
     if (!leicht) {
       const m2 = schwer ? r.int(12, 15) : r.int(10, 11)
@@ -1740,7 +1740,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
         teile: [`Figur ${m2} hat `, ` ${E}.`],
         luecken: [zahl(A(m2))],
         tipp: `Rechne ${s0} + ${m2} ⋅ ${z}.`,
-        hinweise: [`Wie oft kommt der Zuwachs dazu, bis du bei Figur ${m2} bist?`, 'Rechne zuerst die Mal-Aufgabe und zähle dann das Startstück dazu.'],
+        hinweise: [`Wie oft kommt der Zuwachs dazu, bis du bei Figur ${m2} bist?`, 'Rechne zuerst ⋅ und zähle dann das Startstück dazu (+).'],
       })
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Figur 1 hat ${sB + eB}, der Zuwachs ist ${eB}. Vor Figur 1 steht ${sB + eB} − ${eB} = ${sB}. Das ist das Startstück.`
@@ -1751,7 +1751,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       rede: `Hier siehst du eine Reihe aus ${E}. Jede Figur hat ein Startstück und den Zuwachs.`,
       auftrag: 'Schreibe eine Figur als Rechnung.',
       aufgaben,
-      lob: 'Merke dir: Startstück plus Figurnummer mal Zuwachs.',
+      lob: 'Merke dir: Startstück + Zuwachs ⋅ Figurnummer.',
     }
   }
 
@@ -1767,8 +1767,8 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     }, {
       teile: [`Figur ${p2}: ${s0} + ${p2} ⋅ ${z} = `, '.'],
       luecken: [zahl(A(p2))],
-      tipp: 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.',
-      hinweise: ['Wie rechnest du bei dieser Figur?', 'Rechne zuerst Mal, dann Plus.'],
+      tipp: 'Rechne zuerst ⋅, dann +.',
+      hinweise: ['Wie rechnest du bei dieser Figur?', 'Rechne zuerst ⋅, dann +.'],
     }, {
       teile: ['Von Rechnung zu Rechnung ändert sich nur ', '.'],
       luecken: [{ art: 'wahl', optionen: r.mischen(['die Figurnummer', 'der Zuwachs', 'das Startstück', 'jede Zahl']), richtig: 'die Figurnummer' }],
@@ -1795,7 +1795,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     return {
       bild: d.bild(3, true),
       bildText: `Figur 1 bis Figur 3 aus ${E}`,
-      rede: `Hier siehst du die ersten Figuren. Die Rechnung für eine Figur kennst du schon: Startstück plus Figurnummer mal Zuwachs.`,
+      rede: `Hier siehst du die ersten Figuren. Die Rechnung für eine Figur kennst du schon: Startstück + Zuwachs ⋅ Figurnummer.`,
       auftrag: 'Rechne für andere Figuren.',
       aufgaben,
       lob: 'Merke dir: In jeder Rechnung ändert sich nur die Figurnummer.',
@@ -1806,7 +1806,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     /* Der Buchstabe n: aus der Rechnung wird ein Term */
     const optT = r.mischen([T, ...r.mischen(falscheTerme()).slice(0, 3).map((x) => x.term)])
     const aufgaben: RegelAufgabe[] = [{
-      teile: ['Das Startstück ist ', ' und der Zuwachs ist ', '. Bei Figur n rechnest du: Startstück plus n mal Zuwachs.'],
+      teile: ['Das Startstück ist ', ' und der Zuwachs ist ', '. Bei Figur n rechnest du: Startstück + Zuwachs ⋅ Figurnummer.'],
       luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1]), wahlOderZahl(z, [s0, A(1), z + 1])],
       tipp: 'Das n steht für die Figurnummer. Sonst bleibt die Rechnung gleich.',
       hinweise: ['Welche Zahlen bleiben bei jeder Figur gleich?', 'Das Startstück und der Zuwachs bleiben bei jeder Figur gleich.'],
@@ -1822,10 +1822,10 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
         teile: [`Mit dem Term ${T} hat Figur ${mT} genau `, ` ${E}.`],
         luecken: [zahl(A(mT))],
         tipp: `Setze n = ${mT} ein: ${z} ⋅ ${mT} + ${s0}.`,
-        hinweise: ['Setze für n die Figurnummer ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+        hinweise: ['Setze für n die Figurnummer ein.', 'Rechne zuerst ⋅, dann +.'],
       })
       fuehre(aufgaben, niveau)
-      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Bei Figur n kommt n mal der Zuwachs zum Startstück dazu. Der Term heisst ${termText(eB, sB)}.`
+      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Bei Figur n wird der Zuwachs so oft dazugezählt, wie die Figurnummer sagt. Der Term heisst ${termText(eB, sB)}.`
       else {
         aufgaben.push({
           teile: [''],
@@ -1858,7 +1858,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       teile: [`Setze n = ${p1} in ${T} ein. Das Ergebnis ist `, ` ${E}.`],
       luecken: [wahlOderZahl(A(p1), [z * p1, z + s0 + p1, A(p1) + z, A(p1) - 1])],
       tipp: `Rechne ${z} ⋅ ${p1} und zähle dann ${s0} dazu.`,
-      hinweise: ['Ersetze das n durch die Zahl.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Ersetze das n durch die Zahl.', 'Rechne zuerst ⋅, dann +.'],
     }, {
       teile: [`Mia schreibt den Term ${mia}. Für n = ${p1} gibt das `, ` ${E}.`],
       luecken: [wahlOderZahl(z * p1, [A(p1), z + p1, z * p1 + 1, z * p1 - 1])],
@@ -1916,7 +1916,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
         teile: ['Der richtige Term für die Reihe heisst ', '.'],
         luecken: [{ art: 'term', richtig: T }],
         tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}.`,
-        hinweise: ['Rechne bei Figur n: Startstück plus n mal Zuwachs.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
+        hinweise: ['Rechne bei Figur n: Startstück + Zuwachs ⋅ Figurnummer.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
       })
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Der Term ${eB}n ist falsch. Für n = 1 gibt er ${eB}, aber Figur 1 hat ${sB + eB}.`
@@ -1948,7 +1948,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
   const aufgaben: RegelAufgabe[] = [{
     teile: ['Der Zuwachs ist ', '.'],
     luecken: [wahlOderZahl(z, [A(1), s0, z + 1, z - 1])],
-    tipp: 'Rechne: eine Zahl minus die Zahl davor.',
+    tipp: 'Rechne: eine Zahl − die Zahl davor.',
     hinweise: ['Nimm zwei Zahlen, die nebeneinander stehen.'],
   }, {
     teile: ['Das Startstück ist ', '.'],
@@ -1959,14 +1959,14 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     teile: ['Der Term heisst ', '.'],
     luecken: [leicht ? { art: 'wahl', optionen: r.mischen([T, ...r.mischen(falscheTerme()).slice(0, 3).map((x) => x.term)]), richtig: T } : { art: 'term', richtig: T }],
     tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}.`,
-    hinweise: ['Schreibe: Zuwachs mal n, plus Startstück.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
+    hinweise: ['Schreibe zuerst den Zuwachs, direkt danach das n, dann + Startstück.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
   }]
   if (!leicht) {
     aufgaben.push({
       teile: [`Mit deinem Term hat Figur ${m} genau `, ` ${E}.`],
       luecken: [zahl(A(m))],
       tipp: `Setze n = ${m} in ${T} ein.`,
-      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
     })
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: ${sB + eB}, ${sB + 2 * eB}, ${sB + 3 * eB}. Der Zuwachs ist ${eB}, denn ${sB + 2 * eB} − ${sB + eB} = ${eB}.`
@@ -2020,13 +2020,13 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     }, {
       teile: [`Das Ergebnis: ${z} ⋅ ${m} + ${s0} = `, ` ${E}.`],
       luecken: [zahl(A(m))],
-      tipp: 'Rechne zuerst die Mal-Aufgabe.',
-      hinweise: ['Was rechnest du zuerst: Mal oder Plus?', 'Rechne zuerst die Mal-Aufgabe. Zähle dann das Startstück dazu.'],
+      tipp: 'Rechne zuerst das ⋅.',
+      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
     }, {
       teile: [`Setze n = ${m2} ein. Figur ${m2} hat `, ` ${E}.`],
       luecken: [zahl(A(m2))],
       tipp: `Rechne ${z} ⋅ ${m2} + ${s0}.`,
-      hinweise: ['Ersetze n durch die Figurnummer.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Ersetze n durch die Figurnummer.', 'Rechne zuerst ⋅, dann +.'],
     }]
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Aus ${termText(eB, sB)} wird für Figur 2 die Rechnung ${eB} ⋅ 2 + ${sB}. Das Ergebnis ist ${eB * 2 + sB}.`
@@ -2036,7 +2036,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       rede: `Hier siehst du eine Reihe aus ${E}. Der Term ${T} gehört dazu. Du setzt für n eine Figurnummer ein.`,
       auftrag: 'Setze Zahlen für n ein.',
       aufgaben,
-      lob: 'Merke dir: Für n setzt du die Figurnummer ein. Dann rechnest du Mal vor Plus.',
+      lob: 'Merke dir: Für n setzt du die Figurnummer ein. Dann rechnest du ⋅ vor +.',
     }
   }
 
@@ -2047,22 +2047,22 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       teile: ['Setze n = 1 ein. Das Ergebnis ist ', `. Zähle im Bild bei Figur 1 nach: Es sind ebenso viele ${E}.`],
       luecken: [zahl(A(1))],
       tipp: `Rechne ${z} ⋅ 1 + ${s0}.`,
-      hinweise: ['Ersetze n durch 1.', 'Ein Mal 1 ändert die Zahl nicht.'],
+      hinweise: ['Ersetze n durch 1.', 'Eine Zahl ⋅ 1 bleibt gleich.'],
     }, {
       teile: ['Setze n = 3 ein. Das Ergebnis ist ', `. Zähle im Bild bei Figur 3 nach.`],
       luecken: [zahl(A(3))],
       tipp: `Rechne ${z} ⋅ 3 + ${s0}.`,
-      hinweise: ['Ersetze n durch 3.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Ersetze n durch 3.', 'Rechne zuerst ⋅, dann +.'],
     }, {
       teile: [`Setze n = ${p} ein. Figur ${p} hat `, ` ${E}. Das Bild zeigt sie nicht.`],
       luecken: [zahl(A(p))],
       tipp: `Rechne ${z} ⋅ ${p} + ${s0}.`,
-      hinweise: ['Der Term gilt auch für Figuren, die du nicht siehst.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Der Term gilt auch für Figuren, die du nicht siehst.', 'Rechne zuerst ⋅, dann +.'],
     }, {
       teile: ['Setzt du n = 0 ein, kommt ', ' heraus.'],
       luecken: [zahl(s0)],
-      tipp: 'Null mal eine Zahl ergibt null.',
-      hinweise: ['Wie viel ist 0 mal eine Zahl?', 'Es bleibt nur ein Teil des Terms übrig.'],
+      tipp: '0 ⋅ eine Zahl ergibt 0.',
+      hinweise: ['Wie viel ist 0 ⋅ 7?', 'Es bleibt nur ein Teil des Terms übrig.'],
     }]
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und n = 1 ist das Ergebnis ${eB} ⋅ 1 + ${sB} = ${eB + sB}.`
@@ -2085,12 +2085,12 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       teile: [`Figur ${m}: ${z} ⋅ `, ` + ${s0} = `, '.'],
       luecken: [zahl(m), zahl(A(m))],
       tipp: 'Für n setzt du die Figurnummer ein.',
-      hinweise: ['Das n steht für die Figurnummer.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Das n steht für die Figurnummer.', 'Rechne zuerst ⋅, dann +.'],
     }, {
       teile: [`Figur ${m2} hat `, ` ${E}.`],
       luecken: [zahl(A(m2))],
       tipp: `Rechne ${z} ⋅ ${m2} + ${s0}.`,
-      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
     }, {
       teile: [`Wie viele ${E} hat Figur ${k + 1} mehr als Figur ${k}? Es sind `, '.'],
       luecken: [zahl(z)],
@@ -2102,7 +2102,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
         teile: [`Figur ${k} hat ${A(k)} ${E}. Figur ${2 * k} hat `, ` ${E}.`],
         luecken: [zahl(A(2 * k))],
         tipp: `Rechne ${z} ⋅ ${2 * k} + ${s0}.`,
-        hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+        hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
       }, {
         teile: [`Hat Figur ${2 * k} doppelt so viele ${E} wie Figur ${k}? `, ''],
         luecken: [{ art: 'wahl', optionen: r.mischen(['Ja, genau doppelt so viele.', 'Nein, etwas weniger als doppelt so viele.', 'Nein, etwas mehr als doppelt so viele.', 'Das kann man nicht wissen.']), richtig: 'Nein, etwas weniger als doppelt so viele.' }],
@@ -2133,10 +2133,10 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       tipp: 'Das Startstück gehört nicht zum Teil mit n.',
       hinweise: ['Welcher Teil des Terms enthält das n?', 'Ziehe das Startstück von der Zahl ab.'],
     }, {
-      teile: [`Diese Zahl ist n mal ${z}. Darum ist n = `, '.'],
+      teile: [`Diese Zahl ist ${z}n. Darum ist n = `, '.'],
       luecken: [zahl(k)],
-      tipp: `Welche Zahl mal ${z} ergibt ${A(k) - s0}?`,
-      hinweise: ['Das ist eine Geteilt-Aufgabe.', 'Teile durch den Zuwachs.'],
+      tipp: `Welche Zahl passt: ${z} ⋅ ? = ${A(k) - s0}`,
+      hinweise: ['Das ist eine Aufgabe mit ÷.', 'Teile durch den Zuwachs.'],
     }, {
       teile: [`Welche Figur hat ${A(k2)} ${E}? Figur `, '.'],
       luecken: [zahl(k2)],
@@ -2146,7 +2146,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       teile: [`Probe: ${z} ⋅ ${k2} + ${s0} = `, '.'],
       luecken: [zahl(A(k2))],
       tipp: 'Das Ergebnis muss zur Zahl in der Frage davor passen.',
-      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
     }]
     if (schwer) aufgaben.push({
       teile: [`Welche Figur hat ${A(k3)} ${E}? Figur `, '.'],
@@ -2155,7 +2155,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       hinweise: ['Wie bist du bei den Aufgaben davor vorgegangen?', 'Ziehe das Startstück ab und teile dann durch den Zuwachs.'],
     })
     fuehre(aufgaben, niveau)
-    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} hat eine Figur ${eB * 5 + sB}. Ohne Startstück sind es ${eB * 5 + sB} − ${sB} = ${eB * 5}. Das sind 5 mal ${eB}, also Figur 5.`
+    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} hat eine Figur ${eB * 5 + sB}. Ohne Startstück sind es ${eB * 5 + sB} − ${sB} = ${eB * 5}. Das sind 5 ⋅ ${eB}, also Figur 5.`
     return {
       bild: { art: 'zahlen', reihen: [{ name: '', zahlen: [1, 2, 3, 4].map(A) }] },
       bildText: 'Eine Zahlenreihe ohne Bild',
@@ -2170,19 +2170,19 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
   const m = r.int(5, 9)
   const m2 = r.int(10, 14)
   const falsch = [
-    { rechnung: `${z} + ${m} + ${s0} = ${z + m + s0}`, fehler: `Das n wurde nicht mit dem Zuwachs ${z} malgenommen.` },
+    { rechnung: `${z} + ${m} + ${s0} = ${z + m + s0}`, fehler: `Zwischen dem Zuwachs ${z} und der Figurnummer fehlt das ⋅.` },
     { rechnung: `${z} ⋅ (${m} + ${s0}) = ${z * (m + s0)}`, fehler: `Das Startstück ${s0} wurde nicht zuletzt dazugezählt.` },
     { rechnung: `${m} ⋅ ${s0} + ${z} = ${m * s0 + z}`, fehler: `Zuwachs ${z} und Startstück ${s0} wurden vertauscht.` },
     { rechnung: `${z} ⋅ ${m} = ${z * m}`, fehler: `Das Startstück ${s0} fehlt.` },
-    { rechnung: `${z + s0} ⋅ ${m} = ${(z + s0) * m}`, fehler: 'Zuwachs und Startstück wurden zusammengezählt und malgenommen.' },
+    { rechnung: `${z + s0} ⋅ ${m} = ${(z + s0) * m}`, fehler: 'Zuwachs und Startstück wurden zusammengezählt, bevor gerechnet wurde.' },
   ].filter((x) => Number(x.rechnung.split('= ')[1]) !== A(m))
   const richtigR = `${z} ⋅ ${m} + ${s0} = ${A(m)}`
   const gewaehlt = r.mischen(falsch).slice(0, 3)
   const aufgaben: RegelAufgabe[] = [{
     teile: [`Wer hat für Figur ${m} richtig eingesetzt? `, ''],
     luecken: [{ art: 'wahl', optionen: r.mischen([richtigR, ...gewaehlt.map((x) => x.rechnung)]), richtig: richtigR }],
-    tipp: 'Für n steht die Figurnummer. Dann rechnest du Mal vor Plus.',
-    hinweise: ['Welche Zahl ersetzt das n?', 'Der Zuwachs wird mit der Figurnummer malgenommen. Das Startstück kommt am Ende dazu.'],
+    tipp: 'Für n steht die Figurnummer. Dann rechnest du ⋅ vor +.',
+    hinweise: ['Welche Zahl ersetzt das n?', 'Zuwachs ⋅ Figurnummer. Das Startstück kommt am Ende dazu (+).'],
   }, {
     teile: [`Was ist bei ${gewaehlt[0].rechnung} falsch? `, ''],
     luecken: [{ art: 'wahl', optionen: r.mischen([gewaehlt[0].fehler, ...r.mischen(falsch.filter((x) => x !== gewaehlt[0]).map((x) => x.fehler)).slice(0, 3)]), richtig: gewaehlt[0].fehler }],
@@ -2191,8 +2191,8 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
   }, {
     teile: [`Rechne selbst richtig: Für Figur ${m2} ist ${z} ⋅ ${m2} + ${s0} = `, '.'],
     luecken: [zahl(A(m2))],
-    tipp: 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.',
-    hinweise: ['Was rechnest du zuerst: Mal oder Plus?', 'Rechne zuerst die Mal-Aufgabe. Zähle dann das Startstück dazu.'],
+    tipp: 'Rechne zuerst ⋅, dann +.',
+    hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
   }]
   if (schwer) aufgaben.push({
     teile: [''],
@@ -2201,23 +2201,23 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     hinweise: ['Was bedeutet das n im Term?'],
     frei: {
       aufgabe: `Erkläre mit eigenen Worten, wie man in ${T} eine Zahl einsetzt.`,
-      muster: 'Man ersetzt das n durch die Figurnummer. Dann rechnet man zuerst Mal und zählt danach das Startstück dazu.',
+      muster: 'Man ersetzt das n durch die Figurnummer. Dann rechnet man zuerst ⋅ und zählt danach das Startstück dazu (+).',
       vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du das Ersetzen von n und die Reihenfolge beim Rechnen nennst.',
     },
   })
   fuehre(aufgaben, niveau)
-  if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und Figur 3 stimmt ${eB} ⋅ 3 + ${sB} = ${eB * 3 + sB}. Bei ${eB} + 3 + ${sB} fehlt das Malnehmen.`
+  if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und Figur 3 stimmt ${eB} ⋅ 3 + ${sB} = ${eB * 3 + sB}. Bei ${eB} + 3 + ${sB} fehlt das ⋅.`
   return {
     bild: bildKlein,
     bildText,
     rede: `Vier Kinder haben in ${T} eine Zahl eingesetzt. Nur ein Kind hat richtig gerechnet.`,
     auftrag: 'Finde die richtige Rechnung und den Fehler.',
     aufgaben,
-    lob: 'Merke dir: Setze die Figurnummer für n ein. Rechne Mal vor Plus.',
+    lob: 'Merke dir: Setze die Figurnummer für n ein. Rechne ⋅ vor +.',
   }
 }
 
-const ZUSAMMEN_4 = ['Für n setzt du die Figurnummer ein.', 'Dann rechnest du zuerst Mal und danach Plus.']
+const ZUSAMMEN_4 = ['Für n setzt du die Figurnummer ein.', 'Dann rechnest du zuerst ⋅ und danach +.']
 /** Schritt 4: Zahlen einsetzen (nur mittel und schwer) */
 export function einsetzenSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schritt {
   const titel = ['Von n zur Zahl', 'Einsetzen und prüfen', 'Weit entfernte Figuren', 'Rückwärts: Welche Figur?', 'Wer hat richtig eingesetzt?']
@@ -2227,7 +2227,7 @@ export function einsetzenSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): 
   }
 }
 
-const ZUSAMMEN_3 = ['Der Term sagt, wie viele du bei Figur n hast.', 'Er heisst Zuwachs mal n plus Startstück, zum Beispiel 3n+1.']
+const ZUSAMMEN_3 = ['Der Term sagt, wie viele du bei Figur n hast.', 'Er heisst Zuwachs, dann n, dann + Startstück, zum Beispiel 3n+1.']
 /** Schritt 3: Die Regel als Term schreiben */
 export function termSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schritt {
   const titel = ['Die Rechnung für eine Figur', 'Dieselbe Rechnung, andere Figuren', 'Der Buchstabe n', 'Term prüfen', 'Wer hat den richtigen Term?', 'Dein eigener Term']

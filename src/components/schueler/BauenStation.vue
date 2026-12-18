@@ -7,6 +7,8 @@ import type { Bauen } from '../../api/lernenL1'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
+import StationBeispiel from './StationBeispiel.vue'
+import StationKopfzeile from './StationKopfzeile.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
 const props = defineProps<{ daten: Bauen; start?: StandDaten }>()
@@ -72,7 +74,7 @@ function setzen(i: number, wert: boolean) {
   tipp.value = ''
 }
 function hinweis() {
-  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
 const richtigGelegt = () => plaetze.value.map((p) => p.fig <= props.daten.n)
 function pruefenLegen() {
@@ -163,14 +165,14 @@ defineExpose({ richtigEinsetzen })
         <HoelzchenRaster :form="daten.form" :m="daten.n + 1" :gelegt="gelegt" :gesperrt="legen !== 'offen'" :falsch="gelegtFalsch" @setzen="setzen" />
       </div>
       <p v-if="legen === 'offen'" class="bn__hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
-      <p v-if="daten.fuehrung && legen === 'offen'" class="st-etikett">{{ daten.fuehrung === 'zeigen' ? 'Ich zeige es dir' : daten.fuehrung === 'zusammen' ? 'Wir machen es zusammen' : 'Jetzt du allein' }}</p>
-      <p v-if="daten.beispiel && legen === 'offen'" class="st-meldung">{{ daten.beispiel }}</p>
-      <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-      <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <StationKopfzeile v-if="daten.fuehrung && legen === 'offen'" :fuehrung="daten.fuehrung" />
+      <StationBeispiel v-if="daten.beispiel && legen === 'offen'" :text="daten.beispiel" />
       <div v-if="legen === 'offen'" class="st-knoepfe">
         <button type="button" class="st-knopf" :disabled="anzahlGelegt === 0" @click="pruefenLegen">Prüfen</button>
         <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
       </div>
+      <p v-if="hinweisNr > 0 && !tipp && legen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       <p v-else class="st-meldung" :class="legen === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ legen === 'richtig' ? daten.legenLob : daten.legenLoesung }}</p>
     </section>
 
@@ -185,7 +187,7 @@ defineExpose({ richtigEinsetzen })
           <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>

@@ -111,7 +111,7 @@ const zustand = (i: number) => {
       </li>
     </ul>
 
-    <p v-if="hinweisNr > 0 && ende === 'offen'" class="st-meldung">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+    <p v-if="hinweisNr > 0 && ende === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
     <p v-if="tipp && ende === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
 
     <div v-if="rede >= 3 && ende === 'offen'" class="st-knoepfe">
