@@ -293,7 +293,7 @@ const dropdownIndex = (i: number, j: number) => {
         </div>
         <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
-        <p v-if="ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
+        <p v-if="i === aNr && ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>

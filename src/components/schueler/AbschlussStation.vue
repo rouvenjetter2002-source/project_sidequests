@@ -155,7 +155,7 @@ defineExpose({ richtigEinsetzen })
         </div>
         <p v-if="i === sNr && sHinweis && sAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ satz.hinweis }}</p>
         <p v-if="i === sNr && sTipp" :key="sTipp + sVersuch" class="st-meldung st-meldung--tipp">{{ sTipp }}</p>
-        <p v-if="sAusgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
+        <p v-if="i === sNr && sAusgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
 
       <template v-if="saetzeFertig">
