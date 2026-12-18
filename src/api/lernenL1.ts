@@ -210,7 +210,7 @@ export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: st
 /** Einstieg mit einer anderen Beispielreihe (nur Zahlen): pro «Weiter» ein Satz, die Reihe und ihre Sprünge erscheinen nacheinander.
  *  art «regel»: Sprünge zeigen die Regel. «weiter»: die nächste Zahl kommt dazu. «rueckwaerts»: die erste Zahl wird zurückgerechnet. «vergleich»: zwei Reihen. */
 export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; reihe2?: number[]; e2?: number; saetze: string[] }
-export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
+export interface Regel { /** Das Kind darf nach zwei sicheren Aufgaben die übrigen überspringen (nicht in der Abschluss-Station) */ ueberspringbar?: boolean; einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
 export interface Schritt {
   id: string
   lernziel: string
@@ -1211,7 +1211,7 @@ function beispielReihe(r: ReturnType<typeof zufall>, nicht: number): { b: number
 
 /** Stationen von Schritt 2 mit Einstieg: Beispielreihe mit anderen Zahlen als in der Aufgabe (verrät nichts) */
 export function regelStation(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen: number, niveau: NiveauL1): Regel {
-  const reg = regelStationRoh(nr, kind, samen, niveau)
+  const reg: Regel = { ...regelStationRoh(nr, kind, samen, niveau), ueberspringbar: nr !== 8 }
   if (niveau === 'leicht' || nr === 8) return reg
   const r = zufall(hash(`${kind}|einstieg-${nr}-${niveau}|${samen}`))
   /* Zuwächse der Aufgabe: Das Beispiel nimmt einen anderen */

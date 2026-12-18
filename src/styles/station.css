@@ -72,3 +72,6 @@
 /* Aufklappen: startet so hoch wie die verdeckte Kachel, ohne Aus- und Einblenden */
 @keyframes st-auf { from { max-height: 52px; overflow: hidden; } to { max-height: 320px; overflow: hidden; } }
 @media (prefers-reduced-motion: reduce) { .st-aufgabe--aktiv { animation: none; } }
+
+/* Vorschlag des Computers (zum Beispiel Überspringen): ruhig, das Kind entscheidet */
+.st-vorschlag { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; font-size: var(--st-text); font-weight: 600; color: var(--aufg-text-leise); animation: st-rein 0.3s ease-out; }

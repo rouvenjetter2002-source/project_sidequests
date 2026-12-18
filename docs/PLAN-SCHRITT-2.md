@@ -37,7 +37,7 @@ Grundsatz: **Jedes Kind löst alle Aufgaben der Station**, wie bisher. Keine Pr�
 1. **Basis:** Jede Station hat ihre Aufgaben (2 bis 6, je nach Station und Niveau). Alle Kinder starten damit.
 2. **«Sicher» heisst:** richtig im ersten Versuch und ohne Hinweis.
 3. **Überspringen (Vorschlag):** Hat ein Kind zwei Aufgaben desselben Ziels nacheinander sicher gelöst, erscheint ein kleiner Knopf «Das kann ich. Ähnliche Aufgaben überspringen». Ein Klick lässt die übrigen Aufgaben dieses Ziels in der Station wegfallen (die Kacheln klappen zu). Aufgaben zu anderen Zielen bleiben. Bleibt nichts mehr übrig, ist die Station fertig.
-4. **Üben (Vorschlag):** Hat ein Kind bei einer Aufgabe die Lösung gesehen, oder bei zwei Aufgaben desselben Ziels Fehler gemacht, schlägt der Computer vor: «Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?» Knöpfe «Ja, üben» und «Nein, weiter». Bei «Ja» kommt eine Zusatzaufgabe als neue Kachel: gleiches Ziel, gleiches Niveau, andere Zahlen, mit mehr Hilfe (Bild oder Zwischenschritt). Höchstens 2 Zusatzaufgaben pro Ziel und Station.
+4. **Üben (Vorschlag), Stand heute:** Am Ende der Station zeigt der Kasten «Das sitzt noch nicht ganz» den grossen Knopf «Neue Aufgabe üben» (ganze Station mit neuen Zahlen). Geplant, noch nicht gebaut: Hat ein Kind bei einer Aufgabe die Lösung gesehen, oder bei zwei Aufgaben desselben Ziels Fehler gemacht, schlägt der Computer vor: «Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?» Knöpfe «Ja, üben» und «Nein, weiter». Bei «Ja» kommt eine Zusatzaufgabe als neue Kachel: gleiches Ziel, gleiches Niveau, andere Zahlen, mit mehr Hilfe (Bild oder Zwischenschritt). Höchstens 2 Zusatzaufgaben pro Ziel und Station.
 5. **Niveau bleibt fest:** leicht, mittel, schwer wählt das Kind selbst. Der Computer ändert es nie.
 6. **Verdeckte Kacheln:** zeigen die noch kommenden Aufgaben. Überspringen lässt Kacheln zuklappen, Üben fügt eine Kachel hinzu.
 7. **Lehrperson:** sieht pro Kind, welche Aufgaben übersprungen wurden, wo Zusatzaufgaben gemacht wurden und wo ein Ziel noch unsicher ist. Der Stand je Ziel steht in der Datenbank (neue Migration), nicht im Browser. Keine Daten nach aussen.
@@ -45,3 +45,7 @@ Grundsatz: **Jedes Kind löst alle Aufgaben der Station**, wie bisher. Keine Pr�
 
 ## Prüfung (automatisch)
 Test mit 30 Kindern (stark, mittel, schwach): der Überspringen-Vorschlag kommt nur nach zwei sicheren Aufgaben, der Üben-Vorschlag nur bei Schwierigkeiten, höchstens 2 Zusatzaufgaben je Ziel, das Niveau ändert sich nie, keine zwei Kinder haben dieselbe Aufgabe in derselben Station, alle Lösungen werden neu nachgerechnet.
+
+## Baustand
+- Fertig: Überspringen-Knopf (nach zwei sicheren Aufgaben) in allen Regel-Stationen von Schritt 2 ausser c8.
+- Offen: Zusatzaufgaben mitten in der Station, mehr Aufgabentypen und -anzahlen pro Station, Lehrperson-Übersicht, 30-Kinder-Test.

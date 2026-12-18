@@ -23,6 +23,18 @@ const aNr = ref(z('aNr', 0))
 const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.daten.aufgaben.map(() => 'offen' as const)))
 const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map((l, j) => (a.vorgabe?.includes(j) ? l.richtig : '')))))
 const versuch = ref(z('versuch', 0))
+/** Welche Aufgaben waren «sicher» (erster Versuch, kein Hinweis)? Danach darf das Kind ähnliche Aufgaben überspringen. */
+const sicher = ref<boolean[]>(z('sicher', props.daten.aufgaben.map(() => false)))
+/** Ab dieser Aufgabe wurde übersprungen (n = nichts übersprungen) */
+const skipAb = ref(z('skipAb', n))
+const darfUeberspringen = computed(() => !!props.daten.ueberspringbar && rede.value >= 2 && !fertig.value && ausgang.value[aNr.value] === 'offen' && aNr.value >= 2 && sicher.value[aNr.value - 1] && sicher.value[aNr.value - 2] && skipAb.value === n)
+function ueberspringen() {
+  if (!darfUeberspringen.value) return
+  skipAb.value = aNr.value
+  aNr.value = n
+  tipp.value = ''
+  if (!fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', alleRichtig(), hinweiseBenutzt.value) }
+}
 const tipp = ref(z('tipp', ''))
 /** Kein Hinweis steht vorab da: Hinweise erscheinen nur nach dem Klick auf «Hinweis» */
 const startHinweise = (_nr: number) => 0
@@ -48,7 +60,7 @@ const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 /** Stimmt die Eingabe? Terme gelten in jeder gleichwertigen Schreibweise (3n+1 und 1+3n), alles andere muss genau passen */
 const stimmt = (l: RegelLuecke, eingabe: string) => (l.art === 'term' ? termGleich(eingabe, l.richtig) : norm(eingabe) === norm(l.richtig))
 const kannPruefen = computed(() => !fertig.value && werte.value[aNr.value].every((w) => w.trim() !== ''))
-const alleRichtig = () => ausgang.value.every((a) => a === 'richtig')
+const alleRichtig = () => ausgang.value.slice(0, skipAb.value).every((a) => a === 'richtig')
 
 function setzen(j: number, w: string) {
   if (fertig.value || ausgang.value[aNr.value] !== 'offen') return
@@ -98,7 +110,7 @@ function pruefen() {
   const a = aktuell.value
   const ok = a.luecken.every((l, j) => stimmt(l, werte.value[aNr.value][j]))
   falsch.value = a.luecken.map((l, j) => !stimmt(l, werte.value[aNr.value][j]))
-  if (ok) { werte.value[aNr.value] = a.luecken.map((l, j) => (l.art === 'term' ? l.richtig : werte.value[aNr.value][j])); ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
+  if (ok) { werte.value[aNr.value] = a.luecken.map((l, j) => (l.art === 'term' ? l.richtig : werte.value[aNr.value][j])); sicher.value[aNr.value] = versuch.value === 0 && hinweisNr.value === 0; ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
   versuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; zeiten.push(window.setTimeout(() => { wackeln.value = false }, 500)) })
@@ -122,7 +134,7 @@ if (props.start) {
   if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = startHinweise(aNr.value) }
   if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
 }
-standMelden(() => ({ rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
+standMelden(() => ({ sicher: sicher.value, skipAb: skipAb.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
@@ -283,7 +295,7 @@ const dropdownIndex = (i: number, j: number) => {
 
     <template v-if="rede >= 2">
 
-      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
+      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr && i < skipAb" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
         <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
@@ -327,13 +339,17 @@ const dropdownIndex = (i: number, j: number) => {
           <button type="button" class="st-knopf rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
         </div>
+        <p v-if="i === aNr && darfUeberspringen" class="st-vorschlag">
+          <span>Das klappt gut bei dir.</span>
+          <button type="button" class="st-knopf st-knopf--zweit" @click="ueberspringen">Das kann ich. Ähnliche Aufgaben überspringen</button>
+        </p>
         <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
         <p v-if="i === aNr && ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <StationFortschritt :schritte="ausgang" :nr="aNr" :vorher="rede < 2" />
+    <StationFortschritt :schritte="ausgang.slice(0, skipAb)" :nr="aNr" :vorher="rede < 2" />
   </div>
 </template>
 
