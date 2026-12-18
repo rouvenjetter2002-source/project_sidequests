@@ -6,7 +6,7 @@
 /* 1. Rede: reiner Text ohne Kasten. Zeile 1 erklärt, Zeile 2 ist der Auftrag. */
 .st-rede { display: flex; flex-direction: column; gap: 6px; }
 .st-rede p { margin: 0; font-size: var(--st-text); line-height: 1.45; font-weight: 600; color: var(--aufg-text-leise); animation: st-rein 0.4s ease-out; }
-.st-rede .st-spaeter { visibility: hidden; }
+.st-rede .st-spaeter { display: none; }
 .st-rede .st-auftrag { color: var(--aufg-frage-text); font-weight: 700; }
 
 /* 2. Bild: eine ruhige Fläche, immer mittig */

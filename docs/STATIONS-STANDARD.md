@@ -54,3 +54,8 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 - Der Auftrag steht **nur im gelben Kasten** (erste Zeile), nie zusätzlich oben.
 - Beim Start steht **kein** roter Tipp und **kein** lila Hinweis; «zusammen» zeigt keinen Hinweis vorab.
 - Hinweis (lila) und Tipp (rot) stehen unter den Knöpfen und erscheinen nie zugleich.
+
+## Grundgerüst jeder Station (gilt immer)
+- Reihenfolge: Text (Sätze kommen einzeln mit «Weiter») → Bild → gelbe Aufgaben-Kachel → verdeckte Kacheln der noch kommenden Aufgaben.
+- **Kein reservierter Leerraum:** Ein noch nicht gezeigter Satz nimmt keinen Platz weg. Das Bild rutscht einfach nach unten, wie in Schritt 1.
+- Alles gleich bleibt: Aufbau, Abstände, Farben (Auftrag gelb, Hinweis lila, Tipp rot), Kacheln, Knöpfe. Verschieden dürfen sein: Aufgabentypen, Animationen, Anzahl Aufgaben.
