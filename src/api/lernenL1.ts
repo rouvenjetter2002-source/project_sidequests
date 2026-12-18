@@ -207,7 +207,10 @@ export type RegelBild =
   | { art: 'zahlen'; reihen: { name: string; zahlen: (number | null)[] }[] }
 /** Einstieg wie in Schritt 1: ein Satz pro «Weiter», das Bild wächst mit. Figur «fig» wird zur Rechnung (Plättchen, ersetzt das Beispiel). saetze: 1 Figuren, 2 Term, 3 Einsetzen, 4 Ergebnis */
 export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string; saetze: string[] }
-export interface Regel { vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
+/** Einstieg mit einer anderen Beispielreihe (nur Zahlen): pro «Weiter» ein Satz, die Reihe und ihre Sprünge erscheinen nacheinander.
+ *  art «regel»: Sprünge zeigen die Regel. «weiter»: die nächste Zahl kommt dazu. «rueckwaerts»: die erste Zahl wird zurückgerechnet. «vergleich»: zwei Reihen. */
+export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; reihe2?: number[]; e2?: number; saetze: string[] }
+export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
 export interface Schritt {
   id: string
   lernziel: string
@@ -1206,8 +1209,67 @@ function beispielReihe(r: ReturnType<typeof zufall>, nicht: number): { b: number
   return { b: r.int(2, 8), e }
 }
 
-/** Eine der vier Stationen von Schritt 2, Teil 1 */
+/** Stationen von Schritt 2 mit Einstieg: Beispielreihe mit anderen Zahlen als in der Aufgabe (verrät nichts) */
 export function regelStation(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen: number, niveau: NiveauL1): Regel {
+  const reg = regelStationRoh(nr, kind, samen, niveau)
+  if (niveau === 'leicht' || nr === 8) return reg
+  const r = zufall(hash(`${kind}|einstieg-${nr}-${niveau}|${samen}`))
+  /* Zuwächse der Aufgabe: Das Beispiel nimmt einen anderen */
+  const belegt = new Set<number>()
+  if (reg.bild.art === 'plaettchen') belegt.add(reg.bild.k)
+  if (reg.bild.art === 'zahlen') for (const re of reg.bild.reihen) for (let i = 0; i + 1 < re.zahlen.length; i++) { const a = re.zahlen[i]; const b = re.zahlen[i + 1]; if (a !== null && b !== null) belegt.add(b - a) }
+  const e = r.wahl([3, 4, 5, 6, 7].filter((x) => !belegt.has(x)))
+  const b = r.int(2, 9)
+  const reihe = [0, 1, 2, 3].map((i) => b + e * i)
+  const E = 'Plättchen'
+  const liste = (z: number[]) => z.join(', ')
+  const dazu = `${reihe[1]} − ${reihe[0]} = ${e}`
+  const satz1 = `Hier siehst du eine andere Reihe als Zahlen: ${liste(reihe)}. Jede Zahl sagt, wie viele ${E} eine Figur hat.`
+  let einstieg: RegelEinstieg
+  if (nr === 4) {
+    const eY = r.wahl([3, 4, 5, 6, 7].filter((x) => x !== e && !belegt.has(x)))
+    const eX = e
+    const bX = r.int(2, 5)
+    let bY = bX + r.int(3, 7)
+    const rX = [0, 1, 2, 3].map((i) => bX + eX * i)
+    /* Die Reihen sollen nicht bei derselben Zahl enden */
+    if (bY + 3 * eY === rX[3]) bY += 1
+    const rY = [0, 1, 2, 3].map((i) => bY + eY * i)
+    einstieg = { art: 'vergleich', reihe: rX, e: eX, reihe2: rY, e2: eY, saetze: [
+      `Hier siehst du zwei andere Reihen. Reihe X: ${liste(rX)}. Reihe Y: ${liste(rY)}.`,
+      `Bei Reihe X kommen ${eX} dazu, bei Reihe Y kommen ${eY} dazu.`,
+      `Die Reihe mit dem grösseren Zuwachs wächst schneller, auch wenn sie tiefer beginnt. Hier ist es Reihe ${eX > eY ? 'X' : 'Y'}.`,
+    ] }
+  } else if (nr === 5) {
+    einstieg = { art: 'rueckwaerts', reihe, e, saetze: [
+      `In dieser Reihe fehlt die erste Zahl: ?, ${reihe[1]}, ${reihe[2]}, ${reihe[3]}.`,
+      `Von Zahl zu Zahl kommen ${e} dazu: ${reihe[2]} − ${reihe[1]} = ${e}.`,
+      `Rückwärts nimmst du den Zuwachs weg: ${reihe[1]} − ${e} = ${reihe[0]}.`,
+    ] }
+  } else if (nr === 7) {
+    einstieg = { art: 'weiter', reihe, e, saetze: [
+      `Hier siehst du den Anfang einer anderen Reihe: ${liste(reihe.slice(0, 3))}.`,
+      `Von Zahl zu Zahl kommen ${e} dazu: ${dazu}.`,
+      `Die nächste Zahl ist ${reihe[2]} + ${e} = ${reihe[3]}.`,
+    ] }
+  } else if (nr === 6) {
+    einstieg = { art: 'regel', reihe, e, saetze: [
+      satz1,
+      `Die erste Zahl ist ${reihe[0]}. Das ist der Anfang, nicht der Zuwachs.`,
+      `Der Zuwachs ist der Abstand von Zahl zu Zahl: ${dazu}.`,
+    ] }
+  } else {
+    einstieg = { art: 'regel', reihe, e, saetze: [
+      satz1,
+      `Von Zahl zu Zahl wird der Abstand gerechnet: ${dazu}.`,
+      nr === 3 ? `In Worten: Die Reihe beginnt bei ${reihe[0]}. Es kommen immer ${e} dazu.` : `Das ist die Regel: Es kommen immer ${e} dazu.`,
+    ] }
+  }
+  return { ...reg, einstieg }
+}
+
+/** Eine der Stationen von Schritt 2 (ohne Einstieg) */
+function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|regel-${nr}-${niveau}|${samen}`))
   const plaett = niveau !== 'leicht'
   const lobBasis = 'Merke dir: Von Figur zu Figur kommt immer gleich viel dazu.'

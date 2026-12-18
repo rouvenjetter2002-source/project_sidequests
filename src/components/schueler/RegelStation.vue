@@ -68,10 +68,27 @@ function termEingabe(j: number, e: Event) {
 }
 function weiterRede() {
   const v = props.daten.vorfuehrung
+  const ei = props.daten.einstieg
+  if (ei && rede.value < 2 && einstieg.value < ei.saetze.length) { einstieg.value += 1; return }
   if (v && rede.value < 2 && einstieg.value < v.saetze.length - 1) { einstieg.value += 1; return }
   weiterSatz()
 }
 /** Vorführung: nach dem 3. Satz leuchtet die vorgeführte Figur, danach steht die Rechnung da */
+/* Einstieg mit Beispielreihe: Solange Sätze der Beispielreihe dran sind, zeigt das Bild sie statt der Aufgabe */
+const einstiegTexte = computed(() => (rede.value >= 2 ? [props.daten.rede] : [...(props.daten.einstieg?.saetze ?? []), props.daten.rede]))
+const demoAktiv = computed(() => !!props.daten.einstieg && rede.value < 2 && einstieg.value < props.daten.einstieg.saetze.length)
+const demoReihen = computed(() => {
+  const e = props.daten.einstieg
+  if (!e) return []
+  const reihen = [{ zahlen: e.reihe, e: e.e }]
+  if (e.art === 'vergleich' && e.reihe2 && e.e2) reihen.push({ zahlen: e.reihe2, e: e.e2 })
+  return reihen
+})
+const demoArt = computed(() => props.daten.einstieg?.art)
+/** Die gesuchte Zahl steht zuerst als «?» da (rückwärts) und erscheint am Ende */
+const demoLeer = (zi: number) => demoArt.value === 'rueckwaerts' && zi === 0 && einstieg.value < 2
+const demoChipDa = (zi: number) => !(demoArt.value === 'weiter' && zi === 3 && einstieg.value < 2)
+const demoBogenDa = (zi: number) => einstieg.value >= 1 && !(demoArt.value === 'weiter' && zi === 2 && einstieg.value < 2) && !(demoArt.value === 'rueckwaerts' && zi === 0 && einstieg.value < 2)
 const vfSchritt = computed(() => (props.daten.vorfuehrung ? (rede.value >= 2 ? 99 : einstieg.value) : -1))
 function hinweis() {
   if (hinweisNr.value < (aktuell.value?.hinweise.length ?? 0)) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
@@ -209,10 +226,26 @@ const dropdownIndex = (i: number, j: number) => {
   <div class="st rg">
     <div v-if="!daten.vorfuehrung || rede < 2" class="st-rede" aria-live="polite">
       <template v-if="daten.vorfuehrung"><p v-for="(t, k) in daten.vorfuehrung.saetze" v-show="k <= einstieg" :key="k">{{ t }}</p></template>
+      <template v-else-if="daten.einstieg"><p v-for="(t, k) in einstiegTexte" :key="k" :class="{ 'st-spaeter': rede < 2 && k > einstieg }">{{ t }}</p></template>
       <p v-else v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
     <section class="st-bild rg__kasten" :aria-label="daten.bildText">
-      <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
+      <div v-if="demoAktiv" class="rg__reihen rg__demo" aria-hidden="true">
+        <div v-for="(re, ri) in demoReihen" :key="ri" class="rg__reihe rg__reihe--bogen">
+          <span v-if="demoReihen.length > 1" class="rg__reihenname">{{ ri === 0 ? 'X' : 'Y' }}</span>
+          <template v-for="(zahl, zi) in re.zahlen" :key="zi">
+            <span class="rg__chip rg__demochip" :class="{ 'rg__chip--leer': demoLeer(zi), 'rg__rda': demoChipDa(zi) }" :style="{ transitionDelay: `${zi * 0.2}s` }">
+              <small>Figur {{ zi + 1 }}</small>
+              <b>{{ demoLeer(zi) ? '?' : zahl }}</b>
+            </span>
+            <span v-if="zi < re.zahlen.length - 1" class="rg__sprung rg__demosprung" :class="{ 'rg__rda': demoBogenDa(zi) }">
+              <span class="rg__bogenlinie"></span>
+              <span class="rg__bogenfeld"><span class="rg__plus">+</span><b class="rg__demoe">{{ re.e }}</b></span>
+            </span>
+          </template>
+        </div>
+      </div>
+      <HoelzchenReihe v-else-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
       <div v-else-if="bild.art === 'plaettchen'" class="rg__plaett">
       <div class="rg__figuren">
         <div v-for="m in bild.bis" :key="m" class="rg__fig" :class="{ 'rg__fig--blass': vfSchritt >= 2 && daten.vorfuehrung && m !== daten.vorfuehrung.fig }" :style="{ '--i': m - 1 }">
@@ -362,6 +395,9 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__bogenlinie { left: -14px; right: -14px; top: -16px; height: 16px; }
   .rg__sprung .rg__bogenfeld { top: -48px; padding: 0 2px; }
   .rg__plus { display: none; }
+  .rg__demo .rg__reihe--bogen { flex-wrap: wrap; }
+  .rg__demo .rg__reihenname { flex: 0 0 100%; min-width: 0; text-align: center; margin-bottom: 54px; }
+  .rg__demo .rg__reihe--bogen { padding-top: 0; }
   .rg__bogenzahl { width: 26px; height: 28px; font-size: 16px; }
   .rg__reihenname { min-width: 100%; text-align: center; }
 }
@@ -371,6 +407,11 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__rechnung { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 10px; min-height: 44px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
 .rg__rterm, .rg__rpfeil, .rg__rteile, .rg__rgleich { opacity: 0; transition: opacity 0.5s; }
 .rg__rda { opacity: 1; }
+.rg__demochip, .rg__demosprung { opacity: 0; transition: opacity 0.5s; }
+.rg__demochip.rg__rda, .rg__demosprung.rg__rda { opacity: 1; }
+.rg__demosprung .rg__plus { display: inline; }
+.rg__demoe { font-size: 18px; color: var(--aufg-gold-text); }
+.rg__demo .rg__reihe { min-height: 90px; }
 @media (max-width: 600px) { .rg__rechnung { font-size: 20px; gap: 6px; } }
 .rg__rpfeil { color: var(--aufg-text-leise); }
 .rg__rz { color: var(--aufg-antwort-a-1); }
