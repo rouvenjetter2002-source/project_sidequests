@@ -1,0 +1,37 @@
+# Schritt 3 «Die Regel als Term schreiben» (d1 bis d6): Plan zur Freigabe
+
+Entwurf. Noch nichts gebaut. Gleiches Vorgehen wie Schritt 2 (Grundgerüst, Einstieg mit Beispielreihe, Pools ab 12, Mitmachen, kein Überspringen).
+
+## Stand heute (gemessen)
+| Station | Pool leicht / mittel / schwer | Aufgaben leicht / mittel / schwer | Arten |
+|---|---|---|---|
+| d1 Die Rechnung für eine Figur | 6 / 79 / 193 | 3 / 4 / 4 | Auswahl, Zahl |
+| d2 Dieselbe Rechnung, andere Figuren | 9 / 60 / 223 | 3 / 3 / 4 | Auswahl, Zahl, offen |
+| d3 Der Buchstabe n | **3** / 60 / 60 | 2 / 3 / 4 | Auswahl, Zahl, Term |
+| d4 Term prüfen | 6 / 40 / 116 | 3 / 3 / 4 | Auswahl, Zahl |
+| d5 Wer hat den richtigen Term? | 14 / 96 / 96 | 2 / 3 / 4 | Auswahl, Term, offen |
+| d6 Dein eigener Term | **3** / 60 / 113 | 3 / 4 / 5 | Auswahl, Zahl, Term, offen |
+
+Lücken: Pool unter 12 bei leicht (d1, d2, d3, d4, d6), wenig Abwechslung (fast nur Eintippen oder Auswahl), kein Einstieg mit Beispielreihe, keine Theoriefragen, kein Antippen/Ziehen.
+
+## Kleine Ziele
+- Z1 Eine Figur als Rechnung schreiben (Zuwachs ⋅ Nummer + Startstück)
+- Z2 Dieselbe Rechnung für andere Figuren
+- Z3 Der Buchstabe n steht für die Figurnummer
+- Z4 Einen Term prüfen (Zahl einsetzen, mit dem Bild vergleichen)
+- Z5 Fehler in einem Term finden
+- Z6 Einen eigenen Term aus einer Reihe schreiben
+
+## Vorschlag pro Station (neu in Fettschrift)
+- **d1:** Einstieg mit Beispielreihe (mittel/schwer). **Karten ziehen** («3 ⋅ 4 + 1» aus Zahlen und Zeichen bauen), **Theoriefrage** «Welche Zahl wird mit der Figurnummer malgenommen?». Ziel 4 / 5 / 5 Aufgaben.
+- **d2:** **Tabelle ausfüllen** (Figur 2, 5, 8), **Plättchen antippen**, Begründen in schwer. Ziel 4 / 4 / 5.
+- **d3:** Einstieg «Warum ein Buchstabe?». **Satzstück antippen** («n heisst: die ___ der Figur»), Term mit n eintippen, **Theoriefrage** zu n. Ziel 3 / 4 / 5.
+- **d4:** **Zwei Figuren vergleichen** (stimmt der Term für Figur 3 und 6?), Fehler im Einsetzen suchen, eigene Worte in schwer. Ziel 3 / 4 / 5.
+- **d5:** **Fehlertyp wählen** (Zuwachs und Startstück vertauscht, Malzeichen fehlt), Term verbessern. Ziel 3 / 4 / 5.
+- **d6:** Reihe aus Zahlen → Term, **zwei Reihen, ein Term passt**, eigene Reihe erfinden (schwer). Ziel 4 / 5 / 5.
+
+## Zusätzlich
+- Alle Pools mindestens 12 je Niveau (leicht: Figurnummern und Formen variieren, dazu mehr Formen/Zahlen); Pool-Test auch für d1 bis d6.
+- Terme immer ohne Malzeichen bei Buchstaben («2n», «3n+1»).
+- Hinweis-Regeln und `hinweise.test.ts`, 30-Kinder-Test, Browser-Check Computer und Handy.
+- Reihenfolge beim Bauen: d1 + d2, dann d3 + d4, dann d5 + d6, je Prüfseite und Bericht.
