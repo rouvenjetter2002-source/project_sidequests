@@ -7,8 +7,6 @@ import type { Bauen } from '../../api/lernenL1'
 import { hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
-import StationBeispiel from './StationBeispiel.vue'
-import StationKopfzeile from './StationKopfzeile.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
 const props = defineProps<{ daten: Bauen; start?: StandDaten }>()
@@ -165,8 +163,6 @@ defineExpose({ richtigEinsetzen })
         <HoelzchenRaster :form="daten.form" :m="daten.n + 1" :gelegt="gelegt" :gesperrt="legen !== 'offen'" :falsch="gelegtFalsch" @setzen="setzen" />
       </div>
       <p v-if="legen === 'offen'" class="bn__hilfe">Tippe auf einen Platz oder streiche darüber, um Hölzchen zu legen. Streiche über Hölzchen, um sie wegzunehmen.</p>
-      <StationKopfzeile v-if="daten.fuehrung && legen === 'offen'" :fuehrung="daten.fuehrung" />
-      <StationBeispiel v-if="daten.beispiel && legen === 'offen'" :text="daten.beispiel" />
       <div v-if="legen === 'offen'" class="st-knoepfe">
         <button type="button" class="st-knopf" :disabled="anzahlGelegt === 0" @click="pruefenLegen">Prüfen</button>
         <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>

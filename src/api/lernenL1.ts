@@ -205,7 +205,9 @@ export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
   | { art: 'plaettchen'; s: number; k: number; bis: number; anzahl: boolean }
   | { art: 'zahlen'; reihen: { name: string; zahlen: (number | null)[] }[] }
-export interface Regel { bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
+/** Einstiegs-Animation: Figur «fig» der Reihe im Bild wird Schritt für Schritt zur Rechnung (Plättchen, ersetzt das Beispiel) */
+export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string }
+export interface Regel { vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
 export interface Schritt {
   id: string
   lernziel: string
@@ -2031,6 +2033,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Aus ${termText(eB, sB)} wird für Figur 2 die Rechnung ${eB} ⋅ 2 + ${sB}. Das Ergebnis ist ${eB * 2 + sB}.`
     return {
+      vorfuehrung: { fig: 2, z, s0, term: T },
       bild: bildKlein,
       bildText,
       rede: `Hier siehst du eine Reihe aus ${E}. Der Term ${T} gehört dazu. Du setzt für n eine Figurnummer ein.`,
@@ -2067,6 +2070,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und n = 1 ist das Ergebnis ${eB} ⋅ 1 + ${sB} = ${eB + sB}.`
     return {
+      vorfuehrung: { fig: 2, z, s0, term: T },
       bild: bildKlein,
       bildText,
       rede: `Hier siehst du Figur 1 bis Figur 3. Prüfe: Der Term ${T} gibt die gleichen Zahlen wie das Bild.`,

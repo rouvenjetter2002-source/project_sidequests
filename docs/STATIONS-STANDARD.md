@@ -30,18 +30,15 @@ Sie nutzen Tokens und gehören in den `<style scoped>` der Station.
 3. Am Computer und Handy ansehen (auch Fehlerfall und gesperrter «Prüfen»-Knopf).
 
 ## Führung der Lehrperson (Stufen mittel und schwer)
-Jede geführte Aufgabe trägt oben eine **Kopfzeile** (`StationKopfzeile.vue`, Klassen `st-kopfzeile`, `st-fortschritt`, `st-pille`):
-«Aufgabe 2 von 3» mit Punkten (erledigt grün, jetzt gelb) und rechts ein Schildchen **«Mit Hilfe»** (lila) oder **«Allein»** (grün).
-Es gibt **kein gelbes Etikett** mehr («Ich zeige es dir» und so weiter sind abgeschafft; ein Test prüft das).
-- **zeigen** (`fuehrung: 'zeigen'`): ein **Beispiel** mit anderen Zahlen (`beispiel`) oder ein schon ausgefüllter Teil (`vorgabe`).
-- **zusammen** (`'zusammen'`): Hinweis 1 steht schon da und zählt nicht als benutzter Hinweis.
-- **allein** (`'allein'`): keine Hilfe vorab.
+Es gibt **keine Beschriftungen** zur Führung: kein gelbes Etikett, keine Kopfzeile «Aufgabe 1 von 3», kein Schildchen «Mit Hilfe», keinen Kasten «Beispiel mit anderen Zahlen» (alles abgeschafft; ein Test prüft das).
+Die Führung ist **sichtbar, aber nie beschriftet**:
+- **Einstiegs-Animation** (`Regel.vorfuehrung`, `RegelVorfuehrung.vue`): Unter dem Bild wird eine Figur der Reihe Schritt für Schritt zur Rechnung (Startstück, Gruppen, Figurnummer, Term). Jeder Schritt hat einen kurzen Satz. Sie ersetzt das frühere Beispiel und nutzt die Zahlen der Reihe im Bild. Die vorgeführte Figur wird in den Aufgaben nicht abgefragt.
+- Das Bild baut sich gestaffelt auf (Figur für Figur, Plättchen für Plättchen).
+- Danach «Weiter», dann nur der gelbe Aufgaben-Kasten.
+- **zusammen** (`fuehrung: 'zusammen'`): Hinweis 1 steht schon da (lila) und zählt nicht als benutzter Hinweis. **zeigen**: die Animation. **allein**: nichts vorab.
 Mittel: erste Aufgabe «zeigen», zweite «zusammen», Rest allein. Schwer: gleich «allein».
 Eigene Worte (`frei`): Das Kind schreibt einen Satz, sieht den Mustersatz und sagt «Ähnlich» oder «Anders». Es gibt keine Note, die Aufgabe zählt als erledigt.
-
-## Beispiel
-Ein Beispiel steht **über** der Aufgabe in einer eigenen Zone (`StationBeispiel.vue`, `st-beispiel`): grau und gestrichelt, Beschriftung «Beispiel mit anderen Zahlen · zum Anschauen».
-Es sieht nie wie die Aufgabe aus, damit klar ist: Hier tippe ich nichts. Es zeigt den Weg mit anderen Zahlen.
+*Noch offen:* Stationen mit anderem Bild (Hölzchen, Zahlenreihen, Bauen, Zuwachs) haben noch keine eigene Animation. Ihr altes Beispiel wird nicht mehr angezeigt, bis die Animation gebaut ist.
 
 ## Rückmeldungen: immer nur ein Kasten
 - **Hinweis** (freiwillig, nach «Hinweis»): lila (`st-meldung--hinweis`, Beschriftung «Hinweis» kommt automatisch). Steht **unter** den Knöpfen.

@@ -4,8 +4,6 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Zuwachs } from '../../api/lernenL1'
 import PlaettchenFigur from './PlaettchenFigur.vue'
-import StationBeispiel from './StationBeispiel.vue'
-import StationKopfzeile from './StationKopfzeile.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 
 const props = defineProps<{ daten: Zuwachs; start?: StandDaten }>()
@@ -143,8 +141,6 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
     <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
-      <StationKopfzeile v-if="daten.fuehrung && tippen === 'offen'" :fuehrung="daten.fuehrung" />
-      <StationBeispiel v-if="daten.beispiel && tippen === 'offen'" :text="daten.beispiel" />
       <div v-if="tippen === 'offen'" class="st-knoepfe">
         <button type="button" class="st-knopf" :disabled="getippt.length === 0" @click="pruefenTippen">Prüfen</button>
         <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>

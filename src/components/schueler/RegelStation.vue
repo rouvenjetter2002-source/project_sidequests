@@ -6,8 +6,7 @@ import type { Regel, RegelLuecke } from '../../api/lernenL1'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import HoelzchenReihe from './HoelzchenReihe.vue'
-import StationBeispiel from './StationBeispiel.vue'
-import StationKopfzeile from './StationKopfzeile.vue'
+import RegelVorfuehrung from './RegelVorfuehrung.vue'
 import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
@@ -203,7 +202,7 @@ const dropdownIndex = (i: number, j: number) => {
     <section class="st-bild rg__kasten" :aria-label="daten.bildText">
       <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
       <div v-else-if="bild.art === 'plaettchen'" class="rg__figuren">
-        <div v-for="m in bild.bis" :key="m" class="rg__fig">
+        <div v-for="m in bild.bis" :key="m" class="rg__fig" :style="{ '--i': m - 1 }">
           <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
           <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" klein />
         </div>
@@ -227,15 +226,13 @@ const dropdownIndex = (i: number, j: number) => {
         </div>
       </div>
     </section>
+    <RegelVorfuehrung v-if="daten.vorfuehrung && rede < 2" :v="daten.vorfuehrung" />
     <div v-if="rede < 2" class="st-knoepfe"><button type="button" class="st-knopf" @click="rede = 2">Weiter</button></div>
 
     <template v-if="rede >= 2">
       <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
-      <template v-for="(a, i) in daten.aufgaben" :key="i">
-      <StationBeispiel v-if="a.beispiel && i === aNr && !fertig && ausgang[i] === 'offen'" v-show="i <= aNr" :text="a.beispiel" />
-      <section v-show="i <= aNr" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
-        <StationKopfzeile v-if="a.fuehrung && i === aNr && !fertig" :fuehrung="a.fuehrung" :nr="aNr + 1" :von="daten.aufgaben.length" />
+      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
@@ -282,7 +279,6 @@ const dropdownIndex = (i: number, j: number) => {
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
         <p v-if="ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
-      </template>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
   </div>
@@ -292,7 +288,7 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__kasten { display: grid; place-items: center; min-height: var(--st-bild-hoehe); }
 .rg__kasten > * { width: 100%; }
 .rg__figuren { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
-.rg__fig { flex: 1 1 0; max-width: 200px; min-width: 0; }
+.rg__fig { animation: rg-fig 0.6s ease-out backwards; animation-delay: calc(var(--i, 0) * 0.5s); flex: 1 1 0; max-width: 200px; min-width: 0; }
 .rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
 .rg__reihen { display: grid; gap: 14px; }
 .rg__reihe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
@@ -349,4 +345,6 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__reihenname { min-width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .rg__chip--neu b, .rg__slot--voll, .rg__slot--falsch { animation: none; } }
+@keyframes rg-fig { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .rg__fig { animation: none; } }
 </style>

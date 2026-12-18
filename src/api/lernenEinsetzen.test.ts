@@ -33,6 +33,21 @@ describe('Schritt 4: Zahlen einsetzen (e1 bis e5)', () => {
     }
   })
 
+  it('Einstiegs-Animation (e1, e2): Zahlen stimmen mit der Reihe im Bild überein', () => {
+    for (const niveau of niveaus) for (const nr of [1, 2] as const) for (let k = 0; k < 100; k++) {
+      const d = einsetzenStation(nr, `kind${k % 6}`, 1 + k * 13, niveau)
+      const t = reihe(d); const v = d.vorfuehrung!
+      expect(v).toBeTruthy()
+      expect([v.z, v.s0]).toEqual([t.z, t.s0])
+      expect(v.term).toBe(`${t.z}n+${t.s0}`)
+      expect(v.fig).toBeGreaterThanOrEqual(1)
+      expect(v.fig).toBeLessThanOrEqual(3)
+      /* Die vorgeführte Figur wird in den Aufgaben nicht abgefragt */
+      const abgefragt = d.aufgaben.flatMap((a) => (a.teile[0].match(/n = (\d+)/) ?? []).slice(1).map(Number))
+      expect(abgefragt).not.toContain(v.fig)
+    }
+  })
+
   it('Alle Rechnungen nachgerechnet', () => {
     for (const niveau of niveaus) for (let k = 0; k < 150; k++) {
       const kind = `kind${k % 6}`, s = 1 + k * 41

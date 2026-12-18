@@ -45,6 +45,7 @@ function klick(pt: Punkt) {
     <g :transform="extra?.length ? `translate(0 ${GAP})` : ''">
       <circle
         v-for="pt in punkte" :key="pt.i" :cx="pt.x" :cy="pt.y" :r="D / 2" class="pf__p" :class="[`pf__p--${einfarbig && pt.art === 'fest' ? 'gruppe' : pt.art}`, { 'pf__p--tipp': tippbar, 'pf__p--ein': ein, 'pf__p--weg': istGetippt(pt.i), 'pf__p--mark': !!markiert?.includes(pt.i), 'pf__p--loes': !!loesung?.includes(pt.i), 'pf__p--falsch': !!falsch?.includes(pt.i) }]"
+        :style="ein ? { animationDelay: `${(pt.i % Math.max(p.k, 1)) * 70}ms` } : undefined"
         @click="klick(pt)"
       />
     </g>
@@ -54,7 +55,7 @@ function klick(pt: Punkt) {
 <style scoped>
 .pf { width: 100%; height: auto; display: block; margin: 0 auto; }
 .pf__p { stroke: var(--aufg-gold-rand); stroke-width: 1.5; transition: fill 0.5s, opacity 0.4s, r 0.4s; }
-.pf__p--ein { animation: pf-ein 0.5s ease-out; }
+.pf__p--ein { animation: pf-ein 0.5s ease-out backwards; }
 @keyframes pf-ein { from { opacity: 0; } }
 .pf__p--fest { fill: var(--aufg-hinter, #5a6577); fill-opacity: 0.9; }
 .pf__p--gruppe { fill: var(--aufg-antwort-a-1); fill-opacity: 0.9; }
