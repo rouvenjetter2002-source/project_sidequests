@@ -1148,12 +1148,12 @@ export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?:
 
 /** Lektion 1 in jedem Niveau: Bisher gibt es nur Schritt 1 mit den neuen Stationen. Alles andere kommt Schritt für Schritt dazu. */
 export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _platz?: number, _klasse?: string, seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds)]
+  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds), ...(niveau === 'leicht' ? [] : [einsetzenSchritt(kind, niveau, seeds)])]
 }
 
 /** Nur die neuen Stationen (Vorschau im Lehrer-Hub) */
 export function vorschauSchritt1(kind: string, niveau: NiveauL1 = 'leicht', seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, { ...regelSchritt(kind, niveau, seeds), id: 'vorschau-2', titel: 'Vorschau: Schritt 2' }, { ...termSchritt(kind, niveau, seeds), id: 'vorschau-3', titel: 'Vorschau: Schritt 3' }]
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, { ...regelSchritt(kind, niveau, seeds), id: 'vorschau-2', titel: 'Vorschau: Schritt 2' }, { ...termSchritt(kind, niveau, seeds), id: 'vorschau-3', titel: 'Vorschau: Schritt 3' }, ...(niveau === 'leicht' ? [] : [{ ...einsetzenSchritt(kind, niveau, seeds), id: 'vorschau-4', titel: 'Vorschau: Schritt 4' }])]
 }
 
 /* ===================== Schritt 2: Die Regel beschreiben (Stationen c1 bis c4) ===================== */
@@ -1989,6 +1989,241 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     auftrag: 'Finde den Term für diese Reihe.',
     aufgaben,
     lob: `Gut gemacht. Du kannst aus einer Reihe den Term ${leicht ? '' : 'schreiben und damit jede Figur berechnen'}.`.replace(' .', '.'),
+  }
+}
+
+/* ===================== Schritt 4: Zahlen einsetzen (Stationen e1 bis e5, nur mittel und schwer) ===================== */
+/** Eine der fünf Stationen von Schritt 4. Der Term steht immer da; das Kind setzt Zahlen für n ein. */
+export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: NiveauL1): Regel {
+  const r = zufall(hash(`${kind}|einsetzen-${nr}-${niveau}|${samen}`))
+  const d = termDaten(r, niveau)
+  const { z, s0 } = d
+  const E = d.einheit
+  const A = d.A
+  const T = termText(z, s0)
+  const schwer = niveau === 'schwer'
+  const zahl = (richtig: number): RegelLuecke => ({ art: 'zahl', richtig: String(richtig) })
+  const sB = r.wahl([1, 2, 3, 4].filter((x) => x !== s0))
+  const eB = r.wahl([2, 3, 4, 5, 6].filter((x) => x !== z))
+  const bildKlein = d.bild(3, false)
+  const bildText = `Figur 1 bis Figur 3 aus ${E}`
+
+  if (nr === 1) {
+    /* Aus n wird eine Zahl: erst die Rechnung, dann das Ergebnis */
+    const m = r.int(4, 6)
+    const m2 = schwer ? r.int(7, 9) : r.int(7, 8)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: [`Für Figur ${m} wird aus n die Zahl ${m}. Aus ${T} wird `, ` ⋅ ${m} + `, '.'],
+      luecken: [zahl(z), zahl(s0)],
+      tipp: 'Das n wird durch die Figurnummer ersetzt. Der Rest bleibt stehen.',
+      hinweise: ['Welche Zahl steht im Term vor dem n?', 'Ersetze nur das n. Die anderen Zahlen bleiben.'],
+    }, {
+      teile: [`Das Ergebnis: ${z} ⋅ ${m} + ${s0} = `, ` ${E}.`],
+      luecken: [zahl(A(m))],
+      tipp: 'Rechne zuerst die Mal-Aufgabe.',
+      hinweise: ['Was rechnest du zuerst: Mal oder Plus?', 'Rechne zuerst die Mal-Aufgabe. Zähle dann das Startstück dazu.'],
+    }, {
+      teile: [`Setze n = ${m2} ein. Figur ${m2} hat `, ` ${E}.`],
+      luecken: [zahl(A(m2))],
+      tipp: `Rechne ${z} ⋅ ${m2} + ${s0}.`,
+      hinweise: ['Ersetze n durch die Figurnummer.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }]
+    fuehre(aufgaben, niveau)
+    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Aus ${termText(eB, sB)} wird für Figur 2 die Rechnung ${eB} ⋅ 2 + ${sB}. Das Ergebnis ist ${eB * 2 + sB}.`
+    return {
+      bild: bildKlein,
+      bildText,
+      rede: `Hier siehst du eine Reihe aus ${E}. Der Term ${T} gehört dazu. Du setzt für n eine Figurnummer ein.`,
+      auftrag: 'Setze Zahlen für n ein.',
+      aufgaben,
+      lob: 'Merke dir: Für n setzt du die Figurnummer ein. Dann rechnest du Mal vor Plus.',
+    }
+  }
+
+  if (nr === 2) {
+    /* Probe am Bild, dann n = 0 */
+    const p = schwer ? r.int(9, 12) : r.int(6, 8)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: ['Setze n = 1 ein. Das Ergebnis ist ', `. Zähle im Bild bei Figur 1 nach: Es sind ebenso viele ${E}.`],
+      luecken: [zahl(A(1))],
+      tipp: `Rechne ${z} ⋅ 1 + ${s0}.`,
+      hinweise: ['Ersetze n durch 1.', 'Ein Mal 1 ändert die Zahl nicht.'],
+    }, {
+      teile: ['Setze n = 3 ein. Das Ergebnis ist ', `. Zähle im Bild bei Figur 3 nach.`],
+      luecken: [zahl(A(3))],
+      tipp: `Rechne ${z} ⋅ 3 + ${s0}.`,
+      hinweise: ['Ersetze n durch 3.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }, {
+      teile: [`Setze n = ${p} ein. Figur ${p} hat `, ` ${E}. Das Bild zeigt sie nicht.`],
+      luecken: [zahl(A(p))],
+      tipp: `Rechne ${z} ⋅ ${p} + ${s0}.`,
+      hinweise: ['Der Term gilt auch für Figuren, die du nicht siehst.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }, {
+      teile: ['Setzt du n = 0 ein, kommt ', ' heraus.'],
+      luecken: [zahl(s0)],
+      tipp: 'Null mal eine Zahl ergibt null.',
+      hinweise: ['Wie viel ist 0 mal eine Zahl?', 'Es bleibt nur ein Teil des Terms übrig.'],
+    }]
+    fuehre(aufgaben, niveau)
+    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und n = 1 ist das Ergebnis ${eB} ⋅ 1 + ${sB} = ${eB + sB}.`
+    return {
+      bild: bildKlein,
+      bildText,
+      rede: `Hier siehst du Figur 1 bis Figur 3. Prüfe: Der Term ${T} gibt die gleichen Zahlen wie das Bild.`,
+      auftrag: 'Setze ein und vergleiche mit dem Bild.',
+      aufgaben,
+      lob: 'Merke dir: Ein Term gibt für jede Figurnummer die richtige Zahl.',
+    }
+  }
+
+  if (nr === 3) {
+    /* Weit entfernte Figur ohne Zeichnen */
+    const m = schwer ? r.int(40, 60) : r.int(20, 30)
+    const m2 = schwer ? r.int(70, 99) : r.int(31, 45)
+    const k = schwer ? r.int(12, 20) : r.int(5, 9)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: [`Figur ${m}: ${z} ⋅ `, ` + ${s0} = `, '.'],
+      luecken: [zahl(m), zahl(A(m))],
+      tipp: 'Für n setzt du die Figurnummer ein.',
+      hinweise: ['Das n steht für die Figurnummer.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }, {
+      teile: [`Figur ${m2} hat `, ` ${E}.`],
+      luecken: [zahl(A(m2))],
+      tipp: `Rechne ${z} ⋅ ${m2} + ${s0}.`,
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }, {
+      teile: [`Wie viele ${E} hat Figur ${k + 1} mehr als Figur ${k}? Es sind `, '.'],
+      luecken: [zahl(z)],
+      tipp: `Rechne beide Figuren aus: ${z} ⋅ ${k} + ${s0} und ${z} ⋅ ${k + 1} + ${s0}.`,
+      hinweise: ['Rechne beide Figuren aus und vergleiche.', 'Was kommt von einer Figur zur nächsten dazu?'],
+    }]
+    if (schwer) {
+      aufgaben.push({
+        teile: [`Figur ${k} hat ${A(k)} ${E}. Figur ${2 * k} hat `, ` ${E}.`],
+        luecken: [zahl(A(2 * k))],
+        tipp: `Rechne ${z} ⋅ ${2 * k} + ${s0}.`,
+        hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      }, {
+        teile: [`Hat Figur ${2 * k} doppelt so viele ${E} wie Figur ${k}? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['Ja, genau doppelt so viele.', 'Nein, etwas weniger als doppelt so viele.', 'Nein, etwas mehr als doppelt so viele.', 'Das kann man nicht wissen.']), richtig: 'Nein, etwas weniger als doppelt so viele.' }],
+        tipp: `Vergleiche mit 2 ⋅ ${A(k)}.`,
+        hinweise: ['Rechne, was doppelt so viele wie bei der kleineren Figur wären.', 'Vergleiche diese Zahl mit dem Ergebnis der grösseren Figur.'],
+      })
+    }
+    fuehre(aufgaben, niveau)
+    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und Figur 10 rechnest du ${eB} ⋅ 10 + ${sB} = ${eB * 10 + sB}.`
+    return {
+      bild: { art: 'zahlen', reihen: [{ name: '', zahlen: [1, 2, 3, 4].map(A) }] },
+      bildText: 'Eine Zahlenreihe ohne Bild',
+      rede: `Hier siehst du die ersten Zahlen der Reihe. Der Term ${T} gehört dazu. Du brauchst keine Zeichnung.`,
+      auftrag: 'Rechne weit entfernte Figuren mit dem Term.',
+      aufgaben,
+      lob: 'Merke dir: Mit dem Term findest du jede Figur in einer Rechnung.',
+    }
+  }
+
+  if (nr === 4) {
+    /* Rückwärts: Welche Figur hat diese Zahl? */
+    const k = schwer ? r.int(14, 25) : r.int(5, 9)
+    const k2 = schwer ? r.int(26, 40) : r.int(10, 14)
+    const k3 = schwer ? r.int(41, 60) : r.int(3, 4)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: [`Eine Figur hat ${A(k)} ${E}. Ohne das Startstück ${s0} sind es `, ` ${E}.`],
+      luecken: [zahl(A(k) - s0)],
+      tipp: 'Das Startstück gehört nicht zum Teil mit n.',
+      hinweise: ['Welcher Teil des Terms enthält das n?', 'Ziehe das Startstück von der Zahl ab.'],
+    }, {
+      teile: [`Diese Zahl ist n mal ${z}. Darum ist n = `, '.'],
+      luecken: [zahl(k)],
+      tipp: `Welche Zahl mal ${z} ergibt ${A(k) - s0}?`,
+      hinweise: ['Das ist eine Geteilt-Aufgabe.', 'Teile durch den Zuwachs.'],
+    }, {
+      teile: [`Welche Figur hat ${A(k2)} ${E}? Figur `, '.'],
+      luecken: [zahl(k2)],
+      tipp: 'Zuerst das Startstück abziehen, dann durch den Zuwachs teilen.',
+      hinweise: ['Wie bist du bei der Aufgabe davor vorgegangen?', 'Ziehe das Startstück ab und teile dann durch den Zuwachs.'],
+    }, {
+      teile: [`Probe: ${z} ⋅ ${k2} + ${s0} = `, '.'],
+      luecken: [zahl(A(k2))],
+      tipp: 'Das Ergebnis muss zur Zahl in der Frage davor passen.',
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }]
+    if (schwer) aufgaben.push({
+      teile: [`Welche Figur hat ${A(k3)} ${E}? Figur `, '.'],
+      luecken: [zahl(k3)],
+      tipp: 'Zuerst das Startstück abziehen, dann durch den Zuwachs teilen.',
+      hinweise: ['Wie bist du bei den Aufgaben davor vorgegangen?', 'Ziehe das Startstück ab und teile dann durch den Zuwachs.'],
+    })
+    fuehre(aufgaben, niveau)
+    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} hat eine Figur ${eB * 5 + sB}. Ohne Startstück sind es ${eB * 5 + sB} − ${sB} = ${eB * 5}. Das sind 5 mal ${eB}, also Figur 5.`
+    return {
+      bild: { art: 'zahlen', reihen: [{ name: '', zahlen: [1, 2, 3, 4].map(A) }] },
+      bildText: 'Eine Zahlenreihe ohne Bild',
+      rede: `Der Term ${T} gehört zu dieser Reihe. Jetzt ist die Zahl gegeben und du suchst die Figurnummer.`,
+      auftrag: 'Finde die Figur zur Zahl.',
+      aufgaben,
+      lob: 'Merke dir: Zuerst das Startstück abziehen, dann durch den Zuwachs teilen.',
+    }
+  }
+
+  /* nr === 5: Wer hat richtig eingesetzt? */
+  const m = r.int(5, 9)
+  const m2 = r.int(10, 14)
+  const falsch = [
+    { rechnung: `${z} + ${m} + ${s0} = ${z + m + s0}`, fehler: `Das n wurde nicht mit dem Zuwachs ${z} malgenommen.` },
+    { rechnung: `${z} ⋅ (${m} + ${s0}) = ${z * (m + s0)}`, fehler: `Das Startstück ${s0} wurde nicht zuletzt dazugezählt.` },
+    { rechnung: `${m} ⋅ ${s0} + ${z} = ${m * s0 + z}`, fehler: `Zuwachs ${z} und Startstück ${s0} wurden vertauscht.` },
+    { rechnung: `${z} ⋅ ${m} = ${z * m}`, fehler: `Das Startstück ${s0} fehlt.` },
+    { rechnung: `${z + s0} ⋅ ${m} = ${(z + s0) * m}`, fehler: 'Zuwachs und Startstück wurden zusammengezählt und malgenommen.' },
+  ].filter((x) => Number(x.rechnung.split('= ')[1]) !== A(m))
+  const richtigR = `${z} ⋅ ${m} + ${s0} = ${A(m)}`
+  const gewaehlt = r.mischen(falsch).slice(0, 3)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Wer hat für Figur ${m} richtig eingesetzt? `, ''],
+    luecken: [{ art: 'wahl', optionen: r.mischen([richtigR, ...gewaehlt.map((x) => x.rechnung)]), richtig: richtigR }],
+    tipp: 'Für n steht die Figurnummer. Dann rechnest du Mal vor Plus.',
+    hinweise: ['Welche Zahl ersetzt das n?', 'Der Zuwachs wird mit der Figurnummer malgenommen. Das Startstück kommt am Ende dazu.'],
+  }, {
+    teile: [`Was ist bei ${gewaehlt[0].rechnung} falsch? `, ''],
+    luecken: [{ art: 'wahl', optionen: r.mischen([gewaehlt[0].fehler, ...r.mischen(falsch.filter((x) => x !== gewaehlt[0]).map((x) => x.fehler)).slice(0, 3)]), richtig: gewaehlt[0].fehler }],
+    tipp: `Vergleiche mit dem Term ${T}.`,
+    hinweise: ['Vergleiche Zahl für Zahl mit dem Term.', 'Achte auf das Zeichen zwischen den Zahlen.'],
+  }, {
+    teile: [`Rechne selbst richtig: Für Figur ${m2} ist ${z} ⋅ ${m2} + ${s0} = `, '.'],
+    luecken: [zahl(A(m2))],
+    tipp: 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.',
+    hinweise: ['Was rechnest du zuerst: Mal oder Plus?', 'Rechne zuerst die Mal-Aufgabe. Zähle dann das Startstück dazu.'],
+  }]
+  if (schwer) aufgaben.push({
+    teile: [''],
+    luecken: [],
+    tipp: '',
+    hinweise: ['Was bedeutet das n im Term?'],
+    frei: {
+      aufgabe: `Erkläre mit eigenen Worten, wie man in ${T} eine Zahl einsetzt.`,
+      muster: 'Man ersetzt das n durch die Figurnummer. Dann rechnet man zuerst Mal und zählt danach das Startstück dazu.',
+      vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du das Ersetzen von n und die Reihenfolge beim Rechnen nennst.',
+    },
+  })
+  fuehre(aufgaben, niveau)
+  if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und Figur 3 stimmt ${eB} ⋅ 3 + ${sB} = ${eB * 3 + sB}. Bei ${eB} + 3 + ${sB} fehlt das Malnehmen.`
+  return {
+    bild: bildKlein,
+    bildText,
+    rede: `Vier Kinder haben in ${T} eine Zahl eingesetzt. Nur ein Kind hat richtig gerechnet.`,
+    auftrag: 'Finde die richtige Rechnung und den Fehler.',
+    aufgaben,
+    lob: 'Merke dir: Setze die Figurnummer für n ein. Rechne Mal vor Plus.',
+  }
+}
+
+const ZUSAMMEN_4 = ['Für n setzt du die Figurnummer ein.', 'Dann rechnest du zuerst Mal und danach Plus.']
+/** Schritt 4: Zahlen einsetzen (nur mittel und schwer) */
+export function einsetzenSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schritt {
+  const titel = ['Von n zur Zahl', 'Einsetzen und prüfen', 'Weit entfernte Figuren', 'Rückwärts: Welche Figur?', 'Wer hat richtig eingesetzt?']
+  return {
+    id: 'schritt-4', lernziel: 'tv-2-4', titel: 'Zahlen einsetzen', zusammenfassung: ZUSAMMEN_4,
+    stationen: ([1, 2, 3, 4, 5] as const).map((n) => ({ id: `e${n}`, titel: titel[n - 1], lernziel: 'tv-2-4', regel: einsetzenStation(n, kind, seeds[`e${n}`] ?? 1, niveau) })),
   }
 }
 
