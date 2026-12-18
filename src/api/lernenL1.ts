@@ -3,6 +3,7 @@
    Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
 import type { Aufgabe, AufgabeTeil } from './types'
+import { termGleich } from './termPruefen'
 import { hoelzchenErklaerung } from './vorlagen'
 import { figurWort, hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 import { hash, streifenAnzahl, zufall, type Streifen } from './plaettchen'
@@ -176,7 +177,7 @@ export interface AbschlussLeicht {
 }
 /* ---------- Schritt 2: Die Regel beschreiben ---------- */
 /** wahl = Auswahlfeld, zahl = eintippen, karte = eine Karte aus dem Kartenstapel der Aufgabe hineinziehen */
-export interface RegelLuecke { art: 'wahl' | 'zahl' | 'karte'; optionen?: string[]; richtig: string }
+export interface RegelLuecke { art: 'wahl' | 'zahl' | 'karte' | 'term'; optionen?: string[]; richtig: string }
 /** Ein Satz mit Lücken: «teile» umschliessen die Lücken (eine Lücke weniger als Teile) */
 export interface RegelAufgabe {
   teile: string[]
@@ -1147,12 +1148,12 @@ export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?:
 
 /** Lektion 1 in jedem Niveau: Bisher gibt es nur Schritt 1 mit den neuen Stationen. Alles andere kommt Schritt für Schritt dazu. */
 export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _platz?: number, _klasse?: string, seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds)]
+  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds)]
 }
 
 /** Nur die neuen Stationen (Vorschau im Lehrer-Hub) */
 export function vorschauSchritt1(kind: string, niveau: NiveauL1 = 'leicht', seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, { ...regelSchritt(kind, niveau, seeds), id: 'vorschau-2', titel: 'Vorschau: Schritt 2' }]
+  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, { ...regelSchritt(kind, niveau, seeds), id: 'vorschau-2', titel: 'Vorschau: Schritt 2' }, { ...termSchritt(kind, niveau, seeds), id: 'vorschau-3', titel: 'Vorschau: Schritt 3' }]
 }
 
 /* ===================== Schritt 2: Die Regel beschreiben (Stationen c1 bis c4) ===================== */
@@ -1671,6 +1672,333 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
     auftrag: 'Zeige, was du über Regeln gelernt hast.',
     aufgaben,
     lob: 'Gut gemacht. Du kannst die Regel einer Reihe finden, prüfen und anwenden.',
+  }
+}
+
+/* ===================== Schritt 3: Die Regel als Term schreiben (Stationen d1 bis d6) ===================== */
+/** Reihe für den Term: leicht Hölzchen mit Startstück 1 oder 2 (Quadrate, Dreiecke, Zickzack), sonst Plättchen */
+function termDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten & { s0: number } {
+  if (niveau === 'leicht') {
+    const form = r.wahl<HoelzchenForm>(['quadrate', 'dreiecke', 'zickzack'])
+    const z = hoelzchenZuwachs(form)
+    return { einheit: 'Hölzchen', bild: (bis, anzahl) => ({ art: 'hoelzchen', form, bis, anzahl }), A: (x) => hoelzchenAnzahl(form, x), z, s: 0, s0: hoelzchenAnzahl(form, 1) - z }
+  }
+  const d = reiteDaten(r, niveau)
+  return { ...d, s0: d.s }
+}
+const termText = (z: number, s0: number) => `${z}n+${s0}`
+
+/** Eine der sechs Stationen von Schritt 3 */
+export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, niveau: NiveauL1): Regel {
+  const r = zufall(hash(`${kind}|term-${nr}-${niveau}|${samen}`))
+  const d = termDaten(r, niveau)
+  const { z, s0 } = d
+  const E = d.einheit
+  const A = d.A
+  const T = termText(z, s0)
+  const leicht = niveau === 'leicht'
+  const schwer = niveau === 'schwer'
+  const zahl = (richtig: number): RegelLuecke => ({ art: 'zahl', richtig: String(richtig) })
+  /** Leicht: Auswahl, sonst eintippen */
+  const wahlOderZahl = (richtig: number, falsche: number[]): RegelLuecke => (leicht ? { art: 'wahl', optionen: vierZahlen(r, richtig, falsche), richtig: String(richtig) } : zahl(richtig))
+  /** Beispiel mit anderen Zahlen: Startstück sB, Zuwachs eB (beide verschieden von den echten) */
+  const sB = r.wahl([1, 2, 3, 4].filter((x) => x !== s0))
+  const eB = r.wahl([2, 3, 4, 5, 6].filter((x) => x !== z))
+  const falscheTerme = (): { term: string; fehler: string }[] => {
+    const l = [
+      { term: `${z}n`, fehler: 'Das Startstück fehlt.' },
+      { term: `${s0}n+${z}`, fehler: 'Zuwachs und Startstück sind vertauscht.' },
+      { term: `n+${z}`, fehler: 'Die Figurnummer wird nicht mit dem Zuwachs malgenommen.' },
+      { term: `${z}n+${s0 + 1}`, fehler: 'Das Startstück ist falsch.' },
+      { term: `${z + s0}n`, fehler: 'Zuwachs und Startstück werden zusammengezählt und malgenommen.' },
+    ]
+    return l.filter((x) => !termGleich(x.term, T))
+  }
+
+  if (nr === 1) {
+    /* Eine Figur als Rechnung: Startstück + Figurnummer mal Zuwachs */
+    const m = leicht ? r.int(3, 4) : niveau === 'mittel' ? r.int(5, 6) : r.int(7, 9)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: ['Vor Figur 1 steht die Zahl ', '. Das ist das Startstück.'],
+      luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1, s0 - 1])],
+      tipp: 'Gehe von Figur 1 einen Schritt zurück.',
+      hinweise: ['Wie viel kommt von Figur zu Figur dazu?', 'Ziehe den Zuwachs von der Zahl bei Figur 1 ab.'],
+    }, {
+      teile: [`Für Figur ${m} rechnest du: `, ` + ${m} ⋅ `, '.'],
+      luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1]), wahlOderZahl(z, [s0, A(1), z + 1])],
+      tipp: 'Zuerst steht das Startstück. Der Zuwachs kommt bei jeder Figur dazu.',
+      hinweise: ['Was liegt in jeder Figur gleich da, und was kommt Figur für Figur dazu?', 'Die Figurnummer sagt, wie oft der Zuwachs dazukommt.'],
+    }, {
+      teile: [`Das Ergebnis: ${s0} + ${m} ⋅ ${z} = `, ` ${E}.`],
+      luecken: [zahl(A(m))],
+      tipp: 'Rechne zuerst die Mal-Aufgabe.',
+      hinweise: ['Was rechnest du zuerst: Mal oder Plus?', 'Rechne zuerst die Mal-Aufgabe. Zähle dann das Startstück dazu.'],
+    }]
+    if (!leicht) {
+      const m2 = schwer ? r.int(12, 15) : r.int(10, 11)
+      aufgaben.push({
+        teile: [`Figur ${m2} hat `, ` ${E}.`],
+        luecken: [zahl(A(m2))],
+        tipp: `Rechne ${s0} + ${m2} ⋅ ${z}.`,
+        hinweise: [`Wie oft kommt der Zuwachs dazu, bis du bei Figur ${m2} bist?`, 'Rechne zuerst die Mal-Aufgabe und zähle dann das Startstück dazu.'],
+      })
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Figur 1 hat ${sB + eB}, der Zuwachs ist ${eB}. Vor Figur 1 steht ${sB + eB} − ${eB} = ${sB}. Das ist das Startstück.`
+    }
+    return {
+      bild: d.bild(leicht ? 4 : 3, true),
+      bildText: `Figur 1 bis Figur ${leicht ? 4 : 3} aus ${E}`,
+      rede: `Hier siehst du eine Reihe aus ${E}. Jede Figur hat ein Startstück und den Zuwachs.`,
+      auftrag: 'Schreibe eine Figur als Rechnung.',
+      aufgaben,
+      lob: 'Merke dir: Startstück plus Figurnummer mal Zuwachs.',
+    }
+  }
+
+  if (nr === 2) {
+    /* Dieselbe Rechnung für andere Figuren: nur die Figurnummer ändert sich */
+    const p1 = schwer ? r.int(6, 8) : 2
+    const p2 = schwer ? r.int(11, 15) : r.int(5, 7)
+    const aufgaben: RegelAufgabe[] = [{
+      teile: [`Figur ${p1}: `, ` + ${p1} ⋅ `, ' = ', '.'],
+      luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1]), wahlOderZahl(z, [s0, A(1), z + 1]), zahl(A(p1))],
+      tipp: 'Die Rechnung ist wie bei der Figur davor. Nur die Figurnummer ist neu.',
+      hinweise: ['Welche Zahlen bleiben in jeder Figur gleich?', 'Das Startstück und der Zuwachs bleiben gleich.'],
+    }, {
+      teile: [`Figur ${p2}: ${s0} + ${p2} ⋅ ${z} = `, '.'],
+      luecken: [zahl(A(p2))],
+      tipp: 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.',
+      hinweise: ['Wie rechnest du bei dieser Figur?', 'Rechne zuerst Mal, dann Plus.'],
+    }, {
+      teile: ['Von Rechnung zu Rechnung ändert sich nur ', '.'],
+      luecken: [{ art: 'wahl', optionen: r.mischen(['die Figurnummer', 'der Zuwachs', 'das Startstück', 'jede Zahl']), richtig: 'die Figurnummer' }],
+      tipp: 'Vergleiche die Rechnungen von Figur 2 und Figur 5.',
+      hinweise: ['Welche Zahlen stehen in allen Rechnungen gleich da?'],
+    }]
+    if (!leicht) {
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Figur 2: ${sB} + 2 ⋅ ${eB} = ${sB + 2 * eB}.`
+      else {
+        aufgaben.push({
+          teile: [''],
+          luecken: [],
+          tipp: '',
+          hinweise: ['Welche Zahlen bleiben gleich, welche ändert sich?'],
+          frei: {
+            aufgabe: 'Erkläre mit eigenen Worten, was in den Rechnungen gleich bleibt und was sich ändert.',
+            muster: `Das Startstück ${s0} und der Zuwachs ${z} bleiben gleich. Nur die Figurnummer ändert sich.`,
+            vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du beides nennst: was gleich bleibt und was sich ändert.',
+          },
+        })
+      }
+    }
+    return {
+      bild: d.bild(3, true),
+      bildText: `Figur 1 bis Figur 3 aus ${E}`,
+      rede: `Hier siehst du die ersten Figuren. Die Rechnung für eine Figur kennst du schon: Startstück plus Figurnummer mal Zuwachs.`,
+      auftrag: 'Rechne für andere Figuren.',
+      aufgaben,
+      lob: 'Merke dir: In jeder Rechnung ändert sich nur die Figurnummer.',
+    }
+  }
+
+  if (nr === 3) {
+    /* Der Buchstabe n: aus der Rechnung wird ein Term */
+    const optT = r.mischen([T, ...r.mischen(falscheTerme()).slice(0, 3).map((x) => x.term)])
+    const aufgaben: RegelAufgabe[] = [{
+      teile: ['Das Startstück ist ', ' und der Zuwachs ist ', '. Bei Figur n rechnest du: Startstück plus n mal Zuwachs.'],
+      luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1]), wahlOderZahl(z, [s0, A(1), z + 1])],
+      tipp: 'Das n steht für die Figurnummer. Sonst bleibt die Rechnung gleich.',
+      hinweise: ['Welche Zahlen bleiben bei jeder Figur gleich?', 'Das Startstück und der Zuwachs bleiben bei jeder Figur gleich.'],
+    }, {
+      teile: ['Der Term heisst ', '.'],
+      luecken: [leicht ? { art: 'wahl', optionen: optT, richtig: T } : { art: 'term', richtig: T }],
+      tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}. Wie schreibst du n, den Zuwachs und das Startstück nacheinander?`,
+      hinweise: ['Wie hast du bei Figur 4 gerechnet? Schreibe n statt 4.', 'Bei Buchstaben lässt man das Malzeichen weg.', `Der erste Teil heisst ${z}n.`],
+    }]
+    if (!leicht) {
+      const mT = r.int(8, 10)
+      aufgaben.push({
+        teile: [`Mit dem Term ${T} hat Figur ${mT} genau `, ` ${E}.`],
+        luecken: [zahl(A(mT))],
+        tipp: `Setze n = ${mT} ein: ${z} ⋅ ${mT} + ${s0}.`,
+        hinweise: ['Setze für n die Figurnummer ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+      })
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Bei Figur n kommt n mal der Zuwachs zum Startstück dazu. Der Term heisst ${termText(eB, sB)}.`
+      else {
+        aufgaben.push({
+          teile: [''],
+          luecken: [],
+          tipp: '',
+          hinweise: ['Wofür steht das n?'],
+          frei: {
+            aufgabe: 'Erkläre mit eigenen Worten, was das n im Term bedeutet.',
+            muster: 'Das n ist die Nummer der Figur. Für Figur 5 setzt man für n die Zahl 5 ein.',
+            vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du die Figurnummer nennst.',
+          },
+        })
+      }
+    }
+    return {
+      bild: d.bild(3, false),
+      bildText: `Figur 1 bis Figur 3 aus ${E}`,
+      rede: 'Das n steht für eine beliebige Figurnummer. Bei Figur 4 ist n gleich 4. So wird aus der Rechnung ein Term.',
+      auftrag: 'Schreibe den Term für die Reihe.',
+      aufgaben,
+      lob: `Merke dir: Der Term ${T} gilt für jede Figur. Man schreibt ihn ohne Malzeichen.`,
+    }
+  }
+
+  if (nr === 4) {
+    /* Term prüfen: Zahl für n einsetzen */
+    const p1 = r.int(2, 3)
+    const mia = `${z}n`
+    const aufgaben: RegelAufgabe[] = [{
+      teile: [`Setze n = ${p1} in ${T} ein. Das Ergebnis ist `, ` ${E}.`],
+      luecken: [wahlOderZahl(A(p1), [z * p1, z + s0 + p1, A(p1) + z, A(p1) - 1])],
+      tipp: `Rechne ${z} ⋅ ${p1} und zähle dann ${s0} dazu.`,
+      hinweise: ['Ersetze das n durch die Zahl.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    }, {
+      teile: [`Mia schreibt den Term ${mia}. Für n = ${p1} gibt das `, ` ${E}.`],
+      luecken: [wahlOderZahl(z * p1, [A(p1), z + p1, z * p1 + 1, z * p1 - 1])],
+      tipp: `Rechne ${z} ⋅ ${p1}.`,
+      hinweise: ['Setze auch bei Mias Term die Zahl für n ein.'],
+    }, {
+      teile: [`Figur ${p1} hat aber ${A(p1)} ${E}. Mia hat vergessen: `, '.'],
+      luecken: [{ art: 'wahl', optionen: r.mischen(['das Startstück', 'den Zuwachs', 'die Figurnummer', 'das Malzeichen']), richtig: 'das Startstück' }],
+      tipp: 'Vergleiche Mias Ergebnis mit der Zahl der Figur. Wie gross ist der Unterschied?',
+      hinweise: ['Was fehlt in Mias Term, damit das Ergebnis stimmt?'],
+    }]
+    if (!leicht) {
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Term ${termText(eB, sB)}, n = 2: ${eB} ⋅ 2 + ${sB} = ${2 * eB + sB}.`
+      if (schwer) {
+        const q = r.int(7, 9)
+        aufgaben.push({
+          teile: [`${A(q)} ${E} hat Figur `, '.'],
+          luecken: [zahl(q)],
+          tipp: `Welche Zahl musst du für n in ${T} einsetzen, damit ${A(q)} herauskommt?`,
+          hinweise: ['Welche Zahl musst du für n einsetzen?', 'Ziehe zuerst das Startstück ab. Teile dann durch den Zuwachs.', `Ziehe ${s0} ab.`],
+        })
+      }
+    }
+    return {
+      bild: d.bild(3, true),
+      bildText: `Figur 1 bis Figur 3 aus ${E}`,
+      rede: `Hier siehst du die Reihe mit dem Term ${T}. Du prüfst, ob ein Term zur Reihe passt.`,
+      auftrag: 'Setze Zahlen in den Term ein und vergleiche mit dem Bild.',
+      aufgaben,
+      lob: 'Merke dir: Ein Term stimmt, wenn er für jede Figur die richtige Zahl gibt. Ein Vergleich mit dem Bild zeigt es.',
+    }
+  }
+
+  if (nr === 5) {
+    /* Fehler finden: welcher Term stimmt, und was ist an einem falschen Term falsch? */
+    const falsche = r.mischen(falscheTerme())
+    const wrong = falsche[0]
+    const optT = r.mischen([T, ...falsche.slice(0, 3).map((x) => x.term)])
+    const fehlerTexte = r.mischen([...new Set([wrong.fehler, ...falscheTerme().map((x) => x.fehler)])]).slice(0, 4)
+    if (!fehlerTexte.includes(wrong.fehler)) fehlerTexte[0] = wrong.fehler
+    const aufgaben: RegelAufgabe[] = [{
+      teile: ['Der richtige Term ist ', '.'],
+      luecken: [{ art: 'wahl', optionen: optT, richtig: T }],
+      tipp: 'Setze für n die Zahl 1 ein. Welche Zahl hat Figur 1?',
+      hinweise: ['Prüfe jeden Term an einer Figur, die du siehst.', 'Setze n = 1 oder n = 2 ein und vergleiche mit dem Bild.'],
+    }, {
+      teile: [`Der Term ${wrong.term} ist falsch. Was ist falsch? `, ''],
+      luecken: [{ art: 'wahl', optionen: r.mischen([...new Set(fehlerTexte)]), richtig: wrong.fehler }],
+      tipp: `Setze n = 1 in ${wrong.term} ein. Figur 1 hat ${A(1)} ${E}.`,
+      hinweise: ['Was ist anders als in der Rechnung für Figur 4?'],
+    }]
+    if (!leicht) {
+      aufgaben.push({
+        teile: ['Der richtige Term für die Reihe heisst ', '.'],
+        luecken: [{ art: 'term', richtig: T }],
+        tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}.`,
+        hinweise: ['Rechne bei Figur n: Startstück plus n mal Zuwachs.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
+      })
+      fuehre(aufgaben, niveau)
+      if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Der Term ${eB}n ist falsch. Für n = 1 gibt er ${eB}, aber Figur 1 hat ${sB + eB}.`
+      else aufgaben.push({
+        teile: [''],
+        luecken: [],
+        tipp: '',
+        hinweise: ['Setze in den falschen Term eine Zahl ein und vergleiche mit der Reihe.'],
+        frei: {
+          aufgabe: `Erkläre mit eigenen Worten, woran man sieht, dass der Term ${wrong.term} nicht passt.`,
+          muster: `Für n = 1 gibt ${wrong.term} nicht ${A(1)}. Aber Figur 1 hat ${A(1)} ${E}.`,
+          vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du eine Zahl eingesetzt und mit der Reihe verglichen hast.',
+        },
+      })
+    }
+    return {
+      bild: d.bild(3, true),
+      bildText: `Figur 1 bis Figur 3 aus ${E}`,
+      rede: 'Vier Kinder haben einen Term für diese Reihe geschrieben. Nur einer stimmt.',
+      auftrag: 'Finde den richtigen Term und den Fehler.',
+      aufgaben,
+      lob: 'Merke dir: Setze eine Zahl ein. Stimmt das Ergebnis nicht mit der Reihe, ist der Term falsch.',
+    }
+  }
+
+  /* nr === 6: Dein eigener Term, aus einer Reihe aus Zahlen */
+  const reihe = [1, 2, 3, 4].map(A)
+  const m = leicht ? 6 : schwer ? r.int(20, 25) : r.int(10, 12)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: ['Der Zuwachs ist ', '.'],
+    luecken: [wahlOderZahl(z, [A(1), s0, z + 1, z - 1])],
+    tipp: 'Rechne: eine Zahl minus die Zahl davor.',
+    hinweise: ['Nimm zwei Zahlen, die nebeneinander stehen.'],
+  }, {
+    teile: ['Das Startstück ist ', '.'],
+    luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1, s0 - 1])],
+    tipp: 'Gehe von Figur 1 einen Schritt zurück.',
+    hinweise: ['Ziehe den Zuwachs von der ersten Zahl ab.'],
+  }, {
+    teile: ['Der Term heisst ', '.'],
+    luecken: [leicht ? { art: 'wahl', optionen: r.mischen([T, ...r.mischen(falscheTerme()).slice(0, 3).map((x) => x.term)]), richtig: T } : { art: 'term', richtig: T }],
+    tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}.`,
+    hinweise: ['Schreibe: Zuwachs mal n, plus Startstück.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
+  }]
+  if (!leicht) {
+    aufgaben.push({
+      teile: [`Mit deinem Term hat Figur ${m} genau `, ` ${E}.`],
+      luecken: [zahl(A(m))],
+      tipp: `Setze n = ${m} in ${T} ein.`,
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst die Mal-Aufgabe, dann das Startstück dazu.'],
+    })
+    fuehre(aufgaben, niveau)
+    if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: ${sB + eB}, ${sB + 2 * eB}, ${sB + 3 * eB}. Der Zuwachs ist ${eB}, denn ${sB + 2 * eB} − ${sB + eB} = ${eB}.`
+    else aufgaben.push({
+      teile: [''],
+      luecken: [],
+      tipp: '',
+      hinweise: ['Was hast du zuerst gesucht, was danach?'],
+      frei: {
+        aufgabe: 'Schreibe in eigenen Worten, wie du den Term gefunden hast.',
+        muster: `Ich habe den Zuwachs ${z} und das Startstück ${s0} gesucht. Der Term heisst ${T}.`,
+        vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du den Zuwachs und das Startstück nennst.',
+      },
+    })
+  }
+  return {
+    bild: { art: 'zahlen', reihen: [{ name: '', zahlen: reihe }] },
+    bildText: 'Eine Zahlenreihe ohne Bild',
+    rede: `Hier siehst du eine Reihe nur als Zahlen. Die Zahlen sind die ${E} von Figur 1, 2, 3 und 4.`,
+    auftrag: 'Finde den Term für diese Reihe.',
+    aufgaben,
+    lob: `Gut gemacht. Du kannst aus einer Reihe den Term ${leicht ? '' : 'schreiben und damit jede Figur berechnen'}.`.replace(' .', '.'),
+  }
+}
+
+const ZUSAMMEN_3 = ['Der Term sagt, wie viele du bei Figur n hast.', 'Er heisst Zuwachs mal n plus Startstück, zum Beispiel 3n+1.']
+/** Schritt 3: Die Regel als Term schreiben */
+export function termSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schritt {
+  const titel = ['Die Rechnung für eine Figur', 'Dieselbe Rechnung, andere Figuren', 'Der Buchstabe n', 'Term prüfen', 'Wer hat den richtigen Term?', 'Dein eigener Term']
+  return {
+    id: 'schritt-3', lernziel: 'tv-3-2', titel: 'Die Regel als Term schreiben', zusammenfassung: ZUSAMMEN_3,
+    stationen: ([1, 2, 3, 4, 5, 6] as const).map((n) => ({ id: `d${n}`, titel: titel[n - 1], lernziel: 'tv-3-2', regel: termStation(n, kind, seeds[`d${n}`] ?? 1, niveau) })),
   }
 }
 

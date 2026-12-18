@@ -2,7 +2,8 @@
 /* Schritt 2, Stationen «Die Regel beschreiben»: Sätze mit Lücken (Auswahl oder Zahl) zu einer Reihe.
    Zwei Versuche pro Satz: 1. Fehler = Tipp (ohne Lösung), 2. Fehler = Lösung. */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { Regel } from '../../api/lernenL1'
+import type { Regel, RegelLuecke } from '../../api/lernenL1'
+import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import LueckenDropdown from './LueckenDropdown.vue'
@@ -39,6 +40,8 @@ const fertig = computed(() => aNr.value >= n)
 const bogenAktiv = computed(() => rede.value >= 2 && !fertig.value && !!props.daten.aufgaben[aNr.value]?.bogen && ausgang.value[aNr.value] === 'offen')
 const aktuell = computed(() => props.daten.aufgaben[aNr.value])
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
+/** Stimmt die Eingabe? Terme gelten in jeder gleichwertigen Schreibweise (3n+1 und 1+3n), alles andere muss genau passen */
+const stimmt = (l: RegelLuecke, eingabe: string) => (l.art === 'term' ? termGleich(eingabe, l.richtig) : norm(eingabe) === norm(l.richtig))
 const kannPruefen = computed(() => !fertig.value && werte.value[aNr.value].every((w) => w.trim() !== ''))
 const alleRichtig = () => ausgang.value.every((a) => a === 'richtig')
 
@@ -53,15 +56,20 @@ function zahlEingabe(j: number, e: Event) {
   el.value = el.value.replace(/[^0-9.,]/g, '').slice(0, 4)
   setzen(j, el.value)
 }
+function termEingabe(j: number, e: Event) {
+  const el = e.target as HTMLInputElement
+  el.value = el.value.replace(/[^0-9nN+\-−*⋅·()\s]/g, '').slice(0, 14)
+  setzen(j, el.value)
+}
 function hinweis() {
   if (hinweisNr.value < (aktuell.value?.hinweise.length ?? 0)) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
 }
 function pruefen() {
   if (!kannPruefen.value) return
   const a = aktuell.value
-  const ok = a.luecken.every((l, j) => norm(werte.value[aNr.value][j]) === norm(l.richtig))
-  falsch.value = a.luecken.map((l, j) => norm(werte.value[aNr.value][j]) !== norm(l.richtig))
-  if (ok) { ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
+  const ok = a.luecken.every((l, j) => stimmt(l, werte.value[aNr.value][j]))
+  falsch.value = a.luecken.map((l, j) => !stimmt(l, werte.value[aNr.value][j]))
+  if (ok) { werte.value[aNr.value] = a.luecken.map((l, j) => (l.art === 'term' ? l.richtig : werte.value[aNr.value][j])); ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
   versuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; zeiten.push(window.setTimeout(() => { wackeln.value = false }, 500)) })
@@ -251,6 +259,7 @@ const dropdownIndex = (i: number, j: number) => {
             <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig && !a.vorgabe?.includes(j)">
               <button v-if="a.luecken[j].art === 'karte'" type="button" class="rg__slot" :class="{ 'rg__slot--voll': wertText(i, j) !== '', 'rg__slot--ziel': ziel === j, 'rg__slot--falsch': wackeln }" :data-slot="j" :aria-label="wertText(i, j) ? `Lücke ${j + 1}: ${wertText(i, j)}. Zum Entfernen antippen.` : `Lücke ${j + 1}, leer`" @click="karteZurueck(j)">{{ wertText(i, j) }}</button>
               <LueckenDropdown v-else-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'st-wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
+              <input v-else-if="a.luecken[j].art === 'term'" class="st-eingabe rg__zahl st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. 2n+5" :aria-label="`Lücke ${j + 1}: Term`" :value="wertText(i, j)" @input="termEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
               <input v-else class="st-eingabe rg__zahl" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Lücke ${j + 1}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
             </template>
             <b v-else class="st-fest">{{ wertText(i, j) }}</b>
