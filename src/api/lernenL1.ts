@@ -1875,7 +1875,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
 
   if (nr === 1) {
     /* Eine Figur als Rechnung: Startstück + Zuwachs ⋅ Figurnummer */
-    const m = leicht ? r.int(3, 4) : niveau === 'mittel' ? r.int(5, 6) : r.int(7, 9)
+    const m = leicht ? r.int(3, 5) : niveau === 'mittel' ? r.int(5, 6) : r.int(7, 9)
     const aufgaben: RegelAufgabe[] = [{
       teile: ['Vor Figur 1 steht die Zahl ', '. Das ist das Startstück.'],
       luecken: [wahlOderZahl(s0, [z, A(1), s0 + 1, s0 - 1])],
@@ -1892,6 +1892,27 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       tipp: 'Punkt vor Strich: Zuerst kommt die Rechnung mit ⋅, dann die mit +.',
       hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Punkt vor Strich: Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
     }]
+    {
+      /* Rechnung aus Karten bauen (bei gleichem Startstück und Zuwachs: eintippen, damit jede Karte eindeutig ist) */
+      const q = r.int(2, 6)
+      const eindeutig = s0 !== z
+      aufgaben.push({
+        teile: [`Figur ${q}: `, ` + ${q} ⋅ `, '.'],
+        luecken: eindeutig ? [{ art: 'karte', richtig: String(s0) }, { art: 'karte', richtig: String(z) }] : [zahl(s0), zahl(z)],
+        ...(eindeutig ? { karten: r.mischen(Array.from(new Set([s0, z, q, A(1), s0 + z].map(String)))) } : {}),
+        tipp: 'Das Startstück steht allein. Der Zuwachs wird mit der Figurnummer verbunden.',
+        hinweise: ['Welche Zahl liegt in jeder Figur gleich da?', 'Welche Zahl kommt bei jeder neuen Figur dazu?'],
+      })
+    }
+    if (schwer) {
+      const rechnungMit = 'dem Zuwachs'
+      aufgaben.push({
+        teile: ['Die Figurnummer wird mit ⋅ verbunden mit ', '.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen([rechnungMit, 'dem Startstück', 'dem Ergebnis', 'der Figur davor']), richtig: rechnungMit }],
+        tipp: 'Die Figurnummer sagt, wie oft etwas dazukommt.',
+        hinweise: ['Was kommt bei jeder neuen Figur dazu?'],
+      })
+    }
     if (!leicht) {
       const m2 = schwer ? r.int(12, 15) : r.int(10, 11)
       aufgaben.push({
@@ -1915,7 +1936,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
 
   if (nr === 2) {
     /* Dieselbe Rechnung für andere Figuren: nur die Figurnummer ändert sich */
-    const p1 = schwer ? r.int(6, 8) : 2
+    const p1 = schwer ? r.int(6, 8) : r.int(2, 3)
     const p2 = schwer ? r.int(11, 15) : r.int(5, 7)
     const aufgaben: RegelAufgabe[] = [{
       teile: [`Figur ${p1}: `, ` + ${p1} ⋅ `, ' = ', '.'],
@@ -1933,6 +1954,35 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       tipp: 'Vergleiche die Rechnungen von Figur 2 und Figur 5.',
       hinweise: ['Welche Zahlen stehen in allen Rechnungen gleich da?'],
     }]
+    {
+      /* Tabelle: drei Figuren nacheinander ausrechnen */
+      const ps = schwer ? [r.int(3, 4), r.int(7, 9), r.int(12, 15)] : [2, r.int(4, 5), r.int(6, 8)]
+      aufgaben.push({
+        teile: [`Figur ${ps[0]}: `, `. Figur ${ps[1]}: `, `. Figur ${ps[2]}: `, '.'],
+        luecken: ps.map((x) => zahl(A(x))),
+        tipp: `Rechne jede Figur mit ${s0} + Figurnummer ⋅ ${z}.`,
+        hinweise: ['Welche Rechnung gilt für jede Figur?', 'Setze nacheinander die Figurnummern ein.'],
+      })
+    }
+    if (!leicht) {
+      const pq = r.int(3, 9)
+      const wert = (x: number) => x
+      const richtigR = `${s0} + ${pq} ⋅ ${z}`
+      const kand = [
+        { t: `${z} + ${pq} ⋅ ${s0}`, w: z + pq * s0 },
+        { t: `${pq} + ${s0} ⋅ ${z}`, w: pq + s0 * z },
+        { t: `${s0} ⋅ ${pq} + ${z}`, w: s0 * pq + z },
+        { t: `${s0} + ${pq + 1} ⋅ ${z}`, w: s0 + (pq + 1) * z },
+        { t: `${s0 + 1} + ${pq} ⋅ ${z}`, w: s0 + 1 + pq * z },
+        { t: `${s0} + ${pq} ⋅ ${z + 1}`, w: s0 + pq * (z + 1) },
+      ].filter((k, i, l) => k.t !== richtigR && wert(k.w) !== s0 + pq * z && l.findIndex((o) => o.t === k.t) === i)
+      aufgaben.push({
+        teile: [`Welche Rechnung gehört zu Figur ${pq}? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen([richtigR, ...kand.slice(0, 3).map((k) => k.t)]), richtig: richtigR }],
+        tipp: 'Das Startstück steht allein. Die Figurnummer wird mit dem Zuwachs verbunden.',
+        hinweise: ['Welche Zahl steht in jeder Figur gleich da?', 'Welche Zahl wird mit der Figurnummer verbunden?'],
+      })
+    }
     if (!leicht) {
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Figur 2: ${sB} + 2 ⋅ ${eB} = ${sB + 2 * eB}.`

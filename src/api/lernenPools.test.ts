@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { regelStation } from './lernenL1'
+import { regelStation, termStation } from './lernenL1'
 
 describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
   it('Pool-Grösse (Ausgabe)', () => {
@@ -14,5 +14,18 @@ describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
     }
     console.log(zeilen.join('\n'))
     expect(zeilen.filter((z) => Number(z.split(': ')[1]) < 12)).toEqual([])
+  })
+
+  it('Schritt 3: d1 und d2 haben in jedem Niveau mindestens 12 verschiedene Aufgaben', () => {
+    const zu: string[] = []
+    for (const nr of [1, 2] as const) for (const n of ['leicht', 'mittel', 'schwer'] as const) {
+      const set = new Set<string>()
+      for (let k = 0; k < 600; k++) {
+        const d = termStation(nr, `kind${k}`, 1 + k * 37, n)
+        set.add(JSON.stringify([d.rede, d.aufgaben.map((a) => [a.teile, a.luecken.map((l) => l.richtig)])]))
+      }
+      if (set.size < 12) zu.push(`d${nr} ${n}: ${set.size}`)
+    }
+    expect(zu).toEqual([])
   })
 })

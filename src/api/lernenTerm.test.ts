@@ -65,14 +65,22 @@ describe('Schritt 3: Die Regel als Term (d1 bis d6)', () => {
       const m = Number(/Figur (\d+) rechnest/.exec(d1.aufgaben[1].teile[0])![1])
       expect(Number(d1.aufgaben[2].luecken[0].richtig)).toBe(s0 + m * z)
       if (niveau !== 'leicht') {
-        const m2 = Number(/^Figur (\d+) hat /.exec(d1.aufgaben[3].teile[0])![1])
-        expect(Number(d1.aufgaben[3].luecken[0].richtig)).toBe(s0 + m2 * z)
+        const gross = d1.aufgaben.find((a) => /^Figur \d+ hat $/.test(a.teile[0]))!
+        const m2 = Number(/^Figur (\d+) hat /.exec(gross.teile[0])![1])
+        expect(Number(gross.luecken[0].richtig)).toBe(s0 + m2 * z)
       }
+      const bau = d1.aufgaben.find((a) => / \+ \d+ ⋅ $/.test(a.teile[1] ?? '') && /^Figur \d: $/.test(a.teile[0]))!
+      expect(bau.luecken.map((l) => Number(l.richtig))).toEqual([s0, z])
+      for (const l of bau.luecken) if (l.art === 'karte') expect(bau.karten).toContain(l.richtig)
+      if (bau.luecken[0].art === 'karte') expect(bau.karten!.length).toBeGreaterThan(2)
       const d2 = termStation(2, kind, s, niveau)
       const p1 = Number(/^Figur (\d+): /.exec(d2.aufgaben[0].teile[0])![1])
       expect(d2.aufgaben[0].luecken.map((l) => Number(l.richtig))).toEqual([wertAus(d2, 1) - (wertAus(d2, 2) - wertAus(d2, 1)), wertAus(d2, 2) - wertAus(d2, 1), wertAus(d2, p1)])
       const p2 = Number(/^Figur (\d+): /.exec(d2.aufgaben[1].teile[0])![1])
       expect(Number(d2.aufgaben[1].luecken[0].richtig)).toBe(wertAus(d2, p2))
+      const tab = d2.aufgaben.find((a) => a.luecken.length === 3 && /^Figur \d+: $/.test(a.teile[0]) && /^\. Figur/.test(a.teile[1]))!
+      const ps = [tab.teile[0], tab.teile[1], tab.teile[2]].map((t) => Number(/Figur (\d+): $/.exec(t)![1]))
+      expect(tab.luecken.map((l) => Number(l.richtig))).toEqual(ps.map((x) => wertAus(d2, x)))
       const d4 = termStation(4, kind, s, niveau)
       const q = Number(/n = (\d+) in/.exec(d4.aufgaben[0].teile[0])![1])
       expect(Number(d4.aufgaben[0].luecken[0].richtig)).toBe(anzahlAus(d4, q))

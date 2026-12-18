@@ -35,3 +35,7 @@ Lücken: Pool unter 12 bei leicht (d1, d2, d3, d4, d6), wenig Abwechslung (fast 
 - Terme immer ohne Malzeichen bei Buchstaben («2n», «3n+1»).
 - Hinweis-Regeln und `hinweise.test.ts`, 30-Kinder-Test, Browser-Check Computer und Handy.
 - Reihenfolge beim Bauen: d1 + d2, dann d3 + d4, dann d5 + d6, je Prüfseite und Bericht.
+
+## Baustand
+- d1 und d2 gebaut (Rechnung aus Karten, Theoriefrage, Tabelle mit drei Figuren, «Welche Rechnung gehört zu Figur …?»). Aufgaben d1: 4 / 5 / 6, d2: 4 / 5 / 6. Pools mindestens 12 (Test `lernenPools.test.ts`).
+- Noch offen: Einstieg mit Beispielreihe und Antippen von Plättchen in d1/d2, dann d3 bis d6.
