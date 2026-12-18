@@ -16,9 +16,9 @@ describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
     expect(zeilen.filter((z) => Number(z.split(': ')[1]) < 12)).toEqual([])
   })
 
-  it('Schritt 3: d1 und d2 haben in jedem Niveau mindestens 12 verschiedene Aufgaben', () => {
+  it('Schritt 3: d1 bis d4 haben in jedem Niveau mindestens 12 verschiedene Aufgaben', () => {
     const zu: string[] = []
-    for (const nr of [1, 2] as const) for (const n of ['leicht', 'mittel', 'schwer'] as const) {
+    for (const nr of [1, 2, 3, 4] as const) for (const n of ['leicht', 'mittel', 'schwer'] as const) {
       const set = new Set<string>()
       for (let k = 0; k < 600; k++) {
         const d = termStation(nr, `kind${k}`, 1 + k * 37, n)

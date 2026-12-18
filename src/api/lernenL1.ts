@@ -2012,6 +2012,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
 
   if (nr === 3) {
     /* Der Buchstabe n: aus der Rechnung wird ein Term */
+    const qn = r.int(3, 9)
     const optT = r.mischen([T, ...r.mischen(falscheTerme()).slice(0, 3).map((x) => x.term)])
     const aufgaben: RegelAufgabe[] = [{
       teile: ['Das Startstück ist ', ' und der Zuwachs ist ', '. Bei Figur n rechnest du: Startstück + Zuwachs ⋅ Figurnummer.'],
@@ -2024,6 +2025,29 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}. Wie schreibst du n, den Zuwachs und das Startstück nacheinander?`,
       hinweise: ['Wie hast du bei Figur 4 gerechnet? Schreibe n statt 4.', 'Bei Buchstaben lässt man das Malzeichen weg.', `Der erste Teil heisst ${z}n.`],
     }]
+    aufgaben.push({
+      teile: ['Das n im Term steht für ', '.'],
+      luecken: [{ art: 'wahl', optionen: r.mischen(['die Figurnummer', 'den Zuwachs', 'das Startstück', 'das Ergebnis']), richtig: 'die Figurnummer' }],
+      tipp: `Bei Figur ${qn} ist n gleich ${qn}.`,
+      hinweise: ['Was ändert sich von Figur zu Figur?'],
+    })
+    if (!schwer) {
+      const karten = r.mischen(Array.from(new Set([`${z}n`, `${s0}`, `n${z}`, `${s0}n`, `${z + s0}n`])))
+      aufgaben.push({
+        teile: ['Der Term heisst ', '+', '.'],
+        luecken: [{ art: 'karte', richtig: `${z}n` }, { art: 'karte', richtig: `${s0}` }],
+        karten,
+        tipp: 'Zuerst kommt der Zuwachs mit dem n, danach das Startstück.',
+        hinweise: ['Welche Zahl steht beim n?', 'Welche Zahl kommt nach dem + dazu?'],
+      })
+    } else {
+      aufgaben.push({
+        teile: [`Im Term ${T} steht die Zahl vor dem n für `, '.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['den Zuwachs', 'das Startstück', 'die Figurnummer', 'das Ergebnis']), richtig: 'den Zuwachs' }],
+        tipp: 'Die Zahl vor dem n sagt, wie viel bei jeder neuen Figur dazukommt.',
+        hinweise: ['Welche Zahl wird mit der Figurnummer verbunden?'],
+      })
+    }
     if (!leicht) {
       const mT = r.int(8, 10)
       aufgaben.push({
@@ -2051,7 +2075,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     return {
       bild: d.bild(3, false),
       bildText: `Figur 1 bis Figur 3 aus ${E}`,
-      rede: 'Das n steht für eine beliebige Figurnummer. Bei Figur 4 ist n gleich 4. So wird aus der Rechnung ein Term.',
+      rede: `Das n steht für eine beliebige Figurnummer. Bei Figur ${qn} ist n gleich ${qn}. So wird aus der Rechnung ein Term.`,
       auftrag: 'Schreibe den Term für die Reihe.',
       aufgaben,
       lob: `Merke dir: Der Term ${T} gilt für jede Figur. Man schreibt ihn ohne Malzeichen.`,
@@ -2060,7 +2084,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
 
   if (nr === 4) {
     /* Term prüfen: Zahl für n einsetzen */
-    const p1 = r.int(2, 3)
+    const p1 = r.int(2, 4)
     const mia = `${z}n`
     const aufgaben: RegelAufgabe[] = [{
       teile: [`Setze n = ${p1} in ${T} ein. Das Ergebnis ist `, ` ${E}.`],
@@ -2078,6 +2102,25 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       tipp: 'Vergleiche Mias Ergebnis mit der Zahl der Figur. Wie gross ist der Unterschied?',
       hinweise: ['Was fehlt in Mias Term, damit das Ergebnis stimmt?'],
     }]
+    {
+      const q = r.int(4, 9)
+      const tim = 'Er zählt Zuwachs und Startstück zusammen, bevor er mit n rechnet.'
+      aufgaben.push({
+        teile: [`Tim rechnet für n = ${q}: ${z + s0}n = ${(z + s0) * q}. Sein Fehler: `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen([tim, 'Er hat das n falsch eingesetzt.', 'Er hat das Startstück vergessen.', 'Er hat richtig gerechnet.']), richtig: tim }],
+        tipp: `Vergleiche mit ${T}. Wo stehen Zuwachs und Startstück?`,
+        hinweise: ['Wie sieht der richtige Term aus?', 'Wie hat Tim aus den zwei Zahlen eine gemacht?'],
+      })
+    }
+    if (!leicht) {
+      const q2 = r.int(5, 9)
+      aufgaben.push({
+        teile: [`Setze n = ${q2} in ${T} ein. Das Ergebnis ist `, ` ${E}.`],
+        luecken: [zahl(A(q2))],
+        tipp: `Rechne ${z} ⋅ ${q2} und zähle dann ${s0} dazu.`,
+        hinweise: ['Ersetze das n durch die Zahl.', 'Rechne zuerst ⋅, dann +.'],
+      })
+    }
     if (!leicht) {
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Term ${termText(eB, sB)}, n = 2: ${eB} ⋅ 2 + ${sB} = ${2 * eB + sB}.`

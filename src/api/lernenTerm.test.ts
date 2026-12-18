@@ -45,7 +45,7 @@ describe('Schritt 3: Die Regel als Term (d1 bis d6)', () => {
     for (const niveau of niveaus) for (const nr of [3, 4, 5, 6] as const) for (let k = 0; k < 150; k++) {
       const d = termStation(nr, `kind${k % 6}`, 1 + k * 37, niveau)
       for (const a of d.aufgaben) for (const l of a.luecken) {
-        if (l.art === 'term' || (l.art === 'wahl' && l.optionen!.every((o) => /n/.test(o)))) {
+        if (l.art === 'term' || (l.art === 'wahl' && l.optionen!.every((o) => /^[0-9n+]*n[0-9n+]*$/.test(o)))) {
           for (const n of [1, 2, 3, 4]) expect(termWert(l.richtig, n), `${niveau} d${nr} ${l.richtig}`).toBe(anzahlAus(d, n))
           if (l.art === 'wahl') expect(l.optionen!.filter((o) => termGleich(o, l.richtig))).toHaveLength(1)
         }
@@ -87,9 +87,22 @@ describe('Schritt 3: Die Regel als Term (d1 bis d6)', () => {
       const zz = anzahlAus(d4, 2) - anzahlAus(d4, 1)
       expect(Number(d4.aufgaben[1].luecken[0].richtig)).toBe(zz * q)
       if (niveau === 'schwer') {
-        const last = d4.aufgaben[3]
+        const last = d4.aufgaben.find((a) => /^\d+ \S+ hat Figur $/.test(a.teile[0]))!
         const wert = Number(/^(\d+) /.exec(last.teile[0])![1])
         expect(wert).toBe(wertAus(d4, Number(last.luecken[0].richtig)))
+      }
+      if (niveau !== 'leicht') {
+        const e2 = d4.aufgaben.find((a) => /^Setze n = (\d+) in .* ein\. Das Ergebnis ist $/.test(a.teile[0]) && a !== d4.aufgaben[0])!
+        const q2 = Number(/n = (\d+) in/.exec(e2.teile[0])![1])
+        expect(Number(e2.luecken[0].richtig)).toBe(anzahlAus(d4, q2))
+      }
+      const d3 = termStation(3, kind, s, niveau)
+      const kt = d3.aufgaben.find((a) => a.teile[0] === 'Der Term heisst ' && a.luecken.length === 2)
+      if (kt) {
+        const zz3 = anzahlAus(d3, 2) - anzahlAus(d3, 1)
+        expect(kt.luecken.map((l) => l.richtig)).toEqual([`${zz3}n`, String(anzahlAus(d3, 1) - zz3)])
+        for (const l of kt.luecken) expect(kt.karten).toContain(l.richtig)
+        expect(new Set(kt.karten).size).toBe(kt.karten!.length)
       }
       const d6 = termStation(6, kind, s, niveau)
       const zahlen = d6.bild.art === 'zahlen' ? (d6.bild.reihen[0].zahlen as number[]) : []

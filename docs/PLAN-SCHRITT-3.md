@@ -37,5 +37,5 @@ Lücken: Pool unter 12 bei leicht (d1, d2, d3, d4, d6), wenig Abwechslung (fast 
 - Reihenfolge beim Bauen: d1 + d2, dann d3 + d4, dann d5 + d6, je Prüfseite und Bericht.
 
 ## Baustand
-- d1 und d2 gebaut (Rechnung aus Karten, Theoriefrage, Tabelle mit drei Figuren, «Welche Rechnung gehört zu Figur …?»). Aufgaben d1: 4 / 5 / 6, d2: 4 / 5 / 6. Pools mindestens 12 (Test `lernenPools.test.ts`).
+- d1 bis d4 gebaut (d3: Theoriefrage zu n, Term aus Karten, Zahl vor dem n; d4: Tims Einsetz-Fehler, weiteres Einsetzen). d1 und d2 (Rechnung aus Karten, Theoriefrage, Tabelle mit drei Figuren, «Welche Rechnung gehört zu Figur …?»). Aufgaben d1: 4 / 5 / 6, d2: 4 / 5 / 6. Pools mindestens 12 (Test `lernenPools.test.ts`).
 - Noch offen: Einstieg mit Beispielreihe und Antippen von Plättchen in d1/d2, dann d3 bis d6.
