@@ -200,6 +200,8 @@ export interface RegelAufgabe {
   beispiel?: string
   /** Eigene Worte: Das Kind schreibt einen Satz, danach sieht es den Mustersatz und sagt «ähnlich» oder «anders» (keine Note) */
   frei?: { aufgabe: string; muster: string; vergleich: string }
+  /** Das Kind tippt Plättchen von Figur «fig» an (nur Plättchen-Bild): richtig = Nummern der Plättchen, fertigText steht danach in der erledigten Zeile */
+  antippen?: { fig: number; richtig: number[]; fertigText: string }
 }
 export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
@@ -1374,6 +1376,27 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') { aufgaben[0].vorgabe = [0]; aufgaben[0].beispiel = `Ich zähle Figur ${m}: ${Am} ${E}. Jetzt zählst du Figur ${m + 1}.` }
     }
+    /* Mehr Abwechslung: Antippen (nur Plättchen) und eine Theoriefrage */
+    if (plaett) {
+      const fig = m + 1
+      aufgaben.splice(1, 0, {
+        teile: [''],
+        luecken: [],
+        auftragText: `Tippe die Plättchen an, die von Figur ${m} zu Figur ${fig} neu dazukommen.`,
+        antippen: { fig, richtig: Array.from({ length: d.z }, (_, j) => d.s + (fig - 1) * d.z + j), fertigText: `Die neuen Plättchen von Figur ${fig} hast du markiert.` },
+        tipp: 'Vergleiche die beiden Figuren: Neu sind die Plättchen, die in der Figur davor noch nicht da waren.',
+        hinweise: [`Welche Plättchen von Figur ${fig} liegen auch schon bei Figur ${m}?`, 'Die grauen Plättchen gehören zum Startstück. Sie sind nicht neu.'],
+      })
+      fuehre(aufgaben, niveau)
+    }
+    if (niveau === 'schwer' || niveau === 'leicht') {
+      aufgaben.push({
+        teile: ['Bei jeder neuen Figur gilt: ', '.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen([`Es kommen immer ${d.z} ${E} dazu`, `Es kommen immer ${d.z + 1} ${E} dazu`, `Die Zahl der ${E} verdoppelt sich`, `Es kommen so viele ${E} dazu wie die Figurnummer`]), richtig: `Es kommen immer ${d.z} ${E} dazu` }],
+        tipp: 'Vergleiche mehrere Figuren nacheinander, nicht nur zwei.',
+        hinweise: ['Wie viele kommen von Figur 1 zu Figur 2 dazu? Und von Figur 2 zu Figur 3?', 'Wenn es jedes Mal gleich viele sind, ist das die Regel.'],
+      })
+    }
     return { bild: d.bild(plaett ? 3 : m + 1, false), bildText: plaett ? 'Figur 1 bis Figur 3 aus Plättchen' : `Figur 1 bis Figur ${m + 1} aus Hölzchen`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe, wie die Reihe wächst.', aufgaben, lob: `${lobBasis}${plaett ? ' Das Startstück bleibt gleich.' : ''}` }
   }
   if (nr === 2) {
@@ -1422,6 +1445,12 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
         aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: ${ex.b}, ${ex.b + ex.e}, ${ex.b + 2 * ex.e}. Von ${ex.b} zu ${ex.b + ex.e} sind es ${ex.e}. Es kommen immer ${ex.e} dazu. Die nächste Zahl ist ${ex.b + 2 * ex.e} + ${ex.e} = ${ex.b + 3 * ex.e}.`
       }
     }
+    aufgaben.push({
+      teile: ['Den Zuwachs findest du so: ', '.'],
+      luecken: [{ art: 'wahl', optionen: r.mischen(['zweite Zahl − erste Zahl', 'zweite Zahl + erste Zahl', 'erste Zahl − zweite Zahl', 'letzte Zahl − erste Zahl']), richtig: 'zweite Zahl − erste Zahl' }],
+      tipp: 'Der Zuwachs ist der Abstand von einer Zahl zur nächsten. Der Abstand ist nie negativ.',
+      hinweise: ['Wie rechnest du einen Abstand aus?', 'Du nimmst zwei Zahlen, die nebeneinander stehen.'],
+    })
     return { bild: { art: 'zahlen', reihen: [{ name: '', zahlen: verlauf.map((v, i) => (leer.includes(i) ? null : v)) }] }, bildText: 'Eine Zahlenreihe mit drei fehlenden Zahlen', rede: `Die Zahlen sind die ${E} von Figur 1, 2, 3 und so weiter. Drei Zahlen fehlen.`, auftrag: 'Finde die Regel und ergänze die Reihe.', aufgaben, lob: 'Merke dir: Der Abstand von Zahl zu Zahl ist der Zuwachs. Mit ihm findest du jede fehlende Zahl.' }
   }
   /* nr === 3: Die Regel in Worten */

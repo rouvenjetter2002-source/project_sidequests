@@ -48,4 +48,5 @@ Test mit 30 Kindern (stark, mittel, schwach): der Überspringen-Vorschlag kommt 
 
 ## Baustand
 - Fertig: Überspringen-Knopf (nach zwei sicheren Aufgaben) in allen Regel-Stationen von Schritt 2 ausser c8.
+- Fertig (c1, c2): Plättchen antippen (c1, ab mittel), Theoriefragen (c1 leicht und schwer, c2 alle). Anzahl c1: 3/4/5, c2: 3/5/5.
 - Offen: Zusatzaufgaben mitten in der Station, mehr Aufgabentypen und -anzahlen pro Station, Lehrperson-Übersicht, 30-Kinder-Test.

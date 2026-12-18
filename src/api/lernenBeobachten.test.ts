@@ -372,7 +372,7 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c8)', () => {
     for (let k = 0; k < 200; k++) {
       for (const niveau of ['mittel', 'schwer'] as const) {
         const c2 = regelStation(2, `kind${k % 5}`, 1 + k * 73, niveau)
-        const far = c2.aufgaben[c2.aufgaben.length - 1]
+        const far = [...c2.aufgaben].reverse().find((a) => /Figur \d+ hat/.test(a.teile[0]))!
         const m = Number(/Figur (\d+) hat/.exec(far.teile[0])![1])
         expect(m).toBeGreaterThanOrEqual(niveau === 'mittel' ? 8 : 11)
         if (c2.bild.art !== 'zahlen') throw new Error('Zahlen erwartet')
@@ -382,7 +382,7 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c8)', () => {
         const sechs = c2.aufgaben[0].imBild!.includes(5) ? Number(c2.aufgaben[0].luecken[c2.aufgaben[0].imBild!.indexOf(5)].richtig) : (zahlen[5] as number)
         expect(Number(far.luecken[0].richtig)).toBe(sechs + (m - 6) * dz)
         const c1 = regelStation(1, `kind${k % 5}`, 1 + k * 79, niveau)
-        expect(c1.aufgaben[1].luecken[0].art).toBe('zahl')
+        expect(c1.aufgaben.filter((a) => !a.antippen)[1].luecken[0].art).toBe('zahl')
       }
     }
   })
@@ -419,7 +419,7 @@ describe('Schritt 2: Die Regel beschreiben (c1 bis c8)', () => {
   it('c1: gezählte Zahlen und Zuwachs stimmen mit der Reihe überein', () => {
     for (const niveau of niveaus) for (let k = 0; k < 200; k++) {
       const d = regelStation(1, `kind${k % 5}`, 1 + k * 53, niveau)
-      const [zaehlen, zuwachs, start] = d.aufgaben
+      const [zaehlen, zuwachs, start] = d.aufgaben.filter((a) => !a.antippen)
       const m = Number(/Figur (\d+)/.exec(zaehlen.teile[0])![1])
       const A1 = Number(zaehlen.luecken[0].richtig)
       const A2 = Number(zaehlen.luecken[1].richtig)

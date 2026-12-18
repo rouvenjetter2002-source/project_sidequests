@@ -59,7 +59,19 @@ const aktuell = computed(() => props.daten.aufgaben[aNr.value])
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 /** Stimmt die Eingabe? Terme gelten in jeder gleichwertigen Schreibweise (3n+1 und 1+3n), alles andere muss genau passen */
 const stimmt = (l: RegelLuecke, eingabe: string) => (l.art === 'term' ? termGleich(eingabe, l.richtig) : norm(eingabe) === norm(l.richtig))
-const kannPruefen = computed(() => !fertig.value && werte.value[aNr.value].every((w) => w.trim() !== ''))
+/** Antippen: Nummern der angetippten Plättchen je Aufgabe */
+const getippt = ref<number[][]>(z('getippt', props.daten.aufgaben.map(() => [])))
+function antippenWechseln(i: number, pt: number) {
+  const a = props.daten.aufgaben[i]
+  if (!a.antippen || i !== aNr.value || ausgang.value[i] !== 'offen' || fertig.value) return
+  getippt.value[i] = getippt.value[i].includes(pt) ? getippt.value[i].filter((x) => x !== pt) : [...getippt.value[i], pt]
+  tipp.value = ''
+}
+const antippenStimmt = (i: number) => {
+  const a = props.daten.aufgaben[i].antippen
+  return !!a && [...getippt.value[i]].sort((x, y) => x - y).join(',') === [...a.richtig].sort((x, y) => x - y).join(',')
+}
+const kannPruefen = computed(() => !fertig.value && (aktuell.value?.antippen ? getippt.value[aNr.value].length > 0 : werte.value[aNr.value].every((w) => w.trim() !== '')))
 const alleRichtig = () => ausgang.value.slice(0, skipAb.value).every((a) => a === 'richtig')
 
 function setzen(j: number, w: string) {
@@ -108,13 +120,13 @@ function hinweis() {
 function pruefen() {
   if (!kannPruefen.value) return
   const a = aktuell.value
-  const ok = a.luecken.every((l, j) => stimmt(l, werte.value[aNr.value][j]))
+  const ok = a.antippen ? antippenStimmt(aNr.value) : a.luecken.every((l, j) => stimmt(l, werte.value[aNr.value][j]))
   falsch.value = a.luecken.map((l, j) => !stimmt(l, werte.value[aNr.value][j]))
   if (ok) { werte.value[aNr.value] = a.luecken.map((l, j) => (l.art === 'term' ? l.richtig : werte.value[aNr.value][j])); sicher.value[aNr.value] = versuch.value === 0 && hinweisNr.value === 0; ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
   versuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; zeiten.push(window.setTimeout(() => { wackeln.value = false }, 500)) })
-  if (versuch.value >= 2) { werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; weiter(2600); return }
+  if (versuch.value >= 2) { if (a.antippen) getippt.value[aNr.value] = [...a.antippen.richtig]; werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; weiter(2600); return }
   tipp.value = a.tipp
 }
 function weiter(ms: number) {
@@ -134,13 +146,14 @@ if (props.start) {
   if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = startHinweise(aNr.value) }
   if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
 }
-standMelden(() => ({ sicher: sicher.value, skipAb: skipAb.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
+standMelden(() => ({ getippt: getippt.value, sicher: sicher.value, skipAb: skipAb.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (rede.value < 2) { rede.value = 2; return }
   if (fertig.value) return
   if (aktuell.value.frei) { freiText.value[aNr.value] = aktuell.value.frei.muster; freiPhase.value[aNr.value] = 'vergleich'; return }
+  if (aktuell.value.antippen) getippt.value[aNr.value] = [...aktuell.value.antippen.richtig]
   werte.value[aNr.value] = aktuell.value.luecken.map((l) => l.richtig)
   tipp.value = ''
 }
@@ -313,6 +326,16 @@ const dropdownIndex = (i: number, j: number) => {
           </template>
           <p v-else class="st-satz st-fest">{{ freiText[i] }}</p>
         </template>
+        <template v-else-if="a.antippen">
+          <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
+            <p class="st-satz">{{ a.auftragText }}</p>
+            <div v-if="bild.art === 'plaettchen'" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" tippbar :markiert="getippt[i]" @tippen="(pt: number) => antippenWechseln(i, pt)" /></div>
+          </template>
+          <template v-else>
+            <p class="st-satz">{{ a.antippen.fertigText }}</p>
+            <div v-if="bild.art === 'plaettchen' && ausgang[i] === 'loesung' && i === aNr && !fertig" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" :loesung="a.antippen.richtig" /></div>
+          </template>
+        </template>
         <p v-else-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
         <template v-else-if="a.bogen">
           <p v-if="ausgang[i] === 'offen' && i === aNr && !fertig" class="st-satz">{{ a.auftragText }}</p>
@@ -423,6 +446,8 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__rechnung { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 10px; min-height: 44px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
 .rg__rterm, .rg__rpfeil, .rg__rteile, .rg__rgleich { opacity: 0; transition: opacity 0.5s; }
 .rg__rda { opacity: 1; }
+.rg__antippen { display: flex; justify-content: center; padding: 6px 0; }
+.rg__antippen :deep(.pf) { max-width: 240px; }
 .rg__demochip, .rg__demosprung { opacity: 0; transition: opacity 0.5s; }
 .rg__demochip.rg__rda, .rg__demosprung.rg__rda { opacity: 1; }
 .rg__demosprung .rg__plus { display: inline; }
