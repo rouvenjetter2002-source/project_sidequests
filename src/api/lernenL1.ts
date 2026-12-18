@@ -589,12 +589,12 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
   let hinweise: string[]
   if (niveau === 'leicht') {
     rede = `Hier siehst du Figur 1 bis ${n - 1}. Jetzt baust du die nächste Figur selbst.`
-    auftrag = `Lege Figur ${n}.`
+    auftrag = `Lege hier Figur ${n}.`
     hinweise = ['Vergleiche die Figuren. Was kommt bei jeder neuen Figur dazu?', 'Lege zuerst die Hölzchen der vorigen Figur nach. Dann kommt das neue Stück dazu.']
     lob = `Figur ${n} hat ${anz(n)} Hölzchen. Das sind ${z} mehr als Figur ${n - 1}.`
   } else if (niveau === 'mittel') {
     rede = 'Hier siehst du Figur 1 bis 4. Die Reihe geht weiter, aber die nächsten Figuren fehlen.'
-    auftrag = `Lege Figur ${n}. Überlege zuerst, wie die Reihe weitergeht.`
+    auftrag = `Lege hier Figur ${n}. Überlege zuerst, wie die Reihe weitergeht.`
     hinweise = ['Wie wächst die Reihe von einer Figur zur nächsten?', `Figur ${n} liegt ${n - 4} Schritte nach Figur 4. In jedem Schritt kommt dasselbe Stück dazu.`]
     fragen.push({
       text: `Figur ${n - 1} hast du nicht gebaut. Wie viele Hölzchen hat sie?`, etikett: 'Hölzchen:', richtig: anz(n - 1),
@@ -605,7 +605,7 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
   } else {
     const m = n + r.int(2, 3)
     rede = 'Hier siehst du nur die ersten drei Figuren einer Reihe.'
-    auftrag = `Lege Figur ${n}. Die Figuren dazwischen siehst du nicht. Du musst erkennen, wie die Reihe wächst.`
+    auftrag = `Lege hier Figur ${n}. Die Figuren dazwischen siehst du nicht. Du musst erkennen, wie die Reihe wächst.`
     hinweise = ['Wie wächst die Reihe von Figur 1 zu Figur 2 und von Figur 2 zu Figur 3?', `Figur ${n} liegt ${n - 3} Schritte nach Figur 3. Die Figuren dazwischen musst du dir vorstellen.`]
     fragen.push({
       text: `Du legst nicht weiter. Wie viele Hölzchen hat Figur ${m}?`, etikett: 'Hölzchen:', richtig: anz(m),

@@ -37,3 +37,8 @@ Was nur in `AGENTS.md` steht, wird bei neuen Stationen wieder vergessen.
 - [ ] Hinweis 1 verrät nichts, Tipp nach dem ersten Fehler verrät die Lösung nicht.
 - [ ] Am Computer und am Handy durchgeklickt (auch Fehlerfall).
 - [ ] Ein Kasten pro Rückmeldung.
+
+## Auftrag nur im gelben Kasten, nichts vorab (Station)
+- **Fehler:** Der Arbeitsauftrag stand oben UND im gelben Kasten; roter Tipp-Kasten und lila Hinweis standen schon beim Start da. Ursache: Beim Umsortieren hing ein `v-else` am Tipp-Kasten, darum war der rote Kasten immer sichtbar.
+- **Lehre:** Der Auftrag steht nur als `st-auftrag st-auftrag--karte` als erste Zeile der aktiven gelben Karte. Tipp (rot) und Hinweis (lila) erscheinen erst nach einem Fehler bzw. Klick, nie zugleich, unter den Knöpfen. Nach dem Umsortieren von Kästen nie ein `v-else` direkt hinter Tipp-/Hinweis-Kasten stehen lassen.
+- **Test:** `src/components/stationStandard.test.ts` prüft das.

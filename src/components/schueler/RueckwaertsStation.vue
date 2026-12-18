@@ -50,7 +50,7 @@ function waehleAntwort(i: number) {
   qTipp.value = ''
 }
 function hinweisFrage() {
-  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1 }
+  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 const kannPruefen = computed(() => (frage.value?.art === 'wahl' ? auswahl.value !== null : eingabe.value.trim() !== ''))
 function pruefenFrage() {
@@ -115,7 +115,6 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section class="st-bild rs__kasten rs__bild" :class="{ 'rs__bild--da': bildDa }" aria-label="Startstück und Gruppen">
         <p class="rs__bildtext">{{ bildDa ? `Figur ${daten.n} besteht aus dem Startstück und ${daten.n} Gruppen:` : 'Hier erscheint gleich ein Bild zur Figur.' }}</p>
@@ -128,6 +127,7 @@ defineExpose({ richtigEinsetzen })
       </section>
 
       <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+        <p v-if="i === qNr" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <p class="st-satz">{{ f.text }}</p>
         <p v-if="qAusgang[i] === 'richtig'" class="rs__antwort">{{ qGegeben[i] }} ✓</p>
         <p v-else-if="qAusgang[i] === 'loesung'" class="rs__antwort">Richtig ist: <b>{{ f.art === 'wahl' ? f.optionen?.[f.richtig] : f.richtig }}</b></p>
@@ -144,7 +144,7 @@ defineExpose({ richtigEinsetzen })
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>

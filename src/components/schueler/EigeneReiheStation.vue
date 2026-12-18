@@ -54,7 +54,7 @@ function tastatur(f: number, i: number, e: MouseEvent) {
 if (typeof window !== 'undefined') window.addEventListener('pointerup', endeZiehen)
 onBeforeUnmount(() => window.removeEventListener('pointerup', endeZiehen))
 function hinweis() {
-  if (hinweisNr.value < props.daten.legenHinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+  if (hinweisNr.value < props.daten.legenHinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
 /** Musterlegung: Startstück in der ersten Spalte (von unten), danach jede Gruppe in einer eigenen Spalte */
 function muster(f: number): boolean[] {
@@ -114,7 +114,7 @@ function eintippen(e: Event) {
   qTipp.value = ''
 }
 function hinweisFrage() {
-  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1 }
+  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 function pruefenFrage() {
   const f = frage.value
@@ -197,15 +197,15 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
       <section class="st-aufgabe st-aufgabe--aktiv">
-        <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
-        <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <p class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <div v-if="legen === 'offen'" class="st-knoepfe">
           <button type="button" class="st-knopf" :disabled="anzahl(0) + anzahl(1) + anzahl(2) === 0" @click="pruefenLegen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.legenHinweise.length" @click="hinweis">Hinweis</button>
         </div>
         <p v-else class="st-meldung" :class="{ 'st-meldung--lob': !(legen === 'loesung'), 'st-meldung--tipp': legen === 'loesung' }">{{ legen === 'richtig' ? 'Genau. Jede Figur hat eine Gruppe mehr als die Figur davor.' : 'So könnte deine Reihe aussehen: Das Startstück bleibt, bei jeder Figur kommt eine Gruppe dazu.' }}</p>
+        <p v-if="hinweisNr > 0 && !tipp && legen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
+        <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       </section>
 
       <template v-if="legen !== 'offen'">
@@ -219,7 +219,7 @@ defineExpose({ richtigEinsetzen })
             <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
           <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         </section>
 

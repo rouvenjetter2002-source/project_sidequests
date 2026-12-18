@@ -37,7 +37,7 @@ function waehlen(i: number) {
   tipp.value = ''
 }
 function hinweis() {
-  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
 function pruefenTippen() {
   if (tippen.value !== 'offen' || gewaehlt.value === null) return
@@ -74,7 +74,7 @@ function waehleAntwort(i: number) {
   qTipp.value = ''
 }
 function hinweisFrage() {
-  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1 }
+  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 const kannPruefen = computed(() => (frage.value?.art === 'wahl' ? auswahl.value !== null : eingabe.value.trim() !== ''))
 function pruefenFrage() {
@@ -147,15 +147,15 @@ const kachelZustand = (i: number) => {
       </div>
     </section>
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
-    <div v-if="rede >= 2" class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv">
-      <p v-if="hinweisNr > 0 && tippen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <p class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
       <div v-if="tippen === 'offen'" class="st-knoepfe">
         <button type="button" class="st-knopf" :disabled="gewaehlt === null" @click="pruefenTippen">Prüfen</button>
         <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
       </div>
       <p v-else class="st-meldung" :class="{ 'st-meldung--lob': !(tippen === 'loesung'), 'st-meldung--tipp': tippen === 'loesung' }">{{ tippen === 'richtig' ? daten.tippLob : daten.tippLoesung }}</p>
+      <p v-if="hinweisNr > 0 && !tipp && tippen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+      <p v-if="tipp && tippen === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
     </section>
 
     <template v-if="tippen !== 'offen'">
@@ -176,7 +176,7 @@ const kachelZustand = (i: number) => {
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>

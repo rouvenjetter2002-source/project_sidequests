@@ -100,7 +100,7 @@ function wegEintippen(e: Event) {
   wEin.value = el.value
   wTipp.value = ''
 }
-function wegHinweis() { if (!wHinweis.value) { wHinweis.value = true; hinweiseBenutzt.value += 1 } }
+function wegHinweis() { if (!wHinweis.value) { wHinweis.value = true; hinweiseBenutzt.value += 1; wTipp.value = '' } }
 function sprungeZeigen() {
   const schritt = () => {
     if (spruenge.value >= w.value.schritte) return
@@ -139,7 +139,7 @@ const fertigGemeldet = ref(false)
 const frage = computed(() => alleFragen.value[qNr.value])
 const fertig = computed(() => qNr.value >= alleFragen.value.length)
 function hinweisFrage() {
-  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1 }
+  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 function pruefenFrage() {
   const f = frage.value
@@ -213,9 +213,9 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <form v-if="schaetz === null" class="st-aufgabe st-aufgabe--aktiv vs__eingabe" @submit.prevent="schaetzen">
+        <p class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <label class="vs__etikett" for="vs-schaetz">Meine Schätzung für Figur {{ daten.m }}:</label>
         <input id="vs-schaetz" class="st-eingabe" type="text" inputmode="numeric" autocomplete="off" :value="schaetzText" @input="zahlTippen($event, 'schaetz')" />
         <button type="submit" class="st-knopf" :disabled="schaetzText.trim() === ''">Schätzung abgeben</button>
@@ -246,7 +246,7 @@ defineExpose({ richtigEinsetzen })
             <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
           <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
           <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
         </section>
@@ -269,7 +269,7 @@ defineExpose({ richtigEinsetzen })
               <button type="submit" class="st-knopf" :disabled="wEin.trim() === ''">Prüfen</button>
               <button type="button" class="st-knopf st-knopf--zweit" :disabled="wHinweis" @click="wegHinweis">Hinweis</button>
             </form>
-            <p v-if="i === wNr && wHinweis && wAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweis }}</p>
+            <p v-if="i === wNr && wHinweis && !wTipp && wAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweis }}</p>
             <p v-if="i === wNr && wTipp" :key="wTipp + wVersuch" class="st-meldung st-meldung--tipp">{{ wTipp }}</p>
           </div>
           <p v-if="wegFertig" class="st-meldung st-meldung--lob">Figur {{ w.ziel }}: {{ w.vonAnzahl }} + {{ w.schritte }} ⋅ {{ w.k }} = {{ w.vonAnzahl }} + {{ w.summe }} = {{ w.ergebnis }}. {{ daten.lob }}</p>

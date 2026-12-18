@@ -17,6 +17,7 @@
 .st-aufgabe--aktiv { border-color: var(--aufg-gold-1); }
 .st-aufgabe--fertig { padding: 2px 0 2px 14px; background: none; border: 0; border-left: 3px solid var(--aufg-richtig); border-radius: 0; }
 .st-aufgabe--loesung { border-left-color: var(--aufg-falsch-rand); }
+.st-auftrag--karte { margin: 0; font-size: var(--st-text-satz); font-weight: 700; line-height: 1.4; color: var(--aufg-frage-text); }
 .st-satz { margin: 0; font-size: var(--st-text-satz); font-weight: 600; line-height: 2; }
 .st-aufgabe--fertig .st-satz { font-size: var(--st-text); line-height: 1.5; color: var(--aufg-text-leise); }
 .st-zeile { display: block; }

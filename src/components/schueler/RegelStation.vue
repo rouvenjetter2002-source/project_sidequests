@@ -21,8 +21,8 @@ const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.date
 const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map((l, j) => (a.vorgabe?.includes(j) ? l.richtig : '')))))
 const versuch = ref(z('versuch', 0))
 const tipp = ref(z('tipp', ''))
-/** «Wir machen es zusammen»: Hinweis 1 steht schon da (zählt nicht als benutzter Hinweis) */
-const startHinweise = (nr: number) => (props.daten.aufgaben[nr]?.fuehrung === 'zusammen' && (props.daten.aufgaben[nr]?.hinweise.length ?? 0) > 0 ? 1 : 0)
+/** Kein Hinweis steht vorab da: Hinweise erscheinen nur nach dem Klick auf «Hinweis» */
+const startHinweise = (_nr: number) => 0
 /** Einstieg mit Sätzen: 0 bis 3, ein Satz pro «Weiter» (nur bei Stationen mit Vorführung) */
 const einstieg = ref(z('einstieg', 0))
 const hinweisNr = ref(z('hinweisNr', startHinweise(0)))
@@ -245,9 +245,9 @@ const dropdownIndex = (i: number, j: number) => {
     <div v-if="rede < 2" class="st-knoepfe"><button type="button" class="st-knopf" @click="weiterRede">Weiter</button></div>
 
     <template v-if="rede >= 2">
-      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
+        <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">

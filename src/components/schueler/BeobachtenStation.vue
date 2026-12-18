@@ -50,7 +50,7 @@ function umschalten(i: number) {
   tipp.value = ''
 }
 function hinweis() {
-  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1 }
+  if (hinweisNr.value < props.daten.hinweise.length) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
 function pruefen() {
   if (!bereit.value || gewaehlt.value.length === 0) return
@@ -92,12 +92,12 @@ const zustand = (i: number) => {
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede[0] }}</p>
       <p v-if="rede >= 2">{{ daten.rede[1] }}</p>
-      <p v-if="rede >= 3" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
     <div class="st-bild bs__bild" role="img" :aria-label="daten.bildText"><HoelzchenReihe :folge="folge" /></div>
     <button v-if="zeigeWeiter" type="button" class="st-knopf" :disabled="laeuft" @click="weiter">Weiter</button>
 
     <section v-if="rede >= 3" class="st-aufgabe st-aufgabe--aktiv">
+      <p class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
     <ul class="bs__karten" aria-label="Aussagen">
       <li v-for="(a, i) in daten.aussagen" :key="i" class="bs__li" :style="{ '--v': `${i * 90}ms` }">
         <button
@@ -111,14 +111,13 @@ const zustand = (i: number) => {
       </li>
     </ul>
 
-    <p v-if="hinweisNr > 0 && ende === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
-    <p v-if="tipp && ende === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
-
     <div v-if="rede >= 3 && ende === 'offen'" class="st-knoepfe">
       <button type="button" class="st-knopf" :disabled="!bereit || gewaehlt.length === 0" @click="pruefen">Prüfen</button>
       <button type="button" class="st-knopf st-knopf--zweit" :disabled="!bereit || hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
     </div>
     <p v-else-if="ende !== 'offen'" class="st-meldung" :class="ende === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ ende === 'richtig' ? daten.lob : daten.loesung }}</p>
+    <p v-if="hinweisNr > 0 && !tipp && ende === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+    <p v-if="tipp && ende === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
     </section>
   </div>
 </template>

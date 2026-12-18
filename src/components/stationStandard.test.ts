@@ -22,6 +22,15 @@ describe('Stations-Standard', () => {
       const hinweise = quelle.split('\n').filter((z) => /hinweise\.slice|hinweisText|satz\.hinweis|f\.hinweis\b/.test(z) && z.includes('class="st-meldung'))
       for (const z of hinweise) expect(z, z.trim().slice(0, 80)).toContain('st-meldung--hinweis')
     })
+    it(`${name}: Auftrag nur im gelben Kasten, nie darüber`, () => {
+      expect(quelle).toContain('st-auftrag st-auftrag--karte')
+      expect(quelle).not.toMatch(/class="st-rede"><p class="st-auftrag">/)
+      expect(quelle).not.toMatch(/<p (v-if="[^"]*" )?class="st-auftrag">/)
+    })
+    it(`${name}: kein v-else hinter einem Tipp- oder Hinweis-Kasten (sonst steht er immer da)`, () => {
+      const z = quelle.split('\n')
+      z.forEach((zeile, i) => { if (/^\s*<p v-else/.test(zeile) && i > 0) expect(z[i - 1], `Zeile ${i + 1}`).not.toMatch(/st-meldung--(tipp|hinweis)">\{\{ (tipp|qTipp|sTipp|wTipp|daten\.hinweise)/) })
+    })
     it(`${name}: keine eigenen Knöpfe, Rückmeldungen oder Rede-Kästen`, () => {
       expect(stil).not.toMatch(/\.\w+__(pruefen|hinweisknopf|tipp|schluss|zeile|knoepfe)\b/)
     })

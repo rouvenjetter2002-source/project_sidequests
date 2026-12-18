@@ -49,7 +49,7 @@ function eintippen(e: Event) {
 function waehleAntwort(i: number) { if (!beantwortet(qNr.value)) { auswahl.value = i; qTipp.value = '' } }
 function hinweisFrage() {
   const liste = qNr.value === tabNr.value ? [props.daten.tabelleHinweis] : (frage.value?.hinweise ?? [])
-  if (qHinweis.value < liste.length) { qHinweis.value += 1; hinweiseBenutzt.value += 1 }
+  if (qHinweis.value < liste.length) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 const hinweisText = computed(() => (qNr.value === tabNr.value ? [props.daten.tabelleHinweis] : (frage.value?.hinweise ?? [])).slice(0, qHinweis.value).join(' '))
 const hinweiseMax = computed(() => (qNr.value === tabNr.value ? 1 : (frage.value?.hinweise.length ?? 0)))
@@ -144,9 +144,9 @@ defineExpose({ richtigEinsetzen })
     <button v-if="rede < 2" type="button" class="st-knopf" @click="rede = 2">Weiter</button>
 
     <template v-if="rede >= 2">
-      <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
 
       <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
+        <p v-if="i === qNr" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <section v-if="i === 2" class="al__schritt" aria-label="Figur und nächste Figur">
           <div class="al__fig"><b>{{ daten.anzahlN }} Hölzchen</b><HoelzchenRaster :form="daten.form" :figur="daten.n" :skala="0.6" /><small>Figur {{ daten.n }}</small></div>
           <span class="al__plus" :class="{ 'al__plus--da': beantwortet(2) }">+{{ daten.z }}</span>
@@ -169,7 +169,7 @@ defineExpose({ richtigEinsetzen })
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
       </section>
@@ -181,7 +181,7 @@ defineExpose({ richtigEinsetzen })
           <button type="button" class="st-knopf" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
         </div>
-        <p v-if="qNr === tabNr && qHinweis > 0" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
+        <p v-if="qNr === tabNr && qHinweis > 0 && !qTipp" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
         <p v-if="qNr === tabNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         <p v-if="qAusgang[tabNr] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt die Tabelle.</p>
       </section>

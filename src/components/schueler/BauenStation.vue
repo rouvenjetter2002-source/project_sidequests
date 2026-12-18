@@ -27,7 +27,7 @@ const anzahlGelegt = computed(() => gelegt.value.filter(Boolean).length)
 const legen = ref<'offen' | 'richtig' | 'loesung'>(z('legen', 'offen'))
 const legenVersuch = ref(z('legenVersuch', 0))
 const tipp = ref(z('tipp', ''))
-const hinweisNr = ref(z('hinweisNr', props.daten.fuehrung === 'zusammen' && props.daten.hinweise.length > 0 ? 1 : 0))
+const hinweisNr = ref(z('hinweisNr', 0))
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
 
 /* Zahlfragen nach dem Legen */
@@ -104,7 +104,7 @@ function eintippen(e: Event) {
   qTipp.value = ''
 }
 function hinweisFrage() {
-  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1 }
+  if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 function pruefenFrage() {
   const f = frage.value
@@ -152,13 +152,12 @@ defineExpose({ richtigEinsetzen })
   <div class="st bn">
     <div class="st-rede" aria-live="polite">
       <p>{{ daten.rede }}</p>
-      <p v-if="rede >= 2" class="st-auftrag">{{ daten.auftrag }}</p>
     </div>
     <div class="st-bild bn__bild" role="img" :aria-label="daten.bildText"><HoelzchenReihe :folge="folge" /></div>
     <button v-if="rede < 2" type="button" class="st-knopf" :disabled="laeuft" @click="weiter">Weiter</button>
 
     <section v-if="rede >= 2" class="st-aufgabe st-aufgabe--aktiv bn__feld" aria-label="Dein Feld">
-      <h3 class="bn__kopf">Lege hier Figur {{ daten.n }}</h3>
+      <h3 class="bn__kopf st-auftrag st-auftrag--karte">{{ daten.auftrag }}</h3>
       <div class="bn__raster">
         <HoelzchenRaster :form="daten.form" :m="daten.n + 1" :gelegt="gelegt" :gesperrt="legen !== 'offen'" :falsch="gelegtFalsch" @setzen="setzen" />
       </div>
@@ -169,7 +168,7 @@ defineExpose({ richtigEinsetzen })
       </div>
       <p v-if="hinweisNr > 0 && !tipp && legen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
       <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
-      <p v-else class="st-meldung" :class="legen === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ legen === 'richtig' ? daten.legenLob : daten.legenLoesung }}</p>
+      <p v-if="legen !== 'offen'" class="st-meldung" :class="legen === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ legen === 'richtig' ? daten.legenLob : daten.legenLoesung }}</p>
     </section>
 
     <template v-if="zeigeFragen">
@@ -183,7 +182,7 @@ defineExpose({ richtigEinsetzen })
           <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>

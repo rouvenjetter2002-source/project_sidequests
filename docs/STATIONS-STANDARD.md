@@ -49,3 +49,8 @@ Hinweis und Tipp stehen nie zugleich da: Klickt das Kind auf «Hinweis», versch
 ## Rechnungen: Zeichen statt Wörter
 In allen Texten stehen Rechnungen mit Zeichen: ⋅ + − ÷ (zum Beispiel «Rechne zuerst ⋅, dann +»), nie «mal», «plus», «minus», «geteilt durch».
 Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.test.ts` prüft das für alle Lektionen.
+
+## Auftrag, Tipp und Hinweis (Ergänzung)
+- Der Auftrag steht **nur im gelben Kasten** (erste Zeile), nie zusätzlich oben.
+- Beim Start steht **kein** roter Tipp und **kein** lila Hinweis; «zusammen» zeigt keinen Hinweis vorab.
+- Hinweis (lila) und Tipp (rot) stehen unter den Knöpfen und erscheinen nie zugleich.
