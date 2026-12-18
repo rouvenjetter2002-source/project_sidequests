@@ -47,3 +47,7 @@ Was nur in `AGENTS.md` steht, wird bei neuen Stationen wieder vergessen.
 - **Fehler:** Beim Einstieg zählte «Weiter» zusätzlich Sätze, die in diesem Modus gar nicht einzeln gezeigt wurden. Das Kind klickte, und nichts passierte. Die Wartezeit nach einer Antwort war 1 bis 2.8 Sekunden.
 - **Lehre:** Jeder «Weiter»-Klick muss sichtbar etwas ändern. Zwei Zähler für dieselben Sätze nie mischen. Wartezeit nach richtig 0.5 Sekunden, nach gezeigter Lösung 1.6 Sekunden.
 - **Prüfung:** Browser-Lauf über alle Stationen von Schritt 1 bis 4, der jeden «Weiter»-Klick zählt und tote Klicks meldet (0 tote Klicks).
+
+## Es gibt nur eine Version einer Lektion
+Früher gab es für «Muster und Terme» eine «Vorschau» (`?vorschau=1`) mit eigener Schrittliste und eigenen Titeln. Sie sah anders aus als die echte Lektion. Das ist abgeschafft: Die Lehrperson öffnet im Bereich «Seite testen» dieselbe Lektion wie die Kinder (Test-Kind 8, jedes Mal ganz neu), mit freier Wahl der Stationen. `?schritt=N` springt direkt in einen Schritt, nur im Lehrperson-Modus. Neue Lektionen bekommen nie eine zweite «Vorschau-Fassung».
+Im Niveau-Fenster steht «N Schritte» (nicht «Lernziele»), denn das Kind sieht Schritte. Die Zahl kommt aus `anzahlSchritte()` in `src/api/lektionen.ts`.

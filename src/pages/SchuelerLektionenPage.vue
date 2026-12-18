@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
+import { anzahlSchritte } from '../api/lektionen'
 import { testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
@@ -69,7 +70,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
       <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
         <span v-for="b in 3" :key="b" :class="{ an: b <= i + 1 }" :style="{ height: `${6 + b * 5}px` }" />
       </span>
-      <span class="ap-text"><b>{{ n.name }}</b><small>{{ offen.lektion.niveaus[n.id].lernziele.length }} {{ offen.lektion.niveaus[n.id].lernziele.length === 1 ? 'Lernziel' : 'Lernziele' }}</small></span>
+      <span class="ap-text"><b>{{ n.name }}</b><small>{{ anzahlSchritte(offen.lektion, n.id) }} {{ anzahlSchritte(offen.lektion, n.id) === 1 ? 'Schritt' : 'Schritte' }}</small></span>
       <span class="ap-rechts">
         <svg v-if="prozent(offen.lektion, n.id) >= 100" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         <template v-else>{{ prozent(offen.lektion, n.id) }} %</template>

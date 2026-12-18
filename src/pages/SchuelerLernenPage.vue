@@ -4,7 +4,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
-import { kontrolleL1Leicht, lektion1Niveau, vorschauSchritt1, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
+import { kontrolleL1Leicht, lektion1Niveau, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
@@ -43,11 +43,10 @@ const lernzielName = (id: string) => LERNZIELE.find((z) => z.id === id)?.name ??
 const zielThema = computed(() => (lektion.value ? `/schueler/lektionen/${lektion.value.fachId}/${lektion.value.themaId}` : '/schueler/lernen'))
 const kind = computed(() => testSchuelerId.value)
 const samen = computed(() => lauf.value?.grundlageSamen ?? 1)
-const vorschau = computed(() => route.query.vorschau === '1')
 /** Die Stationen «Was verändert sich?» und «Die nächste Figur bauen» werden bei jedem Öffnen neu gewürfelt */
 const wuerfel = () => Math.floor(Math.random() * 1e9) + 1
 const seeds = ref<Seeds>({})
-const schritte = computed(() => (vorschau.value ? vorschauSchritt1(kind.value, niveau.value ?? 'leicht', seeds.value) : lektion1Niveau(niveau.value ?? 'leicht', kind.value, samen.value, platz.value, klasse.value, seeds.value)))
+const schritte = computed(() => lektion1Niveau(niveau.value ?? 'leicht', kind.value, samen.value, platz.value, klasse.value, seeds.value))
 /** Die Lernkontrolle bauen wir erst am Schluss, wenn alle Stationen stehen */
 const hatKontrolle = computed(() => false)
 /** Zusammenfassungen gibt es bisher nur im Niveau «leicht» */
@@ -69,7 +68,6 @@ const prozent = computed(() => (hatKontrolle.value ? Math.round(((fertigStatione
 
 async function speichern(neu: Partial<LektionLauf>) {
   if (!lauf.value) return
-  if (vorschau.value) { lauf.value = { ...lauf.value, ...neu }; return }
   lauf.value = { ...lauf.value, ...neu }
   lauf.value.prozent = prozent.value
   lauf.value.erledigt = hatKontrolle.value ? kontrolleGeschafft.value : alleSchritte.value
@@ -100,7 +98,8 @@ watch([lektionId, niveau, testSchuelerId], async ([id, n, k]) => {
     lauf.value = { schuelerId: k, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
     void api.merkeZuletzt(k, { id: `lektion:${id}`, titel: lektion.value.name, unter: `${fach.value?.name ?? ''} · Lernen`, farbe: fach.value?.farbe ?? 'gold', pfad: `/schueler/lektion/${id}/${n}` })
     ansicht.value = 'uebersicht'
-    if (vorschau.value) oeffneSchritt(Math.max(0, Math.min(schritte.value.length - 1, Number(route.query.schritt ?? 1) - 1)))
+    /* Lehrperson: ?schritt=2 springt direkt in diesen Schritt (derselbe Weg wie bei den Kindern) */
+    if (lehrpersonModus.value && route.query.schritt) oeffneSchritt(Math.max(0, Math.min(schritte.value.length - 1, Number(route.query.schritt ?? 1) - 1)))
   }
   geladen.value = true
 }, { immediate: true })
@@ -131,7 +130,7 @@ const key = ref(0)
 function seedsFuerSchritt(i: number): Seeds {
   const neu: Seeds = {}
   for (const st of schritte.value[i].stationen) {
-    const stand = vorschau.value ? undefined : lauf.value?.stationStand?.[st.id]
+    const stand = lauf.value?.stationStand?.[st.id]
     neu[st.id] = stand ? stand.samen : wuerfel()
   }
   return neu
@@ -158,7 +157,7 @@ function loescheStand(id: string) {
 }
 /** Merkt den Stand der offenen Station und speichert ihn kurz danach (nicht bei jedem Tastendruck) */
 function standMerken(zustand: Record<string, unknown>) {
-  if (vorschau.value || !lauf.value) return
+  if (!lauf.value) return
   const id = station.value.id
   lauf.value.stationStand = { ...(lauf.value.stationStand ?? {}), [id]: { samen: seeds.value[id], zustand } }
   window.clearTimeout(standZeit)
@@ -183,10 +182,10 @@ async function erklaerungFertig() {
 async function teileFertig(ok: boolean, hinweise: number) {
   neuBegonnen.value = null
   ergebnis.value = { ok, hinweise }
-  if (lauf.value && !vorschau.value) lauf.value.stationOk = { ...(lauf.value.stationOk ?? {}), [station.value.id]: ok }
+  if (lauf.value) lauf.value.stationOk = { ...(lauf.value.stationOk ?? {}), [station.value.id]: ok }
   const schonFertig = stationFertig(station.value)
   await stationAbgeschlossen()
-  if (schonFertig && !vorschau.value) await speichern({})
+  if (schonFertig) await speichern({})
 }
 /** Nur die aktuelle Station wird neu gewürfelt und von vorn gemacht */
 function neueAufgabe() {
@@ -208,8 +207,8 @@ function naechste() {
 const hoechsteStation = computed(() => {
   const l = schritte.value[schrittNr.value]?.stationen ?? []
   const erste = l.findIndex((s) => !stationFertig(s))
-  /* In der Vorschau der Lehrperson sind alle Stationen frei wählbar */
-  return vorschau.value || erste < 0 ? l.length - 1 : erste
+  /* Die Lehrperson kann alle Stationen frei wählen */
+  return lehrpersonModus.value || erste < 0 ? l.length - 1 : erste
 })
 function gehZuStation(i: number) {
   if (i === stationNr.value || i < 0 || i > hoechsteStation.value) return

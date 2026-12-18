@@ -1158,11 +1158,6 @@ export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _plat
   return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds), ...(niveau === 'leicht' ? [] : [einsetzenSchritt(kind, niveau, seeds)])]
 }
 
-/** Nur die neuen Stationen (Vorschau im Lehrer-Hub) */
-export function vorschauSchritt1(kind: string, niveau: NiveauL1 = 'leicht', seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'vorschau-1', lernziel: 'tv-1-1', titel: 'Vorschau: Schritt 1', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, { ...regelSchritt(kind, niveau, seeds), id: 'vorschau-2', titel: 'Vorschau: Schritt 2' }, { ...termSchritt(kind, niveau, seeds), id: 'vorschau-3', titel: 'Vorschau: Schritt 3' }, ...(niveau === 'leicht' ? [] : [{ ...einsetzenSchritt(kind, niveau, seeds), id: 'vorschau-4', titel: 'Vorschau: Schritt 4' }])]
-}
-
 /* ===================== Schritt 2: Die Regel beschreiben (Stationen c1 bis c4) ===================== */
 const ZAHLWORT = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf']
 const wort = (n: number) => ZAHLWORT[n] ?? String(n)
