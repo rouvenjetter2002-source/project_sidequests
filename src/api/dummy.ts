@@ -1185,6 +1185,9 @@ export const dummyApi: Api = {
     speichereJson(GESEHEN_SCHLUESSEL, erklaerungGesehen)
     for (const k of Object.keys(zuletztStand)) delete zuletztStand[k]
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
+    /* Auch die Lektionen: Stand, Stationen und Zahlen beginnen wieder wie bei einem neuen Kind */
+    for (const k of Object.keys(lektionStand)) delete lektionStand[k]
+    speichereJson(LEKTION_SCHLUESSEL, lektionStand)
     return Promise.resolve()
   },
   kaufeGegenstand: async (schuelerId, gegenstandId, gratis = false) => {

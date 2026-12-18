@@ -82,10 +82,10 @@ async function verlaufZuruecksetzen() {
       <h2 class="verlauf__titel">Aufgaben-Verlauf</h2>
       <p class="leise">
         Jeder Test-Schüler bekommt jede Aufgabe nur einmal. Mit diesem Knopf vergessen alle Test-Schüler, welche Aufgaben sie schon hatten,
-        und es geht wieder von vorn los.
+        und es geht wieder von vorn los. Das gilt auch für die Lektionen: Sie sind danach wieder ganz neu, als käme das Kind zum ersten Mal.
       </p>
       <AppButton text="Aufgaben-Verlauf zurücksetzen" variante="sekundaer" @click="verlaufZuruecksetzen" />
-      <p v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alle Aufgaben sind wieder frisch.</p>
+      <p v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alle Aufgaben und alle Lektionen sind wieder frisch.</p>
     </div>
   </section>
 </template>
