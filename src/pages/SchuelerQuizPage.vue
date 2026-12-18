@@ -248,7 +248,7 @@ watch(
           </div>
 
           <!-- Erklärung: erscheint, sobald die Lehrperson sie zeigt -->
-          <div v-if="stand.status === 'auswertung' && stand.erklaerung" class="erklaerung">
+          <div v-if="stand.status === 'auswertung' && stand.erklaerung" class="erklaerung erklaerung-kompakt">
             <ErklaerungsKarten :key="stand.nr" :erklaerung="stand.erklaerung" :faktor="1" modus="zuschauer" :karte-extern="stand.erklaerungKarte" />
           </div>
 

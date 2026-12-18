@@ -1,0 +1,128 @@
+.erklaerungsdialog {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  padding: max(var(--abstand-3), env(safe-area-inset-top))
+    max(var(--abstand-3), env(safe-area-inset-right))
+    max(var(--abstand-3), env(safe-area-inset-bottom))
+    max(var(--abstand-3), env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+  background: var(--aufg-schleier);
+}
+
+.erklaerungsdialog__fenster {
+  position: relative;
+  width: min(var(--breite-erklaerung), 100%);
+  padding: var(--abstand-4) var(--abstand-5);
+  border-radius: var(--radius-gross);
+  background: var(--aufg-karte);
+  border: 2px solid var(--aufg-gold-rand);
+  box-shadow: var(--aufg-buehne-schatten);
+}
+
+.erklaerungsdialog__schliessen {
+  position: absolute;
+  inset-block-start: var(--abstand-2);
+  inset-inline-end: var(--abstand-2);
+  z-index: 2;
+  width: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-rund);
+  color: var(--aufg-frage-text);
+  background: var(--aufg-schatten-mittel);
+  cursor: pointer;
+}
+
+.erklaerungsdialog__schliessen:hover { background: var(--aufg-zweit-flaeche); }
+.erklaerungsdialog__fenster:has(> .erklaerungsdialog__schliessen) .punkte {
+  margin-inline-end: var(--hoehe-bedienelement);
+}
+
+/* In der Einzelansicht bestimmt der Inhalt die Höhe. Etwas Platz bleibt für
+   Rückmeldungen und ruhige Kartenwechsel, auch wenn die Aufgabe kurz ist. */
+.erklaerung-kompakt > :is(.erk, .er, .mg, .bs, .vg, .zs) {
+  gap: var(--abstand-2);
+}
+
+.erklaerung-kompakt > :is(.erk, .er, .mg, .bs, .vg, .zs) > :is(.erk__karte, .er__karte, .mg__karte, .bs__karte, .vg__karte, .zs__karte) {
+  min-block-size: var(--hoehe-erklaerung-karte);
+  padding-block: var(--abstand-2);
+}
+
+.erklaerung-kompakt > :is(.er, .mg, .bs, .vg, .zs) :is(.er__text, .mg__text, .bs__text, .vg__text, .zs__text, .er__buehne, .mg__buehne, .bs__buehne, .vg__buehne, .zs__buehne) {
+  min-block-size: 0;
+}
+
+.erklaerung-kompakt > :is(.erk, .er, .mg, .bs, .vg, .zs) > :is(.erk__kopf, .er__kopf, .mg__kopf, .bs__kopf, .vg__kopf, .zs__kopf) > h3 {
+  font-size: var(--text-titel);
+}
+
+.erklaerung-kompakt :is(.erk__text, .er__text, .mg__text, .bs__text, .vg__text, .zs__text) > :is(.erk__titel, .er__titel, .mg__titel, .bs__titel, .vg__titel, .zs__titel) {
+  font-size: var(--text-titel);
+}
+
+.erklaerung-kompakt :is(.er__text, .mg__text, .bs__text, .vg__text, .zs__text) > :is(.er__satz, .mg__satz, .bs__satz, .vg__satz, .zs__satz),
+.erklaerung-kompakt .erk__karte .erk__text > p {
+  min-block-size: 0;
+  font-size: var(--text-gross);
+}
+
+.erklaerung-kompakt :is(.er__melde, .mg__melde, .bs__melde, .vg__melde, .zs__melde):empty {
+  min-block-size: var(--abstand-3);
+}
+
+.erklaerung-kompakt .erk__karte .erk__bild { zoom: 1; }
+
+.erklaerung-kompakt .bs .bs__buehne {
+  flex-flow: row wrap;
+  gap: var(--abstand-4);
+}
+
+.erklaerung-kompakt .bs__buehne .bs__bildfeld {
+  --bf: min(var(--groesse-erklaerung-bruchbild), 46vw);
+}
+
+.erklaerung-kompakt .bs__bildfeld .zaehler {
+  top: 0;
+  right: var(--abstand-1);
+  width: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement);
+  font-size: var(--text-titel);
+}
+
+.erklaerung-kompakt .strahlfeld > :is(.strahlbox, .gitterbox, .figreihe) {
+  width: min(100%, var(--breite-erklaerung-diagramm));
+}
+
+.erklaerung-kompakt :is(.erk__fuss, .er__fuss, .mg__fuss, .bs__fuss, .vg__fuss, .zs__fuss) :is(.weiter, .zurueck) {
+  height: calc(var(--abstand-5) * 2);
+  font-size: var(--text-gross);
+  padding-inline: var(--abstand-4);
+}
+
+@media (max-width: 760px) {
+  .erklaerungsdialog__fenster { padding-inline: var(--abstand-3); }
+  .erklaerung-kompakt .bs .bs__buehne { gap: var(--abstand-3); }
+  .erklaerung-kompakt .bs__buehne .bs__bildfeld { --bf: min(var(--groesse-erklaerung-bruchbild), 44vw); }
+  .erklaerung-kompakt .bs__buehne .bruch .etikett {
+    /* Beide Namen behalten ihren Platz im Raster, auch solange sie verborgen sind. */
+    position: static;
+    grid-column: 2;
+    height: auto;
+    margin-inline-start: var(--abstand-1);
+    font-size: var(--text-klein);
+  }
+}
+
+@media (max-height: 480px) {
+  .erklaerungsdialog__fenster { padding-block: var(--abstand-2); }
+}

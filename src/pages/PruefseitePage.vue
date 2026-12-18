@@ -184,9 +184,9 @@ onMounted(async () => {
     </div>
 
     <Teleport to="body">
-      <div v-if="erklaerung" class="pruef-schleier" data-thema="schueler" role="dialog" aria-modal="true" aria-label="Erklärung" @click.self="schliesse">
-        <div class="pruef-erklaerung">
-          <button type="button" class="pruef-erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="schliesse">
+      <div v-if="erklaerung" class="erklaerungsdialog" data-thema="schueler" role="dialog" aria-modal="true" aria-label="Erklärung" @click.self="schliesse">
+        <div class="erklaerungsdialog__fenster erklaerung-kompakt">
+          <button type="button" class="erklaerungsdialog__schliessen" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="schliesse">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
           <ErklaerungsKarten :key="erklaerungNr" :erklaerung="erklaerung" :faktor="1" :ohne-sperre="true" @fertig="schliesse" />
@@ -243,12 +243,4 @@ h3 { margin: 0; font-size: var(--text-normal); color: var(--farbe-akzent); }
 .link--knopf { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .link--klein { font-size: var(--text-klein, 0.9em); }
 .karte__kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--abstand-2); }
-</style>
-
-<style>
-.pruef-schleier { position: fixed; inset: 0; height: 100dvh; z-index: 1000; display: flex; align-items: safe center; justify-content: center; padding: 24px; overflow-y: auto; overscroll-behavior: contain; background: var(--aufg-schleier); }
-.pruef-erklaerung { position: relative; width: min(900px, 100%); box-sizing: border-box; padding: 18px 26px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-gold-rand); box-shadow: var(--aufg-buehne-schatten); display: flex; flex-direction: column; align-items: flex-start; }
-.pruef-erklaerung__zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
-.pruef-erklaerung .punkte { margin-right: 46px; }
-@media (max-width: 760px) { .pruef-schleier { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); } .pruef-erklaerung { padding: 14px 16px; } }
 </style>

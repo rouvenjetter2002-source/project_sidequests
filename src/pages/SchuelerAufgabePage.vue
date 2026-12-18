@@ -1756,9 +1756,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Erklärung nach einer falschen Antwort. Im body, damit die untere Menüleiste (Handy) sie nicht überdeckt und Tipps nicht auf die Seite dahinter fallen. -->
       <Teleport to="body">
-        <div v-if="erklaerungOffen" class="schleier" role="dialog" aria-modal="true" aria-labelledby="erklaerung-titel">
-          <div class="erklaerung" :class="{ 'erklaerung--schliessbar': !erklaerungNoetig }" @mousedown="knopfOhneFokusWechsel" @pointerdown="tippBeginn" @pointerup="tippEnde" @click.capture="tippAngekommen">
-            <button v-if="!erklaerungNoetig" type="button" class="erklaerung__zu" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
+        <div v-if="erklaerungOffen" class="erklaerungsdialog" role="dialog" aria-modal="true" aria-label="Erklärung">
+          <div class="erklaerungsdialog__fenster erklaerung-kompakt" @mousedown="knopfOhneFokusWechsel" @pointerdown="tippBeginn" @pointerup="tippEnde" @click.capture="tippAngekommen">
+            <button v-if="!erklaerungNoetig" type="button" class="erklaerungsdialog__schliessen" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
             <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
@@ -2240,37 +2240,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .hinweis-knopf--leer .hinweis-knopf__symbol { color: var(--aufg-text-klein); }
 .hinweis-knopf--leer .hinweis-knopf__preis { color: var(--aufg-text-leise); }
 
-.schleier {
-  position: fixed;
-  inset: 0;
-  height: 100dvh;
-  z-index: 1000;
-  display: flex;
-  align-items: safe center;
-  justify-content: center;
-  padding: 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: manipulation;
-  background: var(--aufg-schleier);
-}
-.erklaerung__zu { position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
-.erklaerung__zu:hover { background: var(--aufg-zweit-flaeche); }
-.erklaerung--schliessbar :deep(.punkte) { margin-right: 46px; }
-.erklaerung {
-  position: relative;
-  width: min(900px, 100%);
-  box-sizing: border-box;
-  padding: 18px 26px;
-  border-radius: 12px;
-  background: var(--aufg-karte);
-  border: 2px solid var(--aufg-gold-rand);
-  box-shadow: var(--aufg-buehne-schatten);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
 
 /* Eingabe von Zähler und Nenner */
 .kopf--eingabe .bild img { height: 190px; max-width: 280px; }
@@ -2527,8 +2496,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .knopf { width: 100%; height: 58px; font-size: 21px; }
   .knopf--zweit { width: 100%; }
   .erklaerung-knopf { height: 56px; padding: 0 16px; font-size: 20px; justify-content: center; }
-  .schleier { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); align-items: safe center; }
-  .erklaerung { padding: 20px 18px; gap: 12px; }
   /* Ende der Runde */
   .karte--ende { padding: 22px 16px 20px; gap: 18px; }
   .ende-kreis { width: 72px; height: 72px; }

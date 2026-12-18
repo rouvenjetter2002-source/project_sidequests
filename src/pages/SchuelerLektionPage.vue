@@ -657,8 +657,8 @@ async function kontrolleFertig() {
         </div>
       </section>
       <Teleport to="body">
-        <div v-if="uErklaerung && uFrage.uebung.erklaerung" class="lek__schleier" role="dialog" aria-modal="true" aria-label="Erklärung">
-          <div class="lek__erklaerung">
+        <div v-if="uErklaerung && uFrage.uebung.erklaerung" class="erklaerungsdialog" role="dialog" aria-modal="true" aria-label="Erklärung">
+          <div class="erklaerungsdialog__fenster erklaerung-kompakt">
             <ErklaerungsKarten :erklaerung="uFrage.uebung.erklaerung" :faktor="1" @fertig="uErklaerung = false" />
           </div>
         </div>
@@ -894,7 +894,5 @@ button { font-family: inherit; cursor: pointer; }
 .lek__rueckleiste-text { flex: 1; min-width: 220px; font-size: 22px; font-weight: 600; line-height: 1.3; color: var(--aufg-leiste-text); text-wrap: pretty; }
 .lek__rueckleiste-rechts { flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .lek__erkl-knopf { display: inline-flex; align-items: center; gap: 10px; height: 66px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); font: inherit; font-size: 22px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.lek__schleier { position: fixed; inset: 0; z-index: 100; display: flex; align-items: safe center; justify-content: center; padding: 24px; overflow-y: auto; background: var(--aufg-schleier); }
-.lek__erklaerung { width: min(900px, 100%); box-sizing: border-box; padding: 18px 26px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-gold-rand); box-shadow: var(--aufg-buehne-schatten); display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-@media (max-width: 700px) { .lek__rueckleiste-rechts, .lek__rueckleiste-rechts > button { width: 100%; } .lek__rueckleiste-titel { font-size: 28px; } .lek__schleier { padding: 8px; } .lek__erklaerung { padding: 12px; } }
+@media (max-width: 700px) { .lek__rueckleiste-rechts, .lek__rueckleiste-rechts > button { width: 100%; } .lek__rueckleiste-titel { font-size: 28px; } }
 </style>
