@@ -30,7 +30,7 @@ describe('Schritt 2: Vielfalt in c1 bis c5', () => {
   it('c3: Satz aus Karten bzw. Zahlen stimmt, Karten enthalten beide richtigen Antworten', () => {
     for (let k = 0; k < 80; k++) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
       const d = regelStation(3, `kind${k % 6}`, 1 + k * 29, niveau)
-      const a = d.aufgaben.find((x) => x.teile[0] === 'Figur 1 hat ')!
+      const a = d.aufgaben.find((x) => /^Figur \d hat $/.test(x.teile[0]))!
       expect(a).toBeTruthy()
       expect(a.luecken).toHaveLength(2)
       if (niveau === 'schwer') expect(a.luecken.every((l) => l.art === 'zahl')).toBe(true)

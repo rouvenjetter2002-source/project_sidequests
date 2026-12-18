@@ -1488,7 +1488,17 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
     })
   }
   /* Satz aus Karten (leicht, mittel) oder aus eingetippten Zahlen (schwer) */
-  {
+  if (niveau === 'leicht') {
+    const p = r.int(1, 4)
+    const karten = r.mischen(Array.from(new Set([d.A(p), d.A(p + 1), d.A(p) + 1, d.A(p + 1) + 2, d.A(p + 2)].map(String))))
+    aufgaben.push({
+      teile: [`Figur ${p} hat `, ` ${E}. Figur ${p + 1} hat `, ` ${E}.`],
+      luecken: [{ art: 'karte', richtig: String(d.A(p)) }, { art: 'karte', richtig: String(d.A(p + 1)) }],
+      karten,
+      tipp: `Zähle die ${E} von Figur ${p} und von Figur ${p + 1}.`,
+      hinweise: [`Wie viele hat Figur ${p}?`, `Wie viele hat Figur ${p + 1}?`],
+    })
+  } else {
     const eingabe = niveau === 'schwer'
     const gleich = A1 === d.z
     const zweite = gleich ? A2 : d.z
@@ -1669,8 +1679,9 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
         })
       }
     } else {
+      const pz = r.int(2, 5)
       aufgaben.push({
-        teile: ['Von Figur 4 zu Figur 5 kommen ', ` ${E} dazu.`],
+        teile: [`Von Figur ${pz} zu Figur ${pz + 1} kommen `, ` ${E} dazu.`],
         luecken: [{ art: 'wahl', optionen: vierZahlen(r, d.z, [behauptet, A1 + A2, d.z + 1, d.z - 1]), richtig: String(d.z) }],
         tipp: 'Der Zuwachs ist bei jeder neuen Figur gleich.',
         hinweise: ['Welche Zahl hast du vorhin als Zuwachs gefunden?'],
@@ -1770,7 +1781,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
       hinweise: ['Wie viele graue Plättchen hat Figur 1?'],
     })
   }
-  const m = niveau === 'leicht' ? r.int(5, 6) : niveau === 'mittel' ? r.int(8, 9) : r.int(11, 13)
+  const m = niveau === 'leicht' ? r.int(5, 7) : niveau === 'mittel' ? r.int(8, 9) : r.int(11, 13)
   aufgaben.push({
     teile: [`Figur ${m} hat `, ` ${E}.`],
     luecken: [{ art: 'zahl', richtig: String(d.A(m)) }],
