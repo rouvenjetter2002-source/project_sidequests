@@ -143,40 +143,33 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
   <article v-else-if="lernziel === 'tv-1-2' && niveau === 'mittel'" class="zb" aria-label="Zusammenfassung: Die Regel mit Startstück und Zuwachs beschreiben">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Die Regel hat zwei Teile: <b>Startstück</b> und <b>Zuwachs</b>.</p>
+      <p class="zb__merke">Die Regel nennt <b>Startstück</b> und <b>Zuwachs</b>.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
-      <div class="zb__figreihe">
-        <div v-for="m in [1, 2, 3]" :key="m" class="zb__fig"><b>{{ plaettchen(PM, m) }} Plättchen</b><PlaettchenFigur :p="PM" :n="m" :platz-n="3" klein /><small>Figur {{ m }}</small></div>
+      <div class="zb__kette" aria-label="Zahlenreihe 6, 8, 10, 12">
+        <span v-for="(z, i) in [6, 8, 10, 12]" :key="z" class="zb__kettenglied"><span class="zb__zahl"><b>{{ z }}</b><small>Figur {{ i + 1 }}</small></span><span v-if="i < 3" class="zb__plus">+2</span></span>
       </div>
-      <div class="zb__regel">Startstück <b>2</b> · Zuwachs <b>+3</b></div>
+      <div class="zb__regel">Startstück <b>4</b> · Zuwachs <b>+2</b></div>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(1)">
       <div class="zb__nr">1</div>
       <h3>Den Zuwachs finden</h3>
-      <div class="zb__kette" aria-label="Zahlenreihe 5, 8, 11, 14 mit Zuwachs 3">
-        <span class="zb__zahl"><b>5</b><small>Figur 1</small></span>
-        <span class="zb__plus">+3</span>
-        <span class="zb__zahl"><b>8</b><small>Figur 2</small></span>
-        <span class="zb__plus">+3</span>
-        <span class="zb__zahl"><b>11</b><small>Figur 3</small></span>
-      </div>
-      <p class="zb__rechnung">8 − 5 = <b>3</b></p>
-      <p class="zb__text">Zwei Zahlen, die nebeneinander stehen: <b>grössere minus kleinere</b>.</p>
+      <p class="zb__rechnung">8 − 6 = <b>2</b></p>
+      <p class="zb__text">Das ist bei jedem Paar gleich: 12 − 10 = 2. Der Zuwachs ist <b>der Abstand</b> zweier Zahlen, die nebeneinander stehen.</p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
       <h3>Das Startstück finden</h3>
-      <div class="zb__kette" aria-label="Vor Figur 1 steht die Zahl 2">
-        <span class="zb__zahl zb__zahl--ziel"><b>2</b><small>Startstück</small></span>
-        <span class="zb__plus">+3</span>
-        <span class="zb__zahl"><b>5</b><small>Figur 1</small></span>
+      <div class="zb__kette" aria-label="Vor Figur 1 steht die Zahl 4">
+        <span class="zb__zahl zb__zahl--ziel"><b>4</b><small>Startstück</small></span>
+        <span class="zb__plus">+2</span>
+        <span class="zb__zahl"><b>6</b><small>Figur 1</small></span>
       </div>
-      <p class="zb__rechnung">5 − 3 = <b>2</b></p>
-      <p class="zb__text">Gehe von Figur 1 <b>einen Schritt zurück</b>: Ziehe den Zuwachs ab.</p>
+      <p class="zb__rechnung">6 − 2 = <b>4</b></p>
+      <p class="zb__text">Gehe von Figur 1 <b>einen Schritt zurück</b>. Das Startstück bleibt in jeder Figur gleich.</p>
     </section>
   </article>
 
@@ -234,33 +227,29 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
   <article v-else-if="lernziel === 'tv-1-2'" class="zb" aria-label="Zusammenfassung: Die Regel einer Reihe beschreiben">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Die Regel sagt, wie viel von Figur zu Figur <b>dazukommt</b>.</p>
+      <p class="zb__merke">Beschreibe die Regel mit <b>Zahlen</b>.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
-      <HoelzchenReihe :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
-      <div class="zb__regel">Hier kommen immer <b>3</b> Hölzchen dazu.</div>
+      <div class="zb__kette" aria-label="Zahlenreihe 3, 5, 7, 9">
+        <span v-for="(z, i) in [3, 5, 7, 9]" :key="z" class="zb__kettenglied"><span class="zb__zahl"><b>{{ z }}</b><small>Figur {{ i + 1 }}</small></span><span v-if="i < 3" class="zb__plus">+2</span></span>
+      </div>
+      <div class="zb__regel">Hier kommen immer <b>2</b> Hölzchen dazu.</div>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(1)">
       <div class="zb__nr">1</div>
       <h3>Den Zuwachs finden</h3>
-      <div class="zb__kette" aria-label="Zahlenreihe 4, 7, 10 mit Zuwachs 3">
-        <span class="zb__zahl"><b>4</b><small>Figur 1</small></span>
-        <span class="zb__plus">+3</span>
-        <span class="zb__zahl"><b>7</b><small>Figur 2</small></span>
-        <span class="zb__plus">+3</span>
-        <span class="zb__zahl"><b>10</b><small>Figur 3</small></span>
-      </div>
-      <p class="zb__rechnung">7 − 4 = <b>3</b></p>
-      <p class="zb__text">Zwei Zahlen, die nebeneinander stehen: <b>grössere minus kleinere</b>.</p>
+      <p class="zb__rechnung">5 − 3 = <b>2</b></p>
+      <p class="zb__text">Das ist bei jedem Paar gleich: 9 − 7 = 2. Rechne <b>grössere Zahl minus kleinere Zahl</b>, die nebeneinander stehen.</p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
-      <h3>Die Regel weiterführen</h3>
-      <HoelzchenTabelle form="quadrate" :zahlen="tab" :plus="3" name="Hölzchen" />
-      <p class="zb__text">Die Regel gilt für <b>jede</b> Figur: Es kommen immer 3 Hölzchen dazu.</p>
+      <h3>Die Regel in einem Satz</h3>
+      <p class="zb__rechnung">Die Reihe beginnt mit <b>3</b>.</p>
+      <p class="zb__rechnung">Bei jeder neuen Figur kommen <b>2</b> dazu.</p>
+      <p class="zb__text">Mit diesem Satz kannst du die Reihe immer weiterschreiben.</p>
     </section>
   </article>
 
@@ -320,6 +309,7 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
 .zb__zahl small { font-size: 12px; color: var(--aufg-text-klein); }
 .zb__zahl--ziel { border: 2px solid var(--aufg-gold-rand); }
 .zb__zahl--ziel b { color: var(--aufg-gold-text); }
+.zb__kettenglied { display: inline-flex; align-items: center; gap: 6px; }
 .zb__plus { font-size: 15px; font-weight: 700; color: var(--aufg-gold-text); }
 .zb__text b { color: var(--aufg-gold-text); }
 .zb__ja { color: var(--aufg-richtig) !important; }
