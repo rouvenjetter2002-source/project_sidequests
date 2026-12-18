@@ -143,7 +143,7 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
   <article v-else-if="lernziel === 'tv-1-2' && niveau === 'mittel'" class="zb" aria-label="Zusammenfassung: Die Regel mit Startstück und Zuwachs beschreiben">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Die Regel nennt <b>Startstück</b> und <b>Zuwachs</b>.</p>
+      <p class="zb__merke">Die Regel hat <b>zwei Teile</b>: Startstück und Zuwachs.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
@@ -155,28 +155,28 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
 
     <section class="zb__breit zb__voll" :class="sichtbar(1)">
       <div class="zb__nr">1</div>
-      <h3>Den Zuwachs finden</h3>
+      <h3>Der Zuwachs</h3>
       <p class="zb__rechnung">8 − 6 = <b>2</b></p>
-      <p class="zb__text">Das ist bei jedem Paar gleich: 12 − 10 = 2. Der Zuwachs ist <b>der Abstand</b> zweier Zahlen, die nebeneinander stehen.</p>
+      <p class="zb__text">Rechne: <b>grössere Zahl minus kleinere Zahl</b>.</p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
-      <h3>Das Startstück finden</h3>
+      <h3>Das Startstück</h3>
       <div class="zb__kette" aria-label="Vor Figur 1 steht die Zahl 4">
         <span class="zb__zahl zb__zahl--ziel"><b>4</b><small>Startstück</small></span>
         <span class="zb__plus">+2</span>
         <span class="zb__zahl"><b>6</b><small>Figur 1</small></span>
       </div>
       <p class="zb__rechnung">6 − 2 = <b>4</b></p>
-      <p class="zb__text">Gehe von Figur 1 <b>einen Schritt zurück</b>. Das Startstück bleibt in jeder Figur gleich.</p>
+      <p class="zb__text">Gehe von Figur 1 <b>einen Schritt zurück</b>. Ziehe den Zuwachs ab.</p>
     </section>
   </article>
 
   <article v-else-if="lernziel === 'tv-1-2' && niveau === 'schwer'" class="zb" aria-label="Zusammenfassung: Die Regel prüfen und anwenden">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Der <b>Zuwachs</b> ist der Abstand zweier Zahlen, <b>nicht</b> die erste Zahl.</p>
+      <p class="zb__merke">Der Zuwachs ist <b>nicht</b> die erste Zahl.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
@@ -198,12 +198,12 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
         <span class="zb__plus">− 4</span>
         <span class="zb__zahl zb__zahl--ziel"><b>3</b><small>Startstück</small></span>
       </div>
-      <p class="zb__text">Rückwärts ziehst du den Zuwachs <b>ab</b>. Vorwärts zählst du ihn <b>dazu</b>.</p>
+      <p class="zb__text">Rückwärts ziehst du <b>ab</b>. Vorwärts zählst du <b>dazu</b>.</p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
-      <h3>Eine weit entfernte Figur</h3>
+      <h3>Eine Figur weit hinten</h3>
       <div class="zb__teile" aria-label="Rechnung 27 + 4 ⋅ 4">
         <span class="zb__teil zb__teil--grau"><b>27</b><small>Figur 6</small></span>
         <span class="zb__op">+</span>
@@ -212,44 +212,44 @@ const plaettchen = (p: { s: number; k: number }, x: number) => p.s + p.k * x
         <span class="zb__teil"><b>4</b><small>Zuwachs</small></span>
       </div>
       <p class="zb__rechnung">27 + 4 ⋅ 4 = <b>43</b></p>
-      <p class="zb__text">Figur 10 hat 43 Plättchen. Von Figur 6 bis Figur 10 sind es 4 Sprünge.</p>
+      <p class="zb__text">Von Figur 6 bis Figur 10 sind es 4 Sprünge. Bei jedem kommen 4 dazu.</p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(3)">
       <div class="zb__nr">3</div>
-      <h3>Hat jemand recht?</h3>
-      <p class="zb__text">Reihe 7, 11, 15. Jemand sagt: «Es kommen 7 dazu.»</p>
-      <p class="zb__rechnung">7 ist die erste Zahl <b class="zb__nein">✗ kein Zuwachs</b></p>
-      <p class="zb__rechnung">11 − 7 = 4 <b class="zb__ja">✓ das ist der Zuwachs</b></p>
+      <h3>Wer hat recht?</h3>
+      <p class="zb__text">Reihe 7, 11, 15. Mia sagt: «Es kommen 7 dazu.»</p>
+      <p class="zb__rechnung">7 ist die erste Zahl <b class="zb__nein">✗ falsch</b></p>
+      <p class="zb__rechnung">11 − 7 = 4 <b class="zb__ja">✓ richtig</b></p>
     </section>
   </article>
 
   <article v-else-if="lernziel === 'tv-1-2'" class="zb" aria-label="Zusammenfassung: Die Regel einer Reihe beschreiben">
     <header class="zb__titel">
       <div class="zb__klein">Merke dir</div>
-      <p class="zb__merke">Beschreibe die Regel mit <b>Zahlen</b>.</p>
+      <p class="zb__merke">Die Regel sagt, <b>wie viel dazukommt</b>.</p>
     </header>
 
     <section class="zb__beispiel" :class="sichtbar(0)" aria-label="Beispiel">
       <div class="zb__kette" aria-label="Zahlenreihe 3, 5, 7, 9">
         <span v-for="(z, i) in [3, 5, 7, 9]" :key="z" class="zb__kettenglied"><span class="zb__zahl"><b>{{ z }}</b><small>Figur {{ i + 1 }}</small></span><span v-if="i < 3" class="zb__plus">+2</span></span>
       </div>
-      <div class="zb__regel">Hier kommen immer <b>2</b> Hölzchen dazu.</div>
+      <div class="zb__regel">Es kommen immer <b>2</b> Hölzchen dazu.</div>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(1)">
       <div class="zb__nr">1</div>
-      <h3>Den Zuwachs finden</h3>
+      <h3>Wie viel kommt dazu?</h3>
       <p class="zb__rechnung">5 − 3 = <b>2</b></p>
-      <p class="zb__text">Das ist bei jedem Paar gleich: 9 − 7 = 2. Rechne <b>grössere Zahl minus kleinere Zahl</b>, die nebeneinander stehen.</p>
+      <p class="zb__text">Rechne: <b>grössere Zahl minus kleinere Zahl</b>.</p>
     </section>
 
     <section class="zb__breit zb__voll" :class="sichtbar(2)">
       <div class="zb__nr">2</div>
-      <h3>Die Regel in einem Satz</h3>
+      <h3>Die Regel als Satz</h3>
       <p class="zb__rechnung">Die Reihe beginnt mit <b>3</b>.</p>
-      <p class="zb__rechnung">Bei jeder neuen Figur kommen <b>2</b> dazu.</p>
-      <p class="zb__text">Mit diesem Satz kannst du die Reihe immer weiterschreiben.</p>
+      <p class="zb__rechnung">Es kommen immer <b>2</b> dazu.</p>
+      <p class="zb__text">So kannst du die Reihe weiterschreiben.</p>
     </section>
   </article>
 
