@@ -17,7 +17,7 @@ describe('Schritt 2, Teil 2 (c5 bis c8)', () => {
       const dz = (z[i + 1] as number) - (z[i] as number)
       d.aufgaben[0].imBild!.forEach((pos, n) => expect(Number(d.aufgaben[0].luecken[n].richtig)).toBe((z[i] as number) + (pos - i) * dz))
       if (niveau !== 'leicht') {
-        const letzte = d.aufgaben[d.aufgaben.length - 1]
+        const letzte = d.aufgaben.find((x) => /^\d+ /.test(x.teile[0]))!
         const m = Number(letzte.luecken[0].richtig)
         const wert = Number(/^(\d+) /.exec(letzte.teile[0])![1])
         const sechs = (z[5] as number | null) ?? Number(d.aufgaben[0].luecken[d.aufgaben[0].imBild!.indexOf(5)].richtig)

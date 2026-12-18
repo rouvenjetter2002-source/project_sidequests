@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { regelStation } from './lernenL1'
 
-/** Schritt 2, c1 und c2: mehr Abwechslung (Antippen, Theoriefragen) und eine passende Anzahl Aufgaben */
-describe('Schritt 2: Vielfalt in c1 und c2', () => {
-  const anzahl = { 1: { leicht: 3, mittel: 4, schwer: 5 }, 2: { leicht: 3, mittel: 5, schwer: 5 } } as const
-  for (const nr of [1, 2] as const) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+/** Schritt 2, c1 bis c5: mehr Abwechslung (Antippen, Theoriefragen) und eine passende Anzahl Aufgaben */
+describe('Schritt 2: Vielfalt in c1 bis c5', () => {
+  const anzahl = { 1: { leicht: 3, mittel: 4, schwer: 5 }, 2: { leicht: 3, mittel: 5, schwer: 5 }, 3: { leicht: 3, mittel: 4, schwer: 4 }, 4: { leicht: 3, mittel: 4, schwer: 5 }, 5: { leicht: 2, mittel: 3, schwer: 4 } } as const
+  for (const nr of [1, 2, 3, 4, 5] as const) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
     it(`c${nr} ${niveau}: ${anzahl[nr][niveau]} Aufgaben, Antippen und Theorie stimmen`, () => {
       for (let k = 0; k < 60; k++) {
         const d = regelStation(nr, `kind${k % 6}`, 1 + k * 17, niveau)
@@ -27,6 +27,16 @@ describe('Schritt 2: Vielfalt in c1 und c2', () => {
       }
     })
   }
+  it('c3: Satz aus Karten bzw. Zahlen stimmt, Karten enthalten beide richtigen Antworten', () => {
+    for (let k = 0; k < 80; k++) for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+      const d = regelStation(3, `kind${k % 6}`, 1 + k * 29, niveau)
+      const a = d.aufgaben.find((x) => x.teile[0] === 'Figur 1 hat ')!
+      expect(a).toBeTruthy()
+      expect(a.luecken).toHaveLength(2)
+      if (niveau === 'schwer') expect(a.luecken.every((l) => l.art === 'zahl')).toBe(true)
+      else { expect(a.karten).toContain(a.luecken[0].richtig); expect(a.karten).toContain(a.luecken[1].richtig); expect(new Set(a.karten).size).toBe(a.karten!.length) }
+          }
+  })
   it('c1 und c2: Theoriefrage hat vier verschiedene Antworten', () => {
     for (let k = 0; k < 60; k++) {
       for (const [nr, niveau] of [[2, 'mittel'], [1, 'schwer'], [1, 'leicht']] as const) {

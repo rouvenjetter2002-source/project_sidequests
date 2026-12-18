@@ -1313,6 +1313,12 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
         hinweise: ['Ziehe bei jeder Reihe den Zuwachs von der ersten Zahl ab.'],
       })
     }
+    aufgaben.push({
+      teile: ['Reihe A wächst ', ' als Reihe B.'],
+      luecken: [{ art: 'wahl', optionen: r.mischen(['schneller', 'langsamer', 'gleich schnell', 'unregelmässig']), richtig: aSchnell ? 'schneller' : 'langsamer' }],
+      tipp: 'Vergleiche, wie viel bei jeder Reihe von Zahl zu Zahl dazukommt.',
+      hinweise: ['Wie gross ist der Zuwachs bei Reihe A? Und bei Reihe B?'],
+    })
     if (niveau !== 'leicht') {
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') {
@@ -1481,6 +1487,22 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
       hinweise: ['Zähle die grauen Plättchen bei Figur 1.'],
     })
   }
+  /* Satz aus Karten (leicht, mittel) oder aus eingetippten Zahlen (schwer) */
+  {
+    const eingabe = niveau === 'schwer'
+    const gleich = A1 === d.z
+    const zweite = gleich ? A2 : d.z
+    const karten = r.mischen(Array.from(new Set([A1, zweite, d.z + 1, A1 + 1, zweite + 2].map(String))).slice(0, 5))
+    aufgaben.push({
+      teile: gleich
+        ? ['Figur 1 hat ', ` ${E}. Figur 2 hat `, ` ${E}.`]
+        : ['Figur 1 hat ', ` ${E}. Bei jeder neuen Figur kommen `, ' dazu.'],
+      luecken: [{ art: eingabe ? 'zahl' : 'karte', richtig: String(A1) }, { art: eingabe ? 'zahl' : 'karte', richtig: String(zweite) }],
+      ...(eingabe ? {} : { karten }),
+      tipp: gleich ? `Zähle die ${E} der ersten und der zweiten Figur.` : `Zähle die ${E} der ersten Figur. Vergleiche dann zwei Figuren: Was kommt dazu?`,
+      hinweise: gleich ? ['Wie viele hat Figur 1?', 'Wie viele hat Figur 2?'] : ['Wie viele hat Figur 1?', 'Wie viele sind bei Figur 2 neu?'],
+    })
+  }
   /* Zum Schluss: welche ganze Beschreibung passt? */
   const richtigSatz = plaett
     ? `Das Startstück hat ${d.s} Plättchen. Bei jeder neuen Figur kommen ${d.z} dazu.`
@@ -1568,6 +1590,14 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
         tipp: `Von Figur 6 (${d.A(6)} ${E}) kommen ${d.z} dazu, bei jeder neuen Figur wieder. Wie oft?`,
         hinweise: ['Wie weit ist die Zahl von Figur 6 entfernt?', `Teile den Abstand durch den Zuwachs. Das sind die Sprünge ab Figur 6.`, `Der Abstand zu Figur 6 ist ${d.A(m) - d.A(6)}.`],
       })
+      if (niveau === 'schwer') {
+        aufgaben.push({
+          teile: [`Tim will die erste Zahl finden. Er rechnet ${verlauf[1]} + ${d.z} = ${verlauf[1] + d.z}. Der Fehler: `, '.'],
+          luecken: [{ art: 'wahl', optionen: r.mischen(['er zählt den Zuwachs dazu, statt ihn abzuziehen', 'er nimmt den falschen Zuwachs', 'er rechnet richtig', 'er hätte mit der letzten Zahl rechnen müssen']), richtig: 'er zählt den Zuwachs dazu, statt ihn abzuziehen' }],
+          tipp: 'Die erste Zahl steht vor der zweiten. Gehst du vorwärts oder rückwärts?',
+          hinweise: ['In welche Richtung geht es von der zweiten Zahl zur ersten?', 'Rückwärts ziehst du den Zuwachs ab.'],
+        })
+      }
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') {
         const ex = exBsp()
