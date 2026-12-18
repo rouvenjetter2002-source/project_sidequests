@@ -182,7 +182,7 @@ const kachelZustand = (i: number) => {
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <StationFortschritt :schritte="[tippen, ...qAusgang]" />
+    <StationFortschritt :schritte="[tippen, ...qAusgang]" :vorher="rede < 2" />
   </div>
 </template>
 

@@ -277,7 +277,7 @@ defineExpose({ richtigEinsetzen })
         </section>
       </template>
     </template>
-    <StationFortschritt :schritte="[schaetz === null ? 'offen' : 'richtig', ...qAusgang]" />
+    <StationFortschritt :schritte="[schaetz === null ? 'offen' : 'richtig', ...qAusgang]" :vorher="rede < 2" />
   </div>
 </template>
 

@@ -188,7 +188,7 @@ defineExpose({ richtigEinsetzen })
       </section>
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <StationFortschritt :schritte="qAusgang" />
+    <StationFortschritt :schritte="qAusgang" :vorher="rede < 2" />
   </div>
 </template>
 

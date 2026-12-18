@@ -4,9 +4,10 @@
 import { computed } from 'vue'
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
-const props = defineProps<{ schritte: Ausgang[] }>()
+const props = defineProps<{ schritte: Ausgang[]; vorher?: boolean }>()
 const jetzt = computed(() => props.schritte.findIndex((a) => a === 'offen'))
-const nummern = computed(() => (jetzt.value < 0 ? [] : props.schritte.map((_, i) => i + 1).slice(jetzt.value + 1)))
+/* Vor dem Start (Einführung) ist auch die erste Aufgabe noch verdeckt */
+const nummern = computed(() => (jetzt.value < 0 ? [] : props.schritte.map((_, i) => i + 1).slice(props.vorher ? jetzt.value : jetzt.value + 1)))
 </script>
 
 <template>
