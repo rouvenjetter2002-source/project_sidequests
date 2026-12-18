@@ -4,8 +4,9 @@
 import { computed } from 'vue'
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
-const props = defineProps<{ schritte: Ausgang[]; vorher?: boolean }>()
-const jetzt = computed(() => props.schritte.findIndex((a) => a === 'offen'))
+const props = defineProps<{ schritte: Ausgang[]; vorher?: boolean; nr?: number }>()
+/* «nr» ist die Aufgabe, die gerade sichtbar ist. So verschwindet keine Kachel, bevor die echte Aufgabe da ist. */
+const jetzt = computed(() => (props.nr !== undefined ? (props.nr >= props.schritte.length ? -1 : props.nr) : props.schritte.findIndex((a) => a === 'offen')))
 /* Vor dem Start (Einführung) ist auch die erste Aufgabe noch verdeckt */
 const nummern = computed(() => (jetzt.value < 0 ? [] : props.schritte.map((_, i) => i + 1).slice(props.vorher ? jetzt.value : jetzt.value + 1)))
 </script>

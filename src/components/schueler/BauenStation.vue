@@ -188,7 +188,7 @@ defineExpose({ richtigEinsetzen })
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <StationFortschritt :schritte="[legen, ...qAusgang]" :vorher="rede < 2" />
+    <StationFortschritt :schritte="[legen, ...qAusgang]" :nr="legen === 'offen' ? 0 : 1 + qNr" :vorher="rede < 2" />
   </div>
 </template>
 

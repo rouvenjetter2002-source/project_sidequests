@@ -298,7 +298,7 @@ const dropdownIndex = (i: number, j: number) => {
       </section>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <StationFortschritt :schritte="ausgang" :vorher="rede < 2" />
+    <StationFortschritt :schritte="ausgang" :nr="aNr" :vorher="rede < 2" />
   </div>
 </template>
 
