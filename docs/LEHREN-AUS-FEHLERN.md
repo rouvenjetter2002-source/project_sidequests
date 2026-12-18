@@ -5,14 +5,15 @@ Hier steht, was in früheren Stationen schiefging, wie es richtig geht und welch
 
 ## 1. Zu viele Stellen sprachen mit dem Kind (zweimal falsch probiert)
 Erst gelbe Etiketten («Ich zeige es dir»), dann eine Kopfzeile mit «Aufgabe 1 von 3» und «Mit Hilfe», dazu ein Kasten «Beispiel mit anderen Zahlen». Beides war zu viel und wirkte komisch.
-**Richtig:** Oben eine **Animation**, die Schritt für Schritt zeigt, wie aus der Figur die Rechnung wird. Darunter **nur der gelbe Aufgaben-Kasten**. Führung ist sichtbar, aber nie beschriftet.
+**Richtig:** Wie in Schritt 1: **ein Bild, ein Satz pro «Weiter»**, das Kind klickt selbst, und das Bild wächst mit (Figuren, Term, Rechnung). Danach **nur der gelbe Aufgaben-Kasten**. Führung ist sichtbar, aber nie beschriftet.
+**Zweiter Fehler dabei:** Ich baute eine automatisch ablaufende Animation mit einem zweiten Bild und einer zweiten Rechnung. Das war unübersichtlich, und das Kind konnte nicht selbst weiterklicken. *Lehre:* Vor dem Bauen die beste vorhandene Station (hier Schritt 1) ansehen und deren Muster übernehmen, nicht ein neues erfinden.
 Vorbild für den Aufbau: Level 1, «Tippe alle Aussagen an, die stimmen».
 *Lehre:* Führen, ohne zu beschriften. Neue Hilfen zuerst als Entwurf zeigen, bevor sie in alle Stationen gehen.
 *Test:* `stationStandard.test.ts` (kein `st-etikett`, `st-kopfzeile`, `st-beispiel`, «Mit Hilfe»).
 
 ## 2. Das Beispiel sah aus wie die Aufgabe
 Es stand im gelben Kasten. Kinder wussten nicht, wo sie tippen.
-**Richtig:** Das Beispiel ist die Animation (Zahlen der Reihe im Bild, andere Figur als in der Aufgabe).
+**Richtig:** Das Beispiel ist der Einstieg im Bild (Zahlen der Reihe, andere Figur als in der Aufgabe).
 *Test:* `lernenEinsetzen.test.ts` (vorgeführte Figur wird nicht abgefragt).
 
 ## 3. Der Hinweis sah aus wie eine Antwort

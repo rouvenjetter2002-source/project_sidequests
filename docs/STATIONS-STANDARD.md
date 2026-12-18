@@ -32,9 +32,9 @@ Sie nutzen Tokens und gehören in den `<style scoped>` der Station.
 ## Führung der Lehrperson (Stufen mittel und schwer)
 Es gibt **keine Beschriftungen** zur Führung: kein gelbes Etikett, keine Kopfzeile «Aufgabe 1 von 3», kein Schildchen «Mit Hilfe», keinen Kasten «Beispiel mit anderen Zahlen» (alles abgeschafft; ein Test prüft das).
 Die Führung ist **sichtbar, aber nie beschriftet**:
-- **Einstiegs-Animation** (`Regel.vorfuehrung`, `RegelVorfuehrung.vue`): Unter dem Bild wird eine Figur der Reihe Schritt für Schritt zur Rechnung (Startstück, Gruppen, Figurnummer, Term). Jeder Schritt hat einen kurzen Satz. Sie ersetzt das frühere Beispiel und nutzt die Zahlen der Reihe im Bild. Die vorgeführte Figur wird in den Aufgaben nicht abgefragt.
-- Das Bild baut sich gestaffelt auf (Figur für Figur, Plättchen für Plättchen).
-- Danach «Weiter», dann nur der gelbe Aufgaben-Kasten.
+- **Einstieg wie in Schritt 1** (`Regel.vorfuehrung`, `RegelStation.vue`): **ein Bild, ein Satz pro «Weiter»**. Das Kind klickt selbst. Mit jedem Satz kommt im selben Bild etwas dazu (Figuren, dann der Term, dann leuchtet die vorgeführte Figur und die Rechnung erscheint, dann das Ergebnis). Nie ein zweites Bild, nie ein automatischer Ablauf.
+  Sie ersetzt das frühere Beispiel und nutzt die Zahlen der Reihe im Bild. Die vorgeführte Figur wird in den Aufgaben nicht abgefragt.
+- Danach «Weiter», dann nur der Auftrag und der gelbe Aufgaben-Kasten. Bild und Rechnung bleiben als Vorlage stehen.
 - **zusammen** (`fuehrung: 'zusammen'`): Hinweis 1 steht schon da (lila) und zählt nicht als benutzter Hinweis. **zeigen**: die Animation. **allein**: nichts vorab.
 Mittel: erste Aufgabe «zeigen», zweite «zusammen», Rest allein. Schwer: gleich «allein».
 Eigene Worte (`frei`): Das Kind schreibt einen Satz, sieht den Mustersatz und sagt «Ähnlich» oder «Anders». Es gibt keine Note, die Aufgabe zählt als erledigt.

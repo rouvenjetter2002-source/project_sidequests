@@ -205,8 +205,8 @@ export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
   | { art: 'plaettchen'; s: number; k: number; bis: number; anzahl: boolean }
   | { art: 'zahlen'; reihen: { name: string; zahlen: (number | null)[] }[] }
-/** Einstiegs-Animation: Figur «fig» der Reihe im Bild wird Schritt für Schritt zur Rechnung (Plättchen, ersetzt das Beispiel) */
-export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string }
+/** Einstieg wie in Schritt 1: ein Satz pro «Weiter», das Bild wächst mit. Figur «fig» wird zur Rechnung (Plättchen, ersetzt das Beispiel). saetze: 1 Figuren, 2 Term, 3 Einsetzen, 4 Ergebnis */
+export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string; saetze: string[] }
 export interface Regel { vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
 export interface Schritt {
   id: string
@@ -2033,7 +2033,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Aus ${termText(eB, sB)} wird für Figur 2 die Rechnung ${eB} ⋅ 2 + ${sB}. Das Ergebnis ist ${eB * 2 + sB}.`
     return {
-      vorfuehrung: { fig: 2, z, s0, term: T },
+      vorfuehrung: { fig: 2, z, s0, term: T, saetze: [`Hier siehst du die ersten drei Figuren einer Reihe aus ${E}.`, `Zur Reihe gehört der Term ${T}. Er sagt, wie viele ${E} eine Figur hat.`, 'Für Figur 2 setzt du für n die Zahl 2 ein.', `Das Ergebnis: Figur 2 hat ${A(2)} ${E}.`] },
       bild: bildKlein,
       bildText,
       rede: `Hier siehst du eine Reihe aus ${E}. Der Term ${T} gehört dazu. Du setzt für n eine Figurnummer ein.`,
@@ -2070,7 +2070,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und n = 1 ist das Ergebnis ${eB} ⋅ 1 + ${sB} = ${eB + sB}.`
     return {
-      vorfuehrung: { fig: 2, z, s0, term: T },
+      vorfuehrung: { fig: 2, z, s0, term: T, saetze: [`Hier siehst du Figur 1 bis Figur 3 aus ${E}.`, `Zur Reihe gehört der Term ${T}.`, 'Für Figur 2 setzt du für n die Zahl 2 ein.', `Das Ergebnis passt zum Bild: Figur 2 hat ${A(2)} ${E}.`] },
       bild: bildKlein,
       bildText,
       rede: `Hier siehst du Figur 1 bis Figur 3. Prüfe: Der Term ${T} gibt die gleichen Zahlen wie das Bild.`,

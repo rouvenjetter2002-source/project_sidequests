@@ -40,6 +40,8 @@ describe('Schritt 4: Zahlen einsetzen (e1 bis e5)', () => {
       expect(v).toBeTruthy()
       expect([v.z, v.s0]).toEqual([t.z, t.s0])
       expect(v.term).toBe(`${t.z}n+${t.s0}`)
+      expect(v.saetze).toHaveLength(4)
+      expect(v.saetze[3]).toContain(String(t.s0 + t.z * v.fig))
       expect(v.fig).toBeGreaterThanOrEqual(1)
       expect(v.fig).toBeLessThanOrEqual(3)
       /* Die vorgeführte Figur wird in den Aufgaben nicht abgefragt */

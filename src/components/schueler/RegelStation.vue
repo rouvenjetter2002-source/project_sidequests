@@ -6,7 +6,6 @@ import type { Regel, RegelLuecke } from '../../api/lernenL1'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import HoelzchenReihe from './HoelzchenReihe.vue'
-import RegelVorfuehrung from './RegelVorfuehrung.vue'
 import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
@@ -24,6 +23,8 @@ const versuch = ref(z('versuch', 0))
 const tipp = ref(z('tipp', ''))
 /** «Wir machen es zusammen»: Hinweis 1 steht schon da (zählt nicht als benutzter Hinweis) */
 const startHinweise = (nr: number) => (props.daten.aufgaben[nr]?.fuehrung === 'zusammen' && (props.daten.aufgaben[nr]?.hinweise.length ?? 0) > 0 ? 1 : 0)
+/** Einstieg mit Sätzen: 0 bis 3, ein Satz pro «Weiter» (nur bei Stationen mit Vorführung) */
+const einstieg = ref(z('einstieg', 0))
 const hinweisNr = ref(z('hinweisNr', startHinweise(0)))
 /** Eigene Worte: Text und Stand je Aufgabe */
 const freiText = ref<string[]>(z('freiText', props.daten.aufgaben.map(() => '')))
@@ -62,6 +63,13 @@ function termEingabe(j: number, e: Event) {
   el.value = el.value.replace(/[^0-9nN+\-−*⋅·()\s]/g, '').slice(0, 14)
   setzen(j, el.value)
 }
+function weiterRede() {
+  const v = props.daten.vorfuehrung
+  if (v && rede.value < 2 && einstieg.value < v.saetze.length - 1) { einstieg.value += 1; return }
+  rede.value = 2
+}
+/** Vorführung: nach dem 3. Satz leuchtet die vorgeführte Figur, danach steht die Rechnung da */
+const vfSchritt = computed(() => (props.daten.vorfuehrung ? (rede.value >= 2 ? 99 : einstieg.value) : -1))
 function hinweis() {
   if (hinweisNr.value < (aktuell.value?.hinweise.length ?? 0)) { hinweisNr.value += 1; hinweiseBenutzt.value += 1; tipp.value = '' }
 }
@@ -94,7 +102,7 @@ if (props.start) {
   if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = startHinweise(aNr.value) }
   if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
 }
-standMelden(() => ({ rede: rede.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
+standMelden(() => ({ rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
@@ -196,16 +204,24 @@ const dropdownIndex = (i: number, j: number) => {
 
 <template>
   <div class="st rg">
-    <div class="st-rede" aria-live="polite">
-      <p>{{ daten.rede }}</p>
+    <div v-if="!daten.vorfuehrung || rede < 2" class="st-rede" aria-live="polite">
+      <template v-if="daten.vorfuehrung"><p v-for="(t, k) in daten.vorfuehrung.saetze" v-show="k <= einstieg" :key="k">{{ t }}</p></template>
+      <p v-else>{{ daten.rede }}</p>
     </div>
     <section class="st-bild rg__kasten" :aria-label="daten.bildText">
       <HoelzchenReihe v-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
-      <div v-else-if="bild.art === 'plaettchen'" class="rg__figuren">
-        <div v-for="m in bild.bis" :key="m" class="rg__fig" :style="{ '--i': m - 1 }">
+      <div v-else-if="bild.art === 'plaettchen'" class="rg__plaett">
+      <div class="rg__figuren">
+        <div v-for="m in bild.bis" :key="m" class="rg__fig" :class="{ 'rg__fig--blass': vfSchritt >= 2 && daten.vorfuehrung && m !== daten.vorfuehrung.fig }" :style="{ '--i': m - 1 }">
           <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
           <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" klein />
         </div>
+      </div>
+      <div v-if="daten.vorfuehrung" class="rg__rechnung" aria-live="polite">
+        <span class="rg__rterm" :class="{ 'rg__rda': vfSchritt >= 1 }">{{ daten.vorfuehrung.term }}</span>
+        <template v-if="vfSchritt >= 2"><span class="rg__rpfeil">→</span><span class="rg__rteile"><b class="rg__rz">{{ daten.vorfuehrung.z }}</b> ⋅ <b class="rg__rn">{{ daten.vorfuehrung.fig }}</b> + <b class="rg__rs">{{ daten.vorfuehrung.s0 }}</b></span></template>
+        <span v-if="vfSchritt >= 3" class="rg__rgleich">= <b>{{ daten.vorfuehrung.s0 + daten.vorfuehrung.z * daten.vorfuehrung.fig }}</b></span>
+      </div>
       </div>
       <div v-else class="rg__reihen">
         <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenAktiv && ri === 0 }">
@@ -226,8 +242,7 @@ const dropdownIndex = (i: number, j: number) => {
         </div>
       </div>
     </section>
-    <RegelVorfuehrung v-if="daten.vorfuehrung && rede < 2" :v="daten.vorfuehrung" />
-    <div v-if="rede < 2" class="st-knoepfe"><button type="button" class="st-knopf" @click="rede = 2">Weiter</button></div>
+    <div v-if="rede < 2" class="st-knoepfe"><button type="button" class="st-knopf" @click="weiterRede">Weiter</button></div>
 
     <template v-if="rede >= 2">
       <div class="st-rede"><p class="st-auftrag">{{ daten.auftrag }}</p></div>
@@ -285,8 +300,9 @@ const dropdownIndex = (i: number, j: number) => {
 </template>
 
 <style scoped>
-.rg__kasten { display: grid; place-items: center; min-height: var(--st-bild-hoehe); }
+.rg__kasten { display: grid; place-items: center; align-content: center; gap: 10px; min-height: var(--st-bild-hoehe); }
 .rg__kasten > * { width: 100%; }
+.rg__plaett { display: grid; gap: 10px; }
 .rg__figuren { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
 .rg__fig { animation: rg-fig 0.6s ease-out backwards; animation-delay: calc(var(--i, 0) * 0.5s); flex: 1 1 0; max-width: 200px; min-width: 0; }
 .rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
@@ -345,6 +361,16 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__reihenname { min-width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) { .rg__chip--neu b, .rg__slot--voll, .rg__slot--falsch { animation: none; } }
+.rg__fig { transition: opacity 0.5s; }
+.rg__fig--blass { opacity: 0.35; }
+.rg__rechnung { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 44px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
+.rg__rterm { opacity: 0; transition: opacity 0.5s; }
+.rg__rda { opacity: 1; }
+.rg__rpfeil { color: var(--aufg-text-leise); animation: st-rein 0.4s ease-out; }
+.rg__rteile, .rg__rgleich { animation: st-rein 0.4s ease-out; }
+.rg__rz { color: var(--aufg-antwort-a-1); }
+.rg__rn { color: var(--aufg-richtig); }
+.rg__rs { color: var(--aufg-gold-1); }
 @keyframes rg-fig { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .rg__fig { animation: none; } }
 </style>
