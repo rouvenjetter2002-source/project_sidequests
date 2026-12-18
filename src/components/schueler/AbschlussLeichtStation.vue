@@ -70,16 +70,16 @@ function pruefen() {
   const f = frage.value
   const gegeben = f.art === 'wahl' ? String(auswahl.value) : eingabe.value
   qGegeben.value[qNr.value] = f.art === 'wahl' ? (f.optionen?.[auswahl.value ?? 0] ?? '') : eingabe.value.trim()
-  if (norm(gegeben) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiter(1100); return }
+  if (norm(gegeben) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiter(500); return }
   qVersuch.value += 1
   falsch()
-  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiter(2400); return }
+  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiter(1600); return }
   qTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(gegeben))?.text ?? f.tipp
 }
 function pruefenTabelle() {
   const soll = props.daten.leer.map((k) => props.daten.tabelle[k])
   tabRichtig.value = soll.map((s, i) => norm(tabWerte.value[i]) === String(s))
-  if (tabRichtig.value.every(Boolean)) { tabGeprueft.value = true; qAusgang.value[tabNr.value] = 'richtig'; qGegeben.value[tabNr.value] = 'ok'; weiter(1200); return }
+  if (tabRichtig.value.every(Boolean)) { tabGeprueft.value = true; qAusgang.value[tabNr.value] = 'richtig'; qGegeben.value[tabNr.value] = 'ok'; weiter(500); return }
   qVersuch.value += 1
   falsch()
   if (qVersuch.value >= 2) {
@@ -87,7 +87,7 @@ function pruefenTabelle() {
     tabRichtig.value = soll.map(() => true)
     tabGeprueft.value = true
     qAusgang.value[tabNr.value] = 'loesung'
-    weiter(2600)
+    weiter(1600)
     return
   }
   qTipp.value = props.daten.tabelleTipp

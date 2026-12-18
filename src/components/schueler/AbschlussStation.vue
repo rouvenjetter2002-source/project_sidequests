@@ -44,11 +44,11 @@ function pruefenSatz() {
   if (!kannPruefen.value) return
   const i = sNr.value
   const satz = props.daten.saetze[i]
-  if (satz.richtig.every((w, j) => fuell.value[i][j] === w)) { sAusgang.value[i] = 'richtig'; weiterSatz(1100); return }
+  if (satz.richtig.every((w, j) => fuell.value[i][j] === w)) { sAusgang.value[i] = 'richtig'; weiterSatz(500); return }
   sVersuch.value += 1
   wackeln.value = i
   zeiten.push(window.setTimeout(() => { wackeln.value = -1 }, 500))
-  if (sVersuch.value >= 2) { fuell.value[i] = [...satz.richtig]; sAusgang.value[i] = 'loesung'; sTipp.value = satz.tipp; weiterSatz(2800); return }
+  if (sVersuch.value >= 2) { fuell.value[i] = [...satz.richtig]; sAusgang.value[i] = 'loesung'; sTipp.value = satz.tipp; weiterSatz(1600); return }
   zeiten.push(window.setTimeout(() => { if (sAusgang.value[i] === 'offen') fuell.value[i] = leereLuecken(i) }, 600))
   sTipp.value = satz.tipp
 }
@@ -89,11 +89,11 @@ function pruefenFrage() {
   const f = frage.value
   if (!f || eingabe.value.trim() === '') return
   qGegeben.value[qNr.value] = eingabe.value.trim()
-  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiterFrage(900); return }
+  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiterFrage(500); return }
   qVersuch.value += 1
   wackelnQ.value = false
   requestAnimationFrame(() => { wackelnQ.value = true; window.setTimeout(() => { wackelnQ.value = false }, 500) })
-  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiterFrage(2400); return }
+  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiterFrage(1600); return }
   qTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(eingabe.value))?.text ?? f.tipp
 }
 function weiterFrage(ms: number) {

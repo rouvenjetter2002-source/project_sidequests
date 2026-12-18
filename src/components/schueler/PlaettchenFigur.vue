@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /* Eine Figur aus Plättchen: s feste (grau) und n Gruppen mit je k Plättchen (jede Gruppe steht in einer Spalte).
    «neu»: Die letzte Gruppe leuchtet. «extra»: Nummern von Plättchen, die zu viel sind (zum Antippen). «getippt»: schon angetippt. */
-import { computed } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 import type { Streifen } from '../../api/plaettchen'
 
-const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean; markiert?: number[]; einfarbig?: boolean; platzN?: number; mitte?: boolean; ein?: boolean; loesung?: number[]; falsch?: number[] }>()
-const emit = defineEmits<{ tippen: [i: number] }>()
+const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean; markiert?: number[]; einfarbig?: boolean; platzN?: number; mitte?: boolean; streichen?: boolean; ein?: boolean; loesung?: number[]; falsch?: number[] }>()
+const emit = defineEmits<{ tippen: [i: number]; setze: [i: number, an: boolean] }>()
 
 const D = computed(() => (props.klein ? 14 : 20))
 const GAP = computed(() => D.value + 4)
@@ -37,7 +37,26 @@ const punkte = computed<Punkt[]>(() => {
   return out
 })
 const istGetippt = (i: number) => !!props.getippt?.includes(i)
+/* Streichen: Mit dem Finger oder der Maus über mehrere Plättchen fahren. Das erste Plättchen bestimmt, ob angewählt oder abgewählt wird. */
+let strichModus: boolean | null = null
+function strichStart(e: PointerEvent, pt: Punkt) {
+  if (!props.streichen || !props.tippbar) return
+  e.preventDefault()
+  strichModus = !props.markiert?.includes(pt.i)
+  emit('setze', pt.i, strichModus)
+  window.addEventListener('pointermove', strichWeiter)
+  window.addEventListener('pointerup', strichEnde, { once: true })
+}
+function strichWeiter(e: PointerEvent) {
+  if (strichModus === null) return
+  const el = document.elementFromPoint(e.clientX, e.clientY) as SVGElement | null
+  const i = el?.dataset?.pt
+  if (i !== undefined) emit('setze', Number(i), strichModus)
+}
+function strichEnde() { strichModus = null; window.removeEventListener('pointermove', strichWeiter) }
+onBeforeUnmount(strichEnde)
 function klick(pt: Punkt) {
+  if (props.streichen) return
   if (props.tippbar && (pt.art === 'extra' || pt.art === 'gruppe' || pt.art === 'fest' || pt.art === 'neu')) emit('tippen', pt.i)
 }
 </script>
@@ -48,6 +67,8 @@ function klick(pt: Punkt) {
       <circle
         v-for="pt in punkte" :key="pt.i" :cx="pt.x" :cy="pt.y" :r="D / 2" class="pf__p" :class="[`pf__p--${einfarbig && pt.art === 'fest' ? 'gruppe' : pt.art}`, { 'pf__p--tipp': tippbar, 'pf__p--ein': ein, 'pf__p--weg': istGetippt(pt.i), 'pf__p--mark': !!markiert?.includes(pt.i), 'pf__p--loes': !!loesung?.includes(pt.i), 'pf__p--falsch': !!falsch?.includes(pt.i) }]"
         :style="ein ? { animationDelay: `${(pt.i % Math.max(p.k, 1)) * 70}ms` } : undefined"
+        :data-pt="pt.i"
+        @pointerdown="strichStart($event, pt)"
         @click="klick(pt)"
       />
     </g>
@@ -63,7 +84,7 @@ function klick(pt: Punkt) {
 .pf__p--gruppe { fill: var(--aufg-antwort-a-1); fill-opacity: 0.9; }
 .pf__p--neu { fill: var(--aufg-antwort-b-1); fill-opacity: 1; }
 .pf__p--extra { fill: var(--aufg-antwort-a-1); fill-opacity: 0.9; }
-.pf__p--tipp { cursor: pointer; }
+.pf__p--tipp { cursor: pointer; touch-action: none; }
 .pf__p--tipp:hover { stroke-width: 3; }
 .pf__p--mark { fill: var(--aufg-gold-1); fill-opacity: 1; stroke: var(--aufg-gold-text); stroke-width: 3; }
 .pf__p--loes { fill: var(--aufg-richtig); fill-opacity: 1; stroke: var(--aufg-richtig); stroke-width: 3; }

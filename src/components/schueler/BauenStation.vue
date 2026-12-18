@@ -113,11 +113,11 @@ function pruefenFrage() {
   const f = frage.value
   if (!f || eingabe.value.trim() === '') return
   qGegeben.value[qNr.value] = eingabe.value.trim()
-  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; naechsteFrage(650); return }
+  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; naechsteFrage(500); return }
   qVersuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; window.setTimeout(() => { wackeln.value = false }, 500) })
-  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; naechsteFrage(1900); return }
+  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; naechsteFrage(1600); return }
   qTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(eingabe.value))?.text ?? f.tipp
 }
 function naechsteFrage(ms: number) {

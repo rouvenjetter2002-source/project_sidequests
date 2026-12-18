@@ -2,7 +2,7 @@
 /* Schritt 2, Stationen «Die Regel beschreiben»: Sätze mit Lücken (Auswahl oder Zahl) zu einer Reihe.
    Zwei Versuche pro Satz: 1. Fehler = Tipp (ohne Lösung), 2. Fehler = Lösung. */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import type { Regel, RegelLuecke } from '../../api/lernenL1'
+import type { Regel, RegelAufgabe, RegelLuecke } from '../../api/lernenL1'
 import { termGleich } from '../../api/termPruefen'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import HoelzchenReihe from './HoelzchenReihe.vue'
@@ -23,18 +23,6 @@ const aNr = ref(z('aNr', 0))
 const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.daten.aufgaben.map(() => 'offen' as const)))
 const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map((l, j) => (a.vorgabe?.includes(j) ? l.richtig : '')))))
 const versuch = ref(z('versuch', 0))
-/** Welche Aufgaben waren «sicher» (erster Versuch, kein Hinweis)? Danach darf das Kind ähnliche Aufgaben überspringen. */
-const sicher = ref<boolean[]>(z('sicher', props.daten.aufgaben.map(() => false)))
-/** Ab dieser Aufgabe wurde übersprungen (n = nichts übersprungen) */
-const skipAb = ref(z('skipAb', n))
-const darfUeberspringen = computed(() => !!props.daten.ueberspringbar && rede.value >= 2 && !fertig.value && ausgang.value[aNr.value] === 'offen' && aNr.value >= 2 && sicher.value[aNr.value - 1] && sicher.value[aNr.value - 2] && skipAb.value === n)
-function ueberspringen() {
-  if (!darfUeberspringen.value) return
-  skipAb.value = aNr.value
-  aNr.value = n
-  tipp.value = ''
-  if (!fertigGemeldet.value) { fertigGemeldet.value = true; emit('fertig', alleRichtig(), hinweiseBenutzt.value) }
-}
 const tipp = ref(z('tipp', ''))
 /** Kein Hinweis steht vorab da: Hinweise erscheinen nur nach dem Klick auf «Hinweis» */
 const startHinweise = (_nr: number) => 0
@@ -46,7 +34,7 @@ const freiText = ref<string[]>(z('freiText', props.daten.aufgaben.map(() => ''))
 const freiPhase = ref<('schreiben' | 'vergleich')[]>(z('freiPhase', props.daten.aufgaben.map(() => 'schreiben' as const)))
 const freiOk = computed(() => freiText.value[aNr.value]?.trim().length >= 12)
 function freiFertig() { if (freiOk.value) freiPhase.value[aNr.value] = 'vergleich' }
-function freiVergleich() { if (freiPhase.value[aNr.value] === 'vergleich') { ausgang.value[aNr.value] = 'richtig'; weiter(1000) } }
+function freiVergleich() { if (freiPhase.value[aNr.value] === 'vergleich') { ausgang.value[aNr.value] = 'richtig'; weiter(500) } }
 const wackeln = ref(false)
 /** Nach einem Fehler: welche Lücken sind noch falsch (zeigt nur «hier stimmt es nicht», nie die Lösung) */
 const falsch = ref<boolean[]>([])
@@ -59,12 +47,16 @@ const aktuell = computed(() => props.daten.aufgaben[aNr.value])
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 /** Stimmt die Eingabe? Terme gelten in jeder gleichwertigen Schreibweise (3n+1 und 1+3n), alles andere muss genau passen */
 const stimmt = (l: RegelLuecke, eingabe: string) => (l.art === 'term' ? termGleich(eingabe, l.richtig) : norm(eingabe) === norm(l.richtig))
+/** Meldung nach der gezeigten Lösung: nur, wo sie etwas sagt (nicht bei Antippen oder eigenen Worten) */
+const loesungMeldung = (a: RegelAufgabe) => (a.antippen || a.frei ? '' : a.imBild ? 'So heisst die richtige Reihe.' : a.bogen ? 'So gross sind die Sprünge.' : 'So stimmt der Satz.')
 /** Antippen: Nummern der angetippten Plättchen je Aufgabe */
 const getippt = ref<number[][]>(z('getippt', props.daten.aufgaben.map(() => [])))
-function antippenWechseln(i: number, pt: number) {
+function antippenSetzen(i: number, pt: number, an: boolean) {
   const a = props.daten.aufgaben[i]
   if (!a.antippen || i !== aNr.value || ausgang.value[i] !== 'offen' || fertig.value) return
-  getippt.value[i] = getippt.value[i].includes(pt) ? getippt.value[i].filter((x) => x !== pt) : [...getippt.value[i], pt]
+  const da = getippt.value[i].includes(pt)
+  if (an === da) return
+  getippt.value[i] = an ? [...getippt.value[i], pt] : getippt.value[i].filter((x) => x !== pt)
   tipp.value = ''
 }
 const antippenStimmt = (i: number) => {
@@ -72,7 +64,7 @@ const antippenStimmt = (i: number) => {
   return !!a && [...getippt.value[i]].sort((x, y) => x - y).join(',') === [...a.richtig].sort((x, y) => x - y).join(',')
 }
 const kannPruefen = computed(() => !fertig.value && (aktuell.value?.antippen ? getippt.value[aNr.value].length > 0 : werte.value[aNr.value].every((w) => w.trim() !== '')))
-const alleRichtig = () => ausgang.value.slice(0, skipAb.value).every((a) => a === 'richtig')
+const alleRichtig = () => ausgang.value.every((a) => a === 'richtig')
 
 function setzen(j: number, w: string) {
   if (fertig.value || ausgang.value[aNr.value] !== 'offen') return
@@ -95,6 +87,8 @@ function weiterRede() {
   const ei = props.daten.einstieg
   if (ei && rede.value < 2 && einstieg.value < ei.saetze.length) { einstieg.value += 1; return }
   if (v && rede.value < 2 && einstieg.value < v.saetze.length - 1) { einstieg.value += 1; return }
+  /* Bei Vorführung und Beispielreihe steht der Text der Aufgabe schon ganz da: kein weiterer Klick nötig */
+  if (v || ei) { rede.value = 2; return }
   weiterSatz()
 }
 /** Vorführung: nach dem 3. Satz leuchtet die vorgeführte Figur, danach steht die Rechnung da */
@@ -122,11 +116,11 @@ function pruefen() {
   const a = aktuell.value
   const ok = a.antippen ? antippenStimmt(aNr.value) : a.luecken.every((l, j) => stimmt(l, werte.value[aNr.value][j]))
   falsch.value = a.luecken.map((l, j) => !stimmt(l, werte.value[aNr.value][j]))
-  if (ok) { werte.value[aNr.value] = a.luecken.map((l, j) => (l.art === 'term' ? l.richtig : werte.value[aNr.value][j])); sicher.value[aNr.value] = versuch.value === 0 && hinweisNr.value === 0; ausgang.value[aNr.value] = 'richtig'; weiter(1000); return }
+  if (ok) { werte.value[aNr.value] = a.luecken.map((l, j) => (l.art === 'term' ? l.richtig : werte.value[aNr.value][j])); ausgang.value[aNr.value] = 'richtig'; weiter(500); return }
   versuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; zeiten.push(window.setTimeout(() => { wackeln.value = false }, 500)) })
-  if (versuch.value >= 2) { if (a.antippen) getippt.value[aNr.value] = [...a.antippen.richtig]; werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; weiter(2600); return }
+  if (versuch.value >= 2) { if (a.antippen) getippt.value[aNr.value] = [...a.antippen.richtig]; werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; weiter(1600); return }
   tipp.value = a.tipp
 }
 function weiter(ms: number) {
@@ -146,7 +140,7 @@ if (props.start) {
   if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = startHinweise(aNr.value) }
   if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
 }
-standMelden(() => ({ getippt: getippt.value, sicher: sicher.value, skipAb: skipAb.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
+standMelden(() => ({ getippt: getippt.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
@@ -308,7 +302,7 @@ const dropdownIndex = (i: number, j: number) => {
 
     <template v-if="rede >= 2">
 
-      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr && i < skipAb" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
+      <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
         <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
@@ -329,10 +323,10 @@ const dropdownIndex = (i: number, j: number) => {
         <template v-else-if="a.antippen">
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
             <p class="st-satz">{{ a.auftragText }}</p>
-            <div v-if="bild.art === 'plaettchen'" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" tippbar :markiert="getippt[i]" @tippen="(pt: number) => antippenWechseln(i, pt)" /></div>
+            <div v-if="bild.art === 'plaettchen'" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" tippbar streichen :markiert="getippt[i]" @setze="(pt: number, an: boolean) => antippenSetzen(i, pt, an)" /></div>
           </template>
           <template v-else>
-            <p class="st-satz">{{ a.antippen.fertigText }}</p>
+            <p class="st-satz">{{ ausgang[i] === 'loesung' ? a.antippen.loesungText : a.antippen.fertigText }}</p>
             <div v-if="bild.art === 'plaettchen' && ausgang[i] === 'loesung' && i === aNr && !fertig" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" :loesung="a.antippen.richtig" /></div>
           </template>
         </template>
@@ -362,17 +356,13 @@ const dropdownIndex = (i: number, j: number) => {
           <button type="button" class="st-knopf rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
         </div>
-        <p v-if="i === aNr && darfUeberspringen" class="st-vorschlag">
-          <span>Das klappt gut bei dir.</span>
-          <button type="button" class="st-knopf st-knopf--zweit" @click="ueberspringen">Das kann ich. Ähnliche Aufgaben überspringen</button>
-        </p>
         <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
-        <p v-if="i === aNr && ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
+        <p v-if="i === aNr && ausgang[i] === 'loesung' && loesungMeldung(a)" class="st-meldung st-meldung--tipp">{{ loesungMeldung(a) }}</p>
       </section>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
-    <StationFortschritt :schritte="ausgang.slice(0, skipAb)" :nr="aNr" :vorher="rede < 2" />
+    <StationFortschritt :schritte="ausgang" :nr="aNr" :vorher="rede < 2" />
   </div>
 </template>
 
@@ -453,6 +443,7 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__demosprung .rg__plus { display: inline; }
 .rg__demoe { font-size: 18px; color: var(--aufg-gold-text); }
 .rg__demo .rg__reihe { min-height: 90px; }
+.rg__demo .rg__reihe--bogen { max-width: 520px; margin: 0 auto; width: 100%; }
 @media (max-width: 600px) { .rg__rechnung { font-size: 20px; gap: 6px; } }
 .rg__rpfeil { color: var(--aufg-text-leise); }
 .rg__rz { color: var(--aufg-antwort-a-1); }

@@ -129,11 +129,11 @@ function wegPruefen() {
   const f = wegFragen.value[wNr.value]
   if (!f || wEin.value.trim() === '') return
   wGegeben.value[wNr.value] = wEin.value.trim()
-  if (norm(wEin.value) === String(f.richtig)) { wAusgang.value[wNr.value] = 'richtig'; wegWeiter(700); return }
+  if (norm(wEin.value) === String(f.richtig)) { wAusgang.value[wNr.value] = 'richtig'; wegWeiter(500); return }
   wVersuch.value += 1
   wackelnW.value = false
   requestAnimationFrame(() => { wackelnW.value = true; window.setTimeout(() => { wackelnW.value = false }, 500) })
-  if (wVersuch.value >= 2) { wAusgang.value[wNr.value] = 'loesung'; wegWeiter(2000); return }
+  if (wVersuch.value >= 2) { wAusgang.value[wNr.value] = 'loesung'; wegWeiter(1600); return }
   wTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(wEin.value))?.text ?? f.tipp
 }
 const wackeln = ref(false)
@@ -148,11 +148,11 @@ function pruefenFrage() {
   const f = frage.value
   if (!f || eingabe.value.trim() === '') return
   qGegeben.value[qNr.value] = eingabe.value.trim()
-  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiterFrage(f.regler, 1000); return }
+  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiterFrage(f.regler, 500); return }
   qVersuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; window.setTimeout(() => { wackeln.value = false }, 500) })
-  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiterFrage(f.regler, 2400); return }
+  if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiterFrage(f.regler, 1600); return }
   qTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(eingabe.value))?.text ?? f.tipp
 }
 /** Nach einer Rechenfrage springt der Regler schrittweise auf die gefragte Figur: Die Plättchen kommen nacheinander dazu */

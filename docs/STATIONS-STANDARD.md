@@ -59,3 +59,7 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 - Reihenfolge: Text (Sätze kommen einzeln mit «Weiter») → Bild → gelbe Aufgaben-Kachel → verdeckte Kacheln der noch kommenden Aufgaben.
 - **Kein reservierter Leerraum:** Ein noch nicht gezeigter Satz nimmt keinen Platz weg. Das Bild rutscht einfach nach unten, wie in Schritt 1.
 - Alles gleich bleibt: Aufbau, Abstände, Farben (Auftrag gelb, Hinweis lila, Tipp rot), Kacheln, Knöpfe. Verschieden dürfen sein: Aufgabentypen, Animationen, Anzahl Aufgaben.
+
+## Wartezeit und «Weiter»
+- Nach einer richtigen Antwort kommt die nächste Aufgabe nach 0.5 Sekunden, nach gezeigter Lösung nach 1.6 Sekunden. Länger nie.
+- «Weiter» geht immer sofort. Jeder Klick zeigt etwas Neues (nie ein toter Klick).

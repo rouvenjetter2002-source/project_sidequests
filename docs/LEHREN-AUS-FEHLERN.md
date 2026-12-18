@@ -42,3 +42,8 @@ Was nur in `AGENTS.md` steht, wird bei neuen Stationen wieder vergessen.
 - **Fehler:** Der Arbeitsauftrag stand oben UND im gelben Kasten; roter Tipp-Kasten und lila Hinweis standen schon beim Start da. Ursache: Beim Umsortieren hing ein `v-else` am Tipp-Kasten, darum war der rote Kasten immer sichtbar.
 - **Lehre:** Der Auftrag steht nur als `st-auftrag st-auftrag--karte` als erste Zeile der aktiven gelben Karte. Tipp (rot) und Hinweis (lila) erscheinen erst nach einem Fehler bzw. Klick, nie zugleich, unter den Knöpfen. Nach dem Umsortieren von Kästen nie ein `v-else` direkt hinter Tipp-/Hinweis-Kasten stehen lassen.
 - **Test:** `src/components/stationStandard.test.ts` prüft das.
+
+## Toter «Weiter»-Klick und lange Wartezeit
+- **Fehler:** Beim Einstieg zählte «Weiter» zusätzlich Sätze, die in diesem Modus gar nicht einzeln gezeigt wurden. Das Kind klickte, und nichts passierte. Die Wartezeit nach einer Antwort war 1 bis 2.8 Sekunden.
+- **Lehre:** Jeder «Weiter»-Klick muss sichtbar etwas ändern. Zwei Zähler für dieselben Sätze nie mischen. Wartezeit nach richtig 0.5 Sekunden, nach gezeigter Lösung 1.6 Sekunden.
+- **Prüfung:** Browser-Lauf über alle Stationen von Schritt 1 bis 4, der jeden «Weiter»-Klick zählt und tote Klicks meldet (0 tote Klicks).
