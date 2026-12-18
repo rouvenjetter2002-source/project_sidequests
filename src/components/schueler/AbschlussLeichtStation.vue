@@ -169,7 +169,7 @@ defineExpose({ richtigEinsetzen })
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
           </div>
         </form>
-        <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
+        <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
         <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
       </section>
@@ -181,7 +181,7 @@ defineExpose({ richtigEinsetzen })
           <button type="button" class="st-knopf" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= hinweiseMax" @click="hinweisFrage">Hinweis</button>
         </div>
-        <p v-if="qNr === tabNr && qHinweis > 0 && !qTipp" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
+        <p v-if="qNr === tabNr && qHinweis > 0" class="st-meldung st-meldung--hinweis">{{ hinweisText }}</p>
         <p v-if="qNr === tabNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         <p v-if="qAusgang[tabNr] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt die Tabelle.</p>
       </section>

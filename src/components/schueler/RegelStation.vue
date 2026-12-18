@@ -214,13 +214,14 @@ const dropdownIndex = (i: number, j: number) => {
       <div class="rg__figuren">
         <div v-for="m in bild.bis" :key="m" class="rg__fig" :class="{ 'rg__fig--blass': vfSchritt >= 2 && daten.vorfuehrung && m !== daten.vorfuehrung.fig }" :style="{ '--i': m - 1 }">
           <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
-          <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" klein />
+          <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" mitte klein />
         </div>
       </div>
       <div v-if="daten.vorfuehrung" class="rg__rechnung" aria-live="polite">
         <span class="rg__rterm" :class="{ 'rg__rda': vfSchritt >= 1 }">{{ daten.vorfuehrung.term }}</span>
-        <template v-if="vfSchritt >= 2"><span class="rg__rpfeil">→</span><span class="rg__rteile"><b class="rg__rz">{{ daten.vorfuehrung.z }}</b> ⋅ <b class="rg__rn">{{ daten.vorfuehrung.fig }}</b> + <b class="rg__rs">{{ daten.vorfuehrung.s0 }}</b></span></template>
-        <span v-if="vfSchritt >= 3" class="rg__rgleich">= <b>{{ daten.vorfuehrung.s0 + daten.vorfuehrung.z * daten.vorfuehrung.fig }}</b></span>
+        <span class="rg__rpfeil" :class="{ 'rg__rda': vfSchritt >= 2 }">→</span>
+        <span class="rg__rteile" :class="{ 'rg__rda': vfSchritt >= 2 }"><b class="rg__rz">{{ daten.vorfuehrung.z }}</b> ⋅ <b class="rg__rn">{{ daten.vorfuehrung.fig }}</b> + <b class="rg__rs">{{ daten.vorfuehrung.s0 }}</b></span>
+        <span class="rg__rgleich" :class="{ 'rg__rda': vfSchritt >= 3 }">= <b>{{ daten.vorfuehrung.s0 + daten.vorfuehrung.z * daten.vorfuehrung.fig }}</b></span>
       </div>
       </div>
       <div v-else class="rg__reihen">
@@ -290,7 +291,7 @@ const dropdownIndex = (i: number, j: number) => {
           <button type="button" class="st-knopf rg__pruefen" :disabled="!kannPruefen" @click="pruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= a.hinweise.length" @click="hinweis">Hinweis</button>
         </div>
-        <p v-if="i === aNr && hinweisNr > 0 && !tipp && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+        <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
         <p v-if="ausgang[i] === 'loesung'" class="st-meldung st-meldung--tipp">So stimmt der Satz.</p>
       </section>
@@ -363,11 +364,11 @@ const dropdownIndex = (i: number, j: number) => {
 @media (prefers-reduced-motion: reduce) { .rg__chip--neu b, .rg__slot--voll, .rg__slot--falsch { animation: none; } }
 .rg__fig { transition: opacity 0.5s; }
 .rg__fig--blass { opacity: 0.35; }
-.rg__rechnung { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; min-height: 44px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
-.rg__rterm { opacity: 0; transition: opacity 0.5s; }
+.rg__rechnung { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 10px; min-height: 44px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
+.rg__rterm, .rg__rpfeil, .rg__rteile, .rg__rgleich { opacity: 0; transition: opacity 0.5s; }
 .rg__rda { opacity: 1; }
-.rg__rpfeil { color: var(--aufg-text-leise); animation: st-rein 0.4s ease-out; }
-.rg__rteile, .rg__rgleich { animation: st-rein 0.4s ease-out; }
+@media (max-width: 600px) { .rg__rechnung { font-size: 20px; gap: 6px; } }
+.rg__rpfeil { color: var(--aufg-text-leise); }
 .rg__rz { color: var(--aufg-antwort-a-1); }
 .rg__rn { color: var(--aufg-richtig); }
 .rg__rs { color: var(--aufg-gold-1); }

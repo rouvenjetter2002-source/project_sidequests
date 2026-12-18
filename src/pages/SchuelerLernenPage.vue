@@ -354,10 +354,20 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           <AbschlussLeichtStation v-else-if="station.abschlussLeicht" ref="aufgabeRef" :daten="station.abschlussLeicht" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="rueck" class="lek__rueck" :class="rueck.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
-            <b>{{ rueck.ok ? 'Geschafft!' : 'Fast.' }}</b>
-            <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Bei einigen Teilen hast du die Lösung gesehen.' }}</span>
-            <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
-            <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
+            <div class="lek__rueck-text">
+              <b>{{ rueck.ok ? 'Geschafft!' : 'Das sitzt noch nicht ganz.' }}</b>
+              <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Übe noch eine Aufgabe mit neuen Zahlen.' }}</span>
+            </div>
+            <div class="lek__rueck-knoepfe">
+              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel)">
+                <button type="button" class="lek__weiter lek__weiter--vorschlag" @click="neueAufgabe">Neue Aufgabe üben</button>
+                <button type="button" class="lek__zweit" @click="naechste">Weiter</button>
+              </template>
+              <template v-else>
+                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
+                <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
+              </template>
+            </div>
           </div>
         </div>
       </section>
@@ -440,6 +450,10 @@ button { font-family: inherit; cursor: pointer; }
 .lek__rueck--ok { border-color: var(--aufg-richtig); background: color-mix(in srgb, var(--aufg-richtig) 18%, transparent); }
 .lek__rueck--nein { border-color: var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); }
 .lek__rueck b { font-size: 22px; }
+.lek__rueck-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; }
+.lek__rueck-text span { font-size: 17px; color: var(--aufg-text-leise); }
+.lek__rueck-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-left: auto; }
+.lek__weiter--vorschlag { margin-left: 0; }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 60px; margin-left: auto; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }

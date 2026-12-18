@@ -246,7 +246,7 @@ defineExpose({ richtigEinsetzen })
             <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
           <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
           <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
         </section>
@@ -269,7 +269,7 @@ defineExpose({ richtigEinsetzen })
               <button type="submit" class="st-knopf" :disabled="wEin.trim() === ''">Prüfen</button>
               <button type="button" class="st-knopf st-knopf--zweit" :disabled="wHinweis" @click="wegHinweis">Hinweis</button>
             </form>
-            <p v-if="i === wNr && wHinweis && !wTipp && wAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweis }}</p>
+            <p v-if="i === wNr && wHinweis && wAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweis }}</p>
             <p v-if="i === wNr && wTipp" :key="wTipp + wVersuch" class="st-meldung st-meldung--tipp">{{ wTipp }}</p>
           </div>
           <p v-if="wegFertig" class="st-meldung st-meldung--lob">Figur {{ w.ziel }}: {{ w.vonAnzahl }} + {{ w.schritte }} ⋅ {{ w.k }} = {{ w.vonAnzahl }} + {{ w.summe }} = {{ w.ergebnis }}. {{ daten.lob }}</p>

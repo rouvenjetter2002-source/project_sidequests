@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import type { Streifen } from '../../api/plaettchen'
 
-const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean; markiert?: number[]; einfarbig?: boolean; platzN?: number; ein?: boolean; loesung?: number[]; falsch?: number[] }>()
+const props = defineProps<{ p: Streifen; n: number; neu?: boolean; extra?: number[]; tippbar?: boolean; getippt?: number[]; klein?: boolean; markiert?: number[]; einfarbig?: boolean; platzN?: number; mitte?: boolean; ein?: boolean; loesung?: number[]; falsch?: number[] }>()
 const emit = defineEmits<{ tippen: [i: number] }>()
 
 const D = computed(() => (props.klein ? 14 : 20))
@@ -14,6 +14,8 @@ const fest = computed(() => props.p.s)
 const festSpalten = computed(() => Math.ceil(fest.value / Math.min(4, Math.max(fest.value, 1))))
 const hoehe = computed(() => Math.max(props.p.k, Math.min(4, fest.value)) * GAP.value + 6)
 const spalten = computed(() => festSpalten.value + Math.max(props.n, props.platzN ?? 0))
+/** Mit «mitte» steht die Figur in der Mitte ihres reservierten Platzes */
+const versatz = computed(() => (props.mitte ? ((props.platzN ?? 0) - props.n) * GAP.value / 2 : 0))
 const breite = computed(() => spalten.value * GAP.value + 10)
 
 interface Punkt { x: number; y: number; art: 'fest' | 'gruppe' | 'neu' | 'extra'; i: number }
@@ -21,16 +23,16 @@ const punkte = computed<Punkt[]>(() => {
   const out: Punkt[] = []
   let idx = 0
   const unten = hoehe.value - GAP.value / 2 - 2
-  for (let i = 0; i < fest.value; i++) out.push({ x: 8 + Math.floor(i / 4) * GAP.value + D.value / 2, y: unten - (i % 4) * GAP.value, art: 'fest', i: idx++ })
+  for (let i = 0; i < fest.value; i++) out.push({ x: versatz.value + 8 + Math.floor(i / 4) * GAP.value + D.value / 2, y: unten - (i % 4) * GAP.value, art: 'fest', i: idx++ })
   for (let g = 0; g < props.n; g++) {
     for (let j = 0; j < props.p.k; j++) {
-      out.push({ x: 8 + (festSpalten.value + g) * GAP.value + D.value / 2, y: unten - j * GAP.value, art: props.neu && g === props.n - 1 ? 'neu' : 'gruppe', i: idx++ })
+      out.push({ x: versatz.value + 8 + (festSpalten.value + g) * GAP.value + D.value / 2, y: unten - j * GAP.value, art: props.neu && g === props.n - 1 ? 'neu' : 'gruppe', i: idx++ })
     }
   }
   /* Zusätzliche Plättchen (zum Wegtippen) stehen als oberstes Plättchen auf den ersten Gruppen */
   for (const e of props.extra ?? []) {
     const g = e % Math.max(props.n, 1)
-    out.push({ x: 8 + (festSpalten.value + g) * GAP.value + D.value / 2, y: unten - props.p.k * GAP.value, art: 'extra', i: 1000 + e })
+    out.push({ x: versatz.value + 8 + (festSpalten.value + g) * GAP.value + D.value / 2, y: unten - props.p.k * GAP.value, art: 'extra', i: 1000 + e })
   }
   return out
 })

@@ -204,7 +204,7 @@ defineExpose({ richtigEinsetzen })
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="hinweisNr >= daten.legenHinweise.length" @click="hinweis">Hinweis</button>
         </div>
         <p v-else class="st-meldung" :class="{ 'st-meldung--lob': !(legen === 'loesung'), 'st-meldung--tipp': legen === 'loesung' }">{{ legen === 'richtig' ? 'Genau. Jede Figur hat eine Gruppe mehr als die Figur davor.' : 'So könnte deine Reihe aussehen: Das Startstück bleibt, bei jeder Figur kommt eine Gruppe dazu.' }}</p>
-        <p v-if="hinweisNr > 0 && !tipp && legen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
+        <p v-if="hinweisNr > 0 && legen === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.legenHinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="tipp && legen === 'offen'" :key="tipp + legenVersuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
       </section>
 
@@ -219,7 +219,7 @@ defineExpose({ richtigEinsetzen })
             <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
             <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
           </form>
-          <p v-if="i === qNr && qHinweis > 0 && !qTipp && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
+          <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
           <p v-if="i === qNr && qTipp" :key="qTipp + qVersuch" class="st-meldung st-meldung--tipp">{{ qTipp }}</p>
         </section>
 

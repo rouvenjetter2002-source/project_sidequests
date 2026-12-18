@@ -116,7 +116,7 @@ const zustand = (i: number) => {
       <button type="button" class="st-knopf st-knopf--zweit" :disabled="!bereit || hinweisNr >= daten.hinweise.length" @click="hinweis">Hinweis</button>
     </div>
     <p v-else-if="ende !== 'offen'" class="st-meldung" :class="ende === 'richtig' ? 'st-meldung--lob' : 'st-meldung--tipp'">{{ ende === 'richtig' ? daten.lob : daten.loesung }}</p>
-    <p v-if="hinweisNr > 0 && !tipp && ende === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
+    <p v-if="hinweisNr > 0 && ende === 'offen'" class="st-meldung st-meldung--hinweis">{{ daten.hinweise.slice(0, hinweisNr).join(' ') }}</p>
     <p v-if="tipp && ende === 'offen'" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
     </section>
   </div>

@@ -1733,8 +1733,8 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     }, {
       teile: [`Das Ergebnis: ${s0} + ${m} ⋅ ${z} = `, ` ${E}.`],
       luecken: [zahl(A(m))],
-      tipp: 'Rechne zuerst das ⋅.',
-      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
+      tipp: 'Punkt vor Strich: Zuerst kommt die Rechnung mit ⋅, dann die mit +.',
+      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Punkt vor Strich: Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
     }]
     if (!leicht) {
       const m2 = schwer ? r.int(12, 15) : r.int(10, 11)
@@ -2022,8 +2022,8 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     }, {
       teile: [`Das Ergebnis: ${z} ⋅ ${m} + ${s0} = `, ` ${E}.`],
       luecken: [zahl(A(m))],
-      tipp: 'Rechne zuerst das ⋅.',
-      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
+      tipp: 'Punkt vor Strich: Zuerst kommt die Rechnung mit ⋅, dann die mit +.',
+      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Punkt vor Strich: Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
     }, {
       teile: [`Setze n = ${m2} ein. Figur ${m2} hat `, ` ${E}.`],
       luecken: [zahl(A(m2))],
@@ -2196,7 +2196,7 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     teile: [`Rechne selbst richtig: Für Figur ${m2} ist ${z} ⋅ ${m2} + ${s0} = `, '.'],
     luecken: [zahl(A(m2))],
     tipp: 'Rechne zuerst ⋅, dann +.',
-    hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
+    hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Punkt vor Strich: Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
   }]
   if (schwer) aufgaben.push({
     teile: [''],
