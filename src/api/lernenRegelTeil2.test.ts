@@ -46,7 +46,7 @@ describe('Schritt 2, Teil 2 (c5 bis c8)', () => {
       const [, b, e] = /mit (\d+)\. Bei jeder neuen Zahl kommen (\d+) dazu/.exec(d.rede)!.map(Number) as [number, number, number]
       expect(reihe(d)[0]).toBe(b)
       d.aufgaben[0].luecken.forEach((l, n) => expect(Number(l.richtig)).toBe(b + e * (n + 1)))
-      const zweite = d.aufgaben[1]
+      const zweite = d.aufgaben.find((x) => /^Die \d*\.? ?Zahl ist/.test(x.teile[0]))!
       if (niveau === 'leicht') expect(zweite.luecken[0].richtig).toBe(String(b + 5 * e))
       else {
         const m = Number(/Die (\d+)\. Zahl/.exec(zweite.teile[0])![1])

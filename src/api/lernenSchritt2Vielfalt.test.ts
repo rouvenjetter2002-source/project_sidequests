@@ -48,3 +48,18 @@ describe('Schritt 2: Vielfalt in c1 bis c5', () => {
     }
   })
 })
+
+describe('Schritt 2: c6 bis c8 haben genug Aufgaben und eindeutige Auswahl', () => {
+  const soll = { 6: { leicht: 4, mittel: 5, schwer: 6 }, 7: { leicht: 3, mittel: 4, schwer: 5 }, 8: { leicht: 4, mittel: 6, schwer: 7 } } as const
+  it('mindestens so viele Aufgaben, Auswahl ohne Doppelte mit richtiger Antwort', () => {
+    for (let k = 0; k < 80; k++) for (const nr of [6, 7, 8] as const) for (const n of ['leicht', 'mittel', 'schwer'] as const) {
+      const d = regelStation(nr, `kind${k % 6}`, 1 + k * 31, n)
+      expect(d.aufgaben.length).toBeGreaterThanOrEqual(soll[nr][n] - 1)
+      for (const a of d.aufgaben) for (const l of a.luecken) if (l.art === 'wahl') {
+        expect(new Set(l.optionen).size).toBe(l.optionen!.length)
+        expect(l.optionen).toContain(l.richtig)
+        expect(l.optionen!.length).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+})

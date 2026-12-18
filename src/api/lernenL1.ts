@@ -1635,6 +1635,15 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
       tipp: `Mia nennt ${behauptet}. Welche Zahl in der Reihe ist das?`,
       hinweise: ['Suche Mias Zahl in der Reihe.'],
     }]
+    {
+      const pruef = 'Sie vergleicht zwei Zahlen, die nebeneinander stehen.'
+      aufgaben.push({
+        teile: ['Wie kann Mia ihre Regel prüfen? ', ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen([pruef, 'Sie schaut nur auf die erste Zahl.', 'Sie zählt alle Zahlen zusammen.', 'Sie schaut nur auf die letzte Zahl.']), richtig: pruef }],
+        tipp: 'Der Zuwachs ist der Abstand zwischen Nachbarzahlen.',
+        hinweise: ['Woran erkennst du, wie viel von Zahl zu Zahl dazukommt?'],
+      })
+    }
     if (plaett) {
       aufgaben.push({
         teile: [`Mia sagt auch: «Das Startstück hat ${A1} Plättchen.» Richtig sind `, ' graue Plättchen.'],
@@ -1691,6 +1700,17 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
       tipp: `Zähle bei jeder Zahl ${e} dazu.`,
       hinweise: ['Beginne bei der ersten Zahl. Was kommt dazu?', 'Die nächste Zahl ist immer die Zahl davor + Zuwachs.'],
     }]
+    {
+      const reihe = (x: number, y: number) => [0, 1, 2, 3].map((i) => x + y * i).join(', ')
+      const richtigR = reihe(b, e)
+      const falsch = Array.from(new Set([reihe(e, b), reihe(b, e + 1), reihe(b + 1, e), reihe(b, Math.max(1, e - 1))])).filter((t) => t !== richtigR).slice(0, 3)
+      aufgaben.push({
+        teile: [`Welche Reihe beginnt mit ${b} und hat immer ${e} dazu? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen([richtigR, ...falsch]), richtig: richtigR }],
+        tipp: 'Die erste Zahl ist der Anfang. Dann kommt immer gleich viel dazu.',
+        hinweise: ['Welche Zahl steht am Anfang?', 'Wie gross ist der Abstand zwischen den Zahlen?'],
+      })
+    }
     if (niveau === 'leicht') {
       aufgaben.push({
         teile: ['Die 6. Zahl ist ', '.'],
@@ -1757,6 +1777,15 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
     tipp: `Von Figur ${bisN} bis Figur ${m} ${m - bisN === 1 ? 'ist es 1 Sprung' : `sind es ${m - bisN} Sprünge`}. Bei jedem Sprung kommen ${d.z} dazu.`,
     hinweise: [`Wie viele Sprünge sind es von Figur ${bisN} bis Figur ${m}?`, `Rechne Sprünge ⋅ Zuwachs. Zähle das Ergebnis zur Zahl bei Figur ${bisN} dazu.`, `Figur ${bisN} hat ${d.A(bisN)} ${E}.`],
   })
+  if (niveau !== 'leicht') {
+    const m2 = niveau === 'mittel' ? r.int(7, 8) : r.int(9, 10)
+    aufgaben.push({
+      teile: [`${d.A(m2)} ${E} hat Figur `, '.'],
+      luecken: [{ art: 'zahl', richtig: String(m2) }],
+      tipp: `Von Figur ${bisN} (${d.A(bisN)} ${E}) kommen bei jeder neuen Figur ${d.z} dazu. Wie oft?`,
+      hinweise: ['Wie weit ist die Zahl von der Zahl bei Figur 4 entfernt?', 'Teile den Abstand durch den Zuwachs.'],
+    })
+  }
   const saetze = {
     richtig: 'Der Zuwachs ist der Abstand zwischen zwei Zahlen, die nebeneinander stehen.',
     falsch: ['Der Zuwachs ist immer die erste Zahl der Reihe.', 'Der Zuwachs wird bei jeder Figur grösser.', 'Wer die grösseren Zahlen hat, wächst immer schneller.'],
