@@ -32,15 +32,16 @@ Pro Station ein Pool mit mindestens 12 Aufgaben je Niveau (leicht, mittel, schwe
 | c8 Das hast du gelernt | alle | Mischung inkl. Theoriefrage und offene Frage (nie überspringbar) |
 
 ## Zuweisung pro Kind
-1. **Start:** Zwei Prüfaufgaben aus dem Pool (je eine pro Ziel der Station, im gewählten Niveau).
+Grundsatz: **Jedes Kind löst alle Aufgaben der Station**, wie bisher. Keine Prüfaufgaben vorab. Der Computer macht nur Vorschläge. Das Kind entscheidet.
+
+1. **Basis:** Jede Station hat ihre Aufgaben (2 bis 6, je nach Station und Niveau). Alle Kinder starten damit.
 2. **«Sicher» heisst:** richtig im ersten Versuch und ohne Hinweis.
-3. **Überspringen:** Beide Prüfaufgaben sicher → Station ist geschafft, das Kind springt zur nächsten (Hinweis «Das konntest du schon»).
-4. **Üben:** Fehler oder Hinweis → die nächste Aufgabe gehört sofort zum selben Ziel, im selben Niveau, mit anderen Zahlen oder in anderer Form und mit mehr Hilfe (zum Beispiel Bild oder Zwischenschritt). Mindestens 2, höchstens 6 Aufgaben pro Station. Die Station endet, sobald zwei Aufgaben nacheinander sicher gelöst sind.
-5. **Nicht geschafft nach 6:** Station gilt als «noch unsicher». Das Ziel kommt in c8 und in der Lehrperson-Übersicht wieder vor.
-6. **Niveau bleibt fest:** Es gibt kein Hoch- oder Runterstufen. Angepasst werden nur die Anzahl der Aufgaben, welche Ziele geübt werden und wie viel Hilfe eine Übungsaufgabe bietet.
-7. **Verdeckte Kacheln:** zeigen mindestens die noch nötigen Aufgaben. Kommen Übungsaufgaben dazu, erscheinen neue Kacheln.
-8. **Lehrperson:** sieht pro Kind Stand je Ziel, übersprungene Stationen mit Grund, und kann eine Station erzwingen oder freigeben.
-9. **Speichern:** Der Stand je Kind und Ziel steht in der Datenbank (neue Migration), nicht im Browser. Keine Daten nach aussen.
+3. **Überspringen (Vorschlag):** Hat ein Kind zwei Aufgaben desselben Ziels nacheinander sicher gelöst, erscheint ein kleiner Knopf «Das kann ich. Ähnliche Aufgaben überspringen». Ein Klick lässt die übrigen Aufgaben dieses Ziels in der Station wegfallen (die Kacheln klappen zu). Aufgaben zu anderen Zielen bleiben. Bleibt nichts mehr übrig, ist die Station fertig.
+4. **Üben (Vorschlag):** Hat ein Kind bei einer Aufgabe die Lösung gesehen, oder bei zwei Aufgaben desselben Ziels Fehler gemacht, schlägt der Computer vor: «Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?» Knöpfe «Ja, üben» und «Nein, weiter». Bei «Ja» kommt eine Zusatzaufgabe als neue Kachel: gleiches Ziel, gleiches Niveau, andere Zahlen, mit mehr Hilfe (Bild oder Zwischenschritt). Höchstens 2 Zusatzaufgaben pro Ziel und Station.
+5. **Niveau bleibt fest:** leicht, mittel, schwer wählt das Kind selbst. Der Computer ändert es nie.
+6. **Verdeckte Kacheln:** zeigen die noch kommenden Aufgaben. Überspringen lässt Kacheln zuklappen, Üben fügt eine Kachel hinzu.
+7. **Lehrperson:** sieht pro Kind, welche Aufgaben übersprungen wurden, wo Zusatzaufgaben gemacht wurden und wo ein Ziel noch unsicher ist. Der Stand je Ziel steht in der Datenbank (neue Migration), nicht im Browser. Keine Daten nach aussen.
+8. **c8 «Das hast du gelernt»:** nie überspringbar. Ziele, bei denen das Kind Schwierigkeiten hatte, kommen dort etwas häufiger vor.
 
 ## Prüfung (automatisch)
-Test mit 30 Kindern (stark, mittel, schwach): starke überspringen, schwache üben mehr, jede Station endet nach höchstens 6 Aufgaben, keine zwei Kinder haben dieselbe Aufgabe in derselben Station, alle Lösungen werden neu nachgerechnet.
+Test mit 30 Kindern (stark, mittel, schwach): der Überspringen-Vorschlag kommt nur nach zwei sicheren Aufgaben, der Üben-Vorschlag nur bei Schwierigkeiten, höchstens 2 Zusatzaufgaben je Ziel, das Niveau ändert sich nie, keine zwei Kinder haben dieselbe Aufgabe in derselben Station, alle Lösungen werden neu nachgerechnet.
