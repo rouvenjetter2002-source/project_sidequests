@@ -337,7 +337,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           </li>
         </ol>
         <h2>{{ station.titel }}</h2>
-        <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl">
+        <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
         <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel" :key="`t${key}`" class="lek__aufgabe">

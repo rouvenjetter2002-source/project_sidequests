@@ -710,6 +710,10 @@
   --text-aufg-frage: 44px;
   --text-aufg-antwort: 28px;
   --breite-aufg-breitbild: 560px;
+  --breite-erklaerung: 760px;
+  --hoehe-erklaerung-karte: clamp(200px, 43dvh, 320px);
+  --groesse-erklaerung-bruchbild: clamp(136px, 37dvh, 232px);
+  --breite-erklaerung-diagramm: clamp(300px, 58dvh, 520px);
   --aufg-buehne-schlicht: linear-gradient(160deg, #1f3047, #0f1a2b);
   --aufg-weg-rot: #ff6a72;
   --aufg-weg-rot-hell: #ffc2c5;

@@ -3,6 +3,7 @@
    «Weiter» ist gesperrt, bis der Kreis-Countdown abgelaufen ist (nur beim ersten Mal pro Karte). */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Erklaerung } from '../../api'
+import '../../styles/erklaerungen.css'
 import BruchText from './BruchText.vue'
 import ErklaerungsBild from './ErklaerungsBild.vue'
 import BruchSchreibenErklaerung from './BruchSchreibenErklaerung.vue'
