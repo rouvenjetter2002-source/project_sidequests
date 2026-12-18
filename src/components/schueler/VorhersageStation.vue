@@ -6,6 +6,7 @@ import { REGLER_MAX, type Vorhersage } from '../../api/lernenL1'
 import { streifenAnzahl } from '../../api/plaettchen'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ daten: Vorhersage; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -276,6 +277,7 @@ defineExpose({ richtigEinsetzen })
         </section>
       </template>
     </template>
+    <StationFortschritt :schritte="[schaetz === null ? 'offen' : 'richtig', ...qAusgang]" />
   </div>
 </template>
 

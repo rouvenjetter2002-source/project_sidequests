@@ -6,6 +6,7 @@ import type { Abschluss } from '../../api/lernenL1'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
 import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ daten: Abschluss; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -175,6 +176,7 @@ defineExpose({ richtigEinsetzen })
         <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
       </template>
     </template>
+    <StationFortschritt :schritte="[...sAusgang, ...qAusgang]" />
   </div>
 </template>
 

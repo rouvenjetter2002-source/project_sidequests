@@ -4,6 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { Fehlersuche } from '../../api/lernenL1'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ daten: Fehlersuche; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -181,6 +182,7 @@ const kachelZustand = (i: number) => {
       </section>
       <p v-if="alleFragen" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
+    <StationFortschritt :schritte="[tippen, ...qAusgang]" />
   </div>
 </template>
 

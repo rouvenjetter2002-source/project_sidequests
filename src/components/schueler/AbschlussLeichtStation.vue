@@ -8,6 +8,7 @@ import LueckenDropdown from './LueckenDropdown.vue'
 import HoelzchenRaster from './HoelzchenRaster.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import HoelzchenTabelle from './HoelzchenTabelle.vue'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ daten: AbschlussLeicht; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -187,6 +188,7 @@ defineExpose({ richtigEinsetzen })
       </section>
       <p v-if="alleFertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
+    <StationFortschritt :schritte="qAusgang" />
   </div>
 </template>
 

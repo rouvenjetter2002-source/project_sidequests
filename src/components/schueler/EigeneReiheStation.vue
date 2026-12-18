@@ -4,6 +4,7 @@
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import type { EigeneReihe } from '../../api/lernenL1'
 import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ daten: EigeneReihe; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -242,6 +243,7 @@ defineExpose({ richtigEinsetzen })
         <p v-if="vergleich" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
       </template>
     </template>
+    <StationFortschritt :schritte="[legen, ...qAusgang]" />
   </div>
 </template>
 

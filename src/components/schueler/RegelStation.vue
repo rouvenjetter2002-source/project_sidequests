@@ -8,6 +8,7 @@ import { standLesen, standMelden, type StandDaten } from '../../composables/stat
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import LueckenDropdown from './LueckenDropdown.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ daten: Regel; start?: StandDaten }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
@@ -297,6 +298,7 @@ const dropdownIndex = (i: number, j: number) => {
       </section>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>
+    <StationFortschritt :schritte="ausgang" />
   </div>
 </template>
 

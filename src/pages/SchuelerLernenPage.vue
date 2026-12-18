@@ -123,6 +123,8 @@ const station = computed<Station>(() => schritte.value[schrittNr.value].statione
 const aufgabeRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const kontrolleRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const ergebnis = ref<{ ok: boolean; hinweise: number } | null>(null)
+/** Station, die gerade mit «Neue Aufgabe» neu begonnen wurde: Der alte Kasten «Geschafft» bleibt weg, bis sie fertig ist */
+const neuBegonnen = ref<string | null>(null)
 const key = ref(0)
 
 /** Zufallszahlen für alle Stationen: eine angefangene Station behält ihre Aufgabe, alle anderen werden neu gewürfelt */
@@ -179,6 +181,7 @@ async function erklaerungFertig() {
   naechste()
 }
 async function teileFertig(ok: boolean, hinweise: number) {
+  neuBegonnen.value = null
   ergebnis.value = { ok, hinweise }
   if (lauf.value && !vorschau.value) lauf.value.stationOk = { ...(lauf.value.stationOk ?? {}), [station.value.id]: ok }
   const schonFertig = stationFertig(station.value)
@@ -190,6 +193,7 @@ function neueAufgabe() {
   loescheStand(station.value.id)
   seeds.value = { ...seeds.value, [station.value.id]: wuerfel() }
   ergebnis.value = null
+  neuBegonnen.value = station.value.id
   key.value += 1
 }
 function naechste() {
@@ -216,7 +220,7 @@ function gehZuStation(i: number) {
 }
 function zurueckStation() { gehZuStation(stationNr.value - 1) }
 /** Anzeige «Geschafft» auch bei einer fertigen Station, die man erneut öffnet */
-const rueck = computed(() => ergebnis.value ?? (stationFertig(station.value) ? { ok: lauf.value?.stationOk?.[station.value.id] ?? true, hinweise: 0 } : null))
+const rueck = computed(() => ergebnis.value ?? (stationFertig(station.value) && neuBegonnen.value !== station.value.id ? { ok: lauf.value?.stationOk?.[station.value.id] ?? true, hinweise: 0 } : null))
 
 /* ---------- Lernkontrolle ---------- */
 const kNr = ref(0)
