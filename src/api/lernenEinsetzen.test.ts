@@ -137,4 +137,33 @@ describe('Schritt 4: neue Aufgaben in e1 und e2 nachgerechnet', () => {
       expect(tab.luecken.map((l) => Number(l.richtig))).toEqual(ps.map((n) => z2 * n + s2))
     }
   })
+
+  it('e4 und e5: neue Aufgaben stimmen', () => {
+    for (const niveau of ['mittel', 'schwer'] as const) for (let k = 0; k < 150; k++) {
+      const d4 = einsetzenStation(4, `kind${k % 6}`, 1 + k * 31, niveau)
+      const [, z, s0] = /Probe: (\d+) ⋅ \d+ \+ (\d+) = /.exec(d4.aufgaben.find((a) => /^Probe: /.test(a.teile[0]))!.teile[0])!.map(Number) as [number, number, number]
+      const schritt = d4.aufgaben.find((a) => / Was rechnest du zuerst\? $/.test(a.teile[0]))
+      if (schritt) {
+        const zahlA = Number(/Eine Figur hat (\d+) /.exec(schritt.teile[0])![1])
+        expect(schritt.luecken[0].richtig).toBe(`${zahlA} − ${s0}`)
+        expect((zahlA - s0) % z).toBe(0)
+        expect(new Set(schritt.luecken[0].optionen).size).toBe(4)
+      }
+      const gibt = d4.aufgaben.find((a) => /^Gibt es eine Figur mit /.test(a.teile[0]))
+      if (gibt) {
+        const n = Number(/mit (\d+) /.exec(gibt.teile[0])![1])
+        expect((n - s0) % z).not.toBe(0)
+        expect(gibt.luecken[0].richtig).toBe('Nein, die Zahl kommt in der Reihe nicht vor.')
+      }
+      const d5 = einsetzenStation(5, `kind${k % 6}`, 1 + k * 31, niveau)
+      const lena = d5.aufgaben.find((a) => /^Lena rechnet/.test(a.teile[0]))!
+      const [, z5, s5, erg] = /: (\d+) ⋅ \d+ \+ (\d+) = (\d+)\./.exec(lena.teile[0])!.map(Number) as [number, number, number, number]
+      expect(erg).toBe(z5 * z5 + s5)
+      expect(new Set(lena.luecken[0].optionen).size).toBe(4)
+      const selbst = d5.aufgaben.find((a) => /^Richtig ist: /.test(a.teile[0]))!
+      const [, zz, mm, ss] = /^Richtig ist: (\d+) ⋅ (\d+) \+ (\d+) = /.exec(selbst.teile[0])!.map(Number) as [number, number, number, number]
+      expect(Number(selbst.luecken[0].richtig)).toBe(zz * mm + ss)
+      expect(mm).not.toBe(zz)
+    }
+  })
 })

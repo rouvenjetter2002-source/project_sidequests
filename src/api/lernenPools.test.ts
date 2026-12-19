@@ -29,9 +29,9 @@ describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
     expect(zu).toEqual([])
   })
 
-  it('Schritt 4: e1 und e2 haben in mittel und schwer mindestens 12 verschiedene Aufgaben', () => {
+  it('Schritt 4: e1 bis e5 haben in mittel und schwer mindestens 12 verschiedene Aufgaben', () => {
     const zu: string[] = []
-    for (const nr of [1, 2] as const) for (const n of ['mittel', 'schwer'] as const) {
+    for (const nr of [1, 2, 3, 4, 5] as const) for (const n of ['mittel', 'schwer'] as const) {
       const set = new Set<string>()
       for (let k = 0; k < 600; k++) {
         const d = einsetzenStation(nr, `kind${k}`, 1 + k * 37, n)

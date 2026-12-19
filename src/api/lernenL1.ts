@@ -2436,6 +2436,23 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
         hinweise: ['Rechne, was doppelt so viele wie bei der kleineren Figur wären.', 'Vergleiche diese Zahl mit dem Ergebnis der grösseren Figur.'],
       })
     }
+    {
+      const mw = schwer ? r.int(80, 99) : r.int(40, 60)
+      aufgaben.push({
+        teile: [`Wie viele Rechnungen brauchst du mit dem Term für Figur ${mw}? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['nur eine', `${mw}`, `${mw - 1}`, 'so viele wie Figuren davor']), richtig: 'nur eine' }],
+        tipp: 'Der Term gibt dir jede Figur direkt.',
+        hinweise: ['Musst du die Figuren davor ausrechnen?'],
+      })
+      const mv = r.int(8, 15)
+      const warum = 'Das Startstück kommt noch dazu.'
+      aufgaben.push({
+        teile: [`Figur ${mv} hat mehr als ${z * mv} ${E}. Warum? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen([warum, 'Der Zuwachs ist zu gross.', 'Die Figurnummer ist zu gross.', 'Das stimmt nicht.']), richtig: warum }],
+        tipp: `${z} ⋅ ${mv} ist nur ein Teil des Terms.`,
+        hinweise: ['Welcher Teil des Terms fehlt in dieser Rechnung?'],
+      })
+    }
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und Figur 10 rechnest du ${eB} ⋅ 10 + ${sB} = ${eB * 10 + sB}.`
     return {
@@ -2480,6 +2497,22 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       tipp: 'Zuerst das Startstück abziehen, dann durch den Zuwachs teilen.',
       hinweise: ['Wie bist du bei den Aufgaben davor vorgegangen?', 'Ziehe das Startstück ab und teile dann durch den Zuwachs.'],
     })
+    if (niveau === 'mittel') {
+      aufgaben.push({
+        teile: [`Eine Figur hat ${A(k2)} ${E}. Was rechnest du zuerst? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen([`${A(k2)} − ${s0}`, `${A(k2)} + ${s0}`, `${A(k2)} ÷ ${z}`, `${A(k2)} ⋅ ${z}`]), richtig: `${A(k2)} − ${s0}` }],
+        tipp: 'Das Startstück gehört nicht zum Teil mit n.',
+        hinweise: ['Welcher Teil des Terms hat noch kein n?'],
+      })
+    } else {
+      const zahlN = A(k) + r.int(1, Math.max(1, z - 1))
+      aufgaben.push({
+        teile: [`Gibt es eine Figur mit ${zahlN} ${E}? `, ''],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['Nein, die Zahl kommt in der Reihe nicht vor.', `Ja, Figur ${k}.`, `Ja, Figur ${k + 1}.`, 'Das kann man nicht sagen.']), richtig: 'Nein, die Zahl kommt in der Reihe nicht vor.' }],
+        tipp: `Ziehe ${s0} ab und teile durch ${z}. Kommt eine ganze Zahl heraus?`,
+        hinweise: ['Ziehe zuerst das Startstück ab.', 'Teile durch den Zuwachs. Bleibt ein Rest?'],
+      })
+    }
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} hat eine Figur ${eB * 5 + sB}. Ohne Startstück sind es ${eB * 5 + sB} − ${sB} = ${eB * 5}. Das sind 5 ⋅ ${eB}, also Figur 5.`
     return {
@@ -2520,6 +2553,22 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
     tipp: 'Rechne zuerst ⋅, dann +.',
     hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Punkt vor Strich: Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
   }]
+  {
+    const m3 = r.wahl([5, 6, 7, 8, 9].filter((x) => x !== z && x !== s0))
+    aufgaben.push({
+      teile: [`Richtig ist: ${z} ⋅ ${m3} + ${s0} = `, '.'],
+      luecken: [zahl(A(m3))],
+      tipp: 'Rechne zuerst ⋅, dann +.',
+      hinweise: ['Was rechnest du zuerst: ⋅ oder +?', 'Punkt vor Strich: Rechne zuerst ⋅. Zähle dann das Startstück dazu (+).'],
+    })
+    const lena = 'Sie hat für n den Zuwachs eingesetzt.'
+    aufgaben.push({
+      teile: [`Lena rechnet für Figur ${m3}: ${z} ⋅ ${z} + ${s0} = ${z * z + s0}. Ihr Fehler: `, ''],
+      luecken: [{ art: 'wahl', optionen: r.mischen([lena, z === s0 ? 'Sie hat die Figurnummer vergessen.' : 'Sie hat für n das Startstück eingesetzt.', 'Sie hat das n weggelassen.', 'Sie hat richtig gerechnet.']), richtig: lena }],
+      tipp: `Für n gehört die Figurnummer ${m3} hin.`,
+      hinweise: ['Welche Zahl steht an der Stelle von n?'],
+    })
+  }
   if (schwer) aufgaben.push({
     teile: [''],
     luecken: [],

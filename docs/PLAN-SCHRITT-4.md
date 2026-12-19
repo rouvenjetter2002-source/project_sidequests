@@ -34,4 +34,4 @@ Pools sind schon gross genug. Es fehlt Abwechslung: fast nur Zahlen eintippen, k
 
 ## Baustand
 - e1 und e2 gebaut (e1: Rechnung aus Karten, Theoriefrage; e2: Tabelle mit drei Figuren, in schwer Theoriefrage «zuerst ⋅»). Aufgaben e1: 5 / 5, e2: 5 / 6. Pool-Test und Nachrechnen im Test.
-- Offen: e3 bis e5.
+- e3 bis e5 gebaut (e3: Rechnungen zählen, Warum-Frage; e4: erster Rechenschritt, «Gibt es eine Figur …?»; e5: selbst rechnen, Lenas Fehler). Schritt 4 damit komplett.
