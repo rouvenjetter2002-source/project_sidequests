@@ -36,3 +36,33 @@ describe('Einstieg mit Beispielreihe (Schritt 2)', () => {
     expect(regelStation(8, 'kind1', 1, 'mittel').einstieg).toBeUndefined()
   })
 })
+
+import { einsetzenStation, termStation } from './lernenL1'
+
+describe('Einstieg mit Beispielreihe (Schritt 3 und 4)', () => {
+  const faelle: ['d' | 'e', number][] = [[ 'd', 1 ], ['d', 2], ['d', 3], ['d', 4], ['d', 5], ['d', 6], ['e', 3], ['e', 4], ['e', 5]]
+  for (const niveau of ['mittel', 'schwer'] as const) for (const [ort, nr] of faelle) {
+    it(`${ort}${nr} ${niveau}: Reihe stimmt, Zuwachs und Startstück sind neu, Sätze passen`, () => {
+      for (let k = 0; k < 40; k++) {
+        const d = ort === 'd' ? termStation(nr as 1, `kind${k % 6}`, 1 + k * 31, niveau) : einsetzenStation(nr as 3, `kind${k % 6}`, 1 + k * 31, niveau)
+        const ei = d.einstieg!
+        expect(ei, 'Einstieg fehlt').toBeTruthy()
+        expect(ei.saetze).toHaveLength(3)
+        ei.reihe.forEach((z, i) => expect(z).toBe(ei.reihe[0] + ei.e * i))
+        const sB = ei.reihe[0] - ei.e
+        if (d.bild.art === 'plaettchen') { expect(d.bild.k).not.toBe(ei.e); expect(d.bild.s).not.toBe(sB) }
+        for (const t of ei.saetze) expect(t).not.toMatch(/\b(mal|plus|minus)\b/i)
+        const text = ei.saetze.join(' ')
+        expect(text).toContain(ei.reihe.join(', '))
+        /* Rechnungen im Text stimmen */
+        for (const m of text.matchAll(/(\d+) \+ (\d+) ⋅ (\d+) = (\d+)/g)) expect(Number(m[1]) + Number(m[2]) * Number(m[3])).toBe(Number(m[4]))
+        for (const m of text.matchAll(/(\d+) ⋅ (\d+) \+ (\d+) = (\d+)/g)) expect(Number(m[1]) * Number(m[2]) + Number(m[3])).toBe(Number(m[4]))
+      }
+    })
+  }
+  it('leicht, e1 und e2 haben keinen Einstieg mit Beispielreihe', () => {
+    expect(termStation(1, 'kind1', 1, 'leicht').einstieg).toBeUndefined()
+    expect(einsetzenStation(1, 'kind1', 1, 'mittel').einstieg).toBeUndefined()
+    expect(einsetzenStation(2, 'kind1', 1, 'schwer').einstieg).toBeUndefined()
+  })
+})

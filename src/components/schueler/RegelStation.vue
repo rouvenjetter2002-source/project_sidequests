@@ -426,7 +426,7 @@ const dropdownIndex = (i: number, j: number) => {
   .rg__plus { display: none; }
   .rg__demo .rg__reihe--bogen { flex-wrap: wrap; }
   .rg__demo .rg__reihenname { flex: 0 0 100%; min-width: 0; text-align: center; margin-bottom: 54px; }
-  .rg__demo .rg__reihe--bogen { padding-top: 0; }
+  .rg__demo .rg__reihe--bogen:has(.rg__reihenname) { padding-top: 0; }
   .rg__bogenzahl { width: 26px; height: 28px; font-size: 16px; }
   .rg__reihenname { min-width: 100%; text-align: center; }
 }

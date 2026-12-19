@@ -1894,8 +1894,45 @@ function termDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten &
 }
 const termText = (z: number, s0: number) => `${z}n+${s0}`
 
-/** Eine der sechs Stationen von Schritt 3 */
+/** Einstieg mit Beispielreihe für Schritt 3 und 4 (mittel, schwer): andere Zahlen als in der Aufgabe, Term mit Startstück sB und Zuwachs e */
+function termEinstieg(reg: Regel, ort: string, nr: number, kind: string, samen: number, niveau: NiveauL1): Regel {
+  if (niveau === 'leicht') return reg
+  const r = zufall(hash(`${kind}|einstieg-${ort}${nr}-${niveau}|${samen}`))
+  const belegtE = new Set<number>()
+  const belegtS = new Set<number>()
+  if (reg.bild.art === 'plaettchen') { belegtE.add(reg.bild.k); belegtS.add(reg.bild.s) }
+  if (reg.bild.art === 'zahlen') for (const re of reg.bild.reihen) for (let i = 0; i + 1 < re.zahlen.length; i++) { const a = re.zahlen[i]; const b = re.zahlen[i + 1]; if (a !== null && b !== null) belegtE.add(b - a) }
+  const e = r.wahl([3, 4, 5, 6, 7].filter((x) => !belegtE.has(x)))
+  const sB = r.wahl([1, 2, 3, 4].filter((x) => !belegtS.has(x)))
+  const A = (n: number) => sB + e * n
+  const reihe = [1, 2, 3, 4].map(A)
+  const liste = reihe.join(', ')
+  const T = `${e}n+${sB}`
+  const satz1 = `Hier siehst du eine andere Reihe als Zahlen: ${liste}. Jede Zahl sagt, wie viele Plättchen eine Figur hat.`
+  const id = `${ort}${nr}`
+  const saetze: Record<string, [string, string]> = {
+    d1: [`Von Zahl zu Zahl kommen ${e} dazu. Vor Figur 1 steht ${sB}, das Startstück.`, `Figur 3 rechnest du so: ${sB} + 3 ⋅ ${e} = ${A(3)}.`],
+    d2: [`Die Rechnung gilt für jede Figur: ${sB} + Figurnummer ⋅ ${e}.`, `Für Figur 4 ändert sich nur die Figurnummer: ${sB} + 4 ⋅ ${e} = ${A(4)}.`],
+    d3: [`Für die Figurnummer schreibt man den Buchstaben n. Dann gilt die Rechnung für jede Figur.`, `Der Term heisst ${T}. Das n steht für die Figurnummer.`],
+    d4: [`Zu dieser Reihe gehört der Term ${T}.`, `Für n = 2 gibt er ${e} ⋅ 2 + ${sB} = ${A(2)}. Das passt zur Reihe.`],
+    d5: [`Ein Term stimmt nur, wenn er für jede Figur passt.`, `Der Term ${e}n gibt für n = 1 nur ${e}, aber Figur 1 hat ${A(1)}. Er stimmt nicht.`],
+    d6: [`Der Zuwachs ist der Abstand von Zahl zu Zahl: ${A(2)} − ${A(1)} = ${e}. Das Startstück ist ${A(1)} − ${e} = ${sB}.`, `Der Term heisst ${T}.`],
+    e3: [`Zu dieser Reihe gehört der Term ${T}. Figur 20 brauchst du nicht zu zeichnen.`, `Für n = 20 rechnest du ${e} ⋅ 20 + ${sB} = ${A(20)}.`],
+    e4: [`Eine Figur dieser Reihe hat ${A(7)} Plättchen. Zuerst ziehst du das Startstück ab: ${A(7)} − ${sB} = ${e * 7}.`, `Dann teilst du durch den Zuwachs: ${e * 7} ÷ ${e} = 7. Es ist Figur 7.`],
+    e5: [`Ein Kind rechnet für Figur 3: ${e} + 3 + ${sB}. Das ⋅ fehlt.`, `Richtig ist ${e} ⋅ 3 + ${sB} = ${A(3)}.`],
+  }
+  const t = saetze[id]
+  if (!t) return reg
+  return { ...reg, einstieg: { art: 'regel', reihe, e, saetze: [satz1, t[0], t[1]] } }
+}
+
+/** Eine der sechs Stationen von Schritt 3 (mit Einstieg) */
 export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, niveau: NiveauL1): Regel {
+  return termEinstieg(termStationRoh(nr, kind, samen, niveau), 'd', nr, kind, samen, niveau)
+}
+
+/** Eine der sechs Stationen von Schritt 3 (ohne Einstieg) */
+function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|term-${nr}-${niveau}|${samen}`))
   const d = termDaten(r, niveau)
   const { z, s0 } = d
@@ -2332,8 +2369,13 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
 }
 
 /* ===================== Schritt 4: Zahlen einsetzen (Stationen e1 bis e5, nur mittel und schwer) ===================== */
-/** Eine der fünf Stationen von Schritt 4. Der Term steht immer da; das Kind setzt Zahlen für n ein. */
+/** Eine der fünf Stationen von Schritt 4 (mit Einstieg ab e3; e1 und e2 haben ihre Vorführung) */
 export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: NiveauL1): Regel {
+  return termEinstieg(einsetzenStationRoh(nr, kind, samen, niveau), 'e', nr, kind, samen, niveau)
+}
+
+/** Eine der fünf Stationen von Schritt 4 (ohne Einstieg). Der Term steht immer da; das Kind setzt Zahlen für n ein. */
+function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|einsetzen-${nr}-${niveau}|${samen}`))
   const d = termDaten(r, niveau)
   const { z, s0 } = d
