@@ -27,7 +27,7 @@ const figur = computed(() => (d.value.figur ? figurKarten[d.value.figur] : undef
 </script>
 
 <template>
-  <component :is="als ?? 'li'" class="kachel" :class="{ 'kachel--kompakt': kompakt }" :style="hoehe ? { '--hoehe': hoehe } : undefined">
+  <component :is="als ?? 'li'" class="kachel dunkle-karte" :class="{ 'kachel--kompakt': kompakt }" :style="hoehe ? { '--hoehe': hoehe } : undefined">
     <img v-if="bild" :src="bild" alt="" class="kachel__bild" />
     <span v-else class="kachel__schlicht" />
     <span class="kachel__abdunkeln" />
