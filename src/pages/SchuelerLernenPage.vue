@@ -241,8 +241,8 @@ const kNr = ref(0)
 const kErgebnisse = ref<{ lernziel: string; ok: boolean; richtig: number; gesamt: number }[]>([])
 const kFertigAufgabe = ref(false)
 const kAufgabe = computed(() => kAufgaben.value[kNr.value])
-/** Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
-const kTeile = computed(() => ({ teile: kAufgabe.value.teile }))
+/** Spätere Fragen bleiben verborgen, bis sie dran sind (sie würden sonst frühere Antworten verraten). Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
+const kTeile = computed(() => ({ teile: kAufgabe.value.teile, naechsteFragenVerbergen: true }))
 function kontrolleStarten() {
   kNr.value = 0
   kErgebnisse.value = []
