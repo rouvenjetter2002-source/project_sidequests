@@ -37,3 +37,10 @@ Die Stationen von Schritt 1 haben eigene Bausteine (Beobachten, Bauen, Zuwachs, 
 2. **Mehr Aufgaben:** b5 auf 3 / 4 / 4 (Vorhersage in zwei Schritten, danach eine Auswahlfrage «Welche Figur hat …?»), b3 und b4 auf 5 / 5 / 6 (je eine Theoriefrage «Was bleibt gleich, was kommt dazu?» und eine Auswahlfrage), b7 auf 4 / 5 / 5.
 3. **Pool b2 leicht** auf mindestens 12 (mehr Figurnummern und Formen).
 4. **Pool-Test** für b1 bis b9, Lösungen im Test nachrechnen, Hinweis-Regeln, 30-Kinder-Test.
+
+## Baustand
+- b3 und b4: je 2 neue Fragen (Zahl und Auswahl «Der Zuwachs sind …» / «Das Startstück sind …»). ZuwachsStation kann jetzt Auswahlfragen.
+- b7: Auswahlfrage in leicht («Wie findest du die Figur?»), «Gibt es eine Figur …?» jetzt auch in mittel.
+- b2 leicht: Figurnummer 4 bis 6 (Pool grösser). Pool-Test für b1 bis b9 (mindestens 12).
+- b5 hat bereits mehrere Teile (Schätzung, Unterschied, Rechenfragen, Rechenweg mit 2 Fragen), deshalb unverändert.
+- Offen: Schritt 1 am Handy nochmals ganz durchklicken; Einstieg mit Beispielreihe.

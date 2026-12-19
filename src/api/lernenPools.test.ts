@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { einsetzenStation, regelStation, termStation } from './lernenL1'
+import { einsetzenStation, lektion1Niveau, regelStation, termStation } from './lernenL1'
 
 describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
   it('Pool-Grösse (Ausgabe)', () => {
@@ -38,6 +38,21 @@ describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
         set.add(JSON.stringify([d.rede, d.aufgaben.map((a) => [a.teile, a.luecken.map((l) => l.richtig)])]))
       }
       if (set.size < 12) zu.push(`e${nr} ${n}: ${set.size}`)
+    }
+    expect(zu).toEqual([])
+  })
+
+  it('Schritt 1: b1 bis b9 haben in jedem Niveau mindestens 12 verschiedene Aufgaben', () => {
+    const ids = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9']
+    const zu: string[] = []
+    for (const n of ['leicht', 'mittel', 'schwer'] as const) for (const id of ids) {
+      const set = new Set<string>()
+      for (let k = 0; k < 400; k++) {
+        const seeds: Record<string, number> = {}
+        for (const i of ids) seeds[i] = 1 + k * 37
+        set.add(JSON.stringify(lektion1Niveau(n, `kind${k}`, 1, undefined, undefined, seeds)[0].stationen.find((x) => x.id === id)))
+      }
+      if (set.size < 12) zu.push(`${id} ${n}: ${set.size}`)
     }
     expect(zu).toEqual([])
   })

@@ -110,11 +110,16 @@ describe('Station 3 «Was kommt dazu?»', () => {
         const A = (m: number) => b.s + b.k * m
         expect(b.fragen[0].richtig).toBe(b.k)
         expect(b.k).toBeGreaterThanOrEqual(2)
-        expect(b.fragen).toHaveLength(niveau === 'schwer' ? 3 : 2)
+        expect(b.fragen).toHaveLength(niveau === 'schwer' ? 5 : 4)
         for (const f of b.fragen) {
           expect(f.richtig).toBeLessThanOrEqual(64)
           expect(f.fehler.every((x) => x.antwort !== String(f.richtig))).toBe(true)
         }
+        expect(b.fragen[b.fragen.length - 2].richtig).toBe(b.k)
+        const wahl = b.fragen[b.fragen.length - 1]
+        expect(wahl.art).toBe('wahl')
+        expect(new Set(wahl.optionen).size).toBe(4)
+        expect(wahl.optionen![wahl.richtig]).toBe('die Plättchen, die bei jeder neuen Figur dazukommen')
         const zahlen = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
         const [fig, plaettchen, ziel] = zahlen(b.fragen[1].text)
         expect(plaettchen).toBe(A(fig))
@@ -144,7 +149,12 @@ describe('Station 4 «Was bleibt gleich?»', () => {
         expect(b.einfarbig).toBe(niveau !== 'leicht')
         expect(b.s).toBeGreaterThanOrEqual(2)
         expect(b.fragen[0].richtig).toBe(b.k)
-        expect(b.fragen).toHaveLength(niveau === 'schwer' ? 3 : 2)
+        expect(b.fragen).toHaveLength(niveau === 'schwer' ? 5 : 4)
+        expect(b.fragen[b.fragen.length - 2].richtig).toBe(b.s)
+        const wahl4 = b.fragen[b.fragen.length - 1]
+        expect(wahl4.art).toBe('wahl')
+        expect(new Set(wahl4.optionen).size).toBe(4)
+        expect(wahl4.optionen![wahl4.richtig]).toBe('die Plättchen, die in jeder Figur gleich bleiben')
         const zahlen = (t: string) => (t.match(/\d+/g) ?? []).map(Number)
         const [fig, pl, ziel] = zahlen(b.fragen[1].text)
         expect(pl).toBe(A(fig))
@@ -255,13 +265,19 @@ describe('Station 7 «Rückwärts denken»', () => {
         expect(b.fragen[1].richtig).toBe(b.anzahl - b.s)
         expect(b.fragen[2].richtig).toBe((b.anzahl - b.s) / b.k)
         expect(Number.isInteger(b.fragen[2].richtig)).toBe(true)
-        expect(b.fragen).toHaveLength(niveau === 'leicht' ? 3 : niveau === 'mittel' ? 4 : 5)
+        expect(b.fragen).toHaveLength(niveau === 'leicht' ? 4 : 5)
+        if (niveau === 'leicht') {
+          const q = b.fragen[3]
+          expect(q.art).toBe('wahl')
+          expect(q.optionen![q.richtig]).toBe('Zuerst das Startstück abziehen, dann teilen.')
+          expect(new Set(q.optionen).size).toBe(4)
+        }
         if (niveau !== 'leicht') {
           const q = b.fragen[3]
           expect(zahlen(q.text)[0]).toBe(A(q.richtig))
           expect(q.richtig).not.toBe(b.n)
         }
-        if (niveau === 'schwer') {
+        if (niveau !== 'leicht') {
           const q = b.fragen[4]
           const Z = zahlen(q.text)[0]
           expect((Z - b.s) % b.k).not.toBe(0)

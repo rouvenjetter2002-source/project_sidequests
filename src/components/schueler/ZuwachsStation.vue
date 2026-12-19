@@ -56,6 +56,7 @@ const qNr = ref(z('qNr', 0))
 const qAusgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('qAusgang', props.daten.fragen.map(() => 'offen' as const)))
 const qGegeben = ref<string[]>(z('qGegeben', props.daten.fragen.map(() => '')))
 const eingabe = ref(z('eingabe', ''))
+const auswahl = ref<number | null>(z<number | null>('auswahl', null))
 const qVersuch = ref(z('qVersuch', 0))
 const qTipp = ref(z('qTipp', ''))
 const qHinweis = ref(z('qHinweis', 0))
@@ -71,24 +72,33 @@ function eintippen(e: Event) {
   eingabe.value = el.value
   qTipp.value = ''
 }
+function waehleAntwort(i: number) {
+  if (qAusgang.value[qNr.value] !== 'offen') return
+  auswahl.value = i
+  qTipp.value = ''
+}
+const kannPruefen = computed(() => (frage.value?.art === 'wahl' ? auswahl.value !== null : eingabe.value.trim() !== ''))
 function hinweisFrage() {
   if (qHinweis.value < (frage.value?.hinweise.length ?? 0)) { qHinweis.value += 1; hinweiseBenutzt.value += 1; qTipp.value = '' }
 }
 function pruefenFrage() {
   const f = frage.value
-  if (!f || eingabe.value.trim() === '') return
-  qGegeben.value[qNr.value] = eingabe.value.trim()
-  if (norm(eingabe.value) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiterFrage(500); return }
+  if (!f || !kannPruefen.value) return
+  const wahl = f.art === 'wahl'
+  const gegeben = wahl ? String(auswahl.value) : eingabe.value
+  qGegeben.value[qNr.value] = wahl ? (f.optionen?.[auswahl.value ?? 0] ?? '') : eingabe.value.trim()
+  if (norm(gegeben) === String(f.richtig)) { qAusgang.value[qNr.value] = 'richtig'; weiterFrage(500); return }
   qVersuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; window.setTimeout(() => { wackeln.value = false }, 500) })
   if (qVersuch.value >= 2) { qAusgang.value[qNr.value] = 'loesung'; weiterFrage(1600); return }
-  qTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(eingabe.value))?.text ?? f.tipp
+  qTipp.value = f.fehler.find((x) => norm(x.antwort) === norm(gegeben))?.text ?? f.tipp
 }
 function weiterFrage(ms: number) {
   zeiten.push(window.setTimeout(() => {
     qNr.value += 1
     eingabe.value = ''
+    auswahl.value = null
     qVersuch.value = 0
     qTipp.value = ''
     qHinweis.value = 0
@@ -100,18 +110,18 @@ function weiterFrage(ms: number) {
 
 /** Eine Frage, die vor dem Schliessen schon beantwortet war, gilt als erledigt: es geht bei der nächsten weiter */
 if (props.start) {
-  if (qNr.value < props.daten.fragen.length && qAusgang.value[qNr.value] !== 'offen') { qNr.value += 1; eingabe.value = ''; qVersuch.value = 0; qTipp.value = ''; qHinweis.value = 0 }
+  if (qNr.value < props.daten.fragen.length && qAusgang.value[qNr.value] !== 'offen') { qNr.value += 1; eingabe.value = ''; auswahl.value = null; qVersuch.value = 0; qTipp.value = ''; qHinweis.value = 0 }
   if (tippen.value !== 'offen' && qNr.value >= props.daten.fragen.length) {
     fertigGemeldet.value = true
     nextTick(() => emit('fertig', tippen.value === 'richtig' && versuch.value === 0 && qAusgang.value.every((a) => a === 'richtig'), hinweiseBenutzt.value))
   }
 }
-standMelden(() => ({ rede: rede.value, getippt: getippt.value, tippen: tippen.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, hinweiseBenutzt: hinweiseBenutzt.value, qNr: qNr.value, qAusgang: qAusgang.value, qGegeben: qGegeben.value, eingabe: eingabe.value, qVersuch: qVersuch.value, qTipp: qTipp.value, qHinweis: qHinweis.value }), (s) => emit('stand', s))
+standMelden(() => ({ rede: rede.value, getippt: getippt.value, tippen: tippen.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, hinweiseBenutzt: hinweiseBenutzt.value, qNr: qNr.value, auswahl: auswahl.value, qAusgang: qAusgang.value, qGegeben: qGegeben.value, eingabe: eingabe.value, qVersuch: qVersuch.value, qTipp: qTipp.value, qHinweis: qHinweis.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: wählt die neuen Plättchen aus beziehungsweise trägt die richtige Zahl ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
   if (tippen.value === 'offen') { rede.value = 2; getippt.value = [...neue.value]; tipp.value = '' }
-  else if (frage.value) { eingabe.value = String(frage.value.richtig); qTipp.value = '' }
+  else if (frage.value) { if (frage.value.art === 'wahl') auswahl.value = frage.value.richtig; else eingabe.value = String(frage.value.richtig); qTipp.value = '' }
 }
 defineExpose({ richtigEinsetzen })
 </script>
@@ -157,11 +167,16 @@ defineExpose({ richtigEinsetzen })
       <section v-for="(f, i) in daten.fragen" v-show="i <= qNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv': i === qNr, 'st-aufgabe--fertig': !(i === qNr), 'st-aufgabe--loesung': qAusgang[i] === 'loesung' }">
         <p class="st-satz">{{ f.text }}</p>
         <p v-if="qAusgang[i] === 'richtig'" class="zs__antwort">{{ qGegeben[i] }} ✓</p>
-        <p v-else-if="qAusgang[i] === 'loesung'" class="zs__antwort">Richtig ist: <b>{{ f.richtig }}</b></p>
+        <p v-else-if="qAusgang[i] === 'loesung'" class="zs__antwort">Richtig ist: <b>{{ f.art === 'wahl' ? f.optionen?.[f.richtig] : f.richtig }}</b></p>
         <form v-else-if="i === qNr" class="zs__eingabe" @submit.prevent="pruefenFrage">
-          <label class="zs__etikett" :for="`zs-${i}`">{{ f.etikett }}</label>
-          <input :id="`zs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="decimal" autocomplete="off" :value="eingabe" @input="eintippen" />
-          <button type="submit" class="st-knopf" :disabled="eingabe.trim() === ''">Prüfen</button>
+          <div v-if="f.art === 'wahl'" class="zs__optionen" role="radiogroup">
+            <button v-for="(o, j) in f.optionen" :key="j" type="button" class="zs__option" :class="{ 'zs__option--an': auswahl === j }" role="radio" :aria-checked="auswahl === j" @click="waehleAntwort(j)">{{ o }}</button>
+          </div>
+          <template v-else>
+            <label class="zs__etikett" :for="`zs-${i}`">{{ f.etikett }}</label>
+            <input :id="`zs-${i}`" :ref="(el) => { if (i === qNr) feld = el as HTMLInputElement | null }" class="st-eingabe" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="decimal" autocomplete="off" :value="eingabe" @input="eintippen" />
+          </template>
+          <button type="submit" class="st-knopf" :disabled="!kannPruefen">Prüfen</button>
           <button type="button" class="st-knopf st-knopf--zweit" :disabled="qHinweis >= f.hinweise.length" @click="hinweisFrage">Hinweis</button>
         </form>
         <p v-if="i === qNr && qHinweis > 0 && qAusgang[i] === 'offen'" class="st-meldung st-meldung--hinweis">{{ f.hinweise.slice(0, qHinweis).join(' ') }}</p>
@@ -187,4 +202,9 @@ defineExpose({ richtigEinsetzen })
 .zs__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }
 @media (max-width: 760px) {
 }
+.zs__optionen { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.zs__option { text-align: left; padding: 12px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 600; cursor: pointer; transition: border-color 0.3s, background 0.3s; }
+.zs__option:hover { border-color: var(--aufg-gold-1); }
+.zs__option--an { border-color: var(--aufg-gold-1); background: color-mix(in srgb, var(--aufg-gold-1) 22%, transparent); }
+@media (max-width: 760px) { .zs__option { font-size: 17px; } }
 </style>

@@ -82,7 +82,8 @@ export interface Zuwachs {
   hinweise: string[]
   tippLob: string
   tippLoesung: string
-  fragen: { text: string; etikett: string; richtig: number; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
+  /** «wahl»: eine Antwort wählen (richtig = Nummer der richtigen Antwort); sonst Zahl eintippen */
+  fragen: { art?: 'zahl' | 'wahl'; text: string; etikett?: string; richtig: number; optionen?: string[]; fehler: { antwort: string; text: string }[]; tipp: string; hinweise: string[]; danach?: string }[]
   lob: string
 }
 export interface Vorhersage {
@@ -576,7 +577,7 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
   const z = hoelzchenZuwachs(form)
   const anz = (n: number) => hoelzchenAnzahl(form, n)
   const legenTipp = 'Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.'
-  const n = niveau === 'leicht' ? r.int(4, 5) : r.int(6, 7)
+  const n = niveau === 'leicht' ? r.int(4, 6) : r.int(6, 7)
   const zeige = niveau === 'leicht' ? Array.from({ length: n - 1 }, (_, i) => i + 1) : niveau === 'mittel' ? [1, 2, 3, 4] : [1, 2, 3]
   const zaehlTipp = 'Zähle alle Hölzchen deiner Figur noch einmal, auch die der kleineren Figuren.'
   const q1 = {
@@ -689,6 +690,25 @@ export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 
       lob += ` Rückwärts ziehst du den Zuwachs ab: Figur ${n - 2} hat ${A(n - 2)} Plättchen.`
     }
   }
+  {
+    const nn = n + (niveau === 'leicht' ? 2 : 3)
+    fragen.push({
+      text: `Wie viele Plättchen kommen bei Figur ${nn} neu dazu?`, etikett: 'Neue Plättchen:', richtig: k,
+      fehler: sauber([
+        { antwort: String(A(nn)), text: 'Das sind alle Plättchen der Figur. Gesucht sind nur die neuen.' },
+        { antwort: String(k + st.s), text: 'Die grauen Plättchen waren schon in Figur 1 da. Sie sind nicht neu.' },
+        { antwort: String(k + 1), text: 'Der Zuwachs ist bei jeder Figur gleich gross.' },
+      ], k),
+      tipp: 'Der Zuwachs bleibt bei jeder neuen Figur gleich.', hinweise: ['Wie viele Plättchen kamen bei den Figuren davor dazu?'],
+    })
+    const zw = 'die Plättchen, die bei jeder neuen Figur dazukommen'
+    const opt = r.mischen([zw, 'alle Plättchen einer Figur', 'die grauen Plättchen', 'die Nummer der Figur'])
+    fragen.push({
+      art: 'wahl', text: 'Der Zuwachs sind …', richtig: opt.indexOf(zw), optionen: opt,
+      fehler: opt.map((o, i) => ({ antwort: String(i), text: o === 'alle Plättchen einer Figur' ? 'Alle Plättchen sind mehr als der Zuwachs. Der Zuwachs ist nur das Neue.' : o === 'die grauen Plättchen' ? 'Die grauen Plättchen waren von Anfang an da.' : 'Die Nummer der Figur sagt nur, die wievielte Figur es ist.' })).filter((_, i) => opt[i] !== zw),
+      tipp: 'Was ist bei jeder neuen Figur neu?', hinweise: ['Denke an die Plättchen, die du vorhin angetippt hast.'],
+    })
+  }
   return {
     s: st.s, k, n,
     bildText: `Figur ${n - 1} und Figur ${n} aus Plättchen`,
@@ -744,6 +764,25 @@ export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mi
       tipp: `Figur ${m} besteht aus dem Startstück und ${m} gleich grossen Gruppen.`, hinweise: [`Wie viele Gruppen hat Figur ${m}?`],
     })
     lob += ` Ohne das Startstück bleiben ${m} Gruppen mit je ${k} Plättchen, also ${m} ⋅ ${k} = ${m * k}.`
+  }
+  {
+    const mm = 5 + (niveau === 'schwer' ? 2 : 0)
+    fragen.push({
+      text: `Figur ${mm} hat ${A(mm)} Plättchen. Wie viele davon gehören zum Startstück?`, etikett: 'Startstück:', richtig: s,
+      fehler: sauber([
+        { antwort: String(A(mm)), text: 'Das sind alle Plättchen. Das Startstück ist nur ein Teil davon.' },
+        { antwort: String(k), text: 'Das ist der Zuwachs. Das Startstück bleibt in jeder Figur gleich.' },
+        { antwort: String(A(mm) - s), text: 'Das sind die Plättchen ohne das Startstück.' },
+      ], s),
+      tipp: 'Das Startstück ist bei jeder Figur gleich gross, auch bei dieser.', hinweise: ['Wie viele Plättchen hat das Startstück bei Figur 3?'],
+    })
+    const ss = 'die Plättchen, die in jeder Figur gleich bleiben'
+    const opt = r.mischen([ss, 'die Plättchen, die bei jeder Figur dazukommen', 'alle Plättchen der ersten Figur', 'die Plättchen der letzten Figur'])
+    fragen.push({
+      art: 'wahl', text: 'Das Startstück sind …', richtig: opt.indexOf(ss), optionen: opt,
+      fehler: opt.map((o, i) => ({ antwort: String(i), text: o.includes('dazukommen') ? 'Was dazukommt, ist der Zuwachs.' : o.includes('ersten') ? 'Die erste Figur hat auch schon Gruppen. Nur das Startstück bleibt gleich.' : 'Die letzte Figur hat viele Gruppen. Nur das Startstück bleibt gleich.' })).filter((_, i) => opt[i] !== ss),
+      tipp: 'Was liegt in jeder Figur gleich da?', hinweise: ['Vergleiche die drei Figuren oben.'],
+    })
   }
   return {
     modus: 'fest', einfarbig: niveau !== 'leicht', tippLabel: 'Tippe das Startstück an', s, k, n,
@@ -904,7 +943,16 @@ export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht
     if (n2 === n) n2 = n + 1
     fragen.push(suche(n2, `Eine andere Figur hat ${A(n2)} Plättchen. Welche Figur ist das?`))
   }
-  if (niveau === 'schwer') {
+  if (niveau === 'leicht') {
+    const weg = 'Zuerst das Startstück abziehen, dann teilen.'
+    const opt = r.mischen([weg, 'Zuerst teilen, dann das Startstück abziehen.', 'Das Startstück dazuzählen.', 'Die Plättchen mit dem Zuwachs verrechnen.'])
+    fragen.push({
+      art: 'wahl', text: 'Wie findest du die Figur zu einer Plättchenzahl?', richtig: opt.indexOf(weg), optionen: opt,
+      fehler: opt.map((o, i) => ({ antwort: String(i), text: o.startsWith('Zuerst teilen') ? 'Das Startstück gehört nicht zu den Gruppen. Ziehe es zuerst ab.' : o.startsWith('Das Startstück dazu') ? 'Rückwärts ziehst du ab, du zählst nicht dazu.' : 'Rückwärts teilst du, du multiplizierst nicht.' })).filter((_, i) => opt[i] !== weg),
+      tipp: 'Denke an den Rechenweg der Aufgaben davor.', hinweise: ['Was machst du mit dem Startstück?'],
+    })
+  }
+  if (niveau !== 'leicht') {
     const j = r.int(1, k - 1)
     const Z = X + j
     const opt = r.mischen([
