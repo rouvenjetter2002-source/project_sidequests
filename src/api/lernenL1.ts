@@ -564,7 +564,7 @@ export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' |
     auftrag: 'Tippe alle Aussagen an, die stimmen.',
     aussagen,
     hinweise: schwer
-      ? ['Wie viele Hölzchen kommen von einer Figur zur nächsten dazu? Das gilt für die ganze Reihe.', 'Rechne von Figur 1 aus: Wie viele Schritte sind es bis zur gefragten Figur? Zähle bei jedem Schritt den Zuwachs dazu.']
+      ? ['Wie viele Hölzchen kommen von einer Figur zur nächsten dazu? Das gilt für die ganze Reihe.', 'Rechne von Figur 1 aus: Wie viele Schritte sind es bis zur gefragten Figur? Zähle bei jedem Schritt die neuen Hölzchen dazu.']
       : ['Wie viele Hölzchen kommen von einer Figur zur nächsten dazu?', 'Rechne von einer Figur aus, die du siehst. Wie viele Schritte sind es bis zur gefragten Figur?'],
     lob: `Genau. Bei jeder neuen Figur kommen ${z0} Hölzchen dazu. Damit kannst du jede Figur der Reihe berechnen.`,
     loesung: `Richtig sind: ${aussagen.filter((x) => x.richtig).map((x) => `«${x.text}»`).join(' ')} Bei jeder neuen Figur kommen ${z0} Hölzchen dazu.`,
@@ -796,7 +796,7 @@ export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mi
   return {
     modus: 'fest', einfarbig: niveau !== 'leicht', tippLabel: 'Tippe das Startstück an', s, k, n,
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
-    rede: niveau === 'leicht' ? 'Diese Reihe sieht anders aus. Ein Teil der Plättchen liegt in jeder Figur gleich. Das ist das Startstück.' : 'Diese Reihe sieht anders aus. Ein Teil der Plättchen liegt in jeder Figur gleich. Das ist das Startstück.',
+    rede: 'Diese Reihe sieht anders aus. Ein Teil der Plättchen liegt in jeder Figur gleich. Das ist das Startstück. Der Rest besteht aus gleichen Gruppen. Von Figur zu Figur kommt eine Gruppe dazu.',
     auftrag: niveau === 'leicht' ? 'Tippe in Figur 3 das Startstück an: die Plättchen, die in jeder Figur gleich bleiben.' : 'Vergleiche Figur 1, 2 und 3. Tippe in Figur 3 das Startstück an: die Plättchen, die in jeder Figur gleich bleiben.',
     hinweise: ['Vergleiche die drei Figuren. Welche Plättchen liegen in allen drei gleich da?', 'Das Startstück steht links und wird nie grösser.'],
     tippLob: 'Genau. Das Startstück bleibt in jeder Figur gleich.',
@@ -835,7 +835,7 @@ export function station5Vorhersage(kind: string, samen: number, niveau: 'leicht'
   return {
     s, k, m,
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
-    rede: `Hier siehst du die ersten drei Figuren einer Reihe. Sie wächst nach derselben Regel weiter.`,
+    rede: `Hier siehst du die ersten drei Figuren einer Reihe. Sie wächst immer auf dieselbe Art weiter.`,
     auftrag: `Schätze zuerst: Wie viele Plättchen hat Figur ${m}? Eine Schätzung ist nicht richtig oder falsch. Tippe eine Zahl ein.`,
     fragen,
     weg: { von: m, ziel: m2, vonAnzahl: A(m), k, schritte: m2 - m, summe: (m2 - m) * k, ergebnis: A(m2) },
@@ -980,7 +980,7 @@ export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht
   return {
     s, k, n, anzahl: X,
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
-    rede: 'Bisher war die Figur bekannt und du hast die Plättchen gesucht. Jetzt ist es umgekehrt: Die Plättchen sind bekannt, und du suchst die Figur.',
+    rede: 'Bisher war die Figur bekannt und du hast die Plättchen gesucht. Jetzt ist es umgekehrt: Die Plättchen sind bekannt, und du suchst die Figur. Die Nummer einer Figur heisst Figurnummer.',
     auftrag: 'Die Figuren oben zeigen die Reihe. Beantworte die Fragen unten.',
     fragen, lob,
   }
