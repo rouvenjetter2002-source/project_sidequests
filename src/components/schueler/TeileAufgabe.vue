@@ -4,20 +4,24 @@
    In der Lernkontrolle (kontrolle) gibt es nur einen Versuch und keinen Tipp: Bei einem Fehler zeigt der Teil gleich die Lösung.
    Am Ende meldet die Komponente, ob alle Teile ohne Lösung-Anzeige richtig waren. */
 import { computed, nextTick, ref, watch } from 'vue'
-import type { AufgabeTeil, AufgabeTeile } from '../../api'
+import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
-const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number] }>()
+const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[]]
+  stand: [stand: TeileStand] }>()
 const hinweiseGesamt = ref(0)
 const zweiterVersuch = ref(false)
 
 type Ausgang = 'offen' | 'richtig' | 'loesung'
-const nr = ref(0)
-const ausgang = ref<Ausgang[]>(props.teile.teile.map(() => 'offen'))
-const gegeben = ref<string[]>(props.teile.teile.map(() => ''))
+const gueltigerStart = props.start && props.start.ausgang.length === props.teile.teile.length ? props.start : undefined
+const nr = ref(gueltigerStart?.nr ?? 0)
+const ausgang = ref<Ausgang[]>(gueltigerStart ? [...gueltigerStart.ausgang] : props.teile.teile.map(() => 'offen'))
+const gegeben = ref<string[]>(gueltigerStart ? [...gueltigerStart.gegeben] : props.teile.teile.map(() => ''))
+/** Kontrolle: Nach einem Fehler bleibt die Lösung stehen, bis das Kind auf «Weiter» tippt */
+const wartetAufWeiter = ref(false)
 const eingabe = ref('')
 const wahl = ref(-1)
 const fehler = ref(0)
@@ -29,6 +33,11 @@ const feldWahl = ref<string[]>([])
 const antwort = ref('')
 const baustein = ref(false)
 const hinweisNr = ref(0)
+/* Wiederkommen mitten in der Kontrolle: Ein schon beantworteter Teil geht dort weiter, wo er aufgehört hat */
+if (gueltigerStart && props.kontrolle && nr.value < props.teile.teile.length) {
+  if (ausgang.value[nr.value] === 'loesung') wartetAufWeiter.value = nr.value < props.teile.teile.length - 1
+  if (ausgang.value[nr.value] !== 'offen') setTimeout(() => { if (ausgang.value[nr.value] === 'richtig' || nr.value >= props.teile.teile.length - 1) weiterZumNaechsten() }, 0)
+}
 const NEU = ['luecke', 'regler', 'antippen', 'karten']
 const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
@@ -41,6 +50,7 @@ watch(() => props.teile, () => {
   nr.value = 0
   hinweiseGesamt.value = 0
   zweiterVersuch.value = false
+  wartetAufWeiter.value = false
   ausgang.value = props.teile.teile.map(() => 'offen')
   gegeben.value = props.teile.teile.map(() => '')
   eingabe.value = ''
@@ -100,6 +110,7 @@ function fehlerText(): string {
   return f?.text ?? t.tipp ?? 'Das stimmt noch nicht. Überlege noch einmal.'
 }
 function weiterZumNaechsten() {
+  wartetAufWeiter.value = false
   nr.value += 1
   eingabe.value = ''
   antwort.value = ''
@@ -108,8 +119,11 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length)
-  else nextTick(() => feld.value?.focus())
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'))
+  else {
+    emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
+    nextTick(() => feld.value?.focus())
+  }
 }
 function pruefen() {
   if (props.gesperrt || alle.value || !bereit.value || ausgang.value[nr.value] !== 'offen') return
@@ -117,7 +131,8 @@ function pruefen() {
   if (stimmt()) {
     ausgang.value[nr.value] = 'richtig'
     tipp.value = ''
-    setTimeout(weiterZumNaechsten, 650)
+    if (props.kontrolle) emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
+    setTimeout(weiterZumNaechsten, props.kontrolle ? 250 : 650)
     return
   }
   fehler.value += 1
@@ -127,7 +142,12 @@ function pruefen() {
   if (fehler.value >= 2 || props.kontrolle) {
     ausgang.value[nr.value] = 'loesung'
     tipp.value = ''
-    setTimeout(weiterZumNaechsten, props.kontrolle ? 2400 : 1900)
+    if (props.kontrolle) emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
+    if (props.kontrolle) {
+      /* Der letzte Teil geht gleich weiter (die Seite hat ihren eigenen «Weiter»-Knopf), sonst wartet der Teil auf das Kind */
+      if (nr.value >= props.teile.teile.length - 1) setTimeout(weiterZumNaechsten, 250)
+      else wartetAufWeiter.value = true
+    } else setTimeout(weiterZumNaechsten, 1900)
     return
   }
   tipp.value = fehlerText()
@@ -171,6 +191,7 @@ void feldWahl
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
           <template v-else>Richtig ist: <b>{{ anzeigeRichtig(i) }}</b></template>
         </div>
+        <button v-if="wartetAufWeiter && i === nr" type="button" class="teil__weiter" @click="weiterZumNaechsten">Weiter</button>
         <div v-if="t.streifen && ausgang[i] === 'offen' && i === nr" class="teil__streifen"><PlaettchenFigur :p="{ s: t.streifen.s, k: t.streifen.k }" :n="t.streifen.n" :neu="t.streifen.neu" /></div>
         <form v-if="ausgang[i] === 'offen' && i === nr" class="teil__eingabe" :class="{ 'teil__eingabe--breit': NEU.includes(t.art) }" @submit.prevent="pruefen">
           <LernBaustein v-if="NEU.includes(t.art)" :key="`${nr}`" v-model="antwort" :teil="t" :gesperrt="gesperrt" @bereit="(b: boolean) => (baustein = b)" />
@@ -242,4 +263,6 @@ void feldWahl
   .teil__option { font-size: 17px; min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .teil--aktiv, .teil__tipp { animation: none; } }
+.teil__weiter { margin: 10px 0 0 42px; min-width: 160px; height: 52px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 700; }
+@media (max-width: 600px) { .teil__weiter { margin-left: 0; width: 100%; } }
 </style>
