@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AufgabeTeil } from './types'
 import { klassenKind, lektion1Niveau } from './lernenL1'
-import { ICH_KANN, kontrolleNiveau, type KontrollNiveau } from './lernenKontrolle'
+import { ICH_KANN, kontrolleNiveau, uebungAufgabe, type KontrollNiveau } from './lernenKontrolle'
 import { termStimmt } from './termEingabe'
 
 const NIVEAUS: KontrollNiveau[] = ['leicht', 'mittel', 'schwer']
@@ -156,6 +156,39 @@ describe('Lernkontrolle «Muster und Terme»', () => {
         const b = alleTeile(niveau, 'x', 2, 3, '1a')
         expect(a.filter((x, i) => JSON.stringify(x.teile) === JSON.stringify(b[i].teile)).length).toBeLessThan(a.length)
       })
+    })
+  }
+})
+
+describe('Vertiefen «Muster und Terme»', () => {
+  for (const niveau of NIVEAUS) {
+    const ziele = lektion1Niveau(niveau, 'kind-1').map((x) => x.lernziel)
+    it(`${niveau}: alle Stufen und Aufgaben stimmen, haben Hinweise und eine Station`, () => {
+      const schritte = lektion1Niveau(niveau, 'kind-1')
+      for (const z of ziele) for (const stufe of [1, 2, 3] as const) for (let nr = 0; nr < 30; nr++) {
+        const a = uebungAufgabe(niveau, z, stufe, nr, 'kind-1', 1, 3, 'klasse-A')
+        expect(schritte.find((x) => x.lernziel === z)!.stationen.map((st) => st.id)).toContain(a.station)
+        const { s, k } = ableiten(a.teile)
+        for (const t of a.teile) {
+          pruefeTeil(t, s, k)
+          expect(t.hinweise?.length, t.frage).toBe(3)
+          expect(t.tipp, t.frage).toBeTruthy()
+        }
+      }
+    })
+    it(`${niveau}: 30 Kinder haben je Stufe und Aufgabe verschiedene Aufgaben`, () => {
+      for (const z of ziele) for (const stufe of [1, 2, 3] as const) for (const nr of [0, 1, 2]) {
+        const fragen = new Set<string>()
+        for (let p = 1; p <= 30; p++) fragen.add(JSON.stringify(uebungAufgabe(niveau, z, stufe, nr, `kind-${p}`, 1, p, 'klasse-A').teile.map((t) => [t.frage, t.streifen])))
+        expect(fragen.size, `${z} Stufe ${stufe}`).toBe(30)
+      }
+    })
+    it(`${niveau}: aufeinanderfolgende Aufgaben haben neue Zahlen`, () => {
+      for (const z of ziele) {
+        const a = new Set<string>()
+        for (let nr = 0; nr < 6; nr++) a.add(JSON.stringify(uebungAufgabe(niveau, z, 1, nr, 'kind-1', 1, 3, 'klasse-A').teile.map((t) => [t.frage, t.streifen])))
+        expect(a.size).toBe(6)
+      }
     })
   }
 })

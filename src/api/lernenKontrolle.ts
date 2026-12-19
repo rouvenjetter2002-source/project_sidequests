@@ -239,3 +239,19 @@ export function kontrolleNiveau(niveau: KontrollNiveau, kind: string, samen = 1,
     { id: 'k8', station: 'e5', lernziel: 'tv-2-4', titel: 'Die richtige Rechnung', teile: r4.b },
   ]
 }
+
+/** Vertiefen: eine Übungsaufgabe zu einem Lernziel. Die Stufe (1 bis 3) bestimmt die Art und die Grösse der Zahlen, «nr» zählt die Aufgaben (jede mit neuen Zahlen).
+    Stufe 1: bekannte Art. Stufe 2: bekannte und neue Art im Wechsel. Stufe 3: neue Art (wenn es sie gibt) und bei «mittel» und «schwer» grössere Zahlen. Nach dem ersten Fehler gibt es einen Tipp (Hinweis 2). */
+export function uebungAufgabe(niveau: KontrollNiveau, lernziel: string, stufe: 1 | 2 | 3, nr: number, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe {
+  const zahlen: KontrollNiveau = stufe === 3 && niveau === 'mittel' ? 'schwer' : niveau
+  const o: Opt = { kind, samen: samen * 100000 + nr, platz, klasse }
+  const bausteine = { 'tv-1-1': reihe, 'tv-1-2': regel, 'tv-3-2': term, 'tv-2-4': einsetzen }[lernziel]
+  if (!bausteine) throw new Error('Unbekanntes Lernziel: ' + lernziel)
+  const { a, b: alle } = bausteine(zahlen, o)
+  /* Die abstrakte Rechnungsaufgabe gibt es bei «leicht» nicht (wie in der Kontrolle) */
+  const b = niveau === 'leicht' && lernziel === 'tv-1-1' ? [] : alle
+  const neueArt = b.length > 0 && (stufe === 3 || (stufe === 2 && nr % 2 === 1))
+  const teile = (neueArt ? b : a).map((t) => ({ ...t, tipp: t.hinweise?.[1] ?? t.hinweise?.[0] }))
+  const station = { 'tv-1-1': neueArt ? 'b6' : 'b3', 'tv-1-2': neueArt ? 'c5' : 'c2', 'tv-3-2': neueArt ? 'd5' : 'd3', 'tv-2-4': neueArt ? 'e5' : 'e2' }[lernziel]
+  return { id: `u${nr}`, lernziel, titel: ICH_KANN[lernziel], station, teile }
+}

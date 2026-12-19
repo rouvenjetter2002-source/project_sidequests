@@ -1632,6 +1632,8 @@ export interface LektionLauf {
   kontrollePunkte?: Record<string, boolean[]>
   /** Lernkontrolle (neue Fassung): pro Lernziel alle Fragen mit der Antwort des Kindes */
   kontrolleVerlauf?: Record<string, KontrolleAntwort[]>
+  /** Vertiefen (neue Fassung): pro Lernziel die Stufe (1 bis 3), die Zahl der geübten Aufgaben, richtige in Folge, falsche in Folge und ob das Kind «kann» (drei richtige in Folge auf Stufe 3) */
+  vertiefenStand?: Record<string, { stufe: 1 | 2 | 3; nr: number; serie: number; falsch: number; kann?: boolean }>
   /** Lernziele, die das Kind nach der Lernkontrolle nochmal geübt hat */
   kontrolleGeuebt?: string[]
   /** Stand der Lern-Stationen (Nummer der Station → Zufallszahl der Aufgabe und alles, was das Kind schon getan hat), damit es genau dort weitergeht */
