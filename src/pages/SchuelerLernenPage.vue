@@ -451,7 +451,12 @@ const stufeText = { gut: 'Sicher', fast: 'Fast sicher', noch: 'Noch üben' } as 
     <!-- Lernkontrolle -->
     <template v-else-if="ansicht === 'kontrolle'">
       <section class="lek__seite lek__seite--station">
-        <div class="lek__art">Lernkontrolle · Aufgabe {{ kNr + 1 }} von {{ kAufgaben.length }}</div>
+        <div class="lek__art">Schritt {{ schritte.length + 1 }} · Lernkontrolle</div>
+        <ol class="lek__punkte" aria-label="Fortschritt der Lernkontrolle">
+          <li v-for="(a, i) in kAufgaben" :key="a.id">
+            <span class="lek__punkt gesperrt" :class="{ jetzt: i === kNr, da: i < kNr || (i === kNr && kFertigAufgabe) }" :aria-current="i === kNr ? 'step' : undefined" />
+          </li>
+        </ol>
         <h2>{{ kAufgabe.titel }}</h2>
         <div :key="`k${key}`" class="lek__aufgabe">
           <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
