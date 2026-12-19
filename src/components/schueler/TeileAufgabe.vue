@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Aufgabe mit mehreren Teilen (Lektionen): Die Teile kommen nacheinander und bauen aufeinander auf.
    Pro Teil zwei Versuche: der erste Fehler gibt einen Tipp (zum Fehler passend, ohne die Lösung), der zweite zeigt die Lösung.
+   In der Lernkontrolle (kontrolle) gibt es nur einen Versuch und keinen Tipp: Bei einem Fehler zeigt der Teil gleich die Lösung.
    Am Ende meldet die Komponente, ob alle Teile ohne Lösung-Anzeige richtig waren. */
 import { computed, nextTick, ref, watch } from 'vue'
 import type { AufgabeTeil, AufgabeTeile } from '../../api'
@@ -8,8 +9,8 @@ import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEin
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 
-const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean] }>()
+const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number] }>()
 const hinweiseGesamt = ref(0)
 const zweiterVersuch = ref(false)
 
@@ -107,7 +108,7 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value)
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length)
   else nextTick(() => feld.value?.focus())
 }
 function pruefen() {
@@ -123,10 +124,10 @@ function pruefen() {
   zweiterVersuch.value = true
   wackeln.value = false
   nextTick(() => { wackeln.value = true; setTimeout(() => { wackeln.value = false }, 500) })
-  if (fehler.value >= 2) {
+  if (fehler.value >= 2 || props.kontrolle) {
     ausgang.value[nr.value] = 'loesung'
     tipp.value = ''
-    setTimeout(weiterZumNaechsten, 1900)
+    setTimeout(weiterZumNaechsten, props.kontrolle ? 2400 : 1900)
     return
   }
   tipp.value = fehlerText()

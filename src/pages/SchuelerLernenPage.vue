@@ -4,7 +4,8 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type LektionLauf, type Niveau, type SchuelerFach } from '../api'
-import { klassenKind, kontrolleL1Leicht, lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
+import { kontrolleNiveau } from '../api/lernenKontrolle'
+import { klassenKind, lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
@@ -49,12 +50,11 @@ const seeds = ref<Seeds>({})
 /** Kinder mit einem Platz in der Klasse bekommen garantiert andere Aufgaben als die anderen Kinder der Klasse */
 const kindEff = computed(() => (platz.value !== undefined && klasse.value ? klassenKind(klasse.value) : kind.value))
 const schritte = computed(() => lektion1Niveau(niveau.value ?? 'leicht', kindEff.value, samen.value, platz.value, klasse.value, seeds.value))
-/** Die Lernkontrolle bauen wir erst am Schluss, wenn alle Stationen stehen */
-const hatKontrolle = computed(() => false)
+const hatKontrolle = computed(() => true)
 /** Zusammenfassungen gibt es bisher nur im Niveau «leicht» */
 const hatZusammenfassungen = computed(() => true)
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
-const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleL1Leicht(kind.value, kSamen.value, platz.value, klasse.value))
+const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleNiveau(niveau.value ?? 'leicht', kindEff.value, kSamen.value, platz.value, klasse.value))
 
 const gesehen = computed(() => lauf.value?.gesehen ?? [])
 const stationFertig = (s: Station) => gesehen.value.includes(`st-${s.id}`)
@@ -238,9 +238,11 @@ const rueck = computed(() => ergebnis.value ?? (stationFertig(station.value) && 
 
 /* ---------- Lernkontrolle ---------- */
 const kNr = ref(0)
-const kErgebnisse = ref<{ lernziel: string; ok: boolean; hinweise: number }[]>([])
+const kErgebnisse = ref<{ lernziel: string; ok: boolean; richtig: number; gesamt: number }[]>([])
 const kFertigAufgabe = ref(false)
 const kAufgabe = computed(() => kAufgaben.value[kNr.value])
+/** Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
+const kTeile = computed(() => ({ teile: kAufgabe.value.teile }))
 function kontrolleStarten() {
   kNr.value = 0
   kErgebnisse.value = []
@@ -248,8 +250,8 @@ function kontrolleStarten() {
   key.value += 1
   ansicht.value = 'kontrolle'
 }
-function kTeileFertig(ok: boolean, hinweise: number) {
-  kErgebnisse.value.push({ lernziel: kAufgabe.value.lernziel, ok, hinweise })
+function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, richtig: number, gesamt: number) {
+  kErgebnisse.value.push({ lernziel: kAufgabe.value.lernziel, ok, richtig, gesamt })
   kFertigAufgabe.value = true
 }
 async function kWeiter() {
@@ -258,12 +260,13 @@ async function kWeiter() {
   if (kNr.value < kAufgaben.value.length - 1) { kNr.value += 1; return }
   const erg: Record<string, 'gut' | 'fast' | 'noch'> = {}
   const zahlen: Record<string, { richtig: number; gesamt: number }> = {}
+  /* Zählt nur, was richtig war (Hinweise kosten nichts): alles richtig = sicher, mindestens 60 % = fast sicher */
   for (const s of schritte.value) {
     const l = kErgebnisse.value.filter((e) => e.lernziel === s.lernziel)
-    const richtig = l.filter((e) => e.ok).length
-    const ohneHinweis = l.filter((e) => e.ok && e.hinweise === 0).length
-    zahlen[s.lernziel] = { richtig, gesamt: l.length }
-    erg[s.lernziel] = ohneHinweis === l.length ? 'gut' : richtig >= Math.ceil(l.length / 2) ? 'fast' : 'noch'
+    const richtig = l.reduce((a, e) => a + e.richtig, 0)
+    const gesamt = l.reduce((a, e) => a + e.gesamt, 0)
+    zahlen[s.lernziel] = { richtig, gesamt }
+    erg[s.lernziel] = richtig === gesamt ? 'gut' : richtig / gesamt >= 0.6 ? 'fast' : 'noch'
   }
   await speichern({ kontrolleErgebnis: erg, kontrolleZahlen: zahlen })
   ansicht.value = 'ergebnis'
@@ -280,7 +283,7 @@ const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(
 /** Der erste Schritt, der noch nicht fertig ist: Dort geht es weiter */
 const naechsterSchritt = computed(() => schritte.value.findIndex((_, i) => !schrittFertig(i)))
 const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === naechsterSchritt.value ? 'kachel--neu kachel--weiter' : 'kachel--neu')
-const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
+const stufeText = { gut: 'Sicher', fast: 'Fast sicher', noch: 'Noch üben' } as const
 </script>
 
 <template>
@@ -404,9 +407,9 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         <h2>{{ kAufgabe.titel }}</h2>
         <div :key="`k${key}`" class="lek__aufgabe">
           <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
-          <TeileAufgabe ref="kontrolleRef" :teile="{ teile: kAufgabe.teile }" @fertig="kTeileFertig" />
+          <TeileAufgabe ref="kontrolleRef" kontrolle :teile="kTeile" @fertig="kTeileFertig" />
           <div v-if="kFertigAufgabe" class="lek__rueck" :class="kErgebnisse[kErgebnisse.length - 1].ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
-            <b>{{ kErgebnisse[kErgebnisse.length - 1].ok ? 'Geschafft!' : 'Fast.' }}</b>
+            <b>{{ kErgebnisse[kErgebnisse.length - 1].ok ? 'Alles richtig.' : 'Die Lösungen stehen oben.' }}</b>
             <button type="button" class="lek__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
           </div>
         </div>
@@ -423,10 +426,11 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
         <div class="lek__art">Lernkontrolle</div>
         <h2>Deine Auswertung</h2>
         <ul class="lek__erg">
-          <li v-for="s in schritte" :key="s.id" class="lek__ergzeile" :class="`lek__ergzeile--${lauf.kontrolleErgebnis?.[s.lernziel]}`">
+          <li v-for="(s, si) in schritte" :key="s.id" class="lek__ergzeile" :class="`lek__ergzeile--${lauf.kontrolleErgebnis?.[s.lernziel]}`">
             <span>{{ lernzielName(s.lernziel) }}</span>
             <b>{{ stufeText[lauf.kontrolleErgebnis?.[s.lernziel] ?? 'noch'] }}</b>
-            <span class="lek__klein">{{ lauf.kontrolleZahlen?.[s.lernziel]?.richtig }} von {{ lauf.kontrolleZahlen?.[s.lernziel]?.gesamt }} Aufgaben richtig</span>
+            <span class="lek__klein">{{ lauf.kontrolleZahlen?.[s.lernziel]?.richtig }} von {{ lauf.kontrolleZahlen?.[s.lernziel]?.gesamt }} Antworten richtig</span>
+            <button v-if="lauf.kontrolleErgebnis?.[s.lernziel] !== 'gut'" type="button" class="lek__zweit lek__ergknopf" @click="oeffneSchritt(si)">Schritt wiederholen</button>
           </li>
         </ul>
       </section>
@@ -480,6 +484,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zweit--breit { min-width: 300px; }
 .lek__erg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .lek__ergzeile { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 16px; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); font-size: 20px; }
+.lek__ergknopf { grid-column: 1 / -1; justify-self: start; }
 .lek__ergzeile--gut { border-color: var(--aufg-richtig); }
 .lek__ergzeile--noch { border-color: var(--aufg-falsch-rand); }
 .lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }

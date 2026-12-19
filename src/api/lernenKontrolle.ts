@@ -1,0 +1,233 @@
+/* Lernkontrolle der Lektion «Muster und Terme» (alle drei Niveaus). Keine Sterne, keine Coins.
+   Pro Lernziel (Reihe weiterbauen, Regel, Term, Zahl einsetzen) gibt es zwei Aufgaben:
+   A = bekannte Art mit neuen Zahlen, B = neue Form (zum Beispiel einen Fehler finden). Bei «leicht» nur eine Aufgabe pro Lernziel.
+   Jede Aufgabe hat mehrere Teile, fast nur Eingaben. In der Kontrolle gibt es einen Versuch und keinen Tipp (siehe TeileAufgabe, Prop «kontrolle»).
+   Jedes Kind bekommt andere Zahlen: Der Platz in der Klasse wählt aus allen Zahlenpaaren (Startstück s, Zuwachs k) ein eigenes aus. */
+import type { AufgabeTeil } from './types'
+import type { KontrollAufgabe } from './lernenL1'
+import { hash, zufall } from './plaettchen'
+
+export type KontrollNiveau = 'leicht' | 'mittel' | 'schwer'
+
+/** Zahlenbereiche: Startstück s, Zuwachs k, grosse Figurnummer, Figurnummer für die Aufgabe B */
+const BEREICH = {
+  leicht: { s: [1, 6], k: [2, 7], gross: [8, 10], mittel: [5, 9] },
+  mittel: { s: [1, 9], k: [2, 9], gross: [12, 25], mittel: [10, 20] },
+  schwer: { s: [2, 14], k: [3, 13], gross: [30, 80], mittel: [20, 50] },
+} as const
+
+const H = (s: number, k: number, n: number) => s + k * n
+
+interface Paar { s: number; k: number }
+/** Alle Zahlenpaare eines Niveaus; der Platz springt in Fünferschritten durch die Liste (5 hat mit keiner Länge einen Teiler gemeinsam), also bekommt jeder Platz ein anderes Paar. */
+function paar(niveau: KontrollNiveau, ziel: string, slot: 'a' | 'b', o: Opt, sMin: number, sNichtGleichK = false): Paar {
+  const b = BEREICH[niveau]
+  const liste: Paar[] = []
+  for (let s = sMin; s <= b.s[1]; s++) for (let k = b.k[0]; k <= b.k[1]; k++) if (!sNichtGleichK || s !== k) liste.push({ s, k })
+  const wurzel = o.platz !== undefined && o.klasse ? `klasse-${o.klasse}` : o.kind
+  const basis = hash(`${wurzel}#kontrolle#${o.samen}#${ziel}`)
+  const i = (basis + (o.platz ?? 0) * 5 + (slot === 'b' ? 11 : 0)) % liste.length
+  return liste[i]
+}
+interface Opt { kind: string; samen: number; platz?: number; klasse?: string }
+
+const wahlTeil = (frage: string, antworten: string[], richtig: string, hinweise: string[]): AufgabeTeil => ({
+  frage, art: 'wahl', antworten, richtig: String(antworten.indexOf(richtig)), hinweise,
+})
+const zahlTeil = (frage: string, richtig: number, etikett: string, hinweise: string[], streifen?: AufgabeTeil['streifen']): AufgabeTeil => ({
+  frage, art: 'zahl', richtig: String(richtig), etikett, hinweise, ...(streifen ? { streifen } : {}),
+})
+const termTeil = (frage: string, richtig: string, hinweise: string[]): AufgabeTeil => ({
+  frage, art: 'term', richtig, etikett: 'Term:', hinweise, fehler: [],
+})
+const rechnung = (s: number, k: number, n: number) => `${s} + ${n} ⋅ ${k}`
+const termText = (s: number, k: number) => `${k}n+${s}`
+
+/* ---------- Lernziel 1: Eine Reihe weiterbauen und zählen (tv-1-1) ---------- */
+function reihe(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTeil[] } {
+  const bw = BEREICH[niveau]
+  const leicht = niveau === 'leicht'
+  const pa = paar(niveau, 'tv-1-1', 'a', o, leicht ? 0 : 1)
+  const ra = zufall(hash(`${o.kind}|${o.platz}|ka|${pa.s}|${pa.k}|${o.samen}`))
+  const nGross = ra.int(bw.gross[0], bw.gross[1])
+  const { s, k } = pa
+  const zuwachs = leicht
+    ? zahlTeil('Wie viele Plättchen kommen bei jeder neuen Figur dazu?', k, 'Dazu:',
+      ['Vergleiche zwei Figuren nebeneinander.', 'Der Zuwachs ist der Unterschied zwischen zwei Figuren nacheinander.', 'Ziehe die Plättchen einer Figur von denen der nächsten Figur ab.'], { s, k, n: 3 })
+    : zahlTeil(`Figur 1 hat ${H(s, k, 1)}, Figur 2 hat ${H(s, k, 2)} und Figur 3 hat ${H(s, k, 3)} Plättchen. Wie viele Plättchen kommen bei jeder neuen Figur dazu?`, k, 'Dazu:',
+      ['Vergleiche zwei Figuren nacheinander.', 'Der Zuwachs ist der Unterschied zwischen zwei Figuren nacheinander.', 'Ziehe die Plättchen von Figur 1 von denen der Figur 2 ab.'])
+  const figur4 = zahlTeil('Wie viele Plättchen hat Figur 4?', H(s, k, 4), 'Plättchen:',
+    ['Wie ist Figur 4 aus Figur 3 entstanden?', 'Zu Figur 3 kommt eine Gruppe dazu.', 'Zähle die Plättchen von Figur 3 und die der neuen Gruppe zusammen.'], leicht ? { s, k, n: 4, neu: true } : undefined)
+  const gross = zahlTeil(`Wie viele Plättchen hat Figur ${nGross}?`, H(s, k, nGross), 'Plättchen:',
+    [`Wie viele Gruppen hat Figur ${nGross}?`, s === 0 ? `Figur ${nGross} besteht nur aus Gruppen. Alle Gruppen sind gleich gross.` : `Figur ${nGross} hat das Startstück und so viele Gruppen, wie die Figurnummer sagt.`, 'Rechne zuerst die Plättchen aller Gruppen zusammen.'])
+
+  /* B: Mias Rechnung (Fehler finden) */
+  const pb = paar(niveau, 'tv-1-1', 'b', o, 1)
+  const rb = zufall(hash(`${o.kind}|${o.platz}|kb|${pb.s}|${pb.k}|${o.samen}`))
+  const n = rb.int(bw.mittel[0], bw.mittel[1])
+  const wahr = H(pb.s, pb.k, n)
+  const kandidaten = [
+    { t: `${n} ⋅ ${pb.k}`, v: n * pb.k },
+    { t: rechnung(pb.s, pb.k, n + 1), v: H(pb.s, pb.k, n + 1) },
+    { t: rechnung(pb.s, pb.k, n - 1), v: H(pb.s, pb.k, n - 1) },
+    { t: `${pb.s + pb.k} ⋅ ${n}`, v: (pb.s + pb.k) * n },
+    { t: `${pb.s} + ${n} + ${pb.k}`, v: pb.s + n + pb.k },
+    { t: `${pb.s} ⋅ ${n} + ${pb.k}`, v: pb.s * n + pb.k },
+    { t: `${pb.s} ⋅ ${pb.k} + ${n}`, v: pb.s * pb.k + n },
+  ]
+  const gesehen = new Set<number>([wahr])
+  const eindeutig = kandidaten.filter((c) => { if (gesehen.has(c.v)) return false; gesehen.add(c.v); return true })
+  const gemischt = rb.mischen(eindeutig).slice(0, 4)
+  const mia = gemischt[0]
+  const optionen = rb.mischen(gemischt.map((c) => c.t))
+  const miaTeil = wahlTeil(`Figur 1 hat ${H(pb.s, pb.k, 1)} Plättchen und Figur 2 hat ${H(pb.s, pb.k, 2)} Plättchen. Mia sagt: «Figur ${n} hat ${mia.v} Plättchen.» Welche Rechnung hat Mia gemacht?`, optionen, mia.t,
+    ['Rechne jede Rechnung aus.', 'Genau eine Rechnung ergibt Mias Zahl.', 'Rechne bei jeder Rechnung zuerst die Aufgabe mit ⋅.'])
+  const wirklich = zahlTeil(`Wie viele Plättchen hat Figur ${n} wirklich?`, wahr, 'Plättchen:',
+    [`Wie viele Gruppen hat Figur ${n}?`, `Figur ${n} hat das Startstück und ${n} gleiche Gruppen.`, 'Rechne zuerst die Plättchen aller Gruppen zusammen.'])
+  return { a: [zuwachs, figur4, gross], b: [miaTeil, wirklich] }
+}
+
+/* ---------- Lernziel 2: Die Regel beschreiben, auch rückwärts (tv-1-2) ---------- */
+function regel(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTeil[] } {
+  const bw = BEREICH[niveau]
+  const pa = paar(niveau, 'tv-1-2', 'a', o, 1, true)
+  const ra = zufall(hash(`${o.kind}|${o.platz}|ra|${pa.s}|${pa.k}|${o.samen}`))
+  const { s, k } = pa
+  const v = [1, 2, 3, 4, 5].map((n) => H(s, k, n))
+  const luecke = ra.int(2, 4)
+  const zeile = v.map((x, i) => (i === luecke ? '▢' : String(x))).join(', ')
+  const fehlt = zahlTeil(`Das sind die Plättchen von Figur 1 bis Figur 5: ${zeile}. Welche Zahl fehlt?`, v[luecke], 'Fehlende Zahl:',
+    ['Wie gross ist der Sprung von Zahl zu Zahl?', 'Von Figur zu Figur kommt immer gleich viel dazu.', 'Rechne von der Zahl vor der Lücke einen Sprung weiter.'])
+  const alt = [
+    `Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${k}.`,
+    `Das Startstück hat ${k} Plättchen. Der Zuwachs ist ${s}.`,
+    `Das Startstück hat ${s + k} Plättchen. Der Zuwachs ist ${k}.`,
+    `Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${s + k}.`,
+  ]
+  const regelWahl = wahlTeil(`Welche Regel passt zur Reihe ${v.join(', ')}?`, ra.mischen(alt), alt[0],
+    ['Wie viel kommt von Figur zu Figur dazu?', 'Das Startstück ist der Teil, der in jeder Figur gleich bleibt.', 'Die erste Figur besteht aus dem Startstück und einer Gruppe.'])
+  const zuwachs = zahlTeil('Wie viele Plättchen kommen von Figur zu Figur dazu?', k, 'Zuwachs:',
+    ['Vergleiche zwei Figuren nacheinander.', 'Der Zuwachs ist der Unterschied zwischen zwei Figuren nacheinander.', 'Ziehe zwei Zahlen der Reihe voneinander ab, die nebeneinander stehen.'])
+
+  /* B: rückwärts */
+  const pb = paar(niveau, 'tv-1-2', 'b', o, 1, true)
+  const rb = zufall(hash(`${o.kind}|${o.platz}|rb|${pb.s}|${pb.k}|${o.samen}`))
+  const m = rb.int(bw.mittel[0], bw.mittel[1])
+  const T = H(pb.s, pb.k, m)
+  const welche = zahlTeil(`Figur 1 hat ${H(pb.s, pb.k, 1)} Plättchen und Figur 2 hat ${H(pb.s, pb.k, 2)} Plättchen. Eine spätere Figur hat ${T} Plättchen. Welche Figur ist das?`, m, 'Figur:',
+    ['Wie viele Plättchen sind es ohne das Startstück?', 'Ohne das Startstück bleiben nur gleiche Gruppen. Teile durch die Plättchen pro Gruppe.', `Ziehe zuerst das Startstück ab. Es hat ${pb.s} Plättchen.`])
+  const ja = rb.next() < 0.5
+  const m2 = rb.int(Math.max(3, bw.mittel[0] - 2), bw.mittel[1] + 3)
+  let X: number
+  let opt: string[]
+  let richtig: string
+  if (ja) {
+    X = H(pb.s, pb.k, m2)
+    richtig = `Ja, Figur ${m2}`
+    opt = [richtig, `Ja, Figur ${m2 + 1}`, `Ja, Figur ${m2 - 1}`, 'Nein, keine Figur']
+  } else {
+    X = H(pb.s, pb.k, m2) - rb.int(1, pb.k - 1)
+    richtig = 'Nein, keine Figur'
+    opt = [richtig, `Ja, Figur ${m2}`, `Ja, Figur ${m2 - 1}`, `Ja, Figur ${m2 + 1}`]
+  }
+  const gibt = wahlTeil(`Gibt es bei derselben Reihe eine Figur mit genau ${X} Plättchen?`, rb.mischen(opt), richtig,
+    ['Zeichne die Reihe weiter oder rechne rückwärts.', 'Ziehe das Startstück ab und teile durch den Zuwachs. Geht es ohne Rest auf?', `Rechne ${X} − ${pb.s}. Teile dann durch ${pb.k}.`])
+  return { a: [fehlt, zuwachs, regelWahl], b: [welche, gibt] }
+}
+
+/* ---------- Lernziel 3: Die Regel als Term schreiben (tv-3-2) ---------- */
+function term(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTeil[] } {
+  const bw = BEREICH[niveau]
+  const leicht = niveau === 'leicht'
+  const pa = paar(niveau, 'tv-3-2', 'a', o, 1, true)
+  const ra = zufall(hash(`${o.kind}|${o.platz}|ta|${pa.s}|${pa.k}|${o.samen}`))
+  const { s, k } = pa
+  const T = termText(s, k)
+  const hw = ['Was bleibt gleich, und was wächst von Figur zu Figur?', 'Zuerst kommt der Zuwachs mit dem n, danach das Startstück.', 'Das Startstück steht hinten und hat kein n.']
+  let erst: AufgabeTeil
+  if (leicht) {
+    const alt = [T, `${s}n+${k}`, `${k}n`, `${s + k}n`]
+    erst = { ...wahlTeil(`Figur 1 hat ${H(s, k, 1)}, Figur 2 hat ${H(s, k, 2)} und Figur 3 hat ${H(s, k, 3)} Plättchen. Welcher Term gehört zu dieser Reihe? Dabei ist n die Figurnummer.`, ra.mischen(alt), T, hw), streifen: { s, k, n: 3 } }
+  } else if (niveau === 'mittel') {
+    erst = termTeil(`Eine Reihe hat ein Startstück mit ${s} Plättchen. Bei jeder neuen Figur kommen ${k} Plättchen dazu. Schreibe den Term für Figur n.`, T, hw)
+  } else {
+    erst = termTeil(`Figur 1 hat ${H(s, k, 1)}, Figur 2 hat ${H(s, k, 2)} und Figur 3 hat ${H(s, k, 3)} Plättchen. Schreibe den Term für Figur n.`, T,
+      ['Wie viel kommt von Figur zu Figur dazu?', 'Die Zahl vor dem n ist der Zuwachs. Das Startstück steht hinten.', `Der Zuwachs ist der Unterschied zweier Figuren nacheinander. Er steht vor dem n.`])
+  }
+  const bedeutungen = ['Die Plättchen, die mit jeder Figur dazukommen', 'Die Plättchen des Startstücks', 'Die Nummer der Figur', 'Die Plättchen aller Figuren zusammen']
+  const bedeutung = wahlTeil(`Was bedeutet die ${k} im Term ${T}?`, ra.mischen(bedeutungen), bedeutungen[0],
+    ['Was ändert sich von Figur zu Figur?', 'Das n ändert sich. Die Zahl vor dem n sagt, wie stark es wächst.', 'Die Zahl vor dem n gehört zu jeder Gruppe.'])
+  const a = [erst, bedeutung]
+
+  /* B: Wer hat den richtigen Term? (nur mittel und schwer) */
+  const pb = paar(niveau, 'tv-3-2', 'b', o, 1, true)
+  const rb = zufall(hash(`${o.kind}|${o.platz}|tb|${pb.s}|${pb.k}|${o.samen}`))
+  const Tb = termText(pb.s, pb.k)
+  const gleich = `${pb.s}+${pb.k}n`
+  const falsche = rb.mischen([`${pb.s}n+${pb.k}`, `${pb.k}n`, `${pb.s + pb.k}n`, `${pb.k}n+${pb.s + pb.k}`])
+  const fall = rb.wahl(['L', 'B', 'beide', 'keiner'] as const)
+  const lena = fall === 'L' ? Tb : fall === 'beide' ? Tb : falsche[0]
+  const ben = fall === 'B' ? Tb : fall === 'beide' ? gleich : falsche[1]
+  const antwort = fall === 'L' ? 'Nur Lena' : fall === 'B' ? 'Nur Ben' : fall === 'beide' ? 'Beide' : 'Keiner'
+  const wer = wahlTeil(`Figur 1 hat ${H(pb.s, pb.k, 1)}, Figur 2 hat ${H(pb.s, pb.k, 2)} und Figur 3 hat ${H(pb.s, pb.k, 3)} Plättchen. Lena schreibt den Term «${lena}». Ben schreibt den Term «${ben}». Wer hat recht?`,
+    ['Nur Lena', 'Nur Ben', 'Beide', 'Keiner'], antwort,
+    ['Prüfe jeden Term mit Figur 1, Figur 2 und Figur 3.', 'Ein Term stimmt nur, wenn er bei allen drei Figuren die richtige Zahl gibt.', 'Setze für n zuerst 2 ein und rechne.'])
+  const nb = rb.int(bw.gross[0], bw.gross[1])
+  const weit = zahlTeil(`Wie viele Plättchen hat Figur ${nb} bei dieser Reihe?`, H(pb.s, pb.k, nb), 'Plättchen:',
+    ['Nimm den richtigen Term.', 'Setze für n die Figurnummer ein.', `Rechne zuerst ${pb.k} ⋅ ${nb}.`])
+  const b = leicht ? [] : [wer, weit]
+  return { a, b }
+}
+
+/* ---------- Lernziel 4: Zahlen einsetzen (tv-2-4, nur mittel und schwer) ---------- */
+function einsetzen(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTeil[] } {
+  const bw = BEREICH[niveau]
+  const pa = paar(niveau, 'tv-2-4', 'a', o, 1, true)
+  const ra = zufall(hash(`${o.kind}|${o.platz}|ea|${pa.s}|${pa.k}|${o.samen}`))
+  const { s, k } = pa
+  const N = ra.int(bw.gross[0], bw.gross[1])
+  const m = ra.int(bw.mittel[0], bw.mittel[1])
+  const T = termText(s, k)
+  const einsatz = zahlTeil(`Der Term ${T} beschreibt eine Reihe. Wie viele Plättchen hat Figur ${N}?`, H(s, k, N), 'Plättchen:',
+    ['Für n setzt du die Nummer der Figur ein.', 'Die Zahl vor dem n wird mit der Figurnummer multipliziert. Dann kommt die andere Zahl dazu.', `Rechne zuerst ${k} ⋅ ${N}.`])
+  const rueck = zahlTeil(`Welche Figur dieser Reihe hat genau ${H(s, k, m)} Plättchen?`, m, 'Figur:',
+    ['Wie viele Plättchen gehören nur zu den Gruppen?', 'Ziehe zuerst das Startstück ab. Der Rest besteht aus lauter gleichen Gruppen.', `Rechne ${H(s, k, m)} − ${s}.`])
+
+  const pb = paar(niveau, 'tv-2-4', 'b', o, 1, true)
+  const rb = zufall(hash(`${o.kind}|${o.platz}|eb|${pb.s}|${pb.k}|${o.samen}`))
+  const Tb = termText(pb.s, pb.k)
+  const N2 = rb.int(bw.mittel[0], bw.mittel[1])
+  const richtig = `${pb.k} ⋅ ${N2} + ${pb.s}`
+  const falsch = rb.mischen([`${pb.k} ⋅ ${pb.s} + ${N2}`, `${pb.k}${N2} + ${pb.s}`, `${pb.k} + ${N2} + ${pb.s}`, `(${pb.k} + ${pb.s}) ⋅ ${N2}`]).slice(0, 3)
+  const rechn = wahlTeil(`Der Term ist ${Tb}. Welche Rechnung gehört zu Figur ${N2}?`, rb.mischen([richtig, ...falsch]), richtig,
+    ['Was steht in der Rechnung an der Stelle von n?', 'Für n kommt die Figurnummer. Die Zahl vor dem n wird damit multipliziert.', 'Der Term sagt: erst multiplizieren, dann das Startstück dazu.'])
+  const ergebnis = zahlTeil(`Wie viele Plättchen hat Figur ${N2}?`, H(pb.s, pb.k, N2), 'Plättchen:',
+    ['Nimm die richtige Rechnung von oben.', 'Rechne zuerst die Multiplikation.', `Rechne zuerst ${pb.k} ⋅ ${N2}.`])
+  return { a: [einsatz, rueck], b: [rechn, ergebnis] }
+}
+
+/** Die Lernkontrolle zum Niveau: leicht 3 Aufgaben (je Lernziel eine, gemischt aus A und B), mittel und schwer 8 (je Lernziel A und B). */
+export function kontrolleNiveau(niveau: KontrollNiveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
+  const o: Opt = { kind, samen, platz, klasse }
+  const r1 = reihe(niveau, o)
+  const r2 = regel(niveau, o)
+  const r3 = term(niveau, o)
+  if (niveau === 'leicht') {
+    return [
+      { id: 'k1', lernziel: 'tv-1-1', titel: 'Weiterbauen und zählen', teile: [r1.a[0], r1.a[2], r1.b[0]] },
+      { id: 'k2', lernziel: 'tv-1-2', titel: 'Die Regel', teile: [r2.a[0], r2.a[2], r2.b[0]] },
+      { id: 'k3', lernziel: 'tv-3-2', titel: 'Der Term', teile: r3.a },
+    ]
+  }
+  const r4 = einsetzen(niveau, o)
+  return [
+    { id: 'k1', lernziel: 'tv-1-1', titel: 'Weiterbauen und zählen', teile: r1.a },
+    { id: 'k2', lernziel: 'tv-1-1', titel: 'Mias Rechnung', teile: r1.b },
+    { id: 'k3', lernziel: 'tv-1-2', titel: 'Die Regel', teile: r2.a },
+    { id: 'k4', lernziel: 'tv-1-2', titel: 'Rückwärts denken', teile: r2.b },
+    { id: 'k5', lernziel: 'tv-3-2', titel: 'Den Term schreiben', teile: r3.a },
+    { id: 'k6', lernziel: 'tv-3-2', titel: 'Wer hat den richtigen Term?', teile: r3.b },
+    { id: 'k7', lernziel: 'tv-2-4', titel: 'Zahlen einsetzen', teile: r4.a },
+    { id: 'k8', lernziel: 'tv-2-4', titel: 'Die richtige Rechnung', teile: r4.b },
+  ]
+}

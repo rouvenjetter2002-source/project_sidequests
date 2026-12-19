@@ -442,22 +442,6 @@ export interface KontrollAufgabe {
   intro?: string
   teile: AufgabeTeil[]
 }
-/** Sechs Aufgaben mit je zwei Stationen-Aufgaben in einem Stück, mit neuen Zahlen (anderer Samen als die Schritte). Kein Raten möglich: mehrere Teile, fast nur Eingaben. */
-export function kontrolleL1Leicht(kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
-  const l = lektionAlt(kind, samen + 1000, platz, `${klasse ?? ''}#k`)
-  const st = (s: number, i: number) => l[s].stationen[i]
-  const mix = (id: string, lernziel: string, titel: string, a: Station, b: Station): KontrollAufgabe => ({
-    id, lernziel, titel, intro: [a.intro, b.intro].filter(Boolean).join(' '), teile: [...(a.teile ?? []), ...(b.teile ?? [])],
-  })
-  return [
-    mix('k1', 'tv-1-1', 'Weiterbauen und zählen', st(0, 1), st(0, 3)),
-    mix('k2', 'tv-1-1', 'Zählen und Fehler finden', st(0, 4), st(0, 2)),
-    mix('k3', 'tv-1-2', 'Rückwärts rechnen', st(1, 3), st(1, 2)),
-    mix('k4', 'tv-1-2', 'Die Regel erklären', st(1, 4), st(1, 5)),
-    mix('k5', 'tv-1-3', 'Die Tabelle', st(2, 1), st(2, 2)),
-    mix('k6', 'tv-1-3', 'Fehler suchen und vorhersagen', st(2, 3), st(2, 4)),
-  ]
-}
 
 /* ===================== Vorschau: Station 1 «Genau hinschauen» (Entwurf Schritt 1) ===================== */
 type Aussage = { text: string; richtig: boolean; warum: string }
