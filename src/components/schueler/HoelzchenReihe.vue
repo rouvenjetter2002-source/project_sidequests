@@ -78,7 +78,7 @@ const bildHoehe = computed(() => (props.folge.gesucht ? Math.max(hoehe.value, 50
 .hrr__bild { display: flex; align-items: flex-end; justify-content: center; }
 .hrr__anzahl { font-size: 18px; font-weight: 600; color: var(--aufg-gold-text); }
 .hrr__anzahl b { font-size: 24px; font-weight: 700; }
-.hrr__name { font-size: 18px; font-weight: 700; color: var(--aufg-text-klein); }
+.hrr__name { font-size: 18px; font-weight: 700; white-space: nowrap; color: var(--aufg-text-klein); }
 .hrr__plus { align-self: center; margin-top: -30px; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .hrr--anzahl .hrr__plus { margin-top: 0; }
 .hrr__chip { display: grid; place-items: center; min-width: 76px; height: 60px; padding: 0 12px; border-radius: 12px; background: var(--aufg-chip-flaeche); border: 2px solid var(--aufg-chip-rand); color: var(--aufg-chip-akzent); font-size: 30px; font-weight: 700; }

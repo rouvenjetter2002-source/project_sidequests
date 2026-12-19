@@ -247,6 +247,9 @@ function bogenEnter() {
   else pruefen()
 }
 
+/** Satzzeichen am Anfang eines Satzstücks bleiben beim Feld davor (kein Umbruch zwischen Feld und Punkt) */
+const vorn = (t: string) => /^[.,;:!?)]+/.exec(t)?.[0] ?? ''
+const ohneVorn = (t: string) => t.slice(vorn(t).length)
 const bild = props.daten.bild
 const platzBis = bild.art === 'plaettchen' ? bild.bis : 0
 const wertText = (i: number, j: number) => werte.value[i][j]
@@ -355,15 +358,15 @@ const dropdownIndex = (i: number, j: number) => {
           <p v-else class="st-satz">Von Zahl zu Zahl kommen immer <b class="st-fest">{{ wertText(i, 0) }}</b> dazu.</p>
         </template>
         <p v-else class="st-satz">
-          <template v-for="(teil, j) in a.teile" :key="j">{{ teil }}<template v-if="j < a.luecken.length">
+          <template v-for="(teil, j) in a.teile" :key="j">{{ j > 0 ? ohneVorn(teil) : teil }}<span v-if="j < a.luecken.length" class="rg__feldwrap">
             <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig && !a.vorgabe?.includes(j)">
               <button v-if="a.luecken[j].art === 'karte'" type="button" class="rg__slot" :class="{ 'rg__slot--voll': wertText(i, j) !== '', 'rg__slot--ziel': ziel === j, 'rg__slot--falsch': wackeln }" :data-slot="j" :aria-label="wertText(i, j) ? `Lücke ${j + 1}: ${wertText(i, j)}. Zum Entfernen antippen.` : `Lücke ${j + 1}, leer`" @click="karteZurueck(j)">{{ wertText(i, j) }}</button>
               <LueckenDropdown v-else-if="a.luecken[j].art === 'wahl'" :optionen="a.luecken[j].optionen ?? []" :model-value="dropdownIndex(i, j)" :beschriftung="`Lücke ${j + 1}`" :class="{ 'st-wackel': wackeln }" @update:model-value="(k: number) => setzen(j, (a.luecken[j].optionen ?? [])[k])" />
               <input v-else-if="a.luecken[j].art === 'term'" class="st-eingabe rg__zahl st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. 2n+5" :aria-label="`Lücke ${j + 1}: Term`" :value="wertText(i, j)" @input="termEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
               <input v-else class="st-eingabe rg__zahl" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Lücke ${j + 1}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
             </template>
-            <b v-else class="st-fest">{{ wertText(i, j) }}</b>
-          </template></template>
+            <b v-else class="st-fest">{{ wertText(i, j) }}</b><template v-if="a.teile[j + 1] !== undefined">{{ vorn(a.teile[j + 1]) }}</template>
+          </span></template>
         </p>
         <div v-if="a.karten && i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__stapel" role="group" aria-label="Karten zum Hineinziehen">
           <template v-for="k in a.karten" :key="k">
@@ -477,4 +480,5 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__rs { color: var(--aufg-gold-1); }
 @keyframes rg-fig { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .rg__fig { animation: none; } }
+.rg__feldwrap { white-space: nowrap; }
 </style>
