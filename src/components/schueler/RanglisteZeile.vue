@@ -20,7 +20,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 </script>
 
 <template>
-  <li class="zeile" :class="{ 'zeile--top': eintrag.platz <= 3 && !leer, 'zeile--ich': eintrag.ich, 'zeile--leer': leer }">
+  <li class="zeile dunkle-karte" :class="{ 'zeile--top': eintrag.platz <= 3 && !leer, 'zeile--ich': eintrag.ich, 'zeile--leer': leer }">
     <img v-if="bild" :src="bild" alt="" class="zeile__bild" />
     <span v-else class="zeile__schlicht" />
     <span class="zeile__abdunkeln" />

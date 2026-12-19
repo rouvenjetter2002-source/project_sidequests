@@ -32,7 +32,7 @@ defineProps<{ klein: string; titel: string }>()
     var(--fach-kopf-schatten);
 }
 .lk__klein { font-size: 16px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
-h1 { margin: 4px 0 0; font-size: 52px; font-weight: 700; line-height: 1.05; color: var(--farbe-text-hell); text-shadow: var(--kachel-text-schatten); }
+h1 { margin: 4px 0 0; font-size: 52px; font-weight: 700; line-height: 1.05; color: var(--farbe-text-weiss); text-shadow: var(--kachel-text-schatten); }
 .lk__rechts { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 760px) { .lk { padding: 16px 18px; } h1 { font-size: 36px; } }
 </style>

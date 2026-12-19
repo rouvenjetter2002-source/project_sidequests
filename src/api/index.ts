@@ -188,7 +188,7 @@ export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 export { handyModusKind } from './dummy'
 export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
 export type { HandyModus } from './hubHandy'
-export { echtesKindVerbinden, ansichtVerbinden, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
+export { echtesKindVerbinden, ansichtVerbinden, echtesKindTrennen, kindFachFarbeSetzen, kindModusLaden, kindModusSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,

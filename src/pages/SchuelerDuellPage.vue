@@ -124,10 +124,10 @@ async function herausfordern() {
 </template>
 
 <style scoped>
-.seite { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
+.seite { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text); }
 button { font-family: inherit; cursor: pointer; }
 .zurueck { display: inline-flex; align-items: center; gap: var(--abstand-1); align-self: flex-start; padding: 0; border: 0; background: none; font-size: var(--text-alle-kurse); font-weight: 600; color: var(--farbe-text-leise); }
-.zurueck:hover { color: var(--farbe-text-hell); }
+.zurueck:hover { color: var(--farbe-text); }
 .titel h1 { margin: 0; font-size: var(--text-titel); }
 .titel p { margin: var(--abstand-1) 0 0; color: var(--thema-stufe); font-size: var(--text-normal); max-width: 60ch; }
 h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }

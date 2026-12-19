@@ -502,7 +502,7 @@ button { font-family: inherit; cursor: pointer; }
 .kachel--weiter .kachel__balken { height: 8px; background: var(--farbe-akzent); }
 .kachel--weiter .kachel__symbol, .kachel--weiter .kachel__status { color: var(--farbe-akzent); }
 .kachel--gut .kachel__balken { height: 8px; background: var(--aufg-richtig); }
-.kachel--gut .kachel__symbol { color: var(--farbe-text-hell); }
+.kachel--gut .kachel__symbol { color: var(--farbe-text-weiss); }
 .kachel--gut .kachel__status { color: var(--aufg-richtig); }
 .kachel--gesperrt { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
 .zus { display: flex; flex-direction: column; gap: 12px; margin-top: var(--abstand-2); }
@@ -511,7 +511,7 @@ button { font-family: inherit; cursor: pointer; }
 .zus__kopf:hover, .zus__kopf:focus-visible { filter: brightness(1.12); }
 .zus__name { flex: 1; }
 .zus__aktion { font-size: 16px; font-weight: 700; color: var(--k1); }
-.zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-hell); color: var(--farbe-kopf); display: flex; flex-direction: column; gap: 12px; animation: lek-rein 0.3s ease-out; }
+.zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-weiss); color: var(--farbe-text-dunkel); display: flex; flex-direction: column; gap: 12px; animation: lek-rein 0.3s ease-out; }
 .zus__blatt--bild { background: transparent; color: var(--farbe-text-hell); padding: 0; }
 .zus__blatt-titel { font-size: 22px; font-weight: 700; text-align: center; }
 .zus__liste { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 20px; line-height: 1.4; }

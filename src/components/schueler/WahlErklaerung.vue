@@ -179,7 +179,7 @@ const aufforderung = 'Wähle zuerst eine Antwort.'
 
 
 .streifenfeld { position: relative; width: min(560px, 96%); display: grid; gap: 22px; justify-items: center; }
-.wahlbild { max-width: 100%; height: min(24vh, var(--bild-feld-hoehe)); border-radius: var(--radius); background: var(--farbe-text-hell); }
+.wahlbild { max-width: 100%; height: min(24vh, var(--bild-feld-hoehe)); border-radius: var(--radius); background: var(--farbe-text-weiss); }
 .satzfeld { font-size: 38px; font-weight: 800; color: var(--aufg-frage-text); text-align: center; text-wrap: balance; padding: 10px 18px; border-radius: 14px; background: var(--aufg-zweit-flaeche); }
 .op__zeichen { font-size: 40px; font-weight: 800; line-height: 1; }
 

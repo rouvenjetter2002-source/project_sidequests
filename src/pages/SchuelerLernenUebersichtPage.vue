@@ -199,7 +199,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   padding: 28px 44px;
   box-sizing: border-box;
   border-radius: var(--radius-held);
-  color: var(--farbe-text-hell);
+  color: var(--farbe-text-weiss);
   background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
   box-shadow:
     0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
@@ -398,7 +398,7 @@ h2 {
   cursor: pointer;
   border-radius: var(--radius-kachel);
   overflow: hidden;
-  color: var(--farbe-text-hell);
+  color: var(--farbe-text-weiss);
   background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
   box-shadow:
     0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),

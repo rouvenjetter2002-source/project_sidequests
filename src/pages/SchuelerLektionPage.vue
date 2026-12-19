@@ -819,7 +819,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 
 /* Schmale Zeile für den fertigen Check-In */
-.zeile { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; width: 100%; margin-top: var(--abstand-2); padding: 14px 20px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); color: var(--farbe-text-hell); font-size: 18px; }
+.zeile { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; width: 100%; margin-top: var(--abstand-2); padding: 14px 20px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); color: var(--farbe-text); font-size: 18px; }
 .zeile:hover, .zeile:focus-visible { filter: brightness(1.08); }
 .zeile__symbol { color: var(--k1); }
 .zeile__aktion { font-weight: 700; color: var(--k1); }
@@ -830,7 +830,7 @@ button { font-family: inherit; cursor: pointer; }
 .zus__kopf:hover, .zus__kopf:focus-visible { filter: brightness(1.12); }
 .zus__name { flex: 1; }
 .zus__aktion { font-size: 16px; font-weight: 700; color: var(--k1); }
-.zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-hell); color: var(--farbe-kopf); min-height: 220px; display: flex; flex-direction: column; gap: 12px; }
+.zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-weiss); color: var(--farbe-text-dunkel); min-height: 220px; display: flex; flex-direction: column; gap: 12px; }
 .zus__blatt--bild { background: transparent; color: var(--farbe-text-hell); padding: 0; min-height: 0; }
 .zus__blatt--bild .zus__blatt-titel { display: none; }
 .zus__blatt-titel { font-size: 22px; font-weight: 700; text-align: center; }
@@ -839,7 +839,7 @@ button { font-family: inherit; cursor: pointer; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: var(--abstand-2); }
 .kachel {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 16px 12px;
-  border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell);
+  border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-weiss);
   background: var(--thema-flaeche); box-shadow: var(--thema-schatten); border: 2px solid var(--thema-rand);
   transition: transform 0.2s ease, filter 0.2s ease;
 }

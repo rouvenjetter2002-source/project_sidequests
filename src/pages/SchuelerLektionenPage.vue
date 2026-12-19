@@ -84,7 +84,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 </template>
 
 <style scoped>
-.lekt { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
+.lekt { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text); }
 button { font-family: inherit; cursor: pointer; }
 .lekt__gruppe { display: flex; flex-direction: column; gap: var(--abstand-3); }
 .lekt__gruppe h2 { margin: 0; font-size: var(--text-seite); }

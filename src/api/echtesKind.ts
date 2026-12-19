@@ -139,6 +139,18 @@ export async function ansichtVerbinden(schuelerId: string): Promise<{ vorname: s
   return m.kind
 }
 
+/** Hell- oder Dunkelmodus des echten Kindes aus der Datenbank (null: noch keine Wahl oder kein echtes Kind) */
+export async function kindModusLaden(): Promise<string | null> {
+  if (verbundenMit === null) return null
+  const { data, error } = await supabase().rpc('hub_kind_modus')
+  return error ? null : ((data as string | null) ?? null)
+}
+/** Speichert die Wahl des echten Kindes. Das Beispiel-Kind der Lehrperson merkt sich nichts in der Datenbank. */
+export async function kindModusSetzen(modus: 'hell' | 'dunkel'): Promise<void> {
+  if (verbundenMit === null) return
+  await supabase().rpc('hub_kind_modus_setzen', { p_modus: modus })
+}
+
 /** Eigene Farbe eines Fachs einstellen (HEX-Code); null stellt die Standardfarbe wieder her.
     Bei einem echten Kind wird sie in der Datenbank gespeichert. Das Beispiel-Kind der Lehrperson merkt sie sich nur bis zum Neuladen. */
 export async function kindFachFarbeSetzen(fachId: string, farbe: string | null): Promise<boolean> {

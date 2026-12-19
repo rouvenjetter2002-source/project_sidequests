@@ -159,7 +159,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
   font-size: 72px;
   line-height: 1.05;
   font-weight: 700;
-  background: linear-gradient(180deg, var(--farbe-text-hell) 30%, var(--farbe-akzent) 100%);
+  background: linear-gradient(180deg, var(--farbe-text) 30%, var(--farbe-akzent) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -215,7 +215,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
   cursor: pointer;
   border-radius: var(--radius-kachel);
   overflow: hidden;
-  color: var(--farbe-text-hell);
+  color: var(--farbe-text-weiss);
   background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
   box-shadow:
     0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
