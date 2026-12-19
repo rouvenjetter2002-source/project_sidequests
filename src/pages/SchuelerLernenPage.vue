@@ -315,13 +315,12 @@ async function nochmal() {
 const WORT = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht']
 /** Ein Lernziel «sitzt», wenn bei seinen Fragen alles richtig war */
 const sitzt = (lernziel: string) => lauf.value?.kontrolleErgebnis?.[lernziel] === 'gut'
-const ausw = computed(() => ({ alle: schritte.value.every((s) => sitzt(s.lernziel)) }))
 const auswSatz = computed(() => {
   const gesamt = schritte.value.length
   const n = schritte.value.filter((s) => sitzt(s.lernziel)).length
-  if (n === gesamt) return `Alle ${WORT[gesamt]} Lernziele sitzen. Gut gemacht!`
-  if (n === 0) return 'Diese Lernziele üben wir noch. Du kannst es gleich versuchen.'
-  return n === 1 ? `Eines von ${WORT[gesamt]} Lernzielen sitzt schon.` : `${WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Lernzielen sitzen schon.`
+  if (n === gesamt) return 'Das kannst du alles. Gut gemacht!'
+  if (n === 0) return 'Das üben wir noch einmal. Tippe auf eine Zeile, dann siehst du, was falsch war.'
+  return `${n === 1 ? 'Eines' : WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Dingen kannst du schon.`
 })
 const auswAntworten = (lernziel: string): KontrolleAntwort[] => lauf.value?.kontrolleVerlauf?.[lernziel] ?? []
 /** Aufgeklappt sind zuerst die Lernziele, die noch nicht sitzen; ein Tipp klappt jedes Lernziel um */
@@ -409,7 +408,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <!-- Station -->
     <template v-else-if="ansicht === 'station'">
       <section class="lek__seite lek__seite--station">
-        <div class="lek__art">Schritt {{ schrittNr + 1 }} · {{ lernzielName(schritte[schrittNr].lernziel) }}</div>
+        <div class="lek__art">Schritt {{ schrittNr + 1 }} · {{ schritte[schrittNr].titel }}</div>
         <ol class="lek__punkte" :aria-label="`Station ${stationNr + 1} von ${schritte[schrittNr].stationen.length}`">
           <li v-for="(st, i) in schritte[schrittNr].stationen" :key="st.id">
             <button type="button" class="lek__punkt" :class="{ jetzt: i === stationNr, da: stationFertig(st), gesperrt: i > hoechsteStation }" :disabled="i > hoechsteStation" :aria-current="i === stationNr ? 'step' : undefined" :aria-label="`Station ${i + 1}: ${st.titel}`" :title="st.titel" @click="gehZuStation(i)" />
@@ -487,20 +486,15 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <template v-else>
       <section class="lek__seite">
         <div class="lek__art">Lernkontrolle</div>
-        <div class="ausw__hero" :class="{ 'ausw__hero--ok': ausw.alle }">
-          <h2>Deine Auswertung</h2>
-          <p class="ausw__satz">{{ auswSatz }}</p>
-          <ol class="ausw__streifen" aria-hidden="true">
-            <li v-for="s in schritte" :key="s.id" :class="sitzt(s.lernziel) ? 'ausw__seg--ok' : 'ausw__seg--noch'" />
-          </ol>
-        </div>
+        <h2>Deine Auswertung</h2>
+        <p class="ausw__satz">{{ auswSatz }}</p>
         <ul class="ausw__liste">
           <li v-for="(s, si) in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
             <button type="button" class="ausw__kopf" :aria-expanded="auswOffen(s.lernziel)" @click="auswUmschalten(s.lernziel)">
               <span class="ausw__symbol" aria-hidden="true">{{ sitzt(s.lernziel) ? '✓' : '↻' }}</span>
               <span class="ausw__text">
                 <b>{{ ICH_KANN[s.lernziel] ?? lernzielName(s.lernziel) }}</b>
-                <span class="ausw__chip">{{ sitzt(s.lernziel) ? 'Das kannst du' : 'Das üben wir noch' }}</span>
+                <small>{{ sitzt(s.lernziel) ? 'Das kannst du.' : 'Das üben wir noch.' }}</small>
               </span>
               <span class="ausw__pfeil" :class="{ 'ausw__pfeil--offen': auswOffen(s.lernziel) }" aria-hidden="true">▾</span>
             </button>
@@ -511,10 +505,10 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
                     <span class="ausw__marke" aria-hidden="true">{{ f.ok ? '✓' : '✕' }}</span>
                     <div class="ausw__inhalt">
                       <p class="ausw__frage">{{ f.frage }}</p>
-                      <p v-if="f.ok" class="ausw__antwort ausw__antwort--richtig"><span>Deine Antwort</span>{{ f.richtig }}</p>
+                      <p v-if="f.ok" class="ausw__antwort ausw__antwort--richtig">{{ f.richtig }}</p>
                       <template v-else>
-                        <p class="ausw__antwort ausw__antwort--falsch"><span>Deine Antwort</span>{{ f.gegeben || '—' }}</p>
-                        <p class="ausw__antwort ausw__antwort--richtig"><span>Richtig</span>{{ f.richtig }}</p>
+                        <p class="ausw__antwort ausw__antwort--falsch">Du hast geschrieben: <b>{{ f.gegeben || '—' }}</b></p>
+                        <p class="ausw__antwort ausw__antwort--richtig">Richtig ist: <b>{{ f.richtig }}</b></p>
                       </template>
                     </div>
                   </li>
@@ -573,57 +567,40 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
-.ausw__hero { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: linear-gradient(160deg, color-mix(in srgb, var(--aufg-gold-1) 16%, var(--thema-flaeche)), var(--thema-flaeche) 70%); }
-.ausw__hero--ok { border-color: var(--aufg-richtig); background: linear-gradient(160deg, color-mix(in srgb, var(--aufg-richtig) 20%, var(--thema-flaeche)), var(--thema-flaeche) 70%); }
-.ausw__hero h2 { margin: 0; font-size: 32px; line-height: 1.15; }
-.ausw__satz { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; opacity: 0.92; }
-.ausw__streifen { list-style: none; margin: 6px 0 0; padding: 0; display: flex; gap: 8px; }
-.ausw__streifen li { flex: 1; height: 10px; border-radius: 6px; }
-.ausw__seg--ok { background: var(--aufg-richtig); }
-.ausw__seg--noch { background: color-mix(in srgb, var(--aufg-gold-1) 55%, transparent); }
-.ausw__liste { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.ausw__karte { position: relative; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
-.ausw__karte::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; }
-.ausw__karte--ok::before { background: var(--aufg-richtig); }
-.ausw__karte--noch::before { background: var(--aufg-gold-1); }
-.ausw__kopf { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 20px 18px 24px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ausw__kopf:hover { background: color-mix(in srgb, var(--farbe-text) 5%, transparent); }
-.ausw__kopf:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: -3px; }
-.ausw__symbol { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; font-size: 24px; font-weight: 800; color: var(--aufg-knopf-text); }
-.ausw__karte--ok .ausw__symbol { background: var(--aufg-richtig); box-shadow: 0 0 0 5px color-mix(in srgb, var(--aufg-richtig) 25%, transparent); }
-.ausw__karte--noch .ausw__symbol { background: var(--aufg-gold-1); box-shadow: 0 0 0 5px color-mix(in srgb, var(--aufg-gold-1) 25%, transparent); }
-.ausw__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: 1; min-width: 0; }
-.ausw__text b { font-size: 21px; line-height: 1.3; }
-.ausw__chip { padding: 2px 12px; border-radius: 999px; font-size: 15px; font-weight: 700; border: 1.5px solid currentColor; }
-.ausw__karte--ok .ausw__chip { color: var(--aufg-richtig); }
-.ausw__karte--noch .ausw__chip { color: var(--aufg-gold-text); }
-.ausw__pfeil { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--farbe-text) 10%, transparent); font-size: 20px; transition: transform 0.3s; }
+.ausw__satz { margin: 0 0 6px; font-size: 21px; line-height: 1.4; }
+.ausw__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ausw__karte { border-radius: 12px; border: 2px solid var(--thema-rand); background: var(--thema-flaeche); }
+.ausw__karte--ok { border-color: color-mix(in srgb, var(--aufg-richtig) 60%, var(--thema-rand)); }
+.ausw__karte--noch { border-color: color-mix(in srgb, var(--aufg-gold-1) 60%, var(--thema-rand)); }
+.ausw__kopf { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ausw__kopf:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; }
+.ausw__symbol { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; font-size: 19px; font-weight: 800; color: var(--aufg-knopf-text); }
+.ausw__karte--ok .ausw__symbol { background: var(--aufg-richtig); }
+.ausw__karte--noch .ausw__symbol { background: var(--aufg-gold-1); }
+.ausw__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ausw__text b { font-size: 20px; line-height: 1.3; }
+.ausw__text small { font-size: 16px; opacity: 0.75; }
+.ausw__pfeil { flex: none; font-size: 20px; opacity: 0.7; transition: transform 0.25s; }
 .ausw__pfeil--offen { transform: rotate(180deg); }
-.ausw__auf { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s ease; }
+.ausw__auf { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.3s ease; }
 .ausw__auf--offen { grid-template-rows: 1fr; }
-.ausw__innen { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 20px 0 24px; }
-.ausw__auf--offen .ausw__innen { padding-bottom: 20px; }
+.ausw__innen { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 16px; }
+.ausw__auf--offen .ausw__innen { padding-bottom: 16px; }
 .ausw__fragen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--thema-rand); }
-.ausw__frageblock { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--thema-rand); }
+.ausw__frageblock { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--thema-rand); }
 .ausw__frageblock:last-child { border-bottom: 0; }
-.ausw__marke { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 800; color: var(--aufg-knopf-text); margin-top: 2px; }
-.ausw__frageblock--ok .ausw__marke { background: var(--aufg-richtig); }
-.ausw__frageblock--nein .ausw__marke { background: var(--aufg-falsch); }
-.ausw__inhalt { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.ausw__frage { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
-.ausw__antwort { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 18px; font-weight: 700; }
-.ausw__antwort span { flex: none; min-width: 130px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; color: var(--farbe-text); }
-.ausw__antwort--falsch { color: var(--aufg-falsch); }
+.ausw__marke { flex: none; width: 22px; font-size: 19px; font-weight: 800; text-align: center; line-height: 1.3; }
+.ausw__frageblock--ok .ausw__marke { color: var(--aufg-richtig); }
+.ausw__frageblock--nein .ausw__marke { color: var(--aufg-falsch); }
+.ausw__inhalt { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.ausw__frage { margin: 0; font-size: 18px; line-height: 1.4; }
+.ausw__antwort { margin: 0; font-size: 18px; line-height: 1.4; }
+.ausw__antwort--falsch b { color: var(--aufg-falsch); }
 .ausw__antwort--richtig { color: var(--aufg-richtig); }
-.ausw__ueben { align-self: flex-start; margin-left: 0; height: 54px; min-width: 0; font-size: 20px; }
+.ausw__antwort--richtig b { font-weight: 800; }
+.ausw__ueben { align-self: flex-start; margin-left: 0; height: 52px; min-width: 0; font-size: 20px; }
 @media (max-width: 700px) {
-  .ausw__hero { padding: 18px; }
-  .ausw__hero h2 { font-size: 28px; }
-  .ausw__satz { font-size: 19px; }
-  .ausw__kopf { padding: 16px 14px 16px 20px; gap: 12px; }
-  .ausw__innen { padding: 0 14px 0 20px; }
   .ausw__ueben { align-self: stretch; }
-  .ausw__antwort span { min-width: 100%; }
 }
 .lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
 .lek__leer { text-align: center; }

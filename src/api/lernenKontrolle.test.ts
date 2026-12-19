@@ -42,8 +42,8 @@ function pruefeTeil(t: AufgabeTeil, s: number, k: number) {
       const z = /: ([^.]+)\. Welche/.exec(f)![1].split(',').map((x) => x.trim())
       const i = z.indexOf('▢')
       expect(Number(t.richtig)).toBe(H(i + 1))
-    } else if ((m = /genau (\d+) Plättchen\. Welche Figur|genau (\d+) Plättchen\?/.exec(f)) || (m = /Eine spätere Figur hat (\d+) Plättchen\. Welche Figur/.exec(f))) {
-      const v = Number(m[1] ?? m[2])
+    } else if ((m = /Welche Figur hat (\d+) Plättchen\?/.exec(f)) || (m = /genau (\d+) Plättchen\?/.exec(f))) {
+      const v = Number(m[1])
       expect(H(Number(t.richtig))).toBe(v)
     } else throw new Error('Frage nicht erkannt: ' + f)
   } else if (t.art === 'term') {
@@ -52,11 +52,11 @@ function pruefeTeil(t: AufgabeTeil, s: number, k: number) {
   } else if (t.art === 'wahl') {
     const richtig = (t.antworten ?? [])[Number(t.richtig)]
     expect(richtig).toBeTruthy()
-    if (/Welche Rechnung hat Mia gemacht/.test(f)) {
-      const mia = Number(/Mia sagt: «Figur \d+ hat (\d+) Plättchen/.exec(f)![1])
+    if (/Welche Rechnung hat das Kind gemacht/.test(f)) {
+      const mia = Number(/Ein Kind sagt: «Figur \d+ hat (\d+) Plättchen/.exec(f)![1])
       const treffer = (t.antworten ?? []).filter((a) => rechne(a) === mia)
       expect(treffer).toEqual([richtig])
-      const n = Number(/Mia sagt: «Figur (\d+) hat/.exec(f)![1])
+      const n = Number(/Ein Kind sagt: «Figur (\d+) hat/.exec(f)![1])
       expect(mia).not.toBe(H(n))
     } else if (/Welche Rechnung gehört zu Figur (\d+)/.test(f)) {
       const n = Number(/Figur (\d+)\?/.exec(f)![1])
@@ -75,9 +75,9 @@ function pruefeTeil(t: AufgabeTeil, s: number, k: number) {
     } else if (/Welche Regel passt zur Reihe/.test(f)) {
       expect(richtig).toBe(`Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${k}.`)
     } else if (/Wer hat recht/.test(f)) {
-      const [l, b] = [/Lena schreibt den Term «([^»]+)»/.exec(f)![1], /Ben schreibt den Term «([^»]+)»/.exec(f)![1]]
+      const [l, b] = [/Das erste Kind schreibt den Term «([^»]+)»/.exec(f)![1], /Das zweite Kind schreibt den Term «([^»]+)»/.exec(f)![1]]
       const ok = (x: string) => [1, 2, 3, 4, 5].every((n) => rechne(x.replace(/(\d+)n/g, '$1*n').replace(/n/g, String(n))) === H(n))
-      expect(richtig).toBe(ok(l) && ok(b) ? 'Beide' : ok(l) ? 'Nur Lena' : ok(b) ? 'Nur Ben' : 'Keiner')
+      expect(richtig).toBe(ok(l) && ok(b) ? 'Beide' : ok(l) ? 'Nur das erste Kind' : ok(b) ? 'Nur das zweite Kind' : 'Keines')
     } else throw new Error('Wahl nicht erkannt: ' + f)
   }
 }
