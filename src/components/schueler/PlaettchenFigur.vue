@@ -37,10 +37,37 @@ const punkte = computed<Punkt[]>(() => {
   return out
 })
 const istGetippt = (i: number) => !!props.getippt?.includes(i)
+const istAn = (i: number) => istGetippt(i) || !!props.markiert?.includes(i)
 /* Streichen: Mit dem Finger oder der Maus über mehrere Plättchen fahren. Das erste Plättchen bestimmt, ob angewählt oder abgewählt wird. */
 let strichModus: boolean | null = null
+/* Drüberwischen beim Antippen: Wer auf ein Plättchen drückt und weiterfährt, tippt alle Plättchen an, über die er fährt (oder nimmt sie weg, wenn das erste schon angetippt war). */
+let wisch: { an: boolean; besucht: Set<number> } | null = null
+let wischGetan = false
+const tippbarArt = (pt: Punkt) => pt.art === 'extra' || pt.art === 'gruppe' || pt.art === 'fest' || pt.art === 'neu'
+function wischStart(e: PointerEvent, pt: Punkt) {
+  if (!props.tippbar || !tippbarArt(pt)) return
+  e.preventDefault()
+  wisch = { an: !istAn(pt.i), besucht: new Set([pt.i]) }
+  wischGetan = true
+  emit('tippen', pt.i)
+  window.addEventListener('pointermove', wischWeiter)
+  window.addEventListener('pointerup', wischEnde, { once: true })
+  window.addEventListener('pointercancel', wischEnde, { once: true })
+}
+function wischWeiter(e: PointerEvent) {
+  if (!wisch) return
+  const el = document.elementFromPoint(e.clientX, e.clientY) as SVGElement | null
+  const i = el?.dataset?.pt
+  if (i === undefined) return
+  const nr = Number(i)
+  if (wisch.besucht.has(nr)) return
+  wisch.besucht.add(nr)
+  if (istAn(nr) !== wisch.an) emit('tippen', nr)
+}
+function wischEnde() { wisch = null; window.removeEventListener('pointermove', wischWeiter) }
 function strichStart(e: PointerEvent, pt: Punkt) {
-  if (!props.streichen || !props.tippbar) return
+  if (!props.streichen) return wischStart(e, pt)
+  if (!props.tippbar) return
   e.preventDefault()
   strichModus = !props.markiert?.includes(pt.i)
   emit('setze', pt.i, strichModus)
@@ -54,9 +81,10 @@ function strichWeiter(e: PointerEvent) {
   if (i !== undefined) emit('setze', Number(i), strichModus)
 }
 function strichEnde() { strichModus = null; window.removeEventListener('pointermove', strichWeiter) }
-onBeforeUnmount(strichEnde)
+onBeforeUnmount(() => { strichEnde(); wischEnde() })
 function klick(pt: Punkt) {
   if (props.streichen) return
+  if (wischGetan) { wischGetan = false; return }
   if (props.tippbar && (pt.art === 'extra' || pt.art === 'gruppe' || pt.art === 'fest' || pt.art === 'neu')) emit('tippen', pt.i)
 }
 </script>

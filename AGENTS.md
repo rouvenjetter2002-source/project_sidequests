@@ -59,6 +59,7 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - Kommt eine Meldung nur in einem Fall, in dem das Kind nichts falsch gemacht hat (zum Beispiel schon fertig gezählt), dann gibt es gar keine Meldung.
 
 ## Stations-Standard
+- **Plättchen oder Hölzchen antippen oder legen: immer auch drüberwischen** (Finger oder Maus ziehen), nicht nur einzeln klicken. Dafür gibt es `PlaettchenFigur`, `HoelzchenFigur` und `HoelzchenRaster`; neue Aufgaben nutzen diese Bausteine (siehe `docs/STATIONS-STANDARD.md`).
 - **Alle Lektions-Stationen folgen `docs/STATIONS-STANDARD.md`** (Klassen `st-…` aus `src/styles/station.css`, Werte `--st-…` in `tokens.css`). Keine eigenen Rahmen, Knöpfe, Eingabefelder oder Farben. Neue Station kommt in `MIGRIERT` in `src/components/stationStandard.test.ts`.
 
 ## Erklärungen (Karten mit Bild und Animation)

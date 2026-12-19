@@ -63,3 +63,7 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 ## Wartezeit und «Weiter»
 - Nach einer richtigen Antwort kommt die nächste Aufgabe nach 0.5 Sekunden, nach gezeigter Lösung nach 1.6 Sekunden. Länger nie.
 - «Weiter» geht immer sofort. Jeder Klick zeigt etwas Neues (nie ein toter Klick).
+
+## Antippen und Legen: immer auch Drüberwischen
+- Überall, wo ein Kind Plättchen oder Hölzchen antippt oder legt, geht auch **drüberfahren** (Maus gedrückt halten oder Finger ziehen). Das erste Teil bestimmt: war es leer, werden alle berührten angewählt; war es schon gewählt, werden alle berührten abgewählt. Einzeln antippen geht weiterhin.
+- Fertig eingebaut in `PlaettchenFigur.vue` (Antippen), `HoelzchenFigur.vue` (Antippen) und `HoelzchenRaster.vue` (Legen). Neue Antipp- oder Lege-Bilder benutzen diese Bausteine, nie eigene Klick-Knöpfe pro Teil.
