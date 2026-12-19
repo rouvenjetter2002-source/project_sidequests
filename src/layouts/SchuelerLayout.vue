@@ -4,9 +4,8 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { liveDuellBeenden, liveDuellStarten } from '../composables/liveDuell'
 import LiveDuellFenster from '../components/schueler/LiveDuellFenster.vue'
-import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, kindModusLaden, kindModusSetzen, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
+import { handyModusKind, aktuellesKind, api, ECHTES_KIND_ID, coinsLiveBeobachten, echteCoinsFrischLaden, echteCoinsUebernehmen, kindStatus, kindWeg, echtesKindTrennen, echtesKindVerbinden, ansichtVerbinden, aktuelleLehrperson, meldeKindAb, type AngemeldetesKind, type SchuelerStart } from '../api'
 import { kindKey } from '../composables/angemeldetesKind'
-import { modus, modusAufraeumen, modusUebernehmen, modusWechseln } from '../composables/modus'
 import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
@@ -92,14 +91,12 @@ onMounted(() => {
   if (leerlauf) leerlauf(seitenVorladen)
   else setTimeout(seitenVorladen, 800)
   document.documentElement.dataset.thema = 'schueler'
-  modusUebernehmen(null)
   messen()
   window.addEventListener('resize', messen)
 })
 onBeforeUnmount(() => {
   liveDuellBeenden()
   delete document.documentElement.dataset.thema
-  modusAufraeumen()
   window.removeEventListener('resize', messen)
 })
 
@@ -249,8 +246,6 @@ watch(
       lehrpersonModus.value = false
       /* Echtes Kind: läuft über das Beispiel-Kind «Neu angemeldet», mit seinem Stand aus der Datenbank */
       await echtesKindVerbinden(echt.id).catch(() => false)
-      /* Hell oder Dunkel: die Wahl des Kindes aus der Datenbank */
-      modusUebernehmen(await kindModusLaden().catch(() => null))
       /* Namen der Mitschüler und Einladungen zum Duell */
       await api.getKlassenkameraden(ECHTES_KIND_ID).catch(() => [])
       liveDuellStarten(echt.id)
@@ -357,10 +352,6 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
         </p>
-        <button type="button" class="knopf" :aria-label="modus === 'hell' ? 'Dunkel einstellen' : 'Hell einstellen'" :title="modus === 'hell' ? 'Dunkel einstellen' : 'Hell einstellen'" @click="modusWechseln((m) => void kindModusSetzen(m).catch(() => undefined))">
-          <svg v-if="modus === 'hell'" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a.7.7 0 0 0-.9-.9A9.6 9.6 0 1 0 21.4 15.5a.7.7 0 0 0-.9-.9z" /></svg>
-          <svg v-else width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4.6" /><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M5.4 18.6l1.7-1.7M16.9 7.1l1.7-1.7" /></g></svg>
-        </button>
         <button type="button" class="knopf" aria-label="Mein Konto" title="Mein Konto" @click="kontoOffen = true">
           <MenueSymbol name="profil" :size="24" />
         </button>
@@ -473,7 +464,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  color: var(--farbe-text);
+  color: var(--farbe-text-hell);
   font-size: var(--text-logo);
   font-weight: 700;
   text-decoration: none;
@@ -489,7 +480,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
   border: 1px solid var(--kopf-linie);
   border-radius: 999px;
   background: rgb(20 28 48 / 0.95);
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
   font: inherit;
   font-size: 15px;
   white-space: nowrap;
@@ -498,7 +489,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 
 .testband:hover {
   background: rgb(255 255 255 / 0.16);
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
 }
 
 .aussen--handy .testband {
@@ -608,7 +599,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 }
 
 .knopf:hover {
-  color: var(--farbe-text);
+  color: var(--farbe-text-hell);
 }
 
 a:focus-visible,

@@ -72,7 +72,7 @@ const bild = computed(() => (props.rang ? rangBilder[props.rang.rang.toLowerCase
   font-size: var(--text-rang);
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 .schild--champion .inhalt {

@@ -71,11 +71,6 @@ Diese Regeln gelten für jede Leicht-Lektion, bei jedem Thema:
 - **Aussehen:** alles genau mittig und ausgerichtet, gleiche Dinge gleich gross, nichts gequetscht, Fenster immer gleich hoch.
 - **Animation:** nichts kommt «von irgendwo her». Der Countdown endet genau, wenn sich nichts mehr bewegt (kein Warten am Ende).
 
-## Hell- und Dunkelmodus (Kinderseiten)
-- Jedes Kind wählt selbst (Knopf oben, gespeichert pro Kind in der Datenbank). Der helle Satz Farben steht am Ende von `src/styles/tokens.css` (`[data-thema='schueler'][data-modus='hell']`).
-- **Neue Seiten und Stationen müssen in beiden Modi lesbar sein.** Nur Tokens benutzen. Text auf farbigen oder festen dunklen Flächen: `--farbe-text-weiss`. Text auf Flächen, die mit dem Modus wechseln: `--farbe-text` oder `--farbe-text-hell`. Dunkle Karten, die auch im hellen Modus dunkel bleiben, bekommen die Klasse `dunkle-karte`.
-- Neue Farben immer im dunklen Satz **und** im hellen Satz eintragen. Vor der Abgabe beide Modi ansehen (Computer und Handy).
-
 ## Technik
 - Erlaubt: **Vue 3** (`<script setup lang="ts">`), **TypeScript** (strict), **Vite**, **Vue Router**, **handgeschriebenes CSS** mit CSS-Variablen.
 - **Nicht** verwenden: Tailwind, UI-Bibliotheken (Vuetify, PrimeVue, Element usw.), Nuxt, Pinia/Vuex. Jede weitere Abhängigkeit nur nach Rückfrage.

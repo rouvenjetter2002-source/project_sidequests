@@ -169,7 +169,7 @@ button { font-family: inherit; cursor: pointer; }
     var(--fach-kopf-schatten);
 }
 .kopf__klein { font-size: 18px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
-h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: var(--farbe-text-weiss); text-shadow: var(--kachel-text-schatten); }
+h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: var(--farbe-text-hell); text-shadow: var(--kachel-text-schatten); }
 .kopf__rechts { display: flex; align-items: center; gap: 36px; }
 .farb-knopf { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); color: var(--farbe-text); cursor: pointer; transition: transform 160ms ease; }
 .farb-knopf:hover { transform: translateY(-2px); }
@@ -181,7 +181,7 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 .sterne { display: flex; align-items: center; gap: 10px; }
 .sterne img { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }
 .sterne__text { display: flex; flex-direction: column; line-height: 1.05; }
-.sterne__text b { font-size: 38px; font-weight: 700; color: var(--farbe-text-weiss); }
+.sterne__text b { font-size: 38px; font-weight: 700; color: var(--farbe-text-hell); }
 .sterne__text span { font-size: 15px; font-weight: 600; color: var(--fach-kopf-text-leise); margin-top: 3px; }
 
 .themen {
@@ -213,7 +213,7 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 .thema__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .thema__name { font-size: 28px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 .thema__stufe { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
-.thema__prozent { font-size: 52px; font-weight: 700; color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); line-height: 1.1; margin: 8px 0 10px; }
+.thema__prozent { font-size: 52px; font-weight: 700; color: var(--k1); line-height: 1.1; margin: 8px 0 10px; }
 .thema__sterne { display: flex; gap: 5px; }
 .thema__sterne img { height: 24px; width: auto; display: block; }
 .thema__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }

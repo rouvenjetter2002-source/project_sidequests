@@ -29,7 +29,7 @@ function gehe(k: Krume) {
 .krumen li { display: inline-flex; align-items: center; gap: 8px; }
 .krumen__strich { color: var(--farbe-text-leise); opacity: 0.6; }
 .krumen__link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; color: var(--farbe-text-leise); text-decoration: underline transparent; text-underline-offset: 4px; }
-.krumen__link:hover { color: var(--farbe-text); text-decoration-color: currentColor; }
-.krumen__jetzt { color: var(--farbe-text); }
+.krumen__link:hover { color: var(--farbe-text-hell); text-decoration-color: currentColor; }
+.krumen__jetzt { color: var(--farbe-text-hell); }
 @media (max-width: 760px) { .krumen ol { font-size: 16px; gap: 0 6px; } .krumen__link { min-height: 44px; } }
 </style>

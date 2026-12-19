@@ -524,7 +524,7 @@ watch(
   padding: 6px 18px;
   border-radius: var(--radius-rund);
   background: var(--farbe-warn);
-  color: var(--farbe-text-dunkel);
+  color: var(--farbe-seite);
   font-size: 24px;
   font-weight: 700;
 }
@@ -538,7 +538,7 @@ watch(
   padding: 8px 18px;
   border-radius: var(--radius-rund);
   background: var(--farbe-warn);
-  color: var(--farbe-text-dunkel);
+  color: var(--farbe-seite);
   font-size: 24px;
   font-weight: 700;
 }
@@ -575,7 +575,7 @@ watch(
   box-sizing: border-box;
   width: 100%;
   border-radius: 10px 10px 0 0;
-  color: var(--farbe-text-dunkel);
+  color: var(--farbe-seite);
   font-size: 28px;
   font-weight: 700;
 }
@@ -600,7 +600,7 @@ watch(
 }
 .beste li { padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
 .beste__platz { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); }
-.beste--1 .beste__platz, .beste--2 .beste__platz, .beste--3 .beste__platz { color: var(--farbe-text-dunkel); }
+.beste--1 .beste__platz, .beste--2 .beste__platz, .beste--3 .beste__platz { color: var(--farbe-seite); }
 .beste--1 .beste__platz { background: linear-gradient(180deg, #ffe27a, #d99a14); }
 .beste--2 .beste__platz { background: linear-gradient(180deg, #f2f5fa, #98a3b5); }
 .beste--3 .beste__platz { background: linear-gradient(180deg, #f0b27a, #b06a2c); }

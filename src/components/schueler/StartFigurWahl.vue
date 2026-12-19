@@ -52,7 +52,7 @@ const kartenBild = (id: string) => figurKarten[id.replace(/^figur-/, '')]
 .start__text { margin: 0; color: var(--farbe-text-leise); font-size: var(--text-gross); max-width: 44ch; }
 .start__liste { display: flex; justify-content: center; gap: var(--abstand-5); width: 100%; margin: var(--abstand-2) 0; padding: 0; list-style: none; }
 .start__liste li { flex: 0 1 220px; min-width: 0; }
-.karte { position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; border-radius: 6% / 4.36%; background: #1d2a44; color: var(--farbe-text-weiss); font: inherit; cursor: pointer; aspect-ratio: 1440 / 1980; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.karte { position: relative; display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; border-radius: 6% / 4.36%; background: #1d2a44; color: var(--farbe-text-hell); font: inherit; cursor: pointer; aspect-ratio: 1440 / 1980; box-shadow: 0 10px 22px rgba(0, 0, 0, 0.6); transition: transform 0.2s ease, box-shadow 0.2s ease; }
 .karte:hover { transform: translateY(-4px); }
 .karte--an { transform: translateY(-6px) scale(1.03); box-shadow: 0 0 0 3px #7ff0d6, 0 0 32px rgba(127, 240, 214, 0.5), 0 14px 26px rgba(0, 0, 0, 0.6); }
 .karte__fenster { position: absolute; inset: 3%; overflow: hidden; border-radius: 4% / 3%; }

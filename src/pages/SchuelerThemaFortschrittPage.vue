@@ -106,7 +106,7 @@ watch(
 </template>
 
 <style scoped>
-.seite { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text); }
+.seite { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
 .klein { font-size: var(--text-klein); font-weight: 800; text-transform: uppercase; color: var(--farbe-text-leise); }
 h1 { margin: 0; font-size: var(--text-titel); }
 .karte { display: flex; flex-direction: column; gap: var(--abstand-4); padding: var(--abstand-5); border-radius: var(--radius-gross); background: var(--farbe-flaeche); box-shadow: inset 0 0 0 1px var(--farbe-linie); }

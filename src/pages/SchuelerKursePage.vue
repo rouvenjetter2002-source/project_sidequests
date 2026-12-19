@@ -104,7 +104,7 @@ h1 {
 .gesamt__text {
   font-size: 22px;
   font-weight: 700;
-  color: var(--farbe-text);
+  color: var(--farbe-text-hell);
 }
 
 .leiste {
@@ -146,7 +146,7 @@ h1 {
   cursor: pointer;
   border-radius: var(--radius-kachel);
   overflow: hidden;
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
   background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
   box-shadow:
     0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),

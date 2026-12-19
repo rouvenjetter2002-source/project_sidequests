@@ -84,7 +84,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
 </template>
 
 <style scoped>
-.lekt { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text); }
+.lekt { display: flex; flex-direction: column; gap: var(--abstand-5); color: var(--farbe-text-hell); }
 button { font-family: inherit; cursor: pointer; }
 .lekt__gruppe { display: flex; flex-direction: column; gap: var(--abstand-3); }
 .lekt__gruppe h2 { margin: 0; font-size: var(--text-seite); }
@@ -100,7 +100,7 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .lekt__name { display: flex; align-items: flex-end; justify-content: center; min-height: 2.3em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .lekt__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
-.lekt__prozent { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; margin-top: 8px; font-size: 52px; font-weight: 700; line-height: 1.1; color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); }
+.lekt__prozent { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; margin-top: 8px; font-size: 52px; font-weight: 700; line-height: 1.1; color: var(--k1); }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 </style>
 <style>

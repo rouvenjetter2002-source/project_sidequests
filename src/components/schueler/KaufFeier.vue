@@ -76,7 +76,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
   --feier-1: var(--feier-gewoehnlich-1); --feier-2: var(--feier-gewoehnlich-2); --feier-dunkel: var(--feier-gewoehnlich-dunkel);
   position: fixed; inset: 0; z-index: 70; overflow: hidden; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(90% 70% at 50% 45%, color-mix(in srgb, var(--feier-2) 55%, var(--feier-dunkel)) 0%, var(--feier-dunkel) 70%);
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
 }
 .kf--selten { --feier-1: var(--feier-selten-1); --feier-2: var(--feier-selten-2); --feier-dunkel: var(--feier-selten-dunkel); }
 .kf--episch { --feier-1: var(--feier-episch-1); --feier-2: var(--feier-episch-2); --feier-dunkel: var(--feier-episch-dunkel); }
@@ -111,7 +111,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kf__konfetti span { position: absolute; top: -30px; border-radius: 2px; opacity: 0; animation-name: kf-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
 .kf__funken svg { position: absolute; fill: var(--feier-weiss); opacity: 0; filter: drop-shadow(0 0 6px var(--feier-1)); animation: kf-funkeln ease-in-out infinite; }
 
-.kf__zu { position: absolute; top: 18px; right: 22px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--farbe-text-weiss); opacity: 0.85; cursor: pointer; }
+.kf__zu { position: absolute; top: 18px; right: 22px; z-index: 5; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--farbe-text-hell); opacity: 0.85; cursor: pointer; }
 .kf__zu:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
 
 .kf__buehne { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px; text-align: center; max-height: 100%; }

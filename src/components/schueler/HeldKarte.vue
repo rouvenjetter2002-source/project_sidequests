@@ -207,7 +207,7 @@ const fensterPos = computed(() => ({
   display: flex;
   flex-direction: column;
   justify-content: center;
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
   /* Die Textfläche ragt wegen der Skalierung über die Karte hinaus: sie darf keine Klicks darunter abfangen */
   pointer-events: none;
 }
@@ -236,7 +236,7 @@ const fensterPos = computed(() => ({
   color: transparent;
   filter: var(--name-gold-filter);
 }
-.name--schlicht { color: var(--farbe-text-weiss); text-shadow: var(--name-schlicht-schatten); }
+.name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
 .name--neuling { font-size: 116px; }
 .name--neuling.name--lang { font-size: var(--text-held-name-lang); }
 .zahlen { display: flex; gap: 34px; align-items: center; }

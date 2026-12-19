@@ -36,7 +36,7 @@ const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
   border-radius: var(--radius-kachel);
   overflow: hidden;
   text-decoration: none;
-  color: var(--farbe-text-weiss);
+  color: var(--farbe-text-hell);
   background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
   box-shadow:
     0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),

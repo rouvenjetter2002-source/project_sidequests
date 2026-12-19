@@ -113,7 +113,7 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
   padding: 8px 18px;
   border-radius: 10px;
   background: var(--aufg-knopf-text);
-  color: var(--farbe-text-weiss);
+  color: var(--aufg-frage-text);
 }
 
 .abschnitt--kurse {
@@ -155,7 +155,7 @@ h2 {
 }
 
 .alle:hover {
-  color: var(--farbe-text);
+  color: var(--farbe-text-hell);
 }
 
 .kacheln {
