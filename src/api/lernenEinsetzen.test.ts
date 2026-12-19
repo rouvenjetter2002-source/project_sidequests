@@ -118,3 +118,23 @@ describe('Schritt 4: Zahlen einsetzen (e1 bis e5)', () => {
     expect(einsetzenSchritt('k', 'schwer', {}).stationen).toHaveLength(5)
   })
 })
+
+describe('Schritt 4: neue Aufgaben in e1 und e2 nachgerechnet', () => {
+  /** Zuwachs und Startstück aus der Aufgabe: «Aus zn+s wird …» steht im Text von e1 */
+  it('e1: Karten-Rechnung und e2: Tabelle stimmen mit dem Term überein', () => {
+    for (const niveau of ['mittel', 'schwer'] as const) for (let k = 0; k < 150; k++) {
+      const d1 = einsetzenStation(1, `kind${k % 6}`, 1 + k * 29, niveau)
+      const [, z, s0] = /Aus (\d+)n\+(\d+) wird/.exec(d1.aufgaben[0].teile[0])!.map(Number) as [number, number, number]
+      const karte = d1.aufgaben.find((a) => /^Für Figur \d+ rechnest du $/.test(a.teile[0]))!
+      const q = Number(/Figur (\d+)/.exec(karte.teile[0])![1])
+      expect(karte.luecken.map((l) => l.richtig)).toEqual([`${z} ⋅ ${q}`, `${s0}`])
+      for (const l of karte.luecken) expect(karte.karten).toContain(l.richtig)
+      expect(new Set(karte.karten).size).toBe(karte.karten!.length)
+      const d2 = einsetzenStation(2, `kind${k % 6}`, 1 + k * 29, niveau)
+      const tab = d2.aufgaben.find((a) => /^Mit \d+n\+\d+: Figur /.test(a.teile[0]))!
+      const [, z2, s2] = /^Mit (\d+)n\+(\d+): /.exec(tab.teile[0])!.map(Number) as [number, number, number]
+      const ps = [/Figur (\d+) hat $/.exec(tab.teile[0])![1], /Figur (\d+) hat $/.exec(tab.teile[1])![1], /Figur (\d+) hat $/.exec(tab.teile[2])![1]].map(Number)
+      expect(tab.luecken.map((l) => Number(l.richtig))).toEqual(ps.map((n) => z2 * n + s2))
+    }
+  })
+})

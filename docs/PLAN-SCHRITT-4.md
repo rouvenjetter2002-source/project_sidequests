@@ -31,3 +31,7 @@ Pools sind schon gross genug. Es fehlt Abwechslung: fast nur Zahlen eintippen, k
 - Pool-Test für e1 bis e5 (mindestens 12), Lösungen im Test neu nachgerechnet, Hinweis-Regeln, 30-Kinder-Test.
 - Keine Mal-Wörter, Terme ohne Malzeichen bei Buchstaben.
 - Reihenfolge beim Bauen: e1 + e2, dann e3 bis e5. Schritt 1 (b1 bis b9) danach nach gleichem Muster.
+
+## Baustand
+- e1 und e2 gebaut (e1: Rechnung aus Karten, Theoriefrage; e2: Tabelle mit drei Figuren, in schwer Theoriefrage «zuerst ⋅»). Aufgaben e1: 5 / 5, e2: 5 / 6. Pool-Test und Nachrechnen im Test.
+- Offen: e3 bis e5.

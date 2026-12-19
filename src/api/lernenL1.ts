@@ -2319,6 +2319,22 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       tipp: `Rechne ${z} ⋅ ${m2} + ${s0}.`,
       hinweise: ['Ersetze n durch die Figurnummer.', 'Rechne zuerst ⋅, dann +.'],
     }]
+    {
+      const q = r.int(5, 9)
+      aufgaben.push({
+        teile: [`Für Figur ${q} rechnest du `, ' + ', '.'],
+        luecken: [{ art: 'karte', richtig: `${z} ⋅ ${q}` }, { art: 'karte', richtig: `${s0}` }],
+        karten: r.mischen(Array.from(new Set([`${z} ⋅ ${q}`, `${s0}`, `${q} ⋅ ${s0}`, `${z} + ${q}`, `${z} ⋅ ${s0}`]))),
+        tipp: `Das n wird zu ${q}. Das Startstück ${s0} bleibt stehen.`,
+        hinweise: ['Welche Zahl steht im Term vor dem n?', 'Ersetze nur das n.'],
+      })
+      aufgaben.push({
+        teile: ['Beim Einsetzen ersetzt du ', ' durch die Figurnummer.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['das n', 'die Zahl vor dem n', 'das Startstück', 'das Zeichen +']), richtig: 'das n' }],
+        tipp: 'Die Figurnummer ist die Zahl, für die der Buchstabe steht.',
+        hinweise: ['Welcher Buchstabe steht im Term?'],
+      })
+    }
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Aus ${termText(eB, sB)} wird für Figur 2 die Rechnung ${eB} ⋅ 2 + ${sB}. Das Ergebnis ist ${eB * 2 + sB}.`
     return {
@@ -2356,6 +2372,23 @@ export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: num
       tipp: '0 ⋅ eine Zahl ergibt 0.',
       hinweise: ['Wie viel ist 0 ⋅ 7?', 'Es bleibt nur ein Teil des Terms übrig.'],
     }]
+    {
+      const ps = schwer ? [r.int(4, 5), r.int(7, 9), r.int(12, 15)] : [2, r.int(4, 5), r.int(7, 9)]
+      aufgaben.push({
+        teile: [`Mit ${T}: Figur ${ps[0]} hat `, `, Figur ${ps[1]} hat `, ` und Figur ${ps[2]} hat `, '.'],
+        luecken: ps.map((x) => zahl(A(x))),
+        tipp: `Setze nacheinander n = ${ps[0]}, ${ps[1]} und ${ps[2]} ein.`,
+        hinweise: ['Setze die erste Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
+      })
+    }
+    if (schwer) {
+      aufgaben.push({
+        teile: ['Du rechnest zuerst ⋅ und dann +, denn ', '.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['Punkt kommt vor Strich', 'das n steht vorne', 'das Ergebnis wird dann kleiner', 'das + ist schwerer']), richtig: 'Punkt kommt vor Strich' }],
+        tipp: 'Welche Rechenart bindet stärker?',
+        hinweise: ['Denke an die Regel für die Reihenfolge beim Rechnen.'],
+      })
+    }
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und n = 1 ist das Ergebnis ${eB} ⋅ 1 + ${sB} = ${eB + sB}.`
     return {
