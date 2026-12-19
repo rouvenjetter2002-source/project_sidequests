@@ -2162,6 +2162,26 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       tipp: `Setze n = 1 in ${wrong.term} ein. Figur 1 hat ${A(1)} ${E}.`,
       hinweise: ['Was ist anders als in der Rechnung für Figur 4?'],
     }]
+    {
+      /* Zwei Figuren prüfen: Stimmt der falsche Term für keine, eine oder beide? */
+      const a1 = r.int(1, 4)
+      const w = (n: number) => (wrong.term === `${z}n` ? z * n : wrong.term === `${s0}n+${z}` ? s0 * n + z : wrong.term === `n+${z}` ? n + z : wrong.term === `${z}n+${s0 + 1}` ? z * n + s0 + 1 : (z + s0) * n)
+      const ok1 = w(a1) === A(a1)
+      const ok2 = w(a1 + 1) === A(a1 + 1)
+      const antw = ok1 && ok2 ? 'für beide Figuren' : ok1 ? `nur für Figur ${a1}` : ok2 ? `nur für Figur ${a1 + 1}` : 'für keine der beiden Figuren'
+      aufgaben.push({
+        teile: [`Der falsche Term ${wrong.term} gibt für n = ${a1} die Zahl ${w(a1)} und für n = ${a1 + 1} die Zahl ${w(a1 + 1)}. Die Reihe zeigt ${A(a1)} und ${A(a1 + 1)}. Er stimmt `, '.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['für beide Figuren', `nur für Figur ${a1}`, `nur für Figur ${a1 + 1}`, 'für keine der beiden Figuren']), richtig: antw }],
+        tipp: 'Vergleiche bei jeder Figur die zwei Zahlen.',
+        hinweise: ['Ist die Zahl des Terms gleich der Zahl in der Reihe?'],
+      })
+      aufgaben.push({
+        teile: ['Ein Term stimmt, wenn er für ', ' Figur die richtige Zahl gibt.'],
+        luecken: [{ art: 'wahl', optionen: r.mischen(['jede', 'nur die erste', 'nur die letzte', 'keine']), richtig: 'jede' }],
+        tipp: 'Ein Term gilt für die ganze Reihe.',
+        hinweise: ['Für wie viele Figuren soll der Term gelten?'],
+      })
+    }
     if (!leicht) {
       aufgaben.push({
         teile: ['Der richtige Term für die Reihe heisst ', '.'],
@@ -2212,6 +2232,25 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
     tipp: `Der Zuwachs ist ${z}, das Startstück ist ${s0}.`,
     hinweise: ['Schreibe zuerst den Zuwachs, direkt danach das n, dann + Startstück.', 'Bei Buchstaben lässt man das Malzeichen weg.'],
   }]
+  const reihenText = (f: (n: number) => number) => [1, 2, 3, 4].map(f).join(', ')
+  const richtigReihe = reihenText(A)
+  const falscheReihen = Array.from(new Set([reihenText((n) => s0 * n + z), reihenText((n) => z * n), reihenText((n) => n + z), reihenText((n) => z * n + s0 + 1), reihenText((n) => (z + 1) * n + s0)])).filter((t) => t !== richtigReihe)
+  const reihenAufgabe = (): RegelAufgabe => ({
+    teile: [`Welche Reihe gehört zum Term ${T}? Die Zahlen sind Figur 1 bis 4: `, ''],
+    luecken: [{ art: 'wahl', optionen: r.mischen([richtigReihe, ...r.mischen(falscheReihen).slice(0, 3)]), richtig: richtigReihe }],
+    tipp: `Setze n = 1 ein: ${z} ⋅ 1 + ${s0}. Welche Reihe beginnt so?`,
+    hinweise: ['Setze n = 1 und n = 2 ein.', 'Vergleiche die ersten zwei Zahlen mit den Reihen.'],
+  })
+  const mL = r.int(5, 9)
+  if (leicht) {
+    aufgaben.push({
+      teile: [`Mit deinem Term hat Figur ${mL} genau `, ` ${E}.`],
+      luecken: [wahlOderZahl(A(mL), [z * mL, A(mL) + z, A(mL) - 1, z + s0 + mL])],
+      tipp: `Setze n = ${mL} in ${T} ein.`,
+      hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
+    })
+    aufgaben.push(reihenAufgabe())
+  }
   if (!leicht) {
     aufgaben.push({
       teile: [`Mit deinem Term hat Figur ${m} genau `, ` ${E}.`],
@@ -2219,6 +2258,7 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
       tipp: `Setze n = ${m} in ${T} ein.`,
       hinweise: ['Setze die Figurnummer für n ein.', 'Rechne zuerst ⋅, dann +.'],
     })
+    aufgaben.push(reihenAufgabe())
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: ${sB + eB}, ${sB + 2 * eB}, ${sB + 3 * eB}. Der Zuwachs ist ${eB}, denn ${sB + 2 * eB} − ${sB + eB} = ${eB}.`
     else aufgaben.push({

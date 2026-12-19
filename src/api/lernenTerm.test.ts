@@ -136,4 +136,28 @@ describe('Schritt 3: Die Regel als Term (d1 bis d6)', () => {
       expect(gesehen.size, `d${nr} ${niveau}`).toBeGreaterThanOrEqual(10)
     }
   })
+
+  it('d5 und d6: neue Aufgaben nachgerechnet', () => {
+    for (const niveau of niveaus) for (let k = 0; k < 150; k++) {
+      const d5 = termStation(5, `kind${k % 6}`, 1 + k * 43, niveau)
+      const zw = d5.aufgaben.find((a) => /^Der falsche Term /.test(a.teile[0]) && /Er stimmt $/.test(a.teile[0]))!
+      const [, term, n1, w1, , w2, r1, r2] = /^Der falsche Term (\S+) gibt für n = (\d+) die Zahl (\d+) und für n = (\d+) die Zahl (\d+)\. Die Reihe zeigt (\d+) und (\d+)\./.exec(zw.teile[0])!
+      expect(termWert(term, Number(n1))).toBe(Number(w1))
+      expect(termWert(term, Number(n1) + 1)).toBe(Number(w2))
+      expect(anzahlAus(d5, Number(n1))).toBe(Number(r1))
+      expect(anzahlAus(d5, Number(n1) + 1)).toBe(Number(r2))
+      const ok1 = Number(w1) === Number(r1)
+      const ok2 = Number(w2) === Number(r2)
+      const soll = ok1 && ok2 ? 'für beide Figuren' : ok1 ? `nur für Figur ${n1}` : ok2 ? `nur für Figur ${Number(n1) + 1}` : 'für keine der beiden Figuren'
+      expect(zw.luecken[0].richtig).toBe(soll)
+      const d6 = termStation(6, `kind${k % 6}`, 1 + k * 43, niveau)
+      const zahlen = d6.bild.art === 'zahlen' ? (d6.bild.reihen[0].zahlen as number[]) : []
+      const re = d6.aufgaben.find((a) => /^Welche Reihe gehört zum Term /.test(a.teile[0]))!
+      expect(re.luecken[0].richtig).toBe(zahlen.join(', '))
+      expect(new Set(re.luecken[0].optionen).size).toBe(4)
+      const mm = d6.aufgaben.find((a) => /^Mit deinem Term hat Figur \d+ genau $/.test(a.teile[0]))!
+      const mn = Number(/Figur (\d+) genau/.exec(mm.teile[0])![1])
+      expect(Number(mm.luecken[0].richtig)).toBe(zahlen[0] + (zahlen[1] - zahlen[0]) * (mn - 1))
+    }
+  })
 })
