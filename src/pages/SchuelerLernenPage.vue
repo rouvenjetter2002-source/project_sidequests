@@ -3,7 +3,7 @@
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleFehler, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
+import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
 import { ICH_KANN, kontrolleNiveau } from '../api/lernenKontrolle'
 import { klassenKind, lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
@@ -237,7 +237,7 @@ function zurueckStation() { gehZuStation(stationNr.value - 1) }
 const rueck = computed(() => ergebnis.value ?? (stationFertig(station.value) && neuBegonnen.value !== station.value.id ? { ok: lauf.value?.stationOk?.[station.value.id] ?? true, hinweise: 0 } : null))
 
 /* ---------- Lernkontrolle ---------- */
-type KErgebnis = { lernziel: string; ok: boolean; richtig: number; gesamt: number; punkte: boolean[]; fehler?: KontrolleFehler[] }
+type KErgebnis = { lernziel: string; ok: boolean; richtig: number; gesamt: number; punkte: boolean[]; antworten?: KontrolleAntwort[] }
 const kNr = ref(0)
 const kErgebnisse = ref<KErgebnis[]>([])
 const kFertigAufgabe = ref(false)
@@ -247,14 +247,14 @@ const kAufgabe = computed(() => kAufgaben.value[kNr.value])
 /** Spätere Fragen sind verdeckt (nur «Aufgabe 2» usw. als Kachel, wie in Schritt 1), bis sie dran sind. Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
 const kTeile = computed(() => ({ teile: kAufgabe.value.teile, naechsteFragenVerbergen: true }))
 /** Alles wird gespeichert: Wo das Kind steht, was es bisher richtig hatte und der Stand der offenen Aufgabe */
-const kSpeichern = (teile?: TeileStand, nr = kNr.value) => speichern({ kontrolleLaeuft: true, kontrolleStand: { nr, ergebnisse: kErgebnisse.value.map((e) => ({ ...e, punkte: [...e.punkte], fehler: e.fehler ? [...e.fehler] : undefined })), ...(teile ? { teile } : {}) } })
+const kSpeichern = (teile?: TeileStand, nr = kNr.value) => speichern({ kontrolleLaeuft: true, kontrolleStand: { nr, ergebnisse: kErgebnisse.value.map((e) => ({ ...e, punkte: [...e.punkte], antworten: e.antworten ? [...e.antworten] : undefined })), ...(teile ? { teile } : {}) } })
 /** Kachel «Kannst du alles?»: läuft eine Kontrolle, geht es dort weiter; ist eine fertig, kommt die Auswertung; sonst beginnt eine neue */
 function kontrolleOeffnen() {
   const l = lauf.value
   if (!l) return
   if (l.kontrolleLaeuft && l.kontrolleStand) {
     kNr.value = l.kontrolleStand.nr
-    kErgebnisse.value = l.kontrolleStand.ergebnisse.map((e) => ({ ...e, punkte: [...e.punkte], fehler: e.fehler ? [...e.fehler] : undefined }))
+    kErgebnisse.value = l.kontrolleStand.ergebnisse.map((e) => ({ ...e, punkte: [...e.punkte], antworten: e.antworten ? [...e.antworten] : undefined }))
     kStart.value = l.kontrolleStand.teile
     kFertigAufgabe.value = false
     key.value += 1
@@ -275,8 +275,8 @@ async function kontrolleStarten() {
   await kSpeichern()
 }
 function kTeileStand(stand: TeileStand) { void kSpeichern(stand) }
-async function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, richtig: number, gesamt: number, punkte: boolean[], fehler: { frage: string; gegeben: string; richtig: string }[]) {
-  kErgebnisse.value.push({ lernziel: kAufgabe.value.lernziel, ok, richtig, gesamt, punkte, fehler: fehler.map((f) => ({ ...f, station: kAufgabe.value.station })) })
+async function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, richtig: number, gesamt: number, punkte: boolean[], antworten: { frage: string; gegeben: string; richtig: string; ok: boolean }[]) {
+  kErgebnisse.value.push({ lernziel: kAufgabe.value.lernziel, ok, richtig, gesamt, punkte, antworten: antworten.map((f) => ({ ...f, station: kAufgabe.value.station })) })
   kFertigAufgabe.value = true
   /* Die nächste Aufgabe ist schon vorgemerkt: Wer jetzt aufhört, macht dort weiter */
   await kSpeichern(undefined, kNr.value + 1)
@@ -294,17 +294,17 @@ async function kAuswerten() {
   const erg: Record<string, 'gut' | 'fast' | 'noch'> = {}
   const zahlen: Record<string, { richtig: number; gesamt: number }> = {}
   const punkte: Record<string, boolean[]> = {}
-  const fehler: Record<string, KontrolleFehler[]> = {}
+  const antworten: Record<string, KontrolleAntwort[]> = {}
   for (const s of schritte.value) {
     const l = kErgebnisse.value.filter((e) => e.lernziel === s.lernziel)
     const richtig = l.reduce((a, e) => a + e.richtig, 0)
     const gesamt = l.reduce((a, e) => a + e.gesamt, 0)
     zahlen[s.lernziel] = { richtig, gesamt }
     punkte[s.lernziel] = l.flatMap((e) => e.punkte)
-    fehler[s.lernziel] = l.flatMap((e) => e.fehler ?? [])
+    antworten[s.lernziel] = l.flatMap((e) => e.antworten ?? [])
     erg[s.lernziel] = gesamt > 0 && richtig === gesamt ? 'gut' : gesamt > 0 && richtig / gesamt >= 0.6 ? 'fast' : 'noch'
   }
-  await speichern({ kontrolleErgebnis: erg, kontrolleZahlen: zahlen, kontrollePunkte: punkte, kontrolleFehler: fehler, kontrolleLaeuft: false, kontrolleStand: undefined })
+  await speichern({ kontrolleErgebnis: erg, kontrolleZahlen: zahlen, kontrollePunkte: punkte, kontrolleVerlauf: antworten, kontrolleLaeuft: false, kontrolleStand: undefined })
   ansicht.value = 'ergebnis'
 }
 async function nochmal() {
@@ -315,6 +315,7 @@ async function nochmal() {
 const WORT = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht']
 /** Ein Lernziel «sitzt», wenn bei seinen Fragen alles richtig war */
 const sitzt = (lernziel: string) => lauf.value?.kontrolleErgebnis?.[lernziel] === 'gut'
+const ausw = computed(() => ({ alle: schritte.value.every((s) => sitzt(s.lernziel)) }))
 const auswSatz = computed(() => {
   const gesamt = schritte.value.length
   const n = schritte.value.filter((s) => sitzt(s.lernziel)).length
@@ -322,11 +323,11 @@ const auswSatz = computed(() => {
   if (n === 0) return 'Diese Lernziele üben wir noch. Du kannst es gleich versuchen.'
   return n === 1 ? `Eines von ${WORT[gesamt]} Lernzielen sitzt schon.` : `${WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Lernzielen sitzen schon.`
 })
-const auswFehler = (lernziel: string): KontrolleFehler[] => lauf.value?.kontrolleFehler?.[lernziel] ?? []
-/** Aufgeklappt sind zuerst die Lernziele, die noch nicht sitzen */
-const auswZu = ref<string[]>([])
-const auswOffen = (lernziel: string) => !sitzt(lernziel) && !auswZu.value.includes(lernziel)
-const auswUmschalten = (lernziel: string) => { auswZu.value = auswZu.value.includes(lernziel) ? auswZu.value.filter((x) => x !== lernziel) : [...auswZu.value, lernziel] }
+const auswAntworten = (lernziel: string): KontrolleAntwort[] => lauf.value?.kontrolleVerlauf?.[lernziel] ?? []
+/** Aufgeklappt sind zuerst die Lernziele, die noch nicht sitzen; ein Tipp klappt jedes Lernziel um */
+const auswUmgeschaltet = ref<string[]>([])
+const auswOffen = (lernziel: string) => !sitzt(lernziel) !== auswUmgeschaltet.value.includes(lernziel)
+const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmgeschaltet.value.includes(lernziel) ? auswUmgeschaltet.value.filter((x) => x !== lernziel) : [...auswUmgeschaltet.value, lernziel] }
 /** «Das nochmal üben»: direkt zur passenden Station des Schritts (sonst zum Anfang des Schritts) */
 function uebenStation(si: number, station?: string) {
   oeffneSchritt(si)
@@ -486,24 +487,40 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <template v-else>
       <section class="lek__seite">
         <div class="lek__art">Lernkontrolle</div>
-        <h2>Deine Auswertung</h2>
-        <p class="ausw__satz">{{ auswSatz }}</p>
+        <div class="ausw__hero" :class="{ 'ausw__hero--ok': ausw.alle }">
+          <h2>Deine Auswertung</h2>
+          <p class="ausw__satz">{{ auswSatz }}</p>
+          <ol class="ausw__streifen" aria-hidden="true">
+            <li v-for="s in schritte" :key="s.id" :class="sitzt(s.lernziel) ? 'ausw__seg--ok' : 'ausw__seg--noch'" />
+          </ol>
+        </div>
         <ul class="ausw__liste">
-          <li v-for="(s, si) in schritte" :key="s.id" class="ausw__zeile" :class="sitzt(s.lernziel) ? 'ausw__zeile--ok' : 'ausw__zeile--noch'">
-            <button type="button" class="ausw__kopf" :disabled="sitzt(s.lernziel)" :aria-expanded="sitzt(s.lernziel) ? undefined : auswOffen(s.lernziel)" @click="auswUmschalten(s.lernziel)">
+          <li v-for="(s, si) in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
+            <button type="button" class="ausw__kopf" :aria-expanded="auswOffen(s.lernziel)" @click="auswUmschalten(s.lernziel)">
               <span class="ausw__symbol" aria-hidden="true">{{ sitzt(s.lernziel) ? '✓' : '↻' }}</span>
-              <span class="ausw__text"><b>{{ ICH_KANN[s.lernziel] ?? lernzielName(s.lernziel) }}</b><small>{{ sitzt(s.lernziel) ? 'Das kannst du.' : 'Das üben wir noch.' }}</small></span>
-              <span v-if="!sitzt(s.lernziel)" class="ausw__pfeil" :class="{ 'ausw__pfeil--offen': auswOffen(s.lernziel) }" aria-hidden="true">▾</span>
+              <span class="ausw__text">
+                <b>{{ ICH_KANN[s.lernziel] ?? lernzielName(s.lernziel) }}</b>
+                <span class="ausw__chip">{{ sitzt(s.lernziel) ? 'Das kannst du' : 'Das üben wir noch' }}</span>
+              </span>
+              <span class="ausw__pfeil" :class="{ 'ausw__pfeil--offen': auswOffen(s.lernziel) }" aria-hidden="true">▾</span>
             </button>
-            <div v-if="auswOffen(s.lernziel)" class="ausw__detail">
-              <ul v-if="auswFehler(s.lernziel).length" class="ausw__fehler">
-                <li v-for="(f, fi) in auswFehler(s.lernziel)" :key="fi">
-                  <p class="ausw__frage">{{ f.frage }}</p>
-                  <p class="ausw__antwort ausw__antwort--falsch"><span>Deine Antwort</span>{{ f.gegeben || '—' }}</p>
-                  <p class="ausw__antwort ausw__antwort--richtig"><span>Richtig</span>{{ f.richtig }}</p>
-                </li>
-              </ul>
-              <button type="button" class="lek__weiter ausw__ueben" @click="uebenStation(si, auswFehler(s.lernziel)[0]?.station)">Das nochmal üben</button>
+            <div class="ausw__auf" :class="{ 'ausw__auf--offen': auswOffen(s.lernziel) }">
+              <div class="ausw__innen">
+                <ul v-if="auswAntworten(s.lernziel).length" class="ausw__fragen">
+                  <li v-for="(f, fi) in auswAntworten(s.lernziel)" :key="fi" class="ausw__frageblock" :class="f.ok ? 'ausw__frageblock--ok' : 'ausw__frageblock--nein'">
+                    <span class="ausw__marke" aria-hidden="true">{{ f.ok ? '✓' : '✕' }}</span>
+                    <div class="ausw__inhalt">
+                      <p class="ausw__frage">{{ f.frage }}</p>
+                      <p v-if="f.ok" class="ausw__antwort ausw__antwort--richtig"><span>Deine Antwort</span>{{ f.richtig }}</p>
+                      <template v-else>
+                        <p class="ausw__antwort ausw__antwort--falsch"><span>Deine Antwort</span>{{ f.gegeben || '—' }}</p>
+                        <p class="ausw__antwort ausw__antwort--richtig"><span>Richtig</span>{{ f.richtig }}</p>
+                      </template>
+                    </div>
+                  </li>
+                </ul>
+                <button v-if="!sitzt(s.lernziel)" type="button" class="lek__weiter ausw__ueben" @click="uebenStation(si, auswAntworten(s.lernziel).find((x) => !x.ok)?.station)">Das nochmal üben</button>
+              </div>
             </div>
           </li>
         </ul>
@@ -556,33 +573,57 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
-.ausw__satz { margin: 0 0 4px; font-size: 24px; font-weight: 700; line-height: 1.3; }
-.ausw__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.ausw__zeile { border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); overflow: hidden; }
-.ausw__zeile--ok { border-color: var(--aufg-richtig); }
-.ausw__zeile--noch { border-color: var(--aufg-gold-rand); }
-.ausw__kopf { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ausw__kopf:disabled { cursor: default; opacity: 1; }
-.ausw__symbol { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 22px; font-weight: 800; color: var(--aufg-knopf-text); }
-.ausw__zeile--ok .ausw__symbol { background: var(--aufg-richtig); }
-.ausw__zeile--noch .ausw__symbol { background: var(--aufg-gold-1); }
-.ausw__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.ausw__text b { font-size: 20px; line-height: 1.3; }
-.ausw__text small { font-size: 16px; opacity: 0.75; }
-.ausw__pfeil { flex: none; font-size: 22px; transition: transform 0.25s; }
+.ausw__hero { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; border-radius: var(--radius-kachel); border: 2px solid var(--aufg-gold-rand); background: linear-gradient(160deg, color-mix(in srgb, var(--aufg-gold-1) 16%, var(--thema-flaeche)), var(--thema-flaeche) 70%); }
+.ausw__hero--ok { border-color: var(--aufg-richtig); background: linear-gradient(160deg, color-mix(in srgb, var(--aufg-richtig) 20%, var(--thema-flaeche)), var(--thema-flaeche) 70%); }
+.ausw__hero h2 { margin: 0; font-size: 32px; line-height: 1.15; }
+.ausw__satz { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.35; opacity: 0.92; }
+.ausw__streifen { list-style: none; margin: 6px 0 0; padding: 0; display: flex; gap: 8px; }
+.ausw__streifen li { flex: 1; height: 10px; border-radius: 6px; }
+.ausw__seg--ok { background: var(--aufg-richtig); }
+.ausw__seg--noch { background: color-mix(in srgb, var(--aufg-gold-1) 55%, transparent); }
+.ausw__liste { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ausw__karte { position: relative; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.ausw__karte::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; }
+.ausw__karte--ok::before { background: var(--aufg-richtig); }
+.ausw__karte--noch::before { background: var(--aufg-gold-1); }
+.ausw__kopf { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 20px 18px 24px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ausw__kopf:hover { background: color-mix(in srgb, var(--farbe-text) 5%, transparent); }
+.ausw__kopf:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: -3px; }
+.ausw__symbol { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; font-size: 24px; font-weight: 800; color: var(--aufg-knopf-text); }
+.ausw__karte--ok .ausw__symbol { background: var(--aufg-richtig); box-shadow: 0 0 0 5px color-mix(in srgb, var(--aufg-richtig) 25%, transparent); }
+.ausw__karte--noch .ausw__symbol { background: var(--aufg-gold-1); box-shadow: 0 0 0 5px color-mix(in srgb, var(--aufg-gold-1) 25%, transparent); }
+.ausw__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: 1; min-width: 0; }
+.ausw__text b { font-size: 21px; line-height: 1.3; }
+.ausw__chip { padding: 2px 12px; border-radius: 999px; font-size: 15px; font-weight: 700; border: 1.5px solid currentColor; }
+.ausw__karte--ok .ausw__chip { color: var(--aufg-richtig); }
+.ausw__karte--noch .ausw__chip { color: var(--aufg-gold-text); }
+.ausw__pfeil { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--farbe-text) 10%, transparent); font-size: 20px; transition: transform 0.3s; }
 .ausw__pfeil--offen { transform: rotate(180deg); }
-.ausw__detail { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px 70px; }
-.ausw__fehler { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.ausw__fehler li { padding: 12px 14px; border-radius: 12px; background: var(--aufg-zweit-flaeche); display: flex; flex-direction: column; gap: 6px; }
-.ausw__frage { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35; }
-.ausw__antwort { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 18px; font-weight: 700; }
-.ausw__antwort span { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; min-width: 140px; }
+.ausw__auf { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s ease; }
+.ausw__auf--offen { grid-template-rows: 1fr; }
+.ausw__innen { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 20px 0 24px; }
+.ausw__auf--offen .ausw__innen { padding-bottom: 20px; }
+.ausw__fragen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--thema-rand); }
+.ausw__frageblock { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--thema-rand); }
+.ausw__frageblock:last-child { border-bottom: 0; }
+.ausw__marke { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; font-size: 15px; font-weight: 800; color: var(--aufg-knopf-text); margin-top: 2px; }
+.ausw__frageblock--ok .ausw__marke { background: var(--aufg-richtig); }
+.ausw__frageblock--nein .ausw__marke { background: var(--aufg-falsch); }
+.ausw__inhalt { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+.ausw__frage { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
+.ausw__antwort { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 18px; font-weight: 700; }
+.ausw__antwort span { flex: none; min-width: 130px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; color: var(--farbe-text); }
 .ausw__antwort--falsch { color: var(--aufg-falsch); }
 .ausw__antwort--richtig { color: var(--aufg-richtig); }
-.ausw__ueben { align-self: flex-start; margin-left: 0; height: 52px; min-width: 0; font-size: 20px; }
+.ausw__ueben { align-self: flex-start; margin-left: 0; height: 54px; min-width: 0; font-size: 20px; }
 @media (max-width: 700px) {
-  .ausw__detail { padding-left: 16px; }
+  .ausw__hero { padding: 18px; }
+  .ausw__hero h2 { font-size: 28px; }
+  .ausw__satz { font-size: 19px; }
+  .ausw__kopf { padding: 16px 14px 16px 20px; gap: 12px; }
+  .ausw__innen { padding: 0 14px 0 20px; }
   .ausw__ueben { align-self: stretch; }
+  .ausw__antwort span { min-width: 100%; }
 }
 .lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
 .lek__leer { text-align: center; }
