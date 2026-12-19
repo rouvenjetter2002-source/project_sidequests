@@ -40,3 +40,7 @@ Lücken: Pool unter 12 bei leicht (d1, d2, d3, d4, d6), wenig Abwechslung (fast 
 - d1 bis d6 gebaut (d5: zwei Figuren prüfen, Theoriefrage; d6: passende Reihe zum Term, Figur m auch in leicht). d1 bis d4  (d3: Theoriefrage zu n, Term aus Karten, Zahl vor dem n; d4: Tims Einsetz-Fehler, weiteres Einsetzen). d1 und d2 (Rechnung aus Karten, Theoriefrage, Tabelle mit drei Figuren, «Welche Rechnung gehört zu Figur …?»). Aufgaben d1: 4 / 5 / 6, d2: 4 / 5 / 6. Pools mindestens 12 (Test `lernenPools.test.ts`).
 - Noch offen: Einstieg mit Beispielreihe und Antippen von Plättchen in d1/d2, dann d3 bis d6.
 - Einstieg mit Beispielreihe (mittel, schwer) für d1 bis d6 gebaut (andere Zahlen als in der Aufgabe, Test sichert das). Schritt 4: e3 bis e5 (e1 und e2 haben ihre Vorführung).
+
+## Baustand: Plättchen antippen (gebaut)
+- d1 und d2 (mittel, schwer): «Tippe die Plättchen an, die von Figur a zu Figur b neu dazukommen» (Zuwachs ⋅ Zahl der Schritte im Bild). Schritt 4, e2: «Tippe die Plättchen an, die zu 3n gehören». Leicht hat keine Antipp-Aufgaben (dort Hölzchen-Bilder).
+- Drüberwischen geht (Standard). Test: `src/api/lernenAntippenTerm.test.ts`.

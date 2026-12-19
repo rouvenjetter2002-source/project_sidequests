@@ -1985,6 +1985,29 @@ export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: numb
 }
 
 /** Eine der sechs Stationen von Schritt 3 (ohne Einstieg) */
+/** Antippen im Plättchen-Bild: Die Plättchen der Gruppen «von» bis «bis» (1 = erste Gruppe) in Figur «fig». Das Startstück (s Plättchen) kommt zuerst. */
+function antippenGruppen(s: number, k: number, von: number, bis: number): number[] {
+  const l: number[] = []
+  for (let i = s + (von - 1) * k; i < s + bis * k; i++) l.push(i)
+  return l
+}
+/** Aufgabe «Tippe an, was von Figur q-t zu Figur q neu dazukommt» (Zuwachs ⋅ Zahl der Schritte im Bild sehen) */
+function antippenSprung(s0: number, z: number, q: number, t: number): RegelAufgabe {
+  return {
+    teile: [''],
+    luecken: [],
+    auftragText: `Tippe die Plättchen an, die von Figur ${q - t} zu Figur ${q} neu dazukommen.`,
+    antippen: {
+      fig: q,
+      richtig: antippenGruppen(s0, z, q - t + 1, q),
+      fertigText: `Das sind ${t} Gruppen mit je ${z} Plättchen: ${t} ⋅ ${z}.`,
+      loesungText: `Neu sind die letzten ${t} Gruppen. Jede Gruppe hat ${z} Plättchen.`,
+    },
+    tipp: `Vergleiche Figur ${q - t} mit Figur ${q}. Neu sind die Plättchen, die in Figur ${q - t} noch nicht da waren.`,
+    hinweise: ['Wie viele Schritte liegen zwischen den beiden Figuren?', 'Bei jedem Schritt kommt eine neue Gruppe dazu. Das Startstück ändert sich nicht.'],
+  }
+}
+
 function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|term-${nr}-${niveau}|${samen}`))
   const d = termDaten(r, niveau)
@@ -2059,6 +2082,7 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
         tipp: `Rechne ${s0} + ${m2} ⋅ ${z}.`,
         hinweise: [`Wie oft kommt der Zuwachs dazu, bis du bei Figur ${m2} bist?`, 'Rechne zuerst ⋅ und zähle dann das Startstück dazu (+).'],
       })
+      aufgaben.splice(3, 0, antippenSprung(s0, z, schwer ? r.int(5, 6) : r.int(4, 5), schwer ? 3 : 2))
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Figur 1 hat ${sB + eB}, der Zuwachs ist ${eB}. Vor Figur 1 steht ${sB + eB} − ${eB} = ${sB}. Das ist das Startstück.`
     }
@@ -2121,6 +2145,7 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
         hinweise: ['Welche Zahl steht in jeder Figur gleich da?', 'Welche Zahl wird mit der Figurnummer verbunden?'],
       })
     }
+    if (!leicht) aufgaben.splice(2, 0, antippenSprung(s0, z, schwer ? r.int(6, 7) : r.int(5, 6), schwer ? 4 : 3))
     if (!leicht) {
       fuehre(aufgaben, niveau)
       if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Startstück ${sB}, Zuwachs ${eB}. Figur 2: ${sB} + 2 ⋅ ${eB} = ${sB + 2 * eB}.`
@@ -2530,6 +2555,23 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
         luecken: [{ art: 'wahl', optionen: r.mischen(['Punkt kommt vor Strich', 'das n steht vorne', 'das Ergebnis wird dann kleiner', 'das + ist schwerer']), richtig: 'Punkt kommt vor Strich' }],
         tipp: 'Welche Rechenart bindet stärker?',
         hinweise: ['Denke an die Regel für die Reihenfolge beim Rechnen.'],
+      })
+    }
+    {
+      /* Term und Bild verbinden: Welche Plättchen zählt der Teil mit n? */
+      const pf = schwer ? r.int(4, 5) : r.int(3, 4)
+      if (niveau !== 'leicht') aufgaben.splice(4, 0, {
+        teile: [''],
+        luecken: [],
+        auftragText: `Der Term ${T} zählt die Plättchen von Figur ${pf}. Tippe die Plättchen an, die zu ${z}n gehören.`,
+        antippen: {
+          fig: pf,
+          richtig: antippenGruppen(s0, z, 1, pf),
+          fertigText: `Für n = ${pf} sind das ${pf} Gruppen mit je ${z} Plättchen: ${z} ⋅ ${pf}.`,
+          loesungText: `Zu ${z}n gehören alle Gruppen. Das Startstück gehört zum Teil ohne n.`,
+        },
+        tipp: 'Das n steht für die Figurnummer. Sie sagt, wie viele Gruppen es gibt.',
+        hinweise: ['Wofür steht das n im Term?', 'Das Startstück ist der Teil ohne n. Alles andere sind Gruppen.'],
       })
     }
     fuehre(aufgaben, niveau)
