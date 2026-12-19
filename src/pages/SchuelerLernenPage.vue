@@ -19,6 +19,7 @@ import VorhersageStation from '../components/schueler/VorhersageStation.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
 import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
+import UebenKarte from '../components/schueler/UebenKarte.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
@@ -336,46 +337,51 @@ function uebenStation(si: number, station?: string) {
 /* ---------- Vertiefen: freies Üben mit neuen Zahlen, die Stufe wächst mit dem Können ---------- */
 type VStand = { stufe: 1 | 2 | 3; nr: number; serie: number; falsch: number; kann?: boolean }
 const vLernziel = ref('')
-const vFertig = ref(false)
-const vOk = ref(false)
+const vKann = ref(false)
+/** Aufgaben und richtige Aufgaben seit dem Öffnen (für die Anzeige oben) */
+const vGemacht = ref(0)
+const vRichtig = ref(0)
+const vKarteRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const vStandVon = (lz: string): VStand => lauf.value?.vertiefenStand?.[lz] ?? { stufe: 1, nr: 0, serie: 0, falsch: 0 }
 const vStand = computed(() => vStandVon(vLernziel.value))
 const vAufgabe = computed(() => uebungAufgabe(niveau.value ?? 'leicht', vLernziel.value, vStand.value.stufe, vStand.value.nr, kindEff.value, samen.value, platz.value, klasse.value))
-/** Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
-const vTeile = computed(() => ({ teile: vAufgabe.value.teile }))
+const vTeile = computed(() => vAufgabe.value.teile)
+/** «Erklärung ansehen»: öffnet im passenden Schritt die Station, die dieses Lernziel erklärt und übt */
+function vErklaerung() {
+  const si = schritte.value.findIndex((x) => x.lernziel === vLernziel.value)
+  if (si >= 0) uebenStation(si, vAufgabe.value.station)
+}
 const vSpeichern = (lz: string, neu: VStand) => speichern({ vertiefenStand: { ...(lauf.value?.vertiefenStand ?? {}), [lz]: neu } })
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
 function vertiefenStarten(lz: string) {
   vLernziel.value = lz
-  vFertig.value = false
+  vKann.value = false
+  vGemacht.value = 0
+  vRichtig.value = 0
   key.value += 1
   ansicht.value = 'vertiefen'
 }
-/** Drei richtige in Folge: eine Stufe höher (auf Stufe 3: «Du kannst das»); zwei falsche in Folge: eine Stufe tiefer */
+/** Drei richtige in Folge: eine Stufe höher (auf Stufe 3: «Du kannst das»); zwei falsche in Folge: eine Stufe tiefer. Danach kommt sofort die nächste Aufgabe. */
 async function vTeileFertig(ok: boolean) {
   const alt = vStand.value
   let stufe = alt.stufe
   let serie = ok ? alt.serie + 1 : 0
   let falsch = ok ? 0 : alt.falsch + 1
   let kann = alt.kann
-  if (serie >= 3) { if (stufe < 3) { stufe = (stufe + 1) as 1 | 2 | 3; serie = 0 } else kann = true }
+  if (serie >= 3) { if (stufe < 3) { stufe = (stufe + 1) as 1 | 2 | 3; serie = 0 } else { kann = true; serie = 0 } }
   if (falsch >= 2) { stufe = Math.max(1, stufe - 1) as 1 | 2 | 3; falsch = 0; serie = 0 }
-  vOk.value = ok
-  vFertig.value = true
+  vGemacht.value += 1
+  if (ok) vRichtig.value += 1
+  if (kann && !alt.kann) vKann.value = true
   await vSpeichern(vLernziel.value, { stufe, nr: alt.nr + 1, serie, falsch, ...(kann ? { kann } : {}) })
-}
-function vWeiter() {
-  vFertig.value = false
   key.value += 1
 }
 function vNeueRunde() {
-  /* «Du kannst das» ist gesehen: Wer weiterübt, bleibt auf Stufe 3 */
+  vKann.value = false
   const s = vStand.value
   void vSpeichern(vLernziel.value, { ...s, kann: false, serie: 0 })
-  vWeiter()
 }
-function vZurKontrolle() { kontrolleOeffnen2() }
-function kontrolleOeffnen2() { void kontrolleStarten().then(() => { ansicht.value = 'kontrolle' }) }
+function vZurKontrolle() { void kontrolleStarten().then(() => { ansicht.value = 'kontrolle' }) }
 const vUebungNoetig = (lz: string) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[lz] !== 'gut'
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2'
@@ -557,36 +563,38 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       </footer>
     </template>
 
-    <!-- Vertiefen: Aufgaben -->
+    <!-- Vertiefen: Aufgaben (Aussehen wie Sidequests, aber ohne Coins und Sterne) -->
     <template v-else-if="ansicht === 'vertiefen'">
-      <section class="lek__seite lek__seite--station">
-        <div class="lek__art">Vertiefen · Stufe {{ vStand.stufe }} von 3</div>
-        <ol class="lek__punkte" aria-label="Stufe">
-          <li v-for="n in 3" :key="n"><span class="lek__punkt gesperrt" :class="{ jetzt: n === vStand.stufe, da: n < vStand.stufe }" /></li>
-        </ol>
-        <h2>{{ vAufgabe.titel }}</h2>
-        <div :key="`v${key}-${vStand.nr}`" class="lek__aufgabe">
-          <TeileAufgabe ref="kontrolleRef" :teile="vTeile" @fertig="vTeileFertig" />
-          <div v-if="vFertig && !vStandVon(vLernziel).kann" class="lek__rueck" :class="vOk ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
-            <b>{{ vOk ? 'Alles richtig.' : 'Das war schwierig. Die nächste Aufgabe hat neue Zahlen.' }}</b>
-            <button type="button" class="lek__weiter" @click="vWeiter">Weiter</button>
+      <section class="vert__seite">
+        <header class="vert__kopf">
+          <div>
+            <div class="vert__fach">Vertiefen · Stufe {{ vStand.stufe }} von 3</div>
+            <h2 class="vert__titel">{{ ICH_KANN[vLernziel] }}</h2>
           </div>
-          <div v-if="vFertig && vStandVon(vLernziel).kann" class="lek__rueck lek__rueck--ok" role="status">
-            <div class="lek__rueck-text">
-              <b>Du kannst das.</b>
-              <span>Die letzten Aufgaben auf der höchsten Stufe waren richtig.</span>
-            </div>
-            <div class="lek__rueck-knoepfe">
-              <button type="button" class="lek__zweit" @click="vNeueRunde">Weiter üben</button>
-              <button type="button" class="lek__weiter" @click="vZurKontrolle">Lernkontrolle wiederholen</button>
-            </div>
+          <button type="button" class="vert__beenden" @click="ansicht = 'vertiefenWahl'">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            Beenden
+          </button>
+        </header>
+        <div class="vert__zaehler">
+          <span>Aufgabe <b>{{ vGemacht + 1 }}</b></span>
+          <span class="vert__punkt">·</span>
+          <span><b>{{ vRichtig }}</b> richtig</span>
+          <ol class="vert__stufe" aria-hidden="true"><li v-for="n in 3" :key="n" :class="{ an: n <= vStand.stufe }" /></ol>
+        </div>
+        <div v-if="vKann" class="vert__kann" role="status">
+          <h3>Du kannst das.</h3>
+          <p>Auf der höchsten Stufe waren drei Aufgaben nacheinander richtig.</p>
+          <div class="vert__kann-knoepfe">
+            <button type="button" class="lek__zweit" @click="vNeueRunde">Weiter üben</button>
+            <button type="button" class="lek__weiter" @click="vZurKontrolle">Lernkontrolle wiederholen</button>
           </div>
         </div>
+        <UebenKarte v-else :key="`v${key}`" ref="vKarteRef" :teile="vTeile" @fertig="vTeileFertig" @erklaerung="vErklaerung" />
+        <div v-if="lehrpersonModus && !vKann" class="vert__lehrer">
+          <button type="button" class="lek__zweit" @click="vKarteRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
+        </div>
       </section>
-      <footer class="lek__unten">
-        <button type="button" class="lek__zweit" @click="ansicht = 'vertiefenWahl'">Aufhören</button>
-        <button v-if="lehrpersonModus && !vFertig" type="button" class="lek__zweit" @click="kontrolleRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
-      </footer>
     </template>
 
     <!-- Auswertung -->
@@ -709,6 +717,23 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 700px) {
   .ausw__ueben { align-self: stretch; }
 }
+.vert__seite { width: 100%; display: flex; flex-direction: column; gap: 16px; }
+.vert__kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.vert__fach { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--aufg-richtig); }
+.vert__titel { margin: 4px 0 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; }
+.vert__beenden { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--aufg-gold-rand); background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.vert__zaehler { display: flex; align-items: center; gap: 10px; font-size: 18px; color: var(--aufg-leiste-text); }
+.vert__zaehler b { color: var(--aufg-frage-text); }
+.vert__punkt { opacity: 0.5; }
+.vert__stufe { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; gap: 6px; }
+.vert__stufe li { width: 56px; height: 8px; border-radius: 4px; background: var(--aufg-faerbe-leer); }
+.vert__stufe li.an { background: var(--aufg-gold-1); }
+.vert__kann { padding: 28px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-richtig-rand); display: flex; flex-direction: column; gap: 10px; }
+.vert__kann h3 { margin: 0; font-size: 34px; color: var(--aufg-richtig); }
+.vert__kann p { margin: 0; font-size: 22px; }
+.vert__kann-knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.vert__lehrer { display: flex; justify-content: flex-end; }
+@media (max-width: 760px) { .vert__stufe li { width: 32px; } }
 .vert__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .vert__zeile { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vert__zeile--tipp { border-color: color-mix(in srgb, var(--aufg-gold-1) 60%, var(--thema-rand)); }
