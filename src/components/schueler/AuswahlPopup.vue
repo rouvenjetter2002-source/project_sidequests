@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
 }
 .ap-zeile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .ap-zeile:hover, .ap-zeile:focus-visible { background: rgba(255, 255, 255, 0.1); border-color: color-mix(in srgb, var(--k1) 55%, transparent); outline: none; }
-.ap-sym { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--k1) 22%, transparent); color: var(--k1); }
+.ap-sym { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--k1) 22%, transparent); color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); }
 .ap-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .ap-text b { font-size: 20px; font-weight: 700; }
 .ap-text small { font-size: var(--text-klein); font-weight: 500; color: var(--farbe-text-leise); }

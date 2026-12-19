@@ -736,7 +736,7 @@ async function kontrolleFertig() {
 .lek { display: flex; flex-direction: column; gap: 16px; color: var(--aufg-frage-text); }
 button { font-family: inherit; cursor: pointer; }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
-.lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
+.lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--k1, var(--aufg-fach)), black var(--fach-text-mischung)); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
 .lek__beenden { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 10px; border: 1px solid var(--aufg-beenden-rand); background: var(--aufg-beenden-flaeche); color: var(--aufg-beenden-text); font-size: 18px; font-weight: 600; }
 .lek__beenden:hover { background: var(--aufg-zweit-flaeche); }
@@ -750,7 +750,7 @@ button { font-family: inherit; cursor: pointer; }
   border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten);
 }
 .lek__seite--mitte { align-items: center; justify-content: center; text-align: center; }
-.lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
+.lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: color-mix(in srgb, var(--k1, var(--aufg-fach)), black var(--fach-text-mischung)); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
 .lek__seite p { margin: 0; font-size: 22px; font-weight: 500; color: var(--aufg-text-klein); }
 .lek__klein { font-size: 18px !important; }
@@ -821,15 +821,15 @@ button { font-family: inherit; cursor: pointer; }
 /* Schmale Zeile für den fertigen Check-In */
 .zeile { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; width: 100%; margin-top: var(--abstand-2); padding: 14px 20px; border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); color: var(--farbe-text); font-size: 18px; }
 .zeile:hover, .zeile:focus-visible { filter: brightness(1.08); }
-.zeile__symbol { color: var(--k1); }
-.zeile__aktion { font-weight: 700; color: var(--k1); }
+.zeile__symbol { color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); }
+.zeile__aktion { font-weight: 700; color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); }
 .zeile__aktion::before { content: '·'; margin-right: 12px; color: var(--thema-stufe); }
 .zus { display: flex; flex-direction: column; gap: 12px; margin-top: var(--abstand-2); }
 .zus__eintrag { border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); overflow: hidden; }
 .zus__kopf { background: transparent; border: 0; display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 20px; color: var(--farbe-text-hell); font-size: 20px; font-weight: 700; text-align: left; }
 .zus__kopf:hover, .zus__kopf:focus-visible { filter: brightness(1.12); }
 .zus__name { flex: 1; }
-.zus__aktion { font-size: 16px; font-weight: 700; color: var(--k1); }
+.zus__aktion { font-size: 16px; font-weight: 700; color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); }
 .zus__blatt { margin: 0 20px 20px; padding: 24px; border-radius: 8px; background: var(--farbe-text-weiss); color: var(--farbe-text-dunkel); min-height: 220px; display: flex; flex-direction: column; gap: 12px; }
 .zus__blatt--bild { background: transparent; color: var(--farbe-text-hell); padding: 0; min-height: 0; }
 .zus__blatt--bild .zus__blatt-titel { display: none; }
@@ -866,8 +866,8 @@ button { font-family: inherit; cursor: pointer; }
 .kachel__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .kachel__name { display: flex; align-items: flex-end; justify-content: center; min-height: 3.45em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .kachel__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
-.kachel__symbol { color: var(--k1); margin: 10px 0 8px; }
-.kachel__status { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: var(--k1); }
+.kachel__symbol { color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); margin: 10px 0 8px; }
+.kachel__status { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); }
 
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 260px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }

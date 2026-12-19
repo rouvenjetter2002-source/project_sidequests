@@ -213,7 +213,7 @@ h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: 
 .thema__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .thema__name { font-size: 28px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 .thema__stufe { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
-.thema__prozent { font-size: 52px; font-weight: 700; color: var(--k1); line-height: 1.1; margin: 8px 0 10px; }
+.thema__prozent { font-size: 52px; font-weight: 700; color: color-mix(in srgb, var(--k1), black var(--fach-text-mischung)); line-height: 1.1; margin: 8px 0 10px; }
 .thema__sterne { display: flex; gap: 5px; }
 .thema__sterne img { height: 24px; width: auto; display: block; }
 .thema__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
