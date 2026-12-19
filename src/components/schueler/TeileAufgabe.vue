@@ -43,8 +43,6 @@ const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
 const teil = computed(() => props.teile.teile[nr.value])
 const alle = computed(() => nr.value >= props.teile.teile.length)
-/** Platzhalter statt Frage bei den Teilen, die noch kommen */
-const verborgen = (i: number) => !!props.teile.spaetereVerbergen && i > nr.value
 const sichtbareTeile = computed(() => props.teile.naechsteFragenVerbergen ? props.teile.teile.slice(0, nr.value + 1) : props.teile.teile)
 const bereit = computed(() => (istBaustein.value ? baustein.value : teil.value?.art === 'wahl' ? wahl.value >= 0 : eingabe.value.trim() !== ''))
 
@@ -187,7 +185,7 @@ void feldWahl
             <template v-else-if="ausgang[i] === 'loesung'">!</template>
             <template v-else>{{ i + 1 }}</template>
           </span>
-          <span class="teil__frage" :class="{ 'teil__frage--spaeter': verborgen(i) }">{{ verborgen(i) ? 'Diese Frage kommt gleich.' : t.frage }}</span>
+          <span class="teil__frage">{{ t.frage }}</span>
         </div>
         <div v-if="ausgang[i] !== 'offen'" class="teil__antwort">
           <template v-if="ausgang[i] === 'richtig'">{{ gegeben[i] }}</template>
@@ -234,7 +232,6 @@ void feldWahl
 .teil--ok .teil__nr { background: var(--aufg-richtig); }
 .teil--loesung .teil__nr { background: var(--aufg-falsch); }
 .teil__frage { font-size: 22px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.teil__frage--spaeter { font-size: 18px; font-weight: 500; font-style: italic; opacity: 0.8; align-self: center; }
 .teil__antwort { margin: 8px 0 0 42px; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .teil__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 0 42px; }
 .teil__etikett { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); }

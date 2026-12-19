@@ -104,7 +104,7 @@ function regel(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTe
     `Das Startstück hat ${s + k} Plättchen. Der Zuwachs ist ${k}.`,
     `Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${s + k}.`,
   ]
-  const regelWahl = wahlTeil(`Welche Regel passt zur Reihe ${v.join(', ')}?`, ra.mischen(alt), alt[0],
+  const regelWahl = wahlTeil('Welche Regel passt zu dieser Reihe?', ra.mischen(alt), alt[0],
     ['Wie viel kommt von Figur zu Figur dazu?', 'Das Startstück ist der Teil, der in jeder Figur gleich bleibt.', 'Die erste Figur besteht aus dem Startstück und einer Gruppe.'])
   const zuwachs = zahlTeil('Wie viele Plättchen kommen von Figur zu Figur dazu?', k, 'Zuwachs:',
     ['Vergleiche zwei Figuren nacheinander.', 'Der Zuwachs ist der Unterschied zwischen zwei Figuren nacheinander.', 'Ziehe zwei Zahlen der Reihe voneinander ab, die nebeneinander stehen.'])
@@ -155,7 +155,7 @@ function term(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTei
       ['Wie viel kommt von Figur zu Figur dazu?', 'Die Zahl vor dem n ist der Zuwachs. Das Startstück steht hinten.', `Der Zuwachs ist der Unterschied zweier Figuren nacheinander. Er steht vor dem n.`])
   }
   const bedeutungen = ['Die Plättchen, die mit jeder Figur dazukommen', 'Die Plättchen des Startstücks', 'Die Nummer der Figur', 'Die Plättchen aller Figuren zusammen']
-  const bedeutung = wahlTeil(`Was bedeutet die ${k} im Term ${T}?`, ra.mischen(bedeutungen), bedeutungen[0],
+  const bedeutung = wahlTeil('Was bedeutet im richtigen Term die Zahl vor dem n?', ra.mischen(bedeutungen), bedeutungen[0],
     ['Was ändert sich von Figur zu Figur?', 'Das n ändert sich. Die Zahl vor dem n sagt, wie stark es wächst.', 'Die Zahl vor dem n gehört zu jeder Gruppe.'])
   const a = [erst, bedeutung]
 

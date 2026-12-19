@@ -67,12 +67,12 @@ function pruefeTeil(t: AufgabeTeil, s: number, k: number) {
       const geht = (X - s) % k === 0
       const fig = (X - s) / k
       expect(richtig).toBe(geht ? `Ja, Figur ${fig}` : 'Nein, keine Figur')
-    } else if (/Was bedeutet die/.test(f)) {
+    } else if (/Was bedeutet im richtigen Term/.test(f)) {
       expect(richtig).toBe('Die Plättchen, die mit jeder Figur dazukommen')
     } else if (/Welcher Term gehört/.test(f)) {
       expect(richtig).toBe(`${k}n+${s}`)
       expect((t.antworten ?? []).filter((a) => [1, 2, 3].every((n) => rechne(a.replace(/(\d+)n/g, '$1*n').replace(/n/g, String(n))) === H(n)))).toEqual([richtig])
-    } else if (/Welche Regel passt/.test(f)) {
+    } else if (/Welche Regel passt zu dieser Reihe/.test(f)) {
       expect(richtig).toBe(`Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${k}.`)
     } else if (/Wer hat recht/.test(f)) {
       const [l, b] = [/Lena schreibt den Term «([^»]+)»/.exec(f)![1], /Ben schreibt den Term «([^»]+)»/.exec(f)![1]]
