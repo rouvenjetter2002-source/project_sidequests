@@ -118,6 +118,25 @@ const demoReihen = computed(() => {
   return reihen
 })
 const demoArt = computed(() => props.daten.einstieg?.art)
+/* Einstieg mit Plättchen-Bild und wachsender Rechnung (Schritt 3 und 4) */
+const demo = computed(() => props.daten.einstieg?.demo)
+const dSchritt = computed(() => demo.value?.schritte[Math.min(einstieg.value, demo.value.schritte.length - 1)] ?? { teile: 0 })
+const dZeilen = computed(() => {
+  const d = demo.value
+  if (!d) return []
+  const z: { idx: number; t: string; stil?: string }[][] = []
+  d.teile.forEach((t, idx) => { (z[t.z] ??= []).push({ idx, t: t.t, stil: t.stil }) })
+  return z
+})
+/** Welche Plättchen von Figur m leuchten (Nummern wie in PlaettchenFigur: zuerst das Startstück, dann die Gruppen) */
+function dLeuchte(m: number): number[] {
+  const d = demo.value
+  const l = dSchritt.value.leuchte
+  if (!d || !l || dSchritt.value.fig !== m) return []
+  const von = l === 'gruppen' ? d.s : 0
+  const bis = l === 'start' ? d.s : d.s + m * d.k
+  return Array.from({ length: bis - von }, (_, i) => von + i)
+}
 /** Die gesuchte Zahl steht zuerst als «?» da (rückwärts) und erscheint am Ende */
 const demoLeer = (zi: number) => demoArt.value === 'rueckwaerts' && zi === 0 && einstieg.value < 2
 const demoChipDa = (zi: number) => !(demoArt.value === 'weiter' && zi === 3 && einstieg.value < 2)
@@ -272,7 +291,20 @@ const dropdownIndex = (i: number, j: number) => {
       <p v-else v-for="(t, k) in saetze" :key="k" :class="{ 'st-spaeter': !sichtbar(k) }">{{ t }}</p>
     </div>
     <section class="st-bild rg__kasten" :aria-label="daten.bildText">
-      <div v-if="demoAktiv" class="rg__reihen rg__demo" aria-hidden="true">
+      <div v-if="demoAktiv && demo" class="rg__plaett rg__pdemo" aria-hidden="true">
+        <div class="rg__figuren">
+          <div v-for="(m, mi) in demo.figuren" :key="m" class="rg__fig" :class="{ 'rg__fig--blass': dSchritt.fig !== undefined && m !== dSchritt.fig }" :style="{ '--i': mi }">
+            <div class="rg__name">Figur {{ dSchritt.name === false ? '?' : m }}</div>
+            <PlaettchenFigur :p="{ s: demo.s, k: demo.k }" :n="m" :platz-n="Math.max(...demo.figuren)" :markiert="dLeuchte(m)" mitte klein />
+          </div>
+        </div>
+        <div class="rg__rzeilen">
+          <div v-for="(zeile, zi) in dZeilen" :key="zi" class="rg__rechnung">
+            <span v-for="tl in zeile" :key="tl.idx" class="rg__rteil" :class="{ 'rg__rda': dSchritt.teile > tl.idx, 'rg__rteil--falsch': tl.stil === 'falsch' }">{{ tl.t }}</span>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="demoAktiv" class="rg__reihen rg__demo" aria-hidden="true">
         <div v-for="(re, ri) in demoReihen" :key="ri" class="rg__reihe rg__reihe--bogen">
           <span v-if="demoReihen.length > 1" class="rg__reihenname">{{ ri === 0 ? 'X' : 'Y' }}</span>
           <template v-for="(zahl, zi) in re.zahlen" :key="zi">
@@ -402,7 +434,8 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__plaett { display: grid; gap: 10px; }
 .rg__figuren { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
 .rg__fig { animation: rg-fig 0.6s ease-out backwards; animation-delay: calc(var(--i, 0) * 0.5s); flex: 1 1 0; max-width: 200px; min-width: 0; }
-.rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
+.rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; white-space: nowrap; }
+@media (max-width: 600px) { .rg__name { font-size: 14px; } }
 .rg__reihen { display: grid; gap: 14px; }
 .rg__reihe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
 .rg__reihenname { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); min-width: 84px; }
@@ -466,6 +499,10 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__rechnung { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 10px; min-height: 44px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); }
 .rg__rterm, .rg__rpfeil, .rg__rteile, .rg__rgleich { opacity: 0; transition: opacity 0.5s; }
 .rg__rda { opacity: 1; }
+.rg__rzeilen { display: flex; flex-direction: column; align-items: center; gap: var(--abstand-1); }
+.rg__rteil { white-space: pre; opacity: 0; transition: opacity 0.5s; }
+.rg__rteil.rg__rda { opacity: 1; }
+.rg__rteil--falsch { color: var(--aufg-falsch); }
 .rg__antippen { display: flex; justify-content: center; padding: 6px 0; }
 .rg__antippen :deep(.pf) { max-width: 240px; }
 .rg__demochip, .rg__demosprung { opacity: 0; transition: opacity 0.5s; }

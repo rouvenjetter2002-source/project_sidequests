@@ -212,7 +212,12 @@ export type RegelBild =
 export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string; saetze: string[] }
 /** Einstieg mit einer anderen Beispielreihe (nur Zahlen): pro «Weiter» ein Satz, die Reihe und ihre Sprünge erscheinen nacheinander.
  *  art «regel»: Sprünge zeigen die Regel. «weiter»: die nächste Zahl kommt dazu. «rueckwaerts»: die erste Zahl wird zurückgerechnet. «vergleich»: zwei Reihen. */
-export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; reihe2?: number[]; e2?: number; saetze: string[] }
+/** Einstieg mit Plättchen-Bild und Rechnung (Schritt 3 und 4): pro Satz ein Schritt. Figuren aus s Startplättchen und Gruppen mit je k Plättchen, darunter wächst die Rechnung.
+ *  teile: Stücke der Rechnung (z = Zeile), schritte[i].teile = wie viele davon beim Satz i schon da sind. fig = die Figur, die leuchtet (alle anderen treten zurück). */
+export interface DemoTeil { z: number; t: string; stil?: 'falsch' }
+export interface DemoSchritt { teile: number; fig?: number; leuchte?: 'start' | 'gruppen' | 'alle'; name?: boolean }
+export interface RegelDemo { s: number; k: number; figuren: number[]; teile: DemoTeil[]; schritte: DemoSchritt[] }
+export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; reihe2?: number[]; e2?: number; saetze: string[]; demo?: RegelDemo }
 export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
 export interface Schritt {
   id: string
@@ -1959,24 +1964,43 @@ function termEinstieg(reg: Regel, ort: string, nr: number, kind: string, samen: 
   const sB = r.wahl([1, 2, 3, 4].filter((x) => !belegtS.has(x)))
   const A = (n: number) => sB + e * n
   const reihe = [1, 2, 3, 4].map(A)
-  const liste = reihe.join(', ')
   const T = `${e}n+${sB}`
-  const satz1 = `Hier siehst du eine andere Reihe als Zahlen: ${liste}. Jede Zahl sagt, wie viele Plättchen eine Figur hat.`
+  const S0 = 'Hier siehst du eine andere Reihe aus Plättchen.'
   const id = `${ort}${nr}`
-  const saetze: Record<string, [string, string]> = {
-    d1: [`Von Zahl zu Zahl kommen ${e} dazu. Vor Figur 1 steht ${sB}, das Startstück.`, `Figur 3 rechnest du so: ${sB} + 3 ⋅ ${e} = ${A(3)}.`],
-    d2: [`Die Rechnung gilt für jede Figur: ${sB} + Figurnummer ⋅ ${e}.`, `Für Figur 4 ändert sich nur die Figurnummer: ${sB} + 4 ⋅ ${e} = ${A(4)}.`],
-    d3: [`Für die Figurnummer schreibt man den Buchstaben n. Dann gilt die Rechnung für jede Figur.`, `Der Term heisst ${T}. Das n steht für die Figurnummer.`],
-    d4: [`Zu dieser Reihe gehört der Term ${T}.`, `Für n = 2 gibt er ${e} ⋅ 2 + ${sB} = ${A(2)}. Das passt zur Reihe.`],
-    d5: [`Ein Term stimmt nur, wenn er für jede Figur passt.`, `Der Term ${e}n gibt für n = 1 nur ${e}, aber Figur 1 hat ${A(1)}. Er stimmt nicht.`],
-    d6: [`Der Zuwachs ist der Abstand von Zahl zu Zahl: ${A(2)} − ${A(1)} = ${e}. Das Startstück ist ${A(1)} − ${e} = ${sB}.`, `Der Term heisst ${T}.`],
-    e3: [`Zu dieser Reihe gehört der Term ${T}. Figur 20 brauchst du nicht zu zeichnen.`, `Für n = 20 rechnest du ${e} ⋅ 20 + ${sB} = ${A(20)}.`],
-    e4: [`Eine Figur dieser Reihe hat ${A(7)} Plättchen. Zuerst ziehst du das Startstück ab: ${A(7)} − ${sB} = ${e * 7}.`, `Dann teilst du durch den Zuwachs: ${e * 7} ÷ ${e} = 7. Es ist Figur 7.`],
-    e5: [`Ein Kind rechnet für Figur 3: ${e} + 3 + ${sB}. Das ⋅ fehlt.`, `Richtig ist ${e} ⋅ 3 + ${sB} = ${A(3)}.`],
+  const f4 = [1, 2, 3, 4]
+  const ein = (saetze: string[], teile: DemoTeil[], schritte: DemoSchritt[], figuren = f4) => ({ saetze, demo: { s: sB, k: e, figuren, teile, schritte } })
+  const fall: Record<string, ReturnType<typeof ein>> = {
+    d1: ein([S0, `Figur 3 hat ein Startstück mit ${sB} Plättchen.`, `Dazu kommen 3 Gruppen mit je ${e} Plättchen.`, `Die Rechnung für Figur 3: ${sB} + 3 ⋅ ${e} = ${A(3)}.`],
+      [{ z: 0, t: `${sB}` }, { z: 0, t: ` + 3 ⋅ ${e}` }, { z: 0, t: ` = ${A(3)}` }],
+      [{ teile: 0 }, { teile: 1, fig: 3, leuchte: 'start' }, { teile: 2, fig: 3, leuchte: 'gruppen' }, { teile: 3, fig: 3, leuchte: 'alle' }]),
+    d2: ein([S0, `Figur 2 rechnest du so: ${sB} + 2 ⋅ ${e} = ${A(2)}.`, 'Bei Figur 4 ändert sich nur die Figurnummer.', `Figur 4: ${sB} + 4 ⋅ ${e} = ${A(4)}.`],
+      [{ z: 0, t: `${sB} + 2 ⋅ ${e} = ${A(2)}` }, { z: 1, t: `${sB} + 4 ⋅ ${e}` }, { z: 1, t: ` = ${A(4)}` }],
+      [{ teile: 0 }, { teile: 1, fig: 2, leuchte: 'alle' }, { teile: 2, fig: 4, leuchte: 'gruppen' }, { teile: 3, fig: 4, leuchte: 'alle' }]),
+    d3: ein([S0, 'Für Figur 2, 3 und 4 sehen die Rechnungen ähnlich aus.', 'Für die Figurnummer schreibt man den Buchstaben n. Dann gilt die Rechnung für jede Figur.', `Der Term heisst ${T}. Das n steht für die Figurnummer.`],
+      [{ z: 0, t: `${sB} + 2 ⋅ ${e}` }, { z: 1, t: `${sB} + 3 ⋅ ${e}` }, { z: 2, t: `${sB} + 4 ⋅ ${e}` }, { z: 3, t: `${sB} + ${e}n` }, { z: 4, t: `Term: ${T}` }],
+      [{ teile: 0 }, { teile: 3 }, { teile: 4 }, { teile: 5 }]),
+    d4: ein([S0, `Zu dieser Reihe gehört der Term ${T}.`, `Für n = 2 rechnest du ${e} ⋅ 2 + ${sB} = ${A(2)}.`, `Figur 2 hat ${A(2)} Plättchen. Der Term passt.`],
+      [{ z: 0, t: T }, { z: 1, t: `${e} ⋅ 2 + ${sB} = ${A(2)}` }, { z: 2, t: `Im Bild: ${A(2)} ✓` }],
+      [{ teile: 0 }, { teile: 1 }, { teile: 2 }, { teile: 3, fig: 2, leuchte: 'alle' }]),
+    d5: ein([S0, `Ein Kind schreibt den Term ${e}n für diese Reihe.`, `Für n = 1 gibt er ${e}. Figur 1 hat aber ${A(1)} Plättchen.`, `Der Term stimmt nicht: ${e} ist nicht ${A(1)}.`],
+      [{ z: 0, t: `${e}n` }, { z: 1, t: `${e} ⋅ 1 = ${e}` }, { z: 2, t: `Im Bild: ${A(1)}` }, { z: 2, t: ' ✗', stil: 'falsch' }],
+      [{ teile: 0 }, { teile: 1 }, { teile: 3, fig: 1, leuchte: 'alle' }, { teile: 4, fig: 1, leuchte: 'alle' }]),
+    d6: ein([S0, `Figur 4 hat 4 Gruppen mit je ${e} Plättchen. Bei Figur n sind es ${e}n Plättchen.`, `Das Startstück hat ${sB} Plättchen. Es bleibt in jeder Figur gleich.`, `Der Term heisst ${T}.`],
+      [{ z: 0, t: `${e}n` }, { z: 0, t: `+${sB}` }],
+      [{ teile: 0 }, { teile: 1, fig: 4, leuchte: 'gruppen' }, { teile: 2, fig: 4, leuchte: 'start' }, { teile: 2, fig: 4, leuchte: 'alle' }]),
+    e3: ein([S0, `Zu dieser Reihe gehört der Term ${T}.`, 'Figur 20 passt nicht aufs Bild. Du musst sie nicht zeichnen.', `Für n = 20 rechnest du ${e} ⋅ 20 + ${sB} = ${A(20)}.`],
+      [{ z: 0, t: T }, { z: 1, t: `${e} ⋅ 20 + ${sB} = ${A(20)}` }],
+      [{ teile: 0 }, { teile: 1 }, { teile: 1, fig: 20 }, { teile: 2, fig: 20 }]),
+    e4: ein([`Eine Figur dieser Reihe hat ${A(7)} Plättchen. Welche Figur ist es?`, `Zuerst ziehst du das Startstück ab: ${A(7)} − ${sB} = ${e * 7}.`, `Die übrigen Plättchen liegen in Gruppen mit je ${e}: ${e * 7} ÷ ${e} = 7.`, 'Es sind 7 Gruppen. Das ist Figur 7.'],
+      [{ z: 0, t: `${A(7)} − ${sB} = ${e * 7}` }, { z: 1, t: `${e * 7} ÷ ${e} = 7` }, { z: 2, t: 'Figur 7' }],
+      [{ teile: 0, fig: 7, name: false }, { teile: 1, fig: 7, leuchte: 'start', name: false }, { teile: 2, fig: 7, leuchte: 'gruppen', name: false }, { teile: 3, fig: 7, leuchte: 'alle' }], [7]),
+    e5: ein([S0, `Ein Kind rechnet für Figur 3: ${e} + 3 + ${sB}. Das ⋅ fehlt.`, `Figur 3 hat 3 Gruppen mit je ${e} Plättchen: ${e} ⋅ 3.`, `Richtig ist ${e} ⋅ 3 + ${sB} = ${A(3)}.`],
+      [{ z: 0, t: `${e} + 3 + ${sB}`, stil: 'falsch' }, { z: 1, t: `${e} ⋅ 3 + ${sB} = ${A(3)}` }],
+      [{ teile: 0 }, { teile: 1, fig: 3, leuchte: 'alle' }, { teile: 1, fig: 3, leuchte: 'gruppen' }, { teile: 2, fig: 3, leuchte: 'alle' }]),
   }
-  const t = saetze[id]
+  const t = fall[id]
   if (!t) return reg
-  return { ...reg, einstieg: { art: 'regel', reihe, e, saetze: [satz1, t[0], t[1]] } }
+  return { ...reg, einstieg: { art: 'regel', reihe, e, saetze: t.saetze, demo: t.demo } }
 }
 
 /** Eine der sechs Stationen von Schritt 3 (mit Einstieg) */

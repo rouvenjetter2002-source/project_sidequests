@@ -44,3 +44,9 @@ Lücken: Pool unter 12 bei leicht (d1, d2, d3, d4, d6), wenig Abwechslung (fast 
 ## Baustand: Plättchen antippen (gebaut)
 - d1 und d2 (mittel, schwer): «Tippe die Plättchen an, die von Figur a zu Figur b neu dazukommen» (Zuwachs ⋅ Zahl der Schritte im Bild). Schritt 4, e2: «Tippe die Plättchen an, die zu 3n gehören». Leicht hat keine Antipp-Aufgaben (dort Hölzchen-Bilder).
 - Drüberwischen geht (Standard). Test: `src/api/lernenAntippenTerm.test.ts`.
+
+## Baustand: Einstieg mit Plättchen-Bild und Rechnung (d1–d6, e3–e5, mittel und schwer)
+- Jede dieser Stationen zeigt vor der Aufgabe eine **andere** Beispielreihe aus Plättchen (eigenes Startstück und eigener Zuwachs, nie die Zahlen der Aufgabe).
+- Pro «Weiter» ein Satz: die genannte Figur leuchtet (Startstück, Gruppen oder alles), die übrigen treten zurück, die Rechnung darunter wächst (Platz ist reserviert, nichts springt).
+- Daten: `RegelEinstieg.demo` (`RegelDemo`) in `src/api/lernenL1.ts`, Funktion `termEinstieg`. Test: `src/api/lernenEinstieg.test.ts` (Rechnungen nachgerechnet, Zeichen statt Wörter, neue Zahlen).
+- Leicht hat diesen Einstieg nicht (eigener Aufbau).
