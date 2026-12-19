@@ -19,7 +19,7 @@ const props = defineProps<{
   getippt?: number[]
   falschNr?: number
 }>()
-const emit = defineEmits<{ tippen: [i: number, fig: number] }>()
+const emit = defineEmits<{ tippen: [i: number, fig: number, wisch?: boolean] }>()
 
 /* Drüberwischen: Wer auf ein Hölzchen drückt und weiterfährt, tippt alle Hölzchen an, über die er fährt. */
 let wisch: { an: boolean; besucht: Set<number> } | null = null
@@ -42,7 +42,7 @@ function wischWeiter(e: PointerEvent) {
   const nr = Number(i)
   if (wisch.besucht.has(nr)) return
   wisch.besucht.add(nr)
-  if (!!props.getippt?.includes(nr) !== wisch.an) emit('tippen', nr, Number(el?.dataset?.fig ?? 0))
+  if (!!props.getippt?.includes(nr) !== wisch.an) emit('tippen', nr, Number(el?.dataset?.fig ?? 0), true)
 }
 function wischEnde() { wisch = null; window.removeEventListener('pointermove', wischWeiter) }
 onBeforeUnmount(wischEnde)

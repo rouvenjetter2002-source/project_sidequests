@@ -27,8 +27,10 @@ const meldung = ref('')
 const zaehlerPop = ref(0)
 const falschNr = ref(-1)
 const schritt1Fertig = computed(() => getippt.value.length === neuePlaetze.value.length)
-function stockTippen(i: number, fig: number) {
+function stockTippen(i: number, fig: number, wisch = false) {
   if (schritt1Fertig.value) return
+  /* Beim Drüberwischen werden alte Hölzchen einfach übersprungen (keine Fehlermeldung) */
+  if (wisch && fig !== 3) return
   if (fig !== 3) {
     meldung.value = 'Dieses Hölzchen liegt schon in Figur 2.'
     falschNr.value = -1
@@ -192,7 +194,7 @@ function weiter() {
           </div>
           <div class="paar__figur">
             <div class="bildfeld">
-              <HoelzchenFigur :form="form" :figur="3" :breite="grossBreite" tippbar :getippt="getippt" :falsch-nr="falschNr" @tippen="(i, fig) => stockTippen(i, fig)" />
+              <HoelzchenFigur :form="form" :figur="3" :breite="grossBreite" tippbar :getippt="getippt" :falsch-nr="falschNr" @tippen="(i, fig, wisch) => stockTippen(i, fig, wisch)" />
               <span class="zaehler" aria-live="polite"><span :key="zaehlerPop" class="zaehler__zahl">{{ getippt.length }}</span></span>
             </div>
             <span class="paar__name">Figur 3</span>

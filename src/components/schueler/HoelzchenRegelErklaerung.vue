@@ -29,8 +29,10 @@ const meldung = ref('')
 const falsch = ref<{ fig: number; i: number } | null>(null)
 const neueAnzahl = (fig: number) => hoelzchenPlaetze(props.daten.form, fig).filter((p) => p.fig === fig).length
 const schritt1Fertig = computed(() => [3, 4].every((f) => getippt.value[f].length === neueAnzahl(f)))
-function tippen(fig: number, i: number, hFig: number) {
+function tippen(fig: number, i: number, hFig: number, wisch = false) {
   if (schritt1Fertig.value) return
+  /* Beim Drüberwischen werden alte Hölzchen einfach übersprungen (keine Fehlermeldung) */
+  if (wisch && hFig !== fig) return
   if (hFig !== fig) {
     meldung.value = fig === 2 ? 'Figur 2 vergleichst du mit Figur 1. Tippe bei Figur 3 und Figur 4.' : `Dieses Hölzchen liegt schon in Figur ${fig - 1}.`
     falsch.value = null
@@ -156,7 +158,7 @@ void zForm
               :tippbar="schritt === 0"
               :getippt="schritt === 0 ? (getippt[fig] ?? []) : undefined"
               :falsch-nr="schritt === 0 && falsch?.fig === fig ? falsch.i : undefined"
-              @tippen="(i, hf) => tippen(fig, i, hf)"
+              @tippen="(i, hf, wisch) => tippen(fig, i, hf, wisch)"
             />
             <span class="figurname">Figur {{ fig }}</span>
           </div>
