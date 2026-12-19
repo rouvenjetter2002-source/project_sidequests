@@ -54,5 +54,5 @@ Test mit 30 Kindern (stark, mittel, schwach): der Überspringen-Vorschlag kommt 
 ## Baustand: Übungsvorschlag (gebaut)
 - Sieht ein Kind bei einer Aufgabe die Lösung (2. Fehler), fragt der Computer: «Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?» mit «Ja, üben» / «Nein, weiter».
 - «Ja»: eine kleine Übung mit neuen Zahlen und eigenem Bild (dieselbe Aufgabe aus einer neu gewürfelten Station, `Regel.ersatz` in `src/api/lernenL1.ts`, Helfer `mitErsatz`). Höchstens 2 Übungen pro Station. Das Niveau bleibt unverändert, nichts wird übersprungen.
-- Gilt für alle Stationen mit `RegelStation` (c1–c8, d1–d6, e1–e5). Die Stationen von Schritt 1 (b1–b9) haben den Vorschlag noch nicht.
+- Gilt in allen Stationen. In Schritt 2 bis 4 kommt die Frage direkt nach der gezeigten Lösung. In Schritt 1 (b1–b9) kommt dieselbe Frage mit denselben Knöpfen am Ende der Station, wenn nicht alles stimmte (neue Zahlen, gleiches Niveau).
 - Test: `src/api/lernenUebung.test.ts`.

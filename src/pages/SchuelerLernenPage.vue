@@ -359,12 +359,12 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           <div v-if="rueck" class="lek__rueck" :class="rueck.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
             <div class="lek__rueck-text">
               <b>{{ rueck.ok ? 'Geschafft!' : 'Das sitzt noch nicht ganz.' }}</b>
-              <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Übe noch eine Aufgabe mit neuen Zahlen.' }}</span>
+              <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?' }}</span>
             </div>
             <div class="lek__rueck-knoepfe">
               <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel)">
-                <button type="button" class="lek__weiter lek__weiter--vorschlag" @click="neueAufgabe">Neue Aufgabe üben</button>
-                <button type="button" class="lek__zweit" @click="naechste">Weiter</button>
+                <button type="button" class="lek__weiter lek__weiter--vorschlag" @click="neueAufgabe">Ja, üben</button>
+                <button type="button" class="lek__zweit" @click="naechste">Nein, weiter</button>
               </template>
               <template v-else>
                 <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
