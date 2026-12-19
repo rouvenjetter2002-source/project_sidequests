@@ -131,14 +131,17 @@ defineExpose({ richtigEinsetzen })
 
       <p v-if="tipp && status === 'offen'" :key="tipp + fehler" class="ub__tipp" role="status">{{ tipp }}</p>
       <ul v-if="hinweisTexte.length && status === 'offen'" class="ub__hinweise">
-        <li v-for="(h, i) in hinweisTexte" :key="i">{{ h }}</li>
+        <li v-for="(h, i) in hinweisTexte" :key="i" class="ub__hinweisbox">
+          <span class="ub__glut" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg></span>
+          <span class="ub__hinweisinhalt"><small>Hinweis {{ i + 1 }}</small><span>{{ h }}</span></span>
+        </li>
       </ul>
       <div v-if="status === 'offen'" class="ub__hilfe">
-        <button type="button" class="ub__hinweis" :disabled="hinweisNr >= (teil.hinweise?.length ?? 0)" @click="hinweis">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
-          {{ hinweisNr === 0 ? 'Hinweis' : 'Noch ein Hinweis' }}
+        <button type="button" class="ub__erkl" @click="emit('erklaerung')">Erklärung ansehen</button>
+        <button type="button" class="ub__goldknopf" :disabled="hinweisNr >= (teil.hinweise?.length ?? 0)" @click="hinweis">
+          <span class="ub__symbol" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg></span>
+          <span class="ub__goldtext"><b>{{ hinweisNr === 0 ? 'Hinweis' : 'Noch ein Hinweis' }}</b><small>Kostet nichts</small></span>
         </button>
-        <button type="button" class="ub__hinweis" @click="emit('erklaerung')">Erklärung ansehen</button>
       </div>
 
       <div v-if="status !== 'offen'" class="ub__leiste" :class="status === 'richtig' ? 'ub__leiste--richtig' : 'ub__leiste--falsch'" role="status">
@@ -163,8 +166,8 @@ defineExpose({ richtigEinsetzen })
 </template>
 
 <style scoped>
-.ub { width: min(1000px, 100%); margin: 0 auto; }
-.ub__karte { display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 18px 28px 22px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
+.ub { width: 100%; }
+.ub__karte { display: flex; flex-direction: column; gap: 16px; box-sizing: border-box; padding: 22px 28px 24px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
 .ub__karte--richtig { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-richtig-rand); }
 .ub__karte--falsch { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-falsch-rand); }
 .ub__davor { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -205,10 +208,21 @@ defineExpose({ richtigEinsetzen })
 .ub__pruefen { height: 64px; min-width: 160px; padding: 0 26px; border: 0; border-radius: 12px; font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
 .ub__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .ub__tipp { margin: 0; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); font-size: 21px; font-weight: 600; animation: ub-rein 0.3s ease-out; }
-.ub__hinweise { margin: 0; padding: 10px 14px 10px 34px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-gold-hinter); font-size: 21px; font-weight: 600; display: flex; flex-direction: column; gap: 6px; }
-.ub__hilfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; }
-.ub__hinweis { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 700; cursor: pointer; }
-.ub__hinweis:disabled { opacity: 0.4; cursor: default; }
+.ub__hinweise { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ub__hinweisbox { display: flex; align-items: center; gap: 14px; min-height: 72px; box-sizing: border-box; padding: 8px 20px 8px 12px; border-radius: 14px; background: var(--aufg-hinweis-karte); border: 1px solid var(--aufg-hinweis-rand); box-shadow: var(--aufg-hinweis-schatten); animation: ub-rein 0.4s ease-out; }
+.ub__glut { flex: none; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante), 0 0 18px var(--aufg-hinweis-leuchten); color: var(--aufg-aufstieg-zahl); }
+.ub__hinweisinhalt { display: flex; flex-direction: column; gap: 3px; font-size: 23px; font-weight: 600; line-height: 1.25; color: var(--aufg-frage-text); }
+.ub__hinweisinhalt small { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
+.ub__hilfe { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 4px; }
+.ub__goldknopf { display: inline-flex; align-items: center; gap: 14px; height: 76px; box-sizing: border-box; padding: 0 20px 0 12px; border-radius: 14px; border: 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante), 0 12px 20px -8px var(--aufg-schatten-dunkel), inset 0 1px 0 var(--aufg-weiss-leicht); color: var(--aufg-aufstieg-zahl); font: inherit; text-align: left; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
+.ub__goldknopf:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
+.ub__goldknopf:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--aufg-gold-kante); }
+.ub__goldknopf:disabled { opacity: 0.45; cursor: default; }
+.ub__symbol { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--aufg-hinweis-knopf-symbol); color: var(--aufg-gold-1); }
+.ub__goldtext { display: flex; flex-direction: column; gap: 2px; }
+.ub__goldtext b { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.ub__goldtext small { font-size: 14px; font-weight: 600; opacity: 0.75; }
+.ub__erkl { height: 60px; padding: 0 22px; border-radius: 14px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-gold-hinter); color: var(--aufg-gold-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
 .ub__leiste { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; box-sizing: border-box; padding: 12px 14px 12px 20px; border-radius: 12px; animation: ub-rein 0.35s ease-out; }
 .ub__leiste--richtig { background: var(--aufg-richtig-hinter); border: 2px solid var(--aufg-richtig-rand); }
 .ub__leiste--falsch { background: var(--aufg-falsch-hinter); border: 2px solid var(--aufg-falsch-rand); }
@@ -233,6 +247,7 @@ defineExpose({ richtigEinsetzen })
   .ub__leistentext { flex-basis: 100%; font-size: 21px; }
   .ub__rechts { width: 100%; margin-left: 0; }
   .ub__weiter, .ub__erklaerung { flex: 1 1 100%; }
+  .ub__goldknopf, .ub__erkl { flex: 1 1 100%; justify-content: center; }
   .ub__feld { width: 120px; height: 56px; font-size: 28px; }
   .ub__feld--term { width: 170px; }
 }

@@ -19,6 +19,7 @@ import VorhersageStation from '../components/schueler/VorhersageStation.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
 import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
+import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
 import UebenKarte from '../components/schueler/UebenKarte.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import Krumen from '../components/schueler/Krumen.vue'
@@ -341,6 +342,9 @@ const vKann = ref(false)
 /** Aufgaben und richtige Aufgaben seit dem Öffnen (für die Anzeige oben) */
 const vGemacht = ref(0)
 const vRichtig = ref(0)
+const vErgebnisse = ref<('richtig' | 'falsch')[]>([])
+/** Zehn Felder wie in Sidequests; danach beginnt eine neue Reihe (es gibt kein Ende) */
+const vVerlauf = computed(() => Array.from({ length: 10 }, (_, i) => vErgebnisse.value[vGemacht.value - (vGemacht.value % 10) + i] ?? null))
 const vKarteRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const vStandVon = (lz: string): VStand => lauf.value?.vertiefenStand?.[lz] ?? { stufe: 1, nr: 0, serie: 0, falsch: 0 }
 const vStand = computed(() => vStandVon(vLernziel.value))
@@ -358,6 +362,7 @@ function vertiefenStarten(lz: string) {
   vKann.value = false
   vGemacht.value = 0
   vRichtig.value = 0
+  vErgebnisse.value = []
   key.value += 1
   ansicht.value = 'vertiefen'
 }
@@ -370,6 +375,7 @@ async function vTeileFertig(ok: boolean) {
   let kann = alt.kann
   if (serie >= 3) { if (stufe < 3) { stufe = (stufe + 1) as 1 | 2 | 3; serie = 0 } else { kann = true; serie = 0 } }
   if (falsch >= 2) { stufe = Math.max(1, stufe - 1) as 1 | 2 | 3; falsch = 0; serie = 0 }
+  vErgebnisse.value.push(ok ? 'richtig' : 'falsch')
   vGemacht.value += 1
   if (ok) vRichtig.value += 1
   if (kann && !alt.kann) vKann.value = true
@@ -402,7 +408,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h1 class="lek__titel">{{ lektion.name }}</h1>
       </div>
     </div>
-    <div class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
+    <div v-if="ansicht !== 'vertiefen'" class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
       <div class="lek__balken"><div class="lek__fuellung" :style="{ width: `${prozent}%` }"></div></div>
     </div>
 
@@ -568,7 +574,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       <section class="vert__seite">
         <header class="vert__kopf">
           <div>
-            <div class="vert__fach">Vertiefen · Stufe {{ vStand.stufe }} von 3</div>
+            <div class="vert__fach">Vertiefen</div>
             <h2 class="vert__titel">{{ ICH_KANN[vLernziel] }}</h2>
           </div>
           <button type="button" class="vert__beenden" @click="ansicht = 'vertiefenWahl'">
@@ -576,12 +582,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             Beenden
           </button>
         </header>
-        <div class="vert__zaehler">
-          <span>Aufgabe <b>{{ vGemacht + 1 }}</b></span>
-          <span class="vert__punkt">·</span>
-          <span><b>{{ vRichtig }}</b> richtig</span>
-          <ol class="vert__stufe" aria-hidden="true"><li v-for="n in 3" :key="n" :class="{ an: n <= vStand.stufe }" /></ol>
-        </div>
+        <FortschrittsLeiste :verlauf="vVerlauf" :stufe="vStand.stufe" stufe-name="Stufe" endlos :nummer-start="vGemacht - (vGemacht % 10)" :position="vGemacht % 10" />
         <div v-if="vKann" class="vert__kann" role="status">
           <h3>Du kannst das.</h3>
           <p>Auf der höchsten Stufe waren drei Aufgaben nacheinander richtig.</p>
