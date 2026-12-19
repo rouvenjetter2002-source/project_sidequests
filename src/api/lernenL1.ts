@@ -213,7 +213,7 @@ export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: st
 /** Einstieg mit einer anderen Beispielreihe (nur Zahlen): pro «Weiter» ein Satz, die Reihe und ihre Sprünge erscheinen nacheinander.
  *  art «regel»: Sprünge zeigen die Regel. «weiter»: die nächste Zahl kommt dazu. «rueckwaerts»: die erste Zahl wird zurückgerechnet. «vergleich»: zwei Reihen. */
 export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; reihe2?: number[]; e2?: number; saetze: string[] }
-export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string }
+export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
 export interface Schritt {
   id: string
   lernziel: string
@@ -2682,13 +2682,33 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
   }
 }
 
+/** Hängt den Übungsvorschlag an eine Station: Die Übung ist dieselbe Aufgabe aus einer neu gewürfelten Station (andere Zahlen, eigenes Bild). */
+function mitErsatz(reg: Regel, neu: (samen: number) => Regel, samen: number): Regel {
+  const ersatz = (von: number, k: number): Regel | null => {
+    const orig = reg.aufgaben[von]
+    if (!orig || orig.frei) return null
+    const form = (x: RegelAufgabe) => x.luecken.map((l) => l.art).join(',')
+    const wert = (x: RegelAufgabe) => `${x.teile.join('|')}#${x.luecken.map((l) => l.richtig).join('|')}`
+    for (let t = 0; t < 40; t++) {
+      const n = neu(samen * 31 + 7919 * (k + 1) + 101 * t + 13)
+      /* Gleiche Nummer mit gleicher Form; sonst die erste Aufgabe gleicher Form (manche Stationen würfeln die Art der Aufgabe) */
+      const alle = [n.aufgaben[von], ...n.aufgaben].filter((x): x is RegelAufgabe => !!x && !x.frei && wert(x) !== wert(orig))
+      const a = alle.find((x) => form(x) === form(orig)) ?? (t >= 20 ? alle.find((x) => x.luecken.length === orig.luecken.length) : undefined) ?? (t >= 35 ? alle[0] : undefined)
+      if (!a) continue
+      return { ...n, einstieg: undefined, vorfuehrung: undefined, aufgaben: [a], lob: 'Gut geübt.', ersatz: undefined }
+    }
+    return null
+  }
+  return { ...reg, ersatz }
+}
+
 const ZUSAMMEN_4 = ['Für n setzt du die Figurnummer ein.', 'Dann rechnest du zuerst ⋅ und danach +.']
 /** Schritt 4: Zahlen einsetzen (nur mittel und schwer) */
 export function einsetzenSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schritt {
   const titel = ['Von n zur Zahl', 'Einsetzen und prüfen', 'Weit entfernte Figuren', 'Rückwärts: Welche Figur?', 'Wer hat richtig eingesetzt?']
   return {
     id: 'schritt-4', lernziel: 'tv-2-4', titel: 'Zahlen einsetzen', zusammenfassung: ZUSAMMEN_4,
-    stationen: ([1, 2, 3, 4, 5] as const).map((n) => ({ id: `e${n}`, titel: titel[n - 1], lernziel: 'tv-2-4', regel: einsetzenStation(n, kind, seeds[`e${n}`] ?? 1, niveau) })),
+    stationen: ([1, 2, 3, 4, 5] as const).map((n) => ({ id: `e${n}`, titel: titel[n - 1], lernziel: 'tv-2-4', regel: mitErsatz(einsetzenStation(n, kind, seeds[`e${n}`] ?? 1, niveau), (sm) => einsetzenStation(n, kind, sm, niveau), seeds[`e${n}`] ?? 1) })),
   }
 }
 
@@ -2698,7 +2718,7 @@ export function termSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schri
   const titel = ['Die Rechnung für eine Figur', 'Dieselbe Rechnung, andere Figuren', 'Der Buchstabe n', 'Term prüfen', 'Wer hat den richtigen Term?', 'Dein eigener Term']
   return {
     id: 'schritt-3', lernziel: 'tv-3-2', titel: 'Die Regel als Term schreiben', zusammenfassung: ZUSAMMEN_3,
-    stationen: ([1, 2, 3, 4, 5, 6] as const).map((n) => ({ id: `d${n}`, titel: titel[n - 1], lernziel: 'tv-3-2', regel: termStation(n, kind, seeds[`d${n}`] ?? 1, niveau) })),
+    stationen: ([1, 2, 3, 4, 5, 6] as const).map((n) => ({ id: `d${n}`, titel: titel[n - 1], lernziel: 'tv-3-2', regel: mitErsatz(termStation(n, kind, seeds[`d${n}`] ?? 1, niveau), (sm) => termStation(n, kind, sm, niveau), seeds[`d${n}`] ?? 1) })),
   }
 }
 
@@ -2715,6 +2735,6 @@ export function regelSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schr
   return {
     id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel beschreiben',
     zusammenfassung: ['Die Regel sagt, wie viel von Figur zu Figur dazukommt.', 'Das Startstück bleibt in jeder Figur gleich.'],
-    stationen: ([1, 2, 3, 4, 5, 6, 7, 8] as const).map((n) => ({ id: `c${n}`, titel: titel[n - 1], lernziel: 'tv-1-2', regel: regelStation(n, kind, seeds[`c${n}`] ?? 1, niveau) })),
+    stationen: ([1, 2, 3, 4, 5, 6, 7, 8] as const).map((n) => ({ id: `c${n}`, titel: titel[n - 1], lernziel: 'tv-1-2', regel: mitErsatz(regelStation(n, kind, seeds[`c${n}`] ?? 1, niveau), (sm) => regelStation(n, kind, sm, niveau), seeds[`c${n}`] ?? 1) })),
   }
 }

@@ -19,6 +19,20 @@ const n = props.daten.aufgaben.length
 const rede = ref(z('rede', 1))
 const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, rede)
 const hinweiseBenutzt = ref(z('hinweiseBenutzt', 0))
+/** Übungsvorschlag nach einer gezeigten Lösung: höchstens 2 Übungen pro Station */
+const uebAnzahl = ref(z('uebAnzahl', 0))
+const angebot = ref(false)
+const ueben = ref<Regel | null>(null)
+const uebenRef = ref<{ richtigEinsetzen: () => void } | null>(null)
+const kannUeben = (i: number) => !!props.daten.ersatz && uebAnzahl.value < 2 && !props.daten.aufgaben[i]?.frei
+function uebenStarten() {
+  const r = props.daten.ersatz?.(aNr.value, uebAnzahl.value)
+  angebot.value = false
+  if (!r) { weiter(0); return }
+  uebAnzahl.value += 1
+  ueben.value = r
+}
+function uebenFertig() { ueben.value = null; weiter(0) }
 const aNr = ref(z('aNr', 0))
 const ausgang = ref<('offen' | 'richtig' | 'loesung')[]>(z('ausgang', props.daten.aufgaben.map(() => 'offen' as const)))
 const werte = ref<string[][]>(z('werte', props.daten.aufgaben.map((a) => a.luecken.map((l, j) => (a.vorgabe?.includes(j) ? l.richtig : '')))))
@@ -120,7 +134,7 @@ function pruefen() {
   versuch.value += 1
   wackeln.value = false
   requestAnimationFrame(() => { wackeln.value = true; zeiten.push(window.setTimeout(() => { wackeln.value = false }, 500)) })
-  if (versuch.value >= 2) { if (a.antippen) getippt.value[aNr.value] = [...a.antippen.richtig]; werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; weiter(1600); return }
+  if (versuch.value >= 2) { if (a.antippen) getippt.value[aNr.value] = [...a.antippen.richtig]; werte.value[aNr.value] = a.luecken.map((l) => l.richtig); ausgang.value[aNr.value] = 'loesung'; if (kannUeben(aNr.value)) angebot.value = true; else weiter(1600); return }
   tipp.value = a.tipp
 }
 function weiter(ms: number) {
@@ -140,10 +154,11 @@ if (props.start) {
   if (aNr.value < n && ausgang.value[aNr.value] !== 'offen') { aNr.value += 1; versuch.value = 0; tipp.value = ''; hinweisNr.value = startHinweise(aNr.value) }
   if (aNr.value >= n) { fertigGemeldet.value = true; nextTick(() => emit('fertig', alleRichtig(), hinweiseBenutzt.value)) }
 }
-standMelden(() => ({ getippt: getippt.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
+standMelden(() => ({ getippt: getippt.value, rede: rede.value, einstieg: einstieg.value, hinweiseBenutzt: hinweiseBenutzt.value, uebAnzahl: uebAnzahl.value, aNr: aNr.value, ausgang: ausgang.value, werte: werte.value, versuch: versuch.value, tipp: tipp.value, hinweisNr: hinweisNr.value, freiText: freiText.value, freiPhase: freiPhase.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: trägt die richtige Antwort ein (Prüfen drückt sie selbst) */
 function richtigEinsetzen() {
+  if (ueben.value) { uebenRef.value?.richtigEinsetzen(); return }
   if (rede.value < 2) { rede.value = 2; return }
   if (fertig.value) return
   if (aktuell.value.frei) { freiText.value[aNr.value] = aktuell.value.frei.muster; freiPhase.value[aNr.value] = 'vergleich'; return }
@@ -242,7 +257,11 @@ const dropdownIndex = (i: number, j: number) => {
 </script>
 
 <template>
-  <div class="st rg">
+  <div v-if="ueben" class="st rg rg__ueben">
+    <p class="st-auftrag st-auftrag--karte">Übung mit neuen Zahlen</p>
+    <RegelStation ref="uebenRef" :daten="ueben" @fertig="uebenFertig" />
+  </div>
+  <div v-else class="st rg">
     <div v-if="!daten.vorfuehrung || rede < 2" class="st-rede" aria-live="polite">
       <template v-if="daten.vorfuehrung"><p v-for="(t, k) in daten.vorfuehrung.saetze" v-show="k <= einstieg" :key="k">{{ t }}</p></template>
       <template v-else-if="daten.einstieg"><p v-for="(t, k) in einstiegTexte" :key="k" :class="{ 'st-spaeter': rede < 2 && k > einstieg }">{{ t }}</p></template>
@@ -359,6 +378,13 @@ const dropdownIndex = (i: number, j: number) => {
         <p v-if="i === aNr && hinweisNr > 0 && ausgang[i] === 'offen' && !fertig" class="st-meldung st-meldung--hinweis">{{ a.hinweise.slice(0, hinweisNr).join(' ') }}</p>
         <p v-if="i === aNr && tipp && !fertig" :key="tipp + versuch" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
         <p v-if="i === aNr && ausgang[i] === 'loesung' && loesungMeldung(a)" class="st-meldung st-meldung--tipp">{{ loesungMeldung(a) }}</p>
+        <template v-if="i === aNr && angebot && !fertig">
+          <p class="st-meldung st-meldung--hinweis">Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?</p>
+          <div class="st-knoepfe">
+            <button type="button" class="st-knopf rg__ueben-ja" @click="uebenStarten">Ja, üben</button>
+            <button type="button" class="st-knopf st-knopf--zweit rg__ueben-nein" @click="angebot = false; weiter(0)">Nein, weiter</button>
+          </div>
+        </template>
       </section>
       <p v-if="fertig" class="st-meldung st-meldung--lob">{{ daten.lob }}</p>
     </template>

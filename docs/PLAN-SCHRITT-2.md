@@ -50,3 +50,9 @@ Test mit 30 Kindern (stark, mittel, schwach): der Überspringen-Vorschlag kommt 
 - Fertig: Überspringen-Knopf (nach zwei sicheren Aufgaben) in allen Regel-Stationen von Schritt 2 ausser c8.
 - Fertig (c1, c2): Plättchen antippen (c1, ab mittel), Theoriefragen (c1 leicht und schwer, c2 alle). Anzahl c1: 3/4/5, c2: 3/5/5.
 - Offen: Zusatzaufgaben mitten in der Station, mehr Aufgabentypen und -anzahlen pro Station, Lehrperson-Übersicht, 30-Kinder-Test.
+
+## Baustand: Übungsvorschlag (gebaut)
+- Sieht ein Kind bei einer Aufgabe die Lösung (2. Fehler), fragt der Computer: «Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?» mit «Ja, üben» / «Nein, weiter».
+- «Ja»: eine kleine Übung mit neuen Zahlen und eigenem Bild (dieselbe Aufgabe aus einer neu gewürfelten Station, `Regel.ersatz` in `src/api/lernenL1.ts`, Helfer `mitErsatz`). Höchstens 2 Übungen pro Station. Das Niveau bleibt unverändert, nichts wird übersprungen.
+- Gilt für alle Stationen mit `RegelStation` (c1–c8, d1–d6, e1–e5). Die Stationen von Schritt 1 (b1–b9) haben den Vorschlag noch nicht.
+- Test: `src/api/lernenUebung.test.ts`.
