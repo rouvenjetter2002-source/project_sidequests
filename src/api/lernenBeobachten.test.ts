@@ -82,7 +82,9 @@ describe('Station 2 «Die nächste Figur bauen»', () => {
       for (let k = 0; k < 150; k++) {
         const b = station2Bauen(`kind${k % 6}`, 1 + k * 7, niveau)
         const plaetze = (n: number) => hoelzchenPlaetze(b.form, n).filter((p) => p.fig <= n).length
-        expect(b.fragen[0].richtig).toBe(plaetze(b.n))
+        /* Erste Frage: alle Hölzchen der gelegten Figur oder nur die neuen (Unterschied zur vorigen Figur) */
+        const nurNeue = b.fragen[0].text.startsWith('Vergleiche mit Figur')
+        expect(b.fragen[0].richtig).toBe(nurNeue ? plaetze(b.n) - plaetze(b.n - 1) : plaetze(b.n))
         expect(Math.max(...b.zeige)).toBeLessThan(b.n)
         expect(b.n).toBeLessThanOrEqual(7)
         expect(b.fragen).toHaveLength(niveau === 'leicht' ? 1 : 2)

@@ -577,10 +577,19 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
   const z = hoelzchenZuwachs(form)
   const anz = (n: number) => hoelzchenAnzahl(form, n)
   const legenTipp = 'Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.'
-  const n = niveau === 'leicht' ? r.int(4, 6) : r.int(6, 7)
+  const n = niveau === 'leicht' ? r.int(4, 7) : r.int(6, 7)
   const zeige = niveau === 'leicht' ? Array.from({ length: n - 1 }, (_, i) => i + 1) : niveau === 'mittel' ? [1, 2, 3, 4] : [1, 2, 3]
   const zaehlTipp = 'Zähle alle Hölzchen deiner Figur noch einmal, auch die der kleineren Figuren.'
-  const q1 = {
+  /* Die erste Frage kommt in zwei Fassungen: alle Hölzchen zählen oder nur die neuen (so sind die Aufgaben der Kinder verschieden) */
+  const nurNeue = r.int(0, 1) === 1
+  const q1 = nurNeue ? {
+    text: `Vergleiche mit Figur ${n - 1}. Wie viele Hölzchen kommen bei Figur ${n} neu dazu?`, etikett: 'Hölzchen:', richtig: z,
+    fehler: [
+      { antwort: String(anz(n)), text: 'Das sind alle Hölzchen der Figur. Gefragt sind nur die neuen.' },
+      { antwort: String(anz(n - 1)), text: `Das sind die Hölzchen von Figur ${n - 1}. Sie lagen schon da.` },
+    ],
+    tipp: `Welche Hölzchen liegen bei Figur ${n} und noch nicht bei Figur ${n - 1}?`, hinweise: ['Lege die beiden Figuren in Gedanken übereinander. Was bleibt übrig?'],
+  } : {
     text: 'Zähle deine Hölzchen. Wie viele Hölzchen hat die Figur, die du gelegt hast?', etikett: 'Hölzchen:', richtig: anz(n),
     fehler: [
       { antwort: String(anz(n - 1)), text: `Das sind die Hölzchen von Figur ${n - 1}. Du hast Figur ${n} gelegt.` },
@@ -980,7 +989,7 @@ export function station7Rueckwaerts(kind: string, samen: number, niveau: 'leicht
 /* ---------- Station 8: Eigene Reihe (selbst legen, rechnen, in eigenen Worten begründen) ---------- */
 export function station8Eigene(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): EigeneReihe {
   const r = zufall(hash(`${kind}|eigene-${niveau}|${samen}`))
-  const [sLo, sHi, kLo, kHi, mLo, mHi] = niveau === 'leicht' ? [1, 3, 2, 5, 6, 7] : niveau === 'mittel' ? [1, 4, 3, 6, 7, 9] : [2, 6, 4, 7, 8, 11]
+  const [sLo, sHi, kLo, kHi, mLo, mHi] = niveau === 'leicht' ? [1, 4, 2, 5, 6, 8] : niveau === 'mittel' ? [1, 4, 3, 6, 7, 9] : [2, 6, 4, 7, 8, 11]
   const s = r.int(sLo, sHi)
   const k = r.int(kLo, kHi)
   const m = r.int(mLo, mHi)
@@ -1204,6 +1213,48 @@ export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?:
 /** Lektion 1 in jedem Niveau: Bisher gibt es nur Schritt 1 mit den neuen Stationen. Alles andere kommt Schritt für Schritt dazu. */
 export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _platz?: number, _klasse?: string, seeds: Seeds = {}): Schritt[] {
   return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds), ...(niveau === 'leicht' ? [] : [einsetzenSchritt(kind, niveau, seeds)])]
+}
+
+/** Jedes Kind andere Zahlen: Wer in einer Klasse einen «platz» hat (0, 1, 2 …), bekommt in jeder Station eine andere Aufgabe als alle anderen Kinder der Klasse.
+    Für jede Station gibt es eine Liste von Zahlen («samen»), die lauter verschiedene Aufgaben ergeben; der Platz wählt daraus. */
+const PLATZ_CACHE = new Map<string, Record<string, number[]>>()
+export const PLATZ_MAX = 36
+export function klassenKind(klasse: string): string { return `klasse-${klasse}` }
+export function platzSamen(niveau: NiveauL1, klasse: string): Record<string, number[]> {
+  const ck = `${niveau}|${klasse}`
+  const da = PLATZ_CACHE.get(ck)
+  if (da) return da
+  const start = hash(`platz|${klasse}|${niveau}`) % 100000
+  const kind = klassenKind(klasse)
+  const liste: Record<string, number[]> = {}
+  const gesehen: Record<string, Set<string>> = {}
+  const stationIds = lektion1Niveau(niveau, kind).flatMap((sch) => sch.stationen.map((st) => st.id))
+  for (let i = 0; i < 400; i++) {
+    const samen = start + i + 1
+    const ids: Seeds = Object.fromEntries(stationIds.map((id) => [id, samen]))
+    const l = lektion1Niveau(niveau, kind, 1, undefined, undefined, ids)
+    let alleVoll = true
+    for (const sch of l) for (const st of sch.stationen) {
+      const g = (gesehen[st.id] ??= new Set())
+      const li = (liste[st.id] ??= [])
+      if (li.length >= PLATZ_MAX) continue
+      alleVoll = false
+      const schluessel = JSON.stringify({ ...st, erklaerung: undefined })
+      if (g.has(schluessel)) continue
+      g.add(schluessel)
+      li.push(samen)
+    }
+    if (alleVoll && i > 0) break
+  }
+  PLATZ_CACHE.set(ck, liste)
+  return liste
+}
+/** Die Zahlen für ein Kind: pro Station der «samen» seines Platzes */
+export function seedsFuerPlatz(niveau: NiveauL1, klasse: string, platz: number): Seeds {
+  const t = platzSamen(niveau, klasse)
+  const out: Seeds = {}
+  for (const [id, li] of Object.entries(t)) out[id] = li[platz % li.length]
+  return out
 }
 
 /* ===================== Schritt 2: Die Regel beschreiben (Stationen c1 bis c4) ===================== */
@@ -1627,10 +1678,12 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
         hinweise: ['Ziehe den Zuwachs von der Zahl bei Figur 1 ab.'],
       })
     } else {
-      const p = r.int(3, 5)
+      const p = r.int(3, 6)
+      /* Die beiden Figuren stehen mal in der einen, mal in der anderen Reihenfolge */
+      const umgekehrt = r.int(0, 1) === 1
       aufgaben.push({
-        teile: [`Figur ${p} hat `, ` ${E}. Figur ${p - 1} hat `, ` ${E}.`],
-        luecken: [{ art: 'zahl', richtig: String(d.A(p)) }, { art: 'zahl', richtig: String(d.A(p - 1)) }],
+        teile: umgekehrt ? [`Figur ${p - 1} hat `, ` ${E}. Figur ${p} hat `, ` ${E}.`] : [`Figur ${p} hat `, ` ${E}. Figur ${p - 1} hat `, ` ${E}.`],
+        luecken: umgekehrt ? [{ art: 'zahl', richtig: String(d.A(p - 1)) }, { art: 'zahl', richtig: String(d.A(p)) }] : [{ art: 'zahl', richtig: String(d.A(p)) }, { art: 'zahl', richtig: String(d.A(p - 1)) }],
         tipp: 'Von Zahl zu Zahl kommt immer gleich viel dazu. Lies die Zahlen aus der Reihe ab.',
         hinweise: [`Schaue in die Reihe: Welche Zahl steht bei Figur ${p}?`],
       })

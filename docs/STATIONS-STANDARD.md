@@ -67,3 +67,7 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 ## Antippen und Legen: immer auch Drüberwischen
 - Überall, wo ein Kind Plättchen oder Hölzchen antippt oder legt, geht auch **drüberfahren** (Maus gedrückt halten oder Finger ziehen). Das erste Teil bestimmt: war es leer, werden alle berührten angewählt; war es schon gewählt, werden alle berührten abgewählt. Einzeln antippen geht weiterhin.
 - Fertig eingebaut in `PlaettchenFigur.vue` (Antippen), `HoelzchenFigur.vue` (Antippen) und `HoelzchenRaster.vue` (Legen). Neue Antipp- oder Lege-Bilder benutzen diese Bausteine, nie eigene Klick-Knöpfe pro Teil.
+
+## Jedes Kind andere Zahlen (Klasse mit Plätzen)
+- Kinder mit einem Platz in der Klasse bekommen die Aufgaben über `seedsFuerPlatz` (`src/api/lernenL1.ts`): in jeder Station eine andere Aufgabe als alle anderen Kinder der Klasse (bis 36 Kinder sicher).
+- Dafür braucht jede Station mindestens 36 verschiedene Aufgaben. Der Test `src/api/lernenDreissigKinder.test.ts` prüft das für 30 Kinder, alle Schritte und alle Niveaus. Neue Stationen kommen dort automatisch dazu.
