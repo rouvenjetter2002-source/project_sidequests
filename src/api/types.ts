@@ -1626,6 +1626,10 @@ export interface LektionLauf {
   stationStand?: Record<string, { samen: number; zustand: Record<string, unknown> }>
   /** Station → alle Teile beim ersten Mal richtig (für die Anzeige beim erneuten Öffnen einer fertigen Station) */
   stationOk?: Record<string, boolean>
+  /** Station → die Station war einmal schwierig (Lösung gesehen oder nicht alles richtig). Bleibt auch nach dem Üben stehen (für die Lehrperson). */
+  stationSchwer?: Record<string, boolean>
+  /** Station → wie oft das Kind mit neuen Zahlen geübt hat */
+  stationUebungen?: Record<string, number>
   /** Wie viel schon gelöst ist (0 bis 100) */
   prozent: number
   erledigt: boolean

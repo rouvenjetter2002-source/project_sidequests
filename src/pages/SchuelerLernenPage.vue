@@ -185,13 +185,25 @@ async function erklaerungFertig() {
 async function teileFertig(ok: boolean, hinweise: number) {
   neuBegonnen.value = null
   ergebnis.value = { ok, hinweise }
-  if (lauf.value) lauf.value.stationOk = { ...(lauf.value.stationOk ?? {}), [station.value.id]: ok }
+  if (lauf.value) {
+    lauf.value.stationOk = { ...(lauf.value.stationOk ?? {}), [station.value.id]: ok }
+    /* Für die Lehrperson: «war schwierig» bleibt stehen, auch wenn es nach dem Üben klappt */
+    if (!ok) lauf.value.stationSchwer = { ...(lauf.value.stationSchwer ?? {}), [station.value.id]: true }
+  }
   const schonFertig = stationFertig(station.value)
   await stationAbgeschlossen()
   if (schonFertig) await speichern({})
 }
 /** Nur die aktuelle Station wird neu gewürfelt und von vorn gemacht */
+/** Das Kind übt mit neuen Zahlen (am Ende der Station oder mitten in der Station) */
+function uebungGezaehlt() {
+  if (!lauf.value) return
+  const id = station.value.id
+  lauf.value.stationUebungen = { ...(lauf.value.stationUebungen ?? {}), [id]: (lauf.value.stationUebungen?.[id] ?? 0) + 1 }
+  void speichern({})
+}
 function neueAufgabe() {
+  uebungGezaehlt()
   loescheStand(station.value.id)
   seeds.value = { ...seeds.value, [station.value.id]: wuerfel() }
   ergebnis.value = null
@@ -356,7 +368,7 @@ const stufeText = { gut: 'Gut', fast: 'Fast', noch: 'Noch üben' } as const
           <RueckwaertsStation v-else-if="station.rueckwaerts" ref="aufgabeRef" :daten="station.rueckwaerts" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <EigeneReiheStation v-else-if="station.eigene" ref="aufgabeRef" :daten="station.eigene" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <AbschlussStation v-else-if="station.abschluss" ref="aufgabeRef" :daten="station.abschluss" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
-          <RegelStation v-else-if="station.regel" ref="aufgabeRef" :daten="station.regel" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <RegelStation v-else-if="station.regel" ref="aufgabeRef" :daten="station.regel" :start="lauf?.stationStand?.[station.id]?.zustand" @ueben="uebungGezaehlt" @fertig="teileFertig" @stand="standMerken" />
           <AbschlussLeichtStation v-else-if="station.abschlussLeicht" ref="aufgabeRef" :daten="station.abschlussLeicht" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="rueck" class="lek__rueck" :class="rueck.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">

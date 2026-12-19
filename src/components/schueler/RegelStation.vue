@@ -12,7 +12,7 @@ import StationFortschritt from './StationFortschritt.vue'
 import { useEinstieg } from './einstieg'
 
 const props = defineProps<{ daten: Regel; start?: StandDaten }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten]; ueben: [] }>()
 const z = <T,>(n: string, v: T) => standLesen(props.start, n, v)
 
 const n = props.daten.aufgaben.length
@@ -30,6 +30,7 @@ function uebenStarten() {
   angebot.value = false
   if (!r) { weiter(0); return }
   uebAnzahl.value += 1
+  emit('ueben')
   ueben.value = r
 }
 function uebenFertig() { ueben.value = null; weiter(0) }

@@ -4,6 +4,7 @@
   Bei vielen Lektionen scrollt man seitwärts; Namen und Spaltenköpfe bleiben stehen.
 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import HubStationenUebersicht from './HubStationenUebersicht.vue'
 import { useRouter } from 'vue-router'
 import AppSelect from '../ui/AppSelect.vue'
 import AppLeer from '../ui/AppLeer.vue'
@@ -410,6 +411,8 @@ function tippWeg() {
         <li><span class="legende__zeichen legende__zeichen--stern" aria-hidden="true">★</span>gerade aufgestiegen (Anzahl Sterne)</li>
       </ul>
     </template>
+
+    <HubStationenUebersicht v-if="!laedt && !fehler" :kinder="kinder" :lernen="lernen" />
 
     <Teleport to="body">
       <div v-if="tipp" class="tipp" role="tooltip" :style="{ left: `${tipp.x}px`, top: `${tipp.y}px` }">{{ tipp.text }}</div>

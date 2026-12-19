@@ -16,6 +16,13 @@ export interface GrundlageZahlen {
   fertig: boolean
 }
 
+/** Eine Station für die Lehrperson: fertig, war schwierig, wie oft geübt */
+export interface StationStand {
+  fertig: boolean
+  schwer: boolean
+  ueben: number
+}
+
 export interface LernenZeile {
   schuelerId: string
   lektion: string
@@ -30,6 +37,8 @@ export interface LernenZeile {
   grundlagen: Record<string, GrundlageZahlen>
   /** Lernkontrolle: richtig und gesamt pro Lernziel (letzter Durchgang) */
   kontrolleZahlen: Record<string, CheckInErgebnis>
+  /** Stand jeder begonnenen Station der Lektion (Nummer wie «c1») */
+  stationen?: Record<string, StationStand>
 }
 
 /** Die Angaben, die für die Lehrperson gespeichert werden */
@@ -44,7 +53,23 @@ export function lektionZusammenfassung(l: LektionLauf) {
     p_erledigt: !!l.erledigt,
     p_grundlagen: grundlagenStand(l),
     p_kontrolle_zahlen: l.kontrolleZahlen ?? {},
+    p_stationen: stationenStand(l),
   }
+}
+
+/** Stand der Stationen: nur Stationen, die fertig oder schon geübt sind */
+export function stationenStand(l: LektionLauf): Record<string, StationStand> {
+  const aus: Record<string, StationStand> = {}
+  const ids = new Set([...Object.keys(l.stationOk ?? {}), ...Object.keys(l.stationUebungen ?? {}), ...Object.keys(l.stationSchwer ?? {})])
+  for (const id of ids) {
+    if (!/^[a-z0-9_-]{1,40}$/.test(id) || Object.keys(aus).length >= 60) continue
+    aus[id] = {
+      fertig: l.stationOk?.[id] !== undefined,
+      schwer: !!l.stationSchwer?.[id] || l.stationOk?.[id] === false,
+      ueben: Math.max(0, Math.min(50, Math.round(l.stationUebungen?.[id] ?? 0))),
+    }
+  }
+  return aus
 }
 
 /** Stand jeder Grundlage dieser Lektion und dieses Niveaus (nur begonnene): bei welchem Schritt, wie viele Schritte, fertig? */
@@ -84,6 +109,7 @@ export async function hubLektionenStandLaden(klasseId: string): Promise<LernenZe
       aktualisiert: string
       grundlagen?: Record<string, GrundlageZahlen> | null
       kontrolle_zahlen?: Record<string, CheckInErgebnis> | null
+      stationen?: Record<string, StationStand> | null
     }[]
   ).map((z) => ({
     schuelerId: z.schueler_id,
@@ -94,6 +120,7 @@ export async function hubLektionenStandLaden(klasseId: string): Promise<LernenZe
     kontrolleErgebnis: z.kontrolle_ergebnis,
     grundlagen: z.grundlagen ?? {},
     kontrolleZahlen: z.kontrolle_zahlen ?? {},
+    stationen: z.stationen ?? {},
     prozent: z.prozent,
     erledigt: z.erledigt,
     aktualisiert: z.aktualisiert,
