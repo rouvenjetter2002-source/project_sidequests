@@ -320,7 +320,7 @@ const auswSatz = computed(() => {
   const n = schritte.value.filter((s) => sitzt(s.lernziel)).length
   if (n === gesamt) return 'Das kannst du alles. Gut gemacht!'
   if (n === 0) return 'Das üben wir noch einmal. Tippe auf eine Zeile, dann siehst du, was falsch war.'
-  return `${n === 1 ? 'Eines' : WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Dingen kannst du schon.`
+  return `${n === 1 ? 'Eines' : WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Lernzielen hast du schon erreicht.`
 })
 const auswAntworten = (lernziel: string): KontrolleAntwort[] => lauf.value?.kontrolleVerlauf?.[lernziel] ?? []
 /** Aufgeklappt sind zuerst die Lernziele, die noch nicht sitzen; ein Tipp klappt jedes Lernziel um */
