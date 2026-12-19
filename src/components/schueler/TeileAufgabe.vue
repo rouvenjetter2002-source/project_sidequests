@@ -11,7 +11,7 @@ import PlaettchenFigur from './PlaettchenFigur.vue'
 import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
-const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[]]
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[], fehler: { frage: string; gegeben: string; richtig: string }[]]
   stand: [stand: TeileStand] }>()
 const hinweiseGesamt = ref(0)
 const zweiterVersuch = ref(false)
@@ -120,7 +120,7 @@ function weiterZumNaechsten() {
   wahl.value = -1
   fehler.value = 0
   tipp.value = ''
-  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'))
+  if (nr.value >= props.teile.teile.length) emit('fertig', ausgang.value.every((a) => a === 'richtig'), hinweiseGesamt.value, zweiterVersuch.value, ausgang.value.filter((a) => a === 'richtig').length, ausgang.value.length, ausgang.value.map((a) => a === 'richtig'), props.teile.teile.flatMap((t, i) => (ausgang.value[i] === 'richtig' ? [] : [{ frage: t.frage, gegeben: gegeben.value[i], richtig: anzeigeRichtig(i) }])))
   else {
     emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
     nextTick(() => feld.value?.focus())

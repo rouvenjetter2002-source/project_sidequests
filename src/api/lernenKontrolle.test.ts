@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AufgabeTeil } from './types'
 import { klassenKind, lektion1Niveau } from './lernenL1'
-import { kontrolleNiveau, type KontrollNiveau } from './lernenKontrolle'
+import { ICH_KANN, kontrolleNiveau, type KontrollNiveau } from './lernenKontrolle'
 import { termStimmt } from './termEingabe'
 
 const NIVEAUS: KontrollNiveau[] = ['leicht', 'mittel', 'schwer']
@@ -21,7 +21,7 @@ function ableiten(teile: AufgabeTeil[]): { s: number; k: number } {
     if (m) { const k = Number(m[2]) - Number(m[1]); return { s: Number(m[1]) - k, k } }
     m = /Startstück mit (\d+) Plättchen\. Bei jeder neuen Figur kommen (\d+)/.exec(f)
     if (m) return { s: Number(m[1]), k: Number(m[2]) }
-    m = /Reihe ([\d, ]+)\?/.exec(f)
+    m = /Reihe ([\d, ]+), …\?/.exec(f)
     if (m) { const v = m[1].split(',').map(Number); const k = v[1] - v[0]; return { s: v[0] - k, k } }
     m = /Figur 1 bis Figur 5: ([^.]+)\./.exec(f)
     if (m) { const v = m[1].split(',').map((x) => x.trim()); const z = v.filter((x) => x !== '▢').map(Number); const k = (z[z.length - 1] - z[0]) / (v.lastIndexOf(z[z.length - 1] + '') - v.indexOf(String(z[0]))); return { s: z[0] - k, k } }
@@ -72,7 +72,7 @@ function pruefeTeil(t: AufgabeTeil, s: number, k: number) {
     } else if (/Welcher Term gehört/.test(f)) {
       expect(richtig).toBe(`${k}n+${s}`)
       expect((t.antworten ?? []).filter((a) => [1, 2, 3].every((n) => rechne(a.replace(/(\d+)n/g, '$1*n').replace(/n/g, String(n))) === H(n)))).toEqual([richtig])
-    } else if (/Welche Regel passt zu dieser Reihe/.test(f)) {
+    } else if (/Welche Regel passt zur Reihe/.test(f)) {
       expect(richtig).toBe(`Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${k}.`)
     } else if (/Wer hat recht/.test(f)) {
       const [l, b] = [/Lena schreibt den Term «([^»]+)»/.exec(f)![1], /Ben schreibt den Term «([^»]+)»/.exec(f)![1]]
@@ -91,6 +91,15 @@ describe('Lernkontrolle «Muster und Terme»', () => {
         const ziele = lektion1Niveau(niveau, 'kind-1').map((s) => s.lernziel)
         expect([...new Set(a.map((x) => x.lernziel))]).toEqual(ziele)
         for (const z of ziele) expect(a.filter((x) => x.lernziel === z).length).toBe(niveau === 'leicht' ? 1 : 2)
+      })
+      it('jede Aufgabe verweist auf eine Station desselben Lernziels, und jedes Lernziel hat einen Ich-kann-Satz', () => {
+        const schritte = lektion1Niveau(niveau, 'kind-1')
+        for (const a of alleTeile(niveau, 'kind-1')) {
+          const schritt = schritte.find((x) => x.lernziel === a.lernziel)!
+          expect(schritt.stationen.map((st) => st.id), `${a.id} → ${a.station}`).toContain(a.station)
+          expect(ICH_KANN[a.lernziel]).toBeTruthy()
+          expect(ICH_KANN[a.lernziel]).toMatch(/^Ich kann /)
+        }
       })
       it('Lösungen stimmen (neu nachgerechnet) für viele Kinder und Durchgänge', () => {
         for (let i = 0; i < 80; i++) {

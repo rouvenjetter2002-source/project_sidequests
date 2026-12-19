@@ -441,6 +441,8 @@ export interface KontrollAufgabe {
   titel: string
   intro?: string
   teile: AufgabeTeil[]
+  /** Station, die zu dieser Aufgabe passt («Das nochmal üben» in der Auswertung) */
+  station?: string
 }
 
 /* ===================== Vorschau: Station 1 «Genau hinschauen» (Entwurf Schritt 1) ===================== */

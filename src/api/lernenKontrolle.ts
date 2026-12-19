@@ -7,6 +7,14 @@ import type { AufgabeTeil } from './types'
 import type { KontrollAufgabe } from './lernenL1'
 import { hash, zufall } from './plaettchen'
 
+/** Was das Kind nach dem Lernziel kann (Auswertung) */
+export const ICH_KANN: Record<string, string> = {
+  'tv-1-1': 'Ich kann eine Reihe weiterbauen und zählen, wie viele es sind.',
+  'tv-1-2': 'Ich kann die Regel einer Reihe beschreiben, auch rückwärts.',
+  'tv-3-2': 'Ich kann zu einer Reihe den Term aufstellen.',
+  'tv-2-4': 'Ich kann Zahlen in einen Term einsetzen.',
+}
+
 export type KontrollNiveau = 'leicht' | 'mittel' | 'schwer'
 
 /** Zahlenbereiche: Startstück s, Zuwachs k, grosse Figurnummer, Figurnummer für die Aufgabe B */
@@ -94,7 +102,7 @@ function regel(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTe
   const ra = zufall(hash(`${o.kind}|${o.platz}|ra|${pa.s}|${pa.k}|${o.samen}`))
   const { s, k } = pa
   const v = [1, 2, 3, 4, 5].map((n) => H(s, k, n))
-  const luecke = ra.int(2, 4)
+  const luecke = ra.int(3, 4)
   const zeile = v.map((x, i) => (i === luecke ? '▢' : String(x))).join(', ')
   const fehlt = zahlTeil(`Das sind die Plättchen von Figur 1 bis Figur 5: ${zeile}. Welche Zahl fehlt?`, v[luecke], 'Fehlende Zahl:',
     ['Wie gross ist der Sprung von Zahl zu Zahl?', 'Von Figur zu Figur kommt immer gleich viel dazu.', 'Rechne von der Zahl vor der Lücke einen Sprung weiter.'])
@@ -104,7 +112,7 @@ function regel(niveau: KontrollNiveau, o: Opt): { a: AufgabeTeil[]; b: AufgabeTe
     `Das Startstück hat ${s + k} Plättchen. Der Zuwachs ist ${k}.`,
     `Das Startstück hat ${s} Plättchen. Der Zuwachs ist ${s + k}.`,
   ]
-  const regelWahl = wahlTeil('Welche Regel passt zu dieser Reihe?', ra.mischen(alt), alt[0],
+  const regelWahl = wahlTeil(`Welche Regel passt zur Reihe ${v.slice(0, 3).join(', ')}, …?`, ra.mischen(alt), alt[0],
     ['Wie viel kommt von Figur zu Figur dazu?', 'Das Startstück ist der Teil, der in jeder Figur gleich bleibt.', 'Die erste Figur besteht aus dem Startstück und einer Gruppe.'])
   const zuwachs = zahlTeil('Wie viele Plättchen kommen von Figur zu Figur dazu?', k, 'Zuwachs:',
     ['Vergleiche zwei Figuren nacheinander.', 'Der Zuwachs ist der Unterschied zwischen zwei Figuren nacheinander.', 'Ziehe zwei Zahlen der Reihe voneinander ab, die nebeneinander stehen.'])
@@ -214,20 +222,20 @@ export function kontrolleNiveau(niveau: KontrollNiveau, kind: string, samen = 1,
   const r3 = term(niveau, o)
   if (niveau === 'leicht') {
     return [
-      { id: 'k1', lernziel: 'tv-1-1', titel: 'Weiterbauen und zählen', teile: [r1.a[0], r1.a[2], r1.b[0]] },
-      { id: 'k2', lernziel: 'tv-1-2', titel: 'Die Regel', teile: [r2.a[0], r2.a[2], r2.b[0]] },
-      { id: 'k3', lernziel: 'tv-3-2', titel: 'Der Term', teile: r3.a },
+      { id: 'k1', station: 'b3', lernziel: 'tv-1-1', titel: 'Weiterbauen und zählen', teile: [r1.a[0], r1.a[2], r1.b[0]] },
+      { id: 'k2', station: 'c2', lernziel: 'tv-1-2', titel: 'Die Regel', teile: [r2.a[0], r2.a[2], r2.b[0]] },
+      { id: 'k3', station: 'd3', lernziel: 'tv-3-2', titel: 'Der Term', teile: r3.a },
     ]
   }
   const r4 = einsetzen(niveau, o)
   return [
-    { id: 'k1', lernziel: 'tv-1-1', titel: 'Weiterbauen und zählen', teile: r1.a },
-    { id: 'k2', lernziel: 'tv-1-1', titel: 'Mias Rechnung', teile: r1.b },
-    { id: 'k3', lernziel: 'tv-1-2', titel: 'Die Regel', teile: r2.a },
-    { id: 'k4', lernziel: 'tv-1-2', titel: 'Rückwärts denken', teile: r2.b },
-    { id: 'k5', lernziel: 'tv-3-2', titel: 'Den Term schreiben', teile: r3.a },
-    { id: 'k6', lernziel: 'tv-3-2', titel: 'Wer hat den richtigen Term?', teile: r3.b },
-    { id: 'k7', lernziel: 'tv-2-4', titel: 'Zahlen einsetzen', teile: r4.a },
-    { id: 'k8', lernziel: 'tv-2-4', titel: 'Die richtige Rechnung', teile: r4.b },
+    { id: 'k1', station: 'b3', lernziel: 'tv-1-1', titel: 'Weiterbauen und zählen', teile: r1.a },
+    { id: 'k2', station: 'b6', lernziel: 'tv-1-1', titel: 'Mias Rechnung', teile: r1.b },
+    { id: 'k3', station: 'c2', lernziel: 'tv-1-2', titel: 'Die Regel', teile: r2.a },
+    { id: 'k4', station: 'c5', lernziel: 'tv-1-2', titel: 'Rückwärts denken', teile: r2.b },
+    { id: 'k5', station: 'd3', lernziel: 'tv-3-2', titel: 'Den Term schreiben', teile: r3.a },
+    { id: 'k6', station: 'd5', lernziel: 'tv-3-2', titel: 'Wer hat den richtigen Term?', teile: r3.b },
+    { id: 'k7', station: 'e2', lernziel: 'tv-2-4', titel: 'Zahlen einsetzen', teile: r4.a },
+    { id: 'k8', station: 'e5', lernziel: 'tv-2-4', titel: 'Die richtige Rechnung', teile: r4.b },
   ]
 }

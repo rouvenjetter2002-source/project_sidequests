@@ -1588,6 +1588,9 @@ export interface CheckInErgebnis {
 /** Zwischenstand einer Aufgabe mit mehreren Teilen: welcher Teil dran ist und wie die bisherigen ausgingen */
 export interface TeileStand { nr: number; ausgang: ('offen' | 'richtig' | 'loesung')[]; gegeben: string[] }
 
+/** Eine Frage der Lernkontrolle, die nicht richtig war (für die Auswertung) */
+export interface KontrolleFehler { frage: string; gegeben: string; richtig: string; station?: string }
+
 export interface LektionLauf {
   schuelerId: Id
   lektionId: Id
@@ -1624,9 +1627,11 @@ export interface LektionLauf {
   /** Lernkontrolle: eine neue Runde läuft gerade */
   kontrolleLaeuft?: boolean
   /** Lernkontrolle (neue Fassung): Zwischenstand, damit das Kind genau dort weitermacht (nächste Aufgabe, bisherige Ergebnisse, Stand der laufenden Aufgabe) */
-  kontrolleStand?: { nr: number; ergebnisse: { lernziel: string; ok: boolean; richtig: number; gesamt: number; punkte: boolean[] }[]; teile?: TeileStand }
+  kontrolleStand?: { nr: number; ergebnisse: { lernziel: string; ok: boolean; richtig: number; gesamt: number; punkte: boolean[]; fehler?: KontrolleFehler[] }[]; teile?: TeileStand }
   /** Lernkontrolle (neue Fassung): pro Lernziel, welche Antworten richtig waren (für die Auswertung) */
   kontrollePunkte?: Record<string, boolean[]>
+  /** Lernkontrolle (neue Fassung): pro Lernziel die Fragen, die nicht richtig waren */
+  kontrolleFehler?: Record<string, KontrolleFehler[]>
   /** Lernziele, die das Kind nach der Lernkontrolle nochmal geübt hat */
   kontrolleGeuebt?: string[]
   /** Stand der Lern-Stationen (Nummer der Station → Zufallszahl der Aufgabe und alles, was das Kind schon getan hat), damit es genau dort weitergeht */

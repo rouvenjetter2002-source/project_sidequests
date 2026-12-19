@@ -3,8 +3,8 @@
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
-import { kontrolleNiveau } from '../api/lernenKontrolle'
+import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleFehler, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
+import { ICH_KANN, kontrolleNiveau } from '../api/lernenKontrolle'
 import { klassenKind, lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -237,7 +237,7 @@ function zurueckStation() { gehZuStation(stationNr.value - 1) }
 const rueck = computed(() => ergebnis.value ?? (stationFertig(station.value) && neuBegonnen.value !== station.value.id ? { ok: lauf.value?.stationOk?.[station.value.id] ?? true, hinweise: 0 } : null))
 
 /* ---------- Lernkontrolle ---------- */
-type KErgebnis = { lernziel: string; ok: boolean; richtig: number; gesamt: number; punkte: boolean[] }
+type KErgebnis = { lernziel: string; ok: boolean; richtig: number; gesamt: number; punkte: boolean[]; fehler?: KontrolleFehler[] }
 const kNr = ref(0)
 const kErgebnisse = ref<KErgebnis[]>([])
 const kFertigAufgabe = ref(false)
@@ -247,14 +247,14 @@ const kAufgabe = computed(() => kAufgaben.value[kNr.value])
 /** Spätere Fragen sind verdeckt (nur «Aufgabe 2» usw. als Kachel, wie in Schritt 1), bis sie dran sind. Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
 const kTeile = computed(() => ({ teile: kAufgabe.value.teile, naechsteFragenVerbergen: true }))
 /** Alles wird gespeichert: Wo das Kind steht, was es bisher richtig hatte und der Stand der offenen Aufgabe */
-const kSpeichern = (teile?: TeileStand, nr = kNr.value) => speichern({ kontrolleLaeuft: true, kontrolleStand: { nr, ergebnisse: kErgebnisse.value.map((e) => ({ ...e, punkte: [...e.punkte] })), ...(teile ? { teile } : {}) } })
+const kSpeichern = (teile?: TeileStand, nr = kNr.value) => speichern({ kontrolleLaeuft: true, kontrolleStand: { nr, ergebnisse: kErgebnisse.value.map((e) => ({ ...e, punkte: [...e.punkte], fehler: e.fehler ? [...e.fehler] : undefined })), ...(teile ? { teile } : {}) } })
 /** Kachel «Kannst du alles?»: läuft eine Kontrolle, geht es dort weiter; ist eine fertig, kommt die Auswertung; sonst beginnt eine neue */
 function kontrolleOeffnen() {
   const l = lauf.value
   if (!l) return
   if (l.kontrolleLaeuft && l.kontrolleStand) {
     kNr.value = l.kontrolleStand.nr
-    kErgebnisse.value = l.kontrolleStand.ergebnisse.map((e) => ({ ...e, punkte: [...e.punkte] }))
+    kErgebnisse.value = l.kontrolleStand.ergebnisse.map((e) => ({ ...e, punkte: [...e.punkte], fehler: e.fehler ? [...e.fehler] : undefined }))
     kStart.value = l.kontrolleStand.teile
     kFertigAufgabe.value = false
     key.value += 1
@@ -275,8 +275,8 @@ async function kontrolleStarten() {
   await kSpeichern()
 }
 function kTeileStand(stand: TeileStand) { void kSpeichern(stand) }
-async function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, richtig: number, gesamt: number, punkte: boolean[]) {
-  kErgebnisse.value.push({ lernziel: kAufgabe.value.lernziel, ok, richtig, gesamt, punkte })
+async function kTeileFertig(ok: boolean, _hinweise: number, _zweiter: boolean, richtig: number, gesamt: number, punkte: boolean[], fehler: { frage: string; gegeben: string; richtig: string }[]) {
+  kErgebnisse.value.push({ lernziel: kAufgabe.value.lernziel, ok, richtig, gesamt, punkte, fehler: fehler.map((f) => ({ ...f, station: kAufgabe.value.station })) })
   kFertigAufgabe.value = true
   /* Die nächste Aufgabe ist schon vorgemerkt: Wer jetzt aufhört, macht dort weiter */
   await kSpeichern(undefined, kNr.value + 1)
@@ -294,34 +294,44 @@ async function kAuswerten() {
   const erg: Record<string, 'gut' | 'fast' | 'noch'> = {}
   const zahlen: Record<string, { richtig: number; gesamt: number }> = {}
   const punkte: Record<string, boolean[]> = {}
+  const fehler: Record<string, KontrolleFehler[]> = {}
   for (const s of schritte.value) {
     const l = kErgebnisse.value.filter((e) => e.lernziel === s.lernziel)
     const richtig = l.reduce((a, e) => a + e.richtig, 0)
     const gesamt = l.reduce((a, e) => a + e.gesamt, 0)
     zahlen[s.lernziel] = { richtig, gesamt }
     punkte[s.lernziel] = l.flatMap((e) => e.punkte)
+    fehler[s.lernziel] = l.flatMap((e) => e.fehler ?? [])
     erg[s.lernziel] = gesamt > 0 && richtig === gesamt ? 'gut' : gesamt > 0 && richtig / gesamt >= 0.6 ? 'fast' : 'noch'
   }
-  await speichern({ kontrolleErgebnis: erg, kontrolleZahlen: zahlen, kontrollePunkte: punkte, kontrolleLaeuft: false, kontrolleStand: undefined })
+  await speichern({ kontrolleErgebnis: erg, kontrolleZahlen: zahlen, kontrollePunkte: punkte, kontrolleFehler: fehler, kontrolleLaeuft: false, kontrolleStand: undefined })
   ansicht.value = 'ergebnis'
 }
 async function nochmal() {
   await speichern({ kontrolleSamen: kSamen.value + 1 })
   await kontrolleStarten()
 }
-/** Auswertung: alle Antworten zusammen und pro Lernziel */
-const ausw = computed(() => {
-  const z = lauf.value?.kontrolleZahlen ?? {}
-  const richtig = Object.values(z).reduce((a, x) => a + x.richtig, 0)
-  const gesamt = Object.values(z).reduce((a, x) => a + x.gesamt, 0)
-  const alleSicher = schritte.value.every((s) => lauf.value?.kontrolleErgebnis?.[s.lernziel] === 'gut')
-  return { richtig, gesamt, prozent: gesamt ? Math.round((richtig / gesamt) * 100) : 0, alleSicher }
+/* ---------- Auswertung ---------- */
+const WORT = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht']
+/** Ein Lernziel «sitzt», wenn bei seinen Fragen alles richtig war */
+const sitzt = (lernziel: string) => lauf.value?.kontrolleErgebnis?.[lernziel] === 'gut'
+const auswSatz = computed(() => {
+  const gesamt = schritte.value.length
+  const n = schritte.value.filter((s) => sitzt(s.lernziel)).length
+  if (n === gesamt) return `Alle ${WORT[gesamt]} Lernziele sitzen. Gut gemacht!`
+  if (n === 0) return 'Diese Lernziele üben wir noch. Du kannst es gleich versuchen.'
+  return n === 1 ? `Eines von ${WORT[gesamt]} Lernzielen sitzt schon.` : `${WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Lernzielen sitzen schon.`
 })
-const auswPunkte = (lernziel: string): boolean[] => {
-  const p = lauf.value?.kontrollePunkte?.[lernziel]
-  if (p) return p
-  const z = lauf.value?.kontrolleZahlen?.[lernziel]
-  return z ? Array.from({ length: z.gesamt }, (_, i) => i < z.richtig) : []
+const auswFehler = (lernziel: string): KontrolleFehler[] => lauf.value?.kontrolleFehler?.[lernziel] ?? []
+/** Aufgeklappt sind zuerst die Lernziele, die noch nicht sitzen */
+const auswZu = ref<string[]>([])
+const auswOffen = (lernziel: string) => !sitzt(lernziel) && !auswZu.value.includes(lernziel)
+const auswUmschalten = (lernziel: string) => { auswZu.value = auswZu.value.includes(lernziel) ? auswZu.value.filter((x) => x !== lernziel) : [...auswZu.value, lernziel] }
+/** «Das nochmal üben»: direkt zur passenden Station des Schritts (sonst zum Anfang des Schritts) */
+function uebenStation(si: number, station?: string) {
+  oeffneSchritt(si)
+  const i = station ? schritte.value[si].stationen.findIndex((st) => st.id === station) : -1
+  if (i >= 0) { stationNr.value = i; key.value += 1 }
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2'
@@ -331,7 +341,6 @@ const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(
 /** Der erste Schritt, der noch nicht fertig ist: Dort geht es weiter */
 const naechsterSchritt = computed(() => schritte.value.findIndex((_, i) => !schrittFertig(i)))
 const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === naechsterSchritt.value ? 'kachel--neu kachel--weiter' : 'kachel--neu')
-const stufeText = { gut: 'Sicher', fast: 'Fast sicher', noch: 'Noch üben' } as const
 </script>
 
 <template>
@@ -478,26 +487,24 @@ const stufeText = { gut: 'Sicher', fast: 'Fast sicher', noch: 'Noch üben' } as 
       <section class="lek__seite">
         <div class="lek__art">Lernkontrolle</div>
         <h2>Deine Auswertung</h2>
-        <div class="ausw__kopf">
-          <div class="ausw__zahl" aria-hidden="true"><b>{{ ausw.richtig }}</b><span>von {{ ausw.gesamt }}</span></div>
-          <div class="ausw__text">
-            <b>{{ ausw.alleSicher ? 'Alles sicher. Gut gemacht!' : 'Hier bist du schon sicher, hier noch nicht.' }}</b>
-            <span>{{ ausw.richtig }} von {{ ausw.gesamt }} Antworten richtig</span>
-            <div class="ausw__balken" role="img" :aria-label="`${ausw.prozent} Prozent richtig`"><i :style="{ width: ausw.prozent + '%' }" /></div>
-          </div>
-        </div>
+        <p class="ausw__satz">{{ auswSatz }}</p>
         <ul class="ausw__liste">
-          <li v-for="(s, si) in schritte" :key="s.id" class="ausw__karte" :class="`ausw__karte--${lauf.kontrolleErgebnis?.[s.lernziel] ?? 'noch'}`">
-            <div class="ausw__titel">
-              <span class="ausw__nr" aria-hidden="true">{{ si + 1 }}</span>
-              <span class="ausw__name"><b>{{ s.titel }}</b><small>Schritt {{ si + 1 }}</small></span>
-              <span class="ausw__chip">{{ stufeText[lauf.kontrolleErgebnis?.[s.lernziel] ?? 'noch'] }}</span>
+          <li v-for="(s, si) in schritte" :key="s.id" class="ausw__zeile" :class="sitzt(s.lernziel) ? 'ausw__zeile--ok' : 'ausw__zeile--noch'">
+            <button type="button" class="ausw__kopf" :disabled="sitzt(s.lernziel)" :aria-expanded="sitzt(s.lernziel) ? undefined : auswOffen(s.lernziel)" @click="auswUmschalten(s.lernziel)">
+              <span class="ausw__symbol" aria-hidden="true">{{ sitzt(s.lernziel) ? '✓' : '↻' }}</span>
+              <span class="ausw__text"><b>{{ ICH_KANN[s.lernziel] ?? lernzielName(s.lernziel) }}</b><small>{{ sitzt(s.lernziel) ? 'Das kannst du.' : 'Das üben wir noch.' }}</small></span>
+              <span v-if="!sitzt(s.lernziel)" class="ausw__pfeil" :class="{ 'ausw__pfeil--offen': auswOffen(s.lernziel) }" aria-hidden="true">▾</span>
+            </button>
+            <div v-if="auswOffen(s.lernziel)" class="ausw__detail">
+              <ul v-if="auswFehler(s.lernziel).length" class="ausw__fehler">
+                <li v-for="(f, fi) in auswFehler(s.lernziel)" :key="fi">
+                  <p class="ausw__frage">{{ f.frage }}</p>
+                  <p class="ausw__antwort ausw__antwort--falsch"><span>Deine Antwort</span>{{ f.gegeben || '—' }}</p>
+                  <p class="ausw__antwort ausw__antwort--richtig"><span>Richtig</span>{{ f.richtig }}</p>
+                </li>
+              </ul>
+              <button type="button" class="lek__weiter ausw__ueben" @click="uebenStation(si, auswFehler(s.lernziel)[0]?.station)">Das nochmal üben</button>
             </div>
-            <div class="ausw__punkte" role="img" :aria-label="`${lauf.kontrolleZahlen?.[s.lernziel]?.richtig} von ${lauf.kontrolleZahlen?.[s.lernziel]?.gesamt} Antworten richtig`">
-              <span v-for="(p, pi) in auswPunkte(s.lernziel)" :key="pi" class="ausw__punkt" :class="p ? 'ausw__punkt--ok' : 'ausw__punkt--nein'">{{ p ? '✓' : '✕' }}</span>
-            </div>
-            <p class="ausw__klein">{{ lauf.kontrolleZahlen?.[s.lernziel]?.richtig }} von {{ lauf.kontrolleZahlen?.[s.lernziel]?.gesamt }} Antworten richtig</p>
-            <button v-if="lauf.kontrolleErgebnis?.[s.lernziel] !== 'gut'" type="button" class="lek__zweit ausw__knopf" @click="oeffneSchritt(si)">Schritt wiederholen</button>
           </li>
         </ul>
       </section>
@@ -549,37 +556,33 @@ button { font-family: inherit; cursor: pointer; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
-.ausw__kopf { display: flex; align-items: center; gap: 20px; padding: 18px 20px; margin-bottom: 14px; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); }
-.ausw__zahl { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 112px; height: 112px; border-radius: 50%; border: 6px solid var(--aufg-richtig); }
-.ausw__zahl b { font-size: 40px; line-height: 1; }
-.ausw__zahl span { font-size: 16px; opacity: 0.8; }
-.ausw__text { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
-.ausw__text b { font-size: 24px; line-height: 1.25; }
-.ausw__text span { font-size: 18px; opacity: 0.8; }
-.ausw__balken { height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--aufg-falsch) 35%, transparent); overflow: hidden; margin-top: 4px; }
-.ausw__balken i { display: block; height: 100%; background: var(--aufg-richtig); border-radius: 6px; }
-.ausw__liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.ausw__karte { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); }
-.ausw__karte--gut { border-color: var(--aufg-richtig); }
-.ausw__karte--noch { border-color: var(--aufg-falsch-rand); }
-.ausw__titel { display: flex; align-items: center; gap: 12px; }
-.ausw__nr { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--thema-stufe); color: var(--farbe-text-hell); font-weight: 800; }
-.ausw__name { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.ausw__name b { font-size: 20px; line-height: 1.25; }
-.ausw__name small { font-size: 15px; opacity: 0.7; }
-.ausw__chip { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 16px; font-weight: 800; border: 2px solid currentColor; }
-.ausw__karte--gut .ausw__chip { color: var(--aufg-richtig); }
-.ausw__karte--fast .ausw__chip { color: var(--aufg-gold-text); }
-.ausw__karte--noch .ausw__chip { color: var(--aufg-falsch); }
-.ausw__punkte { display: flex; flex-wrap: wrap; gap: 6px; }
-.ausw__punkt { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font-size: 17px; font-weight: 800; color: var(--aufg-knopf-text); }
-.ausw__punkt--ok { background: var(--aufg-richtig); }
-.ausw__punkt--nein { background: var(--aufg-falsch); }
-.ausw__klein { margin: 0; font-size: 17px; opacity: 0.8; }
-.ausw__knopf { align-self: flex-start; height: 48px; min-width: 0; font-size: 18px; }
+.ausw__satz { margin: 0 0 4px; font-size: 24px; font-weight: 700; line-height: 1.3; }
+.ausw__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ausw__zeile { border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); overflow: hidden; }
+.ausw__zeile--ok { border-color: var(--aufg-richtig); }
+.ausw__zeile--noch { border-color: var(--aufg-gold-rand); }
+.ausw__kopf { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ausw__kopf:disabled { cursor: default; opacity: 1; }
+.ausw__symbol { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 22px; font-weight: 800; color: var(--aufg-knopf-text); }
+.ausw__zeile--ok .ausw__symbol { background: var(--aufg-richtig); }
+.ausw__zeile--noch .ausw__symbol { background: var(--aufg-gold-1); }
+.ausw__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ausw__text b { font-size: 20px; line-height: 1.3; }
+.ausw__text small { font-size: 16px; opacity: 0.75; }
+.ausw__pfeil { flex: none; font-size: 22px; transition: transform 0.25s; }
+.ausw__pfeil--offen { transform: rotate(180deg); }
+.ausw__detail { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px 70px; }
+.ausw__fehler { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.ausw__fehler li { padding: 12px 14px; border-radius: 12px; background: var(--aufg-zweit-flaeche); display: flex; flex-direction: column; gap: 6px; }
+.ausw__frage { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.ausw__antwort { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 18px; font-weight: 700; }
+.ausw__antwort span { font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.75; min-width: 140px; }
+.ausw__antwort--falsch { color: var(--aufg-falsch); }
+.ausw__antwort--richtig { color: var(--aufg-richtig); }
+.ausw__ueben { align-self: flex-start; margin-left: 0; height: 52px; min-width: 0; font-size: 20px; }
 @media (max-width: 700px) {
-  .ausw__kopf { flex-direction: column; text-align: center; }
-  .ausw__liste { grid-template-columns: 1fr; }
+  .ausw__detail { padding-left: 16px; }
+  .ausw__ueben { align-self: stretch; }
 }
 .lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
 .lek__leer { text-align: center; }
