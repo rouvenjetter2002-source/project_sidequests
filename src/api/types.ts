@@ -1062,6 +1062,8 @@ export interface AufgabeTeil {
 export interface AufgabeTeile {
   teile: AufgabeTeil[]
   naechsteFragenVerbergen?: boolean
+  /** Alle Teile stehen schon da (so sieht das Kind, wie viele es sind), aber die Fragen der späteren Teile bleiben verborgen, bis sie dran sind */
+  spaetereVerbergen?: boolean
 }
 
 /** Eine einzelne Zahl eintippen (zum Beispiel «Bruch einer Menge»). Rückmeldung je nach falscher Eingabe. */
