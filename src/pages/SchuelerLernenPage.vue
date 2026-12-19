@@ -244,8 +244,8 @@ const kFertigAufgabe = ref(false)
 /** Stand der Aufgabe, die gerade offen ist (nach dem Wiederkommen), damit sie dort weitergeht */
 const kStart = ref<TeileStand | undefined>(undefined)
 const kAufgabe = computed(() => kAufgaben.value[kNr.value])
-/** Alle Teile stehen grau da wie in den Schritten (die Fragen verraten die früheren Antworten nicht, das prüft die Durchsicht der Aufgaben). Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
-const kTeile = computed(() => ({ teile: kAufgabe.value.teile }))
+/** Spätere Fragen sind verdeckt (nur «Aufgabe 2» usw. als Kachel, wie in Schritt 1), bis sie dran sind. Muss derselbe Wert bleiben, solange die Aufgabe offen ist: Sonst setzt TeileAufgabe die Teile zurück */
+const kTeile = computed(() => ({ teile: kAufgabe.value.teile, naechsteFragenVerbergen: true }))
 /** Alles wird gespeichert: Wo das Kind steht, was es bisher richtig hatte und der Stand der offenen Aufgabe */
 const kSpeichern = (teile?: TeileStand, nr = kNr.value) => speichern({ kontrolleLaeuft: true, kontrolleStand: { nr, ergebnisse: kErgebnisse.value.map((e) => ({ ...e, punkte: [...e.punkte] })), ...(teile ? { teile } : {}) } })
 /** Kachel «Kannst du alles?»: läuft eine Kontrolle, geht es dort weiter; ist eine fertig, kommt die Auswertung; sonst beginnt eine neue */

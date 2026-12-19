@@ -8,6 +8,7 @@ import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
+import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
 const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number, zweiterVersuch: boolean, richtigeTeile: number, gesamtTeile: number, punkte: boolean[]]
@@ -216,6 +217,8 @@ void feldWahl
         <p v-if="i === nr && tipp" :key="tipp + fehler" class="teil__tipp">{{ tipp }}</p>
       </li>
     </ol>
+    <!-- Lernkontrolle: wie in Schritt 1 verdeckte Kacheln für die Teile, die noch kommen (ohne ihre Fragen) -->
+    <StationFortschritt v-if="kontrolle" :schritte="ausgang" :nr="nr" />
   </div>
 </template>
 
