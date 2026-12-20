@@ -35,6 +35,8 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
   6. **Der Sinn kommt zuerst:** Vor dem Bauen klären, was das Kind wirklich lernt und ob eine Lehrperson es so erklären würde. Ist der Sinn unklar, nicht bauen, sondern etwas anderes vorschlagen.
   7. **Selbst prüfen vor der Abgabe:** Fragen als Kind lesen (Sachlichkeit, Rechtschreibung, Frage und Antworten passen zusammen), Tests grün, Lösungen neu nachrechnen, Erklärung am Computer und Handy durchklicken, Prüfseite durchsehen (auch schwere Aufgaben).
   8. **Die Lehrperson soll keine Mängel melden müssen,** die selbst hätten auffallen können (zu wenig Aufgaben, fehlende Schwierigkeiten, nur Klicken).
+- **Vertiefen = Sidequests-Aufgaben.** Die Aufgaben bei «Vertiefen» (in «Lernen») sind immer genau dieselben wie bei Sidequests: gleiche Aufgabenseite, gleicher Pool, gleiche Hinweise und Erklärungen. Was bei den Sidequests-Aufgaben eines Themas neu dazukommt (zum Beispiel eine Erklärung), gilt automatisch auch bei Vertiefen. Nur Coins, Sterne, Preise und das Sidequests-Menü fehlen dort. Nie eine zweite, eigene Aufgabenseite für Vertiefen bauen.
+- **Erklärungen erklären die Aufgabe, die das Kind gerade gemacht hat** (mit denselben Zahlen). Am Ende der Erklärung kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
 - **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
 
 ## Leicht-Lektionen (Niveau «leicht», für C-Schüler)
