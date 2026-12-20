@@ -136,6 +136,8 @@ provide(startKey, start)
    Auf der Aufgabenseite nicht, dort zählt die Münzen-Animation selbst. */
 /** Im Modus «Lernen» (Lektionen) gibt es keine Coins und Sterne, darum auch keine Münzanzeige */
 const imLernen = computed(() => route.path.startsWith('/schueler/lektion') || route.query.vertiefen === '1')
+/** Vertiefen (aus einer Lektion) sieht aus wie «Lernen»: ohne Sidequests-Menü und ohne Konto-Knöpfe */
+const schlicht = computed(() => !!route.meta.schlicht || route.query.vertiefen === '1')
 let coinsLaeuft = false
 async function coinsFrischen() {
   if (coinsLaeuft || !kind.value || lehrpersonModus.value || document.hidden || route.path.startsWith('/schueler/aufgabe')) return
@@ -330,7 +332,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         {{ lehrpersonModus ? 'Du testest als Lehrperson' : 'Du testest als Test-Kind' }} · Zurück zum Lehrer-Hub
       </button>
 
-      <nav v-if="!route.meta.schlicht" class="menue" aria-label="Hauptmenü">
+      <nav v-if="!schlicht" class="menue" aria-label="Hauptmenü">
         <button
           v-for="punkt in menu"
           :key="punkt.id"
@@ -347,7 +349,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </button>
       </nav>
 
-      <div v-if="!route.meta.schlicht" class="rechts">
+      <div v-if="!schlicht" class="rechts">
         <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
           {{ coinsText(start.schueler.coins) }}
