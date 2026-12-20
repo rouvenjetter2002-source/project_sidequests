@@ -35,6 +35,13 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
   6. **Der Sinn kommt zuerst:** Vor dem Bauen klären, was das Kind wirklich lernt und ob eine Lehrperson es so erklären würde. Ist der Sinn unklar, nicht bauen, sondern etwas anderes vorschlagen.
   7. **Selbst prüfen vor der Abgabe:** Fragen als Kind lesen (Sachlichkeit, Rechtschreibung, Frage und Antworten passen zusammen), Tests grün, Lösungen neu nachrechnen, Erklärung am Computer und Handy durchklicken, Prüfseite durchsehen (auch schwere Aufgaben).
   8. **Die Lehrperson soll keine Mängel melden müssen,** die selbst hätten auffallen können (zu wenig Aufgaben, fehlende Schwierigkeiten, nur Klicken).
+- **Ablauf für jedes Thema, in jedem Fach (Mathe, Deutsch, Englisch usw.):**
+  1. **Lernziele** festlegen und von der Lehrperson freigeben lassen.
+  2. **Lektion** mit Schritten und Lernkontrolle gemeinsam erstellen.
+  3. **Übungsaufgaben** für Sidequests und Vertiefen (ein gemeinsamer Pool, jede Aufgabe gehört zu einem Lernziel).
+  4. **Erklärungen** passend zu den Übungsaufgaben, aus den Lektionen abgeleitet, zum Mitmachen und mit den Zahlen (bzw. Wörtern) der gelösten Aufgabe. Erst bauen, wenn die Aufgaben stehen.
+  5. **Zusammenfassung mit Plakaten** für die Lektion, als Letztes.
+  Bis ein Thema bei Schritt 4 angekommen ist, bleibt die alte Erklärung ausgeschaltet (`src/api/erklaerungenAus.ts`); fertige Themen werden dort wieder eingetragen.
 - **Vertiefen = Sidequests-Aufgaben.** Die Aufgaben bei «Vertiefen» (in «Lernen») sind immer genau dieselben wie bei Sidequests: gleiche Aufgabenseite, gleicher Pool, gleiche Hinweise und Erklärungen. Was bei den Sidequests-Aufgaben eines Themas neu dazukommt (zum Beispiel eine Erklärung), gilt automatisch auch bei Vertiefen. Nur Coins, Sterne, Preise und das Sidequests-Menü fehlen dort. Nie eine zweite, eigene Aufgabenseite für Vertiefen bauen.
 - **Erklärungen erklären die Aufgabe, die das Kind gerade gemacht hat** (mit denselben Zahlen). Am Ende der Erklärung kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
 - **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
