@@ -34,3 +34,13 @@ So wurde «Brüche» gebaut. So bauen wir jedes weitere Thema. Die Lehrperson pr
 
 ## Einstieg für das nächste Thema
 Die Lehrperson schickt: Thema und Niveau, die Level mit je ein bis fünf Lernzielen und die zehn häufigsten Fehler der Kinder. Die KI antwortet mit einem Plan (höchstens 15 Zeilen) und «Soll ich loslegen?».
+
+## Ablauf und Vorbild «Muster und Terme» (Thema m6, Lektion 1)
+Der Ablauf steht in `AGENTS.md` («Ablauf für jedes Thema»). So war es bei «Muster und Terme»:
+1. **Lernziele** besprochen und freigegeben (`src/api/lernziele.ts`).
+2. **Lektion** mit Schritten und Lernkontrolle (`src/api/lernenL1.ts`, `lernenKontrolle.ts`, Seite `SchuelerLernenPage.vue`).
+3. **Übungsaufgaben** in `src/api/vorlagen.ts` (ein Pool für Sidequests und Vertiefen).
+4. **Erklärungen** zu den Aufgaben: `src/api/erklaerungAufgabe.ts` (Karten mit den Zahlen der Aufgabe) und `AufgabenErklaerung.vue`; die Aufgabe trägt ein Feld `mitmachen`. Test: `erklaerungAufgabe.test.ts` (Lösungen werden neu nachgerechnet). Schalter: `src/api/erklaerungenAus.ts`; die alten Erklärungen bleiben aus, bis ihr Thema bei Schritt 4 ist.
+5. **Plakate** (`Lernplakat.vue`), siehe Regeln in `AGENTS.md`.
+
+Vor der Abgabe immer: Tests, `npx vue-tsc -b`, im Browser durchklicken (Computer und Handy), Prüfseite ansehen, Plakat als PDF in Graustufen anschauen.
