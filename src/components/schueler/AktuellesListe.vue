@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /*
   «Aktuelles» auf der Startseite: Prüfungen mit Vorbereitung, Termine, Mitteilungen und Umfragen.
-  Dieselbe Ansicht ist bei der Lehrperson die «Schülervorschau» (dann führt kein Knopf weiter).
+  Die Lehrperson verwendet dieselben Karten und kann eigene Aktionen ergänzen.
 */
 import { computed } from 'vue'
 import { mitteilungDatumText, terminAbstandText, terminDatumText, farbPunkt, type AktuellesFuerKind, type PruefungsStand } from '../../api'
 
 const props = defineProps<{ eintraege: AktuellesFuerKind[]; vorschau?: boolean }>()
 const emit = defineEmits<{ antworten: [id: string, wahl: number | null] }>()
+defineSlots<{ aktionen?: (props: { eintrag: AktuellesFuerKind }) => unknown }>()
 
 /** Den Klassennamen zeigen wir nur, wenn das Kind in mehreren Klassen ist */
 const mehrereKlassen = computed(() => new Set(props.eintraege.map((e) => e.klasse)).size > 1)
@@ -24,24 +25,27 @@ const pruefungWann = (datum: string) => `Prüfung ${terminAbstandText(datum)}`
 
 <template>
   <ul class="liste" aria-label="Aktuelles">
-    <li v-for="e in eintraege" :key="e.id" class="karte" :class="`karte--${e.art}`" :style="{ '--akzent': e.fachFarbe ? farbPunkt(e.fachFarbe) : 'var(--farbe-akzent)' }">
+    <li v-for="e in eintraege" :key="e.id" class="karte" :class="[`karte--${e.art}`, { 'karte--mit-aktionen': $slots.aktionen }]" :style="{ '--akzent': e.fachFarbe ? farbPunkt(e.fachFarbe) : 'var(--farbe-akzent)' }">
       <span class="symbol" aria-hidden="true">
         <svg v-if="e.art === 'pruefung'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z" /><path d="M15 3v4h4" /><path d="M10 12h6M10 16h6" /></svg>
         <svg v-else-if="e.art === 'termin'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3" /><path d="M4 10h16M8 3v4M16 3v4" /></svg>
         <svg v-else-if="e.art === 'umfrage'" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6" /></svg>
         <svg v-else width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" /><path d="M10 21a2 2 0 0 0 4 0" /></svg>
       </span>
-      <p class="kopf">
-        <span class="art">{{ ART_NAME[e.art] }}</span>
-        <span v-if="!e.gesehen" class="neu">Neu</span>
-        <strong v-if="e.art === 'pruefung' && e.datum" class="wann">{{ pruefungWann(e.datum) }}</strong>
-        <strong v-else-if="e.art === 'termin' && e.datum" class="wann">{{ terminAbstandText(e.datum) }}</strong>
-        <span v-if="e.datum">{{ terminDatumText(e.datum) }}</span>
-        <span v-else>{{ e.art === 'umfrage' ? 'Umfrage' : mitteilungDatumText(e.erstelltAm) }}</span>
-        <span v-if="e.fachName" class="fach">{{ e.fachName }}</span>
-        <span v-if="e.angeheftet" class="angeheftet">Angeheftet</span>
-        <span v-if="mehrereKlassen">{{ e.klasse }}</span>
-      </p>
+      <div class="kopfzeile">
+        <p class="kopf">
+          <span class="art">{{ ART_NAME[e.art] }}</span>
+          <span v-if="!e.gesehen" class="neu">Neu</span>
+          <strong v-if="e.art === 'pruefung' && e.datum" class="wann">{{ pruefungWann(e.datum) }}</strong>
+          <strong v-else-if="e.art === 'termin' && e.datum" class="wann">{{ terminAbstandText(e.datum) }}</strong>
+          <span v-if="e.datum">{{ terminDatumText(e.datum) }}</span>
+          <span v-else>{{ e.art === 'umfrage' ? 'Umfrage' : mitteilungDatumText(e.erstelltAm) }}</span>
+          <span v-if="e.fachName" class="fach">{{ e.fachName }}</span>
+          <span v-if="e.angeheftet" class="angeheftet">Angeheftet</span>
+          <span v-if="mehrereKlassen">{{ e.klasse }}</span>
+        </p>
+        <slot name="aktionen" :eintrag="e" />
+      </div>
       <p class="text">{{ e.text }}</p>
 
       <template v-if="e.themen?.length">
@@ -106,6 +110,9 @@ p { margin: 0; }
   color: var(--farbe-text-hell);
 }
 .karte > :not(.symbol) { grid-column: 2; }
+.karte--mit-aktionen { overflow: visible; }
+.karte--mit-aktionen:focus-within { z-index: 2; }
+.kopfzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-2); min-width: 0; }
 .symbol {
   grid-column: 1;
   grid-row: 1 / span 3;

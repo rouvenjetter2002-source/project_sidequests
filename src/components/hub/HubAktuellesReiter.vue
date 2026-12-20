@@ -1,15 +1,12 @@
 <script setup lang="ts">
-/* Reiter «Aktuelles»: Beiträge (Sichtbar, Geplant, Archiv) links, rechts die Schülervorschau */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppModal from '../ui/AppModal.vue'
 import AppMenue, { type MenuePunkt } from '../ui/AppMenue.vue'
-import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import AktuellesListe from '../schueler/AktuellesListe.vue'
 import HubBeitragFenster from './HubBeitragFenster.vue'
 import {
-  BEITRAG_NAME,
   anzeigename,
   beitraegeSortieren,
   beitragStand,
@@ -18,8 +15,6 @@ import {
   hubAntwortenLaden,
   hubBeitraegeLaden,
   hubSchuelerLaden,
-  mitteilungDatumText,
-  terminDatumText,
   themaMaxStufe,
   type AktuellesEintrag,
   type AktuellesFuerKind,
@@ -36,8 +31,8 @@ const schueler = ref<HubSchueler[]>([])
 const laedt = ref(true)
 const ladeFehler = ref('')
 const fehler = ref('')
-const filter = ref('sichtbar')
-const gewaehltId = ref('')
+const filter = ref<BeitragStand>('sichtbar')
+const nachId = computed(() => new Map(beitraege.value.map((b) => [b.id, b])))
 
 async function laden() {
   const id = props.klasse.id
@@ -50,35 +45,29 @@ async function laden() {
     schueler.value = s
     antworten.value = a
   } catch (e) {
-    ladeFehler.value = e instanceof Error ? e.message : 'Aktuelles konnte nicht geladen werden.'
+    if (id === props.klasse.id) ladeFehler.value = e instanceof Error ? e.message : 'Aktuelles konnte nicht geladen werden.'
   } finally {
-    laedt.value = false
+    if (id === props.klasse.id) laedt.value = false
   }
 }
-watch(
-  () => props.klasse.id,
-  () => {
-    laedt.value = true
-    gewaehltId.value = ''
-    void laden()
-  },
-  { immediate: true },
-)
-
-const gezeigt = computed(() => beitraegeSortieren(beitraege.value.filter((b) => beitragStand(b) === filter.value), filter.value as BeitragStand))
-const anzahl = (s: BeitragStand) => beitraege.value.filter((b) => beitragStand(b) === s).length
-const FILTER = computed(() => [
-  { id: 'sichtbar', label: `Sichtbar (${anzahl('sichtbar')})` },
-  { id: 'geplant', label: `Geplant (${anzahl('geplant')})` },
-  { id: 'archiv', label: `Archiv (${anzahl('archiv')})` },
+const gezeigt = computed(() => beitraegeSortieren(beitraege.value.filter((b) => beitragStand(b) === filter.value), filter.value))
+const weitereAnsichten = computed<MenuePunkt[]>(() => [
+  { id: 'geplant', text: `Geplante Beiträge (${beitraege.value.filter((b) => beitragStand(b) === 'geplant').length})`, icon: 'uhr' },
+  { id: 'archiv', text: `Archiv (${beitraege.value.filter((b) => beitragStand(b) === 'archiv').length})` },
 ])
 
-const gewaehlt = computed(() => gezeigt.value.find((b) => b.id === gewaehltId.value) ?? gezeigt.value[0] ?? null)
-const vorschau = computed<AktuellesFuerKind[]>(() => {
-  const b = gewaehlt.value
-  if (!b) return []
-  return [{ ...b, klasse: props.klasse.name, gesehen: true, bestaetigt: false, wahl: null, themen: b.themen?.map((t) => ({ ...t, sterne: 0, max: themaMaxStufe(t.thema) })) ?? null }]
-})
+const ansicht = computed<AktuellesFuerKind[]>(() => gezeigt.value.map((b) => ({
+  ...b,
+  klasse: props.klasse.name,
+  gesehen: true,
+  bestaetigt: false,
+  wahl: null,
+  themen: b.themen?.map((t) => ({ ...t, sterne: 0, max: themaMaxStufe(t.thema) })) ?? null,
+})))
+
+function ansichtWechseln(id: string) {
+  if (id === 'sichtbar' || id === 'geplant' || id === 'archiv') filter.value = id
+}
 
 /* ---------- Antworten ---------- */
 /** An wen der Beitrag geht */
@@ -92,7 +81,6 @@ function standText(b: AktuellesEintrag): string {
   if (b.bestaetigen) return `${antwortenVon(b).length} von ${adressaten(b).length} bestätigt`
   return ''
 }
-const themenText = (n: number) => (n === 1 ? '1 Übung verknüpft' : `${n} Übungen verknüpft`)
 
 const detail = ref<AktuellesEintrag | null>(null)
 const detailOffen = computed({ get: () => detail.value !== null, set: (v) => { if (!v) detail.value = null } })
@@ -110,22 +98,35 @@ const ergebnis = computed(() => {
 })
 
 /* ---------- Schreiben, ändern, löschen ---------- */
+const neuOffen = ref(false)
+const schreibbereich = ref<HTMLElement | null>(null)
 const fensterOffen = ref(false)
 const bearbeiten = ref<AktuellesEintrag | null>(null)
-function oeffnen(b: AktuellesEintrag | null) {
+async function neuerBeitrag() {
+  neuOffen.value = true
+  await nextTick()
+  schreibbereich.value?.querySelector('textarea')?.focus()
+}
+function oeffnen(b: AktuellesEintrag) {
   bearbeiten.value = b
   fensterOffen.value = true
 }
-async function gespeichert() {
-  fensterOffen.value = false
+async function gespeichert(neu: boolean) {
+  if (neu) neuOffen.value = false
+  else fensterOffen.value = false
   await laden()
 }
 
-function punkte(b: AktuellesEintrag): MenuePunkt[] {
+function punkte(beitragId: string): MenuePunkt[] {
+  const b = nachId.value.get(beitragId)
+  if (!b) return []
   const archivieren: MenuePunkt[] = beitragStand(b) === 'archiv' ? [] : [{ id: 'archivieren', text: 'Ins Archiv', icon: 'uhr' }]
+  const stand = standText(b)
+  const rueckmeldungen: MenuePunkt[] = stand ? [{ id: 'antworten', text: stand }] : []
   return [
     { id: 'bearbeiten', text: 'Bearbeiten', icon: 'stift' },
     { id: 'anheften', text: b.angeheftet ? 'Nicht mehr anheften' : 'Oben anheften', icon: 'haken' },
+    ...rueckmeldungen,
     ...archivieren,
     { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
   ]
@@ -142,8 +143,11 @@ async function ausfuehren(aktion: () => Promise<void>) {
     fehler.value = e instanceof Error ? e.message : 'Etwas hat nicht geklappt.'
   }
 }
-function menue(id: string, b: AktuellesEintrag) {
+function menue(id: string, beitragId: string) {
+  const b = nachId.value.get(beitragId)
+  if (!b) return
   if (id === 'bearbeiten') oeffnen(b)
+  else if (id === 'antworten') detail.value = b
   else if (id === 'loeschen') loeschBeitrag.value = b
   else if (id === 'anheften') void ausfuehren(() => hubAktuellesAendern(b.id, { ...b, angeheftet: !b.angeheftet }))
   else if (id === 'archivieren') {
@@ -159,10 +163,21 @@ function loeschen() {
   loeschBeitrag.value = null
   if (b) void ausfuehren(() => hubAktuellesLoeschen(b.id))
 }
+
+watch(
+  () => props.klasse.id,
+  () => {
+    laedt.value = true
+    filter.value = 'sichtbar'
+    neuOffen.value = false
+    void laden()
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <section class="aktuelles">
+  <section class="aktuelles" aria-label="Aktuelles">
     <p v-if="ladeFehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ ladeFehler }}
@@ -170,48 +185,40 @@ function loeschen() {
     <p v-else-if="laedt" class="leise">Aktuelles wird geladen …</p>
 
     <template v-else>
-      <div class="links">
-        <div class="kopf">
-          <h2>Beiträge</h2>
-          <AppButton text="Neuer Beitrag" icon="plus" @click="oeffnen(null)" />
-        </div>
-        <AppPillGroup v-model="filter" :optionen="FILTER" label="Welche Beiträge zeigen" />
-        <p v-if="fehler" class="meldung" role="alert">
-          <AppIcon name="warnung" :size="18" />
-          {{ fehler }}
-        </p>
-        <p v-if="!gezeigt.length" class="leise">
-          {{ filter === 'sichtbar' ? 'Gerade ist nichts sichtbar.' : filter === 'geplant' ? 'Nichts geplant.' : 'Das Archiv ist leer.' }}
-        </p>
-        <ul v-else class="liste">
-          <li v-for="b in gezeigt" :key="b.id" class="karte" :class="{ 'karte--an': gewaehlt?.id === b.id }">
-            <button type="button" class="karte__inhalt" :aria-pressed="gewaehlt?.id === b.id" @click="gewaehltId = b.id">
-              <span class="leise klein">
-                {{ BEITRAG_NAME[b.art] }} · {{ b.datum ? terminDatumText(b.datum) : mitteilungDatumText(b.erstelltAm) }}
-                <template v-if="b.angeheftet"> · angeheftet</template>
-                <template v-if="filter === 'geplant' && b.sichtbarAb"> · ab {{ terminDatumText(b.sichtbarAb) }}</template>
-                <template v-if="b.empfaenger"> · an {{ adressaten(b).length }} Schüler</template>
-              </span>
-              <span class="karte__text">{{ b.text }}</span>
-              <span v-if="b.themen?.length" class="leise klein">{{ themenText(b.themen.length) }}</span>
-            </button>
-            <AppMenue :punkte="punkte(b)" :label="`Aktionen für «${b.text.slice(0, 40)}»`" @waehle="menue($event, b)" />
-            <button v-if="standText(b)" type="button" class="karte__stand" @click="detail = b">{{ standText(b) }}</button>
-          </li>
-        </ul>
+      <div v-if="filter !== 'sichtbar'" class="zeile">
+        <h2>{{ filter === 'geplant' ? 'Geplante Beiträge' : 'Archiv' }}</h2>
+        <AppButton text="Zurück zu Aktuelles" variante="sekundaer" @click="ansichtWechseln('sichtbar')" />
       </div>
 
-      <aside class="rechts">
-        <h2>Schülervorschau</h2>
-        <div v-if="vorschau.length" data-thema="schueler" class="vorschau">
-          <AktuellesListe :eintraege="vorschau" vorschau />
-        </div>
-        <p v-else class="leise">Wähle links einen Beitrag.</p>
-      </aside>
+      <p v-if="fehler" class="meldung" role="alert">
+        <AppIcon name="warnung" :size="18" />
+        {{ fehler }}
+      </p>
+
+      <div v-if="ansicht.length" data-thema="schueler">
+        <AktuellesListe :eintraege="ansicht" vorschau>
+          <template #aktionen="{ eintrag }">
+            <AppMenue :punkte="punkte(eintrag.id)" :label="`Aktionen für «${eintrag.text.slice(0, 40)}»`" @waehle="menue($event, eintrag.id)" />
+          </template>
+        </AktuellesListe>
+      </div>
+      <p v-else class="leise">
+        {{ filter === 'sichtbar' ? 'Noch keine Beiträge für die Klasse.' : filter === 'geplant' ? 'Keine Beiträge geplant.' : 'Das Archiv ist leer.' }}
+      </p>
+
+      <div v-if="filter === 'sichtbar' && !neuOffen" class="zeile">
+        <AppButton text="Neuer Beitrag" icon="plus" @click="neuerBeitrag" />
+        <AppMenue class="weitere-beitraege" :punkte="weitereAnsichten" label="Geplante Beiträge und Archiv" @waehle="ansichtWechseln" />
+      </div>
+
+      <section v-if="neuOffen && filter === 'sichtbar'" ref="schreibbereich" class="schreibbereich" aria-label="Neuer Beitrag">
+        <h2>Neuer Beitrag</h2>
+        <HubBeitragFenster :klasse="klasse" :eintrag="null" kompakt @fertig="gespeichert(true)" @abbrechen="neuOffen = false" />
+      </section>
     </template>
 
-    <AppModal v-model:offen="fensterOffen" :titel="bearbeiten ? 'Beitrag bearbeiten' : 'Neuer Beitrag'" breite="breit">
-      <HubBeitragFenster v-if="fensterOffen" :klasse="klasse" :eintrag="bearbeiten" @fertig="gespeichert" @abbrechen="fensterOffen = false" />
+    <AppModal v-model:offen="fensterOffen" titel="Beitrag bearbeiten" breite="breit">
+      <HubBeitragFenster v-if="fensterOffen" :klasse="klasse" :eintrag="bearbeiten" @fertig="gespeichert(false)" @abbrechen="fensterOffen = false" />
     </AppModal>
 
     <AppModal v-model:offen="detailOffen" :titel="detail?.art === 'umfrage' ? 'Ergebnis der Umfrage' : 'Wer hat noch nicht bestätigt?'">
@@ -243,29 +250,9 @@ function loeschen() {
 </template>
 
 <style scoped>
-.aktuelles {
-  display: grid;
-  gap: var(--abstand-5);
-}
+.aktuelles { display: grid; gap: var(--abstand-4); }
 
-@media (min-width: 900px) {
-  .aktuelles {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    align-items: start;
-  }
-  .aktuelles > p {
-    grid-column: 1 / -1;
-  }
-}
-
-.links,
-.rechts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-3);
-}
-
-.kopf {
+.zeile {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -273,107 +260,38 @@ function loeschen() {
   gap: var(--abstand-3);
 }
 
-h2,
-p {
-  margin: 0;
+.weitere-beitraege { margin-inline-start: auto; }
+
+.schreibbereich {
+  display: grid;
+  gap: var(--abstand-3);
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
 }
 
-h2 {
-  font-size: var(--text-gross);
-}
+h2, p { margin: 0; }
+h2 { font-size: var(--text-gross); }
+.leise { color: var(--farbe-text-leise); }
 
-.liste,
 .ergebnis {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: var(--abstand-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ergebnis li {
+.ergebnis li { display: grid; }
+
+.meldung, .knoepfe {
   display: flex;
-  flex-direction: column;
-}
-
-.karte {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 0 var(--abstand-2);
-  padding: var(--abstand-3) var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
-}
-
-.karte--an {
-  border-color: var(--farbe-akzent);
-}
-
-.karte__inhalt,
-.karte__stand {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.karte__inhalt {
-  display: flex;
-  flex-direction: column;
-  gap: var(--abstand-1);
-  min-width: 0;
-}
-
-.karte__text {
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-  font-weight: var(--gewicht-halbfett);
-}
-
-.karte__stand {
-  justify-self: start;
-  margin-top: var(--abstand-2);
-  color: var(--farbe-akzent);
-  font-size: var(--text-klein);
-  text-decoration: underline;
-}
-
-button:focus-visible {
-  outline: var(--fokus-rahmen);
-  outline-offset: var(--fokus-abstand);
-}
-
-.vorschau {
-  padding: var(--abstand-3);
-  border-radius: var(--radius-gross);
-  background: var(--farbe-seite);
-}
-
-.leise {
-  color: var(--farbe-text-leise);
-}
-
-.klein {
-  font-size: var(--text-klein);
-}
-
-.meldung {
-  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--abstand-2);
-  color: var(--farbe-fehler);
 }
 
-.knoepfe {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--abstand-2);
-  margin-top: var(--abstand-4);
-}
+.meldung { color: var(--farbe-fehler); }
+.knoepfe { justify-content: flex-end; }
 </style>
