@@ -3,7 +3,7 @@ import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, hatErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -14,6 +14,7 @@ import ArtAufgabe from '../components/aufgaben/ArtAufgabe.vue'
 import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import AufgabenErklaerung from '../components/schueler/AufgabenErklaerung.vue'
 import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
@@ -215,7 +216,9 @@ function knopfOhneFokusWechsel(e: MouseEvent) {
 }
 const erklaerungGelesen = ref(false)
 /** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
-const zeigtErklaerung = computed(() => !!aufgabe.value && hatErklaerung(aufgabe.value.themaId))
+/** «Terme und Variablen»: Erklärung zum Mitmachen mit den Zahlen der gelösten Aufgabe (keine Pflicht) */
+const mitmachErklaerung = computed(() => !!aufgabe.value && hatMitmachErklaerung(aufgabe.value))
+const zeigtErklaerung = computed(() => !!aufgabe.value && (mitmachErklaerung.value || hatErklaerung(aufgabe.value.themaId)))
 /** Muss das Kind sich die Erklärung bei dieser falschen Antwort ansehen? (Einstellung der Klasse) */
 const erklaerungPflichtJetzt = ref(false)
 const erklaerungNoetig = computed(() => !richtigGewaehlt.value && erklaerungPflichtJetzt.value && !erklaerungGelesen.value)
@@ -1773,7 +1776,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <button v-if="!erklaerungNoetig" type="button" class="erklaerungsdialog__schliessen" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
             </button>
-            <ErklaerungsKarten :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
+            <AufgabenErklaerung v-if="mitmachErklaerung" :key="aufgabe.id" :aufgabe="aufgabe" @fertig="verstanden" />
+            <ErklaerungsKarten v-else :erklaerung="aufgabe.erklaerung" :faktor="runde.erklaerungFaktor" :kurz="erklaerungKurz" :ohne-sperre="!erklaerungNoetig" @fertig="verstanden" />
           </div>
         </div>
       </Teleport>

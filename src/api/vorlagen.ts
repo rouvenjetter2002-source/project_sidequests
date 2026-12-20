@@ -6100,6 +6100,7 @@ export function figurLegenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ergebnis.push({
           id: `figur-legen-${form}-${n}-${v + 1}`,
           vorlage: 'figur-legen',
+          mitmachen: { art: 'folge', form, von: letzte, ziel: n },
           schwierigkeit: n <= 4 ? 1 : n <= 7 ? 2 : 3,
           themaId,
           stufe,
@@ -6161,6 +6162,7 @@ export function figurDazuAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ergebnis.push({
         id: `figur-dazu-${form}-${v + 1}`,
         vorlage: 'figur-dazu',
+        mitmachen: { art: 'folge', form, von: vorletzte, ziel: letzte },
         schwierigkeit: schw,
         themaId,
         stufe,
@@ -6241,6 +6243,7 @@ export function figurZahlAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ergebnis.push({
         id: `figur-zahl-${form}-${v + 1}`,
         vorlage: 'figur-zahl',
+        mitmachen: { art: 'folge', form, von: letzte, ziel: n },
         schwierigkeit: schw,
         themaId,
         stufe,
@@ -6319,6 +6322,7 @@ export function figurRueckwaertsAufgaben(themaId: string, stufe: Stufe): Aufgabe
       ergebnis.push({
         id: `figur-rueckwaerts-${form}-${v + 1}`,
         vorlage: 'figur-rueckwaerts',
+        mitmachen: { art: 'folge', form, von: letzte, ziel: n },
         schwierigkeit: schw,
         themaId,
         stufe,
@@ -6768,6 +6772,7 @@ interface SchwerZahl {
   vergleich?: { a: number[]; b: number[]; antwort: number }
   schachtel?: { anzahl: number; schild?: string; stifte?: number; lose?: number }
   folge?: Aufgabe['folge']
+  mitmachen?: Aufgabe['mitmachen']
   wert: number
   fehler: { wert: number; text: string }[]
   weg: string
@@ -6788,6 +6793,7 @@ export function schwerZahl(p: SchwerZahl): Aufgabe {
     richtig: 0,
     mischen: false,
     ...(p.folge ? { folge: p.folge } : {}),
+    ...(p.mitmachen ? { mitmachen: p.mitmachen } : {}),
     zahl: {
       wert: p.wert,
       gesamt: -1,
@@ -6833,6 +6839,7 @@ export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ergebnis.push(schwerZahl({
         id: `zwei-angaben-${form}-${v + 1}`,
         vorlage: 'zwei-angaben',
+        mitmachen: { art: 'folge', form, von: a, ziel: c },
         schw,
         themaId,
         stufe,
@@ -6878,6 +6885,7 @@ export function zahlenreiheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ergebnis.push(schwerZahl({
         id: `zahlenreihe-${z}-${v + 1}`,
         vorlage: 'zahlenreihe',
+        mitmachen: { art: 'reihe', s, z },
         schw: art === 'weiter' || z <= 4 ? 2 : 3,
         themaId,
         stufe,
@@ -7050,6 +7058,7 @@ export function regelWaehlenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       ergebnis.push({
         id: `regel-waehlen-${form}-${v + 1}`,
         vorlage: 'regel-waehlen',
+        mitmachen: { art: 'folge', form, von: vorletzte, ziel: letzte },
         schwierigkeit: schw,
         themaId,
         stufe,
@@ -7644,6 +7653,7 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     ergebnis.push(schwerZahl({
       id,
       vorlage: 'einsetzen',
+      mitmachen: { art: 'einsetzen', k, n, r: art === 'kn+n' ? n : r, ...(art === 'minus' ? { minus: true } : {}), ...(art === 'kn+n' ? { mitN: true } : {}) },
       schw,
       themaId,
       stufe,
@@ -7694,6 +7704,7 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     ergebnis.push({
       id: `einsetzen-mittel-wahl-${k}-${n}-${r}`,
       vorlage: 'einsetzen',
+      mitmachen: { art: 'einsetzen', k, n, r },
       schwierigkeit: 2,
       themaId,
       stufe,
@@ -7738,6 +7749,7 @@ export function einsetzenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     ergebnis.push({
       id: `einsetzen-schwer-fehler-${k}-${n}-${r}`,
       vorlage: 'einsetzen',
+      mitmachen: { art: 'einsetzen', k, n, r },
       schwierigkeit: 3,
       themaId,
       stufe,
@@ -8189,6 +8201,13 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       `Tims Term ergibt für Figur 1 den Wert ${wertAus(tim.a, tim.b, 1)}.`,
     ], z, form)
   }
+  /* Zahlen für die Erklärung: a (Zuwachs) und b (Startstück) stehen in der Kennung oder folgen aus der Form */
+  ergebnis.forEach((x, i) => {
+    const m = x.id.match(/^term-entwickeln-(?:leicht|mittel-bild)-(\w+)-\d+$/)
+    const z = x.id.match(/-(\d+)-(m?\d+)$/)
+    if (m) ergebnis[i] = { ...x, mitmachen: { art: 'term', a: hoelzchenZuwachs(m[1] as HoelzchenForm), b: hoelzchenStart(m[1] as HoelzchenForm), form: m[1] as HoelzchenForm } }
+    else if (z) ergebnis[i] = { ...x, mitmachen: { art: 'term', a: Number(z[1]), b: z[2].startsWith('m') ? -Number(z[2].slice(1)) : Number(z[2]) } }
+  })
   return ergebnis
 }
 

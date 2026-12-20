@@ -1,0 +1,188 @@
+<script setup lang="ts">
+/* Erklärung zum Mitmachen für «Terme und Variablen»: erklärt genau die Aufgabe, die das Kind gerade gemacht hat.
+   Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
+   Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import type { Aufgabe } from '../../api'
+import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
+import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
+import HoelzchenFigur from './HoelzchenFigur.vue'
+import SchachtelBild from './SchachtelBild.vue'
+
+const props = defineProps<{ aufgabe: Aufgabe }>()
+const emit = defineEmits<{ fertig: [] }>()
+
+const ablauf = computed(() => erklaerungFuer(props.aufgabe))
+const karten = computed(() => ablauf.value?.karten ?? [])
+const nr = ref(0)
+const karte = computed(() => karten.value[nr.value])
+const letzte = computed(() => nr.value === karten.value.length - 1)
+
+type Stand = { eingabe: string; fehler: number; ausgang: 'offen' | 'richtig' | 'loesung'; getippt: number[]; meldung: string }
+const stand = reactive<Stand[]>([])
+function neuerStand(): Stand { return { eingabe: '', fehler: 0, ausgang: 'offen', getippt: [], meldung: '' } }
+karten.value.forEach(() => stand.push(neuerStand()))
+const jetzt = computed(() => stand[nr.value])
+
+/* ---------- Antippen der neuen Hölzchen (nur Karte «Was kommt dazu?») ---------- */
+const neuIndizes = computed(() => {
+  const t = karte.value?.tippen
+  if (!t) return [] as number[]
+  return hoelzchenPlaetze(t.form, t.von + 1).map((p, i) => ({ p, i })).filter((e) => e.p.fig === t.von + 1).map((e) => e.i)
+})
+const tippenFertig = computed(() => !karte.value?.tippen || jetzt.value.getippt.length >= neuIndizes.value.length)
+const falschNr = ref(-1)
+function tippen(i: number, fig: number, wisch = false) {
+  const t = karte.value?.tippen
+  if (!t || tippenFertig.value) return
+  if (fig !== t.von + 1) {
+    if (wisch) return
+    jetzt.value.meldung = `Dieses Hölzchen liegt schon in Figur ${t.von}.`
+    falschNr.value = -1
+    nextTick(() => { falschNr.value = i })
+    setTimeout(() => { if (falschNr.value === i) falschNr.value = -1 }, 700)
+    return
+  }
+  if (jetzt.value.getippt.includes(i)) return
+  jetzt.value.meldung = ''
+  jetzt.value.getippt = [...jetzt.value.getippt, i]
+}
+
+/* ---------- Eingabe ---------- */
+const eingabeFeld = ref<HTMLInputElement | null>(null)
+const wackeln = ref(false)
+function pruefen() {
+  const k = karte.value
+  const s = jetzt.value
+  if (!k || s.ausgang !== 'offen' || s.eingabe.trim() === '') return
+  if (eingabeStimmt(k, s.eingabe)) { s.ausgang = 'richtig'; return }
+  s.fehler += 1
+  if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = k.richtig; return }
+  wackeln.value = false
+  nextTick(() => { wackeln.value = true; eingabeFeld.value?.focus() })
+}
+function weiter() {
+  if (letzte.value) { emit('fertig'); return }
+  nr.value += 1
+  nextTick(() => eingabeFeld.value?.focus())
+}
+const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
+onMounted(() => eingabeFeld.value?.focus())
+
+/* ---------- Bilder ---------- */
+const breiteFenster = ref(typeof window !== 'undefined' ? window.innerWidth : 700)
+if (typeof window !== 'undefined') window.addEventListener('resize', () => { breiteFenster.value = window.innerWidth })
+const platz = computed(() => Math.min(560, breiteFenster.value - 96))
+/* Auf dem Handy stehen die Figuren untereinander, damit sie gross genug zum Antippen sind */
+const gestapelt = computed(() => breiteFenster.value < 600)
+function figurBreiten(b: Extract<ErkBild, { art: 'figuren' }>): number[] {
+  const m = b.figuren.map((f) => hoelzchenMasse(b.form, f))
+  const w = m.map((x) => x.b * 64 + 36)
+  const h = m.map((x) => x.h * 64 + 36)
+  if (gestapelt.value) {
+    const sk = Math.min(1.6, platz.value / Math.max(...w), 104 / Math.max(...h))
+    return w.map((x) => Math.round(x * sk))
+  }
+  const sk = Math.min(1.6, (platz.value - 24 * (w.length - 1)) / w.reduce((a, c) => a + c, 0), 160 / Math.max(...h))
+  return w.map((x) => Math.round(x * sk))
+}
+const bild = computed(() => karte.value?.bild ?? null)
+const figuren = computed(() => (bild.value?.art === 'figuren' ? bild.value : null))
+const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []))
+</script>
+
+<template>
+  <div v-if="ablauf && karte" class="ae" role="group" aria-label="Erklärung">
+    <header class="ae__kopf">
+      <ol class="ae__punkte" aria-hidden="true">
+        <li v-for="i in karten.length" :key="i" class="ae__punkt" :class="{ 'ae__punkt--jetzt': i - 1 === nr, 'ae__punkt--fertig': i - 1 < nr }" />
+      </ol>
+      <p class="ae__etikett">{{ karte.neu ? 'Jetzt du' : `Schritt ${nr + 1} von ${karten.length - 1}` }}</p>
+      <h3 class="ae__titel">{{ karte.titel }}</h3>
+    </header>
+
+    <div class="ae__karte" :key="nr">
+      <p class="st-auftrag--karte ae__auftrag">{{ karte.auftrag }}</p>
+
+      <div v-if="bild" class="ae__bild st-bild">
+        <ul v-if="figuren" class="ae__figuren" :class="{ 'ae__figuren--stapel': gestapelt }" :aria-label="`Figur ${figuren.figuren.join(' und Figur ')}`">
+          <li v-for="(f, i) in figuren.figuren" :key="f" class="ae__figur">
+            <HoelzchenFigur
+              :form="figuren.form" :figur="f" :breite="breiten[i]"
+              :neu-fig="karte.tippen ? undefined : figuren.neu"
+              :tippbar="!!karte.tippen && i === 1 && !tippenFertig"
+              :getippt="karte.tippen && i === 1 ? jetzt.getippt : undefined"
+              :falsch-nr="karte.tippen && i === 1 ? falschNr : undefined"
+              @tippen="tippen"
+            />
+            <span class="ae__figurname">Figur {{ f }}</span>
+          </li>
+        </ul>
+        <ul v-else-if="bild.art === 'zahlen'" class="ae__zahlen">
+          <li v-for="(z, i) in bild.zahlen" :key="i" class="ae__zahl">
+            <span class="ae__zahlwert">{{ z ?? '?' }}</span>
+            <span class="ae__figurname">Figur {{ i + 1 }}</span>
+          </li>
+        </ul>
+        <SchachtelBild v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" offen still />
+      </div>
+
+      <p v-if="karte.tippen" class="st-meldung ae__zaehler" :class="{ 'ae__zaehler--weg': tippenFertig }" aria-live="polite">
+        Neue Hölzchen: <strong>{{ jetzt.getippt.length }}</strong>
+        <template v-if="jetzt.meldung"> · {{ jetzt.meldung }}</template>
+      </p>
+
+      <div class="ae__frage" :class="{ 'ae__frage--zu': !tippenFertig }" :aria-hidden="!tippenFertig">
+        <label class="ae__name" :for="`ae-eingabe-${nr}`">{{ karte.label }}</label>
+        <input
+          :id="`ae-eingabe-${nr}`" ref="eingabeFeld" v-model="jetzt.eingabe" class="st-eingabe"
+          :class="[karte.art === 'term' ? 'st-eingabe--breit' : '', { 'st-eingabe--falsch': wackeln && jetzt.fehler > 0 && jetzt.ausgang === 'offen' }]"
+          type="text" :inputmode="karte.art === 'zahl' ? 'numeric' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false"
+          :disabled="!tippenFertig || jetzt.ausgang !== 'offen'" :tabindex="tippenFertig ? 0 : -1" @keydown.enter="pruefen"
+        />
+        <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="!tippenFertig || jetzt.eingabe.trim() === ''" :tabindex="tippenFertig ? 0 : -1" @click="pruefen">Prüfen</button>
+      </div>
+
+      <div class="ae__rueck" aria-live="polite">
+        <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ karte.tipp }}</p>
+        <p v-else-if="jetzt.ausgang === 'richtig'" class="st-meldung st-meldung--lob">{{ karte.lob }}</p>
+        <p v-else-if="jetzt.ausgang === 'loesung'" class="st-meldung st-meldung--hinweis">{{ karte.loesung }}</p>
+      </div>
+    </div>
+
+    <footer class="ae__fuss">
+      <button type="button" class="st-knopf" :disabled="!fertigeKarte" @click="weiter">{{ letzte ? 'Fertig' : 'Weiter' }}</button>
+    </footer>
+  </div>
+</template>
+
+<style scoped>
+.ae { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
+.ae__kopf { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ae__punkte { display: flex; gap: 8px; list-style: none; margin: 0 0 4px; padding: 0; }
+.ae__punkt { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--aufg-chip-rand); transition: background 0.3s, border-color 0.3s; }
+.ae__punkt--fertig { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
+.ae__punkt--jetzt { background: var(--aufg-gold-1); border-color: var(--aufg-gold-1); }
+.ae__etikett { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
+.ae__titel { margin: 0; font-size: 26px; line-height: 1.2; color: var(--aufg-frage-text); }
+.ae__karte { display: flex; flex-direction: column; gap: 12px; animation: ae-rein 0.35s ease-out; }
+.ae__auftrag { text-align: center; }
+.ae__bild { display: flex; justify-content: center; align-items: flex-end; min-height: 120px; }
+.ae__figuren { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; align-items: flex-end; justify-content: center; }
+.ae__figur { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ae__figurname { font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
+.ae__zahlen { display: flex; gap: 10px; list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; }
+.ae__zahl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ae__zahlwert { display: flex; align-items: center; justify-content: center; min-width: 64px; height: 56px; padding: 0 10px; box-sizing: border-box; border-radius: 12px; font-size: 26px; font-weight: 800; color: var(--aufg-frage-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 3px 0 var(--aufg-antwort-a-kante); }
+.ae__zaehler { text-align: center; }
+.ae__zaehler--weg { display: none; }
+.ae__frage--zu { visibility: hidden; }
+.ae__rueck { min-height: 64px; display: flex; flex-direction: column; justify-content: flex-start; }
+.ae__rueck > p { margin: 0; }
+.ae__frage { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.ae__name { font-size: 21px; font-weight: 700; color: var(--aufg-gold-text); }
+.ae__fuss { display: flex; justify-content: center; min-height: 56px; }
+.ae__figuren--stapel { flex-direction: column; align-items: center; gap: 10px; }
+@media (max-width: 600px) { .ae__titel { font-size: 22px; } }
+@keyframes ae-rein { from { opacity: 0; transform: translateY(8px); } }
+</style>

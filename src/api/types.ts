@@ -981,6 +981,8 @@ export interface Aufgabe {
   schachtelBild?: { anzahl: number; lose?: number }
   /** Hölzchen-Folge, die über dem Zahlenfeld gezeigt wird (bei Zahl-Aufgaben): Das Kind sagt die Hölzchenzahl der Figur n voraus */
   folge?: AufgabeLegen
+  /** Zahlen für die Mitmach-Erklärung («Erklärung ansehen»): Sie erklärt genau diese Aufgabe */
+  mitmachen?: AufgabeMitmachen
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
   ohneLevel?: boolean
 }
@@ -1666,3 +1668,10 @@ export interface HoelzchenStrahlDaten {
   /** false: Zwischen Start und Ende steht keine Hölzchenzahl */
   zwischen?: boolean
 }
+
+/** Die Zahlen einer Aufgabe, aus denen die Erklärung gebaut wird (Terme und Variablen) */
+export type AufgabeMitmachen =
+  | { art: 'folge'; form: HoelzchenForm; von: number; ziel: number }
+  | { art: 'reihe'; s: number; z: number }
+  | { art: 'term'; a: number; b: number; form?: HoelzchenForm }
+  | { art: 'einsetzen'; k: number; n: number; r: number; minus?: boolean; mitN?: boolean }
