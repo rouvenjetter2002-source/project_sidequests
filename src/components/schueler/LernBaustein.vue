@@ -12,6 +12,8 @@ const emit = defineEmits<{ 'update:modelValue': [string]; bereit: [boolean] }>()
 const stuecke = computed(() => (props.teil.text ?? '').split(/(\{\d+\})/).filter((s) => s !== ''))
 const feldNr = (s: string) => (/^\{\d+\}$/.test(s) ? Number(s.slice(1, -1)) : -1)
 const lw = computed(() => (props.modelValue ? props.modelValue.split('|') : []).concat(Array((props.teil.felder?.length ?? 0)).fill('')).slice(0, props.teil.felder?.length ?? 0))
+/** Steht nach einer ausgeschriebenen Auswahl nur noch ein Satzzeichen, bekommt es keine eigene Zeile */
+const einsamerPunkt = (i: number) => /^[.!?\s]*$/.test(stuecke.value[i]) && i > 0 && !!props.teil.felder?.[feldNr(stuecke.value[i - 1])]?.antworten
 function setzeLuecke(i: number, v: string) {
   const l = [...lw.value]
   l[i] = v
@@ -79,7 +81,7 @@ function lueckeFuellen(i: number) {
     <!-- Lückentext -->
     <div v-if="teil.art === 'luecke'" class="lb__satz">
       <template v-for="(s, i) in stuecke" :key="i">
-        <span v-if="feldNr(s) < 0" class="lb__text">{{ s }}</span>
+        <template v-if="feldNr(s) < 0"><span v-if="!einsamerPunkt(i)" class="lb__text">{{ s }}</span></template>
         <template v-else>
           <span
             v-if="teil.felder?.[feldNr(s)]?.antworten" class="lb__wahlgruppe" role="radiogroup" :aria-label="`Lücke ${feldNr(s) + 1}`"
