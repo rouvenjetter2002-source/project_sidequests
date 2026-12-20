@@ -38,6 +38,7 @@ const props = defineProps<{
   eintrag: AktuellesEintrag | null
   /** Vorausgefüllter neuer Beitrag, z. B. «Übung zuweisen» auf der Seite eines Schülers */
   entwurf?: AktuellesEingabe
+  kompakt?: boolean
 }>()
 const emit = defineEmits<{ fertig: []; abbrechen: [] }>()
 
@@ -65,6 +66,11 @@ const weitereKlassen = ref<string[]>([])
 
 const kurse = ref<HubKurs[]>([])
 const themen = ref<(PruefungsThema & { kurs: string })[] | null>(null)
+const themaSuche = ref('')
+const gefundeneThemen = computed(() => {
+  const suche = themaSuche.value.trim().toLowerCase()
+  return themen.value?.filter((t) => `${t.name} ${t.kurs}`.toLowerCase().includes(suche)) ?? []
+})
 const schueler = ref<HubSchueler[]>([])
 const andereKlassen = ref<HubKlasse[]>([])
 const laeuft = ref(false)
@@ -159,7 +165,7 @@ async function speichern() {
 </script>
 
 <template>
-  <div class="beitrag">
+  <div class="beitrag" :class="{ 'beitrag--kompakt': kompakt }">
     <form class="formular" novalidate @submit.prevent="speichern">
       <AppPillGroup v-if="!eintrag" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
       <AppInput v-model="text" :label="textLabel" :zeilen="art === 'mitteilung' ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />
@@ -169,17 +175,24 @@ async function speichern() {
         <AppSelect v-model="fachWahl" label="Fach" platzhalter="Ohne Fach" :optionen="fachOptionen" />
       </div>
 
-      <fieldset v-if="art === 'pruefung' || art === 'mitteilung'">
-        <legend>Das kann man dazu üben</legend>
-        <p v-if="themen === null" class="leise">Themen werden geladen …</p>
-        <p v-else-if="!themen.length" class="leise">Für diese Klasse ist noch kein Kurs mit Themen eingeschaltet.</p>
-        <div v-else class="wahl wahl--liste">
-          <label v-for="t in themen" :key="`${t.fach}-${t.thema}`">
-            <input type="checkbox" :checked="themaDa(t)" @change="themaUmschalten(t)" />
-            <span>{{ t.name }} <small class="leise">{{ t.kurs }}</small></span>
-          </label>
-        </div>
-      </fieldset>
+      <component :is="kompakt ? 'details' : 'div'" v-if="art === 'pruefung' || art === 'mitteilung'" class="gruppe">
+        <summary v-if="kompakt">Übungen verlinken <span v-if="gewaehlt.length">({{ gewaehlt.length }})</span></summary>
+        <fieldset>
+          <legend v-if="!kompakt">Das kann man dazu üben</legend>
+          <p v-if="themen === null" class="leise">Themen werden geladen …</p>
+          <p v-else-if="!themen.length" class="leise">Für diese Klasse ist noch kein Kurs mit Themen eingeschaltet.</p>
+          <template v-else>
+            <AppInput v-if="kompakt" v-model="themaSuche" typ="search" label="Thema oder Kurs suchen" />
+            <p v-if="!gefundeneThemen.length" class="leise">Keine passenden Themen gefunden.</p>
+            <div v-else class="wahl wahl--liste">
+              <label v-for="t in gefundeneThemen" :key="`${t.fach}-${t.thema}`">
+                <input type="checkbox" :checked="themaDa(t)" @change="themaUmschalten(t)" />
+                <span>{{ t.name }} <small class="leise">{{ t.kurs }}</small></span>
+              </label>
+            </div>
+          </template>
+        </fieldset>
+      </component>
 
       <fieldset v-if="art === 'umfrage'">
         <legend>Antworten zur Auswahl</legend>
@@ -187,33 +200,38 @@ async function speichern() {
         <AppButton v-if="optionen.length < UMFRAGE_OPTIONEN_MAX" text="Antwort hinzufügen" icon="plus" variante="sekundaer" groesse="klein" @click="optionen.push('')" />
       </fieldset>
 
-      <fieldset>
-        <legend>Für wen?</legend>
-        <AppToggle v-if="!weitereKlassen.length" v-model="einzelne" label="Nur einzelne Schüler" />
-        <div v-if="einzelne && !weitereKlassen.length" class="wahl">
-          <label v-for="s in schueler" :key="s.id">
-            <input v-model="empfaenger" type="checkbox" :value="s.id" />
-            <span>{{ anzeigename(s) }}</span>
-          </label>
-        </div>
-        <div v-if="!eintrag && !einzelne && andereKlassen.length" class="wahl">
-          <span class="leise">Auch für:</span>
-          <label v-for="k in andereKlassen" :key="k.id">
-            <input v-model="weitereKlassen" type="checkbox" :value="k.id" />
-            <span>{{ k.name }}</span>
-          </label>
-        </div>
-      </fieldset>
+      <AppToggle v-if="kompakt" v-model="angeheftet" label="Oben anheften" />
 
-      <fieldset>
-        <legend>Wann und wie?</legend>
-        <div class="zweier">
-          <AppInput v-model="sichtbarAb" typ="date" label="Sichtbar ab (leer: sofort)" />
-          <AppInput v-model="sichtbarBis" typ="date" :label="hatDatum ? 'Sichtbar bis (leer: bis zum Datum)' : 'Sichtbar bis (leer: ohne Ende)'" />
-        </div>
-        <AppToggle v-model="angeheftet" label="Oben anheften" />
-        <AppToggle v-if="art === 'mitteilung' || art === 'pruefung'" v-model="bestaetigen" label="Lesebestätigung verlangen" />
-      </fieldset>
+      <component :is="kompakt ? 'details' : 'div'" class="gruppe gruppe--optionen">
+        <summary v-if="kompakt">Weitere Optionen</summary>
+        <fieldset>
+          <legend>Für wen?</legend>
+          <AppToggle v-if="!weitereKlassen.length" v-model="einzelne" label="Nur einzelne Schüler" />
+          <div v-if="einzelne && !weitereKlassen.length" class="wahl">
+            <label v-for="s in schueler" :key="s.id">
+              <input v-model="empfaenger" type="checkbox" :value="s.id" />
+              <span>{{ anzeigename(s) }}</span>
+            </label>
+          </div>
+          <div v-if="!eintrag && !einzelne && andereKlassen.length" class="wahl">
+            <span class="leise">Auch für:</span>
+            <label v-for="k in andereKlassen" :key="k.id">
+              <input v-model="weitereKlassen" type="checkbox" :value="k.id" />
+              <span>{{ k.name }}</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Wann und wie?</legend>
+          <div class="zweier">
+            <AppInput v-model="sichtbarAb" typ="date" label="Sichtbar ab (leer: sofort)" />
+            <AppInput v-model="sichtbarBis" typ="date" :label="hatDatum ? 'Sichtbar bis (leer: bis zum Datum)' : 'Sichtbar bis (leer: ohne Ende)'" />
+          </div>
+          <AppToggle v-if="!kompakt" v-model="angeheftet" label="Oben anheften" />
+          <AppToggle v-if="art === 'mitteilung' || art === 'pruefung'" v-model="bestaetigen" label="Lesebestätigung verlangen" />
+        </fieldset>
+      </component>
 
       <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
       <div class="knoepfe">
@@ -222,7 +240,7 @@ async function speichern() {
       </div>
     </form>
 
-    <aside class="vorschau">
+    <aside v-if="!kompakt" class="vorschau">
       <h3>Schülervorschau</h3>
       <div data-thema="schueler" class="vorschau__flaeche">
         <AktuellesListe :eintraege="vorschau" vorschau />
@@ -238,7 +256,7 @@ async function speichern() {
 }
 
 @media (min-width: 800px) {
-  .beitrag {
+  .beitrag:not(.beitrag--kompakt) {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     align-items: start;
   }
@@ -253,6 +271,15 @@ fieldset {
   display: flex;
   flex-direction: column;
   gap: var(--abstand-3);
+}
+
+.gruppe--optionen > fieldset + fieldset { margin-top: var(--abstand-3); }
+
+summary {
+  padding-block: var(--abstand-2);
+  color: var(--farbe-akzent);
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
 }
 
 fieldset {
