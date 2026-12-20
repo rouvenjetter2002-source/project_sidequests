@@ -1150,7 +1150,8 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     fehlerFolge.value += 1
     const r = runde.value
     const modus = r?.erklaerungPflicht ?? 'immer'
-    erklaerungPflichtJetzt.value = hatErklaerung(a.themaId) && (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId)))
+    /* Hat die Aufgabe eine Mitmach-Erklärung, muss das Kind sie nach einem Fehler immer machen (auch bei Vertiefen) */
+    erklaerungPflichtJetzt.value = hatMitmachErklaerung(a) || (hatErklaerung(a.themaId) && (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId))))
   }
   if (vertiefen.value) { coins = 0; bonus = 0 }
   coinsDiesmal.value = coins

@@ -7,8 +7,9 @@ import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzch
 
 export type ErkBild =
   | { art: 'figuren'; form: HoelzchenForm; figuren: number[]; neu?: number }
-  | { art: 'zahlen'; zahlen: (number | null)[]; ersteFigur?: number }
-  | { art: 'schachtel'; anzahl: number; stifte: number; lose?: number; schild: string }
+  | { art: 'zahlen'; zahlen: (number | null)[]; ersteFigur?: number; pille?: string }
+  | { art: 'strahl'; von: number; schritt: number; vonFigur: number; anzahl: number }
+  | { art: 'schachtel'; anzahl: number; stifte: number; lose?: number; weg?: number; verteilen?: boolean; schild: string }
 
 export interface ErkKarte {
   titel: string
@@ -64,7 +65,7 @@ function dazuKarten(form: HoelzchenForm, von: number, ziel: number): ErkKarte[] 
     },
     {
       titel: 'Bleibt es gleich?', auftrag: `Jetzt Figur ${A + 1} und Figur ${A + 2}. Wie viele Hölzchen sind neu?`,
-      bild: { art: 'figuren', form, figuren: [A + 1, A + 2] },
+      bild: { art: 'figuren', form, figuren: [A + 1, A + 2], neu: A + 2 },
       label: 'Neue Hölzchen:', art: 'zahl', richtig: String(z),
       tipp: `Figur ${A + 1} hat ${H(form, A + 1)} Hölzchen, Figur ${A + 2} hat ${H(form, A + 2)}. Was ist mehr?`,
       loesung: `${H(form, A + 2)} − ${H(form, A + 1)} = ${z}. Es sind wieder ${z}.`,
@@ -72,7 +73,7 @@ function dazuKarten(form: HoelzchenForm, von: number, ziel: number): ErkKarte[] 
     },
     {
       titel: 'Weiterrechnen', auftrag: `Figur ${A} hat ${H(form, A)} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu. Wie viele Hölzchen hat Figur ${t}?`,
-      bild: null, label: `Figur ${t}:`, art: 'zahl', richtig: String(H(form, t)),
+      bild: { art: 'strahl', von: H(form, A), schritt: z, vonFigur: A, anzahl: k }, label: `Figur ${t}:`, art: 'zahl', richtig: String(H(form, t)),
       tipp: `Von Figur ${A} bis Figur ${t} sind es ${schritteText(k)}. Bei jedem Schritt kommen ${z} dazu.`,
       loesung: `${H(form, A)} + ${k} ⋅ ${z} = ${H(form, t)}`,
       lob: `${H(form, A)} + ${k} ⋅ ${z} = ${H(form, t)}`,
@@ -91,7 +92,7 @@ function dazuKarten(form: HoelzchenForm, von: number, ziel: number): ErkKarte[] 
 function regelKarten(s: number, z: number, ziel: number | null, form: HoelzchenForm | null): ErkKarte[] {
   const w = (n: number) => s + (n - 1) * z
   const t = ziel !== null && ziel > 4 ? ziel : 6
-  const bild: ErkBild = form ? { art: 'figuren', form, figuren: [1, 2, 3] } : { art: 'zahlen', zahlen: [w(1), w(2), w(3), w(4)] }
+  const bild: ErkBild = form ? { art: 'figuren', form, figuren: [1, 2, 3] } : { art: 'zahlen', zahlen: [w(1), w(2), w(3), w(4)], pille: `+${z}` }
   const s2 = 3 + (z % 4)
   const z2 = z === 5 ? 3 : z === 2 ? 4 : z + 1 > 7 ? 2 : z + 1
   const w2 = (n: number) => s2 + (n - 1) * z2
@@ -105,14 +106,14 @@ function regelKarten(s: number, z: number, ziel: number | null, form: HoelzchenF
     },
     {
       titel: 'Rückwärts rechnen', auftrag: `Figur 3 hat ${w(3)} Hölzchen. Bei jeder Figur kommen ${z} dazu. Wie viele Hölzchen hat Figur 2?`,
-      bild: null, label: 'Figur 2:', art: 'zahl', richtig: String(w(2)),
+      bild: { art: 'zahlen', zahlen: [null, w(3)], ersteFigur: 2, pille: `−${z}` }, label: 'Figur 2:', art: 'zahl', richtig: String(w(2)),
       tipp: `Rückwärts nimmst du weg, was dazugekommen ist. Rechne ${w(3)} − ${z}.`,
       loesung: `${w(3)} − ${z} = ${w(2)}`,
       lob: `${w(3)} − ${z} = ${w(2)}`,
     },
     {
       titel: 'Mit der Regel weiterrechnen', auftrag: `Figur 4 hat ${w(4)} Hölzchen. Wie viele Hölzchen hat Figur ${t}?`,
-      bild: null, label: `Figur ${t}:`, art: 'zahl', richtig: String(w(t)),
+      bild: { art: 'strahl', von: w(4), schritt: z, vonFigur: 4, anzahl: t - 4 }, label: `Figur ${t}:`, art: 'zahl', richtig: String(w(t)),
       tipp: `Von Figur 4 bis Figur ${t} sind es ${schritteText(t - 4)}. Bei jedem Schritt kommen ${z} dazu.`,
       loesung: `${w(4)} + ${t - 4} ⋅ ${z} = ${w(t)}`,
       lob: `${w(4)} + ${t - 4} ⋅ ${z} = ${w(t)}`,
@@ -184,7 +185,7 @@ function einsetzenKarten(k: number, n: number, r: number, minus: boolean, mitN: 
   const karten: ErkKarte[] = [
     {
       titel: 'Die Schachteln', auftrag: `In ${term} steht ${k}n für ${k} Schachteln. In jeder Schachtel liegen n = ${n} Stifte. Wie viele Stifte liegen in den Schachteln?`,
-      bild: zeichne ? { art: 'schachtel', anzahl: k, stifte: n, schild: `n = ${n}` } : null, label: 'Stifte:', art: 'zahl', richtig: String(k * n),
+      bild: zeichne ? { art: 'schachtel', anzahl: k, stifte: n, verteilen: true, schild: `n = ${n}` } : null, label: 'Stifte:', art: 'zahl', richtig: String(k * n),
       tipp: `${k} Schachteln mit je ${n} Stiften. Rechne ${k} ⋅ ${n}.`,
       loesung: `${k} ⋅ ${n} = ${k * n}`, lob: `${k}n heisst ${k} ⋅ ${n} = ${k * n}.`,
     },
@@ -193,7 +194,7 @@ function einsetzenKarten(k: number, n: number, r: number, minus: boolean, mitN: 
     karten.push({
       titel: minus ? 'Stifte wegnehmen' : 'Stifte dazulegen',
       auftrag: mitN ? `Dazu kommen noch n = ${n} lose Stifte. Wie viele Stifte sind es zusammen?` : minus ? `Davon werden ${r} Stifte weggenommen. Wie viele Stifte bleiben?` : `Dazu kommen ${r} lose Stifte. Wie viele Stifte sind es zusammen?`,
-      bild: !zeichne ? null : minus ? { art: 'schachtel', anzahl: k, stifte: n, schild: `n = ${n}` } : { art: 'schachtel', anzahl: k, stifte: n, lose: r, schild: `n = ${n}` },
+      bild: !zeichne ? null : minus ? { art: 'schachtel', anzahl: k, stifte: n, weg: r, schild: `n = ${n}` } : { art: 'schachtel', anzahl: k, stifte: n, lose: r, schild: `n = ${n}` },
       label: minus ? 'Bleiben:' : 'Zusammen:', art: 'zahl', richtig: String(total),
       tipp: `Du hast ${k * n} Stifte. ${minus ? `Nimm ${r} weg` : `Lege ${r} dazu`}.`,
       loesung: `${k * n} ${minus ? '−' : '+'} ${r} = ${total}`, lob: `${k} ⋅ ${n} ${minus ? '−' : '+'} ${r} = ${total}`,

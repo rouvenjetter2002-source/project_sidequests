@@ -2,12 +2,13 @@
 /* Erklärung zum Mitmachen für «Terme und Variablen»: erklärt genau die Aufgabe, die das Kind gerade gemacht hat.
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import type { Aufgabe } from '../../api'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFigur from './HoelzchenFigur.vue'
 import SchachtelBild from './SchachtelBild.vue'
+import HoelzchenStrahl from './HoelzchenStrahl.vue'
 
 const props = defineProps<{ aufgabe: Aufgabe }>()
 const emit = defineEmits<{ fertig: [] }>()
@@ -67,7 +68,24 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
-onMounted(() => eingabeFeld.value?.focus())
+/* Stifte fliegen kurz nach dem Erscheinen der Karte in die Schachteln */
+const verteilt = ref(false)
+function stifteStarten() { verteilt.value = false; setTimeout(() => { verteilt.value = true }, 450) }
+watch(nr, stifteStarten)
+/* Term: wächst Stück für Stück (zuerst «2n», dann «+1») */
+const termTeile = computed(() => {
+  const k = karte.value
+  if (!k || k.art !== 'term') return [] as string[]
+  const m = k.richtig.match(/^([^+−]+)(.*)$/)
+  return m && m[2] ? [m[1], m[2]] : [k.richtig]
+})
+const strahl = computed(() => {
+  const b = bild.value
+  if (!b || b.art !== 'strahl') return null
+  const fertig = jetzt.value.ausgang !== 'offen'
+  return { von: b.von, schritt: b.schritt, vonFigur: b.vonFigur, anzahl: b.anzahl, ...(fertig ? {} : { verdeckt: 'wert' as const }), kurz: b.anzahl > 3 }
+})
+onMounted(() => { eingabeFeld.value?.focus(); stifteStarten() })
 
 /* ---------- Bilder ---------- */
 const breiteFenster = ref(typeof window !== 'undefined' ? window.innerWidth : 700)
@@ -106,10 +124,10 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 
       <div v-if="bild" class="ae__bild st-bild">
         <ul v-if="figuren" class="ae__figuren" :class="{ 'ae__figuren--stapel': gestapelt }" :aria-label="`Figur ${figuren.figuren.join(' und Figur ')}`">
-          <li v-for="(f, i) in figuren.figuren" :key="f" class="ae__figur">
+          <li v-for="(f, i) in figuren.figuren" :key="f" class="ae__figur" :style="{ animationDelay: `${i * 0.25}s` }">
             <HoelzchenFigur
               :form="figuren.form" :figur="f" :breite="breiten[i]"
-              :neu-fig="karte.tippen ? undefined : figuren.neu"
+              :neu-fig="karte.tippen ? undefined : figuren.neu" :animiert="!karte.tippen && figuren.neu === f"
               :tippbar="!!karte.tippen && i === 1 && !tippenFertig"
               :getippt="karte.tippen && i === 1 ? jetzt.getippt : undefined"
               :falsch-nr="karte.tippen && i === 1 ? falschNr : undefined"
@@ -119,12 +137,20 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
           </li>
         </ul>
         <ul v-else-if="bild.art === 'zahlen'" class="ae__zahlen">
-          <li v-for="(z, i) in bild.zahlen" :key="i" class="ae__zahl">
-            <span class="ae__zahlwert">{{ z ?? '?' }}</span>
-            <span class="ae__figurname">Figur {{ i + 1 }}</span>
-          </li>
+          <template v-for="(z, i) in bild.zahlen" :key="i">
+            <li v-if="bild.pille && i > 0" class="ae__pille" :style="{ animationDelay: `${(i - 1) * 0.35 + 0.3}s` }" aria-hidden="true">{{ bild.pille }}</li>
+            <li class="ae__zahl" :style="{ animationDelay: `${i * 0.35}s` }">
+              <span class="ae__zahlwert">{{ z ?? '?' }}</span>
+              <span class="ae__figurname">Figur {{ (bild.ersteFigur ?? 1) + i }}</span>
+            </li>
+          </template>
         </ul>
-        <SchachtelBild v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" offen still />
+        <HoelzchenStrahl v-else-if="strahl" :key="`${nr}-${jetzt.ausgang === 'offen'}`" :strahl="strahl" class="ae__strahl" />
+        <SchachtelBild
+          v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" flug
+          :offen="!bild.verteilen" :verteilen="!!bild.verteilen" :verteilt="verteilt" :reserviere="bild.lose ?? 0"
+          :weg="jetzt.ausgang !== 'offen' ? (bild.weg ?? 0) : 0"
+        />
       </div>
 
       <p v-if="karte.tippen" class="st-meldung ae__zaehler" :class="{ 'ae__zaehler--weg': tippenFertig }" aria-live="polite">
@@ -145,8 +171,12 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 
       <div class="ae__rueck" aria-live="polite">
         <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ karte.tipp }}</p>
-        <p v-else-if="jetzt.ausgang === 'richtig'" class="st-meldung st-meldung--lob">{{ karte.lob }}</p>
-        <p v-else-if="jetzt.ausgang === 'loesung'" class="st-meldung st-meldung--hinweis">{{ karte.loesung }}</p>
+        <p v-else-if="jetzt.ausgang === 'richtig'" class="st-meldung st-meldung--lob">
+          <span v-if="termTeile.length" class="ae__term"><span v-for="(t, i) in termTeile" :key="i" class="ae__termteil" :style="{ animationDelay: `${i * 0.5}s` }">{{ t }}</span> </span>{{ karte.lob }}
+        </p>
+        <p v-else-if="jetzt.ausgang === 'loesung'" class="st-meldung st-meldung--hinweis">
+          <span v-if="termTeile.length" class="ae__term"><span v-for="(t, i) in termTeile" :key="i" class="ae__termteil" :style="{ animationDelay: `${i * 0.5}s` }">{{ t }}</span> </span>{{ karte.loesung }}
+        </p>
       </div>
     </div>
 
@@ -185,4 +215,17 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__figuren--stapel { flex-direction: column; align-items: center; gap: 10px; }
 @media (max-width: 600px) { .ae__titel { font-size: 22px; } }
 @keyframes ae-rein { from { opacity: 0; transform: translateY(8px); } }
+.ae__figur, .ae__zahl, .ae__pille { animation: ae-rein 0.45s ease-out both; }
+.ae__pille { align-self: flex-start; margin-top: 8px; padding: 6px 12px; border-radius: 12px; font-size: 20px; font-weight: 800; color: var(--aufg-aufstieg-zahl); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante); }
+.ae__zahlen { align-items: flex-start; }
+.ae__strahl { max-width: 100%; }
+.ae__strahl :deep(.strahl__bogen), .ae__strahl :deep(.strahl__sprung) { animation: ae-rein 0.5s ease-out both; }
+.ae__strahl :deep(g:nth-of-type(2) .strahl__bogen), .ae__strahl :deep(g:nth-of-type(2) .strahl__sprung) { animation-delay: 0.4s; }
+.ae__strahl :deep(g:nth-of-type(3) .strahl__bogen), .ae__strahl :deep(g:nth-of-type(3) .strahl__sprung) { animation-delay: 0.8s; }
+.ae__strahl :deep(g:nth-of-type(n+4) .strahl__bogen), .ae__strahl :deep(g:nth-of-type(n+4) .strahl__sprung) { animation-delay: 1.2s; }
+.ae__term { display: inline-flex; margin-right: 8px; font-size: 24px; font-weight: 800; color: var(--aufg-gold-text); }
+.ae__termteil { display: inline-block; animation: ae-rein 0.45s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .ae__karte, .ae__figur, .ae__zahl, .ae__pille, .ae__termteil, .ae__strahl :deep(*) { animation: none !important; }
+}
 </style>
