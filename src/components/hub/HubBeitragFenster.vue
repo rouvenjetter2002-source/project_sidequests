@@ -172,7 +172,9 @@ async function speichern() {
   <div class="beitrag" :class="{ 'beitrag--kompakt': kompakt }">
     <form class="formular" novalidate @submit.prevent="speichern">
       <AppPillGroup v-if="!eintrag" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
-      <AppInput v-model="text" :label="textLabel" :zeilen="art === 'mitteilung' && !eintrag ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />
+      <AppInput v-model="text" :label="textLabel"
+        :platzhalter="art === 'mitteilung' ? 'Zum Beispiel «Übe bis Freitag eine Runde Brüche.»' : undefined"
+        :zeilen="art === 'mitteilung' && !eintrag ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />
 
       <div v-if="hatDatum" class="zweier">
         <AppInput v-model="datum" typ="date" label="Datum" pflicht />

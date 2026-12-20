@@ -37,18 +37,23 @@ const spielername = computed(() => start?.value?.schueler.spielername ?? '')
 /* Nachrichten: nur für angemeldete Kinder. Beispiel-Kinder haben keine. */
 const aktuelles = ref<AktuellesFuerKind[]>([])
 const fehlt = ref(false)
-const antwortFehler = ref('')
+const antwortFehler = ref<{ id: string; text: string }>()
+const antwortLaeuft = ref('')
 const alleZeigen = ref(false)
 const ANZAHL_OBEN = 2
 const sichtbar = computed(() => (alleZeigen.value ? aktuelles.value : aktuelles.value.slice(0, ANZAHL_OBEN)))
 
 async function antworten(id: string, wahl: number | null) {
-  antwortFehler.value = ''
+  if (antwortLaeuft.value) return
+  antwortLaeuft.value = id
+  antwortFehler.value = undefined
   try {
     await kindAntworten(id, wahl)
     aktuelles.value = aktuelles.value.map((e) => (e.id === id ? { ...e, bestaetigt: true, wahl } : e))
   } catch (e) {
-    antwortFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
+    antwortFehler.value = { id, text: e instanceof Error ? e.message : 'Das hat nicht geklappt.' }
+  } finally {
+    antwortLaeuft.value = ''
   }
 }
 
@@ -94,15 +99,14 @@ const LERNEN_ZIEL = '/schueler/lernen'
 
 <template>
   <div class="wahl-seite">
-    <div class="gruss">
-      <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
-      <p>Was möchtest du heute tun?</p>
-    </div>
+    <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
 
     <section v-if="aktuelles.length || fehlt" class="nachrichten" aria-label="Nachrichten">
-      <p v-if="antwortFehler" role="alert">{{ antwortFehler }}</p>
-      <AktuellesListe v-if="aktuelles.length" :eintraege="sichtbar" @antworten="antworten" />
-      <button v-if="aktuelles.length > ANZAHL_OBEN" type="button" class="mehr" @click="alleZeigen = !alleZeigen">
+      <AktuellesListe
+        v-if="aktuelles.length" :eintraege="sichtbar" :antwort-laeuft="antwortLaeuft" :antwort-fehler="antwortFehler"
+        :sperr-text="zu('sidequests') ? zuText('sidequests') : undefined" @antworten="antworten"
+      />
+      <button v-if="aktuelles.length > ANZAHL_OBEN" type="button" class="mehr" :aria-expanded="alleZeigen" @click="alleZeigen = !alleZeigen">
         {{ alleZeigen ? 'Weniger anzeigen' : `Alle ${aktuelles.length} Nachrichten anzeigen` }}
       </button>
       <div v-if="fehlt" role="alert" class="fehler">
@@ -111,6 +115,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
       </div>
     </section>
 
+    <p class="frage">Was möchtest du heute tun?</p>
     <div class="wahl">
       <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
         <span class="kurs__innen"></span>
@@ -154,7 +159,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
   padding: 36px 0 48px;
 }
 
-.gruss h1 {
+h1 {
   margin: 0;
   font-size: 72px;
   line-height: 1.05;
@@ -166,10 +171,18 @@ const LERNEN_ZIEL = '/schueler/lernen'
   filter: drop-shadow(0 0 22px color-mix(in srgb, var(--farbe-akzent) 35%, transparent));
 }
 
-.gruss p {
-  margin: 6px 0 0;
-  font-size: 24px;
+.frage {
+  margin: 0 0 calc(-1 * var(--abstand-3));
+  font-size: var(--text-abschnitt);
   color: var(--farbe-text-leise);
+}
+
+h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
+@media (min-width: 1060px) {
+  .nachrichten :deep(.liste:has(> li:nth-child(2))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--wahl-abstand);
+  }
 }
 
 .nachrichten {
@@ -202,7 +215,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
 .wahl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
+  gap: var(--wahl-abstand);
 }
 
 .kurs {
@@ -358,8 +371,9 @@ const LERNEN_ZIEL = '/schueler/lernen'
 
 @media (max-width: 760px) {
   .wahl-seite { gap: 18px; padding-top: 24px; }
-  .gruss h1 { font-size: 46px; }
-  .gruss p { font-size: 20px; }
+  h1 { font-size: 46px; }
+  .frage { font-size: 20px; }
+  h1 + .frage { margin-top: calc(-1 * var(--abstand-3)); }
   .wahl { grid-template-columns: 1fr; gap: 16px; }
   .kurs { height: 300px; }
   .kurs__bild { width: 104px; height: 104px; top: 18px; right: 18px; }
