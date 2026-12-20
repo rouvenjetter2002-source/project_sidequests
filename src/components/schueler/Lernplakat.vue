@@ -1,34 +1,114 @@
 <script setup lang="ts">
-/* Lernplakat «Zahlen einsetzen» (Muster für alle Plakate): eine Seite, kein Blättern.
-   Aufbau immer gleich: Titel mit Merksatz, So geht es (mit Bild), Häufige Fehler. Kein Selbsttest (die Aufgaben sind das Üben). */
+/* Lernplakat (eine Seite, kein Blättern), für jedes Lernziel gleich aufgebaut:
+   Titel mit Merksatz, So geht es (mit Bild), Häufige Fehler. Kein Selbsttest (die Aufgaben sind das Üben). */
+import { computed } from 'vue'
 import SchachtelBild from './SchachtelBild.vue'
+import HoelzchenReihe from './HoelzchenReihe.vue'
 
-defineProps<{ druck?: boolean }>()
+const props = defineProps<{ lernziel: string; druck?: boolean }>()
 const emit = defineEmits<{ drucken: [] }>()
+
+interface Schritt { text: string; rechnung?: string }
+interface Fehler { nein: string; ja: string; zusatz?: string }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen'; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+
+const INHALT: Record<string, Inhalt> = {
+  'tv-1-1': {
+    titel: 'Eine Reihe weiterbauen',
+    satz: 'Eine Figurenreihe wächst nach einer festen Regel. Bei jeder neuen Figur kommt gleich viel dazu.',
+    chips: ['Zuwachs +3'],
+    bild: 'reihe',
+    schritte: [
+      { text: 'Zähle die Hölzchen jeder Figur.', rechnung: '4, 7, 10' },
+      { text: 'Vergleiche zwei Figuren nebeneinander. Das Neue ist der Zuwachs.', rechnung: '7 − 4 = 3' },
+      { text: 'Baue weiter: Zähle den Zuwachs zur letzten Figur.', rechnung: '10 + 3 = 13' },
+    ],
+    fehler: [
+      { nein: 'Der Zuwachs ist nicht die Zahl bei Figur 1.', ja: 'Figur 1 hat 4 Hölzchen, es kommen aber nur 3 dazu.' },
+      { nein: 'Figur 1 und Figur 3 unterscheiden sich um 6.', ja: 'Das sind zwei Schritte. Vergleiche immer zwei Figuren nebeneinander.' },
+    ],
+  },
+  'tv-1-2': {
+    titel: 'Die Regel beschreiben',
+    satz: 'Die Regel sagt, wie viel bei jedem Schritt dazukommt. Mit ihr kommst du vorwärts und rückwärts von Figur zu Figur.',
+    chips: ['4, 7, 10, 13', 'Regel: +3'],
+    bild: 'kette',
+    schritte: [
+      { text: 'Rechne Zahl minus Nachbarzahl.', rechnung: '7 − 4 = 3' },
+      { text: 'Prüfe, ob es überall gleich ist.', rechnung: '10 − 7 = 3' },
+      { text: 'Vorwärts rechnest du +3, rückwärts −3.', rechnung: '13 + 3 = 16' },
+      { text: 'Welche Figur hat 25 Hölzchen? Ziehe zuerst das Startstück ab, teile dann durch den Zuwachs.', rechnung: '25 − 4 = 21, 21 : 3 = 7' },
+    ],
+    fehler: [
+      { nein: 'Nur einmal prüfen: Bei 4, 7, 11 ist der erste Schritt +3.', ja: 'Der zweite Schritt ist +4. Es gibt keine feste Regel.' },
+      { nein: '25 gleich durch 3 teilen.', ja: 'Zuerst das Startstück abziehen: 25 − 4 = 21. Erst dann teilen: 21 : 3 = 7 Schritte, also Figur 8.' },
+    ],
+  },
+  'tv-3-2': {
+    titel: 'Die Regel als Term',
+    satz: 'Der Term gilt für jede Figur: Zuwachs mal Figurnummer, plus das, was immer gleich bleibt.',
+    chips: ['3n+1'],
+    bild: 'gruppen',
+    schritte: [
+      { text: 'Wie viele Hölzchen kommen pro Figur dazu? Das ist die Zahl vor n.', rechnung: '3n' },
+      { text: 'Was ist in jeder Figur gleich? Das graue Hölzchen kommt dazu.', rechnung: '+1' },
+      { text: 'Mache die Probe mit Figur 2.', rechnung: '3 ⋅ 2 + 1 = 7' },
+    ],
+    fehler: [
+      { nein: 'Die 4 von Figur 1 als Zuwachs nehmen (4n).', ja: 'Die Probe zeigt es: Bei Figur 2 gäbe das 8, es sind aber 7.' },
+      { nein: '3n+4 schreiben.', ja: 'Dann zählt man den Anfang doppelt: Bei Figur 1 gäbe das 7, es sind aber 4.' },
+    ],
+  },
+  'tv-2-4': {
+    titel: 'Zahlen einsetzen',
+    satz: 'Im Term steht n für eine Zahl. Du setzt die Zahl ein und rechnest.',
+    chips: ['3n+1', 'für', 'n = 6'],
+    bild: 'schachtel',
+    bildText: '3 Schachteln mit je n Stiften und 1 einzelner Stift',
+    schritte: [
+      { text: '3n heisst: 3 Schachteln mit je n Stiften. Für n steht 6.', rechnung: '3 ⋅ 6' },
+      { text: 'Rechne die Stifte in den Schachteln.', rechnung: '3 ⋅ 6 = 18' },
+      { text: 'Dazu kommt der einzelne Stift.', rechnung: '18 + 1 = 19' },
+    ],
+    fehler: [
+      { nein: '3n ist bei n = 6 nicht 36.', ja: '3n heisst 3 ⋅ 6 = 18.', zusatz: 'Das Malzeichen zwischen 3 und n schreibt man nur nicht hin.' },
+      { nein: '3 ⋅ 6 = 18 ist noch nicht das Ergebnis von 3n+1.', ja: 'Der einzelne Stift kommt dazu: 18 + 1 = 19.' },
+    ],
+  },
+}
+const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 </script>
 
 <template>
-  <article class="lp" :class="{ 'lp--druck': druck }" aria-label="Lernplakat: Zahlen einsetzen">
+  <article class="lp" :class="{ 'lp--druck': druck }" :aria-label="`Lernplakat: ${inhalt.titel}`">
     <header class="lp__kopf">
-      <h3 class="lp__titel">Zahlen einsetzen</h3>
-      <p class="lp__satz">Im Term steht <b>n</b> für eine Zahl. Du setzt die Zahl ein und rechnest.</p>
-      <p class="lp__term"><span>3n+1</span><i>für</i><span>n = 6</span></p>
+      <h3 class="lp__titel">{{ inhalt.titel }}</h3>
+      <p class="lp__satz">{{ inhalt.satz }}</p>
+      <p class="lp__term"><template v-for="(c, i) in inhalt.chips" :key="i"><i v-if="c === 'für'">für</i><span v-else>{{ c }}</span></template></p>
     </header>
 
     <section class="lp__teil" aria-label="So geht es">
       <h4 class="lp__h">So geht es</h4>
-      <div class="lp__bild"><SchachtelBild :anzahl="3" :stifte="6" :lose="1" offen still klein /></div>
+      <div class="lp__bild">
+        <HoelzchenReihe v-if="inhalt.bild === 'reihe'" :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
+        <HoelzchenReihe v-else-if="inhalt.bild === 'gruppen'" :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
+        <ul v-else-if="inhalt.bild === 'kette'" class="lp__kette" aria-label="4, 7, 10, 13 mit Zuwachs 3">
+          <template v-for="(z, i) in [4, 7, 10, 13]" :key="z">
+            <li v-if="i > 0" class="lp__plus" aria-hidden="true">+3</li>
+            <li class="lp__zahl"><b>{{ z }}</b><small>Figur {{ i + 1 }}</small></li>
+          </template>
+        </ul>
+        <SchachtelBild v-else :anzahl="3" :stifte="6" :lose="1" offen still klein />
+      </div>
+      <p v-if="inhalt.bildText" class="lp__unter">{{ inhalt.bildText }}</p>
       <ol class="lp__schritte">
-        <li><span class="lp__nr">1</span><p>3n heisst: 3 Schachteln mit je n Stiften. Für n steht 6.</p><b class="lp__rechnung">3 ⋅ 6</b></li>
-        <li><span class="lp__nr">2</span><p>Rechne die Stifte in den Schachteln.</p><b class="lp__rechnung">3 ⋅ 6 = 18</b></li>
-        <li><span class="lp__nr">3</span><p>Dazu kommt der einzelne Stift.</p><b class="lp__rechnung">18 + 1 = 19</b></li>
+        <li v-for="(st, i) in inhalt.schritte" :key="i"><span class="lp__nr">{{ i + 1 }}</span><p>{{ st.text }}</p><b v-if="st.rechnung" class="lp__rechnung">{{ st.rechnung }}</b></li>
       </ol>
     </section>
 
     <section class="lp__achtung" aria-label="Häufige Fehler">
       <h4 class="lp__h lp__h--rot">Häufige Fehler</h4>
-      <p><span class="lp__nein">3n ist bei n = 6 nicht 36.</span><span class="lp__ja">3n heisst 3 ⋅ 6 = 18.</span>Das Malzeichen zwischen 3 und n schreibt man nur nicht hin.</p>
-      <p><span class="lp__nein">3 ⋅ 6 = 18 ist noch nicht das Ergebnis von 3n+1.</span><span class="lp__ja">Der einzelne Stift kommt dazu: 18 + 1 = 19.</span></p>
+      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein">{{ f.nein }}</span><span class="lp__ja">{{ f.ja }}</span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
     </section>
 
     <button v-if="!druck" type="button" class="lp__drucken" @click="emit('drucken')">Drucken</button>
@@ -47,6 +127,11 @@ const emit = defineEmits<{ drucken: [] }>()
 .lp__teil, .lp__achtung { padding-top: var(--abstand-4); border-top: 1px solid var(--aufg-chip-rand); min-width: 0; }
 .lp__h { margin: 0 0 var(--abstand-3); font-size: 15px; font-weight: 700; color: var(--aufg-gold-text); }
 .lp__h--rot { color: var(--aufg-falsch); margin-bottom: var(--abstand-2); }
+.lp__kette { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 8px; }
+.lp__zahl { display: grid; justify-items: center; gap: 2px; min-width: 64px; padding: 10px 8px; border-radius: var(--radius); background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-chip-rand); }
+.lp__zahl b { font-size: 26px; }
+.lp__zahl small { font-size: 13px; color: var(--aufg-text-klein); }
+.lp__plus { font-size: 16px; font-weight: 700; color: var(--aufg-gold-text); }
 .lp__bild { display: flex; justify-content: center; margin-bottom: var(--abstand-3); }
 .lp__schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--abstand-3); }
 .lp__schritte li { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; }

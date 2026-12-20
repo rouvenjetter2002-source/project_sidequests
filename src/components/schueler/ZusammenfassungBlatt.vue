@@ -7,6 +7,7 @@ import Lernplakat from './Lernplakat.vue'
 
 const props = defineProps<{ lernziel?: string; niveau?: string }>()
 const anzahl = computed(() => (props.lernziel === 'tv-3-2' || ((props.lernziel === 'tv-1-1' || props.lernziel === 'tv-1-2') && props.niveau === 'schwer') ? 4 : 3))
+const hatPlakat = computed(() => ['tv-1-1', 'tv-1-2', 'tv-3-2', 'tv-2-4'].includes(props.lernziel ?? ''))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {
@@ -27,7 +28,7 @@ async function drucken() {
 </script>
 
 <template>
-  <Lernplakat v-if="lernziel === 'tv-2-4'" @drucken="drucken" />
+  <Lernplakat v-if="hatPlakat" :lernziel="lernziel ?? ''" @drucken="drucken" />
   <div v-else class="zbw">
     <button type="button" class="zb__pfeil zb__pfeil--links zb__keindruck" :disabled="aktiv === 0" aria-label="Vorheriger Teil" @click="blaettern(-1)">←</button>
     <ZusammenfassungInhalt class="zbw__inhalt" :lernziel="lernziel" :niveau="niveau" :aktiv="aktiv" />
@@ -39,7 +40,7 @@ async function drucken() {
   </div>
   <!-- Druckfassung: liegt direkt im body, ist am Bildschirm unsichtbar und beim Drucken das Einzige, was man sieht -->
   <Teleport v-if="druckt" to="body">
-    <div class="zb-druck" aria-hidden="true"><Lernplakat v-if="lernziel === 'tv-2-4'" druck /><ZusammenfassungInhalt v-else :lernziel="lernziel" :niveau="niveau" :aktiv="-1" /></div>
+    <div class="zb-druck" aria-hidden="true"><Lernplakat v-if="hatPlakat" :lernziel="lernziel ?? ''" druck /><ZusammenfassungInhalt v-else :lernziel="lernziel" :niveau="niveau" :aktiv="-1" /></div>
   </Teleport>
 </template>
 
