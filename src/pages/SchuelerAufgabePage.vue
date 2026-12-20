@@ -37,6 +37,7 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
+import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -217,6 +218,10 @@ function knopfOhneFokusWechsel(e: MouseEvent) {
 const erklaerungGelesen = ref(false)
 /** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
 /** «Terme und Variablen»: Erklärung zum Mitmachen mit den Zahlen der gelösten Aufgabe (keine Pflicht) */
+/* Die Zusammenfassung (Lernplakat) zum Lernziel der Aufgabe steht unten auf der Seite, bei Sidequests und bei Vertiefen */
+const PLAKAT_ZIELE = ['tv-1-1', 'tv-1-2', 'tv-3-2', 'tv-2-4']
+const plakatZiel = computed(() => { const id = aufgabe.value ? lernzielVon(aufgabe.value.vorlage)?.id : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
+const plakatOffen = ref(false)
 const mitmachErklaerung = computed(() => !!aufgabe.value && hatMitmachErklaerung(aufgabe.value))
 const zeigtErklaerung = computed(() => !!aufgabe.value && (mitmachErklaerung.value || hatErklaerung(aufgabe.value.themaId)))
 /** Muss das Kind sich die Erklärung bei dieser falschen Antwort ansehen? (Einstellung der Klasse) */
@@ -1857,6 +1862,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
     </section>
+
+    <section v-if="phase !== 'ende' && aufgabe && plakatZiel" class="plakat-unten" aria-label="Zusammenfassung">
+      <button type="button" class="knopf knopf--zweit plakat-unten__knopf" :aria-expanded="plakatOffen" @click="plakatOffen = !plakatOffen">{{ plakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
+      <ZusammenfassungBlatt v-if="plakatOffen" :key="plakatZiel" :lernziel="plakatZiel" niveau="mittel" />
+    </section>
   </div>
 
   <!-- Duell: 3, 2, 1 -->
@@ -1891,6 +1901,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 16px;
   min-height: 0;
 }
+.plakat-unten { display: grid; justify-items: center; gap: var(--abstand-3); width: 100%; margin-top: var(--abstand-3); }
+.plakat-unten__knopf { width: auto; min-width: 0; padding-inline: 22px; white-space: nowrap; }
 .titelzeile {
   display: flex;
   align-items: center;
