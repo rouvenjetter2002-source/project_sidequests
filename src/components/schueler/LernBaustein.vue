@@ -81,13 +81,14 @@ function lueckeFuellen(i: number) {
       <template v-for="(s, i) in stuecke" :key="i">
         <span v-if="feldNr(s) < 0" class="lb__text">{{ s }}</span>
         <template v-else>
-          <select
-            v-if="teil.felder?.[feldNr(s)]?.antworten" class="lb__wahl" :class="{ 'lb__wahl--leer': !lw[feldNr(s)] }" :value="lw[feldNr(s)]" :disabled="gesperrt"
-            :aria-label="`Lücke ${feldNr(s) + 1}`" @change="setzeLuecke(feldNr(s), ($event.target as HTMLSelectElement).value)"
+          <span
+            v-if="teil.felder?.[feldNr(s)]?.antworten" class="lb__wahlgruppe" role="radiogroup" :aria-label="`Lücke ${feldNr(s) + 1}`"
           >
-            <option value="" disabled>…</option>
-            <option v-for="(a, k) in teil.felder![feldNr(s)].antworten" :key="k" :value="a">{{ a }}</option>
-          </select>
+            <button
+              v-for="(a, k) in teil.felder![feldNr(s)].antworten" :key="k" type="button" role="radio" class="lb__option"
+              :class="{ 'lb__option--an': lw[feldNr(s)] === a }" :aria-checked="lw[feldNr(s)] === a" :disabled="gesperrt" @click="setzeLuecke(feldNr(s), a)"
+            >{{ a }}</button>
+          </span>
           <input
             v-else class="lb__luecke" type="text" inputmode="decimal" maxlength="6" autocomplete="off" :value="lw[feldNr(s)]" :disabled="gesperrt"
             :aria-label="`Lücke ${feldNr(s) + 1}`" @input="tippeLuecke(feldNr(s), $event)"
@@ -141,8 +142,11 @@ function lueckeFuellen(i: number) {
 .lb__satz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 22px; font-weight: 600; line-height: 1.6; }
 .lb__luecke { width: 78px; height: 46px; box-sizing: border-box; text-align: center; font: inherit; font-size: 24px; font-weight: 800; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 10px; outline: none; padding: 0; }
 .lb__luecke:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
-.lb__wahl { min-height: 46px; max-width: 100%; font: inherit; font-size: 19px; font-weight: 700; color: var(--aufg-frage-text); background: var(--aufg-faerbe-leer); border: 3px solid var(--aufg-gold-rand); border-radius: 10px; padding: 0 8px; }
-.lb__wahl--leer { border-style: dashed; }
+.lb__wahlgruppe { display: flex; flex-direction: column; gap: 8px; width: 100%; margin: 4px 0; }
+/* Antworten stehen ausgeschrieben untereinander (kein Aufklappmenü, nichts zum Schieben) */
+.lb__option { min-height: 50px; padding: 8px 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 19px; font-weight: 700; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }
+.lb__option:not(:disabled):hover { background: var(--aufg-faerbe-hover); }
+.lb__option--an { border-color: var(--aufg-frage-text); background: var(--aufg-faerbe-hover); box-shadow: 0 0 0 3px var(--aufg-gold-rand); }
 .lb__bild { min-height: 150px; display: flex; align-items: flex-end; justify-content: center; padding: 6px 0; }
 .lb__bild--hoch { min-height: 190px; }
 .lb__name { text-align: center; font-size: 22px; font-weight: 800; color: var(--aufg-gold-text); min-height: 30px; }
