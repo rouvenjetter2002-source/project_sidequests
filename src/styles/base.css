@@ -66,6 +66,18 @@ textarea {
   color: inherit;
 }
 
+/* Knöpfe fühlen sich überall wie Knöpfe an: Hand beim Darüberfahren, gesperrte zeigen das Verbotszeichen */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+summary {
+  cursor: pointer;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
 /* Einheitlich im ganzen Programm: Knöpfe, Felder und Filter haben dieselbe Ecke (--radius-klein) und Höhe;
    Karten --radius-gross; ganz rund sind nur Schildchen, Figuren und Schalter. */
 
