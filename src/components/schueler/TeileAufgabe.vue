@@ -63,7 +63,6 @@ watch(() => props.teile, () => {
   tipp.value = ''
 }, { deep: false })
 
-const hinweisText = computed(() => (hinweisNr.value > 0 ? (teil.value?.hinweise ?? []).slice(0, hinweisNr.value).join(' ') : ''))
 function hinweis() {
   if (hinweisNr.value < (teil.value?.hinweise?.length ?? 0)) { hinweisNr.value += 1; hinweiseGesamt.value += 1 }
 }
@@ -198,7 +197,7 @@ void feldWahl
           <LernBaustein v-if="NEU.includes(t.art)" :key="`${nr}`" v-model="antwort" :teil="t" :gesperrt="gesperrt" @bereit="(b: boolean) => (baustein = b)" />
           <div v-else-if="t.art === 'wahl'" class="teil__wahl" role="radiogroup">
             <button
-              v-for="(a, k) in t.antworten" :key="k" type="button" class="teil__option" :class="{ 'teil__option--an': wahl === k, 'teil__option--falsch': wackeln && wahl === k }"
+              v-for="(a, k) in t.antworten" :key="k" type="button" class="teil__option" :class="[`teil__option--${'abcdef'[k % 6]}`, { 'teil__option--an': wahl === k, 'teil__option--falsch': wackeln && wahl === k }]"
               role="radio" :aria-checked="wahl === k" :disabled="gesperrt" @click="wahl = k; tipp = ''"
             >{{ a }}</button>
           </div>
@@ -213,7 +212,12 @@ void feldWahl
           <button type="submit" class="teil__pruefen" :disabled="!bereit || gesperrt">Prüfen</button>
           <button v-if="t.hinweise?.length" type="button" class="teil__hinweis" :disabled="hinweisNr >= t.hinweise.length || gesperrt" @click="hinweis">Hinweis</button>
         </form>
-        <p v-if="i === nr && hinweisText && ausgang[i] === 'offen'" class="teil__hinweistext">{{ hinweisText }}</p>
+        <ul v-if="i === nr && hinweisNr > 0 && ausgang[i] === 'offen'" class="teil__hinweise">
+          <li v-for="(h, hi) in (t.hinweise ?? []).slice(0, hinweisNr)" :key="hi" class="teil__hinweiskarte">
+            <span class="teil__glut" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg></span>
+            <span class="teil__hinweisinhalt"><small>Hinweis {{ hi + 1 }}</small><span>{{ h }}</span></span>
+          </li>
+        </ul>
         <p v-if="i === nr && tipp" :key="tipp + fehler" class="teil__tipp">{{ tipp }}</p>
       </li>
     </ol>
@@ -225,11 +229,17 @@ void feldWahl
 <style scoped>
 .teile { width: min(860px, 100%); margin: 0 auto; }
 .teile__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.teil { border: 2px solid var(--farbe-rand, var(--aufg-gold-rand)); border-radius: var(--radius-kachel, 16px); padding: 12px 16px; background: var(--farbe-flaeche, var(--aufg-zweit-flaeche)); transition: opacity 0.4s, border-color 0.4s; }
+.teile .st-verdeckt { margin-top: 10px; }
+/* Ruhiger Rahmen für alle Teile; der Zustand zeigt sich als Streifen links */
+.teil { position: relative; overflow: hidden; border: 1px solid var(--thema-rand, var(--aufg-gold-rand)); border-radius: var(--radius-kachel, 16px); padding: 14px 18px 14px 22px; background: var(--farbe-flaeche, var(--aufg-zweit-flaeche)); transition: opacity 0.4s, border-color 0.4s; }
+.teil::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--aufg-chip-rand); }
 .teil--zu { opacity: 0.45; }
-.teil--aktiv { border-color: var(--aufg-gold-1); box-shadow: 0 0 0 3px var(--aufg-faerbe-hover); animation: teil-rein 0.4s ease-out; }
-.teil--ok { border-color: var(--aufg-richtig); }
-.teil--loesung { border-color: var(--aufg-falsch-rand); }
+/* Aktiver Teil: gold; erledigt: grün; Lösung gezeigt: rot */
+.teil--aktiv { border-color: color-mix(in srgb, var(--aufg-gold-1) 55%, var(--thema-rand, var(--aufg-gold-rand))); animation: teil-rein 0.4s ease-out; }
+.teil--aktiv::before { background: var(--aufg-gold-1); }
+
+.teil--ok::before { background: var(--aufg-richtig); }
+.teil--loesung::before { background: var(--aufg-falsch); }
 .teil__kopf { display: flex; gap: 12px; align-items: flex-start; }
 .teil__nr { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 17px; font-weight: 800; }
 .teil--ok .teil__nr { background: var(--aufg-richtig); }
@@ -243,9 +253,16 @@ void feldWahl
 .teil__feld:focus { border-color: var(--aufg-antwort-e-1); box-shadow: 0 0 0 4px var(--aufg-faerbe-hover); }
 .teil__feld--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
-.teil__option { min-height: 50px; padding: 0 16px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
-.teil__option--an { background: var(--aufg-antwort-b-1); color: var(--aufg-knopf-text); }
-.teil__option--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
+/* Antworten in den Farben von Sidequests: weiche Verläufe, dünne Kante; die gewählte bekommt einen weissen Ring */
+.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
+.teil__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
+.teil__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
+.teil__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
+.teil__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
+.teil__option--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); }
+.teil__option:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); }
+.teil__option--an { box-shadow: 0 0 0 3px var(--aufg-frage-text), 0 3px 0 var(--kante); }
+.teil__option--falsch { box-shadow: 0 0 0 3px var(--aufg-falsch-ring); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
@@ -253,14 +270,19 @@ void feldWahl
 .teil__eingabe--breit .teil__pruefen { margin-top: 12px; }
 .teil__hinweis { height: 54px; padding: 0 16px; margin-left: 8px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
 .teil__hinweis:disabled { opacity: 0.4; cursor: default; }
-.teil__hinweistext { margin: 8px 0 0 42px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); font-size: 19px; font-weight: 600; }
+/* Hinweise als goldene Karten mit leuchtender Glühbirne, wie in Sidequests */
+.teil__hinweise { list-style: none; margin: 12px 0 0 42px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.teil__hinweiskarte { display: flex; align-items: center; gap: 12px; min-height: 60px; box-sizing: border-box; padding: 8px 16px 8px 10px; border-radius: 12px; background: var(--aufg-hinweis-karte); border: 1px solid var(--aufg-hinweis-rand); box-shadow: var(--aufg-hinweis-schatten); animation: teil-rein 0.4s ease-out; }
+.teil__glut { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante), 0 0 14px var(--aufg-hinweis-leuchten); color: var(--aufg-aufstieg-zahl); }
+.teil__hinweisinhalt { display: flex; flex-direction: column; gap: 2px; font-size: 19px; font-weight: 600; line-height: 1.3; }
+.teil__hinweisinhalt small { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
 .teil__tipp { margin: 10px 0 0 42px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); font-size: 19px; font-weight: 600; animation: teil-rein 0.3s ease-out; }
 @keyframes teil-rein { from { opacity: 0; transform: translateY(8px); } }
 @keyframes teil-wackeln { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (max-width: 760px) {
   .teil { padding: 10px 12px; }
   .teil__frage { font-size: 19px; }
-  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__streifen, .teil__hinweistext { margin-left: 0; }
+  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__streifen, .teil__hinweise { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__option { font-size: 17px; min-height: 46px; }

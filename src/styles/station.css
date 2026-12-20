@@ -66,7 +66,7 @@
 
 /* Verdeckte Kacheln: noch kommende Aufgaben, ohne Inhalt. Die echte Kachel klappt beim Drankommen auf. */
 .st-verdeckt { display: flex; flex-direction: column; gap: var(--st-abstand-klein); }
-.st-verdeckt__kachel { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: var(--radius-kachel); border: var(--st-rand) dashed var(--aufg-chip-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-text-klein); font-size: var(--st-text); font-weight: 700; opacity: 0.8; }
+.st-verdeckt__kachel { display: flex; align-items: center; justify-content: center; min-height: 52px; border-radius: var(--radius-kachel); border: 1px solid var(--thema-rand, var(--aufg-chip-rand)); background: var(--aufg-zweit-flaeche); color: var(--aufg-text-klein); font-size: var(--st-text); font-weight: 700; opacity: 0.8; }
 .st-aufgabe--aktiv { animation: st-auf 0.45s linear; }
 .st-aufgabe--fertig { animation: none; }
 /* Aufklappen: startet so hoch wie die verdeckte Kachel, ohne Aus- und Einblenden */
