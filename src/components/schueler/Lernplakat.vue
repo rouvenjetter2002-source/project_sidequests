@@ -151,24 +151,26 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
   .lp__schritte li { grid-template-columns: 32px 1fr; align-items: start; row-gap: 2px; }
   .lp__rechnung { grid-column: 2; }
 }
-/* Druck: weisser Grund, schwarze feine Linien, grosse Schrift. Funktioniert auch in Schwarzweiss: Fehler und Richtig unterscheiden sich durch ✗ und ✓, Fett und Linienart, nicht durch Farbe. */
-.lp--druck { max-width: none; padding: 10mm 12mm; gap: 7mm; border: 2px solid #111; border-radius: 6mm; background: #fff; color: #111; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.lp--druck .lp__kopf { padding-bottom: 6mm; border-bottom: 3px double #111; }
-.lp--druck .lp__titel { font-size: 40px; letter-spacing: 0.01em; }
+/* Druck: weisser Grund (spart Tinte), Farbe nur für Linien, Nummern und Zeichen. Auch in Schwarzweiss lesbar: Fehler und Richtig unterscheiden sich durch ✗ und ✓ und Fett, nicht nur durch Farbe; alle Farben sind dunkel. */
+.lp--druck { max-width: none; padding: 10mm 12mm; gap: 7mm; border: 2px solid #176f60; border-radius: 6mm; background: #fff; color: #111; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lp--druck .lp__kopf { padding-bottom: 6mm; border-bottom: 3px double #176f60; }
+.lp--druck .lp__titel { font-size: 40px; letter-spacing: 0.01em; color: #111; }
 .lp--druck .lp__satz { max-width: none; font-size: 19px; color: #222; }
-.lp--druck .lp__satz b { color: #111; text-decoration: underline; }
-.lp--druck .lp__term span { background: #fff; border: 2px solid #111; }
+.lp--druck .lp__satz b { color: #7a4b00; }
+.lp--druck .lp__term span { background: #fff; border: 2px solid #c99a2e; }
 .lp--druck .lp__teil, .lp--druck .lp__achtung { border-top: 0; padding-top: 0; }
-.lp--druck .lp__h { margin-bottom: 4mm; padding-bottom: 2mm; border-bottom: 1px solid #111; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #111; }
-.lp--druck .lp__nr { background: #fff; border: 2px solid #111; color: #111; }
+.lp--druck .lp__h { margin-bottom: 4mm; padding-bottom: 2mm; border-bottom: 1px solid #176f60; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #176f60; }
+.lp--druck .lp__h--rot { border-bottom-color: #b3001b; color: #b3001b; }
+.lp--druck .lp__nr { background: #176f60; border: 0; color: #fff; }
 .lp--druck .lp__schritte { gap: 0; }
 .lp--druck .lp__schritte li { padding: 2.5mm 0; border-bottom: 1px dotted #777; }
 .lp--druck .lp__schritte li:last-child { border-bottom: 0; }
 .lp--druck .lp__rechnung { font-size: 22px; }
-.lp--druck .lp__zahl { background: #fff; border: 1.5px solid #111; }
-.lp--druck .lp__achtung p { border-left: 0; padding: 3mm 4mm; margin-bottom: 3mm; border: 1.5px solid #111; border-radius: 3mm; break-inside: avoid; }
-.lp--druck .lp__nein { color: #111; font-weight: 700; }
-.lp--druck .lp__ja { color: #111; font-weight: 700; }
+.lp--druck .lp__zahl { background: #fff; border: 1.5px solid #176f60; }
+.lp--druck .lp__plus { color: #7a4b00; }
+.lp--druck .lp__achtung p { padding: 3mm 4mm; margin-bottom: 3mm; border: 1.5px solid #bbb; border-left: 4px solid #b3001b; border-radius: 3mm; break-inside: avoid; }
+.lp--druck .lp__nein { color: #b3001b; font-weight: 700; }
+.lp--druck .lp__ja { color: #14702f; font-weight: 700; }
 .lp--druck .lp__nein i, .lp--druck .lp__ja i { display: inline-block; font-weight: 800; }
 @media print { .lp { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>

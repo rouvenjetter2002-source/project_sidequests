@@ -70,8 +70,8 @@ async function drucken() {
 .zb-druck { display: none; }
 @media print {
   .zb-druck { --aufg-karte: #fff; --farbe-seite: #fff; --aufg-chip-flaeche: #f3f3f3; --aufg-chip-rand: #bdbdbd; --aufg-frage-text: #111; --aufg-text-klein: #444; --aufg-gold-text: #7a4b00; --aufg-gold-rand: #c99a2e; --aufg-falsch: #b3001b; --aufg-richtig: #14702f; --aufg-buehne-schatten: none; --aufg-chip-akzent: #3bbfa5; --farbe-akzent-dunkel: #1f8a76; --farbe-kopf: #fff; --aufg-hinweis-etikett: #7a4b00; --aufg-zweit-flaeche: #fff; color: #111; }
-  /* Schwarzweiss-tauglich: nur Schwarz, Grau und Weiss, Farbe tragen nur die Bilder */
-  .zb-druck { --aufg-gold-text: #111; --aufg-gold-rand: #555; --aufg-falsch: #111; --aufg-richtig: #111; --aufg-chip-flaeche: #fff; --aufg-chip-rand: #888; --aufg-text-klein: #333; --aufg-chip-akzent: #fff; --farbe-akzent-dunkel: #fff; --farbe-kopf: #111; }
+  /* Weisser Grund (spart Tinte), Farbe nur für Linien, Zahlen und Zeichen. Alle Farben sind dunkel genug, damit das Blatt auch in Schwarzweiss lesbar bleibt. */
+  .zb-druck { --aufg-gold-text: #7a4b00; --aufg-gold-rand: #c99a2e; --aufg-falsch: #b3001b; --aufg-richtig: #14702f; --aufg-chip-flaeche: #fff; --aufg-chip-rand: #9aa7b4; --aufg-text-klein: #333; --aufg-chip-akzent: #2aa58f; --farbe-akzent-dunkel: #176f60; --farbe-kopf: #fff; }
   .zb-druck * { box-shadow: none !important; text-shadow: none !important; }
   @page { size: A4; margin: 0; }
   html, body { background: #fff !important; color: #111 !important; width: 210mm !important; min-width: 0 !important; max-width: 210mm !important; min-height: 297mm !important; margin: 0 !important; overflow: visible !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
