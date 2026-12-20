@@ -44,6 +44,12 @@ const istBaustein = computed(() => !!teil.value && NEU.includes(teil.value.art))
 
 const teil = computed(() => props.teile.teile[nr.value])
 const alle = computed(() => nr.value >= props.teile.teile.length)
+/* Die Figuren der schon beantworteten Teile bleiben sichtbar, damit man sie bei den nächsten Fragen nochmal anschauen kann */
+const vorherStreifen = computed(() => {
+  const liste: NonNullable<AufgabeTeil['streifen']>[] = []
+  props.teile.teile.slice(0, Math.min(nr.value, props.teile.teile.length)).forEach((t) => { if (t.streifen && !liste.some((x) => x.n === t.streifen!.n && x.s === t.streifen!.s && x.k === t.streifen!.k)) liste.push(t.streifen) })
+  return liste.slice(-3)
+})
 const sichtbareTeile = computed(() => props.teile.naechsteFragenVerbergen ? props.teile.teile.slice(0, nr.value + 1) : props.teile.teile)
 const bereit = computed(() => (istBaustein.value ? baustein.value : teil.value?.art === 'wahl' ? wahl.value >= 0 : eingabe.value.trim() !== ''))
 
@@ -174,6 +180,12 @@ void feldWahl
 
 <template>
   <div class="teile">
+    <section v-if="vorherStreifen.length && !alle" class="teile__vorher" aria-label="Figuren zum Anschauen">
+      <p class="teile__vorher-titel">Zum Anschauen</p>
+      <div class="teile__vorher-figuren">
+        <figure v-for="(f, i) in vorherStreifen" :key="i" class="teile__vorher-figur"><PlaettchenFigur :p="{ s: f.s, k: f.k }" :n="f.n" /><figcaption>Figur {{ f.n }}</figcaption></figure>
+      </div>
+    </section>
     <ol class="teile__liste">
       <li
         v-for="(t, i) in sichtbareTeile" :key="i" class="teil"
@@ -230,6 +242,11 @@ void feldWahl
 .teile { width: min(860px, 100%); margin: 0 auto; }
 .teile__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .teile .st-verdeckt { margin-top: 10px; }
+.teile__vorher { margin-bottom: 10px; padding: 10px 18px 12px 22px; border: 1px solid var(--thema-rand, var(--aufg-gold-rand)); border-radius: var(--radius-kachel, 16px); background: var(--farbe-flaeche, var(--aufg-zweit-flaeche)); }
+.teile__vorher-titel { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-gold-text); }
+.teile__vorher-figuren { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px 28px; }
+.teile__vorher-figur { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.teile__vorher-figur figcaption { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
 /* Ruhiger Rahmen für alle Teile; der Zustand zeigt sich als Streifen links */
 .teil { position: relative; overflow: hidden; border: 1px solid var(--thema-rand, var(--aufg-gold-rand)); border-radius: var(--radius-kachel, 16px); padding: 14px 18px 14px 22px; background: var(--farbe-flaeche, var(--aufg-zweit-flaeche)); transition: opacity 0.4s, border-color 0.4s; }
 .teil::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--aufg-chip-rand); }
