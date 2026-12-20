@@ -395,6 +395,7 @@ const nurStufe = computed(() => {
 })
 /** Vertiefen (aus einer Lektion): dieselben Aufgaben wie sonst, aber ohne Coins und Sterne, Hinweise gratis, endlos; «Beenden» führt zurück in die Lektion */
 const vertiefen = computed(() => route.query.vertiefen === '1')
+const vertiefenNiveau = computed(() => (['leicht', 'mittel', 'schwer'] as const).find((n) => n === route.query.niveau) ?? 'mittel')
 const zurueckZurLektion = computed(() => {
   const z = typeof route.query.zurueck === 'string' ? route.query.zurueck : ''
   return z.startsWith('/schueler/lernen/') ? z : ''
@@ -435,7 +436,7 @@ async function laden() {
     r = vorschauDaten.value ? vorschauRunde(vorschauDaten.value) : null
     if (!r) return
   } else {
-    r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value)
+    r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value, undefined, vertiefen.value ? vertiefenNiveau.value : undefined)
   }
   runde.value = r
   if (!r) {

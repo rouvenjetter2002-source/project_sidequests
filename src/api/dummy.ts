@@ -770,6 +770,37 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
   return { aufgaben: genommen, vorrat: mische(rest) }
 }
 
+/** Wunsch-Schwierigkeit pro Platz beim Vertiefen (aus einer Lektion): das Niveau der Lektion bestimmt, wo es anfängt. Wer richtig antwortet, bekommt im Lauf der Runde schwerere Aufgaben (siehe passeNaechsteAufgabeAn). */
+const WUNSCH_VERTIEFEN: Record<'leicht' | 'mittel' | 'schwer', Schwierigkeit[]> = {
+  leicht: [1, 1, 1, 2, 1, 1, 2, 1, 2, 2],
+  mittel: [2, 2, 2, 3, 2, 2, 3, 2, 3, 2],
+  schwer: [2, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+}
+
+/** Vertiefen: Aufgaben eines einzigen Lernziels aus dem ganzen Pool (jedes Level), Schwierigkeit nach Niveau der Lektion.
+    Derselbe Aufgabentyp und dieselbe Figurenform kommen nicht direkt hintereinander. */
+function waehleVertiefen(pool: Aufgabe[], niveau: 'leicht' | 'mittel' | 'schwer'): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
+  const genommen: Aufgabe[] = []
+  const art = (a: Aufgabe) => a.vorlage ?? a.themaId
+  const formVon = (a: Aufgabe) => a.folge?.form ?? a.legen?.form ?? /-(quadrate|dreiecke|treppe|zickzack|rechtecke)-\d+$/.exec(a.id)?.[1]
+  for (const wunsch of WUNSCH_VERTIEFEN[niveau].slice(0, RUNDENLAENGE)) {
+    const frei = pool.filter((a) => !genommen.includes(a))
+    if (frei.length === 0) break
+    const abstand = Math.min(...frei.map((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch)))
+    const treffer = frei.filter((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch) === abstand)
+    const letzte = genommen.slice(-2)
+    const andere = treffer.filter((a) => !letzte.map(art).includes(art(a)))
+    const basis = andere.length > 0 ? andere : treffer
+    const andereForm = basis.filter((a) => !letzte.map(formVon).filter(Boolean).includes(formVon(a)))
+    const kandidaten = andereForm.length > 0 ? andereForm : basis
+    const anzahl = (a: Aufgabe) => genommen.filter((x) => art(x) === art(a)).length
+    const wenigste = Math.min(...kandidaten.map(anzahl))
+    const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
+    genommen.push(faire[Math.floor(Math.random() * faire.length)])
+  }
+  return { aufgaben: genommen, vorrat: mische(pool.filter((a) => !genommen.includes(a))) }
+}
+
 /** Nimmt zuerst Aufgaben der eigenen Stufe. Reichen sie nicht, kommen die nächsten Stufen dazu (bis genug Aufgaben da sind). */
 function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: Sicherheit): { aufgaben: Aufgabe[]; vorrat: Aufgabe[] } {
   /* Kandidaten: erst die Aufgaben der eigenen Stufe, dann die nächsten Stufen */
@@ -993,7 +1024,7 @@ export const dummyApi: Api = {
     s.coins = Math.max(0, s.coins + delta)
     return Promise.resolve(s.coins)
   },
-  startRunde: (schuelerId, fachId, themaId, nurVorlage, nurStufe, nurLernziele, nurBisStufe) => {
+  startRunde: (schuelerId, fachId, themaId, nurVorlage, nurStufe, nurLernziele, nurBisStufe, vertiefenNiveau) => {
     const s = schueler.find((x) => x.id === schuelerId)
     const fach = s ? erzeugeFach(s, fachId) : null
     if (!s || !fach) return kopie(null)
@@ -1019,7 +1050,7 @@ export const dummyApi: Api = {
       }
     }
     const sicherheit = sicherheitVon(s.id, themaIds)
-    const auswahl = waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
+    const auswahl = vertiefenNiveau && nurLernziele?.length ? waehleVertiefen(pool, vertiefenNiveau) : waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,

@@ -327,20 +327,17 @@ const auswAntworten = (lernziel: string): KontrolleAntwort[] => lauf.value?.kont
 const auswUmgeschaltet = ref<string[]>([])
 const auswOffen = (lernziel: string) => !sitzt(lernziel) !== auswUmgeschaltet.value.includes(lernziel)
 const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmgeschaltet.value.includes(lernziel) ? auswUmgeschaltet.value.filter((x) => x !== lernziel) : [...auswUmgeschaltet.value, lernziel] }
-/** «Das nochmal üben»: direkt zur passenden Station des Schritts (sonst zum Anfang des Schritts) */
-function uebenStation(si: number, station?: string) {
-  oeffneSchritt(si)
-  const i = station ? schritte.value[si].stationen.findIndex((st) => st.id === station) : -1
-  if (i >= 0) { stationNr.value = i; key.value += 1 }
-}
 /* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
 /** Öffnet die Aufgabenseite mit dem Vertiefen-Modus; «Beenden» führt hierher zurück */
 function vertiefenStarten(lz: string) {
   const zurueck = `/schueler/lernen/${lektion.value?.id ?? route.params.lektionId}/${niveau.value ?? 'leicht'}?vertiefen=1`
-  void router.push({ path: `/schueler/aufgabe/${lektion.value?.fachId ?? 'mathe'}/${lektion.value?.themaId ?? 'm6'}`, query: { ziele: lz, vertiefen: '1', zurueck } })
+  void router.push({ path: `/schueler/aufgabe/${lektion.value?.fachId ?? 'mathe'}/${lektion.value?.themaId ?? 'm6'}`, query: { ziele: lz, vertiefen: '1', niveau: niveau.value ?? 'leicht', zurueck } })
 }
-const vUebungNoetig = (lz: string) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[lz] !== 'gut'
+/** Vertiefen-Übersicht: gleiche Farben wie die Auswertung (grün = sitzt, gelb = noch üben); ohne Lernkontrolle neutral */
+const hatKontrolleErgebnis = computed(() => !!lauf.value?.kontrolleErgebnis)
+const vKlasse = (lz: string) => (!hatKontrolleErgebnis.value ? 'ausw__karte--neutral' : sitzt(lz) ? 'ausw__karte--ok' : 'ausw__karte--noch')
+const vSymbol = (lz: string) => (!hatKontrolleErgebnis.value ? '›' : sitzt(lz) ? '✓' : '↻')
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2'
 const zusAlle = ref(false)
@@ -502,13 +499,13 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       <section class="lek__seite lek__seite--kurz">
         <div class="lek__art">Vertiefen</div>
         <h2>Was möchtest du üben?</h2>
-        <ul class="vert__liste">
-          <li v-for="s in schritte" :key="s.id">
-            <button type="button" class="vert__zeile" :class="{ 'vert__zeile--tipp': vUebungNoetig(s.lernziel) }" @click="vertiefenStarten(s.lernziel)">
-              <span class="vert__text">
+        <ul class="ausw__liste">
+          <li v-for="s in schritte" :key="s.id" class="ausw__karte" :class="vKlasse(s.lernziel)">
+            <button type="button" class="ausw__kopf" @click="vertiefenStarten(s.lernziel)">
+              <span class="ausw__symbol" aria-hidden="true">{{ vSymbol(s.lernziel) }}</span>
+              <span class="ausw__text">
                 <b>{{ ICH_KANN[s.lernziel] ?? lernzielName(s.lernziel) }}</b>
-                <small v-if="vUebungNoetig(s.lernziel)">Das üben wir noch.</small>
-                <small v-else-if="sitzt(s.lernziel)">Das kannst du.</small>
+                <small v-if="hatKontrolleErgebnis">{{ sitzt(s.lernziel) ? 'Das kannst du.' : 'Das üben wir noch.' }}</small>
               </span>
               <span class="vert__los" aria-hidden="true">›</span>
             </button>
@@ -527,7 +524,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h2>Deine Auswertung</h2>
         <p class="ausw__satz">{{ auswSatz }}</p>
         <ul class="ausw__liste">
-          <li v-for="(s, si) in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
+          <li v-for="s in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
             <button type="button" class="ausw__kopf" :aria-expanded="auswOffen(s.lernziel)" @click="auswUmschalten(s.lernziel)">
               <span class="ausw__symbol" aria-hidden="true">{{ sitzt(s.lernziel) ? '✓' : '↻' }}</span>
               <span class="ausw__text">
@@ -551,7 +548,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
                     </div>
                   </li>
                 </ul>
-                <button v-if="!sitzt(s.lernziel)" type="button" class="lek__weiter ausw__ueben" @click="uebenStation(si, auswAntworten(s.lernziel).find((x) => !x.ok)?.station)">Das nochmal üben</button>
+                <button v-if="!sitzt(s.lernziel)" type="button" class="lek__weiter ausw__ueben" @click="vertiefenStarten(s.lernziel)">Das nochmal üben</button>
               </div>
             </div>
           </li>
@@ -608,6 +605,7 @@ button { font-family: inherit; cursor: pointer; }
 .ausw__satz { margin: 0 0 6px; font-size: 21px; line-height: 1.4; }
 .ausw__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .ausw__karte { border-radius: 12px; border: 2px solid var(--thema-rand); background: var(--thema-flaeche); }
+.ausw__karte--neutral .ausw__symbol { background: var(--aufg-gold-1); }
 .ausw__karte--ok { border-color: color-mix(in srgb, var(--aufg-richtig) 60%, var(--thema-rand)); }
 .ausw__karte--noch { border-color: color-mix(in srgb, var(--aufg-gold-1) 60%, var(--thema-rand)); }
 .ausw__kopf { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -640,13 +638,6 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 700px) {
   .ausw__ueben { align-self: stretch; }
 }
-.vert__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.vert__zeile { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.vert__zeile--tipp { border-color: color-mix(in srgb, var(--aufg-gold-1) 60%, var(--thema-rand)); }
-.vert__zeile:hover { filter: brightness(1.1); }
-.vert__text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.vert__text b { font-size: 20px; line-height: 1.3; }
-.vert__text small { font-size: 16px; opacity: 0.75; }
 .vert__los { font-size: 28px; opacity: 0.6; }
 .lek__klein { grid-column: 1 / -1; font-size: 16px; opacity: 0.75; }
 .lek__leer { text-align: center; }
