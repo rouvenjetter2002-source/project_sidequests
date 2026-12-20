@@ -228,7 +228,7 @@ defineExpose({ richtigEinsetzen })
 
         <section v-if="fragenFertig" class="st-aufgabe st-aufgabe--aktiv">
           <p class="st-satz">{{ daten.offen.text }}</p>
-          <textarea ref="satz" v-model="satzText" class="er__satz" rows="4" maxlength="300" :disabled="abgeschickt" placeholder="Schreibe hier einen Satz." />
+          <textarea ref="satz" v-model="satzText" class="st-textfeld" rows="3" maxlength="300" :disabled="abgeschickt" placeholder="Schreibe hier einen Satz." />
           <div v-if="!abgeschickt" class="st-knoepfe">
             <button type="button" class="st-knopf" :disabled="!satzOk" @click="abschicken">Fertig</button>
           </div>
