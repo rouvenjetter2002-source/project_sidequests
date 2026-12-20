@@ -78,6 +78,32 @@ button:disabled,
   cursor: not-allowed;
 }
 
+/* Rückmeldung bei jedem Knopf: beim Darüberfahren heller, beim Klicken leicht eingedrückt (ohne dass einzelne Knöpfe angepasst werden) */
+button,
+[role='button'],
+summary {
+  transition: filter 0.15s ease, scale 0.12s ease;
+}
+
+@media (hover: hover) {
+  :where(button:not(:disabled), [role='button']:not([aria-disabled='true'])):hover {
+    filter: brightness(1.12);
+  }
+}
+
+:where(button:not(:disabled), [role='button']:not([aria-disabled='true'])):active {
+  filter: brightness(0.94);
+  scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role='button'],
+  summary {
+    transition: none;
+  }
+}
+
 /* Einheitlich im ganzen Programm: Knöpfe, Felder und Filter haben dieselbe Ecke (--radius-klein) und Höhe;
    Karten --radius-gross; ganz rund sind nur Schildchen, Figuren und Schalter. */
 
