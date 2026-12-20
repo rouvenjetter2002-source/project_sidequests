@@ -346,7 +346,7 @@ const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const aufgabe = computed<Aufgabe | null>(() => runde.value?.aufgaben[nr.value] ?? null)
 /* Die Lehrperson hat unendlich Coins */
-const kontostand = computed(() => (lehrpersonModus.value || vorschau.value ? 999999 : start?.value?.schueler.coins ?? 0))
+const kontostand = computed(() => (lehrpersonModus.value || vorschau.value || vertiefen.value ? 999999 : start?.value?.schueler.coins ?? 0))
 const coinsProAufgabe = computed(() => (uebung.value ? 1 : (runde.value?.stufe ?? 1)))
 const hinweisPreis = computed(() => Math.max(1, Math.floor((runde.value?.stufe ?? 1) / 2)))
 const fehlerAnzahl = computed(() => verlauf.value.filter((v) => v === 'falsch').length)
@@ -393,8 +393,14 @@ const nurStufe = computed(() => {
   const n = typeof route.query.stufe === 'string' ? Number(route.query.stufe) : 0
   return n >= 1 && n <= 7 ? (n as Stufe) : undefined
 })
+/** Vertiefen (aus einer Lektion): dieselben Aufgaben wie sonst, aber ohne Coins und Sterne, Hinweise gratis, endlos; «Beenden» führt zurück in die Lektion */
+const vertiefen = computed(() => route.query.vertiefen === '1')
+const zurueckZurLektion = computed(() => {
+  const z = typeof route.query.zurueck === 'string' ? route.query.zurueck : ''
+  return z.startsWith('/schueler/lernen/') ? z : ''
+})
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -437,7 +443,7 @@ async function laden() {
     return
   }
   if (r.nurUebung) uebung.value = true
-  if (!nurVorlage.value && !nurStufe.value && !liveId.value && r.aufgaben.length > 0) {
+  if (!nurVorlage.value && !nurStufe.value && !liveId.value && !vertiefen.value && r.aufgaben.length > 0) {
     void api.merkeZuletzt(testSchuelerId.value, {
       id: `ueben:${fachId.value}:${themaId.value}`,
       titel: r.themaName,
@@ -1142,6 +1148,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     const modus = r?.erklaerungPflicht ?? 'immer'
     erklaerungPflichtJetzt.value = hatErklaerung(a.themaId) && (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId)))
   }
+  if (vertiefen.value) { coins = 0; bonus = 0 }
   coinsDiesmal.value = coins
   bonusDiesmal.value = bonus
   zweiterVersuch.value = zweiter
@@ -1153,25 +1160,24 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   protokollieren(a, richtig)
   const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
   if (richtig) {
-    muenzenFliegen(quelle, coins)
-    zaehle(neu, 650, 700)
+    if (!vertiefen.value) { muenzenFliegen(quelle, coins); zaehle(neu, 650, 700) }
   } else {
     setzeKontostand(neu)
   }
 }
 
 async function hinweisKaufen() {
-  if (hinweisKostetStern.value && !hinweisWarnung.value) {
+  if (!vertiefen.value && hinweisKostetStern.value && !hinweisWarnung.value) {
     hinweisWarnung.value = true
     return
   }
   hinweisWarnung.value = false
-  const neu = lehrpersonModus.value || vorschau.value ? kontostand.value : await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
+  const neu = lehrpersonModus.value || vorschau.value || vertiefen.value ? kontostand.value : await api.kaufeHinweis(testSchuelerId.value, hinweisPreis.value)
   if (neu === null) {
     zuWenig.value = true
     return
   }
-  if (!lehrpersonModus.value && !vorschau.value) zaehle(neu, 0, 400)
+  if (!lehrpersonModus.value && !vorschau.value && !vertiefen.value) zaehle(neu, 0, 400)
   hinweiseRunde.value += hinweisZaehlt.value
   hinweiseDa.value += 1
 }
@@ -1207,6 +1213,9 @@ function weiter() {
     neueAufgabe()
     phase.value = 'frage'
     if (duell.value) starteZeit()
+  } else if (vertiefen.value) {
+    /* Vertiefen hat kein Ende: gleich die nächste Runde aus dem Pool */
+    void laden()
   } else {
     abschliessen()
   }
@@ -1506,7 +1515,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="farbKlasse(runde.farbe)" :style="farbStil(runde.farbe)">
     <div class="titelzeile">
       <div>
-        <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="uebung"> · Fehler üben</template></div>
+        <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
       </div>
       <button type="button" class="beenden" @click="beenden">
@@ -1515,8 +1524,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </button>
     </div>
 
-    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
     <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
@@ -1703,7 +1712,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div ref="untenEl" class="unten">
         <div v-if="phase === 'frage'" class="leiste leiste--frage">
           <p v-if="versuchRueck" class="versuch" :class="{ 'versuch--fast': versuchFast }" role="status"><b>Noch nicht ganz.</b> <BruchText :text="versuchRueck" /> Versuche es noch einmal.</p>
-          <p v-if="keinSternMehr" class="kein-stern" role="status">In dieser Runde gibt es keinen Stern mehr.</p>
+          <p v-if="keinSternMehr && !vertiefen" class="kein-stern" role="status">In dieser Runde gibt es keinen Stern mehr.</p>
           <ul class="hinweise" aria-label="Gekaufte Hinweise">
             <li v-for="(h, i) in gekaufteHinweise" :key="i" class="hinweis">
               <span class="hinweis__glut" aria-hidden="true">
@@ -1720,10 +1729,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
             </span>
             <span class="hinweis-knopf__text">
-              <b>{{ kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Wirklich?' : 'Hinweis kaufen' }}</b>
-              <small>{{ kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Dann gibt es keinen Stern' : 'Dann gibt es keinen Stern') : sternMoeglich ? 'Stern noch möglich' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
+              <b>{{ vertiefen ? 'Hinweis' : kontostand < hinweisPreis ? 'Zu wenig Coins' : hinweisWarnung ? 'Wirklich?' : 'Hinweis kaufen' }}</b>
+              <small>{{ vertiefen ? 'Kostet nichts' : kontostand < hinweisPreis ? `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` : uebung ? 'Nur zum Üben, ohne Stern' : hinweisKostetStern ? (hinweisWarnung ? 'Nochmal tippen: Dann gibt es keinen Stern' : 'Dann gibt es keinen Stern') : sternMoeglich ? 'Stern noch möglich' : `Kostet ${hinweisPreis} ${hinweisPreis === 1 ? 'Coin' : 'Coins'}` }}</small>
             </span>
-            <span class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ tausender(hinweisPreis) }}</span>
+            <span v-if="!vertiefen" class="hinweis-knopf__preis"><MuenzeSymbol :size="22" />{{ tausender(hinweisPreis) }}</span>
           </button>
         </div>
 
@@ -1741,9 +1750,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span v-else>Richtig ist <template v-if="aufgabe.antworten[aufgabe.richtig].text"><BruchText :text="aufgabe.antworten[aufgabe.richtig].text" /></template><template v-else>Antwort {{ buchstaben[aufgabe.richtig] }}</template>.</span>
           </div>
           <div class="leiste__rechts">
-            <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
+            <span v-if="richtigGewaehlt && serie >= 3 && !vertiefen" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
-            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
+            <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand && !vertiefen" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
             <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen

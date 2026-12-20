@@ -9,14 +9,10 @@ const props = defineProps<{
   position: number
   /** Ohne Level (zum Beispiel Check-In) */
   ohneLevel?: boolean
-  /** Ohne Ende (Vertiefen): kein «von 10», die Zahl steht in `nummerStart` */
-  endlos?: boolean
-  nummerStart?: number
-  stufeName?: string
 }>()
 
 const anzahl = computed(() => props.verlauf.length)
-const nummer = computed(() => (props.endlos ? (props.nummerStart ?? 0) + props.position + 1 : Math.min(props.position + 1, anzahl.value)))
+const nummer = computed(() => Math.min(props.position + 1, anzahl.value))
 const richtig = computed(() => props.verlauf.filter((v) => v === 'richtig').length)
 const spaeter = computed(() => props.verlauf.filter((v) => v === 'spaeter').length)
 const fehler = computed(() => props.verlauf.filter((v) => v === 'falsch').length)
@@ -25,7 +21,7 @@ const beschreibung = computed(() => `Aufgabe ${nummer.value} von ${anzahl.value}
 
 <template>
   <div class="leiste" role="img" :aria-label="beschreibung">
-    <span class="nummer"><template v-if="!ohneLevel"><b>{{ stufeName ?? 'Level' }} {{ stufe }}</b><i>·</i></template>Aufgabe <b>{{ nummer }}</b><template v-if="!endlos"> von {{ anzahl }}</template></span>
+    <span class="nummer"><template v-if="!ohneLevel"><b>Level {{ stufe }}</b><i>·</i></template>Aufgabe <b>{{ nummer }}</b> von {{ anzahl }}</span>
     <span class="felder">
       <span
         v-for="(v, i) in verlauf"

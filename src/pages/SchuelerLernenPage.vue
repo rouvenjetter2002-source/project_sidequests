@@ -4,7 +4,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
-import { ICH_KANN, kontrolleNiveau, uebungAufgabe } from '../api/lernenKontrolle'
+import { ICH_KANN, kontrolleNiveau } from '../api/lernenKontrolle'
 import { klassenKind, lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -19,13 +19,11 @@ import VorhersageStation from '../components/schueler/VorhersageStation.vue'
 import BauenStation from '../components/schueler/BauenStation.vue'
 import BeobachtenStation from '../components/schueler/BeobachtenStation.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
-import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
-import UebenKarte from '../components/schueler/UebenKarte.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
 
-type Ansicht = 'uebersicht' | 'station' | 'kontrolle' | 'ergebnis' | 'vertiefenWahl' | 'vertiefen'
+type Ansicht = 'uebersicht' | 'station' | 'kontrolle' | 'ergebnis' | 'vertiefenWahl'
 const route = useRoute()
 const router = useRouter()
 const lektion = ref<Lektion | null>(null)
@@ -101,7 +99,7 @@ watch([lektionId, niveau, testSchuelerId], async ([id, n, k]) => {
     const gespeichert = (await api.getLektionLaeufe(k)).find((x) => x.lektionId === id && x.niveau === n)
     lauf.value = { schuelerId: k, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
     void api.merkeZuletzt(k, { id: `lektion:${id}`, titel: lektion.value.name, unter: `${fach.value?.name ?? ''} · Lernen`, farbe: fach.value?.farbe ?? 'gold', pfad: `/schueler/lektion/${id}/${n}` })
-    ansicht.value = 'uebersicht'
+    ansicht.value = route.query.vertiefen === '1' ? 'vertiefenWahl' : 'uebersicht'
     /* Lehrperson: ?schritt=2 springt direkt in diesen Schritt (derselbe Weg wie bei den Kindern) */
     if (lehrpersonModus.value && route.query.schritt) oeffneSchritt(Math.max(0, Math.min(schritte.value.length - 1, Number(route.query.schritt ?? 1) - 1)))
   }
@@ -115,7 +113,7 @@ const weg = computed<Krume[]>(() => {
   if (!l || !f) return [{ name: 'Lernen', ziel: '/schueler/lernen' }]
   const kopf: Krume[] = [{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: f.name, ziel: '/schueler/lernen' }, { name: thema.value?.name ?? 'Thema', ziel: zielThema.value }]
   if (ansicht.value === 'uebersicht') return [...kopf, { name: l.name }]
-  return [...kopf, { name: l.name, klick: () => { ansicht.value = 'uebersicht' } }, { name: ansicht.value === 'station' ? schritte.value[schrittNr.value].titel : ansicht.value === 'vertiefen' || ansicht.value === 'vertiefenWahl' ? 'Vertiefen' : 'Lernkontrolle' }]
+  return [...kopf, { name: l.name, klick: () => { ansicht.value = 'uebersicht' } }, { name: ansicht.value === 'station' ? schritte.value[schrittNr.value].titel : ansicht.value === 'vertiefenWahl' ? 'Vertiefen' : 'Lernkontrolle' }]
 })
 
 /* ---------- Stationen ---------- */
@@ -335,59 +333,13 @@ function uebenStation(si: number, station?: string) {
   const i = station ? schritte.value[si].stationen.findIndex((st) => st.id === station) : -1
   if (i >= 0) { stationNr.value = i; key.value += 1 }
 }
-/* ---------- Vertiefen: freies Üben mit neuen Zahlen, die Stufe wächst mit dem Können ---------- */
-type VStand = { stufe: 1 | 2 | 3; nr: number; serie: number; falsch: number; kann?: boolean }
-const vLernziel = ref('')
-const vKann = ref(false)
-/** Aufgaben und richtige Aufgaben seit dem Öffnen (für die Anzeige oben) */
-const vGemacht = ref(0)
-const vRichtig = ref(0)
-const vErgebnisse = ref<('richtig' | 'falsch')[]>([])
-/** Zehn Felder wie in Sidequests; danach beginnt eine neue Reihe (es gibt kein Ende) */
-const vVerlauf = computed(() => Array.from({ length: 10 }, (_, i) => vErgebnisse.value[vGemacht.value - (vGemacht.value % 10) + i] ?? null))
-const vKarteRef = ref<{ richtigEinsetzen: () => void } | null>(null)
-const vStandVon = (lz: string): VStand => lauf.value?.vertiefenStand?.[lz] ?? { stufe: 1, nr: 0, serie: 0, falsch: 0 }
-const vStand = computed(() => vStandVon(vLernziel.value))
-const vAufgabe = computed(() => uebungAufgabe(niveau.value ?? 'leicht', vLernziel.value, vStand.value.stufe, vStand.value.nr, kindEff.value, samen.value, platz.value, klasse.value))
-const vTeile = computed(() => vAufgabe.value.teile)
-/** «Erklärung ansehen»: öffnet im passenden Schritt die Station, die dieses Lernziel erklärt und übt */
-function vErklaerung() {
-  const si = schritte.value.findIndex((x) => x.lernziel === vLernziel.value)
-  if (si >= 0) uebenStation(si, vAufgabe.value.station)
-}
-const vSpeichern = (lz: string, neu: VStand) => speichern({ vertiefenStand: { ...(lauf.value?.vertiefenStand ?? {}), [lz]: neu } })
+/* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
+/** Öffnet die Aufgabenseite mit dem Vertiefen-Modus; «Beenden» führt hierher zurück */
 function vertiefenStarten(lz: string) {
-  vLernziel.value = lz
-  vKann.value = false
-  vGemacht.value = 0
-  vRichtig.value = 0
-  vErgebnisse.value = []
-  key.value += 1
-  ansicht.value = 'vertiefen'
+  const zurueck = `/schueler/lernen/${lektion.value?.id ?? route.params.lektionId}/${niveau.value ?? 'leicht'}?vertiefen=1`
+  void router.push({ path: `/schueler/aufgabe/${lektion.value?.fachId ?? 'mathe'}/${lektion.value?.themaId ?? 'm6'}`, query: { ziele: lz, vertiefen: '1', zurueck } })
 }
-/** Drei richtige in Folge: eine Stufe höher (auf Stufe 3: «Du kannst das»); zwei falsche in Folge: eine Stufe tiefer. Danach kommt sofort die nächste Aufgabe. */
-async function vTeileFertig(ok: boolean) {
-  const alt = vStand.value
-  let stufe = alt.stufe
-  let serie = ok ? alt.serie + 1 : 0
-  let falsch = ok ? 0 : alt.falsch + 1
-  let kann = alt.kann
-  if (serie >= 3) { if (stufe < 3) { stufe = (stufe + 1) as 1 | 2 | 3; serie = 0 } else { kann = true; serie = 0 } }
-  if (falsch >= 2) { stufe = Math.max(1, stufe - 1) as 1 | 2 | 3; falsch = 0; serie = 0 }
-  vErgebnisse.value.push(ok ? 'richtig' : 'falsch')
-  vGemacht.value += 1
-  if (ok) vRichtig.value += 1
-  if (kann && !alt.kann) vKann.value = true
-  await vSpeichern(vLernziel.value, { stufe, nr: alt.nr + 1, serie, falsch, ...(kann ? { kann } : {}) })
-  key.value += 1
-}
-function vNeueRunde() {
-  vKann.value = false
-  const s = vStand.value
-  void vSpeichern(vLernziel.value, { ...s, kann: false, serie: 0 })
-}
-function vZurKontrolle() { void kontrolleStarten().then(() => { ansicht.value = 'kontrolle' }) }
 const vUebungNoetig = (lz: string) => !!lauf.value?.kontrolleErgebnis && lauf.value.kontrolleErgebnis[lz] !== 'gut'
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2'
@@ -408,7 +360,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h1 class="lek__titel">{{ lektion.name }}</h1>
       </div>
     </div>
-    <div v-if="ansicht !== 'vertiefen'" class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
+    <div class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
       <div class="lek__balken"><div class="lek__fuellung" :style="{ width: `${prozent}%` }"></div></div>
     </div>
 
@@ -555,9 +507,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <button type="button" class="vert__zeile" :class="{ 'vert__zeile--tipp': vUebungNoetig(s.lernziel) }" @click="vertiefenStarten(s.lernziel)">
               <span class="vert__text">
                 <b>{{ ICH_KANN[s.lernziel] ?? lernzielName(s.lernziel) }}</b>
-                <small v-if="vStandVon(s.lernziel).kann">Das kannst du.</small>
-                <small v-else-if="vUebungNoetig(s.lernziel)">Das üben wir noch.</small>
-                <small v-else-if="vStandVon(s.lernziel).nr > 0">Stufe {{ vStandVon(s.lernziel).stufe }} von 3</small>
+                <small v-if="vUebungNoetig(s.lernziel)">Das üben wir noch.</small>
+                <small v-else-if="sitzt(s.lernziel)">Das kannst du.</small>
               </span>
               <span class="vert__los" aria-hidden="true">›</span>
             </button>
@@ -567,35 +518,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
       </footer>
-    </template>
-
-    <!-- Vertiefen: Aufgaben (Aussehen wie Sidequests, aber ohne Coins und Sterne) -->
-    <template v-else-if="ansicht === 'vertiefen'">
-      <section class="vert__seite">
-        <header class="vert__kopf">
-          <div>
-            <div class="vert__fach">Vertiefen</div>
-            <h2 class="vert__titel">{{ ICH_KANN[vLernziel] }}</h2>
-          </div>
-          <button type="button" class="vert__beenden" @click="ansicht = 'vertiefenWahl'">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-            Beenden
-          </button>
-        </header>
-        <FortschrittsLeiste :verlauf="vVerlauf" :stufe="vStand.stufe" stufe-name="Stufe" endlos :nummer-start="vGemacht - (vGemacht % 10)" :position="vGemacht % 10" />
-        <div v-if="vKann" class="vert__kann" role="status">
-          <h3>Du kannst das.</h3>
-          <p>Auf der höchsten Stufe waren drei Aufgaben nacheinander richtig.</p>
-          <div class="vert__kann-knoepfe">
-            <button type="button" class="lek__zweit" @click="vNeueRunde">Weiter üben</button>
-            <button type="button" class="lek__weiter" @click="vZurKontrolle">Lernkontrolle wiederholen</button>
-          </div>
-        </div>
-        <UebenKarte v-else :key="`v${key}`" ref="vKarteRef" :teile="vTeile" @fertig="vTeileFertig" @erklaerung="vErklaerung" />
-        <div v-if="lehrpersonModus && !vKann" class="vert__lehrer">
-          <button type="button" class="lek__zweit" @click="vKarteRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
-        </div>
-      </section>
     </template>
 
     <!-- Auswertung -->
@@ -718,23 +640,6 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-width: 700px) {
   .ausw__ueben { align-self: stretch; }
 }
-.vert__seite { width: 100%; display: flex; flex-direction: column; gap: 16px; }
-.vert__kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-.vert__fach { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--aufg-richtig); }
-.vert__titel { margin: 4px 0 0; font-size: clamp(22px, 3vw, 30px); line-height: 1.2; }
-.vert__beenden { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--aufg-gold-rand); background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-.vert__zaehler { display: flex; align-items: center; gap: 10px; font-size: 18px; color: var(--aufg-leiste-text); }
-.vert__zaehler b { color: var(--aufg-frage-text); }
-.vert__punkt { opacity: 0.5; }
-.vert__stufe { list-style: none; margin: 0 0 0 auto; padding: 0; display: flex; gap: 6px; }
-.vert__stufe li { width: 56px; height: 8px; border-radius: 4px; background: var(--aufg-faerbe-leer); }
-.vert__stufe li.an { background: var(--aufg-gold-1); }
-.vert__kann { padding: 28px; border-radius: 12px; background: var(--aufg-karte); border: 2px solid var(--aufg-richtig-rand); display: flex; flex-direction: column; gap: 10px; }
-.vert__kann h3 { margin: 0; font-size: 34px; color: var(--aufg-richtig); }
-.vert__kann p { margin: 0; font-size: 22px; }
-.vert__kann-knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
-.vert__lehrer { display: flex; justify-content: flex-end; }
-@media (max-width: 760px) { .vert__stufe li { width: 32px; } }
 .vert__liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .vert__zeile { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vert__zeile--tipp { border-color: color-mix(in srgb, var(--aufg-gold-1) 60%, var(--thema-rand)); }
