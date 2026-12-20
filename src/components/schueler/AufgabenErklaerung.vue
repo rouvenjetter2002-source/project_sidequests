@@ -2,7 +2,7 @@
 /* Erklärung zum Mitmachen für «Terme und Variablen»: erklärt genau die Aufgabe, die das Kind gerade gemacht hat.
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { Aufgabe } from '../../api'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
@@ -85,7 +85,18 @@ const strahl = computed(() => {
   const fertig = jetzt.value.ausgang !== 'offen'
   return { von: b.von, schritt: b.schritt, vonFigur: b.vonFigur, anzahl: b.anzahl, ...(fertig ? {} : { verdeckt: 'wert' as const }), kurz: b.anzahl > 3 }
 })
-onMounted(() => { eingabeFeld.value?.focus(); stifteStarten() })
+/* Das Fenster wird nie niedriger als die höchste Karte bisher: kein Hüpfen beim Weiterklicken (auf dem Computer reserviert CSS schon die übliche Höhe) */
+const wurzel = ref<HTMLElement | null>(null)
+const mindesthoehe = ref(0)
+let beobachter: ResizeObserver | null = null
+onMounted(() => {
+  eingabeFeld.value?.focus(); stifteStarten()
+  if (wurzel.value && typeof ResizeObserver !== 'undefined') {
+    beobachter = new ResizeObserver(() => { const h = wurzel.value?.offsetHeight ?? 0; if (h > mindesthoehe.value) mindesthoehe.value = h })
+    beobachter.observe(wurzel.value)
+  }
+})
+onBeforeUnmount(() => beobachter?.disconnect())
 
 /* ---------- Bilder ---------- */
 const breiteFenster = ref(typeof window !== 'undefined' ? window.innerWidth : 700)
@@ -110,7 +121,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 </script>
 
 <template>
-  <div v-if="ablauf && karte" class="ae" role="group" aria-label="Erklärung">
+  <div v-if="ablauf && karte" ref="wurzel" class="ae" :style="{ minHeight: mindesthoehe ? `${mindesthoehe}px` : undefined }" role="group" aria-label="Erklärung">
     <header class="ae__kopf">
       <ol class="ae__punkte" aria-hidden="true">
         <li v-for="i in karten.length" :key="i" class="ae__punkt" :class="{ 'ae__punkt--jetzt': i - 1 === nr, 'ae__punkt--fertig': i - 1 < nr }" />
@@ -188,6 +199,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 
 <style scoped>
 .ae { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
+@media (min-width: 600px) { .ae { min-height: 580px; } }
 .ae__kopf { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .ae__punkte { display: flex; gap: 8px; list-style: none; margin: 0 0 4px; padding: 0; }
 .ae__punkt { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--aufg-chip-rand); transition: background 0.3s, border-color 0.3s; }
