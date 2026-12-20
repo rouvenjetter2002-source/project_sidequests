@@ -304,6 +304,15 @@
   --farbe-text-hell: #ffffff;
   --farbe-fokus: #ffffff;
 
+  /* Aktuelles auf der Startseite */
+  --beitrag-grund: #151a37;
+  --beitrag-licht: #385ba8;
+  --beitrag-symbol: 76px;
+  --beitrag-symbol-klein: 46px;
+  --beitrag-schatten: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 6px 24px rgba(56, 85, 192, 0.16);
+  --beitrag-glanz: linear-gradient(175deg, rgba(255, 255, 255, 0.07), transparent 60%);
+  --wahl-abstand: 28px;
+
   /* Kopfzeile */
   --kopf-linie: linear-gradient(
     90deg,
