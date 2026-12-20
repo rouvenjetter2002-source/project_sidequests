@@ -3,7 +3,7 @@ import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, hatErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -214,6 +214,8 @@ function knopfOhneFokusWechsel(e: MouseEvent) {
   if ((e.target as HTMLElement | null)?.closest('button')) e.preventDefault()
 }
 const erklaerungGelesen = ref(false)
+/** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
+const zeigtErklaerung = computed(() => !!aufgabe.value && hatErklaerung(aufgabe.value.themaId))
 /** Muss das Kind sich die Erklärung bei dieser falschen Antwort ansehen? (Einstellung der Klasse) */
 const erklaerungPflichtJetzt = ref(false)
 const erklaerungNoetig = computed(() => !richtigGewaehlt.value && erklaerungPflichtJetzt.value && !erklaerungGelesen.value)
@@ -1138,7 +1140,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
     fehlerFolge.value += 1
     const r = runde.value
     const modus = r?.erklaerungPflicht ?? 'immer'
-    erklaerungPflichtJetzt.value = (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId)))
+    erklaerungPflichtJetzt.value = hatErklaerung(a.themaId) && (modus === 'immer' || (modus === 'erstesMal' && !r?.erklaerungGesehen.includes(a.vorlage ?? a.themaId)))
   }
   coinsDiesmal.value = coins
   bonusDiesmal.value = bonus
@@ -1742,7 +1744,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
             <span v-if="richtigGewaehlt && serie >= 3" :key="serie" class="serienchip" :class="{ 'serienchip--stark': serie >= 5, 'serienchip--max': serie >= 10 }"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" />{{ serie }} in Folge!<small v-if="bonusDiesmal > 0" class="serienchip__bonus">+{{ bonusDiesmal }} Bonus</small></span>
             <span v-if="richtigGewaehlt && duell" class="coinchip">+ {{ tausender(punkteDiesmal) }} Punkte</span>
             <span v-if="richtigGewaehlt && !duell && !vorschauDaten?.stand" class="coinchip"><MuenzeSymbol :size="32" />+ {{ tausender(coinsDiesmal) }} {{ coinsDiesmal === 1 ? 'Coin' : 'Coins' }}<small v-if="zweiterVersuch" class="coinchip__zusatz">2. Versuch</small></span>
-            <button v-if="!duell" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
+            <button v-if="!duell && zeigtErklaerung" type="button" class="erklaerung-knopf" :class="{ 'erklaerung-knopf--offen': !richtigGewaehlt && !erklaerungGelesen }" @click="erklaerungOffen = true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
               Erklärung ansehen
             </button>
@@ -1756,7 +1758,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <!-- Erklärung nach einer falschen Antwort. Im body, damit die untere Menüleiste (Handy) sie nicht überdeckt und Tipps nicht auf die Seite dahinter fallen. -->
       <Teleport to="body">
-        <div v-if="erklaerungOffen" class="erklaerungsdialog" role="dialog" aria-modal="true" aria-label="Erklärung">
+        <div v-if="erklaerungOffen && zeigtErklaerung" class="erklaerungsdialog" role="dialog" aria-modal="true" aria-label="Erklärung">
           <div class="erklaerungsdialog__fenster erklaerung-kompakt" @mousedown="knopfOhneFokusWechsel" @pointerdown="tippBeginn" @pointerup="tippEnde" @click.capture="tippAngekommen">
             <button v-if="!erklaerungNoetig" type="button" class="erklaerungsdialog__schliessen" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="erklaerungOffen = false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
