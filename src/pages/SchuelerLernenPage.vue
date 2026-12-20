@@ -63,6 +63,8 @@ const schrittFertig = (i: number) => schritte.value[i].stationen.every(stationFe
 const alleSchritte = computed(() => schritte.value.every((_, i) => schrittFertig(i)))
 const gesamtStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.length, 0))
 const fertigStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.filter(stationFertig).length, 0))
+/** Wie viele Lernziele die Lernkontrolle schon gezeigt hat (steht auf der Kachel) */
+const lernzieleGut = computed(() => schritte.value.filter((s) => lauf.value?.kontrolleErgebnis?.[s.lernziel] === 'gut').length)
 const kontrolleGeschafft = computed(() => {
   const e = lauf.value?.kontrolleErgebnis
   return !!e && schritte.value.every((s) => e[s.lernziel] === 'gut')
@@ -379,7 +381,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="kachel__name">Kannst du alles?</span>
             <span class="kachel__art">Lernkontrolle</span>
             <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
-            <span class="kachel__status">{{ !alleSchritte ? 'Zuerst alle Schritte machen' : lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Geschafft · Auswertung ansehen' : 'Auswertung ansehen') : 'Hier geht es weiter' }}</span>
+            <span class="kachel__status">{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? `${lernzieleGut} von ${schritte.length} Lernzielen erreicht` : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
           </button>
           <button v-if="hatKontrolle && lauf.kontrolleErgebnis" type="button" class="kachel kachel--neu" @click="vertiefenOeffnen">
             <span class="kachel__balken" aria-hidden="true" />
@@ -391,27 +393,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         </div>
       </section>
 
-      <section v-if="hatZusammenfassungen" class="lek__seite lek__seite--kurz">
-        <div class="lek__art">Nachschlagen</div>
-        <h2>Zusammenfassungen</h2>
-        <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
-        <div v-if="zusAlle" class="zus">
-          <div v-for="(s, i) in schritte" :key="s.id" class="zus__eintrag">
-            <button type="button" class="zus__kopf" :aria-expanded="zusOffen.includes(i)" @click="zusUmschalten(i)">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
-              <span class="zus__name">{{ s.titel }}</span>
-              <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
-            </button>
-            <div v-if="zusOffen.includes(i)" class="zus__blatt" :class="{ 'zus__blatt--bild': hatBlatt(s.lernziel) }">
-              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :niveau="niveau ?? 'leicht'" />
-              <template v-else>
-                <div class="zus__blatt-titel">{{ s.titel }}</div>
-                <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
-              </template>
-            </div>
-          </div>
-        </div>
-      </section>
     </template>
 
     <!-- Station -->
@@ -556,6 +537,27 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <button type="button" class="lek__weiter" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
       </footer>
     </template>
+      <section v-if="hatZusammenfassungen && (ansicht === 'uebersicht' || ansicht === 'vertiefenWahl')" class="lek__seite lek__seite--kurz">
+        <div class="lek__art">Nachschlagen</div>
+        <h2>Zusammenfassungen</h2>
+        <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
+        <div v-if="zusAlle" class="zus">
+          <div v-for="(s, i) in schritte" :key="s.id" class="zus__eintrag">
+            <button type="button" class="zus__kopf" :aria-expanded="zusOffen.includes(i)" @click="zusUmschalten(i)">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3 3v14H6z" /><path d="M9 11h6M9 14.5h6" /></svg>
+              <span class="zus__name">{{ s.titel }}</span>
+              <span class="zus__aktion">{{ zusOffen.includes(i) ? 'Schliessen' : 'Öffnen' }}</span>
+            </button>
+            <div v-if="zusOffen.includes(i)" class="zus__blatt" :class="{ 'zus__blatt--bild': hatBlatt(s.lernziel) }">
+              <ZusammenfassungBlatt v-if="hatBlatt(s.lernziel)" :lernziel="s.lernziel" :niveau="niveau ?? 'leicht'" />
+              <template v-else>
+                <div class="zus__blatt-titel">{{ s.titel }}</div>
+                <ul class="zus__liste"><li v-for="(z, k) in s.zusammenfassung" :key="k">{{ z }}</li></ul>
+              </template>
+            </div>
+          </div>
+        </div>
+      </section>
   </div>
   <p v-else-if="geladen" class="lek__leer">Diese Lektion gibt es nicht.</p>
 </template>
