@@ -53,7 +53,8 @@ const ARTEN: { id: AktuellesArt; label: string }[] = [
 ]
 const text = ref(start?.text ?? '')
 const datum = ref(e?.datum ?? '')
-const fachWahl = ref('')
+const bisherigesFach = e?.fachName && e.fachFarbe ? { name: e.fachName, farbe: e.fachFarbe } : null
+const fachWahl = ref(bisherigesFach ? 'bisher' : '')
 const sichtbarAb = ref(e?.sichtbarAb ?? '')
 const sichtbarBis = ref(e?.sichtbarBis ?? '')
 const angeheftet = ref(e?.angeheftet ?? false)
@@ -79,8 +80,10 @@ const fehler = ref('')
 const fachOptionen = computed(() => [
   ...GRUNDKURSE.map((g) => ({ wert: `g:${g.id}`, label: g.name })),
   ...kurse.value.map((k) => ({ wert: `k:${k.id}`, label: k.name })),
+  ...(fachWahl.value === 'bisher' && bisherigesFach ? [{ wert: 'bisher', label: bisherigesFach.name }] : []),
 ])
 function fachVon(wert: string): { name: string; farbe: KursFarbe } | null {
+  if (wert === 'bisher') return bisherigesFach
   if (wert.startsWith('g:')) {
     const g = GRUNDKURSE.find((x) => x.id === wert.slice(2))
     return g ? { name: g.name, farbe: g.farbe } : null
@@ -100,8 +103,9 @@ onMounted(async () => {
   themen.value = t
   schueler.value = s
   andereKlassen.value = kl.filter((x) => x.id !== props.klasse.id)
-  /* Das Fach wird über den Namen wiedergefunden; gibt es den Kurs nicht mehr, bleibt «ohne Fach» */
-  fachWahl.value = fachOptionen.value.find((o) => o.label === e?.fachName)?.wert ?? ''
+  if (fachWahl.value === 'bisher') {
+    fachWahl.value = fachOptionen.value.find((o) => o.label === bisherigesFach?.name)?.wert ?? 'bisher'
+  }
 })
 
 const hatDatum = computed(() => art.value === 'pruefung' || art.value === 'termin')
@@ -168,7 +172,7 @@ async function speichern() {
   <div class="beitrag" :class="{ 'beitrag--kompakt': kompakt }">
     <form class="formular" novalidate @submit.prevent="speichern">
       <AppPillGroup v-if="!eintrag" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
-      <AppInput v-model="text" :label="textLabel" :zeilen="art === 'mitteilung' ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />
+      <AppInput v-model="text" :label="textLabel" :zeilen="art === 'mitteilung' && !eintrag ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />
 
       <div v-if="hatDatum" class="zweier">
         <AppInput v-model="datum" typ="date" label="Datum" pflicht />
@@ -200,7 +204,7 @@ async function speichern() {
         <AppButton v-if="optionen.length < UMFRAGE_OPTIONEN_MAX" text="Antwort hinzufügen" icon="plus" variante="sekundaer" groesse="klein" @click="optionen.push('')" />
       </fieldset>
 
-      <AppToggle v-if="kompakt" v-model="angeheftet" label="Oben anheften" />
+      <AppToggle v-if="kompakt && !eintrag" v-model="angeheftet" label="Oben anheften" />
 
       <component :is="kompakt ? 'details' : 'div'" class="gruppe gruppe--optionen">
         <summary v-if="kompakt">Weitere Optionen</summary>
@@ -228,14 +232,14 @@ async function speichern() {
             <AppInput v-model="sichtbarAb" typ="date" label="Sichtbar ab (leer: sofort)" />
             <AppInput v-model="sichtbarBis" typ="date" :label="hatDatum ? 'Sichtbar bis (leer: bis zum Datum)' : 'Sichtbar bis (leer: ohne Ende)'" />
           </div>
-          <AppToggle v-if="!kompakt" v-model="angeheftet" label="Oben anheften" />
+          <AppToggle v-if="!kompakt || eintrag" v-model="angeheftet" label="Oben anheften" />
           <AppToggle v-if="art === 'mitteilung' || art === 'pruefung'" v-model="bestaetigen" label="Lesebestätigung verlangen" />
         </fieldset>
       </component>
 
       <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
       <div class="knoepfe">
-        <AppButton text="Abbrechen" variante="sekundaer" @click="emit('abbrechen')" />
+        <AppButton text="Abbrechen" variante="sekundaer" :gesperrt="laeuft" @click="emit('abbrechen')" />
         <AppButton :text="laeuft ? 'Einen Moment …' : eintrag ? 'Änderung speichern' : 'Veröffentlichen'" typ="submit" :gesperrt="laeuft" />
       </div>
     </form>
