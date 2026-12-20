@@ -1864,7 +1864,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     </section>
 
     <section v-if="phase !== 'ende' && aufgabe && plakatZiel" class="plakat-unten" aria-label="Zusammenfassung">
-      <button type="button" class="knopf knopf--zweit plakat-unten__knopf" :aria-expanded="plakatOffen" @click="plakatOffen = !plakatOffen">{{ plakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
+      <button type="button" class="plakat-unten__knopf" :aria-expanded="plakatOffen" @click="plakatOffen = !plakatOffen">{{ plakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
       <ZusammenfassungBlatt v-if="plakatOffen" :key="plakatZiel" :lernziel="plakatZiel" niveau="mittel" />
     </section>
   </div>
@@ -1901,8 +1901,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 16px;
   min-height: 0;
 }
-.plakat-unten { display: grid; justify-items: center; gap: var(--abstand-3); width: 100%; margin-top: var(--abstand-3); }
-.plakat-unten__knopf { width: auto; min-width: 0; padding-inline: 22px; white-space: nowrap; }
+.plakat-unten { display: grid; justify-items: center; gap: var(--abstand-3); width: 100%; margin-top: var(--abstand-3); padding-bottom: var(--abstand-6); }
+.plakat-unten__knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
+.plakat-unten__knopf:hover { filter: brightness(1.12); }
 .titelzeile {
   display: flex;
   align-items: center;
