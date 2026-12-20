@@ -1,13 +1,10 @@
 <script setup lang="ts">
 /* Lernplakat «Zahlen einsetzen» (Muster für alle Plakate): eine Seite, kein Blättern.
-   Aufbau immer gleich: Titel, Merke dir, So geht es (mit Bild), Pass auf (häufigster Fehler), Probier es selbst. */
-import { computed, ref } from 'vue'
+   Aufbau immer gleich: Titel mit Merksatz, So geht es (mit Bild), Häufige Fehler. Kein Selbsttest (die Aufgaben sind das Üben). */
 import SchachtelBild from './SchachtelBild.vue'
 
-const props = defineProps<{ druck?: boolean }>()
+defineProps<{ druck?: boolean }>()
 const emit = defineEmits<{ drucken: [] }>()
-const loesungOffen = ref(false)
-const zeigeLoesung = computed(() => loesungOffen.value || !!props.druck)
 </script>
 
 <template>
@@ -28,16 +25,10 @@ const zeigeLoesung = computed(() => loesungOffen.value || !!props.druck)
       </ol>
     </section>
 
-    <section class="lp__achtung" aria-label="Pass auf">
-      <h4 class="lp__h lp__h--rot">Pass auf</h4>
-      <p><span class="lp__nein">3n ist bei n = 6 nicht 36.</span> <span class="lp__ja">3n heisst 3 ⋅ 6 = 18.</span> Das Malzeichen zwischen 3 und n schreibt man nur nicht hin.</p>
-    </section>
-
-    <section class="lp__probe" aria-label="Probier es selbst">
-      <h4 class="lp__h">Probier es selbst</h4>
-      <p class="lp__frage">Wie viel ist <b>2n+5</b> für <b>n = 4</b>?</p>
-      <button v-if="!druck" type="button" class="lp__loesung" :aria-expanded="loesungOffen" @click="loesungOffen = !loesungOffen">{{ loesungOffen ? 'Lösung verbergen' : 'Lösung zeigen' }}</button>
-      <p v-if="zeigeLoesung" class="lp__ergebnis">2 ⋅ 4 + 5 = 8 + 5 = <b>13</b></p>
+    <section class="lp__achtung" aria-label="Häufige Fehler">
+      <h4 class="lp__h lp__h--rot">Häufige Fehler</h4>
+      <p><span class="lp__nein">3n ist bei n = 6 nicht 36.</span><span class="lp__ja">3n heisst 3 ⋅ 6 = 18.</span>Das Malzeichen zwischen 3 und n schreibt man nur nicht hin.</p>
+      <p><span class="lp__nein">3 ⋅ 6 = 18 ist noch nicht das Ergebnis von 3n+1.</span><span class="lp__ja">Der einzelne Stift kommt dazu: 18 + 1 = 19.</span></p>
     </section>
 
     <button v-if="!druck" type="button" class="lp__drucken" @click="emit('drucken')">Drucken</button>
@@ -53,7 +44,7 @@ const zeigeLoesung = computed(() => loesungOffen.value || !!props.druck)
 .lp__term { margin: var(--abstand-1) 0 0; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 700; }
 .lp__term span { padding: 6px 18px; border-radius: var(--radius-rund); background: var(--aufg-chip-flaeche); border: 1px solid var(--aufg-gold-rand); }
 .lp__term i { font-style: normal; font-weight: 500; font-size: 17px; color: var(--aufg-text-klein); }
-.lp__teil, .lp__achtung, .lp__probe { padding-top: var(--abstand-4); border-top: 1px solid var(--aufg-chip-rand); min-width: 0; }
+.lp__teil, .lp__achtung { padding-top: var(--abstand-4); border-top: 1px solid var(--aufg-chip-rand); min-width: 0; }
 .lp__h { margin: 0 0 var(--abstand-3); font-size: 15px; font-weight: 700; color: var(--aufg-gold-text); }
 .lp__h--rot { color: var(--aufg-falsch); margin-bottom: var(--abstand-2); }
 .lp__bild { display: flex; justify-content: center; margin-bottom: var(--abstand-3); }
@@ -62,12 +53,11 @@ const zeigeLoesung = computed(() => loesungOffen.value || !!props.druck)
 .lp__schritte p { margin: 0; font-size: 17px; line-height: 1.4; }
 .lp__nr { width: 32px; height: 32px; border-radius: var(--radius-rund); display: grid; place-items: center; font-weight: 700; color: var(--farbe-kopf); background: linear-gradient(160deg, var(--aufg-chip-akzent), var(--farbe-akzent-dunkel)); }
 .lp__rechnung { font-size: 20px; white-space: nowrap; }
+.lp__achtung { display: grid; gap: var(--abstand-3); }
+.lp__achtung .lp__h { margin-bottom: 0; }
 .lp__achtung p { margin: 0; padding-left: var(--abstand-3); border-left: 4px solid var(--aufg-falsch); font-size: 17px; line-height: 1.5; }
 .lp__nein { display: block; color: var(--aufg-falsch); font-weight: 700; }
 .lp__ja { display: block; color: var(--aufg-richtig); font-weight: 700; }
-.lp__frage { margin: 0 0 var(--abstand-2); font-size: 19px; }
-.lp__loesung { min-height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-gold-text); font: inherit; font-size: 15px; font-weight: 700; }
-.lp__ergebnis { margin: var(--abstand-2) 0 0; font-size: 19px; }
 .lp__drucken { justify-self: center; min-height: 44px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--aufg-chip-rand); background: transparent; color: var(--aufg-text-klein); font: inherit; font-size: 15px; font-weight: 700; }
 @media (max-width: 520px) {
   .lp { padding: var(--abstand-4) var(--abstand-3); }
