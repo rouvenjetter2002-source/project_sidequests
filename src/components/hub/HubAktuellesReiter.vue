@@ -100,20 +100,23 @@ const ergebnis = computed(() => {
 /* ---------- Schreiben, ändern, löschen ---------- */
 const neuOffen = ref(false)
 const schreibbereich = ref<HTMLElement | null>(null)
-const fensterOffen = ref(false)
 const bearbeiten = ref<AktuellesEintrag | null>(null)
+const bearbeitungsfeld = ref<HTMLElement | null>(null)
 async function neuerBeitrag() {
   neuOffen.value = true
   await nextTick()
   schreibbereich.value?.querySelector('textarea')?.focus()
 }
-function oeffnen(b: AktuellesEintrag) {
+async function beitragBearbeiten(id: string) {
+  const b = nachId.value.get(id)
+  if (!b || bearbeiten.value) return
   bearbeiten.value = b
-  fensterOffen.value = true
+  await nextTick()
+  bearbeitungsfeld.value?.querySelector('textarea')?.focus()
 }
 async function gespeichert(neu: boolean) {
   if (neu) neuOffen.value = false
-  else fensterOffen.value = false
+  else bearbeiten.value = null
   await laden()
 }
 
@@ -122,9 +125,8 @@ function punkte(beitragId: string): MenuePunkt[] {
   if (!b) return []
   const archivieren: MenuePunkt[] = beitragStand(b) === 'archiv' ? [] : [{ id: 'archivieren', text: 'Ins Archiv', icon: 'uhr' }]
   const stand = standText(b)
-  const rueckmeldungen: MenuePunkt[] = stand ? [{ id: 'antworten', text: stand }] : []
+  const rueckmeldungen: MenuePunkt[] = b.art === 'umfrage' && stand ? [{ id: 'antworten', text: stand }] : []
   return [
-    { id: 'bearbeiten', text: 'Bearbeiten', icon: 'stift' },
     { id: 'anheften', text: b.angeheftet ? 'Nicht mehr anheften' : 'Oben anheften', icon: 'haken' },
     ...rueckmeldungen,
     ...archivieren,
@@ -146,8 +148,7 @@ async function ausfuehren(aktion: () => Promise<void>) {
 function menue(id: string, beitragId: string) {
   const b = nachId.value.get(beitragId)
   if (!b) return
-  if (id === 'bearbeiten') oeffnen(b)
-  else if (id === 'antworten') detail.value = b
+  if (id === 'antworten') detail.value = b
   else if (id === 'loeschen') loeschBeitrag.value = b
   else if (id === 'anheften') void ausfuehren(() => hubAktuellesAendern(b.id, { ...b, angeheftet: !b.angeheftet }))
   else if (id === 'archivieren') {
@@ -170,6 +171,7 @@ watch(
     laedt.value = true
     filter.value = 'sichtbar'
     neuOffen.value = false
+    bearbeiten.value = null
     void laden()
   },
   { immediate: true },
@@ -187,7 +189,7 @@ watch(
     <template v-else>
       <div v-if="filter !== 'sichtbar'" class="zeile">
         <h2>{{ filter === 'geplant' ? 'Geplante Beiträge' : 'Archiv' }}</h2>
-        <AppButton text="Zurück zu Aktuelles" variante="sekundaer" @click="ansichtWechseln('sichtbar')" />
+        <AppButton text="Zurück zu Aktuelles" variante="sekundaer" :gesperrt="!!bearbeiten" @click="ansichtWechseln('sichtbar')" />
       </div>
 
       <p v-if="fehler" class="meldung" role="alert">
@@ -196,9 +198,24 @@ watch(
       </p>
 
       <div v-if="ansicht.length" data-thema="schueler">
-        <AktuellesListe :eintraege="ansicht" vorschau>
+        <AktuellesListe :eintraege="ansicht" :bearbeitet-id="bearbeiten?.id" vorschau>
           <template #aktionen="{ eintrag }">
-            <AppMenue :punkte="punkte(eintrag.id)" :label="`Aktionen für «${eintrag.text.slice(0, 40)}»`" @waehle="menue($event, eintrag.id)" />
+            <div v-if="bearbeiten?.id !== eintrag.id" class="aktionen">
+              <AppButton text="Bearbeiten" icon="stift" variante="sekundaer" groesse="klein" :gesperrt="!!bearbeiten" @click="beitragBearbeiten(eintrag.id)" />
+              <AppMenue :punkte="punkte(eintrag.id)" :label="`Aktionen für «${eintrag.text.slice(0, 40)}»`" @waehle="menue($event, eintrag.id)" />
+            </div>
+          </template>
+          <template #bearbeiten>
+            <div v-if="bearbeiten" ref="bearbeitungsfeld" class="bearbeiten" aria-label="Beitrag bearbeiten">
+              <HubBeitragFenster :key="bearbeiten.id" :klasse="klasse" :eintrag="bearbeiten" kompakt @fertig="gespeichert(false)" @abbrechen="bearbeiten = null" />
+            </div>
+          </template>
+          <template #bestaetigung="{ eintrag }">
+            <AppButton
+              v-if="nachId.get(eintrag.id)"
+              :text="standText(nachId.get(eintrag.id)!)" icon="haken" variante="sekundaer" groesse="klein"
+              @click="menue('antworten', eintrag.id)"
+            />
           </template>
         </AktuellesListe>
       </div>
@@ -206,7 +223,7 @@ watch(
         {{ filter === 'sichtbar' ? 'Noch keine Beiträge für die Klasse.' : filter === 'geplant' ? 'Keine Beiträge geplant.' : 'Das Archiv ist leer.' }}
       </p>
 
-      <div v-if="filter === 'sichtbar' && !neuOffen" class="zeile">
+      <div v-if="filter === 'sichtbar' && !neuOffen && !bearbeiten" class="zeile">
         <AppButton text="Neuer Beitrag" icon="plus" @click="neuerBeitrag" />
         <AppMenue class="weitere-beitraege" :punkte="weitereAnsichten" label="Geplante Beiträge und Archiv" @waehle="ansichtWechseln" />
       </div>
@@ -216,10 +233,6 @@ watch(
         <HubBeitragFenster :klasse="klasse" :eintrag="null" kompakt @fertig="gespeichert(true)" @abbrechen="neuOffen = false" />
       </section>
     </template>
-
-    <AppModal v-model:offen="fensterOffen" titel="Beitrag bearbeiten" breite="breit">
-      <HubBeitragFenster v-if="fensterOffen" :klasse="klasse" :eintrag="bearbeiten" @fertig="gespeichert(false)" @abbrechen="fensterOffen = false" />
-    </AppModal>
 
     <AppModal v-model:offen="detailOffen" :titel="detail?.art === 'umfrage' ? 'Ergebnis der Umfrage' : 'Wer hat noch nicht bestätigt?'">
       <template v-if="detail?.art === 'umfrage'">
@@ -250,7 +263,7 @@ watch(
 </template>
 
 <style scoped>
-.aktuelles { display: grid; gap: var(--abstand-4); }
+.aktuelles { display: grid; gap: var(--abstand-4); max-width: var(--breite-aktuelles); }
 
 .zeile {
   display: flex;
@@ -261,6 +274,8 @@ watch(
 }
 
 .weitere-beitraege { margin-inline-start: auto; }
+.aktionen { display: flex; align-items: center; flex-shrink: 0; gap: var(--abstand-1); }
+.bearbeiten { width: 100%; }
 
 .schreibbereich {
   display: grid;
