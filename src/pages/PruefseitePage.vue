@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api } from '../api'
+import { api, hatErklaerung, hatMitmachErklaerung } from '../api'
 import type { Aufgabe, AufgabeTeil, AufgabenTyp, Erklaerung } from '../api'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
+import AufgabenErklaerung from '../components/schueler/AufgabenErklaerung.vue'
 
 /* Prüfseite für die Lehrperson: alle Aufgaben eines Aufgabentyps als Liste, zum schnellen Durchlesen.
-   Sie zeigt Frage, Antworten (richtige markiert), Rückmeldung zu jeder Antwort, die Hinweise und die Erklärung mit Animation.
+   Sie zeigt Frage, Antworten (richtige markiert), Rückmeldung zu jeder Antwort, die Hinweise und die Erklärung (bei «Terme und Variablen» die neue Mitmach-Erklärung).
    Oben wählt man das Thema, dann den Aufgabentyp (nach Level und Lernziel geordnet). Sie ändert nichts. */
 const route = useRoute()
 const router = useRouter()
@@ -71,19 +72,23 @@ watch(vorlage, lade)
 
 /* Erklärung mit Animation ansehen */
 const erklaerung = ref<Erklaerung | null>(null)
+const mitmachAufgabe = ref<Aufgabe | null>(null)
 const erklaerungNr = ref(0)
+/** Gibt es für diese Aufgabe eine Erklärung, so wie ein Kind sie sieht? (neue Mitmach-Erklärung oder alte, falls das Thema sie noch zeigt) */
+const hatErkl = (a: Aufgabe) => hatMitmachErklaerung(a) || hatErklaerung(a.themaId)
 function zeigeErklaerung(a: Aufgabe) {
   erklaerungNr.value += 1
-  erklaerung.value = a.erklaerung
+  if (hatMitmachErklaerung(a)) { mitmachAufgabe.value = a; erklaerung.value = null } else { mitmachAufgabe.value = null; erklaerung.value = a.erklaerung }
 }
 function schliesse() {
   erklaerung.value = null
+  mitmachAufgabe.value = null
 }
 function taste(e: KeyboardEvent) {
   if (e.key === 'Escape') schliesse()
 }
-watch(erklaerung, (e) => {
-  document.documentElement.style.overflow = e ? 'hidden' : ''
+watch([erklaerung, mitmachAufgabe], ([e, m]) => {
+  document.documentElement.style.overflow = e || m ? 'hidden' : ''
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', taste)
@@ -126,7 +131,7 @@ onMounted(async () => {
         <h2>{{ aktuellerTyp?.name ?? vorlage }}</h2>
         <div class="kopf__links">
           <RouterLink v-if="aktuellerTyp" class="link" :to="{ path: `/schueler/aufgabe/${aktuellerTyp.fachId}/${aktuellerTyp.themaId}`, query: { vorlage } }">Als Kind ausprobieren</RouterLink>
-          <button v-if="aufgaben.length" type="button" class="link link--knopf" @click="zeigeErklaerung(aufgaben[0])">Erklärung ansehen</button>
+          <button v-if="aufgaben.length && hatErkl(aufgaben[0])" type="button" class="link link--knopf" @click="zeigeErklaerung(aufgaben[0])">Erklärung ansehen</button>
         </div>
       </div>
       <div v-if="aufgaben.length" class="filter" role="group" aria-label="Schwierigkeit">
@@ -139,7 +144,7 @@ onMounted(async () => {
         <li v-for="a in sichtbar" :key="a.id" class="karte">
           <div class="karte__kopf">
             <p class="karte__id">{{ a.id }} · {{ SCHWER_NAME[a.schwierigkeit ?? 2] }}</p>
-            <button type="button" class="link link--knopf link--klein" @click="zeigeErklaerung(a)">Erklärung ansehen</button>
+            <button v-if="hatErkl(a)" type="button" class="link link--knopf link--klein" @click="zeigeErklaerung(a)">Erklärung ansehen</button>
           </div>
           <p class="karte__frage">{{ a.frage }}</p>
           <img v-if="a.bild?.svg" class="karte__bild" :src="svgUrl(a.bild.svg)" :alt="a.bild.alt" />
@@ -184,12 +189,13 @@ onMounted(async () => {
     </div>
 
     <Teleport to="body">
-      <div v-if="erklaerung" class="erklaerungsdialog" data-thema="schueler" role="dialog" aria-modal="true" aria-label="Erklärung" @click.self="schliesse">
+      <div v-if="erklaerung || mitmachAufgabe" class="erklaerungsdialog" data-thema="schueler" role="dialog" aria-modal="true" aria-label="Erklärung" @click.self="schliesse">
         <div class="erklaerungsdialog__fenster erklaerung-kompakt">
           <button type="button" class="erklaerungsdialog__schliessen" aria-label="Erklärung schliessen" title="Schliessen (Esc)" @click="schliesse">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
-          <ErklaerungsKarten :key="erklaerungNr" :erklaerung="erklaerung" :faktor="1" :ohne-sperre="true" @fertig="schliesse" />
+          <AufgabenErklaerung v-if="mitmachAufgabe" :key="erklaerungNr" :aufgabe="mitmachAufgabe" @fertig="schliesse" />
+          <ErklaerungsKarten v-else-if="erklaerung" :key="erklaerungNr" :erklaerung="erklaerung" :faktor="1" :ohne-sperre="true" @fertig="schliesse" />
         </div>
       </div>
     </Teleport>
