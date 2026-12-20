@@ -108,7 +108,7 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 
     <section class="lp__achtung" aria-label="Häufige Fehler">
       <h4 class="lp__h lp__h--rot">Häufige Fehler</h4>
-      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein">{{ f.nein }}</span><span class="lp__ja">{{ f.ja }}</span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
+      <p v-for="(f, i) in inhalt.fehler" :key="i"><span class="lp__nein"><i aria-hidden="true">✗</i>{{ f.nein }}</span><span class="lp__ja"><i aria-hidden="true">✓</i>{{ f.ja }}</span><template v-if="f.zusatz">{{ f.zusatz }}</template></p>
     </section>
 
     <button v-if="!druck" type="button" class="lp__drucken" @click="emit('drucken')">Drucken</button>
@@ -141,6 +141,7 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__achtung { display: grid; gap: var(--abstand-3); }
 .lp__achtung .lp__h { margin-bottom: 0; }
 .lp__achtung p { margin: 0; padding-left: var(--abstand-3); border-left: 4px solid var(--aufg-falsch); font-size: 17px; line-height: 1.5; }
+.lp__nein i, .lp__ja i { font-style: normal; margin-right: 8px; }
 .lp__nein { display: block; color: var(--aufg-falsch); font-weight: 700; }
 .lp__ja { display: block; color: var(--aufg-richtig); font-weight: 700; }
 .lp__drucken { justify-self: center; min-height: 44px; padding: 0 22px; border-radius: 12px; border: 1px solid var(--aufg-chip-rand); background: transparent; color: var(--aufg-text-klein); font: inherit; font-size: 15px; font-weight: 700; }
@@ -150,5 +151,24 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
   .lp__schritte li { grid-template-columns: 32px 1fr; align-items: start; row-gap: 2px; }
   .lp__rechnung { grid-column: 2; }
 }
-@media print { .lp { max-width: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+/* Druck: weisser Grund, schwarze feine Linien, grosse Schrift. Funktioniert auch in Schwarzweiss: Fehler und Richtig unterscheiden sich durch ✗ und ✓, Fett und Linienart, nicht durch Farbe. */
+.lp--druck { max-width: none; padding: 10mm 12mm; gap: 7mm; border: 2px solid #111; border-radius: 6mm; background: #fff; color: #111; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lp--druck .lp__kopf { padding-bottom: 6mm; border-bottom: 3px double #111; }
+.lp--druck .lp__titel { font-size: 40px; letter-spacing: 0.01em; }
+.lp--druck .lp__satz { max-width: none; font-size: 19px; color: #222; }
+.lp--druck .lp__satz b { color: #111; text-decoration: underline; }
+.lp--druck .lp__term span { background: #fff; border: 2px solid #111; }
+.lp--druck .lp__teil, .lp--druck .lp__achtung { border-top: 0; padding-top: 0; }
+.lp--druck .lp__h { margin-bottom: 4mm; padding-bottom: 2mm; border-bottom: 1px solid #111; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #111; }
+.lp--druck .lp__nr { background: #fff; border: 2px solid #111; color: #111; }
+.lp--druck .lp__schritte { gap: 0; }
+.lp--druck .lp__schritte li { padding: 2.5mm 0; border-bottom: 1px dotted #777; }
+.lp--druck .lp__schritte li:last-child { border-bottom: 0; }
+.lp--druck .lp__rechnung { font-size: 22px; }
+.lp--druck .lp__zahl { background: #fff; border: 1.5px solid #111; }
+.lp--druck .lp__achtung p { border-left: 0; padding: 3mm 4mm; margin-bottom: 3mm; border: 1.5px solid #111; border-radius: 3mm; break-inside: avoid; }
+.lp--druck .lp__nein { color: #111; font-weight: 700; }
+.lp--druck .lp__ja { color: #111; font-weight: 700; }
+.lp--druck .lp__nein i, .lp--druck .lp__ja i { display: inline-block; font-weight: 800; }
+@media print { .lp { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
