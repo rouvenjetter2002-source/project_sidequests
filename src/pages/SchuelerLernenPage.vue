@@ -376,12 +376,13 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <template v-else>{{ s.stationen.filter(stationFertig).length }} von {{ s.stationen.length }} Stationen<template v-if="i === naechsterSchritt"> · Hier geht es weiter</template></template>
             </span>
           </button>
-          <button v-if="hatKontrolle" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleOeffnen">
+          <button v-if="hatKontrolle" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft ? 'kachel--teil' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleOeffnen">
             <span class="kachel__balken" aria-hidden="true" />
             <span class="kachel__name">Kannst du alles?</span>
             <span class="kachel__art">Lernkontrolle</span>
             <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
-            <span class="kachel__status">{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? `${lernzieleGut} von ${schritte.length} Lernzielen erreicht` : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
+            <span v-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft" class="kachel__punkte" aria-hidden="true"><i v-for="s in schritte" :key="s.lernziel" :class="{ an: sitzt(s.lernziel) }" /></span>
+            <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${schritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
           </button>
           <button v-if="hatKontrolle && lauf.kontrolleErgebnis" type="button" class="kachel kachel--neu" @click="vertiefenOeffnen">
             <span class="kachel__balken" aria-hidden="true" />
@@ -658,6 +659,11 @@ button { font-family: inherit; cursor: pointer; }
 .kachel--gut .kachel__balken { height: 8px; background: var(--aufg-richtig); }
 .kachel--gut .kachel__symbol { color: var(--farbe-text-hell); }
 .kachel--gut .kachel__status { color: var(--aufg-richtig); }
+.kachel--teil .kachel__balken { height: 8px; background: var(--aufg-gold-rand); }
+.kachel--teil .kachel__symbol { color: var(--farbe-text-hell); }
+.kachel--teil .kachel__status { color: var(--aufg-gold-rand); }
+.kachel--teil .kachel__punkte i { border-color: var(--aufg-gold-rand); }
+.kachel--teil .kachel__punkte i.an { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
 .kachel--gesperrt { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
 .zus { display: flex; flex-direction: column; gap: 12px; margin-top: var(--abstand-2); }
 .zus__eintrag { border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); overflow: hidden; }
