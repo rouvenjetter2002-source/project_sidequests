@@ -338,7 +338,7 @@ function vertiefenStarten(lz: string) {
   void router.push({ path: `/schueler/aufgabe/${lektion.value?.fachId ?? 'mathe'}/${lektion.value?.themaId ?? 'm6'}`, query: { ziele: lz, vertiefen: '1', niveau: niveau.value ?? 'leicht', zurueck } })
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
-const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2'
+const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2' || lernziel === 'tv-2-4'
 const zusAlle = ref(false)
 const zusOffen = ref<number[]>([])
 const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(i) ? zusOffen.value.filter((x) => x !== i) : [...zusOffen.value, i] }
