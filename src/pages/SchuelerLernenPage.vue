@@ -339,6 +339,7 @@ function vertiefenStarten(lz: string) {
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => lernziel === 'tv-1-1' || lernziel === 'tv-1-2' || lernziel === 'tv-3-2' || lernziel === 'tv-2-4'
+const kPlakatOffen = ref(false)
 const zusAlle = ref(false)
 const zusOffen = ref<number[]>([])
 const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(i) ? zusOffen.value.filter((x) => x !== i) : [...zusOffen.value, i] }
@@ -466,6 +467,10 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <button type="button" class="lek__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
           </div>
         </div>
+      </section>
+      <section v-if="hatBlatt(kAufgabe.lernziel)" class="lek__plakat" aria-label="Zusammenfassung">
+        <button type="button" class="lek__zweit" :aria-expanded="kPlakatOffen" @click="kPlakatOffen = !kPlakatOffen">{{ kPlakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
+        <ZusammenfassungBlatt v-if="kPlakatOffen" :key="kAufgabe.lernziel" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" />
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button>
@@ -599,6 +604,8 @@ button { font-family: inherit; cursor: pointer; }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 60px; margin-left: auto; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }
+.lek__plakat { display: grid; justify-items: center; gap: 16px; width: 100%; margin-top: 16px; }
+.lek__plakat .lek__zweit { min-width: 0; padding: 0 24px; white-space: nowrap; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
