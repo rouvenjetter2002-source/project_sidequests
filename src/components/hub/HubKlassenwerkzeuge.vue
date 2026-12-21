@@ -198,7 +198,7 @@ function loeschen(id: string) {
 </script>
 
 <template>
-  <AppMenue :punkte="menuePunkte" label="Klassenwerkzeuge" knopf-text="Klassenwerkzeuge" knopf-icon="art-gruppen" @waehle="direktOeffnen" />
+  <AppMenue :punkte="menuePunkte" label="Klassenwerkzeuge" knopf-text="Klassenwerkzeuge" knopf-icon="art-gruppen" knopf-art="neben" @waehle="direktOeffnen" />
   <dialog ref="dialog" class="werkzeuge" :class="{ beamer, kompakt: gruppen.length > 8 }" aria-label="Klassenwerkzeuge" @cancel.prevent="schliessen">
     <div class="rahmen">
       <header class="zeile">
