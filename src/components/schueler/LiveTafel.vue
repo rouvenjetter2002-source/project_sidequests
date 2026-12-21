@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { tafelSehen, tafelZeichnen, teileAus, type LiveTafel, type TafelBild, type TafelStrich } from '../../api'
 import HubWhiteboard from '../hub/HubWhiteboard.vue'
+import TafelKachel from './TafelKachel.vue'
 import GeteilteTafeln from './GeteilteTafeln.vue'
 import AppButton from '../ui/AppButton.vue'
 
@@ -80,10 +81,8 @@ onBeforeUnmount(() => { lauf++; window.clearTimeout(timer) })
 </script>
 
 <template>
+  <TafelKachel v-for="t in liste" :key="t.id" live :titel="t.name" @click="oeffnen(t.id)" />
   <GeteilteTafeln />
-  <button v-for="t in liste" :key="t.id" class="einladung" type="button" @click="oeffnen(t.id)">
-    <strong>● Live · {{ t.name }}</strong><span>Whiteboard öffnen →</span>
-  </button>
   <p v-if="meldung && !id" role="status">{{ meldung }}</p>
   <dialog ref="dialog" aria-label="Live-Whiteboard" @cancel.prevent="schliessen">
     <HubWhiteboard v-if="bild && aktiv" :klassenname="aktiv.name" :teile="teile" :hintergrund="bild.hintergrund"
@@ -102,8 +101,7 @@ onBeforeUnmount(() => { lauf++; window.clearTimeout(timer) })
 </template>
 
 <style scoped>
-.einladung, dialog { background: var(--farbe-flaeche); color: var(--farbe-text); padding: var(--abstand-4); }
-.einladung { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); flex-wrap: wrap; width: 100%; border: var(--linie-duenn) solid var(--farbe-akzent); border-radius: var(--radius-gross); margin-block: var(--abstand-3); }
+dialog { background: var(--farbe-flaeche); color: var(--farbe-text); padding: var(--abstand-4); }
 strong { color: var(--farbe-akzent); }
 .status { display: grid; gap: var(--abstand-1); margin-right: auto; }
 dialog { margin: auto; width: 100%; height: 100dvh; max-height: none; max-width: none; border: 0; }

@@ -3,8 +3,10 @@ import { onMounted, onBeforeUnmount, ref } from 'vue'
 import { geteilteTafelnFuerKind, teileAus, tagText, uhrzeit, type Freigabe } from '../../api'
 import HubWhiteboard from '../hub/HubWhiteboard.vue'
 import AppButton from '../ui/AppButton.vue'
+import TafelKachel from './TafelKachel.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 
+const info = (b: Freigabe) => `${b.klasse} · ${tagText(b.zeit)}, ${uhrzeit(b.zeit)}`
 const liste = ref<Freigabe[]>([])
 const offen = ref<Freigabe>()
 const fenster = ref<HTMLDialogElement>()
@@ -68,13 +70,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <details v-if="liste.length" class="mappe" open>
-    <summary><AppIcon name="tafel" :size="22" />Whiteboards ({{ liste.length }})<AppIcon name="pfeil-unten" :size="18" /></summary>
-    <button v-for="b in liste" :key="b.id" type="button" @click="laden(b.id)">
-      <span><strong>{{ b.titel }}</strong><small>{{ b.klasse }} · {{ tagText(b.zeit) }}, {{ uhrzeit(b.zeit) }}</small></span>
-      <AppIcon name="winkel-rechts" :size="20" />
-    </button>
-  </details>
+  <div v-if="liste[0]" class="mappe">
+    <TafelKachel :titel="liste[0].titel" :zusatz="info(liste[0])" @click="laden(liste[0].id)" />
+    <details v-if="liste.length > 1">
+      <summary>Weitere Whiteboards ({{ liste.length - 1 }}) <AppIcon name="pfeil-unten" :size="16" /></summary>
+      <button v-for="b in liste.slice(1)" :key="b.id" type="button" @click="laden(b.id)">
+        <span><strong>{{ b.titel }}</strong><small>{{ info(b) }}</small></span>
+        <AppIcon name="winkel-rechts" :size="20" />
+      </button>
+    </details>
+  </div>
   <p v-if="ladefehler" role="alert">
     Whiteboards konnten nicht geladen werden.
     <AppButton text="Nochmals versuchen" variante="sekundaer" groesse="klein" @click="laden()" />
@@ -92,14 +97,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.mappe, dialog { background: var(--farbe-flaeche); color: var(--farbe-text); }
-.mappe { margin-block: var(--abstand-3); border: var(--linie-duenn) solid var(--farbe-rand-sanft); border-radius: var(--radius-gross); overflow: hidden; }
-summary, .mappe button { display: flex; gap: var(--abstand-3); align-items: center; padding: var(--abstand-4); cursor: pointer; }
-summary { font-weight: bold; color: var(--farbe-akzent); }
+dialog { background: var(--farbe-flaeche); color: var(--farbe-text); }
+details { margin-top: var(--abstand-2); color: var(--farbe-text-hell); }
+summary, details button { display: flex; gap: var(--abstand-3); align-items: center; padding: var(--abstand-4); cursor: pointer; }
+summary { font-weight: bold; color: var(--farbe-text-hell); border-radius: var(--radius-kachel); }
 summary svg:last-child { margin-left: auto; }
 details[open] summary svg:last-child { transform: rotate(180deg); }
-.mappe button { width: 100%; background: transparent; color: inherit; border: 0; border-top: var(--linie-duenn) solid var(--farbe-rand-sanft); justify-content: space-between; text-align: left; font: inherit; }
-.mappe button:hover, summary:hover { background: var(--farbe-flaeche-hover); }
+details button { width: 100%; background: transparent; color: inherit; border: 0; border-top: var(--linie-duenn) solid var(--farbe-rand-sanft); justify-content: space-between; text-align: left; font: inherit; }
+details button:hover, summary:hover { background: var(--farbe-flaeche-hover); }
 span { display: grid; gap: var(--abstand-1); overflow-wrap: anywhere; }
 small { color: var(--farbe-text-leise); }
 .titel { flex: 1; min-width: 0; }
