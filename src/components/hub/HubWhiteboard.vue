@@ -2,9 +2,10 @@
 /*
   Whiteboard: unendliche Zeichenfläche mit Werkzeugleiste.
   Finger verschieben (zwei Finger zoomen), Eingabestift und Maus zeichnen.
-  Werkzeuge: Hand, Stift, Textmarker, Text, Radierer, Lineal. Im Vollbild schwebt die Leiste unten.
+  Werkzeuge: Hand, Stift, Textmarker, Text, Radierer, Lineal. Die Werkzeugleiste schwebt unten über dem Blatt.
 */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import AppButton from '../ui/AppButton.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import type { IconName } from '../../icons/icons'
 import {
@@ -19,6 +20,9 @@ import {
   TEILE_MAX,
   TEXT_GROESSE,
   TEXT_MAX,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  zoomKlemmen,
   ausschnitt,
   aufLinealFlaeche,
   aufLinealKante,
@@ -48,6 +52,7 @@ import {
   type Verlauf,
 } from '../../api'
 
+defineProps<{ klassenname: string }>()
 const teile = defineModel<TafelTeil[]>('teile', { required: true })
 const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
   required: true,
@@ -77,6 +82,12 @@ const farbe = computed<TafelFarbe>({
   },
 })
 const farbenOffen = ref(false)
+function menuesSchliessen(e: Event) {
+  const ziel = e.target
+  if (!(ziel instanceof Element)) return
+  if (!ziel.closest('.farbwahl')) farbenOffen.value = false
+  if (!ziel.closest('.frage')) loeschenFragen.value = false
+}
 function farbeWaehlen(f: TafelFarbe) {
   farbe.value = f
   farbenOffen.value = false
@@ -121,6 +132,10 @@ function welt(px: number, py: number, k: Kamera = kamera.value): [number, number
 function weltGerundet(px: number, py: number): [number, number] {
   const [x, y] = welt(px, py)
   return klemmen(x, y)
+}
+
+function zoomen(schritt: number) {
+  kamera.value.zoom = zoomKlemmen(kamera.value.zoom + schritt)
 }
 
 function zurMitte() {
@@ -275,7 +290,7 @@ function fingerBewegen() {
 }
 
 function unten(e: PointerEvent) {
-  if ((e.target as HTMLElement).closest('.textfeld')) return
+  if (loeschenFragen.value || (e.target as HTMLElement).closest('.textfeld')) return
   farbenOffen.value = false
   const [px, py] = bildPunkt(e)
   const aufLineal = !!lineal.value && aufLinealFlaeche(lineal.value, px, py)
@@ -489,6 +504,9 @@ function taste(e: KeyboardEvent) {
     e.preventDefault()
     loeschenFragen.value = false
     farbenOffen.value = false
+  } else if (e.key === 'Escape' && vollbild.value && !document.fullscreenElement) {
+    e.preventDefault()
+    vollbild.value = false
   }
 }
 onMounted(() => window.addEventListener('keydown', taste))
@@ -497,10 +515,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 /* ---------- Vollbild (Beamer) ---------- */
 const wurzel = ref<HTMLElement | null>(null)
 const vollbild = ref(false)
-function vollbildWechsel() {
+async function vollbildWechsel() {
   farbenOffen.value = false
-  if (document.fullscreenElement) void document.exitFullscreen()
-  else void wurzel.value?.requestFullscreen?.()
+  loeschenFragen.value = false
+  if (vollbild.value) {
+    if (document.fullscreenElement === wurzel.value) await document.exitFullscreen()
+    vollbild.value = false
+    return
+  }
+  // Auch ohne Vollbild-API (z. B. auf dem iPhone) das ganze Browserfenster nutzen.
+  vollbild.value = true
+  if (document.fullscreenEnabled) {
+    try {
+      await wurzel.value?.requestFullscreen()
+    } catch {
+      // Der Browser hat das Systemvollbild abgelehnt. Die Beameransicht bleibt aktiv.
+    }
+  }
 }
 const vollbildGeaendert = () => (vollbild.value = document.fullscreenElement === wurzel.value)
 onMounted(() => document.addEventListener('fullscreenchange', vollbildGeaendert))
@@ -538,12 +569,22 @@ const koord = computed(() => {
   const a = sicht.value
   const xs = sichtbar(a.x, a.x + a.w, MITTE_X, KOORD)
   const ys = sichtbar(a.y, a.y + a.h, MITTE_Y, KOORD)
-  const schritt = teilung(KOORD * a.s, 30)
+  const schrift = vollbild.value ? 18 : 16
+  const schritt = teilung(KOORD * a.s, 2 * schrift)
+  // Am Rand Platz für die Pfeilspitzen lassen, damit keine Zahl angeschnitten wird.
+  const platz = fest(24)
   return {
     xs,
     ys,
-    xZahlen: xs.filter((n) => n !== 0 && n % schritt === 0),
-    yZahlen: ys.filter((n) => n !== 0 && n % schritt === 0).map((n) => -n),
+    schrift,
+    xZahlen: xs.filter((n) => {
+      const x = MITTE_X + n * KOORD
+      return n !== 0 && n % schritt === 0 && x > a.x + platz && x < a.x + a.w - platz
+    }),
+    yZahlen: ys.filter((n) => {
+      const y = MITTE_Y + n * KOORD
+      return n !== 0 && n % schritt === 0 && y > a.y + platz && y < a.y + a.h - platz
+    }).map((n) => -n),
   }
 })
 
@@ -563,96 +604,29 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
 </script>
 
 <template>
-  <div ref="wurzel" class="whiteboard" :class="{ 'whiteboard--vollbild': vollbild }">
-    <div class="leiste" role="toolbar" aria-label="Werkzeuge">
-      <div class="gruppe">
-        <button
-          v-for="w in WERKZEUGE"
-          :key="w.id"
-          type="button"
-          class="knopf"
-          :class="{ 'knopf--an': werkzeug === w.id }"
-          :aria-pressed="werkzeug === w.id"
-          :title="w.text"
-          :aria-label="w.text"
-          @click="werkzeugWaehlen(w.id)"
-        >
-          <AppIcon :name="w.icon" :size="20" />
-        </button>
-      </div>
+  <div
+    ref="wurzel"
+    class="whiteboard"
+    :class="{ 'whiteboard--vollbild': vollbild }"
+    @pointerdown="menuesSchliessen"
+    @focusin="menuesSchliessen"
+  >
+    <div class="tafelkopf">
+      <div v-if="vollbild" class="beamerklasse"><AppIcon name="tafel" :size="24" /><span>{{ klassenname }}</span></div>
+      <slot v-else name="kopf" />
+      <AppButton
+        class="beamerknopf"
+        :variante="vollbild ? 'sekundaer' : 'primaer'"
+        :icon="vollbild ? 'vollbild-aus' : 'vollbild'"
+        :text="vollbild ? 'Beameransicht beenden' : 'Beameransicht'"
+        @click="vollbildWechsel"
+      />
+    </div>
 
-      <div class="gruppe">
-        <div class="farbwahl">
-          <button
-            type="button"
-            class="knopf knopf--farbe"
-            :class="{ 'knopf--an': farbenOffen }"
-            :aria-expanded="farbenOffen"
-            :title="`Farbe: ${TAFEL_FARB_NAME[farbe]}`"
-            :aria-label="`Farbe: ${TAFEL_FARB_NAME[farbe]}`"
-            @click="farbenOffen = !farbenOffen"
-          >
-            <span class="farbpunkt" :class="{ 'farbpunkt--marker': werkzeug === 'marker' }" :style="{ background: `var(--tafel-${farbe})` }" />
-          </button>
-          <div v-if="farbenOffen" class="farben" role="group" aria-label="Farben">
-            <button
-              v-for="f in TAFEL_FARBEN"
-              :key="f"
-              type="button"
-              class="knopf knopf--farbe"
-              :class="{ 'knopf--an': farbe === f }"
-              :aria-pressed="farbe === f"
-              :title="TAFEL_FARB_NAME[f]"
-              :aria-label="TAFEL_FARB_NAME[f]"
-              @click="farbeWaehlen(f)"
-            >
-              <span class="farbpunkt" :style="{ background: `var(--tafel-${f})` }" />
-            </button>
-          </div>
-        </div>
-        <button
-          v-for="d in TAFEL_DICKEN"
-          :key="d"
-          type="button"
-          class="knopf"
-          :class="{ 'knopf--an': dicke === d }"
-          :aria-pressed="dicke === d"
-          :title="['Dünn', 'Mittel', 'Dick'][d - 1]"
-          :aria-label="['Dünn', 'Mittel', 'Dick'][d - 1]"
-          @click="dicke = d"
-        >
-          <span class="dickepunkt" :class="`dickepunkt--${d}`" />
-        </button>
-      </div>
-
-      <div class="gruppe">
-        <button
-          type="button"
-          class="knopf"
-          :class="{ 'knopf--an': !!lineal }"
-          :aria-pressed="!!lineal"
-          :title="lineal ? 'Lineal wegnehmen' : 'Lineal hinlegen'"
-          :aria-label="lineal ? 'Lineal wegnehmen' : 'Lineal hinlegen'"
-          @click="linealWechsel"
-        >
-          <AppIcon name="lineal" :size="20" />
-        </button>
-      </div>
-
-      <div class="gruppe">
-        <button type="button" class="knopf" title="Rückgängig (Ctrl+Z)" aria-label="Rückgängig" :disabled="!verlauf.zurueck.length" @click="zurueck">
-          <AppIcon name="rueckgaengig" :size="20" />
-        </button>
-        <button type="button" class="knopf" title="Wiederholen (Ctrl+Y)" aria-label="Wiederholen" :disabled="!verlauf.vor.length" @click="vor">
-          <AppIcon name="wiederholen" :size="20" />
-        </button>
-        <button type="button" class="knopf" title="Alles löschen" aria-label="Alles löschen" :disabled="!teile.length" @click="loeschenFragen = true">
-          <AppIcon name="papierkorb" :size="20" />
-        </button>
-      </div>
-
+    <div class="buehne">
       <label class="hintergrund">
         <span class="unsichtbar">Hintergrund</span>
+        <AppIcon name="raster" :size="18" class="hintergrund__icon" />
         <select v-model="hintergrund" class="hintergrund__wahl" title="Hintergrund">
           <option v-for="h in TAFEL_HINTERGRUENDE" :key="h" :value="h">
             {{ HINTERGRUND_NAME[h] }}
@@ -660,32 +634,109 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
         </select>
         <AppIcon name="pfeil-unten" :size="16" class="hintergrund__pfeil" />
       </label>
+      <div class="zoom" role="group" aria-label="Zoom">
+        <button type="button" title="Verkleinern" aria-label="Verkleinern" :disabled="kamera.zoom <= ZOOM_MIN" @click="zoomen(-0.25)">
+          <AppIcon name="minus" :size="18" />
+        </button>
+        <button type="button" title="Zurück zur Mitte (100 %)" @click="zurMitte">{{ zoomProzent }}</button>
+        <button type="button" title="Vergrössern" aria-label="Vergrössern" :disabled="kamera.zoom >= ZOOM_MAX" @click="zoomen(0.25)">
+          <AppIcon name="plus" :size="18" />
+        </button>
+      </div>
 
-      <button type="button" class="zoom" title="Zurück zur Mitte (100 %)" @click="zurMitte">
-        {{ zoomProzent }}
-      </button>
+      <div class="leiste" role="group" aria-label="Werkzeuge">
+        <div class="gruppe">
+          <button
+            v-for="w in WERKZEUGE"
+            :key="w.id"
+            type="button"
+            class="werkknopf"
+            :class="{ 'werkknopf--an': werkzeug === w.id }"
+            :aria-pressed="werkzeug === w.id"
+            :title="w.text"
+            :aria-label="w.text"
+            @click="werkzeugWaehlen(w.id)"
+          >
+            <AppIcon :name="w.icon" :size="22" />
+          </button>
+          <button
+            type="button"
+            class="werkknopf"
+            :class="{ 'werkknopf--an': !!lineal }"
+            :aria-pressed="!!lineal"
+            :title="lineal ? 'Lineal wegnehmen' : 'Lineal hinlegen'"
+            :aria-label="lineal ? 'Lineal wegnehmen' : 'Lineal hinlegen'"
+            @click="linealWechsel"
+          >
+            <AppIcon name="lineal" :size="22" />
+          </button>
+        </div>
 
-      <div v-if="!vollbild" class="eigenes"><slot name="leiste" /></div>
+        <div class="gruppe">
+          <div class="farbwahl">
+            <button
+              type="button"
+              class="werkknopf auswahl"
+              :class="{ 'werkknopf--an': farbenOffen }"
+              :aria-expanded="farbenOffen"
+              title="Farbe und Strichstärke"
+              :aria-label="`Farbe und Strichstärke: ${TAFEL_FARB_NAME[farbe]}`"
+              @click="farbenOffen = !farbenOffen"
+            >
+              <span class="farbpunkt" :class="{ 'farbpunkt--marker': werkzeug === 'marker' }" :style="{ background: `var(--tafel-${farbe})` }" />
+              <AppIcon name="pfeil-unten" :size="16" />
+            </button>
+            <div v-if="farbenOffen" class="farben" role="group" aria-label="Farben">
+              <button
+                v-for="f in TAFEL_FARBEN"
+                :key="f"
+                type="button"
+                class="werkknopf"
+                :class="{ 'werkknopf--an': farbe === f }"
+                :aria-pressed="farbe === f"
+                :title="TAFEL_FARB_NAME[f]"
+                :aria-label="TAFEL_FARB_NAME[f]"
+                @click="farbeWaehlen(f)"
+              >
+                <span class="farbpunkt" :style="{ background: `var(--tafel-${f})` }" />
+              </button>
+              <div class="dicken" role="group" aria-label="Strichstärke">
+                <button
+                  v-for="d in TAFEL_DICKEN"
+                  :key="d"
+                  type="button"
+                  class="werkknopf"
+                  :class="{ 'werkknopf--an': dicke === d }"
+                  :aria-pressed="dicke === d"
+                  :title="['Dünn', 'Mittel', 'Dick'][d - 1]"
+                  :aria-label="['Dünn', 'Mittel', 'Dick'][d - 1]"
+                  @click="dicke = d; farbenOffen = false"
+                >
+                  <span class="dickepunkt" :class="`dickepunkt--${d}`" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <span class="trenner"></span>
+          <button type="button" class="werkknopf" title="Rückgängig (Ctrl+Z)" aria-label="Rückgängig" :disabled="!verlauf.zurueck.length" @click="zurueck">
+            <AppIcon name="rueckgaengig" :size="22" />
+          </button>
+          <button type="button" class="werkknopf" title="Wiederholen (Ctrl+Y)" aria-label="Wiederholen" :disabled="!verlauf.vor.length" @click="vor">
+            <AppIcon name="wiederholen" :size="22" />
+          </button>
+          <button type="button" class="werkknopf" title="Alles löschen" aria-label="Alles löschen" :disabled="!teile.length" @click="loeschenFragen = true">
+            <AppIcon name="papierkorb" :size="22" />
+          </button>
+        </div>
+      </div>
 
-      <button
-        type="button"
-        class="knopf knopf--rechts"
-        :title="vollbild ? 'Vollbild beenden' : 'Vollbild für den Beamer'"
-        :aria-label="vollbild ? 'Vollbild beenden' : 'Vollbild für den Beamer'"
-        @click="vollbildWechsel"
-      >
-        <AppIcon :name="vollbild ? 'vollbild-aus' : 'vollbild'" :size="20" />
-      </button>
-    </div>
+      <div v-if="loeschenFragen" class="frage" role="alertdialog" aria-label="Alles löschen?">
+        <span>Alles auf diesem Blatt löschen?</span>
+        <button type="button" class="frage__ja" @click="allesLoeschen">Löschen</button>
+        <button type="button" class="frage__nein" @click="loeschenFragen = false">Abbrechen</button>
+        <span class="leise">(Rückgängig bleibt möglich.)</span>
+      </div>
 
-    <div v-if="loeschenFragen" class="frage" role="alertdialog" aria-label="Alles löschen?">
-      <span>Alles auf diesem Blatt löschen?</span>
-      <button type="button" class="frage__ja" @click="allesLoeschen">Löschen</button>
-      <button type="button" class="frage__nein" @click="loeschenFragen = false">Abbrechen</button>
-      <span class="leise">(Rückgängig bleibt möglich.)</span>
-    </div>
-
-    <div class="buehne">
       <div
         ref="blatt"
         class="blatt"
@@ -721,14 +772,14 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
               />
               <path :d="`M${MITTE_X - fest(7)} ${sicht.y + fest(18)}L${MITTE_X} ${sicht.y + fest(4)}L${MITTE_X + fest(7)} ${sicht.y + fest(18)}`" />
             </g>
-            <g class="beschriftung" :font-size="fest(14)">
-              <text v-for="n in koord.xZahlen" :key="`lx${n}`" :x="MITTE_X + n * KOORD" :y="MITTE_Y + fest(19)" text-anchor="middle">
+            <g class="beschriftung" :font-size="fest(koord.schrift)">
+              <text v-for="n in koord.xZahlen" :key="`lx${n}`" :x="MITTE_X + n * KOORD" :y="MITTE_Y + fest(koord.schrift + 5)" text-anchor="middle">
                 {{ n }}
               </text>
               <text v-for="n in koord.yZahlen" :key="`ly${n}`" :x="MITTE_X - fest(8)" :y="MITTE_Y - n * KOORD + fest(5)" text-anchor="end">
                 {{ n }}
               </text>
-              <text :x="MITTE_X - fest(8)" :y="MITTE_Y + fest(19)" text-anchor="end">0</text>
+              <text :x="MITTE_X - fest(8)" :y="MITTE_Y + fest(koord.schrift + 5)" text-anchor="end">0</text>
               <text :x="sicht.x + sicht.w - fest(16)" :y="MITTE_Y - fest(12)" class="beschriftung__achse" :font-size="fest(20)">x</text>
               <text :x="MITTE_X + fest(12)" :y="sicht.y + fest(22)" class="beschriftung__achse" :font-size="fest(20)">y</text>
             </g>
@@ -872,49 +923,79 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   flex: 1;
 }
 
-.whiteboard--vollbild {
-  height: 100vh;
-  background: var(--tafel-flaeche);
-}
-
-.leiste {
+.tafelkopf, .beamerklasse {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--abstand-2) var(--abstand-4);
-  padding: var(--abstand-2) var(--abstand-3);
-  border-radius: var(--radius-gross);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
+  gap: var(--abstand-3);
 }
 
-/* Im Vollbild: schmale Leiste, die unten in der Mitte über der Tafel schwebt */
-.whiteboard--vollbild .leiste {
-  position: absolute;
-  bottom: var(--abstand-4);
-  left: 50%;
-  z-index: 2;
-  flex-wrap: nowrap;
-  gap: var(--abstand-3);
-  max-width: calc(100% - 2 * var(--abstand-4));
-  transform: translateX(-50%);
-  border-radius: var(--radius-rund);
-  padding: var(--abstand-2) var(--abstand-4);
+.beamerklasse {
+  font-size: var(--text-tafel-kopf);
+  font-weight: var(--gewicht-halbfett);
+  min-width: 0;
+}
+
+.beamerklasse span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.beamerklasse svg { color: var(--farbe-akzent); }
+.beamerknopf { flex-shrink: 0; margin-left: auto; }
+
+.whiteboard--vollbild {
+  height: 100dvh;
+  gap: 0;
   background: var(--hub-hintergrund);
+}
+
+.whiteboard--vollbild .tafelkopf { padding: var(--abstand-3) var(--abstand-5); }
+
+.buehne {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: var(--werkzeuge-buehne);
+  container-type: inline-size;
+  grid-template-rows: 1fr auto;
+}
+
+.leiste, .farben, .frage {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius-gross);
+  background: var(--tafel-leiste);
   box-shadow: var(--tafel-leiste-schatten);
 }
 
-.gruppe {
+.leiste {
+  bottom: var(--abstand-4);
   display: flex;
+  align-items: center;
+  width: max-content;
+  gap: var(--abstand-3);
+  padding: var(--abstand-2);
+  --tafel-knopf: var(--hoehe-bedienelement);
+}
+
+.gruppe, .dicken {
+  display: flex;
+  align-items: center;
   gap: var(--abstand-1);
 }
 
-.eigenes {
-  display: contents;
+.gruppe + .gruppe {
+  border-left: var(--linie-duenn) solid var(--farbe-rand);
+  padding-left: var(--abstand-3);
 }
 
-.knopf {
+.trenner {
+  height: var(--abstand-5);
+  width: var(--linie-duenn);
+  background: var(--farbe-rand);
+  margin-inline: var(--abstand-2);
+}
+
+.werkknopf {
   display: inline-grid;
   place-items: center;
   width: var(--tafel-knopf);
@@ -930,51 +1011,37 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
     border-color var(--dauer-kurz);
 }
 
-.knopf:hover:not(:disabled) {
-  background: var(--farbe-zeile-hover);
+.werkknopf:hover:not(:disabled, .werkknopf--an) { background: var(--farbe-zeile-hover); }
+.werkknopf:disabled, .zoom button:disabled { opacity: 0.35; cursor: default; }
+
+.werkknopf--an {
+  background: var(--farbe-akzent);
+  color: var(--farbe-auf-akzent);
 }
 
-.knopf:disabled {
-  opacity: 0.35;
-  cursor: default;
+.auswahl {
+  display: flex;
+  justify-content: center;
+  gap: var(--abstand-2);
+  width: auto;
+  padding: 0 var(--abstand-2);
 }
 
-.knopf--an {
-  border-color: var(--farbe-akzent);
-  background: var(--farbe-akzent-sanft);
-  color: var(--farbe-akzent);
-}
-
-.knopf--rechts {
-  margin-left: auto;
-}
-
-.farbwahl {
-  position: relative;
-}
-
-/* Die 10 Farben klappen unter (im Vollbild über) dem Farbknopf auf */
 .farben {
-  position: absolute;
-  top: calc(100% + var(--abstand-2));
-  left: 50%;
-  z-index: 3;
+  bottom: calc(100% + var(--abstand-2));
   display: grid;
   grid-template-columns: repeat(5, var(--tafel-knopf));
   gap: var(--abstand-1);
   padding: var(--abstand-2);
-  transform: translateX(-50%);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
-  background: var(--hub-hintergrund);
-  box-shadow: var(--tafel-leiste-schatten);
 }
 
-.whiteboard--vollbild .farben {
-  top: auto;
-  bottom: calc(100% + var(--abstand-3));
+.dicken {
+  grid-column: 1 / -1;
+  border-top: var(--linie-duenn) solid var(--farbe-rand);
+  padding-top: var(--abstand-2);
 }
 
+.dicken .werkknopf { flex: 1; }
 .farbpunkt {
   width: var(--tafel-farbpunkt);
   height: var(--tafel-farbpunkt);
@@ -990,7 +1057,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
 
 .dickepunkt {
   border-radius: var(--radius-rund);
-  background: var(--farbe-text);
+  background: currentColor;
 }
 
 .dickepunkt--1 {
@@ -1008,71 +1075,60 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   height: var(--tafel-dicke-3);
 }
 
-.hintergrund {
-  position: relative;
-  display: inline-flex;
+.hintergrund, .zoom {
+  position: absolute;
+  top: var(--abstand-4);
+  z-index: 1;
+  display: flex;
   align-items: center;
+  border-radius: var(--radius);
+  background: var(--tafel-flaeche);
+  color: var(--tafel-achse);
+  border: var(--linie-duenn) solid var(--tafel-linie);
+  box-shadow: var(--tafel-bedienung-schatten);
+}
+
+.hintergrund { left: var(--abstand-4); }
+.zoom { right: var(--abstand-4); }
+
+.hintergrund__wahl, .zoom button {
+  display: grid;
+  place-items: center;
+  height: var(--tafel-knopf);
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  cursor: pointer;
 }
 
 .hintergrund__wahl {
-  height: var(--tafel-knopf);
-  padding: 0 var(--abstand-6) 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius);
-  background: var(--farbe-feld);
-  color: var(--farbe-text);
-  font: inherit;
-  font-size: var(--text-klein);
+  color-scheme: light;
   appearance: none;
-  cursor: pointer;
+  padding: 0 var(--abstand-6) 0 var(--tafel-knopf);
 }
 
-.hintergrund__pfeil {
-  position: absolute;
-  right: var(--abstand-2);
-  pointer-events: none;
-  color: var(--farbe-text-leise);
-}
-
-.zoom {
-  min-width: 4.5ch;
-  height: var(--tafel-knopf);
-  padding: 0 var(--abstand-2);
-  border: var(--linie-duenn) solid transparent;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--farbe-text-leise);
-  font: inherit;
-  font-size: var(--text-klein);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.zoom:hover {
-  background: var(--farbe-zeile-hover);
-  color: var(--farbe-text);
-}
+.hintergrund__icon, .hintergrund__pfeil { position: absolute; pointer-events: none; }
+.hintergrund__icon { left: var(--abstand-3); }
+.hintergrund__pfeil { right: var(--abstand-2); }
+.zoom button { min-width: var(--tafel-knopf); font-variant-numeric: tabular-nums; }
+.zoom button:hover:not(:disabled), .hintergrund__wahl:hover { background: var(--tafel-linie); }
 
 .frage {
+  top: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: var(--abstand-3);
-  padding: var(--abstand-2) var(--abstand-4);
-  border-radius: var(--radius);
-  background: var(--farbe-fehler-sanft);
+  padding: var(--abstand-4);
+  width: max-content;
+  max-width: 96%;
   font-size: var(--text-klein);
-}
-
-.whiteboard--vollbild .frage {
-  position: absolute;
-  top: var(--abstand-4);
-  left: 50%;
-  z-index: 2;
-  transform: translateX(-50%);
-  background: var(--hub-hintergrund);
-  box-shadow: var(--tafel-leiste-schatten);
 }
 
 .frage__ja,
@@ -1100,15 +1156,47 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   color: var(--farbe-text-leise);
 }
 
-.buehne {
-  display: grid;
-  flex: 1;
-  min-height: var(--werkzeuge-buehne);
+@media (max-width: 600px) {
+  .tafelkopf { flex-wrap: wrap; gap: var(--abstand-1); }
+  .whiteboard--vollbild .tafelkopf { padding: var(--abstand-2); flex-wrap: nowrap; }
+  .beamerklasse { font-size: var(--text-klein); gap: var(--abstand-1); }
+  .beamerknopf { font-size: var(--text-klein); padding-inline: var(--abstand-3); }
 }
 
-.whiteboard--vollbild .buehne {
-  position: absolute;
-  inset: 0;
+@media (max-width: 375px) {
+  .beamerklasse svg { display: none; }
+  .whiteboard--vollbild .beamerknopf { padding-inline: var(--abstand-1); }
+}
+
+/* Auf schmalen Geräten liegen die Werkzeuge in zwei Reihen unter dem Blatt. */
+@container (max-width: 580px) {
+  .leiste {
+    position: relative;
+    grid-row: 2;
+    bottom: auto;
+    margin-block: var(--abstand-2);
+    flex-direction: column;
+    gap: var(--abstand-1);
+    --tafel-knopf: var(--hoehe-bedienelement-klein);
+  }
+  .gruppe + .gruppe { padding-left: 0; border-left: none; }
+  .blatt {
+    margin-top: calc(var(--hoehe-bedienelement-klein) + var(--abstand-3));
+    min-height: var(--werkzeuge-buehne);
+  }
+  .hintergrund, .zoom { top: 0; --tafel-knopf: var(--hoehe-bedienelement-klein); }
+  .hintergrund { left: 0; }
+  .zoom { right: 0; }
+}
+@container (max-width: 380px) {
+  .hintergrund__icon { display: none; }
+  .zoom button { padding-inline: var(--abstand-1); }
+  .hintergrund__wahl {
+    padding: 0 var(--abstand-5) 0 var(--abstand-2);
+    max-width: calc(100cqw - var(--tafel-knopf) * 4 + var(--abstand-3));
+    text-overflow: ellipsis;
+  }
+  .hintergrund__pfeil { right: var(--abstand-1); }
 }
 
 /* Die Zeichenfläche nutzt den Platz unter der Werkzeugleiste. */

@@ -321,10 +321,26 @@ function loeschen(id: string) {
 .werkzeug-inhalt { display: contents; }
 .rahmen, .gruppen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--abstand-5); }
 .rahmen { padding: var(--abstand-6); overflow-wrap: anywhere; }
+.werkzeuge:has(:deep(.whiteboard)) { width: min(var(--tafel-breite), 96vw); }
 .rahmen:has(:deep(.whiteboard)) {
+  padding-block: var(--abstand-5);
+  gap: var(--abstand-4);
   height: calc(var(--fensterhoehe) - 2 * var(--linie-duenn));
   grid-template-rows: auto auto 1fr;
 }
+/* Beameransicht auch in Browsern ohne Systemvollbild. */
+.werkzeuge:has(:deep(.whiteboard--vollbild)) {
+  width: 100vw;
+  max-height: 100dvh;
+  border: none;
+  border-radius: 0;
+}
+.rahmen:has(:deep(.whiteboard--vollbild)) {
+  padding: 0;
+  height: 100dvh;
+  grid-template-rows: minmax(0, 1fr);
+}
+.rahmen:has(:deep(.whiteboard--vollbild)) > .zeile { display: none; }
 .zeile { display: flex; align-items: center; gap: var(--abstand-3); flex-wrap: wrap; }
 .zeile > :not(button) { min-width: 0; }
 header, .navigation { justify-content: space-between; }
@@ -450,7 +466,8 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
   .tabs svg { display: none; }
 }
 @media (max-width: 480px) {
-  .werkzeuge { width: 100%; --fensterhoehe: 100dvh; border-radius: 0; }
+  .werkzeuge, .werkzeuge:has(:deep(.whiteboard)) { width: 100%; --fensterhoehe: 100dvh; border-radius: 0; }
+  .rahmen:has(:deep(.whiteboard:not(.whiteboard--vollbild))) { padding: var(--abstand-3); gap: var(--abstand-2); }
   header .zeile { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   header .zeile > :first-child { grid-column: 1 / -1; }
   .navigation > .zeile > * { flex: auto; }
