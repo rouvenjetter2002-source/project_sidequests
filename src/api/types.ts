@@ -1051,6 +1051,8 @@ export interface AufgabeTeil {
   fehler?: { antwort: string; text: string }[]
   /** Bild über dem Teil: ein Plättchen-Streifen mit s festen Plättchen und n Gruppen mit je k Plättchen */
   streifen?: { s: number; k: number; n: number; neu?: boolean }
+  /** Bild: die ersten Quadrate aus Plättchen (Figur n hat n Reihen mit je n Plättchen), auf Wunsch mit farbigen Zusatzreihen darunter */
+  quadrate?: { bis: number; zusatz?: number }
   /** Satz mit Lücken «{0}», «{1}» (Lückentext und Karten) */
   text?: string
   /** Lückentext: pro Lücke Zahl-Eingabe oder Auswahl; Karten: eine Lücke pro Eintrag (ohne Antworten) */

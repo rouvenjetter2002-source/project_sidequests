@@ -119,10 +119,10 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
       }
       for (const t of alle) {
         let m: RegExpExecArray | null
-        if ((m = /^Figur 1 hat 1 Plättchen.*Wie viele Plättchen hat Figur (\d+)\?/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[1]) ** 2)
+        if ((m = /Figur 1 hat 1 Plättchen.*Wie viele Plättchen hat Figur (\d+)\?/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[1]) ** 2)
         else if ((m = /von Figur (\d+) zu Figur (\d+) dazu/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[2]) ** 2 - Number(m[1]) ** 2)
         else if ((m = /Der Term heisst n²\. Wie viele Plättchen hat Figur (\d+)\?/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[1]) ** 2)
-        else if ((m = /Eine Figur der Quadrate hat (\d+) Plättchen/.exec(t.frage))) expect(Number(t.richtig) ** 2).toBe(Number(m[1]))
+        else if ((m = /^Die Figuren sind Quadrate aus Plättchen\. Eine Figur hat (\d+) Plättchen\. Das ist Figur/.exec(t.frage))) expect(Number(t.richtig) ** 2).toBe(Number(m[1]))
         else if ((m = /Ab welcher Figur ist Reihe B grösser/.exec(t.frage))) { const d = Number(/Reihe A heisst (\d+),/.exec(t.frage)![1]); expect(Number(t.richtig)).toBe(d + 1) }
         else if ((m = /Welche Zahlenreihe wächst quadratisch/.exec(t.frage))) {
           const zeilen = t.antworten!.map((a) => a.split(', ').map(Number))
@@ -148,6 +148,15 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
         else if (/Was stimmt nicht/.test(t.frage)) expect(wahlRichtig(t)).toBe('Die Ecke wurde doppelt gezählt.')
         else throw new Error('Frage nicht erkannt: ' + t.frage)
       }
+    }
+  })
+  it('Lernkontrolle: jede Frage zu den Quadraten zeigt das Bild und sagt, was die Figuren sind', () => {
+    for (const niveau of NIVEAUS) for (let samen = 1; samen <= 20; samen++) for (const a of kontrolleL2(niveau, 'test', samen)) for (const t of a.teile) {
+      if (a.station?.startsWith('w')) { if (!/Reihe/.test(t.frage) && !/Zahlenreihe/.test(t.frage)) throw new Error('Reihen-Frage erwartet: ' + t.frage); continue }
+      expect(t.quadrate, t.frage).toBeDefined()
+      expect(t.frage, t.frage).toContain('Die Figuren sind Quadrate aus Plättchen.')
+      if (/Zusatzreihe|n²\+/.test(t.frage)) expect(t.quadrate!.zusatz, t.frage).toBeGreaterThanOrEqual(1)
+      else expect(t.quadrate!.zusatz, t.frage).toBeUndefined()
     }
   })
   it('Lernkontrolle: Auswertung hat nur zwei Lernziele (tv-6-1, tv-1-5)', () => {
