@@ -4,8 +4,9 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, LERNZIELE, NIVEAUS, farbKlasse, farbStil, type Lektion, type KontrolleAntwort, type LektionLauf, type Niveau, type TeileStand, type SchuelerFach } from '../api'
-import { ICH_KANN, kontrolleNiveau } from '../api/lernenKontrolle'
-import { klassenKind, lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
+import { ICH_KANN } from '../api/lernenKontrolle'
+import { klassenKind, type KontrollAufgabe, type Seeds, type Station } from '../api/lernenL1'
+import { lektionKontrolle, lektionSchritte, lektionSeedsFuerPlatz } from '../api/lektionSchritte'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import ZuwachsStation from '../components/schueler/ZuwachsStation.vue'
@@ -50,12 +51,12 @@ const wuerfel = () => Math.floor(Math.random() * 1e9) + 1
 const seeds = ref<Seeds>({})
 /** Kinder mit einem Platz in der Klasse bekommen garantiert andere Aufgaben als die anderen Kinder der Klasse */
 const kindEff = computed(() => (platz.value !== undefined && klasse.value ? klassenKind(klasse.value) : kind.value))
-const schritte = computed(() => lektion1Niveau(niveau.value ?? 'leicht', kindEff.value, samen.value, platz.value, klasse.value, seeds.value))
+const schritte = computed(() => lektionSchritte(lektionId.value, niveau.value ?? 'leicht', kindEff.value, samen.value, platz.value, klasse.value, seeds.value))
 const hatKontrolle = computed(() => true)
 /** Zusammenfassungen gibt es bisher nur im Niveau «leicht» */
 const hatZusammenfassungen = computed(() => true)
 const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
-const kAufgaben = computed<KontrollAufgabe[]>(() => kontrolleNiveau(niveau.value ?? 'leicht', kindEff.value, kSamen.value, platz.value, klasse.value))
+const kAufgaben = computed<KontrollAufgabe[]>(() => lektionKontrolle(lektionId.value, niveau.value ?? 'leicht', kindEff.value, kSamen.value, platz.value, klasse.value))
 
 const gesehen = computed(() => lauf.value?.gesehen ?? [])
 const stationFertig = (s: Station) => gesehen.value.includes(`st-${s.id}`)
@@ -134,7 +135,7 @@ const key = ref(0)
 /** Zufallszahlen für alle Stationen: eine angefangene Station behält ihre Aufgabe, alle anderen werden neu gewürfelt */
 function seedsFuerSchritt(i: number): Seeds {
   const neu: Seeds = {}
-  const platzSeeds = platz.value !== undefined && klasse.value ? seedsFuerPlatz(niveau.value ?? 'leicht', klasse.value, platz.value) : {}
+  const platzSeeds = platz.value !== undefined && klasse.value ? lektionSeedsFuerPlatz(lektionId.value, niveau.value ?? 'leicht', klasse.value, platz.value) : {}
   for (const st of schritte.value[i].stationen) {
     const stand = lauf.value?.stationStand?.[st.id]
     neu[st.id] = stand ? stand.samen : (platzSeeds[st.id] ?? wuerfel())

@@ -8,6 +8,7 @@ import type { AufgabeTeil, AufgabeTeile, TeileStand } from '../../api'
 import { bereinigeTermFeld, termStimmt, rechnungStimmt } from '../../api/termEingabe'
 import LernBaustein from './LernBaustein.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
+import TabelleAnzeige from './TabelleAnzeige.vue'
 import StationFortschritt from './StationFortschritt.vue'
 
 const props = defineProps<{ teile: AufgabeTeile; gesperrt?: boolean; kontrolle?: boolean; start?: TeileStand }>()
@@ -204,6 +205,7 @@ void feldWahl
           <template v-else>Richtig ist: <b>{{ anzeigeRichtig(i) }}</b></template>
         </div>
         <button v-if="wartetAufWeiter && i === nr" type="button" class="teil__weiter" @click="weiterZumNaechsten">Weiter</button>
+        <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" /></div>
         <div v-if="t.streifen && ausgang[i] === 'offen' && i === nr" class="teil__streifen"><PlaettchenFigur :p="{ s: t.streifen.s, k: t.streifen.k }" :n="t.streifen.n" :neu="t.streifen.neu" /></div>
         <form v-if="ausgang[i] === 'offen' && i === nr" class="teil__eingabe" :class="{ 'teil__eingabe--breit': NEU.includes(t.art) }" @submit.prevent="pruefen">
           <LernBaustein v-if="NEU.includes(t.art)" :key="`${nr}`" v-model="antwort" :teil="t" :gesperrt="gesperrt" @bereit="(b: boolean) => (baustein = b)" />
@@ -283,6 +285,7 @@ void feldWahl
 .teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
+.teil__tabelle { margin: 12px 0 0 42px; }
 .teil__eingabe--breit { display: block; }
 .teil__eingabe--breit .teil__pruefen { margin-top: 12px; }
 .teil__hinweis { height: 54px; padding: 0 16px; margin-left: 8px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
@@ -299,7 +302,7 @@ void feldWahl
 @media (max-width: 760px) {
   .teil { padding: 10px 12px; }
   .teil__frage { font-size: 19px; }
-  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__streifen, .teil__hinweise { margin-left: 0; }
+  .teil__eingabe, .teil__tipp, .teil__antwort, .teil__streifen, .teil__tabelle, .teil__hinweise { margin-left: 0; }
   .teil__feld { width: 100px; height: 50px; font-size: 24px; }
   .teil__feld--term { width: 140px; }
   .teil__option { font-size: 17px; min-height: 46px; }
