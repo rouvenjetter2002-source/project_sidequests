@@ -9,7 +9,7 @@ In Klammern steht die Lösung.
 | Aufgabentyp | leicht | mittel | schwer |
 |---|---|---|---|
 | **Zahlenmauer:** Jeder Stein ist die Summe der zwei Steine darunter. | Unten 12, 15, 9. Fülle die Mauer. (27, 24, oben 51) | Unten 14, □, 11. Über 14 und □ steht 32. (□ = 18, oben 61) | Oben 80, unten 17, □, 23. (□ = 20) |
-| **Triff das Ziel:** Karten antippen, bis die Zielzahl stimmt. | Ziel 50, zwei Karten aus 18, 32, 27, 41. (18 + 32) | Ziel 90, drei Karten aus 25, 38, 27, 44, 16. (25 + 38 + 27) | Setze + und −: 47 □ 28 □ 15 = 60. (+, −) |
+| **Triff das Ziel:** Karten antippen, bis die Zielzahl stimmt. | Ziel 50, zwei Karten aus 18, 32, 27, 41. (18 + 32) | Ziel 90, drei Karten aus 25, 38, 27, 44, 16. (25 + 38 + 27) | Setze + und −: 47 □ 28 □ 15 □ 6 = 66. (+, −, +) |
 
 **Lernziel B: Einmaleins und Teilen**
 
