@@ -165,6 +165,8 @@
   --tafel-lineal-schatten: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.25));
   --tafel-leiste-schatten: 0 7px 22px rgba(17, 33, 59, .29);
   --tafel-radierer: rgba(15, 23, 42, 0.18);
+  --tafel-live-liste: 18rem;
+  --tafel-live-hoehe: 32rem;
   --tafel-knopf: 2.5rem;
   --tafel-farbpunkt: 1.25rem;
   --tafel-dicke-1: 4px;
