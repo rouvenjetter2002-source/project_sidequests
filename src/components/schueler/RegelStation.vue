@@ -434,6 +434,7 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__plaett { display: grid; gap: 10px; }
 .rg__figuren { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
 .rg__fig { animation: rg-fig 0.6s ease-out backwards; animation-delay: calc(var(--i, 0) * 0.5s); flex: 1 1 0; max-width: 200px; min-width: 0; }
+@media (max-width: 600px) { .rg__figuren { gap: 10px 8px; flex-wrap: wrap; } .rg__fig { flex: 0 1 auto; max-width: 100%; } }
 .rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; white-space: nowrap; }
 @media (max-width: 600px) { .rg__name { font-size: 14px; } }
 .rg__reihen { display: grid; gap: 14px; }
@@ -520,5 +521,6 @@ const dropdownIndex = (i: number, j: number) => {
 @media (prefers-reduced-motion: reduce) { .rg__fig { animation: none; } }
 .rg__feldwrap { white-space: nowrap; }
 .rg__feldwrap:has(.ld) { display: block; white-space: normal; }
+.rg__feldwrap .st-fest { white-space: normal; overflow-wrap: anywhere; }
 .rg__feldwrap:has(.ld) .rg__zeichen { display: none; }
 </style>
