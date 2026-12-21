@@ -7,6 +7,7 @@ import type { Aufgabe } from '../../api'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFigur from './HoelzchenFigur.vue'
+import PlaettchenFigur from './PlaettchenFigur.vue'
 import SchachtelBild from './SchachtelBild.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
 
@@ -31,7 +32,17 @@ const neuIndizes = computed(() => {
   if (!t) return [] as number[]
   return hoelzchenPlaetze(t.form, t.von + 1).map((p, i) => ({ p, i })).filter((e) => e.p.fig === t.von + 1).map((e) => e.i)
 })
-const tippenFertig = computed(() => !karte.value?.tippen || jetzt.value.getippt.length >= neuIndizes.value.length)
+/* Neuer Rand eines Quadrats: Im grösseren Quadrat (Seite m+1) sind die oberste Reihe und die rechte Spalte neu */
+const randAnzahl = computed(() => (karte.value?.tippenRand ? 2 * karte.value.tippenRand + 1 : 0))
+function randTippen(i: number) {
+  const m = karte.value?.tippenRand
+  if (!m || tippenFertig.value || jetzt.value.getippt.includes(i)) return
+  if (Math.floor(i / (m + 1)) !== m && i % (m + 1) !== m) { jetzt.value.meldung = 'Dieser Punkt war schon im kleinen Quadrat.'; return }
+  jetzt.value.meldung = ''
+  jetzt.value.getippt = [...jetzt.value.getippt, i]
+}
+const braucht = computed(() => (karte.value?.tippen ? neuIndizes.value.length : randAnzahl.value))
+const tippenFertig = computed(() => jetzt.value.getippt.length >= braucht.value)
 const falschNr = ref(-1)
 function tippen(i: number, fig: number, wisch = false) {
   const t = karte.value?.tippen
@@ -147,6 +158,16 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
             <span class="ae__figurname">Figur {{ f }}</span>
           </li>
         </ul>
+        <ul v-else-if="bild.art === 'quadrat'" class="ae__quadrate">
+          <li v-for="(q, i) in bild.seiten" :key="q" class="ae__figur ae__quadrat" :style="{ animationDelay: `${i * 0.25}s`, flexGrow: q, maxWidth: `${q * 30 + 20}px` }">
+            <PlaettchenFigur
+              :p="{ s: 0, k: q }" :n="q" einfarbig
+              :tippbar="!!karte.tippenRand && i === 1 && !tippenFertig"
+              :markiert="karte.tippenRand && i === 1 ? jetzt.getippt : undefined"
+              @tippen="randTippen"
+            />
+          </li>
+        </ul>
         <ul v-else-if="bild.art === 'zahlen'" class="ae__zahlen">
           <template v-for="(z, i) in bild.zahlen" :key="i">
             <li v-if="bild.pille && i > 0" class="ae__pille" :style="{ animationDelay: `${(i - 1) * 0.35 + 0.3}s` }" aria-hidden="true">{{ bild.pille }}</li>
@@ -164,8 +185,8 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         />
       </div>
 
-      <p v-if="karte.tippen" class="st-meldung ae__zaehler" :class="{ 'ae__zaehler--weg': tippenFertig }" aria-live="polite">
-        Neue Hölzchen: <strong>{{ jetzt.getippt.length }}</strong>
+      <p v-if="karte.tippen || karte.tippenRand" class="st-meldung ae__zaehler" :class="{ 'ae__zaehler--weg': tippenFertig }" aria-live="polite">
+        {{ karte.tippenRand ? 'Neue Punkte' : 'Neue Hölzchen' }}: <strong>{{ jetzt.getippt.length }}</strong>
         <template v-if="jetzt.meldung"> · {{ jetzt.meldung }}</template>
       </p>
 
@@ -212,6 +233,8 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__bild { display: flex; justify-content: center; align-items: flex-end; min-height: 120px; }
 .ae__figuren { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; align-items: flex-end; justify-content: center; }
 .ae__figur { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ae__quadrate { display: flex; justify-content: center; align-items: flex-end; gap: 24px; width: 100%; list-style: none; margin: 0; padding: 0; }
+.ae__quadrat { flex: 1 1 0; min-width: 0; }
 .ae__figurname { font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
 .ae__zahlen { display: flex; gap: 10px; list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; }
 .ae__zahl { display: flex; flex-direction: column; align-items: center; gap: 6px; }

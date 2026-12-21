@@ -1676,6 +1676,7 @@ export interface HoelzchenStrahlDaten {
 /** Die Zahlen einer Aufgabe, aus denen die Erklärung gebaut wird (Terme und Variablen) */
 export type AufgabeMitmachen =
   | { art: 'folge'; form: HoelzchenForm; von: number; ziel: number }
+  | { art: 'quadrat'; m: number }
   | { art: 'reihe'; s: number; z: number }
   | { art: 'term'; a: number; b: number; form?: HoelzchenForm }
   | { art: 'einsetzen'; k: number; n: number; r: number; minus?: boolean; mitN?: boolean }
