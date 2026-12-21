@@ -53,7 +53,7 @@ export const LEKTIONEN: Lektion[] = [
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. «Muster und Terme» hat vier Schritte (leicht drei), die anderen Lektionen so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {
   if (l.id === 'm6-1-figurenfolgen-terme') return niveau === 'leicht' ? 3 : 4
-  /* Lektion 2: bisher ist nur Schritt 1 (Tabelle) gebaut. Die anderen Schritte kommen dazu. */
-  if (l.id === 'm6-2-wachsende-muster') return 1
+  /* Lektion 2: bisher sind Schritt 1 (Tabelle) und Schritt 2 (gleichmässig oder schneller) gebaut. Der Schritt mit der Treppe kommt dazu. */
+  if (l.id === 'm6-2-wachsende-muster') return 2
   return l.niveaus[niveau].lernziele.length
 }

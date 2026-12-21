@@ -1059,7 +1059,7 @@ export interface AufgabeTeil {
   regler?: { min: number; max: number; s: number; k: number; start?: number; zeigeZahl?: boolean }
   antippen?: { s: number; k: number; n: number; extra: number[] }
   /** Tabelle über dem Teil: Zeile «Figur» (1, 2, 3 …) und Zeile «Plättchen». «zahlen»: eine Zahl pro Figur, null = noch gesucht (leuchtet). «dazu»: dritte Zeile «kommen dazu». */
-  tabelle?: { zahlen: (number | null)[]; dazu?: boolean }
+  tabelle?: { zahlen: (number | null)[]; dazu?: boolean; /** Zeile «dazu» von Hand: Zahl pro Figur (die erste ist leer), '?' = gesucht, null = leer */ dazuZeile?: (number | '?' | null)[] }
   /** Hinweise (gratis): 1 verrät die Lösung nie */
   hinweise?: string[]
 }

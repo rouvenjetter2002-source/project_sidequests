@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { klassenKind } from './lernenL1'
-import { kontrolleL2, lektion2Niveau, seedsFuerPlatzL2, tabelleStation } from './lernenL2'
+import { kontrolleL2, lektion2Niveau, seedsFuerPlatzL2, tabelleStation, wachstumStation } from './lernenL2'
 import type { AufgabeTeil } from './types'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
-const alleTeile = (niveau: (typeof NIVEAUS)[number], samen: number) => lektion2Niveau(niveau, 'test', Object.fromEntries(['t0', 't1', 't2', 't3', 't4', 't5'].map((i) => [i, samen]))).flatMap((s) => s.stationen.flatMap((st) => (st.teile ?? []).map((t) => ({ st: st.id, t }))))
+const alleTeile = (niveau: (typeof NIVEAUS)[number], samen: number) => lektion2Niveau(niveau, 'test', Object.fromEntries(['t0', 't1', 't2', 't3', 't4', 't5', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5'].map((i) => [i, samen]))).flatMap((s) => s.stationen.flatMap((st) => (st.teile ?? []).map((t) => ({ st: st.id, t }))))
 const texte = (t: AufgabeTeil) => [t.frage, ...(t.antworten ?? []), t.text ?? '', ...(t.hinweise ?? []), t.tipp ?? '', ...(t.fehler ?? []).map((f) => f.text)]
 
 /** Aus der Tabelle über dem Teil Startstück und Zuwachs zurückrechnen (zwei bekannte Nachbarn) */
@@ -17,7 +17,7 @@ function reihe(t: AufgabeTeil): { s: number; k: number } | null {
   return { k, s: (z[f] as number) - k * (f + 1) }
 }
 
-describe('Lektion 2, Schritt 1 «Die Tabelle»', () => {
+describe('Lektion 2, Schritte 1 und 2', () => {
   for (const niveau of NIVEAUS) {
     it(`${niveau}: Lösungen stimmen, Hinweis 1 verrät nichts, Sprache stimmt (30 Würfe)`, () => {
       for (let samen = 1; samen <= 30; samen++) {
@@ -37,11 +37,11 @@ describe('Lektion 2, Schritt 1 «Die Tabelle»', () => {
           for (const x of texte(t)) { expect(x, ort).not.toMatch(/[*ß]|\d\s*·\s*\d/); expect(x, ort).not.toMatch(/^\s*(Richtig|Nicht ganz)/) }
           /* Die Tabelle gehört zur Reihe: Figur n hat s + k ⋅ n Plättchen */
           const d = reihe(t)
-          if (d && t.art === 'zahl' && /Wie viele Plättchen hat Figur (\d+)\?/.test(t.frage)) {
+          if (st.startsWith('t') && d && t.art === 'zahl' && /Wie viele Plättchen hat Figur (\d+)\?/.test(t.frage)) {
             const n = Number(/Figur (\d+)\?/.exec(t.frage)![1])
             expect(Number(t.richtig), ort).toBe(d.s + d.k * n)
           }
-          if (d && t.art === 'zahl' && t.frage.startsWith('Wie viele Plättchen kommen')) expect(Number(t.richtig), ort).toBe(d.k)
+          if (st.startsWith('t') && d && t.art === 'zahl' && t.frage.startsWith('Wie viele Plättchen kommen')) expect(Number(t.richtig), ort).toBe(d.k)
         }
       }
     })
@@ -74,7 +74,7 @@ describe('Lektion 2, Schritt 1 «Die Tabelle»', () => {
           }
         }))
         /* Die Erklärung hat keine Zahlen zum Würfeln (nur die Form) */
-        expect(doppelt.filter((x) => !x.endsWith('t0'))).toEqual([])
+        expect(doppelt.filter((x) => !x.endsWith('t0') && !x.endsWith('g0'))).toEqual([])
       })
       it(`${niveau}, Klasse ${klasse}: Lernkontrolle für 30 Kinder verschieden`, () => {
         const gesehen = new Set<string>()
@@ -87,7 +87,7 @@ describe('Lektion 2, Schritt 1 «Die Tabelle»', () => {
   it('Lernkontrolle: Lösungen stimmen', () => {
     for (const niveau of NIVEAUS) for (let samen = 1; samen <= 20; samen++) {
       const k = kontrolleL2(niveau, 'test', samen)
-      expect(k).toHaveLength(2)
+      expect(k).toHaveLength(4)
       for (const a of k) for (const t of a.teile) {
         if (t.art === 'zahl' && /Figur (\d+)/.test(t.frage) && !t.frage.includes('wirklich')) {
           const m = /Figur 1 hat (\d+) Plättchen\. Bei jeder neuen Figur kommen (\d+) dazu\. Wie viele Plättchen hat Figur 4/.exec(t.frage)
@@ -96,4 +96,63 @@ describe('Lektion 2, Schritt 1 «Die Tabelle»', () => {
       }
     }
   })
+
+  /** Was die Tabelle über die Reihe verrät: die Zahlen, die dazukommen */
+  const unterschiede = (t: AufgabeTeil): number[] => {
+    const z = t.tabelle!.zahlen as number[]
+    return z.slice(1).map((x, i) => x - z[i])
+  }
+  const art = (d: number[]) => (d.every((x) => x === d[0]) ? 'gleich' : d.every((x, i) => i === 0 || x > d[i - 1]) ? 'mehr' : d.every((x, i) => i === 0 || x < d[i - 1]) ? 'weniger' : '?')
+  for (const niveau of NIVEAUS) {
+    it(`${niveau}: Schritt 2 rechnet richtig und ordnet gleichmässig / schneller richtig zu`, () => {
+      for (let samen = 1; samen <= 60; samen++) {
+        for (const { st, t } of alleTeile(niveau, samen).filter((x) => x.st.startsWith('g'))) {
+          const ort = `${niveau} ${st} samen ${samen}: ${t.frage}`
+          if (t.art === 'wahl') { expect(t.antworten!.length, ort).toBeGreaterThanOrEqual(4); expect(new Set(t.antworten).size, ort).toBe(t.antworten!.length) }
+          for (const f of t.fehler ?? []) expect(f.antwort, ort).not.toBe(t.richtig)
+          for (const x of texte(t)) expect(x, ort).not.toMatch(/[*ß]|\d\s*·\s*\d/)
+          /* Gleichmässig oder schneller: aus der Tabelle neu bestimmen */
+          if (t.frage.endsWith('Wächst die Reihe gleichmässig?') && t.tabelle) {
+            const a = art(unterschiede(t))
+            const erwartet = a === 'gleich' ? 'Ja, es kommt jedes Mal gleich viel dazu.' : a === 'mehr' ? 'Nein, es kommt jedes Mal mehr dazu.' : 'Nein, es kommt jedes Mal weniger dazu.'
+            expect(t.antworten![Number(t.richtig)], ort).toBe(erwartet)
+          }
+          /* Wie viel kommt dazu: aus der Tabelle */
+          const dz = /von Figur (\d) zu Figur (\d) dazu/.exec(t.frage)
+          if (dz && t.art === 'zahl' && t.tabelle) {
+            const z = t.tabelle.zahlen as (number | null)[]
+            const von = Number(dz[1])
+            expect(Number(t.richtig), ort).toBe((z[von] as number) - (z[von - 1] as number))
+          }
+          /* Die nächste Zahl: Zuwachs wird jedes Mal um dasselbe grösser */
+          if (t.frage.startsWith('Welche Zahl gehört zu Figur') && t.tabelle?.dazuZeile) {
+            const zz = t.tabelle.zahlen as (number | null)[]
+            const dazu = t.tabelle.dazuZeile.filter((x): x is number => typeof x === 'number')
+            const e = dazu[1] - dazu[0]
+            expect(dazu.every((x, i) => i === 0 || x - dazu[i - 1] === e), ort).toBe(true)
+            const gesucht = Number(/Figur (\d)/.exec(t.frage)![1])
+            const letzte = zz.slice(0, gesucht - 1).filter((x): x is number => x !== null).at(-1)!
+            const letzterZuwachs = gesucht === 5 ? dazu[2] : dazu[3]
+            expect(Number(t.richtig), ort).toBe(letzte + letzterZuwachs + e)
+          }
+        }
+      }
+    })
+    it(`${niveau}: Zwei Reihen vergleichen stimmt (Figur 6, mehr, Begründung)`, () => {
+      for (let samen = 1; samen <= 60; samen++) {
+        const st = wachstumStation(5, 'test', samen, niveau)
+        const [a, b, mehr] = st.teile!
+        const A = a.tabelle!.zahlen.slice(0, 4) as number[]
+        const B = b.tabelle!.zahlen.slice(0, 4) as number[]
+        const kA = A[1] - A[0]
+        expect(Number(a.richtig)).toBe(A[3] + 2 * kA)
+        const dB = [B[1] - B[0], B[2] - B[1], B[3] - B[2]]
+        const e = dB[1] - dB[0]
+        expect(dB[2] - dB[1]).toBe(e)
+        expect(Number(b.richtig)).toBe(B[3] + (dB[2] + e) + (dB[2] + 2 * e))
+        expect(Number(a.richtig)).not.toBe(Number(b.richtig))
+        expect(mehr.antworten![Number(mehr.richtig)]).toBe(Number(a.richtig) > Number(b.richtig) ? 'Reihe A' : 'Reihe B')
+      }
+    })
+  }
 })

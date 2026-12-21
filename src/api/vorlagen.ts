@@ -6578,7 +6578,7 @@ export function rechnungLueckeAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
  *  Gleichmässige Folgen: Quadrate, Dreiecke, Treppe, Zickzack, Rechtecke. Immer schneller: Winkel (+4, +6, +8) und Quadratgitter (+8, +12, +16).
  *  Mit Bild (3 oder 4 Figuren) oder nur mit Hölzchenzahlen im Text. */
 const WACHSTUM_GLEICH: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
-const waechstumErklaerung = (form: HoelzchenForm, v: number): Aufgabe['erklaerung'] => {
+export const waechstumErklaerung = (form: HoelzchenForm, v: number): Aufgabe['erklaerung'] => {
   const schnell = waechstSchneller(form)
   const gleiche: HoelzchenForm[] = ['treppe', 'zickzack', 'dreiecke', 'rechtecke']
   return {

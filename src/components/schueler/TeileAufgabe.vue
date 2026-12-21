@@ -205,7 +205,7 @@ void feldWahl
           <template v-else>Richtig ist: <b>{{ anzeigeRichtig(i) }}</b></template>
         </div>
         <button v-if="wartetAufWeiter && i === nr" type="button" class="teil__weiter" @click="weiterZumNaechsten">Weiter</button>
-        <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" /></div>
+        <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" :dazu-zeile="t.tabelle.dazuZeile" /></div>
         <div v-if="t.streifen && ausgang[i] === 'offen' && i === nr" class="teil__streifen"><PlaettchenFigur :p="{ s: t.streifen.s, k: t.streifen.k }" :n="t.streifen.n" :neu="t.streifen.neu" /></div>
         <form v-if="ausgang[i] === 'offen' && i === nr" class="teil__eingabe" :class="{ 'teil__eingabe--breit': NEU.includes(t.art) }" @submit.prevent="pruefen">
           <LernBaustein v-if="NEU.includes(t.art)" :key="`${nr}`" v-model="antwort" :teil="t" :gesperrt="gesperrt" @bereit="(b: boolean) => (baustein = b)" />
