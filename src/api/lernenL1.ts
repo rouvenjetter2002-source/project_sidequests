@@ -29,6 +29,8 @@ export interface Station {
   abschlussLeicht?: AbschlussLeicht
   /** Schritt 2: Satz mit Lücken (Auswahl oder Zahl) zu einer Reihe */
   regel?: Regel
+  kasse?: Kasse
+  maschine?: Maschine
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -221,6 +223,15 @@ export interface DemoSchritt { teile: number; fig?: number; leuchte?: 'start' | 
 export interface RegelDemo { s: number; k: number; figuren: number[]; teile: DemoTeil[]; schritte: DemoSchritt[] }
 export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; /** Wie viel bei jedem Sprung dazukommt, wenn es nicht immer gleich viel ist (sonst zählt «e») */ dazu?: number[]; reihe2?: number[]; e2?: number; saetze: string[]; demo?: RegelDemo }
 export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
+/** Was am Marktstand verkauft wird (Lektion 3) */
+export interface StandWare { bild: 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'; eins: string; viele: string; preis: number }
+/** Eine Zahlfrage am Marktstand: «felder» = eine oder mehrere Zahlen, die das Kind eintippt («vor» steht davor) */
+export interface StandFrage { text: string; felder: { vor: string; richtig: number }[]; nach: string; tipp: string; hinweise: string[]; danach: string }
+/** Station «An der Kasse»: Waren auf den Tresen legen, der Kassenzettel wächst mit. 1. legen und Total, 2. noch eines dazu, danach Fragen ohne Legen */
+export interface Kasse { ware: StandWare; kunde: string; anzahl: number; rede: string; auftrag: string; bildText: string; legen: StandFrage; dazu: StandFrage; fragen: (StandFrage & { zettel?: { anzahl: number | null; total: number | null } })[]; lob: string }
+/** Station «Die Preismaschine»: aus Kärtchen einen Term bauen und Zahlen durchlaufen lassen */
+export interface MaschinenBau { text: string; preis: number; karten: string[]; /** Zahlen, die durch die Maschine laufen */ proben: number[]; hinweise: string[]; danach: string }
+export interface Maschine { ware: StandWare; rede: string; auftrag: string; bildText: string; bau: MaschinenBau; vorhersage: StandFrage & { n: number }; raetsel: MaschinenBau; lob: string }
 export interface Schritt {
   id: string
   lernziel: string

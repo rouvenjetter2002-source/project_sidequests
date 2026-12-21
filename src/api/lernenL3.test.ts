@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { kontrolleL3, lektion3Niveau, seedsFuerPlatzL3, WAREN } from './lernenL3'
 import { LEKTIONEN } from './lektionen'
 import type { Regel } from './lernenL1'
-import { termGleich } from './termPruefen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const texte = (g: Regel) => [g.rede, g.auftrag, g.lob, g.bildText, ...g.aufgaben.flatMap((a) => [...a.teile, a.tipp, ...a.hinweise, a.auftragText ?? '', a.frei?.aufgabe ?? '', a.frei?.muster ?? '', a.frei?.vergleich ?? '', ...a.luecken.flatMap((l) => l.optionen ?? [])])]
@@ -21,7 +20,11 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1', () => {
       for (let samen = 1; samen <= 60; samen++) {
         const seeds = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`p${n}`, samen]))
         for (const st of lektion3Niveau(niveau, 'test', seeds)[0].stationen) {
-          const g = st.regel!
+          if (!st.regel) {
+            for (const t of JSON.stringify(st.kasse ?? st.maschine).split('"')) expect(t, st.id).not.toMatch(/undefined|NaN|null null|ß|\bn\s*⋅|⋅\s*n\b|(?<!\d)1 Franken /)
+            continue
+          }
+          const g = st.regel
           expect(g.aufgaben.length).toBeGreaterThanOrEqual(2)
           for (const t of texte(g)) {
             expect(t, st.id).not.toMatch(/undefined|NaN|ß|\bn\s*⋅|⋅\s*n\b|\.\.|(?<!\d)1 Franken /)
@@ -42,18 +45,31 @@ describe('Lektion 3 «Terme im Alltag», Schritt 1', () => {
     it(`${niveau}: Lösungen aus der Tabelle nachgerechnet`, () => {
       for (let samen = 1; samen <= 60; samen++) {
         const seeds = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`p${n}`, samen]))
-        const [p1, p2, p3, p4, p5] = lektion3Niveau(niveau, 'test', seeds)[0].stationen.map((s) => s.regel!)
+        const [s1, s2, s3, s4, s5] = lektion3Niveau(niveau, 'test', seeds)[0].stationen
+        const [p2, p4, p5] = [s2, s4, s5].map((x) => x.regel!)
         const z = (g: Regel, i: number, j = 0) => Number(g.aufgaben[i].luecken[j].richtig)
         const n = (g: Regel, i: number, re: RegExp) => Number(re.exec(g.aufgaben[i].teile[0])![1])
-        let p = preisAus(p1)
-        p1.aufgaben[0].imBild!.forEach((i, j) => expect(z(p1, 0, j)).toBe(p * (i + 1)))
-        expect(z(p1, 1)).toBe(p); expect(z(p1, 2)).toBe(p * n(p1, 2, /^(\d+)/))
+        const k = s1.kasse!, pk = k.ware.preis
+        expect(k.rede).toContain(`kostet ${pk} Franken`)
+        expect(k.auftrag).toContain(`Lege ${k.anzahl} `)
+        expect(k.legen.felder[0].richtig).toBe(k.anzahl * pk)
+        expect(k.dazu.felder[0].richtig).toBe((k.anzahl + 1) * pk)
+        const viele = Number(/bestellt (\d+)/.exec(k.fragen[0].text)![1])
+        expect(k.fragen[0].felder.map((x) => x.richtig)).toEqual([viele, pk, viele * pk])
+        if (k.fragen[1]) expect(k.fragen[1].felder[0].richtig * pk).toBe(Number(/Total ist (\d+)/.exec(k.fragen[1].text)![1]))
+        const m = s3.maschine!
+        for (const b of [m.bau, m.raetsel]) {
+          expect(b.karten).toContain(String(b.preis)); expect(b.karten).toContain('n'); expect(new Set(b.karten).size).toBe(b.karten.length)
+          expect(b.danach).toContain(`${b.preis}n`)
+        }
+        expect(m.bau.text).toContain(`kostet ${m.ware.preis} Franken`); expect(m.bau.preis).toBe(m.ware.preis); expect(m.raetsel.preis).not.toBe(m.bau.preis)
+        expect(m.vorhersage.felder[0].richtig).toBe(m.vorhersage.n * m.ware.preis)
+        for (const f of [k.legen, k.dazu, ...k.fragen, m.vorhersage]) for (const t of [f.tipp, ...f.hinweise]) expect(t.match(/\d+/g) ?? [], t).not.toContain(String(f.felder[f.felder.length - 1].richtig))
+        let p = 0
         p = preisAus(p2)
         expect([z(p2, 0), z(p2, 0, 1)]).toEqual([p, p * n(p2, 0, /^(\d+)/)])
         const b = n(p2, 1, /^(\d+)/)
         expect([z(p2, 1), z(p2, 1, 1), z(p2, 1, 2)]).toEqual([b, p, b * p])
-        p = preisAus(p3)
-        expect(termGleich(p3.aufgaben[1].luecken[0].richtig, `${p}n`)).toBe(true); expect(z(p3, 2)).toBe(p * n(p3, 2, /n = (\d+)/))
         p = preisAus(p4)
         const [, a, preis, d] = /^(\d+) .* kosten (\d+) Franken\. (\d+) /.exec(p4.aufgaben[0].teile[0])!.map(Number)
         expect(preis).toBe(a * p); expect(d).toBe(2 * a); expect(z(p4, 0)).toBe(d * p)
