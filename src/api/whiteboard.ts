@@ -1,8 +1,9 @@
 /*
-  Whiteboard: Inhalt eines Blattes (Striche und Texte) und die Rechenhilfen dazu.
+  Whiteboard: Inhalt eines Blattes (Striche, Texte und Figuren) und die Rechenhilfen dazu.
   Alles liegt in festen Koordinaten. Der Ausschnitt 1600 × 900 (wie ein Beamer im Format 16:9) ist
   die Mitte des Blattes; man kann aber in alle Richtungen weiterzeichnen, verschieben und zoomen.
 */
+import { figurPunkteAus, istTafelForm, trifftFigur, type TafelFigur } from './tafelGeometrie'
 import { supabase } from './supabase'
 
 export const TAFEL_BREITE = 1600
@@ -66,7 +67,7 @@ export interface TafelText {
   text: string
 }
 
-export type TafelTeil = TafelStrich | TafelText
+export type TafelTeil = TafelStrich | TafelText | TafelFigur
 
 export const TEXT_MAX = 200
 export const TEILE_MAX = 3000
@@ -135,6 +136,7 @@ export const textBreite = (t: TafelText) => t.text.length * TEXT_GROESSE[t.dicke
 
 /** Berührt der Radierer (Kreis um x, y) dieses Teil? */
 export function trifft(teil: TafelTeil, x: number, y: number, radius: number): boolean {
+  if (teil.art === 'figur') return trifftFigur(teil, { x, y }, radius + STRICH_BREITE[teil.dicke] / 2)
   if (teil.art === 'text') {
     const h = TEXT_GROESSE[teil.dicke]
     return x >= teil.x - radius && x <= teil.x + textBreite(teil) + radius && y >= teil.y - h - radius && y <= teil.y + h * 0.3 + radius
@@ -208,6 +210,9 @@ export function teileAus(roh: unknown): TafelTeil[] {
         if (o.marker === true) strich.marker = true
         teile.push(strich)
       }
+    } else if (o.art === 'figur' && istTafelForm(o.form)) {
+      const punkte = figurPunkteAus(o.punkte, o.form, TAFEL_GRENZE)
+      if (punkte) teile.push({ art: 'figur', id, farbe: o.farbe, dicke: o.dicke, form: o.form, punkte })
     } else if (o.art === 'text' && typeof o.text === 'string' && istZahl(o.x) && istZahl(o.y)) {
       const text = o.text.trim().slice(0, TEXT_MAX)
       if (text)

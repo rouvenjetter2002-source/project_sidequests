@@ -78,6 +78,12 @@ export const icons = {
   'winkel-links': [p('m15 18-6-6 6-6')],
   'winkel-rechts': [p('m9 18 6-6-6-6')],
   minus: [p('M5 12h14')],
+  auswahl: [p('M4 3 21 10 13 13 10 21Z')],
+  punkt: [{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '4', fill: 'currentColor' } }],
+  strecke: [p('m6 18 12-12M2 19a3 3 0 1 0 6 0 3 3 0 0 0-6 0M16 5a3 3 0 1 0 6 0 3 3 0 0 0-6 0')],
+  gerade: [p('M3 21 21 3M3 15v6h6M15 3h6v6')],
+  dreieck: [p('M10 6 5 17m2 2h10m2-2L13 6M9 4a2 2 0 1 0 4 0 2 2 0 1 0-4 0M2 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 19a2 2 0 1 0 4 0 2 2 0 1 0-4 0')],
+  kreis: [{ tag: 'circle', attrs: { cx: '12', cy: '12', r: '9' } }, p('m12 12 6-6M11 12h1')],
   raster: [{ tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } }, p('M3 9h18M3 15h18M9 3v18M15 3v18')],
   plus: [p('M5 12h14'), p('M12 5v14')],
   drucker: [
