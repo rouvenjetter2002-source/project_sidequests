@@ -5,7 +5,7 @@
 */
 import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag } from '../api'
+import { api, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag, istLernen } from '../api'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 
@@ -48,7 +48,7 @@ async function laden(kind: string) {
       }),
     )
     faecher.value = ergebnis.filter((f) => f.themen.length > 0)
-    weiter.value = (await api.getZuletzt(kind).catch(() => [])).find((z) => z.id.startsWith('lektion:')) ?? null
+    weiter.value = (await api.getZuletzt(kind).catch(() => [])).find(istLernen) ?? null
   } catch {
     faecher.value = []
     weiter.value = null

@@ -6,30 +6,23 @@ import { tausender } from '../api/zahlAnzeige'
 */
 import { defineAsyncComponent, computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, NIVEAUS, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, type AktuellesFuerKind, type SperrBereich } from '../api'
+import { api, ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, istLernen, mitFachfarbe, farbKlasse, farbStil, type AktuellesFuerKind, type SperrBereich, type ZuletztEintrag } from '../api'
 import { symbolBilder } from '../assets/design'
 import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
+import AppIcon from '../icons/AppIcon.vue'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 
 const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
 const start = inject(startKey)
 const router = useRouter()
-/* «Weiter bei …» auf der Kachel Lernen: die zuletzt geöffnete Lektion mit ihrem Stand */
-const weiterBei = ref<{ titel: string; prozent: number } | null>(null)
+/* «Weitermachen»: die letzte Übung (oder das letzte Duell) unter «Sidequests», die letzte Lektion unter «Lernen» */
+const zuletzt = ref<ZuletztEintrag[]>([])
 watch(
   testSchuelerId,
   async (kind) => {
-    try {
-      const z = (await api.getZuletzt(kind)).find((x) => x.id.startsWith('lektion:'))
-      if (!z) return void (weiterBei.value = null)
-      const id = z.id.slice('lektion:'.length)
-      const laeufe = await api.getLektionLaeufe(kind)
-      const prozent = Math.max(0, ...NIVEAUS.map((n) => laeufe.find((l) => l.lektionId === id && l.niveau === n.id)?.prozent ?? 0))
-      weiterBei.value = { titel: z.titel, prozent }
-    } catch {
-      weiterBei.value = null
-    }
+    const liste = await api.getZuletzt(kind).catch(() => [])
+    if (kind === testSchuelerId.value) zuletzt.value = liste
   },
   { immediate: true },
 )
@@ -94,12 +87,20 @@ function oeffnen(b: SperrBereich, ziel: string) {
   if (!zu(b)) void router.push(ziel)
 }
 
+const weiter = computed(() => {
+  const erste = (b: SperrBereich) => (zu(b) ? undefined : zuletzt.value.find((z) => istLernen(z) === (b === 'lernen')))
+  return (['sidequests', 'lernen'] as const).flatMap((bereich) => {
+    const z = erste(bereich)
+    return z ? [{ ...mitFachfarbe(z, start?.value?.kurse ?? []), bereich }] : []
+  })
+})
+
 /* Lernen hat eine eigene Seite (Themen mit Lektionen) */
 const LERNEN_ZIEL = '/schueler/lernen'
 </script>
 
 <template>
-  <div class="wahl-seite">
+  <div class="wahl-seite" :class="{ 'wahl-seite--weiter': weiter.length }">
     <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
     <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 
@@ -141,15 +142,22 @@ const LERNEN_ZIEL = '/schueler/lernen'
           <span class="kurs__chip">{{ zu('lernen') ? 'Gesperrt' : 'Neues verstehen' }}</span>
           <span class="kurs__name">Lernen</span>
           <span class="kurs__zeile">{{ zu('lernen') ? zuText('lernen') : 'Erklärungen Schritt für Schritt, in deinem Tempo.' }}</span>
-          <span v-if="weiterBei && !zu('lernen')" class="weiter">
-            <span class="weiter__titel">Weiter bei: {{ weiterBei.titel }}</span>
-            <span class="balken" role="progressbar" :aria-valuenow="weiterBei.prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weiterBei.prozent} Prozent bearbeitet`">
-              <span v-if="weiterBei.prozent > 0" class="balken__voll" :style="{ width: `calc(${weiterBei.prozent}% - 3px)` }"></span>
-            </span>
-          </span>
         </span>
       </button>
     </div>
+
+    <section v-if="weiter.length" class="weiter" aria-labelledby="weiter-titel">
+      <h2 id="weiter-titel">Weitermachen</h2>
+      <div class="weiter__reihe">
+        <RouterLink v-for="z in weiter" :key="z.id" :to="z.pfad" class="streifen" :class="[`streifen--${z.bereich}`, farbKlasse(z.farbe)]" :style="farbStil(z.farbe)">
+          <span class="streifen__text">
+            <span class="streifen__titel">{{ z.titel }}</span>
+            <span class="streifen__unter">{{ z.unter }}</span>
+          </span>
+          <span class="streifen__knopf">Weiter <AppIcon name="winkel-rechts" :size="18" /></span>
+        </RouterLink>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -335,40 +343,71 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   font-size: 22px;
 }
 
-.weiter {
+/* ---------- Weitermachen: je ein Streifen unter der passenden Kachel ---------- */
+.weiter h2 {
+  margin: 0 0 var(--abstand-3);
+  font-size: var(--text-titel);
+  font-weight: var(--gewicht-fett);
+}
+
+.weiter__reihe {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--wahl-abstand);
+}
+
+.streifen {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-4);
+  min-width: 0;
+  padding: var(--abstand-4) var(--abstand-5);
+  border: var(--linie-duenn) solid var(--karte-rand);
+  border-left: var(--abstand-2) solid var(--k1);
+  border-radius: var(--radius-karte);
+  background: var(--karte-flaeche);
+  box-shadow: var(--karte-schatten);
+  color: var(--farbe-text);
+  text-decoration: none;
+}
+
+.streifen--lernen {
+  grid-column: 2;
+}
+
+.streifen:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.streifen__text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: rgba(0, 0, 0, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
-.weiter__titel {
-  font-size: 18px;
-  font-weight: 700;
+.streifen__titel {
+  font-size: var(--text-abschnitt);
+  font-weight: var(--gewicht-fett);
+  line-height: var(--zeilenhoehe-eng);
+  overflow-wrap: break-word;
 }
 
-.balken {
-  position: relative;
-  display: block;
-  height: 10px;
-  border-radius: 10px;
-  background: var(--balken-leer);
-  box-shadow: var(--balken-leer-schatten);
+.streifen__unter {
+  color: var(--karte-text-leise);
+  font-size: var(--text-normal);
 }
 
-.balken__voll {
-  position: absolute;
-  left: 1.5px;
-  top: 1.5px;
-  bottom: 1.5px;
-  min-width: 10px;
-  border-radius: 10px;
-  background: var(--balken-voll);
-  box-shadow: var(--balken-voll-schatten);
+.streifen__knopf {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  padding: var(--abstand-3) var(--abstand-4);
+  border-radius: var(--radius);
+  background: var(--k1);
+  color: var(--farbe-seite);
+  font-weight: var(--gewicht-fett);
 }
 
 @media (max-width: 760px) {
@@ -377,6 +416,13 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   .frage { font-size: 20px; }
   h1 + .frage { margin-top: calc(-1 * var(--abstand-3)); }
   .wahl { grid-template-columns: 1fr; gap: 16px; }
+  /* Handy: «Weitermachen» steht über den grossen Kacheln, damit niemand scrollen muss */
+  .wahl-seite--weiter .frage { order: 1; margin-top: 0; }
+  .wahl-seite--weiter .wahl { order: 1; }
+  .weiter__reihe { grid-template-columns: minmax(0, 1fr); gap: var(--abstand-3); }
+  .streifen { padding: var(--abstand-3) var(--abstand-4); }
+  .streifen--lernen { grid-column: auto; }
+  .streifen__titel { font-size: var(--text-gross); }
   .kurs { height: 300px; }
   .kurs__bild { width: 104px; height: 104px; top: 18px; right: 18px; }
   .kurs__text { left: 20px; right: 20px; bottom: 20px; }

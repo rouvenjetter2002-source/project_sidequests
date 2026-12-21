@@ -21,6 +21,7 @@ const { saetze, sichtbar, weiterSatz } = useEinstieg(() => props.daten.rede, red
 const werte = ref<string[][]>(f.z('werte', aufgaben.map((a) => a.felder.map(() => ''))))
 const liegt = ref(f.z('liegt', 0))
 const MAX = 10
+const ort = props.daten.lieferung ? 'Lieferwagen' : 'Tresen'
 const w = props.daten.ware
 const kannLegen = computed(() => rede.value >= 2 && nr.value === 0 && ausgang.value[0] === 'offen')
 function lege() { if (kannLegen.value && liegt.value < MAX) { liegt.value += 1; tipp.value = '' } }
@@ -36,7 +37,7 @@ const kurzTotal = computed(() => kurz.value?.total ?? (kurzGeloest.value ? aufga
 const totalText = computed(() => {
   if (nr.value > 1) return ''
   const fertig = ausgang.value[nr.value] !== 'offen'
-  return fertig ? String(liegt.value * w.preis) : '?'
+  return fertig ? String(liegt.value * w.preis + (props.daten.lieferung ?? 0)) : '?'
 })
 function naechste() {
   /* Aufgabe 2: Ein weiteres Stück kommt von selbst auf den Tresen */
@@ -61,7 +62,7 @@ function pruefen() {
   if (!kannPruefen.value) return
   const a = aufgaben[nr.value]
   if (nr.value === 0 && liegt.value !== props.daten.anzahl) {
-    f.falsch(`Auf dem Tresen ${liegt.value === 1 ? `liegt 1 ${w.eins}` : `liegen ${liegt.value} ${w.viele}`}. Bestellt sind ${props.daten.anzahl}.`, loesen)
+    f.falsch(`${props.daten.lieferung ? 'Im Lieferwagen' : 'Auf dem Tresen'} ${liegt.value === 1 ? `liegt 1 ${w.eins}` : `liegen ${liegt.value} ${w.viele}`}. Bestellt sind ${props.daten.anzahl}.`, loesen)
     return
   }
   if (a.felder.every((x, j) => zahl(werte.value[nr.value][j]) === String(x.richtig))) f.richtig()
@@ -82,21 +83,23 @@ defineExpose({ richtigEinsetzen })
 
     <section class="st-bild ks__stand" :aria-label="daten.bildText">
       <div class="ks__links">
-        <button type="button" class="ks__regal" :class="{ 'ks__regal--an': kannLegen }" :disabled="!kannLegen || liegt >= MAX" :aria-label="`1 ${w.eins} auf den Tresen legen`" @click="lege">
+        <button type="button" class="ks__regal" :class="{ 'ks__regal--an': kannLegen }" :disabled="!kannLegen || liegt >= MAX" :aria-label="`1 ${w.eins} ${daten.lieferung ? 'in den Lieferwagen' : 'auf den Tresen'} legen`" @click="lege">
           <span class="ks__ware ks__ware--gross"><WareBild :bild="w.bild" /></span>
           <span class="ks__schild">{{ w.preis }} Franken</span>
-          <span v-if="kannLegen" class="ks__antippen">Antippen zum Legen</span>
+          <span v-if="kannLegen" class="ks__antippen">{{ daten.lieferung ? 'Antippen zum Laden' : 'Antippen zum Legen' }}</span>
         </button>
-        <div class="ks__tresen">
+        <div class="ks__tresen" :class="{ 'ks__tresen--wagen': daten.lieferung }">
           <div v-if="nr >= 2" class="ks__liegt ks__liegt--kiste"><span class="ks__kiste"><span class="ks__ware"><WareBild :bild="w.bild" /></span><b>{{ kurzAnzahl }} Stück</b></span></div>
-          <TransitionGroup v-else name="ks-fall" tag="div" class="ks__liegt" :aria-label="`${liegt} auf dem Tresen`">
+          <TransitionGroup v-else name="ks-fall" tag="div" class="ks__liegt" :aria-label="`${liegt} Stück`">
             <button v-for="i in liegt" :key="i" type="button" class="ks__ware" :disabled="!kannLegen" :aria-label="`${w.eins} wieder wegnehmen`" @click="nimmWeg"><WareBild :bild="w.bild" /></button>
           </TransitionGroup>
-          <span class="ks__tischname">{{ nr < 2 ? 'Tresen' : `Bestellung: ${kurzAnzahl} ${w.viele}` }}</span>
+          <span v-if="daten.lieferung" class="ks__raeder" aria-hidden="true"><i /><i /></span>
+          <span class="ks__tischname">{{ nr < 2 ? ort : `Bestellung: ${kurzAnzahl} ${w.viele}` }}</span>
         </div>
       </div>
       <div class="ks__zettel" role="group" aria-label="Kassenzettel">
         <b class="ks__zettelkopf">Kassenzettel</b>
+        <p v-if="daten.lieferung" class="ks__lieferung"><span>Lieferung</span><span>{{ daten.lieferung }}</span></p>
         <TransitionGroup v-if="nr < 2" name="ks-zeile" tag="ul" class="ks__zeilen">
           <li v-for="i in liegt" :key="i"><span>1 {{ w.eins }}</span><span>{{ w.preis }}</span></li>
         </TransitionGroup>
@@ -150,7 +153,11 @@ defineExpose({ richtigEinsetzen })
 .ks__zettel { display: flex; flex-direction: column; min-height: 330px; padding: 14px 16px; box-sizing: border-box; background: var(--farbe-text); color: var(--farbe-kopf); border-radius: 4px 4px 0 0; }
 .ks__zettelkopf { padding-bottom: 6px; text-align: center; font-size: 16px; border-bottom: 2px dashed currentColor; }
 .ks__zeilen { flex: 1; list-style: none; margin: 6px 0; padding: 0; font-size: 15px; font-weight: 600; line-height: 1.45; font-variant-numeric: tabular-nums; }
-.ks__zeilen li, .ks__total { display: flex; justify-content: space-between; gap: 8px; }
+.ks__zeilen li, .ks__total, .ks__lieferung { display: flex; justify-content: space-between; gap: 8px; }
+.ks__lieferung { margin: 0; padding: 6px 0; font-size: 15px; font-weight: 800; border-bottom: 1px solid currentColor; }
+.ks__tresen--wagen .ks__liegt { padding-top: 10px; border: 4px solid var(--aufg-gold-2); border-bottom-width: 10px; border-radius: 8px 26px 4px 4px; }
+.ks__raeder { display: flex; justify-content: space-between; padding: 0 14%; margin-top: -16px; }
+.ks__raeder i { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 7px solid var(--farbe-kopf); background: var(--aufg-text-klein); }
 .ks__total { margin: 0; padding-top: 6px; border-top: 2px solid currentColor; font-size: 21px; font-weight: 800; }
 .ks__zettel small { font-size: 13px; }
 .ks__eingabe { display: flex; flex-direction: column; gap: var(--st-abstand-klein); }

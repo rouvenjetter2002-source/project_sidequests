@@ -14,6 +14,7 @@ import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
 import { uebungsFrage } from './uebung'
 import { grundlageSchritte } from './grundlagen'
+import { zuletztErgaenzen } from './zuletzt'
 import type { AufgabenTyp, HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
@@ -931,8 +932,7 @@ const zuletztStand = ladeJson<Record<string, ZuletztEintrag[]>>(ZULETZT_SCHLUESS
 export const dummyApi: Api = {
   getZuletzt: (schuelerId) => kopie(zuletztStand[schuelerId] ?? []),
   merkeZuletzt: (schuelerId, eintrag) => {
-    const rest = (zuletztStand[schuelerId] ?? []).filter((z) => z.id !== eintrag.id)
-    zuletztStand[schuelerId] = [{ ...eintrag, zeit: Date.now() }, ...rest].slice(0, 6)
+    zuletztStand[schuelerId] = zuletztErgaenzen(zuletztStand[schuelerId] ?? [], { ...eintrag, zeit: Date.now() })
     speichereJson(ZULETZT_SCHLUESSEL, zuletztStand)
     return Promise.resolve()
   },

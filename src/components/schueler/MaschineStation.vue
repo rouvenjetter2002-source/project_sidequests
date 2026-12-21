@@ -45,19 +45,21 @@ function laufen(proben: Probe[], danach: () => void) {
   proben.forEach((p, i) => f.spaeter(() => { lauf.value = [...lauf.value, p] }, 250 + i * TAKT))
   f.spaeter(() => { laeuft.value = false; danach() }, 250 + (proben.length - 1) * TAKT + 550)
 }
-const loesungsKarten = (b: MaschinenBau) => [b.karten.indexOf(String(b.preis)), b.karten.indexOf('n')]
+const termVon = (b: MaschinenBau) => `${b.preis}n${b.grund ? `+${b.grund}` : ''}`
+const sollVon = (b: MaschinenBau, n: number) => b.preis * n + (b.grund ?? 0)
+const loesungsKarten = (b: MaschinenBau) => [String(b.preis), 'n', ...(b.grund ? ['+', String(b.grund)] : [])].map((t) => b.karten.indexOf(t))
 function starten() {
   if (!baut.value || !term.value) return
   const b = bau.value
-  const zeigeLoesung = () => { gelegt.value[bauNr.value] = loesungsKarten(b); lauf.value = b.proben.map((n) => ({ n, heraus: b.preis * n, soll: b.preis * n })) }
+  const zeigeLoesung = () => { gelegt.value[bauNr.value] = loesungsKarten(b); lauf.value = b.proben.map((n) => ({ n, heraus: sollVon(b, n), soll: sollVon(b, n) })) }
   /* «n3» und «3+» sind keine Terme: Die Maschine startet nicht, der Versuch zählt nicht */
   if (/n\d|nn|\+$|^\+|\+\+/.test(term.value) || termWert(term.value, 1) === null) {
-    tipp.value = /n\d/.test(term.value) ? 'Die Maschine startet nicht. Die Zahl steht immer vor dem Buchstaben.' : 'Die Maschine startet nicht. Das ist noch kein vollständiger Term.'
+    tipp.value = /n\d/.test(term.value) ? (bau.value.grund ? 'Die Maschine startet nicht. Direkt nach dem n darf keine Zahl stehen.' : 'Die Maschine startet nicht. Die Zahl steht immer vor dem Buchstaben.') : 'Die Maschine startet nicht. Das ist noch kein vollständiger Term.'
     return
   }
-  const ok = termGleich(term.value, `${b.preis}n`)
+  const ok = termGleich(term.value, termVon(b))
   const t = term.value
-  laufen(b.proben.map((n) => ({ n, heraus: termWert(t, n), soll: b.preis * n })), () => {
+  laufen(b.proben.map((n) => ({ n, heraus: termWert(t, n), soll: sollVon(b, n) })), () => {
     if (ok) { f.richtig(); return }
     const falsch = lauf.value.find((p) => p.heraus !== p.soll)
     f.falsch(!t.includes('n') ? 'Es kommt immer derselbe Preis heraus. Womit muss die Maschine rechnen, damit der Preis mit der Anzahl wächst?'
@@ -75,7 +77,7 @@ function pruefen() {
   if (Number(zahl.value) === soll) laufen([{ n: v.n, heraus: soll, soll }], f.richtig)
   else f.falsch(v.tipp, () => { zahl.value = String(soll); zeig() })
 }
-const maschinenTerm = computed(() => (nr.value === 1 || ausgang.value[bauNr.value] !== 'offen' ? `${bau.value.preis}n` : ''))
+const maschinenTerm = computed(() => (nr.value === 1 || ausgang.value[bauNr.value] !== 'offen' ? termVon(bau.value) : ''))
 standMelden(() => ({ ...f.stand(), gelegt: gelegt.value, zahl: zahl.value }), (s) => emit('stand', s))
 
 /** Für die Lehrperson: legt die richtigen Kärtchen oder trägt die Zahl ein (Starten und Prüfen drückt sie selbst) */
@@ -116,7 +118,7 @@ defineExpose({ richtigEinsetzen })
         <tbody>
           <template v-if="nr !== 1">
             <tr v-for="(n, i) in bau.proben" :key="n">
-              <td>{{ n }}</td><td>{{ n * bau.preis }}</td>
+              <td>{{ n }}</td><td>{{ sollVon(bau, n) }}</td>
               <td><span v-if="lauf[i]" class="ms__erg" :class="lauf[i].heraus === lauf[i].soll ? 'ms__erg--ja' : 'ms__erg--nein'">{{ lauf[i].heraus }} {{ lauf[i].heraus === lauf[i].soll ? '✓' : '✗' }}</span><template v-else>–</template></td>
             </tr>
           </template>
