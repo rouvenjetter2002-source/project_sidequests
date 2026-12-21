@@ -589,29 +589,93 @@ export function lektion2Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
   return niveau === 'leicht' ? schritte : [...schritte, zusatzSchritt(kind, niveau, seeds)]
 }
 
-/* ---------- Lernkontrolle (Lernziel tv-6-1) ---------- */
-const zahl = (frage: string, richtig: number, hinweise: string[]): AufgabeTeil => ({ frage, art: 'zahl', richtig: String(richtig), etikett: 'Plättchen:', hinweise })
+/* ---------- Lernkontrolle (wie in Lektion 1): leicht 3 Aufgaben (je Schritt eine), mittel und schwer 8 (je Schritt A und B) ---------- */
+const zahl = (frage: string, richtig: number, hinweise: string[], etikett = 'Plättchen:'): AufgabeTeil => ({ frage, art: 'zahl', richtig: String(richtig), etikett, hinweise })
 const wahl = (frage: string, antworten: string[], richtig: string, hinweise: string[]): AufgabeTeil => ({ frage, art: 'wahl', antworten, richtig: String(antworten.indexOf(richtig)), hinweise })
+const termFrage = (frage: string, richtig: string, hinweise: string[]): AufgabeTeil => ({ frage, art: 'term', richtig, etikett: 'Term:', hinweise, fehler: [] })
 
-/** Jeder Platz in der Klasse bekommt eigene Figurnummern: der Platz springt durch die Liste möglicher Paare */
+/** Jeder Platz in der Klasse bekommt ein eigenes Paar Figurnummern: der Platz springt in Elferschritten durch die Liste der Paare */
 function figurNummern(niveau: Niveau, samen: number, platz: number | undefined, klasse: string | undefined, kind: string): { m: number; q: number } {
-  const [von, bis] = niveau === 'leicht' ? [5, 9] : niveau === 'mittel' ? [6, 12] : [8, 16]
+  const [von, bis] = niveau === 'leicht' ? [5, 10] : niveau === 'mittel' ? [6, 13] : [8, 17]
   const paare: { m: number; q: number }[] = []
   for (let m = von; m <= bis; m++) for (let q = von; q <= bis; q++) if (m !== q) paare.push({ m, q })
   const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
   return paare[(hash(`${wurzel}#kontrolle2#${samen}`) + (platz ?? 0) * 11) % paare.length]
 }
-/** Lernkontrolle: Plättchen einer Figur, neuer Rand und Verständnisfrage, in jedem Niveau */
+
+/** Vier Zahlenreihen: eine quadratische (1, 4, 9, …) und drei lineare mit verschiedenem Start und Zuwachs */
+function reihenWahl(r: Zufall, n: number): { optionen: string[]; richtig: string } {
+  const quad = Array.from({ length: n }, (_, i) => (i + 1) * (i + 1)).join(', ')
+  const linear = (start: number, d: number) => Array.from({ length: n }, (_, i) => start + d * i).join(', ')
+  const ds = r.mischen([2, 3, 4, 5, 6])
+  const sts = r.mischen([1, 2, 3, 4, 5])
+  const lin = [linear(sts[0], ds[0]), linear(sts[1], ds[1]), linear(sts[2], ds[2])]
+  return { optionen: r.mischen([quad, ...lin]), richtig: quad }
+}
+
+/** Lernkontrolle der Lektion 2: Plättchen und Rand (Schritt 1), Term (Schritt 2), linear oder quadratisch (Schritt 3), Zusatzreihen (Schritt 4, nur mittel und schwer) */
 export function kontrolleL2(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
   const { m, q } = figurNummern(niveau, samen, platz, klasse, kind)
   const r = zufall(hash(`${kind}|${platz}|kontrolle2|${m}|${q}|${samen}`))
+  const leicht = niveau === 'leicht'
+  const name = r.wahl(NAMEN)
+  const f = r.int(4, leicht ? 8 : 12)
+  const d = r.int(2, 6)
+  const z = r.int(1, 4)
+  const fz = r.int(10, 14)
+  const rv = leicht ? r.int(6, 9) : niveau === 'mittel' ? r.int(7, 11) : r.int(11, 16)
+  const rz = r.int(5, 9)
+  const g = r.int(6, 10)
+
+  /* Schritt 1 */
+  const plaett = zahl(`Figur 1 hat 1 Plättchen, Figur 2 hat 4 und Figur 3 hat 9. Wie viele Plättchen hat Figur ${m}?`, m * m, ['Rechne Reihen ⋅ Plättchen pro Reihe.'])
   const wachs = 'Der Zuwachs wird bei jeder Figur grösser.'
+  const a0 = r.int(1, 6)
+  const zuwachs = wahl(`Bei den Figuren ${a0 + 1}, ${a0 + 2}, ${a0 + 3} und ${a0 + 4} kommen ${[1, 2, 3, 4].map((i) => 2 * (a0 + i) - 1).join(', ')} Plättchen neu dazu. Was stimmt?`, r.mischen([wachs, 'Es kommt jedes Mal gleich viel dazu.', 'Der Zuwachs wird bei jeder Figur kleiner.', 'Der Zuwachs wechselt unregelmässig.']), wachs, ['Vergleiche die Zahlen, die dazukommen.'])
+  const rand = zahl(`Wie viele Plättchen kommen von Figur ${q - 1} zu Figur ${q} dazu?`, 2 * q - 1, ['Zähle den neuen Rand. Die Ecke zählt nur einmal.'])
+  const eckeText = 'Die Ecke wurde doppelt gezählt.'
+  const ecke = wahl(`${name} rechnet für den neuen Rand von Figur ${q}: ${q} + ${q} = ${2 * q}. Was stimmt nicht?`, r.mischen([eckeText, 'Der neue Rand liegt nur unten.', `Der neue Rand hat mehr als ${2 * q} Plättchen.`, 'Zum Rand gehören alle Plättchen der Figur.']), eckeText, ['Wie viele Plättchen liegen unten, wie viele rechts? Gehört eines zu beiden?'])
+
+  /* Schritt 2 */
+  const termWahl = wahl('Welcher Term beschreibt die Plättchen von Figur n der Quadrate?', r.mischen(['n²', '2n', 'n+2', '3n']), 'n²', ['Setze eine Figurnummer ein und vergleiche mit der Plättchenzahl der Figur.'])
+  const termTipp = termFrage('Figur n hat n Reihen mit je n Plättchen. Schreibe den Term für die Plättchen von Figur n.', 'n²', ['Rechne Reihen ⋅ Plättchen pro Reihe, aber mit dem Buchstaben n.'])
+  const einsetzen = zahl(`Der Term heisst n². Wie viele Plättchen hat Figur ${f}?`, f * f, ['Setze die Figurnummer für n ein.'])
+  const rueck = zahl(`Eine Figur der Quadrate hat ${rv * rv} Plättchen. Das ist Figur …`, rv, ['Welche Zahl mal sich selbst gibt die Plättchenzahl?'], 'Figur:')
+  const warum2n = `Bei Figur ${f} ergibt 2n nur ${2 * f}, die Figur hat aber ${f * f} Plättchen.`
+  const doppelt = wahl('Warum passt 2n nicht zu den Quadraten?', r.mischen([warum2n, '2n ist kein Term.', `2n ergibt bei Figur ${f} mehr Plättchen, als die Figur hat.`, 'Bei 2n darf man keine Zahl einsetzen.']), warum2n, ['Setze eine Figurnummer ein und vergleiche.'])
+
+  /* Schritt 3 */
+  const rw = reihenWahl(r, leicht ? 4 : 5)
+  const quadWahl = wahl('Welche Zahlenreihe wächst quadratisch?', rw.optionen, rw.richtig, ['Quadratisch heisst: Der Zuwachs wird bei jeder Figur grösser.'])
+  const linText = 'Es kommt jedes Mal gleich viel dazu.'
+  const linWahl = wahl(`Eine Reihe heisst ${d}, ${2 * d}, ${3 * d}, ${4 * d}, … Wie wächst sie?`, r.mischen([linText, 'Der Zuwachs wird bei jeder Figur grösser.', 'Der Zuwachs wird bei jeder Figur kleiner.', 'Sie wächst quadratisch.']), linText, ['Wie viel kommt von Zahl zu Zahl dazu? Ist es immer gleich viel?'])
+  const ab = zahl(`Reihe A heisst ${d}, ${2 * d}, ${3 * d}, … und Reihe B heisst 1, 4, 9, … Ab welcher Figur ist Reihe B grösser als Reihe A?`, d + 1, ['Vergleiche die Zahlen beider Reihen Figur für Figur.'], 'Figur:')
+  const vorsprungText = 'Reihe B liegt immer weiter vorne.'
+  const vorsprung = wahl('Reihe A wächst linear, Reihe B quadratisch. Was gilt, wenn man weiter baut?', r.mischen([vorsprungText, 'Reihe A holt Reihe B wieder ein.', 'Beide Reihen bleiben gleich gross.', 'Reihe A liegt immer weiter vorne.']), vorsprungText, ['Wer wächst bei jeder Figur stärker?'])
+
+  /* Schritt 4 */
+  const zusatz = z === 1 ? 'eine Zusatzreihe' : `${z} Zusatzreihen`
+  const termZ = termFrage(`Unter jedem Quadrat aus n Reihen mit je n Plättchen liegen ${zusatz} mit je n Plättchen. Schreibe den Term für die Plättchen von Figur n.`, `n²+${z === 1 ? 'n' : `${z}n`}`, ['Das Quadrat und die Zusatzreihen werden getrennt gerechnet und zusammengezählt.'])
+  const gesamtZ = zahl(`Ein Quadrat aus ${rz} Reihen mit je ${rz} Plättchen hat darunter ${zusatz} mit je ${rz} Plättchen. Wie viele Plättchen hat die Figur zusammen?`, rz * rz + z * rz, ['Rechne das Quadrat und die Zusatzreihen getrennt.'])
+  const fernZ = zahl(`Der Term heisst n²+${z === 1 ? 'n' : `${z}n`}. Wie viele Plättchen hat Figur ${fz}?`, fz * fz + z * fz, ['Setze die Figurnummer für n ein und rechne in zwei Teilen.'])
+  const rueckZ = zahl(`Der Term heisst n²+${z === 1 ? 'n' : `${z}n`}. Eine Figur hat ${g * g + z * g} Plättchen. Das ist Figur …`, g, ['Probiere eine Figurnummer aus und rechne die Plättchen nach.'], 'Figur:')
+
+  if (leicht) {
+    return [
+      { id: 'k1', station: 'q1', lernziel: 'tv-6-1', titel: 'Plättchen und Rand', teile: [plaett, rand] },
+      { id: 'k2', station: 't3', lernziel: 'tv-6-1', titel: 'Der Term', teile: [termWahl, einsetzen] },
+      { id: 'k3', station: 'w1', lernziel: 'tv-1-5', titel: 'Linear oder quadratisch', teile: [quadWahl, linWahl] },
+    ]
+  }
   return [
-    { id: 'k1', station: 'q1', lernziel: 'tv-6-1', titel: 'Wie viele Plättchen?', teile: [zahl(`Figur 1 hat 1 Plättchen, Figur 2 hat 4 und Figur 3 hat 9. Wie viele Plättchen hat Figur ${m}?`, m * m, ['Rechne Reihen ⋅ Plättchen pro Reihe.'])] },
-    { id: 'k2', station: 'q2', lernziel: 'tv-6-1', titel: 'Der neue Rand', teile: [zahl(`Wie viele Plättchen kommen von Figur ${q - 1} zu Figur ${q} dazu?`, 2 * q - 1, ['Zähle den neuen Rand. Die Ecke zählt nur einmal.'])] },
-    { id: 'k3', station: 'q3', lernziel: 'tv-6-1', titel: 'Der Zuwachs', teile: [wahl('Von Figur zu Figur kommen 3, 5, 7 und 9 Plättchen dazu. Was stimmt?', r.mischen([wachs, 'Es kommt jedes Mal gleich viel dazu.', 'Der Zuwachs wird bei jeder Figur kleiner.', 'Man kann es nicht sagen.']), wachs, ['Vergleiche die Zahlen, die dazukommen.'])] },
-    { id: 'k4', station: 't3', lernziel: 'tv-6-1', titel: 'Der Term', teile: [wahl('Welcher Term beschreibt die Plättchen von Figur n der Quadrate?', r.mischen(['n²', '2n', 'n+2', '3n']), 'n²', ['Setze eine Figurnummer ein und vergleiche mit der Plättchenzahl der Figur.'])] },
-    { id: 'k5', station: 'w1', lernziel: 'tv-1-5', titel: 'Linear oder quadratisch', teile: [wahl('Welche Zahlenreihe wächst quadratisch?', r.mischen(['1, 4, 9, 16, 25', '3, 6, 9, 12, 15', '2, 4, 6, 8, 10', '5, 10, 15, 20, 25']), '1, 4, 9, 16, 25', ['Quadratisch heisst: Der Zuwachs wird bei jeder Figur grösser.'])] },
+    { id: 'k1', station: 'q1', lernziel: 'tv-6-1', titel: 'Wie viele Plättchen?', teile: [plaett, zuwachs] },
+    { id: 'k2', station: 'q2', lernziel: 'tv-6-1', titel: 'Der neue Rand', teile: [rand, ecke] },
+    { id: 'k3', station: 't3', lernziel: 'tv-6-1', titel: 'Den Term schreiben', teile: [termTipp, einsetzen] },
+    { id: 'k4', station: 't5', lernziel: 'tv-6-1', titel: 'Rückwärts denken', teile: [rueck, doppelt] },
+    { id: 'k5', station: 'w1', lernziel: 'tv-1-5', titel: 'Linear oder quadratisch', teile: [quadWahl, linWahl] },
+    { id: 'k6', station: 'w4', lernziel: 'tv-1-5', titel: 'Wer liegt vorne?', teile: [ab, vorsprung] },
+    { id: 'k7', station: 'z2', lernziel: 'tv-6-1', titel: 'Quadrate mit Zusatzreihen', teile: [termZ, gesamtZ] },
+    { id: 'k8', station: 'z3', lernziel: 'tv-6-1', titel: 'Weit entfernte Figuren', teile: [fernZ, rueckZ] },
   ]
 }
 

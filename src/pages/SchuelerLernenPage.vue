@@ -65,10 +65,12 @@ const alleSchritte = computed(() => schritte.value.every((_, i) => schrittFertig
 const gesamtStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.length, 0))
 const fertigStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.filter(stationFertig).length, 0))
 /** Wie viele Lernziele die Lernkontrolle schon gezeigt hat (steht auf der Kachel) */
-const lernzieleGut = computed(() => schritte.value.filter((s) => lauf.value?.kontrolleErgebnis?.[s.lernziel] === 'gut').length)
+/** Pro Lernziel eine Zeile: Haben mehrere Schritte dasselbe Lernziel, zählt es nur einmal */
+const zielSchritte = computed(() => schritte.value.filter((s, i, a) => a.findIndex((x) => x.lernziel === s.lernziel) === i))
+const lernzieleGut = computed(() => zielSchritte.value.filter((s) => lauf.value?.kontrolleErgebnis?.[s.lernziel] === 'gut').length)
 const kontrolleGeschafft = computed(() => {
   const e = lauf.value?.kontrolleErgebnis
-  return !!e && schritte.value.every((s) => e[s.lernziel] === 'gut')
+  return !!e && zielSchritte.value.every((s) => e[s.lernziel] === 'gut')
 })
 const prozent = computed(() => (hatKontrolle.value ? Math.round(((fertigStationen.value + (kontrolleGeschafft.value ? 1 : 0)) / (gesamtStationen.value + 1)) * 100) : Math.round((fertigStationen.value / gesamtStationen.value) * 100)))
 
@@ -299,7 +301,7 @@ async function kAuswerten() {
   const zahlen: Record<string, { richtig: number; gesamt: number }> = {}
   const punkte: Record<string, boolean[]> = {}
   const antworten: Record<string, KontrolleAntwort[]> = {}
-  for (const s of schritte.value) {
+  for (const s of zielSchritte.value) {
     const l = kErgebnisse.value.filter((e) => e.lernziel === s.lernziel)
     const richtig = l.reduce((a, e) => a + e.richtig, 0)
     const gesamt = l.reduce((a, e) => a + e.gesamt, 0)
@@ -320,8 +322,8 @@ const WORT = ['kein', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben',
 /** Ein Lernziel «sitzt», wenn bei seinen Fragen alles richtig war */
 const sitzt = (lernziel: string) => lauf.value?.kontrolleErgebnis?.[lernziel] === 'gut'
 const auswSatz = computed(() => {
-  const gesamt = schritte.value.length
-  const n = schritte.value.filter((s) => sitzt(s.lernziel)).length
+  const gesamt = zielSchritte.value.length
+  const n = zielSchritte.value.filter((s) => sitzt(s.lernziel)).length
   if (n === gesamt) return 'Das kannst du alles. Gut gemacht!'
   if (n === 0) return 'Das üben wir noch einmal. Tippe auf eine Zeile, dann siehst du, was falsch war.'
   return `${n === 1 ? 'Eines' : WORT[n][0].toUpperCase() + WORT[n].slice(1)} von ${WORT[gesamt]} Lernzielen hast du schon erreicht.`
@@ -333,7 +335,7 @@ const auswOffen = (lernziel: string) => !sitzt(lernziel) !== auswUmgeschaltet.va
 const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmgeschaltet.value.includes(lernziel) ? auswUmgeschaltet.value.filter((x) => x !== lernziel) : [...auswUmgeschaltet.value, lernziel] }
 /* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
 /** Alle verschiedenen Lernziele dieser Lektion (für «Alle gemischt») */
-const alleZiele = computed(() => [...new Set(schritte.value.map((s) => s.lernziel))])
+const alleZiele = computed(() => zielSchritte.value.map((s) => s.lernziel))
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
 /** Öffnet die Aufgabenseite mit dem Vertiefen-Modus; «Beenden» führt hierher zurück */
 function vertiefenStarten(lz: string) {
@@ -385,8 +387,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="kachel__name">Kannst du alles?</span>
             <span class="kachel__art">Lernkontrolle</span>
             <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
-            <span v-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft" class="kachel__punkte" aria-hidden="true"><i v-for="s in schritte" :key="s.lernziel" :class="{ an: sitzt(s.lernziel) }" /></span>
-            <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${schritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
+            <span v-if="lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft" class="kachel__punkte" aria-hidden="true"><i v-for="s in zielSchritte" :key="s.lernziel" :class="{ an: sitzt(s.lernziel) }" /></span>
+            <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${zielSchritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
           </button>
           <button v-if="hatKontrolle && lauf.kontrolleErgebnis" type="button" class="kachel kachel--neu" @click="vertiefenOeffnen">
             <span class="kachel__balken" aria-hidden="true" />
@@ -496,7 +498,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <svg class="vert__los" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </button>
           </li>
-          <li v-for="s in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
+          <li v-for="s in zielSchritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
             <button type="button" class="ausw__kopf" @click="vertiefenStarten(s.lernziel)">
               <StatusSymbol :art="sitzt(s.lernziel) ? 'ok' : 'noch'" />
               <span class="ausw__text">
@@ -520,7 +522,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h2>Deine Auswertung</h2>
         <p class="ausw__satz">{{ auswSatz }}</p>
         <ul class="ausw__liste">
-          <li v-for="s in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
+          <li v-for="s in zielSchritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
             <button type="button" class="ausw__kopf" :aria-expanded="auswOffen(s.lernziel)" @click="auswUmschalten(s.lernziel)">
               <StatusSymbol :art="sitzt(s.lernziel) ? 'ok' : 'noch'" />
               <span class="ausw__text">

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { klassenKind, type Regel, type Station } from './lernenL1'
 import { termWert } from './termWert'
 import { termGleich } from './termPruefen'
+import { termStimmt } from './termEingabe'
 import { kontrolleL2, lektion2Niveau, quadratStation, randPlaettchen, seedsFuerPlatzL2 } from './lernenL2'
 import { anzahlSchritte, LEKTIONEN } from './lektionen'
 
@@ -106,20 +107,51 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
     })
   }
 
-  it('Lernkontrolle: Lösungen stimmen', () => {
-    for (const niveau of NIVEAUS) for (let samen = 1; samen <= 20; samen++) {
+  it('Lernkontrolle: leicht 3 Aufgaben, mittel und schwer 8, Lösungen nachgerechnet', () => {
+    for (const niveau of NIVEAUS) for (let samen = 1; samen <= 40; samen++) {
       const k = kontrolleL2(niveau, 'test', samen)
-      expect(k).toHaveLength(5)
-      const m = Number(/Wie viele Plättchen hat Figur (\d+)\?/.exec(k[0].teile[0].frage)![1])
-      expect(Number(k[0].teile[0].richtig)).toBe(m * m)
-      const q = Number(/zu Figur (\d+) dazu/.exec(k[1].teile[0].frage)![1])
-      expect(Number(k[1].teile[0].richtig)).toBe(q * q - (q - 1) * (q - 1))
-      const w = k[2].teile[0]
-      expect(w.antworten![Number(w.richtig)]).toBe('Der Zuwachs wird bei jeder Figur grösser.')
-      expect(w.antworten!.length).toBeGreaterThanOrEqual(4)
-      expect(k[3].teile[0].antworten![Number(k[3].teile[0].richtig)]).toBe('n²')
-      expect(k[4].teile[0].antworten![Number(k[4].teile[0].richtig)]).toBe('1, 4, 9, 16, 25')
+      expect(k, niveau).toHaveLength(niveau === 'leicht' ? 3 : 8)
+      const alle = k.flatMap((a) => a.teile)
+      const wahlRichtig = (t: (typeof alle)[number]) => t.antworten![Number(t.richtig)]
+      for (const t of alle) {
+        if (t.art === 'wahl') { expect(t.antworten!.length).toBeGreaterThanOrEqual(4); expect(new Set(t.antworten).size).toBe(t.antworten!.length); expect(t.hinweise![0]).not.toContain(wahlRichtig(t)) }
+        expect(t.frage).not.toMatch(/[*ß]|\d\s*·\s*\d/)
+      }
+      for (const t of alle) {
+        let m: RegExpExecArray | null
+        if ((m = /^Figur 1 hat 1 Plättchen.*Wie viele Plättchen hat Figur (\d+)\?/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[1]) ** 2)
+        else if ((m = /von Figur (\d+) zu Figur (\d+) dazu/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[2]) ** 2 - Number(m[1]) ** 2)
+        else if ((m = /Der Term heisst n²\. Wie viele Plättchen hat Figur (\d+)\?/.exec(t.frage))) expect(Number(t.richtig)).toBe(Number(m[1]) ** 2)
+        else if ((m = /Eine Figur der Quadrate hat (\d+) Plättchen/.exec(t.frage))) expect(Number(t.richtig) ** 2).toBe(Number(m[1]))
+        else if ((m = /Ab welcher Figur ist Reihe B grösser/.exec(t.frage))) { const d = Number(/Reihe A heisst (\d+),/.exec(t.frage)![1]); expect(Number(t.richtig)).toBe(d + 1) }
+        else if ((m = /Welche Zahlenreihe wächst quadratisch/.exec(t.frage))) {
+          const zeilen = t.antworten!.map((a) => a.split(', ').map(Number))
+          const quad = zeilen.filter((z) => z.every((x, i) => x === (i + 1) ** 2))
+          expect(quad).toHaveLength(1)
+          expect(wahlRichtig(t)).toBe(quad[0].join(', '))
+          for (const z of zeilen) if (!quad.includes(z)) expect(new Set(z.slice(1).map((x, i) => x - z[i])).size).toBe(1)
+        } else if ((m = /Bei den Figuren (\d+), (\d+), (\d+) und (\d+) kommen ([\d, ]+) Plättchen neu dazu/.exec(t.frage))) {
+          const zahlen = m[5].split(',').map(Number)
+          expect(zahlen).toEqual([1, 2, 3, 4].map((i) => 2 * (Number(m![1]) - 1 + i) - 1))
+          expect(wahlRichtig(t)).toBe('Der Zuwachs wird bei jeder Figur grösser.')
+        } else if ((m = /Wie wächst sie/.exec(t.frage))) expect(wahlRichtig(t)).toBe('Es kommt jedes Mal gleich viel dazu.')
+        else if (/Welcher Term beschreibt/.test(t.frage)) expect(wahlRichtig(t)).toBe('n²')
+        else if (/Schreibe den Term für die Plättchen von Figur n\.$/.test(t.frage) && t.art === 'term') {
+          const zz = /liegen (?:eine Zusatzreihe|(\d) Zusatzreihen)/.exec(t.frage)
+          if (zz) { const z = zz[1] ? Number(zz[1]) : 1; for (const n of [1, 2, 3, 6]) expect(termWert(t.richtig, n)).toBe(n * n + z * n); expect(termStimmt(`${z === 1 ? '' : z}n+n^2`, t.richtig)).toBe(true) }
+          else { expect(t.richtig).toBe('n²'); expect(termStimmt('n^2', t.richtig) && termStimmt('n⋅n', t.richtig) && !termStimmt('2n', t.richtig)).toBe(true) }
+        } else if ((m = /Ein Quadrat aus (\d+) Reihen mit je (\d+) Plättchen hat darunter (eine Zusatzreihe|(\d) Zusatzreihen)/.exec(t.frage))) { const n = Number(m[1]); const z = m[4] ? Number(m[4]) : 1; expect(Number(t.richtig)).toBe(n * n + z * n) }
+        else if ((m = /Der Term heisst n²\+(n|(\d)n)\. Wie viele Plättchen hat Figur (\d+)\?/.exec(t.frage))) { const z = m[2] ? Number(m[2]) : 1; const n = Number(m[3]); expect(Number(t.richtig)).toBe(n * n + z * n) }
+        else if ((m = /Der Term heisst n²\+(n|(\d)n)\. Eine Figur hat (\d+) Plättchen/.exec(t.frage))) { const z = m[2] ? Number(m[2]) : 1; const n = Number(t.richtig); expect(n * n + z * n).toBe(Number(m[3])) }
+        else if (/Warum passt 2n nicht/.test(t.frage)) { const mm = /ergibt 2n nur (\d+), die Figur hat aber (\d+)/.exec(wahlRichtig(t))!; expect(Number(mm[2])).toBe((Number(mm[1]) / 2) ** 2) }
+        else if (/Reihe A wächst linear, Reihe B quadratisch/.test(t.frage)) expect(wahlRichtig(t)).toBe('Reihe B liegt immer weiter vorne.')
+        else if (/Was stimmt nicht/.test(t.frage)) expect(wahlRichtig(t)).toBe('Die Ecke wurde doppelt gezählt.')
+        else throw new Error('Frage nicht erkannt: ' + t.frage)
+      }
     }
+  })
+  it('Lernkontrolle: Auswertung hat nur zwei Lernziele (tv-6-1, tv-1-5)', () => {
+    for (const niveau of NIVEAUS) expect([...new Set(kontrolleL2(niveau, 'test').map((a) => a.lernziel))].sort()).toEqual(['tv-1-5', 'tv-6-1'])
   })
 })
 
