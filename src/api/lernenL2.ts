@@ -146,7 +146,7 @@ function fehlerStation(r: Zufall, niveau: Niveau, d: Reihe): Regel {
   werte[fe - 1] = falsch
   const optionen = Array.from({ length: n - 1 }, (_, i) => `Figur ${i + 2}`)
   const aufgaben: RegelAufgabe[] = [{
-    teile: ['Die falsche Zahl steht bei ', '.'],
+    teile: ['Bei welcher Figur steht die falsche Zahl? ', ''],
     luecken: [wahlLuecke(optionen, `Figur ${fe}`)],
     tipp: 'Von Zahl zu Zahl muss immer gleich viel dazukommen. Suche die Stelle, an der es anders ist.',
     hinweise: ['Rechne den Abstand von jeder Zahl zur nächsten.', 'Die Abstände müssen alle gleich sein.'],
@@ -156,8 +156,8 @@ function fehlerStation(r: Zufall, niveau: Niveau, d: Reihe): Regel {
     tipp: `Bei den Figuren, die stimmen, kommen immer ${d.k} dazu.`,
     hinweise: ['Wie gross ist der Abstand bei den Figuren, die stimmen?', 'Rechne von der Figur davor weiter.'],
   }, {
-    teile: ['Du erkennst die falsche Zahl daran, dass ', '.'],
-    luecken: [wahlLuecke(r.mischen(['der Abstand zu den Nachbarzahlen nicht passt', 'die Zahl gerade ist', 'die Zahl am grössten ist', 'die Zahl kleiner als die erste Zahl ist']), 'der Abstand zu den Nachbarzahlen nicht passt')],
+    teile: ['Woran erkennst du die falsche Zahl? ', ''],
+    luecken: [wahlLuecke(r.mischen(['Der Abstand zu den Nachbarzahlen passt nicht', 'Die Zahl ist gerade', 'Die Zahl ist am grössten', 'Die Zahl ist kleiner als die erste Zahl']), 'Der Abstand zu den Nachbarzahlen passt nicht')],
     tipp: 'Denke daran, was von Zahl zu Zahl immer gleich ist.',
     hinweise: ['Was ist bei einer richtigen Tabelle immer gleich?'],
   }]
@@ -226,7 +226,7 @@ function zweiTabellen(r: Zufall, niveau: Niveau, d: Reihe): Regel {
   const ersteRichtig = r.int(0, 1) === 0
   const wer = ersteRichtig ? n1 : n2
   const aufgaben: RegelAufgabe[] = [{
-    teile: ['Wer hat die Tabelle richtig ausgefüllt?', ''],
+    teile: ['Wer hat die Tabelle richtig ausgefüllt? ', ''],
     luecken: [wahlLuecke(r.mischen([n1, n2, 'Niemand', 'Beide']), wer)],
     tipp: 'Prüfe bei jeder Tabelle, ob von Zahl zu Zahl immer gleich viel dazukommt.',
     hinweise: ['Rechne bei jeder Tabelle den Abstand von Zahl zu Zahl.', 'Bei der richtigen Tabelle ist jeder Abstand gleich.'],
@@ -488,12 +488,12 @@ function g5Vergleich(r: Zufall, niveau: Niveau): Regel {
     tipp: 'Bei Reihe B kommt jedes Mal gleich viel mehr dazu als beim Schritt davor.',
     hinweise: ['Wie viel kommt bei Reihe B von Figur zu Figur dazu? Wird es mehr oder weniger?', 'Es kommt jedes Mal gleich viel mehr dazu als beim Schritt davor.'],
   }, {
-    teile: ['Bei Figur 6 hat mehr Plättchen: ', '.'],
+    teile: ['Welche Reihe hat bei Figur 6 mehr Plättchen? ', ''],
     luecken: [wahlLuecke(['Reihe A', 'Reihe B', 'Beide gleich viele', 'Das kann man nicht wissen'], mehr)],
     tipp: 'Vergleiche die zwei Zahlen, die du ausgerechnet hast.',
     hinweise: ['Vergleiche die Zahlen bei Figur 6.'],
   }, {
-    teile: ['Reihe B wächst immer schneller. Das heisst: ', '.'],
+    teile: ['Reihe B wächst immer schneller. Was heisst das? ', ''],
     luecken: [wahlLuecke(r.mischen(['Bei B kommt jedes Mal mehr dazu', 'Bei B wird mit mehr Plättchen angefangen', 'Bei B kommt jedes Mal gleich viel dazu', 'Bei B sind die Zahlen kleiner']), 'Bei B kommt jedes Mal mehr dazu')],
     tipp: 'Denke daran, wie viel von Figur zu Figur dazukommt.',
     hinweise: ['Denke an den Abstand von Zahl zu Zahl.', 'Es geht darum, wie viel von Figur zu Figur dazukommt.'],

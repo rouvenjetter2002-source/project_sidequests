@@ -398,7 +398,7 @@ const dropdownIndex = (i: number, j: number) => {
               <input v-else-if="a.luecken[j].art === 'term'" class="st-eingabe rg__zahl st-eingabe--breit" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. 2n+5" :aria-label="`Lücke ${j + 1}: Term`" :value="wertText(i, j)" @input="termEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
               <input v-else class="st-eingabe rg__zahl" :class="{ 'st-eingabe--falsch': wackeln }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Lücke ${j + 1}`" :value="wertText(i, j)" @input="zahlEingabe(j, $event)" @keydown.enter.prevent="pruefen" />
             </template>
-            <b v-else class="st-fest">{{ wertText(i, j) }}</b><template v-if="a.teile[j + 1] !== undefined">{{ vorn(a.teile[j + 1]) }}</template>
+            <b v-else class="st-fest">{{ wertText(i, j) }}</b><span v-if="a.teile[j + 1] !== undefined" class="rg__zeichen">{{ vorn(a.teile[j + 1]) }}</span>
           </span></template>
         </p>
         <div v-if="a.karten && i === aNr && ausgang[i] === 'offen' && !fertig" class="rg__stapel" role="group" aria-label="Karten zum Hineinziehen">
@@ -519,4 +519,6 @@ const dropdownIndex = (i: number, j: number) => {
 @keyframes rg-fig { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .rg__fig { animation: none; } }
 .rg__feldwrap { white-space: nowrap; }
+.rg__feldwrap:has(.ld) { display: block; white-space: normal; }
+.rg__feldwrap:has(.ld) .rg__zeichen { display: none; }
 </style>
