@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, ref } from 'vue'
-import { tafelNachlesen, teileAus, tagText, uhrzeit, type Freigabe } from '../../api'
+import { geteilteTafelnFuerKind, teileAus, tagText, uhrzeit, type Freigabe } from '../../api'
 import HubWhiteboard from '../hub/HubWhiteboard.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppIcon from '../../icons/AppIcon.vue'
@@ -9,6 +9,7 @@ const liste = ref<Freigabe[]>([])
 const offen = ref<Freigabe>()
 const fenster = ref<HTMLDialogElement>()
 const meldung = ref('')
+const ladefehler = ref(false)
 let timer: number | undefined
 let lauf = 0
 
@@ -16,15 +17,16 @@ async function laden(id?: string) {
   const nr = ++lauf
   window.clearTimeout(timer)
   try {
-    const neu = await tafelNachlesen(null)
+    const neu = await geteilteTafelnFuerKind()
     if (nr !== lauf) return
+    ladefehler.value = false
     liste.value = neu
     const aktuell = neu.find(f => f.id === (id ?? offen.value?.id))
     if ((id || offen.value) && !aktuell) {
       schliessen()
       meldung.value = 'Dieses Blatt ist nicht mehr freigegeben.'
     } else if (aktuell && (id || aktuell.zeit !== offen.value?.zeit)) {
-      const [blatt] = await tafelNachlesen(null, aktuell.id)
+      const [blatt] = await geteilteTafelnFuerKind(aktuell.id)
       if (nr !== lauf) return
       if (!blatt?.bild) throw new Error()
       blatt.bild.teile = teileAus(blatt.bild.teile)
@@ -33,12 +35,13 @@ async function laden(id?: string) {
       if (!fenster.value?.open) fenster.value?.showModal()
     }
   } catch {
-    if (nr === lauf && (id || offen.value)) {
+    if (nr !== lauf) return
+    if (id || offen.value) {
       schliessen()
       meldung.value = 'Das Blatt konnte nicht geladen werden.'
-    }
+    } else ladefehler.value = true
   } finally {
-    if (nr === lauf) timer = window.setTimeout(() => laden(), offen.value ? 8000 : 30000)
+    if (nr === lauf) timer = window.setTimeout(() => laden(), 6000)
   }
 }
 function schliessen() {
@@ -50,18 +53,32 @@ function verlassen() {
   schliessen()
   void laden()
 }
-onMounted(() => laden())
-onBeforeUnmount(() => { ++lauf; window.clearTimeout(timer) })
+function beimWechsel() {
+  if (!document.hidden) void laden()
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', beimWechsel)
+  void laden()
+})
+onBeforeUnmount(() => {
+  ++lauf
+  window.clearTimeout(timer)
+  document.removeEventListener('visibilitychange', beimWechsel)
+})
 </script>
 
 <template>
-  <details v-if="liste.length" class="mappe">
+  <details v-if="liste.length" class="mappe" open>
     <summary><AppIcon name="tafel" :size="22" />Whiteboards ({{ liste.length }})<AppIcon name="pfeil-unten" :size="18" /></summary>
     <button v-for="b in liste" :key="b.id" type="button" @click="laden(b.id)">
       <span><strong>{{ b.titel }}</strong><small>{{ b.klasse }} · {{ tagText(b.zeit) }}, {{ uhrzeit(b.zeit) }}</small></span>
       <AppIcon name="winkel-rechts" :size="20" />
     </button>
   </details>
+  <p v-if="ladefehler" role="alert">
+    Whiteboards konnten nicht geladen werden.
+    <AppButton text="Nochmals versuchen" variante="sekundaer" groesse="klein" @click="laden()" />
+  </p>
   <p v-if="meldung" role="status">{{ meldung }}</p>
   <dialog ref="fenster" aria-label="Whiteboard nachlesen" @cancel.prevent="verlassen">
     <HubWhiteboard v-if="offen?.bild" :key="offen.zeit" :klassenname="offen.klasse" :hintergrund="offen.bild.hintergrund"
