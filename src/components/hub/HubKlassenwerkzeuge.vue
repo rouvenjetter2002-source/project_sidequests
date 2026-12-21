@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { anzahlGruppen, gruppenAnpassen, gruppenNamen, gruppeWechseln, neuEinteilen, plaeneLaden, planLoeschen, planSpeichern, type Gruppenplan, type HubKlasse } from '../../api'
 import AppIcon from '../../icons/AppIcon.vue'
 import AppButton from '../ui/AppButton.vue'
+import AppMenue from '../ui/AppMenue.vue'
 import AppInput from '../ui/AppInput.vue'
 import HubZufall from './HubZufall.vue'
 import HubWhiteboardReiter from './HubWhiteboardReiter.vue'
@@ -42,6 +43,14 @@ function waehlen(id: Werkzeug) {
   wechsel('')
   werkzeug.value = id
   dialog.value?.scrollTo(0, 0)
+}
+
+/* Der Knopf zeigt zuerst die Werkzeuge, ein Klick öffnet das Fenster gleich beim richtigen */
+const menuePunkte = werkzeuge.map((w) => ({ id: w.id, text: w.name, icon: w.icon }))
+function direktOeffnen(id: string) {
+  const w = werkzeuge.find((x) => x.id === id)
+  if (w) waehlen(w.id)
+  void oeffnen()
 }
 
 const panel = ref<'anwesenheit' | 'speichern' | 'laden' | ''>('')
@@ -189,7 +198,7 @@ function loeschen(id: string) {
 </script>
 
 <template>
-  <AppButton text="Klassenwerkzeuge" icon="art-gruppen" groesse="klein" @click="oeffnen" />
+  <AppMenue :punkte="menuePunkte" label="Klassenwerkzeuge" knopf-text="Klassenwerkzeuge" knopf-icon="art-gruppen" @waehle="direktOeffnen" />
   <dialog ref="dialog" class="werkzeuge" :class="{ beamer, kompakt: gruppen.length > 8 }" aria-label="Klassenwerkzeuge" @cancel.prevent="schliessen">
     <div class="rahmen">
       <header class="zeile">

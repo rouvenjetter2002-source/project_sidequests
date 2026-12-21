@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import HubKlassenwerkzeuge from '../components/hub/HubKlassenwerkzeuge.vue'
+import HubKlassenWahl from '../components/hub/HubKlassenWahl.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
@@ -29,11 +30,14 @@ watch(
     fehler.value = ''
     klasse.value = null
     try {
-      klasse.value = await hubKlasseLaden(id)
+      const k = await hubKlasseLaden(id)
+      /* Inzwischen eine andere Klasse gewählt: diese Antwort nicht mehr zeigen */
+      if (id === klasseId.value) klasse.value = k
     } catch (e) {
+      if (id !== klasseId.value) return
       fehler.value = e instanceof Error ? e.message : 'Die Klasse konnte nicht geladen werden.'
     } finally {
-      laedt.value = false
+      if (id === klasseId.value) laedt.value = false
     }
   },
   { immediate: true },
@@ -52,11 +56,12 @@ const reiter = computed<Reiter[]>(() => {
   ]
 })
 const aktiverReiter = computed(() => reiter.value.find(r => r.id === route.meta.reiter)?.id ?? 'schueler')
+const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/${aktiverReiter.value}`))
 </script>
 
 <template>
   <section class="klasse">
-    <RouterLink to="/lehrperson" class="zurueck">
+    <RouterLink v-if="!klasse" to="/lehrperson" class="zurueck">
       <AppIcon name="winkel-links" :size="18" />
       Alle Klassen
     </RouterLink>
@@ -75,8 +80,12 @@ const aktiverReiter = computed(() => reiter.value.find(r => r.id === route.meta.
 
     <template v-else>
       <div class="kopf">
+        <RouterLink to="/lehrperson" class="kopf__zurueck" aria-label="Alle Klassen" title="Alle Klassen">
+          <AppIcon name="winkel-links" :size="20" />
+        </RouterLink>
         <div class="kopf__text">
-          <h1>{{ klasse.name }}</h1>
+          <h1 class="nur-vorlesen">{{ klasse.name }}</h1>
+          <HubKlassenWahl :klasse="klasse" :reiter-pfad="reiterPfad" />
           <p class="kopf__info">
             {{ klasse.anzahlSchueler }} Schüler
             <span aria-hidden="true">·</span>
@@ -119,15 +128,36 @@ const aktiverReiter = computed(() => reiter.value.find(r => r.id === route.meta.
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--abstand-3) var(--abstand-4);
-  margin-top: var(--abstand-2);
+  gap: var(--abstand-2);
+}
+
+.kopf__zurueck {
+  display: grid;
+  place-items: center;
+  width: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement);
+  margin-left: calc(-1 * var(--abstand-3));
+  border-radius: var(--radius);
+  color: var(--farbe-text-leise);
+}
+
+.kopf__zurueck:hover {
+  background: var(--farbe-flaeche-hover);
+  color: var(--farbe-text);
+}
+
+.kopf__zurueck:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
 }
 
 .kopf__text {
   display: flex;
-  flex-direction: column;
-  gap: var(--abstand-1);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-1) var(--abstand-3);
   min-width: 0;
+  flex: 1;
 }
 
 .kopf__info {
@@ -157,7 +187,7 @@ h1 {
 }
 
 .reiter {
-  margin: var(--abstand-5) 0 var(--abstand-5);
+  margin: var(--abstand-3) 0 var(--abstand-4);
 }
 
 .leise {
@@ -169,5 +199,25 @@ h1 {
   align-items: flex-start;
   gap: var(--abstand-2);
   color: var(--farbe-fehler);
+}
+
+/* Beide Knöpfe gleich hoch, auf dem Handy nebeneinander */
+.kopf__einladen :deep(.menue__knopf) {
+  min-height: var(--hoehe-bedienelement-klein);
+  height: var(--hoehe-bedienelement-klein);
+  padding: 0 var(--abstand-3);
+  font-size: var(--text-klein);
+}
+
+/* Auf dem Handy öffnet sich die Liste nach rechts, damit sie im Bild bleibt */
+@media (max-width: 640px) {
+  .kopf__einladen {
+    flex-wrap: nowrap;
+  }
+
+  .kopf__einladen :deep(.menue__liste) {
+    right: auto;
+    left: 0;
+  }
 }
 </style>

@@ -151,6 +151,11 @@ watch([themen, wahlGeladen, laedt], () => {
   gewaehlt.value = [...gewaehlt.value, ...(mitArbeit.length > 0 ? mitArbeit : themen.value.slice(0, 1)).map((t) => t.id)]
 })
 
+/* Oben stehen nur die gewählten Themen; «Themen ändern» öffnet die ganze Liste */
+const CHIPS_MAX = 6
+const themenOffen = ref(false)
+const gewaehlteThemen = computed(() => themen.value.filter((t) => gewaehlt.value.includes(t.id)))
+
 const istGewaehlt = (id: string) => gewaehlt.value.includes(id)
 function themaSchalten(id: string) {
   gewaehlt.value = istGewaehlt(id) ? gewaehlt.value.filter((x) => x !== id) : [...gewaehlt.value, id]
@@ -167,12 +172,22 @@ watch(kursId, (_neu, alt) => {
 })
 /* Speichern kurz nach der letzten Änderung (nicht bei jedem Klick einzeln) */
 let merkenUhr = 0
+let ausstehend: (() => void) | null = null
 function merken() {
   clearTimeout(merkenUhr)
   const id = props.klasse.id
-  merkenUhr = window.setTimeout(() => void hubFortschrittWahlSpeichern(id, { fach: kursId.value || null, themen: gewaehlt.value }).catch(() => {}), 600)
+  const wahl = { fach: kursId.value || null, themen: gewaehlt.value }
+  ausstehend = () => {
+    ausstehend = null
+    void hubFortschrittWahlSpeichern(id, wahl).catch(() => {})
+  }
+  merkenUhr = window.setTimeout(ausstehend, 600)
 }
-onBeforeUnmount(() => clearTimeout(merkenUhr))
+/* Wer gleich danach die Klasse oder den Reiter wechselt, verliert seine Wahl nicht */
+onBeforeUnmount(() => {
+  clearTimeout(merkenUhr)
+  ausstehend?.()
+})
 
 /* Beim seitlichen Scrollen bleibt die Solo-Spalte des Themas links neben den Namen stehen,
    bis das nächste Thema sie wegschiebt. Die Verschiebung steht als CSS-Variable auf der Tabelle. */
@@ -279,9 +294,29 @@ function tippWeg() {
     <div class="wahl">
       <div class="wahl__zeile">
         <AppSelect v-model="kursId" label="Fach" :optionen="kursOptionen" class="wahl__fach" />
-        <p class="erklaerung">Wähle ein oder mehrere Themen. Fahre mit der Maus über ein Kästchen für Einzelheiten; ein Klick öffnet die Seite des Schülers.</p>
+        <template v-if="themen.length > 0">
+          <template v-if="!themenOffen">
+            <button
+              v-for="t in gewaehlteThemen.slice(0, CHIPS_MAX)"
+              :key="t.id"
+              type="button"
+              class="chip chip--an"
+              :aria-label="`${t.name} wegnehmen`"
+              :title="`${t.name} wegnehmen`"
+              @click="themaSchalten(t.id)"
+            >
+              {{ t.name }}
+              <AppIcon name="schliessen" :size="14" />
+            </button>
+            <span v-if="gewaehlteThemen.length > CHIPS_MAX" class="leise">+{{ gewaehlteThemen.length - CHIPS_MAX }} weitere</span>
+          </template>
+          <button type="button" class="chip chip--aendern" :aria-expanded="themenOffen" @click="themenOffen = !themenOffen">
+            <AppIcon :name="themenOffen ? 'haken' : 'plus'" :size="16" />
+            {{ themenOffen ? 'Fertig' : 'Themen ändern' }}
+          </button>
+        </template>
       </div>
-      <div v-if="themen.length > 0" class="themen" role="group" aria-label="Themen wählen">
+      <div v-if="themenOffen && themen.length > 0" class="themen" role="group" aria-label="Themen wählen">
         <button
           v-for="t in themen"
           :key="t.id"
@@ -310,7 +345,7 @@ function tippWeg() {
     <AppLeer v-else-if="kurse.length === 0" icon="raute" titel="Noch kein Kurs eingeschaltet" text="Schalte im Reiter «Kurse» einen Kurs für diese Klasse ein. Dann siehst du hier den Fortschritt." />
     <AppLeer v-else-if="kinder.length === 0" icon="personen" titel="Noch keine Schüler" text="Füge im Reiter «Schüler» welche hinzu. Dann siehst du hier, wie weit sie sind." />
     <AppLeer v-else-if="themen.length === 0" icon="raute" titel="Dieses Fach hat noch keine Themen" />
-    <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Kein Thema gewählt" text="Wähle oben ein oder mehrere Themen. Dann erscheint hier der Fortschritt deiner Klasse." />
+    <AppLeer v-else-if="raster.length === 0" icon="raute" titel="Kein Thema gewählt" text="Klicke oben auf «Themen ändern» und wähle ein oder mehrere Themen. Dann erscheint hier der Fortschritt deiner Klasse." />
 
     <template v-else>
       <div ref="rahmenEl" class="rahmen" tabindex="0" aria-label="Raster, seitlich scrollbar" @scroll.passive="soloNachziehen">
@@ -424,7 +459,7 @@ function tippWeg() {
 .fortschritt {
   display: flex;
   flex-direction: column;
-  gap: var(--abstand-4);
+  gap: var(--abstand-3);
 }
 
 .fortschritt p {
@@ -434,30 +469,43 @@ function tippWeg() {
 .wahl {
   display: flex;
   flex-direction: column;
-  gap: var(--abstand-4);
-  padding: var(--abstand-4) var(--abstand-5);
-  border-radius: var(--radius-gross);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
+  gap: var(--abstand-3);
 }
 
 .wahl__zeile {
   display: flex;
-  align-items: flex-end;
-  gap: var(--abstand-5);
+  align-items: center;
+  gap: var(--abstand-2);
   flex-wrap: wrap;
 }
 
+/* «Fach» wird nur vorgelesen: die Auswahl erklärt sich selbst */
 .wahl__fach {
-  min-width: 14rem;
+  min-width: 10rem;
+  margin-right: var(--abstand-2);
 }
 
-.wahl__zeile .erklaerung {
-  padding-bottom: var(--abstand-2);
+.wahl__fach :deep(.feld__label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.wahl__zeile .chip {
+  min-height: var(--hoehe-bedienelement-klein);
+}
+
+.wahl__zeile .chip--aendern {
+  color: var(--farbe-text);
 }
 
 .themen {
+  padding: var(--abstand-4);
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -534,7 +582,6 @@ function tippWeg() {
   color: var(--farbe-text);
 }
 
-.erklaerung,
 .leise {
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);

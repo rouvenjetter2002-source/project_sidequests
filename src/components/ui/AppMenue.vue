@@ -10,16 +10,25 @@ export interface MenuePunkt {
   icon?: IconName
   /** Rot: löscht etwas */
   gefahr?: boolean
+  /** Kleine Angabe rechts, z. B. «3 online» */
+  info?: string
+  /** Das ist gerade offen (mit Haken) */
+  aktiv?: boolean
+  /** Linie darüber */
+  trenner?: boolean
 }
 
-defineProps<{
+withDefaults(defineProps<{
   punkte: MenuePunkt[]
   /** Beschriftung des Knopfs für Vorleseprogramme, z. B. «Weitere Aktionen für Klasse 5b» */
   label: string
-  /** Statt «⋯»: ein Hauptknopf mit Text und Plus */
+  /** Statt «⋯»: ein Hauptknopf mit Text und Zeichen */
   knopfText?: string
-}>()
-const emit = defineEmits<{ waehle: [id: string] }>()
+  knopfIcon?: IconName
+  /** «titel»: sieht aus wie eine Überschrift, die Liste öffnet sich nach rechts */
+  knopfArt?: 'haupt' | 'titel'
+}>(), { knopfText: undefined, knopfIcon: 'plus', knopfArt: 'haupt' })
+const emit = defineEmits<{ waehle: [id: string]; auf: [] }>()
 
 const offen = ref(false)
 const wurzel = ref<HTMLElement | null>(null)
@@ -36,9 +45,10 @@ function taste(e: KeyboardEvent) {
 }
 async function auf() {
   offen.value = true
+  emit('auf')
   document.addEventListener('pointerdown', aussenKlick)
   await nextTick()
-  wurzel.value?.querySelector<HTMLElement>('.menue__punkt')?.focus()
+  ;(wurzel.value?.querySelector<HTMLElement>('[aria-current]') ?? wurzel.value?.querySelector<HTMLElement>('.menue__punkt'))?.focus()
 }
 function zu() {
   offen.value = false
@@ -56,7 +66,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 </script>
 
 <template>
-  <div ref="wurzel" class="menue" @keydown="taste">
+  <div ref="wurzel" class="menue" :class="{ 'menue--offen': offen, 'menue--titel': knopfArt === 'titel' }" @keydown="taste">
     <button
       type="button"
       class="menue__knopf"
@@ -69,17 +79,19 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
       @click.stop="umschalten"
     >
       <template v-if="knopfText">
-        <AppIcon name="plus" :size="18" />
-        {{ knopfText }}
+        <AppIcon v-if="knopfArt === 'haupt'" :name="knopfIcon" :size="18" />
+        <span class="menue__knopftext">{{ knopfText }}</span>
         <AppIcon name="winkel-rechts" :size="16" class="menue__unten" />
       </template>
       <AppIcon v-else name="mehr" :size="20" />
     </button>
     <ul v-show="offen" :id="listeId" class="menue__liste">
-      <li v-for="p in punkte" :key="p.id">
-        <button type="button" class="menue__punkt" :class="{ 'menue__punkt--gefahr': p.gefahr }" @click.stop="waehle(p.id)">
+      <li v-for="p in punkte" :key="p.id" :class="{ menue__trenner: p.trenner }">
+        <button type="button" class="menue__punkt" :class="{ 'menue__punkt--gefahr': p.gefahr, 'menue__punkt--aktiv': p.aktiv }" :aria-current="p.aktiv ? 'true' : undefined" @click.stop="waehle(p.id)">
           <AppIcon v-if="p.icon" :name="p.icon" :size="18" />
-          {{ p.text }}
+          <span class="menue__text">{{ p.text }}</span>
+          <span v-if="p.info" class="menue__info">{{ p.info }}</span>
+          <AppIcon v-if="p.aktiv" name="haken" :size="16" />
         </button>
       </li>
     </ul>
@@ -96,6 +108,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 
 .menue:focus-within {
   z-index: 5;
+}
+
+.menue--offen {
+  z-index: var(--ebene-menue);
 }
 
 .menue__knopf {
@@ -138,7 +154,40 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   white-space: nowrap;
 }
 
+/* Wie eine Überschrift */
+.menue--titel {
+  min-width: 0;
+}
+
+.menue--titel .menue__knopf {
+  max-width: 100%;
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  background: transparent;
+  color: var(--farbe-text);
+  font-size: var(--text-titel);
+  font-weight: var(--gewicht-fett);
+}
+
+.menue--titel .menue__knopf:hover,
+.menue--titel .menue__knopf[aria-expanded='true'] {
+  background: var(--farbe-flaeche-hover);
+}
+
+.menue--titel .menue__knopftext {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menue--titel .menue__liste {
+  right: auto;
+  left: 0;
+  min-width: var(--menue-breite-klassen);
+  max-height: var(--menue-hoehe-klassen);
+  overflow-y: auto;
+}
+
 .menue__unten {
+  flex: none;
   transform: rotate(90deg);
 }
 
@@ -175,6 +224,29 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 
 .menue__punkt:hover {
   background: var(--farbe-flaeche-hover);
+}
+
+.menue__trenner {
+  margin-top: var(--abstand-1);
+  padding-top: var(--abstand-1);
+  border-top: var(--linie-duenn) solid var(--farbe-rand-sanft);
+}
+
+.menue__punkt--aktiv {
+  background: var(--farbe-menue-aktiv);
+  color: var(--farbe-akzent);
+}
+
+.menue__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.menue__info {
+  margin-left: auto;
+  color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
+  white-space: nowrap;
 }
 
 .menue__punkt--gefahr {
