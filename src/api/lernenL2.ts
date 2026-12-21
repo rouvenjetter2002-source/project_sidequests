@@ -567,20 +567,20 @@ function schrittStation(kuerzel: string, titel: string, bauer: (r: Zufall, n: Ni
   return { id: kuerzel, titel, lernziel, regel: mitErsatz(bauen(samen), bauen, samen) }
 }
 /** Eine Station von Schritt 2 (1 bis 5) */
-export function termStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`t${nr}`, TITEL_2[nr - 1], BAUER_2[nr - 1], kind, samen, niveau, 'tv-6-1') }
+export function termStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`t${nr}`, TITEL_2[nr - 1], BAUER_2[nr - 1], kind, samen, niveau, 'tv-6-6') }
 /** Eine Station von Schritt 3 (1 bis 4) */
 export function wachstumStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`w${nr}`, TITEL_3[nr - 1], BAUER_3[nr - 1], kind, samen, niveau, 'tv-1-5') }
 /** Eine Station von Schritt 4 (1 bis 3) */
-export function zusatzStation(nr: 1 | 2 | 3, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`z${nr}`, TITEL_4[nr - 1], BAUER_4[nr - 1], kind, samen, niveau, 'tv-6-1') }
+export function zusatzStation(nr: 1 | 2 | 3, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`z${nr}`, TITEL_4[nr - 1], BAUER_4[nr - 1], kind, samen, niveau, 'tv-6-7') }
 
 export function termSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
-  return { id: 'schritt-2', lernziel: 'tv-6-1', titel: 'Den Term für die Quadrate finden', zusammenfassung: ZUSAMMEN_2, stationen: ([1, 2, 3, 4, 5] as const).map((n) => termStation(n, kind, seeds[`t${n}`] ?? 1, niveau)) }
+  return { id: 'schritt-2', lernziel: 'tv-6-6', titel: 'Den Term für die Quadrate finden', zusammenfassung: ZUSAMMEN_2, stationen: ([1, 2, 3, 4, 5] as const).map((n) => termStation(n, kind, seeds[`t${n}`] ?? 1, niveau)) }
 }
 export function wachstumSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
   return { id: 'schritt-3', lernziel: 'tv-1-5', titel: 'Lineares und quadratisches Wachstum unterscheiden', zusammenfassung: ZUSAMMEN_3, stationen: ([1, 2, 3, 4] as const).map((n) => wachstumStation(n, kind, seeds[`w${n}`] ?? 1, niveau)) }
 }
 export function zusatzSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
-  return { id: 'schritt-4', lernziel: 'tv-6-1', titel: 'Quadrate mit Zusatzreihen beschreiben', zusammenfassung: ZUSAMMEN_4, stationen: ([1, 2, 3] as const).map((n) => zusatzStation(n, kind, seeds[`z${n}`] ?? 1, niveau)) }
+  return { id: 'schritt-4', lernziel: 'tv-6-7', titel: 'Quadrate mit Zusatzreihen beschreiben', zusammenfassung: ZUSAMMEN_4, stationen: ([1, 2, 3] as const).map((n) => zusatzStation(n, kind, seeds[`z${n}`] ?? 1, niveau)) }
 }
 
 /** Alle Schritte der Lektion 2: leicht 3 Schritte, mittel und schwer 4 */
@@ -666,19 +666,19 @@ export function kontrolleL2(niveau: Niveau, kind: string, samen = 1, platz?: num
   if (leicht) {
     return [
       { id: 'k1', station: 'q1', lernziel: 'tv-6-1', titel: 'Plättchen und Rand', teile: [mitBild(plaett), mitBild(rand)] },
-      { id: 'k2', station: 't3', lernziel: 'tv-6-1', titel: 'Der Term', teile: [mitBild(termWahl), mitBild(einsetzen)] },
+      { id: 'k2', station: 't3', lernziel: 'tv-6-6', titel: 'Der Term', teile: [mitBild(termWahl), mitBild(einsetzen)] },
       { id: 'k3', station: 'w1', lernziel: 'tv-1-5', titel: 'Linear oder quadratisch', teile: [quadWahl, linWahl] },
     ]
   }
   return [
     { id: 'k1', station: 'q1', lernziel: 'tv-6-1', titel: 'Wie viele Plättchen?', teile: [mitBild(plaett), mitBild(zuwachs)] },
     { id: 'k2', station: 'q2', lernziel: 'tv-6-1', titel: 'Der neue Rand', teile: [mitBild(rand), mitBild(ecke)] },
-    { id: 'k3', station: 't3', lernziel: 'tv-6-1', titel: 'Den Term schreiben', teile: [mitBild(termTipp), mitBild(einsetzen)] },
-    { id: 'k4', station: 't5', lernziel: 'tv-6-1', titel: 'Rückwärts denken', teile: [mitBild(rueck), mitBild(doppelt)] },
+    { id: 'k3', station: 't3', lernziel: 'tv-6-6', titel: 'Den Term schreiben', teile: [mitBild(termTipp), mitBild(einsetzen)] },
+    { id: 'k4', station: 't5', lernziel: 'tv-6-6', titel: 'Rückwärts denken', teile: [mitBild(rueck), mitBild(doppelt)] },
     { id: 'k5', station: 'w1', lernziel: 'tv-1-5', titel: 'Linear oder quadratisch', teile: [quadWahl, linWahl] },
     { id: 'k6', station: 'w4', lernziel: 'tv-1-5', titel: 'Wer liegt vorne?', teile: [ab, vorsprung] },
-    { id: 'k7', station: 'z2', lernziel: 'tv-6-1', titel: 'Quadrate mit Zusatzreihen', teile: [mitBild(termZ, z), mitBild(gesamtZ, z)] },
-    { id: 'k8', station: 'z3', lernziel: 'tv-6-1', titel: 'Weit entfernte Figuren', teile: [mitBild(fernZ, z), mitBild(rueckZ, z)] },
+    { id: 'k7', station: 'z2', lernziel: 'tv-6-7', titel: 'Quadrate mit Zusatzreihen', teile: [mitBild(termZ, z), mitBild(gesamtZ, z)] },
+    { id: 'k8', station: 'z3', lernziel: 'tv-6-7', titel: 'Weit entfernte Figuren', teile: [mitBild(fernZ, z), mitBild(rueckZ, z)] },
   ]
 }
 

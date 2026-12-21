@@ -15,7 +15,9 @@ export const ICH_KANN: Record<string, string> = {
   'tv-2-4': 'Ich kann Zahlen in einen Term einsetzen.',
   'tv-1-3': 'Ich kann eine Tabelle zu einer Reihe ausfüllen und Fehler darin finden.',
   'tv-1-5': 'Ich erkenne, ob eine Reihe linear oder quadratisch wächst.',
-  'tv-6-1': 'Ich kann Quadrate aus Plättchen weiterführen und mit dem Term n² beschreiben.',
+  'tv-6-1': 'Ich kann Quadrate aus Plättchen weiterbauen und zählen.',
+  'tv-6-6': 'Ich kann den Term n² für die Quadrate finden und einsetzen.',
+  'tv-6-7': 'Ich kann Quadrate mit Zusatzreihen mit einem Term beschreiben.',
 }
 
 export type KontrollNiveau = 'leicht' | 'mittel' | 'schwer'

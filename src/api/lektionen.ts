@@ -22,8 +22,8 @@ const lektion = (id: string, name: string, beschreibung: string, ziele: Record<N
   niveaus: { leicht: niveau(ziele.leicht), mittel: niveau(ziele.mittel), schwer: niveau(ziele.schwer) },
 })
 
-const [weiter, term, x, gleichmaessig, quadratisch, strecken, summen, klammern, rechteck, teilbarkeit] = [
-  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-1-5', 'tv-6-1',
+const [weiter, term, x, gleichmaessig, quadratisch, quadratTerm, zusatzreihen, strecken, summen, klammern, rechteck, teilbarkeit] = [
+  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-1-5', 'tv-6-1', 'tv-6-6', 'tv-6-7',
   'tv-4-3', 'tv-4-2', 'tv-5-1', 'tv-5-2', 'tv-7-1',
 ]
 
@@ -34,9 +34,9 @@ export const LEKTIONEN: Lektion[] = [
     schwer: [weiter, term, x],
   }),
   lektion('m6-2-wachsende-muster', 'Quadratische Muster', 'Du baust Quadrate aus Plättchen weiter, findest den Term dazu und unterscheidest lineares und quadratisches Wachstum.', {
-    leicht: [quadratisch, gleichmaessig],
-    mittel: [quadratisch, gleichmaessig],
-    schwer: [quadratisch, gleichmaessig],
+    leicht: [quadratisch, quadratTerm, gleichmaessig],
+    mittel: [quadratisch, quadratTerm, gleichmaessig, zusatzreihen],
+    schwer: [quadratisch, quadratTerm, gleichmaessig, zusatzreihen],
   }),
   lektion('m6-3-summen-klammern', 'Terme umformen', 'Du beschreibst Strecken mit Buchstaben, fasst Terme zusammen und löst Klammern auf.', {
     leicht: [strecken, summen],

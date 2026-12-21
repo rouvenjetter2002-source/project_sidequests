@@ -159,8 +159,15 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
       else expect(t.quadrate!.zusatz, t.frage).toBeUndefined()
     }
   })
-  it('Lernkontrolle: Auswertung hat nur zwei Lernziele (tv-6-1, tv-1-5)', () => {
-    for (const niveau of NIVEAUS) expect([...new Set(kontrolleL2(niveau, 'test').map((a) => a.lernziel))].sort()).toEqual(['tv-1-5', 'tv-6-1'])
+  it('Lernkontrolle: je Schritt ein eigenes Lernziel (leicht 3, mittel und schwer 4)', () => {
+    for (const niveau of NIVEAUS) {
+      const kontrolle = [...new Set(kontrolleL2(niveau, 'test').map((a) => a.lernziel))]
+      const schritte = lektion2Niveau(niveau, 'test').map((s) => s.lernziel)
+      expect(kontrolle, niveau).toEqual(schritte)
+      expect(new Set(schritte).size, niveau).toBe(schritte.length)
+      expect(schritte, niveau).toHaveLength(niveau === 'leicht' ? 3 : 4)
+      for (const s of lektion2Niveau(niveau, 'test')) for (const st of s.stationen) expect(st.lernziel, st.id).toBe(s.lernziel)
+    }
   })
 })
 

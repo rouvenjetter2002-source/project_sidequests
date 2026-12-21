@@ -335,7 +335,10 @@ const auswOffen = (lernziel: string) => !sitzt(lernziel) !== auswUmgeschaltet.va
 const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmgeschaltet.value.includes(lernziel) ? auswUmgeschaltet.value.filter((x) => x !== lernziel) : [...auswUmgeschaltet.value, lernziel] }
 /* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
 /** Alle verschiedenen Lernziele dieser Lektion (für «Alle gemischt») */
-const alleZiele = computed(() => zielSchritte.value.map((s) => s.lernziel))
+/** Zu manchen Lernzielen gibt es noch keine Übungsaufgaben: Sie fehlen bei Vertiefen */
+const hatAufgaben = (lz: string) => (LERNZIELE.find((z) => z.id === lz)?.vorlagen.length ?? 0) > 0
+const vertiefenSchritte = computed(() => zielSchritte.value.filter((s) => hatAufgaben(s.lernziel)))
+const alleZiele = computed(() => vertiefenSchritte.value.map((s) => s.lernziel))
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
 /** Öffnet die Aufgabenseite mit dem Vertiefen-Modus; «Beenden» führt hierher zurück */
 function vertiefenStarten(lz: string) {
@@ -498,7 +501,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <svg class="vert__los" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
             </button>
           </li>
-          <li v-for="s in zielSchritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
+          <li v-for="s in vertiefenSchritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
             <button type="button" class="ausw__kopf" @click="vertiefenStarten(s.lernziel)">
               <StatusSymbol :art="sitzt(s.lernziel) ? 'ok' : 'noch'" />
               <span class="ausw__text">
@@ -546,7 +549,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
                     </div>
                   </li>
                 </ul>
-                <button v-if="!sitzt(s.lernziel)" type="button" class="lek__weiter ausw__ueben" @click="vertiefenStarten(s.lernziel)">Das nochmal üben</button>
+                <button v-if="!sitzt(s.lernziel) && hatAufgaben(s.lernziel)" type="button" class="lek__weiter ausw__ueben" @click="vertiefenStarten(s.lernziel)">Das nochmal üben</button>
               </div>
             </div>
           </li>
