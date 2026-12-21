@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /*
   Whiteboard: unendliche Zeichenfläche mit Werkzeugleiste.
-  Finger verschieben (zwei Finger zoomen), Eingabestift und Maus zeichnen.
-  Werkzeuge: Hand, Stift, Textmarker, Text, Radierer, Lineal. Die Werkzeugleiste schwebt unten über dem Blatt.
+  Finger verschieben und setzen Figuren. Zwei Finger zoomen. Eingabestift und Maus zeichnen.
+  Werkzeuge: Auswahl, Hand, Stift, Textmarker, Text, Radierer, Geometrie, Lineal. Die Werkzeugleiste schwebt unten über dem Blatt.
 */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import HubTafelFiguren from './HubTafelFiguren.vue'
+import { useTafelFiguren, type TafelWerkzeug } from './useTafelFiguren'
 import AppButton from '../ui/AppButton.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import type { IconName } from '../../icons/icons'
@@ -17,6 +19,9 @@ import {
   TAFEL_FARBEN,
   TAFEL_HINTERGRUENDE,
   TAFEL_HOEHE,
+  TAFEL_FORMEN,
+  TAFEL_KARO,
+  TAFEL_KOORD,
   TEILE_MAX,
   TEXT_GROESSE,
   TEXT_MAX,
@@ -58,12 +63,12 @@ const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
   required: true,
 })
 
-type Werkzeug = 'hand' | 'stift' | 'marker' | 'text' | 'radierer'
-const werkzeug = ref<Werkzeug>('stift')
+const werkzeug = ref<TafelWerkzeug>('stift')
 const dicke = ref<TafelDicke>(2)
 const verlauf = ref<Verlauf>(leererVerlauf())
 
-const WERKZEUGE: { id: Werkzeug; text: string; icon: IconName }[] = [
+const WERKZEUGE: { id: TafelWerkzeug; text: string; icon: IconName }[] = [
+  { id: 'auswahl', text: 'Figur auswählen und verschieben', icon: 'auswahl' },
   { id: 'hand', text: 'Verschieben (oder mit Rechtsklick ziehen)', icon: 'hand' },
   { id: 'stift', text: 'Stift', icon: 'stift' },
   { id: 'marker', text: 'Textmarker', icon: 'textmarker' },
@@ -85,6 +90,7 @@ const farbenOffen = ref(false)
 function menuesSchliessen(e: Event) {
   const ziel = e.target
   if (!(ziel instanceof Element)) return
+  if (!ziel.closest('.geowahl')) geo.offen = false
   if (!ziel.closest('.farbwahl')) farbenOffen.value = false
   if (!ziel.closest('.frage')) loeschenFragen.value = false
 }
@@ -93,7 +99,8 @@ function farbeWaehlen(f: TafelFarbe) {
   farbenOffen.value = false
   if (werkzeug.value === 'hand' || werkzeug.value === 'radierer') werkzeug.value = 'stift'
 }
-function werkzeugWaehlen(w: Werkzeug) {
+function werkzeugWaehlen(w: TafelWerkzeug) {
+  geo.zuruecksetzen()
   werkzeug.value = w
   farbenOffen.value = false
   textFertig()
@@ -106,6 +113,9 @@ const kamera = ref<Kamera>(startKamera())
 const sicht = computed(() => ausschnitt(kamera.value, groesse.value.w, groesse.value.h))
 const viewBox = computed(() => `${sicht.value.x} ${sicht.value.y} ${sicht.value.w} ${sicht.value.h}`)
 const zoomProzent = computed(() => `${Math.round(kamera.value.zoom * 100)} %`)
+
+const geo = reactive(useTafelFiguren(teile, werkzeug, hintergrund, farbe, dicke, sicht, aendern))
+watch(hintergrund, () => geo.zuruecksetzen())
 
 let beobachter: ResizeObserver | null = null
 onMounted(() => {
@@ -148,6 +158,12 @@ function aendern(neu: TafelTeil[]) {
   teile.value = neu
 }
 function zurueck() {
+  if (geste) return
+  if (geo.gesetzt.length) {
+    geo.punktZurueck()
+    return
+  }
+  geo.zuruecksetzen()
   textFertig()
   const r = rueckgaengig(verlauf.value, teile.value)
   if (!r) return
@@ -155,6 +171,8 @@ function zurueck() {
   teile.value = r.teile
 }
 function vor() {
+  if (geste || geo.gesetzt.length) return
+  geo.zuruecksetzen()
   textFertig()
   const r = wiederholen(verlauf.value, teile.value)
   if (!r) return
@@ -163,6 +181,7 @@ function vor() {
 }
 const loeschenFragen = ref(false)
 function allesLoeschen() {
+  geo.zuruecksetzen()
   loeschenFragen.value = false
   if (teile.value.length) aendern([])
 }
@@ -223,6 +242,7 @@ const linealSkala = computed(() => {
 
 /* ---------- Zeiger: Zeichnen, Radieren, Verschieben, Lineal ---------- */
 type Geste =
+  | { art: 'figur'; id: number; x: number; y: number; ziehen: ((x: number, y: number) => void) | null; radius: number }
   | { art: 'zeichnen' }
   | { art: 'gerade'; kante: 'oben' | 'unten'; start: [number, number] }
   | { art: 'radieren' }
@@ -290,7 +310,7 @@ function fingerBewegen() {
 }
 
 function unten(e: PointerEvent) {
-  if (loeschenFragen.value || (e.target as HTMLElement).closest('.textfeld')) return
+  if (geo.offen || loeschenFragen.value || (e.target as HTMLElement).closest('.textfeld')) return
   farbenOffen.value = false
   const [px, py] = bildPunkt(e)
   const aufLineal = !!lineal.value && aufLinealFlaeche(lineal.value, px, py)
@@ -298,6 +318,28 @@ function unten(e: PointerEvent) {
   /* Rechte oder mittlere Maustaste: verschieben wie mit der Hand */
   const schiebeTaste = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)
   if (e.pointerType === 'mouse' && e.button !== 0 && !schiebeTaste) return
+
+  // Ein Finger setzt oder bewegt Punkte. Zwei Finger bleiben für den Zoom frei.
+  if (istFinger && geste?.art === 'figur' && finger.has(geste.id)) {
+    geo.verschoben = null
+    geste = { art: 'schieben' }
+  }
+  if (geo.aktiv && !geste && !schiebeTaste && !aufLineal) {
+    const [x, y] = weltGerundet(px, py)
+    const radius = (istFinger ? 18 : 10) / sicht.value.s
+    const ziehen = werkzeug.value === 'auswahl' ? geo.waehlen(x, y, radius) : null
+    e.preventDefault()
+    fangen(e)
+    if (ziehen || werkzeug.value === 'figur') {
+      geste = { art: 'figur', id: e.pointerId, x: px, y: py, ziehen, radius }
+      if (istFinger) finger.set(e.pointerId, [px, py])
+      return
+    }
+    geste = { art: 'schieben' }
+    finger.set(e.pointerId, [px, py])
+    fingerStartMerken()
+    return
+  }
 
   /* Finger, Hand-Werkzeug, mittlere Maustaste oder Lineal: verschieben (bzw. Lineal bewegen) */
   if (istFinger || schiebeTaste || werkzeug.value === 'hand' || aufLineal) {
@@ -359,6 +401,16 @@ function unten(e: PointerEvent) {
 
 function bewegt(e: PointerEvent) {
   const [px, py] = bildPunkt(e)
+  if (geste?.art === 'figur') {
+    if (geste.id !== e.pointerId) return
+    if (finger.has(e.pointerId)) finger.set(e.pointerId, [px, py])
+    const [x, y] = weltGerundet(px, py)
+    if (geste.ziehen) {
+      if (Math.hypot(px - geste.x, py - geste.y) > 3 || geo.verschoben) geste.ziehen(x, y)
+    } else geo.vorschauBei(x, y)
+    return
+  }
+  if (!geste && werkzeug.value === 'figur') geo.vorschauBei(...weltGerundet(px, py))
   if (finger.has(e.pointerId)) {
     finger.set(e.pointerId, [px, py])
     if (geste?.art === 'tippen' && Math.hypot(px - geste.x, py - geste.y) > 10) geste = { art: 'schieben' }
@@ -395,6 +447,22 @@ function radieren(x: number, y: number) {
 }
 
 function oben(e: PointerEvent) {
+  if (geste?.art === 'figur') {
+    if (geste.id !== e.pointerId) return
+    const aktion = geste
+    finger.delete(e.pointerId)
+    geste = null
+    if (e.type === 'pointerup') {
+      const [px, py] = bildPunkt(e)
+      const [x, y] = weltGerundet(px, py)
+      if (aktion.ziehen) {
+        if (Math.hypot(px - aktion.x, py - aktion.y) > 3) aktion.ziehen(x, y)
+        geo.ablegen()
+      } else geo.setzen(x, y, aktion.radius)
+    } else geo.verschoben = null
+    geo.maus = null
+    return
+  }
   if (finger.has(e.pointerId)) {
     finger.delete(e.pointerId)
     if (geste?.art === 'tippen' && e.type === 'pointerup') {
@@ -494,7 +562,20 @@ function taste(e: KeyboardEvent) {
   if (textEingabe.value || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
   if (!wurzel.value?.getClientRects().length) return
   const mod = e.ctrlKey || e.metaKey
-  if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+  if (e.key === 'Escape' && geo.offen) {
+    e.preventDefault()
+    geo.offen = false
+  } else if (e.key === 'Escape' && !farbenOffen.value && !loeschenFragen.value && (werkzeug.value === 'figur' || geo.gewaehlt)) {
+    e.preventDefault()
+    if (geste?.art === 'figur') {
+      finger.delete(geste.id)
+      geste = null
+    }
+    geo.abbrechen()
+  } else if (e.key === 'Delete' && geo.gewaehlt && !geste) {
+    e.preventDefault()
+    geo.loeschen()
+  } else if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
     e.preventDefault()
     zurueck()
   } else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
@@ -538,8 +619,8 @@ onMounted(() => document.addEventListener('fullscreenchange', vollbildGeaendert)
 onBeforeUnmount(() => document.removeEventListener('fullscreenchange', vollbildGeaendert))
 
 /* ---------- Hintergründe (laufen beim Verschieben immer weiter) ---------- */
-const KARO = 40
-const KOORD = 50
+const KARO = TAFEL_KARO
+const KOORD = TAFEL_KOORD
 const MITTE_X = TAFEL_BREITE / 2
 const MITTE_Y = TAFEL_HOEHE / 2
 const STRAHL_START = 100
@@ -600,7 +681,7 @@ const strahl = computed(() => {
 })
 
 const marker = computed(() => teile.value.filter((t): t is TafelStrich => t.art === 'strich' && !!t.marker))
-const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t.marker)))
+const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art === 'strich' && !t.marker)))
 </script>
 
 <template>
@@ -644,6 +725,16 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
         </button>
       </div>
 
+      <div v-if="geo.hinweis" class="geohinweis">
+        <span role="status">{{ geo.hinweis }}</span>
+        <button v-if="geo.gewaehlt" type="button" title="Figur löschen" aria-label="Figur löschen" @click="geo.loeschen">
+          <AppIcon name="papierkorb" :size="18" />
+        </button>
+        <button type="button" :aria-label="geo.gewaehlt ? 'Auswahl aufheben' : 'Zeichnen abbrechen'" @click="geo.abbrechen">
+          <AppIcon name="schliessen" :size="18" />
+        </button>
+      </div>
+
       <div class="leiste" role="group" aria-label="Werkzeuge">
         <div class="gruppe">
           <button
@@ -659,6 +750,25 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
           >
             <AppIcon :name="w.icon" :size="22" />
           </button>
+        </div>
+        <div class="gruppe">
+          <div class="geowahl">
+            <button
+              type="button" class="werkknopf geoknopf" aria-label="Geometrie" title="Geometrie"
+              :aria-expanded="geo.offen" :class="{ 'werkknopf--an': werkzeug === 'figur' || geo.offen }"
+              @click="geo.offen = !geo.offen"
+            >
+              <AppIcon :name="werkzeug === 'figur' ? geo.form : 'dreieck'" :size="22" />
+            </button>
+            <div v-if="geo.offen" class="formen" role="group" aria-label="Figur wählen" @keydown.esc.prevent.stop="geo.offen = false">
+              <button v-for="(titel, art) in TAFEL_FORMEN" :key="art" type="button"
+                :aria-pressed="werkzeug === 'figur' && geo.form === art"
+                @click="textFertig(); geo.beginnen(art)">
+                <AppIcon :name="art" :size="20" />{{ titel }}
+              </button>
+              <label v-if="geo.raster"><input v-model="geo.einrasten" type="checkbox" />Am Raster einrasten</label>
+            </div>
+          </div>
           <button
             type="button"
             class="werkknopf"
@@ -670,9 +780,6 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
           >
             <AppIcon name="lineal" :size="22" />
           </button>
-        </div>
-
-        <div class="gruppe">
           <div class="farbwahl">
             <button
               type="button"
@@ -718,10 +825,10 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
             </div>
           </div>
           <span class="trenner"></span>
-          <button type="button" class="werkknopf" title="Rückgängig (Ctrl+Z)" aria-label="Rückgängig" :disabled="!verlauf.zurueck.length" @click="zurueck">
+          <button type="button" class="werkknopf" title="Rückgängig (Ctrl+Z)" aria-label="Rückgängig" :disabled="!verlauf.zurueck.length && !geo.gesetzt.length" @click="zurueck">
             <AppIcon name="rueckgaengig" :size="22" />
           </button>
-          <button type="button" class="werkknopf" title="Wiederholen (Ctrl+Y)" aria-label="Wiederholen" :disabled="!verlauf.vor.length" @click="vor">
+          <button type="button" class="werkknopf" title="Wiederholen (Ctrl+Y)" aria-label="Wiederholen" :disabled="!verlauf.vor.length || !!geo.gesetzt.length" @click="vor">
             <AppIcon name="wiederholen" :size="22" />
           </button>
           <button type="button" class="werkknopf" title="Alles löschen" aria-label="Alles löschen" :disabled="!teile.length" @click="loeschenFragen = true">
@@ -745,7 +852,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
         @pointermove="bewegt"
         @pointerup="oben"
         @pointercancel="oben"
-        @pointerleave="radiererPos = null"
+        @pointerleave="radiererPos = null; geo.maus = null"
         @wheel="rad"
         @contextmenu.prevent
       >
@@ -829,6 +936,8 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
             }"
           />
 
+          <HubTafelFiguren :figuren="geo.figuren" :entwurf="geo.entwurf" :auswahl="geo.auswahl" :sicht="sicht" />
+
           <!-- Stift und Text -->
           <g>
             <template v-for="t in tinte" :key="t.id">
@@ -842,7 +951,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
                 }"
               />
               <text
-                v-else
+                v-else-if="t.art === 'text'"
                 :x="t.x"
                 :y="t.y"
                 class="text"
@@ -956,7 +1065,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   grid-template-rows: 1fr auto;
 }
 
-.leiste, .farben, .frage {
+.leiste, .farben, .formen, .frage {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -1025,6 +1134,81 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   gap: var(--abstand-2);
   width: auto;
   padding: 0 var(--abstand-2);
+}
+
+.geoknopf { position: relative; }
+.geoknopf::after {
+  content: '';
+  position: absolute;
+  bottom: var(--abstand-1);
+  right: var(--abstand-1);
+  border: var(--abstand-1) solid transparent;
+  border-width: 0 0 var(--abstand-1) var(--abstand-1);
+  border-bottom-color: currentColor;
+}
+
+.formen {
+  bottom: calc(100% + var(--abstand-2));
+  padding: var(--abstand-2);
+  display: grid;
+  width: max-content;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--abstand-1);
+}
+
+.formen button, .formen label, .geohinweis button {
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-2);
+  min-height: var(--tafel-knopf);
+  padding: 0 var(--abstand-2);
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-klein);
+  cursor: pointer;
+}
+
+.formen label {
+  grid-column: 1 / -1;
+  border-top: var(--linie-duenn) solid var(--farbe-rand);
+  font-size: var(--text-klein);
+}
+.formen input { accent-color: var(--farbe-akzent); }
+.formen button:hover, .formen button[aria-pressed=true] {
+  background: var(--farbe-akzent-sanft);
+  color: var(--farbe-akzent);
+}
+
+.geohinweis {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  top: var(--abstand-4);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  min-height: var(--tafel-knopf);
+  width: max-content;
+  max-width: 96%;
+  padding: 0 var(--abstand-1) 0 var(--abstand-3);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  color: var(--tafel-achse);
+  background: var(--tafel-flaeche);
+  border: var(--linie-duenn) solid var(--tafel-linie);
+  border-radius: var(--radius);
+  box-shadow: var(--tafel-bedienung-schatten);
+}
+.geohinweis button:hover { background: var(--tafel-linie); }
+.geohinweis button { pointer-events: auto; }
+@container (max-width: 880px) {
+  .geohinweis { top: calc(var(--tafel-knopf) + var(--abstand-5)); }
+}
+@container (min-width: 881px) {
+  .geohinweis { max-width: 44%; }
 }
 
 .farben {
@@ -1169,7 +1353,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
 }
 
 /* Auf schmalen Geräten liegen die Werkzeuge in zwei Reihen unter dem Blatt. */
-@container (max-width: 580px) {
+@container (max-width: 680px) {
   .leiste {
     position: relative;
     grid-row: 2;
@@ -1179,6 +1363,10 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
     gap: var(--abstand-1);
     --tafel-knopf: var(--hoehe-bedienelement-klein);
   }
+  .formen { font-size: var(--text-klein); }
+  .gruppe { gap: 0; }
+  .trenner { display: none; }
+  .geohinweis { top: calc(var(--tafel-knopf) + var(--abstand-4)); --tafel-knopf: var(--hoehe-bedienelement-klein); }
   .gruppe + .gruppe { padding-left: 0; border-left: none; }
   .blatt {
     margin-top: calc(var(--hoehe-bedienelement-klein) + var(--abstand-3));
@@ -1233,6 +1421,9 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   pointer-events: none;
 }
 
+.blatt--auswahl { cursor: grab; }
+.blatt--auswahl:active { cursor: grabbing; }
+.blatt--figur,
 .blatt--stift,
 .blatt--marker {
   cursor: crosshair;
