@@ -25,6 +25,7 @@ import { grundUmformen } from './grundUmformen'
 import { grundRueckwaerts } from './grundRueckwaerts'
 import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
 import { grundStufe1, GRUND1_VORLAGEN } from './grundStufe1'
+import { grundStufe3, GRUND3_VORLAGEN } from './grundStufe3'
 import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
@@ -33,6 +34,7 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ...GRUND3_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe3(v)]),
   ...GRUND2_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe2(v)]),
   ...GRUND1_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe1(v)]),
   ...grundStrategieVorlagen.map((v): [string, Aufgabe[]] => [v, grundStrategien(v)]),

@@ -991,8 +991,19 @@ export interface Aufgabe {
   ohneLevel?: boolean
 }
 
-/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts und grundStufe2.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2
+/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe3.ts. */
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3
+export type GrundSpiel3 =
+  /** a · b als Rechteck. «schnitt»: selbst schneiden, «vier»: vier Stücke ausrechnen, «rueck»: Seiten aus den Stücken finden */
+  | { art: 'feld'; form: 'schnitt' | 'vier' | 'rueck'; a: number; b: number }
+  /** Ziffernkarten auf □□ · faktor («gleich»), □□ · □ («gross», «klein») oder □□ · □□ («nahe») legen */
+  | { art: 'ziffern'; karten: number[]; faktor: number; ziel: 'gleich' | 'gross' | 'klein' | 'nahe'; wert: number }
+  /** Teilen mit Rest in einer Geschichte (Nummer in GESCHICHTEN, grundStufe3.ts) */
+  | { art: 'rest'; geschichte: number; menge: number; pro: number }
+  /** Zahlentafel mit 20 Zahlen ab «ab». Regeln: Teiler und Rest */
+  | { art: 'tafel'; ab: number; regeln: [number, number][] }
+  /** a : b vereinfachen. «luecke»: eine Zahl von «neu» ist gegeben, «einstellig» und «rund» (10, 100, 1000): Ziel der zweiten Zahl */
+  | { art: 'etappen'; a: number; b: number; ziel: 'luecke' | 'einstellig' | 'rund'; gegeben?: 0 | 1; neu?: number[] }
 /** Eine Rechnung auf einer Karte. «ergebnis» kann absichtlich falsch sein. */
 export interface Rechenkarte { op: '+' | '−'; zahlen: number[]; ergebnis?: number }
 export type GrundSpiel2 =

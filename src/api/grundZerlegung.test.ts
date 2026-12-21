@@ -1,5 +1,5 @@
+/* Die alten Aufgaben von Level 3: nicht mehr im Spiel, bleiben als Reserve im Code. */
 import { describe, expect, it } from 'vitest'
-import { dummyApi } from './dummy'
 import { grundMalZerlegen, grundTeilenZerlegen, zerlegungsAuswahl, zerlegungsRechnung } from './grundZerlegung'
 import { lernzielVon } from './lernziele'
 import { rechnungStimmt } from './termEingabe'
@@ -9,8 +9,8 @@ describe('Grundoperationen Level 3', () => {
   const vorlagen = ['grund-mal-zerlegen', 'grund-teilen-zerlegen']
   const aufgaben = [...grundMalZerlegen(), ...grundTeilenZerlegen()]
 
-  it('zeigt 480 Aufgaben mit je 80 pro Vorlage und Schwierigkeit auf der Prüfseite', async () => {
-    const pool = (await Promise.all(vorlagen.map(v => dummyApi.getAufgabenZurPruefung(v)))).flat()
+  it('zeigt 480 Aufgaben mit je 80 pro Vorlage und Schwierigkeit', () => {
+    const pool = aufgaben
     expect(pool).toHaveLength(480)
     expect(new Set(pool.map(a => a.id)).size).toBe(480)
     expect(new Set(pool.map(a => a.frage)).size).toBe(480)
@@ -71,15 +71,5 @@ describe('Grundoperationen Level 3', () => {
     const malRechnen = (s: string) => rechnungStimmt(s, '30 · 7 + 8 · 7', mal)
     for (const s of ['8*7 + 7*30', '30x7+7×8']) expect(malRechnen(s)).toBe(true)
     for (const s of ['266', '20*7+18*7', '30*7+8', '30*8+8*7']) expect(malRechnen(s)).toBe(false)
-  })
-
-  it('mischt Malrechnen und Teilen und prüft mindestens vier schwere Aufgaben', async () => {
-    const r = await dummyApi.startRunde('1', 'mathe', 'm1', undefined, 3)
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(r?.aufgaben.filter(a => a.rechenart === 'mal')).toHaveLength(5)
-    expect(r?.aufgaben.filter(a => a.rechenart === 'geteilt')).toHaveLength(5)
-    expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
-    expect(r?.aufgaben.every(a => a.stufe === 3)).toBe(true)
-    expect(r?.nurUebung).toBe(false)
   })
 })
