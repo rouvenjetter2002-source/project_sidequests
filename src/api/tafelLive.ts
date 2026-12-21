@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { teileAus, type TafelHintergrund, type TafelTeil } from './whiteboard'
+import { startKamera, zoomKlemmen, teileAus, type Kamera, type TafelHintergrund, type TafelTeil } from './whiteboard'
 
 export interface TafelBild {
   teile: TafelTeil[]
@@ -33,4 +33,30 @@ export async function tafelZeichnen(id: string, punkte: number[]): Promise<strin
   const { data, error } = await supabase().rpc('tafel_zeichnen', { p_id: id, p_punkte: punkte })
   if (error) throw error
   return data
+}
+
+export interface Freigabe {
+  id: string
+  titel: string
+  klasse: string
+  zeit: string
+  bild: { kamera: Kamera; teile: TafelTeil[]; hintergrund: TafelHintergrund } | null
+}
+
+export async function tafelNachlesen(klasse: string | null, blatt: string | null = null): Promise<Freigabe[]> {
+  const { data, error } = await supabase().rpc('tafel_nachlesen', { p_klasse: klasse, p_blatt: blatt })
+  if (error) throw error
+  const liste: Freigabe[] = data
+  for (const f of liste) {
+    if (!f.bild) continue
+    const k = f.bild.kamera
+    f.bild.kamera = k && [k.x, k.y, k.zoom].every(Number.isFinite)
+      ? { x: k.x, y: k.y, zoom: zoomKlemmen(k.zoom) } : startKamera()
+  }
+  return liste
+}
+
+export async function tafelFreigeben(blatt: string, kamera: Kamera | null) {
+  const { error } = await supabase().rpc('tafel_freigeben', { p_blatt: blatt, p_kamera: kamera })
+  if (error) throw error
 }

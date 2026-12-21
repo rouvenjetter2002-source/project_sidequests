@@ -12,6 +12,7 @@ import type { LektionLauf } from './types'
 import { supabase } from './supabase'
 import { eindeutigeNamen } from './hubSchueler'
 import { hubBildAdressen } from './hubBilder'
+import { tafelNachlesen } from './tafelLive'
 import { ansichtBeitraegeSetzen } from './hubAktuelles'
 import { lektionZusammenfassung } from './hubLernen'
 import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
@@ -127,6 +128,17 @@ interface Momentaufnahme {
   beitraege: unknown[]
 }
 let ansicht: Momentaufnahme | null = null
+
+/** Die Vorschau bleibt als Lehrperson angemeldet. Nur die von der Datenbank
+    bestätigten Klassen des angesehenen Schülers nach Freigaben fragen. */
+export async function geteilteTafelnFuerKind(blatt: string | null = null) {
+  if (!ansicht) return tafelNachlesen(null, blatt)
+  const { data, error } = await supabase().from('klassen_schueler')
+    .select('klasse_id').eq('schueler_id', ansicht.kind.id)
+  if (error) throw error
+  const listen = await Promise.all(data.map(k => tafelNachlesen(k.klasse_id, blatt)))
+  return listen.flat().sort((a, b) => Date.parse(b.zeit) - Date.parse(a.zeit))
+}
 
 /** Lädt, was der Schüler sieht. Die Datenbank erlaubt das nur seiner eigenen Lehrperson (sonst null). */
 export async function ansichtVerbinden(schuelerId: string): Promise<{ vorname: string; initial: string } | null> {

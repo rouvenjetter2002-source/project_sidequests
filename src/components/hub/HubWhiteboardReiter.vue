@@ -10,6 +10,7 @@ import {
   HINTERGRUND_NAME,
   neuerBlattName,
   tafelBlaetterLaden,
+  tafelFreigeben, tafelNachlesen, type Freigabe, type Kamera,
   tafelBlattAnlegen,
   tafelBlattLaden,
   tafelBlattLoeschen,
@@ -32,6 +33,44 @@ const laedt = ref(true)
 const fehler = ref('')
 const loeschenId = ref('')
 const legtAn = ref(false)
+
+const freigaben = ref<Freigabe[]>([])
+const freigabeDialog = ref<HTMLDialogElement>()
+const arbeitet = ref(false)
+const hinweis = ref('')
+const bereit = ref(false)
+async function statusLaden() {
+  bereit.value = false
+  try {
+    freigaben.value = await tafelNachlesen(props.klasse.id)
+    bereit.value = true
+  } catch {
+    hinweis.value = 'Die Freigaben konnten nicht geladen werden.'
+  }
+}
+function freigabenOeffnen() {
+  hinweis.value = ''
+  freigabeDialog.value?.showModal()
+  void statusLaden()
+}
+async function teilen(kamera: Kamera | null) {
+  if (arbeitet.value || !bereit.value) return
+  arbeitet.value = true
+  hinweis.value = ''
+  const id = blattId.value
+  try {
+    if (kamera) {
+      await speichernJetzt()
+      if (stand.value !== 'gespeichert' || id !== blattId.value) throw new Error()
+    }
+    await tafelFreigeben(id, kamera)
+    await statusLaden()
+    if (bereit.value) freigabeDialog.value?.close()
+  } catch {
+    hinweis.value = 'Freigabe konnte nicht geändert werden. Versuche es nochmals.'
+  } finally { arbeitet.value = false }
+}
+onMounted(statusLaden)
 
 async function listeLaden() {
   laedt.value = true
@@ -222,7 +261,7 @@ onBeforeUnmount(() => {
         <AppButton text="Alle Blätter" variante="sekundaer" icon="winkel-links" @click="zurueck" />
       </AppLeer>
       <HubWhiteboard v-else :key="blattId" :klasse-id="klasse.id" v-model:teile="teile" v-model:hintergrund="hintergrund" :klassenname="klasse.name">
-        <template #kopf>
+        <template #kopf="{ kamera }">
           <div class="blattkopf">
             <button type="button" class="blattkopf__zurueck" title="Alle Blätter" aria-label="Alle Blätter" @click="zurueck">
               <AppIcon name="winkel-links" :size="20" /><span>Blätter</span>
@@ -240,6 +279,18 @@ onBeforeUnmount(() => {
               {{ STAND_TEXT[stand] }}
             </span>
             <button v-if="stand === 'fehler'" type="button" class="stand__nochmal" @click="speichernJetzt">Nochmals</button>
+            <AppButton :text="freigaben.some(f => f.id === blattId) ? 'Freigegeben' : 'Freigeben'" icon="auge" variante="sekundaer" groesse="klein" @click="freigabenOeffnen" />
+            <dialog ref="freigabeDialog" class="freigabe" aria-label="Blatt freigeben" @keydown.stop>
+              <strong>{{ name }} · {{ klasse.name }}</strong>
+              <p>Die Klasse kann das ganze Blatt auf ihrer Startseite unter «Whiteboards» nachlesen. Spätere Änderungen bleiben privat, bis du die Kopie aktualisierst.</p>
+              <p v-if="hinweis" role="alert">{{ hinweis }}</p>
+              <p v-if="!teile.length">Ein leeres Blatt kannst du nicht freigeben.</p>
+              <div>
+                <AppButton text="Schliessen" variante="sekundaer" groesse="klein" @click="freigabeDialog?.close()" />
+                <AppButton v-if="freigaben.some(f => f.id === blattId)" text="Freigabe beenden" variante="gefahr" groesse="klein" :gesperrt="arbeitet || !bereit" @click="teilen(null)" />
+                <AppButton :text="freigaben.some(f => f.id === blattId) ? 'Kopie aktualisieren' : 'Für Klasse freigeben'" groesse="klein" :gesperrt="arbeitet || !bereit || !teile.length" @click="teilen(kamera)" />
+              </div>
+            </dialog>
           </div>
         </template>
       </HubWhiteboard>
@@ -248,7 +299,7 @@ onBeforeUnmount(() => {
     <!-- Liste der Blätter -->
     <template v-else>
       <div class="kopf">
-        <p class="kopf__text">Deine Blätter sind privat. Mit «Live teilen» zeigst du der Klasse das offene Blatt.</p>
+        <p class="kopf__text">Mit «Freigeben» teilst du eine Kopie zum Nachlesen. Mit «Live teilen» kann die Klasse mitzeichnen.</p>
         <AppButton text="Neues Blatt" icon="plus" :gesperrt="legtAn" @click="neuesBlatt" />
       </div>
 
@@ -267,6 +318,7 @@ onBeforeUnmount(() => {
             </span>
             <span class="blatt__text">
               <span class="blatt__name">{{ b.name }}</span>
+              <span v-if="freigaben.some(f => f.id === b.id)" class="geteilt">Für Klasse freigegeben</span>
               <span class="blatt__info">{{ HINTERGRUND_NAME[b.hintergrund] }} · {{ geaendertText(b.geaendertAm) }}</span>
             </span>
           </button>
@@ -285,6 +337,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.freigabe { margin: auto; width: min(92vw, var(--breite-fenster)); padding: var(--abstand-5); background: var(--farbe-flaeche); color: var(--farbe-text); border-radius: var(--radius-gross); border: var(--linie-duenn) solid var(--farbe-rand-sanft); overflow-wrap: anywhere; }
+.freigabe::backdrop { background: var(--farbe-abdunkeln); }
+.freigabe p { margin-block: var(--abstand-4); color: var(--farbe-text-leise); }
+.freigabe div { display: flex; gap: var(--abstand-2); flex-wrap: wrap; justify-content: flex-end; }
+.geteilt { color: var(--farbe-akzent); font-size: var(--text-klein); }
+
 .tafelreiter {
   display: flex;
   flex-direction: column;
@@ -547,7 +605,7 @@ onBeforeUnmount(() => {
   .blattkopf__name { font-size: var(--text-normal); padding: 0; }
   .blattkopf { gap: var(--abstand-1); }
 }
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .blattkopf { flex-basis: 100%; flex-wrap: wrap; }
   .blattkopf__name { flex-basis: 40%; }
 }

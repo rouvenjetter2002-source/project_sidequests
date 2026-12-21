@@ -4,7 +4,7 @@ import { mischen } from './arten'
 export interface TafelOption { text: string; svg?: string; alt?: string }
 export interface TafelFrage {
   frage: string
-  bild?: { svg?: string; name?: string; alt: string }
+  bild?: { svg?: string; name?: string; alt: string; breit?: boolean }
   antworten: TafelOption[]
 }
 export interface TafelAufgabe extends TafelFrage {
@@ -38,7 +38,7 @@ export function tafelFrage(a: Aufgabe): TafelFrage {
   const bild = a.bild
   return {
     frage,
-    bild: bild ? { svg: bild.svg, name: bild.name, alt: bild.alt } : undefined,
+    bild: bild ? { svg: bild.svg, name: bild.name, alt: bild.alt, breit: bild.breit } : undefined,
     antworten: a.mischen ? mischen(antworten) : antworten,
   }
 }
@@ -60,6 +60,7 @@ export function tafelAufgabeAus(o: Record<string, unknown>, id: string): TafelAu
     if (typeof b.svg === 'string') bild = { svg: b.svg, alt: b.alt }
     else if (typeof b.name === 'string') bild = { name: b.name, alt: b.alt }
     else return null
+    if (b.breit === true) bild.breit = true
   }
   return { art: 'aufgabe', id, x: o.x, y: o.y, breite: o.breite, frage: o.frage, bild, antworten }
 }
