@@ -217,7 +217,7 @@ export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: st
 export interface DemoTeil { z: number; t: string; stil?: 'falsch' }
 export interface DemoSchritt { teile: number; fig?: number; leuchte?: 'start' | 'gruppen' | 'alle'; name?: boolean }
 export interface RegelDemo { s: number; k: number; figuren: number[]; teile: DemoTeil[]; schritte: DemoSchritt[] }
-export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; reihe2?: number[]; e2?: number; saetze: string[]; demo?: RegelDemo }
+export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; /** Wie viel bei jedem Sprung dazukommt, wenn es nicht immer gleich viel ist (sonst zählt «e») */ dazu?: number[]; reihe2?: number[]; e2?: number; saetze: string[]; demo?: RegelDemo }
 export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
 export interface Schritt {
   id: string
@@ -1253,7 +1253,7 @@ const ZAHLWORT = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sie
 const wort = (n: number) => ZAHLWORT[n] ?? String(n)
 
 /** Vier verschiedene Zahlen als Antworten: die richtige, dazu typische Fehler; fehlt etwas, kommen Nachbarzahlen dazu. */
-function vierZahlen(r: ReturnType<typeof zufall>, richtig: number, falsche: number[]): string[] {
+export function vierZahlen(r: ReturnType<typeof zufall>, richtig: number, falsche: number[]): string[] {
   const l = [richtig]
   /* Welche typischen Fehler als Antwort stehen, wird pro Kind ausgewählt */
   for (const f of [...r.mischen(falsche.filter((x, i) => falsche.indexOf(x) === i)), ...r.mischen([richtig + 1, richtig - 1, richtig + 2, richtig - 2, richtig + 3])]) {
@@ -1284,7 +1284,7 @@ function reiteDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten 
 }
 
 /** Führung der Lehrperson (nur mittel und schwer): mittel «zeigen» → «zusammen» → allein, schwer: gleich «Jetzt du allein» */
-function fuehre(aufgaben: RegelAufgabe[], niveau: NiveauL1) {
+export function fuehre(aufgaben: RegelAufgabe[], niveau: NiveauL1) {
   if (niveau === 'mittel') {
     aufgaben[0].fuehrung = 'zeigen'
     if (aufgaben[1]) aufgaben[1].fuehrung = 'zusammen'
@@ -2788,7 +2788,7 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
 }
 
 /** Hängt den Übungsvorschlag an eine Station: Die Übung ist dieselbe Aufgabe aus einer neu gewürfelten Station (andere Zahlen, eigenes Bild). */
-function mitErsatz(reg: Regel, neu: (samen: number) => Regel, samen: number): Regel {
+export function mitErsatz(reg: Regel, neu: (samen: number) => Regel, samen: number): Regel {
   const ersatz = (von: number, k: number): Regel | null => {
     const orig = reg.aufgaben[von]
     if (!orig || orig.frei) return null

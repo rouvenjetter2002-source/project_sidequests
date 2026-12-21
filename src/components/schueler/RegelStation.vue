@@ -113,7 +113,7 @@ const demoAktiv = computed(() => !!props.daten.einstieg && rede.value < 2 && ein
 const demoReihen = computed(() => {
   const e = props.daten.einstieg
   if (!e) return []
-  const reihen = [{ zahlen: e.reihe, e: e.e }]
+  const reihen: { zahlen: number[]; e: number; dazu?: number[] }[] = [{ zahlen: e.reihe, e: e.e, dazu: e.dazu }]
   if (e.art === 'vergleich' && e.reihe2 && e.e2) reihen.push({ zahlen: e.reihe2, e: e.e2 })
   return reihen
 })
@@ -314,7 +314,7 @@ const dropdownIndex = (i: number, j: number) => {
             </span>
             <span v-if="zi < re.zahlen.length - 1" class="rg__sprung rg__demosprung" :class="{ 'rg__rda': demoBogenDa(zi) }">
               <span class="rg__bogenlinie"></span>
-              <span class="rg__bogenfeld"><span class="rg__plus">+</span><b class="rg__demoe">{{ re.e }}</b></span>
+              <span class="rg__bogenfeld"><span class="rg__plus">+</span><b class="rg__demoe">{{ re.dazu ? re.dazu[zi] : re.e }}</b></span>
             </span>
           </template>
         </div>
