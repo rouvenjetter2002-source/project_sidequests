@@ -7,7 +7,7 @@ import { computed, inject, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, farbKlasse, farbStil, kindFachFarbeSetzen, NIVEAUS, type KursFarbe, type ZuletztEintrag } from '../api'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
-import { startKey, testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
 
 interface ThemaMitLektionen { themaId: string; name: string; anzahl: number; angefangen: number; prozent: number }
 interface FachMitThemen { fachId: string; name: string; farbe: KursFarbe; themen: ThemaMitLektionen[] }
@@ -32,7 +32,7 @@ async function laden(kind: string) {
         const fach = await api.getSchuelerFach(kind, k.fachId)
         const themen = await Promise.all(
           (fach?.themen ?? []).map(async (t) => {
-            const lektionen = await api.getLektionen(k.fachId, t.themaId)
+            const lektionen = (await api.getLektionen(k.fachId, t.themaId)).filter((l) => !l.inArbeit || lehrpersonModus.value)
             const staende = lektionen.map((l) => stand(l.id))
             const summe = staende.reduce((a, b) => a + b, 0)
             return {

@@ -32,9 +32,11 @@ async function oeffneLektion(lektion: string, niveau: 'leicht' | 'mittel' | 'sch
   testSchuelerId.value = '8'
   router.push(`/schueler/lernen/${lektion}/${niveau}${schritt ? `?schritt=${schritt}` : ''}`)
 }
-const LEKTIONEN_TESTEN = [
+const LEKTIONEN_TESTEN: { id: string; name: string; fertig?: number }[] = [
   { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
   { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
+  /* In Arbeit: nur die Schritte, die schon stehen */
+  { id: 'm6-5-terme-alltag', name: 'Terme im Alltag', fertig: 1 },
 ]
 const SCHRITTE = [
   { nr: 1, name: 'Schritt 1' },
@@ -82,7 +84,7 @@ async function verlaufZuruecksetzen() {
         <p class="kachel__text">Die ganze Lektion im Niveau «{{ l.n }}», so wie sie ein Kind sieht. Du kannst alle Stationen frei wählen. Bei jedem Öffnen kommen neue Aufgaben.</p>
         <AppButton text="Ganze Lektion öffnen" variante="primaer" @click="oeffneLektion(l.id, l.n)" />
         <div class="schritte">
-          <AppButton v-for="st in SCHRITTE.filter((x) => x.nr < 4 || l.n !== 'leicht')" :key="st.nr" :text="st.name" variante="sekundaer" groesse="klein" @click="oeffneLektion(l.id, l.n, st.nr)" />
+          <AppButton v-for="st in SCHRITTE.filter((x) => (x.nr < 4 || l.n !== 'leicht') && x.nr <= (l.fertig ?? 4))" :key="st.nr" :text="st.name" variante="sekundaer" groesse="klein" @click="oeffneLektion(l.id, l.n, st.nr)" />
         </div>
       </article>
     </div>
