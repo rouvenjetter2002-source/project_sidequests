@@ -1451,6 +1451,8 @@ export interface Lektion {
   /** Alle Lernziele der Lektion (über alle Niveaus) */
   lernziele: string[]
   niveaus: Record<Niveau, LektionNiveau>
+  /** Noch nicht fertig: nur die Lehrperson sieht die Lektion («Seite testen») */
+  inArbeit?: boolean
 }
 
 /** Ergebnis des Check-Ins pro Lernziel: wie viele Fragen richtig waren (ohne Hilfe, beim ersten Versuch) */

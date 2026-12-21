@@ -209,7 +209,7 @@ export type RegelBild =
   | { art: 'plaettchen'; s: number; k: number; bis: number; anzahl: boolean }
   /** Quadrate aus Plättchen: Figur n hat n Reihen mit je n Plättchen */
   | { art: 'quadrat'; bis: number; anzahl: boolean; /** Zusatzreihen unter dem Quadrat (farbig): Figur n hat dann n² + z⋅n Plättchen */ zusatz?: number }
-  | { art: 'zahlen'; reihen: { name: string; zahlen: (number | null)[] }[] }
+  | { art: 'zahlen'; /** Überschrift über der Tabelle, zum Beispiel «Preis in Franken» */ titel?: string; reihen: { name: string; zahlen: (number | null)[]; /** Beschriftung pro Zahl (sonst «Figur 1», «Figur 2» …) */ namen?: string[] }[] }
 /** Einstieg wie in Schritt 1: ein Satz pro «Weiter», das Bild wächst mit. Figur «fig» wird zur Rechnung (Plättchen, ersetzt das Beispiel). saetze: 1 Figuren, 2 Term, 3 Einsetzen, 4 Ergebnis */
 export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string; saetze: string[] }
 /** Einstieg mit einer anderen Beispielreihe (nur Zahlen): pro «Weiter» ein Satz, die Reihe und ihre Sprünge erscheinen nacheinander.

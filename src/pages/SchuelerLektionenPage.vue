@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { anzahlSchritte } from '../api/lektionen'
-import { testSchuelerId } from '../composables/testSchueler'
+import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
@@ -24,7 +24,7 @@ watch(
   async ([f, t, kind]) => {
     geladen.value = false
     fach.value = await api.getSchuelerFach(kind, f)
-    lektionen.value = await api.getLektionen(f, t)
+    lektionen.value = (await api.getLektionen(f, t)).filter((l) => !l.inArbeit || lehrpersonModus.value)
     laeufe.value = await api.getLektionLaeufe(kind)
     geladen.value = true
   },

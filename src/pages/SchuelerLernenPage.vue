@@ -564,7 +564,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       <section v-if="hatZusammenfassungen && (ansicht === 'uebersicht' || ansicht === 'vertiefenWahl')" class="lek__seite lek__seite--kurz">
         <div class="lek__art">Nachschlagen</div>
         <h2>Zusammenfassungen</h2>
-        <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
+        <button type="button" class="lek__zweit lek__zweit--breit" :aria-expanded="zusAlle" @click="zusAlle = !zusAlle">{{ zusAlle ? 'Zusammenfassungen schliessen' : schritte.length === 1 ? 'Zusammenfassung öffnen' : `Alle ${schritte.length} Zusammenfassungen öffnen` }}</button>
         <div v-if="zusAlle" class="zus">
           <div v-for="(s, i) in schritte" :key="s.id" class="zus__eintrag">
             <button type="button" class="zus__kopf" :aria-expanded="zusOffen.includes(i)" @click="zusUmschalten(i)">
@@ -711,4 +711,5 @@ button { font-family: inherit; cursor: pointer; }
   .kachel { min-height: 200px; }
 }
 @media (prefers-reduced-motion: reduce) { .lek__rueck, .zus__blatt { animation: none; } }
+.lek__zweit--breit { height: auto; min-height: 56px; padding-block: 10px; line-height: 1.25; }
 </style>
