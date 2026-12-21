@@ -1,4 +1,4 @@
-# Grundoperationen, Stufe 1: Sicher rechnen bis 100 (freigegeben und gebaut)
+# Grundoperationen, Stufe 1: Sicher rechnen bis 100 (gebaut, im Spiel als Level 1)
 
 4 Aufgabentypen, je 40 Aufgaben in leicht, mittel und schwer: zusammen 480. Jedes Kind bekommt andere Zahlen.
 Nach dem ersten Fehler kommt ein Tipp, nach dem zweiten die Lösung mit Rechenweg. In Klammern steht die Lösung.

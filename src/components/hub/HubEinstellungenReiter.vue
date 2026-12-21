@@ -1,8 +1,8 @@
 <script setup lang="ts">
-/* Reiter «Einstellungen»: Sperren von «Sidequests» und «Lernen» und die Handy-Nutzung der Klasse */
+/* Reiter «Einstellungen»: Sperren von «Sidequests» und «Lernen» die Handy-Nutzung und die Sounds der Klasse */
 import { ref, watch } from 'vue'
 import AppPillGroup, { type Pill } from '../ui/AppPillGroup.vue'
-import { ALLES_OFFEN, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type HubKlasse, type SperrBereich, type SperrStand } from '../../api'
+import { ALLES_OFFEN, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type HubKlasse, type SperrBereich, type SperrStand } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -98,6 +98,7 @@ watch(
     try {
       modus.value = await hubHandyLaden(id)
       sperrenUebernehmen(await hubSperreLaden(id))
+      sounds.value = (await hubSoundsLaden(id)) ? 'an' : 'aus'
     } catch {
       fehler.value = 'Die Einstellung konnte nicht geladen werden.'
     } finally {
@@ -106,6 +107,28 @@ watch(
   },
   { immediate: true },
 )
+
+/* ---------- Sounds ---------- */
+const SOUND_OPTIONEN: Pill[] = [
+  { id: 'an', label: 'Sounds erlauben' },
+  { id: 'aus', label: 'Sounds aus' },
+]
+const sounds = ref('an')
+const soundsGespeichert = ref(false)
+watch(() => props.klasse.id, () => (soundsGespeichert.value = false))
+async function soundsWaehlen(neu: string) {
+  const vorher = sounds.value
+  sounds.value = neu
+  fehler.value = ''
+  soundsGespeichert.value = false
+  try {
+    await hubSoundsSpeichern(props.klasse.id, neu === 'an')
+    soundsGespeichert.value = true
+  } catch (e) {
+    sounds.value = vorher
+    fehler.value = e instanceof Error ? e.message : 'Die Einstellung konnte nicht gespeichert werden.'
+  }
+}
 
 async function waehlen(neu: string) {
   const vorher = modus.value
@@ -148,6 +171,15 @@ async function waehlen(neu: string) {
       <AppPillGroup :model-value="modus" :optionen="OPTIONEN" label="Handy-Einstellung der Klasse" @update:model-value="waehlen" />
       <p class="erklaerung">{{ ERKLAERUNG[modus] }}</p>
       <p v-if="gespeichert" class="ok" role="status">Gespeichert.</p>
+    </template>
+
+    <h2 class="abstand">Sounds</h2>
+    <p class="leise">Kinder können im Shop Sound-Pakete kaufen. Die Töne kommen beim Lösen von Aufgaben.</p>
+    <p v-if="laedt" class="leise">Wird geladen …</p>
+    <template v-else>
+      <AppPillGroup :model-value="sounds" :optionen="SOUND_OPTIONEN" label="Sounds der Klasse" @update:model-value="soundsWaehlen" />
+      <p class="erklaerung">{{ sounds === 'an' ? 'Kinder mit einem Sound-Paket hören Töne. Sie können sie selbst stumm schalten.' : 'In dieser Klasse hört kein Kind Töne, auch wenn es ein Sound-Paket hat.' }}</p>
+      <p v-if="soundsGespeichert" class="ok" role="status">Gespeichert.</p>
     </template>
     <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
   </section>

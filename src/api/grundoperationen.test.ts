@@ -1,9 +1,9 @@
+/* Die alten Aufgaben von Level 1. Sie sind nicht mehr im Spiel (ersetzt durch grundStufe1.ts), bleiben aber als Reserve im Code. */
 import { rechnungStimmt } from './termEingabe'
 import { describe, expect, it } from 'vitest'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
-import { api } from './index'
 import { lernzielVon } from './lernziele'
 
 function wert(text: string) {
@@ -33,17 +33,6 @@ describe('Grundoperationen am Bild erkennen', () => {
       } else expect(new Set(a.antworten.map(o => wert(o.text))).size, a.id).toBe(4)
       expect(a.hinweise).toHaveLength(3)
       for (const o of a.antworten.slice(1)) expect(o.feedback).not.toContain(richtig)
-    }
-  })
-  it('mischt alle vier Rechenarten in einer Zehnerrunde', async () => {
-    const r = await api.startRunde('1', 'mathe', 'm1', undefined, 1)
-    expect(r!.aufgaben).toHaveLength(10)
-    for (const art of ['plus','minus','mal','geteilt']) {
-      expect([2,3]).toContain(r!.aufgaben.filter(a => a.rechenart === art).length)
-    }
-    const alle = [...pool, ...rechnungZuBildAufgaben(), ...grundGeschichten(), ...grundFragen()]
-    for (const a of r!.aufgaben) {
-      expect(a.antworten[a.richtig]).toEqual(alle.find(p => p.id === a.id)!.antworten[0])
     }
   })
 })
@@ -127,13 +116,6 @@ it('akzeptiert Tastaturzeichen und Tauschaufgaben nur bei Plus und Mal', () => {
 
 describe('Welche Rechnung passt zur Geschichte?', () => {
   const pool = grundGeschichten()
-  it('öffnet die einzelne Vorlage auch mit einem fortgeschrittenen Testkonto auf Level 1', async () => {
-    const r = await api.startRunde('1', 'mathe', 'm1', 'grund-geschichte')
-    expect(r?.stufe).toBe(1)
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(r?.aufgaben.every(a => a.vorlage === 'grund-geschichte' && a.stufe === 1)).toBe(true)
-  })
-
   it('enthält 40 Geschichten pro Schwierigkeit mit je zehn Aufgaben pro Rechenart', () => {
     expect(new Set(pool.map(a => a.id)).size).toBe(120)
     for (const stufe of [1, 2, 3]) {
@@ -188,9 +170,6 @@ describe('Welche Frage passt zur Rechnung?', () => {
         expect(pool.filter(a => a.schwierigkeit === grad && a.rechenart === art)).toHaveLength(10)
       }
     }
-    const r = await api.startRunde('1', 'mathe', 'm1', 'grund-frage')
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(r?.aufgaben.every(a => a.vorlage === 'grund-frage' && a.stufe === 1)).toBe(true)
   })
 
   it('ordnet jeder Frage die passenden Zahlen zu und lässt bei der Eingabe die zusätzliche Angabe weg', () => {
@@ -229,9 +208,9 @@ describe('480 Aufgaben für Grundoperationen Level 1', () => {
   const bildAufgaben = [...grundBildAufgaben(), ...rechnungZuBildAufgaben()]
   const textAufgaben = [...grundGeschichten(), ...grundFragen()]
 
-  it('liefert auf der Prüfseite 120 verschiedene Aufgaben pro Vorlage', async () => {
+  it('hat 120 verschiedene Aufgaben pro Vorlage', () => {
     const vorlagen = ['grund-bild', 'grund-rechnung', 'grund-geschichte', 'grund-frage']
-    const pool = (await Promise.all(vorlagen.map(vorlage => api.getAufgabenZurPruefung(vorlage)))).flat()
+    const pool = [...bildAufgaben, ...textAufgaben]
     expect(new Set(pool.map(a => a.id)).size).toBe(480)
     expect(new Set(pool.map(a => a.id))).toEqual(new Set([...bildAufgaben, ...textAufgaben].map(a => a.id)))
     for (const vorlage of vorlagen) {

@@ -24,7 +24,7 @@ describe('Live-Quiz mit Grundkurs-Aufgaben', () => {
       for (const f of fragen) {
         expect(f.richtig).toBeGreaterThanOrEqual(0)
         expect(f.richtig).toBeLessThan(f.antworten.length)
-        const orig = aufgabenPool.find((a) => a.themaId === thema && a.frage.trim() === f.frage && a.antworten.some((x) => x.text.trim() === f.antworten[f.richtig]))
+        const orig = quizAufgabenVon(thema).find((a) => a.frage.trim() === f.frage && a.antworten.some((x) => x.text.trim() === f.antworten[f.richtig]))
         expect(orig).toBeDefined()
       }
     }

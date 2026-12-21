@@ -52,6 +52,24 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
       <path d="M8 19h8l10-8v26l-10-8H8z" fill="currentColor" />
       <path d="M32 18l10 12M42 18L32 30" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none" />
     </svg>
+    <div v-else-if="id === 'sound-arcade'" class="paket paket--arcade">
+      <svg viewBox="0 0 48 48" class="ton" aria-hidden="true">
+        <path d="M22 14h4v18h-4z" fill="currentColor" /><circle cx="24" cy="11" r="7" class="paket__glanz" />
+        <path d="M8 32h32a3 3 0 0 1 3 3v6H5v-6a3 3 0 0 1 3-3z" fill="currentColor" /><circle cx="35" cy="36.5" r="2.4" class="paket__glanz" />
+      </svg>
+    </div>
+    <div v-else-if="id === 'sound-kristall'" class="paket paket--kristall">
+      <svg viewBox="0 0 48 48" class="ton" aria-hidden="true">
+        <path d="M14 8h20l9 12-19 21L5 20z" fill="currentColor" /><path d="M17 20h14l-7 17z" class="paket__glanz" />
+        <path d="M5 20h38M14 8l3 12 7-12 7 12 3-12" class="paket__kante" />
+      </svg>
+    </div>
+    <div v-else-if="id === 'sound-arena'" class="paket paket--arena">
+      <svg viewBox="0 0 48 48" class="ton" aria-hidden="true">
+        <g fill="currentColor"><path d="M24 1l3.4 5v21h5.6v4.2h-5.6V38a3.4 3.4 0 1 1-6.8 0v-6.8H15V27h5.6V6z" transform="rotate(45 24 24)" /><path d="M24 1l3.4 5v21h5.6v4.2h-5.6V38a3.4 3.4 0 1 1-6.8 0v-6.8H15V27h5.6V6z" transform="rotate(-45 24 24)" /></g>
+        <path d="M24 15.5l7.5 3v6c0 4.5-3 7.5-7.500 9.5-4.5-2-7.5-5-7.5-9.5v-6z" class="paket__glanz paket__schild" />
+      </svg>
+    </div>
     <svg v-else-if="id === 'rang-standard'" viewBox="0 0 48 48" class="ton" aria-hidden="true">
       <path d="M24 6l15 6v12c0 9-7 15-15 18C16 39 9 33 9 24V12z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
     </svg>
@@ -84,4 +102,13 @@ const WEG_VERLAUF: ('richtig' | 'falsch' | null)[] = ['richtig', 'richtig', 'fal
 .konfetti span:nth-child(5) { left: 86%; top: 14%; background: var(--aufg-richtig-1); transform: rotate(35deg); }
 .konfetti span:nth-child(6) { left: 14%; top: 78%; background: var(--aufg-falsch-1); transform: rotate(-45deg); }
 .ton { width: 46%; }
+.paket { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--sound-form); }
+.paket .ton { width: auto; height: 62%; }
+.paket__glanz { fill: var(--sound-glanz); }
+.paket__schild { stroke: var(--sound-flaeche); stroke-width: 2; }
+.paket__kante { fill: none; stroke: var(--sound-flaeche); stroke-width: 1.4; stroke-linejoin: round; }
+.paket--arcade { --sound-flaeche: var(--sound-arcade-flaeche); --sound-glanz: var(--sound-arcade-glanz); }
+.paket--kristall { --sound-flaeche: var(--sound-kristall-flaeche); --sound-glanz: var(--sound-kristall-glanz); }
+.paket--arena { --sound-flaeche: var(--sound-arena-flaeche); --sound-glanz: var(--sound-arena-glanz); }
+.paket { background: var(--sound-flaeche); }
 </style>
