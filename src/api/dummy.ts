@@ -1071,6 +1071,7 @@ export const dummyApi: Api = {
       hintergrund: darstellungVon(s.id).hintergrund,
       fortschritt: darstellungVon(s.id).fortschritt,
       effekt: darstellungVon(s.id).effekt,
+      sound: darstellungVon(s.id).sound,
       coins: s.coins,
       sternAb: STERN_AB,
       hinweiseFrei: HINWEISE_FREI,

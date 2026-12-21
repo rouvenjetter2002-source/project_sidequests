@@ -40,6 +40,7 @@ import OrdnenWahl from '../components/schueler/OrdnenWahl.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
+import { antwortTon, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
@@ -412,7 +413,7 @@ function vorschauRunde(d: VorschauDaten): Runde {
   return {
     fachId: 'vorschau', fachName: d.fachName, themaName: d.themaName, farbe: d.farbe, stufe: d.aufgabe.stufe,
     aufgaben: [d.aufgabe], vorrat: [], sicherheit: 'normal', erklaerungFaktor: 1, erklaerungPflicht: 'immer',
-    erklaerungGesehen: [], figur: null, hintergrund: null, fortschritt: 'leiste', effekt: 'keiner', coins: 0, sternAb: 100,
+    erklaerungGesehen: [], figur: null, hintergrund: null, fortschritt: 'leiste', effekt: 'keiner', sound: null, coins: 0, sternAb: 100,
     hinweiseFrei: 1, alleGeloest: false, istMix: false,
   }
 }
@@ -1157,6 +1158,17 @@ function muenzenFliegen(quelle: HTMLElement | null, anzahl: number) {
   plus.animate([{ transform: 'translateY(0)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: 'translateY(-44px)', opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => plus.remove()
 }
 
+/* Töne: Beim ersten Fehler einer Eingabe bleibt die Frage offen, «antworten» kommt erst später. */
+watch(versuch, (neu, alt) => {
+  if (alt === 0 && neu === 1 && phase.value === 'frage') antwortTon('falsch')
+})
+watch(runde, (r, vorher) => {
+  /* «Fehler üben» ändert nur die Aufgaben: gleiche Töne, neue Serie */
+  if (r && r !== vorher) rundeBeginnt(r.sound)
+})
+onBeforeUnmount(tonStoppen)
+const tonKnopf = computed(() => soundsErlaubt.value && !!runde.value?.sound && hatSounds(runde.value.sound))
+
 async function antworten(i: number, quelle: HTMLElement | null) {
   const a = aufgabe.value
   if (!a || phase.value !== 'frage') return
@@ -1166,6 +1178,7 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   verlauf.value[nr.value] = richtig ? (versuch.value === 1 ? 'spaeter' : 'richtig') : 'falsch'
   /* Beim zweiten Versuch richtig: halb so viele Coins, keine Serie, später kein Stern */
   const zweiter = richtig && versuch.value === 1
+  antwortTon(!richtig ? 'falsch' : zweiter ? 'spaeter' : 'richtig')
   let coins = 0
   let bonus = 0
   if (duell.value) {
@@ -1308,6 +1321,7 @@ async function abschliessen() {
     void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
   phase.value = 'ende'
+  if (ergebnis.value.stern && !vertiefen.value) sternTon()
   /* Neuer Rang oder neues Abzeichen: zuerst die grosse Feier, danach das Ergebnis */
   if (ergebnis.value.neuerRang || ergebnis.value.neueAbzeichen.length > 0) belohnungsFeier.value = true
   else if (ergebnis.value.stern && r.effekt === 'konfetti') konfetti(ergebnis.value.neuerRang ? 160 : 90)
@@ -1579,9 +1593,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
       </div>
-      <button type="button" class="beenden" @click="beenden">
+      <button v-if="tonKnopf" type="button" class="beenden ton-knopf" :aria-label="stumm ? 'Töne einschalten' : 'Töne ausschalten'" :title="stumm ? 'Töne einschalten' : 'Töne ausschalten'" @click="stummUmschalten">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h4l5-4v13l-5-4H3z" fill="currentColor" /><path v-if="stumm" d="M16.5 9.5l5 5M21.5 9.5l-5 5" /><path v-else d="M16 9a4.5 4.5 0 0 1 0 6M18.7 6.2a8.5 8.5 0 0 1 0 11.6" /></svg>
+      </button>
+      <button type="button" class="beenden" :class="{ 'beenden--kurz': tonKnopf }" aria-label="Beenden" @click="beenden">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
-        Beenden
+        <span class="beenden__text">Beenden</span>
       </button>
     </div>
     <h2 v-if="vertiefenZiel" class="vertiefen-ziel"><small>Du übst gerade</small>{{ vertiefenZiel }}</h2>
@@ -2013,6 +2030,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   font-weight: 600;
   cursor: pointer;
 }
+.beenden.ton-knopf { margin: 0 10px 0 auto; padding: 0 12px; }
 .beenden:hover { background: var(--aufg-zweit-flaeche); }
 
 .karte {
@@ -2540,6 +2558,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .titelzeile__thema { font-size: 26px; }
   .titelzeile__fach { font-size: 13px; }
   .beenden { height: 44px; padding: 0 16px; font-size: 16px; }
+  /* Mit dem Ton-Knopf daneben reicht der Platz auf dem Handy nur für das Kreuz */
+  .beenden--kurz .beenden__text { display: none; }
   .karte { padding: 16px 14px 14px; }
   .karte--ende { padding: 16px 14px; }
   .frage { font-size: max(20px, calc(28px * var(--faktor, 1))); max-height: none; overflow: visible; min-height: 0; margin-bottom: 6px; flex-wrap: wrap; row-gap: 4px; }
