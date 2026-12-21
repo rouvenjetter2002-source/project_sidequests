@@ -97,7 +97,7 @@ function zahlEingabe(j: number, e: Event) {
 }
 function termEingabe(j: number, e: Event) {
   const el = e.target as HTMLInputElement
-  el.value = el.value.replace(/[^0-9nN+\-−*⋅·()\s]/g, '').slice(0, 14)
+  el.value = el.value.replace(/[^0-9nN+\-−*⋅·()²^\s]/g, '').slice(0, 14)
   setzen(j, el.value)
 }
 function weiterRede() {
@@ -274,6 +274,8 @@ function bogenEnter() {
 const vorn = (t: string) => /^[.,;:!?)]+/.exec(t)?.[0] ?? ''
 const ohneVorn = (t: string) => t.slice(vorn(t).length)
 const bild = props.daten.bild
+/** Zusatzreihen unter dem Quadrat: Plättchen Nummer = Spalte ⋅ Höhe + Zeile von unten, die untersten «z» Zeilen */
+const zusatzPunkte = (m: number, z: number) => Array.from({ length: m * z }, (_, i) => Math.floor(i / z) * (m + z) + (i % z))
 const platzBis = bild.art === 'plaettchen' || bild.art === 'quadrat' ? bild.bis : 0
 const wertText = (i: number, j: number) => werte.value[i][j]
 const dropdownIndex = (i: number, j: number) => {
@@ -326,8 +328,8 @@ const dropdownIndex = (i: number, j: number) => {
       <div v-else-if="bild.art === 'quadrat'" class="rg__plaett">
       <div class="rg__figuren">
         <div v-for="m in bild.bis" :key="m" class="rg__fig" :style="{ '--i': m - 1 }">
-          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl">: {{ m * m }}</template></div>
-          <PlaettchenFigur :p="{ s: 0, k: m }" :n="m" :platz-n="platzBis" einfarbig mitte klein />
+          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl">: {{ m * m + (bild.zusatz ?? 0) * m }}</template></div>
+          <PlaettchenFigur :p="{ s: 0, k: m + (bild.zusatz ?? 0) }" :n="m" :platz-n="platzBis" :markiert="zusatzPunkte(m, bild.zusatz ?? 0)" einfarbig mitte klein />
         </div>
       </div>
       </div>

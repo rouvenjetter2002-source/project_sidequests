@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { klassenKind, type Regel } from './lernenL1'
+import { klassenKind, type Regel, type Station } from './lernenL1'
+import { termWert } from './termWert'
+import { termGleich } from './termPruefen'
 import { kontrolleL2, lektion2Niveau, quadratStation, randPlaettchen, seedsFuerPlatzL2 } from './lernenL2'
+import { anzahlSchritte, LEKTIONEN } from './lektionen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const NR = [1, 2, 3, 4, 5] as const
@@ -106,7 +109,7 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
   it('Lernkontrolle: Lösungen stimmen', () => {
     for (const niveau of NIVEAUS) for (let samen = 1; samen <= 20; samen++) {
       const k = kontrolleL2(niveau, 'test', samen)
-      expect(k).toHaveLength(3)
+      expect(k).toHaveLength(5)
       const m = Number(/Wie viele Plättchen hat Figur (\d+)\?/.exec(k[0].teile[0].frage)![1])
       expect(Number(k[0].teile[0].richtig)).toBe(m * m)
       const q = Number(/zu Figur (\d+) dazu/.exec(k[1].teile[0].frage)![1])
@@ -114,6 +117,137 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
       const w = k[2].teile[0]
       expect(w.antworten![Number(w.richtig)]).toBe('Der Zuwachs wird bei jeder Figur grösser.')
       expect(w.antworten!.length).toBeGreaterThanOrEqual(4)
+      expect(k[3].teile[0].antworten![Number(k[3].teile[0].richtig)]).toBe('n²')
+      expect(k[4].teile[0].antworten![Number(k[4].teile[0].richtig)]).toBe('1, 4, 9, 16, 25')
     }
   })
+})
+
+/* ---------- Schritte 2 bis 4: Aufbau, Sprache und Lösungen nachgerechnet ---------- */
+const alleStationen = (niveau: (typeof NIVEAUS)[number], samen: number): Station[] => {
+  const ids = lektion2Niveau(niveau, 'test').flatMap((s) => s.stationen.map((st) => st.id))
+  return lektion2Niveau(niveau, 'test', Object.fromEntries(ids.map((id) => [id, samen]))).flatMap((s) => s.stationen)
+}
+const zahlIn = (t: string, re: RegExp) => Number(re.exec(t)![1])
+const reg = (st: Station) => st.regel!
+const ID = (st: Station[], id: string) => reg(st.find((x) => x.id === id)!)
+
+describe('Lektion 2: Schritte 2 bis 4', () => {
+  it('leicht hat 3 Schritte, mittel und schwer 4 (Schritt 4 nur mittel und schwer)', () => {
+    const l = LEKTIONEN.find((x) => x.id === 'm6-2-wachsende-muster')!
+    for (const n of NIVEAUS) {
+      expect(lektion2Niveau(n, 'test')).toHaveLength(n === 'leicht' ? 3 : 4)
+      expect(anzahlSchritte(l, n)).toBe(n === 'leicht' ? 3 : 4)
+    }
+  })
+  for (const niveau of NIVEAUS) {
+    it(`${niveau}: Aufbau und Sprache aller Stationen (40 Würfe)`, () => {
+      for (let samen = 1; samen <= 40; samen++) for (const st of alleStationen(niveau, samen)) {
+        const g = reg(st)
+        const ort = `${niveau} ${st.id} samen ${samen}`
+        expect(g.aufgaben.length, ort).toBeGreaterThanOrEqual(2)
+        expect(g.aufgaben.filter((a) => a.imBild).length, ort).toBeLessThanOrEqual(1)
+        expect(typeof g.ersatz, ort).toBe('function')
+        for (const a of g.aufgaben) {
+          expect(a.teile.length, ort).toBe(a.luecken.length + 1)
+          expect(a.luecken.filter((l) => l.art === 'wahl').length, `${ort}: höchstens eine Auswahl pro Satz`).toBeLessThanOrEqual(1)
+          expect(a.hinweise.length, ort).toBeGreaterThanOrEqual(1)
+          for (const l of a.luecken) {
+            if (l.art === 'wahl') { expect(l.optionen!.length, ort).toBeGreaterThanOrEqual(4); expect(new Set(l.optionen).size, ort).toBe(l.optionen!.length); expect(l.optionen, ort).toContain(l.richtig) }
+            if (l.art === 'zahl') expect(new RegExp(`(^|\\D)${l.richtig}(\\D|$)`).test(a.hinweise[0].replace(/Figur \d+/g, 'Figur')), `${ort}: ${a.hinweise[0]}`).toBe(false)
+            if (l.art === 'zahl') expect(Number(l.richtig), ort).toBeLessThan(300)
+          }
+        }
+        for (const x of alleTexte(g)) { expect(x, ort).not.toMatch(/[*ß]|\d\s*·\s*\d/); expect(x, ort).not.toMatch(/\d\s*⋅\s*n|n\s*⋅\s*\d/); expect(x, ort).not.toMatch(/^\s*(Richtig|Nicht ganz)/) }
+      }
+    })
+    it(`${niveau}: Lösungen von Schritt 2 stimmen`, () => {
+      for (let samen = 1; samen <= 60; samen++) {
+        const st = alleStationen(niveau, samen)
+        const t1 = ID(st, 't1')
+        t1.aufgaben.forEach((a) => { const f = zahlIn(a.teile[0], /Figur (\d+) hat/); expect(a.luecken.map((l) => Number(l.richtig))).toEqual([f, f, f * f]) })
+        const t2 = ID(st, 't2')
+        const a = zahlIn(t2.aufgaben[0].teile[0], /Figur (\d+):/)
+        expect(a * a).toBe(zahlIn(t2.aufgaben[0].teile[0], /= (\d+)\./))
+        expect(t2.aufgaben[0].luecken.map((l) => Number(l.richtig))).toEqual([a + 1, a + 1, (a + 1) * (a + 1)])
+        if (t2.aufgaben[2]) { const h = zahlIn(t2.aufgaben[2].teile[0], /Figur (\d+) hat/); expect(t2.aufgaben[2].luecken.map((l) => Number(l.richtig))).toEqual([h, h, h * h]) }
+        const t3 = ID(st, 't3')
+        expect(t3.aufgaben[0].luecken[0].richtig).toBe('n')
+        expect(t3.aufgaben[1].luecken[0].richtig).toBe('n²')
+        expect(termGleich('n^2', 'n²') && termGleich('n⋅n', 'n²') && termGleich('n*n', 'n²') && !termGleich('2n', 'n²')).toBe(true)
+        const f3 = zahlIn(t3.aufgaben[2].teile[0], /Zahl (\d+) ein/)
+        expect(Number(t3.aufgaben[2].luecken[0].richtig)).toBe(f3 * f3)
+        const t4 = ID(st, 't4')
+        const f4 = zahlIn(t4.aufgaben[0].teile[0], /n = (\d+)/)
+        expect(t4.aufgaben[0].luecken.map((l) => Number(l.richtig))).toEqual([f4 * f4, 2 * f4])
+        expect(f4).toBeGreaterThan(2)
+        if (t4.aufgaben[2]) expect(t4.aufgaben[2].luecken[0].richtig).toBe(`Bei Figur ${f4} ergibt 2n nur ${2 * f4}, die Figur hat aber ${f4 * f4} Plättchen.`)
+        const t5 = ID(st, 't5')
+        const fz = zahlIn(t5.aufgaben[0].teile[0], /Figur (\d+) hat/)
+        expect(Number(t5.aufgaben[0].luecken[0].richtig)).toBe(fz * fz)
+        const rv = Number(t5.aufgaben[1].luecken[0].richtig)
+        expect(rv * rv).toBe(zahlIn(t5.aufgaben[1].teile[0], /(\d+)/.test(t5.aufgaben[1].teile[0]) ? /(?:Eine Figur hat|n² =) (\d+)/ : /x/))
+      }
+    })
+    it(`${niveau}: Lösungen von Schritt 3 stimmen`, () => {
+      for (let samen = 1; samen <= 60; samen++) {
+        const st = alleStationen(niveau, samen)
+        for (const id of ['w1', 'w2', 'w3', 'w4']) {
+          const g = ID(st, id)
+          if (g.bild.art !== 'zahlen') throw new Error('Zahlenbild erwartet')
+          const [A, B] = g.bild.reihen.map((r) => r.zahlen)
+          const d = A[0]!
+          B.forEach((z, i) => expect(z).toBe((i + 1) * (i + 1)))
+          A.forEach((z, i) => { if (z !== null) expect(z).toBe(d * (i + 1)) })
+        }
+        const w1 = ID(st, 'w1'); const d1 = (w1.bild as { reihen: { zahlen: number[] }[] }).reihen[0].zahlen[0]
+        expect(Number(w1.aufgaben[0].luecken[0].richtig)).toBe(d1)
+        expect(w1.aufgaben[1].luecken[0].richtig).toBe('bei jeder Figur grösser')
+        expect(w1.aufgaben[2].luecken[0].richtig).toBe('Reihe A')
+        const w2 = ID(st, 'w2'); const bild2 = (w2.bild as { reihen: { zahlen: (number | null)[] }[] }).reihen
+        const d2 = bild2[0].zahlen[0]!
+        w2.aufgaben[0].imBild!.forEach((idx, j) => { expect(bild2[0].zahlen[idx]).toBeNull(); expect(Number(w2.aufgaben[0].luecken[j].richtig)).toBe(d2 * (idx + 1)) })
+        const k = zahlIn(w2.aufgaben[1].teile[0], /Figur (\d+)/)
+        expect(w2.aufgaben[1].luecken.map((l) => Number(l.richtig))).toEqual([d2 * k, k * k])
+        if (w2.aufgaben[2]) { const k2 = zahlIn(w2.aufgaben[2].teile[0], /Figur (\d+)/); expect(Number(w2.aufgaben[2].luecken[0].richtig)).toBe(k2 * k2 - d2 * k2) }
+        const w3 = ID(st, 'w3'); const d3 = (w3.bild as { reihen: { zahlen: number[] }[] }).reihen[0].zahlen[0]
+        const f3 = w3.aufgaben[1]
+        if (f3.teile[0].startsWith('Bei Reihe B kommen')) { const q = zahlIn(f3.teile[0], /zu Figur (\d+)/); expect(Number(f3.luecken[0].richtig)).toBe(q * q - (q - 1) * (q - 1)) }
+        else if (f3.teile[0].startsWith('Bei Reihe A kommen')) expect(Number(f3.luecken[0].richtig)).toBe(d3)
+        else { const x = zahlIn(f3.teile[0], /Figur (\d+)/); expect(x).toBe(d3 + 1); expect(f3.luecken.map((l) => Number(l.richtig))).toEqual([d3 * x, x * x]) }
+        const w4 = ID(st, 'w4'); const A4 = (w4.bild as { reihen: { zahlen: number[] }[] }).reihen[0].zahlen
+        const D = zahlIn(w4.aufgaben[0].teile[0], /Figur (\d+) haben/)
+        expect(A4[D - 1]).toBe(D * D)
+        expect(Number(w4.aufgaben[0].luecken[0].richtig)).toBe(D * D)
+        expect(Number(w4.aufgaben[1].luecken[0].richtig)).toBe(D + 1)
+        expect(A4.length).toBeGreaterThan(D + 1)
+      }
+    })
+  }
+  for (const niveau of ['mittel', 'schwer'] as const) {
+    it(`${niveau}: Lösungen von Schritt 4 stimmen`, () => {
+      for (let samen = 1; samen <= 60; samen++) {
+        const st = alleStationen(niveau, samen)
+        const z1 = ID(st, 'z1')
+        if (z1.bild.art !== 'quadrat') throw new Error('Quadrat erwartet')
+        const z = z1.bild.zusatz!
+        const f = zahlIn(z1.aufgaben[0].teile[0], /Figur (\d+) hat/)
+        expect(z1.aufgaben[0].luecken.map((l) => Number(l.richtig))).toEqual([f * f, z * f])
+        expect(Number(z1.aufgaben[1].luecken[0].richtig)).toBe(f * f + z * f)
+        const g = zahlIn(z1.aufgaben[2].teile[0], /Figur (\d+) hat/)
+        expect(Number(z1.aufgaben[2].luecken[0].richtig)).toBe(g * g + z * g)
+        const z2 = ID(st, 'z2')
+        const zz = (z2.bild as { zusatz: number }).zusatz
+        const terme = z2.aufgaben.map((a) => a.luecken[0].richtig)
+        for (const n of [1, 2, 3, 5, 8, 12]) { expect(termWert(terme[0], n)).toBe(n * n); expect(termWert(terme[1], n)).toBe(zz * n); expect(termWert(terme[2], n)).toBe(n * n + zz * n) }
+        const z3 = ID(st, 'z3')
+        const zd = (z3.bild as { zusatz: number }).zusatz
+        const fz = zahlIn(z3.aufgaben[0].teile[0], /Figur (\d+) hat/)
+        expect(Number(z3.aufgaben[0].luecken[0].richtig)).toBe(fz * fz + zd * fz)
+        const P = zahlIn(z3.aufgaben[1].teile[0], /hat (\d+) Plättchen/)
+        const rv = Number(z3.aufgaben[1].luecken[0].richtig)
+        expect(rv * rv + zd * rv).toBe(P)
+      }
+    })
+  }
 })

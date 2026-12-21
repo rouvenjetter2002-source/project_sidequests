@@ -4,13 +4,13 @@ const WERTE_FUER_N = [1, 2, 3, 5, 8]
 
 /** Schreibweise vereinheitlichen: Minus, Malzeichen, Gross-/Kleinschreibung, Leerzeichen */
 function putzen(t: string): string {
-  return t.toLowerCase().replace(/[−–—]/g, '-').replace(/[⋅·×]/g, '*').replace(/\s+/g, '')
+  return t.toLowerCase().replace(/[−–—]/g, '-').replace(/[⋅·×]/g, '*').replace(/\^2/g, '²').replace(/\s+/g, '')
 }
 
 /** Wert des Terms für ein bestimmtes n; null, wenn der Text kein gültiger Term ist */
 export function termWert(text: string, n: number): number | null {
   const s = putzen(text)
-  if (s === '' || !/^[0-9n+\-*()]+$/.test(s)) return null
+  if (s === '' || !/^[0-9n+\-*()²]+$/.test(s)) return null
   let i = 0
   let fehler = false
   const faktor = (): number => {
@@ -32,12 +32,18 @@ export function termWert(text: string, n: number): number | null {
     fehler = true
     return 0
   }
-  const produkt = (): number => {
+  /** «n²»: Hochzahl 2 direkt nach einem Faktor */
+  const potenz = (): number => {
     let w = faktor()
+    while (!fehler && s[i] === '²') { i += 1; w *= w }
+    return w
+  }
+  const produkt = (): number => {
+    let w = potenz()
     /* «3n» und «2(n+1)»: Zahl oder Buchstabe oder Klammer direkt nach einem Faktor heisst malnehmen */
     while (!fehler && i < s.length && (s[i] === '*' || s[i] === 'n' || s[i] === '(' || (s[i] >= '0' && s[i] <= '9'))) {
       if (s[i] === '*') i += 1
-      w *= faktor()
+      w *= potenz()
     }
     return w
   }

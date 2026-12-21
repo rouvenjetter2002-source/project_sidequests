@@ -208,7 +208,7 @@ export type RegelBild =
   | { art: 'hoelzchen'; form: HoelzchenForm; bis: number; anzahl: boolean }
   | { art: 'plaettchen'; s: number; k: number; bis: number; anzahl: boolean }
   /** Quadrate aus Plättchen: Figur n hat n Reihen mit je n Plättchen */
-  | { art: 'quadrat'; bis: number; anzahl: boolean }
+  | { art: 'quadrat'; bis: number; anzahl: boolean; /** Zusatzreihen unter dem Quadrat (farbig): Figur n hat dann n² + z⋅n Plättchen */ zusatz?: number }
   | { art: 'zahlen'; reihen: { name: string; zahlen: (number | null)[] }[] }
 /** Einstieg wie in Schritt 1: ein Satz pro «Weiter», das Bild wächst mit. Figur «fig» wird zur Rechnung (Plättchen, ersetzt das Beispiel). saetze: 1 Figuren, 2 Term, 3 Einsetzen, 4 Ergebnis */
 export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string; saetze: string[] }

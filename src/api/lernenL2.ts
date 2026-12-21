@@ -234,9 +234,359 @@ export function quadratSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schr
   return { id: 'schritt-1', lernziel: 'tv-6-1', titel: 'Quadrate weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: ([1, 2, 3, 4, 5] as const).map((n) => quadratStation(n, kind, seeds[`q${n}`] ?? 1, niveau)) }
 }
 
-/** Alle Schritte der Lektion 2 (bisher Schritt 1) */
+/* ====================== Schritt 2: Den Term für die Quadrate finden (Lernziel tv-6-1) ====================== */
+const zeile = (f: number) => ({ teile: [`Figur ${f} hat `, ' ⋅ ', ' = ', ' Plättchen.'], luecken: [luecke(f), luecke(f), luecke(f * f)] })
+const HW_REIHEN = 'Wie viele Reihen hat die Figur? Wie viele Plättchen liegen in einer Reihe?'
+const termWahl = (r: Zufall, richtig: string, falsche: string[]): RegelLuecke => wahlLuecke(vier(r, richtig, falsche), richtig)
+/** Terme tippt das Kind ein; im leichten Niveau wählt es den Term aus (der Term kommt nur gestützt) */
+const termLuecke = (r: Zufall, niveau: Niveau, richtig: string, falsche: string[]): RegelLuecke => (niveau === 'leicht' ? termWahl(r, richtig, falsche) : { art: 'term', richtig })
+const HOCHZAHL = ' Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².'
+
+/** Station t1: Die Rechnung für eine Figur */
+function rechnungFigur(r: Zufall, niveau: Niveau): Regel {
+  const bis = r.int(3, 5)
+  const f = r.int(2, bis)
+  const g = niveau === 'leicht' ? r.int(5, 9) : niveau === 'mittel' ? r.int(6, 11) : r.int(8, 13)
+  const h = r.int(10, 15)
+  const aufgaben: RegelAufgabe[] = [
+    { ...zeile(f), tipp: 'Zähle die Reihen und die Plättchen in einer Reihe. Rechne Reihen ⋅ Plättchen pro Reihe.', hinweise: [HW_REIHEN, 'Rechne Reihen ⋅ Plättchen pro Reihe.'] },
+    { ...zeile(g), tipp: 'Diese Figur ist nicht im Bild. Sie hat so viele Reihen, wie ihre Nummer sagt.', hinweise: ['Wie viele Reihen hat diese Figur? Wie viele Plättchen liegen in einer Reihe?', 'Beides ist so gross wie die Figurnummer.'] },
+  ]
+  if (niveau !== 'leicht') aufgaben.push({ ...zeile(h), tipp: 'Die Rechnung ist wie bei den anderen Figuren: Reihen ⋅ Plättchen pro Reihe.', hinweise: ['Wie viele Reihen hat diese Figur? Wie viele Plättchen liegen in einer Reihe?', 'Beides ist so gross wie die Figurnummer.'] })
+  fuehren(aufgaben, niveau)
+  return { bild: quadrate(bis), bildText: `Die ersten ${bis} Quadrate aus Plättchen`, rede: 'Du kennst die Quadrate aus Plättchen. Jetzt schreibst du die Rechnung für eine Figur auf.', auftrag: 'Schreibe die Rechnung für die Figuren auf.', aufgaben, lob: 'Merke dir: Die Rechnung heisst Reihen ⋅ Plättchen pro Reihe. Beide Zahlen sind so gross wie die Figurnummer.' }
+}
+
+/** Station t2: Dieselbe Rechnung, andere Figuren */
+function andereFiguren(r: Zufall, niveau: Niveau): Regel {
+  const bis = r.int(3, 4)
+  const a = r.int(2, 5)
+  const h = r.int(10, 14)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Figur ${a}: ${a} ⋅ ${a} = ${a * a}. Figur ${a + 1}: `, ' ⋅ ', ' = ', '.'],
+    luecken: [luecke(a + 1), luecke(a + 1), luecke((a + 1) * (a + 1))],
+    tipp: 'Die Rechnung ist bei jeder Figur gleich gebaut. Nur die Figurnummer ändert sich.',
+    hinweise: ['Vergleiche mit der Rechnung der Figur davor. Was ändert sich?', 'Die Figurnummer steht zweimal in der Rechnung.'],
+  }, {
+    teile: ['Bei jeder Figur rechnest du die Figurnummer ', '.'],
+    luecken: [wahlLuecke(vier(r, 'mal sich selbst', ['plus 2', 'mal 2', 'plus 1']), 'mal sich selbst')],
+    tipp: 'Schau auf die Rechnungen von vorhin. Was rechnest du mit der Figurnummer?',
+    hinweise: ['Wie oft kommt die Figurnummer in der Rechnung vor, und welches Zeichen steht dazwischen?'],
+  }]
+  if (niveau !== 'leicht') aufgaben.push({ ...zeile(h), tipp: 'Die Rechnung ist bei jeder Figur gleich gebaut.', hinweise: ['Wie heisst die Rechnung für die Figuren davor?', 'Setze die Figurnummer zweimal ein.'] })
+  fuehren(aufgaben, niveau)
+  return { bild: quadrate(bis), bildText: `Die ersten ${bis} Quadrate aus Plättchen`, rede: 'Die Rechnung ist bei jeder Figur dieselbe. Nur die Figurnummer ändert sich.', auftrag: 'Schreibe die Rechnung für weitere Figuren auf.', aufgaben, lob: 'Merke dir: Du rechnest immer die Figurnummer mal sich selbst.' }
+}
+
+/** Station t3: Der Buchstabe n */
+function buchstabeN(r: Zufall, niveau: Niveau): Regel {
+  const bis = r.int(3, 6)
+  const f = niveau === 'leicht' ? r.int(4, 9) : r.int(4, 14)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: ['Figur n hat n Reihen mit je ', ' Plättchen.'],
+    luecken: [termLuecke(r, niveau, 'n', ['2', 'n+1', '1'])],
+    tipp: 'In jeder Reihe liegen so viele Plättchen, wie die Figur Reihen hat.',
+    hinweise: ['Schau auf die Figuren im Bild: Wie viele Plättchen liegen in einer Reihe, verglichen mit der Zahl der Reihen?'],
+  }, {
+    teile: ['Figur n hat ', ' Plättchen.'],
+    luecken: [termLuecke(r, niveau, 'n²', ['2n', 'n+n', 'n+2'])],
+    tipp: 'Rechne Reihen ⋅ Plättchen pro Reihe, aber mit dem Buchstaben n.',
+    hinweise: ['Wie rechnest du bei den Zahlen? Mache dasselbe mit n.', 'n steht für die Figurnummer. Sie kommt zweimal in der Rechnung vor.'],
+  }, {
+    teile: [`Setze für n die Zahl ${f} ein. Dann hat die Figur `, ' Plättchen.'],
+    luecken: [luecke(f * f)],
+    tipp: `Setze ${f} an die Stelle von n und rechne.`,
+    hinweise: ['Ersetze jedes n im Term durch die Zahl.', 'Rechne dann wie bei den Figuren vorhin.'],
+  }]
+  fuehren(aufgaben, niveau)
+  return { bild: quadrate(bis), bildText: `Die ersten ${bis} Quadrate aus Plättchen`, rede: `Der Buchstabe n steht für die Figurnummer. Figur n hat n Reihen.${niveau === 'leicht' ? '' : HOCHZAHL}`, auftrag: 'Beschreibe Figur n mit dem Buchstaben n.', aufgaben, lob: 'Merke dir: Der Term n² beschreibt alle Quadrate. Für n kannst du jede Figurnummer einsetzen.' }
+}
+
+/** Station t4: n² oder 2n? */
+function quadratOderDoppelt(r: Zufall, niveau: Niveau): Regel {
+  const bis = r.int(3, 4)
+  const f = niveau === 'leicht' ? r.int(3, 6) : r.int(4, 9)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Setze n = ${f} ein: n² = `, ' und 2n = ', '.'],
+    luecken: [luecke(f * f), luecke(2 * f)],
+    tipp: 'n² heisst n ⋅ n. 2n heisst n + n.',
+    hinweise: ['Ersetze n durch die Zahl. Rechne die beiden Terme getrennt.', 'n² ist die Zahl mal sich selbst. 2n ist die Zahl zweimal.'],
+  }, {
+    teile: ['Welcher Term gehört zu den Quadraten? ', ''],
+    luecken: [termWahl(r, 'n²', ['2n', 'n+2', '3n'])],
+    tipp: `Figur ${f} hat ${f * f} Plättchen. Welcher Term ergibt bei n = ${f} diese Zahl?`,
+    hinweise: ['Vergleiche mit den Zahlen aus der ersten Aufgabe.', 'Die richtige Plättchenzahl steht im Bild oder in der Rechnung der Figur.'],
+  }]
+  if (niveau !== 'leicht') aufgaben.push({
+    teile: ['Warum passt 2n nicht zu den Quadraten? ', ''],
+    luecken: [wahlLuecke(vier(r, `Bei Figur ${f} ergibt 2n nur ${2 * f}, die Figur hat aber ${f * f} Plättchen.`, ['2n ist kein Term.', `2n ergibt bei Figur ${f} mehr Plättchen, als die Figur hat.`, 'Bei 2n darf man keine Zahl einsetzen.']), `Bei Figur ${f} ergibt 2n nur ${2 * f}, die Figur hat aber ${f * f} Plättchen.`)],
+    tipp: 'Setze eine Figurnummer ein und vergleiche mit der Plättchenzahl der Figur.',
+    hinweise: ['Rechne 2n für eine Figur aus, die du im Bild siehst.'],
+  })
+  fuehren(aufgaben, niveau)
+  return { bild: quadrate(bis, true), bildText: `Die ersten ${bis} Quadrate mit ihrer Plättchenzahl`, rede: 'Die Terme n² und 2n sehen ähnlich aus. Sie sind aber verschieden.', auftrag: 'Vergleiche die beiden Terme.', aufgaben, lob: 'Merke dir: n² heisst n ⋅ n. 2n heisst n + n. Bei den Quadraten passt n².' }
+}
+
+/** Station t5: Weit entfernte Figuren und rückwärts rechnen */
+function ferneFiguren(r: Zufall, niveau: Niveau): Regel {
+  const bis = r.int(3, 4)
+  const fz = niveau === 'leicht' ? r.int(10, 12) : niveau === 'mittel' ? r.int(12, 15) : r.int(14, 17)
+  const rv = niveau === 'leicht' ? r.int(6, 9) : niveau === 'mittel' ? r.int(7, 10) : r.int(11, 15)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Setze n = ${fz} ein. Figur ${fz} hat `, ' Plättchen.'],
+    luecken: [luecke(fz * fz)],
+    tipp: `Rechne ${fz} ⋅ ${fz}.`,
+    hinweise: ['Setze die Figurnummer im Term n² ein.', 'Rechne die Figurnummer mal sich selbst.'],
+  }, niveau === 'leicht' ? {
+    teile: [`Eine Figur hat ${rv * rv} Plättchen. Das ist Figur `, '.'],
+    luecken: [{ art: 'wahl', optionen: vierZahlen(r, rv, [rv - 1, rv + 1, Math.floor((rv * rv) / 2)]), richtig: String(rv) } as RegelLuecke],
+    tipp: 'Welche Zahl mal sich selbst gibt die Plättchenzahl?',
+    hinweise: ['Probiere eine Figurnummer aus und rechne sie mal sich selbst.', 'Passt die Zahl nicht, probiere eine grössere oder kleinere.'],
+  } : {
+    teile: [`Es gilt n² = ${rv * rv}. Dann ist n = `, '.'],
+    luecken: [luecke(rv)],
+    tipp: 'Welche Zahl mal sich selbst gibt die Plättchenzahl?',
+    hinweise: ['Probiere eine Zahl aus und rechne sie mal sich selbst.', 'Passt die Zahl nicht, probiere eine grössere oder kleinere.'],
+  }]
+  fuehren(aufgaben, niveau)
+  return { bild: quadrate(bis), bildText: `Die ersten ${bis} Quadrate aus Plättchen`, rede: 'Mit dem Term n² kannst du jede Figur ausrechnen, auch sehr weit entfernte. Du kannst auch rückwärts rechnen.', auftrag: 'Rechne mit dem Term.', aufgaben, lob: 'Merke dir: Für n setzt du die Figurnummer ein. Rückwärts suchst du die Zahl, die mal sich selbst die Plättchenzahl ergibt.' }
+}
+
+const TITEL_2 = ['Die Rechnung für eine Figur', 'Dieselbe Rechnung, andere Figuren', 'Der Buchstabe n', 'n² oder 2n?', 'Weit entfernte Figuren']
+const BAUER_2 = [rechnungFigur, andereFiguren, buchstabeN, quadratOderDoppelt, ferneFiguren]
+const ZUSAMMEN_2 = ['Figur n hat n Reihen mit je n Plättchen.', 'Der Term heisst n². Das heisst n ⋅ n.', 'n² ist etwas anderes als 2n.', 'Für n setzt du die Figurnummer ein.']
+
+/* ====================== Schritt 3: Lineares und quadratisches Wachstum unterscheiden (Lernziel tv-1-5) ====================== */
+type ReihenDaten = { d: number; len: number; a: number[]; b: number[] }
+const reihenDaten = (r: Zufall, niveau: Niveau, mehr = 0): ReihenDaten => {
+  const d = r.int(2, 6)
+  const len = Math.max(niveau === 'leicht' ? 5 : 6, d + 3) + mehr
+  return { d, len, a: Array.from({ length: len }, (_, i) => d * (i + 1)), b: Array.from({ length: len }, (_, i) => (i + 1) * (i + 1)) }
+}
+const zweiReihen = (x: ReihenDaten, aLeer: number[] = []) => ({ art: 'zahlen' as const, reihen: [{ name: 'Reihe A', zahlen: x.a.map((z, i) => (aLeer.includes(i) ? null : z)) }, { name: 'Reihe B', zahlen: x.b }] })
+const BILD_TEXT_3 = 'Zwei Zahlenreihen: Reihe A und Reihe B'
+
+/** Station w1: Wie wächst die Folge? */
+function wieWaechst(r: Zufall, niveau: Niveau): Regel {
+  const x = reihenDaten(r, niveau)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: ['Bei Reihe A kommen von Zahl zu Zahl immer ', ' dazu.'],
+    luecken: [luecke(x.d)],
+    tipp: 'Rechne bei zwei Zahlen, die nebeneinander stehen: die grössere Zahl minus die kleinere.',
+    hinweise: ['Nimm zwei Zahlen von Reihe A, die nebeneinander stehen.'],
+  }, {
+    teile: ['Bei Reihe B wird der Zuwachs ', '.'],
+    luecken: [wahlLuecke(vier(r, 'bei jeder Figur grösser', ['bei jeder Figur kleiner', 'immer gleich gross', 'mal grösser, mal kleiner']), 'bei jeder Figur grösser')],
+    tipp: 'Rechne bei Reihe B die ersten Zuwächse aus und vergleiche sie.',
+    hinweise: ['Wie viel kommt bei Reihe B vom ersten zum zweiten Wert dazu? Und vom zweiten zum dritten?'],
+  }, {
+    teile: ['Welche Reihe wächst gleichmässig? ', ''],
+    luecken: [wahlLuecke(vier(r, 'Reihe A', ['Reihe B', 'beide Reihen', 'keine der beiden Reihen']), 'Reihe A')],
+    tipp: 'Gleichmässig heisst: Es kommt jedes Mal gleich viel dazu.',
+    hinweise: ['Vergleiche bei beiden Reihen, wie viel von Zahl zu Zahl dazukommt.'],
+  }]
+  fuehren(aufgaben, niveau)
+  return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: 'Hier siehst du zwei Zahlenreihen. Jede Zahl sagt, wie viele Plättchen eine Figur hat.', auftrag: 'Untersuche, wie die Reihen wachsen.', aufgaben, lob: 'Merke dir: Bei Reihe A kommt immer gleich viel dazu. Das ist lineares Wachstum. Bei Reihe B wird der Zuwachs immer grösser. Das ist quadratisches Wachstum.' }
+}
+
+/** Station w2: Zwei Folgen vergleichen */
+function zweiVergleichen(r: Zufall, niveau: Niveau): Regel {
+  const x = reihenDaten(r, niveau, r.int(0, 2))
+  const name = r.wahl(NAMEN)
+  const leer = niveau === 'leicht' ? [x.len - 2, x.len - 1] : [x.len - 3, x.len - 2, x.len - 1]
+  const k = x.len + 1
+  const k2 = r.int(8, 12)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: aufzaehlung(leer.length, 'Die fehlenden Zahlen von Reihe A sind '),
+    luecken: leer.map((i) => luecke(x.a[i])),
+    imBild: leer,
+    auftragText: 'Tippe die fehlenden Zahlen von Reihe A direkt in die Kästchen.',
+    tipp: 'Bei Reihe A kommt von Zahl zu Zahl immer gleich viel dazu.',
+    hinweise: ['Wie viel kommt zwischen den bekannten Zahlen von Reihe A dazu?', 'Zähle diesen Betrag jedes Mal dazu.'],
+  }, {
+    teile: [`Bei Figur ${k} hat Reihe A `, ' und Reihe B ', ' Plättchen.'],
+    luecken: [luecke(x.d * k), luecke(k * k)],
+    tipp: 'Reihe A kannst du mit dem Zuwachs weiterführen. Reihe B rechnest du Figurnummer mal Figurnummer.',
+    hinweise: ['Führe beide Reihen bis zu dieser Figur weiter.', 'Bei Reihe B ist die Zahl die Figurnummer mal sich selbst.'],
+  }]
+  if (niveau !== 'leicht') aufgaben.push({
+    teile: [`Bei Figur ${k2} hat Reihe B `, ' Plättchen mehr als Reihe A.'],
+    luecken: [luecke(k2 * k2 - x.d * k2)],
+    tipp: 'Rechne zuerst beide Zahlen aus. Ziehe dann die kleinere von der grösseren ab.',
+    hinweise: ['Wie viele Plättchen haben Reihe A und Reihe B bei dieser Figur?', 'Der Unterschied ist die grössere Zahl minus die kleinere.'],
+  })
+  fuehren(aufgaben, niveau)
+  return { bild: zweiReihen(x, leer), bildText: BILD_TEXT_3, rede: `${name} hat zwei Zahlenreihen aufgeschrieben. Reihe A wächst linear, Reihe B quadratisch. Bei Reihe A fehlen einige Zahlen.`, auftrag: 'Führe Reihe A weiter und vergleiche.', aufgaben, lob: 'Merke dir: Reihe A führst du mit dem gleichen Zuwachs weiter. Bei Reihe B rechnest du Figurnummer mal Figurnummer.' }
+}
+
+/** Station w3: Wer hat recht? (drei Denkfehler, pro Kind einer) */
+function werRecht3(r: Zufall, niveau: Niveau): Regel {
+  const x = reihenDaten(r, niveau)
+  const name = r.wahl(NAMEN)
+  const variante = r.int(0, 2)
+  const q = r.int(6, 8)
+  let satz: string, richtigText: string, falsche: string[], folge: RegelAufgabe
+  if (variante === 0) {
+    satz = `${name} sagt: «Reihe B wächst auch gleichmässig, weil die Zahlen immer grösser werden.»`
+    richtigText = 'Die Zahlen werden grösser, aber der Zuwachs wird auch grösser.'
+    falsche = ['Reihe B wird kleiner.', 'Bei Reihe B kommt immer gleich viel dazu.', 'Das stimmt, weil die Zahlen grösser werden.']
+    folge = { teile: [`Bei Reihe B kommen von Figur ${q - 1} zu Figur ${q} `, ' Plättchen dazu.'], luecken: [luecke(2 * q - 1)], tipp: 'Rechne: die Zahl der Figur minus die Zahl der Figur davor.', hinweise: ['Wie viele Plättchen haben die beiden Figuren? Der Zuwachs ist der Unterschied.', 'Die Zahl der Figur ist Figurnummer mal Figurnummer.'] }
+  } else if (variante === 1) {
+    satz = `${name} sagt: «Reihe A wächst immer schneller.»`
+    richtigText = 'Bei Reihe A kommt jedes Mal gleich viel dazu.'
+    falsche = ['Bei Reihe A wird der Zuwachs immer kleiner.', 'Reihe A hat grössere Zahlen als Reihe B.', 'Das stimmt, weil Reihe A mit einer grösseren Zahl beginnt.']
+    folge = { teile: ['Bei Reihe A kommen immer ', ' Plättchen dazu.'], luecken: [luecke(x.d)], tipp: 'Rechne bei zwei Zahlen, die nebeneinander stehen: die grössere Zahl minus die kleinere.', hinweise: ['Nimm zwei Zahlen von Reihe A, die nebeneinander stehen.'] }
+  } else {
+    satz = `${name} sagt: «Bei Figur ${x.d} sind beide Reihen gleich gross. Also wachsen sie gleich.»`
+    richtigText = 'Gleich gross heisst nicht gleich wachsen: Danach wird Reihe B grösser.'
+    falsche = ['Das stimmt, gleich grosse Zahlen wachsen gleich.', 'Danach wird Reihe A grösser.', 'Die Reihen sind bei Figur 1 gleich gross.']
+    folge = { teile: [`Bei Figur ${x.d + 1} hat Reihe A `, ' und Reihe B ', ' Plättchen.'], luecken: [luecke(x.d * (x.d + 1)), luecke((x.d + 1) * (x.d + 1))], tipp: 'Reihe A führst du mit dem Zuwachs weiter. Bei Reihe B rechnest du Figurnummer mal Figurnummer.', hinweise: ['Führe beide Reihen um eine Figur weiter.', 'Schau im Bild auf die Zahlen von Reihe A und Reihe B.'] }
+  }
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Was stimmt bei ${name} nicht? `, ''],
+    luecken: [wahlLuecke(vier(r, richtigText, falsche), richtigText)],
+    tipp: 'Gleichmässig heisst: Es kommt jedes Mal gleich viel dazu. Prüfe das an den Zahlen.',
+    hinweise: ['Vergleiche, wie viel bei beiden Reihen von Zahl zu Zahl dazukommt.'],
+  }, folge]
+  fuehren(aufgaben, niveau)
+  return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: satz, auftrag: `Prüfe, was bei ${name} nicht stimmt.`, aufgaben, lob: 'Merke dir: Linear heisst, es kommt jedes Mal gleich viel dazu. Quadratisch heisst, der Zuwachs wird bei jeder Figur grösser.' }
+}
+
+/** Station w4: Welche Reihe ist bei einer Figur grösser? */
+function wannGroesser(r: Zufall, niveau: Niveau): Regel {
+  const x = reihenDaten(r, niveau, r.int(1, 3))
+  const name = r.wahl(NAMEN)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Bei Figur ${x.d} haben beide Reihen `, ' Plättchen.'],
+    luecken: [luecke(x.d * x.d)],
+    tipp: 'Suche Figur im Bild und lies die Zahl bei beiden Reihen ab.',
+    hinweise: ['Schau bei beiden Reihen auf die Zahl dieser Figur.'],
+  }, {
+    teile: ['Ab Figur ', ' ist Reihe B grösser als Reihe A.'],
+    luecken: [luecke(x.d + 1)],
+    tipp: 'Vergleiche die Zahlen beider Reihen Figur für Figur.',
+    hinweise: ['Bei welcher Figur sind die Reihen gleich gross? Was kommt danach?', 'Prüfe die nächste Figur.'],
+  }]
+  if (niveau !== 'leicht') aufgaben.push({
+    teile: ['Je weiter man baut, desto ', '.'],
+    luecken: [wahlLuecke(vier(r, 'grösser wird der Vorsprung von Reihe B', ['kleiner wird der Vorsprung von Reihe B', 'näher kommen sich beide Reihen', 'grösser wird der Vorsprung von Reihe A']), 'grösser wird der Vorsprung von Reihe B')],
+    tipp: 'Bei Reihe B wird der Zuwachs immer grösser, bei Reihe A bleibt er gleich.',
+    hinweise: ['Wer wächst bei jeder Figur stärker, Reihe A oder Reihe B?'],
+  })
+  fuehren(aufgaben, niveau)
+  return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: `${name} vergleicht zwei Zahlenreihen. Reihe A wächst linear, Reihe B quadratisch. Sie sind an einer Stelle gleich gross.`, auftrag: 'Finde heraus, wann Reihe B grösser wird.', aufgaben, lob: 'Merke dir: Eine quadratische Reihe wächst irgendwann schneller als eine lineare. Danach bleibt sie vorne.' }
+}
+
+const TITEL_3 = ['Wie wächst die Folge?', 'Zwei Folgen vergleichen', 'Wer hat recht?', 'Welche Folge ist grösser?']
+const BAUER_3 = [wieWaechst, zweiVergleichen, werRecht3, wannGroesser]
+const ZUSAMMEN_3 = ['Linear: Es kommt jedes Mal gleich viel dazu.', 'Quadratisch: Der Zuwachs wird bei jeder Figur grösser.', 'Eine quadratische Reihe überholt irgendwann jede lineare Reihe.']
+
+/* ====================== Schritt 4: Quadrate mit Zusatzreihen beschreiben (nur mittel und schwer, Lernziel tv-6-1) ====================== */
+const zusatzWort = (z: number) => (z === 1 ? 'Zusatzreihe' : 'Zusatzreihen')
+const zusatzTerm = (z: number) => (z === 1 ? 'n' : `${z}n`)
+const gesamtTerm = (z: number) => `n²+${zusatzTerm(z)}`
+const gesamt = (n: number, z: number) => n * n + z * n
+
+/** Station z1: Quadrat und Zusatzreihen */
+function zusatzAufbau(r: Zufall, niveau: Niveau): Regel {
+  const z = r.int(1, 3)
+  const bis = r.int(3, 4)
+  const f = r.int(2, bis)
+  const g = niveau === 'mittel' ? r.int(5, 7) : r.int(6, 9)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Figur ${f} hat `, ` Plättchen im Quadrat und `, ` Plättchen in ${z === 1 ? 'der' : 'den'} ${zusatzWort(z)}.`],
+    luecken: [luecke(f * f), luecke(z * f)],
+    tipp: 'Das Quadrat hat so viele Reihen wie Plättchen pro Reihe. Die farbigen Plättchen zählst du extra.',
+    hinweise: ['Zähle zuerst nur das Quadrat, dann die farbigen Plättchen.', `Die farbigen Plättchen bilden ${z === 1 ? 'eine Reihe' : 'Reihen'} unter dem Quadrat.`],
+  }, {
+    teile: [`Figur ${f} hat zusammen `, ' Plättchen.'],
+    luecken: [luecke(gesamt(f, z))],
+    tipp: 'Zähle das Quadrat und die farbigen Plättchen zusammen.',
+    hinweise: ['Wie viele Plättchen hat das Quadrat, wie viele die Zusatzreihen?', 'Zähle beide Zahlen zusammen.'],
+  }, {
+    teile: [`Figur ${g} hat zusammen `, ' Plättchen.'],
+    luecken: [luecke(gesamt(g, z))],
+    tipp: `Figur ${g} ist nicht im Bild. Rechne das Quadrat und die Zusatzreihen getrennt.`,
+    hinweise: ['Wie viele Plättchen hat das Quadrat dieser Figur?', 'Wie viele Plättchen haben die Zusatzreihen?'],
+  }]
+  fuehren(aufgaben, niveau)
+  return { bild: { art: 'quadrat', bis, anzahl: false, zusatz: z }, bildText: `Quadrate mit ${z} farbigen ${zusatzWort(z)} darunter`, rede: `Unter jedem Quadrat liegt ${z === 1 ? 'eine farbige Zusatzreihe' : `${z} farbige Zusatzreihen`}.`, auftrag: 'Zähle das Quadrat und die Zusatzreihen.', aufgaben, lob: `Merke dir: Du zählst das Quadrat und die ${zusatzWort(z)} getrennt und zählst beides zusammen.` }
+}
+
+/** Station z2: Den Term finden */
+function zusatzTermStation(r: Zufall, niveau: Niveau): Regel {
+  const z = r.int(1, 4)
+  const bis = r.int(3, 6)
+  const einleitung = r.wahl(['Jetzt beschreibst du die Figuren mit dem Buchstaben n.', 'Jetzt schreibst du den Term für die Figuren auf.', 'Jetzt kommt der Buchstabe n ins Spiel.'])
+  const aufgaben: RegelAufgabe[] = [{
+    teile: ['Das Quadrat hat bei Figur n ', ' Plättchen.'],
+    luecken: [{ art: 'term', richtig: 'n²' }],
+    tipp: 'Das Quadrat hat n Reihen mit je n Plättchen.',
+    hinweise: ['Wie viele Reihen hat das Quadrat? Wie viele Plättchen liegen in einer Reihe?'],
+  }, {
+    teile: [`${z === 1 ? 'Die Zusatzreihe hat' : `Die ${zusatzWort(z)} haben`} bei Figur n `, ' Plättchen.'],
+    luecken: [{ art: 'term', richtig: zusatzTerm(z) }],
+    tipp: `${z === 1 ? 'Die Zusatzreihe liegt' : 'Die Zusatzreihen liegen'} unter dem Quadrat. Wie breit ist das Quadrat?`,
+    hinweise: z === 1 ? ['Wie viele Plättchen liegen in der Zusatzreihe, wenn die Figur n breit ist?'] : ['Wie viele Plättchen liegen in einer Zusatzreihe, wenn die Figur n breit ist? Wie viele Reihen sind es?'],
+  }, {
+    teile: ['Figur n hat zusammen ', ' Plättchen.'],
+    luecken: [{ art: 'term', richtig: gesamtTerm(z) }],
+    tipp: 'Setze die beiden Terme von vorhin mit einem Plus zusammen.',
+    hinweise: ['Das Quadrat und die Zusatzreihen werden zusammengezählt.'],
+  }]
+  fuehren(aufgaben, niveau)
+  return { bild: { art: 'quadrat', bis, anzahl: false, zusatz: z }, bildText: `Quadrate mit ${z} farbigen ${zusatzWort(z)} darunter`, rede: `${einleitung}${HOCHZAHL}`, auftrag: 'Schreibe den Term für Figur n auf.', aufgaben, lob: `Merke dir: Der Term ${gesamtTerm(z)} besteht aus dem Quadrat und den ${zusatzWort(z)}.` }
+}
+
+/** Station z3: Weit entfernte Figuren und rückwärts rechnen */
+function zusatzFern(r: Zufall, niveau: Niveau): Regel {
+  const z = r.int(1, 3)
+  const bis = r.int(3, 4)
+  const fz = r.int(10, 14)
+  const rv = niveau === 'mittel' ? r.int(5, 7) : r.int(7, 9)
+  const aufgaben: RegelAufgabe[] = [{
+    teile: [`Setze n = ${fz} ein. Figur ${fz} hat `, ' Plättchen.'],
+    luecken: [luecke(gesamt(fz, z))],
+    tipp: `Rechne das Quadrat und die ${zusatzWort(z)} getrennt und zähle sie zusammen.`,
+    hinweise: ['Setze die Figurnummer im Term ein.', 'Rechne zuerst das Quadrat, dann die Zusatzreihen.'],
+  }, {
+    teile: [`Eine Figur hat ${gesamt(rv, z)} Plättchen. Das ist Figur `, '.'],
+    luecken: [luecke(rv)],
+    tipp: 'Probiere eine Figurnummer aus und rechne die Plättchen nach.',
+    hinweise: ['Setze eine Figurnummer in den Term ein und rechne.', 'Ist das Ergebnis zu klein, probiere eine grössere Figur. Ist es zu gross, eine kleinere.'],
+  }]
+  fuehren(aufgaben, niveau)
+  return { bild: { art: 'quadrat', bis, anzahl: false, zusatz: z }, bildText: `Quadrate mit ${z} farbigen ${zusatzWort(z)} darunter`, rede: `Mit dem Term ${gesamtTerm(z)} rechnest du jede Figur aus. Du kannst auch rückwärts rechnen.`, auftrag: 'Rechne mit dem Term.', aufgaben, lob: 'Merke dir: Vorwärts setzt du die Figurnummer ein. Rückwärts probierst du Figurnummern aus.' }
+}
+const TITEL_4 = ['Quadrat und Zusatzreihen', 'Den Term finden', 'Weit entfernte Figuren']
+const BAUER_4 = [zusatzAufbau, zusatzTermStation, zusatzFern]
+const ZUSAMMEN_4 = ['Quadrat und Zusatzreihen werden getrennt gezählt.', 'Der Term besteht aus zwei Teilen, zum Beispiel n²+2n.', 'Für n setzt du die Figurnummer ein.']
+
+function schrittStation(kuerzel: string, titel: string, bauer: (r: Zufall, n: Niveau) => Regel, kind: string, samen: number, niveau: Niveau, lernziel: string): Station {
+  const bauen = (sm: number) => bauer(zufall(hash(`${kind}|l2-${kuerzel}-${niveau}|${sm}`)), niveau)
+  return { id: kuerzel, titel, lernziel, regel: mitErsatz(bauen(samen), bauen, samen) }
+}
+/** Eine Station von Schritt 2 (1 bis 5) */
+export function termStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`t${nr}`, TITEL_2[nr - 1], BAUER_2[nr - 1], kind, samen, niveau, 'tv-6-1') }
+/** Eine Station von Schritt 3 (1 bis 4) */
+export function wachstumStation(nr: 1 | 2 | 3 | 4, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`w${nr}`, TITEL_3[nr - 1], BAUER_3[nr - 1], kind, samen, niveau, 'tv-1-5') }
+/** Eine Station von Schritt 4 (1 bis 3) */
+export function zusatzStation(nr: 1 | 2 | 3, kind: string, samen: number, niveau: Niveau): Station { return schrittStation(`z${nr}`, TITEL_4[nr - 1], BAUER_4[nr - 1], kind, samen, niveau, 'tv-6-1') }
+
+export function termSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
+  return { id: 'schritt-2', lernziel: 'tv-6-1', titel: 'Den Term für die Quadrate finden', zusammenfassung: ZUSAMMEN_2, stationen: ([1, 2, 3, 4, 5] as const).map((n) => termStation(n, kind, seeds[`t${n}`] ?? 1, niveau)) }
+}
+export function wachstumSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
+  return { id: 'schritt-3', lernziel: 'tv-1-5', titel: 'Lineares und quadratisches Wachstum unterscheiden', zusammenfassung: ZUSAMMEN_3, stationen: ([1, 2, 3, 4] as const).map((n) => wachstumStation(n, kind, seeds[`w${n}`] ?? 1, niveau)) }
+}
+export function zusatzSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
+  return { id: 'schritt-4', lernziel: 'tv-6-1', titel: 'Quadrate mit Zusatzreihen beschreiben', zusammenfassung: ZUSAMMEN_4, stationen: ([1, 2, 3] as const).map((n) => zusatzStation(n, kind, seeds[`z${n}`] ?? 1, niveau)) }
+}
+
+/** Alle Schritte der Lektion 2: leicht 3 Schritte, mittel und schwer 4 */
 export function lektion2Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
-  return [quadratSchritt(kind, niveau, seeds)]
+  const schritte = [quadratSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds), wachstumSchritt(kind, niveau, seeds)]
+  return niveau === 'leicht' ? schritte : [...schritte, zusatzSchritt(kind, niveau, seeds)]
 }
 
 /* ---------- Lernkontrolle (Lernziel tv-6-1) ---------- */
@@ -260,6 +610,8 @@ export function kontrolleL2(niveau: Niveau, kind: string, samen = 1, platz?: num
     { id: 'k1', station: 'q1', lernziel: 'tv-6-1', titel: 'Wie viele Plättchen?', teile: [zahl(`Figur 1 hat 1 Plättchen, Figur 2 hat 4 und Figur 3 hat 9. Wie viele Plättchen hat Figur ${m}?`, m * m, ['Rechne Reihen ⋅ Plättchen pro Reihe.'])] },
     { id: 'k2', station: 'q2', lernziel: 'tv-6-1', titel: 'Der neue Rand', teile: [zahl(`Wie viele Plättchen kommen von Figur ${q - 1} zu Figur ${q} dazu?`, 2 * q - 1, ['Zähle den neuen Rand. Die Ecke zählt nur einmal.'])] },
     { id: 'k3', station: 'q3', lernziel: 'tv-6-1', titel: 'Der Zuwachs', teile: [wahl('Von Figur zu Figur kommen 3, 5, 7 und 9 Plättchen dazu. Was stimmt?', r.mischen([wachs, 'Es kommt jedes Mal gleich viel dazu.', 'Der Zuwachs wird bei jeder Figur kleiner.', 'Man kann es nicht sagen.']), wachs, ['Vergleiche die Zahlen, die dazukommen.'])] },
+    { id: 'k4', station: 't3', lernziel: 'tv-6-1', titel: 'Der Term', teile: [wahl('Welcher Term beschreibt die Plättchen von Figur n der Quadrate?', r.mischen(['n²', '2n', 'n+2', '3n']), 'n²', ['Setze eine Figurnummer ein und vergleiche mit der Plättchenzahl der Figur.'])] },
+    { id: 'k5', station: 'w1', lernziel: 'tv-1-5', titel: 'Linear oder quadratisch', teile: [wahl('Welche Zahlenreihe wächst quadratisch?', r.mischen(['1, 4, 9, 16, 25', '3, 6, 9, 12, 15', '2, 4, 6, 8, 10', '5, 10, 15, 20, 25']), '1, 4, 9, 16, 25', ['Quadratisch heisst: Der Zuwachs wird bei jeder Figur grösser.'])] },
   ]
 }
 
