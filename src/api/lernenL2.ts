@@ -3,8 +3,6 @@
    Die Stationen sind Regel-Stationen im Aufbau von Lektion 1 (Einstieg der Lehrperson, Eingabe im Bild, Führung, Übungsvorschlag).
    Alle Zahlen hängen vom Kind ab. In der Lektion gibt es keine Coins und keine Sterne, Hinweise sind gratis. */
 import type { AufgabeTeil } from './types'
-import { hoelzchenErklaerung, waechstumErklaerung } from './vorlagen'
-import { LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 import { hash, zufall } from './plaettchen'
 import { fuehre, klassenKind, mitErsatz, PLATZ_MAX, vierZahlen, type KontrollAufgabe, type Regel, type RegelAufgabe, type RegelBild, type RegelEinstieg, type RegelLuecke, type Schritt, type Seeds, type Station } from './lernenL1'
 
@@ -17,7 +15,6 @@ const BEREICH = {
   mittel: { s: [1, 6], k: [3, 8], spalten: 6 },
   schwer: { s: [1, 7], k: [3, 9], spalten: 7 },
 } as const
-const MINI: Record<string, HoelzchenForm> = { quadrate: 'treppe', dreiecke: 'rechtecke', treppe: 'dreiecke', zickzack: 'quadrate', rechtecke: 'zickzack' }
 
 interface Reihe { s: number; k: number; A: (n: number) => number }
 function reihe(r: Zufall, niveau: Niveau): Reihe {
@@ -54,51 +51,57 @@ function einstiegL2(r: Zufall, niveau: Niveau, art: 'regel' | 'weiter', belegt: 
 const fuehren = (a: RegelAufgabe[], niveau: Niveau) => { if (niveau !== 'leicht') fuehre(a, niveau) }
 const zuordnen = (reg: Regel, neu: (samen: number) => Regel, samen: number) => mitErsatz(reg, neu, samen)
 
-/** Station 1: Die Tabelle ausfüllen. Die Lücken stehen direkt in der Tabelle. */
-function ausfuellen(r: Zufall, niveau: Niveau, d: Reihe): Regel {
-  const n = BEREICH[niveau].spalten
-  const leer = Array.from({ length: n - 2 }, (_, i) => i + 2)
-  const m = niveau === 'mittel' ? r.int(9, 10) : r.int(11, 13)
+/** Zahlen einer Tabelle als Text, zum Beispiel «5, 8, 11, 14» */
+const tabText = (z: number[]) => z.join(', ')
+/** Vier verschiedene Tabellen (als Text): die richtige und drei typische Fehler (gemischt) */
+function vierTabellen(r: Zufall, richtig: number[], falsche: number[][]): string[] {
+  const l = [tabText(richtig)]
+  for (const f of r.mischen(falsche)) { const t = tabText(f); if (l.length < 4 && !l.includes(t) && f.every((x) => x > 0)) l.push(t) }
+  for (let v = 1; l.length < 4; v++) { const t = tabText(richtig.map((x, i) => (i === richtig.length - 1 ? x + v : x))); if (!l.includes(t)) l.push(t) }
+  return r.mischen(l)
+}
+
+/** Station 1: Von der Figur in die Tabelle. Das Kind zählt die Plättchen und wählt die passende Tabelle. */
+function ausFigur(r: Zufall, niveau: Niveau, d: Reihe): Regel {
+  const bis = niveau === 'leicht' ? 3 : 4
+  const figuren = Array.from({ length: bis }, (_, i) => i + 1)
+  const teile = figuren.map((i) => (i === 1 ? 'Figur 1 hat ' : i === bis ? ` und Figur ${i} hat ` : `, Figur ${i} hat `))
+  const gross = niveau === 'mittel' ? r.int(8, 9) : r.int(10, 12)
   const aufgaben: RegelAufgabe[] = [{
-    teile: aufzaehlung(leer.length, 'Die fehlenden Zahlen sind '),
-    luecken: leer.map((i) => luecke(d.A(i + 1))),
-    imBild: leer,
-    auftragText: 'Tippe die fehlenden Zahlen direkt in die Tabelle.',
-    tipp: `Von Figur 1 zu Figur 2 kommen ${d.k} dazu. Bei jeder weiteren Figur kommt dasselbe dazu.`,
-    hinweise: ['Wie gross ist der Abstand zwischen den ersten beiden Zahlen?', 'Zähle den Abstand zur letzten bekannten Zahl dazu.'],
+    teile: [...teile, ' Plättchen.'],
+    luecken: figuren.map((i) => luecke(d.A(i))),
+    tipp: 'Zähle die grauen und die farbigen Plättchen zusammen.',
+    hinweise: ['Zähle zuerst nur Figur 1.', 'Zähle bei jeder Figur alle Plättchen, auch die grauen.'],
   }, {
-    teile: ['Von Figur zu Figur kommen immer ', ' dazu.'],
-    luecken: Array.from({ length: n - 1 }, () => luecke(d.k)),
-    bogen: true,
-    auftragText: 'Schreibe auf jeden Bogen, wie viel von Figur zu Figur dazukommt.',
-    tipp: 'Rechne: eine Zahl − die Zahl davor.',
-    hinweise: ['Nimm zwei Zahlen, die nebeneinander stehen.'],
+    teile: ['So sieht die Tabelle aus: ', ''],
+    luecken: [wahlLuecke(vierTabellen(r, figuren.map(d.A), [figuren.map((i) => d.k * i), figuren.map(() => d.k), figuren.map((i) => d.s + d.k * (i - 1)), figuren.map((i) => d.s * i)]), tabText(figuren.map(d.A)))],
+    tipp: 'Die Tabelle zeigt für jede Figur alle ihre Plättchen, nicht nur die neuen.',
+    hinweise: ['Vergleiche die Zahlen mit dem, was du gezählt hast.', 'Figur 1 steht ganz links.'],
   }, {
-    teile: ['Du rechnest eine Zahl so aus: ', '.'],
-    luecken: [wahlLuecke(r.mischen(['Zahl davor + Zuwachs', 'Zahl davor − Zuwachs', 'Zahl davor ⋅ Zuwachs', 'Zahl davor + Figurnummer']), 'Zahl davor + Zuwachs')],
-    tipp: 'Du gehst von Figur zu Figur. Die Zahl wird grösser.',
-    hinweise: ['Wie bist du von der ersten zur zweiten Zahl gekommen?'],
+    teile: [`Figur ${bis + 1} hat `, ' Plättchen.'],
+    luecken: [luecke(d.A(bis + 1))],
+    tipp: `Von einer Figur zur nächsten kommen immer ${d.k} Plättchen dazu.`,
+    hinweise: ['Wie viele Plättchen kommen bei jeder neuen Figur dazu?', 'Zähle es zur letzten Figur dazu.'],
   }]
-  if (niveau !== 'leicht') {
-    aufgaben.push({
-      teile: [`Figur ${m} hat `, ' Plättchen.'],
-      luecken: [luecke(d.A(m))],
-      tipp: `Von Figur ${n} bis Figur ${m} sind es ${m - n} Sprünge. Bei jedem Sprung kommen ${d.k} dazu.`,
-      hinweise: [`Wie viele Sprünge sind es von Figur ${n} bis Figur ${m}?`, `Rechne Sprünge ⋅ Zuwachs. Zähle das Ergebnis zur Zahl bei Figur ${n} dazu.`, `Figur ${n} hat ${d.A(n)} Plättchen. Von dort sind es ${m - n} Sprünge.`],
-    })
-  }
+  if (niveau === 'schwer') aufgaben.push({
+    teile: [`Figur ${gross} hat `, ' Plättchen.'],
+    luecken: [luecke(d.A(gross))],
+    tipp: `Von Figur ${bis} bis Figur ${gross} sind es ${gross - bis} Sprünge. Bei jedem Sprung kommen ${d.k} dazu.`,
+    hinweise: [`Wie viele Sprünge sind es von Figur ${bis} bis Figur ${gross}?`, `Rechne Sprünge ⋅ Zuwachs und zähle das Ergebnis zur Zahl bei Figur ${bis} dazu.`],
+  })
+  if (niveau === 'leicht') aufgaben[2].luecken = [{ art: 'wahl', optionen: vierZahlen(r, d.A(bis + 1), [d.A(bis), d.A(bis) + 2 * d.k, d.k * (bis + 1), d.A(bis + 1) + 1]), richtig: String(d.A(bis + 1)) }]
   fuehren(aufgaben, niveau)
   return {
     einstieg: einstiegL2(r, niveau, 'weiter', [d.k], ({ reihe, e, dazu }) => [
-      `Hier siehst du den Anfang einer anderen Reihe als Tabelle: ${liste(reihe.slice(0, 3))}.`,
+      `Hier siehst du eine andere Reihe. Die Tabelle hält fest, wie viele Plättchen jede Figur hat: ${liste(reihe.slice(0, 3))}.`,
       `Von Figur zu Figur kommen ${e} dazu: ${dazu}.`,
-      `Die nächste Zahl ist ${reihe[2]} + ${e} = ${reihe[3]}.`]),
-    bild: bildZahlen(zeile(d, n, leer.map((i) => i + 1))),
-    bildText: 'Eine Tabelle mit Figurnummern und Zahlen, drei Zahlen fehlen',
-    rede: `Die Tabelle zeigt, wie viele Plättchen jede Figur hat. Figur 1 hat ${d.A(1)} Plättchen.`,
-    auftrag: 'Fülle die Tabelle aus.',
+      `Figur 4 bekommt noch einmal ${e} dazu: ${reihe[2]} + ${e} = ${reihe[3]}.`]),
+    bild: { art: 'plaettchen', s: d.s, k: d.k, bis, anzahl: false },
+    bildText: `Die ersten ${bis} Figuren aus Plättchen`,
+    rede: 'Hier siehst du die ersten Figuren aus Plättchen. Das graue Startstück ist in jeder Figur gleich.',
+    auftrag: 'Zähle die Plättchen und lege die Tabelle an.',
     aufgaben,
-    lob: 'Merke dir: Von Figur zu Figur kommt immer gleich viel dazu. Damit füllst du die Tabelle aus.',
+    lob: 'Merke dir: Die Tabelle zeigt für jede Figur alle ihre Plättchen. Von Figur zu Figur kommt immer gleich viel dazu.',
   }
 }
 
@@ -174,112 +177,103 @@ function fehlerStation(r: Zufall, niveau: Niveau, d: Reihe): Regel {
   }
 }
 
-/** Station 4: Die Regel aus der Tabelle ablesen */
-function regelAusTabelle(r: Zufall, niveau: Niveau, d: Reihe): Regel {
-  const n = niveau === 'leicht' ? 4 : 5
-  const richtigSatz = `Figur 1 hat ${d.A(1)} Plättchen. Mit jeder Figur kommen ${d.k} dazu.`
+/** Station 4: Von der Regel in die Tabelle */
+function regelZuTabelle(r: Zufall, niveau: Niveau, d: Reihe): Regel {
+  const n = 4
+  const figuren = [1, 2, 3, 4]
+  const m = niveau === 'mittel' ? r.int(7, 8) : r.int(9, 11)
   const aufgaben: RegelAufgabe[] = [{
-    teile: ['Von Figur zu Figur kommen immer ', ' dazu.'],
-    luecken: Array.from({ length: n - 1 }, () => luecke(d.k)),
-    bogen: true,
-    auftragText: 'Schreibe auf jeden Bogen, wie viel von Figur zu Figur dazukommt.',
-    tipp: 'Rechne: eine Zahl − die Zahl davor.',
-    hinweise: ['Nimm zwei Zahlen, die nebeneinander stehen.'],
+    teile: ['Die passende Tabelle lautet: ', ''],
+    luecken: [wahlLuecke(vierTabellen(r, figuren.map(d.A), [figuren.map((i) => d.A(1) + d.A(1) * (i - 1)), figuren.map((i) => d.k * i), figuren.map((i) => d.A(1) + d.k * i), figuren.map((i) => d.k + d.A(1) * (i - 1))]), tabText(figuren.map(d.A)))],
+    tipp: `Figur 1 hat ${d.A(1)} Plättchen. Bei jeder neuen Figur kommen ${d.k} dazu.`,
+    hinweise: ['Beginne bei Figur 1 und rechne Schritt für Schritt weiter.', 'Prüfe zuerst die erste Zahl, dann den Abstand.'],
   }, {
-    teile: ['Der passende Satz lautet: ', ''],
-    luecken: [wahlLuecke(r.mischen([
-      richtigSatz,
-      `Figur 1 hat ${d.k} Plättchen. Mit jeder Figur kommen ${d.A(1)} dazu.`,
-      `Figur 1 hat ${d.A(1)} Plättchen. Mit jeder Figur kommen immer mehr dazu.`,
-      `Figur 1 hat ${d.A(1)} Plättchen. Mit jeder Figur kommen ${d.A(1)} dazu.`]), richtigSatz)],
-    tipp: 'Prüfe zwei Dinge: die Zahl bei Figur 1 und die Zahl, die dazukommt.',
-    hinweise: ['Wie viele Plättchen hat Figur 1? Was kommt jedes Mal dazu?', 'Die Zahl, die dazukommt, ist nicht die Zahl von Figur 1.'],
+    teile: aufzaehlung(n - 1, 'Die fehlenden Zahlen sind '),
+    luecken: [2, 3, 4].map((i) => luecke(d.A(i))),
+    imBild: [1, 2, 3],
+    auftragText: 'Tippe die fehlenden Zahlen direkt in die Tabelle.',
+    tipp: `Zähle bei jeder neuen Figur ${d.k} dazu.`,
+    hinweise: ['Welche Zahl steht bei Figur 1?', 'Zähle den Zuwachs zur letzten Zahl dazu.'],
+  }]
+  if (niveau !== 'leicht') aufgaben.push({
+    teile: [`Figur ${m} hat `, ' Plättchen.'],
+    luecken: [luecke(d.A(m))],
+    tipp: `Von Figur ${n} bis Figur ${m} sind es ${m - n} Sprünge. Bei jedem Sprung kommen ${d.k} dazu.`,
+    hinweise: [`Wie viele Sprünge sind es von Figur ${n} bis Figur ${m}?`, `Rechne Sprünge ⋅ Zuwachs und zähle das Ergebnis zur Zahl bei Figur ${n} dazu.`],
+  })
+  fuehren(aufgaben, niveau)
+  return {
+    einstieg: einstiegL2(r, niveau, 'weiter', [d.k], ({ reihe, e }) => [
+      `Eine andere Reihe in Worten: Figur 1 hat ${reihe[0]} Plättchen, bei jeder neuen Figur kommen ${e} dazu.`,
+      `Figur 2 ist ${reihe[0]} + ${e} = ${reihe[1]}. Figur 3 ist ${reihe[1]} + ${e} = ${reihe[2]}.`,
+      `So entsteht die Tabelle: ${liste(reihe)}.`]),
+    bild: bildZahlen([d.A(1), null, null, null]),
+    bildText: 'Eine Tabelle, in der nur Figur 1 ausgefüllt ist',
+    rede: `Eine Reihe in Worten: Figur 1 hat ${d.A(1)} Plättchen. Bei jeder neuen Figur kommen ${d.k} dazu.`,
+    auftrag: 'Mache aus der Regel eine Tabelle.',
+    aufgaben,
+    lob: 'Merke dir: Aus der Regel entsteht die Tabelle. Du beginnst bei Figur 1 und zählst immer den Zuwachs dazu.',
+  }
+}
+
+/** Station 5: Zwei Tabellen, nur eine stimmt */
+function zweiTabellen(r: Zufall, niveau: Niveau, d: Reihe): Regel {
+  const n = niveau === 'leicht' ? 4 : 5
+  const [n1, n2] = r.mischen(NAMEN).slice(0, 2)
+  const fe = r.int(2, n)
+  const richtig = zeile(d, n) as number[]
+  const falsch = richtig.map((x, i) => (i === fe - 1 ? x + r.wahl([-2, -1, 1, 2, d.k].filter((v) => x + v > 0 && v !== 0)) : x))
+  const ersteRichtig = r.int(0, 1) === 0
+  const wer = ersteRichtig ? n1 : n2
+  const aufgaben: RegelAufgabe[] = [{
+    teile: ['Wer hat die Tabelle richtig ausgefüllt?', ''],
+    luecken: [wahlLuecke(r.mischen([n1, n2, 'Niemand', 'Beide']), wer)],
+    tipp: 'Prüfe bei jeder Tabelle, ob von Zahl zu Zahl immer gleich viel dazukommt.',
+    hinweise: ['Rechne bei jeder Tabelle den Abstand von Zahl zu Zahl.', 'Bei der richtigen Tabelle ist jeder Abstand gleich.'],
   }, {
-    teile: ['Das Startstück hat ', ' graue Plättchen.'],
-    luecken: [niveau === 'leicht' ? { art: 'wahl', optionen: vierZahlen(r, d.s, [d.k, d.A(1), d.s + 1, d.s - 1]), richtig: String(d.s) } : luecke(d.s)],
-    tipp: `Figur 1 besteht aus dem Startstück und einer Gruppe mit ${d.k} Plättchen.`,
-    hinweise: ['Wie viele Plättchen von Figur 1 gehören zu einer Gruppe?', 'Ziehe die Gruppe von Figur 1 ab.'],
+    teile: ['Der Fehler steht bei Figur ', '.'],
+    luecken: [luecke(fe)],
+    tipp: 'Suche die Stelle, an der der Abstand nicht passt.',
+    hinweise: ['Wo ist der Abstand anders als bei den anderen?'],
+  }, {
+    teile: [`Bei Figur ${fe} müsste `, ' stehen.'],
+    luecken: [luecke(d.A(fe))],
+    tipp: `Rechne von der Figur davor: Es kommen ${d.k} dazu.`,
+    hinweise: ['Rechne von einer Figur weiter, die stimmt.', 'Zähle den Zuwachs zur Zahl davor dazu.'],
   }]
   fuehren(aufgaben, niveau)
   return {
     einstieg: einstiegL2(r, niveau, 'regel', [d.k], ({ reihe, e, dazu }) => [
       `Hier siehst du eine andere Reihe als Tabelle: ${liste(reihe)}.`,
-      `Der Zuwachs ist der Abstand von Figur zu Figur: ${dazu}.`,
-      `Figur 1 hat ${reihe[0]} Plättchen. Davon sind ${e} eine Gruppe, das Startstück hat ${reihe[0]} − ${e} = ${reihe[0] - e}.`], true),
-    bild: bildZahlen(zeile(d, n)),
-    bildText: 'Eine Tabelle mit Figurnummern und Zahlen',
-    rede: 'In der Tabelle steckt die Regel der Reihe.',
-    auftrag: 'Lies die Regel aus der Tabelle.',
+      `Bei einer richtigen Tabelle ist der Abstand immer gleich: ${dazu}.`,
+      `Hier kommen jedes Mal ${e} dazu. Bei einer falschen Tabelle wäre irgendwo ein anderer Abstand.`]),
+    bild: { art: 'zahlen', reihen: [{ name: n1, zahlen: ersteRichtig ? richtig : falsch }, { name: n2, zahlen: ersteRichtig ? falsch : richtig }] },
+    bildText: `Zwei Tabellen, von ${n1} und ${n2}`,
+    rede: `Figur 1 hat ${d.A(1)} Plättchen. Bei jeder neuen Figur kommen ${d.k} dazu. ${n1} und ${n2} haben je eine Tabelle ausgefüllt.`,
+    auftrag: 'Finde heraus, welche Tabelle stimmt.',
     aufgaben,
-    lob: 'Merke dir: Der Abstand ist der Zuwachs. Wenn du ihn von Figur 1 abziehst, bleibt das Startstück.',
-  }
-}
-
-/** Station 5: Weiter in der Tabelle */
-function weiter(r: Zufall, niveau: Niveau, d: Reihe): Regel {
-  const n = BEREICH[niveau].spalten + (niveau === 'schwer' ? 1 : 0)
-  const bekannt = 3
-  const leer = Array.from({ length: n - bekannt }, (_, i) => bekannt + i)
-  const m = r.int(bekannt + 1, n - 1)
-  const gross = niveau === 'leicht' ? r.int(8, 9) : niveau === 'mittel' ? r.int(10, 11) : r.int(12, 14)
-  const aufgaben: RegelAufgabe[] = [{
-    teile: aufzaehlung(leer.length, 'Die fehlenden Zahlen sind '),
-    luecken: leer.map((i) => luecke(d.A(i + 1))),
-    imBild: leer,
-    auftragText: 'Tippe die fehlenden Zahlen direkt in die Tabelle.',
-    tipp: `Von einer Figur zur nächsten kommen immer ${d.k} dazu.`,
-    hinweise: ['Wie viel kommt von Figur zu Figur dazu?', 'Zähle den Zuwachs zur letzten bekannten Zahl dazu.'],
-  }, {
-    teile: [`Eine Figur hat ${d.A(m)} Plättchen. Das ist Figur `, '.'],
-    luecken: [luecke(m)],
-    tipp: `Die Zahlen werden von Figur zu Figur immer um ${d.k} grösser.`,
-    hinweise: ['Suche die Zahl in der Tabelle.', 'Welche Figur steht über dieser Zahl?'],
-  }, {
-    teile: [`Figur ${gross} hat `, ' Plättchen.'],
-    luecken: [luecke(d.A(gross))],
-    tipp: `Von Figur ${n} bis Figur ${gross} sind es ${gross - n} Sprünge. Bei jedem Sprung kommen ${d.k} dazu.`,
-    hinweise: ['Die Figur ist weit weg. Du musst nicht jede Zahl ausrechnen.', `Wie viele Sprünge sind es von Figur ${n} bis Figur ${gross}?`, `Rechne Sprünge ⋅ Zuwachs und zähle das Ergebnis zur Zahl bei Figur ${n} dazu.`],
-  }]
-  fuehren(aufgaben, niveau)
-  return {
-    einstieg: einstiegL2(r, niveau, 'weiter', [d.k], ({ reihe, e, dazu }) => [
-      `Hier siehst du den Anfang einer anderen Reihe als Tabelle: ${liste(reihe.slice(0, 3))}.`,
-      `Von Figur zu Figur kommen ${e} dazu: ${dazu}.`,
-      `Die nächste Zahl ist ${reihe[2]} + ${e} = ${reihe[3]}.`]),
-    bild: bildZahlen(zeile(d, n, leer.map((i) => i + 1))),
-    bildText: 'Eine Tabelle, die nur am Anfang ausgefüllt ist',
-    rede: 'Die Tabelle zeigt nur die ersten drei Figuren. Rechne weiter.',
-    auftrag: 'Fülle die Tabelle weiter aus.',
-    aufgaben,
-    lob: 'Merke dir: Mit dem Zuwachs kommst du Schritt für Schritt zu jeder Figur.',
+    lob: 'Merke dir: In einer richtigen Tabelle kommt von Zahl zu Zahl immer gleich viel dazu.',
   }
 }
 
 const ZUSAMMEN = ['Eine Tabelle ordnet jeder Figurnummer die Zahl der Plättchen zu.', 'Von Zeile zu Zeile kommt immer gleich viel dazu.', 'Passt eine Zahl nicht dazu, prüfe den Abstand zu den Nachbarzahlen.']
 
-/** Station «Erklärung» zum Mitmachen: Tabelle mit einer Hölzchen-Reihe (wie bisher) */
-function erklaerung(r: Zufall): Station {
-  const form = r.wahl(LEICHTE_FORMEN)
-  return { id: 't0', titel: 'Erklärung', lernziel: 'tv-1-3', erklaerung: { ...hoelzchenErklaerung(form), hoelzchenTabelleMitmach: { form, frage: { form: MINI[form] ?? 'treppe' } } } }
-}
-
-const TITEL_1 = ['Die Tabelle ausfüllen', 'Karten in die Tabelle', 'Fehler in der Tabelle', 'Die Regel aus der Tabelle', 'Weiter in der Tabelle']
+const TITEL_1 = ['Von der Figur in die Tabelle', 'Karten in die Tabelle', 'Fehler in der Tabelle', 'Von der Regel in die Tabelle', 'Zwei Tabellen']
 function tabelleRegel(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Regel {
   const r = zufall(hash(`${kind}|l2-tabelle-${nr}-${niveau}|${samen}`))
   const d = reihe(r, niveau)
-  const reg = [ausfuellen, karten, fehlerStation, regelAusTabelle, weiter][nr - 1](r, niveau, d)
+  const reg = [ausFigur, karten, fehlerStation, regelZuTabelle, zweiTabellen][nr - 1](r, niveau, d)
   return reg
 }
 
-/** Eine Station von Schritt 1 (0 = Erklärung, 1 bis 5 = Aufgaben) */
-export function tabelleStation(nr: 0 | 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station {
-  if (nr === 0) return erklaerung(zufall(hash(`${kind}|l2-tabelle-0-${niveau}|${samen}`)))
+/** Eine Station von Schritt 1 (1 bis 5) */
+export function tabelleStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station {
   return { id: `t${nr}`, titel: TITEL_1[nr - 1], lernziel: 'tv-1-3', regel: zuordnen(tabelleRegel(nr, kind, samen, niveau), (sm) => tabelleRegel(nr, kind, sm, niveau), samen) }
 }
 
 /** Schritt 1 der Lektion 2: Die Tabelle */
 export function tabelleSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
-  const nummern = [0, 1, 2, 3, 4, 5] as const
+  const nummern = [1, 2, 3, 4, 5] as const
   return { id: 'schritt-1', lernziel: 'tv-1-3', titel: 'Die Tabelle', zusammenfassung: ZUSAMMEN, stationen: nummern.map((n) => tabelleStation(n, kind, seeds[`t${n}`] ?? 1, niveau)) }
 }
 
@@ -538,17 +532,12 @@ function wachstumRegel(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, nivea
   const r = zufall(hash(`${kind}|l2-wachstum-${nr}-${niveau}|${samen}`))
   return [g1Dazu, g2Waehlen, g3Naechste, g4Recht, g5Vergleich][nr - 1](r, niveau)
 }
-/** Eine Station von Schritt 2 (0 = Erklärung, 1 bis 5 = Aufgaben) */
-export function wachstumStation(nr: 0 | 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station {
-  if (nr === 0) {
-    const r = zufall(hash(`${kind}|l2-wachstum-0-${niveau}|${samen}`))
-    const gleiche: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
-    return { id: 'g0', titel: 'Erklärung', lernziel: 'tv-1-5', erklaerung: waechstumErklaerung(r.wahl(gleiche), r.int(0, 3)) }
-  }
+/** Eine Station von Schritt 2 (1 bis 5) */
+export function wachstumStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Station {
   return { id: `g${nr}`, titel: TITEL_2[nr - 1], lernziel: 'tv-1-5', regel: mitErsatz(wachstumRegel(nr, kind, samen, niveau), (sm) => wachstumRegel(nr, kind, sm, niveau), samen) }
 }
 export function wachstumSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
-  return { id: 'schritt-2', lernziel: 'tv-1-5', titel: 'Gleichmässig oder immer schneller?', zusammenfassung: ZUSAMMEN_2, stationen: ([0, 1, 2, 3, 4, 5] as const).map((n) => wachstumStation(n, kind, seeds[`g${n}`] ?? 1, niveau)) }
+  return { id: 'schritt-2', lernziel: 'tv-1-5', titel: 'Gleichmässig oder immer schneller?', zusammenfassung: ZUSAMMEN_2, stationen: ([1, 2, 3, 4, 5] as const).map((n) => wachstumStation(n, kind, seeds[`g${n}`] ?? 1, niveau)) }
 }
 
 /** Alle Schritte der Lektion 2 (Schritt 1: Tabelle, Schritt 2: gleichmässig oder immer schneller) */

@@ -4,7 +4,7 @@ import { kontrolleL2, lektion2Niveau, seedsFuerPlatzL2, tabelleStation, wachstum
 import type { Regel } from './lernenL1'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
-const SEEDS = ['t0', 't1', 't2', 't3', 't4', 't5', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5']
+const SEEDS = ['t1', 't2', 't3', 't4', 't5', 'g1', 'g2', 'g3', 'g4', 'g5']
 const stationen = (niveau: (typeof NIVEAUS)[number], samen: number) => lektion2Niveau(niveau, 'test', Object.fromEntries(SEEDS.map((i) => [i, samen]))).flatMap((s) => s.stationen).filter((st) => st.regel)
 const alleTexte = (g: Regel): string[] => [
   g.rede, g.auftrag, g.lob, g.bildText, ...(g.einstieg?.saetze ?? []),
@@ -14,12 +14,6 @@ const erste = (g: Regel) => (g.bild.art === 'zahlen' ? g.bild.reihen[0].zahlen :
 const abstaende = (z: (number | null)[]) => z.slice(1).map((x, i) => (x !== null && z[i] !== null ? x - (z[i] as number) : null))
 const art = (d: number[]) => (d.every((x) => x === d[0]) ? 'gleich' : d.every((x, i) => i === 0 || x > d[i - 1]) ? 'mehr' : d.every((x, i) => i === 0 || x < d[i - 1]) ? 'weniger' : '?')
 const A_ART = { gleich: 'Ja, es kommt jedes Mal gleich viel dazu.', mehr: 'Nein, es kommt jedes Mal mehr dazu.', weniger: 'Nein, es kommt jedes Mal weniger dazu.' }
-/** Aus den bekannten Zahlen einer Tabellenzeile Startstück und Zuwachs zurückrechnen (zwei bekannte Nachbarn) */
-function sk(z: (number | null)[]): { s: number; k: number } {
-  const f = z.findIndex((x, i) => x !== null && z[i + 1] !== null && z[i + 1] !== undefined)
-  const k = (z[f + 1] as number) - (z[f] as number)
-  return { k, s: (z[f] as number) - k * (f + 1) }
-}
 
 describe('Lektion 2, Schritte 1 und 2 (Regel-Stationen wie in Lektion 1)', () => {
   for (const niveau of NIVEAUS) {
@@ -56,40 +50,68 @@ describe('Lektion 2, Schritte 1 und 2 (Regel-Stationen wie in Lektion 1)', () =>
     it(`${niveau}: Zahlen im Schritt bleiben unter 130`, () => {
       for (let samen = 1; samen <= 30; samen++) for (const st of stationen(niveau, samen)) for (const a of st.regel!.aufgaben) for (const l of a.luecken) if (l.art === 'zahl') expect(Number(l.richtig)).toBeLessThan(130)
     })
-    it(`${niveau}: Schritt 1 rechnet richtig (Tabelle, Karten, Fehler, Regel, weiter)`, () => {
+    it(`${niveau}: Schritt 1 rechnet richtig (Figur, Karten, Fehler, Regel, zwei Tabellen)`, () => {
+      const tabelle = (t: string) => t.split(', ').map(Number)
       for (let samen = 1; samen <= 60; samen++) {
         for (const nr of [1, 2, 3, 4, 5] as const) {
           const g = tabelleStation(nr, 'test', samen, niveau).regel!
-          const z = erste(g)
           const ort = `${niveau} t${nr} samen ${samen}`
+          const z = erste(g)
+          if (nr === 1) {
+            const b = g.bild as { art: 'plaettchen'; s: number; k: number; bis: number }
+            const A = (n: number) => b.s + b.k * n
+            const [a0, a1, a2] = g.aufgaben
+            expect(a0.luecken.map((l) => Number(l.richtig)), ort).toEqual(Array.from({ length: b.bis }, (_, i) => A(i + 1)))
+            expect(tabelle(a1.luecken[0].richtig), ort).toEqual(Array.from({ length: b.bis }, (_, i) => A(i + 1)))
+            expect(Number(a2.luecken[0].richtig), ort).toBe(A(b.bis + 1))
+            if (g.einstieg) expect(g.einstieg.e, ort).not.toBe(b.k)
+            const weit = g.aufgaben[3]
+            if (weit) expect(Number(weit.luecken[0].richtig), ort).toBe(A(Number(/Figur (\d+) hat $/.exec(weit.teile[0])![1])))
+            continue
+          }
           if (nr === 3) {
-            /* Genau eine Zahl passt nicht zu ihren Nachbarn */
-            const a0 = g.aufgaben[0]
-            const fe = Number(a0.luecken[0].richtig.replace('Figur ', ''))
+            const fe = Number(g.aufgaben[0].luecken[0].richtig.replace('Figur ', ''))
             const richtigWert = Number(g.aufgaben[1].luecken[0].richtig)
             const korrigiert = z.map((x, i) => (i === fe - 1 ? richtigWert : x))
             expect(new Set(abstaende(korrigiert)).size, ort).toBe(1)
             expect(z[fe - 1], ort).not.toBe(richtigWert)
             continue
           }
-          const { s, k } = nr === 2 ? { s: (z[0] as number) - (Number(g.aufgaben[0].luecken[0].richtig) - (z[0] as number)), k: Number(g.aufgaben[0].luecken[0].richtig) - (z[0] as number) } : sk(z)
-          expect(k, ort).toBeGreaterThan(0)
-          if (g.einstieg) expect(g.einstieg.e, ort).not.toBe(k)
-          for (const a of g.aufgaben) {
-            if (a.imBild) a.imBild.forEach((idx, j) => expect(Number(a.luecken[j].richtig), ort).toBe(s + k * (idx + 1)))
-            if (a.bogen) { expect(a.luecken.length, ort).toBe(z.length - 1); for (const l of a.luecken) expect(Number(l.richtig), ort).toBe(k) }
-            const fig = /^Figur (\d+) hat $/.exec(a.teile[0])
-            if (fig && a.luecken.length === 1 && a.luecken[0].art === 'zahl') expect(Number(a.luecken[0].richtig), ort).toBe(s + k * Number(fig[1]))
-            const eine = /Eine Figur hat (\d+) Plättchen\. Das ist Figur $/.exec(a.teile[0])
-            if (eine) expect(Number(eine[1]), ort).toBe(s + k * Number(a.luecken[0].richtig))
-            if (a.teile[0] === 'Das Startstück hat ') expect(Number(a.luecken[0].richtig), ort).toBe(s)
+          if (nr === 5) {
+            const reihen = (g.bild as { reihen: { zahlen: number[] }[] }).reihen
+            const gut = reihen.map((re) => new Set(abstaende(re.zahlen)).size === 1)
+            expect(gut.filter(Boolean), ort).toHaveLength(1)
+            const falsch = reihen[gut.indexOf(false)].zahlen
+            const richtig = reihen[gut.indexOf(true)].zahlen
+            const names = [g.aufgaben[0].luecken[0].optionen![0], g.aufgaben[0].luecken[0].optionen![1]]
+            expect(names).toBeTruthy()
+            const fe = Number(g.aufgaben[1].luecken[0].richtig)
+            expect(falsch[fe - 1], ort).not.toBe(richtig[fe - 1])
+            expect(falsch.filter((_, i) => i !== fe - 1), ort).toEqual(richtig.filter((_, i) => i !== fe - 1))
+            expect(Number(g.aufgaben[2].luecken[0].richtig), ort).toBe(richtig[fe - 1])
+            const wer = g.aufgaben[0].luecken[0].richtig
+            expect((g.bild as { reihen: { name: string }[] }).reihen[gut.indexOf(true)].name, ort).toBe(wer)
+            continue
           }
           if (nr === 2) {
             const a = g.aufgaben[0]
-            expect(a.luecken.map((l) => Number(l.richtig)), ort).toEqual([2, 3, 4, 5].map((i) => s + k * i))
+            const k = Number(a.luecken[0].richtig) - (z[0] as number)
+            expect(k, ort).toBeGreaterThan(0)
+            expect(a.luecken.map((l) => Number(l.richtig)), ort).toEqual([2, 3, 4, 5].map((i) => (z[0] as number) + k * (i - 1)))
             expect(new Set(a.karten).size, ort).toBe(a.karten!.length)
             for (const l of a.luecken) expect(a.karten, ort).toContain(l.richtig)
+            if (g.einstieg) expect(g.einstieg.e, ort).not.toBe(k)
+            continue
           }
+          /* nr === 4: Regel in Worten, Tabelle mit Figur 1 */
+          const A1 = z[0] as number
+          const k = Number(/kommen (\d+) dazu/.exec(g.rede)![1])
+          expect(A1, ort).toBe(Number(/Figur 1 hat (\d+) Plättchen/.exec(g.rede)![1]))
+          const [a0, a1, a2] = g.aufgaben
+          expect(tabelle(a0.luecken[0].richtig), ort).toEqual([0, 1, 2, 3].map((i) => A1 + k * i))
+          expect(a1.luecken.map((l) => Number(l.richtig)), ort).toEqual([1, 2, 3].map((i) => A1 + k * i))
+          if (a2) expect(Number(a2.luecken[0].richtig), ort).toBe(A1 + k * (Number(/Figur (\d+) hat $/.exec(a2.teile[0])![1]) - 1))
+          if (g.einstieg) expect(g.einstieg.e, ort).not.toBe(k)
         }
       }
     })
