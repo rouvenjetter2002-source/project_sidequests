@@ -72,7 +72,7 @@ function rechnung(r: Zufall, niveau: Niveau): Regel {
     teile: [`${stueck(w, b)}: `, ' ⋅ ', ' = ', ' Franken.'], luecken: [luecke(b), luecke(p), luecke(b * p)],
     tipp: 'Zuerst kommt die Anzahl, dann der Preis pro Stück.', hinweise: ['Schau die Rechnung oben an. Welche Zahl ändert sich?', 'Rechne Anzahl ⋅ Preis pro Stück.'],
   }, {
-    teile: ['In beiden Rechnungen gleich ist ', '.'], luecken: [vier(r, 'der Preis pro Stück', ['die Anzahl', 'der gesamte Preis', 'keine Zahl'])],
+    teile: ['In beiden Rechnungen bleibt ', ' gleich.'], luecken: [vier(r, 'der Preis pro Stück', ['die Anzahl', 'der gesamte Preis', 'keine Zahl'])],
     tipp: 'Vergleiche die beiden Rechnungen Zahl für Zahl.', hinweise: ['Welche Zahl steht in beiden Rechnungen an derselben Stelle?'],
   }]
   fuehren(aufgaben, niveau)
