@@ -7,6 +7,7 @@ import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
 import AufgabenVorschau from './AufgabenVorschau.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
+import SoundProbe from './SoundProbe.vue'
 import { useHandy } from '../../composables/handy'
 
 const props = defineProps<{ gegenstand: Gegenstand; start: SchuelerStart; gratis: boolean; beschaeftigt: boolean; imBesitz?: boolean; ausgeruestet?: boolean; nurAnsehen?: boolean }>()
@@ -75,7 +76,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div class="kauf__kopf">
         <span class="kauf__selten" :class="`kauf__selten--${gegenstand.seltenheit}`">{{ SELTENHEIT[gegenstand.seltenheit] }}</span>
         <h2 id="kauf-titel">{{ gegenstand.name }}</h2>
-        <p class="kauf__text">{{ gegenstand.text }}</p>
+        <p v-if="gegenstand.text" class="kauf__text">{{ gegenstand.text }}</p>
       </div>
 
       <div v-if="zeigtKarte && handy" class="kauf__handy"><HeldKarte :start="vorschauStart" /></div>
@@ -86,6 +87,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
         <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: gegenstand.id === 'fortschritt-weg' ? 'weg' : 'leiste', effekt: 'keiner' }" />
       </div>
       <div v-else class="kauf__bild"><GegenstandBild :id="gegenstand.id" /></div>
+      <SoundProbe v-if="gegenstand.kategorie === 'sound' && gegenstand.quelle !== 'basis'" :id="gegenstand.id" class="kauf__probe" />
 
       <div v-if="imBesitz" class="kauf__fuss">
         <div class="kauf__preis">
@@ -135,6 +137,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 /* Genau so hoch wie in der Aufgabe: die Bühne darf hier nicht schrumpfen */
 .kauf__weg :deep(.buehne:not(.buehne--hoch)) { flex: none; height: var(--hoehe-aufg-buehne); min-height: var(--hoehe-aufg-buehne); }
 .kauf__bild { position: relative; align-self: center; width: min(100%, 420px); aspect-ratio: 16 / 9; border-radius: var(--radius-karte); overflow: hidden; }
+.kauf__probe { align-self: center; }
 .kauf__bild :deep(.bild) { position: absolute; inset: 0; }
 .kauf__fuss { display: flex; align-items: center; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
 .kauf__preis { display: flex; flex-direction: column; gap: 4px; min-width: 0; }

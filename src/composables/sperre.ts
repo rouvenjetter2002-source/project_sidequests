@@ -1,6 +1,7 @@
 /* Sperren von «Sidequests» und «Lernen» aus Sicht des Kindes. Nur echt angemeldete Kinder werden gesperrt (nicht Lehrpersonen beim Testen). */
 import { computed, ref } from 'vue'
 import { ALLES_OFFEN, aktuellesKind, kindSperreLaden, sperreGilt, type SperrBereich, type SperrStand } from '../api'
+import { soundsErlaubt } from './sound'
 
 export const sperreStand = ref<SperrStand>(ALLES_OFFEN)
 /** Wird regelmässig neu gesetzt, damit eine Sperre «bis 14:00» von selbst endet */
@@ -23,9 +24,12 @@ export async function sperreFrischen(erzwingen = false): Promise<void> {
   try {
     if ((await aktuellesKind()) === null) {
       sperreStand.value = ALLES_OFFEN
+      soundsErlaubt.value = true
       return
     }
-    sperreStand.value = await kindSperreLaden()
+    const stand = await kindSperreLaden()
+    sperreStand.value = stand.sperren
+    soundsErlaubt.value = stand.soundsErlaubt
   } catch {
     /* alter Stand bleibt */
   }

@@ -11,6 +11,7 @@ import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import KaufFeier from '../components/schueler/KaufFeier.vue'
 import KaufFenster from '../components/schueler/KaufFenster.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
+import SoundProbe from '../components/schueler/SoundProbe.vue'
 
 const start = inject(startKey)
 
@@ -148,6 +149,7 @@ async function feierAusruesten() {
             <strong>{{ g.name }}</strong>
             <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ SELTENHEIT[g.seltenheit] }}</span>
           </div>
+          <SoundProbe v-if="g.kategorie === 'sound' && g.quelle !== 'basis'" :id="g.id" class="ware__probe" />
           <template v-if="!besitz.has(g.id)">
             <span class="ware__preis"><MuenzeSymbol :size="28" />{{ lehrpersonModus ? 'Gratis' : preisText(preisVon(g)) }}</span>
             <button type="button" class="knopf" @click="kaufen = g">Kaufen</button>
@@ -215,6 +217,7 @@ async function feierAusruesten() {
 .zurueck:hover { color: var(--farbe-text); border-color: var(--farbe-text-leise); }
 .ware__preis--leise { font-size: 16px; color: var(--farbe-text-leise); font-weight: 700; }
 .knopf { margin: 0 16px 16px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: var(--radius); background: var(--aufg-knopf-flaeche); color: var(--aufg-knopf-text); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 var(--sammlung-knopf-kante); }
+.ware__probe { margin: 6px 16px; }
 .knopf:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }
 .knopf--rand { background: transparent; border: 2px solid var(--sammlung-rand); color: var(--farbe-text); box-shadow: none; }
 .knopf--aktiv { border-color: var(--sammlung-aktiv); color: var(--sammlung-aktiv); cursor: default; }
