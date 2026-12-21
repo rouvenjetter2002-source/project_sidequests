@@ -61,13 +61,13 @@ Das Kind tippt Karten an. Es sieht, welche Karten gewählt sind, aber nicht die 
 # Lernziel B: Einmaleins und Teilen sicher können
 
 ## 3. Rechteck aufziehen
-Das Kind zieht mit dem Finger oder der Maus ein Rechteck auf einem Punktefeld (12 mal 12 Punkte). Am Rand steht, wie viele Reihen und wie viele Punkte pro Reihe gewählt sind.
+Das Kind zieht mit dem Finger oder der Maus ein Rechteck auf einem Punktefeld (10 mal 10 Punkte, nach 5 Punkten kommt ein kleiner Abstand; das Rechteck beginnt immer oben links). Am Rand steht, wie viele Reihen und wie viele Punkte pro Reihe gewählt sind.
 
 | Schwierigkeit | Frage | Lösung |
 |---|---|---|
 | leicht | «Ziehe 4 Reihen mit je 6 Punkten. Wie viele Punkte sind das?» | Rechteck und 24 |
 | mittel | «Ziehe ein Rechteck mit 28 Punkten. Es hat 4 Reihen.» | 7 Punkte pro Reihe |
-| schwer, Art 1 | «Finde zwei verschiedene Rechtecke mit 36 Punkten. Jede Reihe hat mindestens 2 Punkte, und es gibt mindestens 2 Reihen.» | zwei von 3 · 12, 4 · 9, 6 · 6 |
+| schwer, Art 1 | «Finde zwei verschiedene Rechtecke mit 36 Punkten. Jede Reihe hat mindestens 2 Punkte, und es gibt mindestens 2 Reihen.» | 4 · 9 und 6 · 6 |
 | schwer, Art 2 | «Ein Rechteck hat 24 Punkte. In jeder Reihe sind 5 Punkte mehr, als es Reihen gibt. Ziehe es.» | 3 Reihen mit je 8 |
 
 | Typischer Fehler | Tipp nach dem ersten Fehler |

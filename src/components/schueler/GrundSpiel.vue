@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /* Die Spiel-Aufgaben der Grundoperationen: Zahlenmauer, Karten oder Zeichen bis zur Zielzahl, Punktefeld, Mal-Gitter.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (grundStufe1.ts). */
-import { computed, ref, useId } from 'vue'
+import { computed, ref } from 'vue'
 import { PUNKTEFELD, type GrundSpiel, type SpielMarke } from '../../api'
 
 const props = defineProps<{ spiel: GrundSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
@@ -33,35 +33,36 @@ const wechsle = (i: number) => setze(i, props.ein[i] === '+' ? '−' : '+')
 /* ---------- Punktefeld ---------- */
 const N = PUNKTEFELD
 const ZELLE = 20
-const id = useId()
+/** Nach 5 Punkten kommt eine Lücke, damit das Kind Fünfer sieht, statt einzeln zu zählen */
+const LUECKE = 9
+const platz = (i: number) => i * ZELLE + (i >= 5 ? LUECKE : 0)
+const FELD = N * ZELLE + LUECKE
+const PUNKTE = Array.from({ length: N * N }, (_, i) => ({ r: Math.floor(i / N), p: i % N }))
 const zwei = computed(() => props.spiel.art === 'rechteck' && props.spiel.form === 'zwei')
 const aktiv = ref(0)
-/** Ecke oben links von jedem Rechteck (Reihe, Punkt) */
-const ecken = ref([{ r: 0, p: 0 }, { r: 0, p: 0 }])
-let start: { r: number; p: number } | null = null
+let zieht = false
 const groesse = (k: number) => ({ r: Number(props.ein[2 * k] || 0), p: Number(props.ein[2 * k + 1] || 0) })
-const rechteck = computed(() => {
-  const g = groesse(aktiv.value)
-  const e = ecken.value[aktiv.value]
-  return { ...g, x: Math.min(e.p, N - g.p) * ZELLE, y: Math.min(e.r, N - g.r) * ZELLE }
-})
+/** Das Rechteck beginnt immer oben links. So steht die Lücke bei jedem Kind nach dem fünften Punkt. */
+const rechteck = computed(() => groesse(aktiv.value))
 function setzeRechteck(r: number, p: number) {
   emit('aendern', props.ein.map((t, i) => (i === 2 * aktiv.value ? String(r) : i === 2 * aktiv.value + 1 ? String(p) : t)))
 }
 function punktBei(e: PointerEvent) {
   const b = (e.currentTarget as SVGElement).getBoundingClientRect()
-  const nr = (x: number, breite: number) => Math.max(0, Math.min(N - 1, Math.floor((x / breite) * N)))
+  const nr = (x: number, breite: number) => {
+    const y = (x / breite) * FELD
+    return Math.max(1, Math.min(N, Math.floor((y < 5 * ZELLE + LUECKE / 2 ? Math.min(y, 5 * ZELLE - 1) : Math.max(y - LUECKE, 5 * ZELLE)) / ZELLE) + 1))
+  }
   return { r: nr(e.clientY - b.top, b.height), p: nr(e.clientX - b.left, b.width) }
 }
 function ziehen(e: PointerEvent) {
-  if (!start) return
+  if (!zieht) return
   const z = punktBei(e)
-  ecken.value[aktiv.value] = { r: Math.min(start.r, z.r), p: Math.min(start.p, z.p) }
-  setzeRechteck(Math.abs(z.r - start.r) + 1, Math.abs(z.p - start.p) + 1)
+  setzeRechteck(z.r, z.p)
 }
 function runter(e: PointerEvent) {
   if (props.gesperrt) return
-  start = punktBei(e)
+  zieht = true
   ;(e.currentTarget as SVGElement).setPointerCapture?.(e.pointerId)
   ziehen(e)
 }
@@ -121,19 +122,12 @@ const masse = (k: number) => {
       <div v-if="zwei" class="gs-wahl" role="group" aria-label="Welches Rechteck ziehst du?">
         <button v-for="k in [0, 1]" :key="k" type="button" class="gs-reiter" :class="[marke(2 * k), { 'gs-reiter--an': aktiv === k }]" :aria-pressed="aktiv === k" @click="aktiv = k"><b>Rechteck {{ k + 1 }}</b><span>{{ masse(k) }}</span></button>
       </div>
-      <svg class="gs-punkte" :class="{ 'gs-punkte--zu': gesperrt }" :viewBox="`0 0 ${N * ZELLE} ${N * ZELLE}`" :tabindex="gesperrt ? -1 : 0" role="application" :aria-label="`Punktefeld. Dein Rechteck: ${masse(aktiv)}. Mit den Pfeiltasten änderst du die Grösse.`" @pointerdown.prevent="runter" @pointermove="ziehen" @pointerup="start = null" @pointercancel="start = null" @keydown="pfeil">
-        <defs>
-          <pattern :id="`${id}a`" :width="ZELLE" :height="ZELLE" patternUnits="userSpaceOnUse"><circle :cx="ZELLE / 2" :cy="ZELLE / 2" r="4" class="gs-punkt" /></pattern>
-          <pattern :id="`${id}b`" :width="ZELLE" :height="ZELLE" patternUnits="userSpaceOnUse"><circle :cx="ZELLE / 2" :cy="ZELLE / 2" r="6.5" class="gs-punkt--an" /></pattern>
-        </defs>
-        <rect :width="N * ZELLE" :height="N * ZELLE" :fill="`url(#${id}a)`" />
-        <template v-if="rechteck.r">
-          <rect class="gs-rechteck" :class="marke(2 * aktiv)" :x="rechteck.x + 1" :y="rechteck.y + 1" :width="rechteck.p * ZELLE - 2" :height="rechteck.r * ZELLE - 2" rx="7" />
-          <rect :x="rechteck.x" :y="rechteck.y" :width="rechteck.p * ZELLE" :height="rechteck.r * ZELLE" :fill="`url(#${id}b)`" />
-        </template>
+      <svg class="gs-punkte" :class="{ 'gs-punkte--zu': gesperrt }" :viewBox="`0 0 ${FELD} ${FELD}`" :tabindex="gesperrt ? -1 : 0" role="application" :aria-label="`Punktefeld. Dein Rechteck: ${masse(aktiv)}. Mit den Pfeiltasten änderst du die Grösse.`" @pointerdown.prevent="runter" @pointermove="ziehen" @pointerup="zieht = false" @pointercancel="zieht = false" @keydown="pfeil">
+        <rect v-if="rechteck.r" class="gs-rechteck" :class="marke(2 * aktiv)" x="1" y="1" :width="platz(rechteck.p - 1) + ZELLE - 2" :height="platz(rechteck.r - 1) + ZELLE - 2" rx="7" />
+        <circle v-for="(k, i) in PUNKTE" :key="i" :cx="platz(k.p) + ZELLE / 2" :cy="platz(k.r) + ZELLE / 2" r="6.5" :class="k.r < rechteck.r && k.p < rechteck.p ? 'gs-punkt--an' : 'gs-punkt'" />
       </svg>
       <!-- Immer genau eine Zeile: Sonst verschiebt sich das Feld, während das Kind zieht -->
-      <p class="gs-hilfe gs-hilfe--fest" aria-live="polite">{{ rechteck.r ? masse(aktiv) : 'Ziehe schräg über die Punkte.' }}</p>
+      <p class="gs-hilfe gs-hilfe--fest" aria-live="polite">{{ rechteck.r ? masse(aktiv) : 'Ziehe von der Ecke oben links über die Punkte.' }}</p>
       <label v-if="spiel.form === 'reihen'" class="gs-anzahl">Punkte zusammen
         <input class="gs-stein" :class="marke(2)" type="text" inputmode="numeric" autocomplete="off" maxlength="3" :value="ein[2]" :disabled="gesperrt" @input="tippen($event, 2)" @keydown.enter.prevent="emit('pruefen')" />
       </label>
@@ -172,7 +166,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-hilfe--fest { white-space: nowrap; }
 .gs-punkte { display: block; width: var(--spiel-punkte); aspect-ratio: 1; touch-action: none; user-select: none; cursor: crosshair; border-radius: var(--radius); background: var(--aufg-faerbe-leer); }
 .gs-punkte--zu { cursor: default; }
-.gs-punkt { fill: var(--aufg-knoten-leer-rand); }
+.gs-punkt { fill: none; stroke: var(--aufg-knoten-leer-rand); stroke-width: 1.5; }
 .gs-punkt--an { fill: var(--aufg-gold-1); }
 .gs-rechteck { fill: var(--aufg-gold-hinter); stroke: var(--aufg-gold-1); stroke-width: 2.5; }
 .gs-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: var(--abstand-2); width: var(--spiel-punkte); }

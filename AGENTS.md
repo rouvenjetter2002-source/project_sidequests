@@ -54,6 +54,7 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - **Erklärungen erklären die Aufgabe, die das Kind gerade gemacht hat** (mit denselben Zahlen und demselben Bild). Der Weg endet bei der Frage der Aufgabe und ihrer Antwort; nichts, was nicht gefragt war. Danach kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
 - **Abnahme jeder Lektion:** `docs/ABNAHME-LEKTION.md` Punkt für Punkt durchgehen, bevor eine Lektion als fertig gemeldet wird. Der Inhalt ist eigen, Aussehen und Funktionen sind wie bei Lektion 1 und 2.
 - **Wer von einer Folge liest, sieht sie:** Aufgaben zu Figuren und Folgen zeigen das Feld «So sieht die Folge aus», auch bei mittel und schwer (dort ist das Bild der Kern der Aufgabe).
+- **Punktefelder:** immer 10 mal 10 mit einem kleinen Abstand nach 5 (Reihen und Spalten), Rechtecke beginnen oben links. Kinder sollen Strukturen erkennen («5 und 2»), nicht einzeln zählen.
 - **Hochzahlen:** kein Knopf «n²», sondern der Hinweis «Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².»
 - **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
 

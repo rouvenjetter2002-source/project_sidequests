@@ -9,7 +9,7 @@ export const GRUND1_VORLAGEN = ['grund1-mauer', 'grund1-ziel', 'grund1-rechteck'
 export type Grund1Vorlage = (typeof GRUND1_VORLAGEN)[number]
 const ANZAHL = 40
 /** So viele Punkte hat das Feld in jeder Richtung */
-export const PUNKTEFELD = 12
+export const PUNKTEFELD = 10
 
 export type SpielMarke = '' | 'richtig' | 'fast' | 'loesung'
 export interface SpielPruefung { richtig: boolean; rueck: string; marken: SpielMarke[] }
@@ -112,6 +112,8 @@ export function spielBereit(s: GrundSpiel, ein: string[]): boolean {
   return ein.length > 0 && ein.every((t) => t !== '')
 }
 
+/** «ist 1 Punkt» oder «sind 3 Punkte» */
+export const mehrPunkte = (n: number) => (n === 1 ? 'ist 1 Punkt' : `sind ${n} Punkte`)
 const rechteckText = (r: string, p: string) => `${r || '?'} ${r === '1' ? 'Reihe' : 'Reihen'} mit je ${p || '?'} ${p === '1' ? 'Punkt' : 'Punkten'}`
 /** Die Eingabe als Text (für «Aufgaben anschauen» der Lehrperson) */
 export function spielText(s: GrundSpiel, ein: string[]): string {
@@ -298,9 +300,9 @@ function rechteckSpiele(s: Schwierigkeit): GrundSpiel[] {
     return l
   }
   if (s === 1) return mische(z, paare(2, 9, 3, 10).filter(([r, p]) => r !== p && r * p >= 12 && r * p <= 50)).slice(0, ANZAHL).map(([reihen, punkte]) => ({ art: 'rechteck', form: 'reihen', reihen, punkte }))
-  if (s === 2) return mische(z, paare(3, 9, 4, 12).filter(([r, p]) => r !== p && r * p <= 100)).slice(0, ANZAHL).map(([reihen, p]) => ({ art: 'rechteck', form: 'anzahl', reihen, gesamt: reihen * p }))
+  if (s === 2) return mische(z, paare(3, 9, 4, 10).filter(([r, p]) => r !== p)).slice(0, ANZAHL).map(([reihen, p]) => ({ art: 'rechteck', form: 'anzahl', reihen, gesamt: reihen * p }))
   const zwei: GrundSpiel[] = Array.from({ length: PUNKTEFELD * PUNKTEFELD }, (_, n) => n).filter((n) => rechtecke(n).length >= 2).map((gesamt) => ({ art: 'rechteck', form: 'zwei', gesamt }))
-  const mehr: GrundSpiel[] = mische(z, paare(3, 10, 5, 12).filter(([r, p]) => p - r >= 2 && r * p <= 80)).slice(0, ANZAHL - zwei.length).map(([r, p]) => ({ art: 'rechteck', form: 'mehr', gesamt: r * p, mehr: p - r }))
+  const mehr: GrundSpiel[] = mische(z, paare(2, 9, 3, 10).filter(([r, p]) => p > r && r * p >= 12)).slice(0, ANZAHL - zwei.length).map(([r, p]) => ({ art: 'rechteck', form: 'mehr', gesamt: r * p, mehr: p - r }))
   return mische(z, [...zwei, ...mehr])
 }
 
@@ -390,8 +392,8 @@ function texte(s: GrundSpiel): { frage: string; weg: string; hinweise: string[] 
     hinweise: ['Welche Malrechnungen geben diese Zahl?', 'Probiere der Reihe nach: 2 Reihen, 3 Reihen, 4 Reihen und so weiter.', `Probiere 3 Reihen: Kannst du ${s.gesamt} ohne Rest durch 3 teilen?`],
   }
   return {
-    frage: `Ein Rechteck hat ${s.gesamt} Punkte. In jeder Reihe sind ${s.mehr} Punkte mehr, als es Reihen gibt. Ziehe es.`,
-    weg: `${reihenMal(loesung[0], loesung[1])} Das sind ${s.mehr} Punkte pro Reihe mehr, als es Reihen gibt.`,
+    frage: `Ein Rechteck hat ${s.gesamt} Punkte. In jeder Reihe ${mehrPunkte(s.mehr)} mehr, als es Reihen gibt. Ziehe es.`,
+    weg: `${reihenMal(loesung[0], loesung[1])} In jeder Reihe ${mehrPunkte(s.mehr)} mehr, als es Reihen gibt.`,
     hinweise: ['Welche Malrechnungen geben diese Zahl?', 'Probiere der Reihe nach: 2 Reihen, 3 Reihen, 4 Reihen und so weiter.', `Bei 2 Reihen wären es ${2 + s.mehr} Punkte pro Reihe, zusammen ${2 * (2 + s.mehr)}. Das ist zu wenig.`],
   }
 }
