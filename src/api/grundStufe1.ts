@@ -2,7 +2,6 @@
   Grundoperationen, Stufe 1 «Sicher rechnen bis 100» (Neubau, siehe docs/GRUNDOPERATIONEN-STUFE-1.md).
   Vier Aufgabentypen: Zahlenmauer, Triff das Ziel, Rechteck aufziehen, Mal-Gitter. Je 40 Aufgaben pro Schwierigkeit.
   Alles, was die Aufgabenseite zum Prüfen braucht, steht hier. Der Baustein GrundSpiel.vue zeichnet nur.
-  Solange der Neubau nicht fertig ist, haben die Aufgaben «ohneLevel»: Kinder bekommen sie im Solo-Modus nicht.
 */
 import type { Aufgabe, GrundSpiel, Schwierigkeit } from './types'
 
@@ -405,7 +404,7 @@ export function grundStufe1(vorlage: Grund1Vorlage): Aufgabe[] {
     /* Geschützte Leerzeichen: Eine Rechnung bricht nicht mitten in «5 · 8» um */
     const weg = rechenweg.replace(/ ([·:+−=]) /g, '\u00a0$1\u00a0')
     return {
-      id: `${vorlage}-${schwierigkeit}-${i}`, vorlage, themaId: 'm1', stufe: 1, schwierigkeit, ohneLevel: true,
+      id: `${vorlage}-${schwierigkeit}-${i}`, vorlage, themaId: 'm1', stufe: 1, schwierigkeit,
       frage, bild: null, antworten: [{ text: spielText(spiel, spielLoesung(spiel)), feedback: weg }], richtig: 0, mischen: false, hinweise, spiel,
       erklaerung: { schritte: [{ titel: 'So geht es', text: weg, bild: null }], merke: hinweise[1], merkeBild: null, kontrolle: weg },
     }

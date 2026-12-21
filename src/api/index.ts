@@ -350,7 +350,8 @@ export * from './tafelLive'
 export * from './tafelAufgaben'
 
 import { aufgabenPool as tafelPool } from './dummyAufgaben'
+import { grund1Auswahl } from './grundStufe1Auswahl'
 import { fuerTafel } from './tafelAufgaben'
 export function tafelAuswahl() {
-  return tafelPool.filter(fuerTafel)
+  return [...grund1Auswahl(), ...tafelPool].filter(fuerTafel)
 }

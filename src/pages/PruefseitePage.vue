@@ -10,6 +10,7 @@ import {
   api, hatErklaerung, hatMitmachErklaerung, NOTIZ_MAX, notizenText, pruefstandLaden, pruefungLoeschen, pruefungSpeichern, SCHWIERIGKEIT_NAME, stichprobe, typStand,
   type Aufgabe, type AufgabenTyp, type PruefAnsicht, type PruefEintrag, type Schwierigkeit,
 } from '../api'
+import { tausender } from '../api/zahlAnzeige'
 import AppIcon from '../icons/AppIcon.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppModal from '../components/ui/AppModal.vue'
@@ -248,7 +249,7 @@ onBeforeUnmount(() => {
         <HubKinderFenster ref="kindFenster" :aufgabe="aufgabe" :ansicht="ansicht" fach-name="Mathe" :thema-name="kurzName(typ)" @blaettern="blaettern" />
         <div class="zeile">
           <AppButton text="Vorherige Aufgabe" icon="pfeil-links" nur-icon variante="sekundaer" groesse="klein" :gesperrt="nr === 0 || notizOffen" @click="blaettern(-1)" />
-          <span class="leise">Aufgabe {{ nr + 1 }} von {{ probe.length }}</span>
+          <span class="leise">Probe {{ nr + 1 }} von {{ probe.length }} <template v-if="pool.length > probe.length">(aus {{ tausender(pool.length) }})</template></span>
           <AppButton text="Nächste Aufgabe" icon="pfeil-rechts" nur-icon variante="sekundaer" groesse="klein" :gesperrt="nr === probe.length - 1 || notizOffen" @click="blaettern(1)" />
           <AppButton text="Andere Aufgaben" icon="mischen" variante="sekundaer" groesse="klein" @click="probeZiehen({ neu: true })" />
           <div class="urteil rechts">
