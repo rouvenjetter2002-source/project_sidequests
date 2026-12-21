@@ -1,20 +1,25 @@
 <script setup lang="ts">
-/* Für die Lehrperson: Wer hat in der Lektion «Muster und Terme» wo geübt oder die Lösung gesehen?
+/* Für die Lehrperson: Wer hat in der Lektion wo geübt oder die Lösung gesehen?
    Pro Kind eine Zeile (Schritte 1 bis 4); ein Klick zeigt die einzelnen Stationen. */
 import { computed, ref } from 'vue'
-import { lektion1Niveau } from '../../api/lernenL1'
+import { lektionSchritte } from '../../api/lektionSchritte'
 import type { HubSchueler } from '../../api/hubSchueler'
 import type { LernenZeile } from '../../api/hubLernen'
 
 const props = defineProps<{ kinder: HubSchueler[]; lernen: LernenZeile[] }>()
-const LEKTION = 'm6-1-figurenfolgen-terme'
+const LEKTIONEN = [
+  { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
+  { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
+]
+const lektion = ref(LEKTIONEN[0].id)
+const lektionName = computed(() => LEKTIONEN.find((l) => l.id === lektion.value)?.name ?? '')
 const NIVEAUS = [{ id: 'leicht', name: 'Leicht' }, { id: 'mittel', name: 'Mittel' }, { id: 'schwer', name: 'Schwer' }] as const
 const niveau = ref<(typeof NIVEAUS)[number]['id']>('mittel')
 const offen = ref<string | null>(null)
 
 /** Schritte mit ihren Stationen (Namen aus der Lektion selbst) */
-const schritte = computed(() => lektion1Niveau(niveau.value, 'uebersicht').map((s, i) => ({ nr: i + 1, titel: s.titel, stationen: s.stationen.map((st) => ({ id: st.id, titel: st.titel })) })))
-const zeileVon = (kindId: string) => props.lernen.find((z) => z.schuelerId === kindId && z.lektion === LEKTION && z.niveau === niveau.value)
+const schritte = computed(() => lektionSchritte(lektion.value, niveau.value, 'uebersicht', 1, undefined, undefined, {}).map((s, i) => ({ nr: i + 1, titel: s.titel, stationen: s.stationen.map((st) => ({ id: st.id, titel: st.titel })) })))
+const zeileVon = (kindId: string) => props.lernen.find((z) => z.schuelerId === kindId && z.lektion === lektion.value && z.niveau === niveau.value)
 
 interface Zusammen { fertig: number; gesamt: number; schwer: number; ueben: number }
 const zusammen = (kindId: string, nr: number): Zusammen => {
@@ -38,8 +43,11 @@ const umschalten = (id: string) => { offen.value = offen.value === id ? null : i
 
 <template>
   <section class="su" aria-labelledby="su-titel">
-    <h3 id="su-titel" class="su__titel">Muster und Terme: Stationen, Lösungen und Übungen</h3>
+    <h3 id="su-titel" class="su__titel">{{ lektionName }}: Stationen, Lösungen und Übungen</h3>
     <p class="su__hilfe">Pro Kind und Schritt: wie viele Stationen fertig sind, wo die Lösung gesehen wurde («schwierig») und wie oft das Kind mit neuen Zahlen geübt hat. Ein Klick auf den Namen zeigt die einzelnen Stationen.</p>
+    <div class="su__niveau" role="group" aria-label="Lektion wählen">
+      <button v-for="l in LEKTIONEN" :key="l.id" type="button" class="su__knopf" :class="{ 'su__knopf--an': lektion === l.id }" :aria-pressed="lektion === l.id" @click="lektion = l.id; offen = null">{{ l.name }}</button>
+    </div>
     <div class="su__niveau" role="group" aria-label="Niveau wählen">
       <button v-for="n in NIVEAUS" :key="n.id" type="button" class="su__knopf" :class="{ 'su__knopf--an': niveau === n.id }" :aria-pressed="niveau === n.id" @click="niveau = n.id">{{ n.name }}</button>
     </div>

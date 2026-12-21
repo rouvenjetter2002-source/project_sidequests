@@ -26,12 +26,16 @@ async function oeffne(id: string) {
 
 /** Die Lektion «Muster und Terme» als Lehrperson öffnen: dieselbe Lektion wie bei den Kindern, mit freier Wahl der Stationen.
     Ohne Schritt kommt die Übersicht, mit Schritt geht es direkt hinein. Jedes Öffnen beginnt ganz neu. */
-async function oeffneLektion(niveau: 'leicht' | 'mittel' | 'schwer', schritt = 0) {
+async function oeffneLektion(lektion: string, niveau: 'leicht' | 'mittel' | 'schwer', schritt = 0) {
   await api.setzeKindZurueck('8')
   lehrpersonModus.value = true
   testSchuelerId.value = '8'
-  router.push(`/schueler/lernen/m6-1-figurenfolgen-terme/${niveau}${schritt ? `?schritt=${schritt}` : ''}`)
+  router.push(`/schueler/lernen/${lektion}/${niveau}${schritt ? `?schritt=${schritt}` : ''}`)
 }
+const LEKTIONEN_TESTEN = [
+  { id: 'm6-1-figurenfolgen-terme', name: 'Muster und Terme' },
+  { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
+]
 const SCHRITTE = [
   { nr: 1, name: 'Schritt 1' },
   { nr: 2, name: 'Schritt 2' },
@@ -73,12 +77,12 @@ async function verlaufZuruecksetzen() {
         <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/pruefen')" />
       </article>
 
-      <article v-for="n in (['leicht', 'mittel', 'schwer'] as const)" :key="n" class="kachel">
-        <h2 class="kachel__titel">Lektion «Muster und Terme» ({{ n }})</h2>
-        <p class="kachel__text">Die ganze Lektion im Niveau «{{ n }}», so wie sie ein Kind sieht. Du kannst alle Stationen frei wählen. Bei jedem Öffnen kommen neue Aufgaben.</p>
-        <AppButton text="Ganze Lektion öffnen" variante="primaer" @click="oeffneLektion(n)" />
+      <article v-for="l in LEKTIONEN_TESTEN.flatMap((x) => (['leicht', 'mittel', 'schwer'] as const).map((n) => ({ ...x, n })))" :key="l.id + l.n" class="kachel">
+        <h2 class="kachel__titel">Lektion «{{ l.name }}» ({{ l.n }})</h2>
+        <p class="kachel__text">Die ganze Lektion im Niveau «{{ l.n }}», so wie sie ein Kind sieht. Du kannst alle Stationen frei wählen. Bei jedem Öffnen kommen neue Aufgaben.</p>
+        <AppButton text="Ganze Lektion öffnen" variante="primaer" @click="oeffneLektion(l.id, l.n)" />
         <div class="schritte">
-          <AppButton v-for="st in SCHRITTE.filter((x) => x.nr < 4 || n !== 'leicht')" :key="st.nr" :text="st.name" variante="sekundaer" groesse="klein" @click="oeffneLektion(n, st.nr)" />
+          <AppButton v-for="st in SCHRITTE.filter((x) => x.nr < 4 || l.n !== 'leicht')" :key="st.nr" :text="st.name" variante="sekundaer" groesse="klein" @click="oeffneLektion(l.id, l.n, st.nr)" />
         </div>
       </article>
     </div>

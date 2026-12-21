@@ -29,3 +29,14 @@ describe('Übersicht Stationen für die Lehrperson', () => {
     expect(html).toContain('noch kein Kind eine Station gemacht')
   })
 })
+
+describe('Übersicht Stationen: Lektion 2', () => {
+  it('zeigt die Schritte und Stationen von Lektion 2, wenn die Lektion gewählt ist', async () => {
+    const { lektionSchritte } = await import('../../api/lektionSchritte')
+    const s = lektionSchritte('m6-2-wachsende-muster', 'mittel', 'uebersicht', 1, undefined, undefined, {})
+    expect(s.map((x) => x.stationen.length)).toEqual([5, 5, 4, 3])
+    const html = await render([{ id: 'a', vorname: 'Mia', initial: 'K' }], [])
+    expect(html).toContain('Quadratische Muster')
+    expect(html).toContain('Muster und Terme')
+  })
+})
