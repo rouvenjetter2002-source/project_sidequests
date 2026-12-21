@@ -208,6 +208,7 @@
 
   /* Lehrer-Hub: Kacheln der Klassen */
   --kachel-breite-min: 280px;
+  --klassenkarte-breite: min(21rem, 100%);
   --kachel-hoehe-min: 160px;
   --kurs-streifen: 4px;
   --linie-gestrichelt: 2px;

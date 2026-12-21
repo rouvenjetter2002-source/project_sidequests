@@ -22,7 +22,7 @@ const hilfeOffen = ref(false)
 
 /* Kurze Anleitung für die Seite, auf der man gerade ist (das Fragezeichen oben rechts) */
 const HILFE = {
-  klassen: ['Hier siehst du alle deine Klassen.', 'Mit «Neue Klasse» legst du eine an. Klicke auf eine Klasse, um ihre Kinder zu sehen.', 'Über «⋯» bearbeitest du eine Klasse.'],
+  klassen: ['Hier siehst du alle deine Klassen.', 'Mit «Neue Klasse» legst du eine an. Klicke auf eine Klasse, um ihre Kinder zu sehen.', 'Unten auf der Karte kommst du direkt zu Fortschritt, Aktivität und Whiteboard.', 'Über «⋯» lädst du Schüler ein oder bearbeitest eine Klasse.'],
   klasse: ['Klicke oben auf den Namen der Klasse, um in eine andere Klasse zu wechseln. Du bleibst im gleichen Reiter.', 'Im Reiter «Schüler» siehst du die Kinder und ihre Passwörter, im Reiter «Kurse», was die Klasse sieht. Die «Rangliste» zählt Sterne.', 'Beim «Fortschritt» wählst du mit «Themen ändern», was du siehst. Fahre mit der Maus über ein Kästchen für Einzelheiten. Ein Klick öffnet die Seite des Kindes, bei Orange und Rot gleich die nicht gelösten Aufgaben.', 'Mit «Schüler einladen» zeigst du den Klassen-Code und den Anmelde-Link. In den «Klassenwerkzeugen» findest du Gruppen, Zufallsauswahl, Whiteboard und Aktuelles.'],
   kurse: ['Grundkurse gibt es für alle Klassen. Eigene Kurse siehst nur du.', 'Klicke auf einen Kurs, um seine Themen zu sehen.', 'In einem Thema erstellst du die Aufgaben.'],
   kurs: ['Ein Kurs besteht aus Themen. Jedes Thema ist ein Lernziel.', 'Die Kinder sehen die Themen in dieser Reihenfolge, aber nur solche mit Aufgaben.', 'Mit «Neues Thema» legst du ein Thema an.'],
