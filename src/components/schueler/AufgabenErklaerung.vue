@@ -79,6 +79,20 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
+function waehlen(w: string) {
+  if (jetzt.value.ausgang !== 'offen') return
+  jetzt.value.eingabe = w
+  pruefen()
+}
+/* Nach der Lösung leuchtet der neue Rand auf */
+const randLoesung = computed(() => {
+  const m = karte.value?.tippenRand
+  if (!m || jetzt.value.ausgang === 'offen') return undefined
+  return Array.from({ length: (m + 1) * (m + 1) }, (_, i) => i).filter((i) => Math.floor(i / (m + 1)) === m || i % (m + 1) === m)
+})
+/* Zusatzreihen: die Plättchen rechts neben dem Quadrat (PlaettchenFigur zählt spaltenweise) */
+const zusatzIndizes = (m: number, z: number) => Array.from({ length: z * m }, (_, i) => m * m + i)
+function hochZwei() { if (jetzt.value.ausgang === 'offen') jetzt.value.eingabe += '²'; eingabeFeld.value?.focus() }
 /* Stifte fliegen kurz nach dem Erscheinen der Karte in die Schachteln */
 const verteilt = ref(false)
 function stifteStarten() { verteilt.value = false; setTimeout(() => { verteilt.value = true }, 450) }
@@ -161,19 +175,24 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <ul v-else-if="bild.art === 'quadrat'" class="ae__quadrate">
           <li v-for="(q, i) in bild.seiten" :key="q" class="ae__figur ae__quadrat" :style="{ animationDelay: `${i * 0.25}s`, flexGrow: q, maxWidth: `${q * 30 + 20}px` }">
             <PlaettchenFigur
-              :p="{ s: 0, k: q }" :n="q" einfarbig
+              :p="{ s: 0, k: q }" :n="q" einfarbig ein :loesung="karte.tippenRand && i === 1 ? randLoesung : undefined"
               :tippbar="!!karte.tippenRand && i === 1 && !tippenFertig"
               :markiert="karte.tippenRand && i === 1 ? jetzt.getippt : undefined"
               @tippen="randTippen"
             />
           </li>
         </ul>
+        <div v-else-if="bild.art === 'zusatz'" class="ae__quadrate">
+          <div class="ae__figur ae__quadrat" :style="{ maxWidth: `${(bild.m + bild.z) * 30 + 20}px` }">
+            <PlaettchenFigur :p="{ s: 0, k: bild.m }" :n="bild.m + bild.z" :markiert="zusatzIndizes(bild.m, bild.z)" einfarbig ein />
+          </div>
+        </div>
         <ul v-else-if="bild.art === 'zahlen'" class="ae__zahlen">
           <template v-for="(z, i) in bild.zahlen" :key="i">
             <li v-if="bild.pille && i > 0" class="ae__pille" :style="{ animationDelay: `${(i - 1) * 0.35 + 0.3}s` }" aria-hidden="true">{{ bild.pille }}</li>
             <li class="ae__zahl" :style="{ animationDelay: `${i * 0.35}s` }">
               <span class="ae__zahlwert">{{ z ?? '?' }}</span>
-              <span class="ae__figurname">Figur {{ (bild.ersteFigur ?? 1) + i }}</span>
+              <span class="ae__figurname">{{ bild.namen?.[i] ?? `Figur ${(bild.ersteFigur ?? 1) + i}` }}</span>
             </li>
           </template>
         </ul>
@@ -190,14 +209,22 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <template v-if="jetzt.meldung"> · {{ jetzt.meldung }}</template>
       </p>
 
-      <div class="ae__frage" :class="{ 'ae__frage--zu': !tippenFertig }" :aria-hidden="!tippenFertig">
+      <div v-if="karte.art === 'wahl'" class="ae__wahl">
+        <button
+          v-for="w in karte.wahl" :key="w" type="button" class="st-knopf ae__antwort"
+          :class="{ 'ae__antwort--richtig': jetzt.ausgang !== 'offen' && w === karte.richtig, 'ae__antwort--falsch': jetzt.eingabe === w && w !== karte.richtig }"
+          :disabled="jetzt.ausgang !== 'offen'" @click="waehlen(w)"
+        >{{ w }}</button>
+      </div>
+      <div v-else class="ae__frage" :class="{ 'ae__frage--zu': !tippenFertig }" :aria-hidden="!tippenFertig">
         <label class="ae__name" :for="`ae-eingabe-${nr}`">{{ karte.label }}</label>
         <input
           :id="`ae-eingabe-${nr}`" ref="eingabeFeld" v-model="jetzt.eingabe" class="st-eingabe"
           :class="[karte.art === 'term' ? 'st-eingabe--breit' : '', { 'st-eingabe--falsch': wackeln && jetzt.fehler > 0 && jetzt.ausgang === 'offen' }]"
-          type="text" :inputmode="karte.art === 'zahl' ? 'numeric' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false"
+          type="text" :inputmode="karte.art === 'zahl' && !karte.richtig.startsWith('-') ? 'numeric' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false"
           :disabled="!tippenFertig || jetzt.ausgang !== 'offen'" :tabindex="tippenFertig ? 0 : -1" @keydown.enter="pruefen"
         />
+        <button v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" type="button" class="st-knopf" aria-label="Hoch 2 schreiben" @click="hochZwei">n²</button>
         <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="!tippenFertig || jetzt.eingabe.trim() === ''" :tabindex="tippenFertig ? 0 : -1" @click="pruefen">Prüfen</button>
       </div>
 
@@ -235,6 +262,15 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__figur { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .ae__quadrate { display: flex; justify-content: center; align-items: flex-end; gap: 24px; width: 100%; list-style: none; margin: 0; padding: 0; }
 .ae__quadrat { flex: 1 1 0; min-width: 0; }
+.ae__wahl { display: grid; gap: 10px; justify-items: stretch; width: 100%; max-width: 420px; margin: 0 auto; }
+.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; }
+.ae__antwort--richtig:disabled { opacity: 1; filter: none; outline: 4px solid var(--aufg-richtig); }
+.ae__antwort--falsch { outline: 3px solid var(--aufg-falsch); }
+/* Die Plättchen fallen nacheinander herein; der neue Rand pulsiert, wenn er gelöst ist */
+.ae__quadrat :deep(.pf__p--ein) { animation-name: ae-fall; }
+.ae__quadrat :deep(.pf__p--loes) { animation: ae-puls 0.7s ease-in-out 2; }
+@keyframes ae-fall { from { opacity: 0; transform: translateY(-18px); } }
+@keyframes ae-puls { 50% { stroke-width: 7; } }
 .ae__figurname { font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
 .ae__zahlen { display: flex; gap: 10px; list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; }
 .ae__zahl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -261,6 +297,6 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__term { display: inline-flex; margin-right: 8px; font-size: 24px; font-weight: 800; color: var(--aufg-gold-text); }
 .ae__termteil { display: inline-block; animation: ae-rein 0.45s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
-  .ae__karte, .ae__figur, .ae__zahl, .ae__pille, .ae__termteil, .ae__strahl :deep(*) { animation: none !important; }
+  .ae__quadrat :deep(.pf__p), .ae__karte, .ae__figur, .ae__zahl, .ae__pille, .ae__termteil, .ae__strahl :deep(*) { animation: none !important; }
 }
 </style>

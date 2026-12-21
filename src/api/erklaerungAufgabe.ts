@@ -3,13 +3,17 @@
    Am Ende kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
    Die Karten entstehen aus den Zahlen, die an der Aufgabe hängen («mitmachen», siehe vorlagen.ts). */
 import type { Aufgabe } from './types'
+import { quadratKarten } from './erklaerungQuadrat'
+import { lernzielVon } from './lernziele'
+import { termStimmt } from './termEingabe'
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
   | { art: 'figuren'; form: HoelzchenForm; figuren: number[]; neu?: number }
-  | { art: 'zahlen'; zahlen: (number | null)[]; ersteFigur?: number; pille?: string }
+  | { art: 'zahlen'; zahlen: (number | null)[]; ersteFigur?: number; pille?: string; namen?: string[] }
   | { art: 'strahl'; von: number; schritt: number; vonFigur: number; anzahl: number }
   | { art: 'quadrat'; seiten: number[] }
+  | { art: 'zusatz'; m: number; z: number }
   | { art: 'schachtel'; anzahl: number; stifte: number; lose?: number; weg?: number; verteilen?: boolean; schild: string }
 
 export interface ErkKarte {
@@ -22,7 +26,9 @@ export interface ErkKarte {
   tippenRand?: number
   label: string
   /** Zahl oder Term (Term: Leerzeichen und Minuszeichen werden nicht unterschieden) */
-  art: 'zahl' | 'term'
+  art: 'zahl' | 'term' | 'wahl'
+  /** Die Antworten zum Antippen (art «wahl») */
+  wahl?: string[]
   richtig: string
   tipp: string
   loesung: string
@@ -31,7 +37,7 @@ export interface ErkKarte {
   neu?: boolean
 }
 
-export type ErkLernziel = 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4'
+export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
 
 const DAZU = ['figur-dazu', 'figur-legen', 'figur-zahl']
@@ -40,6 +46,7 @@ const FORMEN: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', '
 
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
+  if (quadratKarten(a)) return true
   return !!a.mitmachen && (DAZU.includes(a.vorlage ?? '') || REGEL.includes(a.vorlage ?? '') || a.vorlage === 'term-entwickeln' || a.vorlage === 'einsetzen' || (a.vorlage === 'quadrat-zuwachs' && a.mitmachen.art === 'quadrat'))
 }
 
@@ -219,20 +226,20 @@ function einsetzenKarten(k: number, n: number, r: number, minus: boolean, mitN: 
 }
 
 /* Quadrate weiterbauen (tv-6-1): vom Quadrat mit m Punkten pro Seite zum nächsten */
-function quadratKarten(m: number): ErkKarte[] {
+function zuwachsBildKarten(m: number): ErkKarte[] {
   const g = m + 1
   const n3 = m + 3
   return [
     {
-      titel: 'Wie viele Punkte?', auftrag: `Das Quadrat hat ${m} Punkte pro Seite. Wie viele Punkte hat es?`,
+      titel: 'Wie viele Punkte?', auftrag: `Das Quadrat hat ${m} ${m === 1 ? 'Punkt' : 'Punkte'} pro Seite. Wie viele Punkte hat es?`,
       bild: { art: 'quadrat', seiten: [m] }, label: 'Punkte:', art: 'zahl', richtig: String(m * m),
-      tipp: `Es sind ${m} Reihen mit je ${m} Punkten.`,
+      tipp: m === 1 ? 'Es ist nur ein Punkt.' : `Es sind ${m} Reihen mit je ${m} Punkten.`,
       loesung: `${m} ⋅ ${m} = ${m * m}`, lob: `${m} ⋅ ${m} = ${m * m}`,
     },
     {
       titel: 'Was kommt dazu?', auftrag: `Tippe im grösseren Quadrat alle Punkte an, die neu sind.`,
       bild: { art: 'quadrat', seiten: [m, g] }, tippenRand: m, label: 'Neue Punkte:', art: 'zahl', richtig: String(2 * m + 1),
-      tipp: `Das kleine Quadrat hat ${m * m} Punkte, das grosse ${g * g}. Wie viel mehr ist das?`,
+      tipp: `Das kleine Quadrat hat ${m * m === 1 ? '1 Punkt' : `${m * m} Punkte`}, das grosse ${g * g}. Wie viel mehr ist das?`,
       loesung: `${g * g} − ${m * m} = ${2 * m + 1}`, lob: `Es kommen ${2 * m + 1} Punkte dazu: eine neue Reihe oben und eine rechts.`,
     },
     {
@@ -252,13 +259,15 @@ function quadratKarten(m: number): ErkKarte[] {
 
 /** Der Ablauf der Erklärung für diese Aufgabe, oder nichts */
 export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
+  const quadrat = quadratKarten(a)
+  if (quadrat) return { lernziel: (lernzielVon(a.vorlage)?.id ?? 'tv-6-1') as ErkLernziel, karten: quadrat }
   const m = a.mitmachen
   if (!m || !hatMitmachErklaerung(a)) return null
   const v = a.vorlage ?? ''
   if (m.art === 'folge' && DAZU.includes(v)) return { lernziel: 'tv-1-1', karten: dazuKarten(m.form, m.von, m.ziel) }
   if (m.art === 'folge' && REGEL.includes(v)) return { lernziel: 'tv-1-2', karten: regelKarten(H(m.form, 1), hoelzchenZuwachs(m.form), m.ziel, m.form) }
   if (m.art === 'reihe' && REGEL.includes(v)) return { lernziel: 'tv-1-2', karten: regelKarten(m.s, m.z, null, null) }
-  if (m.art === 'quadrat') return { lernziel: 'tv-6-1', karten: quadratKarten(m.m) }
+  if (m.art === 'quadrat') return { lernziel: 'tv-6-1', karten: zuwachsBildKarten(m.m) }
   if (m.art === 'term') return { lernziel: 'tv-3-2', karten: termKarten(m.a, m.b, m.form) }
   if (m.art === 'einsetzen') return { lernziel: 'tv-2-4', karten: einsetzenKarten(m.k, m.n, m.r, !!m.minus, !!m.mitN) }
   return null
@@ -266,6 +275,8 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
 
 /** Stimmt die Eingabe? Zahlen: Punkt und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
+  if (karte.art === 'wahl') return eingabe === karte.richtig
+  if (karte.art === 'term' && karte.richtig.includes('²')) return termStimmt(eingabe, karte.richtig)
   const t = eingabe.trim().replace(/\s+/g, '').replace(/[−–-]/g, '−').replace(/,/g, '.')
   if (karte.art === 'zahl') return t.replace('−', '-') === karte.richtig.replace('−', '-')
   return t.toLowerCase() === karte.richtig.replace(/\s+/g, '').toLowerCase()

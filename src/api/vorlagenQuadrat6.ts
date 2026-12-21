@@ -104,7 +104,7 @@ export function quadratZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   let v = 100
   for (let m = 1; m <= 12; m++) {
     e.push(zahl({
-      id: `quadrat-zuwachs-1-${m}`, vorlage: 'quadrat-zuwachs', schw: 1, mitmachen: { art: 'quadrat', m }, themaId, stufe, frage: `Das kleinere Quadrat hat ${m} Punkte pro Seite. Wie viele Punkte kommen zum grösseren Quadrat dazu?`, etikett: 'Punkte:', wert: 2 * m + 1,
+      id: `quadrat-zuwachs-1-${m}`, vorlage: 'quadrat-zuwachs', schw: 1, mitmachen: { art: 'quadrat', m }, themaId, stufe, frage: `Das kleinere Quadrat hat ${m} ${m === 1 ? 'Punkt' : 'Punkte'} pro Seite. Wie viele Punkte kommen zum grösseren Quadrat dazu?`, etikett: 'Punkte:', wert: 2 * m + 1,
       fehler: [{ wert: m + 1, text: 'Das sind nur die Punkte einer Seite. Es gibt zwei Reihen, die sich eine Ecke teilen.' }, { wert: (m + 1) * (m + 1), text: 'Das sind alle Punkte des grösseren Quadrats, nicht nur die neuen.' }, { wert: 2 * (m + 1), text: 'Die Ecke wurde doppelt gezählt.' }],
       weg: `Eine Reihe hat ${m + 1} Punkte, die andere ${m}. Zusammen ${m + 1} + ${m} = ${2 * m + 1}.`, hinweise: H_ZUWACHS, erklaerung: erkl(v++),
     }, 3))
