@@ -1,3 +1,4 @@
+import { tafelAufgabeAus, type TafelAufgabe } from './tafelAufgaben'
 /*
   Whiteboard: Inhalt eines Blattes (Striche, Texte und Figuren) und die Rechenhilfen dazu.
   Alles liegt in festen Koordinaten. Der Ausschnitt 1600 × 900 (wie ein Beamer im Format 16:9) ist
@@ -67,7 +68,7 @@ export interface TafelText {
   text: string
 }
 
-export type TafelTeil = TafelStrich | TafelText | TafelFigur
+export type TafelTeil = TafelAufgabe | TafelStrich | TafelText | TafelFigur
 
 export const TEXT_MAX = 200
 export const TEILE_MAX = 3000
@@ -136,6 +137,7 @@ export const textBreite = (t: TafelText) => t.text.length * TEXT_GROESSE[t.dicke
 
 /** Berührt der Radierer (Kreis um x, y) dieses Teil? */
 export function trifft(teil: TafelTeil, x: number, y: number, radius: number): boolean {
+  if (teil.art === 'aufgabe') return false // Markierungen darüber lassen sich unabhängig wegradieren.
   if (teil.art === 'figur') return trifftFigur(teil, { x, y }, radius + STRICH_BREITE[teil.dicke] / 2)
   if (teil.art === 'text') {
     const h = TEXT_GROESSE[teil.dicke]
@@ -193,6 +195,11 @@ export function teileAus(roh: unknown): TafelTeil[] {
     if (!t || typeof t !== 'object') continue
     const o = t as Record<string, unknown>
     const id = typeof o.id === 'string' && o.id ? o.id.slice(0, 20) : neueId()
+    if (o.art === 'aufgabe') {
+      const aufgabe = tafelAufgabeAus(o, id)
+      if (aufgabe) teile.push(aufgabe)
+      continue
+    }
     if (!istFarbe(o.farbe) || !istDicke(o.dicke)) continue
     if (o.art === 'strich' && Array.isArray(o.punkte)) {
       const punkte = o.punkte

@@ -119,5 +119,5 @@ p { color: var(--farbe-text-leise); font-size: var(--text-klein); margin: 0; }
 label { display: flex; align-items: center; gap: var(--abstand-2); cursor: pointer; padding: var(--abstand-2); }
 label:hover { background: var(--farbe-flaeche-hover); }
 input { accent-color: var(--farbe-akzent); }
-@media(max-width: 600px) { .auswahl { right: auto; left: 0; } }
+@media(max-width: 900px) { .teilen { position: static; } .auswahl { right: auto; left: 0; } }
 </style>

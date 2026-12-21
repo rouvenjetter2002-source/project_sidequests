@@ -5,6 +5,8 @@
   Werkzeuge: Auswahl, Hand, Stift, Textmarker, Text, Radierer, Geometrie, Lineal. Die Werkzeugleiste schwebt unten über dem Blatt.
 */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import HubTafelAuswahl from './HubTafelAuswahl.vue'
+import TafelKarte from './TafelKarte.vue'
 import HubTafelFiguren from './HubTafelFiguren.vue'
 import { useTafelFiguren, type TafelWerkzeug } from './useTafelFiguren'
 import AppButton from '../ui/AppButton.vue'
@@ -49,6 +51,8 @@ import {
   winkelText,
   type Kamera,
   type Lineal,
+  type TafelAufgabe,
+  type TafelFrage,
   type TafelDicke,
   type TafelFarbe,
   type TafelHintergrund,
@@ -120,6 +124,21 @@ const sicht = computed(() => {
   const s = Math.min(w / a.w, h / a.h)
   return { x: a.x + (a.w - w/s)/2, y: a.y + (a.h - h/s)/2, w: w/s, h: h/s, s }
 })
+const aufgabe = computed(() => teile.value.find((t): t is TafelAufgabe => t.art === 'aufgabe'))
+const platzierung = ref<TafelAufgabe>()
+const karte = computed(() => platzierung.value ?? aufgabe.value)
+function einsetzen(frage: TafelFrage | null) {
+  werkzeugWaehlen('stift')
+  const rest: TafelTeil[] = teile.value.filter(t => t.art !== 'aufgabe')
+  if (frage) {
+    const a = sicht.value
+    const breite = a.w > a.h ? Math.min(a.w * .54, a.h * .72) : a.w * .9
+    rest.push({ ...frage, art: 'aufgabe', id: neueId(), breite,
+      x: a.x + a.w * .05, y: a.y + Math.min(a.h * .2, 84 / a.s) })
+  }
+  aendern(rest)
+}
+
 const viewBox = computed(() => `${sicht.value.x} ${sicht.value.y} ${sicht.value.w} ${sicht.value.h}`)
 const zoomProzent = computed(() => `${Math.round(kamera.value.zoom * 100)} %`)
 
@@ -251,6 +270,7 @@ const linealSkala = computed(() => {
 
 /* ---------- Zeiger: Zeichnen, Radieren, Verschieben, Lineal ---------- */
 type Geste =
+  | { art: 'karte'; id: number; x: number; y: number }
   | { art: 'figur'; id: number; x: number; y: number; ziehen: ((x: number, y: number) => void) | null; radius: number }
   | { art: 'zeichnen' }
   | { art: 'gerade'; kante: 'oben' | 'unten'; start: [number, number] }
@@ -329,6 +349,14 @@ function unten(e: PointerEvent) {
   const schiebeTaste = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)
   if (e.pointerType === 'mouse' && e.button !== 0 && !schiebeTaste) return
 
+  if (!geste && !schiebeTaste && werkzeug.value === 'auswahl' && aufgabe.value &&
+      (e.target as Element).closest('.tafelkarte')) {
+    e.preventDefault()
+    fangen(e)
+    geo.zuruecksetzen()
+    geste = { art: 'karte', id: e.pointerId, x: px, y: py }
+    return
+  }
   // Ein Finger setzt oder bewegt Punkte. Zwei Finger bleiben für den Zoom frei.
   if (istFinger && geste?.art === 'figur' && finger.has(geste.id)) {
     geo.verschoben = null
@@ -411,6 +439,13 @@ function unten(e: PointerEvent) {
 
 function bewegt(e: PointerEvent) {
   const [px, py] = bildPunkt(e)
+  if (geste?.art === 'karte') {
+    const a = aufgabe.value
+    if (a && geste.id === e.pointerId) {
+      platzierung.value = { ...a, x: a.x + (px - geste.x) / sicht.value.s, y: a.y + (py - geste.y) / sicht.value.s }
+    }
+    return
+  }
   if (geste?.art === 'figur') {
     if (geste.id !== e.pointerId) return
     if (finger.has(e.pointerId)) finger.set(e.pointerId, [px, py])
@@ -457,6 +492,14 @@ function radieren(x: number, y: number) {
 }
 
 function oben(e: PointerEvent) {
+  if (geste?.art === 'karte') {
+    if (geste.id !== e.pointerId) return
+    const neu = platzierung.value
+    if (neu && e.type === 'pointerup') aendern(teile.value.map(t => t.id === neu.id ? neu : t))
+    platzierung.value = undefined
+    geste = null
+    return
+  }
   if (geste?.art === 'figur') {
     if (geste.id !== e.pointerId) return
     const aktion = geste
@@ -708,6 +751,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
     <div class="tafelkopf">
       <div v-if="vollbild" class="beamerklasse"><AppIcon name="tafel" :size="24" /><span>{{ klassenname }}</span></div>
       <slot v-else name="kopf" />
+      <HubTafelAuswahl v-if="!folgen" :hat-aufgabe="!!aufgabe" :voll="!aufgabe && teile.length >= TEILE_MAX" @einsetzen="einsetzen" />
       <HubLiveTeilen v-if="klasseId" :klasse="klasseId" :bild="{ teile, hintergrund, sicht }"
         @striche="neu => aendern([...teile, ...neu])" />
       <AppButton v-if="!folgen"
@@ -929,6 +973,13 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
             </g>
           </g>
 
+          <foreignObject v-if="karte" :x="karte.x" :y="karte.y" :width="karte.breite" :height="karte.breite * 3"
+            style="pointer-events: none">
+            <div class="tafelkarte" :style="{ pointerEvents: werkzeug === 'auswahl' ? 'auto' : 'none' }">
+              <TafelKarte :inhalt="karte" />
+            </div>
+          </foreignObject>
+
           <!-- Textmarker liegen unter der Tinte -->
           <g class="marker">
             <path
@@ -1048,6 +1099,8 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
   flex: 1;
 }
 
+.tafelkarte { cursor: move; user-select: none; }
+.tafelkopf { position: relative; flex-wrap: wrap; }
 .tafelkopf, .beamerklasse {
   display: flex;
   align-items: center;

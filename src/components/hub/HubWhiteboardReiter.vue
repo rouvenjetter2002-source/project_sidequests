@@ -547,7 +547,7 @@ onBeforeUnmount(() => {
   .blattkopf__name { font-size: var(--text-normal); padding: 0; }
   .blattkopf { gap: var(--abstand-1); }
 }
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .blattkopf { flex-basis: 100%; flex-wrap: wrap; }
   .blattkopf__name { flex-basis: 40%; }
 }
