@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { anzahlGruppen, gruppenAnpassen, gruppenNamen, gruppeWechseln, neuEinteilen, plaeneLaden, planLoeschen, planSpeichern, type Gruppenplan, type HubKlasse } from '../../api'
 import AppIcon from '../../icons/AppIcon.vue'
 import AppButton from '../ui/AppButton.vue'
@@ -8,7 +9,16 @@ import HubZufall from './HubZufall.vue'
 
 const symbole = ['raute', 'stern', 'abzeichen', 'gluehbirne', 'buch', 'zufall'] as const
 const props = defineProps<{ klasse: HubKlasse }>()
+const route = useRoute()
+const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
+
+function bereichOeffnen(ziel: 'whiteboard' | 'aktuelles') {
+  dialog.value?.close()
+  // Ein bereits geöffnetes Blatt oder ein laufender Entwurf bleibt erhalten.
+  if (route.meta.reiter !== ziel) void router.push(`/lehrperson/klasse/${props.klasse.id}/${ziel}`)
+}
+
 const beamer = ref(false)
 const zufall = ref(false)
 const panel = ref<'anwesenheit' | 'speichern' | 'laden' | ''>('')
@@ -158,34 +168,36 @@ function loeschen(id: string) {
 <template>
   <AppButton text="Klassenwerkzeuge" icon="art-gruppen" groesse="klein" @click="oeffnen" />
   <dialog ref="dialog" class="werkzeuge" :class="{ beamer, kompakt: gruppen.length > 8 }" aria-label="Klassenwerkzeuge" @cancel.prevent="schliessen">
-    <p v-if="laedt" class="rahmen" role="status">Klassenliste wird geladen …</p>
-    <div v-show="!laedt" class="rahmen">
+    <div class="rahmen">
       <header class="zeile">
         <div class="titel">
           <p>{{ klasse.name }}</p>
           <h2>{{ beamer ? (zufall ? 'Zufallsauswahl' : 'Gruppeneinteilung') : 'Klassenwerkzeuge' }}</h2>
         </div>
         <div class="zeile">
-          <AppButton v-if="!beamer && personen.length" :text="`${dabei.length} von ${personen.length} anwesend`" icon="personen"
+          <AppButton v-if="!beamer && !laedt && personen.length" :text="`${dabei.length} von ${personen.length} anwesend`" icon="personen"
             variante="sekundaer" :gesperrt="arbeitet" :aria-expanded="panel === 'anwesenheit'" @click="wechsel('anwesenheit')" />
-          <AppButton v-if="dabei.length" :icon="beamer ? 'vollbild-aus' : 'vollbild'" :text="beamer ? 'Beameransicht beenden' : 'Beameransicht'"
+          <AppButton v-if="!laedt && dabei.length" :icon="beamer ? 'vollbild-aus' : 'vollbild'" :text="beamer ? 'Beameransicht beenden' : 'Beameransicht'"
             variante="sekundaer" :gesperrt="arbeitet" @click="wechsel(''); beamer = !beamer" />
           <AppButton v-if="!beamer" class="schliessen" text="Schliessen" icon="schliessen" nur-icon variante="sekundaer" :gesperrt="arbeitet" @click="dialog?.close()" />
         </div>
       </header>
-      <p v-if="!personen.length && !fehler">Füge zuerst Schüler zur Klasse hinzu.</p>
-      <template v-else-if="personen.length">
-        <div v-if="!beamer" class="zeile navigation">
-          <div class="tabs">
-            <button v-for="tab in [false,true]" :key="String(tab)" :aria-pressed="zufall === tab" :disabled="arbeitet" @click="wechsel(''); zufall = tab">
-              <AppIcon :name="tab ? 'zufall' : 'gruppe'" />{{ tab ? 'Zufallsauswahl' : 'Gruppen bilden' }}
-            </button>
-          </div>
-          <div v-if="!zufall" class="zeile">
-            <AppButton text="Gespeicherte Gruppen" icon="verlauf" variante="sekundaer" groesse="klein" :gesperrt="arbeitet" @click="laden" />
-            <AppButton text="Speichern" icon="merken" variante="sekundaer" groesse="klein" :gesperrt="arbeitet || !dabei.length" @click="wechsel('speichern')" />
-          </div>
+      <div v-if="!beamer" class="zeile navigation">
+        <div class="tabs" role="group" aria-label="Werkzeug wählen">
+          <button v-for="tab in [false,true]" :key="String(tab)" :aria-pressed="zufall === tab" :disabled="arbeitet" @click="wechsel(''); zufall = tab">
+            <AppIcon :name="tab ? 'zufall' : 'gruppe'" />{{ tab ? 'Zufallsauswahl' : 'Gruppen bilden' }}
+          </button>
+          <button :disabled="arbeitet" @click="bereichOeffnen('whiteboard')"><AppIcon name="tafel" />Whiteboard</button>
+          <button :disabled="arbeitet" @click="bereichOeffnen('aktuelles')"><AppIcon name="glocke" />Aktuelles</button>
         </div>
+        <div v-if="!zufall && !laedt && personen.length" class="zeile">
+          <AppButton text="Gespeicherte Gruppen" icon="verlauf" variante="sekundaer" groesse="klein" :gesperrt="arbeitet" @click="laden" />
+          <AppButton text="Speichern" icon="merken" variante="sekundaer" groesse="klein" :gesperrt="arbeitet || !dabei.length" @click="wechsel('speichern')" />
+        </div>
+      </div>
+      <p v-if="laedt" role="status">Klassenliste wird geladen …</p>
+      <p v-else-if="!personen.length && !fehler">Füge zuerst Schüler zur Klasse hinzu.</p>
+      <div v-if="personen.length" v-show="!laedt" class="werkzeug-inhalt">
         <section v-if="panel === 'anwesenheit'" class="box">
           <div class="zeile">
             <h3>Wer ist heute dabei?</h3>
@@ -260,7 +272,7 @@ function loeschen(id: string) {
           </p>
         </div>
         <HubZufall v-show="zufall && dabei.length" :gruppen="gruppen" :namen="namen" :beamer="beamer" />
-      </template>
+      </div>
       <p v-if="fehler" role="alert">{{ fehler }}</p>
     </div>
   </dialog>
@@ -280,6 +292,7 @@ function loeschen(id: string) {
   overscroll-behavior: contain;
 }
 .werkzeuge::backdrop { background: var(--farbe-abdunkeln); backdrop-filter: var(--unschaerfe-kopf); }
+.werkzeug-inhalt { display: contents; }
 .rahmen, .gruppen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--abstand-5); }
 .rahmen { padding: var(--abstand-6); overflow-wrap: anywhere; }
 .zeile { display: flex; align-items: center; gap: var(--abstand-3); flex-wrap: wrap; }
@@ -382,9 +395,11 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
 .beamer.kompakt li, .beamer.kompakt h3 { font-size: var(--text-titel); }
 .beamer.kompakt h3 { padding-bottom: var(--abstand-1); }
 .beamer.kompakt ul { margin-top: var(--abstand-1); }
+@media (max-width: 1020px) {
+  .navigation { padding-bottom: var(--abstand-3); }
+}
 @media (max-width: 850px) {
   .rahmen { padding: var(--abstand-4); gap: var(--abstand-4); }
-  .navigation { padding-bottom: var(--abstand-3); }
   .zeile, .tabs { gap: var(--abstand-2); }
   .tabs { justify-content: space-between; width: 100%; }
   .tabs button { font-size: var(--text-klein); gap: var(--abstand-1); }
@@ -392,11 +407,22 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
   .groessen button { padding: 0 var(--abstand-2); min-width: var(--hoehe-bedienelement); }
   .einstellungen > :last-child { margin-left: 0; }
 }
+@media (max-width: 600px) {
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs button {
+    border: var(--linie-duenn) solid var(--farbe-rand);
+    border-radius: var(--radius-klein);
+    padding: var(--abstand-2) var(--abstand-1);
+  }
+  .tabs [aria-pressed=true] { background: var(--farbe-akzent-sanft); }
+}
+@media (max-width: 359px) {
+  .tabs svg { display: none; }
+}
 @media (max-width: 480px) {
   .werkzeuge { width: 100%; max-height: 100dvh; border-radius: 0; }
   header .zeile { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   header .zeile > :first-child { grid-column: 1 / -1; }
-  .tabs svg { display: none; }
   .navigation > .zeile > * { flex: auto; }
   .einstellungen { display: grid; grid-template-columns: minmax(0,1fr) auto; }
   .einstellungen > :last-child { grid-column: 2; grid-row: 1; padding-inline: var(--abstand-2); font-size: var(--text-klein); }
