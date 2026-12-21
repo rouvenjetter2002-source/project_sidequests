@@ -254,7 +254,7 @@ defineExpose({ richtigEinsetzen })
           <p v-if="qAusgang[i] !== 'offen' && f.danach" class="st-meldung st-meldung--lob">{{ f.danach }}</p>
         </section>
         <section v-if="fertig" class="st-aufgabe st-aufgabe--aktiv vs__weg" aria-label="Rechenweg">
-          <p class="vs__text vs__text--fett">So kommst du zu Figur {{ w.ziel }}, ohne zu zeichnen:</p>
+          <p class="st-satz">So kommst du zu Figur {{ w.ziel }}, ohne zu zeichnen:</p>
           <div class="vs__kette" aria-hidden="true">
             <div class="vs__chip vs__chip--da"><b>Figur {{ w.von }}</b><span>{{ w.vonAnzahl }}</span></div>
             <div v-for="i in w.schritte" :key="i" class="vs__paar">
@@ -279,7 +279,7 @@ defineExpose({ richtigEinsetzen })
         </section>
       </template>
     </template>
-    <StationFortschritt :schritte="[schaetz === null ? 'offen' : 'richtig', ...qAusgang]" :nr="schaetz === null ? 0 : 1 + qNr" :vorher="rede < 2" />
+    <StationFortschritt :schritte="[schaetz === null ? 'offen' : 'richtig', ...qAusgang, ...wAusgang]" :nr="schaetz === null ? 0 : fertig ? 1 + qAusgang.length + wNr : 1 + qNr" :vorher="rede < 2" />
   </div>
 </template>
 

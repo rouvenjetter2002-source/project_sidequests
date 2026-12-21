@@ -138,7 +138,7 @@ function pruefen() {
     ausgang.value[nr.value] = 'richtig'
     tipp.value = ''
     if (props.kontrolle) emit('stand', { nr: nr.value, ausgang: [...ausgang.value], gegeben: [...gegeben.value] })
-    setTimeout(weiterZumNaechsten, props.kontrolle ? 250 : 650)
+    setTimeout(weiterZumNaechsten, props.kontrolle ? 250 : 300)
     return
   }
   fehler.value += 1
@@ -153,7 +153,7 @@ function pruefen() {
       /* Der letzte Teil geht gleich weiter (die Seite hat ihren eigenen «Weiter»-Knopf), sonst wartet der Teil auf das Kind */
       if (nr.value >= props.teile.teile.length - 1) setTimeout(weiterZumNaechsten, 250)
       else wartetAufWeiter.value = true
-    } else setTimeout(weiterZumNaechsten, 1900)
+    } else setTimeout(weiterZumNaechsten, 1500)
     return
   }
   tipp.value = fehlerText()
