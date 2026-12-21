@@ -42,14 +42,14 @@ describe('Zwei Folgen vergleichen: Lösungen nachgerechnet', () => {
   })
   it('mittel', () => {
     for (const a of von('quadrat-vergleich', 2)) {
-      const d = Number(/genau (\d+)n/.exec(a.frage)![1])
+      const d = Number(/Folge A (\d+)n/.exec(a.frage)![1])
       const m = Number(/bei Figur (\d+)/.exec(a.frage)![1])
       expect(a.zahl!.wert, a.id).toBe(a.frage.includes(' mehr als') ? m * m - d * m : m * m)
     }
   })
   it('schwer', () => {
     for (const a of von('quadrat-vergleich', 3)) {
-      const t = /genau (\d+)n(?:\+(\d+))?/.exec(a.frage)!
+      const t = /Folge A (\d+)n(?:\+(\d+))?/.exec(a.frage)!
       const d = Number(t[1]), c = Number(t[2] ?? 0)
       if (a.frage.includes('gleich viele')) { expect(d * a.zahl!.wert + c, a.id).toBe(a.zahl!.wert ** 2); continue }
       let n = 1

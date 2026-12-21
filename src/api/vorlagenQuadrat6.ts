@@ -245,7 +245,7 @@ export function quadratFliesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
 /** Erste Figur n (ab 1), bei der n² mehr Plättchen hat als dn+c */
 export const ersteFigurQuadratVorne = (d: number, c: number) => { let n = 1; while (n * n <= d * n + c) n++; return n }
 const H_VERGLEICH = ['Vergleiche, wie viel von Figur zu Figur dazukommt. Bei welcher Folge ist es immer gleich viel?', 'Bei einer gleichmässig wachsenden Folge kommt jedes Mal dasselbe dazu. Bei n² wird der Zuwachs immer grösser.', 'Setze die Figurnummer in beide Terme ein und vergleiche die Ergebnisse.']
-const EINL = 'Zwei Folgen von Plättchen-Figuren: Folge A hat bei Figur n genau '
+const EINL = 'Bei Figur n hat Folge A '
 export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 400
@@ -253,7 +253,7 @@ export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe
   for (const d of [2, 3, 4, 5, 6, 7]) for (const art of ['schnell', 'zuwachs'] as const) {
     const bild = quadrate([1, 2, 3, 4], 'Vier Quadrate aus Plättchen mit 1, 2, 3 und 4 Plättchen pro Seite (Folge B).')
     const a = [1, 2, 3, 4].map((n) => d * n).join(', ')
-    const einl = `Folge A hat ${a} Plättchen bei den Figuren 1 bis 4. Folge B sind die Quadrate im Bild (Figur n hat n mal n Plättchen).`
+    const einl = `Folge A hat ${a} Plättchen, Folge B hat 1, 4, 9, 16 Plättchen.`
     const i = e.length
     const x = art === 'schnell'
       ? auswahl({
@@ -261,7 +261,7 @@ export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe
         antworten: wahl([['Folge B: Es kommt jedes Mal mehr dazu.', 'Von Figur zu Figur kommt bei B eine längere Reihe dazu.'], ['Folge A: Sie hat die grösseren Zahlen.', 'Vergleiche nicht die Zahlen, sondern wie viel jedes Mal dazukommt.'], ['Beide gleich schnell: Bei beiden kommen Plättchen dazu.', 'Vergleiche die Zuwächse von Folge A und Folge B.'], ['Keine: Beide wachsen gleichmässig.', 'Vergleiche die Zuwächse von Folge B.']]),
       })
       : auswahl({
-        id: `quadrat-vergleich-1-${d}-zuwachs`, vorlage: 'quadrat-vergleich', s: 1, themaId, stufe, frage: `Folge A hat ${a} Plättchen bei den Figuren 1 bis 4. Wie viele Plättchen kommen bei Folge A von Figur zu Figur dazu?`, richtig: `Immer ${d}.`, dreh: i + 1, hinweise: H_VERGLEICH, v: v++,
+        id: `quadrat-vergleich-1-${d}-zuwachs`, vorlage: 'quadrat-vergleich', s: 1, themaId, stufe, frage: `Folge A hat ${a} Plättchen. Wie viele kommen von Figur zu Figur dazu?`, richtig: `Immer ${d}.`, dreh: i + 1, hinweise: H_VERGLEICH, v: v++,
         antworten: wahl([[`Immer ${d}.`, 'Folge A wächst gleichmässig.'], [`Immer mehr: ${d}, ${d + 2}, ${d + 4}.`, 'Das passt zu den Quadraten (Folge B), nicht zu Folge A.'], [`${4 * d}.`, `Das sind die Plättchen von Figur 4, nicht der Zuwachs.`], [`${d + 1}.`, 'Rechne den Unterschied zwischen zwei Figuren genau nach.']]),
       })
     if (x) e.push(x)
@@ -271,7 +271,7 @@ export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe
   for (const d of [2, 3, 4, 5, 6]) for (const m of [7, 8, 9, 10, 11, 12]) Dm.push({ d, m })
   waehle5(Dm, 14).forEach(({ d, m }, i) => {
     e.push(zahl({
-      id: `quadrat-vergleich-2-${i}-${d}-${m}-diff`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen und Folge B genau n² Plättchen. Wie viele Plättchen hat Folge B bei Figur ${m} mehr als Folge A?`, etikett: 'Mehr:', wert: m * m - d * m,
+      id: `quadrat-vergleich-2-${i}-${d}-${m}-diff`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen, Folge B hat n². Wie viele Plättchen hat Folge B bei Figur ${m} mehr als Folge A?`, etikett: 'Mehr:', wert: m * m - d * m,
       fehler: [{ wert: m * m, text: 'Das sind alle Plättchen von Folge B. Gesucht ist der Unterschied.' }, { wert: d * m, text: 'Das sind die Plättchen von Folge A.' }, { wert: d * m - m * m, text: 'Folge B hat mehr. Ziehe Folge A von Folge B ab.' }],
       weg: `Folge B: ${m} ⋅ ${m} = ${m * m}. Folge A: ${d} ⋅ ${m} = ${d * m}. Unterschied: ${m * m} − ${d * m} = ${m * m - d * m}.`, hinweise: H_VERGLEICH_DIFF, erklaerung: erkl(v++),
     }, 3))
@@ -279,7 +279,7 @@ export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe
   for (const m of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) {
     const d = 2 + (m % 5)
     e.push(zahl({
-      id: `quadrat-vergleich-2-b-${m}-${d}`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen und Folge B genau n² Plättchen. Wie viele Plättchen hat Folge B bei Figur ${m}?`, etikett: 'Plättchen:', wert: m * m,
+      id: `quadrat-vergleich-2-b-${m}-${d}`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen, Folge B hat n². Wie viele Plättchen hat Folge B bei Figur ${m}?`, etikett: 'Plättchen:', wert: m * m,
       fehler: [{ wert: d * m, text: 'Das sind die Plättchen von Folge A.' }, { wert: 2 * m, text: 'n² heisst n mal n, nicht n plus n.' }, { wert: m * m * m, text: 'n² heisst nur zweimal n.' }],
       weg: `${m} ⋅ ${m} = ${m * m}.`, hinweise: H_VERGLEICH_B, erklaerung: erkl(v++),
     }, 3))
@@ -291,14 +291,14 @@ export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe
     const n = ersteFigurQuadratVorne(d, c)
     const vorher = n - 1
     e.push(zahl({
-      id: `quadrat-vergleich-3-${i}-${d}-${c}`, vorlage: 'quadrat-vergleich', schw: 3, themaId, stufe, frage: `${EINL}${d}n${c ? `+${c}` : ''} Plättchen und Folge B genau n² Plättchen. Bei welcher Figur hat Folge B zum ersten Mal mehr Plättchen als Folge A?`, etikett: 'Figur:', wert: n,
+      id: `quadrat-vergleich-3-${i}-${d}-${c}`, vorlage: 'quadrat-vergleich', schw: 3, themaId, stufe, frage: `${EINL}${d}n${c ? `+${c}` : ''} Plättchen, Folge B hat n². Bei welcher Figur hat Folge B zum ersten Mal mehr Plättchen als Folge A?`, etikett: 'Figur:', wert: n,
       fehler: [{ wert: vorher, text: `Bei Figur ${vorher} hat Folge B noch nicht mehr.` }, { wert: n + 1, text: 'Das stimmt, aber es geht schon früher. Gesucht ist die erste Figur.' }, { wert: d, text: 'Prüfe, ob Folge B hier wirklich mehr hat. Setze für n ein.' }],
       weg: `Figur ${vorher}: Folge B ${vorher * vorher}, Folge A ${d * vorher + c}. Figur ${n}: Folge B ${n * n}, Folge A ${d * n + c}. Ab Figur ${n} hat B mehr.`, hinweise: H_VERGLEICH_SUCHE, erklaerung: erkl(v++),
     }, 2))
   })
   for (const d of [3, 4, 5, 6, 7, 8, 9]) {
     e.push(zahl({
-      id: `quadrat-vergleich-3-gleich-${d}`, vorlage: 'quadrat-vergleich', schw: 3, themaId, stufe, frage: `${EINL}${d}n Plättchen und Folge B genau n² Plättchen. Bei welcher Figur haben beide Folgen gleich viele Plättchen?`, etikett: 'Figur:', wert: d,
+      id: `quadrat-vergleich-3-gleich-${d}`, vorlage: 'quadrat-vergleich', schw: 3, themaId, stufe, frage: `${EINL}${d}n Plättchen, Folge B hat n². Bei welcher Figur haben beide Folgen gleich viele Plättchen?`, etikett: 'Figur:', wert: d,
       fehler: [{ wert: d + 1, text: 'Prüfe, ob beide Folgen hier gleich viele Plättchen haben. Setze für n ein.' }, { wert: d - 1, text: 'Hier hat Folge A noch mehr. Setze für n ein und vergleiche.' }, { wert: d * d, text: 'Das sind die Plättchen, nicht die Figur.' }],
       weg: `Figur ${d}: Folge A ${d} ⋅ ${d} = ${d * d}, Folge B ${d} ⋅ ${d} = ${d * d}. Gleich viele.`, hinweise: H_VERGLEICH_SUCHE, erklaerung: erkl(v++),
     }, 2))

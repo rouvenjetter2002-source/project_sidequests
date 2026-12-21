@@ -8597,7 +8597,7 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     { id: 'klassenkasse', frage: (a, b) => `In der Klassenkasse sind ${b} Franken. Jedes Kind zahlt ${a} ein. Welcher Term passt für n Kindern?`, einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, jedes: (a) => `Die ${a} Franken zahlt jedes Kind.` },
   ]
   const minus: Situation[] = [
-    { id: 'tank', minus: true, frage: (a, b) => `Ein Tank hat ${b} Liter. Jeden Tag fliessen ${a} Liter aus. Welcher Term passt für n Tagen?`, einmal: (b) => `Die ${b} Liter sind der Start.`, jedes: (a) => `Die ${a} Liter fliessen an jedem Tag weg.` },
+    { id: 'tank', minus: true, frage: (a, b) => `Ein Tank hat ${b} Liter. Jeden Tag fliessen ${a} Liter aus. Welcher Term passt für n Tage?`, einmal: (b) => `Die ${b} Liter sind der Start.`, jedes: (a) => `Die ${a} Liter fliessen an jedem Tag weg.` },
     { id: 'karte', minus: true, frage: (a, b) => `Auf der Karte sind ${b} Franken. Jedes Glace kostet ${a} Franken. Welcher Term passt für n Glaces?`, einmal: (b) => `Die ${b} Franken sind der Start.`, jedes: (a) => `Die ${a} Franken zahlt man bei jedem Glace.` },
   ]
   const bau = (s: Situation, schw: Schwierigkeit, a: number, b: number, v: number) => {
