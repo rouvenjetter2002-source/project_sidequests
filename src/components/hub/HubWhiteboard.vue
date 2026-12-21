@@ -63,14 +63,14 @@ import {
 
 import HubLiveTeilen from './HubLiveTeilen.vue'
 import type { TafelBild } from '../../api'
-const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean }>()
+const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean; lesemodus?: Kamera }>()
 const emit = defineEmits<{ zeichnen: [strich: TafelStrich] }>()
 const teile = defineModel<TafelTeil[]>('teile', { required: true })
 const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
   required: true,
 })
 
-const werkzeug = ref<TafelWerkzeug>('stift')
+const werkzeug = ref<TafelWerkzeug>(props.lesemodus ? 'hand' : 'stift')
 const dicke = ref<TafelDicke>(2)
 const verlauf = ref<Verlauf>(leererVerlauf())
 
@@ -116,7 +116,7 @@ function werkzeugWaehlen(w: TafelWerkzeug) {
 /* ---------- Grösse der Fläche und Ausschnitt ---------- */
 const blatt = ref<HTMLElement | null>(null)
 const groesse = ref({ w: TAFEL_BREITE, h: TAFEL_HOEHE })
-const kamera = ref<Kamera>(startKamera())
+const kamera = ref<Kamera>({ ...(props.lesemodus ?? startKamera()) })
 const sicht = computed(() => {
   const { w, h } = groesse.value
   const a = props.folgen
@@ -177,7 +177,7 @@ function zoomen(schritt: number) {
 }
 
 function zurMitte() {
-  kamera.value = startKamera()
+  kamera.value = { ...(props.lesemodus ?? startKamera()) }
 }
 
 /* ---------- Ändern mit Rückgängig ---------- */
@@ -614,7 +614,7 @@ const textFeldStil = computed(() => {
 
 /* ---------- Tastatur ---------- */
 function taste(e: KeyboardEvent) {
-  if (props.folgen) return
+  if (props.folgen || props.lesemodus) return
   if (textEingabe.value || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
   if (!wurzel.value?.getClientRects().length) return
   const mod = e.ctrlKey || e.metaKey
@@ -750,11 +750,11 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
   >
     <div class="tafelkopf">
       <div v-if="vollbild" class="beamerklasse"><AppIcon name="tafel" :size="24" /><span>{{ klassenname }}</span></div>
-      <slot v-else name="kopf" />
-      <HubTafelAuswahl v-if="!folgen" :hat-aufgabe="!!aufgabe" :voll="!aufgabe && teile.length >= TEILE_MAX" @einsetzen="einsetzen" />
+      <slot v-else name="kopf" :kamera="kamera" />
+      <HubTafelAuswahl v-if="!folgen && !lesemodus" :hat-aufgabe="!!aufgabe" :voll="!aufgabe && teile.length >= TEILE_MAX" @einsetzen="einsetzen" />
       <HubLiveTeilen v-if="klasseId" :klasse="klasseId" :bild="{ teile, hintergrund, sicht }"
         @striche="neu => aendern([...teile, ...neu])" />
-      <AppButton v-if="!folgen"
+      <AppButton v-if="!folgen && !lesemodus"
         class="beamerknopf"
         :variante="vollbild ? 'sekundaer' : 'primaer'"
         :icon="vollbild ? 'vollbild-aus' : 'vollbild'"
@@ -764,7 +764,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
     </div>
 
     <div class="buehne">
-      <label v-if="!folgen" class="hintergrund">
+      <label v-if="!folgen && !lesemodus" class="hintergrund">
         <span class="unsichtbar">Hintergrund</span>
         <AppIcon name="raster" :size="18" class="hintergrund__icon" />
         <select v-model="hintergrund" class="hintergrund__wahl" title="Hintergrund">
@@ -778,7 +778,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
         <button type="button" title="Verkleinern" aria-label="Verkleinern" :disabled="kamera.zoom <= ZOOM_MIN" @click="zoomen(-0.25)">
           <AppIcon name="minus" :size="18" />
         </button>
-        <button type="button" title="Zurück zur Mitte (100 %)" @click="zurMitte">{{ zoomProzent }}</button>
+        <button type="button" :title="lesemodus ? 'Zurück zur Startansicht' : 'Zurück zur Mitte (100 %)'" @click="zurMitte">{{ zoomProzent }}</button>
         <button type="button" title="Vergrössern" aria-label="Vergrössern" :disabled="kamera.zoom >= ZOOM_MAX" @click="zoomen(0.25)">
           <AppIcon name="plus" :size="18" />
         </button>
@@ -794,7 +794,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
         </button>
       </div>
 
-      <div v-if="!folgen" class="leiste" role="group" aria-label="Werkzeuge">
+      <div v-if="!folgen && !lesemodus" class="leiste" role="group" aria-label="Werkzeuge">
         <div class="gruppe">
           <button
             v-for="w in WERKZEUGE"

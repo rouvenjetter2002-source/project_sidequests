@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { tafelSehen, tafelZeichnen, teileAus, type LiveTafel, type TafelBild, type TafelStrich } from '../../api'
 import HubWhiteboard from '../hub/HubWhiteboard.vue'
+import GeteilteTafeln from './GeteilteTafeln.vue'
 import AppButton from '../ui/AppButton.vue'
 
 const liste = ref<LiveTafel[]>([])
@@ -79,6 +80,7 @@ onBeforeUnmount(() => { lauf++; window.clearTimeout(timer) })
 </script>
 
 <template>
+  <GeteilteTafeln />
   <button v-for="t in liste" :key="t.id" class="einladung" type="button" @click="oeffnen(t.id)">
     <strong>● Live · {{ t.name }}</strong><span>Whiteboard öffnen →</span>
   </button>
