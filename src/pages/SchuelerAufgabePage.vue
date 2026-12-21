@@ -4,6 +4,7 @@ import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
+import { PLAKAT_ZIELE } from '../api/plakatZiele'
 import { api, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -220,7 +221,6 @@ const erklaerungGelesen = ref(false)
 /** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
 /** «Terme und Variablen»: Erklärung zum Mitmachen mit den Zahlen der gelösten Aufgabe (keine Pflicht) */
 /* Die Zusammenfassung (Lernplakat) zum Lernziel der Aufgabe steht unten auf der Seite, bei Sidequests und bei Vertiefen */
-const PLAKAT_ZIELE = ['tv-1-1', 'tv-1-2', 'tv-3-2', 'tv-2-4']
 const plakatZiel = computed(() => { const id = aufgabe.value ? lernzielVon(aufgabe.value.vorlage)?.id : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
 const plakatOffen = ref(false)
 const mitmachErklaerung = computed(() => !!aufgabe.value && hatMitmachErklaerung(aufgabe.value))

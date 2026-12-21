@@ -4,10 +4,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ZusammenfassungInhalt from './ZusammenfassungInhalt.vue'
 import Lernplakat from './Lernplakat.vue'
+import { hatPlakatFuer } from '../../api/plakatZiele'
 
 const props = defineProps<{ lernziel?: string; niveau?: string }>()
 const anzahl = computed(() => (props.lernziel === 'tv-3-2' || ((props.lernziel === 'tv-1-1' || props.lernziel === 'tv-1-2') && props.niveau === 'schwer') ? 4 : 3))
-const hatPlakat = computed(() => ['tv-1-1', 'tv-1-2', 'tv-3-2', 'tv-2-4'].includes(props.lernziel ?? ''))
+const hatPlakat = computed(() => hatPlakatFuer(props.lernziel))
 const aktiv = ref(0)
 const blaettern = (d: number) => { aktiv.value = Math.max(0, Math.min(anzahl.value - 1, aktiv.value + d)) }
 function taste(e: KeyboardEvent) {

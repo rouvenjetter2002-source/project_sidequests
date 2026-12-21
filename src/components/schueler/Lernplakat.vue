@@ -4,13 +4,15 @@
 import { computed } from 'vue'
 import SchachtelBild from './SchachtelBild.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
+import QuadratReihe from './QuadratReihe.vue'
 
 const props = defineProps<{ lernziel: string; druck?: boolean }>()
 const emit = defineEmits<{ drucken: [] }>()
 
 interface Schritt { text: string; rechnung?: string }
 interface Fehler { nein: string; ja: string; zusatz?: string }
-interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen'; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
+interface Kette { name: string; zahlen: number[]; plus: string[] }
+interface Inhalt { titel: string; satz: string; chips: string[]; bild: 'schachtel' | 'reihe' | 'kette' | 'gruppen' | 'quadrate' | 'zusatz' | 'ketten'; ketten?: Kette[]; bildText?: string; schritte: Schritt[]; fehler: Fehler[] }
 
 const INHALT: Record<string, Inhalt> = {
   'tv-1-1': {
@@ -75,6 +77,73 @@ const INHALT: Record<string, Inhalt> = {
       { nein: '3 ⋅ 6 = 18 ist noch nicht das Ergebnis von 3n+1.', ja: 'Der einzelne Stift kommt dazu: 18 + 1 = 19.' },
     ],
   },
+  'tv-6-1': {
+    titel: 'Quadrate weiterbauen',
+    satz: 'Bei Quadraten kommt von Figur zu Figur immer mehr dazu: Der neue Rand wird jedes Mal länger.',
+    chips: ['Zuwachs 3, 5, 7, 9'],
+    bild: 'quadrate',
+    bildText: 'Figur 1 bis Figur 4: 1, 4, 9, 16 Plättchen',
+    schritte: [
+      { text: 'Zähle die Plättchen jeder Figur.', rechnung: '1, 4, 9, 16' },
+      { text: 'Vergleiche zwei Figuren nebeneinander. Das Neue ist der Zuwachs.', rechnung: '4 − 1 = 3, 9 − 4 = 5' },
+      { text: 'Der Zuwachs wird jedes Mal um 2 grösser. Baue weiter.', rechnung: '16 + 9 = 25' },
+    ],
+    fehler: [
+      { nein: 'Immer denselben Zuwachs rechnen (+3).', ja: 'Der Zuwachs wächst: 3, 5, 7, 9.' },
+      { nein: 'Als Zuwachs alle Plättchen der neuen Figur nehmen.', ja: 'Der Zuwachs ist nur das Neue: 9 − 4 = 5.' },
+    ],
+  },
+  'tv-6-6': {
+    titel: 'Der Term n²',
+    satz: 'Figur n hat n Reihen mit je n Plättchen. Das schreibt man n².',
+    chips: ['n²', 'für', 'n = 5'],
+    bild: 'quadrate',
+    bildText: 'Figur n hat n Reihen mit je n Plättchen: Figur 1 bis Figur 4',
+    schritte: [
+      { text: 'Wie viele Reihen hat die Figur? Wie viele Plättchen sind in einer Reihe? Beides ist n.', rechnung: 'n mal n' },
+      { text: 'Schreibe das kurz als n².', rechnung: 'n²' },
+      { text: 'Setze für n die Figurnummer ein.', rechnung: '5² = 5 ⋅ 5 = 25' },
+    ],
+    fehler: [
+      { nein: 'n² ist nicht 2n.', ja: 'Bei Figur 5 ist 2n gleich 10, aber n² gleich 25 Plättchen.' },
+      { nein: '3² gleich 6 rechnen.', ja: '3² heisst 3 ⋅ 3 = 9.' },
+    ],
+  },
+  'tv-6-8': {
+    titel: 'Linear oder quadratisch?',
+    satz: 'Bei linearem Wachstum kommt immer gleich viel dazu. Bei quadratischem Wachstum wird der Zuwachs immer grösser.',
+    chips: ['3n linear', 'n² quadratisch'],
+    bild: 'ketten',
+    ketten: [
+      { name: 'Linear', zahlen: [3, 6, 9, 12], plus: ['+3', '+3', '+3'] },
+      { name: 'Quadratisch', zahlen: [1, 4, 9, 16], plus: ['+3', '+5', '+7'] },
+    ],
+    schritte: [
+      { text: 'Rechne Zahl minus Nachbarzahl.', rechnung: '6 − 3 = 3, 4 − 1 = 3, 9 − 4 = 5' },
+      { text: 'Immer gleich: linear. Der Zuwachs wächst: quadratisch.', rechnung: '+3, +3, +3 oder +3, +5, +7' },
+      { text: 'Wer liegt vorne? Setze dieselbe Figurnummer in beide Terme ein.', rechnung: '3 ⋅ 5 = 15, 5 ⋅ 5 = 25' },
+    ],
+    fehler: [
+      { nein: 'Die Folge mit den grösseren Zahlen wächst schneller.', ja: 'Entscheidend ist der Zuwachs, nicht die Grösse der Zahlen.' },
+      { nein: 'Bei Figur 3 hat n² mehr als 3n.', ja: 'Bei Figur 3 sind beide gleich: 9. Mehr hat n² erst ab Figur 4.' },
+    ],
+  },
+  'tv-6-7': {
+    titel: 'Quadrat mit Zusatzreihen',
+    satz: 'Die Figur besteht aus einem Quadrat und Zusatzreihen. Jede Zusatzreihe hat n Plättchen.',
+    chips: ['n²+2n'],
+    bild: 'zusatz',
+    bildText: 'Figur 4: ein Quadrat und 2 Zusatzreihen rechts daneben',
+    schritte: [
+      { text: 'Zähle das Quadrat: n mal n Plättchen.', rechnung: '4 ⋅ 4 = 16' },
+      { text: 'Jede Zusatzreihe hat n Plättchen. Bei 2 Reihen ist das 2n.', rechnung: '2 ⋅ 4 = 8' },
+      { text: 'Zähle zusammen: n²+2n.', rechnung: '16 + 8 = 24' },
+    ],
+    fehler: [
+      { nein: 'n²+2 schreiben.', ja: 'Jede Zusatzreihe hat n Plättchen, nicht 1. Figur 4 hat 24 Plättchen, nicht 18.' },
+      { nein: '3n² schreiben.', ja: 'Die Zusatzreihen sind keine Quadrate. Jede hat n Plättchen.' },
+    ],
+  },
 }
 const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 </script>
@@ -92,6 +161,16 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
       <div class="lp__bild">
         <HoelzchenReihe v-if="inhalt.bild === 'reihe'" :folge="{ form: 'quadrate', bis: 3, plus: 3, anzahl: true }" />
         <HoelzchenReihe v-else-if="inhalt.bild === 'gruppen'" :folge="{ form: 'quadrate', bis: 3, gruppen: true, anzahl: false }" />
+        <QuadratReihe v-else-if="inhalt.bild === 'quadrate'" :seiten="[1, 2, 3, 4]" alt="Quadrate aus Plättchen mit 1, 2, 3 und 4 Plättchen pro Seite" />
+        <QuadratReihe v-else-if="inhalt.bild === 'zusatz'" :seiten="[4]" :zusatz="2" alt="Ein Quadrat aus 4 mal 4 Plättchen mit 2 Zusatzreihen" />
+        <div v-else-if="inhalt.bild === 'ketten'" class="lp__ketten">
+          <div v-for="k in inhalt.ketten" :key="k.name" class="lp__kblock">
+            <p class="lp__kname">{{ k.name }}</p>
+            <ul class="lp__kette" :aria-label="`${k.name}: ${k.zahlen.join(', ')}`">
+              <li v-for="(z, i) in k.zahlen" :key="i" class="lp__zahl lp__zahl--kette"><i class="lp__zuw">{{ i > 0 ? k.plus[i - 1] : '' }}</i><b>{{ z }}</b><small>Figur {{ i + 1 }}</small></li>
+            </ul>
+          </div>
+        </div>
         <ul v-else-if="inhalt.bild === 'kette'" class="lp__kette" aria-label="4, 7, 10, 13 mit Zuwachs 3">
           <template v-for="(z, i) in [4, 7, 10, 13]" :key="z">
             <li v-if="i > 0" class="lp__plus" aria-hidden="true">+3</li>
@@ -132,6 +211,13 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp__zahl b { font-size: 26px; }
 .lp__zahl small { font-size: 13px; color: var(--aufg-text-klein); }
 .lp__plus { font-size: 16px; font-weight: 700; color: var(--aufg-gold-text); }
+.lp__ketten { display: grid; width: 100%; gap: var(--abstand-3); justify-items: center; }
+.lp__zuw { font-style: normal; font-size: 14px; font-weight: 700; color: var(--aufg-gold-text); min-height: 1.2em; }
+.lp__zahl--kette { min-width: 56px; }
+.lp__ketten .lp__kette { flex-wrap: nowrap; gap: 6px; }
+.lp--druck .lp__zuw { color: #7a4b00; }
+.lp__kblock { display: grid; gap: var(--abstand-2); justify-items: center; width: 100%; }
+.lp__kname { margin: 0; text-align: center; font-weight: 700; color: var(--aufg-gold-text); }
 .lp__bild { display: flex; justify-content: center; margin-bottom: var(--abstand-3); }
 .lp__schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--abstand-3); }
 .lp__schritte li { display: grid; grid-template-columns: 32px 1fr auto; gap: 14px; align-items: center; }
@@ -149,7 +235,14 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
   .lp { padding: var(--abstand-4) var(--abstand-3); }
   .lp__titel { font-size: 28px; }
   .lp__schritte li { grid-template-columns: 32px 1fr; align-items: start; row-gap: 2px; }
-  .lp__rechnung { grid-column: 2; }
+  .lp__rechnung { grid-column: 2; white-space: normal; }
+  .lp__term { flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 19px; }
+  .lp__term span { padding: 5px 14px; }
+  .lp__kette { gap: 8px 4px; }
+  .lp__zahl { min-width: 46px; padding: 8px 4px; }
+  .lp__zahl b { font-size: 22px; }
+  .lp__zahl small { font-size: 11px; }
+  .lp__plus { font-size: 14px; }
 }
 /* Druck: weisser Grund (spart Tinte), Farbe nur für Linien, Nummern und Zeichen. Auch in Schwarzweiss lesbar: Fehler und Richtig unterscheiden sich durch ✗ und ✓ und Fett, nicht nur durch Farbe; alle Farben sind dunkel. */
 .lp--druck { max-width: none; padding: 8mm 12mm; gap: 5mm; border: 2px solid #176f60; border-radius: 6mm; background: #fff; color: #111; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

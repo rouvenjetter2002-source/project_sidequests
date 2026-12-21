@@ -1,0 +1,3 @@
+/* Lernziele, die ein Lernplakat (Zusammenfassung) haben. Ein neues Lernziel mit Plakat kommt hier und in INHALT (Lernplakat.vue) dazu. */
+export const PLAKAT_ZIELE = ['tv-1-1', 'tv-1-2', 'tv-3-2', 'tv-2-4', 'tv-6-1', 'tv-6-6', 'tv-6-8', 'tv-6-7']
+export const hatPlakatFuer = (lernziel: string | undefined) => PLAKAT_ZIELE.includes(lernziel ?? '')
