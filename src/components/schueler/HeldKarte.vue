@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tausender } from '../../api/zahlAnzeige'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { SchuelerStart } from '../../api'
 import RahmenLicht from './RahmenLicht.vue'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
@@ -30,10 +30,29 @@ onMounted(() => {
   if (!huelle.value) return
   beobachter = new ResizeObserver(() => {
     if (huelle.value) faktor.value = Math.max(1, huelle.value.offsetHeight / 336)
+    void nameEinpassen()
   })
   beobachter.observe(huelle.value)
 })
 onBeforeUnmount(() => beobachter?.disconnect())
+
+/* Lange Namen werden so weit verkleinert, dass sie nie hinter der Karte verschwinden */
+const nameFeld = ref<HTMLElement | null>(null)
+async function nameEinpassen() {
+  await nextTick()
+  const h = huelle.value
+  const n = nameFeld.value
+  if (!h || !n) return
+  n.style.fontSize = ''
+  if (handy.value) return
+  const f = faktor.value
+  const platzBreite = (h.offsetWidth * 0.739 - (mass.value.breite * f) / 2 - (56 + 20) * f) / (1.1 * f)
+  n.style.width = 'max-content'
+  const breite = n.offsetWidth
+  n.style.width = ''
+  if (breite > platzBreite) n.style.fontSize = `${Math.floor((parseFloat(getComputedStyle(n).fontSize) * platzBreite) / breite)}px`
+}
+onMounted(() => void document.fonts?.ready.then(nameEinpassen))
 
 const handy = useHandy()
 const s = computed(() => props.start.schueler)
@@ -48,6 +67,7 @@ const bildfarben = computed(() => {
 const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
 const lang = computed(() => s.value.spielername.length > 10)
+watch([() => s.value.spielername, () => s.value.namenStil, mass, neuling, handy], nameEinpassen)
 const tage = computed(() => `${s.value.serie} ${s.value.serie === 1 ? 'Tag' : 'Tage'}`)
 const waldHintergrund = computed(() => s.value.hintergrund === 'wald')
 
@@ -101,7 +121,7 @@ const fensterPos = computed(() => ({
         @keydown.enter.stop.prevent="rangWaehlbar && emit('rang')"
         @keydown.space.stop.prevent="rangWaehlbar && emit('rang')"
       />
-      <h1 class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
+      <h1 ref="nameFeld" class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
       <div class="zahlen">
         <div class="zahl">
           <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>

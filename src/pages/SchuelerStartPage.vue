@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { api, istLernen, mitFachfarbe, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -39,16 +39,13 @@ const router = useRouter()
 /** Auf der Startseite stehen höchstens vier Kurse und drei zuletzt Gespielte. */
 const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
 const zuletzt = ref<ZuletztEintrag[]>([])
-/* Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
-watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).slice(0, 3) }, { immediate: true })
+/* Nur Sidequests (Üben, Duelle): Lektionen stehen auf der Seite «Lernen», damit man hier nicht dorthin gerät.
+   Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
+watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).filter((z) => !istLernen(z)).slice(0, 3) }, { immediate: true })
 /* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
 onMounted(async () => { if (start) start.value = await api.getSchuelerStart(testSchuelerId.value) })
-/* «Zuletzt» zeigt die aktuelle Fachfarbe (der Fachname steht vor dem « · » im Text) */
-const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
-  const fachName = z.unter.split(' · ')[0]
-  const k = start?.value?.kurse.find((x) => x.name === fachName)
-  return k ? { ...z, farbe: k.farbe } : z
-}))
+/* «Zuletzt» zeigt die aktuelle Fachfarbe */
+const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, start?.value?.kurse ?? [])))
 </script>
 
 <template>
@@ -82,7 +79,7 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => {
     <div class="unten">
       <section class="abschnitt" aria-labelledby="zuletzt-titel">
         <h2 id="zuletzt-titel">Zuletzt</h2>
-        <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch nichts geöffnet" />
+        <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch keine Aufgaben geöffnet" />
         <div v-else class="zuletzt">
           <ZuletztKarte v-for="z in zuletztFarbig" :key="z.id" :eintrag="z" />
         </div>

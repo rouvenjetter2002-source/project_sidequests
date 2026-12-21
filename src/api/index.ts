@@ -63,6 +63,7 @@ export {
 } from './hubSchueler'
 export type { HubSchueler, GelesenerName } from './hubSchueler'
 export { shopPreiseLaden } from './shopPreise'
+export { istLernen, mitFachfarbe } from './zuletzt'
 export { hubCoinsLaden, hubCoinsGeben, coinsLiveBeobachten, coinsBetrag, COINS_MAX, hubCoinsVerlauf, buchungText, hubZuletztAktivLaden, aktivStufe } from './hubCoins'
 export type { CoinsBuchung } from './hubCoins'
 export {
