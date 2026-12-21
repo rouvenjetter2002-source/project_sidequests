@@ -77,6 +77,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: ['situation-term', 'situation-rechnen', 'situation-bedeutung', 'angebot-vergleichen'] },
   /* Übungsaufgaben kommen, wenn die Schritte der Lektion «Terme im Alltag» stehen */
   { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: [] },
+  { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: [] },
   { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung', 'terme-gleiche-stelle'] },
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
