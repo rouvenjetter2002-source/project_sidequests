@@ -30,6 +30,11 @@ for (const id of FERTIG) {
           expect(kontrolle.has(z), `${z}: Lernkontrolle`).toBe(true)
         }
       })
+      it(`${niveau}: zwei Sätze pro Zusammenfassung, auf schwer schreibt das Kind auch eigene Sätze`, () => {
+        for (const s of schritte) expect(s.zusammenfassung, s.titel).toHaveLength(2)
+        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei))).length
+        if (niveau === 'schwer') expect(eigene).toBeGreaterThanOrEqual(3)
+      })
       it(`${niveau}: jede Frage der Lernkontrolle hat drei verschiedene Hinweise, keiner nennt die Lösung`, () => {
         for (let i = 0; i < 40; i++) for (const k of lektionKontrolle(id, niveau, `kind${i}`, 1, undefined, undefined)) for (const t of k.teile) {
           const h = t.hinweise ?? []

@@ -72,3 +72,5 @@
 20270122_whiteboard_live.sql
 20270123_tafel_freigaben.sql
 20270124_drache.sql
+20270125_panther.sql
+20270126_zombie.sql

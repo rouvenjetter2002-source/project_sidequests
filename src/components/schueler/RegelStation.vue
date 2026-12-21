@@ -66,7 +66,7 @@ const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 /** Stimmt die Eingabe? Terme gelten in jeder gleichwertigen Schreibweise (3n+1 und 1+3n), alles andere muss genau passen */
 const stimmt = (l: RegelLuecke, eingabe: string) => (l.art === 'term' ? termGleich(eingabe, l.richtig) : norm(eingabe) === norm(l.richtig))
 /** Meldung nach der gezeigten Lösung: nur, wo sie etwas sagt (nicht bei Antippen oder eigenen Worten) */
-const loesungMeldung = (a: RegelAufgabe) => (a.antippen || a.frei ? '' : a.imBild ? 'So heisst die richtige Reihe.' : a.bogen ? 'So gross sind die Sprünge.' : 'So stimmt der Satz.')
+const loesungMeldung = (a: RegelAufgabe) => (a.antippen || a.frei ? '' : a.imBild ? bild.art === 'zahlen' && bild.titel ? 'So stimmen die Preise.' : 'So heisst die richtige Reihe.' : a.bogen ? 'So gross sind die Sprünge.' : 'So stimmt der Satz.')
 /** Antippen: Nummern der angetippten Plättchen je Aufgabe */
 const getippt = ref<number[][]>(z('getippt', props.daten.aufgaben.map(() => [])))
 function antippenSetzen(i: number, pt: number, an: boolean) {
@@ -347,12 +347,13 @@ const dropdownIndex = (i: number, j: number) => {
         <span class="rg__rgleich" :class="{ 'rg__rda': vfSchritt >= 3 }">= <b>{{ daten.vorfuehrung.s0 + daten.vorfuehrung.z * daten.vorfuehrung.fig }}</b></span>
       </div>
       </div>
-      <div v-else class="rg__reihen">
+      <div v-else class="rg__reihen" :class="{ 'rg__reihen--tabelle': bild.titel }">
+        <p v-if="bild.titel" class="rg__tabtitel">{{ bild.titel }}</p>
         <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenSichtbar && ri === 0 }">
           <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
           <template v-for="(zahl, zi) in re.zahlen" :key="zi"><span class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
-            <small>Figur {{ zi + 1 }}</small>
-            <input v-if="ri === 0 && chipOffen(zi)" class="rg__chipzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[lueckeZuZahl(zi)] }" type="text" inputmode="numeric" autocomplete="off" placeholder="?" :aria-label="`Zahl bei Figur ${zi + 1}`" :value="wertText(bildAufgabe, lueckeZuZahl(zi))" @input="zahlEingabe(lueckeZuZahl(zi), $event)" @keydown.enter.prevent="chipEnter(zi)" />
+            <small>{{ re.namen?.[zi] ?? `Figur ${zi + 1}` }}</small>
+            <input v-if="ri === 0 && chipOffen(zi)" class="rg__chipzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[lueckeZuZahl(zi)] }" type="text" inputmode="numeric" autocomplete="off" placeholder="?" :aria-label="re.namen ? `Preis für ${re.namen[zi]}` : `Zahl bei Figur ${zi + 1}`" :value="wertText(bildAufgabe, lueckeZuZahl(zi))" @input="zahlEingabe(lueckeZuZahl(zi), $event)" @keydown.enter.prevent="chipEnter(zi)" />
             <b v-else-if="ri === 0 && chipBeantwortet(zi)">{{ chipWert(zi) }}</b>
             <b v-else>{{ zahl === null ? '?' : zahl }}</b>
           </span>
@@ -372,7 +373,7 @@ const dropdownIndex = (i: number, j: number) => {
     <template v-if="rede >= 2">
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
-        <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
+        <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ a.frei ? 'Schreibe einen eigenen Satz.' : daten.auftrag }}</p>
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
@@ -401,7 +402,7 @@ const dropdownIndex = (i: number, j: number) => {
             <div v-else-if="bild.art === 'plaettchen' && ausgang[i] === 'loesung' && i === aNr && !fertig" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" :loesung="a.antippen.richtig" /></div>
           </template>
         </template>
-        <p v-else-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
+        <p v-else-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : bild.art === 'zahlen' && bild.titel ? 'Die Tabelle ist vollständig.' : 'Die Reihe ist vollständig.' }}</p>
         <template v-else-if="a.bogen">
           <p v-if="ausgang[i] === 'offen' && i === aNr && !fertig" class="st-satz">{{ a.auftragText }}</p>
           <p v-else-if="a.luecken.length > 1 && werte[i].some((w) => w !== werte[i][0])" class="st-satz">Von Zahl zu Zahl kommen <b class="st-fest">{{ werte[i].join(', ') }}</b> dazu.</p>
@@ -448,6 +449,7 @@ const dropdownIndex = (i: number, j: number) => {
 <style scoped>
 .rg__kasten { display: grid; place-items: center; align-content: center; gap: 10px; min-height: var(--st-bild-hoehe); }
 .rg__kasten > * { width: 100%; }
+.rg__tabtitel { margin: 0 0 8px; text-align: center; font-size: 17px; font-weight: 700; color: var(--aufg-gold-text); }
 .rg__plaett { display: grid; gap: 10px; }
 .rg__figuren { display: flex; gap: 20px; justify-content: center; align-items: flex-end; }
 .rg__fig { animation: rg-fig 0.6s ease-out backwards; animation-delay: calc(var(--i, 0) * 0.5s); flex: 1 1 0; max-width: 200px; min-width: 0; }
@@ -542,4 +544,7 @@ const dropdownIndex = (i: number, j: number) => {
 .rg__feldwrap:has(.ld) { display: block; white-space: normal; }
 .rg__feldwrap .st-fest { white-space: normal; overflow-wrap: anywhere; }
 .rg__feldwrap:has(.ld) .rg__zeichen { display: none; }
+/* Preistabelle: die Beschriftung gehört zur Aufgabe und muss am Handy gut lesbar sein */
+.rg__reihen--tabelle .rg__chip small { font-size: 14px; }
+@media (max-width: 760px) { .rg__reihen--tabelle .rg__chip { min-width: 78px; padding: 8px 6px; } }
 </style>

@@ -61,7 +61,7 @@ const lernzielName = (id: string) => LERNZIELE.find((l) => l.id === id)?.name ??
 
 /** Lektionen eines Themas (in der Reihenfolge des Kurses) */
 export function lektionenVon(thema: Thema): Lektion[] {
-  return LEKTIONEN.filter((l) => l.fachId === thema.fachId && l.themaId === thema.id)
+  return LEKTIONEN.filter((l) => !l.inArbeit && l.fachId === thema.fachId && l.themaId === thema.id)
 }
 
 /** Die Spalten eines Themas: Solo (gehört zu keiner Lektion, steht darum zuerst), dann pro Lektion Niveau, eine Grundlage pro Lernziel, Lernkontrolle */

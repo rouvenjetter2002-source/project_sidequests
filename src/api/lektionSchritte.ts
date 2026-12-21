@@ -2,16 +2,18 @@
 import { lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Schritt, type Seeds } from './lernenL1'
 import { kontrolleNiveau } from './lernenKontrolle'
 import { kontrolleL2, lektion2Niveau, seedsFuerPlatzL2 } from './lernenL2'
+import { kontrolleL3, lektion3Niveau, seedsFuerPlatzL3 } from './lernenL3'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 const istL2 = (lektionId: string) => lektionId === 'm6-2-wachsende-muster'
+const istL3 = (lektionId: string) => lektionId === 'm6-5-terme-alltag'
 
 export function lektionSchritte(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined, seeds: Seeds): Schritt[] {
-  return istL2(lektionId) ? lektion2Niveau(niveau, kind, seeds) : lektion1Niveau(niveau, kind, samen, platz, klasse, seeds)
+  return istL3(lektionId) ? lektion3Niveau(niveau, kind, seeds) : istL2(lektionId) ? lektion2Niveau(niveau, kind, seeds) : lektion1Niveau(niveau, kind, samen, platz, klasse, seeds)
 }
 export function lektionSeedsFuerPlatz(lektionId: string, niveau: Niveau, klasse: string, platz: number): Seeds {
-  return istL2(lektionId) ? seedsFuerPlatzL2(niveau, klasse, platz) : seedsFuerPlatz(niveau, klasse, platz)
+  return istL3(lektionId) ? seedsFuerPlatzL3(niveau, klasse, platz) : istL2(lektionId) ? seedsFuerPlatzL2(niveau, klasse, platz) : seedsFuerPlatz(niveau, klasse, platz)
 }
 export function lektionKontrolle(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined): KontrollAufgabe[] {
-  return istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
+  return istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
 }

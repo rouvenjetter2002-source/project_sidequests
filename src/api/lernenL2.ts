@@ -177,6 +177,9 @@ function reiheWeiter(r: Zufall, niveau: Niveau): Regel {
   }
 }
 
+/** Schwer, wie in Lektion 1: Das Kind schreibt einen eigenen Satz und vergleicht ihn mit einem Mustersatz (keine Note) */
+const eigenerSatz = (aufgabe: string, muster: string, vergleich: string, hinweise: string[]): RegelAufgabe => ({ teile: [''], luecken: [], tipp: '', hinweise, frei: { aufgabe, muster, vergleich } })
+
 /** Station 5: Wer hat recht? Drei typische Denkfehler, einer pro Kind */
 function werHatRecht(r: Zufall, niveau: Niveau): Regel {
   const name = r.wahl(NAMEN)
@@ -209,6 +212,11 @@ function werHatRecht(r: Zufall, niveau: Niveau): Regel {
     hinweise: ['Zeichne dir die Figur vor. Stimmt die Rechnung mit dem Bild?'],
   }, folge]
   fuehren(aufgaben, niveau)
+  if (niveau === 'schwer') aufgaben.push(eigenerSatz(
+    'Warum kommen bei jeder neuen Figur mehr Plättchen dazu als vorher? Erkläre mit eigenen Worten.',
+    'Das Quadrat wird jedes Mal breiter und höher, darum wird auch der neue Rand länger. Es kommen immer 2 Plättchen mehr dazu als vorher.',
+    'Sagt dein Satz dasselbe? Achte darauf, dass du den neuen Rand erwähnst.',
+    ['Schau im Bild, wo die neuen Plättchen liegen.', 'Vergleiche den neuen Rand von Figur 3 mit dem von Figur 4.']))
   return {
     bild: quadrate(4, true),
     bildText: 'Die ersten vier Quadrate aus Plättchen mit ihrer Plättchenzahl',
@@ -219,7 +227,7 @@ function werHatRecht(r: Zufall, niveau: Niveau): Regel {
   }
 }
 
-const ZUSAMMEN_1 = ['Jede Figur ist ein Quadrat: Reihen ⋅ Plättchen pro Reihe.', 'Der neue Rand wächst bei jeder Figur: 3, 5, 7, 9 …', 'Der Zuwachs wird jedes Mal um 2 grösser.']
+const ZUSAMMEN_1 = ['Jede Figur ist ein Quadrat: Reihen ⋅ Plättchen pro Reihe.', 'Der Zuwachs wird jedes Mal um 2 grösser: 3, 5, 7, 9 …']
 const TITEL_1 = ['Genau hinschauen', 'Was kommt dazu?', 'Der Zuwachs wird immer grösser', 'Die Reihe weiterführen', 'Wer hat recht?']
 const BAUER = [genauHinschauen, wasKommtDazu, zuwachsGroesser, reiheWeiter, werHatRecht]
 function quadratRegel(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: Niveau): Regel {
@@ -309,7 +317,7 @@ function quadratOderDoppelt(r: Zufall, niveau: Niveau): Regel {
   const aufgaben: RegelAufgabe[] = [{
     teile: [`Setze n = ${f} ein: n² = `, ' und 2n = ', '.'],
     luecken: [luecke(f * f), luecke(2 * f)],
-    tipp: 'n² heisst n ⋅ n. 2n heisst n + n.',
+    tipp: 'n² heisst n mal n. 2n heisst n + n.',
     hinweise: ['Ersetze n durch die Zahl. Rechne die beiden Terme getrennt.', 'n² ist die Zahl mal sich selbst. 2n ist die Zahl zweimal.'],
   }, {
     teile: ['Welcher Term gehört zu den Quadraten? ', ''],
@@ -317,14 +325,19 @@ function quadratOderDoppelt(r: Zufall, niveau: Niveau): Regel {
     tipp: `Figur ${f} hat ${f * f} Plättchen. Welcher Term ergibt bei n = ${f} diese Zahl?`,
     hinweise: ['Vergleiche mit den Zahlen aus der ersten Aufgabe.', 'Die richtige Plättchenzahl steht im Bild oder in der Rechnung der Figur.'],
   }]
-  if (niveau !== 'leicht') aufgaben.push({
+  if (niveau === 'mittel') aufgaben.push({
     teile: ['Warum passt 2n nicht zu den Quadraten? ', ''],
     luecken: [wahlLuecke(vier(r, `Bei Figur ${f} ergibt 2n nur ${2 * f}, die Figur hat aber ${f * f} Plättchen.`, ['2n ist kein Term.', `2n ergibt bei Figur ${f} mehr Plättchen, als die Figur hat.`, 'Bei 2n darf man keine Zahl einsetzen.']), `Bei Figur ${f} ergibt 2n nur ${2 * f}, die Figur hat aber ${f * f} Plättchen.`)],
     tipp: 'Setze eine Figurnummer ein und vergleiche mit der Plättchenzahl der Figur.',
     hinweise: ['Rechne 2n für eine Figur aus, die du im Bild siehst.'],
   })
   fuehren(aufgaben, niveau)
-  return { bild: quadrate(bis, true), bildText: `Die ersten ${bis} Quadrate mit ihrer Plättchenzahl`, rede: 'Die Terme n² und 2n sehen ähnlich aus. Sie sind aber verschieden.', auftrag: 'Vergleiche die beiden Terme.', aufgaben, lob: 'Merke dir: n² heisst n ⋅ n. 2n heisst n + n. Bei den Quadraten passt n².' }
+  if (niveau === 'schwer') aufgaben.push(eigenerSatz(
+    'Warum passt 2n nicht zu den Quadraten? Erkläre mit eigenen Worten und einem Beispiel.',
+    `Bei Figur ${f} ergibt 2n nur ${2 * f}, die Figur hat aber ${f * f} Plättchen, weil es ${f} Reihen mit je ${f} Plättchen sind.`,
+    'Sagt dein Satz dasselbe? Achte darauf, dass du eine Figur als Beispiel nennst.',
+    ['Setze eine Figurnummer in beide Terme ein.', 'Vergleiche die Ergebnisse mit den Plättchen im Bild.']))
+  return { bild: quadrate(bis, true), bildText: `Die ersten ${bis} Quadrate mit ihrer Plättchenzahl`, rede: 'Die Terme n² und 2n sehen ähnlich aus. Sie sind aber verschieden.', auftrag: 'Vergleiche die beiden Terme.', aufgaben, lob: 'Merke dir: n² heisst n mal n. 2n heisst n + n. Bei den Quadraten passt n².' }
 }
 
 /** Station t5: Weit entfernte Figuren und rückwärts rechnen */
@@ -354,7 +367,7 @@ function ferneFiguren(r: Zufall, niveau: Niveau): Regel {
 
 const TITEL_2 = ['Die Rechnung für eine Figur', 'Dieselbe Rechnung, andere Figuren', 'Der Buchstabe n', 'n² oder 2n?', 'Weit entfernte Figuren']
 const BAUER_2 = [rechnungFigur, andereFiguren, buchstabeN, quadratOderDoppelt, ferneFiguren]
-const ZUSAMMEN_2 = ['Figur n hat n Reihen mit je n Plättchen.', 'Der Term heisst n². Das heisst n ⋅ n.', 'n² ist etwas anderes als 2n.', 'Für n setzt du die Figurnummer ein.']
+const ZUSAMMEN_2 = ['Figur n hat n Reihen mit je n Plättchen. Der Term ist n², das heisst n mal n.', 'n² ist nicht 2n: Figur 5 hat 25 Plättchen, nicht 10.']
 
 /* ====================== Schritt 3: Lineares und quadratisches Wachstum unterscheiden (Lernziel tv-6-8) ====================== */
 type ReihenDaten = { d: number; len: number; a: number[]; b: number[] }
@@ -459,7 +472,7 @@ function wannGroesser(r: Zufall, niveau: Niveau): Regel {
   const aufgaben: RegelAufgabe[] = [{
     teile: [`Bei Figur ${x.d} haben beide Reihen `, ' Plättchen.'],
     luecken: [luecke(x.d * x.d)],
-    tipp: 'Suche Figur im Bild und lies die Zahl bei beiden Reihen ab.',
+    tipp: `Suche Figur ${x.d} im Bild und lies die Zahl bei beiden Reihen ab.`,
     hinweise: ['Schau bei beiden Reihen auf die Zahl dieser Figur.'],
   }, {
     teile: ['Ab Figur ', ' ist Reihe B grösser als Reihe A.'],
@@ -467,19 +480,24 @@ function wannGroesser(r: Zufall, niveau: Niveau): Regel {
     tipp: 'Vergleiche die Zahlen beider Reihen Figur für Figur.',
     hinweise: ['Bei welcher Figur sind die Reihen gleich gross? Was kommt danach?', 'Prüfe die nächste Figur.'],
   }]
-  if (niveau !== 'leicht') aufgaben.push({
+  if (niveau === 'mittel') aufgaben.push({
     teile: ['Je weiter man baut, desto ', '.'],
     luecken: [wahlLuecke(vier(r, 'grösser wird der Vorsprung von Reihe B', ['kleiner wird der Vorsprung von Reihe B', 'näher kommen sich beide Reihen', 'grösser wird der Vorsprung von Reihe A']), 'grösser wird der Vorsprung von Reihe B')],
     tipp: 'Bei Reihe B wird der Zuwachs immer grösser, bei Reihe A bleibt er gleich.',
     hinweise: ['Wer wächst bei jeder Figur stärker, Reihe A oder Reihe B?'],
   })
   fuehren(aufgaben, niveau)
+  if (niveau === 'schwer') aufgaben.push(eigenerSatz(
+    'Kann Reihe A die Reihe B später wieder einholen? Erkläre mit eigenen Worten.',
+    `Nein. Bei Reihe A kommen immer ${x.d} dazu, bei Reihe B wird der Zuwachs immer grösser. Darum wird der Vorsprung von Reihe B immer grösser.`,
+    'Sagt dein Satz dasselbe? Achte darauf, dass du den Zuwachs beider Reihen vergleichst.',
+    ['Wie viel kommt bei Reihe A dazu, wie viel bei Reihe B?', 'Wird der Abstand der beiden Reihen grösser oder kleiner?']))
   return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: `${name} vergleicht zwei Zahlenreihen. Reihe A wächst linear, Reihe B quadratisch. Sie sind an einer Stelle gleich gross.`, auftrag: 'Finde heraus, wann Reihe B grösser wird.', aufgaben, lob: 'Merke dir: Eine quadratische Reihe wächst irgendwann schneller als eine lineare. Danach bleibt sie vorne.' }
 }
 
 const TITEL_3 = ['Wie wächst die Folge?', 'Zwei Folgen vergleichen', 'Wer hat recht?', 'Welche Folge ist grösser?']
 const BAUER_3 = [wieWaechst, zweiVergleichen, werRecht3, wannGroesser]
-const ZUSAMMEN_3 = ['Linear: Es kommt jedes Mal gleich viel dazu.', 'Quadratisch: Der Zuwachs wird bei jeder Figur grösser.', 'Eine quadratische Reihe überholt irgendwann jede lineare Reihe.']
+const ZUSAMMEN_3 = ['Linear: Es kommt jedes Mal gleich viel dazu.', 'Quadratisch: Der Zuwachs wird bei jeder Figur grösser.']
 
 /* ====================== Schritt 4: Quadrate mit Zusatzreihen beschreiben (nur mittel und schwer, Lernziel tv-6-1) ====================== */
 const zusatzWort = (z: number) => (z === 1 ? 'Zusatzreihe' : 'Zusatzreihen')
@@ -535,6 +553,11 @@ function zusatzTermStation(r: Zufall, niveau: Niveau): Regel {
     hinweise: ['Das Quadrat und die Zusatzreihen werden zusammengezählt.'],
   }]
   fuehren(aufgaben, niveau)
+  if (niveau === 'schwer') aufgaben.push(eigenerSatz(
+    `Was bedeuten n² und ${zusatzTerm(z)} im Term ${gesamtTerm(z)}? Erkläre mit eigenen Worten.`,
+    `n² sind die Plättchen im Quadrat, also n Reihen mit je n Plättchen. ${zusatzTerm(z)} ${z === 1 ? 'sind die Plättchen der Zusatzreihe' : `sind die Plättchen der ${z} Zusatzreihen mit je n Plättchen`}.`,
+    'Sagt dein Satz dasselbe? Achte darauf, dass du beide Teile der Figur nennst.',
+    ['Aus welchen zwei Teilen besteht die Figur?', 'Welcher Teil des Terms gehört zu den farbigen Plättchen?']))
   return { bild: { art: 'quadrat', bis, anzahl: false, zusatz: z }, bildText: `Quadrate mit ${z} farbigen ${zusatzWort(z)} darunter`, rede: `${einleitung}${HOCHZAHL}`, auftrag: 'Schreibe den Term für Figur n auf.', aufgaben, lob: `Merke dir: Der Term ${gesamtTerm(z)} besteht aus dem Quadrat und den ${zusatzWort(z)}.` }
 }
 
@@ -560,7 +583,7 @@ function zusatzFern(r: Zufall, niveau: Niveau): Regel {
 }
 const TITEL_4 = ['Quadrat und Zusatzreihen', 'Den Term finden', 'Weit entfernte Figuren']
 const BAUER_4 = [zusatzAufbau, zusatzTermStation, zusatzFern]
-const ZUSAMMEN_4 = ['Quadrat und Zusatzreihen werden getrennt gezählt.', 'Der Term besteht aus zwei Teilen, zum Beispiel n²+2n.', 'Für n setzt du die Figurnummer ein.']
+const ZUSAMMEN_4 = ['Das Quadrat und die Zusatzreihen zählst du getrennt.', 'Darum hat der Term zwei Teile, zum Beispiel n²+2n.']
 
 function schrittStation(kuerzel: string, titel: string, bauer: (r: Zufall, n: Niveau) => Regel, kind: string, samen: number, niveau: Niveau, lernziel: string): Station {
   const bauen = (sm: number) => bauer(zufall(hash(`${kind}|l2-${kuerzel}-${niveau}|${sm}`)), niveau)

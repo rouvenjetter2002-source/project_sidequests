@@ -229,7 +229,8 @@ describe('Lektion 2: Schritte 2 bis 4', () => {
         const f4 = zahlIn(t4.aufgaben[0].teile[0], /n = (\d+)/)
         expect(t4.aufgaben[0].luecken.map((l) => Number(l.richtig))).toEqual([f4 * f4, 2 * f4])
         expect(f4).toBeGreaterThan(2)
-        if (t4.aufgaben[2]) expect(t4.aufgaben[2].luecken[0].richtig).toBe(`Bei Figur ${f4} ergibt 2n nur ${2 * f4}, die Figur hat aber ${f4 * f4} Plättchen.`)
+        if (t4.aufgaben[2]?.frei) expect(t4.aufgaben[2].frei.muster).toContain(`Bei Figur ${f4} ergibt 2n nur ${2 * f4}, die Figur hat aber ${f4 * f4} Plättchen`)
+        else if (t4.aufgaben[2]) expect(t4.aufgaben[2].luecken[0].richtig).toBe(`Bei Figur ${f4} ergibt 2n nur ${2 * f4}, die Figur hat aber ${f4 * f4} Plättchen.`)
         const t5 = ID(st, 't5')
         const fz = zahlIn(t5.aufgaben[0].teile[0], /Figur (\d+) hat/)
         expect(Number(t5.aufgaben[0].luecken[0].richtig)).toBe(fz * fz)
@@ -286,7 +287,7 @@ describe('Lektion 2: Schritte 2 bis 4', () => {
         expect(Number(z1.aufgaben[2].luecken[0].richtig)).toBe(g * g + z * g)
         const z2 = ID(st, 'z2')
         const zz = (z2.bild as { zusatz: number }).zusatz
-        const terme = z2.aufgaben.map((a) => a.luecken[0].richtig)
+        const terme = z2.aufgaben.filter((a) => !a.frei).map((a) => a.luecken[0].richtig)
         for (const n of [1, 2, 3, 5, 8, 12]) { expect(termWert(terme[0], n)).toBe(n * n); expect(termWert(terme[1], n)).toBe(zz * n); expect(termWert(terme[2], n)).toBe(n * n + zz * n) }
         const z3 = ID(st, 'z3')
         const zd = (z3.bild as { zusatz: number }).zusatz
