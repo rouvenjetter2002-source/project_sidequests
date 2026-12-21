@@ -1223,6 +1223,8 @@ export interface Runde {
   fortschritt: 'leiste' | 'weg'
   /** Was am Ende einer Runde mit Stern passiert */
   effekt: 'keiner' | 'konfetti'
+  /** Ausgerüstetes Sound-Paket (Ordner in src/assets/sounds). null = keine Töne */
+  sound: string | null
   /** Kontostand zu Beginn der Runde */
   coins: number
   /** Ab so vielen Prozent gibt es einen Stern (heute fest 100: alle Aufgaben richtig) */

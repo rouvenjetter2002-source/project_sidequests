@@ -60,20 +60,31 @@ export async function hubSperreSpeichern(klasseId: string, bereich: SperrBereich
   if (error) throw new Error('Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal.')
 }
 
+/* Schalter «Sounds» pro Klasse */
+export async function hubSoundsLaden(klasseId: string): Promise<boolean> {
+  const { data } = await supabase().from('klassen').select('sounds_erlaubt').eq('id', klasseId).maybeSingle()
+  return (data as { sounds_erlaubt?: boolean } | null)?.sounds_erlaubt ?? true
+}
+export async function hubSoundsSpeichern(klasseId: string, erlaubt: boolean): Promise<void> {
+  const { error } = await supabase().from('klassen').update({ sounds_erlaubt: erlaubt }).eq('id', klasseId)
+  if (error) throw new Error('Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal.')
+}
+
 interface KindSperrZeile {
   sidequests_zu: boolean
   sidequests_bis: string | null
   lernen_zu: boolean
   lernen_bis: string | null
+  sounds_an?: boolean
 }
 
 /** Der Stand für das angemeldete Kind. «zu» kommt von der Datenbank (mit deren Uhr); «bis» dient nur der Anzeige. */
-export async function kindSperreLaden(): Promise<SperrStand> {
+export async function kindSperreLaden(): Promise<{ sperren: SperrStand; soundsErlaubt: boolean }> {
   const { data, error } = await supabase().rpc('hub_kind_sperre')
   if (error) throw new Error('Der Stand konnte nicht geladen werden.')
   const z = (Array.isArray(data) ? data[0] : data) as KindSperrZeile | undefined
-  if (!z) return ALLES_OFFEN
+  if (!z) return { sperren: ALLES_OFFEN, soundsErlaubt: true }
   /* Eine Sperre ohne Zeit gilt als «bis ich öffne». Mit Zeit: bis dahin (die Datenbank hat schon geprüft, ob sie noch gilt). */
   const aus = (zu: boolean, bis: string | null): Sperre => (zu ? (bis ? { gesperrt: false, bis } : { gesperrt: true, bis: null }) : OFFEN)
-  return { sidequests: aus(z.sidequests_zu, z.sidequests_bis), lernen: aus(z.lernen_zu, z.lernen_bis) }
+  return { sperren: { sidequests: aus(z.sidequests_zu, z.sidequests_bis), lernen: aus(z.lernen_zu, z.lernen_bis) }, soundsErlaubt: z.sounds_an ?? true }
 }

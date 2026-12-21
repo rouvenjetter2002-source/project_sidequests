@@ -52,7 +52,7 @@ export const KATEGORIEN: KategorieInfo[] = [
   { id: 'rahmen', name: 'Rahmen', ausruestbar: true, leerText: 'Weitere Rahmen kommen später.' },
   { id: 'namen', name: 'Namen', ausruestbar: true, leerText: 'Weitere Namensstile kommen später.' },
   { id: 'effekt', name: 'Effekte', ausruestbar: true, leerText: 'Weitere Effekte kommen später.' },
-  { id: 'sound', name: 'Sounds', ausruestbar: true, leerText: 'Sounds kommen später.' },
+  { id: 'sound', name: 'Sounds', ausruestbar: true, leerText: 'Weitere Sounds kommen später.' },
   { id: 'rang', name: 'Ränge', ausruestbar: true, leerText: 'Weitere Rang-Schilder kommen später.' },
   { id: 'abzeichen', name: 'Abzeichen', ausruestbar: false, leerText: 'Hier siehst du deine Abzeichen.' },
 ]
@@ -99,6 +99,10 @@ export const KATALOG: Gegenstand[] = [
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
   basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
+  /* Sound-Pakete haben im Shop bewusst keinen Text, man hört sie an */
+  { id: 'sound-arcade', kategorie: 'sound', name: 'Arcade', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
+  { id: 'sound-kristall', kategorie: 'sound', name: 'Kristall', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'sound-arena', kategorie: 'sound', name: 'Arena', seltenheit: 'episch', quelle: 'shop', text: '' },
   basis('rang-standard', 'rang', 'Standard', 'Das normale Rang-Schild.'),
 ]
 
@@ -126,6 +130,7 @@ export function darstellung(a: Ausruestung) {
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
     rahmen: a.rahmen.replace('rahmen-', ''),
     effekt: a.effekt === 'effekt-konfetti' ? ('konfetti' as const) : ('keiner' as const),
+    sound: a.sound === 'sound-aus' ? null : a.sound.replace('sound-', ''),
   }
 }
 

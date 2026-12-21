@@ -1,9 +1,9 @@
 /* Lektion 3 «Terme im Alltag» (1. Sek). Schritt 1: Preis pro Stück (Lernziel tv-3-6).
-   Statt Figuren sieht das Kind eine kleine Preistabelle: 1 Heft, 2 Hefte, 3 Hefte … und darunter der Preis in Franken.
-   Aufbau und Bausteine wie in Lektion 1 und 2 (Regel-Stationen). Alle Zahlen und Dinge hängen vom Kind ab. */
+   Das Kind führt einen eigenen Marktstand. Jede Station wird anders bedient: Waren legen, Geld hinlegen, Maschine bauen, Balken schätzen, Fehler finden.
+   Alle Zahlen und Dinge hängen vom Kind ab. */
 import type { AufgabeTeil } from './types'
 import { hash, zufall } from './plaettchen'
-import { fuehre, klassenKind, mitErsatz, PLATZ_MAX, type KontrollAufgabe, type Regel, type RegelAufgabe, type RegelBild, type RegelLuecke, type Schritt, type Seeds, type Station, type StandWare, type Kasse, type Maschine } from './lernenL1'
+import { klassenKind, PLATZ_MAX, type Bezahlen, type Doppelt, type Kasse, type KontrollAufgabe, type Maschine, type Schritt, type Seeds, type StandWare, type Station, type ZettelFehler } from './lernenL1'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 type Zufall = ReturnType<typeof zufall>
@@ -30,16 +30,6 @@ const paare = (niveau: Niveau) => WAREN.flatMap((w) => {
 })
 const stueck = (w: Ware, k: number) => (k === 1 ? `1 ${w.eins}` : `${k} ${w.viele}`)
 const preisTerm = (p: number) => `${p}n`
-/** Die Preistabelle: 1 bis «bis» Stück, «leer» = Plätze (ab 0), deren Preis fehlt */
-export const preisBild = (w: Ware, p: number, bis: number, leer: number[] = []): RegelBild => ({
-  art: 'zahlen', titel: 'Preis in Franken',
-  reihen: [{ name: '', namen: Array.from({ length: bis }, (_, i) => stueck(w, i + 1)), zahlen: Array.from({ length: bis }, (_, i) => (leer.includes(i) ? null : p * (i + 1))) }],
-})
-const luecke = (richtig: number): RegelLuecke => ({ art: 'zahl', richtig: String(richtig) })
-const vier = (r: Zufall, richtig: string, falsche: string[]): RegelLuecke => ({ art: 'wahl', optionen: r.mischen([richtig, ...falsche.slice(0, 3)]), richtig })
-const fuehren = (a: RegelAufgabe[], niveau: Niveau) => { if (niveau !== 'leicht') fuehre(a, niveau) }
-const tabelleText = (w: Ware) => `Eine Tabelle: Anzahl ${w.viele} und der Preis in Franken`
-
 const standWare = (w: Ware, p: number): StandWare => ({ bild: w.bild, eins: w.eins, viele: w.viele, preis: p })
 
 /** Station p1: An der Kasse. Waren legen, der Kassenzettel wächst mit, danach der kurze Zettel */
@@ -73,22 +63,24 @@ function kasse(r: Zufall, niveau: Niveau): Kasse {
   }
 }
 
-/** Station p2: Die Rechnung hinter dem Preis */
-function rechnung(r: Zufall, niveau: Niveau): Regel {
+/** Station p2: Genau bezahlen. Betrag hinlegen, mit wenigen Stücken, Rückgeld */
+function bezahlen(r: Zufall, niveau: Niveau): Bezahlen {
   const { w, p } = r.wahl(paare(niveau))
-  const [a, b] = r.mischen(niveau === 'leicht' ? [4, 5, 6, 7] : niveau === 'mittel' ? [6, 7, 8, 9] : [8, 9, 11, 12, 15])
-  const aufgaben: RegelAufgabe[] = [{
-    teile: [`${stueck(w, a)}: ${a} ⋅ `, ' = ', ' Franken.'], luecken: [luecke(p), luecke(a * p)],
-    tipp: `${a} ist die Anzahl. Was kostet ein Stück?`, hinweise: [`Lies in der Tabelle ab, wie viel 1 ${w.eins} kostet.`, 'Rechne dann Anzahl ⋅ Preis pro Stück.'],
-  }, {
-    teile: [`${stueck(w, b)}: `, ' ⋅ ', ' = ', ' Franken.'], luecken: [luecke(b), luecke(p), luecke(b * p)],
-    tipp: 'Zuerst kommt die Anzahl, dann der Preis pro Stück.', hinweise: ['Schau die Rechnung oben an. Welche Zahl ändert sich?', 'Rechne Anzahl ⋅ Preis pro Stück.'],
-  }, {
-    teile: ['In beiden Rechnungen bleibt ', ' gleich.'], luecken: [vier(r, 'der Preis pro Stück', ['die Anzahl', 'der gesamte Preis', 'keine Zahl'])],
-    tipp: 'Vergleiche die beiden Rechnungen Zahl für Zahl.', hinweise: ['Welche Zahl steht in beiden Rechnungen an derselben Stelle?'],
-  }]
-  fuehren(aufgaben, niveau)
-  return { bild: preisBild(w, p, 3), bildText: tabelleText(w), rede: `Hier siehst du, was 1, 2 und 3 ${w.viele} kosten. Für grosse Anzahlen ist eine Rechnung schneller als die Tabelle.`, auftrag: 'Schreibe die Rechnung auf.', aufgaben, lob: 'Merke dir: Die Anzahl ändert sich, der Preis pro Stück bleibt gleich.' }
+  const [k1, k2, k3] = r.mischen([...NAMEN])
+  const [a, b] = r.mischen(niveau === 'leicht' ? [4, 5, 6, 7] : niveau === 'mittel' ? [6, 7, 8, 9] : [8, 9, 11, 12, 13])
+  const c = r.int(3, Math.max(4, Math.min(niveau === 'leicht' ? 6 : 9, Math.floor(95 / p))))
+  const note = c * p < 20 ? 20 : c * p < 50 ? 50 : 100
+  const hin = ['Wie viel kostet ein Stück, und wie viele sind es?', 'Rechne Anzahl ⋅ Preis pro Stück. Lege zuerst die grossen Noten hin.']
+  return {
+    ware: standWare(w, p), geld: niveau === 'schwer' ? [100, 50, 20, 10, 5, 2, 1] : [50, 20, 10, 5, 2, 1], bildText: 'Ein Brett zum Hinlegen von Noten und Münzen',
+    rede: `${k1} kauft an deinem Stand ${a} ${w.viele}. ${w.ein} ${w.eins} kostet ${p} Franken.`, auftrag: 'Lege genau den richtigen Betrag hin.',
+    kaeufe: [
+      { text: 'Tippe Noten und Münzen an. Tippst du auf hingelegtes Geld, nimmst du es wieder weg.', anzahl: a, soll: a * p, tipp: 'Rechne Anzahl ⋅ Preis pro Stück.', hinweise: hin, danach: `${stueck(w, a)}: ${a} ⋅ ${p} = ${a * p} Franken.` },
+      { text: `${k2} kauft ${b} ${w.viele}. Lege den Betrag mit so wenigen Noten und Münzen wie möglich hin.`, anzahl: b, soll: b * p, wenige: true, tipp: 'Rechne Anzahl ⋅ Preis pro Stück.', hinweise: hin, danach: `${stueck(w, b)}: ${b} ⋅ ${p} = ${b * p} Franken.` },
+      { text: `${k3} kauft ${c} ${w.viele} und gibt dir ${note} Franken. Lege das Rückgeld hin.`, anzahl: c, soll: note - c * p, note, tipp: 'Rechne zuerst aus, was der Einkauf kostet.', hinweise: ['Was kostet der Einkauf?', `Zieh den Preis von ${note} Franken ab.`], danach: `${note} − ${c} ⋅ ${p} = ${note - c * p} Franken Rückgeld.` },
+    ],
+    lob: 'Merke dir: Die Anzahl ändert sich bei jedem Einkauf, der Preis pro Stück bleibt gleich.',
+  }
 }
 
 /** Station p3: Die Preismaschine. Aus Kärtchen den Term bauen und Anzahlen durchlaufen lassen */
@@ -109,88 +101,70 @@ function maschine(r: Zufall, niveau: Niveau): Maschine {
   }
 }
 
-/** Station p4: Doppelt so viele (ab mittel mit dem Wort «proportional») */
-function doppelt(r: Zufall, niveau: Niveau): Regel {
+/** Station p4: Doppelt so viele. Balken schätzen, rechnen, (ab mittel) den proportionalen Stand finden */
+function doppelt(r: Zufall, niveau: Niveau): Doppelt {
   const { w, p } = r.wahl(paare(niveau))
-  const a = niveau === 'leicht' ? r.int(3, 5) : niveau === 'mittel' ? r.int(4, 7) : r.int(6, 9)
-  const satz = 'verdoppelt sich auch'
-  const aufgaben: RegelAufgabe[] = [{
-    teile: [`${stueck(w, a)} kosten ${a * p} Franken. ${stueck(w, 2 * a)} kosten `, ' Franken.'], luecken: [luecke(2 * a * p)],
-    tipp: `${2 * a} Stück sind doppelt so viele wie ${a} Stück.`, hinweise: [`Wie oft passen ${a} Stück in ${2 * a} Stück?`, 'Nimm den Preis genauso oft.'],
-  }, {
-    teile: ['Du kaufst doppelt so viele. Der Preis ', '.'], luecken: [vier(r, satz, ['bleibt gleich', 'wird halb so gross', 'wird um 2 Franken grösser'])],
-    tipp: 'Vergleiche die beiden Preise aus der Aufgabe vorher.', hinweise: ['Rechne in der Tabelle nach: 1 Stück und 2 Stück.'],
-  }]
-  if (niveau !== 'leicht') {
-    const x = r.int(2, 6), e = r.int(4, 9)
-    aufgaben.push({
-      teile: ['Nicht proportional ist: ', '.'],
-      luecken: [vier(r, `${e} Franken Eintritt und ${x} Franken pro Getränk`, [`${x + 1} Franken pro Kilo Äpfel`, `${x + 14} Franken Lohn pro Stunde`, `${x + 2} Franken pro Eintrittskarte`])],
-      tipp: 'Prüfe jede Situation: Kostet doppelt so viel wirklich genau doppelt?', hinweise: ['Rechne den Preis für 1 und für 2 Stück aus und vergleiche.', 'Bei einer Situation zahlst du einen Teil nur einmal.'],
-    })
-  }
-  fuehren(aufgaben, niveau)
-  const rede = niveau === 'leicht'
-    ? `${w.ein} ${w.eins} kostet ${p} Franken. Was passiert mit dem Preis, wenn du doppelt so viele kaufst?`
-    : `${w.ein} ${w.eins} kostet ${p} Franken. Wächst der Preis genauso mit wie die Anzahl, nennt man das proportional.`
-  return { bild: preisBild(w, p, 4), bildText: tabelleText(w), rede, auftrag: 'Vergleiche Anzahl und Preis.', aufgaben, lob: niveau === 'leicht' ? 'Merke dir: Doppelt so viele Stück kosten doppelt so viel.' : 'Merke dir: Proportional heisst, doppelt so viele kosten doppelt so viel, dreimal so viele dreimal so viel.' }
-}
-
-/** Station p5: Wer hat recht? Drei typische Denkfehler, einer pro Kind */
-function werHatRecht(r: Zufall, niveau: Niveau): Regel {
-  const { w, p } = r.wahl(paare(niveau))
-  const n = r.wahl(NAMEN)
-  const m = niveau === 'leicht' ? r.int(5, 8) : niveau === 'mittel' ? r.int(6, 12) : r.int(9, 16)
-  const variante = r.int(1, 3)
-  let rede: string, richtig: string, falsche: string[]
-  if (variante === 1) {
-    rede = `${n} sagt: «Der Term heisst n+${p}, weil ein Stück ${p} Franken kostet.»`
-    richtig = 'Der Preis wird mal die Anzahl gerechnet, nicht plus'
-    falsche = ['In einem Term darf kein Plus stehen', `Der Buchstabe n steht für den Preis`, `Es müsste n−${p} heissen`]
-  } else if (variante === 2) {
-    rede = `${n} sagt: «${p}n heisst, dass ich ${p} ${w.viele} kaufe.»`
-    richtig = `${p} ist der Preis pro Stück, die Anzahl ist n`
-    falsche = [`${p} ist der gesamte Preis`, 'Der Buchstabe n steht für den Preis pro Stück', `${p}n ist kein Term`]
-  } else {
-    rede = `${n} rechnet: «1 ${w.eins} kostet ${p} Franken, also kosten ${m} ${w.viele} ${p} + ${m} = ${p + m} Franken.»`
-    richtig = 'Die Anzahl und der Preis werden mal gerechnet, nicht plus'
-    falsche = [`${m} ${w.viele} kosten gleich viel wie 1 ${w.eins}`, 'Die Rechnung stimmt, nur das Ergebnis ist falsch', 'Man müsste den Preis abziehen']
-  }
-  const aufgaben: RegelAufgabe[] = [{
-    teile: [`Was stimmt bei ${n} nicht? `, '.'], luecken: [vier(r, richtig, falsche)],
-    tipp: 'Prüfe es mit 2 Stück und vergleiche mit der Tabelle.', hinweise: [`Was kosten 2 ${w.viele} nach der Tabelle?`],
-  }, {
-    teile: [`${stueck(w, m)} kosten in Wahrheit `, ' Franken.'], luecken: [luecke(m * p)],
-    tipp: `Du kaufst ${m} Stück zu je ${p} Franken.`, hinweise: ['Rechne Anzahl ⋅ Preis pro Stück.'],
-  }]
-  fuehren(aufgaben, niveau)
-  if (niveau === 'schwer') aufgaben.push({
-    teile: [''], luecken: [], tipp: '', hinweise: ['Welche Zahl bleibt immer gleich, welche kann sich ändern?', 'Denke an ein Beispiel mit 5 Stück.'],
-    frei: {
-      aufgabe: `Was bedeuten die Zahl ${p} und der Buchstabe n im Term ${preisTerm(p)}? Erkläre mit eigenen Worten.`,
-      muster: `${p} ist der Preis in Franken für ${w.ein === 'Ein' ? 'ein' : 'eine'} ${w.eins}. n ist die Anzahl ${w.viele}, die ich kaufe.`,
-      vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du beides erklärst.',
-    },
+  const a = niveau === 'leicht' ? r.int(3, 6) : niveau === 'mittel' ? r.int(4, 8) : r.int(6, 12)
+  const schaetz = (faktor: number, wort: string) => ({
+    faktor, text: `${stueck(w, faktor * a)} sind ${wort} so viele wie ${a}. Schiebe den Regler dorthin, wo der Preisbalken endet.`,
+    tipp: `Der Balken muss ${wort} so lang sein wie der blaue.`, hinweise: [`Wie oft passen ${a} Stück in ${faktor * a} Stück?`, `Miss mit dem blauen Balken: Er passt ${faktor}-mal hinein.`],
+    danach: `${wort[0].toUpperCase()}${wort.slice(1)} so viele kosten ${wort} so viel.`,
   })
-  return { bild: preisBild(w, p, 3), bildText: tabelleText(w), rede, auftrag: `Prüfe, was bei ${n} nicht stimmt.`, aufgaben, lob: 'Merke dir: Die Zahl vor dem n ist der Preis pro Stück, n ist die Anzahl.' }
+  const [m1, m2] = niveau === 'mittel' ? [2, 4] : [3, 6]
+  /* Vier Stände: einer proportional, einer mit Grundpreis, einer mit Rabatt, einer mit demselben Preis für alles */
+  const [e, g, h, k] = [r.int(3, 9), r.int(2, 6), r.int(4, 8), r.int(12, 25)]
+  const gut: [number, number] = [m1 * e, m2 * e]
+  const preise = r.mischen<[number, number]>([gut, [g + m1 * 3, g + m2 * 3], [m1 * h, m2 * h - r.int(2, 5)], [k, k + 1]])
+  return {
+    ware: standWare(w, p), a, bildText: `Zwei Balken zeigen den Preis für ${a} und für mehr ${w.viele}`,
+    rede: `Der blaue Balken zeigt, wie viel ${a} ${w.viele} kosten.${niveau === 'leicht' ? ' Wie lang wird der Balken, wenn jemand mehr kauft?' : ' Wächst der Preis genauso mit wie die Anzahl, nennt man das proportional.'}`,
+    auftrag: 'Schätze die Länge des Balkens.',
+    schaetzen: [schaetz(2, 'doppelt'), schaetz(3, 'dreimal')],
+    frage: { text: `${stueck(w, a)} kosten ${a * p} Franken. Wie viel kosten ${2 * a} ${w.viele}?`, felder: [{ vor: `${2 * a} ${w.viele} kosten `, richtig: 2 * a * p }], nach: ' Franken.', tipp: 'Der gelbe Balken ist doppelt so lang. Was heisst das für den Preis?', hinweise: [`Vergleiche die Anzahlen ${a} und ${2 * a}.`, `Rechne 2 ⋅ ${a * p}.`], danach: `2 ⋅ ${a * p} = ${2 * a * p} Franken.` },
+    ...(niveau === 'leicht' ? {} : { staende: { text: 'Nur an einem Stand ist der Preis proportional zur Anzahl. Tippe ihn oben an.', mengen: [m1, m2] as [number, number], preise, richtig: preise.indexOf(gut), tipp: `${m2} Stück sind doppelt so viele wie ${m1}. Prüfe, wo der Preis auch doppelt so gross ist.`, hinweise: ['Was passiert bei proportional, wenn sich die Anzahl verdoppelt?', `Verdopple bei jedem Stand den Preis für ${m1} Stück.`], danach: `Proportional: ${m1} Stück kosten ${gut[0]} Franken, ${m2} Stück kosten ${gut[1]} Franken.` } }),
+    lob: niveau === 'leicht' ? 'Merke dir: Doppelt so viele Stück kosten doppelt so viel.' : 'Merke dir: Proportional heisst, doppelt so viele kosten doppelt so viel, dreimal so viele dreimal so viel.',
+  }
 }
 
-const TITEL_1 = ['An der Kasse', 'Die Rechnung dahinter', 'Die Preismaschine', 'Doppelt so viele', 'Wer hat recht?']
+/** Station p5: Fehler auf dem Zettel. Zeile finden, verbessern, Grund finden, auf schwer ein eigener Satz */
+function zettelFehler(r: Zufall, niveau: Niveau): ZettelFehler {
+  const { w, p } = r.wahl(paare(niveau))
+  const name = r.wahl(NAMEN)
+  const anzahlen = r.mischen(niveau === 'leicht' ? [2, 3, 5, 6, 7, 8, 10] : niveau === 'mittel' ? [4, 5, 6, 7, 8, 9, 10, 11, 12] : [6, 7, 8, 9, 11, 12, 13, 15, 20]).slice(0, niveau === 'leicht' ? 4 : 5).sort((x, y) => x - y)
+  const falschePreise = (m: number) => [m + p, (m - 1) * p, (m + 1) * p, 2 * m * p]
+  /* Nur Zeilen, bei denen man den Grund eindeutig erkennt */
+  const moeglich = anzahlen.map((_, i) => i).filter((i) => new Set([...falschePreise(anzahlen[i]), anzahlen[i] * p]).size === 5)
+  const falsch = r.wahl(moeglich.length ? moeglich : [anzahlen.length - 1])
+  const m = anzahlen[falsch]
+  const art = r.int(0, 3)
+  const gruende = ['Anzahl und Preis wurden mit + statt mit ⋅ gerechnet.', 'Es wurde ein Stück zu wenig gerechnet.', 'Es wurde ein Stück zu viel gerechnet.', 'Der Preis wurde doppelt gerechnet.']
+  const antworten = r.mischen([...gruende])
+  const weg = [`${m} + ${p} = ${m + p}`, `${m - 1} ⋅ ${p} = ${(m - 1) * p}`, `${m + 1} ⋅ ${p} = ${(m + 1) * p}`, `2 ⋅ ${m * p} = ${2 * m * p}`][art]
+  return {
+    ware: standWare(w, p), zeilen: anzahlen.map((k, i) => ({ anzahl: k, preis: i === falsch ? falschePreise(m)[art] : k * p })), falsch,
+    bildText: 'Ein Kassenzettel mit mehreren Zeilen, eine davon ist falsch',
+    rede: `${name} hat heute am Stand geholfen und die Preise von Hand aufgeschrieben. Eine Zeile auf dem Zettel stimmt nicht.`, auftrag: 'Finde den Fehler auf dem Zettel.',
+    finden: { text: 'Tippe oben die falsche Zeile an.', tipp: 'Diese Zeile stimmt. Rechne auch die anderen nach.', hinweise: ['Was kostet ein Stück?', 'Rechne jede Zeile nach: Anzahl ⋅ Preis pro Stück.'], danach: `Die Zeile «${m} ${w.viele}» ist falsch.` },
+    frage: { text: 'Verbessere die Zeile.', felder: [{ vor: `${stueck(w, m)} kosten `, richtig: m * p }], nach: ' Franken.', tipp: `Rechne ${m} ⋅ ${p}.`, hinweise: ['Rechne Anzahl ⋅ Preis pro Stück.'], danach: `Richtig ist ${m} ⋅ ${p} = ${m * p} Franken.` },
+    grund: { text: `Wie ist ${name} auf ${falschePreise(m)[art]} Franken gekommen?`, antworten, richtig: antworten.indexOf(gruende[art]), tipp: 'Probiere aus, welche Rechnung genau diese falsche Zahl ergibt.', hinweise: ['Ist die falsche Zahl zu klein oder zu gross?', 'Rechne jede Antwort durch und vergleiche mit der falschen Zahl.'], danach: `${name} hat so gerechnet: ${weg}.` },
+    ...(niveau === 'schwer' ? { frei: { aufgabe: `Der Preis am Stand heisst als Term ${preisTerm(p)}. Was bedeuten die ${p} und das n? Erkläre mit eigenen Worten.`, muster: `${p} ist der Preis in Franken für ${w.ein === 'Ein' ? 'ein' : 'eine'} ${w.eins}. n ist die Anzahl ${w.viele}, die jemand kauft.`, vergleich: 'Sagt dein Satz dasselbe? Achte darauf, dass du beides erklärst.' } } : {}),
+    lob: 'Merke dir: Zum Nachprüfen rechnest du jede Zeile mit Anzahl ⋅ Preis pro Stück.',
+  }
+}
+
+const TITEL_1 = ['An der Kasse', 'Genau bezahlen', 'Die Preismaschine', 'Doppelt so viele', 'Fehler auf dem Zettel']
 const ZUSAMMEN_1 = ['Kostet jedes Stück gleich viel, rechnest du Anzahl ⋅ Preis pro Stück.', 'Für n Stück zu 3 Franken heisst der Term 3n. Die 3 ist der Preis pro Stück, n ist die Anzahl.']
 
-type Bau = Pick<Station, 'regel' | 'kasse' | 'maschine'>
+type Bau = Pick<Station, 'kasse' | 'bezahlen' | 'maschine' | 'doppelt' | 'zettelFehler'>
 const BAUER_1: ((r: Zufall, n: Niveau) => Bau)[] = [
   (r, n) => ({ kasse: kasse(r, n) }),
-  (r, n) => ({ regel: rechnung(r, n) }),
+  (r, n) => ({ bezahlen: bezahlen(r, n) }),
   (r, n) => ({ maschine: maschine(r, n) }),
-  (r, n) => ({ regel: doppelt(r, n) }),
-  (r, n) => ({ regel: werHatRecht(r, n) }),
+  (r, n) => ({ doppelt: doppelt(r, n) }),
+  (r, n) => ({ zettelFehler: zettelFehler(r, n) }),
 ]
-function station(id: string, titel: string, lernziel: string, bauer: (r: Zufall, n: Niveau) => Bau, kind: string, samen: number, niveau: Niveau): Station {
-  const bauen = (sm: number) => bauer(zufall(hash(`${kind}|l3-${id}-${niveau}|${sm}`)), niveau)
-  const b = bauen(samen)
-  return { id, titel, lernziel, ...b, ...(b.regel ? { regel: mitErsatz(b.regel, (sm) => bauen(sm).regel!, samen) } : {}) }
-}
+const station = (id: string, titel: string, lernziel: string, bauer: (r: Zufall, n: Niveau) => Bau, kind: string, samen: number, niveau: Niveau): Station =>
+  ({ id, titel, lernziel, ...bauer(zufall(hash(`${kind}|l3-${id}-${niveau}|${samen}`)), niveau) })
 /** Alle Schritte der Lektion 3 (bisher Schritt 1) */
 export function lektion3Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
   return [
