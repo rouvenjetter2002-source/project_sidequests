@@ -1,18 +1,18 @@
 <script setup lang="ts">
 /* «Kinder einladen»: Knopf mit Fenster. Grosser Klassen-Code (gut für den Beamer) und Anmelde-Link zum Kopieren. */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import AppButton from '../ui/AppButton.vue'
 import AppModal from '../ui/AppModal.vue'
 import KopierKnopf from '../ui/KopierKnopf.vue'
 
-const props = defineProps<{ klasse: { name: string; code: string }; variante?: 'primaer' | 'sekundaer' }>()
+const props = defineProps<{ klasse: { name: string; code: string }; variante?: 'primaer' | 'sekundaer'; /** Nur das Fenster: es wird von aussen geöffnet (v-model:offen) */ ohneKnopf?: boolean }>()
 
-const offen = ref(false)
+const offen = defineModel<boolean>('offen', { default: false })
 const link = computed(() => `${window.location.origin}/anmelden?code=${props.klasse.code}`)
 </script>
 
 <template>
-  <AppButton text="Schüler einladen" icon="link" :variante="variante ?? 'sekundaer'" groesse="klein" @click.stop="offen = true" />
+  <AppButton v-if="!ohneKnopf" text="Schüler einladen" icon="link" :variante="variante ?? 'sekundaer'" groesse="klein" @click.stop="offen = true" />
   <AppModal v-model:offen="offen" :titel="`Schüler in ${klasse.name} einladen`" breite="breit">
     <div class="einladen">
       <p class="einladen__frage">Klassen-Code</p>

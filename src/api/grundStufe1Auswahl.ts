@@ -3,8 +3,8 @@
   Dort kann man keine Mauer ausfüllen und kein Rechteck ziehen. Jede Frage kommt aus einer Aufgabe in grundStufe1.ts,
   mit denselben Zahlen und demselben Lösungsweg. Im Solo-Modus und im Duell kommen diese Fragen nicht vor.
 */
-import { GRUND1_VORLAGEN, grundStufe1, mauerSchritte, rechtecke, spielLoesung, zeichenErgebnis } from './grundStufe1'
-import type { Aufgabe, GrundSpiel } from './types'
+import { GRUND1_VORLAGEN, grundStufe1, mehrPunkte, mauerSchritte, rechtecke, spielLoesung, zeichenErgebnis } from './grundStufe1'
+import type { Aufgabe, GrundSpiel1 as GrundSpiel } from './types'
 
 type Kasten = { x: number; y: number; text: string; rand?: boolean }
 const B = 72
@@ -97,7 +97,7 @@ function wahl(s: GrundSpiel, nr: number): Wahl {
   /* Zuerst Rechtecke, bei denen nur eines der zwei Dinge stimmt */
   const halb = [...rechtecke(s.gesamt).filter(([a, b]) => b - a !== s.mehr), [r + 1, p + 1], [r - 1, p - 1], ...nahe].filter(([a, b]) => a >= 2 && !(a === r && b === p))
   return {
-    frage: `Ein Rechteck hat ${s.gesamt} Punkte. In jeder Reihe sind ${s.mehr} Punkte mehr, als es Reihen gibt. Welches ist es?`,
+    frage: `Ein Rechteck hat ${s.gesamt} Punkte. In jeder Reihe ${mehrPunkte(s.mehr)} mehr, als es Reihen gibt. Welches ist es?`,
     richtig: text([r, p]), falsch: [...new Set(halb.map(text))].slice(0, 3),
   }
 }
@@ -105,7 +105,7 @@ function wahl(s: GrundSpiel, nr: number): Wahl {
 export function grundStufe1Auswahl(): Aufgabe[] {
   return GRUND1_VORLAGEN.flatMap((v) => grundStufe1(v)).map((a, i): Aufgabe => {
     const { spiel, ...rest } = a
-    const w = wahl(spiel!, i)
+    const w = wahl(spiel as GrundSpiel, i)
     const weg = a.antworten[0].feedback.replace(/\u00a0/g, ' ')
     return {
       ...rest, id: `${a.id}-wahl`, frage: w.frage, bild: w.bild ?? null, richtig: 0, mischen: true,
@@ -114,6 +114,3 @@ export function grundStufe1Auswahl(): Aufgabe[] {
     }
   })
 }
-let bereit: Aufgabe[] | null = null
-/** Einmal berechnet und dann behalten */
-export const grund1Auswahl = (): Aufgabe[] => (bereit ??= grundStufe1Auswahl())

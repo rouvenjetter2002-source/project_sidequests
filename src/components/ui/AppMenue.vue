@@ -27,7 +27,7 @@ withDefaults(defineProps<{
   knopfIcon?: IconName
   /** «titel»: sieht aus wie eine Überschrift, die Liste öffnet sich nach rechts. «neben»: ruhiger, kleiner Knopf */
   knopfArt?: 'haupt' | 'titel' | 'neben'
-}>(), { knopfText: undefined, knopfIcon: 'plus', knopfArt: 'haupt' })
+}>(), { knopfText: undefined, knopfIcon: undefined, knopfArt: 'haupt' })
 const emit = defineEmits<{ waehle: [id: string]; auf: [] }>()
 
 const offen = ref(false)
@@ -79,7 +79,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
       @click.stop="umschalten"
     >
       <template v-if="knopfText">
-        <AppIcon v-if="knopfArt === 'haupt'" :name="knopfIcon" :size="18" />
+        <AppIcon v-if="knopfArt === 'haupt' || (knopfArt === 'neben' && knopfIcon)" :name="knopfIcon ?? 'plus'" :size="18" />
         <span class="menue__knopftext">{{ knopfText }}</span>
         <AppIcon name="winkel-rechts" :size="16" class="menue__unten" />
       </template>

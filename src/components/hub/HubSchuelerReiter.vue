@@ -567,7 +567,6 @@ function alleUmschalten() {
   const ids = angezeigt.value.map((s) => s.id)
   markiert.value = alleMarkiert.value ? markiert.value.filter((id) => !ids.includes(id)) : [...new Set([...markiert.value, ...ids])]
 }
-const heuteAktiv = computed(() => schueler.value.filter((s) => vorTagenText(zuletztVon(s.id), jetzt.value) === 'heute').length)
 const initialen = (s: HubSchueler) => `${s.vorname.charAt(0)}${s.initial.charAt(0)}`.toLocaleUpperCase('de-CH')
 /** Jedes Kind behält seine Farbe, auch wenn man sortiert oder sucht */
 const farbeVon = (id: string) => (schueler.value.findIndex((s) => s.id === id) % 6) + 1
@@ -611,24 +610,13 @@ const HINZUFUEGEN: MenuePunkt[] = [
         Einige Angaben konnten nicht geladen werden.
         <button type="button" class="nochmal" @click="laden">Nochmals laden</button>
       </p>
-      <ul class="zahlen">
-        <li class="zahlkarte">
-          <span class="zahlkarte__zeichen"><AppIcon name="gruppe" :size="20" /></span>
-          <span><strong>{{ schueler.length }}</strong><small>Schüler</small></span>
-        </li>
-        <li class="zahlkarte">
-          <span class="zahlkarte__zeichen"><AppIcon name="uhr" :size="20" /></span>
-          <span><strong>{{ fehlt.aktiv ? '–' : `${heuteAktiv} von ${schueler.length}` }}</strong><small>heute aktiv</small></span>
-        </li>
-      </ul>
-
       <div class="leiste">
         <label class="suchfeld">
           <AppIcon name="suche" :size="18" />
           <input v-model="listeSuche" type="search" autocomplete="off" placeholder="Schüler suchen" aria-label="Schüler suchen" />
         </label>
         <div class="leiste__knoepfe">
-          <AppButton :text="zugangZeigen ? 'Zugangsdaten ausblenden' : 'Zugangsdaten zeigen'" icon="schluessel" variante="sekundaer" @click="zugangZeigen = !zugangZeigen" />
+          <AppButton :text="zugangZeigen ? 'Zugangsdaten ausblenden' : 'Zugangsdaten zeigen'" icon="schluessel" variante="sekundaer" groesse="klein" @click="zugangZeigen = !zugangZeigen" />
           <button type="button" class="muenzknopf" @click="oeffneViele(schueler.map((s) => s.id))">
             <AppMuenze />
             Coins an alle
@@ -1057,48 +1045,6 @@ const HINZUFUEGEN: MenuePunkt[] = [
   outline-offset: var(--fokus-abstand);
 }
 
-.zahlen {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: var(--abstand-3);
-  margin: 0 0 var(--abstand-5);
-  padding: 0;
-  list-style: none;
-}
-
-.zahlkarte {
-  display: flex;
-  align-items: center;
-  gap: var(--abstand-3);
-  padding: var(--abstand-4) var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
-}
-
-.zahlkarte__zeichen {
-  display: grid;
-  place-items: center;
-  width: var(--hoehe-bedienelement);
-  height: var(--hoehe-bedienelement);
-  border-radius: var(--radius);
-  background: var(--farbe-akzent-sanft);
-  color: var(--farbe-akzent);
-}
-
-.zahlkarte strong {
-  display: block;
-  font-size: var(--text-titel);
-  letter-spacing: var(--buchstaben-titel);
-  font-variant-numeric: tabular-nums;
-}
-
-.zahlkarte small {
-  color: var(--farbe-text-leise);
-  font-size: var(--text-klein);
-}
-
 .leiste {
   display: flex;
   align-items: center;
@@ -1114,13 +1060,20 @@ const HINZUFUEGEN: MenuePunkt[] = [
   gap: var(--abstand-2);
 }
 
+/* Alle Bedienelemente der Leiste gleich hoch, damit mehr Kinder sichtbar sind */
+.leiste__knoepfe :deep(.menue__knopf) {
+  height: var(--hoehe-bedienelement-klein);
+  padding: 0 var(--abstand-3);
+  font-size: var(--text-klein);
+}
+
 .suchfeld {
   display: flex;
   align-items: center;
   gap: var(--abstand-2);
   flex: 1 1 14rem;
   max-width: 20rem;
-  height: var(--hoehe-bedienelement);
+  height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-3);
   border: var(--linie-duenn) solid var(--farbe-rand);
   border-radius: var(--radius);
@@ -1157,8 +1110,9 @@ const HINZUFUEGEN: MenuePunkt[] = [
 }
 
 .muenzknopf {
-  min-height: var(--hoehe-bedienelement);
-  padding: 0 var(--abstand-4);
+  min-height: var(--hoehe-bedienelement-klein);
+  padding: 0 var(--abstand-3);
+  font-size: var(--text-klein);
   border-radius: var(--radius);
 }
 
@@ -1266,6 +1220,8 @@ const HINZUFUEGEN: MenuePunkt[] = [
 
 @media (max-width: 960px) {
   .tabelle-rahmen {
+    /* relative: sonst ragen die unsichtbaren Texte der Tabelle aus der Seite */
+    position: relative;
     overflow-x: auto;
   }
 }
@@ -1277,7 +1233,7 @@ const HINZUFUEGEN: MenuePunkt[] = [
 
 .tabelle th,
 .tabelle td {
-  padding: var(--abstand-3);
+  padding: var(--abstand-1) var(--abstand-3);
   border-bottom: var(--linie-duenn) solid var(--farbe-linie);
   text-align: left;
   vertical-align: middle;
@@ -1285,8 +1241,8 @@ const HINZUFUEGEN: MenuePunkt[] = [
 }
 
 .tabelle thead th {
-  padding-top: var(--abstand-4);
-  padding-bottom: var(--abstand-4);
+  padding-top: var(--abstand-2);
+  padding-bottom: var(--abstand-2);
   border-bottom-color: var(--farbe-rand-sanft);
   color: var(--farbe-text-leise);
   font-size: var(--text-klein);
@@ -1331,8 +1287,8 @@ const HINZUFUEGEN: MenuePunkt[] = [
 .person__kreis {
   display: grid;
   place-items: center;
-  width: var(--hoehe-bedienelement-klein);
-  height: var(--hoehe-bedienelement-klein);
+  width: var(--abstand-6);
+  height: var(--abstand-6);
   border-radius: var(--radius-rund);
   color: var(--rang-text);
   font-size: var(--text-klein);

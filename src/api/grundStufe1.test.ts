@@ -3,7 +3,7 @@ import { aufgabenPool } from './dummyAufgaben'
 import { grundStufe1Auswahl } from './grundStufe1Auswahl'
 import { api, quizAufgabenVon, tafelAuswahl } from './index'
 import { GRUND1_VORLAGEN, gitterLoesungen, grundStufe1, PUNKTEFELD, pruefeSpiel, spielBereit, spielLoesung, spielStart, zeichenErgebnis } from './grundStufe1'
-import type { Aufgabe, GrundSpiel } from './types'
+import type { Aufgabe, GrundSpiel1, GrundSpiel1 as GrundSpiel } from './types'
 
 const alle = GRUND1_VORLAGEN.flatMap(grundStufe1)
 const von = <A extends GrundSpiel['art']>(art: A) => alle.filter((a) => a.spiel?.art === art) as (Aufgabe & { spiel: Extract<GrundSpiel, { art: A }> })[]
@@ -45,7 +45,7 @@ describe('Grundoperationen Stufe 1 ', () => {
   it('Live-Quiz und Wandtafel: vier verschiedene Antworten, genau eine ist richtig', () => {
     const fragen = grundStufe1Auswahl()
     expect(fragen).toHaveLength(480)
-    const spiele = new Map(alle.map((a) => [`${a.id}-wahl`, a.spiel!]))
+    const spiele = new Map(alle.map((a) => [`${a.id}-wahl`, (a.spiel as GrundSpiel1)]))
     const rechne = (t: string) => t.split(' ').reduce(([sum, op], x) => (/\d/.test(x) ? [op === '−' ? sum - +x : sum + +x, op] : [sum, x]) as [number, string], [0, '+'] as [number, string])[0]
     for (const a of fragen) {
       const s = spiele.get(a.id)!
@@ -75,7 +75,7 @@ describe('Grundoperationen Stufe 1 ', () => {
 
   it('die Lösung wird angenommen, die leere Aufgabe ist noch nicht bereit', () => {
     for (const a of alle) {
-      const s = a.spiel!
+      const s = (a.spiel as GrundSpiel1)
       /* «21. 7 ist …» liest ein Kind als 21.7 */
       expect(a.antworten[0].feedback, a.id).not.toMatch(/\d\. \d/)
       expect(spielBereit(s, spielStart(s)), a.id).toBe(false)
@@ -131,7 +131,7 @@ describe('Grundoperationen Stufe 1 ', () => {
   it('jede falsche Eingabe bekommt einen Tipp, der keine gesuchte Zahl nennt', () => {
     const schlecht: string[] = []
     for (const a of alle) {
-      const s = a.spiel!
+      const s = (a.spiel as GrundSpiel1)
       const l = spielLoesung(s)
       if (s.art === 'mauer' || s.art === 'gitter') {
         s.gegeben.forEach((g, i) => {

@@ -208,6 +208,7 @@
 
   /* Lehrer-Hub: Kacheln der Klassen */
   --kachel-breite-min: 280px;
+  --klassenkarte-breite: min(21rem, 100%);
   --kachel-hoehe-min: 160px;
   --kurs-streifen: 4px;
   --linie-gestrichelt: 2px;
@@ -660,6 +661,11 @@
   --spiel-karte-hoehe: clamp(76px, 19vw, 104px);
   --spiel-reiter: 76px;
   --spiel-punkte: min(100%, 340px);
+  --spiel-bogen: 350ms;
+  --spiel-strahl: min(100%, 560px);
+  --spiel-ziffer: clamp(44px, 12vw, 58px);
+  --spiel-zahlfeld: clamp(72px, 21vw, 104px);
+  --spiel-kartenliste: min(100%, 460px);
   --aufg-frage-text: #ffffff;
   --aufg-antwort-a-1: #4fd6e6;
   --aufg-antwort-a-2: #1fa3bc;

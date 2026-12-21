@@ -64,6 +64,23 @@ function schuelerText(anzahl: number): string {
   return `${anzahl} Schüler`
 }
 
+/* Direkte Wege auf jeder Karte */
+const WEGE = [
+  { pfad: 'fortschritt', text: 'Fortschritt', icon: 'raster' },
+  { pfad: 'aktivitaet', text: 'Aktivität', icon: 'puls' },
+  { pfad: 'whiteboard', text: 'Whiteboard', icon: 'tafel' },
+] as const
+
+const eingeladen = ref<HubKlasse | null>(null)
+const einladenOffen = ref(false)
+function menueWaehlen(id: string, klasse: HubKlasse) {
+  if (id === 'einladen') {
+    eingeladen.value = klasse
+    einladenOffen.value = true
+  } else if (id === 'name') oeffneBearbeiten(klasse)
+  else oeffneLoeschen(klasse)
+}
+
 /* ---------- Fenster: neue Klasse oder Klasse bearbeiten ---------- */
 const fensterOffen = ref(false)
 /** null = neue Klasse, sonst die Klasse, die bearbeitet wird */
@@ -243,17 +260,21 @@ async function ohneLoeschen() {
           <span class="status__punkt" aria-hidden="true" />
           {{ klasseAktivText(aktiv.get(klasse.id), klasse.anzahlSchueler) }}
         </RouterLink>
-        <div class="kachel__fuss">
-          <span class="einladen"><HubEinladen :klasse="klasse" /></span>
-        </div>
+        <nav class="wege" :aria-label="`Direkt in Klasse ${klasse.name}`">
+          <RouterLink v-for="w in WEGE" :key="w.pfad" :to="`/lehrperson/klasse/${klasse.id}/${w.pfad}`" class="weg">
+            <AppIcon :name="w.icon" :size="20" />
+            {{ w.text }}
+          </RouterLink>
+        </nav>
         <div class="kachel__menue">
           <AppMenue
             :label="`Weitere Aktionen für Klasse ${klasse.name}`"
             :punkte="[
+              { id: 'einladen', text: 'Schüler einladen', icon: 'link' },
               { id: 'name', text: 'Umbenennen', icon: 'stift' },
               { id: 'loeschen', text: 'Löschen', icon: 'papierkorb', gefahr: true },
             ]"
-            @waehle="(id) => (id === 'name' ? oeffneBearbeiten(klasse) : oeffneLoeschen(klasse))"
+            @waehle="(id) => menueWaehlen(id, klasse)"
           />
         </div>
       </article>
@@ -309,6 +330,8 @@ async function ohneLoeschen() {
         </div>
       </div>
     </AppModal>
+
+    <HubEinladen v-if="eingeladen" v-model:offen="einladenOffen" :klasse="eingeladen" ohne-knopf />
 
     <AppModal v-model:offen="fensterOffen" :titel="fensterTitel">
       <!-- Sicherheitsfrage vor dem Löschen -->
@@ -490,7 +513,7 @@ async function ohneLoeschen() {
 
 .raster {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--kachel-breite-min), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(var(--klassenkarte-breite), 1fr));
   gap: var(--abstand-4);
 }
 
@@ -603,16 +626,43 @@ async function ohneLoeschen() {
   box-shadow: 0 0 0 var(--linie-mittel) var(--aktivitaet-online-ring);
 }
 
-.kachel__fuss {
-  display: flex;
-  align-items: center;
+.wege {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--abstand-2);
   margin-top: auto;
-  padding-top: var(--abstand-4);
+  padding-top: var(--abstand-5);
 }
 
-.einladen {
+.weg {
   position: relative;
   z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--abstand-1);
+  padding: var(--abstand-3) var(--abstand-1);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  border-radius: var(--radius);
+  background: var(--farbe-feld);
+  color: var(--farbe-text);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+  text-decoration: none;
+}
+
+.weg :deep(svg) {
+  color: var(--farbe-akzent);
+}
+
+.weg:hover {
+  border-color: var(--farbe-akzent-dunkel);
+  background: var(--farbe-flaeche-hover);
+}
+
+.weg:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
 }
 
 /* «⋯» oben rechts: liegt über dem Link der Kachel */

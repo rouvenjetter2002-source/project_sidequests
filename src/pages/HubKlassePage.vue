@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /* Neuer Lehrer-Hub: eine Klasse mit den Reitern Schüler, Kurse, Fortschritt, Rangliste */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
@@ -14,7 +14,7 @@ import HubEinstellungenReiter from '../components/hub/HubEinstellungenReiter.vue
 import HubRangliste from '../components/hub/HubRangliste.vue'
 import HubAufgabenReiter from '../components/hub/HubAufgabenReiter.vue'
 import HubAktivitaetReiter from '../components/hub/HubAktivitaetReiter.vue'
-import { hubKlasseLaden, type HubKlasse } from '../api'
+import { hubKlasseLaden, hubKlassenAktivLaden, type HubKlasse, type KlasseAktiv } from '../api'
 
 const route = useRoute()
 const klasseId = computed(() => String(route.params.klasseId ?? ''))
@@ -42,6 +42,22 @@ watch(
   },
   { immediate: true },
 )
+
+/* Wer gerade aktiv ist: steht im Kopf jedes Reiters, alle 30 Sekunden leise aufgefrischt */
+const aktiv = ref<Map<string, KlasseAktiv> | null>(null)
+async function aktivLaden() {
+  const a = await hubKlassenAktivLaden().catch(() => null)
+  if (a) aktiv.value = a
+}
+let uhr = 0
+onMounted(() => {
+  void aktivLaden()
+  uhr = window.setInterval(() => {
+    if (!document.hidden) void aktivLaden()
+  }, 30_000)
+})
+onBeforeUnmount(() => window.clearInterval(uhr))
+const jetztAktiv = computed(() => (aktiv.value ? (aktiv.value.get(klasseId.value) ?? { online: 0, heute: 0 }) : null))
 
 const reiter = computed<Reiter[]>(() => {
   const basis = `/lehrperson/klasse/${klasseId.value}`
@@ -85,9 +101,16 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
         </RouterLink>
         <div class="kopf__text">
           <h1 class="nur-vorlesen">{{ klasse.name }}</h1>
-          <HubKlassenWahl :klasse="klasse" :reiter-pfad="reiterPfad" />
+          <HubKlassenWahl :klasse="klasse" :reiter-pfad="reiterPfad" :aktiv="aktiv" @auf="aktivLaden" />
           <p class="kopf__info">
             {{ klasse.anzahlSchueler }} Schüler
+            <template v-if="jetztAktiv && klasse.anzahlSchueler > 0">
+              <span aria-hidden="true">· </span>
+              <RouterLink :to="`/lehrperson/klasse/${klasse.id}/aktivitaet`" class="kopf__aktiv" title="Zur Aktivität">
+                <template v-if="jetztAktiv.online"><span class="kopf__online">{{ jetztAktiv.online }} online</span> <span aria-hidden="true">·</span></template>
+                {{ jetztAktiv.heute }} heute aktiv
+              </RouterLink>
+            </template>
             <span aria-hidden="true">·</span>
             Klassencode <span class="kopf__code">{{ klasse.code }}</span>
           </p>
@@ -160,6 +183,36 @@ const reiterPfad = computed(() => (aktiverReiter.value === 'schueler' ? '' : `/$
   flex: 1;
 }
 
+.kopf__aktiv {
+  color: inherit;
+  text-decoration: none;
+}
+
+.kopf__aktiv:hover {
+  color: var(--farbe-text);
+  text-decoration: underline;
+}
+
+.kopf__aktiv:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.kopf__online {
+  color: var(--farbe-ok);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.kopf__online::before {
+  content: '';
+  display: inline-block;
+  width: var(--punkt-groesse);
+  height: var(--punkt-groesse);
+  margin-right: var(--abstand-1);
+  border-radius: var(--radius-rund);
+  background: currentColor;
+}
+
 .kopf__info {
   margin: 0;
   color: var(--farbe-text-leise);
@@ -199,14 +252,6 @@ h1 {
   align-items: flex-start;
   gap: var(--abstand-2);
   color: var(--farbe-fehler);
-}
-
-/* Beide Knöpfe gleich hoch, auf dem Handy nebeneinander */
-.kopf__einladen :deep(.menue__knopf) {
-  min-height: var(--hoehe-bedienelement-klein);
-  height: var(--hoehe-bedienelement-klein);
-  padding: 0 var(--abstand-3);
-  font-size: var(--text-klein);
 }
 
 /* Auf dem Handy öffnet sich die Liste nach rechts, damit sie im Bild bleibt */
