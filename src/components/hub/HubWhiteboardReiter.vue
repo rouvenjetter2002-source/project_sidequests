@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
       <AppLeer v-else-if="!blatt" icon="tafel" titel="Dieses Blatt gibt es nicht mehr.">
         <AppButton text="Alle Blätter" variante="sekundaer" icon="winkel-links" @click="zurueck" />
       </AppLeer>
-      <HubWhiteboard v-else v-model:teile="teile" v-model:hintergrund="hintergrund" :klassenname="klasse.name">
+      <HubWhiteboard v-else :key="blattId" :klasse-id="klasse.id" v-model:teile="teile" v-model:hintergrund="hintergrund" :klassenname="klasse.name">
         <template #kopf>
           <div class="blattkopf">
             <button type="button" class="blattkopf__zurueck" title="Alle Blätter" aria-label="Alle Blätter" @click="zurueck">
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
     <!-- Liste der Blätter -->
     <template v-else>
       <div class="kopf">
-        <p class="kopf__text">Nur du siehst diese Blätter. Im Vollbild kannst du sie am Beamer zeigen.</p>
+        <p class="kopf__text">Deine Blätter sind privat. Mit «Live teilen» zeigst du der Klasse das offene Blatt.</p>
         <AppButton text="Neues Blatt" icon="plus" :gesperrt="legtAn" @click="neuesBlatt" />
       </div>
 

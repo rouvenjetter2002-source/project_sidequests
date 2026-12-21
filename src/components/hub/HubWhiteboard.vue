@@ -57,7 +57,10 @@ import {
   type Verlauf,
 } from '../../api'
 
-defineProps<{ klassenname: string }>()
+import HubLiveTeilen from './HubLiveTeilen.vue'
+import type { TafelBild } from '../../api'
+const props = defineProps<{ klassenname: string; klasseId?: string; folgen?: TafelBild['sicht']; stift?: boolean }>()
+const emit = defineEmits<{ zeichnen: [strich: TafelStrich] }>()
 const teile = defineModel<TafelTeil[]>('teile', { required: true })
 const hintergrund = defineModel<TafelHintergrund>('hintergrund', {
   required: true,
@@ -110,7 +113,13 @@ function werkzeugWaehlen(w: TafelWerkzeug) {
 const blatt = ref<HTMLElement | null>(null)
 const groesse = ref({ w: TAFEL_BREITE, h: TAFEL_HOEHE })
 const kamera = ref<Kamera>(startKamera())
-const sicht = computed(() => ausschnitt(kamera.value, groesse.value.w, groesse.value.h))
+const sicht = computed(() => {
+  const { w, h } = groesse.value
+  const a = props.folgen
+  if (!a || !w || !h) return ausschnitt(kamera.value, w, h)
+  const s = Math.min(w / a.w, h / a.h)
+  return { x: a.x + (a.w - w/s)/2, y: a.y + (a.h - h/s)/2, w: w/s, h: h/s, s }
+})
 const viewBox = computed(() => `${sicht.value.x} ${sicht.value.y} ${sicht.value.w} ${sicht.value.h}`)
 const zoomProzent = computed(() => `${Math.round(kamera.value.zoom * 100)} %`)
 
@@ -136,7 +145,7 @@ function bildPunkt(e: { clientX: number; clientY: number }): [number, number] {
 }
 /** Bildschirm-Punkt → Tafel-Punkt */
 function welt(px: number, py: number, k: Kamera = kamera.value): [number, number] {
-  const a = ausschnitt(k, groesse.value.w, groesse.value.h)
+  const a = props.folgen ? sicht.value : ausschnitt(k, groesse.value.w, groesse.value.h)
   return [a.x + px / a.s, a.y + py / a.s]
 }
 function weltGerundet(px: number, py: number): [number, number] {
@@ -310,11 +319,12 @@ function fingerBewegen() {
 }
 
 function unten(e: PointerEvent) {
+  if (props.folgen && (!props.stift || !e.isPrimary || e.button !== 0)) return
   if (geo.offen || loeschenFragen.value || (e.target as HTMLElement).closest('.textfeld')) return
   farbenOffen.value = false
   const [px, py] = bildPunkt(e)
   const aufLineal = !!lineal.value && aufLinealFlaeche(lineal.value, px, py)
-  const istFinger = e.pointerType === 'touch'
+  const istFinger = !props.folgen && e.pointerType === 'touch'
   /* Rechte oder mittlere Maustaste: verschieben wie mit der Hand */
   const schiebeTaste = e.pointerType === 'mouse' && (e.button === 1 || e.button === 2)
   if (e.pointerType === 'mouse' && e.button !== 0 && !schiebeTaste) return
@@ -374,7 +384,7 @@ function unten(e: PointerEvent) {
     const strich: TafelStrich = {
       art: 'strich',
       id: neueId(),
-      farbe: farbe.value,
+      farbe: props.folgen ? 'violett' : farbe.value,
       dicke: dicke.value,
       punkte: [],
     }
@@ -478,7 +488,8 @@ function oben(e: PointerEvent) {
   if (laufend.value) {
     const s = laufend.value
     laufend.value = null
-    aendern([...teile.value, s])
+    if (!props.folgen) aendern([...teile.value, s])
+    else if (props.stift) emit('zeichnen', s)
   } else if (radiertVorher) {
     /* Ein ganzer Radier-Zug ist ein Schritt beim Rückgängig */
     if (radiertVorher.length !== teile.value.length) verlauf.value = merken(verlauf.value, radiertVorher)
@@ -489,6 +500,7 @@ function oben(e: PointerEvent) {
 
 /* Mausrad: verschieben; mit Ctrl (oder Zwei-Finger-Zoom am Touchpad) zoomen; über dem Lineal drehen */
 function rad(e: WheelEvent) {
+  if (props.folgen) return
   e.preventDefault()
   const [px, py] = bildPunkt(e)
   const l = lineal.value
@@ -559,6 +571,7 @@ const textFeldStil = computed(() => {
 
 /* ---------- Tastatur ---------- */
 function taste(e: KeyboardEvent) {
+  if (props.folgen) return
   if (textEingabe.value || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
   if (!wurzel.value?.getClientRects().length) return
   const mod = e.ctrlKey || e.metaKey
@@ -695,7 +708,9 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
     <div class="tafelkopf">
       <div v-if="vollbild" class="beamerklasse"><AppIcon name="tafel" :size="24" /><span>{{ klassenname }}</span></div>
       <slot v-else name="kopf" />
-      <AppButton
+      <HubLiveTeilen v-if="klasseId" :klasse="klasseId" :bild="{ teile, hintergrund, sicht }"
+        @striche="neu => aendern([...teile, ...neu])" />
+      <AppButton v-if="!folgen"
         class="beamerknopf"
         :variante="vollbild ? 'sekundaer' : 'primaer'"
         :icon="vollbild ? 'vollbild-aus' : 'vollbild'"
@@ -705,7 +720,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
     </div>
 
     <div class="buehne">
-      <label class="hintergrund">
+      <label v-if="!folgen" class="hintergrund">
         <span class="unsichtbar">Hintergrund</span>
         <AppIcon name="raster" :size="18" class="hintergrund__icon" />
         <select v-model="hintergrund" class="hintergrund__wahl" title="Hintergrund">
@@ -715,7 +730,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
         </select>
         <AppIcon name="pfeil-unten" :size="16" class="hintergrund__pfeil" />
       </label>
-      <div class="zoom" role="group" aria-label="Zoom">
+      <div v-if="!folgen" class="zoom" role="group" aria-label="Zoom">
         <button type="button" title="Verkleinern" aria-label="Verkleinern" :disabled="kamera.zoom <= ZOOM_MIN" @click="zoomen(-0.25)">
           <AppIcon name="minus" :size="18" />
         </button>
@@ -735,7 +750,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
         </button>
       </div>
 
-      <div class="leiste" role="group" aria-label="Werkzeuge">
+      <div v-if="!folgen" class="leiste" role="group" aria-label="Werkzeuge">
         <div class="gruppe">
           <button
             v-for="w in WERKZEUGE"
@@ -847,6 +862,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
       <div
         ref="blatt"
         class="blatt"
+        :style="folgen ? {marginTop: 0, cursor: stift ? 'crosshair' : 'default'} : undefined"
         :class="`blatt--${werkzeug}`"
         @pointerdown="unten"
         @pointermove="bewegt"
@@ -1342,7 +1358,7 @@ const tinte = computed(() => teile.value.filter(t => t.art === 'text' || (t.art 
 
 @media (max-width: 600px) {
   .tafelkopf { flex-wrap: wrap; gap: var(--abstand-1); }
-  .whiteboard--vollbild .tafelkopf { padding: var(--abstand-2); flex-wrap: nowrap; }
+  .whiteboard--vollbild .tafelkopf { padding: var(--abstand-2); flex-wrap: wrap; }
   .beamerklasse { font-size: var(--text-klein); gap: var(--abstand-1); }
   .beamerknopf { font-size: var(--text-klein); padding-inline: var(--abstand-3); }
 }

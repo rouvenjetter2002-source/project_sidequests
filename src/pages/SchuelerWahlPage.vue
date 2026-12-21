@@ -4,7 +4,7 @@ import { tausender } from '../api/zahlAnzeige'
   Startbildschirm: «Sidequests» (Üben und Spielen) oder «Lernen».
   Darüber stehen die Nachrichten der Lehrperson (Prüfungen, Termine, Mitteilungen, Umfragen).
 */
-import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
+import { defineAsyncComponent, computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, ECHTES_KIND_ID, NIVEAUS, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, type AktuellesFuerKind, type SperrBereich } from '../api'
 import { symbolBilder } from '../assets/design'
@@ -12,6 +12,7 @@ import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
 
+const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
 const start = inject(startKey)
 const router = useRouter()
 /* «Weiter bei …» auf der Kachel Lernen: die zuletzt geöffnete Lektion mit ihrem Stand */
@@ -100,6 +101,7 @@ const LERNEN_ZIEL = '/schueler/lernen'
 <template>
   <div class="wahl-seite">
     <h1>Hallo{{ spielername ? ` ${spielername}` : '' }}!</h1>
+    <LiveTafel v-if="testSchuelerId === ECHTES_KIND_ID" />
 
     <section v-if="aktuelles.length || fehlt" class="nachrichten" aria-label="Nachrichten">
       <AktuellesListe
