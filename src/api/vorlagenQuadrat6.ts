@@ -1,5 +1,5 @@
 /* Level 6: Lernziel 6.1 «Folgen untersuchen, die schneller als gleichmässig wachsen, und Terme dazu aufstellen».
-   Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht (Punkte-Quadrate). */
+   Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht (Plättchen-Quadrate). */
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { fq, folgeText, qt, quadrate, quadratMitZusatz, waehle5, type Bild } from './quadrat'
@@ -8,12 +8,12 @@ const rot = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
 type S = 1 | 2 | 3
 const SCHW: Record<S, Schwierigkeit> = { 1: 1, 2: 2, 3: 3 }
 const erkl = (v: number): Aufgabe['erklaerung'] => ({
-  ...textErklaerung('Quadratisch wachsen', [{ titel: 'Der Zuwachs wächst', text: 'Bei Quadraten kommt von Figur zu Figur immer mehr dazu. Figur n hat n mal n Punkte, also n².' }], 'Quadrate: Figur n hat n² Punkte.'),
+  ...textErklaerung('Quadratisch wachsen', [{ titel: 'Der Zuwachs wächst', text: 'Bei Quadraten kommt von Figur zu Figur immer mehr dazu. Figur n hat n mal n Plättchen, also n².' }], 'Quadrate: Figur n hat n² Plättchen.'),
   quadratMitmach: { v },
 })
 const H_WACHS = ['Vergleiche, wie viel von Figur zu Figur dazukommt. Ist es immer gleich viel?', 'Rechne den Zuwachs von einer Figur zur nächsten und vergleiche die Zuwächse.', 'Subtrahiere zuerst die ersten beiden Zahlen der Folge.']
-const H_ZUWACHS = ['Welche Punkte kommen neu dazu? Sie liegen in einer Reihe am Rand.', 'Der Zuwachs ist die neue Figur minus die alte Figur.', 'Rechne zuerst die Punkte der neuen Figur.']
-const H_TERM = ['Welche Folge von Zahlen ergibt n mal n? Vergleiche mit den Punkten der Figuren.', 'Vergleiche die Punkte mit den Quadratzahlen. Wie viel mehr oder weniger sind es, und wie oft kommt n² vor?', 'Rechne zuerst die Quadratzahl der ersten Figur.']
+const H_ZUWACHS = ['Welche Plättchen kommen neu dazu? Sie liegen in einer Reihe am Rand.', 'Der Zuwachs ist die neue Figur minus die alte Figur.', 'Rechne zuerst die Plättchen der neuen Figur.']
+const H_TERM = ['Welche Folge von Zahlen ergibt n mal n? Vergleiche mit den Plättchen der Figuren.', 'Vergleiche die Plättchen mit den Quadratzahlen. Wie viel mehr oder weniger sind es, und wie oft kommt n² vor?', 'Rechne zuerst die Quadratzahl der ersten Figur.']
 const H_FLIESEN = ['Zeichne dir den Raum mit seinen Reihen auf.', 'Es sind gleich viele Fliesen in einer Reihe wie Reihen.', 'Rechne zuerst die Fliesen im ganzen Quadrat.']
 const H_RAND = ['Wie viele Fliesen liegen im Inneren, ohne den Rand?', 'Ziehe die inneren Fliesen von allen Fliesen ab. Das Innere ist ein kleineres Quadrat.', 'Rechne zuerst das Innere: eine Reihe weniger auf jeder Seite.']
 const H_EINSETZEN = ['Setze für n die Zahl der Figur ein.', 'Rechne zuerst n² (n mal n), dann den Rest.', 'Rechne zuerst die Zahl mal sich selbst.']
@@ -51,9 +51,9 @@ const KC = (ks: number[], cs: number[]) => ks.flatMap((k) => cs.map((c) => ({ k,
 export function quadratWachstumAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 0
-  /* leicht: Bild, drei Quadrate mit s, s+1 und s+2 Punkten pro Seite */
+  /* leicht: Bild, drei Quadrate mit s, s+1 und s+2 Plättchen pro Seite */
   for (let s = 1; s <= 6; s++) for (const art of ['wachs', 'zahl'] as const) {
-    const bild = quadrate([s, s + 1, s + 2], `Drei Quadrate aus Punkten mit ${s}, ${s + 1} und ${s + 2} Punkten pro Seite.`)
+    const bild = quadrate([s, s + 1, s + 2], `Drei Quadrate aus Plättchen mit ${s}, ${s + 1} und ${s + 2} Plättchen pro Seite.`)
     const i = e.length
     if (art === 'wachs') {
       e.push(auswahl({
@@ -63,8 +63,8 @@ export function quadratWachstumAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     } else {
       const z = 2 * s + 1
       e.push(auswahl({
-        id: `quadrat-wachstum-1-${s}-zahl`, vorlage: 'quadrat-wachstum', s: 1, themaId, stufe, frage: 'Wie viele Punkte kommen von der ersten zur zweiten Figur dazu?', bild, richtig: String(z), dreh: i, hinweise: H_WACHS, v: v++,
-        antworten: wahl([[String(z), 'Die zweite Figur hat so viele Punkte mehr.'], [String(s + 1), 'Das ist nur die Seite der zweiten Figur.'], [String(z + 2), 'Das ist der Zuwachs zur dritten Figur.'], [String((s + 1) * (s + 1)), 'Das sind alle Punkte der zweiten Figur, nicht nur die neuen.']]),
+        id: `quadrat-wachstum-1-${s}-zahl`, vorlage: 'quadrat-wachstum', s: 1, themaId, stufe, frage: 'Wie viele Plättchen kommen von der ersten zur zweiten Figur dazu?', bild, richtig: String(z), dreh: i, hinweise: H_WACHS, v: v++,
+        antworten: wahl([[String(z), 'Die zweite Figur hat so viele Plättchen mehr.'], [String(s + 1), 'Das ist nur die Seite der zweiten Figur.'], [String(z + 2), 'Das ist der Zuwachs zur dritten Figur.'], [String((s + 1) * (s + 1)), 'Das sind alle Plättchen der zweiten Figur, nicht nur die neuen.']]),
       })!)
     }
   }
@@ -104,19 +104,19 @@ export function quadratZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
   let v = 100
   for (let m = 1; m <= 12; m++) {
     e.push(zahl({
-      id: `quadrat-zuwachs-1-${m}`, vorlage: 'quadrat-zuwachs', schw: 1, mitmachen: { art: 'quadrat', m }, themaId, stufe, frage: `Das kleinere Quadrat hat ${m} ${m === 1 ? 'Punkt' : 'Punkte'} pro Seite. Wie viele Punkte kommen zum grösseren Quadrat dazu?`, etikett: 'Punkte:', wert: 2 * m + 1,
-      fehler: [{ wert: m + 1, text: 'Das sind nur die Punkte einer Seite. Es gibt zwei Reihen, die sich eine Ecke teilen.' }, { wert: (m + 1) * (m + 1), text: 'Das sind alle Punkte des grösseren Quadrats, nicht nur die neuen.' }, { wert: 2 * (m + 1), text: 'Die Ecke wurde doppelt gezählt.' }],
-      weg: `Eine Reihe hat ${m + 1} Punkte, die andere ${m}. Zusammen ${m + 1} + ${m} = ${2 * m + 1}.`, hinweise: H_ZUWACHS, erklaerung: erkl(v++),
+      id: `quadrat-zuwachs-1-${m}`, vorlage: 'quadrat-zuwachs', schw: 1, mitmachen: { art: 'quadrat', m }, themaId, stufe, frage: `Das kleinere Quadrat hat ${m} Plättchen pro Seite. Wie viele Plättchen kommen zum grösseren Quadrat dazu?`, etikett: 'Plättchen:', wert: 2 * m + 1,
+      fehler: [{ wert: m + 1, text: 'Das sind nur die Plättchen einer Seite. Es gibt zwei Reihen, die sich eine Ecke teilen.' }, { wert: (m + 1) * (m + 1), text: 'Das sind alle Plättchen des grösseren Quadrats, nicht nur die neuen.' }, { wert: 2 * (m + 1), text: 'Die Ecke wurde doppelt gezählt.' }],
+      weg: `Eine Reihe hat ${m + 1} Plättchen, die andere ${m}. Zusammen ${m + 1} + ${m} = ${2 * m + 1}.`, hinweise: H_ZUWACHS, erklaerung: erkl(v++),
     }, 3))
     const last = e[e.length - 1]
-    last.bild = quadrate([m + 1], `Ein Quadrat aus Punkten mit ${m + 1} Punkten pro Seite. Die neue Reihe ist farbig.`, true)
+    last.bild = quadrate([m + 1], `Ein Quadrat aus Plättchen mit ${m + 1} Plättchen pro Seite. Die neue Reihe ist farbig.`, true)
   }
   waehle5(KC([1, 2, 3], [0, 1, 2, 3]).flatMap((x) => [3, 4, 5, 6].map((n) => ({ ...x, n }))), 16).forEach(({ k, c, n }, i) => {
     const z = fq(k, c, n + 1) - fq(k, c, n)
     e.push(zahl({
-      id: `quadrat-zuwachs-2-${i}-${k}-${c}-${n}`, vorlage: 'quadrat-zuwachs', schw: 2, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Punkte. Wie viele Punkte kommen von Figur ${n} zu Figur ${n + 1} dazu?`, etikett: 'Punkte:', wert: z,
-      fehler: [{ wert: fq(k, c, n + 1), text: 'Das sind alle Punkte der grösseren Figur, nicht nur die neuen.' }, { wert: fq(k, c, n + 1) - fq(k, c, n) + k, text: 'Rechne beide Figuren noch einmal aus.' }, { wert: fq(k, c, n), text: 'Das sind die Punkte der kleineren Figur.' }],
-      weg: `Figur ${n}: ${fq(k, c, n)} Punkte. Figur ${n + 1}: ${fq(k, c, n + 1)} Punkte. Zuwachs: ${fq(k, c, n + 1)} − ${fq(k, c, n)} = ${z}.`, hinweise: H_ZUWACHS, erklaerung: erkl(v++),
+      id: `quadrat-zuwachs-2-${i}-${k}-${c}-${n}`, vorlage: 'quadrat-zuwachs', schw: 2, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Plättchen. Wie viele Plättchen kommen von Figur ${n} zu Figur ${n + 1} dazu?`, etikett: 'Plättchen:', wert: z,
+      fehler: [{ wert: fq(k, c, n + 1), text: 'Das sind alle Plättchen der grösseren Figur, nicht nur die neuen.' }, { wert: fq(k, c, n + 1) - fq(k, c, n) + k, text: 'Rechne beide Figuren noch einmal aus.' }, { wert: fq(k, c, n), text: 'Das sind die Plättchen der kleineren Figur.' }],
+      weg: `Figur ${n}: ${fq(k, c, n)} Plättchen. Figur ${n + 1}: ${fq(k, c, n + 1)} Plättchen. Zuwachs: ${fq(k, c, n + 1)} − ${fq(k, c, n)} = ${z}.`, hinweise: H_ZUWACHS, erklaerung: erkl(v++),
     }, 3))
   })
   const l3: { z1: number; d: number; j: number }[] = []
@@ -136,14 +136,14 @@ export function quadratZuwachsAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
 export function quadratTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 200
-  /* leicht: Auswahl, Quadrate und einzelne Punkte */
+  /* leicht: Auswahl, Quadrate und einzelne Plättchen */
   KC([1, 2, 3], [0, 1, 2, 3]).forEach(({ k, c }, i) => {
     const anzahl = k === 1 ? 'einem Quadrat' : `${k} Quadraten`
-    const dazu = c === 0 ? '' : c === 1 ? ' Dazu kommt 1 einzelner Punkt.' : ` Dazu kommen ${c} einzelne Punkte.`
+    const dazu = c === 0 ? '' : c === 1 ? ' Dazu kommt 1 einzelnes Plättchen.' : ` Dazu kommen ${c} einzelne Plättchen.`
     const r = qt(k, c)
     const x = auswahl({
-      id: `quadrat-term-1-${k}-${c}`, vorlage: 'quadrat-term', s: 1, themaId, stufe, frage: `Figur n besteht aus ${anzahl} mit je n Punkten pro Seite.${dazu} Welcher Term gibt die Punkte an?`, richtig: r, dreh: i, hinweise: H_TERM, v: v++,
-      antworten: wahl([[r, 'Ein Quadrat hat n mal n Punkte.'], [`${k + 1}n${c ? `+${c}` : ''}`, 'Ein Quadrat hat n mal n Punkte, nicht n plus n.'], [qt(k + 1, c), 'Die Zahl der Quadrate stimmt nicht.'], [qt(k, c + 1), 'Die Zahl der einzelnen Punkte stimmt nicht.']]),
+      id: `quadrat-term-1-${k}-${c}`, vorlage: 'quadrat-term', s: 1, themaId, stufe, frage: `Figur n besteht aus ${anzahl} mit je n Plättchen pro Seite.${dazu} Welcher Term gibt die Plättchen an?`, richtig: r, dreh: i, hinweise: H_TERM, v: v++,
+      antworten: wahl([[r, 'Ein Quadrat hat n mal n Plättchen.'], [`${k + 1}n${c ? `+${c}` : ''}`, 'Ein Quadrat hat n mal n Plättchen, nicht n plus n.'], [qt(k + 1, c), 'Die Zahl der Quadrate stimmt nicht.'], [qt(k, c + 1), 'Die Zahl der einzelnen Plättchen stimmt nicht.']]),
     })
     if (x) e.push(x)
   })
@@ -152,23 +152,23 @@ export function quadratTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (const k of [1, 2]) for (const c of [0, 1, 2]) for (const m of [3, 4, 5]) l1.push({ k, c, m })
   waehle5(l1, 12).forEach(({ k, c, m }, i) => {
     e.push(zahl({
-      id: `quadrat-term-1z-${i}-${k}-${c}-${m}`, vorlage: 'quadrat-term', schw: 1, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Punkte. Wie viele Punkte hat Figur ${m}?`, etikett: 'Punkte:', wert: fq(k, c, m),
-      fehler: [{ wert: k * m + c, text: 'n² heisst n mal n, nicht n mal die Zahl vor dem n.' }, { wert: k * m * m, text: 'Die einzelnen Punkte fehlen.' }, { wert: m * m + c, text: 'Die Zahl vor dem n² fehlt.' }, { wert: k * m * m * m + c, text: 'n² heisst nur zweimal n.' }],
+      id: `quadrat-term-1z-${i}-${k}-${c}-${m}`, vorlage: 'quadrat-term', schw: 1, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Plättchen. Wie viele Plättchen hat Figur ${m}?`, etikett: 'Plättchen:', wert: fq(k, c, m),
+      fehler: [{ wert: k * m + c, text: 'n² heisst n mal n, nicht n mal die Zahl vor dem n.' }, { wert: k * m * m, text: 'Die einzelnen Plättchen fehlen.' }, { wert: m * m + c, text: 'Die Zahl vor dem n² fehlt.' }, { wert: k * m * m * m + c, text: 'n² heisst nur zweimal n.' }],
       weg: `${m} ⋅ ${m} = ${m * m}${k === 1 ? '' : `. ${k} ⋅ ${m * m} = ${k * m * m}`}${c ? `. Dazu ${c}: ${fq(k, c, m)}` : ''}.`, hinweise: H_EINSETZEN, erklaerung: erkl(v++),
     }, 3))
   })
   /* mittel: Term eintippen, Figuren 1 bis 4 */
   const fehlerTerm = (k: number, c: number) => [
     ...(k !== 1 ? [{ term: qt(1, c), text: 'Die Zahl vor dem n² fehlt. Prüfe es mit Figur 1.' }] : []),
-    ...(c !== 0 ? [{ term: qt(k, 0), text: 'Es fehlt noch eine Zahl. Vergleiche mit den Punkten.' }] : []),
+    ...(c !== 0 ? [{ term: qt(k, 0), text: 'Es fehlt noch eine Zahl. Vergleiche mit den Plättchen.' }] : []),
     { term: `${k === 1 ? '' : k}n${c > 0 ? `+${c}` : c < 0 ? `−${-c}` : ''}`, text: 'Hier wächst der Zuwachs nicht. Es braucht ein Quadrat von n.' },
     { term: qt(k, c > 0 ? -c : c + 1), text: 'Die Zahl hinter dem Quadrat stimmt nicht.' },
   ]
   waehle5(KC([1, 2, 3], [0, 1, 2, 3, 4, 5]), 14).forEach(({ k, c }, i) => {
     const w = [1, 2, 3, 4].map((n) => fq(k, c, n))
     e.push(termAufgabe({
-      id: `quadrat-term-2-${i}-${k}-${c}`, vorlage: 'quadrat-term', s: 2, themaId, stufe, frage: `Die Figuren 1, 2, 3 und 4 haben ${folgeText(w)} Punkte. Welcher Term gehört dazu?`, richtig: qt(k, c), fehler: fehlerTerm(k, c),
-      weg: `Die Quadratzahlen sind 1, 4, 9, 16.${k !== 1 ? ` Die Punkte sind ${k} mal so viele: ${w.map((x) => x - c).join(', ')}.` : ''}${c !== 0 ? ` Es kommen ${c > 0 ? c : -c} ${c > 0 ? 'dazu' : 'weg'}.` : ''} Term: ${qt(k, c)}.`,
+      id: `quadrat-term-2-${i}-${k}-${c}`, vorlage: 'quadrat-term', s: 2, themaId, stufe, frage: `Die Figuren 1, 2, 3 und 4 haben ${folgeText(w)} Plättchen. Welcher Term gehört dazu?`, richtig: qt(k, c), fehler: fehlerTerm(k, c),
+      weg: `Die Quadratzahlen sind 1, 4, 9, 16.${k !== 1 ? ` Die Plättchen sind ${k} mal so viele: ${w.map((x) => x - c).join(', ')}.` : ''}${c !== 0 ? ` Es kommen ${c > 0 ? c : -c} ${c > 0 ? 'dazu' : 'weg'}.` : ''} Term: ${qt(k, c)}.`,
       tipp: `Vergleiche ${w[0]} mit 1 und ${w[1]} mit 4. Wie viel Unterschied ist es jedes Mal?`, hinweise: H_TERM, v: v++,
     }))
   })
@@ -176,8 +176,8 @@ export function quadratTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   waehle5(KC([1, 2, 3], [-2, -1, 1, 2, 3, 5]), 14).forEach(({ k, c }, i) => {
     const w = [3, 4, 5].map((n) => fq(k, c, n))
     e.push(termAufgabe({
-      id: `quadrat-term-3-${i}-${k}-${c}`, vorlage: 'quadrat-term', s: 3, themaId, stufe, frage: `Die Figuren 3, 4 und 5 haben ${folgeText(w)} Punkte. Welcher Term gehört dazu?`, richtig: qt(k, c), fehler: fehlerTerm(k, c),
-      weg: `Die Quadratzahlen für 3, 4 und 5 sind 9, 16 und 25.${k !== 1 ? ` ${k} mal so viele: ${[9, 16, 25].map((x) => k * x).join(', ')}.` : ''} Die Punkte sind ${c > 0 ? `${c} mehr` : `${-c} weniger`}. Term: ${qt(k, c)}.`,
+      id: `quadrat-term-3-${i}-${k}-${c}`, vorlage: 'quadrat-term', s: 3, themaId, stufe, frage: `Die Figuren 3, 4 und 5 haben ${folgeText(w)} Plättchen. Welcher Term gehört dazu?`, richtig: qt(k, c), fehler: fehlerTerm(k, c),
+      weg: `Die Quadratzahlen für 3, 4 und 5 sind 9, 16 und 25.${k !== 1 ? ` ${k} mal so viele: ${[9, 16, 25].map((x) => k * x).join(', ')}.` : ''} Die Plättchen sind ${c > 0 ? `${c} mehr` : `${-c} weniger`}. Term: ${qt(k, c)}.`,
       tipp: `Rechne für Figur 3: ${k === 1 ? '3 ⋅ 3' : `${k} ⋅ 3 ⋅ 3`} = ${k * 9}. Vergleiche mit ${w[0]}.`, hinweise: H_TERM, v: v++,
     }))
   })
@@ -185,7 +185,7 @@ export function quadratTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   for (const k of [2, 3, 4]) for (const c of [-2, 1, 3, 5]) for (const m of [6, 7, 8, 9]) l3.push({ k, c, m })
   waehle5(l3, 14).forEach(({ k, c, m }, i) => {
     e.push(zahl({
-      id: `quadrat-term-3z-${i}-${k}-${c}-${m}`, vorlage: 'quadrat-term', schw: 3, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Punkte. Wie viele Punkte hat Figur ${m}?`, etikett: 'Punkte:', wert: fq(k, c, m),
+      id: `quadrat-term-3z-${i}-${k}-${c}-${m}`, vorlage: 'quadrat-term', schw: 3, themaId, stufe, frage: `Figur n hat ${qt(k, c)} Plättchen. Wie viele Plättchen hat Figur ${m}?`, etikett: 'Plättchen:', wert: fq(k, c, m),
       fehler: [{ wert: k * m + c, text: 'n² heisst n mal n, nicht n mal die Zahl vor dem n.' }, { wert: (k * m) * (k * m) + c, text: 'Nur das n wird mit sich selbst malgenommen, nicht die Zahl davor.' }, { wert: k * m * m - c, text: 'Das Vorzeichen der letzten Zahl stimmt nicht.' }],
       weg: `${m} ⋅ ${m} = ${m * m}. ${k} ⋅ ${m * m} = ${k * m * m}. ${c > 0 ? `Dazu ${c}` : `Minus ${-c}`}: ${fq(k, c, m)}.`, hinweise: H_EINSETZEN, erklaerung: erkl(v++),
     }, 3))
@@ -198,14 +198,14 @@ const DINGE: [string, string][] = [['Fliesen', 'Fliese'], ['Kacheln', 'Kachel'],
 export function quadratFliesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 300
-  /* leicht: Bild, wie viele Punkte hat das Quadrat */
+  /* leicht: Bild, wie viele Plättchen hat das Quadrat */
   for (let s = 2; s <= 13; s++) {
     const z = zahl({
-      id: `quadrat-fliesen-1-${s}`, vorlage: 'quadrat-fliesen', schw: 1, themaId, stufe, frage: 'Wie viele Punkte hat dieses Quadrat?', etikett: 'Punkte:', wert: s * s,
-      fehler: [{ wert: 2 * s, text: 'Das ist n plus n. Es sind n Reihen mit je n Punkten.' }, { wert: 4 * s - 4, text: 'Das sind nur die Punkte am Rand.' }, { wert: s * s + s, text: 'Es sind genau so viele Reihen wie Punkte pro Reihe.' }],
-      weg: `${s} Reihen mit je ${s} Punkten: ${s} ⋅ ${s} = ${s * s}.`, hinweise: H_FLIESEN, erklaerung: erkl(v++),
+      id: `quadrat-fliesen-1-${s}`, vorlage: 'quadrat-fliesen', schw: 1, themaId, stufe, frage: 'Wie viele Plättchen hat dieses Quadrat?', etikett: 'Plättchen:', wert: s * s,
+      fehler: [{ wert: 2 * s, text: 'Das ist n plus n. Es sind n Reihen mit je n Plättchen.' }, { wert: 4 * s - 4, text: 'Das sind nur die Plättchen am Rand.' }, { wert: s * s + s, text: 'Es sind genau so viele Reihen wie Plättchen pro Reihe.' }],
+      weg: `${s} Reihen mit je ${s} Plättchen: ${s} ⋅ ${s} = ${s * s}.`, hinweise: H_FLIESEN, erklaerung: erkl(v++),
     }, 3)
-    e.push({ ...z, bild: quadrate([s], `Ein Quadrat aus Punkten mit ${s} Punkten pro Seite.`) })
+    e.push({ ...z, bild: quadrate([s], `Ein Quadrat aus Plättchen mit ${s} Plättchen pro Seite.`) })
   }
   /* mittel: Auswahl ohne Bild */
   for (let n = 3; n <= 14; n++) {

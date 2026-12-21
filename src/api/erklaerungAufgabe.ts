@@ -225,33 +225,33 @@ function einsetzenKarten(k: number, n: number, r: number, minus: boolean, mitN: 
   return karten
 }
 
-/* Quadrate weiterbauen (tv-6-1): vom Quadrat mit m Punkten pro Seite zum nächsten */
+/* Quadrate weiterbauen (tv-6-1): vom Quadrat mit m Plättchen pro Seite zum nächsten */
 function zuwachsBildKarten(m: number): ErkKarte[] {
   const g = m + 1
   const n3 = m + 3
   return [
     {
-      titel: 'Wie viele Punkte?', auftrag: `Das Quadrat hat ${m} ${m === 1 ? 'Punkt' : 'Punkte'} pro Seite. Wie viele Punkte hat es?`,
-      bild: { art: 'quadrat', seiten: [m] }, label: 'Punkte:', art: 'zahl', richtig: String(m * m),
-      tipp: m === 1 ? 'Es ist nur ein Punkt.' : `Es sind ${m} Reihen mit je ${m} Punkten.`,
+      titel: 'Wie viele Plättchen?', auftrag: `Das Quadrat hat ${m} Plättchen pro Seite. Wie viele Plättchen hat es?`,
+      bild: { art: 'quadrat', seiten: [m] }, label: 'Plättchen:', art: 'zahl', richtig: String(m * m),
+      tipp: m === 1 ? 'Es ist nur ein Plättchen.' : `Es sind ${m} Reihen mit je ${m} Plättchen.`,
       loesung: `${m} ⋅ ${m} = ${m * m}`, lob: `${m} ⋅ ${m} = ${m * m}`,
     },
     {
-      titel: 'Was kommt dazu?', auftrag: `Tippe im grösseren Quadrat alle Punkte an, die neu sind.`,
-      bild: { art: 'quadrat', seiten: [m, g] }, tippenRand: m, label: 'Neue Punkte:', art: 'zahl', richtig: String(2 * m + 1),
-      tipp: `Das kleine Quadrat hat ${m * m === 1 ? '1 Punkt' : `${m * m} Punkte`}, das grosse ${g * g}. Wie viel mehr ist das?`,
-      loesung: `${g * g} − ${m * m} = ${2 * m + 1}`, lob: `Es kommen ${2 * m + 1} Punkte dazu: eine neue Reihe oben und eine rechts.`,
+      titel: 'Was kommt dazu?', auftrag: `Tippe im grösseren Quadrat alle Plättchen an, die neu sind.`,
+      bild: { art: 'quadrat', seiten: [m, g] }, tippenRand: m, label: 'Neue Plättchen:', art: 'zahl', richtig: String(2 * m + 1),
+      tipp: `Das kleine Quadrat hat ${m * m} Plättchen, das grosse ${g * g}. Wie viel mehr ist das?`,
+      loesung: `${g * g} − ${m * m} = ${2 * m + 1}`, lob: `Es kommen ${2 * m + 1} Plättchen dazu: eine neue Reihe oben und eine rechts.`,
     },
     {
-      titel: 'Wird es mehr?', auftrag: `Wie viele Punkte kommen beim nächsten Quadrat dazu?`,
-      bild: { art: 'quadrat', seiten: [g, g + 1] }, label: 'Neue Punkte:', art: 'zahl', richtig: String(2 * g + 1),
-      tipp: `Vorher waren es ${2 * m + 1}. Die neue Reihe oben und die neue Reihe rechts sind jetzt je 1 Punkt länger.`,
+      titel: 'Wird es mehr?', auftrag: `Wie viele Plättchen kommen beim nächsten Quadrat dazu?`,
+      bild: { art: 'quadrat', seiten: [g, g + 1] }, label: 'Neue Plättchen:', art: 'zahl', richtig: String(2 * g + 1),
+      tipp: `Vorher waren es ${2 * m + 1}. Die neue Reihe oben und die neue Reihe rechts sind jetzt je 1 Plättchen länger.`,
       loesung: `${(g + 1) * (g + 1)} − ${g * g} = ${2 * g + 1}`, lob: `Jetzt sind es ${2 * g + 1}: immer 2 mehr als beim Mal davor.`,
     },
     {
-      titel: 'Jetzt du', auftrag: `Eine neue Aufgabe. Ein Quadrat hat ${n3} Punkte pro Seite. Wie viele Punkte kommen bis zum nächsten Quadrat dazu?`,
-      bild: null, label: 'Neue Punkte:', art: 'zahl', richtig: String(2 * n3 + 1), neu: true,
-      tipp: `Rechne: Punkte im Quadrat mit ${n3 + 1} pro Seite minus Punkte im Quadrat mit ${n3} pro Seite.`,
+      titel: 'Jetzt du', auftrag: `Eine neue Aufgabe. Ein Quadrat hat ${n3} Plättchen pro Seite. Wie viele Plättchen kommen bis zum nächsten Quadrat dazu?`,
+      bild: null, label: 'Neue Plättchen:', art: 'zahl', richtig: String(2 * n3 + 1), neu: true,
+      tipp: `Rechne: Plättchen im Quadrat mit ${n3 + 1} pro Seite minus Plättchen im Quadrat mit ${n3} pro Seite.`,
       loesung: `${(n3 + 1) * (n3 + 1)} − ${n3 * n3} = ${2 * n3 + 1}`, lob: `${(n3 + 1) * (n3 + 1)} − ${n3 * n3} = ${2 * n3 + 1}`,
     },
   ]
@@ -273,7 +273,7 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
   return null
 }
 
-/** Stimmt die Eingabe? Zahlen: Punkt und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
+/** Stimmt die Eingabe? Zahlen: Plättchen und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
   if (karte.art === 'wahl') return eingabe === karte.richtig
   if (karte.art === 'term' && karte.richtig.includes('²')) return termStimmt(eingabe, karte.richtig)

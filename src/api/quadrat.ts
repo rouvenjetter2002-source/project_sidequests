@@ -1,10 +1,10 @@
 /* Bausteine für Lernziel tv-6-1: Folgen untersuchen, die schneller als gleichmässig wachsen (Einstieg: kn²+c).
-   Figur n hat k·n²+c Punkte. Die Tests rechnen jede Aufgabe aus den Zahlen im Text neu nach. */
+   Figur n hat k·n²+c Plättchen. Die Tests rechnen jede Aufgabe aus den Zahlen im Text neu nach. */
 import { L5, waehle5 } from './klammer'
 
 export { L5, waehle5 }
 export interface Bild { svg: string; alt: string }
-/** Anzahl Punkte von Figur n bei kn²+c */
+/** Anzahl Plättchen von Figur n bei kn²+c */
 export const fq = (k: number, c: number, n: number) => k * n * n + c
 /** Der Term kn²+c, zum Beispiel «2n²+3», «n²−1» oder «3n²» */
 export const qt = (k: number, c: number) => `${k === 1 ? '' : k}n²${c > 0 ? `+${c}` : c < 0 ? `−${-c}` : ''}`
@@ -13,7 +13,7 @@ export const folgeText = (w: number[]) => `${w.slice(0, -1).join(', ')} und ${w[
 
 const KAL = '#4fd6e6'
 const NEU = '#ffbd5a'
-/** Ein oder mehrere Punkte-Quadrate nebeneinander. neu = Seitenlänge, deren äusserste Reihe (unten und rechts) farbig ist */
+/** Ein oder mehrere Plättchen-Quadrate nebeneinander. neu = Seitenlänge, deren äusserste Reihe (unten und rechts) farbig ist */
 export function quadrate(seiten: number[], alt: string, farbigNeu = false): Bild {
   const sp = seiten.some((s) => s > 9) ? 8 : 10
   const r = sp * 0.36

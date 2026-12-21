@@ -74,7 +74,7 @@ describe('Quadrat: Wie viel kommt dazu?', () => {
   })
   it('mittel', () => {
     for (const a of von('quadrat-zuwachs', 2)) {
-      const t = /hat (\S+) Punkte/.exec(a.frage)![1]
+      const t = /hat (\S+) Plättchen/.exec(a.frage)![1]
       const n = Number(/Figur (\d+) zu/.exec(a.frage)![1])
       expect(a.zahl!.wert, a.id).toBe(termWert(t, n + 1) - termWert(t, n))
     }
@@ -103,7 +103,7 @@ describe('Quadrat: Term aufstellen', () => {
   })
   it('Einsetzen (leicht und schwer)', () => {
     for (const a of von('quadrat-term').filter((x) => x.zahl && !x.zahl.term)) {
-      const t = /hat (\S+) Punkte/.exec(a.frage)![1]
+      const t = /hat (\S+) Plättchen/.exec(a.frage)![1]
       const m = Number(/Figur (\d+)\?/.exec(a.frage)![1])
       expect(a.zahl!.wert, a.id).toBe(termWert(t, m))
       expect(a.zahl!.fehler!.every((f) => f.wert !== a.zahl!.wert)).toBe(true)
@@ -113,7 +113,7 @@ describe('Quadrat: Term aufstellen', () => {
     for (const a of von('quadrat-term').filter((x) => x.zahl?.term)) {
       const teile = a.frage.split(' haben ')
       const ns = a.frage.startsWith('Die Figuren 1') ? [1, 2, 3, 4] : [3, 4, 5]
-      const w = zahlen(teile[1].split(' Punkte')[0])
+      const w = zahlen(teile[1].split(' Plättchen')[0])
       const r = a.zahl!.term!.richtig
       expect(w.length).toBe(ns.length)
       ns.forEach((n, i) => expect(termWert(r, n), a.id).toBe(w[i]))

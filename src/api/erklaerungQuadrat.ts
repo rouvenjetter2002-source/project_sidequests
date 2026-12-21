@@ -21,8 +21,6 @@ const q = (...seiten: number[]): ErkBild => ({ art: 'quadrat', seiten })
 const zb = (m: number, z: number): ErkBild => ({ art: 'zusatz', m, z })
 const reihe = (zahlen: (number | null)[], namen?: string[]): ErkBild => ({ art: 'zahlen', zahlen, namen })
 const JETZT = 'Jetzt du'
-/** «1 Punkt», «2 Punkte»; Plättchen bleibt in beiden Fällen gleich */
-const pk = (n: number) => (n === 1 ? '1 Punkt' : `${n} Punkte`)
 const zr = (z: number) => (z === 1 ? '1 Zusatzreihe' : `${z} Zusatzreihen`)
 const NEU = { neu: true }
 const plus = (c: number) => (c < 0 ? `− ${-c}` : `+ ${c}`)
@@ -54,10 +52,10 @@ function zuwachsTerm(k: number, c: number, n: number): ErkKarte[] {
   const a = fq(k, c, n), b = fq(k, c, n + 1), a2 = fq(k, c, n + 2), b2 = fq(k, c, n + 3)
   const t = qt(k, c)
   return [
-    zahl('Die kleinere Figur', `Figur n hat ${t} Punkte. Wie viele Punkte hat Figur ${n}?`, 'Punkte:', a, `Setze ${n} für n ein. Zuerst ${n} mal ${n}.`, `Figur ${n}: ${a} Punkte.`),
-    zahl('Die grössere Figur', `Und wie viele Punkte hat Figur ${n + 1}?`, 'Punkte:', b, `Setze ${n + 1} für n ein.`, `Figur ${n + 1}: ${b} Punkte.`),
-    zahl('Was kommt dazu?', `Figur ${n}: ${a} Punkte. Figur ${n + 1}: ${b} Punkte. Wie viele kommen dazu?`, 'Zuwachs:', b - a, `Ziehe die kleinere Zahl von der grösseren ab.`, `${b} − ${a} = ${b - a}`),
-    zahl(JETZT, `Figur n hat ${t} Punkte. Wie viele kommen von Figur ${n + 2} zu Figur ${n + 3} dazu?`, 'Zuwachs:', b2 - a2, `Rechne beide Figuren aus und ziehe ab.`, `${b2} − ${a2} = ${b2 - a2}`, null, NEU),
+    zahl('Die kleinere Figur', `Figur n hat ${t} Plättchen. Wie viele Plättchen hat Figur ${n}?`, 'Plättchen:', a, `Setze ${n} für n ein. Zuerst ${n} mal ${n}.`, `Figur ${n}: ${a} Plättchen.`),
+    zahl('Die grössere Figur', `Und wie viele Plättchen hat Figur ${n + 1}?`, 'Plättchen:', b, `Setze ${n + 1} für n ein.`, `Figur ${n + 1}: ${b} Plättchen.`),
+    zahl('Was kommt dazu?', `Figur ${n}: ${a} Plättchen. Figur ${n + 1}: ${b} Plättchen. Wie viele kommen dazu?`, 'Zuwachs:', b - a, `Ziehe die kleinere Zahl von der grösseren ab.`, `${b} − ${a} = ${b - a}`),
+    zahl(JETZT, `Figur n hat ${t} Plättchen. Wie viele kommen von Figur ${n + 2} zu Figur ${n + 3} dazu?`, 'Zuwachs:', b2 - a2, `Rechne beide Figuren aus und ziehe ab.`, `${b2} − ${a2} = ${b2 - a2}`, null, NEU),
   ]
 }
 /* Die Zuwächse selbst wachsen gleichmässig */
@@ -87,14 +85,14 @@ function einsetzen(k: number, c: number, m: number, ding: string): ErkKarte[] {
 /* Term wählen und schreiben (Beschreibung in Worten) */
 function termWort(k: number, c: number): ErkKarte[] {
   const k2 = (k % 3) + 1, c2 = (c + 2) % 4
-  const beschr = (a: number, b: number) => `${a === 1 ? 'ein Quadrat' : `${a} Quadrate`} mit je n Punkten pro Seite${b ? ` und ${b === 1 ? '1 einzelner Punkt' : `${b} einzelne Punkte`}` : ''}`
+  const beschr = (a: number, b: number) => `${a === 1 ? 'ein Quadrat' : `${a} Quadrate`} mit je n Plättchen pro Seite${b ? ` und ${b === 1 ? '1 einzelnes Plättchen' : `${b} einzelne Plättchen`}` : ''}`
   const l: ErkKarte[] = [
-    zahl('Ein Beispiel', `Ein Quadrat hat n Punkte pro Seite. Wie viele Punkte hat es, wenn n = 3 ist?`, 'Punkte:', 9, `Es sind 3 Reihen mit je 3.`, `3 ⋅ 3 = 9`, q(3)),
-    wahl('Mit n', `Welcher Term passt zu einem Quadrat mit n Punkten pro Seite?`, 'n²', ['2n', 'n+2', '4n'], `Zwei Seiten: Reihen und Punkte pro Reihe sind beide n. Prüfe mit n = 3.`, `n Reihen mit je n Punkten: n².`, q(3)),
+    zahl('Ein Beispiel', `Ein Quadrat hat n Plättchen pro Seite. Wie viele Plättchen hat es, wenn n = 3 ist?`, 'Plättchen:', 9, `Es sind 3 Reihen mit je 3.`, `3 ⋅ 3 = 9`, q(3)),
+    wahl('Mit n', `Welcher Term passt zu einem Quadrat mit n Plättchen pro Seite?`, 'n²', ['2n', 'n+2', '4n'], `Zwei Seiten: Reihen und Plättchen pro Reihe sind beide n. Prüfe mit n = 3.`, `n Reihen mit je n Plättchen: n².`, q(3)),
   ]
-  if (k === 1 && c === 0) l.push(zahl('Probe', `Wie viele Punkte hat das Quadrat, wenn n = 5 ist?`, 'Punkte:', 25, `Es sind 5 Reihen mit je 5.`, `5 ⋅ 5 = 25`, q(5)))
-  else l.push(term('Der ganze Term', `Es gibt ${beschr(k, c)}. Schreibe den Term.`, qt(k, c), `Jedes Quadrat hat n². Zähle die Quadrate und die einzelnen Punkte.`))
-  l.push(term(JETZT, `Jetzt sind es ${beschr(k2, c2)}. Schreibe den Term.`, qt(k2, c2), `Wie viele Quadrate? Wie viele einzelne Punkte?`, null, NEU))
+  if (k === 1 && c === 0) l.push(zahl('Probe', `Wie viele Plättchen hat das Quadrat, wenn n = 5 ist?`, 'Plättchen:', 25, `Es sind 5 Reihen mit je 5.`, `5 ⋅ 5 = 25`, q(5)))
+  else l.push(term('Der ganze Term', `Es gibt ${beschr(k, c)}. Schreibe den Term.`, qt(k, c), `Jedes Quadrat hat n². Zähle die Quadrate und die einzelnen Plättchen.`))
+  l.push(term(JETZT, `Jetzt sind es ${beschr(k2, c2)}. Schreibe den Term.`, qt(k2, c2), `Wie viele Quadrate? Wie viele einzelne Plättchen?`, null, NEU))
   return l
 }
 /* Term aus den Zahlen der Figuren */
@@ -108,7 +106,7 @@ function termFolge(k: number, c: number, start: number): ErkKarte[] {
   return [
     zahl('Wie wächst es?', `Die Zuwächse sind ${zu.join(' und ')}. Um wie viel wird der Zuwachs grösser?`, 'Grösser um:', 2 * k, `Ziehe den ersten Zuwachs vom zweiten ab.`, `${zu[1]} − ${zu[0]} = ${2 * k}`, reihe(w, namen)),
     zahl('Die Zahl vor n²', `Bei n² wird der Zuwachs um 2 grösser. Hier um ${2 * k}. Welche Zahl steht vor n²?`, 'Zahl:', k, `Wie oft passt 2 in ${2 * k}?`, `${2 * k} : 2 = ${k}`),
-    ...(c === 0 ? [] : [zahl('Was fehlt noch?', `Figur ${start}: ${k === 1 ? `${start} ⋅ ${start}` : `${k} ⋅ ${start} ⋅ ${start}`} = ${k * start * start}. Die Figur hat aber ${pk(w[0])}. Wie gross ist der Unterschied?`, 'Unterschied:', Math.abs(c), `Ziehe die kleinere Zahl von der grösseren ab.`, c < 0 ? `Es sind ${-c} weniger.` : c === 0 ? `Kein Unterschied.` : `Es sind ${c} mehr.`)]),
+    ...(c === 0 ? [] : [zahl('Was fehlt noch?', `Figur ${start}: ${k === 1 ? `${start} ⋅ ${start}` : `${k} ⋅ ${start} ⋅ ${start}`} = ${k * start * start}. Die Figur hat aber ${w[0]} Plättchen. Wie gross ist der Unterschied?`, 'Unterschied:', Math.abs(c), `Ziehe die kleinere Zahl von der grösseren ab.`, c < 0 ? `Es sind ${-c} weniger.` : c === 0 ? `Kein Unterschied.` : `Es sind ${c} mehr.`)]),
     term('Der Term', `Setze alles zusammen: Schreibe den Term.`, qt(k, c), c === 0 ? `Welche Zahl steht vor n²? Es kommt nichts dazu.` : `Die Zahl vor n² ist ${k}. Dann kommt der Unterschied dazu oder weg.`),
     term(JETZT, `Die Figuren 1, 2 und 3 haben ${w2.join(', ')}. Schreibe den Term.`, qt(k2, c2), `Wie stark wächst der Zuwachs? Was bleibt bei Figur 1 übrig?`, reihe(w2, ['Figur 1', 'Figur 2', 'Figur 3']), NEU),
   ]
@@ -117,10 +115,10 @@ function termFolge(k: number, c: number, start: number): ErkKarte[] {
 function waechst(s: number): ErkKarte[] {
   const a = 2 * s + 1, b = 2 * s + 3, t = s + 3
   return [
-    zahl('Der erste Zuwachs', `Tippe im zweiten Quadrat alle neuen Punkte an.`, 'Neue Punkte:', a, `Das kleine hat ${pk(s * s)}, das grosse ${pk((s + 1) ** 2)}.`, `${(s + 1) ** 2} − ${s * s} = ${a}`, q(s, s + 1), { tippenRand: s }),
-    zahl('Der zweite Zuwachs', `Und wie viele kommen beim dritten Quadrat dazu?`, 'Neue Punkte:', b, `Ein Quadrat hat ${(s + 1) ** 2} Punkte, das nächste ${(s + 2) ** 2}.`, `${(s + 2) ** 2} − ${(s + 1) ** 2} = ${b}`, q(s + 1, s + 2)),
-    wahl('Wie wächst die Folge?', `Zuerst ${a}, dann ${b} neue Punkte.`, 'Der Zuwachs wird grösser.', ['Der Zuwachs bleibt gleich.', 'Der Zuwachs wird kleiner.', 'Der Zuwachs wechselt hin und her.'], `Vergleiche die beiden Zahlen.`, `${b} ist grösser als ${a}: Der Zuwachs wird grösser.`),
-    zahl(JETZT, `Ein Quadrat hat ${t} Punkte pro Seite. Wie viele kommen bis zum nächsten dazu?`, 'Neue Punkte:', 2 * t + 1, `Zwei Quadrate ausrechnen und abziehen.`, `${(t + 1) ** 2} − ${t * t} = ${2 * t + 1}`, null, NEU),
+    zahl('Der erste Zuwachs', `Tippe im zweiten Quadrat alle neuen Plättchen an.`, 'Neue Plättchen:', a, `Das kleine hat ${s * s} Plättchen, das grosse ${(s + 1) ** 2} Plättchen.`, `${(s + 1) ** 2} − ${s * s} = ${a}`, q(s, s + 1), { tippenRand: s }),
+    zahl('Der zweite Zuwachs', `Und wie viele kommen beim dritten Quadrat dazu?`, 'Neue Plättchen:', b, `Ein Quadrat hat ${(s + 1) ** 2} Plättchen, das nächste ${(s + 2) ** 2}.`, `${(s + 2) ** 2} − ${(s + 1) ** 2} = ${b}`, q(s + 1, s + 2)),
+    wahl('Wie wächst die Folge?', `Zuerst ${a}, dann ${b} neue Plättchen.`, 'Der Zuwachs wird grösser.', ['Der Zuwachs bleibt gleich.', 'Der Zuwachs wird kleiner.', 'Der Zuwachs wechselt hin und her.'], `Vergleiche die beiden Zahlen.`, `${b} ist grösser als ${a}: Der Zuwachs wird grösser.`),
+    zahl(JETZT, `Ein Quadrat hat ${t} Plättchen pro Seite. Wie viele kommen bis zum nächsten dazu?`, 'Neue Plättchen:', 2 * t + 1, `Zwei Quadrate ausrechnen und abziehen.`, `${(t + 1) ** 2} − ${t * t} = ${2 * t + 1}`, null, NEU),
   ]
 }
 /* Eine gleichmässig wachsende Reihe gegen die Quadratzahlen */
@@ -262,7 +260,7 @@ export function quadratKarten(a: Aufgabe): ErkKarte[] | null {
   }
   const [x0, x1, x2, x3] = zahlen
   if (!z.length && stufe !== 'b') return null
-  const ding = /(Fliesen|Kacheln|Platten|Felder)/.exec(a.frage)?.[1] ?? 'Punkte'
+  const ding = /(Fliesen|Kacheln|Platten|Felder)/.exec(a.frage)?.[1] ?? 'Plättchen'
   switch (v) {
     case 'quadrat-fliesen': return stufe === '3' ? rand(x0, ding) : zaehlen(x0, ding)
     case 'quadrat-zuwachs':
@@ -270,7 +268,7 @@ export function quadratKarten(a: Aufgabe): ErkKarte[] | null {
       return stufe === '2' ? zuwachsTerm(x1, x2, x3) : zuwachsFolge(x1, x2, x3)
     case 'quadrat-term':
       if (stufe === '1') return termWort(x0, x1)
-      if (stufe === '1z' || stufe === '3z') return einsetzen(x1, x2, x3, 'Punkte')
+      if (stufe === '1z' || stufe === '3z') return einsetzen(x1, x2, x3, 'Plättchen')
       return termFolge(x1, x2, stufe === '2' ? 1 : 3)
     case 'quadrat-wachstum':
       if (stufe === '1') return waechst(x0)

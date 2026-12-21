@@ -214,7 +214,7 @@ export const vorlagenNamen: Record<string, string> = {
   'binom-ausmult': 'Ausmultiplizieren (Auswahl, Term)',
   'binom-pruefen': 'Stimmt das? (Auswahl, Eingabe)',
   'binom-rechnen': 'Geschickt rechnen (Auswahl, Eingabe)',
-  'quadrat-fliesen': 'Punkte, Fliesen und Rand (Bild, Auswahl, Eingabe)',
+  'quadrat-fliesen': 'Plättchen, Fliesen und Rand (Bild, Auswahl, Eingabe)',
   'angabe-passt-nicht': 'Welche Angabe passt nicht? (Auswahl mit Bildern)',
   'mia-fehler': 'Mias Fehler (Eingabe)',
   'folgen-vergleichen': 'Zwei Folgen vergleichen (Eingabe)',

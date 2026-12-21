@@ -37,7 +37,7 @@ const randAnzahl = computed(() => (karte.value?.tippenRand ? 2 * karte.value.tip
 function randTippen(i: number) {
   const m = karte.value?.tippenRand
   if (!m || tippenFertig.value || jetzt.value.getippt.includes(i)) return
-  if (Math.floor(i / (m + 1)) !== m && i % (m + 1) !== m) { jetzt.value.meldung = 'Dieser Punkt war schon im kleinen Quadrat.'; return }
+  if (Math.floor(i / (m + 1)) !== m && i % (m + 1) !== m) { jetzt.value.meldung = 'Dieses Plättchen war schon im kleinen Quadrat.'; return }
   jetzt.value.meldung = ''
   jetzt.value.getippt = [...jetzt.value.getippt, i]
 }
@@ -205,7 +205,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       </div>
 
       <p v-if="karte.tippen || karte.tippenRand" class="st-meldung ae__zaehler" :class="{ 'ae__zaehler--weg': tippenFertig }" aria-live="polite">
-        {{ karte.tippenRand ? 'Neue Punkte' : 'Neue Hölzchen' }}: <strong>{{ jetzt.getippt.length }}</strong>
+        {{ karte.tippenRand ? 'Neue Plättchen' : 'Neue Hölzchen' }}: <strong>{{ jetzt.getippt.length }}</strong>
         <template v-if="jetzt.meldung"> · {{ jetzt.meldung }}</template>
       </p>
 
