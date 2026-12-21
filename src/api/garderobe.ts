@@ -63,6 +63,7 @@ export const KATALOG: Gegenstand[] = [
   basis('figur-platzhalter', 'figur', 'Platzhalter', 'Ein graues Bild, wie bei einem neuen Konto.'),
   { id: 'figur-katze', kategorie: 'figur', name: 'Katze', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Läuft auf dem Weg durch die Aufgaben.' },
   { id: 'figur-roboter', kategorie: 'figur', name: 'Roboter', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Geht auf dem Weg durch die Aufgaben.' },
+  { id: 'figur-zombie', kategorie: 'figur', name: 'Zombie', seltenheit: 'selten', quelle: 'shop', text: 'Schlurft mit ausgestreckten Armen durch die Nacht.' },
   { id: 'figur-steingolem', kategorie: 'figur', name: 'Steingolem', seltenheit: 'episch', quelle: 'shop', text: 'Schwer und stark: Er stapft Schritt für Schritt durch die Aufgaben.' },
   { id: 'figur-adler', kategorie: 'figur', name: 'Adler', seltenheit: 'legendaer', quelle: 'shop', text: 'Gleitet hoch über den Wolken und den Bergen.' },
   { id: 'figur-drache', kategorie: 'figur', name: 'Drache', seltenheit: 'legendaer', quelle: 'shop', text: 'Hebt mit leuchtenden Flügeln ab und landet sanft am Ziel.' },
