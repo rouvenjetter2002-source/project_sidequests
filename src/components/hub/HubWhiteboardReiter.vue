@@ -221,27 +221,28 @@ onBeforeUnmount(() => {
       <AppLeer v-else-if="!blatt" icon="tafel" titel="Dieses Blatt gibt es nicht mehr.">
         <AppButton text="Alle Blätter" variante="sekundaer" icon="winkel-links" @click="zurueck" />
       </AppLeer>
-      <template v-else-if="blatt">
-        <div class="blattkopf">
-          <button type="button" class="blattkopf__zurueck" title="Alle Blätter" aria-label="Alle Blätter" @click="zurueck">
-            <AppIcon name="winkel-links" :size="20" />
-          </button>
-          <input
-            v-model="name"
-            class="blattkopf__name"
-            :maxlength="BLATT_NAME_MAX"
-            aria-label="Name des Blattes"
-            @blur="nameFertig"
-            @keydown.enter="($event.target as HTMLInputElement).blur()"
-          />
-          <span class="stand" :class="`stand--${stand}`" role="status">
-            <AppIcon :name="stand === 'fehler' ? 'warnung' : stand === 'gespeichert' ? 'haken' : 'uhr'" :size="14" />
-            {{ STAND_TEXT[stand] }}
-          </span>
-          <button v-if="stand === 'fehler'" type="button" class="stand__nochmal" @click="speichernJetzt">Nochmals</button>
-        </div>
-        <HubWhiteboard v-model:teile="teile" v-model:hintergrund="hintergrund" />
-      </template>
+      <HubWhiteboard v-else v-model:teile="teile" v-model:hintergrund="hintergrund" :klassenname="klasse.name">
+        <template #kopf>
+          <div class="blattkopf">
+            <button type="button" class="blattkopf__zurueck" title="Alle Blätter" aria-label="Alle Blätter" @click="zurueck">
+              <AppIcon name="winkel-links" :size="20" /><span>Blätter</span>
+            </button>
+            <input
+              v-model="name"
+              class="blattkopf__name"
+              :maxlength="BLATT_NAME_MAX"
+              aria-label="Name des Blattes"
+              @blur="nameFertig"
+              @keydown.enter="($event.target as HTMLInputElement).blur()"
+            />
+            <span class="stand" :class="`stand--${stand}`" role="status">
+              <AppIcon :name="stand === 'fehler' ? 'warnung' : stand === 'gespeichert' ? 'haken' : 'uhr'" :size="14" />
+              {{ STAND_TEXT[stand] }}
+            </span>
+            <button v-if="stand === 'fehler'" type="button" class="stand__nochmal" @click="speichernJetzt">Nochmals</button>
+          </div>
+        </template>
+      </HubWhiteboard>
     </template>
 
     <!-- Liste der Blätter -->
@@ -469,23 +470,27 @@ onBeforeUnmount(() => {
   color: var(--farbe-fehler);
 }
 
-/* Kopf im offenen Blatt (in der Werkzeugleiste) */
+/* Blattwechsel, Titel und Speicherstand */
 .blattkopf {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: var(--abstand-2);
   min-width: 0;
 }
 
 .blattkopf__zurueck {
-  display: grid;
-  place-items: center;
-  width: var(--tafel-knopf);
+  display: flex;
+  align-items: center;
+  gap: var(--abstand-1);
+  font: inherit;
+  font-weight: var(--gewicht-halbfett);
+  color: var(--farbe-text-leise);
+  padding: 0 var(--abstand-2) 0 0;
   height: var(--tafel-knopf);
   border: 0;
   border-radius: var(--radius);
   background: none;
-  color: inherit;
   cursor: pointer;
 }
 
@@ -495,6 +500,8 @@ onBeforeUnmount(() => {
 
 .blattkopf__name {
   flex: 1;
+  font-size: var(--text-tafel-kopf);
+  text-overflow: ellipsis;
   min-width: 0;
   min-height: var(--tafel-knopf);
   padding: 0 var(--abstand-2);
@@ -502,7 +509,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius);
   background: none;
   color: inherit;
-  font: inherit;
+  font-family: inherit;
   font-weight: var(--gewicht-halbfett);
 }
 
@@ -534,5 +541,14 @@ onBeforeUnmount(() => {
   font-weight: var(--gewicht-halbfett);
   text-decoration: underline;
   cursor: pointer;
+}
+@media (max-width: 760px) {
+  .blattkopf__zurueck span { display: none; }
+  .blattkopf__name { font-size: var(--text-normal); padding: 0; }
+  .blattkopf { gap: var(--abstand-1); }
+}
+@media (max-width: 600px) {
+  .blattkopf { flex-basis: 100%; flex-wrap: wrap; }
+  .blattkopf__name { flex-basis: 40%; }
 }
 </style>

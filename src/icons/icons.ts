@@ -77,6 +77,8 @@ export const icons = {
   papierkorb: [p('M3 6h18'), p('M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6'), p('M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2')],
   'winkel-links': [p('m15 18-6-6 6-6')],
   'winkel-rechts': [p('m9 18 6-6-6-6')],
+  minus: [p('M5 12h14')],
+  raster: [{ tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } }, p('M3 9h18M3 15h18M9 3v18M15 3v18')],
   plus: [p('M5 12h14'), p('M12 5v14')],
   drucker: [
     p('M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2'),

@@ -139,6 +139,9 @@
   --raster-luecke: 4px;
   --raster-gruppen-abstand: 18px;
   /* Whiteboard */
+  --tafel-breite: 1344px;
+  --tafel-bedienung-schatten: 0 3px 12px rgba(20, 34, 56, .1);
+  --tafel-leiste: #142238;
   --tafel-flaeche: #ffffff;
   --tafel-rand: rgba(148, 178, 220, 0.18);
   --tafel-linie: #dfe6ef;
@@ -160,7 +163,7 @@
   --tafel-lineal-rand: #8fa3bb;
   --tafel-lineal-strich: #3b4a5e;
   --tafel-lineal-schatten: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.25));
-  --tafel-leiste-schatten: 0 10px 34px rgba(0, 0, 0, 0.45);
+  --tafel-leiste-schatten: 0 7px 22px rgba(17, 33, 59, .29);
   --tafel-radierer: rgba(15, 23, 42, 0.18);
   --tafel-knopf: 2.5rem;
   --tafel-farbpunkt: 1.25rem;
