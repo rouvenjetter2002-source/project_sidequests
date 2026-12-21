@@ -1,7 +1,6 @@
 <script setup lang="ts">
-/* Reiter «Whiteboard»: Liste der Blätter einer Klasse und das offene Blatt (?blatt=…). Speichert von selbst. */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+/* Reiter «Whiteboard»: Liste der Blätter einer Klasse und das offene Blatt. Speichert von selbst. */
+import { nextTick, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppLeer from '../ui/AppLeer.vue'
@@ -24,12 +23,8 @@ import {
   type TafelTeil,
 } from '../../api'
 
-const props = defineProps<{ klasse: HubKlasse }>()
-const route = useRoute()
-const router = useRouter()
-
-const wurzel = ref<HTMLElement | null>(null)
-const blattId = computed(() => (typeof route.query.blatt === 'string' ? route.query.blatt : ''))
+const props = defineProps<{ klasse: HubKlasse; startblatt?: string }>()
+const blattId = ref(props.startblatt ?? '')
 
 /* ---------- Liste ---------- */
 const blaetter = ref<TafelBlattKurz[]>([])
@@ -51,7 +46,7 @@ async function listeLaden() {
 }
 
 function oeffnen(id: string) {
-  router.push({ query: { ...route.query, blatt: id } })
+  blattId.value = id
 }
 
 async function neuesBlatt() {
@@ -157,7 +152,6 @@ function nameFertig() {
 watch(
   blattId,
   async (id, altId) => {
-    if (altId) await speichernJetzt()
     blatt.value = null
     if (!id) {
       if (!blaetter.value.length || altId) await listeLaden()
@@ -183,11 +177,6 @@ watch(
     } finally {
       blattLaedt.value = false
     }
-    if (blatt.value) {
-      // Die Zeichenfläche ganz zeigen: Werkzeugleiste oben am Fenster
-      await nextTick()
-      wurzel.value?.scrollIntoView({ block: 'start' })
-    }
   },
   { immediate: true },
 )
@@ -199,10 +188,12 @@ const STAND_TEXT: Record<Stand, string> = {
   fehler: 'Nicht gespeichert',
 }
 
-function zurueck() {
-  const { blatt: _weg, ...rest } = route.query
-  router.push({ query: rest })
+async function zurueck() {
+  await speichernJetzt()
+  if (stand.value !== 'fehler') blattId.value = ''
 }
+
+onDeactivated(() => void speichernJetzt())
 
 function vorVerlassen(e: BeforeUnloadEvent) {
   if (stand.value === 'gespeichert') return
@@ -217,7 +208,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="wurzel" class="tafelreiter">
+  <div class="tafelreiter">
     <p v-if="fehler" class="meldung" role="alert">
       <AppIcon name="warnung" :size="18" />
       {{ fehler }}
@@ -226,7 +217,8 @@ onBeforeUnmount(() => {
     <!-- Ein Blatt ist offen -->
     <template v-if="blattId">
       <p v-if="blattLaedt" class="leise">Blatt wird geladen …</p>
-      <AppLeer v-else-if="!blatt && !fehler" icon="tafel" titel="Dieses Blatt gibt es nicht mehr.">
+      <AppButton v-else-if="fehler" text="Alle Blätter" variante="sekundaer" icon="winkel-links" @click="zurueck" />
+      <AppLeer v-else-if="!blatt" icon="tafel" titel="Dieses Blatt gibt es nicht mehr.">
         <AppButton text="Alle Blätter" variante="sekundaer" icon="winkel-links" @click="zurueck" />
       </AppLeer>
       <template v-else-if="blatt">
@@ -255,7 +247,7 @@ onBeforeUnmount(() => {
     <!-- Liste der Blätter -->
     <template v-else>
       <div class="kopf">
-        <p class="kopf__text">Zeichne am Beamer, zum Beispiel um Fehler zu besprechen. Nur du siehst die Blätter, die Kinder nicht.</p>
+        <p class="kopf__text">Nur du siehst diese Blätter. Im Vollbild kannst du sie am Beamer zeigen.</p>
         <AppButton text="Neues Blatt" icon="plus" :gesperrt="legtAn" @click="neuesBlatt" />
       </div>
 
@@ -264,7 +256,7 @@ onBeforeUnmount(() => {
         v-else-if="!blaetter.length && !fehler"
         icon="tafel"
         titel="Noch keine Blätter"
-        text="Lege ein Blatt an und zeichne mit Stift, Text und Radierer. Alles wird von selbst gespeichert."
+        text="Wähle «Neues Blatt», um zu zeichnen. Deine Änderungen werden automatisch gespeichert."
       />
       <ul v-else class="liste">
         <li v-for="b in blaetter" :key="b.id" class="blatt">
@@ -296,8 +288,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: var(--abstand-4);
-  /* Beim Öffnen eines Blattes nicht unter dem Seitenkopf verschwinden */
-  scroll-margin-top: calc(var(--hoehe-kopf) + var(--abstand-3));
+  min-width: 0;
 }
 
 .meldung {
@@ -330,7 +321,7 @@ onBeforeUnmount(() => {
 
 .liste {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: var(--abstand-3);
   margin: 0;
   padding: 0;
@@ -503,7 +494,7 @@ onBeforeUnmount(() => {
 }
 
 .blattkopf__name {
-  width: 12rem;
+  flex: 1;
   min-width: 0;
   min-height: var(--tafel-knopf);
   padding: 0 var(--abstand-2);

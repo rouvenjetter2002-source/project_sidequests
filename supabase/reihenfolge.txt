@@ -68,3 +68,4 @@
 20270118_rangliste_flamme_coins.sql
 20270119_hub_stationen.sql
 20270120_kind_modus.sql
+20270121_klassengruppen.sql

@@ -476,7 +476,8 @@ const textFeldStil = computed(() => {
 
 /* ---------- Tastatur ---------- */
 function taste(e: KeyboardEvent) {
-  if (textEingabe.value) return
+  if (textEingabe.value || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+  if (!wurzel.value?.getClientRects().length) return
   const mod = e.ctrlKey || e.metaKey
   if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
     e.preventDefault()
@@ -484,7 +485,9 @@ function taste(e: KeyboardEvent) {
   } else if (mod && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
     e.preventDefault()
     vor()
-  } else if (e.key === 'Escape') {
+  } else if (e.key === 'Escape' && (farbenOffen.value || loeschenFragen.value)) {
+    e.preventDefault()
+    loeschenFragen.value = false
     farbenOffen.value = false
   }
 }
@@ -866,7 +869,7 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   display: flex;
   flex-direction: column;
   gap: var(--abstand-3);
-  min-height: 0;
+  flex: 1;
 }
 
 .whiteboard--vollbild {
@@ -1099,7 +1102,8 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
 
 .buehne {
   display: grid;
-  place-items: center;
+  flex: 1;
+  min-height: var(--werkzeuge-buehne);
 }
 
 .whiteboard--vollbild .buehne {
@@ -1107,11 +1111,9 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
   inset: 0;
 }
 
-/* Ohne Vollbild: ein Rahmen im Format 16:9, ganz sichtbar unter der Werkzeugleiste */
+/* Die Zeichenfläche nutzt den Platz unter der Werkzeugleiste. */
 .blatt {
   position: relative;
-  width: min(100%, calc((100dvh - var(--tafel-platz-oben)) * 16 / 9));
-  aspect-ratio: 16 / 9;
   border-radius: var(--radius-gross);
   border: var(--linie-duenn) solid var(--tafel-rand);
   overflow: hidden;
@@ -1124,9 +1126,6 @@ const tinte = computed(() => teile.value.filter((t) => !(t.art === 'strich' && t
 
 /* Im Vollbild füllt die Tafel den ganzen Bildschirm */
 .whiteboard--vollbild .blatt {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
   border: 0;
   border-radius: 0;
   box-shadow: none;

@@ -12,6 +12,12 @@ export interface IconTeil {
 const p = (d: string): IconTeil => ({ tag: 'path', attrs: { d } })
 
 export const icons = {
+  merken: [p('M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z')],
+  zufall: [
+    { tag: 'rect', attrs: { x:'3', y:'3', width:'18', height:'18', rx:'4' } },
+    p('M8 8h.01 M16 8h.01 M12 12h.01 M8 16h.01 M16 16h.01'),
+  ],
+  mischen: [p('M3 6h2c7 0 7 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 4-3M15 8q2-2 4-2h2m-3-3 3 3-3 3')],
   bild: [
     { tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } },
     { tag: 'circle', attrs: { cx: '9', cy: '9', r: '2' } },
@@ -146,6 +152,7 @@ export const icons = {
   wiederholen: [p('m15 14 5-5-5-5'), p('M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13')],
   vollbild: [p('M8 3H5a2 2 0 0 0-2 2v3'), p('M21 8V5a2 2 0 0 0-2-2h-3'), p('M3 16v3a2 2 0 0 0 2 2h3'), p('M16 21h3a2 2 0 0 0 2-2v-3')],
   'vollbild-aus': [p('M8 3v3a2 2 0 0 1-2 2H3'), p('M21 8h-3a2 2 0 0 1-2-2V3'), p('M3 16h3a2 2 0 0 1 2 2v3'), p('M16 21v-3a2 2 0 0 1 2-2h3')],
+  glocke: [p('M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9'), p('M10 21a2 2 0 0 0 4 0')],
   tafel: [p('M2 3h20'), p('M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3'), p('m7 21 5-5 5 5')],
 } satisfies Record<string, IconTeil[]>
 

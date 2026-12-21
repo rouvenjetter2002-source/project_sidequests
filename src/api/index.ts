@@ -341,3 +341,5 @@ export { anwesenheit, hubPraesenzLaden, zeitraumGrenzen, hubZeitraumLaden, proSc
 export * from './hubSperre'
 export * from './whiteboard'
 export * from './abo'
+
+export { gruppenNamen, plaeneLaden, planSpeichern, planLoeschen, anzahlGruppen, neuEinteilen, gruppenAnpassen, gruppeWechseln, type Gruppenplan } from './hubGruppen'

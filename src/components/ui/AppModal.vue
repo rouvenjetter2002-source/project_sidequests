@@ -5,6 +5,8 @@ import AppIcon from '../../icons/AppIcon.vue'
 withDefaults(
   defineProps<{
     titel: string
+    /** Innerhalb eines nativen Dialogs muss das Fenster dort bleiben. */
+    eingebettet?: boolean
     /** Beschriftung des Schliessen-Knopfs (für Vorleseprogramme) */
     schliessenLabel?: string
     breite?: 'normal' | 'breit'
@@ -32,6 +34,7 @@ function schliessen() {
 /** Esc schliesst, Tab bleibt im Fenster */
 function taste(event: KeyboardEvent) {
   if (event.key === 'Escape') {
+    event.preventDefault()
     event.stopPropagation()
     schliessen()
     return
@@ -78,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport to="body" :disabled="eingebettet">
     <div v-if="offen" class="hintergrund" @mousedown.self="schliessen">
       <div
         ref="fenster"
