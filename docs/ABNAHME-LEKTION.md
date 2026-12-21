@@ -13,7 +13,7 @@ Der **Inhalt** ist bei jeder Lektion eigen (so viele Schritte und Stationen, wie
 ## 2. Zu jedem Lernziel gehört alles
 Fehlt etwas, erscheint das Lernziel beim Kind nur halb. `src/api/lektionKomplett.test.ts` prüft das; die Lektion kommt dort in `FERTIG`.
 - [ ] Schritt mit Stationen
-- [ ] Fragen in der Lernkontrolle (leicht 3, mittel und schwer 8 Aufgaben) und eine Zeile in der Auswertung (`ICH_KANN`)
+- [ ] Fragen in der Lernkontrolle (leicht 3, mittel und schwer 8 Aufgaben), jede mit **drei** Hinweisen, und eine Zeile in der Auswertung (`ICH_KANN`)
 - [ ] Übungsaufgaben: leicht, mittel, schwer, je mindestens 12, auch mit Eingabe
 - [ ] Erklärung zu **jeder** Übungsaufgabe
 - [ ] Plakat (`Lernplakat.vue`, `plakatZiele.ts`)
