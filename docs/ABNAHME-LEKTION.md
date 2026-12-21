@@ -10,6 +10,8 @@ Der **Inhalt** ist bei jeder Lektion eigen (so viele Schritte und Stationen, wie
 - [ ] Der Einstieg jeder Station gehört zur Aufgabe, die danach kommt (keine fremde Reihe zeigen).
 - [ ] Ein Wort pro Sache in der ganzen Lektion (immer «Plättchen», nicht einmal «Punkte»).
 
+- [ ] **Abwechslung:** Nicht nur Lückentext und Auswahl. In jedem Schritt handelt das Kind selbst (legen, bauen, schieben, bezahlen, Fehler antippen), und keine zwei Stationen hintereinander werden gleich bedient. Vorbild: Schritt 1 von «Terme im Alltag».
+
 ## 2. Zu jedem Lernziel gehört alles
 Fehlt etwas, erscheint das Lernziel beim Kind nur halb. `src/api/lektionKomplett.test.ts` prüft das; die Lektion kommt dort in `FERTIG`.
 - [ ] Schritt mit Stationen, auf «schwer» mit Aufgaben, bei denen das Kind einen eigenen Satz schreibt; Zusammenfassung mit zwei Sätzen

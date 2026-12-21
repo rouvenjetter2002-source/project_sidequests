@@ -31,6 +31,9 @@ export interface Station {
   regel?: Regel
   kasse?: Kasse
   maschine?: Maschine
+  bezahlen?: Bezahlen
+  doppelt?: Doppelt
+  zettelFehler?: ZettelFehler
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
@@ -232,6 +235,13 @@ export interface Kasse { ware: StandWare; kunde: string; anzahl: number; rede: s
 /** Station «Die Preismaschine»: aus Kärtchen einen Term bauen und Zahlen durchlaufen lassen */
 export interface MaschinenBau { text: string; preis: number; karten: string[]; /** Zahlen, die durch die Maschine laufen */ proben: number[]; hinweise: string[]; danach: string }
 export interface Maschine { ware: StandWare; rede: string; auftrag: string; bildText: string; bau: MaschinenBau; vorhersage: StandFrage & { n: number }; raetsel: MaschinenBau; lob: string }
+interface StandSchritt { text: string; tipp: string; hinweise: string[]; danach: string }
+/** Station «Genau bezahlen»: Noten und Münzen hinlegen. «wenige» = mit so wenigen Stücken wie möglich, «note» = damit wurde bezahlt, gesucht ist das Rückgeld */
+export interface Bezahlen { ware: StandWare; geld: number[]; rede: string; auftrag: string; bildText: string; kaeufe: (StandSchritt & { anzahl: number; soll: number; wenige?: boolean; note?: number })[]; lob: string }
+/** Station «Doppelt so viele»: schätzen, wo der Preisbalken endet (faktor ⋅ so viele), Preis ausrechnen, den proportionalen Stand finden */
+export interface Doppelt { ware: StandWare; a: number; rede: string; auftrag: string; bildText: string; schaetzen: (StandSchritt & { faktor: number })[]; frage: StandFrage; staende?: StandSchritt & { preise: [number, number][]; mengen: [number, number]; richtig: number }; lob: string }
+/** Station «Fehler auf dem Zettel»: falsche Zeile antippen, verbessern, Grund finden (schwer: eigener Satz) */
+export interface ZettelFehler { ware: StandWare; zeilen: { anzahl: number; preis: number }[]; falsch: number; rede: string; auftrag: string; bildText: string; finden: StandSchritt; frage: StandFrage; grund: StandSchritt & { antworten: string[]; richtig: number }; frei?: { aufgabe: string; muster: string; vergleich: string }; lob: string }
 export interface Schritt {
   id: string
   lernziel: string
