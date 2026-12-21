@@ -153,7 +153,7 @@ function pruefen() {
       /* Der letzte Teil geht gleich weiter (die Seite hat ihren eigenen «Weiter»-Knopf), sonst wartet der Teil auf das Kind */
       if (nr.value >= props.teile.teile.length - 1) setTimeout(weiterZumNaechsten, 250)
       else wartetAufWeiter.value = true
-    } else setTimeout(weiterZumNaechsten, 1500)
+    } else setTimeout(weiterZumNaechsten, 300)
     return
   }
   tipp.value = fehlerText()
