@@ -234,7 +234,7 @@ watch(
       </section>
     </template>
 
-    <AppModal v-model:offen="detailOffen" :titel="detail?.art === 'umfrage' ? 'Ergebnis der Umfrage' : 'Wer hat noch nicht bestätigt?'">
+    <AppModal eingebettet v-model:offen="detailOffen" :titel="detail?.art === 'umfrage' ? 'Ergebnis der Umfrage' : 'Wer hat noch nicht bestätigt?'">
       <template v-if="detail?.art === 'umfrage'">
         <ul class="ergebnis">
           <li v-for="(o, i) in ergebnis" :key="i">
@@ -252,7 +252,7 @@ watch(
       </template>
     </AppModal>
 
-    <AppModal v-model:offen="loeschOffen" titel="Beitrag löschen?">
+    <AppModal eingebettet v-model:offen="loeschOffen" titel="Beitrag löschen?">
       <p>«{{ loeschBeitrag?.text.slice(0, 80) }}» wird gelöscht, auch die Antworten dazu.</p>
       <div class="knoepfe">
         <AppButton text="Abbrechen" variante="sekundaer" @click="loeschOffen = false" />
@@ -263,7 +263,7 @@ watch(
 </template>
 
 <style scoped>
-.aktuelles { display: grid; gap: var(--abstand-4); max-width: var(--breite-aktuelles); }
+.aktuelles { display: grid; gap: var(--abstand-4); min-width: 0; }
 
 .zeile {
   display: flex;

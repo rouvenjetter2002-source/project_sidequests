@@ -9,12 +9,10 @@ import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
 import HubFortschrittReiter from '../components/hub/HubFortschrittReiter.vue'
-import HubAktuellesReiter from '../components/hub/HubAktuellesReiter.vue'
 import HubEinstellungenReiter from '../components/hub/HubEinstellungenReiter.vue'
 import HubRangliste from '../components/hub/HubRangliste.vue'
 import HubAufgabenReiter from '../components/hub/HubAufgabenReiter.vue'
 import HubAktivitaetReiter from '../components/hub/HubAktivitaetReiter.vue'
-import HubWhiteboardReiter from '../components/hub/HubWhiteboardReiter.vue'
 import { hubKlasseLaden, type HubKlasse } from '../api'
 
 const route = useRoute()
@@ -53,7 +51,7 @@ const reiter = computed<Reiter[]>(() => {
     { id: 'einstellungen', label: 'Einstellungen', to: `${basis}/einstellungen` },
   ]
 })
-const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
+const aktiverReiter = computed(() => reiter.value.find(r => r.id === route.meta.reiter)?.id ?? 'schueler')
 </script>
 
 <template>
@@ -96,8 +94,6 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
       <HubFortschrittReiter v-else-if="aktiverReiter === 'fortschritt'" :klasse="klasse" />
       <HubAufgabenReiter v-else-if="aktiverReiter === 'aufgaben'" :klasse="klasse" />
       <HubAktivitaetReiter v-else-if="aktiverReiter === 'aktivitaet'" :klasse="klasse" />
-      <HubWhiteboardReiter v-else-if="aktiverReiter === 'whiteboard'" :klasse="klasse" />
-      <HubAktuellesReiter v-else-if="aktiverReiter === 'aktuelles'" :klasse="klasse" />
       <HubEinstellungenReiter v-else-if="aktiverReiter === 'einstellungen'" :klasse="klasse" />
       <HubRangliste v-else :klasse="klasse" />
     </template>

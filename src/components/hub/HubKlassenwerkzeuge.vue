@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { anzahlGruppen, gruppenAnpassen, gruppenNamen, gruppeWechseln, neuEinteilen, plaeneLaden, planLoeschen, planSpeichern, type Gruppenplan, type HubKlasse } from '../../api'
 import AppIcon from '../../icons/AppIcon.vue'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import HubZufall from './HubZufall.vue'
+import HubWhiteboardReiter from './HubWhiteboardReiter.vue'
+import HubAktuellesReiter from './HubAktuellesReiter.vue'
 
 const symbole = ['raute', 'stern', 'abzeichen', 'gluehbirne', 'buch', 'zufall'] as const
 const props = defineProps<{ klasse: HubKlasse }>()
@@ -13,14 +15,35 @@ const route = useRoute()
 const router = useRouter()
 const dialog = ref<HTMLDialogElement>()
 
-function bereichOeffnen(ziel: 'whiteboard' | 'aktuelles') {
-  dialog.value?.close()
-  // Ein bereits geöffnetes Blatt oder ein laufender Entwurf bleibt erhalten.
-  if (route.meta.reiter !== ziel) void router.push(`/lehrperson/klasse/${props.klasse.id}/${ziel}`)
+const werkzeuge = [
+  { id: 'gruppen', name: 'Gruppen bilden', icon: 'gruppe' },
+  { id: 'zufall', name: 'Zufallsauswahl', icon: 'zufall' },
+  { id: 'whiteboard', name: 'Whiteboard', icon: 'tafel' },
+  { id: 'aktuelles', name: 'Aktuelles', icon: 'glocke' },
+] as const
+type Werkzeug = typeof werkzeuge[number]['id']
+const werkzeug = ref<Werkzeug>('gruppen')
+const mitKlassenliste = computed(() => werkzeug.value === 'gruppen' || werkzeug.value === 'zufall')
+const beamer = ref(false)
+
+// Alte Lesezeichen öffnen dasselbe Fenster wie der Knopf in der Klasse.
+const startblatt = route.meta.reiter === 'whiteboard' && typeof route.query.blatt === 'string' ? route.query.blatt : ''
+onMounted(() => {
+  const ziel = route.meta.reiter
+  if (ziel === 'whiteboard' || ziel === 'aktuelles') {
+    werkzeug.value = ziel
+    void oeffnen()
+    void router.replace(`/lehrperson/klasse/${props.klasse.id}`)
+  }
+})
+
+function waehlen(id: Werkzeug) {
+  if (arbeitet.value || id === werkzeug.value) return
+  wechsel('')
+  werkzeug.value = id
+  dialog.value?.scrollTo(0, 0)
 }
 
-const beamer = ref(false)
-const zufall = ref(false)
 const panel = ref<'anwesenheit' | 'speichern' | 'laden' | ''>('')
 const personen = ref<{ id: string; name: string }[]>([])
 const namen = computed(() => new Map(personen.value.map(p => [p.id, p.name])))
@@ -82,11 +105,11 @@ function anwesenheit() {
   aktiv.value = ''
 }
 async function oeffnen() {
-  if (laedt.value) return
   wechsel('')
   beamer.value = false
   dialog.value?.showModal()
   dialog.value?.scrollTo(0, 0)
+  if (laedt.value) return
   laedt.value = true
   try {
     const neu = await gruppenNamen(props.klasse.id)
@@ -172,32 +195,34 @@ function loeschen(id: string) {
       <header class="zeile">
         <div class="titel">
           <p>{{ klasse.name }}</p>
-          <h2>{{ beamer ? (zufall ? 'Zufallsauswahl' : 'Gruppeneinteilung') : 'Klassenwerkzeuge' }}</h2>
+          <h2>{{ beamer ? (werkzeug === 'zufall' ? 'Zufallsauswahl' : 'Gruppeneinteilung') : 'Klassenwerkzeuge' }}</h2>
         </div>
         <div class="zeile">
-          <AppButton v-if="!beamer && !laedt && personen.length" :text="`${dabei.length} von ${personen.length} anwesend`" icon="personen"
+          <AppButton v-if="mitKlassenliste && !beamer && !laedt && personen.length" :text="`${dabei.length} von ${personen.length} anwesend`" icon="personen"
             variante="sekundaer" :gesperrt="arbeitet" :aria-expanded="panel === 'anwesenheit'" @click="wechsel('anwesenheit')" />
-          <AppButton v-if="!laedt && dabei.length" :icon="beamer ? 'vollbild-aus' : 'vollbild'" :text="beamer ? 'Beameransicht beenden' : 'Beameransicht'"
+          <AppButton v-if="mitKlassenliste && !laedt && dabei.length" :icon="beamer ? 'vollbild-aus' : 'vollbild'" :text="beamer ? 'Beameransicht beenden' : 'Beameransicht'"
             variante="sekundaer" :gesperrt="arbeitet" @click="wechsel(''); beamer = !beamer" />
           <AppButton v-if="!beamer" class="schliessen" text="Schliessen" icon="schliessen" nur-icon variante="sekundaer" :gesperrt="arbeitet" @click="dialog?.close()" />
         </div>
       </header>
       <div v-if="!beamer" class="zeile navigation">
         <div class="tabs" role="group" aria-label="Werkzeug wählen">
-          <button v-for="tab in [false,true]" :key="String(tab)" :aria-pressed="zufall === tab" :disabled="arbeitet" @click="wechsel(''); zufall = tab">
-            <AppIcon :name="tab ? 'zufall' : 'gruppe'" />{{ tab ? 'Zufallsauswahl' : 'Gruppen bilden' }}
+          <button v-for="tab in werkzeuge" :key="tab.id" type="button" :aria-pressed="werkzeug === tab.id" :disabled="arbeitet" @click="waehlen(tab.id)">
+            <AppIcon :name="tab.icon" />{{ tab.name }}
           </button>
-          <button :disabled="arbeitet" @click="bereichOeffnen('whiteboard')"><AppIcon name="tafel" />Whiteboard</button>
-          <button :disabled="arbeitet" @click="bereichOeffnen('aktuelles')"><AppIcon name="glocke" />Aktuelles</button>
         </div>
-        <div v-if="!zufall && !laedt && personen.length" class="zeile">
+        <div v-if="werkzeug === 'gruppen' && !laedt && personen.length" class="zeile">
           <AppButton text="Gespeicherte Gruppen" icon="verlauf" variante="sekundaer" groesse="klein" :gesperrt="arbeitet" @click="laden" />
           <AppButton text="Speichern" icon="merken" variante="sekundaer" groesse="klein" :gesperrt="arbeitet || !dabei.length" @click="wechsel('speichern')" />
         </div>
       </div>
-      <p v-if="laedt" role="status">Klassenliste wird geladen …</p>
-      <p v-else-if="!personen.length && !fehler">Füge zuerst Schüler zur Klasse hinzu.</p>
-      <div v-if="personen.length" v-show="!laedt" class="werkzeug-inhalt">
+      <KeepAlive>
+        <HubWhiteboardReiter v-if="werkzeug === 'whiteboard'" :klasse="klasse" :startblatt="startblatt" />
+        <HubAktuellesReiter v-else-if="werkzeug === 'aktuelles'" :klasse="klasse" />
+      </KeepAlive>
+      <p v-if="mitKlassenliste && laedt" role="status">Klassenliste wird geladen …</p>
+      <p v-else-if="mitKlassenliste && !personen.length && !fehler">Füge zuerst Schüler zur Klasse hinzu.</p>
+      <div v-if="personen.length" v-show="mitKlassenliste && !laedt" class="werkzeug-inhalt">
         <section v-if="panel === 'anwesenheit'" class="box">
           <div class="zeile">
             <h3>Wer ist heute dabei?</h3>
@@ -233,7 +258,7 @@ function loeschen(id: string) {
           </div>
         </section>
         <p v-if="!dabei.length">Niemand anwesend. Wähle oben die anwesenden Schüler aus.</p>
-        <div v-show="!zufall && dabei.length" class="gruppen">
+        <div v-show="werkzeug === 'gruppen' && dabei.length" class="gruppen">
           <div v-if="!beamer" class="zeile einstellungen" :inert="arbeitet">
             <select aria-label="Einteilung nach" :value="modus" @change="modusWechseln">
               <option value="groesse">Gruppengrösse</option>
@@ -271,9 +296,9 @@ function loeschen(id: string) {
             <template v-else>Ziehe einen Namen in eine andere Gruppe oder tippe ihn an.</template>
           </p>
         </div>
-        <HubZufall v-show="zufall && dabei.length" :gruppen="gruppen" :namen="namen" :beamer="beamer" />
+        <HubZufall v-show="werkzeug === 'zufall' && dabei.length" :gruppen="gruppen" :namen="namen" :beamer="beamer" />
       </div>
-      <p v-if="fehler" role="alert">{{ fehler }}</p>
+      <p v-if="mitKlassenliste && fehler" role="alert">{{ fehler }}</p>
     </div>
   </dialog>
 </template>
@@ -282,7 +307,8 @@ function loeschen(id: string) {
 .werkzeuge {
   width: min(var(--werkzeuge-breite), 96vw);
   max-width: none;
-  max-height: 94dvh;
+  --fensterhoehe: 94dvh;
+  max-height: var(--fensterhoehe);
   padding: 0;
   color: var(--farbe-text);
   background: var(--hub-hintergrund);
@@ -295,6 +321,10 @@ function loeschen(id: string) {
 .werkzeug-inhalt { display: contents; }
 .rahmen, .gruppen { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--abstand-5); }
 .rahmen { padding: var(--abstand-6); overflow-wrap: anywhere; }
+.rahmen:has(:deep(.whiteboard)) {
+  height: calc(var(--fensterhoehe) - 2 * var(--linie-duenn));
+  grid-template-rows: auto auto 1fr;
+}
 .zeile { display: flex; align-items: center; gap: var(--abstand-3); flex-wrap: wrap; }
 .zeile > :not(button) { min-width: 0; }
 header, .navigation { justify-content: space-between; }
@@ -420,7 +450,7 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
   .tabs svg { display: none; }
 }
 @media (max-width: 480px) {
-  .werkzeuge { width: 100%; max-height: 100dvh; border-radius: 0; }
+  .werkzeuge { width: 100%; --fensterhoehe: 100dvh; border-radius: 0; }
   header .zeile { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
   header .zeile > :first-child { grid-column: 1 / -1; }
   .navigation > .zeile > * { flex: auto; }
@@ -428,12 +458,13 @@ li + li { border-top: var(--linie-duenn) solid var(--farbe-linie); }
   .einstellungen > :last-child { grid-column: 2; grid-row: 1; padding-inline: var(--abstand-2); font-size: var(--text-klein); }
   .groessen, .einstellungen select + select { grid-column: 1 / -1; }
   .groessen button { flex: 1; }
-  header .zeile .schliessen { position: absolute; top: var(--abstand-3); right: var(--abstand-3); }
   header .titel { max-width: calc(100% - var(--hoehe-bedienelement)); }
   .titel h2 { font-size: var(--text-titel); }
   header .zeile > :first-child:not(:only-child) { grid-column: auto; }
   header .zeile > :not(.schliessen) { font-size: var(--text-klein); padding: var(--abstand-1); }
   header .zeile > :not(.schliessen) :deep(svg) { display: none; }
+  header .zeile:has(.schliessen:only-child) { display: contents; }
+  header .zeile .schliessen { position: absolute; top: var(--abstand-3); right: var(--abstand-3); }
   .navigation .zeile > * { padding-inline: var(--abstand-2); }
   .einstellungen select { font-size: var(--text-klein); padding-left: var(--abstand-2); }
 }
