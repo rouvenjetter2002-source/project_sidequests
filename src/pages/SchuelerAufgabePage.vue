@@ -5,7 +5,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { konfetti } from '../composables/konfetti'
@@ -31,6 +31,7 @@ import ZahlenReihe from '../components/schueler/ZahlenReihe.vue'
 import TabelleFinden from '../components/schueler/TabelleFinden.vue'
 import TabelleEingabe from '../components/schueler/TabelleEingabe.vue'
 import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
+import GrundSpiel from '../components/schueler/GrundSpiel.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
 import { hoelzchenPlaetze } from '../api/hoelzchen'
 import FortschrittsLeiste from '../components/schueler/FortschrittsLeiste.vue'
@@ -261,7 +262,10 @@ watch(versuchRueck, async (t) => {
   const el = document.querySelector<HTMLElement>('.versuch')
   el?.scrollIntoView({ block: 'nearest', behavior: bewegungAus() ? 'auto' : 'smooth' })
 })
-const versuchFast = computed(() => !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || !!aufgabe.value?.tabelle || !!aufgabe.value?.tabelleFehler || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
+const versuchFast = computed(() => !!aufgabe.value?.spiel || !!aufgabe.value?.faerben || !!aufgabe.value?.zahl || !!aufgabe.value?.strahl || !!aufgabe.value?.ordnen || !!aufgabe.value?.legen || !!aufgabe.value?.tabelle || !!aufgabe.value?.tabelleFehler || [feldZ.value, feldN.value, ...feld4.value].some((f) => f === 'richtig' || f === 'fast'))
+/** Spiel-Aufgabe (Zahlenmauer, Karten, Punktefeld, Mal-Gitter): eine Eingabe pro Feld und ihre Markierung nach dem Prüfen */
+const spielEin = ref<string[]>([])
+const spielMarken = ref<SpielMarke[]>([])
 /** Zahlenstrahl-Aufgabe: der angetippte Strich (0 bis n) */
 const strahlWahl = ref<number | null>(null)
 /** Ordnen-Aufgabe: Nummern der gelegten Karten (in der Reihenfolge der Plätze) und welche Plätze nach dem Prüfen stimmen */
@@ -342,6 +346,33 @@ function pruefenLegen(quelle: HTMLElement | null) {
   gelegtFalsch.value = undefined
   antworten(1, quelle)
 }
+function spielAendern(neu: string[]) {
+  if (phase.value !== 'frage') return
+  /* Die Markierung verschwindet dort, wo das Kind etwas ändert */
+  spielMarken.value = neu.map((t, i) => (t === spielEin.value[i] ? spielMarken.value[i] ?? '' : ''))
+  spielEin.value = neu
+}
+/** «Prüfen» bei einer Spiel-Aufgabe: erster Fehler = Tipp, zweiter Fehler = die Lösung steht im Bild */
+function pruefenSpiel(quelle: HTMLElement | null) {
+  const s = aufgabe.value?.spiel
+  if (!s || phase.value !== 'frage' || !spielBereit(s, spielEin.value)) return
+  merke()
+  const p = pruefeSpiel(s, spielEin.value)
+  spielMarken.value = p.marken
+  if (p.richtig) {
+    antworten(0, quelle)
+    return
+  }
+  versuchRueck.value = p.rueck
+  if (versuch.value === 0) {
+    versuch.value = 1
+    return
+  }
+  const loesung = spielLoesung(s)
+  spielMarken.value = loesung.map((t, i) => (t && t !== spielEin.value[i] ? 'loesung' : ''))
+  spielEin.value = loesung
+  antworten(1, quelle)
+}
 function faerbeSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
   gefaerbt.value[i] = wert
@@ -417,7 +448,7 @@ const zurueckZurLektion = computed(() => {
   return z.startsWith('/schueler/lernen/') ? z : ''
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'
@@ -511,6 +542,8 @@ function neueAufgabe() {
   fehlVersuch.value = 0
   fehlEin.value = ''
   fehlMarken.value = (aufgabe.value?.tabelleFehler?.figuren ?? []).map(() => '')
+  spielEin.value = aufgabe.value?.spiel ? spielStart(aufgabe.value.spiel) : []
+  spielMarken.value = []
   strahlWahl.value = null
   ordnenWahl.value = Array(aufgabe.value?.ordnen?.karten.length ?? 0).fill(-1)
   ordnenMarken.value = null
@@ -531,8 +564,8 @@ function neueAufgabe() {
 let versuche: Versuch[] = []
 let aufgabeSeit = Date.now()
 /* Alle Eingaben und Markierungen der Seite: damit zeigt die Lehrer-Ansicht genau, was das Kind sah */
-const eingaben = { eingabeZaehler, eingabeNenner, ein4, gefaerbt, gelegt, tabEin, strahlWahl, ordnenWahl, eingabeZahl, eingabeFrei, fehlEin, fehlTeil }
-const marken = { feldZ, feldN, feld4, feldZahl, feldFrei, tabMarken, ordnenMarken, gelegtFalsch, fehlMarken, versuch }
+const eingaben = { eingabeZaehler, eingabeNenner, ein4, gefaerbt, gelegt, tabEin, strahlWahl, ordnenWahl, eingabeZahl, eingabeFrei, fehlEin, fehlTeil, spielEin }
+const marken = { feldZ, feldN, feld4, feldZahl, feldFrei, tabMarken, ordnenMarken, gelegtFalsch, fehlMarken, spielMarken, versuch }
 const kopie = (teile: Record<string, { value: unknown }>): Record<string, unknown> =>
   JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(teile).map(([k, r]) => [k, r.value ?? null]))))
 
@@ -546,6 +579,7 @@ function antwortText(): string {
   if (a.legen) return `${gelegtAnzahl.value} Hölzchen gelegt`
   if (a.tabelle) return `Tabelle: ${a.tabelle.figuren.map((f, i) => `Figur ${f}: ${a.tabelle?.gegeben[i] ? a.tabelle.werte[i] : tabEin.value[i] || '?'}`).join(', ')}`
   if (a.tabelleFehler) return fehlEin.value
+  if (a.spiel) return spielText(a.spiel, spielEin.value)
   if (a.strahl) return `${strahlWahl.value}/${a.strahl.n}`
   if (a.ordnen) return ordnenWahl.value.map((k) => `${a.ordnen?.karten[k]?.z}/${a.ordnen?.karten[k]?.n}`).join(', ')
   if (a.zahl) return eingabeZahl.value
@@ -1396,6 +1430,10 @@ function taste(e: KeyboardEvent) {
       if (e.key === 'Enter') { e.preventDefault(); pruefenStrahl(document.querySelector<HTMLElement>('.pruefen')) }
       return
     }
+    if (aufgabe.value.spiel) {
+      if (e.key === 'Enter' && !(e.target as HTMLElement | null)?.closest('button')) { e.preventDefault(); pruefenSpiel(document.querySelector<HTMLElement>('.pruefen')) }
+      return
+    }
     if (aufgabe.value.tabelle) return
     if (aufgabe.value.tabelleFehler) return
     if (aufgabe.value.legen) {
@@ -1448,7 +1486,7 @@ const feedbackText = computed(() => {
   if (a.legen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.faerben) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.faerben.k === 1 ? '1 gefärbtes Teil' : `${a.faerben.k} gefärbte Teile`}.`
   if (a.freieZahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`.trim()
-  if (a.teile) return a.antworten[0].feedback
+  if (a.teile || a.spiel) return a.antworten[0].feedback
   if (a.zahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : a.zahl.weg ?? `${versuchRueck.value} Richtig ist ${a.antworten[0].text}.`
   if (a.ordnen) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text}.`
   if (a.strahl) return gewaehlt.value === a.richtig ? a.antworten[0].feedback : `${versuchRueck.value} Richtig: ${a.antworten[0].text} liegt nach ${a.strahl.z === 1 ? '1 Abschnitt' : `${a.strahl.z} Abschnitten`}.`
@@ -1587,6 +1625,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <div v-else-if="aufgabe.teile" class="eingabe eingabe--teile">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
         <TeileAufgabe :key="aufgabe.id" :teile="aufgabe.teile" :gesperrt="phase !== 'frage'" @fertig="teileFertig" />
+      </div>
+
+      <div v-else-if="aufgabe.spiel" class="eingabe eingabe--spiel">
+        <GrundSpiel :key="aufgabe.id" :spiel="aufgabe.spiel" :ein="spielEin" :marken="spielMarken" :gesperrt="phase !== 'frage'" @aendern="spielAendern" @pruefen="pruefenSpiel(null)" />
+        <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!spielBereit(aufgabe.spiel, spielEin)" @pointerup="tippe($event, pruefenSpiel)" @click="tippe($event, pruefenSpiel)">Prüfen</button>
       </div>
 
       <div v-else-if="aufgabe.eingabe2" class="eingabe eingabe--zwei">
@@ -2324,6 +2367,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .hoch2:disabled { opacity: 0.5; cursor: not-allowed; }
 .eingabe--zahl:has(.hochzahl-hinweis) { flex-wrap: wrap; justify-content: center; }
 .hochzahl-hinweis { flex: 1 1 100%; width: 100%; margin: 0; text-align: center; font-size: 15px; color: var(--aufg-text-klein); }
+.eingabe--spiel { flex-direction: column; flex-wrap: nowrap; gap: var(--abstand-4); margin-top: var(--abstand-4); }
 .eingabe--zwei { gap: 20px 56px; }
 .eingabe--frei { gap: 16px 28px; }
 /* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */

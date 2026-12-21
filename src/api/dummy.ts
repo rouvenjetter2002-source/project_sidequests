@@ -14,7 +14,7 @@ import { checkInFragen } from './checkin'
 import { lernkontrolleFragen } from './lernkontrolle'
 import { uebungsFrage } from './uebung'
 import { grundlageSchritte } from './grundlagen'
-import type { HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
+import type { AufgabenTyp, HandyModus, Erklaerung, KursFarbe, LektionLauf, UebersichtLernziel, UebersichtThema, Abzeichen, Aufgabe, Runde, RundenErgebnis, Fach, Fortschritt, Klasse, KlassenEinstellung, Schwierigkeit, Sicherheit, KursUebersicht, Rang, Schueler, SchuelerFach, SchuelerStart, WochenTag, NamenStil, Rangliste, RanglistenAnsicht, RanglistenEintrag, RanglistenZeitraum, Stufe, Thema, ThemaStand, ZuletztEintrag } from './types'
 
 const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 
@@ -962,10 +962,10 @@ export const dummyApi: Api = {
   },
   getBeispielKinder: () =>
     kopie([
-      { id: '8', titel: 'Neu angemeldet', beschreibung: 'Gerade erst registriert: 4 Kurse, alles bei null. Jeder Klick setzt alles zurück.' },
-      { id: '9', titel: 'Anfänger', beschreibung: 'Schon ein paar Aufgaben gelöst: wenig Coins, erste Ränge. Gut, um den Anfang zu sehen.' },
-      { id: '7', titel: 'Profi', beschreibung: 'Schon viel gespielt: viele Coins, hoher Rang, Rangliste und Duelle gefüllt.' },
-      { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Unendlich Coins und alle Ränge. Alles ansehen, ohne die richtigen Antworten eintippen zu müssen: Lösung eintragen, Schritte überspringen, Lernkontrolle immer offen. Beginnt bei null.' },
+      { id: '8', titel: 'Neu angemeldet', beschreibung: 'Alles bei null, jedes Mal neu' },
+      { id: '9', titel: 'Anfänger', beschreibung: 'Wenig Coins, erste Ränge' },
+      { id: '7', titel: 'Profi', beschreibung: 'Viele Coins, hoher Rang' },
+      { id: 'lehrperson', titel: 'Lehrperson', beschreibung: 'Alles offen, Lösungen eintragen' },
     ]),
   getSchuelerKurse: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
@@ -983,14 +983,17 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     return kopie(s ? erzeugeRangliste(s, zeitraum, ansicht) : null)
   },
-  getAufgabenZurPruefung: (vorlage) => kopie(aufgabenPool.filter((a) => (a.vorlage ?? a.themaId) === vorlage)),
+  getAufgabenZurPruefung: (vorlage, gemischt) => kopie(aufgabenPool.filter((a) => (a.vorlage ?? a.themaId) === vorlage).map((a) => (gemischt ? mischeAntworten(a) : a))),
   getAufgabenTypen: () => {
-    const typen = new Map<string, { vorlage: string; name: string; lernziel: string | null; anzahl: number; stufe: Stufe; fachId: string; themaId: string; themaName: string; ohneLevel?: boolean }>()
+    const typen = new Map<string, AufgabenTyp>()
     for (const a of aufgabenPool) {
       const v = a.vorlage ?? a.themaId
       const t = typen.get(v)
-      if (t) t.anzahl += 1
-      else typen.set(v, { vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId, themaName: themen.find((t) => t.id === a.themaId)?.name ?? a.themaId, ohneLevel: a.ohneLevel })
+      const s = (a.schwierigkeit ?? 2) - 1
+      if (t) {
+        t.anzahl += 1
+        t.proSchwierigkeit[s] += 1
+      } else typen.set(v, { proSchwierigkeit: [s === 0 ? 1 : 0, s === 1 ? 1 : 0, s === 2 ? 1 : 0], vorlage: v, name: vorlagenNamen[v] ?? v, lernziel: lernzielVon(a.vorlage)?.name ?? null, anzahl: 1, stufe: a.stufe, fachId: 'mathe', themaId: a.themaId, themaName: themen.find((t) => t.id === a.themaId)?.name ?? a.themaId, ohneLevel: a.ohneLevel })
     }
     return kopie([...typen.values()])
   },

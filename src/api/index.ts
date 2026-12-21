@@ -261,8 +261,8 @@ export interface Api {
   getLernzielUebersicht(schuelerId: Id, fachId: Id): Promise<LernzielUebersicht | null>
   /** Nur zum Testen: alle Aufgabentypen. Mit «nurVorlage» bei startRunde gibt es eine Runde nur mit diesem Typ, mit «nurStufe» nur mit Aufgaben dieser Stufe (alle Typen gemischt). Beides auch mit Aufgaben, die das Kind schon hatte. */
   getAufgabenTypen(): Promise<AufgabenTyp[]>
-  /** Nur für die Prüfseite der Lehrperson: alle Aufgaben eines Aufgabentyps mit Antworten, Rückmeldungen und Hinweisen. Ändert nichts. */
-  getAufgabenZurPruefung(vorlage: string): Promise<Aufgabe[]>
+  /** Nur für den Aufgaben-Prüfer der Lehrperson: alle Aufgaben eines Aufgabentyps mit Antworten, Rückmeldungen und Hinweisen. «gemischt»: Antworten in zufälliger Reihenfolge wie beim Kind. Ändert nichts. */
+  getAufgabenZurPruefung(vorlage: string, gemischt?: boolean): Promise<Aufgabe[]>
   /** Eine Aufgabe wurde beantwortet: merkt sie sich (kommt nicht wieder), merkt sich richtig/falsch (für die Einschätzung des Kindes) und schreibt die Coins gut. Gibt den neuen Kontostand zurück */
   aufgabeBeantwortet(schuelerId: Id, aufgabeId: Id, coins: number, richtig: boolean, hilfe?: boolean): Promise<number>
   /** Nur zum Testen und später für das Fortschritt-Panel: wie sicher das Kind jedes Lernziel kann */
@@ -340,10 +340,12 @@ export {
 export { anwesenheit, hubPraesenzLaden, zeitraumGrenzen, hubZeitraumLaden, proSchueler, aufgabenZurRunde, type Anwesenheit, type Praesenz, type ZeitraumWahl, type ZeitraumEintrag } from './hubAnwesenheit'
 export * from './hubSperre'
 export * from './whiteboard'
+export * from './aufgabenPruefen'
 export * from './tafelGeometrie'
 export * from './abo'
 
 export { gruppenNamen, plaeneLaden, planSpeichern, planLoeschen, anzahlGruppen, neuEinteilen, gruppenAnpassen, gruppeWechseln, type Gruppenplan } from './hubGruppen'
+export * from './grundStufe1'
 export * from './tafelLive'
 export * from './tafelAufgaben'
 

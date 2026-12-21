@@ -122,6 +122,9 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 
 /** Alle Lernziele (Brüche, Terme und Variablen, Winkel) */
 export const LERNZIELE: Lernziel[] = [
+  /* Neubau der Grundoperationen: erst auf der Prüfseite, noch nicht im Solo-Modus (Aufgaben mit «ohneLevel») */
+  { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
+  { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
   { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild', 'grund-rechnung'] },
   { id: 'grund-l1-geschichte', themaId: 'm1', stufe: 1, name: 'Geschichten, Rechnungen und Fragen einander zuordnen', vorlagen: ['grund-geschichte', 'grund-frage'] },
   { id: 'grund-l2-ausgleich', themaId: 'm1', stufe: 2, name: 'Bei Plus und Minus mit runden Zahlen rechnen', vorlagen: ['grund-hilfsrechnung', 'grund-denkfehler'] },
