@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, hatErklaerung, hatMitmachErklaerung } from '../api'
+import GrundSpiel from '../components/schueler/GrundSpiel.vue'
+import { api, hatErklaerung, hatMitmachErklaerung, spielStart } from '../api'
 import type { Aufgabe, AufgabeTeil, AufgabenTyp, Erklaerung } from '../api'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import AufgabenErklaerung from '../components/schueler/AufgabenErklaerung.vue'
@@ -184,7 +185,11 @@ onMounted(async () => {
               <li v-for="f in a.zahl.fehler" :key="f.wert"><strong>{{ f.wert }}</strong> → {{ f.text }}</li>
             </ul>
           </div>
-          <p v-else class="zahl"><strong>Richtige Antwort:</strong> {{ a.antworten[a.richtig]?.text }}</p>
+          <template v-else>
+            <div v-if="a.spiel" class="karte__folge" data-thema="schueler"><GrundSpiel :spiel="a.spiel" :ein="spielStart(a.spiel)" :marken="[]" gesperrt /></div>
+            <p class="zahl"><strong>Richtige Antwort:</strong> {{ a.antworten[a.richtig]?.text }}</p>
+            <p v-if="a.spiel" class="zahl"><strong>Lösungsweg:</strong> {{ a.antworten[a.richtig]?.feedback }}</p>
+          </template>
 
           <ol v-if="a.hinweise.length" class="hinweise">
             <li v-for="(h, i) in a.hinweise" :key="i"><strong>Hinweis {{ i + 1 }}:</strong> {{ h }}</li>

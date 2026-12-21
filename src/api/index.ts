@@ -344,6 +344,7 @@ export * from './tafelGeometrie'
 export * from './abo'
 
 export { gruppenNamen, plaeneLaden, planSpeichern, planLoeschen, anzahlGruppen, neuEinteilen, gruppenAnpassen, gruppeWechseln, type Gruppenplan } from './hubGruppen'
+export * from './grundStufe1'
 export * from './tafelLive'
 export * from './tafelAufgaben'
 

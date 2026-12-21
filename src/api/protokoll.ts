@@ -6,6 +6,7 @@ import { supabase } from './supabase'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { gesuchterStrich, teilstriche, type BildStelleDb, type GruppenDb, type LueckenDb, type MehrfachDb, type ReihenfolgeDb, type StrahlDb, type VerbindenDb, type WortDb } from './arten'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from './hoelzchen'
+import { spielLoesung } from './grundStufe1'
 import { zahlText } from './zahlEingabe'
 import type { Aufgabe, CheckInFrage, CheckInRueckblick } from './types'
 
@@ -178,6 +179,7 @@ export function loesungStand(a: Aufgabe): Record<string, unknown> {
   if (a.zahl) Object.assign(stand, { eingabeZahl: String(a.zahl.wert), feldZahl: 'richtig' })
   if (a.freieZahl) Object.assign(stand, { eingabeFrei: String(a.freieZahl.wert), feldFrei: 'richtig' })
   if (a.eigeneArt) stand.art = { loesung: true }
+  if (a.spiel) Object.assign(stand, { spielEin: spielLoesung(a.spiel), spielMarken: spielLoesung(a.spiel).map((t) => (t ? 'richtig' : '')) })
   return stand
 }
 

@@ -635,6 +635,16 @@
   --aufg-fahne-tuch: #f4f7fb;
   --aufg-fahne-rand: #8fa3b8;
   --aufg-fahne-stange: #d5deea;
+  /* Spiel-Aufgaben der Grundoperationen (GrundSpiel.vue) */
+  --spiel-schrift: clamp(22px, 5vw, 30px);
+  --spiel-ziel: clamp(34px, 8vw, 46px);
+  --spiel-hoehe: clamp(50px, 12vw, 62px);
+  --spiel-stein: clamp(84px, 24vw, 124px);
+  --spiel-feld: clamp(70px, 20vw, 96px);
+  --spiel-karte: clamp(46px, 14vw, 84px);
+  --spiel-karte-hoehe: clamp(76px, 19vw, 104px);
+  --spiel-reiter: 76px;
+  --spiel-punkte: min(100%, 340px);
   --aufg-frage-text: #ffffff;
   --aufg-antwort-a-1: #4fd6e6;
   --aufg-antwort-a-2: #1fa3bc;

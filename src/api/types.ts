@@ -985,9 +985,27 @@ export interface Aufgabe {
   plaettchenFolge?: PlaettchenReihen
   /** Zahlen für die Mitmach-Erklärung («Erklärung ansehen»): Sie erklärt genau diese Aufgabe */
   mitmachen?: AufgabeMitmachen
+  /** Spiel-Aufgabe der neuen Grundoperationen (Zahlenmauer, Karten, Punktefeld, Mal-Gitter). «antworten» enthält nur eine richtige Lösung als Text und den Rechenweg. */
+  spiel?: GrundSpiel
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
   ohneLevel?: boolean
 }
+
+/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts. */
+export type GrundSpiel =
+  /** Steine: oben, Mitte links, Mitte rechts, unten links, unten Mitte, unten rechts */
+  | { art: 'mauer'; werte: number[]; gegeben: boolean[] }
+  /** Oben zwei Zahlen, links zwei Zahlen, dann die vier Felder zeilenweise */
+  | { art: 'gitter'; werte: number[]; gegeben: boolean[] }
+  /** «anzahl» Karten antippen, die zusammen «ziel» geben */
+  | { art: 'ziel'; ziel: number; karten: number[]; anzahl: number }
+  /** Zwischen die Zahlen + oder − setzen */
+  | { art: 'zeichen'; ziel: number; zahlen: number[] }
+  /** Rechteck auf einem Punktefeld aufziehen */
+  | { art: 'rechteck'; form: 'reihen'; reihen: number; punkte: number }
+  | { art: 'rechteck'; form: 'anzahl'; reihen: number; gesamt: number }
+  | { art: 'rechteck'; form: 'zwei'; gesamt: number }
+  | { art: 'rechteck'; form: 'mehr'; gesamt: number; mehr: number }
 
 /** Eine Figur aus Plättchen: «quadrate» Quadrate mit der Seite «seite», dazu einzelne («einzeln», negativ = es fehlen welche),
     Zusatzreihen am ersten Quadrat oder Gruppen («gruppen» Spalten mit je «je» Plättchen). «zahl» = nur eine Zahl statt Plättchen. */

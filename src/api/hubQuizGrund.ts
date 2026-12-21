@@ -20,7 +20,7 @@ export interface QuizGrundFrage {
 
 /** Eignet sich die Aufgabe fürs Live-Quiz? (Antworten wählen, nur Text, Frage und Bild nicht zu lang) */
 export function fuersQuizGeeignet(a: Aufgabe): boolean {
-  if (a.ohneLevel || a.eingabe || a.eingabe2 || a.faerben || a.freieZahl || a.eigeneArt || a.strahl || a.ordnen || a.zahl || a.legen || a.folge) return false
+  if (a.ohneLevel || a.eingabe || a.eingabe2 || a.faerben || a.freieZahl || a.eigeneArt || a.spiel || a.strahl || a.ordnen || a.zahl || a.legen || a.folge) return false
   if (a.frage.trim().length === 0 || a.frage.length > 300) return false
   if (a.antworten.length < 2 || a.antworten.length > 6) return false
   if (a.richtig < 0 || a.richtig >= a.antworten.length) return false

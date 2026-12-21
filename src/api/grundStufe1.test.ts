@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { aufgabenPool } from './dummyAufgaben'
+import { GRUND1_VORLAGEN, gitterLoesungen, grundStufe1, PUNKTEFELD, pruefeSpiel, spielBereit, spielLoesung, spielStart, zeichenErgebnis } from './grundStufe1'
+import type { Aufgabe, GrundSpiel } from './types'
+
+const alle = GRUND1_VORLAGEN.flatMap(grundStufe1)
+const von = <A extends GrundSpiel['art']>(art: A) => alle.filter((a) => a.spiel?.art === art) as (Aufgabe & { spiel: Extract<GrundSpiel, { art: A }> })[]
+/** Alle Auswahlen als 0/1-Listen */
+const bits = (n: number) => Array.from({ length: 2 ** n }, (_, k) => Array.from({ length: n }, (_, i) => (k >> i) & 1))
+
+describe('Grundoperationen Stufe 1 (Neubau)', () => {
+  it('480 verschiedene Aufgaben: 40 pro Vorlage und Schwierigkeit', () => {
+    for (const v of GRUND1_VORLAGEN) for (const s of [1, 2, 3]) expect(grundStufe1(v).filter((a) => a.schwierigkeit === s), `${v} ${s}`).toHaveLength(40)
+    expect(new Set(alle.map((a) => JSON.stringify(a.spiel))).size).toBe(480)
+  })
+
+  it('Kinder bekommen die Aufgaben noch nicht im Solo-Modus, und das Thema bleibt m1', () => {
+    expect(alle.every((a) => a.ohneLevel && a.themaId === 'm1' && a.stufe === 1)).toBe(true)
+    expect(aufgabenPool.filter((a) => a.vorlage?.startsWith('grund1-'))).toHaveLength(480)
+  })
+
+  it('die Lösung wird angenommen, die leere Aufgabe ist noch nicht bereit', () => {
+    for (const a of alle) {
+      const s = a.spiel!
+      /* «21. 7 ist …» liest ein Kind als 21.7 */
+      expect(a.antworten[0].feedback, a.id).not.toMatch(/\d\. \d/)
+      expect(spielBereit(s, spielStart(s)), a.id).toBe(false)
+      expect(spielBereit(s, spielLoesung(s)), a.id).toBe(true)
+      expect(pruefeSpiel(s, spielLoesung(s)).richtig, a.id).toBe(true)
+    }
+  })
+
+  it('Zahlenmauer: jeder Stein ist die Summe der zwei darunter, genau eine Lösung, höchstens 100', () => {
+    for (const a of von('mauer')) {
+      const { werte: w, gegeben: g } = a.spiel
+      expect([w[1] + w[2], w[3] + w[4], w[4] + w[5]], a.id).toEqual([w[0], w[1], w[2]])
+      expect(Math.max(...w)).toBeLessThanOrEqual(100)
+      let n = 0
+      for (let x = 1; x < 100; x++) for (let y = 1; y < 100 - x; y++) {
+        if ((g[3] && x !== w[3]) || (g[4] && y !== w[4])) continue
+        for (let z = g[5] ? w[5] : 1; z <= (g[5] ? w[5] : 100); z++) {
+          const m = [x + 2 * y + z, x + y, y + z, x, y, z]
+          if (m.every((v, i) => !g[i] || v === w[i])) n++
+        }
+      }
+      expect(n, a.id).toBe(1)
+    }
+  })
+
+  it('Karten und Zeichen: genau eine Lösung', () => {
+    for (const a of von('ziel')) {
+      const s = a.spiel
+      expect(bits(s.karten.length).filter((b) => b.filter(Boolean).length === s.anzahl && s.karten.reduce((t, k, i) => t + k * b[i], 0) === s.ziel), a.id).toHaveLength(1)
+    }
+    for (const a of von('zeichen')) expect(bits(3).filter((b) => zeichenErgebnis(a.spiel.zahlen, b.map((x) => (x ? '+' : '−'))) === a.spiel.ziel), a.id).toHaveLength(1)
+  })
+
+  it('Rechtecke passen ins Feld und sind lösbar', () => {
+    for (const a of von('rechteck')) {
+      const s = a.spiel
+      expect(s.form === 'reihen' ? s.reihen * s.punkte : s.gesamt, a.id).toBeLessThanOrEqual(100)
+      const paare = Array.from({ length: PUNKTEFELD ** 2 }, (_, i) => [Math.floor(i / PUNKTEFELD) + 1, (i % PUNKTEFELD) + 1])
+      const gut = paare.filter(([r, p]) => (s.form === 'reihen' ? r === s.reihen && p === s.punkte : r * p === s.gesamt && (s.form === 'anzahl' ? r === s.reihen : s.form === 'mehr' ? p - r === s.mehr : r >= 2 && r <= p)))
+      if (s.form === 'zwei') expect(gut.length, a.id).toBeGreaterThanOrEqual(2)
+      else expect(gut, a.id).toHaveLength(1)
+    }
+  })
+
+  it('Mal-Gitter: alles stimmt, bei schwer gibt es genau einen Rand', () => {
+    for (const a of von('gitter')) {
+      const w = a.spiel.werte
+      expect([w[2] * w[0], w[2] * w[1], w[3] * w[0], w[3] * w[1]], a.id).toEqual(w.slice(4))
+      if (a.schwierigkeit === 3) expect(gitterLoesungen(w.slice(4)), a.id).toBe(1)
+    }
+  })
+
+  it('jede falsche Eingabe bekommt einen Tipp, der keine gesuchte Zahl nennt', () => {
+    const schlecht: string[] = []
+    for (const a of alle) {
+      const s = a.spiel!
+      const l = spielLoesung(s)
+      if (s.art === 'mauer' || s.art === 'gitter') {
+        s.gegeben.forEach((g, i) => {
+          if (g) return
+          for (let v = 0; v <= 120; v++) {
+            if (v === s.werte[i]) continue
+            const p = pruefeSpiel(s, l.map((t, k) => (k === i ? String(v) : t)))
+            if (p.richtig || !p.rueck || new RegExp(`(^|\\D)${s.werte[i]}(\\D|$)`).test(p.rueck)) schlecht.push(`${a.id} ${v}: ${p.rueck}`)
+          }
+        })
+      } else if (s.art === 'rechteck') {
+        for (let r = 1; r <= 12; r++) for (let q = 1; q <= 12; q++) {
+          const p = pruefeSpiel(s, l.map((t, k) => (k === 0 ? String(r) : k === 1 ? String(q) : t)))
+          if (!p.richtig && !p.rueck) schlecht.push(`${a.id} ${r}/${q}`)
+        }
+      }
+    }
+    expect(schlecht.slice(0, 10), `${schlecht.length}`).toEqual([])
+  })
+
+  it('typische Fehler bekommen ihren eigenen Tipp', () => {
+    const mauer: GrundSpiel = { art: 'mauer', werte: [80, 37, 43, 17, 20, 23], gegeben: [true, false, false, true, false, true] }
+    expect(pruefeSpiel(mauer, ['80', '57', '63', '17', '40', '23']).rueck).toContain('zählt also zweimal')
+    const feld: GrundSpiel = { art: 'rechteck', form: 'reihen', reihen: 4, punkte: 6 }
+    expect(pruefeSpiel(feld, ['4', '6', '10']).rueck).toContain('4 und 6 zusammengezählt')
+    expect(pruefeSpiel(feld, ['6', '4', '24']).rueck).toContain('Reihen gehen von links')
+    const zwei: GrundSpiel = { art: 'rechteck', form: 'zwei', gesamt: 36 }
+    expect(pruefeSpiel(zwei, ['4', '9', '9', '4']).rueck).toContain('nur gedreht')
+    expect(pruefeSpiel(zwei, ['4', '9', '6', '6']).richtig).toBe(true)
+  })
+})

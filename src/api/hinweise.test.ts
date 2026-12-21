@@ -24,6 +24,7 @@ import { grundFehlerImRechenweg, grundRechenluecke, grundRechneZuerst, grundSetz
 import { grundUmformen } from './grundUmformen'
 import { grundRueckwaerts } from './grundRueckwaerts'
 import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
+import { grundStufe1, GRUND1_VORLAGEN } from './grundStufe1'
 import { grundFragen } from './grundFragen'
 import { grundGeschichten } from './grundGeschichten'
 import { grundBildAufgaben, rechnungZuBildAufgaben } from './grundoperationen'
@@ -31,6 +32,7 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ...GRUND1_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe1(v)]),
   ...grundStrategieVorlagen.map((v): [string, Aufgabe[]] => [v, grundStrategien(v)]),
   ['grund-maschine-rueckwaerts', grundRueckwaerts('grund-maschine-rueckwaerts')],
   ['grund-mittlere-luecke', grundRueckwaerts('grund-mittlere-luecke')],
