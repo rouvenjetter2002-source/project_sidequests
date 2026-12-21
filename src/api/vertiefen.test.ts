@@ -27,4 +27,17 @@ describe('Vertiefen: Aufgaben nach Niveau', () => {
       expect(schnitt(mittel.schwer)).toBeGreaterThan(2.5)
     })
   }
+
+  it('alle Lernziele gemischt: jedes Lernziel kommt vor, keines dominiert', async () => {
+    for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+      for (let i = 0; i < 20; i++) {
+        const r = await dummyApi.startRunde('1', 'mathe', 'm6', undefined, undefined, ZIELE, undefined, niveau)
+        expect(r?.aufgaben.length).toBe(10)
+        const zahl: Record<string, number> = {}
+        for (const a of r!.aufgaben) { const id = lernzielVon(a.vorlage)?.id ?? '?'; zahl[id] = (zahl[id] ?? 0) + 1 }
+        for (const z of ZIELE) expect(zahl[z] ?? 0, `${niveau}: ${JSON.stringify(zahl)}`).toBeGreaterThanOrEqual(1)
+        expect(Math.max(...Object.values(zahl)) - Math.min(...ZIELE.map((z) => zahl[z] ?? 0)), JSON.stringify(zahl)).toBeLessThanOrEqual(2)
+      }
+    }
+  })
 })

@@ -332,6 +332,8 @@ const auswUmgeschaltet = ref<string[]>([])
 const auswOffen = (lernziel: string) => !sitzt(lernziel) !== auswUmgeschaltet.value.includes(lernziel)
 const auswUmschalten = (lernziel: string) => { auswUmgeschaltet.value = auswUmgeschaltet.value.includes(lernziel) ? auswUmgeschaltet.value.filter((x) => x !== lernziel) : [...auswUmgeschaltet.value, lernziel] }
 /* ---------- Vertiefen: dieselben Aufgaben wie in Sidequests (nur dieses Lernziel), ohne Coins und Sterne ---------- */
+/** Alle verschiedenen Lernziele dieser Lektion (für «Alle gemischt») */
+const alleZiele = computed(() => [...new Set(schritte.value.map((s) => s.lernziel))])
 function vertiefenOeffnen() { ansicht.value = 'vertiefenWahl' }
 /** Öffnet die Aufgabenseite mit dem Vertiefen-Modus; «Beenden» führt hierher zurück */
 function vertiefenStarten(lz: string) {
@@ -485,6 +487,15 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <div class="lek__art">Vertiefen</div>
         <h2>Was möchtest du üben?</h2>
         <ul class="ausw__liste">
+          <li v-if="alleZiele.length > 1" class="ausw__karte ausw__karte--mix">
+            <button type="button" class="ausw__kopf" @click="vertiefenStarten(alleZiele.join(','))">
+              <span class="ausw__text">
+                <b>Alle Lernziele gemischt</b>
+                <small>Aufgaben aus allen Lernzielen, durcheinander</small>
+              </span>
+              <svg class="vert__los" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          </li>
           <li v-for="s in schritte" :key="s.id" class="ausw__karte" :class="sitzt(s.lernziel) ? 'ausw__karte--ok' : 'ausw__karte--noch'">
             <button type="button" class="ausw__kopf" @click="vertiefenStarten(s.lernziel)">
               <StatusSymbol :art="sitzt(s.lernziel) ? 'ok' : 'noch'" />

@@ -3,6 +3,7 @@ import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ICH_KANN } from '../api/lernenKontrolle'
 import { api, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -403,6 +404,12 @@ const nurStufe = computed(() => {
 })
 /** Vertiefen (aus einer Lektion): dieselben Aufgaben wie sonst, aber ohne Coins und Sterne, Hinweise gratis, endlos; «Beenden» führt zurück in die Lektion */
 const vertiefen = computed(() => route.query.vertiefen === '1')
+/** Vertiefen: Überschrift mit dem Lernziel der Aufgabe, die gerade dran ist */
+const vertiefenZiel = computed(() => {
+  if (!vertiefen.value || !aufgabe.value) return ''
+  const z = lernzielVon(aufgabe.value.vorlage)
+  return z ? (ICH_KANN[z.id] ?? z.name) : ''
+})
 const vertiefenNiveau = computed(() => (['leicht', 'mittel', 'schwer'] as const).find((n) => n === route.query.niveau) ?? 'mittel')
 const zurueckZurLektion = computed(() => {
   const z = typeof route.query.zurueck === 'string' ? route.query.zurueck : ''
@@ -1533,6 +1540,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         Beenden
       </button>
     </div>
+    <h2 v-if="vertiefenZiel" class="vertiefen-ziel"><small>Du übst gerade</small>{{ vertiefenZiel }}</h2>
 
     <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
     <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
@@ -1908,6 +1916,25 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.vertiefen-ziel {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-left: 4px solid var(--k1, var(--aufg-fach));
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--aufg-frage-text);
+  background: var(--aufg-faerbe-leer);
+}
+.vertiefen-ziel small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--k1, var(--aufg-fach));
 }
 .titelzeile__fach {
   font-size: 15px;

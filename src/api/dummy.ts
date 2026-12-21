@@ -792,7 +792,11 @@ function waehleVertiefen(pool: Aufgabe[], niveau: 'leicht' | 'mittel' | 'schwer'
     const andere = treffer.filter((a) => !letzte.map(art).includes(art(a)))
     const basis = andere.length > 0 ? andere : treffer
     const andereForm = basis.filter((a) => !letzte.map(formVon).filter(Boolean).includes(formVon(a)))
-    const kandidaten = andereForm.length > 0 ? andereForm : basis
+    const gemischt = andereForm.length > 0 ? andereForm : basis
+    /* Mehrere Lernziele gemischt: Das Lernziel, das bisher am wenigsten dran war, kommt zuerst */
+    const zielAnzahl = (a: Aufgabe) => genommen.filter((x) => lernzielVon(x.vorlage)?.id === lernzielVon(a.vorlage)?.id).length
+    const wenigZiel = Math.min(...gemischt.map(zielAnzahl))
+    const kandidaten = gemischt.filter((a) => zielAnzahl(a) === wenigZiel)
     const anzahl = (a: Aufgabe) => genommen.filter((x) => art(x) === art(a)).length
     const wenigste = Math.min(...kandidaten.map(anzahl))
     const faire = kandidaten.filter((a) => anzahl(a) === wenigste)
