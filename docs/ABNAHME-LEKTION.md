@@ -13,7 +13,7 @@ Der **Inhalt** ist bei jeder Lektion eigen (so viele Schritte und Stationen, wie
 ## 2. Zu jedem Lernziel gehört alles
 Fehlt etwas, erscheint das Lernziel beim Kind nur halb. `src/api/lektionKomplett.test.ts` prüft das; die Lektion kommt dort in `FERTIG`.
 - [ ] Schritt mit Stationen
-- [ ] Fragen in der Lernkontrolle (leicht 3, mittel und schwer 8 Aufgaben) und eine Zeile in der Auswertung (`ICH_KANN`)
+- [ ] Fragen in der Lernkontrolle (leicht 3, mittel und schwer 8 Aufgaben), jede mit **drei** Hinweisen, und eine Zeile in der Auswertung (`ICH_KANN`)
 - [ ] Übungsaufgaben: leicht, mittel, schwer, je mindestens 12, auch mit Eingabe
 - [ ] Erklärung zu **jeder** Übungsaufgabe
 - [ ] Plakat (`Lernplakat.vue`, `plakatZiele.ts`)
@@ -37,7 +37,11 @@ Gebaut in `erklaerungAufgabe.ts`, neue Wege nach dem Muster von `erklaerungQuadr
 - [ ] Hochzahlen: kein Extra-Knopf, sondern der Satz «Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².», und nur dort, wo eine Hochzahl vorkommt.
 - [ ] Gelöstes bleibt sichtbar, auch nach «Prüfen».
 
-## 6. Bilder nebeneinander anschauen
+## 6. Merkmale auszählen, nicht nach Auge vergleichen
+Vor der Meldung «fertig» ein kleines Skript über die neue Lektion und Lektion 1 laufen lassen: pro Niveau jedes Feld von Schritten, Stationen, Aufgaben und Kontrollfragen zählen (zum Beispiel Hinweise pro Frage, Beispiele, freie Antworten, Antworten pro Auswahl).
+- [ ] Jeder Unterschied ist entweder Inhalt (im Bericht nennen) oder ein Fehler (beheben und Test in `lektionKomplett.test.ts` ergänzen).
+
+## 7. Bilder nebeneinander anschauen
 Lektion 1 und die neue Lektion nebenan, am Computer (1000 Pixel) und am Handy (360 Pixel):
 Übersicht, erste Station, Lernkontrolle, Auswertung, Vertiefen (Auswahl, Aufgabe mit Zahl, Aufgabe mit Term), Erklärung, Plakat (Bildschirm und Druck in Farbe und Grau).
 - [ ] Nichts ragt über den Rand, kein Knopf ist verzogen, das Eingabefeld ist ohne langes Scrollen erreichbar.
