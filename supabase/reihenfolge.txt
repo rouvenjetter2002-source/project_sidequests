@@ -71,3 +71,4 @@
 20270121_klassengruppen.sql
 20270122_whiteboard_live.sql
 20270123_tafel_freigaben.sql
+20270124_drache.sql

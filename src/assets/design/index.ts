@@ -6,6 +6,7 @@ import { KATZE_BREITE, KATZE_FPS, KATZE_HOEHE, katzeLaufplan, type Laufplan } fr
 import { STEINGOLEM_BREITE, STEINGOLEM_FPS, STEINGOLEM_HOEHE, STEINGOLEM_UNTEN, steingolemPlan } from './steingolemAblauf'
 import { ADLER_BREITE, ADLER_FPS, ADLER_HOEHE, ADLER_UNTEN, adlerPlan } from './adlerAblauf'
 import { POLARWOLF_BREITE, POLARWOLF_FPS, POLARWOLF_HOEHE, POLARWOLF_UNTEN, polarwolfPlan } from './polarwolfAblauf'
+import { DRACHE_BREITE, DRACHE_FPS, DRACHE_HOEHE, DRACHE_UNTEN, drachePlan } from './dracheAblauf'
 import { HAI_BREITE, HAI_FPS, HAI_HOEHE, HAI_UNTEN, haiPlan } from './haiAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
@@ -72,6 +73,16 @@ const haiReihe = (vorsatz: string): string[] =>
 /** Alle Bilder hintereinander: erst Anlauf, dann Schlag, dann Auslaufen */
 const haiFolge: string[] = [...haiReihe('start'), ...haiReihe('lauf'), ...haiReihe('bremse')]
 
+/** Drache (aus einem Video freigestellt): Ordner figuren/drache mit start-001…, lauf-001…, bremse-001… und steht. Weg dazu in dracheAblauf.ts. */
+const dracheBilder = sammle(import.meta.glob<string>('./figuren/drache/*.webp', { eager: true, query: '?url', import: 'default' }))
+const dracheReihe = (vorsatz: string): string[] =>
+  Object.keys(dracheBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => dracheBilder[k])
+/** Alle Bilder hintereinander: erst Abheben, dann Flügelschlag, dann Landen */
+const dracheFolge: string[] = [...dracheReihe('start'), ...dracheReihe('lauf'), ...dracheReihe('bremse')]
+
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {
   id: string
@@ -108,6 +119,10 @@ if (wolfBilder.steht) {
 if (haiBilder.steht) {
   /* Das Bild ist breit (der Hai ist lang), darum wird er etwas kleiner gezeigt */
   animationen.hai = { id: 'hai', folge: haiFolge, steht: haiBilder.steht, breite: HAI_BREITE, hoehe: HAI_HOEHE, fps: HAI_FPS, plan: haiPlan, anzeige: 0.8, unten: HAI_UNTEN }
+}
+if (dracheBilder.steht) {
+  /* Wie beim Adler: Der Ausschnitt zeigt auch die Flughöhe, darum wird er grösser gezeigt */
+  animationen.drache = { id: 'drache', folge: dracheFolge, steht: dracheBilder.steht, breite: DRACHE_BREITE, hoehe: DRACHE_HOEHE, fps: DRACHE_FPS, plan: drachePlan, anzeige: 1.4, unten: DRACHE_UNTEN, halbeBreite: 0.35 }
 }
 if (adlerBilder.steht) {
   /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */
