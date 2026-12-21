@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppTabs, { type Reiter } from '../components/ui/AppTabs.vue'
 import AppIcon from '../icons/AppIcon.vue'
+import HubKlassenwerkzeuge from '../components/hub/HubKlassenwerkzeuge.vue'
 import HubEinladen from '../components/hub/HubEinladen.vue'
 import HubSchuelerReiter from '../components/hub/HubSchuelerReiter.vue'
 import HubKurseReiter from '../components/hub/HubKurseReiter.vue'
@@ -86,7 +87,10 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
             Klassencode <span class="kopf__code">{{ klasse.code }}</span>
           </p>
         </div>
-        <div class="kopf__einladen"><HubEinladen :klasse="klasse" /></div>
+        <div class="kopf__einladen">
+          <HubKlassenwerkzeuge :key="klasse.id" :klasse="klasse" />
+          <HubEinladen :klasse="klasse" />
+        </div>
       </div>
       <AppTabs :reiter="reiter" :model-value="aktiverReiter" label="Bereiche der Klasse" art="felder" class="reiter" />
       <HubSchuelerReiter v-if="aktiverReiter === 'schueler'" :klasse="klasse" @geaendert="(n) => klasse && (klasse.anzahlSchueler = n)" />
@@ -145,6 +149,10 @@ const aktiverReiter = computed(() => route.meta.reiter ?? 'schueler')
 }
 
 .kopf__einladen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--abstand-2);
   margin-left: auto;
 }
 

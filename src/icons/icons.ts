@@ -12,6 +12,12 @@ export interface IconTeil {
 const p = (d: string): IconTeil => ({ tag: 'path', attrs: { d } })
 
 export const icons = {
+  merken: [p('M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z')],
+  zufall: [
+    { tag: 'rect', attrs: { x:'3', y:'3', width:'18', height:'18', rx:'4' } },
+    p('M8 8h.01 M16 8h.01 M12 12h.01 M8 16h.01 M16 16h.01'),
+  ],
+  mischen: [p('M3 6h2c7 0 7 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 4-3M15 8q2-2 4-2h2m-3-3 3 3-3 3')],
   bild: [
     { tag: 'rect', attrs: { x: '3', y: '3', width: '18', height: '18', rx: '2' } },
     { tag: 'circle', attrs: { cx: '9', cy: '9', r: '2' } },
