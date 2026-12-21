@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { dummyApi } from './dummy'
 import { lernzielVon } from './lernziele'
+import { LEKTIONEN } from './lektionen'
+import { aufgabenPool } from './dummyAufgaben'
 
 /* Vertiefen (aus einer Lektion): nur Aufgaben des gewählten Lernziels, Schwierigkeit nach Niveau der Lektion */
 const ZIELE = ['tv-1-1', 'tv-1-2', 'tv-3-2', 'tv-2-4']
@@ -37,6 +39,36 @@ describe('Vertiefen: Aufgaben nach Niveau', () => {
         for (const a of r!.aufgaben) { const id = lernzielVon(a.vorlage)?.id ?? '?'; zahl[id] = (zahl[id] ?? 0) + 1 }
         for (const z of ZIELE) expect(zahl[z] ?? 0, `${niveau}: ${JSON.stringify(zahl)}`).toBeGreaterThanOrEqual(1)
         expect(Math.max(...Object.values(zahl)) - Math.min(...ZIELE.map((z) => zahl[z] ?? 0)), JSON.stringify(zahl)).toBeLessThanOrEqual(2)
+      }
+    }
+  })
+})
+
+describe('Vertiefen: jede fertige Lektion übt nur ihre eigenen Lernziele', () => {
+  const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster']
+  for (const id of FERTIG) {
+    for (const niveau of ['leicht', 'mittel', 'schwer'] as const) {
+      it(`${id} (${niveau}): jedes Lernziel hat Aufgaben, und es kommen keine Lernziele anderer Lektionen vor`, async () => {
+        const lektion = LEKTIONEN.find((l) => l.id === id)!
+        const eigene = lektion.niveaus[niveau]!.lernziele
+        const fremde = FERTIG.filter((x) => x !== id).flatMap((x) => LEKTIONEN.find((l) => l.id === x)!.niveaus[niveau]!.lernziele)
+        for (const z of eigene) {
+          expect(aufgabenPool.some((a) => lernzielVon(a.vorlage)?.id === z), `${id} ${niveau}: ${z} hat keine Übungsaufgaben`).toBe(true)
+          expect(fremde, `${z} gehört auch einer anderen Lektion`).not.toContain(z)
+        }
+        for (let i = 0; i < 15; i++) {
+          const r = await dummyApi.startRunde('1', 'mathe', 'm6', undefined, undefined, eigene, undefined, niveau)
+          for (const a of r!.aufgaben) expect(eigene, `${id} ${niveau}: ${a.id}`).toContain(lernzielVon(a.vorlage)?.id)
+        }
+      })
+    }
+  }
+  it('Lektion 2 zeigt nur Aufgaben mit Quadraten, Plättchen oder Zusatzreihen (keine Hölzchen aus Lektion 1)', () => {
+    const l2 = LEKTIONEN.find((l) => l.id === 'm6-2-wachsende-muster')!
+    for (const z of l2.niveaus.schwer!.lernziele) {
+      for (const a of aufgabenPool.filter((x) => lernzielVon(x.vorlage)?.id === z)) {
+        expect(a.vorlage, a.id).toMatch(/^quadrat-/)
+        expect(`${a.frage} ${a.antworten.map((x) => x.text).join(' ')}`, a.id).not.toMatch(/Hölzchen/)
       }
     }
   })

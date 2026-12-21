@@ -33,3 +33,18 @@ export function quadrate(seiten: number[], alt: string, farbigNeu = false): Bild
   })
   return { alt, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${punkte}</svg>` }
 }
+
+/** Figur aus einem Quadrat (m Reihen mit m Plättchen) und z Zusatzreihen mit je m Plättchen (farbig, rechts angebaut) */
+export function quadratMitZusatz(m: number, z: number, alt: string): Bild {
+  const sp = m + z > 9 ? 8 : 10
+  const r = sp * 0.36
+  const W = Math.max((m + z) * sp + 30, 120)
+  const H = m * sp + 30
+  const x0 = (W - (m + z) * sp) / 2
+  let punkte = ''
+  for (let i = 0; i < m; i++) for (let j = 0; j < m + z; j++) {
+    const neu = j >= m
+    punkte += `<circle cx="${(x0 + j * sp + sp / 2).toFixed(1)}" cy="${(15 + i * sp + sp / 2).toFixed(1)}" r="${r.toFixed(1)}" fill="${neu ? NEU : KAL}" stroke="#5a6680" stroke-width="0.8"/>`
+  }
+  return { alt, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${punkte}</svg>` }
+}

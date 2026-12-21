@@ -2,7 +2,7 @@
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bilder: nur leicht (Punkte-Quadrate). */
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
-import { fq, folgeText, qt, quadrate, waehle5, type Bild } from './quadrat'
+import { fq, folgeText, qt, quadrate, quadratMitZusatz, waehle5, type Bild } from './quadrat'
 
 const rot = <T,>(l: T[], k: number) => l.map((_, i) => l[(i + k) % l.length])
 type S = 1 | 2 | 3
@@ -228,5 +228,140 @@ export function quadratFliesenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       weg: `Alle: ${n} ⋅ ${n} = ${n * n}. Innen: ${n - 2} ⋅ ${n - 2} = ${(n - 2) * (n - 2)}. Am Rand: ${n * n} − ${(n - 2) * (n - 2)} = ${rand}.`, hinweise: H_RAND, erklaerung: erkl(v++),
     }, 3))
   }
+  return nichtNull(e)
+}
+
+/* ═══════ Lernziel «Linear und quadratisch unterscheiden»: Vorlage «Zwei Folgen vergleichen» ═══════ */
+/** Erste Figur n (ab 1), bei der n² mehr Plättchen hat als dn+c */
+export const ersteFigurQuadratVorne = (d: number, c: number) => { let n = 1; while (n * n <= d * n + c) n++; return n }
+const H_VERGLEICH = ['Vergleiche, wie viel von Figur zu Figur dazukommt. Bei welcher Folge ist es immer gleich viel?', 'Bei einer gleichmässig wachsenden Folge kommt jedes Mal dasselbe dazu. Bei n² wird der Zuwachs immer grösser.', 'Setze die Figurnummer in beide Terme ein und vergleiche die Ergebnisse.']
+const EINL = 'Zwei Folgen von Plättchen-Figuren: Folge A hat bei Figur n genau '
+export function quadratVergleichAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const e: Aufgabe[] = []
+  let v = 400
+  /* leicht: Folge A (immer d mehr) gegen Folge B (Quadrate im Bild) */
+  for (const d of [2, 3, 4, 5, 6, 7]) for (const art of ['schnell', 'zuwachs'] as const) {
+    const bild = quadrate([1, 2, 3, 4], 'Vier Quadrate aus Plättchen mit 1, 2, 3 und 4 Plättchen pro Seite (Folge B).')
+    const a = [1, 2, 3, 4].map((n) => d * n).join(', ')
+    const einl = `Folge A hat ${a} Plättchen bei den Figuren 1 bis 4. Folge B sind die Quadrate im Bild (Figur n hat n mal n Plättchen).`
+    const i = e.length
+    const x = art === 'schnell'
+      ? auswahl({
+        id: `quadrat-vergleich-1-${d}-schnell`, vorlage: 'quadrat-vergleich', s: 1, themaId, stufe, bild, frage: `${einl} Welche Folge wächst immer schneller?`, richtig: 'Folge B: Es kommt jedes Mal mehr dazu.', dreh: i, hinweise: H_VERGLEICH, v: v++,
+        antworten: wahl([['Folge B: Es kommt jedes Mal mehr dazu.', 'Von Figur zu Figur kommt bei B eine längere Reihe dazu.'], ['Folge A: Sie hat die grösseren Zahlen.', 'Vergleiche nicht die Zahlen, sondern wie viel jedes Mal dazukommt.'], ['Beide gleich schnell: Bei beiden kommen Plättchen dazu.', 'Vergleiche die Zuwächse von Folge A und Folge B.'], ['Keine: Beide wachsen gleichmässig.', 'Vergleiche die Zuwächse von Folge B.']]),
+      })
+      : auswahl({
+        id: `quadrat-vergleich-1-${d}-zuwachs`, vorlage: 'quadrat-vergleich', s: 1, themaId, stufe, frage: `Folge A hat ${a} Plättchen bei den Figuren 1 bis 4. Wie viele Plättchen kommen bei Folge A von Figur zu Figur dazu?`, richtig: `Immer ${d}.`, dreh: i + 1, hinweise: H_VERGLEICH, v: v++,
+        antworten: wahl([[`Immer ${d}.`, 'Folge A wächst gleichmässig.'], [`Immer mehr: ${d}, ${d + 2}, ${d + 4}.`, 'Das passt zu den Quadraten (Folge B), nicht zu Folge A.'], [`${4 * d}.`, `Das sind die Plättchen von Figur 4, nicht der Zuwachs.`], [`${d + 1}.`, 'Rechne den Unterschied zwischen zwei Figuren genau nach.']]),
+      })
+    if (x) e.push(x)
+  }
+  /* mittel: Eingabe, Folge A = dn, Folge B = n² */
+  const Dm: { d: number; m: number }[] = []
+  for (const d of [2, 3, 4, 5, 6]) for (const m of [7, 8, 9, 10, 11, 12]) Dm.push({ d, m })
+  waehle5(Dm, 14).forEach(({ d, m }, i) => {
+    e.push(zahl({
+      id: `quadrat-vergleich-2-${i}-${d}-${m}-diff`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen und Folge B genau n² Plättchen. Wie viele Plättchen hat Folge B bei Figur ${m} mehr als Folge A?`, etikett: 'Mehr:', wert: m * m - d * m,
+      fehler: [{ wert: m * m, text: 'Das sind alle Plättchen von Folge B. Gesucht ist der Unterschied.' }, { wert: d * m, text: 'Das sind die Plättchen von Folge A.' }, { wert: d * m - m * m, text: 'Folge B hat mehr. Ziehe Folge A von Folge B ab.' }],
+      weg: `Folge B: ${m} ⋅ ${m} = ${m * m}. Folge A: ${d} ⋅ ${m} = ${d * m}. Unterschied: ${m * m} − ${d * m} = ${m * m - d * m}.`, hinweise: H_VERGLEICH, erklaerung: erkl(v++),
+    }, 3))
+  })
+  for (const m of [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]) {
+    const d = 2 + (m % 5)
+    e.push(zahl({
+      id: `quadrat-vergleich-2-b-${m}-${d}`, vorlage: 'quadrat-vergleich', schw: 2, themaId, stufe, frage: `${EINL}${d}n Plättchen und Folge B genau n² Plättchen. Wie viele Plättchen hat Folge B bei Figur ${m}?`, etikett: 'Plättchen:', wert: m * m,
+      fehler: [{ wert: d * m, text: 'Das sind die Plättchen von Folge A.' }, { wert: 2 * m, text: 'n² heisst n mal n, nicht n plus n.' }, { wert: m * m * m, text: 'n² heisst nur zweimal n.' }],
+      weg: `${m} ⋅ ${m} = ${m * m}.`, hinweise: H_VERGLEICH, erklaerung: erkl(v++),
+    }, 3))
+  }
+  /* schwer: ab welcher Figur ist Folge B vorne? */
+  const Dc: { d: number; c: number }[] = []
+  for (const d of [3, 4, 5, 6, 7, 8, 9]) for (const c of [0, 4, 6, 10, 12]) Dc.push({ d, c })
+  waehle5(Dc, 14).forEach(({ d, c }, i) => {
+    const n = ersteFigurQuadratVorne(d, c)
+    const vorher = n - 1
+    e.push(zahl({
+      id: `quadrat-vergleich-3-${i}-${d}-${c}`, vorlage: 'quadrat-vergleich', schw: 3, themaId, stufe, frage: `${EINL}${d}n${c ? `+${c}` : ''} Plättchen und Folge B genau n² Plättchen. Bei welcher Figur hat Folge B zum ersten Mal mehr Plättchen als Folge A?`, etikett: 'Figur:', wert: n,
+      fehler: [{ wert: vorher, text: `Bei Figur ${vorher} hat Folge B noch nicht mehr.` }, { wert: n + 1, text: 'Das stimmt, aber es geht schon früher. Gesucht ist die erste Figur.' }, { wert: d, text: 'Prüfe, ob Folge B hier wirklich mehr hat. Setze für n ein.' }],
+      weg: `Figur ${vorher}: Folge B ${vorher * vorher}, Folge A ${d * vorher + c}. Figur ${n}: Folge B ${n * n}, Folge A ${d * n + c}. Ab Figur ${n} hat B mehr.`, hinweise: H_VERGLEICH, erklaerung: erkl(v++),
+    }, 2))
+  })
+  for (const d of [3, 4, 5, 6, 7, 8, 9]) {
+    e.push(zahl({
+      id: `quadrat-vergleich-3-gleich-${d}`, vorlage: 'quadrat-vergleich', schw: 3, themaId, stufe, frage: `${EINL}${d}n Plättchen und Folge B genau n² Plättchen. Bei welcher Figur haben beide Folgen gleich viele Plättchen?`, etikett: 'Figur:', wert: d,
+      fehler: [{ wert: d + 1, text: 'Prüfe, ob beide Folgen hier gleich viele Plättchen haben. Setze für n ein.' }, { wert: d - 1, text: 'Hier hat Folge A noch mehr. Setze für n ein und vergleiche.' }, { wert: d * d, text: 'Das sind die Plättchen, nicht die Figur.' }],
+      weg: `Figur ${d}: Folge A ${d} ⋅ ${d} = ${d * d}, Folge B ${d} ⋅ ${d} = ${d * d}. Gleich viele.`, hinweise: H_VERGLEICH, erklaerung: erkl(v++),
+    }, 2))
+  }
+  return nichtNull(e)
+}
+
+/* ═══════ Lernziel «Quadrate mit Zusatzreihen beschreiben»: Vorlage «Quadrat und Zusatzreihen» ═══════ */
+const H_ZUSATZ = ['Wie viele Plättchen hat das Quadrat? Und wie viele haben die Zusatzreihen zusammen?', 'Das Quadrat hat n mal n Plättchen. Jede Zusatzreihe hat n Plättchen.', 'Rechne zuerst das Quadrat, dann die Zusatzreihen. Dann zähle zusammen.']
+export function quadratZusatzAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
+  const e: Aufgabe[] = []
+  let v = 500
+  const reihen = (z: number) => (z === 1 ? '1 Zusatzreihe' : `${z} Zusatzreihen`)
+  const zn = (z: number) => (z === 1 ? 'n' : `${z}n`)
+  const zt = (z: number) => `n²+${z === 1 ? '' : z}n`
+  /* leicht: Bild, Eingabe und Auswahl */
+  for (const m of [3, 4, 5, 6]) for (const z of [1, 2, 3]) {
+    const bild = quadratMitZusatz(m, z, `Eine Figur: ein Quadrat aus Plättchen mit ${m} Plättchen pro Seite und ${reihen(z)} (orange) mit je ${m} Plättchen.`)
+    const einl = `Die Figur besteht aus einem Quadrat aus Plättchen (blau) und ${reihen(z)} (orange).`
+    const x = zahl({
+      id: `quadrat-zusatz-1-${m}-${z}-zahl`, vorlage: 'quadrat-zusatz', schw: 1, themaId, stufe, frage: `${einl} Wie viele Plättchen hat die ganze Figur?`, etikett: 'Plättchen:', wert: m * (m + z),
+      fehler: [{ wert: m * m, text: 'Das sind nur die Plättchen des Quadrats. Die Zusatzreihen fehlen.' }, { wert: m + z, text: 'Das ist die Länge einer Reihe, nicht alle Plättchen.' }, { wert: m * m + z, text: 'Jede Zusatzreihe hat mehr als 1 Plättchen.' }],
+      weg: `Quadrat: ${m} ⋅ ${m} = ${m * m}. Zusatzreihen: ${z} ⋅ ${m} = ${z * m}. Zusammen: ${m * m} + ${z * m} = ${m * (m + z)}.`, hinweise: H_ZUSATZ, erklaerung: erkl(v++),
+    }, 3)
+    e.push({ ...x, bild })
+    const y = auswahl({
+      id: `quadrat-zusatz-1-${m}-${z}-wahl`, vorlage: 'quadrat-zusatz', s: 1, themaId, stufe, bild, frage: `${einl} Wie viele Plättchen sind orange?`, richtig: String(z * m), dreh: m + z, hinweise: H_ZUSATZ, v: v++,
+      antworten: wahl([[String(z * m), `${reihen(z)} mit je ${m} Plättchen.`], [String(m * m), 'Das ist das Quadrat (blau).'], [String(m + z), 'Das ist die Länge einer Reihe.'], [String(m * (m + z)), 'Das sind alle Plättchen, nicht nur die orangen.']]),
+    })
+    if (y) e.push(y)
+  }
+  /* mittel: Term eintippen */
+  const fehlerZ = (z: number) => [
+    { term: `n²+${z}`, text: 'Jede Zusatzreihe hat n Plättchen, nicht nur 1.' },
+    { term: `n+${z === 1 ? '' : z}n`, text: 'Das Quadrat hat n mal n Plättchen, nicht n.' },
+    { term: `${z === 1 ? 2 : z}n²`, text: 'Die Zusatzreihen sind keine Quadrate. Jede hat n Plättchen.' },
+    { term: `n²${z === 1 ? '' : z}n`, text: 'Zwischen Quadrat und Zusatzreihen fehlt ein Zeichen.' },
+  ]
+  for (const z of [1, 2, 3, 4, 5, 6]) {
+    e.push(termAufgabe({
+      id: `quadrat-zusatz-2-${z}-text`, vorlage: 'quadrat-zusatz', s: 2, themaId, stufe, frage: `Figur n besteht aus einem Quadrat aus Plättchen (n Plättchen pro Seite) und ${reihen(z)} mit je n Plättchen. Welcher Term gibt die Plättchen von Figur n an?`, richtig: zt(z), fehler: fehlerZ(z),
+      weg: `Quadrat: n². Zusatzreihen: ${zn(z)}. Term: ${zt(z)}.`, tipp: `Das Quadrat hat n mal n Plättchen. Dazu kommen ${z} Reihen mit je n Plättchen.`, hinweise: H_ZUSATZ, v: v++,
+    }))
+    const w = [1, 2, 3, 4].map((n) => n * n + z * n)
+    e.push(termAufgabe({
+      id: `quadrat-zusatz-2-${z}-folge`, vorlage: 'quadrat-zusatz', s: 2, themaId, stufe, frage: `Die Figuren sind Quadrate aus Plättchen mit Zusatzreihen. Die Figuren 1, 2, 3 und 4 haben ${folgeText(w)} Plättchen. Welcher Term gehört dazu?`, richtig: zt(z), fehler: fehlerZ(z),
+      weg: `Die Quadratzahlen sind 1, 4, 9, 16. Es kommen ${z}, ${2 * z}, ${3 * z}, ${4 * z} dazu, also ${zn(z)}. Term: ${zt(z)}.`, tipp: `Ziehe von jeder Zahl die Quadratzahl (1, 4, 9, 16) ab. Was bleibt übrig?`, hinweise: H_ZUSATZ, v: v++,
+    }))
+    const w2 = [5, 6, 7].map((n) => n * n + z * n)
+    e.push(termAufgabe({
+      id: `quadrat-zusatz-2-${z}-fern`, vorlage: 'quadrat-zusatz', s: 2, themaId, stufe, frage: `Die Figuren sind Quadrate aus Plättchen mit Zusatzreihen. Die Figuren 5, 6 und 7 haben ${folgeText(w2)} Plättchen. Welcher Term gehört dazu?`, richtig: zt(z), fehler: fehlerZ(z),
+      weg: `Die Quadratzahlen für 5, 6 und 7 sind 25, 36 und 49. Es bleiben ${5 * z}, ${6 * z} und ${7 * z} übrig: ${zn(z)}. Term: ${zt(z)}.`, tipp: `Ziehe von jeder Zahl die Quadratzahl (25, 36, 49) ab. Was bleibt übrig?`, hinweise: H_ZUSATZ, v: v++,
+    }))
+  }
+  /* schwer: einsetzen und rückwärts */
+  const Zm: { z: number; m: number }[] = []
+  for (const z of [2, 3, 4, 5, 6]) for (const m of [8, 9, 10, 11, 12, 13]) Zm.push({ z, m })
+  waehle5(Zm, 14).forEach(({ z, m }, i) => {
+    e.push(zahl({
+      id: `quadrat-zusatz-3-${i}-${z}-${m}-vor`, vorlage: 'quadrat-zusatz', schw: 3, themaId, stufe, frage: `Die Figuren sind Quadrate aus Plättchen mit Zusatzreihen. Figur n hat ${zt(z)} Plättchen. Wie viele Plättchen hat Figur ${m}?`, etikett: 'Plättchen:', wert: m * m + z * m,
+      fehler: [{ wert: m * m, text: 'Die Zusatzreihen fehlen.' }, { wert: m * m + z, text: `Die Zusatzreihen haben je ${m} Plättchen, nicht 1.` }, { wert: m * z * m, text: `Das sind ${z} Quadrate. Die Zusatzreihen haben je ${m} Plättchen.` }],
+      weg: `${m} ⋅ ${m} = ${m * m}. ${z} ⋅ ${m} = ${z * m}. Zusammen: ${m * m} + ${z * m} = ${m * m + z * m}.`, hinweise: H_ZUSATZ, erklaerung: erkl(v++),
+    }, 3))
+  })
+  const Zn: { z: number; n: number }[] = []
+  for (const z of [2, 3, 4, 5, 6]) for (const n of [5, 6, 7, 8, 9, 10, 11, 12]) Zn.push({ z, n })
+  waehle5(Zn, 14).forEach(({ z, n }, i) => {
+    const t = n * n + z * n
+    e.push(zahl({
+      id: `quadrat-zusatz-3-${i}-${z}-${n}-rueck`, vorlage: 'quadrat-zusatz', schw: 3, themaId, stufe, frage: `Die Figuren sind Quadrate aus Plättchen mit Zusatzreihen. Figur n hat ${zt(z)} Plättchen. Welche Figur hat ${t} Plättchen?`, etikett: 'Figur:', wert: n,
+      fehler: [{ wert: Math.round(Math.sqrt(t)), text: 'So findest du nur die Figur ohne Zusatzreihen. Die Zusatzreihen gehören dazu.' }, { wert: n + 1, text: 'Setze die Figur in den Term ein und prüfe, ob es genau stimmt.' }, { wert: n - 1, text: 'Setze die Figur in den Term ein und prüfe, ob es genau stimmt.' }],
+      weg: `Figur ${n}: ${n} ⋅ ${n} = ${n * n}. ${z} ⋅ ${n} = ${z * n}. Zusammen ${n * n} + ${z * n} = ${t}.`, hinweise: H_ZUSATZ, erklaerung: erkl(v++),
+    }, 3))
+  })
   return nichtNull(e)
 }

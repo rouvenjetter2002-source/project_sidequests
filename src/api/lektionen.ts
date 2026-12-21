@@ -23,7 +23,7 @@ const lektion = (id: string, name: string, beschreibung: string, ziele: Record<N
 })
 
 const [weiter, term, x, gleichmaessig, quadratisch, quadratTerm, zusatzreihen, strecken, summen, klammern, rechteck, teilbarkeit] = [
-  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-1-5', 'tv-6-1', 'tv-6-6', 'tv-6-7',
+  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-6-8', 'tv-6-1', 'tv-6-6', 'tv-6-7',
   'tv-4-3', 'tv-4-2', 'tv-5-1', 'tv-5-2', 'tv-7-1',
 ]
 
