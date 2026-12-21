@@ -372,7 +372,7 @@ const dropdownIndex = (i: number, j: number) => {
     <template v-if="rede >= 2">
 
       <section v-for="(a, i) in daten.aufgaben" v-show="i <= aNr" :key="i" class="st-aufgabe" :class="{ 'st-aufgabe--aktiv rg__aktiv': i === aNr && !fertig, 'st-aufgabe--fertig': i !== aNr || fertig, 'st-aufgabe--loesung': ausgang[i] === 'loesung' }">
-        <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ daten.auftrag }}</p>
+        <p v-if="i === aNr && !fertig" class="st-auftrag st-auftrag--karte">{{ a.frei ? 'Schreibe einen eigenen Satz.' : daten.auftrag }}</p>
         <template v-if="a.frei">
           <p class="st-satz">{{ a.frei.aufgabe }}</p>
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
