@@ -4,7 +4,7 @@
    In der Lektion gibt es keine Coins und keine Sterne, Hinweise sind gratis. */
 import type { AufgabeTeil } from './types'
 import { hash, zufall } from './plaettchen'
-import { fuehre, klassenKind, mitErsatz, PLATZ_MAX, vierZahlen, type KontrollAufgabe, type Regel, type RegelAufgabe, type RegelEinstieg, type RegelLuecke, type Schritt, type Seeds, type Station } from './lernenL1'
+import { fuehre, klassenKind, mitErsatz, PLATZ_MAX, vierZahlen, type KontrollAufgabe, type Regel, type RegelAufgabe, type RegelLuecke, type Schritt, type Seeds, type Station } from './lernenL1'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 type Zufall = ReturnType<typeof zufall>
@@ -14,7 +14,6 @@ type Zufall = ReturnType<typeof zufall>
 const aufzaehlung = (c: number, vorn: string, ende = '.') => [vorn, ...Array.from({ length: c - 1 }, (_, i) => (i === c - 2 ? ' und ' : ', ')), ende]
 const luecke = (richtig: number): RegelLuecke => ({ art: 'zahl', richtig: String(richtig) })
 const wahlLuecke = (optionen: string[], richtig: string): RegelLuecke => ({ art: 'wahl', optionen, richtig })
-const liste = (z: number[]) => z.join(', ')
 const fuehren = (a: RegelAufgabe[], niveau: Niveau) => { if (niveau !== 'leicht') fuehre(a, niveau) }
 const NAMEN = ['Ben', 'Mia', 'Lena', 'Noah', 'Jana', 'Luca', 'Sara', 'Timo']
 const quadrate = (bis: number, anzahl = false) => ({ art: 'quadrat' as const, bis, anzahl })
@@ -28,24 +27,6 @@ export const randPlaettchen = (f: number): number[] => [
 
 /** Vier verschiedene Antworten: die richtige und drei typische Fehler (gemischt) */
 const vier = (r: Zufall, richtig: string, falsche: string[]) => r.mischen([richtig, ...falsche.slice(0, 3)])
-
-/** Einstieg der Lehrperson (nur mittel und schwer): eine andere Reihe, bei der jedes Mal mehr dazukommt, ein Satz pro «Weiter».
- *  Es sind nie die Quadratzahlen der Aufgabe. */
-function einstiegWachsend(r: Zufall, niveau: Niveau, art: 'regel' | 'weiter', saetze: (x: { reihe: number[]; dazu: number[]; text: string }) => string[]): RegelEinstieg | undefined {
-  if (niveau === 'leicht') return undefined
-  let d1 = r.int(2, 5)
-  let s = r.int(1, 2)
-  if (d1 === 3 && s === 2) { d1 = 4; s = 1 }
-  const dazu = [d1, d1 + s, d1 + 2 * s]
-  const reihe = [r.int(1, 6)]
-  for (const x of dazu) reihe.push(reihe[reihe.length - 1] + x)
-  return { art, reihe, e: s, dazu, saetze: saetze({ reihe, dazu, text: `${dazu[0]}, dann ${dazu[1]}, dann ${dazu[2]}` }) }
-}
-const SAETZE_WEITER = ({ reihe, dazu, text }: { reihe: number[]; dazu: number[]; text: string }) => [
-  `Hier siehst du den Anfang einer anderen Reihe: ${liste(reihe.slice(0, 3))}.`,
-  `Von Zahl zu Zahl kommen ${dazu[0]}, dann ${dazu[1]} dazu. Jedes Mal kommt mehr dazu.`,
-  `Als Nächstes kommen ${dazu[2]} dazu: ${reihe[2]} + ${dazu[2]} = ${reihe[3]}. Alle Zuwächse: ${text}.`,
-]
 
 /** Station 1: Genau hinschauen. Das Kind zählt Reihen und Plättchen und rechnet Reihen ⋅ Plättchen pro Reihe. */
 function genauHinschauen(r: Zufall, niveau: Niveau): Regel {
@@ -127,8 +108,8 @@ function wasKommtDazu(r: Zufall, niveau: Niveau): Regel {
 
 /** Station 3: Der Zuwachs wird immer grösser */
 function zuwachsGroesser(r: Zufall, niveau: Niveau): Regel {
-  const n = niveau === 'leicht' ? 5 : r.int(5, 7)
-  const q = niveau === 'leicht' ? r.int(6, 8) : r.int(n + 2, n + 6)
+  const n = niveau === 'leicht' ? 5 : r.int(5, 9)
+  const q = niveau === 'leicht' ? r.int(6, 8) : r.int(n + 2, n + 9)
   const quadrat = Array.from({ length: n }, (_, i) => (i + 1) * (i + 1))
   const aufgaben: RegelAufgabe[] = [{
     teile: aufzaehlung(n - 1, 'Von Figur zu Figur kommen ', ' dazu.'),
@@ -150,7 +131,6 @@ function zuwachsGroesser(r: Zufall, niveau: Niveau): Regel {
   }]
   fuehren(aufgaben, niveau)
   return {
-    einstieg: einstiegWachsend(r, niveau, 'weiter', SAETZE_WEITER),
     bild: zahlenBild(quadrat),
     bildText: 'Die Plättchenzahlen der ersten Figuren als Zahlenreihe',
     rede: 'Die Zahlen sind die Plättchen der Figuren 1, 2, 3 und so weiter.',
@@ -188,7 +168,6 @@ function reiheWeiter(r: Zufall, niveau: Niveau): Regel {
   fuehren(aufgaben, niveau)
   const quadrat = Array.from({ length: laenge }, (_, i) => (i + 1) * (i + 1))
   return {
-    einstieg: einstiegWachsend(r, niveau, 'weiter', SAETZE_WEITER),
     bild: zahlenBild(quadrat.map((z, i) => (leer.includes(i) ? null : z))),
     bildText: 'Eine Zahlenreihe, bei der die letzten Zahlen fehlen',
     rede: 'Die Zahlen sind die Plättchen der Figuren 1, 2, 3 und so weiter. Einige Zahlen fehlen.',
@@ -231,7 +210,6 @@ function werHatRecht(r: Zufall, niveau: Niveau): Regel {
   }, folge]
   fuehren(aufgaben, niveau)
   return {
-    einstieg: einstiegWachsend(r, niveau, 'weiter', SAETZE_WEITER),
     bild: quadrate(4, true),
     bildText: 'Die ersten vier Quadrate aus Plättchen mit ihrer Plättchenzahl',
     rede: satz,

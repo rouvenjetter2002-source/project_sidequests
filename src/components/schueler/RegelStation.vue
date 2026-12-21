@@ -58,6 +58,9 @@ const zeiten: number[] = []
 onBeforeUnmount(() => zeiten.forEach((t) => window.clearTimeout(t)))
 const fertig = computed(() => aNr.value >= n)
 const bogenAktiv = computed(() => rede.value >= 2 && !fertig.value && !!props.daten.aufgaben[aNr.value]?.bogen && ausgang.value[aNr.value] === 'offen')
+/** Eine gelöste Sprung-Aufgabe: die Bögen mit den richtigen Zahlen bleiben im Bild stehen */
+const bogenGeloestNr = computed(() => (rede.value >= 2 ? props.daten.aufgaben.findIndex((a, i) => !!a.bogen && ausgang.value[i] !== 'offen') : -1))
+const bogenSichtbar = computed(() => bogenAktiv.value || bogenGeloestNr.value >= 0)
 const aktuell = computed(() => props.daten.aufgaben[aNr.value])
 const norm = (s: string) => s.trim().replace(',', '.').replace(/\s+/g, '')
 /** Stimmt die Eingabe? Terme gelten in jeder gleichwertigen Schreibweise (3n+1 und 1+3n), alles andere muss genau passen */
@@ -343,7 +346,7 @@ const dropdownIndex = (i: number, j: number) => {
       </div>
       </div>
       <div v-else class="rg__reihen">
-        <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenAktiv && ri === 0 }">
+        <div v-for="(re, ri) in bild.reihen" :key="ri" class="rg__reihe" :class="{ 'rg__reihe--bogen': bogenSichtbar && ri === 0 }">
           <span v-if="re.name" class="rg__reihenname">{{ re.name }}</span>
           <template v-for="(zahl, zi) in re.zahlen" :key="zi"><span class="rg__chip" :class="{ 'rg__chip--leer': zahl === null && !(ri === 0 && chipBeantwortet(zi)), 'rg__chip--eingabe': ri === 0 && chipOffen(zi), 'rg__chip--falsch': ri === 0 && chipOffen(zi) && falsch[lueckeZuZahl(zi)], 'rg__chip--neu': ri === 0 && chipBeantwortet(zi) }">
             <small>Figur {{ zi + 1 }}</small>
@@ -351,9 +354,10 @@ const dropdownIndex = (i: number, j: number) => {
             <b v-else-if="ri === 0 && chipBeantwortet(zi)">{{ chipWert(zi) }}</b>
             <b v-else>{{ zahl === null ? '?' : zahl }}</b>
           </span>
-          <span v-if="bogenAktiv && ri === 0 && zi < re.zahlen.length - 1" class="rg__sprung" :class="{ 'rg__sprung--falsch': falsch[zi] }">
+          <span v-if="bogenSichtbar && ri === 0 && zi < re.zahlen.length - 1" class="rg__sprung" :class="{ 'rg__sprung--falsch': bogenAktiv && falsch[zi] }">
             <span class="rg__bogenlinie" aria-hidden="true"></span>
-            <label class="rg__bogenfeld">
+            <span v-if="!bogenAktiv" class="rg__bogenfeld"><span class="rg__plus">+</span><b class="rg__demoe">{{ daten.aufgaben[bogenGeloestNr].luecken[zi].richtig }}</b></span>
+            <label v-else class="rg__bogenfeld">
               <span class="rg__plus">+</span>
               <input class="rg__bogenzahl" :class="{ 'st-eingabe--falsch': wackeln && falsch[zi] }" type="text" inputmode="numeric" autocomplete="off" :aria-label="`Sprung von Figur ${zi + 1} zu Figur ${zi + 2}`" :value="wertText(aNr, zi)" @input="zahlEingabe(zi, $event)" @keydown.enter.prevent="bogenEnter" />
             </label>
@@ -398,6 +402,7 @@ const dropdownIndex = (i: number, j: number) => {
         <p v-else-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>
         <template v-else-if="a.bogen">
           <p v-if="ausgang[i] === 'offen' && i === aNr && !fertig" class="st-satz">{{ a.auftragText }}</p>
+          <p v-else-if="a.luecken.length > 1 && werte[i].some((w) => w !== werte[i][0])" class="st-satz">Von Zahl zu Zahl kommen <b class="st-fest">{{ werte[i].join(', ') }}</b> dazu.</p>
           <p v-else class="st-satz">Von Zahl zu Zahl kommen immer <b class="st-fest">{{ wertText(i, 0) }}</b> dazu.</p>
         </template>
         <p v-else class="st-satz">

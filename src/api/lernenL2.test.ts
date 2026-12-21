@@ -5,7 +5,7 @@ import { kontrolleL2, lektion2Niveau, quadratStation, randPlaettchen, seedsFuerP
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 const NR = [1, 2, 3, 4, 5] as const
 const alleTexte = (g: Regel): string[] => [
-  g.rede, g.auftrag, g.lob, g.bildText, ...(g.einstieg?.saetze ?? []),
+  g.rede, g.auftrag, g.lob, g.bildText,
   ...g.aufgaben.flatMap((a) => [...a.teile, a.tipp, ...a.hinweise, a.auftragText ?? '', a.antippen?.fertigText ?? '', a.antippen?.loesungText ?? '', ...a.luecken.flatMap((l) => [...(l.optionen ?? []), l.richtig])]),
 ]
 const zahlen = (g: Regel) => (g.bild.art === 'zahlen' ? g.bild.reihen[0].zahlen : [])
@@ -16,7 +16,7 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
       for (let samen = 1; samen <= 40; samen++) for (const nr of NR) {
         const g = quadratStation(nr, 'test', samen, niveau).regel!
         const ort = `${niveau} q${nr} samen ${samen}`
-        expect(!!g.einstieg, ort).toBe(niveau !== 'leicht' && nr >= 3)
+        expect(g.einstieg, ort).toBeUndefined()
         expect(g.aufgaben.length, ort).toBeGreaterThanOrEqual(2)
         expect(g.aufgaben.filter((a) => a.imBild).length, ort).toBeLessThanOrEqual(1)
         expect(typeof g.ersatz, ort).toBe('function')
@@ -33,13 +33,6 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
           }
         }
         for (const x of alleTexte(g)) { expect(x, ort).not.toMatch(/[*ß]|\d\s*·\s*\d/); expect(x, ort).not.toMatch(/^\s*(Richtig|Nicht ganz)/) }
-        /* Einstieg: eine Reihe, bei der jedes Mal mehr dazukommt, nie die Quadratzahlen */
-        const e = g.einstieg
-        if (e?.dazu) {
-          e.dazu.forEach((d, i) => expect(e.reihe[i + 1] - e.reihe[i], ort).toBe(d))
-          expect(e.dazu.every((d, i) => i === 0 || d > e.dazu![i - 1]), ort).toBe(true)
-          expect(JSON.stringify(e.reihe.slice(0, 3)), ort).not.toBe('[1,4,9]')
-        }
       }
     })
     it(`${niveau}: Lösungen stimmen (Quadratzahlen, Rand, Zuwachs)`, () => {
