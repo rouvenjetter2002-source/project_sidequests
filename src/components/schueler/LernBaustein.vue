@@ -102,7 +102,7 @@ function lueckeFuellen(i: number) {
     <!-- Schieberegler -->
     <div v-else-if="teil.art === 'regler' && teil.regler" class="lb__regler">
       <div class="lb__bild"><PlaettchenFigur :p="{ s: teil.regler.s, k: teil.regler.k }" :n="reglerWert" neu /></div>
-      <div class="lb__name">Figur {{ reglerWert }}<span v-if="teil.regler.zeigeZahl"> · {{ teil.regler.s + teil.regler.k * reglerWert }} Plättchen</span></div>
+      <div class="lb__name">Figur {{ reglerWert }}<span v-if="teil.regler.zeigeZahl">: {{ teil.regler.s + teil.regler.k * reglerWert }} Plättchen</span></div>
       <input
         class="lb__schieber" type="range" :min="teil.regler.min" :max="teil.regler.max" step="1" :value="reglerWert" :disabled="gesperrt"
         aria-label="Figurnummer" @input="reglerAendern"

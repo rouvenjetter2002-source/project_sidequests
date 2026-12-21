@@ -10,6 +10,7 @@ const anzahlAus = (d: Regel, n: number): number => {
   const b = d.bild
   if (b.art === 'plaettchen') return b.s + b.k * n
   if (b.art === 'hoelzchen') return hoelzchenAnzahl(b.form, n)
+  if (b.art === 'quadrat') return n * n
   return (b.reihen[0].zahlen as number[])[n - 1]
 }
 /** Wert für Figur n, auch wenn das Bild nur wenige Figuren zeigt: aus Figur 1 und 2 */

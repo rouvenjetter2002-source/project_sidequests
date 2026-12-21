@@ -271,7 +271,7 @@ function bogenEnter() {
 const vorn = (t: string) => /^[.,;:!?)]+/.exec(t)?.[0] ?? ''
 const ohneVorn = (t: string) => t.slice(vorn(t).length)
 const bild = props.daten.bild
-const platzBis = bild.art === 'plaettchen' ? bild.bis : 0
+const platzBis = bild.art === 'plaettchen' || bild.art === 'quadrat' ? bild.bis : 0
 const wertText = (i: number, j: number) => werte.value[i][j]
 const dropdownIndex = (i: number, j: number) => {
   const w = werte.value[i][j]
@@ -320,10 +320,18 @@ const dropdownIndex = (i: number, j: number) => {
         </div>
       </div>
       <HoelzchenReihe v-else-if="bild.art === 'hoelzchen'" :folge="{ form: bild.form, bis: bild.bis, platz: bild.bis, anzahl: bild.anzahl }" />
+      <div v-else-if="bild.art === 'quadrat'" class="rg__plaett">
+      <div class="rg__figuren">
+        <div v-for="m in bild.bis" :key="m" class="rg__fig" :style="{ '--i': m - 1 }">
+          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl">: {{ m * m }}</template></div>
+          <PlaettchenFigur :p="{ s: 0, k: m }" :n="m" :platz-n="platzBis" einfarbig mitte klein />
+        </div>
+      </div>
+      </div>
       <div v-else-if="bild.art === 'plaettchen'" class="rg__plaett">
       <div class="rg__figuren">
         <div v-for="m in bild.bis" :key="m" class="rg__fig" :class="{ 'rg__fig--blass': vfSchritt >= 2 && daten.vorfuehrung && m !== daten.vorfuehrung.fig }" :style="{ '--i': m - 1 }">
-          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl"> · {{ bild.s + bild.k * m }}</template></div>
+          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl">: {{ bild.s + bild.k * m }}</template></div>
           <PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="m" :platz-n="platzBis" mitte klein />
         </div>
       </div>
@@ -378,11 +386,13 @@ const dropdownIndex = (i: number, j: number) => {
         <template v-else-if="a.antippen">
           <template v-if="i === aNr && ausgang[i] === 'offen' && !fertig">
             <p class="st-satz">{{ a.auftragText }}</p>
-            <div v-if="bild.art === 'plaettchen'" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" tippbar streichen :markiert="getippt[i]" @setze="(pt: number, an: boolean) => antippenSetzen(i, pt, an)" /></div>
+            <div v-if="bild.art === 'quadrat'" class="rg__antippen"><PlaettchenFigur :p="{ s: 0, k: a.antippen.fig }" :n="a.antippen.fig" einfarbig tippbar streichen :markiert="getippt[i]" @setze="(pt: number, an: boolean) => antippenSetzen(i, pt, an)" /></div>
+            <div v-else-if="bild.art === 'plaettchen'" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" tippbar streichen :markiert="getippt[i]" @setze="(pt: number, an: boolean) => antippenSetzen(i, pt, an)" /></div>
           </template>
           <template v-else>
             <p class="st-satz">{{ ausgang[i] === 'loesung' ? a.antippen.loesungText : a.antippen.fertigText }}</p>
-            <div v-if="bild.art === 'plaettchen' && ausgang[i] === 'loesung' && i === aNr && !fertig" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" :loesung="a.antippen.richtig" /></div>
+            <div v-if="bild.art === 'quadrat' && ausgang[i] === 'loesung' && i === aNr && !fertig" class="rg__antippen"><PlaettchenFigur :p="{ s: 0, k: a.antippen.fig }" :n="a.antippen.fig" einfarbig :loesung="a.antippen.richtig" /></div>
+            <div v-else-if="bild.art === 'plaettchen' && ausgang[i] === 'loesung' && i === aNr && !fertig" class="rg__antippen"><PlaettchenFigur :p="{ s: bild.s, k: bild.k }" :n="a.antippen.fig" :loesung="a.antippen.richtig" /></div>
           </template>
         </template>
         <p v-else-if="a.imBild" class="st-satz">{{ ausgang[i] === 'offen' ? a.auftragText : 'Die Reihe ist vollständig.' }}</p>

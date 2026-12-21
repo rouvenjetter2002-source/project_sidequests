@@ -22,8 +22,8 @@ const lektion = (id: string, name: string, beschreibung: string, ziele: Record<N
   niveaus: { leicht: niveau(ziele.leicht), mittel: niveau(ziele.mittel), schwer: niveau(ziele.schwer) },
 })
 
-const [weiter, term, x, tabelle, gleichmaessig, quadratisch, strecken, summen, klammern, rechteck, teilbarkeit] = [
-  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-1-3', 'tv-1-5', 'tv-6-1',
+const [weiter, term, x, gleichmaessig, quadratisch, strecken, summen, klammern, rechteck, teilbarkeit] = [
+  'tv-1-1', 'tv-3-2', 'tv-2-4', 'tv-1-5', 'tv-6-1',
   'tv-4-3', 'tv-4-2', 'tv-5-1', 'tv-5-2', 'tv-7-1',
 ]
 
@@ -33,10 +33,10 @@ export const LEKTIONEN: Lektion[] = [
     mittel: [weiter, term, x],
     schwer: [weiter, term, x],
   }),
-  lektion('m6-2-wachsende-muster', 'Muster, die weiterwachsen', 'Du ordnest Reihen in einer Tabelle und untersuchst, ob sie gleichmässig oder immer schneller wachsen.', {
-    leicht: [tabelle, gleichmaessig],
-    mittel: [tabelle, gleichmaessig, quadratisch],
-    schwer: [tabelle, gleichmaessig, quadratisch],
+  lektion('m6-2-wachsende-muster', 'Quadratische Muster', 'Du baust Quadrate aus Plättchen weiter, findest den Term dazu und unterscheidest lineares und quadratisches Wachstum.', {
+    leicht: [quadratisch, gleichmaessig],
+    mittel: [quadratisch, gleichmaessig],
+    schwer: [quadratisch, gleichmaessig],
   }),
   lektion('m6-3-summen-klammern', 'Terme umformen', 'Du beschreibst Strecken mit Buchstaben, fasst Terme zusammen und löst Klammern auf.', {
     leicht: [strecken, summen],
@@ -53,7 +53,7 @@ export const LEKTIONEN: Lektion[] = [
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. «Muster und Terme» hat vier Schritte (leicht drei), die anderen Lektionen so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {
   if (l.id === 'm6-1-figurenfolgen-terme') return niveau === 'leicht' ? 3 : 4
-  /* Lektion 2: bisher sind Schritt 1 (Tabelle) und Schritt 2 (gleichmässig oder schneller) gebaut. Der Schritt mit der Treppe kommt dazu. */
-  if (l.id === 'm6-2-wachsende-muster') return 2
+  /* Lektion 2: bisher ist Schritt 1 (Quadrate weiterbauen und zählen) gebaut. Es folgen: Term für die Quadrate, lineares und quadratisches Wachstum unterscheiden, Quadrate mit Zusatzreihen (mittel und schwer). */
+  if (l.id === 'm6-2-wachsende-muster') return 1
   return l.niveaus[niveau].lernziele.length
 }
