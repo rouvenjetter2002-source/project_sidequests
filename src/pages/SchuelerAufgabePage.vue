@@ -417,7 +417,7 @@ const zurueckZurLektion = computed(() => {
   return z.startsWith('/schueler/lernen/') ? z : ''
 })
 const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && route.query.ziele ? route.query.ziele.split(',') : undefined))
-const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value || nurStufe.value ? '/lehrperson/testen/aufgaben' : `/schueler/kurse/${fachId.value}`))
+const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
   phase.value = 'laden'

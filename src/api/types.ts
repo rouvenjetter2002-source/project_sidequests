@@ -1246,6 +1246,8 @@ export interface AufgabenTyp {
   /** Zu welchem Lernziel der Typ gehört. null = fehlt noch (jede Aufgabe braucht ein Lernziel) */
   lernziel: string | null
   anzahl: number
+  /** Wie viele davon leicht, mittel und schwer sind */
+  proSchwierigkeit: [number, number, number]
   stufe: Stufe
   fachId: Id
   themaId: Id

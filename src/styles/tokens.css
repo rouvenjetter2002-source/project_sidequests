@@ -249,6 +249,11 @@
   --bildstelle-gebiet: rgba(60, 180, 100, 0.25);
   --abstand-code: 0.08em;
   --menue-breite: 13rem;
+  --pruefer-liste: 15rem;
+  --pruefer-loesung: 18rem;
+  --pruefer-hoehe: min(38rem, 61vh);
+  --pruefer-liste-hoehe: calc(100vh - 11rem);
+  --pruefer-balken: 9rem;
   --menue-breite-klassen: min(22rem, calc(100vw - 5rem));
   --menue-hoehe-klassen: min(28rem, 65vh);
   --formular-breite: 40rem;
