@@ -49,9 +49,7 @@ const reiter = computed<Reiter[]>(() => {
     { id: 'fortschritt', label: 'Fortschritt', to: `${basis}/fortschritt` },
     { id: 'aufgaben', label: 'Aufgaben', to: `${basis}/aufgaben` },
     { id: 'aktivitaet', label: 'Aktivität', to: `${basis}/aktivitaet` },
-    { id: 'whiteboard', label: 'Whiteboard', to: `${basis}/whiteboard` },
     { id: 'rangliste', label: 'Rangliste', to: `${basis}/rangliste` },
-    { id: 'aktuelles', label: 'Aktuelles', to: `${basis}/aktuelles` },
     { id: 'einstellungen', label: 'Einstellungen', to: `${basis}/einstellungen` },
   ]
 })
