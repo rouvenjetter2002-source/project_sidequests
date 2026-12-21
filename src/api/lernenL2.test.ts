@@ -22,6 +22,7 @@ describe('Lektion 2, Schritt 1 «Quadrate weiterbauen und zählen»', () => {
         expect(typeof g.ersatz, ort).toBe('function')
         for (const a of g.aufgaben) {
           expect(a.teile.length, ort).toBe(a.luecken.length + 1)
+          expect(a.luecken.filter((l) => l.art === 'wahl').length, `${ort}: höchstens eine Auswahl pro Satz`).toBeLessThanOrEqual(1)
           for (const l of a.luecken) {
             if (l.art === 'wahl') {
               expect(l.optionen!.length, ort).toBeGreaterThanOrEqual(4)

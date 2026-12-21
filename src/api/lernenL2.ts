@@ -54,7 +54,6 @@ function genauHinschauen(r: Zufall, niveau: Niveau): Regel {
   const teile = figuren.map((i) => (i === 1 ? 'Figur 1 hat ' : i === bis ? ` und Figur ${i} hat ` : `, Figur ${i} hat `))
   const q = bis + 1
   const m = niveau === 'leicht' ? r.int(5, 6) : niveau === 'mittel' ? r.int(6, 9) : r.int(8, 12)
-  const wahlZahl = (richtig: number): RegelLuecke => ({ art: 'wahl', optionen: vierZahlen(r, richtig, [2 * q, q + 1, q * (q + 1), richtig - 1]), richtig: String(richtig) })
   const aufgaben: RegelAufgabe[] = [{
     teile: [...teile, ' Plättchen.'],
     luecken: figuren.map((i) => luecke(i * i)),
@@ -62,7 +61,7 @@ function genauHinschauen(r: Zufall, niveau: Niveau): Regel {
     hinweise: ['Zähle zuerst nur Figur 1.', 'Jede Figur hat so viele Reihen wie Plättchen in einer Reihe.'],
   }, {
     teile: [`Figur ${q} hat `, ' Reihen mit je ', ' Plättchen.'],
-    luecken: niveau === 'leicht' ? [wahlZahl(q), wahlZahl(q)] : [luecke(q), luecke(q)],
+    luecken: [luecke(q), luecke(q)],
     tipp: 'Schau, wie viele Reihen und wie viele Plättchen in einer Reihe die Figuren davor haben.',
     hinweise: ['Wie viele Reihen haben die Figuren davor? Wie viele Plättchen liegen in einer Reihe?', 'Die Zahl der Reihen und die Zahl der Plättchen in einer Reihe wachsen mit der Figurnummer.'],
   }, {
