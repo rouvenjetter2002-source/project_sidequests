@@ -1,279 +1,248 @@
 /* Mitmach-Erklärung zu einer Aufgabe von «Terme und Variablen».
-   Sie erklärt genau die Aufgabe, die das Kind gerade gemacht hat (mit denselben Zahlen).
-   Am Ende kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
-   Die Karten entstehen aus den Zahlen, die an der Aufgabe hängen («mitmachen», siehe vorlagen.ts). */
+   Feste Regel (auch für neue Lektionen): Die Erklärung passt zur Aufgabe.
+   1. Karten mit dem Weg, mit den Zahlen und Figuren genau dieser Aufgabe.
+   2. Am Ende des Wegs steht die Frage der Aufgabe selbst (dieselbe Antwort).
+   3. «Jetzt du»: dieselbe Art Frage mit neuen Zahlen (eine andere Aufgabe derselben Art). */
 import type { Aufgabe } from './types'
-import { quadratKarten } from './erklaerungQuadrat'
-import { lernzielVon } from './lernziele'
-import { termStimmt } from './termEingabe'
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
+import { aufgabenPool } from './dummyAufgaben'
+import { termStimmt } from './termEingabe'
+import { lernzielVon } from './lernziele'
+import { zahlKarte, type ErkBild, type ErkKarte } from './erklaerungKarte'
+import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
-export type ErkBild =
-  | { art: 'figuren'; form: HoelzchenForm; figuren: number[]; neu?: number }
-  | { art: 'zahlen'; zahlen: (number | null)[]; ersteFigur?: number; pille?: string; namen?: string[] }
-  | { art: 'strahl'; von: number; schritt: number; vonFigur: number; anzahl: number }
-  | { art: 'quadrat'; seiten: number[] }
-  | { art: 'zusatz'; m: number; z: number }
-  | { art: 'schachtel'; anzahl: number; stifte: number; lose?: number; weg?: number; verteilen?: boolean; schild: string }
-
-export interface ErkKarte {
-  titel: string
-  auftrag: string
-  bild: ErkBild | null
-  /** Zuerst die neuen Hölzchen antippen (nur Karte 1 von «Reihe weiterbauen») */
-  tippen?: { form: HoelzchenForm; von: number }
-  /** Zuerst den neuen Rand antippen: Seitenlänge des kleineren Quadrats */
-  tippenRand?: number
-  label: string
-  /** Zahl oder Term (Term: Leerzeichen und Minuszeichen werden nicht unterschieden) */
-  art: 'zahl' | 'term' | 'wahl'
-  /** Die Antworten zum Antippen (art «wahl») */
-  wahl?: string[]
-  richtig: string
-  tipp: string
-  loesung: string
-  lob: string
-  /** Die Karte mit der neuen Aufgabe */
-  neu?: boolean
-}
-
+export type { ErkBild, ErkKarte }
 export type ErkLernziel = 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
 
 const DAZU = ['figur-dazu', 'figur-legen', 'figur-zahl']
 const REGEL = ['figur-rueckwaerts', 'regel-waehlen', 'zwei-angaben', 'zahlenreihe']
-const FORMEN: HoelzchenForm[] = ['quadrate', 'dreiecke', 'treppe', 'zickzack', 'rechtecke']
+const LEKTION_1 = [...DAZU, ...REGEL, 'term-entwickeln', 'einsetzen']
 
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
-  if (quadratKarten(a)) return true
-  return !!a.mitmachen && (DAZU.includes(a.vorlage ?? '') || REGEL.includes(a.vorlage ?? '') || a.vorlage === 'term-entwickeln' || a.vorlage === 'einsetzen' || (a.vorlage === 'quadrat-zuwachs' && a.mitmachen.art === 'quadrat'))
+  const v = a.vorlage ?? ''
+  return QUADRAT_VORLAGEN.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
 }
 
 const H = (form: HoelzchenForm, n: number) => hoelzchenAnzahl(form, n)
 export const termText = (a: number, b: number) => `${a === 1 ? '' : a}n${b > 0 ? `+${b}` : b < 0 ? `−${-b}` : ''}`
-const schritteText = (k: number) => (k === 1 ? '1 Schritt' : `${k} Schritte`)
+const schritte = (k: number) => (k === 1 ? '1 Schritt' : `${k} Schritte`)
 
-/* Reihe weiterbauen und zählen (tv-1-1) */
-function dazuKarten(form: HoelzchenForm, von: number, ziel: number): ErkKarte[] {
-  /* Grosse Figurnummern werden nicht gezeichnet: Die Figuren hier sind klein genug, um sie zu zählen */
-  const A = Math.min(Math.max(von, 1), 4)
+/* ═══════ Die Frage der Aufgabe als Karte (Ende des Wegs und «Jetzt du») ═══════ */
+
+/** Genau das Bild, das bei der Aufgabe steht */
+export function aufgabenBild(a: Aufgabe): ErkBild | null {
+  if (a.plaettchenFolge) return { art: 'pfolge', folge: a.plaettchenFolge }
+  if (a.folge) return { art: 'hfolge', folge: a.folge, ohneGesucht: !a.zahl }
+  if (a.legen) return { art: 'hfolge', folge: { form: a.legen.form, n: a.legen.n, zeige: a.legen.zeige }, ohneGesucht: true }
+  if (a.zahl?.reihe) return { art: 'reihe', ...a.zahl.reihe }
+  if (a.zahl?.schachtel) return { art: 'schachtel', anzahl: a.zahl.schachtel.anzahl, stifte: a.zahl.schachtel.stifte ?? 0, lose: a.zahl.schachtel.lose, schild: a.zahl.schachtel.schild ?? '' }
+  if (a.bild && a.vorlage === 'quadrat-fliesen') return { art: 'quadrat', seiten: [Number(/mit (\d+) Plättchen/.exec(a.bild.alt)?.[1] ?? 2)] }
+  return null
+}
+
+/** Die richtige Antwort der Aufgabe, so wie eine Karte sie braucht */
+export function antwortDer(a: Aufgabe): { art: 'zahl' | 'term' | 'wahl'; richtig: string } {
+  if (a.legen) return { art: 'zahl', richtig: String(H(a.legen.form, a.legen.n)) }
+  if (a.zahl?.term) return { art: 'term', richtig: a.zahl.term.richtig }
+  if (a.zahl) return { art: 'zahl', richtig: String(a.zahl.wert) }
+  return { art: 'wahl', richtig: a.antworten[a.richtig].text }
+}
+
+export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
+  const { art, richtig } = antwortDer(a)
+  const auftrag = a.legen ? `Wie viele Hölzchen braucht Figur ${a.legen.n}?` : a.frage
+  const weg = a.legen ? `Figur ${a.legen.n} braucht ${richtig} Hölzchen.` : a.zahl?.weg ?? a.antworten[a.richtig].feedback ?? `Richtig ist: ${richtig}`
+  const tipp = a.hinweise?.[0] ?? 'Gehe wie in den Schritten vorher vor.'
+  return {
+    titel: neu ? 'Jetzt du' : 'Deine Aufgabe',
+    auftrag,
+    bild: aufgabenBild(a),
+    label: art === 'wahl' ? '' : a.legen ? 'Hölzchen:' : a.zahl?.etikett ?? 'Antwort:',
+    art,
+    ...(art === 'wahl' ? { wahl: a.antworten.map((x) => x.text) } : {}),
+    richtig,
+    tipp,
+    loesung: weg,
+    lob: weg,
+    ...(neu ? { neu: true } : {}),
+  }
+}
+
+/* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
+const artVon = (a: Aufgabe) => `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`
+let nachArt: Map<string, Aufgabe[]> | null = null
+/** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
+export function geschwister(a: Aufgabe): Aufgabe | undefined {
+  if (!nachArt) {
+    nachArt = new Map()
+    for (const x of aufgabenPool) {
+      if (!hatMitmachErklaerung(x)) continue
+      const l = nachArt.get(artVon(x))
+      if (l) l.push(x)
+      else nachArt.set(artVon(x), [x])
+    }
+  }
+  const liste = nachArt.get(artVon(a)) ?? []
+  const i = liste.findIndex((x) => x.id === a.id)
+  const meine = antwortDer(a).richtig
+  const reihum = liste.map((_, k) => liste[(Math.max(i, 0) + 1 + k) % liste.length])
+  /* Bei Fragen wie «Was geschieht mit dem Zuwachs?» ist die Antwort immer gleich: dann zählt ein anderes Bild */
+  return reihum.find((x) => antwortDer(x).richtig !== meine && x.id !== a.id) ?? reihum.find((x) => x.frage !== a.frage) ?? reihum.find((x) => x.id !== a.id)
+}
+
+/* ═══════ Der Weg: Hölzchen (tv-1-1 und tv-1-2) ═══════ */
+/** Die gezeigten Figuren und ihr Zuwachs: antippen, wenn zwei nebeneinander stehen; sonst «zusammen, dann pro Schritt» */
+function zuwachsWeg(form: HoelzchenForm, zeige: number[], bild: ErkBild | null): ErkKarte[] {
   const z = hoelzchenZuwachs(form)
-  const t = ziel > A + 1 ? ziel : A + 3
-  const k = t - A
-  const alt = [1, 2, 3, 4].map((i) => FORMEN[(FORMEN.indexOf(form) + i) % FORMEN.length]).find((f) => hoelzchenZuwachs(f) !== z) ?? 'quadrate'
-  const A2 = (A % 3) + 1
-  const z2 = hoelzchenZuwachs(alt)
+  const l = [...zeige].sort((x, y) => x - y)
+  /* Steht nur eine Figur da, wird sie mit der nächsten verglichen */
+  const p = l.length === 1 ? l[0] : l.find((f, i) => l[i + 1] === f + 1)
+  if (p !== undefined) {
+    return [zahlKarte('Was kommt dazu?', `Vergleiche Figur ${p} und Figur ${p + 1}. Tippe die Hölzchen an, die neu sind.`, 'Neue Hölzchen:', z,
+      `Figur ${p} hat ${H(form, p)} Hölzchen, Figur ${p + 1} hat ${H(form, p + 1)}. Zähle nur die neuen.`,
+      `${H(form, p + 1)} − ${H(form, p)} = ${z}`, { art: 'figuren', form, figuren: [p, p + 1] }, { tippen: { form, von: p } })]
+  }
+  const [a, b] = [l[0], l[l.length - 1]]
+  const diff = H(form, b) - H(form, a)
   return [
-    {
-      titel: 'Was kommt dazu?', auftrag: `Vergleiche Figur ${A} und Figur ${A + 1}. Tippe die Hölzchen an, die neu sind.`,
-      bild: { art: 'figuren', form, figuren: [A, A + 1] }, tippen: { form, von: A },
-      label: 'Neue Hölzchen:', art: 'zahl', richtig: String(z),
-      tipp: `Figur ${A} hat ${H(form, A)} Hölzchen, Figur ${A + 1} hat ${H(form, A + 1)}. Zähle nur die, die neu dazugekommen sind.`,
-      loesung: `${H(form, A + 1)} − ${H(form, A)} = ${z}. Es sind ${z} neue Hölzchen.`,
-      lob: `Von Figur ${A} zu Figur ${A + 1} kommen ${z} Hölzchen dazu.`,
-    },
-    {
-      titel: 'Bleibt es gleich?', auftrag: `Jetzt Figur ${A + 1} und Figur ${A + 2}. Wie viele Hölzchen sind neu?`,
-      bild: { art: 'figuren', form, figuren: [A + 1, A + 2], neu: A + 2 },
-      label: 'Neue Hölzchen:', art: 'zahl', richtig: String(z),
-      tipp: `Figur ${A + 1} hat ${H(form, A + 1)} Hölzchen, Figur ${A + 2} hat ${H(form, A + 2)}. Was ist mehr?`,
-      loesung: `${H(form, A + 2)} − ${H(form, A + 1)} = ${z}. Es sind wieder ${z}.`,
-      lob: `Es kommen immer ${z} Hölzchen dazu.`,
-    },
-    {
-      titel: 'Weiterrechnen', auftrag: `Figur ${A} hat ${H(form, A)} Hölzchen. Bei jeder neuen Figur kommen ${z} dazu. Wie viele Hölzchen hat Figur ${t}?`,
-      bild: { art: 'strahl', von: H(form, A), schritt: z, vonFigur: A, anzahl: k }, label: `Figur ${t}:`, art: 'zahl', richtig: String(H(form, t)),
-      tipp: `Von Figur ${A} bis Figur ${t} sind es ${schritteText(k)}. Bei jedem Schritt kommen ${z} dazu.`,
-      loesung: `${H(form, A)} + ${k} ⋅ ${z} = ${H(form, t)}`,
-      lob: `${H(form, A)} + ${k} ⋅ ${z} = ${H(form, t)}`,
-    },
-    {
-      titel: 'Jetzt du', auftrag: `Eine neue Reihe. Figur ${A2} hat ${H(alt, A2)} Hölzchen, Figur ${A2 + 1} hat ${H(alt, A2 + 1)} Hölzchen. Wie viele kommen bei jeder neuen Figur dazu?`,
-      bild: { art: 'figuren', form: alt, figuren: [A2, A2 + 1] }, label: 'Dazu:', art: 'zahl', richtig: String(z2), neu: true,
-      tipp: `Vergleiche ${H(alt, A2)} und ${H(alt, A2 + 1)}. Um wie viel ist die zweite Zahl grösser?`,
-      loesung: `${H(alt, A2 + 1)} − ${H(alt, A2)} = ${z2}`,
-      lob: `${H(alt, A2 + 1)} − ${H(alt, A2)} = ${z2}`,
-    },
+    zahlKarte('Zusammen', `Figur ${a} hat ${H(form, a)} Hölzchen, Figur ${b} hat ${H(form, b)}. Wie viele kommen zusammen dazu?`, 'Zusammen:', diff,
+      `Ziehe die kleinere Zahl von der grösseren ab.`, `${H(form, b)} − ${H(form, a)} = ${diff}`, bild),
+    zahlKarte('Pro Schritt', `Von Figur ${a} bis Figur ${b} sind es ${schritte(b - a)}. Wie viele Hölzchen kommen bei jedem Schritt dazu?`, 'Neue Hölzchen:', z,
+      `Teile die Hölzchen auf die Schritte auf.`, `${diff} : ${b - a} = ${z}`, bild),
   ]
 }
 
-/* Die Regel erkennen, auch rückwärts (tv-1-2) */
-function regelKarten(s: number, z: number, ziel: number | null, form: HoelzchenForm | null): ErkKarte[] {
-  const w = (n: number) => s + (n - 1) * z
-  const t = ziel !== null && ziel > 4 ? ziel : 6
-  const bild: ErkBild = form ? { art: 'figuren', form, figuren: [1, 2, 3] } : { art: 'zahlen', zahlen: [w(1), w(2), w(3), w(4)], pille: `+${z}` }
-  const s2 = 3 + (z % 4)
-  const z2 = z === 5 ? 3 : z === 2 ? 4 : z + 1 > 7 ? 2 : z + 1
-  const w2 = (n: number) => s2 + (n - 1) * z2
-  return [
-    {
-      titel: 'Die Regel erkennen', auftrag: form ? 'Das sind die Figuren 1 bis 3. Wie viele Hölzchen kommen bei jeder neuen Figur dazu?' : `Die Zahlen sind die Hölzchen von Figur 1 bis 4. Wie viel kommt bei jeder neuen Figur dazu?`,
-      bild, label: 'Dazu:', art: 'zahl', richtig: String(z),
-      tipp: `Vergleiche Figur 1 (${w(1)}) und Figur 2 (${w(2)}). Wie viel mehr ist die zweite Zahl?`,
-      loesung: `${w(2)} − ${w(1)} = ${z}`,
-      lob: `Die Regel: Bei jeder neuen Figur kommen ${z} dazu.`,
-    },
-    {
-      titel: 'Rückwärts rechnen', auftrag: `Figur 3 hat ${w(3)} Hölzchen. Bei jeder Figur kommen ${z} dazu. Wie viele Hölzchen hat Figur 2?`,
-      bild: { art: 'zahlen', zahlen: [null, w(3)], ersteFigur: 2, pille: `−${z}` }, label: 'Figur 2:', art: 'zahl', richtig: String(w(2)),
-      tipp: `Rückwärts nimmst du weg, was dazugekommen ist. Rechne ${w(3)} − ${z}.`,
-      loesung: `${w(3)} − ${z} = ${w(2)}`,
-      lob: `${w(3)} − ${z} = ${w(2)}`,
-    },
-    {
-      titel: 'Mit der Regel weiterrechnen', auftrag: `Figur 4 hat ${w(4)} Hölzchen. Wie viele Hölzchen hat Figur ${t}?`,
-      bild: { art: 'strahl', von: w(4), schritt: z, vonFigur: 4, anzahl: t - 4 }, label: `Figur ${t}:`, art: 'zahl', richtig: String(w(t)),
-      tipp: `Von Figur 4 bis Figur ${t} sind es ${schritteText(t - 4)}. Bei jedem Schritt kommen ${z} dazu.`,
-      loesung: `${w(4)} + ${t - 4} ⋅ ${z} = ${w(t)}`,
-      lob: `${w(4)} + ${t - 4} ⋅ ${z} = ${w(t)}`,
-    },
-    {
-      titel: 'Jetzt du', auftrag: 'Eine neue Reihe. Wie viele kommen bei jeder neuen Figur dazu?',
-      bild: { art: 'zahlen', zahlen: [w2(1), w2(2), w2(3), w2(4)] }, label: 'Dazu:', art: 'zahl', richtig: String(z2), neu: true,
-      tipp: `Vergleiche ${w2(1)} und ${w2(2)}. Wie viel mehr ist die zweite Zahl?`,
-      loesung: `${w2(2)} − ${w2(1)} = ${z2}`,
-      lob: `${w2(2)} − ${w2(1)} = ${z2}`,
-    },
-  ]
+function hoelzchenWeg(a: Aufgabe): ErkKarte[] {
+  const m = a.mitmachen
+  const v = a.vorlage ?? ''
+  const bild = aufgabenBild(a)
+
+  if (v === 'zahlenreihe' && a.zahl?.reihe) {
+    const { zahlen, luecke, sprung } = a.zahl.reihe
+    const i = [...zahlen.keys()].find((k) => k !== luecke && k + 1 !== luecke && k + 1 < zahlen.length) ?? 0
+    return [zahlKarte('Ein Sprung', `Wie gross ist der Sprung von ${zahlen[i]} zu ${zahlen[i + 1]}?`, 'Sprung:', sprung,
+      `Ziehe die kleinere Zahl von der grösseren ab.`, `${zahlen[i + 1]} − ${zahlen[i]} = ${sprung}`, bild)]
+  }
+
+  const form = a.folge?.form ?? a.legen?.form ?? (m?.art === 'folge' ? m.form : undefined)
+  if (!form) return []
+  /* Ohne Bild stehen die bekannten Figuren im Text: «Figur 2 hat 7 Hölzchen. Figur 4 hat 13 Hölzchen.» */
+  const imText = [...a.frage.matchAll(/Figur (\d+) hat \d+/g)].map((t) => Number(t[1]))
+  const zeige = a.folge?.zeige ?? a.legen?.zeige ?? imText
+  const z = hoelzchenZuwachs(form)
+  const weg = zuwachsWeg(form, zeige, bild ?? { art: 'figuren', form, figuren: zeige })
+  const q = Math.max(...zeige)
+  const n = a.folge?.n ?? a.legen?.n ?? 0
+
+  if (v === 'figur-zahl' || v === 'figur-legen') {
+    if (n - q >= 2) {
+      weg.push(zahlKarte('Wie viele Schritte?', `Wie viele Schritte sind es von Figur ${q} bis Figur ${n}?`, 'Schritte:', n - q,
+        `Zähle: Von Figur ${q} zu Figur ${q + 1} ist es 1 Schritt.`, `${n} − ${q} = ${n - q}`, bild))
+    }
+  } else if (v === 'figur-rueckwaerts') {
+    const ziel = H(form, n)
+    const fehlt = ziel - H(form, q)
+    if (fehlt > 0) {
+      weg.push(zahlKarte('Wie viel fehlt?', `Figur ${q} hat ${H(form, q)} Hölzchen. Gesucht ist die Figur mit ${ziel}. Wie viele fehlen noch?`, 'Es fehlen:', fehlt,
+        `Ziehe die Hölzchen von Figur ${q} ab.`, `${ziel} − ${H(form, q)} = ${fehlt}`, bild))
+      weg.push(zahlKarte('Wie viele Schritte?', `Jeder Schritt bringt ${z} Hölzchen. Wie viele Schritte sind es?`, 'Schritte:', fehlt / z,
+        `Teile die fehlenden Hölzchen durch den Zuwachs.`, `${fehlt} : ${z} = ${fehlt / z}`, bild))
+    }
+  } else if (v === 'zwei-angaben') {
+    const p = Math.min(...zeige)
+    const k = Math.abs(n - p)
+    weg.push(zahlKarte('Wie viele Schritte?', `Wie viele Schritte sind es von Figur ${p} bis Figur ${n}?`, 'Schritte:', k,
+      `Zähle die Schritte zwischen den beiden Nummern.`, `Von Figur ${p} bis Figur ${n}: ${schritte(k)}.`, bild))
+  }
+  return weg
 }
 
-/* Einen Term entwickeln (tv-3-2) */
-function termKarten(a: number, b: number, form: HoelzchenForm | undefined): ErkKarte[] {
-  const wert = (x: number, y: number, n: number) => x * n + y
-  const a2 = a === 3 ? 4 : a === 2 ? 3 : a === 4 ? 2 : 3
-  const b2 = b === 1 ? 2 : b === 2 ? 3 : b < 0 ? 2 : 1
-  const bild: ErkBild = form ? { art: 'figuren', form, figuren: [1, 2, 3] } : { art: 'zahlen', zahlen: [wert(a, b, 1), wert(a, b, 2), wert(a, b, 3)] }
-  return [
-    {
-      titel: 'Der Zuwachs', auftrag: 'Wie viele Hölzchen kommen bei jeder neuen Figur dazu?',
-      bild, label: 'Dazu:', art: 'zahl', richtig: String(a),
-      tipp: `Figur 1 hat ${wert(a, b, 1)} Hölzchen, Figur 2 hat ${wert(a, b, 2)}. Wie viel mehr ist das?`,
-      loesung: `${wert(a, b, 2)} − ${wert(a, b, 1)} = ${a}`,
-      lob: `Es kommen ${a} dazu. Das ist die Zahl vor dem n.`,
-    },
-    {
-      titel: 'Das Startstück',
-      auftrag: b < 0 ? `Figur 1 hat ${wert(a, b, 1)} Hölzchen. Ein Block hätte aber ${a} Hölzchen. Wie viele Hölzchen fehlen zu einem Block?` : `Figur 1 hat ${wert(a, b, 1)} Hölzchen. Gehe einen Schritt zurück: Wie viele Hölzchen hätte Figur 0?`,
-      bild: null, label: b < 0 ? 'Fehlen:' : 'Figur 0:', art: 'zahl', richtig: String(Math.abs(b)),
-      tipp: b < 0 ? `Ein Block hat ${a} Hölzchen, Figur 1 hat ${wert(a, b, 1)}. Wie viel ist der Unterschied?` : `Einen Schritt zurück nimmst du weg, was bei jeder Figur dazukommt: ${wert(a, b, 1)} − ${a}.`,
-      loesung: b < 0 ? `${a} − ${wert(a, b, 1)} = ${-b}` : `${wert(a, b, 1)} − ${a} = ${b}`,
-      lob: b === 0 ? 'Es gibt kein Startstück. Im Term kommt nichts dazu.' : b < 0 ? `Es fehlen ${-b}. Im Term werden ${-b} abgezogen.` : `Figur 0 hätte ${b}. Diese Zahl kommt im Term dazu.`,
-    },
-    {
-      titel: 'Der Term', auftrag: `n ist die Nummer der Figur. Schreibe den Term, der zu jeder Figur passt. Zuwachs: ${a}.${b === 0 ? '' : b < 0 ? ` Es fehlen ${-b}.` : ` Figur 0: ${b}.`}`,
-      bild: null, label: 'Term:', art: 'term', richtig: termText(a, b),
-      tipp: b === 0 ? `Der Zuwachs ${a} steht vor dem n. Es kommt nichts dazu.` : `Zuerst der Zuwachs ${a} mit dem n, danach ${b < 0 ? `ziehst du ${-b} ab` : `kommt ${b} dazu`}.`,
-      loesung: `${termText(a, b)}: Für Figur 1 gibt das ${a} ⋅ 1${b === 0 ? '' : ` ${b < 0 ? '−' : '+'} ${Math.abs(b)}`} = ${wert(a, b, 1)}.`,
-      lob: `${termText(a, b)} passt zu jeder Figur. Für Figur 2 gibt das ${wert(a, b, 2)}.`,
-    },
-    {
-      titel: 'Jetzt du', auftrag: `Eine neue Reihe. Figur 1 hat ${wert(a2, b2, 1)} Hölzchen, bei jeder neuen Figur kommen ${a2} dazu. Schreibe den Term.`,
-      bild: null, label: 'Term:', art: 'term', richtig: termText(a2, b2), neu: true,
-      tipp: `Der Zuwachs ${a2} steht vor dem n. Figur 0 hätte ${wert(a2, b2, 1)} − ${a2} Hölzchen. Das kommt dazu.`,
-      loesung: `${termText(a2, b2)}: Für Figur 1 gibt das ${a2} ⋅ 1 + ${b2} = ${wert(a2, b2, 1)}.`,
-      lob: `${termText(a2, b2)} passt: Für Figur 1 gibt das ${wert(a2, b2, 1)}.`,
-    },
-  ]
+/* ═══════ Der Weg: Terme entwickeln (tv-3-2) ═══════ */
+function termWeg(a: Aufgabe): ErkKarte[] {
+  const m = a.mitmachen
+  if (m?.art !== 'term') return []
+  const { a: z, b, form } = m
+  const wert = (n: number) => z * n + b
+  const bild = aufgabenBild(a)
+
+  /* «Welche Zahlen gehören zu 2n+1?»: hier wird eingesetzt, nicht ein Term gesucht */
+  if (a.frage.startsWith('Welche Zahlen gehören')) {
+    const t = termText(z, b)
+    return [1, 2].map((n) => zahlKarte(`Figur ${n}`, `Setze ${n} für n in ${t} ein. Welche Zahl gehört zu Figur ${n}?`, `Figur ${n}:`, wert(n),
+      `${t}: Zuerst ${z} mal ${n}, dann den Rest.`, `${z} ⋅ ${n}${b === 0 ? '' : ` ${b < 0 ? '−' : '+'} ${Math.abs(b)}`} = ${wert(n)}`))
+  }
+
+  /* Die Figuren, die bei der Aufgabe stehen (im Bild oder im Text), sonst Figur 1 und 2 */
+  const imText = /Figur (\d+) hat (\d+), Figur (\d+) hat (\d+)/.exec(a.frage)
+  const p = imText ? Number(imText[1]) : a.folge?.zeige[0] ?? 1
+  const q = imText ? Number(imText[3]) : a.folge?.zeige[1] ?? p + 1
+  const zeigBild: ErkBild = bild ?? (form ? { art: 'figuren', form, figuren: [p, q] } : { art: 'zahlen', zahlen: [wert(p), wert(q)], namen: [`Figur ${p}`, `Figur ${q}`] })
+  const zuwachs = q - p === 1
+    ? zahlKarte('Der Zuwachs', `Figur ${p} hat ${wert(p)} Hölzchen, Figur ${q} hat ${wert(q)}. Wie viele kommen bei jeder neuen Figur dazu?`, 'Dazu:', z,
+      `Ziehe die kleinere Zahl von der grösseren ab.`, `${wert(q)} − ${wert(p)} = ${z}`, zeigBild)
+    : zahlKarte('Der Zuwachs', `Figur ${p} hat ${wert(p)} Hölzchen, Figur ${q} hat ${wert(q)}. Das sind ${schritte(q - p)}. Wie viele kommen bei jedem dazu?`, 'Dazu:', z,
+      `Ziehe ab und teile durch die Schritte.`, `${wert(q) - wert(p)} : ${q - p} = ${z}`, zeigBild)
+  const start = b < 0
+    ? zahlKarte('Das Startstück', `Figur ${p} hat ${wert(p)} Hölzchen. ${p === 1 ? 'Ein Block' : `${p} Blöcke`} hätte${p === 1 ? '' : 'n'} aber ${z * p}. Wie viele Hölzchen fehlen?`, 'Fehlen:', -b,
+      `Rechne den Unterschied zwischen den beiden Zahlen.`, `${z * p} − ${wert(p)} = ${-b}`, zeigBild)
+    : zahlKarte('Das Startstück', `Figur ${p} hat ${wert(p)} Hölzchen. Gehe ${schritte(p)} zurück: Wie viele Hölzchen hätte Figur 0?`, 'Figur 0:', b,
+      `Bei jedem Schritt zurück nimmst du weg, was dazugekommen ist.`, `${wert(p)} − ${p === 1 ? z : `${p} ⋅ ${z}`} = ${b}`, zeigBild)
+  return [zuwachs, start]
 }
 
-/* Zahlen einsetzen (tv-2-4): Schachteln mit Stiften */
-function einsetzenKarten(k: number, n: number, r: number, minus: boolean, mitN: boolean): ErkKarte[] {
+/* ═══════ Der Weg: Zahlen einsetzen (tv-2-4): Schachteln mit Stiften ═══════ */
+function einsetzenWeg(a: Aufgabe): ErkKarte[] {
+  const m = a.mitmachen
+  if (m?.art !== 'einsetzen') return []
+  const { k, n, r, minus, mitN } = m
   const term = r === 0 ? `${k}n` : `${k}n${mitN ? '+n' : minus ? `−${r}` : `+${r}`}`
-  const wert = (kk: number, nn: number, rr: number) => kk * nn + (r === 0 ? 0 : minus ? -rr : rr)
-  const total = wert(k, n, r)
-  const n2 = n + 1 > 12 ? n - 1 : n + 1
-  const k2 = k === 3 ? 4 : k === 4 ? 5 : k === 5 ? 3 : 4
-  const r2 = r === 0 ? 0 : r === 2 ? 3 : 2
-  const n3 = [6, 7, 8, 9, 10, 11].find((x) => x !== n && x !== n2) ?? 5
-  const total2 = mitN ? k * n2 + n2 : wert(k, n2, r)
-  const wert3 = wert(k2, n3, r2)
-  const term3 = r === 0 ? `${k2}n` : mitN ? `${k2}n+n` : `${k2}n${minus ? `−${r2}` : `+${r2}`}`
-  const w3 = mitN ? k2 * n3 + n3 : wert3
+  const total = k * n + (r === 0 ? 0 : minus ? -r : r)
   /* Mehr als 6 Schachteln passen nicht ins Bild: dann gibt es nur den Text */
   const zeichne = k <= 6
-  const karten: ErkKarte[] = [
-    {
-      titel: 'Die Schachteln', auftrag: `In ${term} steht ${k}n für ${k} Schachteln. In jeder Schachtel liegen n = ${n} Stifte. Wie viele Stifte liegen in den Schachteln?`,
-      bild: zeichne ? { art: 'schachtel', anzahl: k, stifte: n, verteilen: true, schild: `n = ${n}` } : null, label: 'Stifte:', art: 'zahl', richtig: String(k * n),
-      tipp: `${k} Schachteln mit je ${n} Stiften. Rechne ${k} ⋅ ${n}.`,
-      loesung: `${k} ⋅ ${n} = ${k * n}`, lob: `${k}n heisst ${k} ⋅ ${n} = ${k * n}.`,
-    },
-  ]
-  if (r !== 0) {
-    karten.push({
-      titel: minus ? 'Stifte wegnehmen' : 'Stifte dazulegen',
-      auftrag: mitN ? `Dazu kommen noch n = ${n} lose Stifte. Wie viele Stifte sind es zusammen?` : minus ? `Davon werden ${r} Stifte weggenommen. Wie viele Stifte bleiben?` : `Dazu kommen ${r} lose Stifte. Wie viele Stifte sind es zusammen?`,
-      bild: !zeichne ? null : minus ? { art: 'schachtel', anzahl: k, stifte: n, weg: r, schild: `n = ${n}` } : { art: 'schachtel', anzahl: k, stifte: n, lose: r, schild: `n = ${n}` },
-      label: minus ? 'Bleiben:' : 'Zusammen:', art: 'zahl', richtig: String(total),
-      tipp: `Du hast ${k * n} Stifte. ${minus ? `Nimm ${r} weg` : `Lege ${r} dazu`}.`,
-      loesung: `${k * n} ${minus ? '−' : '+'} ${r} = ${total}`, lob: `${k} ⋅ ${n} ${minus ? '−' : '+'} ${r} = ${total}`,
-    })
+  const karten = [zahlKarte('Die Schachteln', `In ${term} steht ${k}n für ${k} Schachteln. In jeder liegen n = ${n} Stifte. Wie viele Stifte sind in den Schachteln?`, 'Stifte:', k * n,
+    `${k} Schachteln mit je ${n} Stiften.`, `${k} ⋅ ${n} = ${k * n}`, zeichne ? { art: 'schachtel', anzahl: k, stifte: n, verteilen: true, schild: `n = ${n}` } : null)]
+  /* Bei Auswahl-Fragen wird der Wert zuerst ausgerechnet, dann die Frage beantwortet */
+  if (r !== 0 && !a.zahl) {
+    karten.push(zahlKarte(minus ? 'Stifte wegnehmen' : 'Stifte dazulegen',
+      mitN ? `Dazu kommen noch n = ${n} lose Stifte. Wie viele sind es zusammen?` : minus ? `Davon werden ${r} weggenommen. Wie viele Stifte bleiben?` : `Dazu ${r === 1 ? 'kommt 1 loser Stift' : `kommen ${r} lose Stifte`}. Wie viele sind es zusammen?`,
+      minus ? 'Bleiben:' : 'Zusammen:', total, minus ? `Nimm sie von den Stiften in den Schachteln weg.` : `Zähle sie zu den Stiften in den Schachteln.`, `${k * n} ${minus ? '−' : '+'} ${r} = ${total}`,
+      !zeichne ? null : minus ? { art: 'schachtel', anzahl: k, stifte: n, weg: r, schild: `n = ${n}` } : { art: 'schachtel', anzahl: k, stifte: n, lose: r, schild: `n = ${n}` }))
   }
-  karten.push({
-    titel: 'Noch einmal', auftrag: `Wie viel ist ${term}, wenn n = ${n2} ist? Rechne ohne Bild.`,
-    bild: null, label: 'Ergebnis:', art: 'zahl', richtig: String(total2),
-    tipp: `Setze ${n2} für n ein: ${k} ⋅ ${n2}${r === 0 ? '' : mitN ? ` + ${n2}` : ` ${minus ? '−' : '+'} ${r}`}. Rechne zuerst das Mal.`,
-    loesung: `${k} ⋅ ${n2}${r === 0 ? '' : mitN ? ` + ${n2}` : ` ${minus ? '−' : '+'} ${r}`} = ${total2}`, lob: `${term} ergibt ${total2}, wenn n = ${n2} ist.`,
-  })
-  karten.push({
-    titel: 'Jetzt du', auftrag: `Eine neue Aufgabe. Wie viel ist ${term3}, wenn n = ${n3} ist?`,
-    bild: null, label: 'Ergebnis:', art: 'zahl', richtig: String(w3), neu: true,
-    tipp: `Setze ${n3} für n ein: ${k2} ⋅ ${n3}${r === 0 ? '' : mitN ? ` + ${n3}` : ` ${minus ? '−' : '+'} ${r2}`}. Rechne zuerst das Mal.`,
-    loesung: `${k2} ⋅ ${n3}${r === 0 ? '' : mitN ? ` + ${n3}` : ` ${minus ? '−' : '+'} ${r2}`} = ${w3}`, lob: `${term3} ergibt ${w3}, wenn n = ${n3} ist.`,
-  })
   return karten
 }
 
-/* Quadrate weiterbauen (tv-6-1): vom Quadrat mit m Plättchen pro Seite zum nächsten */
-function zuwachsBildKarten(m: number): ErkKarte[] {
-  const g = m + 1
-  const n3 = m + 3
-  return [
-    {
-      titel: 'Wie viele Plättchen?', auftrag: `Das Quadrat hat ${m} Plättchen pro Seite. Wie viele Plättchen hat es?`,
-      bild: { art: 'quadrat', seiten: [m] }, label: 'Plättchen:', art: 'zahl', richtig: String(m * m),
-      tipp: m === 1 ? 'Es ist nur ein Plättchen.' : `Es sind ${m} Reihen mit je ${m} Plättchen.`,
-      loesung: `${m} ⋅ ${m} = ${m * m}`, lob: `${m} ⋅ ${m} = ${m * m}`,
-    },
-    {
-      titel: 'Was kommt dazu?', auftrag: `Tippe im grösseren Quadrat alle Plättchen an, die neu sind.`,
-      bild: { art: 'quadrat', seiten: [m, g] }, tippenRand: m, label: 'Neue Plättchen:', art: 'zahl', richtig: String(2 * m + 1),
-      tipp: `Das kleine Quadrat hat ${m * m} Plättchen, das grosse ${g * g}. Wie viel mehr ist das?`,
-      loesung: `${g * g} − ${m * m} = ${2 * m + 1}`, lob: `Es kommen ${2 * m + 1} Plättchen dazu: eine neue Reihe oben und eine rechts.`,
-    },
-    {
-      titel: 'Wird es mehr?', auftrag: `Wie viele Plättchen kommen beim nächsten Quadrat dazu?`,
-      bild: { art: 'quadrat', seiten: [g, g + 1] }, label: 'Neue Plättchen:', art: 'zahl', richtig: String(2 * g + 1),
-      tipp: `Vorher waren es ${2 * m + 1}. Die neue Reihe oben und die neue Reihe rechts sind jetzt je 1 Plättchen länger.`,
-      loesung: `${(g + 1) * (g + 1)} − ${g * g} = ${2 * g + 1}`, lob: `Jetzt sind es ${2 * g + 1}: immer 2 mehr als beim Mal davor.`,
-    },
-    {
-      titel: 'Jetzt du', auftrag: `Eine neue Aufgabe. Ein Quadrat hat ${n3} Plättchen pro Seite. Wie viele Plättchen kommen bis zum nächsten Quadrat dazu?`,
-      bild: null, label: 'Neue Plättchen:', art: 'zahl', richtig: String(2 * n3 + 1), neu: true,
-      tipp: `Rechne: Plättchen im Quadrat mit ${n3 + 1} pro Seite minus Plättchen im Quadrat mit ${n3} pro Seite.`,
-      loesung: `${(n3 + 1) * (n3 + 1)} − ${n3 * n3} = ${2 * n3 + 1}`, lob: `${(n3 + 1) * (n3 + 1)} − ${n3 * n3} = ${2 * n3 + 1}`,
-    },
-  ]
+/** Tipp bei «Deine Aufgabe»: die eigenen Ergebnisse aus den Schritten davor */
+function tippAusSchritten(karten: ErkKarte[]): string {
+  const label = karten.map((k) => k.label.replace(/:$/, ''))
+  const eindeutig = new Set(label).size === label.length
+  return `Nimm deine Ergebnisse aus den Schritten: ${karten.map((k, i) => `${eindeutig ? label[i] : k.titel.replace(/\?$/, '')} ${k.richtig}`).join(', ')}.`
+}
+
+function weg(a: Aufgabe): ErkKarte[] {
+  const v = a.vorlage ?? ''
+  if (QUADRAT_VORLAGEN.includes(v)) return quadratWeg(a)
+  if (v === 'term-entwickeln') return termWeg(a)
+  if (v === 'einsetzen') return einsetzenWeg(a)
+  return hoelzchenWeg(a)
 }
 
 /** Der Ablauf der Erklärung für diese Aufgabe, oder nichts */
 export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
-  const quadrat = quadratKarten(a)
-  if (quadrat) return { lernziel: (lernzielVon(a.vorlage)?.id ?? 'tv-6-1') as ErkLernziel, karten: quadrat }
-  const m = a.mitmachen
-  if (!m || !hatMitmachErklaerung(a)) return null
-  const v = a.vorlage ?? ''
-  if (m.art === 'folge' && DAZU.includes(v)) return { lernziel: 'tv-1-1', karten: dazuKarten(m.form, m.von, m.ziel) }
-  if (m.art === 'folge' && REGEL.includes(v)) return { lernziel: 'tv-1-2', karten: regelKarten(H(m.form, 1), hoelzchenZuwachs(m.form), m.ziel, m.form) }
-  if (m.art === 'reihe' && REGEL.includes(v)) return { lernziel: 'tv-1-2', karten: regelKarten(m.s, m.z, null, null) }
-  if (m.art === 'quadrat') return { lernziel: 'tv-6-1', karten: zuwachsBildKarten(m.m) }
-  if (m.art === 'term') return { lernziel: 'tv-3-2', karten: termKarten(m.a, m.b, m.form) }
-  if (m.art === 'einsetzen') return { lernziel: 'tv-2-4', karten: einsetzenKarten(m.k, m.n, m.r, !!m.minus, !!m.mitN) }
-  return null
+  if (!hatMitmachErklaerung(a)) return null
+  const karten = weg(a)
+  const { art, richtig } = antwortDer(a)
+  const letzte = karten[karten.length - 1]
+  /* Der Weg endet bei der Frage der Aufgabe; steht sie schon da, kommt sie nicht doppelt */
+  if (!letzte || letzte.art !== art || letzte.richtig !== richtig) karten.push({ ...frageKarte(a), ...(karten.length ? { tipp: tippAusSchritten(karten) } : {}) })
+  else if (!letzte.bild) letzte.bild = aufgabenBild(a)
+  const andere = geschwister(a)
+  if (andere) karten.push(frageKarte(andere, true))
+  return { lernziel: (lernzielVon(a.vorlage)?.id ?? 'tv-1-1') as ErkLernziel, karten }
 }
 
-/** Stimmt die Eingabe? Zahlen: Plättchen und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
+/** Stimmt die Eingabe? Zahlen: Punkt und Komma gelten beide. Terme: Leerzeichen, «*» und das Minuszeichen werden gleich behandelt. */
 export function eingabeStimmt(karte: ErkKarte, eingabe: string): boolean {
   if (karte.art === 'wahl') return eingabe === karte.richtig
   if (karte.art === 'term' && karte.richtig.includes('²')) return termStimmt(eingabe, karte.richtig)

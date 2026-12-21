@@ -6834,7 +6834,6 @@ export function zweiAngabenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     varianten.forEach(({ a, b, c, schw }, v) => {
       const schritte = b - a
       const diff = H(b) - H(a)
- - H(a)
       const rechnung = c > a ? `${H(a)} + ${c - a} ⋅ ${z} = ${H(c)}` : `${H(a)} − ${a - c} ⋅ ${z} = ${H(c)}`
       ergebnis.push(schwerZahl({
         id: `zwei-angaben-${form}-${v + 1}`,
@@ -8048,7 +8047,7 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       stufe,
       frage,
       bild: null,
-      antworten: [{ text: richtig, feedback: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. Figur 0 hätte ${b} Hölzchen: ${richtig}.` }],
+      antworten: [{ text: richtig, feedback: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. ${b < 0 ? `Figur 1 hat aber ${-b} weniger als ${a}` : `Figur 0 hätte ${b} Hölzchen`}: ${richtig}.` }],
       richtig: 0,
       mischen: false,
       ...(folge ? { folge } : {}),
@@ -8059,7 +8058,7 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
         restZahl: -1,
         stellen: 10,
         etikett: 'Term:',
-        weg: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. Figur 0 hätte ${b} Hölzchen. Der Term ist ${richtig}.`,
+        weg: `Pro Figur kommen ${a} Hölzchen dazu: ${a}n. ${b < 0 ? `Figur 1 hat aber ${-b} weniger als ${a}` : `Figur 0 hätte ${b} Hölzchen`}. Der Term ist ${richtig}.`,
         rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
         zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.',
         zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.',
@@ -8136,7 +8135,7 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
       eingabe(`term-entwickeln-mittel-tabelle-${a}-${b}`, 2, `${teile} Hölzchen. Schreibe den Term.`, undefined, a, b, [
         'Um wie viel wird die Zahl von Figur zu Figur grösser?',
         'Die Zahl vor dem n ist dieser Zuwachs. Gehe von Figur 1 zurück bis Figur 0.',
-        `Figur 0 hat ${wertAus(a, b, 1)} − ${a} Hölzchen.`,
+        b < 0 ? `Figur 1 hat ${wertAus(a, b, 1)} Hölzchen, der Zuwachs ist ${a}. Vergleiche die beiden Zahlen.` : `Figur 0 hat ${wertAus(a, b, 1)} − ${a} Hölzchen.`,
       ], z, form)
     }
     const tab = (x: number, y: number) => [1, 2, 3, 4].map((n) => wertAus(x, y, n)).join(', ')
@@ -8164,7 +8163,7 @@ export function termEntwickelnAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
     eingabe(`term-entwickeln-schwer-text-${a}-${b < 0 ? 'm' + -b : b}`, 3, `Figur 1 hat ${a + b} Hölzchen, bei jeder neuen Figur kommen ${a} dazu. Schreibe den Term.`, undefined, a, b, [
       hinweisZuwachs,
       'Die Zahl vor dem n ist der Zuwachs. Gehe von Figur 1 um einen Sprung zurück zu Figur 0.',
-      `Figur 0 hat ${a + b} − ${a} Hölzchen.`,
+      b < 0 ? `Figur 1 hat ${a + b} Hölzchen, der Zuwachs ist ${a}. Vergleiche die beiden Zahlen.` : `Figur 0 hat ${a + b} − ${a} Hölzchen.`,
     ], z, form)
   }
 

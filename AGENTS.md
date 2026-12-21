@@ -51,7 +51,10 @@ Die Auftraggeberin ist eine Lehrperson und **kein Programmierer**. Diese Regeln 
 - **Prüfseite:** Sie zeigt die Mitmach-Erklärungen und den Knopf «Erklärung ansehen» nur dort, wo auch ein Kind eine Erklärung sieht.
 - **Andere Fächer (Deutsch, Englisch usw.):** Der Ablauf gilt gleich. Bevor das erste Thema eines neuen Fachs gebaut wird: mit der Lehrperson klären, wie dort «Mitmachen» (zum Beispiel Wort eintippen, Satzstück wählen) und Plakate aussehen, und welche Bausteine fehlen.
 - **Vertiefen = Sidequests-Aufgaben.** Die Aufgaben bei «Vertiefen» (in «Lernen») sind immer genau dieselben wie bei Sidequests: gleiche Aufgabenseite, gleicher Pool, gleiche Hinweise und Erklärungen. Was bei den Sidequests-Aufgaben eines Themas neu dazukommt (zum Beispiel eine Erklärung), gilt automatisch auch bei Vertiefen. Nur Coins, Sterne, Preise und das Sidequests-Menü fehlen dort. Nie eine zweite, eigene Aufgabenseite für Vertiefen bauen.
-- **Erklärungen erklären die Aufgabe, die das Kind gerade gemacht hat** (mit denselben Zahlen). Am Ende der Erklärung kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
+- **Erklärungen erklären die Aufgabe, die das Kind gerade gemacht hat** (mit denselben Zahlen und demselben Bild). Der Weg endet bei der Frage der Aufgabe und ihrer Antwort; nichts, was nicht gefragt war. Danach kommt eine neue Aufgabe derselben Art mit neuen Zahlen.
+- **Abnahme jeder Lektion:** `docs/ABNAHME-LEKTION.md` Punkt für Punkt durchgehen, bevor eine Lektion als fertig gemeldet wird. Der Inhalt ist eigen, Aussehen und Funktionen sind wie bei Lektion 1 und 2.
+- **Wer von einer Folge liest, sieht sie:** Aufgaben zu Figuren und Folgen zeigen das Feld «So sieht die Folge aus», auch bei mittel und schwer (dort ist das Bild der Kern der Aufgabe).
+- **Hochzahlen:** kein Knopf «n²», sondern der Hinweis «Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².»
 - **Neues Thema:** Vorgehen, Stolpersteine und Vorbilder stehen in `docs/REZEPT-NEUES-THEMA.md`.
 
 ## Leicht-Lektionen (Niveau «leicht», für C-Schüler)

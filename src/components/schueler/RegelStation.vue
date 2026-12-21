@@ -328,8 +328,8 @@ const dropdownIndex = (i: number, j: number) => {
       <div v-else-if="bild.art === 'quadrat'" class="rg__plaett">
       <div class="rg__figuren">
         <div v-for="m in bild.bis" :key="m" class="rg__fig" :style="{ '--i': m - 1 }">
-          <div class="rg__name">Figur {{ m }}<template v-if="bild.anzahl">: {{ m * m + (bild.zusatz ?? 0) * m }}</template></div>
           <PlaettchenFigur :p="{ s: 0, k: m + (bild.zusatz ?? 0) }" :n="m" :platz-n="platzBis" :markiert="zusatzPunkte(m, bild.zusatz ?? 0)" einfarbig mitte klein />
+          <div class="rg__name rg__name--unten">Figur {{ m }}<template v-if="bild.anzahl">: {{ m * m + (bild.zusatz ?? 0) * m }}</template></div>
         </div>
       </div>
       </div>
@@ -454,6 +454,8 @@ const dropdownIndex = (i: number, j: number) => {
 @media (max-width: 600px) { .rg__figuren { gap: 10px 8px; flex-wrap: wrap; } .rg__fig { flex: 0 1 auto; max-width: 100%; } }
 .rg__name { font-size: 18px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; white-space: nowrap; }
 @media (max-width: 600px) { .rg__name { font-size: 14px; } }
+/* Wie bei den Hölzchen-Figuren: der Name steht unter der Figur */
+.rg__name--unten { margin: 6px 0 0; color: var(--aufg-text-klein); }
 .rg__reihen { display: grid; gap: 14px; }
 .rg__reihe { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
 .rg__reihenname { font-size: 20px; font-weight: 700; color: var(--aufg-gold-text); min-width: 84px; }

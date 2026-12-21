@@ -60,6 +60,8 @@
   .st-eingabe { width: 72px; font-size: 22px; }
   .st-eingabe--breit { width: 124px; }
   .st-knopf { flex: 1 1 110px; min-width: 0; padding: 0 12px; }
+  /* Ein Knopf, der allein in der Spalte steht, bleibt flach und geht über die ganze Breite */
+  .st > .st-knopf { flex: 0 0 auto; align-self: stretch; }
   .st-knopf--zweit { flex: 0 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .st-rede p, .st-bild, .st-aufgabe, .st-meldung, .st-eingabe--falsch, .st-wackel { animation: none; } }

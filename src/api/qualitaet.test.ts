@@ -41,6 +41,7 @@ const REGELN: { name: string; test: (t: string) => string | null }[] = [
   { name: '1n statt n', test: (t) => (/(?<![\d.,])1n(?![\p{L}\d])/u.test(t) ? '«1n» muss «n» heissen' : null) },
   { name: 'Artikel fehlt bei Einzeleintritt und Abo', test: (t) => { const m = /\b(kostet|als|und|mit|von|bei|für)\s+(Einzeleintritt|Abo)\b(?!\s[AB]\b)/.exec(t); return m ? `«${m[0]}» braucht einen Artikel (der Einzeleintritt, das Abo)` : null } },
   { name: 'Dezimalkomma statt Punkt', test: (t) => (/(?<![\p{L}\d])\d+,\d+(?![\p{L}\d])/u.test(t) && !/\d+,\s?\d+,/.test(t) ? 'Dezimalzahlen mit Punkt schreiben (0.75)' : null) },
+  { name: 'Negative Anzahl oder «kommen 1»', test: (t) => (/(hat|hätte) [-−]\d+ (Hölzchen|Plättchen)|\bkommen 1 (dazu|weg|Hölzchen|Plättchen)/.test(t) ? 'Anzahl kann nicht negativ sein, bei 1 steht die Einzahl' : null) },
   { name: 'Platzhalter oder Rest', test: (t) => (/undefined|NaN|\[object|\$\{|TODO|XXX/.test(t) ? 'Platzhalter im Text' : null) },
 ]
 

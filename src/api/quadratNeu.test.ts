@@ -64,7 +64,8 @@ describe('Zwei Folgen vergleichen: Lösungen nachgerechnet', () => {
 describe('Quadrat und Zusatzreihen: Lösungen nachgerechnet', () => {
   it('leicht: Bild und Antwort passen', () => {
     for (const a of von('quadrat-zusatz', 1)) {
-      const [m, z] = zahlen(a.bild!.alt.replace('Eine Figur: ein Quadrat aus Plättchen mit ', '').replace(' Plättchen pro Seite und ', ' ').replace(/ Zusatzreih.*/, ''))
+      const f = a.plaettchenFolge!.reihen[0].figuren[0]
+      const [m, z] = [f.seite!, f.zusatz!]
       expect(a.frage, a.id).toContain(z === 1 ? '1 Zusatzreihe' : `${z} Zusatzreihen`)
       if (a.zahl) expect(a.zahl.wert, a.id).toBe(m * (m + z))
       else expect(richtigText(a), a.id).toBe(String(m * z))

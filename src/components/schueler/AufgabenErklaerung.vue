@@ -9,9 +9,13 @@ import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFigur from './HoelzchenFigur.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
 import SchachtelBild from './SchachtelBild.vue'
+import HoelzchenFolge from './HoelzchenFolge.vue'
+import PlaettchenFolge from './PlaettchenFolge.vue'
+import ZahlenReihe from './ZahlenReihe.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
 
 const props = defineProps<{ aufgabe: Aufgabe }>()
+const HOCHZAHL = 'Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².'
 const emit = defineEmits<{ fertig: [] }>()
 
 const ablauf = computed(() => erklaerungFuer(props.aufgabe))
@@ -90,9 +94,6 @@ const randLoesung = computed(() => {
   if (!m || jetzt.value.ausgang === 'offen') return undefined
   return Array.from({ length: (m + 1) * (m + 1) }, (_, i) => i).filter((i) => Math.floor(i / (m + 1)) === m || i % (m + 1) === m)
 })
-/* Zusatzreihen: die Plättchen rechts neben dem Quadrat (PlaettchenFigur zählt spaltenweise) */
-const zusatzIndizes = (m: number, z: number) => Array.from({ length: z * m }, (_, i) => m * m + i)
-function hochZwei() { if (jetzt.value.ausgang === 'offen') jetzt.value.eingabe += '²'; eingabeFeld.value?.focus() }
 /* Stifte fliegen kurz nach dem Erscheinen der Karte in die Schachteln */
 const verteilt = ref(false)
 function stifteStarten() { verteilt.value = false; setTimeout(() => { verteilt.value = true }, 450) }
@@ -182,11 +183,9 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
             />
           </li>
         </ul>
-        <div v-else-if="bild.art === 'zusatz'" class="ae__quadrate">
-          <div class="ae__figur ae__quadrat" :style="{ maxWidth: `${(bild.m + bild.z) * 30 + 20}px` }">
-            <PlaettchenFigur :p="{ s: 0, k: bild.m }" :n="bild.m + bild.z" :markiert="zusatzIndizes(bild.m, bild.z)" einfarbig ein />
-          </div>
-        </div>
+        <HoelzchenFolge v-else-if="bild.art === 'hfolge'" :folge="bild.folge" :ohne-gesucht="bild.ohneGesucht" class="ae__folge" />
+        <PlaettchenFolge v-else-if="bild.art === 'pfolge'" :folge="bild.folge" class="ae__folge" />
+        <div v-else-if="bild.art === 'reihe'" class="ae__folge"><ZahlenReihe :zahlen="bild.zahlen" :luecke="bild.luecke" :sprung="bild.sprung" :geloest="jetzt.ausgang !== 'offen'" /></div>
         <ul v-else-if="bild.art === 'zahlen'" class="ae__zahlen">
           <template v-for="(z, i) in bild.zahlen" :key="i">
             <li v-if="bild.pille && i > 0" class="ae__pille" :style="{ animationDelay: `${(i - 1) * 0.35 + 0.3}s` }" aria-hidden="true">{{ bild.pille }}</li>
@@ -224,9 +223,10 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
           type="text" :inputmode="karte.art === 'zahl' && !karte.richtig.startsWith('-') ? 'numeric' : 'text'" autocomplete="off" autocapitalize="off" spellcheck="false"
           :disabled="!tippenFertig || jetzt.ausgang !== 'offen'" :tabindex="tippenFertig ? 0 : -1" @keydown.enter="pruefen"
         />
-        <button v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" type="button" class="st-knopf" aria-label="Hoch 2 schreiben" @click="hochZwei">n²</button>
         <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="!tippenFertig || jetzt.eingabe.trim() === ''" :tabindex="tippenFertig ? 0 : -1" @click="pruefen">Prüfen</button>
       </div>
+
+      <p v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
 
       <div class="ae__rueck" aria-live="polite">
         <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ karte.tipp }}</p>
@@ -271,6 +271,8 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__quadrat :deep(.pf__p--loes) { animation: ae-puls 0.7s ease-in-out 2; }
 @keyframes ae-fall { from { opacity: 0; transform: translateY(-18px); } }
 @keyframes ae-puls { 50% { stroke-width: 7; } }
+.ae__folge { width: 100%; }
+.ae__hinweis { margin: 0; text-align: center; font-size: 15px; color: var(--aufg-text-klein); }
 .ae__figurname { font-size: 15px; font-weight: 700; color: var(--aufg-text-klein); }
 .ae__zahlen { display: flex; gap: 10px; list-style: none; margin: 0; padding: 0; justify-content: center; flex-wrap: wrap; }
 .ae__zahl { display: flex; flex-direction: column; align-items: center; gap: 6px; }

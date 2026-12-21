@@ -5,6 +5,8 @@ import { api, hatErklaerung, hatMitmachErklaerung } from '../api'
 import type { Aufgabe, AufgabeTeil, AufgabenTyp, Erklaerung } from '../api'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import AufgabenErklaerung from '../components/schueler/AufgabenErklaerung.vue'
+import PlaettchenFolge from '../components/schueler/PlaettchenFolge.vue'
+import HoelzchenFolge from '../components/schueler/HoelzchenFolge.vue'
 
 /* Prüfseite für die Lehrperson: alle Aufgaben eines Aufgabentyps als Liste, zum schnellen Durchlesen.
    Sie zeigt Frage, Antworten (richtige markiert), Rückmeldung zu jeder Antwort, die Hinweise und die Erklärung (bei «Terme und Variablen» die neue Mitmach-Erklärung).
@@ -148,6 +150,10 @@ onMounted(async () => {
           </div>
           <p class="karte__frage">{{ a.frage }}</p>
           <img v-if="a.bild?.svg" class="karte__bild" :src="svgUrl(a.bild.svg)" :alt="a.bild.alt" />
+          <div v-if="a.plaettchenFolge || a.folge" class="karte__folge" data-thema="schueler">
+            <PlaettchenFolge v-if="a.plaettchenFolge" :folge="a.plaettchenFolge" />
+            <HoelzchenFolge v-if="a.folge" :folge="a.folge" :ohne-gesucht="!a.zahl" />
+          </div>
 
           <ul v-if="istAuswahl(a)" class="antworten">
             <li v-for="(x, i) in a.antworten" :key="i" class="antwort" :class="{ 'antwort--richtig': i === a.richtig }">
@@ -203,6 +209,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.karte__folge { margin: var(--abstand-2) 0; border-radius: 16px; background: var(--aufg-karte); }
 .pruef { max-width: 900px; }
 .box { display: flex; flex-direction: column; gap: var(--abstand-4); padding: var(--abstand-5); border-radius: var(--radius); border: 1px solid var(--farbe-rand); background: var(--farbe-flaeche); }
 h2, p { margin: 0; }

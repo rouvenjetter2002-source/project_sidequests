@@ -17,6 +17,7 @@ import AufgabeBuehne from '../components/schueler/AufgabeBuehne.vue'
 import BruchText from '../components/schueler/BruchText.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import AufgabenErklaerung from '../components/schueler/AufgabenErklaerung.vue'
+import PlaettchenFolge from '../components/schueler/PlaettchenFolge.vue'
 import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
@@ -738,7 +739,12 @@ function pruefenStrahl(quelle: HTMLElement | null) {
 
 const istGrundrechnung = computed(() => aufgabe.value?.themaId === 'm1' && !!aufgabe.value.zahl?.term)
 
-const maxTermLaenge = computed(() => aufgabe.value?.zahl?.term?.maxLaenge ?? (formel() ? 14 : 10))
+/* Kein Extra-Knopf für Hochzahlen: ein kurzer Satz, wie man sie tippt */
+const hochzahlHinweis = computed(() => {
+  const r = aufgabe.value?.zahl?.term?.richtig ?? ''
+  return /²/.test(r) ? 'Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².' : /[³⁴⁵⁶]/.test(r) ? 'Eine Hochzahl tippst du mit ^, zum Beispiel x^3 für x³.' : ''
+})
+const maxTermLaenge = computed(() => aufgabe.value?.zahl?.term?.maxLaenge ?? 14)
 
 function nurZiffernZahl(e: Event) {
   const el = e.target as HTMLInputElement
@@ -784,12 +790,12 @@ function zweiBuchstaben(): boolean {
   return !!aufgabe.value?.vorlage?.startsWith('mehr-buchstaben')
 }
 
-/** Taste «n²»: schreibt das Hoch-2-Zeichen ins Feld (auf Tastaturen gibt es es meist nicht) */
-function setzeHoch2(e: Event, z = '²') {
+/** Tasten «a» und «b»: schreiben den Buchstaben ins Feld */
+function setzeHoch2(e: Event, z: string) {
   const btn = e.currentTarget as HTMLElement
   const el = btn.parentElement?.querySelector('input') as HTMLInputElement | null
   if (!el) return
-  const t = bereinigeTermFeld(el.value + z).slice(0, 10)
+  const t = bereinigeTermFeld(el.value + z)
   el.value = t
   eingabeZahl.value = t
   feldZahl.value = ''
@@ -1559,6 +1565,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <SchachtelBild v-if="aufgabe.schachtelBild && !aufgabe.zahl" :anzahl="aufgabe.schachtelBild.anzahl" :lose="aufgabe.schachtelBild.lose" still class="wahl-folge" />
       <HoelzchenFolge v-if="aufgabe.folge && !aufgabe.zahl && !aufgabe.legen && !aufgabe.teile" :folge="aufgabe.folge" ohne-gesucht :hell="folgeHell" class="wahl-folge" />
 
+      <PlaettchenFolge v-if="aufgabe.plaettchenFolge && !aufgabe.zahl" :folge="aufgabe.plaettchenFolge" class="wahl-folge" />
+
       <div v-if="aufgabe.eigeneArt" class="eingabe eingabe--art">
         <ArtAufgabe :key="`${aufgabe.id}-${nr}-${artStandNr}`" :art="aufgabe.eigeneArt.art" :stand="artStand" :inhalt="aufgabe.eigeneArt.inhalt" :bild="aufgabe.eigeneArt.bild" @abgeben="eigeneAbgabe" />
       </div>
@@ -1609,8 +1617,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="!eingabeBereit" @pointerup="tippe($event, pruefen)" @click="tippe($event, pruefen)">Prüfen</button>
       </div>
 
-      <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge }">
+      <div v-else-if="aufgabe.zahl" class="eingabe eingabe--zahl" :class="{ 'eingabe--folge': aufgabe.folge || aufgabe.plaettchenFolge }">
         <HoelzchenFolge v-if="aufgabe.folge" :folge="aufgabe.folge" :hell="folgeHell" class="zahl-folge" />
+        <PlaettchenFolge v-if="aufgabe.plaettchenFolge" :folge="aufgabe.plaettchenFolge" class="zahl-folge" />
         <HoelzchenStrahl v-if="strahlHinweis" :key="`st${aufgabe.id}`" :strahl="strahlHinweis" class="zahl-strahl" />
         <div v-if="aufgabe.zahl.schachtel" class="zahl-reihe"><SchachtelBild :anzahl="aufgabe.zahl.schachtel.anzahl" :schild="aufgabe.zahl.schachtel.schild" :stifte="aufgabe.zahl.schachtel.stifte" :offen="!!aufgabe.zahl.schachtel.stifte" :lose="aufgabe.zahl.schachtel.lose" still /></div>
         <div v-if="aufgabe.zahl.vergleich" class="zahl-reihe"><FolgenTabelle :a="aufgabe.zahl.vergleich.a" :b="aufgabe.zahl.vergleich.b" :anzahl="vergleichSpalten" :treffer="phase !== 'frage' ? aufgabe.zahl.vergleich.antwort : undefined" /></div>
@@ -1628,20 +1637,16 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.vor }}</span>
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? maxTermLaenge : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && !aufgabe.vorlage?.startsWith('mehr-buchstaben') && !formel()" type="button" class="hoch2" aria-label="Hoch 2 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event)">n²</button>
-          <button v-if="aufgabe.zahl.term && aufgabe.themaId === 'm6' && aufgabe.stufe === 7 && !aufgabe.vorlage?.startsWith('mehr-buchstaben') && !formel()" type="button" class="hoch2" aria-label="Hoch 3 schreiben" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, '³')">n³</button>
           <template v-if="aufgabe.zahl.term && formel()">
             <button v-for="h in [':', '(', ')']" :key="h" type="button" class="hoch2" :aria-label="`Zeichen ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeFormelZeichen($event, h)">{{ h }}</button>
           </template>
           <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('mehr-buchstaben')">
             <button v-for="h in ['a', 'b']" :key="h" type="button" class="hoch2" :aria-label="`Buchstabe ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, h)">{{ h }}</button>
           </template>
-          <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('potenz-')">
-            <button v-for="h in ['⁴', '⁵', '⁶']" :key="h" type="button" class="hoch2" :aria-label="`Hoch ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, h)">n{{ h }}</button>
-          </template>
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
         </label>
         <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="eingabeZahl === ''" @pointerup="tippe($event, pruefenZahl)" @click="tippe($event, pruefenZahl)">Prüfen</button>
+        <p v-if="hochzahlHinweis && phase === 'frage'" class="hochzahl-hinweis">{{ hochzahlHinweis }}</p>
       </div>
 
       <div v-else-if="aufgabe.freieZahl" class="eingabe eingabe--frei">
@@ -2317,6 +2322,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .bruchfeld--term .bruchfeld__strich { width: 200px; }
 .hoch2 { height: 56px; min-width: 64px; padding: 0 12px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
 .hoch2:disabled { opacity: 0.5; cursor: not-allowed; }
+.eingabe--zahl:has(.hochzahl-hinweis) { flex-wrap: wrap; justify-content: center; }
+.hochzahl-hinweis { flex: 1 1 100%; width: 100%; margin: 0; text-align: center; font-size: 15px; color: var(--aufg-text-klein); }
 .eingabe--zwei { gap: 20px 56px; }
 .eingabe--frei { gap: 16px 28px; }
 /* Die 8 weiteren Aufgabenarten: dunkle Farben der Kinderseite für den gemeinsamen Baustein */

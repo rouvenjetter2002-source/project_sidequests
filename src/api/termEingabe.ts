@@ -21,7 +21,7 @@ export function normiereTerm(eingabe: string): string {
 
 /** Zeichen, die im Feld stehen dürfen (der Rest wird beim Tippen entfernt) */
 export function bereinigeTermFeld(eingabe: string): string {
-  return eingabe.replace(/[^0-9a-zA-Z+\-−–()²³⁴⁵⁶^\s]/g, '').slice(0, 10)
+  return eingabe.replace(/[^0-9a-zA-Z+\-−–()²³⁴⁵⁶^\s]/g, '').slice(0, 14)
 }
 
 /** Einen Term der Form «an+b» (a, b ganze Zahlen) lesen. Gibt null zurück, wenn der Term eine andere Form hat. */

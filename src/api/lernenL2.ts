@@ -604,7 +604,8 @@ function figurNummern(niveau: Niveau, samen: number, platz: number | undefined, 
 }
 
 /** Bild zur Frage: die ersten vier Quadrate aus Plättchen (mit Zusatzreihen, wenn z angegeben) */
-const mitBild = (t: AufgabeTeil, zusatz?: number): AufgabeTeil => ({ ...t, quadrate: { bis: 4, ...(zusatz ? { zusatz } : {}) } })
+/* Nennt die Frage die Figuren 1 bis 3, zeigt das Bild auch nur diese */
+const mitBild = (t: AufgabeTeil, zusatz?: number): AufgabeTeil => ({ ...t, quadrate: { bis: /Figur 3 hat/.test(t.frage) ? 3 : 4, ...(zusatz ? { zusatz } : {}) } })
 const QU = 'Die Figuren sind Quadrate aus Plättchen. '
 /** Vier Zahlenreihen: eine quadratische (1, 4, 9, …) und drei lineare mit verschiedenem Start und Zuwachs */
 function reihenWahl(r: Zufall, n: number): { optionen: string[]; richtig: string } {

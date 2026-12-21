@@ -35,7 +35,7 @@ describe('Quadrat: Anzahl und Aufbau', () => {
 describe('Quadrat: Wächst es gleichmässig?', () => {
   it('leicht: Bild und Antwort passen', () => {
     for (const a of von('quadrat-wachstum', 1)) {
-      const s = zahlen(a.bild!.alt)[0]
+      const s = a.plaettchenFolge!.reihen[0].figuren[0].seite!
       if (a.frage.startsWith('Was geschieht')) expect(richtigText(a), a.id).toBe('Er wird grösser.')
       else {
         expect(richtigText(a), a.id).toBe(String((s + 1) ** 2 - s * s))
@@ -68,7 +68,7 @@ describe('Quadrat: Wie viel kommt dazu?', () => {
   it('leicht', () => {
     for (const a of von('quadrat-zuwachs', 1)) {
       const m = zahlen(a.frage)[0]
-      expect(zahlen(a.bild!.alt)[0], a.id).toBe(m + 1)
+      expect(a.plaettchenFolge!.reihen[0].figuren[1].seite, a.id).toBe(m + 1)
       expect(a.zahl!.wert, a.id).toBe((m + 1) ** 2 - m * m)
     }
   })

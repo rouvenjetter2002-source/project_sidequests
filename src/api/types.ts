@@ -981,11 +981,18 @@ export interface Aufgabe {
   schachtelBild?: { anzahl: number; lose?: number }
   /** Hölzchen-Folge, die über dem Zahlenfeld gezeigt wird (bei Zahl-Aufgaben): Das Kind sagt die Hölzchenzahl der Figur n voraus */
   folge?: AufgabeLegen
+  /** Die Folge aus Plättchen-Figuren, die zur Aufgabe gehört (Thema «Quadratische Muster») */
+  plaettchenFolge?: PlaettchenReihen
   /** Zahlen für die Mitmach-Erklärung («Erklärung ansehen»): Sie erklärt genau diese Aufgabe */
   mitmachen?: AufgabeMitmachen
   /** Noch keinem Level zugeordnet (Thema «Terme und Variablen»): wird im Solo-Modus nicht gezogen */
   ohneLevel?: boolean
 }
+
+/** Eine Figur aus Plättchen: «quadrate» Quadrate mit der Seite «seite», dazu einzelne («einzeln», negativ = es fehlen welche),
+    Zusatzreihen am ersten Quadrat oder Gruppen («gruppen» Spalten mit je «je» Plättchen). «zahl» = nur eine Zahl statt Plättchen. */
+export interface PlaettchenFigurBild { name: string; seite?: number; quadrate?: number; einzeln?: number; zusatz?: number; gruppen?: number; je?: number; zahl?: number | null; /** Gestrichelter Kasten: die gesuchte Figur */ gesucht?: boolean }
+export interface PlaettchenReihen { reihen: { titel?: string; figuren: PlaettchenFigurBild[] }[] }
 
 /** Tabelle ausfüllen: eine Spalte pro Figur. Gegebene Zahlen stehen schon da, die anderen tippt das Kind. */
 export interface AufgabeTabelle {

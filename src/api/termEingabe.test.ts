@@ -20,7 +20,7 @@ describe('Term eintippen', () => {
   })
   it('das Feld nimmt nur Ziffern, Buchstaben, + und − an', () => {
     expect(bereinigeTermFeld('6a+4!?ä')).toBe('6a+4')
-    expect(bereinigeTermFeld('123456789012345')).toHaveLength(10)
+    expect(bereinigeTermFeld('123456789012345')).toHaveLength(14)
   })
 })
 

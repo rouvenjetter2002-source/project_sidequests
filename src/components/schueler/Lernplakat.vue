@@ -82,7 +82,6 @@ const INHALT: Record<string, Inhalt> = {
     satz: 'Bei Quadraten kommt von Figur zu Figur immer mehr dazu: Der neue Rand wird jedes Mal länger.',
     chips: ['Zuwachs 3, 5, 7, 9'],
     bild: 'quadrate',
-    bildText: 'Figur 1 bis Figur 4: 1, 4, 9, 16 Plättchen',
     schritte: [
       { text: 'Zähle die Plättchen jeder Figur.', rechnung: '1, 4, 9, 16' },
       { text: 'Vergleiche zwei Figuren nebeneinander. Das Neue ist der Zuwachs.', rechnung: '4 − 1 = 3, 9 − 4 = 5' },
@@ -261,7 +260,7 @@ const inhalt = computed(() => INHALT[props.lernziel] ?? INHALT['tv-2-4'])
 .lp--druck .lp__rechnung { font-size: 22px; }
 /* Bilder im Druck: nie umbrechen, etwas kleiner, damit alle Figuren in einer Zeile Platz haben */
 .lp--druck .lp__bild { zoom: 0.8; }
-.lp--druck .lp__bild :deep(.hrr) { flex-wrap: nowrap; }
+.lp--druck .lp__bild :deep(.hrr), .lp--druck .lp__bild :deep(.qr) { flex-wrap: nowrap; }
 .lp--druck .lp__zahl { background: #fff; border: 1.5px solid #176f60; }
 .lp--druck .lp__plus { color: #7a4b00; }
 .lp--druck .lp__achtung p { padding: 2.5mm 4mm; margin-bottom: 2mm; border: 1.5px solid #bbb; border-left: 4px solid #b3001b; border-radius: 3mm; break-inside: avoid; }

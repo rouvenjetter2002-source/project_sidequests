@@ -210,7 +210,7 @@ void feldWahl
         <div v-if="t.tabelle && ausgang[i] === 'offen' && i === nr" class="teil__tabelle"><TabelleAnzeige :zahlen="t.tabelle.zahlen" :dazu="t.tabelle.dazu" :dazu-zeile="t.tabelle.dazuZeile" /></div>
         <div v-if="t.streifen && ausgang[i] === 'offen' && i === nr" class="teil__streifen"><PlaettchenFigur :p="{ s: t.streifen.s, k: t.streifen.k }" :n="t.streifen.n" :neu="t.streifen.neu" /></div>
         <div v-if="t.quadrate && ausgang[i] === 'offen' && i === nr" class="teil__quadrate" role="img" :aria-label="`Die ersten ${t.quadrate.bis} Quadrate aus Plättchen`">
-          <figure v-for="m in t.quadrate.bis" :key="m" class="teil__quadrat"><figcaption>Figur {{ m }}</figcaption><PlaettchenFigur :p="{ s: 0, k: m + (t.quadrate.zusatz ?? 0) }" :n="m" :markiert="zusatzPunkte(m, t.quadrate.zusatz ?? 0)" einfarbig klein /></figure>
+          <figure v-for="m in t.quadrate.bis" :key="m" class="teil__quadrat"><PlaettchenFigur :p="{ s: 0, k: m + (t.quadrate.zusatz ?? 0) }" :n="m" :markiert="zusatzPunkte(m, t.quadrate.zusatz ?? 0)" einfarbig klein /><figcaption>Figur {{ m }}</figcaption></figure>
         </div>
         <form v-if="ausgang[i] === 'offen' && i === nr" class="teil__eingabe" :class="{ 'teil__eingabe--breit': NEU.includes(t.art) }" @submit.prevent="pruefen">
           <LernBaustein v-if="NEU.includes(t.art)" :key="`${nr}`" v-model="antwort" :teil="t" :gesperrt="gesperrt" @bereit="(b: boolean) => (baustein = b)" />
@@ -292,7 +292,7 @@ void feldWahl
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
 .teil__quadrate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 10px 0 0 42px; }
 .teil__quadrat { margin: 0; }
-.teil__quadrat figcaption { font-size: 14px; font-weight: 700; color: var(--aufg-gold-text); text-align: center; margin-bottom: 4px; }
+.teil__quadrat figcaption { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); text-align: center; margin-top: 6px; }
 .teil__tabelle { margin: 12px 0 0 42px; }
 .teil__eingabe--breit { display: block; }
 .teil__eingabe--breit .teil__pruefen { margin-top: 12px; }
