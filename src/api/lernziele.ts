@@ -124,9 +124,11 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE: Lernziel[] = [
   { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
   { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
-  /* Die zwei alten Lernziele von Level 1: keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
+  /* Die alten Lernziele von Level 1 und 2 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
   { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild', 'grund-rechnung'] },
   { id: 'grund-l1-geschichte', themaId: 'm1', stufe: 1, name: 'Geschichten, Rechnungen und Fragen einander zuordnen', vorlagen: ['grund-geschichte', 'grund-frage'] },
+  { id: 'grund2-plusminus', themaId: 'm1', stufe: 2, name: 'Plus und Minus geschickt rechnen', vorlagen: ['grund2-sprung', 'grund2-gleich'] },
+  { id: 'grund2-pruefen', themaId: 'm1', stufe: 2, name: 'Schriftlich rechnen und Ergebnisse prüfen', vorlagen: ['grund2-klecks', 'grund2-ueberschlag'] },
   { id: 'grund-l2-ausgleich', themaId: 'm1', stufe: 2, name: 'Bei Plus und Minus mit runden Zahlen rechnen', vorlagen: ['grund-hilfsrechnung', 'grund-denkfehler'] },
   { id: 'grund-l3-mal', themaId: 'm1', stufe: 3, name: 'Beim Malrechnen in Zehner und Einer zerlegen', vorlagen: ['grund-mal-zerlegen'] },
   { id: 'grund-l3-teilen', themaId: 'm1', stufe: 3, name: 'Beim Teilen eine passende Zerlegung finden', vorlagen: ['grund-teilen-zerlegen'] },

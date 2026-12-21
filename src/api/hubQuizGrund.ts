@@ -4,7 +4,7 @@
   Bild nur als fertige Grafik) und beim Start des Quiz an die Datenbank geschickt.
 */
 import { aufgabenPool } from './dummyAufgaben'
-import { grund1Auswahl } from './grundStufe1Auswahl'
+import { grundAuswahl } from './grundSpiel'
 import { api } from './index'
 import type { Aufgabe, Erklaerung, Id } from './types'
 import { mischen } from './arten'
@@ -34,7 +34,7 @@ export function fuersQuizGeeignet(a: Aufgabe): boolean {
 
 /** Geeignete Aufgaben eines Themas, optional nur einer Stufe */
 export function quizAufgabenVon(themaId: Id, stufe: number | null = null): Aufgabe[] {
-  return [...grund1Auswahl(), ...aufgabenPool].filter((a) => a.themaId === themaId && (stufe === null || a.stufe === stufe) && fuersQuizGeeignet(a))
+  return [...grundAuswahl(), ...aufgabenPool].filter((a) => a.themaId === themaId && (stufe === null || a.stufe === stufe) && fuersQuizGeeignet(a))
 }
 
 /** Wählt zufällig «anzahl» verschiedene Fragen. Aufgaben mit gleicher Frage und gleicher richtiger Antwort kommen nur einmal vor. */

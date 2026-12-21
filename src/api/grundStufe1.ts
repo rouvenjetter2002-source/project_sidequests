@@ -3,7 +3,7 @@
   Vier Aufgabentypen: Zahlenmauer, Triff das Ziel, Rechteck aufziehen, Mal-Gitter. Je 40 Aufgaben pro Schwierigkeit.
   Alles, was die Aufgabenseite zum Prüfen braucht, steht hier. Der Baustein GrundSpiel.vue zeichnet nur.
 */
-import type { Aufgabe, GrundSpiel, Schwierigkeit } from './types'
+import type { Aufgabe, GrundSpiel1 as GrundSpiel, Schwierigkeit } from './types'
 
 export const GRUND1_VORLAGEN = ['grund1-mauer', 'grund1-ziel', 'grund1-rechteck', 'grund1-gitter'] as const
 export type Grund1Vorlage = (typeof GRUND1_VORLAGEN)[number]
@@ -238,17 +238,17 @@ function zufallVon(samen: number) {
   }
 }
 type Zufall = () => number
-const von = (z: Zufall, a: number, b: number) => a + Math.floor(z() * (b - a + 1))
-function mische<T>(z: Zufall, liste: T[]): T[] {
+export const von = (z: Zufall, a: number, b: number) => a + Math.floor(z() * (b - a + 1))
+export function mische<T>(z: Zufall, liste: T[]): T[] {
   const l = [...liste]
   for (let i = l.length - 1; i > 0; i--) { const j = von(z, 0, i); [l[i], l[j]] = [l[j], l[i]] }
   return l
 }
 /** Würfelt, bis genug verschiedene Aufgaben da sind */
-function sammle(samen: number, wurf: (z: Zufall, i: number) => GrundSpiel | null): GrundSpiel[] {
+export function sammle<T = GrundSpiel>(samen: number, wurf: (z: Zufall, i: number) => T | null): T[] {
   const z = zufallVon(samen)
   const gesehen = new Set<string>()
-  const liste: GrundSpiel[] = []
+  const liste: T[] = []
   for (let i = 0; liste.length < ANZAHL && i < 50000; i++) {
     const s = wurf(z, liste.length)
     const k = JSON.stringify(s)

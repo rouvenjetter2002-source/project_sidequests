@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool as solo } from './dummyAufgaben'
-import { grundStufe1Auswahl } from './grundStufe1Auswahl'
+import { grundAuswahl } from './grundSpiel'
 import type { Aufgabe } from './types'
 
-const aufgabenPool = [...solo, ...grundStufe1Auswahl()]
+const aufgabenPool = [...solo, ...grundAuswahl()]
 
 /* Automatische Prüfung aller Aufgaben: Rechtschreibung, Grammatik und stimmen die Lösungen?
    Fehlermeldungen nennen die Aufgabe und den Text, damit man sie sofort findet. */

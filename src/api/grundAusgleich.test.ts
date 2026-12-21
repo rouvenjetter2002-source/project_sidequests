@@ -1,6 +1,7 @@
+/* Die alten Aufgaben von Level 2 (nicht mehr im Spiel, bleiben als Reserve im Code) und die Regeln für Sternrunden. */
 import { describe, expect, it } from 'vitest'
 import { ausgleichsSchritte, grundDenkfehler, grundHilfsrechnung } from './grundAusgleich'
-import { api } from './index'
+import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
 import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
 import { ausgeblendetSetzen, dummyApi, ECHTES_KIND_ID, echtenThemaStandSetzen } from './dummy'
 import { lernzielVon } from './lernziele'
@@ -19,8 +20,8 @@ describe('Grundoperationen Level 2', () => {
   const vorlagen = ['grund-hilfsrechnung', 'grund-denkfehler']
   const pool = [...grundHilfsrechnung(), ...grundDenkfehler()]
 
-  it('hat auf der Prüfseite 480 verschiedene Aufgaben mit vier gleich grossen Gruppen je Schwierigkeit', async () => {
-    const pruefPool = (await Promise.all(vorlagen.map(v => api.getAufgabenZurPruefung(v)))).flat()
+  it('hat 480 verschiedene Aufgaben mit vier gleich grossen Gruppen je Schwierigkeit', () => {
+    const pruefPool = pool
     expect(pruefPool).toHaveLength(480)
     expect(new Set(pruefPool.map(a => a.id)).size).toBe(480)
     expect(new Set(pruefPool.map(a => JSON.stringify([a.frage, a.zahl?.rechnung]))).size).toBe(480)
@@ -84,24 +85,12 @@ describe('Grundoperationen Level 2', () => {
       }
     }
   })
-
-  it('startet eine Level-2-Runde mit beiden Rechenarten und Aufgaben zum Eintippen', async () => {
-    const r = await api.startRunde('1', 'mathe', 'm1', undefined, 2)
-    expect(r?.stufe).toBe(2)
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(new Set(r?.aufgaben.map(a => a.rechenart))).toEqual(new Set(['plus', 'minus']))
-    expect(r?.aufgaben.every(a => vorlagen.includes(a.vorlage ?? ''))).toBe(true)
-    expect(r?.aufgaben.some(a => a.schwierigkeit === 3 && a.zahl?.term)).toBe(true)
-    expect(r?.aufgaben.some(a => a.strahl?.skala)).toBe(true)
-    expect(r?.aufgaben.some(a => a.zahl?.rechnung)).toBe(true)
-    expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
-  })
 })
 
 describe('Sternrunden in Grundoperationen', () => {
   it('plant auch für unsichere Kinder in beiden Levels mindestens vier schwere Aufgaben ein', async () => {
     const id = '1'
-    const aufgabe = grundHilfsrechnung()[0].id
+    const aufgabe = grundStufe2('grund2-gleich')[0].id
     for (let i = 0; i < 6; i++) await dummyApi.aufgabeBeantwortet(id, aufgabe, 0, false)
     for (const stufe of [1, 2] as const) {
       const r = await dummyApi.startRunde(id, 'mathe', 'm1', undefined, stufe)
@@ -116,7 +105,7 @@ describe('Sternrunden in Grundoperationen', () => {
   it('nimmt bei zu wenigen schweren Aufgaben keine leichteren Aufgaben für einen Stern', async () => {
     const id = ECHTES_KIND_ID
     echtenThemaStandSetzen('m1', 1, 0)
-    ausgeblendetSetzen(new Set(), new Set([...grundHilfsrechnung(), ...grundDenkfehler()].filter(a => a.schwierigkeit === 3).map(a => a.id)))
+    ausgeblendetSetzen(new Set(), new Set(GRUND2_VORLAGEN.flatMap(v => grundStufe2(v)).filter(a => a.schwierigkeit === 3).map(a => a.id)))
     try {
       const r = await dummyApi.startRunde(id, 'mathe', 'm1')
       expect(r?.aufgaben).toHaveLength(10)
