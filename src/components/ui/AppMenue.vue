@@ -25,8 +25,8 @@ withDefaults(defineProps<{
   /** Statt «⋯»: ein Hauptknopf mit Text und Zeichen */
   knopfText?: string
   knopfIcon?: IconName
-  /** «titel»: sieht aus wie eine Überschrift, die Liste öffnet sich nach rechts */
-  knopfArt?: 'haupt' | 'titel'
+  /** «titel»: sieht aus wie eine Überschrift, die Liste öffnet sich nach rechts. «neben»: ruhiger, kleiner Knopf */
+  knopfArt?: 'haupt' | 'titel' | 'neben'
 }>(), { knopfText: undefined, knopfIcon: 'plus', knopfArt: 'haupt' })
 const emit = defineEmits<{ waehle: [id: string]; auf: [] }>()
 
@@ -66,7 +66,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
 </script>
 
 <template>
-  <div ref="wurzel" class="menue" :class="{ 'menue--offen': offen, 'menue--titel': knopfArt === 'titel' }" @keydown="taste">
+  <div ref="wurzel" class="menue" :class="{ 'menue--offen': offen, 'menue--titel': knopfArt === 'titel', 'menue--neben': knopfArt === 'neben' }" @keydown="taste">
     <button
       type="button"
       class="menue__knopf"
@@ -152,6 +152,22 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', aussenKlick))
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* Ruhiger Nebenknopf */
+.menue--neben .menue__knopf {
+  height: var(--hoehe-bedienelement-klein);
+  padding: 0 var(--abstand-3);
+  border: var(--linie-duenn) solid var(--farbe-rand);
+  background: var(--farbe-feld);
+  color: var(--farbe-text);
+  font-size: var(--text-klein);
+  font-weight: var(--gewicht-halbfett);
+}
+
+.menue--neben .menue__knopf:hover,
+.menue--neben .menue__knopf[aria-expanded='true'] {
+  background: var(--farbe-flaeche-hover);
 }
 
 /* Wie eine Überschrift */

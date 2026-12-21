@@ -1,17 +1,28 @@
 <script setup lang="ts">
 /* Lehrer-Hub: «Seite testen». Hier öffnest du die Kinder-Seite wie ein Schüler sie sieht, ohne dass etwas in der Datenbank landet. */
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, type BeispielKind } from '../api'
+import { api, pruefstandLaden, typStand, type AufgabenTyp, type BeispielKind, type PruefEintrag } from '../api'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
 import AppButton from '../components/ui/AppButton.vue'
+import AppMenue from '../components/ui/AppMenue.vue'
+import AppIcon from '../icons/AppIcon.vue'
 
 const router = useRouter()
 const kinder = ref<BeispielKind[]>([])
 
 onMounted(async () => {
   kinder.value = await api.getBeispielKinder()
+  typen.value = await api.getAufgabenTypen()
+  /* Ohne Prüfstand bleibt die Seite brauchbar; der Aufgaben-Prüfer meldet den Fehler */
+  stand.value = await pruefstandLaden().catch(() => null)
 })
+
+/* Wie weit die Aufgaben geprüft sind (alle Themen zusammen) */
+const typen = ref<AufgabenTyp[]>([])
+const stand = ref<PruefEintrag[] | null>(null)
+const geprueft = computed(() => typen.value.filter((t) => typStand(t, stand.value ?? []).fertig).length)
+const notizen = computed(() => (stand.value ?? []).filter((e) => !e.passt).length)
 
 /** «Neu angemeldet» (Kind 8) und «Lehrperson» beginnen jedes Mal ganz von vorn: nichts bleibt gespeichert */
 async function oeffne(id: string) {
@@ -45,6 +56,13 @@ const SCHRITTE = [
   { nr: 4, name: 'Schritt 4' },
 ]
 
+const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
+/** «leicht» hat nur 3 Schritte */
+const lektionPunkte = (n: (typeof NIVEAUS)[number], fertig = 4) => [
+  { id: '0', text: 'Ganze Lektion' },
+  ...SCHRITTE.filter((x) => (x.nr < 4 || n !== 'leicht') && x.nr <= fertig).map((x) => ({ id: String(x.nr), text: x.name })),
+]
+
 const zurueckgesetzt = ref(false)
 async function verlaufZuruecksetzen() {
   await api.setzeVerlaufZurueck()
@@ -55,103 +73,166 @@ async function verlaufZuruecksetzen() {
 <template>
   <section class="testen">
     <h1>Seite testen</h1>
-    <p class="leise">
-      Hier siehst du die Seite so, wie ein Schüler sie sieht. Die Test-Schüler gibt es nur für dich: Es wird nichts in der Datenbank
-      gespeichert, und echte Schüler bleiben unberührt. Oben auf der Schüler-Seite kommst du mit «Zurück zum Lehrer-Hub» wieder hierher.
-    </p>
 
-    <div class="raster">
-      <article v-for="k in kinder" :key="k.id" class="kachel">
-        <h2 class="kachel__titel">{{ k.titel }}</h2>
-        <p class="kachel__text">{{ k.beschreibung }}</p>
-        <AppButton text="Öffnen" variante="primaer" @click="oeffne(k.id)" />
-      </article>
-
-      <article class="kachel">
-        <h2 class="kachel__titel">Aufgabentypen einzeln testen</h2>
-        <p class="kachel__text">Level testen oder einen Aufgabentyp anklicken: Du bekommst 10 Aufgaben, auch schon gelöste.</p>
-        <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/aufgaben')" />
-      </article>
-
-      <article class="kachel">
-        <h2 class="kachel__titel">Prüfseite: alle Aufgaben lesen</h2>
-        <p class="kachel__text">Alle Aufgaben eines Aufgabentyps als Liste: Frage, Antworten, Rückmeldungen und Hinweise. Zum schnellen Durchlesen, ohne zu klicken.</p>
-        <AppButton text="Öffnen" variante="primaer" @click="router.push('/lehrperson/testen/pruefen')" />
-      </article>
-
-      <article v-for="l in LEKTIONEN_TESTEN.flatMap((x) => (['leicht', 'mittel', 'schwer'] as const).map((n) => ({ ...x, n })))" :key="l.id + l.n" class="kachel">
-        <h2 class="kachel__titel">Lektion «{{ l.name }}» ({{ l.n }})</h2>
-        <p class="kachel__text">Die ganze Lektion im Niveau «{{ l.n }}», so wie sie ein Kind sieht. Du kannst alle Stationen frei wählen. Bei jedem Öffnen kommen neue Aufgaben.</p>
-        <AppButton text="Ganze Lektion öffnen" variante="primaer" @click="oeffneLektion(l.id, l.n)" />
-        <div class="schritte">
-          <AppButton v-for="st in SCHRITTE.filter((x) => (x.nr < 4 || l.n !== 'leicht') && x.nr <= (l.fertig ?? 4))" :key="st.nr" :text="st.name" variante="sekundaer" groesse="klein" @click="oeffneLektion(l.id, l.n, st.nr)" />
-        </div>
-      </article>
+    <h2>Aufgaben prüfen</h2>
+    <div class="flaeche pruefen">
+      <div>
+        <strong>{{ stand ? `${geprueft} von ${typen.length} Aufgabentypen geprüft` : 'Jede Aufgabe ansehen, wie ein Kind sie sieht' }}</strong>
+        <p class="leise">Mit Lösung, Rückmeldungen und Hinweisen daneben</p>
+      </div>
+      <span v-if="stand" class="balken" aria-hidden="true"><span :style="{ width: `${typen.length ? (geprueft / typen.length) * 100 : 0}%` }" /></span>
+      <span v-if="notizen" class="notizen">{{ notizen === 1 ? '1 offene Notiz' : `${notizen} offene Notizen` }}</span>
+      <AppButton :text="stand?.length ? 'Weiter prüfen' : 'Prüfen'" class="rechts" @click="router.push('/lehrperson/testen/pruefen')" />
     </div>
 
+    <h2>Als Kind ansehen</h2>
+    <div class="kinder">
+      <button v-for="k in kinder" :key="k.id" type="button" class="flaeche kind" @click="oeffne(k.id)">
+        <span>
+          <strong>{{ k.titel }}</strong>
+          <span class="leise">{{ k.beschreibung }}</span>
+        </span>
+        <AppIcon name="winkel-rechts" :size="20" />
+      </button>
+    </div>
+
+    <h2>Lektionen</h2>
+    <ul class="flaeche lektionen">
+      <li v-for="l in LEKTIONEN_TESTEN" :key="l.id">
+        <strong>{{ l.name }}</strong>
+        <div class="niveaus">
+          <AppMenue v-for="n in NIVEAUS" :key="n" :punkte="lektionPunkte(n, l.fertig)" :knopf-text="n" knopf-art="neben" :label="`Lektion «${l.name}», ${n}, öffnen`" @waehle="(s) => oeffneLektion(l.id, n, Number(s))" />
+        </div>
+      </li>
+    </ul>
+
     <div class="verlauf">
-      <h2 class="verlauf__titel">Aufgaben-Verlauf</h2>
-      <p class="leise">
-        Jeder Test-Schüler bekommt jede Aufgabe nur einmal. Mit diesem Knopf vergessen alle Test-Schüler, welche Aufgaben sie schon hatten,
-        und es geht wieder von vorn los. Das gilt auch für die Lektionen: Sie sind danach wieder ganz neu, als käme das Kind zum ersten Mal.
-      </p>
-      <AppButton text="Aufgaben-Verlauf zurücksetzen" variante="sekundaer" @click="verlaufZuruecksetzen" />
-      <p v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alle Aufgaben und alle Lektionen sind wieder frisch.</p>
+      <span class="leise">Test-Kinder haben Aufgaben und Lektionen schon gesehen?</span>
+      <AppButton text="Verlauf zurücksetzen" variante="sekundaer" groesse="klein" @click="verlaufZuruecksetzen" />
+      <span v-if="zurueckgesetzt" class="leise" role="status">Erledigt. Alles ist wieder frisch.</span>
     </div>
   </section>
 </template>
 
 <style scoped>
-.testen h1 {
-  margin: 0 0 var(--abstand-3);
+h1 {
+  margin: 0;
   font-size: var(--text-seite);
 }
 
+h2 {
+  margin: var(--abstand-5) 0 var(--abstand-3);
+  font-size: var(--text-gross);
+}
+
+p {
+  margin: 0;
+}
+
 .leise {
-  max-width: 62ch;
   color: var(--farbe-text-leise);
+  font-size: var(--text-klein);
 }
 
-.raster {
+.flaeche {
+  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+}
+
+.pruefen,
+.verlauf,
+.niveaus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--abstand-3) var(--abstand-4);
+}
+
+.pruefen {
+  padding: var(--abstand-4) var(--abstand-5);
+}
+
+.rechts {
+  margin-left: auto;
+}
+
+.balken {
+  width: var(--pruefer-balken);
+  height: var(--abstand-2);
+  overflow: hidden;
+  border-radius: var(--radius-rund);
+  background: var(--farbe-rand);
+}
+
+.balken span {
+  display: block;
+  height: 100%;
+  background: var(--farbe-akzent);
+}
+
+.notizen {
+  color: var(--farbe-warn);
+  font-size: var(--text-klein);
+}
+
+.kinder {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--kachel-breite-min), 1fr));
-  gap: var(--abstand-4);
-  margin-top: var(--abstand-5);
+  grid-template-columns: repeat(auto-fit, minmax(var(--menue-breite), 1fr));
+  gap: var(--abstand-3);
 }
 
-.kachel {
+.kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-2);
+  padding: var(--abstand-4) var(--abstand-5);
+  color: var(--farbe-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kind > span {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--abstand-3);
-  padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
-  background: linear-gradient(160deg, var(--farbe-flaeche-hover) 0%, var(--farbe-flaeche) 100%);
+  gap: var(--abstand-1);
 }
 
-.kachel__titel {
-  margin: 0;
-  font-size: var(--text-titel);
+.kind:hover {
+  background: var(--flaeche-verlauf-hover);
 }
 
-.kachel__text {
-  flex: 1;
+.kind:focus-visible {
+  outline: var(--fokus-rahmen);
+  outline-offset: var(--fokus-abstand);
+}
+
+.lektionen {
   margin: 0;
-  color: var(--farbe-text-leise);
+  padding: 0;
+  list-style: none;
+}
+
+.lektionen li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--abstand-2);
+  padding: var(--abstand-3) var(--abstand-5);
+}
+
+.lektionen li + li {
+  border-top: var(--linie-duenn) solid var(--farbe-rand-sanft);
+}
+
+.niveaus {
+  gap: var(--abstand-2);
 }
 
 .verlauf {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--abstand-3);
-  margin-top: var(--abstand-6);
+  margin-top: var(--abstand-5);
 }
-
-.verlauf__titel {
-  margin: 0;
-  font-size: var(--text-titel);
-}
-.schritte { display: flex; flex-wrap: wrap; gap: var(--abstand-2); margin-top: var(--abstand-2); }
 </style>

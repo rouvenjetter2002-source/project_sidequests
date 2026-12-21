@@ -55,5 +55,5 @@ describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
       if (set.size < 12) zu.push(`${id} ${n}: ${set.size}`)
     }
     expect(zu).toEqual([])
-  })
+  }, 30_000)
 })

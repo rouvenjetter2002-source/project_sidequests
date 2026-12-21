@@ -27,7 +27,7 @@ export function zerlegungsAuswahl(daten: GrundZerlegung) {
   return paare.map(teil => ({
     text: `${teil} + ${zahl - teil}`,
     feedback: mal
-      ? 'Prüfe, ob der erste Teil alle Zehner enthält.'
+      ? (teil > ersterTeil ? 'Der erste Teil soll nur aus Zehnern bestehen.' : 'Prüfe, ob der erste Teil alle Zehner enthält.')
       : 'Prüfe, ob du beide Teile ohne Rest teilen kannst.',
   }))
 }
