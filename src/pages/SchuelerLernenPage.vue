@@ -14,6 +14,9 @@ import RegelStation from '../components/schueler/RegelStation.vue'
 import BezahlenStation from '../components/schueler/BezahlenStation.vue'
 import DoppeltStation from '../components/schueler/DoppeltStation.vue'
 import ZettelStation from '../components/schueler/ZettelStation.vue'
+import TurmStation from '../components/schueler/TurmStation.vue'
+import SchilderStation from '../components/schueler/SchilderStation.vue'
+import AngebotStation from '../components/schueler/AngebotStation.vue'
 import KasseStation from '../components/schueler/KasseStation.vue'
 import MaschineStation from '../components/schueler/MaschineStation.vue'
 import AbschlussLeichtStation from '../components/schueler/AbschlussLeichtStation.vue'
@@ -424,7 +427,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
-        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.bezahlen || station.doppelt || station.zettelFehler" :key="`t${key}`" class="lek__aufgabe">
+        <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.bezahlen || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <BauenStation v-else-if="station.bauen" ref="aufgabeRef" :daten="station.bauen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
@@ -440,6 +443,9 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
           <BezahlenStation v-else-if="station.bezahlen" ref="aufgabeRef" :daten="station.bezahlen" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <DoppeltStation v-else-if="station.doppelt" ref="aufgabeRef" :daten="station.doppelt" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <ZettelStation v-else-if="station.zettelFehler" ref="aufgabeRef" :daten="station.zettelFehler" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <TurmStation v-else-if="station.turm" ref="aufgabeRef" :daten="station.turm" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <SchilderStation v-else-if="station.schilder" ref="aufgabeRef" :daten="station.schilder" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
+          <AngebotStation v-else-if="station.angebot" ref="aufgabeRef" :daten="station.angebot" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <AbschlussLeichtStation v-else-if="station.abschlussLeicht" ref="aufgabeRef" :daten="station.abschlussLeicht" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
           <TeileAufgabe v-else-if="station.teile" ref="aufgabeRef" :teile="{ teile: station.teile }" @fertig="teileFertig" />
           <div v-if="rueck" class="lek__rueck" :class="rueck.ok ? 'lek__rueck--ok' : 'lek__rueck--nein'" role="status">
@@ -448,12 +454,12 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
               <span>{{ rueck.ok ? 'Alle Teile stimmen.' : 'Das war schwierig. Möchtest du eine ähnliche Aufgabe mit neuen Zahlen üben?' }}</span>
             </div>
             <div class="lek__rueck-knoepfe">
-              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.bezahlen || station.doppelt || station.zettelFehler)">
+              <template v-if="!rueck.ok && (station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.bezahlen || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot)">
                 <button type="button" class="lek__weiter lek__weiter--vorschlag" @click="neueAufgabe">Ja, üben</button>
                 <button type="button" class="lek__zweit" @click="naechste">Nein, weiter</button>
               </template>
               <template v-else>
-                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.bezahlen || station.doppelt || station.zettelFehler" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
+                <button v-if="station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.bezahlen || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot" type="button" class="lek__zweit" @click="neueAufgabe">Neue Aufgabe</button>
                 <button type="button" class="lek__weiter" @click="naechste">Weiter</button>
               </template>
             </div>

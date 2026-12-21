@@ -1,4 +1,4 @@
-# Grundoperationen, Stufe 2: Geschickt mit grossen Zahlen (zur Freigabe)
+# Grundoperationen, Stufe 2: Geschickt mit grossen Zahlen (gebaut, im Spiel als Level 2)
 
 4 Aufgabentypen, je 40 Aufgaben in leicht, mittel und schwer: zusammen 480. Jedes Kind bekommt andere Zahlen.
 Nach dem ersten Fehler kommt ein Tipp, nach dem zweiten die Lösung mit Rechenweg. In Klammern steht die Lösung.
@@ -11,19 +11,19 @@ Nach dem ersten Fehler kommt ein Tipp, nach dem zweiten die Lösung mit Rechenwe
 Das Kind steht auf einem Zahlenstrahl und wählt seine Sprünge selbst. Bei jedem Sprung wählt es + oder −, tippt die Länge ein und dann, wo es landet. Der Bogen erscheint auf dem Strahl.
 Es braucht mindestens 2 Sprünge. Jeder richtige Weg zählt.
 
-**Frage:** «Rechne 398 + 256 in Sprüngen. Wo landest du am Schluss?»
+**Frage:** «Rechne 398 + 256 in Sprüngen. Mache 2 bis 3 Sprünge.»
 
 | Schwierigkeit | Beispiel | Mögliche Wege |
 |---|---|---|
 | leicht: eine Zahl bis 200, eine zweistellige, höchstens 4 Sprünge | 164 + 38 (202) | + 30, + 8 oder + 40, − 2 |
 | mittel: beide dreistellig, höchstens 3 Sprünge | 398 + 256 (654) | + 2, + 254 oder + 200, + 56 |
-| schwer: Minus über 1000 hinweg, höchstens 2 Sprünge | 1003 − 487 (516) | − 500, + 13 oder − 3, − 484 |
+| schwer: Minus über 1000 hinweg, genau 2 Sprünge | 1003 − 487 (516) | − 500, + 13 oder − 3, − 484 |
 
 | Typischer Fehler | Tipp nach dem ersten Fehler |
 |---|---|
-| Landung falsch | «Der orange Sprung landet nicht dort. Rechne nur diesen Sprung noch einmal.» |
-| Alle Landungen stimmen, aber die Sprünge sind zusammen zu kurz oder zu lang | «Jeder Sprung ist richtig gerechnet. Zusammen sind sie aber noch nicht 256.» |
-| − 500 und dann − 13 statt + 13 | «Du bist zu weit gesprungen. In welche Richtung musst du zurück?» |
+| Landung falsch | «Der orange Sprung landet nicht dort. Rechne nur diesen Sprung.» |
+| Alle Landungen stimmen, aber die Sprünge sind zusammen zu kurz oder zu lang | «Jeder Sprung ist richtig gerechnet. Zusammen musst du aber genau 256 vorwärts kommen.» |
+| − 500 und dann − 13 statt + 13 | «Vor dem letzten Sprung bist du schon zu weit. In welche Richtung musst du zurück?» |
 
 **Hinweise:**
 1. «Welche runde Zahl liegt in der Nähe?»
@@ -46,10 +46,10 @@ Bei schwer steht dabei: «Die zweite Zahl soll auf 00 enden.» Jede passende Rec
 
 | Typischer Fehler | Tipp nach dem ersten Fehler |
 |---|---|
-| 70 + 49: bei Plus beide Zahlen grösser gemacht | «Die erste Zahl ist schon grösser geworden. Was muss mit der zweiten passieren, damit gleich viel herauskommt?» |
+| 70 + 49: bei Plus beide Zahlen grösser gemacht | «Die eine Zahl ist schon grösser geworden. Was muss mit der anderen passieren, damit gleich viel herauskommt?» |
 | 241 − 100: bei Minus eine Zahl kleiner gemacht | «Du nimmst jetzt mehr weg als vorher. Womit musst du dann beginnen, damit gleich viel übrig bleibt?» |
-| Die Rechnung stimmt, das Ergebnis nicht | «Die einfachere Rechnung stimmt. Rechne sie noch einmal aus.» |
-| Zweite Zahl endet nicht auf 00 (schwer) | «Das Ergebnis bleibt gleich. Die zweite Zahl endet aber noch nicht auf 00.» |
+| Die Rechnung stimmt, das Ergebnis nicht | «Die einfachere Rechnung stimmt. Das Ergebnis passt aber noch nicht dazu.» |
+| Zweite Zahl endet nicht auf 00 (schwer) | «Deine Rechnung gibt gleich viel. Die zweite Zahl endet aber noch nicht auf 00.» |
 
 **Hinweise:**
 1. «Um wie viel hat sich die eine Zahl verändert?» (schwer: «Welche runde Zahl liegt nahe bei der zweiten Zahl?»)
@@ -71,7 +71,7 @@ Eine schriftliche Rechnung steht untereinander wie im Heft. Auf einigen Ziffern 
 
 | Typischer Fehler | Tipp nach dem ersten Fehler |
 |---|---|
-| 4 statt 3: Übertrag vergessen | «Schau bei den Einern: 6 + 8 ist mehr als 9. Was passiert mit dem Zehner?» |
+| 4 statt 3: Übertrag vergessen | «Fast! Schau auf die Spalte rechts davon. Gibt sie mehr als 9, kommt ein Übertrag dazu.» (Minus: «Musstest du dort einen Zehner holen?») |
 | Ziffer in der Einer-Spalte falsch | «Der orange Klecks passt noch nicht. Schau nur auf die Einer.» |
 | andere Ziffer falsch | «Der orange Klecks passt noch nicht. Schau auf diese Spalte und auf die Spalte rechts davon.» |
 
@@ -81,13 +81,13 @@ Eine schriftliche Rechnung steht untereinander wie im Heft. Auf einigen Ziffern 
 3. Die erste Spalte als Frage, zum Beispiel «7 + □ muss hinten eine 3 geben.»
 
 ## 4. Überschlag
-Das Kind entscheidet mit gerundeten Zahlen, ohne genau zu rechnen. Es verschiebt oder tippt Karten an.
+Das Kind entscheidet mit gerundeten Zahlen, ohne genau zu rechnen. Es tippt Karten an. Die Zahlen sind so gewählt, dass Runden immer deutlich zur richtigen Antwort führt.
 
 | Schwierigkeit | Frage und Beispiel | Lösung |
 |---|---|---|
-| leicht: 4 Karten verteilen | «Ist das Ergebnis kleiner oder grösser als 500?» 198 + 289, 312 + 205, 704 − 189, 893 − 408 | kleiner, grösser, grösser, kleiner |
-| mittel: 4 Karten ordnen | «Ordne nach dem Ergebnis. Beginne mit dem kleinsten.» 612 + 305, 905 − 398, 1198 − 389, 297 + 402 | 905 − 398, 297 + 402, 1198 − 389, 612 + 305 |
-| schwer: 2 von 5 finden | «Zwei Ergebnisse können nicht stimmen. Welche?» (Karten unten) | c und e |
+| leicht: 4 Karten verteilen | «Ist das Ergebnis kleiner oder grösser als 500?» 198 + 189, 412 + 305, 804 − 189, 693 − 408 | kleiner, grösser, grösser, kleiner |
+| mittel: 4 Karten ordnen | «Ordne die Karten nach dem Ergebnis. Tippe zuerst auf das kleinste.» 612 + 305, 905 − 398, 989 − 191, 297 + 402 | 905 − 398, 297 + 402, 989 − 191, 612 + 305 |
+| schwer: 2 von 5 finden | «Zwei dieser Ergebnisse können nicht stimmen. Welche?» (Karten unten) | c und e |
 
 Karten für das schwere Beispiel:
 - a) 4812 + 3197 = 8009
@@ -96,19 +96,19 @@ Karten für das schwere Beispiel:
 - d) 5204 − 1897 = 3307
 - e) 1356 + 2478 = 3832 (Einer: 6 + 8 = 14, das Ergebnis muss auf 4 enden)
 
-Ein falsches Ergebnis verrät sich immer durch den Überschlag, das andere durch die Einer. So lernt das Kind zwei Arten zu prüfen.
+Ein falsches Ergebnis verrät sich immer durch den Überschlag, das andere durch die Einer. Die gerundeten Zahlen passen bei allen richtigen Ergebnissen gut. So lernt das Kind zwei Arten zu prüfen.
 
 | Typischer Fehler | Tipp nach dem ersten Fehler |
 |---|---|
 | Karte auf der falschen Seite (leicht) | «Die orange Karte liegt auf der falschen Seite. Runde beide Zahlen auf Hunderter.» |
-| Zwei Karten vertauscht (mittel) | «Vergleiche die zwei orangen Karten noch einmal. Runde zuerst.» |
-| Nur eine Karte richtig (schwer) | «Eine Karte stimmt. Prüfe bei den anderen auch die Einer.» oder «… auch den Überschlag.» |
-| Keine Karte richtig (schwer) | «Diese zwei Ergebnisse stimmen. Runde bei den anderen auf Tausender.» |
+| Zwei Karten vertauscht (mittel) | «Vergleiche die zwei orangen Karten: Runde zuerst.» |
+| Nur eine Karte richtig (schwer) | «Eine Karte hast du gefunden. Prüfe bei den anderen nur die Einer.» oder «… den Überschlag: Runde auf Tausender.» |
+| Keine Karte richtig (schwer) | «Diese zwei Ergebnisse stimmen. Runde bei den anderen auf Tausender und vergleiche.» |
 
 **Hinweise:**
 1. «Welche runden Zahlen liegen in der Nähe?»
 2. leicht und mittel: «Runde jede Zahl auf Hunderter und rechne damit.» schwer: «Prüfe zuerst mit gerundeten Zahlen. Schau danach nur auf die Einer.»
-3. Der erste Schritt an einer Karte, zum Beispiel «198 + 289 ist ungefähr 200 + 300.»
+3. Der erste Schritt an einer Karte, zum Beispiel «198 + 189 ist ungefähr 200 + 200.»
 
 # Duell, Live-Quiz und Wandtafel
 - **Duell:** dieselben Aufgaben wie allein.

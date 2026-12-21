@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 import { LERNZIELE, lernzielVon } from './lernziele'
 import { gesuchterStrich, teilstriche, type BildStelleDb, type GruppenDb, type LueckenDb, type MehrfachDb, type ReihenfolgeDb, type StrahlDb, type VerbindenDb, type WortDb } from './arten'
 import { hoelzchenAnzahl, hoelzchenPlaetze } from './hoelzchen'
-import { spielLoesung } from './grundStufe1'
+import { spielLoesung } from './grundSpiel'
 import { zahlText } from './zahlEingabe'
 import type { Aufgabe, CheckInFrage, CheckInRueckblick } from './types'
 

@@ -991,8 +991,24 @@ export interface Aufgabe {
   ohneLevel?: boolean
 }
 
-/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts. */
-export type GrundSpiel =
+/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts und grundStufe2.ts. */
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2
+/** Eine Rechnung auf einer Karte. «ergebnis» kann absichtlich falsch sein. */
+export interface Rechenkarte { op: '+' | '−'; zahlen: number[]; ergebnis?: number }
+export type GrundSpiel2 =
+  /** Auf dem Zahlenstrahl in 2 bis «max» Sprüngen rechnen */
+  | { art: 'spruenge'; start: number; op: '+' | '−'; weite: number; max: number }
+  /** a op b = neu[0] op neu[1]. «gegeben» ist die Zahl der neuen Rechnung, die schon da steht (null: keine) */
+  | { art: 'gleich'; op: '+' | '−'; a: number; b: number; gegeben: 0 | 1 | null; neu: number[] }
+  /** Schriftliche Rechnung. «offen»: Zeile (0 oder 1) und Spalte (0 = Einer) der verdeckten Ziffern, von rechts nach links */
+  | { art: 'klecks'; op: '+' | '−'; zahlen: number[]; ergebnis: number; offen: [number, number][] }
+  /** Kleiner oder grösser als die Grenze? */
+  | { art: 'verteilen'; grenze: number; karten: Rechenkarte[] }
+  /** Vom kleinsten zum grössten Ergebnis antippen */
+  | { art: 'ordnen'; karten: Rechenkarte[] }
+  /** Zwei falsche Ergebnisse finden */
+  | { art: 'falsche'; karten: Rechenkarte[] }
+export type GrundSpiel1 =
   /** Steine: oben, Mitte links, Mitte rechts, unten links, unten Mitte, unten rechts */
   | { art: 'mauer'; werte: number[]; gegeben: boolean[] }
   /** Oben zwei Zahlen, links zwei Zahlen, dann die vier Felder zeilenweise */

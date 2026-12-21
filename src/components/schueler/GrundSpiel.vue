@@ -2,9 +2,9 @@
 /* Die Spiel-Aufgaben der Grundoperationen: Zahlenmauer, Karten oder Zeichen bis zur Zielzahl, Punktefeld, Mal-Gitter.
    Der Baustein zeichnet und meldet jede Änderung mit «aendern». Geprüft wird auf der Aufgabenseite (grundStufe1.ts). */
 import { computed, ref } from 'vue'
-import { PUNKTEFELD, type GrundSpiel, type SpielMarke } from '../../api'
+import { PUNKTEFELD, type GrundSpiel1, type SpielMarke } from '../../api'
 
-const props = defineProps<{ spiel: GrundSpiel; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
+const props = defineProps<{ spiel: GrundSpiel1; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
 
 const setze = (i: number, t: string) => emit('aendern', props.ein.map((x, k) => (k === i ? t : x)))

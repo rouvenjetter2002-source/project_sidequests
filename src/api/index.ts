@@ -346,13 +346,15 @@ export * from './tafelGeometrie'
 export * from './abo'
 
 export { gruppenNamen, plaeneLaden, planSpeichern, planLoeschen, anzahlGruppen, neuEinteilen, gruppenAnpassen, gruppeWechseln, type Gruppenplan } from './hubGruppen'
-export * from './grundStufe1'
+export { mehrPunkte, PUNKTEFELD, type SpielMarke, type SpielPruefung } from './grundStufe1'
+export { sprungStrahl, sprungZeilen, kartenText } from './grundStufe2'
+export * from './grundSpiel'
 export * from './tafelLive'
 export * from './tafelAufgaben'
 
 import { aufgabenPool as tafelPool } from './dummyAufgaben'
-import { grund1Auswahl } from './grundStufe1Auswahl'
+import { grundAuswahl } from './grundSpiel'
 import { fuerTafel } from './tafelAufgaben'
 export function tafelAuswahl() {
-  return [...grund1Auswahl(), ...tafelPool].filter(fuerTafel)
+  return [...grundAuswahl(), ...tafelPool].filter(fuerTafel)
 }

@@ -77,6 +77,7 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: ['situation-term', 'situation-rechnen', 'situation-bedeutung', 'angebot-vergleichen'] },
   /* Übungsaufgaben kommen, wenn die Schritte der Lektion «Terme im Alltag» stehen */
   { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: [] },
+  { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: [] },
   { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung', 'terme-gleiche-stelle'] },
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
@@ -124,9 +125,11 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE: Lernziel[] = [
   { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
   { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
-  /* Die zwei alten Lernziele von Level 1: keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
+  /* Die alten Lernziele von Level 1 und 2 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
   { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild', 'grund-rechnung'] },
   { id: 'grund-l1-geschichte', themaId: 'm1', stufe: 1, name: 'Geschichten, Rechnungen und Fragen einander zuordnen', vorlagen: ['grund-geschichte', 'grund-frage'] },
+  { id: 'grund2-plusminus', themaId: 'm1', stufe: 2, name: 'Plus und Minus geschickt rechnen', vorlagen: ['grund2-sprung', 'grund2-gleich'] },
+  { id: 'grund2-pruefen', themaId: 'm1', stufe: 2, name: 'Schriftlich rechnen und Ergebnisse prüfen', vorlagen: ['grund2-klecks', 'grund2-ueberschlag'] },
   { id: 'grund-l2-ausgleich', themaId: 'm1', stufe: 2, name: 'Bei Plus und Minus mit runden Zahlen rechnen', vorlagen: ['grund-hilfsrechnung', 'grund-denkfehler'] },
   { id: 'grund-l3-mal', themaId: 'm1', stufe: 3, name: 'Beim Malrechnen in Zehner und Einer zerlegen', vorlagen: ['grund-mal-zerlegen'] },
   { id: 'grund-l3-teilen', themaId: 'm1', stufe: 3, name: 'Beim Teilen eine passende Zerlegung finden', vorlagen: ['grund-teilen-zerlegen'] },
