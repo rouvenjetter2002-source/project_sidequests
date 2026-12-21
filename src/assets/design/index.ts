@@ -7,6 +7,7 @@ import { STEINGOLEM_BREITE, STEINGOLEM_FPS, STEINGOLEM_HOEHE, STEINGOLEM_UNTEN, 
 import { ADLER_BREITE, ADLER_FPS, ADLER_HOEHE, ADLER_UNTEN, adlerPlan } from './adlerAblauf'
 import { POLARWOLF_BREITE, POLARWOLF_FPS, POLARWOLF_HOEHE, POLARWOLF_UNTEN, polarwolfPlan } from './polarwolfAblauf'
 import { DRACHE_BREITE, DRACHE_FPS, DRACHE_HOEHE, DRACHE_UNTEN, drachePlan } from './dracheAblauf'
+import { PANTHER_BREITE, PANTHER_FPS, PANTHER_HOEHE, PANTHER_UNTEN, pantherPlan } from './pantherAblauf'
 import { HAI_BREITE, HAI_FPS, HAI_HOEHE, HAI_UNTEN, haiPlan } from './haiAblauf'
 import { ROBOTER_BREITE, ROBOTER_FPS, ROBOTER_HOEHE, ROBOTER_UNTEN, roboterPlan } from './roboterAblauf'
 
@@ -83,6 +84,16 @@ const dracheReihe = (vorsatz: string): string[] =>
 /** Alle Bilder hintereinander: erst Abheben, dann Flügelschlag, dann Landen */
 const dracheFolge: string[] = [...dracheReihe('start'), ...dracheReihe('lauf'), ...dracheReihe('bremse')]
 
+/** Panther (aus einem Video freigestellt): Ordner figuren/panther mit start-001…, lauf-001…, bremse-001… und steht. Weg dazu in pantherAblauf.ts. */
+const pantherBilder = sammle(import.meta.glob<string>('./figuren/panther/*.webp', { eager: true, query: '?url', import: 'default' }))
+const pantherReihe = (vorsatz: string): string[] =>
+  Object.keys(pantherBilder)
+    .filter((k) => k.startsWith(`${vorsatz}-`))
+    .sort()
+    .map((k) => pantherBilder[k])
+/** Alle Bilder hintereinander: erst Losschleichen, dann Schritt, dann Anhalten */
+const pantherFolge: string[] = [...pantherReihe('start'), ...pantherReihe('lauf'), ...pantherReihe('bremse')]
+
 /** Alles, was die Seiten brauchen, um eine laufende Figur zu zeigen */
 export interface FigurAnimation {
   id: string
@@ -123,6 +134,10 @@ if (haiBilder.steht) {
 if (dracheBilder.steht) {
   /* Wie beim Adler: Der Ausschnitt zeigt auch die Flughöhe, darum wird er grösser gezeigt */
   animationen.drache = { id: 'drache', folge: dracheFolge, steht: dracheBilder.steht, breite: DRACHE_BREITE, hoehe: DRACHE_HOEHE, fps: DRACHE_FPS, plan: drachePlan, anzeige: 1.4, unten: DRACHE_UNTEN, halbeBreite: 0.35 }
+}
+if (pantherBilder.steht) {
+  /* Er ist lang und flach, darum ist das Bild niedriger als bei den anderen */
+  animationen.panther = { id: 'panther', folge: pantherFolge, steht: pantherBilder.steht, breite: PANTHER_BREITE, hoehe: PANTHER_HOEHE, fps: PANTHER_FPS, plan: pantherPlan, anzeige: 0.65, unten: PANTHER_UNTEN, halbeBreite: 0.44 }
 }
 if (adlerBilder.steht) {
   /* Der Bildausschnitt zeigt auch die Flughöhe: die Figur steht darin klein, darum wird der Ausschnitt grösser gezeigt */
