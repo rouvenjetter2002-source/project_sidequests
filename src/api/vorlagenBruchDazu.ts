@@ -179,7 +179,7 @@ function verbessern(): Aufgabe[] {
   }
   return [
     ...plus.map(baue('plus', '+', 'Mache zuerst die Nenner gleich. Zähle dann nur die Zähler zusammen.', (p, q) => `Der gemeinsame Nenner ist ${kgv(p[1], q[1])}.`, (p, q) => { const N = kgv(p[1], q[1]), a = (p[0] * N) / p[1], b = (q[0] * N) / q[1]; return { falsch: [p[0] + q[0], p[1] + q[1]], roh: [a + b, N], weg: `${F(a, N)} + ${F(b, N)} = ${F(a + b, N)}` } })),
-    ...mal.map(baue('mal', '·', 'Rechne oben mal oben und unten mal unten.', (p, q) => `Unten rechnest du ${p[1]} · ${q[1]}.`, (p, q) => ({ falsch: [p[0] * q[0], p[1]], roh: [p[0] * q[0], p[1] * q[1]], weg: `${f(p)} ⋅ ${f(q)} = ${F(p[0] * q[0], p[1] * q[1])}` }))),
+    ...mal.map(baue('mal', '·', 'Rechne oben mal oben und unten mal unten.', (p, q) => `Unten rechnest du ${p[1]} ⋅ ${q[1]}.`, (p, q) => ({ falsch: [p[0] * q[0], p[1]], roh: [p[0] * q[0], p[1] * q[1]], weg: `${f(p)} ⋅ ${f(q)} = ${F(p[0] * q[0], p[1] * q[1])}` }))),
     ...teilen.map(baue('geteilt', ':', 'Drehe den zweiten Bruch um. Rechne dann mal.', (_, q) => `Aus ${f(q)} wird ${F(q[1], q[0])}.`, (p, q) => ({ falsch: [p[0] * q[0], p[1] * q[1]], roh: [p[0] * q[1], p[1] * q[0]], weg: `${f(p)} ⋅ ${F(q[1], q[0])} = ${F(p[0] * q[1], p[1] * q[0])}` }))),
   ]
 }
