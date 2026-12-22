@@ -3,6 +3,7 @@ import { aufgabenPool } from './dummyAufgaben'
 import { eingabeStimmt, erklaerungFuer, HEFT_WEGE } from './erklaerungAufgabe'
 import type { ErkKarte } from './erklaerungKarte'
 import type { Aufgabe } from './types'
+import { buchstaben, stuecke, wertVon } from './termRechner'
 
 /* Beim Kind sind die Antworten gemischt: Die richtige steht hier nie vorne */
 const alle = aufgabenPool.filter((a) => (a.vorlage ?? '') in HEFT_WEGE).map((a) => (a.antworten.length > 1 ? { ...a, antworten: [...a.antworten.slice(1), a.antworten[0]], richtig: (a.richtig + a.antworten.length - 1) % a.antworten.length } : a))
@@ -15,14 +16,30 @@ function wert(t: string): number | null {
   if (!/^[\d+\-*/(). ]+$/.test(s) || !/\d/.test(s)) return null
   try { return Function(`return (${s})`)() as number } catch { return null }
 }
+/** Mit Buchstaben: Kommen auf beiden Seiten dieselben vor, müssen beide Seiten für jede Zahl gleich sein */
+function falscherTerm(t: string): string | null {
+  /* Was Mia, Ben usw. behaupten, darf falsch sein */
+  if (/^(Lena|Ben|Mia|Noah|Tim|Sara): /.test(t)) return null
+  for (const satz of t.split(/[.,;] |: |«|»|\n| und (?=.*=)| mit | bei |ergibt/)) {
+    const s = satz.replace(/[.,]$/, '').split('=').map((x) => x.trim())
+    for (let i = 1; i < s.length; i++) {
+      const [x, y] = [s[i - 1], s[i]]
+      if (/\?|…|[a-zäöü]{3}|\(\(/i.test(x + y) || !stuecke(x) || !stuecke(y)) continue
+      const b = buchstaben(x).sort().join()
+      if (!b || b !== buchstaben(y).sort().join()) continue
+      for (const n of [2, 7]) { const w = Object.fromEntries(buchstaben(x).map((c, k) => [c, n * 12 + k * 60])); if (!(Math.abs(wertVon(x, w) - wertVon(y, w)) < 1e-6)) return satz }
+    }
+  }
+  return null
+}
 function falscheGleichung(t: string): string | null {
-  for (const satz of t.split(/[.,] |(?<=\}) und | und (?=\d+ [:−⋅])|: (?=\d+ [⋅:])|\n/)) {
+  for (const satz of t.split(/[.,] |(?<=\}) und | und (?=\d+ [:−⋅+=])|: (?=\d+ [⋅:])|\n/)) {
     const seiten = satz.replace(/\.$/, '').replace(/ sind .*$/, '').split('=').map(wert)
     if (seiten.length > 1) for (let i = 1; i < seiten.length; i++) if (seiten[i] !== null && seiten[i - 1] !== null && Math.abs(seiten[i]! - seiten[i - 1]!) > 1e-9) return satz
   }
   return null
 }
-const antwort = (a: Aufgabe) => (a.eingabe ? `${a.eingabe.zaehler}|${a.eingabe.nenner}` : a.strahl ? String(a.strahl.z) : a.zahl?.term ? a.zahl.term.richtig : a.zahl ? String(a.zahl.wert) : a.antworten[a.richtig].text)
+const antwort = (a: Aufgabe) => (a.eingabe ? `${a.eingabe.zaehler}|${a.eingabe.nenner}` : a.strahl ? String(a.strahl.z) : a.zahl?.term ? a.zahl.term.richtig : a.zahl ? String(a.zahl.wert) : a.antworten[a.richtig].svg ? `Bild ${'ABCD'[a.richtig]}` : a.antworten[a.richtig].text)
 
 describe('Erklärungen mit Bild und Rechenzeilen', () => {
   it('jeder Weg hat 2 bis 5 Schritte und am Schluss eine andere Aufgabe', () => {
@@ -40,12 +57,13 @@ describe('Erklärungen mit Bild und Rechenzeilen', () => {
     }
   })
   it('der Weg endet bei der Antwort der Aufgabe', () => {
-    for (const { a, weg } of wege) if (!a.ordnen && !a.eingabe2) expect(weg[weg.length - 1].richtig, a.id).toBe(antwort(a))
+    for (const { a, weg } of wege) if (!a.ordnen && !a.eingabe2 && !a.tabelle && !a.tabelleFehler) expect(weg[weg.length - 1].richtig, a.id).toBe(antwort(a))
   })
   it('jede Rechnung stimmt: in Zeilen, Lob und Lösung', () => {
     for (const { a, karten } of wege) for (const k of karten) for (const t of [k.loesung, k.lob, ...(heft(k)?.zeilen ?? []).flatMap((z) => [z.t, z.d ?? ''])]) {
       expect(falscheGleichung(t), `${a.id} ${k.titel}: ${t}`).toBeNull()
-      expect(t, a.id).not.toMatch(/undefined|NaN|\d\.\d{5}/)
+      expect(falscherTerm(t), `${a.id} ${k.titel}: ${t}`).toBeNull()
+      expect(t, a.id).not.toMatch(/undefined|NaN|Infinity|\d\.\d{5}/)
     }
   })
   it('kein Tipp, kein Auftrag und keine offene Zeile verrät die Antwort', () => {
@@ -61,6 +79,13 @@ describe('Erklärungen mit Bild und Rechenzeilen', () => {
         else expect(t, `${a.id} ${k.titel}`).not.toMatch(new RegExp(`(= |ergibt |sind es |Antwort ist )${r.replace('.', '\\.')}\\b`))
       }
       for (const z of heft(k)?.zeilen ?? []) if (z.d) expect(z.t, `${a.id} ${k.titel}`).toMatch(/\?/)
+    }
+  })
+  it('Wachstum erkennen: die Sprünge im Weg sind die Sprünge der Aufgabe', () => {
+    for (const a of aufgabenPool.filter((x) => x.vorlage === 'wachstum-erkennen')) {
+      const liste = /Die Sprünge sind ([\d, ]+)\./.exec(a.antworten[a.richtig].feedback)![1].split(', ')
+      const k = erklaerungFuer(a)!.karten
+      expect([k[0].richtig, k[1].richtig], a.id).toEqual([liste[0], liste.at(-1)])
     }
   })
   it('Sprache: keine doppelten Leerzeichen, richtige Satzzeichen, kein ß', () => {

@@ -1303,6 +1303,9 @@ export interface AufgabeFaerben {
   n: number
   k: number
   form: 'kreis' | 'streifen' | 'rechteck'
+  /** So viele Teile sind schon gefärbt und lassen sich nicht wegnehmen (k zählt sie mit) */
+  fest?: number
+  /** Platzhalter: [ist], [k], [fehlt], [zuviel], [weiss] */
   rueck: { zuWenig: string; zuViel: string }
 }
 

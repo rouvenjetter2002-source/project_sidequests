@@ -148,6 +148,11 @@ const STERN_EFFEKTE: SternEffekt[] = ['konfetti', 'feuerwerk', 'muenzregen', 'bl
 /** «effekt-feuerwerk» → «feuerwerk»; Unbekanntes ist kein Effekt */
 export const sternEffektVon = (id: string): SternEffekt => STERN_EFFEKTE.find((e) => id === `effekt-${e}`) ?? 'keiner'
 
+/** Figur eines Mitschülers aus seiner rohen Ausrüstung (null = keine) */
+export function duellFigur(roh: Record<string, string | null | undefined> | undefined): string | null {
+  return darstellung({ ...BASIS_AUSRUESTUNG, figur: roh?.figur || BASIS_AUSRUESTUNG.figur }).figur
+}
+
 const NAMEN_STILE: NamenStil[] = ['neon', 'eis', 'gold', 'lava', 'galaxie']
 /** «namen-gold» → «gold»; Unbekanntes ist die normale Schrift */
 export const namenStilVon = (id: string): NamenStil => NAMEN_STILE.find((n) => id === `namen-${n}`) ?? 'schlicht'

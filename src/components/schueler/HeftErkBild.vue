@@ -5,11 +5,14 @@ import { computed } from 'vue'
 import { dunklesBild } from '../../api/dunkelBild'
 import type { HeftBild, HeftStreifen } from '../../api/erklaerungHeft'
 import BruchText from './BruchText.vue'
+import HoelzchenFolge from './HoelzchenFolge.vue'
+import SchachtelBild from './SchachtelBild.vue'
 
 const props = defineProps<{ bild: HeftBild; fertig: boolean; getippt: number[] }>()
 const emit = defineEmits<{ tippen: [i: number] }>()
 
-const svgBild = computed(() => (props.bild.svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dunklesBild(props.bild.svg))}` : ''))
+const alsBild = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dunklesBild(svg))}`
+const svgBild = computed(() => (props.bild.svg ? alsBild(props.bild.svg) : ''))
 const bis = (n: number) => Array.from({ length: n }, (_, i) => i)
 
 /* ---------- Streifen und Kreise ---------- */
@@ -112,6 +115,19 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
       </template>
     </svg>
 
+    <HoelzchenFolge v-if="bild.folge" :folge="bild.folge.folge" :ohne-gesucht="bild.folge.ohneGesucht" class="hb-folge" />
+    <SchachtelBild v-if="bild.schachtel" :anzahl="bild.schachtel.anzahl" :stifte="bild.schachtel.stifte" :lose="bild.schachtel.lose" :schild="bild.schachtel.schild" :offen="bild.schachtel.stifte > 0" :reserviere="bild.schachtel.lose ?? 0" :weg="fertig ? (bild.schachtel.weg ?? 0) : 0" flug />
+
+    <ul v-if="bild.bilder" class="hb-bilder">
+      <li v-for="(b, i) in bild.bilder" :key="i" class="hb-bildkarte"><span class="hb-buchstabe">{{ 'ABCDEF'[i] }}</span><img :src="alsBild(b.svg)" :alt="b.alt" /></li>
+    </ul>
+
+    <div v-if="bild.tabelle" class="hb-tabelle" role="img" :aria-label="bild.tabelle.namen.map((x, i) => `${x}: ${bild.tabelle!.werte[i] || 'leer'}`).join(', ')">
+      <div v-for="(x, i) in bild.tabelle.namen" :key="i" class="hb-spalte" :class="{ 'hb-spalte--jetzt': bild.tabelle.werte[i] === '?', 'hb-spalte--gut': fertig && bild.tabelle.werte[i] === '?' }">
+        <span class="hb-oben">{{ x }}</span><span :key="fertig ? 'd' : 't'" class="hb-unten" :class="{ 'hb-auf': fertig && bild.tabelle.werte[i] === '?' }">{{ fertig && bild.tabelle.werte[i] === '?' ? bild.tabelle.dann : bild.tabelle.werte[i] }}</span>
+      </div>
+    </div>
+
     <ol v-if="bild.zeilen?.length" class="hb-zeilen">
       <li v-for="(z, i) in bild.zeilen" :key="i" class="hb-zeile" :class="{ 'hb-zeile--jetzt': i === letzte || !!z.d, 'hb-zeile--gut': fertig && !!z.d }">
         <span :key="fertig && z.d ? 'd' : 't'" class="hb-text" :class="{ 'hb-auf': fertig && z.d }"><BruchText :text="fertig && z.d ? z.d : z.t" /></span>
@@ -164,6 +180,19 @@ const letzte = computed(() => (props.bild.zeilen ?? []).length - 1)
 .hb-gitter .hb-rosa { fill: var(--aufg-teil-b); }
 .hb-beide { fill: var(--aufg-bild-violett); }
 .hb-blass { opacity: 0.3; }
+.hb-folge { width: 100%; }
+.hb-bilder { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 480px; margin: 0; padding: 0; list-style: none; }
+.hb-bildkarte { position: relative; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 0; padding: 6px 6px 6px 26px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-chip-rand); border-radius: 10px; }
+.hb-bildkarte img { display: block; width: 100%; max-height: 120px; object-fit: contain; }
+.hb-buchstabe { position: absolute; top: 4px; left: 8px; font-size: 16px; font-weight: 800; color: var(--aufg-gold-1); }
+.hb-tabelle { display: flex; justify-content: center; width: 100%; max-width: 520px; }
+.hb-spalte { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; max-width: 76px; text-align: center; border: 2px solid var(--aufg-chip-rand); border-left-width: 0; }
+.hb-spalte:first-child { border-left-width: 2px; border-radius: 10px 0 0 10px; }
+.hb-spalte:last-child { border-radius: 0 10px 10px 0; }
+.hb-oben { padding: 4px 0; font-size: 15px; color: var(--aufg-text-klein); border-bottom: 2px solid var(--aufg-chip-rand); }
+.hb-unten { min-height: 1.5em; padding: 6px 0; font-size: 18px; font-weight: 700; color: var(--aufg-frage-text); }
+.hb-spalte--jetzt { background: var(--aufg-zweit-flaeche); box-shadow: inset 0 0 0 2px var(--aufg-gold-1); }
+.hb-spalte--gut { box-shadow: inset 0 0 0 2px var(--aufg-richtig); }
 .hb-zeilen { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; margin: 0; padding: 0; list-style: none; }
 .hb-zeile { display: grid; place-items: center; box-sizing: border-box; min-height: 58px; max-width: 100%; padding: 4px 16px; font-size: 21px; font-weight: 700; line-height: 1.5; text-align: center; color: var(--aufg-text-klein); border: 2px solid transparent; border-radius: 12px; }
 .hb-text { grid-area: 1 / 1; }

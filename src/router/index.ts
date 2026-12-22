@@ -8,7 +8,7 @@ declare module 'vue-router' {
     /** Titel im Browser-Reiter */
     titel: string
     /** Welcher Punkt im Hauptmenü aktiv ist */
-    menu?: 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
+    menu?: 'nachrichten' | 'klassen' | 'live-quiz' | 'testen' | 'abo' | 'themen' | 'start' | 'kurse' | 'fortschritt' | 'rangliste' | 'shop'
     /** Welcher Reiter auf den Klassen-Seiten aktiv ist */
     reiter?: 'schueler' | 'kurse' | 'fortschritt' | 'aktivitaet' | 'whiteboard' | 'aufgaben' | 'rangliste' | 'aktuelles' | 'einstellungen'
     /** Auf dem Handy ohne Menü unten (z. B. bei den Aufgaben) */
@@ -93,6 +93,7 @@ export const router = createRouter({
           component: () => import('../pages/HubKlassePage.vue'),
           meta: { titel: 'Klasse', menu: 'klassen', reiter: 'einstellungen' },
         },
+        { path: 'nachrichten', component: () => import('../components/ChatPost.vue'), props: {lehrer:true}, meta: {titel:'Nachrichten',menu:'nachrichten'} },
         { path: 'live-quiz', component: () => import('../pages/HubQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'live-quiz' } },
         { path: 'bausteine', component: () => import('../pages/BausteinePage.vue'), meta: { titel: 'Bausteine' } },
         { path: 'abo', component: () => import('../pages/HubAboPage.vue'), meta: { titel: 'Abo', menu: 'abo' } },

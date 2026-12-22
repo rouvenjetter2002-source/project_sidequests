@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chatAktiv, chatFrage } from "../composables/chat"
+import { chatAktiv, fragen } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { ortGesperrt } from '../composables/sperre'
@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, istAlltag, istUmform, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, istAlltag, istUmform, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -395,10 +395,12 @@ function pruefenSpiel(quelle: HTMLElement | null) {
 }
 function faerbeSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
+  if (i < (aufgabe.value?.faerben?.fest ?? 0)) return
   gefaerbt.value[i] = wert
 }
 function faerbeUmschalten(i: number) {
   if (phase.value !== 'frage') return
+  if (i < (aufgabe.value?.faerben?.fest ?? 0)) return
   gefaerbt.value[i] = !gefaerbt.value[i]
 }
 const eingabeBereit = computed(() => (aufgabe.value?.eingabe2 ? ein4.value.every((t) => t !== '') : eingabeZaehler.value !== '' && eingabeNenner.value !== ''))
@@ -557,7 +559,7 @@ function neueAufgabe() {
   fehlerModus.value = 0
   feldZ.value = ''
   feldN.value = ''
-  gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
+  gefaerbt.value = Array.from({ length: aufgabe.value?.faerben?.n ?? 0 }, (_, i) => i < (aufgabe.value?.faerben?.fest ?? 0))
   gelegt.value = Array(aufgabe.value?.legen ? hoelzchenPlaetze(aufgabe.value.legen.form, aufgabe.value.legen.n + 1).length : 0).fill(false)
   gelegtFalsch.value = undefined
   tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
@@ -754,7 +756,7 @@ function pruefen(quelle: HTMLElement | null) {
 /** «Prüfen» bei der Färbe-Aufgabe: zählt nur die Anzahl der gefärbten Teile */
 function pruefenFaerben(quelle: HTMLElement | null) {
   const f = aufgabe.value?.faerben
-  if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === 0) return
+  if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === (f.fest ?? 0)) return
   merke()
   const ist = gefaerbtAnzahl.value
   if (ist === f.k) {
@@ -768,6 +770,7 @@ function pruefenFaerben(quelle: HTMLElement | null) {
     .replace('[k]', teile(f.k))
     .replace('[fehlt]', teile(f.k - ist))
     .replace('[zuviel]', teile(ist - f.k))
+    .replace('[weiss]', ist === f.n ? 'bleibt kein Teil weiss' : f.n - ist === 1 ? 'bleibt 1 Teil weiss' : `bleiben ${f.n - ist} Teile weiss`)
   versuchRueck.value = text
   if (versuch.value === 0) {
     versuch.value = 1
@@ -1867,11 +1870,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.faerben" class="eingabe eingabe--faerben">
         <div class="faerbebild">
-          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" @setzen="faerbeSetzen" />
+          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :fest="aufgabe.faerben.fest" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" @setzen="faerbeSetzen" />
         </div>
         <div class="faerbe-seite">
-          <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. Streiche über gefärbte Teile, um die Farbe wegzunehmen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === 0" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
+          <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. {{ aufgabe.faerben.fest ? 'Deine Farbe kannst du wieder wegnehmen.' : 'Streiche über gefärbte Teile, um die Farbe wegzunehmen.' }}</p>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === (aufgabe.faerben.fest ?? 0)" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
         </div>
       </div>
 
@@ -1914,7 +1917,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
-          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="chatFrage=aufgabe.frage.slice(0,1500)">Lehrperson fragen</button>
+          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="fragen(aufgabe.frage,'.aufgabe .karte')">Lehrperson fragen</button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
@@ -1971,7 +1974,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     </section>
 
     <!-- Ende des Duells -->
-    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :einsatz="duell.einsatz" @revanche="revanche" @fertig="beenden" />
+    <DuellEnde v-else-if="phase === 'ende' && duellErgebnis && duell" :ergebnis="duellErgebnis" :gegner-name="duell.gegnerName" :gegner-ausruestung="kameradenAusruestung(duell.gegnerId)" :einsatz="duell.einsatz" @revanche="revanche" @fertig="beenden" />
 
     <!-- Live-Duell: ich bin fertig, der andere spielt noch -->
     <section v-else-if="phase === 'ende' && liveId && !duellErgebnis" class="live-wartet" aria-live="polite">

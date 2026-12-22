@@ -44,7 +44,6 @@ function zahl(p: Parameters<typeof schwerZahl>[0], stellen = 4): Aufgabe {
 }
 const wahl = (z: [string, string][]): Wahl[] => z.map(([text, feedback]) => ({ text, feedback }))
 const nichtNull = (l: (Aufgabe | null)[]): Aufgabe[] => l.filter((x): x is Aufgabe => x !== null)
-const GROSS = (s: string) => s.replace(/^./, (c) => c.toUpperCase())
 const ganz = 'Schreibe den Term so kurz wie möglich.'
 
 /* ═══════ Vorlage 1: «Würfel» ═══════ */
@@ -236,8 +235,8 @@ export function hochzahlVergleichAufgaben(themaId: string, stufe: Stufe): Aufgab
     const rechts = art === 'n2' ? `${c}${L}` : `${c}${L}²`
     const r = art === 'n2' ? `${L}² ist ${L} mal ${L}. Sobald ${L} grösser als ${c} ist, ist ${L} mal ${L} grösser als ${c} mal ${L}.` : `${L}³ ist ${L} mal ${L}². Sobald ${L} grösser als ${c} ist, ist ${L} mal ${L}² grösser als ${c} mal ${L}².`
     const x = auswahl({
-      id: `hochzahl-vergleich-3-${i}-${art}-${c}-${L}`, vorlage: 'hochzahl-vergleich', s: 3, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${GROSS(links)} wird irgendwann grösser als ${rechts}. Welche Begründung stimmt für alle grossen Zahlen ${L}?`, richtig: r, dreh: i, hinweise: H_VERGLEICH, v: v++,
-      antworten: wahl([[r, 'Die linke Seite hat einen Faktor mehr, der irgendwann grösser als die Zahl ist.'], [`Bei ${L} = ${c + 1} ist es so. Also gilt es auch für alle anderen Zahlen, ohne dass man es prüfen muss.`, 'Ein Beispiel allein ist keine Begründung für alle Zahlen.'], [`${GROSS(links)} fängt schon bei ${L} = 1 grösser an.`, `Bei ${L} = 1 ist ${links} gleich 1. Das stimmt also nicht.`], [`${GROSS(rechts)} hört irgendwann auf zu wachsen.`, 'Beide Seiten wachsen immer weiter.']]),
+      id: `hochzahl-vergleich-3-${i}-${art}-${c}-${L}`, vorlage: 'hochzahl-vergleich', s: 3, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: ${links} wird irgendwann grösser als ${rechts}. Welche Begründung stimmt für alle grossen Zahlen ${L}?`, richtig: r, dreh: i, hinweise: H_VERGLEICH, v: v++,
+      antworten: wahl([[r, 'Die linke Seite hat einen Faktor mehr, der irgendwann grösser als die Zahl ist.'], [`Bei ${L} = ${c + 1} ist es so. Also gilt es auch für alle anderen Zahlen, ohne dass man es prüfen muss.`, 'Ein Beispiel allein ist keine Begründung für alle Zahlen.'], [`${links} fängt schon bei ${L} = 1 grösser an.`, `Bei ${L} = 1 ist ${links} gleich 1. Das stimmt also nicht.`], [`${rechts} hört irgendwann auf zu wachsen.`, 'Beide Seiten wachsen immer weiter.']]),
     })
     if (x) e.push(x)
   })

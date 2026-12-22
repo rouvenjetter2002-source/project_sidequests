@@ -107,7 +107,7 @@ export function buchstabenZusammenAufgaben(themaId: string, stufe: Stufe): Aufga
     e.push(termAufgabe({
       id: `mehr-buchstaben-zusammen-3-${i}-${p}-${r}-${q}-${s}-${c1}-${c2}`, vorlage: 'mehr-buchstaben-zusammen', s: 3, themaId, stufe, frage: `Vereinfache: ${reihe(teile)}. ${ganz}`, richtig: ta(A, B, C),
       fehler: [{ term: ta(A, B, c1 + c2), text: `Die Zahl ${c2} wird abgezogen, nicht addiert.` }, { term: ta(A, s + q, C), text: 'Beim Teil mit b wird das Minus nicht vergessen.' }, { term: ta(A + B + C, 0), text: 'a, b und die Zahl ohne Buchstaben sind verschiedene Sorten.' }],
-      weg: `Teile mit a: ${p} − ${r} = ${A}. Teile mit b: ${s} − ${q} = ${B}. Zahlen: ${c1} − ${c2} = ${C}. Ergebnis: ${ta(A, B, C)}.`, tipp: `Sortiere in drei Sorten: Teile mit a (${p} und −${r}), Teile mit b (−${q} und ${s}) und Zahlen (${c1} und −${c2}).`, hinweise: H_ZUSAMMEN, v: v++,
+      weg: `Teile mit a: ${p} − ${r} = ${A}. Teile mit b: ${s} − ${q} = ${B}. Zahlen: ${c1} − ${c2} = ${String(C).replace('-', '−')}. Ergebnis: ${ta(A, B, C)}.`, tipp: `Sortiere in drei Sorten: Teile mit a (${p} und −${r}), Teile mit b (−${q} und ${s}) und Zahlen (${c1} und −${c2}).`, hinweise: H_ZUSAMMEN, v: v++,
     }))
   })
   return nichtNull(e)
@@ -204,14 +204,15 @@ export function buchstabenEinsetzenAufgaben(themaId: string, stufe: Stufe): Aufg
 }
 
 /* ═══════ Vorlage 4: «Alltag mit zwei Grössen» ═══════ */
-const WAREN: { e1: string; m1: string; e2: string; m2: string }[] = [
-  { e1: 'Heft', m1: 'Hefte', e2: 'Stift', m2: 'Stifte' },
-  { e1: 'Apfel', m1: 'Äpfel', e2: 'Birne', m2: 'Birnen' },
-  { e1: 'Buch', m1: 'Bücher', e2: 'Lineal', m2: 'Lineale' },
-  { e1: 'Ticket', m1: 'Tickets', e2: 'Getränk', m2: 'Getränke' },
+const WAREN: { e1: string; m1: string; e2: string; m2: string; ein2: string }[] = [
+  { e1: 'Heft', m1: 'Hefte', e2: 'Stift', m2: 'Stifte', ein2: 'ein' },
+  { e1: 'Apfel', m1: 'Äpfel', e2: 'Birne', m2: 'Birnen', ein2: 'eine' },
+  { e1: 'Buch', m1: 'Bücher', e2: 'Lineal', m2: 'Lineale', ein2: 'ein' },
+  { e1: 'Ticket', m1: 'Tickets', e2: 'Getränk', m2: 'Getränke', ein2: 'ein' },
 ]
-const preis = (w: { e1: string; e2: string }, x: string, y: string) => `Ein ${w.e1} kostet ${x} Franken, ein ${w.e2} kostet ${y} Franken.`
-const stueck = (w: { m1: string; m2: string }, p: number, q: number) => `${p} ${w.m1} und ${q} ${w.m2}`
+const preis = (w: { e1: string; e2: string; ein2: string }, x: string, y: string) => `Ein ${w.e1} kostet ${x} Franken, ${w.ein2} ${w.e2} kostet ${y} Franken.`
+const stueck = (w: { m1: string; e2: string; m2: string }, p: number, q: number) => `${p} ${w.m1} und ${q} ${q === 1 ? w.e2 : w.m2}`
+const mitB = (q: number) => (q === 1 ? 'b' : `${q}b`)
 export function buchstabenSituationAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 300
@@ -231,16 +232,16 @@ export function buchstabenSituationAufgaben(themaId: string, stufe: Stufe): Aufg
     const W = WAREN[w]
     if (art === 0) {
       e.push(termAufgabe({
-        id: `mehr-buchstaben-situation-2-${i}-0-${p}-${q}-${w}`, vorlage: 'mehr-buchstaben-situation', s: 2, themaId, stufe, frage: `${preis(W, 'a', 'b')} Du zahlst mit 20 Franken und kaufst ${stueck(W, p, q)}. Wie heisst der Term für das Rückgeld?`, richtig: `20−${p}a−${q}b`,
-        fehler: [{ term: ta(p, q), text: 'Das ist nur der Preis. Das Rückgeld ist der Rest von 20 Franken.' }, { term: `20−${p}a+${q}b`, text: 'Beide Sorten werden vom Geld abgezogen.' }, { term: `${p}a+${q}b−20`, text: 'Vom Geld wird der Preis abgezogen, nicht umgekehrt.' }],
-        weg: `Preis: ${ta(p, q)}. Rückgeld: 20 − (${ta(p, q)}) = 20−${p}a−${q}b.`, tipp: `Der Preis ist ${ta(p, q)}. Das Rückgeld bekommst du, wenn du den Preis von 20 abziehst.`, hinweise: H_SITUATION, v: v++,
+        id: `mehr-buchstaben-situation-2-${i}-0-${p}-${q}-${w}`, vorlage: 'mehr-buchstaben-situation', s: 2, themaId, stufe, frage: `${preis(W, 'a', 'b')} Du zahlst mit 20 Franken und kaufst ${stueck(W, p, q)}. Wie heisst der Term für das Rückgeld?`, richtig: `20−${p}a−${mitB(q)}`,
+        fehler: [{ term: ta(p, q), text: 'Das ist nur der Preis. Das Rückgeld ist der Rest von 20 Franken.' }, { term: `20−${p}a+${mitB(q)}`, text: 'Beide Sorten werden vom Geld abgezogen.' }, { term: `${p}a+${mitB(q)}−20`, text: 'Vom Geld wird der Preis abgezogen, nicht umgekehrt.' }],
+        weg: `Preis: ${ta(p, q)}. Rückgeld: 20 − (${ta(p, q)}) = 20−${p}a−${mitB(q)}.`, tipp: `Der Preis ist ${ta(p, q)}. Das Rückgeld bekommst du, wenn du den Preis von 20 abziehst.`, hinweise: H_SITUATION, v: v++,
       }))
     } else {
       const r = 1 + ((p + q) % 3)
       e.push(termAufgabe({
-        id: `mehr-buchstaben-situation-2-${i}-1-${p}-${q}-${w}`, vorlage: 'mehr-buchstaben-situation', s: 2, themaId, stufe, frage: `${preis(W, 'a', 'b')} Du kaufst ${stueck(W, p, q)} und bekommst ${r} Franken Rabatt. Wie heisst der Term für den Preis, den du zahlst?`, richtig: `${p}a+${q}b−${r}`,
-        fehler: [{ term: `${p}a+${q}b+${r}`, text: 'Ein Rabatt macht es billiger, nicht teurer.' }, { term: ta(p, q), text: 'Der Rabatt wird noch abgezogen.' }, { term: `${q}a+${p}b−${r}`, text: 'Die Anzahlen sind vertauscht.' }],
-        weg: `Preis: ${ta(p, q)}. Mit Rabatt: ${p}a+${q}b−${r}.`, tipp: `Der Preis ohne Rabatt ist ${ta(p, q)}. Davon ziehst du den Rabatt ab.`, hinweise: H_SITUATION, v: v++,
+        id: `mehr-buchstaben-situation-2-${i}-1-${p}-${q}-${w}`, vorlage: 'mehr-buchstaben-situation', s: 2, themaId, stufe, frage: `${preis(W, 'a', 'b')} Du kaufst ${stueck(W, p, q)} und bekommst ${r} Franken Rabatt. Wie heisst der Term für den Preis, den du zahlst?`, richtig: `${p}a+${mitB(q)}−${r}`,
+        fehler: [{ term: `${p}a+${mitB(q)}+${r}`, text: 'Ein Rabatt macht es billiger, nicht teurer.' }, { term: ta(p, q), text: 'Der Rabatt wird noch abgezogen.' }, { term: `${q === 1 ? '' : q}a+${p}b−${r}`, text: 'Die Anzahlen sind vertauscht.' }],
+        weg: `Preis: ${ta(p, q)}. Mit Rabatt: ${p}a+${mitB(q)}−${r}.`, tipp: `Der Preis ohne Rabatt ist ${ta(p, q)}. Davon ziehst du den Rabatt ab.`, hinweise: H_SITUATION, v: v++,
       }))
     }
   })

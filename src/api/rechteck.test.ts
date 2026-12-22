@@ -59,7 +59,7 @@ describe('Rechteck: Fläche', () => {
   })
   it('schwer: Wert stimmt mit dem Fragetext', () => {
     for (const a of von('rechteck-flaeche').filter((x) => x.schwierigkeit === 3)) {
-      const m = /(\d+) (?:m|cm) hoch und (\d+)\+(\d+) (?:m|cm) breit/.exec(a.frage)
+      const m = /(\d+) m lang und (\d+)\+(\d+) m breit/.exec(a.frage)
       expect(m, a.id).not.toBeNull()
       expect(a.zahl!.wert, a.id).toBe(Number(m![1]) * (Number(m![2]) + Number(m![3])))
     }

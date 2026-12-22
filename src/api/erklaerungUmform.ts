@@ -112,7 +112,7 @@ export function gleichBei(x: ANB, y: ANB): number | 'immer' | null {
 function paar(l: string, r: string, v: string, x: Partial<Extract<UmformBild, { art: 'paar' }>> = {}): ErkBild {
   const [p, q] = [balken(l, v), balken(r, v)]
   const g = gleichBei(p, q)
-  return bild({ art: 'paar', v, l: p, r: q, n: 1, bis: Math.max(6, typeof g === 'number' ? g + 2 : 0), ...x })
+  return bild({ art: 'paar', v, l: p, r: q, n: 1, bis: Math.max(6, typeof g === 'number' ? g + 2 : 0, x.n ?? 0), ...x })
 }
 function einsetzenText(t: string, v: string, n: number): string {
   const g = netto(t, v)

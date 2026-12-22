@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {chatAktiv,chatKontrolle,fragen} from '../composables/chat'
 /* Eine Lektion (Modus «Lernen»), neue Fassung: Schritte mit Stationen (Erklärung zum Mitmachen, Aufgaben mit mehreren Teilen) und die Lernkontrolle.
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -66,6 +67,7 @@ const fach = ref<SchuelerFach | null>(null)
 const lauf = ref<LektionLauf | null>(null)
 const geladen = ref(false)
 const ansicht = ref<Ansicht>('uebersicht')
+chatKontrolle(ansicht)
 const platz = ref<number | undefined>(undefined)
 const klasse = ref<string | undefined>(undefined)
 
@@ -526,6 +528,7 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
+        <button v-if="chatAktiv" type="button" class="lek__zweit" @click="fragen('Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel, '.lek__seite--station')">Lehrperson fragen</button>
         <button v-if="stationNr > 0" type="button" class="lek__zweit" @click="zurueckStation">Zurück</button>
         <button v-if="lehrpersonModus && !station.erklaerung" type="button" class="lek__zweit" @click="aufgabeRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
         <button v-if="lehrpersonModus && station.erklaerung" type="button" class="lek__zweit" @click="erklaerungFertig">Station überspringen (Lehrperson)</button>

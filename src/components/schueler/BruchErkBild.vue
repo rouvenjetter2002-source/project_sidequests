@@ -36,9 +36,11 @@ const nameVon = { kreis: 'Kreis', streifen: 'Streifen', rechteck: 'Rechteck' }
 /* Die Beschreibung verrät keine Zahlen, die das Kind zählen soll */
 const beschreibung = (f: BruchFigur) => `${nameVon[f.form]} aus gleich grossen Teilen`
 
+/* Beim Weiterfärben: Diese Teile waren schon gefärbt */
+const fest = (i: number) => !!props.bild.malen && i < props.bild.figuren[0].k
 /* Drüberwischen: Das erste Teil entscheidet, ob gewählt oder weggenommen wird */
 let wisch: { an: boolean; bei: number[] } | null = null
-const teilBei = (e: PointerEvent) => { const t = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.dataset?.teil; return t === undefined ? -1 : Number(t) }
+const teilBei = (e: PointerEvent) => { const t = (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.dataset?.teil; return t === undefined || fest(Number(t)) ? -1 : Number(t) }
 function runter(e: PointerEvent) {
   if (!aktiv.value) return
   const i = teilBei(e)
@@ -55,7 +57,7 @@ function bewegt(e: PointerEvent) {
   emit('setzen', i, wisch.an)
 }
 function hoch() { wisch = null }
-const taste = (i: number) => { if (aktiv.value) emit('setzen', i, !props.getippt.includes(i)) }
+const taste = (i: number) => { if (aktiv.value && !fest(i)) emit('setzen', i, !props.getippt.includes(i)) }
 const ausgeschieden = (i: number) => !!props.bild.weg?.includes(i) || (props.fertig && !!props.bild.raus?.includes(i))
 </script>
 
