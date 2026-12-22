@@ -50,9 +50,9 @@ export const LEKTIONEN: Lektion[] = [
   }),
   /* Lektion 5 entsteht Schritt für Schritt. Bis sie fertig ist, sieht sie nur die Lehrperson; danach ersetzt sie «Rechtecke und Beweise». */
   { ...lektion('m6-6-rechtecke-zahlentricks', 'Rechtecke und Zahlentricks', 'Du schreibst Flächen als Term und erklärst mit Termen, warum Zahlentricks funktionieren.', {
-    leicht: ['tv-5-6', 'tv-5-2'],
-    mittel: ['tv-5-6', 'tv-5-2'],
-    schwer: ['tv-5-6', 'tv-5-2'],
+    leicht: ['tv-5-6', 'tv-5-2', 'tv-7-7'],
+    mittel: ['tv-5-6', 'tv-5-2', 'tv-7-7'],
+    schwer: ['tv-5-6', 'tv-5-2', 'tv-7-7'],
   }), inArbeit: true },
   lektion('m6-4-produkte-teilbarkeit', 'Rechtecke und Beweise', 'Du zeichnest Produkte als Rechtecke und zeigst mit Termen, dass eine Aussage immer stimmt.', {
     leicht: [rechteck],
@@ -67,7 +67,7 @@ const SCHRITTZAHL: Record<string, [number, number, number]> = {
   'm6-2-wachsende-muster': [3, 4, 4],
   'm6-5-terme-alltag': [3, 4, 4],
   'm6-3-summen-klammern': [3, 4, 4],
-  'm6-6-rechtecke-zahlentricks': [2, 2, 2],
+  'm6-6-rechtecke-zahlentricks': [3, 3, 3],
 }
 /** Wie viele Schritte ein Kind in diesem Niveau sieht. Noch nicht gebaute Lektionen: so viele wie Lernziele. */
 export function anzahlSchritte(l: Lektion, niveau: Niveau): number {

@@ -5,6 +5,7 @@ import type { TheorieBild } from '../../api/lernenTheorie'
 import { hoelzchenZuwachs } from '../../api/hoelzchen'
 import type { ErkBild } from '../../api/erklaerungKarte'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
+import TrickFigur from './TrickFigur.vue'
 import BeetFigur from './BeetFigur.vue'
 import HoelzchenReihe from './HoelzchenReihe.vue'
 import PlaettchenFigur from './PlaettchenFigur.vue'
@@ -77,6 +78,8 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
   </div>
 
   <BeetFigur v-else-if="b.art === 'beet'" :beet="b.beet" :reihen="b.beet.breit" :platz="b.platz" :hell="b.hell" teilbar-platz :luecke="b.luecke" :texte="b.texte" />
+
+  <TrickFigur v-else-if="b.art === 'trick'" :schritte="b.schritte" :werte="b.werte" :bilder="b.bilder" :terme="b.terme" :hell="b.hell" mit-bild />
 
   <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
   <AlltagErklaerungBild v-else :bild="(b.bild as Alltag)" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />

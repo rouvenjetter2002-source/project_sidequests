@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flaecheTerm, flaecheTipp, flaecheWert, gleicheFlaeche, KURZ_MAX, laengeTerm, lektion5Niveau, klammerFaktor, klammerTipp, randTerm, randWert, summeTerm, REIHEN_MAX, seedsFuerPlatzL5 } from './lernenL5'
+import { gleicherStand, immerGleich, standTerm, trickEnde, trickStaende, trickWert, flaecheTerm, flaecheTipp, flaecheWert, gleicheFlaeche, KURZ_MAX, laengeTerm, lektion5Niveau, klammerFaktor, klammerTipp, randTerm, randWert, summeTerm, REIHEN_MAX, seedsFuerPlatzL5 } from './lernenL5'
 import { klassenKind } from './lernenL1'
 import { istKurzerTerm, termGleich, termWert } from './termPruefen'
 
@@ -93,4 +93,48 @@ describe('Lektion 5, Schritt 2', () => {
     expect(klammerTipp('4(n+12)', b, 'x').text).toContain('nicht die Fläche')
     expect(klammerTipp('5(n+3)', b, 'x').text).toBe('x')
   })
+})
+
+describe('Lektion 5, Schritt 3', () => {
+  /** Zwischenstände sind immer ganze, nicht negative Mengen (sonst kann das Kind sie nicht legen) */
+  const sauber = (s: Parameters<typeof trickStaende>[0]) => { for (const x of trickStaende(s)) for (const y of [x.a, x.b]) { expect(Number.isInteger(y)).toBe(true); expect(y).toBeGreaterThanOrEqual(0) } }
+  it('Terme schreiben', () => {
+    expect(trickStaende(immerGleich({ c: 5, d: 2, k: 2 })).map(standTerm)).toEqual(['n', 'n+5', '2n+10', '2n+6', 'n+3', '3'])
+    expect(standTerm({ a: -1, b: -2 })).toBe('−n−2'); expect(standTerm({ a: 0, b: 0 })).toBe('0'); expect(trickWert({ a: 2, b: 6 }, 2.5)).toBe(11)
+  })
+  for (const niveau of NIVEAUS) {
+    it(`${niveau}: Ausprobieren und Legen: derselbe Trick, es kommt immer dieselbe Zahl heraus`, () => {
+      for (const kind of KINDER) {
+        const [a, b] = st(niveau, kind, 2), t = a.trick!, l = b.legenTisch!
+        expect(l.schritte).toEqual(t.schritte); sauber(t.schritte)
+        const ende = trickStaende(t.schritte).at(-1)!
+        expect(ende.a).toBe(0); expect(ende.b).toBeGreaterThan(0)
+        const letzte = t.aufgaben.at(-1)!; expect(letzte.richtig).toBe(String(ende.b)); verraetNicht(letzte, letzte.richtig!)
+        const wahl = t.aufgaben.find((x) => x.art === 'wahl')!.antworten!; expect(wahl).toHaveLength(4); expect(wahl.filter((x) => x.richtig)).toHaveLength(1)
+        /* Auf dem Tisch hat alles Platz */
+        for (const x of l.aufgaben) { expect(x.soll.a).toBeLessThanOrEqual(4); expect(x.soll.b).toBeLessThanOrEqual(20); if (x.art === 'legen') verraetNicht(x, standTerm(x.soll)) }
+      }
+    })
+    it(`${niveau}: Gedanken lesen: Terme und geheime Zahlen stimmen`, () => {
+      for (const kind of KINDER) {
+        const t = st(niveau, kind, 2)[2].trick!, s = trickStaende(t.schritte), ende = s.at(-1)!
+        sauber(t.schritte); expect(ende.a).toBeGreaterThan(0); expect(ende.b).toBeGreaterThan(0)
+        for (const a of t.aufgaben) {
+          if (a.art === 'term') { expect(a.richtig).toBe(standTerm(s[a.zeile!])); expect(istKurzerTerm(a.richtig!)).toBe(true); for (const [w] of a.falsch ?? []) expect(termGleich(w, a.richtig!), `${a.text} ${w} ${a.richtig}`).toBe(false); verraetNicht(a, a.richtig!) }
+          if (a.art === 'zahl') { const e = Number(/Ergebnis ist (\d+)/.exec(a.text)![1]); expect(trickWert(ende, Number(a.richtig))).toBe(e); verraetNicht(a, a.richtig!) }
+        }
+      }
+    })
+    it(`${niveau}: Trick bauen: lösbar, Vorrat verrät die Reihenfolge nicht`, () => {
+      for (const kind of KINDER) for (const a of st(niveau, kind, 2)[3].trickBau!.aufgaben) {
+        if (a.art === 'bauen') {
+          expect(new Set(a.loesung).size).toBe(a.karten.length)
+          expect(gleicherStand(trickEnde(a.karten, a.loesung!), a.ziel!)).toBe(true)
+          expect(gleicherStand(trickEnde(a.karten, a.karten.map((_, i) => i)), a.ziel!)).toBe(false)
+          sauber(a.loesung!.map((i) => a.karten[i]))
+        }
+        if (a.art === 'luecke') { expect(standTerm(trickStaende(a.karten).at(-1)!)).toBe('n'); expect(a.karten[a.fehlt!]).toEqual({ art: 'minus', z: Number(a.richtig) }); verraetNicht(a, a.richtig!) }
+      }
+    })
+  }
 })

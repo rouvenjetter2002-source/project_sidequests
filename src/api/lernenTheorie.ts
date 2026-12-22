@@ -2,7 +2,7 @@
    Regeln (docs/STATIONS-STANDARD.md): Jeder Schritt läuft Theorie → Erarbeiten → Üben. Die Theorie zeigt dieselbe Reihe, dieselbe Ware oder dieselben Bretter wie die erste Station danach. */
 import { hoelzchenAnzahl, hoelzchenZuwachs, type HoelzchenForm } from './hoelzchen'
 import type { ErkBild } from './erklaerungKarte'
-import type { BeetMass } from './lernenL5'
+import { standTerm, trickStaende, trickWert, type BeetMass, type TrickSchritt } from './lernenL5'
 import type { Schritt, Station, StandWare } from './lernenL1'
 
 /** Ein Brett der Latte: «n» = lang, eine Zahl = kurzes Stück in cm */
@@ -18,6 +18,8 @@ export type TheorieBild =
   | { art: 'latten'; latten: { teile: TheorieBrett[]; term: string }[]; n: number; platz: number; mass?: boolean }
   /** Gartenbeet: lang 0 = alle Längen sind bekannt. platz: Breite der Zeichnung in Metern */
   | { art: 'beet'; beet: BeetMass; platz: number; hell?: 'feld' | 'reihe' | 'plus'; /** Hier geteilt; texte: Flächen in den Teilen */ luecke?: number; texte?: string[] }
+  /** Zahlentrick als Tabelle: werte = Zwischenergebnisse für eine Zahl, bilder/terme = so viele Zeilen sind gefüllt */
+  | { art: 'trick'; schritte: TrickSchritt[]; werte: string[]; bilder: number; terme: number; hell?: number }
   /** Bilder aus den Erklärungen: Kassenzettel, Maschine, Balken, Pakete */
   | { art: 'erk'; bild: ErkBild; fertig?: boolean }
 
@@ -673,6 +675,42 @@ function rechteckTeilen(k: number, c: number): Theorie {
   }
 }
 
+function zahlentrick(c: number): Theorie {
+  const n = c === 5 ? 4 : 5
+  const schritte: TrickSchritt[] = [{ art: 'plus', z: c }, { art: 'mal', z: 2 }, { art: 'minus', z: 2 * c }]
+  const st = trickStaende(schritte), w = st.map((x) => String(trickWert(x, n)))
+  const b = (zahlen: number, bis: number, hell?: number): TheorieBild => ({ art: 'trick', schritte, werte: w.slice(0, zahlen), bilder: bis, terme: bis, hell })
+  return {
+    bildText: 'Eine Tabelle mit den Anweisungen eines Zahlentricks. Daneben stehen Zahlen, Beutel mit Kugeln und Terme.',
+    schritte: [
+      { text: 'Das ist ein Zahlentrick. Links stehen die Anweisungen.', bild: b(0, 0) },
+      { text: `Probiere ihn mit der Zahl ${n} aus. Zuerst rechnest du ${n} + ${c} = ${w[1]}, dann ${w[1]} ⋅ 2 = ${w[2]}.`, bild: b(3, 0) },
+      { text: 'Rechne die letzte Zeile selbst.', bild: b(3, 0, 3), frage: zahl(`${w[2]} − ${2 * c} = `, Number(w[3]), '', `Zähle ${2 * c} von ${w[2]} weg.`, `Das ist das Doppelte von ${n}.`), geloest: { bild: b(4, 0, 3) } },
+      { text: 'Klappt das mit jeder Zahl? Alle Zahlen ausprobieren kannst du nicht.', bild: b(4, 0) },
+      { text: 'Darum legst du die Zahl in einen Beutel. Im Beutel sind n Kugeln. Das kann jede Zahl sein.', bild: b(4, 1, 0) },
+      { text: `Plus ${c} heisst: Es kommen ${c} einzelne Kugeln dazu.`, bild: b(4, 2, 1) },
+      { text: 'Mal 2 heisst: Alles ist zweimal da, der Beutel und die Kugeln.', bild: b(4, 2, 2), frage: zahl('Einzelne Kugeln: ', 2 * c, '', `Vorher waren es ${c} Kugeln. Jetzt ist alles zweimal da.`, `Genau. Es sind 2 Beutel und ${2 * c} Kugeln.`), geloest: { bild: b(4, 3, 2) } },
+      { text: `Minus ${2 * c} heisst: Alle einzelnen Kugeln gehen weg. Es bleiben 2 Beutel, also 2n.`, bild: b(4, 4, 3) },
+      { text: '2n ist das Doppelte von n. Darum klappt der Trick mit jeder Zahl.', bild: b(4, 4) },
+    ],
+    merke: 'Ein Beispiel zeigt einen Trick nur für eine Zahl. Der Term mit n zeigt ihn für alle Zahlen.',
+    plakat: {
+      bilder: [{ bild: b(4, 4) }],
+      schritte: [
+        { text: 'Nenne die gedachte Zahl n.', rechnung: 'n' },
+        { text: 'Schreibe zu jeder Anweisung den Term.', rechnung: standTerm(st[1]) },
+        { text: 'Mal 2 gilt für alles, auch für die einzelnen Kugeln.', rechnung: `2(n+${c}) = ${standTerm(st[2])}` },
+        { text: 'Lies am letzten Term ab, was immer herauskommt.', rechnung: standTerm(st[3]) },
+      ],
+      spaeter: [{ text: 'Ist am Schluss kein n mehr da, kommt immer dieselbe Zahl heraus.' }],
+      fehler: [
+        { nein: `Nur n verdoppeln: 2n+${c}.`, ja: `Alles wird verdoppelt, auch die ${c}: ${standTerm(st[2])}.` },
+        { nein: 'Drei Beispiele ausrechnen und sagen: «Es klappt immer.»', ja: 'Beispiele reichen nicht. Erst der Term mit n gilt für jede Zahl.' },
+      ],
+    },
+  }
+}
+
 /* ---------- Welche Theorie gehört zu welchem Schritt? ---------- */
 interface Plan { titel: string; /** So viele Stationen nach der Theorie gehören zum Erarbeiten, der Rest ist Üben */ erarbeiten: number; bauen: (erste: Station, niveau: string) => Theorie }
 const PLAN: Record<string, Record<string, Plan>> = {
@@ -704,6 +742,7 @@ const PLAN: Record<string, Record<string, Plan>> = {
   'm6-6-rechtecke-zahlentricks': {
     'schritt-1': { titel: 'Wie gross ist ein Beet?', erarbeiten: 2, bauen: (s) => { const b = s.beet!.aufgaben[0].soll; return flaecheAlsTerm(b.breit, b.kurz) } },
     'schritt-2': { titel: 'Ein Beet, zwei Terme', erarbeiten: 2, bauen: (s) => { const b = s.zerlegen!.aufgaben[0].bild!; return b.art === 'beet' ? rechteckTeilen(b.beet.breit, b.beet.kurz) : rechteckTeilen(3, 2) } },
+    'schritt-3': { titel: 'Wie funktioniert ein Zahlentrick?', erarbeiten: 2, bauen: (s) => { const x = s.trick!.schritte[0]; return zahlentrick(x.art === 'plus' ? x.z : 3) } },
   },
 }
 
@@ -720,6 +759,7 @@ export function mitTheorie(lektionId: string, niveau: string, schritte: Schritt[
 }
 /** Stationen, die mit derselben Reihe, Ware oder denselben Preisen weiterarbeiten wie ihre Leitstation: Sie bekommen dieselbe Zufallszahl */
 const GLEICH_WIE: Record<string, Record<string, string>> = {
+  'm6-6-rechtecke-zahlentricks': { t2: 't1' },
   'm6-1-figurenfolgen-terme': { b2: 'b1', b4: 'b3', c3: 'c1', d2: 'd1', d3: 'd1', e2: 'e1' },
   'm6-2-wachsende-muster': { w2: 'w1', z2: 'z1' },
   'm6-5-terme-alltag': { p2: 'p1', g2: 'g1', g3: 'g1', r2: 'r1' },

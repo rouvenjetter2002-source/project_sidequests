@@ -264,7 +264,128 @@ export function klammerTipp(text: string, b: BeetMass, sonst: string): { text: s
   return { text: sonst, zaehlt: true }
 }
 
-interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'beet' | 'garten' | 'randFlaeche' | 'zerlegen' | 'verbinden'> }
+/* ═══════ Schritt 3: Zahlentricks erklären. Beutel = deine Zahl (n Kugeln, türkis), einzelne Kugeln = bekannte Zahlen (grau) ═══════ */
+/** Eine Anweisung eines Tricks. «weg» = die gedachte Zahl abziehen */
+export type TrickSchritt = { art: 'plus' | 'minus' | 'mal' | 'durch'; z: number } | { art: 'weg' }
+/** Zwischenstand: a Beutel und b einzelne Kugeln */
+export interface TrickStand { a: number; b: number }
+const ZEICHEN = { plus: '+', minus: '−', mal: '⋅', durch: '÷' }
+export const schrittKurz = (s: TrickSchritt) => (s.art === 'weg' ? '− deine Zahl' : `${ZEICHEN[s.art]} ${s.z}`)
+export const schrittText = (s: TrickSchritt) => (s.art === 'plus' ? `Zähle ${s.z} dazu.` : s.art === 'minus' ? `Zähle ${s.z} weg.` : s.art === 'mal' ? `Rechne mal ${s.z}.` : s.art === 'durch' ? (s.z === 2 ? 'Halbiere.' : `Teile durch ${s.z}.`) : 'Zähle deine Zahl weg.')
+export const trickSchritt = (x: TrickStand, s: TrickSchritt): TrickStand => (s.art === 'plus' ? { a: x.a, b: x.b + s.z } : s.art === 'minus' ? { a: x.a, b: x.b - s.z } : s.art === 'mal' ? { a: x.a * s.z, b: x.b * s.z } : s.art === 'durch' ? { a: x.a / s.z, b: x.b / s.z } : { a: x.a - 1, b: x.b })
+/** Alle Zwischenstände, beginnend mit der gedachten Zahl */
+export const trickStaende = (schritte: TrickSchritt[]): TrickStand[] => schritte.reduce((l, s) => [...l, trickSchritt(l[l.length - 1], s)], [{ a: 1, b: 0 }])
+export const trickWert = (x: TrickStand, n: number) => Math.round((x.a * n + x.b) * 1000) / 1000
+/** «2n+6», «n−1», «3» */
+export function standTerm(x: TrickStand): string {
+  const rund = (y: number) => String(Math.round(Math.abs(y) * 100) / 100)
+  const n = x.a === 0 ? '' : `${x.a < 0 ? '−' : ''}${Math.abs(x.a) === 1 ? '' : rund(x.a)}n`
+  if (x.b === 0) return n || '0'
+  return n ? `${n}${x.b < 0 ? '−' : '+'}${rund(x.b)}` : `${x.b < 0 ? '−' : ''}${rund(x.b)}`
+}
+
+export interface TrickAufgabe extends StandSchritt {
+  /** probe: eigene Zahl wählen und den Trick rechnen · zahl · term: Term zu einer Zeile · wahl · satz */
+  art: 'probe' | 'zahl' | 'term' | 'wahl' | 'satz'
+  /** So viele Zeilen der Tabelle zeigen schon ihren Term */
+  terme?: number
+  /** Zeile, um die es geht (leuchtet) */
+  zeile?: number
+  richtig?: string
+  /** probe: nur eine Kommazahl zählt */
+  komma?: boolean
+  vor?: string
+  falsch?: [string, string][]
+  antworten?: { text: string; richtig?: boolean; tipp: string }[]
+}
+export interface Trick { schritte: TrickSchritt[]; rede: string; bildText: string; aufgaben: TrickAufgabe[]; lob: string }
+
+/** Der Trick von Theorie und den ersten zwei Stationen: Am Schluss kommt immer c − d heraus */
+export interface TrickMass { c: number; d: number; k: number }
+function trickMass(r: Zufall, niveau: Niveau): TrickMass {
+  const k = niveau === 'schwer' ? 3 : 2, c = r.int(3, niveau === 'leicht' ? 5 : niveau === 'mittel' ? 7 : 5)
+  return { k, c, d: r.int(1, c - 2) }
+}
+export const immerGleich = ({ c, d, k }: TrickMass): TrickSchritt[] => [{ art: 'plus', z: c }, { art: 'mal', z: k }, { art: 'minus', z: k * d }, { art: 'durch', z: k }, { art: 'weg' }]
+function ausprobieren(r: Zufall, niveau: Niveau): Trick {
+  const m = trickMass(r, niveau), schritte = immerGleich(m), e = m.c - m.d, gross = r.int(3, 9) * 100
+  const hinweise = ['Rechne Zeile für Zeile von oben nach unten.', `Schreibe dir nach jeder Zeile das Zwischenergebnis auf.`]
+  const aufgaben: TrickAufgabe[] = [
+    { art: 'probe', text: 'Denk dir eine Zahl von 1 bis 50. Rechne den Trick durch. Was kommt am Schluss heraus?', tipp: '', hinweise, danach: '' },
+    { art: 'probe', text: 'Nimm jetzt eine ganz andere Zahl. Was kommt heraus?', tipp: '', hinweise, danach: '' },
+    { art: 'wahl', text: 'Was fällt dir auf?', tipp: '', hinweise: ['Vergleiche deine beiden Ergebnisse.', 'Vergleiche sie auch mit den Zahlen, mit denen du begonnen hast.'], danach: `Beide Male kam ${e} heraus. Warum das so ist, siehst du in der nächsten Station.`,
+      antworten: r.mischen([{ text: 'Das Ergebnis ist beide Male gleich.', richtig: true, tipp: '' }, { text: 'Es kommt meine Zahl wieder heraus.', tipp: 'Vergleiche das Ergebnis mit deiner Zahl oben in der Tabelle.' }, { text: 'Das Ergebnis ist doppelt so gross wie meine Zahl.', tipp: 'Verdopple deine Zahl und vergleiche mit dem Ergebnis.' }, { text: 'Eine grössere Zahl gibt ein grösseres Ergebnis.', tipp: 'Vergleiche die beiden Ergebnisse nochmals.' }]) },
+    ...(niveau === 'leicht' ? [] : [{ art: 'probe' as const, komma: true, text: 'Klappt es auch mit einer Kommazahl? Wähle eine, zum Beispiel mit .5 am Schluss.', tipp: '', hinweise, danach: '' }]),
+    { art: 'zahl', richtig: String(e), vor: 'Ergebnis:', text: `Was kommt wohl bei der Zahl ${gross} heraus?`, tipp: 'Schau dir die Ergebnisse von vorher an.', hinweise: ['Musst du überhaupt rechnen?', 'Was war bei allen Zahlen bisher gleich?'], danach: `Auch bei ${gross} kommt ${e} heraus.` },
+  ]
+  return { schritte, aufgaben, bildText: 'Eine Tabelle mit den Anweisungen des Tricks und den Zwischenergebnissen',
+    rede: 'Hier ist ein neuer Zahlentrick. Du wählst selbst, mit welcher Zahl du beginnst.', lob: 'Merke dir: Beispiele zeigen, dass ein Trick klappen könnte. Sicher bist du erst mit einem Term.' }
+}
+
+/* ═══════ Station «Mit Beuteln legen»: jede Anweisung mit Beuteln und Kugeln nachlegen ═══════ */
+export interface LegenAufgabe extends StandSchritt { art: 'legen' | 'zahl'; zeile: number; soll: TrickStand; /** So liegt es vorher */ start: TrickStand; richtig?: string }
+export interface Legen { schritte: TrickSchritt[]; rede: string; bildText: string; aufgaben: LegenAufgabe[]; lob: string }
+export const mengeText = (x: TrickStand) => [x.a ? (x.a === 1 ? '1 Beutel' : `${x.a} Beutel`) : '', x.b ? (x.b === 1 ? '1 Kugel' : `${x.b} Kugeln`) : ''].filter(Boolean).join(' und ') || 'nichts'
+function legenBau(r: Zufall, niveau: Niveau): Legen {
+  const m = trickMass(r, niveau), schritte = immerGleich(m), st = trickStaende(schritte), e = m.c - m.d
+  const tipps = [['Was kommt dazu: ein Beutel oder einzelne Kugeln?', 'Der Beutel bleibt, wie er ist. Du legst nur einzelne Kugeln dazu.'], ['Was liegt jetzt alles auf dem Tisch?', 'Alles gehört dazu: die Beutel und die Kugeln.'], ['Welche Kugeln kannst du wegnehmen?', 'In die Beutel kannst du nicht hineinschauen. Nimm nur einzelne Kugeln weg.'], [`Verteile alles auf ${m.k} gleich grosse Haufen.`, 'Übrig bleibt nur ein Haufen, mit Beuteln und Kugeln.'], ['Wo steckt deine Zahl auf dem Tisch?', 'Deine Zahl ist im Beutel.']]
+  const aufgaben: LegenAufgabe[] = [
+    ...schritte.map((s, i): LegenAufgabe => ({ art: 'legen', zeile: i + 1, start: st[i], soll: st[i + 1], text: `${schrittText(s)} Zeige das auf dem Tisch.`, tipp: '', hinweise: tipps[i], danach: `Auf dem Tisch: ${mengeText(st[i + 1])}, also ${standTerm(st[i + 1])}.` })),
+    { art: 'zahl', zeile: 5, start: st[5], soll: st[5], richtig: '0', text: 'Wie viele Beutel liegen am Schluss noch auf dem Tisch?', tipp: 'Zähle nur die Beutel, nicht die Kugeln.', hinweise: ['Schau auf den Tisch.', 'Ein Beutel ist türkis.'], danach: `Es liegt kein Beutel mehr da. Das Ergebnis hängt nicht von deiner Zahl ab. Darum kommt immer ${e} heraus.` },
+  ]
+  return { schritte, aufgaben, bildText: 'Ein Tisch mit einem türkisen Beutel. Darunter liegen Beutel und Kugeln zum Hinlegen.',
+    rede: 'Warum klappt der Trick mit jeder Zahl? Im Beutel liegt deine Zahl. Du weisst nicht, wie viele Kugeln es sind. Es sind n Kugeln.', lob: 'Merke dir: Der Beutel steht für jede mögliche Zahl. Was mit dem Beutel klappt, klappt immer.' }
+}
+
+/* ═══════ Station «Gedanken lesen»: Term für jede Zeile, dann aus dem Ergebnis auf die Zahl schliessen ═══════ */
+function gedankenLesen(r: Zufall, niveau: Niveau): Trick {
+  const a = r.int(2, 6), k = niveau === 'leicht' ? 2 : r.int(3, 4), u = r.int(1, 5)
+  /* leicht: n+a · mittel: k·n+u · schwer: Klammer mal gerade Zahl, dann halbieren */
+  const schritte: TrickSchritt[] = niveau === 'leicht' ? [{ art: 'mal', z: 2 }, { art: 'plus', z: 2 * a }, { art: 'durch', z: 2 }]
+    : niveau === 'mittel' ? [{ art: 'plus', z: a + u }, { art: 'mal', z: k }, { art: 'minus', z: k * a }] : [{ art: 'plus', z: a }, { art: 'mal', z: 2 * k }, { art: 'durch', z: 2 }, { art: 'plus', z: u }]
+  const st = trickStaende(schritte), ende = st[st.length - 1]
+  const [p, q] = r.mischen(NAMEN), [n1, n2] = r.mischen([6, 7, 8, 9, 11, 12, 13, 14, 15])
+  const fragen = (name: string, n: number, erst: boolean): TrickAufgabe => ({ art: 'zahl', terme: st.length, richtig: String(n), vor: 'Zahl:', text: `${name} hat mit einer geheimen Zahl gerechnet. Das Ergebnis ist ${trickWert(ende, n)}. Welche Zahl war es?`, tipp: `Das Ergebnis ist ${standTerm(ende)}. ${ende.a === 1 ? `Was musst du also mit ${trickWert(ende, n)} machen?` : 'Gehe rückwärts: zuerst die einzelne Zahl weg, dann teilen.'}`,
+    hinweise: erst ? ['Der letzte Term sagt, was mit der Zahl passiert ist.', 'Rechne vom Ergebnis aus rückwärts.'] : ['Brauchst du den ganzen Trick? Oder reicht der letzte Term?', 'Mache den letzten Term rückwärts.'],
+    danach: ende.a === 1 ? `${trickWert(ende, n)} − ${ende.b} = ${n}` : `${trickWert(ende, n)} − ${ende.b} = ${ende.a * n}, und ${ende.a * n} ÷ ${ende.a} = ${n}` })
+  const zeile = (s: TrickSchritt, i: number): TrickAufgabe => {
+    const vor = st[i], nach = st[i + 1]
+    const falsch: [string, string][] = s.art === 'mal' && vor.b ? [[standTerm({ a: vor.a * s.z, b: vor.b }), `Alles wird mal ${s.z} gerechnet, auch die ${vor.b}.`], [standTerm({ a: vor.a, b: vor.b * s.z }), `Alles wird mal ${s.z} gerechnet, auch der Teil mit n.`]]
+      : s.art === 'durch' ? [[standTerm({ a: vor.a / s.z, b: vor.b }), `Alles wird geteilt, auch die ${vor.b}.`], [standTerm({ a: vor.a, b: vor.b / s.z }), 'Alles wird geteilt, auch der Teil mit n.']] : s.art === 'plus' ? [[`${vor.a + s.z}n`, 'Die Zahl kommt dazu. Sie gehört nicht zum Teil mit n.']] : []
+    return { art: 'term', terme: i + 1, zeile: i + 1, richtig: standTerm(nach), vor: 'Term:', falsch, text: `${schrittText(s)} Wie heisst der Term jetzt?`, tipp: `Vorher war es ${standTerm(vor)}. Mache damit, was in der Anweisung steht.`,
+      hinweise: s.art === 'mal' || s.art === 'durch' ? ['Stell dir Beutel und Kugeln vor. Was passiert mit ihnen?', 'Die Anweisung gilt für alles, was auf dem Tisch liegt.'] : ['Ändert sich die Zahl der Beutel oder die der Kugeln?', 'Der Teil mit n bleibt gleich.'], danach: `${schrittText(s)} → ${standTerm(nach)}` }
+  }
+  const aufgaben: TrickAufgabe[] = [...schritte.map(zeile), fragen(p, n1, true), fragen(q, n2, false),
+    ...(niveau === 'schwer' ? [{ art: 'satz' as const, terme: st.length, text: 'Erkläre in einem Satz, wie du die geheime Zahl so schnell findest.', tipp: '', hinweise: [], danach: `Zum Vergleichen: Am Schluss ist das Ergebnis immer ${standTerm(ende)}. Ich zähle ${ende.b} weg und teile durch ${ende.a}.` }] : [])]
+  return { schritte, aufgaben, bildText: 'Eine Tabelle mit den Anweisungen des Tricks und den Termen dazu', rede: 'Mit diesem Trick kannst du Gedanken lesen. Schreibe zuerst zu jeder Zeile den Term.', lob: 'Merke dir: Der letzte Term verrät dir den kürzesten Weg zurück zur geheimen Zahl.' }
+}
+
+/* ═══════ Station «Einen Trick bauen»: Anweisungen in eine Reihenfolge ziehen, bis das Ziel stimmt ═══════ */
+export interface BauAufgabe extends StandSchritt { art: 'bauen' | 'luecke' | 'satz'; karten: TrickSchritt[]; ziel?: TrickStand; /** eine richtige Reihenfolge */ loesung?: number[]; /** luecke: Diese Zeile fehlt */ fehlt?: number; richtig?: string }
+export interface TrickBau { rede: string; bildText: string; aufgaben: BauAufgabe[]; lob: string }
+/** Stand am Schluss für eine Reihenfolge der Karten */
+export const trickEnde = (karten: TrickSchritt[], folge: number[]) => trickStaende(folge.map((i) => karten[i])).at(-1)!
+export const gleicherStand = (x: TrickStand, y: TrickStand) => Math.abs(x.a - y.a) < 1e-9 && Math.abs(x.b - y.b) < 1e-9
+function trickBau(r: Zufall, niveau: Niveau): TrickBau {
+  const [a, a2, a3] = r.mischen([2, 3, 4, 5, 6, 7]), k = niveau === 'leicht' ? 2 : r.int(2, 3), k2 = niveau === 'schwer' ? 3 : 2
+  /** Karten so mischen, dass die Reihenfolge im Vorrat noch nicht stimmt */
+  const misch = (echte: TrickSchritt[], ziel: TrickStand) => {
+    for (;;) { const p = r.mischen(echte.map((_, i) => i)), karten = p.map((i) => echte[i]); if (!gleicherStand(trickEnde(karten, karten.map((_, i) => i)), ziel)) return { karten, loesung: echte.map((_, i) => p.indexOf(i)) } }
+  }
+  const z1: TrickStand = { a: 1, b: 0 }, z2: TrickStand = { a: 0, b: a2 }
+  const A = misch([{ art: 'plus', z: a }, { art: 'mal', z: k }, { art: 'minus', z: k * a }, { art: 'durch', z: k }], z1)
+  const B = misch([{ art: 'mal', z: k2 }, { art: 'plus', z: k2 * a2 }, { art: 'durch', z: k2 }, { art: 'weg' }], z2)
+  const L: TrickSchritt[] = [{ art: 'plus', z: a3 }, { art: 'mal', z: 2 }, { art: 'minus', z: 2 * a3 }, { art: 'durch', z: 2 }]
+  const aufgaben: BauAufgabe[] = [
+    { art: 'bauen', ...A, ziel: z1, text: 'Baue einen Trick, bei dem am Schluss wieder die gedachte Zahl herauskommt. Benutze alle vier Karten.', tipp: '', hinweise: ['Welche Anweisungen heben einander auf?', 'Achte darauf, was zwischen + und − mit den Kugeln passiert.'], danach: 'Dein Trick klappt mit jeder Zahl: Am Schluss bleibt n.' },
+    { art: 'luecke', karten: L, fehlt: 2, richtig: String(2 * a3), text: 'Hier fehlt eine Zahl. Am Schluss soll wieder die gedachte Zahl herauskommen.', tipp: `Nach dem Verdoppeln sind aus den ${a3} Kugeln mehr geworden. Wie viele müssen weg?`, hinweise: ['Wie viele einzelne Kugeln liegen da, bevor du wegzählst?', 'Alle einzelnen Kugeln müssen verschwinden.'], danach: `n+${a3} wird zu ${standTerm({ a: 2, b: 2 * a3 })}. Darum müssen ${2 * a3} weg.` },
+    ...(niveau === 'leicht' ? [] : [{ art: 'bauen' as const, ...B, ziel: z2, text: `Baue einen Trick, bei dem am Schluss immer ${a2} herauskommt. Benutze alle vier Karten.`, tipp: '', hinweise: ['Was muss mit dem Beutel passieren, damit das Ergebnis immer gleich ist?', 'Am Schluss darf nur 1 Beutel da sein, damit du ihn wegzählen kannst.'], danach: `Am Schluss ist kein n mehr da. Es bleibt immer ${a2}.` }]),
+    ...(niveau === 'schwer' ? [{ art: 'satz' as const, karten: B.loesung.map((i) => B.karten[i]), text: `Jemand sagt: «Dieser Trick klappt nur bei kleinen Zahlen.» Was antwortest du?`, tipp: '', hinweise: [], danach: `Zum Vergleichen: Der Trick klappt mit jeder Zahl. Am Schluss ist kein n mehr im Term, es bleibt immer ${a2}.` }] : []),
+  ]
+  return { aufgaben, bildText: 'Karten mit Anweisungen und vier leere Zeilen für deinen Trick', rede: 'Jetzt erfindest du selbst einen Trick. Ziehe die Karten in die richtige Reihenfolge.', lob: 'Merke dir: Mit dem Term kannst du einen Trick planen, bevor du ihn jemandem zeigst.' }
+}
+
+interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'beet' | 'garten' | 'randFlaeche' | 'zerlegen' | 'verbinden' | 'trick' | 'legenTisch' | 'trickBau'> }
 const STATIONEN_1: Bauplan[] = [
   { id: 'f1', titel: 'Ein Beet abstecken', bau: (r, n) => ({ beet: abstecken(r, n) }) },
   { id: 'f2', titel: 'Vom Term zum Beet', bau: (r, n) => ({ beet: termZumBeet(r, n) }) },
@@ -277,14 +398,22 @@ const STATIONEN_2: Bauplan[] = [
   { id: 'h3', titel: 'Geschickt rechnen', bau: (r, n) => ({ zerlegen: geschickt(r, n) }) },
   { id: 'h4', titel: 'Der unfertige Plan', bau: (r, n) => ({ zerlegen: plan(r, n) }) },
 ]
+const STATIONEN_3: Bauplan[] = [
+  { id: 't1', titel: 'Den Trick ausprobieren', bau: (r, n) => ({ trick: ausprobieren(r, n) }) },
+  { id: 't2', titel: 'Mit Beuteln legen', bau: (r, n) => ({ legenTisch: legenBau(r, n) }) },
+  { id: 't3', titel: 'Gedanken lesen', bau: (r, n) => ({ trick: gedankenLesen(r, n) }) },
+  { id: 't4', titel: 'Einen Trick bauen', bau: (r, n) => ({ trickBau: trickBau(r, n) }) },
+]
 /** Schritte der Lektion 5, soweit sie schon stehen */
 export function lektion5Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
-  const stationen = (plan: Bauplan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, ...s.bau(zufall(hash(`${kind}|l5-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
+  const stationen = (plan: Bauplan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, ...s.bau(zufall(hash(`${kind}|l5-${s.id === 't2' ? 't1' : s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
   return [
     { id: 'schritt-1', lernziel: 'tv-5-6', titel: 'Flächen als Term', stationen: stationen(STATIONEN_1, 'tv-5-6'),
       zusammenfassung: ['Die Fläche eines Rechtecks ist Breite mal Länge, auch wenn die Länge n unbekannt ist.', 'Besteht die Länge aus zwei Teilen, kommt sie in eine Klammer: 3(n+2).'] },
     { id: 'schritt-2', lernziel: 'tv-5-2', titel: 'Rechtecke zerlegen', stationen: stationen(STATIONEN_2, 'tv-5-2'),
       zusammenfassung: ['Teilst du ein Rechteck, bleibt die Fläche gleich: 4(n+3) = 4n+12.', 'Die Breite gilt für beide Teile. Umgekehrt kommt die gemeinsame Breite vor die Klammer.'] },
+    { id: 'schritt-3', lernziel: 'tv-7-7', titel: 'Zahlentricks erklären', stationen: stationen(STATIONEN_3, 'tv-7-7'),
+      zusammenfassung: ['Nenne die gedachte Zahl n und schreibe zu jeder Anweisung den Term.', 'Der letzte Term zeigt, warum der Trick mit jeder Zahl klappt.'] },
   ]
 }
 /** Die Lernkontrolle kommt, wenn alle Schritte stehen */
