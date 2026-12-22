@@ -76,3 +76,11 @@
 @keyframes st-auf { from { max-height: 52px; overflow: hidden; } to { max-height: 320px; overflow: hidden; } }
 @media (prefers-reduced-motion: reduce) { .st-aufgabe--aktiv { animation: none; } }
 
+
+/* Bretter der Lektion «Terme umformen»: türkis = lang (n), grau = kurz (Zahl). Ruhige Fläche mit feiner Maserung */
+.st-brett { position: relative; flex: none; display: grid; place-items: center; height: 56px; padding: 0; box-sizing: border-box; overflow: hidden; border: 1.5px solid var(--aufg-gold-rand); border-radius: 5px; color: var(--farbe-kopf); font: inherit; font-size: 24px; line-height: 1; }
+.st-brett b { position: relative; }
+.st-brett i { position: absolute; inset: 0; opacity: 0.22; background: linear-gradient(180deg, transparent 12%, currentColor 12% 15%, transparent 15% 86%, currentColor 86% 89%, transparent 89%); }
+.st-brett--lang { background: var(--st-jedes); }
+.st-brett--kurz { background: var(--st-einmal); color: var(--aufg-frage-text); font-size: 20px; }
+@media (max-width: 760px) { .st-brett { font-size: 20px; } .st-brett--kurz { font-size: 16px; } }

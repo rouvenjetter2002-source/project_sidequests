@@ -2,7 +2,7 @@
    Jede Station ist eine Erklärung zum Mitmachen oder eine Aufgabe mit mehreren Teilen (Eingabe, Lückentext, Regler, Antippen, Karten).
    Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
-import type { Latte } from './lernenL4'
+import type { Laenge, Latte, Rahmen, Tuch } from './lernenL4'
 import type { Aufgabe, AufgabeTeil } from './types'
 import { termGleich } from './termPruefen'
 import { hoelzchenErklaerung } from './vorlagen'
@@ -46,6 +46,9 @@ export interface Station {
   kipppunkt?: Kipppunkt
   rat?: Rat
   latte?: Latte
+  laenge?: Laenge
+  tuch?: Tuch
+  rahmen?: Rahmen
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
