@@ -20,7 +20,7 @@ const niveau = ref<(typeof NIVEAUS)[number]['id']>('mittel')
 const offen = ref<string | null>(null)
 
 /** Schritte mit ihren Stationen (Namen aus der Lektion selbst) */
-const schritte = computed(() => lektionSchritte(lektion.value, niveau.value, 'uebersicht', 1, undefined, undefined, {}).map((s, i) => ({ nr: i + 1, titel: s.titel, stationen: s.stationen.map((st) => ({ id: st.id, titel: st.titel })) })))
+const schritte = computed(() => lektionSchritte(lektion.value, niveau.value, 'uebersicht', 1, undefined, undefined, {}).map((s, i) => ({ nr: i + 1, titel: s.titel, stationen: s.stationen.filter((st) => !st.theorie).map((st) => ({ id: st.id, titel: st.titel })) })))
 const zeileVon = (kindId: string) => props.lernen.find((z) => z.schuelerId === kindId && z.lektion === lektion.value && z.niveau === niveau.value)
 
 interface Zusammen { fertig: number; gesamt: number; schwer: number; ueben: number }

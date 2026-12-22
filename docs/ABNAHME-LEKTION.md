@@ -7,6 +7,7 @@ Der **Inhalt** ist bei jeder Lektion eigen (so viele Schritte und Stationen, wie
 
 ## 1. Zuerst (vor dem Bauen)
 - [ ] Lernziele festgelegt und freigegeben. Jeder Schritt hat genau ein eigenes Lernziel, keines ist aus einer anderen Lektion übernommen.
+- [ ] **Jeder Schritt läuft Theorie → Erarbeiten → Üben** (siehe `docs/STATIONS-STANDARD.md`), auf jedem Niveau. Das Erarbeiten nimmt dieselbe Reihe oder Ware wie die Theorie, der obere Kasten springt nie zu etwas Fremdem.
 - [ ] Der Einstieg jeder Station gehört zur Aufgabe, die danach kommt (keine fremde Reihe zeigen).
 - [ ] Ein Wort pro Sache in der ganzen Lektion (immer «Plättchen», nicht einmal «Punkte»).
 

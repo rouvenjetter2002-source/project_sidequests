@@ -34,8 +34,8 @@ const preisTerm = (p: number) => `${p}n`
 const standWare = (w: Ware, p: number): StandWare => ({ bild: w.bild, eins: w.eins, viele: w.viele, preis: p })
 
 /** Station p1: An der Kasse. Waren legen, der Kassenzettel wächst mit, danach der kurze Zettel */
-function kasse(r: Zufall, niveau: Niveau): Kasse {
-  const { w, p } = r.wahl(paare(niveau))
+function kasse(r: Zufall, niveau: Niveau, q: Zufall): Kasse {
+  const { w, p } = q.wahl(paare(niveau))
   const kunde = r.wahl(NAMEN)
   const a = r.int(3, niveau === 'leicht' ? 5 : 6)
   const m = niveau === 'leicht' ? r.int(8, 10) : niveau === 'mittel' ? r.int(10, 14) : r.int(12, 20)
@@ -56,7 +56,7 @@ function kasse(r: Zufall, niveau: Niveau): Kasse {
   })
   return {
     ware: standWare(w, p), kunde, anzahl: a, bildText: `Dein Marktstand mit ${w.viele} zu ${p} Franken und ein Kassenzettel`,
-    rede: `Heute führst du einen Stand auf dem Markt. ${w.ein} ${w.eins} kostet ${p} Franken. ${kunde} kommt an deinen Stand und möchte ${a} ${w.viele}.`,
+    rede: `Jetzt bedienst du selbst. ${w.ein} ${w.eins} kostet ${p} Franken. ${kunde} kommt an deinen Stand und möchte ${a} ${w.viele}.`,
     auftrag: `Lege ${a} ${w.viele} auf den Tresen und rechne das Total aus.`,
     legen: { text: 'Schau zu, wie der Kassenzettel wächst.', felder: [{ vor: 'Total: ', richtig: a * p }], nach: ' Franken', tipp: 'Zähle alle Zeilen auf dem Zettel zusammen.', hinweise: ['Wie viele Zeilen stehen auf dem Zettel, und was steht in jeder Zeile?', 'In jeder Zeile steht derselbe Preis.'], danach: `${a} ${w.viele} kosten ${a * p} Franken.` },
     dazu: { text: `${kunde} nimmt doch noch ${w.ein === 'Eine' ? 'eine' : 'ein'} ${w.eins} mehr. Wie viel kostet es jetzt?`, felder: [{ vor: 'Total: ', richtig: (a + 1) * p }], nach: ' Franken', tipp: 'Du musst nicht von vorn beginnen. Was kommt zum alten Total dazu?', hinweise: ['Vergleiche den Zettel mit vorher: Welche Zeile ist neu?', `Zum alten Total kommt der Preis für 1 ${w.eins} dazu.`], danach: `Ein Stück mehr kostet ${p} Franken mehr: ${a * p} + ${p} = ${(a + 1) * p} Franken.` },
@@ -65,8 +65,8 @@ function kasse(r: Zufall, niveau: Niveau): Kasse {
 }
 
 /** Station p2: Die Preismaschine. Aus Kärtchen den Term bauen und Anzahlen durchlaufen lassen */
-function maschine(r: Zufall, niveau: Niveau): Maschine {
-  const { w, p } = r.wahl(paare(niveau))
+function maschine(r: Zufall, niveau: Niveau, q: Zufall): Maschine {
+  const { w, p } = q.wahl(paare(niveau))
   const andere = r.wahl(paare(niveau).map((x) => x.p).filter((x) => x !== p))
   const m = niveau === 'leicht' ? r.int(6, 10) : niveau === 'mittel' ? r.int(9, 15) : r.int(12, 25)
   const proben = niveau === 'schwer' ? [2, 5, 8] : [1, 2, 5]
@@ -190,9 +190,9 @@ const grundZu = (r: Zufall, niveau: Niveau, p: number) => { const g = r.int(...G
 const termMit = (p: number, g: number) => `${p}n+${g}`
 
 /** Station g1: Der Stand auf Rädern. Kassenzettel mit Lieferung */
-function lieferwagen(r: Zufall, niveau: Niveau): Kasse {
-  const { w, p } = r.wahl(paare(niveau))
-  const g = grundZu(r, niveau, p)
+function lieferwagen(r: Zufall, niveau: Niveau, q: Zufall): Kasse {
+  const { w, p } = q.wahl(paare(niveau))
+  const g = grundZu(q, niveau, p)
   const kunde = r.wahl(NAMEN)
   const a = r.int(3, niveau === 'leicht' ? 5 : 6)
   const m = niveau === 'leicht' ? r.int(8, 10) : niveau === 'mittel' ? r.int(9, 14) : r.int(12, 20)
@@ -212,7 +212,7 @@ function lieferwagen(r: Zufall, niveau: Niveau): Kasse {
   })
   return {
     ware: standWare(w, p), lieferung: g, kunde, anzahl: a, bildText: 'Dein Lieferwagen und ein Kassenzettel mit Lieferung',
-    rede: `Dein Stand liefert jetzt auch nach Hause. Die Lieferung kostet einmal ${g} Franken, egal wie viel jemand bestellt. ${kunde} bestellt ${a} ${w.viele} zu ${p} Franken.`,
+    rede: `Jetzt nimmst du selbst eine Bestellung an. Die Lieferung kostet einmal ${g} Franken, egal wie viel jemand bestellt. ${kunde} bestellt ${a} ${w.viele} zu ${p} Franken.`,
     auftrag: `Lade ${a} ${w.viele} in den Lieferwagen und rechne das Total aus.`,
     legen: { text: 'Welche Zeile auf dem Zettel wächst mit, welche bleibt gleich?', felder: [{ vor: 'Total: ', richtig: a * p + g }], nach: ' Franken', tipp: 'Rechne die Ware aus und zähle die Lieferung dazu.', hinweise: ['Was steht auf dem Zettel ausser der Ware noch?', 'Rechne zuerst alle Zeilen mit der Ware zusammen.'], danach: `${a} ⋅ ${p} + ${g} = ${a * p + g} Franken.` },
     dazu: { text: `${kunde} nimmt doch noch ${w.ein === 'Eine' ? 'eine' : 'ein'} ${w.eins} mehr. Wie viel kostet es jetzt?`, felder: [{ vor: 'Total: ', richtig: (a + 1) * p + g }], nach: ' Franken', tipp: 'Der Wagen fährt trotzdem nur einmal. Was kommt also neu dazu?', hinweise: ['Vergleiche den Zettel mit vorher: Welche Zeile ist neu?', 'Die Lieferung ändert sich nicht.'], danach: `Es kommen nur ${p} Franken dazu: ${a * p + g} + ${p} = ${(a + 1) * p + g} Franken.` },
@@ -221,9 +221,9 @@ function lieferwagen(r: Zufall, niveau: Niveau): Kasse {
 }
 
 /** Station g2: Der Preisturm */
-function turm(r: Zufall, niveau: Niveau): Turm {
-  const { w, p } = r.wahl(paare(niveau))
-  const g = grundZu(r, niveau, p)
+function turm(r: Zufall, niveau: Niveau, q: Zufall): Turm {
+  const { w, p } = q.wahl(paare(niveau))
+  const g = grundZu(q, niveau, p)
   const [a, b, c] = r.mischen(niveau === 'leicht' ? [2, 3, 4, 5] : [3, 4, 5, 6, 7])
   const kunde = r.wahl(NAMEN)
   return {
@@ -239,9 +239,9 @@ function turm(r: Zufall, niveau: Niveau): Turm {
 }
 
 /** Station g3: Die Preismaschine mit Zusatz */
-function maschineMitGrund(r: Zufall, niveau: Niveau): Maschine {
-  const { w, p } = r.wahl(paare(niveau))
-  const g = grundZu(r, niveau, p)
+function maschineMitGrund(r: Zufall, niveau: Niveau, q: Zufall): Maschine {
+  const { w, p } = q.wahl(paare(niveau))
+  const g = grundZu(q, niveau, p)
   const p2 = r.wahl(paare(niveau).map((x) => x.p).filter((x) => x !== p))
   const g2 = grundZu(r, niveau, p2)
   const m = niveau === 'leicht' ? r.int(6, 10) : niveau === 'mittel' ? r.int(8, 15) : r.int(12, 20)
@@ -317,8 +317,8 @@ const MENGE: Record<Niveau, [number, number]> = { leicht: [4, 8], mittel: [6, 12
 const mitGrund = (r: Zufall, niveau: Niveau) => { const { w, p } = r.wahl(paare(niveau).filter((x) => x.p >= 3)); return { w, p, g: grundZu(r, niveau, p) } }
 
 /** Station r1: Was kostet das? Anzahl im Satz finden, für n einsetzen, rechnen */
-function kunden(r: Zufall, niveau: Niveau): Kunden {
-  const { w, p, g } = mitGrund(r, niveau)
+function kunden(r: Zufall, niveau: Niveau, q: Zufall): Kunden {
+  const { w, p, g } = mitGrund(q, niveau)
   const namen = r.mischen([...NAMEN])
   const [n1, n2] = r.mischen(Array.from({ length: MENGE[niveau][1] - MENGE[niveau][0] + 1 }, (_, i) => MENGE[niveau][0] + i))
   const alter = r.wahl([11, 12, 13, 14, 15].filter((x) => x !== n1))
@@ -342,8 +342,8 @@ function kunden(r: Zufall, niveau: Niveau): Kunden {
 }
 
 /** Station r2: Die Maschine rückwärts */
-function rueckmaschine(r: Zufall, niveau: Niveau): Rueckmaschine {
-  const { w, p, g } = mitGrund(r, niveau)
+function rueckmaschine(r: Zufall, niveau: Niveau, q: Zufall): Rueckmaschine {
+  const { w, p, g } = mitGrund(q, niveau)
   const [n1, n2, n3] = r.mischen(Array.from({ length: MENGE[niveau][1] - MENGE[niveau][0] + 1 }, (_, i) => MENGE[niveau][0] + i))
   const p2 = r.wahl(paare(niveau).map((x) => x.p).filter((x) => x >= 3 && x !== p))
   const g2 = grundZu(r, niveau, p2)
@@ -450,7 +450,7 @@ function zweiStaende(r: Zufall, niveau: Niveau): ZweiStaende {
   const mengen = r.mischen([r.int(2, gleich - 1), gleich + r.int(1, 5), gleich])
   return {
     ware: standWare(w, staende[0].preis), staende, bildText: 'Zwei Marktstände mit ihren Termen auf dem Preisschild',
-    rede: `Gegenüber steht jetzt ein zweiter Stand. Beide verkaufen ${w.viele} und liefern nach Hause, aber sie rechnen anders. Hilf den Leuten, am richtigen Ort zu bestellen.`,
+    rede: `Jetzt hilfst du den Leuten selbst. Beide Stände verkaufen ${w.viele}, aber sie rechnen verschieden.`,
     auftrag: `${namen[0]} möchte ${stueck(w, mengen[0])}. Wo ist es günstiger?`,
     kunden: mengen.map((n, i) => {
       const [x, y] = staende.map((t) => kostet(t, n))
@@ -473,7 +473,7 @@ function kipppunkt(r: Zufall, niveau: Niveau): Kipppunkt {
   const [dg, dp] = [nb.grund - no.grund, no.preis - nb.preis]
   return {
     ware: standWare(WAREN[0], bi.preis), staende, gleich, bis: gleich + 5, bildText: 'Zwei Balken zeigen, wie der Preis an beiden Ständen mit der Anzahl wächst',
-    rede: `Bei wenigen Stück ist der eine Stand günstiger, bei vielen der andere. Dazwischen kippt es.`, auftrag: 'Bei welcher Anzahl kosten beide gleich viel?',
+    rede: `Heute gelten an beiden Ständen neue Preise. Bei wenigen Stück ist der eine Stand günstiger, bei vielen der andere. Dazwischen kippt es.`, auftrag: 'Bei welcher Anzahl kosten beide gleich viel?',
     finden: { text: 'Schiebe den Regler, bis beide Balken gleich lang sind.', tipp: 'Probiere eine andere Anzahl aus.', hinweise: ['Welcher Balken ist am Anfang länger, und welcher wächst schneller?', 'Gehe Stück für Stück weiter und beobachte die Enden der Balken.'], danach: `Bei n = ${gleich} sind beide Balken gleich lang.` },
     preis: { text: `Prüfe das mit den Termen. Wie viel kosten ${gleich} Stück?`, felder: [{ vor: 'An beiden Ständen kosten sie ', richtig: kostet(bi, gleich) }], nach: ' Franken.', tipp: `Setze ${gleich} in beide Terme ein. Es muss zweimal dasselbe herauskommen.`, hinweise: ['Was setzt du für n ein?', `Rechne zuerst ${oh.preis} ⋅ ${gleich}.`], danach: `${rechnung(bi, gleich)} und ${rechnung(oh, gleich)}.` },
     ab: { text: `Ab welcher Anzahl ist ${bi.name} günstiger?`, felder: [{ vor: 'Ab ', richtig: gleich + 1 }], nach: ` Stück ist ${bi.name} günstiger.`, tipp: 'Bei der Anzahl, die du gefunden hast, kosten beide noch gleich viel.', hinweise: ['Was passiert, wenn noch ein Stück dazukommt?', `Bei jedem weiteren Stück bezahlt man an ${bi.name} ${oh.preis - bi.preis} Franken weniger dazu.`], danach: `Bis ${gleich - 1} Stück ist ${oh.name} günstiger, ab ${gleich + 1} Stück ${bi.name}.` },
@@ -523,33 +523,35 @@ const TITEL_4 = ['Zwei Stände', 'Wo kippt es?', 'Gib einen Rat']
 const ZUSAMMEN_4 = ['Zwei Angebote vergleichst du, indem du die Anzahl in beide Terme einsetzt.', 'Bei wenigen Stück lohnt sich der kleinere Grundpreis, bei vielen der kleinere Preis pro Stück.']
 
 type Bau = Pick<Station, 'kasse' | 'preisschilder' | 'maschine' | 'doppelt' | 'zettelFehler' | 'turm' | 'schilder' | 'angebot' | 'kunden' | 'rueckmaschine' | 'budget' | 'termPasst' | 'zweiStaende' | 'kipppunkt' | 'rat'>
-const BAUER_1: ((r: Zufall, n: Niveau) => Bau)[] = [
-  (r, n) => ({ kasse: kasse(r, n) }),
-  (r, n) => ({ maschine: maschine(r, n) }),
+/** q: In einem Schritt bleiben Ware und Preise gleich (Theorie und Erarbeiten). Sie hängen vom Schritt ab, nicht von der Station */
+type Bauer = (r: Zufall, n: Niveau, q: Zufall) => Bau
+const BAUER_1: Bauer[] = [
+  (r, n, q) => ({ kasse: kasse(r, n, q) }),
+  (r, n, q) => ({ maschine: maschine(r, n, q) }),
   (r, n) => ({ preisschilder: preisschilder(r, n) }),
   (r, n) => ({ doppelt: doppelt(r, n) }),
   (r, n) => ({ zettelFehler: zettelFehler(r, n) }),
 ]
-const BAUER_2: ((r: Zufall, n: Niveau) => Bau)[] = [
-  (r, n) => ({ kasse: lieferwagen(r, n) }),
-  (r, n) => ({ turm: turm(r, n) }),
-  (r, n) => ({ maschine: maschineMitGrund(r, n) }),
+const BAUER_2: Bauer[] = [
+  (r, n, q) => ({ kasse: lieferwagen(r, n, q) }),
+  (r, n, q) => ({ turm: turm(r, n, q) }),
+  (r, n, q) => ({ maschine: maschineMitGrund(r, n, q) }),
   (r, n) => ({ schilder: schilder(r, n) }),
   (r, n) => ({ angebot: angebot(r, n) }),
 ]
-const BAUER_3: ((r: Zufall, n: Niveau) => Bau)[] = [
-  (r, n) => ({ kunden: kunden(r, n) }),
-  (r, n) => ({ rueckmaschine: rueckmaschine(r, n) }),
+const BAUER_3: Bauer[] = [
+  (r, n, q) => ({ kunden: kunden(r, n, q) }),
+  (r, n, q) => ({ rueckmaschine: rueckmaschine(r, n, q) }),
   (r, n) => ({ budget: budget(r, n) }),
   (r, n) => ({ termPasst: termPasst(r, n) }),
 ]
-const BAUER_4: ((r: Zufall, n: Niveau) => Bau)[] = [
+const BAUER_4: Bauer[] = [
   (r, n) => ({ zweiStaende: zweiStaende(r, n) }),
   (r, n) => ({ kipppunkt: kipppunkt(r, n) }),
   (r, n) => ({ rat: rat(r, n) }),
 ]
-const station = (id: string, titel: string, lernziel: string, bauer: (r: Zufall, n: Niveau) => Bau, kind: string, samen: number, niveau: Niveau): Station =>
-  ({ id, titel, lernziel, ...bauer(zufall(hash(`${kind}|l3-${id}-${niveau}|${samen}`)), niveau) })
+const station = (id: string, titel: string, lernziel: string, bauer: Bauer, kind: string, samen: number, niveau: Niveau): Station =>
+  ({ id, titel, lernziel, ...bauer(zufall(hash(`${kind}|l3-${id}-${niveau}|${samen}`)), niveau, zufall(hash(`${kind}|l3-ware-${id[0]}-${niveau}|${samen}`))) })
 /** Alle Schritte der Lektion 3 (auf leicht ohne Schritt 4) */
 export function lektion3Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
   return [

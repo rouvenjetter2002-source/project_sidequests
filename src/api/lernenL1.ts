@@ -9,6 +9,8 @@ import { hoelzchenErklaerung } from './vorlagen'
 import { figurWort, hoelzchenAnzahl, hoelzchenZuwachs, LEICHTE_FORMEN, type HoelzchenForm } from './hoelzchen'
 import { hash, streifenAnzahl, zufall, type Streifen } from './plaettchen'
 
+import type { Phase, Theorie } from './lernenTheorie'
+
 export interface Station {
   id: string
   titel: string
@@ -28,6 +30,10 @@ export interface Station {
   eigene?: EigeneReihe
   abschluss?: Abschluss
   abschlussLeicht?: AbschlussLeicht
+  /** Theorie am Anfang des Schritts: Die Lehrperson erklärt an einem Bild */
+  theorie?: Theorie
+  /** Jeder Schritt läuft Theorie → Erarbeiten → Üben */
+  phase?: Phase
   /** Schritt 2: Satz mit Lücken (Auswahl oder Zahl) zu einer Reihe */
   regel?: Regel
   kasse?: Kasse
@@ -241,17 +247,10 @@ export type RegelBild =
   /** Quadrate aus Plättchen: Figur n hat n Reihen mit je n Plättchen */
   | { art: 'quadrat'; bis: number; anzahl: boolean; /** Zusatzreihen unter dem Quadrat (farbig): Figur n hat dann n² + z⋅n Plättchen */ zusatz?: number }
   | { art: 'zahlen'; /** Überschrift über der Tabelle, zum Beispiel «Preis in Franken» */ titel?: string; reihen: { name: string; zahlen: (number | null)[]; /** Beschriftung pro Zahl (sonst «Figur 1», «Figur 2» …) */ namen?: string[] }[] }
-/** Einstieg wie in Schritt 1: ein Satz pro «Weiter», das Bild wächst mit. Figur «fig» wird zur Rechnung (Plättchen, ersetzt das Beispiel). saetze: 1 Figuren, 2 Term, 3 Einsetzen, 4 Ergebnis */
-export interface RegelVorfuehrung { fig: number; z: number; s0: number; term: string; saetze: string[] }
-/** Einstieg mit einer anderen Beispielreihe (nur Zahlen): pro «Weiter» ein Satz, die Reihe und ihre Sprünge erscheinen nacheinander.
- *  art «regel»: Sprünge zeigen die Regel. «weiter»: die nächste Zahl kommt dazu. «rueckwaerts»: die erste Zahl wird zurückgerechnet. «vergleich»: zwei Reihen. */
-/** Einstieg mit Plättchen-Bild und Rechnung (Schritt 3 und 4): pro Satz ein Schritt. Figuren aus s Startplättchen und Gruppen mit je k Plättchen, darunter wächst die Rechnung.
- *  teile: Stücke der Rechnung (z = Zeile), schritte[i].teile = wie viele davon beim Satz i schon da sind. fig = die Figur, die leuchtet (alle anderen treten zurück). */
-export interface DemoTeil { z: number; t: string; stil?: 'falsch' }
-export interface DemoSchritt { teile: number; fig?: number; leuchte?: 'start' | 'gruppen' | 'alle'; name?: boolean }
-export interface RegelDemo { s: number; k: number; figuren: number[]; teile: DemoTeil[]; schritte: DemoSchritt[] }
-export interface RegelEinstieg { art: 'regel' | 'weiter' | 'rueckwaerts' | 'vergleich'; reihe: number[]; e: number; /** Wie viel bei jedem Sprung dazukommt, wenn es nicht immer gleich viel ist (sonst zählt «e») */ dazu?: number[]; reihe2?: number[]; e2?: number; saetze: string[]; demo?: RegelDemo }
-export interface Regel { einstieg?: RegelEinstieg; vorfuehrung?: RegelVorfuehrung; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
+/** Einstieg an der eigenen Reihe der Station: Nach der Rede kommt pro «Weiter» ein Satz dazu, die Tafel unter dem Bild wächst mit.
+ *  tafel: «ab» = Nummer des Satzes, bei dem die Zeile erscheint (-1 = sie steht von Anfang an da). Die Tafel bleibt während der ganzen Station stehen. */
+export interface RegelEinstieg { saetze: string[]; tafel: { ab: number; t: string }[] }
+export interface Regel { einstieg?: RegelEinstieg; bild: RegelBild; bildText: string; rede: string; auftrag: string; aufgaben: RegelAufgabe[]; lob: string; /** Übungsvorschlag: eine ähnliche Aufgabe (Nummer «von») mit neuen Zahlen, als kleine eigene Station; k = Nummer der Übung */ ersatz?: (von: number, k: number) => Regel | null }
 /** Was am Marktstand verkauft wird (Lektion 3) */
 export interface StandWare { bild: 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'; eins: string; viele: string; preis: number }
 /** Eine Zahlfrage am Marktstand: «felder» = eine oder mehrere Zahlen, die das Kind eintippt («vor» steht davor) */
@@ -524,9 +523,11 @@ export interface KontrollAufgabe {
 
 /* ===================== Vorschau: Station 1 «Genau hinschauen» (Entwurf Schritt 1) ===================== */
 type Aussage = { text: string; richtig: boolean; warum: string }
+/** Schritt 1: Theorie, Beobachten und Bauen arbeiten mit derselben Hölzchen-Reihe */
+const formSchritt1 = (kind: string, samen: number, niveau: string) => zufall(hash(`${kind}|form-${niveau}|${samen}`)).wahl(LEICHTE_FORMEN)
 export function station1Beobachten(kind: string, samen = 1): Beobachten {
   const r = zufall(hash(`${kind}|beob|${samen}`))
-  const form = r.wahl(LEICHTE_FORMEN)
+  const form = formSchritt1(kind, samen, 'leicht')
   const z = hoelzchenZuwachs(form)
   const anz = (n: number) => hoelzchenAnzahl(form, n)
   const [a1, a2, a3] = [anz(1), anz(2), anz(3)]
@@ -586,7 +587,7 @@ function waehleAussagen(r: ReturnType<typeof zufall>, pool: Aussage[], gesamt: n
 }
 export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' | 'schwer'): Beobachten {
   const r = zufall(hash(`${kind}|beob-${niveau}|${samen}`))
-  const form = r.wahl(LEICHTE_FORMEN)
+  const form = formSchritt1(kind, samen, niveau)
   const z = hoelzchenZuwachs(form)
   const anz = (n: number) => hoelzchenAnzahl(form, n)
   const ja = 'Doch, das stimmt.'
@@ -641,7 +642,7 @@ export function station1Schwerer(kind: string, samen: number, niveau: 'mittel' |
 /* ---------- Station 2: Die nächste Figur bauen (leicht, mittel, schwer) ---------- */
 export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Bauen {
   const r = zufall(hash(`${kind}|bauen-${niveau}|${samen}`))
-  const form = r.wahl(LEICHTE_FORMEN)
+  const form = formSchritt1(kind, samen, niveau)
   const z = hoelzchenZuwachs(form)
   const anz = (n: number) => hoelzchenAnzahl(form, n)
   const legenTipp = 'Die Hölzchen der früheren Figuren bleiben liegen, nur am Rand kommen neue dazu.'
@@ -712,13 +713,20 @@ export function station2Bauen(kind: string, samen: number, niveau: 'leicht' | 'm
   }
 }
 /* ---------- Station 3: Was kommt bei jeder Figur dazu? (Plättchen, Zuwachs) ---------- */
+/** Zweiter Schritt: Theorie, «Was kommt dazu?» und «Was bleibt gleich?» arbeiten mit derselben Plättchen-Reihe */
+function streifenSchritt1(kind: string, samen: number, niveau: NiveauL1): Streifen {
+  const r = zufall(hash(`${kind}|streifen-${niveau}|${samen}`))
+  const [sLo, sHi, kLo, kHi] = niveau === 'leicht' ? [2, 4, 2, 5] : niveau === 'mittel' ? [2, 5, 3, 6] : [3, 6, 4, 7]
+  const s = r.int(sLo, sHi)
+  const k = r.int(kLo, kHi)
+  return { s, k: niveau === 'schwer' && s + 9 * k > 64 ? k - 1 : k }
+}
 export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Zuwachs {
   const r = zufall(hash(`${kind}|zuwachs-${niveau}|${samen}`))
-  const [sLo, sHi, kLo, kHi, nLo, nHi] = niveau === 'leicht' ? [0, 3, 2, 5, 4, 4] : niveau === 'mittel' ? [1, 5, 3, 6, 5, 6] : [2, 6, 4, 7, 5, 5]
+  const [nLo, nHi] = niveau === 'leicht' ? [4, 4] : niveau === 'mittel' ? [5, 6] : [5, 5]
   const vor = niveau === 'leicht' ? 1 : niveau === 'mittel' ? 3 : 4
-  let st: Streifen = { s: r.int(sLo, sHi), k: r.int(kLo, kHi) }
+  const st = streifenSchritt1(kind, samen, niveau)
   const n = r.int(nLo, nHi)
-  while (streifenAnzahl(st, n + vor) > 64) st = { ...st, k: st.k - 1 }
   const A = (m: number) => streifenAnzahl(st, m)
   const { k } = st
   const sauber = (l: { antwort: string; text: string }[], richtig: number) => l.filter((x, i) => x.antwort !== String(richtig) && Number(x.antwort) > 0 && l.findIndex((y) => y.antwort === x.antwort) === i)
@@ -789,7 +797,7 @@ export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 
   return {
     s: st.s, k, n,
     bildText: `Figur ${n - 1} und Figur ${n} aus Plättchen`,
-    rede: `Jetzt geht es um Plättchen. Oben siehst du Figur ${n - 1}, darunter Figur ${n}.`,
+    rede: `Jetzt untersuchst du selbst, was dazukommt. Oben siehst du Figur ${n - 1}, darunter Figur ${n}.`,
     auftrag: `Vergleiche die beiden Figuren. Tippe alle Plättchen von Figur ${n} an, die neu dazugekommen sind.`,
     hinweise: [`Welche Plättchen liegen schon bei Figur ${n - 1}?`, 'Die grauen Plättchen waren von Anfang an da. Sie sind nie neu.'],
     tippLob: 'Genau. Das sind die neuen Plättchen.',
@@ -801,8 +809,7 @@ export function station3Zuwachs(kind: string, samen: number, niveau: 'leicht' | 
 /* ---------- Station 4: Was bleibt gleich? (Startstück und Zuwachs unterscheiden) ---------- */
 export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mittel' | 'schwer'): Zuwachs {
   const r = zufall(hash(`${kind}|fest-${niveau}|${samen}`))
-  const [sLo, sHi, kLo, kHi] = niveau === 'leicht' ? [2, 4, 2, 5] : niveau === 'mittel' ? [2, 5, 3, 6] : [3, 6, 4, 7]
-  const st: Streifen = { s: r.int(sLo, sHi), k: r.int(kLo, kHi) }
+  const st = streifenSchritt1(kind, samen, niveau)
   const { s, k } = st
   const n = 3
   const vor = niveau === 'leicht' ? 1 : niveau === 'mittel' ? 3 : 4
@@ -864,7 +871,7 @@ export function station4Fest(kind: string, samen: number, niveau: 'leicht' | 'mi
   return {
     modus: 'fest', einfarbig: niveau !== 'leicht', tippLabel: 'Tippe das Startstück an', s, k, n,
     bildText: 'Figur 1 bis Figur 3 aus Plättchen',
-    rede: 'Diese Reihe sieht anders aus. Ein Teil der Plättchen liegt in jeder Figur gleich. Das ist das Startstück. Der Rest besteht aus gleichen Gruppen. Von Figur zu Figur kommt eine Gruppe dazu.',
+    rede: 'Jetzt achtest du auf das, was gleich bleibt. Das Startstück liegt in jeder Figur, der Rest wächst.',
     auftrag: niveau === 'leicht' ? 'Tippe in Figur 3 das Startstück an: die Plättchen, die in jeder Figur gleich bleiben.' : 'Vergleiche Figur 1, 2 und 3. Tippe in Figur 3 das Startstück an: die Plättchen, die in jeder Figur gleich bleiben.',
     hinweise: ['Vergleiche die drei Figuren. Welche Plättchen liegen in allen drei gleich da?', 'Das Startstück steht links und wird nie grösser.'],
     tippLob: 'Genau. Das Startstück bleibt in jeder Figur gleich.',
@@ -1280,7 +1287,13 @@ export function lektion1Leicht(kind: string, samen = 1, platz?: number, klasse?:
 
 /** Lektion 1 in jedem Niveau: Bisher gibt es nur Schritt 1 mit den neuen Stationen. Alles andere kommt Schritt für Schritt dazu. */
 export function lektion1Niveau(niveau: NiveauL1, kind: string, _samen = 1, _platz?: number, _klasse?: string, seeds: Seeds = {}): Schritt[] {
-  return [{ id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: neueStationen(kind, niveau, seeds) }, regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds), ...(niveau === 'leicht' ? [] : [einsetzenSchritt(kind, niveau, seeds)])]
+  const alle = neueStationen(kind, niveau, seeds)
+  const mitIds = (ids: string[]) => ids.map((id) => alle.find((s) => s.id === id)!).filter(Boolean)
+  return [
+    { id: 'schritt-1', lernziel: 'tv-1-1', titel: 'Eine Reihe weiterbauen', zusammenfassung: ['Eine Reihe wächst immer gleich weiter.', 'Der Zuwachs sagt, wie viel bei jeder neuen Figur dazukommt.'], stationen: mitIds(['b1', 'b2']) },
+    { id: 'schritt-1b', lernziel: 'tv-1-1', titel: 'Startstück und Zuwachs', zusammenfassung: ZUSAMMEN_1, stationen: mitIds(['b3', 'b4', 'b5', 'b7', 'b6', 'b8', 'b9']) },
+    regelSchritt(kind, niveau, seeds), termSchritt(kind, niveau, seeds), ...(niveau === 'leicht' ? [] : [einsetzenSchritt(kind, niveau, seeds)]),
+  ]
 }
 
 /** Jedes Kind andere Zahlen: Wer in einer Klasse einen «platz» hat (0, 1, 2 …), bekommt in jeder Station eine andere Aufgabe als alle anderen Kinder der Klasse.
@@ -1349,6 +1362,8 @@ interface ReiheDaten {
   /** Startstück (nur Plättchen, sonst 0) */
   s: number
 }
+/** Theorie und Erarbeiten zeigen dieselbe Reihe: Sie hängt vom Schritt ab, nicht von der Station */
+const reihenZufall = (kind: string, schritt: string, niveau: string, samen: number) => zufall(hash(`${kind}|reihe-${schritt}-${niveau}|${samen}`))
 function reiteDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten {
   if (niveau === 'leicht') {
     const form = r.wahl(LEICHTE_FORMEN)
@@ -1373,63 +1388,15 @@ function beispielReihe(r: ReturnType<typeof zufall>, nicht: number): { b: number
   return { b: r.int(2, 8), e }
 }
 
-/** Stationen von Schritt 2 mit Einstieg: Beispielreihe mit anderen Zahlen als in der Aufgabe (verrät nichts) */
+/** Eine Station von Schritt 2. Neues Vorgehen (rückwärts) zeigt sie an ihrer eigenen Reihe vor, nie an einer fremden */
 export function regelStation(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen: number, niveau: NiveauL1): Regel {
   const reg: Regel = regelStationRoh(nr, kind, samen, niveau)
-  if (niveau === 'leicht' || nr === 8) return reg
-  const r = zufall(hash(`${kind}|einstieg-${nr}-${niveau}|${samen}`))
-  /* Zuwächse der Aufgabe: Das Beispiel nimmt einen anderen */
-  const belegt = new Set<number>()
-  if (reg.bild.art === 'plaettchen') belegt.add(reg.bild.k)
-  if (reg.bild.art === 'zahlen') for (const re of reg.bild.reihen) for (let i = 0; i + 1 < re.zahlen.length; i++) { const a = re.zahlen[i]; const b = re.zahlen[i + 1]; if (a !== null && b !== null) belegt.add(b - a) }
-  const e = r.wahl([3, 4, 5, 6, 7].filter((x) => !belegt.has(x)))
-  const b = r.int(2, 9)
-  const reihe = [0, 1, 2, 3].map((i) => b + e * i)
-  const E = 'Plättchen'
-  const liste = (z: number[]) => z.join(', ')
-  const dazu = `${reihe[1]} − ${reihe[0]} = ${e}`
-  const satz1 = `Hier siehst du eine andere Reihe als Zahlen: ${liste(reihe)}. Jede Zahl sagt, wie viele ${E} eine Figur hat.`
-  let einstieg: RegelEinstieg
-  if (nr === 4) {
-    const eY = r.wahl([3, 4, 5, 6, 7].filter((x) => x !== e && !belegt.has(x)))
-    const eX = e
-    const bX = r.int(2, 5)
-    let bY = bX + r.int(3, 7)
-    const rX = [0, 1, 2, 3].map((i) => bX + eX * i)
-    /* Die Reihen sollen nicht bei derselben Zahl enden */
-    if (bY + 3 * eY === rX[3]) bY += 1
-    const rY = [0, 1, 2, 3].map((i) => bY + eY * i)
-    einstieg = { art: 'vergleich', reihe: rX, e: eX, reihe2: rY, e2: eY, saetze: [
-      `Hier siehst du zwei andere Reihen. Reihe X: ${liste(rX)}. Reihe Y: ${liste(rY)}.`,
-      `Bei Reihe X kommen ${eX} dazu, bei Reihe Y kommen ${eY} dazu.`,
-      `Die Reihe mit dem grösseren Zuwachs wächst schneller, auch wenn sie tiefer beginnt. Hier ist es Reihe ${eX > eY ? 'X' : 'Y'}.`,
-    ] }
-  } else if (nr === 5) {
-    einstieg = { art: 'rueckwaerts', reihe, e, saetze: [
-      `In dieser Reihe fehlt die erste Zahl: ?, ${reihe[1]}, ${reihe[2]}, ${reihe[3]}.`,
-      `Von Zahl zu Zahl kommen ${e} dazu: ${reihe[2]} − ${reihe[1]} = ${e}.`,
-      `Rückwärts nimmst du den Zuwachs weg: ${reihe[1]} − ${e} = ${reihe[0]}.`,
-    ] }
-  } else if (nr === 7) {
-    einstieg = { art: 'weiter', reihe, e, saetze: [
-      `Hier siehst du den Anfang einer anderen Reihe: ${liste(reihe.slice(0, 3))}.`,
-      `Von Zahl zu Zahl kommen ${e} dazu: ${dazu}.`,
-      `Die nächste Zahl ist ${reihe[2]} + ${e} = ${reihe[3]}.`,
-    ] }
-  } else if (nr === 6) {
-    einstieg = { art: 'regel', reihe, e, saetze: [
-      satz1,
-      `Die erste Zahl ist ${reihe[0]}. Das ist der Anfang, nicht der Zuwachs.`,
-      `Der Zuwachs ist der Abstand von Zahl zu Zahl: ${dazu}.`,
-    ] }
-  } else {
-    einstieg = { art: 'regel', reihe, e, saetze: [
-      satz1,
-      `Von Zahl zu Zahl wird der Abstand gerechnet: ${dazu}.`,
-      nr === 3 ? `In Worten: Die Reihe beginnt bei ${reihe[0]}. Es kommen immer ${e} dazu.` : `Das ist die Regel: Es kommen immer ${e} dazu.`,
-    ] }
-  }
-  return { ...reg, einstieg }
+  if (nr !== 5 || reg.bild.art !== 'zahlen') return reg
+  const z = reg.bild.reihen[0].zahlen
+  /* Zwei Zahlen nebeneinander, die beide schon dastehen */
+  const i = z.findIndex((x, k) => x !== null && k + 1 < z.length && z[k + 1] !== null)
+  const [a, b] = [z[i]!, z[i + 1]!]
+  return { ...reg, einstieg: { saetze: [`Vorwärts zählst du den Zuwachs dazu: ${a} + ${b - a} = ${b}.`, `Rückwärts nimmst du ihn wieder weg: ${b} − ${b - a} = ${a}.`], tafel: [{ ab: 0, t: `Vorwärts: ${a} + ${b - a} = ${b}` }, { ab: 1, t: `Rückwärts: ${b} − ${b - a} = ${a}` }] } }
 }
 
 /** Eine der Stationen von Schritt 2 (ohne Einstieg) */
@@ -1509,7 +1476,7 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
       lob: 'Merke dir: Nicht die grösseren Zahlen entscheiden, sondern der Zuwachs. Wer mehr dazubekommt, wächst schneller.',
     }
   }
-  const d = reiteDaten(r, niveau)
+  const d = reiteDaten(nr === 1 || nr === 3 ? reihenZufall(kind, 'c', niveau, samen) : r, niveau)
   const E = d.einheit
   const A1 = d.A(1)
   const A2 = d.A(2)
@@ -1565,7 +1532,7 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
         hinweise: ['Wie viele kommen von Figur 1 zu Figur 2 dazu? Und von Figur 2 zu Figur 3?', 'Wenn es jedes Mal gleich viele sind, ist das die Regel.'],
       })
     }
-    return { bild: d.bild(plaett ? 3 : m + 1, false), bildText: plaett ? 'Figur 1 bis Figur 3 aus Plättchen' : `Figur 1 bis Figur ${m + 1} aus Hölzchen`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe, wie die Reihe wächst.', aufgaben, lob: `${lobBasis}${plaett ? ' Das Startstück bleibt gleich.' : ''}` }
+    return { bild: d.bild(plaett ? 3 : m + 1, false), bildText: plaett ? 'Figur 1 bis Figur 3 aus Plättchen' : `Figur 1 bis Figur ${m + 1} aus Hölzchen`, rede: `Jetzt beschreibst du selbst, wie die Reihe aus ${E} wächst.`, auftrag: 'Beschreibe, wie die Reihe wächst.', aufgaben, lob: `${lobBasis}${plaett ? ' Das Startstück bleibt gleich.' : ''}` }
   }
   if (nr === 2) {
     const verlauf = [1, 2, 3, 4, 5, 6].map(d.A)
@@ -1714,7 +1681,7 @@ function regelStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8, kind: string, samen:
     }
   }
   const bis = r.int(3, 4)
-  return { bild: d.bild(bis, true), bildText: `Figur 1 bis Figur ${bis} aus ${E}`, rede: `Hier siehst du eine Reihe aus ${E}.`, auftrag: 'Beschreibe die Regel mit Worten.', aufgaben, lob: `${lobBasis} ${plaett ? 'Das Startstück bleibt gleich.' : ''}`.trim() }
+  return { bild: d.bild(bis, true), bildText: `Figur 1 bis Figur ${bis} aus ${E}`, rede: `Die Regel kannst du auch in einem Satz sagen. Das übst du jetzt.`, auftrag: 'Beschreibe die Regel mit Worten.', aufgaben, lob: `${lobBasis} ${plaett ? 'Das Startstück bleibt gleich.' : ''}`.trim() }
 }
 
 /** Schritt 2, Teil 2: Stationen c5 bis c8 (Rückwärts rechnen, Wer hat recht?, Mit der Regel weiterrechnen, Das hast du gelernt) */
@@ -1995,7 +1962,7 @@ function regelTeil2(nr: 5 | 6 | 7 | 8, r: ReturnType<typeof zufall>, niveau: Niv
   return {
     bild: d.bild(bisN, true),
     bildText: `Figur 1 bis Figur ${bisN} aus ${E}`,
-    rede: `Hier siehst du noch einmal eine Reihe aus ${E}.`,
+    rede: `Hier siehst du eine letzte Reihe aus ${E}.`,
     auftrag: 'Zeige, was du über Regeln gelernt hast.',
     aufgaben,
     lob: 'Gut gemacht. Du kannst die Regel einer Reihe finden, prüfen und anwenden.',
@@ -2015,60 +1982,9 @@ function termDaten(r: ReturnType<typeof zufall>, niveau: NiveauL1): ReiheDaten &
 }
 const termText = (z: number, s0: number) => `${z}n+${s0}`
 
-/** Einstieg mit Beispielreihe für Schritt 3 und 4 (mittel, schwer): andere Zahlen als in der Aufgabe, Term mit Startstück sB und Zuwachs e */
-function termEinstieg(reg: Regel, ort: string, nr: number, kind: string, samen: number, niveau: NiveauL1): Regel {
-  if (niveau === 'leicht') return reg
-  const r = zufall(hash(`${kind}|einstieg-${ort}${nr}-${niveau}|${samen}`))
-  const belegtE = new Set<number>()
-  const belegtS = new Set<number>()
-  if (reg.bild.art === 'plaettchen') { belegtE.add(reg.bild.k); belegtS.add(reg.bild.s) }
-  if (reg.bild.art === 'zahlen') for (const re of reg.bild.reihen) for (let i = 0; i + 1 < re.zahlen.length; i++) { const a = re.zahlen[i]; const b = re.zahlen[i + 1]; if (a !== null && b !== null) belegtE.add(b - a) }
-  const e = r.wahl([3, 4, 5, 6, 7].filter((x) => !belegtE.has(x)))
-  const sB = r.wahl([1, 2, 3, 4].filter((x) => !belegtS.has(x)))
-  const A = (n: number) => sB + e * n
-  const reihe = [1, 2, 3, 4].map(A)
-  const T = `${e}n+${sB}`
-  const S0 = 'Hier siehst du eine andere Reihe aus Plättchen.'
-  const id = `${ort}${nr}`
-  const f4 = [1, 2, 3, 4]
-  const ein = (saetze: string[], teile: DemoTeil[], schritte: DemoSchritt[], figuren = f4) => ({ saetze, demo: { s: sB, k: e, figuren, teile, schritte } })
-  const fall: Record<string, ReturnType<typeof ein>> = {
-    d1: ein([S0, `Figur 3 hat ein Startstück mit ${sB} Plättchen.`, `Dazu kommen 3 Gruppen mit je ${e} Plättchen.`, `Die Rechnung für Figur 3: ${sB} + 3 ⋅ ${e} = ${A(3)}.`],
-      [{ z: 0, t: `${sB}` }, { z: 0, t: ` + 3 ⋅ ${e}` }, { z: 0, t: ` = ${A(3)}` }],
-      [{ teile: 0 }, { teile: 1, fig: 3, leuchte: 'start' }, { teile: 2, fig: 3, leuchte: 'gruppen' }, { teile: 3, fig: 3, leuchte: 'alle' }]),
-    d2: ein([S0, `Figur 2 rechnest du so: ${sB} + 2 ⋅ ${e} = ${A(2)}.`, 'Bei Figur 4 ändert sich nur die Figurnummer.', `Figur 4: ${sB} + 4 ⋅ ${e} = ${A(4)}.`],
-      [{ z: 0, t: `${sB} + 2 ⋅ ${e} = ${A(2)}` }, { z: 1, t: `${sB} + 4 ⋅ ${e}` }, { z: 1, t: ` = ${A(4)}` }],
-      [{ teile: 0 }, { teile: 1, fig: 2, leuchte: 'alle' }, { teile: 2, fig: 4, leuchte: 'gruppen' }, { teile: 3, fig: 4, leuchte: 'alle' }]),
-    d3: ein([S0, 'Für Figur 2, 3 und 4 sehen die Rechnungen ähnlich aus.', 'Für die Figurnummer schreibt man den Buchstaben n. Dann gilt die Rechnung für jede Figur.', `Der Term heisst ${T}. Das n steht für die Figurnummer.`],
-      [{ z: 0, t: `${sB} + 2 ⋅ ${e}` }, { z: 1, t: `${sB} + 3 ⋅ ${e}` }, { z: 2, t: `${sB} + 4 ⋅ ${e}` }, { z: 3, t: `${sB} + ${e}n` }, { z: 4, t: `Term: ${T}` }],
-      [{ teile: 0 }, { teile: 3 }, { teile: 4 }, { teile: 5 }]),
-    d4: ein([S0, `Zu dieser Reihe gehört der Term ${T}.`, `Für n = 2 rechnest du ${e} ⋅ 2 + ${sB} = ${A(2)}.`, `Figur 2 hat ${A(2)} Plättchen. Der Term passt.`],
-      [{ z: 0, t: T }, { z: 1, t: `${e} ⋅ 2 + ${sB} = ${A(2)}` }, { z: 2, t: `Im Bild: ${A(2)} ✓` }],
-      [{ teile: 0 }, { teile: 1 }, { teile: 2 }, { teile: 3, fig: 2, leuchte: 'alle' }]),
-    d5: ein([S0, `Ein Kind schreibt den Term ${e}n für diese Reihe.`, `Für n = 1 gibt er ${e}. Figur 1 hat aber ${A(1)} Plättchen.`, `Der Term stimmt nicht: ${e} ist nicht ${A(1)}.`],
-      [{ z: 0, t: `${e}n` }, { z: 1, t: `${e} ⋅ 1 = ${e}` }, { z: 2, t: `Im Bild: ${A(1)}` }, { z: 2, t: ' ✗', stil: 'falsch' }],
-      [{ teile: 0 }, { teile: 1 }, { teile: 3, fig: 1, leuchte: 'alle' }, { teile: 4, fig: 1, leuchte: 'alle' }]),
-    d6: ein([S0, `Figur 4 hat 4 Gruppen mit je ${e} Plättchen. Bei Figur n sind es ${e}n Plättchen.`, `Das Startstück hat ${sB} Plättchen. Es bleibt in jeder Figur gleich.`, `Der Term heisst ${T}.`],
-      [{ z: 0, t: `${e}n` }, { z: 0, t: `+${sB}` }],
-      [{ teile: 0 }, { teile: 1, fig: 4, leuchte: 'gruppen' }, { teile: 2, fig: 4, leuchte: 'start' }, { teile: 2, fig: 4, leuchte: 'alle' }]),
-    e3: ein([S0, `Zu dieser Reihe gehört der Term ${T}.`, 'Figur 20 passt nicht aufs Bild. Du musst sie nicht zeichnen.', `Für n = 20 rechnest du ${e} ⋅ 20 + ${sB} = ${A(20)}.`],
-      [{ z: 0, t: T }, { z: 1, t: `${e} ⋅ 20 + ${sB} = ${A(20)}` }],
-      [{ teile: 0 }, { teile: 1 }, { teile: 1, fig: 20 }, { teile: 2, fig: 20 }]),
-    e4: ein([`Eine Figur dieser Reihe hat ${A(7)} Plättchen. Welche Figur ist es?`, `Zuerst ziehst du das Startstück ab: ${A(7)} − ${sB} = ${e * 7}.`, `Die übrigen Plättchen liegen in Gruppen mit je ${e}: ${e * 7} ÷ ${e} = 7.`, 'Es sind 7 Gruppen. Das ist Figur 7.'],
-      [{ z: 0, t: `${A(7)} − ${sB} = ${e * 7}` }, { z: 1, t: `${e * 7} ÷ ${e} = 7` }, { z: 2, t: 'Figur 7' }],
-      [{ teile: 0, fig: 7, name: false }, { teile: 1, fig: 7, leuchte: 'start', name: false }, { teile: 2, fig: 7, leuchte: 'gruppen', name: false }, { teile: 3, fig: 7, leuchte: 'alle' }], [7]),
-    e5: ein([S0, `Ein Kind rechnet für Figur 3: ${e} + 3 + ${sB}. Das ⋅ fehlt.`, `Figur 3 hat 3 Gruppen mit je ${e} Plättchen: ${e} ⋅ 3.`, `Richtig ist ${e} ⋅ 3 + ${sB} = ${A(3)}.`],
-      [{ z: 0, t: `${e} + 3 + ${sB}`, stil: 'falsch' }, { z: 1, t: `${e} ⋅ 3 + ${sB} = ${A(3)}` }],
-      [{ teile: 0 }, { teile: 1, fig: 3, leuchte: 'alle' }, { teile: 1, fig: 3, leuchte: 'gruppen' }, { teile: 2, fig: 3, leuchte: 'alle' }]),
-  }
-  const t = fall[id]
-  if (!t) return reg
-  return { ...reg, einstieg: { art: 'regel', reihe, e, saetze: t.saetze, demo: t.demo } }
-}
-
-/** Eine der sechs Stationen von Schritt 3 (mit Einstieg) */
+/** Eine der sechs Stationen von Schritt 3 */
 export function termStation(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, niveau: NiveauL1): Regel {
-  return termEinstieg(termStationRoh(nr, kind, samen, niveau), 'd', nr, kind, samen, niveau)
+  return termStationRoh(nr, kind, samen, niveau)
 }
 
 /** Eine der sechs Stationen von Schritt 3 (ohne Einstieg) */
@@ -2097,7 +2013,7 @@ function antippenSprung(s0: number, z: number, q: number, t: number): RegelAufga
 
 function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|term-${nr}-${niveau}|${samen}`))
-  const d = termDaten(r, niveau)
+  const d = termDaten(nr <= 3 ? reihenZufall(kind, 'd', niveau, samen) : r, niveau)
   const { z, s0 } = d
   const E = d.einheit
   const A = d.A
@@ -2176,7 +2092,7 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
     return {
       bild: d.bild(leicht ? 4 : 3, true),
       bildText: `Figur 1 bis Figur ${leicht ? 4 : 3} aus ${E}`,
-      rede: `Hier siehst du eine Reihe aus ${E}. Jede Figur hat ein Startstück und den Zuwachs.`,
+      rede: `Jetzt schreibst du die Rechnungen selbst auf. Jede Figur hat ein Startstück und für jede Figurnummer einmal den Zuwachs.`,
       auftrag: 'Schreibe eine Figur als Rechnung.',
       aufgaben,
       lob: 'Merke dir: Startstück + Zuwachs ⋅ Figurnummer.',
@@ -2253,7 +2169,7 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
     return {
       bild: d.bild(3, true),
       bildText: `Figur 1 bis Figur 3 aus ${E}`,
-      rede: `Hier siehst du die ersten Figuren. Die Rechnung für eine Figur kennst du schon: Startstück + Zuwachs ⋅ Figurnummer.`,
+      rede: `Die Rechnung heisst immer gleich: Startstück + Zuwachs ⋅ Figurnummer. Nur die Figurnummer ändert sich.`,
       auftrag: 'Rechne für andere Figuren.',
       aufgaben,
       lob: 'Merke dir: In jeder Rechnung ändert sich nur die Figurnummer.',
@@ -2387,7 +2303,8 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
     return {
       bild: d.bild(3, true),
       bildText: `Figur 1 bis Figur 3 aus ${E}`,
-      rede: `Hier siehst du die Reihe mit dem Term ${T}. Du prüfst, ob ein Term zur Reihe passt.`,
+      rede: `Zu dieser Reihe gehört der Term ${T}. Ob das stimmt, kannst du prüfen.`,
+      einstieg: { saetze: [`Für Figur 2 setzt du 2 ein: ${z} ⋅ 2 + ${s0} = ${A(2)}.`, `Danach vergleichst du mit dem Bild. Figur 2 hat ${A(2)} ${E}, also passt der Term hier.`], tafel: [{ ab: -1, t: `Term: ${T}` }, { ab: 0, t: `Mit dem Term: ${z} ⋅ 2 + ${s0} = ${A(2)}` }, { ab: 1, t: `Im Bild: ${A(2)}` }] },
       auftrag: 'Setze Zahlen in den Term ein und vergleiche mit dem Bild.',
       aufgaben,
       lob: 'Merke dir: Ein Term stimmt, wenn er für jede Figur die richtige Zahl gibt. Ein Vergleich mit dem Bild zeigt es.',
@@ -2456,7 +2373,7 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
     return {
       bild: d.bild(3, true),
       bildText: `Figur 1 bis Figur 3 aus ${E}`,
-      rede: 'Vier Kinder haben einen Term für diese Reihe geschrieben. Nur einer stimmt.',
+      rede: 'Hier ist eine neue Reihe. Vier Kinder haben einen Term dafür geschrieben. Nur einer stimmt.',
       auftrag: 'Finde den richtigen Term und den Fehler.',
       aufgaben,
       lob: 'Merke dir: Setze eine Zahl ein. Stimmt das Ergebnis nicht mit der Reihe, ist der Term falsch.',
@@ -2534,15 +2451,15 @@ function termStationRoh(nr: 1 | 2 | 3 | 4 | 5 | 6, kind: string, samen: number, 
 }
 
 /* ===================== Schritt 4: Zahlen einsetzen (Stationen e1 bis e5, nur mittel und schwer) ===================== */
-/** Eine der fünf Stationen von Schritt 4 (mit Einstieg ab e3; e1 und e2 haben ihre Vorführung) */
+/** Eine der fünf Stationen von Schritt 4 */
 export function einsetzenStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: NiveauL1): Regel {
-  return termEinstieg(einsetzenStationRoh(nr, kind, samen, niveau), 'e', nr, kind, samen, niveau)
+  return einsetzenStationRoh(nr, kind, samen, niveau)
 }
 
 /** Eine der fünf Stationen von Schritt 4 (ohne Einstieg). Der Term steht immer da; das Kind setzt Zahlen für n ein. */
 function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number, niveau: NiveauL1): Regel {
   const r = zufall(hash(`${kind}|einsetzen-${nr}-${niveau}|${samen}`))
-  const d = termDaten(r, niveau)
+  const d = termDaten(nr <= 2 ? reihenZufall(kind, 'e', niveau, samen) : r, niveau)
   const { z, s0 } = d
   const E = d.einheit
   const A = d.A
@@ -2593,10 +2510,10 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Aus ${termText(eB, sB)} wird für Figur 2 die Rechnung ${eB} ⋅ 2 + ${sB}. Das Ergebnis ist ${eB * 2 + sB}.`
     return {
-      vorfuehrung: { fig: 2, z, s0, term: T, saetze: [`Hier siehst du die ersten drei Figuren einer Reihe aus ${E}.`, `Zur Reihe gehört der Term ${T}. Er sagt, wie viele ${E} eine Figur hat.`, 'Für Figur 2 setzt du für n die Zahl 2 ein.', `Das Ergebnis: Figur 2 hat ${A(2)} ${E}.`] },
+      einstieg: { saetze: [], tafel: [{ ab: -1, t: `Term: ${T}` }] },
       bild: bildKlein,
       bildText,
-      rede: `Hier siehst du eine Reihe aus ${E}. Der Term ${T} gehört dazu. Du setzt für n eine Figurnummer ein.`,
+      rede: `Jetzt setzt du selbst ein. Der Term ${T} gehört zu dieser Reihe, und für n schreibst du die Figurnummer.`,
       auftrag: 'Setze Zahlen für n ein.',
       aufgaben,
       lob: 'Merke dir: Für n setzt du die Figurnummer ein. Dann rechnest du ⋅ vor +.',
@@ -2664,10 +2581,10 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
     fuehre(aufgaben, niveau)
     if (niveau === 'mittel') aufgaben[0].beispiel = `Beispiel mit anderen Zahlen: Für ${termText(eB, sB)} und n = 1 ist das Ergebnis ${eB} ⋅ 1 + ${sB} = ${eB + sB}.`
     return {
-      vorfuehrung: { fig: 2, z, s0, term: T, saetze: [`Hier siehst du Figur 1 bis Figur 3 aus ${E}.`, `Zur Reihe gehört der Term ${T}.`, 'Für Figur 2 setzt du für n die Zahl 2 ein.', `Das Ergebnis passt zum Bild: Figur 2 hat ${A(2)} ${E}.`] },
+      einstieg: { saetze: [], tafel: [{ ab: -1, t: `Term: ${T}` }] },
       bild: bildKlein,
       bildText,
-      rede: `Hier siehst du Figur 1 bis Figur 3. Prüfe: Der Term ${T} gibt die gleichen Zahlen wie das Bild.`,
+      rede: `Der Term ${T} muss die gleichen Zahlen geben wie das Bild. Das prüfst du jetzt für jede Figur.`,
       auftrag: 'Setze ein und vergleiche mit dem Bild.',
       aufgaben,
       lob: 'Merke dir: Ein Term gibt für jede Figurnummer die richtige Zahl.',
@@ -2730,7 +2647,8 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
     return {
       bild: { art: 'zahlen', reihen: [{ name: '', zahlen: [1, 2, 3, 4].map(A) }] },
       bildText: 'Eine Zahlenreihe ohne Bild',
-      rede: `Hier siehst du die ersten Zahlen der Reihe. Der Term ${T} gehört dazu. Du brauchst keine Zeichnung.`,
+      rede: `Von dieser Reihe siehst du nur die ersten Zahlen. Mit dem Term ${T} findest du auch weit entfernte Figuren, ganz ohne Zeichnung.`,
+      einstieg: { saetze: [], tafel: [{ ab: -1, t: `Term: ${T}` }] },
       auftrag: 'Rechne weit entfernte Figuren mit dem Term.',
       aufgaben,
       lob: 'Merke dir: Mit dem Term findest du jede Figur in einer Rechnung.',
@@ -2790,7 +2708,8 @@ function einsetzenStationRoh(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: number,
     return {
       bild: { art: 'zahlen', reihen: [{ name: '', zahlen: [1, 2, 3, 4].map(A) }] },
       bildText: 'Eine Zahlenreihe ohne Bild',
-      rede: `Der Term ${T} gehört zu dieser Reihe. Jetzt ist die Zahl gegeben und du suchst die Figurnummer.`,
+      rede: `Bisher hast du die Figurnummer eingesetzt. Jetzt kennst du die Zahl und suchst die Figurnummer.`,
+      einstieg: { saetze: [`Probiere es zuerst mit Figur 2, sie hat ${A(2)} ${E}. Zieh das Startstück ab: ${A(2)} − ${s0} = ${2 * z}.`, `Dann teilst du durch den Zuwachs: ${2 * z} ÷ ${z} = 2. Das ist wirklich Figur 2.`], tafel: [{ ab: -1, t: `Term: ${T}` }, { ab: 0, t: `${A(2)} − ${s0} = ${2 * z}` }, { ab: 1, t: `${2 * z} ÷ ${z} = 2` }] },
       auftrag: 'Finde die Figur zur Zahl.',
       aufgaben,
       lob: 'Merke dir: Zuerst das Startstück abziehen, dann durch den Zuwachs teilen.',
@@ -2877,7 +2796,9 @@ export function mitErsatz(reg: Regel, neu: (samen: number) => Regel, samen: numb
       const alle = [n.aufgaben[von], ...n.aufgaben].filter((x): x is RegelAufgabe => !!x && !x.frei && wert(x) !== wert(orig))
       const a = alle.find((x) => form(x) === form(orig)) ?? (t >= 20 ? alle.find((x) => x.luecken.length === orig.luecken.length) : undefined) ?? (t >= 35 ? alle[0] : undefined)
       if (!a) continue
-      return { ...n, einstieg: undefined, vorfuehrung: undefined, aufgaben: [a], lob: 'Gut geübt.', ersatz: undefined }
+      /* Ohne Einstieg, aber was von Anfang an auf der Tafel steht (der Term), bleibt */
+      const immer = n.einstieg?.tafel.filter((x) => x.ab < 0) ?? []
+      return { ...n, einstieg: immer.length ? { saetze: [], tafel: immer } : undefined, aufgaben: [a], lob: 'Gut geübt.', ersatz: undefined }
     }
     return null
   }
@@ -2890,7 +2811,7 @@ export function einsetzenSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): 
   const titel = ['Von n zur Zahl', 'Einsetzen und prüfen', 'Weit entfernte Figuren', 'Rückwärts: Welche Figur?', 'Wer hat richtig eingesetzt?']
   return {
     id: 'schritt-4', lernziel: 'tv-2-4', titel: 'Zahlen einsetzen', zusammenfassung: ZUSAMMEN_4,
-    stationen: ([1, 2, 3, 4, 5] as const).map((n) => ({ id: `e${n}`, titel: titel[n - 1], lernziel: 'tv-2-4', regel: mitErsatz(einsetzenStation(n, kind, seeds[`e${n}`] ?? 1, niveau), (sm) => einsetzenStation(n, kind, sm, niveau), seeds[`e${n}`] ?? 1) })),
+    stationen: ([1, 2, 5, 3, 4] as const).map((n) => ({ id: `e${n}`, titel: titel[n - 1], lernziel: 'tv-2-4', regel: mitErsatz(einsetzenStation(n, kind, seeds[`e${n}`] ?? 1, niveau), (sm) => einsetzenStation(n, kind, sm, niveau), seeds[`e${n}`] ?? 1) })),
   }
 }
 
@@ -2917,6 +2838,6 @@ export function regelSchritt(kind: string, niveau: NiveauL1, seeds: Seeds): Schr
   return {
     id: 'schritt-2', lernziel: 'tv-1-2', titel: 'Die Regel beschreiben',
     zusammenfassung: ['Die Regel sagt, wie viel von Figur zu Figur dazukommt.', 'Das Startstück bleibt in jeder Figur gleich.'],
-    stationen: ([1, 2, 3, 4, 5, 6, 7, 8] as const).map((n) => ({ id: `c${n}`, titel: titel[n - 1], lernziel: 'tv-1-2', regel: mitErsatz(regelStation(n, kind, seeds[`c${n}`] ?? 1, niveau), (sm) => regelStation(n, kind, sm, niveau), seeds[`c${n}`] ?? 1) })),
+    stationen: ([1, 3, 2, 7, 5, 6, 4, 8] as const).map((n) => ({ id: `c${n}`, titel: titel[n - 1], lernziel: 'tv-1-2', regel: mitErsatz(regelStation(n, kind, seeds[`c${n}`] ?? 1, niveau), (sm) => regelStation(n, kind, sm, niveau), seeds[`c${n}`] ?? 1) })),
   }
 }

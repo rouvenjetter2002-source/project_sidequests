@@ -50,7 +50,7 @@ describe('Schritt 2: genug verschiedene Aufgaben je Station und Niveau', () => {
       for (let k = 0; k < 400; k++) {
         const seeds: Record<string, number> = {}
         for (const i of ids) seeds[i] = 1 + k * 37
-        set.add(JSON.stringify(lektion1Niveau(n, `kind${k}`, 1, undefined, undefined, seeds)[0].stationen.find((x) => x.id === id)))
+        set.add(JSON.stringify(lektion1Niveau(n, `kind${k}`, 1, undefined, undefined, seeds).flatMap((x) => x.stationen).find((x) => x.id === id)))
       }
       if (set.size < 12) zu.push(`${id} ${n}: ${set.size}`)
     }

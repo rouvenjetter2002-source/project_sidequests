@@ -1,0 +1,99 @@
+<script setup lang="ts">
+/* Theorie: Die Lehrperson erklärt Schritt für Schritt an einem einzigen Bild. Ein Satz pro «Weiter», dazwischen eine kleine Frage (1. Fehler = Tipp, 2. = Lösung).
+   «Zurück» zeigt den Satz davor nochmals. Hier wird nichts bewertet. */
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import type { Theorie } from '../../api/lernenTheorie'
+import { termGleich } from '../../api/termPruefen'
+import { standLesen, standMelden, type StandDaten } from '../../composables/stationStand'
+import TheorieBildAnsicht from './TheorieBildAnsicht.vue'
+
+const props = defineProps<{ daten: Theorie; start?: StandDaten }>()
+const emit = defineEmits<{ fertig: [alleRichtig: boolean, hinweise: number]; stand: [s: StandDaten] }>()
+const schritte = props.daten.schritte
+const nr = ref(standLesen(props.start, 'nr', 0))
+/** Beantwortete Fragen: was im Feld steht */
+const antworten = ref<Record<number, string>>(standLesen(props.start, 'antworten', {}))
+const eingabe = ref('')
+const versuch = ref(0)
+const tipp = ref('')
+const gezeigt = ref(false)
+const wackeln = ref(false)
+let uhr: number | undefined
+onBeforeUnmount(() => window.clearTimeout(uhr))
+const jetzt = computed(() => schritte[nr.value])
+const geloest = computed(() => !!jetzt.value.frage && antworten.value[nr.value] !== undefined)
+const offen = computed(() => !!jetzt.value.frage && !geloest.value)
+const letzter = computed(() => nr.value === schritte.length - 1)
+const bildVon = (i: number, l: boolean) => (l && schritte[i].geloest?.bild) || schritte[i].bild
+const bild = computed(() => bildVon(nr.value, geloest.value))
+const vorher = computed(() => (nr.value > 0 ? bildVon(nr.value - 1, true) : null))
+const tafel = computed(() => (geloest.value && jetzt.value.geloest?.tafel) || jetzt.value.tafel || [])
+const tafelPlatz = Math.max(...schritte.flatMap((s) => [s.tafel?.length ?? 0, s.geloest?.tafel?.length ?? 0]))
+const feld = ref<HTMLInputElement | null>(null)
+
+function gehe(i: number) { nr.value = i; eingabe.value = ''; versuch.value = 0; tipp.value = ''; gezeigt.value = false; if (offen.value) nextTick(() => feld.value?.focus({ preventScroll: true })) }
+function weiter() {
+  if (offen.value) return
+  if (letzter.value) { emit('fertig', true, 0); return }
+  gehe(nr.value + 1)
+}
+function eingeben(e: Event) {
+  const el = e.target as HTMLInputElement
+  el.value = jetzt.value.frage?.art === 'term' ? el.value.replace(/[^0-9nN+\-−()²^\s]/g, '').slice(0, 12) : el.value.replace(/[^0-9]/g, '').slice(0, 4)
+  eingabe.value = el.value
+  tipp.value = ''
+}
+function pruefen() {
+  const f = jetzt.value.frage
+  if (!f || !offen.value || !eingabe.value.trim()) return
+  const ok = f.art === 'term' ? termGleich(eingabe.value, f.richtig) : Number(eingabe.value) === Number(f.richtig)
+  if (ok) { antworten.value[nr.value] = f.richtig; tipp.value = ''; return }
+  versuch.value += 1
+  wackeln.value = true
+  window.clearTimeout(uhr)
+  uhr = window.setTimeout(() => { wackeln.value = false }, 500)
+  if (versuch.value >= 2) { gezeigt.value = true; tipp.value = ''; antworten.value[nr.value] = f.richtig } else tipp.value = f.tipp
+}
+standMelden(() => ({ nr: nr.value, antworten: antworten.value }), (s) => emit('stand', s))
+/** Für die Lehrperson: trägt die Lösung ein (Prüfen drückt sie selbst) */
+function richtigEinsetzen() { if (offen.value) eingabe.value = jetzt.value.frage!.richtig }
+defineExpose({ richtigEinsetzen })
+</script>
+
+<template>
+  <div class="st ts">
+    <div class="st-rede ts__rede" aria-live="polite"><p :key="nr">{{ jetzt.text }}</p></div>
+    <section class="st-bild ts__bild" :class="{ 'ts__bild--zettel': bild.art === 'erk' && bild.bild.art === 'zettel' }" :aria-label="daten.bildText">
+      <TheorieBildAnsicht :bild="bild" :vorher="vorher" />
+      <ul v-if="tafelPlatz" class="ts__tafel" :style="{ '--zeilen': tafelPlatz }"><li v-for="t in tafel" :key="t">{{ t }}</li></ul>
+    </section>
+    <section v-if="jetzt.frage" :key="`f${nr}`" class="st-aufgabe" :class="offen ? 'st-aufgabe--aktiv' : gezeigt ? 'st-aufgabe--fertig st-aufgabe--loesung' : 'st-aufgabe--fertig'">
+      <p v-if="offen" class="st-auftrag st-auftrag--karte">Jetzt du</p>
+      <p class="st-satz">{{ jetzt.frage.vor }}<input v-if="offen" ref="feld" class="st-eingabe" :class="{ 'st-eingabe--breit': jetzt.frage.art === 'term', 'st-eingabe--falsch': wackeln }" type="text" :inputmode="jetzt.frage.art === 'term' ? 'text' : 'numeric'" autocomplete="off" autocapitalize="off" aria-label="Deine Antwort" :value="eingabe" @input="eingeben" @keydown.enter.prevent="pruefen"><b v-else class="st-fest">{{ jetzt.frage.richtig }}</b>{{ jetzt.frage.nach }}</p>
+      <div v-if="offen" class="st-knoepfe"><button type="button" class="st-knopf" :disabled="!eingabe.trim()" @click="pruefen">Prüfen</button></div>
+      <p v-if="offen && tipp" class="st-meldung st-meldung--tipp">{{ tipp }}</p>
+      <p v-if="geloest" class="st-meldung st-meldung--lob">{{ gezeigt ? 'So ist es richtig. Schau dir das Bild nochmals an.' : jetzt.frage.danach }}</p>
+    </section>
+    <p v-if="letzter && !offen" class="st-meldung ts__merke"><b>Merke dir:</b> {{ daten.merke }}</p>
+    <div class="st-knoepfe ts__fuss">
+      <button v-if="!offen" type="button" class="st-knopf" @click="weiter">{{ letzter ? 'Zur Aufgabe' : 'Weiter' }}</button>
+      <button v-if="nr > 0" type="button" class="st-knopf st-knopf--zweit" @click="gehe(nr - 1)">Zurück</button>
+      <span class="ts__nr" :aria-label="`Satz ${nr + 1} von ${schritte.length}`">{{ nr + 1 }} / {{ schritte.length }}</span>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* Zwei Zeilen Platz: Das Bild springt nicht, wenn ein Satz länger ist */
+.ts__rede { min-height: calc(var(--st-text) * 2.9); justify-content: flex-end; }
+.ts__rede p { color: var(--aufg-frage-text); }
+.ts__bild { display: grid; align-content: center; gap: 18px; min-height: calc(var(--st-bild-hoehe) + 50px); }
+.ts__tafel { box-sizing: border-box; min-height: calc(var(--zeilen) * 34px); margin: 0 auto; padding: 0; list-style: none; text-align: center; }
+.ts__tafel li { min-height: 34px; font-size: 21px; font-weight: 700; line-height: 34px; color: var(--aufg-frage-text); animation: ts-schreiben 0.5s ease-out; }
+.ts__merke { border-color: var(--aufg-gold-1); font-size: var(--st-text); }
+.ts__fuss { align-items: center; }
+.ts__nr { margin-left: auto; white-space: nowrap; font-size: 17px; font-weight: 700; color: var(--aufg-text-klein); }
+@keyframes ts-schreiben { from { opacity: 0; transform: translateX(-10px); } }
+@media (max-width: 760px) { .ts__bild--zettel { min-height: 268px; } .ts__rede { min-height: calc(var(--st-text-handy) * 4.35); } .ts__tafel li { min-height: 28px; font-size: 17px; line-height: 28px; } .ts__tafel { min-height: calc(var(--zeilen) * 28px); } }
+@media (prefers-reduced-motion: reduce) { .ts__tafel li { animation: none; } }
+</style>
