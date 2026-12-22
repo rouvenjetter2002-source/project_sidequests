@@ -1,6 +1,6 @@
-# Erklärungen zu Grundoperationen, Level 3 (zur Freigabe: Inhalt und Aussehen)
+# Erklärungen zu Grundoperationen, Level 3 (gebaut)
 
-Rahmen und Ablauf sind wie bei Level 1 und 2: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen. Animiert wird erst nach der Freigabe.
+Rahmen und Ablauf sind wie bei Level 1 und 2: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
 
 # Lernziel A: Mehrstellig malrechnen
 
@@ -9,7 +9,7 @@ Rahmen und Ablauf sind wie bei Level 1 und 2: Zahlen der gelösten Aufgabe, in j
 
 | Karte | Auftrag | Antwort | Tipp nach dem ersten Fehler |
 |---|---|---|---|
-| 1 | «Schneide 17 so, dass ein Stück ganz einfach wird.» (nach 10, nach 9 oder nach 12) | nach 10 | «Mit welcher Zahl rechnest du am leichtesten mal 8?» |
+| 1 | «Schneide 17 so, dass ein Stück ganz einfach wird.» (nach 9, nach 10 oder nach 11) | nach 10 | «Mit welcher Zahl rechnest du am leichtesten mal 8?» |
 | 2 | «Du hast nach 10 geschnitten. Wie gross ist das blaue Stück?» | 80 | «Rechne 10 · 8.» |
 | 3 | «Jetzt das orange Stück: 7 breit und 8 hoch.» | 56 | «Rechne 7 · 8.» |
 | 4 | «Schiebe die Stücke zusammen. Wie gross ist das ganze Feld?» | 136 | «Rechne 80 + 56.» |
@@ -125,7 +125,7 @@ Karte 3 fällt weg, wenn die zweite Zahl schon einstellig ist, und kommt zweimal
 | 2 | «Rechne die andere Zahl auch mal 4. Was gibt 650 · 4?» | 2'600 | «Verdopple 650 und dann noch einmal.» |
 | 3 | «Jetzt ist es einfach: Wie viel ist 2'600 : 100?» | 26 | «Wie viele Hunderter stecken in 2'600?» |
 
-# Was sich später bewegt (erst nach der Freigabe)
+# Was sich bewegt
 
 | Aufgabentyp | Bewegung |
 |---|---|

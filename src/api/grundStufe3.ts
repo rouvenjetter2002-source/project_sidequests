@@ -144,7 +144,7 @@ function pruefeTafel(s: Art<'tafel'>, ein: string[]): SpielPruefung {
 export const etappenPaare = (ein: string[]) => Array.from({ length: Math.floor((ein.length - 1) / 2) }, (_, i) => [ein[1 + 2 * i], ein[2 + 2 * i]])
 const kleinsterTeiler = (a: number, b: number) => [2, 3, 5, 7].find((p) => a % p === 0 && b % p === 0)!
 /** Der Musterweg: Schritt für Schritt durch den kleinsten Teiler, oder einmal malrechnen */
-function etappenWeg(s: Art<'etappen'>): [number, number][] {
+export function etappenWeg(s: Art<'etappen'>): [number, number][] {
   if (s.ziel === 'luecke') return [[s.neu![0], s.neu![1]]]
   if (s.ziel === 'rund') { const f = [10, 100, 1000].find((r) => r > s.b && r % s.b === 0)! / s.b; return [[s.a * f, s.b * f]] }
   const weg: [number, number][] = []
