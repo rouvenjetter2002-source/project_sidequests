@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {chatAktiv,chatKontrolle,fragen} from '../composables/chat'
 /* Eine Lektion (Modus «Lernen») in einem Niveau. Alles passiert in diesem einen Fenster:
    Übersicht mit den Schritten (Lernziele 1 bis 3, dann «Kannst du alles?») und den zusätzlichen Übungen.
    Einen Check-In gibt es nicht mehr. Der Stand wird gespeichert. */
@@ -26,6 +27,7 @@ const geladen = ref(false)
 /** Alle Lernziele dieses Niveaus (je eine Grundlagen-Kachel) */
 const ziele = ref<string[]>([])
 const ansicht = ref<Ansicht>('uebersicht')
+chatKontrolle(ansicht)
 
 /* Für die Lehrperson unter «Aktivität»: woran gerade gearbeitet wird */
 const ANSICHT_TEXT: Record<Ansicht, string> = { uebersicht: '', grundlage: 'Grundlagen', kontrolle: 'Lernkontrolle', kfragen: 'Lernkontrolle', kfeedback: 'Lernkontrolle', uebung: 'Üben' }
@@ -675,6 +677,7 @@ async function kontrolleFertig() {
       </div>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="uGenug">Genug geübt</button>
+        <button v-if="chatAktiv" type="button" class="lek__zweit" @click="fragen('Lernen · '+lektion.name+'\nVertiefen · '+lernzielName(offeneGrundlage),'.lek__seite')">Lehrperson fragen</button>
         <span class="lek__unten-mitte">
           <button v-if="uPhase === 'frage' || uPhase === 'tipp'" type="button" class="lek__zweit" :disabled="uHinweise >= uFrage.uebung.hinweise.length" @click="uHinweis">Hinweis</button>
         </span>
@@ -699,7 +702,7 @@ async function kontrolleFertig() {
     <!-- Eine Grundlage / die Lernkontrolle (Platzhalter) -->
     <GrundlageAblauf
       v-else-if="ansicht === 'grundlage' && grundlageSchritte.length > 0"
-      :schritte="grundlageSchritte"
+      :lektion="lektion.name" :schritte="grundlageSchritte"
       :stand="grundlageStand"
       :titel="lernzielName(offeneGrundlage)"
       @stand="grundlageStandSetzen"

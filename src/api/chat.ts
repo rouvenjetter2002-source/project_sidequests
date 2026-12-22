@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 
 export interface Kontakt {
-  klasse:string; kurs:string; kind:string; name:string; zeit:string|null
+  figur?:string; klasse:string; kurs:string; kind:string; name:string; zeit:string|null
   vorschau:string|null; neu:boolean; erledigt:boolean|null
 }
 export interface Nachricht {
@@ -29,9 +29,13 @@ export async function chatUpload(c:Kontakt,f:File) {
   if(error) throw new Error('Hochladen fehlgeschlagen.')
   return pfad
 }
-export async function chatDownload(pfad:string) {
+export async function chatDatei(pfad:string) {
   const {data,error}=await supabase().storage.from('chat-privat').download(pfad)
   if(error) throw error
+  return data
+}
+export async function chatDownload(pfad:string){
+  const data=await chatDatei(pfad)
   const a=document.createElement('a')
   a.href=URL.createObjectURL(data)
   a.download='Anhang.'+pfad.split('.').pop()
