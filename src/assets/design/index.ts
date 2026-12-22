@@ -161,6 +161,8 @@ export const figurAnimation = (id: string | null | undefined): FigurAnimation | 
 
 export const rahmenBilder = sammle(import.meta.glob<string>('./rahmen/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const hintergrundBilder = sammle(import.meta.glob<string>('./hintergruende/*.{webp,png,jpg,jpeg}', { eager: true, query: '?url', import: 'default' }))
+/** Bilder der Sound-Pakete im Shop */
+export const soundBilder = sammle(import.meta.glob<string>('./sounds/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const rangBilder = sammle(import.meta.glob<string>('./raenge/*.webp', { eager: true, query: '?url', import: 'default' }))
 export const symbolBilder = sammle(import.meta.glob<string>('./symbole/*.webp', { eager: true, query: '?url', import: 'default' }))
 
