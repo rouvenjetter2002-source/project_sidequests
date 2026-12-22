@@ -2,7 +2,7 @@
    Jede Station ist eine Erklärung zum Mitmachen oder eine Aufgabe mit mehreren Teilen (Eingabe, Lückentext, Regler, Antippen, Karten).
    Alle Zahlen hängen vom Kind ab (kindId): Plättchen-Streifen mit s festen Plättchen und Gruppen mit je k Plättchen, Figurnummern, Namen.
    Die Sätze sind kurz, die Zahlen anspruchsvoll (Figur bis 10, Zahlen bis etwa 60). */
-import type { Laenge, Latte, Rahmen, Tuch } from './lernenL4'
+import type { EigenTerm, Gegen, Laenge, Latte, Paare, Rahmen, Tuch, ZweiLatten } from './lernenL4'
 import type { Aufgabe, AufgabeTeil } from './types'
 import { termGleich } from './termPruefen'
 import { hoelzchenErklaerung } from './vorlagen'
@@ -49,6 +49,10 @@ export interface Station {
   laenge?: Laenge
   tuch?: Tuch
   rahmen?: Rahmen
+  zweiLatten?: ZweiLatten
+  gegen?: Gegen
+  paare?: Paare
+  eigenTerm?: EigenTerm
   /** Satz über den Teilen */
   intro?: string
   lernziel: string
