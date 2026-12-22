@@ -196,7 +196,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 
 .gs-etappen { display: grid; grid-template-columns: auto var(--spiel-zahlfeld) auto var(--spiel-zahlfeld); place-items: center; gap: var(--abstand-3); font-size: var(--spiel-schrift); font-weight: var(--gewicht-fett); }
 .gs-fest { color: var(--aufg-gold-text); }
-.gs-mehr { padding: var(--abstand-2) var(--abstand-4); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-trenner); border-radius: var(--radius); }
+.gs-mehr { padding: var(--abstand-2) var(--abstand-4); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius); }
 
 .gs-richtig { border-color: var(--aufg-richtig); }
 .gs-fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }

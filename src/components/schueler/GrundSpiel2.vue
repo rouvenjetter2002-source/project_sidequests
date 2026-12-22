@@ -168,7 +168,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-sprung { display: grid; grid-template-columns: var(--spiel-zahlfeld) var(--spiel-hoehe) var(--spiel-zahlfeld) auto var(--spiel-zahlfeld); align-items: center; gap: var(--abstand-1); font-size: var(--spiel-schrift); font-weight: var(--gewicht-fett); }
 .gs-ab { text-align: right; padding-right: var(--abstand-1); }
 .gs-op { width: 100%; }
-.gs-mehr { padding: var(--abstand-2) var(--abstand-4); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-trenner); border-radius: var(--radius); }
+.gs-mehr { padding: var(--abstand-2) var(--abstand-4); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius); }
 
 .gs-gleichung { display: grid; grid-template-columns: auto var(--spiel-zahlfeld) auto var(--spiel-zahlfeld); place-items: center; gap: var(--abstand-3); font-size: var(--spiel-schrift); font-weight: var(--gewicht-fett); }
 .gs-fest { color: var(--aufg-gold-text); }
@@ -181,7 +181,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-reihe { box-sizing: border-box; display: flex; align-items: center; gap: var(--abstand-2); width: 100%; min-height: var(--spiel-hoehe); padding: var(--abstand-1) var(--abstand-3); font: inherit; font-size: var(--text-gross); color: inherit; text-align: left; background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius); }
 .gs-reihe b { flex: 1; white-space: nowrap; }
 .gs-reihe--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
-.gs-seite { padding: var(--abstand-2); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-trenner); border-radius: var(--radius-klein); }
+.gs-seite { padding: var(--abstand-2); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
 .gs-seite--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }
 .gs-zusatz { color: var(--aufg-gold-text); font-weight: var(--gewicht-fett); white-space: nowrap; }
 .gs-nummer { display: grid; place-items: center; width: 1.9em; height: 1.9em; border: var(--linie-mittel) dashed var(--aufg-trenner); border-radius: 50%; font-weight: var(--gewicht-fett); }

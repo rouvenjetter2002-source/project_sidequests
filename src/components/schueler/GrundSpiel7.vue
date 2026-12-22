@@ -123,7 +123,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-pfeil { width: 0; height: 0; border: 0.4em solid transparent; border-left-color: var(--aufg-gold-rand); border-right-width: 0; }
 .gs-wahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--abstand-2); width: var(--spiel-kartenliste); }
 .gs-wahl button, .gs-gruende button {
-  min-height: var(--spiel-zeile); padding: var(--abstand-2); background: var(--aufg-faerbe-leer); border: var(--linie-aktiv) solid var(--aufg-trenner); border-radius: var(--radius);
+  min-height: var(--spiel-zeile); padding: var(--abstand-2); background: var(--aufg-faerbe-leer); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius);
 }
 .gs-wahl button { font-weight: var(--gewicht-fett); }
 .gs-gruende { display: grid; gap: var(--abstand-2); width: var(--spiel-tafel); }

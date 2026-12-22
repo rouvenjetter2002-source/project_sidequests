@@ -147,7 +147,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-heft--liste .gs-zeile { width: 100%; padding: 0 var(--abstand-3); }
 .gs-heft--liste small { width: 1.6em; font-size: var(--text-normal); font-weight: normal; text-align: left; color: var(--aufg-text-klein); }
 .gs-wahl { background: var(--aufg-zweit-flaeche); border: var(--linie-aktiv) solid var(--aufg-gold-rand); border-radius: var(--radius); }
-.gs-knopf { padding: var(--abstand-2) var(--abstand-4); font-size: var(--text-normal); font-weight: normal; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-trenner); border-radius: var(--radius); }
+.gs-knopf { padding: var(--abstand-2) var(--abstand-4); font-size: var(--text-normal); font-weight: normal; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius); }
 .gs-wahl--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 
 .gs-zahl { min-width: 1.6em; height: calc(var(--spiel-zeile) - var(--abstand-1)); padding: 0 0.15em; background: var(--aufg-zweit-flaeche); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }

@@ -357,7 +357,9 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__wahl--kurz { display: flex; flex-wrap: wrap; justify-content: center; }
 .ae__wahl--kurz .ae__antwort { width: auto; }
 .ae__knopf--weg { visibility: hidden; }
-.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; }
+/* Gleicher Knopf wie bei den Aufgaben: dunkel mit goldenem Rand */
+.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); box-shadow: none; }
+.ae__antwort:not(:disabled):hover { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 .ae__antwort--richtig:disabled { opacity: 1; filter: none; outline: 4px solid var(--aufg-richtig); }
 .ae__antwort--falsch { outline: 3px solid var(--aufg-falsch); }
 /* Die Plättchen fallen nacheinander herein; der neue Rand pulsiert, wenn er gelöst ist */
