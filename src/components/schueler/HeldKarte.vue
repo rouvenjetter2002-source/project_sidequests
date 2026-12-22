@@ -44,6 +44,9 @@ async function nameEinpassen() {
   const h = huelle.value
   const n = nameFeld.value
   if (!h || !n) return
+  /* Eigene Schrift des Namensstils zuerst laden, sonst wird mit der falschen Breite gerechnet */
+  const schrift = n.querySelector('.ns')
+  if (schrift) await document.fonts?.load(`40px ${getComputedStyle(schrift).fontFamily}`, s.value.spielername).catch(() => undefined)
   n.style.fontSize = ''
   if (handy.value) {
     /* Handy: ein Name aus einem Wort wird lieber kleiner als mitten im Wort getrennt */
@@ -51,7 +54,7 @@ async function nameEinpassen() {
     n.style.width = 'max-content'
     const ganz = n.offsetWidth
     n.style.width = ''
-    if (ganz > platz && !/\s/.test(s.value.spielername)) n.style.fontSize = `${Math.max(18, Math.floor((parseFloat(getComputedStyle(n).fontSize) * platz) / ganz))}px`
+    if (ganz > platz && !/\s/.test(s.value.spielername)) n.style.fontSize = `${Math.max(13, Math.floor((parseFloat(getComputedStyle(n).fontSize) * platz) / ganz))}px`
     return
   }
   const f = faktor.value
@@ -249,15 +252,6 @@ const fensterPos = computed(() => ({
   font-weight: 700;
 }
 .name--lang { font-size: var(--text-held-name-lang); }
-/* Farbverlauf-Namen: unten Platz lassen, damit g, p und y nicht abgeschnitten werden */
-.name--minze { padding-bottom: 0.18em; margin-bottom: -0.18em; }
-.name--minze {
-  background: var(--name-minze);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: var(--name-minze-filter);
-}
 .name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
 .name--neuling { font-size: 116px; }
 .name--neuling.name--lang { font-size: var(--text-held-name-lang); }

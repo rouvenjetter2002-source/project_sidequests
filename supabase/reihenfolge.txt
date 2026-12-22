@@ -77,3 +77,4 @@
 20270127_aufgaben_pruefstand.sql
 20270128_sounds.sql
 20270129_effekte.sql
+20270130_namen.sql

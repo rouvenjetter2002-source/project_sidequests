@@ -4,7 +4,7 @@
   Später kommt dazu, was gekauft oder in einer Loot-Box gefunden wurde. Bis dahin sind zum Ausprobieren alle Gegenstände frei.
 */
 import { shallowRef } from 'vue'
-import type { SternEffekt } from './types'
+import type { NamenStil, SternEffekt } from './types'
 
 /** Die Bereiche der Sammlung, in der Reihenfolge der Reiter */
 export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'sound' | 'rang' | 'abzeichen'
@@ -97,6 +97,11 @@ export const KATALOG: Gegenstand[] = [
   { id: 'rahmen-diamant', kategorie: 'rahmen', name: 'Diamant', seltenheit: 'legendaer', quelle: 'shop', text: 'Eisweisser Glanz, Regenbogen-Reflexe und funkelnde Sterne.' },
   { id: 'rahmen-bild', kategorie: 'rahmen', name: 'Passend zum Bild', seltenheit: 'episch', quelle: 'shop', text: 'Leuchtet in den Farben deiner Figur.' },
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
+  { id: 'namen-neon', kategorie: 'namen', name: 'Neon', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
+  { id: 'namen-eis', kategorie: 'namen', name: 'Eis', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'namen-gold', kategorie: 'namen', name: 'Gold', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'namen-lava', kategorie: 'namen', name: 'Lava', seltenheit: 'episch', quelle: 'shop', text: '' },
+  { id: 'namen-galaxie', kategorie: 'namen', name: 'Galaxie', seltenheit: 'legendaer', quelle: 'shop', text: '' },
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
   { id: 'effekt-feuerwerk', kategorie: 'effekt', name: 'Feuerwerk', seltenheit: 'selten', quelle: 'shop', text: '' },
@@ -130,6 +135,10 @@ const STERN_EFFEKTE: SternEffekt[] = ['konfetti', 'feuerwerk', 'muenzregen', 'bl
 /** «effekt-feuerwerk» → «feuerwerk»; Unbekanntes ist kein Effekt */
 export const sternEffektVon = (id: string): SternEffekt => STERN_EFFEKTE.find((e) => id === `effekt-${e}`) ?? 'keiner'
 
+const NAMEN_STILE: NamenStil[] = ['neon', 'eis', 'gold', 'lava', 'galaxie']
+/** «namen-gold» → «gold»; Unbekanntes ist die normale Schrift */
+export const namenStilVon = (id: string): NamenStil => NAMEN_STILE.find((n) => id === `namen-${n}`) ?? 'schlicht'
+
 /** Was die Seiten aus einer Ausrüstung brauchen: Figur und Hintergrund (null = Basis), Fortschritts-Anzeige, Effekt */
 export function darstellung(a: Ausruestung) {
   return {
@@ -138,6 +147,7 @@ export function darstellung(a: Ausruestung) {
     hintergrund: a.hintergrund === 'hintergrund-schlicht' ? null : a.hintergrund.replace('hintergrund-', ''),
     fortschritt: a.fortschritt === 'fortschritt-weg' ? ('weg' as const) : ('leiste' as const),
     rahmen: a.rahmen.replace('rahmen-', ''),
+    namenStil: namenStilVon(a.namen),
     effekt: sternEffektVon(a.effekt),
     sound: a.sound === 'sound-aus' ? null : a.sound.replace('sound-', ''),
   }

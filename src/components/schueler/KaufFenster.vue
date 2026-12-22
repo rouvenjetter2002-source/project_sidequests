@@ -3,6 +3,7 @@ import { tausender } from '../../api/zahlAnzeige'
 /* Frage vor dem Kauf: Vorschau mit dem Gegenstand, Preis, Kontostand und der Knopf «Kaufen». */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { preisVon, type Gegenstand, type SchuelerStart } from '../../api'
+import { namenStilVon } from '../../api/garderobe'
 import GegenstandBild from './GegenstandBild.vue'
 import HeldKarte from './HeldKarte.vue'
 import AufgabenVorschau from './AufgabenVorschau.vue'
@@ -26,7 +27,7 @@ const reicht = computed(() => props.gratis || (preis.value !== null && coins.val
 const fehlt = computed(() => (preis.value === null ? 0 : Math.max(0, preis.value - coins.value)))
 
 /* Vorschau auf der Spielerkarte: so sieht sie mit dem Gegenstand aus */
-const zeigtKarte = computed(() => ['figur', 'hintergrund', 'rahmen'].includes(props.gegenstand.kategorie))
+const zeigtKarte = computed(() => ['figur', 'hintergrund', 'rahmen', 'namen'].includes(props.gegenstand.kategorie))
 const vorschauStart = computed<SchuelerStart>(() => {
   const g = props.gegenstand
   const s = props.start.schueler
@@ -38,6 +39,7 @@ const vorschauStart = computed<SchuelerStart>(() => {
       figur: g.kategorie === 'figur' ? name : s.figur,
       hintergrund: g.kategorie === 'hintergrund' ? name : s.hintergrund,
       rahmen: g.kategorie === 'rahmen' ? name : s.rahmen,
+      namenStil: g.kategorie === 'namen' ? namenStilVon(g.id) : s.namenStil,
     },
   }
 })

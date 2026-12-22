@@ -22,12 +22,12 @@ const klassen: Klasse[] = [{ id: '1', name: '5b' }]
 const schueler: Schueler[] = [
   { id: '1', name: 'Anna M.', benutzername: 'anna.m', passwort: 'krvck422', klasseId: '1', sterne: 12, coins: 45, zuletztAktiv: '2026-12-01T10:15:00', spielername: 'Pixel', serie: 3, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
   { id: '2', name: 'Ben K.', benutzername: 'ben.k', passwort: 'tpwlm807', klasseId: '1', sterne: 35, coins: 95, zuletztAktiv: '2026-12-01T09:40:00', spielername: 'Blitz', serie: 2, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
-  { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'katze', hintergrund: 'nebel', rahmen: 'keiner', namenStil: 'minze' },
+  { id: '3', name: 'Chiara R.', benutzername: 'chiara.r', passwort: 'hsdnq153', klasseId: '1', sterne: 58, coins: 210, zuletztAktiv: '2026-11-30T16:20:00', spielername: 'Nova', serie: 6, figur: 'katze', hintergrund: 'nebel', rahmen: 'keiner', namenStil: 'eis' },
   { id: '4', name: 'Dario S.', benutzername: 'dario.s', passwort: 'mbzfe369', klasseId: '1', sterne: 12, coins: 40, zuletztAktiv: '2026-11-24T08:05:00', spielername: 'Zimt', serie: 0, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
   { id: '5', name: 'Elif T.', benutzername: 'elif.t', passwort: 'gqrxa741', klasseId: '1', sterne: 47, coins: 160, zuletztAktiv: '2026-12-02T07:55:00', spielername: 'Echo', serie: 5, figur: 'katze', hintergrund: 'wellen', rahmen: 'keiner', namenStil: 'schlicht' },
   { id: '6', name: 'Finn W.', benutzername: 'finn.w', passwort: 'jvcto258', klasseId: '1', sterne: 29, coins: 80, zuletztAktiv: '2026-11-28T13:30:00', spielername: 'Kobold', serie: 1, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
   { id: '7', name: 'Gianna L.', benutzername: 'gianna.l', passwort: 'wnyks614', klasseId: '1', sterne: 612, coins: 12480, zuletztAktiv: '2026-12-01T15:10:00', spielername: 'Rakete', serie: 87, figur: 'katze', hintergrund: 'galaxie', rahmen: 'keiner', namenStil: 'gold' },
-  { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'katze', hintergrund: 'wald', rahmen: 'keiner', namenStil: 'minze' },
+  { id: '9', name: 'Ida P.', benutzername: 'ida.p', passwort: 'xkdoe582', klasseId: '1', sterne: 128, coins: 140, zuletztAktiv: '2026-12-02T08:20:00', spielername: 'Superdrache12', serie: 12, figur: 'katze', hintergrund: 'wald', rahmen: 'keiner', namenStil: 'eis' },
   { id: '8', name: 'Hugo B.', benutzername: 'hugo.b', passwort: 'pdlrm930', klasseId: '1', sterne: 0, coins: 0, zuletztAktiv: null, spielername: 'Glitch', serie: 0, figur: 'katze', hintergrund: null, rahmen: 'keiner', namenStil: 'schlicht' },
 ]
 
@@ -529,7 +529,7 @@ const RANGLISTE_FIGUREN = ['katze', 'roboter', 'steingolem', 'adler']
 const RANGLISTE_RAHMEN = ['smaragd', 'diamant', 'gold', 'prisma', 'glow', 'glas', 'keiner']
 const RANGLISTE_HINTERGRUENDE = ['nebel', 'aurora', 'wald', 'galaxie', 'lava', 'tiefsee', 'sturm', 'uhrwerk', 'eishoehle', 'wellen']
 const RANGLISTE_ABZEICHEN = ['sternensammler', 'feuerstarter', 'sammler', 'perfekte-woche', 'allrounder', 'sterneregen']
-const NAMEN_STILE: NamenStil[] = ['gold', 'minze', 'schlicht', 'schlicht']
+const NAMEN_STILE: NamenStil[] = ['gold', 'eis', 'schlicht', 'schlicht']
 
 function erzeugeRangliste(s: Schueler, zeitraum: RanglistenZeitraum, ansicht: RanglistenAnsicht): Rangliste {
   const klasseId = ansicht.lehrperson ? (RANGLISTE_KLASSEN.find((k) => k.id === ansicht.klasseId)?.id ?? '1') : s.klasseId
@@ -607,7 +607,7 @@ function erzeugeStart(s: Schueler): SchuelerStart {
       figur: darstellungVon(s.id).figur,
       hintergrund: darstellungVon(s.id).hintergrund,
       rahmen: ausruestungen[s.id]?.rahmen ? darstellungVon(s.id).rahmen : s.rahmen,
-      namenStil: s.namenStil,
+      namenStil: ausruestungen[s.id]?.namen ? darstellungVon(s.id).namenStil : s.namenStil,
     },
     rang: gewaehlterRang(s) ?? (rang ? { fachName: 'Mathematik', rang } : null),
     kurse,
