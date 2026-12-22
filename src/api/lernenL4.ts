@@ -2,7 +2,8 @@
    n steht immer für eine Zahl (die Länge), nie für das Brett selbst. Alle Zahlen hängen vom Kind ab.
    Bis jetzt stehen Schritt 1 (Längen als Term), Schritt 2 (Gleich oder nicht?), Schritt 3 (Terme zusammenfassen) und Schritt 4 (Klammern auflösen, nur mittel und schwer). */
 import { hash, zufall } from './plaettchen'
-import { klassenKind, PLATZ_MAX, type Schritt, type Seeds, type Station } from './lernenL1'
+import type { AufgabeTeil } from './types'
+import { klassenKind, PLATZ_MAX, type KontrollAufgabe, type Schritt, type Seeds, type Station } from './lernenL1'
 import type { StandSchritt } from './lernenL1'
 import { termGleich, termWert } from './termPruefen'
 
@@ -639,4 +640,81 @@ export function seedsFuerPlatzL4(niveau: Niveau, klasse: string, platz: number):
     CACHE.set(ck, liste)
   }
   return Object.fromEntries(Object.entries(liste).map(([id, l]) => [id, l[platz % l.length]]))
+}
+
+/** Lernkontrolle der Lektion 4: leicht eine Aufgabe pro Schritt, mittel und schwer je zwei */
+export function kontrolleL4(niveau: Niveau, kind: string, samen = 1, platz?: number, klasse?: string): KontrollAufgabe[] {
+  /* Jeder Platz in der Klasse bekommt eine eigene Latte */
+  const alle = [2, 3, 4, 5].flatMap((lang) => Array.from({ length: 10 }, (_, i) => ({ lang, kurz: i + 3 })))
+  const wurzel = platz !== undefined && klasse ? `klasse-${klasse}` : kind
+  const start = hash(`${wurzel}#kontrolle4#${samen}`)
+  const erste: Kurz = zufall(hash(`${wurzel}|mischen4|${samen}`)).mischen([...alle])[(start + (platz ?? 0)) % alle.length]
+  const r = zufall(hash(`${kind}|${platz}|kontrolle4|${kurzTerm(erste)}|${samen}`))
+  const schwer = niveau === 'schwer', namen = r.mischen(NAMEN)
+  const t = (frage: string, richtig: Kurz, hinweise: string[], etikett = 'Term:'): AufgabeTeil => ({ frage, art: 'term', kurz: true, richtig: kurzTerm(richtig), etikett, fehler: [], hinweise })
+  const wahl = (frage: string, richtig: string, falsche: string[], hinweise: string[]): AufgabeTeil => { const l = r.mischen([richtig, ...falsche]); return { frage, art: 'wahl', antworten: l, richtig: String(l.indexOf(richtig)), hinweise } }
+
+  /* Schritt 1: Längen als Term */
+  const latteT = t(`Eine Latte besteht aus ${erste.lang} langen Brettern und einem Stück von ${erste.kurz} cm. Jedes lange Brett ist n cm lang. Wie lang ist die ganze Latte? Schreibe einen Term.`, erste, ['Welche Länge kennst du, welche nicht?', 'Zähle, wie oft die Länge n vorkommt. Schreibe die Zahl vor das n.', 'Das Stück mit der bekannten Länge kommt mit + dazu.'])
+  const l2: Kurz = { lang: r.int(2, 5), kurz: r.int(3, 12) }, n2 = r.int(...(niveau === 'leicht' ? [4, 9] : [11, 19]) as [number, number])
+  const einsetzen: AufgabeTeil = { frage: `Eine andere Latte ist ${kurzTerm(l2)} cm lang. Wie lang ist sie, wenn n = ${n2} ist?`, art: 'zahl', richtig: String(l2.lang * n2 + l2.kurz), etikett: 'Zentimeter:', hinweise: [`Was bedeutet ${l2.lang}n?`, 'Setze die Zahl für n ein. Rechne zuerst ⋅, dann +.', `Der erste Teil ist ${l2.lang} ⋅ ${n2}.`] }
+  const hoch = r.int(6, 15)
+  const rahmenT = t(`Ein Bilderrahmen ist n cm breit und ${hoch} cm hoch. Wie viele Zentimeter Leiste braucht es rundherum? Schreibe einen Term.`, { lang: 2, kurz: 2 * hoch }, ['Wie viele Seiten hat der Rahmen? Welche sind gleich lang?', 'Zähle alle vier Seiten zusammen: zuerst die mit n, dann die Zahlen.', `Schreibe zuerst alle Seiten auf: n+${hoch}+n+${hoch}.`])
+  const frei: Kurz = { lang: r.int(1, 3), kurz: r.int(2, 6) }, tuchK: Kurz = { lang: r.int(2, 4), kurz: r.int(2, 7) }, ganz = { lang: frei.lang + tuchK.lang, kurz: frei.kurz + tuchK.kurz }
+  const tuchT = t(`Eine Latte ist ${kurzTerm(ganz)} cm lang. Ein Teil liegt unter einem Tuch. Sichtbar sind ${kurzTerm(frei)} cm. Wie viele Zentimeter sind verdeckt? Schreibe einen Term.`, tuchK, ['Kennst du das Ganze oder einen Teil?', 'Nimm das Sichtbare vom Ganzen weg: zuerst bei den n, dann bei den Zahlen.', `Bei den n rechnest du ${vielN(ganz.lang)} − ${vielN(frei.lang)}.`])
+
+  /* Schritt 2: gleich oder nicht */
+  const a3 = r.int(2, 4), c3 = r.wahl([2, 3, 4, 5, 6, 7].filter((x) => x !== a3 + 1))
+  const gleichW = wahl(`Welcher Term ergibt für jede Zahl gleich viel wie n+${c3}+${a3}n?`, latteTerm(a3 + 1, c3), [`${a3 + 1 + c3}n`, latteTerm(a3, c3), latteTerm(c3, a3 + 1)], ['Musst du alle Teile gleich behandeln? Achte auf das n.', 'Zähle, wie viele n es sind und welche Zahl dazukommt.', 'Ein n allein zählt als 1n.'])
+  const ziel: Kurz = { lang: r.int(2, 5), kurz: r.int(3, 9) }
+  const andersT: AufgabeTeil = { frage: `Schreibe einen anderen Term, der für jede Zahl gleich viel ergibt wie ${kurzTerm(ziel)}.`, art: 'term', anders: kurzTerm(ziel), richtig: `${vielN(ziel.lang - 1)}+${ziel.kurz}+n`, etikett: 'Term:', fehler: [], hinweise: ['Was darfst du an einem Term ändern, ohne dass sich das Ergebnis ändert?', 'Du darfst die Reihenfolge ändern oder einen Teil in zwei Teile zerlegen.', 'Setze zur Kontrolle n = 2 in beide Terme ein.'] }
+  const a4 = r.int(1, 3), k4 = r.int(3, 5)
+  const [g1, g2] = [latteTerm(a4, 2 * k4), latteTerm(a4 + 2, 0)]
+  const wann = wahl(`Für welche Zahlen ergeben ${g1} und ${g2} dasselbe?`, `nur für n = ${k4}`, ['für jede Zahl', 'für keine Zahl', `nur für n = ${2 * k4}`], ['Reicht es, eine einzige Zahl auszuprobieren?', 'Setze verschiedene Zahlen in beide Terme ein und vergleiche.', 'Beginne mit n = 1 und nimm dann immer grössere Zahlen.'])
+  const b4 = r.int(2, 4), c4 = r.int(2, 5)
+  const [h1, h2] = [latteTerm(b4, c4), latteTerm(b4 + c4, 0)]
+  const gegenT: AufgabeTeil = { frage: `${namen[0]} behauptet: «${h1} ist immer gleich viel wie ${h2}.» Schreibe eine Zahl für n auf, mit der du das widerlegst.`, art: 'zahl', gegenbeispiel: [h1, h2], richtig: '2', etikett: 'n =', hinweise: ['Was muss passieren, damit eine Behauptung mit «immer» falsch ist?', 'Suche eine Zahl, bei der die beiden Terme nicht dasselbe ergeben.', 'Für n = 1 kommt beide Male dasselbe heraus. Probiere eine andere Zahl.'] }
+
+  /* Schritt 3: zusammenfassen */
+  const H3 = (erst: string) => ['Welche Teile gehören zusammen? Achte auf das n.', 'Rechne zuerst nur mit den n, dann nur mit den Zahlen. Ein n allein zählt als 1n.', erst]
+  const a5 = r.int(2, 6), [c5, d5] = [r.int(2, 9), r.int(2, 9)], e5 = r.int(2, 4)
+  const summe = schwer ? t(`Fasse zusammen: ${c5}+${a5}n+${d5}+n+${e5}n`, { lang: a5 + 1 + e5, kurz: c5 + d5 }, H3(`Bei den n rechnest du ${a5}n + 1n + ${e5}n.`)) : t(`Fasse zusammen: ${a5}n+${c5}+n+${d5}`, { lang: a5 + 1, kurz: c5 + d5 }, H3(`Bei den n rechnest du ${a5}n + 1n.`))
+  const w6: Kurz = { lang: r.int(2, 4), kurz: r.int(2, 5) }, v6: Kurz = { lang: w6.lang + r.int(2, 4), kurz: w6.kurz + r.int(2, 6) }
+  const minusT = t(`Fasse zusammen: ${schwer ? `${v6.kurz}+${v6.lang}n−${w6.kurz}−${w6.lang}n` : `${v6.lang}n+${v6.kurz}−${w6.lang}n−${w6.kurz}`}`, { lang: v6.lang - w6.lang, kurz: v6.kurz - w6.kurz }, ['Was wird dazugezählt, was weggenommen?', 'Das Minus gehört immer zum Teil direkt dahinter.', `Bei den n rechnest du ${v6.lang}n − ${w6.lang}n.`])
+  const a7 = r.int(3, 6), c7 = r.int(2, 8), b7 = r.int(2, 5)
+  const fehlerT = t(`${namen[1]} rechnet ${a7}n+${c7}+${b7}n = ${a7 + c7 + b7}n. Das ist falsch. Wie heisst das richtige Ergebnis?`, { lang: a7 + b7, kurz: c7 }, ['Welche Teile wurden hier zusammengezählt, die nicht zusammengehören?', 'n zählst du nur mit n zusammen. Zahlen ohne n bleiben für sich.', `Bei den n rechnest du ${a7}n + ${b7}n.`])
+  const [m1, m2]: Kurz[] = [{ lang: r.int(1, 4), kurz: r.int(2, 9) }, { lang: r.int(2, 5), kurz: r.int(1, 8) }]
+  const oben: Kurz = { lang: m1.lang + m2.lang, kurz: m1.kurz + m2.kurz }
+  const mauerT = schwer
+    ? t(`In einer Termmauer ist jeder Stein so viel wie die beiden Steine darunter zusammen. Oben steht ${kurzTerm(oben)}, darunter links ${kurzTerm(m1)}. Was steht darunter rechts?`, m2, ['Kennst du das Ganze oder einen Teil?', 'Nimm den linken Stein vom oberen weg: zuerst bei den n, dann bei den Zahlen.', `Bei den n rechnest du ${vielN(oben.lang)} − ${vielN(m1.lang)}.`])
+    : t(`In einer Termmauer ist jeder Stein so viel wie die beiden Steine darunter zusammen. Unten stehen ${kurzTerm(m1)} und ${kurzTerm(m2)}. Was steht im Stein darüber?`, oben, ['Was machst du mit den beiden unteren Steinen?', 'Zähle zuerst die n zusammen, dann die Zahlen.', `Bei den n rechnest du ${vielN(m1.lang)} + ${vielN(m2.lang)}.`])
+  /** Zahl und «cm» bleiben auf derselben Zeile */
+  const fertig = (l: KontrollAufgabe[]) => l.map((k) => ({ ...k, teile: k.teile.map((x) => ({ ...x, frage: x.frage.replace(/ cm/g, '\u00a0cm') })) }))
+  if (niveau === 'leicht') return fertig([
+    { id: 'k1', station: 'l1', lernziel: 'tv-4-3', titel: 'Längen als Term', teile: [latteT, einsetzen] },
+    { id: 'k2', station: 'e2', lernziel: 'tv-4-1', titel: 'Gleich oder nicht?', teile: [gleichW, gegenT] },
+    { id: 'k3', station: 'z1', lernziel: 'tv-4-2', titel: 'Terme zusammenfassen', teile: [summe, minusT] },
+  ])
+
+  /* Schritt 4: Klammern */
+  const v8 = r.int(3, 9), i8: Kurz = { lang: schwer ? r.int(2, 4) : 1, kurz: r.int(2, 7) }
+  const klammerT = t(`Schreibe ohne Klammer: ${klammer(v8, i8)}`, mal(v8, i8), ['Was steht in der Klammer? Wie oft kommt es vor?', 'Die Zahl vor der Klammer gilt für jeden Teil in der Klammer.', `Für den ersten Teil rechnest du ${v8} ⋅ ${vielN(i8.lang)}.`])
+  const g9 = r.int(11, 19), c9 = r.int(2, 8), v9 = r.int(2, 5), n9 = r.int(1, 3)
+  const mehrT = schwer
+    ? t(`Löse die Klammer auf und fasse zusammen: ${g9}−(n+${c9})`, { lang: -1, kurz: g9 - c9 }, ['Was wird hier alles weggenommen?', 'Das Minus vor der Klammer gilt für jeden Teil in der Klammer.', `Bei den Zahlen rechnest du ${g9} − ${c9}.`])
+    : t(`Löse die Klammer auf und fasse zusammen: ${v9}(n+${c9})+${vielN(n9)}`, { lang: v9 + n9, kurz: v9 * c9 }, ['Was machst du zuerst: die Klammer auflösen oder zusammenfassen?', 'Die Zahl vor der Klammer gilt für jeden Teil in der Klammer. Danach kommt der Rest dazu.', `Bei den Zahlen rechnest du ${v9} ⋅ ${c9}.`])
+  const v10 = r.int(3, 6), i10: Kurz = { lang: r.int(2, 4), kurz: r.int(2, 7) }
+  const packT = t(`Du verteilst ${kurzTerm(mal(v10, i10))} auf ${v10} gleiche Pakete. Was kommt in ein Paket?`, i10, ['Wie viele n bekommt jedes Paket? Wie viele Einer?', 'Teile beide Teile durch die Anzahl der Pakete.', `Bei den n rechnest du ${vielN(v10 * i10.lang)} ÷ ${v10}.`])
+  const [x1, x2, x3, x4] = r.mischen([2, 3, 4, 5, 6]), [y1, y2, y3, y4] = r.mischen([3, 4, 5, 7, 8])
+  const stimmtW = wahl('Welche Rechnung stimmt?', `${x1}(n+${y1}) = ${x1}n+${x1 * y1}`, [`${x2}(n+${y2}) = ${x2}n+${y2}`, `${x3}(n+${y3}) = ${x3}n+${x3 + y3}`, schwer ? `${10 + y4}−(n+${y4}) = ${10 + 2 * y4}−n` : `${x4}(2n+${y4}) = ${x4}n+${x4 * y4}`], ['Wie kannst du prüfen, ob links und rechts dasselbe herauskommt?', 'Löse jede Klammer selbst auf und vergleiche.', 'Setze n = 1 auf beiden Seiten ein.'])
+  return fertig([
+    { id: 'k1', station: 'l1', lernziel: 'tv-4-3', titel: 'Längen als Term', teile: [latteT, einsetzen] },
+    { id: 'k2', station: 'l4', lernziel: 'tv-4-3', titel: 'Rahmen und Tuch', teile: [rahmenT, tuchT] },
+    { id: 'k3', station: 'e4', lernziel: 'tv-4-1', titel: 'Gleiche Terme', teile: [gleichW, andersT] },
+    { id: 'k4', station: 'e2', lernziel: 'tv-4-1', titel: 'Immer gleich?', teile: [wann, gegenT] },
+    { id: 'k5', station: 'z2', lernziel: 'tv-4-2', titel: 'Terme zusammenfassen', teile: [summe, minusT] },
+    { id: 'k6', station: 'z4', lernziel: 'tv-4-2', titel: 'Fehler und Termmauer', teile: [fehlerT, mauerT] },
+    { id: 'k7', station: 'p1', lernziel: 'tv-5-1', titel: 'Klammern auflösen', teile: [klammerT, mehrT] },
+    { id: 'k8', station: 'p4', lernziel: 'tv-5-1', titel: 'Packen und prüfen', teile: [packT, stimmtW] },
+  ])
 }
