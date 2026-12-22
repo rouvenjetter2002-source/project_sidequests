@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Anzeige im Duell: Punkte von dir und vom Gegner, dazu die Zeit für die Aufgabe. */
+import { tausender } from '../../api/zahlAnzeige'
 import { computed } from 'vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 
@@ -29,7 +30,7 @@ const vorn = computed(() => (props.meine === props.gegner ? 'gleich' : props.mei
         <b class="seite__zahl">{{ meine }}</b>
       </span>
       <span class="mitte">
-        <span class="einsatz"><MuenzeSymbol :size="20" />{{ einsatz }}</span>
+        <span class="einsatz"><MuenzeSymbol :size="20" />{{ tausender(einsatz) }}</span>
         <span class="stand">{{ vorn === 'ich' ? 'Du liegst vorn' : vorn === 'er' ? `${gegnerName} liegt vorn` : 'Gleichstand' }}</span>
       </span>
       <span class="seite seite--rechts" :class="{ 'seite--vorn': vorn === 'er' }">
@@ -58,8 +59,8 @@ const vorn = computed(() => (props.meine === props.gegner ? 'gleich' : props.mei
 .einsatz { display: inline-flex; align-items: center; gap: var(--abstand-1); font-weight: 800; font-size: var(--text-gross); color: var(--kurs-gold-1); }
 .stand { font-size: var(--text-klein); color: var(--thema-stufe); font-weight: 600; text-align: center; }
 .kampf { display: flex; height: 12px; border-radius: var(--radius-rund); overflow: hidden; background: var(--kurse-balken-leer); }
-.kampf__ich { height: 100%; background: var(--k1); transition: width 0.5s ease; }
-.kampf__er { flex: 1; height: 100%; background: var(--kurs-gold-2); }
+.kampf__ich { height: 100%; background: var(--duell-ich); transition: width 0.5s ease; }
+.kampf__er { flex: 1; height: 100%; background: var(--duell-gegner); }
 .zeit { height: 6px; border-radius: var(--radius-rund); background: var(--thema-rand); overflow: hidden; }
 .zeit__fuellung { height: 100%; border-radius: var(--radius-rund); background: var(--thema-stufe); transition: width 0.25s linear; }
 .zeit__fuellung--knapp { background: var(--fort-ueben); }
