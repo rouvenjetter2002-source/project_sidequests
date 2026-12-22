@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /* Anzeige im Duell: Punkte von dir und vom Gegner, dazu die Zeit für die Aufgabe. */
+import { tausender } from '../../api/zahlAnzeige'
 import { computed } from 'vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 
@@ -29,7 +30,7 @@ const vorn = computed(() => (props.meine === props.gegner ? 'gleich' : props.mei
         <b class="seite__zahl">{{ meine }}</b>
       </span>
       <span class="mitte">
-        <span class="einsatz"><MuenzeSymbol :size="20" />{{ einsatz }}</span>
+        <span class="einsatz"><MuenzeSymbol :size="20" />{{ tausender(einsatz) }}</span>
         <span class="stand">{{ vorn === 'ich' ? 'Du liegst vorn' : vorn === 'er' ? `${gegnerName} liegt vorn` : 'Gleichstand' }}</span>
       </span>
       <span class="seite seite--rechts" :class="{ 'seite--vorn': vorn === 'er' }">

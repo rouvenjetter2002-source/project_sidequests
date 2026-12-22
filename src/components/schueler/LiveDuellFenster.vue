@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { kameradenName, liveDuellAbbrechen, liveDuellAntworten, liveDuellFehlerText } from '../../api'
@@ -78,7 +79,7 @@ function schliesseHinweis() {
         <p class="ld__klein">Duell</p>
         <h2 id="ld-titel" class="ld__titel">{{ andererName }} fordert dich heraus!</h2>
         <p class="ld__text">Ihr spielt gleichzeitig 10 Aufgaben. Richtig und schnell gibt die meisten Punkte.</p>
-        <p class="ld__einsatz"><MuenzeSymbol :size="28" /> Einsatz: {{ liveDuell.einsatz }} Coins</p>
+        <p class="ld__einsatz"><MuenzeSymbol :size="28" /> Einsatz: {{ tausender(liveDuell.einsatz) }} Coins</p>
         <div class="ld__zeit" aria-hidden="true"><span :style="{ width: anteil + '%' }" /></div>
         <p class="ld__text ld__text--leise">Noch {{ sekunden }} {{ sekunden === 1 ? 'Sekunde' : 'Sekunden' }} zum Antworten</p>
         <p v-if="fehler" class="ld__fehler" role="alert">{{ fehler }}</p>
@@ -92,7 +93,7 @@ function schliesseHinweis() {
       <template v-else-if="liveDuell && liveDuell.status === 'offen'">
         <p class="ld__klein">Duell</p>
         <h2 id="ld-titel" class="ld__titel">Warten auf {{ andererName }} …</h2>
-        <p class="ld__einsatz"><MuenzeSymbol :size="28" /> Einsatz: {{ liveDuell.einsatz }} Coins</p>
+        <p class="ld__einsatz"><MuenzeSymbol :size="28" /> Einsatz: {{ tausender(liveDuell.einsatz) }} Coins</p>
         <div class="ld__zeit" aria-hidden="true"><span :style="{ width: anteil + '%' }" /></div>
         <p class="ld__text ld__text--leise">Noch {{ sekunden }} {{ sekunden === 1 ? 'Sekunde' : 'Sekunden' }}</p>
         <p v-if="fehler" class="ld__fehler" role="alert">{{ fehler }}</p>

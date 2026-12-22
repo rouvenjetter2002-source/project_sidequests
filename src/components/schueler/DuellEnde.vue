@@ -31,7 +31,7 @@ defineEmits<{ revanche: []; fertig: [] }>()
     <p class="coins" :class="{ 'coins--minus': ergebnis.coinsDelta < 0 }">
       <MuenzeSymbol :size="30" />
       <template v-if="ergebnis.coinsDelta > 0">+ {{ tausender(ergebnis.coinsDelta) }} {{ ergebnis.coinsDelta === 1 ? 'Coin' : 'Coins' }} von {{ gegnerName }}</template>
-      <template v-else-if="ergebnis.coinsDelta < 0">− {{ -ergebnis.coinsDelta }} {{ -ergebnis.coinsDelta === 1 ? 'Coin' : 'Coins' }} an {{ gegnerName }}</template>
+      <template v-else-if="ergebnis.coinsDelta < 0">− {{ tausender(-ergebnis.coinsDelta) }} {{ -ergebnis.coinsDelta === 1 ? 'Coin' : 'Coins' }} an {{ gegnerName }}</template>
       <template v-else>Kein Coin hat den Besitzer gewechselt</template>
     </p>
     <p class="konto">Du hast jetzt {{ ergebnis.neuerKontostand }} Coins.</p>
