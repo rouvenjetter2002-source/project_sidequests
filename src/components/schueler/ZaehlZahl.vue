@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tausender } from '../../api/zahlAnzeige'
 import { bewegungAus } from '../../composables/bewegung'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -24,7 +25,7 @@ watch(() => props.wert, () => { if (leise) angezeigt.value = props.wert; else la
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
-<template><span class="zz">{{ angezeigt }}</span></template>
+<template><span class="zz">{{ tausender(angezeigt) }}</span></template>
 
 <style scoped>
 .zz { font-variant-numeric: tabular-nums; }
