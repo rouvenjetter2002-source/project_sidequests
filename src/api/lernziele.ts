@@ -126,7 +126,7 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE: Lernziel[] = [
   { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
   { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
-  /* Die alten Lernziele von Level 1 bis 3 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
+  /* Die alten Lernziele von Level 1 bis 4 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
   { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild', 'grund-rechnung'] },
   { id: 'grund-l1-geschichte', themaId: 'm1', stufe: 1, name: 'Geschichten, Rechnungen und Fragen einander zuordnen', vorlagen: ['grund-geschichte', 'grund-frage'] },
   { id: 'grund2-plusminus', themaId: 'm1', stufe: 2, name: 'Plus und Minus geschickt rechnen', vorlagen: ['grund2-sprung', 'grund2-gleich'] },
@@ -136,6 +136,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund3-teilen', themaId: 'm1', stufe: 3, name: 'Teilen, auch mit Rest', vorlagen: ['grund3-rest', 'grund3-etappen'] },
   { id: 'grund-l3-mal', themaId: 'm1', stufe: 3, name: 'Beim Malrechnen in Zehner und Einer zerlegen', vorlagen: ['grund-mal-zerlegen'] },
   { id: 'grund-l3-teilen', themaId: 'm1', stufe: 3, name: 'Beim Teilen eine passende Zerlegung finden', vorlagen: ['grund-teilen-zerlegen'] },
+  { id: 'grund4-reihenfolge', themaId: 'm1', stufe: 4, name: 'In der richtigen Reihenfolge rechnen', vorlagen: ['grund4-schrumpfen', 'grund4-fehler'] },
+  { id: 'grund4-klammern', themaId: 'm1', stufe: 4, name: 'Klammern gezielt einsetzen', vorlagen: ['grund4-klammern', 'grund4-ziel'] },
   { id: 'grund-l4-reihenfolge', themaId: 'm1', stufe: 4, name: 'Rechenschritte in der richtigen Reihenfolge ausführen', vorlagen: ['grund-rechne-zuerst', 'grund-rechenluecke'] },
   { id: 'grund-l4-klammern', themaId: 'm1', stufe: 4, name: 'Mit Klammern rechnen und Rechenfehler finden', vorlagen: ['grund-setze-klammern', 'grund-fehler-im-rechenweg'] },
   { id: 'grund-l5-produkte', themaId: 'm1', stufe: 5, name: 'Beim Multiplizieren die Faktoren geschickt ändern', vorlagen: ['grund-passendes-produkt', 'grund-fehlender-faktor'] },

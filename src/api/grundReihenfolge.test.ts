@@ -1,5 +1,5 @@
+/* Die alten Aufgaben von Level 4: nicht mehr im Spiel, bleiben als Reserve im Code. */
 import { describe, expect, it } from 'vitest'
-import { dummyApi } from './dummy'
 import { grundFehlerImRechenweg, grundRechenluecke, grundRechneZuerst, grundSetzeKlammern } from './grundReihenfolge'
 import { leseRechnung, moeglicheSchritte, rechenkette, rechenText, rechenzeichen, type Rechenstein, type Rechenzeichen } from './grundRechenweg'
 import { lernzielVon } from './lernziele'
@@ -34,8 +34,8 @@ describe('Grundoperationen Level 4', () => {
   const vorlagen = ['grund-rechne-zuerst', 'grund-rechenluecke', 'grund-setze-klammern', 'grund-fehler-im-rechenweg']
   const pool = [...grundRechneZuerst(), ...grundRechenluecke(), ...grundSetzeKlammern(), ...grundFehlerImRechenweg()]
 
-  it('liefert pro Vorlage 120 Aufgaben mit je 40 in jeder Schwierigkeit', async () => {
-    const pruefung = (await Promise.all(vorlagen.map(v => dummyApi.getAufgabenZurPruefung(v)))).flat()
+  it('liefert pro Vorlage 120 Aufgaben mit je 40 in jeder Schwierigkeit', () => {
+    const pruefung = pool
     expect(pruefung).toHaveLength(480)
     expect(new Set(pruefung.map(a => a.id)).size).toBe(480)
     expect(new Set(pruefung.map(a => a.frage)).size).toBe(480)
@@ -112,14 +112,5 @@ describe('Grundoperationen Level 4', () => {
         expect(teil.art === 'wahl' ? teil.antworten![Number(teil.richtig)] : teil.richtig).toBe(rechenText(richtig))
       }
     }
-  })
-
-  it('fragt in der Sternrunde beide Lernziele und mindestens vier schwere Aufgaben ab', async () => {
-    const r = await dummyApi.startRunde('1', 'mathe', 'm1', undefined, 4)
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
-    expect(r?.aufgaben.every(a => a.stufe === 4)).toBe(true)
-    expect(new Set(r?.aufgaben.map(a => lernzielVon(a.vorlage)?.id))).toEqual(new Set(['grund-l4-klammern', 'grund-l4-reihenfolge']))
-    expect(r?.nurUebung).toBe(false)
   })
 })
