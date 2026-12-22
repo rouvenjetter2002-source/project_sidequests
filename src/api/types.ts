@@ -161,6 +161,8 @@ export interface ThemaStand {
   prozent: number
   /** Verdiente Sterne, 0 bis 7 (ein Stern pro geschaffte Stufe) */
   sterne: number
+  /** So viele Sterne gibt es in diesem Thema für dieses Kind (stellt die Lehrperson pro Klasse ein; leer = 7) */
+  max?: number
   /** Bonussterne in diesem Thema (zählen nicht für den Rang im Fach) */
   bonus?: number
   /** Ab diesem Tag («2026-12-29») gibt es den nächsten Bonusstern. Leer = noch nicht alle 7 Sterne */
@@ -1362,7 +1364,9 @@ export interface Runde {
   istMix: boolean
   /** Bonusrunde: Aufgaben aus allen Levels, am Ende gibt es den Bonusstern */
   istBonus?: boolean
-  /** Alle 7 Sterne sind da und der Bonusstern ist noch nicht bereit: so viele Tage dauert es noch */
+  /** So viele Sterne gibt es in diesem Thema (leer = 7) */
+  sterneMax?: number
+  /** Alle Sterne sind da und der Bonusstern ist noch nicht bereit: so viele Tage dauert es noch */
   bonusIn?: number
   /** Die Aufgaben reichen zum Üben, aber nicht für einen Levelaufstieg. */
   nurUebung?: boolean

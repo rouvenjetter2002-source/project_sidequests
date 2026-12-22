@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import HubFerien from './HubFerien.vue'
 import HubAusnahmen from './HubAusnahmen.vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
+import HubPassend from './HubPassend.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
 import { ALLES_OFFEN, anzeigename, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
@@ -186,6 +187,7 @@ async function waehlen(neu: string) {
 
 <template>
   <div class="einst">
+    <HubPassend :klasse="klasse" />
     <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <template v-else>

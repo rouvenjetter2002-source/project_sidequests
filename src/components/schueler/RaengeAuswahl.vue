@@ -2,7 +2,7 @@
 /* Ränge im Profil: pro Fach die Ränge, die man besitzt, und der, den man gerade freischaltet.
    Ein Klick auf einen eigenen Rang zeigt ihn auf der Spielerkarte. */
 import { computed, onMounted, ref, watch } from 'vue'
-import { api, RAENGE, rangGegenstandId, type SchuelerFach } from '../../api'
+import { api, hoechsterRang, RAENGE, rangGegenstandId, type SchuelerFach } from '../../api'
 import { rangBilder } from '../../assets/design'
 import { lehrpersonModus, testSchuelerId } from '../../composables/testSchueler'
 
@@ -32,7 +32,7 @@ const reihen = computed(() =>
   faecher.value.map((f) => {
     const hat = lehrpersonModus.value ? RAENGE.length : f.rang ? RAENGE.indexOf(f.rang) + 1 : 0
     /* Besessene Ränge und der nächste, den man gerade freischaltet */
-    const bis = Math.min(RAENGE.length, hat + 1)
+    const bis = Math.min(Math.max(hat, hoechsterRang(f.themen)), hat + 1)
     const kacheln: Kachel[] = []
     for (let n = 1; n <= bis; n++) {
       const rang = RAENGE[n - 1]

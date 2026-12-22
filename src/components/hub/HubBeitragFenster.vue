@@ -21,7 +21,10 @@ import {
   hubKlassenLaden,
   hubKurseLaden,
   hubPruefungsThemenLaden,
+  hubPassendLaden,
   hubSchuelerLaden,
+  sterneVonThema,
+  type KlassenSterne,
   optionenBereinigen,
   themaMaxStufe,
   type AktuellesArt,
@@ -72,6 +75,7 @@ const auftrag = ref<Auftrag | null>(start?.auftrag ?? null)
 
 const kurse = ref<HubKurs[]>([])
 const themen = ref<(PruefungsThema & { kurs: string })[] | null>(null)
+const sterne = ref<KlassenSterne | null>(null)
 const themaSuche = ref('')
 const gefundeneThemen = computed(() => {
   const suche = themaSuche.value.trim().toLowerCase()
@@ -98,14 +102,16 @@ function fachVon(wert: string): { name: string; farbe: KursFarbe } | null {
 }
 
 onMounted(async () => {
-  const [k, t, s, kl] = await Promise.all([
+  const [k, t, s, kl, p] = await Promise.all([
     hubKurseLaden().catch(() => [] as HubKurs[]),
     hubPruefungsThemenLaden(props.klasse.id).catch(() => []),
     hubSchuelerLaden(props.klasse.id).catch(() => [] as HubSchueler[]),
     hubKlassenLaden().catch(() => [] as HubKlasse[]),
+    hubPassendLaden(props.klasse.id).catch(() => null),
   ])
   kurse.value = k
   themen.value = t
+  sterne.value = p?.sterne ?? null
   schueler.value = s
   andereKlassen.value = kl.filter((x) => x.id !== props.klasse.id)
   if (fachWahl.value === 'bisher') {
@@ -143,7 +149,7 @@ const eingabe = computed<AktuellesEingabe>(() => {
 })
 
 /** Bis zu welchem Level man für die Prüfung kommen soll */
-const zielOptionen = (t: PruefungsThema) => Array.from({ length: themaMaxStufe(t.thema) }, (_, i) => ({ wert: String(i + 1), label: `bis Level ${i + 1}` }))
+const zielOptionen = (t: PruefungsThema) => Array.from({ length: Math.max(t.bis ?? 1, Math.min(themaMaxStufe(t.thema), sterne.value ? sterneVonThema(sterne.value, t.thema) : 7)) }, (_, i) => ({ wert: String(i + 1), label: `bis Level ${i + 1}` }))
 function zielSetzen(t: PruefungsThema, wert: string) {
   gewaehlt.value = gewaehlt.value.map((x) => (x.thema === t.thema ? { fach: x.fach, thema: x.thema, name: x.name, ...(wert ? { bis: Number(wert) } : {}) } : x))
 }
@@ -186,7 +192,7 @@ async function speichern() {
   <div class="beitrag" :class="{ 'beitrag--kompakt': kompakt }">
     <form class="formular" novalidate @submit.prevent="speichern">
       <AppPillGroup v-if="!eintrag && entwurf?.art !== 'auftrag'" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
-      <HubAuftragFelder v-if="art === 'auftrag'" v-model="auftrag" :themen="themen" />
+      <HubAuftragFelder v-if="art === 'auftrag'" v-model="auftrag" :themen="themen" :sterne="sterne" />
       <AppInput v-else v-model="text" :label="textLabel"
         :platzhalter="art === 'mitteilung' ? 'Zum Beispiel «Bringt morgen den Zirkel mit.»' : undefined"
         :zeilen="art === 'mitteilung' && !eintrag ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />

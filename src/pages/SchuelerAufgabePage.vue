@@ -414,7 +414,7 @@ const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweis
    hinweiseRunde zählt: +1 für jede Frage mit Hinweis, +1 wenn bei einer Frage auch der dritte Hinweis gekauft wird. Der Stern bleibt, solange der Zähler höchstens «hinweiseFrei» ist. */
 const HINWEISE_PRO_FRAGE_FREI = 2
 const hinweisZaehlt = computed(() => (hinweiseDa.value === 0 || hinweiseDa.value >= HINWEISE_PRO_FRAGE_FREI ? 1 : 0))
-/** In dieser Runde geht es um keinen Stern: gemischte Runde oder alle 7 Sterne da und der Bonusstern noch nicht bereit */
+/** In dieser Runde geht es um keinen Stern: gemischte Runde oder alle Sterne da und der Bonusstern noch nicht bereit */
 const ohneStern = computed(() => !!runde.value?.istMix || !!runde.value?.bonusIn)
 const sternMoeglich = computed(() => !uebung.value && !ohneStern.value && !verlauf.value.includes('falsch') && nachtraeglichAnzahl.value === 0 && hinweiseRunde.value <= (runde.value?.hinweiseFrei ?? 1))
 const keinSternMehr = computed(() => !uebung.value && !ohneStern.value && !sternMoeglich.value)
@@ -2015,7 +2015,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <div class="fortschritt__text">
           <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
           <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
-          <template v-else-if="runde.bonusIn">Du hast hier schon alle 7 Sterne. Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
+          <template v-else-if="runde.bonusIn">{{ runde.sterneMax === 1 ? 'Du hast den Stern hier schon.' : `Du hast hier schon alle ${runde.sterneMax ?? 7} Sterne.` }} Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
           <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
           <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>

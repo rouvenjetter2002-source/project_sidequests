@@ -2,7 +2,7 @@
 import { tausender } from '../api/zahlAnzeige'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, bonusTage, bonusText, kindFachFarbeSetzen, RAENGE, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
+import { api, bonusTage, bonusText, hoechsterRang, kindFachFarbeSetzen, RAENGE, sterneMax, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import { rangBilder, symbolBilder } from '../assets/design'
@@ -90,7 +90,7 @@ const naechsterRang = computed(() => {
   if (!fach.value) return null
   const nummer = fach.value.rang ? RAENGE.indexOf(fach.value.rang) + 1 : 0
   const ziel = RAENGE[nummer]
-  if (!ziel) return { bild: rangBilder[RAENGE[RAENGE.length - 1]!.toLowerCase()], titel: `Du bist ${fach.value.rang}!`, text: 'Das ist der höchste Rang' }
+  if (!ziel || nummer >= hoechsterRang(fach.value.themen)) return { bild: rangBilder[RAENGE[nummer - 1]!.toLowerCase()], titel: `Du bist ${fach.value.rang}!`, text: 'Das ist der höchste Rang' }
   const n = themenBisRang(fach.value.themen, nummer + 1)
   return { bild: rangBilder[ziel.toLowerCase()], titel: `Noch ${n} ${n === 1 ? 'Thema' : 'Themen'} bis ${ziel}`, text: `Hol in jedem mindestens ${nummer + 1} ${nummer === 0 ? 'Stern' : 'Sterne'}` }
 })
@@ -133,19 +133,19 @@ function mathName(name: string): string {
             <span class="stein__name">{{ gruppen.haupt.name }}</span>
           </span>
           <span class="stein__fuss">
-            <SternReihe :sterne="gruppen.haupt.sterne" />
+            <SternReihe :sterne="gruppen.haupt.sterne" :max="sterneMax(gruppen.haupt)" />
             <button type="button" class="stein-knopf" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${gruppen.haupt.themaId}`)">Stern {{ gruppen.haupt.sterne + 1 }} holen</button>
           </span>
         </div>
         <button v-for="(t, i) in neben" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i + 1 }" @click="oeffne(t.themaId, $event)">
           <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
-          <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+          <span class="stein__fuss"><SternReihe :sterne="t.sterne" :max="sterneMax(t)" /></span>
         </button>
       </div>
       <div v-if="weitere.length" class="raster">
         <button v-for="(t, i) in weitere" :key="t.themaId" type="button" class="stein thema thema--flach" :style="{ '--i': i + 3 }" @click="oeffne(t.themaId, $event)">
           <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
-          <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+          <span class="stein__fuss"><SternReihe :sterne="t.sterne" :max="sterneMax(t)" /></span>
         </button>
       </div>
 
@@ -155,13 +155,13 @@ function mathName(name: string): string {
           <div v-for="(t, i) in geschafft" :key="t.themaId" class="stein thema thema--flach" :style="{ '--i': i + 4 }">
             <button type="button" class="stein__klick" :aria-label="`${t.name}: Üben, Duell oder Fortschritt`" @click="oeffne(t.themaId, $event)" />
             <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
-            <!-- Alle 7 Sterne sind da: Hier steht, wann es den nächsten Bonusstern gibt -->
+            <!-- Alle Sterne sind da: Hier steht, wann es den nächsten Bonusstern gibt -->
             <span v-if="bonusTage(t) === 0" class="stein__fuss bonus">
               <span class="bonus__text"><img :src="symbolBilder.stern" alt="" /><span><span class="bonus__eins">1 </span>Bonus<span class="bonus__eins">stern</span></span></span>
               <button type="button" class="stein-knopf" :aria-label="`Bonusstern holen: ${t.name}`" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${t.themaId}`)">Holen</button>
             </span>
             <span v-else-if="bonusTage(t) !== null" class="stein__fuss">{{ bonusText(bonusTage(t)!) }}</span>
-            <span v-else class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+            <span v-else class="stein__fuss"><SternReihe :sterne="t.sterne" :max="sterneMax(t)" /></span>
           </div>
         </div>
       </template>

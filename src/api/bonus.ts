@@ -1,8 +1,9 @@
-/* Der wöchentliche Bonusstern: Wer in einem Thema alle 7 Sterne hat, kann dort jede Woche einen Bonusstern holen.
+/* Der wöchentliche Bonusstern: Wer in einem Thema alle Sterne hat (7, oder so viele, wie die Klasse eingestellt hat), kann dort jede Woche einen Bonusstern holen.
    Gerechnet wird in ganzen Tagen nach Schweizer Zeit, genau wie in der Datenbank (20270131_bonusstern.sql). */
 import type { Aufgabe, ThemaStand } from './types'
 
-const VOLL = 7
+/** So viele Sterne gibt es in diesem Thema (die Lehrperson kann für die Klasse weniger als 7 einstellen) */
+export const sterneMax = (t: { max?: number }): number => t.max ?? 7
 /** So viele Tage dauert es bis zum nächsten Bonusstern */
 export const BONUS_TAGE = 7
 const TAG_MS = 86_400_000
@@ -13,9 +14,9 @@ export const heuteSchweiz = (jetzt: Date = new Date()): string => new Intl.DateT
 /** Datum + Tage (ohne Uhrzeit, darum ohne Ärger mit der Sommerzeit) */
 export const tagPlus = (tag: string, tage: number): string => new Date(Date.parse(`${tag}T00:00:00Z`) + tage * TAG_MS).toISOString().slice(0, 10)
 
-/** Tage bis zum nächsten Bonusstern: 0 = jetzt bereit, null = noch nicht alle 7 Sterne */
-export function bonusTage(t: Pick<ThemaStand, 'sterne' | 'bonusAb'>, heute: string = heuteSchweiz()): number | null {
-  if (t.sterne < VOLL || !t.bonusAb) return null
+/** Tage bis zum nächsten Bonusstern: 0 = jetzt bereit, null = noch nicht alle Sterne */
+export function bonusTage(t: Pick<ThemaStand, 'sterne' | 'bonusAb' | 'max'>, heute: string = heuteSchweiz()): number | null {
+  if (t.sterne < sterneMax(t) || !t.bonusAb) return null
   return Math.max(0, Math.round((Date.parse(`${t.bonusAb}T00:00:00Z`) - Date.parse(`${heute}T00:00:00Z`)) / TAG_MS))
 }
 

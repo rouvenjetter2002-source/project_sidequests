@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, istLernen, mitFachfarbe, quizAktiv, uebungAus, type QuizAktiv, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
+import { sterneMax, api, istLernen, mitFachfarbe, quizAktiv, uebungAus, type QuizAktiv, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -66,7 +66,7 @@ async function weiterSuchen(id: string, liste: ZuletztEintrag[]) {
     if (!faecher.has(u.fachId)) faecher.set(u.fachId, await api.getSchuelerFach(id, u.fachId))
     const fach = faecher.get(u.fachId)
     const thema = fach?.themen.find((t) => t.themaId === u.themaId)
-    if (fach && thema && thema.sterne < 7) return { fach, thema, eintrag }
+    if (fach && thema && thema.sterne < sterneMax(thema)) return { fach, thema, eintrag }
   }
   return null
 }

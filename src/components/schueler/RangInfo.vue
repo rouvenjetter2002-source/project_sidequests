@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /* Zeigt, wie viele Sterne bis zum nächsten Rang fehlen. Der Rang im Fach gilt, wenn in ALLEN Themen mindestens so viele Sterne da sind. */
 import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { RAENGE, type SchuelerFach } from '../../api'
+import { hoechsterRang, RAENGE, type SchuelerFach } from '../../api'
 import { rangBilder, symbolBilder } from '../../assets/design'
 
 const props = defineProps<{ fach: SchuelerFach; fachName: string }>()
 const emit = defineEmits<{ zu: [] }>()
 
 const nummer = computed(() => (props.fach.rang ? RAENGE.indexOf(props.fach.rang) + 1 : 0))
-const ziel = computed(() => (nummer.value < RAENGE.length ? RAENGE[nummer.value] : null))
+const ziel = computed(() => (nummer.value < hoechsterRang(props.fach.themen) ? RAENGE[nummer.value] : null))
 /** So viele Sterne braucht jedes Thema für den nächsten Rang */
 const proThema = computed(() => nummer.value + 1)
 const bildJetzt = computed(() => (props.fach.rang ? rangBilder[props.fach.rang.toLowerCase()] : undefined))
