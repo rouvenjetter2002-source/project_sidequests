@@ -992,7 +992,24 @@ export interface Aufgabe {
 }
 
 /** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe6.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | AlltagSpiel
+type AlltagWare = 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'
+interface AlltagOrt { ort: string; /** mit Artikel: «die Grundgebühr» */ einmal: string; einmalKurz: string; eins: string; viele: string; jede: string }
+/** Handlungs-Aufgaben zu «Terme im Alltag». Prüfung und Lösung stehen in alltagSpiel.ts, gezeichnet wird in AlltagSpiel.vue. */
+export type AlltagSpiel =
+  /** Preisschild mit einem Term schreiben. gesamt 0 = der Preis pro Stück ist gegeben */
+  | { art: 'aSchild'; bild: AlltagWare; eins: string; viele: string; preis: number; anzahl: number; gesamt: number; rabatt: number }
+  /** Fehler auf dem Zettel finden. falsch: Nummer der Zeile, -1 = der Term. gezeigt: Preis pro Stück im gezeigten Term */
+  | { art: 'aDetektiv'; bild: AlltagWare; eins: string; viele: string; preis: number; gezeigt: number; falsch: number; termWaehlbar: boolean; zeilen: { n: number; betrag: number }[] }
+  | { art: 'aGruppen'; gruppen: { preis: number; text: string; zettel: string }[]; terme: string[]; zettel: string[] }
+  /** Korb: e = einmal, m = jedes Mal, w = gehört nicht dazu */
+  | ({ art: 'aKoerbe'; zwei: string; karten: { text: string; wert: number; korb: 'e' | 'm' | 'w' }[]; dritter: boolean } & AlltagOrt)
+  | ({ art: 'aAnhaenger'; preis: number; grund: number; gedreht: boolean; teile: { text: string; schild: string }[]; schilder: string[]; neu?: { satz: string; preis: number; grund: number } } & AlltagOrt)
+  | ({ art: 'aErfinden'; preis: number; grund: number; fest: 'preis' | 'grund' | null; ziele: { n: number; preis: number }[] } & AlltagOrt)
+  /** weg: was unter dem Klecks liegt (Anzahl oder Preis) */
+  | ({ art: 'aKlecks'; preis: number; grund: number; termWeg: boolean; zeilen: { n: number; weg: 'n' | 'p' | null }[] } & AlltagOrt)
+  | { art: 'aBudget'; wer: string; bild: AlltagWare; eins: string; viele: string; preis: number; budget: number; rest: boolean; fix: { text: string; wert: number; anzahl?: number; preis?: number; bild?: AlltagWare }[] }
+  | { art: 'aStrahl'; ort: string; viele: string; max: number; a: { name: string; preis: number; grund: number }; b: { name: string; preis: number; grund: number } }
 type GrundZeichen = '+' | '−' | '·' | ':'
 /** Ein Satz über den Code des Zahlenschlosses. Was «a» und «b» bedeuten, steht in satzPasst (grundStufe6.ts) */
 export interface SchlossSatz { art: 'zwischen' | 'teilbar' | 'rest' | 'quadrat' | 'gerade' | 'summe' | 'mal' | 'groesser' | 'tausch'; a: number; b: number }

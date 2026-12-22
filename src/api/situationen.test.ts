@@ -74,6 +74,14 @@ describe('Situationen: Lösungen stimmen', () => {
     expect(falsch).toEqual([])
   })
 
+  it('Ab mittel tippt das Kind den Term ein, mit einem Tipp, der zur Situation passt', () => {
+    for (const a of von('situation-term')) {
+      expect(!!a.zahl?.term, a.id).toBe(a.schwierigkeit !== 1)
+      if (a.zahl?.term) expect(a.zahl.term.tipp, a.id).toMatch(/vor dem n/)
+    }
+    for (const v of ['situation-term', 'situation-rechnen', 'situation-bedeutung', 'angebot-vergleichen']) for (const s of [1, 2, 3]) expect(von(v).filter((a) => a.schwierigkeit === s).length, `${v} ${s}`).toBeGreaterThanOrEqual(12)
+  })
+
   it('Was bedeutet die Zahl im Term? (Änderung)', () => {
     const falsch: string[] = []
     for (const a of von('situation-bedeutung')) {

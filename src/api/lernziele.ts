@@ -74,12 +74,12 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-3-2', stufe: 3, name: 'Für eine Hölzchenreihe einen Term entwickeln, der für jede Figur passt', vorlagen: ['term-entwickeln'] },
   { id: 'tv-3-3', stufe: 3, name: 'Mit dem Term Hölzchenzahlen ausrechnen und zu einer Hölzchenzahl die Figur finden', vorlagen: ['term-rechnen'] },
   { id: 'tv-3-4', stufe: 3, name: 'Zu einer Folge das passende Bild, die Tabelle, den Term und den Graphen zusammenbringen', vorlagen: ['graph-waehlen', 'angabe-passt-nicht', 'graph-weiter'] },
-  { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: ['situation-term', 'situation-rechnen', 'situation-bedeutung', 'angebot-vergleichen'] },
-  /* Übungsaufgaben kommen, wenn die Schritte der Lektion «Terme im Alltag» stehen */
-  { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: [] },
-  { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: [] },
-  { id: 'tv-3-8', stufe: 3, name: 'Mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden', vorlagen: [] },
-  { id: 'tv-3-9', stufe: 3, name: 'Zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist', vorlagen: [] },
+  /* Aufgeteilt in tv-3-6 bis tv-3-9. Bleibt stehen, weil im Verlauf der Kinder noch Antworten dazu sind */
+  { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: [] },
+  { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: ['alltag-schild', 'alltag-detektiv', 'alltag-gruppen'] },
+  { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: ['alltag-koerbe', 'alltag-anhaenger', 'alltag-erfinden', 'situation-term', 'situation-bedeutung'] },
+  { id: 'tv-3-8', stufe: 3, name: 'Mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden', vorlagen: ['alltag-klecks', 'alltag-budget', 'situation-rechnen'] },
+  { id: 'tv-3-9', stufe: 3, name: 'Zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist', vorlagen: ['alltag-strahl', 'angebot-vergleichen'] },
   { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung', 'terme-gleiche-stelle'] },
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
