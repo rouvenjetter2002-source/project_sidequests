@@ -5,7 +5,7 @@ import AppModal from './ui/AppModal.vue'
 import { MATERIAL_ARTNAMEN, materialAdresse, type MaterialInhalt } from '../api'
 
 const props = defineProps<{ material: Pick<MaterialInhalt, 'art' | 'name' | 'pfad' | 'url' | 'inhalt'> }>()
-const emit = defineEmits<{ zu: [] }>()
+const emit = defineEmits<{ zu: []; /** Der Link wurde angeklickt */ geoeffnet: [] }>()
 
 const adresse = ref('')
 /** PDF als eigene Kopie im Browser: nur am Computer, auf Handy und Tablet zeigen Browser PDFs in einer Seite nicht richtig */
@@ -41,7 +41,7 @@ onBeforeUnmount(() => {
       <template v-else-if="material.url">
         <p class="leise">{{ material.art === 'video' ? 'Das Video' : 'Die Seite' }} öffnet sich in einem neuen Tab.</p>
         <p class="leise adresse">{{ material.url }}</p>
-        <a :href="material.url" target="_blank" rel="noopener noreferrer" class="oeffnen">{{ material.art === 'video' ? 'Video öffnen' : 'Seite öffnen' }}</a>
+        <a :href="material.url" target="_blank" rel="noopener noreferrer" class="oeffnen" @click="emit('geoeffnet')">{{ material.art === 'video' ? 'Video öffnen' : 'Seite öffnen' }}</a>
       </template>
       <template v-else>
         <p v-if="fehler" role="alert">{{ fehler }}</p>

@@ -1,3 +1,4 @@
+import { materialKlassenFehler } from './hubMaterial'
 import { describe, expect, it } from 'vitest'
 import { abschnitteVon, istVideoLink, linkBereinigen, materialDateiFehler, materialVerschieben, mbText } from './hubMaterial'
 
@@ -30,4 +31,13 @@ describe('Eigene Materialien', () => {
     expect(materialVerschieben(liste, 'a', 'Eins', 'a')).toBe(liste)
   })
   it('zeigt MB mit Punkt', () => expect([mbText(20), mbText(1572864), mbText(20971520)]).toEqual(['0.1 MB', '1.5 MB', '20 MB']))
+})
+
+describe('Material als Auftrag', () => {
+  it('sagt, welche Klasse das Material nicht sieht', () => {
+    const [a, b, c] = [{ id: '1', name: '1a' }, { id: '2', name: '2b' }, { id: '3', name: '3c' }]
+    expect(materialKlassenFehler([a, b], [a, b])).toBeNull()
+    expect(materialKlassenFehler([a, b], [a])).toMatch(/^2b sieht dieses/)
+    expect(materialKlassenFehler([a, b, c], [a])).toMatch(/^2b und 3c sehen dieses/)
+  })
 })

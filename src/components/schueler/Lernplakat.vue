@@ -437,6 +437,8 @@ const inhalt = computed<Inhalt>(() => {
 .lp--druck :deep(.bf__zahl--n) { fill: #0d5a6b; }
 .lp--druck :deep(.bf__n) { stroke: #0d5a6b; stroke-width: 1.5; }
 .lp--druck :deep(.bf__z) { fill: #ececec; stroke: #444; stroke-width: 1.5; }
+.lp--druck :deep(.bf__text) { fill: #111; stroke: #ececec; }
+.lp--druck :deep(.bf__text--n) { stroke: none; }
 .lp--druck :deep(.bf__spross) { stroke: #176f60; opacity: 1; }
 .lp--druck :deep(.bf__feld) { animation: none; }
 .lp--druck .lp__teil, .lp--druck .lp__achtung { border-top: 0; padding-top: 0; }

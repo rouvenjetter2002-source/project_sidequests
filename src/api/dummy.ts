@@ -341,7 +341,7 @@ export function ausgeblendetSetzen(themenIds: Set<string>, aufgabenIds: Set<stri
   ausgeblendetThemen = themenIds
   ausgeblendetAufgaben = aufgabenIds
 }
-const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: string) =>
+export const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: string) =>
   kindId === ECHTES_KIND_ID && (ausgeblendetThemen.has(themaId) || (aufgabeId !== undefined && ausgeblendetAufgaben.has(aufgabeId)))
 
 /** Stand eines Themas für das echte Kind setzen */

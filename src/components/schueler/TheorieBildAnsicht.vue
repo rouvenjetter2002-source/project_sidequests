@@ -76,7 +76,7 @@ const cm = (t: 'n' | number, n: number) => (t === 'n' ? n : t)
     <p v-if="b.mass" class="th-n">n = {{ b.n }}</p>
   </div>
 
-  <BeetFigur v-else-if="b.art === 'beet'" :beet="b.beet" :reihen="b.beet.breit" :platz="b.platz" :hell="b.hell" />
+  <BeetFigur v-else-if="b.art === 'beet'" :beet="b.beet" :reihen="b.beet.breit" :platz="b.platz" :hell="b.hell" teilbar-platz :luecke="b.luecke" :texte="b.texte" />
 
   <UmformErklaerungBild v-else-if="b.bild.art === 'umform'" :bild="b.bild.u" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />
   <AlltagErklaerungBild v-else :bild="(b.bild as Alltag)" :vorher="erkVorher" :fertig="!!b.fertig" :still="still" />

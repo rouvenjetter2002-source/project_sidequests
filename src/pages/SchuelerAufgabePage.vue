@@ -63,7 +63,7 @@ import TruhenOeffnen from '../components/schueler/TruhenOeffnen.vue'
 import QuestMeldung from '../components/schueler/QuestMeldung.vue'
 import { ZIEL_AUFGABEN, flammenStufe, questText, wochentag, type BoosterStand, type FlammenStand, type Quest, type QuestTag, type Truhe } from '../api'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
-import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
+import LernPlakatSeite from '../components/schueler/LernPlakatSeite.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -244,8 +244,8 @@ function knopfOhneFokusWechsel(e: MouseEvent) {
 const erklaerungGelesen = ref(false)
 /** Themen ohne Erklärung (siehe erklaerungenAus.ts): kein Knopf, direkt «Weiter» */
 /** «Terme und Variablen»: Erklärung zum Mitmachen mit den Zahlen der gelösten Aufgabe (keine Pflicht) */
-/* Die Zusammenfassung (Lernplakat) zum Lernziel der Aufgabe steht unten auf der Seite, bei Sidequests und bei Vertiefen */
-const plakatZiel = computed(() => { const id = aufgabe.value ? lernzielVon(aufgabe.value.vorlage)?.id : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
+/* Vertiefen: Die Zusammenfassung (Lernplakat) zum Lernziel steht neben der Aufgabe. Bei Sidequests gibt es vorerst keine. */
+const plakatZiel = computed(() => { if (!vertiefen.value || phase.value === 'ende') return undefined; const id = aufgabe.value ? lernzielVon(aufgabe.value.vorlage)?.id : undefined; return id && PLAKAT_ZIELE.includes(id) ? id : undefined })
 const plakatOffen = ref(false)
 const mitmachErklaerung = computed(() => !!aufgabe.value && hatMitmachErklaerung(aufgabe.value))
 const zeigtErklaerung = computed(() => !!aufgabe.value && (mitmachErklaerung.value || hatErklaerung(aufgabe.value.themaId)))
@@ -1685,12 +1685,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <button type="button" class="knopf" @click="beenden">Zurück zum Fach</button>
   </div>
 
-  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="farbKlasse(runde.farbe)" :style="farbStil(runde.farbe)">
+  <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="[farbKlasse(runde.farbe), { 'aufgabe--plakat': plakatZiel && plakatOffen }]" :style="farbStil(runde.farbe)">
     <div class="titelzeile">
       <div>
         <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template><template v-else-if="runde.istBonus"> · Bonusrunde</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
       </div>
+      <button v-if="plakatZiel" type="button" class="beenden plakat-knopf" :class="{ 'plakat-knopf--an': plakatOffen }" :aria-expanded="plakatOffen" aria-controls="lern-plakat" @click="plakatOffen = !plakatOffen">Zusammenfassung<span class="plakat-knopf__lang">&nbsp;{{ plakatOffen ? 'schliessen' : 'ansehen' }}</span></button>
       <button v-if="tonKnopf" type="button" class="beenden ton-knopf" :aria-label="stumm ? 'Töne einschalten' : 'Töne ausschalten'" :title="stumm ? 'Töne einschalten' : 'Töne ausschalten'" @click="stummUmschalten">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h4l5-4v13l-5-4H3z" fill="currentColor" /><path v-if="stumm" d="M16.5 9.5l5 5M21.5 9.5l-5 5" /><path v-else d="M16 9a4.5 4.5 0 0 1 0 6M18.7 6.2a8.5 8.5 0 0 1 0 11.6" /></svg>
       </button>
@@ -2068,10 +2069,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </div>
     </section>
 
-    <section v-if="phase !== 'ende' && aufgabe && plakatZiel" class="plakat-unten" aria-label="Zusammenfassung">
-      <button type="button" class="plakat-unten__knopf" :aria-expanded="plakatOffen" @click="plakatOffen = !plakatOffen">{{ plakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
-      <ZusammenfassungBlatt v-if="plakatOffen" :key="plakatZiel" :lernziel="plakatZiel" niveau="mittel" />
-    </section>
+    <div v-if="plakatZiel && plakatOffen" class="plakat-spalte"><LernPlakatSeite :key="plakatZiel" :lernziel="plakatZiel" niveau="mittel" :theorien="[undefined]" @zu="plakatOffen = false" /></div>
   </div>
 
   <template v-for="m in meldungen.slice(0, 1)" :key="m.nr">
@@ -2111,9 +2109,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   gap: 16px;
   min-height: 0;
 }
-.plakat-unten { display: grid; justify-items: center; gap: var(--abstand-3); width: 100%; margin-top: var(--abstand-3); padding-bottom: var(--abstand-6); }
-.plakat-unten__knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; box-shadow: var(--knopf-kopf-schatten); }
-.plakat-unten__knopf:hover { filter: brightness(1.12); }
 .titelzeile {
   display: flex;
   align-items: center;
@@ -2170,6 +2165,23 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   cursor: pointer;
 }
 .beenden.ton-knopf { margin: 0 10px 0 auto; padding: 0 12px; }
+.plakat-knopf { gap: 0; margin-left: auto; white-space: nowrap; }
+.plakat-knopf--an { color: var(--aufg-gold-1); }
+.plakat-knopf + .beenden.ton-knopf { margin-left: 0; }
+/* Vertiefen mit offener Zusammenfassung: Sie steht als Spalte rechts, alles andere rückt zusammen */
+@media (min-width: 761px) {
+  .aufgabe--plakat { position: relative; min-height: 780px; padding-right: 564px; }
+  /* Die Spalte ist so hoch wie die Seite: So bleibt das Plakat beim Scrollen stehen */
+  .plakat-spalte { position: absolute; inset: 0 0 0 auto; width: 540px; --plakat-hoehe: 790px; }
+}
+@media (max-width: 760px) {
+  /* Handy: eigene Zeile unter Titel und «Beenden» */
+  .titelzeile:has(.plakat-knopf) { flex-wrap: wrap; }
+  .titelzeile:has(.plakat-knopf) > div:first-child { flex: 1 1 0; }
+  .plakat-knopf { order: 1; flex: 1 0 100%; justify-content: center; font-size: 16px; }
+  .plakat-knopf__lang { display: none; }
+  .aufgabe--plakat { padding-bottom: 48dvh; }
+}
 
 .karte {
   position: relative;
