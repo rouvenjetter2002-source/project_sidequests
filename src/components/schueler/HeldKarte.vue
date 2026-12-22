@@ -52,11 +52,13 @@ async function nameEinpassen() {
   n.style.fontSize = ''
   if (handy.value) {
     /* Handy: ein Name aus einem Wort wird lieber kleiner als mitten im Wort getrennt */
+    if (/\s/.test(s.value.spielername)) return
     const platz = n.clientWidth
+    let groesse = parseFloat(getComputedStyle(n).fontSize)
     n.style.width = 'max-content'
-    const ganz = n.offsetWidth
+    /* Genau messen: Schon ein halbes Pixel zu viel trennt den letzten Buchstaben ab */
+    while (n.getBoundingClientRect().width > platz - 1 && groesse > 13) n.style.fontSize = `${--groesse}px`
     n.style.width = ''
-    if (ganz > platz && !/\s/.test(s.value.spielername)) n.style.fontSize = `${Math.max(13, Math.floor((parseFloat(getComputedStyle(n).fontSize) * platz) / ganz))}px`
     return
   }
   const f = faktor.value
