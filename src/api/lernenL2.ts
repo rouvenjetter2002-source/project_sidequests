@@ -60,7 +60,7 @@ function genauHinschauen(r: Zufall, niveau: Niveau): Regel {
   return {
     bild: quadrate(bis),
     bildText: `Die ersten ${bis} Figuren aus Plättchen, jede ist ein Quadrat`,
-    rede: 'Hier siehst du die ersten Figuren aus Plättchen. Jede Figur ist ein Quadrat.',
+    rede: 'Jetzt schaust du die Quadrate selbst genau an. Zähle zuerst die Reihen.',
     auftrag: 'Zähle die Plättchen.',
     aufgaben,
     lob: 'Merke dir: Jede Figur hat so viele Reihen, wie ihre Nummer sagt. In jeder Reihe liegen genauso viele Plättchen.',
@@ -239,7 +239,7 @@ export function quadratStation(nr: 1 | 2 | 3 | 4 | 5, kind: string, samen: numbe
 }
 /** Schritt 1 der Lektion 2: Quadrate weiterbauen und zählen */
 export function quadratSchritt(kind: string, niveau: Niveau, seeds: Seeds): Schritt {
-  return { id: 'schritt-1', lernziel: 'tv-6-1', titel: 'Quadrate weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: ([1, 2, 3, 4, 5] as const).map((n) => quadratStation(n, kind, seeds[`q${n}`] ?? 1, niveau)) }
+  return { id: 'schritt-1', lernziel: 'tv-6-1', titel: 'Quadrate weiterbauen und zählen', zusammenfassung: ZUSAMMEN_1, stationen: ([1, 2, 5, 3, 4] as const).map((n) => quadratStation(n, kind, seeds[`q${n}`] ?? 1, niveau)) }
 }
 
 /* ====================== Schritt 2: Den Term für die Quadrate finden (Lernziel tv-6-1) ====================== */
@@ -262,7 +262,7 @@ function rechnungFigur(r: Zufall, niveau: Niveau): Regel {
   ]
   if (niveau !== 'leicht') aufgaben.push({ ...zeile(h), tipp: 'Die Rechnung ist wie bei den anderen Figuren: Reihen ⋅ Plättchen pro Reihe.', hinweise: ['Wie viele Reihen hat diese Figur? Wie viele Plättchen liegen in einer Reihe?', 'Beides ist so gross wie die Figurnummer.'] })
   fuehren(aufgaben, niveau)
-  return { bild: quadrate(bis), bildText: `Die ersten ${bis} Quadrate aus Plättchen`, rede: 'Du kennst die Quadrate aus Plättchen. Jetzt schreibst du die Rechnung für eine Figur auf.', auftrag: 'Schreibe die Rechnung für die Figuren auf.', aufgaben, lob: 'Merke dir: Die Rechnung heisst Reihen ⋅ Plättchen pro Reihe. Beide Zahlen sind so gross wie die Figurnummer.' }
+  return { bild: quadrate(bis), bildText: `Die ersten ${bis} Quadrate aus Plättchen`, rede: 'Jetzt schreibst du die Rechnungen zu den Quadraten selbst auf.', auftrag: 'Schreibe die Rechnung für die Figuren auf.', aufgaben, lob: 'Merke dir: Die Rechnung heisst Reihen ⋅ Plättchen pro Reihe. Beide Zahlen sind so gross wie die Figurnummer.' }
 }
 
 /** Station t2: Dieselbe Rechnung, andere Figuren */
@@ -379,9 +379,9 @@ const reihenDaten = (r: Zufall, niveau: Niveau, mehr = 0): ReihenDaten => {
 const zweiReihen = (x: ReihenDaten, aLeer: number[] = []) => ({ art: 'zahlen' as const, reihen: [{ name: 'Reihe A', zahlen: x.a.map((z, i) => (aLeer.includes(i) ? null : z)) }, { name: 'Reihe B', zahlen: x.b }] })
 const BILD_TEXT_3 = 'Zwei Zahlenreihen: Reihe A und Reihe B'
 
-/** Station w1: Wie wächst die Folge? */
-function wieWaechst(r: Zufall, niveau: Niveau): Regel {
-  const x = reihenDaten(r, niveau)
+/** Station w1: Wie wachsen die Reihen? */
+function wieWaechst(r: Zufall, niveau: Niveau, q: Zufall): Regel {
+  const x = reihenDaten(q, niveau)
   const aufgaben: RegelAufgabe[] = [{
     teile: ['Bei Reihe A kommen von Zahl zu Zahl immer ', ' dazu.'],
     luecken: [luecke(x.d)],
@@ -399,12 +399,12 @@ function wieWaechst(r: Zufall, niveau: Niveau): Regel {
     hinweise: ['Vergleiche bei beiden Reihen, wie viel von Zahl zu Zahl dazukommt.'],
   }]
   fuehren(aufgaben, niveau)
-  return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: 'Hier siehst du zwei Zahlenreihen. Jede Zahl sagt, wie viele Plättchen eine Figur hat.', auftrag: 'Untersuche, wie die Reihen wachsen.', aufgaben, lob: 'Merke dir: Bei Reihe A kommt immer gleich viel dazu. Das ist lineares Wachstum. Bei Reihe B wird der Zuwachs immer grösser. Das ist quadratisches Wachstum.' }
+  return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: 'Jetzt untersuchst du die beiden Zahlenreihen selbst. Achte auf die Sprünge von Zahl zu Zahl.', auftrag: 'Untersuche, wie die Reihen wachsen.', aufgaben, lob: 'Merke dir: Bei Reihe A kommt immer gleich viel dazu. Das ist lineares Wachstum. Bei Reihe B wird der Zuwachs immer grösser. Das ist quadratisches Wachstum.' }
 }
 
-/** Station w2: Zwei Folgen vergleichen */
-function zweiVergleichen(r: Zufall, niveau: Niveau): Regel {
-  const x = reihenDaten(r, niveau, r.int(0, 2))
+/** Station w2: Zwei Reihen vergleichen */
+function zweiVergleichen(r: Zufall, niveau: Niveau, q: Zufall): Regel {
+  const x = reihenDaten(q, niveau, r.int(0, 2))
   const name = r.wahl(NAMEN)
   const leer = niveau === 'leicht' ? [x.len - 2, x.len - 1] : [x.len - 3, x.len - 2, x.len - 1]
   const k = x.len + 1
@@ -495,7 +495,7 @@ function wannGroesser(r: Zufall, niveau: Niveau): Regel {
   return { bild: zweiReihen(x), bildText: BILD_TEXT_3, rede: `${name} vergleicht zwei Zahlenreihen. Reihe A wächst linear, Reihe B quadratisch. Sie sind an einer Stelle gleich gross.`, auftrag: 'Finde heraus, wann Reihe B grösser wird.', aufgaben, lob: 'Merke dir: Eine quadratische Reihe wächst irgendwann schneller als eine lineare. Danach bleibt sie vorne.' }
 }
 
-const TITEL_3 = ['Wie wächst die Folge?', 'Zwei Folgen vergleichen', 'Wer hat recht?', 'Welche Folge ist grösser?']
+const TITEL_3 = ['Wie wachsen die Reihen?', 'Zwei Reihen vergleichen', 'Wer hat recht?', 'Welche Reihe ist grösser?']
 const BAUER_3 = [wieWaechst, zweiVergleichen, werRecht3, wannGroesser]
 const ZUSAMMEN_3 = ['Linear: Es kommt jedes Mal gleich viel dazu.', 'Quadratisch: Der Zuwachs wird bei jeder Figur grösser.']
 
@@ -506,8 +506,8 @@ const gesamtTerm = (z: number) => `n²+${zusatzTerm(z)}`
 const gesamt = (n: number, z: number) => n * n + z * n
 
 /** Station z1: Quadrat und Zusatzreihen */
-function zusatzAufbau(r: Zufall, niveau: Niveau): Regel {
-  const z = r.int(1, 3)
+function zusatzAufbau(r: Zufall, niveau: Niveau, q: Zufall): Regel {
+  const z = q.int(1, 3)
   const bis = r.int(3, 4)
   const f = r.int(2, bis)
   const g = niveau === 'mittel' ? r.int(5, 7) : r.int(6, 9)
@@ -528,12 +528,12 @@ function zusatzAufbau(r: Zufall, niveau: Niveau): Regel {
     hinweise: ['Wie viele Plättchen hat das Quadrat dieser Figur?', 'Wie viele Plättchen haben die Zusatzreihen?'],
   }]
   fuehren(aufgaben, niveau)
-  return { bild: { art: 'quadrat', bis, anzahl: false, zusatz: z }, bildText: `Quadrate mit ${z} farbigen ${zusatzWort(z)} darunter`, rede: `Unter jedem Quadrat liegt ${z === 1 ? 'eine farbige Zusatzreihe' : `${z} farbige Zusatzreihen`}.`, auftrag: 'Zähle das Quadrat und die Zusatzreihen.', aufgaben, lob: `Merke dir: Du zählst das Quadrat und die ${zusatzWort(z)} getrennt und zählst beides zusammen.` }
+  return { bild: { art: 'quadrat', bis, anzahl: false, zusatz: z }, bildText: `Quadrate mit ${z} farbigen ${zusatzWort(z)} darunter`, rede: `Jetzt zählst du selbst. Unter jedem Quadrat ${z === 1 ? 'liegt eine farbige Zusatzreihe' : `liegen ${z} farbige Zusatzreihen`}.`, auftrag: 'Zähle das Quadrat und die Zusatzreihen.', aufgaben, lob: `Merke dir: Du zählst das Quadrat und die ${zusatzWort(z)} getrennt und zählst beides zusammen.` }
 }
 
 /** Station z2: Den Term finden */
-function zusatzTermStation(r: Zufall, niveau: Niveau): Regel {
-  const z = r.int(1, 4)
+function zusatzTermStation(r: Zufall, niveau: Niveau, q: Zufall): Regel {
+  const z = q.int(1, 3)
   const bis = r.int(3, 6)
   const einleitung = r.wahl(['Jetzt beschreibst du die Figuren mit dem Buchstaben n.', 'Jetzt schreibst du den Term für die Figuren auf.', 'Jetzt kommt der Buchstabe n ins Spiel.'])
   const aufgaben: RegelAufgabe[] = [{
@@ -585,8 +585,9 @@ const TITEL_4 = ['Quadrat und Zusatzreihen', 'Den Term finden', 'Weit entfernte 
 const BAUER_4 = [zusatzAufbau, zusatzTermStation, zusatzFern]
 const ZUSAMMEN_4 = ['Das Quadrat und die Zusatzreihen zählst du getrennt.', 'Darum hat der Term zwei Teile, zum Beispiel n²+2n.']
 
-function schrittStation(kuerzel: string, titel: string, bauer: (r: Zufall, n: Niveau) => Regel, kind: string, samen: number, niveau: Niveau, lernziel: string): Station {
-  const bauen = (sm: number) => bauer(zufall(hash(`${kind}|l2-${kuerzel}-${niveau}|${sm}`)), niveau)
+function schrittStation(kuerzel: string, titel: string, bauer: (r: Zufall, n: Niveau, q: Zufall) => Regel, kind: string, samen: number, niveau: Niveau, lernziel: string): Station {
+  /* q: Theorie und Erarbeiten zeigen dieselbe Reihe. Sie hängt vom Schritt ab, nicht von der Station */
+  const bauen = (sm: number) => bauer(zufall(hash(`${kind}|l2-${kuerzel}-${niveau}|${sm}`)), niveau, zufall(hash(`${kind}|l2-reihe-${kuerzel[0]}-${niveau}|${sm}`)))
   return { id: kuerzel, titel, lernziel, regel: mitErsatz(bauen(samen), bauen, samen) }
 }
 /** Eine Station von Schritt 2 (1 bis 5) */

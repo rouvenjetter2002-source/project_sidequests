@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lektion1Niveau } from './lernenL1'
 
 const stationen = (niveau: 'leicht' | 'mittel' | 'schwer', kind: string, b: number) =>
-  lektion1Niveau(niveau, kind, 1, undefined, undefined, { b1: b, b2: b, b3: b, b4: b, b5: b, b6: b, b7: b, b8: b, b9: b })[0].stationen
+  lektion1Niveau(niveau, kind, 1, undefined, undefined, { b1: b, b2: b, b3: b, b4: b, b5: b, b6: b, b7: b, b8: b, b9: b }).filter((s) => s.lernziel === 'tv-1-1').flatMap((s) => s.stationen)
 
 describe('Schritt 1: Führung der Lehrperson', () => {
   it('leicht: keine Führung', () => {

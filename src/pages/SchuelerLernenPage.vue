@@ -40,6 +40,8 @@ import PackenStation from '../components/schueler/PackenStation.vue'
 import StimmtStation from '../components/schueler/StimmtStation.vue'
 import TuchStation from '../components/schueler/TuchStation.vue'
 import RatStation from '../components/schueler/RatStation.vue'
+import TheorieStation from '../components/schueler/TheorieStation.vue'
+import { leitStation } from '../api/lernenTheorie'
 import KasseStation from '../components/schueler/KasseStation.vue'
 import MaschineStation from '../components/schueler/MaschineStation.vue'
 import AbschlussLeichtStation from '../components/schueler/AbschlussLeichtStation.vue'
@@ -92,7 +94,8 @@ const kSamen = computed(() => lauf.value?.kontrolleSamen ?? 1)
 const kAufgaben = computed<KontrollAufgabe[]>(() => lektionKontrolle(lektionId.value, niveau.value ?? 'leicht', kindEff.value, kSamen.value, platz.value, klasse.value))
 
 const gesehen = computed(() => lauf.value?.gesehen ?? [])
-const stationFertig = (s: Station) => gesehen.value.includes(`st-${s.id}`)
+/** Die Theorie gilt auch als gesehen, wenn das Kind im selben Schritt schon weiter ist */
+const stationFertig = (s: Station) => gesehen.value.includes(`st-${s.id}`) || (!!s.theorie && !!schritte.value.find((x) => x.stationen[0].id === s.id)?.stationen.some((x) => gesehen.value.includes(`st-${x.id}`)))
 const schrittFertig = (i: number) => schritte.value[i].stationen.every(stationFertig)
 const alleSchritte = computed(() => schritte.value.every((_, i) => schrittFertig(i)))
 const gesamtStationen = computed(() => schritte.value.reduce((a, s) => a + s.stationen.length, 0))
@@ -116,6 +119,8 @@ async function speichern(neu: Partial<LektionLauf>) {
 }
 
 /** Platz des Kindes in der Klasse (sortiert nach Nummer): so bekommt jedes Kind andere Zahlen */
+/** Fassung der Stationen (siehe Zwischenstand) */
+const STAND_FASSUNG = 2
 async function platzLaden(k: string) {
   platz.value = undefined
   klasse.value = undefined
@@ -136,7 +141,7 @@ watch([lektionId, niveau, testSchuelerId], async ([id, n, k]) => {
   if (lektion.value && n) {
     await platzLaden(k)
     const gespeichert = (await api.getLektionLaeufe(k)).find((x) => x.lektionId === id && x.niveau === n)
-    lauf.value = { schuelerId: k, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [] }
+    lauf.value = { schuelerId: k, lektionId: id, niveau: n, checkin: 'offen', checkinErgebnis: {}, prozent: 0, erledigt: false, ...gespeichert, gesehen: gespeichert?.gesehen ?? [], stationStand: Object.fromEntries(Object.entries(gespeichert?.stationStand ?? {}).filter(([, x]) => x.fassung === STAND_FASSUNG)) }
     void api.merkeZuletzt(k, { id: `lektion:${id}`, titel: lektion.value.name, unter: `${fach.value?.name ?? ''} · Lernen`, farbe: fach.value?.farbe ?? 'gold', pfad: `/schueler/lektion/${id}/${n}` })
     ansicht.value = route.query.vertiefen === '1' ? 'vertiefenWahl' : 'uebersicht'
     /* Lehrperson: ?schritt=2 springt direkt in diesen Schritt (derselbe Weg wie bei den Kindern) */
@@ -159,6 +164,9 @@ const weg = computed<Krume[]>(() => {
 const schrittNr = ref(0)
 const stationNr = ref(0)
 const station = computed<Station>(() => schritte.value[schrittNr.value].stationen[stationNr.value])
+/** Jeder Schritt läuft gleich ab: Theorie, Erarbeiten, Üben */
+const PHASEN = [['theorie', 'Theorie'], ['erarbeiten', 'Erarbeiten'], ['ueben', 'Üben']] as const
+const phasen = computed(() => PHASEN.map(([id, name]) => ({ name, stationen: schritte.value[schrittNr.value].stationen.map((st, i) => ({ st, i })).filter((x) => (x.st.phase ?? 'ueben') === id) })).filter((p) => p.stationen.length))
 /** Die gerade offene Aufgabe (für «Richtige Antwort einsetzen» der Lehrperson) */
 const aufgabeRef = ref<{ richtigEinsetzen: () => void } | null>(null)
 const kontrolleRef = ref<{ richtigEinsetzen: () => void } | null>(null)
@@ -171,9 +179,14 @@ const key = ref(0)
 function seedsFuerSchritt(i: number): Seeds {
   const neu: Seeds = {}
   const platzSeeds = platz.value !== undefined && klasse.value ? lektionSeedsFuerPlatz(lektionId.value, niveau.value ?? 'leicht', klasse.value, platz.value) : {}
-  for (const st of schritte.value[i].stationen) {
+  const l = schritte.value[i].stationen
+  /* Eine angefangene Theorie zeigt dieselbe Reihe wie die erste Station danach */
+  const theorieStand = l[0].theorie ? lauf.value?.stationStand?.[l[0].id] : undefined
+  for (const st of l) {
+    if (st.theorie) continue
     const stand = lauf.value?.stationStand?.[st.id]
-    neu[st.id] = stand ? stand.samen : (platzSeeds[st.id] ?? wuerfel())
+    const leit = leitStation(lektionId.value, st.id)
+    neu[st.id] = stand ? stand.samen : (st.id === l[1].id ? theorieStand?.samen : undefined) ?? (leit ? neu[leit] : undefined) ?? platzSeeds[st.id] ?? wuerfel()
   }
   return neu
 }
@@ -187,6 +200,7 @@ function oeffneSchritt(i: number) {
   ansicht.value = 'station'
 }
 /* ---------- Zwischenstand der Station (wird laufend gespeichert) ---------- */
+/** Ändern sich die Zahlen der Stationen, wird diese Nummer erhöht: Ein alter Zwischenstand passt dann nicht mehr zur Aufgabe, die Station beginnt neu (Konstante STAND_FASSUNG oben) */
 let standZeit: number | undefined
 function stationStandOhne(id: string) {
   const rest = { ...(lauf.value?.stationStand ?? {}) }
@@ -201,7 +215,7 @@ function loescheStand(id: string) {
 function standMerken(zustand: Record<string, unknown>) {
   if (!lauf.value) return
   const id = station.value.id
-  lauf.value.stationStand = { ...(lauf.value.stationStand ?? {}), [id]: { samen: seeds.value[id], zustand } }
+  lauf.value.stationStand = { ...(lauf.value.stationStand ?? {}), [id]: { samen: seeds.value[station.value.theorie ? schritte.value[schrittNr.value].stationen[1].id : id], zustand, fassung: STAND_FASSUNG } }
   window.clearTimeout(standZeit)
   standZeit = window.setTimeout(() => { void speichern({}) }, 500)
 }
@@ -436,15 +450,21 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <template v-else-if="ansicht === 'station'">
       <section class="lek__seite lek__seite--station">
         <div class="lek__art">Schritt {{ schrittNr + 1 }} · {{ schritte[schrittNr].titel }}</div>
-        <ol class="lek__punkte" :aria-label="`Station ${stationNr + 1} von ${schritte[schrittNr].stationen.length}`">
-          <li v-for="(st, i) in schritte[schrittNr].stationen" :key="st.id">
-            <button type="button" class="lek__punkt" :class="{ jetzt: i === stationNr, da: stationFertig(st), gesperrt: i > hoechsteStation }" :disabled="i > hoechsteStation" :aria-current="i === stationNr ? 'step' : undefined" :aria-label="`Station ${i + 1}: ${st.titel}`" :title="st.titel" @click="gehZuStation(i)" />
-          </li>
-        </ol>
+        <div class="lek__phasen">
+          <div v-for="ph in phasen" :key="ph.name" class="lek__phase" :class="{ 'lek__phase--jetzt': ph.stationen.some((x) => x.i === stationNr) }">
+            <span class="lek__phasenname">{{ ph.name }}</span>
+            <ol class="lek__punkte" :aria-label="`${ph.name}, Station ${stationNr + 1} von ${schritte[schrittNr].stationen.length}`">
+              <li v-for="{ st, i } in ph.stationen" :key="st.id">
+                <button type="button" class="lek__punkt" :class="{ jetzt: i === stationNr, da: stationFertig(st), gesperrt: i > hoechsteStation }" :disabled="i > hoechsteStation" :aria-current="i === stationNr ? 'step' : undefined" :aria-label="`Station ${i + 1}: ${st.titel}`" :title="st.titel" @click="gehZuStation(i)" />
+              </li>
+            </ol>
+          </div>
+        </div>
         <h2>{{ station.titel }}</h2>
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
+        <TheorieStation v-else-if="station.theorie" :key="`t${station.id}${key}`" ref="aufgabeRef" :daten="station.theorie" :start="lauf.stationStand?.[station.id]?.zustand" @stand="standMerken" @fertig="erklaerungFertig" />
         <div v-else-if="station.teile || station.beobachten || station.bauen || station.zuwachs || station.vorhersage || station.fehlersuche || station.rueckwaerts || station.eigene || station.abschluss || station.abschlussLeicht || station.regel || station.kasse || station.maschine || station.preisschilder || station.doppelt || station.zettelFehler || station.turm || station.schilder || station.angebot || station.kunden || station.latte || station.laenge || station.tuch || station.rahmen || station.zweiLatten || station.gegen || station.paare || station.eigenTerm || station.sortieren || station.saege || station.rechenweg || station.mauer || station.auspacken || station.packen || station.stimmt || station.rueckmaschine || station.budget || station.termPasst || station.zweiStaende || station.kipppunkt || station.rat" :key="`t${key}`" class="lek__aufgabe">
           <p v-if="station.intro" class="lek__intro">{{ station.intro }}</p>
           <BeobachtenStation v-if="station.beobachten" ref="aufgabeRef" :daten="station.beobachten" :start="lauf?.stationStand?.[station.id]?.zustand" @fertig="teileFertig" @stand="standMerken" />
@@ -654,6 +674,10 @@ button { font-family: inherit; cursor: pointer; }
 .lek__seite--station { min-height: 0; }
 .lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
+.lek__phasen { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.lek__phase { display: grid; gap: 2px; }
+.lek__phasenname { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
+.lek__phase--jetzt .lek__phasenname { color: var(--aufg-gold-1); }
 .lek__punkte { list-style: none; margin: 0 0 0 -6px; padding: 0; display: flex; gap: 2px; }
 .lek__punkte li { display: flex; }
 .lek__punkt { width: 26px; height: 26px; padding: 0; margin: 0; border: 0; background: none; position: relative; cursor: pointer; }

@@ -88,15 +88,15 @@ describe('Lernkontrolle «Muster und Terme»', () => {
       it('hat eine Aufgabe pro Lernziel (leicht) bzw. zwei (mittel, schwer) und passt zu den Schritten', () => {
         const a = alleTeile(niveau, 'kind-1')
         expect(a.length).toBe(niveau === 'leicht' ? 3 : 8)
-        const ziele = lektion1Niveau(niveau, 'kind-1').map((s) => s.lernziel)
+        const ziele = [...new Set(lektion1Niveau(niveau, 'kind-1').map((s) => s.lernziel))]
         expect([...new Set(a.map((x) => x.lernziel))]).toEqual(ziele)
         for (const z of ziele) expect(a.filter((x) => x.lernziel === z).length).toBe(niveau === 'leicht' ? 1 : 2)
       })
       it('jede Aufgabe verweist auf eine Station desselben Lernziels, und jedes Lernziel hat einen Ich-kann-Satz', () => {
         const schritte = lektion1Niveau(niveau, 'kind-1')
         for (const a of alleTeile(niveau, 'kind-1')) {
-          const schritt = schritte.find((x) => x.lernziel === a.lernziel)!
-          expect(schritt.stationen.map((st) => st.id), `${a.id} → ${a.station}`).toContain(a.station)
+          const stationen = schritte.filter((x) => x.lernziel === a.lernziel).flatMap((x) => x.stationen)
+          expect(stationen.map((st) => st.id), `${a.id} → ${a.station}`).toContain(a.station)
           expect(ICH_KANN[a.lernziel]).toBeTruthy()
           expect(ICH_KANN[a.lernziel]).toMatch(/^Ich kann /)
         }

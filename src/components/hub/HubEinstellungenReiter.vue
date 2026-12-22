@@ -8,9 +8,10 @@ import HubEinstellZeile from './HubEinstellZeile.vue'
 import HubPassend from './HubPassend.vue'
 import HubZeiten from './HubZeiten.vue'
 import HubWettbewerb from './HubWettbewerb.vue'
+import HubSchulstufe from './HubSchulstufe.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
-import { ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
+import { abweichungen, hubStandardsLaden, hubStandardStand, SCHULSTUFEN, type Schulstufe, type StandardFeld, type Standards, type StandardWerte, ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -96,6 +97,39 @@ const sperrHinweis = (b: SperrBereich): string => {
   return z ? zeitJetzt(z, ferien.value, new Date(jetzt.value)).text : 'Die Kinder können es öffnen.'
 }
 
+/* ---------- Schulstufe: Standard-Einstellungen ---------- */
+const standards = ref<Standards | null>(null)
+const standard = ref<{ stufe: Schulstufe | null; werte: StandardWerte } | null>(null)
+/** Zählt hoch, wenn die Schulstufe alles neu gesetzt hat: dann laden alle Gruppen neu */
+const runde = ref(0)
+async function standardLaden() {
+  const id = props.klasse.id
+  const [s, k] = await Promise.all([standards.value ?? hubStandardsLaden().catch(() => null), hubStandardStand(id).catch(() => null)])
+  if (id !== props.klasse.id) return
+  standards.value = s
+  if (k) standard.value = k
+  else if (!standard.value) fehler.value = 'Die Schulstufe konnte nicht geladen werden. Bitte lade die Seite neu.'
+}
+/** «Bei Primar: aus» neben jeder Einstellung, die vom Standard abweicht */
+const hinweise = computed<Partial<Record<StandardFeld, string>>>(() => {
+  const k = standard.value
+  if (!k?.stufe || !standards.value) return {}
+  const stufe = SCHULSTUFEN.find((x) => x.id === k.stufe)!.label
+  return Object.fromEntries(abweichungen(k.werte, standards.value[k.stufe]).map((a) => [a.feld, `Bei ${stufe}: ${a.standard}`]))
+})
+const zeitHinweis = computed(() => (hinweise.value.sidequestsWoche || hinweise.value.sidequestsFrei || hinweise.value.lernen ? 'Nicht wie im Standard' : ''))
+async function umgestellt() {
+  runde.value++
+  gespeichert.value = false
+  soundsGespeichert.value = false
+  sperrGespeichert.value = ''
+  await Promise.all([standardLaden(), klasseLaden(props.klasse.id)])
+}
+function zeitenGeaendert(z: KlassenZeiten) {
+  zeiten.value = z
+  void standardLaden()
+}
+
 /* ---------- Übungszeiten ---------- */
 const zeiten = ref<KlassenZeiten>(KEINE_ZEITEN)
 const ferien = ref<Ferien[]>([])
@@ -137,6 +171,15 @@ const klassenStand = computed(() => ({
   handy: OPTIONEN.find((o) => o.id === modus.value)!.label,
 }))
 
+async function klasseLaden(id: string) {
+  const [handy, sperre, z, toene] = await Promise.all([hubHandyLaden(id), hubSperreLaden(id), hubZeitenLaden(id), hubSoundsLaden(id)])
+  if (id !== props.klasse.id) return
+  modus.value = handy
+  sperrenUebernehmen(sperre)
+  zeiten.value = z
+  sounds.value = toene ? 'an' : 'aus'
+}
+
 const modus = ref<HandyModus>('hinweis')
 const laedt = ref(true)
 const fehler = ref('')
@@ -148,16 +191,12 @@ watch(
     laedt.value = true
     fehler.value = ''
     gespeichert.value = false
+    standard.value = null
     sperrGespeichert.value = ''
     schueler.value = []
     ausnahmen.value = []
     try {
-      modus.value = await hubHandyLaden(id)
-      sperrenUebernehmen(await hubSperreLaden(id))
-      const [z] = await Promise.all([hubZeitenLaden(id), ferienLaden()])
-      zeiten.value = z
-      sounds.value = (await hubSoundsLaden(id)) ? 'an' : 'aus'
-      await ausnahmenLaden()
+      await Promise.all([klasseLaden(id), standardLaden(), ferienLaden(), ausnahmenLaden()])
     } catch {
       fehler.value = 'Die Einstellung konnte nicht geladen werden.'
     } finally {
@@ -183,6 +222,7 @@ async function soundsWaehlen(neu: string) {
   try {
     await hubSoundsSpeichern(props.klasse.id, neu === 'an')
     soundsGespeichert.value = true
+    void standardLaden()
   } catch (e) {
     sounds.value = vorher
     fehler.value = e instanceof Error ? e.message : 'Die Einstellung konnte nicht gespeichert werden.'
@@ -197,6 +237,7 @@ async function waehlen(neu: string) {
   try {
     await hubHandySpeichern(props.klasse.id, modus.value)
     gespeichert.value = true
+    void standardLaden()
   } catch (e) {
     modus.value = vorher
     fehler.value = e instanceof Error ? e.message : 'Die Einstellung konnte nicht gespeichert werden.'
@@ -206,12 +247,17 @@ async function waehlen(neu: string) {
 
 <template>
   <div class="einst">
-    <HubPassend :klasse="klasse" />
+    <HubPassend :klasse="klasse" :hinweise="hinweise" :runde="runde" @geaendert="standardLaden">
+      <HubSchulstufe v-if="standard && standards" :klasse="klasse" :stufe="standard.stufe" :werte="standard.werte" :standards="standards" @umgestellt="umgestellt" />
+    </HubPassend>
     <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <template v-else>
       <section>
         <h2>Nachrichten</h2><div class="flaeche"><HubEinstellZeile titel="Privater Chat" text="Schüler können dir direkt schreiben. Beim Ausschalten werden die Verläufe ausgeblendet."><ChatSchalter :key="klasse.id" :klasse="klasse.id" /></HubEinstellZeile></div>
+      </section>
+
+      <section>
         <h2>Was dürfen die Kinder öffnen?</h2>
         <div class="flaeche">
           <HubEinstellZeile v-for="b in SPERR_BEREICHE" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">
@@ -222,14 +268,14 @@ async function waehlen(neu: string) {
             </div>
             <HubWahl :model-value="sperrArt[b]" :optionen="sperrOptionen(b)" :label="`Sperre ${SPERR_NAME[b]}`" @update:model-value="sperreWaehlen(b, $event)" />
           </HubEinstellZeile>
-          <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" @geaendert="zeiten = $event" />
+          <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" :hinweis="zeitHinweis" @geaendert="zeitenGeaendert" />
         </div>
         <p class="leise fuss">Nachrichten und das Live-Quiz sind immer offen.</p>
       </section>
 
       <section>
         <h2>Wettbewerb</h2>
-        <div class="flaeche"><HubWettbewerb :klasse="klasse" /></div>
+        <div class="flaeche"><HubWettbewerb :klasse="klasse" :hinweise="hinweise" :runde="runde" @geaendert="standardLaden" /></div>
       </section>
 
       <section>
@@ -237,10 +283,12 @@ async function waehlen(neu: string) {
         <div class="flaeche">
           <HubEinstellZeile titel="«Lernen» auf dem Handy" :text="mitAusnahmen(ERKLAERUNG[modus], 'handy')">
             <span v-if="gespeichert" class="leise" role="status">Gespeichert</span>
+            <span v-if="hinweise.handy" class="leise">{{ hinweise.handy }}</span>
             <HubWahl :model-value="modus" :optionen="OPTIONEN" label="Lernen auf dem Handy" @update:model-value="waehlen" />
           </HubEinstellZeile>
           <HubEinstellZeile titel="Sounds" :text="sounds === 'an' ? 'Kinder mit einem Sound-Paket hören Töne. Sie können sie selbst stumm schalten.' : 'In dieser Klasse hört kein Kind Töne.'">
             <span v-if="soundsGespeichert" class="leise" role="status">Gespeichert</span>
+            <span v-if="hinweise.sounds" class="leise">{{ hinweise.sounds }}</span>
             <HubWahl :model-value="sounds" :optionen="SOUND_OPTIONEN" label="Sounds der Klasse" @update:model-value="soundsWaehlen" />
           </HubEinstellZeile>
         </div>
