@@ -287,7 +287,7 @@ void feldWahl
 .teil__option:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); }
 .teil__option--an { box-shadow: 0 0 0 3px var(--aufg-frage-text), 0 3px 0 var(--kante); }
 .teil__option--falsch { box-shadow: 0 0 0 3px var(--aufg-falsch-ring); animation: teil-wackeln 0.45s ease-in-out; }
-.teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); box-shadow: 0 4px 0 var(--aufg-antwort-a-kante); }
+.teil__pruefen { height: 54px; min-width: 130px; padding: 0 22px; border: 0; border-radius: var(--stein-radius); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
 .teil__pruefen:disabled { opacity: 0.45; cursor: not-allowed; }
 .teil__streifen { margin: 10px 0 0 42px; max-width: 420px; }
 .teil__quadrate { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin: 10px 0 0 42px; }
