@@ -75,9 +75,10 @@ defineExpose({ richtigEinsetzen })
       <div class="tu__vorrat">
         <button type="button" class="tu__klotz tu__klotz--unten" :disabled="!baut" @click="lege('unten')"><b>Lieferung</b><span>{{ daten.grund }} Franken</span></button>
         <button type="button" class="tu__klotz tu__klotz--oben" :disabled="!baut" @click="lege('oben')"><span class="tu__ware"><WareBild :bild="daten.ware.bild" /></span><b>1 {{ daten.ware.eins }}</b><span>{{ p }} Franken</span></button>
-        <small v-if="baut">Klotz antippen: Er kommt auf den Turm. Im Turm antippen: Er kommt weg.</small>
+        <small v-if="baut">Tippe einen Klotz im Turm an, dann ist er wieder weg.</small>
       </div>
       <div class="tu__platz" :class="{ 'st-wackel': wackeln }" :style="{ height: `${PLATZ + 8}px` }">
+        <span v-if="!unten && !oben" class="tu__leer">Hier entsteht der Turm</span>
         <TransitionGroup name="tu-fall">
           <button v-for="i in unten" :key="`u${i}`" type="button" class="tu__stein tu__stein--unten" :style="{ height: `${daten.grund * proFranken}px` }" :disabled="!baut" aria-label="Lieferung wegnehmen" @click="nimm('unten')">Lieferung {{ daten.grund }}</button>
           <button v-for="i in oben" :key="`o${i}`" type="button" class="tu__stein tu__stein--oben" :style="{ height: `${p * proFranken}px` }" :disabled="!baut" :aria-label="`1 ${daten.ware.eins} wegnehmen`" @click="nimm('oben')">{{ p }}</button>
@@ -111,17 +112,19 @@ defineExpose({ richtigEinsetzen })
 <style scoped>
 .tu__bild { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: end; gap: 24px; }
 .tu__vorrat { align-self: center; display: flex; flex-direction: column; gap: 12px; }
-.tu__vorrat small { font-size: 14px; line-height: 1.35; color: var(--aufg-text-klein); }
-.tu__klotz { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border: 0; border-radius: 10px; color: var(--farbe-kopf); font: inherit; font-size: 17px; cursor: pointer; }
+.tu__vorrat small { font-size: 16px; line-height: 1.35; color: var(--aufg-text-leise); }
+.tu__leer { display: grid; place-items: center; width: 190px; max-width: 100%; height: 88px; padding: 6px; box-sizing: border-box; border: 2px dashed var(--aufg-gold-rand); border-bottom: 0; border-radius: 8px 8px 0 0; font-size: 17px; font-weight: 600; text-align: center; color: var(--aufg-text-leise); }
+.tu__klotz { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border: 1.5px solid var(--aufg-gold-rand); border-radius: 10px; color: var(--farbe-kopf); font: inherit; font-size: 17px; cursor: pointer; }
 .tu__klotz:disabled { cursor: default; opacity: 0.6; }
-.tu__klotz--unten, .tu__stein--unten { background: var(--aufg-gold-flaeche); }
-.tu__klotz--oben, .tu__stein--oben { background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); }
+.tu__klotz--unten, .tu__stein--unten { background: var(--st-einmal); color: var(--aufg-frage-text); }
+.tu__klotz--oben, .tu__stein--oben { background: var(--st-jedes); }
 .tu__ware { width: 36px; height: 36px; }
-.tu__platz { display: flex; flex-direction: column-reverse; align-items: center; border-bottom: 8px solid var(--aufg-chip-rand); }
-.tu__stein { flex: none; width: 190px; max-width: 100%; padding: 0; box-sizing: border-box; border: 2px solid var(--farbe-kopf); border-radius: 6px; color: var(--farbe-kopf); font: inherit; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
+.tu__platz { display: flex; flex-direction: column-reverse; align-items: center; border-bottom: 6px solid var(--st-einmal); }
+.tu__stein { flex: none; width: 190px; max-width: 100%; padding: 0; box-sizing: border-box; border: 1.5px solid var(--aufg-gold-rand); border-radius: 6px; color: var(--farbe-kopf); font: inherit; font-size: 16px; font-weight: 800; line-height: 1; cursor: pointer; }
+.tu__stein--unten { color: var(--aufg-frage-text); }
 .tu__stein:disabled { cursor: default; }
 .tu-fall-enter-active { transition: transform 0.35s cubic-bezier(0.4, 0, 0.7, 1), opacity 0.15s; }
 .tu-fall-enter-from { transform: translateY(-70px); opacity: 0; }
-@media (max-width: 760px) { .tu__bild { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; } .tu__stein { width: 100%; font-size: 14px; } .tu__klotz { font-size: 15px; padding: 8px 4px; } .tu__vorrat small { font-size: 13px; } }
+@media (max-width: 760px) { .tu__bild { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; } .tu__stein { width: 100%; font-size: 14px; } .tu__klotz { font-size: 15px; padding: 8px 4px; } .tu__vorrat small { font-size: 14px; } .tu__leer { width: 100%; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .tu-fall-enter-active { transition: none; } }
 </style>

@@ -132,14 +132,14 @@ defineExpose({ richtigEinsetzen })
 .ra__bild { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .ra__titel { font-size: 22px; }
 .ra__karten { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; max-width: 560px; }
-.ra__karte { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; padding: 14px 8px; box-sizing: border-box; border: 4px solid var(--aufg-gold-2); border-radius: 12px; background: var(--farbe-text); color: var(--farbe-kopf); font-size: 17px; font-weight: 600; text-align: center; }
+.ra__karte { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; padding: 14px 8px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--st-tafel); color: var(--aufg-frage-text); font-size: 17px; font-weight: 600; text-align: center; }
 .ra__karte b { margin-bottom: auto; font-size: 20px; }
-.ra__term { margin-top: 6px; font-size: 26px; font-weight: 800; }
+.ra__term { color: var(--aufg-gold-text); margin-top: 6px; font-size: 26px; font-weight: 800; }
 .ra__felder { display: flex; flex-direction: column; gap: 10px; }
 .ra__felder label { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 400px; font-size: 18px; font-weight: 600; }
 .ra__rat { display: flex; flex-direction: column; gap: 14px; }
 .ra__wahl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-.ra__knopf { min-height: 48px; padding: 0 18px; border: 3px solid var(--aufg-gold-rand); border-radius: 12px; background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.ra__knopf--an { border-color: var(--aufg-gold-1); background: var(--aufg-chip-flaeche); }
-@media (max-width: 760px) { .ra__karten { gap: 10px; } .ra__karte { padding: 10px 4px; font-size: 15px; } .ra__karte b { font-size: 16px; } .ra__term { font-size: 22px; } .ra__knopf { flex: 1 1 auto; padding: 0 8px; font-size: 16px; } }
+.ra__knopf { flex: 1 1 0; min-height: 48px; padding: 0 18px; border: 2px solid var(--aufg-gold-rand); border-radius: 12px; background: var(--aufg-faerbe-leer); color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.ra__knopf--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
+@media (max-width: 760px) { .ra__karten { gap: 10px; } .ra__felder label { gap: 6px; font-size: 17px; } .ra__karte { padding: 10px 4px; font-size: 15px; } .ra__karte b { font-size: 16px; } .ra__term { font-size: 22px; } .ra__knopf { flex: 1 1 auto; padding: 0 8px; font-size: 16px; } }
 </style>

@@ -145,25 +145,25 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 .ab--zettel { flex-direction: column; gap: var(--abstand-3); min-height: 230px; }
 .ab-waren { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-2); }
 .ab-ware { width: 40px; height: 40px; }
-.ab-zettel { width: min(100%, 340px); background: var(--farbe-text); color: var(--farbe-kopf); border-radius: var(--radius-klein); }
+.ab-zettel { width: min(100%, 340px); background: var(--st-tafel); color: var(--aufg-frage-text); border: var(--linie-duenn) solid var(--aufg-chip-rand); border-radius: var(--radius); }
 .ab .ab-zettel { padding: var(--abstand-2); }
 .ab-zettel li { display: flex; justify-content: space-between; gap: var(--abstand-2); padding: var(--abstand-2); border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); }
 .ab-zettel .ab-zeile--jetzt { border-color: var(--aufg-gold-2); }
 .ab-rechnung { white-space: nowrap; }
 
 .ab-turm { display: flex; flex-direction: column; justify-content: flex-end; width: 116px; border-bottom: var(--linie-aktiv) solid var(--aufg-text-leise); }
-.ab-block { position: relative; flex: none; transition: height 0.6s ease-in-out; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; line-height: 1; background: var(--aufg-gold-1); color: var(--farbe-kopf); border: var(--linie-duenn) solid var(--farbe-kopf); border-radius: var(--radius-klein); }
-.ab-block--fuss, .ab-farbe.ab-block--fuss, .ab-stueck--grund { background: var(--aufg-text-leise); }
+.ab-block { position: relative; flex: none; transition: height 0.6s ease-in-out; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden; line-height: 1; background: var(--st-jedes); color: var(--farbe-kopf); border: var(--linie-duenn) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.ab-block--fuss, .ab-farbe.ab-block--fuss, .ab-stueck--grund { background: var(--st-einmal); color: var(--aufg-frage-text); }
 .ab-block--weg { background: none; color: var(--aufg-gold-1); border: var(--linie-mittel) dashed var(--aufg-gold-1); }
 .ab-block--jetzt, .ab-block--gemeint { outline: var(--linie-aktiv) solid var(--farbe-text); outline-offset: calc(-1 * var(--linie-aktiv)); }
 .ab-legende { display: flex; flex-direction: column; gap: var(--abstand-3); width: 150px; }
 .ab-legende li { display: flex; align-items: center; gap: var(--abstand-2); }
-.ab-farbe { flex: none; box-sizing: border-box; width: 22px; height: 22px; background: var(--aufg-gold-1); border-radius: var(--abstand-1); }
+.ab-farbe { flex: none; box-sizing: border-box; width: 22px; height: 22px; background: var(--st-jedes); border-radius: var(--abstand-1); }
 .ab-farbe.ab-block--weg { background: none; }
 .ab-summe b { color: var(--aufg-gold-text); font-size: var(--text-titel); }
 
 .ab--maschine { position: relative; display: grid; grid-template-columns: 1fr auto 1.2fr auto 1fr auto 1.2fr auto 1fr; gap: var(--abstand-1); max-width: 520px; min-height: 190px; margin: 0 auto; align-content: center; }
-.ab-wert { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; height: 64px; background: var(--farbe-text); color: var(--farbe-kopf); border: var(--linie-aktiv) solid transparent; border-radius: var(--radius); }
+.ab-wert { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; height: 64px; background: var(--st-tafel); color: var(--aufg-frage-text); border: var(--linie-mittel) solid var(--aufg-chip-rand); border-radius: var(--radius); }
 .ab-wert b { font-size: var(--text-titel); }
 /* Der Name steht unter dem Feld, dann hat die Zahl viel Platz */
 .ab-wert small { position: absolute; top: calc(100% + var(--abstand-2)); font-size: var(--text-klein); white-space: nowrap; color: var(--aufg-text-leise); }
@@ -173,7 +173,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 .ab-wert--jetzt { border-color: var(--aufg-gold-2); }
 .ab-wert--fertig { border-color: var(--aufg-richtig-2); }
 .ab-kasten { display: flex; align-items: center; justify-content: center; min-width: 0; height: 96px; white-space: nowrap; background: var(--aufg-gold-hinter); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius); }
-.ab-kasten--jetzt { background: var(--aufg-gold-1); color: var(--farbe-kopf); }
+.ab-kasten--jetzt { background: var(--st-tafel); color: var(--aufg-gold-text); }
 .ab-pfeil { font-style: normal; color: var(--aufg-gold-text); }
 .ab .ab-rest { grid-column: 1 / -1; min-height: 1.5em; padding-top: var(--abstand-3); text-align: center; color: var(--aufg-gold-text); }
 
@@ -183,8 +183,7 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 .ab-schiene { display: flex; align-items: center; gap: var(--abstand-2); height: 48px; }
 .ab-balken { transition: width 0.4s ease-out; display: flex; height: 40px; overflow: hidden; border-radius: var(--radius-klein); }
 .ab-stueck { box-sizing: border-box; flex: 1 1 0; min-width: 0; border-right: var(--linie-duenn) solid var(--farbe-kopf); }
-.ab-balken--a { background: var(--aufg-antwort-a-1); }
-.ab-balken--b { background: var(--aufg-antwort-b-1); }
+.ab-balken { background: var(--st-jedes); }
 .ab-preis { flex: none; white-space: nowrap; }
 .ab-preis--jetzt { color: var(--aufg-gold-text); }
 .ab-anzahl { display: flex; align-items: center; justify-content: center; gap: var(--abstand-3); min-height: 56px; }
@@ -195,10 +194,10 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 .ab--still, .ab--still * { animation: none !important; transition: none !important; }
 .ab--still .ab-turm { width: 96px; }
 .ab--still.ab--turm { gap: var(--abstand-3); }
-.ab--still .ab-wert--jetzt, .ab--still .ab-wert--fertig { border-color: transparent; }
+.ab--still .ab-wert--jetzt, .ab--still .ab-wert--fertig { border-color: var(--aufg-chip-rand); }
 .ab--still.ab--maschine { min-height: 0; padding-bottom: var(--abstand-5); }
 .ab--still .ab-rest { display: none; }
-.ab--still .ab-kasten { height: 64px; background: var(--aufg-gold-1); color: var(--farbe-kopf); }
+.ab--still .ab-kasten { height: 64px; background: var(--st-tafel); color: var(--aufg-gold-text); }
 .ab--still.ab--balken { gap: var(--abstand-1); align-items: stretch; }
 .ab--still .ab-angebot { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; }
 .ab--still .ab-angebot p span { display: none; }
@@ -211,10 +210,10 @@ const balken = computed(() => (b.value.art === 'balken' ? (['a', 'b'] as const).
 .ab-zeile { animation: ab-zeile 0.35s ease-out both; }
 .ab-loest { display: inline-block; animation: ab-loest 0.5s ease-out; }
 /* Der Stein war Teil der Säule. Er fliegt weg, zurück bleibt der gestrichelte Platz */
-.ab-stein { position: absolute; inset: calc(-1 * var(--linie-mittel)); background: var(--aufg-text-leise); border: var(--linie-duenn) solid var(--farbe-kopf); border-radius: var(--radius-klein); animation: ab-weg 0.6s ease-in both; }
+.ab-stein { position: absolute; inset: calc(-1 * var(--linie-mittel)); background: var(--st-einmal); border: var(--linie-duenn) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); animation: ab-weg 0.6s ease-in both; }
 .ab-block--weg { overflow: visible; }
 .ab-fahrt { grid-row: 1 / 2; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.ab-fahrt b { position: absolute; top: 50%; display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--farbe-text); color: var(--farbe-kopf); border-radius: var(--radius-rund); opacity: 0; }
+.ab-fahrt b { box-shadow: 0 0 0 var(--linie-mittel) var(--aufg-gold-1); position: absolute; top: 50%; display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; margin: -20px 0 0 -20px; background: var(--st-tafel); color: var(--aufg-frage-text); border-radius: var(--radius-rund); opacity: 0; }
 .ab-rein { animation: ab-fahre 0.6s ease-in; --von: 14%; --bis: 50%; }
 .ab-raus { animation: ab-fahre 0.6s ease-out 0.7s; --von: 50%; --bis: 86%; }
 .ab-fahrt--rueck .ab-rein { --von: 86%; }

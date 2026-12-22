@@ -98,7 +98,7 @@ defineExpose({ richtigEinsetzen })
 
     <section class="st-bild ms__halle" :aria-label="daten.bildText">
       <div class="ms__maschine" :class="{ 'ms__maschine--an': laeuft }">
-        <div class="ms__trichter"><span class="ms__ortname">Anzahl n</span><b v-if="lauf.length" :key="`rein${lauf.length}`" class="ms__rein">{{ lauf[lauf.length - 1].n }}</b></div>
+        <div class="ms__trichter"><span class="ms__ortname">Anzahl n</span><b v-if="lauf.length" :key="`rein${lauf.length}`" class="ms__rein">{{ lauf[lauf.length - 1].n }}</b><b v-else class="ms__wartet">?</b></div>
         <div class="ms__kasten">
           <span v-if="nr < 2" class="ms__ware"><WareBild :bild="daten.ware.bild" /></span>
           <span v-else class="ms__ware ms__ware--geheim" aria-hidden="true">?</span>
@@ -111,7 +111,7 @@ defineExpose({ richtigEinsetzen })
           </div>
           <svg class="ms__rad" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="ms__zahn" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2.4" /></svg>
         </div>
-        <div class="ms__ausgang"><span class="ms__ortname">Preis in Franken</span><b v-if="lauf.length" :key="`raus${lauf.length}`" class="ms__raus">{{ lauf[lauf.length - 1].heraus }}</b></div>
+        <div class="ms__ausgang"><span class="ms__ortname">Preis in Franken</span><b v-if="lauf.length" :key="`raus${lauf.length}`" class="ms__raus">{{ lauf[lauf.length - 1].heraus }}</b><b v-else class="ms__wartet">?</b></div>
       </div>
       <table class="ms__proben">
         <thead><tr><th scope="col">Anzahl</th><th scope="col">Preis</th><th scope="col">Maschine</th></tr></thead>
@@ -161,14 +161,19 @@ defineExpose({ richtigEinsetzen })
 <style scoped>
 .ms__halle { display: grid; grid-template-columns: 1fr 250px; gap: 22px; align-items: center; }
 .ms__maschine { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.ms__trichter, .ms__ausgang { position: relative; display: grid; place-items: center; gap: 2px; width: 170px; height: 74px; background: var(--aufg-chip-flaeche); border: 2px solid var(--aufg-chip-rand); box-sizing: border-box; }
-.ms__trichter { border-bottom: 0; clip-path: polygon(0 0, 100% 0, 78% 100%, 22% 100%); }
-.ms__ausgang { border-top: 0; border-radius: 0 0 14px 14px; }
-.ms__ortname { align-self: start; padding-top: 6px; font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
-.ms__rein, .ms__raus { position: absolute; bottom: 8px; font-size: 26px; font-weight: 800; color: var(--aufg-gold-1); }
+/* Oben hinein, unten heraus: zwei Zahlenkarten, mit einem Rohr am Kasten */
+.ms__trichter, .ms__ausgang { position: relative; display: grid; justify-items: center; gap: 0; min-width: 140px; padding: 6px 14px 8px; box-sizing: border-box; border-radius: var(--radius); background: var(--st-tafel); border: 1px solid var(--aufg-chip-rand); }
+.ms__trichter { margin-bottom: 22px; }
+.ms__ausgang { margin-top: 22px; }
+.ms__trichter::after, .ms__ausgang::before { content: ''; position: absolute; left: 50%; width: 26px; height: 22px; margin-left: -13px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-width: 0 2px; background: var(--aufg-gold-hinter); }
+.ms__trichter::after { top: 100%; }
+.ms__ausgang::before { bottom: 100%; }
+.ms__ortname { font-size: 15px; font-weight: 700; color: var(--aufg-text-leise); }
+.ms__rein, .ms__raus, .ms__wartet { font-size: 26px; font-weight: 800; line-height: 1.2; color: var(--aufg-gold-1); }
+.ms__wartet { color: var(--aufg-text-leise); }
 .ms__rein { animation: ms-rein 0.45s ease-in; }
 .ms__raus { animation: ms-raus 0.45s ease-out 0.2s backwards; }
-.ms__kasten { display: grid; grid-template-columns: 48px 1fr 34px; align-items: center; gap: 10px; width: 100%; max-width: 400px; min-height: 96px; padding: 12px 16px; box-sizing: border-box; border-radius: 16px; background: var(--aufg-karte); border: 3px solid var(--aufg-gold-rand); }
+.ms__kasten { display: grid; grid-template-columns: 48px 1fr 34px; align-items: center; gap: 10px; width: 100%; max-width: 400px; min-height: 96px; padding: 12px 16px; box-sizing: border-box; border-radius: var(--radius-kachel); background: var(--st-tafel); border: 2px solid var(--aufg-gold-rand); }
 .ms__maschine--an .ms__kasten { border-color: var(--aufg-gold-1); }
 .ms__ware { width: 46px; height: 46px; }
 .ms__ware--geheim { display: grid; place-items: center; font-size: 30px; font-weight: 800; color: var(--aufg-gold-text); }
@@ -183,7 +188,7 @@ defineExpose({ richtigEinsetzen })
 .ms__rad .ms__zahn { stroke-width: 4; stroke-dasharray: 3.53 3.53; }
 .ms__maschine--an .ms__rad { animation: ms-dreh 1.1s linear infinite; }
 .ms__proben { border-collapse: collapse; width: 100%; font-size: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
-.ms__proben th { padding: 6px 4px; font-size: 14px; color: var(--aufg-text-klein); }
+.ms__proben th { padding: 6px 4px; font-size: 15px; color: var(--aufg-text-leise); }
 .ms__proben td { height: 42px; border-top: 1px solid var(--aufg-chip-rand); }
 .ms__erg { display: inline-block; animation: ms-raus 0.35s ease-out; }
 .ms__erg--ja { color: var(--aufg-richtig); }
@@ -194,11 +199,11 @@ defineExpose({ richtigEinsetzen })
 @keyframes ms-dreh { to { transform: rotate(360deg); } }
 @media (max-width: 760px) {
   .ms__halle { grid-template-columns: 1fr; gap: 14px; }
-  .ms__trichter, .ms__ausgang { height: 62px; }
-  .ms__kasten { padding: 10px; grid-template-columns: 38px 1fr 28px; gap: 6px; min-height: 80px; }
+    .ms__kasten { padding: 10px; grid-template-columns: 38px 1fr 28px; gap: 6px; min-height: 80px; }
   .ms__ware { width: 36px; height: 36px; } .ms__rad { width: 28px; height: 28px; }
   .ms__proben td { height: 34px; }
-  .ms__karte { min-width: 46px; height: 48px; font-size: 22px; }
+  .ms__stapel { gap: 7px; }
+  .ms__karte { min-width: 42px; height: 48px; padding: 0 6px; font-size: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .ms__rein, .ms__raus, .ms__erg, .ms__maschine--an .ms__rad { animation: none; } }
 </style>

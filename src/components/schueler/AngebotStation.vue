@@ -109,12 +109,13 @@ defineExpose({ richtigEinsetzen })
 .an__bild { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .an__term { margin: 0; font-size: 20px; font-weight: 700; }
 .an__term b { font-size: 30px; color: var(--aufg-gold-1); }
-.an__schild { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 340px; max-width: 100%; padding: 16px; box-sizing: border-box; border-radius: 12px; background: var(--farbe-text); color: var(--farbe-kopf); border: 6px solid var(--aufg-gold-2); }
+.an__schild { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 340px; max-width: 100%; padding: 16px; box-sizing: border-box; border-radius: 12px; background: var(--st-tafel); color: var(--aufg-frage-text); border: 2px solid var(--aufg-gold-rand); }
 .an__schild p { margin: 0; font-size: 18px; text-align: center; }
 .an__ware { width: 60px; height: 60px; }
 .an__titel { font-size: 24px; }
+.an__schild p b { white-space: nowrap; color: var(--aufg-gold-text); }
 .an__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
-.an__ding { width: 54px; height: 54px; padding: 6px; border-radius: 10px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.an__ding { width: 54px; height: 54px; padding: 6px; border-radius: 10px; border: 2px solid var(--aufg-gold-rand); background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
 .an__ding--text { width: auto; height: 46px; padding: 0 14px; }
 .an__ding--an { border-color: var(--aufg-gold-1); background: var(--aufg-karte); }
 .an__felder { display: flex; flex-direction: column; gap: 8px; }

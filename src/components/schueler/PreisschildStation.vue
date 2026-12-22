@@ -119,25 +119,25 @@ defineExpose({ richtigEinsetzen })
 .ps__ware { flex: 0 1 180px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 19px; }
 .ps__warenbild { width: 66px; height: 66px; }
 .ps__info { font-size: 16px; padding-bottom: 6px; font-weight: 600; line-height: 1.3; }
-.ps__schild { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; margin-top: auto; padding: 8px 6px; box-sizing: border-box; border: 4px solid var(--aufg-gold-2); border-radius: 10px; background: var(--farbe-text); color: var(--farbe-kopf); font: inherit; }
-.ps__schild small { font-size: 14px; font-weight: 600; }
+.ps__schild { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; margin-top: auto; padding: 8px 6px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-frage-text); font: inherit; }
+.ps__schild small { font-size: 15px; font-weight: 600; color: var(--aufg-text-leise); }
 .ps__schild--platz:not(:disabled) { cursor: pointer; }
 .ps__schild--leer { border-style: dashed; }
 .ps__schild--an { border-color: var(--aufg-antwort-a-2); }
 .ps__schild--falsch { border-color: var(--aufg-falsch-rand); }
 .ps__preis { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 42px; font-size: 22px; font-weight: 800; }
-.ps__feld { width: 84px; min-width: 0; height: 42px; padding: 0 4px; box-sizing: border-box; border: 2px solid var(--farbe-kopf); border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: center; }
+.ps__feld { width: 84px; min-width: 0; height: 42px; padding: 0 4px; box-sizing: border-box; border: 2px solid var(--aufg-gold-rand); border-radius: 8px; background: var(--aufg-faerbe-leer); color: inherit; font: inherit; text-align: center; }
 .ps__feld:disabled { border-color: transparent; opacity: 1; }
 .ps__stapel { display: flex; flex-wrap: wrap; gap: 10px; }
-.ps__lose { min-width: 74px; padding: 10px 14px; border: 3px solid transparent; border-radius: 10px; background: var(--aufg-gold-1); color: var(--farbe-kopf); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
+.ps__lose { min-width: 74px; padding: 10px 14px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-gold-text); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; }
 .ps__lose--an { border-color: var(--aufg-frage-text); transform: translateY(-4px); }
 .ps__lose--weg { opacity: 0.25; cursor: default; }
 @media (max-width: 760px) {
-  .ps__bild { gap: 5px; padding-inline: 5px; }
+  .ps__bild { min-height: 210px; gap: 5px; padding-inline: 5px; }
   .ps__ware { font-size: 14px; }
   .ps__warenbild { width: 48px; height: 48px; }
   .ps__info { font-size: 14px; }
-  .ps__schild { padding: 6px 2px; border-width: 3px; }
+  .ps__schild { padding: 6px 2px; }
   .ps__schild small { font-size: 13px; }
   .ps__preis { flex-direction: column; gap: 2px; font-size: 18px; }
   .ps__feld { width: 100%; max-width: 74px; }

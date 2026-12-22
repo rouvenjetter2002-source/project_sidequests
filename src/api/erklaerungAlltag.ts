@@ -88,7 +88,7 @@ function turmWeg(s: AlltagSpiel): ErkKarte[] {
     const plus = (l: number[]) => (l.length > 1 ? `${l.join(' + ')} = ${l[0] + l[1]}. ` : '')
     return [
       zahlKarte('Nur einmal', `${alle} Wie viele Franken bezahlt man nur einmal?`, FR, b, e.length > 1 ? 'Zwei Beträge bezahlt man nur einmal. Zähle sie zusammen.' : `Was bezahlt man auch bei ${s.zwei} nicht doppelt?`, `${plus(e)}Das bezahlt man nur einmal. Es liegt unten im Turm.`, turm(b, a, 0, namen, { gesucht: 'fuss', platz: 3 })),
-      zahlKarte('Jedes Mal', `${alle} Wie viele Franken kommen für ${s.jede} dazu?`, FR, a, m.length > 1 ? 'Zwei Beträge kommen jedes Mal dazu. Zähle sie zusammen.' : `Was bezahlt man bei ${s.zwei} doppelt?`, `${plus(m)}So hoch ist ein gelber Block.`, turm(b, a, 1, namen, { gesucht: 'block', platz: 3 })),
+      zahlKarte('Jedes Mal', `${alle} Wie viele Franken kommen für ${s.jede} dazu?`, FR, a, m.length > 1 ? 'Zwei Beträge kommen jedes Mal dazu. Zähle sie zusammen.' : `Was bezahlt man bei ${s.zwei} doppelt?`, `${plus(m)}So hoch ist ein blauer Block.`, turm(b, a, 1, namen, { gesucht: 'block', platz: 3 })),
       zahlKarte(`3 ${s.viele}`, `Unten liegen ${b} Franken. Für ${s.jede} kommt ein Block mit ${a} Franken dazu. Wie viel kosten 3 ${s.viele}?`, FR, 3 * a + b, `Zähle ${b} und dreimal ${a} zusammen.`, `3 ⋅ ${a} + ${b} = ${3 * a + b}`, turm(b, a, 3, namen, { gesucht: 'summe' })),
     ]
   }
@@ -99,7 +99,7 @@ function turmWeg(s: AlltagSpiel): ErkKarte[] {
     if (s.neu) {
       const stueck = s.neu.preis !== s.preis
       const [alt, neu] = stueck ? [s.preis, s.neu.preis] : [s.grund, s.neu.grund]
-      l.push(zahlKarte('Der neue Preis', `Bisher waren es ${alt} Franken. ${s.neu.satz} Wie viele Franken sind es jetzt?`, FR, neu, `Zähle dazu, was man mehr bezahlt.`, `${alt} + ${neu - alt} = ${neu}. ${stueck ? 'Jeder gelbe Block wird höher.' : 'Nur der graue Block unten wird höher.'}`, turm(s.neu.grund, s.neu.preis, 2, namen, { gesucht: stueck ? 'block' : 'fuss' })))
+      l.push(zahlKarte('Der neue Preis', `Bisher waren es ${alt} Franken. ${s.neu.satz} Wie viele Franken sind es jetzt?`, FR, neu, `Zähle dazu, was man mehr bezahlt.`, `${alt} + ${neu - alt} = ${neu}. ${stueck ? 'Jeder blaue Block wird höher.' : 'Nur der graue Block unten wird höher.'}`, turm(s.neu.grund, s.neu.preis, 2, namen, { gesucht: stueck ? 'block' : 'fuss' })))
     }
     return l
   }
@@ -111,7 +111,7 @@ function turmWeg(s: AlltagSpiel): ErkKarte[] {
       const d = y.n - x.n
       const l = [zahlKarte('Der Unterschied', `${x.n} ${s.viele} kosten ${x.preis} Franken, ${y.n} ${s.viele} kosten ${y.preis} Franken. Wie viele Franken sind es mehr?`, 'Mehr:', y.preis - x.preis, ab, `${y.preis} − ${x.preis} = ${y.preis - x.preis}`, turm(b, a, y.n, namen, { gesucht: 'mehr', mehr: d, still: true }))]
       if (d > 1) l.push(zahlKarte('Ein Block', `${d} ${s.viele} mehr kosten ${d * a} Franken mehr. Wie viel kostet 1 ${s.eins}?`, FR, a, `Verteile die ${d * a} Franken auf ${d} ${s.viele}.`, `${d * a} ÷ ${d} = ${a}`, turm(b, a, y.n, namen, { gesucht: 'block', still: true })))
-      l.push(zahlKarte('Der Rest unten', `${x.n} ${s.viele} kosten ${x.preis} Franken. ${x.n} Blöcke zu ${a} Franken sind ${x.n * a} Franken. Wie viele Franken bleiben für den Block unten?`, FR, b, `Nimm die gelben Blöcke vom ganzen Preis weg.`, `${x.preis} − ${x.n * a} = ${b}`, turm(b, a, x.n, namen, { gesucht: 'fuss' })))
+      l.push(zahlKarte('Der Rest unten', `${x.n} ${s.viele} kosten ${x.preis} Franken. ${x.n} Blöcke zu ${a} Franken sind ${x.n * a} Franken. Wie viele Franken bleiben für den Block unten?`, FR, b, `Nimm die blauen Blöcke vom ganzen Preis weg.`, `${x.preis} − ${x.n * a} = ${b}`, turm(b, a, x.n, namen, { gesucht: 'fuss' })))
       return l
     }
     const { n, preis } = s.ziele[0]
@@ -120,7 +120,7 @@ function turmWeg(s: AlltagSpiel): ErkKarte[] {
       zahlKarte('Ein Block', `Die ${preis - b} Franken sind für ${n} ${s.viele}. Wie viel kostet 1 ${s.eins}?`, FR, a, `Verteile die Franken gleichmässig.`, `${preis - b} ÷ ${n} = ${a}`, turm(b, a, n, namen, { gesucht: 'block' })),
     ]
     return [
-      zahlKarte('Die gelben Blöcke', `${s.fest ? `1 ${s.eins} kostet ${a} Franken.` : `Nimm zum Beispiel ${a} Franken pro ${s.eins}.`} Wie viel kosten nur die ${n} ${s.viele}?`, FR, n * a, `Es sind ${n} Blöcke zu ${a} Franken.`, `${n} ⋅ ${a} = ${n * a}`, turm(b, a, n, namen, { gesucht: 'mehr', mehr: n, ohneFuss: true })),
+      zahlKarte('Die blauen Blöcke', `${s.fest ? `1 ${s.eins} kostet ${a} Franken.` : `Nimm zum Beispiel ${a} Franken pro ${s.eins}.`} Wie viel kosten nur die ${n} ${s.viele}?`, FR, n * a, `Es sind ${n} Blöcke zu ${a} Franken.`, `${n} ⋅ ${a} = ${n * a}`, turm(b, a, n, namen, { gesucht: 'mehr', mehr: n, ohneFuss: true })),
       zahlKarte('Der Rest unten', `Zusammen sollen es ${preis} Franken sein. ${n * a} Franken sind schon da. Wie viele Franken fehlen noch?`, 'Es fehlen:', b, ab, `${preis} − ${n * a} = ${b}. ${s.fest ? 'Das ist der einmalige Betrag.' : 'Mit anderen Zahlen geht es genauso.'}`, turm(b, a, n, namen, { gesucht: 'fuss' })),
     ]
   }

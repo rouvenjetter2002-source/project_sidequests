@@ -254,20 +254,19 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 /* Der Platz ist von Anfang an da, damit nichts springt */
 .al-aus { visibility: hidden; }
 
-/* Zettel aus Papier: dunkle Schrift auf hellem Grund */
-.al-zettel { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--abstand-1); width: var(--spiel-kartenliste); padding: var(--abstand-3); background: var(--farbe-text); color: var(--farbe-kopf); border-radius: var(--radius-klein); }
-.al-zettel input { border-color: var(--farbe-kopf); background: none; }
-.al-zettel--schild { align-items: center; border: var(--linie-aktiv) solid var(--aufg-gold-2); gap: var(--abstand-2); width: min(100%, 320px); }
-.al-zettel--angebot { width: min(100%, 340px); border: var(--linie-aktiv) solid var(--aufg-gold-2); }
+/* Zettel und Schilder: ruhige dunkle Karten wie in den Lektionen */
+.al-zettel { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--abstand-1); width: var(--spiel-kartenliste); padding: var(--abstand-3); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); border: var(--linie-duenn) solid var(--aufg-chip-rand); border-radius: var(--radius); }
+.al-zettel--schild { align-items: center; border: var(--linie-mittel) solid var(--aufg-gold-rand); gap: var(--abstand-2); width: min(100%, 320px); }
+.al-zettel--angebot { width: min(100%, 340px); border: var(--linie-mittel) solid var(--aufg-gold-rand); }
 .al-satz { display: flex; align-items: center; gap: var(--abstand-2); }
 .al-titel { text-align: center; }
 .al-zeile { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-2); width: 100%; min-height: var(--spiel-zeile); padding: 0 var(--abstand-2); text-align: left; }
 .al-zeile b { white-space: nowrap; }
-.al-zeile--kopf { border: 0; border-bottom: var(--linie-mittel) solid var(--farbe-kopf); background: none; }
-.al-zeile--summe { border-top: var(--linie-mittel) solid var(--farbe-kopf); }
+.al-zeile--kopf { border: 0; border-bottom: var(--linie-mittel) solid var(--aufg-chip-rand); background: none; }
+.al-zeile--summe { border-top: var(--linie-mittel) solid var(--aufg-chip-rand); }
 .al-tippbar { background: none; border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); }
-.al-tippbar.al-zeile--kopf { border-bottom-color: var(--farbe-kopf); }
-.al-tippbar.al-an { border-color: var(--aufg-antwort-a-2); }
+.al-tippbar.al-zeile--kopf { border-bottom-color: var(--aufg-chip-rand); }
+.al-tippbar.al-an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .al-klecks { display: inline-flex; align-items: center; gap: var(--abstand-2); }
 .al-klecks input { background: var(--aufg-antwort-c-kante); border-color: var(--aufg-antwort-c-kante); color: var(--farbe-text); border-radius: 46% 54% 50% 50% / 55% 45% 58% 42%; }
 
@@ -286,10 +285,10 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .al-platz--voll { border-style: solid; color: var(--aufg-frage-text); background: var(--aufg-gold-hinter); animation: al-rein 0.25s ease-out; }
 .al-platz--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .al-reihe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-2); }
-.al-karte { min-height: var(--spiel-zeile); padding: var(--abstand-1) var(--abstand-4); background: var(--aufg-gold-1); color: var(--farbe-kopf); border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); }
-.al-karte--papier { background: var(--farbe-text); }
+.al-karte { min-height: var(--spiel-zeile); padding: var(--abstand-1) var(--abstand-4); background: var(--aufg-zweit-flaeche); color: var(--aufg-gold-text); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein); }
+.al-karte--papier { color: var(--aufg-frage-text); }
 .al-karte--satz { width: 100%; text-align: left; }
-.al-karte--an { border-color: var(--aufg-gold-2); }
+.al-karte--an { border-color: var(--aufg-gold-1); background: var(--aufg-gold-hinter); }
 .al-karte.al-weg { opacity: 0.25; }
 
 .al-stapel { display: grid; gap: var(--abstand-2); width: var(--spiel-kartenliste); }
@@ -297,7 +296,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .al-korb { display: flex; flex-direction: column; border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius-klein) var(--radius-klein) var(--radius-gross) var(--radius-gross); overflow: hidden; }
 .al-korbkopf { min-height: 60px; padding: var(--abstand-1); background: var(--aufg-gold-hinter); border: 0; border-bottom: var(--linie-mittel) solid var(--aufg-gold-rand); font-size: var(--text-normal); }
 .al-korbinhalt { display: flex; flex-direction: column; gap: var(--abstand-1); min-height: 100px; padding: var(--abstand-1); }
-.al-imkorb { padding: var(--abstand-2) var(--abstand-1); background: var(--farbe-text); color: var(--farbe-kopf); border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); font-size: var(--text-klein); overflow-wrap: anywhere; hyphens: auto; animation: al-rein 0.25s ease-out; }
+.al-imkorb { padding: var(--abstand-2) var(--abstand-1); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); border: var(--linie-aktiv) solid transparent; border-radius: var(--radius-klein); font-size: var(--text-klein); overflow-wrap: anywhere; hyphens: auto; animation: al-rein 0.25s ease-out; }
 .al-ergebnis b { color: var(--aufg-gold-text); font-size: 1.3em; }
 
 .al-anhaenger { display: flex; justify-content: center; gap: var(--abstand-2); width: 100%; }
@@ -325,7 +324,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .al-zahl small { height: 1.2em; font-size: 11px; font-weight: var(--gewicht-halbfett); }
 .al-fA { background: var(--aufg-antwort-a-1); color: var(--farbe-kopf); }
 .al-fB { background: var(--aufg-antwort-b-1); color: var(--farbe-kopf); }
-.al-fG { background: var(--farbe-text); color: var(--farbe-kopf); }
+.al-fG { background: var(--aufg-antwort-c-1); color: var(--farbe-kopf); }
 
 .al-richtig, .al-zettel input.al-richtig, .al-tippbar.al-an.al-richtig { border-color: var(--aufg-richtig-2); }
 .al-fast, .al-zettel input.al-fast, .al-tippbar.al-an.al-fast { border-color: var(--aufg-antwort-b-2); }

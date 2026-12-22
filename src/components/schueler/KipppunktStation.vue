@@ -96,22 +96,22 @@ defineExpose({ richtigEinsetzen })
 .kp__reihe { display: grid; grid-template-columns: 96px 1fr 72px; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; }
 .kp__name { display: flex; flex-direction: column; line-height: 1.25; color: var(--aufg-gold-text); }
 .kp__name b { color: var(--aufg-frage-text); }
-.kp__bahn { display: flex; height: 44px; overflow: hidden; border-radius: 8px; background: var(--aufg-chip-flaeche); }
-.kp__teil { flex: none; height: 100%; box-sizing: border-box; border-right: 1px solid var(--farbe-kopf); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); transition: width 0.25s ease-out; }
+.kp__bahn { display: flex; height: 44px; overflow: hidden; border-radius: 8px; background: var(--aufg-chip-flaeche); box-shadow: inset 0 0 0 1px var(--aufg-chip-rand); }
+.kp__teil { flex: none; height: 100%; box-sizing: border-box; border-right: 2px solid transparent; background-clip: padding-box !important; border-radius: 6px; background: var(--st-jedes); transition: width 0.25s ease-out; }
 .kp__teil--weg { border-right-width: 0; }
-.kp__teil--grund { background: var(--aufg-gold-flaeche); }
+.kp__teil--grund { background: var(--st-einmal); }
 .kp__preis { text-align: right; white-space: nowrap; }
 .kp__zeichen { margin: 0; font-size: 16px; font-weight: 600; text-align: center; }
-.kp__farbe { display: inline-block; width: 16px; height: 16px; margin: 0 6px 0 12px; border-radius: 4px; vertical-align: -2px; background: var(--aufg-antwort-a-2); }
-.kp__farbe--grund { background: var(--aufg-gold-1); }
+.kp__farbe { display: inline-block; width: 16px; height: 16px; margin: 0 6px 0 12px; border-radius: 4px; vertical-align: -2px; background: var(--st-jedes); }
+.kp__farbe--grund { background: var(--st-einmal); }
 .kp__steller { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 22px; }
 .kp__steller b { min-width: 80px; }
 .kp__regler { flex: 1 1 0; width: 0; min-width: 0; max-width: 380px; height: 40px; accent-color: var(--aufg-gold-1); cursor: pointer; touch-action: pan-y; }
-.kp__schritt { flex: none; width: 46px; height: 46px; border: 3px solid var(--aufg-gold-1); border-radius: 12px; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-weight: 800; line-height: 1; cursor: pointer; }
+.kp__schritt { flex: none; width: 46px; height: 46px; border: 2px solid var(--aufg-gold-1); border-radius: 12px; background: var(--aufg-chip-flaeche); color: var(--aufg-frage-text); font: inherit; font-weight: 800; line-height: 1; cursor: pointer; }
 .kp__schritt:disabled { opacity: 0.4; cursor: default; }
 .kp__neu { display: flex; justify-content: center; gap: 28px; }
-.kp__schild { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 10px 14px; border: 4px solid var(--aufg-gold-2); border-radius: 10px; background: var(--farbe-text); color: var(--farbe-kopf); font-size: 26px; font-weight: 800; }
-.kp__schild small { font-size: 16px; }
+.kp__schild { display: flex; flex-direction: column; align-items: center; min-width: 110px; padding: 10px 14px; border: 2px solid var(--aufg-gold-rand); border-radius: 10px; background: var(--st-tafel); color: var(--aufg-frage-text); font-size: 26px; font-weight: 800; }
+.kp__schild small { font-size: 16px; color: var(--aufg-text-leise); }
 @media (max-width: 760px) {
   .kp__reihe { grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 17px; }
   .kp__name { flex-direction: row; gap: 10px; }
