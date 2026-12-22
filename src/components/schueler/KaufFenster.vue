@@ -89,16 +89,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
       <div v-else-if="gegenstand.kategorie === 'fortschritt'" class="kauf__weg">
         <AufgabenVorschau :look="{ figur: start.schueler.figur, hintergrund: start.schueler.hintergrund, fortschritt: gegenstand.id === 'fortschritt-weg' ? 'weg' : 'leiste', effekt: 'keiner' }" />
       </div>
-      <div v-else class="kauf__bild" :class="{ 'kauf__bild--sound': ['sound', 'effekt'].includes(gegenstand.kategorie) }"><GegenstandBild :id="gegenstand.id" /></div>
+      <div v-else class="kauf__bild" :class="{ 'kauf__bild--sound': ['sound', 'effekt', 'emote'].includes(gegenstand.kategorie) }"><GegenstandBild :id="gegenstand.id" lebt /></div>
       <SoundProbe v-if="gegenstand.kategorie === 'sound' && gegenstand.quelle !== 'basis'" :id="gegenstand.id" class="kauf__probe" />
       <EffektProbe v-if="gegenstand.kategorie === 'effekt' && gegenstand.quelle !== 'basis'" :id="gegenstand.id" class="kauf__probe" />
 
       <div v-if="imBesitz" class="kauf__fuss">
         <div class="kauf__preis">
           <span class="kauf__zahl">Im Besitz</span>
-          <span class="kauf__klein">{{ ausgeruestet ? 'Das hast du gerade ausgerüstet.' : 'Du kannst es jetzt ausrüsten.' }}</span>
+          <span class="kauf__klein">{{ gegenstand.kategorie === 'emote' ? 'Du kannst es im Live-Quiz auf die Tafel schicken.' : ausgeruestet ? 'Das hast du gerade ausgerüstet.' : 'Du kannst es jetzt ausrüsten.' }}</span>
         </div>
-        <button type="button" class="kauf__knopf" :disabled="ausgeruestet || beschaeftigt" @click="emit('ausruesten')">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
+        <button v-if="gegenstand.kategorie !== 'emote'" type="button" class="kauf__knopf" :disabled="ausgeruestet || beschaeftigt" @click="emit('ausruesten')">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
       </div>
       <div v-else-if="nurAnsehen" class="kauf__fuss">
         <div class="kauf__preis">
