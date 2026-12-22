@@ -74,12 +74,12 @@ export const LERNZIELE_TERME: Lernziel[] = [
   { id: 'tv-3-2', stufe: 3, name: 'Für eine Hölzchenreihe einen Term entwickeln, der für jede Figur passt', vorlagen: ['term-entwickeln'] },
   { id: 'tv-3-3', stufe: 3, name: 'Mit dem Term Hölzchenzahlen ausrechnen und zu einer Hölzchenzahl die Figur finden', vorlagen: ['term-rechnen'] },
   { id: 'tv-3-4', stufe: 3, name: 'Zu einer Folge das passende Bild, die Tabelle, den Term und den Graphen zusammenbringen', vorlagen: ['graph-waehlen', 'angabe-passt-nicht', 'graph-weiter'] },
-  { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: ['situation-term', 'situation-rechnen', 'situation-bedeutung', 'angebot-vergleichen'] },
-  /* Übungsaufgaben kommen, wenn die Schritte der Lektion «Terme im Alltag» stehen */
-  { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: [] },
-  { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: [] },
-  { id: 'tv-3-8', stufe: 3, name: 'Mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden', vorlagen: [] },
-  { id: 'tv-3-9', stufe: 3, name: 'Zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist', vorlagen: [] },
+  /* Aufgeteilt in tv-3-6 bis tv-3-9. Bleibt stehen, weil im Verlauf der Kinder noch Antworten dazu sind */
+  { id: 'tv-3-5', stufe: 3, name: 'Mit Termen Situationen aus dem Alltag beschreiben und Fragen dazu beantworten', vorlagen: [] },
+  { id: 'tv-3-6', stufe: 3, name: 'Einen Preis pro Stück als Term schreiben (proportionale Situationen)', vorlagen: ['alltag-schild', 'alltag-detektiv', 'alltag-gruppen'] },
+  { id: 'tv-3-7', stufe: 3, name: 'Situationen mit Grundpreis als Term schreiben und erklären, was jede Zahl bedeutet', vorlagen: ['alltag-koerbe', 'alltag-anhaenger', 'alltag-erfinden', 'situation-term', 'situation-bedeutung'] },
+  { id: 'tv-3-8', stufe: 3, name: 'Mit einem Term den Preis berechnen und aus dem Preis die Anzahl herausfinden', vorlagen: ['alltag-klecks', 'alltag-budget', 'situation-rechnen'] },
+  { id: 'tv-3-9', stufe: 3, name: 'Zwei Angebote mit Termen vergleichen und sagen, wann welches günstiger ist', vorlagen: ['alltag-strahl', 'angebot-vergleichen'] },
   { id: 'tv-4-1', stufe: 4, name: 'Erkennen, wann zwei Terme immer dasselbe ergeben, und falsche Behauptungen mit einem Beispiel widerlegen', vorlagen: ['terme-gleich', 'terme-gegenbeispiel', 'terme-behauptung', 'terme-gleiche-stelle'] },
   { id: 'tv-4-2', stufe: 4, name: 'Gleichartige Bausteine in einem Term zusammenfassen', vorlagen: ['zusammen-welche', 'zusammen-fassen', 'zusammen-eingabe', 'zusammen-fehler'] },
   { id: 'tv-4-3', stufe: 4, name: 'Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen', vorlagen: ['strecke-ganze', 'strecke-fehlt', 'strecke-wert', 'strecke-fehler'] },
@@ -127,7 +127,7 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE: Lernziel[] = [
   { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
   { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
-  /* Die alten Lernziele von Level 1 bis 5 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
+  /* Die alten Lernziele von Level 1 bis 6 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
   { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild', 'grund-rechnung'] },
   { id: 'grund-l1-geschichte', themaId: 'm1', stufe: 1, name: 'Geschichten, Rechnungen und Fragen einander zuordnen', vorlagen: ['grund-geschichte', 'grund-frage'] },
   { id: 'grund2-plusminus', themaId: 'm1', stufe: 2, name: 'Plus und Minus geschickt rechnen', vorlagen: ['grund2-sprung', 'grund2-gleich'] },
@@ -145,6 +145,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund5-alltag', themaId: 'm1', stufe: 5, name: 'Rechnen im Alltag', vorlagen: ['grund5-kasse', 'grund5-reise'] },
   { id: 'grund-l5-produkte', themaId: 'm1', stufe: 5, name: 'Beim Multiplizieren die Faktoren geschickt ändern', vorlagen: ['grund-passendes-produkt', 'grund-fehlender-faktor'] },
   { id: 'grund-l5-klug-rechnen', themaId: 'm1', stufe: 5, name: 'Malrechnungen zusammenfassen und Rechenwege prüfen', vorlagen: ['grund-fasse-zusammen', 'grund-umformfehler'] },
+  { id: 'grund6-umkehren', themaId: 'm1', stufe: 6, name: 'Rechenwege umkehren', vorlagen: ['grund6-maschine', 'grund6-schloss'] },
+  { id: 'grund6-unbekannt', themaId: 'm1', stufe: 6, name: 'Unbekannte Zahlen finden', vorlagen: ['grund6-waage', 'grund6-symbole'] },
   { id: 'grund-l6-rueckwaerts', themaId: 'm1', stufe: 6, name: 'Rechenketten rückwärts lösen und Lücken füllen', vorlagen: ['grund-maschine-rueckwaerts', 'grund-mittlere-luecke'] },
   { id: 'grund-l6-pruefen', themaId: 'm1', stufe: 6, name: 'Rückwege und verschiedene Lösungen prüfen', vorlagen: ['grund-rueckweg-fehler', 'grund-mehrere-wege'] },
   { id: 'grund-l7-vereinfachen', themaId: 'm1', stufe: 7, name: 'Zahlen geschickt umformen und Produkte vergleichen', vorlagen: ['grund-vereinfachen', 'grund-produktvergleich'] },

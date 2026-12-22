@@ -25,8 +25,10 @@ import { grundUmformen } from './grundUmformen'
 import { grundRueckwaerts } from './grundRueckwaerts'
 import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
 import { grundStufe1, GRUND1_VORLAGEN } from './grundStufe1'
+import { grundStufe6, GRUND6_VORLAGEN } from './grundStufe6'
 import { grundStufe5, GRUND5_VORLAGEN } from './grundStufe5'
 import { grundStufe4, GRUND4_VORLAGEN } from './grundStufe4'
+import { alltagSpiele, ALLTAG_VORLAGEN } from './alltagSpiel'
 import { grundStufe3, GRUND3_VORLAGEN } from './grundStufe3'
 import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
 import { grundFragen } from './grundFragen'
@@ -36,6 +38,7 @@ import type { Aufgabe } from './types'
 
 /** Regel: Hinweis 1 verrät nie die Lösung; kein Hinweis nennt die Lösung selbst. */
 const pools: [string, Aufgabe[]][] = [
+  ...GRUND6_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe6(v)]),
   ...GRUND5_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe5(v)]),
   ...GRUND4_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe4(v)]),
   ...GRUND3_VORLAGEN.map((v): [string, Aufgabe[]] => [v, grundStufe3(v)]),
@@ -72,6 +75,7 @@ const pools: [string, Aufgabe[]][] = [
   ['graph-waehlen', graphWaehlenAufgaben('m6', 3)],
   ['angabe-passt-nicht', angabePasstNichtAufgaben('m6', 3)],
   ['graph-weiter', graphWeiterAufgaben('m6', 3)],
+  ...ALLTAG_VORLAGEN.map((v): [string, Aufgabe[]] => [v, alltagSpiele(v, 'm6', 3)]),
   ['situation-term', situationTermAufgaben('m6', 3)],
   ['situation-rechnen', situationRechnenAufgaben('m6', 3)],
   ['situation-bedeutung', situationBedeutungAufgaben('m6', 3)],
