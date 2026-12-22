@@ -81,9 +81,10 @@ function ziehen() {
   gap: var(--abstand-4);
   padding: var(--abstand-6) var(--abstand-3);
   min-height: var(--werkzeuge-buehne);
-  background: radial-gradient(ellipse at 50% 110%, var(--farbe-akzent-sanft), transparent 70%), var(--flaeche-verlauf);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  border: 0;
+  box-shadow: var(--schatten-flaeche);
+  border-radius: var(--radius-flaeche);
 }
 .titel, .verlauf { margin: 0; color: var(--farbe-text-leise); overflow-wrap: anywhere; }
 .titel { font-size: var(--text-gross); font-weight: var(--gewicht-halbfett); text-align: center; }

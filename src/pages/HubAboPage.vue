@@ -200,9 +200,10 @@ function beenden() {
   align-items: flex-start;
   gap: var(--abstand-3);
   padding: var(--abstand-5);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
-  background: linear-gradient(160deg, var(--farbe-flaeche-hover) 0%, var(--farbe-flaeche) 100%);
+  border: 0;
+  border-radius: var(--radius-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--schatten-flaeche);
 }
 
 .karte__titel {

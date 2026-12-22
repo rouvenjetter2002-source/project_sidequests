@@ -10,9 +10,10 @@
 .konto-karte {
   width: 100%;
   max-width: var(--breite-fenster);
-  background: var(--farbe-flaeche);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-gross);
+  background: var(--flaeche-verlauf);
+  border: 0;
+  border-radius: var(--radius-flaeche);
+  box-shadow: var(--schatten-flaeche);
   padding: var(--abstand-6);
 }
 

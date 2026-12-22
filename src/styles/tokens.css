@@ -112,11 +112,27 @@
   /* Lehrer-Hub: Tiefe und Glanz (Hintergrund mit sanftem Licht, Flächen mit leichtem Verlauf) */
   --hub-hintergrund: radial-gradient(1100px 520px at 8% -12%, rgba(127, 240, 214, 0.075), transparent 62%),
     radial-gradient(900px 520px at 100% -8%, rgba(140, 156, 255, 0.085), transparent 60%), var(--farbe-seite);
-  --flaeche-verlauf: linear-gradient(180deg, #172843 0%, #12203a 100%);
-  --flaeche-verlauf-hover: linear-gradient(180deg, #1c2f4e 0%, #162644 100%);
-  --flaeche-glanz: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --schatten-flaeche: 0 14px 34px -18px rgba(0, 0, 0, 0.75);
-  --schatten-flaeche-hover: 0 20px 44px -18px rgba(0, 0, 0, 0.85);
+  /* Flächen: flach und ruhig, ohne Rand, mit dunkler Kante (gleiche Bauart wie die Karten der Kinderseite) */
+  --flaeche-verlauf: #1a2740;
+  --flaeche-verlauf-hover: #20304e;
+  --flaeche-glanz: 0 0 0 transparent;
+  --flaeche-rand: transparent;
+  --radius-flaeche: 10px;
+  --schatten-flaeche: 0 4px 0 #0b1322;
+  --schatten-flaeche-hover: 0 6px 0 #0b1322;
+  /* Knöpfe im Lehrer-Hub: Hauptknopf türkis, alle anderen ruhig blau */
+  --hub-knopf-flaeche: linear-gradient(112deg, #8af3dc 0 57%, #66e3c6 57.2%);
+  --hub-knopf-schatten: 0 4px 0 #26806d;
+  --hub-knopf-text: #05241c;
+  --hub-knopf-ruhig: #2b3a5c;
+  --hub-knopf-ruhig-hover: #35476f;
+  --hub-knopf-ruhig-schatten: 0 3px 0 #111b2f;
+  --hub-knopf-an-schatten: 0 3px 0 #26806d;
+  --hub-knopf-gefahr: #4a2a3c;
+  --hub-knopf-gefahr-text: #ff9aa3;
+  --hub-knopf-radius: 9px;
+  --hub-menue: #263556;
+  --hub-karte-winkel: 112deg;
   --farbe-rand-sanft: rgba(148, 178, 220, 0.14);
   --farbe-kopf-glas: rgba(10, 19, 34, 0.72);
   --unschaerfe-kopf: blur(14px);
@@ -201,7 +217,7 @@
   --raster-neutral-rand: #3a4d6b;
   --raster-neutral-text: #dfe8f3;
   --raster-stern: #fff3b0;
-  --raster-kopf-flaeche: #142440;
+  --raster-kopf-flaeche: #1a2740;
   --raster-tipp-breite: 17rem;
   --raster-text-klein: 11px;
   --raster-text-wert: 15px;

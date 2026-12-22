@@ -475,12 +475,10 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   gap: var(--abstand-3);
   margin: var(--abstand-2) 0 var(--abstand-4);
   padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
   border-left: var(--abstand-2) solid var(--kurs-farbe);
-  border-radius: var(--radius-gross);
-  background: radial-gradient(90% 140% at 0% 0%, color-mix(in srgb, var(--kurs-farbe, transparent) 16%, transparent) 0%, transparent 65%), var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
-  box-shadow: var(--schatten-karte);
+  border-radius: var(--radius-flaeche);
+  background: var(--flaeche-verlauf);
+  box-shadow: var(--schatten-flaeche);
 }
 
 .held__knoepfe {
@@ -628,9 +626,10 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
   align-items: flex-start;
   gap: var(--abstand-3);
   padding: var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-zeile-hover);
+  border: var(--linie-duenn) solid transparent;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
   color: var(--farbe-text);
   font: inherit;
   text-align: left;
@@ -639,7 +638,7 @@ const sichtbarOffen = computed({ get: () => sichtbarFuer.value !== null, set: (v
 
 .art:hover:not(:disabled) {
   border-color: var(--farbe-akzent);
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .art:focus-visible {

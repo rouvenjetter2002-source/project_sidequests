@@ -44,7 +44,6 @@ const iconGroesse = { klein: 16, normal: 18, gross: 20 }[props.groesse]
   min-height: var(--hoehe-bedienelement);
   padding: 0 var(--abstand-4);
   border: var(--linie-duenn) solid transparent;
-  border-radius: var(--radius-klein);
   font-size: var(--text-normal);
   font-weight: var(--gewicht-halbfett);
   line-height: 1;
@@ -52,6 +51,7 @@ const iconGroesse = { klein: 16, normal: 18, gross: 20 }[props.groesse]
   transition:
     background-color var(--dauer-kurz),
     border-color var(--dauer-kurz);
+  border-radius: var(--hub-knopf-radius);
 }
 
 .knopf--rechts {
@@ -79,28 +79,29 @@ const iconGroesse = { klein: 16, normal: 18, gross: 20 }[props.groesse]
 }
 
 .knopf--primaer {
-  background: var(--farbe-akzent);
-  color: var(--farbe-auf-akzent);
+  background: var(--hub-knopf-flaeche);
+  box-shadow: var(--hub-knopf-schatten);
+  color: var(--hub-knopf-text);
 }
 
 .knopf--primaer:hover:not(:disabled) {
-  background: var(--farbe-akzent-dunkel);
+  filter: brightness(1.06);
 }
 
 .knopf--sekundaer {
-  background: transparent;
-  border-color: var(--farbe-rand);
   color: var(--farbe-text);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .knopf--sekundaer:hover:not(:disabled) {
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .knopf--gefahr {
-  background: transparent;
-  border-color: var(--farbe-fehler);
-  color: var(--farbe-fehler);
+  background: var(--hub-knopf-gefahr);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
+  color: var(--hub-knopf-gefahr-text);
 }
 
 .knopf--gefahr:hover:not(:disabled) {
@@ -113,7 +114,7 @@ const iconGroesse = { klein: 16, normal: 18, gross: 20 }[props.groesse]
   cursor: not-allowed;
 }
 
-/* Auf den Kinderseiten: dicker Knopf mit Kante wie überall dort (im Lehrer-Hub bleibt er flach) */
+/* Auf den Kinderseiten: dicker Knopf mit Kante wie überall dort (im Lehrer-Hub ist die Kante schmaler) */
 :global(html[data-thema='schueler'] .knopf--primaer) {
   border: 0;
   background: var(--aufg-knopf-flaeche);

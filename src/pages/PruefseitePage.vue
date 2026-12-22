@@ -406,8 +406,8 @@ h1 {
   gap: var(--abstand-3);
   max-height: var(--pruefer-liste-hoehe);
   padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
 }
 
@@ -492,9 +492,10 @@ h1 {
 .pille {
   min-height: var(--hoehe-bedienelement-klein);
   padding: 0 var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-feld);
+  border: var(--linie-duenn) solid transparent;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
   color: var(--farbe-text);
   font: inherit;
   font-size: var(--text-klein);

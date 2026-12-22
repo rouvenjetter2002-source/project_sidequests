@@ -65,8 +65,8 @@ p {
   flex-direction: column;
   margin: 0;
   padding: 0;
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   list-style: none;
@@ -132,16 +132,17 @@ p {
   justify-content: center;
   width: var(--hoehe-bedienelement-klein);
   height: var(--hoehe-bedienelement-klein);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius-rund);
-  background: var(--farbe-flaeche);
   color: var(--farbe-text-leise);
   cursor: pointer;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .rund:hover:not(:disabled) {
   color: var(--farbe-text);
-  background: var(--farbe-flaeche-hover);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .rund--gefahr:hover:not(:disabled) {

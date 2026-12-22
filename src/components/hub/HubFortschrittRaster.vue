@@ -503,8 +503,8 @@ function tippWeg() {
 
 .themen {
   padding: var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-gross);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
+  border-radius: var(--radius-flaeche);
   background: var(--flaeche-verlauf);
   display: flex;
   flex-wrap: wrap;
@@ -517,10 +517,11 @@ function tippWeg() {
   align-items: center;
   gap: var(--abstand-1);
   padding: var(--abstand-1) var(--abstand-3);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-klein);
-  background: var(--farbe-feld);
-  color: var(--farbe-text-leise);
+  border: var(--linie-duenn) solid transparent;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
+  color: var(--farbe-text);
   font: inherit;
   font-size: var(--text-klein);
   font-weight: var(--gewicht-halbfett);
@@ -529,8 +530,7 @@ function tippWeg() {
 }
 
 .chip:hover {
-  color: var(--farbe-text);
-  border-color: var(--raster-neutral-rand);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .chip__haken {
@@ -599,8 +599,8 @@ function tippWeg() {
 .rahmen {
   overflow: auto;
   max-height: var(--raster-hoehe-max);
-  border-radius: var(--radius-gross);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
+  border-radius: var(--radius-flaeche);
+  border: var(--linie-duenn) solid var(--flaeche-rand);
   background: var(--raster-kopf-flaeche);
   box-shadow: var(--flaeche-glanz), var(--schatten-flaeche);
   padding: 0 var(--abstand-4) var(--abstand-4) 0;

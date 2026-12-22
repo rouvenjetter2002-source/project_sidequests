@@ -173,18 +173,18 @@ async function abmelden() {
   justify-content: center;
   width: var(--hoehe-bedienelement);
   height: var(--hoehe-bedienelement);
-  border: var(--linie-duenn) solid var(--farbe-rand-sanft);
-  border-radius: var(--radius-klein);
-  background: var(--flaeche-verlauf);
-  box-shadow: var(--flaeche-glanz);
   color: var(--farbe-text-leise);
   cursor: pointer;
   transition: color var(--dauer-mittel) ease;
+  border: 0;
+  border-radius: var(--hub-knopf-radius);
+  background: var(--hub-knopf-ruhig);
+  box-shadow: var(--hub-knopf-ruhig-schatten);
 }
 
 .icon-knopf:hover {
-  background: var(--farbe-flaeche-hover);
   color: var(--farbe-text);
+  background: var(--hub-knopf-ruhig-hover);
 }
 
 .icon-knopf:focus-visible {
