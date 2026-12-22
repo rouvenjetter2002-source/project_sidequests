@@ -991,8 +991,8 @@ export interface Aufgabe {
   ohneLevel?: boolean
 }
 
-/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe6.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | AlltagSpiel
+/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe7.ts. */
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel
 type AlltagWare = 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'
 interface AlltagOrt { ort: string; /** mit Artikel: «die Grundgebühr» */ einmal: string; einmalKurz: string; eins: string; viele: string; jede: string }
 /** Handlungs-Aufgaben zu «Terme im Alltag». Prüfung und Lösung stehen in alltagSpiel.ts, gezeichnet wird in AlltagSpiel.vue. */
@@ -1011,6 +1011,25 @@ export type AlltagSpiel =
   | { art: 'aBudget'; wer: string; bild: AlltagWare; eins: string; viele: string; preis: number; budget: number; rest: boolean; fix: { text: string; wert: number; anzahl?: number; preis?: number; bild?: AlltagWare }[] }
   | { art: 'aStrahl'; ort: string; viele: string; max: number; a: { name: string; preis: number; grund: number }; b: { name: string; preis: number; grund: number } }
 type GrundZeichen = '+' | '−' | '·' | ':'
+/** Eine Eigenschaft einer Zahl in einer Behauptung. Was sie bedeutet, steht in hatEigenschaft (grundStufe7.ts) */
+export interface Eigenschaft { art: 'teilbar' | 'endet' | 'quersumme' | 'gerade' | 'zweistellig' | 'malDreistellig' | 'plusUnter100'; n: number }
+export type GrundSpiel7 =
+  /** Aus «a op b» wird «(a+da) op (b+db)»: Wie ändert sich das Ergebnis? */
+  | { art: 'wenn'; a: number; op: '+' | '−' | '·'; b: number; da: number; db: number }
+  /** Aus «a · □» wird «(a+d) · (□−d)», das Ergebnis ändert sich um «um». Gesucht ist □ */
+  | { art: 'wennLuecke'; a: number; d: 1 | -1; um: number }
+  /** «a · b» ist bekannt, gesucht ist «(a+d) · b» */
+  | { art: 'nachbar'; a: number; b: number; d: number }
+  /** x · n plus oder minus y · n */
+  | { art: 'zusammen'; x: number; y: number; n: number; op: '+' | '−' }
+  /** Letzte Ziffer, wenn «basis» «anzahl»-mal in einer Mal-Rechnung steht */
+  | { art: 'endziffer'; basis: number; anzahl: number }
+  /** Falsche Behauptung: Wenn eine Zahl alles unter «wenn» hat, dann auch «dann» */
+  | { art: 'widerlege'; wenn: Eigenschaft[]; dann: Eigenschaft }
+  /** «a mal eine Zahl plus b» ist durch «m» teilbar. «k» > 0: Summe von k aufeinanderfolgenden Zahlen. «grund»: richtige Begründung oder −1 bei «manchmal» */
+  | { art: 'immer'; k: number; a: number; b: number; m: number; gruende: string[]; grund: number }
+  /** Summe mit «anzahl» Zahlen ab «start». «frage»: mit Hilfsfeldern, nur die Summe oder die letzte Zahl */
+  | { art: 'summe'; start: number; schritt: number; anzahl: number; frage: 'paare' | 'summe' | 'bis' }
 /** Ein Satz über den Code des Zahlenschlosses. Was «a» und «b» bedeuten, steht in satzPasst (grundStufe6.ts) */
 export interface SchlossSatz { art: 'zwischen' | 'teilbar' | 'rest' | 'quadrat' | 'gerade' | 'summe' | 'mal' | 'groesser' | 'tausch'; a: number; b: number }
 /** «zeichen»: Nummern der Zeichen (0 = ●, 1 = ▲, 2 = ■) */
