@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="editor">
     <header>
-      <RouterLink to="/lehrperson/live-quiz"><AppIcon name="winkel-links"/> Zurück</RouterLink>
+      <RouterLink :to="$route.query.von === 'sammlung' ? '/lehrperson/live-quiz?sammlung=1' : '/lehrperson/live-quiz'"><AppIcon name="winkel-links"/> Zurück</RouterLink>
       <label v-if="thema" class="titel"><input v-model="titel" :maxlength="THEMENNAME_MAX" aria-label="Quiztitel" /><AppIcon name="stift" :size="18"/></label>
       <span role="status">{{ laedt ? 'Laden …' : schreibt || upload ? 'Speichern …' : offen ? 'Ungespeichert' : aktiv?.id ? '✓ Gespeichert' : '' }}</span>
       <AppButton v-if="thema" text="Weiter" icon="pfeil-rechts" icon-rechts :gesperrt="schreibt || upload || !!hinweis || !!fehler" @click="router.push({query:{kurs:thema.kursId,thema:thema.id}})"/>

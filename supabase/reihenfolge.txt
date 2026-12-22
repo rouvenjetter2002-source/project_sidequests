@@ -88,3 +88,4 @@
 20270205_ausnahmen.sql
 20270206_booster.sql
 20270207_passend_zur_klasse.sql
+20270208_quizsammlung.sql
