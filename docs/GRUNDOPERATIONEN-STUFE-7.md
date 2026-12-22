@@ -1,4 +1,4 @@
-# Grundoperationen, Stufe 7: Zusammenhänge erkennen und begründen (zur Freigabe)
+# Grundoperationen, Stufe 7: Zusammenhänge erkennen und begründen (gebaut, im Spiel als Level 7)
 
 4 Aufgabentypen, je 40 Aufgaben in leicht, mittel und schwer: zusammen 480. Jedes Kind bekommt andere Zahlen.
 Nach dem ersten Fehler kommt ein Tipp, nach dem zweiten die Lösung mit Rechenweg. In Klammern steht die Lösung.
@@ -118,3 +118,7 @@ Bei leicht stehen alle Zahlen da, und Bögen verbinden die Paare. Das Kind füll
 - **Was passiert, wenn …?, leicht:** 20 · 20 → 21 · 19 gäbe fast immer die Antwort «1 kleiner». Darum kommen dort Plus, Minus und Mal, und diese Art steht neu bei mittel.
 - **Was passiert, wenn …?, schwer:** Das Kind findet die passende Zahl, statt eine Regel aus Worten auszuwählen.
 - **Immer, manchmal oder nie?:** mit zweitem Schritt, weil man bei drei Antworten und zwei Versuchen gut raten könnte.
+
+# Was beim Bauen anders wurde
+- **Lange Summen, leicht:** Statt Bögen stehen die Paare übereinander (1 über 10, 2 über 9 …). So passt es auch auf schmale Handys.
+- **Immer, manchmal oder nie?:** Neben «aufeinanderfolgende Zahlen zusammenzählen» gibt es auch Behauptungen wie «Rechnest du eine Zahl mal 6 und dann plus 9, ist das Ergebnis durch 3 teilbar.» Sonst gäbe es zu wenig verschiedene.

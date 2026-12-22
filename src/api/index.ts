@@ -353,6 +353,7 @@ export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grund
 export { alltagTerm, klecksStellen, korbTerm } from './alltagSpiel'
 export { aktionText, kassenWerte, textStuecke } from './grundStufe5'
 export { maschinenZiel, satzText, SYMBOLE } from './grundStufe6'
+export { behauptung, immerText, lueckeText, RICHTUNGEN, summenText, summenWert, summenZahlen, URTEILE } from './grundStufe7'
 export * from './grundSpiel'
 export * from './tafelLive'
 export * from './tafelAufgaben'

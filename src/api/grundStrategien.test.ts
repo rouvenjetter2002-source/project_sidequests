@@ -1,5 +1,5 @@
+/* Die alten Aufgaben von Level 7: nicht mehr im Spiel, bleiben als Reserve im Code. */
 import { describe, expect, it } from 'vitest'
-import { dummyApi } from './dummy'
 import { leseRechnung, rechenkette } from './grundRechenweg'
 import { grundStrategien, grundStrategieVorlagen, type GrundStrategieSchritt } from './grundStrategien'
 import { lernzielVon } from './lernziele'
@@ -23,8 +23,8 @@ function eingabe(s: GrundStrategieSchritt): number {
 }
 
 describe('Grundoperationen Level 7', () => {
-  it('liefert 480 verschiedene Aufgaben mit je 40 pro Vorlage und Schwierigkeit', async () => {
-    const pool = (await Promise.all(grundStrategieVorlagen.map(v => dummyApi.getAufgabenZurPruefung(v)))).flat()
+  it('liefert 480 verschiedene Aufgaben mit je 40 pro Vorlage und Schwierigkeit', () => {
+    const pool = grundStrategieVorlagen.flatMap(grundStrategien)
     expect(pool).toHaveLength(480)
     expect(new Set(pool.map(a => a.id)).size).toBe(480)
     expect(new Set(pool.map(a => JSON.stringify([a.frage, a.zahl?.rechnung, a.teile?.teile.map(t => t.frage), a.antworten.map(x => x.text)]))).size).toBe(480)
@@ -125,16 +125,5 @@ describe('Grundoperationen Level 7', () => {
         expect(erlaubt.some(z => rechnungStimmt(`${neuerTeiler * (quotient - 1) - 1}/${neuerTeiler - 1}`, z)), a.id).toBe(false)
       }
     }
-  })
-
-  it('prüft in der Sternrunde beide Lernziele und mindestens vier schwere Aufgaben', async () => {
-    for (let i = 0; i < 6; i++) await dummyApi.aufgabeBeantwortet('1', grundStrategien('grund-vereinfachen')[0].id, 0, false)
-    const runde = await dummyApi.startRunde('1', 'mathe', 'm1', undefined, 7)
-    expect(runde?.sicherheit).toBe('unsicher')
-    expect(runde?.aufgaben).toHaveLength(10)
-    expect(runde?.aufgaben.every(a => a.stufe === 7)).toBe(true)
-    expect(runde?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
-    expect(new Set(runde?.aufgaben.map(a => lernzielVon(a.vorlage)?.id))).toEqual(new Set(['grund-l7-vereinfachen', 'grund-l7-begruenden']))
-    expect(runde?.nurUebung).toBe(false)
   })
 })
