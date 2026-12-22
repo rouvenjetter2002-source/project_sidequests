@@ -11,6 +11,7 @@ import GegenstandBild from '../components/schueler/GegenstandBild.vue'
 import KaufFeier from '../components/schueler/KaufFeier.vue'
 import KaufFenster from '../components/schueler/KaufFenster.vue'
 import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
+import EffektProbe from '../components/schueler/EffektProbe.vue'
 import SoundProbe from '../components/schueler/SoundProbe.vue'
 
 const start = inject(startKey)
@@ -150,6 +151,7 @@ async function feierAusruesten() {
             <span class="seltenheit" :class="`seltenheit--${g.seltenheit}`">{{ SELTENHEIT[g.seltenheit] }}</span>
           </div>
           <SoundProbe v-if="g.kategorie === 'sound' && g.quelle !== 'basis'" :id="g.id" class="ware__probe" />
+          <EffektProbe v-if="g.kategorie === 'effekt' && g.quelle !== 'basis'" :id="g.id" class="ware__probe" />
           <template v-if="!besitz.has(g.id)">
             <span class="ware__preis"><MuenzeSymbol :size="28" />{{ lehrpersonModus ? 'Gratis' : preisText(preisVon(g)) }}</span>
             <button type="button" class="knopf" @click="kaufen = g">Kaufen</button>
@@ -163,7 +165,7 @@ async function feierAusruesten() {
       </ul>
       <p v-else class="leer">{{ filter === 'alle' && besitzFilter === 'alle' ? 'Bald mehr.' : 'Hier ist nichts mit dieser Auswahl.' }}</p>
       <button type="button" class="zurueck" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
-      <p v-if="info && waren.length" class="leer">{{ WORT[tab] ?? info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
+      <p v-if="info && waren.length" class="leer">{{ info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
     </div>
 
     <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />

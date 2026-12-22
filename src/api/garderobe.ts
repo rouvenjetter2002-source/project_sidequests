@@ -99,6 +99,10 @@ export const KATALOG: Gegenstand[] = [
   basis('namen-schlicht', 'namen', 'Schlicht', 'Dein Name in der normalen Schrift.'),
   basis('effekt-keiner', 'effekt', 'Kein Effekt', 'Am Ende einer Runde passiert nichts Besonderes.'),
   { id: 'effekt-konfetti', kategorie: 'effekt', name: 'Konfetti', seltenheit: 'gewoehnlich', quelle: 'shop', text: 'Konfetti am Ende einer Runde mit Stern.' },
+  { id: 'effekt-feuerwerk', kategorie: 'effekt', name: 'Feuerwerk', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'effekt-muenzregen', kategorie: 'effekt', name: 'Münzregen', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'effekt-blitzschlag', kategorie: 'effekt', name: 'Blitzschlag', seltenheit: 'episch', quelle: 'shop', text: '' },
+  { id: 'effekt-schwarzes-loch', kategorie: 'effekt', name: 'Schwarzes Loch', seltenheit: 'legendaer', quelle: 'shop', text: '' },
   basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
   /* Sound-Pakete haben im Shop bewusst keinen Text, man hört sie an */
   { id: 'sound-arcade', kategorie: 'sound', name: 'Arcade', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },

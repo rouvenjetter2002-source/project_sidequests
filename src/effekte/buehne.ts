@@ -1,5 +1,6 @@
 /* Gemeinsame Bühne der Stern-Effekte: eine durchsichtige Fläche über der Seite, auf der Bild für Bild gezeichnet wird.
    Alles darunter bleibt anklickbar. Regel für alle Effekte: kein Flackern, höchstens zwei weiche Lichtblitze (Schutz bei Epilepsie). */
+import { ref } from 'vue'
 import { bewegungAus } from '../composables/bewegung'
 
 export interface Bild {
@@ -17,6 +18,8 @@ export interface Bild {
 }
 
 let abbrechen: (() => void) | null = null
+/** Läuft gerade ein Effekt? */
+export const buehneLaeuft = ref(false)
 export function buehneStoppen() { abbrechen?.() }
 
 /** Farbe oder Wert aus den Design-Tokens */
@@ -48,8 +51,15 @@ export const sanft = (a: number, b: number, x: number) => {
 /** Der Inhalt der Seite, damit er beben oder angesogen werden kann */
 export function seiteBewegen(bilder: Keyframe[], optionen: KeyframeAnimationOptions) {
   const inhalt = document.querySelector<HTMLElement>('main.inhalt') ?? document.querySelector<HTMLElement>('main')
-  const a = inhalt?.animate(bilder, optionen)
-  return () => a?.cancel()
+  /* Ein offenes Fenster (zum Beispiel vor dem Kauf) würde mitspringen: dann bleibt die Seite ruhig */
+  if (!inhalt || document.querySelector('[role="dialog"]')) return () => undefined
+  const ort = inhalt.getBoundingClientRect()
+  inhalt.style.transformOrigin = `${window.innerWidth / 2 - ort.left}px ${window.innerHeight / 2 - ort.top}px`
+  const a = inhalt.animate(bilder, optionen)
+  return () => {
+    a.cancel()
+    inhalt.style.transformOrigin = ''
+  }
 }
 
 /** Startet einen Effekt. «malen» kommt für jedes Bild; am Ende verschwindet die Fläche von selbst. */
@@ -82,7 +92,7 @@ export function auffuehren(dauer: number, malen: (bild: Bild) => void, beimEnde?
   function weiter(jetzt: number) {
     const echt = Math.max(0, (jetzt - vorher) / 1000)
     vorher = jetzt
-    bild.dt = Math.min(echt, 0.05)
+    bild.dt = Math.min(echt, 0.1)
     bild.zeit += bild.dt
     if (echt > 0.03 && ++langsam > 8) { bild.menge = Math.max(0.35, bild.menge * 0.7); langsam = 0 }
     if (bild.zeit >= dauer) return ende()
@@ -101,8 +111,10 @@ export function auffuehren(dauer: number, malen: (bild: Bild) => void, beimEnde?
     window.removeEventListener('resize', passen)
     flaeche.remove()
     if (abbrechen === ende) abbrechen = null
+    buehneLaeuft.value = false
     beimEnde?.()
   }
   abbrechen = ende
+  buehneLaeuft.value = true
   nr = requestAnimationFrame(weiter)
 }
