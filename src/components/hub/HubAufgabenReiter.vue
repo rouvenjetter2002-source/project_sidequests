@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /* Ganze Klasse: welche Aufgaben viele nicht lösen konnten. Gleiche falsche Antworten sind zusammengefasst. */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AppModal from '../ui/AppModal.vue'
 import AppLeer from '../ui/AppLeer.vue'
 import AppIcon from '../../icons/AppIcon.vue'
 import HubAufgabeAnsehen from './HubAufgabeAnsehen.vue'
-import { anzeigename, hubSchuelerLaden, lernzielTitel, nachVorlagen, protokollLaden, type HubKlasse, type ProtokollEintrag } from '../../api'
+import { anzeigename, hubHinweisGesehen, hubSchuelerLaden, lernzielTitel, nachVorlagen, protokollLaden, type HubKlasse, type ProtokollEintrag } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
+const route = useRoute()
 
 const eintraege = ref<ProtokollEintrag[]>([])
 const namen = ref(new Map<string, string>())
@@ -27,10 +29,17 @@ watch(
       if (id !== props.klasse.id) return
       namen.value = new Map(kinder.map((k) => [k.id, anzeigename(k)]))
       eintraege.value = liste
+      void hubHinweisGesehen(id, 'fehler')
+      /* Der Hinweis auf der Klassenkarte öffnet gleich die richtige Aufgabe */
+      if (typeof route.query.vorlage === 'string') offeneVorlage.value = route.query.vorlage
     } catch (e) {
       fehler.value = e instanceof Error ? e.message : 'Die Aufgaben konnten nicht geladen werden.'
     } finally {
       laedt.value = false
+    }
+    if (offeneVorlage.value) {
+      await nextTick()
+      document.querySelector('.reiter-aufgaben .kopf[aria-expanded="true"]')?.scrollIntoView({ block: 'center' })
     }
   },
   { immediate: true },

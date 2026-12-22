@@ -319,6 +319,8 @@ export { RAENGE, NIVEAUS, rangVonStufe } from './types'
 export { FLAMMEN_GROESSEN, ZIEL_AUFGABEN, ZIEL_TAGE, flammenStufe, geschaffteTage, wochentag, wochenText, wochenzielGeschafft, type FlammenStand } from './flamme'
 export { TRUHEN_GRUND, TRUHEN_NAME, type Truhe, type TruhenArt, type TruhenInhalt } from './truhen'
 export { QUEST_COINS, questText, type Quest, type QuestArt, type QuestTag } from './quests'
+export { LEKTIONEN } from './lektionen'
+export { hubHinweiseLaden, hubHinweisGesehen, hubPauseKinderLaden, type KlassenHinweis } from './hubHinweise'
 export { hubFerienLaden, hubFerienEintragen, hubFerienLoeschen, ferienFehler, type Ferien } from './hubFerien'
 
 export {
