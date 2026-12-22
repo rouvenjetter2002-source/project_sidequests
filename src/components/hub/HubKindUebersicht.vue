@@ -44,7 +44,7 @@ const zeitraum = ref('woche')
 const imBlick = computed(() => props.runden.filter((r) => imZeitraum(r.zeit, zeitraum.value as KindZeitraum)))
 const quote = computed(() => trefferquote(imBlick.value))
 /* «Gesamt» zählt die Sterne aus dem Stand (auch von früher), sonst die Sterne der Runden im Zeitraum */
-const sterne = computed(() => (zeitraum.value === 'alles' ? props.stand.reduce((s, z) => s + z.sterne, 0) : imBlick.value.filter((r) => r.stern).length))
+const sterne = computed(() => (zeitraum.value === 'alles' ? props.stand.reduce((s, z) => s + z.sterne + (z.bonus ?? 0), 0) : imBlick.value.filter((r) => r.stern).length))
 const lernzeit = computed(() => lernzeitSekunden(imBlick.value))
 const ohneDauer = computed(() => imBlick.value.some((r) => r.sekunden === null))
 
@@ -81,7 +81,7 @@ const themen = computed(() => {
         fach: alle[0]?.fach ?? '',
         name: props.themaName(id),
         stufe: Math.min(s.stufe, themaMaxStufe(id)),
-        sterne: z?.sterne ?? 0,
+        sterne: (z?.sterne ?? 0) + (z?.bonus ?? 0),
         quote: trefferquote(imBlick.value.filter((r) => r.thema === id)),
         runden: imBlick.value.filter((r) => r.thema === id).length,
         letzte,

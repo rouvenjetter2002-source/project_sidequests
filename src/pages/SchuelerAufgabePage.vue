@@ -412,8 +412,10 @@ const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweis
    hinweiseRunde zählt: +1 für jede Frage mit Hinweis, +1 wenn bei einer Frage auch der dritte Hinweis gekauft wird. Der Stern bleibt, solange der Zähler höchstens «hinweiseFrei» ist. */
 const HINWEISE_PRO_FRAGE_FREI = 2
 const hinweisZaehlt = computed(() => (hinweiseDa.value === 0 || hinweiseDa.value >= HINWEISE_PRO_FRAGE_FREI ? 1 : 0))
-const sternMoeglich = computed(() => !uebung.value && !runde.value?.istMix && !verlauf.value.includes('falsch') && nachtraeglichAnzahl.value === 0 && hinweiseRunde.value <= (runde.value?.hinweiseFrei ?? 1))
-const keinSternMehr = computed(() => !uebung.value && !runde.value?.istMix && !sternMoeglich.value)
+/** In dieser Runde geht es um keinen Stern: gemischte Runde oder alle 7 Sterne da und der Bonusstern noch nicht bereit */
+const ohneStern = computed(() => !!runde.value?.istMix || !!runde.value?.bonusIn)
+const sternMoeglich = computed(() => !uebung.value && !ohneStern.value && !verlauf.value.includes('falsch') && nachtraeglichAnzahl.value === 0 && hinweiseRunde.value <= (runde.value?.hinweiseFrei ?? 1))
+const keinSternMehr = computed(() => !uebung.value && !ohneStern.value && !sternMoeglich.value)
 const hinweisKostetStern = computed(() => sternMoeglich.value && hinweiseRunde.value + hinweisZaehlt.value > (runde.value?.hinweiseFrei ?? 1))
 /** Der Hinweis würde den Stern kosten: erst nach einem zweiten Tippen wird er wirklich gekauft */
 const hinweisWarnung = ref(false)
@@ -1372,7 +1374,7 @@ async function abschliessen() {
   } else {
     ergebnis.value = await api.beendeRunde(testSchuelerId.value, fachId.value, themaId.value, richtigAnzahl.value, r.aufgaben.length, coinsRunde.value, hinweiseRunde.value, nachtraeglichAnzahl.value, fehlerDerRunde(r))
     if (start?.value && ergebnis.value.stern) start.value.schueler.sterne += 1
-    void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
+    void rundeZusatzMelden(testSchuelerId.value, themaId.value, r.istMix || r.istBonus ? null : r.stufe, (Date.now() - rundeBeginn) / 1000).catch(() => undefined)
   }
   if (!vertiefen.value && !uebung.value && !vorschau.value) {
     await questsPruefen()
@@ -1394,7 +1396,7 @@ watch(
   () => {
     const r = runde.value
     if (!r || vorschau.value || phase.value === 'ende' || phase.value === 'laden') return null
-    const level = r.istMix ? '' : ` – Level ${r.stufe}`
+    const level = r.istMix ? '' : r.istBonus ? ' – Bonusrunde' : ` – Level ${r.stufe}`
     return `${r.themaName}${level} – Aufgabe ${Math.min(nr.value + 1, r.aufgaben.length)}/${r.aufgaben.length}`
   },
   (v) => (liveStand.value = v),
@@ -1636,6 +1638,8 @@ const titelAbschluss = computed(() => {
   if (uebung.value) return p === 100 ? 'Gut geübt!' : 'Weiter üben!'
   return p >= 80 ? 'Sehr stark!' : p >= 50 ? 'Gut gemacht!' : 'Weiter üben!'
 })
+/** Hat das Kind gerade einen Bonusstern geholt? */
+const bonusGeholt = computed(() => ergebnis.value?.stern === true && ergebnis.value.bonus === true)
 const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value.neueStufe !== null)
 </script>
 
@@ -1650,7 +1654,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   <div v-else-if="runde && phase !== 'laden'" class="aufgabe" :class="farbKlasse(runde.farbe)" :style="farbStil(runde.farbe)">
     <div class="titelzeile">
       <div>
-        <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template></div>
+        <div class="titelzeile__fach">{{ runde.fachName }}<template v-if="vertiefen"> · Vertiefen</template><template v-else-if="uebung"> · Fehler üben</template><template v-else-if="runde.istBonus"> · Bonusrunde</template></div>
         <h1 class="titelzeile__thema">{{ runde.themaName }}</h1>
       </div>
       <button v-if="tonKnopf" type="button" class="beenden ton-knopf" :aria-label="stumm ? 'Töne einschalten' : 'Töne ausschalten'" :title="stumm ? 'Töne einschalten' : 'Töne ausschalten'" @click="stummUmschalten">
@@ -1663,8 +1667,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     </div>
     <h2 v-if="vertiefenZiel" class="vertiefen-ziel"><small>Du übst gerade</small>{{ vertiefenZiel }}</h2>
 
-    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
-    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <AufgabeBuehne v-if="runde.fortschritt === 'weg'" :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :figur="runde.figur" :hintergrund="runde.hintergrund" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
+    <FortschrittsLeiste v-else :verlauf="verlauf" :stufe="runde.stufe" :ohne-level="runde.istMix || runde.istBonus || vertiefen" :position="phase === 'ende' ? runde.aufgaben.length : nr" />
     <DuellLeiste v-if="duell && phase !== 'ende'" :gegner-name="duell.gegnerName" :meine="meinePunkte" :gegner="gegnerPunkte" :einsatz="duell.einsatz" :rest="zeitRest" :zeit="DUELL_ZEIT" :laeuft="phase === 'frage'" />
 
     <!-- Frage und Antworten -->
@@ -1947,21 +1951,21 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <BelohnungsFeier v-if="belohnungsFeier && ergebnis" :rang="ergebnis.neuerRang" :abzeichen="ergebnis.neueAbzeichen" @fertig="feierFertig" />
 
     <!-- Ende der Runde -->
-    <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg }" aria-live="polite">
+    <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg || bonusGeholt }" aria-live="polite">
       <div class="ende-kopf">
         <span class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
           <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
           <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
-        <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Level {{ ergebnis.neueStufe }} erreicht!</span><template v-else>{{ titelAbschluss }}</template></h2>
+        <h2 class="ende-titel"><span v-if="aufstieg" class="ende-titel--gold">Level {{ ergebnis.neueStufe }} erreicht!</span><span v-else-if="bonusGeholt" class="ende-titel--gold">Bonusstern geholt!</span><template v-else>{{ titelAbschluss }}</template></h2>
         <div class="ende-klein">{{ ergebnis.richtig }} von {{ ergebnis.gesamt }} richtig</div>
       </div>
 
       <ul class="ende-kacheln">
-        <li v-if="aufstieg" class="kachel">
+        <li v-if="aufstieg || bonusGeholt" class="kachel">
           <img :src="symbolBilder.stern" alt="" class="kachel__bild" />
-          <span class="kachel__klein">Belohnung</span>
-          <span class="kachel__gross">+ 1 Stern</span>
+          <span class="kachel__klein">{{ bonusGeholt ? 'Bonusstern' : 'Belohnung' }}</span>
+          <span class="kachel__gross">{{ bonusGeholt ? '+ 1' : '+ 1 Stern' }}</span>
         </li>
         <li v-if="aufstieg && ergebnis.neuerRang" class="kachel kachel--rang">
           <img :src="rangBilder[ergebnis.neuerRang.rang.toLowerCase()]" alt="" class="kachel__bild" />
@@ -1976,16 +1980,19 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       </ul>
 
       <div v-if="!aufstieg" class="fortschritt">
-        <div v-if="!uebung" class="fortschritt__zeile">
+        <div v-if="!uebung && !bonusGeholt && !runde.bonusIn" class="fortschritt__zeile">
           <span class="fortschritt__zahl">{{ ergebnis.prozent }} %</span>
           <div class="fortschritt__balken"><div class="fortschritt__fuellung" :style="{ width: `${ergebnis.prozent}%` }" /></div>
           <img class="fortschritt__stern" :src="symbolBilder.stern" alt="" />
         </div>
         <div class="fortschritt__text">
           <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
+          <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
+          <template v-else-if="runde.bonusIn">Du hast hier schon alle 7 Sterne. Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
           <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
           <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
+          <template v-else-if="runde.istBonus">Für den Bonusstern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein. Du kannst es gleich nochmals versuchen.</template>
           <template v-else>Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben richtig sein.</template>
         </div>
       </div>
@@ -2004,7 +2011,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
         <button type="button" class="knopf knopf--gross" @click="laden">
-          {{ aufstieg ? `Weiter in Level ${ergebnis.neueStufe}` : 'Noch eine Runde' }}
+          {{ aufstieg ? `Weiter in Level ${ergebnis.neueStufe}` : runde.istBonus && !bonusGeholt && !uebung ? 'Nochmals versuchen' : 'Noch eine Runde' }}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </button>
         <div class="ende-zweit">

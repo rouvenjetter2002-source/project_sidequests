@@ -582,6 +582,7 @@
   --rang-info-schein: rgba(255, 210, 120, 0.55);
   --sammlung-neu: #ff5a7a;
   --sammlung-neu-text: #ffffff;
+  --sammlung-neu-rand: #050506;
   /* Flammen-Woche */
   --woche-flaeche: #1c2946;
   --woche-rand: transparent;

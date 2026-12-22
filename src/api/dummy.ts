@@ -2,6 +2,7 @@
   Beispieldaten. Alle Namen und Passwörter sind ERFUNDEN.
   Nur über src/api/index.ts verwenden, nie direkt aus einer Seite.
 */
+import { BONUS_TAGE, bonusAufgaben, bonusTage, heuteSchweiz, tagPlus } from './bonus'
 import type { Api } from './index'
 import { flammeAusDb, flammeBerechnen, wochenzielGeschafft, ZIEL_AUFGABEN, tagText, type FlammenStand } from './flamme'
 import { gibtGold, truheZiehen, type Truhe, type TruhenArt } from './truhen'
@@ -287,7 +288,8 @@ function themenStandBasis(s: Schueler, fachId: string): ThemaStand[] {
         return { themaId: t.id, name: t.name, stufe: Math.min(7, sterne + 1) as Stufe, prozent: [45, 30, 20, 10][i % 4], sterne }
       }
       const prozent = sterne >= MAX_STERNE ? 100 : Math.round(((p * 7) % 100) * 0.79)
-      return { themaId: t.id, name: t.name, stufe: Math.min(7, sterne + 1) as Stufe, prozent, sterne }
+      const fertig = sterne >= MAX_STERNE ? { bonus: i % 3, bonusAb: tagPlus(heuteSchweiz(), [0, 1, 4][i % 3]!) } : {}
+      return { themaId: t.id, name: t.name, stufe: Math.min(7, sterne + 1) as Stufe, prozent, sterne, ...fertig }
     })
 }
 
@@ -319,7 +321,7 @@ const fuerKindAusgeblendet = (kindId: string, themaId: string, aufgabeId?: strin
   kindId === ECHTES_KIND_ID && (ausgeblendetThemen.has(themaId) || (aufgabeId !== undefined && ausgeblendetAufgaben.has(aufgabeId)))
 
 /** Stand eines Themas für das echte Kind setzen */
-export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent: number) {
+export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent: number, bonus = 0, bonusAb: string | null = null) {
   const thema = themen.find((t) => t.id === themaId)
   if (!thema) return
   ueberschreibungen.set(`${ECHTES_KIND_ID}:${themaId}`, {
@@ -328,19 +330,33 @@ export function echtenThemaStandSetzen(themaId: string, sterne: number, prozent:
     stufe: Math.min(7, sterne + 1) as Stufe,
     prozent,
     sterne,
+    bonus,
+    bonusAb,
   })
 }
 
+/** Nach einer Runde: Die Datenbank hat das letzte Wort, auch bei der Gesamtzahl der Sterne */
+export function echtenThemaStandNachRunde(themaId: string, sterne: number, prozent: number, bonus: number, bonusAb: string | null) {
+  const zahl = () => {
+    const t = ueberschreibungen.get(`${ECHTES_KIND_ID}:${themaId}`)
+    return t ? t.sterne + (t.bonus ?? 0) : 0
+  }
+  const vorher = zahl()
+  echtenThemaStandSetzen(themaId, sterne, prozent, bonus, bonusAb)
+  const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
+  if (kind) kind.sterne += zahl() - vorher
+}
+
 /** Stand aus der Datenbank übernehmen: Themen ohne Eintrag beginnen bei 0 */
-export function echtenStandSetzen(stand: { thema: string; sterne: number; prozent: number }[], grundkurse: string[]) {
+export function echtenStandSetzen(stand: { thema: string; sterne: number; prozent: number; bonus?: number; bonus_ab?: string | null }[], grundkurse: string[]) {
   echteGrundkurse = [...grundkurse]
   const nachThema = new Map(stand.map((x) => [x.thema, x]))
   for (const t of themen) {
     const x = nachThema.get(t.id)
-    echtenThemaStandSetzen(t.id, x?.sterne ?? 0, x?.prozent ?? 0)
+    echtenThemaStandSetzen(t.id, x?.sterne ?? 0, x?.prozent ?? 0, x?.bonus ?? 0, x?.bonus_ab ?? null)
   }
   const kind = schueler.find((x) => x.id === ECHTES_KIND_ID)
-  if (kind) kind.sterne = stand.reduce((summe, x) => summe + x.sterne, 0)
+  if (kind) kind.sterne = stand.reduce((summe, x) => summe + x.sterne + (x.bonus ?? 0), 0)
 }
 
 /** Eigener Kurs einer Lehrperson, wie ihn ein echtes Kind bekommt (nur Aufgabenart «Auswahl») */
@@ -455,6 +471,8 @@ function erzeugeFach(s: Schueler, fachId: string): SchuelerFach | null {
     rang: rangAusThemen(liste),
     sterne: liste.reduce((a, x) => a + x.sterne, 0),
     sterneMax: liste.length * MAX_STERNE,
+    bonus: liste.reduce((a, x) => a + (x.bonus ?? 0), 0),
+    bonusBereit: liste.filter((x) => bonusTage(x) === 0).length,
     themen: liste,
   }
 }
@@ -523,6 +541,8 @@ function erzeugeKurse(s: Schueler): KursUebersicht[] {
       rang: fach.rang,
       sterne: fach.sterne,
       sterneMax: fach.sterneMax,
+      bonus: fach.bonus,
+      bonusBereit: fach.bonusBereit,
     }
   })
 }
@@ -1067,7 +1087,10 @@ export const dummyApi: Api = {
       }
     }
     const sicherheit = sicherheitVon(s.id, themaIds)
-    const auswahl = vertiefenNiveau && nurLernziele?.length ? waehleVertiefen(pool, vertiefenNiveau) : waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
+    /* Alle 7 Sterne und die Woche ist vorbei: Bonusrunde mit Aufgaben aus allen Levels */
+    const wartet = nurVorlage || nurStufe || nurLernziele?.length || nurBisStufe ? null : bonusTage(gewaehlt)
+    const istBonus = wartet === 0
+    const auswahl = istBonus ? { aufgaben: bonusAufgaben(pool, gesehen, RUNDENLAENGE), vorrat: [] } : vertiefenNiveau && nurLernziele?.length ? waehleVertiefen(pool, vertiefenNiveau) : waehleAufgaben(kandidaten, nurBisStufe ? null : stufe, sicherheit, (id) => schwaecheVon(s.id, id))
     const runde: Runde = {
       fachId: fach.fachId,
       fachName: fach.name,
@@ -1088,9 +1111,11 @@ export const dummyApi: Api = {
       erklaerungFaktor: einstellungFuer(s).erklaerungFaktor,
       erklaerungPflicht: einstellungFuer(s).erklaerungPflicht,
       erklaerungGesehen: [...(erklaerungGesehen[s.id] ?? [])],
-      alleGeloest: stufenPool.length > 0 && kandidaten.length === 0,
+      alleGeloest: !istBonus && stufenPool.length > 0 && kandidaten.length === 0,
       istMix: !!nurBisStufe,
-      nurUebung: themaId === 'm1' && !nurBisStufe && (auswahl.aufgaben.length < RUNDENLAENGE
+      istBonus,
+      bonusIn: wartet || undefined,
+      nurUebung: !istBonus && themaId === 'm1' && !nurBisStufe && (auswahl.aufgaben.length < RUNDENLAENGE
         || auswahl.aufgaben.some(a => a.stufe !== stufe)
         || auswahl.aufgaben.filter(a => a.schwierigkeit === 3).length < GRUND_SCHWERE_AUFGABEN),
     }
@@ -1305,7 +1330,7 @@ export const dummyApi: Api = {
     /* Stern nur, wenn alle Aufgaben gleich beim ersten Versuch richtig waren */
     if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI && thema.sterne < MAX_STERNE) {
       const sterne = thema.sterne + 1
-      const neu: ThemaStand = { ...thema, sterne, stufe: Math.min(7, sterne + 1) as Stufe, prozent: sterne >= MAX_STERNE ? 100 : 0 }
+      const neu: ThemaStand = { ...thema, sterne, stufe: Math.min(7, sterne + 1) as Stufe, prozent: sterne >= MAX_STERNE ? 100 : 0, ...(sterne >= MAX_STERNE ? { bonusAb: tagPlus(heuteSchweiz(), BONUS_TAGE) } : {}) }
       ueberschreibungen.set(`${s.id}:${thema.themaId}`, neu)
       s.sterne += 1
       ergebnis.stern = true
@@ -1315,6 +1340,11 @@ export const dummyApi: Api = {
         const fach = faecher.find((f) => f.id === fachId)!
         ergebnis.neuerRang = { fachName: fach.id === 'mathe' ? 'Mathematik' : fach.name, rang: rangNachher }
       }
+    } else if (prozent >= STERN_AB && nachtraeglich === 0 && hinweise <= HINWEISE_FREI && bonusTage(thema) === 0) {
+      ueberschreibungen.set(`${s.id}:${thema.themaId}`, { ...thema, bonus: (thema.bonus ?? 0) + 1, bonusAb: tagPlus(heuteSchweiz(), BONUS_TAGE) })
+      s.sterne += 1
+      ergebnis.stern = true
+      ergebnis.bonus = true
     } else if (thema.sterne < MAX_STERNE) {
       ueberschreibungen.set(`${s.id}:${thema.themaId}`, { ...thema, prozent: Math.max(thema.prozent, Math.min(prozent, STERN_AB - 1)) })
     }

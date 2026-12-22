@@ -169,7 +169,7 @@ as $$
     coalesce((select jsonb_agg(jsonb_build_object('thema', t.thema, 'sterne', t.sterne)) from public.themen_stand t where t.schueler_id = s.id), '[]'::jsonb),
     case when p_zeitraum = 'letzte30'
       then (select count(*)::int from public.runden r where r.schueler_id = s.id and r.stern and r.erstellt_am > now() - interval '30 days')
-      else coalesce((select sum(t.sterne)::int from public.themen_stand t where t.schueler_id = s.id), 0)
+      else coalesce((select sum(t.sterne + t.bonus)::int from public.themen_stand t where t.schueler_id = s.id), 0)
     end,
     (s.id = (select auth.uid())),
     (select m.name from meine m),
@@ -201,7 +201,7 @@ begin
       coalesce((select jsonb_agg(jsonb_build_object('thema', t.thema, 'sterne', t.sterne)) from public.themen_stand t where t.schueler_id = s.id), '[]'::jsonb),
       case when p_zeitraum = 'letzte30'
         then (select count(*)::int from public.runden r where r.schueler_id = s.id and r.stern and r.erstellt_am > now() - interval '30 days')
-        else coalesce((select sum(t.sterne)::int from public.themen_stand t where t.schueler_id = s.id), 0)
+        else coalesce((select sum(t.sterne + t.bonus)::int from public.themen_stand t where t.schueler_id = s.id), 0)
       end,
       coalesce(st.coins, 0),
       (public.hub_intern_flamme(s.id) ->> 'wochen')::int
