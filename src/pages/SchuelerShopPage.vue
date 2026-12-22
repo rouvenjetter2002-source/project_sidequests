@@ -17,11 +17,11 @@ import SoundProbe from '../components/schueler/SoundProbe.vue'
 const start = inject(startKey)
 
 /* Im Shop gibt es diese Bereiche */
-const BEREICHE: Kategorie[] = ['figur', 'fortschritt', 'hintergrund', 'rahmen', 'namen', 'effekt', 'sound']
+const BEREICHE: Kategorie[] = ['figur', 'fortschritt', 'hintergrund', 'rahmen', 'namen', 'effekt', 'emote', 'sound']
 const tabs = KATEGORIEN.filter((k) => BEREICHE.includes(k.id))
 const SELTENHEIT: Record<Seltenheit, string> = { gewoehnlich: 'Gewöhnlich', selten: 'Selten', episch: 'Episch', legendaer: 'Legendär' }
 const FILTER: { id: Seltenheit | 'alle'; name: string }[] = [{ id: 'alle', name: 'Alle' }, ...(Object.keys(SELTENHEIT) as Seltenheit[]).map((id) => ({ id, name: SELTENHEIT[id] }))]
-const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt: 'Fortschrittsbalken', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', sound: 'Sounds' }
+const WORT: Partial<Record<Kategorie, string>> = { figur: 'Figuren', fortschritt: 'Fortschrittsbalken', hintergrund: 'Hintergründen', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekten', emote: 'Emotes', sound: 'Sounds' }
 
 const route = useRoute()
 const tab = ref<Kategorie>('figur')
@@ -114,7 +114,7 @@ async function ausruestenAusFenster() {
 async function feierAusruesten() {
   const g = feier.value
   feier.value = null
-  if (g) await ausruesten(g)
+  if (g && g.kategorie !== 'emote') await ausruesten(g)
 }
 </script>
 
@@ -159,18 +159,18 @@ async function feierAusruesten() {
           <template v-else>
             <span class="ware__preis ware__preis--leise">Im Besitz</span>
             <span v-if="ausgeruestet[g.kategorie] === g.id" class="knopf knopf--rand knopf--aktiv"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>Ausgerüstet</span>
-            <button v-else type="button" class="knopf knopf--rand" @click="ausruesten(g)">Ausrüsten</button>
+            <button v-else-if="g.kategorie !== 'emote'" type="button" class="knopf knopf--rand" @click="ausruesten(g)">Ausrüsten</button>
           </template>
         </li>
       </ul>
       <p v-else class="leer">{{ filter === 'alle' && besitzFilter === 'alle' ? 'Bald mehr.' : 'Hier ist nichts mit dieser Auswahl.' }}</p>
       <button type="button" class="zurueck" @click="zuruecksetzen">Alles auf Basis zurücksetzen</button>
-      <p v-if="info && waren.length" class="leer">{{ info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.</p>
+      <p v-if="info && waren.length" class="leer">{{ info.name }} kaufst du mit Coins. Coins verdienst du beim Üben.<template v-if="tab === 'emote'"> Im Live-Quiz schickst du sie auf die Tafel.</template></p>
     </div>
 
     <KaufFenster v-if="kaufen" :gegenstand="kaufen" :start="start" :gratis="lehrpersonModus" :beschaeftigt="beschaeftigt" :im-besitz="besitz.has(kaufen.id)" :ausgeruestet="ausgeruestet[kaufen.kategorie] === kaufen.id" @zu="kaufen = null" @kaufen="jetztKaufen" @ausruesten="ausruestenAusFenster" />
-    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" knopf="Jetzt ausrüsten" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
-      <GegenstandBild :id="feier.id" />
+    <KaufFeier v-if="feier" :seltenheit="feier.seltenheit" :pille="SELTENHEIT[feier.seltenheit]" :name="feier.name" :text="zaehlerText" :knopf="feier.kategorie === 'emote' ? 'Weiter' : 'Jetzt ausrüsten'" :form="feier.kategorie === 'hintergrund' ? 'breit' : feier.kategorie === 'rahmen' ? 'rahmen' : feier.kategorie === 'figur' ? 'hoch' : 'quadrat'" @zu="feier = null" @weiter="feierAusruesten">
+      <GegenstandBild :id="feier.id" lebt />
     </KaufFeier>
   </section>
 </template>

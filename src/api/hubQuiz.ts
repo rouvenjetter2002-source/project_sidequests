@@ -103,6 +103,8 @@ export interface QuizKindStand {
   erklaerung: Erklaerung | null
   /** Karte, die die Lehrperson gerade zeigt */
   erklaerungKarte: number
+  /** Dürfen die Kinder gerade Emotes schicken? */
+  emotes: boolean
   podest: QuizPodestPlatz[] | null
   /** Coins, die dieses Kind am Ende bekommen hat (nur am Ende) */
   coinsErhalten: number | null
@@ -196,6 +198,18 @@ export const quizErklaerungKarte = (quizId: string, karte: number) =>
 
 export const quizNamenSetzen = (quizId: string, zeigen: boolean) =>
   aufrufen<void>('hub_quiz_namen_setzen', { p_quiz: quizId, p_zeigen: zeigen })
+
+/* ---------- Emotes ---------- */
+export interface QuizEmotesNeu {
+  an: boolean
+  neuste: number
+  liste: { id: number; emote: string; name: string }[]
+}
+/** Kind schickt ein Emote auf die Tafel. false: gerade nicht möglich (Pause, ausgeschaltet, Frage läuft) */
+export const quizEmoteSchicken = (quizId: string, emote: string) => aufrufen<boolean>('hub_quiz_emote', { p_quiz: quizId, p_emote: emote })
+/** Neue Emotes für die Tafel seit der letzten Nummer (null: erst mitzählen, nichts Altes zeigen) */
+export const quizEmotesHolen = (quizId: string, nach: number | null) => aufrufen<QuizEmotesNeu>('hub_quiz_emotes', { p_quiz: quizId, p_nach: nach })
+export const quizEmotesSetzen = (quizId: string, an: boolean) => aufrufen<void>('hub_quiz_emotes_setzen', { p_quiz: quizId, p_an: an })
 
 /** Rang eines Kindes für die Anzeige (gewählter Rang, sonst der höchste aus den Sternen) */
 export { rangFuerRangliste as quizKindRang } from './dummy'

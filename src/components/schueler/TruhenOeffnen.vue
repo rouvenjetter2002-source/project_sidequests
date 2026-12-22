@@ -101,7 +101,7 @@ onBeforeUnmount(() => { lebt = false; stoppen(); window.removeEventListener('key
           <span v-if="offen && !ruhig" class="muenzen" aria-hidden="true">
             <span v-for="(m, i) in muenzen" :key="i" class="flug" :style="{ '--x': m.x, '--hoch': m.hoch, '--dreh': m.dreh, animationDelay: m.warten }"><MuenzeSymbol :size="m.groesse" /></span>
           </span>
-          <span v-if="gegenstand && phase === 'fertig'" class="karte" :class="[`karte--${form}`, `karte--${gegenstand.seltenheit}`]"><GegenstandBild :id="gegenstand.id" /></span>
+          <span v-if="gegenstand && phase === 'fertig'" class="karte" :class="[`karte--${form}`, `karte--${gegenstand.seltenheit}`]"><GegenstandBild :id="gegenstand.id" lebt /></span>
         </button>
 
         <div class="to__fuss" aria-live="polite">
@@ -109,7 +109,7 @@ onBeforeUnmount(() => { lebt = false; stoppen(); window.removeEventListener('key
             <p class="betrag"><MuenzeSymbol :size="44" />+ {{ tausender(gezeigt) }}</p>
             <p v-if="gegenstand && phase === 'fertig'" class="fund"><b>{{ gegenstand.name }}</b><span :class="`selten--${gegenstand.seltenheit}`">{{ SELTENHEIT[gegenstand.seltenheit] }}</span></p>
             <div v-if="phase === 'fertig'" class="knoepfe">
-              <button v-if="gegenstand" type="button" class="knopf knopf--leise" :disabled="ausgeruestet" @click="ausruesten">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
+              <button v-if="gegenstand && gegenstand.kategorie !== 'emote'" type="button" class="knopf knopf--leise" :disabled="ausgeruestet" @click="ausruesten">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
               <button type="button" class="knopf" @click="weiter">{{ nr + 1 < liste.length ? 'Nächste Truhe' : 'Weiter' }}</button>
             </div>
           </template>

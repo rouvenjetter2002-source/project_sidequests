@@ -7,7 +7,7 @@ import { shallowRef } from 'vue'
 import type { NamenStil, SternEffekt } from './types'
 
 /** Die Bereiche der Sammlung, in der Reihenfolge der Reiter */
-export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'sound' | 'rang' | 'abzeichen'
+export type Kategorie = 'figur' | 'fortschritt' | 'hintergrund' | 'rahmen' | 'namen' | 'effekt' | 'emote' | 'sound' | 'rang' | 'abzeichen'
 
 export type Seltenheit = 'gewoehnlich' | 'selten' | 'episch' | 'legendaer'
 
@@ -53,6 +53,7 @@ export const KATEGORIEN: KategorieInfo[] = [
   { id: 'rahmen', name: 'Rahmen', ausruestbar: true, leerText: 'Weitere Rahmen kommen später.' },
   { id: 'namen', name: 'Namen', ausruestbar: true, leerText: 'Weitere Namensstile kommen später.' },
   { id: 'effekt', name: 'Effekte', ausruestbar: true, leerText: 'Weitere Effekte kommen später.' },
+  { id: 'emote', name: 'Emotes', ausruestbar: false, leerText: 'Weitere Emotes kommen später.' },
   { id: 'sound', name: 'Sounds', ausruestbar: true, leerText: 'Weitere Sounds kommen später.' },
   { id: 'rang', name: 'Ränge', ausruestbar: true, leerText: 'Weitere Rang-Schilder kommen später.' },
   { id: 'abzeichen', name: 'Abzeichen', ausruestbar: false, leerText: 'Hier siehst du deine Abzeichen.' },
@@ -108,6 +109,15 @@ export const KATALOG: Gegenstand[] = [
   { id: 'effekt-muenzregen', kategorie: 'effekt', name: 'Münzregen', seltenheit: 'selten', quelle: 'shop', text: '' },
   { id: 'effekt-blitzschlag', kategorie: 'effekt', name: 'Blitzschlag', seltenheit: 'episch', quelle: 'shop', text: '' },
   { id: 'effekt-schwarzes-loch', kategorie: 'effekt', name: 'Schwarzes Loch', seltenheit: 'legendaer', quelle: 'shop', text: '' },
+  /* Emotes schickt man im Live-Quiz auf die Tafel. Man rüstet sie nicht aus: Alle, die man hat, kann man brauchen. */
+  basis('emote-daumen', 'emote', 'Daumen hoch', ''),
+  basis('emote-weinen', 'emote', 'Weinen', ''),
+  { id: 'emote-lachen', kategorie: 'emote', name: 'Tränen lachen', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
+  { id: 'emote-herz', kategorie: 'emote', name: 'Herz-Hände', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
+  { id: 'emote-feuer', kategorie: 'emote', name: 'Feuer', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
+  { id: 'emote-gruss', kategorie: 'emote', name: 'Salutieren', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'emote-rose', kategorie: 'emote', name: 'Verwelkte Rose', seltenheit: 'selten', quelle: 'shop', text: '' },
+  { id: 'emote-tod', kategorie: 'emote', name: 'Totenkopf', seltenheit: 'selten', quelle: 'shop', text: '' },
   basis('sound-aus', 'sound', 'Aus', 'Keine Töne.'),
   /* Sound-Pakete haben im Shop bewusst keinen Text, man hört sie an */
   { id: 'sound-arcade', kategorie: 'sound', name: 'Arcade', seltenheit: 'gewoehnlich', quelle: 'shop', text: '' },
@@ -124,6 +134,7 @@ export const BASIS_AUSRUESTUNG: Ausruestung = {
   rahmen: 'rahmen-keiner',
   namen: 'namen-schlicht',
   effekt: 'effekt-keiner',
+  emote: '',
   sound: 'sound-aus',
   rang: 'rang-standard',
   abzeichen: '',
@@ -179,6 +190,6 @@ export function rangAusId(id: string): { fachId: string; nummer: number } | null
 export function gegenstandText(id: string | null | undefined): string | null {
   const g = KATALOG.find((x) => x.id === id)
   if (!g) return null
-  const art: Record<Kategorie, string> = { figur: 'Figur', fortschritt: 'Fortschritt', hintergrund: 'Hintergrund', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekt', sound: 'Sound', rang: 'Rang', abzeichen: 'Abzeichen' }
+  const art: Record<Kategorie, string> = { figur: 'Figur', fortschritt: 'Fortschritt', hintergrund: 'Hintergrund', rahmen: 'Rahmen', namen: 'Namen', effekt: 'Effekt', emote: 'Emote', sound: 'Sound', rang: 'Rang', abzeichen: 'Abzeichen' }
   return `${art[g.kategorie]}: ${g.name}`
 }
