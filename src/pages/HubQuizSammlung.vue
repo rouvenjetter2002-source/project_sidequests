@@ -7,7 +7,6 @@ import AppMenue from '../components/ui/AppMenue.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import QuizMotiv from '../components/hub/QuizMotiv.vue'
-import { motiv } from './quizMotiv'
 
 const router = useRouter()
 const kurs = ref<string>()
@@ -110,7 +109,6 @@ async function bestaetigen() {
     <p v-else-if="!sichtbar.length">{{ suche ? 'Keine Treffer für diese Suche.' : filter ? 'Dieser Ordner ist leer. Erstelle hier ein Quiz oder verschiebe eines aus «Alle».' : 'Hier findest du deine selbst erstellten Quiz.' }}</p>
     <div v-else class="raster">
       <article v-for="q in sichtbar" :key="q.id">
-        <img :style="q.bild ? { objectFit: 'contain' } : {}" :src="q.bild || motiv(q)" alt="" loading="lazy" @error="q.bild=undefined"/>
         <h2>{{ q.name }}</h2>
         <p>{{ q.anzahl }} {{ q.anzahl===1?'Frage':'Fragen' }} · {{ datum.format(new Date(q.zeit)) }}</p>
         <footer>
@@ -154,7 +152,6 @@ button:is(:hover,[aria-pressed=true]),label:focus-within { border-color:var(--fa
 .ordner button { padding-block:var(--abstand-2); }
 .raster { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--abstand-4); }
 article { display:flex; flex-direction:column; gap:var(--abstand-2); padding:var(--abstand-4); box-shadow:var(--schatten-flaeche); }
-img { width:calc(100% + 2 * var(--abstand-4)); margin:calc(-1 * var(--abstand-4)) calc(-1 * var(--abstand-4)) var(--abstand-2); aspect-ratio:2/1; object-fit:cover; border-radius:var(--radius-flaeche) var(--radius-flaeche) 0 0; }
 footer { margin-top:auto; padding-top:var(--abstand-3); gap:var(--abstand-2); }
 footer > :first-child { margin-right:auto; }
 @media(max-width:64rem) { .raster { grid-template-columns:repeat(2,minmax(0,1fr)); } }
