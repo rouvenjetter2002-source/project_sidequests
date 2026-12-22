@@ -899,6 +899,7 @@
   --aufg-schatten-mittel: rgba(0, 0, 0, 0.35);
   /* Stations-Standard (siehe docs/STATIONS-STANDARD.md): alle Lektions-Stationen nutzen nur diese Werte */
   --st-breite: 880px;
+  --st-breite-zwei: 1680px;
   --st-abstand: 16px;
   --st-abstand-klein: 10px;
   --st-text: 21px;

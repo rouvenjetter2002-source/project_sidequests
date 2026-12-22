@@ -85,3 +85,11 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 - Neue Stationen sollen nicht nur aus Klicken und Eintippen bestehen: ziehen, verschieben, sägen, aufeinanderlegen usw., wo die Handlung den Inhalt zeigt. Nie Ziehen nur zur Zierde.
 - Nicht jede Station zieht gleich. Antippen (und damit die Tastatur) geht immer auch.
 - Vorbild: `LatteStation.vue` (Ziehen mit Maus und Finger, Lücke zeigt den Platz, Wegziehen nimmt weg).
+
+## Platz auf dem Bildschirm (gilt für jede Station)
+- **Computer und Tablet quer: zwei Spalten.** Links Text und Bild, rechts die Aufgaben. Das macht `station.css` für alle Stationen von selbst; eine Station baut nie eigene Spalten. Die Theorie bleibt einspaltig, Handy und Tablet hochkant auch.
+- Deshalb nie «oben», «unten» oder «links» schreiben, wenn das Bild gemeint ist, sondern **«im Bild»**.
+- Bild und aktuelle Aufgabe müssen auf einem kleinen Laptop (1366 × 650) zusammen sichtbar sein.
+- «Zusammenfassung ansehen» und «Lehrperson fragen» stehen in jeder Station oben rechts (`LernHilfe.vue`), ohne die Aufgabe zu verlassen. In der Lernkontrolle gibt es nur die Zusammenfassung.
+- **Das Plakat steht neben der Aufgabe (`LernPlakatSeite.vue`), nie darüber:** Das Kind muss beides gleichzeitig lesen können. Auf dem Handy nimmt es die untere Hälfte ein, die Aufgabe bleibt oben bedienbar. Es bleibt offen, bis das Kind es schliesst.
+- In der Theorie fehlt der Knopf «Zusammenfassung ansehen»: Das Plakat zeigt schon die Antworten auf ihre Fragen und kommt am Schluss.
