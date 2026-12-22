@@ -991,8 +991,18 @@ export interface Aufgabe {
   ohneLevel?: boolean
 }
 
-/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe3.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3
+/** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe4.ts. */
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4
+type GrundZeichen = '+' | '−' | '·' | ':'
+export type GrundSpiel4 =
+  /** Schritt für Schritt ausrechnen, was zuerst drankommt */
+  | { art: 'schrumpfen'; text: string }
+  /** Rechnung Zeile für Zeile. «falsch»: Index der ersten falschen Zeile (0 = alles stimmt). «grund» steht in der Lösung */
+  | { art: 'fehler'; zeilen: string[]; falsch: number; grund: string }
+  /** Klammern setzen, damit «ziel» herauskommt */
+  | { art: 'klammern'; zahlen: number[]; ops: GrundZeichen[]; ziel: number; anzahl: 1 | 2 }
+  /** Aus allen Zahlen eine Rechnung bauen. «muster» ist eine mögliche Lösung */
+  | { art: 'zielzahl'; zahlen: number[]; ziel: number; muster: string }
 export type GrundSpiel3 =
   /** a · b als Rechteck. «schnitt»: selbst schneiden, «vier»: vier Stücke ausrechnen, «rueck»: Seiten aus den Stücken finden */
   | { art: 'feld'; form: 'schnitt' | 'vier' | 'rueck'; a: number; b: number }

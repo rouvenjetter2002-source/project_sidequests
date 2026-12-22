@@ -661,6 +661,8 @@
   --spiel-flaeche: min(100%, 480px);
   --spiel-flaeche-hoehe: clamp(150px, 40vw, 190px);
   --spiel-tafel: min(100%, 520px);
+  --spiel-rechnung: clamp(15px, 4.7vw, 30px);
+  --spiel-zeile: clamp(44px, 11vw, 54px);
   --aufg-frage-text: #ffffff;
   --aufg-antwort-a-1: #4fd6e6;
   --aufg-antwort-a-2: #1fa3bc;

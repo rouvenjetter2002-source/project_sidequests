@@ -349,6 +349,7 @@ export { gruppenNamen, plaeneLaden, planSpeichern, planLoeschen, anzahlGruppen, 
 export { mehrPunkte, PUNKTEFELD, type SpielMarke, type SpielPruefung } from './grundStufe1'
 export { sprungStrahl, sprungZeilen, kartenText } from './grundStufe2'
 export { etappenMax, etappenPaare, feldStuecke, restFelder, tafelZahlen } from './grundStufe3'
+export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grundStufe4'
 export * from './grundSpiel'
 export * from './tafelLive'
 export * from './tafelAufgaben'

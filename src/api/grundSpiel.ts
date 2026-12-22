@@ -3,24 +3,41 @@ import * as eins from './grundStufe1'
 import { grundStufe1Auswahl } from './grundStufe1Auswahl'
 import { grundStufe2Auswahl, pruefeSpiel2, spielBereit2, spielLoesung2, spielStart2, spielText2 } from './grundStufe2'
 import { grundStufe3Auswahl, pruefeSpiel3, spielBereit3, spielLoesung3, spielStart3, spielText3 } from './grundStufe3'
-import type { Aufgabe, GrundSpiel, GrundSpiel1, GrundSpiel3 } from './types'
+import { grundStufe4Auswahl, pruefeSpiel4, spielBereit4, spielLoesung4, spielStart4, spielText4 } from './grundStufe4'
+import type { Aufgabe, GrundSpiel, GrundSpiel1, GrundSpiel2, GrundSpiel3, GrundSpiel4 } from './types'
 
 const STUFE1 = ['mauer', 'gitter', 'ziel', 'zeichen', 'rechteck']
 const STUFE3 = ['feld', 'ziffern', 'rest', 'tafel', 'etappen']
+const STUFE4 = ['schrumpfen', 'fehler', 'klammern', 'zielzahl']
 export const istStufe1 = (s: GrundSpiel): s is GrundSpiel1 => STUFE1.includes(s.art)
 export const istStufe3 = (s: GrundSpiel): s is GrundSpiel3 => STUFE3.includes(s.art)
+export const istStufe4 = (s: GrundSpiel): s is GrundSpiel4 => STUFE4.includes(s.art)
+
+interface Regeln<S> {
+  start: (s: S) => string[]
+  loesung: (s: S) => string[]
+  bereit: (s: S, ein: string[]) => boolean
+  text: (s: S, ein: string[]) => string
+  pruefe: (s: S, ein: string[]) => eins.SpielPruefung
+}
+const R1: Regeln<GrundSpiel1> = { start: eins.spielStart, loesung: eins.spielLoesung, bereit: eins.spielBereit, text: eins.spielText, pruefe: eins.pruefeSpiel }
+const R2: Regeln<GrundSpiel2> = { start: spielStart2, loesung: spielLoesung2, bereit: spielBereit2, text: spielText2, pruefe: pruefeSpiel2 }
+const R3: Regeln<GrundSpiel3> = { start: spielStart3, loesung: spielLoesung3, bereit: spielBereit3, text: spielText3, pruefe: pruefeSpiel3 }
+const R4: Regeln<GrundSpiel4> = { start: spielStart4, loesung: spielLoesung4, bereit: spielBereit4, text: spielText4, pruefe: pruefeSpiel4 }
+/** Die Regeln der passenden Stufe */
+const regeln = (s: GrundSpiel) => (istStufe1(s) ? R1 : istStufe3(s) ? R3 : istStufe4(s) ? R4 : R2) as Regeln<GrundSpiel>
 
 /** Am Anfang steht nur, was gegeben ist */
-export const spielStart = (s: GrundSpiel): string[] => (istStufe1(s) ? eins.spielStart(s) : istStufe3(s) ? spielStart3(s) : spielStart2(s))
+export const spielStart = (s: GrundSpiel): string[] => regeln(s).start(s)
 /** Eine richtige Lösung */
-export const spielLoesung = (s: GrundSpiel): string[] => (istStufe1(s) ? eins.spielLoesung(s) : istStufe3(s) ? spielLoesung3(s) : spielLoesung2(s))
+export const spielLoesung = (s: GrundSpiel): string[] => regeln(s).loesung(s)
 /** Ist alles ausgefüllt, damit man prüfen kann? */
-export const spielBereit = (s: GrundSpiel, ein: string[]): boolean => (istStufe1(s) ? eins.spielBereit(s, ein) : istStufe3(s) ? spielBereit3(s, ein) : spielBereit2(s, ein))
+export const spielBereit = (s: GrundSpiel, ein: string[]): boolean => regeln(s).bereit(s, ein)
 /** Die Eingabe als Text (für «Aufgaben anschauen» der Lehrperson) */
-export const spielText = (s: GrundSpiel, ein: string[]): string => (istStufe1(s) ? eins.spielText(s, ein) : istStufe3(s) ? spielText3(s, ein) : spielText2(s, ein))
+export const spielText = (s: GrundSpiel, ein: string[]): string => regeln(s).text(s, ein)
 /** Stimmt die Eingabe? Wenn nicht: ein Tipp zum Fehler, der die Lösung nicht verrät. */
-export const pruefeSpiel = (s: GrundSpiel, ein: string[]): eins.SpielPruefung => (istStufe1(s) ? eins.pruefeSpiel(s, ein) : istStufe3(s) ? pruefeSpiel3(s, ein) : pruefeSpiel2(s, ein))
+export const pruefeSpiel = (s: GrundSpiel, ein: string[]): eins.SpielPruefung => regeln(s).pruefe(s, ein)
 
 let bereit: Aufgabe[] | null = null
 /** Alle Spiel-Aufgaben als Fragen mit vier Antworten (Live-Quiz und Wandtafel). Einmal berechnet und dann behalten. */
-export const grundAuswahl = (): Aufgabe[] => (bereit ??= [...grundStufe1Auswahl(), ...grundStufe2Auswahl(), ...grundStufe3Auswahl()])
+export const grundAuswahl = (): Aufgabe[] => (bereit ??= [...grundStufe1Auswahl(), ...grundStufe2Auswahl(), ...grundStufe3Auswahl(), ...grundStufe4Auswahl()])

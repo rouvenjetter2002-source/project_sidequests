@@ -113,4 +113,4 @@ In Klammern steht die Lösung.
 - **Stern-Runde:** 10 Aufgaben, bei allen Kindern 3 leichte, 4 mittlere und 3 schwere (Vorschlag). Beide Lernziele kommen vor.
 - **Zwei Versuche:** nach dem ersten Fehler ein Tipp, nach dem zweiten die Lösung. Drei Hinweise pro Aufgabe.
 - **Mehrere Lösungen:** Bei «Ziel-Zahl», «Rechteck aufziehen» und «Widerlege es!» zählt jede richtige Lösung.
-- **Sterne:** Die Kennung des Themas (`m1`) bleibt. Jede fertige Stufe ersetzt sofort das alte Level (Stufe 1 bis 3 sind ersetzt).
+- **Sterne:** Die Kennung des Themas (`m1`) bleibt. Jede fertige Stufe ersetzt sofort das alte Level (Stufe 1 bis 4 sind ersetzt).
