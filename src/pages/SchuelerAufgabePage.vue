@@ -395,10 +395,12 @@ function pruefenSpiel(quelle: HTMLElement | null) {
 }
 function faerbeSetzen(i: number, wert: boolean) {
   if (phase.value !== 'frage') return
+  if (i < (aufgabe.value?.faerben?.fest ?? 0)) return
   gefaerbt.value[i] = wert
 }
 function faerbeUmschalten(i: number) {
   if (phase.value !== 'frage') return
+  if (i < (aufgabe.value?.faerben?.fest ?? 0)) return
   gefaerbt.value[i] = !gefaerbt.value[i]
 }
 const eingabeBereit = computed(() => (aufgabe.value?.eingabe2 ? ein4.value.every((t) => t !== '') : eingabeZaehler.value !== '' && eingabeNenner.value !== ''))
@@ -557,7 +559,7 @@ function neueAufgabe() {
   fehlerModus.value = 0
   feldZ.value = ''
   feldN.value = ''
-  gefaerbt.value = Array(aufgabe.value?.faerben?.n ?? 0).fill(false)
+  gefaerbt.value = Array.from({ length: aufgabe.value?.faerben?.n ?? 0 }, (_, i) => i < (aufgabe.value?.faerben?.fest ?? 0))
   gelegt.value = Array(aufgabe.value?.legen ? hoelzchenPlaetze(aufgabe.value.legen.form, aufgabe.value.legen.n + 1).length : 0).fill(false)
   gelegtFalsch.value = undefined
   tabEin.value = (aufgabe.value?.tabelle?.figuren ?? []).map(() => '')
@@ -754,7 +756,7 @@ function pruefen(quelle: HTMLElement | null) {
 /** «Prüfen» bei der Färbe-Aufgabe: zählt nur die Anzahl der gefärbten Teile */
 function pruefenFaerben(quelle: HTMLElement | null) {
   const f = aufgabe.value?.faerben
-  if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === 0) return
+  if (!f || phase.value !== 'frage' || gefaerbtAnzahl.value === (f.fest ?? 0)) return
   merke()
   const ist = gefaerbtAnzahl.value
   if (ist === f.k) {
@@ -768,6 +770,7 @@ function pruefenFaerben(quelle: HTMLElement | null) {
     .replace('[k]', teile(f.k))
     .replace('[fehlt]', teile(f.k - ist))
     .replace('[zuviel]', teile(ist - f.k))
+    .replace('[weiss]', ist === f.n ? 'bleibt kein Teil weiss' : f.n - ist === 1 ? 'bleibt 1 Teil weiss' : `bleiben ${f.n - ist} Teile weiss`)
   versuchRueck.value = text
   if (versuch.value === 0) {
     versuch.value = 1
@@ -1867,11 +1870,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
       <div v-else-if="aufgabe.faerben" class="eingabe eingabe--faerben">
         <div class="faerbebild">
-          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" @setzen="faerbeSetzen" />
+          <FaerbeBild :art="aufgabe.faerben.form" :n="aufgabe.faerben.n" :fest="aufgabe.faerben.fest" :gefaerbt="gefaerbt" :gesperrt="phase !== 'frage'" @umschalten="faerbeUmschalten" @setzen="faerbeSetzen" />
         </div>
         <div class="faerbe-seite">
-          <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. Streiche über gefärbte Teile, um die Farbe wegzunehmen.</p>
-          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === 0" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
+          <p class="faerbe-hilfe">Tippe auf die Teile oder streiche darüber, um zu färben. {{ aufgabe.faerben.fest ? 'Deine Farbe kannst du wieder wegnehmen.' : 'Streiche über gefärbte Teile, um die Farbe wegzunehmen.' }}</p>
+          <button v-if="phase === 'frage'" type="button" class="knopf pruefen" :disabled="gefaerbtAnzahl === (aufgabe.faerben.fest ?? 0)" @pointerup="tippe($event, pruefenFaerben)" @click="tippe($event, pruefenFaerben)">Prüfen</button>
         </div>
       </div>
 

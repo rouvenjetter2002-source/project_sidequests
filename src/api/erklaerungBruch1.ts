@@ -159,6 +159,52 @@ function faerbKarten(k: number, n: number, form: Form): ErkKarte[] {
     malen('Färben', `Färbe ${f(k, n)}.`, k, n, form, 'Vergleiche mit dem Zähler.', `${k} von ${n} Teilen ${k === 1 ? 'ist' : 'sind'} gefärbt: ${f(k, n)}.`, { bruch: [k, n] }),
   ]
 }
+/** Gesagt ist, was weiss bleibt. fest: So viele Teile sind schon gefärbt */
+function malenWeiss(titel: string, a: Aufgabe): ErkKarte {
+  const { n, k, form, fest = 0 } = a.faerben!
+  const w = n - k
+  return tippKarte(titel, a.frage, { figuren: [{ form, n, k: fest }], tippen: 'teile', malen: true, nurAnzahl: k - fest }, String(k - fest), (e) => { const x = n - fest - Number(e); return `Jetzt ${x === 0 ? 'ist kein Teil' : x === 1 ? 'ist 1 Teil' : `sind ${x} Teile`} weiss. Es ${w === 1 ? 'soll 1' : `sollen ${w}`} sein.` }, w === 1 ? '1 Teil ist weiss.' : `${w} Teile sind weiss.`)
+}
+function weissKartenFaerben(a: Aufgabe): ErkKarte[] {
+  const { n, k, form, fest = 0 } = a.faerben!
+  const w = n - k, jetzt = n - fest
+  const b = bild({ figuren: [{ form, n, k: fest }] })
+  return [
+    fest ? zahlKarte('Jetzt weiss', 'Wie viele Teile sind jetzt noch weiss?', 'Weiss:', jetzt, 'Zähle nur die Teile ohne Farbe.', `${jetzt} Teile sind noch weiss.`, b)
+      : zahlKarte('Alle Teile', 'Wie viele Teile hat das Bild?', 'Teile:', n, 'Zähle jedes Teil genau einmal.', `Das Bild hat ${n} Teile.`, b),
+    zahlKarte('Diese Teile färben', `Von ${jetzt} weissen Teilen ${w === 1 ? 'soll 1' : `sollen ${w}`} weiss bleiben. Wie viele färbst du${fest ? ' noch' : ''}?`, 'Färben:', k - fest, 'Nimm die Teile weg, die weiss bleiben.', `${jetzt} − ${w} = ${k - fest}`, b),
+    malenWeiss('Färben', a),
+  ]
+}
+/** Mittel: Was sagt die Zahl über das Bild? */
+function sinnKarten(a: Aufgabe): ErkKarte[] {
+  const [k, n] = ersterBruch(a.frage)
+  const unten = a.id.includes('nenner')
+  const x = unten ? n : k
+  const fig = { figuren: [{ form: standard(n), n, k }] }
+  const wovon = unten ? 'alle Teile zusammen' : 'die gefärbten Teile'
+  return [
+    platzKarte('Der Platz im Bruch', `Wo steht die ${x} im Bruch? Tippe sie an.`, { figuren: [] }, k, n, unten ? 'n' : 'z', 'Schau dir beide Zahlen an, die über dem Strich und die unter dem Strich.', `Die ${x} steht ${unten ? 'unter' : 'über'} dem Strich. Sie ist der ${unten ? 'Nenner' : 'Zähler'}.`),
+    wahlKarte('Am Bild zählen', `So sieht das Bild aus. Wovon gibt es ${x}?`, fig, ['alle Teile zusammen', 'die gefärbten Teile', 'die weissen Teile'], wovon, 'Zähle zuerst die orangen, dann die weissen Teile.', unten ? `Es sind ${n} Teile.` : gefaerbt(k)),
+    wahlKarte('Deine Aufgabe', a.frage, { ...fig, bruch: [k, n] }, a.antworten.map((y) => y.text), a.antworten[a.richtig].text, 'Denke an das, was du am Bild gezählt hast.', a.antworten[a.richtig].feedback ?? ''),
+  ]
+}
+/** Schwer: Eine Zahl ist bekannt, die andere wird ausgerechnet */
+function raetselBruch(titel: string, a: Aufgabe): ErkKarte {
+  const { zaehler: k, nenner: n } = a.eingabe!
+  return { ...bruchKarte(titel, a.frage, null, k, n, { z: 'ein', n: 'ein' }, a.antworten[0].feedback ?? '', 'Unten steht der Nenner. Lies die Angaben noch einmal.'), ...(titel === 'Neue Zahlen' ? { neu: true } : {}) }
+}
+function raetselKarten(a: Aufgabe): ErkKarte[] {
+  const { zaehler: k, nenner: n } = a.eingabe!
+  const kleiner = a.id.includes('kleiner')
+  const mal = n / k
+  return [
+    wahlKarte('Die bekannte Zahl', kleiner ? `Der Nenner ist ${n}. Wo steht er im Bruch?` : `Der Zähler ist ${k}. Wo steht er im Bruch?`, null, ['über dem Strich', 'unter dem Strich'], kleiner ? 'unter dem Strich' : 'über dem Strich', kleiner ? 'Der Nenner nennt alle Teile.' : 'Der Zähler zählt die gefärbten Teile.', kleiner ? `Die ${n} steht unten.` : `Die ${k} steht oben.`),
+    kleiner ? zahlKarte('Die andere Zahl', `Der Zähler ist um ${n - k} kleiner als ${n}. Wie gross ist er?`, 'Zähler:', k, `Rechne ${n} minus ${n - k}.`, `${n} − ${n - k} = ${k}`)
+      : zahlKarte('Die andere Zahl', `Der Nenner ist ${mal === 2 ? 'doppelt' : mal === 3 ? 'dreimal' : 'viermal'} so gross wie ${k}. Wie gross ist er?`, 'Nenner:', n, `Rechne ${k} mal ${mal}.`, `${k} ⋅ ${mal} = ${n}`),
+    raetselBruch('Deine Aufgabe', a),
+  ]
+}
 function zaehlerNennerKarten(k: number, n: number, nenner: boolean): ErkKarte[] {
   const form = standard(n)
   const fig = { figuren: [{ form, n, k }] }
@@ -258,8 +304,8 @@ export function bruchWeg1(a: Aufgabe): ErkKarte[] {
     case 'bruchteil-gefaerbt': return gefaerbtKarten(ausAlt(a.bild!.alt))
     case 'bruch-schreiben': return schreibKarten(ausAlt(a.bild!.alt))
     case 'bruch-zu-bild': return zuBildKarten(a)
-    case 'bruch-faerben': return faerbKarten(a.faerben!.k, a.faerben!.n, a.faerben!.form)
-    case 'zaehler-nenner': return zaehlerNennerKarten(...ersterBruch(a.frage), a.frage.includes('Nenner'))
+    case 'bruch-faerben': return a.id.includes('-wei') ? weissKartenFaerben(a) : faerbKarten(a.faerben!.k, a.faerben!.n, a.faerben!.form)
+    case 'zaehler-nenner': return a.eingabe ? raetselKarten(a) : a.schwierigkeit === 2 ? sinnKarten(a) : zaehlerNennerKarten(...ersterBruch(a.frage), a.frage.includes('Nenner'))
     case 'stimmt-das': return stimmtKarten(a)
     default: return sprechKarten(a)
   }
@@ -268,7 +314,7 @@ export function bruchWeg1(a: Aufgabe): ErkKarte[] {
 export function bruchBauart1(a: Aufgabe): string {
   if (a.vorlage === 'stimmt-das') return `stimmt|${stimmtArt(a)}`
   if (a.vorlage === 'bruch-sprechen') return `sprechen|${sprechArt(a)}|${a.schwierigkeit}`
-  if (a.vorlage === 'zaehler-nenner') return `zn|${a.frage.includes('Nenner')}|${a.schwierigkeit}`
+  if (a.vorlage === 'zaehler-nenner') return `zn|${a.id.replace(/-\d+/g, '')}`
   return `${a.vorlage}|${a.schwierigkeit}`
 }
 /** Die neue Aufgabe am Schluss, so wie sie auf der Aufgabenseite steht */
@@ -281,7 +327,9 @@ export function bruchJetztDu(a: Aufgabe): ErkKarte {
     const figuren = bilderVon(a)
     return { ...tippKarte('Neue Zahlen', a.frage, { figuren, tippen: 'figur', einzeln: true }, String(figuren.findIndex((x) => x.n === n && x.k === k)), basis.tippZu, weg), ...basis }
   }
+  if (a.faerben && a.id.includes('-wei')) return { ...malenWeiss('Neue Zahlen', a), neu: true }
   if (a.faerben) return { ...malen('Neue Zahlen', a.frage, a.faerben.k, a.faerben.n, a.faerben.form, 'Vergleiche mit dem Zähler.', weg), neu: true }
+  if (a.vorlage === 'zaehler-nenner' && a.eingabe) return raetselBruch('Neue Zahlen', a)
   if (a.eingabe) return { ...bruchKarte('Neue Zahlen', a.frage, { figuren: [ausAlt(a.bild!.alt)] }, a.eingabe.zaehler, a.eingabe.nenner, { z: 'ein', n: 'ein' }, weg), neu: true }
   return { ...wahlKarte('Neue Zahlen', a.frage, a.vorlage === 'bruchteil-gefaerbt' ? { figuren: [ausAlt(a.bild!.alt)] } : null, a.antworten.map((x) => x.text), a.antworten[a.richtig].text, tipp, weg), ...(a.vorlage === 'stimmt-das' ? { titel: 'Neue Aussage', auftrag: `Stimmt diese Aussage? «${a.frage.replace(/«/g, '‹').replace(/»/g, '›').replace(/\.$/, '')}»`, wahl: ['Stimmt', 'Stimmt nicht'] } : {}), neu: true }
 }

@@ -93,7 +93,7 @@ export const vorlagenNamen: Record<string, string> = {
   'grund-bild': 'Welche Rechnung passt zum Bild? (Auswahl und Eingabe)',
   'bruchteil-gefaerbt': 'Gefärbten Bruchteil benennen (Auswahl)',
   'bruch-zu-bild': 'Welches Bild zeigt den Bruch? (Auswahl mit Bildern)',
-  'zaehler-nenner': 'Zähler und Nenner benennen (Auswahl)',
+  'zaehler-nenner': 'Zähler und Nenner (Auswahl und Eingabe)',
   'bruch-schreiben': 'Bruch schreiben (Eingabe)',
   'bruch-faerben': 'Bruch färben (Teile anklicken)',
   'bruch-vergleichen': 'Grösser oder kleiner? Gleicher Nenner (Auswahl)',

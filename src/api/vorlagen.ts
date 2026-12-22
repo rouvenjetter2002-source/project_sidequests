@@ -160,43 +160,89 @@ export function bruchZuBildAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 
 
 /**
- * Vorlage «Zähler und Nenner benennen» (Brüche, Stufe 1, Multiple Choice ohne Bild, immer genau 2 Antworten).
- * Zwei Frageformen: «Welche Zahl ist der Nenner/Zähler von …?» (Antwort: eine der zwei Zahlen).
+ * Vorlage «Zähler und Nenner» (Brüche, Stufe 1).
+ * Leicht: Welche Zahl ist der Nenner? Mittel: Was sagt die Zahl über das Bild? Schwer: den Bruch aus zwei Angaben schreiben.
  */
 export function zaehlerNennerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
-  const hinweise = (unten: boolean, n: number, k: number): string[] => [
-    'Ein Bruch hat zwei Zahlen: eine oben, eine unten, dazwischen den Bruchstrich.',
-    'Die obere Zahl heisst Zähler. Die untere Zahl heisst Nenner. Der Nenner nennt, in wie viele gleich grosse Teile das Ganze geteilt ist.',
-    `Im Bruch ${bruch(k, n)} ist gefragt: die Zahl ${unten ? 'unter' : 'über'} dem Strich. Welche Zahl steht dort?`,
-  ]
-  for (let n = 3; n <= 12; n++) {
+  const NAMEN = 'Der Nenner nennt alle Teile. Der Zähler zählt die gefärbten.'
+  for (let n = 3; n <= 10; n++) {
     for (let k = 1; k < n; k++) {
+      /* Gleich viele weisse und gefärbte Teile: Zwei Antworten wären gleich */
+      if (2 * k === n) continue
       const formen = formenFuer(n)
       const form = formen[(n + k) % formen.length]
-      // Welche Zahl ist der Nenner / Zähler? Zur Wahl stehen nur die zwei Zahlen des Bruchs.
       for (const unten of [true, false]) {
-        const richtigZahl = unten ? n : k
-        const andere = unten ? k : n
-        ergebnis.push({
-          id: `zn-zahl-${unten ? 'nenner' : 'zaehler'}-${n}-${k}`,
-          vorlage: 'zaehler-nenner',
-          schwierigkeit: schwierigkeitVon(n),
-          themaId,
-          stufe,
-          frage: `Welche Zahl ist der ${unten ? 'Nenner' : 'Zähler'} von ${bruch(k, n)}?`,
-          bild: null,
-          antworten: [
-            { text: String(richtigZahl), feedback: `${richtigZahl} ist der ${unten ? 'Nenner' : 'Zähler'}.` },
-            { text: String(andere), feedback: `Nein, ${andere} ist der ${unten ? 'Zähler (oben)' : 'Nenner (unten)'}. Gesucht ist ${richtigZahl}.` },
-          ],
-          richtig: 0,
-          mischen: true,
-          hinweise: hinweise(unten, n, k),
-          erklaerung: bruchBildErklaerung(form, n, k),
-        })
+        const wer = unten ? 'Nenner' : 'Zähler'
+        const [x, y] = unten ? [n, k] : [k, n]
+        const basis = { vorlage: 'zaehler-nenner', themaId, stufe, bild: null, richtig: 0, mischen: true, erklaerung: bruchBildErklaerung(form, n, k) }
+        if (n <= 9) {
+          const w = n - k
+          ergebnis.push({
+            ...basis,
+            id: `zn-zahl-${wer.toLowerCase().replace('ä', 'ae')}-${n}-${k}`,
+            schwierigkeit: 1,
+            frage: `Welche Zahl ist der ${wer} von ${bruch(k, n)}?`,
+            antworten: [
+              { text: String(x), feedback: `Der ${wer} steht ${unten ? 'unter' : 'über'} dem Strich: ${x}.` },
+              { text: String(y), feedback: `Die ${y} steht ${unten ? 'über' : 'unter'} dem Strich. Das ist der ${unten ? 'Zähler' : 'Nenner'}.` },
+              { text: String(w), feedback: `${w === 1 ? '1 Teil ist' : `${w} Teile sind`} weiss. Diese Zahl steht nicht im Bruch.` },
+              { text: String(n + k), feedback: `Du hast beide Zahlen zusammengezählt. Der ${wer} steht schon im Bruch.` },
+            ],
+            hinweise: ['Ein Bruch hat zwei Zahlen. Jede hat einen Namen.', NAMEN, `Der ${wer} steht ${unten ? 'unter' : 'über'} dem Strich.`],
+          })
+        }
+        if (n >= 5 && k >= 2) {
+          const alle = `Das Bild hat ${x} gleich grosse Teile.`, farbe = `${x} Teile sind gefärbt.`
+          ergebnis.push({
+            ...basis,
+            id: `zn-sinn-${wer.toLowerCase().replace('ä', 'ae')}-${n}-${k}`,
+            schwierigkeit: 2,
+            frage: `Von einem Bild sind ${bruch(k, n)} gefärbt. Was sagt die ${x}?`,
+            antworten: [
+              unten ? { text: alle, feedback: `Die ${x} ist der Nenner. Er nennt alle Teile.` } : { text: farbe, feedback: `Die ${x} ist der Zähler. Er zählt die gefärbten Teile.` },
+              unten ? { text: farbe, feedback: 'Die gefärbten Teile zählt die obere Zahl.' } : { text: alle, feedback: 'Alle Teile zusammen nennt die untere Zahl.' },
+              { text: `${x} Teile sind weiss.`, feedback: 'Die weissen Teile stehen nicht im Bruch.' },
+              { text: `Es sind ${x} Bilder.`, feedback: 'Es geht um ein einziges Bild.' },
+            ],
+            hinweise: ['Stell dir das Bild vor. Was zählst du unten, was oben?', NAMEN, `Die ${x} steht ${unten ? 'unter' : 'über'} dem Strich. Sie ist der ${wer}.`],
+          })
+        }
       }
     }
+  }
+  const raten = (id: string, k: number, n: number, frage: string, rueck: { zaehler: string; nenner: string }, rechnung: string, hinweis: string) => ergebnis.push({
+    id,
+    vorlage: 'zaehler-nenner',
+    schwierigkeit: 3,
+    themaId,
+    stufe,
+    frage,
+    bild: null,
+    antworten: [{ text: bruch(k, n), feedback: `${rechnung}. Der Bruch ist ${bruch(k, n)}.` }],
+    richtig: 0,
+    mischen: false,
+    eingabe: {
+      zaehler: k,
+      nenner: n,
+      rueck: { vertauscht: 'Zähler und Nenner sind vertauscht.', ...rueck, beide: 'Schreibe zuerst die bekannte Zahl an ihren Platz.', gleichwertig: 'Der Bruch ist gleich gross, aber die Zahlen passen nicht zu den Angaben.' },
+      loesung: `${rechnung}.`,
+    },
+    hinweise: ['Welche Zahl kennst du schon? Wo steht sie im Bruch?', 'Schreibe zuerst die bekannte Zahl an ihren Platz. Rechne dann die andere aus.', hinweis],
+    erklaerung: bruchBildErklaerung(formenFuer(n)[0], n, k),
+  })
+  for (let n = 6; n <= 12; n++) for (let d = 2; d <= n - 2; d++) {
+    /* Sonst wäre die Zahl aus dem Text zufällig die Lösung */
+    if (2 * d === n) continue
+    raten(`zn-raetsel-kleiner-${n}-${d}`, n - d, n, `Der Nenner ist ${n}. Der Zähler ist um ${d} kleiner. Schreibe den Bruch.`,
+      { zaehler: `Der Nenner stimmt. «Um ${d} kleiner» heisst: Nimm vom Nenner ${d} weg.`, nenner: 'Der Nenner steht schon im Text. Er kommt unter den Strich.' },
+      `${n} − ${d} = ${n - d}`, `Der Nenner ${n} steht unten. Für den Zähler rechnest du ${n} − ${d}.`)
+  }
+  for (const [mal, wort] of [[2, 'doppelt'], [3, 'dreimal'], [4, 'viermal']] as const) for (let k = 2; k * mal <= 12; k++) {
+    if (k * mal < 6) continue
+    raten(`zn-raetsel-mal-${mal}-${k}`, k, k * mal, `Der Zähler ist ${k}. Der Nenner ist ${wort} so gross. Schreibe den Bruch.`,
+      { zaehler: 'Der Zähler steht schon im Text. Er kommt über den Strich.', nenner: `Der Zähler stimmt. Für den Nenner rechnest du mal ${mal}.` },
+      `${k} ⋅ ${mal} = ${k * mal}`, `Der Zähler ${k} steht oben. Für den Nenner rechnest du ${k} ⋅ ${mal}.`)
   }
   return ergebnis
 }
@@ -760,7 +806,7 @@ export function bruchSchreibenAufgaben(themaId: string, stufe: Stufe): Aufgabe[]
 /**
  * Vorlage «Bruch färben» (Brüche, Stufe 1, Teile im Bild anklicken).
  * n = Teile insgesamt (2 bis 10), k = zu färbende Teile (1 bis n−1). Es zählt die Anzahl, nicht welche Teile. Zwei Versuche.
- * Die Aufgabe ist ziemlich einfach (Rückmeldung der Lehrperson): alle gelten als leicht.
+ * Leicht: den Bruch färben. Mittel: So viele färben, dass der Bruch weiss bleibt. Schwer: von einem Anfang aus weiterfärben.
  */
 export function bruchFaerbenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
@@ -796,6 +842,42 @@ export function bruchFaerbenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         ],
         erklaerung: bruchBildErklaerung(form, n, k, 'Bruch färben'),
       })
+    }
+  }
+  /* Mittel und schwer: Gesagt ist, was weiss bleibt */
+  const teile = (x: number) => (x === 1 ? '1 Teil' : `${x} Teile`)
+  const weissAufgabe = (n: number, w: number, fest: number) => {
+    const formen = formenFuer(n).filter((f) => f !== 'kreis' || n <= 8)
+    const form = formen[(n + w + fest) % formen.length]
+    const k = n - w
+    const rueck = `Bei dir [weiss]. Gesucht ${w === 1 ? 'ist 1 weisses Teil' : `sind ${w} weisse Teile`}.`
+    ergebnis.push({
+      id: `bruch-faerben-${fest ? 'weiter' : 'weiss'}-${n}-${w}${fest ? `-${fest}` : ''}`,
+      vorlage: 'bruch-faerben',
+      schwierigkeit: fest ? 3 : 2,
+      themaId,
+      stufe,
+      frage: fest ? `${bruch(fest, n)} sind schon gefärbt. Färbe weiter, bis nur noch ${bruch(w, n)} weiss sind.` : `Färbe so viele Teile, dass ${bruch(w, n)} weiss ${w === 1 ? 'bleibt' : 'bleiben'}.`,
+      bild: null,
+      antworten: [{ text: bruch(k, n), feedback: fest ? `${n - fest} − ${w} = ${k - fest}: So viele Teile kommen dazu.` : `${n} − ${w} = ${k}: So viele Teile färbst du.` }],
+      richtig: 0,
+      mischen: false,
+      faerben: { n, k, form, ...(fest ? { fest } : {}), rueck: { zuWenig: rueck, zuViel: rueck } },
+      hinweise: fest
+        ? ['Schau auf die weissen Teile. Wie viele dürfen am Schluss noch da sein?', 'Zähle zuerst, wie viele Teile jetzt weiss sind.', `Jetzt sind ${teile(n - fest)} weiss. Am Schluss sollen es ${w} sein.`]
+        : ['Lies genau: Geht es um die gefärbten oder um die weissen Teile?', 'Der Zähler sagt hier, wie viele Teile weiss bleiben. Alle anderen färbst du.', `Das Bild hat ${n} Teile. ${w === 1 ? '1 davon lässt' : `${w} davon lässt`} du weiss.`],
+      erklaerung: bruchBildErklaerung(form, n, k, 'Bruch färben'),
+    })
+  }
+  /* Gleich viele weiss und gefärbt: Dort würde ein Denkfehler nicht auffallen */
+  for (let n = 5; n <= 10; n++) for (let w = 1; w < n; w++) if (2 * w !== n) weissAufgabe(n, w, 0)
+  /* Ein Bild aus 11 Teilen hat ungleiche Reihen */
+  for (const n of [8, 9, 10, 12]) {
+    let anzahl = 0
+    for (let fest = 2; fest <= 5; fest++) for (let w = 2; w <= n - fest - 2 && anzahl < 8 * (fest - 1) / 2; w++) {
+      if (n - fest - w === w || n - w === w) continue
+      weissAufgabe(n, w, fest)
+      anzahl++
     }
   }
   return ergebnis

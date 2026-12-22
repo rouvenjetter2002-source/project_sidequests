@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { zelle } from '../../api'
 
-const props = defineProps<{ art: 'kreis' | 'streifen' | 'rechteck'; n: number; gefaerbt: boolean[]; gesperrt: boolean }>()
+const props = defineProps<{ art: 'kreis' | 'streifen' | 'rechteck'; n: number; gefaerbt: boolean[]; gesperrt: boolean; /** Diese ersten Teile sind schon gefärbt und bleiben es */ fest?: number }>()
 const emit = defineEmits<{ (e: 'umschalten', i: number): void; (e: 'setzen', i: number, gefaerbt: boolean): void }>()
 
 const R = 86
@@ -30,7 +30,7 @@ let streichen: { modus: boolean; pfad: number[]; vorher: boolean[] } | null = nu
 function teilBei(x: number, y: number): number | null {
   const el = document.elementFromPoint(x, y) as HTMLElement | null
   const i = el?.dataset?.i
-  return i === undefined ? null : Number(i)
+  return i === undefined || Number(i) < (props.fest ?? 0) ? null : Number(i)
 }
 function runter(e: PointerEvent) {
   if (props.gesperrt) return

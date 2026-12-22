@@ -27,7 +27,7 @@ describe('Erklärungen zu Brüche, Level 1', () => {
       const b = bildVon(k)
       if (b?.bruch && b.figuren.length === 1 && b.figuren[0].k) expect(b.bruch, a.id).toEqual([b.figuren[0].k, b.figuren[0].n])
       if (b?.zettel) { const f = b.figuren[0]; for (const z of b.zettel) if ((z.d ?? z.t) && (z.d ?? z.t) !== '?') expect(Number(z.d ?? z.t), a.id).toBe({ 'alle Teile': f.n, gefärbt: f.k, weiss: f.n - f.k }[z.name]) }
-      if (k.art === 'bruch') { const [z, n] = k.richtig.split('|').map(Number); const f = b!.figuren[0]; expect(n, a.id).toBe(f.n); if (k.richtig[0] !== '|') expect(z, a.id).toBe(b!.essen ? -b!.nurAnzahl! : f.k) }
+      if (k.art === 'bruch' && b) { const [z, n] = k.richtig.split('|').map(Number); const f = b!.figuren[0]; expect(n, a.id).toBe(f.n); if (k.richtig[0] !== '|') expect(z, a.id).toBe(b!.essen ? -b!.nurAnzahl! : f.k) }
       for (const m of k.loesung.matchAll(/(\d+) − (\d+) = (\d+)/g)) expect(Number(m[1]) - Number(m[2])).toBe(Number(m[3]))
     }
   })
@@ -37,7 +37,7 @@ describe('Erklärungen zu Brüche, Level 1', () => {
       const r = a.antworten[a.richtig].text
       const b = bildVon(l)
       if (a.vorlage === 'bruch-zu-bild') { const f = b!.figuren[Number(l.richtig)]; expect(a.frage, a.id).toContain(`{${f.k}|${f.n}}`) }
-      else if (a.faerben) expect(l.richtig).toBe(String(a.faerben.k))
+      else if (a.faerben) expect(l.richtig).toBe(String(a.faerben.k - (a.faerben.fest ?? 0)))
       else if (l.art === 'bruch') expect(`{${l.richtig}}`, a.id).toBe(r)
       else expect(l.richtig, a.id).toBe(r)
     }

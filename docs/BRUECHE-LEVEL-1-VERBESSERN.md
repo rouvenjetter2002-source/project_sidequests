@@ -1,4 +1,4 @@
-# Brüche, Level 1: zwei Aufgabentypen verbessern (zur Freigabe)
+# Brüche, Level 1: zwei Aufgabentypen verbessern (gebaut)
 
 # 1. Den Bruch färben
 Lernziel: Brüche am Bild erkennen und schreiben. Das Kind tippt Teile an oder wischt darüber. Es zählt die Anzahl, nicht welche Teile.
