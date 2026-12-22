@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BEITRAG_NAME, mitteilungDatumText, terminAbstandText, terminDatumText, type AktuellesFuerKind, type PruefungsStand } from '../../api'
+import { BEITRAG_NAME, mitteilungDatumText, pruefungsZiele, terminAbstandText, terminDatumText, type AktuellesFuerKind, type PruefungsStand } from '../../api'
 import { symbolBilder } from '../../assets/design'
 import AppIcon from '../../icons/AppIcon.vue'
 import BeitragSymbol from './BeitragSymbol.vue'
@@ -14,10 +14,13 @@ defineProps<{
 }>()
 const emit = defineEmits<{ antworten: [id: string, wahl: number | null] }>()
 type KartenSlot = (props: { eintrag: AktuellesFuerKind }) => unknown
-defineSlots<{ aktionen?: KartenSlot; bearbeiten?: KartenSlot; bestaetigung?: KartenSlot }>()
+defineSlots<{ aktionen?: KartenSlot; bearbeiten?: KartenSlot; bestaetigung?: KartenSlot; vorbereitung?: KartenSlot }>()
 
 const pfad = (t: PruefungsStand) => `/schueler/aufgabe/${t.fach}/${t.thema}`
 const ueben = (t: PruefungsStand) => `${t.name} üben`
+/* Themen mit Ziel («bis Level 3») stehen als Vorbereitung unten auf der Karte, die anderen als Knopf rechts */
+const nurUeben = (e: AktuellesFuerKind) => e.themen?.filter((t) => !t.bis) ?? []
+const ziele = (e: AktuellesFuerKind) => pruefungsZiele(e.themen)
 </script>
 
 <template>
@@ -44,9 +47,9 @@ const ueben = (t: PruefungsStand) => `${t.name} üben`
         </div>
         <slot v-if="bearbeitetId === e.id" name="bearbeiten" :eintrag="e" />
         <template v-else>
-          <div v-if="e.themen?.length || e.bestaetigen" class="auftraege">
-            <ul v-if="e.themen?.length" class="themen" :aria-label="e.art === 'pruefung' ? 'Deine Vorbereitung' : 'Übungen'">
-              <li v-for="t in e.themen" :key="`${t.fach}-${t.thema}`">
+          <div v-if="nurUeben(e).length || e.bestaetigen" class="auftraege">
+            <ul v-if="nurUeben(e).length" class="themen" :aria-label="e.art === 'pruefung' ? 'Deine Vorbereitung' : 'Übungen'">
+              <li v-for="t in nurUeben(e)" :key="`${t.fach}-${t.thema}`">
                 <span v-if="!vorschau && t.sterne > 0 && t.max > 0" class="sterne">
                   <img :src="symbolBilder.stern" alt="" />
                   {{ Math.min(t.sterne, t.max) }}/{{ t.max }}<span class="unsichtbar"> Sterne bei {{ t.name }}</span>
@@ -79,6 +82,22 @@ const ueben = (t: PruefungsStand) => `${t.name} üben`
               </button>
             </div>
           </div>
+          <slot v-if="ziele(e).length" name="vorbereitung" :eintrag="e">
+            <div class="vorbereitung">
+              <p class="hinweis">Das solltest du bis zur Prüfung schaffen:</p>
+              <ul class="ziele">
+                <li v-for="z in ziele(e)" :key="`${z.thema.thema}-${z.stufe}`" :class="{ 'ziel--da': !vorschau && z.thema.sterne >= z.stufe }">
+                  <span>{{ z.thema.name }}, Level {{ z.stufe }}</span>
+                  <span v-if="!vorschau && z.thema.sterne >= z.stufe" class="ziel__haken"><AppIcon name="haken" /><span class="unsichtbar">geschafft</span></span>
+                  <!-- Nur das nächste Level hat einen Knopf: Die Level kommen der Reihe nach -->
+                  <template v-else-if="z.stufe === (vorschau ? 0 : z.thema.sterne) + 1">
+                    <button v-if="vorschau || sperrText" type="button" class="knopf" disabled>Los</button>
+                    <RouterLink v-else class="knopf" :to="pfad(z.thema)">Los</RouterLink>
+                  </template>
+                </li>
+              </ul>
+            </div>
+          </slot>
           <p v-if="antwortFehler?.id === e.id" class="fehler" role="alert">{{ antwortFehler.text }}</p>
         </template>
       </div>

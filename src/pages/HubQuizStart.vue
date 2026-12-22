@@ -38,7 +38,7 @@ function waehlen(art: typeof karten[number]['art']) {
   fehler.value = ''
 }
 function bearbeiten(t: HubThema) {
-  return router.push('/lehrperson/kurse/' + kurs.value?.id + '/thema/' + t.id)
+  return router.push({ query: { editor: t.id } })
 }
 async function erstellen() {
   if (speichern.value || laden.value) return
@@ -72,7 +72,7 @@ async function erstellen() {
     <form v-if="ansicht === 'neu'" class="zeile" @submit.prevent="erstellen">
       <label>Titel des Quiz<input v-model="titel" required :disabled="speichern" placeholder="z. B. Rund um die Schweiz" /></label>
       <AppButton text="Fragen erstellen" typ="submit" :gesperrt="speichern || !name"/>
-      <small>Das Quiz wird im Kurs «Meine Quiz» gespeichert. Verwende Auswahl, Stimmt / Stimmt nicht oder Mehrfachauswahl.</small>
+      <small>Das Quiz wird im Kurs «Meine Quiz» gespeichert.</small>
     </form>
     <template v-else-if="ansicht === 'meine'">
       <h2>Meine Quiz</h2>

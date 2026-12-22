@@ -29,7 +29,7 @@ export type GrundBild5 =
 export interface KassenZeile { anzahl: Wechsel; name: string; preis: Wechsel; r: Wechsel; an?: boolean; fleck?: 'anzahl' | 'preis'; summe?: boolean }
 
 type Art<A extends GrundSpiel5['art']> = Extract<GrundSpiel5, { art: A }>
-type Schritt = { a: number; op: string; b: number; r: number; stueck: string }
+export type Schritt = { a: number; op: string; b: number; r: number; stueck: string }
 const g = (x: GrundBild5): ErkBild => ({ art: 'grund5', g: x })
 const z = tausender
 
@@ -395,7 +395,7 @@ function weg(a: Aufgabe): ErkKarte[] {
 }
 export const hatGrund5 = (a: Aufgabe) => !!a.spiel && (GRUND5_VORLAGEN as readonly string[]).includes(a.vorlage ?? '')
 /** Lange Rechnungen dürfen vor dem Gleichzeichen umbrechen, Zahl und «Fr.» bleiben zusammen */
-const satz = (t: string) => t.replace(/\u00a0=/g, ' =').replace(/(\d) (?=(Fr\.|kg|km|Uhr))/g, '$1\u00a0')
+export const satz = (t: string) => t.replace(/\u00a0=/g, ' =').replace(/(\d) (?=(Fr\.|kg|km|Uhr))/g, '$1\u00a0')
 export const grundWeg5 = (a: Aufgabe): ErkKarte[] => weg(a).map((k) => ({ ...k, auftrag: satz(k.auftrag), tipp: satz(k.tipp), lob: satz(k.lob), loesung: satz(k.loesung) }))
 /** «Jetzt du» braucht den gleichen Weg: gleiche Bauart der Rechnung, gleiche Aktion, gleicher Fleck */
 export const grundBauart5 = (a: Aufgabe) => {

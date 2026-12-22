@@ -13,7 +13,7 @@ const props = defineProps<{
   /** Fehler bei der Beschreibung */
   fehler?: string
 }>()
-const emit = defineEmits<{ 'update:modelValue': [bild: HubBild | null]; hochgeladen: [pfad: string] }>()
+const emit = defineEmits<{ 'update:modelValue': [bild: HubBild | null]; hochgeladen: [pfad: string]; laden: [aktiv: boolean] }>()
 
 const dateiFeld = ref<HTMLInputElement | null>(null)
 const laedt = ref(false)
@@ -54,6 +54,7 @@ function waehlen() {
 async function hochladen(datei: File | undefined) {
   if (!datei || laedt.value) return
   laedt.value = true
+  emit('laden', true)
   meldung.value = ''
   try {
     const pfad = await hubBildHochladen(datei)
@@ -66,6 +67,7 @@ async function hochladen(datei: File | undefined) {
     meldung.value = e instanceof Error ? e.message : 'Das Bild konnte nicht hochgeladen werden.'
   } finally {
     laedt.value = false
+    emit('laden', false)
     if (dateiFeld.value) dateiFeld.value.value = ''
   }
 }
