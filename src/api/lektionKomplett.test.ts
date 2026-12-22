@@ -17,6 +17,11 @@ const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 for (const id of FERTIG) {
   const lektion = LEKTIONEN.find((l) => l.id === id)!
   describe(`Abnahme: ${lektion.name}`, () => {
+    it('Kinder sehen die Lektion, und ihre Lernziele sind pro Niveau genau die der Schritte', () => {
+      expect(lektion.inArbeit).toBeFalsy()
+      /* Lektion 1 zeigt tv-1-2 als Teil von «Muster weiterbauen» */
+      if (id !== 'm6-1-figurenfolgen-terme') for (const niveau of NIVEAUS) expect([...lektion.niveaus[niveau].lernziele].sort()).toEqual([...new Set(lektionSchritte(id, niveau, 'abnahme', 1, undefined, undefined, {}).map((s) => s.lernziel))].sort())
+    })
     for (const niveau of NIVEAUS) {
       const schritte = lektionSchritte(id, niveau, 'abnahme', 1, undefined, undefined, {})
       const ziele = [...new Set(schritte.map((s) => s.lernziel))]

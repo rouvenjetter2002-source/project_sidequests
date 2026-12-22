@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
 import { aktuelleLehrperson, aktuellesKind } from '../api'
-import { pfadGesperrt, sperreFrischen } from '../composables/sperre'
+import { ortGesperrt, sperreFrischen } from '../composables/sperre'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -148,7 +148,7 @@ export const router = createRouter({
     { path: 'kurse/:fachId', component: () => import('../pages/SchuelerFachPage.vue'), meta: { titel: 'Fach', menu: 'kurse', scrollt: true } },
         { path: 'thema/:fachId/:themaId', redirect: (to) => `/schueler/kurse/${to.params.fachId}` },
         { path: 'lektionen/:fachId/:themaId', component: () => import('../pages/SchuelerLektionenPage.vue'), meta: { titel: 'Lektionen', menu: 'kurse', schlicht: true } },
-        { path: 'lektion/:lektionId/:niveau?', component: () => import('../pages/SchuelerLektionPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true }, beforeEnter: (to) => (['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag'].includes(String(to.params.lektionId)) && ['leicht', 'mittel', 'schwer'].includes(String(to.params.niveau)) ? { path: `/schueler/lernen/${to.params.lektionId}/${to.params.niveau}`, replace: true } : true) },
+        { path: 'lektion/:lektionId/:niveau?', component: () => import('../pages/SchuelerLektionPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true }, beforeEnter: (to) => (['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag', 'm6-3-summen-klammern'].includes(String(to.params.lektionId)) && ['leicht', 'mittel', 'schwer'].includes(String(to.params.niveau)) ? { path: `/schueler/lernen/${to.params.lektionId}/${to.params.niveau}`, replace: true } : true) },
         { path: 'lernen', component: () => import('../pages/SchuelerLernenUebersichtPage.vue'), meta: { titel: 'Lernen', menu: 'kurse', scrollt: true, schlicht: true } },
         { path: 'lernen/:lektionId/:niveau?', component: () => import('../pages/SchuelerLernenPage.vue'), meta: { titel: 'Lektion', menu: 'kurse', fokus: true, schlicht: true } },
         { path: 'duell/:fachId/:themaId', component: () => import('../pages/SchuelerDuellPage.vue'), meta: { titel: 'Duell', menu: 'kurse', scrollt: true } },
@@ -202,5 +202,5 @@ router.afterEach((to) => {
 router.beforeEach(async (to) => {
   if (!to.path.startsWith('/schueler')) return true
   await sperreFrischen()
-  return pfadGesperrt(to.path) ? '/schueler' : true
+  return ortGesperrt(to) ? '/schueler' : true
 })

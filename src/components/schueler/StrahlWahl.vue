@@ -329,14 +329,14 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
 .sw--ziehen { cursor: grabbing; }
 .sw--gesperrt { cursor: default; pointer-events: none; }
 .sw:focus-visible { outline: 3px solid var(--aufg-gold-1); outline-offset: 2px; border-radius: 8px; }
-.achse { stroke: var(--aufg-knopf-text); stroke-width: 4; stroke-linecap: round; }
-.strich { stroke: var(--aufg-knopf-text); stroke-width: 3; stroke-linecap: round; }
-.ende { fill: var(--aufg-knopf-text); font-size: 28px; font-weight: 800; font-family: inherit; }
+.achse { stroke: var(--aufg-frage-text); stroke-width: 4; stroke-linecap: round; }
+.strich { stroke: var(--aufg-frage-text); stroke-width: 3; stroke-linecap: round; }
+.ende { fill: var(--aufg-frage-text); font-size: 28px; font-weight: 800; font-family: inherit; }
 .skalenwert { font-size: var(--text-abschnitt); }
-.bruchzahl { fill: var(--aufg-knopf-text); font-size: 22px; font-weight: 800; font-family: inherit; }
-.bruchstrich { stroke: var(--aufg-knopf-text); stroke-width: 3; stroke-linecap: round; }
-.stange { stroke: var(--aufg-knopf-text); stroke-width: 3; stroke-linecap: round; }
-.fahne { fill: var(--aufg-weg-rot); stroke: var(--aufg-knopf-text); stroke-width: 2; stroke-linejoin: round; }
+.bruchzahl { fill: var(--aufg-frage-text); font-size: 22px; font-weight: 800; font-family: inherit; }
+.bruchstrich { stroke: var(--aufg-frage-text); stroke-width: 3; stroke-linecap: round; }
+.stange { stroke: var(--aufg-frage-text); stroke-width: 3; stroke-linecap: round; }
+.fahne { fill: var(--aufg-weg-rot); stroke: var(--aufg-frage-text); stroke-width: 2; stroke-linejoin: round; }
 .kugel { fill: var(--aufg-weg-rot); stroke: var(--aufg-frage-text); stroke-width: 3.5; }
 .marke--richtig .fahne, .marke--richtig .kugel, .marke--loesung .fahne, .marke--loesung .kugel { fill: var(--aufg-weg-gruen); }
 .marke { pointer-events: none; }

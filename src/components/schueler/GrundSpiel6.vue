@@ -157,7 +157,7 @@ input {
 input:focus { outline: var(--linie-aktiv) solid var(--aufg-gold-1); outline-offset: var(--fokus-abstand); }
 input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-hilfe { margin: 0; min-height: 2.8em; text-align: center; font-size: var(--text-normal); color: var(--aufg-text-klein); }
-.gs-knopf { padding: var(--abstand-2) var(--abstand-3); font-size: var(--text-normal); white-space: nowrap; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-trenner); border-radius: var(--radius); }
+.gs-knopf { padding: var(--abstand-2) var(--abstand-3); font-size: var(--text-normal); white-space: nowrap; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-gold-rand); border-radius: var(--radius); }
 .gs-knopf:disabled { opacity: 0.4; }
 .gs-antwort { display: flex; align-items: center; gap: var(--abstand-2); font-weight: var(--gewicht-fett); white-space: nowrap; }
 .gs-felder { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3) var(--abstand-5); }

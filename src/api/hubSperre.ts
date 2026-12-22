@@ -10,6 +10,8 @@ export interface Sperre {
   gesperrt: boolean
   /** ISO-Zeit; nur wichtig, wenn nicht «bis ich öffne» */
   bis: string | null
+  /** Nur zu, weil gerade keine Übungszeit ist: Wer mitten in einer Runde ist, darf sie fertig machen */
+  zeit?: boolean
 }
 export type SperrStand = Record<SperrBereich, Sperre>
 export const OFFEN: Sperre = { gesperrt: false, bis: null }
@@ -76,6 +78,8 @@ interface KindSperrZeile {
   lernen_zu: boolean
   lernen_bis: string | null
   sounds_an?: boolean
+  sidequests_zeit?: boolean
+  lernen_zeit?: boolean
 }
 
 /** Der Stand für das angemeldete Kind. «zu» kommt von der Datenbank (mit deren Uhr); «bis» dient nur der Anzeige. */
@@ -85,6 +89,6 @@ export async function kindSperreLaden(): Promise<{ sperren: SperrStand; soundsEr
   const z = (Array.isArray(data) ? data[0] : data) as KindSperrZeile | undefined
   if (!z) return { sperren: ALLES_OFFEN, soundsErlaubt: true }
   /* Eine Sperre ohne Zeit gilt als «bis ich öffne». Mit Zeit: bis dahin (die Datenbank hat schon geprüft, ob sie noch gilt). */
-  const aus = (zu: boolean, bis: string | null): Sperre => (zu ? (bis ? { gesperrt: false, bis } : { gesperrt: true, bis: null }) : OFFEN)
-  return { sperren: { sidequests: aus(z.sidequests_zu, z.sidequests_bis), lernen: aus(z.lernen_zu, z.lernen_bis) }, soundsErlaubt: z.sounds_an ?? true }
+  const aus = (zu: boolean, bis: string | null, zeit = false): Sperre => (zu ? { gesperrt: !bis, bis, zeit } : OFFEN)
+  return { sperren: { sidequests: aus(z.sidequests_zu, z.sidequests_bis, z.sidequests_zeit), lernen: aus(z.lernen_zu, z.lernen_bis, z.lernen_zeit) }, soundsErlaubt: z.sounds_an ?? true }
 }

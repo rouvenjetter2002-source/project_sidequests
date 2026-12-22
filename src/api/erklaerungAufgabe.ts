@@ -17,6 +17,9 @@ import { grundBauart5, grundWeg5, hatGrund5 } from './erklaerungGrund5'
 import { grundBauart6, grundWeg6, hatGrund6 } from './erklaerungGrund6'
 import { grundBauart7, grundWeg7, hatGrund7 } from './erklaerungGrund7'
 import { bruchBauart1, bruchJetztDu, bruchWeg1, gemischt, hatBruch1 } from './erklaerungBruch1'
+import { heftJetztDu } from './erklaerungHeft'
+import { BRUCH2_WEGE } from './erklaerungBruch2'
+import { BRUCH5_WEGE } from './erklaerungBruch5'
 import { ALLTAG_ERKLAERT, alltagWeg } from './erklaerungAlltag'
 import { UMFORM_ERKLAERT, umformBauart, umformFrageBild, umformWeg } from './erklaerungUmform'
 import { spielLoesungU, spielTextU } from './umformSpiel'
@@ -26,7 +29,10 @@ import type { AlltagSpiel, UmformSpiel } from './types'
 import { quadratWeg, QUADRAT_VORLAGEN } from './erklaerungQuadrat'
 
 export type { ErkBild, ErkKarte }
-export type ErkLernziel = 'tv-4-1' | 'tv-4-2' | 'tv-4-3' | 'tv-5-1' | 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden' | 'l1-erkennen' | 'l1-zaehler-nenner' | 'l1-sprechen'
+/** Wege mit dem gemeinsamen Bildbaustein (Bild und Rechenzeilen) */
+export const HEFT_WEGE: Record<string, (a: Aufgabe) => ErkKarte[]> = { ...BRUCH2_WEGE, ...BRUCH5_WEGE }
+const hatHeft = (a: Aufgabe) => (a.vorlage ?? '') in HEFT_WEGE
+export type ErkLernziel = string & {} | 'tv-4-1' | 'tv-4-2' | 'tv-4-3' | 'tv-5-1' | 'tv-6-6' | 'tv-6-7' | 'tv-6-8' | 'tv-6-1' | 'tv-1-1' | 'tv-1-2' | 'tv-3-2' | 'tv-2-4' | 'tv-3-6' | 'tv-3-7' | 'tv-3-8' | 'tv-3-9' | 'grund1-plusminus' | 'grund1-malteilen' | 'grund2-plusminus' | 'grund2-pruefen' | 'grund3-mal' | 'grund3-teilen' | 'grund4-reihenfolge' | 'grund4-klammern' | 'grund5-plan' | 'grund5-alltag' | 'grund6-umkehren' | 'grund6-unbekannt' | 'grund7-nutzen' | 'grund7-begruenden' | 'l1-erkennen' | 'l1-zaehler-nenner' | 'l1-sprechen'
 export interface ErkAblauf { lernziel: ErkLernziel; karten: ErkKarte[] }
 
 const DAZU = ['figur-dazu', 'figur-legen', 'figur-zahl']
@@ -38,7 +44,7 @@ const hatGrundErklaerung = (a: Aufgabe) => hatGrund1(a) || hatGrund2(a) || hatGr
 /** Hat diese Aufgabe eine Erklärung zum Mitmachen? */
 export function hatMitmachErklaerung(a: Aufgabe): boolean {
   const v = a.vorlage ?? ''
-  return hatGrundErklaerung(a) || hatBruch1(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || UMFORM_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
+  return hatGrundErklaerung(a) || hatBruch1(a) || hatHeft(a) || QUADRAT_VORLAGEN.includes(v) || ALLTAG_ERKLAERT.includes(v) || UMFORM_ERKLAERT.includes(v) || (!!a.mitmachen && LEKTION_1.includes(v))
 }
 
 const H = (form: HoelzchenForm, n: number) => hoelzchenAnzahl(form, n)
@@ -91,8 +97,10 @@ export function frageKarte(a: Aufgabe, neu = false): ErkKarte {
 }
 
 /* «Dieselbe Art»: gleiche Vorlage, gleiche Schwierigkeit, gleicher Aufbau (Kennung ohne Zahlen und Formen) */
-const artVon = (a: Aufgabe) => (UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
+const heftArt = (a: Aufgabe) => `${a.vorlage}|${a.id.replace(/[-_]\d+/g, '')}|${/^textaufgabe-\d/.exec(a.id)?.[0] ?? ''}`
+const artVon = (a: Aufgabe) => (UMFORM_ERKLAERT.includes(a.vorlage ?? '') ? umformBauart(a) : hatHeft(a) ? `${heftArt(a)}|${a.schwierigkeit}` : hatBruch1(a) ? bruchBauart1(a) : hatGrund7(a) ? grundBauart7(a) : hatGrund6(a) ? grundBauart6(a) : hatGrund5(a) ? grundBauart5(a) : hatGrund4(a) ? grundBauart4(a) : hatGrund3(a) ? grundBauart3(a) : hatGrund2(a) ? grundBauart2(a) : hatGrund1(a) ? grundBauart(a) : `${a.vorlage}|${a.schwierigkeit}|${a.id.replace(/quadrate|dreiecke|treppe|zickzack|rechtecke|sechsecke/g, '').replace(/-(eintritt|pizza|sparschwein|velo|klassenkasse|tank|karte|kurs|abo|bad)(?=-)/, '').replace(/-?\d+/g, '').replace(/-+/g, '-').replace(/-$/, '')}`)
 let nachArt: Map<string, Aufgabe[]> | null = null
+let heftNach: Map<string, Aufgabe[]> | null = null
 /** Eine andere Aufgabe derselben Art mit neuen Zahlen (für «Jetzt du») */
 export function geschwister(a: Aufgabe): Aufgabe | undefined {
   if (!nachArt) {
@@ -104,7 +112,12 @@ export function geschwister(a: Aufgabe): Aufgabe | undefined {
       else nachArt.set(artVon(x), [x])
     }
   }
-  const liste = nachArt.get(artVon(a)) ?? []
+  let liste = nachArt.get(artVon(a)) ?? []
+  /* Gibt es bei dieser Schwierigkeit zu wenige, zählen auch die anderen Schwierigkeiten */
+  if (hatHeft(a) && liste.length < 3) {
+    if (!heftNach) { heftNach = new Map(); for (const x of aufgabenPool) if (hatHeft(x)) heftNach.set(heftArt(x), [...(heftNach.get(heftArt(x)) ?? []), x]) }
+    liste = heftNach.get(heftArt(a)) ?? liste
+  }
   const i = liste.findIndex((x) => x.id === a.id)
   const meine = antwortDer(a).richtig
   const reihum = liste.map((_, k) => liste[(Math.max(i, 0) + 1 + k) % liste.length])
@@ -264,6 +277,10 @@ export function erklaerungFuer(a: Aufgabe): ErkAblauf | null {
   if (hatBruch1(a)) {
     const andere = geschwister(a)
     return { lernziel: lernzielVon(a.vorlage)?.id as ErkLernziel, karten: [...bruchWeg1(a), ...(andere ? [bruchJetztDu(andere)] : [])] }
+  }
+  if (hatHeft(a)) {
+    const andere = geschwister(a)
+    return { lernziel: lernzielVon(a.vorlage)?.id ?? '', karten: [...HEFT_WEGE[a.vorlage!](a), ...(andere ? [heftJetztDu(andere)] : [])] }
   }
   const karten = weg(a)
   const { art, richtig } = antwortDer(a)

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
+import { ortGesperrt } from '../composables/sperre'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
@@ -19,6 +20,7 @@ import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
 import AufgabenErklaerung from '../components/schueler/AufgabenErklaerung.vue'
 import PlaettchenFolge from '../components/schueler/PlaettchenFolge.vue'
 import BruchHinweisBild from '../components/schueler/BruchHinweisBild.vue'
+import { dunklesBild } from '../api/dunkelBild'
 import FaerbeBild from '../components/schueler/FaerbeBild.vue'
 import HoelzchenRaster from '../components/schueler/HoelzchenRaster.vue'
 import HoelzchenStrahl from '../components/schueler/HoelzchenStrahl.vue'
@@ -415,7 +417,7 @@ const gekaufteHinweise = computed(() => aufgabe.value?.hinweise.slice(0, hinweis
    hinweiseRunde zählt: +1 für jede Frage mit Hinweis, +1 wenn bei einer Frage auch der dritte Hinweis gekauft wird. Der Stern bleibt, solange der Zähler höchstens «hinweiseFrei» ist. */
 const HINWEISE_PRO_FRAGE_FREI = 2
 const hinweisZaehlt = computed(() => (hinweiseDa.value === 0 || hinweiseDa.value >= HINWEISE_PRO_FRAGE_FREI ? 1 : 0))
-/** In dieser Runde geht es um keinen Stern: gemischte Runde oder alle 7 Sterne da und der Bonusstern noch nicht bereit */
+/** In dieser Runde geht es um keinen Stern: gemischte Runde oder alle Sterne da und der Bonusstern noch nicht bereit */
 const ohneStern = computed(() => !!runde.value?.istMix || !!runde.value?.bonusIn)
 const sternMoeglich = computed(() => !uebung.value && !ohneStern.value && !verlauf.value.includes('falsch') && nachtraeglichAnzahl.value === 0 && hinweiseRunde.value <= (runde.value?.hinweiseFrei ?? 1))
 const keinSternMehr = computed(() => !uebung.value && !ohneStern.value && !sternMoeglich.value)
@@ -470,6 +472,8 @@ const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && ro
 const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
+  /* Eine neue Runde gibt es nur, wenn offen ist (eine angefangene darf man fertig machen) */
+  if (!vorschau.value && !liveId.value && ortGesperrt(route)) return void router.replace('/schueler')
   phase.value = 'laden'
   ergebnis.value = null
   uebung.value = false
@@ -1603,10 +1607,10 @@ const bildUrl = computed(() => {
   const b = aufgabe.value?.bild
   if (!b) return undefined
   if (b.url) return b.url
-  if (b.svg) return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`
+  if (b.svg) return svgUrl(b.svg)
   return b.name ? aufgabenBilder[b.name] : undefined
 })
-const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+function svgUrl(svg: string) { return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dunklesBild(svg))}` }
 const bilderAntworten = computed(() => !!aufgabe.value && aufgabe.value.antworten.every((a) => !!a.svg))
 /** Lange Hinweise: zuerst kleinere Schrift, erst danach wächst die Kachel */
 const hinweisFaktor = (t: string) => {
@@ -1798,9 +1802,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
           <span v-else class="bruchfeld__name">{{ aufgabe.zahl.etikett ?? 'Anzahl:' }}</span>
           <input class="feld" :class="[feldZahl ? `feld--${feldZahl}` : '', { 'feld--term': aufgabe.zahl.term }]" type="text" :inputmode="aufgabe.zahl.term ? 'text' : 'numeric'" :pattern="aufgabe.zahl.term ? undefined : '[0-9]*'" :maxlength="aufgabe.zahl.term ? maxTermLaenge : (aufgabe.zahl.stellen ?? 2)" autocomplete="off" autocapitalize="off" spellcheck="false" :value="eingabeZahl" :disabled="phase !== 'frage'" :aria-label="aufgabe.zahl.etikett ?? 'Anzahl'" @input="nurZiffernZahl" />
           <template v-if="aufgabe.zahl.term && formel()">
+            <span class="umbruch" aria-hidden="true" />
             <button v-for="h in [':', '(', ')']" :key="h" type="button" class="hoch2" :aria-label="`Zeichen ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeFormelZeichen($event, h)">{{ h }}</button>
           </template>
           <template v-if="aufgabe.zahl.term && aufgabe.vorlage?.startsWith('mehr-buchstaben')">
+            <span class="umbruch" aria-hidden="true" />
             <button v-for="h in ['a', 'b']" :key="h" type="button" class="hoch2" :aria-label="`Buchstabe ${h} schreiben`" :disabled="phase !== 'frage'" @click.prevent="setzeHoch2($event, h)">{{ h }}</button>
           </template>
           <span v-if="aufgabe.zahl.rechnung" class="rechnung__teil">{{ aufgabe.zahl.rechnung.nach }}</span>
@@ -1982,7 +1988,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
     <!-- Ende der Runde -->
     <section v-else-if="phase === 'ende' && ergebnis" class="karte karte--ende" :class="{ 'karte--aufstieg': aufstieg || bonusGeholt }" aria-live="polite">
       <div class="ende-kopf">
-        <span class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
+        <img v-if="bonusGeholt" :src="symbolBilder.stern" alt="" class="ende-stern" />
+        <span v-else class="ende-kreis" :class="{ 'ende-kreis--stufe': aufstieg }">
           <template v-if="aufstieg">{{ ergebnis.neueStufe }}</template>
           <svg v-else width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </span>
@@ -2017,7 +2024,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <div class="fortschritt__text">
           <template v-if="uebung">Das war nur Übung. Dein Stern und dein Level bleiben, wie sie sind.</template>
           <template v-else-if="bonusGeholt">In einer Woche kannst du hier den nächsten Bonusstern holen.</template>
-          <template v-else-if="runde.bonusIn">Du hast hier schon alle 7 Sterne. Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
+          <template v-else-if="runde.bonusIn">{{ runde.sterneMax === 1 ? 'Du hast den Stern hier schon.' : `Du hast hier schon alle ${runde.sterneMax ?? 7} Sterne.` }} Den nächsten Bonusstern gibt es {{ runde.bonusIn === 1 ? 'morgen' : `in ${runde.bonusIn} Tagen` }}.</template>
           <template v-else-if="runde.istMix">Diese Runde gibt Coins, aber keine Sterne. Für Sterne übst du ein einzelnes Thema.</template>
           <template v-else-if="ergebnis.hinweise > runde.hinweiseFrei && ergebnis.prozent >= runde.sternAb">Du hast bei zu vielen Fragen Hinweise gebraucht. Für den Stern darfst du Hinweise nur bei {{ runde.hinweiseFrei }} Frage nutzen, und dort höchstens 2.</template>
           <template v-else-if="ergebnis.nachtraeglich > 0 && ergebnis.prozent >= runde.sternAb">Bei {{ ergebnis.nachtraeglich }} {{ ergebnis.nachtraeglich === 1 ? 'Aufgabe' : 'Aufgaben' }} brauchtest du den zweiten Versuch. Für den Stern müssen alle {{ ergebnis.gesamt }} Aufgaben gleich beim ersten Versuch richtig sein.</template>
@@ -2036,7 +2043,10 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         <template v-else>Heute {{ flammeHeute }} von {{ ZIEL_AUFGABEN }} Aufgaben für deine Flamme</template>
       </div>
 
-      <div v-if="naechsteQuest" class="flamme-heute">Quest: {{ questText(naechsteQuest) }} ({{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }})</div>
+      <div v-if="naechsteQuest" class="quest-heute">
+        <span>Quest: {{ questText(naechsteQuest) }}</span>
+        <span class="quest-heute__balken"><span :style="{ width: `${(naechsteQuest.stand / naechsteQuest.ziel) * 100}%` }" /><b>{{ naechsteQuest.stand }} von {{ naechsteQuest.ziel }}</b></span>
+      </div>
 
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
@@ -2101,6 +2111,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 14px;
 }
 .vertiefen-ziel {
   margin: 10px 0 0;
@@ -2234,23 +2245,25 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .kopf { display: flex; flex-direction: column; }
 .kopf--bild { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
 .kopf--bild .frage { flex: 1; min-width: 0; }
-.bild { position: relative; flex: none; margin: 0; padding: 10px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.95); cursor: zoom-in; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.bild { position: relative; flex: none; margin: 0; padding: 12px; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); cursor: zoom-in; transition: transform 0.18s ease, box-shadow 0.18s ease; }
 
 .bild--zoom { visibility: hidden; }
 .zoom { position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
 .zoom__hinten { position: absolute; inset: 0; background: var(--aufg-schleier); }
-.zoom__karte { will-change: transform; position: relative; box-sizing: border-box; padding: 3%; border-radius: 16px; background: rgba(255, 255, 255, 0.97); box-shadow: 0 24px 60px var(--aufg-schatten-dunkel); }
+.zoom__karte { will-change: transform; position: relative; box-sizing: border-box; padding: 3%; border-radius: 16px; background: var(--aufg-karte); box-shadow: 0 24px 60px var(--aufg-schatten-dunkel); }
 .zoom__karte img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .zoom__zu { position: absolute; top: 18px; right: 18px; display: inline-flex; align-items: center; justify-content: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--aufg-schatten-mittel); color: var(--aufg-frage-text); cursor: pointer; }
-.bild img { display: block; height: 250px; width: auto; max-width: 340px; object-fit: contain; }
+.bild img { display: block; max-height: 250px; width: auto; max-width: 340px; object-fit: contain; }
 .bild .hbild-gross { height: 250px; width: 250px; }
 .leiste__feedback { text-wrap: pretty; line-height: 1.2; }
 .antworten--bilder { grid-template-columns: repeat(var(--spalten, 4), 1fr); gap: 16px; }
 .antwort__beschriftung { align-self: center; font-size: 2em; font-weight: 800; line-height: 1; padding: 4px 0 2px; }
 .antworten--bilder .antwort-huelle:last-child:nth-child(odd) { grid-column: auto; }
-.antworten--bilder .antwort { height: auto; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; }
+.antworten--bilder .antwort { height: 100%; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; }
 .antworten--bilder .antwort__buchstabe { align-self: flex-start; }
-.antwort__bild { display: block; width: 100%; height: 210px; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; background: rgba(255, 255, 255, 0.95); }
+/* Bei Bildern sitzt das Zeichen oben in der Ecke, damit es das Bild nicht verdeckt */
+.antworten--bilder .marke { top: 10px; transform: none; }
+.antwort__bild { display: block; width: 100%; height: auto; max-height: 210px; margin: auto; object-fit: contain; padding: 6px; box-sizing: border-box; border-radius: 10px; }
 .antwort-huelle--blass { opacity: 0.3; }
 .antwort {
   --a1: var(--aufg-antwort-a-1);
@@ -2264,10 +2277,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   height: var(--hoehe-aufg-antwort);
   box-sizing: border-box;
   padding: 0 22px;
-  border: 0;
+  border: 2px solid var(--aufg-gold-rand);
   border-radius: 12px;
-  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%);
-  box-shadow: 0 6px 0 var(--kante);
+  background: var(--aufg-zweit-flaeche);
   color: var(--aufg-frage-text);
   font: inherit;
   font-size: var(--text-aufg-antwort);
@@ -2278,11 +2290,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.antwort:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
-.antwort:not(:disabled):active { transform: translateY(6px); box-shadow: 0 0 0 var(--kante); }
+.antwort:not(:disabled):hover { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
+.antwort:not(:disabled):active { transform: translateY(2px); }
 .antwort:disabled { cursor: default; }
 .antwort--richtig { animation: richtig-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
 .antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
@@ -2295,8 +2307,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   align-items: center;
   justify-content: center;
   font-size: 24px;
-  background: var(--aufg-buchstabe-flaeche);
-  color: var(--bu);
+  background: var(--a1);
+  color: var(--aufg-knopf-text);
 }
 .antwort__text { display: block; flex: 0 1 auto; min-width: 0; text-align: left; line-height: 1.15; overflow-wrap: anywhere; }
 .marke {
@@ -2489,8 +2501,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .kopf--eingabe .bild img { height: 190px; max-width: 280px; }
 .kopf--eingabe .bild .hbild-gross { height: 190px; width: 190px; }
 .eingabe { display: flex; align-items: center; justify-content: center; gap: 28px; margin-top: 0; flex-wrap: wrap; }
+.bruchfeld:has(.bruchfeld__name) { margin-right: 86px; }
 .bruchfeld { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.bruchfeld__zeile { display: flex; align-items: center; gap: 16px; }
+.bruchfeld__zeile { position: relative; display: flex; align-items: center; gap: 16px; }
+/* Das Feld steht genau in der Mitte, der Name daneben zählt nicht mit */
+.bruchfeld .bruchfeld__name { position: absolute; left: calc(100% + 16px); }
 .bruchfeld__name { width: 86px; font-size: 18px; font-weight: 700; color: var(--aufg-gold-1); }
 .bruchfeld__strich { width: 114px; height: 4px; border-radius: var(--radius-rund); background: var(--aufg-frage-text); }
 .feld {
@@ -2503,6 +2518,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .feld.feld--bt { width: 200px; }
 .bruchfeld--term .bruchfeld__strich { width: 200px; }
 .hoch2 { height: 56px; min-width: 64px; padding: 0 12px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-frage-text); font: inherit; font-size: 26px; font-weight: 800; cursor: pointer; }
+/* Auf dem Handy stehen die Tasten für Zeichen zusammen in einer eigenen Zeile */
+.umbruch { display: none; }
 .hoch2:disabled { opacity: 0.5; cursor: not-allowed; }
 .eingabe--zahl:has(.hochzahl-hinweis) { flex-wrap: wrap; justify-content: center; }
 .hochzahl-hinweis { flex: 1 1 100%; width: 100%; margin: 0; text-align: center; font-size: 15px; color: var(--aufg-text-klein); }
@@ -2553,7 +2570,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .versuch--fast { border-color: var(--aufg-fast-ring); background: var(--aufg-fast-flaeche); }
 
 .zahlfeld .bruchfeld__name { width: auto; font-size: 22px; }
-.zahlfeld { display: flex; align-items: center; gap: 14px; }
+.zahlfeld { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
 .zahl-reihe { flex: 1 1 100%; width: 100%; margin: 4px 0 0; }
 .zahlfeld.zahlfeld--lang { flex-direction: column; gap: var(--abstand-2); max-width: 100%; }
 .zahlfeld--lang .feld.feld--term { width: 18ch; max-width: 100%; font-size: var(--text-titel); }
@@ -2565,7 +2582,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .zahl-strahl { flex: 1 1 100%; }
 .eingabe--zahl:has(.zahl-strahl) { flex-wrap: wrap; justify-content: center; }
 .eingabe--folge .zahlfeld .feld { font-size: 40px; }
-.eingabe--zahl { justify-content: flex-start; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
+.eingabe--zahl { justify-content: center; flex-wrap: nowrap; gap: 22px; margin-top: 18px; }
 .eingabe--zahl:has(.zahl-reihe) { flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
 .eingabe--zahl:has(.zahl-reihe) .zahlfeld { flex: 0 0 auto; width: auto; margin: 0; }
 .kopf--menge .bild img { height: auto; width: 300px; max-width: 100%; }
@@ -2580,7 +2597,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 @media (max-width: 720px) { .ordnen-seite { flex-direction: column; align-items: stretch; gap: 10px; } }
 /* Zahlenstrahl zum Antippen */
 .eingabe--strahl { gap: 36px; flex-wrap: nowrap; margin-top: 4px; }
-.strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: rgba(255, 255, 255, 0.95); }
+.strahlbild { flex: none; width: min(520px, 52vw); padding: 14px 18px; box-sizing: border-box; border-radius: 12px; background: var(--aufg-zweit-flaeche); border: 1px solid var(--aufg-chip-rand); }
 
 /* Färbe-Aufgabe */
 .eingabe--legen { flex-direction: column; align-items: stretch; gap: 14px; margin-top: 4px; }
@@ -2623,6 +2640,13 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 
 .flamme-heute { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; }
 .flamme-heute__bild { flex: none; width: 20px; }
+.quest-heute { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto; font-size: 18px; font-weight: 600; text-align: center; }
+.quest-heute__balken { position: relative; display: grid; place-items: center; height: 26px; border-radius: 9px; background: var(--quest-rille); overflow: hidden; }
+.quest-heute__balken > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--quest-balken); }
+.quest-heute__balken b { position: relative; font-size: 15px; font-weight: 800; text-shadow: var(--quest-zahl-schatten); }
+.ende-stern { width: 120px; animation: stern-herein 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes stern-herein { from { opacity: 0; transform: scale(0.2) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .ende-stern { animation: none; } }
 .ende-kacheln { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .kachel {
   flex: 1 1 200px;
@@ -2690,19 +2714,20 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .antwort-huelle:last-child:nth-child(odd) { width: auto; justify-self: stretch; }
   .kopf--bild { flex-direction: column; align-items: stretch; gap: 10px; }
   .bild { align-self: center; }
-  .bild img { height: min(62vw, 250px); max-width: 100%; }
+  .bild img { max-height: min(62vw, 250px); max-width: 100%; }
   .bild .hbild-gross { height: min(62vw, 250px); width: min(62vw, 250px); }
   .eingabe { gap: 14px; }
+  .umbruch { display: block; flex-basis: 100%; }
   .legen-bild { padding: 2px 0; }
   .eingabe--faerben { flex-direction: column; align-items: stretch; gap: 12px; }
   .eingabe--strahl { flex-direction: column; align-items: stretch; gap: 12px; }
-  .eingabe--zahl { flex-wrap: wrap; justify-content: flex-start; }
+  .eingabe--zahl { flex-wrap: wrap; justify-content: center; }
   .eingabe--zahl .zahlfeld { width: 100%; justify-content: center; }
   .rechnung__teil { font-size: 26px; }
   .strahlbild { align-self: center; width: 100%; padding: 10px 12px; }
   .faerbebild { align-self: center; width: min(88vw, 340px); height: min(88vw, 340px); }
   .faerbe-seite { max-width: none; align-items: stretch; }
-  .kopf--eingabe .bild img { height: min(40vw, 150px); }
+  .kopf--eingabe .bild img { max-height: min(40vw, 150px); }
   .kopf--eingabe .bild .hbild-gross { height: min(40vw, 150px); width: min(40vw, 150px); }
   .feld { width: 80px; height: 50px; font-size: 28px; }
   .feld.feld--term { width: 150px; }
@@ -2711,10 +2736,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .eingabe--folge .zahlfeld .feld { width: 96px; height: 56px; font-size: 32px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
+  .bruchfeld:has(.bruchfeld__name) { margin-right: 0; }
   .antwort { height: auto; min-height: 64px; padding: 8px 46px 8px 14px; gap: 12px; font-size: 22px; }
   .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .antworten--bilder .antwort { height: auto; padding: 8px; }
-  .antwort__bild { height: min(36vw, 150px); }
+  .antworten--bilder .antwort { height: 100%; padding: 8px; }
+  .antwort__bild { max-height: min(36vw, 150px); }
   .antwort__buchstabe { width: 40px; height: 40px; font-size: 21px; }
   .marke { right: 10px; }
   .marke svg { padding: 6px; width: 20px; height: 20px; }

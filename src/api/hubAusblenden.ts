@@ -1,20 +1,27 @@
 /*
-  Themen und einzelne Aufgaben pro Klasse ausblenden (für die Kinder ganz unsichtbar).
+  Themen, einzelne Aufgaben und Gegenstände im Shop pro Klasse ausblenden (für die Kinder ganz unsichtbar).
   «objekt» ist bei eigenen Kursen die Kennung aus der Datenbank, bei Grundkursen die Kennung aus dem Programm.
 */
 import { supabase } from './supabase'
 
-export type AusblendArt = 'thema' | 'aufgabe'
+export type AusblendArt = 'thema' | 'aufgabe' | 'gegenstand'
 export interface Ausgeblendet {
   art: AusblendArt
   objekt: string
 }
 
-/** Zeilen aus der Datenbank → zwei Mengen, damit man schnell nachsehen kann */
-export function ausgeblendetMengen(zeilen: Ausgeblendet[]): { themen: Set<string>; aufgaben: Set<string> } {
+/** Für ein Kind kommt noch dazu, wie viele Sterne es pro Thema gibt (objekt «*» = alle Themen) */
+export type KindZeile = Ausgeblendet | { art: 'sterne'; objekt: string; zahl: number }
+
+export interface Mengen { themen: Set<string>; aufgaben: Set<string>; gegenstaende: Set<string>; sterne: Map<string, number> }
+
+/** Zeilen aus der Datenbank → Mengen, damit man schnell nachsehen kann */
+export function ausgeblendetMengen(zeilen: KindZeile[]): Mengen {
   return {
     themen: new Set(zeilen.filter((z) => z.art === 'thema').map((z) => z.objekt)),
     aufgaben: new Set(zeilen.filter((z) => z.art === 'aufgabe').map((z) => z.objekt)),
+    gegenstaende: new Set(zeilen.filter((z) => z.art === 'gegenstand').map((z) => z.objekt)),
+    sterne: new Map(zeilen.flatMap((z) => (z.art === 'sterne' ? [[z.objekt, z.zahl] as [string, number]] : []))),
   }
 }
 
@@ -25,7 +32,7 @@ function fehlerText(fehler: { message?: string }): string {
 }
 
 /** Was ist in dieser Klasse ausgeblendet? */
-export async function hubAusgeblendetKlasse(klasseId: string): Promise<{ themen: Set<string>; aufgaben: Set<string> }> {
+export async function hubAusgeblendetKlasse(klasseId: string): Promise<Mengen> {
   const { data, error } = await supabase().from('klassen_ausgeblendet').select('art, objekt').eq('klasse_id', klasseId)
   if (error) throw new Error(fehlerText(error))
   return ausgeblendetMengen(data as Ausgeblendet[])
@@ -51,8 +58,8 @@ export async function hubAusblendenSchalten(klasseId: string, art: AusblendArt, 
 }
 
 /** Für ein angemeldetes Kind: was ist in all seinen Klassen ausgeblendet? */
-export async function hubKindAusgeblendet(): Promise<Ausgeblendet[]> {
+export async function hubKindAusgeblendet(): Promise<KindZeile[]> {
   const { data, error } = await supabase().rpc('hub_kind_ausgeblendet')
   if (error) throw new Error(fehlerText(error))
-  return (data as Ausgeblendet[] | null) ?? []
+  return (data as KindZeile[] | null) ?? []
 }

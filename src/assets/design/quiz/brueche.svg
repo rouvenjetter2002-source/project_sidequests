@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 220">
+ <defs>
+  <radialGradient id="bg" cx=".36" cy=".2" r=".85"><stop stop-color="#ecd8ff"/><stop offset="1" stop-color="#b497ec"/></radialGradient>
+  <linearGradient id="violett" x2=".5" y2="1"><stop stop-color="#c695ff"/><stop offset="1" stop-color="#7742d2"/></linearGradient>
+  <linearGradient id="gold" x2=".6" y2="1"><stop stop-color="#fff29d"/><stop offset="1" stop-color="#ffb52e"/></linearGradient>
+  <filter id="nebel"><feGaussianBlur stdDeviation="6"/></filter>
+  <path id="rest" d="M-4-4H-113A113 113 0 0 1-4-113Z M-4 4V113A113 113 0 0 1-113 4Z M4 4H113A113 113 0 0 1 4 113Z"/>
+  <path id="viertel" d="M20-17H130A110 110 0 0 0 20-127Z"/>
+  <g id="zahl" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M-10 0H10M-4-16 0-20V-6M-1 6-6 15H6M4 9V21"/></g>
+ </defs>
+ <rect width="440" height="220" fill="url(#bg)"/>
+ <ellipse cx="223" cy="140" rx="124" ry="67" fill="#582993" opacity=".46" filter="url(#nebel)"/>
+ <g transform="translate(210 103) scale(1 .7) rotate(12)">
+  <use href="#rest" y="25" fill="#502a9e"/><use href="#rest" y="12" fill="#6935b5"/>
+  <use href="#rest" fill="url(#violett)" stroke="#dfcaff" stroke-width="2"/>
+  <use href="#viertel" y="20" fill="#cb7122"/><use href="#viertel" y="10" fill="#f69624"/>
+  <use href="#viertel" fill="url(#gold)" stroke="#fff0a4" stroke-width="2"/>
+  <g color="white"><use href="#zahl" x="-48" y="-50"/><use href="#zahl" x="-48" y="50"/><use href="#zahl" x="48" y="50"/></g>
+  <use href="#zahl" x="68" y="-63" color="#623074"/>
+ </g>
+</svg>

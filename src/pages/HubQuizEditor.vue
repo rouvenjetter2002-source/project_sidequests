@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { ANTWORT_MAX, ERKLAERUNG_MAX, FRAGE_MAX, THEMENNAME_MAX, entwurfFehler, entwurfKopie, hubAufgabenLaden, hubAufgabeLoeschen, hubBilderAufraeumen, hubThemaLaden, hubThemaUmbenennen, leererEntwurf, quizFrageSpeichern, type AufgabenEntwurf, type HubThema } from '../api'
+import AppIcon from '../icons/AppIcon.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import HubBildFeld from '../components/hub/HubBildFeld.vue'
 
@@ -190,8 +191,8 @@ onBeforeUnmount(() => {
 <template>
   <section class="editor">
     <header>
-      <RouterLink to="/lehrperson/live-quiz">‹ Zurück</RouterLink>
-      <input v-if="thema" v-model="titel" :maxlength="THEMENNAME_MAX" aria-label="Quiztitel" />
+      <RouterLink :to="$route.query.von === 'sammlung' ? '/lehrperson/live-quiz?sammlung=1' : '/lehrperson/live-quiz'"><AppIcon name="winkel-links"/> Zurück</RouterLink>
+      <label v-if="thema" class="titel"><input v-model="titel" :maxlength="THEMENNAME_MAX" aria-label="Quiztitel" /><AppIcon name="stift" :size="18"/></label>
       <span role="status">{{ laedt ? 'Laden …' : schreibt || upload ? 'Speichern …' : offen ? 'Ungespeichert' : aktiv?.id ? '✓ Gespeichert' : '' }}</span>
       <AppButton v-if="thema" text="Weiter" icon="pfeil-rechts" icon-rechts :gesperrt="schreibt || upload || !!hinweis || !!fehler" @click="router.push({query:{kurs:thema.kursId,thema:thema.id}})"/>
     </header>
@@ -200,21 +201,23 @@ onBeforeUnmount(() => {
       <aside>
         <h2>Fragen</h2>
         <button v-for="(q,i) in liste" :key="i" class="mini" :aria-current="i===index" :disabled="schreibt || upload" @click="wechseln(i)">
-          {{ i+1 }}. {{ (i===index ? e.frage : q.frage) || 'Neue Frage' }}
+          <b>{{ i+1 }}</b> {{ (i===index ? e.frage : q.frage) || 'Neue Frage' }}
         </button>
         <AppButton text="+ Frage" variante="sekundaer" :gesperrt="!!hinweis || upload || schreibt" @click="wechseln(liste.length)"/>
       </aside>
       <article>
-        <textarea v-model="e.frage" :maxlength="FRAGE_MAX" rows="2" aria-label="Frage" placeholder="Schreibe deine Frage …"/>
+        <strong class="nummer">Frage {{ index+1 }} von {{ liste.length }}</strong>
+        <textarea v-model="e.frage" :maxlength="FRAGE_MAX" rows="1" aria-label="Frage" placeholder="Schreibe deine Frage …"/>
         <HubBildFeld :key="index + ':' + (aktiv?.id || 'neu')" v-model="e.bild" label="Bild zur Frage" @laden="upload = $event" @hochgeladen="bilder.add($event)"/>
-        <div class="antworten">
-          <div v-for="(_,i) in antworten" :key="i" class="antwort">
-            <textarea v-model="antworten[i]" :readonly="e.art==='stimmt'" :aria-label="'Antwort '+(i+1)" :maxlength="ANTWORT_MAX" rows="2" :placeholder="'Antwort '+(i+1)"/>
+        <div class="antworten" data-thema="schueler">
+          <div v-for="(_,i) in antworten" :key="i" class="antwort" :class="['antwort--' + 'abcdef'[i], { korrekt: richtig(i) }]">
+            <span class="antwort__buchstabe" aria-hidden="true">{{ 'ABCDEF'[i] }}</span>
+            <textarea v-model="antworten[i]" :readonly="e.art==='stimmt'" :aria-label="'Antwort '+(i+1)" :maxlength="ANTWORT_MAX" rows="1" :placeholder="'Antwort '+(i+1)"/>
             <button :aria-pressed="richtig(i)" :aria-label="'Antwort '+(i+1)+' als richtig markieren'" @click="markieren(i)">{{ richtig(i) ? '✓' : '' }}</button>
-            <button v-if="antworten.length>2" :aria-label="'Antwort '+(i+1)+' entfernen'" @click="entfernen(i)">×</button>
+            <button v-if="antworten.length>2" :aria-label="'Antwort '+(i+1)+' entfernen'" @click="entfernen(i)" title="Antwort entfernen"><AppIcon name="papierkorb" :size="17"/></button>
           </div>
         </div>
-        <button v-if="e.art!=='stimmt' && antworten.length<6" @click="antworten.push(''); mehrfach?.richtig.push(false)">+ Antwort</button>
+        <AppButton variante="sekundaer" text="+ Antwort" v-if="e.art!=='stimmt' && antworten.length<6" @click="antworten.push(''); mehrfach?.richtig.push(false)"/>
         <p v-if="hinweis" role="status">{{ hinweis }}</p>
       </article>
       <aside>
@@ -225,19 +228,20 @@ onBeforeUnmount(() => {
             <option value="stimmt">Stimmt / Stimmt nicht</option>
           </select>
         </label>
-        <p>Markiere die richtige Antwort mit einem Klick auf den Kreis.</p>
+        <p>Tippe auf den Kreis neben jeder richtigen Antwort.</p>
         <label>Erklärung (optional)
           <textarea v-model="e.erklaerung" rows="4" :maxlength="ERKLAERUNG_MAX" placeholder="Warum ist die Antwort richtig?"/>
         </label>
-        <button :disabled="schreibt || upload" @click="loeschen">Frage entfernen</button>
+        <AppButton text="Frage entfernen" variante="sekundaer" icon="papierkorb" :gesperrt="schreibt || upload" @click="loeschen"/>
       </aside>
     </div>
   </section>
 </template>
 
+<style scoped src="../styles/quizAntwort.css"></style>
 <style scoped>
 .editor,aside,article,label { display:flex; flex-direction:column; gap:var(--abstand-4); min-width:0; }
-header,.antwort { display:flex; align-items:center; gap:var(--abstand-3); }
+header { display:flex; align-items:center; gap:var(--abstand-3); }
 header { flex-wrap:wrap; }
 header input { flex:1; min-width:10rem; font-size:var(--text-abschnitt); }
 .raster,.antworten { display:grid; gap:var(--abstand-4); }
@@ -247,7 +251,7 @@ aside,article { background:var(--flaeche-verlauf); padding:var(--abstand-4); bor
 aside:first-child { max-height:75vh; overflow:auto; }
 h2,p { margin:0; }
 p,header span,a { color:var(--farbe-text-leise); }
-button,input,textarea,select { font:inherit; font-weight:var(--gewicht-halbfett); color:inherit; background:var(--hub-knopf-ruhig); border:1px solid transparent; border-radius:var(--hub-knopf-radius); padding:var(--abstand-3); }
+button.mini,input,textarea,select { font:inherit; font-weight:var(--gewicht-halbfett); color:inherit; background:var(--hub-knopf-ruhig); border:1px solid transparent; border-radius:var(--hub-knopf-radius); padding:var(--abstand-3); }
 button,select { cursor:pointer; }
 button:disabled { opacity:.6; cursor:default; }
 .mini { text-align:left; overflow-wrap:anywhere; }
@@ -255,14 +259,37 @@ button:disabled { opacity:.6; cursor:default; }
 article > textarea { font-size:var(--text-abschnitt); font-weight:var(--gewicht-fett); }
 textarea { resize:vertical; min-width:0; }
 textarea::placeholder,input::placeholder { color:inherit; opacity:.8; }
-.antwort { padding:var(--abstand-2); border-radius:var(--radius-flaeche); color:var(--farbe-text-hell); background:var(--kurs-rot-3); gap:var(--abstand-1); }
-.antwort:nth-child(2n) { background:var(--kurs-deutsch-3); }
-.antwort:nth-child(3) { background:color-mix(in srgb,var(--kurs-gold-3) 80%,black); }
-.antwort:nth-child(4) { background:color-mix(in srgb,var(--kurs-tuerkis-3) 85%,black); }
-.antwort textarea { flex:1; background:transparent; font-size:var(--text-gross); }
-.antwort button { background:transparent; padding:0; width:2rem; height:2rem; font-size:var(--text-abschnitt); }
-.antwort button[aria-pressed] { border:2px solid currentColor; border-radius:50%; }
-.antwort button[aria-pressed=true] { background:var(--farbe-akzent); color:var(--farbe-auf-akzent); }
+header a,.titel { display:flex; flex-direction:row; align-items:center; gap:var(--abstand-2); text-decoration:none; }
+.titel { flex:1; color:var(--farbe-text-leise); }
+.titel input { min-width:0; flex:1; color:var(--farbe-text); background:transparent; font-size:clamp(1.25rem,2.4vw,2rem); font-weight:var(--gewicht-fett); }
+.titel input:hover,.titel input:focus { background:var(--hub-knopf-ruhig); }
+.mini { display:flex; align-items:center; gap:var(--abstand-2); font-size:var(--text-klein); }
+.mini b { display:grid; place-items:center; flex:none; width:1.8rem; height:1.8rem; border-radius:var(--radius-klein); background:var(--farbe-flaeche); }
+.mini[aria-current=true] b { background:var(--farbe-akzent); color:var(--farbe-auf-akzent); }
+.nummer { color:var(--farbe-akzent); text-align:center; }
+article { padding:var(--abstand-5); gap:var(--abstand-5); }
+article textarea { resize:none; field-sizing:content; max-height:12rem; }
+article > textarea { font-size:clamp(1.45rem,2.25vw,2rem); text-align:center; line-height:1.2; padding:var(--abstand-2); background:transparent; }
+article > textarea:is(:hover,:focus,:placeholder-shown) { background:var(--hub-knopf-ruhig); }
+article :deep(.bildfeld legend),article :deep(.ablage .klein) { display:none; }
+article :deep(.ablage) { flex-direction:row; min-height:var(--hoehe-bedienelement); padding:var(--abstand-3); }
+.antworten { gap:var(--abstand-5); }
+.antworten .antwort { position:relative; padding:var(--abstand-3); cursor:default; gap:var(--abstand-2); height:auto; min-height:5.4rem; font-size:clamp(1.2rem,1.7vw,1.6rem); }
+.antwort:last-child:nth-child(odd) { grid-column:1/-1; }
+.antwort .antwort__buchstabe { width:2.25rem; height:2.25rem; font-size:1.25rem; }
+.antwort textarea { flex:1; padding:var(--abstand-1); background:transparent; font:inherit; line-height:1.25; }
+.antwort textarea:focus { outline:2px solid currentColor; }
+.antwort button { display:grid; place-items:center; padding:0; font:inherit; color:inherit; border:none; background:transparent; }
+.antwort button[aria-pressed] { flex:none; width:2rem; height:2rem; border:2px solid currentColor; border-radius:50%; }
+.antwort button[aria-pressed=true] { color:var(--aufg-knopf-text); background:var(--aufg-richtig-ring); border-color:var(--aufg-frage-text); }
+.antwort.korrekt { outline:3px solid var(--aufg-richtig-ring); outline-offset:3px; }
+.antwort button[title] { position:absolute; top:-.55rem; right:-.5rem; border-radius:50%; background:var(--aufg-karte); width:1.75rem; height:1.75rem; color:var(--aufg-frage-text); }
+@media (hover:hover) {
+  .antwort:not(:hover,:focus-within) button[title] { opacity:0; }
+}
+aside:last-child label { font-weight:var(--gewicht-halbfett); gap:var(--abstand-2); }
+aside:last-child p { font-size:var(--text-klein); }
+aside:last-child select:disabled { opacity:1; }
 @media(max-width:64rem) {
   .raster { grid-template-columns:1fr; }
   aside:first-child { flex-direction:row; align-items:center; max-width:100%; }
@@ -275,6 +302,8 @@ textarea::placeholder,input::placeholder { color:inherit; opacity:.8; }
 }
 @media(max-width:40rem) {
   .antworten { grid-template-columns:1fr; }
-  header input { order:1; flex-basis:100%; }
+  .titel { order:1; flex-basis:100%; }
+  article { padding:var(--abstand-3); }
+  article :deep(.ablage .leise) { display:none; }
 }
 </style>

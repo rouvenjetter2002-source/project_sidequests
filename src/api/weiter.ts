@@ -1,7 +1,6 @@
 /* Wo geht es weiter? Ordnet die Themen eines Fachs und sucht das Thema, das zuoberst gross steht. */
-import type { ThemaStand, ZuletztEintrag } from './types'
-
-const VOLL = 7
+import { sterneMax } from './bonus'
+import { RAENGE, type ThemaStand, type ZuletztEintrag } from './types'
 
 /** Aus dem Eintrag «ueben:fach:thema» werden Fach und Thema. Duelle und Lektionen geben null. */
 export function uebungAus(z: { id: string }): { fachId: string; themaId: string } | null {
@@ -20,7 +19,7 @@ export interface ThemenGruppen {
 
 /** Zuoberst steht das zuletzt geübte Thema, sonst ein angefangenes, sonst das erste neue */
 export function themenGruppen(themen: ThemaStand[], fachId: string, zuletzt: Pick<ZuletztEintrag, 'id'>[]): ThemenGruppen {
-  const offen = themen.filter((t) => t.sterne < VOLL)
+  const offen = themen.filter((t) => t.sterne < sterneMax(t))
   const zuletztIds = zuletzt.map(uebungAus).filter((u) => u?.fachId === fachId).map((u) => u!.themaId)
   const letztes = zuletztIds.map((id) => offen.find((t) => t.themaId === id)).find((t) => t !== undefined)
   /* Auch ein Thema ohne Stern ist angefangen, wenn dort schon geübt wurde */
@@ -31,10 +30,13 @@ export function themenGruppen(themen: ThemaStand[], fachId: string, zuletzt: Pic
     haupt,
     hinweis: letztes ? 'Hier warst du zuletzt' : haupt && begonnen(haupt) ? 'Mach hier weiter' : 'Starte hier',
     angefangen: rest.filter(begonnen),
-    geschafft: themen.filter((t) => t.sterne >= VOLL),
+    geschafft: themen.filter((t) => t.sterne >= sterneMax(t)),
     neu: rest.filter((t) => !begonnen(t)),
   }
 }
 
 /** So viele Themen fehlen noch bis zum nächsten Rang (in jedem Thema braucht es «proThema» Sterne) */
 export const themenBisRang = (themen: ThemaStand[], proThema: number): number => themen.filter((t) => t.sterne < proThema).length
+
+/** Der höchste Rang, den man in diesem Fach erreichen kann: so viele Sterne, wie es im Thema mit den wenigsten gibt */
+export const hoechsterRang = (themen: ThemaStand[]): number => Math.min(RAENGE.length, ...themen.map(sterneMax))

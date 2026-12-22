@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { OFFEN, sperreGilt, sperreText } from '../api/hubSperre'
-import { bereichVonPfad } from './sperre'
+import { afterEach, describe, expect, it } from 'vitest'
+import { ALLES_OFFEN, OFFEN, sperreGilt, sperreText } from '../api/hubSperre'
+import { bereichVonPfad, darfFertigMachen, ortGesperrt, sperreStand } from './sperre'
 
 describe('Sperre', () => {
   const jetzt = new Date('2027-05-14T10:00:00').getTime()
@@ -29,5 +29,15 @@ describe('Sperre', () => {
     expect(bereichVonPfad('/schueler/kurse')).toBe('sidequests')
     expect(bereichVonPfad('/schueler/aufgabe/mathe/m6')).toBe('sidequests')
     expect(bereichVonPfad('/schueler/shop')).toBe('sidequests')
+    expect(bereichVonPfad('/schueler/aufgabe/mathe/m6', { vertiefen: '1' })).toBe('lernen')
+  })
+  afterEach(() => { sperreStand.value = ALLES_OFFEN })
+  it('Ist nur die Übungszeit vorbei, darf man die Runde fertig machen, sonst nicht', () => {
+    const ort = (path: string) => ({ path, query: {} })
+    const zu = (zeit: boolean) => { sperreStand.value = { ...ALLES_OFFEN, sidequests: { gesperrt: false, bis: '2999-01-01T07:00:00Z', zeit } } }
+    zu(true)
+    expect([ortGesperrt(ort('/schueler/aufgabe/mathe/m6')), darfFertigMachen(ort('/schueler/aufgabe/mathe/m6')), darfFertigMachen(ort('/schueler/shop'))]).toEqual([true, true, false])
+    zu(false)
+    expect(darfFertigMachen(ort('/schueler/aufgabe/mathe/m6'))).toBe(false)
   })
 })

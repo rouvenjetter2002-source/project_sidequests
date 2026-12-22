@@ -22,6 +22,7 @@ import GrundErkBild5 from './GrundErkBild5.vue'
 import GrundErkBild6 from './GrundErkBild6.vue'
 import GrundErkBild7 from './GrundErkBild7.vue'
 import BruchErkBild from './BruchErkBild.vue'
+import HeftErkBild from './HeftErkBild.vue'
 import BruchFeldEingabe from './BruchFeldEingabe.vue'
 import BruchText from './BruchText.vue'
 import GrundSpiel from './GrundSpiel.vue'
@@ -109,7 +110,7 @@ function teilTippen(i: number) {
   if (karte.value?.art !== 'mehr' || s.ausgang !== 'offen') return
   const b = karte.value.bild
   /* In der Liste und bei den Ziffernkarten ist genau eine gesucht: Die neue ersetzt die alte */
-  if (b?.art === 'grund2' || b?.art === 'grund4' || (b?.art === 'grund5' && b.g.art !== 'kasse') || (b?.art === 'grund6' && b.g.art === 'symbole') || (b?.art === 'grund3' && b.g.art === 'legen')) s.getippt = [i]
+  if (b?.art === 'heft' || b?.art === 'grund2' || b?.art === 'grund4' || (b?.art === 'grund5' && b.g.art !== 'kasse') || (b?.art === 'grund6' && b.g.art === 'symbole') || (b?.art === 'grund3' && b.g.art === 'legen')) s.getippt = [i]
   else s.getippt = s.getippt.includes(i) ? s.getippt.filter((x) => x !== i) : [...s.getippt, i]
   s.eingabe = schluessel(s.getippt)
 }
@@ -147,7 +148,7 @@ function weiter() {
   nextTick(() => eingabeFeld.value?.focus())
 }
 /* Kurze Antworten der Grundoperationen stehen nebeneinander */
-const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch'].includes(karte.value?.bild?.art ?? '') && !!karte.value?.wahl?.every((w) => w.length <= 10))
+const kurzeWahl = computed(() => ['grund', 'grund2', 'grund3', 'grund4', 'grund5', 'grund6', 'grund7', 'bruch', 'heft', 'ohne'].includes(karte.value?.bild?.art ?? 'ohne') && !!karte.value?.wahl?.every((w) => w.length <= 10))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -272,6 +273,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <GrundErkBild6 v-else-if="bild.art === 'grund6'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <GrundErkBild7 v-else-if="bild.art === 'grund7'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <BruchErkBild v-else-if="bild.art === 'bruch'" :bild="bild.b" :fertig="fertigeKarte" :getippt="jetzt.getippt" :gewaehlt="jetzt.eingabe" @tippen="(i) => bruchSetzen(i, !jetzt.getippt.includes(i))" @setzen="bruchSetzen" @platz="(wo) => { jetzt.eingabe = wo }" />
+        <HeftErkBild v-else-if="bild.art === 'heft'" :bild="bild.h" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <SchachtelBild
           v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" flug
           :offen="!bild.verteilen" :verteilen="!!bild.verteilen" :verteilt="verteilt" :reserviere="bild.lose ?? 0"
@@ -361,7 +363,9 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__wahl--kurz { display: flex; flex-wrap: wrap; justify-content: center; }
 .ae__wahl--kurz .ae__antwort { width: auto; }
 .ae__knopf--weg { visibility: hidden; }
-.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; }
+/* Gleicher Knopf wie bei den Aufgaben: dunkel mit goldenem Rand */
+.ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); box-shadow: none; }
+.ae__antwort:not(:disabled):hover { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 .ae__antwort--richtig:disabled { opacity: 1; filter: none; outline: 4px solid var(--aufg-richtig); }
 .ae__antwort--falsch { outline: 3px solid var(--aufg-falsch); }
 /* Die Plättchen fallen nacheinander herein; der neue Rand pulsiert, wenn er gelöst ist */
