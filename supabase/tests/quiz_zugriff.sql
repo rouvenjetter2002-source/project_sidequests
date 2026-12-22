@@ -78,6 +78,10 @@ insert into ergebnis select 'Kind sieht keine Lösung während der Frage', not (
 create temp table art_jetzt(art text) on commit drop;
 grant all on art_jetzt to authenticated;
 insert into art_jetzt select (public.hub_quiz_kind_stand(v::uuid) -> 'frage' ->> 'art') from merk where k = 'quiz';
+-- Der Vorlauf «3, 2, 1» ist vorbei
+reset role;
+update public.quizze set frage_start = now() - interval '1 second' where id = (select v::uuid from merk where k = 'quiz');
+set local role authenticated;
 -- Kind 1 antwortet richtig, Kind 2 falsch
 select public.hub_quiz_antworten(v::uuid, case when (select art from art_jetzt) = 'auswahl' then '1'::jsonb else '[0,1]'::jsonb end) from merk where k = 'quiz';
 do $$ declare q uuid := (select v::uuid from merk where k = 'quiz'); begin perform public.hub_quiz_antworten(q, '0'); insert into ergebnis values ('Zweite Antwort zählt nicht', true);

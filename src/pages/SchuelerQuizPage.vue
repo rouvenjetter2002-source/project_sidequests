@@ -21,6 +21,8 @@ import {
   restSekunden,
   zeitAnteil,
 } from '../api'
+import { emoteTeile } from '../emotes/teile'
+import EmoteLeiste from '../components/schueler/EmoteLeiste.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -130,6 +132,11 @@ const zeitBreite = computed(() => `${Math.round(zeitAnteil(uhr.rest.value, stand
 const knapp = computed(() => stand.value?.status === 'frage' && !vorlauf.value && uhr.rest.value !== null && uhr.rest.value <= 5)
 const letzte = computed(() => !!stand.value && stand.value.nr + 1 >= stand.value.anzahl)
 
+/* Bilder der Emotes schon beim Öffnen laden */
+emoteTeile().catch(() => undefined)
+/* Emotes: nie während der Frage und nicht, wenn die Lehrperson etwas erklärt */
+const emotesOffen = computed(() => !!stand.value && stand.value.emotes && stand.value.dabei && stand.value.status !== 'frage' && !(stand.value.status === 'auswertung' && stand.value.erklaerung))
+
 /* Bild der Frage */
 const bildUrl = ref<string | undefined>()
 watch(
@@ -150,7 +157,7 @@ watch(
 </script>
 
 <template>
-  <section class="quiz">
+  <section class="quiz" :class="{ 'quiz--emotes': emotesOffen }">
     <p v-if="startFehler" class="meldung" role="alert">{{ startFehler }}</p>
     <p v-else-if="!stand && !fehler" class="warte">Live-Quiz wird geladen …</p>
     <p v-else-if="!stand" class="meldung" role="alert">{{ fehler }}</p>
@@ -282,11 +289,14 @@ watch(
           <button type="button" class="knopf" @click="router.push('/schueler')">Zur Startseite</button>
         </div>
       </div>
+      <EmoteLeiste v-if="emotesOffen" :quiz-id="quizId" />
     </template>
   </section>
 </template>
 
 <style scoped>
+/* Platz, damit die Leiste unten nichts verdeckt */
+.quiz--emotes { padding-bottom: 170px; }
 .quiz {
   display: flex;
   flex-direction: column;
