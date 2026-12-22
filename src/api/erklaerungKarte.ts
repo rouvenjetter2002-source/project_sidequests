@@ -1,5 +1,5 @@
 /* Die Bausteine der Mitmach-Erklärungen: Karten und Bilder. */
-import type { AufgabeLegen, PlaettchenReihen } from './types'
+import type { AlltagSpiel, AufgabeLegen, PlaettchenReihen } from './types'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -12,6 +12,17 @@ export type ErkBild =
   | { art: 'hfolge'; folge: AufgabeLegen; ohneGesucht: boolean }
   | { art: 'pfolge'; folge: PlaettchenReihen }
   | { art: 'reihe'; zahlen: number[]; luecke: number; sprung: number }
+  /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
+  | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
+  /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
+  | { art: 'turm'; fuss: number; block: number; anzahl: number; namen: [string, string]; minus?: boolean; gesucht?: 'fuss' | 'block' | 'summe' | 'mehr'; mehr?: number; still?: boolean; ohneFuss?: boolean; /** So viele Blöcke kommen in dieser Erklärung noch: Der Massstab bleibt gleich */ platz?: number }
+  /** werte: Anzahl, dazwischen, Schluss. rueck: Die Zahl fährt von rechts nach links */
+  | { art: 'maschine'; kaesten: [string, string]; werte: [number, number, number]; gesucht: 0 | 1 | 2 | 'mal' | 'plus'; namen: [string, string]; rueck?: boolean; rest?: number }
+  /** schieben: Das Kind tippt +1 bis zu dieser Anzahl. danach: Nach der Antwort wachsen die Balken bis hierhin */
+  | { art: 'balken'; a: ErkAngebot; b: ErkAngebot; n: number; gesucht?: 'a' | 'b'; schieben?: number; danach?: number; viele: string; eins: string }
+
+type AlltagWare = Extract<AlltagSpiel, { art: 'aSchild' }>['bild']
+export interface ErkAngebot { name: string; preis: number; grund: number }
 
 export interface ErkKarte {
   titel: string
@@ -23,7 +34,9 @@ export interface ErkKarte {
   tippenRand?: number
   label: string
   /** Zahl oder Term (Term: Leerzeichen und Minuszeichen werden nicht unterschieden) */
-  art: 'zahl' | 'term' | 'wahl'
+  art: 'zahl' | 'term' | 'wahl' | 'spiel'
+  /** Die ganze Aufgabe zum Handeln (art «spiel») */
+  spiel?: AlltagSpiel
   /** Die Antworten zum Antippen (art «wahl») */
   wahl?: string[]
   richtig: string

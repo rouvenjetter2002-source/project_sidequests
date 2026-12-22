@@ -8734,7 +8734,7 @@ export function situationRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
       id: `situation-rechnen-rueck-${s.id}-${a}-${b}-${n}`, vorlage: 'situation-rechnen', schw, themaId, stufe,
       frage: `${s.intro(a, b)} ${s.rueck(g)}`, etikett: s.rueckEtikett, wert: n,
       fehler: fehler.filter((f) => f.wert > 0 && f.wert !== n),
-      weg: `${ab ? `${b} − ${g}` : `${g} − ${b}`} = ${rest}. ${rest} : ${a} = ${n}.`,
+      weg: `${ab ? `${b} − ${g}` : `${g} − ${b}`} = ${rest}. ${rest} ÷ ${a} = ${n}.`,
       hinweise: ab
         ? ['Wie viel ist schon weggegangen?', 'Ziehe das, was übrig ist, vom Start ab. Verteile den Rest auf gleiche Teile.', `Rechne zuerst ${b} − ${g}.`]
         : ['Was gehört nicht zu den einzelnen Teilen?', 'Ziehe zuerst das Einmalige ab. Verteile den Rest auf gleiche Teile.', `Rechne zuerst ${g} − ${b}.`],

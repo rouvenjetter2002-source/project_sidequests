@@ -3,7 +3,7 @@
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import type { Aufgabe } from '../../api'
+import { istAlltag, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFigur from './HoelzchenFigur.vue'
@@ -13,6 +13,8 @@ import HoelzchenFolge from './HoelzchenFolge.vue'
 import PlaettchenFolge from './PlaettchenFolge.vue'
 import ZahlenReihe from './ZahlenReihe.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
+import AlltagSpiel from './AlltagSpiel.vue'
+import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 
 const props = defineProps<{ aufgabe: Aufgabe }>()
 const HOCHZAHL = 'Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².'
@@ -24,10 +26,10 @@ const nr = ref(0)
 const karte = computed(() => karten.value[nr.value])
 const letzte = computed(() => nr.value === karten.value.length - 1)
 
-type Stand = { eingabe: string; fehler: number; ausgang: 'offen' | 'richtig' | 'loesung'; getippt: number[]; meldung: string }
+type Stand = { eingabe: string; fehler: number; ausgang: 'offen' | 'richtig' | 'loesung'; getippt: number[]; meldung: string; ein: string[]; marken: SpielMarke[] }
 const stand = reactive<Stand[]>([])
-function neuerStand(): Stand { return { eingabe: '', fehler: 0, ausgang: 'offen', getippt: [], meldung: '' } }
-karten.value.forEach(() => stand.push(neuerStand()))
+function neuerStand(): Stand { return { eingabe: '', fehler: 0, ausgang: 'offen', getippt: [], meldung: '', ein: [], marken: [] } }
+karten.value.forEach((k) => stand.push({ ...neuerStand(), ein: k.spiel ? spielStart(k.spiel) : [] }))
 const jetzt = computed(() => stand[nr.value])
 
 /* ---------- Antippen der neuen Hölzchen (nur Karte «Was kommt dazu?») ---------- */
@@ -76,6 +78,23 @@ function pruefen() {
   if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = k.richtig; return }
   wackeln.value = false
   nextTick(() => { wackeln.value = true; eingabeFeld.value?.focus() })
+}
+/* Die ganze Aufgabe zum Handeln: gleiche Prüfung wie auf der Aufgabenseite */
+const spielFertig = computed(() => !!karte.value?.spiel && spielBereit(karte.value.spiel, jetzt.value.ein))
+function spielAendern(ein: string[]) { jetzt.value.ein = ein; jetzt.value.marken = [] }
+function spielPruefen() {
+  const spiel = karte.value?.spiel
+  const s = jetzt.value
+  if (!spiel || s.ausgang !== 'offen' || !spielFertig.value) return
+  const p = pruefeSpiel(spiel, s.ein)
+  s.marken = p.marken
+  if (p.richtig) { s.ausgang = 'richtig'; return }
+  s.fehler += 1
+  s.meldung = p.rueck
+  if (s.fehler < 2) return
+  s.ausgang = 'loesung'
+  s.ein = spielLoesung(spiel)
+  s.marken = s.ein.map(() => 'loesung')
 }
 function weiter() {
   if (letzte.value) { emit('fertig'); return }
@@ -159,7 +178,8 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
     <div class="ae__karte" :key="nr">
       <p class="st-auftrag--karte ae__auftrag">{{ karte.auftrag }}</p>
 
-      <div v-if="bild" class="ae__bild st-bild">
+      <AlltagErklaerungBild v-if="bild && (bild.art === 'zettel' || bild.art === 'turm' || bild.art === 'maschine' || bild.art === 'balken')" :bild="bild" :fertig="jetzt.ausgang !== 'offen'" />
+      <div v-else-if="bild" class="ae__bild st-bild">
         <ul v-if="figuren" class="ae__figuren" :class="{ 'ae__figuren--stapel': gestapelt }" :aria-label="`Figur ${figuren.figuren.join(' und Figur ')}`">
           <li v-for="(f, i) in figuren.figuren" :key="f" class="ae__figur" :style="{ animationDelay: `${i * 0.25}s` }">
             <HoelzchenFigur
@@ -208,7 +228,11 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <template v-if="jetzt.meldung"> · {{ jetzt.meldung }}</template>
       </p>
 
-      <div v-if="karte.art === 'wahl'" class="ae__wahl">
+      <template v-if="karte.spiel">
+        <AlltagSpiel v-if="istAlltag(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <div v-if="jetzt.ausgang === 'offen'" class="ae__frage"><button type="button" class="st-knopf" :disabled="!spielFertig" @click="spielPruefen">Prüfen</button></div>
+      </template>
+      <div v-else-if="karte.art === 'wahl'" class="ae__wahl">
         <button
           v-for="w in karte.wahl" :key="w" type="button" class="st-knopf ae__antwort"
           :class="{ 'ae__antwort--richtig': jetzt.ausgang !== 'offen' && w === karte.richtig, 'ae__antwort--falsch': jetzt.eingabe === w && w !== karte.richtig }"
@@ -229,7 +253,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       <p v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
 
       <div class="ae__rueck" aria-live="polite">
-        <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ karte.tipp }}</p>
+        <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ karte.spiel ? jetzt.meldung : karte.tipp }}</p>
         <p v-else-if="jetzt.ausgang === 'richtig'" class="st-meldung st-meldung--lob">
           <span v-if="termTeile.length" class="ae__term"><span v-for="(t, i) in termTeile" :key="i" class="ae__termteil" :style="{ animationDelay: `${i * 0.5}s` }">{{ t }}</span> </span>{{ karte.lob }}
         </p>
