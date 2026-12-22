@@ -9,6 +9,7 @@ import { rangBilder, symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
 import RangInfo from '../components/schueler/RangInfo.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
+import { wettbewerb } from '../composables/sperre'
 import SternReihe from '../components/schueler/SternReihe.vue'
 
 const route = useRoute()
@@ -16,6 +17,7 @@ const router = useRouter()
 const fach = ref<SchuelerFach | null>(null)
 const zuletzt = ref<ZuletztEintrag[]>([])
 const rangInfo = ref(false)
+const auswahl = computed(() => (wettbewerb.value.duelle ? 'Üben, Duell oder Fortschritt' : 'Üben oder Fortschritt'))
 const geladen = ref(false)
 /** Das Thema, bei dem gerade das Auswahl-Fenster offen ist, und die Kachel, an der es hängt */
 const offen = ref<{ themaId: string; anker: HTMLElement } | null>(null)
@@ -127,7 +129,7 @@ function mathName(name: string): string {
       <div v-if="gruppen.haupt" class="vorne" :style="{ '--n': neben.length }">
         <!-- Die ganze Karte öffnet die Auswahl, der Knopf führt direkt zur Aufgabe -->
         <div class="stein haupt">
-          <button type="button" class="stein__klick" :aria-label="`${gruppen.haupt.name}: Üben, Duell oder Fortschritt`" @click="oeffne(gruppen.haupt.themaId, $event)" />
+          <button type="button" class="stein__klick" :aria-label="`${gruppen.haupt.name}: ${auswahl}`" @click="oeffne(gruppen.haupt.themaId, $event)" />
           <span class="stein__feld">
             <span class="stein__oben">{{ gruppen.hinweis }}</span>
             <span class="stein__name">{{ gruppen.haupt.name }}</span>
@@ -153,7 +155,7 @@ function mathName(name: string): string {
         <h2>Geschafft</h2>
         <div class="raster">
           <div v-for="(t, i) in geschafft" :key="t.themaId" class="stein thema thema--flach" :style="{ '--i': i + 4 }">
-            <button type="button" class="stein__klick" :aria-label="`${t.name}: Üben, Duell oder Fortschritt`" @click="oeffne(t.themaId, $event)" />
+            <button type="button" class="stein__klick" :aria-label="`${t.name}: ${auswahl}`" @click="oeffne(t.themaId, $event)" />
             <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
             <!-- Alle Sterne sind da: Hier steht, wann es den nächsten Bonusstern gibt -->
             <span v-if="bonusTage(t) === 0" class="stein__fuss bonus">
@@ -179,7 +181,7 @@ function mathName(name: string): string {
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></span>
       <span class="ap-text"><b>{{ offenBonus ? 'Bonusstern holen' : 'Üben' }}</b><small>{{ offenBonus ? 'Eine Runde mit Aufgaben aus allen Levels' : 'Aufgaben lösen, Coins und Sterne sammeln' }}</small></span>
     </button>
-    <button type="button" class="ap-zeile" @click="gehe(`/schueler/duell/${fach.fachId}/${offenThema.themaId}`)">
+    <button v-if="wettbewerb.duelle" type="button" class="ap-zeile" @click="gehe(`/schueler/duell/${fach.fachId}/${offenThema.themaId}`)">
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5L18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2" /></svg></span>
       <span class="ap-text"><b>Duell</b><small>Gegen einen Mitschüler</small></span>
     </button>

@@ -206,7 +206,7 @@ export { eigeneAufgabeZuAufgabe } from './eigeneAufgabe'
 export { handyModusKind, imShopAusgeblendet } from './dummy'
 export { hubHandyLaden, hubHandySpeichern, HANDY_MODI } from './hubHandy'
 export type { HandyModus } from './hubHandy'
-export { echtesKindVerbinden, ansichtVerbinden, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
+export { echtesKindVerbinden, ansichtVerbinden, ansichtWettbewerb, geteilteTafelnFuerKind, echtesKindTrennen, kindFachFarbeSetzen, echteCoinsFrischLaden, kindStatus, kindWeg, rundeZusatzMelden, echteCoinsUebernehmen, ECHTES_KIND_ID, kameradenName, protokollMelden } from './echtesKind'
 export * from './hubLiveDuell'
 export {
   klasseZumCode,

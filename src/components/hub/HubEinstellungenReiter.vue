@@ -6,6 +6,7 @@ import HubAusnahmen from './HubAusnahmen.vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
 import HubPassend from './HubPassend.vue'
 import HubZeiten from './HubZeiten.vue'
+import HubWettbewerb from './HubWettbewerb.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
 import { ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
@@ -222,6 +223,11 @@ async function waehlen(neu: string) {
           <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" @geaendert="zeiten = $event" />
         </div>
         <p class="leise fuss">Nachrichten und das Live-Quiz sind immer offen.</p>
+      </section>
+
+      <section>
+        <h2>Wettbewerb</h2>
+        <div class="flaeche"><HubWettbewerb :klasse="klasse" /></div>
       </section>
 
       <section>

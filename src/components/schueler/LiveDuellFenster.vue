@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { kameradenName, liveDuellAbbrechen, liveDuellAntworten, liveDuellFehlerText } from '../../api'
 import { EINLADUNG_SEKUNDEN, liveDuell, liveDuellUebernehmen, liveFrist, liveHinweis, liveMeinId } from '../../composables/liveDuell'
+import { wettbewerb } from '../../composables/sperre'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 
 /* Fenster über der ganzen Seite: Einladung bekommen, auf Antwort warten, Duell angenommen. */
@@ -21,7 +22,7 @@ const andererName = computed(() => {
 })
 const sekunden = computed(() => Math.max(0, Math.ceil((liveFrist.value - jetzt.value) / 1000)))
 const anteil = computed(() => Math.min(100, Math.max(0, (sekunden.value / EINLADUNG_SEKUNDEN) * 100)))
-const sichtbar = computed(() => (!!liveDuell.value && liveDuell.value.status === 'offen') || (!liveDuell.value && !!liveHinweis.value))
+const sichtbar = computed(() => (!!liveDuell.value && liveDuell.value.status === 'offen' && wettbewerb.value.duelle) || (!liveDuell.value && !!liveHinweis.value))
 
 /* Das Duell läuft: beide Kinder gehen zur Aufgaben-Seite */
 watch(

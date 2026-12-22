@@ -60,6 +60,7 @@ export function liveDuellFehlerText(meldung: string | undefined): string {
   if (m.includes('zu_wenig_coins')) return 'Einer von euch hat zu wenig Coins für diesen Einsatz.'
   if (m.includes('schon_im_duell')) return 'Du oder dein Mitschüler seid schon in einem Duell.'
   if (m.includes('zu_viele_duelle')) return 'Du hast heute schon viele Duelle gemacht. Versuche es morgen wieder.'
+  if (m.includes('duelle_aus')) return 'Duelle sind gerade ausgeschaltet.'
   if (m.includes('kein_gegner')) return 'Diesen Mitschüler kannst du nicht herausfordern.'
   return 'Das hat nicht geklappt. Versuche es noch einmal.'
 }

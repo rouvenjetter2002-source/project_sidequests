@@ -9,7 +9,7 @@ import { kindKey } from '../composables/angemeldetesKind'
 import { liveStand } from '../composables/liveStand'
 import { ansichtAufraeumen, ansichtBeenden, ansichtVergessen, schuelerAnsicht } from '../composables/schuelerAnsicht'
 import { lehrpersonModus, startKey, testSchuelerId } from '../composables/testSchueler'
-import { jetzt as sperreJetzt, darfFertigMachen, ortGesperrt, sperreFrischen } from '../composables/sperre'
+import { jetzt as sperreJetzt, darfFertigMachen, ortAus, ortGesperrt, sperreFrischen, wettbewerb } from '../composables/sperre'
 import AppModal from '../components/ui/AppModal.vue'
 import StartFigurWahl from '../components/schueler/StartFigurWahl.vue'
 import PasswortAendern from '../components/schueler/PasswortAendern.vue'
@@ -32,7 +32,7 @@ watch(
   (neu, alt) => {
     const nach = router.resolve(neu)
     const von = router.resolve(alt)
-    const reihenfolge = menu.map((m) => m.id)
+    const reihenfolge = MENU.map((m) => m.id)
     const a = reihenfolge.indexOf(String(von.meta.menu ?? ''))
     const b = reihenfolge.indexOf(String(nach.meta.menu ?? ''))
     richtung.value = a !== b && a >= 0 && b >= 0 ? (b > a ? 'vor' : 'zurueck') : tiefe(nach.path) >= tiefe(von.path) ? 'vor' : 'zurueck'
@@ -42,12 +42,13 @@ watch(
 /** Knöpfe statt Links: so blendet der Browser unten keine Adresse ein. */
 const gehe = (ziel: string) => router.push(ziel)
 
-const menu: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
+const MENU: { id: string; label: string; symbol: MenueSymbolName; to: string }[] = [
   { id: 'start', label: 'Start', symbol: 'start', to: '/schueler/sidequests' },
   { id: 'kurse', label: 'Kurse', symbol: 'kurse', to: '/schueler/kurse' },
   { id: 'rangliste', label: 'Rangliste', symbol: 'rangliste', to: '/schueler/rangliste' },
   { id: 'shop', label: 'Shop', symbol: 'shop', to: '/schueler/shop' },
 ]
+const menu = computed(() => MENU.filter((p) => p.id !== 'rangliste' || wettbewerb.value.rangliste))
 
 /** Das Schüler-Thema gilt für die ganze Seite, auch für den Hintergrund hinter dem Inhalt. */
 /** Die Seite ist für 1440 × 900 gebaut und wird auf jeden Bildschirm so angepasst, dass die Fläche ganz ausgefüllt wird, dass nie gescrollt werden muss. */
@@ -158,6 +159,7 @@ async function sperrePruefen() {
   await sperreFrischen(true)
   sperreJetzt.value = Date.now()
   if (ortGesperrt(route) && !darfFertigMachen(route)) void router.replace('/schueler')
+  else if (ortAus(route)) void router.replace('/schueler/sidequests')
 }
 
 /* «Aktivität»: alle 30 Sekunden ein Lebenszeichen, auch im Hintergrund (dann gilt man als «inaktiv») */
@@ -242,6 +244,8 @@ watch(
         geladen.value = true
         return
       }
+      await sperreFrischen(true)
+      if (ortAus(route)) void router.replace('/schueler/sidequests')
       await api.getKlassenkameraden(ECHTES_KIND_ID).catch(() => [])
     }
     if (echt) {
