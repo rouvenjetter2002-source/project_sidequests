@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, latteTerm, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
+import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, latteTerm, kurzTerm, pruefeKurz, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
 import { klassenKind } from './lernenL1'
 import { termGleich, termWert } from './termPruefen'
 
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
-describe('Lektion 4, Schritt 1 und 2', () => {
+describe('Lektion 4, Schritt 1 bis 3', () => {
   for (const niveau of NIVEAUS) {
     it(`${niveau}: Lösungen stimmen, alles hat Platz auf der Werkbank, Hinweise verraten nichts`, () => {
       for (let i = 0; i < 400; i++) {
@@ -111,11 +111,46 @@ describe('Lektion 4, Schritt 1 und 2', () => {
         }
       }
     })
+    it(`${niveau}: Terme zusammenfassen: Jede Lösung stimmt und ist so kurz wie möglich`, () => {
+      const passt = (langerTerm: string, k: { lang: number; kurz: number }) => { expect(k.lang).toBeGreaterThan(0); expect(k.kurz).toBeGreaterThanOrEqual(0); expect(termGleich(langerTerm, kurzTerm(k)), langerTerm).toBe(true); expect(pruefeKurz(kurzTerm(k), k).ok).toBe(true) }
+      for (let i = 0; i < 400; i++) {
+        const [s1, s2, s3, s4] = lektion4Niveau(niveau, `kind${i}`)[2].stationen
+        for (const a of s1.sortieren!.aufgaben) { passt(a.teile.join('+'), a); if (a.teile.length > 2) expect(pruefeKurz(a.teile.join('+'), a).fast).toBe(true) }
+        for (const a of s2.saege!.aufgaben) {
+          passt(a.art === 'weg' ? kurzTerm(a.ab) : a.rechnung, a.antwort)
+          expect(a.ab.lang).toBeLessThan(a.ganz.lang); expect(a.ab.kurz).toBeLessThan(a.ganz.kurz); expect(a.ab.lang).toBeGreaterThan(0)
+        }
+        for (const a of s3.rechenweg!.aufgaben) {
+          passt(a.zeilen[0], a)
+          a.zeilen.forEach((z, k) => expect(termGleich(z, a.zeilen[0]), a.zeilen.join(' = ')).toBe(k < a.falsch))
+          /* Nach dem Fehler rechnet das Kind richtig weiter: Es gibt nur eine falsche Zeile */
+          a.zeilen.slice(a.falsch + 1).forEach((z) => expect(termGleich(z, a.zeilen[a.falsch])).toBe(true))
+        }
+        for (const a of s4.mauer!.aufgaben) {
+          const t = a.steine.map(kurzTerm)
+          for (const [o, l, r] of [[0, 1, 2], [1, 3, 4], [2, 4, 5]]) expect(termGleich(`${t[l]}+${t[r]}`, t[o])).toBe(true)
+          if (a.art === 'ziehen') { expect(a.offen.every((k) => a.vorrat.includes(t[k]))).toBe(true); expect(new Set(a.offen.map((k) => t[k])).size).toBe(3); expect(a.vorrat.length).toBeGreaterThan(3) }
+          /* Aus den bekannten Steinen lassen sich alle anderen ausrechnen */
+          const kennt = new Set([0, 1, 2, 3, 4, 5].filter((k) => !a.offen.includes(k)))
+          for (let m = 0; m < 6; m++) for (const d of [[0, 1, 2], [1, 3, 4], [2, 4, 5]]) if (d.filter((k) => kennt.has(k)).length === 2) d.forEach((k) => kennt.add(k))
+          expect(kennt.size).toBe(6)
+        }
+      }
+    })
     it(`${niveau}: 36 Kinder einer Klasse haben verschiedene Aufgaben`, () => {
-      for (const s of [0, 1]) for (const k of [0, 1, 2, 3]) {
+      for (const s of [0, 1, 2]) for (const k of [0, 1, 2, 3]) {
         const alle = new Set(Array.from({ length: 36 }, (_, p) => JSON.stringify(lektion4Niveau(niveau, klassenKind('klasse'), seedsFuerPlatzL4(niveau, 'klasse', p))[s].stationen[k])))
         expect(alle.size, `Schritt ${s + 1}, Station ${k + 1}`).toBe(36)
       }
     })
   }
+  it('Rückmeldung zum kurzen Term: typische Fehler', () => {
+    const k = { lang: 6, kurz: 8 }
+    expect(pruefeKurz('8+6n', k).ok).toBe(true)
+    expect(pruefeKurz('4n+2n+8', k).fast).toBe(true)
+    expect(pruefeKurz('14n', k).tipp).toContain('nicht zu den n')
+    expect(pruefeKurz('5n+8', k).tipp).toContain('Zahl ohne n stimmt')
+    expect(pruefeKurz('6n+7', k).tipp).toContain('Anzahl der n stimmt')
+    expect(pruefeKurz('n+', k).tipp).toContain('vollständiger')
+  })
 })

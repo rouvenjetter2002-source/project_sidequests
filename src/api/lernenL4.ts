@@ -1,9 +1,10 @@
 /* Lektion 4 «Terme umformen» (1. Sek). In der Werkstatt haben lange Bretter eine unbekannte Länge n, kurze Stücke eine Zahl.
    n steht immer für eine Zahl (die Länge), nie für das Brett selbst. Alle Zahlen hängen vom Kind ab.
-   Bis jetzt stehen Schritt 1 (Längen als Term) und Schritt 2 (Gleich oder nicht?). */
+   Bis jetzt stehen Schritt 1 (Längen als Term), Schritt 2 (Gleich oder nicht?) und Schritt 3 (Terme zusammenfassen). */
 import { hash, zufall } from './plaettchen'
 import { klassenKind, PLATZ_MAX, type Schritt, type Seeds, type Station } from './lernenL1'
 import type { StandSchritt } from './lernenL1'
+import { termGleich, termWert } from './termPruefen'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 type Zufall = ReturnType<typeof zufall>
@@ -327,7 +328,141 @@ function eigenTerm(r: Zufall, niveau: Niveau): EigenTerm {
   }
 }
 
-interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'latte' | 'laenge' | 'tuch' | 'rahmen' | 'zweiLatten' | 'gegen' | 'paare' | 'eigenTerm'> }
+/* ═══════ Schritt 3: Terme zusammenfassen ═══════ */
+/** Ein zusammengefasster Term: so viele n und dazu eine Zahl */
+export interface Kurz { lang: number; kurz: number }
+export const kurzTerm = (k: Kurz) => latteTerm(k.lang, k.kurz)
+/** Prüft einen zusammengefassten Term. ok: stimmt · fast: stimmt, geht aber noch kürzer (kein Fehler) · tipp: was falsch ist */
+export function pruefeKurz(text: string, k: Kurz): { ok: boolean; fast: boolean; tipp: string } {
+  if (termGleich(text, kurzTerm(k))) {
+    const teile = text.replace(/\s/g, '').replace(/^[+\-−–]/, '').split(/[+\-−–]/).length
+    const ok = teile <= (k.lang ? 1 : 0) + (k.kurz ? 1 : 0) && !/[*⋅·×(]/.test(text)
+    return { ok, fast: !ok, tipp: ok ? '' : 'Das stimmt, aber es geht noch kürzer. Fasse alles zusammen, was zusammenpasst.' }
+  }
+  const [w0, w1] = [termWert(text, 0), termWert(text, 1)]
+  const tipp = w0 === null || w1 === null ? 'Das ist noch kein vollständiger Term. Schreibe zum Beispiel so: 2n+1.'
+    : w0 === 0 && k.kurz > 0 && w1 > k.lang ? 'Zähle die Zahlen ohne n nicht zu den n dazu. Sie bleiben für sich.'
+      : w0 === k.kurz ? 'Die Zahl ohne n stimmt. Rechne die n nochmals zusammen.'
+        : w1 - w0 === k.lang ? 'Die Anzahl der n stimmt. Rechne die Zahlen ohne n nochmals aus.'
+          : 'Rechne zuerst nur mit den n, dann nur mit den Zahlen ohne n.'
+  return { ok: false, fast: false, tipp }
+}
+
+/** Station «Kiste sortieren»: Teile in zwei Fächer ziehen, dann den kurzen Term schreiben */
+export interface SortierAufgabe extends StandSchritt, Kurz { teile: string[]; /** Kiste bleibt zu: ohne Fächer lösen */ zu: boolean }
+export interface Sortieren { rede: string; bildText: string; aufgaben: SortierAufgabe[]; lob: string }
+function sortieren(r: Zufall, niveau: Niveau): Sortieren {
+  const mach = (ns: number[], zs: number[], zu: boolean): SortierAufgabe => {
+    const lang = ns.reduce((a, b) => a + b, 0), kurz = zs.reduce((a, b) => a + b, 0)
+    /* n und Zahlen abwechselnd, damit es etwas zu sortieren gibt */
+    const [a, b] = r.mischen([ns.map(vielN), zs.map(String)]).sort((x, y) => y.length - x.length)
+    const teile = a.flatMap((x, i) => (b[i] ? [x, b[i]] : [x]))
+    return { teile, zu, lang, kurz, text: zu ? 'Fasse den Term zusammen. Diesmal bleibt die Kiste zu.' : 'Sortiere die Kiste. Schreibe dann den ganzen Term so kurz wie möglich.', tipp: '',
+      hinweise: ['Welche Teile gehören zusammen? Achte auf das n.', 'Zähle alle n zusammen, danach alle Zahlen ohne n. Ein n allein zählt als 1n.'],
+      danach: `${ns.map(vielN).join('+')} = ${vielN(lang)} und ${zs.join('+')} = ${kurz}. Zusammen: ${latteTerm(lang, kurz)}.` }
+  }
+  const z = () => r.int(2, 9), k = () => r.int(2, 5)
+  const aufgaben = niveau === 'leicht' ? [mach(r.mischen([1, k()]), [z()], false), mach(r.mischen([1, k()]), [z(), z()], false), mach([k(), r.int(2, 4)], [z(), z()], true)]
+    : niveau === 'mittel' ? [mach(r.mischen([1, k()]), [z(), z()], false), mach(r.mischen([1, k(), k()]), [z(), z()], false), mach(r.mischen([1, r.int(3, 7)]), [z(), z()], true)]
+      : [mach(r.mischen([1, k(), k()]), [z(), z()], false), mach(r.mischen([1, k(), k()]), [z(), z(), z()], false), mach(r.mischen([1, r.int(3, 7), k()]), [z(), r.int(11, 19), z()], true)]
+  return { aufgaben, bildText: 'Eine Kiste mit Teilen und zwei Fächer',
+    rede: 'In der Kiste liegen die Teile eines Terms durcheinander. In das eine Fach kommen Teile mit n, in das andere Zahlen ohne n. Nur was im gleichen Fach liegt, darfst du zusammenzählen.',
+    lob: 'Merke dir: n gehören zu n, Zahlen gehören zu Zahlen. 3n+2 bleibt 3n+2, kürzer geht es nicht.' }
+}
+
+/** Station «Absägen»: von beiden Enden einer Latte etwas absägen, dann den Rest als Term */
+export interface SaegeAufgabe extends StandSchritt {
+  /** rest: absägen und Rest aufschreiben · weg: auf ein Mass sägen und das Abgesägte aufschreiben · kopf: ohne Latte */
+  art: 'rest' | 'weg' | 'kopf'
+  ganz: Kurz
+  ab: Kurz
+  /** Das, was eingetippt wird */
+  antwort: Kurz
+  rechnung: string
+}
+export interface Saege { rede: string; bildText: string; aufgaben: SaegeAufgabe[]; lob: string }
+function saege(r: Zufall, niveau: Niveau): Saege {
+  const minus = (a: Kurz) => `${a.lang ? `−${vielN(a.lang)}` : ''}${a.kurz ? `−${a.kurz}` : ''}`
+  const mach = (art: SaegeAufgabe['art'], ganz: Kurz, ab: Kurz, gemischt = false): SaegeAufgabe => {
+    const rest = { lang: ganz.lang - ab.lang, kurz: ganz.kurz - ab.kurz }, antwort = art === 'weg' ? ab : rest
+    const was = [ab.lang ? `${lange(ab.lang)}` : '', ab.kurz ? `${ab.kurz}\u00a0cm` : ''].filter(Boolean).join(' und ')
+    const rechnung = art === 'weg' ? '' : gemischt ? `${ganz.kurz}+${vielN(ganz.lang)}−${ab.kurz}−${vielN(ab.lang)}` : kurzTerm(ganz) + minus(ab)
+    const schritte = [ab.lang ? `${vielN(ganz.lang)}−${vielN(ab.lang)} = ${rest.lang ? vielN(rest.lang) : '0'}` : '', ab.kurz ? `${ganz.kurz}−${ab.kurz} = ${rest.kurz}` : ''].filter(Boolean).join(' und ')
+    return { art, ganz, ab, antwort, rechnung, tipp: '',
+      text: art === 'rest' ? `Die Latte ist ${kurzTerm(ganz)} lang. Säge ${was} ab. Wie lang ist der Rest?`
+        : art === 'weg' ? `Die Latte ist ${kurzTerm(ganz)} lang. Säge so, dass ${kurzTerm(rest)} übrig bleibt. Wie viel sägst du weg?` : 'Fasse den Term zusammen. Diesmal ohne Säge.',
+      hinweise: art === 'weg' ? ['Wie viele lange Bretter sollen bleiben? Wie viele Zentimeter?', 'Ziehe beide Sägen, bis genau das Gewünschte übrig ist. Zähle dann, was weg ist.']
+        : ['Was wird von den n weggenommen, was von den Zahlen?', 'Das Minus gehört immer zum Teil direkt dahinter. Rechne zuerst mit den n, dann mit den Zahlen.'],
+      danach: art === 'weg' ? `Weg sind ${kurzTerm(ab)}, denn ${schritte}.` : `${schritte}${rest.lang && rest.kurz ? `, also bleibt ${kurzTerm(rest)}` : ''}.` }
+  }
+  const L = r.mischen([4, 5, 6]), Z = r.mischen([5, 6, 7, 8, 9])
+  const zahl = (g: number) => r.int(2, g - 2), n = (g: number) => r.int(2, g - 2 > 1 ? g - 2 : 2)
+  const eins = mach('rest', { lang: L[0], kurz: Z[0] }, niveau === 'leicht' ? { lang: n(L[0]), kurz: 0 } : { lang: n(L[0]), kurz: zahl(Z[0]) })
+  const zwei = mach('rest', { lang: L[1], kurz: Z[1] }, { lang: L[1] - 1, kurz: zahl(Z[1]) })
+  const kopfN = r.int(6, 9), kopfZ = r.int(8, 15)
+  const aufgaben = niveau === 'leicht' ? [eins, zwei, mach('rest', { lang: L[2], kurz: Z[2] }, { lang: n(L[2]), kurz: zahl(Z[2]) })]
+    : [eins, niveau === 'schwer' ? mach('rest', { lang: L[1], kurz: Z[1] }, { lang: L[1] - 1, kurz: zahl(Z[1]) }, true) : zwei,
+      mach('weg', { lang: L[2], kurz: Z[2] }, { lang: n(L[2]), kurz: zahl(Z[2]) }),
+      mach('kopf', { lang: kopfN, kurz: kopfZ }, { lang: r.int(2, kopfN - 2), kurz: niveau === 'schwer' ? r.int(3, kopfZ - 2) : r.int(2, kopfZ - 2) }, niveau === 'schwer')]
+  return { aufgaben, bildText: 'Eine Latte mit einer Säge an jedem Ende',
+    rede: 'Links liegen lange Bretter, jedes ist n\u00a0cm lang. Rechts liegen Stücke von 1\u00a0cm. Ziehe die Sägen zur Mitte: So sägst du von beiden Enden etwas ab. Was weg ist, schreibst du mit einem Minus.',
+    lob: 'Merke dir: Das Minus gehört zum Teil direkt dahinter. n nimmst du von den n weg, Zahlen von den Zahlen.' }
+}
+
+/** Station «Fehler im Rechenweg»: die falsche Zeile finden und das richtige Ergebnis schreiben */
+export interface WegAufgabe extends StandSchritt, Kurz { art: 'finden' | 'satz'; name: string; zeilen: string[]; /** Nummer der ersten falschen Zeile */ falsch: number; muster?: string }
+export interface Rechenweg { rede: string; bildText: string; aufgaben: WegAufgabe[]; lob: string }
+function rechenweg(r: Zufall, niveau: Niveau): Rechenweg {
+  const namen = r.mischen(NAMEN), z = () => r.int(2, 7)
+  const wer = (i: number) => ({ art: 'finden' as const, name: namen[i], tipp: '', text: `${namen[i]} hat einen Fehler gemacht. Tippe die erste falsche Zeile an und schreibe das richtige Ergebnis.`,
+    hinweise: ['Vergleiche jede Zeile mit der Zeile darüber. Was hat sich geändert?', 'Setze n = 1 in jede Zeile ein. Wo kommt zum ersten Mal etwas anderes heraus?'] })
+  type Art = (i: number) => WegAufgabe
+  /* n und Zahl in einen Topf geworfen: 6n+8 = 14n */
+  const topf: Art = (i) => { const [a, c, b, d] = [r.int(2, 5), z(), r.int(2, 4), z()]; return { ...wer(i), lang: a + b, kurz: c + d, falsch: 3, zeilen: [`${a}n+${c}+${b}n+${d}`, `${a}n+${b}n+${c}+${d}`, `${a + b}n+${c + d}`, `${a + b + c + d}n`], danach: `${a + b}n und ${c + d} lassen sich nicht zusammenfassen. Das Ergebnis ist ${a + b}n+${c + d}.` } }
+  /* ein n allein vergessen */
+  const allein: Art = (i) => { const [a, c, d] = [r.int(2, 7), z(), z()]; return { ...wer(i), lang: a + 1, kurz: c + d, falsch: 2, zeilen: [`${a}n+${c}+n+${d}`, `${a}n+n+${c}+${d}`, `${a}n+${c + d}`], danach: `Ein n allein zählt als 1n: ${a}n+n = ${a + 1}n. Das Ergebnis ist ${a + 1}n+${c + d}.` } }
+  /* Zahl gleich am Anfang zu den n gezählt */
+  const frueh: Art = (i) => { const [a, c, b] = [r.int(2, 5), z(), r.int(2, 5)]; return { ...wer(i), lang: a + b, kurz: c, falsch: 1, zeilen: [`${a}n+${c}+${b}n`, `${a + c}n+${b}n`, `${a + b + c}n`], danach: `${a}n und ${c} lassen sich nicht zusammenfassen. Das Ergebnis ist ${a + b}n+${c}.` } }
+  /* Minus beim Umstellen verloren */
+  const verloren: Art = (i) => { const b = r.int(2, 4), a = b + r.int(2, 4), c = z(); return { ...wer(i), lang: a - b, kurz: c, falsch: 1, zeilen: [`${a}n+${c}−${b}n`, `${a}n+${b}n+${c}`, `${a + b}n+${c}`], danach: `Das Minus gehört zu ${b}n: ${a}n−${b}n = ${a - b}n. Das Ergebnis ist ${a - b}n+${c}.` } }
+  const verloren2: Art = (i) => { const b = r.int(2, 4), a = b + r.int(2, 4), d = z(), c = d + r.int(2, 6); return { ...wer(i), lang: a - b, kurz: c - d, falsch: 1, zeilen: [`${a}n+${c}−${b}n−${d}`, `${a}n−${b}n+${c}+${d}`, `${a - b}n+${c + d}`], danach: `Das Minus gehört auch zu ${d}: ${c}−${d} = ${c - d}. Das Ergebnis ist ${a - b}n+${c - d}.` } }
+  const arten = r.mischen(niveau === 'leicht' ? [topf, allein, frueh] : niveau === 'mittel' ? [topf, allein, verloren] : [topf, verloren, verloren2])
+  const aufgaben = arten.map((f, i) => f(i))
+  if (niveau === 'schwer') {
+    const [a, c] = [r.int(3, 7), r.int(2, 8)]
+    aufgaben.push({ art: 'satz', name: namen[3], lang: a, kurz: c, falsch: 1, zeilen: [`${a}n+${c}`, `${a + c}n`], tipp: '', hinweise: [], text: `${namen[3]} schreibt ${a}n+${c} = ${a + c}n. Erkläre kurz, warum das nicht stimmt.`,
+      danach: `Für n = 2 ergibt ${a}n+${c} die Zahl ${2 * a + c}, ${a + c}n aber ${2 * (a + c)}.`, muster: `${a}n bedeutet ${a} ⋅ n, die ${c} wird aber nicht mit n multipliziert. Für n = 2 ergibt das eine ${2 * a + c}, das andere ${2 * (a + c)}.` })
+  }
+  return { aufgaben, bildText: 'Ein Rechenweg, Zeile für Zeile',
+    rede: 'Hier siehst du, wie jemand einen Term zusammengefasst hat. Jede Zeile soll gleich viel ergeben wie die Zeile darüber. In einer Zeile ist aber ein Fehler passiert.',
+    lob: 'Merke dir: Prüfe jede Zeile mit der Zeile darüber. So findest du auch deine eigenen Fehler.' }
+}
+
+/** Station «Die Termmauer»: Jeder Stein ist die Summe der beiden Steine darunter. Steine: 0 oben · 1, 2 Mitte · 3, 4, 5 unten */
+export interface MauerAufgabe extends StandSchritt { art: 'ziehen' | 'tippen'; steine: Kurz[]; offen: number[]; /** Nur beim Ziehen: lose Steine, auch falsche */ vorrat: string[] }
+export interface Mauer { rede: string; bildText: string; aufgaben: MauerAufgabe[]; lob: string }
+function mauer(r: Zufall, niveau: Niveau): Mauer {
+  const plus = (a: Kurz, b: Kurz): Kurz => ({ lang: a.lang + b.lang, kurz: a.kurz + b.kurz })
+  const bau = (): Kurz[] => {
+    const l = r.mischen(niveau === 'leicht' ? [1, 1, 2] : [1, 2, 3]), k = r.mischen(niveau === 'leicht' ? [1, 2, 3, 4] : [1, 2, 3, 4, 5, 6]).slice(0, 3)
+    const [a, b, c] = l.map((x, i) => ({ lang: x, kurz: k[i] })), ab = plus(a, b), bc = plus(b, c)
+    return [plus(ab, bc), ab, bc, a, b, c]
+  }
+  const [m1, m2, m3] = [bau(), bau(), bau()]
+  const falsche = [`${m1[1].lang + m1[1].kurz}n`, latteTerm(m1[0].lang - m1[4].lang, m1[0].kurz - m1[4].kurz), latteTerm(m1[2].lang, m1[2].kurz + 1)]
+  const hinweise = ['Welche zwei Steine liegen direkt unter dem leeren Stein?', 'Zähle die n der beiden Steine zusammen, danach die Zahlen ohne n.']
+  const zurueck = niveau === 'leicht' ? [4, 2, 0] : niveau === 'mittel' ? [4, 2, 5] : [2, 3, 5]
+  const aufgaben: MauerAufgabe[] = [
+    { art: 'ziehen', steine: m1, offen: [1, 2, 0], vorrat: r.mischen([...new Set([0, 1, 2].map((i) => kurzTerm(m1[i])).concat(falsche.slice(0, niveau === 'leicht' ? 2 : 3)))]), text: 'Setze die passenden Steine auf die Mauer. Einige Steine bleiben übrig.', tipp: '', hinweise, danach: 'Die Mauer steht.' },
+    { art: 'tippen', steine: m2, offen: [1, 2, 0], vorrat: [], text: 'Beschrifte die leeren Steine.', tipp: '', hinweise, danach: `Ganz oben steht ${kurzTerm(m2[0])}.` },
+    { art: 'tippen', steine: m3, offen: zurueck, vorrat: [], text: 'Jetzt fehlen auch Steine weiter unten. Beschrifte die leeren Steine.', tipp: '', hinweise: ['Wo kennst du schon zwei von drei Steinen, die zusammengehören?', 'Kennst du den oberen Stein und einen darunter, dann nimm den unteren vom oberen weg.'], danach: 'Nach unten rechnest du mit Minus, nach oben mit Plus.' },
+  ]
+  return { aufgaben, bildText: 'Eine Mauer aus sechs Steinen mit Termen',
+    rede: 'Das ist eine Mauer aus Termen. Jeder Stein ist so viel wie die beiden Steine direkt darunter zusammen.',
+    lob: 'Merke dir: Fasse n mit n zusammen und Zahlen mit Zahlen. Das gilt auch, wenn du ganze Terme zusammenzählst.' }
+}
+
+interface Bauplan { id: string; titel: string; bau: (r: Zufall, n: Niveau) => Pick<Station, 'latte' | 'laenge' | 'tuch' | 'rahmen' | 'zweiLatten' | 'gegen' | 'paare' | 'eigenTerm' | 'sortieren' | 'saege' | 'rechenweg' | 'mauer'> }
 const STATIONEN_1: Bauplan[] = [
   { id: 'l1', titel: 'Bretter legen', bau: (r, n) => ({ latte: latte(r, n) }) },
   { id: 'l2', titel: 'Die Länge ändern', bau: (r, n) => ({ laenge: laenge(r, n) }) },
@@ -340,6 +475,12 @@ const STATIONEN_2: Bauplan[] = [
   { id: 'e3', titel: 'Paare finden', bau: (r, n) => ({ paare: paare(r, n) }) },
   { id: 'e4', titel: 'Dein eigener Term', bau: (r, n) => ({ eigenTerm: eigenTerm(r, n) }) },
 ]
+const STATIONEN_3: Bauplan[] = [
+  { id: 'z1', titel: 'Kiste sortieren', bau: (r, n) => ({ sortieren: sortieren(r, n) }) },
+  { id: 'z2', titel: 'Absägen', bau: (r, n) => ({ saege: saege(r, n) }) },
+  { id: 'z3', titel: 'Fehler im Rechenweg', bau: (r, n) => ({ rechenweg: rechenweg(r, n) }) },
+  { id: 'z4', titel: 'Die Termmauer', bau: (r, n) => ({ mauer: mauer(r, n) }) },
+]
 /** Schritte der Lektion 4, soweit sie schon stehen */
 export function lektion4Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}): Schritt[] {
   const stationen = (plan: Bauplan[], lernziel: string): Station[] => plan.map((s) => ({ id: s.id, titel: s.titel, lernziel, ...s.bau(zufall(hash(`${kind}|l4-${s.id}-${niveau}|${seeds[s.id] ?? 1}`)), niveau) }))
@@ -348,6 +489,8 @@ export function lektion4Niveau(niveau: Niveau, kind: string, seeds: Seeds = {}):
       zusammenfassung: ['Eine unbekannte Länge bekommt einen Buchstaben, zum Beispiel n.', 'Gleiche Längen zählst du: n+n+5 ist kurz 2n+5.', 'Setzt du für n eine Zahl ein, bekommst du die Länge in Zentimetern.'] },
     { id: 'schritt-2', lernziel: 'tv-4-1', titel: 'Gleich oder nicht?', stationen: stationen(STATIONEN_2, 'tv-4-1'),
       zusammenfassung: ['Zwei Terme sind gleich, wenn für jede Zahl dasselbe herauskommt.', 'Ein einziges Gegenbeispiel zeigt, dass sie nicht gleich sind.'] },
+    { id: 'schritt-3', lernziel: 'tv-4-2', titel: 'Terme zusammenfassen', stationen: stationen(STATIONEN_3, 'tv-4-2'),
+      zusammenfassung: ['n fasst du mit n zusammen, Zahlen mit Zahlen: 3n+2+n+5 = 4n+7.', 'Ein n allein zählt als 1n.', 'Das Minus gehört zum Teil direkt dahinter: 5n+6−2n−4 = 3n+2.'] },
   ]
 }
 
