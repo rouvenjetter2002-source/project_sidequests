@@ -76,3 +76,4 @@
 20270126_zombie.sql
 20270127_aufgaben_pruefstand.sql
 20270128_sounds.sql
+20270129_effekte.sql
