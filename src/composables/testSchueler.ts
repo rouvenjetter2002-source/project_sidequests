@@ -47,3 +47,17 @@ watch(lehrpersonModus, (an) => {
     /* ohne Speicher geht es trotzdem, nur ohne Merken */
   }
 })
+
+/** Lehrer-Hub: eine Kinderseite als Lehrperson in einem neuen Tab ansehen */
+export function alsSchuelerAnsehen(pfad: string) {
+  lehrpersonModus.value = true
+  testSchuelerId.value = STANDARD
+  /* Die Beobachter oben speichern erst nach diesem Schritt, der neue Tab liest aber sofort */
+  try {
+    localStorage.setItem(SCHLUESSEL, STANDARD)
+    localStorage.setItem(LEHR_SCHLUESSEL, '1')
+  } catch {
+    /* ohne Speicher geht es trotzdem */
+  }
+  window.open(pfad, '_blank', 'noopener')
+}

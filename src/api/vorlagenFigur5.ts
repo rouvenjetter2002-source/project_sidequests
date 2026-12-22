@@ -28,8 +28,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler.filter((f) => f.term !== p.richtig), tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -204,7 +204,7 @@ export function figurWertAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const B = h2 * k
     e.push(schwerZahl({
       id: `figur-wert-3-${i}-${L}-${h1}-${h2}-${q}-${k}`, vorlage: 'figur-wert', schw: 3, themaId, stufe, frage: `Figur A besteht aus einem Rechteck, das ${L} lang und ${h1} breit ist, und einem Quadrat mit der Seite ${q}. Figur B ist ein Rechteck, das ${L} lang und ${h2} breit ist. Um wie viel unterscheiden sich die beiden Flächen bei ${L} = ${k}?`, etikett: 'Unterschied:', wert: Math.abs(A - B),
-      fehler: [{ wert: A, text: 'Das ist die Fläche von Figur A. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist die Fläche von Figur B. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Der Unterschied ergibt sich durch Abziehen.' }],
+      fehler: [{ wert: A, text: 'Das ist die Fläche von Figur A. Gesucht ist der Unterschied.' }, { wert: B, text: 'Das ist die Fläche von Figur B. Gesucht ist der Unterschied.' }, { wert: A + B, text: 'Das ist die Summe. Für den Unterschied ziehst du ab.' }],
       weg: `Figur A: ${h1} ⋅ ${k} + ${q} ⋅ ${q} = ${A}. Figur B: ${h2} ⋅ ${k} = ${B}. Unterschied: ${Math.abs(A - B)}.`, hinweise: H_FLAECHE, erklaerung: erkl(v++),
     }))
   })

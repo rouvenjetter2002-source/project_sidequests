@@ -1,5 +1,6 @@
 /* Level 5: Lernziel 5.3 «Terme mit Zahlen berechnen und dabei die Reihenfolge der Rechenschritte beachten».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Es gibt keine Bilder: Es muss nichts gezeichnet werden. */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { BES, L5, parameter, rt, waehle5, type Art, type Kind, type Rt } from './reihenfolge'
@@ -16,7 +17,6 @@ const H_BER = ['Setze zuerst die Zahl für den Buchstaben ein. Rechne danach Sch
 const H_FEHLER = ['Rechne den Term selbst aus und vergleiche das Ergebnis.', 'Zuerst kommt die Klammer, dann Mal, zuletzt Plus und Minus. Prüfe, wo davon abgewichen wurde.', 'Rechne zuerst die Klammer oder, wenn es keine gibt, das Mal.']
 const H_VERGLEICH = ['Rechne beide Terme einzeln aus.', 'Setze die Zahl in beide Terme ein. Rechne dann nach der Regel Klammer, Mal, Plus und Minus.', 'Rechne bei beiden Termen zuerst den ersten Schritt aus.']
 const H_GLEICH = ['Probiere die Zahlen aus. Setze jede in beide Terme ein.', 'Setze die Zahl in beide Terme ein und rechne nach der Regel Klammer, Mal, Plus.', 'Beginne mit einer Zahl und rechne beide Terme aus.']
-const falschText = 'Prüfe, ob diese Beschreibung zum Ergebnis passt.'
 const SCHW: Record<S, Schwierigkeit> = { 1: 1, 2: 2, 3: 3 }
 const nichtNull = (l: (Aufgabe | null)[]): Aufgabe[] => l.filter((x): x is Aufgabe => x !== null)
 
@@ -130,7 +130,7 @@ export function reihenfolgeFehlerAufgaben(themaId: string, stufe: Stufe): Aufgab
     const richtigText = ok ? RICHTIG : BES[tat!.kind]
     const andere = t.fehler.filter((f) => f !== tat).map((f) => BES[f.kind])
     const falsch = [...(ok ? [] : [RICHTIG]), ...andere].filter((x) => x !== richtigText).slice(0, 3)
-    const x = auswahl({ id: `reihenfolge-fehler-${s}-${art}-${i}-${t.text}-${n}-${X}`, vorlage: 'reihenfolge-fehler', s, themaId, stufe, frage: `${NAMEN[i % 4]} setzt ${L} = ${n} in ${t.text} ein und sagt: «Das Ergebnis ist ${X}.» Was stimmt?`, antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((x2) => ({ text: x2, feedback: falschText }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
+    const x = auswahl({ id: `reihenfolge-fehler-${s}-${art}-${i}-${t.text}-${n}-${X}`, vorlage: 'reihenfolge-fehler', s, themaId, stufe, frage: `${NAMEN[i % 4]} setzt ${L} = ${n} in ${t.text} ein und sagt: «Das Ergebnis ist ${X}.» Was stimmt?`, antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((x2) => ({ text: x2, feedback: x2 === RICHTIG ? dochFalsch(t.f(n), X) : beiDiesemFehler(t.fehler.find((f) => BES[f.kind] === x2)!.f(n), X) }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
     if (x) e.push(x)
   })
   auswahlen(1, 'A', 9, 0); auswahlen(1, 'B', 8, 1)
@@ -176,7 +176,7 @@ export function reihenfolgeVergleichAufgaben(themaId: string, stufe: Stufe): Auf
     const richtig = w1 === w2 ? 'Beide sind gleich gross' : w1 > w2 ? t1 : t2
     const x = auswahl({
       id: `reihenfolge-vergleich-1-${i}-${t1}-${t2}-${n}`, vorlage: 'reihenfolge-vergleich', s: 1, themaId, stufe, frage: `Wir setzen ${L} = ${n} ein. Welcher Term hat den grösseren Wert: ${t1} oder ${t2}?`, richtig, dreh: i, hinweise: H_VERGLEICH, v: v++,
-      antworten: [{ text: t1, feedback: 'Rechne beide Terme aus und vergleiche.' }, { text: t2, feedback: 'Rechne beide Terme aus und vergleiche.' }, { text: 'Beide sind gleich gross', feedback: 'Die beiden Werte sind verschieden.' }, { text: 'Das kann man nicht sagen', feedback: 'Die Zahl ist gegeben. Man kann beide Terme ausrechnen.' }].map((a) => (a.text === richtig ? { ...a, feedback: 'Das stimmt.' } : a.text === 'Beide sind gleich gross' ? { ...a, feedback: 'Rechne beide Terme aus und vergleiche.' } : a)),
+      antworten: [{ text: t1, feedback: `Ausgerechnet sind es ${w1} und ${w2}.` }, { text: t2, feedback: `Ausgerechnet sind es ${w1} und ${w2}.` }, { text: 'Beide sind gleich gross', feedback: `Ausgerechnet sind es ${w1} und ${w2}. Das ist nicht gleich viel.` }, { text: 'Das kann man nicht sagen', feedback: 'Die Zahl ist gegeben. Man kann beide Terme ausrechnen.' }].map((a) => (a.text === richtig ? { ...a, feedback: 'Das stimmt.' } : a)),
     })
     if (x) e.push(x)
   })
@@ -189,7 +189,7 @@ export function reihenfolgeVergleichAufgaben(themaId: string, stufe: Stufe): Auf
     const zahlen = [n0, n0 + 1, n0 + 2, n0 > 1 ? n0 - 1 : n0 + 3]
     const x = auswahl({
       id: `reihenfolge-vergleich-2-${i}-${b}-${c}-${d}`, vorlage: 'reihenfolge-vergleich', s: 2, themaId, stufe, frage: `Für welche Zahl sind ${b}${L}+${c} und ${L}+${d} gleich gross?`, richtig: `${L} = ${n0}`, dreh: i, hinweise: H_GLEICH, v: v++,
-      antworten: zahlen.map((z) => ({ text: `${L} = ${z}`, feedback: z === n0 ? 'Beide Terme haben denselben Wert.' : 'Setze die Zahl in beide Terme ein. Die Werte sind verschieden.' })),
+      antworten: zahlen.map((z) => ({ text: `${L} = ${z}`, feedback: z === n0 ? 'Beide Terme haben denselben Wert.' : `Bei ${L} = ${z} gibt der erste Term ${b * z + c}, der zweite ${z + d}.` })),
     })
     if (x) e.push(x)
   })
@@ -204,7 +204,7 @@ export function reihenfolgeVergleichAufgaben(themaId: string, stufe: Stufe): Auf
     const [gross, klein] = w1 >= w2 ? [w1, w2] : [w2, w1]
     e.push(schwerZahl({
       id: `reihenfolge-vergleich-3-${i}-${q.t1}-${q.t2}-${n}`, vorlage: 'reihenfolge-vergleich', schw: 3, themaId, stufe, frage: `Wir setzen ${L} = ${n} ein: ${q.t1} und ${q.t2}. Um wie viel ist der grössere Wert grösser?`, etikett: 'Unterschied:', wert: gross - klein,
-      fehler: [{ wert: gross, text: 'Das ist der grössere Wert. Gesucht ist der Unterschied.' }, { wert: klein, text: 'Das ist der kleinere Wert. Gesucht ist der Unterschied.' }, { wert: gross + klein, text: 'Der Unterschied ergibt sich durch Abziehen.' }],
+      fehler: [{ wert: gross, text: 'Das ist der grössere Wert. Gesucht ist der Unterschied.' }, { wert: klein, text: 'Das ist der kleinere Wert. Gesucht ist der Unterschied.' }, { wert: gross + klein, text: 'Das ist die Summe. Für den Unterschied ziehst du ab.' }],
       weg: `Erster Term: ${w1}. Zweiter Term: ${w2}. Unterschied: ${gross} − ${klein} = ${gross - klein}.`, hinweise: H_VERGLEICH, erklaerung: erkl(v++),
     }))
   })

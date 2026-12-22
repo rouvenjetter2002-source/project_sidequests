@@ -1,5 +1,6 @@
 /* Level 4: Lernziel 4.3 «Längen auf einer Strecke mit Buchstaben beschreiben und Streckenbilder in Terme übersetzen».
    Vier Vorlagen, jede mit leicht, mittel und schwer. Bild nur bei leicht (und bei mittel in «Wie lang ist die ganze Strecke?»). */
+import { beiDiesemFehler, dochFalsch } from './rueckTerm'
 import type { Aufgabe, Schwierigkeit, Stufe } from './types'
 import { schwerZahl, textErklaerung } from './vorlagen'
 import { linL, streckeAB, streckeBild, streckeLeicht, streckeMittel, streckeSvg, bandText, fehlerTerme, fehltLeicht, fehltMittel, fehltSchwer, paarGleichLang, umfang, waehle, LETTER, OBJEKT, ART_FEEDBACK, ART_BESCHREIBUNG, RICHTIG_BESCHREIBUNG, SL, SZ } from './strecke'
@@ -31,8 +32,8 @@ function termAufgabe(p: { id: string; vorlage: string; s: S; themaId: string; st
     antworten: [{ text: p.richtig, feedback: p.weg }], richtig: 0, mischen: false,
     zahl: {
       wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: p.weg,
-      rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Das stimmt noch nicht. Schreibe es noch einmal.' },
-      zuWenig: 'Das stimmt noch nicht. Schreibe es noch einmal.', zuViel: 'Das stimmt noch nicht. Schreibe es noch einmal.', fehler: [],
+      rueck: { gesamt: '', nenner: '', rest: '', sonst: '' },
+      fehler: [],
       term: { richtig: p.richtig, fehler: p.fehler, tipp: p.tipp },
     },
     hinweise: p.hinweise, erklaerung: erkl(p.v),
@@ -209,7 +210,7 @@ export function streckeWertAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
         fehler: [
           { wert: A, text: 'Das ist die Länge einer Strecke. Gesucht ist der Unterschied.' },
           { wert: B, text: 'Das ist die Länge einer Strecke. Gesucht ist der Unterschied.' },
-          { wert: A + B, text: 'Der Unterschied ergibt sich durch Abziehen.' },
+          { wert: A + B, text: 'Das ist die Summe. Für den Unterschied ziehst du ab.' },
         ],
         weg: `Strecke A: ${A} cm, Strecke B: ${B} cm. Unterschied: ${Math.abs(A - B)} cm.`,
         hinweise: ['Rechne zuerst die Länge jeder Strecke aus.', 'Der Unterschied ist die grössere Länge minus die kleinere.', `Setze ${p.L} = ${w} in beide Terme ein.`], erklaerung: erkl(v++),
@@ -221,7 +222,6 @@ export function streckeWertAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 }
 
 /* ═══════ Vorlage 4: «Was stimmt hier?» und Umfang ═══════ */
-const falschText = 'Prüfe, ob diese Beschreibung zum Ergebnis passt.'
 export function streckeFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const ergebnis: Aufgabe[] = []
   let v = 300
@@ -233,7 +233,7 @@ export function streckeFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const richtigText = ok ? RICHTIG_BESCHREIBUNG : ART_BESCHREIBUNG[tat!.art]
     const andere = fe.filter((f) => f !== tat).map((f) => ART_BESCHREIBUNG[f.art])
     const falsch = [...(ok ? [] : [RICHTIG_BESCHREIBUNG]), ...andere].filter((t, k, l) => t !== richtigText && l.indexOf(t) === k).slice(0, 3)
-    const wahl = [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: falschText }))]
+    const wahl = [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((t) => ({ text: t, feedback: t === RICHTIG_BESCHREIBUNG ? dochFalsch(linL(a, b, L), X) : beiDiesemFehler(fe.find((f) => ART_BESCHREIBUNG[f.art] === t)!.term, X) }))]
     return auswahl({ id: `${id}-${X}`, vorlage: 'strecke-fehler', s, themaId, stufe, frage: frage.replace('XX', X), bild, antworten: wahl, richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++ })
   }
   /* leicht: Bild */
@@ -257,10 +257,11 @@ export function streckeFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const arten = ['zwei', 'zahl1', 'buch1', 'alles'] as const
     const ok = i % 4 === 3
     const art = arten[i % 4]
-    const X = ok ? linL(2, 2 * c, L) : art === 'zwei' ? linL(1, c, L) : art === 'zahl1' ? linL(2, c, L) : art === 'buch1' ? linL(1, 2 * c, L) : linL(2 + 2 * c, 0, L)
+    const gaebe = { zwei: linL(1, c, L), zahl1: linL(2, c, L), buch1: linL(1, 2 * c, L), alles: linL(2 + 2 * c, 0, L) }
+    const X = ok ? linL(2, 2 * c, L) : gaebe[art]
     const richtigText = ok ? RICHTIG_BESCHREIBUNG : UMF[art]
     const andere = arten.filter((x) => x !== art).map((x) => UMF[x])
-    const wahl = [{ text: richtigText, feedback: 'So ist es.' }, ...[...(ok ? [] : [RICHTIG_BESCHREIBUNG]), ...andere].slice(0, 3).map((t) => ({ text: t, feedback: falschText }))]
+    const wahl = [{ text: richtigText, feedback: 'So ist es.' }, ...[...(ok ? [] : [RICHTIG_BESCHREIBUNG]), ...andere].slice(0, 3).map((t) => ({ text: t, feedback: t === RICHTIG_BESCHREIBUNG ? dochFalsch(linL(2, 2 * c, L), X) : beiDiesemFehler(gaebe[arten.find((x) => UMF[x] === t)!], X) }))]
     ergebnis.push(auswahl({
       id: `strecke-fehler-2-umfang-${i}-${L}-${c}-${X}`, vorlage: 'strecke-fehler', s: 2, themaId, stufe,
       frage: `Ein Rechteck hat die Seiten ${L} und ${c} (in cm). ${NAMEN[i % 4]} sagt: «Der Umfang ist ${X} cm.» Was stimmt?`, antworten: wahl, richtig: richtigText, dreh: i, hinweise: ['Wie viele Seiten hat ein Rechteck, und wie lang ist jede?', 'Gegenüberliegende Seiten sind gleich lang. Der Umfang ist die Summe aller vier Seiten.', 'Zähle, wie oft jede Seitenlänge vorkommt.'], v: v++,
@@ -292,7 +293,7 @@ export function streckeFehlerAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const falsch = [...(ok ? [] : [RICHTIG_BESCHREIBUNG]), ...andere].filter((x, k, l) => x !== richtigText && l.indexOf(x) === k).slice(0, 3)
     ergebnis.push(auswahl({
       id: `strecke-fehler-3-${i}-${t.L}-${t.a}-${t.b}-${X}`, vorlage: 'strecke-fehler', s: 3, themaId, stufe, frage: `${t.text} ${NAMEN[i % 4]} sagt: «Die ganze Strecke ist ${X} cm lang.» Was stimmt?`,
-      antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((x) => ({ text: x, feedback: falschText }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++,
+      antworten: [{ text: richtigText, feedback: 'So ist es.' }, ...falsch.map((x) => ({ text: x, feedback: x === RICHTIG_BESCHREIBUNG ? dochFalsch(linL(t.a, t.b, t.L), X) : beiDiesemFehler(fe.find((f) => ART_BESCHREIBUNG[f.art] === x)!.term, X) }))], richtig: richtigText, dreh: i, hinweise: H_FEHLER, v: v++,
     }))
   }
   return ergebnis
