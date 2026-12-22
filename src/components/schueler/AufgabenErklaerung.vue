@@ -100,7 +100,7 @@ function pruefen() {
   if (eingabeStimmt(k, s.eingabe)) { s.ausgang = 'richtig'; if (k.art === 'zahl') s.eingabe = schoen(s.eingabe); return }
   s.tipp = k.tippZu?.(s.eingabe) ?? k.tipp
   s.fehler += 1
-  if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = schoen(k.richtig); if (k.bild?.art === 'bruch') s.getippt = bruchLoesung(k.richtig, k.bild.b.nurAnzahl); return }
+  if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = schoen(k.richtig); if (k.bild?.art === 'bruch') s.getippt = bruchLoesung(k.richtig, k.bild.b.nurAnzahl, k.bild.b.malen ? k.bild.b.figuren[0].k : 0); return }
   wackeln.value = false
   nextTick(() => { wackeln.value = true; eingabeFeld.value?.focus() })
 }
@@ -115,7 +115,7 @@ function teilTippen(i: number) {
   s.eingabe = schluessel(s.getippt)
 }
 /* Brüche: Teile zählen (jedes bekommt seine Nummer), Bilder oder eine Zahl im Bruch antippen */
-const bruchLoesung = (richtig: string, anzahl?: number) => (anzahl && anzahl > 0 ? Array.from({ length: anzahl }, (_, i) => i) : /^[\d,]+$/.test(richtig) ? richtig.split(',').map(Number) : [])
+const bruchLoesung = (richtig: string, anzahl?: number, ab = 0) => (anzahl && anzahl > 0 ? Array.from({ length: anzahl }, (_, i) => i + ab) : /^[\d,]+$/.test(richtig) ? richtig.split(',').map(Number) : [])
 function bruchSetzen(i: number, an: boolean) {
   const s = jetzt.value
   const b = karte.value?.bild
@@ -323,7 +323,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
         <button v-if="jetzt.ausgang === 'offen'" type="button" class="st-knopf" :disabled="!tippenFertig || jetzt.eingabe.trim() === ''" :tabindex="tippenFertig ? 0 : -1" @click="pruefen">Prüfen</button>
       </div>
 
-      <p v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
+      <p v-if="karte.art === 'term' && /[²³⁴-⁹]/.test(karte.richtig) && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
 
       <div class="ae__rueck" aria-live="polite">
         <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp"><BruchText :text="jetzt.tipp" /></p>

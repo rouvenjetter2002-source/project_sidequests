@@ -136,7 +136,7 @@ describe('Strecken mit Buchstaben: «Wie lang in Zentimetern?»', () => {
         const st = leseStuecke(a.bild!.alt, m[1])
         soll = st.reduce((x, s) => x + (s.l ? Number(m[2]) : s.k), 0)
       } else if (a.schwierigkeit === 2) {
-        const m = /ist (\S+) (?:cm|m) lang\. Wie lang ist es bei (\w) = (\d+)\?/.exec(a.frage)!
+        const m = /ist (\S+) (?:cm|m) lang\. Wie lang ist das bei (\w) = (\d+)\?/.exec(a.frage)!
         soll = W(m[1], m[2], Number(m[3]))
       } else if (a.frage.includes('gleich lang')) {
         const m = /Strecke A ist (\S+) cm lang, Strecke B ist (\S+) cm lang\. Bei welchem (\w)/.exec(a.frage)!

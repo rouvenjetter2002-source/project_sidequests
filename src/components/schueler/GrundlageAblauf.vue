@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {chatAktiv,fragen} from '../../composables/chat'
 /* Eine Grundlage: Schritt für Schritt (zeigen, fragen, legen, ausrechnen). Nach einer falschen Antwort (oder wenn ein Hinweis nötig war)
    kommt ein anderes Beispiel, danach weitere Fragen, bis das Kind mehrmals hintereinander richtig hat.
    Der Stand (Schritt, Antworten, Hinweise) wird gemeldet und vom Elternteil gespeichert. */
@@ -14,7 +15,7 @@ import { hoelzchenAnzahl, hoelzchenPlaetze } from '../../api/hoelzchen'
 /** Wartezeit vor «Weiter» (Sekunden): mindestens, höchstens */
 const MIN_WARTEN = 1.5
 const MAX_WARTEN = 6
-const props = defineProps<{ schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string; art?: string }>()
+const props = defineProps<{ lektion:string; schritte: GrundlageSchritt[]; stand: GrundlageStand; titel: string; art?: string }>()
 const emit = defineEmits<{ stand: [GrundlageStand]; uebersicht: []; fertig: []; schritt: [nr: number] }>()
 
 type Aufgabe = Exclude<GrundlageSchritt, { art: 'zeigen' } | { art: 'tabelle' }>
@@ -546,6 +547,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
   </section>
 
   <footer class="ga__unten-leiste">
+    <button v-if="chatAktiv" type="button" class="ga__zweit" @click="fragen('Lernen · '+lektion+'\n'+titel+' · '+schrittText,'.ga')">Lehrperson fragen</button>
     <button type="button" class="ga__zweit" @click="zurueck">Zurück</button>
     <button type="button" class="ga__weiter" :disabled="eingabeOffen || (!kannWeiter && !mehrText) || !wartFrei" :aria-label="wartFrei ? undefined : `Weiter, noch ${wartRest} Sekunden`" @click="weiter">{{ letzter && !mehrText ? (bestanden ? 'Zur Übersicht' : 'Nochmal üben') : 'Weiter' }}<span v-if="!wartFrei" class="ga__warten" aria-hidden="true">{{ wartRest }}</span></button>
   </footer>

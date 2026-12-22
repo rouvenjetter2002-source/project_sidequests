@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {chatOffen,chatGesperrt} from '../composables/chat'
 import ChatPost from "../components/ChatPost.vue"
 import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
@@ -56,7 +57,8 @@ const menu = computed(() => MENU.filter((p) => p.id !== 'rangliste' || wettbewer
 const HOEHE = 900
 const fenster = ref({ b: 1440, h: HOEHE })
 /** Mindestbreite 1200: schmaler wird die Seite nur noch verkleinert, nicht gequetscht */
-const massstab = computed(() => Math.max(0.4, Math.min(fenster.value.b / 1200, fenster.value.h / HOEHE)))
+const nutzbreite=computed(()=>fenster.value.b-(chatOffen.value && fenster.value.b>=1050?416:0))
+const massstab = computed(() => Math.max(0.4, Math.min(nutzbreite.value / 1200, fenster.value.h / HOEHE)))
 const handy = useHandy()
 /* «Lernen» auf dem Handy: Hinweis oder Sperre, je nach Einstellung der Klasse (einmal pro Sitzung wegklickbar) */
 const HANDY_OK = 'sidequests-handy-ok'
@@ -72,7 +74,7 @@ const buehneStil = computed(() =>
     ? {}
     : {
         zoom: String(massstab.value),
-        width: `${fenster.value.b / massstab.value}px`,
+        width: `${nutzbreite.value / massstab.value}px`,
         /* Seiten mit Fokus (Aufgaben) dürfen länger als das Fenster werden: dann wächst die Seite und man scrollt */
         ...(route.meta.fokus || route.meta.scrollt ? { minHeight: `${fenster.value.h / massstab.value}px` } : { height: `${fenster.value.h / massstab.value}px` }),
       },
@@ -321,7 +323,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </script>
 
 <template>
-  <div ref="aussenEl" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
+  <div ref="aussenEl" :data-chat="chatOffen" class="aussen" :class="{ 'aussen--handy': handy, 'aussen--fokus': handy && route.meta.fokus, 'aussen--scroll': !handy && (route.meta.fokus || route.meta.scrollt) }">
   <div class="seite" :style="buehneStil">
     <header class="kopf" :inert="route.meta.vorschau === true || undefined">
       <button type="button" class="logo" aria-label="Sidequests, zur Startseite" @click="gehe('/schueler')">
@@ -354,7 +356,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </button>
       </nav>
 
-      <ChatPost v-if="kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
+      <ChatPost v-if="!chatGesperrt && kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
       <div v-if="!schlicht" class="rechts">
         <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />
@@ -415,6 +417,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
 </template>
 
 <style scoped>
+@media(min-width:1050px){.aussen[data-chat=true]{width:calc(100vw - 416px)}}
 .aussen {
   width: 100vw;
   height: 100vh;

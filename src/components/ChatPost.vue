@@ -2,10 +2,29 @@
 import {computed,ref,watch,onMounted,onBeforeUnmount,nextTick} from 'vue'
 import {useRouter} from 'vue-router'
 import {chatListe,chatDialog,chatDownload,chatUpload,tafelBlattAnlegen,tafelBlattSpeichern,type Kontakt,type Nachricht} from '../api'
-import {chatAktiv,chatFrage} from '../composables/chat'
+import {figurKarten} from '../assets/design'
+import ChatBild from './ChatBild.vue'
+import {chatAktiv,chatFrage,chatBild,chatOffen,chatZaehler} from '../composables/chat'
 import BruchText from './schueler/BruchText.vue'
-const props=defineProps<{lehrer?:boolean}>()
+const props=defineProps<{lehrer?:boolean;navigation?:boolean}>()
 const router=useRouter()
+const fokus=ref<Nachricht>()
+const vorschau=ref<File>()
+const erstellt=ref(false)
+function figur(c:Kontakt){return props.lehrer && c.figur ? figurKarten[c.figur.replace(/^figur-/,'')] : undefined}
+function offen(){return props.lehrer?!props.navigation:!!fenster.value?.open}
+function verwerfen(){
+  vorschau.value=undefined
+  frage.value=''
+  erstellt.value=false
+  chatBild.value=undefined
+}
+function schliessen(){
+  chatOffen.value=false
+  reset()
+  verwerfen()
+  planen()
+}
 const fenster=ref<HTMLDialogElement>(), verlauf=ref<HTMLElement>(), dateiwahl=ref<HTMLInputElement>()
 const kontakte=ref<Kontakt[]>([]), ziel=ref<Kontakt>(), post=ref<Nachricht[]>([])
 const suche=ref(''), klasse=ref(''), filter=ref(''), text=ref(''), frage=ref(''), fehler=ref('')
@@ -22,6 +41,7 @@ function zeit(iso:string){
 }
 let version=0, timer:number
 function reset(){
+ fokus.value=undefined
  version++
  ziel.value=undefined
  post.value=[]
@@ -65,26 +85,44 @@ async function aktualisieren(){
    kontakte.value=daten
    if(!props.lehrer)chatAktiv.value=!!daten.length
    const c=ziel.value
-   if(!fenster.value?.open||!c||wartet.value)return
+   if(!offen()||!c||wartet.value)return
    const aktuell=daten.find(a=>a.kind===c.kind&&a.klasse===c.klasse)
-   if(!aktuell){reset();frage.value='';return}
+   if(!aktuell){reset();verwerfen();return}
    if(aktuell.neu||aktuell.zeit!==letzte.value?.zeit)await laden(c,{gesehen:letzte.value?.id})
- }catch{if(fenster.value?.open)fehler.value='Verbindung unterbrochen. Bitte erneut laden.'}
+ }catch{if(offen())fehler.value='Verbindung unterbrochen. Bitte erneut laden.'}
  finally{laeuft=false}
 }
 function planen(){
  clearTimeout(timer)
- timer=window.setTimeout(()=>{void aktualisieren();planen()},fenster.value?.open?5000:30000)
+ timer=window.setTimeout(()=>{void aktualisieren();planen()},offen()?5000:30000)
 }
 function oeffnen(){
- fenster.value?.showModal()
+ if(!fenster.value?.open)fenster.value?.show()
+ chatOffen.value=true
  if(!props.lehrer&&kontakte.value.length===1)void waehlen(kontakte.value[0]!)
  void aktualisieren()
  planen()
 }
-watch(chatFrage,f=>{if(f&&!props.lehrer){frage.value=f;chatFrage.value='';oeffnen()}})
+watch(chatFrage,async f=>{
+ if(!f||props.lehrer||wartet.value)return
+ chatFrage.value=''
+ const bild=chatBild.value
+ frage.value=f
+ vorschau.value=undefined
+ erstellt.value=!!bild
+ oeffnen()
+ if(bild){
+   const fertig=await bild
+   if(chatBild.value!==bild)return
+   vorschau.value=fertig
+   erstellt.value=false
+   if(!fertig)fehler.value='Vorschau nicht verfügbar. Nur der Text wird mitgeschickt.'
+ }
+})
+watch(()=>router.currentRoute.value.fullPath,()=>{if(!props.lehrer)fenster.value?.close()})
+watch([neu,stumm],()=>{if(props.lehrer)chatZaehler.value=stumm.value?0:neu.value})
 onMounted(()=>{stumm.value=localStorage.getItem('chat-stumm')==='1';void aktualisieren();planen()})
-onBeforeUnmount(()=>{clearTimeout(timer);version++;if(!props.lehrer)chatAktiv.value=false})
+onBeforeUnmount(()=>{clearTimeout(timer);version++;if(!props.lehrer){chatAktiv.value=false;chatOffen.value=false;verwerfen()}})
 watch(stumm,v=>localStorage.setItem('chat-stumm',v?'1':'0'))
 async function aktion(fn:(c:Kontakt)=>Promise<void>){
  if(!ziel.value||wartet.value)return
@@ -96,11 +134,13 @@ async function aktion(fn:(c:Kontakt)=>Promise<void>){
 }
 function waehlenZurueck(){if(!text.value&&!datei.value||confirm("Entwurf verwerfen?"))reset()}
 function senden(){
- if(!text.value.trim()&&!datei.value)return
+ if(erstellt.value||(!text.value.trim()&&!datei.value))return
  void aktion(async c=>{
-   const anhang=datei.value?await chatUpload(c,datei.value):undefined
+   const dateiOderBild=datei.value??vorschau.value
+   const anhang=dateiOderBild?await chatUpload(c,dateiOderBild):undefined
    await laden(c,{nachricht:text.value.trim()||'Anhang',aufgabe:frage.value||undefined,anhang,gesehen:letzte.value?.id})
-   text.value=frage.value=''
+   text.value=''
+   verwerfen()
    datei.value=undefined
    if(dateiwahl.value)dateiwahl.value.value=''
  })
@@ -109,7 +149,6 @@ function tafel(f:string){
  void aktion(async c=>{
    const blatt=await tafelBlattAnlegen(c.klasse,'Frage aus dem Chat')
    await tafelBlattSpeichern(blatt.id,{teile:[{art:'aufgabe',id:crypto.randomUUID(),frage:f,antworten:[],x:60,y:80,breite:560}]})
-   fenster.value?.close()
    await router.push({path:'/lehrperson/klasse/'+c.klasse+'/whiteboard',query:{blatt:blatt.id}})
  })
 }
@@ -124,13 +163,29 @@ function anhaengen(){
 }
 </script>
 <template>
-<button v-if="lehrer||kontakte.length" type="button" class="postfach" aria-label="Nachrichten" title="Nachrichten" @click="oeffnen">
+<Teleport v-if="navigation" to="body">
+  <RouterLink
+    v-if="router.currentRoute.value.meta.menu !== 'nachrichten'"
+    class="chat-zugang"
+    to="/lehrperson/nachrichten"
+    title="Nachrichten"
+    :aria-label="chatZaehler ? 'Nachrichten, ungelesene Unterhaltungen: ' + chatZaehler : 'Nachrichten'"
+  >
+    <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z"/>
+      <path d="M7 9h10M7 13h6"/>
+    </svg>
+    <b v-if="chatZaehler" aria-hidden="true">{{ chatZaehler > 99 ? '99+' : chatZaehler }}</b>
+  </RouterLink>
+</Teleport>
+<button v-else-if="!lehrer&&kontakte.length" type="button" class="postfach" aria-label="Nachrichten" title="Nachrichten" @click="oeffnen">
  <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-5 4Z"/></svg>
  <span v-if="lehrer">Nachrichten</span><b v-if="neu&&!stumm">{{neu}}</b>
 </button>
-<Teleport to="body">
-<dialog ref="fenster" class="chat" :class="{seite:!lehrer,offen:ziel}" aria-label="Nachrichten" @keydown.stop @cancel="wartet && $event.preventDefault()" @close="reset();frage='';planen()">
- <header><strong>Nachrichten</strong><button :disabled="wartet" aria-label="Schliessen" @click="fenster?.close()">×</button></header>
+<Teleport v-if="!navigation" to="body" :disabled="lehrer">
+<h1 v-if="lehrer">Nachrichten</h1>
+<component :is="lehrer?'div':'dialog'" ref="fenster" class="chat" :class="{seite:!lehrer,hubpost:lehrer,offen:ziel,fokus}" aria-label="Nachrichten" @keydown.stop @cancel="wartet && $event.preventDefault()" @close="schliessen" @keydown.esc="!lehrer&&!wartet&&fenster?.close()">
+ <header v-if="!lehrer"><strong>Nachrichten</strong><button :disabled="wartet" aria-label="Schliessen" @click="fenster?.close()">×</button></header>
  <div class="spalten">
  <aside>
  <input v-model="suche" type="search" placeholder="Suchen" aria-label="Suchen">
@@ -140,40 +195,54 @@ function anhaengen(){
  </div>
  <div class="liste">
  <button v-for="c in liste" :key="c.klasse+c.kind" :class="{aktiv:ziel?.kind===c.kind&&ziel?.klasse===c.klasse}" @click="waehlen(c)">
- <b>{{c.name[0]}}</b><span>{{c.name}}<small>{{c.kurs}}</small><small v-if="c.vorschau">{{c.vorschau}}</small></span><small>{{c.zeit?zeit(c.zeit):''}} {{c.neu?'●':c.erledigt?'✓':''}}</small>
+ <img v-if="figur(c)" class="figur" alt="" :src="figur(c)"><b v-else>{{c.name[0]}}</b><span>{{c.name}}<small>{{c.kurs}}</small><small v-if="c.vorschau">{{c.vorschau}}</small></span><small>{{c.zeit?zeit(c.zeit):''}} {{c.neu?'●':c.erledigt?'✓':''}}</small>
  </button>
  <p v-if="!liste.length">{{kontakte.length?'Keine Treffer':'Aktiviere den Chat in den Klasseneinstellungen.'}}</p>
  </div>
  <label><input v-model="stumm" type="checkbox"> Zähler ausblenden</label>
  </aside>
  <section v-if="ziel">
- <header><button class="zurueck" :disabled="wartet" aria-label="Zurück" @click="waehlenZurueck">‹</button><span>{{ziel.name}}<small>{{ziel.kurs}}</small></span>
+ <button v-if="!lehrer" class="schliessen" style="position:absolute;top:10px;right:8px;font-size:24px" :disabled="wartet" aria-label="Chat schliessen" @click="fenster?.close()">×</button>
+ <header><button class="zurueck" :disabled="wartet" aria-label="Zurück" @click="waehlenZurueck">‹</button><img v-if="figur(ziel)" class="figur" alt="" :src="figur(ziel)"><span>{{ziel.name}}<small>{{ziel.kurs}}</small></span>
  <button v-if="lehrer&&letzte" :disabled="wartet" @click="aktion(c=>laden(c,{gesehen:letzte?.id,fertig:!letzte?.erledigt}))">{{letzte.erledigt?'Wieder öffnen':'✓ Als erledigt markieren'}}</button></header>
  <div ref="verlauf" class="verlauf">
  <button v-if="mehr" @click="aktion(c=>laden(c,{vor:post[0]?.id}))">Ältere Nachrichten</button>
  <p v-if="!post.length">Schreibe die erste Nachricht.</p>
  <article v-for="n in post" :key="n.id" :class="{ich:n.lehrer===!!lehrer}">
- <div v-if="n.frage" class="bezug"><BruchText :text="n.frage"/><button v-if="lehrer" :disabled="wartet" @click="tafel(n.frage)">Auf Whiteboard öffnen ↗</button></div>
+ <button v-if="n.frage" class="bezug karte" @click="fokus=n">
+   <ChatBild v-if="n.datei&&!n.datei.endsWith('.pdf')" :quelle="n.datei"/>
+   <span><BruchText :text="n.frage"/><small>{{n.frage.startsWith('Lernen ·')?'Lernschritt':'Aufgabe'}} ansehen ›</small></span>
+ </button>
  <div class="text">{{n.inhalt}}</div>
- <button v-if="n.datei" @click="aktion(()=>chatDownload(n.datei!))">↓ {{n.datei.endsWith('.pdf')?'PDF':'Bild'}} herunterladen</button>
+ <button v-if="n.datei&&(!n.frage||n.datei.endsWith('.pdf'))" @click="aktion(()=>chatDownload(n.datei!))">↓ {{n.datei.endsWith('.pdf')?'PDF':'Bild'}} herunterladen</button>
  <small>{{zeit(n.zeit)}}</small>
  </article>
  </div>
  <form @submit.prevent="senden">
- <div v-if="frage" class="bezug"><BruchText :text="frage"/><button aria-label="Aufgabe entfernen" type="button" @click="frage=''">×</button></div>
+ <div v-if="frage" class="bezug">
+ <ChatBild v-if="vorschau" :quelle="vorschau"/>
+ <span style="flex:1;white-space:pre-line"><BruchText :text="frage"/><small v-if="erstellt">Vorschau wird erstellt …</small></span>
+ <button aria-label="Aufgabe entfernen" type="button" @click="verwerfen">×</button></div>
  <button v-if="datei" type="button" @click="datei=undefined;dateiwahl!.value=''">{{datei.name}} ×</button>
  <div class="eingabe">
  <input ref="dateiwahl" hidden type="file" accept="image/png,image/jpeg,image/webp,application/pdf" @change="anhaengen">
- <button type="button" :disabled="wartet" title="Bild oder PDF bis 5 MB" aria-label="Anhang" @click="dateiwahl?.click()">＋</button>
+ <button type="button" :disabled="wartet||!!vorschau||erstellt" title="Bild oder PDF bis 5 MB" aria-label="Anhang" @click="dateiwahl?.click()">＋</button>
  <textarea v-model="text" rows="2" maxlength="2000" placeholder="Nachricht schreiben …" aria-label="Nachricht" :disabled="wartet" @keydown.enter.exact.prevent="senden"/>
- <button class="senden" aria-label="Senden" :disabled="wartet||(!text.trim()&&!datei)">➤</button>
+ <button class="senden" aria-label="Senden" :disabled="wartet||erstellt||(!text.trim()&&!datei)">➤</button>
  </div>
  </form>
  </section>
  <p v-else class="leer">Wähle eine Unterhaltung.</p>
+ <div v-if="fokus?.frage" class="detail">
+   <header><strong>{{fokus.frage.startsWith('Lernen ·')?'Lernschritt':'Aufgabe'}}</strong><button aria-label="Vorschau schliessen" @click="fokus=undefined">×</button></header>
+   <div class="inhalt"><BruchText :text="fokus.frage"/>
+   <ChatBild v-if="fokus.datei&&!fokus.datei.endsWith('.pdf')" :quelle="fokus.datei"/>
+   <button v-if="fokus.datei" @click="aktion(()=>chatDownload(fokus!.datei!))">Anhang herunterladen</button>
+   <button v-if="lehrer" class="tafel" :disabled="wartet" @click="tafel(fokus.frage)">Text auf Whiteboard öffnen ›</button></div>
+ </div>
  </div>
  <p v-if="fehler" role="alert">{{fehler}}</p>
-</dialog>
+</component>
 </Teleport>
 </template>
 <style scoped>
@@ -228,4 +297,67 @@ aside{width:100%}
 .chat header{padding:10px 14px}
 .verlauf{padding:12px}
 }
+.chat-zugang {
+  position: fixed;
+  right: calc(24px + env(safe-area-inset-right, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  z-index: var(--ebene-menue);
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--hub-knopf-text);
+  background: var(--hub-knopf-flaeche);
+  box-shadow: var(--hub-knopf-schatten), 0 8px 24px #0004;
+  text-decoration: none;
+}
+.chat-zugang:hover { filter: brightness(1.08); }
+.chat-zugang:focus-visible { outline: 3px solid var(--farbe-text); outline-offset: 5px; }
+.chat-zugang b {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 24px;
+  padding: 0 5px;
+  border: 2px solid var(--farbe-seite);
+  border-radius: 16px;
+  background: var(--hub-knopf-ruhig);
+  color: var(--farbe-text);
+  text-align: center;
+  font: 700 13px/20px var(--schrift);
+}
+@media (max-width: 720px) {
+  .chat-zugang {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    height: 48px;
+  }
+}
+.chat.hubpost{display:flex;flex-direction:column;width:100%;height:clamp(520px,calc(100dvh - 195px),900px);border:none;border-radius:0;background:none;box-shadow:none}
+.hubpost .spalten{min-width:0;width:100%;gap:var(--abstand-4);position:relative}
+.hubpost aside,.hubpost section,.detail,.hubpost .leer{border:0;border-radius:12px;background:var(--flaeche-verlauf);box-shadow:var(--schatten-flaeche)}
+.hubpost .leer{flex:1;text-align:center;margin:0;align-content:center}
+.hubpost aside{width:min(35%,360px)}
+.hubpost .liste button{padding:15px 12px}
+.hubpost .liste small{font-size:14px}
+.figur{width:46px;height:46px;object-fit:cover;object-position:center 32%;border-radius:50%;flex:none}
+.chat .senden,.chat .tafel{background:var(--hub-knopf-flaeche);color:var(--hub-knopf-text);box-shadow:var(--hub-knopf-schatten);border-radius:var(--hub-knopf-radius)}
+.chat .senden:hover,.chat .tafel:hover{color:var(--hub-knopf-text);filter:brightness(1.07)}
+.chat .eingabe{background:var(--farbe-seite);border-radius:12px;padding:6px 10px 9px;gap:4px}
+.chat textarea{background:transparent;border:0}
+.chat .karte{white-space:pre-line;text-align:left;padding:12px;max-width:100%;gap:12px;justify-content:flex-start}
+.karte span{flex:1;min-width:115px}
+.karte small{color:var(--farbe-akzent);margin-top:6px}
+.bezug img{width:90px;max-height:84px}
+.detail{width:40%;overflow:auto;min-width:0}
+.inhalt{padding:20px;white-space:pre-line;display:grid;gap:18px;overflow-wrap:anywhere}
+.fokus aside{display:none}
+.chat.seite{position:fixed;inset:0 0 0 auto;z-index:2000;width:min(416px,100vw);border-radius:0;box-shadow:0 0 32px #0004}
+.seite.offen>header{display:none}
+.seite.offen section header{padding-right:48px}
+.seite .detail,.hubpost.fokus .detail{position:absolute;inset:0;width:100%;z-index:1}
+@media(min-width:960px){.hubpost.fokus .detail{position:static;width:42%}}
+@media(max-width:720px){.hubpost aside{width:100%}.hubpost .spalten{gap:0}.chat.hubpost{height:calc(100dvh - 158px);min-height:350px}.chat .figur{width:34px;height:34px}}
 </style>

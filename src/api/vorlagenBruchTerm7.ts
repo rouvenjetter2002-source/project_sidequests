@@ -213,7 +213,7 @@ export function bruchTermAlltagAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const t = (a: number, b: number) => `${L}/${a} + ${L}/${b}`
     const o = auswahl({
       id: `bruch-term-alltag-1-${n1}-${w}-${L}-${d1}-${d2}`, vorlage: 'bruch-term-alltag', s: 1, themaId, stufe, frage: `${D.frage(L)} bekommt ${NAMEN[n1 % 4]} ${L}/${d1} ${D.einheit} und ${NAMEN[(n1 + 1) % 4]} ${L}/${d2} ${D.einheit}. Welcher Term gibt an, wie viel beide zusammen bekommen?`, richtig: t(d1, d2), dreh: n1, hinweise: H_ALLTAG, v: v++,
-      antworten: wahl([[t(d1, d2), 'Zusammen bedeutet Plus.'], [`${L}/${d1} − ${L}/${d2}`, 'Zusammen bedeutet Plus, nicht Minus.'], [`2${L}/${d1 + d2}`, 'Zähler und Nenner dürfen nicht einfach addiert werden.'], [t(d2, d1), 'Die Nenner gehören zu den anderen Personen.']]),
+      antworten: wahl([[t(d1, d2), 'Zusammen bedeutet Plus.'], [`${L}/${d1} − ${L}/${d2}`, 'Zusammen bedeutet Plus, nicht Minus.'], [`2${L}/${d1 + d2}`, 'Zähler und Nenner dürfen nicht einfach addiert werden.'], [`${L}/${d1 + d2}`, 'Die Nenner dürfen nicht einfach addiert werden.']]),
     })
     if (o) { e.push(o); n1++ }
   }

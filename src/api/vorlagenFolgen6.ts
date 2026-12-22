@@ -117,7 +117,7 @@ export function folgenTreppeAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
       }))
     } else {
       e.push(zahl({
-        id: `folgen-treppe-2-${i}-treppe-${n}`, vorlage: 'folgen-treppe', schw: 2, themaId, stufe, frage: `Eine Treppe hat in den Reihen 1, 2, 3, ... Kästchen. Wie viele Kästchen hat eine Treppe mit ${n} Reihen?`, etikett: 'Kästchen:', wert: tri(n),
+        id: `folgen-treppe-2-${i}-treppe-${n}`, vorlage: 'folgen-treppe', schw: 2, themaId, stufe, frage: `Eine Treppe hat in den Reihen 1, 2, 3 … Kästchen. Wie viele Kästchen hat eine Treppe mit ${n} Reihen?`, etikett: 'Kästchen:', wert: tri(n),
         fehler: [{ wert: n * n, text: 'Eine Treppe ist kein Quadrat. Jede Reihe ist kürzer.' }, { wert: tri(n - 1), text: 'Die letzte Reihe fehlt noch.' }, { wert: tri(n) + n, text: 'Es wurde eine Reihe zu viel gezählt.' }],
         weg: `${Array.from({ length: n }, (_, k) => k + 1).join(' + ')} = ${tri(n)}.`, hinweise: H_TREPPE, erklaerung: erkl(v++),
       }))
@@ -222,14 +222,14 @@ export function folgenPruefenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     const beh = [tri(n), n * n, n * (n + 1), tri(n + 1)][art]
     const texte = [JA, 'Nein, das ist ein Quadrat, keine Treppe.', 'Nein, das sind zwei Treppen zusammen.', 'Nein, das ist eine Treppe mit einer Reihe mehr.']
     const x = auswahl({
-      id: `folgen-pruefen-2-${i}-${n}-${art}`, vorlage: 'folgen-pruefen', s: 2, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: Eine Treppe mit ${n} Reihen hat ${beh} Kästchen. In den Reihen liegen 1, 2, 3, ... Kästchen. Stimmt das?`, richtig: texte[art], dreh: i, hinweise: H_PRUEF, v: v++,
+      id: `folgen-pruefen-2-${i}-${n}-${art}`, vorlage: 'folgen-pruefen', s: 2, themaId, stufe, frage: `${NAMEN[i % 4]} sagt: Eine Treppe mit ${n} Reihen hat ${beh} Kästchen. In den Reihen liegen 1, 2, 3 … Kästchen. Stimmt das?`, richtig: texte[art], dreh: i, hinweise: H_PRUEF, v: v++,
       antworten: texte.map((t) => ({ text: t, feedback: t === texte[art] ? 'So ist es.' : 'Zähle die Kästchen der Treppe selbst zusammen.' })),
     })
     if (x) e.push(x)
   })
   for (let n = 4; n <= 15; n++) {
     e.push(zahl({
-      id: `folgen-pruefen-3-${n}`, vorlage: 'folgen-pruefen', schw: 3, themaId, stufe, frage: `Eine Treppe hat ${n} Reihen. In den Reihen liegen 1, 2, 3, ... Kästchen. Wie viele Kästchen kommen dazu, wenn die Treppe auf ${n + 3} Reihen erweitert wird?`, etikett: 'Kästchen:', wert: tri(n + 3) - tri(n),
+      id: `folgen-pruefen-3-${n}`, vorlage: 'folgen-pruefen', schw: 3, themaId, stufe, frage: `Eine Treppe hat ${n} Reihen. In den Reihen liegen 1, 2, 3 … Kästchen. Wie viele Kästchen kommen dazu, wenn die Treppe auf ${n + 3} Reihen erweitert wird?`, etikett: 'Kästchen:', wert: tri(n + 3) - tri(n),
       fehler: [{ wert: n + 3, text: 'Das ist nur die letzte Reihe. Es kommen drei Reihen dazu.' }, { wert: 3 * (n + 1), text: 'Jede neue Reihe hat ein Kästchen mehr als die Reihe davor.' }, { wert: tri(n + 3), text: 'Das sind alle Kästchen der grossen Treppe, nicht nur die neuen.' }],
       weg: `Neue Reihen: ${n + 1}, ${n + 2} und ${n + 3} Kästchen. ${n + 1} + ${n + 2} + ${n + 3} = ${tri(n + 3) - tri(n)}.`, hinweise: H_PRUEF, erklaerung: erkl(v++),
     }))

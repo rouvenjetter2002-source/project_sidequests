@@ -93,4 +93,5 @@
 20270209_chat.sql
 20270209_wettbewerb.sql
 20270210_duell_einsatz.sql
+20270210_chatfigur.sql
 20270210_standard_einstellungen.sql

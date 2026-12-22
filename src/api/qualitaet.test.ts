@@ -1,3 +1,4 @@
+import { bausteine } from './termRechner'
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool as solo } from './dummyAufgaben'
 import { grundAuswahl } from './grundSpiel'
@@ -45,6 +46,8 @@ const REGELN: { name: string; test: (t: string) => string | null }[] = [
   { name: 'Artikel fehlt bei Einzeleintritt und Abo', test: (t) => { const m = /\b(kostet|als|und|mit|von|bei|für)\s+(Einzeleintritt|Abo)\b(?!\s[AB]\b)/.exec(t); return m ? `«${m[0]}» braucht einen Artikel (der Einzeleintritt, das Abo)` : null } },
   { name: 'Dezimalkomma statt Punkt', test: (t) => (/(?<![\p{L}\d])\d+,\d+(?![\p{L}\d])/u.test(t) && !/\d+,\s?\d+,/.test(t) ? 'Dezimalzahlen mit Punkt schreiben (0.75)' : null) },
   { name: 'Negative Anzahl oder «kommen 1»', test: (t) => (/(hat|hätte) [-−]\d+ (Hölzchen|Plättchen)|\bkommen 1 (dazu|weg|Hölzchen|Plättchen)/.test(t) ? 'Anzahl kann nicht negativ sein, bei 1 steht die Einzahl' : null) },
+  { name: 'Mehrzahl bei 1', test: (t) => { const m = /(?<![\d.,'’/⋅+−:] ?)\b1 (Lineale|Sprünge|Stifte|Schachteln|Bücher|Hefte|Birnen|Äpfel|Reihen|Schichten|Tickets|Getränke)\b/.exec(t); return m ? `«${m[0]}»: bei 1 steht die Einzahl` : null } },
+  { name: 'Dativ nach «mit je»', test: (t) => { const m = /mit je (?!1 )\d+ (Stifte|Kästchen(?=n)|Hölzchenn|Plätze|Äpfel)\b/.exec(t); return m ? `«${m[0]}» braucht den Dativ` : null } },
   { name: 'Platzhalter oder Rest', test: (t) => (/undefined|NaN|\[object|\$\{|TODO|XXX/.test(t) ? 'Platzhalter im Text' : null) },
 ]
 
@@ -98,5 +101,13 @@ describe('Aufbau jeder Aufgabe', () => {
       if (new Set(werte).size !== werte.length) probleme.push(`${a.id}: zwei typische Fehler haben dieselbe Zahl`)
     }
     expect(probleme.slice(0, 40), `${probleme.length} Treffer`).toEqual([])
+  })
+})
+
+describe('Terme: nur eine Antwort stimmt', () => {
+  it('keine falsche Antwort ist nur eine Umstellung der richtigen Summe', () => {
+    const summe = (t: string) => (/^[\d]*[a-z]?[²³]?([+−]\d*[a-z]?[²³]?)+$/.test(t.trim()) ? bausteine(t.trim()).map((b) => `${b.k}${b.v}`).sort().join() : null)
+    const doppelt = aufgabenPool.flatMap((a) => { const r = a.antworten[a.richtig] && summe(a.antworten[a.richtig].text); return r ? a.antworten.filter((x, i) => i !== a.richtig && summe(x.text) === r).map((x) => `${a.id}: ${x.text}`) : [] })
+    expect(doppelt).toEqual([])
   })
 })

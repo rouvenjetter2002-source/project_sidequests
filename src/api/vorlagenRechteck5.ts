@@ -43,7 +43,7 @@ const zahlTeile = (p: number, q: number): Teil[] => [{ text: String(p), art: 'z'
 const buchTeile = (L: string, c: number): Teil[] => [{ text: L, art: 'l' }, { text: String(c), art: 'z' }]
 
 /* ═══════ Vorlage 1: «Wie gross ist die Fläche?» (Zahlen) ═══════ */
-const ORTE = ['Ein Beet', 'Eine Terrasse', 'Ein Spielfeld', 'Ein Teppich']
+const ORTE = ['Ein Beet', 'Eine Terrasse', 'Ein Spielfeld', 'Ein Schulzimmer']
 export function rechteckFlaecheAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
   const e: Aufgabe[] = []
   let v = 0
@@ -71,10 +71,9 @@ export function rechteckFlaecheAufgaben(themaId: string, stufe: Stufe): Aufgabe[
   for (let h = 5; h <= 12; h++) for (const p of [6, 7, 8, 9]) for (const q of [4, 5, 6]) l3.push({ h, p, q })
   waehle5(l3, 14).forEach(({ h, p, q }, i) => {
     const o = ORTE[i % 4]
-    const einheit = i % 2 === 0 ? 'm' : 'cm'
     e.push(schwerZahl({
-      id: `rechteck-flaeche-3-${i}-${h}-${p}-${q}`, vorlage: 'rechteck-flaeche', schw: 3, themaId, stufe, frage: `${o} ist ${h} ${einheit} hoch und ${p}+${q} ${einheit} breit. Wie viele Quadrat${einheit === 'm' ? 'meter' : 'zentimeter'} hat es?`, etikett: 'Fläche:', wert: h * (p + q),
-      fehler: [{ wert: h * p + q, text: 'Die Höhe gilt für beide Teile der Breite.' }, { wert: h + p + q, text: 'Die Fläche ist Höhe mal Breite, nicht Höhe plus Breite.' }, { wert: h * p, text: 'Das ist nur ein Teil der Breite.' }],
+      id: `rechteck-flaeche-3-${i}-${h}-${p}-${q}`, vorlage: 'rechteck-flaeche', schw: 3, themaId, stufe, frage: `${o} ist ${h} m lang und ${p}+${q} m breit. Wie viele Quadratmeter sind das?`, etikett: 'Fläche:', wert: h * (p + q),
+      fehler: [{ wert: h * p + q, text: 'Die Länge gilt für beide Teile der Breite.' }, { wert: h + p + q, text: 'Die Fläche ist Länge mal Breite, nicht Länge plus Breite.' }, { wert: h * p, text: 'Das ist nur ein Teil der Breite.' }],
       weg: `Breite: ${p} + ${q} = ${p + q}. Fläche: ${h} ⋅ ${p + q} = ${h * (p + q)}.`, hinweise: H_FLAECHE, erklaerung: erkl(v++),
     }))
   })

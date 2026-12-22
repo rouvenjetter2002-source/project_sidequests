@@ -178,7 +178,7 @@ export function termeBehauptungAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     const [l, r] = gleichPaar(a, b, 1, i)
     const [x, y] = zahlen[i]
     const OK = 'Es stimmt für diese Zahlen. Für alle n ist damit noch nichts bewiesen.'
-    mk(`terme-behauptung-1-ja-${i}-${l}-${r}`, 1, `${NAMEN[i % 4]} prüft ${l} und ${r} mit n = ${x} und n = ${y}. Beide Male kommt dasselbe heraus. Was darf sie sagen?`, [
+    mk(`terme-behauptung-1-ja-${i}-${l}-${r}`, 1, `${NAMEN[i % 4]} prüft ${l} und ${r} mit n = ${x} und n = ${y}. Beide Male kommt dasselbe heraus. Was darf man jetzt sagen?`, [
       { text: OK, feedback: 'Die Zahlen wurden geprüft und es stimmt.' },
       { text: 'Es stimmt für alle n.', feedback: 'Zwei Beispiele reichen nicht, um alle n zu prüfen.' },
       { text: 'Es stimmt nur für diese Zahlen.', feedback: 'Das weiss man nicht. Es wurden nur diese Zahlen geprüft.' },
@@ -192,11 +192,11 @@ export function termeBehauptungAufgaben(themaId: string, stufe: Stufe): Aufgabe[
     if (!sp) continue
     const [l, r] = sp
     const NEIN = 'Es stimmt nicht immer. Ein Beispiel mit verschiedenen Ergebnissen genügt.'
-    mk(`terme-behauptung-1-nein-${i}-${l}-${r}`, 1, `${NAMEN[i % 4]} prüft ${l} und ${r}. Bei n = ${t} sind sie gleich, bei n = ${t + 1} nicht. Was darf sie sagen?`, [
+    mk(`terme-behauptung-1-nein-${i}-${l}-${r}`, 1, `${NAMEN[i % 4]} prüft ${l} und ${r}. Bei n = ${t} sind sie gleich, bei n = ${t + 1} nicht. Was darf man jetzt sagen?`, [
       { text: NEIN, feedback: `Bei n = ${t + 1} sind die Ergebnisse verschieden.` },
       { text: 'Es stimmt meistens.', feedback: 'Es wurde schon ein Beispiel gefunden. Überlege, was das zeigt.' },
       { text: `Es stimmt, weil es bei n = ${t} gleich ist.`, feedback: 'Ein einzelnes Beispiel zeigt nicht, dass es immer stimmt.' },
-      { text: 'Sie muss noch mehr Zahlen prüfen.', feedback: 'Es wurde schon ein Beispiel gefunden. Überlege, was das zeigt.' },
+      { text: 'Man muss noch mehr Zahlen prüfen.', feedback: 'Es wurde schon ein Beispiel gefunden. Überlege, was das zeigt.' },
     ], NEIN, i)
   }
   /* mittel: Ist die Begründung gut? */
@@ -228,7 +228,7 @@ export function termeBehauptungAufgaben(themaId: string, stufe: Stufe): Aufgabe[
       ;[l, r] = sp
     }
     const zeilen = [1, 2, 3].map((n) => `n = ${n}: ${wl(l, n)} und ${wl(r, n)}`).join('; ')
-    const frage = `${NAMEN[i % 4]} prüft ${l} und ${r}. Sie rechnet ${zeilen}. Was darf sie sagen?`
+    const frage = `${NAMEN[i % 4]} prüft ${l} und ${r}. Das Ergebnis: ${zeilen}. Was darf man jetzt sagen?`
     if (gleich) {
       const OK = 'Für diese Zahlen stimmt es. Bewiesen ist es damit nicht.'
       mk(`terme-behauptung-3-ja-${i}-${l}-${r}`, 3, frage, [
@@ -244,7 +244,7 @@ export function termeBehauptungAufgaben(themaId: string, stufe: Stufe): Aufgabe[
         { text: NEIN, feedback: 'Suche eine Zeile mit verschiedenen Werten.' },
         { text: `Die Terme sind immer gleich, weil sie bei n = ${gl} gleich sind.`, feedback: 'Ein einzelnes Beispiel zeigt nicht, dass es immer stimmt.' },
         { text: 'Die Terme sind meistens gleich.', feedback: 'Eine Zeile mit verschiedenen Werten reicht, um zu widerlegen.' },
-        { text: 'Sie muss noch mehr Zahlen prüfen.', feedback: 'Es wurde schon ein Beispiel gefunden. Überlege, was das zeigt.' },
+        { text: 'Man muss noch mehr Zahlen prüfen.', feedback: 'Es wurde schon ein Beispiel gefunden. Überlege, was das zeigt.' },
       ], NEIN, i)
     }
   }

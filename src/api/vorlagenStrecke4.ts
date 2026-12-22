@@ -171,7 +171,7 @@ export function streckeWertAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
     const wert = k * w + b
     ergebnis.push(schwerZahl({
       id: `strecke-wert-2-${i}-${L}-${k}-${b}-${w}`, vorlage: 'strecke-wert', schw: 2, themaId, stufe,
-      frage: `${ob.name} ist ${linL(k, b, L)} ${ob.einheit} lang. Wie lang ist es bei ${L} = ${w}?`, etikett: `Länge in ${ob.einheit}:`, wert,
+      frage: `${ob.name} ist ${linL(k, b, L)} ${ob.einheit} lang. Wie lang ist das bei ${L} = ${w}?`, etikett: `Länge in ${ob.einheit}:`, wert,
       fehler: [
         { wert: k + w + b, text: `Die ${k} und das ${L} stehen zusammen. Das heisst mal.` },
         { wert: k * w, text: 'Die Zahl ohne Buchstaben fehlt.' },
