@@ -6,6 +6,8 @@
     Coins und Käufe rechnet die Datenbank selbst; der Lernstand wird nach jeder Änderung gespeichert.
   Die Inhalte (Aufgaben, Lektionen) kommen weiter aus dem Programm.
 */
+import { tagText } from './flamme'
+import type { TruhenArt } from './truhen'
 import { protokollSenden, type ProtokollNeu } from './protokoll'
 import type { Api } from './index'
 import type { LektionLauf } from './types'
@@ -24,7 +26,7 @@ import {
   eigeneKurseSetzen,
   echteAusruestungSetzen,
   echteCoins,
-  echteCoinsSetzen,
+  echteCoinsSetzen, echteFlammeSetzen, echteQuestsSetzen, themaDerAufgabe,
   echtenSpielstandSetzen,
   echtenStandEntfernen,
   echtenStandSetzen,
@@ -108,6 +110,8 @@ async function standAnwenden(d: {
     ausruestung: sp.ausruestung ?? {},
     lernstand: sp.lernstand ?? {},
     einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor), handyModus: sp.handy_modus ?? 'hinweis' },
+    flamme: sp.flamme,
+    quests: sp.quests,
   })
   ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben)
 }
@@ -194,6 +198,8 @@ export async function echteCoinsFrischLaden(): Promise<number | null> {
   const sp = (data as SpielstandZeile[] | null)?.[0]
   if (error || !sp) return null
   echteCoinsSetzen(sp.coins, sp.besitz ?? undefined)
+  if (sp.flamme) echteFlammeSetzen(sp.flamme)
+  if (sp.quests) echteQuestsSetzen(sp.quests)
   return sp.coins
 }
 
@@ -209,6 +215,8 @@ interface SpielstandZeile {
   erklaerung_pflicht: ErklaerungPflicht
   erklaerung_faktor: number | string
   handy_modus?: HandyModus
+  flamme?: unknown
+  quests?: unknown
 }
 
 /** Einen Teil des Lernstands speichern. Ein Fehler stört das Kind nicht; beim nächsten Speichern geht der ganze Teil mit. */
@@ -282,21 +290,51 @@ export function mitEchtemKind(basis: Api): Api {
       await basis.erklaerungVerstanden(schuelerId, vorlage)
       if (echt(schuelerId)) await lernstandSpeichern('gesehen')
     },
-    async aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe) {
-      const neu = await basis.aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe)
+    async aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe, mehr = {}) {
+      const neu = await basis.aufgabeBeantwortet(schuelerId, aufgabeId, coins, richtig, hilfe, mehr)
       if (!echt(schuelerId)) return neu
       /* Aufgaben der Lehrperson haben eine Datenbank-Kennung: für ihre Aufgaben-Statistik merken (ohne zu warten) */
       if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(aufgabeId)) void supabase().rpc('hub_aufgabe_statistik', { p_aufgabe: aufgabeId, p_richtig: richtig }).then()
-      const [gutschrift] = await Promise.all([
+      const [gutschrift, geloest] = await Promise.all([
         coins > 0 ? supabase().rpc('hub_coins_aufgabe', { p_coins: Math.min(11, Math.round(coins)) }) : null,
-        richtig ? lernstandSpeichern('lernziele', 'antworten', 'uebungstage') : lernstandSpeichern('lernziele', 'antworten'),
+        /* Flamme und Quests zählt die Datenbank */
+        richtig || !mehr.vertiefen
+          ? supabase().rpc('hub_aufgabe_fertig', { p_richtig: richtig, p_erster: !mehr.zweiter, p_hilfe: hilfe === true, p_thema: themaDerAufgabe(aufgabeId), p_quests: !mehr.vertiefen })
+          : null,
+        lernstandSpeichern('lernziele', 'antworten'),
       ])
+      const zaehlung = geloest && !geloest.error ? (geloest.data as { flamme: unknown; quests: unknown; coins: number } | null) : null
+      if (zaehlung?.flamme) echteFlammeSetzen(zaehlung.flamme)
+      if (zaehlung?.quests) echteQuestsSetzen(zaehlung.quests)
       /* Die Datenbank hat das letzte Wort */
-      if (gutschrift && !gutschrift.error && typeof gutschrift.data === 'number') {
-        echteCoinsSetzen(gutschrift.data)
-        return gutschrift.data
+      /* Beide Antworten melden den Kontostand; der höhere ist der neuere (hier kommen nur Coins dazu) */
+      const staende = [gutschrift && !gutschrift.error ? gutschrift.data : null, zaehlung?.coins].filter((n): n is number => typeof n === 'number')
+      if (staende.length > 0) {
+        const aktuell = Math.max(...staende)
+        echteCoinsSetzen(aktuell)
+        return aktuell
       }
       return neu
+    },
+    async getTruhen(schuelerId) {
+      if (!echt(schuelerId)) return basis.getTruhen(schuelerId)
+      const { data, error } = await supabase().rpc('hub_truhen')
+      return error || !Array.isArray(data) ? [] : (data as { id: number; art: TruhenArt }[]).map((t) => ({ id: String(t.id), art: t.art }))
+    },
+    async oeffneTruhe(schuelerId, truheId) {
+      if (!echt(schuelerId)) return basis.oeffneTruhe(schuelerId, truheId)
+      const { data, error } = await supabase().rpc('hub_truhe_oeffnen', { p_id: Number(truheId) })
+      const inhalt = data as { coins: number; gegenstand: string | null; kontostand: number; besitz: string[] } | null
+      if (error || !inhalt) return null
+      echteCoinsSetzen(inhalt.kontostand, inhalt.besitz)
+      return { coins: inhalt.coins, gegenstand: inhalt.gegenstand, kontostand: inhalt.kontostand }
+    },
+    async getQuests(schuelerId) {
+      const da = await basis.getQuests(schuelerId)
+      /* Neuer Tag (Seite blieb offen): frische Quests holen */
+      if (!echt(schuelerId) || da?.tag === tagText(new Date())) return da
+      await echteCoinsFrischLaden()
+      return basis.getQuests(schuelerId)
     },
     async kaufeHinweis(schuelerId, preis) {
       if (!echt(schuelerId)) return basis.kaufeHinweis(schuelerId, preis)
@@ -387,9 +425,11 @@ export function mitEchtemKind(basis: Api): Api {
           /* Geht die Uhr des Geräts falsch, war der Bonusstern vielleicht noch gar nicht bereit */
           if (ergebnis.bonus && !zeile.stern) Object.assign(ergebnis, { stern: false, bonus: false })
         }
+        /* Die Runde kann eine Quest abschliessen: Quests und Coins neu lesen */
+        if (!error) await echteCoinsFrischLaden()
       }
-      /* Übungstage (Flammen-Serie) und schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
-      if (echt(schuelerId)) await lernstandSpeichern('uebungstage', 'verwendet')
+      /* Schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
+      if (echt(schuelerId)) await lernstandSpeichern('verwendet')
       return ergebnis
     },
   }

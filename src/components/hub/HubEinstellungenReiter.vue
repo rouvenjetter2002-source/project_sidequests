@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /* Reiter «Einstellungen»: Sperren von «Sidequests» und «Lernen» die Handy-Nutzung und die Sounds der Klasse */
 import { ref, watch } from 'vue'
+import HubFerien from './HubFerien.vue'
 import AppPillGroup, { type Pill } from '../ui/AppPillGroup.vue'
 import { ALLES_OFFEN, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type HubKlasse, type SperrBereich, type SperrStand } from '../../api'
 
@@ -182,6 +183,8 @@ async function waehlen(neu: string) {
       <p v-if="soundsGespeichert" class="ok" role="status">Gespeichert.</p>
     </template>
     <p v-if="fehler" class="meldung" role="alert">{{ fehler }}</p>
+
+    <HubFerien />
   </section>
 </template>
 
