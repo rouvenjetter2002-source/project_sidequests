@@ -77,8 +77,8 @@ async function farbeStandard() {
 
 /* ---------- Themen in Gruppen ---------- */
 const gruppen = computed(() => (fach.value ? themenGruppen(fach.value.themen, fach.value.fachId, zuletzt.value) : null))
-/** Neben der grossen Karte haben drei angefangene Themen Platz, der Rest steht darunter */
-const NEBEN = 3
+/** Neben der grossen Karte haben zwei angefangene Themen Platz (dieselben vier Spalten wie darunter), der Rest steht darunter */
+const NEBEN = 2
 const neben = computed(() => gruppen.value?.angefangen.slice(0, NEBEN) ?? [])
 const weitere = computed(() => gruppen.value?.angefangen.slice(NEBEN) ?? [])
 
@@ -140,7 +140,7 @@ function mathName(name: string): string {
         </button>
       </div>
       <div v-if="weitere.length" class="raster">
-        <button v-for="(t, i) in weitere" :key="t.themaId" type="button" class="stein thema thema--flach" :style="{ '--i': i + 4 }" @click="oeffne(t.themaId, $event)">
+        <button v-for="(t, i) in weitere" :key="t.themaId" type="button" class="stein thema thema--flach" :style="{ '--i': i + 3 }" @click="oeffne(t.themaId, $event)">
           <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
           <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
         </button>
@@ -200,11 +200,13 @@ h1 { margin: 0; font-size: 64px; font-weight: 700; line-height: 1; color: var(--
 .farb-knopf:focus-visible, .rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
 
 h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
-.vorne { display: grid; grid-template-columns: minmax(0, 2fr) repeat(var(--n), minmax(0, 1fr)); gap: 18px; }
+.vorne { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
 
 .stein__klick { position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; border-radius: inherit; background: none; outline: none; }
-.haupt { min-height: 196px; }
+.haupt { grid-column: span calc(4 - var(--n)); min-height: 196px; }
+.haupt .stein__feld { justify-content: space-between; gap: 6px; }
+.haupt .stein__oben { position: static; }
 .haupt .stein__name { font-size: 44px; }
 .haupt .stein__fuss { min-height: 72px; justify-content: space-between; --stern-hoehe: 28px; }
 .haupt .stein-knopf { z-index: 2; }
