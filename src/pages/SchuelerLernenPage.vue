@@ -654,7 +654,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__weiter:hover { filter: brightness(1.04); }
 .lek__plakat { display: grid; justify-items: center; gap: 16px; width: 100%; margin-top: 16px; }
 .lek__plakat .lek__zweit { min-width: 0; padding: 0 24px; white-space: nowrap; }
-.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
+.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; box-shadow: var(--knopf-kopf-schatten); }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
 .ausw__satz { margin: 0 0 6px; font-size: 21px; line-height: 1.4; }

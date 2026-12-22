@@ -289,7 +289,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 @media (max-width: 600px) { .ae__titel { font-size: 22px; } }
 @keyframes ae-rein { from { opacity: 0; transform: translateY(8px); } }
 .ae__figur, .ae__zahl, .ae__pille { animation: ae-rein 0.45s ease-out both; }
-.ae__pille { align-self: flex-start; margin-top: 8px; padding: 6px 12px; border-radius: 12px; font-size: 20px; font-weight: 800; color: var(--aufg-aufstieg-zahl); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante); }
+.ae__pille { align-self: flex-start; margin-top: 8px; padding: 6px 12px; border-radius: 12px; font-size: 20px; font-weight: 800; color: var(--aufg-aufstieg-zahl); background: var(--aufg-gold-flaeche); box-shadow: 0 3px 0 var(--aufg-gold-kante); }
 .ae__zahlen { align-items: flex-start; }
 .ae__strahl { max-width: 100%; }
 .ae__strahl :deep(.strahl__bogen), .ae__strahl :deep(.strahl__sprung) { animation: ae-rein 0.5s ease-out both; }

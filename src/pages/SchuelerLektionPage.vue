@@ -738,7 +738,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
 .lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
-.lek__beenden { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 10px; border: 1px solid var(--aufg-beenden-rand); background: var(--aufg-beenden-flaeche); color: var(--aufg-beenden-text); font-size: 18px; font-weight: 600; }
+.lek__beenden { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 22px; border-radius: 10px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-beenden-text); font-size: 18px; font-weight: 600; box-shadow: var(--knopf-kopf-schatten); }
 .lek__beenden:hover { background: var(--aufg-zweit-flaeche); }
 
 .lek__leiste { display: flex; align-items: center; gap: var(--abstand-3); }
@@ -871,7 +871,7 @@ button { font-family: inherit; cursor: pointer; }
 
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 260px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }
-.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 66px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
+.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; box-shadow: var(--knopf-kopf-schatten); }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
 @media (max-width: 760px) {

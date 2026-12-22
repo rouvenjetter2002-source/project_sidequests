@@ -1993,7 +1993,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   min-height: 0;
 }
 .plakat-unten { display: grid; justify-items: center; gap: var(--abstand-3); width: 100%; margin-top: var(--abstand-3); padding-bottom: var(--abstand-6); }
-.plakat-unten__knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; }
+.plakat-unten__knopf { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font: inherit; font-size: 18px; font-weight: 700; line-height: 1.2; text-align: center; box-shadow: var(--knopf-kopf-schatten); }
 .plakat-unten__knopf:hover { filter: brightness(1.12); }
 .titelzeile {
   display: flex;
@@ -2040,8 +2040,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   height: 46px;
   padding: 0 22px;
   border-radius: 10px;
-  border: 1px solid var(--aufg-beenden-rand);
-  background: var(--aufg-beenden-flaeche);
+  border: 0;
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
   color: var(--aufg-beenden-text);
   font: inherit;
   font-size: 18px;
@@ -2049,7 +2050,6 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   cursor: pointer;
 }
 .beenden.ton-knopf { margin: 0 10px 0 auto; padding: 0 12px; }
-.beenden:hover { background: var(--aufg-zweit-flaeche); }
 
 .karte {
   position: relative;
@@ -2063,9 +2063,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   box-shadow: var(--aufg-buehne-schatten);
 }
 .karte--ende { padding: 18px 28px 20px; }
-.karte--richtig { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-richtig-rand); }
-.karte--falsch { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-falsch-rand); }
-.karte--aufstieg { box-shadow: var(--aufg-buehne-schatten), 0 0 0 2px var(--aufg-aufstieg-rand); }
+.karte--richtig { box-shadow: 0 0 0 2px var(--aufg-richtig-rand), var(--aufg-buehne-schatten); }
+.karte--falsch { box-shadow: 0 0 0 2px var(--aufg-falsch-rand), var(--aufg-buehne-schatten); }
+.karte--aufstieg { box-shadow: 0 0 0 2px var(--aufg-aufstieg-rand), var(--aufg-buehne-schatten); }
 
 .frage {
   margin: 0;
@@ -2100,8 +2100,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 10px 20px 10px 14px;
   border-radius: 14px;
   background: var(--aufg-hinweis-karte);
-  border: 1px solid var(--aufg-hinweis-rand);
-  box-shadow: var(--aufg-hinweis-schatten);
+  box-shadow: inset 7px 0 0 var(--aufg-gold-1);
   animation: hinweis-rein 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 .hinweis__glut {
@@ -2112,8 +2111,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
-  box-shadow: 0 3px 0 var(--aufg-gold-kante), 0 0 18px var(--aufg-hinweis-leuchten);
+  background: var(--aufg-gold-flaeche);
+  box-shadow: 0 3px 0 var(--aufg-gold-kante);
   color: var(--aufg-aufstieg-zahl);
 }
 .hinweis__inhalt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -2165,8 +2164,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 22px;
   border: 0;
   border-radius: 12px;
-  background: linear-gradient(180deg, var(--a1), var(--a2));
-  box-shadow: 0 4px 0 var(--kante);
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%);
+  box-shadow: 0 6px 0 var(--kante);
   color: var(--aufg-frage-text);
   font: inherit;
   font-size: var(--text-aufg-antwort);
@@ -2177,11 +2176,11 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
 .antwort:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.05); }
-.antwort:not(:disabled):active { transform: translateY(2px); box-shadow: 0 2px 0 var(--kante); }
+.antwort:not(:disabled):active { transform: translateY(6px); box-shadow: 0 0 0 var(--kante); }
 .antwort:disabled { cursor: default; }
 .antwort--richtig { animation: richtig-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1); box-shadow: none; outline: 5px solid var(--aufg-richtig-ring); outline-offset: 3px; }
 .antwort--falsch { animation: wackeln 0.45s ease-in-out; box-shadow: none; outline: 5px solid var(--aufg-falsch-ring); outline-offset: 3px; }
@@ -2301,9 +2300,9 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .knopf:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 .knopf--zweit {
   width: 260px;
-  border: 2px solid var(--aufg-zweit-rand);
-  background: var(--aufg-zweit-flaeche);
-  box-shadow: none;
+  border: 0;
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
   color: var(--aufg-chip-text);
 }
 .erklaerung-knopf {
@@ -2333,8 +2332,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   padding: 0 12px 0 14px;
   border-radius: 14px;
   border: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 50%), linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
-  box-shadow: 0 4px 0 var(--aufg-gold-kante), 0 12px 20px -8px var(--aufg-schatten-dunkel), inset 0 1px 0 var(--aufg-weiss-leicht);
+  background: var(--aufg-gold-flaeche);
+  box-shadow: 0 5px 0 var(--aufg-gold-kante);
   color: var(--aufg-aufstieg-zahl);
   font: inherit;
   text-align: left;
@@ -2508,7 +2507,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   color: var(--aufg-frage-text);
 }
 .ende-kreis--stufe {
-  background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2));
+  background: var(--aufg-gold-flaeche);
   box-shadow: 0 5px 0 var(--aufg-gold-kante);
   font-size: 40px;
   font-weight: 700;
@@ -2545,7 +2544,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .fortschritt__zeile { display: flex; align-items: center; gap: 22px; }
 .fortschritt__zahl { flex: none; min-width: 110px; font-size: 44px; font-weight: 700; line-height: 1; color: var(--aufg-frage-text); }
 .fortschritt__balken { flex: 1; position: relative; height: 28px; border-radius: 14px; background: var(--aufg-balken-hinter); box-shadow: var(--aufg-balken-schatten); }
-.fortschritt__fuellung { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 14px; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); }
+.fortschritt__fuellung { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 14px; background: var(--aufg-gold-flaeche); }
 .fortschritt__stern { flex: none; height: 54px; width: auto; opacity: 0.45; filter: grayscale(1); }
 .fortschritt__text { text-align: center; font-size: 20px; font-weight: 500; color: var(--aufg-text-leise); }
 
@@ -2606,7 +2605,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
   .eingabe--folge .zahlfeld .feld { width: 96px; height: 56px; font-size: 32px; }
   .eingabe .pruefen { width: 100%; height: 52px; }
   .bruchfeld__strich { width: 100px; }
-  .antwort { height: 64px; padding: 0 14px; gap: 12px; font-size: 24px; }
+  .antwort { height: auto; min-height: 64px; padding: 8px 46px 8px 14px; gap: 12px; font-size: 22px; }
   .antworten--bilder { grid-template-columns: 1fr 1fr; gap: 10px; }
   .antworten--bilder .antwort { height: auto; padding: 8px; }
   .antwort__bild { height: min(36vw, 150px); }

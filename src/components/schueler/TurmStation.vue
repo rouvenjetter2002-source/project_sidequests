@@ -114,7 +114,7 @@ defineExpose({ richtigEinsetzen })
 .tu__vorrat small { font-size: 14px; line-height: 1.35; color: var(--aufg-text-klein); }
 .tu__klotz { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px; border: 0; border-radius: 10px; color: var(--farbe-kopf); font: inherit; font-size: 17px; cursor: pointer; }
 .tu__klotz:disabled { cursor: default; opacity: 0.6; }
-.tu__klotz--unten, .tu__stein--unten { background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); }
+.tu__klotz--unten, .tu__stein--unten { background: var(--aufg-gold-flaeche); }
 .tu__klotz--oben, .tu__stein--oben { background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); }
 .tu__ware { width: 36px; height: 36px; }
 .tu__platz { display: flex; flex-direction: column-reverse; align-items: center; border-bottom: 8px solid var(--aufg-chip-rand); }

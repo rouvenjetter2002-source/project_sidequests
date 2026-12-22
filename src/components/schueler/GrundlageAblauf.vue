@@ -578,13 +578,13 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__option {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
   display: flex; align-items: center; justify-content: center; gap: 14px; height: 72px; box-sizing: border-box; padding: 0 16px; border: 0; border-radius: 12px;
-  background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 4px 0 var(--kante); color: var(--aufg-frage-text);
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 4px 0 var(--kante); color: var(--aufg-frage-text);
   font-family: inherit; font-size: 30px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
 }
 .ga__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .ga__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
 .ga__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.ga__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.ga__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
 .ga__option:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.05); }
 .ga__option:disabled { cursor: default; }
 .ga__buchstabe { flex: none; width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; background: var(--aufg-buchstabe-flaeche); color: var(--bu); }
@@ -601,7 +601,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__wahlzeile { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .ga__wahlname { font-size: 20px; font-weight: 600; color: var(--aufg-text-leise); }
 .ga__zahlknoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.ga__zahlknopf { min-width: 56px; height: 52px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 24px; font-weight: 700; cursor: pointer; }
+.ga__zahlknopf { min-width: 56px; height: 52px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 24px; font-weight: 700; cursor: pointer; box-shadow: var(--knopf-kopf-schatten); }
 .ga__zahlknopf--an { border-color: var(--farbe-akzent); background: var(--aufg-chip-akzent); color: var(--aufg-frage-text); }
 .ga__zahlknopf:disabled { cursor: default; }
 .ga__erfindetext { margin: 4px 0 0; font-size: 24px; font-weight: 700; color: var(--aufg-gold-text); }
@@ -616,7 +616,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__bildzeile td { padding: 14px 8px; }
 .ga__bildzeile td > :deep(svg) { display: block; margin: 0 auto; }
 .ga__zahl { color: var(--aufg-chip-akzent); }
-.ga__hinweisknopf { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.ga__hinweisknopf { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 22px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; box-shadow: var(--knopf-kopf-schatten); }
 .ga__hinweisknopf:hover { filter: brightness(1.15); }
 .ga__hinweis, .ga__rueck { margin: 0; max-width: 700px; padding: 12px 18px; border-radius: 12px; font-size: 21px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .ga__hinweis { background: var(--aufg-hinweis-karte); border: 2px solid var(--aufg-hinweis-rand); color: var(--aufg-hinweis-etikett); }
@@ -627,7 +627,7 @@ const mehrText = computed(() => saetze.value.length > sichtbar.value)
 .ga__warten { margin-left: 12px; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid currentColor; font-size: 18px; }
 .ga__weiter:disabled { opacity: 0.4; cursor: default; }
 .ga__weiter:hover:not(:disabled) { filter: brightness(1.04); }
-.ga__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 66px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+.ga__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 66px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-family: inherit; font-size: 20px; font-weight: 700; cursor: pointer; box-shadow: var(--knopf-kopf-schatten); }
 .ga__zweit:hover { filter: brightness(1.15); }
 @media (max-width: 760px) {
   .ga { padding: 20px 16px; min-height: 0; }

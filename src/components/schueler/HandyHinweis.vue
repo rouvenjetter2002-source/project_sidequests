@@ -33,5 +33,5 @@ const emit = defineEmits<{ weiter: []; zurueck: [] }>()
 .hh__fett { color: var(--aufg-gold-text); font-weight: 700 !important; }
 .hh__knoepfe { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
 .hh__knopf { min-height: 52px; padding: 0 18px; border-radius: 12px; border: 3px solid var(--aufg-gold-rand); background: transparent; color: var(--aufg-frage-text); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
-.hh__knopf--haupt { border: 0; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
+.hh__knopf--haupt { border: 0; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: 0 4px 0 var(--aufg-gold-rand); }
 </style>

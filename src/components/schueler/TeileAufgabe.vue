@@ -265,7 +265,7 @@ void feldWahl
 .teil--ok::before { background: var(--aufg-richtig); }
 .teil--loesung::before { background: var(--aufg-falsch); }
 .teil__kopf { display: flex; gap: 12px; align-items: flex-start; }
-.teil__nr { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 17px; font-weight: 800; }
+.teil__nr { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-flaeche); color: var(--aufg-knopf-text); font-size: 17px; font-weight: 800; }
 .teil--ok .teil__nr { background: var(--aufg-richtig); }
 .teil--loesung .teil__nr { background: var(--aufg-falsch); }
 .teil__frage { font-size: 22px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
@@ -278,11 +278,11 @@ void feldWahl
 .teil__feld--falsch { border-color: var(--aufg-falsch); animation: teil-wackeln 0.45s ease-in-out; }
 .teil__wahl { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Antworten in den Farben von Sidequests: weiche Verläufe, dünne Kante; die gewählte bekommt einen weissen Ring */
-.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
+.teil__option { --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); min-height: 52px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 3px 0 var(--kante); color: var(--aufg-frage-text); font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, filter 0.12s ease; }
 .teil__option--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); }
 .teil__option--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); }
 .teil__option--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); }
-.teil__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); }
+.teil__option--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); color: var(--aufg-knopf-text); }
 .teil__option--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); }
 .teil__option:not(:disabled):hover { transform: translateY(-1px); filter: brightness(1.05); }
 .teil__option--an { box-shadow: 0 0 0 3px var(--aufg-frage-text), 0 3px 0 var(--kante); }
@@ -301,7 +301,7 @@ void feldWahl
 /* Hinweise als goldene Karten mit leuchtender Glühbirne, wie in Sidequests */
 .teil__hinweise { list-style: none; margin: 12px 0 0 42px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .teil__hinweiskarte { display: flex; align-items: center; gap: 12px; min-height: 60px; box-sizing: border-box; padding: 8px 16px 8px 10px; border-radius: 12px; background: var(--aufg-hinweis-karte); border: 1px solid var(--aufg-hinweis-rand); box-shadow: var(--aufg-hinweis-schatten); animation: teil-rein 0.4s ease-out; }
-.teil__glut { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 3px 0 var(--aufg-gold-kante), 0 0 14px var(--aufg-hinweis-leuchten); color: var(--aufg-aufstieg-zahl); }
+.teil__glut { flex: none; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--aufg-gold-flaeche); box-shadow: 0 3px 0 var(--aufg-gold-kante), 0 0 14px var(--aufg-hinweis-leuchten); color: var(--aufg-aufstieg-zahl); }
 .teil__hinweisinhalt { display: flex; flex-direction: column; gap: 2px; font-size: 19px; font-weight: 600; line-height: 1.3; }
 .teil__hinweisinhalt small { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--aufg-hinweis-etikett); }
 .teil__tipp { margin: 10px 0 0 42px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--aufg-falsch-rand); background: var(--aufg-falsch-hinter); font-size: 19px; font-weight: 600; animation: teil-rein 0.3s ease-out; }
