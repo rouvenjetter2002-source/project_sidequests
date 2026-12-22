@@ -1067,7 +1067,7 @@ export const dummyApi: Api = {
   getKlassenkameraden: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return kopie([])
-    return kopie(schueler.filter((x) => x.klasseId === s.klasseId && x.id !== s.id).map((x) => ({ id: x.id, name: x.name, spielername: x.spielername, coins: x.coins })))
+    return kopie(schueler.filter((x) => x.klasseId === s.klasseId && x.id !== s.id).map((x) => ({ id: x.id, name: x.name, spielername: x.spielername, coins: x.coins, ausruestung: { figur: ausruestungVon(x.id).figur } })))
   },
   startDuellRunde: async (schuelerId, fachId, themaId, maxStufe, anzahl, seed) => {
     const s = schueler.find((x) => x.id === schuelerId)

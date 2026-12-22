@@ -242,6 +242,9 @@ const kameradenNamen = new Map<string, string>()
 
 /** Name eines Mitschülers (leer, solange die Namen nicht geladen sind) */
 export const kameradenName = (id: string): string => kameradenNamen.get(id) ?? ''
+const kameradenBilder = new Map<string, Record<string, string | null | undefined>>()
+/** Ausrüstung eines Mitschülers (für seine Figur im Duell) */
+export const kameradenAusruestung = (id: string) => kameradenBilder.get(id)
 
 export function echtesKindTrennen() {
   verbundenMit = null
@@ -249,6 +252,7 @@ export function echtesKindTrennen() {
   ansichtBeitraegeSetzen(null)
   ansichtAuftraegeSetzen(null)
   kameradenNamen.clear()
+  kameradenBilder.clear()
   echtenStandEntfernen()
 }
 
@@ -417,7 +421,10 @@ export function mitEchtemKind(basis: Api): Api {
       /* Die Namen werden zusammen mit dem Kind selbst eindeutig gemacht, gezeigt werden nur die anderen */
       const namen = eindeutigeNamen(alle)
       const liste = alle.map((k, i) => ({ ...k, name: namen[i] ?? k.vorname })).filter((k) => !k.ich)
-      for (const k of liste) kameradenNamen.set(k.id, k.name)
+      for (const k of liste) {
+        kameradenNamen.set(k.id, k.name)
+        kameradenBilder.set(k.id, k.ausruestung ?? {})
+      }
       return liste.map((k) => ({ id: k.id, name: k.name, spielername: k.name, coins: k.coins, ausruestung: k.ausruestung ?? {}, stand: k.stand ?? [] }))
     },
     async beendeRunde(schuelerId, fachId, themaId, richtig, gesamt, coins, hinweise, nachtraeglich, fehler) {

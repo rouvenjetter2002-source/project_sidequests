@@ -630,6 +630,16 @@
   --booster-3-hell: #a86bff;
   --booster-3-dunkel: #8f4fe8;
   --booster-rand: #16203c;
+  /* Duell: Blau gegen Rot, in der Mitte «VS» */
+  --duell-ich: #2f7fe0;
+  --duell-gegner: #e0503f;
+  --duell-arena: linear-gradient(105deg, #2f7fe0 0 25%, #2366c4 25.1% 49.7%, #ffffff 49.8% 50.2%, #d94a3a 50.3% 75%, #bd3a2e 75.1%);
+  --duell-karte-schatten: 0 14px 26px rgba(0, 0, 0, 0.4);
+  --duell-leer: rgba(0, 0, 0, 0.2);
+  --duell-leer-rand: rgba(255, 255, 255, 0.55);
+  --duell-vs: #ffd85a;
+  --duell-vs-rand: #14203f;
+  --duell-name-verlauf: linear-gradient(transparent, rgba(5, 9, 22, 0.92));
   --quest-text: #b9c6e4;
   --quest-hell: #2a3a63;
   --quest-dunkel: #223055;
