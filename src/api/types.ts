@@ -1010,7 +1010,7 @@ export interface Aufgabe {
 }
 
 /** Spiel-Aufgaben der Grundoperationen. Prüfung und Lösung stehen in grundStufe1.ts bis grundStufe7.ts. */
-export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel
+export type GrundSpiel = GrundSpiel1 | GrundSpiel2 | GrundSpiel3 | GrundSpiel4 | GrundSpiel5 | GrundSpiel6 | GrundSpiel7 | AlltagSpiel | UmformSpiel
 type AlltagWare = 'heft' | 'getraenk' | 'sandwich' | 'poster' | 'ticket' | 'pizza' | 'kerze' | 'muetze'
 interface AlltagOrt { ort: string; /** mit Artikel: «die Grundgebühr» */ einmal: string; einmalKurz: string; eins: string; viele: string; jede: string }
 /** Handlungs-Aufgaben zu «Terme im Alltag». Prüfung und Lösung stehen in alltagSpiel.ts, gezeichnet wird in AlltagSpiel.vue. */
@@ -1028,6 +1028,28 @@ export type AlltagSpiel =
   | ({ art: 'aKlecks'; preis: number; grund: number; termWeg: boolean; zeilen: { n: number; weg: 'n' | 'p' | null }[] } & AlltagOrt)
   | { art: 'aBudget'; wer: string; bild: AlltagWare; eins: string; viele: string; preis: number; budget: number; rest: boolean; fix: { text: string; wert: number; anzahl?: number; preis?: number; bild?: AlltagWare }[] }
   | { art: 'aStrahl'; ort: string; viele: string; max: number; a: { name: string; preis: number; grund: number }; b: { name: string; preis: number; grund: number } }
+/** «an+b» als Zahlen */
+export interface ANB { a: number; b: number }
+/** Handlungs-Aufgaben zu «Terme umformen». Prüfung und Lösung stehen in umformSpiel.ts, gezeichnet wird in UmformSpiel.vue. */
+export type UmformSpiel =
+  /** Bretter in eine Lücke legen. anzahl 0 = beliebig viele. loesung: Nummern der Stücke */
+  | { art: 'uLuecke'; ziel: ANB; stuecke: ANB[]; anzahl: number; loesung: number[] }
+  /** Längen an die Seiten legen. fest: Die erste Seite liegt schon (Karte 0) */
+  | { art: 'uRechteck'; ziel: ANB; karten: ANB[]; fest: boolean; loesung: [number, number] }
+  /** i = immer, m = manchmal, n = nie. bei: Zahl, bei der es stimmt (nur manchmal) */
+  | { art: 'uKoerbe'; aussagen: { l: string; r: string; korb: 'i' | 'm' | 'n'; bei: number }[] }
+  /** start und ende gehören zu den festen Steinen, loesung: Reihenfolge der Steine */
+  | { art: 'uDomino'; start: string; ende: string; steine: { oben: string; unten: string }[]; loesung: number[] }
+  | { art: 'uTarnen'; ziel: ANB; regel: 'frei' | 'drei' | 'minus' }
+  | { art: 'uWeg'; spalten: number; felder: ANB[]; start: number; ziel: ANB; loesung: number[] }
+  /** Neun Felder, weg: Nummern der leeren Felder */
+  | { art: 'uQuadrat'; felder: ANB[]; weg: number[] }
+  /** Zahlen in v(xn+y) legen. zeilen: feste Zahlen oder null; loesung: Nummer der Karte pro Lücke */
+  | { art: 'uBauen'; ziel: ANB; zeilen: (number | null)[][]; karten: number[]; loesung: number[] }
+  /** text mit «■» für jeden Klecks */
+  | { art: 'uKleckse'; text: string; loesung: number[]; form: 'mal' | 'vorne' | 'zwei' | 'minus' | 'dazu' }
+  /** zeilen[0] ist die Aufgabe. falsch: Nummer der ersten falschen Zeile */
+  | { art: 'uHeft'; wer: string; zeilen: string[]; falsch: number; richtig: string; fehler: 'teil' | 'zeichen' | 'summe' }
 type GrundZeichen = '+' | '−' | '·' | ':'
 /** Eine Eigenschaft einer Zahl in einer Behauptung. Was sie bedeutet, steht in hatEigenschaft (grundStufe7.ts) */
 export interface Eigenschaft { art: 'teilbar' | 'endet' | 'quersumme' | 'gerade' | 'zweistellig' | 'malDreistellig' | 'plusUnter100'; n: number }

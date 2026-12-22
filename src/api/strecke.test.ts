@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
+import { streckeFehlerAufgaben } from './vorlagenStrecke4'
 import { bandText, fehlerTerme, fehltLeicht, fehltMittel, fehltSchwer, leseStuecke, linL, paarGleichLang, streckeAB, streckeLeicht, streckeMittel, umfang, waehle, ART_BESCHREIBUNG, RICHTIG_BESCHREIBUNG } from './strecke'
 import { termWert } from './termWert'
 
 /* Rechnet alle Aufgaben «Strecken mit Buchstaben» (Lernziel 4.3) aus den Angaben neu nach. */
-const von = (vorlage: string) => aufgabenPool.filter((a) => a.vorlage === vorlage)
+/* Diese Typen kommen beim Üben nicht mehr vor, sollen aber weiter stimmen */
+const FRUEHER = [...streckeFehlerAufgaben('m6', 4)]
+const von = (vorlage: string) => [...aufgabenPool, ...FRUEHER].filter((a) => a.vorlage === vorlage)
 const W = (t: string, L: string, n: number) => termWert(t.split(L).join('n').replace(/(\d)n/g, '$1n'), n)
 const NS = [0, 1, 2, 3, 4, 5, 6, 7]
 const WEIT = Array.from({ length: 31 }, (_, n) => n)
