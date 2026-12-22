@@ -10,6 +10,7 @@ import { BOOSTER_CHANCE, boosterGeben, boosterNutzen, boosterStarten, keinBooste
 import { neueQuests, questAntwort, questRunde, questsAbrechnen, questsAusDb, questTag, type QuestZaehler } from './quests'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
+import { ohneGleiche } from './gleicheAufgabe'
 import { aufgabenPool, vorlagenNamen } from './dummyAufgaben'
 import { eigeneAufgabeZuAufgabe, type EigeneAufgabeZeile } from './eigeneAufgabe'
 import { shopPreiseLaden } from './shopPreise'
@@ -759,8 +760,9 @@ function waehleAufgabenEinmal(frisch: Aufgabe[], stufe: Stufe | null, sicherheit
 
   /* 3) Aufgabe für einen Platz wählen: passende Schwierigkeit, Aufgabentyp möglichst anders als die letzten beiden */
   const waehle = (zielId: string, wunsch: Schwierigkeit): Aufgabe | undefined => {
-    const frei = imZiel(zielId).filter((a) => !genommen.includes(a))
-    const pool = frei.length > 0 ? frei : eigene.filter((a) => !genommen.includes(a))
+    /* Nie zweimal die gleiche Aufgabe in einer Runde: lieber ein anderes Lernziel */
+    const frei = ohneGleiche(imZiel(zielId), genommen)
+    const pool = frei.length > 0 ? frei : ohneGleiche(eigene, genommen)
     if (pool.length === 0) return undefined
     const abstand = Math.min(...pool.map((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch)))
     const treffer = pool.filter((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch) === abstand)
@@ -839,7 +841,7 @@ function waehleVertiefen(pool: Aufgabe[], niveau: 'leicht' | 'mittel' | 'schwer'
   const art = (a: Aufgabe) => a.vorlage ?? a.themaId
   const formVon = (a: Aufgabe) => a.folge?.form ?? a.legen?.form ?? /-(quadrate|dreiecke|treppe|zickzack|rechtecke)-\d+$/.exec(a.id)?.[1]
   for (const wunsch of WUNSCH_VERTIEFEN[niveau].slice(0, RUNDENLAENGE)) {
-    const frei = pool.filter((a) => !genommen.includes(a))
+    const frei = ohneGleiche(pool, genommen)
     if (frei.length === 0) break
     const abstand = Math.min(...frei.map((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch)))
     const treffer = frei.filter((a) => Math.abs((a.schwierigkeit ?? 2) - wunsch) === abstand)
@@ -888,8 +890,10 @@ function waehleAufgabenAlt(frisch: Aufgabe[], stufe: Stufe | null, sicherheit: S
   const aufgaben: Aufgabe[] = []
   for (let i = 0; i < RUNDENLAENGE && rest.length > 0; i++) {
     const ziel = schwierigkeiten[i]
-    const naechste = Math.min(...rest.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
-    const treffer = rest.filter((a) => Math.abs((a.schwierigkeit ?? 2) - ziel) === naechste)
+    const frei = ohneGleiche(rest, aufgaben)
+    if (frei.length === 0) break
+    const naechste = Math.min(...frei.map((a) => Math.abs((a.schwierigkeit ?? 2) - ziel)))
+    const treffer = frei.filter((a) => Math.abs((a.schwierigkeit ?? 2) - ziel) === naechste)
     /* Aufgabenarten abwechseln: zuerst die Art, die in dieser Runde bisher am seltensten dran war */
     const art = (a: Aufgabe) => a.rechenart ?? a.vorlage ?? a.themaId
     const anzahl = (a: Aufgabe) => aufgaben.filter((x) => art(x) === art(a)).length
@@ -959,7 +963,7 @@ export function aufgabenFuerDuell(pool: Aufgabe[], anzahl: number, seed: number)
   }
   for (const a of sortiert) {
     if (genommen.length >= anzahl) break
-    if (!genommen.includes(a)) genommen.push(a)
+    if (!genommen.includes(a) && ohneGleiche([a], genommen).length) genommen.push(a)
   }
   /* Leicht vor schwer (sort ist stabil: gleiche Stufen bleiben in der gewürfelten Reihenfolge) */
   return genommen.sort((a, b) => a.stufe - b.stufe)

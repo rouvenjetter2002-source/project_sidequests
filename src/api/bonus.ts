@@ -1,5 +1,6 @@
 /* Der wöchentliche Bonusstern: Wer in einem Thema alle Sterne hat (7, oder so viele, wie die Klasse eingestellt hat), kann dort jede Woche einen Bonusstern holen.
    Gerechnet wird in ganzen Tagen nach Schweizer Zeit, genau wie in der Datenbank (20270131_bonusstern.sql). */
+import { ohneGleiche } from './gleicheAufgabe'
 import type { Aufgabe, ThemaStand } from './types'
 
 /** So viele Sterne gibt es in diesem Thema (die Lehrperson kann für die Klasse weniger als 7 einstellen) */
@@ -39,8 +40,10 @@ export function bonusAufgaben(pool: Aufgabe[], gesehen: ReadonlySet<string>, anz
     for (const s of offen.slice(0, anzahl - genommen.length)) {
       const liste = proStufe.get(s)!
       /* Lieber eine Aufgabenart, die in dieser Runde noch nicht dran war */
-      const neu = liste.findIndex((a) => !gesehen.has(a.id) && !genommen.some((g) => g.vorlage && g.vorlage === a.vorlage))
-      genommen.push(liste.splice(Math.max(0, neu), 1)[0]!)
+      const frei = ohneGleiche(liste, genommen)
+      if (frei.length === 0) { proStufe.set(s, []); continue }
+      const neu = frei.find((a) => !gesehen.has(a.id) && !genommen.some((g) => g.vorlage && g.vorlage === a.vorlage)) ?? frei[0]!
+      genommen.push(liste.splice(liste.indexOf(neu), 1)[0]!)
     }
   }
   return genommen.sort((a, b) => a.stufe - b.stufe)

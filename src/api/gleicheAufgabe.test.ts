@@ -1,0 +1,52 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { api } from './index'
+import { aufgabenPool } from './dummyAufgaben'
+import { aufgabenFuerDuell } from './dummy'
+import { bonusAufgaben } from './bonus'
+import { geschwister } from './erklaerungAufgabe'
+import { genauGleich, ohneGleiche, rundeMerken, wirktGleich } from './gleicheAufgabe'
+import { WINKEL_VORLAGEN } from './winkelAufgaben'
+import type { Aufgabe, Stufe } from './types'
+
+const doppelt = (l: Aufgabe[], k: (a: Aufgabe) => string) => l.filter((a, i) => l.findIndex((b) => k(b) === k(a)) !== i).map((a) => `${a.id}: ${a.frage}`)
+afterEach(() => rundeMerken([], true))
+
+describe('Nie zweimal die gleiche Aufgabe in einer Runde', () => {
+  for (const thema of ['m1', 'm2', 'm6', 'm9']) for (const stufe of [1, 2, 3, 4, 5, 6, 7] as Stufe[]) {
+    it(`${thema}, Level ${stufe}`, async () => {
+      for (let r = 0; r < 12; r++) {
+        const runde = await api.startRunde('1', 'mathe', thema, undefined, stufe)
+        expect(runde!.aufgaben).toHaveLength(10)
+        expect(doppelt(runde!.aufgaben, wirktGleich)).toEqual([])
+        expect(doppelt(runde!.aufgaben, genauGleich)).toEqual([])
+      }
+    })
+  }
+  it('auch nicht im Duell und in der Bonusrunde', () => {
+    for (const thema of ['m1', 'm2', 'm6', 'm9']) {
+      const pool = aufgabenPool.filter((a) => a.themaId === thema && !a.ohneLevel)
+      for (let s = 0; s < 4; s++) {
+        for (const l of [aufgabenFuerDuell(pool, 10, s), bonusAufgaben(pool, new Set(), 10)]) { expect(l).toHaveLength(10); expect(doppelt(l, wirktGleich)).toEqual([]) }
+      }
+    }
+  })
+  it('auch wenn die Lehrperson nur einen Winkel-Aufgabentyp löst, ist der Inhalt nie gleich', async () => {
+    for (const v of WINKEL_VORLAGEN) { const r = await api.startRunde('1', 'mathe', 'm9', v); expect(r!.aufgaben, v).toHaveLength(10); expect(doppelt(r!.aufgaben, genauGleich), v).toEqual([]) }
+  })
+  it('auch die neue Aufgabe in der Erklärung kommt in der Runde nicht vor', async () => {
+    for (const stufe of [1, 2, 3, 4, 5, 6, 7] as Stufe[]) for (let k = 0; k < 3; k++) {
+      const r = await api.startRunde('1', 'mathe', 'm9', undefined, stufe)
+      rundeMerken(r!.aufgaben, true)
+      for (const a of r!.aufgaben) { const g = geschwister(a); if (g) expect(r!.aufgaben.map(genauGleich), a.id).not.toContain(genauGleich(g)) }
+    }
+  })
+  it('erkennt gedrehte Zeichnungen als gleich', () => {
+    const l = aufgabenPool.filter((a) => a.vorlage === 'winkel1-drehen' && a.frage.includes('einen rechten Winkel ein'))
+    expect(l.length).toBeGreaterThan(1)
+    expect(ohneGleiche(l, [l[0]])).toEqual([])
+  })
+})
+it('Winkel: jeder Aufgabentyp hat pro Schwierigkeit genug wirklich verschiedene Aufgaben', () => {
+  const zahl = WINKEL_VORLAGEN.flatMap((v) => [1, 2, 3].map((g) => [`${v}-${g}`, new Set(aufgabenPool.filter((a) => a.vorlage === v && a.schwierigkeit === g).map(genauGleich)).size] as const))
+  expect(zahl.filter(([, n]) => n < 12).map(([v, n]) => `${v}: ${n}`)).toEqual([])
+})

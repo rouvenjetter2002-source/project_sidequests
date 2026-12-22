@@ -297,8 +297,16 @@ const winkelVon = (l: P[], i: number) => { const b = ecke(l, i); return b.bis - 
 const zerlegen: WErzeuger = (s) => sammle<WRoh>(4800 + s, (z, i) => {
   const anteil = (n: number) => `${n - 2} ⋅ 180 = ${(n - 2) * 180}`
   if (s === 1) {
-    const n = von(z, 5, 8), l = vieleckPunkte(z, n, inSchritten(z, 0, 60, 10)), N = VIELECK[n], sum = (n - 2) * 180
-    const zu = l.slice(2, n - 1), f: WFigur = { b: 340, h: 250, alt: N, linien: seiten(l), punkte: namen(l, 'ABCDEFGH') }
+    const n = von(z, 5, 10), l = vieleckPunkte(z, n, inSchritten(z, 0, 60, 10)), N = VIELECK[n], sum = (n - 2) * 180
+    const zu = l.slice(2, n - 1), f: WFigur = { b: 340, h: 250, alt: N, linien: seiten(l), punkte: namen(l, 'ABCDEFGHIJ') }
+    const mitDiagonalen = (neu: boolean): WFigur => ({ ...f, linien: [...f.linien!, ...zu.map((p): WLinie => ({ a: l[0], b: p, s: 'bunt', ...(neu ? { neu } : {}) }))] })
+    const nurZaehlen = [zk('Diagonalen', `Von A aus gehen die Diagonalen zu allen Ecken, die nicht neben A liegen. Wie viele sind das im ${N}?`, 'Diagonalen:', n - 3, `Das ${N} hat ${n} Ecken. A selbst und die zwei Nachbarn zählen nicht.`, `${n} − 3 = ${n - 3}`, mitDiagonalen(true)), zk('Dreiecke', 'Wie viele Dreiecke sind entstanden?', 'Dreiecke:', n - 2, 'Zähle die Flächen zwischen den Linien.', `Es sind ${n - 2} Dreiecke.`, mitDiagonalen(false))]
+    if (i % 2) return {
+      spiel: { art: 'wZahlen', figur: { ...f, punkte: [f.punkte![0]] }, ziehen: { von: l[0], zu }, felder: [{ name: 'Diagonalen', wert: n - 3, einheit: '', tipp: 'Ziehe von A aus eine Linie zu jeder Ecke, die nicht neben A liegt. Zähle die Linien.', fehler: [{ wert: n - 2, text: 'So viele Dreiecke sind es. Gefragt sind die Linien dazwischen.' }, { wert: n - 1, text: 'Zu den zwei Nachbarn von A führen Seiten, keine Diagonalen.' }] }, { name: 'Dreiecke', wert: n - 2, einheit: '', tipp: 'Zähle die Flächen zwischen den Linien.', fehler: [{ wert: n, text: 'So viele Ecken sind es. Gefragt sind die Dreiecke.' }] }] },
+      frage: `Ziehe im ${N} alle Diagonalen von A aus. Wie viele Diagonalen sind es, und wie viele Dreiecke entstehen?`, weg: `Es sind ${n - 3} Diagonalen und ${n - 2} Dreiecke.`,
+      hinweise: ['Zu welchen Ecken kannst du von A aus eine Linie durch die Figur ziehen?', 'Zu den zwei Nachbarn von A führen Seiten. Sie zählen nicht als Diagonalen.', 'Beginne mit der übernächsten Ecke und gehe rundherum.'],
+      schritte: () => nurZaehlen,
+    }
     return {
       spiel: { art: 'wZahlen', figur: { ...f, punkte: [f.punkte![0]] }, ziehen: { von: l[0], zu }, felder: [{ name: 'Dreiecke', wert: n - 2, einheit: '', tipp: 'Ziehe von A aus alle Diagonalen. Zähle dann die Dreiecke.', fehler: [{ wert: n - 3, text: 'So viele Diagonalen sind es. Gefragt sind die Dreiecke dazwischen.' }, { wert: n, text: 'So viele Ecken sind es. Gefragt sind die Dreiecke.' }] }, { name: 'Winkelsumme', wert: sum, tipp: 'Jedes Dreieck hat 180°. Nimm das mal die Anzahl Dreiecke.', fehler: [{ wert: n * 180, text: 'Rechne mit der Anzahl Dreiecke, nicht mit der Anzahl Ecken.' }, { wert: 360, text: '360° gilt für das Viereck.' }] }] },
       frage: `Zerlege das ${N} von A aus in Dreiecke. Wie viele gibt es, und wie gross ist die Winkelsumme?`, weg: `Es sind ${n - 2} Dreiecke. Winkelsumme: ${n - 2} ⋅ 180° = ${sum}°.`,

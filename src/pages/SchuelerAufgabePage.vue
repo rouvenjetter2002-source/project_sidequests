@@ -7,7 +7,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref,
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
 import { PLAKAT_ZIELE } from '../api/plakatZiele'
-import { api, istAlltag, istUmform, istWinkel, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
+import { api, inErklaerungGezeigt, ohneGleiche, rundeMerken, istAlltag, istUmform, istWinkel, istStufe1, istStufe3, istStufe4, istStufe5, istStufe6, istStufe7, pruefeSpiel, spielBereit, spielLoesung, spielStart, spielText, type SpielMarke, hatErklaerung, hatMitmachErklaerung, protokollMelden, rundeZusatzMelden, type Versuch, aktuellesKind, kameradenName, kameradenAusruestung, liveDuellAbbrechen, liveDuellFertig, liveDuellPunkte, liveDuellStand, lernzielVon, liesZahl, zahlStimmt, type Pruefung, type Aufgabe, type DuellErgebnis, type DuellInfo, type LiveDuell, type Runde, type RundenErgebnis, type Stufe, farbKlasse, farbStil } from '../api'
 import { aufgabenBilder } from '../assets/aufgaben'
 import { rangBilder, symbolBilder } from '../assets/design'
 import { effektStoppen, sternEffekt } from '../effekte'
@@ -514,6 +514,7 @@ async function laden() {
     r = await api.startRunde(testSchuelerId.value, fachId.value, themaId.value, nurVorlage.value, nurStufe.value, nurLernziele.value, undefined, vertiefen.value ? vertiefenNiveau.value : undefined)
   }
   runde.value = r
+  rundeMerken(r?.aufgaben ?? [], true)
   if (!r) {
     phase.value = 'fehlt'
     return
@@ -1355,11 +1356,13 @@ function passeNaechsteAufgabeAn(r: NonNullable<typeof runde.value>) {
   /* Der Ersatz bleibt im selben Lernziel (so wird jedes Lernziel weiter geprüft). Wer Fehler macht, übt das Lernziel der letzten Aufgabe. */
   const zielId = (fehlerFolge.value >= 2 ? lernzielVon(aufgabe.value.vorlage) : lernzielVon(alt.vorlage))?.id
   const imZiel = zielId ? r.vorrat.filter((a) => lernzielVon(a.vorlage)?.id === zielId) : r.vorrat
-  const passend = imZiel.filter((a) => (a.schwierigkeit ?? 2) === ziel && a.stufe === alt.stufe && (a.vorlage ?? a.themaId) !== (aufgabe.value?.vorlage ?? aufgabe.value?.themaId))
+  const andere = [...r.aufgaben.filter((a) => a !== alt), ...inErklaerungGezeigt()]
+  const passend = ohneGleiche(imZiel, andere).filter((a) => (a.schwierigkeit ?? 2) === ziel && a.stufe === alt.stufe && (a.vorlage ?? a.themaId) !== (aufgabe.value?.vorlage ?? aufgabe.value?.themaId))
   if (passend.length === 0) return
   const neu = passend[Math.floor(Math.random() * passend.length)]
   r.aufgaben[platz] = neu
   r.vorrat = [...r.vorrat.filter((a) => a !== neu), alt]
+  rundeMerken(r.aufgaben)
 }
 
 function weiter() {
@@ -1449,6 +1452,7 @@ function startUebung() {
   if (falsch.length === 0) return
   uebung.value = true
   runde.value = { ...r, aufgaben: falsch }
+  rundeMerken(falsch, true)
   nr.value = 0
   verlauf.value = falsch.map(() => null)
   coinsRunde.value = 0
