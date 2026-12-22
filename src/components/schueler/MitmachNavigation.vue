@@ -23,8 +23,8 @@ const emit = defineEmits<{ zurueck: []; weiter: [] }>()
 .zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }
 .mg__fuss { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .mg__sperre { font-size: 18px; font-weight: 600; color: var(--aufg-frage-text); opacity: 0.75; text-align: right; }
-.weiter { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; border: 2px solid var(--aufg-gold-rand); border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.8; transition: background 0.25s, color 0.25s, opacity 0.25s; }
-.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); animation: bereit 0.9s ease-out; }
+.weiter { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; border: 2px solid var(--aufg-zweit-rand); border-radius: var(--stein-radius); font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.8; transition: background 0.25s, color 0.25s, opacity 0.25s; }
+.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); animation: bereit 0.9s ease-out; }
 
 @keyframes bereit { 0% { transform: scale(0.92); } 55% { transform: scale(1.07); } }
 

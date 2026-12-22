@@ -141,7 +141,7 @@ async function anmelden(name: string) {
 </script>
 
 <template>
-  <main class="konto-seite">
+  <main class="konto-seite" data-thema="schueler">
     <section ref="karte" class="konto-karte">
       <div class="marke">
         <LogoMarke :size="34" />
@@ -236,6 +236,12 @@ async function anmelden(name: string) {
 <style scoped src="./konto-seite.css"></style>
 
 <style scoped>
+/* Gleicher Stil wie die Kinderseite. Die Anmeldung der Lehrpersonen bleibt ruhig (konto-seite.css). */
+.konto-seite { background: var(--farbe-seite); color: var(--farbe-text); }
+.konto-karte { border: 0; border-radius: var(--stein-radius); background: var(--karte-flaeche); box-shadow: var(--karte-schatten); }
+.konto-karte :deep(.knopf--primaer) { min-height: 52px; border: 0; border-radius: var(--stein-radius); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 700; }
+.konto-karte :deep(.feld__eingabe) { min-height: 52px; border: 2px solid var(--karte-rand); border-radius: var(--stein-radius); font-size: 20px; }
+
 .marke {
   display: flex;
   align-items: center;
@@ -300,9 +306,10 @@ async function anmelden(name: string) {
   width: 100%;
   min-height: var(--hoehe-bedienelement);
   padding: var(--abstand-3) var(--abstand-4);
-  border: var(--linie-duenn) solid var(--farbe-rand);
-  border-radius: var(--radius);
-  background: var(--farbe-seite);
+  border: 0;
+  border-radius: var(--stein-radius);
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
   color: var(--farbe-text);
   font: inherit;
   text-align: left;
@@ -310,8 +317,7 @@ async function anmelden(name: string) {
 }
 
 .name-knopf:hover {
-  border-color: var(--farbe-akzent-dunkel);
-  background: var(--farbe-flaeche-hover);
+  filter: brightness(1.12);
 }
 
 .name-knopf:focus-visible {

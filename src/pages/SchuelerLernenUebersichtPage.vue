@@ -108,6 +108,8 @@ async function farbeStandard() {
 
 const lektionenText = (n: number) => (n === 1 ? '1 Lektion' : `${n} Lektionen`)
 const alle = computed(() => faecher.value.flatMap((f) => f.themen))
+/** Unten auf der Karte: was es gibt und was schon geschafft ist, ohne Prozentzahl */
+const standText = (t: ThemaMitLektionen) => (t.prozent >= 100 ? 'Alles geschafft' : t.angefangen === 0 ? lektionenText(t.anzahl) : `${t.angefangen} von ${lektionenText(t.anzahl)} angefangen`)
 const anzahlLektionen = computed(() => alle.value.reduce((a, t) => a + t.anzahl, 0))
 const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefangen, 0))
 </script>
@@ -115,8 +117,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
 <template>
   <div class="lernen">
     <header class="hero farbe-tuerkis">
-      <span class="hero__innen"></span>
-      <div class="hero__text">
+            <div class="hero__text">
         <h1>Lernen</h1>
         <p>Schritt für Schritt verstehen. Du bestimmst das Tempo.</p>
       </div>
@@ -126,13 +127,13 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
       </div>
     </header>
 
-    <button v-if="weiter" type="button" class="weiter" :class="farbKlasse(weiter.farbe)" :style="farbStil(weiter.farbe)" @click="router.push(weiter.pfad)">
+    <button v-if="weiter" type="button" class="stein weiter" :class="farbKlasse(weiter.farbe)" :style="farbStil(weiter.farbe)" @click="router.push(weiter.pfad)">
       <span class="weiter__text">
         <span class="weiter__klein">Weitermachen</span>
         <span class="weiter__titel">{{ weiter.titel }}</span>
         <span class="weiter__unter">{{ weiter.unter }}</span>
       </span>
-      <svg class="weiter__pfeil" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      <span class="stein-knopf">Weiter</span>
     </button>
 
     <p v-if="!geladen" class="leise">Wird geladen …</p>
@@ -150,18 +151,9 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
         </button>
       </div>
       <div class="kacheln">
-        <button v-for="t in f.themen" :key="t.themaId" type="button" class="kurs" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
-          <span class="kurs__innen"></span>
-          <span class="kurs__chip">{{ lektionenText(t.anzahl) }}</span>
-          <span class="kurs__mitte">
-            <span class="kurs__name">{{ t.name }}</span>
-          </span>
-          <span class="kurs__unten">
-            <span class="kurs__prozent">{{ t.prozent === 0 ? 'Noch nicht angefangen' : `${t.prozent} %` }}</span>
-            <span class="balken" role="progressbar" :aria-valuenow="t.prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${t.name}: ${t.prozent} Prozent`">
-              <span v-if="t.prozent > 0" class="balken__voll" :style="{ width: `calc(${t.prozent}% - 3px)` }"></span>
-            </span>
-          </span>
+        <button v-for="(t, i) in f.themen" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i }" @click="router.push(`/schueler/lektionen/${f.fachId}/${t.themaId}`)">
+          <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
+          <span class="stein__fuss">{{ standText(t) }}</span>
         </button>
       </div>
     </section>
@@ -198,21 +190,10 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   min-height: 190px;
   padding: 28px 44px;
   box-sizing: border-box;
-  border-radius: var(--radius-held);
+  border-radius: var(--stein-radius);
   color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
-  box-shadow:
-    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
-    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
-    var(--kachel-schatten-aussen);
-}
-
-.hero__innen {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: var(--kachel-schatten-innen);
-  pointer-events: none;
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
+  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
 }
 
 .hero__text h1 {
@@ -220,7 +201,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   font-size: 76px;
   line-height: 1.05;
   font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
+  text-shadow: var(--stein-text-schatten);
 }
 
 .hero__text p {
@@ -228,7 +209,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   font-size: 24px;
   font-weight: 600;
   opacity: 0.95;
-  text-shadow: var(--kachel-text-schatten);
+  text-shadow: var(--stein-text-schatten);
 }
 
 .hero__stand {
@@ -238,9 +219,8 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   align-items: center;
   gap: 2px;
   padding: 16px 28px;
-  border-radius: var(--radius-held);
-  background: rgba(0, 0, 0, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--k3) 84%, #000);
 }
 
 .hero__zahl {
@@ -256,32 +236,15 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
 }
 
 .weiter {
-  --akzent: var(--k1);
-  display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
   gap: 16px;
-  width: 100%;
-  padding: 20px 28px;
-  border: 0;
-  border-left: 8px solid var(--akzent);
-  border-radius: var(--radius-held);
-  background: var(--flaeche-verlauf);
-  box-shadow: 0 0 30px -8px color-mix(in srgb, var(--akzent) 45%, transparent), var(--schatten-karte);
-  color: var(--farbe-text);
-  font-family: inherit;
-  text-align: left;
+  padding: 18px 28px;
   cursor: pointer;
-  transition: transform 0.2s ease, background 0.2s ease;
-}
-
-.weiter:hover,
-.weiter:focus-visible {
-  transform: translateY(-2px);
-  background: var(--flaeche-verlauf-hover);
 }
 
 .weiter__text {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -291,9 +254,6 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
 .weiter__klein {
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--akzent);
 }
 
 .weiter__titel {
@@ -304,12 +264,7 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
 
 .weiter__unter {
   font-size: 20px;
-  color: var(--farbe-text-leise);
-}
-
-.weiter__pfeil {
-  flex: none;
-  color: var(--akzent);
+  font-weight: 600;
 }
 
 .leise {
@@ -349,10 +304,11 @@ const anzahlAngefangen = computed(() => alle.value.reduce((a, t) => a + t.angefa
   width: 44px;
   height: 44px;
   padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--sammlung-rand);
-  background: var(--karte-flaeche);
-  color: var(--farbe-text);
+  border-radius: var(--stein-radius);
+  border: 0;
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
+  color: var(--farbe-text-hell);
   cursor: pointer;
   transition: transform 160ms ease;
 }
@@ -378,9 +334,8 @@ h2 {
 .fach__punkt {
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+  border-radius: 4px;
   background: var(--k1);
-  box-shadow: 0 0 14px 2px color-mix(in srgb, var(--kg) 60%, transparent);
 }
 
 .kacheln {
@@ -389,100 +344,8 @@ h2 {
   gap: 24px;
 }
 
-.kurs {
-  position: relative;
-  height: 250px;
-  padding: 0;
-  border: 0;
-  font-family: inherit;
-  cursor: pointer;
-  border-radius: var(--radius-kachel);
-  overflow: hidden;
-  color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 48%, var(--k3) 100%);
-  box-shadow:
-    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
-    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
-    var(--kachel-schatten-aussen);
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.kurs:hover,
-.kurs:focus-visible {
-  transform: translateY(-3px);
-  filter: brightness(1.05);
-}
-
-.kurs__innen {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: var(--kachel-schatten-innen);
-}
-
-.kurs__chip {
-  position: absolute;
-  top: 20px;
-  left: 22px;
-  font-size: 18px;
-  font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
-  opacity: 0.95;
-}
-
-.kurs__mitte {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 36px 22px 60px;
-  text-align: center;
-}
-
-.kurs__name {
-  font-size: 38px;
-  line-height: 1.12;
-  font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
-}
-
-.kurs__unten {
-  position: absolute;
-  left: 22px;
-  right: 22px;
-  bottom: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.kurs__prozent {
-  font-size: 19px;
-  font-weight: 700;
-  text-shadow: var(--kachel-text-schatten);
-}
-
-.balken {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 10px;
-  border-radius: 10px;
-  background: var(--balken-leer);
-  box-shadow: var(--balken-leer-schatten);
-}
-
-.balken__voll {
-  position: absolute;
-  left: 1.5px;
-  top: 1.5px;
-  bottom: 1.5px;
-  min-width: 10px;
-  border-radius: 10px;
-  background: var(--balken-voll);
-  box-shadow: var(--balken-voll-schatten);
-}
+.thema { min-height: 200px; cursor: pointer; }
+.thema .stein__name { font-size: 32px; }
 
 @media (max-width: 1100px) {
   .kacheln { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -500,8 +363,8 @@ h2 {
   .weiter__titel { font-size: 26px; }
   .weiter__unter { font-size: 17px; }
   h2 { font-size: 26px; }
-  .kacheln { grid-template-columns: 1fr; gap: 16px; }
-  .kurs { height: 200px; }
-  .kurs__name { font-size: 30px; }
+  .kacheln { gap: 14px; }
+  .thema { min-height: 128px; }
+  .thema .stein__name { font-size: 20px; }
 }
 </style>

@@ -278,7 +278,7 @@ function streifenKlasse(id: Id) {
 .vg__karte--weg { opacity: 0; }
 .vg__text { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; color: var(--aufg-frage-text); min-height: 190px; }
 .vg__titel { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 26px; font-weight: 700; color: var(--aufg-gold-text); }
-.nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; animation: nr-pop 0.5s ease-out; }
+.nr { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-flaeche); color: var(--aufg-knopf-text); font-size: 20px; font-weight: 800; animation: nr-pop 0.5s ease-out; }
 .vg__satz { margin: 0; font-size: 25px; font-weight: 600; line-height: 1.3; text-wrap: balance; max-width: 760px; }
 .vg__satz--rein { animation: satz-rein 0.45s ease-out; }
 .vg__satz--ok { color: var(--aufg-richtig); }
@@ -320,8 +320,8 @@ function streifenKlasse(id: Id) {
 .zurueck:hover { opacity: 1; background: var(--aufg-zweit-flaeche); }
 .vg__fuss { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
 .vg__sperre { font-size: 18px; font-weight: 600; color: var(--aufg-frage-text); opacity: 0.75; text-align: right; }
-.weiter { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; border: 2px solid var(--aufg-gold-rand); border-radius: 14px; font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.8; transition: background 0.25s, color 0.25s, opacity 0.25s; }
-.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); box-shadow: 0 4px 0 var(--aufg-gold-kante); animation: bereit 0.9s ease-out; }
+.weiter { display: inline-flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; border: 2px solid var(--aufg-zweit-rand); border-radius: var(--stein-radius); font: inherit; font-size: 22px; font-weight: 700; cursor: not-allowed; color: var(--aufg-frage-text); background: var(--aufg-zweit-flaeche); opacity: 0.8; transition: background 0.25s, color 0.25s, opacity 0.25s; }
+.weiter--frei { border-color: transparent; cursor: pointer; opacity: 1; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); animation: bereit 0.9s ease-out; }
 
 @keyframes karte-rein { from { opacity: 0; transform: translateX(18px); } }
 @keyframes satz-rein { from { opacity: 0; transform: translateY(8px); } }

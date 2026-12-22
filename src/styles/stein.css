@@ -1,0 +1,57 @@
+/* Der gemeinsame Stil der Kinderseiten: flache Karten in der Fachfarbe mit schrägem Licht, dunklem Fuss und dicker Kante.
+   Die Farbe kommt aus --k1/--k2/--k3 (Klasse «farbe-…», siehe kursfarben.css). Die Zahlen stehen in tokens.css (--stein-…). */
+.stein {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--stein-radius);
+  background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%);
+  box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000);
+  color: var(--farbe-text-hell);
+  font-family: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  animation: stein-rein 420ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+.stein__feld { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; padding: 14px 20px; }
+.stein__name { min-width: 0; font-size: 26px; line-height: 1.12; text-shadow: var(--stein-text-schatten); overflow-wrap: anywhere; }
+.stein__oben { position: absolute; left: 20px; right: 20px; top: 14px; font-size: 15px; line-height: 1.2; }
+.stein__fuss { flex: none; display: flex; align-items: center; gap: 8px; min-height: 50px; box-sizing: border-box; padding: 0 20px; border-radius: 0 0 var(--stein-radius) var(--stein-radius); background: color-mix(in srgb, var(--k3) 84%, #000); font-size: 19px; }
+
+/* Noch nicht angefangen: ruhig und dunkel */
+.stein--neu { justify-content: center; padding: 0 20px; background: var(--stein-ruhig); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); color: var(--stein-ruhig-text); font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
+
+/* Der Knopf zum Loslegen, mit wanderndem Licht */
+.stein-knopf { flex: none; position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-bottom: 4px; padding: 0 22px; border: 0; border-radius: var(--stein-radius); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-family: inherit; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.stein-knopf::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: -80px; width: 40px; background: var(--stein-licht); transform: skewX(-22deg); animation: stein-licht 3.2s ease-in infinite; pointer-events: none; }
+
+@media (hover: hover) {
+  .stein:is(button, a):hover, .stein:has(> .stein__klick:hover) { transform: translateY(-4px); box-shadow: 0 calc(var(--stein-kante) + 4px) 0 color-mix(in srgb, var(--k3) 55%, #000); filter: brightness(1.06); }
+  .stein--neu.stein:hover { box-shadow: 0 calc(var(--stein-kante) + 4px) 0 var(--stein-ruhig-kante); }
+}
+.stein:is(button, a):active, .stein:has(> .stein__klick:active) { transform: translateY(var(--stein-kante)); box-shadow: 0 0 0 transparent; scale: 1; }
+.stein:focus-visible, .stein:has(> .stein__klick:focus-visible) { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
+
+@keyframes stein-rein { from { opacity: 0; transform: translateY(22px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes stein-licht { 0%, 50% { left: -80px; } 85%, 100% { left: 115%; } }
+
+@media (max-width: 760px) {
+  .stein__feld { padding: 11px 13px; }
+  .stein__name { font-size: 18px; }
+  .stein__oben { left: 13px; right: 13px; top: 11px; font-size: 14px; }
+  .stein__fuss { min-height: 44px; padding: 0 13px; gap: 6px; font-size: 15px; }
+  .stein--neu { padding: 0 13px; font-size: 16px; }
+  .stein-knopf { min-height: 44px; padding: 0 14px; font-size: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stein, .stein-knopf::after { animation: none; }
+  .stein { transition: none; }
+}

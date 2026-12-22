@@ -21,30 +21,26 @@ const router = useRouter()
 
 <style scoped>
 .karte {
-  --akzent: var(--k1);
-  font-family: inherit;
-  cursor: pointer;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  text-align: center;
   gap: 2px;
-  padding: 8px 14px;
-  border-radius: var(--radius-karte);
-  border: 1px solid var(--karte-rand);
-  border-top: 4px solid var(--akzent);
-  background: var(--karte-flaeche);
-  box-shadow: var(--karte-schatten);
-  text-decoration: none;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: var(--stein-radius);
+  background: var(--stein-ruhig);
+  box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante);
+  font-family: inherit;
+  text-align: left;
   color: var(--farbe-text);
-  transition: transform 0.2s ease, filter 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
 }
-.karte:hover,
-.karte:focus-visible { transform: translateY(-2px); filter: brightness(1.1); border-color: var(--akzent); }
+.karte:hover { transform: translateY(-3px); }
+.karte:active { transform: translateY(var(--stein-kante)); box-shadow: 0 0 0 transparent; scale: 1; }
 .titel { font-size: var(--text-zuletzt-titel); font-weight: 700; letter-spacing: 0; }
 .fach { font-size: var(--text-zuletzt-fach); color: var(--karte-text-leise); }
-.weiter { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: var(--text-zuletzt-fach); font-weight: 700; color: var(--akzent); }
+.weiter { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: var(--text-zuletzt-fach); font-weight: 700; color: var(--k1); }
 @media (max-width: 760px) {
   .titel { font-size: 19px; }
   .fach, .weiter { font-size: 15px; }

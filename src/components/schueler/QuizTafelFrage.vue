@@ -119,13 +119,13 @@ const figurVon = (t: QuizTeilnehmer) => {
 .antwort {
   --a1: var(--aufg-antwort-a-1); --a2: var(--aufg-antwort-a-2); --kante: var(--aufg-antwort-a-kante); --bu: var(--aufg-antwort-a-buchstabe);
   display: flex; align-items: center; gap: 1.3rem; min-height: var(--hoehe-tafel-antwort); padding: 0.6rem 1.3rem;
-  border-radius: 1rem; background: linear-gradient(180deg, var(--a1), var(--a2)); box-shadow: 0 0.35rem 0 var(--kante);
+  border-radius: 1rem; background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--a1) 40%, var(--a2)) 0 57%, var(--a2) 57.2%); box-shadow: 0 0.35rem 0 var(--kante);
   font-size: var(--text-tafel-antwort); font-weight: 700; overflow-wrap: anywhere;
 }
 .antwort--b { --a1: var(--aufg-antwort-b-1); --a2: var(--aufg-antwort-b-2); --kante: var(--aufg-antwort-b-kante); --bu: var(--aufg-antwort-b-buchstabe); }
 .antwort--c { --a1: var(--aufg-antwort-c-1); --a2: var(--aufg-antwort-c-2); --kante: var(--aufg-antwort-c-kante); --bu: var(--aufg-antwort-c-buchstabe); }
 .antwort--d { --a1: var(--aufg-antwort-d-1); --a2: var(--aufg-antwort-d-2); --kante: var(--aufg-antwort-d-kante); --bu: var(--aufg-antwort-d-buchstabe); }
-.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); }
+.antwort--e { --a1: var(--aufg-antwort-e-1); --a2: var(--aufg-antwort-e-2); --kante: var(--aufg-antwort-e-kante); --bu: var(--aufg-antwort-e-buchstabe); color: var(--aufg-knopf-text); }
 .antwort--f { --a1: var(--aufg-antwort-f-1); --a2: var(--aufg-antwort-f-2); --kante: var(--aufg-antwort-f-kante); --bu: var(--aufg-antwort-f-buchstabe); }
 .antwort__buchstabe { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--groesse-tafel-buchstabe); height: var(--groesse-tafel-buchstabe); border-radius: 0.8rem; background: var(--aufg-buchstabe-flaeche); color: var(--bu); font-size: var(--text-tafel-buchstabe); }
 .stand { display: flex; flex-direction: column; gap: 0.7rem; padding-top: 0.4rem; }

@@ -126,8 +126,8 @@ function schliesseHinweis() {
 .ld__zeit span { display: block; height: 100%; background: var(--farbe-akzent); transition: width 0.25s linear; }
 .ld__fehler { margin: 0; color: var(--farbe-fehler); font-size: var(--text-klein); }
 .ld__knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--abstand-3); margin-top: var(--abstand-2); }
-.ld__knopf { padding: var(--abstand-3) var(--abstand-5); border: 0; border-radius: var(--radius-rund); background: var(--farbe-linie); color: var(--farbe-text); font: inherit; font-size: var(--text-normal); font-weight: 700; cursor: pointer; }
-.ld__knopf--ja { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+.ld__knopf { padding: var(--abstand-3) var(--abstand-5); border: 0; border-radius: var(--stein-radius); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); color: var(--farbe-text-hell); font: inherit; font-size: var(--text-normal); font-weight: 700; cursor: pointer; }
+.ld__knopf--ja { background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); }
 .ld__knopf:disabled { opacity: 0.5; cursor: not-allowed; }
 .ld__knopf:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
 </style>

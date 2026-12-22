@@ -112,4 +112,20 @@ const iconGroesse = { klein: 16, normal: 18, gross: 20 }[props.groesse]
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Auf den Kinderseiten: dicker Knopf mit Kante wie überall dort (im Lehrer-Hub bleibt er flach) */
+:global(html[data-thema='schueler'] .knopf--primaer) {
+  border: 0;
+  background: var(--aufg-knopf-flaeche);
+  box-shadow: var(--aufg-knopf-schatten);
+  color: var(--aufg-knopf-text);
+  font-weight: 700;
+}
+
+:global(html[data-thema='schueler'] .knopf--sekundaer) {
+  border: 0;
+  background: var(--knopf-kopf-flaeche);
+  box-shadow: var(--knopf-kopf-schatten);
+  font-weight: 700;
+}
 </style>

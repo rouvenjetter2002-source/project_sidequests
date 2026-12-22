@@ -61,24 +61,25 @@ onBeforeUnmount(() => {
 .ap {
   position: fixed; z-index: 51; max-width: calc(100vw - 24px); box-sizing: border-box; padding: var(--abstand-3);
   display: flex; flex-direction: column; gap: var(--abstand-2);
-  border-radius: var(--radius-kachel); border: 2px solid var(--thema-rand);
-  background: var(--thema-flaeche), #16233a; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6), var(--thema-schatten);
+  border-radius: var(--stein-radius); background: var(--thema-flaeche); box-shadow: var(--thema-schatten), 0 24px 50px rgba(0, 0, 0, 0.7);
   color: var(--farbe-text-hell); animation: ap-auf 0.16s ease-out;
 }
 .ap::before {
   content: ''; position: absolute; left: var(--pfeil); top: -9px; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg);
-  background: #243449; border-left: 2px solid var(--thema-rand); border-top: 2px solid var(--thema-rand);
+  background: var(--thema-flaeche);
 }
-.ap--oben::before { top: auto; bottom: -9px; transform: rotate(225deg); background: #16233a; }
+.ap--oben::before { top: auto; bottom: -9px; transform: rotate(225deg); }
 .ap__titel { padding: 2px var(--abstand-1) var(--abstand-1); font-size: var(--text-klein); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--farbe-text-leise); }
 .ap-zeile {
-  position: relative; overflow: hidden; display: flex; align-items: center; gap: var(--abstand-3); width: 100%; box-sizing: border-box; padding: var(--abstand-3) var(--abstand-4);
-  border: 2px solid var(--thema-rand); border-radius: var(--radius-kachel); color: var(--farbe-text-hell); font-family: inherit; text-align: left; cursor: pointer;
-  background: rgba(255, 255, 255, 0.05); transition: border-color 0.18s ease, background 0.18s ease;
+  position: relative; display: flex; align-items: center; gap: var(--abstand-3); width: 100%; box-sizing: border-box; margin-bottom: 4px; padding: var(--abstand-3) var(--abstand-4);
+  border: 0; border-radius: var(--stein-radius); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); color: var(--farbe-text-hell); font-family: inherit; text-align: left; cursor: pointer;
 }
-.ap-zeile::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
-.ap-zeile:hover, .ap-zeile:focus-visible { background: rgba(255, 255, 255, 0.1); border-color: color-mix(in srgb, var(--k1) 55%, transparent); outline: none; }
-.ap-sym { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--k1) 22%, transparent); color: var(--k1); }
+.ap-zeile:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 2px; }
+.ap-sym { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--k1) 22%, transparent); color: var(--k1); }
+/* Das Wichtigste zuerst: türkis wie jeder Hauptknopf */
+.ap-zeile--haupt { background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); }
+.ap-zeile--haupt .ap-sym { background: rgba(0, 0, 0, 0.12); color: inherit; }
+.ap-zeile--haupt .ap-text small { color: inherit; opacity: 0.85; }
 .ap-text { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .ap-text b { font-size: 20px; font-weight: 700; }
 .ap-text small { font-size: var(--text-klein); font-weight: 500; color: var(--farbe-text-leise); }

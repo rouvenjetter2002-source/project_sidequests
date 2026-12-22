@@ -142,16 +142,16 @@ h2 { margin: 0 0 var(--abstand-3); font-size: var(--text-gross); }
 .einsatz { display: flex; flex-wrap: wrap; gap: var(--abstand-3); }
 .e {
   display: inline-flex; align-items: center; gap: var(--abstand-2); padding: var(--abstand-3) var(--abstand-5);
-  border-radius: var(--radius-rund); border: 2px solid var(--thema-rand); background: var(--thema-flaeche); color: var(--farbe-text-hell); font-size: var(--text-gross); font-weight: 700;
+  border-radius: var(--stein-radius); border: 0; background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); color: var(--farbe-text-hell); font-size: var(--text-gross); font-weight: 700;
 }
-.e--an { border-color: var(--k1); box-shadow: 0 0 0 2px var(--k1); }
+.e--an { box-shadow: var(--knopf-kopf-schatten), 0 0 0 3px var(--k1); }
 .e:disabled { opacity: 0.35; cursor: not-allowed; }
 .info { margin: var(--abstand-2) 0 0; color: var(--thema-stufe); font-size: var(--text-normal); max-width: 60ch; }
 .unten { display: flex; align-items: center; justify-content: flex-end; gap: var(--abstand-4); flex-wrap: wrap; }
 .zusammen { margin: 0; color: var(--farbe-text-hell); font-size: var(--text-normal); font-weight: 600; }
 .los {
-  padding: var(--abstand-4) var(--abstand-6); border: 0; border-radius: var(--radius-rund);
-  background: linear-gradient(180deg, var(--kurs-gold-1), var(--kurs-gold-2)); color: var(--kurs-gold-3); font-size: var(--text-gross); font-weight: 800;
+  padding: var(--abstand-4) var(--abstand-6); border: 0; border-radius: var(--stein-radius);
+  background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: var(--text-gross); font-weight: 800;
 }
 .los:disabled { opacity: 0.45; cursor: not-allowed; }
 @media (max-width: 700px) {

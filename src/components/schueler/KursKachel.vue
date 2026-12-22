@@ -1,100 +1,55 @@
 <script setup lang="ts">
-import { farbKlasse, farbStil } from '../../api'
-import { computed } from 'vue'
+/* Ein Kurs als Karte in der Fachfarbe: Name, Rang-Abzeichen und die gesammelten Sterne. */
 import { useRouter } from 'vue-router'
-import type { KursStand } from '../../api'
+import { farbKlasse, farbStil, type KursStand, type Rang } from '../../api'
+import { tausender } from '../../api/zahlAnzeige'
+import { rangBilder, symbolBilder } from '../../assets/design'
 
-const props = defineProps<{ kurs: KursStand }>()
+defineProps<{ kurs: KursStand & { rang?: Rang | null; von?: string | null }; gross?: boolean }>()
 const router = useRouter()
-
-const breite = computed(() => `calc(${props.kurs.prozent}% - 3px)`)
 </script>
 
 <template>
-  <button type="button" class="kachel" :class="farbKlasse(kurs.farbe)" :style="farbStil(kurs.farbe)" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
-    <span class="kachel__innen" aria-hidden="true" />
-    <span class="kachel__inhalt">
-      <span class="kachel__name">{{ kurs.name }}</span>
-      <span class="kachel__prozent">{{ kurs.prozent }}&nbsp;%</span>
-      <span class="balken" role="progressbar" :aria-valuenow="kurs.prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${kurs.name}: ${kurs.prozent} Prozent`">
-        <span class="balken__voll" :style="{ width: breite }" />
-      </span>
+  <button type="button" class="stein kachel" :class="[farbKlasse(kurs.farbe), { 'kachel--gross': gross }]" :style="farbStil(kurs.farbe)" @click="router.push(`/schueler/kurse/${kurs.fachId}`)">
+    <span class="stein__feld">
+      <span v-if="gross && kurs.istEigenerKurs && kurs.von" class="stein__oben">Von {{ kurs.von }}</span>
+      <img v-if="gross && kurs.rang" :src="rangBilder[kurs.rang.toLowerCase()]" :alt="`Rang ${kurs.rang}`" class="rang" />
+      <span class="stein__name" :class="{ lang: kurs.name.length > 14 }">{{ kurs.name }}</span>
+    </span>
+    <span class="stein__fuss">
+      <img :src="symbolBilder.stern" alt="" class="stern" />
+      <span><b>{{ tausender(kurs.sterne) }}</b> <span class="von">von {{ tausender(kurs.sterneMax) }}</span><span class="nur-vorlesen"> Sternen</span></span>
     </span>
   </button>
 </template>
 
 <style scoped>
-.kachel {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  font-family: inherit;
-  cursor: pointer;
-  min-height: var(--hoehe-kachel);
-  border-radius: var(--radius-kachel);
-  overflow: hidden;
-  text-decoration: none;
-  color: var(--farbe-text-hell);
-  background: var(--kachel-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow:
-    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
-    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
-    var(--kachel-schatten-aussen);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
-}
-
-.kachel:hover,
-.kachel:focus-visible {
-  transform: translateY(-3px);
-  filter: brightness(1.05);
-}
-
-.kachel:active {
-  transform: translateY(-1px);
-}
-
-.kachel__innen { position: absolute; inset: 0; border-radius: inherit; box-shadow: var(--kachel-schatten-innen); }
-.kachel__inhalt {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 0 26px;
-  box-sizing: border-box;
-  text-align: center;
-}
-.kachel__name { font-size: var(--text-kachel-fach); line-height: 1.1; font-weight: 700; letter-spacing: 0; text-shadow: var(--kachel-text-schatten); }
-.kachel__prozent { font-size: var(--text-kachel-prozent); font-weight: 600; opacity: 0.95; }
-.balken {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 10px;
-  margin-top: 4px;
-  border-radius: 10px;
-  background: var(--balken-leer);
-  box-shadow: var(--balken-leer-schatten);
-}
-.balken__voll {
-  position: absolute;
-  left: 1.5px;
-  top: 1.5px;
-  bottom: 1.5px;
-  min-width: 10px;
-  border-radius: 10px;
-  background: var(--balken-voll);
-  box-shadow: var(--balken-voll-schatten);
-}
-
+.kachel { min-height: 172px; }
+.stein__name { font-size: 34px; }
+.stein__name.lang { font-size: 24px; }
+.stern { height: 26px; width: auto; }
+.von { font-weight: 600; opacity: 0.85; }
+.kachel--gross { min-height: 270px; }
+.kachel--gross .stein__feld { padding: 20px 26px; }
+.kachel--gross .stein__oben { left: 26px; right: 140px; top: 22px; font-size: 17px; }
+.kachel--gross .stein__name { font-size: 48px; }
+.kachel--gross .stein__name.lang { font-size: 34px; }
+.kachel--gross .stein__fuss { min-height: 64px; padding: 0 26px; font-size: 24px; }
+.kachel--gross .stern { height: 32px; }
+.kachel--gross .von { font-size: 18px; }
+.rang { position: absolute; right: 22px; top: 18px; height: 98px; width: auto; }
 @media (max-width: 760px) {
-  .kachel { min-height: 120px; }
-  .kachel__inhalt { padding: 0 14px; gap: 8px; }
-  .kachel__name { font-size: 23px; }
-  .kachel__prozent { font-size: 17px; }
+  .kachel { min-height: 122px; }
+  .stein__name { font-size: 23px; }
+  .stein__name.lang { font-size: 18px; }
+  .stern { height: 21px; }
+  .kachel--gross { min-height: 152px; }
+  .kachel--gross .stein__feld { padding: 14px 16px; }
+  .kachel--gross .stein__oben { left: 16px; right: 104px; top: 14px; font-size: 15px; }
+  .kachel--gross .stein__name { font-size: 34px; }
+  .kachel--gross .stein__name.lang { font-size: 25px; }
+  .kachel--gross .stein__fuss { min-height: 50px; padding: 0 16px; font-size: 20px; }
+  .kachel--gross .stern { height: 25px; }
+  .rang { right: 14px; top: 12px; height: 72px; }
 }
 </style>

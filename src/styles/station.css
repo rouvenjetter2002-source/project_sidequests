@@ -38,7 +38,7 @@
 .st-knoepfe { display: flex; gap: var(--st-abstand-klein); flex-wrap: wrap; }
 .st-knopf { height: var(--st-knopf-hoehe); min-width: 140px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; color: var(--aufg-knopf-text); background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); }
 .st-knopf:disabled { cursor: not-allowed; filter: saturate(0.5) brightness(0.8); opacity: 0.75; }
-.st-knopf--zweit { min-width: 0; padding: 0 20px; font-size: 18px; color: var(--aufg-frage-text); background: transparent; border: var(--st-rand) solid var(--aufg-gold-rand); box-shadow: none; }
+.st-knopf--zweit { min-width: 0; padding: 0 20px; font-size: 18px; color: var(--aufg-frage-text); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
 .st-knopf--zweit:disabled { opacity: 0.4; filter: none; }
 .st-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 3px; }
 

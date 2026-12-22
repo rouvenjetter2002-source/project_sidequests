@@ -35,6 +35,8 @@ const thema = computed(() => fach.value?.themen.find((t) => t.themaId === themaI
 const prozent = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => laeufe.value.find((x) => x.lektionId === l.id && x.niveau === n)?.prozent ?? 0
 /** Die Lektion zeigt den weitesten Stand über alle Niveaus. Für Lektionen gibt es keine Sterne. */
 const weitester = (l: Lektion) => Math.max(...NIVEAUS.map((n) => prozent(l, n.id)))
+/** Ohne Prozentzahl: Ein Kind sieht nur, ob es angefangen hat oder fertig ist */
+const standText = (p: number) => (p >= 100 ? 'Geschafft' : p > 0 ? 'Angefangen' : 'Neu')
 /** Die Lektion, bei der gerade das Niveau-Fenster offen ist */
 const offen = ref<{ lektion: Lektion; anker: HTMLElement } | null>(null)
 const oeffne = (lektion: Lektion, e: MouseEvent) => (offen.value = { lektion, anker: e.currentTarget as HTMLElement })
@@ -52,13 +54,11 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
     <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
       <div v-if="g.lektionen.length" class="lekt__liste">
-        <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="lekt__kachel" @click="oeffne(l, $event)">
-          <span class="lekt__balken" aria-hidden="true" />
-          <span class="lekt__name">{{ l.name }}</span>
-          <span class="lekt__art">Lektion {{ i + 1 }}</span>
-          <span class="lekt__prozent" role="progressbar" :aria-valuenow="weitester(l)" aria-valuemin="0" aria-valuemax="100" :aria-label="`${weitester(l)} Prozent bearbeitet`">
-            <svg v-if="weitester(l) >= 100" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            <template v-else>{{ weitester(l) }}&nbsp;%</template>
+        <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="stein lekt__kachel" :style="{ '--i': i }" @click="oeffne(l, $event)">
+          <span class="stein__feld"><span class="stein__oben">Lektion {{ i + 1 }}</span><span class="stein__name">{{ l.name }}</span></span>
+          <span class="stein__fuss">
+            <svg v-if="weitester(l) >= 100" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            {{ standText(weitester(l)) }}
           </span>
         </button>
       </div>
@@ -73,7 +73,7 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
       <span class="ap-text"><b>{{ n.name }}</b><small>{{ anzahlSchritte(offen.lektion, n.id) }} {{ anzahlSchritte(offen.lektion, n.id) === 1 ? 'Schritt' : 'Schritte' }}</small></span>
       <span class="ap-rechts">
         <svg v-if="prozent(offen.lektion, n.id) >= 100" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fertig"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-        <template v-else>{{ prozent(offen.lektion, n.id) }} %</template>
+        <template v-else-if="prozent(offen.lektion, n.id) > 0">Angefangen</template>
       </span>
     </button>
   </AuswahlPopup>
@@ -89,18 +89,9 @@ button { font-family: inherit; cursor: pointer; }
 .lekt__gruppe { display: flex; flex-direction: column; gap: var(--abstand-3); }
 .lekt__gruppe h2 { margin: 0; font-size: var(--text-seite); }
 .lekt__liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; }
-/* Kacheln wie bei den Themen im Solo-Modus */
-.lekt__kachel {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 200px; padding: 16px 12px;
-  border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell);
-  background: var(--thema-flaeche); box-shadow: var(--thema-schatten); border: 2px solid var(--thema-rand);
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-.lekt__kachel:hover, .lekt__kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
-.lekt__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
-.lekt__name { display: flex; align-items: flex-end; justify-content: center; min-height: 2.3em; font-size: 26px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
-.lekt__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
-.lekt__prozent { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; margin-top: 8px; font-size: 52px; font-weight: 700; line-height: 1.1; color: var(--k1); }
+.lekt__kachel { min-height: 190px; }
+.lekt__kachel .stein__name { padding-top: 26px; }
+@media (max-width: 760px) { .lekt__kachel { min-height: 150px; } .lekt__kachel .stein__name { font-size: 22px; } }
 .lekt__bald { margin: 0; font-size: var(--text-normal); color: var(--farbe-text-leise); }
 </style>
 <style>

@@ -77,7 +77,7 @@ const rang = [
 .tr--rang { flex-direction: row; justify-content: center; gap: 16px; width: 520px; }
 .tr__kachel { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border-radius: 14px; background: var(--aufg-zweit-flaeche); border: 2px solid var(--aufg-gold-rand); }
 .tr__ein { animation: tr-ein 0.4s ease-out var(--d, 0s) both; }
-.tr__nr { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); color: var(--aufg-knopf-text); font-weight: 800; font-size: 18px; }
+.tr__nr { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--aufg-gold-flaeche); color: var(--aufg-knopf-text); font-weight: 800; font-size: 18px; }
 .tr__zeichen { color: var(--aufg-frage-text); font-weight: 800; font-size: 44px; line-height: 1.2; white-space: nowrap; }
 .tr__name { color: var(--aufg-gold-text); font-weight: 800; font-size: 20px; text-align: center; min-height: 52px; display: grid; place-items: center; }
 

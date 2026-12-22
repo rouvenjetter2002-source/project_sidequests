@@ -82,16 +82,19 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   align-items: center;
   height: var(--rl-hoehe, 74px);
   flex-shrink: 0;
-  border-radius: var(--radius-gross);
+  border-radius: var(--stein-radius);
+  margin-bottom: 4px;
   background: var(--farbe-flaeche);
-  box-shadow: inset 0 0 0 1px var(--rl-rand), var(--rl-schatten);
+  box-shadow: 0 6px 0 var(--stein-ruhig-kante);
   list-style: none;
   overflow: visible;
 }
-.zeile--ich { z-index: 1; box-shadow: inset 0 0 0 3px var(--rl-ich-rand), 0 0 0 3px var(--rl-ich-glow), 0 0 34px var(--rl-ich-glow), var(--rl-schatten); }
+.zeile--ich { z-index: 1; box-shadow: 0 0 0 3px var(--rl-ich-rand), 0 8px 0 1px var(--aufg-knopf-kante); }
 .zeile.zeile--ich .zeile__abdunkeln { background: linear-gradient(90deg, var(--rl-ich-tint) 0%, var(--rl-zeile) 70%); }
 .zeile--ich .platz { background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 .zeile__schlicht { position: absolute; inset: 0; border-radius: inherit; background: var(--rl-schlicht); }
+.zeile__schlicht + .zeile__abdunkeln { display: none; }
+.zeile--ich .zeile__schlicht { background: linear-gradient(var(--stein-winkel), var(--rl-ich-hell) 0 57%, var(--rl-ich-grund) 57.2%); }
 .zeile__bild, .zeile__abdunkeln { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .zeile__bild { object-fit: cover; object-position: 50% 50%; }
 .zeile__abdunkeln { background: var(--rl-zeile); }
@@ -104,15 +107,15 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
   place-items: center;
   width: calc(var(--rl-hoehe, 74px) * 0.5);
   height: calc(var(--rl-hoehe, 74px) * 0.5);
-  border-radius: 50%;
+  border-radius: var(--stein-radius);
   font-size: calc(var(--rl-hoehe, 74px) * 0.27);
   font-weight: 800;
   color: var(--farbe-text-leise);
 }
-.platz--1, .platz--2, .platz--3 { color: var(--rl-platz-text); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 4px 10px rgba(0, 0, 0, 0.5); }
-.platz--1 { background: linear-gradient(180deg, var(--rl-gold-1), var(--rl-gold-2)); }
-.platz--2 { background: linear-gradient(180deg, var(--rl-silber-1), var(--rl-silber-2)); }
-.platz--3 { background: linear-gradient(180deg, var(--rl-bronze-1), var(--rl-bronze-2)); }
+.platz--1, .platz--2, .platz--3 { color: var(--rl-platz-text); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+.platz--1 { background: linear-gradient(var(--stein-winkel), var(--rl-gold-1) 0 50%, var(--rl-gold-2) 50.2%); }
+.platz--2 { background: linear-gradient(var(--stein-winkel), var(--rl-silber-1) 0 50%, var(--rl-silber-2) 50.2%); }
+.platz--3 { background: linear-gradient(var(--stein-winkel), var(--rl-bronze-1) 0 50%, var(--rl-bronze-2) 50.2%); }
 
 .spieler { display: flex; align-items: center; gap: 18px; min-width: 0; }
 .karte {
@@ -140,7 +143,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
 /* Rand und Schein der Buchstaben brauchen etwas Platz */
 .name--stil { padding: 0.12em 0.16em 0.16em; margin: -0.12em -0.16em -0.16em; }
-.du { flex: 0 0 auto; padding: 4px 14px; border-radius: var(--radius-rund); font-size: 15px; letter-spacing: 0.04em; box-shadow: 0 0 14px var(--rl-ich-glow); font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
+.du { flex: 0 0 auto; padding: 4px 14px; border-radius: 6px; font-size: 15px; font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 
 .rang { display: flex; align-items: center; gap: 12px; }
 .rang__bild { width: calc(var(--rl-hoehe, 74px) * 0.62); height: calc(var(--rl-hoehe, 74px) * 0.62); object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }

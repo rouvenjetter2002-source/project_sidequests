@@ -110,6 +110,8 @@ export interface KursStand {
   farbe: KursFarbe
   /** 0 bis 100 */
   prozent: number
+  sterne: number
+  sterneMax: number
 }
 
 /** Ein Bereich, den das Kind zuletzt geöffnet hat (für «Zuletzt» auf der Startseite) */

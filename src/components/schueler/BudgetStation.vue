@@ -131,7 +131,7 @@ defineExpose({ richtigEinsetzen })
 .bu__geld { position: absolute; top: 0; left: 0; height: 30px; box-sizing: border-box; border-bottom: 4px solid var(--aufg-richtig); text-align: center; font-size: 18px; }
 .bu__balken { display: flex; height: 48px; overflow: hidden; border-radius: 8px; background: var(--aufg-chip-flaeche); }
 .bu__teil { flex: none; height: 100%; box-sizing: border-box; border-right: 1px solid var(--farbe-kopf); background: linear-gradient(180deg, var(--aufg-antwort-a-1), var(--aufg-antwort-a-2)); }
-.bu__teil--grund { background: linear-gradient(180deg, var(--aufg-gold-1), var(--aufg-gold-2)); }
+.bu__teil--grund { background: var(--aufg-gold-flaeche); }
 .bu__grenze { position: absolute; top: 26px; bottom: -6px; left: 72%; border-left: 4px dashed var(--aufg-richtig); }
 .bu__text { min-height: 26px; text-align: center; font-size: 17px; font-weight: 600; }
 .bu__farbe { display: inline-block; width: 16px; height: 16px; margin: 0 6px 0 10px; border-radius: 4px; vertical-align: -2px; background: var(--aufg-antwort-a-2); }

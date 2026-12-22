@@ -381,9 +381,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h1 class="lek__titel">{{ lektion.name }}</h1>
       </div>
     </div>
-    <div class="lek__leiste" role="progressbar" :aria-valuenow="prozent" aria-valuemin="0" aria-valuemax="100" :aria-label="`${prozent} Prozent bearbeitet`">
-      <div class="lek__balken"><div class="lek__fuellung" :style="{ width: `${prozent}%` }"></div></div>
-    </div>
 
     <!-- Übersicht -->
     <template v-if="ansicht === 'uebersicht'">
@@ -391,7 +388,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
         <h2>Übersicht</h2>
         <div class="kacheln kacheln--lernen">
           <button v-for="(s, i) in schritte" :key="s.id" type="button" class="kachel" :class="kachelKlasse(i)" @click="oeffneSchritt(i)">
-            <span class="kachel__balken" aria-hidden="true" />
             <span class="kachel__name">{{ s.titel }}</span>
             <span class="kachel__art">Schritt {{ i + 1 }}</span>
             <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" /><path d="M12 6v13" /></svg>
@@ -402,7 +398,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             </span>
           </button>
           <button v-if="hatKontrolle" type="button" class="kachel" :class="[kontrolleGeschafft ? 'kachel--gut' : lauf.kontrolleErgebnis && !lauf.kontrolleLaeuft ? 'kachel--teil' : 'kachel--neu', { 'kachel--weiter': alleSchritte && !kontrolleGeschafft, 'kachel--gesperrt': !alleSchritte && !lehrpersonModus }]" :disabled="!alleSchritte && !lehrpersonModus" @click="kontrolleOeffnen">
-            <span class="kachel__balken" aria-hidden="true" />
             <span class="kachel__name">Kannst du alles?</span>
             <span class="kachel__art">Lernkontrolle</span>
             <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8.5 20h7M10 17h4" /></svg>
@@ -410,7 +405,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <span class="kachel__status"><svg v-if="kontrolleGeschafft" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>{{ lauf.kontrolleLaeuft ? 'Weitermachen' : lauf.kontrolleErgebnis ? (kontrolleGeschafft ? 'Alles geschafft' : `${lernzieleGut} von ${zielSchritte.length} Lernzielen erreicht`) : !alleSchritte ? 'Zuerst alle Schritte machen' : 'Hier geht es weiter' }}</span>
           </button>
           <button v-if="hatKontrolle && lauf.kontrolleErgebnis" type="button" class="kachel kachel--neu" @click="vertiefenOeffnen">
-            <span class="kachel__balken" aria-hidden="true" />
             <span class="kachel__name">Vertiefen</span>
             <span class="kachel__art">Zusätzliche Übungen</span>
             <svg class="kachel__symbol" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" /><path d="M14 7l3 3" /></svg>
@@ -622,9 +616,6 @@ button { font-family: inherit; cursor: pointer; }
 .lek__titelzeile { display: flex; align-items: center; justify-content: space-between; gap: var(--abstand-3); }
 .lek__fach { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
-.lek__leiste { display: flex; align-items: center; gap: var(--abstand-3); }
-.lek__balken { flex: 1; height: 12px; border-radius: 999px; background: var(--aufg-zweit-flaeche); overflow: hidden; }
-.lek__fuellung { height: 100%; border-radius: 999px; background: var(--aufg-richtig-2); transition: width 0.4s ease; }
 .lek__seite { position: relative; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 420px; padding: 28px 32px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
 .lek__seite--kurz { min-height: 0; }
 .lek__seite--station { min-height: 0; }
@@ -633,7 +624,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__punkte { list-style: none; margin: 0 0 0 -6px; padding: 0; display: flex; gap: 2px; }
 .lek__punkte li { display: flex; }
 .lek__punkt { width: 26px; height: 26px; padding: 0; margin: 0; border: 0; background: none; position: relative; cursor: pointer; }
-.lek__punkt::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 2px solid var(--thema-rand); transition: background 0.3s, transform 0.3s; }
+.lek__punkt::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 2px solid var(--thema-stufe); transition: background 0.3s, transform 0.3s; }
 .lek__punkt.da::before { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
 .lek__punkt.jetzt::before { background: var(--aufg-gold-1); border-color: var(--aufg-gold-1); transform: scale(1.3); }
 .lek__punkt:hover:not(:disabled)::before { filter: brightness(1.25); }
@@ -654,7 +645,7 @@ button { font-family: inherit; cursor: pointer; }
 .lek__weiter:hover { filter: brightness(1.04); }
 .lek__plakat { display: grid; justify-items: center; gap: 16px; width: 100%; margin-top: 16px; }
 .lek__plakat .lek__zweit { min-width: 0; padding: 0 24px; white-space: nowrap; }
-.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 2px solid var(--aufg-zweit-rand); background: var(--aufg-zweit-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; }
+.lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; box-shadow: var(--knopf-kopf-schatten); }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }
 .ausw__satz { margin: 0 0 6px; font-size: 21px; line-height: 1.4; }
@@ -696,32 +687,29 @@ button { font-family: inherit; cursor: pointer; }
 .lek__leer { text-align: center; }
 .kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: var(--abstand-2); }
 .kacheln--lernen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 16px 12px; border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell); background: var(--thema-flaeche); box-shadow: var(--thema-schatten); border: 2px solid var(--thema-rand); transition: transform 0.2s ease, filter 0.2s ease; }
+.kachel { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 240px; padding: 16px 12px; border-radius: var(--radius-kachel); overflow: hidden; color: var(--farbe-text-hell); background: var(--knopf-kopf-flaeche); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); border: 0; transition: transform 0.2s ease, filter 0.2s ease; }
 .kachel:hover:not(:disabled), .kachel:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
-.kachel__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
 .kachel__name { display: flex; align-items: flex-end; justify-content: center; min-height: 3.45em; font-size: 24px; font-weight: 700; line-height: 1.15; text-align: center; overflow-wrap: break-word; }
 .kachel__art { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
 .kachel__symbol { color: var(--k1); margin: 6px 0 4px; }
 .kachel__status { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--k1); text-align: center; }
 .kachel__punkte { display: flex; gap: 6px; }
-.kachel__punkte i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--thema-rand); }
+.kachel__punkte i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--thema-stufe); }
 .kachel__punkte i.an { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
-.kachel--neu .kachel__balken { height: 4px; background: var(--farbe-rand); }
 .kachel--neu .kachel__symbol, .kachel--neu .kachel__status { color: var(--farbe-text-leise); }
-.kachel--weiter { outline: 3px solid var(--farbe-akzent); outline-offset: 2px; }
-.kachel--weiter .kachel__balken { height: 8px; background: var(--farbe-akzent); }
-.kachel--weiter .kachel__symbol, .kachel--weiter .kachel__status { color: var(--farbe-akzent); }
-.kachel--gut .kachel__balken { height: 8px; background: var(--aufg-richtig); }
+.kachel--weiter { background: linear-gradient(var(--stein-winkel), color-mix(in srgb, var(--k1) 45%, var(--k2)) 0 57%, var(--k2) 57.2%); box-shadow: 0 var(--stein-kante) 0 color-mix(in srgb, var(--k3) 55%, #000); }
+.kachel--weiter .kachel__art { color: inherit; }
+.kachel--weiter .kachel__symbol, .kachel--weiter .kachel__status { color: var(--farbe-text-hell); }
+.kachel--weiter .kachel__punkte i { border-color: var(--farbe-text-hell); }
 .kachel--gut .kachel__symbol { color: var(--farbe-text-hell); }
 .kachel--gut .kachel__status { color: var(--aufg-richtig); }
-.kachel--teil .kachel__balken { height: 8px; background: var(--aufg-gold-rand); }
 .kachel--teil .kachel__symbol { color: var(--farbe-text-hell); }
 .kachel--teil .kachel__status { color: var(--aufg-gold-rand); }
 .kachel--teil .kachel__punkte i { border-color: var(--aufg-gold-rand); }
 .kachel--teil .kachel__punkte i.an { background: var(--aufg-richtig); border-color: var(--aufg-richtig); }
 .kachel--gesperrt { filter: grayscale(1); opacity: 0.5; cursor: not-allowed; }
 .zus { display: flex; flex-direction: column; gap: 12px; margin-top: var(--abstand-2); }
-.zus__eintrag { border-radius: var(--radius-kachel); background: var(--thema-flaeche); border: 2px solid var(--thema-rand); overflow: hidden; }
+.zus__eintrag { border-radius: var(--radius-kachel); background: var(--knopf-kopf-flaeche); box-shadow: 0 var(--stein-kante) 0 var(--stein-ruhig-kante); overflow: hidden; }
 .zus__kopf { background: transparent; border: 0; display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px 20px; color: var(--farbe-text-hell); font-size: 20px; font-weight: 700; text-align: left; }
 .zus__kopf:hover, .zus__kopf:focus-visible { filter: brightness(1.12); }
 .zus__name { flex: 1; }
@@ -738,7 +726,8 @@ button { font-family: inherit; cursor: pointer; }
   .lek__weiter, .lek__zweit { width: 100%; min-width: 0; }
   .lek__intro { font-size: 18px; }
   .kacheln--lernen { grid-template-columns: 1fr; }
-  .kachel { min-height: 200px; }
+  .kachel { min-height: 0; padding: 18px 12px; }
+  .kachel__name { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .lek__rueck, .zus__blatt { animation: none; } }
 .lek__zweit--breit { height: auto; min-height: 56px; padding-block: 10px; line-height: 1.25; }

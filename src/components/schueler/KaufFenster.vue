@@ -149,7 +149,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', taste))
 .kauf__zahl { display: inline-flex; align-items: center; gap: 12px; font-size: 38px; font-weight: 800; }
 .kauf__klein { color: var(--farbe-text-leise); font-size: 17px; }
 .kauf__klein--fehlt { color: var(--aufg-falsch-2); }
-.kauf__knopf { flex: 1 1 280px; max-width: 420px; min-height: 58px; padding: 0 24px; border: 0; border-radius: 16px; background: linear-gradient(180deg, #8ff0d0, #45d3ae); color: var(--feier-gewoehnlich-dunkel); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; box-shadow: 0 5px 0 var(--sammlung-knopf-kante); transition: transform 120ms ease; }
+.kauf__knopf { flex: 1 1 280px; max-width: 420px; min-height: 58px; padding: 0 24px; border: 0; border-radius: var(--stein-radius); background: var(--aufg-knopf-flaeche); color: var(--feier-gewoehnlich-dunkel); font: inherit; font-size: 22px; font-weight: 800; cursor: pointer; box-shadow: 0 5px 0 var(--sammlung-knopf-kante); transition: transform 120ms ease; }
 .kauf__knopf:hover:not(:disabled) { transform: translateY(-2px); }
 .kauf__knopf:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--sammlung-knopf-kante); }
 .kauf__knopf:disabled { background: var(--sammlung-bild-flaeche); color: var(--farbe-text-leise); box-shadow: none; cursor: default; }
