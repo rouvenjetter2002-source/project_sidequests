@@ -41,6 +41,24 @@
   --k3: var(--kurs-rosa-3);
   --kg: var(--kurs-rosa-glow);
 }
+.farbe-rot {
+  --k1: var(--kurs-rot-1);
+  --k2: var(--kurs-rot-2);
+  --k3: var(--kurs-rot-3);
+  --kg: var(--kurs-rot-glow);
+}
+.farbe-indigo {
+  --k1: var(--kurs-indigo-1);
+  --k2: var(--kurs-indigo-2);
+  --k3: var(--kurs-indigo-3);
+  --kg: var(--kurs-indigo-glow);
+}
+.farbe-oliv {
+  --k1: var(--kurs-oliv-1);
+  --k2: var(--kurs-oliv-2);
+  --k3: var(--kurs-oliv-3);
+  --kg: var(--kurs-oliv-glow);
+}
 .farbe-gold {
   --k1: var(--kurs-gold-1);
   --k2: var(--kurs-gold-2);

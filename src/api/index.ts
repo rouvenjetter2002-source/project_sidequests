@@ -407,3 +407,4 @@ export { quizSammlung, quizOrdnerAnlegen, quizVerschieben, quizKopieren, type Qu
 export * from './hubZeiten'
 export * from './chat'
 export * from './hubStandard'
+export * from './hubMaterial'

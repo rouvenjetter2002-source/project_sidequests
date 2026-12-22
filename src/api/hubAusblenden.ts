@@ -4,7 +4,7 @@
 */
 import { supabase } from './supabase'
 
-export type AusblendArt = 'thema' | 'aufgabe' | 'gegenstand'
+export type AusblendArt = 'thema' | 'aufgabe' | 'gegenstand' | 'material'
 export interface Ausgeblendet {
   art: AusblendArt
   objekt: string

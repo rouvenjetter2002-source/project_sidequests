@@ -2,9 +2,10 @@
 /* Modus «Lernen»: die Lektionen eines Themas, gruppiert nach Klasse (1., 2. und 3. Sek). Keine Level. Wenig Text, grosse Kacheln. */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, NIVEAUS, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
+import { abschnitteVon, api, lernMaterialienLaden, MATERIAL_ARTNAMEN, materialGesehen, NIVEAUS, type LernMaterial, type Lektion, type LektionLauf, type SchuelerFach, farbKlasse, farbStil } from '../api'
 import { anzahlSchritte } from '../api/lektionen'
 import { lehrpersonModus, testSchuelerId } from '../composables/testSchueler'
+import MaterialAnsehen from '../components/MaterialAnsehen.vue'
 import LernenKopf from '../components/schueler/LernenKopf.vue'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
@@ -15,6 +16,7 @@ const fach = ref<SchuelerFach | null>(null)
 const lektionen = ref<Lektion[]>([])
 const laeufe = ref<LektionLauf[]>([])
 const geladen = ref(false)
+const materialien = ref<LernMaterial[]>([])
 const fachId = computed(() => String(route.params.fachId))
 const themaId = computed(() => String(route.params.themaId))
 const KLASSEN = ['1. Sek', '2. Sek', '3. Sek'] as const
@@ -26,6 +28,8 @@ watch(
     fach.value = await api.getSchuelerFach(kind, f)
     lektionen.value = (await api.getLektionen(f, t)).filter((l) => !l.inArbeit || lehrpersonModus.value)
     laeufe.value = await api.getLektionLaeufe(kind)
+    /* Ohne Verbindung fehlen nur die Materialien, die Lektionen gehen trotzdem */
+    materialien.value = (await lernMaterialienLaden().catch(() => [])).filter((m) => m.fachId === f && m.themaId === t)
     geladen.value = true
   },
   { immediate: true },
@@ -44,16 +48,36 @@ const starte = (l: Lektion, n: (typeof NIVEAUS)[number]['id']) => {
   offen.value = null
   router.push(`/schueler/lektion/${l.id}/${n}`)
 }
-const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })))
+const gruppen = computed(() => (lektionen.value.length ? KLASSEN.map((k) => ({ klasse: k, lektionen: lektionen.value.filter((l) => l.klasse === k) })) : []))
+
+/* ---------- Material der Lehrperson: nach den Lektionen, vor den Klassen ohne Lektionen ---------- */
+const eigenes = computed(() => materialien.value[0]?.themaName ?? null)
+const materialGruppen = computed(() => abschnitteVon(materialien.value).map((a) => ({ ...a, titel: a.titel || (eigenes.value ? '' : 'Von deiner Lehrperson') })))
+const vorMaterial = computed(() => gruppen.value.filter((g) => g.lektionen.length))
+const nachMaterial = computed(() => gruppen.value.filter((g) => !g.lektionen.length))
+/** Ein eigener Kurs nur mit Material steht nicht bei den Fächern des Kindes: Name und Farbe kommen dann vom Material */
+const kopf = computed(() => {
+  const m = materialien.value[0]
+  const titel = thema.value?.name ?? m?.themaName
+  const name = fach.value?.name ?? m?.fachName
+  return titel && name ? { titel, name, farbe: fach.value?.farbe ?? m?.fachFarbe ?? ('tuerkis' as const) } : null
+})
+const zeigen = ref<LernMaterial | null>(null)
+function materialOeffnen(m: LernMaterial) {
+  if (m.url) window.open(m.url, '_blank', 'noopener,noreferrer')
+  else zeigen.value = m
+  m.gesehen = true
+  void materialGesehen(m.id).catch(() => undefined)
+}
 </script>
 
 <template>
-  <div v-if="fach && thema" class="lekt" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
-    <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: fach.name, ziel: '/schueler/lernen' }, { name: thema.name }]" />
-    <LernenKopf :klein="`${fach.name} · Lernen`" :titel="thema.name" />
-    <section v-for="g in gruppen" :key="g.klasse" class="lekt__gruppe">
+  <div v-if="kopf" class="lekt" :class="farbKlasse(kopf.farbe)" :style="farbStil(kopf.farbe)">
+    <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: kopf.name, ziel: '/schueler/lernen' }, { name: kopf.titel }]" />
+    <LernenKopf :klein="`${kopf.name} · Lernen`" :titel="kopf.titel" />
+    <section v-for="g in vorMaterial" :key="g.klasse" class="lekt__gruppe">
       <h2>{{ g.klasse }}</h2>
-      <div v-if="g.lektionen.length" class="lekt__liste">
+      <div class="lekt__liste">
         <button v-for="(l, i) in g.lektionen" :key="l.id" type="button" class="stein lekt__kachel" :style="{ '--i': i }" @click="oeffne(l, $event)">
           <span class="stein__feld"><span class="stein__oben">Lektion {{ i + 1 }}</span><span class="stein__name">{{ l.name }}</span></span>
           <span class="stein__fuss">
@@ -62,9 +86,23 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
           </span>
         </button>
       </div>
-      <p v-else class="lekt__bald">Kommt bald</p>
     </section>
+    <section v-for="g in materialGruppen" :key="g.titel" class="lekt__gruppe" :aria-label="g.titel || 'Material'">
+      <h2 v-if="g.titel">{{ g.titel }}</h2>
+      <div class="lekt__liste">
+        <button v-for="(m, i) in g.materialien" :key="m.id" type="button" class="stein lekt__kachel" :style="{ '--i': i }" @click="materialOeffnen(m)">
+          <span class="stein__feld"><span class="stein__oben">{{ MATERIAL_ARTNAMEN[m.art] }}</span><span class="stein__name">{{ m.name }}</span></span>
+          <span class="stein__fuss">{{ m.gesehen ? 'Angesehen' : 'Neu' }}</span>
+        </button>
+      </div>
+    </section>
+    <section v-for="g in nachMaterial" :key="g.klasse" class="lekt__gruppe">
+      <h2>{{ g.klasse }}</h2>
+      <p class="lekt__bald">Kommt bald</p>
+    </section>
+    <p v-if="geladen && !lektionen.length && !materialien.length" class="lekt__bald">Hier gibt es noch nichts.</p>
   </div>
+  <MaterialAnsehen v-if="zeigen" :key="zeigen.id" :material="zeigen" @zu="zeigen = null" />
   <AuswahlPopup v-if="fach && offen" :anker="offen.anker" titel="Niveau wählen" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
     <button v-for="(n, i) in NIVEAUS" :key="n.id" type="button" class="ap-zeile" @click="starte(offen.lektion, n.id)">
       <span class="ap-sym ap-balken" role="img" :aria-label="`Stufe ${i + 1} von 3`">
@@ -77,8 +115,9 @@ const gruppen = computed(() => KLASSEN.map((k) => ({ klasse: k, lektionen: lekti
       </span>
     </button>
   </AuswahlPopup>
-  <div v-else-if="geladen && !(fach && thema)" class="lekt">
-    <h1>Thema nicht gefunden</h1>
+  <div v-if="geladen && !kopf" class="lekt">
+    <h1>{{ lehrpersonModus ? 'Noch nichts zu sehen' : 'Thema nicht gefunden' }}</h1>
+    <p v-if="lehrpersonModus" class="lekt__bald">Dieses Thema hat noch kein veröffentlichtes Material. Entwürfe siehst nur du im Lehrer-Hub.</p>
     <Krumen :weg="[{ name: 'Lernen', ziel: '/schueler/lernen' }, { name: 'Nicht gefunden' }]" />
   </div>
 </template>
