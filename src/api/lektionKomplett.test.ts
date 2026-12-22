@@ -9,7 +9,9 @@ import { lektionKontrolle, lektionSchritte } from './lektionSchritte'
 
 /* Die Abnahme einer Lektion. Eine neue fertige Lektion kommt in diese Liste; ist etwas vergessen, wird der Test rot.
    Die Regeln stehen in docs/ABNAHME-LEKTION.md. */
-const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster']
+const FERTIG = ['m6-1-figurenfolgen-terme', 'm6-2-wachsende-muster', 'm6-5-terme-alltag']
+/* Spiele, bei denen das Kind Zahlen oder Terme eintippt */
+const EINTIPPEN = ['aSchild', 'aDetektiv', 'aErfinden', 'aKlecks']
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 
 for (const id of FERTIG) {
@@ -24,7 +26,7 @@ for (const id of FERTIG) {
           const aufgaben = aufgabenPool.filter((a) => lernzielVon(a.vorlage)?.id === z)
           expect(aufgaben.length, `${z}: Übungsaufgaben`).toBeGreaterThan(0)
           for (const s of [1, 2, 3]) expect(aufgaben.filter((a) => a.schwierigkeit === s).length, `${z}: Schwierigkeit ${s}`).toBeGreaterThanOrEqual(12)
-          expect(aufgaben.some((a) => a.zahl), `${z}: Eingabe-Aufgaben`).toBe(true)
+          expect(aufgaben.some((a) => a.zahl || EINTIPPEN.includes(a.spiel?.art ?? '')), `${z}: Eingabe-Aufgaben`).toBe(true)
           expect(PLAKAT_ZIELE, `${z}: Plakat`).toContain(z)
           expect(ICH_KANN[z], `${z}: Ich kann`).toBeTruthy()
           expect(kontrolle.has(z), `${z}: Lernkontrolle`).toBe(true)
@@ -32,7 +34,7 @@ for (const id of FERTIG) {
       })
       it(`${niveau}: zwei Sätze pro Zusammenfassung, auf schwer schreibt das Kind auch eigene Sätze`, () => {
         for (const s of schritte) expect(s.zusammenfassung, s.titel).toHaveLength(2)
-        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei))).length
+        const eigene = schritte.filter((s) => s.stationen.some((st) => st.regel?.aufgaben.some((a) => a.frei) || st.zettelFehler?.frei || st.schilder?.frei || st.budget?.frei || st.rat?.frei)).length
         if (niveau === 'schwer') expect(eigene).toBeGreaterThanOrEqual(3)
       })
       it(`${niveau}: jede Frage der Lernkontrolle hat drei verschiedene Hinweise, keiner nennt die Lösung`, () => {
