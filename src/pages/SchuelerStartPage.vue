@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, istLernen, mitFachfarbe, quizAktiv, type QuizAktiv, type ZuletztEintrag } from '../api'
+import { api, istLernen, mitFachfarbe, quizAktiv, uebungAus, type QuizAktiv, type SchuelerFach, type ThemaStand, type ZuletztEintrag } from '../api'
 import { useAbfrage } from '../composables/abfrage'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import HeldKarte from '../components/schueler/HeldKarte.vue'
@@ -10,6 +10,7 @@ import RangWahlFenster from '../components/schueler/RangWahlFenster.vue'
 import FlammenWoche from '../components/schueler/FlammenWoche.vue'
 import KursKachel from '../components/schueler/KursKachel.vue'
 import LeerFeld from '../components/schueler/LeerFeld.vue'
+import WeiterStreifen from '../components/schueler/WeiterStreifen.vue'
 import ZuletztKarte from '../components/schueler/ZuletztKarte.vue'
 
 const start = inject(startKey)
@@ -41,7 +42,29 @@ const kurse = computed(() => start?.value?.kurse.slice(0, 4) ?? [])
 const zuletzt = ref<ZuletztEintrag[]>([])
 /* Nur Sidequests (Üben, Duelle): Lektionen stehen auf der Seite «Lernen», damit man hier nicht dorthin gerät.
    Immer frisch laden: beim Zurückkommen auf die Startseite steht der zuletzt geöffnete Bereich oben */
-watch(testSchuelerId, async (id) => { zuletzt.value = (await api.getZuletzt(id)).filter((z) => !istLernen(z)).slice(0, 3) }, { immediate: true })
+const weiter = ref<{ fach: SchuelerFach; thema: ThemaStand; eintrag: ZuletztEintrag } | null>(null)
+watch(testSchuelerId, async (id) => {
+  const liste = (await api.getZuletzt(id)).filter((z) => !istLernen(z))
+  const gefunden = await weiterSuchen(id, liste)
+  if (id !== testSchuelerId.value) return
+  weiter.value = gefunden
+  /* Was schon gross im Streifen steht, kommt unten nicht noch einmal */
+  zuletzt.value = liste.filter((z) => z.id !== gefunden?.eintrag.id).slice(0, 3)
+}, { immediate: true })
+
+/** Das zuletzt geübte Thema, bei dem es noch einen Stern zu holen gibt */
+async function weiterSuchen(id: string, liste: ZuletztEintrag[]) {
+  const faecher = new Map<string, SchuelerFach | null>()
+  for (const eintrag of liste) {
+    const u = uebungAus(eintrag)
+    if (!u) continue
+    if (!faecher.has(u.fachId)) faecher.set(u.fachId, await api.getSchuelerFach(id, u.fachId))
+    const fach = faecher.get(u.fachId)
+    const thema = fach?.themen.find((t) => t.themaId === u.themaId)
+    if (fach && thema && thema.sterne < 7) return { fach, thema, eintrag }
+  }
+  return null
+}
 /* Startdaten beim Öffnen neu holen, damit geänderte Fachfarben sofort stimmen */
 onMounted(async () => { if (start) start.value = await api.getSchuelerStart(testSchuelerId.value) })
 /* «Zuletzt» zeigt die aktuelle Fachfarbe */
@@ -61,6 +84,8 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
       <span class="quiz-banner__knopf">Mitmachen</span>
     </RouterLink>
 
+    <WeiterStreifen v-if="weiter" :fach-name="weiter.fach.name" :farbe="weiter.fach.farbe" :thema="weiter.thema" :pfad="weiter.eintrag.pfad" />
+
     <section class="abschnitt abschnitt--kurse" aria-labelledby="kurse-titel">
       <div class="kopfzeile">
         <h2 id="kurse-titel">Deine Kurse</h2>
@@ -72,11 +97,11 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
         </button>
       </div>
       <div class="kacheln">
-        <KursKachel v-for="k in kurse" :key="k.fachId" :kurs="k" />
+        <KursKachel v-for="(k, i) in kurse" :key="k.fachId" :kurs="k" :style="{ '--i': i }" />
       </div>
     </section>
 
-    <div class="unten">
+    <div v-if="zuletzt.length || !weiter" class="unten">
       <section class="abschnitt" aria-labelledby="zuletzt-titel">
         <h2 id="zuletzt-titel">Zuletzt</h2>
         <LeerFeld v-if="zuletzt.length === 0" icon="verlauf" text="Noch keine Aufgaben geöffnet" />
@@ -96,7 +121,7 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
   justify-content: space-between;
   gap: 16px;
   padding: 14px 20px;
-  border-radius: 12px;
+  border-radius: var(--stein-radius);
   background: var(--aufg-knopf-flaeche);
   box-shadow: var(--aufg-knopf-schatten);
   color: var(--aufg-knopf-text);
@@ -158,7 +183,7 @@ h2 {
 .kacheln {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 
 .unten {

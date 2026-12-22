@@ -2,18 +2,19 @@
 import { tausender } from '../api/zahlAnzeige'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, kindFachFarbeSetzen, type SchuelerFach, farbKlasse, farbStil } from '../api'
+import { api, kindFachFarbeSetzen, RAENGE, themenBisRang, themenGruppen, type SchuelerFach, type ZuletztEintrag, farbKlasse, farbStil } from '../api'
 import AuswahlPopup from '../components/schueler/AuswahlPopup.vue'
 import Krumen from '../components/schueler/Krumen.vue'
-import { symbolBilder } from '../assets/design'
+import { rangBilder, symbolBilder } from '../assets/design'
 import { testSchuelerId } from '../composables/testSchueler'
-import RangSchild from '../components/schueler/RangSchild.vue'
 import RangInfo from '../components/schueler/RangInfo.vue'
 import FachFarbeFenster from '../components/schueler/FachFarbeFenster.vue'
+import SternReihe from '../components/schueler/SternReihe.vue'
 
 const route = useRoute()
 const router = useRouter()
 const fach = ref<SchuelerFach | null>(null)
+const zuletzt = ref<ZuletztEintrag[]>([])
 const rangInfo = ref(false)
 const geladen = ref(false)
 /** Das Thema, bei dem gerade das Auswahl-Fenster offen ist, und die Kachel, an der es hängt */
@@ -29,7 +30,9 @@ watch(
   [() => route.params.fachId, testSchuelerId],
   async ([fachId, kind]) => {
     geladen.value = false
-    fach.value = await api.getSchuelerFach(kind, String(fachId))
+    const [f, z] = await Promise.all([api.getSchuelerFach(kind, String(fachId)), api.getZuletzt(kind).catch(() => [])])
+    zuletzt.value = z
+    fach.value = f
     geladen.value = true
   },
   { immediate: true },
@@ -72,6 +75,23 @@ async function farbeStandard() {
   farbeOffen.value = !ok
 }
 
+/* ---------- Themen in Gruppen ---------- */
+const gruppen = computed(() => (fach.value ? themenGruppen(fach.value.themen, fach.value.fachId, zuletzt.value) : null))
+/** Neben der grossen Karte haben drei angefangene Themen Platz, der Rest steht darunter */
+const NEBEN = 3
+const neben = computed(() => gruppen.value?.angefangen.slice(0, NEBEN) ?? [])
+const weitere = computed(() => gruppen.value?.angefangen.slice(NEBEN) ?? [])
+
+/* ---------- Der nächste Rang ---------- */
+const naechsterRang = computed(() => {
+  if (!fach.value) return null
+  const nummer = fach.value.rang ? RAENGE.indexOf(fach.value.rang) + 1 : 0
+  const ziel = RAENGE[nummer]
+  if (!ziel) return { bild: rangBilder[RAENGE[RAENGE.length - 1]!.toLowerCase()], titel: `Du bist ${fach.value.rang}!`, text: 'Das ist der höchste Rang' }
+  const n = themenBisRang(fach.value.themen, nummer + 1)
+  return { bild: rangBilder[ziel.toLowerCase()], titel: `Noch ${n} ${n === 1 ? 'Thema' : 'Themen'} bis ${ziel}`, text: `Hol in jedem mindestens ${nummer + 1} ${nummer === 0 ? 'Stern' : 'Sterne'}` }
+})
+
 const rang = computed(() => (fach.value?.rang ? { fachName: fach.value.istEigenerKurs ? fach.value.name : mathName(fach.value.name), rang: fach.value.rang } : null))
 
 /** «Mathe» heisst im Rang-Schild «Mathematik» */
@@ -84,43 +104,68 @@ function mathName(name: string): string {
   <div v-if="fach" class="fach" :class="farbKlasse(fach.farbe)" :style="farbStil(fach.farbe)">
     <Krumen :weg="[{ name: 'Alle Kurse', ziel: '/schueler/kurse' }, { name: fach.name }]" />
 
-    <section class="kopf" aria-label="Fach">
-      <div>
-        <div class="kopf__klein">Fach</div>
-        <h1>{{ fach.name }}</h1>
-      </div>
-      <div class="kopf__rechts">
-        <button type="button" class="farb-knopf" aria-label="Farbe dieses Fachs ändern" title="Farbe ändern" @click="farbeOeffnen">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z" /><circle cx="7.5" cy="11" r="1.1" fill="currentColor" /><circle cx="10.5" cy="7" r="1.1" fill="currentColor" /><circle cx="15" cy="7.5" r="1.1" fill="currentColor" /></svg>
-        </button>
-        <button type="button" class="rang-knopf" aria-label="Rang anzeigen: Wie viele Sterne fehlen noch?" @click="rangInfo = true"><RangSchild :rang="rang" /></button>
-        <span class="sterne">
-          <img :src="symbolBilder.stern" alt="" />
-          <span class="sterne__text">
-            <b>{{ tausender(fach.sterne) }} von {{ tausender(fach.sterneMax) }}</b>
-            <span>Sternen</span>
-          </span>
-        </span>
-      </div>
-    </section>
+    <header class="kopf">
+      <h1>{{ fach.name }}</h1>
+      <button type="button" class="farb-knopf" aria-label="Farbe dieses Fachs ändern" title="Farbe ändern" @click="farbeOeffnen"><span aria-hidden="true" /></button>
+      <button v-if="naechsterRang && fach.themen.length" type="button" class="rang-knopf" @click="rangInfo = true">
+        <img :src="naechsterRang.bild" alt="" />
+        <span>{{ naechsterRang.titel }}<small>{{ naechsterRang.text }}</small></span>
+      </button>
+      <span class="sterne">
+        <img :src="symbolBilder.stern" alt="" />
+        <span>{{ tausender(fach.sterne) }} <small>von {{ tausender(fach.sterneMax) }}</small><span class="nur-vorlesen"> Sternen</span></span>
+      </span>
+    </header>
 
     <FachFarbeFenster v-if="farbeOffen" :fach-name="fach.name" :farbe="fach.farbe" :eigene-farbe="hatEigeneFarbe || fach.farbe.startsWith('#')" :laeuft="farbeLaeuft" @live="farbeLive" @fertig="farbeFertig" @standard="farbeStandard" @zu="farbeAbbrechen" />
     <RangInfo v-if="rangInfo" :fach="fach" :fach-name="rang?.fachName ?? (fach.istEigenerKurs ? fach.name : mathName(fach.name))" @zu="rangInfo = false" />
 
-    <div class="themen" :class="{ 'themen--dicht': fach.themen.length + 1 > 8 }">
-      <button v-for="t in fach.themen" :key="t.themaId" type="button" class="thema" @click="oeffne(t.themaId, $event)">
-        <span class="thema__balken" aria-hidden="true" />
-        <span class="thema__name" :class="{ 'thema__name--lang': t.name.length > 13 }">{{ t.name }}</span>
-        <span class="thema__stufe">Level {{ t.stufe }}</span>
-        <span class="thema__prozent">{{ t.prozent }}&nbsp;%</span>
-        <span class="thema__sterne" role="img" :aria-label="`${t.sterne} von 7 Sternen`">
-          <img v-for="i in 7" :key="i" :src="symbolBilder.stern" alt="" :class="{ aus: i > t.sterne }" />
-        </span>
-      </button>
-    </div>
+    <template v-if="gruppen">
+      <div v-if="gruppen.haupt" class="vorne" :style="{ '--n': neben.length }">
+        <!-- Die ganze Karte öffnet die Auswahl, der Knopf führt direkt zur Aufgabe -->
+        <div class="stein haupt">
+          <button type="button" class="stein__klick" :aria-label="`${gruppen.haupt.name}: Üben, Duell oder Fortschritt`" @click="oeffne(gruppen.haupt.themaId, $event)" />
+          <span class="stein__feld">
+            <span class="stein__oben">{{ gruppen.hinweis }}</span>
+            <span class="stein__name">{{ gruppen.haupt.name }}</span>
+          </span>
+          <span class="stein__fuss">
+            <SternReihe :sterne="gruppen.haupt.sterne" />
+            <button type="button" class="stein-knopf" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${gruppen.haupt.themaId}`)">Stern {{ gruppen.haupt.sterne + 1 }} holen</button>
+          </span>
+        </div>
+        <button v-for="(t, i) in neben" :key="t.themaId" type="button" class="stein thema" :style="{ '--i': i + 1 }" @click="oeffne(t.themaId, $event)">
+          <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
+          <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+        </button>
+      </div>
+      <div v-if="weitere.length" class="raster">
+        <button v-for="(t, i) in weitere" :key="t.themaId" type="button" class="stein thema thema--flach" :style="{ '--i': i + 4 }" @click="oeffne(t.themaId, $event)">
+          <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
+          <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+        </button>
+      </div>
+
+      <template v-if="gruppen.geschafft.length">
+        <h2>Geschafft</h2>
+        <div class="raster">
+          <button v-for="(t, i) in gruppen.geschafft" :key="t.themaId" type="button" class="stein thema thema--flach" :style="{ '--i': i + 4 }" @click="oeffne(t.themaId, $event)">
+            <span class="stein__feld"><span class="stein__name">{{ t.name }}</span></span>
+            <span class="stein__fuss"><SternReihe :sterne="t.sterne" /></span>
+          </button>
+        </div>
+      </template>
+
+      <template v-if="gruppen.neu.length">
+        <h2>Neu</h2>
+        <div class="raster">
+          <button v-for="(t, i) in gruppen.neu" :key="t.themaId" type="button" class="stein stein--neu neu" :style="{ '--i': i + 5 }" @click="oeffne(t.themaId, $event)">{{ t.name }}</button>
+        </div>
+      </template>
+    </template>
   </div>
   <AuswahlPopup v-if="fach && offen && offenThema" :anker="offen.anker" :titel="offenThema.name" :farbe="farbKlasse(fach.farbe)" :farbe-stil="farbStil(fach.farbe)" @zu="offen = null">
-    <button type="button" class="ap-zeile" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
+    <button type="button" class="ap-zeile ap-zeile--haupt" @click="gehe(`/schueler/aufgabe/${fach.fachId}/${offenThema.themaId}`)">
       <span class="ap-sym"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg></span>
       <span class="ap-text"><b>Üben</b><small>Aufgaben lösen, Coins und Sterne sammeln</small></span>
     </button>
@@ -140,110 +185,57 @@ function mathName(name: string): string {
 </template>
 
 <style scoped>
-.fach {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  margin: 0 0 -6px;
-  min-height: 0;
-}
+.fach { display: flex; flex-direction: column; gap: 22px; padding-bottom: 12px; }
 
-button { font-family: inherit; cursor: pointer; }
+.kopf { display: flex; align-items: center; gap: 22px; min-height: 76px; }
+h1 { margin: 0; font-size: 64px; font-weight: 700; line-height: 1; color: var(--farbe-text-hell); overflow-wrap: anywhere; }
+.farb-knopf { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--stein-radius); background: var(--knopf-kopf-flaeche); box-shadow: var(--knopf-kopf-schatten); }
+.farb-knopf span { width: 22px; height: 22px; border-radius: 5px; background: var(--k2); }
+.rang-knopf { display: flex; align-items: center; gap: 14px; margin-left: auto; padding: 0; border: 0; background: none; font-family: inherit; font-size: 21px; font-weight: 700; line-height: 1.25; text-align: left; color: var(--farbe-text-hell); }
+.rang-knopf img { height: 66px; width: auto; }
+.rang-knopf small { display: block; font-size: 16px; font-weight: 600; color: var(--farbe-text-leise); }
+.sterne { flex: none; display: flex; align-items: center; gap: 10px; margin-left: 14px; font-size: 32px; font-weight: 700; color: var(--farbe-text-hell); }
+.sterne img { height: 46px; width: auto; }
+.sterne small { font-size: 19px; font-weight: 600; color: var(--farbe-text-leise); }
+.farb-knopf:focus-visible, .rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
 
+h2 { margin: 8px 0 -6px; font-size: 25px; font-weight: 700; line-height: 1.2; }
+.vorne { display: grid; grid-template-columns: minmax(0, 2.5fr) repeat(var(--n), minmax(0, 1fr)); gap: 18px; }
+.raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
 
-.kopf {
-  position: relative;
-  height: 196px;
-  flex: none;
-  border-radius: var(--radius-held);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 56px;
-  box-sizing: border-box;
-  background: var(--fach-kopf-glanz), linear-gradient(160deg, var(--k1) 0%, var(--k2) 45%, var(--k3) 100%);
-  box-shadow:
-    0 0 26px 0 color-mix(in srgb, var(--kg) 30%, transparent),
-    0 0 60px -10px color-mix(in srgb, var(--kg) 24%, transparent),
-    var(--fach-kopf-schatten);
-}
-.kopf__klein { font-size: 18px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fach-kopf-text-leise); }
-h1 { margin: 6px 0 0; font-size: 84px; font-weight: 700; line-height: 1; color: var(--farbe-text-hell); text-shadow: var(--kachel-text-schatten); }
-.kopf__rechts { display: flex; align-items: center; gap: 36px; }
-.farb-knopf { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--sammlung-rand); background: var(--karte-flaeche); color: var(--farbe-text); cursor: pointer; transition: transform 160ms ease; }
-.farb-knopf:hover { transform: translateY(-2px); }
-.farb-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
-.rang-knopf { display: inline-flex; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; border-radius: 999px; transition: transform 160ms ease; }
-.rang-knopf:hover { transform: translateY(-2px); }
-.rang-knopf:focus-visible { outline: 3px solid var(--farbe-fokus); outline-offset: 4px; }
-.kopf__rechts :deep(.schild) { margin-bottom: 0; align-self: center; }
-.sterne { display: flex; align-items: center; gap: 10px; }
-.sterne img { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }
-.sterne__text { display: flex; flex-direction: column; line-height: 1.05; }
-.sterne__text b { font-size: 38px; font-weight: 700; color: var(--farbe-text-hell); }
-.sterne__text span { font-size: 15px; font-weight: 600; color: var(--fach-kopf-text-leise); margin-top: 3px; }
-
-.themen {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(160px, 1fr);
-  gap: 16px;
-  min-height: 0;
-}
-
-.thema {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 12px;
-  border-radius: var(--radius-kachel);
-  overflow: hidden;
-  color: var(--farbe-text-hell);
-  background: var(--thema-flaeche);
-  box-shadow: var(--thema-schatten);
-  border: 2px solid var(--thema-rand);
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-.thema:hover, .thema:focus-visible { transform: translateY(-3px); filter: brightness(1.08); }
-.thema__balken { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--k1); }
-.thema__name { font-size: 28px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
-.thema__stufe { font-size: 16px; font-weight: 500; color: var(--thema-stufe); }
-.thema__prozent { font-size: 52px; font-weight: 700; color: var(--k1); line-height: 1.1; margin: 8px 0 10px; }
-.thema__sterne { display: flex; gap: 5px; }
-.thema__sterne img { height: 24px; width: auto; display: block; }
-.thema__sterne .aus { opacity: var(--stern-aus-deckkraft); filter: grayscale(1); }
-
-
-/* Viele Themen (mehr als 2 Reihen): etwas kleiner, damit alles ohne Scrollen passt */
-.themen--dicht .thema { gap: 3px; }
-.themen--dicht .thema__name { font-size: 20px; line-height: 1.15; }
-.themen--dicht .thema__stufe { font-size: 14px; }
-.themen--dicht .thema__prozent { font-size: 38px; margin: 4px 0 6px; }
-.themen--dicht .thema__sterne { gap: 4px; }
-.themen--dicht .thema__sterne img { height: 18px; }
-
+.stein__klick { position: absolute; inset: 0; z-index: 1; border: 0; padding: 0; border-radius: inherit; background: none; outline: none; }
+.haupt { min-height: 196px; }
+.haupt .stein__name { font-size: 44px; }
+.haupt .stein__fuss { min-height: 72px; justify-content: space-between; --stern-hoehe: 28px; }
+.haupt .stein-knopf { z-index: 2; }
+.thema { min-height: 196px; }
+.thema .stein__name { font-size: 21px; }
+.thema .stein__feld, .thema .stein__fuss { padding-left: 16px; padding-right: 12px; }
+.thema .stein__fuss { --stern-hoehe: 20px; --stern-abstand: 2px; }
+.thema--flach { min-height: 134px; }
+.neu { min-height: 78px; }
 
 @media (max-width: 760px) {
-  .fach { margin: 0; gap: 16px; }
-  .kopf { height: auto; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px 18px 20px; }
-  .kopf__klein { font-size: 14px; }
-  h1 { font-size: 44px; overflow-wrap: anywhere; }
-  .kopf__rechts { gap: 18px; flex-wrap: wrap; }
-  .sterne img { height: 42px; }
-  .sterne__text b { font-size: 26px; }
-  .sterne__text span { font-size: 14px; }
-  .themen { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
-  .thema { padding: 16px 8px 14px; gap: 4px; min-height: 176px; }
-  .thema__name, .themen--dicht .thema__name { font-size: 18px; line-height: 1.15; overflow-wrap: normal; hyphens: manual; }
-  .thema__name--lang, .themen--dicht .thema__name--lang { font-size: 15px; }
-  .thema__stufe, .themen--dicht .thema__stufe { font-size: 15px; }
-  .thema__prozent, .themen--dicht .thema__prozent { font-size: 38px; margin: 4px 0 6px; }
-  .thema__sterne, .themen--dicht .thema__sterne { gap: 3px; }
-  .thema__sterne img, .themen--dicht .thema__sterne img { height: 17px; }
+  .fach { gap: 16px; }
+  .kopf { flex-wrap: wrap; gap: 10px 14px; min-height: 0; }
+  h1 { font-size: 40px; }
+  .sterne { margin-left: auto; gap: 7px; font-size: 25px; }
+  .sterne img { height: 34px; }
+  .sterne small { font-size: 16px; }
+  .rang-knopf { order: 3; width: 100%; margin: 0; font-size: 18px; }
+  .rang-knopf img { height: 50px; }
+  .rang-knopf small { font-size: 15px; }
+  h2 { font-size: 23px; }
+  .vorne, .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+  .haupt, .vorne .thema:last-child:nth-child(even) { grid-column: span 2; }
+  .haupt { min-height: 176px; }
+  .haupt .stein__name { font-size: 32px; }
+  .haupt .stein__fuss { min-height: 64px; --stern-hoehe: 23px; --stern-abstand: 1px; }
+  .thema { min-height: 146px; }
+  .thema .stein__name { font-size: 17px; }
+  .thema .stein__feld, .thema .stein__fuss { padding-left: 12px; padding-right: 8px; }
+  .thema .stein__fuss { --stern-hoehe: 19px; --stern-abstand: 1px; }
+  .thema--flach { min-height: 118px; }
+  .neu { min-height: 66px; }
 }
 </style>

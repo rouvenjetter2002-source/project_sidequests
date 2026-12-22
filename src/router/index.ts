@@ -141,7 +141,7 @@ export const router = createRouter({
         { path: '', component: () => import('../pages/SchuelerWahlPage.vue'), meta: { titel: 'Start', menu: 'start', scrollt: true, schlicht: true } },
         { path: 'sidequests', component: () => import('../pages/SchuelerStartPage.vue'), meta: { titel: 'Sidequests', menu: 'start', scrollt: true } },
         { path: 'quiz/:quizId', component: () => import('../pages/SchuelerQuizPage.vue'), meta: { titel: 'Live-Quiz', menu: 'start', fokus: true } },
-        { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse' } },
+        { path: 'kurse', component: () => import('../pages/SchuelerKursePage.vue'), meta: { titel: 'Kurse', menu: 'kurse', scrollt: true } },
         /* Vorschau im Editor der Lehrperson (im Fenster rechts neben dem Formular) */
         { path: 'vorschau', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Vorschau', menu: 'kurse', fokus: true, vorschau: true } },
         { path: 'aufgabe/:fachId/:themaId', component: () => import('../pages/SchuelerAufgabePage.vue'), meta: { titel: 'Aufgabe', menu: 'kurse', fokus: true } },
