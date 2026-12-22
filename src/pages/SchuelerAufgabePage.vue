@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
+import { ortGesperrt } from '../composables/sperre'
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ICH_KANN } from '../api/lernenKontrolle'
@@ -470,6 +471,8 @@ const nurLernziele = computed(() => (typeof route.query.ziele === 'string' && ro
 const fachLink = computed(() => (vertiefen.value && zurueckZurLektion.value ? zurueckZurLektion.value : liveId.value ? `/schueler/kurse/${fachId.value}` : nurVorlage.value ? `/lehrperson/testen/pruefen?vorlage=${encodeURIComponent(nurVorlage.value)}` : nurStufe.value ? '/lehrperson/testen/pruefen' : `/schueler/kurse/${fachId.value}`))
 
 async function laden() {
+  /* Eine neue Runde gibt es nur, wenn offen ist (eine angefangene darf man fertig machen) */
+  if (!vorschau.value && !liveId.value && ortGesperrt(route)) return void router.replace('/schueler')
   phase.value = 'laden'
   ergebnis.value = null
   uebung.value = false

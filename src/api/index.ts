@@ -400,3 +400,4 @@ export function tafelAuswahl() {
 }
 export * from './hubAusnahmen'
 export * from './hubPassend'
+export * from './hubZeiten'

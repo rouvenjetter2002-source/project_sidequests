@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import SchuelerLayout from '../layouts/SchuelerLayout.vue'
 import { aktuelleLehrperson, aktuellesKind } from '../api'
-import { pfadGesperrt, sperreFrischen } from '../composables/sperre'
+import { ortGesperrt, sperreFrischen } from '../composables/sperre'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -202,5 +202,5 @@ router.afterEach((to) => {
 router.beforeEach(async (to) => {
   if (!to.path.startsWith('/schueler')) return true
   await sperreFrischen()
-  return pfadGesperrt(to.path) ? '/schueler' : true
+  return ortGesperrt(to) ? '/schueler' : true
 })

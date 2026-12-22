@@ -6,6 +6,7 @@ import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 import { tagLang, ferienFehler, hubFerienEintragen, hubFerienLaden, hubFerienLoeschen, type Ferien } from '../../api'
 
+const emit = defineEmits<{ geaendert: [] }>()
 const liste = ref<Ferien[]>([])
 const laedt = ref(true)
 const speichert = ref(false)
@@ -25,6 +26,7 @@ async function eintragen() {
     await hubFerienEintragen(neu.value)
     neu.value = { name: '', von: '', bis: '' }
     offen.value = false
+    emit('geaendert')
     await laden()
   } catch (e) { fehler.value = (e as Error).message } finally { speichert.value = false }
 }
@@ -34,7 +36,7 @@ function abbrechen() {
 }
 async function loeschen(f: Ferien) {
   fehler.value = ''
-  try { await hubFerienLoeschen(f.id); await laden() } catch (e) { fehler.value = (e as Error).message }
+  try { await hubFerienLoeschen(f.id); emit('geaendert'); await laden() } catch (e) { fehler.value = (e as Error).message }
 }
 </script>
 
@@ -42,7 +44,7 @@ async function loeschen(f: Ferien) {
   <HubEinstellZeile v-for="f in liste" :key="f.id" :titel="f.name" :text="`${tagLang(f.von)} bis ${tagLang(f.bis)}`">
     <AppButton text="Löschen" :aria-label="`${f.name} löschen`" variante="sekundaer" groesse="klein" @click="loeschen(f)" />
   </HubEinstellZeile>
-  <HubEinstellZeile titel="Neue Ferien" :text="laedt ? 'Wird geladen …' : 'In den Ferien macht die Flamme der Kinder Pause und geht nicht aus. Gilt für alle deine Klassen.'">
+  <HubEinstellZeile titel="Neue Ferien" :text="laedt ? 'Wird geladen …' : 'In den Ferien macht die Flamme der Kinder Pause und geht nicht aus. Es gelten die Übungszeiten vom Wochenende. Gilt für alle deine Klassen.'">
     <AppButton v-if="!offen" text="Eintragen" aria-label="Neue Ferien eintragen" variante="sekundaer" groesse="klein" @click="offen = true" />
   </HubEinstellZeile>
   <form v-if="offen" class="neu" novalidate @submit.prevent="eintragen">

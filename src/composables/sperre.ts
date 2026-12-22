@@ -10,10 +10,14 @@ let zuletzt = 0
 
 export const gesperrt = (bereich: SperrBereich) => computed(() => sperreGilt(sperreStand.value[bereich], jetzt.value))
 
+interface Ort { path: string; query: Record<string, unknown> }
+
 /** Welchen Bereich betrifft dieser Pfad? Startbildschirm und Live-Quiz sind immer offen. */
-export function bereichVonPfad(pfad: string): SperrBereich | null {
+export function bereichVonPfad(pfad: string, query: Ort['query'] = {}): SperrBereich | null {
   if (pfad === '/schueler' || pfad === '/schueler/' || pfad.startsWith('/schueler/quiz')) return null
   if (pfad.startsWith('/schueler/lernen') || pfad.startsWith('/schueler/lektion')) return 'lernen'
+  /* «Vertiefen» nutzt dieselbe Aufgabenseite, gehört aber zu Lernen */
+  if (pfad.startsWith('/schueler/aufgabe') && query.vertiefen === '1') return 'lernen'
   return 'sidequests'
 }
 
@@ -36,7 +40,13 @@ export async function sperreFrischen(erzwingen = false): Promise<void> {
   jetzt.value = Date.now()
 }
 
-export const pfadGesperrt = (pfad: string): boolean => {
-  const b = bereichVonPfad(pfad)
+export const ortGesperrt = (ort: Ort): boolean => {
+  const b = bereichVonPfad(ort.path, ort.query)
   return b !== null && sperreGilt(sperreStand.value[b], Date.now())
+}
+
+/** Ist nur die Übungszeit vorbei, bleibt ein Kind in der angefangenen Runde oder Lektion, bis es sie verlässt. Eine Sperre von Hand gilt sofort. */
+export const darfFertigMachen = (ort: Ort): boolean => {
+  const b = bereichVonPfad(ort.path, ort.query)
+  return b !== null && sperreStand.value[b].zeit === true && /^\/schueler\/(aufgabe|lektion|lernen)\/./.test(ort.path)
 }

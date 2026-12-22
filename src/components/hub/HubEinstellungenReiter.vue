@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /* Reiter «Einstellungen»: eine ruhige Liste mit Sperren, Handy, Sounds, Ausnahmen für einzelne Schüler und Ferien */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import HubFerien from './HubFerien.vue'
 import HubAusnahmen from './HubAusnahmen.vue'
 import HubEinstellZeile from './HubEinstellZeile.vue'
 import HubPassend from './HubPassend.vue'
+import HubZeiten from './HubZeiten.vue'
 import HubWahl, { type Wahl } from './HubWahl.vue'
 import AppButton from '../ui/AppButton.vue'
-import { ALLES_OFFEN, anzeigename, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
+import { ALLES_OFFEN, anzeigename, hubFerienLaden, hubZeitenLaden, KEINE_ZEITEN, zeitJetzt, type Ferien, type KlassenZeiten, hubAusnahmenLaden, hubSchuelerLaden, SPERR_BEREICHE, SPERR_NAME, hubHandyLaden, hubHandySpeichern, hubSoundsLaden, hubSoundsSpeichern, hubSperreLaden, hubSperreSpeichern, sperreGilt, sperreText, type HandyModus, type Ausnahme, type HubKlasse, type HubSchueler, type SperrBereich, type SperrStand } from '../../api'
 
 const props = defineProps<{ klasse: HubKlasse }>()
 
@@ -89,7 +90,21 @@ const sperrHinweis = (b: SperrBereich): string => {
   if (sperrArt.value[b] === 'manuell') return 'Gesperrt, bis du es wieder öffnest.'
   if (sperrArt.value[b] === 'zeit' && sperreGilt(s)) return `${sperreText(s)}. Danach öffnet es sich von selbst.`
   if (sperrArt.value[b] === 'zeit') return 'Noch nicht gesperrt. Wähle die Zeit und klicke auf «Speichern».'
-  return 'Die Kinder können es öffnen.'
+  const z = zeiten.value[b]
+  return z ? zeitJetzt(z, ferien.value, new Date(jetzt.value)).text : 'Die Kinder können es öffnen.'
+}
+
+/* ---------- Übungszeiten ---------- */
+const zeiten = ref<KlassenZeiten>(KEINE_ZEITEN)
+const ferien = ref<Ferien[]>([])
+/** Jede halbe Minute neu, damit «heute bis 20.00 Uhr» stimmt */
+const jetzt = ref(Date.now())
+const uhrTimer = window.setInterval(() => (jetzt.value = Date.now()), 30_000)
+onBeforeUnmount(() => window.clearInterval(uhrTimer))
+const ferienLaden = async () => { ferien.value = await hubFerienLaden().catch(() => []) }
+const istZu = (b: SperrBereich): boolean => {
+  const z = zeiten.value[b]
+  return sperreGilt(sperren.value[b]) || (z !== null && !zeitJetzt(z, ferien.value, new Date(jetzt.value)).offen)
 }
 
 /* ---------- Ausnahmen für einzelne Schüler ---------- */
@@ -115,8 +130,8 @@ function mitAusnahmen(text: string, feld: 'sidequests' | 'lernen' | 'handy'): st
   return `${text} ${namen.length === 1 ? 'Ausnahme' : 'Ausnahmen'}: ${wer}`
 }
 const klassenStand = computed(() => ({
-  sidequests: sperreGilt(sperren.value.sidequests) ? 'gesperrt' : 'offen',
-  lernen: sperreGilt(sperren.value.lernen) ? 'gesperrt' : 'offen',
+  sidequests: istZu('sidequests') ? 'gesperrt' : 'offen',
+  lernen: istZu('lernen') ? 'gesperrt' : 'offen',
   handy: OPTIONEN.find((o) => o.id === modus.value)!.label,
 }))
 
@@ -137,6 +152,8 @@ watch(
     try {
       modus.value = await hubHandyLaden(id)
       sperrenUebernehmen(await hubSperreLaden(id))
+      const [z] = await Promise.all([hubZeitenLaden(id), ferienLaden()])
+      zeiten.value = z
       sounds.value = (await hubSoundsLaden(id)) ? 'an' : 'aus'
       await ausnahmenLaden()
     } catch {
@@ -202,6 +219,7 @@ async function waehlen(neu: string) {
             </div>
             <HubWahl :model-value="sperrArt[b]" :optionen="sperrOptionen(b)" :label="`Sperre ${SPERR_NAME[b]}`" @update:model-value="sperreWaehlen(b, $event)" />
           </HubEinstellZeile>
+          <HubZeiten :key="klasse.id" :klasse="klasse" :zeiten="zeiten" @geaendert="zeiten = $event" />
         </div>
         <p class="leise fuss">Nachrichten und das Live-Quiz sind immer offen.</p>
       </section>
@@ -228,7 +246,7 @@ async function waehlen(neu: string) {
 
     <section>
       <h2>Ferien</h2>
-      <div class="flaeche"><HubFerien /></div>
+      <div class="flaeche"><HubFerien @geaendert="ferienLaden" /></div>
     </section>
   </div>
 </template>
