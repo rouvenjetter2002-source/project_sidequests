@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatSchalter from "../ChatSchalter.vue"
 /* Reiter «Einstellungen»: eine ruhige Liste mit Sperren, Handy, Sounds, Ausnahmen für einzelne Schüler und Ferien */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import HubFerien from './HubFerien.vue'
@@ -210,6 +211,7 @@ async function waehlen(neu: string) {
     <p v-if="laedt" class="leise">Wird geladen …</p>
     <template v-else>
       <section>
+        <h2>Nachrichten</h2><div class="flaeche"><HubEinstellZeile titel="Privater Chat" text="Schüler können dir direkt schreiben. Beim Ausschalten werden die Verläufe ausgeblendet."><ChatSchalter :key="klasse.id" :klasse="klasse.id" /></HubEinstellZeile></div>
         <h2>Was dürfen die Kinder öffnen?</h2>
         <div class="flaeche">
           <HubEinstellZeile v-for="b in SPERR_BEREICHE" :key="b" :titel="SPERR_NAME[b]" :text="mitAusnahmen(sperrHinweis(b), b)">

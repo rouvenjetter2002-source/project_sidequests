@@ -90,4 +90,5 @@
 20270207_passend_zur_klasse.sql
 20270208_quizsammlung.sql
 20270208_uebungszeiten.sql
+20270209_chat.sql
 20270209_wettbewerb.sql

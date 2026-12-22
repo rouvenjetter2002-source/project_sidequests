@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatPost from "../components/ChatPost.vue"
 import { tausender } from '../api/zahlAnzeige'
 import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
@@ -353,6 +354,7 @@ const coinsText = (n: number) => (route.meta.vorschau ? '250' : lehrpersonModus.
         </button>
       </nav>
 
+      <ChatPost v-if="kind && !lehrpersonModus && !route.meta.vorschau" :key="kind.id" />
       <div v-if="!schlicht" class="rechts">
         <p v-if="start && !imLernen" class="muenzen" data-muenzstand :aria-label="`${coinsText(start.schueler.coins)} Coins`">
           <MuenzeSymbol :size="32" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatPost from "../components/ChatPost.vue"
 /* Rahmen des neuen Lehrer-Hubs: Kopfzeile mit Logo, Menü, Hilfe und Abmelden */
 import { computed, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
@@ -67,6 +68,7 @@ async function abmelden() {
           >
             {{ punkt.label }}
           </RouterLink>
+          <ChatPost lehrer />
         </nav>
 
         <div class="kopf__rechts">
