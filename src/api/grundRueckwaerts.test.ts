@@ -1,5 +1,5 @@
+/* Die alten Aufgaben von Level 6: nicht mehr im Spiel, bleiben als Reserve im Code. */
 import { describe, expect, it } from 'vitest'
-import { dummyApi } from './dummy'
 import { leseRechnung, rechenkette } from './grundRechenweg'
 import { gegenSchritt, grundRueckwaerts, maschinenWerte, rechneSchritt, schrittText } from './grundRueckwaerts'
 import { lernzielVon } from './lernziele'
@@ -15,8 +15,8 @@ function wert(text: string) {
 }
 
 describe('Grundoperationen Level 6', () => {
-  it('liefert 480 unterschiedliche Aufgaben mit 40 je Vorlage und Schwierigkeit', async () => {
-    const pruefung = (await Promise.all(vorlagen.map(v => dummyApi.getAufgabenZurPruefung(v)))).flat()
+  it('liefert 480 unterschiedliche Aufgaben mit 40 je Vorlage und Schwierigkeit', () => {
+    const pruefung = pool
     expect(pruefung).toHaveLength(480)
     expect(new Set(pruefung.map(a => a.id)).size).toBe(480)
     expect(new Set(pruefung.map(a => JSON.stringify([a.frage, a.zahl?.rechnung]))).size).toBe(480)
@@ -72,14 +72,5 @@ describe('Grundoperationen Level 6', () => {
         expect(y.andersAls).toBe(0)
       }
     }
-  })
-
-  it('fragt beide Lernziele und mindestens vier schwere Aufgaben in einer Sternrunde ab', async () => {
-    const r = await dummyApi.startRunde('1', 'mathe', 'm1', undefined, 6)
-    expect(r?.aufgaben).toHaveLength(10)
-    expect(r?.aufgaben.every(a => a.stufe === 6)).toBe(true)
-    expect(r?.aufgaben.filter(a => a.schwierigkeit === 3).length).toBeGreaterThanOrEqual(4)
-    expect(new Set(r?.aufgaben.map(a => lernzielVon(a.vorlage)?.id))).toEqual(new Set(['grund-l6-rueckwaerts', 'grund-l6-pruefen']))
-    expect(r?.nurUebung).toBe(false)
   })
 })

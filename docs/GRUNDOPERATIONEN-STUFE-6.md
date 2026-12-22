@@ -1,4 +1,4 @@
-# Grundoperationen, Stufe 6: Rückwärts denken (zur Freigabe)
+# Grundoperationen, Stufe 6: Rückwärts denken (gebaut, im Spiel als Level 6)
 
 4 Aufgabentypen, je 40 Aufgaben in leicht, mittel und schwer: zusammen 480. Jedes Kind bekommt andere Zahlen.
 Nach dem ersten Fehler kommt ein Tipp, nach dem zweiten die Lösung mit Rechenweg. In Klammern steht die Lösung.
@@ -112,3 +112,8 @@ Die Zeichen unterscheiden sich in Form **und** Farbe, damit alle Kinder sie erke
 # Erklärungen (Idee, kommen nach den Aufgaben)
 - **Lernziel A:** Das Kind lässt einen Film rückwärts laufen: Die Zahl fährt aus der Maschine zurück, und jede Station macht das Gegenteil.
 - **Lernziel B:** Das Kind nimmt an der Waage Schritt für Schritt weg und schreibt daneben, was übrig bleibt.
+
+# Was beim Bauen anders wurde
+- **Zahlenschloss:** Der Tipp nennt den Satz («Satz 2 passt noch nicht zu deiner Zahl.»), statt ihn orange zu färben. Den Code dreht das Kind mit Pfeilen.
+- **Waage:** Kippt sie, muss zuerst auf der anderen Seite gleich viel weg. So kann man das Gewicht nicht durch blosses Ausprobieren ablesen. Das Kippen zählt nie als Fehler.
+- **Symbolrätsel:** Der Tipp nennt die Zeile mit dem Fehler, die Felder dieser Zeile werden orange.

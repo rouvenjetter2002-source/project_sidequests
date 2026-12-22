@@ -663,6 +663,8 @@
   --spiel-tafel: min(100%, 520px);
   --spiel-geschichte: clamp(17px, 4.6vw, 21px);
   --spiel-text: min(100%, 640px);
+  --spiel-wuerfel: clamp(30px, 8.4vw, 42px);
+  --spiel-schale: calc(2 * var(--spiel-wuerfel) + var(--abstand-5));
   --spiel-rechnung: clamp(15px, 4.7vw, 30px);
   --spiel-zeile: clamp(44px, 11vw, 54px);
   --aufg-frage-text: #ffffff;

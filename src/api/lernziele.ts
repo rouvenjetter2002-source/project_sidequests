@@ -127,7 +127,7 @@ export const LERNZIELE_WINKEL: Lernziel[] = [
 export const LERNZIELE: Lernziel[] = [
   { id: 'grund1-plusminus', themaId: 'm1', stufe: 1, name: 'Plus und Minus bis 100 sicher rechnen', vorlagen: ['grund1-mauer', 'grund1-ziel'] },
   { id: 'grund1-malteilen', themaId: 'm1', stufe: 1, name: 'Einmaleins und Teilen sicher können', vorlagen: ['grund1-rechteck', 'grund1-gitter'] },
-  /* Die alten Lernziele von Level 1 bis 5 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
+  /* Die alten Lernziele von Level 1 bis 6 (Kennungen mit «grund-l»): keine Aufgaben mehr, aber im Verlauf der Kinder stehen noch Antworten dazu */
   { id: 'grund-l1-bild', themaId: 'm1', stufe: 1, name: 'Grundoperationen anhand von Bildern erkennen', vorlagen: ['grund-bild', 'grund-rechnung'] },
   { id: 'grund-l1-geschichte', themaId: 'm1', stufe: 1, name: 'Geschichten, Rechnungen und Fragen einander zuordnen', vorlagen: ['grund-geschichte', 'grund-frage'] },
   { id: 'grund2-plusminus', themaId: 'm1', stufe: 2, name: 'Plus und Minus geschickt rechnen', vorlagen: ['grund2-sprung', 'grund2-gleich'] },
@@ -145,6 +145,8 @@ export const LERNZIELE: Lernziel[] = [
   { id: 'grund5-alltag', themaId: 'm1', stufe: 5, name: 'Rechnen im Alltag', vorlagen: ['grund5-kasse', 'grund5-reise'] },
   { id: 'grund-l5-produkte', themaId: 'm1', stufe: 5, name: 'Beim Multiplizieren die Faktoren geschickt ändern', vorlagen: ['grund-passendes-produkt', 'grund-fehlender-faktor'] },
   { id: 'grund-l5-klug-rechnen', themaId: 'm1', stufe: 5, name: 'Malrechnungen zusammenfassen und Rechenwege prüfen', vorlagen: ['grund-fasse-zusammen', 'grund-umformfehler'] },
+  { id: 'grund6-umkehren', themaId: 'm1', stufe: 6, name: 'Rechenwege umkehren', vorlagen: ['grund6-maschine', 'grund6-schloss'] },
+  { id: 'grund6-unbekannt', themaId: 'm1', stufe: 6, name: 'Unbekannte Zahlen finden', vorlagen: ['grund6-waage', 'grund6-symbole'] },
   { id: 'grund-l6-rueckwaerts', themaId: 'm1', stufe: 6, name: 'Rechenketten rückwärts lösen und Lücken füllen', vorlagen: ['grund-maschine-rueckwaerts', 'grund-mittlere-luecke'] },
   { id: 'grund-l6-pruefen', themaId: 'm1', stufe: 6, name: 'Rückwege und verschiedene Lösungen prüfen', vorlagen: ['grund-rueckweg-fehler', 'grund-mehrere-wege'] },
   { id: 'grund-l7-vereinfachen', themaId: 'm1', stufe: 7, name: 'Zahlen geschickt umformen und Produkte vergleichen', vorlagen: ['grund-vereinfachen', 'grund-produktvergleich'] },
