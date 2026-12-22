@@ -5,10 +5,13 @@ import Lernplakat from './Lernplakat.vue'
 import { PLAKAT_ZIELE } from '../../api/plakatZiele'
 import { LERNZIELE } from '../../api/lernziele'
 
+/** Im Text stehen Rechnungen mit festen Leerzeichen, damit sie nie getrennt werden */
+const leer = (s: string) => s.replace(/\u00a0/g, ' ')
+
 describe('Lernplakate', () => {
   for (const z of PLAKAT_ZIELE.filter((x) => /^tv-(6-|3-[6-9]|4-|5-)/.test(x))) {
     it(`${z}: Titel, So geht es, Häufige Fehler mit ✗ und ✓, keine Malzeichen bei Buchstaben`, async () => {
-      const html = await renderToString(createSSRApp(Lernplakat, { lernziel: z }))
+      const html = leer(await renderToString(createSSRApp(Lernplakat, { lernziel: z })))
       expect(html).toContain('So geht es')
       expect(html).toContain('Häufige Fehler')
       expect(html).toContain('✗')
@@ -22,7 +25,7 @@ describe('Lernplakate', () => {
     let n = 0
     for (const z of ['tv-3-6', 'tv-3-7', 'tv-3-8', 'tv-3-9']) {
       expect(PLAKAT_ZIELE).toContain(z)
-      const text = (await renderToString(createSSRApp(Lernplakat, { lernziel: z }))).replace(/<[^>]+>/g, '|')
+      const text = leer(await renderToString(createSSRApp(Lernplakat, { lernziel: z }))).replace(/<[^>]+>/g, '|')
       for (const m of text.matchAll(/(\d+) ([⋅÷+−]) (\d+)(?: \+ (\d+))? = (\d+)(?: Rest (\d+))?/g)) {
         n++
         const [a, b, plus, soll, rest] = [m[1], m[3], m[4] ?? 0, m[5], m[6] ?? 0].map(Number)
@@ -37,7 +40,7 @@ describe('Lernplakate', () => {
     let gut = 0; let falsch = 0
     for (const z of ['tv-4-3', 'tv-4-1', 'tv-4-2', 'tv-5-1']) {
       expect(PLAKAT_ZIELE).toContain(z)
-      const html = await renderToString(createSSRApp(Lernplakat, { lernziel: z }))
+      const html = leer(await renderToString(createSSRApp(Lernplakat, { lernziel: z })))
       for (const m of html.matchAll(/>([^<>]*)</g)) for (const g of m[1].matchAll(/([\dn()+−⋅ ]*[\dn)]) = ([\dn+−]+)/g)) {
         if (g[1].trim() === 'n') continue
         const nein = html.slice(0, m.index).lastIndexOf('lp__nein') > html.slice(0, m.index).lastIndexOf('lp__ja')
