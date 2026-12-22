@@ -3,6 +3,9 @@
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '../components/ui/AppButton.vue'
+import AppModal from '../components/ui/AppModal.vue'
+import { motiv } from './quizMotiv'
+import { quizSammlung, type QuizKarte } from '../api'
 import AppPillGroup from '../components/ui/AppPillGroup.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import ErklaerungsKarten from '../components/schueler/ErklaerungsKarten.vue'
@@ -79,6 +82,14 @@ function toggeln(id: string, eigen = false) {
   if (eigen) level.value = []
 }
 const anzahl = ref('10')
+const fertig = ref<QuizKarte>()
+const bereit = ref(false)
+const themenOffen = ref(false)
+const rangWahl = ref(route.query.rang === 'ende' ? 'ende' : 'immer')
+const rangOptionen = [{ id:'immer', label:'Nach jeder Frage' }, { id:'ende', label:'Nur am Ende' }]
+const gewaehlteThemen = computed(() => grundThemen.value.filter(t => auswahl.value.includes(t.id)))
+const maximum = computed(() => Math.min(30, fertig.value?.anzahl ?? 30))
+const manuell = ref(false)
 /* Coins für Platz 1, 2 und 3 */
 const COINS_WAHL = [0, 5, 10, 15, 20, 30, 50].map((n) => ({ id: String(n), label: String(n) }))
 const coins1 = ref('20')
@@ -91,7 +102,11 @@ const ladeFehler = ref('')
 const startFehler = ref('')
 const startetGerade = ref(false)
 
-const anzahlOptionen = QUIZ_ANZAHL.map((n) => ({ id: String(n), label: `${n} Fragen` }))
+const anzahlOptionen = computed(() => {
+  const werte = QUIZ_ANZAHL.filter(n => n < maximum.value || !fertig.value).map(n => ({ id:String(n), label:String(n) }))
+  if (fertig.value) werte.push({ id:String(maximum.value), label:fertig.value.anzahl > 30 ? '30' : 'Alle (' + maximum.value + ')' })
+  return werte
+})
 const sekundenOptionen = [...QUIZ_SEKUNDEN, 15, 90].sort((a,b) => a-b).map((n) => ({ id: String(n), label: `${n} s` }))
 const themaMitAufgaben = computed(() => themen.value.filter((t) => t.anzahlAufgaben > 0))
 
@@ -111,6 +126,13 @@ onMounted(async () => {
     /* «Als Live-Quiz spielen» beim Thema: Kurs und Thema sind schon gewählt */
     const wunschKurs = String(route.query.kurs ?? '')
     const wunschThema = String(route.query.thema ?? '')
+    if (wunschThema && kurse.value.some(k => k.id === wunschKurs && k.name === 'Meine Quiz')) {
+      const sammlung = await quizSammlung(wunschKurs)
+      const q = sammlung.liste.find(t => t.id === wunschThema)
+      if (!q?.anzahl) throw new Error('Dieses Quiz enthält keine spielbaren Fragen mehr.')
+      fertig.value = q
+      anzahl.value = String(wiederholen ? Math.min(maximum.value, Number(anzahl.value)) : maximum.value)
+    }
     if (wunschThema && !kurse.value.some((k) => k.id === wunschKurs)) {
       for (const g of GRUNDKURSE) {
         if (!(await hubEigeneGrundkursThemen(g.id)).some((t) => t.id === wunschThema)) continue
@@ -119,18 +141,24 @@ onMounted(async () => {
         quelle.value = 'grund'
         break
       }
+      if (!wunsch) throw new Error('Dieses Thema ist nicht mehr verfügbar.')
     } else wunsch = wunschThema
     if (!kurse.value.length || !wunschKurs && !wunschThema) quelle.value = 'grund'
+    manuell.value = !anzahlOptionen.value.some(o => o.id === anzahl.value)
     kursId.value = (kurse.value.find((k) => k.id === wunschKurs) ?? kurse.value[0])?.id ?? ''
   } catch (e) {
     ladeFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
-  }
+  } finally { bereit.value = true }
 })
 
 watch(kursId, async (id) => {
   themen.value = []
   themaId.value = ''
   if (!id) return
+  if (fertig.value) {
+    themaId.value = fertig.value.id
+    return
+  }
   try {
     const geladen = await hubThemenLaden(id)
     if (id !== kursId.value) return
@@ -175,7 +203,7 @@ watch(
   { immediate: true },
 )
 
-const kannStarten = computed(() => Number(anzahl.value) >= 1 && Number(anzahl.value) <= 30 && !!klasseId.value && (quelle.value === 'eigen' ? !!themaId.value : auswahl.value.length > 0 && auswahl.value.length <= Number(anzahl.value)))
+const kannStarten = computed(() => Number(anzahl.value) >= 1 && Number(anzahl.value) <= maximum.value && Number.isInteger(Number(anzahl.value)) && !!klasseId.value && (quelle.value === 'eigen' ? !!themaId.value : auswahl.value.length > 0 && auswahl.value.length <= Number(anzahl.value)))
 watch([auswahl, level, anzahl, quelle, kursId, fachId], () => { startFehler.value = '' }, { deep: true })
 
 /* ---------- Laufendes Quiz (steht in der Adresse, damit Neuladen es nicht verliert) ---------- */
@@ -223,12 +251,12 @@ async function starten() {
     /* Fehlt eine Erklärung oder klappt das Speichern nicht, läuft das Quiz trotzdem */
     if (erklaerungen.some((e) => e)) await quizErklaerungenSetzen(id, erklaerungen).catch(() => undefined)
     const query: Record<string, string> = {
-      auswahl: 'nochmals', klasse: klasseId.value, zeit: sekunden.value, anzahl: anzahl.value,
+      auswahl: 'nochmals', rang: rangWahl.value, klasse: klasseId.value, zeit: sekunden.value, anzahl: anzahl.value,
     }
     if (quelle.value === 'eigen') Object.assign(query, { kurs: kursId.value, thema: themaId.value })
     else Object.assign(query, { fach: fachId.value, themen: auswahl.value.join(','), level: level.value.join(',') })
     vorbereitet = { id, query }
-    await router.push({ query: { quiz: id } })
+    await router.push({ query: { quiz: id, rang: rangWahl.value } })
   } catch (e) {
     startFehler.value = e instanceof Error ? e.message : 'Das hat nicht geklappt.'
   } finally {
@@ -384,14 +412,14 @@ const hauptText = computed(() => {
   if (!s) return ''
   if (weiterLaeuft.value) return 'Einen Moment …'
   if (s.status === 'ende') return 'Neues Quiz'
-  if (s.status === 'auswertung' && phase.value === 'antworten') return 'Zur Rangliste'
+  if (s.status === 'auswertung' && phase.value === 'antworten' && rangWahl.value === 'immer') return 'Zur Rangliste'
   return weiterText.value
 })
 function hauptKlick() {
   const s = stand.value
   if (!s) return
   if (s.status === 'ende') void neuesQuiz()
-  else if (s.status === 'auswertung' && phase.value === 'antworten') void zurRangliste()
+  else if (s.status === 'auswertung' && phase.value === 'antworten' && rangWahl.value === 'immer') void zurRangliste()
   else void weiter()
 }
 /* Emotes der Kinder: nie während der Frage und nicht bei der Erklärung */
@@ -447,22 +475,37 @@ watch(
   <section class="quiz">
     <!-- Vorbereiten -->
     <template v-if="!quizId">
-      <RouterLink to="/lehrperson/live-quiz" class="leise">‹ Live-Quiz</RouterLink>
-      <h1>Aus Kursen spielen</h1>
-
-      <p v-if="ladeFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ ladeFehler }}</p>
-      <p v-else-if="klassen.length === 0" class="leise">Du hast noch keine Klasse. Erstelle zuerst unter «Klassen» eine Klasse mit Schülern.</p>
-
+      <RouterLink :to="fertig ? '/lehrperson/live-quiz?sammlung=1' : '/lehrperson/live-quiz'" class="leise">‹ {{ fertig ? 'Quizsammlung' : 'Live-Quiz' }}</RouterLink>
+      <h1>{{ fertig ? 'Quiz starten' : 'Aus Kursen spielen' }}</h1>
+      <p v-if="ladeFehler" class="fehler" role="alert">{{ ladeFehler }}</p>
+      <p v-else-if="!bereit" role="status">Quiz wird geladen …</p>
       <form v-else class="formular" @submit.prevent="starten">
-        <div class="spalten">
+        <div v-if="fertig" class="vorschau">
+          <img :src="fertig.bild || motiv(fertig)" alt="" @error="fertig.bild=undefined"/>
+          <div><h2>{{ fertig.name }}</h2><p class="leise">{{ fertig.anzahl }} {{ fertig.anzahl === 1 ? 'Frage' : 'Fragen' }}</p></div>
+          <AppButton icon="stift" text="Bearbeiten" variante="sekundaer" @click="router.push({query:{editor:fertig.id,von:'sammlung'}})"/>
+        </div>
         <div class="schritt">
-          <h2>Klasse und Themen</h2>
-          <label class="feld">
-            <span class="feld__name">Klasse</span>
-            <select v-model="klasseId" class="auswahl">
+          <div class="reihe">
+            <label for="quiz-klasse"><AppIcon name="personen"/> Klasse</label>
+            <select v-if="klassen.length" id="quiz-klasse" v-model="klasseId" class="auswahl">
               <option v-for="k in klassen" :key="k.id" :value="k.id">{{ k.name }}</option>
             </select>
-          </label>
+            <RouterLink v-else class="leise" to="/lehrperson/klassen">Zum Spielen zuerst eine Klasse erstellen →</RouterLink>
+          </div>
+          <template v-if="!fertig">
+            <div class="reihe">
+              <strong><AppIcon name="buch"/> Themen</strong>
+              <div class="chips">
+                <template v-if="quelle==='grund'">
+                  <button v-for="t in gewaehlteThemen" :key="t.id" type="button" class="thema" :aria-label="t.name+' entfernen'" @click="auswahl=auswahl.filter(id=>id!==t.id)">{{ t.name }} ×</button>
+                </template>
+                <button v-else-if="themaId" type="button" class="thema" @click="themenOffen=true">{{ themen.find(t=>t.id===themaId)?.name }}</button>
+                <AppButton :text="auswahl.length || themaId ? 'Themen ändern' : 'Themen wählen'" :nur-icon="!!(quelle==='grund' ? auswahl.length : themaId)" icon="plus" variante="sekundaer" @click="themenOffen=true"/>
+              </div>
+            </div>
+            <AppModal v-model:offen="themenOffen" titel="Themen wählen" breite="breit">
+              <div class="themenwahl">
           <AppPillGroup v-model="quelle" :optionen="quelleOptionen" label="Woher kommen die Fragen?" />
           <template v-if="quelle === 'eigen'">
             <p v-if="kurse.length === 0" class="leise">Du hast noch keinen eigenen Kurs. Wähle «Grundkurse» oder erstelle unter «Kurse» einen eigenen Kurs.</p>
@@ -497,30 +540,39 @@ watch(
               <span v-if="!grundThemen.length" class="leise">Keine Quizfragen verfügbar.</span>
               <span v-if="grundThemen.some(t => t.eigen)" class="leise klein">Eigene Themen spielst du einzeln mit allen Leveln.</span>
             </fieldset>
-            <fieldset v-if="!eigeneWahl" class="gruppe">
-              <legend>Level</legend>
+          </template>
+              </div>
+              <template #fuss><AppButton text="Fertig" @click="themenOffen=false"/></template>
+            </AppModal>
+            <div v-if="quelle==='grund' && !eigeneWahl" class="reihe">
+              <strong><AppIcon name="raster"/> Level</strong>
               <div class="chips">
-                <button type="button" :aria-pressed="!level.length" @click="level = []">Alle</button>
+                <button type="button" :aria-pressed="!level.length" @click="level=[]">Alle</button>
                 <button v-for="n in 7" :key="n" type="button" :aria-pressed="level.includes(n)" @click="level = level.includes(n) ? level.filter(x => x !== n) : [...level, n]">{{ n }}</button>
               </div>
-            </fieldset>
+            </div>
           </template>
-        </div>
-        <div class="schritt">
-          <h2>Fragen und Zeit</h2>
-          <fieldset class="gruppe">
-            <legend>Anzahl Fragen</legend>
-            <AppPillGroup v-model="anzahl" :optionen="anzahlOptionen" label="Anzahl Fragen" />
-            <label class="feld">Eigene Anzahl (1–30)
-              <input :value="anzahl" @input="anzahl = ($event.target as HTMLInputElement).value" class="auswahl" type="number" min="1" max="30" required />
-            </label>
-          </fieldset>
-          <fieldset class="gruppe">
-            <legend>Zeit pro Frage</legend>
-            <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage" />
-          </fieldset>
+          <div class="reihe">
+            <strong><AppIcon name="hilfe"/> Fragen</strong>
+            <div>
+              <div class="chips">
+                <button v-for="o in anzahlOptionen" :key="o.id" type="button" :aria-pressed="!manuell && anzahl===o.id" @click="manuell=false; anzahl=o.id">{{ o.label }}</button>
+                <button v-if="maximum>1" type="button" :aria-pressed="manuell" @click="manuell=true">Eigene</button>
+                <input v-if="manuell" :value="anzahl" @input="anzahl=($event.target as HTMLInputElement).value" class="auswahl" type="number" aria-label="Eigene Anzahl" min="1" :max="maximum" required />
+              </div>
+              <p v-if="fertig && Number(anzahl)<fertig.anzahl" class="leise klein">Die Fragen werden zufällig ausgewählt.</p>
+            </div>
+          </div>
+          <div class="reihe">
+            <strong><AppIcon name="uhr"/> Zeit pro Frage</strong>
+            <AppPillGroup v-model="sekunden" :optionen="sekundenOptionen" label="Zeit pro Frage"/>
+          </div>
+          <div class="reihe">
+            <strong><AppIcon name="abzeichen"/> Rangliste an der Tafel</strong>
+            <AppPillGroup v-model="rangWahl" :optionen="rangOptionen" label="Rangliste an der Tafel"/>
+          </div>
           <details>
-            <summary>Coins und Namen</summary>
+            <summary>Weitere Einstellungen</summary>
           <p class="leise klein">Am Ende bekommen die ersten drei Plätze Coins. Wer gleich viele Punkte hat, bekommt gleich viele Coins. Wer keine Punkte hat, bekommt nichts.</p>
           <fieldset class="gruppe">
             <legend>Platz 1</legend>
@@ -540,11 +592,10 @@ watch(
             <p class="leise klein">Die Tafel zeigt dann, wer schon geantwortet hat und wer noch nicht. Ob jemand richtig oder falsch liegt, steht nie vorne.</p>
           </fieldset>
           </details>
-          <p v-if="quelle === 'grund' && auswahl.length > Number(anzahl)" class="leise">Wähle mindestens eine Frage pro Thema.</p>
-          <p v-if="startFehler" class="fehler" role="alert"><AppIcon name="warnung" :size="18" /> {{ startFehler }}</p>
-          <AppButton :text="startetGerade ? 'Einen Moment …' : 'Quiz vorbereiten'" typ="submit" :gesperrt="startetGerade || !kannStarten" />
         </div>
-        </div>
+        <p v-if="quelle === 'grund' && auswahl.length > Number(anzahl)" class="leise">Wähle mindestens eine Frage pro Thema.</p>
+        <p v-if="startFehler" class="fehler" role="alert">{{ startFehler }}</p>
+        <div class="start"><AppButton :text="startetGerade ? 'Einen Moment …' : 'Warteraum öffnen'" icon="pfeil-rechts" icon-rechts typ="submit" :gesperrt="startetGerade || !kannStarten"/></div>
       </form>
     </template>
 
@@ -735,11 +786,24 @@ watch(
   gap: var(--abstand-2);
 }
 
-.spalten { display: grid; gap: var(--abstand-4); align-items: start; }
-@media (min-width: 60rem) { .spalten { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.schritt, .gruppe { min-width: 0; }
+.vorschau,.reihe,.reihe strong,.reihe label,.start { display:flex; align-items:center; gap:var(--abstand-3); }
+.vorschau { flex-wrap:wrap; padding:var(--abstand-3); background:var(--flaeche-verlauf); border-radius:var(--radius-flaeche); }
+.vorschau img { width:8rem; height:4.5rem; object-fit:cover; border-radius:var(--radius-klein); }
+.vorschau div { flex:1; min-width:9rem; overflow-wrap:anywhere; }
+.vorschau h2 { margin:0; }
+.start { justify-content:flex-end; }
+.themenwahl { display:grid; gap:var(--abstand-4); grid-template-columns:minmax(0,1fr); }
+.reihe { display:grid; grid-template-columns:minmax(14rem,30%) minmax(0,1fr); border-bottom:1px solid var(--farbe-rand); padding-bottom:var(--abstand-4); }
+.reihe strong,.reihe label,summary { font-size:1.15rem; font-weight:var(--gewicht-fett); }
+.reihe :is(strong,label) svg { color:var(--farbe-akzent); }
+.reihe :deep(.pill) { flex:1; white-space:nowrap; padding-inline:var(--abstand-2); }
+.reihe .chips button { min-width:3rem; flex:1; }
+.reihe .chips .thema { flex:0 1 auto; border:1px solid var(--farbe-akzent); overflow-wrap:anywhere; }
+.chips input { width:5rem; }
+.chips + p { margin-top:var(--abstand-2); }
+@media(max-width:48rem) { .reihe { grid-template-columns:minmax(0,1fr); } .vorschau img { width:5rem; } }
 .chips { display: flex; flex-wrap: wrap; gap: var(--abstand-2); }
-.chips button {
+.chips button:not(.knopf) {
   background: var(--hub-knopf-ruhig);
   box-shadow: var(--hub-knopf-ruhig-schatten);
   border: 0;
@@ -750,7 +814,7 @@ watch(
   color: var(--farbe-text);
   cursor: pointer;
 }
-.chips button[aria-pressed="true"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); box-shadow: var(--hub-knopf-an-schatten); }
+.chips button:not(.knopf)[aria-pressed="true"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); box-shadow: var(--hub-knopf-an-schatten); }
 summary { cursor: pointer; font-weight: var(--gewicht-halbfett); }
 details > * + * { margin-top: var(--abstand-3); }
 .schritt {

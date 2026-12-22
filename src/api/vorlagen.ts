@@ -2931,7 +2931,7 @@ export function zahlenstrahlAndererNennerAufgaben(themaId: string, stufe: Stufe)
           stufe,
           frage: `Der Zahlenstrahl hat ${abschnitte(m)}.\nSetze ${bruch(z, n)} auf den Zahlenstrahl.`,
           bild: null,
-          antworten: [{ text: bruch(z, n), feedback: `${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}.` }],
+          antworten: [{ text: bruch(z, n), feedback: `${bruch(z, n)} = ${bruch(t, m)}. Der Punkt liegt nach ${abschnitte(t)}${t === 1 ? '' : 'n'}.` }],
           richtig: 0,
           mischen: false,
           strahl: { n: m, z: t, rueck },

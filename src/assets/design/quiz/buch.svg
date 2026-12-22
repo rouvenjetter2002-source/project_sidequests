@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 220">
+ <defs>
+  <radialGradient id="bg" cy=".2" r=".85"><stop stop-color="#54e5d2"/><stop offset="1" stop-color="#008b90"/></radialGradient>
+  <linearGradient id="seite"><stop stop-color="#fffcdf"/><stop offset=".78" stop-color="#fff9e7"/><stop offset="1" stop-color="#e0cdae"/></linearGradient>
+  <linearGradient id="stift"><stop stop-color="#ed8812"/><stop offset=".45" stop-color="#ffec69"/><stop offset="1" stop-color="#ffac28"/></linearGradient>
+  <g id="blatt">
+   <path d="M0 70Q-40 45-115 62V-54Q-45-79 0-49" fill="#143d67" stroke="#143d67" stroke-width="14" stroke-linejoin="round"/>
+   <path d="M0 63Q-40 38-111 55V-58Q-45-83 0-53" fill="#c1ad91"/>
+   <path d="M0 54Q-40 29-109 46V-67Q-45-91 0-62Z" fill="url(#seite)"/>
+   <path d="M-92-44Q-58-55-18-42M-92-24Q-58-35-18-22M-92-4Q-58-15-18-2M-92 16Q-58 5-38 12" fill="none" stroke="#87abc3" stroke-width="6" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <rect width="440" height="220" fill="url(#bg)"/>
+ <g transform="translate(210 110) rotate(-7)"><use href="#blatt"/><use href="#blatt" transform="scale(-1 1)"/></g>
+ <g transform="translate(348 36) rotate(38)">
+  <rect x="-14" width="28" height="144" rx="9" fill="#fa6584"/>
+  <path fill="url(#stift)" d="M-14 22H14V143H-14Z"/>
+  <path stroke="#9baac0" stroke-width="15" d="M-14 24H14"/><path stroke="#dee9f4" stroke-width="7" d="M-14 22H14"/>
+  <path fill="#ffdeb1" d="M-14 143H14L0 174Z"/><path fill="#2d334e" d="M-5 163H5L0 174Z"/>
+ </g>
+</svg>
