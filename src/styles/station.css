@@ -84,3 +84,13 @@
 .st-brett--lang { background: var(--st-jedes); }
 .st-brett--kurz { background: var(--st-einmal); color: var(--aufg-frage-text); font-size: 20px; }
 @media (max-width: 760px) { .st-brett { font-size: 20px; } .st-brett--kurz { font-size: 16px; } }
+
+/* Zwei Spalten (Computer und Tablet quer): links Text und Bild, rechts die Aufgaben. So sieht das Kind beim Rechnen immer beides.
+   Das Bild bleibt beim Scrollen stehen. Die Theorie hat nur ein Bild und einen Satz und bleibt einspaltig. */
+@media (min-width: 761px) and (min-aspect-ratio: 1/1) {
+  .st.st:not(.ts, .rg__ueben) { --st-text: 19px; --st-text-satz: 20px; display: flow-root; width: min(var(--st-breite-zwei), 100%); }
+  .st.st:not(.ts, .rg__ueben) > * { margin: 0 0 var(--st-abstand) calc(50% + var(--st-abstand) / 2); }
+  .st.st:not(.ts, .rg__ueben) > :is(.st-rede, .st-bild, .st-knopf) { float: left; clear: left; box-sizing: border-box; margin-left: 0; }
+  .st.st:not(.ts, .rg__ueben) > :is(.st-rede, .st-bild) { width: calc(50% - var(--st-abstand) / 2); }
+  .st.st:not(.ts, .rg__ueben) > .st-bild { position: sticky; top: var(--st-abstand); }
+}

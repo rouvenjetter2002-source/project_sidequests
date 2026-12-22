@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {chatAktiv,chatKontrolle,fragen} from '../composables/chat'
+import {chatKontrolle} from '../composables/chat'
 /* Eine Lektion (Modus «Lernen»), neue Fassung: Schritte mit Stationen (Erklärung zum Mitmachen, Aufgaben mit mehreren Teilen) und die Lernkontrolle.
    Keine Coins, keine Sterne, Hinweise sind gratis. Alle Zahlen hängen vom Kind ab (Platz in der Klasse). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -56,6 +56,7 @@ import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vu
 import { hatPlakatFuer } from '../api/plakatZiele'
 import StatusSymbol from '../components/schueler/StatusSymbol.vue'
 import TeileAufgabe from '../components/schueler/TeileAufgabe.vue'
+import LernHilfe from '../components/schueler/LernHilfe.vue'
 import Krumen from '../components/schueler/Krumen.vue'
 import type { Krume } from '../components/schueler/Krumen.vue'
 
@@ -394,7 +395,6 @@ function vertiefenStarten(lz: string) {
 }
 /** Die beiden bisherigen Lernplakate (mit Bildern, zum Blättern und Drucken) */
 const hatBlatt = (lernziel: string) => hatPlakatFuer(lernziel)
-const kPlakatOffen = ref(false)
 const zusAlle = ref(false)
 const zusOffen = ref<number[]>([])
 const zusUmschalten = (i: number) => { zusOffen.value = zusOffen.value.includes(i) ? zusOffen.value.filter((x) => x !== i) : [...zusOffen.value, i] }
@@ -406,7 +406,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
 <template>
   <div v-if="lektion && lauf" class="lek" :class="fach ? farbKlasse(fach.farbe) : ''" :style="fach ? farbStil(fach.farbe) : undefined">
     <Krumen :weg="weg" />
-    <div class="lek__titelzeile">
+    <!-- In Stationen und Lernkontrolle steht der Name der Lektion nur im Pfad: So bleibt mehr Platz für die Aufgabe -->
+    <div v-if="ansicht !== 'station' && ansicht !== 'kontrolle'" class="lek__titelzeile">
       <div>
         <div class="lek__fach">{{ fach?.name }} · {{ lektion.klasse }} · {{ niveauName }}</div>
         <h1 class="lek__titel">{{ lektion.name }}</h1>
@@ -449,7 +450,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <!-- Station -->
     <template v-else-if="ansicht === 'station'">
       <section class="lek__seite lek__seite--station">
-        <div class="lek__art">Schritt {{ schrittNr + 1 }} · {{ schritte[schrittNr].titel }}</div>
+        <div class="lek__kopf">
+        <h2>{{ station.titel }}</h2>
         <div class="lek__phasen">
           <div v-for="ph in phasen" :key="ph.name" class="lek__phase" :class="{ 'lek__phase--jetzt': ph.stationen.some((x) => x.i === stationNr) }">
             <span class="lek__phasenname">{{ ph.name }}</span>
@@ -460,7 +462,8 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             </ol>
           </div>
         </div>
-        <h2>{{ station.titel }}</h2>
+        <LernHilfe class="lek__hilfe" :lernziel="schritte[schrittNr].lernziel" :niveau="niveau ?? 'leicht'" :plakat="hatBlatt(schritte[schrittNr].lernziel)" :frage="'Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel" bild=".lek__aufgabe, .lek__erkl" />
+        </div>
         <div v-if="station.erklaerung" :key="`e${key}`" class="lek__erkl erklaerung-kompakt">
           <ErklaerungsKarten :erklaerung="station.erklaerung" :faktor="1" :ohne-sperre="lehrpersonModus" @fertig="erklaerungFertig" />
         </div>
@@ -528,7 +531,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Zur Übersicht</button>
-        <button v-if="chatAktiv" type="button" class="lek__zweit" @click="fragen('Lernen · '+lektion.name+'\nSchritt '+(schrittNr+1)+' · '+schritte[schrittNr].titel+'\nStation '+(stationNr+1)+' von '+schritte[schrittNr].stationen.length+' · '+station.titel, '.lek__seite--station')">Lehrperson fragen</button>
         <button v-if="stationNr > 0" type="button" class="lek__zweit" @click="zurueckStation">Zurück</button>
         <button v-if="lehrpersonModus && !station.erklaerung" type="button" class="lek__zweit" @click="aufgabeRef?.richtigEinsetzen()">Richtige Antwort einsetzen (Lehrperson)</button>
         <button v-if="lehrpersonModus && station.erklaerung" type="button" class="lek__zweit" @click="erklaerungFertig">Station überspringen (Lehrperson)</button>
@@ -538,13 +540,15 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
     <!-- Lernkontrolle -->
     <template v-else-if="ansicht === 'kontrolle'">
       <section class="lek__seite lek__seite--station">
-        <div class="lek__art">Lernkontrolle</div>
+        <div class="lek__kopf">
+        <h2>{{ kAufgabe.titel }}</h2>
         <ol class="lek__punkte" aria-label="Fortschritt der Lernkontrolle">
           <li v-for="(a, i) in kAufgaben" :key="a.id">
             <span class="lek__punkt gesperrt" :class="{ jetzt: i === kNr, da: i < kNr || (i === kNr && kFertigAufgabe) }" :aria-current="i === kNr ? 'step' : undefined" />
           </li>
         </ol>
-        <h2>{{ kAufgabe.titel }}</h2>
+        <LernHilfe class="lek__hilfe" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" :plakat="hatBlatt(kAufgabe.lernziel)" frage="" bild="" />
+        </div>
         <div :key="`k${key}`" class="lek__aufgabe">
           <p v-if="kAufgabe.intro" class="lek__intro">{{ kAufgabe.intro }}</p>
           <TeileAufgabe ref="kontrolleRef" kontrolle :teile="kTeile" :start="kStart" @stand="kTeileStand" @fertig="kTeileFertig" />
@@ -553,10 +557,6 @@ const kachelKlasse = (i: number) => (schrittFertig(i) ? 'kachel--gut' : i === na
             <button type="button" class="lek__weiter" @click="kWeiter">{{ kNr < kAufgaben.length - 1 ? 'Weiter' : 'Auswerten' }}</button>
           </div>
         </div>
-      </section>
-      <section v-if="hatBlatt(kAufgabe.lernziel)" class="lek__plakat" aria-label="Zusammenfassung">
-        <button type="button" class="lek__zweit" :aria-expanded="kPlakatOffen" @click="kPlakatOffen = !kPlakatOffen">{{ kPlakatOffen ? 'Zusammenfassung schliessen' : 'Zusammenfassung ansehen' }}</button>
-        <ZusammenfassungBlatt v-if="kPlakatOffen" :key="kAufgabe.lernziel" :lernziel="kAufgabe.lernziel" :niveau="niveau ?? 'leicht'" />
       </section>
       <footer class="lek__unten">
         <button type="button" class="lek__zweit" @click="ansicht = 'uebersicht'">Abbrechen</button>
@@ -671,9 +671,11 @@ button { font-family: inherit; cursor: pointer; }
 .lek__titel { margin: 2px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em; color: var(--aufg-frage-text); }
 .lek__seite { position: relative; display: flex; flex-direction: column; gap: 14px; box-sizing: border-box; min-height: 420px; padding: 28px 32px; border-radius: 12px; background: var(--aufg-karte); box-shadow: var(--aufg-buehne-schatten); }
 .lek__seite--kurz { min-height: 0; }
-.lek__seite--station { min-height: 0; }
+.lek__seite--station { min-height: 0; padding: 16px 24px 24px; }
 .lek__art { font-size: 15px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--k1, var(--aufg-fach)); }
 .lek__seite h2 { margin: 0; font-size: max(26px, var(--text-aufg-frage)); font-weight: 700; line-height: 1.2; text-wrap: pretty; color: var(--aufg-frage-text); }
+.lek__kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; }
+.lek__hilfe { margin-left: auto; }
 .lek__phasen { display: flex; flex-wrap: wrap; gap: 8px 26px; }
 .lek__phase { display: grid; gap: 2px; }
 .lek__phasenname { font-size: 14px; font-weight: 700; color: var(--aufg-text-klein); }
@@ -700,8 +702,6 @@ button { font-family: inherit; cursor: pointer; }
 .lek__unten { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .lek__weiter { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; height: 60px; margin-left: auto; padding: 0 24px; border-radius: 12px; border: 0; background: var(--aufg-knopf-flaeche); box-shadow: var(--aufg-knopf-schatten); color: var(--aufg-knopf-text); font-size: 22px; font-weight: 700; }
 .lek__weiter:hover { filter: brightness(1.04); }
-.lek__plakat { display: grid; justify-items: center; gap: 16px; width: 100%; margin-top: 16px; }
-.lek__plakat .lek__zweit { min-width: 0; padding: 0 24px; white-space: nowrap; }
 .lek__zweit { display: inline-flex; align-items: center; justify-content: center; min-width: 160px; height: 60px; padding: 0 24px; border-radius: 12px; border: 0; background: var(--knopf-kopf-flaeche); color: var(--aufg-chip-text); font-size: 20px; font-weight: 700; box-shadow: var(--knopf-kopf-schatten); }
 .lek__zweit:hover { filter: brightness(1.15); }
 .lek__zweit--breit { min-width: 300px; }

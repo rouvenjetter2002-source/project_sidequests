@@ -198,6 +198,8 @@ defineExpose({ richtigEinsetzen })
 .bn__bild { min-height: var(--st-bild-hoehe); display: grid; align-items: end; }
 .bn__kopf { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .bn__raster { width: 100%; max-width: 640px; margin: 0 auto; }
+/* Zwei Spalten: hohe Figuren (Treppe) bleiben so klein, dass «Prüfen» ohne Scrollen sichtbar ist */
+@media (min-width: 761px) and (min-aspect-ratio: 1/1) { .bn__raster :deep(svg) { max-height: 400px; } }
 .bn__hilfe { margin: 0; font-size: 17px; font-weight: 500; opacity: 0.85; }
 .bn__antwort { margin: 0; font-size: 22px; font-weight: 700; color: var(--aufg-gold-text); }
 .bn__eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
