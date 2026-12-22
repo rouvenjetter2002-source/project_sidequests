@@ -455,6 +455,18 @@ export async function hubAufgabenLaden(themaId: string): Promise<HubAufgabe[]> {
 }
 
 /** Neue Aufgabe (ohne id) oder bestehende ändern (mit id) */
+export async function quizFrageSpeichern(themaId: string, entwurf: AufgabenEntwurf, id?: string): Promise<string> {
+  if (!entwurfGueltig(entwurf)) throw new Error('Prüfe die Frage und die Antworten.')
+  const { art, ...felder } = zuZeile(entwurf)
+  const tabelle = supabase().from('aufgaben')
+  const abfrage = id
+    ? tabelle.update(felder).eq('id', id).eq('thema_id', themaId).eq('art', art)
+    : tabelle.insert({ ...felder, art, thema_id: themaId })
+  const { data, error } = await abfrage.select('id').single()
+  if (error) throw new Error(meldung(error))
+  return data.id
+}
+
 export async function hubAufgabeSpeichern(themaId: string, entwurf: AufgabenEntwurf, id?: string): Promise<void> {
   if (!entwurfGueltig(entwurf)) throw new Error('Bitte prüfe die markierten Felder.')
   const zeile = zuZeile(entwurf)

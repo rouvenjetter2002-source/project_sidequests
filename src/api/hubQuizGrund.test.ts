@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { aufgabenPool } from './dummyAufgaben'
-import { fuersQuizGeeignet, grundkursFragen, quizAufgabenVon } from './hubQuizGrund'
+import { quizMischung, fuersQuizGeeignet, grundkursFragen, quizAufgabenVon } from './hubQuizGrund'
 
 describe('Live-Quiz mit Grundkurs-Aufgaben', () => {
   it('es gibt geeignete Aufgaben in den Grundkursen', () => {
@@ -47,5 +47,22 @@ describe('Live-Quiz mit Grundkurs-Aufgaben', () => {
       expect(fragen.length).toBeGreaterThan(0)
       expect(fragen.filter((f) => !f.erklaerung)).toEqual([])
     }
+  })
+})
+
+describe('Gemischtes Live-Quiz', () => {
+  it('berücksichtigt beide Themen und nur gewählte Level', () => {
+    const ids = [...new Set(aufgabenPool.map(a => a.themaId))].filter(id => quizAufgabenVon(id, 1).length).slice(0, 2)
+    expect(ids).toHaveLength(2)
+    const fragen = quizMischung(ids, [1, 2], 2)
+    expect(fragen).toHaveLength(2)
+    for (const id of ids) {
+      const pool = quizAufgabenVon(id).filter(a => a.stufe <= 2)
+      expect(fragen.some(f => pool.some(a => a.frage.trim() === f.frage))).toBe(true)
+    }
+  })
+
+  it('überspringt kein leeres Thema stillschweigend', () => {
+    expect(() => quizMischung(['m2', 'fehlt'], [], 5)).toThrow('Level')
   })
 })

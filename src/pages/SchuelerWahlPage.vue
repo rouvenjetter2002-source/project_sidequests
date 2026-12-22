@@ -6,12 +6,14 @@ import { tausender } from '../api/zahlAnzeige'
 */
 import { defineAsyncComponent, computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api, ECHTES_KIND_ID, kindAntworten, kindAktuelles, kindAktuellesGesehen, sperreGilt, sperreText, istLernen, mitFachfarbe, farbKlasse, farbStil, type AktuellesFuerKind, type SperrBereich, type ZuletztEintrag } from '../api'
+import { api, ECHTES_KIND_ID, auftragPfad, kindAntworten, kindAktuelles, kindAuftraege, kindAktuellesGesehen, sperreGilt, sperreText, istLernen, mitFachfarbe, farbKlasse, farbStil, type AktuellesFuerKind, type AuftragFuerKind, type SperrBereich, type ZuletztEintrag } from '../api'
 import { symbolBilder } from '../assets/design'
 import { jetzt, sperreFrischen, sperreStand } from '../composables/sperre'
 import { startKey, testSchuelerId } from '../composables/testSchueler'
 import AppIcon from '../icons/AppIcon.vue'
 import AktuellesListe from '../components/schueler/AktuellesListe.vue'
+import AuftragKarte from '../components/schueler/AuftragKarte.vue'
+import BuchBild from '../components/schueler/BuchBild.vue'
 
 const LiveTafel = defineAsyncComponent(() => import('../components/schueler/LiveTafel.vue'))
 const start = inject(startKey)
@@ -31,6 +33,9 @@ const spielername = computed(() => start?.value?.schueler.spielername ?? '')
 /* Nachrichten: nur für angemeldete Kinder. Beispiel-Kinder haben keine. */
 const aktuelles = ref<AktuellesFuerKind[]>([])
 const fehlt = ref(false)
+/* Offene Aufträge: Jeder steht unter der Kachel, zu der er gehört */
+const auftraege = ref<AuftragFuerKind[]>([])
+const auftraegeVon = (b: SperrBereich) => auftraege.value.filter((a) => a.auftrag.bereich === b)
 const antwortFehler = ref<{ id: string; text: string }>()
 const antwortLaeuft = ref('')
 const alleZeigen = ref(false)
@@ -54,6 +59,12 @@ async function antworten(id: string, wahl: number | null) {
 let gesehenTimer = 0
 function laden() {
   fehlt.value = false
+  kindAuftraege()
+    .then((liste) => { auftraege.value = liste })
+    .catch(() => {
+      auftraege.value = []
+      if (testSchuelerId.value === ECHTES_KIND_ID) fehlt.value = true
+    })
   kindAktuelles()
     .then((liste) => {
       aktuelles.value = liste
@@ -61,7 +72,7 @@ function laden() {
     })
     .catch(() => {
       aktuelles.value = []
-      fehlt.value = testSchuelerId.value === ECHTES_KIND_ID
+      if (testSchuelerId.value === ECHTES_KIND_ID) fehlt.value = true
     })
 }
 /* «Gesehen» erst, wenn die Nachrichten wirklich 4 Sekunden auf dem Bildschirm waren */
@@ -113,35 +124,43 @@ const LERNEN_ZIEL = '/schueler/lernen'
         {{ alleZeigen ? 'Weniger anzeigen' : `Alle ${aktuelles.length} Nachrichten anzeigen` }}
       </button>
       <div v-if="fehlt" role="alert" class="fehler">
-        <span>Die Nachrichten konnten nicht geladen werden.</span>
+        <span>Nachrichten oder Aufträge konnten nicht geladen werden.</span>
         <button type="button" class="mehr" @click="laden">Nochmals versuchen</button>
       </div>
     </section>
 
     <p class="frage">Was möchtest du heute tun?</p>
     <div class="wahl">
-      <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
-        <img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" class="kurs__bild" />
-        <span class="kurs__text">
-          <span class="kurs__chip">{{ zu('sidequests') ? 'Gesperrt' : 'Üben und spielen' }}</span>
-          <span class="kurs__name">Sidequests</span>
-          <span class="kurs__zeile">{{ zu('sidequests') ? zuText('sidequests') : 'Löse Aufgaben, sammle Sterne und Coins.' }}</span>
-          <span v-if="start && !zu('sidequests')" class="stats">
-            <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Woche' : 'Wochen' }}</span>
-            <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ tausender(start.schueler.sterne) }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
+      <div class="wahl__spalte">
+        <button type="button" class="kurs farbe-englisch" :class="{ 'kurs--zu': zu('sidequests') }" :aria-disabled="zu('sidequests')" @click="oeffnen('sidequests', '/schueler/sidequests')">
+          <img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" class="kurs__bild" />
+          <span class="kurs__text">
+            <span class="kurs__chip">{{ zu('sidequests') ? 'Gesperrt' : 'Üben und spielen' }}</span>
+            <span class="kurs__name">Sidequests</span>
+            <span class="kurs__zeile">{{ zu('sidequests') ? zuText('sidequests') : 'Löse Aufgaben, sammle Sterne und Coins.' }}</span>
+            <span v-if="start && !zu('sidequests')" class="stats">
+              <span class="stat"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" /><b>{{ start.schueler.serie }}</b> {{ start.schueler.serie === 1 ? 'Woche' : 'Wochen' }}</span>
+              <span class="stat"><img v-if="symbolBilder.stern" :src="symbolBilder.stern" alt="" /><b>{{ tausender(start.schueler.sterne) }}</b> {{ start.schueler.sterne === 1 ? 'Stern' : 'Sterne' }}</span>
+            </span>
           </span>
-        </span>
-      </button>
-      <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
-        <svg class="kurs__bild kurs__bild--buch" viewBox="0 0 100 100" aria-hidden="true">
-          <path d="M50 24C38 15 22 15 10 19v58c12-4 28-4 40 4 12-8 28-8 40-4V19c-12-4-28-4-40 5z M50 24v57" fill="color-mix(in srgb, var(--farbe-text-hell) 22%, transparent)" stroke="color-mix(in srgb, var(--farbe-text-hell) 90%, transparent)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" />
-        </svg>
-        <span class="kurs__text">
-          <span class="kurs__chip">{{ zu('lernen') ? 'Gesperrt' : 'Neues verstehen' }}</span>
-          <span class="kurs__name">Lernen</span>
-          <span class="kurs__zeile">{{ zu('lernen') ? zuText('lernen') : 'Erklärungen Schritt für Schritt, in deinem Tempo.' }}</span>
-        </span>
-      </button>
+        </button>
+        <AuftragKarte v-for="a in auftraegeVon('sidequests')" :key="a.id" :auftrag="a.auftrag" :datum="a.datum">
+          <button type="button" class="stein-knopf" :disabled="zu('sidequests')" @click="oeffnen('sidequests', auftragPfad(a.auftrag))">Los</button>
+        </AuftragKarte>
+      </div>
+      <div class="wahl__spalte">
+        <button type="button" class="kurs farbe-tuerkis" :class="{ 'kurs--zu': zu('lernen') }" :aria-disabled="zu('lernen')" @click="oeffnen('lernen', LERNEN_ZIEL)">
+          <BuchBild class="kurs__bild kurs__bild--buch" />
+          <span class="kurs__text">
+            <span class="kurs__chip">{{ zu('lernen') ? 'Gesperrt' : 'Neues verstehen' }}</span>
+            <span class="kurs__name">Lernen</span>
+            <span class="kurs__zeile">{{ zu('lernen') ? zuText('lernen') : 'Erklärungen Schritt für Schritt, in deinem Tempo.' }}</span>
+          </span>
+        </button>
+        <AuftragKarte v-for="a in auftraegeVon('lernen')" :key="a.id" :auftrag="a.auftrag" :datum="a.datum">
+          <button type="button" class="stein-knopf" :disabled="zu('lernen')" @click="oeffnen('lernen', auftragPfad(a.auftrag))">Los</button>
+        </AuftragKarte>
+      </div>
     </div>
 
     <section v-if="weiter.length" class="weiter" aria-labelledby="weiter-titel">
@@ -222,8 +241,13 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   gap: var(--wahl-abstand);
 }
 
+.wahl__spalte { display: flex; flex-direction: column; gap: var(--abstand-5); min-width: 0; }
+.stein-knopf:disabled { filter: grayscale(1) brightness(0.7); cursor: not-allowed; }
+
 .kurs {
   position: relative;
+  width: 100%;
+  flex: none;
   height: 340px;
   padding: 0;
   border: 0;
@@ -385,7 +409,8 @@ h1 + .frage { margin: calc(var(--abstand-5) * -0.75) 0 0; }
   h1 { font-size: 46px; }
   .frage { font-size: 20px; }
   h1 + .frage { margin-top: calc(-1 * var(--abstand-3)); }
-  .wahl { grid-template-columns: 1fr; gap: 16px; }
+  .wahl { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .wahl__spalte { gap: 16px; }
   /* Handy: «Weitermachen» steht über den grossen Kacheln, damit niemand scrollen muss */
   .wahl-seite--weiter .frage { order: 1; margin-top: 0; }
   .wahl-seite--weiter .wahl { order: 1; }

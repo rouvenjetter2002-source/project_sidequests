@@ -2,18 +2,21 @@
 import { lektion1Niveau, seedsFuerPlatz, type KontrollAufgabe, type Schritt, type Seeds } from './lernenL1'
 import { kontrolleNiveau } from './lernenKontrolle'
 import { kontrolleL2, lektion2Niveau, seedsFuerPlatzL2 } from './lernenL2'
+import { lektion4Niveau, seedsFuerPlatzL4 } from './lernenL4'
 import { kontrolleL3, lektion3Niveau, seedsFuerPlatzL3 } from './lernenL3'
 
 type Niveau = 'leicht' | 'mittel' | 'schwer'
 const istL2 = (lektionId: string) => lektionId === 'm6-2-wachsende-muster'
 const istL3 = (lektionId: string) => lektionId === 'm6-5-terme-alltag'
+/** Lektion 4 ist im Aufbau. Nur die Lehrperson öffnet sie über «Seite testen»; Kinder sehen die alte Seite */
+const istL4 = (lektionId: string) => lektionId === 'm6-3-summen-klammern'
 
 export function lektionSchritte(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined, seeds: Seeds): Schritt[] {
-  return istL3(lektionId) ? lektion3Niveau(niveau, kind, seeds) : istL2(lektionId) ? lektion2Niveau(niveau, kind, seeds) : lektion1Niveau(niveau, kind, samen, platz, klasse, seeds)
+  return istL4(lektionId) ? lektion4Niveau(niveau, kind, seeds) : istL3(lektionId) ? lektion3Niveau(niveau, kind, seeds) : istL2(lektionId) ? lektion2Niveau(niveau, kind, seeds) : lektion1Niveau(niveau, kind, samen, platz, klasse, seeds)
 }
 export function lektionSeedsFuerPlatz(lektionId: string, niveau: Niveau, klasse: string, platz: number): Seeds {
-  return istL3(lektionId) ? seedsFuerPlatzL3(niveau, klasse, platz) : istL2(lektionId) ? seedsFuerPlatzL2(niveau, klasse, platz) : seedsFuerPlatz(niveau, klasse, platz)
+  return istL4(lektionId) ? seedsFuerPlatzL4(niveau, klasse, platz) : istL3(lektionId) ? seedsFuerPlatzL3(niveau, klasse, platz) : istL2(lektionId) ? seedsFuerPlatzL2(niveau, klasse, platz) : seedsFuerPlatz(niveau, klasse, platz)
 }
 export function lektionKontrolle(lektionId: string, niveau: Niveau, kind: string, samen: number, platz: number | undefined, klasse: string | undefined): KontrollAufgabe[] {
-  return istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
+  return istL4(lektionId) ? [] : istL3(lektionId) ? kontrolleL3(niveau, kind, samen, platz, klasse) : istL2(lektionId) ? kontrolleL2(niveau, kind, samen, platz, klasse) : kontrolleNiveau(niveau, kind, samen, platz, klasse)
 }

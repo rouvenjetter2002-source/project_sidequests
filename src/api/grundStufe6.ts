@@ -19,11 +19,11 @@ const reihung = (l: (string | number)[]) => (l.length < 2 ? l.join('') : `${l.sl
 const mehr = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`
 
 /* ---------- Rechenmaschine ---------- */
-const GEGEN = { '+': '−', '−': '+', '·': ':', ':': '·' } as const
+export const GEGEN = { '+': '−', '−': '+', '·': ':', ':': '·' } as const
 const WORT = { '+': 'Plus', '−': 'Minus', '·': 'Mal', ':': 'Geteilt' } as const
 const rechne = (a: number, { zeichen, zahl }: Station) => (zeichen === '+' ? a + zahl : zeichen === '−' ? a - zahl : zeichen === '·' ? a * zahl : a / zahl)
 /** Alle Zahlen vom Start bis zum Ergebnis */
-const lauf = (s: Art<'maschine'>) => s.stationen.reduce((l, st) => [...l, rechne(l[l.length - 1], st)], [s.start])
+export const lauf = (s: Art<'maschine'>) => s.stationen.reduce((l, st) => [...l, rechne(l[l.length - 1], st)], [s.start])
 export const maschinenZiel = (s: Art<'maschine'>) => lauf(s).at(-1)!
 function pruefeMaschine(s: Art<'maschine'>, ein: string[]): SpielPruefung {
   const soll = lauf(s)
@@ -73,7 +73,7 @@ export function satzText(k: SchlossSatz): string {
   }
 }
 const alleCodes = Array.from({ length: 90 }, (_, i) => i + 10)
-const passende = (saetze: SchlossSatz[]) => alleCodes.filter((n) => saetze.every((k) => satzPasst(k, n)))
+export const passende = (saetze: SchlossSatz[]) => alleCodes.filter((n) => saetze.every((k) => satzPasst(k, n)))
 const eindeutig = (saetze: SchlossSatz[]) => passende(saetze).length === 1 && saetze.every((_, i) => passende(saetze.filter((_, k) => k !== i)).length > 1)
 
 /* ---------- Waage ---------- */
@@ -82,7 +82,7 @@ const schaleWert = (s: Schale, wert: number) => s.wuerfel * wert + s.kg
 export const schaleText = (s: Schale) => [s.wuerfel ? mehr(s.wuerfel, 'Würfel', 'Würfel') : '', s.kg ? `${s.kg} kg` : ''].filter(Boolean).join(' und ')
 /** Seite mit mehr Würfeln zuerst */
 const sortiert = (s: Art<'waage'>): [Schale, Schale] => (s.links.wuerfel > s.rechts.wuerfel ? [s.links, s.rechts] : [s.rechts, s.links])
-function waageRest(s: Art<'waage'>) {
+export function waageRest(s: Art<'waage'>) {
   const [viel, wenig] = sortiert(s)
   return { viel, wenig, wuerfel: viel.wuerfel - wenig.wuerfel, kg: wenig.kg - viel.kg }
 }
@@ -134,7 +134,7 @@ const MUSTER: Record<Schwierigkeit, Muster[]> = {
   ],
 }
 /** Zahlen und Zeichen in der Reihenfolge A, B, C */
-const symbolSicht = (s: Art<'symbole'>, schwierigkeit: Schwierigkeit) => ({ m: MUSTER[schwierigkeit][s.muster], w: s.platz.map((p) => s.werte[p]), n: s.platz.map((p) => SYMBOLE[p]) })
+export const symbolSicht = (s: Art<'symbole'>, schwierigkeit: Schwierigkeit) => ({ m: MUSTER[schwierigkeit][s.muster], w: s.platz.map((p) => s.werte[p]), n: s.platz.map((p) => SYMBOLE[p]) })
 
 /* ---------- Start, Lösung, Text, Prüfen ---------- */
 export const spielStart6 = (s: GrundSpiel6): string[] => spielLoesung6(s).map(() => '')

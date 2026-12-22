@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aktuellesTextBereinigen, aktuellesTextFehler, terminAbstandText, terminDatumFehler, terminDatumText, termineSortieren, beitragFehler, beitragStand, beitraegeSortieren, type AktuellesEintrag } from './hubAktuelles'
+import { aktuellesTextBereinigen, aktuellesTextFehler, terminAbstandText, terminDatumFehler, terminDatumText, termineSortieren, beitragFehler, beitragStand, beitraegeSortieren, auftragBisText, auftragPfad, auftragTitel, pruefungsZiele, type AktuellesEintrag, type Auftrag } from './hubAktuelles'
 
 describe('Aktuelles', () => {
   it('Text: 1 bis 1000 Zeichen, Zeilenumbrüche bleiben', () => {
@@ -51,5 +51,30 @@ describe('Beiträge', () => {
     expect(beitragFehler({ art: 'pruefung', text: 'Brüche', datum: '' })).not.toBeNull()
     expect(beitragFehler({ art: 'mitteilung', text: 'x', sichtbarAb: '2026-12-10', sichtbarBis: '2026-12-09' })).not.toBeNull()
     expect(beitragFehler({ art: 'mitteilung', text: 'x', empfaenger: [] })).not.toBeNull()
+  })
+})
+
+describe('Aufträge', () => {
+  const heute = new Date(2026, 11, 15)
+  const sq: Auftrag = { bereich: 'sidequests', fach: 'mathe', thema: 'm4', name: 'Brüche', stufe: 2 }
+  const le: Auftrag = { bereich: 'lernen', lektion: 'l1', name: 'Muster' }
+  it('Titel und Weg: Sidequests und Lernen bleiben getrennt', () => {
+    expect([auftragTitel(sq), auftragPfad(sq)]).toEqual(['Brüche, Level 2', '/schueler/aufgabe/mathe/m4'])
+    expect([auftragTitel(le), auftragPfad(le)]).toEqual(['Muster', '/schueler/lektion/l1'])
+  })
+  it('bleibt nach dem Datum stehen, bis er beendet wird', () => {
+    const e = { art: 'auftrag', datum: '2026-12-10', sichtbarAb: null, sichtbarBis: null } as const
+    expect(beitragStand(e, heute)).toBe('sichtbar')
+    expect(beitragStand({ ...e, sichtbarBis: '2026-12-14' }, heute)).toBe('archiv')
+    expect(['2026-12-10', '2026-12-15', '2026-12-16', '2026-12-18'].map((d) => auftragBisText(d, heute))).toEqual(['war bis Do, 10.12.', 'bis heute', 'bis morgen', 'bis Fr, 18.12.'])
+  })
+  it('braucht eine Aufgabe und ein Datum', () => {
+    expect(beitragFehler({ art: 'auftrag', text: '', datum: '2026-12-18', auftrag: null })).not.toBeNull()
+    expect(beitragFehler({ art: 'auftrag', text: '', datum: '', auftrag: sq })).not.toBeNull()
+    expect(beitragFehler({ art: 'auftrag', text: '', datum: '2026-12-18', auftrag: le })).toBeNull()
+  })
+  it('Prüfung: ein Ziel pro Level, ohne «bis» keines', () => {
+    const t = { fach: 'mathe', thema: 'm4', name: 'Brüche' }
+    expect(pruefungsZiele([{ ...t, bis: 3 }, t]).map((z) => z.stufe)).toEqual([1, 2, 3])
   })
 })

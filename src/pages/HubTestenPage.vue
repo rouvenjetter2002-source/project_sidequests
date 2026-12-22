@@ -48,6 +48,7 @@ const LEKTIONEN_TESTEN: { id: string; name: string; fertig?: number }[] = [
   { id: 'm6-2-wachsende-muster', name: 'Quadratische Muster' },
   /* In Arbeit: nur die Schritte, die schon stehen */
   { id: 'm6-5-terme-alltag', name: 'Terme im Alltag', fertig: 4 },
+  { id: 'm6-3-summen-klammern', name: 'Terme umformen (in Arbeit)', fertig: 2 },
 ]
 const SCHRITTE = [
   { nr: 1, name: 'Schritt 1' },
@@ -59,7 +60,7 @@ const SCHRITTE = [
 const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
 /** «leicht» hat nur 3 Schritte */
 const lektionPunkte = (n: (typeof NIVEAUS)[number], fertig = 4) => [
-  { id: '0', text: 'Ganze Lektion' },
+  ...(fertig > 1 ? [{ id: '0', text: 'Ganze Lektion' }] : []),
   ...SCHRITTE.filter((x) => (x.nr < 4 || n !== 'leicht') && x.nr <= fertig).map((x) => ({ id: String(x.nr), text: x.name })),
 ]
 

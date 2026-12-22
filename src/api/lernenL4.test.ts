@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { BREITE_CM, kurzeVon, langeVon, latteBreite, latteLaenge, latteTerm, lektion4Niveau, N_BILD, seedsFuerPlatzL4 } from './lernenL4'
+import { klassenKind } from './lernenL1'
+import { termGleich, termWert } from './termPruefen'
+
+const NIVEAUS = ['leicht', 'mittel', 'schwer'] as const
+describe('Lektion 4, Schritt 1 und 2', () => {
+  for (const niveau of NIVEAUS) {
+    it(`${niveau}: Lösungen stimmen, alles hat Platz auf der Werkbank, Hinweise verraten nichts`, () => {
+      for (let i = 0; i < 400; i++) {
+        const l = lektion4Niveau(niveau, `kind${i}`)[0].stationen[0].latte!
+        expect(l.aufgaben).toHaveLength(niveau === 'leicht' ? 3 : 4)
+        const [bauen, term, besser, eigene] = l.aufgaben
+        for (const a of [bauen, term, besser]) {
+          expect(a.kurz!).toBeLessThanOrEqual(14); expect(a.lang!).toBeGreaterThan(0)
+          /* Mit den Stücken im Vorrat lässt sich die Länge wirklich legen, und sie hat Platz */
+          const [x, y = 0] = l.stuecke
+          expect([0, 1, 2, 3, 4].some((j) => a.kurz! - j * y >= 0 && (a.kurz! - j * y) % x === 0)).toBe(true)
+          expect(latteBreite([...Array.from({ length: a.lang! }, () => 0), a.kurz!])).toBeLessThanOrEqual(100)
+          expect(latteBreite(a.start)).toBeLessThanOrEqual(100)
+          const t = latteTerm(a.lang!, a.kurz!)
+          expect(termWert(t, 7)).toBe(a.lang! * 7 + a.kurz!)
+          expect(a.danach).toContain(t); expect(a.hinweise.join(' ')).not.toContain(t)
+        }
+        expect(langeVon(term.start)).toBe(term.lang); expect(kurzeVon(term.start)).toBe(term.kurz)
+        expect(termGleich(term.start.map((x) => x || 'n').join('+'), latteTerm(term.lang!, term.kurz!))).toBe(true)
+        expect(langeVon(besser.start) === besser.lang && kurzeVon(besser.start) === besser.kurz).toBe(false)
+        expect(!!eigene).toBe(niveau !== 'leicht')
+      }
+    })
+    it(`${niveau}: Die Länge ändern rechnet richtig`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[0].stationen[1].laenge!
+        const [wert, mehr, suche, kopf] = d.aufgaben
+        const w = (n: number) => d.lang * n + d.kurz
+        expect(wert.richtig).toBe(w(wert.n!)); expect(mehr.richtig).toBe(w(5) - w(4))
+        expect(w(suche.richtig)).toBe(suche.ziel); expect(suche.richtig).toBeLessThanOrEqual(d.nMax); expect([wert.n, wert.n! + 1]).not.toContain(suche.richtig)
+        expect(kopf.richtig).toBe(w(kopf.n!)); expect(w(kopf.n!)).toBeGreaterThan(w(d.nMax)); expect(w(d.nMax)).toBeLessThanOrEqual(d.bis)
+        for (const a of d.aufgaben) expect(`${a.hinweise.join(' ')} ${a.tipp}`).not.toMatch(new RegExp(`\\b${a.art === 'mehr' ? `${a.richtig} cm` : a.richtig} cm länger`))
+        for (const a of [wert, kopf]) expect(`${a.hinweise.join(' ')} ${a.tipp}`).not.toMatch(new RegExp(`\\b${a.richtig}\\b`))
+      }
+    })
+    it(`${niveau}: Das verdeckte Stück geht auf und hat Platz`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[0].stationen[2].tuch!
+        for (const a of d.aufgaben) {
+          const [o, v, g] = [a.offen, a.verdeckt, [...a.offen, ...a.verdeckt]].map((l) => latteTerm(langeVon(l), kurzeVon(l)))
+          for (const n of [2, 7]) expect(termWert(o, n)! + termWert(v, n)!).toBe(termWert(g, n))
+          expect(latteBreite([...a.offen, ...a.verdeckt])).toBeLessThanOrEqual(93)
+          expect(a.verdeckt.every((b) => b === 0 || d.stuecke.includes(b))).toBe(true)
+          expect(a.text).toContain(a.art === 'ganz' ? v : g); expect(o).not.toBe(v)
+          expect(a.danach).toContain(a.art === 'ganz' ? g : v)
+        }
+      }
+    })
+    it(`${niveau}: Der Bilderrahmen: Seiten passen zu ihren Längen, der Umfang stimmt`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[0].stationen[3].rahmen!
+        for (const a of d.aufgaben) {
+          for (const s of a.seiten) expect(Math.hypot(s.x2 - s.x1, s.y2 - s.y1)).toBeCloseTo(s.b || N_BILD, 6)
+          const b = a.seiten.map((s) => s.b), um = latteTerm(langeVon(b), kurzeVon(b))
+          expect(kurzeVon(b) * BREITE_CM).toBeLessThan(100); expect(latteBreite(b)).toBeLessThanOrEqual(100)
+          if (a.art === 'umfang') { expect(a.richtig).toBe(um); expect(a.danach).toContain(um) } else expect(a.text).toContain(um)
+          if (a.art === 'zahl') expect(Number(a.richtig)).toBe(termWert(um, Number(/n = (\d+)/.exec(a.text)![1])))
+          if (a.art === 'seite') expect(2 * Number(a.richtig)).toBe(kurzeVon(b))
+          expect(`${a.hinweise.join(' ')} ${a.tipp}`).not.toMatch(new RegExp(`(^|[^0-9n])${a.richtig.replace('+', '\\+')}([^0-9n]|$)`))
+        }
+      }
+    })
+    const zahlen = [1, 2, 3, 4, 5, 6, 7, 11]
+    const gleichFuer = (a: string, b: string) => zahlen.filter((n) => { const w = termWert(a, n); expect(w, a).not.toBeNull(); return w === termWert(b, n) })
+    it(`${niveau}: Zwei Latten: Urteil und Bild stimmen`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[1].stationen[0].zweiLatten!
+        expect(new Set(d.aufgaben.slice(0, 3).map((a) => a.urteil)).size).toBe(3)
+        for (const a of d.aufgaben) {
+          for (const n of zahlen) { expect(latteLaenge(a.oben, n)).toBe(termWert(a.tOben, n)); expect(latteLaenge(a.unten, n)).toBe(termWert(a.tUnten, n)) }
+          const g = gleichFuer(a.tOben, a.tUnten)
+          expect(g).toEqual(a.urteil === 'immer' ? zahlen : a.urteil === 'nie' ? [] : [a.gleich]); if (a.gleich) expect(a.gleich).toBeLessThanOrEqual(d.nMax)
+          expect(Math.max(latteLaenge(a.oben, d.nMax), latteLaenge(a.unten, d.nMax))).toBeLessThanOrEqual(d.bis)
+        }
+      }
+    })
+    it(`${niveau}: Gegenbeispiel gesucht: Die Behauptungen stimmen genau einmal oder immer`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[1].stationen[1].gegen!
+        for (const a of d.aufgaben) {
+          const g = gleichFuer(a.paar.tOben, a.paar.tUnten)
+          if (a.gleich) expect(g).toEqual([a.gleich])
+          if (a.art === 'urteil') { expect(g).toEqual(zahlen); expect(a.optionen!.filter((o) => o.richtig)).toHaveLength(1); expect(a.optionen).toHaveLength(4) }
+          if (a.paar.oben.length) for (const n of zahlen) { expect(latteLaenge(a.paar.oben, n)).toBe(termWert(a.paar.tOben, n)); expect(latteLaenge(a.paar.unten, n)).toBe(termWert(a.paar.tUnten, n)) }
+        }
+      }
+    })
+    it(`${niveau}: Paare finden: genau die Paare sind gleich, eine Karte bleibt übrig`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[1].stationen[2].paare!
+        expect(d.karten).toHaveLength(niveau === 'leicht' ? 7 : 9); expect(new Set(d.karten.map((k) => k.term)).size).toBe(d.karten.length)
+        for (const x of d.karten) for (const y of d.karten) if (x !== y) expect(termGleich(x.term, y.term), `${x.term} und ${y.term}`).toBe(x.paar >= 0 && x.paar === y.paar)
+        expect(d.karten.filter((k) => k.paar < 0).map((k) => k.term)).toEqual([d.rest])
+        expect(termGleich(d.restPartner, d.rest)).toBe(true); expect(d.restPartner).not.toBe(d.rest)
+      }
+    })
+    it(`${niveau}: Dein eigener Term: Die Musterlösung ist gleich, anders und mit den Karten baubar`, () => {
+      for (let i = 0; i < 400; i++) {
+        const d = lektion4Niveau(niveau, `kind${i}`)[1].stationen[3].eigenTerm!
+        for (const a of d.aufgaben.filter((x) => x.art !== 'satz')) {
+          expect(termGleich(a.ziel, latteTerm(a.lang, a.kurz)), a.ziel).toBe(true); expect(termGleich(a.loesung.join('+'), a.ziel)).toBe(true)
+          expect(a.loesung.join('+')).not.toBe(a.ziel); expect(a.loesung.length).toBeGreaterThanOrEqual(a.mindestens); expect(a.loesung.length).toBeLessThanOrEqual(d.platz)
+          if (a.art === 'bauen') expect(a.loesung.every((k) => d.karten.includes(k))).toBe(true)
+        }
+      }
+    })
+    it(`${niveau}: 36 Kinder einer Klasse haben verschiedene Aufgaben`, () => {
+      for (const s of [0, 1]) for (const k of [0, 1, 2, 3]) {
+        const alle = new Set(Array.from({ length: 36 }, (_, p) => JSON.stringify(lektion4Niveau(niveau, klassenKind('klasse'), seedsFuerPlatzL4(niveau, 'klasse', p))[s].stationen[k])))
+        expect(alle.size, `Schritt ${s + 1}, Station ${k + 1}`).toBe(36)
+      }
+    })
+  }
+})

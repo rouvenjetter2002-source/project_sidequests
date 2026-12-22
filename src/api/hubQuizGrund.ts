@@ -38,10 +38,10 @@ export function quizAufgabenVon(themaId: Id, stufe: number | null = null): Aufga
 }
 
 /** Wählt zufällig «anzahl» verschiedene Fragen. Aufgaben mit gleicher Frage und gleicher richtiger Antwort kommen nur einmal vor. */
-export function grundkursFragen(themaId: Id, anzahl: number, stufe: number | null = null, zufall: () => number = Math.random): QuizGrundFrage[] {
+export function grundkursFragen(themaId: Id, anzahl: number, stufe: number | readonly number[] | null = null, zufall: () => number = Math.random): QuizGrundFrage[] {
   const gesehen = new Set<string>()
   const ergebnis: QuizGrundFrage[] = []
-  for (const a of mischen(quizAufgabenVon(themaId, stufe), zufall)) {
+  for (const a of mischen(quizAufgabenVon(themaId, typeof stufe === 'number' ? stufe : null).filter(a => !Array.isArray(stufe) || stufe.includes(a.stufe)), zufall)) {
     const schluessel = `${a.frage}|${a.antworten[a.richtig]?.text}`
     if (gesehen.has(schluessel)) continue
     gesehen.add(schluessel)
@@ -89,4 +89,19 @@ export function grundkursVorlagen(themaId: Id, hoechstens = 60): AufgabenEntwurf
     if (ergebnis.length >= hoechstens) break
   }
   return ergebnis.sort((a, b) => a.stufe - b.stufe)
+}
+
+/** Abwechselnd aus den Themen ziehen, bis die gewünschte Anzahl erreicht ist. */
+export function quizMischung(ids: string[], level: number[], anzahl: number): QuizGrundFrage[] {
+  const pools = ids.map(id => grundkursFragen(id, anzahl, level.length ? level : null))
+  if (pools.some(pool => !pool.length)) throw new Error('Mindestens ein Thema hat keine Fragen für diese Level. Wähle weitere Level oder «Alle».')
+  const fragen: QuizGrundFrage[] = []
+  while (fragen.length < anzahl && pools.some(pool => pool.length)) {
+    for (const pool of mischen(pools, Math.random)) {
+      const frage = pool.pop()
+      if (frage) fragen.push(frage)
+      if (fragen.length === anzahl) break
+    }
+  }
+  return fragen
 }

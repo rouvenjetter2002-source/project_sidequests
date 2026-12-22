@@ -111,11 +111,18 @@ export {
   hubAktuellesLoeschen,
   kindAktuelles,
   kindAktuellesGesehen,
+  kindAuftraege,
+  auftragTitel,
+  auftragPfad,
+  auftragBisText,
+  pruefungsZiele,
+  hubAuftraegeStandLaden,
+  hubMaxStufeLaden,
   terminDatumText,
   terminAbstandText,
   mitteilungDatumText,
 } from './hubAktuelles'
-export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt, BeitragStand, PruefungsThema, PruefungsStand } from './hubAktuelles'
+export type { AktuellesEintrag, AktuellesFuerKind, AktuellesEingabe, AktuellesArt, BeitragStand, PruefungsThema, PruefungsStand, Auftrag, AuftragFuerKind } from './hubAktuelles'
 
 export {
   hubKindRundenVoll,
@@ -143,6 +150,7 @@ export {
   hubThemenOrdnen,
   hubAufgabenLaden,
   hubAufgabeSpeichern,
+  quizFrageSpeichern,
   hubAufgabeLoeschen,
   leererEntwurf,
   entwurfFehler,
@@ -168,7 +176,7 @@ export * from './arten'
 export * from './hubQuiz'
 export * from './hubAusblenden'
 export * from './hubLernen'
-export { grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
+export { quizMischung, grundkursFragen, quizAufgabenVon, quizGrundkursThemen, fuersQuizGeeignet, grundkursVorlagen } from './hubQuizGrund'
 export type { QuizGrundFrage } from './hubQuizGrund'
 export {
   EINHEIT_MAX,

@@ -15,7 +15,7 @@ import { supabase } from './supabase'
 import { eindeutigeNamen } from './hubSchueler'
 import { hubBildAdressen } from './hubBilder'
 import { tafelNachlesen } from './tafelLive'
-import { ansichtBeitraegeSetzen } from './hubAktuelles'
+import { ansichtAuftraegeSetzen, ansichtBeitraegeSetzen } from './hubAktuelles'
 import { lektionZusammenfassung } from './hubLernen'
 import { ausgeblendetMengen, hubKindAusgeblendet } from './hubAusblenden'
 import {
@@ -151,6 +151,7 @@ export async function ansichtVerbinden(schuelerId: string): Promise<{ vorname: s
   if (error || !m?.spielstand) return null
   await standAnwenden({ stand: m.stand, grundkurse: m.grundkurse ?? [], eigene: m.eigene ?? [], spielstand: m.spielstand, farben: m.farben, weg: ausgeblendetMengen(m.ausgeblendet) })
   ansichtBeitraegeSetzen(m.beitraege)
+  ansichtAuftraegeSetzen(schuelerId)
   ansicht = m
   return m.kind
 }
@@ -245,6 +246,7 @@ export function echtesKindTrennen() {
   verbundenMit = null
   ansicht = null
   ansichtBeitraegeSetzen(null)
+  ansichtAuftraegeSetzen(null)
   kameradenNamen.clear()
   echtenStandEntfernen()
 }

@@ -71,3 +71,8 @@ Erlaubt sind «jedes Mal» und «Malzeichen». Der Test `src/api/lernenZeichen.t
 ## Jedes Kind andere Zahlen (Klasse mit Plätzen)
 - Kinder mit einem Platz in der Klasse bekommen die Aufgaben über `seedsFuerPlatz` (`src/api/lernenL1.ts`): in jeder Station eine andere Aufgabe als alle anderen Kinder der Klasse (bis 36 Kinder sicher).
 - Dafür braucht jede Station mindestens 36 verschiedene Aufgaben. Der Test `src/api/lernenDreissigKinder.test.ts` prüft das für 30 Kinder, alle Schritte und alle Niveaus. Neue Stationen kommen dort automatisch dazu.
+
+## Ziehen und Handeln (ab Lektion 4)
+- Neue Stationen sollen nicht nur aus Klicken und Eintippen bestehen: ziehen, verschieben, sägen, aufeinanderlegen usw., wo die Handlung den Inhalt zeigt. Nie Ziehen nur zur Zierde.
+- Nicht jede Station zieht gleich. Antippen (und damit die Tastatur) geht immer auch.
+- Vorbild: `LatteStation.vue` (Ziehen mit Maus und Finger, Lücke zeigt den Platz, Wegziehen nimmt weg).
