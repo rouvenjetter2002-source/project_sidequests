@@ -47,8 +47,8 @@ export function mauerSchritte(werte: number[], gegeben: boolean[]): MauerSchritt
 
 /* ---------- Mal-Gitter: 0 und 1 oben, 2 und 3 links, 4 bis 7 in der Mitte ---------- */
 
-const mitteVon = (k: number) => ({ oben: (k - 4) % 2, links: 2 + Math.floor((k - 4) / 2) })
-function gitterReihenfolge(gegeben: boolean[]): number[] {
+export const mitteVon = (k: number) => ({ oben: (k - 4) % 2, links: 2 + Math.floor((k - 4) / 2) })
+export function gitterReihenfolge(gegeben: boolean[]): number[] {
   const da = [...gegeben]
   const folge: number[] = []
   while (da.includes(false)) {

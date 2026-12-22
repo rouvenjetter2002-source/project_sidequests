@@ -1,9 +1,10 @@
 <script setup lang="ts">
-/* Erklärung zum Mitmachen für «Terme und Variablen»: erklärt genau die Aufgabe, die das Kind gerade gemacht hat.
+/* Erklärung zum Mitmachen für «Terme und Variablen» und «Grundoperationen»: erklärt genau die Aufgabe, die das Kind gerade gemacht hat.
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { istAlltag, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { istAlltag, istStufe1, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { schluessel } from '../../api/erklaerungGrund1'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
 import HoelzchenFigur from './HoelzchenFigur.vue'
@@ -13,6 +14,8 @@ import HoelzchenFolge from './HoelzchenFolge.vue'
 import PlaettchenFolge from './PlaettchenFolge.vue'
 import ZahlenReihe from './ZahlenReihe.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
+import GrundErkBild from './GrundErkBild.vue'
+import GrundSpiel from './GrundSpiel.vue'
 import AlltagSpiel from './AlltagSpiel.vue'
 import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 
@@ -26,9 +29,9 @@ const nr = ref(0)
 const karte = computed(() => karten.value[nr.value])
 const letzte = computed(() => nr.value === karten.value.length - 1)
 
-type Stand = { eingabe: string; fehler: number; ausgang: 'offen' | 'richtig' | 'loesung'; getippt: number[]; meldung: string; ein: string[]; marken: SpielMarke[] }
+type Stand = { eingabe: string; fehler: number; ausgang: 'offen' | 'richtig' | 'loesung'; getippt: number[]; meldung: string; ein: string[]; marken: SpielMarke[]; tipp: string }
 const stand = reactive<Stand[]>([])
-function neuerStand(): Stand { return { eingabe: '', fehler: 0, ausgang: 'offen', getippt: [], meldung: '', ein: [], marken: [] } }
+function neuerStand(): Stand { return { eingabe: '', fehler: 0, ausgang: 'offen', getippt: [], meldung: '', ein: [], marken: [], tipp: '' } }
 karten.value.forEach((k) => stand.push({ ...neuerStand(), ein: k.spiel ? spielStart(k.spiel) : [] }))
 const jetzt = computed(() => stand[nr.value])
 
@@ -74,33 +77,44 @@ function pruefen() {
   const s = jetzt.value
   if (!k || s.ausgang !== 'offen' || s.eingabe.trim() === '') return
   if (eingabeStimmt(k, s.eingabe)) { s.ausgang = 'richtig'; return }
+  s.tipp = k.tippZu?.(s.eingabe) ?? k.tipp
   s.fehler += 1
   if (s.fehler >= 2) { s.ausgang = 'loesung'; s.eingabe = k.richtig; return }
   wackeln.value = false
   nextTick(() => { wackeln.value = true; eingabeFeld.value?.focus() })
 }
-/* Die ganze Aufgabe zum Handeln: gleiche Prüfung wie auf der Aufgabenseite */
+/* Teile im Bild antippen (Karten, Zahlen am Rand): nochmals antippen nimmt sie wieder weg */
+function teilTippen(i: number) {
+  const s = jetzt.value
+  if (karte.value?.art !== 'mehr' || s.ausgang !== 'offen') return
+  s.getippt = s.getippt.includes(i) ? s.getippt.filter((x) => x !== i) : [...s.getippt, i]
+  s.eingabe = schluessel(s.getippt)
+}
+/* Das Spiel der Aufgabe selbst: gleiche Prüfung wie auf der Aufgabenseite */
 const spielFertig = computed(() => !!karte.value?.spiel && spielBereit(karte.value.spiel, jetzt.value.ein))
 function spielAendern(ein: string[]) { jetzt.value.ein = ein; jetzt.value.marken = [] }
 function spielPruefen() {
-  const spiel = karte.value?.spiel
+  const k = karte.value
   const s = jetzt.value
-  if (!spiel || s.ausgang !== 'offen' || !spielFertig.value) return
-  const p = pruefeSpiel(spiel, s.ein)
+  if (!k?.spiel || s.ausgang !== 'offen' || !spielFertig.value) return
+  const p = pruefeSpiel(k.spiel, s.ein)
   s.marken = p.marken
   if (p.richtig) { s.ausgang = 'richtig'; return }
   s.fehler += 1
-  s.meldung = p.rueck
+  s.tipp = istAlltag(k.spiel) ? p.rueck : k.tipp || p.rueck
   if (s.fehler < 2) return
   s.ausgang = 'loesung'
-  s.ein = spielLoesung(spiel)
-  s.marken = s.ein.map(() => 'loesung')
+  const vorher = s.ein
+  s.ein = spielLoesung(k.spiel)
+  s.marken = s.ein.map((x, i): SpielMarke => (istAlltag(k.spiel!) || (x && x !== vorher[i]) ? 'loesung' : ''))
 }
 function weiter() {
   if (letzte.value) { emit('fertig'); return }
   nr.value += 1
   nextTick(() => eingabeFeld.value?.focus())
 }
+/* Kurze Antworten der Grundoperationen stehen nebeneinander */
+const kurzeWahl = computed(() => karte.value?.bild?.art === 'grund' && !!karte.value.wahl?.every((w) => w.length <= 10))
 const fertigeKarte = computed(() => jetzt.value?.ausgang !== 'offen')
 function waehlen(w: string) {
   if (jetzt.value.ausgang !== 'offen') return
@@ -216,6 +230,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
           </template>
         </ul>
         <HoelzchenStrahl v-else-if="strahl" :key="`${nr}-${jetzt.ausgang === 'offen'}`" :strahl="strahl" class="ae__strahl" />
+        <GrundErkBild v-else-if="bild.art === 'grund'" :bild="bild.g" :fertig="fertigeKarte" :getippt="jetzt.getippt" @tippen="teilTippen" />
         <SchachtelBild
           v-else-if="bild.art === 'schachtel'" :anzahl="bild.anzahl" :stifte="bild.stifte" :lose="bild.lose" :schild="bild.schild" flug
           :offen="!bild.verteilen" :verteilen="!!bild.verteilen" :verteilt="verteilt" :reserviere="bild.lose ?? 0"
@@ -230,9 +245,13 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 
       <template v-if="karte.spiel">
         <AlltagSpiel v-if="istAlltag(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
-        <div v-if="jetzt.ausgang === 'offen'" class="ae__frage"><button type="button" class="st-knopf" :disabled="!spielFertig" @click="spielPruefen">Prüfen</button></div>
+        <GrundSpiel v-else-if="istStufe1(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <div v-if="jetzt.ausgang === 'offen' || !istAlltag(karte.spiel)" class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielFertig" @click="spielPruefen">Prüfen</button></div>
       </template>
-      <div v-else-if="karte.art === 'wahl'" class="ae__wahl">
+      <div v-else-if="karte.art === 'mehr'" class="ae__frage">
+        <button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !jetzt.getippt.length" @click="pruefen">Prüfen</button>
+      </div>
+      <div v-else-if="karte.art === 'wahl'" class="ae__wahl" :class="{ 'ae__wahl--kurz': kurzeWahl }">
         <button
           v-for="w in karte.wahl" :key="w" type="button" class="st-knopf ae__antwort"
           :class="{ 'ae__antwort--richtig': jetzt.ausgang !== 'offen' && w === karte.richtig, 'ae__antwort--falsch': jetzt.eingabe === w && w !== karte.richtig }"
@@ -253,7 +272,7 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       <p v-if="karte.art === 'term' && karte.richtig.includes('²') && jetzt.ausgang === 'offen'" class="ae__hinweis">{{ HOCHZAHL }}</p>
 
       <div class="ae__rueck" aria-live="polite">
-        <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ karte.spiel ? jetzt.meldung : karte.tipp }}</p>
+        <p v-if="jetzt.ausgang === 'offen' && jetzt.fehler > 0" class="st-meldung st-meldung--tipp">{{ jetzt.tipp }}</p>
         <p v-else-if="jetzt.ausgang === 'richtig'" class="st-meldung st-meldung--lob">
           <span v-if="termTeile.length" class="ae__term"><span v-for="(t, i) in termTeile" :key="i" class="ae__termteil" :style="{ animationDelay: `${i * 0.5}s` }">{{ t }}</span> </span>{{ karte.lob }}
         </p>
@@ -287,6 +306,9 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
 .ae__quadrate { display: flex; justify-content: center; align-items: flex-end; gap: 24px; width: 100%; list-style: none; margin: 0; padding: 0; }
 .ae__quadrat { flex: 1 1 0; min-width: 0; }
 .ae__wahl { display: grid; gap: 10px; justify-items: stretch; width: 100%; max-width: 420px; margin: 0 auto; }
+.ae__wahl--kurz { display: flex; flex-wrap: wrap; justify-content: center; }
+.ae__wahl--kurz .ae__antwort { width: auto; }
+.ae__knopf--weg { visibility: hidden; }
 .ae__antwort { width: 100%; height: auto; min-height: 52px; padding-block: 8px; line-height: 1.3; white-space: normal; }
 .ae__antwort--richtig:disabled { opacity: 1; filter: none; outline: 4px solid var(--aufg-richtig); }
 .ae__antwort--falsch { outline: 3px solid var(--aufg-falsch); }

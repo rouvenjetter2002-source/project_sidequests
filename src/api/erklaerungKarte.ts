@@ -1,5 +1,6 @@
 /* Die Bausteine der Mitmach-Erklärungen: Karten und Bilder. */
-import type { AlltagSpiel, AufgabeLegen, PlaettchenReihen } from './types'
+import type { AlltagSpiel, AufgabeLegen, GrundSpiel1, PlaettchenReihen } from './types'
+import type { GrundBild } from './erklaerungGrund1'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -12,6 +13,8 @@ export type ErkBild =
   | { art: 'hfolge'; folge: AufgabeLegen; ohneGesucht: boolean }
   | { art: 'pfolge'; folge: PlaettchenReihen }
   | { art: 'reihe'; zahlen: number[]; luecke: number; sprung: number }
+  /** Grundoperationen: Zahlenmauer, Karten, Punktefeld, Mal-Gitter */
+  | { art: 'grund'; g: GrundBild }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
@@ -34,13 +37,15 @@ export interface ErkKarte {
   tippenRand?: number
   label: string
   /** Zahl oder Term (Term: Leerzeichen und Minuszeichen werden nicht unterschieden) */
-  art: 'zahl' | 'term' | 'wahl' | 'spiel'
-  /** Die ganze Aufgabe zum Handeln (art «spiel») */
-  spiel?: AlltagSpiel
+  art: 'zahl' | 'term' | 'wahl' | 'mehr' | 'spiel'
+  /** «mehr»: Teile im Bild antippen, dann prüfen. «spiel»: das Spiel der Aufgabe selbst (Grundoperationen und Alltag) */
+  spiel?: GrundSpiel1 | AlltagSpiel
   /** Die Antworten zum Antippen (art «wahl») */
   wahl?: string[]
   richtig: string
   tipp: string
+  /** Tipp, der auf die Antwort des Kindes eingeht */
+  tippZu?: (eingabe: string) => string
   loesung: string
   lob: string
   /** Die Karte mit der neuen Aufgabe */
