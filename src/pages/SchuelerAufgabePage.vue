@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chatAktiv, chatFrage } from "../composables/chat"
 import { tausender } from '../api/zahlAnzeige'
 import { bewegungAus } from '../composables/bewegung'
 import { ortGesperrt } from '../composables/sperre'
@@ -1911,6 +1912,7 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
               </span>
             </li>
           </ul>
+          <button v-if="chatAktiv" type="button" class="hinweis-knopf" @click="chatFrage=aufgabe.frage.slice(0,1500)">Lehrperson fragen</button>
           <button v-if="naechsterHinweis" type="button" class="hinweis-knopf" :class="{ 'hinweis-knopf--leer': kontostand < hinweisPreis, 'hinweis-knopf--warnung': hinweisKostetStern && kontostand >= hinweisPreis, 'hinweis-knopf--sicher': hinweisWarnung }" :disabled="kontostand < hinweisPreis" @click="hinweisKaufen">
             <span class="hinweis-knopf__symbol" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" /></svg>
