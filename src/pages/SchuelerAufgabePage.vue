@@ -48,6 +48,9 @@ import MuenzeSymbol from '../components/schueler/MuenzeSymbol.vue'
 import DuellLeiste from '../components/schueler/DuellLeiste.vue'
 import DuellEnde from '../components/schueler/DuellEnde.vue'
 import { antwortTon, hatGeraeusch, hatSounds, rundeBeginnt, soundsErlaubt, sternTon, stoppen as tonStoppen, stumm, stummUmschalten } from '../composables/sound'
+import FlammenBild from '../components/schueler/FlammenBild.vue'
+import FlammenMeldung from '../components/schueler/FlammenMeldung.vue'
+import { ZIEL_AUFGABEN, flammenStufe, wochentag, type FlammenStand } from '../api'
 import BelohnungsFeier from '../components/schueler/BelohnungsFeier.vue'
 import ZusammenfassungBlatt from '../components/schueler/ZusammenfassungBlatt.vue'
 
@@ -1242,11 +1245,22 @@ async function antworten(i: number, quelle: HTMLElement | null) {
   })
   protokollieren(a, richtig)
   const neu = vorschau.value ? kontostand.value : await api.aufgabeBeantwortet(testSchuelerId.value, a.id, coins, richtig, hinweiseDa.value > 0 || zweiter)
+  if (richtig && !vorschau.value) void flammePruefen()
   if (richtig) {
     if (!vertiefen.value) { muenzenFliegen(quelle, coins); zaehle(neu, 650, 700) }
   } else {
     setzeKontostand(neu)
   }
+}
+
+/* Flamme: Fortschritt von heute am Ende der Runde, kurze Meldung beim Erreichen von Tages- und Wochenziel */
+const flamme = ref<FlammenStand | null>(null)
+const flammenMeldung = ref<FlammenStand | null>(null)
+const flammeHeute = computed(() => flamme.value?.tage[wochentag(new Date())] ?? 0)
+async function flammePruefen() {
+  const vorher = flamme.value ? flammeHeute.value : null
+  flamme.value = await api.getFlamme(testSchuelerId.value)
+  if (flamme.value && flammeHeute.value === ZIEL_AUFGABEN && vorher !== ZIEL_AUFGABEN) flammenMeldung.value = flamme.value
 }
 
 async function hinweisKaufen() {
@@ -1943,6 +1957,12 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
         </div>
       </div>
 
+      <div v-if="flamme" class="flamme-heute">
+        <span class="flamme-heute__bild"><FlammenBild :stufe="Math.max(flammeHeute >= ZIEL_AUFGABEN ? 1 : 0, flammenStufe(flamme.wochen))" ruhig /></span>
+        <template v-if="flammeHeute >= ZIEL_AUFGABEN">Tagesziel für deine Flamme geschafft!</template>
+        <template v-else>Heute {{ flammeHeute }} von {{ ZIEL_AUFGABEN }} Aufgaben für deine Flamme</template>
+      </div>
+
       <!-- Immer zuerst weiterüben: nach dem Stern gleich im nächsten Level, sonst noch eine Runde -->
       <div class="ende-knoepfe">
         <button type="button" class="knopf knopf--gross" @click="laden">
@@ -1961,6 +1981,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
       <ZusammenfassungBlatt v-if="plakatOffen" :key="plakatZiel" :lernziel="plakatZiel" niveau="mittel" />
     </section>
   </div>
+
+  <FlammenMeldung v-if="flammenMeldung" :flamme="flammenMeldung" @fertig="flammenMeldung = null" />
 
   <!-- Duell: 3, 2, 1 -->
   <div v-if="duell && duellZaehler > 0 && phase === 'frage'" class="duell-start" role="status" aria-live="assertive">
@@ -2520,6 +2542,8 @@ const aufstieg = computed(() => ergebnis.value?.stern === true && ergebnis.value
 .ende-titel--gold { padding-bottom: 0.15em; background: var(--aufg-stufe-gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .ende-klein { font-size: 24px; font-weight: 500; color: var(--aufg-text-leise); }
 
+.flamme-heute { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 18px; font-weight: 600; }
+.flamme-heute__bild { flex: none; width: 20px; }
 .ende-kacheln { display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin: 0; padding: 0; list-style: none; }
 .kachel {
   flex: 1 1 200px;

@@ -8,6 +8,8 @@ import { figurKarten, hintergrundBilder, masseFuerRahmen, symbolBilder } from '.
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
+import { flammenStufe, wochenText } from '../../api'
+import FlammenBild from './FlammenBild.vue'
 import NamenSchrift from './NamenSchrift.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
@@ -80,7 +82,6 @@ const mass = computed(() => masseFuerRahmen(s.value.rahmen))
 const neuling = computed(() => props.start.rang === null && !hintergrund.value)
 const lang = computed(() => s.value.spielername.length > 10)
 watch([() => s.value.spielername, () => s.value.namenStil, mass, neuling, handy], nameEinpassen)
-const tage = computed(() => `${s.value.serie} ${s.value.serie === 1 ? 'Tag' : 'Tage'}`)
 const waldHintergrund = computed(() => s.value.hintergrund === 'wald')
 
 /* Die Karte sitzt im Design 345.5 px vom rechten Rand (Karte 1324 px breit) und etwas unter der Mitte.
@@ -136,10 +137,10 @@ const fensterPos = computed(() => ({
       <h1 ref="nameFeld" class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]"><NamenSchrift :text="s.spielername" :stil="s.namenStil" /></h1>
       <div class="zahlen">
         <div class="zahl">
-          <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>
+          <span class="zahl__bild"><span class="streak"><FlammenBild :stufe="flammenStufe(s.serie)" ruhig /></span></span>
           <span class="zahl__text">
-            <b>{{ tage }}</b>
-            <span>Serie</span>
+            <b>{{ wochenText(s.serie) }}</b>
+            <span>Flamme</span>
           </span>
         </div>
         <div class="zahl">
@@ -258,7 +259,7 @@ const fensterPos = computed(() => ({
 .zahlen { display: flex; gap: 34px; align-items: center; }
 .zahl { display: flex; align-items: center; gap: 10px; }
 .zahl__bild { display: flex; align-items: center; justify-content: center; height: 68px; }
-.streak { height: 58px; width: auto; display: block; filter: var(--stat-schatten); }
+.streak { width: 45px; display: block; filter: var(--stat-schatten); }
 .stern { height: 56px; width: auto; display: block; filter: var(--stat-schatten); }
 .zahl__text { display: flex; flex-direction: column; line-height: 1.05; }
 .zahl__text b { font-size: var(--text-held-zahl); letter-spacing: 0; font-weight: 700; }
@@ -347,7 +348,7 @@ const fensterPos = computed(() => ({
 .held--handy .name--neuling.name--lang { font-size: 30px; }
 .held--handy .zahlen { grid-area: zahlen; align-self: start; gap: 16px; flex-wrap: wrap; }
 .held--handy .zahl__bild { height: 44px; width: 44px; display: flex; align-items: center; justify-content: center; }
-.held--handy .streak { height: 40px; }
+.held--handy .streak { width: 31px; }
 .held--handy .stern { height: 38px; }
 .held--handy .zahl__text b { font-size: 24px; white-space: nowrap; }
 .held--handy .zahl__text span { font-size: 14px; }

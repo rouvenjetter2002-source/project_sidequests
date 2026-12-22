@@ -54,7 +54,7 @@ const zuletztFarbig = computed(() => zuletzt.value.map((z) => mitFachfarbe(z, st
     <RangWahlFenster v-if="rangFenster" @zu="rangFenster = false" @waehle="rangWaehlen" />
     <FigurWechsel v-if="figurWechsel" @zu="figurWechsel = false" />
 
-    <FlammenWoche :woche="start.woche" :serie="start.schueler.serie" class="flammen" />
+    <FlammenWoche :flamme="start.flamme" class="flammen" />
 
     <RouterLink v-if="quiz" :to="`/schueler/quiz/${quiz.id}`" class="quiz-banner">
       <span class="quiz-banner__titel">Live-Quiz läuft: {{ quiz.thema }}</span>

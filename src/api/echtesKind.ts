@@ -24,7 +24,7 @@ import {
   eigeneKurseSetzen,
   echteAusruestungSetzen,
   echteCoins,
-  echteCoinsSetzen,
+  echteCoinsSetzen, echteFlammeSetzen,
   echtenSpielstandSetzen,
   echtenStandEntfernen,
   echtenStandSetzen,
@@ -108,6 +108,7 @@ async function standAnwenden(d: {
     ausruestung: sp.ausruestung ?? {},
     lernstand: sp.lernstand ?? {},
     einstellung: { erklaerungPflicht: sp.erklaerung_pflicht, erklaerungFaktor: Number(sp.erklaerung_faktor), handyModus: sp.handy_modus ?? 'hinweis' },
+    flamme: sp.flamme,
   })
   ausgeblendetSetzen(d.weg.themen, d.weg.aufgaben)
 }
@@ -209,6 +210,7 @@ interface SpielstandZeile {
   erklaerung_pflicht: ErklaerungPflicht
   erklaerung_faktor: number | string
   handy_modus?: HandyModus
+  flamme?: unknown
 }
 
 /** Einen Teil des Lernstands speichern. Ein Fehler stört das Kind nicht; beim nächsten Speichern geht der ganze Teil mit. */
@@ -287,10 +289,12 @@ export function mitEchtemKind(basis: Api): Api {
       if (!echt(schuelerId)) return neu
       /* Aufgaben der Lehrperson haben eine Datenbank-Kennung: für ihre Aufgaben-Statistik merken (ohne zu warten) */
       if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(aufgabeId)) void supabase().rpc('hub_aufgabe_statistik', { p_aufgabe: aufgabeId, p_richtig: richtig }).then()
-      const [gutschrift] = await Promise.all([
+      const [gutschrift, geloest] = await Promise.all([
         coins > 0 ? supabase().rpc('hub_coins_aufgabe', { p_coins: Math.min(11, Math.round(coins)) }) : null,
-        richtig ? lernstandSpeichern('lernziele', 'antworten', 'uebungstage') : lernstandSpeichern('lernziele', 'antworten'),
+        richtig ? supabase().rpc('hub_aufgabe_geloest') : null,
+        lernstandSpeichern('lernziele', 'antworten'),
       ])
+      if (geloest && !geloest.error && geloest.data) echteFlammeSetzen(geloest.data)
       /* Die Datenbank hat das letzte Wort */
       if (gutschrift && !gutschrift.error && typeof gutschrift.data === 'number') {
         echteCoinsSetzen(gutschrift.data)
@@ -384,8 +388,8 @@ export function mitEchtemKind(basis: Api): Api {
         /* Die Datenbank hat das letzte Wort */
         if (!error && zeile) echtenThemaStandSetzen(themaId, zeile.sterne, zeile.prozent)
       }
-      /* Übungstage (Flammen-Serie) und schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
-      if (echt(schuelerId)) await lernstandSpeichern('uebungstage', 'verwendet')
+      /* Schon gelöste Aufgaben (damit sie nicht gleich wiederkommen) */
+      if (echt(schuelerId)) await lernstandSpeichern('verwendet')
       return ergebnis
     },
   }
