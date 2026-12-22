@@ -19,7 +19,7 @@ describe('Übersicht Stationen für die Lehrperson', () => {
     )
     expect(html).toContain('Mia K.')
     expect(html).not.toContain('Ben L.')
-    expect(html).toContain('2/9')
+    expect(html).toContain('2/2')
     expect(html).toContain('1/8')
     expect(html).toContain('schwierig: 1')
     expect(html).toContain('geübt: 2')
@@ -34,7 +34,7 @@ describe('Übersicht Stationen: Lektion 2', () => {
   it('zeigt die Schritte und Stationen von Lektion 2, wenn die Lektion gewählt ist', async () => {
     const { lektionSchritte } = await import('../../api/lektionSchritte')
     const s = lektionSchritte('m6-2-wachsende-muster', 'mittel', 'uebersicht', 1, undefined, undefined, {})
-    expect(s.map((x) => x.stationen.length)).toEqual([5, 5, 4, 3])
+    expect(s.map((x) => x.stationen.filter((y) => !y.theorie).length)).toEqual([5, 5, 4, 3])
     const html = await render([{ id: 'a', vorname: 'Mia', initial: 'K' }], [])
     expect(html).toContain('Quadratische Muster')
     expect(html).toContain('Muster und Terme')

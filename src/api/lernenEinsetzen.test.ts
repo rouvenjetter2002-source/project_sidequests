@@ -33,20 +33,12 @@ describe('Schritt 4: Zahlen einsetzen (e1 bis e5)', () => {
     }
   })
 
-  it('Einstiegs-Animation (e1, e2): Zahlen stimmen mit der Reihe im Bild überein', () => {
+  it('Der Term unter dem Bild (e1, e2) passt zur Reihe im Bild', () => {
     for (const niveau of niveaus) for (const nr of [1, 2] as const) for (let k = 0; k < 100; k++) {
       const d = einsetzenStation(nr, `kind${k % 6}`, 1 + k * 13, niveau)
-      const t = reihe(d); const v = d.vorfuehrung!
-      expect(v).toBeTruthy()
-      expect([v.z, v.s0]).toEqual([t.z, t.s0])
-      expect(v.term).toBe(`${t.z}n+${t.s0}`)
-      expect(v.saetze).toHaveLength(4)
-      expect(v.saetze[3]).toContain(String(t.s0 + t.z * v.fig))
-      expect(v.fig).toBeGreaterThanOrEqual(1)
-      expect(v.fig).toBeLessThanOrEqual(3)
-      /* Die vorgeführte Figur wird in den Aufgaben nicht abgefragt */
-      const abgefragt = d.aufgaben.flatMap((a) => (a.teile[0].match(/n = (\d+)/) ?? []).slice(1).map(Number))
-      expect(abgefragt).not.toContain(v.fig)
+      const t = reihe(d)
+      /* Der Term steht die ganze Zeit unter dem Bild */
+      expect(d.einstieg?.tafel).toEqual([{ ab: -1, t: `Term: ${t.z}n+${t.s0}` }])
     }
   })
 

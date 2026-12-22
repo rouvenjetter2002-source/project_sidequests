@@ -59,7 +59,7 @@ function latte(r: Zufall, niveau: Niveau): Latte {
   if (niveau !== 'leicht') aufgaben.push({ art: 'eigene', start: [], text: `Lege eine eigene Latte mit mindestens ${mindestens.lang === 1 ? '1 langen Brett' : '2 langen Brettern'} und 2 kurzen Stücken. Schreibe ihre Länge als Term.`, tipp: 'Dein Term passt noch nicht zu deiner Latte. Zähle nochmals.', hinweise: ['Wie viele Stücke mit der Länge n liegen da?', 'Zähle die Zentimeter der kurzen Stücke zusammen.'], danach: '' })
   return {
     stuecke, mindestens, aufgaben, bildText: 'Eine Werkbank mit einem Vorrat an langen Brettern und kurzen Stücken',
-    rede: `In der Werkstatt legst du Bretter zu einer langen Latte zusammen. Alle langen Bretter sind gleich lang, aber du weisst nicht, wie lang. Darum heisst ihre Länge n. ${niveau === 'leicht' ? `Die kurzen Stücke sind ${a} cm lang.` : `Die kurzen Stücke sind ${a} cm oder ${b} cm lang.`}`,
+    rede: `Jetzt legst du selbst Bretter zu einer Latte zusammen. Jedes lange Brett ist n cm lang. ${niveau === 'leicht' ? `Die kurzen Stücke sind ${a} cm lang.` : `Die kurzen Stücke sind ${a} cm oder ${b} cm lang.`}`,
     lob: 'Merke dir: 2n+5 heisst 2 lange Bretter und noch 5 cm. n steht für eine Zahl, die du noch nicht kennst.',
   }
 }
@@ -232,7 +232,7 @@ function zweiLatten(r: Zufall, niveau: Niveau): ZweiLatten {
   return {
     nMax: N_MAX, bis: Math.ceil((Math.max(...paare.flatMap((p) => [latteLaenge(p.oben, N_MAX), latteLaenge(p.unten, N_MAX)])) + 1) / 5) * 5,
     bildText: 'Zwei Latten übereinander auf einem Massstab. Die langen Bretter lassen sich ziehen.',
-    rede: 'Hier liegen zwei Latten übereinander. Alle langen Bretter sind gleich lang, in beiden Latten. Ziehst du am gelben Griff, ändern sich alle zusammen.',
+    rede: 'Jetzt vergleichst du selbst zwei Latten. Alle langen Bretter sind gleich lang, in beiden Latten. Ziehst du am gelben Griff, ändern sich alle zusammen.',
     aufgaben: [...urteile, { ...m2, art: 'finde', urteil: 'manchmal', gleich: k2, text: 'Ziehe am Griff, bis beide Latten genau gleich lang sind.', tipp: '', hinweise: ['Welche Latte ist jetzt länger? Was passiert, wenn n grösser wird?', 'Vergleiche: Was hat die untere Latte mehr, was hat die obere Latte mehr?'], danach: `Für n = ${k2} sind beide ${latteLaenge(m2.oben, k2)}\u00a0cm lang. Bei jeder anderen Zahl nicht.` }],
     lob: 'Merke dir: Zwei Terme sind nur dann gleich, wenn für jede Zahl dasselbe herauskommt. Eine einzige Zahl reicht nicht als Beweis.',
   }
@@ -368,7 +368,7 @@ function sortieren(r: Zufall, niveau: Niveau): Sortieren {
     : niveau === 'mittel' ? [mach(r.mischen([1, k()]), [z(), z()], false), mach(r.mischen([1, k(), k()]), [z(), z()], false), mach(r.mischen([1, r.int(3, 7)]), [z(), z()], true)]
       : [mach(r.mischen([1, k(), k()]), [z(), z()], false), mach(r.mischen([1, k(), k()]), [z(), z(), z()], false), mach(r.mischen([1, r.int(3, 7), k()]), [z(), r.int(11, 19), z()], true)]
   return { aufgaben, bildText: 'Eine Kiste mit Teilen und zwei Fächer',
-    rede: 'In der Kiste liegen die Teile eines Terms durcheinander. In das eine Fach kommen Teile mit n, in das andere Zahlen ohne n. Nur was im gleichen Fach liegt, darfst du zusammenzählen.',
+    rede: 'In der Kiste liegen lange Bretter und kurze Stücke durcheinander. In das eine Fach kommen Teile mit n, in das andere Zahlen ohne n. Nur was im gleichen Fach liegt, darfst du zusammenzählen.',
     lob: 'Merke dir: n gehören zu n, Zahlen gehören zu Zahlen. 3n+2 bleibt 3n+2, kürzer geht es nicht.' }
 }
 
@@ -507,7 +507,7 @@ function auspacken(r: Zufall, niveau: Niveau): Auspacken {
     aufgaben.push({ ...paketAufgabe('kopf', vor, { lang: 1, kurz: c4 }), art: 'satz', text: `Warum ist ${vor}(n+${c4}) nicht dasselbe wie ${vor}n+${c4}? Erkläre es in einem Satz.`, hinweise: [], muster: fest(`In jedem der ${vor} Pakete ist auch eine ${c4}, darum kommt ${vor} ⋅ ${c4} dazu und nicht nur ${c4}.`), danach: `${vor}(n+${c4}) ist ${vor}n+${vor * c4}.` })
   }
   return { aufgaben, bildText: 'Gleiche Pakete und ein Tisch zum Auspacken',
-    rede: 'Hier stehen gleiche Pakete. In der Klammer steht, was in jedem Paket ist. Die Zahl vor der Klammer sagt, wie viele Pakete es sind.',
+    rede: 'Jetzt packst du selbst aus. In der Klammer steht, was in jedem Paket ist. Die Zahl vor der Klammer sagt, wie viele Pakete es sind.',
     lob: 'Merke dir: Die Zahl vor der Klammer nimmst du mal jeden Teil in der Klammer.' }
 }
 /** «9−(n+2)»: Beides wird weggenommen */

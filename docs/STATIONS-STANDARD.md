@@ -4,7 +4,16 @@ Jede Station einer Lektion sieht gleich aufgebaut aus und nutzt dieselben Bauste
 Der Standard steht in `src/styles/station.css` (Klassen mit `st-`) und `src/styles/tokens.css` (Werte `--st-…`).
 **Eine Station darf keine eigenen Rahmen, Knöpfe, Eingabefelder oder Rückmeldungen erfinden.**
 
-## Aufbau (immer in dieser Reihenfolge)
+## Ablauf eines Schritts (immer): Theorie → Erarbeiten → Üben
+Wie im Unterricht: Zuerst erklärt die Lehrperson, dann macht das Kind dasselbe mit Führung selbst, erst danach übt es mit neuen Zahlen.
+1. **Theorie** (`TheorieStation.vue`, Inhalte in `src/api/lernenTheorie.ts`): die erste Station jedes Schritts. Ein Satz pro «Weiter», **ein einziges Bild**, das mitwächst, Rechnungen auf der Tafel darunter, mindestens zwei Fragen zum Mitdenken, am Schluss «Merke dir».
+2. **Erarbeiten:** Die ersten Stationen arbeiten mit **derselben Reihe, Ware oder denselben Brettern** wie die Theorie (`GLEICH_WIE` in `lernenTheorie.ts`).
+3. **Üben:** neue Zahlen und andere Aufgabenformen.
+
+**Der obere Kasten bleibt in einer Station bei derselben Sache.** Nie zuerst eine fremde Beispielreihe zeigen und dann die eigene. Braucht eine Station ein neues Vorgehen, zeigt sie es an ihrer eigenen Reihe (`einstieg` mit Tafel in `RegelStation`).
+Der Test `src/api/lernenTheorie.test.ts` wird rot, wenn einem Schritt die Theorie fehlt. Eine neue Lektion braucht einen Eintrag in `PLAN` und in der Liste `LEKTIONEN` des Tests.
+
+## Aufbau einer Station (immer in dieser Reihenfolge)
 **Was der Text nennt, muss gleichzeitig zu sehen sein.** Steht dort «Hier siehst du …», ist das Bild schon da. Die Aufgabe kommt erst danach.
 1. **Rede** (`st-rede`): Text ohne Kasten, gedämpft. Sie beschreibt nur, was zu sehen ist.
 2. **Bild** (`st-bild`): erscheint zusammen mit der Rede. Eine ruhige Fläche, Inhalt mittig, Höhe reserviert (nichts springt). Auch ein Bild zum Antippen steht hier, ist aber gesperrt, bis der Auftrag da ist.

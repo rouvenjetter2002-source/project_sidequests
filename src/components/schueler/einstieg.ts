@@ -7,8 +7,8 @@ export function satzListe(text: string): string[] {
   return text.split(/(?<=[.!?»])\s+(?=[A-ZÄÖÜ«])/).map((s) => s.trim()).filter(Boolean)
 }
 
-export function useEinstieg(text: () => string, rede: Ref<number>) {
-  const saetze = computed(() => satzListe(text()))
+export function useEinstieg(text: () => string | string[], rede: Ref<number>) {
+  const saetze = computed(() => { const t = text(); return typeof t === 'string' ? satzListe(t) : t })
   const satzNr = ref(0)
   /** Ist der Satz k schon dran? Nach dem Einstieg (rede ≥ 2) sind alle da. */
   const sichtbar = (k: number) => rede.value >= 2 || k <= satzNr.value
