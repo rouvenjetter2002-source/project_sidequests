@@ -1,6 +1,6 @@
-# Erklärungen zu Grundoperationen, Level 4 (zur Freigabe: Inhalt und Aussehen)
+# Erklärungen zu Grundoperationen, Level 4 (gebaut und animiert)
 
-Rahmen und Ablauf sind wie bei Level 1 bis 3: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen. Animiert wird erst nach der Freigabe.
+Rahmen und Ablauf sind wie bei Level 1 bis 3: Zahlen der gelösten Aufgabe, in jeder Karte etwas tun, erster Fehler = Tipp, zweiter Fehler = Lösung, am Schluss «Jetzt du» mit neuen Zahlen.
 
 **Zwei Bilder tragen das ganze Level:**
 - **Schachteln:** 47 − 5 · 6 heisst: Von 47 Stiften gehen 5 Schachteln mit je 6 Stiften weg. Darum muss man zuerst wissen, wie viele Stifte in den Schachteln sind.
@@ -131,7 +131,7 @@ Bei allen Karten gilt: Hat das Kind einen anderen richtigen Weg gefunden, bleibt
 
 Das Bild zeigt in der letzten Karte noch keine Tüte, sonst wäre die Antwort verraten. Sie schliesst sich erst nach der richtigen Wahl.
 
-# Was sich später bewegt (erst nach der Freigabe)
+# Was sich bewegt
 
 | Aufgabentyp | Bewegung |
 |---|---|
@@ -139,3 +139,5 @@ Das Bild zeigt in der letzten Karte noch keine Tüte, sonst wäre die Antwort ve
 | Fehlerjagd im Heft | Zwei Zeilen leuchten auf, das gerechnete Stück wird mit der Zahl darunter verbunden. |
 | Klammern setzen | Die Tüte schliesst sich um das Stück, das Ergebnis wandert auf einer Linie Richtung Ziel. |
 | Ziel-Zahl | Vom Ziel aus fährt ein Pfeil rückwärts, die fehlende Zahl fällt in den leeren Platz. |
+
+Code: Texte und Wege in `src/api/erklaerungGrund4.ts`, Bilder in `GrundErkBild4.vue` und `GrundTueten.vue`, Tests in `src/api/erklaerungGrund4.test.ts`.

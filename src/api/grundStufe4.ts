@@ -37,7 +37,7 @@ const gleich = (a: number, b: number) => Math.abs(a - b) < 1e-9
 
 /* ---------- Rechnung schrumpfen: pro Schritt das Zeichen (seine Stelle in der Zeile) und das Ergebnis ---------- */
 /** Warum dieses Zeichen noch nicht drankommt («» = es darf drankommen) */
-function warumNicht(z: Steine, op: number): string {
+export function warumNicht(z: Steine, op: number): string {
   const [l, r, vor, nach] = [z[op - 1], z[op + 1], z[op - 2], z[op + 2]]
   if (klammer(l) || klammer(r)) {
     let tiefe = 0
@@ -51,7 +51,7 @@ function warumNicht(z: Steine, op: number): string {
 /** Stehen links und rechts vom Zeichen fertige Zahlen? */
 const rechenbar = (z: Steine, op: number) => typeof z[op - 1] === 'number' && typeof z[op + 1] === 'number'
 /** Rechnet das Stück beim Zeichen «op» aus. Eine Klammer um das Ergebnis fällt weg. */
-function schrumpfe(z: Steine, op: number, wert: number): { zeile: Steine; stelle: number } {
+export function schrumpfe(z: Steine, op: number, wert: number): { zeile: Steine; stelle: number } {
   let [a, b] = [op - 1, op + 1]
   while (z[a - 1] === '(' && z[b + 1] === ')') { a--; b++ }
   return { zeile: ersetzeSchritt(z, { operator: op, von: a, bis: b, tiefe: 0, zeichen: z[op] as Rechenzeichen, text: '', wert }), stelle: a }
@@ -67,7 +67,7 @@ export function schrumpfZeilen(s: Art<'schrumpfen'>, ein: string[]): { zeile: St
   return aus
 }
 /** Der Weg, wie ihn eine Lehrperson aufschreibt: innerste Klammer, dann Punkt vor Strich, von links */
-function musterSchritte(text: string): { op: number; wert: number; stueck: string }[] {
+export function musterSchritte(text: string): { op: number; wert: number; stueck: string }[] {
   const kette = rechenkette(lies(text))!
   return kette.slice(0, -1).map((z, i) => {
     const naechste = rechenText(kette[i + 1])
@@ -105,7 +105,7 @@ export function mitKlammern(s: Art<'klammern'>, paare: string[]): Steine {
   ])
 }
 /** Alle sinnvollen Klammern: mindestens zwei Zahlen, aber nicht alle */
-const klammerPaare = (n: number) => Array.from({ length: n }, (_, a) => Array.from({ length: n - a - 1 }, (_, k) => `${a}-${a + k + 1}`)).flat().filter((p) => p !== `0-${n - 1}`)
+export const klammerPaare = (n: number) => Array.from({ length: n }, (_, a) => Array.from({ length: n - a - 1 }, (_, k) => `${a}-${a + k + 1}`)).flat().filter((p) => p !== `0-${n - 1}`)
 /** Zwei Klammern dürfen nebeneinander oder ineinander stehen, sich aber nicht überschneiden */
 export function klammernPassen(p: string, q: string): boolean {
   const [[a, b], [c, d]] = [p, q].map((x) => x.split('-').map(Number))
@@ -115,7 +115,7 @@ export function klammerWahl(s: Art<'klammern'>): string[][] {
   const p = klammerPaare(s.zahlen.length)
   return s.anzahl === 1 ? p.map((x) => [x]) : p.flatMap((x, i) => p.slice(i + 1).filter((y) => klammernPassen(x, y)).map((y) => [x, y]))
 }
-const klammerLoesung = (s: Art<'klammern'>) => klammerWahl(s).find((p) => gleich(wertVon(mitKlammern(s, p)), s.ziel))!
+export const klammerLoesung = (s: Art<'klammern'>) => klammerWahl(s).find((p) => gleich(wertVon(mitKlammern(s, p)), s.ziel))!
 const zahlText = (w: number) => (Number.isInteger(w) ? String(w).replace('-', '−') : '')
 function pruefeKlammern(s: Art<'klammern'>, ein: string[]): SpielPruefung {
   const w = wertVon(mitKlammern(s, ein))

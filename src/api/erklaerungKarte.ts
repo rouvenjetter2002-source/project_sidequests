@@ -3,6 +3,7 @@ import type { AlltagSpiel, AufgabeLegen, GrundSpiel, PlaettchenReihen } from './
 import type { GrundBild } from './erklaerungGrund1'
 import type { GrundBild2 } from './erklaerungGrund2'
 import type { GrundBild3 } from './erklaerungGrund3'
+import type { GrundBild4 } from './erklaerungGrund4'
 import type { HoelzchenForm } from './hoelzchen'
 
 export type ErkBild =
@@ -21,6 +22,8 @@ export type ErkBild =
   | { art: 'grund2'; g: GrundBild2 }
   /** Level 3: Feld, Ziffernkarten, Schachteln, Busse, Zahlentafel, Gruppen, Etappen */
   | { art: 'grund3'; g: GrundBild3 }
+  /** Level 4: Stifteschachteln, Bus, Rechnung mit Tüten, Heft, Zahlenlinie, rückwärts denken */
+  | { art: 'grund4'; g: GrundBild4 }
   /* Lektion «Terme im Alltag». Was gesucht ist, steht als «?» da, bis die Karte gelöst ist */
   | { art: 'zettel'; ware: AlltagWare; stueck: number; zeilen: { l: string; r: string; /** Ergebnis hinter der Rechnung */ summe?: string; offen?: boolean }[] }
   /** fuss: einmal (oder der Start), block: jedes Mal. minus: Blöcke gehen oben weg. «mehr»: So viele Blöcke sind gemeint. still: Die Zahlen im Bild würden die Antwort verraten */
@@ -51,6 +54,8 @@ export interface ErkKarte {
   /** Die Antworten zum Antippen (art «wahl») */
   wahl?: string[]
   richtig: string
+  /** Gilt auch als richtig (zum Beispiel, wenn zwei Rechenzeichen zuerst drankommen dürfen) */
+  auch?: string[]
   tipp: string
   /** Tipp, der auf die Antwort des Kindes eingeht */
   tippZu?: (eingabe: string) => string
