@@ -23,12 +23,12 @@ describe('Sound-Pakete', () => {
 })
 
 describe('Stern-Effekte', () => {
-  it('haben ein Geräusch (Konfetti ist leise)', () => {
-    for (const e of ['feuerwerk', 'muenzregen', 'blitzschlag', 'schwarzes-loch'] as const) {
+  it('haben alle ein Geräusch', () => {
+    for (const e of ['konfetti', 'feuerwerk', 'muenzregen', 'blitzschlag', 'schwarzes-loch'] as const) {
       expect(hatGeraeusch(e), e).toBe(true)
       expect(sternEffektVon(`effekt-${e}`)).toBe(e)
     }
-    expect(hatGeraeusch('konfetti')).toBe(false)
+    expect(hatGeraeusch('keiner')).toBe(false)
     expect(sternEffektVon('effekt-unbekannt')).toBe('keiner')
   })
 })
