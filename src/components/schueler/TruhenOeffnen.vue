@@ -2,10 +2,11 @@
 /* Truhe öffnen: Truhe fällt herein, das Kind tippt, sie rüttelt, geht mit Licht auf, Münzen fliegen heraus und der Betrag zählt hoch.
    Liegt ein Gegenstand darin, steigt danach seine Karte auf. Mehrere Truhen kommen nacheinander. */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { TRUHEN_GRUND, TRUHEN_NAME, api, gegenstandVon, type Truhe, type TruhenInhalt } from '../../api'
+import { BOOSTER_AUFGABEN, BOOSTER_NAME, TRUHEN_GRUND, TRUHEN_NAME, api, gegenstandVon, type Truhe, type TruhenInhalt } from '../../api'
 import { tausender } from '../../api/zahlAnzeige'
 import { effektTon, effektVorladen, stoppen } from '../../composables/sound'
 import { bewegungAus } from '../../composables/bewegung'
+import BoosterBild from './BoosterBild.vue'
 import GegenstandBild from './GegenstandBild.vue'
 import MuenzeSymbol from './MuenzeSymbol.vue'
 import TruhenBild from './TruhenBild.vue'
@@ -108,6 +109,7 @@ onBeforeUnmount(() => { lebt = false; stoppen(); window.removeEventListener('key
           <template v-if="offen">
             <p class="betrag"><MuenzeSymbol :size="44" />+ {{ tausender(gezeigt) }}</p>
             <p v-if="gegenstand && phase === 'fertig'" class="fund"><b>{{ gegenstand.name }}</b><span :class="`selten--${gegenstand.seltenheit}`">{{ SELTENHEIT[gegenstand.seltenheit] }}</span></p>
+            <p v-if="inhalt?.booster && phase === 'fertig'" class="fund fund--booster"><BoosterBild :faktor="inhalt.booster" :size="46" /><span class="fund__text"><b>{{ BOOSTER_NAME[inhalt.booster] }}</b><small>für {{ BOOSTER_AUFGABEN }} richtige Aufgaben</small></span></p>
             <div v-if="phase === 'fertig'" class="knoepfe">
               <button v-if="gegenstand && gegenstand.kategorie !== 'emote'" type="button" class="knopf knopf--leise" :disabled="ausgeruestet" @click="ausruesten">{{ ausgeruestet ? 'Ausgerüstet' : 'Ausrüsten' }}</button>
               <button type="button" class="knopf" @click="weiter">{{ nr + 1 < liste.length ? 'Nächste Truhe' : 'Weiter' }}</button>
@@ -155,7 +157,11 @@ onBeforeUnmount(() => { lebt = false; stoppen(); window.removeEventListener('key
 .to__fuss { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 196px; }
 .betrag { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 46px; font-weight: 800; line-height: 1.1; color: var(--muenze-text); font-variant-numeric: tabular-nums; }
 .fund { display: flex; align-items: baseline; gap: 12px; margin: 0; font-size: 24px; animation: to-hoch 0.4s ease-out both; }
-.fund span { font-size: 18px; font-weight: 700; color: var(--seltenheit-gewoehnlich); }
+.fund--booster { align-items: center; }
+.fund .fund__text { display: flex; flex-direction: column; align-items: flex-start; font-size: inherit; line-height: 1.2; color: inherit; }
+.fund__text small { font-size: 17px; font-weight: 600; color: var(--farbe-text-leise); }
+.to--gold .to__fuss { min-height: 240px; }
+.fund > span { font-size: 18px; font-weight: 700; color: var(--seltenheit-gewoehnlich); }
 .fund .selten--selten { color: var(--seltenheit-selten); }
 .fund .selten--episch { color: var(--seltenheit-episch); }
 .fund .selten--legendaer { color: var(--seltenheit-legendaer); }

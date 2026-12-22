@@ -6,6 +6,7 @@ import { BONUS_TAGE, bonusAufgaben, bonusTage, heuteSchweiz, tagPlus } from './b
 import type { Api } from './index'
 import { flammeAusDb, flammeBerechnen, wochenzielGeschafft, ZIEL_AUFGABEN, tagText, type FlammenStand } from './flamme'
 import { gibtGold, truheZiehen, type Truhe, type TruhenArt } from './truhen'
+import { BOOSTER_CHANCE, boosterGeben, boosterNutzen, boosterStarten, keinBooster, type BoosterFaktor, type BoosterStand } from './booster'
 import { neueQuests, questAntwort, questRunde, questsAbrechnen, questsAusDb, questTag, type QuestZaehler } from './quests'
 import { RAENGE } from './types'
 import { ALLES_FREI, BASIS_AUSRUESTUNG, KATALOG, darstellung, gegenstandVon, preisVon, rangAusId, type Ausruestung, type GarderobeStand, type Kategorie } from './garderobe'
@@ -226,6 +227,15 @@ function truheGeben(kind: string, art: TruhenArt, anlass: string): boolean {
   speichereJson(TRUHEN_SCHLUESSEL, truhenStand)
   return true
 }
+/* Coin-Booster der Beispiel-Kinder: im Browser gemerkt */
+const BOOSTER_SCHLUESSEL = 'sidequests-test-booster'
+const boosterStand = ladeJson<Record<string, BoosterStand>>(BOOSTER_SCHLUESSEL, {})
+const boosterVon = (kind: string): BoosterStand => (boosterStand[kind] ??= keinBooster())
+function boosterDazu(kind: string, faktor: BoosterFaktor): boolean {
+  const neu = boosterGeben(boosterVon(kind), faktor)
+  speichereJson(BOOSTER_SCHLUESSEL, boosterStand)
+  return neu
+}
 /* Quests der Beispiel-Kinder: im Browser gemerkt */
 const QUEST_SCHLUESSEL = 'sidequests-test-quests'
 const questStand = ladeJson<Record<string, QuestZaehler>>(QUEST_SCHLUESSEL, {})
@@ -240,7 +250,9 @@ function questsZaehlen(s: Schueler, zaehlen: (z: QuestZaehler) => void) {
   if (s.id === ECHTES_KIND_ID && echteQuests !== undefined) return
   const z = questsVon(s)
   zaehlen(z)
+  const schwerVorher = z.wahl[2]?.fertig
   s.coins += questsAbrechnen(z)
+  if (z.wahl[2]?.fertig && !schwerVorher) boosterDazu(s.id, 2)
   if (z.wahl.every((w) => w.fertig)) truheGeben(s.id, 'holz', z.tag)
   speichereJson(QUEST_SCHLUESSEL, questStand)
 }
@@ -1153,7 +1165,10 @@ export const dummyApi: Api = {
     menge.add(aufgabeId)
     verwendet.set(s.id, menge)
     speichereVerwendet()
-    s.coins += coins
+    if (coins > 0) {
+      s.coins += coins * boosterNutzen(boosterVon(s.id))
+      speichereJson(BOOSTER_SCHLUESSEL, boosterStand)
+    }
     if (!mehr.vertiefen) questsZaehlen(s, (z) => questAntwort(z, richtig, !mehr.zweiter, hilfe, themaId ?? ''))
     return Promise.resolve(s.coins)
   },
@@ -1161,6 +1176,12 @@ export const dummyApi: Api = {
     const s = schueler.find((x) => x.id === schuelerId)
     if (!s) return kopie(null)
     return kopie(s.id === ECHTES_KIND_ID && echteQuests !== undefined ? questsAusDb(echteQuests) : questTag(questsVon(s)))
+  },
+  getBooster: (schuelerId) => kopie(boosterVon(schuelerId)),
+  starteBooster: (schuelerId, faktor) => {
+    boosterStarten(boosterVon(schuelerId), faktor)
+    speichereJson(BOOSTER_SCHLUESSEL, boosterStand)
+    return kopie(boosterVon(schuelerId))
   },
   getTruhen: (schuelerId) => kopie((truhenStand[schuelerId] ?? []).filter((t) => !t.offen).map(({ id, art }) => ({ id, art }))),
   oeffneTruhe: async (schuelerId, truheId) => {
@@ -1178,7 +1199,8 @@ export const dummyApi: Api = {
       gekauft[schuelerId] = [...(gekauft[schuelerId] ?? []), inhalt.gegenstand]
       speichereJson(GEKAUFT_SCHLUESSEL, gekauft)
     }
-    return { ...inhalt, kontostand: s.coins }
+    const booster = truhe.art === 'gold' && Math.random() < BOOSTER_CHANCE && boosterDazu(schuelerId, 3) ? 3 : null
+    return { ...inhalt, booster, kontostand: s.coins }
   },
   getFlamme: (schuelerId) => {
     const s = schueler.find((x) => x.id === schuelerId)
@@ -1237,6 +1259,8 @@ export const dummyApi: Api = {
     speichereJson(TAGE_SCHLUESSEL, richtigProTag)
     delete truhenStand[schuelerId]
     speichereJson(TRUHEN_SCHLUESSEL, truhenStand)
+    delete boosterStand[schuelerId]
+    speichereJson(BOOSTER_SCHLUESSEL, boosterStand)
     delete questStand[schuelerId]
     speichereJson(QUEST_SCHLUESSEL, questStand)
     delete erklaerungGesehen[schuelerId]
