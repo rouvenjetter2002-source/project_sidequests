@@ -1,7 +1,8 @@
 /* Der Weg für die Erklärungen zu Grundoperationen, Level 1 (siehe docs/GRUNDOPERATIONEN-ERKLAERUNGEN-1.md).
    Jeder Weg nimmt die Zahlen der gelösten Aufgabe. Danach kommt «Jetzt du»: das gleiche Spiel mit neuen Zahlen. */
-import type { Aufgabe, GrundSpiel1 } from './types'
+import type { Aufgabe, GrundSpiel, GrundSpiel1 } from './types'
 import type { ErkBild, ErkKarte } from './erklaerungKarte'
+import { spielLoesung as loesungVon } from './grundSpiel'
 import { gitterReihenfolge, GRUND1_VORLAGEN, mauerSchritte, mitteVon, rechtecke, spielLoesung } from './grundStufe1'
 
 export type Farbe = '' | 'blau' | 'orange'
@@ -23,7 +24,7 @@ type Ziel = Extract<GrundSpiel1, { art: 'ziel' }>
 type Zeichen = Extract<GrundSpiel1, { art: 'zeichen' }>
 type Gitter = Extract<GrundSpiel1, { art: 'gitter' }>
 
-const nb = (t: string) => t.replace(/ ([·:+−=]) /g, '\u00a0$1\u00a0')
+export const nb = (t: string) => t.replace(/ ([·:+−=]) /g, '\u00a0$1\u00a0')
 const g = (x: GrundBild): ErkBild => ({ art: 'grund', g: x })
 const punkte = (n: number) => (n === 1 ? '1 Punkt' : `${n} Punkte`)
 const jePunkte = (n: number) => (n === 1 ? '1 Punkt' : `${n} Punkten`)
@@ -31,15 +32,15 @@ const reihen = (n: number) => (n === 1 ? '1 Reihe' : `${n} Reihen`)
 const summe = (z: number[]) => z.reduce((a, b) => a + b, 0)
 const VON = [2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-type Kern = Pick<ErkKarte, 'titel' | 'auftrag' | 'bild' | 'tipp'>
+export type Kern = Pick<ErkKarte, 'titel' | 'auftrag' | 'bild' | 'tipp'>
 const fertig = (k: ErkKarte): ErkKarte => ({ ...k, auftrag: nb(k.auftrag), tipp: nb(k.tipp), loesung: nb(k.loesung), lob: nb(k.lob) })
-const zahl = (k: Kern, label: string, richtig: number, weg: string) => fertig({ ...k, label, art: 'zahl', richtig: String(richtig), loesung: weg, lob: weg })
-const wahl = (k: Kern & Pick<ErkKarte, 'tippZu'>, antworten: string[], richtig: string, weg: string) => fertig({ ...k, label: '', art: 'wahl', wahl: antworten.map(nb), richtig: nb(richtig), loesung: weg, lob: weg })
-const auswahl = (k: Kern & Pick<ErkKarte, 'tippZu'>, richtig: number[], weg: string) => fertig({ ...k, label: '', art: 'mehr', richtig: schluessel(richtig), loesung: weg, lob: weg })
-const spielKarte = (k: Omit<Kern, 'bild'>, spiel: GrundSpiel1, weg: string) => fertig({ ...k, bild: null, label: '', art: 'spiel', spiel, richtig: schluesselSpiel(spiel), loesung: weg, lob: weg })
+export const zahl = (k: Kern, label: string, richtig: number, weg: string) => fertig({ ...k, label, art: 'zahl', richtig: String(richtig), loesung: weg, lob: weg })
+export const wahl = (k: Kern & Pick<ErkKarte, 'tippZu'>, antworten: string[], richtig: string, weg: string) => fertig({ ...k, label: '', art: 'wahl', wahl: antworten.map(nb), richtig: nb(richtig), loesung: weg, lob: weg })
+export const auswahl = (k: Kern & Pick<ErkKarte, 'tippZu'>, richtig: number[], weg: string) => fertig({ ...k, label: '', art: 'mehr', richtig: schluessel(richtig), loesung: weg, lob: weg })
+export const spielKarte = (k: Omit<Kern, 'bild'>, spiel: GrundSpiel, weg: string) => fertig({ ...k, bild: null, label: '', art: 'spiel', spiel, richtig: schluesselSpiel(spiel), loesung: weg, lob: weg })
 /** Angetippte Teile als Text, in fester Reihenfolge */
 export const schluessel = (nr: number[]) => [...nr].sort((a, b) => a - b).join(',')
-const schluesselSpiel = (s: GrundSpiel1) => spielLoesung(s).join('|')
+const schluesselSpiel = (s: GrundSpiel) => loesungVon(s).join('|')
 const nummern = (t: string) => t.split(',').filter(Boolean).map(Number)
 
 /* ---------- Zahlenmauer ---------- */
@@ -386,7 +387,7 @@ function gitterSchwerStart(w: number[], da: (number | null)[]): ErkKarte[] {
 
 /* ---------- Der Einstieg ---------- */
 
-export const hatGrundErklaerung = (a: Aufgabe) => !!a.spiel && (GRUND1_VORLAGEN as readonly string[]).includes(a.vorlage ?? '')
+export const hatGrund1 = (a: Aufgabe) => !!a.spiel && (GRUND1_VORLAGEN as readonly string[]).includes(a.vorlage ?? '')
 
 export function grundWeg(a: Aufgabe): ErkKarte[] {
   const s = a.spiel as GrundSpiel1
@@ -407,7 +408,7 @@ export const grundBauart = (a: Aufgabe) => {
 
 /** Dasselbe Spiel mit neuen Zahlen */
 export function grundJetztDu(a: Aufgabe): ErkKarte {
-  const spiel = a.spiel as GrundSpiel1
+  const spiel = a.spiel as GrundSpiel
   const weg = a.antworten[0].feedback ?? ''
   return { titel: 'Neue Zahlen', auftrag: nb(a.frage), bild: null, label: '', art: 'spiel', spiel, richtig: schluesselSpiel(spiel), tipp: '', loesung: weg, lob: weg, neu: true }
 }

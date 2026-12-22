@@ -17,6 +17,7 @@ const STUFE5 = ['detektiv', 'luecke', 'plan', 'bauen', 'kasse', 'ausflug', 'ausw
 const STUFE6 = ['maschine', 'regel', 'schloss', 'waage', 'tausch', 'symbole']
 const STUFE7 = ['wenn', 'wennLuecke', 'nachbar', 'zusammen', 'endziffer', 'widerlege', 'immer', 'summe']
 export const istStufe1 = (s: GrundSpiel): s is GrundSpiel1 => STUFE1.includes(s.art)
+export const istStufe2 = (s: GrundSpiel): s is GrundSpiel2 => ['spruenge', 'gleich', 'klecks', 'verteilen', 'ordnen', 'falsche'].includes(s.art)
 export const istStufe3 = (s: GrundSpiel): s is GrundSpiel3 => STUFE3.includes(s.art)
 export const istStufe4 = (s: GrundSpiel): s is GrundSpiel4 => STUFE4.includes(s.art)
 /** Handlungs-Aufgaben zu «Terme im Alltag»: Ihre Arten beginnen mit einem kleinen a und einem Grossbuchstaben */

@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { kartenText, sprungStrahl, sprungZeilen, type GrundSpiel2, type SpielMarke } from '../../api'
 import { tausender } from '../../api/zahlAnzeige'
 
-const props = defineProps<{ spiel: GrundSpiel2; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean }>()
+const props = defineProps<{ spiel: GrundSpiel2; ein: string[]; marken: SpielMarke[]; gesperrt?: boolean; /** Text rechts auf jeder Karte (nur in der Erklärung) */ zusatz?: string[] }>()
 const emit = defineEmits<{ aendern: [ein: string[]]; pruefen: [] }>()
 
 const setze = (i: number, t: string) => emit('aendern', props.ein.map((x, k) => (k === i ? t : x)))
@@ -131,6 +131,7 @@ function nummer(i: number) {
           </div>
           <button v-else type="button" class="gs-reihe" :class="[marke(i), { 'gs-reihe--an': ein[i] }]" :aria-pressed="!!ein[i]" :disabled="gesperrt" @click="spiel.art === 'ordnen' ? nummer(i) : setze(i, ein[i] ? '' : '1')">
             <b>{{ kartenText(k) }}<template v-if="k.ergebnis !== undefined"> = {{ tausender(k.ergebnis) }}</template></b>
+            <span v-if="zusatz" class="gs-zusatz">{{ zusatz[i] }}</span>
             <span v-if="spiel.art === 'ordnen'" class="gs-nummer" :class="{ 'gs-nummer--an': ein[i] }">{{ ein[i] }}</span>
           </button>
         </li>
@@ -182,6 +183,7 @@ input:disabled { opacity: 1; -webkit-text-fill-color: currentColor; }
 .gs-reihe--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); }
 .gs-seite { padding: var(--abstand-2); font: inherit; font-size: var(--text-normal); color: inherit; background: var(--aufg-faerbe-leer); border: var(--linie-mittel) solid var(--aufg-trenner); border-radius: var(--radius-klein); }
 .gs-seite--an { background: var(--aufg-gold-hinter); border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }
+.gs-zusatz { color: var(--aufg-gold-text); font-weight: var(--gewicht-fett); white-space: nowrap; }
 .gs-nummer { display: grid; place-items: center; width: 1.9em; height: 1.9em; border: var(--linie-mittel) dashed var(--aufg-trenner); border-radius: 50%; font-weight: var(--gewicht-fett); }
 .gs-nummer--an { border-style: solid; border-color: var(--aufg-gold-1); color: var(--aufg-gold-text); }
 

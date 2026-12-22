@@ -7,6 +7,8 @@ export interface ThemenStandZeile {
   thema: string
   sterne: number
   prozent: number
+  /** Bonussterne (zusätzlich zu den 7 Sternen) */
+  bonus?: number
   /** Letzte Runde in diesem Thema (ISO-Zeit), oder null */
   zuletzt?: string | null
 }
@@ -57,7 +59,7 @@ export interface RangZeile {
 /** Rangliste der Klasse nach Sternen (alle Themen zusammen). Gleich viele Sterne = gleicher Rang (1, 2, 2, 4). */
 export function ranglisteAus(kinder: { id: string; name: string }[], zeilen: ThemenStandZeile[]): RangZeile[] {
   const summe = new Map<string, number>()
-  for (const z of zeilen) summe.set(z.schuelerId, (summe.get(z.schuelerId) ?? 0) + z.sterne)
+  for (const z of zeilen) summe.set(z.schuelerId, (summe.get(z.schuelerId) ?? 0) + z.sterne + (z.bonus ?? 0))
   const sortiert = kinder
     .map((k) => ({ id: k.id, name: k.name, sterne: summe.get(k.id) ?? 0 }))
     .sort((a, b) => b.sterne - a.sterne || a.name.localeCompare(b.name, 'de-CH'))
@@ -95,14 +97,15 @@ export async function hubThemenStandLaden(schuelerIds: string[]): Promise<Themen
   if (schuelerIds.length === 0) return []
   const { data, error } = await supabase()
     .from('themen_stand')
-    .select('schueler_id, thema, sterne, prozent, zuletzt')
+    .select('*')
     .in('schueler_id', schuelerIds)
   if (error) throw new Error(meldung(error))
-  return (data as { schueler_id: string; thema: string; sterne: number; prozent: number; zuletzt: string | null }[]).map((z) => ({
+  return (data as { schueler_id: string; thema: string; sterne: number; prozent: number; bonus?: number; zuletzt: string | null }[]).map((z) => ({
     schuelerId: z.schueler_id,
     thema: z.thema,
     sterne: z.sterne,
     prozent: z.prozent,
+    bonus: z.bonus ?? 0,
     zuletzt: z.zuletzt,
   }))
 }

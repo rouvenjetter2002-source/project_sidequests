@@ -78,3 +78,7 @@
 20270128_sounds.sql
 20270129_effekte.sql
 20270130_namen.sql
+20270131_bonusstern.sql
+20270131_flamme_wochen.sql
+20270201_quests.sql
+20270202_truhen.sql
