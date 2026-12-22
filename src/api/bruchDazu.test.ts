@@ -38,6 +38,9 @@ describe('Brüche: neue Aufgaben neu nachgerechnet', () => {
       expect(k[k.length - 1].auftrag, a.id).not.toBe(k[k.length - 2].auftrag)
     }
   })
+  it('keine Antwort hat den Zähler 0', () => {
+    for (const a of aufgabenPool.filter((x) => x.themaId === 'm2')) for (const x of a.antworten) expect(x.text, a.id).not.toMatch(/\{0\|/)
+  })
   it('dazwischen: genau eine Zahl passt', () => {
     for (const v of ['bruch-vergleichen', 'bruch-vergleichen-zaehler']) for (const a of neu(v)) {
       const passt = (x: number) => { const l = brueche(a.frage.replace('{?', `{${x}`).replace('?}', `${x}}`)).map(wert); return a.frage.includes('<') ? l[0] < l[1] && l[1] < l[2] : l[0] > l[1] && l[1] > l[2] }
