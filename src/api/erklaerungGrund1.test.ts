@@ -20,7 +20,7 @@ describe('Erklärungen zu Grundoperationen, Level 1', () => {
       const neu = karten[karten.length - 1]
       expect(neu.neu, a.id).toBe(true)
       expect(JSON.stringify(neu.spiel), a.id).not.toBe(JSON.stringify(a.spiel))
-      const [s, n] = [a.spiel as GrundSpiel1, neu.spiel!]
+      const [s, n] = [a.spiel as GrundSpiel1, neu.spiel as GrundSpiel1]
       expect([n.art, 'form' in n ? n.form : ''], a.id).toEqual([s.art, 'form' in s ? s.form : ''])
       expect(pruefeSpiel(n, spielLoesung(n)).richtig, a.id).toBe(true)
     }
@@ -59,7 +59,7 @@ describe('Erklärungen zu Grundoperationen, Level 1', () => {
         expect(t, `${a.id} ${k.titel}`).not.toMatch(/NaN|undefined|Infinity|null|ß/)
         expect(t, `${a.id} ${k.titel}`).not.toMatch(/(^|[^\d·] )1 (Punkte|Reihen)\b|\b0 (Punkte|Reihen)\b|\. [a-zäöü]/)
       }
-      if (k.art === 'spiel') { if (!k.neu) expect(spielZahlen(k.spiel!), a.id).toEqual(spielZahlen(a.spiel as GrundSpiel1)); continue }
+      if (k.art === 'spiel') { if (!k.neu) expect(spielZahlen(k.spiel as GrundSpiel1), a.id).toEqual(spielZahlen(a.spiel as GrundSpiel1)); continue }
       expect(k.tipp, `${a.id} ${k.titel}`).not.toBe('')
       expect(eingabeStimmt(k, k.richtig), `${a.id} ${k.titel}`).toBe(true)
       if (k.wahl) { expect(k.wahl, a.id).toContain(k.richtig); expect(new Set(k.wahl).size, a.id).toBe(k.wahl.length); expect(k.wahl.length, a.id).toBeGreaterThan(1) }

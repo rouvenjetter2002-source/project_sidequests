@@ -8,6 +8,7 @@ import { figurKarten, hintergrundBilder, masseFuerRahmen, symbolBilder } from '.
 import { useHandy } from '../../composables/handy'
 import RangSchild from './RangSchild.vue'
 import HintergrundBild from './HintergrundBild.vue'
+import NamenSchrift from './NamenSchrift.vue'
 
 /* Grosse Spielerkarte oben auf der Startseite */
 const props = defineProps<{ start: SchuelerStart; wechselbar?: boolean; rangWaehlbar?: boolean }>()
@@ -43,8 +44,19 @@ async function nameEinpassen() {
   const h = huelle.value
   const n = nameFeld.value
   if (!h || !n) return
+  /* Eigene Schrift des Namensstils zuerst laden, sonst wird mit der falschen Breite gerechnet */
+  const schrift = n.querySelector('.ns')
+  if (schrift) await document.fonts?.load(`40px ${getComputedStyle(schrift).fontFamily}`, s.value.spielername).catch(() => undefined)
   n.style.fontSize = ''
-  if (handy.value) return
+  if (handy.value) {
+    /* Handy: ein Name aus einem Wort wird lieber kleiner als mitten im Wort getrennt */
+    const platz = n.clientWidth
+    n.style.width = 'max-content'
+    const ganz = n.offsetWidth
+    n.style.width = ''
+    if (ganz > platz && !/\s/.test(s.value.spielername)) n.style.fontSize = `${Math.max(13, Math.floor((parseFloat(getComputedStyle(n).fontSize) * platz) / ganz))}px`
+    return
+  }
   const f = faktor.value
   const platzBreite = (h.offsetWidth * 0.739 - (mass.value.breite * f) / 2 - (56 + 20) * f) / (1.1 * f)
   n.style.width = 'max-content'
@@ -121,7 +133,7 @@ const fensterPos = computed(() => ({
         @keydown.enter.stop.prevent="rangWaehlbar && emit('rang')"
         @keydown.space.stop.prevent="rangWaehlbar && emit('rang')"
       />
-      <h1 ref="nameFeld" class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]">{{ s.spielername }}</h1>
+      <h1 ref="nameFeld" class="name" :class="[`name--${s.namenStil}`, { 'name--lang': lang, 'name--neuling': neuling }]"><NamenSchrift :text="s.spielername" :stil="s.namenStil" /></h1>
       <div class="zahlen">
         <div class="zahl">
           <span class="zahl__bild"><img v-if="symbolBilder.streak" :src="symbolBilder.streak" alt="" class="streak" /></span>
@@ -240,22 +252,6 @@ const fensterPos = computed(() => ({
   font-weight: 700;
 }
 .name--lang { font-size: var(--text-held-name-lang); }
-/* Farbverlauf-Namen: unten Platz lassen, damit g, p und y nicht abgeschnitten werden */
-.name--minze, .name--gold { padding-bottom: 0.18em; margin-bottom: -0.18em; }
-.name--minze {
-  background: var(--name-minze);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: var(--name-minze-filter);
-}
-.name--gold {
-  background: var(--name-gold);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: var(--name-gold-filter);
-}
 .name--schlicht { color: var(--farbe-text-hell); text-shadow: var(--name-schlicht-schatten); }
 .name--neuling { font-size: 116px; }
 .name--neuling.name--lang { font-size: var(--text-held-name-lang); }

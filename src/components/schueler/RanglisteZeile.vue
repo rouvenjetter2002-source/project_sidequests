@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import type { RanglistenEintrag } from '../../api'
 import { figurKarten, hintergrundBilder, rangBilder, symbolBilder } from '../../assets/design'
 import FigurPlatzhalter from './FigurPlatzhalter.vue'
+import NamenSchrift from './NamenSchrift.vue'
 import RahmenLicht from './RahmenLicht.vue'
 import AppMuenze from '../ui/AppMuenze.vue'
 
@@ -36,7 +37,7 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
         <RahmenLicht v-if="rahmen" />
       </span>
       <span class="namen">
-        <span class="name" :class="`name--${eintrag.namenStil}`">{{ eintrag.spielername }}</span>
+        <span class="name" :class="{ 'name--stil': eintrag.namenStil !== 'schlicht' }"><NamenSchrift :text="eintrag.spielername" :stil="eintrag.namenStil" ruhig /></span>
         <span class="neben" aria-hidden="true">
           <span class="neben__wert"><img :src="symbolBilder['streak']" alt="" class="neben__flamme" />{{ eintrag.serie }}</span>
           <span class="neben__wert"><AppMuenze :size="14" />{{ tausender(eintrag.coins) }}</span>
@@ -137,8 +138,8 @@ const kurzName = (n: string) => (n === 'Mathe' ? 'Mathematik' : n)
 .zeile--leer .sterne { opacity: 0.55; }
 .zeile--leer .sterne__bild { filter: grayscale(1) brightness(0.9); }
 .name { font-size: calc(var(--rl-hoehe, 74px) * 0.42); font-weight: 800; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--farbe-text); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
-.name--gold { color: var(--rl-name-gold); }
-.name--minze { color: var(--rl-name-lila); }
+/* Rand und Schein der Buchstaben brauchen etwas Platz */
+.name--stil { padding: 0.12em 0.16em 0.16em; margin: -0.12em -0.16em -0.16em; }
 .du { flex: 0 0 auto; padding: 4px 14px; border-radius: var(--radius-rund); font-size: 15px; letter-spacing: 0.04em; box-shadow: 0 0 14px var(--rl-ich-glow); font-weight: 800; background: var(--rl-ich-marke); color: var(--rl-ich-marke-text); }
 
 .rang { display: flex; align-items: center; gap: 12px; }

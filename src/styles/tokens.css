@@ -390,11 +390,35 @@
   --stat-schatten: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
 
   /* Namen (Stile) */
-  --name-minze: linear-gradient(180deg, #ffffff 25%, #9ff4e2 100%);
-  --name-minze-filter: drop-shadow(0 4px 14px rgba(70, 220, 190, 0.35));
-  --name-gold: linear-gradient(180deg, #fff7d0 8%, #ffc83a 55%, #ff7a1a 100%);
-  --name-gold-filter: drop-shadow(0 0 22px rgba(255, 140, 30, 0.55)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
   --name-schlicht-schatten: 0 6px 28px rgba(5, 10, 40, 0.45);
+  --name-schatten: rgba(0, 0, 0, 0.6);
+  --name-schrift-neon: 'Name Neon', 'IBM Plex Sans', sans-serif;
+  --name-schrift-eis: 'Name Eis', 'IBM Plex Sans', sans-serif;
+  --name-schrift-gold: 'Name Gold', 'IBM Plex Sans', sans-serif;
+  --name-schrift-lava: 'Name Lava', 'IBM Plex Sans', sans-serif;
+  --name-schrift-galaxie: 'Name Galaxie', 'IBM Plex Sans', sans-serif;
+  --name-glanz: #ffffff;
+  --name-gold-metall: linear-gradient(180deg, #fffbe0 14%, #ffe384 32%, #f7bd2e 50%, #b8730c 56%, #e9a01c 64%, #ffdf7a 82%, #fff3bd 100%);
+  --name-gold-kante: #7a4300;
+  --name-gold-rand: #8f5200;
+  --name-gold-schein: rgba(255, 176, 40, 0.35);
+  --name-gold-streifen: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.55) 48%, #ffffff 50%, rgba(255, 255, 255, 0.55) 52%, transparent 56%);
+  --name-lava-hitze: linear-gradient(180deg, rgba(255, 224, 120, 0.62) 14%, rgba(255, 170, 40, 0.22) 46%, rgba(190, 14, 4, 0.34) 92%);
+  --name-lava-rand: #3a0703;
+  --name-lava-schein: rgba(255, 84, 14, 0.75);
+  --name-lava-funke: #ffe08a;
+  --name-neon-farbe: #14e0ff;
+  --name-neon-schein: rgba(0, 176, 255, 0.75);
+  --name-neon-kern: linear-gradient(180deg, #ffffff, #dffaff);
+  --name-eis-licht: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 12%, rgba(255, 255, 255, 0.12) 44%, rgba(24, 96, 190, 0.3) 96%);
+  --name-eis-kante: #134a86;
+  --name-eis-rand: #1d5fa6;
+  --name-eis-schein: rgba(120, 215, 255, 0.6);
+  --name-galaxie-kante: #1d0a4a;
+  --name-galaxie-rand: #efe2ff;
+  --name-galaxie-schein: rgba(176, 90, 255, 0.75);
+  --namen-flaeche: radial-gradient(circle at 50% 45%, #22304f, #0d1424 85%);
+  --name-schnuppe: linear-gradient(90deg, transparent, rgba(190, 220, 255, 0.7) 70%, #ffffff);
 
   /* Rang-Schilder: Rand (hell, mittel, dunkel), Kante, Innenfläche (oben, unten), Leuchten */
   --rang-1-rand-1: #ffd7b0;
@@ -579,8 +603,6 @@
   --rl-bronze-1: #f0b27a;
   --rl-bronze-2: #b06a2c;
   --rl-platz-text: #2a1d02;
-  --rl-name-gold: #ffd36a;
-  --rl-name-lila: #c79bff;
   --rl-name-orange: #ffa77e;
   --rl-karte-flaeche: #1d2a44;
   --rl-schatten: 0 10px 24px -10px rgba(0, 0, 0, 0.7);

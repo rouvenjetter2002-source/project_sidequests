@@ -3,7 +3,7 @@
    Jede Karte: etwas tun (antippen oder eintippen). Zwei Versuche: 1. Fehler = Tipp mit den Zahlen, 2. Fehler = die Lösung wird gezeigt.
    Die letzte Karte ist eine neue Aufgabe mit neuen Zahlen. */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
+import { istAlltag, istStufe1, pruefeSpiel, spielBereit, spielLoesung, spielStart, type Aufgabe, type SpielMarke } from '../../api'
 import { schluessel } from '../../api/erklaerungGrund1'
 import { eingabeStimmt, erklaerungFuer, type ErkBild } from '../../api/erklaerungAufgabe'
 import { hoelzchenMasse, hoelzchenPlaetze } from '../../api/hoelzchen'
@@ -16,6 +16,8 @@ import ZahlenReihe from './ZahlenReihe.vue'
 import HoelzchenStrahl from './HoelzchenStrahl.vue'
 import GrundErkBild from './GrundErkBild.vue'
 import GrundSpiel from './GrundSpiel.vue'
+import AlltagSpiel from './AlltagSpiel.vue'
+import AlltagErklaerungBild from './AlltagErklaerungBild.vue'
 
 const props = defineProps<{ aufgabe: Aufgabe }>()
 const HOCHZAHL = 'Eine Hochzahl tippst du mit ^, zum Beispiel x^2 für x².'
@@ -88,22 +90,23 @@ function teilTippen(i: number) {
   s.getippt = s.getippt.includes(i) ? s.getippt.filter((x) => x !== i) : [...s.getippt, i]
   s.eingabe = schluessel(s.getippt)
 }
-/* Das Spiel der Aufgabe selbst («Jetzt du») */
+/* Das Spiel der Aufgabe selbst: gleiche Prüfung wie auf der Aufgabenseite */
+const spielFertig = computed(() => !!karte.value?.spiel && spielBereit(karte.value.spiel, jetzt.value.ein))
 function spielAendern(ein: string[]) { jetzt.value.ein = ein; jetzt.value.marken = [] }
 function spielPruefen() {
   const k = karte.value
   const s = jetzt.value
-  if (!k?.spiel || s.ausgang !== 'offen' || !spielBereit(k.spiel, s.ein)) return
+  if (!k?.spiel || s.ausgang !== 'offen' || !spielFertig.value) return
   const p = pruefeSpiel(k.spiel, s.ein)
   s.marken = p.marken
   if (p.richtig) { s.ausgang = 'richtig'; return }
   s.fehler += 1
-  s.tipp = k.tipp || p.rueck
+  s.tipp = istAlltag(k.spiel) ? p.rueck : k.tipp || p.rueck
   if (s.fehler < 2) return
   s.ausgang = 'loesung'
   const vorher = s.ein
   s.ein = spielLoesung(k.spiel)
-  s.marken = s.ein.map((x, i): SpielMarke => (x && x !== vorher[i] ? 'loesung' : ''))
+  s.marken = s.ein.map((x, i): SpielMarke => (istAlltag(k.spiel!) || (x && x !== vorher[i]) ? 'loesung' : ''))
 }
 function weiter() {
   if (letzte.value) { emit('fertig'); return }
@@ -189,7 +192,8 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
     <div class="ae__karte" :key="nr">
       <p class="st-auftrag--karte ae__auftrag">{{ karte.auftrag }}</p>
 
-      <div v-if="bild" class="ae__bild st-bild">
+      <AlltagErklaerungBild v-if="bild && (bild.art === 'zettel' || bild.art === 'turm' || bild.art === 'maschine' || bild.art === 'balken')" :bild="bild" :vorher="karten[nr - 1]?.bild ?? null" :fertig="jetzt.ausgang !== 'offen'" />
+      <div v-else-if="bild" class="ae__bild st-bild">
         <ul v-if="figuren" class="ae__figuren" :class="{ 'ae__figuren--stapel': gestapelt }" :aria-label="`Figur ${figuren.figuren.join(' und Figur ')}`">
           <li v-for="(f, i) in figuren.figuren" :key="f" class="ae__figur" :style="{ animationDelay: `${i * 0.25}s` }">
             <HoelzchenFigur
@@ -240,8 +244,9 @@ const breiten = computed(() => (figuren.value ? figurBreiten(figuren.value) : []
       </p>
 
       <template v-if="karte.spiel">
-        <GrundSpiel :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
-        <div class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielBereit(karte.spiel, jetzt.ein)" @click="spielPruefen">Prüfen</button></div>
+        <AlltagSpiel v-if="istAlltag(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <GrundSpiel v-else-if="istStufe1(karte.spiel)" :spiel="karte.spiel" :ein="jetzt.ein" :marken="jetzt.marken" :gesperrt="jetzt.ausgang !== 'offen'" @aendern="spielAendern" @pruefen="spielPruefen" />
+        <div v-if="jetzt.ausgang === 'offen' || !istAlltag(karte.spiel)" class="ae__frage"><button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !spielFertig" @click="spielPruefen">Prüfen</button></div>
       </template>
       <div v-else-if="karte.art === 'mehr'" class="ae__frage">
         <button type="button" class="st-knopf" :class="{ 'ae__knopf--weg': jetzt.ausgang !== 'offen' }" :disabled="jetzt.ausgang !== 'offen' || !jetzt.getippt.length" @click="pruefen">Prüfen</button>
