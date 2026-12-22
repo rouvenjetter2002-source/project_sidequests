@@ -1,11 +1,12 @@
 <script setup lang="ts">
-/* Was ist der Auftrag? Zuerst «Sidequests» oder «Lernen», dann das Level oder die Lektion. */
+/* Was ist der Auftrag? Zuerst «Sidequests» oder «Lernen», dann das Level, die Lektion oder das Material. */
 import { computed, ref, watch } from 'vue'
 import AppPillGroup from '../ui/AppPillGroup.vue'
 import AppSelect from '../ui/AppSelect.vue'
-import { hubMaxStufeLaden, LEKTIONEN, sterneVonThema, type Auftrag, type KlassenSterne, type PruefungsThema } from '../../api'
+import { hubMaterialFuerKlasse, hubMaxStufeLaden, MATERIAL_ARTNAMEN, type MaterialWahl, LEKTIONEN, sterneVonThema, type Auftrag, type KlassenSterne, type PruefungsThema } from '../../api'
 
 const props = defineProps<{
+  klasseId: string
   /** Themen der eingeschalteten Kurse; null, solange sie laden */
   themen: (PruefungsThema & { kurs: string })[] | null
   /** So viele Sterne sieht die Klasse; null, solange sie laden */
@@ -17,14 +18,26 @@ const start = auftrag.value
 const bereich = ref<Auftrag['bereich']>(start?.bereich ?? 'sidequests')
 const thema = ref(start?.bereich === 'sidequests' ? start.thema : '')
 const stufe = ref(start?.bereich === 'sidequests' ? String(start.stufe) : '1')
-const lektion = ref(start?.bereich === 'lernen' ? start.lektion : '')
+const lektion = ref(start && 'lektion' in start ? start.lektion ?? '' : '')
 const BEREICHE = [
   { id: 'sidequests', name: 'Sidequests', text: 'Ein Level schaffen' },
-  { id: 'lernen', name: 'Lernen', text: 'Eine Lektion machen' },
+  { id: 'lernen', name: 'Lernen', text: 'Eine Lektion machen oder ein Material anschauen' },
 ] as const
 
 const themenOptionen = computed(() => (props.themen ?? []).map((t) => ({ wert: t.thema, label: `${t.name} (${t.kurs})` })))
 const lektionen = computed(() => LEKTIONEN.filter((l) => !l.inArbeit && (l.id === lektion.value || props.themen?.some((t) => t.fach === l.fachId))))
+const materialStart = start?.bereich === 'lernen' && start.material ? start : null
+const was = ref(materialStart ? 'material' : 'lektion')
+const WAS = [{ id: 'lektion', label: 'Lektion' }, { id: 'material', label: 'Material' }]
+const material = ref(materialStart?.material ?? '')
+const materialien = ref<MaterialWahl[] | null>(null)
+hubMaterialFuerKlasse(props.klasseId).catch(() => []).then((m) => (materialien.value = m))
+const themaName = (m: MaterialWahl) => m.themaName ?? props.themen?.find((t) => t.thema === m.thema)?.name
+const materialOptionen = computed(() => {
+  const liste = (materialien.value ?? []).map((m) => ({ wert: m.id, label: `${themaName(m) ? `${themaName(m)}: ` : ''}${m.name} (${MATERIAL_ARTNAMEN[m.art]})` }))
+  /* Ein schon gegebener Auftrag behält sein Material, auch wenn die Klasse es gerade nicht sieht */
+  return materialStart && !liste.some((o) => o.wert === materialStart.material) ? [{ wert: materialStart.material, label: materialStart.name }, ...liste] : liste
+})
 const lektionOptionen = computed(() => lektionen.value.map((l) => ({ wert: l.id, label: l.name })))
 
 const hoechste = ref(7)
@@ -44,8 +57,13 @@ watch(
 )
 const stufen = computed(() => Array.from({ length: hoechste.value }, (_, i) => ({ id: String(i + 1), label: String(i + 1) })))
 
-watch([bereich, thema, stufe, lektion, () => props.themen], () => {
+watch([bereich, thema, stufe, lektion, was, material, materialien, () => props.themen], () => {
   if (bereich.value === 'lernen') {
+    if (was.value === 'material') {
+      const m = materialien.value?.find((x) => x.id === material.value)
+      auftrag.value = m ? { bereich: 'lernen', material: m.id, fach: m.fach, thema: m.thema, name: m.name } : material.value ? materialStart : null
+      return
+    }
     const l = LEKTIONEN.find((x) => x.id === lektion.value)
     auftrag.value = l ? { bereich: 'lernen', lektion: l.id, name: l.name } : null
     return
@@ -78,7 +96,16 @@ watch([bereich, thema, stufe, lektion, () => props.themen], () => {
       </template>
     </template>
     <template v-else>
-      <p v-if="!lektionen.length" class="leise">Für die Kurse dieser Klasse gibt es noch keine Lektionen.</p>
+      <div>
+        <p class="frage">Was sollen die Kinder machen?</p>
+        <AppPillGroup v-model="was" :optionen="WAS" label="Lektion oder Material" />
+      </div>
+      <template v-if="was === 'material'">
+        <p v-if="materialien === null" class="leise">Material wird geladen …</p>
+        <p v-else-if="!materialOptionen.length" class="leise">Diese Klasse sieht noch kein Material von dir. Du fügst es unter «Kurse» bei einem Thema hinzu.</p>
+        <AppSelect v-else v-model="material" label="Material" platzhalter="Bitte wählen" :optionen="materialOptionen" hinweis="Fertig ist, wer das Material geöffnet hat, auch schon früher." />
+      </template>
+      <p v-else-if="!lektionen.length" class="leise">Für die Kurse dieser Klasse gibt es noch keine Lektionen.</p>
       <AppSelect v-else v-model="lektion" label="Lektion" platzhalter="Bitte wählen" :optionen="lektionOptionen" hinweis="Fertig ist, wer die Lernkontrolle der Lektion gemacht hat." />
     </template>
   </div>

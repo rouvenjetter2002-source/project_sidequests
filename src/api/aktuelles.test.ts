@@ -61,6 +61,7 @@ describe('Aufträge', () => {
   it('Titel und Weg: Sidequests und Lernen bleiben getrennt', () => {
     expect([auftragTitel(sq), auftragPfad(sq)]).toEqual(['Brüche, Level 2', '/schueler/aufgabe/mathe/m4'])
     expect([auftragTitel(le), auftragPfad(le)]).toEqual(['Muster', '/schueler/lektion/l1'])
+    expect(auftragPfad({ bereich: 'lernen', material: 'x1', fach: 'mathe', thema: 'm6', name: 'Blatt' })).toBe('/schueler/lektionen/mathe/m6?material=x1')
   })
   it('bleibt nach dem Datum stehen, bis er beendet wird', () => {
     const e = { art: 'auftrag', datum: '2026-12-10', sichtbarAb: null, sichtbarBis: null } as const

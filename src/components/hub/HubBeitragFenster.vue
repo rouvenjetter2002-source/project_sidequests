@@ -20,6 +20,8 @@ import {
   hubAktuellesErstellen,
   hubKlassenLaden,
   hubKurseLaden,
+  hubMaterialWer,
+  materialKlassenFehler,
   hubPruefungsThemenLaden,
   hubPassendLaden,
   hubSchuelerLaden,
@@ -177,6 +179,12 @@ async function speichern() {
   if (fehler.value) return
   laeuft.value = true
   try {
+    const a = eingabe.value.auftrag
+    if (!e && a?.bereich === 'lernen' && a.material && eingabe.value.art === 'auftrag') {
+      const gewaehlteKlassen = [props.klasse, ...andereKlassen.value.filter((k) => weitereKlassen.value.includes(k.id))]
+      fehler.value = materialKlassenFehler(gewaehlteKlassen, await hubMaterialWer(a.material)) ?? ''
+      if (fehler.value) return
+    }
     if (e) await hubAktuellesAendern(e.id, eingabe.value)
     else await hubAktuellesErstellen([props.klasse.id, ...weitereKlassen.value], eingabe.value)
     emit('fertig')
@@ -192,7 +200,7 @@ async function speichern() {
   <div class="beitrag" :class="{ 'beitrag--kompakt': kompakt }">
     <form class="formular" novalidate @submit.prevent="speichern">
       <AppPillGroup v-if="!eintrag && entwurf?.art !== 'auftrag'" v-model="art" :optionen="ARTEN" label="Art des Beitrags" />
-      <HubAuftragFelder v-if="art === 'auftrag'" v-model="auftrag" :themen="themen" :sterne="sterne" />
+      <HubAuftragFelder v-if="art === 'auftrag'" v-model="auftrag" :klasse-id="klasse.id" :themen="themen" :sterne="sterne" />
       <AppInput v-else v-model="text" :label="textLabel"
         :platzhalter="art === 'mitteilung' ? 'Zum Beispiel «Bringt morgen den Zirkel mit.»' : undefined"
         :zeilen="art === 'mitteilung' && !eintrag ? 4 : 2" :hinweis="`${[...text].length} von ${AKTUELLES_TEXT_MAX} Zeichen`" />

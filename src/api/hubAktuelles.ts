@@ -14,10 +14,11 @@ export const PRUEFUNG_THEMEN_MAX = 12
 export type AktuellesArt = 'auftrag' | 'mitteilung' | 'termin' | 'pruefung' | 'umfrage'
 export const BEITRAG_NAME: Record<AktuellesArt, string> = { auftrag: 'Auftrag', mitteilung: 'Mitteilung', pruefung: 'Prüfung', umfrage: 'Umfrage', termin: 'Termin' }
 
-/** Ein Auftrag gehört entweder zu «Sidequests» (ein Level schaffen) oder zu «Lernen» (eine Lektion machen), nie zu beiden */
+/** Ein Auftrag gehört entweder zu «Sidequests» (ein Level schaffen) oder zu «Lernen» (eine Lektion machen oder ein Material anschauen), nie zu beiden */
 export type Auftrag =
   | { bereich: 'sidequests'; fach: string; thema: string; name: string; stufe: number }
-  | { bereich: 'lernen'; lektion: string; name: string }
+  | { bereich: 'lernen'; lektion: string; name: string; material?: undefined }
+  | { bereich: 'lernen'; material: string; fach: string; thema: string; name: string }
 /** Ein offener Auftrag, wie ihn das Kind sieht */
 export interface AuftragFuerKind {
   id: string
@@ -250,7 +251,10 @@ export async function hubMaxStufeLaden(themaId: string): Promise<number> {
 }
 
 export const auftragTitel = (a: Auftrag): string => (a.bereich === 'sidequests' ? `${a.name}, Level ${a.stufe}` : a.name)
-export const auftragPfad = (a: Auftrag): string => (a.bereich === 'sidequests' ? `/schueler/aufgabe/${a.fach}/${a.thema}` : `/schueler/lektion/${a.lektion}`)
+export function auftragPfad(a: Auftrag): string {
+  if (a.bereich === 'sidequests') return `/schueler/aufgabe/${a.fach}/${a.thema}`
+  return a.material ? `/schueler/lektionen/${a.fach}/${a.thema}?material=${a.material}` : `/schueler/lektion/${(a as { lektion: string }).lektion}`
+}
 
 /** «bis heute», «bis Fr, 8.1.» (vorbei: «war bis Fr, 8.1.») */
 export function auftragBisText(datum: string, heute: Date = new Date()): string {

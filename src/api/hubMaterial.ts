@@ -189,3 +189,33 @@ export async function materialGesehen(id: string): Promise<void> {
   await supabase().rpc('hub_material_gesehen', { p_material: id })
 }
 export const materialienText = (n: number) => (n === 1 ? '1 Material' : `${n} Materialien`)
+
+/* ---------- Als Auftrag geben und sehen, wer es angesehen hat ---------- */
+/** Pro Material: wie viele Kinder es sehen, wie viele es geöffnet haben und wie viele Aufträge dazu laufen */
+export interface MaterialStand { id: string; von: number; gesehen: number; auftraege: number }
+export async function hubMaterialStand(ids: string[]): Promise<Map<string, MaterialStand>> {
+  if (!ids.length) return new Map()
+  const { data, error } = await supabase().rpc('hub_material_stand', { p_ids: ids })
+  if (error) throw new Error(meldung(error))
+  return new Map((data as MaterialStand[]).map((s) => [s.id, s]))
+}
+/** Eine Klasse, die das Material sieht, mit ihren Kindern */
+export interface MaterialKlasse { id: string; name: string; kinder: { vorname: string; initial: string; gesehen: boolean }[] }
+export async function hubMaterialWer(id: string): Promise<MaterialKlasse[]> {
+  const { data, error } = await supabase().rpc('hub_material_wer', { p_material: id })
+  if (error) throw new Error(meldung(error))
+  return data as MaterialKlasse[]
+}
+/** Material, das eine Klasse sieht (themaName fehlt bei festen Themen) */
+export interface MaterialWahl { id: string; art: MaterialArt; name: string; fach: string; thema: string; themaName: string | null }
+export async function hubMaterialFuerKlasse(klasseId: string): Promise<MaterialWahl[]> {
+  const { data, error } = await supabase().rpc('hub_material_fuer_klasse', { p_klasse: klasseId })
+  if (error) throw new Error(meldung(error))
+  return data as MaterialWahl[]
+}
+/** Fehlertext, wenn eine gewählte Klasse das Material eines Auftrags nicht sieht */
+export function materialKlassenFehler(gewaehlt: { id: string; name: string }[], sehen: { id: string }[]): string | null {
+  const ohne = gewaehlt.filter((k) => !sehen.some((s) => s.id === k.id)).map((k) => k.name)
+  if (!ohne.length) return null
+  return `${ohne.join(' und ')} ${ohne.length === 1 ? 'sieht' : 'sehen'} dieses Material nicht. Schalte dort zuerst den Kurs ein oder blende das Material ein.`
+}
