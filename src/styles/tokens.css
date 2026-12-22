@@ -392,9 +392,18 @@
   /* Namen (Stile) */
   --name-minze: linear-gradient(180deg, #ffffff 25%, #9ff4e2 100%);
   --name-minze-filter: drop-shadow(0 4px 14px rgba(70, 220, 190, 0.35));
-  --name-gold: linear-gradient(180deg, #fff7d0 8%, #ffc83a 55%, #ff7a1a 100%);
-  --name-gold-filter: drop-shadow(0 0 22px rgba(255, 140, 30, 0.55)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
   --name-schlicht-schatten: 0 6px 28px rgba(5, 10, 40, 0.45);
+  --name-schatten: rgba(0, 0, 0, 0.6);
+  --name-glanz: #ffffff;
+  --name-gold-metall: linear-gradient(180deg, #fffbe0 14%, #ffe384 32%, #f7bd2e 50%, #b8730c 56%, #e9a01c 64%, #ffdf7a 82%, #fff3bd 100%);
+  --name-gold-kante: #7a4300;
+  --name-gold-rand: #8f5200;
+  --name-gold-schein: rgba(255, 176, 40, 0.35);
+  --name-gold-streifen: linear-gradient(105deg, transparent 44%, rgba(255, 255, 255, 0.55) 48%, #ffffff 50%, rgba(255, 255, 255, 0.55) 52%, transparent 56%);
+  --name-lava-hitze: linear-gradient(180deg, rgba(255, 224, 120, 0.62) 14%, rgba(255, 170, 40, 0.22) 46%, rgba(190, 14, 4, 0.34) 92%);
+  --name-lava-rand: #3a0703;
+  --name-lava-schein: rgba(255, 84, 14, 0.75);
+  --name-lava-funke: #ffe08a;
 
   /* Rang-Schilder: Rand (hell, mittel, dunkel), Kante, Innenfläche (oben, unten), Leuchten */
   --rang-1-rand-1: #ffd7b0;
