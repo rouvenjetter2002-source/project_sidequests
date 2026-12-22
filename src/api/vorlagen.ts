@@ -8573,7 +8573,7 @@ export function graphWeiterAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
 }
 
 /**
- * Vorlage «Welcher Term passt zur Situation?» (Level 3, Lernziel 3.5, Auswahl).
+ * Vorlage «Welcher Term passt zur Situation?» (Level 3, Lernziel 3.7).
  * Eine Alltagssituation (Grundpreis plus Preis pro Stück, oder Start minus Verbrauch) wird als Term geschrieben.
  */
 export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -8594,7 +8594,7 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     { id: 'pizza', frage: (a, b) => `Pizza-Kurs: ${b} Franken Grundgebühr, jede Pizza ${a} Franken. Welcher Term passt für n Pizzen?`, einmal: (b) => `Die ${b} Franken Grundgebühr gibt es nur einmal.`, jedes: (a) => `Die ${a} Franken zahlt man bei jeder Pizza.` },
     { id: 'sparschwein', frage: (a, b) => `Im Sparschwein sind ${b} Franken. Jede Woche kommen ${a} dazu. Welcher Term passt für n Wochen?`, einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, jedes: (a) => `Die ${a} Franken kommen in jeder Woche dazu.` },
     { id: 'velo', frage: (a, b) => `Velo mieten: ${b} Franken Grundpreis, jede Stunde ${a} Franken. Welcher Term passt für n Stunden?`, einmal: (b) => `Die ${b} Franken Grundpreis gibt es nur einmal.`, jedes: (a) => `Die ${a} Franken zahlt man in jeder Stunde.` },
-    { id: 'klassenkasse', frage: (a, b) => `In der Klassenkasse sind ${b} Franken. Jedes Kind zahlt ${a} ein. Welcher Term passt für n Kindern?`, einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, jedes: (a) => `Die ${a} Franken zahlt jedes Kind.` },
+    { id: 'klassenkasse', frage: (a, b) => `In der Klassenkasse sind ${b} Franken. Jedes Kind zahlt ${a} ein. Welcher Term passt für n Kinder?`, einmal: (b) => `Die ${b} Franken sind schon am Anfang drin.`, jedes: (a) => `Die ${a} Franken zahlt jedes Kind.` },
   ]
   const minus: Situation[] = [
     { id: 'tank', minus: true, frage: (a, b) => `Ein Tank hat ${b} Liter. Jeden Tag fliessen ${a} Liter aus. Welcher Term passt für n Tage?`, einmal: (b) => `Die ${b} Liter sind der Start.`, jedes: (a) => `Die ${a} Liter fliessen an jedem Tag weg.` },
@@ -8624,10 +8624,17 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
       schwierigkeit: schw,
       themaId,
       stufe,
-      frage: s.frage(a, b),
+      frage: schw === 1 ? s.frage(a, b) : s.frage(a, b).replace(/Welcher Term passt für (n .+)\?$/, 'Schreibe einen Term für $1.'),
       bild: null,
-      antworten: gemischt,
-      richtig: gemischt.findIndex((x) => x === optionen[0]),
+      /* Ab mittel tippt das Kind den Term selbst ein */
+      antworten: schw === 1 ? gemischt : [optionen[0]],
+      richtig: schw === 1 ? gemischt.findIndex((x) => x === optionen[0]) : 0,
+      ...(schw === 1 ? {} : { zahl: {
+        wert: 0, gesamt: -1, nenner: -1, restZahl: -1, stellen: 10, etikett: 'Term:', weg: optionen[0].feedback,
+        rueck: { gesamt: '', nenner: '', rest: '', sonst: 'Was gibt es nur einmal, was jedes Mal? Schreibe den Term noch einmal.' },
+        zuWenig: 'Schreibe den Term noch einmal.', zuViel: 'Schreibe den Term noch einmal.', fehler: [],
+        term: { richtig, fehler: optionen.slice(1).map((x) => ({ term: x.text, text: x.feedback })), tipp: s.minus ? 'Der Start steht allein. Was jedes Mal weggeht, steht vor dem n und wird abgezogen.' : 'Was jedes Mal dazukommt, steht vor dem n. Was es nur einmal gibt, steht allein.' },
+      } }),
       mischen: false,
       hinweise: [
         'Was passiert nur einmal, und was bei jedem Mal?',
@@ -8647,8 +8654,8 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
     })
   }
   let v = 0
-  const leicht: [number, number][] = [[2, 5], [3, 4], [2, 8]]
-  const mittel: [number, number][] = [[4, 7], [5, 6], [3, 9]]
+  const leicht: [number, number][] = [[2, 5], [3, 4], [2, 8], [4, 6]]
+  const mittel: [number, number][] = [[4, 7], [5, 6], [3, 9], [6, 11]]
   const schwer: [number, number][] = [[3, 20], [2, 18], [4, 24], [5, 30], [3, 15], [2, 14]]
   for (const s of plus) for (const [a, b] of leicht) bau(s, 1, a, b, v++)
   for (const s of plus) for (const [a, b] of mittel) bau(s, 2, a, b, v++)
@@ -8657,7 +8664,7 @@ export function situationTermAufgaben(themaId: string, stufe: Stufe): Aufgabe[] 
 }
 
 /**
- * Vorlage «Rechne mit der Situation» (Level 3, Lernziel 3.5, Eingabe).
+ * Vorlage «Rechne mit der Situation» (Level 3, Lernziel 3.8, Eingabe).
  * Vorwärts: Was kostet es bei n Stück? Rückwärts: Wie viele Stück waren es? Auch mit Abnahme (Tank, Guthaben).
  */
 export function situationRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -8743,7 +8750,7 @@ export function situationRechnenAufgaben(themaId: string, stufe: Stufe): Aufgabe
 }
 
 /**
- * Vorlage «Was bedeutet die Zahl im Term?» (Level 3, Lernziel 3.5, Auswahl).
+ * Vorlage «Was bedeutet die Zahl im Term?» (Level 3, Lernziel 3.7).
  * Das Kind bekommt Situation und Term und sagt, was eine Zahl oder das n bedeutet, oder wie sich der Term bei einer Änderung ändert.
  */
 export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufgabe[] {
@@ -8786,7 +8793,7 @@ export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufga
   }
 
   /* leicht: Was bedeutet die Zahl, die allein steht? */
-  for (const s of sits.slice(0, 5)) for (const [a, b] of [[2, 5], [3, 8]]) {
+  for (const s of sits.slice(0, 5)) for (const [a, b] of [[2, 5], [3, 8], [4, 9]]) {
     bau(`situation-bedeutung-allein-${s.id}-${a}-${b}`, 1, `${s.kopf(termText(s, a, b))} Was bedeutet die ${b}?`, [
       { text: s.einmal, feedback: `Die ${b} steht allein. Das gibt es nur einmal.` },
       { text: s.pro, feedback: `Das gilt bei jedem Mal. Die ${b} steht allein.` },
@@ -8795,7 +8802,7 @@ export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufga
     ], ['Steht die Zahl allein oder bei n?', 'Was allein steht, gibt es nur einmal. Was bei n steht, kommt bei jedem Mal.', `Setze für n die Zahl 1 ein: ${a} ⋅ 1 + ${b}. Welcher Teil ändert sich mit n?`])
   }
   /* mittel: Was bedeutet die Zahl vor dem n? */
-  for (const s of sits.slice(0, 5)) for (const [a, b] of [[3, 7], [4, 6]]) {
+  for (const s of sits.slice(0, 5)) for (const [a, b] of [[3, 7], [4, 6], [5, 8]]) {
     bau(`situation-bedeutung-vorn-${s.id}-${a}-${b}`, 2, `${s.kopf(termText(s, a, b))} Was bedeutet die ${a}?`, [
       { text: s.pro, feedback: `Die ${a} steht bei n. Das gilt bei jedem Mal.` },
       { text: s.einmal, feedback: `Das steht allein, ohne n. Die ${a} steht vor dem n.` },
@@ -8842,7 +8849,7 @@ export function situationBedeutungAufgaben(themaId: string, stufe: Stufe): Aufga
 }
 
 /**
- * Vorlage «Welches Angebot ist günstiger?» (Level 3, Lernziel 3.5).
+ * Vorlage «Welches Angebot ist günstiger?» (Level 3, Lernziel 3.9).
  * Zwei Angebote haben je einen Term (Grundpreis plus Preis pro Stück). Leicht: Auswahl bei kleiner Anzahl.
  * Mittel: Unterschied der Preise ausrechnen (Eingabe). Schwer: Anzahl suchen, bei der beide gleich viel kosten (Eingabe).
  */

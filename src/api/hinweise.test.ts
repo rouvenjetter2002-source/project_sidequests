@@ -26,6 +26,7 @@ import { grundRueckwaerts } from './grundRueckwaerts'
 import { grundStrategien, grundStrategieVorlagen } from './grundStrategien'
 import { grundStufe1, GRUND1_VORLAGEN } from './grundStufe1'
 import { grundStufe4, GRUND4_VORLAGEN } from './grundStufe4'
+import { alltagSpiele, ALLTAG_VORLAGEN } from './alltagSpiel'
 import { grundStufe3, GRUND3_VORLAGEN } from './grundStufe3'
 import { grundStufe2, GRUND2_VORLAGEN } from './grundStufe2'
 import { grundFragen } from './grundFragen'
@@ -70,6 +71,7 @@ const pools: [string, Aufgabe[]][] = [
   ['graph-waehlen', graphWaehlenAufgaben('m6', 3)],
   ['angabe-passt-nicht', angabePasstNichtAufgaben('m6', 3)],
   ['graph-weiter', graphWeiterAufgaben('m6', 3)],
+  ...ALLTAG_VORLAGEN.map((v): [string, Aufgabe[]] => [v, alltagSpiele(v, 'm6', 3)]),
   ['situation-term', situationTermAufgaben('m6', 3)],
   ['situation-rechnen', situationRechnenAufgaben('m6', 3)],
   ['situation-bedeutung', situationBedeutungAufgaben('m6', 3)],

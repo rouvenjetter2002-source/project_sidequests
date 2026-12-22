@@ -350,6 +350,7 @@ export { mehrPunkte, PUNKTEFELD, type SpielMarke, type SpielPruefung } from './g
 export { sprungStrahl, sprungZeilen, kartenText } from './grundStufe2'
 export { etappenMax, etappenPaare, feldStuecke, restFelder, tafelZahlen } from './grundStufe3'
 export { klammernPassen, mitKlammern, schrumpfZeilen, steinPasst } from './grundStufe4'
+export { alltagTerm, klecksStellen, korbTerm } from './alltagSpiel'
 export * from './grundSpiel'
 export * from './tafelLive'
 export * from './tafelAufgaben'

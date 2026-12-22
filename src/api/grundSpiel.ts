@@ -4,7 +4,8 @@ import { grundStufe1Auswahl } from './grundStufe1Auswahl'
 import { grundStufe2Auswahl, pruefeSpiel2, spielBereit2, spielLoesung2, spielStart2, spielText2 } from './grundStufe2'
 import { grundStufe3Auswahl, pruefeSpiel3, spielBereit3, spielLoesung3, spielStart3, spielText3 } from './grundStufe3'
 import { grundStufe4Auswahl, pruefeSpiel4, spielBereit4, spielLoesung4, spielStart4, spielText4 } from './grundStufe4'
-import type { Aufgabe, GrundSpiel, GrundSpiel1, GrundSpiel2, GrundSpiel3, GrundSpiel4 } from './types'
+import { pruefeSpielA, spielBereitA, spielLoesungA, spielStartA, spielTextA } from './alltagSpiel'
+import type { AlltagSpiel, Aufgabe, GrundSpiel, GrundSpiel1, GrundSpiel2, GrundSpiel3, GrundSpiel4 } from './types'
 
 const STUFE1 = ['mauer', 'gitter', 'ziel', 'zeichen', 'rechteck']
 const STUFE3 = ['feld', 'ziffern', 'rest', 'tafel', 'etappen']
@@ -12,6 +13,8 @@ const STUFE4 = ['schrumpfen', 'fehler', 'klammern', 'zielzahl']
 export const istStufe1 = (s: GrundSpiel): s is GrundSpiel1 => STUFE1.includes(s.art)
 export const istStufe3 = (s: GrundSpiel): s is GrundSpiel3 => STUFE3.includes(s.art)
 export const istStufe4 = (s: GrundSpiel): s is GrundSpiel4 => STUFE4.includes(s.art)
+/** Handlungs-Aufgaben zu «Terme im Alltag»: Ihre Arten beginnen mit einem kleinen a und einem Grossbuchstaben */
+export const istAlltag = (s: GrundSpiel): s is AlltagSpiel => /^a[A-Z]/.test(s.art)
 
 interface Regeln<S> {
   start: (s: S) => string[]
@@ -24,8 +27,9 @@ const R1: Regeln<GrundSpiel1> = { start: eins.spielStart, loesung: eins.spielLoe
 const R2: Regeln<GrundSpiel2> = { start: spielStart2, loesung: spielLoesung2, bereit: spielBereit2, text: spielText2, pruefe: pruefeSpiel2 }
 const R3: Regeln<GrundSpiel3> = { start: spielStart3, loesung: spielLoesung3, bereit: spielBereit3, text: spielText3, pruefe: pruefeSpiel3 }
 const R4: Regeln<GrundSpiel4> = { start: spielStart4, loesung: spielLoesung4, bereit: spielBereit4, text: spielText4, pruefe: pruefeSpiel4 }
+const RA: Regeln<AlltagSpiel> = { start: spielStartA, loesung: spielLoesungA, bereit: spielBereitA, text: spielTextA, pruefe: pruefeSpielA }
 /** Die Regeln der passenden Stufe */
-const regeln = (s: GrundSpiel) => (istStufe1(s) ? R1 : istStufe3(s) ? R3 : istStufe4(s) ? R4 : R2) as Regeln<GrundSpiel>
+const regeln = (s: GrundSpiel) => (istAlltag(s) ? RA : istStufe1(s) ? R1 : istStufe3(s) ? R3 : istStufe4(s) ? R4 : R2) as Regeln<GrundSpiel>
 
 /** Am Anfang steht nur, was gegeben ist */
 export const spielStart = (s: GrundSpiel): string[] => regeln(s).start(s)
