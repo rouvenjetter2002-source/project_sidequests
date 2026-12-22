@@ -44,7 +44,7 @@ export async function hubPassendLaden(klasseId: string): Promise<KlassenPassend>
 }
 
 const NICHT_GESPEICHERT = 'Die Einstellung konnte nicht gespeichert werden. Bitte versuche es noch einmal.'
-/** Setzt auch den Vorschlag für Sterne und Shop */
+/** Setzt alle Einstellungen auf den Standard der Stufe */
 export async function hubSchulstufeSetzen(klasseId: string, stufe: Schulstufe): Promise<void> {
   const { error } = await supabase().rpc('hub_klasse_schulstufe_setzen', { p_klasse: klasseId, p_stufe: stufe })
   if (error) throw new Error(NICHT_GESPEICHERT)

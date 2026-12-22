@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '../components/ui/AppButton.vue'
 import AppInput from '../components/ui/AppInput.vue'
+import HubWahl from '../components/hub/HubWahl.vue'
 import AppModal from '../components/ui/AppModal.vue'
 import AppIcon from '../icons/AppIcon.vue'
 import AppMenue from '../components/ui/AppMenue.vue'
@@ -16,6 +17,11 @@ import {
   hubSchuelerLoeschen,
   type HubSchueler,
   hubKlasseErstellen,
+  hubStandardsLaden,
+  SCHULSTUFEN,
+  standardText,
+  type Schulstufe,
+  type Standards,
   hubKlasseLoeschen,
   hubKlassenLaden,
   hubKlasseUmbenennen,
@@ -107,7 +113,14 @@ const fensterTitel = computed(() =>
   loeschenFragen.value ? 'Klasse löschen?' : bearbeitet.value ? 'Klasse bearbeiten' : 'Neue Klasse',
 )
 
+/** Schulstufe der neuen Klasse: muss gewählt werden, sie setzt die Standard-Einstellungen */
+const stufe = ref('')
+const standards = ref<Standards | null>(null)
+const stufeText = computed(() => (stufe.value && standards.value ? `${standardText(standards.value[stufe.value as Schulstufe])} Du kannst später alles einzeln ändern.` : 'Die Stufe stellt die Klasse passend ein. Du kannst später alles einzeln ändern.'))
+
 function oeffneNeu() {
+  stufe.value = ''
+  if (!standards.value) void hubStandardsLaden().then((s) => (standards.value = s)).catch(() => undefined)
   bearbeitet.value = null
   name.value = ''
   zuruecksetzen()
@@ -136,11 +149,11 @@ function zuruecksetzen() {
 async function speichern() {
   versucht.value = true
   fehler.value = ''
-  if (klassennameFehler(name.value) || laeuft.value) return
+  if (klassennameFehler(name.value) || laeuft.value || (!bearbeitet.value && !stufe.value)) return
   laeuft.value = true
   try {
     if (bearbeitet.value) await hubKlasseUmbenennen(bearbeitet.value.id, name.value)
-    else await hubKlasseErstellen(name.value)
+    else await hubKlasseErstellen(name.value, stufe.value as Schulstufe)
     fensterOffen.value = false
     await laden()
   } catch (e) {
@@ -396,6 +409,12 @@ async function ohneLoeschen() {
           pflicht
           :fehler="nameFehler"
         />
+        <div v-if="!bearbeitet" class="stufe">
+          <b>Schulstufe</b>
+          <HubWahl v-model="stufe" :optionen="SCHULSTUFEN" label="Schulstufe" />
+          <p v-if="versucht && !stufe" class="meldung" role="alert"><AppIcon name="warnung" :size="18" /> Bitte wähle eine Schulstufe.</p>
+          <p class="leise">{{ stufeText }}</p>
+        </div>
         <p v-if="fehler" class="meldung" role="alert">
           <AppIcon name="warnung" :size="18" />
           {{ fehler }}
@@ -767,6 +786,9 @@ async function ohneLoeschen() {
 .fenster-inhalt p {
   margin: 0;
 }
+
+.stufe { display: flex; flex-direction: column; align-items: flex-start; gap: var(--abstand-2); }
+.stufe .leise { min-height: 6em; margin: 0; }
 
 .knoepfe {
   display: flex;

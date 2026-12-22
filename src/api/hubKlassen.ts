@@ -1,5 +1,6 @@
 /* Neuer Lehrer-Hub: Klassen der angemeldeten Lehrperson (Supabase). */
 import { supabase } from './supabase'
+import type { Schulstufe } from './hubPassend'
 
 export interface HubKlasse {
   id: string
@@ -67,16 +68,12 @@ export async function hubKlasseLaden(id: string): Promise<HubKlasse | null> {
   return data ? zuKlasse(data as Zeile) : null
 }
 
-export async function hubKlasseErstellen(name: string): Promise<HubKlasse> {
+/** Neue Klasse mit den Standard-Einstellungen der Schulstufe */
+export async function hubKlasseErstellen(name: string, stufe: Schulstufe): Promise<void> {
   const fehler = klassennameFehler(name)
   if (fehler) throw new Error(fehler)
-  const { data, error } = await supabase()
-    .from('klassen')
-    .insert({ name: klassennameBereinigen(name) })
-    .select(SPALTEN)
-    .single()
+  const { error } = await supabase().rpc('hub_klasse_erstellen', { p_name: klassennameBereinigen(name), p_stufe: stufe })
   if (error) throw new Error(meldung(error))
-  return zuKlasse(data as Zeile)
 }
 
 export async function hubKlasseUmbenennen(id: string, name: string): Promise<void> {
